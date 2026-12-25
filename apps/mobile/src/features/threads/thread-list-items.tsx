@@ -19,13 +19,8 @@ import {
   getThreadListRowAppearance,
 } from "./thread-list-row-appearance";
 import { RowPressable } from "../../components/ui/RowPressable";
-// bottega: Native menus support one action per row.
-import {
-  chooseLetterTime,
-  LETTER_ACTION,
-  MobileSnoozeLetterSheet,
-} from "../apps/workspace/MobileSnoozeLetter";
-import { CustomSnoozeSheet } from "./CustomSnoozeSheet";
+// bottega: Share one time and letter picker across swipe and long press.
+import { useMobileSnooze } from "../apps/workspace/MobileSnoozeSheet";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { threadArrangementOpenAtom } from "../../state/thread-order";
 import { threadEnvironment } from "../../state/threads";
@@ -114,14 +109,11 @@ import {
 import {
   threadListShowMoreAccessibilityLabel,
   resolveThreadListSnoozeGateExpiryMs,
-  resolveThreadListSnoozeMenuSelection,
-  resolveThreadListSnoozePresets,
   threadHasUnseenCompletion,
   resolveThreadListProviderStack,
   resolveThreadListStatus,
   resolveThreadListSwipeActions,
   layoutThreadListRowMenuActions,
-  threadListMinute,
   threadListRowAccessibilityLabel,
   type ThreadListStatus,
 } from "./threadList";
@@ -1358,23 +1350,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     [onRegenerateThreadTitle, thread],
   );
   const handleSettle = useCallback(() => onSettleThread(thread), [onSettleThread, thread]);
-  // bottega: Bind the custom snooze sheet to the thread that opened it so recycling cannot target another thread.
-  // bottega: A recycled row must never inherit an open letter.
-  const [letter, setLetter] = useState<{ row: string; time: string } | null>(null);
-  const [customSnoozeThread, setCustomSnoozeThread] = useState<EnvironmentThreadShell | null>(null);
-  // Recycling changes identity without remounting; clear local UI directly because equality may skip the render closure.
   const rowIdentity = `${thread.environmentId}:${thread.id}`;
-  const [boundIdentity, setBoundIdentity] = useState(rowIdentity);
-  if (boundIdentity !== rowIdentity) {
-    setBoundIdentity(rowIdentity);
-    setCustomSnoozeThread(null);
-    // bottega: Discard a draft when the row is recycled.
-    setLetter(null);
-  }
-  const handleSnooze = useCallback(
-    (snoozedUntil: string) => onSnoozeThread(thread, snoozedUntil),
-    [onSnoozeThread, thread],
-  );
   const handleUnsnooze = useCallback(() => onUnsnoozeThread(thread), [onUnsnoozeThread, thread]);
   const handleUnsettle = useCallback(() => onUnsettleThread(thread), [onUnsettleThread, thread]);
   const handlePin = useCallback(() => onPinThread(thread), [onPinThread, thread]);
@@ -1404,47 +1380,9 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     snoozable: canSnooze(thread, { now: snoozeGateNow }),
     snoozed: snoozedRow,
   });
-  // List minute ticks skip unchanged rows, so a touch or swipe brings the snooze times up to date.
-  const [touchedSnoozeMinute, setTouchedSnoozeMinute] = useState<string | null>(null);
-  const listSnoozeMinute = props.snoozePresetMinute;
-  const snoozeMinute =
-    touchedSnoozeMinute !== null &&
-    (listSnoozeMinute === undefined || touchedSnoozeMinute > listSnoozeMinute)
-      ? touchedSnoozeMinute
-      : (listSnoozeMinute ?? snoozeGateNow);
-  const snoozeSecondary = swipeActions.secondary;
-  const sharedSnoozePresets =
-    snoozeMinute === listSnoozeMinute ? props.resolvedSnoozePresets : undefined;
-  const snoozePresetSettings = props.snoozePresets;
-  const snoozePresets = useMemo(
-    () =>
-      snoozeSecondary === "snooze" && sharedSnoozePresets
-        ? sharedSnoozePresets
-        : resolveThreadListSnoozePresets(
-            { secondary: snoozeSecondary, now: snoozeMinute, presets: snoozePresetSettings },
-            m,
-          ),
-    [m, sharedSnoozePresets, snoozeMinute, snoozePresetSettings, snoozeSecondary],
-  );
-  const refreshSnoozeMinute = () => {
-    if (snoozeSecondary !== "snooze") return;
-    const minute = threadListMinute(new Date().toISOString());
-    if (minute > snoozeMinute) setTouchedSnoozeMinute(minute);
-  };
-  const snoozePresetActions = useMemo<
-    Array<MenuAction & { readonly id: string; readonly subtitle?: string }>
-  >(
-    () => [
-      ...snoozePresets.map((preset) => ({
-        id: `snooze:${preset.id}`,
-        title: preset.label,
-        subtitle: preset.whenLabel,
-      })),
-      { id: "snooze:custom", title: gt({ context: "custom snooze time" })`Custom…` },
-      // bottega: Open the letter flow without changing the preset actions.
-      { id: LETTER_ACTION, title: gt`Write to your future self`, image: "envelope" },
-    ],
-    [gt, snoozePresets],
+  // bottega: A recycled row must never inherit another thread's draft.
+  const { open: openSnooze, sheet: snoozeSheet } = useMobileSnooze(
+    swipeActions.secondary === "snooze" ? rowIdentity : null,
   );
   const reorderMenuItems = useMemo<MenuAction[]>(
     () =>
@@ -1699,7 +1637,6 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
                   id: "snooze",
                   title: gt({ context: "verb, thread action" })`Snooze`,
                   image: "clock",
-                  subactions: snoozePresetActions,
                 },
               ]
             : []),
@@ -1729,7 +1666,6 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     prBadgeLabel,
     props.settlementSupported,
     reorderMenuItems,
-    snoozePresetActions,
     snoozedRow,
     gt,
     m,
@@ -1811,32 +1747,8 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         });
       }
       if (nativeEvent.event === "delete") handleDelete();
-      // bottega: Only posting the letter schedules this thread.
-      if (nativeEvent.event === LETTER_ACTION) {
-        chooseLetterTime(props.snoozePresets, m, (time) => setLetter({ row: rowIdentity, time }));
-        return;
-      }
-      if (nativeEvent.event === "snooze:custom") {
-        setCustomSnoozeThread(thread);
-        return;
-      }
-      const snoozeSelection = resolveThreadListSnoozeMenuSelection(
-        {
-          event: nativeEvent.event,
-          displayedPresets: snoozePresets,
-          now: new Date(),
-          presets: props.snoozePresets,
-        },
-        m,
-      );
-      if (snoozeSelection._tag === "selected") {
-        handleSnooze(snoozeSelection.preset.snoozedUntil);
-      } else if (snoozeSelection._tag === "expired") {
-        Dialog.alert(
-          gt`Could not snooze thread`,
-          gt`That snooze time has passed. Choose another time.`,
-        );
-      }
+      // bottega: A time and its envelope have distinct actions in the sheet.
+      if (nativeEvent.event === "snooze") openSnooze();
     },
     [
       gt,
@@ -1853,17 +1765,12 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       handleOpenPullRequests,
       handlePin,
       handleSettle,
-      handleSnooze,
-      // bottega: Scope the date picker to the originating row.
-      rowIdentity,
+      openSnooze,
       handleSetAutoSettle,
       handleUnpin,
       handleUnsettle,
       handleUnsnooze,
       markThreadUnread,
-      setCustomSnoozeThread,
-      snoozePresets,
-      props.snoozePresets,
     ],
   );
   const defaultAction = useMemo(() => {
@@ -1924,7 +1831,6 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     onSelectThread: selectThread,
     pinningSupported: props.pinningSupported,
     rowIdentity,
-    snoozePresetActions,
     swipeActions,
     thread,
     threadSwipes: props.threadSwipes,
@@ -2422,21 +2328,14 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
   );
 
   return (
-    <View collapsable={false} onTouchStart={refreshSnoozeMinute}>
-      {/* bottega: Canceling leaves the thread untouched. */}
-      {letter?.row === rowIdentity ? (
-        <MobileSnoozeLetterSheet
-          time={letter.time}
-          onClose={() => setLetter(null)}
-          onSend={(time, text) => onSnoozeThread(thread, time, text)}
-        />
-      ) : null}
-      {customSnoozeThread && (
-        <CustomSnoozeSheet
-          onClose={() => setCustomSnoozeThread(null)}
-          onSnooze={(snoozedUntil) => onSnoozeThread(customSnoozeThread, snoozedUntil)}
-        />
-      )}
+    <View collapsable={false}>
+      {/* bottega: Schedule only on a time tap or an explicit letter submission. */}
+      {snoozeSheet({
+        presets: props.snoozePresets,
+        shown: props.resolvedSnoozePresets,
+        shownMinute: props.snoozePresetMinute,
+        onSnooze: (time, note) => onSnoozeThread(thread, time, note),
+      })}
       {!swipe.primaryAction ? (
         <View style={swipeContainerStyle}>{withMenu(() => {})}</View>
       ) : (
@@ -2452,10 +2351,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
           listAnimatesLayout
           onDelete={handleDelete}
           onSwipeableClose={props.onSwipeableClose}
-          onSwipeableWillOpen={(methods) => {
-            refreshSnoozeMinute();
-            props.onSwipeableWillOpen(methods);
-          }}
+          onSwipeableWillOpen={props.onSwipeableWillOpen}
           primaryAction={swipe.primaryAction}
           secondaryAction={swipe.secondaryAction}
           resetKey={`${thread.environmentId}:${thread.id}:${variant}:${snoozedRow}:${thread.settledAt}:${thread.unsettledAt}:${thread.snoozedUntil}:${thread.pinnedAt}:${swipe.resetKeySuffix}`}

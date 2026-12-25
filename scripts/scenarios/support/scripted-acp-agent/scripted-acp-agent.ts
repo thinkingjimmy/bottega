@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A JSON turn script, optional local fixture bindings, ACP requests, and the HTTP MCP server.
- * [OUTPUT]: ACP replies, session loading, prompt checks, and a transcript of tool results and errors.
+ * [OUTPUT]: ACP replies with optional published links, session loading, prompt checks, and a transcript of tool results and errors.
  * [POS]: Deterministic test agent for workflows that need real MCP side effects.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -169,6 +169,7 @@ async function runTurn(
 
   const results: unknown[] = [];
   let resultUrl: string | undefined;
+  let replyText = turn.reply;
   const prepared = await fixture?.prepareTurn(scriptFile!, sessionId, turn, prompt, cwd);
   for (const call of prepared?.calls ?? turn.calls) {
     for (const [name, text] of Object.entries(call.writeFiles ?? {})) {
@@ -224,8 +225,14 @@ async function runTurn(
         result = message;
       }
     }
-    if (result && typeof result === "object" && "url" in result && typeof result.url === "string")
+    if (result && typeof result === "object" && "url" in result && typeof result.url === "string") {
       resultUrl = result.url;
+      if ("view_url" in result && typeof result.view_url === "string") {
+        replyText = replyText
+          .replaceAll("{{view_url}}", result.view_url)
+          .replaceAll("{{artifactId}}", resultUrl.slice(resultUrl.lastIndexOf("/") + 1));
+      }
+    }
     prepared?.observe(call, result);
     results.push({
       name: call.name,
@@ -262,6 +269,7 @@ async function runTurn(
   if (serverSession !== null) {
     await fetch(mcp.url, { method: "DELETE", headers, signal: AbortSignal.timeout(5_000) });
   }
+  return replyText;
 }
 
 async function waitForRelease(file: string) {
@@ -362,7 +370,7 @@ for await (const line of lines) {
           storedMessageCopies = prompt.split(text).length - 1;
           NodeAssert.equal(storedMessageCopies, 1, "The agent must receive the stored text once.");
         }
-        await runTurn(sessionId, turn, prompt, storedMessageCopies);
+        const replyText = await runTurn(sessionId, turn, prompt, storedMessageCopies);
         if (turn.holdUntilFile) await waitForRelease(turn.holdUntilFile);
         if (turn.refuse) {
           output({ id: requestId, result: { stopReason: "refusal" } });
@@ -374,7 +382,7 @@ for await (const line of lines) {
             sessionId,
             update: {
               sessionUpdate: "agent_message_chunk",
-              content: { type: "text", text: turn.reply },
+              content: { type: "text", text: replyText },
             },
           },
         });

@@ -1,5 +1,5 @@
 /**
- * [INPUT]: ThreadRightPanelState snapshots, thread keys, surface IDs, checkout targets, and per-thread effective Multi-column quota host registrations.
+ * [INPUT]: ThreadRightPanelState snapshots, preview owners, live tab IDs, checkout targets, and per-thread effective Multi-column quota host registrations.
  * [OUTPUT]: Pure minimize, restore, reorder, persistence sanitization, checkout-scoped file/files IDs, cross-checkout targeting, sticky container fallback, and effective-layout Multi-column quota helpers for rightPanelStore.
  * [POS]: Bottega leaf store helper module isolating Multi-column and group workspace state transitions from inherited rightPanelStore.ts without pulling settings or preview stores into the store graph.
  * [PROTOCOL]: Update this header when making changes.
@@ -10,7 +10,46 @@ import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 
-import type { RightPanelSurface, ThreadRightPanelState } from "~/rightPanelStore";
+import type {
+  RightPanelStoreData,
+  RightPanelSurface,
+  ThreadRightPanelState,
+} from "~/rightPanelStore";
+
+/** Forks can show an owner's preview without registering as its panel host. */
+export function reconcileTargetedPreviews(
+  state: RightPanelStoreData,
+  ownerKey: string,
+  validIds: ReadonlySet<string>,
+  update: (
+    state: RightPanelStoreData,
+    key: string,
+    change: (panel: ThreadRightPanelState) => ThreadRightPanelState,
+  ) => RightPanelStoreData,
+) {
+  const closed = (surface: RightPanelSurface) =>
+    surface.kind === "preview" &&
+    surface.resourceId !== null &&
+    surface.targetThreadRef !== undefined &&
+    scopedThreadKey(surface.targetThreadRef) === ownerKey &&
+    !validIds.has(surface.id);
+  let next = state;
+  for (const key in state.byThreadKey) {
+    if (key === ownerKey || !state.byThreadKey[key]?.surfaces.some(closed)) continue;
+    next = update(next, key, (current) => {
+      const surfaces = current.surfaces.filter((surface) => !closed(surface));
+      return {
+        ...current,
+        surfaces,
+        isOpen: current.isOpen && surfaces.length > 0,
+        activeSurfaceId: surfaces.some((surface) => surface.id === current.activeSurfaceId)
+          ? current.activeSurfaceId
+          : (surfaces[0]?.id ?? null),
+      };
+    });
+  }
+  return next;
+}
 
 export interface MultiColumnQuotaHost {
   readonly getPreviewSessions: () => Readonly<Record<string, PreviewSessionSnapshot>>;

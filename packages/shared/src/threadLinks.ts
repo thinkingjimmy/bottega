@@ -335,6 +335,9 @@ const linkLabel = (label: string | undefined) =>
         : `\\${character}`,
     );
 
+// bottega: Artifact links use the same Markdown label escaping as thread links.
+export { linkLabel as escapeMarkdownLinkLabel };
+
 const LABEL_SYNTAX = /[\\&*_`~<[]/;
 const plainText = (node: Nodes): string =>
   node.type === "break"

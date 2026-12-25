@@ -891,7 +891,6 @@ export function buildMobileGroupMenuActions(
   input: {
     readonly section: MobileGroupSection;
     readonly destinations: ReadonlyArray<MobileGroupDestination>;
-    readonly snoozePresetActions: ReadonlyArray<MenuAction>;
     readonly canOperate: boolean;
     readonly triageOnly: boolean;
     readonly canPin: boolean;
@@ -975,21 +974,12 @@ export function buildMobileGroupMenuActions(
       attributes: { disabled: !input.canWake },
     });
   } else if (input.section === "pinned" || input.section === "active") {
-    actions.push(
-      input.canSnooze && input.snoozePresetActions.length > 0
-        ? {
-            id: MOBILE_GROUP_MENU_IDS.snooze,
-            title: resolve(msg("Snooze group")),
-            image: "clock",
-            subactions: [...input.snoozePresetActions],
-          }
-        : {
-            id: MOBILE_GROUP_MENU_IDS.snooze,
-            title: resolve(msg("Snooze group")),
-            image: "clock",
-            attributes: { disabled: true },
-          },
-    );
+    actions.push({
+      id: MOBILE_GROUP_MENU_IDS.snooze,
+      title: resolve(msg("Snooze group")),
+      image: "clock",
+      attributes: { disabled: !input.canSnooze },
+    });
   }
 
   if (!input.triageOnly) {

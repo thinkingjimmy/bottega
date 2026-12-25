@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Side chats with saved artifacts and grouped conversations in a multi-column workspace.
- * [OUTPUT]: Checks artifact ownership and access to thread details when another column is hidden.
+ * [OUTPUT]: Checks artifact cards and links, ownership, and thread details when another column is hidden.
  * [POS]: Browser coverage for embedded conversations in ChatView.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -18,6 +18,8 @@ import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2
 import type { PreviewOpenInput, PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import { WS_METHODS } from "@t3tools/contracts/rpc";
 import { DEFAULT_CLIENT_SETTINGS, type ClientSettings } from "@t3tools/contracts/settings";
+// bottega: Check the actual Markdown copied from a chat selection.
+import { serializeRenderedMarkdownFragment } from "@t3tools/shared/markdownClipboard";
 import { formatThreadLink } from "@t3tools/shared/threadLinks";
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -80,7 +82,7 @@ function createSideChatArtifactFixture(prefix: string) {
     updatedAt: run.requestedAt,
     type: "system_notice",
     message: "Created a design.",
-    openArtifactId: `art_${prefix}_checkout`,
+    openArtifactId: `art_${prefix}checkout`,
     openArtifactType: "design",
   } satisfies OrchestrationV2TurnItem;
   const preview = {
@@ -117,23 +119,36 @@ function resetPanelAndSettings(overrides: Partial<ClientSettings> = {}) {
   });
 }
 
-it("opens an artifact from a side chat card in the parent panel", async () => {
+it("shows current titles for a side chat card and an inherited link in the parent panel", async () => {
   await page.viewport(1400, 900);
   const { parent, side, artifact, preview } = createSideChatArtifactFixture("default");
-  const navTitledPreview: PreviewSessionSnapshot = {
-    ...preview,
-    navStatus: {
-      _tag: "Success",
-      url: "https://example.com/artifacts/checkout",
-      title: artifact.title,
-    },
-  };
 
+  // bottega: A fork can also display a notice owned by a different conversation.
+  const {
+    side: original,
+    artifact: inherited,
+    preview: originalPreview,
+  } = createSideChatArtifactFixture("original");
+  const reply = assistantItem(
+    parent.id,
+    parent.runs[0]!.id,
+    "inherited-reply",
+    inherited.ordinal + 1,
+    `[View original](open-artifact://artifact/${inherited.openArtifactId})`,
+  );
   using _environment = installFakeEnvironment([
-    parent,
+    { ...original, items: [...original.items, inherited] },
+    { ...parent, items: [...parent.items, inherited, reply] },
     { ...side, sideChatOf: parent.id, items: [...side.items, artifact] },
   ]);
-  const openPreview = vi.fn((_input: PreviewOpenInput) => Effect.succeed(navTitledPreview));
+  // bottega: A rename in the editor supersedes the title stored in chat.
+  preview.navStatus.title = "Updated checkout";
+  originalPreview.threadId = original.id;
+  originalPreview.navStatus.url = `http://127.0.0.1:41234/a/${inherited.openArtifactId}`;
+  originalPreview.navStatus.title = "Renamed original";
+  const openPreview = vi.fn((input: PreviewOpenInput) =>
+    Effect.succeed(input.artifactItemId === inherited.id ? originalPreview : preview),
+  );
   using _openPreview = answerRpc(WS_METHODS.previewOpen, openPreview);
   resetPanelAndSettings();
 
@@ -155,7 +170,7 @@ it("opens an artifact from a side chat card in the parent panel", async () => {
   await expect.element(card).toBeVisible();
   await userEvent.click(card);
 
-  const previewTab = screen.getByRole("button", { name: artifact.title, exact: true });
+  const previewTab = screen.getByRole("button", { name: preview.navStatus.title, exact: true });
   await expect.element(previewTab).toHaveAttribute("aria-pressed", "true");
   expect(openPreview).toHaveBeenCalledExactlyOnceWith({
     threadId: parent.id,
@@ -165,20 +180,34 @@ it("opens an artifact from a side chat card in the parent panel", async () => {
     fromDesktop: true,
     runtime: "server",
   });
+
+  // bottega: The regular panel gets the live title from the original thread's session.
+  await userEvent.click(screen.getByRole("link", { name: "View original" }));
+  await expect
+    .element(screen.getByRole("button", { name: "Renamed original", exact: true }))
+    .toHaveAttribute("aria-pressed", "true");
 });
 
 // bottega: Verify Labs Multi-column layout keeps Side Chat and side-chat Artifact side by side and resolves side-chat artifact metadata on minimize.
 it("keeps side chat and opened artifact side by side in Multi-column layout and resolves side-chat metadata when minimized", async () => {
   await page.viewport(1440, 900);
   const { parent, side, artifact, preview } = createSideChatArtifactFixture("multi");
+  const reply = assistantItem(
+    side.id,
+    side.runs[0]!.id,
+    "checkout-reply",
+    artifact.ordinal + 1,
+    `Use the [earlier design](http://127.0.0.1:41234/a/${artifact.openArtifactId}) or [the same design](open-artifact://artifact/${artifact.openArtifactId}).`,
+  );
 
   using _environment = installFakeEnvironment([
     parent,
-    { ...side, sideChatOf: parent.id, items: [...side.items, artifact] },
+    { ...side, sideChatOf: parent.id, items: [...side.items, artifact, reply] },
   ]);
   const openPreview = vi.fn((_input: PreviewOpenInput) => Effect.succeed(preview));
   using _openPreview = answerRpc(WS_METHODS.previewOpen, openPreview);
   resetPanelAndSettings({
+    browserLinkTarget: "system",
     desktopWorkspaceLayout: "multi-column",
     topTabBarEnabled: false,
   });
@@ -194,12 +223,13 @@ it("keeps side chat and opened artifact side by side in Multi-column layout and 
     router: false,
   });
 
-  const card = screen.getByTestId("side-thread-pane").getByRole("button", {
-    name: `Open artifact ${artifact.title}`,
-    exact: true,
-  });
-  await expect.element(card).toBeVisible();
-  await userEvent.click(card);
+  const pane = screen.getByTestId("side-thread-pane");
+  const link = pane.getByText("earlier design", { exact: true });
+  await expect.element(link).toBeVisible();
+  expect(serializeRenderedMarkdownFragment(link.element().parentElement!)).toContain(
+    `[earlier design](open-artifact://artifact/${artifact.openArtifactId})`,
+  );
+  await userEvent.click(link);
 
   const artifactCardSelector = `[data-multi-column-card="browser:${preview.tabId}"]`;
   await vi.waitFor(() => {
@@ -210,6 +240,21 @@ it("keeps side chat and opened artifact side by side in Multi-column layout and 
     expect(artifactCard?.getAttribute("aria-label")).toBe(`Artifact / ${artifact.title}`);
   });
 
+  const stable = pane.getByRole("link", { name: "the same design" });
+  await expect
+    .element(stable)
+    .toHaveAttribute("href", `open-artifact://artifact/${artifact.openArtifactId}`);
+  await userEvent.click(stable);
+  await vi.waitFor(() => expect(openPreview).toHaveBeenCalledTimes(2));
+  for (const [input] of openPreview.mock.calls) {
+    expect(input).toMatchObject({
+      threadId: parent.id,
+      artifactThreadId: side.id,
+      artifactItemId: artifact.id,
+    });
+    expect(input.url).toBeUndefined();
+  }
+  expect(document.querySelectorAll(artifactCardSelector)).toHaveLength(1);
   // Thread details toggle lives inside the main thread card header, not in the top shelf.
   const topShelf = document.querySelector<HTMLElement>("[data-multi-column-top-shelf]");
   const chatHeader = document.querySelector<HTMLElement>("[data-chat-column] [data-chat-header]");

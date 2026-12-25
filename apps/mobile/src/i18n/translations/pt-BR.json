@@ -2421,6 +2421,7 @@
   "2804d8a3ef971826": "Tente outro nome.",
   "280c97ea2a4db41e": "Carregando a imagem…",
   "280f5129804c69ed": [["label"], " (opcional)"],
+  "2819ed3b427c32df": ["Escrever uma carta · ", ["time"]],
   "2820e65c890f459c": "enviar mensagem",
   "2824b01c94cdc642": "As variantes do tema precisam ser um objeto.",
   "282ea8ade30077e7": "Você",
@@ -4547,7 +4548,6 @@
   ],
   "4c6b2d924da2c94d": "Nenhum ambiente conectado ainda.",
   "4c81b8e758c01f57": "Ready to connect",
-  "4c8a1ee83d5e3939": "Não foi possível adiar o grupo",
   "4c8fdccc2aa47bd4": "Use letras minúsculas, dígitos, - e _, começando com uma letra.",
   "4c90a3a03d1720a2": "Esta ação não está disponível.",
   "4c968027a95196eb": "Opções do guia",
@@ -5343,7 +5343,6 @@
   "5b54bfc50ee57e3a": "Pilha",
   "5b58929ccaaf1135": "Transporte SSE",
   "5b5ace0d962333ba": "Inspecionando dados em cache…",
-  "5b5b588ee3da3387": "Cancelar adiamento personalizado",
   "5b5ed7a7a3fd3c62": "Objetivo definido",
   "5b5feb505186478b": "Modelo e nível de raciocínio",
   "5b60debdda719afc": "Sem resposta no momento.",
@@ -6807,7 +6806,6 @@
     ]
   ],
   "740f6aa3417c6886": "Sem revisões pendentes",
-  "741df6f25765168c": "Adiar grupo até",
   "7421576012c25066": [
     "Esta ação vai fazer commit e push das alterações em \"",
     ["branch"],
@@ -6853,7 +6851,6 @@
       }
     ]
   ],
-  "74af5724665f324b": "Adiar",
   "74e399545dcd6c39": "Na próxima sexta",
   "74ef638b35b6ad6f": ["O Bottega não mantém estas configurações: ", ["settings"], "."],
   "74f297a7ce3240b7": "Não foi possível cancelar a execução",

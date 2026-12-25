@@ -61,10 +61,9 @@ export function SidebarThreadHeader({
     : gt`New thread`;
 
   return (
-    // bottega: The earlier Bottega app's rhythm: the wordmark sits close under the window controls, then
-    // New thread and Apps follow at one row pitch.
     <div className="flex flex-col">
-      <div className="isolate -mt-1 mb-3.5 flex h-10 items-center gap-1">
+      {/* bottega: Leave 20px of visible space above and below the desktop wordmark, including the button insets. */}
+      <div className="isolate -mt-1 mb-3.5 flex h-10 items-center gap-1 md:-mt-2.5 md:mb-1.5 md:h-8 md:[-webkit-app-region:no-drag]">
         <SidebarWordmarkLink />
         <div className="ms-auto flex shrink-0 items-center">
           {hasProjects ? projectScope : null}

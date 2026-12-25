@@ -105,6 +105,9 @@ import React, {
   type ReactNode,
 } from "react";
 import { parseAssistantCitationHref } from "@t3tools/shared/assistantCitations";
+// bottega: Keep chat artifact links on the same surface as their cards.
+import { parseOpenArtifactLink } from "@t3tools/contracts/bottega";
+import { MarkdownArtifactLink } from "~/bottega/artifacts/MarkdownArtifactLink";
 // bottega: Parse and mask Bottega In-Place Action Card links inside ChatMarkdown.
 import {
   maskStreamingBottegaActionMarkdown,
@@ -493,6 +496,8 @@ const parseChatThreadLinkHref = (href: string, environmentId: EnvironmentId | nu
   parseThreadLinkHref(href, threadLinkOrigins(environmentId));
 
 function markdownUrlTransform(href: string) {
+  // bottega: Allow only recognized artifact links through the protocol filter.
+  if (parseOpenArtifactLink(href)) return href;
   // bottega: Preserve Bottega In-Place Action Card links during URL sanitization.
   if (parseBottegaActionHref(href)) return href;
   if (parseAssistantCitationHref(href)) return href;
@@ -567,8 +572,13 @@ function blockFileLinkSources(
   homeDirectory: string | undefined,
 ): BlockFileLinkSources {
   const hrefs = extractMarkdownLinkHrefs(renderCodexInlineDirectivesAsMarkdown(text))
-    // bottega: Exclude Bottega action URIs from workspace file-link resolution.
-    .filter((href) => !parseComposerContextHref(href) && !parseBottegaActionHref(href))
+    // bottega: Internal actions and artifacts do not need workspace file resolution.
+    .filter(
+      (href) =>
+        !parseComposerContextHref(href) &&
+        !parseBottegaActionHref(href) &&
+        !parseOpenArtifactLink(href),
+    )
     .map((href) => encodeMarkdownLinkBoundaryWhitespace(decodeMarkdownLinkEscapes(href), false))
     .map(normalizeMarkdownLinkHrefKey)
     .filter((href) => resolveMarkdownFileLinkMeta(href, cwd, imageBaseDir ?? cwd, homeDirectory));
@@ -1583,6 +1593,17 @@ const CHAT_MARKDOWN_COMPONENTS = {
       isStreaming,
     });
     if (actionPill) return actionPill;
+    // bottega: Resolve private artifact references before ordinary website handling.
+    const artifactId = href && parseOpenArtifactLink(href);
+    if (artifactId) {
+      return (
+        <MarkdownArtifactLink
+          threadRef={threadRef}
+          artifactId={artifactId}
+          label={hastPlainTextDeep(node)}
+        />
+      );
+    }
     const threadLink = href ? parseChatThreadLinkHref(href, environmentId) : null;
     if (threadLink) {
       const written = hastPlainTextDeep(node);

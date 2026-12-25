@@ -156,6 +156,8 @@ import IconSearch from "@tabler/icons-react-native/IconSearch";
 // bottega: Match iOS chevron.up.chevron.down switcher indicator on the bottom dock.
 import IconSelector from "@tabler/icons-react-native/IconSelector";
 import IconShare from "@tabler/icons-react-native/IconShare";
+// bottega: Use the outline send icon for snooze letters.
+import IconSend from "@tabler/icons-react-native/IconSend";
 import IconServer from "@tabler/icons-react-native/IconServer";
 import IconSettings from "@tabler/icons-react-native/IconSettings";
 // bottega: Provide filled tab icons matching iOS home dock selected symbols.
@@ -202,6 +204,8 @@ const ANDROID_ICON_BY_SF_SYMBOL = {
   // bottega: Match the attachment and creation icons in the composer sheet.
   macwindow: IconAppWindow,
   paperclip: IconPaperclip,
+  // bottega: Match the letter editor’s iOS send button.
+  paperplane: IconSend,
   "rectangle.on.rectangle": IconPresentation,
   tablecells: IconTable,
   video: IconVideo,

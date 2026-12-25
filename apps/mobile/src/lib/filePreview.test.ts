@@ -168,6 +168,11 @@ vi.mock("../features/browser/useOpenLocalPreview", () => ({
   useOpenLocalPreview: () => vi.fn(),
 }));
 
+// bottega: Keep link detection active without loading the native editor in jsdom.
+vi.mock("../features/apps/artifacts/useOpenArtifactCard", () => ({
+  useOpenArtifactCard: () => ({ openSource: vi.fn() }),
+}));
+
 // bottega: ArtifactFeedback is Bottega's own addition to the inherited ThreadFeed; its chain
 // reaches the native crypto runtime through state/preview, which cannot load in jsdom.
 vi.mock("../features/threads/artifact-feedback/ArtifactFeedback", () => ({

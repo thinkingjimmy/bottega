@@ -15,12 +15,11 @@ import {
   waitsOnlyOnUserAction,
   type ThreadListRowStatusInput,
 } from "@t3tools/client-runtime/state/thread-status";
-import { type M, mSource, msg, plural, part as gtPart } from "gt-react-native";
+import { mSource, msg, plural, part as gtPart } from "gt-react-native";
 import {
   canSnooze,
   effectiveSnoozed,
   hasQueuedTurnStart,
-  pickSnoozePreset,
   QUEUED_TURN_START_GRACE_MS,
   resolveSnoozePresets,
   snoozeWakeLabel,
@@ -160,44 +159,12 @@ export function threadTitleActions(thread: EnvironmentThreadShell, now: string) 
   } as const;
 }
 
-export function threadTitleSnoozes(
-  now: Date,
-  presets: readonly SnoozePresetSetting[],
-  resolve: MessageResolver = mSource,
-) {
-  const shown = resolveSnoozePresets(now, { presets }, resolve);
-  return shown.map(({ id, label, whenLabel }) => ({
-    id,
-    title: label,
-    subtitle: whenLabel,
-    pick: () => pickSnoozePreset({ id, shown, now: new Date(), presets, resolve })?.snoozedUntil,
-  }));
-}
-
-/**
- * Presets for a row's snooze menu, read at the list's minute instead of the
- * clock: the compiler keys a row's memo on its inputs, so a clock read inside
- * it would keep the times from the row's first render.
- */
-export function resolveThreadListSnoozePresets(
-  input: {
-    readonly secondary: "snooze" | null;
-    readonly now: string;
-    readonly presets: ReadonlyArray<SnoozePresetSetting> | undefined;
-  },
-  resolve: MessageResolver = mSource,
-): ReadonlyArray<SnoozePreset> {
-  return input.secondary === "snooze"
-    ? resolveSnoozePresets(new Date(input.now), presetOptions(input.presets), resolve)
-    : [];
-}
-
+// bottega: Only open sheets need to resolve a selection. The list shares the displayed times.
 export function resolveThreadListSnoozePresetsByEnvironment(
   presetsByEnvironment: ReadonlyMap<EnvironmentId, ReadonlyArray<SnoozePresetSetting> | undefined>,
   now: string,
   resolve: MessageResolver,
-  // Keep the memo keyed to the catalog even if its resolver retains its identity.
-  _locale: string,
+  locale: string,
 ): ReadonlyMap<EnvironmentId, ReadonlyArray<SnoozePreset>> {
   const bySettings = new Map<
     ReadonlyArray<SnoozePresetSetting> | undefined,
@@ -208,39 +175,17 @@ export function resolveThreadListSnoozePresetsByEnvironment(
     Array.from(presetsByEnvironment, ([environmentId, settings]) => {
       let presets = bySettings.get(settings);
       if (!presets) {
-        presets = resolveSnoozePresets(date, presetOptions(settings), resolve);
+        // bottega: Cross-day subtitles use the language of the sheet.
+        presets = resolveSnoozePresets(
+          date,
+          settings ? { presets: settings, locale } : { locale },
+          resolve,
+        );
         bySettings.set(settings, presets);
       }
       return [environmentId, presets];
     }),
   );
-}
-
-function presetOptions(presets: ReadonlyArray<SnoozePresetSetting> | undefined) {
-  return presets ? { presets } : {};
-}
-
-export function resolveThreadListSnoozeMenuSelection(
-  input: {
-    readonly event: string;
-    readonly displayedPresets: ReadonlyArray<SnoozePreset>;
-    readonly now: Date;
-    readonly presets: ReadonlyArray<SnoozePresetSetting> | undefined;
-  },
-  m: M,
-):
-  | { readonly _tag: "selected"; readonly preset: SnoozePreset }
-  | { readonly _tag: "expired" }
-  | { readonly _tag: "not-snooze" } {
-  if (!input.event.startsWith("snooze:")) return { _tag: "not-snooze" };
-  const preset = pickSnoozePreset({
-    shown: input.displayedPresets,
-    id: input.event.slice("snooze:".length),
-    now: input.now,
-    ...presetOptions(input.presets),
-    resolve: m,
-  });
-  return preset ? { _tag: "selected", preset } : { _tag: "expired" };
 }
 
 export function resolveThreadListSwipeActions(input: {

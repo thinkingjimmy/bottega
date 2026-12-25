@@ -1,5 +1,5 @@
 /**
- * [INPUT]: SpaceArtifactPage and settled-thread artifact notice rendered with mocked RPC, preview, and embedded ChatView.
+ * [INPUT]: SpaceArtifactPage, chat links and settled-thread artifact notice with mocked RPC, preview, and embedded ChatView.
  * [OUTPUT]: Browser tests for Space Ask agent routing (active/none/settled/archived), single anchored 2-item popover, live tab revisits, multi-tab anti-nesting, fromSpace back link, and settled-thread toast.
  * [POS]: Covers Space × Open Artifact workbench collaboration interactions in real Chromium.
  * [PROTOCOL]: Update this header when making changes.
@@ -33,6 +33,7 @@ import { SidebarProvider } from "../../components/ui/sidebar";
 import { ToastProvider } from "../../components/ui/toast";
 import { useThreadArtifactSettledNotice } from "../artifacts/artifactWebviewBridge";
 import { ArtifactCard } from "../artifacts/ArtifactCard";
+import { MarkdownArtifactLink } from "../artifacts/MarkdownArtifactLink";
 import { BaseTableCard } from "../base/BaseToolAction";
 import { composerSkillRecords } from "../skills/composerSkills";
 import {
@@ -60,7 +61,7 @@ const adoptedThreadId = ThreadId.make("thread-adopted");
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   runAppCommand: vi.fn(),
-  runAtomCommand: vi.fn(async () => ({ _tag: "Success" as const, value: undefined })),
+  runAtomCommand: vi.fn(async () => ({ _tag: "Success" as "Success" | "Failure" })),
   canOperatePreview: true,
   canMutateArtifact: true,
   autoReadyPreview: true,
@@ -109,6 +110,11 @@ vi.mock("@tanstack/react-router", async () => {
 });
 
 vi.mock("~/env", () => ({ isElectron: true }));
+
+vi.mock("../../state/environments", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../state/environments")>()),
+  useEnvironmentConnected: () => true,
+}));
 
 vi.mock("../../state/primaryEnvironment", async () => {
   const actual = await vi.importActual<typeof import("../../state/primaryEnvironment")>(
@@ -160,6 +166,18 @@ vi.mock("../../state/entities", async () => {
     await vi.importActual<typeof import("../../state/entities")>("../../state/entities");
   return {
     ...actual,
+    useTimelineVisibleTurnItems: () => [
+      {
+        item: {
+          type: "system_notice",
+          id: "item-second",
+          threadId: activeThreadId,
+          title: "Secondary Deck",
+          openArtifactId: secondaryArtifactId,
+          openArtifactType: "slides",
+        },
+      },
+    ],
     useQuietThreadShell: (ref: { threadId: string } | null) =>
       ref ? (mocks.shells[ref.threadId] ?? null) : null,
     useThreadShell: (ref: { threadId: string } | null) =>
@@ -257,6 +275,11 @@ vi.mock("../../components/ChatView", () => ({
     const ref = scopeThreadRef(envId, threadId);
     return (
       <div data-testid={`embedded-chat-${threadId}`}>
+        <MarkdownArtifactLink
+          threadRef={ref}
+          artifactId={secondaryArtifactId}
+          label="Secondary Deck"
+        />
         <ArtifactCard
           threadRef={ref}
           item={{
@@ -513,13 +536,21 @@ it("expands 3rd-column Chat via canvas Ask agent without header duplication, sup
   await expect.element(page.getByTestId(`embedded-chat-${activeThreadId}`)).toBeVisible();
   const chatPane = document.querySelector(`[data-space-chat-pane="${activeThreadId}"]`);
   expect(chatPane).not.toBeNull();
-  expect(chatPane?.querySelector("a")).toBeNull();
+  expect(chatPane?.querySelector('a:not([href^="open-artifact:"])')).toBeNull();
 
   // Clicking the already-open artifact card focuses it without adding a duplicate tab.
   await userEvent.click(page.getByRole("button", { name: "Open artifact Primary Mockup" }));
   expect(document.querySelector("[data-space-workbench-tabs]")).toBeNull();
 
-  // Clicking another artifact card opens a 2nd middle tab, restores the outer tab bar + < Space back link, and clears the merged Shell toolbar.
+  // Seeing a card in history is not proof of current access.
+  mocks.runAtomCommand.mockResolvedValueOnce({ _tag: "Failure" });
+  await userEvent.click(page.getByRole("link", { name: "Secondary Deck" }));
+  expect(document.querySelector("[data-space-workbench-tabs]")).toBeNull();
+  await userEvent.click(page.getByRole("link", { name: "Secondary Deck" }));
+  await expect
+    .element(page.getByRole("tab", { name: "Secondary Deck" }))
+    .toHaveAttribute("aria-selected", "true");
+  // The corresponding card selects the same middle tab.
   await userEvent.click(page.getByRole("button", { name: "Open artifact Secondary Deck" }));
   await expect.element(page.getByRole("tablist", { name: "Open creations" })).toBeVisible();
   await expect.element(page.getByRole("link", { name: "Space" })).toBeVisible();

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Two threads in one project, SpaceFolderService, and an event-driven fixture for the artifact daemon.
- * [OUTPUT]: Checks artifact ownership, versioned thumbnail URLs, shared daemon startup, reconnection, cleanup, and Space folder / default Design System integration.
+ * [OUTPUT]: Checks stable chat links, artifact ownership, versioned thumbnail URLs, shared daemon startup, reconnection, cleanup, and Space folder / default Design System integration.
  * [POS]: Unit test for the Open Artifact adapter.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -117,13 +117,20 @@ it.effect(
             case "session.detach":
               detachments.push(params);
               return {};
-            case "tools.call":
+            case "tools.call": {
+              const view_url = `${daemon.origin}/a/${artifact}`;
+              const { action } = (params as { arguments: { action: string } }).arguments;
+              if (action === "open") return { opened: true, view_url };
+              if (action === "list") return { artifacts: [{ url, view_url }] };
               return {
+                url,
+                view_url,
                 document: artifact,
                 caller: "caller" in params ? params.caller : undefined,
                 bottegaProjectRoots:
                   "bottegaProjectRoots" in params ? params.bottegaProjectRoots : undefined,
               };
+            }
             default:
               throw new Error(`Unexpected harness call: ${method}`);
           }
@@ -329,6 +336,7 @@ it.effect(
         expect(
           yield* adapter.call(sameWorkspaceNeighbor, "Artifact", { action: "read", url }),
         ).toMatchObject({
+          view_url: url,
           document: artifact,
           caller: { session: sameWorkspaceNeighbor },
           bottegaProjectRoots: [workspaceA, workspaceB],
@@ -356,6 +364,14 @@ it.effect(
         const read = adapter.call(owner, "Artifact", { action: "read", url });
         expect(yield* Effect.all([read, read], { concurrency: 2 })).toHaveLength(2);
         expect(daemons.map(({ closed }) => closed)).toEqual([true, false]);
+        // Links in chat survive restarts, while the editor still needs the live port.
+        expect(yield* adapter.call(owner, "Artifact", { action: "list" })).toMatchObject({
+          artifacts: [{ url, view_url: url }],
+        });
+        expect(yield* adapter.call(owner, "Artifact", { action: "open", url })).toMatchObject({
+          opened: true,
+          view_url: url,
+        });
         expect(yield* adapter.resolveCard({ threadId: owner, artifactItemId: cardId })).toEqual({
           url: `http://127.0.0.1:9172/a/${artifact}`,
         });

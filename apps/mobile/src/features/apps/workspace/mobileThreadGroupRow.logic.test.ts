@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Synthetic mobile group row models, environment capabilities/permissions, snooze presets, and whole-group callbacks.
+ * [INPUT]: Synthetic mobile group row models, environment capabilities/permissions, and whole-group callbacks.
  * [OUTPUT]: Zero-mock unit coverage for MobileThreadGroupRow presentation, live target resolution, menu event dispatch, and whole-group swipe action descriptors.
  * [POS]: Companion logic tests beside MobileThreadGroupRow.tsx and mobileThreadGroupRow.logic.ts.
  * [PROTOCOL]: Update this header when making changes.
@@ -28,7 +28,6 @@ import {
   type MobileThreadGroupRowModel,
 } from "./mobileGroupList.logic";
 import {
-  buildMobileGroupSnoozePresetActions,
   buildMobileGroupSwipeDescriptors,
   MOBILE_GROUP_DEFAULT_ICON_SYMBOL,
   resolveLiveMobileGroupTargets,
@@ -252,27 +251,8 @@ describe("mobileThreadGroupRow.logic", () => {
       ]),
       canGroupOnEnvironment: () => true,
     });
-    const displayedSnoozePresets = [
-      {
-        id: "later",
-        label: "Later today",
-        whenLabel: "6:00 PM",
-        snoozedUntil: "2026-06-01T18:00:00.000Z",
-      },
-    ];
-    expect(buildMobileGroupSnoozePresetActions(displayedSnoozePresets).map((a) => a.id)).toEqual([
-      "snooze:later",
-      "snooze:custom",
-    ]);
-
-    const dispatch = (event: string, nowIso = NOW) =>
-      resolveMobileGroupMenuDispatch({
-        event,
-        group,
-        destinations,
-        displayedSnoozePresets,
-        now: new Date(nowIso),
-      });
+    const dispatch = (event: string) =>
+      resolveMobileGroupMenuDispatch({ event, group, destinations });
 
     expect(dispatch(`${MOBILE_GROUP_MENU_IDS.newThreadPrefix}${ENV_A}:${PROJ_B}`)).toEqual({
       kind: "new-thread",
@@ -295,15 +275,7 @@ describe("mobileThreadGroupRow.logic", () => {
     expect(dispatch(MOBILE_GROUP_MENU_IDS.wake)).toEqual({ kind: "group-action", action: "wake" });
     expect(dispatch(MOBILE_GROUP_MENU_IDS.edit)).toEqual({ kind: "edit", group });
     expect(dispatch(MOBILE_GROUP_MENU_IDS.ungroup)).toEqual({ kind: "ungroup", group });
-    expect(dispatch("snooze:custom")).toEqual({ kind: "open-custom-snooze" });
-    expect(dispatch("snooze:later")).toEqual({
-      kind: "group-action",
-      action: "snooze",
-      snoozedUntil: "2026-06-01T18:00:00.000Z",
-    });
-    expect(dispatch("snooze:later", "2026-06-01T19:00:00.000Z")).toEqual({
-      kind: "snooze-expired",
-    });
+    expect(dispatch(MOBILE_GROUP_MENU_IDS.snooze)).toEqual({ kind: "open-snooze" });
 
     // Live thread pool includes hiddenActiveC even if the row only saw [activeA, activeB]
     const departedCopy = makeThread({
@@ -361,7 +333,6 @@ describe("mobileThreadGroupRow.logic", () => {
     expect(activeSwipes.secondary).toMatchObject({
       id: "snooze",
       label: "Snooze",
-      hasSnoozeMenu: true,
     });
 
     // Custom swipe full=pin on pinned group -> Unpin group

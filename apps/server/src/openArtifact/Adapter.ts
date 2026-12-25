@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Server configuration, thread state, and the Open Artifact Harness and metadata APIs.
- * [OUTPUT]: The private artifact daemon, authenticated tool calls, verified card reopening and URL resolution, Space thumbnails, and live service port verification.
+ * [OUTPUT]: Authenticated tools with durable artifact links, verified card reopening and URL resolution, Space thumbnails, and live service port verification.
  * [POS]: Owns the harness connection across provider and browser sessions.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -18,6 +18,7 @@ import {
   SpaceFolderError,
   SpaceFolderId,
   isOpenArtifactTypeId,
+  openArtifactHref,
   type BottegaDesignOptions,
   type OpenArtifactChanged,
   type OpenArtifactCreateInput,
@@ -58,6 +59,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Predicate from "effect/Predicate";
 import * as PubSub from "effect/PubSub";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
@@ -108,6 +110,17 @@ const decodeToolList = Schema.decodeUnknownSync(
   Schema.Struct({ tools: Schema.Array(Schema.Struct({ name: Schema.String })) }),
 );
 const decodeToolResult = Schema.decodeUnknownSync(Schema.Record(Schema.String, Schema.Unknown));
+
+// Only the tool response leaves the host. The daemon and preview transports still need the live URL.
+function withArtifactLink(entry: Readonly<Record<string, unknown>>, fallbackId?: string) {
+  if (typeof entry.view_url !== "string") return entry;
+  const id =
+    "url" in entry && typeof entry.url === "string"
+      ? ThreadArtifacts.artifactId(entry.url)
+      : fallbackId;
+  return id ? { ...entry, view_url: openArtifactHref(id) } : entry;
+}
+
 const decodeAttach = Schema.decodeUnknownSync(Schema.Struct({ key: Schema.String }));
 const decodeSpaceFolderId = Schema.decodeUnknownOption(SpaceFolderId);
 const isThreadId = Schema.is(ThreadId);
@@ -774,6 +787,17 @@ const make = Effect.gen(function* () {
             },
           };
         }
+      }
+      if (tool === "Artifact" && isSuccessResult) {
+        if (action === "list" && "artifacts" in result && Array.isArray(result.artifacts)) {
+          return {
+            ...result,
+            artifacts: result.artifacts.map((entry: unknown) =>
+              Predicate.isObject(entry) ? withArtifactLink(entry) : entry,
+            ),
+          };
+        }
+        if (action !== "call") return withArtifactLink(result, targetArtifactId);
       }
       return result;
     },

@@ -2425,6 +2425,7 @@
   "2804d8a3ef971826": "Essayez un autre nom.",
   "280c97ea2a4db41e": "Chargement de l’image…",
   "280f5129804c69ed": [["label"], " (facultatif)"],
+  "2819ed3b427c32df": ["Écrire une lettre · ", ["time"]],
   "2820e65c890f459c": "envoyer le message",
   "2824b01c94cdc642": "Les variantes du thème doivent être un objet.",
   "282ea8ade30077e7": "Vous",
@@ -4563,7 +4564,6 @@
   ],
   "4c6b2d924da2c94d": "Aucun environnement connecté pour l’instant.",
   "4c81b8e758c01f57": "Ready to connect",
-  "4c8a1ee83d5e3939": "Impossible de reporter le groupe",
   "4c8fdccc2aa47bd4": "Utilisez des lettres minuscules, des chiffres, - et _, en commençant par une lettre.",
   "4c90a3a03d1720a2": "Cette action n’est pas disponible.",
   "4c968027a95196eb": "Options du guide",
@@ -5359,7 +5359,6 @@
   "5b54bfc50ee57e3a": "Pile",
   "5b58929ccaaf1135": "Transport SSE",
   "5b5ace0d962333ba": "Inspection des données en cache…",
-  "5b5b588ee3da3387": "Annuler le report personnalisé",
   "5b5ed7a7a3fd3c62": "Objectif défini",
   "5b5feb505186478b": "Modèle et niveau de raisonnement",
   "5b60debdda719afc": "Ne répond pas pour le moment.",
@@ -6833,7 +6832,6 @@
     ]
   ],
   "740f6aa3417c6886": "Aucune revue non résolue",
-  "741df6f25765168c": "Reporter le groupe jusqu’à",
   "7421576012c25066": [
     "Cette action va commiter et pousser les modifications sur « ",
     ["branch"],
@@ -6879,7 +6877,6 @@
       }
     ]
   ],
-  "74af5724665f324b": "Reporter",
   "74e399545dcd6c39": "Vendredi prochain",
   "74ef638b35b6ad6f": ["Bottega ne conserve pas ces réglages : ", ["settings"], "."],
   "74f297a7ce3240b7": "Impossible d’annuler l’exécution",

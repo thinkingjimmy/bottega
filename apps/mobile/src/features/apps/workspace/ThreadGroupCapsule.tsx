@@ -39,7 +39,6 @@ import type { AppBarMenuItem } from "../../../components/ui/AppBar.types";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
 import { BottomSheetContext } from "../../../components/ui/BottomSheetContext";
-import * as Dialog from "../../../components/ui/Dialog";
 import { ListSection } from "../../../components/ui/ListSection";
 import { Menu } from "../../../components/ui/Menu";
 import { RoutedFormSheetContext } from "../../../components/ui/RoutedFormSheetContext";
@@ -58,12 +57,11 @@ import { environmentThreadShells } from "../../../state/threads";
 import { useThreadListActions } from "../../home/useThreadListActions";
 import { useWorkspaceBackNavigation } from "../../layout/workspace/useAndroidWorkspaceNavigation";
 import { useSelectWorkspaceDetail } from "../../layout/workspace/useSelectWorkspaceDetail";
-import { useHeaderLetter } from "./MobileSnoozeLetter";
-import { CustomSnoozeSheet } from "../../threads/CustomSnoozeSheet";
+import { useMobileSnooze } from "./MobileSnoozeSheet";
 import { ThreadGroupIcon } from "../../threads/ThreadGroupEditSheet";
 import { ThreadInspectorNavigationContext } from "../../threads/thread-inspector-navigation";
 import { removeThreadFromGroup, ungroupThreadGroup } from "../../threads/threadGroupActions";
-import { threadTitleDeadline, threadTitleSnoozes } from "../../threads/threadList";
+import { threadTitleDeadline } from "../../threads/threadList";
 import { useThreadListNow } from "../../threads/use-thread-list-now";
 import { IOS_SETTINGS_GROUP_RADIUS, IosSettingsStyleContext } from "../settings/iosSettingsStyle";
 import { AndroidCenteredSheetHeader } from "./AndroidCenteredSheetHeader";
@@ -1235,7 +1233,7 @@ export function useThreadGroupHeaderControl(input: {
   readonly title: string;
   readonly subtitle: string;
   readonly titleMenu: AppBarMenuItem[];
-  readonly customSnoozeSheet: ReactNode;
+  readonly snoozeSheet: ReactNode;
 } {
   const gt = useGT();
   const m = useMessages();
@@ -1264,24 +1262,7 @@ export function useThreadGroupHeaderControl(input: {
   const now = new Date(Math.max(Date.parse(listNow), gateNow)).toISOString();
   const { resolveProjectLabel, resolveEnvironmentLabel } = useGroupDestinationHelpers();
 
-  const letter = useHeaderLetter(activeGroupId, serverConfig?.settings.snoozePresets, m);
-  const [customSnoozeGroupId, setCustomSnoozeGroupId] = useState<string | null>(null);
-  if (customSnoozeGroupId !== null && customSnoozeGroupId !== activeGroupId) {
-    setCustomSnoozeGroupId(null);
-  }
-
-  if (activeGroupId === null || !input.thread) {
-    return {
-      active: false,
-      group: null,
-      title: input.title,
-      subtitle: input.statusLabel ?? input.title,
-      titleMenu: [],
-      customSnoozeSheet: null,
-    };
-  }
-
-  const currentThread = input.thread;
+  const currentThread = activeGroupId === null ? undefined : input.thread;
   const canPinMember = (member: EnvironmentThreadShell) =>
     canTriageGroupMember(member) &&
     serverConfigs.get(member.environmentId)?.environment.capabilities.threadPinning === true;
@@ -1291,28 +1272,36 @@ export function useThreadGroupHeaderControl(input: {
   const canSettleMember = (member: EnvironmentThreadShell) =>
     canTriageGroupMember(member) &&
     serverConfigs.get(member.environmentId)?.environment.capabilities.threadSettlement === true;
-  const headerState = resolveMobileGroupHeaderState({
-    currentThread,
-    members: memberShells,
-    now,
-    canPinMember,
-    canSnoozeMember,
-    canSettleMember,
-  });
-  const projection = deriveMobileGroupMembers({
-    currentThread,
-    allShells: memberShells,
-    now,
-  });
+  const headerState =
+    currentThread &&
+    resolveMobileGroupHeaderState({
+      currentThread,
+      members: memberShells,
+      now,
+      canPinMember,
+      canSnoozeMember,
+      canSettleMember,
+    });
+  const projection =
+    currentThread &&
+    deriveMobileGroupMembers({
+      currentThread,
+      allShells: memberShells,
+      now,
+    });
+  // A pending approval can disable snoozing while a draft is open.
+  const snoozeGroupId =
+    headerState?.canSnoozeGroup && projection && serverConfig ? activeGroupId : null;
+  const snooze = useMobileSnooze(snoozeGroupId);
 
-  if (headerState === null || projection === null) {
+  if (!currentThread || !headerState || !projection) {
     return {
       active: false,
       group: null,
       title: input.title,
       subtitle: input.statusLabel ?? input.title,
       titleMenu: [],
-      customSnoozeSheet: null,
+      snoozeSheet: null,
     };
   }
 
@@ -1394,34 +1383,12 @@ export function useThreadGroupHeaderControl(input: {
           headerState.wakeableMembers.map((member) => triage.unsnoozeThread(member)),
         ),
     });
-  } else if (headerState.canSnoozeGroup && serverConfig) {
-    const date = new Date(now);
-    const choices = threadTitleSnoozes(date, serverConfig.settings.snoozePresets, m);
+  } else if (snoozeGroupId) {
     titleMenu.push({
-      id: `group:snooze:${headerState.group.id}:${date.toDateString()}`,
-      title: gt`Snooze group until`,
+      id: `group:snooze:${headerState.group.id}`,
+      title: gt`Snooze group`,
       icon: "clock",
-      items: [
-        ...choices.map(({ pick, ...item }) => ({
-          ...item,
-          onPress: () => {
-            const until = pick();
-            if (until) snoozeGroupUntil(until);
-            else {
-              Dialog.alert(
-                gt`Could not snooze group`,
-                gt`That snooze time has passed. Choose another time.`,
-              );
-            }
-          },
-        })),
-        {
-          id: "group:snooze:custom",
-          title: gt({ context: "custom snooze time" })`Custom…`,
-          onPress: () => setCustomSnoozeGroupId(headerState.group.id),
-        },
-        letter.item,
-      ],
+      onPress: snooze.open,
     });
   }
 
@@ -1497,25 +1464,17 @@ export function useThreadGroupHeaderControl(input: {
     });
   }
 
-  const customSnoozeSheet =
-    customSnoozeGroupId === headerState.group.id ? (
-      <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: 1 }}>
-        <CustomSnoozeSheet
-          onClose={() => setCustomSnoozeGroupId(null)}
-          onSnooze={(until) => snoozeGroupUntil(until)}
-        />
-      </View>
-    ) : (
-      letter.sheet(snoozeGroupUntil)
-    );
-
   return {
     active: true,
     group: headerState.group,
     title: headerState.group.name,
     subtitle: input.statusLabel ?? input.title,
     titleMenu,
-    customSnoozeSheet,
+    snoozeSheet: snooze.sheet({
+      group: true,
+      presets: serverConfig?.settings.snoozePresets,
+      onSnooze: snoozeGroupUntil,
+    }),
   };
 }
 

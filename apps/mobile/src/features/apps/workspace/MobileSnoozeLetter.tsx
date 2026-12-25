@@ -1,12 +1,11 @@
 /**
- * [INPUT]: A row's snooze settings or a delivered letter and visit action.
- * [OUTPUT]: A native delivery-time chooser, postcard composer and inline receipt.
- * [POS]: Shared by phone and tablet rows and the conversation history.
+ * [INPUT]: A controlled snooze draft or a delivered letter and visit action.
+ * [OUTPUT]: A postcard editor and inline receipt.
+ * [POS]: Shared by the mobile snooze sheet and the conversation history.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { isIndefiniteSnooze } from "@t3tools/client-runtime/state/thread-settled";
 import { MAX_SNOOZE_NOTE_LENGTH, type SnoozeLetter } from "@t3tools/contracts/bottega";
-import { DEFAULT_SNOOZE_PRESETS, type SnoozePresetSetting } from "@t3tools/contracts/settings";
 import {
   acknowledgeLetterLabel,
   collapseNoteLabel,
@@ -21,82 +20,17 @@ import {
   receiptDate,
   receivedLabel,
 } from "@t3tools/client-runtime/bottega/snooze-timeline";
-import { msg, useGT, useMessages } from "gt-react-native";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useGT, useMessages } from "gt-react-native";
+import { useId, useState, type ReactNode } from "react";
 import Animated, { Keyframe, ReduceMotion } from "react-native-reanimated";
 import { Defs, Ellipse, Line, Mask, Path, Rect, Svg, Text as SvgText } from "react-native-svg";
-import {
-  Image,
-  KeyboardAvoidingView,
-  BackHandler,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  View,
-} from "react-native";
+import { Image, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { AppText as Text } from "../../../components/ui/AppText";
 import { SymbolView } from "../../../components/ui/AppSymbol";
-import * as Dialog from "../../../components/ui/Dialog";
-import { OverlayPortal } from "../../../components/ui/OverlayPortal";
+import { Button } from "../../../components/ui/Button";
 import { useFormattingLocale } from "../../../i18n/formattingLocale";
-import type { MessageResolver } from "../../../i18n/messages";
 import { useScaledTextRole } from "../../settings/appearance/useScaledTextRole";
 import { LetterTimes } from "./LetterTimes";
-import { CustomSnoozeSheet } from "../../threads/CustomSnoozeSheet";
-import { threadTitleSnoozes } from "../../threads/threadList";
-
-export const LETTER_ACTION = "snooze:letter";
-export function chooseLetterTime(
-  settings: ReadonlyArray<SnoozePresetSetting> | undefined,
-  resolve: MessageResolver,
-  choose: (time: string) => void,
-) {
-  const presets = threadTitleSnoozes(new Date(), settings ?? DEFAULT_SNOOZE_PRESETS, resolve);
-  Dialog.choose(resolve(msg("Snooze until")), [
-    ...presets.map((preset) => ({
-      text: [preset.title, preset.subtitle].filter(Boolean).join(" · "),
-      onPress: () => {
-        const until = preset.pick();
-        if (until) choose(until);
-        else
-          Dialog.alert(
-            resolve(msg("Could not snooze thread")),
-            resolve(msg("That snooze time has passed. Choose another time.")),
-          );
-      },
-    })),
-    {
-      text: resolve(msg({ context: "custom snooze time" })`Custom…`),
-      onPress: () => choose("custom"),
-    },
-  ]);
-}
-
-/** Bind the time picker to the thread or group that opened it. */
-export function useHeaderLetter(
-  key: string | null,
-  settings: ReadonlyArray<SnoozePresetSetting> | undefined,
-  resolve: MessageResolver,
-) {
-  const [draft, setDraft] = useState<{ key: string; time: string } | null>(null);
-  if (draft && draft.key !== key) setDraft(null);
-  return {
-    item: {
-      id: LETTER_ACTION,
-      title: resolve(msg("Write to your future self")),
-      icon: "envelope",
-      onPress: () => {
-        if (key) chooseLetterTime(settings, resolve, (time) => setDraft({ key, time }));
-      },
-    },
-    sheet: (onSend: (time: string, note: string) => void) =>
-      draft && key === draft.key ? (
-        <MobileSnoozeLetterSheet time={draft.time} onClose={() => setDraft(null)} onSend={onSend} />
-      ) : null,
-  };
-}
 
 type LetterAction = {
   readonly onPress: () => void;
@@ -176,10 +110,12 @@ function ReceiptStamp({ at, animate, width }: { at: string; animate: boolean; wi
 
 function Paper({
   children,
+  color = "#f4f4f8",
   compact,
   main,
 }: {
   children: ReactNode;
+  color?: string;
   compact?: boolean;
   main?: boolean;
 }) {
@@ -214,7 +150,7 @@ function Paper({
               <Line x1="100%" x2="100%" y1="0" y2="100%" {...holes} />
             </Mask>
           </Defs>
-          <Rect width="100%" height="100%" fill="#f4f4f8" mask={`url(#${id})`} />
+          <Rect width="100%" height="100%" fill={color} mask={`url(#${id})`} />
         </Svg>
       </View>
       {children}
@@ -232,14 +168,14 @@ function Card({
   children: ReactNode;
   time: string;
   action: LetterAction & { stamp?: ReactNode; receivedAt?: string };
-  letter?: SnoozeLetter;
+  letter: SnoozeLetter;
   compact?: boolean;
 }) {
   const gt = useGT();
   const m = useMessages();
   const locale = useFormattingLocale();
   const date = new Date(time);
-  const sent = letter && new Date(letter.sentAt);
+  const sent = new Date(letter.sentAt);
   const indefinite = isIndefiniteSnooze(time);
   const delivery = indefinite
     ? gt`On wake`
@@ -247,7 +183,7 @@ function Card({
   const clock = indefinite
     ? gt`Manual`
     : date.toLocaleTimeString(locale, { hour: compact ? "numeric" : "2-digit", minute: "2-digit" });
-  const mark = sent && (
+  const mark = (
     <LetterTimes sent={sent} delivered={date} receivedAt={action.receivedAt ?? null}>
       {compact ? (
         <View style={styles.delivery}>
@@ -275,7 +211,7 @@ function Card({
       accessibilityState={{ disabled: action.disabled }}
       onPress={action.onPress}
       style={({ pressed }) => [
-        letter && (compact ? styles.compactSlot : styles.slot),
+        compact ? styles.compactSlot : styles.slot,
         { opacity: action.disabled ? 0.45 : pressed ? 0.7 : 1 },
       ]}
     >
@@ -283,21 +219,8 @@ function Card({
         aria-hidden={!!action.stamp}
         style={[styles.action, compact && styles.compactAction, !!action.stamp && styles.hidden]}
       >
-        {letter ? (
-          <SymbolView name="checkmark" size={15} tintColor="#fff" type="monochrome" />
-        ) : (
-          <Svg width={15} height={15} viewBox="0 0 24 24">
-            <Path
-              d="M22 2 8 16M22 2l-7 20-4-9-9-4Z"
-              fill="none"
-              stroke="#fff"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </Svg>
-        )}
-        <Text style={styles.actionText}>{letter ? m(acknowledgeLetterLabel) : action.label}</Text>
+        <SymbolView name="checkmark" size={15} tintColor="#fff" type="monochrome" />
+        <Text style={styles.actionText}>{action.label}</Text>
       </View>
       {action.stamp && (
         <View style={styles.seal} pointerEvents="none">
@@ -306,14 +229,14 @@ function Card({
       )}
     </Pressable>
   );
-  const wide = !!sent && !compact;
+  const wide = !compact;
   return (
     <View style={wide && styles.double}>
       <Paper compact={compact} main={wide}>
         <View style={[styles.panel, compact && styles.compactPanel, wide && styles.widePanel]}>
           <View style={[styles.row, styles.heading]}>
             <Text style={compact ? styles.greeting : styles.title}>
-              {sent ? m(letterTitle(sent, date, locale)) : gt`To my future self`}
+              {m(letterTitle(sent, date, locale))}
             </Text>
             {compact && mark}
           </View>
@@ -329,11 +252,11 @@ function Card({
           </View>
         </View>
       </Paper>
-      {!compact && (
+      {wide && (
         <Paper>
-          <View style={[styles.panel, wide ? styles.stub : styles.row]}>
-            <View style={!wide && { flexShrink: 1 }}>
-              {wide && <Text style={styles.status}>{gt`Back in your inbox`}</Text>}
+          <View style={[styles.panel, styles.stub]}>
+            <View>
+              <Text style={styles.status}>{gt`Back in your inbox`}</Text>
               <Text style={styles.date}>{delivery}</Text>
               <View style={styles.moment}>
                 <Text style={styles.clock}>{clock}</Text>
@@ -449,120 +372,74 @@ export function MobileSnoozeLetterNotice(props: Postcard) {
   );
 }
 
-export function MobileSnoozeLetterSheet({
-  time,
-  onClose,
-  onSend,
-}: {
-  time: string;
-  onClose: () => void;
-  onSend: (time: string, text: string) => void;
+export function MobileSnoozeLetterEditor(props: {
+  readonly time: string;
+  readonly text: string;
+  readonly disabled: boolean;
+  readonly onChangeText: (text: string) => void;
+  readonly onSend: () => void;
 }) {
   const gt = useGT();
-  const [customTime, setCustomTime] = useState<string | null>(null);
-  const [text, setText] = useState("");
-  const [expired, setExpired] = useState(false);
-  const selected = useRef(false);
-  const delivery = customTime ?? time;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Android Back closes the in-window composer before leaving the thread list.
-  useEffect(() => {
-    if (delivery === "custom") return;
-    const listener = BackHandler.addEventListener("hardwareBackPress", () => {
-      onClose();
-      return true;
-    });
-    return () => listener.remove();
-  }, [delivery, onClose]);
-  if (delivery === "custom")
-    return (
-      <CustomSnoozeSheet
-        submitLabel={gt`Write a letter`}
-        onSnooze={(value) => {
-          selected.current = true;
-          setCustomTime(value);
-        }}
-        onClose={() => {
-          // The picker closes after both confirmation and cancellation.
-          if (!selected.current) onClose();
-        }}
-      />
-    );
-  const send = () => {
-    if (Date.parse(delivery) <= Date.now()) {
-      setExpired(true);
-      return;
-    }
-    if (text.trim()) {
-      onSend(delivery, text.trim());
-      onClose();
-    }
-  };
-  // A native modal competes with the dismissing iOS date picker for its presenter.
+  const locale = useFormattingLocale();
+  const date = new Date(props.time);
+  const delivery = isIndefiniteSnooze(props.time)
+    ? gt`On wake`
+    : date.toLocaleString(locale, {
+        month: "short",
+        day: "numeric",
+        weekday: "short",
+        hour: "numeric",
+        minute: "2-digit",
+      });
   return (
-    <OverlayPortal>
-      <KeyboardAvoidingView
-        style={styles.overlay}
-        behavior="padding"
-        accessibilityViewIsModal
-        onAccessibilityEscape={onClose}
-      >
-        <ScrollView
-          contentContainerStyle={styles.container}
-          keyboardShouldPersistTaps="handled"
-          pointerEvents="box-none"
-        >
-          <Pressable style={StyleSheet.absoluteFill} accessible={false} onPress={onClose} />
-          <View style={{ width: "100%", maxWidth: 480 }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={gt`Close`}
-              hitSlop={8}
-              style={styles.close}
-              onPress={onClose}
-            >
-              <SymbolView name="xmark" size={15} tintColor="#333338" type="monochrome" />
-            </Pressable>
-            <Card
-              time={delivery}
-              action={{
-                label: gt({ context: "verb, mails a snooze letter" })`Send`,
-                disabled: expired || !text.trim(),
-                onPress: send,
-              }}
-            >
-              <View>
-                <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-                  {[1, 2, 3].map((n) => (
-                    <View key={n} style={styles.rule} />
-                  ))}
-                </View>
-                <TextInput
-                  multiline
-                  autoFocus
-                  maxLength={MAX_SNOOZE_NOTE_LENGTH}
-                  placeholder={gt`Write a note to yourself…`}
-                  placeholderTextColor="#777780"
-                  style={[styles.body, styles.input]}
-                  value={text}
-                  onChangeText={setText}
-                />
-              </View>
-              {expired ? (
-                <Text
-                  style={{ color: "#a52723" }}
-                >{gt`That snooze time has passed. Choose another time.`}</Text>
-              ) : null}
-            </Card>
+    <View className="w-full max-w-[480px] gap-4 self-center">
+      <Paper color="#fff">
+        <View style={[styles.panel, styles.compactPanel]}>
+          <Text style={styles.title}>{gt`To my future self`}</Text>
+          <View>
+            <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+              {[1, 2, 3].map((n) => (
+                <View key={n} style={styles.rule} />
+              ))}
+            </View>
+            <TextInput
+              multiline
+              autoFocus
+              maxLength={MAX_SNOOZE_NOTE_LENGTH}
+              placeholder={gt`Write a note to yourself…`}
+              placeholderTextColor="#777780"
+              style={[styles.body, styles.input]}
+              value={props.text}
+              onChangeText={props.onChangeText}
+            />
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </OverlayPortal>
+          <View style={[styles.row, styles.footer]}>
+            <Image
+              source={require("../../../../../web/src/bottega/sidebar/wordmark.png")}
+              resizeMode="contain"
+              style={[styles.signature, styles.compactSignature]}
+              accessible={false}
+            />
+            <View style={styles.delivery}>
+              <SymbolView name="clock" size={15} tintColor={ink} type="monochrome" />
+              <Text style={[styles.deliveryTime, { color: ink }]}>{delivery}</Text>
+            </View>
+          </View>
+        </View>
+      </Paper>
+      <Button
+        label={gt({ context: "verb, mails a snooze letter" })`Send`}
+        tone="contrast"
+        fullWidth
+        icon="paperplane"
+        disabled={props.disabled || !props.text.trim()}
+        onPress={props.onSend}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: "#15182170" },
-  container: { flexGrow: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   paper: { padding: 10 },
   compactPaper: { padding: 9 },
   main: { flex: 1 },
@@ -679,16 +556,5 @@ const styles = StyleSheet.create({
     minWidth: 96,
     borderRadius: 25,
     paddingHorizontal: 16,
-  },
-  close: {
-    alignSelf: "flex-end",
-    marginRight: -10,
-    marginBottom: 12,
-    width: 30,
-    height: 30,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#fafafa",
-    borderRadius: 15,
   },
 });

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Authenticated callback examples and isolated conversation, card, and queue fixtures.
- * [OUTPUT]: Regression coverage for trusted card types, feedback authorship, and retry behavior.
+ * [OUTPUT]: Regression coverage for trusted card types, editor reuse, feedback authorship, and retry behavior.
  * [POS]: Exercises artifact callbacks without a daemon or a provider process.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,7 +8,11 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { expect, it } from "@effect/vitest";
 import { ProjectId, RunId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
-import { OpenArtifactId, type OpenArtifactTypeId } from "@t3tools/contracts/bottega";
+import {
+  artifactReferenceItemId,
+  OpenArtifactId,
+  type OpenArtifactTypeId,
+} from "@t3tools/contracts/bottega";
 import { PROVIDER_SEND_TURN_MAX_INPUT_CHARS } from "@t3tools/contracts/chatAttachment";
 import {
   type OrchestrationV2DomainEvent,
@@ -16,7 +20,11 @@ import {
   OrchestrationV2TurnItem,
   OrchestrationV2TurnItemJson,
 } from "@t3tools/contracts/orchestrationV2";
-import { OpenArtifactUnavailableError, type PreviewOpenInput } from "@t3tools/contracts/preview";
+import {
+  OpenArtifactUnavailableError,
+  type PreviewOpenInput,
+  type PreviewSessionSnapshot,
+} from "@t3tools/contracts/preview";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -49,6 +57,7 @@ function setup() {
   const sent: ThreadManagement.ThreadManagementSendInput[] = [];
   const recorded: OrchestrationV2DomainEvent[] = [];
   const opened: PreviewOpenInput[] = [];
+  const sessions: PreviewSessionSnapshot[] = [];
   const cardId = TurnItemId.make(
     "artifact-2f3d0f7847c6a6ad5d0dde1b2bbf10334e462bb5579f40ad94e8c77c2f8b69fe",
   );
@@ -123,19 +132,30 @@ function setup() {
     }),
     IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layer)),
     Layer.mock(PreviewManager.PreviewManager)({
-      list: () =>
-        Effect.succeed({ sessions: [], revision: 0, serverEpoch: "artifact-preview-server" }),
+      list: ({ threadId }) =>
+        Effect.succeed({
+          sessions: sessions.filter((session) => session.threadId === threadId),
+          revision: 0,
+          serverEpoch: "artifact-preview-server",
+        }),
       open: (input) =>
         Effect.sync(() => {
           opened.push(input);
-          return {
+          const session: PreviewSessionSnapshot = {
             threadId: input.threadId,
-            tabId: "artifact-tab",
-            navStatus: { _tag: "Idle" },
+            tabId: `artifact-tab-${opened.length}`,
+            runtime: input.runtime,
+            ...(input.artifactThreadId && { artifactThreadId: input.artifactThreadId }),
+            ...(input.artifactItemId && { artifactItemId: input.artifactItemId }),
+            navStatus: input.url
+              ? { _tag: "Success", url: `${input.url}#page-1`, title: "Pilot notes" }
+              : { _tag: "Idle" },
             canGoBack: false,
             canGoForward: false,
             updatedAt: DateTime.formatIso(when),
           };
+          sessions.push(session);
+          return session;
         }),
     }),
   );
@@ -288,6 +308,34 @@ it.effect("rechecks a saved type and reopens a card from before type metadata", 
     expect(rejectedAdopted).toBeInstanceOf(OpenArtifactUnavailableError);
   }).pipe(Effect.provide(fixture.services));
 });
+
+it.effect(
+  "reuses a verified document across links and cards until the host address changes",
+  () => {
+    const fixture = setup();
+    return Effect.gen(function* () {
+      const host = yield* ThreadArtifacts.make();
+      const origin = "http://127.0.0.1:9010";
+      const link = { threadId: owner, artifactItemId: artifactReferenceItemId(id) };
+      const card = { threadId: owner, artifactItemId: fixture.cardId };
+      const verify = () => Effect.succeed("docs" as const);
+      fixture.card(false);
+      const first = yield* host.openCard(origin, link, verify);
+      fixture.card(true, "docs");
+      const second = yield* host.openCard(origin, card, verify);
+      expect(second.tabId).toBe(first.tabId);
+      yield* host
+        .openCard(origin, link, () => Effect.fail(new OpenArtifactUnavailableError()))
+        .pipe(Effect.flip);
+      expect(fixture.opened).toHaveLength(1);
+      yield* host.openCard("http://127.0.0.1:9456", link, verify);
+      expect(fixture.opened.map((entry) => entry.url)).toEqual([
+        `${origin}/a/${id}`,
+        `http://127.0.0.1:9456/a/${id}`,
+      ]);
+    }).pipe(Effect.provide(fixture.services));
+  },
+);
 
 it.effect("stores an owner note and its bound card independently of the exact agent input", () => {
   const fixture = setup();

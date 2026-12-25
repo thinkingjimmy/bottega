@@ -2410,6 +2410,7 @@
   "2804d8a3ef971826": "Prueba con otro nombre.",
   "280c97ea2a4db41e": "Cargando la imagen…",
   "280f5129804c69ed": [["label"], " (opcional)"],
+  "2819ed3b427c32df": ["Escribir una carta · ", ["time"]],
   "2820e65c890f459c": "enviar mensaje",
   "2824b01c94cdc642": "Las variantes del tema deben ser un objeto.",
   "282ea8ade30077e7": "Tú",
@@ -4541,7 +4542,6 @@
   ],
   "4c6b2d924da2c94d": "Aún no hay entornos conectados.",
   "4c81b8e758c01f57": "Ready to connect",
-  "4c8a1ee83d5e3939": "No se pudo posponer el grupo",
   "4c8fdccc2aa47bd4": "Usa letras minúsculas, dígitos, - y _, empezando por una letra.",
   "4c90a3a03d1720a2": "Esta acción no está disponible.",
   "4c968027a95196eb": "Opciones de la guía",
@@ -5337,7 +5337,6 @@
   "5b54bfc50ee57e3a": "Pila",
   "5b58929ccaaf1135": "Transporte SSE",
   "5b5ace0d962333ba": "Inspeccionando los datos en caché…",
-  "5b5b588ee3da3387": "Cancelar posposición personalizada",
   "5b5ed7a7a3fd3c62": "Objetivo definido",
   "5b5feb505186478b": "Modelo y esfuerzo de razonamiento",
   "5b60debdda719afc": "No responde en este momento.",
@@ -6809,7 +6808,6 @@
     ]
   ],
   "740f6aa3417c6886": "Sin revisiones pendientes",
-  "741df6f25765168c": "Posponer grupo hasta",
   "7421576012c25066": [
     "Esta acción hará commit y push de los cambios en \"",
     ["branch"],
@@ -6855,7 +6853,6 @@
       }
     ]
   ],
-  "74af5724665f324b": "Posponer",
   "74e399545dcd6c39": "El próximo viernes",
   "74ef638b35b6ad6f": ["Bottega no conserva estos ajustes: ", ["settings"], "."],
   "74f297a7ce3240b7": "No se pudo cancelar la ejecución",
