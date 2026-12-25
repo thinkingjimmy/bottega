@@ -179,6 +179,7 @@
   "014ce9d78c4cf59d": "Seu nome foi mantido. Salve-o como uma nova visualização ou cancele.",
   "014f348c5f38b427": "Importar",
   "014fa4b777e09303": "Aguardando",
+  "0156b82051c6bccf": "Sincronizado com a thread vinculada",
   "015a485547489ae6": "Nenhuma mensagem ainda",
   "01618595632ffaad": "A abertura da página expirou.",
   "016a8894ec3445da": "Desagrupar threads",
@@ -356,6 +357,7 @@
   "031b07fed8a4c4a8": ["Saturação ", ["value"], "%"],
   "031b54ef6dc3ff28": "Após a renovação",
   "031f46152ebac07b": ["Configurar snapshots para ", ["desktop"]],
+  "03203c0086123245": "Esta thread está sendo movida para outro ambiente.",
   "0325345a208bc875": "Ativo",
   "03266c0790a8be16": ["Você entrou em ", ["server"]],
   "032890dd9de2a6a3": [
@@ -1736,6 +1738,7 @@
     ]
   ],
   "10adc9b6e0f77f91": "voltar para a execução",
+  "10b982064c92a130": "Aguarde a conclusão do turno atual antes de trocar de provedor.",
   "10ca916def8211d4": "Inserir código",
   "10d51e27c7200d31": "Destacar em uma janela separada",
   "10da7d087cc8511f": "Fechar",
@@ -3632,6 +3635,7 @@
   "23b1fad21c8fe444": ["Instale para continuar em ", ["host"]],
   "23b31ad724242aba": "Falha no processamento do microfone.",
   "23b8c1f7de1c0d65": "Abrir terminal",
+  "23b8c7adbc51ffc4": "Esta thread está arquivada. Desarquive-a para alterar o modelo.",
   "23b9335e655cc1be": "Desarquivar",
   "23bbde5000dbfcac": ["Capítulo ", ["number"]],
   "23bfb0517f7561f2": "Selecione um ambiente para ver e alterar os preços dos modelos dele.",
@@ -7379,6 +7383,7 @@
   ],
   "460d93e9de86d29f": "O Bottega não tem permissão para acessar este diretório.",
   "46119b67f9a0235a": ["Retoma ", ["time"]],
+  "4612c978d27335ef": "Reconecte este ambiente ou descarte a alteração de modelo pendente antes de salvar.",
   "4614a422f1430cd7": "Nome",
   "4616108b82f69568": "Vermelho / verde (protanopia)",
   "46184b754fe5b194": "Mantém o branch padrão atualizado quando o checkout não tem alterações ou commits locais. Os projetos podem substituir isso.",
@@ -8502,6 +8507,7 @@
   "50202720d8a9c7b6": "Clonar a partir de uma URL remota",
   "5021defe00a6ff4a": "Direcionar com a mensagem",
   "5022f68899d7f68b": "Pesquisar modelos de voz",
+  "5026aea5407fa77b": "Esta tarefa está vinculada a uma thread existente. Alterar o modelo ou as opções aqui atualiza essa thread ao salvar, e alterações de modelo feitas na thread aparecem aqui.",
   "50297ccf1fb32511": [
     "Abra as configurações de conexão em ",
     ["device"],
@@ -10542,6 +10548,7 @@
   "642ecfa8af2c8496": "Importar threads e começar",
   "64317b1e5d13a0e1": "Aguardando login do ChatGPT…",
   "6437de1d2ec3e1ec": "Resposta",
+  "643a8c5c2f19589c": "Esta thread foi movida para outro ambiente.",
   "643c9b87c32198a6": "O agente tem o controle",
   "643ce90b70e3e880": "Worktrees",
   "643f82a656804ba7": [
@@ -11063,6 +11070,7 @@
   "68f5659ea150ca22": "Limpar cor",
   "68fe54fc4a6d82fb": "Tokens processados por hora",
   "6900646e2c16c389": "Nenhum computador em que o controle remoto possa ser desativado foi encontrado. Tente novamente em instantes.",
+  "6909eae3bc22aad7": "A thread vinculada não existe mais.",
   "690ededdfdb226e2": "Ordenar",
   "6914a3bab90407f8": "Excluir o modelo de sincronização de palavras",
   "69154433587763c0": "Nenhuma ação correspondente.",
@@ -11141,6 +11149,11 @@
         "other": ["Mais ", ["count"], " agentes precisam de permissão"]
       }
     ]
+  ],
+  "69917cb478120319": [
+    "Esta tarefa está vinculada a “",
+    ["threadTitle"],
+    "”. Alterar o modelo ou as opções aqui atualiza essa thread ao salvar, e alterações de modelo feitas na thread aparecem aqui."
   ],
   "69977e7278a417ed": [
     "Esta ação vai fazer push dos commits locais e criar ",
@@ -12172,6 +12185,7 @@
   ],
   "71bd2e95345758b0": "Revisores",
   "71c234bec79ffadf": "Sincronização de palavras",
+  "71c60549de0e9b67": "Você não tem permissão para alterar o modelo desta thread.",
   "71cf062a5e649411": [
     "Scripts do projeto e auto-pull ficam desativados até serem aprovados em ",
     ["target"],
@@ -14599,6 +14613,7 @@
       }
     ]
   ],
+  "881c473e60af8996": "Não foi possível salvar a alteração do modelo",
   "882a7614e3caa566": "Vincular a esta thread",
   "882fd25f90c63141": [
     [
@@ -16014,6 +16029,7 @@
   "962483046611ce1f": [["terminalLabel"], " linhas ", ["lineStart"], "–", ["lineEnd"]],
   "9627c2f743ec7576": "Pedir ao agente para instalar",
   "962a7e8880b61bed": "Projeto",
+  "962bf2f402f20973": "Carregando o modelo atual da thread vinculada…",
   "962f37a526531b9b": "Não foi possível salvar o tema.",
   "96388ceceabd5de6": "Iniciar Espaço",
   "96395d3d2ab935a5": "Assistente local de relay pronto",
@@ -16540,6 +16556,7 @@
   "9c29ef19c4e54e24": "Não foi possível ler os dados da imagem.",
   "9c3335ce1b33fac4": "Falha ao gerar novamente o título da thread",
   "9c44d877725e13a7": "Conecte-se ao seu servidor pelo celular ou tablet.",
+  "9c4dffeb7fecbf6d": "Atualize este ambiente para alterar o modelo de uma thread vinculada aqui.",
   "9c5012ffad51f359": "Nenhum pull request",
   "9c53bd6985434b6b": "Build",
   "9c594de9729244af": "Itens não suportados encontrados",
@@ -18901,6 +18918,7 @@
   "b1343b62b1b140cc": "Não é possível acessar este site",
   "b14f3ea04823081f": "agora mesmo",
   "b14f48b2a3dd0f3c": "O host recusou esta ação. Abra os detalhes e tente novamente.",
+  "b1525f79c18d56b4": "Descartar alteração do modelo",
   "b153ba11b13829e6": [
     "Aprove este dispositivo em ",
     ["host"],
@@ -19926,6 +19944,7 @@
   "baafd874834e2074": "Ir para a decisão",
   "bab76e798ed2c746": "Nenhuma máquina consegue ler todas as threads anexadas. Escolha uma máquina no editor de mensagens ou remova as threads.",
   "bab82f0afb2e27af": "Permita o acesso ao uso para mostrar os limites deste agente.",
+  "bacf1b51fbff65ed": "Sobre a sincronização de modelo com a thread vinculada",
   "bad68bbf931b6998": [
     "Este ambiente executa um servidor antigo que não pode instalar ou autenticar ",
     ["agent"],
@@ -21962,6 +21981,7 @@
   "ce0cbeabf2f6e711": "Nada guardado ainda.",
   "ce10c93218c1a0df": "Tinge um grupo de threads e suas threads com a cor do ícone do grupo.",
   "ce132eee1777710a": "Controller only",
+  "ce1514960b31ffb4": "Esta thread é somente leitura e seu modelo não pode ser alterado.",
   "ce1b005dfc83db03": "Em um horário",
   "ce1beeedeb1b46a6": "O caminho do tema sai do pacote da extensão.",
   "ce1c7cc8780d4a14": "Falha ao descobrir hosts SSH.",
@@ -22045,6 +22065,7 @@
   "cebc83d08a9ca1ac": "A saída não está mais disponível.",
   "cec2f9982f6e7872": "Por provedor",
   "cec688ac57007db4": ["Abrir ", ["site"]],
+  "cecb3bdc1b4c4721": "Não foi possível trocar de provedor",
   "ced6b5dc74e91b82": "O relay retornou o status de outro ambiente.",
   "cedbce06121a1d2f": [
     "Consulte as cotas em um endpoint em ",

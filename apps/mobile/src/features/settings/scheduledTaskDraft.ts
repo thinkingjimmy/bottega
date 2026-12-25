@@ -1,3 +1,5 @@
+// bottega: Track explicit bound-thread model edits separately from the task's stored selection.
+import type { BoundThreadModelOverride } from "@t3tools/client-runtime/bottega/scheduled-task-bound-model";
 import type { ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
@@ -171,6 +173,8 @@ export type ScheduledTaskDraft = {
   readonly threadId: ThreadId | null;
   readonly modelSelection: ModelSelection | null;
   readonly modelSelectionIsExplicit: boolean;
+  // bottega: Pending explicit model edit for the bound thread, applied only on save.
+  readonly boundModelOverride?: BoundThreadModelOverride | null;
   readonly schedule: ScheduleDraft;
   readonly threadMode: ScheduledTaskThreadMode;
   readonly workspace: Workspace;
@@ -192,6 +196,13 @@ function draftSignature(draft: ScheduledTaskDraft): string {
     draft.modelSelection?.instanceId,
     draft.modelSelection?.model,
     [...(draft.modelSelection?.options ?? [])]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((option) => [option.id, option.value]),
+    // bottega: Include explicit bound-thread model edits in dirty detection.
+    draft.boundModelOverride?.threadId ?? null,
+    draft.boundModelOverride?.selection.instanceId ?? null,
+    draft.boundModelOverride?.selection.model ?? null,
+    [...(draft.boundModelOverride?.selection.options ?? [])]
       .sort((a, b) => a.id.localeCompare(b.id))
       .map((option) => [option.id, option.value]),
     draft.schedule.mode,
@@ -229,6 +240,8 @@ export function unbindDraftFromThread(draft: ScheduledTaskDraft): ScheduledTaskD
   return {
     ...draft,
     threadId: null,
+    // bottega: Drop pending bound-thread model edits when unbinding from the thread.
+    boundModelOverride: null,
     ...(draft.workspace === "root"
       ? { workspace: "worktree" as const, startFromOrigin: true }
       : {}),
@@ -257,6 +270,8 @@ export function changeDraftProject(
       ...workspaceDraft(saved.workspaceStrategy),
       projectId,
       threadId: saved.threadId,
+      // bottega: Reset pending bound-thread model edits when restoring the project's saved thread.
+      boundModelOverride: null,
     };
     return draft.threadMode === "new_thread" ? unbindDraftFromThread(restored) : restored;
   }
@@ -275,6 +290,7 @@ export function createDraft(
     threadId: null,
     modelSelection,
     modelSelectionIsExplicit: false,
+    boundModelOverride: null,
     schedule: DEFAULT_SCHEDULE,
     threadMode: "new_thread",
     workspace: "worktree",
@@ -297,6 +313,7 @@ export function editDraft(task: ScheduledTask): ScheduledTaskDraft {
     threadId: task.threadId,
     modelSelection: task.modelSelection,
     modelSelectionIsExplicit: true,
+    boundModelOverride: null,
     schedule: scheduleDraftForTask(task),
     threadMode: scheduledTaskThreadMode(task),
     ...workspaceDraft(task.workspaceStrategy),
