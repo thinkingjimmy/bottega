@@ -25,6 +25,7 @@ import {
 import { Badge } from "../ui/badge";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { isElementOfAnyWindow } from "~/lib/ownerWindow";
 import { cn } from "~/lib/utils";
 // bottega: Keep only the agent icon for the composer model picker in narrow composers.
 import {
@@ -52,11 +53,13 @@ import { useAtomCommand } from "../../state/use-atom-command";
 /** Holds the page still behind the open picker; its lifetime is the popup element's. */
 function lockBackgroundScroll(popup: HTMLElement | null) {
   if (!popup) return;
-  const { documentElement, body } = document;
+  const ownerDocument = popup.ownerDocument;
+  const ownerWindow = ownerDocument.defaultView ?? window;
+  const { documentElement, body } = ownerDocument;
   const previousDocumentOverscrollBehavior = documentElement.style.overscrollBehavior;
   const previousBodyOverflow = body.style.overflow;
   const previousBodyPaddingRight = body.style.paddingRight;
-  const scrollbarWidth = window.innerWidth - documentElement.clientWidth;
+  const scrollbarWidth = ownerWindow.innerWidth - documentElement.clientWidth;
 
   documentElement.style.overscrollBehavior = "contain";
   body.style.overflow = "hidden";
@@ -66,7 +69,7 @@ function lockBackgroundScroll(popup: HTMLElement | null) {
 
   const shouldAllowOverlayScroll = (target: EventTarget | null) => {
     return (
-      target instanceof Element &&
+      isElementOfAnyWindow(target) &&
       // bottega: Long speed groups can scroll inside the docked picker.
       target.closest(
         "[data-model-picker-content], [data-model-picker-docked], [data-model-picker-option-menu]",
@@ -86,15 +89,18 @@ function lockBackgroundScroll(popup: HTMLElement | null) {
     event.preventDefault();
   };
 
-  document.addEventListener("wheel", preventBackgroundWheel, { capture: true, passive: false });
-  document.addEventListener("touchmove", preventBackgroundTouchMove, {
+  ownerDocument.addEventListener("wheel", preventBackgroundWheel, {
+    capture: true,
+    passive: false,
+  });
+  ownerDocument.addEventListener("touchmove", preventBackgroundTouchMove, {
     capture: true,
     passive: false,
   });
 
   return () => {
-    document.removeEventListener("wheel", preventBackgroundWheel, { capture: true });
-    document.removeEventListener("touchmove", preventBackgroundTouchMove, { capture: true });
+    ownerDocument.removeEventListener("wheel", preventBackgroundWheel, { capture: true });
+    ownerDocument.removeEventListener("touchmove", preventBackgroundTouchMove, { capture: true });
     documentElement.style.overscrollBehavior = previousDocumentOverscrollBehavior;
     body.style.overflow = previousBodyOverflow;
     body.style.paddingRight = previousBodyPaddingRight;

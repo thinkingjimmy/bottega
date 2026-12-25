@@ -2,15 +2,14 @@
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { MAX_STASH_ENTRIES } from "@t3tools/contracts/bottega";
 import { StashedPrompt } from "@t3tools/contracts/composerContext";
+import { toKindScopedComposerContextId } from "@t3tools/shared/composerContextReferences";
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
 
-// bottega: A live encoder in another tab can still finish the stashed images.
-import {
-  readStashImagePreparation,
-  recoverStashImages,
-} from "./bottega/composer/stashImagePreparation";
+// bottega: Recover orphaned images and normalize legacy preparing entries.
+import { recoverStashImages } from "./bottega/composer/stashImagePreparation";
 import type { PersistedComposerImageAttachment } from "@t3tools/contracts/bottega";
+import { removeInlineContextReference } from "@t3tools/client-runtime/composer-editor/inline-context-references";
 import { createMemoryStorage, type StateStorage } from "./lib/storage";
 
 export const PROMPT_STASH_STORAGE_KEY = "t3code:prompt-stash:v2";
@@ -76,18 +75,80 @@ function resolveBaseStorage(): { storage: StateStorage; durable: boolean } {
 const { storage: baseStashStorage, durable: storageIsDurable } = resolveBaseStorage();
 
 const unpersistedFinalizedEntryIds = new Set<string>();
+// Locally synthesized orphan entries stay in memory only so they never overwrite storage.
+const orphanedEntries = new Map<string, PromptStashEntry>();
+
+// A Web Lock is released when its tab closes or crashes, so other tabs can tell an image that
+// is still being encoded from one whose encoder is gone. The lock is requested asynchronously,
+// so a tab that gets it first, or has no locks (plain-HTTP LAN origins), asks over a channel
+// and takes silence as the encoder being gone.
+const encodingLocks = typeof navigator === "undefined" ? undefined : navigator.locks;
+const encodingLockName = (entryId: string) => `${PROMPT_STASH_STORAGE_KEY}:encoding:${entryId}`;
+const encodingChannel =
+  typeof BroadcastChannel === "undefined"
+    ? undefined
+    : new BroadcastChannel(PROMPT_STASH_STORAGE_KEY);
+const ENCODING_REPLY_TIMEOUT_MS = 1_000;
+type EncodingMessage = { ask: string } | { encoding: string };
+const releaseOwnEncoding = new Map<string, () => void>();
+const watchedEncodingEntryIds = new Set<string>();
+const answeredEncodingEntryIds = new Set<string>();
+
+function postEncodingMessage(message: EncodingMessage): void {
+  // oxlint-disable-next-line unicorn/require-post-message-target-origin -- BroadcastChannel is scoped to the origin
+  encodingChannel?.postMessage(message);
+}
+
+function beginOwnEncoding(entryId: string): void {
+  const held = new Promise<void>((resolve) => releaseOwnEncoding.set(entryId, resolve));
+  encodingLocks?.request(encodingLockName(entryId), () => held).catch(() => {});
+}
+
+function endOwnEncoding(entryId: string): void {
+  releaseOwnEncoding.get(entryId)?.();
+  releaseOwnEncoding.delete(entryId);
+}
+
+// Settles once the encoding tab stops encoding or dies; storage then says which one happened.
+function watchOtherTabEncoding(entryId: string): void {
+  if (watchedEncodingEntryIds.has(entryId)) return;
+  watchedEncodingEntryIds.add(entryId);
+  const encoderIsSilent = () =>
+    new Promise<boolean>((resolve) => {
+      answeredEncodingEntryIds.delete(entryId);
+      postEncodingMessage({ ask: entryId });
+      setTimeout(() => resolve(!answeredEncodingEntryIds.has(entryId)), ENCODING_REPLY_TIMEOUT_MS);
+    });
+  const check = () => {
+    const silent: Promise<boolean> = encodingLocks
+      ? encodingLocks.request(encodingLockName(entryId), encoderIsSilent).catch(encoderIsSilent)
+      : encoderIsSilent();
+    void silent.then((gone) => {
+      if (!gone) return check();
+      watchedEncodingEntryIds.delete(entryId);
+      usePromptStashStore.setState((state) => ({
+        entries: latestEntries(state.entries, entryId),
+      }));
+    });
+  };
+  check();
+}
 
 // Clear the composer only after a durable write; debounce cannot confirm durability.
 function persistEntries(entries: ReadonlyArray<PromptStashEntry>): {
   written: boolean;
   durable: boolean;
 } {
+  const persisted =
+    orphanedEntries.size === 0
+      ? entries
+      : entries.map((entry) => orphanedEntries.get(entry.id) ?? entry);
   try {
     baseStashStorage.setItem(
       PROMPT_STASH_STORAGE_KEY,
       JSON.stringify({
         version: PROMPT_STASH_STORAGE_VERSION,
-        state: { entries },
+        state: { entries: persisted },
       }),
     );
     unpersistedFinalizedEntryIds.clear();
@@ -112,39 +173,49 @@ function readStoredEntries(): ReadonlyArray<PromptStashEntry> | null {
   }
 }
 
-// bottega: Read storage again after acquiring the lock since the other tab may have finished.
-function readStashEntry(entry: PromptStashEntry) {
-  return readStashImagePreparation(entry, (id) => {
-    const stored = readStoredEntries()?.find((item) => item.id === id);
-    if (stored?.pendingImageCount) updatePreparingEntry(id, recoverStashImages(stored));
-  });
-}
-
-function readPersistedEntries(): ReadonlyArray<PromptStashEntry> | null {
-  return readStoredEntries()?.map(readStashEntry) ?? null;
-}
-
 /**
  * Starts each write from storage so other tabs' stashes, takes and finalized images survive.
  * Local encoding and failed finalize writes retain ownership while the stored entry exists.
+ * Another tab's pending image stays pending until that tab stops encoding (`abandonedEntryId`).
  */
-function latestEntries(memory: ReadonlyArray<PromptStashEntry>): ReadonlyArray<PromptStashEntry> {
+function latestEntries(
+  memory: ReadonlyArray<PromptStashEntry>,
+  abandonedEntryId?: string,
+): ReadonlyArray<PromptStashEntry> {
   const stored = readStoredEntries();
   if (!stored) return memory;
   const storedIds = new Set(stored.map((entry) => entry.id));
   for (const id of unpersistedFinalizedEntryIds) {
     if (!storedIds.has(id)) unpersistedFinalizedEntryIds.delete(id);
   }
+  for (const id of orphanedEntries.keys()) {
+    if (!storedIds.has(id)) orphanedEntries.delete(id);
+  }
+  for (const id of releaseOwnEncoding.keys()) {
+    if (!storedIds.has(id)) endOwnEncoding(id);
+  }
   const memoryById = new Map(memory.map((entry) => [entry.id, entry]));
   return stored.map((entry) => {
+    if (!entry.pendingImageCount) orphanedEntries.delete(entry.id);
+    else if (orphanedEntries.has(entry.id)) orphanedEntries.set(entry.id, entry);
     const local = memoryById.get(entry.id);
-    if (local && (entry.pendingImageCount || unpersistedFinalizedEntryIds.has(entry.id))) {
+    if (
+      local &&
+      (releaseOwnEncoding.has(entry.id) ||
+        unpersistedFinalizedEntryIds.has(entry.id) ||
+        (entry.pendingImageCount && !local.pendingImageCount))
+    ) {
       // bottega: Image data can belong to this tab, but a confirmed queue move is final for every tab.
       return local.pendingQueueMove && entry.pendingQueueMove === false
         ? { ...local, pendingQueueMove: false }
         : local;
     }
-    return readStashEntry(entry);
+    if (entry.id === abandonedEntryId && entry.pendingImageCount) {
+      orphanedEntries.set(entry.id, entry);
+      return recoverStashImages(entry);
+    }
+    // bottega: Older entries saved before pendingQueueMove existed still normalize once loaded.
+    return !entry.pendingImageCount && entry.preparing ? recoverStashImages(entry) : entry;
   });
 }
 
@@ -165,6 +236,7 @@ interface PromptStashStoreState {
   finalizeEntryImages: (
     entryId: string,
     images: {
+      sourceImageIds: ReadonlyArray<string>;
       attachments: ReadonlyArray<PersistedComposerImageAttachment>;
       droppedImageNames: ReadonlyArray<string>;
       unreadableImageNames: ReadonlyArray<string>;
@@ -181,9 +253,12 @@ export const usePromptStashStore = create<PromptStashStoreState>()((set, get) =>
       return { full: true, written: false, durable: false };
     }
     const nextEntries = [entry, ...currentEntries];
+    // Before the write: another tab can ask about the entry the moment storage shows it.
+    if (entry.pendingImageCount) beginOwnEncoding(entry.id);
     const { written, durable } = persistEntries(nextEntries);
     // Failed writes must not duplicate the intact composer.
     if (!written) {
+      endOwnEncoding(entry.id);
       return { full: false, written: false, durable: false };
     }
     set(() => ({ entries: nextEntries }));
@@ -196,21 +271,51 @@ export const usePromptStashStore = create<PromptStashStoreState>()((set, get) =>
     const nextEntries = entries.filter((candidate) => candidate.id !== entryId);
     const { durable } = persistEntries(nextEntries);
     unpersistedFinalizedEntryIds.delete(entryId);
+    orphanedEntries.delete(entryId);
+    endOwnEncoding(entryId);
     set(() => ({ entries: nextEntries }));
     return { entry, durable };
   },
   // bottega: A confirmed queue cancellation and a completed image encode are independent milestones.
-  finishQueueMove: (entryId) => updatePreparingEntry(entryId, { pendingQueueMove: false }),
+  finishQueueMove: (entryId) => {
+    const orphaned = orphanedEntries.get(entryId);
+    if (orphaned) orphanedEntries.set(entryId, { ...orphaned, pendingQueueMove: false });
+    updatePreparingEntry(entryId, { pendingQueueMove: false });
+  },
   finalizeEntryImages: (entryId, images) =>
-    updatePreparingEntry(entryId, { ...images, pendingImageCount: 0 }),
+    updatePreparingEntry(entryId, (existing) => {
+      // Also after a rejected write: other tabs must not wait on a save that is not running.
+      endOwnEncoding(entryId);
+      orphanedEntries.delete(entryId);
+      const keptImageIds = new Set(images.attachments.map((image) => image.id));
+      let prompt = existing.prompt;
+      for (const id of images.sourceImageIds) {
+        if (keptImageIds.has(id)) continue;
+        prompt = removeInlineContextReference(
+          prompt,
+          toKindScopedComposerContextId("image", id),
+        ).prompt;
+      }
+      return {
+        prompt,
+        attachments: images.attachments,
+        droppedImageNames: images.droppedImageNames,
+        unreadableImageNames: images.unreadableImageNames,
+        pendingImageCount: 0,
+      };
+    }),
 }));
 
-function updatePreparingEntry(entryId: string, update: Partial<PromptStashEntry>) {
+function updatePreparingEntry(
+  entryId: string,
+  update: Partial<PromptStashEntry> | ((existing: PromptStashEntry) => Partial<PromptStashEntry>),
+) {
   const entries = latestEntries(usePromptStashStore.getState().entries);
   const index = entries.findIndex((entry) => entry.id === entryId);
   if (index === -1) return { attached: false, durable: true };
+  const existing = entries[index]!;
   const next = [...entries];
-  next[index] = { ...entries[index]!, ...update };
+  next[index] = { ...existing, ...(typeof update === "function" ? update(existing) : update) };
   const { written, durable } = persistEntries(next);
   if (!written) unpersistedFinalizedEntryIds.add(entryId);
   usePromptStashStore.setState({ entries: next });
@@ -221,10 +326,18 @@ function updatePreparingEntry(entryId: string, update: Partial<PromptStashEntry>
   try {
     baseStashStorage.removeItem(LEGACY_PROMPT_STASH_STORAGE_KEY);
   } catch {}
-  const persisted = readPersistedEntries();
-  if (persisted) {
-    usePromptStashStore.setState({ entries: persisted });
-  }
+  usePromptStashStore.subscribe(({ entries }) => {
+    for (const entry of entries) {
+      if (entry.pendingImageCount && !releaseOwnEncoding.has(entry.id)) {
+        watchOtherTabEncoding(entry.id);
+      }
+    }
+  });
+  usePromptStashStore.setState({ entries: latestEntries([]) });
+  encodingChannel?.addEventListener("message", ({ data }: MessageEvent<EncodingMessage>) => {
+    if ("encoding" in data) answeredEncodingEntryIds.add(data.encoding);
+    else if (releaseOwnEncoding.has(data.ask)) postEncodingMessage({ encoding: data.ask });
+  });
   // Storage events fire only for other tabs' writes; a null key means storage was cleared.
   if (storageIsDurable && typeof window !== "undefined") {
     window.addEventListener("storage", (event) => {
@@ -236,7 +349,7 @@ function updatePreparingEntry(entryId: string, update: Partial<PromptStashEntry>
 
 export function writePromptStashStorageForTest(raw: string): void {
   baseStashStorage.setItem(PROMPT_STASH_STORAGE_KEY, raw);
-  usePromptStashStore.setState({ entries: readPersistedEntries() ?? [] });
+  usePromptStashStore.setState({ entries: latestEntries([]) });
 }
 
 // bottega: Record the destination before sending so a retry or a take always reaches the same host.
@@ -246,6 +359,7 @@ export function claimLocalStashForHost(id: string, environmentId: EnvironmentId)
   if (!entry || entry.pendingQueueMove || entry.pendingImageCount || entry.restoreRequestId)
     return null;
   if (entry.sharingWith) return entry.sharingWith === environmentId ? entry : null;
+  orphanedEntries.delete(id);
   const claimed = { ...entry, sharingWith: environmentId };
   const next = entries.map((item) => (item.id === id ? claimed : item));
   if (!persistEntries(next).written) return null;

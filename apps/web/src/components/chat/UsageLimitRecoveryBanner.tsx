@@ -171,7 +171,8 @@ function RecoveryActions({
 }: RecoveryProps & { readonly textActions: boolean }) {
   const m = useMessages();
   const gt = useGT();
-  const [pending, setPending] = useState(false);
+  const [pendingAction, setPendingAction] = useState<"resume" | "snooze" | null>(null);
+  const pending = pendingAction !== null;
 
   const scheduled =
     recovery?.runId === runId && recovery.resetAt === resetAt && recovery.autoResume;
@@ -192,7 +193,7 @@ function RecoveryActions({
       deadlineStore(Date.parse(resetAt)).refresh();
       return;
     }
-    setPending(true);
+    setPendingAction(action);
     try {
       await onChange({
         runId,
@@ -209,7 +210,7 @@ function RecoveryActions({
         description: thrownErrorMessage(cause, m) ?? m(msg("An error occurred.")),
       });
     }
-    setPending(false);
+    setPendingAction(null);
   }
   // Inline errors would widen the actions column and crush the title.
   const snoozeLabel = snoozed ? gt`Wake now` : gt`Snooze until reset`;
@@ -224,7 +225,7 @@ function RecoveryActions({
       )}
     >
       <InlineButton touchTarget="padded" disabled={pending} onClick={() => void toggle("resume")}>
-        {pending
+        {pendingAction === "resume"
           ? gt`Saving...`
           : scheduled
             ? gt`Cancel auto-resume`
@@ -238,7 +239,7 @@ function RecoveryActions({
           disabled={snoozeDisabled}
           onClick={() => void toggle("snooze")}
         >
-          {pending ? gt`Saving...` : snoozeLabel}
+          {pendingAction === "snooze" ? gt`Saving...` : snoozeLabel}
         </InlineButton>
       ) : (
         <NoticeIconAction
