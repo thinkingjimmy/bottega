@@ -5,7 +5,7 @@ import { EditorState } from "@tiptap/pm/state";
 import { EditorView } from "@tiptap/pm/view";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { expect, it } from "vite-plus/test";
+import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import {
@@ -18,8 +18,10 @@ import { isPreviewFocused } from "~/lib/previewFocus";
 import { surfaceShortcutKey } from "~/lib/surfaceShortcutKey";
 import { render } from "../../../test/render";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
+import type { BranchToolbarHandle } from "../BranchToolbar";
 import type { ChatComposerHandle } from "./ChatComposer";
 import { ComposerStashMenu } from "./ComposerStashMenu";
+import { ThreadFindBar } from "./ThreadFindBar";
 import { useAssistantCitationTarget } from "./useAssistantCitationTarget";
 import { useChatShortcuts } from "./useChatShortcuts";
 
@@ -84,6 +86,7 @@ function Chat(props: {
   queued?: string[];
   copied?: string[];
   contextReads?: string[];
+  previewFocus?: boolean;
 }) {
   useChatShortcuts({
     enabled: !props.disabled,
@@ -107,6 +110,7 @@ function Chat(props: {
         (target.tagName === "TEXTAREA" || target.classList.contains("ProseMirror"));
       return {
         ...shortcutContext,
+        previewFocus: props.previewFocus ?? shortcutContext.previewFocus,
         composerFocus: composer,
         composerEmpty: composer && ("value" in target ? !target.value : !target.textContent),
       };
@@ -163,6 +167,15 @@ it("still types other letters into the composer while the launcher is open", asy
 
   expect(composerKeys).toEqual(["a"]);
   expect(received).toEqual([]);
+});
+
+it("does not hijack typing into the composer while the preview panel has focus", async () => {
+  const composerKeys: string[] = [];
+  await using _screen = await render(<Chat composerKeys={composerKeys} previewFocus />, options);
+
+  await userEvent.keyboard("a");
+
+  expect(composerKeys).toEqual([]);
 });
 
 it("reads no context for a key bound only to commands it does not run", async () => {
@@ -610,4 +623,97 @@ it("does not type an IME processing key into the composer before composition sta
   document.body.dispatchEvent(key);
   expect(key.defaultPrevented).toBe(false);
   expect(composerKeys).toEqual([]);
+});
+
+it("steps find matches with Mod+G and Mod+Shift+G from the find input", async () => {
+  using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
+  const steps: number[] = [];
+  await using screen = await render(
+    <ThreadFindBar
+      open
+      query="clamp"
+      matchCount={4}
+      status={null}
+      onRetry={() => {}}
+      activeIndex={0}
+      navigationId={1}
+      settled
+      focusRequestId={0}
+      onQueryChange={() => {}}
+      onNext={() => steps.push(1)}
+      onPrevious={() => steps.push(-1)}
+      onClose={() => {}}
+    />,
+    options,
+  );
+  await userEvent.click(screen.getByRole("searchbox", { name: "Find in thread" }));
+
+  await userEvent.keyboard("{Control>}g{/Control}");
+  await userEvent.keyboard("{Control>}{Shift>}G{/Shift}{/Control}");
+
+  expect(steps).toEqual([1, -1]);
+});
+
+function ChatWithFindBar(props: { branchOpens: string[]; steps: number[] }) {
+  useChatShortcuts({
+    enabled: true,
+    keybindings: [ctrl("g", "composer.branch", true)],
+    scriptKeybindings: [],
+    getShortcutContext: () => shortcutContext,
+    threadFindActive: true,
+    composerRef: { current: null },
+    branchToolbarRef: {
+      // The stand-in branch toolbar implements only the method this test invokes.
+      current: {
+        openBranchPicker: () => void props.branchOpens.push("open"),
+      } as Partial<BranchToolbarHandle> as BranchToolbarHandle,
+    },
+    closeThreadFind: () => {},
+    commands: {},
+    fallback: () => undefined,
+  });
+  return (
+    <>
+      <textarea aria-label="Composer" />
+      <ThreadFindBar
+        open
+        query="clamp"
+        matchCount={4}
+        status={null}
+        onRetry={() => {}}
+        activeIndex={0}
+        navigationId={1}
+        settled
+        focusRequestId={0}
+        onQueryChange={() => {}}
+        onNext={() => props.steps.push(1)}
+        onPrevious={() => props.steps.push(-1)}
+        onClose={() => {}}
+      />
+    </>
+  );
+}
+
+it("lets the find input take Mod+Shift+G before the branch picker binding", async () => {
+  using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
+  const branchOpens: string[] = [];
+  const steps: number[] = [];
+  await using screen = await render(
+    <ChatWithFindBar branchOpens={branchOpens} steps={steps} />,
+    options,
+  );
+  await userEvent.click(screen.getByRole("searchbox", { name: "Find in thread" }));
+  await userEvent.keyboard("{Control>}{Shift>}G{/Shift}{/Control}");
+  expect(steps).toEqual([-1]);
+  expect(branchOpens).toEqual([]);
+
+  await userEvent.click(screen.getByRole("button", { name: "Previous match" }));
+  steps.length = 0;
+  await userEvent.keyboard("{Control>}{Shift>}G{/Shift}{/Control}");
+  expect(branchOpens).toEqual(["open"]);
+
+  await userEvent.click(screen.getByRole("textbox", { name: "Composer" }));
+  await userEvent.keyboard("{Control>}{Shift>}G{/Shift}{/Control}");
+  expect(steps).toEqual([]);
+  expect(branchOpens).toEqual(["open", "open"]);
 });

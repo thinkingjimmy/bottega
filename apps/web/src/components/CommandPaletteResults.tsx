@@ -4,8 +4,9 @@ import { useStableCallback } from "~/hooks/useStableCallback";
 import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import { ChevronRightIcon } from "lucide-react";
-import { Fragment, type RefObject, useState } from "react";
+import { type ComponentProps, Fragment, memo, type RefObject, useState } from "react";
 import { T } from "gt-react";
+import { createStore, useStore } from "zustand";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { shortcutLabelForCommand } from "../keybindings";
@@ -29,6 +30,11 @@ import { getVirtualizedScrollFadeClassName } from "./ui/scroll-area";
 import { ProjectPinButton } from "./ProjectPinButton";
 import { SearchMatchHintLine, ThreadSearchMatchExcerpt } from "./ThreadSearchMatch";
 import { PickerRowContent } from "./ui/picker-row-content";
+
+/** Kept outside React state so moving the highlight renders two rows, not the whole palette. */
+export const createPaletteHighlight = () => createStore(() => ({ value: null as string | null }));
+
+type PaletteHighlight = ReturnType<typeof createPaletteHighlight>;
 
 interface CommandPaletteResultsProps {
   emptyStateMessage?: string;
@@ -113,7 +119,11 @@ function commandPaletteRowsAreEqual(previous: CommandPaletteRow, next: CommandPa
   return previous.item === next.item && previous.itemIndex === next.itemIndex;
 }
 
-interface CommandPaletteVirtualizedResultsProps extends Omit<CommandPaletteResultsProps, "groups"> {
+interface CommandPaletteVirtualizedResultsProps extends Omit<
+  CommandPaletteResultsProps,
+  "groups" | "highlightedItemValue"
+> {
+  highlight: PaletteHighlight;
   rows: ReadonlyArray<CommandPaletteRow>;
   listRef: RefObject<LegendListRef | null>;
   onHoverItem?: (value: string) => void;
@@ -137,9 +147,9 @@ export function CommandPaletteVirtualizedResults(props: CommandPaletteVirtualize
     );
   };
   const scrollRef = useLegendListRef(listRef, updateScrollFade);
-  // Kept rows re-render only when this changes, so it holds everything rows read besides their item.
+  // Kept rows re-render only when this changes, so it holds everything rows read besides their
+  // item and the highlight, which each row subscribes to.
   const rowInputs = {
-    highlightedItemValue: props.highlightedItemValue,
     keybindings: props.keybindings,
   };
 
@@ -165,11 +175,11 @@ export function CommandPaletteVirtualizedResults(props: CommandPaletteVirtualize
           ) : row.itemIndex === null ? (
             <DisabledCommandPaletteResultRow item={row.item} />
           ) : (
-            <CommandPaletteResultRow
+            <HighlightableResultRow
               index={row.itemIndex}
               item={row.item}
               keybindings={props.keybindings}
-              isActive={props.highlightedItemValue === row.item.value}
+              highlight={props.highlight}
               onExecuteItem={onExecuteItem}
               onHoverItem={onHoverItem}
             />
@@ -208,11 +218,17 @@ function ThreadRowContext({
     { key: "environment", label: item.threadSearch.environmentLabel },
   ].flatMap(({ key, label }) => (label && label !== item.matchHint?.text ? [{ key, label }] : []));
   return parts.length > 0 ? (
-    <span className="max-w-[45%] shrink-0 truncate text-muted-foreground/70 text-xs">
+    <span className="flex max-w-[45%] shrink-0 gap-1 overflow-hidden text-muted-foreground/70 text-xs">
       {parts.map(({ key, label }, index) => (
         <Fragment key={key}>
-          {index > 0 ? " · " : null}
-          <bdi dir={textDirection(label)}>{label}</bdi>
+          {index > 0 ? <span>·</span> : null}
+          {/* The environment shrinks first, so the project name stays readable. */}
+          <bdi
+            className={cn("truncate", index === 0 && "max-w-full shrink-0")}
+            dir={textDirection(label)}
+          >
+            {label}
+          </bdi>
         </Fragment>
       ))}
     </span>
@@ -302,7 +318,7 @@ function DisabledCommandPaletteResultRow(props: {
   );
 }
 
-function CommandPaletteResultRow(props: {
+const CommandPaletteResultRow = memo(function CommandPaletteResultRow(props: {
   index?: number;
   item: CommandPaletteActionItem | CommandPaletteSubmenuItem;
   isActive: boolean;
@@ -369,4 +385,14 @@ function CommandPaletteResultRow(props: {
       ) : null}
     </CommandItem>
   );
+});
+
+function HighlightableResultRow({
+  highlight,
+  ...row
+}: Omit<ComponentProps<typeof CommandPaletteResultRow>, "isActive"> & {
+  highlight: PaletteHighlight;
+}) {
+  const isActive = useStore(highlight, ({ value }) => value === row.item.value);
+  return <CommandPaletteResultRow {...row} isActive={isActive} />;
 }
