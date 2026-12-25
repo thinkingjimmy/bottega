@@ -994,7 +994,8 @@ function AgentsSection({
         aria-disabled={offline || undefined}
         className={cn("flex min-h-30 flex-1 flex-col", offline && "opacity-50")}
       >
-        <ScrollArea scrollFade className="min-h-0 flex-1">
+        {/* bottega: Let scrolling reach the page actions once the list reaches its edge. */}
+        <ScrollArea scrollFade chainVerticalScroll className="min-h-0 flex-1">
           <div className="px-2.5 pb-2">
             {nothingToList ? (
               <div aria-hidden className="flex flex-col gap-3 pt-4">

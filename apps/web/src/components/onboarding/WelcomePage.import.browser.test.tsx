@@ -16,6 +16,8 @@ import type { ServerProvider } from "@t3tools/contracts/server";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { expect, it, vi } from "vite-plus/test";
+// bottega: Exercise setup in a short tile.
+import { page } from "vite-plus/test/browser";
 
 import "~/index.css";
 import { act, render } from "../../../test/render";
@@ -626,12 +628,33 @@ it("keeps the agent list, dimmed and paused, while the connection comes back", a
   expect(button("Install").closest("[inert]")).not.toBeNull();
 });
 
-it("passes vertical scrolling over the import list on to the Welcome page", async () => {
+// bottega: Both lists sit above the page actions in a short window.
+it("lets a short welcome page scroll past both lists and shows the next heading", async () => {
+  const { innerWidth, innerHeight } = window;
+  await page.viewport(400, 360);
+  await using _viewport = {
+    [Symbol.asyncDispose]: () => page.viewport(innerWidth, innerHeight),
+  };
   using _now = setup();
-  await using _screen = await mountWelcome();
-  await toProjects();
+  appAtomRegistry.set(
+    state.providers as Atom.Writable<ReadonlyArray<ServerProvider>>,
+    Array.from({ length: 8 }, (_, index) => ({
+      ...readyClaude,
+      instanceId: ProviderInstanceId.make(`installed-${index}`),
+    })),
+  );
+  await using screen = await mountWelcome();
+  const expectScrollChaining = () => {
+    const list = document.querySelector("[data-slot=scroll-area-viewport]");
+    if (!(list instanceof HTMLElement)) throw new Error("Missing setup list");
+    expect.soft(getComputedStyle(list).overscrollBehaviorY).toBe("auto");
+  };
 
-  const list = document.querySelector("[data-slot=scroll-area-viewport]");
-  if (!(list instanceof HTMLElement)) throw new Error("Missing import list");
-  expect(getComputedStyle(list).overscrollBehaviorY).toBe("auto");
+  expectScrollChaining();
+  button("Continue").scrollIntoView({ block: "end", behavior: "instant" });
+  await click("Continue");
+  const heading = screen.getByRole("heading", { level: 1 }).element();
+  expect(heading.getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
+  await click("Import my projects");
+  expectScrollChaining();
 });
