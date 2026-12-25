@@ -35,6 +35,8 @@ import {
   useComposerDraftStore,
 } from "~/composerDraftStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
+// bottega: Release leftover test uploads so hanging mocks cannot starve later tests in this file.
+import { releaseAttachmentUpload, useAttachmentUploadStore } from "~/lib/attachmentUploadQueue";
 import { buildMessageContext } from "~/lib/composerContextRecords";
 import {
   forgetVoiceRecording,
@@ -144,6 +146,17 @@ vi.mock(import("~/lib/imageCompression"), async (original) => {
   };
 });
 
+// bottega: Release any unfinished uploads when a test disposes so hanging mocks never exhaust the upload concurrency limit.
+function releaseUploadsOnDispose(): Disposable {
+  return {
+    [Symbol.dispose]: () => {
+      for (const imageId of Object.keys(useAttachmentUploadStore.getState().uploadsByImageId)) {
+        releaseAttachmentUpload(imageId);
+      }
+    },
+  };
+}
+
 it("a new draft does not load its reserved thread before the server lists it", async () => {
   using _environment = installFakeEnvironment([]);
   using fetchSpy = vi.spyOn(globalThis, "fetch");
@@ -176,6 +189,16 @@ it("a new draft does not load its reserved thread before the server lists it", a
 
 it("a first New worktree send reaches launch while Git status is pending", async () => {
   using _environment = installFakeEnvironment([]);
+  // bottega: Worktree launches without a base branch wait on vcsListRefs before launch.
+  using _refs = answerRpc(WS_METHODS.vcsListRefs, () =>
+    Effect.succeed({
+      refs: [],
+      isRepo: true,
+      hasPrimaryRemote: false,
+      nextCursor: null,
+      totalCount: 0,
+    }),
+  );
   using _layoutCommands = answerRpc(WS_METHODS.workspaceLayoutCommands, () =>
     Effect.succeed({ commands: [] }),
   );
@@ -1113,6 +1136,7 @@ it("shows and accepts a suggested prompt on touch-only iPad and collapsed phone 
 });
 
 it("pastes oversized local files as path chips in full access and keeps the limit error otherwise", async () => {
+  using _releaseUploads = releaseUploadsOnDispose();
   const thread = threadWithHistory("oversized-local-paste", 1);
   using _environment = installFakeEnvironment([thread], { acceptCommands: true });
   __setClientSettingsForTests({
@@ -1542,6 +1566,7 @@ it("a confirmed sidebar rename shows the new title while the server is saving it
 });
 
 it("folds large logs containing thread links in both focused and redirected pastes", async () => {
+  using _releaseUploads = releaseUploadsOnDispose();
   const thread = threadWithHistory("paste-thread-link", 1);
   using _environment = installFakeEnvironment([thread]);
   using _uploads = acceptAttachmentUploads();
@@ -1644,6 +1669,7 @@ it("a tool call's start and finish reach the timeline without rendering the chat
 });
 
 it("a sent message keeps its prompt in the saved draft until its file finishes uploading", async () => {
+  using _releaseUploads = releaseUploadsOnDispose();
   const thread = threadWithHistory("thread-56383", 1);
   const threadRef = scopeThreadRef(ENVIRONMENT_ID, thread.id);
   using _environment = installFakeEnvironment([thread], { acceptCommands: true });

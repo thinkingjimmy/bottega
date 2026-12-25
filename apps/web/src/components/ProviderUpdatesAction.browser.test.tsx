@@ -30,6 +30,8 @@ vi.mock(import("~/state/environments"), async () => {
     await import("./ProviderUpdateLaunchNotification.logic");
   return {
     useEnvironments: (() => ({ environments: state.environments })) as never,
+    // bottega: Track environments with active provider updates in useProviderUpdates.
+    useEnvironmentProvidersIgnoringCheckedAt: () => state.providers,
     useProviderUpdateCandidates: () =>
       new Map(
         [...state.providers].map(([environmentId, providers]) => [
