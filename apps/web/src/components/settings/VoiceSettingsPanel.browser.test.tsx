@@ -25,7 +25,6 @@ import {
   useOptionalSettingsScope,
   useSettingsScope,
 } from "./SettingsScopeContext";
-import { ReadAloudSettingsSection } from "./ReadAloudSettingsSection";
 import { VoiceSettingsPanel } from "./VoiceSettingsPanel";
 
 vi.mock(import("../../speech/useEnvironmentSpeechInput"), { spy: true });
@@ -723,7 +722,6 @@ it("keeps device-only voice preferences read-only while a project is selected", 
   await using screen = await render(
     <SettingsScopeProvider search={{}} onChange={() => {}}>
       <VoiceSettingsPanel />
-      <ReadAloudSettingsSection />
     </SettingsScopeProvider>,
   );
   for (const locator of [
