@@ -2,6 +2,34 @@
 
 Este archivo registra hitos del producto, no iteraciones internas de implementación.
 
+## 2026-12-25 — v0.2.9
+
+- En el ordenador, activa Grupos de hilos y Multicolumna en Experimentos y arrastra una conversación de la barra lateral sobre otra para agruparlas.
+- Arrastra el encabezado de una columna para cambiarla de posición o devuelve una conversación a la barra lateral para sacarla del grupo.
+- En el móvil, usa el menú del grupo para fijar, posponer o reactivar todas sus conversaciones a la vez.
+- En el menú Posponer del móvil, toca una hora para programar el recordatorio o el sobre de al lado para añadirle una nota.
+- Tras reiniciar Bottega, los enlaces de las respuestas guardadas vuelven a abrir el mismo documento o te llevan a su pestaña si ya está abierto.
+  ![Los dos enlaces de la respuesta llevan el mismo icono de documento que la tarjeta Pilot notes situada debajo.](/changelog/v0.2.9/document-links.png)
+- En el ordenador, los documentos de otro equipo se abren más rápido desde Espacio a través de Bottega Connect.
+- En iOS y Android, los documentos recientes se vuelven a abrir más rápido desde Espacio, los elementos fijados y el chat.
+- En el iPhone, al volver a cargar la vista previa tras un error de conexión, se abre el mismo documento.
+- En el ordenador, abre el enlace a un archivo en el chat y pulsa ⌘F o Ctrl+F para buscar en la vista previa.
+- En la aplicación de escritorio, haz clic derecho en un archivo y elige Copiar archivo para pegarlo en otra aplicación.
+- En el móvil, mantén pulsado el enlace a un archivo en el chat y elige Abrir diff para ver los últimos cambios que se hicieron en esa conversación.
+- Al cambiar el modelo de una tarea programada y guardar los cambios, la conversación vinculada también pasa a usar ese modelo.
+- En el selector de modelos del ordenador, los iconos de los proveedores permanecen en su sitio al cambiar de proveedor.
+  ![La selección se desplaza entre iconos fijos mientras cambian el nombre del proveedor y la lista de modelos.](/changelog/v0.2.9/model-picker-tabs.gif)
+- En el móvil, abre Ajustes → Proveedores para añadir y gestionar proveedores en varios ordenadores conectados.
+- En Ajustes → Herramientas del móvil, edita un servidor MCP de un proyecto concreto o añádelo a otro ordenador.
+- Escribe /secret en el cuadro de mensaje para hacer referencia a una clave o contraseña sin pegar su valor en el chat.
+- En los ajustes de notificaciones del ordenador, puedes recibir avisos solo si hay preguntas, solicitudes de aprobación o errores.
+- El navegador integrado muestra el progreso de carga de cada pestaña en la barra de direcciones.
+- En el móvil, activa Sugerir el siguiente prompt en Ajustes → Hilos para ver sugerencias para tu próximo mensaje.
+- Si conectas un teclado al móvil o a la tableta, mantén pulsado ⌘ o Ctrl para ver los atajos numéricos que permiten cambiar de conversación.
+- En el iPhone y el iPad, los mensajes ya no incluyen las sugerencias de texto en gris que no hayas aceptado.
+- En Android, al tocar una notificación mientras se inicia Bottega se abre la conversación correspondiente.
+- En Linux con Wayland, la pantalla de bienvenida se adapta a las ventanas en mosaico y los botones de configuración quedan al alcance.
+
 ## 2026-12-25 — v0.2.8
 
 - Desde una tarjeta de acción en una respuesta, envía el mensaje sugerido a la conversación actual o a otra sin copiar el texto.

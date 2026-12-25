@@ -2,6 +2,34 @@
 
 Ce fichier consigne les jalons du produit, pas les itérations internes d’implémentation.
 
+## 2026-12-25 — v0.2.9
+
+- Sur ordinateur, activez Groupes de fils et Multi-colonnes dans Labs, puis faites glisser une conversation de la barre latérale sur une autre pour les regrouper.
+- Faites glisser l’en-tête d’une colonne pour la déplacer ou ramenez une conversation dans la barre latérale pour la retirer du groupe.
+- Sur mobile, le menu du groupe permet d’épingler, de reporter ou de réactiver toutes ses conversations à la fois.
+- Sur mobile, dans le menu Reporter, touchez une heure pour programmer le rappel ou l’enveloppe à côté pour y joindre un mot.
+- Après un redémarrage de Bottega, les liens des réponses enregistrées rouvrent le même document ou vous ramènent à son onglet s’il est déjà ouvert.
+  ![Les deux liens de la réponse portent la même icône de document que la carte Pilot notes juste en dessous.](/changelog/v0.2.9/document-links.png)
+- Sur ordinateur, les documents d’une autre machine s’ouvrent plus vite depuis Espace via Bottega Connect.
+- Sur iOS et Android, les documents récents se rouvrent plus vite depuis Espace, les éléments épinglés et le chat.
+- Sur iPhone, recharger l’aperçu après une erreur de connexion rouvre le même document.
+- Sur ordinateur, ouvrez un lien vers un fichier dans le chat et appuyez sur ⌘F ou Ctrl+F pour lancer une recherche dans l’aperçu.
+- Dans l’application de bureau, faites un clic droit sur un fichier et choisissez Copier le fichier pour le coller dans une autre application.
+- Sur mobile, appuyez longuement sur le lien d’un fichier dans le chat et choisissez Ouvrir le diff pour voir les dernières modifications apportées au fichier dans cette conversation.
+- Quand vous changez le modèle d’une tâche planifiée et enregistrez la modification, la conversation associée utilise aussi ce modèle.
+- Sur ordinateur, les icônes du sélecteur de modèles restent en place quand vous changez de fournisseur.
+  ![La sélection passe d’une icône fixe à l’autre tandis que le nom du fournisseur et la liste des modèles changent.](/changelog/v0.2.9/model-picker-tabs.gif)
+- Sur mobile, ouvrez Paramètres → Fournisseurs pour ajouter et gérer des fournisseurs sur plusieurs ordinateurs connectés.
+- Dans Paramètres → Outils sur mobile, modifiez un serveur MCP propre à un projet ou ajoutez-le à un autre ordinateur.
+- Saisissez /secret dans la zone de message pour faire référence à une clé ou à un mot de passe sans en coller la valeur dans le chat.
+- Dans les paramètres de notification sur ordinateur, vous pouvez limiter les alertes aux questions, aux demandes d’approbation et aux échecs.
+- Le navigateur intégré affiche la progression du chargement de chaque onglet dans la barre d’adresse.
+- Sur mobile, activez Suggérer le prochain prompt dans Paramètres → Conversations pour obtenir des suggestions de message.
+- Avec un clavier connecté à votre téléphone ou à votre tablette, maintenez la touche ⌘ ou Ctrl enfoncée pour voir les raccourcis numériques qui permettent de changer de conversation.
+- Sur iPhone et iPad, les suggestions de texte en gris que vous n’avez pas acceptées ne sont plus envoyées avec le message.
+- Sur Android, toucher une notification pendant le démarrage de Bottega ouvre la conversation correspondante.
+- Sous Linux avec Wayland, l’écran de bienvenue s’adapte aux fenêtres en mosaïque et les boutons de configuration restent accessibles.
+
 ## 2026-12-25 — v0.2.8
 
 - Depuis une carte d’action dans une réponse, envoyez le message proposé à la conversation en cours ou à une autre sans avoir à le copier.

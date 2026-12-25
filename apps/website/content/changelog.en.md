@@ -4,6 +4,34 @@
 
 This file records product milestones, not internal implementation iterations. Dates describe when each capability reached its first coherent product form.
 
+## 2026-12-25 — v0.2.9
+
+- On desktop, enable Thread groups and Multi-column in Labs, then drag a conversation from the sidebar onto another to group them.
+- Drag a column by its header to change the order, or drag a conversation back to the sidebar to remove it from the group.
+- On mobile, use the group menu to pin, snooze or wake all its conversations at once.
+- In the mobile Snooze menu, tap a time to set a reminder or tap the envelope beside it to add a note for that time.
+- A document link in a saved reply still works after you restart Bottega and takes you to the document’s tab if it’s already open.
+  ![The two links in a reply carry the same document icon as the Pilot notes card below them.](/changelog/v0.2.9/document-links.png)
+- On desktop, documents on another computer open faster from Space over Bottega Connect.
+- On iOS and Android, recently used documents reopen faster from Space, pinned items and chat.
+- On iPhone, retrying a preview after a connection error keeps you on the same document.
+- On desktop, open a file link in chat and press Cmd+F or Ctrl+F to search inside the preview.
+- Right-click a file in the desktop app and choose Copy file to paste it into another app.
+- On mobile, press and hold a file link in chat and choose Open diff to see the latest changes made in that conversation.
+- When you change the model for a scheduled task and save it, the linked conversation uses the new model too.
+- In the desktop model picker, provider icons stay in place as you switch between them.
+  ![The selection moves between fixed icons as the provider name and model list change.](/changelog/v0.2.9/model-picker-tabs.gif)
+- On mobile, open Settings → Providers to add and manage providers across connected computers.
+- In Settings → Tools on mobile, edit an MCP server for a single project or add it to another computer.
+- Type /secret in the message box to add a reference to a key or password without pasting its value into chat.
+- In desktop notification settings, choose to get alerts only for questions, approvals and failures.
+- The built-in browser now shows each tab’s loading progress inside the address bar.
+- On mobile, turn on Suggest next prompt in Settings → Threads to see suggestions for your next message.
+- With a keyboard connected to your mobile device, hold Cmd or Ctrl to see the number shortcuts for switching conversations.
+- On iPhone and iPad, sending a message leaves out gray text suggestions you haven’t accepted.
+- On Android, tapping a notification while Bottega starts now opens the right conversation.
+- On Linux with Wayland, the welcome screen fits a tiled window and keeps the setup buttons within reach.
+
 ## 2026-12-25 — v0.2.8
 
 - Use an action card in a reply to send a suggested follow-up in the current conversation or another one without copying the text.
