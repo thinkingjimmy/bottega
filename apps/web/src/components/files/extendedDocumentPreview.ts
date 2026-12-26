@@ -1267,6 +1267,9 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
           "footerl",
           "footerr",
           "footerf",
+          // Doxygen writes bookmark names without the \* that lets readers skip them.
+          "bkmkstart",
+          "bkmkend",
           "filetbl",
           "datastore",
           "themedata",
