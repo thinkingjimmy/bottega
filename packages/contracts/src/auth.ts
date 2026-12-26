@@ -438,6 +438,8 @@ export const AuthClientSession = Schema.Struct({
 export type AuthClientSession = typeof AuthClientSession.Type;
 
 export const AuthAccessSnapshot = Schema.Struct({
+  // bottega: The host can revoke one login without revoking its successor.
+  connectRevocationVersion: Schema.optionalKey(Schema.Literal(1)),
   pairingLinks: Schema.Array(AuthPairingLink),
   clientSessions: Schema.Array(AuthClientSession),
   /** Older servers omit it; they have no device approval. */

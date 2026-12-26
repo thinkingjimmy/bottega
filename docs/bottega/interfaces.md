@@ -774,6 +774,8 @@ App 静态文件和运行时文件需要读取权限。宿主在注入 SDK、样
 
 ### Connect access checks
 
+`AuthAccessSnapshot.connectRevocationVersion: 1` advertises login-scoped sign-out. This does not confirm delivery to the relay or to another host.
+
 After a complete relay check, the host includes `connect_checked_at` in the Connect DPoP response from `/oauth/token`. Its presence also advertises `bottega.connect.subscribeChecks`. The snapshot, token and stream use the same UTC timestamp format, including milliseconds. When renewal cannot move the expiry any further, the response also includes `connect_renewal_capped: true`. A capped token needs a check time. Checked tokens have between 1 and 3600 whole seconds left in `expires_in`. A host waiting for a trustworthy check returns HTTP 503 with `code: "connect_check_pending"`. An explicit refusal still returns HTTP 401 with `connectRefusalReason`.
 
 `WS_METHODS.subscribeConnectChecks` takes `{}` and streams `{ checkedAt: string }` for the authenticated Connect session. It replays the latest complete check before streaming later checks, including checks with no revocations. A newer time lets the client try renewal. It does not extend the session.
