@@ -5,8 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { StorageCleanupReport, StorageCleanupReportEntry } from "@t3tools/contracts/settings";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { visibleLinkedThreads } from "@t3tools/client-runtime/state/threads";
+import { useAtomValue } from "@effect/atom-react";
+import { Link } from "@tanstack/react-router";
 import { msg, T, useGT, useMessages, Var, plural, part, type Msg } from "gt-react";
 import { useId, useState } from "react";
 
@@ -16,6 +20,12 @@ import { formatBytes } from "../../lib/formatBytes";
 import { cn } from "../../lib/utils";
 import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 import { SettingsSearchTarget } from "../../components/settings/settingsLayout";
+import { useAnyEnvironmentHiding, useEnvironmentThreadRefs } from "../../state/entities";
+import { orchestrationEnvironment } from "../../state/orchestration";
+import { useEnvironmentQuery } from "../../state/query";
+import { environmentThreadShells } from "../../state/threads";
+import { useThreadTitle } from "../../state/threadTitles";
+import { buildThreadRouteParams } from "../../threadRoutes";
 
 type CleanupOutcome = StorageCleanupReportEntry["outcome"];
 type CleanupFilter = "all" | CleanupOutcome;
@@ -77,12 +87,40 @@ function CleanupRunHeading({
   );
 }
 
+function CleanupThread({
+  environmentId,
+  threadId,
+  title,
+}: {
+  environmentId: EnvironmentId;
+  threadId: ThreadId | null;
+  title: string;
+}) {
+  const ref = threadId === null ? null : scopeThreadRef(environmentId, threadId);
+  // Null for a thread deleted since, which has no page to open.
+  const known = useThreadTitle(ref, environmentId);
+  if (ref === null || known === null) return title;
+  return (
+    <Link
+      to="/$environmentId/$threadId"
+      params={buildThreadRouteParams(ref)}
+      className="underline underline-offset-2 hover:text-foreground"
+    >
+      {title}
+    </Link>
+  );
+}
+
 function CleanupResultRow({
+  environmentId,
   entry,
+  canOpenThread,
   machineLabel,
   totalBytesFreed,
 }: {
+  environmentId: EnvironmentId;
   entry: StorageCleanupReportEntry;
+  canOpenThread: boolean;
   machineLabel: string | undefined;
   totalBytesFreed: number;
 }) {
@@ -136,7 +174,17 @@ function CleanupResultRow({
               <div key={label} className="flex flex-wrap gap-x-2">
                 <dt>{label}</dt>
                 <dd className="min-w-0 text-foreground/80">
-                  {code ? <code>{value}</code> : value}
+                  {code ? (
+                    <code>{value}</code>
+                  ) : label === gt`Thread` && value ? (
+                    <CleanupThread
+                      environmentId={environmentId}
+                      threadId={canOpenThread ? entry.threadId : null}
+                      title={value}
+                    />
+                  ) : (
+                    value
+                  )}
                 </dd>
               </div>
             ))}
@@ -150,6 +198,74 @@ function CleanupResultRow({
   );
 }
 
+function MachineCleanupResults({
+  environmentId,
+  label,
+  report,
+  filter,
+  nowMs,
+  showMachineHeadings,
+}: {
+  environmentId: EnvironmentId;
+  label: string;
+  report: StorageCleanupReport;
+  filter: CleanupFilter;
+  nowMs: number;
+  showMachineHeadings: boolean;
+}) {
+  const gt = useGT();
+  const locale = useFormattingLocale();
+  const messages = useMessages();
+  const archived = useEnvironmentQuery(
+    orchestrationEnvironment.archivedShellSnapshot({ environmentId, input: {} }),
+  ).data?.threads;
+  const loadedThreadRefs = useEnvironmentThreadRefs(environmentId);
+  const hiddenKeys = useAtomValue(environmentThreadShells.hiddenThreadKeysAtom);
+  const hidingAnywhere = useAnyEnvironmentHiding();
+  const loadedIds = new Set(loadedThreadRefs.map((ref) => ref.threadId));
+  const archivedIds = archived && new Set(archived.map((thread) => thread.id));
+  // The page of an archived or tag-hidden thread only redirects home, so its name is not a link.
+  const opens = (id: ThreadId) =>
+    (loadedIds.has(id) || archivedIds?.has(id) === false) &&
+    visibleLinkedThreads([{ id }], environmentId, loadedThreadRefs, hiddenKeys, hidingAnywhere)
+      .length > 0;
+  const entries =
+    filter === "all" ? report.entries : report.entries.filter((entry) => entry.outcome === filter);
+  const omitted = filter === "all" ? report.omittedCount : report.counts[filter] - entries.length;
+  return (
+    <div>
+      {showMachineHeadings && (
+        <CleanupRunHeading title={label} report={report} nowMs={nowMs} machine />
+      )}
+      {entries.length > 0 && (
+        <ul role="list" className="divide-y divide-border/50">
+          {entries.map((entry, index) => (
+            <CleanupResultRow
+              key={`${entry.path ?? entry.kind}:${entry.threadId ?? index}`}
+              environmentId={environmentId}
+              entry={entry}
+              canOpenThread={entry.threadId !== null && opens(entry.threadId)}
+              machineLabel={showMachineHeadings ? undefined : label}
+              totalBytesFreed={report.bytesFreed}
+            />
+          ))}
+        </ul>
+      )}
+      {omitted > 0 ? (
+        <p className="px-(--cleanup-inset) py-3 text-xs text-muted-foreground">
+          {gt`${plural({ omitted }, { one: part`${{ environment: label }}: ${{ count: omitted.toLocaleString(locale) }} more result.`, other: part`${{ environment: label }}: ${{ count: omitted.toLocaleString(locale) }} more results.` })}`}
+        </p>
+      ) : (
+        entries.length === 0 && (
+          <p className="px-(--cleanup-inset) py-5 text-xs text-muted-foreground">
+            {messages(FILTERS[filter].empty)}
+          </p>
+        )
+      )}
+    </div>
+  );
+}
+
 export function StorageCleanupResults({
   reports,
   showMachineHeadings,
@@ -158,7 +274,6 @@ export function StorageCleanupResults({
   showMachineHeadings: boolean;
 }) {
   const gt = useGT();
-  const locale = useFormattingLocale();
   const messages = useMessages();
   const nowMinute = useNowMinute();
   const nowMs = Date.parse(`${nowMinute}:00.000Z`);
@@ -202,44 +317,17 @@ export function StorageCleanupResults({
         </fieldset>
       </search>
       <div className="divide-y divide-border/50 border-t border-border/50" aria-live="polite">
-        {reports.map(({ environmentId, label, report }) => {
-          const entries =
-            filter === "all"
-              ? report.entries
-              : report.entries.filter((entry) => entry.outcome === filter);
-          const omitted =
-            filter === "all" ? report.omittedCount : report.counts[filter] - entries.length;
-          return (
-            <div key={environmentId}>
-              {showMachineHeadings && (
-                <CleanupRunHeading title={label} report={report} nowMs={nowMs} machine />
-              )}
-              {entries.length > 0 && (
-                <ul role="list" className="divide-y divide-border/50">
-                  {entries.map((entry, index) => (
-                    <CleanupResultRow
-                      key={`${entry.path ?? entry.kind}:${entry.threadId ?? index}`}
-                      entry={entry}
-                      machineLabel={showMachineHeadings ? undefined : label}
-                      totalBytesFreed={report.bytesFreed}
-                    />
-                  ))}
-                </ul>
-              )}
-              {omitted > 0 ? (
-                <p className="px-(--cleanup-inset) py-3 text-xs text-muted-foreground">
-                  {gt`${plural({ omitted }, { one: part`${{ environment: label }}: ${{ count: omitted.toLocaleString(locale) }} more result.`, other: part`${{ environment: label }}: ${{ count: omitted.toLocaleString(locale) }} more results.` })}`}
-                </p>
-              ) : (
-                entries.length === 0 && (
-                  <p className="px-(--cleanup-inset) py-5 text-xs text-muted-foreground">
-                    {messages(FILTERS[filter].empty)}
-                  </p>
-                )
-              )}
-            </div>
-          );
-        })}
+        {reports.map(({ environmentId, label, report }) => (
+          <MachineCleanupResults
+            key={environmentId}
+            environmentId={environmentId}
+            label={label}
+            report={report}
+            filter={filter}
+            nowMs={nowMs}
+            showMachineHeadings={showMachineHeadings}
+          />
+        ))}
       </div>
     </SettingsSearchTarget>
   );
