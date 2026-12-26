@@ -134,6 +134,9 @@ export type GuidedSignInView =
       readonly fields: CredentialsFields;
     }
   | {
+      readonly kind: "plaintextStorage";
+    }
+  | {
       readonly kind: "terminalInteraction";
       readonly interaction: TerminalInteraction;
     };
@@ -210,6 +213,9 @@ export function resolveSignInView(input: {
       requiresConsent: interaction.requiresConsent,
       acceptsCallbackUrl: interaction.acceptsCallback === true,
     };
+  }
+  if (interaction?.type === "plaintextStorage") {
+    return { kind: "plaintextStorage" };
   }
   if (interaction?.type === "terminal") {
     return { kind: "terminalInteraction", interaction };

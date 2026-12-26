@@ -84,9 +84,6 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   // Thread group icon and color picker are open; whole-group sidebar background tint stays hidden for a calm sidebar.
   "thread-group-background-tint",
   "home-screen-widgets",
-  // Upstream Sync 17 features waiting for a product decision before exposing entry points.
-  "bitbucket-data-center",
-  "github-copilot-provider",
 ]);
 
 export function isHidden(feature: string): boolean {

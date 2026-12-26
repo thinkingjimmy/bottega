@@ -122,6 +122,11 @@ export function ProviderSetupGate(props: ProviderSetupGateProps) {
     return <GuidedGateStep {...props} provider={props.provider} onShowAll={leave} />;
   }
 
+  // Copilot has no installer or terminal sign-in; keep the full editor reachable for binary path, environment variables, and the disable switch.
+  if (props.provider.driver === "githubCopilot") {
+    return props.children;
+  }
+
   return <CliStep {...props} provider={props.provider} step={step} onShowAll={leave} />;
 }
 
