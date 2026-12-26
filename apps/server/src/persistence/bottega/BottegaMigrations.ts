@@ -18,6 +18,7 @@ import Migration0006 from "./006_ProjectMove.ts";
 import Migration0007 from "./007_BasePendingWritebacks.ts";
 import Migration0008 from "./008_ActionRegistry.ts";
 import Migration0009 from "./009_ConnectAccess.ts";
+import Migration0010 from "./010_ConnectDeviceNotices.ts";
 import { hasLateUpstreamMigrations, runLateUpstreamMigrations } from "./lateUpstreamMigrations.ts";
 
 // Upstream numbers its migrations in `effect_sql_migrations`, and its migrator runs only the ids
@@ -35,6 +36,7 @@ const entries = [
   [7, "BasePendingWritebacks", Migration0007],
   [8, "ActionRegistry", Migration0008],
   [9, "ConnectAccess", Migration0009],
+  [10, "ConnectDeviceNotices", Migration0010],
 ] as const;
 
 export const bottegaMigrationManifest = entries.map(([id, name]) => [id, name] as const);
