@@ -4,6 +4,8 @@ import { isAtomCommandInterrupted, squashAtomCommandFailure } from "./state/runt
 import type { AtomCommandResult } from "./state/runtime.ts";
 import type { EnvironmentPresentation } from "./connection/presentation.ts";
 import { errorDisplayMessage } from "./errors/index.ts";
+// bottega: Keep identity-preserving duplicate/staggered row tracking in a Bottega-owned helper.
+import { followTrackedMatrixRow } from "./bottega/matrixRowTracking.ts";
 import { msg, part, plural, type M, type Msg } from "gt-i18n";
 
 /**
@@ -85,18 +87,19 @@ export function sortMatrixRows<Row extends MatrixRow>(rows: ReadonlyArray<Row>):
 /** What a row's own page remembers of it. */
 export interface MatrixPage {
   readonly key: string;
-  /** Its environments and IDs, once it was found. */
-  // bottega: Track every cell place so renaming or removing a duplicate row never jumps to a sibling.
-  readonly places: ReadonlyArray<string>;
+  /** Its first environment and ID, once it was found. */
+  readonly place: string;
+  // bottega: Remember all initial environment:id places so staggered updates never adopt sibling cells.
+  readonly places?: ReadonlyArray<string> | undefined;
   /** Kept for the title while the page slides away after Remove. */
   readonly name: string;
 }
 
-export const matrixPage = (key: string): MatrixPage => ({ key, places: [], name: "" });
+export const matrixPage = (key: string): MatrixPage => ({ key, place: "", name: "" });
 
 /**
  * The row a page shows, and what to remember of it, which is `page` itself while nothing changed.
- * An edit changes the row's key, so once found the page follows it by its remembered places.
+ * An edit changes the row's key, so the page then follows it by its place.
  */
 export function followMatrixRow<
   Row extends MatrixRow & {
@@ -109,62 +112,8 @@ export function followMatrixRow<
   rows: ReadonlyArray<Row>,
   page: MatrixPage,
 ): { readonly row: Row | undefined; readonly page: MatrixPage } {
-  const placeOf = ({ environment, id }: Row["cells"][number]) =>
-    `${environment.environmentId}:${id}`;
-  // bottega: Preserve original environment:id identities across staggered updates, prefer clean
-  // (foreign-free) rows over transiently mixed rows, and strip foreign sibling cells from the selection.
-  let row: Row | undefined;
-  if (page.places.length > 0) {
-    const remembered = new Set(page.places);
-    let bestClean = false;
-    let bestMatched = 0;
-    let bestForeign = Number.POSITIVE_INFINITY;
-    for (const candidate of rows) {
-      let matched = 0;
-      for (const cell of candidate.cells) {
-        if (remembered.has(placeOf(cell))) matched += 1;
-      }
-      if (matched === 0) continue;
-      const foreign = candidate.cells.length - matched;
-      const clean = foreign === 0;
-      if (
-        (clean && !bestClean) ||
-        (clean === bestClean &&
-          (matched > bestMatched || (matched === bestMatched && foreign < bestForeign)))
-      ) {
-        row = candidate;
-        bestClean = clean;
-        bestMatched = matched;
-        bestForeign = foreign;
-      }
-    }
-    if (row !== undefined && !bestClean) {
-      const keptCells = row.cells.filter((cell) => remembered.has(placeOf(cell)));
-      const droppedEnvs = new Set(
-        row.cells
-          .filter((cell) => !remembered.has(placeOf(cell)))
-          .map(({ environment }) => environment.environmentId),
-      );
-      row = {
-        ...row,
-        cells: keptCells,
-        added: new Set(keptCells.map(({ environment }) => environment.environmentId)),
-        states: new Map(
-          [...row.states].filter(([environmentId]) => !droppedEnvs.has(environmentId)),
-        ),
-      };
-    }
-  } else {
-    row = rows.find(({ key }) => key === page.key);
-  }
-  if (row === undefined) return { row, page };
-  const nextPlaces = page.places.length > 0 ? page.places : row.cells.map(placeOf);
-  const next = { key: row.key, places: nextPlaces, name: row.name };
-  return {
-    row,
-    page:
-      next.key === page.key && next.places === page.places && next.name === page.name ? page : next,
-  };
+  // bottega: Delegate to Bottega's identity-preserving tracker so duplicate renames and staggered updates never jump to siblings.
+  return followTrackedMatrixRow(rows, page);
 }
 
 /** A row's environments for its page: what needs you first, offline ones last. */
