@@ -225,7 +225,6 @@ function curatedCauseMessages(cause: unknown): {
           return {
             known: `${stage}. ${guidance}`,
             category: categoryMessage(),
-            code: "process_exited",
           };
         }
         // ACP reserves -32000 for auth_required; the agent's own text is not shown.
