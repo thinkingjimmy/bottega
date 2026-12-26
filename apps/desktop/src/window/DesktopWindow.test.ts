@@ -936,7 +936,13 @@ describe("DesktopWindow", () => {
         const fakeWindow = makeFakeBrowserWindow();
         const createCount = yield* Ref.make(0);
         const mainWindow = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
-        const layer = layerTest({ window: fakeWindow.window, createCount, mainWindow });
+        // bottega: Exercise the Windows close and session-end path instead of macOS.
+        const layer = layerTest({
+          window: fakeWindow.window,
+          createCount,
+          mainWindow,
+          platform: "win32",
+        });
 
         yield* Effect.gen(function* () {
           const desktopWindow = yield* DesktopWindow.DesktopWindow;
@@ -955,7 +961,6 @@ describe("DesktopWindow", () => {
           if (sessionEnding) sessionEnd?.();
           const preventDefault = vi.fn();
           close({ preventDefault });
-          yield* Effect.promise(() => Promise.resolve());
 
           assert.equal(preventDefault.mock.calls.length, expectHidden ? 1 : 0);
           assert.equal(fakeWindow.hide.mock.calls.length, expectHidden ? 1 : 0);
