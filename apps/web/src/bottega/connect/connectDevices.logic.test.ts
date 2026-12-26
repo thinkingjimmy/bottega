@@ -24,6 +24,7 @@ import {
   canSignOutConnectDevice,
   computeConnectMapLayout,
   executeConnectDirectionChange,
+  hasOutgoingConnectEntry,
   mergeIncompleteSignOutDevices,
   switchReplacedOffActive,
   turnedOffIdsUnconfirmed,
@@ -2007,7 +2008,7 @@ describe("buildConnectDeviceList remote-control-off peers", () => {
     expect(peer?.direction).toBe("outgoing");
   });
 
-  it("keeps account actions off an independent pairing until the account route is verified", () => {
+  it("preserves an independent pairing when disconnecting a verified incoming computer", async () => {
     const input: Parameters<typeof buildConnectDeviceList>[0] = {
       ...baseInput,
       environments: [
@@ -2046,7 +2047,8 @@ describe("buildConnectDeviceList remote-control-off peers", () => {
     expect(canSignOutConnectDevice(paired)).toBe(false);
 
     // Removing Connect from a verified mixed-route computer keeps the independent route.
-    const after = buildConnectDeviceList({ ...input, removedEnvironmentIds: new Set([offId]) });
+    const removedEnvironmentIds = new Set([offId]);
+    const after = buildConnectDeviceList({ ...input, removedEnvironmentIds });
     expect(after.peers).toHaveLength(1);
     expect(after.peers[0]).toMatchObject({
       environmentId: offId,
@@ -2054,6 +2056,52 @@ describe("buildConnectDeviceList remote-control-off peers", () => {
       direction: "incoming",
       relayManaged: false,
     });
+
+    const device = after.peers[0]!;
+    let directEnabled = device.environment!.entry.enabled;
+    let incomingAllowed = true;
+    const result = await executeConnectDirectionChange({
+      device,
+      nextDirection: "disconnected",
+      canManageHostIncoming: true,
+      currentBlocked: [],
+      currentDisconnected: [],
+      saveHostAccessPatch: async () => "ok",
+      enableOutgoing: async () => "failed",
+      revokeIncoming: async () => {
+        incomingAllowed = false;
+        return "ok";
+      },
+      runDisconnectCleanup: () =>
+        runConnectDisconnectDelegationCleanup({
+          primaryId: baseInput.primaryEnvironmentId,
+          hostOffersLinks: true,
+          canWritePrimaryAccess: true,
+          device: {
+            environmentId: device.environmentId,
+            role: device.role,
+            connected: device.environment?.connection.phase === "connected",
+            hasEnvironmentEntry: hasOutgoingConnectEntry(device, removedEnvironmentIds),
+            offersLinks: false,
+            canWriteAccess: false,
+          },
+          wantOutgoing: false,
+          wantIncoming: false,
+          hostSessionsLoaded: true,
+          fallbackHostIncomingSessionIds: [],
+          deviceSessionsLoaded: false,
+          fallbackDeviceIncomingSessionIds: [],
+          peerUnlink: async () => ({ ok: true, removed: false, endedThere: true }),
+          revokePeerLinkSessionsOnHost: async () => ({ ok: true }),
+          revokeClientSession: async () => true,
+          disableOutgoingEntry: async () => {
+            directEnabled = false;
+          },
+        }),
+    });
+    expect(result).toEqual({ ok: true });
+    expect(incomingAllowed).toBe(false);
+    expect(directEnabled).toBe(true);
   });
 
   it("keeps an off peer with an independent direct route listed and usable", () => {

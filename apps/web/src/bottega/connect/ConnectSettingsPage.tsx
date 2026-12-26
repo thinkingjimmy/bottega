@@ -127,6 +127,7 @@ import {
   canSignOutConnectDevice,
   type ConnectDeviceItem,
   executeConnectDirectionChange,
+  hasOutgoingConnectEntry,
   switchReplacedOffActive,
   turnedOffIdsUnconfirmed,
   resolveConnectStage,
@@ -707,6 +708,7 @@ function ConnectSettingsPageContent() {
           ? "interrupted"
           : "failed";
 
+    const hasOutgoingEntry = hasOutgoingConnectEntry(device, removedEnvironmentIds);
     const outcome = await executeConnectDirectionChange({
       device,
       nextDirection,
@@ -720,7 +722,7 @@ function ConnectSettingsPageContent() {
       enableOutgoing: async () => {
         if (device.environmentId === null) return "failed";
         const targetEnvId = device.environmentId;
-        if (device.environment && !(device.discovered && removedEnvironmentIds.has(targetEnvId))) {
+        if (hasOutgoingEntry) {
           return toStepStatus(
             await runAtomCommand(
               appAtomRegistry,
@@ -758,7 +760,7 @@ function ConnectSettingsPageContent() {
             environmentId: device.environmentId,
             role: device.role,
             connected: device.environment?.connection.phase === "connected",
-            hasEnvironmentEntry: device.environment !== null,
+            hasEnvironmentEntry: hasOutgoingEntry,
             offersLinks: offersLinkedEnvironments(device.environment?.serverConfig),
             canWriteAccess:
               device.environmentId !== null &&

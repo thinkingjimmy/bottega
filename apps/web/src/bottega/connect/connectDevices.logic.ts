@@ -290,6 +290,17 @@ export function resolveSidebarConnectCardMode(input: {
   return input.viewerSignedIn ? { kind: "signed-in" } : { kind: "signed-out" };
 }
 
+// After Connect removal the shared row can still display an independent pairing.
+// A direction change must not toggle that pairing or retire its outgoing delegation.
+export function hasOutgoingConnectEntry(
+  device: ConnectDeviceItem,
+  removedEnvironmentIds: ReadonlySet<EnvironmentId>,
+): boolean {
+  return (
+    device.environment !== null && !removedEnvironmentIds.has(device.environment.environmentId)
+  );
+}
+
 /**
  * True when this computer has a usable outgoing route to reach the device:
  * - independent direct/SSH routes always work regardless of Clerk account session
