@@ -9,6 +9,8 @@ import {
   TrimmedNonEmptyString,
 } from "./baseSchemas.ts";
 import { RuntimeMode } from "./providerPolicy.ts";
+// bottega: Use the same relay check time for renewal, cache and socket hints.
+import { ConnectCheckTime } from "./bottegaConnectRevocations.ts";
 
 export const ServerAuthPolicy = Schema.Literals([
   "desktop-managed-local",
@@ -252,10 +254,20 @@ export const AuthAccessTokenResult = Schema.Struct({
   token_type: Schema.Literals(["Bearer", "DPoP"]),
   expires_in: Schema.Number,
   // bottega: Only hosts enforcing the Connect check deadline advertise this capability.
-  connect_checked_at: Schema.optionalKey(TrimmedNonEmptyString),
+  connect_checked_at: Schema.optionalKey(ConnectCheckTime),
   connect_renewal_capped: Schema.optionalKey(Schema.Literal(true)),
   scope: TrimmedNonEmptyString,
-});
+}).check(
+  // bottega: Only a live proof-bound grant can ask a client to wait for a new check.
+  Schema.makeFilter((grant) =>
+    grant.connect_checked_at === undefined
+      ? grant.connect_renewal_capped === undefined
+      : grant.token_type === "DPoP" &&
+        Number.isInteger(grant.expires_in) &&
+        grant.expires_in >= 1 &&
+        grant.expires_in <= 3600,
+  ),
+);
 export type AuthAccessTokenResult = typeof AuthAccessTokenResult.Type;
 
 export const AuthWebSocketTicketResult = Schema.Struct({

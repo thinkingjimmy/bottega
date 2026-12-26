@@ -15,6 +15,11 @@ import {
   sessionGrantsScope,
 } from "./auth.ts";
 import { EnvironmentAuthInvalidError } from "./environmentHttp.ts";
+// bottega: A renewal hint and the token it updates must refer to comparable instants.
+import { ConnectCheckNotification } from "./bottega.ts";
+
+// bottega: Check the shape received by the live renewal subscription.
+const isCheckNotification = Schema.is(ConnectCheckNotification);
 
 describe("authorization grants", () => {
   // bottega: A stripped cap makes clients renew continuously during the last minute.
@@ -36,6 +41,16 @@ describe("authorization grants", () => {
     } as const;
     expect(roundTrip(limited)).toEqual(limited);
     expect(roundTrip(grant)).toEqual(grant);
+    // bottega: A partial response must not advertise a checked grant or park renewal indefinitely.
+    const decode = Schema.decodeUnknownSync(codec);
+    expect(() => decode({ ...grant, connect_renewal_capped: true })).toThrow();
+    expect(() => decode({ ...limited, connect_checked_at: "pending" })).toThrow();
+    expect(() => decode({ ...limited, token_type: "Bearer" })).toThrow();
+    expect(() => decode({ ...limited, expires_in: 0 })).toThrow();
+    expect(() => decode({ ...limited, expires_in: 3601 })).toThrow();
+    expect(() => decode({ ...limited, expires_in: 0.5 })).toThrow();
+    expect(isCheckNotification({ checkedAt: limited.connect_checked_at })).toBe(true);
+    expect(isCheckNotification({ checkedAt: "pending" })).toBe(false);
   });
 
   it("decodes legacy review credentials without offering them in new grants", () => {

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A linked account, an opaque login id, a device key and a host's last applied version.
- * [OUTPUT]: Account submission, host check and per-version receipt schemas for Connect sign-out.
+ * [OUTPUT]: Account submissions, host checks, receipts and the check time shared with tokens and sockets.
  * [POS]: Shared relay, host and client contract. Only a complete check can advance the host clock.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -33,15 +33,21 @@ export const ConnectRevocationCheck = Schema.Struct({
 });
 export type ConnectRevocationCheck = typeof ConnectRevocationCheck.Type;
 
+export const ConnectCheckTime = Schema.String.check(
+  Schema.makeFilter(
+    (s) => Number.isFinite(Date.parse(s)) && DateTime.formatIso(DateTime.makeUnsafe(s)) === s,
+  ),
+);
+
+/** A hint to renew on this socket's grant, never an authorization in itself. */
+export const ConnectCheckNotification = Schema.Struct({ checkedAt: ConnectCheckTime });
+export type ConnectCheckNotification = typeof ConnectCheckNotification.Type;
+
 export const ConnectRevocationSnapshot = Schema.Struct({
   userId: identifier,
   environmentId: EnvironmentId,
   version: NonNegativeInt,
-  checkedAt: Schema.String.check(
-    Schema.makeFilter(
-      (s) => Number.isFinite(Date.parse(s)) && DateTime.formatIso(DateTime.makeUnsafe(s)) === s,
-    ),
-  ),
+  checkedAt: ConnectCheckTime,
   complete: Schema.Literal(true),
   unchanged: Schema.Boolean,
   count: NonNegativeInt,
