@@ -1,6 +1,7 @@
 import { EnvironmentAuthorizationError } from "@t3tools/contracts/auth";
 import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import {
   DEFAULT_SERVER_SETTINGS,
   type ServerSettings,
@@ -17,11 +18,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
+import { toastManager } from "../ui/toast";
 import { backgroundActivityOverrideSettings } from "./SettingsPanels.logic";
 import {
   applyPendingScopedWrites,
   createScopedSettingsWriter,
   listProjectOverrides,
+  narrowSettingsScope,
   pendingScopedWritesAtom,
   persistScopedSettingsPatch,
   planScopedSettingsClear,
@@ -32,12 +35,18 @@ import {
   selectScopedSettingsEnvironments,
 } from "./scopedSettings";
 import { resolveSettingsScope } from "./settingsScope";
+import { targetsLackingModel } from "./useScopedModelAvailability";
 import { useUpdateScopedSettings } from "./useScopedSettings";
 
 const hook = vi.hoisted(() => ({
   settings: null as ServerSettings | null,
   scope: null as unknown,
+  environments: null as ReturnType<typeof environment>[] | null,
+  targets: null as ReturnType<typeof resolveScopedSettingsTargets> | null,
+  target: null as ReturnType<typeof resolveScopedSettingsTargets>[number] | null,
   persistServer: vi.fn(),
+  // bottega: Expose per-environment provider snapshots for targetsLackingModel tests.
+  providersByEnv: new Map<EnvironmentId, readonly ServerProvider[]>(),
 }));
 vi.mock(import("../../state/use-atom-command"), async (original) => ({
   ...(await original()),
@@ -45,7 +54,12 @@ vi.mock(import("../../state/use-atom-command"), async (original) => ({
 }));
 vi.mock(import("../../state/environments"), async (original) => ({
   ...(await original()),
-  readEnvironment: (() => ({ serverConfig: { settings: hook.settings } })) as never,
+  readEnvironment: ((id: EnvironmentId) =>
+    hook.environments?.find((entry) => entry.environmentId === id) ?? {
+      serverConfig: { settings: hook.settings },
+    }) as never,
+  // bottega: Feed provider lists to targetsLackingModel during unit tests.
+  readEnvironmentProviders: ((id: EnvironmentId) => hook.providersByEnv.get(id)) as never,
 }));
 vi.mock(import("../../state/session"), async (original) => ({
   ...(await original()),
@@ -55,7 +69,9 @@ vi.mock(import("./SettingsScopeContext"), async (original) => ({
   ...(await original()),
   useSettingsScope: (() => ({
     scope: hook.scope,
-    environments: [environment("Server", { settings: hook.settings! })],
+    environments: hook.environments ?? [environment("Server", { settings: hook.settings! })],
+    targets: hook.targets ?? [],
+    target: hook.target,
     deviceOnly: false,
   })) as never,
 }));
@@ -1001,5 +1017,217 @@ describe("model selection patches at project scope", () => {
       reviewGuideModelSelection: { instanceId: codex, model: "gpt-5.6-mini" },
       textGenerationModelSelection: { instanceId: claude, model: "claude-sonnet-4-6" },
     });
+  });
+});
+
+// bottega: Cover scope narrowing and model-availability filtering for Apply to all.
+describe("narrowSettingsScope and targetsLackingModel", () => {
+  const makeProvider = (input: {
+    instanceId: string;
+    driver: string;
+    models: readonly string[];
+    investigatesCheckout?: boolean;
+  }): ServerProvider => ({
+    instanceId: ProviderInstanceId.make(input.instanceId),
+    driver: ProviderDriverKind.make(input.driver),
+    enabled: true,
+    installed: true,
+    version: null,
+    status: "ready",
+    auth: { status: "authenticated" },
+    checkedAt: "2026-01-01T00:00:00.000Z",
+    ...(input.investigatesCheckout !== undefined
+      ? { investigatesCheckout: input.investigatesCheckout }
+      : {}),
+    models: input.models.map((slug, index) => ({
+      slug,
+      name: slug,
+      isCustom: false,
+      ...(index === 0 ? { isDefault: true } : {}),
+      capabilities: {},
+    })),
+    slashCommands: [],
+    skills: [],
+  });
+
+  it("narrows both environmentIds and project members to the selected targets", () => {
+    const projectTargets = resolveScopedSettingsTargets(project, [laptop, server]);
+    const onlyServer = projectTargets.filter(
+      (candidate) => candidate.environmentId === server.environmentId,
+    );
+    const narrowed = narrowSettingsScope(project, onlyServer);
+    expect(narrowed.environmentIds).toEqual([server.environmentId]);
+    expect(narrowed.members.map((entry) => entry.id)).toEqual([projectId]);
+
+    const envTargets = resolveScopedSettingsTargets(all, [laptop, server]);
+    const onlyLaptop = envTargets.filter(
+      (candidate) => candidate.environmentId === laptop.environmentId,
+    );
+    expect(narrowSettingsScope(all, onlyLaptop).environmentIds).toEqual([laptop.environmentId]);
+  });
+
+  it("identifies targets lacking a model across providers, review guides, and text generators, while allowing default resets everywhere", () => {
+    const claudeId = ProviderInstanceId.make("claudeAgent");
+    const generatorId = ProviderInstanceId.make("tg-openrouter");
+    const laptopWithGenerator = environment("Laptop", {
+      settings: {
+        textGenerators: {
+          [generatorId]: {
+            kind: "openaiCompatible",
+            label: "Fast Router",
+            baseUrl: "https://api.example.test/v1",
+            apiKey: "test-key",
+            enabled: true,
+          },
+        },
+      },
+    });
+    const serverDifferentGenerator = environment("Server", {
+      settings: {
+        textGenerators: {
+          [generatorId]: {
+            kind: "openaiCompatible",
+            label: "Fast Router",
+            baseUrl: "https://other.example.test/v1",
+            apiKey: "test-key",
+            enabled: true,
+          },
+        },
+      },
+    });
+    const targets = resolveScopedSettingsTargets(all, [
+      laptopWithGenerator,
+      serverDifferentGenerator,
+    ]);
+    const [source] = targets;
+
+    hook.providersByEnv.clear();
+    hook.providersByEnv.set(laptop.environmentId, [
+      makeProvider({
+        instanceId: "claudeAgent",
+        driver: "claudeAgent",
+        models: ["claude-sonnet-4-6"],
+        investigatesCheckout: true,
+      }),
+    ]);
+    hook.providersByEnv.set(server.environmentId, [
+      makeProvider({
+        instanceId: "claudeAgent",
+        driver: "claudeAgent",
+        models: ["claude-haiku-4-5"],
+        investigatesCheckout: false,
+      }),
+    ]);
+
+    expect(
+      targetsLackingModel(targets, source!, {
+        defaultModelSelection: { instanceId: claudeId, model: "claude-sonnet-4-6" },
+      }).map((target) => target.environmentId),
+    ).toEqual([server.environmentId]);
+
+    expect(
+      targetsLackingModel(targets, source!, {
+        reviewGuideModelSelection: { instanceId: claudeId, model: "claude-haiku-4-5" },
+      }).map((target) => target.environmentId),
+    ).toEqual([laptop.environmentId, server.environmentId]);
+
+    expect(
+      targetsLackingModel(targets, source!, {
+        textGenerationModelSelection: { instanceId: generatorId, model: "fast-model" },
+      }).map((target) => target.environmentId),
+    ).toEqual([server.environmentId]);
+
+    // A reset to built-in default applies to every environment.
+    expect(
+      targetsLackingModel(targets, source!, {
+        defaultModelSelection: DEFAULT_SERVER_SETTINGS.defaultModelSelection,
+      }),
+    ).toEqual([]);
+  });
+
+  it("narrows useUpdateScopedSettings to environments supporting the model and warns about skipped ones", async () => {
+    const claudeId = ProviderInstanceId.make("claudeAgent");
+    const mini = environment("Mini");
+    const envList = [laptop, server, mini];
+    const scopeAll = resolveSettingsScope({}, [], envList);
+    const allTargets = resolveScopedSettingsTargets(scopeAll, envList);
+    const claudeSonnet = { instanceId: claudeId, model: "claude-sonnet-4-6" };
+
+    hook.environments = envList;
+    hook.scope = scopeAll;
+    hook.targets = allTargets;
+    hook.target = allTargets[0]!;
+    hook.providersByEnv.clear();
+    hook.providersByEnv.set(laptop.environmentId, [
+      makeProvider({
+        instanceId: "claudeAgent",
+        driver: "claudeAgent",
+        models: ["claude-sonnet-4-6"],
+      }),
+    ]);
+    hook.providersByEnv.set(server.environmentId, [
+      makeProvider({
+        instanceId: "claudeAgent",
+        driver: "claudeAgent",
+        models: ["claude-sonnet-4-6"],
+      }),
+    ]);
+    hook.providersByEnv.set(mini.environmentId, [
+      makeProvider({
+        instanceId: "codex",
+        driver: "codex",
+        models: ["gpt-5.6"],
+      }),
+    ]);
+    appAtomRegistry.set(pendingScopedWritesAtom, []);
+    hook.persistServer.mockReset();
+    hook.persistServer.mockImplementation(
+      async ({ input }: { input: { patch: ServerSettingsPatch } }) => ({
+        _tag: "Success",
+        value: applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, input.patch),
+      }),
+    );
+
+    using toastSpy = vi.spyOn(toastManager, "add");
+    try {
+      let update: ReturnType<typeof useUpdateScopedSettings> | undefined;
+      renderToStaticMarkup(
+        createElement(() => {
+          update = useUpdateScopedSettings();
+          return null;
+        }),
+      );
+
+      const onSaved = vi.fn();
+      update!({ defaultModelSelection: claudeSonnet }, { source: allTargets[0]!, onSaved });
+      await vi.waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+      expect(hook.persistServer.mock.calls.map(([req]) => req.environmentId)).toEqual([
+        laptop.environmentId,
+        server.environmentId,
+      ]);
+      expect(toastSpy).toHaveBeenCalledWith({
+        type: "warning",
+        title: "Model unavailable on Mini. Kept the existing selection there.",
+      });
+
+      // When no selected environment supports the model, skip all writes and trigger onFailed.
+      hook.persistServer.mockClear();
+      toastSpy.mockClear();
+      const onFailed = vi.fn();
+      update!(
+        { defaultModelSelection: { instanceId: claudeId, model: "claude-unknown" } },
+        { source: allTargets[0]!, onFailed },
+      );
+      expect(onFailed).toHaveBeenCalledOnce();
+      expect(hook.persistServer).not.toHaveBeenCalled();
+      expect(toastSpy).toHaveBeenCalledWith({
+        type: "warning",
+        title: "Model unavailable on Laptop, Server, Mini. Kept the existing selection there.",
+      });
+    } finally {
+      hook.environments = null;
+      hook.targets = null;
+      hook.target = null;
+    }
   });
 });

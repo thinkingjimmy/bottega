@@ -16691,6 +16691,11 @@
       }
     ]
   ],
+  "9b85cddd49582738": [
+    "Modèle indisponible sur ",
+    ["environments"],
+    ". La sélection actuelle y est conservée."
+  ],
   "9b8a2cadad7dce59": ["Utilisation ", ["left"], "% restant"],
   "9b8d730a3582217a": "Cette connexion ne peut pas se poursuivre",
   "9b8d881b556685c7": "La connexion au compte est indisponible ici.",
@@ -22634,7 +22639,6 @@
   "d0cb6c38a4897276": "Ce fichier est trop volumineux pour être affiché en entier. Les totaux incluent toutes les modifications.",
   "d0ce484f794ecea0": ["Tous ", ["count"]],
   "d0de6edac3c5ea25": "Choisir des fichiers",
-  "d0e044944aaf0bfb": "Ce modèle n’est pas disponible dans un environnement sélectionné. Sélectionnez cet environnement pour choisir son modèle séparément.",
   "d0e96f3fe761fab8": "API personnalisée",
   "d0eb90f0a42166b7": "Ne pas autoriser",
   "d0f59e3bd18a620a": "Quand compacter un fil Claude inactif de plus de 200 000 tokens : à votre retour, juste avant l’expiration de son cache de prompt, ou jamais. Chaque fournisseur Claude peut remplacer ce paramètre.",
@@ -24743,6 +24747,7 @@
   "e5178e2feb17b236": "Connexion...",
   "e52142cc42fac170": "La modification précédente a été enregistrée. Relisez vos changements plus récents et enregistrez à nouveau.",
   "e52585cdfcf317cf": "Terminer la connexion",
+  "e52765b6de6e856c": "Appliquer à tous",
   "e52970218d3268d2": "Progression du téléchargement du modèle vocal",
   "e52b80e32d445d4c": "Bande TIFF non valide ou trop volumineuse.",
   "e52d745db2bfc09c": [["minutes"], " min ", ["seconds"], " s"],

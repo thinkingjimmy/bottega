@@ -16601,6 +16601,11 @@
       }
     ]
   ],
+  "9b85cddd49582738": [
+    "Modelo indisponível em ",
+    ["environments"],
+    ". A seleção anterior foi mantida nesses ambientes."
+  ],
   "9b8a2cadad7dce59": ["Uso ", ["left"], "% restante"],
   "9b8d730a3582217a": "Este login não pode continuar",
   "9b8d881b556685c7": "Não é possível entrar na conta aqui.",
@@ -22519,7 +22524,6 @@
   "d0cb6c38a4897276": "Este arquivo é grande demais para ser mostrado por inteiro. As contagens incluem todas as alterações.",
   "d0ce484f794ecea0": ["Todos ", ["count"]],
   "d0de6edac3c5ea25": "Escolher arquivos",
-  "d0e044944aaf0bfb": "Este modelo não está disponível em um ambiente selecionado. Selecione esse ambiente para escolher o modelo dele separadamente.",
   "d0e96f3fe761fab8": "Endpoint de API personalizado",
   "d0eb90f0a42166b7": "Não permitir",
   "d0f59e3bd18a620a": "Quando compactar uma thread do Claude ociosa com mais de 200.000 tokens: depois que você voltar, logo antes de o cache do prompt expirar ou nunca. Cada provedor Claude pode substituir isso.",
@@ -24620,6 +24624,7 @@
   "e5178e2feb17b236": "Conectando...",
   "e52142cc42fac170": "A edição anterior foi salva. Revise suas alterações mais recentes e salve novamente.",
   "e52585cdfcf317cf": "Concluir login",
+  "e52765b6de6e856c": "Aplicar a todos",
   "e52970218d3268d2": "Progresso do download do modelo de fala",
   "e52b80e32d445d4c": "Faixa TIFF inválida ou grande demais.",
   "e52d745db2bfc09c": [["minutes"], "min ", ["seconds"], "s"],
