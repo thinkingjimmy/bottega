@@ -4,6 +4,8 @@ import {
   AuthMcpTokenError,
   MCP_PEER_LINK_SOFTWARE_ID,
 } from "@t3tools/contracts/auth";
+// bottega: preserve an unresolved grant without retaining a secret.
+import { LEGACY_PEER_REFERENCE_PREFIX } from "../bottega/revokeRetiredPeerSession.ts";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ExecutionEnvironmentCapabilities } from "@t3tools/contracts/environment";
 import { EnvironmentHttpApi } from "@t3tools/contracts/environmentHttp";
@@ -351,6 +353,11 @@ const make = Effect.gen(function* () {
   }, Effect.catch(failStorage));
 
   // bottega: the migration stages outstanding sessions in the same write as removal.
+  const identifyLegacyGrant = (environmentId: EnvironmentId) =>
+    sql`
+    UPDATE peer_environment_links SET peer_session_id=${LEGACY_PEER_REFERENCE_PREFIX} || lower(hex(randomblob(16)))
+    WHERE environment_id=${environmentId} AND peer_session_id IS NULL
+  `.pipe(Effect.catch(failStorage));
   const pendingRevocations = sql<PeerRevocation>`
     SELECT environment_id AS environmentId, session_id AS sessionId
     FROM bottega_pending_peer_revocations ORDER BY environment_id, session_id
@@ -655,6 +662,7 @@ const make = Effect.gen(function* () {
       .withPermits(1)(
         Effect.gen(function* () {
           const urlsJson = yield* encodeUrls(origins).pipe(Effect.catch(failStorage));
+          yield* identifyLegacyGrant(peer.environmentId);
           const previous = yield* readRow(peer.environmentId);
           yield* sql`
           INSERT INTO peer_environment_links (
@@ -844,12 +852,15 @@ const make = Effect.gen(function* () {
   const unlink: PeerLinks["Service"]["unlink"] = Effect.fn("PeerLinks.unlink")(
     function* (environmentId) {
       // bottega: never use the environment id alone to retry an older revocation.
-      const deleted = yield* sql<
-        Pick<PeerLinkRow, "secret_name" | "urls_json" | "peer_session_id">
-      >`
+      const deleted = yield* replaceRowLock.withPermits(1)(
+        Effect.gen(function* () {
+          yield* identifyLegacyGrant(environmentId);
+          return yield* sql<Pick<PeerLinkRow, "secret_name" | "urls_json" | "peer_session_id">>`
         DELETE FROM peer_environment_links WHERE environment_id = ${environmentId}
         RETURNING secret_name, urls_json, peer_session_id
       `.pipe(Effect.catch(failStorage));
+        }),
+      );
       let endedThere = false;
       for (const row of deleted) {
         // Unreadable only skips the revocation; the secret is still removed below.

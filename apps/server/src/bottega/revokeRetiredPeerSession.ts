@@ -8,9 +8,22 @@ import { PeerLinkError, type PeerRevocation } from "@t3tools/contracts/peerLink"
 import * as Effect from "effect/Effect";
 import type { EnvironmentAuth } from "../auth/EnvironmentAuth.ts";
 
+// Only a local receipt identifier. A legacy reference never identifies a session to revoke.
+export const LEGACY_PEER_REFERENCE_PREFIX = "unverified:";
+
 export const revokeRetiredPeerSession = Effect.fn("revokeRetiredPeerSession")(
   function* (auth: EnvironmentAuth["Service"], { environmentId, sessionId }: PeerRevocation) {
-    const session = (yield* auth.listSessions()).find((s) => s.sessionId === sessionId);
+    const sessions = yield* auth.listSessions();
+    if (sessionId.startsWith(LEGACY_PEER_REFERENCE_PREFIX)) {
+      // Only an empty receiver inventory proves that the unidentified grant is gone.
+      return !sessions.some(
+        (s) =>
+          s.subject === "mcp-client" &&
+          s.client.deviceType === "bot" &&
+          (!s.client.environmentId || s.client.environmentId === environmentId),
+      );
+    }
+    const session = sessions.find((s) => s.sessionId === sessionId);
     if (!session) return true;
     if (
       session.subject !== "mcp-client" ||

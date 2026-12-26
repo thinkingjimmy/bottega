@@ -208,6 +208,21 @@ it.effect("links with a pairing code, and the peer holds its agents to the limit
       expect(yield* a.links.pendingRevocations).toEqual([]);
       expect(yield* linkedSessions(b)).toHaveLength(1);
       expect(Option.isSome(yield* a.links.get(box.environmentId))).toBe(true);
+
+      // bottega: simulate a grant issued before the receiver returned a public id.
+      yield* a.sql`UPDATE peer_environment_links SET peer_session_id=NULL,urls_json=${JSON.stringify([other.url])}`;
+      yield* a.sql`DELETE FROM bottega_pending_peer_revocations`;
+      expect((yield* a.links.unlink(box.environmentId)).endedThere).toBe(false);
+      const legacy = (yield* a.links.pendingRevocations)[0];
+      expect(legacy?.environmentId).toBe(box.environmentId);
+      const legacyRef = { environmentId: laptop.environmentId, sessionId: legacy!.sessionId };
+      expect(yield* revokeRetiredPeerSession(b.auth, legacyRef)).toBe(false);
+      const stillActive = yield* linkedSessions(b);
+      expect(stillActive).toHaveLength(1);
+      yield* b.auth.revokeSession(stillActive[0]!.sessionId);
+      expect(yield* revokeRetiredPeerSession(b.auth, legacyRef)).toBe(true);
+      yield* a.links.confirmRevocation(legacy!);
+      expect(yield* a.links.pendingRevocations).toEqual([]);
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );
