@@ -22,6 +22,8 @@ vi.mock(import("../../state/environments"), async (original) => ({
   ...(await original()),
   useEnvironments: () => ({
     isReady: true,
+    // bottega: Keep local connectivity separate from the status of the linked machine.
+    networkStatus: "online",
     environments: [
       {
         environmentId: EnvironmentId.make("desk"),
