@@ -9,6 +9,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { buildHomeProjectScopes } from "./homeThreadList";
 // bottega: Project pickers must reflect the sort setting used on Home.
 import { homeProjectGroupOrder } from "@t3tools/client-runtime/state/home-project-scopes";
+import { sortProjectsByGroupOrder } from "@t3tools/client-runtime/state/project-grouping";
 import { makeThreadShellFixture } from "../../test-fixtures";
 // bottega: The home list and sidebar share the same computer subtitle.
 import { threadRowEnvironmentLabel } from "../apps/workspace/threadRowEnvironmentLabel";
@@ -90,6 +91,24 @@ describe("home project scopes", () => {
       projectSortOrder: "created_at",
     });
     expect(order[0]?.memberProjectRefs[0]?.projectId).toBe(recent.id);
+
+    // bottega: Mobile ThreadWorkspaceSheet keeps pinned projects ahead of recently used ones.
+    const pinned = makeProject({
+      environmentId,
+      id: ProjectId.make("pinned"),
+      title: "Pinned",
+      pinnedAt: "2026-06-01T00:00:00.000Z",
+      updatedAt: "2026-06-01T00:00:00.000Z",
+    });
+    const recentOrder = homeProjectGroupOrder({
+      projects: [active, recent, pinned],
+      threads: [],
+      projectGroupingMode: "separate",
+      projectSortOrder: "updated_at",
+    });
+    expect(
+      sortProjectsByGroupOrder([recent, active, pinned], recentOrder).map((p) => p.id),
+    ).toEqual([pinned.id, active.id, recent.id]);
   });
 
   it("filters threads across both scratch hosts while retaining the selected environment boundary", () => {

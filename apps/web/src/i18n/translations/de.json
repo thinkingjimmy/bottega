@@ -2397,7 +2397,6 @@
   "16a2e23c518b971d": "Merge-Voraussetzungen prüfen",
   "16a61999ba617427": "Zwischenablage kann nicht gelesen werden",
   "16a6f79120a3515c": "Nur Remote",
-  "16a8dea865f34121": "Zielprojekt",
   "16a8f79402aa42c5": "ChatGPT-Anmeldung konnte nicht abgeschlossen werden",
   "16aa88bba52da633": "Wird vorbereitet...",
   "16b257dbd6246a42": ["Bottega auf ", ["target"], " ist zu alt, um Projekte zu empfangen."],
@@ -11213,7 +11212,6 @@
   "682ff6d7486f673c": "Antwortgeschwindigkeit",
   "68338de7b323ae9d": "Dort getrennt",
   "6836bff6bce71512": "browser vorschau klicks schaltflächen ziehen overlay aufnahme",
-  "6837963e9a802a65": "Aktueller Ordner",
   "683c45c1912cd9de": "Messwerte",
   "68449937bfdab97c": "Verbinde die ausgewählte Umgebung erneut, um diese Einstellung zu ändern.",
   "684552d8719c3a60": "Leer lassen, um „~/“ zu verwenden, wenn sich der Dialog „Projekt hinzufügen“ öffnet.",
@@ -12606,6 +12604,7 @@
   "7370efcc114209eb": ["Sättigung von ", ["label"]],
   "737973f21881169b": "Standort",
   "737d3906ffff5cc6": "Das DPoP-Zugriffstoken des Relays konnte nicht ausgetauscht werden:",
+  "738085a6e9a14231": "Dateien ziehen nicht um",
   "738ac7479292dfc6": "Zurückgestellt",
   "738d62a1279097dd": "Ein neuer Link beendet den aktuellen.",
   "7396d44bd1e6a2d7": "Suche löschen",
@@ -15366,7 +15365,6 @@
   "8c876bf61f962449": "Nach einer Runde eine vorhergesagte nächste Nachricht im leeren Eingabefeld anzeigen, sofern der Anbieter das unterstützt. Im Web und auf dem Desktop übernimmt Tab sie, auf Mobilgeräten die Leertaste. Jede ist eine zusätzliche gecachte Anfrage in deinem Tarif. Offene Threads übernehmen eine Änderung eventuell erst nach einem Neustart.",
   "8c92f29a2b29adb5": "Nicht committete Änderungen",
   "8c93ad0dee246874": "Die ChatGPT-Anmeldung in der primären Umgebung wurde unterbrochen. Versuche es erneut.",
-  "8c9cb890056dbc1b": "Thread in ein Projekt verschieben",
   "8ca9a3aff517d46a": "Eingang · Eine Liste",
   "8cab6609659bf27c": "Linie",
   "8cab6f88570418eb": "Der Browserspeicher hat die Aktualisierung abgelehnt, daher könnte dieser Eintrag nach dem Neuladen noch da sein.",
@@ -16736,6 +16734,11 @@
       }
     ]
   ],
+  "9b85cddd49582738": [
+    "Modell nicht verfügbar auf ",
+    ["environments"],
+    ". Die bisherige Auswahl bleibt dort erhalten."
+  ],
   "9b8a2cadad7dce59": ["Nutzung ", ["left"], "% übrig"],
   "9b8d730a3582217a": "Diese Anmeldung kann nicht fortgesetzt werden",
   "9b8d881b556685c7": "Die Anmeldung ist hier nicht verfügbar.",
@@ -17111,7 +17114,6 @@
     ["company"],
     "-API-Schlüssel. Fügen Sie über die Schlüssel-Schaltfläche einen hinzu."
   ],
-  "9ed416604a3e6a5f": "Der Gesprächsverlauf bleibt im Thread. Die Dateien bleiben in ihrem aktuellen Ordner.",
   "9ed5508f0bc1e2fa": "Andere Modelle",
   "9eda62107551fc6d": "Alle Projekte",
   "9eda63067b2c880e": [
@@ -22492,7 +22494,6 @@
       }
     ]
   ],
-  "cf13d3cec58613fb": "Kein Projekt",
   "cf150e6c044e17b2": ["Chat ", ["title"], " öffnen"],
   "cf1deab87ce46a07": "Subagent wartet",
   "cf24fc99165c6b36": "Gib einen HTTP- oder HTTPS-Endpunkt ein oder lass das Feld leer, um den Export zu deaktivieren.",
@@ -22698,7 +22699,6 @@
   "d0cb6c38a4897276": "Diese Datei ist zu groß für die vollständige Anzeige. Die Zahlen umfassen alle Änderungen.",
   "d0ce484f794ecea0": ["Alle ", ["count"]],
   "d0de6edac3c5ea25": "Dateien auswählen",
-  "d0e044944aaf0bfb": "Dieses Modell ist in einer ausgewählten Umgebung nicht verfügbar. Wähle diese Umgebung, um ihr Modell separat festzulegen.",
   "d0e96f3fe761fab8": "Eigener API-Endpunkt",
   "d0eb90f0a42166b7": "Nicht erlauben",
   "d0f59e3bd18a620a": "Wann ein inaktiver Claude-Thread über 200.000 Tokens komprimiert wird: nach deiner Rückkehr, kurz bevor sein Prompt-Cache abläuft, oder nie. Jeder Claude-Anbieter kann das überschreiben.",
@@ -23674,6 +23674,7 @@
     ["summary"]
   ],
   "d99058ae41ef9e3f": "Die Rich-Text-Vorschau ist auf 500 Seiten beschränkt.",
+  "d9923c1b9b9b32f5": "Verschieben",
   "d998de7c5cbaf5b8": [
     [
       "status",
@@ -23911,7 +23912,6 @@
   "dbcb24b060cb8669": "Logische Bytes",
   "dbd3febb5f3e109a": "Ausführung öffnen",
   "dbd54874f8c4c135": "Die Routenreihenfolge muss jede gespeicherte Route genau einmal enthalten.",
-  "dbdefddd97dbdbac": "Thread verschieben",
   "dbe183a9dbab32db": "Link anzeigen",
   "dbe99ef5d6f0cbc0": "Prozess",
   "dbee46a576ebeb45": [
@@ -24852,6 +24852,7 @@
   "e5178e2feb17b236": "Verbinde...",
   "e52142cc42fac170": "Die frühere Änderung wurde gespeichert. Prüfe deine neueren Änderungen und speichere erneut.",
   "e52585cdfcf317cf": "Anmeldung abschließen",
+  "e52765b6de6e856c": "Auf alle anwenden",
   "e52970218d3268d2": "Downloadfortschritt des Sprachmodells",
   "e52b80e32d445d4c": "Ungültiger oder übergroßer TIFF-Streifen.",
   "e52d745db2bfc09c": [["minutes"], " Min. ", ["seconds"], " s"],

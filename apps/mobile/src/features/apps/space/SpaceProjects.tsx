@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Logical projects and device selection from the shared Space catalog.
+ * [INPUT]: Logical projects, device selection from the shared Space catalog, and environment machine symbols.
  * [OUTPUT]: Native project grid, empty-project menu and detail header.
  * [POS]: A single navigation surface for compact Space and its split sidebar.
  * [PROTOCOL]: Update this header when making changes.
@@ -13,6 +13,7 @@ import { ProjectFavicon } from "../../../components/ProjectFavicon";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText } from "../../../components/ui/AppText";
 import { Menu } from "../../../components/ui/Menu";
+import { useEnvironmentSymbol } from "../../../state/environmentSymbol";
 import { SpaceCollectionIcon } from "./SpaceArtwork";
 
 function SpaceProjectAvatar({
@@ -160,6 +161,7 @@ export function SpaceProjectHeader({
   readonly onDeviceChange: (id: EnvironmentId | null) => void;
 }) {
   const gt = useGT();
+  const symbolOf = useEnvironmentSymbol();
   const stats = useProjectCount();
   const count = project.devices.length;
   const summary = device
@@ -210,7 +212,7 @@ export function SpaceProjectHeader({
                 >
                   {environmentId ? (
                     <SymbolView
-                      name={/book|laptop/i.test(label) ? "laptopcomputer" : "desktopcomputer"}
+                      name={symbolOf(environmentId)}
                       size={13}
                       tintColorClassName={active ? "accent-foreground" : "accent-foreground-muted"}
                       type="monochrome"

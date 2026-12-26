@@ -2409,7 +2409,6 @@
   "16a2e23c518b971d": "Vérification des conditions de fusion",
   "16a61999ba617427": "Impossible de lire le presse-papiers",
   "16a6f79120a3515c": "Distant uniquement",
-  "16a8dea865f34121": "Projet de destination",
   "16a8f79402aa42c5": "La connexion à ChatGPT n’a pas pu aboutir",
   "16aa88bba52da633": "Préparation...",
   "16b257dbd6246a42": ["Bottega sur ", ["target"], " est trop ancien pour recevoir des projets."],
@@ -11250,7 +11249,6 @@
   "682ff6d7486f673c": "Vitesse de réponse",
   "68338de7b323ae9d": "Déconnecté là-bas",
   "6836bff6bce71512": "navigateur aperçu clics boutons glisser superposition capture",
-  "6837963e9a802a65": "Dossier actuel",
   "683c45c1912cd9de": "Échantillons",
   "68449937bfdab97c": "Reconnectez l’environnement sélectionné pour modifier ce paramètre.",
   "684552d8719c3a60": "Laissez vide pour utiliser « ~/ » à l’ouverture du navigateur Ajouter un projet.",
@@ -12629,6 +12627,7 @@
   "7370efcc114209eb": ["Saturation de ", ["label"]],
   "737973f21881169b": "Localisation",
   "737d3906ffff5cc6": "Impossible d’échanger le jeton d’accès DPoP du relais :",
+  "738085a6e9a14231": "Les fichiers ne bougent pas",
   "738ac7479292dfc6": "Reportés",
   "738d62a1279097dd": "Un nouveau lien remplace le lien actuel.",
   "7396d44bd1e6a2d7": "Effacer la recherche",
@@ -15400,7 +15399,6 @@
   "8c876bf61f962449": "Affiche un prochain message suggéré dans la zone de saisie vide après un tour, pour les fournisseurs qui le prennent en charge. Tab l’utilise sur le web et le bureau, Espace sur mobile. Chaque suggestion est une requête en cache supplémentaire sur votre forfait. Les fils ouverts peuvent nécessiter un redémarrage pour appliquer un changement.",
   "8c92f29a2b29adb5": "Modifications non commitées",
   "8c93ad0dee246874": "La connexion à ChatGPT sur l’environnement principal a été interrompue. Réessayez.",
-  "8c9cb890056dbc1b": "Déplacer la conversation vers un projet",
   "8ca9a3aff517d46a": "Réception · Liste unique",
   "8cab6609659bf27c": "Ligne",
   "8cab6f88570418eb": "Le stockage du navigateur a refusé la mise à jour ; cette entrée pourrait donc encore être là après un rechargement.",
@@ -16777,6 +16775,11 @@
       }
     ]
   ],
+  "9b85cddd49582738": [
+    "Modèle indisponible sur ",
+    ["environments"],
+    ". La sélection actuelle y est conservée."
+  ],
   "9b8a2cadad7dce59": ["Utilisation ", ["left"], "% restant"],
   "9b8d730a3582217a": "Cette connexion ne peut pas se poursuivre",
   "9b8d881b556685c7": "La connexion au compte est indisponible ici.",
@@ -17145,7 +17148,6 @@
     ["company"],
     ". Ajoutez-en une avec le bouton de clé."
   ],
-  "9ed416604a3e6a5f": "L’historique de la conversation est conservé. Les fichiers restent dans leur dossier actuel.",
   "9ed5508f0bc1e2fa": "Autres modèles",
   "9eda62107551fc6d": "Tous les projets",
   "9eda63067b2c880e": [
@@ -22534,7 +22536,6 @@
       }
     ]
   ],
-  "cf13d3cec58613fb": "Aucun projet",
   "cf150e6c044e17b2": ["Ouvrir la discussion ", ["title"]],
   "cf1deab87ce46a07": "Sous-agent en attente",
   "cf24fc99165c6b36": "Saisissez un point de terminaison HTTP ou HTTPS, ou laissez vide pour désactiver l’export.",
@@ -22741,7 +22742,6 @@
   "d0cb6c38a4897276": "Ce fichier est trop volumineux pour être affiché en entier. Les totaux incluent toutes les modifications.",
   "d0ce484f794ecea0": ["Tous ", ["count"]],
   "d0de6edac3c5ea25": "Choisir des fichiers",
-  "d0e044944aaf0bfb": "Ce modèle n’est pas disponible dans un environnement sélectionné. Sélectionnez cet environnement pour choisir son modèle séparément.",
   "d0e96f3fe761fab8": "API personnalisée",
   "d0eb90f0a42166b7": "Ne pas autoriser",
   "d0f59e3bd18a620a": "Quand compacter un fil Claude inactif de plus de 200 000 tokens : à votre retour, juste avant l’expiration de son cache de prompt, ou jamais. Chaque fournisseur Claude peut remplacer ce paramètre.",
@@ -23720,6 +23720,7 @@
     ["summary"]
   ],
   "d99058ae41ef9e3f": "Aperçu du texte enrichi limité à 500 pages.",
+  "d9923c1b9b9b32f5": "Déplacer",
   "d998de7c5cbaf5b8": [
     [
       "status",
@@ -23953,7 +23954,6 @@
   "dbcb24b060cb8669": "Octets logiques",
   "dbd3febb5f3e109a": "Ouvrir l’exécution",
   "dbd54874f8c4c135": "L’ordre des routes doit lister chaque route enregistrée une seule fois.",
-  "dbdefddd97dbdbac": "Déplacer le fil",
   "dbe183a9dbab32db": "Afficher le lien",
   "dbe99ef5d6f0cbc0": "Processus",
   "dbee46a576ebeb45": [
@@ -24894,6 +24894,7 @@
   "e5178e2feb17b236": "Connexion...",
   "e52142cc42fac170": "La modification précédente a été enregistrée. Relisez vos changements plus récents et enregistrez à nouveau.",
   "e52585cdfcf317cf": "Terminer la connexion",
+  "e52765b6de6e856c": "Appliquer à tous",
   "e52970218d3268d2": "Progression du téléchargement du modèle vocal",
   "e52b80e32d445d4c": "Bande TIFF non valide ou trop volumineuse.",
   "e52d745db2bfc09c": [["minutes"], " min ", ["seconds"], " s"],
