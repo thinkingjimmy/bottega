@@ -116,6 +116,10 @@ export function deliveredSnoozeLetter(
 export const ConnectPeerRefusalReason = Schema.Literals(["signed_out", "disconnected"]);
 export type ConnectPeerRefusalReason = typeof ConnectPeerRefusalReason.Type;
 
+/** A hint to renew on this socket's grant, never an authorization in itself. */
+export const ConnectCheckNotification = Schema.Struct({ checkedAt: TrimmedNonEmptyString });
+export type ConnectCheckNotification = typeof ConnectCheckNotification.Type;
+
 /**
  * What `bottega connect remote on` gets from the host. The account's tunnel limit, and a link
  * the relay made whose tunnel did not start on the host, are answers the command line names,

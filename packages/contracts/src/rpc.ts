@@ -933,6 +933,8 @@ export const WS_METHODS = {
   subscribeDeviceState: "subscribeDeviceState",
   subscribeServerConfig: "subscribeServerConfig",
   subscribeServerLifecycle: "subscribeServerLifecycle",
+  // bottega: A capped Connect credential can wait on its own socket.
+  subscribeConnectChecks: "bottega.connect.subscribeChecks",
   subscribeAuthAccess: "subscribeAuthAccess",
   subscribeResourceTelemetry: "subscribeResourceTelemetry",
 } as const;
@@ -3145,6 +3147,14 @@ export const WsSubscribeServerConfigRpc = Rpc.make(WS_METHODS.subscribeServerCon
   stream: true,
 });
 
+// bottega: Deliver only the check time for the caller's Connect grant.
+const WsSubscribeConnectChecksRpc = Rpc.make(WS_METHODS.subscribeConnectChecks, {
+  payload: Schema.Struct({}),
+  success: Apps.ConnectCheckNotification,
+  error: EnvironmentAuthorizationError,
+  stream: true,
+});
+
 const WsSubscribeServerLifecycleRpc = Rpc.make(WS_METHODS.subscribeServerLifecycle, {
   payload: Schema.Struct({}),
   success: ServerLifecycleStreamEvent,
@@ -3665,6 +3675,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsSubscribeDeviceStateRpc,
   WsSubscribeServerConfigRpc,
   WsSubscribeServerLifecycleRpc,
+  // bottega: Subscribe only when the host advertised check support.
+  WsSubscribeConnectChecksRpc,
   WsSubscribeAuthAccessRpc,
   WsSubscribeResourceTelemetryRpc,
   WsOrchestrationV2DispatchCommandRpc,

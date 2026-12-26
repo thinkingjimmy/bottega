@@ -2,6 +2,9 @@ import { describe, expect, it } from "vite-plus/test";
 import * as Schema from "effect/Schema";
 
 import {
+  // bottega: Exercise the client and server codecs for capped Connect renewals.
+  AuthAccessTokenResult,
+  AuthAccessTokenType,
   AuthEnvironmentScopes,
   AuthEnvironmentScope,
   authScopeRequiredResponse,
@@ -14,6 +17,27 @@ import {
 import { EnvironmentAuthInvalidError } from "./environmentHttp.ts";
 
 describe("authorization grants", () => {
+  // bottega: A stripped cap makes clients renew continuously during the last minute.
+  it("keeps the renewal limit and its check time on short Connect tokens only", () => {
+    const codec = Schema.toCodecJson(AuthAccessTokenResult);
+    const roundTrip = (value: AuthAccessTokenResult) =>
+      Schema.decodeSync(codec)(Schema.encodeSync(codec)(value));
+    const grant = {
+      access_token: "test-token",
+      issued_token_type: AuthAccessTokenType,
+      token_type: "DPoP",
+      expires_in: 50,
+      scope: "orchestration:read",
+    } as const;
+    const limited = {
+      ...grant,
+      connect_renewal_capped: true,
+      connect_checked_at: "2026-12-26T09:00:00.000Z",
+    } as const;
+    expect(roundTrip(limited)).toEqual(limited);
+    expect(roundTrip(grant)).toEqual(grant);
+  });
+
   it("decodes legacy review credentials without offering them in new grants", () => {
     const decodeAuthEnvironmentScopes = Schema.decodeSync(AuthEnvironmentScopes);
 

@@ -251,6 +251,9 @@ export const AuthAccessTokenResult = Schema.Struct({
   issued_token_type: Schema.Literal(AuthAccessTokenType),
   token_type: Schema.Literals(["Bearer", "DPoP"]),
   expires_in: Schema.Number,
+  // bottega: Only hosts enforcing the Connect check deadline advertise this capability.
+  connect_checked_at: Schema.optionalKey(TrimmedNonEmptyString),
+  connect_renewal_capped: Schema.optionalKey(Schema.Literal(true)),
   scope: TrimmedNonEmptyString,
 });
 export type AuthAccessTokenResult = typeof AuthAccessTokenResult.Type;

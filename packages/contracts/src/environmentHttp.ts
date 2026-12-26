@@ -265,6 +265,19 @@ export class EnvironmentAuthInvalidError extends Schema.TaggedError<EnvironmentA
   }
 }
 
+// bottega: A temporary pause must not cause the client to discard its Connect credential.
+export class EnvironmentConnectCheckPendingError extends Schema.TaggedError<EnvironmentConnectCheckPendingError>()(
+  "EnvironmentConnectCheckPendingError",
+  { code: Schema.Literal("connect_check_pending") },
+  { httpApiStatus: 503 },
+) {
+  [HttpServerRespondable.symbol]() {
+    return HttpServerResponse.schemaJson(EnvironmentConnectCheckPendingError)(this, {
+      status: 503,
+    });
+  }
+}
+
 /** The host requires approval for this T3 Connect device and nobody has given it yet. */
 export class EnvironmentConnectApprovalPendingError extends Schema.TaggedError<EnvironmentConnectApprovalPendingError>()(
   "EnvironmentConnectApprovalPendingError",
@@ -379,6 +392,8 @@ const EnvironmentSessionCreationErrors = [
   EnvironmentInternalError,
 ] as const;
 const EnvironmentTokenExchangeErrors = [
+  // bottega: Distinguish a delayed check from refusal.
+  EnvironmentConnectCheckPendingError,
   EnvironmentRequestInvalidError,
   EnvironmentAuthInvalidError,
   EnvironmentConnectApprovalPendingError,
