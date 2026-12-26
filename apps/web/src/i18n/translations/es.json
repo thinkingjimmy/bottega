@@ -2386,7 +2386,6 @@
   "16a2e23c518b971d": "Verificando requisitos de fusión",
   "16a61999ba617427": "No se puede leer el portapapeles",
   "16a6f79120a3515c": "Solo remota",
-  "16a8dea865f34121": "Proyecto de destino",
   "16a8f79402aa42c5": "No se pudo completar el inicio de sesión en ChatGPT",
   "16aa88bba52da633": "Preparando...",
   "16b257dbd6246a42": ["Bottega en ", ["target"], " es demasiado antiguo para recibir proyectos."],
@@ -11109,7 +11108,6 @@
   "682ff6d7486f673c": "Velocidad de respuesta",
   "68338de7b323ae9d": "Desconectado allí",
   "6836bff6bce71512": "navegador vista previa clics botones arrastrar superposición captura",
-  "6837963e9a802a65": "Carpeta actual",
   "683c45c1912cd9de": "Muestras",
   "68449937bfdab97c": "Vuelve a conectar el entorno seleccionado para cambiar este ajuste.",
   "684552d8719c3a60": "Déjalo vacío para usar \"~/\" cuando se abra el explorador de Añadir proyecto.",
@@ -12471,6 +12469,7 @@
   "7370efcc114209eb": ["Saturación de ", ["label"]],
   "737973f21881169b": "Ubicación",
   "737d3906ffff5cc6": "No se pudo intercambiar el token de acceso DPoP del relay:",
+  "738085a6e9a14231": "Los archivos no se mueven",
   "738ac7479292dfc6": "Pospuestos",
   "738d62a1279097dd": "Un enlace nuevo invalida el actual.",
   "7396d44bd1e6a2d7": "Limpiar búsqueda",
@@ -15228,7 +15227,6 @@
   "8c876bf61f962449": "Muestra un mensaje siguiente previsto en el cuadro de mensaje vacío tras un turno, en los proveedores que lo admiten. Tab lo usa en la web y el escritorio, y Espacio en el móvil. Cada uno es una solicitud extra en caché de tu plan. Los hilos abiertos pueden necesitar reiniciarse para aplicar un cambio.",
   "8c92f29a2b29adb5": "Cambios sin commit",
   "8c93ad0dee246874": "Se interrumpió el inicio de sesión en ChatGPT en el entorno principal. Vuelve a intentarlo.",
-  "8c9cb890056dbc1b": "Mover el hilo a un proyecto",
   "8ca9a3aff517d46a": "Bandeja · Lista única",
   "8cab6609659bf27c": "Línea",
   "8cab6f88570418eb": "El almacenamiento del navegador rechazó la actualización, así que esta entrada podría seguir ahí tras recargar.",
@@ -16953,7 +16951,6 @@
     ["company"],
     ". Añade una con el botón de la llave."
   ],
-  "9ed416604a3e6a5f": "La conversación sigue en el hilo. Los archivos se quedan en su carpeta actual.",
   "9ed5508f0bc1e2fa": "Otros modelos",
   "9eda62107551fc6d": "Todos los proyectos",
   "9eda63067b2c880e": [
@@ -22285,7 +22282,6 @@
       }
     ]
   ],
-  "cf13d3cec58613fb": "Sin proyecto",
   "cf150e6c044e17b2": ["Abrir el chat de ", ["title"]],
   "cf1deab87ce46a07": "Subagente en espera",
   "cf24fc99165c6b36": "Introduce un endpoint HTTP o HTTPS, o déjalo vacío para desactivar la exportación.",
@@ -23453,6 +23449,7 @@
     ["summary"]
   ],
   "d99058ae41ef9e3f": "La vista previa de texto enriquecido está limitada a 500 páginas.",
+  "d9923c1b9b9b32f5": "Mover",
   "d998de7c5cbaf5b8": [
     [
       "status",
@@ -23670,7 +23667,6 @@
   "dbcb24b060cb8669": "Bytes lógicos",
   "dbd3febb5f3e109a": "Abrir ejecución",
   "dbd54874f8c4c135": "El orden de rutas debe incluir cada ruta guardada una vez.",
-  "dbdefddd97dbdbac": "Mover hilo",
   "dbe183a9dbab32db": "Mostrar enlace",
   "dbe99ef5d6f0cbc0": "Proceso",
   "dbee46a576ebeb45": [

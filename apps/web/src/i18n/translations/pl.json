@@ -2523,7 +2523,6 @@
   "16a2e23c518b971d": "Sprawdzanie warunków scalenia",
   "16a61999ba617427": "Nie można odczytać schowka",
   "16a6f79120a3515c": "Tylko remote",
-  "16a8dea865f34121": "Projekt docelowy",
   "16a8f79402aa42c5": "Nie udało się ukończyć logowania do ChatGPT",
   "16aa88bba52da633": "Przygotowywanie...",
   "16b257dbd6246a42": ["Bottega na ", ["target"], " jest zbyt stara, aby odbierać projekty."],
@@ -11758,7 +11757,6 @@
   "682ff6d7486f673c": "Szybkość odpowiedzi",
   "68338de7b323ae9d": "Rozłączono tam",
   "6836bff6bce71512": "podgląd przeglądarki kliknięcia przyciski przeciąganie nakładka przechwytywanie",
-  "6837963e9a802a65": "Bieżący folder",
   "683c45c1912cd9de": "Próbki",
   "68449937bfdab97c": "Połącz ponownie wybrane środowisko, aby zmienić to ustawienie.",
   "684552d8719c3a60": "Zostaw puste, aby użyć \"~/\" przy otwarciu okna dodawania projektu.",
@@ -13220,6 +13218,7 @@
   "7370efcc114209eb": ["Nasycenie: ", ["label"]],
   "737973f21881169b": "Lokalizacja",
   "737d3906ffff5cc6": "Nie udało się wymienić tokena dostępu DPoP relay:",
+  "738085a6e9a14231": "Pliki zostają na miejscu",
   "738ac7479292dfc6": "Uśpione",
   "738d62a1279097dd": "Nowy link kończy bieżący.",
   "7396d44bd1e6a2d7": "Wyczyść wyszukiwanie",
@@ -16131,7 +16130,6 @@
   "8c876bf61f962449": "Pokazuj przewidywaną następną wiadomość w pustym composerze po turze, u dostawców, którzy to obsługują. W przeglądarce i na komputerze wpisuje ją Tab, na telefonie spacja. Każda to dodatkowe zapisane żądanie w ramach Twojego planu. Otwarte wątki mogą wymagać restartu, by uwzględnić zmianę.",
   "8c92f29a2b29adb5": "Niezacommitowane zmiany",
   "8c93ad0dee246874": "Logowanie do ChatGPT w głównym środowisku zostało przerwane. Spróbuj ponownie.",
-  "8c9cb890056dbc1b": "Przenieś wątek do projektu",
   "8ca9a3aff517d46a": "Skrzynka · Jedna lista",
   "8cab6609659bf27c": "Line",
   "8cab6f88570418eb": "Pamięć przeglądarki odrzuciła aktualizację, więc ten wpis może nadal tam być po odświeżeniu.",
@@ -17944,7 +17942,6 @@
     ["company"],
     ". Dodaj go przyciskiem klucza."
   ],
-  "9ed416604a3e6a5f": "Historia rozmowy zostanie w wątku. Pliki pozostaną w bieżącym folderze.",
   "9ed5508f0bc1e2fa": "Inne modele",
   "9eda62107551fc6d": "Wszystkie projekty",
   "9eda63067b2c880e": [
@@ -23730,7 +23727,6 @@
       }
     ]
   ],
-  "cf13d3cec58613fb": "Brak projektu",
   "cf150e6c044e17b2": ["Otwórz czat ", ["title"]],
   "cf1deab87ce46a07": "Subagent czeka",
   "cf24fc99165c6b36": "Podaj punkt końcowy HTTP lub HTTPS albo zostaw puste, aby wyłączyć eksport.",
@@ -24997,6 +24993,7 @@
     ["summary"]
   ],
   "d99058ae41ef9e3f": "Podgląd tekstu sformatowanego jest ograniczony do 500 stron.",
+  "d9923c1b9b9b32f5": "Przenieś",
   "d998de7c5cbaf5b8": [
     [
       "status",
@@ -25223,7 +25220,6 @@
   "dbcb24b060cb8669": "Bajty logiczne",
   "dbd3febb5f3e109a": "Otwórz uruchomienie",
   "dbd54874f8c4c135": "Kolejność tras musi zawierać każdą zapisaną trasę dokładnie raz.",
-  "dbdefddd97dbdbac": "Przenieś wątek",
   "dbe183a9dbab32db": "Pokaż link",
   "dbe99ef5d6f0cbc0": "Proces",
   "dbee46a576ebeb45": [
