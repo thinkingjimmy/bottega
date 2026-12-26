@@ -69,17 +69,20 @@ function titleMenu(items: ReadonlyArray<AppBarMenuItem>, id: string): StackHeade
 
 type MailMenu = NonNullable<HeaderBarButtonMailSearchToolbarItem["filterMenu"]>;
 function mailMenuItems(items: ReadonlyArray<AppBarMenuItem>): MailMenu["items"] {
-  return items.map((item) =>
-    "items" in item
-      ? { type: "submenu", title: item.title ?? "", items: mailMenuItems(item.items) }
+  return items.map((item) => {
+    // bottega: Forward SF Symbol icons to compact iOS mail-search filter menus so environment choices show machine icons.
+    const icon = item.icon ? { type: "sfSymbol" as const, name: item.icon } : undefined;
+    return "items" in item
+      ? { type: "submenu", title: item.title ?? "", icon, items: mailMenuItems(item.items) }
       : {
           type: "action",
           title: item.title,
+          icon,
           state: item.selected ? "on" : "off",
           disabled: item.disabled,
           onPress: item.onPress,
-        },
-  );
+        };
+  });
 }
 
 export function AppBar(props: AppBarProps) {

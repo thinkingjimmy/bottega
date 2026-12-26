@@ -16,6 +16,7 @@ import {
 import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { BOTTEGA_BASE_APP_ID } from "@t3tools/contracts/bottega";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import { useNavigate } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 import { T, part, plural, useGT, useLocale, useMessages } from "gt-react";
@@ -425,6 +426,12 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   });
   const deviceLabels = spaceDeviceLabels(environments);
   const fullLabels = new Map(environments.map((env) => [env.environmentId, env.label]));
+  const deviceMachines = new Map(
+    environments.map((env) => [
+      env.environmentId,
+      resolveEnvironmentMachineKind(env.serverConfig ?? null),
+    ]),
+  );
   const {
     currentProject,
     currentDevice,
@@ -1023,6 +1030,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                   device={currentDevice}
                   labels={deviceLabels}
                   fullLabels={fullLabels}
+                  machines={deviceMachines}
                   onDeviceChange={(device) => openProject(currentProject, device)}
                 />
               ) : null}

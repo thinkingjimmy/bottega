@@ -12,6 +12,7 @@ import { isSourceControlProviderOffered } from "@t3tools/client-runtime/operatio
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import type {
   SourceControlProviderDiscoveryItem,
   SourceControlProviderKind,
@@ -22,6 +23,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { EnvironmentMachineSymbol } from "../../../components/EnvironmentMachineSymbol";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
 import { Button } from "../../../components/ui/Button";
@@ -287,8 +289,8 @@ export function SourceControlProviderDetailScreen(props: {
               <SettingsSection
                 title={environment.label}
                 titleIcon={
-                  <SymbolView
-                    name="laptopcomputer"
+                  <EnvironmentMachineSymbol
+                    kind={resolveEnvironmentMachineKind(environment.serverConfig)}
                     size={14}
                     tintColorClassName="accent-icon-muted"
                   />
