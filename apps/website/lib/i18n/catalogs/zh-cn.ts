@@ -41,8 +41,30 @@ export const zhCN = {
   },
   designNotes: {
     metaDescription:
-      "对比 Bottega 和 T3 Code 的模型选择与图片显示，看看 Bottega 和 Codex 怎样在长对话里找回之前的提问，以及如何在同一段对话里切换 Agent。",
-    introduction: "每天都用的功能，为什么这样设计？",
+      "对比 Bottega 和 T3 Code 的模型选择与图片叠放，以及 Bottega 和 Codex 在长对话里按天折叠找回提问的设计取舍。",
+    introduction: "对照真实界面，记录 Bottega 每个顺手交互背后的取舍。",
+    hero: {
+      line1Before: "每天都用的",
+      line1After: "小细节",
+      line2Before: "为什么",
+      line2After: "这样设计",
+      sliderLabel: "切换推理强度档位",
+      coversLabel: "展开或收起两张封面",
+      filterLabel: "按产品区域筛选设计细节",
+      scrollLeft: "查看前面的分类",
+      scrollRight: "查看更多分类",
+      cards: {
+        effort: "推理强度",
+        high: "高",
+        shortQuestion: "用哪张封面？",
+        shortFollowup: "标题放左上角",
+      },
+    },
+    categories: {
+      all: "全部",
+      composer: "输入与操控",
+      reading: "对话与阅读",
+    },
     modelPicker: {
       title: "选模型、调推理强度、设速度，一列就够了",
       rationale:
@@ -75,17 +97,13 @@ export const zhCN = {
       title: "聊了八天，怎么找回周三那句话？",
       rationale:
         "我记得周三聊过封面，却不记得是第几轮。在 Codex 的目录里，每轮对话占一条短线，聊久了就难找。Bottega 把过去的提问按天收起，今天的仍然逐条显示。",
-      caption: "拖动滑块，看看两边的目录怎么变。把鼠标移到短线上预览，点问题回到对话。",
-      touchCaption: "拖动滑块看变化。点短线预览，点问题回到对话。",
+      caption: "把鼠标移到短线上预览两边目录，点问题可直接回到对话。",
+      touchCaption: "点短线预览两边目录，点问题可直接回到对话。",
       demo: {
         marks: "{count} 条短线",
         turns: "{count} 轮对话",
-        total: "共 {count} 轮",
         today: "今天",
         back: "返回目录",
-        date: "对话日期",
-        play: "播放",
-        pause: "暂停",
       },
       messages: {
         illustrate: ["给文章配两张插画", "一张画圆规和尺，另一张画纸和毛笔。"],
@@ -102,12 +120,6 @@ export const zhCN = {
         share: ["分享卡片也用这张图", "分享卡片和文章用了同一张封面。"],
         publish: ["把文章加入首页", "文章排在首页的第一位，封面用了周三选的那张图。"],
       },
-    },
-    switching: {
-      title: "换个 Agent，接着聊",
-      description:
-        "在同一段对话里选另一个 Agent，它会接着之前的内容做下去。你可以让一个 Agent 写代码，再让另一个检查，不用重新交代背景。",
-      link: "什么时候适合切换 Agent",
     },
     controls: {
       play: "播放模型选择演示",

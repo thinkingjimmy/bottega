@@ -498,7 +498,17 @@ for (const [index, url] of locations.entries()) {
     `${url}: site footer must not link to internal repository docs directory`,
   );
 
-  for (const { href } of tags(html, "a")) {
+  const links = tags(html, "a");
+  const designNotes =
+    logicalPath === "/design-notes/" ? "#top" : localizedPath(locale, "/design-notes/");
+  assert.ok(
+    links.some(
+      (link) => link.href === designNotes && link.class?.split(/\s+/).includes("nav-feature"),
+    ),
+    `${url}: the Features menu must open Design Details at the top (${designNotes})`,
+  );
+
+  for (const { href } of links) {
     if (!href) continue;
     const target = new URL(href, url);
     if (target.href.startsWith(`${RELEASES_URL}/download/`)) {

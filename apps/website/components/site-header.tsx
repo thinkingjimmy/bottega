@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the locale, optional current path, navigation and download copy, feature links, repository URL, and shared icons.
- * [OUTPUT]: Exports SiteHeaderFeature and the shared SiteHeader with three illustrated feature links, a comparison link, and compact navigation.
+ * [OUTPUT]: Exports SiteHeaderFeature and the shared SiteHeader with illustrated links to feature pages, a comparison link, and compact navigation.
  * [POS]: Persistent navigation at the top of every website page, including utility routes that omit the download action.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -40,7 +40,6 @@ export function SiteHeader({
       .filter(({ slug }) => slug === "why-all-in-one" || slug === "remote-control")
       .map(({ slug, label, menuCopy }) => ({
         path: `/features/${slug}/`,
-        anchor: "",
         label,
         copy: menuCopy,
         artwork:
@@ -48,7 +47,6 @@ export function SiteHeader({
       })),
     {
       path: "/design-notes/",
-      anchor: "#model-picker",
       label: nav.designNotes,
       copy: nav.designNotesCopy,
       artwork: <ModelPicker copy={nav.artwork} />,
@@ -73,26 +71,31 @@ export function SiteHeader({
           </summary>
           <div className="nav-menu-panel">
             <ul className="nav-feature-grid">
-              {cards.map(({ path, anchor, label, copy, artwork }) => (
-                <li key={path}>
-                  <Link
-                    className="nav-feature"
-                    href={localizedPath(locale, path + anchor)}
-                    aria-current={currentPath === path ? "page" : undefined}
-                  >
-                    <span className="nav-visual" aria-hidden="true">
-                      {artwork}
-                    </span>
-                    <span className="nav-caption">
-                      <strong>
-                        {label}
-                        <Stroke d={D.arrowRight} size={16} width={1.8} />
-                      </strong>
-                      <small>{copy}</small>
-                    </span>
-                  </Link>
-                </li>
-              ))}
+              {cards.map(({ path, label, copy, artwork }) => {
+                const current = currentPath === path;
+                // Native links scroll back to the top even when the URL already ends in #top.
+                const CardLink = current ? "a" : Link;
+                return (
+                  <li key={path}>
+                    <CardLink
+                      className="nav-feature"
+                      href={current ? "#top" : localizedPath(locale, path)}
+                      aria-current={current ? "page" : undefined}
+                    >
+                      <span className="nav-visual" aria-hidden="true">
+                        {artwork}
+                      </span>
+                      <span className="nav-caption">
+                        <strong>
+                          {label}
+                          <Stroke d={D.arrowRight} size={16} width={1.8} />
+                        </strong>
+                        <small>{copy}</small>
+                      </span>
+                    </CardLink>
+                  </li>
+                );
+              })}
             </ul>
             <Link
               className="nav-compare"

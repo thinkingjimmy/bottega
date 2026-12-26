@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Website tokens, the Design Details page, picker clips, and a pair of blog covers.
- * [OUTPUT]: Styles the shared comparison frames, playback, image stack, thread instructions, and guide links.
+ * [INPUT]: Website tokens, the Design Details page, 50/50 picker clips, and a pair of blog covers.
+ * [OUTPUT]: Styles the unified 50/50 comparison frames, section headings, playback, image stack, and thread instructions.
  * [POS]: Shared presentation for the five localized Design Details pages.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -12,21 +12,20 @@
   text-wrap: pretty;
 }
 
-.design-notes .page-intro p {
-  margin-top: 12px;
-  font-size: 16px;
+.design-note-slot[hidden] {
+  display: none;
 }
 
-.design-note {
-  padding: 32px var(--edge);
-}
-
-.design-note + .design-note {
+.design-note-slot:not([hidden]) ~ .design-note-slot:not([hidden]) {
   border-top: 1px solid var(--line);
 }
 
+.design-note {
+  padding: 36px var(--edge);
+}
+
 .design-note h2 {
-  margin-bottom: 8px;
+  margin: 0 0 8px;
   font-size: clamp(21px, 2vw, 26px);
   line-height: 1.35;
   letter-spacing: -0.025em;
@@ -51,26 +50,11 @@
   }
 }
 
-.design-note-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 12px;
-  min-height: 36px;
-  font-size: 15px;
-  font-weight: 550;
-}
-
-.design-note-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 .picker-comparison,
 .image-comparison,
 .directory-comparison {
   --t3-background: #fcfcfc;
-  --heading-height: 40px;
+  --heading-height: 44px;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -80,7 +64,7 @@
   background: var(--app-bg);
 }
 
-[data-theme="dark"] :is(.picker-comparison, .image-comparison) {
+[data-theme="dark"] :is(.picker-comparison, .image-comparison, .directory-comparison) {
   --t3-background: #000;
 }
 
@@ -95,21 +79,29 @@
 .picker-comparison figcaption,
 .image-comparison {
   display: grid;
-  grid-template-columns: minmax(0, 638fr) minmax(0, 546fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .picker-comparison figcaption,
 .image-comparison figcaption {
   height: var(--heading-height);
+  border-bottom: 1px solid var(--line);
   text-align: center;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 24px;
+  font-size: 14.5px;
+  font-weight: 550;
+  line-height: 20px;
 }
 
 .picker-comparison figcaption span,
 .image-comparison figcaption {
-  padding: 14px 0 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+}
+
+.image-comparison figcaption {
+  margin-inline: calc(var(--edge) * -1);
 }
 
 .picker-comparison figcaption span:first-child,
@@ -121,14 +113,14 @@
 .image-comparison::after {
   position: absolute;
   inset-block: 0;
-  left: calc(100% * 638 / 1184);
+  left: 50%;
   width: 1px;
   background: var(--line);
   content: "";
 }
 
 .picker-media {
-  aspect-ratio: 1184 / 524;
+  aspect-ratio: 2552 / 1048;
   background: var(--poster) center / 100% 100% no-repeat;
 }
 
@@ -477,17 +469,18 @@ html:has(.image-preview[open]) {
     margin-top: 14px;
   }
 
-  /* The portrait clip leaves a 96px label band after the 786px T3 view. */
+  /* Anchor a fixed 44px Bottega header right at the 786px seam of the portrait clip. */
   .picker-comparison figcaption span + span {
     position: absolute;
     z-index: 1;
     inset-inline: 0;
     top: calc(var(--heading-height) + (100% - var(--heading-height)) * 786 / 1800);
-    height: calc((100% - var(--heading-height)) * 96 / 1800);
+    height: var(--heading-height);
     display: grid;
     place-items: center;
     padding: 0;
     border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
     background: var(--app-bg);
     line-height: 1.2;
   }

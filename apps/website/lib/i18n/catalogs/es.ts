@@ -42,8 +42,31 @@ export const es = {
   },
   designNotes: {
     metaDescription:
-      "Compara Bottega y T3 Code al elegir modelos y ver imágenes, y Bottega y Codex al buscar mensajes. Descubre cómo cambiar de agente en el mismo chat.",
-    introduction: "Cómo funcionan las herramientas que usas a diario y por qué las diseñé así.",
+      "Compara Bottega y T3 Code al elegir modelos y ver imágenes, y Bottega y Codex al buscar mensajes en conversaciones largas.",
+    introduction:
+      "Comparativas cara a cara que muestran las decisiones detrás de cada detalle de Bottega.",
+    hero: {
+      line1Before: "Los detalles",
+      line1After: "de cada día",
+      line2Before: "diseñados",
+      line2After: "para sentirse bien",
+      sliderLabel: "Cambiar el nivel de razonamiento",
+      coversLabel: "Desplegar o apilar las dos portadas",
+      filterLabel: "Filtrar los detalles por área",
+      scrollLeft: "Ver categorías anteriores",
+      scrollRight: "Ver más categorías",
+      cards: {
+        effort: "Razonamiento",
+        high: "Alto",
+        shortQuestion: "¿Qué portada?",
+        shortFollowup: "Título arriba",
+      },
+    },
+    categories: {
+      all: "Todo",
+      composer: "Entrada y controles",
+      reading: "Hilos y lectura",
+    },
     modelPicker: {
       title: "Tres ajustes en una sola columna",
       rationale:
@@ -78,18 +101,13 @@ export const es = {
       rationale:
         "Recuerdo que elegí la portada el miércoles, pero no en qué turno. En Codex, cada turno añade una raya al índice. En Bottega, cada día anterior ocupa una sola raya y las preguntas de hoy conservan una cada una.",
       caption:
-        "Arrastra el control para comparar los índices. Pasa el cursor sobre una raya para ver las preguntas y haz clic en una para volver a ese turno.",
-      touchCaption:
-        "Desliza el control para cambiar de fecha. Toca una raya y luego una pregunta para volver a ese turno.",
+        "Pasa el cursor sobre una raya para ver las preguntas y haz clic en una para volver a ese turno.",
+      touchCaption: "Toca una raya y luego una pregunta para volver a ese turno.",
       demo: {
         marks: "{count} rayas",
         turns: "{count} turnos",
-        total: "{count} turnos",
         today: "Hoy",
         back: "Volver al índice",
-        date: "Fecha del chat",
-        play: "Reproducir",
-        pause: "Pausar",
       },
       messages: {
         illustrate: [
@@ -136,12 +154,6 @@ export const es = {
           "El artículo aparece primero, con la portada que elegimos el miércoles.",
         ],
       },
-    },
-    switching: {
-      title: "Cambia de agente sin empezar de nuevo",
-      description:
-        "Elige otro agente en la misma conversación. El nuevo agente recibe el contexto del hilo, así que puedes pedirle a uno que escriba el código y a otro que lo revise.",
-      link: "Cuándo cambiar de agente",
     },
     controls: {
       play: "Reproducir la comparación",

@@ -42,8 +42,31 @@ export const ja = {
   },
   designNotes: {
     metaDescription:
-      "Bottega と T3 Code でモデル選択と画像表示を、Bottega と Codex で長い会話から質問を探す方法を比べます。会話の途中で Agent を切り替える方法も紹介します。",
-    introduction: "毎日使う機能の仕組みと、私がそう設計した理由を紹介します。",
+      "Bottega と T3 Code でモデル選択と画像表示を、Bottega と Codex で長い会話から過去の質問を探す仕組みを比べます。",
+    introduction:
+      "実際の画面を見比べながら、Bottega の心地よい操作感の裏にある判断をまとめました。",
+    hero: {
+      line1Before: "毎日使う",
+      line1After: "細部の工夫",
+      line2Before: "なぜ",
+      line2After: "こう設計したか",
+      sliderLabel: "推論の強さを切り替える",
+      coversLabel: "2 枚の表紙を広げる・重ねる",
+      filterLabel: "エリアごとにデザインの工夫を絞り込む",
+      scrollLeft: "前のカテゴリーを見る",
+      scrollRight: "他のカテゴリーを見る",
+      cards: {
+        effort: "推論の強さ",
+        high: "高",
+        shortQuestion: "どっちの表紙？",
+        shortFollowup: "タイトル左上",
+      },
+    },
+    categories: {
+      all: "すべて",
+      composer: "入力と操作",
+      reading: "会話と閲覧",
+    },
     modelPicker: {
       title: "3 つの設定を縦一列に",
       rationale:
@@ -77,19 +100,13 @@ export const ja = {
       title: "8 日続いた会話から、水曜の質問を探すには？",
       rationale:
         "表紙を選んだのは水曜。でも、何回目の質問だったかは覚えていません。Codex の目次には、質問するたびに短い線が 1 本増えます。Bottega では昨日までの質問を 1 日 1 本にまとめ、今日の分は質問ごとに表示します。",
-      caption:
-        "スライダーを動かして、両方の目次を見比べてください。線にカーソルを合わせると質問が表示され、質問をクリックするとその会話に戻れます。",
-      touchCaption:
-        "スライダーで日付を変えられます。線をタップして質問を選ぶと、その会話に戻れます。",
+      caption: "線にカーソルを合わせると質問が表示され、質問をクリックするとその会話に戻れます。",
+      touchCaption: "線をタップして質問を選ぶと、その会話に戻れます。",
       demo: {
         marks: "線 {count} 本",
         turns: "{count} 回のやり取り",
-        total: "計 {count} 回",
         today: "今日",
         back: "目次に戻る",
-        date: "会話の日付",
-        play: "再生",
-        pause: "一時停止",
       },
       messages: {
         illustrate: [
@@ -115,12 +132,6 @@ export const ja = {
           "水曜に選んだ表紙を使って、記事を先頭に載せました。",
         ],
       },
-    },
-    switching: {
-      title: "会話を続けたまま Agent を切り替える",
-      description:
-        "同じ会話で別の Agent を選ぶと、それまでのやり取りを引き継ぎます。ある Agent にコードを書いてもらい、別の Agent にレビューを頼むときも、背景を説明し直す必要はありません。",
-      link: "Agent を切り替えるタイミング",
     },
     controls: {
       play: "比較を再生",
