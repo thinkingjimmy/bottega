@@ -186,8 +186,6 @@ export interface Preferences {
   // bottega: Use the same client preference as desktop for project folders.
   readonly boringSidebarEnabled?: boolean;
   readonly collapsedProjectGroups?: readonly string[];
-  /** Per host, when the newest Bottega Connect device this phone has announced first signed in. */
-  readonly connectDevicesSeenThrough?: Readonly<Record<string, number>>;
   readonly hostPressureDismissals?: HostPressureDismissals;
   /** Hardware-keyboard Return behavior in the composer. */
   readonly composerEnterBehavior?: ComposerEnterBehavior;
@@ -321,7 +319,6 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     firstEnvironmentPending?: boolean;
     boringSidebarEnabled?: boolean;
     collapsedProjectGroups?: readonly string[];
-    connectDevicesSeenThrough?: Readonly<Record<string, number>>;
     hostPressureDismissals?: HostPressureDismissals;
     composerEnterBehavior?: ComposerEnterBehavior;
     followUpBehavior?: FollowUpBehavior;
@@ -487,16 +484,6 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   if (Array.isArray(parsed.collapsedProjectGroups)) {
     preferences.collapsedProjectGroups = parsed.collapsedProjectGroups.filter(
       (key): key is string => typeof key === "string",
-    );
-  }
-  if (
-    typeof parsed.connectDevicesSeenThrough === "object" &&
-    parsed.connectDevicesSeenThrough !== null
-  ) {
-    preferences.connectDevicesSeenThrough = Object.fromEntries(
-      Object.entries(parsed.connectDevicesSeenThrough).filter(
-        (entry): entry is [string, number] => typeof entry[1] === "number",
-      ),
     );
   }
   if (Array.isArray(parsed.hostPressureDismissals)) {

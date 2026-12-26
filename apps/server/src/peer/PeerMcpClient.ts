@@ -12,6 +12,8 @@ import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as HttpBody from "effect/http/HttpBody";
+// bottega: Follow only the origin whose identity and transport were checked.
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 
@@ -40,18 +42,24 @@ export class PeerMcpClient extends Context.Service<
   PeerMcpClient,
   {
     /** Calls `tool` on the peer and decodes its structured result with `success`. */
-    readonly call: <S extends Schema.Decoder<unknown>>(input: {
-      readonly environmentId: EnvironmentId;
-      readonly tool: string;
-      readonly arguments: Record<string, unknown>;
-      readonly limits: PeerCallLimits;
-      readonly questionCursor?: string | undefined;
-      /** The thread here the call is made for, sent as `T3-Sender-Thread`. */
-      readonly sender?: OrchestrationV2LinkedSender;
-      readonly success: S;
-    }) => Effect.Effect<S["Type"], OrchestratorMcpFailure>;
+    // bottega: The resolved call also needs the identity of the checked grant.
+    readonly call: <S extends Schema.Decoder<unknown>>(
+      input: PeerCallInput<S>,
+    ) => Effect.Effect<S["Type"], OrchestratorMcpFailure>;
   }
 >()("bottega/peer/PeerMcpClient") {}
+
+// bottega: Keep the original call result type through grant-scoped recording.
+type PeerCallInput<S extends Schema.Decoder<unknown>> = {
+  readonly environmentId: EnvironmentId;
+  readonly tool: string;
+  readonly arguments: Record<string, unknown>;
+  readonly limits: PeerCallLimits;
+  readonly questionCursor?: string | undefined;
+  /** The thread here the call is made for, sent as `T3-Sender-Thread`. */
+  readonly sender?: OrchestrationV2LinkedSender;
+  readonly success: S;
+};
 
 const ToolCallResponse = Schema.Struct({
   result: Schema.optional(
@@ -71,6 +79,13 @@ const decodeFailure = Schema.decodeUnknownOption(
     Schema.Struct({ code: OrchestratorMcpFailure.fields.code, message: Schema.String }),
   ),
 );
+
+// bottega: Only the sender knows whether a lost reply can hide a committed operation.
+class UnconfirmedPeerCall extends OrchestratorMcpFailure {
+  readonly outcomeUnknown = true;
+}
+export const isUnconfirmedPeerCall = (failure: OrchestratorMcpFailure) =>
+  "outcomeUnknown" in failure && failure.outcomeUnknown === true;
 
 const NOTHING_SENT =
   "The call did not run there. Retry once in a moment; if it fails again, tell the user instead of retrying.";
@@ -95,13 +110,13 @@ export const transportFailure = {
     message: `The linked environment answered a reachability check, then did not start a session. It may be waking up or restarting. ${NOTHING_SENT}`,
   }),
   /** The tool request left and no reply came back. */
-  replyLost: new OrchestratorMcpFailure({
+  replyLost: new UnconfirmedPeerCall({
     code: "orchestration_error",
     message: `The connection to the linked environment dropped before its reply arrived. ${OUTCOME_UNKNOWN}`,
   }),
   /** A 5xx is mostly a tunnel or proxy speaking for a peer behind it, such as Cloudflare's 524. */
   gateway: (status: number, toolRequestSent: boolean) =>
-    new OrchestratorMcpFailure({
+    new (toolRequestSent ? UnconfirmedPeerCall : OrchestratorMcpFailure)({
       code: "orchestration_error",
       message: `The linked environment's address answered HTTP ${status} instead of Bottega. That is usually a tunnel or proxy in front of it reporting that Bottega there is down, restarting, or took too long. ${toolRequestSent ? OUTCOME_UNKNOWN : NOTHING_SENT}`,
     }),
@@ -127,7 +142,9 @@ const fromLinkError = (error: PeerLinkError) =>
         code:
           error.reason === "unknown_link"
             ? "invalid_request"
-            : error.reason === "expired" || error.reason === "incompatible"
+            : error.reason === "expired" ||
+                error.reason === "incompatible" ||
+                error.reason === "pairing_rejected"
               ? "capability_denied"
               : "orchestration_error",
         message: error.message,
@@ -156,23 +173,29 @@ const make = Effect.gen(function* () {
   const environment = yield* ServerEnvironment.ServerEnvironment;
   // One MCP session per peer and address, reused across calls. The peer keeps
   // sessions in memory, so a restart there answers 404 and we start a new one.
-  const sessions = yield* Ref.make<ReadonlyMap<string, string>>(new Map());
+  // bottega: Keep at most one active grant per peer and origin.
+  const sessions = yield* Ref.make<ReadonlyMap<string, { revision: string; sessionId: string }>>(
+    new Map(),
+  );
 
   const post = (url: string, token: string, body: unknown, headers: Record<string, string>) =>
-    httpClient.execute(
-      HttpClientRequest.post(`${url}/mcp`).pipe(
-        HttpClientRequest.setHeaders({
-          accept: "application/json, text/event-stream",
-          authorization: `Bearer ${token}`,
-          ...headers,
-        }),
-        HttpClientRequest.setBody(HttpBody.text(JSON.stringify(body), "application/json")),
-      ),
-    );
+    httpClient
+      .execute(
+        HttpClientRequest.post(`${url}/mcp`).pipe(
+          HttpClientRequest.setHeaders({
+            accept: "application/json, text/event-stream",
+            authorization: `Bearer ${token}`,
+            ...headers,
+          }),
+          HttpClientRequest.setBody(HttpBody.text(JSON.stringify(body), "application/json")),
+        ),
+      )
+      .pipe(Effect.provideService(FetchHttpClient.RequestInit, { redirect: "manual" }));
 
   // A peer that renews a used link says when it now ends; one that does not sends nothing.
+  // bottega: A response belongs to the grant used to send the call.
   const recordLinkExpiry = (
-    link: PeerLinks.ResolvedPeerLink["link"],
+    resolved: PeerLinks.ResolvedPeerLink,
     headers: Readonly<Record<string, string>>,
   ) =>
     Option.match(
@@ -181,19 +204,21 @@ const make = Effect.gen(function* () {
           Option.fromNullishOr(headers[McpInvocationContext.LINK_EXPIRES_AT_HEADER]),
           DateTime.make,
         ),
-        (expiresAt) => !DateTime.Equivalence(expiresAt, link.expiresAt),
+        (expiresAt) => !DateTime.Equivalence(expiresAt, resolved.link.expiresAt),
       ),
       {
         onNone: () => Effect.void,
-        onSome: (expiresAt) => links.recordExpiry(link.environmentId, expiresAt),
+        onSome: (expiresAt) => links.recordExpiry(resolved, expiresAt),
       },
     );
 
   const openSession = Effect.fn("PeerMcpClient.openSession")(
     function* (
-      { link, url, token }: PeerLinks.ResolvedPeerLink,
+      // bottega: Refusals and renewals apply to this version only.
+      resolved: PeerLinks.ResolvedPeerLink,
       limitHeader: Record<string, string>,
     ) {
+      const { url, token } = resolved;
       const initialized = yield* post(
         url,
         token,
@@ -210,6 +235,9 @@ const make = Effect.gen(function* () {
         limitHeader,
       );
       const sessionId = initialized.headers["mcp-session-id"];
+      // bottega: A rejected bearer is unusable even when the session never starts.
+      if (initialized.status === 401)
+        yield* links.recordOutcome(resolved, { status: 401, error: "Invalid delegation grant." });
       if (initialized.status === 403) return yield* linkedEnvironmentsOffThere;
       if (initialized.status >= 500) {
         return yield* new PeerGatewayError({ status: initialized.status, toolRequestSent: false });
@@ -219,17 +247,26 @@ const make = Effect.gen(function* () {
           code: initialized.status === 401 ? "capability_denied" : "orchestration_error",
           message:
             initialized.status === 401
-              ? "The linked environment no longer accepts this link. It may have been revoked there; link it again."
+              ? "The delegation grant is invalid. Ask the user to authorize it again."
               : `The linked environment refused to start an MCP session (HTTP ${initialized.status}).`,
         });
       }
-      yield* recordLinkExpiry(link, initialized.headers);
+      yield* recordLinkExpiry(resolved, initialized.headers);
       const notified = yield* post(
         url,
         token,
         { jsonrpc: "2.0", method: "notifications/initialized" },
         { ...limitHeader, "mcp-session-id": sessionId, "mcp-protocol-version": PROTOCOL_VERSION },
       );
+      // bottega: Stop before sending any work on a rejected session.
+      if (notified.status === 401) {
+        yield* links.recordOutcome(resolved, { status: 401, error: "Invalid delegation grant." });
+        return yield* new OrchestratorMcpFailure({
+          code: "capability_denied",
+          message: "Invalid delegation grant.",
+        });
+      }
+      if (notified.status === 403) return yield* linkedEnvironmentsOffThere;
       if (notified.status >= 500) {
         return yield* new PeerGatewayError({ status: notified.status, toolRequestSent: false });
       }
@@ -246,9 +283,12 @@ const make = Effect.gen(function* () {
       ),
   );
 
-  const call: PeerMcpClient["Service"]["call"] = Effect.fn("PeerMcpClient.call")(
-    function* (input) {
-      const resolved = yield* links.resolve(input.environmentId);
+  // bottega: Capture the grant before dispatch so delayed replies cannot affect a replacement.
+  const callResolved = Effect.fn("PeerMcpClient.call")(
+    function* <S extends Schema.Decoder<unknown>>(
+      input: PeerCallInput<S>,
+      resolved: PeerLinks.ResolvedPeerLink,
+    ) {
       const limitHeader = {
         [McpInvocationContext.MODE_LIMIT_HEADER]: `${input.limits.runtimeMode}/${input.limits.interactionMode}`,
       };
@@ -272,9 +312,18 @@ const make = Effect.gen(function* () {
           `${PeerLinks.LINK_CLIENT_NAME_PREFIX}${(yield* environment.getDescriptor).label}`.toWellFormed(),
         ),
       };
+      // bottega: Never reuse the previous grant’s initialized MCP session.
       const sessionKey = `${input.environmentId} ${resolved.url}`;
-      const callOnce = (sessionId: string) =>
-        post(
+      const revision = resolved.attempt.revision;
+      // bottega: A grant can be revoked or replaced while the handshake is in flight.
+      const callOnce = Effect.fn("PeerMcpClient.callOnce")(function* (sessionId: string) {
+        if (!(yield* links.isCurrent(resolved)))
+          return yield* new OrchestratorMcpFailure({
+            // A route change is transient. A new read will check the current grant.
+            code: "orchestration_error",
+            message: "This delegation changed before the call. No task was sent.",
+          });
+        return yield* post(
           resolved.url,
           resolved.token,
           {
@@ -294,23 +343,31 @@ const make = Effect.gen(function* () {
             "mcp-protocol-version": PROTOCOL_VERSION,
           },
         );
-      const existing = (yield* Ref.get(sessions)).get(sessionKey);
+      });
+      // bottega: Replacing the grant invalidates the initialized session too.
+      const stored = (yield* Ref.get(sessions)).get(sessionKey);
+      const existing = stored?.revision === revision ? stored.sessionId : undefined;
+      const remember = (sessionId: string) =>
+        Ref.update(sessions, (current) =>
+          new Map(current).set(sessionKey, { revision, sessionId }),
+        );
       const sessionId = existing ?? (yield* openSession(resolved, limitHeader));
       // The initialized session outlives a tool request, including a long wait or cancellation.
       if (existing === undefined) {
-        yield* Ref.update(sessions, (current) => new Map(current).set(sessionKey, sessionId));
+        yield* remember(sessionId);
       }
       let response = yield* callOnce(sessionId);
       if (response.status === 404) {
         const renewed = yield* openSession(resolved, limitHeader);
-        yield* Ref.update(sessions, (current) => new Map(current).set(sessionKey, renewed));
+        yield* remember(renewed);
         response = yield* callOnce(renewed);
       }
       if (response.status === 401) {
+        // bottega: Do not try the refused token again at a different address.
+        yield* links.recordOutcome(resolved, { status: 401, error: "Invalid delegation grant." });
         return yield* new OrchestratorMcpFailure({
           code: "capability_denied",
-          message:
-            "The linked environment no longer accepts this link. It may have been revoked there; link it again.",
+          message: "The delegation grant is invalid. Ask the user to authorize it again.",
         });
       }
       if (response.status === 403) return yield* linkedEnvironmentsOffThere;
@@ -318,19 +375,19 @@ const make = Effect.gen(function* () {
         return yield* new PeerGatewayError({ status: response.status, toolRequestSent: true });
       }
       if (response.status !== 200) {
-        return yield* new OrchestratorMcpFailure({
+        return yield* new UnconfirmedPeerCall({
           code: "orchestration_error",
           message: `The linked environment answered HTTP ${response.status}.`,
         });
       }
-      yield* recordLinkExpiry(resolved.link, response.headers);
+      yield* recordLinkExpiry(resolved, response.headers);
       const body = yield* decodeToolCallResponse(
         responseJson(response.headers["content-type"], yield* response.text),
       ).pipe(
         Effect.mapError(
           () =>
             // oxlint-disable-next-line t3code/require-error-cause -- MCP wire failure with no cause field; the peer's malformed answer is not relayed to the agent
-            new OrchestratorMcpFailure({
+            new UnconfirmedPeerCall({
               code: "orchestration_error",
               message: "The linked environment answered in an unexpected shape.",
             }),
@@ -342,7 +399,8 @@ const make = Effect.gen(function* () {
         );
       }
       if (body.result === undefined) {
-        return yield* new OrchestratorMcpFailure({
+        // bottega: No response cannot establish that a write was rejected.
+        return yield* new UnconfirmedPeerCall({
           code: "orchestration_error",
           message: "The linked environment returned no result.",
         });
@@ -369,7 +427,7 @@ const make = Effect.gen(function* () {
         Effect.mapError(
           () =>
             // oxlint-disable-next-line t3code/require-error-cause -- MCP wire failure with no cause field; the peer's malformed answer is not relayed to the agent
-            new OrchestratorMcpFailure({
+            new UnconfirmedPeerCall({
               code: "orchestration_error",
               message:
                 "The linked environment's answer did not match this version. Update both environments.",
@@ -377,22 +435,21 @@ const make = Effect.gen(function* () {
         ),
       );
     },
-    (effect, input) =>
+    // bottega: Scope all outcomes to the in-flight operation.
+    (effect, _input, resolved) =>
       effect.pipe(
         Effect.tapError((error) =>
           // Listing checks again whether the peer answers, so a stored
           // "did not answer" would only outlast the peer waking up.
           error._tag === "HttpClientError" ||
           error._tag === "PeerSessionNotStarted" ||
-          error._tag === "PeerGatewayError" ||
-          (error._tag === "PeerLinkError" && error.reason === "unreachable")
+          error._tag === "PeerGatewayError"
             ? Effect.void
-            : links.recordOutcome(input.environmentId, { error: error.message }),
+            : links.recordOutcome(resolved, { error: error.message }),
         ),
         // A refusal is still an answer: the link works, so only this call fails.
-        Effect.tap(() => links.recordOutcome(input.environmentId, { error: null })),
+        Effect.tap(() => links.recordOutcome(resolved, { error: null })),
         Effect.catchTags({
-          PeerLinkError: (error) => Effect.fail(fromLinkError(error)),
           PeerSessionNotStarted: () => Effect.fail(transportFailure.sessionNotStarted),
           PeerGatewayError: (error) =>
             Effect.fail(transportFailure.gateway(error.status, error.toolRequestSent)),
@@ -403,6 +460,12 @@ const make = Effect.gen(function* () {
       ),
   );
 
+  // bottega: Failed lookups never write an outcome to a grant they did not use.
+  const call: PeerMcpClient["Service"]["call"] = (input) =>
+    links.resolve(input.environmentId).pipe(
+      Effect.mapError(fromLinkError),
+      Effect.flatMap((resolved) => callResolved(input, resolved)),
+    );
   return PeerMcpClient.of({ call });
 });
 

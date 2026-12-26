@@ -358,6 +358,8 @@ export const User = {
       readonly tamperEnvironmentId?: string;
       readonly challenge?: string;
       readonly jti?: string;
+      // bottega: the login that makes this link.
+      readonly deviceId?: string;
       readonly notificationsEnabled?: boolean;
       readonly liveActivitiesEnabled?: boolean;
       readonly managedTunnelsEnabled?: boolean;
@@ -411,6 +413,8 @@ export const User = {
           },
           body: encodeJson({
             proof,
+            // bottega: include the optional client device id.
+            ...(options?.deviceId ? { deviceId: options.deviceId } : {}),
             notificationsEnabled: options?.notificationsEnabled ?? true,
             liveActivitiesEnabled: options?.liveActivitiesEnabled ?? true,
             managedTunnelsEnabled: options?.managedTunnelsEnabled ?? true,
@@ -426,6 +430,8 @@ export const User = {
     user: Runner.UserRef,
     host: Runner.HostRef,
     options?: {
+      // bottega: the login that makes this link.
+      readonly deviceId?: string;
       readonly notificationsEnabled?: boolean;
       readonly liveActivitiesEnabled?: boolean;
       readonly managedTunnelsEnabled?: boolean;

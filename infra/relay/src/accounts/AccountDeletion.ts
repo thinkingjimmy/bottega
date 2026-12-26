@@ -1,3 +1,5 @@
+// bottega: Notice deletion touches no revocation rows.
+import { deviceNotices } from "../bottega/schema.ts";
 import { RelayApi } from "@t3tools/contracts/relay";
 import { and, asc, eq, gt, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import * as Clock from "effect/Clock";
@@ -37,6 +39,8 @@ import {
 } from "../persistence/schema.ts";
 // bottega: billing keeps account rows too, and the billing service is told.
 import * as Billing from "../bottega/billing/Billing.ts";
+// bottega: remove both pending receipts and completed versions.
+import { deleteRevocations } from "../bottega/connectRevocations.ts";
 // bottega: Bottega's own tables hold account rows too.
 import {
   relayBottegaRemoteControlReservations,
@@ -199,6 +203,8 @@ const make = Effect.gen(function* () {
     yield* transactions
       .withTransaction(
         Effect.gen(function* () {
+          // bottega: take the account lock before the per-environment locks.
+          yield* deleteRevocations(userId).pipe(Effect.provideService(RelayDb.RelayDb, db));
           // Linking takes this lock while writing a link and its credential, so a link another
           // account makes for the same environment either commits before the check below or
           // waits for this transaction. Sorted, so two deletions cannot deadlock.
@@ -250,6 +256,8 @@ const make = Effect.gen(function* () {
           yield* db
             .delete(relayHostRequestAddresses)
             .where(eq(relayHostRequestAddresses.userId, userId));
+          // bottega: Forget the account’s event receipts and sign-in confirmations.
+          yield* db.delete(deviceNotices).where(eq(deviceNotices.userId, userId));
           yield* db.delete(relayLiveActivities).where(eq(relayLiveActivities.userId, userId));
           yield* db.delete(relayMobileDevices).where(eq(relayMobileDevices.userId, userId));
           yield* db.delete(relayDeliveryAttempts).where(eq(relayDeliveryAttempts.userId, userId));

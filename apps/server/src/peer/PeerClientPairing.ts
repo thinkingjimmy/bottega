@@ -204,17 +204,19 @@ const make = Effect.gen(function* () {
     });
     // The linked environment refuses this too; asking would only spend a round trip.
     if (access !== "full-access") return unsupported("link_access");
-    const resolved = yield* links.resolve(input.environmentId).pipe(Effect.option);
-    if (Option.isNone(resolved)) return unsupported("unreachable");
-    const peer = resolved.value;
+    // bottega: Check compatibility before probing the grant. Older peers can mistake
+    // a link pairing request for a client pairing request.
     const request = payload(yield* clientLabelOf(sessionId));
-    if (
-      peer.capabilities.linkClientPairing !== true ||
-      // One from before this would read the request as a client's and pair the client instead.
-      (request.link !== undefined && peer.capabilities.linkPairingForLink !== true)
-    ) {
-      return unsupported("version", peer.link.label);
+    const resolved = yield* links
+      .resolve(
+        input.environmentId,
+        request.link ? ["linkClientPairing", "linkPairingForLink"] : ["linkClientPairing"],
+      )
+      .pipe(Effect.result);
+    if (resolved._tag === "Failure") {
+      return unsupported(resolved.failure.reason === "incompatible" ? "version" : "unreachable");
     }
+    const peer = resolved.success;
     const api = yield* HttpApiClient.make(ClientPairingApi, { baseUrl: peer.url }).pipe(
       Effect.provideService(HttpClient.HttpClient, httpClient),
     );

@@ -10,7 +10,8 @@ import { AuthSessionId, EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { PeerLinkSummary } from "@t3tools/contracts/peerLink";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
+import * as features from "@t3tools/shared/bottegaFeatures";
 
 import {
   extractIncomingPeerLinkSessionsFromSnapshot,
@@ -113,7 +114,63 @@ describe("extractIncomingPeerLinkSessionsFromSnapshot", () => {
 });
 
 describe("resolveConnectDelegationDirection", () => {
-  it("reconciles a stale reachable link to revoked once the receiver session snapshot is loaded with no matching bot session", () => {
+  it("keeps explicit authorization available when retry is disabled", () => {
+    const hidden = vi
+      .spyOn(features, "isHidden")
+      .mockImplementation((key) => key === "connect-delegation-retry");
+    try {
+      expect(
+        resolveConnectDelegationDirection({
+          link: makeLink("peer", { authorization: "unverified", status: "unreachable" }),
+          now: NOW,
+          canCreateLink: true,
+          canUnlinkSource: true,
+          receiverSessionsLoaded: false,
+          receiverSessionIds: [],
+          canRevokeAtReceiver: false,
+        }),
+      ).toMatchObject({ canRetry: false, canRenew: true });
+    } finally {
+      hidden.mockRestore();
+    }
+  });
+  it.each([
+    ["unresponsive", "unreachable", true],
+    ["timeout", "unverified", true],
+    ["unsupported", "unverified", true],
+    ["forbidden", "forbidden", true],
+    ["invalid", "invalid", false],
+    ["revoked", "revoked", false],
+    ["verified", "ready", false],
+  ] as const)(
+    "uses a %s result even without receiver access",
+    (authorization, health, canRetry) => {
+      const state = resolveConnectDelegationDirection({
+        link: makeLink("env-host", {
+          authorization,
+          previousRevoked: false,
+          lastError: "Old grant still active",
+          status: authorization === "verified" ? "reachable" : "unreachable",
+          access: "read-only",
+        }),
+        now: NOW,
+        canCreateLink: false,
+        canUnlinkSource: true,
+        receiverSessionsLoaded: false,
+        receiverSessionIds: [],
+        canRevokeAtReceiver: false,
+      });
+      expect(state).toMatchObject({
+        health,
+        canRetry,
+        canEnable: false,
+        access: "read-only",
+        revocationPending: true,
+      });
+    },
+  );
+
+  it("does not infer authorization or revocation from a descriptor or an empty session snapshot", () => {
     const link = makeLink("env-host", { status: "reachable", access: "auto" });
 
     const beforeLoad = resolveConnectDelegationDirection({
@@ -125,7 +182,7 @@ describe("resolveConnectDelegationDirection", () => {
       receiverSessionIds: [],
       canRevokeAtReceiver: true,
     });
-    expect(beforeLoad.health).toBe("ready");
+    expect(beforeLoad.health).toBe("unverified");
 
     const afterLoad = resolveConnectDelegationDirection({
       link,
@@ -136,7 +193,7 @@ describe("resolveConnectDelegationDirection", () => {
       receiverSessionIds: [],
       canRevokeAtReceiver: true,
     });
-    expect(afterLoad.health).toBe("revoked");
+    expect(afterLoad.health).toBe("unverified");
     expect(afterLoad.enabled).toBe(true);
     expect(afterLoad.canEnable).toBe(true);
     expect(afterLoad.canDisable).toBe(true);
@@ -144,6 +201,33 @@ describe("resolveConnectDelegationDirection", () => {
 });
 
 describe("resolveConnectDelegationRows", () => {
+  it("allows an authenticated withdrawal of the last route without allowing a new grant", () => {
+    const primary = makeMachine("host", { role: "host" });
+    const selected = makeMachine("peer", { hasReachableUrls: false });
+    const input = {
+      primary,
+      selected,
+      peers: [selected],
+      hostControllerOnly: false,
+      now: NOW,
+      sameAccountScope: {
+        primarySameAccountId: primary.environmentId,
+        connect: new Map([["peer", discovered("peer")]]),
+      },
+      primaryLinks: [makeLink("peer")],
+      selectedLinks: [],
+      incomingSessionsByHost: new Map(),
+    };
+    const first = (source: ConnectDelegationMachineInfo) =>
+      resolveConnectDelegationRows({ ...input, primary: source }).find(
+        (row) => row.relation === "host-to-peer",
+      );
+    expect(first(primary)?.state).toMatchObject({ canManageRoutes: true, canEnable: false });
+    expect(first({ ...primary, canWriteAccess: false })?.state).toMatchObject({
+      canManageRoutes: false,
+    });
+  });
+
   it("supports managing peer-to-peer delegation without a primary and reconciles peer-to-peer links against receiver snapshots", () => {
     const mini = makeMachine("env-mini", { name: "Mac mini" });
     const studio = makeMachine("env-studio", { name: "Studio Mac" });
@@ -152,7 +236,7 @@ describe("resolveConnectDelegationRows", () => {
       ["env-studio", discovered("env-studio")],
     ]);
 
-    // Stale reachable peer-to-peer link mini -> studio while studio's snapshot has zero sessions for mini.
+    // The source has confirmed the revocation.
     const rows = resolveConnectDelegationRows({
       selected: mini,
       primary: null,
@@ -161,7 +245,7 @@ describe("resolveConnectDelegationRows", () => {
       now: NOW,
       sameAccountScope: { connect },
       primaryLinks: [],
-      selectedLinks: [makeLink("env-studio", { status: "reachable" })],
+      selectedLinks: [makeLink("env-studio", { status: "unreachable", authorization: "revoked" })],
       incomingSessionsByHost: new Map([[studio.environmentId, new Map()]]),
     });
 
@@ -194,7 +278,7 @@ describe("resolveConnectDelegationRows", () => {
       hostControllerOnly: false,
       now: NOW,
       sameAccountScope: { connect, primarySameAccountId: primary.environmentId },
-      primaryLinks: [makeLink("env-mini", { status: "reachable" })],
+      primaryLinks: [makeLink("env-mini", { status: "unreachable", authorization: "revoked" })],
       selectedLinks: [],
       incomingSessionsByHost: new Map([[mini.environmentId, new Map()]]),
     });
@@ -622,4 +706,20 @@ describe("runConnectDisconnectDelegationCleanup & runConnectDelegationTurnOff", 
     });
     expect(offlineDisconnectWithLegacySession.partialFailure).toBe(true);
   });
+});
+
+it("keeps an interrupted outgoing removal pending when the receiver is unavailable", async () => {
+  expect(
+    await runConnectDelegationTurnOff({
+      sourceEnvironmentId: EnvironmentId.make("source"),
+      targetEnvironmentId: EnvironmentId.make("target"),
+      canUnlinkSource: true,
+      canRevokeAtReceiver: false,
+      receiverSessionsLoaded: false,
+      fallbackReceiverSessionIds: [],
+      peerUnlink: async () => ({ ok: false, interrupted: true }),
+      revokePeerLinkSessionsOnHost: async () => ({ ok: false, failure: "offline" }),
+      revokeClientSession: async () => false,
+    }),
+  ).toEqual({ partialFailure: true });
 });

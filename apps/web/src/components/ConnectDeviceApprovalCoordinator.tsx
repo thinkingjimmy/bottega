@@ -7,23 +7,16 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { AuthAccessWriteScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import {
-  mergeUnseenConnectDevices,
-  unseenConnectDevices,
-} from "@t3tools/client-runtime/connect-device-notices";
+// bottega: Device sign-ins are separate from pending access requests.
+import { DeviceNoticeWatcher, DeviceNoticeToast } from "~/bottega/connect/DeviceNotices";
 import { useAtomValue } from "@effect/atom-react";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import * as Schema from "effect/Schema";
 import { useEffect, useRef, useState } from "react";
-import { useMessages, getMessages, msg, plural, part } from "gt-react";
-
-import { readLocalStorageValue, writeLocalStorageValue } from "../hooks/useLocalStorage";
+import { useMessages, getMessages, msg } from "gt-react";
 
 import { authEnvironment } from "../state/auth";
-import { environmentAtomList, environmentIdsKey } from "../state/environmentAtomList";
 import { environmentPresentations } from "../state/presentation";
 import { useEnvironmentQuery } from "../state/query";
 import { useEnvironmentsWithScope } from "../state/session";
@@ -33,10 +26,6 @@ import { toastManager } from "./ui/toast";
 import { stackedThreadToast } from "./ui/toastHelpers";
 // bottega: Mark the approval toast description private so Broadcast mode hides the verification code.
 import { connectDeviceApprovalToastDescription } from "~/bottega/toast/connectDeviceApprovalToast";
-
-const accessChangesAtom = environmentAtomList("web-connect-device-access", (environmentId) =>
-  authEnvironment.accessChanges({ environmentId, input: null }),
-);
 
 interface ManagedHost {
   readonly environmentId: EnvironmentId;
@@ -91,144 +80,13 @@ export function ConnectDeviceApprovalCoordinator() {
           />
         ) : null,
       )}
-      <NewConnectDeviceToast hosts={hosts} />
+      {/* bottega: Approval policy changes never hide a previous unapproved login. */}
+      {hosts.map((host) => (
+        <DeviceNoticeWatcher key={host.environmentId} {...host} />
+      ))}
+      <DeviceNoticeToast />
     </>
   );
-}
-
-const CONNECT_DEVICES_SEEN_KEY = "t3code:connect-devices-seen-through";
-const ConnectDevicesSeenThrough = Schema.Record(Schema.String, Schema.Number);
-
-/**
- * One toast for every new device, however many environments it signed in to. Devices approved
- * by hand are already known, so hosts that require approval only move their watermark.
- */
-function NewConnectDeviceToast({ hosts }: { readonly hosts: ReadonlyArray<ManagedHost> }) {
-  const m = useMessages();
-  const navigate = useNavigate();
-  const access = useAtomValue(
-    accessChangesAtom(environmentIdsKey(hosts.map((host) => host.environmentId))),
-  );
-  const shown = useRef<{ toastId: string; renderedKey: string } | null>(null);
-  // bottega: Undefined while it loads; nothing is announced before this client knows itself.
-  const ownKey = useAtomValue(authEnvironment.ownConnectKey);
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- opens, updates and closes an imperative toastManager toast to match devices this client has not announced
-  useEffect(() => {
-    // bottega: See ownKey.
-    if (ownKey === undefined) return;
-    const seen = readLocalStorageValue(CONNECT_DEVICES_SEEN_KEY, {}, ConnectDevicesSeenThrough);
-    const watched = hosts.flatMap((host, index) => {
-      const event = AsyncResult.getOrElse(access[index]!, () => null);
-      // Older servers omit the list.
-      const devices = event?.type === "snapshot" ? event.payload.connectDevices : undefined;
-      // bottega: The third argument is this client itself.
-      return devices === undefined
-        ? []
-        : [{ ...host, ...unseenConnectDevices(devices, seen[host.environmentId], ownKey) }];
-    });
-    const markSeen = (targets: Readonly<typeof watched>) =>
-      writeLocalStorageValue(
-        CONNECT_DEVICES_SEEN_KEY,
-        (current) => ({
-          ...current,
-          ...Object.fromEntries(
-            targets.map((host) => [
-              host.environmentId,
-              Math.max(current[host.environmentId] ?? 0, host.newest),
-            ]),
-          ),
-        }),
-        {},
-        ConnectDevicesSeenThrough,
-      );
-    const notice = mergeUnseenConnectDevices(watched.filter((host) => !host.approvalRequired));
-    const quiet = watched.filter(
-      (host) => !notice.hosts.includes(host) && seen[host.environmentId] !== host.newest,
-    );
-    if (quiet.length > 0) markSeen(quiet);
-    const close = () => {
-      if (shown.current) toastManager.close(shown.current.toastId);
-      shown.current = null;
-    };
-    const [firstHost] = notice.hosts;
-    const [firstDevice] = notice.devices;
-    if (!firstHost || !firstDevice) return close();
-    const device = describeConnectDeviceClient(firstDevice, m);
-    // The watermark is part of the key: Dismiss and Review save the one they were built with.
-    // So is the device text: a reconnect can change a known device's details.
-    const renderedKey = [
-      ...notice.hosts.map((host) => `${host.environmentId}:${host.newest}`),
-      ...notice.devices.map(({ proofKeyThumbprint }) => proofKeyThumbprint),
-      device,
-    ].join(",");
-    if (shown.current?.renderedKey === renderedKey) return;
-    const options = stackedThreadToast({
-      type: "warning",
-      title:
-        notice.hosts.length === 1
-          ? m(msg`New device signed in to ${{ environmentLabel: firstHost.label }}`)
-          : m(
-              msg`New device signed in to ${plural(
-                { count: notice.hosts.length },
-                {
-                  one: part`${{ count: notice.hosts.length }} environment`,
-                  other: part`${{ count: notice.hosts.length }} environments`,
-                },
-              )}`,
-            ),
-      description:
-        notice.devices.length === 1
-          ? m(
-              msg`${{ device }} connected through ${{ product: "Bottega Connect" }}. Not you? Review it.`,
-            )
-          : m(
-              msg`${plural(
-                { count: notice.devices.length },
-                {
-                  one: part`${{ count: notice.devices.length }} device`,
-                  other: part`${{ count: notice.devices.length }} devices`,
-                },
-              )} connected through ${{ product: "Bottega Connect" }}. Not you? Review them.`,
-            ),
-      timeout: 0,
-      actionProps: {
-        children: m(msg({ context: "verb, opens the device in settings" })`Review`),
-        onClick: () => {
-          markSeen(notice.hosts);
-          close();
-          void navigate({
-            to: "/settings/access",
-            search: { machine: firstHost.environmentId },
-          });
-        },
-      },
-      data: {
-        hideCopyButton: true,
-        onClose: () => {
-          markSeen(notice.hosts);
-          // A dismissed toast is gone, so the next unseen device needs a new one.
-          if (shown.current?.renderedKey === renderedKey) shown.current = null;
-        },
-      },
-    });
-    if (shown.current) {
-      toastManager.update(shown.current.toastId, options);
-      shown.current = { toastId: shown.current.toastId, renderedKey };
-    } else {
-      shown.current = { toastId: toastManager.add(options), renderedKey };
-    }
-  });
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- closes the imperative toast when the coordinator goes away
-  useEffect(
-    () => () => {
-      if (shown.current) toastManager.close(shown.current.toastId);
-    },
-    [],
-  );
-
-  return null;
 }
 
 /** Reports a failed command and says whether it failed, so its request can be offered again. */

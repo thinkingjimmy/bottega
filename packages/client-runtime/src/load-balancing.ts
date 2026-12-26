@@ -21,6 +21,8 @@ export function chooseLoadBalancedEnvironment(
     const sampledAt = receivedAt ?? resources?.sampledAt ?? 0;
     if (
       !resources ||
+      // bottega: Invalid snapshots cannot win by preference or by being first.
+      !Number.isFinite(sampledAt) ||
       !Number.isFinite(weight) ||
       weight <= 0 ||
       now - sampledAt > 15_000 ||
@@ -35,6 +37,8 @@ export function chooseLoadBalancedEnvironment(
     const memoryAvailable = resources.availableMemoryBytes / resources.totalMemoryBytes;
     if (memoryAvailable <= 0.05) continue;
     const score = weight * resources.cpuCount * (1 - resources.cpuUtilization) * memoryAvailable;
+    // bottega: Reject invalid load measurements before applying the online preference.
+    if (!Number.isFinite(score) || score <= 0) continue;
     const stays = alwaysOn !== false;
     if (stays === selectedStays ? score > bestScore : stays) {
       selected = environmentId;

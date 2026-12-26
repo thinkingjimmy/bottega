@@ -6,13 +6,36 @@
  */
 
 import { describe, expect, it } from "vite-plus/test";
+import { connectionFloatingStatus } from "../../threads/floating-working-status";
 
 import {
   resolvePendingRowEnvironmentIndicator,
   resolveThreadRowSyncPresentation,
 } from "./threadRowSyncState.logic";
 
+it("does not duplicate a device-wide outage as a reconnect action inside a thread", () => {
+  expect(
+    connectionFloatingStatus({
+      connectionState: "offline",
+      connectionError: null,
+      environmentLabel: "Mini",
+      onReconnect: () => {},
+    }),
+  ).toBeNull();
+});
+
 describe("resolveThreadRowSyncPresentation", () => {
+  it("replaces reconnecting with a single confirmed progress label on a stale row", () => {
+    const result = resolveThreadRowSyncPresentation({
+      baseStatus: "reconnecting",
+      variant: "slim",
+      environmentAvailability: "syncing",
+      staleEnvironment: true,
+      pendingSync: false,
+    });
+    expect(result).toMatchObject({ status: "ready", environmentIndicator: "syncing" });
+  });
+
   it("suppresses 0ms connecting and reconnecting row labels and indicators before the 180ms stale delay", () => {
     expect(
       resolveThreadRowSyncPresentation({

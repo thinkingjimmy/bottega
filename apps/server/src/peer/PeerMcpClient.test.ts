@@ -58,6 +58,13 @@ const layerFixedPeerLink = (
     PeerLinks.PeerLinks.of({
       link: () => Effect.die("unused"),
       linkUnlessLinked: () => Effect.die("unused"),
+      // bottega: this peer has no pending session references.
+      pendingRevocations: Effect.succeed([]),
+      retireForSignOut: () => Effect.die("unused"),
+      confirmRevocation: () => Effect.void,
+      // bottega: A call cannot update addresses.
+      updateRoutes: () => Effect.die("unused"),
+      isCurrent: () => Effect.succeed(true),
       list: Effect.succeed([]),
       names: Effect.succeed([]),
       get: () => Effect.succeedNone,
@@ -74,6 +81,8 @@ const layerFixedPeerLink = (
             lastReachedAt: null,
             lastError: null,
           },
+          // bottega: Fixed grant for this transport fixture.
+          attempt: { revision: "fixture", order: 1 },
           url: "https://peer.example",
           token: "fixture",
           capabilities: box.capabilities,
@@ -162,8 +171,8 @@ it.effect("reuses an initialized session before its first call finishes", () =>
           success: Result,
         }),
       ).toEqual({ modes: "approval-required/plan" });
-      // One tool POST; no second initialize or initialized notification.
-      expect((yield* Ref.get(b.bearers)).length - before).toBe(1);
+      // bottega: One read-only check and one tool POST, without another initialization.
+      expect((yield* Ref.get(b.bearers)).length - before).toBe(2);
       yield* Deferred.succeed(release, undefined);
       expect(yield* Fiber.join(held)).toEqual({ modes: "auto/default" });
     }),
@@ -350,6 +359,19 @@ const answering = (answers: ReadonlyArray<number | "drop">) => {
         );
   });
 };
+
+// bottega: A successful handshake does not keep an unlinked grant alive.
+it.effect("does not post a tool after the user withdraws a grant during initialization", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const probe = yield* probeThrough(answering([200, 202]), {
+        isCurrent: () => Effect.succeed(false),
+      });
+      // A change of route also invalidates this handshake. It must not end a running task.
+      expect((yield* probe.pipe(Effect.flip)).code).toBe("orchestration_error");
+    }),
+  ),
+);
 
 it.effect.each([
   {

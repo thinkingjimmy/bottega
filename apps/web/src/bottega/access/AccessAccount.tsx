@@ -11,11 +11,6 @@ import { isClerkAPIResponseError } from "@clerk/react/errors";
 import { useSignIn, useSignUp } from "@clerk/react/legacy";
 import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
 import {
-  revokeClerkSignInSession,
-  type ClerkLikeForSignOut,
-  type ClerkSessionRevocationResult,
-} from "@t3tools/client-runtime/bottega/connect-sign-out";
-import {
   isAtomCommandInterrupted,
   settlePromise,
   squashAtomCommandFailure,
@@ -37,11 +32,13 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { signOutAccount } from "../connect/connectRevocations";
 import { resolveClerkSignInProps } from "~/components/clerk/authRedirect";
 import { retryClerkLoad } from "~/components/clerk/clerkLoadFailure";
 import { useT3ConnectAccountPage } from "~/components/clerk/T3ConnectAccountPages";
 import { useT3ConnectAuthPrompt } from "~/components/clerk/useT3ConnectAuthPrompt";
 import {
+  unlinkEnvironment,
   syncRemoteControl as syncRemoteControlAtom,
   turnOffRemoteControl as turnOffRemoteControlAtom,
 } from "~/cloud/linkEnvironmentAtoms";
@@ -148,7 +145,6 @@ interface SharingAccount {
   readonly retryLink: () => Promise<void>;
   readonly signOut: () => Promise<boolean>;
   readonly signOutClient: () => Promise<boolean>;
-  readonly revokeDeviceSignIn: (signInId: string) => Promise<ClerkSessionRevocationResult>;
   readonly updatePreferences: (patch: {
     publish?: boolean;
     holdWebhooks?: boolean;
@@ -224,7 +220,6 @@ const SharingAccountContext = createContext<SharingAccount>({
   retryLink: async () => {},
   signOut: async () => false,
   signOutClient: async () => false,
-  revokeDeviceSignIn: async () => "failed",
   updatePreferences: async () => {},
   remoteControlOn: false,
   upgradeTurnOnEligible: false,
@@ -617,47 +612,29 @@ function ConfiguredSharingAccount({
     void completeOAuthReturn(oauthReturn);
   }, [isLoaded, oauthReturn]);
 
-  const signOut = async () => {
+  const unlinkLocal = useAtomCommand(unlinkEnvironment, { reportFailure: false });
+  const endAccount = async (unlink: boolean) => {
     prepareAccountChange(false);
     setOAuthBusy(false);
     setMutating(true);
-    let signedOut = false;
-    try {
-      const unlinked =
-        !cloud.linked ||
-        (await cloud.reconcileCloudState({ managedTunnel: false, publish: false }));
-      if (unlinked) {
+    const target = unlink && cloud.linked && environmentId ? environmentId : undefined;
+    return signOutAccount(
+      m,
+      async () => {
+        if (target) {
+          const result = await unlinkLocal({
+            target: { environmentId: target },
+            clerkToken: null,
+          });
+          if (result._tag !== "Success") throw new Error("Could not remove the local link.");
+        }
         await clerk.signOut();
-        signedOut = true;
-      }
-    } catch {
-      setMutationError(gt`Could not sign out.`);
-    }
-    setMutating(false);
-    return signedOut;
+      },
+      target,
+    ).finally(() => setMutating(false));
   };
-
-  const signOutClient = async () => {
-    prepareAccountChange(false);
-    setOAuthBusy(false);
-    setMutating(true);
-    let signedOut = false;
-    try {
-      await clerk.signOut();
-      signedOut = true;
-    } catch {
-      setMutationError(gt`Could not sign out.`);
-    }
-    setMutating(false);
-    return signedOut;
-  };
-
-  const revokeDeviceSignIn: SharingAccount["revokeDeviceSignIn"] = (targetSignInId) =>
-    revokeClerkSignInSession({
-      clerk: clerk as unknown as ClerkLikeForSignOut,
-      signedIn: Boolean(isSignedIn),
-      targetSignInId,
-    });
+  const signOut = () => endAccount(true);
+  const signOutClient = () => endAccount(false);
 
   const turnOffRelay = useAtomCommand(turnOffRemoteControlAtom, { reportFailure: false });
   const syncRemote = useAtomCommand(syncRemoteControlAtom, { reportFailure: false });
@@ -908,7 +885,6 @@ function ConfiguredSharingAccount({
         retryLink,
         signOut,
         signOutClient,
-        revokeDeviceSignIn,
         updatePreferences,
       }}
     >

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: EnvironmentLinks, EnvironmentConnector, the cleanup queue sender, the relay database with the account lock, and the relay mint signer.
- * [OUTPUT]: turnOffRemoteControl, its two halves for a caller that owns the transaction (commitRemoteControlOff, finishRemoteControlOff), the commit's statement for a caller that holds the account lock (turnLinkOffUnderLock), the signed check-state notification behind EnvironmentConnector.notifyStateChanged, and tellComputerToCheckState, which sends it to a tunnel address the caller holds.
+ * [OUTPUT]: turnOffRemoteControl, its two halves for a caller that owns the transaction (commitRemoteControlOff, finishRemoteControlOff), the commit's statement for a caller that holds the account lock (turnLinkOffUnderLock), the signed check-state and revocation notifications behind EnvironmentConnector.notifyStateChanged, and tellComputerToCheckState, which sends it to a tunnel address the caller holds.
  * [POS]: Bottega Connect remote control: another device of the account turns one computer's remote control off while its link and credential stay.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -75,6 +75,7 @@ export const makeNotifyStateChanged = (deps: {
     readonly userId: string;
     readonly environmentId: string;
     readonly httpBaseUrl: string;
+    readonly revocationVersion?: number;
   }) {
     const now = yield* DateTime.now;
     const expiresAt = DateTime.add(now, { minutes: 2 });
@@ -90,6 +91,7 @@ export const makeNotifyStateChanged = (deps: {
       environmentId: input.environmentId as EnvironmentId,
       nonce,
       scope: ["environment:check-state" as const],
+      ...(input.revocationVersion ? { revocationVersion: input.revocationVersion } : {}),
     } satisfies RelayCloudEnvironmentHealthProofPayload;
     const proof = yield* deps.mint
       .sign({ typ: RELAY_HEALTH_REQUEST_TYP, payload })

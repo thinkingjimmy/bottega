@@ -83,7 +83,8 @@ vi.mock("expo-image", () => ({
   },
 }));
 vi.mock("expo/fetch", () => ({ fetch: vi.fn() }));
-vi.mock("react-native-svg", () => ({ parse: vi.fn(), SvgAst: () => null }));
+// bottega: Make a parsed image distinguishable from a loading placeholder.
+vi.mock("react-native-svg", () => ({ parse: vi.fn(), SvgAst: () => <svg /> }));
 // The published build of the CSS middleware requires React Native itself; its source runs on the mocks.
 vi.mock("react-native-svg/css", () => vi.importActual("react-native-svg/src/css/css.tsx"));
 vi.mock("../../components/ui/AppActivityIndicator", () => ({ AppActivityIndicator: () => null }));
@@ -178,6 +179,8 @@ it("still renders an SVG whose stylesheet the CSS middleware cannot apply", asyn
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const css = '@namespace svg "http://www.w3.org/2000/svg"; svg|rect { stroke: red }';
   const xml = `<svg width="100" height="50"><style>${css}</style><rect width="100"/></svg>`;
+  // bottega: The CSS import can start after the test runner's import queue drains.
+  const parsed = Promise.withResolvers<void>();
   vi.mocked(parse).mockImplementation((_source, middleware) => {
     const Tag = () => null;
     const svg: XmlAST = {
@@ -195,7 +198,9 @@ it("still renders an SVG whose stylesheet the CSS middleware cannot apply", asyn
       parent: svg,
     });
     svg.children = [element("style", [css]), element("rect", [])];
-    return (middleware ? middleware(svg) : svg) as unknown as JsxAST;
+    const ast = middleware ? middleware(svg) : svg;
+    parsed.resolve();
+    return ast as unknown as JsxAST;
   });
   const container = document.createElement("div");
   const root = createRoot(container);
@@ -212,7 +217,10 @@ it("still renders an SVG whose stylesheet the CSS middleware cannot apply", asyn
         />,
       ),
     );
-    await vi.waitFor(() => expect(parse).toHaveBeenLastCalledWith(xml));
+    await act(() => parsed.promise);
+    expect(parse).toHaveBeenNthCalledWith(1, xml, expect.any(Function));
+    expect(parse).toHaveBeenLastCalledWith(xml);
+    expect(container.querySelector("svg")).not.toBeNull();
     expect(container.textContent).not.toContain("Image unavailable");
   } finally {
     await act(async () => root.unmount());

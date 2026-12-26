@@ -1,3 +1,5 @@
+// bottega: Scoped notice receipts use the authenticated server group.
+import { syncDeviceNotice } from "../bottega/deviceNotices.ts";
 import { sql as drizzleSql } from "drizzle-orm";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Context from "effect/Context";
@@ -90,6 +92,10 @@ import * as MobileRegistrations from "../agentActivity/MobileRegistrations.ts";
 import * as T3ChatAccounts from "../t3chat/T3ChatAccounts.ts";
 // bottega: the refusals of a link by the account's plan, and the plan endpoints.
 import * as Billing from "../bottega/billing/Billing.ts";
+// bottega: session-bound Connect revocations.
+import { linkCreator } from "../bottega/connectLogin.ts";
+import * as Revocations from "../bottega/connectRevocations.ts";
+import { connectSignInId } from "@t3tools/shared/bottega/connectSignIn";
 import * as PlanApi from "../bottega/billing/planApi.ts";
 // bottega: what the plan means for a tunnel recovery, a listing and a link's answer.
 import * as PlanRecovery from "../bottega/billing/planRecovery.ts";
@@ -356,6 +362,10 @@ export const layerClientAuth = Layer.effect(
           Effect.provideService(RelayClientPrincipal, {
             userId: verified.sub,
             token,
+            // bottega: never accept a caller-supplied session identifier.
+            ...(verified.mode === "clerk_session_bearer" && verified.sid
+              ? { signInId: connectSignInId(verified.sid) }
+              : {}),
           }),
         );
       }),
@@ -417,6 +427,8 @@ export const layerDpopClientAuth = Layer.effect(
             userId: verified.sub,
             token,
             proofKeyThumbprint: verified.cnf.jkt,
+            // bottega: forward only the signed login binding.
+            ...(verified.signInId ? { signInId: verified.signInId } : {}),
             dpopScopes: verified.scope,
           }),
         );
@@ -500,6 +512,8 @@ const revokeEnvironmentLinkRecord = Effect.fn("relay.api.client.revokeEnvironmen
     readonly userId: string;
     readonly environmentId: string;
     readonly environmentPublicKey: string;
+    // bottega: guard delayed sign-outs against a later login.
+    readonly expectedCreator?: string;
   }) {
     const transactions = yield* RelayDb.RelayTransactions;
     const links = yield* EnvironmentLinks.EnvironmentLinks;
@@ -507,6 +521,8 @@ const revokeEnvironmentLinkRecord = Effect.fn("relay.api.client.revokeEnvironmen
     return yield* transactions.withTransaction(
       Effect.gen(function* () {
         const revoked = yield* links.revokeForUser({
+          // bottega: the conditional update also gates credential removal.
+          ...(input.expectedCreator && { expectedCreator: input.expectedCreator }),
           userId: input.userId,
           environmentId: input.environmentId,
         });
@@ -528,6 +544,8 @@ export const unlinkEnvironmentRecord = Effect.fn("relay.api.client.unlinkEnviron
     readonly environmentId: string;
     readonly managedEndpointNamespace?: string | undefined;
     readonly forceDisconnect?: boolean;
+    // bottega: set only for a login-scoped removal.
+    readonly expectedCreator?: string;
   }) {
     const links = yield* EnvironmentLinks.EnvironmentLinks;
     const managedEndpointProvider = yield* ManagedEndpointProvider.ManagedEndpointProvider;
@@ -543,10 +561,14 @@ export const unlinkEnvironmentRecord = Effect.fn("relay.api.client.unlinkEnviron
       link === null
         ? false
         : yield* revokeEnvironmentLinkRecord({
+            // bottega: do not tear down a different login's tunnel.
+            ...(input.expectedCreator && { expectedCreator: input.expectedCreator }),
             userId: input.userId,
             environmentId: link.environmentId,
             environmentPublicKey: link.environmentPublicKey,
           });
+    // bottega: a concurrent link won the conditional write.
+    if (input.expectedCreator && link && !unlinked) return false;
     // Cleared before teardown, which can fail: a later link under another key shares this inbox.
     const endpointKey =
       deprovisionTarget && input.managedEndpointNamespace
@@ -1211,6 +1233,22 @@ export const layerClientApi = HttpApiBuilder.group(
         }, mapRelayCommonApiErrors("not_authorized")),
       )
       .handle(
+        "submitConnectRevocation",
+        // bottega: account-authenticated, idempotent submission and progress lookup.
+        Effect.fnUntraced(function* ({ payload }) {
+          yield* appendRelayCredentialResponseHeaders;
+          const progress = yield* Revocations.submit(payload);
+          if (!payload.removeLink) return progress;
+          const linkStatus = yield* Revocations.removeLink(payload, (input) =>
+            unlinkEnvironmentRecord({
+              ...input,
+              managedEndpointNamespace: config.managedEndpointNamespace,
+            }),
+          );
+          return { ...progress, linkStatus };
+        }, mapRelayCommonApiErrors("not_authorized")),
+      )
+      .handle(
         "listDevices",
         Effect.fn("relay.api.client.listDevices")(function* () {
           yield* appendRelayCredentialResponseHeaders;
@@ -1219,7 +1257,13 @@ export const layerClientApi = HttpApiBuilder.group(
           return {
             devices: registered.flatMap((device) =>
               device.platform === "ios" && device.iosMajorVersion !== null
-                ? [{ ...device, platform: "ios" as const, iosMajorVersion: device.iosMajorVersion }]
+                ? [
+                    {
+                      ...device,
+                      platform: "ios" as const,
+                      iosMajorVersion: device.iosMajorVersion,
+                    },
+                  ]
                 : [],
             ),
           };
@@ -1239,8 +1283,14 @@ export const layerClientApi = HttpApiBuilder.group(
           function* (args) {
             const { payload } = args;
             yield* appendRelayCredentialResponseHeaders;
-            const { userId } = yield* RelayClientPrincipal;
-            const result = yield* linker.link({ userId, request: payload });
+            // bottega: the login id comes from the verified token, never the request.
+            const { userId, signInId } = yield* RelayClientPrincipal;
+            if (payload.deviceId)
+              yield* Revocations.requireActiveLogin(userId, payload.deviceId, signInId);
+            const result = yield* linker.link({
+              userId,
+              request: { ...payload, deviceId: linkCreator(payload.deviceId, signInId) },
+            });
             return {
               ok: true,
               cloudUserId: userId,
@@ -1493,6 +1543,9 @@ export const layerTokenApi = HttpApiBuilder.group(
           Effect.provideService(DpopProofs.DpopProofReplay, dpopProofs),
         );
         const now = yield* DateTime.now;
+        // bottega: check the verified proof before issuing another token for this login.
+        const signInId = verified.sid ? connectSignInId(verified.sid) : undefined;
+        yield* Revocations.requireActiveLogin(verified.sub, proofKeyThumbprint, signInId);
         const expiresAt = DateTime.addDuration(now, RelayTokens.RELAY_DPOP_ACCESS_TOKEN_TTL);
         const jti = yield* random.uuidV4();
         return {
@@ -1500,6 +1553,8 @@ export const layerTokenApi = HttpApiBuilder.group(
             .issueDpopAccessToken({
               userId: verified.sub,
               proofKeyThumbprint,
+              // bottega: never forward the raw account session id.
+              ...(signInId ? { signInId } : {}),
               jti,
               issuedAtEpochSeconds: Math.floor(now.epochMilliseconds / 1_000),
               expiresAtEpochSeconds: Math.floor(expiresAt.epochMilliseconds / 1_000),
@@ -1539,7 +1594,12 @@ export const layerDpopClientApi = HttpApiBuilder.group(
             const clientProofKeyThumbprint = yield* requireDpopThumbprint(proofKeyThumbprint, {
               expectedAccessToken: token,
             }).pipe(Effect.provideService(DpopProofs.DpopProofReplay, dpopProofs));
+            // bottega: old DPoP access tokens must not mint for a signed-out login.
+            const { signInId } = yield* RelayClientPrincipal;
+            yield* Revocations.requireActiveLogin(userId, clientProofKeyThumbprint, signInId);
             return yield* connector.connect({
+              // bottega: the verified session survives the hop to the host.
+              ...(signInId ? { signInId } : {}),
               userId,
               environmentId: params.environmentId,
               clientProofKeyThumbprint,
@@ -1791,7 +1851,16 @@ export const layerServerApi = HttpApiBuilder.group(
       ),
     );
 
-    return activityHandlers
+    // bottega: Only the authenticated host can attest its own login event.
+    const noticeHandlers = activityHandlers.handle(
+      "syncDeviceNotice",
+      Effect.fn("relay.api.server.syncDeviceNotice")(function* ({ params, payload }) {
+        yield* requireOwnEnvironment(params.environmentId);
+        return yield* syncDeviceNotice(yield* RelayEnvironmentPrincipal, payload);
+      }, mapRelayCommonApiErrors("not_authorized")),
+    );
+
+    return noticeHandlers
       .handle(
         "registerManagedEndpointRecovery",
         Effect.fn("relay.api.server.registerManagedEndpointRecovery")(
@@ -1892,6 +1961,21 @@ export const layerServerApi = HttpApiBuilder.group(
             environmentPublicKey: principal.environmentPublicKey,
             requestId: payload.requestId,
           });
+        }, mapRelayCommonApiErrors("not_authorized")),
+      )
+      .handle(
+        "checkConnectRevocations",
+        // bottega: a linked host can only read and acknowledge its own queue.
+        Effect.fnUntraced(function* ({ params, payload }) {
+          yield* appendRelayCredentialResponseHeaders;
+          return yield* Revocations.check(params.environmentId, payload);
+        }, mapRelayCommonApiErrors("not_authorized")),
+      )
+      .handle(
+        "acknowledgeConnectRevocation",
+        Effect.fnUntraced(function* ({ params, payload }) {
+          yield* appendRelayCredentialResponseHeaders;
+          return yield* Revocations.acknowledge(params.environmentId, payload);
         }, mapRelayCommonApiErrors("not_authorized")),
       )
       .handle(
@@ -2219,7 +2303,12 @@ export function verifyRelayClientBearerToken(
   return verifyClerkBearerToken(identityProvider, token).pipe(
     Effect.flatMap((verified) =>
       verified.sub && hasExpectedClerkAudience(verified.aud, config.clerkJwtAudience)
-        ? Effect.succeed({ sub: verified.sub, mode: "clerk_session_bearer" as const })
+        ? Effect.succeed({
+            sub: verified.sub,
+            // bottega: IdentityProvider only passes this claim on verified session tokens.
+            ...(verified.sid ? { sid: verified.sid } : {}),
+            mode: "clerk_session_bearer" as const,
+          })
         : Effect.fail(new ClerkTokenVerificationFailed({ cause: "missing_relay_audience" })),
     ),
     Effect.catch(() =>

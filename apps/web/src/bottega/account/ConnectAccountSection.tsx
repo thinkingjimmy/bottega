@@ -6,7 +6,8 @@
  */
 import { useAuth, useClerk, useUser } from "@clerk/react";
 import { resolveConnectAccountIdentity } from "@t3tools/shared/bottega/connect";
-import { useGT } from "gt-react";
+import { signOutAccount } from "../connect/connectRevocations";
+import { useGT, useMessages } from "gt-react";
 
 import { hasCloudPublicConfig } from "../../cloud/publicConfig";
 import { useT3ConnectAccountPage } from "../../components/clerk/T3ConnectAccountPages";
@@ -95,6 +96,7 @@ function ConfiguredConnectAccountSection() {
   const { isLoaded, isSignedIn } = useAuth();
   const { user } = useUser();
   const clerk = useClerk();
+  const m = useMessages();
   const { open, portals } = useT3ConnectAccountPage();
   const { openAuthPrompt } = useT3ConnectAuthPrompt();
   if (!isLoaded) return null;
@@ -112,7 +114,7 @@ function ConfiguredConnectAccountSection() {
             : null
         }
         onManage={open ? () => open() : null}
-        onSignOut={() => void clerk.signOut()}
+        onSignOut={() => void signOutAccount(m, () => clerk.signOut())}
         onSignIn={openAuthPrompt}
       />
       {portals}

@@ -32,6 +32,7 @@ import {
   normalizeConnectionRowStatus,
   resolveEnvironmentAvailability,
   resolveFilterEnvironmentPhase,
+  managedRouteIssue,
   resolveRowAvailabilityIndicator,
   type EnvironmentListing,
 } from "./environmentAvailability.ts";
@@ -100,6 +101,37 @@ const PLAN_REFUSAL = {
   failureCause: "remote_control_paused",
 } as const;
 
+it("shows the managed route separately when the independent route cannot answer", () => {
+  const result = {
+    managed: true,
+    kind: "relay",
+    checkedAt: 10,
+    stage: "authorization",
+    target: "unknown",
+    outcome: "blocked",
+    cause: "remote_control_paused",
+  } as const;
+  const connection = {
+    phase: "reconnecting",
+    error: null,
+    traceId: null,
+    recovery: {
+      results: [result],
+      startedAt: 0,
+      retryAt: 50000,
+      silentRounds: 2,
+      issue: "unreachable",
+    },
+  } as const;
+  const input = { connection, relayOnly: false, listing: {} };
+  expect(resolveEnvironmentAvailability(input)).toBe("unreachable");
+  expect(managedRouteIssue(input)).toBe("remoteControlPaused");
+  expect(
+    managedRouteIssue({ ...input, listing: { record: { endpoint: { providerKind: "manual" } } } }),
+  ).toBe("remoteControlOff");
+  expect(managedRouteIssue({ ...input, relayOnly: true })).toBeUndefined();
+});
+
 describe("resolveEnvironmentAvailability", () => {
   const resolve = (input: {
     readonly connection: Parameters<typeof resolveEnvironmentAvailability>[0]["connection"];
@@ -112,17 +144,38 @@ describe("resolveEnvironmentAvailability", () => {
       listing: input.listing ?? NO_ENVIRONMENT_LISTING,
     });
 
-  it("reports offline for a sleeping/unreachable host in reconnecting backoff with a failure", () => {
+  it("keeps a failed retry quiet without evidence from every route", () => {
     expect(
       resolve({
         connection: { phase: "reconnecting", error: "Host tunnel is offline" },
         listing: { availability: "online" },
       }),
-    ).toBe("offline");
+    ).toBe("reconnecting");
     expect(resolve({ connection: { phase: "reconnecting", error: "Connection refused" } })).toBe(
-      "offline",
+      "reconnecting",
     );
   });
+
+  it.each(["unreachable", "syncing", "authorization", "restricted"] as const)(
+    "shows %s only from the supervisor",
+    (issue) => {
+      expect(
+        resolve({
+          connection: {
+            phase: "reconnecting",
+            error: "Failure",
+            recovery: {
+              issue,
+              startedAt: 0,
+              results: [],
+              silentRounds: issue === "unreachable" ? 2 : 0,
+              retryAt: null,
+            },
+          },
+        }),
+      ).toBe(issue);
+    },
+  );
 
   it("distinguishes online, initial connecting, and active reconnecting states", () => {
     expect(
@@ -321,14 +374,14 @@ describe("resolveEnvironmentAvailability", () => {
     );
   });
 
-  it("uses relay discovery offline status during initial connect only for relay-only entries", () => {
+  it("waits for this client to check its routes even if the relay reported offline", () => {
     expect(
       resolve({
         connection: { phase: "connecting", error: null },
         listing: { availability: "offline" },
         relayOnly: true,
       }),
-    ).toBe("offline");
+    ).toBe("connecting");
     expect(
       resolve({
         connection: { phase: "connecting", error: null },
@@ -460,19 +513,19 @@ describe("createEnvironmentAvailabilityByIdAtom", () => {
       discoveryStateValueAtom: discoveryAtom,
     });
 
-    // Relay-only MacBook Pro is offline via discovery even while initial connect is in flight;
+    // The relay cannot decide whether a computer is reachable from this device;
     // direct LAN Server stays connecting while attempting its direct route. RC mini is refused
     // with tunnel_not_enabled and absent from the listing, so it reads remoteControlOff. The
     // listing marks Paused mini before its first connection is refused.
     const initial = registry.get(availabilityByIdAtom);
     expect([...initial.entries()]).toEqual([
-      [macBook, "offline"],
+      [macBook, "connecting"],
       [lanServer, "connecting"],
       [rcMini, "remoteControlOff"],
       [pausedMini, "remoteControlPaused"],
     ]);
 
-    // When MacBook Pro moves into reconnecting backoff with an error, the map stays identical.
+    // The first retry updates only the affected computer.
     registry.set(
       presentationById.get(macBook)!,
       makePresentation(mbpEntry, {
@@ -481,7 +534,7 @@ describe("createEnvironmentAvailabilityByIdAtom", () => {
         traceId: null,
       }),
     );
-    expect(registry.get(availabilityByIdAtom)).toBe(initial);
+    expect(registry.get(availabilityByIdAtom).get(macBook)).toBe("reconnecting");
 
     // Live socket drop on Mac mini transitions it to reconnecting without marking it offline.
     registry.set(
@@ -495,14 +548,14 @@ describe("createEnvironmentAvailabilityByIdAtom", () => {
     expect(new Map(registry.get(availabilityByIdAtom))).toEqual(
       new Map([
         [macMini, "reconnecting"],
-        [macBook, "offline"],
+        [macBook, "reconnecting"],
         [lanServer, "connecting"],
         [rcMini, "remoteControlOff"],
         [pausedMini, "remoteControlPaused"],
       ]),
     );
 
-    // When LAN Server fails its direct connect, it transitions from connecting to offline.
+    // A direct failure alone does not mark the host offline.
     registry.set(
       presentationById.get(lanServer)!,
       makePresentation(lanEntry, {
@@ -514,8 +567,8 @@ describe("createEnvironmentAvailabilityByIdAtom", () => {
     expect(new Map(registry.get(availabilityByIdAtom))).toEqual(
       new Map([
         [macMini, "reconnecting"],
-        [macBook, "offline"],
-        [lanServer, "offline"],
+        [macBook, "reconnecting"],
+        [lanServer, "reconnecting"],
         [rcMini, "remoteControlOff"],
         [pausedMini, "remoteControlPaused"],
       ]),
@@ -531,7 +584,7 @@ describe("createEnvironmentAvailabilityByIdAtom", () => {
       makePresentation(mbpEntry, { phase: "connected", error: null, traceId: null }),
     );
     expect([...registry.get(availabilityByIdAtom).entries()]).toEqual([
-      [lanServer, "offline"],
+      [lanServer, "reconnecting"],
       [rcMini, "remoteControlOff"],
       [pausedMini, "remoteControlPaused"],
     ]);

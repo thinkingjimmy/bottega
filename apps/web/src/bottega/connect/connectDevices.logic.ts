@@ -15,6 +15,7 @@ import {
   resolveDiagnosisServerVersion,
 } from "@t3tools/client-runtime/bottega/connect-refusal";
 import {
+  managedRouteIssue,
   type EnvironmentListAvailability,
   resolveEnvironmentAvailability,
 } from "@t3tools/client-runtime/bottega/environment-availability";
@@ -97,6 +98,7 @@ export interface ConnectDeviceItem {
   readonly remoteControlPaused?: boolean;
   /** Outgoing availability of a peer; the offline-style labels read from it. */
   readonly outgoingAvailability?: EnvironmentListAvailability;
+  readonly managedIssue?: ReturnType<typeof managedRouteIssue>;
   /** This host holds a disconnect rule for the device. */
   readonly incomingBlocked: boolean;
 }
@@ -113,6 +115,14 @@ export function connectDevicePeerOfflineLabel(
   brief = false,
 ): string {
   switch (device.outgoingAvailability) {
+    case "unreachable":
+      return gt`Temporarily unavailable`;
+    case "restricted":
+      return gt`No connection allowed on this network`;
+    case "authorization":
+      return gt`Waiting for authorization`;
+    case "syncing":
+      return gt`Updating progress`;
     case "remoteControlOff":
       return gt`Remote control off`;
     // The account's plan has ended: the computer is not offline, and it comes back by itself.
@@ -278,6 +288,17 @@ export function resolveSidebarConnectCardMode(input: {
     return { kind: "notice", notice };
   }
   return input.viewerSignedIn ? { kind: "signed-in" } : { kind: "signed-out" };
+}
+
+// After Connect removal the shared row can still display an independent pairing.
+// A direction change must not toggle that pairing or retire its outgoing delegation.
+export function hasOutgoingConnectEntry(
+  device: ConnectDeviceItem,
+  removedEnvironmentIds: ReadonlySet<EnvironmentId>,
+): boolean {
+  return (
+    device.environment !== null && !removedEnvironmentIds.has(device.environment.environmentId)
+  );
 }
 
 /**
@@ -538,16 +559,6 @@ function inferRoleFromComputer(
   return "computer";
 }
 
-function normalizeMatchKey(
-  label: string | undefined,
-  os: string | undefined | null,
-): string | null {
-  const cleanLabel = label?.trim().toLowerCase();
-  if (!cleanLabel || cleanLabel === "bottega desktop" || cleanLabel === "bottega web") return null;
-  const cleanOs = formatPlatformOs(os)?.toLowerCase() ?? "";
-  return `${cleanLabel}::${cleanOs}`;
-}
-
 /**
  * True when a peer reads as remote-control-off: the account listing says off AND this client
  * has no working route of its own to it. A computer reached over its own direct/SSH route keeps
@@ -705,47 +716,30 @@ export function buildConnectDeviceList(input: {
   const incomingByComputerId = new Map<EnvironmentId, IncomingDevice>();
   const disconnectedByComputerId = new Map<EnvironmentId, DisconnectedConnectDevice>();
 
-  // Build unique label+os index for fallback matching against older clients
-  const labelCounts = new Map<string, number>();
-  const computerByLabelKey = new Map<string, EnvironmentId>();
-  for (const [envId, entry] of computerMap) {
-    const label = entry.environment?.label ?? entry.discovered?.environment.label;
-    const discDescriptor = entry.discovered
-      ? Option.getOrUndefined(entry.discovered.status)?.descriptor
-      : undefined;
-    const os =
-      entry.environment?.serverConfig?.environment.platform.os ?? discDescriptor?.platform.os;
-    const key = normalizeMatchKey(label, os);
-    if (key) {
-      labelCounts.set(key, (labelCounts.get(key) ?? 0) + 1);
-      computerByLabelKey.set(key, envId);
-    }
-  }
-
+  // An opt-out alongside a retained pairing means this computer had a verified
+  // Connect route. Keep one row without granting the pairing any account permissions.
+  const hasAccountIdentity = (id: EnvironmentId) => {
+    const candidate = computerMap.get(id);
+    return candidate?.environment
+      ? input.removedEnvironmentIds.has(id) ||
+          hasConnectRelayRoute(candidate.environment.entry, candidate.environment.relayManaged)
+      : candidate?.discovered != null;
+  };
   for (const incoming of input.incomingDevices) {
-    // Skip bots/MCP app tokens (including incoming peer-link sessions carrying environmentId) so
-    // they never overwrite a real Connect device entry.
-    if (incoming.method === "app" || incoming.metadata?.deviceType === "bot") continue;
-    const directEnvId = incoming.metadata?.environmentId;
-    if (directEnvId && computerMap.has(directEnvId)) {
-      incomingByComputerId.set(directEnvId, incoming);
-      matchedIncomingKeys.add(incoming.key);
-      continue;
-    }
-    if (incoming.metadata?.deviceType === "desktop") {
-      const key = normalizeMatchKey(incoming.metadata.label, incoming.metadata.os);
-      if (key && labelCounts.get(key) === 1) {
-        const matchedId = computerByLabelKey.get(key);
-        if (matchedId && !incomingByComputerId.has(matchedId)) {
-          incomingByComputerId.set(matchedId, incoming);
-          matchedIncomingKeys.add(incoming.key);
-        }
-      }
-    }
+    if (incoming.method !== "connect" || incoming.metadata?.deviceType === "bot") continue;
+    const id = incoming.metadata?.environmentId;
+    const proof =
+      incoming.kind === "account"
+        ? incoming.device.proofKeyThumbprint
+        : incoming.session.proofKeyThumbprint;
+    if (!id || !proof || incomingByComputerId.has(id)) continue;
+    if (!hasAccountIdentity(id)) continue;
+    incomingByComputerId.set(id, incoming);
+    matchedIncomingKeys.add(incoming.key);
   }
 
   for (const disconnected of rememberedDisconnectedIncoming) {
-    if (disconnected.environmentId && computerMap.has(disconnected.environmentId)) {
+    if (disconnected.environmentId && hasAccountIdentity(disconnected.environmentId)) {
       disconnectedByComputerId.set(disconnected.environmentId, disconnected);
       matchedIncomingKeys.add(disconnected.key);
     }
@@ -809,7 +803,7 @@ export function buildConnectDeviceList(input: {
         proofKeyThumbprint: proofKey,
         environmentId: envId,
       }) || discRecordBlocked;
-    const incomingAllowed = role === "computer" && !incomingBlocked;
+    const incomingAllowed = role === "computer" && hasIncoming && !incomingBlocked;
 
     const direction = resolveConnectDirection({
       role,
@@ -827,7 +821,7 @@ export function buildConnectDeviceList(input: {
     // refusal, so a refused computer that stays listed reads "Remote control off". Visibility,
     // direction, and controls above keep the listing-based rule.
     const outgoingAvailability = resolveEnvironmentAvailability({
-      connection: env?.connection ?? null,
+      connection: env?.connection.lastKnown ?? env?.connection ?? null,
       relayOnly,
       // A turn-off the listing does not show yet reads as the listing's own "off" does:
       // the record it computes with has no tunnel.
@@ -851,16 +845,25 @@ export function buildConnectDeviceList(input: {
       outgoingEnabled &&
       compatible &&
       !outgoingOnline &&
-      (outgoingAvailability === "connecting" || outgoingAvailability === "reconnecting")
-        ? outgoingAvailability
+      (outgoingAvailability === "connecting" ||
+        outgoingAvailability === "reconnecting" ||
+        outgoingAvailability === "syncing" ||
+        outgoingAvailability === "authorization")
+        ? outgoingAvailability === "connecting"
+          ? "connecting"
+          : "reconnecting"
         : null;
     const incomingOnline = incoming?.connected === true;
-    const online = outgoingOnline || incomingOnline;
+    // Incoming control does not make a failed outgoing route usable.
+    const online = outgoingEnabled ? outgoingOnline : incomingOnline;
 
     const status: ConnectDeviceStatus =
       direction === "disconnected"
         ? "disconnected"
-        : online
+        : online ||
+            (outgoingEnabled &&
+              env?.connection.phase === "offline" &&
+              outgoingAvailability === "online")
           ? "online"
           : (outgoingTransitStatus ?? "offline");
 
@@ -899,6 +902,11 @@ export function buildConnectDeviceList(input: {
       compatible,
       incompatibility,
       outgoingAvailability,
+      managedIssue: managedRouteIssue({
+        relayOnly,
+        connection: env?.connection.lastKnown ?? env?.connection,
+        listing: { record: disc?.environment },
+      }),
       connectRefusal: outgoingEnabled ? (env?.connection.connectRefusal ?? null) : null,
       signInId: incomingSignInId,
       lastSeenAt: incoming?.lastActivity ?? null,
@@ -1164,7 +1172,11 @@ export function resolveSidebarConnectedDeviceCount(input: {
 /** True when a device belongs to the Connect account and supports account-wide sign-out. */
 export function canSignOutConnectDevice(device: ConnectDeviceItem): boolean {
   if (device.role === "host" || device.status === "pending-approval") return false;
-  return device.relayManaged || device.discovered !== null || device.incoming?.method === "connect";
+  return (
+    device.relayManaged ||
+    (device.environment === null && device.discovered !== null) ||
+    device.incoming?.method === "connect"
+  );
 }
 
 /**

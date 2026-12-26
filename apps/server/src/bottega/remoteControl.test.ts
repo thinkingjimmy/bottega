@@ -223,6 +223,17 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))("remoteCo
         const ttlMillis =
           again.expiresAt.epochMilliseconds - DateTime.toEpochMillis(yield* DateTime.now);
         expect(ttlMillis).toBeLessThan(10 * 60 * 1000);
+
+        // A different account cannot inherit that approval. The independent code still works.
+        const pairing = yield* serverAuth.issuePairingCredential();
+        yield* serverAuth.revokeConnectAccess({ forgetTrust: true });
+        expect(yield* serverAuth.listConnectDevices()).toEqual([]);
+        const exchanged = yield* serverAuth.exchangeBootstrapCredentialForAccessToken(
+          pairing.credential,
+          undefined,
+          requestMetadata,
+        );
+        expect((yield* sessions.verify(exchanged.access_token)).sessionId).toBeDefined();
       }).pipe(Effect.provide(layerTestAuth())),
   );
 

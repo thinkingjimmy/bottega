@@ -61,6 +61,48 @@ const results = (state: SupervisorConnectionState, via?: "relay" | "direct") =>
   diagnose(state, via)?.hops.map((hop) => `${hop.hop}:${hop.result}`);
 
 describe("presentConnectionDiagnosis", () => {
+  // bottega: Route summaries carry no addresses or low-level response bodies.
+  it("keeps independent and managed failures separate without exposing request details", () => {
+    const diagnosis = diagnose({
+      ...backoff(
+        new ConnectionBlockedError({
+          reason: "permission",
+          detail: "private-body at https://example.test",
+        }),
+      ),
+      recovery: {
+        issue: "unreachable",
+        startedAt: 0,
+        silentRounds: 2,
+        retryAt: 35000,
+        results: [
+          {
+            kind: "ssh",
+            managed: false,
+            stage: "probe",
+            target: "unknown",
+            outcome: "silent",
+            checkedAt: 100,
+          },
+          {
+            kind: "relay",
+            managed: true,
+            stage: "authorization",
+            target: "unknown",
+            outcome: "blocked",
+            cause: "remote_control_paused",
+            checkedAt: 120,
+          },
+        ],
+      },
+    });
+    expect(diagnosis?.facts).toContainEqual(["SSH", "probe · silent · 1970-01-01T00:00:00.100Z"]);
+    expect(diagnosis?.facts).toContainEqual([
+      "Bottega Connect",
+      "authorization · remote_control_paused · 1970-01-01T00:00:00.120Z",
+    ]);
+    expect(JSON.stringify(diagnosis?.facts)).not.toMatch(/private-body|example.test/);
+  });
   // bottega: Clients colour a failure Bottega still retries apart from one that needs the user.
   it("says whether Bottega is still retrying", () => {
     expect(diagnose(backoff(unavailable("tunnel_down")))?.retrying).toBe(true);

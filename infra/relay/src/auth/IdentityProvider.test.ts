@@ -107,6 +107,18 @@ const makeClerk = Effect.fnUntraced(function* () {
 });
 
 describe("IdentityProvider", () => {
+  // bottega: legacy templates authenticate an account but cannot bind a device login.
+  it.effect("accepts a login id only from a verified session token", () =>
+    Effect.gen(function* () {
+      const { identity, key } = yield* makeClerk();
+      for (const cat of [SESSION, TEMPLATE]) {
+        const token = yield* key.sign({ cat }, { sid: "session-id" });
+        const claims = yield* identity.verifySessionToken(token);
+        expect(claims.sid).toBe(cat === SESSION ? "session-id" : undefined);
+      }
+    }),
+  );
+
   it.effect("accepts only live session tokens for this relay", () =>
     Effect.gen(function* () {
       const { identity, key } = yield* makeClerk();

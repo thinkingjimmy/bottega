@@ -462,9 +462,15 @@ export function sendsTokenInClear(
 }
 
 /** Routes a connect may use: none sends a paired token over plain HTTP it wasn't paired over. */
-export function usableRoutes(entry: ConnectionCatalogEntry): ReadonlyArray<ConnectionRoute> {
+// bottega: Persisted routes must obey the same mixed-content rule as newly learned ones.
+export function usableRoutes(
+  entry: ConnectionCatalogEntry,
+  protocol = globalThis.location?.protocol,
+): ReadonlyArray<ConnectionRoute> {
   const routes = connectionRoutes(entry);
   return routes.filter((route) => {
+    // bottega: Never probe a plain HTTP route from the hosted HTTPS app.
+    if (protocol === "https:" && routeHttpBaseUrl(route)?.startsWith("http:")) return false;
     if (sendsTokenInClear(routes, route)) return false;
     // bottega: Ignore stale persisted learned routes pointing at local proxy TUN fake-IP ranges.
     if (isLearned(route)) {

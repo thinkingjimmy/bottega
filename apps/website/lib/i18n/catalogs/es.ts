@@ -765,7 +765,7 @@ export const es = {
     title: "Tu trabajo sigue siendo tuyo.",
     introduction:
       "Bottega no recopila datos sobre cómo lo usas. El código que enviaría esos datos no está en el producto, así que no hay nada que desactivar.",
-    updated: "Última actualización: 2026-12-25",
+    updated: "Última actualización: 2026-12-26",
     sections: [
       {
         title: "Lo que no recopilamos",
@@ -819,7 +819,9 @@ export const es = {
         title: "Bottega Connect",
         paragraphs: [
           "Bottega Connect es opcional. Permite que tu teléfono llegue a tu ordenador. Cuando inicias sesión, el servicio de inicio de sesión y el relay de Bottega guardan tu cuenta, los nombres de tus ordenadores y dispositivos, y los tokens de notificación. En escritorio, la aplicación también comprueba que la página estática de retorno www.getbottega.app/auth/desktop/ esté disponible (sin enviar datos de cuenta) para que tu navegador muestre una página de confirmación y devuelva la sesión de forma local.",
-          "El tráfico entre tu teléfono y tu ordenador pasa por un túnel hasta tu ordenador. El programa del relay no está en ese camino. El relay registra el estado del servicio, como las tasas de error y las duraciones. No registra quién lo usa.",
+          "Tus dispositivos se conectan directamente cuando es posible o usan un túnel hasta tu ordenador. Los registros de funcionamiento del relay recogen las tasas de error y la duración de las solicitudes sin identificarte.",
+          "Cuando cierras la sesión de un dispositivo, el relay guarda el identificador de tu cuenta, la huella de la clave del dispositivo, el identificador de la sesión, la versión de la revocación y la respuesta de cada ordenador afectado. Cuando un ordenador confirma el cierre de sesión, el relay lo quita de la lista de pendientes. Para impedir que se reactive la sesión, conserva los identificadores de cuenta y sesión, la huella de la clave y la versión hasta que elimines la cuenta. Cada ordenador comprueba cada 15 minutos si hay solicitudes pendientes y aplica las revocaciones en cuanto las recibe.",
+          "Para evitar avisos repetidos, el relay sincroniza los avisos de inicio de sesión que has leído y los dispositivos que has confirmado. Guarda los identificadores de la cuenta, la clave del dispositivo, la sesión, el ordenador y el evento, junto con la hora del evento. Estos registros no contienen el texto del aviso, nombres de dispositivos ni direcciones IP. Los registros de lectura y confirmación caducan 30 días después del evento y se borran al eliminar la cuenta. La confirmación solo vale para esa sesión. Cada ordenador sigue controlando el acceso.",
           "Después de la prueba gratuita, el control remoto necesita un plan de Bottega Connect. Los planes los gestiona el servicio de facturación de Bottega, y los pagos los procesa Waffo Pancake. El servicio de facturación no registra ninguna actividad: solo indica cuántos de tus ordenadores pueden tener el control remoto activado.",
         ],
         items: [

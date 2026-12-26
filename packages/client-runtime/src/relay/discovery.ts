@@ -43,6 +43,8 @@ export interface RelayEnvironmentDiscoveryState {
   // bottega: When the request for the loaded list was sent (epoch ms). A refusal of the relay
   // that is newer than the list says more than the list does.
   readonly listedAt?: number;
+  // bottega: A saved independent connection must attest the owner of this exact listing.
+  readonly accountId?: string | undefined;
   readonly refreshing: boolean;
   readonly offline: boolean;
   readonly error: Option.Option<ConnectionAttemptError>;
@@ -342,6 +344,8 @@ export const make = Effect.fn("RelayEnvironmentDiscovery.make")(function* (
         ...current,
         environments: next,
         listed: true,
+        // bottega: Never carry a previous account through an unreadable token.
+        accountId: Option.getOrUndefined(accountId),
         listedAt,
       }));
 

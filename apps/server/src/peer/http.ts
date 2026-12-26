@@ -11,6 +11,10 @@ import * as HttpEffect from "effect/http/HttpEffect";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
+// bottega: A peer checks the grant it already holds without starting a session.
+import { ServerEnvironment } from "../environment/ServerEnvironment.ts";
+import { ServerSettingsService } from "../serverSettings.ts";
+import { checkPeerGrant } from "../bottega/peerGrant.ts";
 import * as PeerClientPairing from "./PeerClientPairing.ts";
 
 // The response is a credential.
@@ -30,7 +34,14 @@ export const layer = HttpApiBuilder.group(
   Effect.fnUntraced(function* (handlers) {
     const auth = yield* EnvironmentAuth.EnvironmentAuth;
     const issuer = yield* PeerClientPairing.PeerClientPairingIssuer;
-    return handlers.handle(
+    // bottega: Keep checks separate from credential issuance.
+    const check = checkPeerGrant(
+      auth,
+      noStore,
+      yield* ServerEnvironment,
+      yield* ServerSettingsService,
+    );
+    return handlers.handle("check", check).handle(
       "clientPairing",
       Effect.fn("environment.peerLink.clientPairing")(function* (args) {
         const request = yield* HttpServerRequest.HttpServerRequest;

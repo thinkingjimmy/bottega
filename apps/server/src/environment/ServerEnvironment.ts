@@ -345,6 +345,8 @@ export const make = Effect.gen(function* () {
       threadGroups: true,
       mcpModeLimitHeader: true,
       linkFence: true,
+      // bottega: The peer check does not renew the grant.
+      peerLinkCheck: true,
       linkThreadStream: true,
       linkClientPairing: true,
       linkPairingForLink: true,

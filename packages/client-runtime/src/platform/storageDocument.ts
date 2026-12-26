@@ -159,6 +159,10 @@ export function setRoutesInCatalog(
         );
   return {
     ...removeRouteMetadata(document, dropped),
+    // bottega: Keep discovery from restoring a dropped Connect route over an independent pairing.
+    ...(routes.length && dropped.some((target) => target._tag === "RelayConnectionTarget")
+      ? { removedEnvironmentIds: rememberRemoval(document, environmentId) }
+      : {}),
     targets: [...others.slice(0, insertAt), ...routes, ...others.slice(insertAt)],
     ...(lastConnectedRoutes === undefined ? {} : { lastConnectedRoutes }),
   };
@@ -171,8 +175,11 @@ export function registerConnectionInCatalog(
 ): ConnectionCatalogDocument {
   const environmentId = registration.target.environmentId;
   const routed = setRoutesInCatalog(document, environmentId, routes);
+  // bottega: Editing an independent route is not consent to re-enable Connect.
   const next =
-    routed.removedEnvironmentIds?.includes(environmentId) === true
+    routed.removedEnvironmentIds?.includes(environmentId) === true &&
+    (registration._tag === "RelayConnectionRegistration" ||
+      !document.targets.some((route) => route.environmentId === environmentId))
       ? {
           ...routed,
           removedEnvironmentIds: routed.removedEnvironmentIds.filter((id) => id !== environmentId),
@@ -199,6 +206,14 @@ export function registerConnectionInCatalog(
   }
 }
 
+// bottega: A per-account removal also applies to a computer with a separate pairing.
+function rememberRemoval(document: ConnectionCatalogDocument, environmentId: EnvironmentId) {
+  return [
+    ...(document.removedEnvironmentIds ?? []).filter((id) => id !== environmentId),
+    environmentId,
+  ];
+}
+
 /** Records the removal, so Bottega Connect discovery does not add the environment back. */
 export function removeConnectionFromCatalog(
   document: ConnectionCatalogDocument,
@@ -207,10 +222,8 @@ export function removeConnectionFromCatalog(
   const next = setRoutesInCatalog(document, environmentId, []);
   return {
     ...next,
-    removedEnvironmentIds: [
-      ...(next.removedEnvironmentIds ?? []).filter((id) => id !== environmentId),
-      environmentId,
-    ],
+    // bottega: Share the removal rule with mixed-route computers.
+    removedEnvironmentIds: rememberRemoval(next, environmentId),
     remoteDpopTokens: removeCatalogValue(
       next.remoteDpopTokens,
       (value) => value.environmentId,

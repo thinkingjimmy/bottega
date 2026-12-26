@@ -17,7 +17,7 @@ import * as Option from "effect/Option";
 import type { ConnectionCatalogEntry, ConnectionRoute } from "../connection/catalog.ts";
 import type { Connectivity } from "../connection/connectivity.ts";
 import type { NetworkTransport, PreparedConnection } from "../connection/model.ts";
-import { connectionRouteKind, usableRoutes } from "../connection/routes.ts";
+import { connectionRouteKind } from "../connection/routes.ts";
 
 function isLanHttpBaseUrl(httpBaseUrl: string): boolean {
   let hostname: string;
@@ -87,14 +87,7 @@ export const isPreparedHostSkippedByConnectivity = (
  * LAN fallback after moving to cellular, while preserving full entry routes for `usableRoutes`.
  */
 export const isRouteDialSkippedByConnectivity = (
-  entry: ConnectionCatalogEntry,
+  _entry: ConnectionCatalogEntry,
   route: ConnectionRoute,
   connectivity: Option.Option<Connectivity["Service"]>,
-): Effect.Effect<boolean> =>
-  readTransport(connectivity).pipe(
-    Effect.map(
-      (transport) =>
-        shouldSkipRouteOnTransport(route, transport) &&
-        usableRoutes(entry).some((candidate) => !shouldSkipRouteOnTransport(candidate, transport)),
-    ),
-  );
+): Effect.Effect<boolean> => isRouteSkippedByConnectivity(route, connectivity);
