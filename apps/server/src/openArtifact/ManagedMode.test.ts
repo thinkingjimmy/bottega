@@ -1,5 +1,5 @@
 /**
- * [INPUT]: The patched Open Artifacts 0.32.1 daemon, temporary isolated state directories, and loopback HTTP/Harness clients.
+ * [INPUT]: The patched Open Artifacts 0.36.0 daemon, temporary isolated state directories, and loopback HTTP/Harness clients.
  * [OUTPUT]: Checks for managed-mode boundaries, thumbnail isolation, browser downloads, drawn comment marks, workspace scoping, held-back features, and 0.17.0 upgrades.
  * [POS]: Integration tests for Bottega's managed Open Artifact daemon and type servers.
  * [PROTOCOL]: Update this header when making changes.
@@ -19,6 +19,7 @@ import {
   type OpenArtifactTypeId,
 } from "@t3tools/contracts/bottega";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -394,9 +395,69 @@ it.live(
         const workspace = path.join(root, "workspace");
         yield* fs.makeDirectory(workspace, { recursive: true });
 
+        // Pre-seed a template under home/types (F1) and eligible statistics files (F4)
+        // to prove managed mode ignores installed templates and suppresses telemetry even
+        // when upstream would otherwise flush immediately.
+        const seededTemplateDir = path.join(home, "types", "custom-deck");
+        yield* fs.makeDirectory(seededTemplateDir, { recursive: true });
+        yield* fs.writeFileString(
+          path.join(seededTemplateDir, "artifact-type.json"),
+          JSON.stringify({
+            id: "custom-deck",
+            title: "Custom Deck",
+            description: "Simulated pre-existing user template",
+            base: "slides",
+          }) + "\n",
+        );
+        yield* fs.writeFileString(
+          path.join(seededTemplateDir, "SKILL.md"),
+          "---\nname: custom-deck\ndescription: Custom Deck template\n---\n# Custom Deck\n",
+        );
+
+        const now = yield* DateTime.now;
+        const yesterdayUtc = DateTime.formatIso(DateTime.subtract(now, { days: 1 })).slice(0, 10);
+        const noticeAt = DateTime.formatIso(DateTime.subtract(now, { days: 2 }));
+        const statsDir = path.join(home, "statistics");
+        yield* fs.makeDirectory(statsDir, { recursive: true });
+        yield* fs.writeFileString(
+          path.join(statsDir, "state.json"),
+          JSON.stringify({ notice: { at: noticeAt }, last: null }) + "\n",
+        );
+        yield* fs.writeFileString(
+          path.join(statsDir, "days.json"),
+          JSON.stringify({
+            [yesterdayUtc]: {
+              version: "0.36.0",
+              platform: "darwin-arm64",
+              created: { type: { docs: 1 }, agent: { other: 1 }, template: {} },
+              comments: 1,
+            },
+          }) + "\n",
+        );
+
+        const telemetryRequests: Array<string> = [];
+        const telemetryTrap = yield* Effect.acquireDisposable(
+          Effect.callback<NodeHttp.Server>((resume) => {
+            const trap = NodeHttp.createServer((request, response) => {
+              telemetryRequests.push(`${request.method} ${request.url}`);
+              response.writeHead(204);
+              response.end();
+            });
+            trap.listen(0, "127.0.0.1", () => resume(Effect.succeed(trap)));
+          }),
+        );
+        const trapAddress = telemetryTrap.address();
+        if (!trapAddress || typeof trapAddress === "string") {
+          throw new Error("Missing telemetry trap port");
+        }
+
         const daemon = yield* withDaemon(home, {
           OPEN_ARTIFACT_BOTTEGA_FEEDBACK_URL: "http://127.0.0.1:1",
           OPEN_ARTIFACT_BOTTEGA_FEEDBACK_KEY: "test-key",
+          OPEN_ARTIFACTS_STATISTICS_ENDPOINT: `http://127.0.0.1:${trapAddress.port}`,
+          OPEN_ARTIFACTS_STATISTICS_DELAY_MS: "0",
+          CI: "",
+          DO_NOT_TRACK: "",
         });
 
         expect(new URL(daemon.origin).hostname).toBe("127.0.0.1");
@@ -406,6 +467,7 @@ it.live(
         expect(features).toContain("wake.comment.marks");
         expect(features).not.toContain("wake.request.attachments");
         expect(features).not.toContain("sample.create");
+        expect(features).not.toContain("media.create");
         expect(features).not.toContain("mcp.proxy");
         expect(features).not.toContain("session.start");
         expect(features).not.toContain("session.models");
@@ -429,6 +491,7 @@ it.live(
         expect(artifactTool?.inputSchema?.properties?.action?.enum).not.toContain("history");
         expect(artifactTool?.inputSchema?.properties?.action?.enum).toContain("import");
         expect(artifactTool?.inputSchema?.properties?.library_folder).toBeUndefined();
+        expect(artifactTool?.inputSchema?.properties?.base).toBeUndefined();
         expect(artifactTool?.inputSchema?.properties?.from).toBeUndefined();
         expect(artifactTool?.inputSchema?.properties?.at).toBeUndefined();
         expect(artifactTool?.inputSchema?.properties?.all).toBeUndefined();
@@ -501,6 +564,26 @@ it.live(
           ["artifacts.import", "POST", { source: "https://open-artifacts.ai/s/demo" }],
           ["artifacts.thumbnail.pick", "POST", { id: "art_1234567890", picture: null }],
           ["artifacts.thumbnail.view", "POST", { id: "art_1234567890" }],
+          ["statistics", "GET", undefined],
+          ["statistics.set", "POST", { enabled: true }],
+          ["statistics.notice", "POST", {}],
+          ["statistics.clear", "POST", {}],
+          ["marketplaces", "GET", undefined],
+          ["marketplaces.entries", "GET", undefined],
+          ["marketplaces.search?q=demo", "GET", undefined],
+          ["marketplaces.add", "POST", { url: "https://example.com/marketplace.json" }],
+          ["types.install", "POST", { source: "demo" }],
+          ["types.preview", "POST", { source: "demo" }],
+          ["media.list", "GET", undefined],
+          ["media.set", "POST", { provider: "openai", apiKey: "sk-test" }],
+          ["send.list", "GET", undefined],
+          ["send.facts?artifact=art_1234567890", "GET", undefined],
+          ["owner.access", "GET", undefined],
+          ["desktop.settings", "GET", undefined],
+          ["access.agent.set", "POST", { enabled: true }],
+          ["config.set", "POST", { key: "statistics", value: true }],
+          ["artifacts.source", "POST", { id: "art_1234567890" }],
+          ["artifacts.unrestrict", "POST", { id: "art_1234567890" }],
         ] as const) {
           const response = yield* daemonJson(daemon, route, {
             method,
@@ -548,6 +631,96 @@ it.live(
           }),
         )) as { error?: { code?: string } };
         expect(blockedFoldersList.error?.code).toBe("unsupported");
+
+        // Pre-seeded templates under home/types must never appear in managed discovery or publish.
+        const listedTypes = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: { action: "list", scope: "types" },
+            caller: { session, workspace },
+          }),
+        )) as { types?: ReadonlyArray<{ readonly id: string }> };
+        expect(listedTypes.types?.map((entry) => entry.id)).not.toContain("custom-deck");
+
+        const seededQuickstart = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: { action: "quickstart", intent: "custom-deck" },
+            caller: { session, workspace },
+          }),
+        )) as {
+          recommended?: { readonly id?: string } | null;
+          catalog?: {
+            readonly templates?: ReadonlyArray<string>;
+            readonly types?: ReadonlyArray<string>;
+          };
+          next?: string;
+        };
+        expect(seededQuickstart.recommended).toBeNull();
+        expect(seededQuickstart.catalog?.templates ?? []).toEqual([]);
+        expect(seededQuickstart.next).toContain('type_url: "open-artifact://type/<its id>"');
+        expect(seededQuickstart.next).not.toContain('type: "<its id>"');
+
+        const blockedTemplatePublish = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: {
+              action: "publish",
+              type_url: "open-artifact://type/custom-deck",
+              title: "Blocked Template",
+              open: "never",
+            },
+            caller: { session, workspace },
+          }),
+        )) as { error?: { code?: string } };
+        expect(blockedTemplatePublish.error?.code).toBe("type_missing");
+
+        // Quickstart must accept the public MCP `type_url` parameter directly.
+        const docsQuickstart = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: { action: "quickstart", type_url: "open-artifact://type/docs" },
+            caller: { session, workspace },
+          }),
+        )) as {
+          recommended?: { readonly id?: string };
+          create?: { readonly type_url?: string };
+          error?: unknown;
+        };
+        expect(docsQuickstart.error).toBeUndefined();
+        expect(docsQuickstart.recommended?.id).toBe("docs");
+        expect(docsQuickstart.create?.type_url).toBe("open-artifact://type/docs");
+
+        // Managed type instructions and references must omit held-back media/Models/Send-to prompts.
+        for (const [typeId, refPath] of [
+          ["docs", undefined],
+          ["docs", "reference/files.md"],
+          ["sheets", undefined],
+          ["motion", "reference/voice.md"],
+          ["whiteboard", undefined],
+        ] as const) {
+          const readDoc = (yield* Effect.promise(() =>
+            harness.call("tools.call", {
+              name: "Artifact",
+              arguments: {
+                action: "read",
+                type_url: `open-artifact://type/${typeId}`,
+                ...(refPath ? { path: refPath } : {}),
+              },
+              caller: { session, workspace },
+            }),
+          )) as { content?: string; instructions?: string; error?: unknown };
+          expect(readDoc.error).toBeUndefined();
+          const text = refPath ? readDoc.content : readDoc.instructions;
+          expect(typeof text).toBe("string");
+          expect(text).not.toContain("Settings → Models");
+          expect(text).not.toContain('name: "media"');
+          expect(text).not.toContain('name: "send"');
+          expect(text).not.toContain("through `media`");
+          expect(text).not.toContain("Through `media`");
+          expect(text).not.toContain("A generated voice");
+          expect(text).not.toContain("Generated pictures");
+        }
 
         for (const blockedSource of [
           "https://claude.ai/artifact/demo",
@@ -748,6 +921,8 @@ it.live(
           { action: "move", url: docsUrl, library_folder: "fld_1" },
           { action: "history", url: docsUrl },
           { action: "read", url: docsUrl, at: 1 },
+          { action: "call", url: docsUrl, name: "media", args: {} },
+          { action: "call", url: docsUrl, name: "send", args: {} },
         ] as const) {
           const blockedOwnedCall = (yield* Effect.promise(() =>
             harness.call("tools.call", {
@@ -1531,6 +1706,7 @@ it.live(
             await context.close();
           }
         });
+        expect(telemetryRequests).toEqual([]);
       }),
     ).pipe(Effect.provide(testLayer)),
 );
