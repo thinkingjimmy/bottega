@@ -105,11 +105,15 @@ export function useUpdateTargets(
     localUpdateVersion ?? APP_VERSION,
     AsyncResult.isSuccess(registry) ? (registry.value?.version ?? null) : null,
   );
-  const { targets: servers, skipped } = channelSwitch
-    ? collectChannelSwitchTargets(machines, channelSwitch, resolve)
+  const {
+    targets: servers,
+    skipped,
+    hasRefusal,
+  } = channelSwitch
+    ? { ...collectChannelSwitchTargets(machines, channelSwitch, resolve), hasRefusal: false }
     : collectServerUpdateTargets(machines, targetVersion, resolve);
   const providers = useProviderUpdates();
-  return { machines, servers, skipped, providers, resolve };
+  return { machines, servers, skipped, hasRefusal, providers, resolve };
 }
 
 /**
@@ -126,6 +130,7 @@ export function useUpdateEverything(
     machines,
     servers,
     skipped,
+    hasRefusal,
     providers: providerUpdates,
     resolve,
   } = useUpdateTargets(localUpdateVersion, channelSwitch, lookUpNewest);
@@ -152,6 +157,7 @@ export function useUpdateEverything(
 
   return {
     hasUpdates: servers.length > 0 || providers.machines.length > 0,
+    hasRefusedServer: hasRefusal,
     machines,
     ...view,
     restarts,
