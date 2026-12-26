@@ -184,8 +184,10 @@ export function presentWorkLogNotice(
   const nextAttempt =
     item.status === "running" && delay != null && delay > 0
       ? delay < 1_000
-        ? resolve(msg`Retrying in ${{ delay }}ms.`)
-        : resolve(msg`Retrying in ${{ delay: (delay / 1_000).toFixed(1).replace(/\.0$/u, "") }}s.`)
+        ? resolve(msg`Waiting ${{ delay }}ms before retry.`)
+        : resolve(
+            msg`Waiting ${{ delay: (delay / 1_000).toFixed(1).replace(/\.0$/u, "") }}s before retry.`,
+          )
       : null;
   return notice(
     item.status === "completed" ? "success" : "neutral",

@@ -11310,7 +11310,6 @@
   "6a3ad942ccef649c": "Kunde inte kopiera länken",
   "6a3e1703658aff72": "Det gick inte att initiera libghostty-vt",
   "6a49813d2ae570a1": "Öppna leverantörskonfigurationen för att logga in med Google.",
-  "6a566abbb26c0730": ["Försöker igen om ", ["delay"], " s."],
   "6a6517cbda0536d4": "Färgschemat som sidorna ombeds föredra. System följer inställningen i operativsystemet.",
   "6a66deb361123960": "Publicerar kommentar",
   "6a68b0c4c94c88c0": "Bottega laddar ned och hanterar Codex på den här datorn och loggar sedan in med ChatGPT.",
@@ -24268,7 +24267,6 @@
   "e30448848a98f7b2": "Inga andra datorer är anslutna ännu. Logga in på Bottega på en annan dator i Inställningar → Anslut.",
   "e305f798ec528d2f": ["Ingen SSH-rutt till ", ["environment"]],
   "e30d45f3d01ac386": "Delegera uppgifter och flytta chattar mellan datorer.",
-  "e30ed48a0b98a0ca": ["Försöker igen om ", ["delay"], " ms."],
   "e3149348ae6d1a75": "Avbryt inloggning",
   "e31ab43e664b6759": "Linta",
   "e3202f9db28aaf1c": [

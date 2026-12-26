@@ -11427,7 +11427,6 @@
   "6a3ad942ccef649c": "Der Link konnte nicht kopiert werden",
   "6a3e1703658aff72": "libghostty-vt kann nicht initialisiert werden",
   "6a49813d2ae570a1": "Öffne die Anbietereinrichtung, um dich mit Google anzumelden.",
-  "6a566abbb26c0730": ["Neuer Versuch in ", ["delay"], " s."],
   "6a6517cbda0536d4": "Das Farbschema, das Seiten bevorzugen sollen. „System“ folgt der Einstellung deines Betriebssystems.",
   "6a66deb361123960": "Kommentar wird gepostet",
   "6a68b0c4c94c88c0": "Bottega lädt Codex auf diesen Computer herunter, verwaltet es und meldet sich dann mit ChatGPT an.",
@@ -24506,7 +24505,6 @@
   "e30448848a98f7b2": "Es sind noch keine anderen Computer verbunden. Melde dich auf einem anderen Computer unter Einstellungen → Verbinden bei Bottega an.",
   "e305f798ec528d2f": ["Keine SSH-Route zu ", ["environment"]],
   "e30d45f3d01ac386": "Aufgaben delegieren und Chats zwischen Computern verschieben.",
-  "e30ed48a0b98a0ca": ["Neuer Versuch in ", ["delay"], " ms."],
   "e3149348ae6d1a75": "Anmeldung abbrechen",
   "e31ab43e664b6759": "Lint",
   "e3202f9db28aaf1c": [

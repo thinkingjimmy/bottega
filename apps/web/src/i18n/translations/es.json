@@ -11391,7 +11391,6 @@
   "6a3ad942ccef649c": "No se pudo copiar el enlace",
   "6a3e1703658aff72": "No se puede inicializar libghostty-vt",
   "6a49813d2ae570a1": "Abre la configuración del proveedor para iniciar sesión con Google.",
-  "6a566abbb26c0730": ["Reintentando en ", ["delay"], " s."],
   "6a6517cbda0536d4": "El esquema de colores que se indica a las páginas. Sistema sigue el ajuste de tu sistema operativo.",
   "6a66deb361123960": "Publicando comentario",
   "6a68b0c4c94c88c0": "Bottega descarga y administra Codex en este ordenador y luego inicia sesión con ChatGPT.",
@@ -24419,7 +24418,6 @@
   "e30448848a98f7b2": "Aún no hay otras computadoras conectadas. Inicia sesión en Bottega en otra computadora en Ajustes → Conectar.",
   "e305f798ec528d2f": ["No hay ruta SSH a ", ["environment"]],
   "e30d45f3d01ac386": "Delega tareas y mueve chats entre computadoras.",
-  "e30ed48a0b98a0ca": ["Reintentando en ", ["delay"], " ms."],
   "e3149348ae6d1a75": "Cancelar inicio de sesión",
   "e31ab43e664b6759": "Lint",
   "e3202f9db28aaf1c": [

@@ -12055,7 +12055,6 @@
   "6a3ad942ccef649c": "Nie udało się skopiować linku",
   "6a3e1703658aff72": "Nie można zainicjalizować libghostty-vt",
   "6a49813d2ae570a1": "Otwórz konfigurację dostawcy, aby zalogować się przez Google.",
-  "6a566abbb26c0730": ["Ponawianie za ", ["delay"], "s."],
   "6a6517cbda0536d4": "Schemat kolorów, jaki strony mają preferować, gdy przyjdzie do tego. System podąża za ustawieniem systemu operacyjnego.",
   "6a66deb361123960": "Publikowanie komentarza",
   "6a68b0c4c94c88c0": "Bottega pobiera i zarządza Codex na tym komputerze, a następnie loguje przez ChatGPT.",
@@ -26032,7 +26031,6 @@
   "e30448848a98f7b2": "Nie połączono jeszcze żadnych innych komputerów. Zaloguj się do Bottega na innym komputerze w Ustawienia → Połącz.",
   "e305f798ec528d2f": ["Brak trasy SSH do ", ["environment"]],
   "e30d45f3d01ac386": "Deleguj zadania i przenoś czaty między komputerami.",
-  "e30ed48a0b98a0ca": ["Ponawianie za ", ["delay"], "ms."],
   "e3149348ae6d1a75": "Anuluj logowanie",
   "e31ab43e664b6759": "Lintuj",
   "e3202f9db28aaf1c": [

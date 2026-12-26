@@ -11239,7 +11239,6 @@
   "6a3ad942ccef649c": "Could not copy the link",
   "6a3e1703658aff72": "Unable to initialize libghostty-vt",
   "6a49813d2ae570a1": "Open provider setup to sign in with Google.",
-  "6a566abbb26c0730": ["Retrying in ", ["delay"], "s."],
   "6a6517cbda0536d4": "The color scheme pages are told to prefer. System follows your OS setting.",
   "6a66deb361123960": "Posting comment",
   "6a68b0c4c94c88c0": "Bottega downloads and manages Codex on this computer, then signs in with ChatGPT.",
@@ -24100,7 +24099,6 @@
   "e30448848a98f7b2": "No other computers are connected yet. Sign in to Bottega on another computer in Settings → Connect.",
   "e305f798ec528d2f": ["No SSH route to ", ["environment"]],
   "e30d45f3d01ac386": "Delegate tasks and move chats between computers.",
-  "e30ed48a0b98a0ca": ["Retrying in ", ["delay"], "ms."],
   "e3149348ae6d1a75": "Cancel sign-in",
   "e31ab43e664b6759": "Lint",
   "e3202f9db28aaf1c": [
