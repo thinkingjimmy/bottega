@@ -63,6 +63,8 @@ it("keeps a feature outside the hidden list visible", () => {
     "labs-warning",
     "desktop-manual-update-notice",
     "mobile-usage-provider-filter",
+    "bitbucket-data-center",
+    "github-copilot-provider",
   ]) {
     expect(isHidden(feature), feature).toBe(false);
   }
