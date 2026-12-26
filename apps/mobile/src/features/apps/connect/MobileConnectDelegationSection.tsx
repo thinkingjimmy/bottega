@@ -601,20 +601,15 @@ export function MobileConnectDelegationSection({
               }
               onPress={async () => {
                 setBusyId(ref.environmentId);
-                try {
-                  if (
-                    !(await peerLinkEnvironment.retryRevocation(
-                      appAtomRegistry,
-                      computer.environmentId,
-                      ref,
-                    ))
-                  )
-                    Dialog.alert(
-                      gt`Could not turn off agent delegation`,
-                      gt`Make sure both computers are online and try again.`,
-                    );
-                } finally {
-                  setBusyId(null);
+                const confirmed = await peerLinkEnvironment
+                  .retryRevocation(appAtomRegistry, computer.environmentId, ref)
+                  .catch(() => false)
+                  .finally(() => setBusyId(null));
+                if (!confirmed) {
+                  Dialog.alert(
+                    gt`Could not turn off agent delegation`,
+                    gt`Make sure both computers are online and try again.`,
+                  );
                 }
               }}
             />

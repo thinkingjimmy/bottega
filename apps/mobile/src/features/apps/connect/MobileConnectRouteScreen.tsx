@@ -332,11 +332,12 @@ function ConfiguredMobileConnectRouteScreen() {
         };
       },
     );
+    const login = computer.discovered?.environment.connectLogin;
     try {
       const remaining = await connectRevocations.start({
         userId,
         target: {
-          ...computer.discovered?.environment.connectLogin,
+          ...login,
           environmentId: computer.environmentId,
         },
         removeLink: computer.relayManaged,

@@ -8,6 +8,8 @@ import {
 } from "@t3tools/contracts/auth";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { EnvironmentHttpApi } from "@t3tools/contracts/environmentHttp";
+// bottega: Use the same opaque identifier that the relay signs on a new login.
+import { connectSignInId } from "@t3tools/shared/bottega/connectSignIn";
 import { expect, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -1025,14 +1027,15 @@ it.live(
             }
 
             // bottega: Retrying a completed sign-out must not revoke a later login on the same key.
+            const nextLogin = connectSignInId("signin-phone-2");
             const again = yield* hostB.getAuth().issueConnectCredential({
-              relay: { userId: "user_linked_1", signInId: "signin-phone-2" },
+              relay: { userId: "user_linked_1", signInId: nextLogin },
               proofKeyThumbprint: phoneKey.thumbprint,
               requireApproval: false,
             });
             const login = yield* Effect.promise(() =>
               hostB.handler(
-                postToken(again.credential, phoneKey, { signInId: "signin-phone-2" }),
+                postToken(again.credential, phoneKey, { signInId: nextLogin }),
                 requestContext,
               ),
             );

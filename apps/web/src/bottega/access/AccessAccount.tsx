@@ -624,25 +624,21 @@ function ConfiguredSharingAccount({
     prepareAccountChange(false);
     setOAuthBusy(false);
     setMutating(true);
-    try {
-      const target = unlink && cloud.linked && environmentId ? environmentId : undefined;
-      return await signOutAccount(
-        m,
-        async () => {
-          if (target) {
-            const result = await unlinkLocal({
-              target: { environmentId: target },
-              clerkToken: null,
-            });
-            if (result._tag !== "Success") throw new Error("Could not remove the local link.");
-          }
-          await clerk.signOut();
-        },
-        target,
-      );
-    } finally {
-      setMutating(false);
-    }
+    const target = unlink && cloud.linked && environmentId ? environmentId : undefined;
+    return signOutAccount(
+      m,
+      async () => {
+        if (target) {
+          const result = await unlinkLocal({
+            target: { environmentId: target },
+            clerkToken: null,
+          });
+          if (result._tag !== "Success") throw new Error("Could not remove the local link.");
+        }
+        await clerk.signOut();
+      },
+      target,
+    ).finally(() => setMutating(false));
   };
   const signOut = () => endAccount(true);
   const signOutClient = () => endAccount(false);
