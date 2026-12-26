@@ -1,3 +1,5 @@
+// bottega: retry the same retired session on the actual issuer.
+import { revokeRetiredPeerSession } from "../bottega/revokeRetiredPeerSession.ts";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import type { ExecutionEnvironmentDescriptor } from "@t3tools/contracts/environment";
 import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
@@ -178,11 +180,34 @@ it.effect("links with a pairing code, and the peer holds its agents to the limit
       const other = yield* serveApart(descriptorOf("environment-other", "Other"));
       const relink = yield* b.auth.issuePairingCredential({ access: "auto", purpose: "peer-link" });
       yield* a.links.link({ url: b.url, pairingCode: relink.credential, access: "auto" });
+      // bottega: a failed revoke keeps only the issuer's original session id.
+      const oldSession = (yield* linkedSessions(b))[0]!.sessionId;
       yield* a.sql`UPDATE peer_environment_links SET urls_json = ${JSON.stringify([other.url])}`;
       expect(yield* a.links.unlink(box.environmentId)).toEqual({
         removed: true,
         endedThere: false,
       });
+      expect(yield* a.links.pendingRevocations).toEqual([
+        { environmentId: box.environmentId, sessionId: oldSession },
+      ]);
+      const replacement = yield* b.auth.issuePairingCredential({
+        access: "read-only",
+        purpose: "peer-link",
+      });
+      yield* a.links.link({ url: b.url, pairingCode: replacement.credential, access: "read-only" });
+      expect(yield* linkedSessions(b)).toHaveLength(2);
+      const ref = { environmentId: laptop.environmentId, sessionId: oldSession };
+      expect(
+        yield* revokeRetiredPeerSession(b.auth, { ...ref, environmentId: box.environmentId }),
+      ).toBe(false);
+      expect(yield* linkedSessions(b)).toHaveLength(2);
+      expect(yield* revokeRetiredPeerSession(b.auth, ref)).toBe(true);
+      expect(yield* revokeRetiredPeerSession(b.auth, ref)).toBe(true);
+      yield* a.links.confirmRevocation({ environmentId: box.environmentId, sessionId: oldSession });
+      yield* a.links.confirmRevocation({ environmentId: box.environmentId, sessionId: oldSession });
+      expect(yield* a.links.pendingRevocations).toEqual([]);
+      expect(yield* linkedSessions(b)).toHaveLength(1);
+      expect(Option.isSome(yield* a.links.get(box.environmentId))).toBe(true);
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );

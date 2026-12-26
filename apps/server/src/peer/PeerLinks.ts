@@ -13,6 +13,7 @@ import {
   type PeerLinkCreateInput,
   type PeerLinkName,
   type PeerLinkSummary,
+  type PeerRevocation,
   PeerLinkError,
 } from "@t3tools/contracts/peerLink";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
@@ -119,6 +120,9 @@ export class PeerLinks extends Context.Service<
     readonly linkUnlessLinked: (
       input: PeerLinkCreateInput,
     ) => Effect.Effect<{ readonly link: PeerLink; readonly alreadyLinked: boolean }, PeerLinkError>;
+    // bottega: these references never include a credential.
+    readonly pendingRevocations: Effect.Effect<ReadonlyArray<PeerRevocation>, PeerLinkError>;
+    readonly confirmRevocation: (ref: PeerRevocation) => Effect.Effect<void, PeerLinkError>;
     readonly list: Effect.Effect<ReadonlyArray<PeerLinkSummary>, PeerLinkError>;
     /** The unexpired links' names, from what is stored, without asking any peer. */
     readonly names: Effect.Effect<ReadonlyArray<PeerLinkName>, PeerLinkError>;
@@ -148,6 +152,8 @@ export class PeerLinks extends Context.Service<
 >()("bottega/peer/PeerLinks") {}
 
 interface PeerLinkRow {
+  // bottega: older receivers do not identify the issued session.
+  readonly peer_session_id: PeerRevocation["sessionId"] | null;
   readonly environment_id: string;
   readonly secret_name: string;
   readonly label: string;
@@ -343,6 +349,27 @@ const make = Effect.gen(function* () {
       lastError: row.last_error,
     } satisfies PeerLink;
   }, Effect.catch(failStorage));
+
+  // bottega: the migration stages outstanding sessions in the same write as removal.
+  const pendingRevocations = sql<PeerRevocation>`
+    SELECT environment_id AS environmentId, session_id AS sessionId
+    FROM bottega_pending_peer_revocations ORDER BY environment_id, session_id
+  `.pipe(NodeSqliteClient.readOnly, Effect.catch(failStorage));
+  const confirmRevocation: PeerLinks["Service"]["confirmRevocation"] = ({
+    environmentId,
+    sessionId,
+  }) =>
+    sql
+      .withTransaction(
+        Effect.gen(function* () {
+          yield* sql`DELETE FROM bottega_pending_peer_revocations
+       WHERE environment_id=${environmentId} AND session_id=${sessionId}`;
+          yield* sql`UPDATE peer_environment_links SET revocation_error=NULL
+       WHERE environment_id=${environmentId} AND revocation_error IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM bottega_pending_peer_revocations WHERE environment_id=${environmentId})`;
+        }),
+      )
+      .pipe(Effect.catch(failStorage));
 
   const readRows = sql<PeerLinkRow>`
     SELECT * FROM peer_environment_links ORDER BY label, environment_id
@@ -632,14 +659,15 @@ const make = Effect.gen(function* () {
           yield* sql`
           INSERT INTO peer_environment_links (
             environment_id, secret_name, label, urls_json, access, linked_at, expires_at,
-            last_reached_at, last_error, fenced
+            last_reached_at, last_error, fenced, peer_session_id
           ) VALUES (
             ${linked.environmentId}, ${secretName}, ${linked.label}, ${urlsJson}, ${linked.access},
             ${DateTime.formatIso(linked.linkedAt)}, ${DateTime.formatIso(linked.expiresAt)},
-            ${DateTime.formatIso(now)}, NULL, 1
+            ${DateTime.formatIso(now)}, NULL, 1, ${issued.peer_session_id ?? null}
           )
           ON CONFLICT (environment_id) DO UPDATE SET
             secret_name = excluded.secret_name,
+            peer_session_id = excluded.peer_session_id,
             fenced = excluded.fenced,
             label = excluded.label,
             urls_json = excluded.urls_json,
@@ -672,8 +700,6 @@ const make = Effect.gen(function* () {
       const previousLink = yield* toLink(previous.value).pipe(
         Effect.orElseSucceed(() => undefined),
       );
-      const previousExpired =
-        previousLink !== undefined && DateTime.isLessThanOrEqualTo(previousLink.expiresAt, now);
       const revokeUrls = [...new Set([...origins, ...(previousLink?.urls ?? [])])];
       const revokedPrevious = Option.isSome(previousToken)
         ? yield* revokeAtPeerUrls(
@@ -682,7 +708,14 @@ const make = Effect.gen(function* () {
             new TextDecoder().decode(previousToken.value),
           )
         : false;
-      previousRevoked = revokedPrevious || previousExpired;
+      // bottega: local expiry is not proof that a renewed receiver session ended.
+      if (revokedPrevious && previous.value.peer_session_id) {
+        yield* confirmRevocation({
+          environmentId: peer.environmentId,
+          sessionId: previous.value.peer_session_id,
+        });
+      }
+      previousRevoked = revokedPrevious;
       if (!previousRevoked) {
         replacementError = `Previous access session could not be revoked on ${peer.label}.`;
         yield* sql`
@@ -810,9 +843,12 @@ const make = Effect.gen(function* () {
 
   const unlink: PeerLinks["Service"]["unlink"] = Effect.fn("PeerLinks.unlink")(
     function* (environmentId) {
-      const deleted = yield* sql<{ secret_name: string; urls_json: string }>`
+      // bottega: never use the environment id alone to retry an older revocation.
+      const deleted = yield* sql<
+        Pick<PeerLinkRow, "secret_name" | "urls_json" | "peer_session_id">
+      >`
         DELETE FROM peer_environment_links WHERE environment_id = ${environmentId}
-        RETURNING secret_name, urls_json
+        RETURNING secret_name, urls_json, peer_session_id
       `.pipe(Effect.catch(failStorage));
       let endedThere = false;
       for (const row of deleted) {
@@ -834,8 +870,13 @@ const make = Effect.gen(function* () {
             new TextDecoder().decode(token.value),
           );
         }
+        if (endedThere && row.peer_session_id)
+          yield* confirmRevocation({ environmentId, sessionId: row.peer_session_id });
       }
-      return { removed: deleted.length > 0, endedThere };
+      const pending = (yield* pendingRevocations).some(
+        (ref) => ref.environmentId === environmentId,
+      );
+      return { removed: deleted.length > 0, endedThere: endedThere && !pending };
     },
   );
 
@@ -945,6 +986,8 @@ const make = Effect.gen(function* () {
 
   return PeerLinks.of({
     disabled,
+    pendingRevocations,
+    confirmRevocation,
     link,
     linkUnlessLinked,
     list,

@@ -88,6 +88,9 @@ const RPC_AGGREGATES = {
   [WS_METHODS.peerLinksNames]: "peerLinks",
   [WS_METHODS.peerLinksLink]: "peerLinks",
   [WS_METHODS.peerLinksUnlink]: "peerLinks",
+  // bottega: require the same access as unlink.
+  [WS_METHODS.peerLinksRevokeRetired]: "peerLinks",
+  [WS_METHODS.peerLinksConfirmRevocation]: "peerLinks",
   [WS_METHODS.peerLinksAnswerRequest]: "peerLinks",
   [WS_METHODS.peerLinksSubscribeThread]: "peerLinks",
   [WS_METHODS.peerLinksThreadHistoryPage]: "peerLinks",

@@ -51,6 +51,8 @@ import * as Orchestrator from "./orchestration-v2/Orchestrator.ts";
 import { CanRememberProjectApproval } from "./orchestration-v2/CommandPolicy.ts";
 import * as PeerClientPairing from "./peer/PeerClientPairing.ts";
 import * as PeerLinkRequests from "./peer/PeerLinkRequests.ts";
+// bottega: handle retries on the receiver with access:write.
+import { revokeRetiredPeerSession } from "./bottega/revokeRetiredPeerSession.ts";
 import * as PeerLinks from "./peer/PeerLinks.ts";
 import * as PeerThreadRelay from "./peer/PeerThreadRelay.ts";
 import * as ThreadHandoff from "./peer/handoff/ThreadHandoff.ts";
@@ -4258,7 +4260,11 @@ const layerWsRpc = (
           [WS_METHODS.serverGetDatabaseStorage]: () => databaseStorage.status,
           [WS_METHODS.serverReclaimDatabaseSpace]: () => databaseStorage.requestReclaim,
           [WS_METHODS.peerLinksList]: (_input) =>
-            peerLinks.list.pipe(Effect.map((links) => ({ links }))),
+            // bottega: pending sessions outlive their link.
+            Effect.all({ links: peerLinks.list, pendingRevocations: peerLinks.pendingRevocations }),
+          [WS_METHODS.peerLinksRevokeRetired]: (input) =>
+            revokeRetiredPeerSession(serverAuth, input),
+          [WS_METHODS.peerLinksConfirmRevocation]: (input) => peerLinks.confirmRevocation(input),
           [WS_METHODS.peerLinksNames]: (_input) =>
             peerLinks.names.pipe(Effect.map((links) => ({ links }))),
           [WS_METHODS.peerLinksLink]: (input) => peerLinks.link(input),

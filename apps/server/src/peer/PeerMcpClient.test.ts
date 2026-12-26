@@ -58,6 +58,9 @@ const layerFixedPeerLink = (
     PeerLinks.PeerLinks.of({
       link: () => Effect.die("unused"),
       linkUnlessLinked: () => Effect.die("unused"),
+      // bottega: this peer has no pending session references.
+      pendingRevocations: Effect.succeed([]),
+      confirmRevocation: () => Effect.void,
       list: Effect.succeed([]),
       names: Effect.succeed([]),
       get: () => Effect.succeedNone,

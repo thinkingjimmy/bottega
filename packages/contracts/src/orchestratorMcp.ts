@@ -1266,6 +1266,8 @@ export const OrchestratorMcpEnvironmentLinkResult = Schema.Union([
 export type OrchestratorMcpEnvironmentLinkResult = typeof OrchestratorMcpEnvironmentLinkResult.Type;
 
 export const OrchestratorMcpEnvironmentUnlinkInput = Schema.Struct({
+  // bottega: inspecting outstanding work cannot affect a replacement.
+  pendingOnly: Schema.optionalKey(Schema.Boolean),
   environmentId: EnvironmentId.annotate({
     description: "The linked environment to forget, from t3_environment_links.",
   }),
@@ -1274,6 +1276,8 @@ export type OrchestratorMcpEnvironmentUnlinkInput =
   typeof OrchestratorMcpEnvironmentUnlinkInput.Type;
 
 export const OrchestratorMcpEnvironmentUnlinkResult = Schema.Struct({
+  // bottega: never infer a receipt from removal on this computer.
+  pending: Schema.Boolean,
   environmentId: EnvironmentId,
   removed: Schema.Boolean,
   endedThere: Schema.Boolean,

@@ -726,6 +726,8 @@ export const AuthMcpRevokeRequest = Schema.Struct({
 export type AuthMcpRevokeRequest = typeof AuthMcpRevokeRequest.Type;
 
 export const AuthMcpTokenResult = Schema.Struct({
+  // bottega: identify a retired peer grant without retaining its bearer.
+  peer_session_id: Schema.optionalKey(AuthSessionId),
   access_token: Schema.String,
   token_type: Schema.Literal("Bearer"),
   expires_in: Schema.Number,

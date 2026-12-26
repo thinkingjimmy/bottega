@@ -5,7 +5,11 @@ import {
   linkOriginIsFenced,
   type OrchestrationV2ThreadShell,
 } from "@t3tools/contracts/orchestrationV2";
-import type { PeerLinkSummary, PeerLinkThreadInput } from "@t3tools/contracts/peerLink";
+import type {
+  PeerRevocation,
+  PeerLinkSummary,
+  PeerLinkThreadInput,
+} from "@t3tools/contracts/peerLink";
 import { WS_METHODS } from "@t3tools/contracts/rpc";
 import type { ServerConfig } from "@t3tools/contracts/server";
 import * as DateTime from "effect/DateTime";
@@ -34,6 +38,7 @@ import {
   createEnvironmentRpcCommand,
   createEnvironmentRpcQueryAtomFamily,
   followStreamInEnvironment,
+  runAtomCommand,
 } from "./runtime.ts";
 
 /** The environment a client reads through, and the linked environment's thread it reads. */
@@ -119,6 +124,16 @@ export function createPeerLinkEnvironmentAtoms<R, E>(
       (refresh) => refresh(stream),
     ).pipe(Atom.setIdleTTL(0), Atom.withLabel(`environment-data:peer-links:thread-view:${key}`));
   });
+  // bottega: separate calls keep a late receipt from being interpreted as another unlink.
+  const revokeRetired = createEnvironmentRpcCommand(runtime, {
+    label: "environment-data:peer-links:revoke-retired",
+    tag: WS_METHODS.peerLinksRevokeRetired,
+  });
+  const confirmRevocation = createEnvironmentRpcCommand(runtime, {
+    label: "environment-data:peer-links:confirm-revocation",
+    tag: WS_METHODS.peerLinksConfirmRevocation,
+    onSuccess: ({ environmentId }, registry) => refreshLinks(registry, environmentId),
+  });
   return {
     list,
     names,
@@ -149,6 +164,31 @@ export function createPeerLinkEnvironmentAtoms<R, E>(
       label: "environment-data:peer-links:link-in-batch",
       tag: WS_METHODS.peerLinksLink,
     }),
+    // bottega: both sides independently require access:write.
+    retryRevocation: async (
+      registry: AtomRegistry.AtomRegistry,
+      source: EnvironmentId,
+      ref: PeerRevocation,
+    ) => {
+      const result = await runAtomCommand(
+        registry,
+        revokeRetired,
+        {
+          environmentId: ref.environmentId,
+          input: { environmentId: source, sessionId: ref.sessionId },
+        },
+        { reportFailure: false },
+      );
+      if (!AsyncResult.isSuccess(result) || !result.value) return false;
+      return AsyncResult.isSuccess(
+        await runAtomCommand(
+          registry,
+          confirmRevocation,
+          { environmentId: source, input: ref },
+          { reportFailure: false },
+        ),
+      );
+    },
     unlink: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:peer-links:unlink",
       tag: WS_METHODS.peerLinksUnlink,

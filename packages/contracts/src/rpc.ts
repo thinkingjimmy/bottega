@@ -36,6 +36,7 @@ import {
   PeerLinkCreateInput,
   PeerLinkError,
   PeerLinkName,
+  PeerRevocation,
   PeerLinkRemoveInput,
   PeerLinkRemoveResult,
   PeerLinkRequestAnswerInput,
@@ -787,6 +788,9 @@ export const WS_METHODS = {
   threadHandoffAdopt: "threadHandoff.adopt",
   peerLinksLink: "peerLinks.link",
   peerLinksUnlink: "peerLinks.unlink",
+  // bottega: older servers must never interpret a delayed receipt as an unlink.
+  peerLinksRevokeRetired: "peerLinks.revokeRetired",
+  peerLinksConfirmRevocation: "peerLinks.confirmRevocation",
   peerLinksAnswerRequest: "peerLinks.answerRequest",
   peerLinksSubscribeThread: "peerLinks.subscribeThread",
   peerLinksThreadHistoryPage: "peerLinks.threadHistoryPage",
@@ -1245,7 +1249,11 @@ const WsServerReclaimDatabaseSpaceRpc = Rpc.make(WS_METHODS.serverReclaimDatabas
 
 const WsPeerLinksListRpc = Rpc.make(WS_METHODS.peerLinksList, {
   payload: Schema.Struct({}),
-  success: Schema.Struct({ links: Schema.Array(PeerLinkSummary) }),
+  // bottega: show unconfirmed grants even after the original row is gone.
+  success: Schema.Struct({
+    links: Schema.Array(PeerLinkSummary),
+    pendingRevocations: Schema.optionalKey(Schema.Array(PeerRevocation)),
+  }),
   error: Schema.Union([PeerLinkError, EnvironmentAuthorizationError]),
 });
 
@@ -1259,6 +1267,18 @@ const WsPeerLinksNamesRpc = Rpc.make(WS_METHODS.peerLinksNames, {
 const WsPeerLinksLinkRpc = Rpc.make(WS_METHODS.peerLinksLink, {
   payload: PeerLinkCreateInput,
   success: PeerLink,
+  error: Schema.Union([PeerLinkError, EnvironmentAuthorizationError]),
+});
+
+// bottega: this operation only retires an exact outstanding reference.
+const WsPeerLinksRevokeRetiredRpc = Rpc.make(WS_METHODS.peerLinksRevokeRetired, {
+  payload: PeerRevocation,
+  success: Schema.Boolean,
+  error: Schema.Union([PeerLinkError, EnvironmentAuthorizationError]),
+});
+const WsPeerLinksConfirmRevocationRpc = Rpc.make(WS_METHODS.peerLinksConfirmRevocation, {
+  payload: PeerRevocation,
+  success: Schema.Void,
   error: Schema.Union([PeerLinkError, EnvironmentAuthorizationError]),
 });
 
@@ -3397,6 +3417,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsThreadHandoffAdoptRpc,
   WsPeerLinksLinkRpc,
   WsPeerLinksUnlinkRpc,
+  WsPeerLinksRevokeRetiredRpc,
+  WsPeerLinksConfirmRevocationRpc,
   WsPeerLinksAnswerRequestRpc,
   WsPeerLinksSubscribeThreadRpc,
   WsPeerLinksThreadHistoryPageRpc,
