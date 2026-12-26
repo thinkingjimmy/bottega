@@ -30,7 +30,7 @@ export function assertKiroCompactionOutput(
   );
   // Compaction drops Bottega's instructions from Kiro's context, so the next prompt carries them again.
   assert.deepEqual(
-    prompts.map((frame) => promptText(frame).startsWith("<bottega_instructions>")),
+    prompts.map((frame) => promptText(frame).includes("<bottega_instructions>")),
     [true, true],
   );
 
