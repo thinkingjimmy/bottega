@@ -174,8 +174,9 @@ describe("Spec: Authenticated Environment HTTP Requests", () => {
       { direct: true, failure: { dpopFailureReason: "key_mismatch" }, retry: false },
       { direct: true, failure: { reason: "missing_credential" }, retry: false },
       { direct: true, failure: { credentialFailureReason: "session_expired" }, retry: true },
-      { direct: false, failure: { credentialFailureReason: "session_revoked" }, retry: true },
       { direct: false, failure: { dpopFailureReason: "key_mismatch" }, retry: true },
+      // bottega: A revoked Connect session ends the grant and must not trigger another bootstrap.
+      { direct: false, failure: { credentialFailureReason: "session_revoked" }, retry: false },
     ] as const;
 
     return Story.make({
@@ -213,8 +214,9 @@ describe("Spec: Authenticated Environment HTTP Requests", () => {
           retry ? HttpAuth.expectSuccess(SHELL) : HttpAuth.expectFailure(rejection),
           HttpAuth.expectLastCall({
             requestCount: retry ? 2 : 1,
-            relayConnects: direct ? 0 : 1,
-            tokenExchanges: direct ? (retry ? 1 : 0) : 1,
+            // bottega: Revocation also suppresses the relay retry for learned routes.
+            relayConnects: !direct && retry ? 1 : 0,
+            tokenExchanges: retry ? 1 : 0,
             freshDpopTokenOnRetry: retry,
           }),
         ];

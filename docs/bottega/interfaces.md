@@ -780,6 +780,8 @@ After a complete relay check, the host includes `connect_checked_at` in the Conn
 
 `WS_METHODS.subscribeConnectChecks` takes `{}` and streams `{ checkedAt: string }` for the authenticated Connect session. It replays the latest complete check before streaming later checks, including checks with no revocations. A newer time lets the client try renewal. It does not extend the session.
 
+The client stores the sign-in id, verified HTTPS tunnel origin, check time and optional cap with the Connect DPoP token. Its deadline starts when the request leaves. A learned address can exchange a relay bootstrap after its own identity check. It cannot verify a tunnel. The `connect-lan-renewal` switch only controls whether a learned route can renew through that verified tunnel on a host that reports a check time. A capped token remains subject to its deadline with either switch setting. The platform compares the original credential with the catalog entry on every write and removal, so a late reply cannot replace a newer sign-in.
+
 新增的方法加在 `<repo>/packages/contracts/src/rpc.ts` 的 `WS_METHODS`，处理函数加在 `<repo>/apps/server/src/ws.ts`。类型定义放在新文件 `<repo>/packages/contracts/src/bottega.ts`。
 
 | 方法名                                    | 输入                                                                    | 输出                                 | 说明                                                                    |

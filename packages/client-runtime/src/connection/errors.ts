@@ -331,6 +331,15 @@ export function mapRemoteEnvironmentError(
   const unreachableHop = connectionMethod === "relay" ? "tunnel" : "server";
   const via = connectionMethod === "relay" ? "relay" : "direct";
   switch (error._tag) {
+    // bottega: Preserve the credential while the host waits for a complete check.
+    case "EnvironmentConnectCheckPendingError":
+      return new ConnectionTransientError({
+        reason: "remote-unavailable",
+        ...translatableDetail(msg("The environment could not authorize the connection.")),
+        hop: "server",
+        via,
+        httpStatus: 503,
+      });
     case "EnvironmentAuthInvalidError":
       return mapEnvironmentAuthInvalidError(error, via, false);
     case "EnvironmentScopeRequiredError":

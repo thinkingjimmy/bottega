@@ -279,6 +279,8 @@ export function layerWithOptions(options: ConnectionLayerOptions) {
           ? { directDpopWebSocketHeaders: true }
           : {}),
         ...(options.connectDirectRenewal === true ? { connectDirectRenewal: true } : {}),
+        // bottega: The host must also advertise a completed revocation check for this login.
+        connectLanRenewal: !isHidden("connect-lan-renewal") && options.connectLanRenewal !== false,
       }),
     ),
   );
