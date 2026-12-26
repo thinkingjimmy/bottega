@@ -154,7 +154,7 @@ describe("followMatrixRow with duplicate text generators", () => {
     expect(staggeredRename2.page.name).toBe("Work");
 
     // Staggered removal: env-1 deletes openai first (transiently merging env-1:openai-2 with env-2:openai),
-    // then env-2 deletes openai. Must never adopt env-1:openai-2 or stay open on openai-2.
+    // then env-2 deletes openai. Returned row must exclude foreign env-1:openai-2 even mid-removal.
     const staggeredRemove1 = followMatrixRow(
       buildTextGeneratorRows([
         env("env-1", { "openai-2": openai }),
@@ -162,6 +162,11 @@ describe("followMatrixRow with duplicate text generators", () => {
       ]),
       opened.page,
     );
+    expect(
+      staggeredRemove1.row?.cells.map((cell) => `${cell.environment.environmentId}:${cell.id}`),
+    ).toEqual(["env-2:openai"]);
+    expect([...(staggeredRemove1.row?.added ?? [])]).toEqual(["env-2"]);
+    expect(staggeredRemove1.row?.states.has(EnvironmentId.make("env-1"))).toBe(false);
     expect(staggeredRemove1.page.places).toEqual(["env-1:openai", "env-2:openai"]);
 
     const staggeredRemove2 = followMatrixRow(
@@ -172,5 +177,49 @@ describe("followMatrixRow with duplicate text generators", () => {
       staggeredRemove1.page,
     );
     expect(staggeredRemove2.row).toBeUndefined();
+  });
+
+  it("prefers the clean renamed row over a mixed sibling row when one of three environments renames first", () => {
+    const openai = {
+      kind: "openaiCompatible" as const,
+      baseUrl: "https://api.openai.com/v1",
+      apiKey: "",
+      enabled: true,
+    };
+    const initialRows = buildTextGeneratorRows([
+      env("env-1", { openai, "openai-2": openai }),
+      env("env-2", { openai, "openai-2": openai }),
+      env("env-3", { openai, "openai-2": openai }),
+    ]);
+    const first = initialRows.find((row) => row.cells.every((cell) => cell.id === "openai"))!;
+    const opened = followMatrixRow(initialRows, matrixPage(first.key));
+
+    // Only env-1 has landed its rename: Work has [env-1:openai] (clean), while OpenAI:1 has
+    // [env-1:openai-2, env-2:openai, env-3:openai] (mixed with foreign sibling env-1:openai-2).
+    const afterFirstRename = followMatrixRow(
+      buildTextGeneratorRows([
+        env("env-1", { openai: { ...openai, label: "Work" }, "openai-2": openai }),
+        env("env-2", { openai, "openai-2": openai }),
+        env("env-3", { openai, "openai-2": openai }),
+      ]),
+      opened.page,
+    );
+    expect(
+      afterFirstRename.row?.cells.map((cell) => `${cell.environment.environmentId}:${cell.id}`),
+    ).toEqual(["env-1:openai"]);
+    expect(afterFirstRename.page.name).toBe("Work");
+    expect(afterFirstRename.page.places).toEqual(["env-1:openai", "env-2:openai", "env-3:openai"]);
+
+    const afterAllRenames = followMatrixRow(
+      buildTextGeneratorRows([
+        env("env-1", { openai: { ...openai, label: "Work" }, "openai-2": openai }),
+        env("env-2", { openai: { ...openai, label: "Work" }, "openai-2": openai }),
+        env("env-3", { openai: { ...openai, label: "Work" }, "openai-2": openai }),
+      ]),
+      afterFirstRename.page,
+    );
+    expect(
+      afterAllRenames.row?.cells.map((cell) => `${cell.environment.environmentId}:${cell.id}`),
+    ).toEqual(["env-1:openai", "env-2:openai", "env-3:openai"]);
   });
 });

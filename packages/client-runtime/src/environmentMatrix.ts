@@ -111,11 +111,12 @@ export function followMatrixRow<
 ): { readonly row: Row | undefined; readonly page: MatrixPage } {
   const placeOf = ({ environment, id }: Row["cells"][number]) =>
     `${environment.environmentId}:${id}`;
-  // bottega: Preserve the original environment:id identities across staggered updates, and prefer
-  // rows with the most remembered cells and fewest foreign cells so siblings never hijack the page.
+  // bottega: Preserve original environment:id identities across staggered updates, prefer clean
+  // (foreign-free) rows over transiently mixed rows, and strip foreign sibling cells from the selection.
   let row: Row | undefined;
   if (page.places.length > 0) {
     const remembered = new Set(page.places);
+    let bestClean = false;
     let bestMatched = 0;
     let bestForeign = Number.POSITIVE_INFINITY;
     for (const candidate of rows) {
@@ -125,11 +126,33 @@ export function followMatrixRow<
       }
       if (matched === 0) continue;
       const foreign = candidate.cells.length - matched;
-      if (matched > bestMatched || (matched === bestMatched && foreign < bestForeign)) {
+      const clean = foreign === 0;
+      if (
+        (clean && !bestClean) ||
+        (clean === bestClean &&
+          (matched > bestMatched || (matched === bestMatched && foreign < bestForeign)))
+      ) {
         row = candidate;
+        bestClean = clean;
         bestMatched = matched;
         bestForeign = foreign;
       }
+    }
+    if (row !== undefined && !bestClean) {
+      const keptCells = row.cells.filter((cell) => remembered.has(placeOf(cell)));
+      const droppedEnvs = new Set(
+        row.cells
+          .filter((cell) => !remembered.has(placeOf(cell)))
+          .map(({ environment }) => environment.environmentId),
+      );
+      row = {
+        ...row,
+        cells: keptCells,
+        added: new Set(keptCells.map(({ environment }) => environment.environmentId)),
+        states: new Map(
+          [...row.states].filter(([environmentId]) => !droppedEnvs.has(environmentId)),
+        ),
+      };
     }
   } else {
     row = rows.find(({ key }) => key === page.key);
