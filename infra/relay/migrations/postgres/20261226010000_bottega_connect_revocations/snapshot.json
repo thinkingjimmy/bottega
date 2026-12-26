@@ -1,0 +1,349 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "c7b92147-ba38-4617-af5b-946c49856631",
+  "prevIds": ["d6bfc09f-e879-4d70-8adc-6969ed1bfa7f", "482f7678-5484-48f2-a962-973c98dfe62f"],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "bottega_connect_revocation_hosts"],
+      "writes": [
+        "s|tbl|public.bottega_connect_revocation_hosts",
+        "n|tbl|public.bottega_connect_revocation_hosts",
+        "e|tbl|public.bottega_connect_revocation_hosts",
+        "n|rel|public.bottega_connect_revocation_hosts",
+        "n|type|public.bottega_connect_revocation_hosts",
+        "n|rel|public.bottega_connect_revocation_hosts_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "bottega_connect_revocations"],
+      "writes": [
+        "s|tbl|public.bottega_connect_revocations",
+        "n|tbl|public.bottega_connect_revocations",
+        "e|tbl|public.bottega_connect_revocations",
+        "n|rel|public.bottega_connect_revocations",
+        "n|type|public.bottega_connect_revocations",
+        "n|rel|public.bottega_connect_revocations_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bottega_connect_revocation_hosts",
+        "bottega_revocations_for_host"
+      ],
+      "writes": [
+        "s|idx|public.bottega_revocations_for_host",
+        "n|idx|public.bottega_revocations_for_host",
+        "e|idx|public.bottega_revocations_for_host",
+        "n|rel|public.bottega_revocations_for_host"
+      ],
+      "reads": [
+        "n|tbl|public.bottega_connect_revocation_hosts",
+        "n|sch|public",
+        "n|col|public.bottega_connect_revocation_hosts.user_id",
+        "n|col|public.bottega_connect_revocation_hosts.environment_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bottega_connect_revocations",
+        "bottega_revoked_login"
+      ],
+      "writes": [
+        "s|idx|public.bottega_revoked_login",
+        "n|idx|public.bottega_revoked_login",
+        "e|idx|public.bottega_revoked_login",
+        "n|rel|public.bottega_revoked_login"
+      ],
+      "reads": [
+        "n|tbl|public.bottega_connect_revocations",
+        "n|sch|public",
+        "n|col|public.bottega_connect_revocations.user_id",
+        "n|col|public.bottega_connect_revocations.proof_key_thumbprint",
+        "n|col|public.bottega_connect_revocations.sign_in_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "bottega_connect_revocation_hosts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "bottega_connect_revocations",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bottega_connect_revocation_hosts",
+        "name": "user_id",
+        "type": "varchar(191)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bottega_connect_revocation_hosts",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bottega_connect_revocation_hosts",
+        "name": "environment_id",
+        "type": "varchar(191)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bottega_connect_revocation_hosts",
+        "name": "host_key",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bottega_connect_revocation_hosts",
+        "name": "failed",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bottega_connect_revocations",
+        "name": "user_id",
+        "type": "varchar(191)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bottega_connect_revocations",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bottega_connect_revocations",
+        "name": "sign_in_id",
+        "type": "varchar(191)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bottega_connect_revocations",
+        "name": "proof_key_thumbprint",
+        "type": "varchar(191)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bottega_connect_revocations",
+        "name": "target_environment_id",
+        "type": "varchar(191)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bottega_connect_revocation_hosts",
+        "name": "bottega_revocations_for_host",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "environment_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bottega_connect_revocations",
+        "name": "bottega_revoked_login",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "proof_key_thumbprint",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "sign_in_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bottega_connect_revocation_hosts",
+        "name": "bottega_connect_revocation_hosts_pkey",
+        "columns": ["user_id", "version", "environment_id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bottega_connect_revocations",
+        "name": "bottega_connect_revocations_pkey",
+        "columns": ["user_id", "version"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

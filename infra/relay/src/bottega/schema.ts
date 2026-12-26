@@ -1,6 +1,6 @@
 /**
  * [INPUT]: drizzle-orm's Postgres table builders and the inherited relay schema.
- * [OUTPUT]: The relay's whole schema for migration generation: the inherited tables re-exported, plus Bottega's own tables (remote control reservations and swaps, and what the relay keeps for billing: an account's state, the deletions to tell, the computers a purchase was started on, the computers that wait for a plan notice, and where the plan pass goes on).
+ * [OUTPUT]: The relay's whole schema for migration generation: the inherited tables re-exported, plus Bottega's own tables (login revocations, remote control reservations and swaps, and what the relay keeps for billing: an account's state, the deletions to tell, the computers a purchase was started on, the computers that wait for a plan notice, and where the plan pass goes on).
  * [POS]: Bottega-owned relay tables. db.ts names this file as the drizzle schema, so persistence/schema.ts stays as upstream wrote it.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -17,6 +17,7 @@ import {
 
 // drizzle-kit reads one module: every table it does not find here is dropped by the next migration.
 export * from "../persistence/schema.ts";
+export * from "./revocationSchema.ts";
 
 // A computer's place to turn remote control on at sign-in. It is not a tunnel allocation and
 // does not count as "on": it only keeps the account's other sign-ins from turning on while this
