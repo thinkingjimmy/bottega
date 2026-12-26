@@ -8340,7 +8340,6 @@
   "4d6f7abb7c73b034": "Pila",
   "4d7b4ca0905606d4": [["kind"], ", ", ["label"], ", ", ["title"]],
   "4d836caee93982be": "Elige el ordenador que conservas",
-  "4d88bf4222a02fd6": "¿Quitar esta imagen del mensaje?\nSe menciona en tu texto; al quitarla también se quitan todas las referencias.",
   "4d8e39af5dac3ee2": "Todos los idiomas",
   "4d8fc9313e363b2d": "Abre un hilo en su propia ventana desde el menú de su título o con clic derecho.",
   "4d9fd9a664938601": "Etiqueta y resume las issues abiertas desde ayer.",
@@ -23528,11 +23527,6 @@
   "d9e1765307098ba6": "Iniciado",
   "d9f3b43b0caae8f3": "No se pudo contactar con el servidor",
   "d9f4dc4452ea2a59": "Aquí no se puede copiar al portapapeles. Copia manualmente este código en otro cliente.",
-  "d9f5bf8eeef91a04": [
-    "¿Quitar ",
-    ["name"],
-    " del mensaje?\nSe menciona en tu texto; al quitarlo también se quitan todas las referencias."
-  ],
   "d9f6965d342cec70": "Versión de la app",
   "d9fb5f81e4193e31": "No enviado",
   "da04a8c9957bbcaa": "servidor",

@@ -8389,7 +8389,6 @@
   "4d6f7abb7c73b034": "Pile",
   "4d7b4ca0905606d4": [["kind"], ", ", ["label"], ", ", ["title"]],
   "4d836caee93982be": "Choisissez l’ordinateur à garder",
-  "4d88bf4222a02fd6": "Retirer cette image du message ?\nElle est référencée dans votre texte ; la retirer supprime aussi toutes ses références.",
   "4d8e39af5dac3ee2": "Toutes les langues",
   "4d8fc9313e363b2d": "Ouvrez un fil dans sa propre fenêtre, depuis le menu de son titre ou par un clic droit.",
   "4d9fd9a664938601": "Étiqueter et résumer les issues ouvertes depuis hier.",
@@ -23654,11 +23653,6 @@
   "d9e1765307098ba6": "Démarré",
   "d9f3b43b0caae8f3": "Impossible de joindre le serveur",
   "d9f4dc4452ea2a59": "La copie dans le presse-papiers n’est pas disponible ici. Copiez manuellement ce code dans un autre client.",
-  "d9f5bf8eeef91a04": [
-    "Retirer ",
-    ["name"],
-    " du message ?\nIl est référencé dans votre texte ; le retirer supprime aussi toutes ses références."
-  ],
   "d9f6965d342cec70": "Version de l’app",
   "d9fb5f81e4193e31": "Non envoyé",
   "da04a8c9957bbcaa": "serveur",
