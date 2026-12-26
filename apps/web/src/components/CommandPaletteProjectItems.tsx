@@ -115,6 +115,8 @@ export function buildNewThreadInProjectItems(
     readonly isScratch: (project: Project) => boolean;
     readonly currentProjectKey: string | null;
     readonly noProject: Pick<CommandPaletteActionItem, "title" | "shortcutCommand" | "run"> | null;
+    // bottega: Move targets list each checkout separately, so sibling paths stay out of search terms.
+    readonly searchTargetOnly?: boolean;
   },
 ): CommandPaletteActionItem[] {
   const entries = input.entries.map((entry) => ({
@@ -130,11 +132,13 @@ export function buildNewThreadInProjectItems(
     searchTerms: (project) => {
       const group = input.projectGroupByTargetKey.get(`${project.environmentId}:${project.id}`);
       const location = input.locationByEnvironmentId.get(project.environmentId);
+      // bottega: Keep sibling checkout paths out of individual move-target search terms.
+      const members = input.searchTargetOnly ? [] : (group?.memberProjects ?? []);
       return [
-        ...(group?.memberProjects.flatMap((member) => {
+        ...members.flatMap((member) => {
           const pathTerm = projectSearchPathTerm(member.workspaceRoot);
           return pathTerm ? [member.title, pathTerm] : [member.title];
-        }) ?? []),
+        }),
         ...(location ? [location.label] : []),
       ];
     },

@@ -13,6 +13,9 @@ import {
   reduceCommandPaletteSearchState,
   type CommandPaletteUiState,
 } from "./CommandPalette.logic";
+// bottega: Verify move-target project rows keep sibling checkout paths out of search terms.
+import { buildNewThreadInProjectItems } from "./CommandPaletteProjectItems";
+import type { SidebarProjectSnapshot } from "../sidebarProjectGrouping";
 
 describe("reduceCommandPaletteUiState", () => {
   it("starts a new session when a shortcut replaces the active mode", () => {
@@ -413,5 +416,92 @@ describe("command palette search return", () => {
     state = reduceCommandPaletteSearchState(state, { type: "back" });
     expect(state.query).toBe(">new thread");
     expect(state.views).toHaveLength(0);
+  });
+});
+
+// bottega: Regression test for grouped checkouts in ThreadProjectPicker vs New Thread.
+describe("buildNewThreadInProjectItems grouped checkout search", () => {
+  const makeProject = (id: string, workspaceRoot: string) => ({
+    environmentId: LOCAL_ENVIRONMENT_ID,
+    id: ProjectId.make(id),
+    title: "repo",
+    workspaceRoot,
+    repositoryIdentity: null,
+    defaultModelSelection: null,
+    scripts: [],
+    createdAt: "2026-07-01T00:00:00.000Z",
+    updatedAt: "2026-07-01T00:00:00.000Z",
+  });
+
+  it("matches only the checkout with the searched path when searchTargetOnly is set", () => {
+    const primary = makeProject("primary", "/work/repo");
+    const release = makeProject("release", "/work/release-checkout");
+    const group = {
+      projectKey: "repo",
+      displayName: "repo",
+      pinned: false,
+      archived: false,
+      memberProjects: [
+        { ...primary, environmentLabel: "Local" },
+        { ...release, environmentLabel: "Local" },
+      ],
+    } as unknown as SidebarProjectSnapshot;
+    const projectGroupByTargetKey = new Map([
+      [`${primary.environmentId}:${primary.id}`, group],
+      [`${release.environmentId}:${release.id}`, group],
+    ]);
+    const locationByEnvironmentId = new Map([
+      [
+        LOCAL_ENVIRONMENT_ID,
+        { kind: "local" as const, label: "Local", machine: "laptop" as const },
+      ],
+    ]);
+
+    const moveItems = buildNewThreadInProjectItems({
+      entries: [primary, release].map((targetProject) => ({
+        group: { displayName: targetProject.title, pinned: false },
+        targetProject,
+        isPreferred: false,
+      })),
+      isScratch: () => false,
+      currentProjectKey: null,
+      projectGroupByTargetKey,
+      locationByEnvironmentId,
+      runProject: async () => undefined,
+      noProject: null,
+      searchTargetOnly: true,
+    });
+    const moveMatches = filterCommandPaletteGroups({
+      activeGroups: [{ value: "projects", label: "Projects", items: moveItems }],
+      query: "release-checkout",
+      isInSubmenu: true,
+      projectSearchItems: [],
+      threadSearchItems: [],
+    }).flatMap((g) => g.items.map((item) => item.value));
+    expect(moveMatches).toEqual([`new-thread-in:${LOCAL_ENVIRONMENT_ID}:${release.id}`]);
+
+    const newThreadItems = buildNewThreadInProjectItems({
+      entries: [
+        {
+          group: { displayName: "repo", pinned: false },
+          targetProject: primary,
+          isPreferred: false,
+        },
+      ],
+      isScratch: () => false,
+      currentProjectKey: null,
+      projectGroupByTargetKey,
+      locationByEnvironmentId,
+      runProject: async () => undefined,
+      noProject: null,
+    });
+    const newThreadMatches = filterCommandPaletteGroups({
+      activeGroups: [{ value: "projects", label: "Projects", items: newThreadItems }],
+      query: "release-checkout",
+      isInSubmenu: true,
+      projectSearchItems: [],
+      threadSearchItems: [],
+    }).flatMap((g) => g.items.map((item) => item.value));
+    expect(newThreadMatches).toEqual([`new-thread-in:${LOCAL_ENVIRONMENT_ID}:${primary.id}`]);
   });
 });

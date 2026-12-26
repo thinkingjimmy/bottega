@@ -11,11 +11,13 @@ import { projectHasReadyProvider, resolveNewThreadProject } from "./newThreadPro
 import {
   buildProjectGroups,
   derivePhysicalProjectKey,
+  // bottega: Cover move-thread target filtering and pinned-first ordering.
   isMoveThreadTarget,
   isRepositoryRootProject,
   isSubfolderOfRepositoryGroup,
   resolveGroupDefaultProject,
   resolveScratchProjectScopeKey,
+  // bottega: Cover move-thread target filtering and pinned-first ordering.
   sortProjectsByGroupOrder,
   type ProjectGroupingSettings,
 } from "./projectGrouping.ts";
@@ -604,6 +606,7 @@ describe("project pins and archives", () => {
     expect(group({ ...local, archivedAt: at }, { ...other, archivedAt: at }).archived).toBe(true);
   });
 
+  // bottega: Cover move-thread target filtering and pinned-first ordering.
   it("filters and orders move-thread targets with pinned projects before unpinned order", () => {
     const current = makeProject("current", "/work/current", { repositoryIdentity: null });
     const recent = makeProject("recent", "/work/recent", { repositoryIdentity: null });

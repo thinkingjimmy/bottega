@@ -101,6 +101,8 @@ export function ThreadProjectPicker(props: {
     },
     runProject: (project) => moveTo(project.id),
     noProject: current?.isScratch ? null : { title: gt`No project`, run: () => moveTo(null) },
+    // bottega: Each grouped checkout is its own move row, so search only its own title and path.
+    searchTargetOnly: true,
   });
   // Enter confirms a drop, so the project it landed on leads.
   const droppedOnFirst = (item: CommandPaletteActionItem) =>
