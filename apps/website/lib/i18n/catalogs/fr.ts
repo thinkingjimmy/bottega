@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the English baseline and CatalogShape parity type
- * [OUTPUT]: Exports the complete French website catalog, including the illustrated Features menu
+ * [OUTPUT]: Exports the complete French website catalog, including interactive design comparisons
  * [POS]: French translation of every visitor-visible website string
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -42,7 +42,7 @@ export const fr = {
   },
   designNotes: {
     metaDescription:
-      "Comparez le choix du modèle et l’affichage des images dans Bottega et T3 Code. Découvrez comment changer d’agent en cours de conversation.",
+      "Comparez Bottega et T3 Code pour les modèles et les images, puis Bottega et Codex pour retrouver un message. Voyez comment changer d’agent en cours de conversation.",
     introduction:
       "Comment fonctionnent les outils du quotidien et pourquoi je les ai conçus ainsi.",
     modelPicker: {
@@ -72,6 +72,70 @@ export const fr = {
         close: "Fermer l’aperçu",
         previous: "Image précédente",
         next: "Image suivante",
+      },
+    },
+    threadDirectory: {
+      title: "Après huit jours de discussion, où est ma question de mercredi ?",
+      rationale:
+        "Je me souviens d’avoir choisi la couverture mercredi, mais à quel moment de la discussion ? Dans Codex, chaque échange ajoute un trait au sommaire. Dans Bottega, un trait suffit par jour passé. Les questions du jour gardent chacune leur trait.",
+      caption:
+        "Faites glisser le curseur pour comparer les deux sommaires. Survolez un trait pour voir les questions, puis cliquez sur une question pour retrouver l’échange.",
+      touchCaption:
+        "Déplacez le curseur pour changer de date. Touchez un trait, puis une question pour retrouver l’échange.",
+      demo: {
+        marks: "{count} traits",
+        turns: "{count} échanges",
+        total: "{count} échanges",
+        today: "Aujourd’hui",
+        back: "Retour au sommaire",
+        date: "Date de la discussion",
+        play: "Lire",
+        pause: "Pause",
+      },
+      messages: {
+        illustrate: [
+          "Dessine deux illustrations",
+          "La première montre un compas et une règle, la seconde du papier et un pinceau.",
+        ],
+        background: [
+          "Un fond ivoire pour les deux",
+          "Les deux illustrations ont maintenant un fond blanc chaud.",
+        ],
+        compass: [
+          "Décale le compas vers la gauche",
+          "Je l’ai rapproché du centre pour libérer de la place à droite.",
+        ],
+        simplify: ["Simplifie la seconde", "Je n’ai gardé que le papier, le pinceau et l’encrier."],
+        landscape: ["Exporte les deux en paysage", "J’ai exporté les deux images au format 16∶9."],
+        compare: [
+          "Place les images côte à côte",
+          "Les instruments de dessin sont à gauche, le papier et le pinceau à droite.",
+        ],
+        thumbnail: [
+          "Laquelle se lit mieux en petit ?",
+          "La seconde. Le papier blanc ressort sur le bureau noir.",
+        ],
+        coverAnswer: "La première. Le compas et la règle évoquent le travail à la main.",
+        title: [
+          "Essaie le titre en haut à gauche",
+          "Il reste assez de place pour le titre sur une ligne.",
+        ],
+        choice: [
+          "La première, sans texte",
+          "J’ai gardé le compas et la règle, et placé le titre hors de l’image.",
+        ],
+        mobile: [
+          "Remontre-moi la version mobile",
+          "La couverture apparaît en entier et le titre tient sur une ligne.",
+        ],
+        share: [
+          "Même image pour le partage",
+          "L’aperçu du lien reprend la couverture de l’article.",
+        ],
+        publish: [
+          "Ajoute l’article à l’accueil",
+          "L’article apparaît en tête de page avec la couverture choisie mercredi.",
+        ],
       },
     },
     switching: {

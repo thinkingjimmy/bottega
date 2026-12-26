@@ -7,7 +7,7 @@
 
 type ViewportBounds = { left: number; top: number; width: number; height: number };
 
-const MAX_WIDTH = 520;
+const MAX_WIDTH = 380;
 const MAX_HEIGHT = 240;
 const VIEWPORT_MARGIN = 8;
 const BUTTON_GAP = 4;

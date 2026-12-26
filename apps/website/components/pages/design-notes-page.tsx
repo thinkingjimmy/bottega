@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Localized design details, site navigation, picker and image comparisons, and the agent switching guide.
+ * [INPUT]: Localized design details, site navigation, picker, image and thread comparisons, and the agent switching guide.
  * [OUTPUT]: Provides metadata and feature walkthroughs with a related guide for every website locale.
  * [POS]: Server-rendered content shared by the English and localized design notes routes.
  * [PROTOCOL]: Update this header when making changes.
@@ -7,9 +7,11 @@
 
 import "@/app/styles/pages/design-notes.css";
 import Link from "next/link";
+import { directoryDays } from "@/lib/design-notes";
 import { getCatalog, localizedPath, type Locale } from "@/lib/i18n";
 import { ImageStackComparison } from "../design-notes/image-stack-comparison";
 import { ModelPickerComparison } from "../design-notes/model-picker-comparison";
+import { ThreadDirectoryComparison } from "../design-notes/thread-directory-comparison";
 import { featuresFor } from "../features/catalog";
 import { D, Stroke } from "../icons";
 import { SiteFooter } from "../site-footer";
@@ -30,7 +32,8 @@ export function designNotesMetadata(locale: Locale) {
 export function DesignNotesPageView({ locale }: { locale: Locale }) {
   const page = designNotesMetadata(locale);
   const { catalog, logicalPath } = page;
-  const { introduction, modelPicker, controls, imageStack, switching } = catalog.designNotes;
+  const { introduction, modelPicker, controls, imageStack, threadDirectory, switching } =
+    catalog.designNotes;
 
   return (
     <div className="content">
@@ -57,6 +60,24 @@ export function DesignNotesPageView({ locale }: { locale: Locale }) {
           <p>{imageStack.rationale}</p>
           <ImageStackComparison copy={imageStack.demo} />
           <p className="design-note-caption">{imageStack.caption}</p>
+        </section>
+        <section
+          className="design-note"
+          id="thread-directory"
+          aria-labelledby="thread-directory-heading"
+        >
+          <h2 id="thread-directory-heading">{threadDirectory.title}</h2>
+          <p>{threadDirectory.rationale}</p>
+          <ThreadDirectoryComparison
+            key={locale}
+            days={directoryDays(locale, catalog.designNotes)}
+            copy={threadDirectory.demo}
+            replay={controls.replay}
+          />
+          <p className="design-note-caption" data-markdown-ignore="true">
+            <span className="directory-pointer">{threadDirectory.caption}</span>
+            <span className="directory-touch">{threadDirectory.touchCaption}</span>
+          </p>
         </section>
         <section className="design-note" id="switching-agents" aria-labelledby="switching-heading">
           <h2 id="switching-heading">{switching.title}</h2>

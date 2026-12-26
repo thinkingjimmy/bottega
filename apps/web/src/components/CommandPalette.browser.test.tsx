@@ -1,4 +1,6 @@
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+// bottega: Match the palette's active thread within its environment.
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
@@ -10,6 +12,9 @@ import { removeLocalStorageItem } from "../hooks/useLocalStorage";
 import { makeThreadFixture } from "../test-fixtures";
 import type { Project, Thread } from "../types";
 import { CommandPalette } from "./CommandPalette";
+// bottega: Verify the selected snooze action through the actual dialog.
+import { CustomSnoozeDialogHost } from "./LazyRootDialogs";
+import appCss from "~/index.css?inline";
 import { filterCommandPaletteGroups } from "./CommandPalette.logic";
 
 const entities = vi.hoisted(() => ({
@@ -54,6 +59,12 @@ vi.mock("../state/entities", async (original) => ({
   useProjects: () => entities.projects,
   usePaletteThreadShells: () => entities.threads,
   readVisibleThreadShells: () => entities.threads,
+  // bottega: Populate the active thread's actions for the palette.
+  readThreadShell: (ref: ScopedThreadRef) =>
+    entities.threads.find(
+      (thread) => thread.id === ref.threadId && thread.environmentId === ref.environmentId,
+    ) ?? null,
+  readEnvironmentServerConfigLoaded: () => true,
   useServerConfigs: () =>
     new Map([[EnvironmentId.make("local"), { environment: { capabilities: {} } }]]),
 }));
@@ -116,6 +127,46 @@ function makeSearchableThreads(count: number) {
 }
 
 describe("CommandPalette open intents", () => {
+  // bottega: Selecting the envelope must not activate the time underneath it.
+  it("opens a letter from a snooze result and keeps custom time selection in letter mode", async () => {
+    const thread = makeThreadFixture({ environmentId: EnvironmentId.make("local") });
+    setup({ threads: [thread], activeThread: thread });
+    await using _screen = await render(
+      <>
+        <style>{appCss}</style>
+        <CommandPalette>{null}</CommandPalette>
+        <CustomSnoozeDialogHost />
+      </>,
+    );
+
+    openCommandPalette({ query: "Write to your future self" });
+    await page.getByRole("option", { name: "Snooze", exact: true }).click();
+    const customLetter = page.getByRole("button", { name: /Write a letter · Custom/ });
+    const customTime = page.getByRole("option", { name: /Custom/ });
+    await userEvent.dragAndDrop(customLetter, customTime, { steps: 6 });
+    expect(useCommandPaletteStore.getState().open).toBe(true);
+
+    await page.getByRole("option", { name: /Indefinitely/ }).hover();
+    await userEvent.keyboard("{Tab}");
+    const indefiniteLetter = page.getByRole("button", { name: /Write a letter · Indefinitely/ });
+    await expect.element(indefiniteLetter).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}");
+    await expect.element(customTime).toHaveAttribute("data-active");
+    expect(customLetter.element()).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(page.getByRole("button", { name: "Write a letter" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+
+    openCommandPalette({ query: "Indefinitely" });
+    const result = page.getByRole("option", { name: /Snooze.*Indefinitely/ });
+    await expect.element(result).toBeVisible();
+    await indefiniteLetter.click();
+    await expect.element(page.getByRole("textbox")).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("opens a searched project's latest listed thread, not a newer subagent, delegated task, or parked thread", async () => {
     const environmentId = EnvironmentId.make("local");
     const projectId = ProjectId.make("acme");

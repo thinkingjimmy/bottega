@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Website tokens, the Design Details page, picker clips, and a pair of blog covers.
- * [OUTPUT]: Styles the responsive comparisons, playback, image stack, preview dialog, and guide links.
+ * [OUTPUT]: Styles the shared comparison frames, playback, image stack, thread instructions, and guide links.
  * [POS]: Shared presentation for the five localized Design Details pages.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -37,6 +37,20 @@
   font-size: 14px;
 }
 
+.directory-touch {
+  display: none;
+}
+
+@media (hover: none), (max-width: 680px) {
+  .directory-pointer {
+    display: none;
+  }
+
+  .directory-touch {
+    display: inline;
+  }
+}
+
 .design-note-link {
   display: inline-flex;
   align-items: center;
@@ -53,7 +67,8 @@
 }
 
 .picker-comparison,
-.image-comparison {
+.image-comparison,
+.directory-comparison {
   --t3-background: #fcfcfc;
   --heading-height: 40px;
   position: relative;

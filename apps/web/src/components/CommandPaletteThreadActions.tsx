@@ -1,5 +1,7 @@
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ContextMenuItem } from "@t3tools/contracts/ipc";
+// bottega: Localize the search terms for the letter action.
+import { useGT } from "gt-react";
 import {
   ArchiveIcon,
   CheckIcon,
@@ -29,6 +31,8 @@ import {
 
 // bottega: Give the palette the same action icons as the context menu.
 import { menuIcon } from "~/bottega/icons/menu";
+// bottega: Keep the envelope beside its time in the palette.
+import { paletteRowAction } from "~/bottega/menus/PaletteRowAction";
 import { useThreadActionMenu } from "../hooks/useThreadActionMenu";
 import {
   ADDON_ICON_CLASS,
@@ -79,6 +83,8 @@ export function useCommandPaletteThreadActions(input: {
   readonly threadRef: ScopedThreadRef | null;
   readonly projectCwd: string | null;
 }): Array<CommandPaletteActionItem | CommandPaletteSubmenuItem> {
+  // bottega: Keep the letter discoverable by its old menu label.
+  const gt = useGT();
   const { readMenu } = useThreadActionMenu({ ...input, canShareWithGuest: false });
   const menu = readMenu();
   if (!menu) return [];
@@ -98,6 +104,9 @@ export function useCommandPaletteThreadActions(input: {
       ...(item.disabled ? { disabled: true } : {}),
     };
     if (item.children) {
+      // bottega: A search for a letter opens the picker without snoozing a thread.
+      if (item.id === "snooze")
+        shared.searchTerms.push(gt`Write a letter`, gt`Write to your future self`);
       // Palette search lists children directly, so they inherit the parent's disabled state.
       const children = item.children.flatMap(
         (child) => toPaletteItem(item.disabled ? { ...child, disabled: true } : child) ?? [],
@@ -114,6 +123,8 @@ export function useCommandPaletteThreadActions(input: {
     return {
       ...shared,
       kind: "action",
+      // bottega: Use the same action IDs as the context menu.
+      ...paletteRowAction(item, menu.run),
       ...(shortcutCommand ? { shortcutCommand } : {}),
       ...(item.checked !== undefined ? { checked: item.checked } : {}),
       ...(item.checked

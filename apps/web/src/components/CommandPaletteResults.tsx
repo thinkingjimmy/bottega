@@ -28,6 +28,8 @@ import {
 } from "./ui/command";
 import { getVirtualizedScrollFadeClassName } from "./ui/scroll-area";
 import { ProjectPinButton } from "./ProjectPinButton";
+// bottega: A highlighted time exposes its letter button to the keyboard.
+import { PaletteRowAction } from "~/bottega/menus/PaletteRowAction";
 import { Spinner } from "./ui/spinner";
 import { SearchMatchHintLine, ThreadSearchMatchExcerpt } from "./ThreadSearchMatch";
 import { PickerRowContent } from "./ui/picker-row-content";
@@ -339,7 +341,8 @@ const CommandPaletteResultRow = memo(function CommandPaletteResultRow(props: {
       )
     : null;
 
-  return (
+  // bottega: Separate click targets so dragging off the envelope cannot select the time.
+  const primary = (
     <CommandItem
       {...(props.index === undefined ? {} : { index: props.index })}
       value={props.item.value}
@@ -395,6 +398,17 @@ const CommandPaletteResultRow = memo(function CommandPaletteResultRow(props: {
         <ChevronRightIcon className="-me-0.5 ms-auto size-4 shrink-0 text-muted-foreground/70" />
       ) : null}
     </CommandItem>
+  );
+  // bottega: The secondary action shares the palette's close and error handling.
+  if (props.item.kind !== "action" || !props.item.trailingAction) return primary;
+  return (
+    <PaletteRowAction
+      action={props.item.trailingAction}
+      active={props.isActive}
+      onExecute={props.onExecuteItem}
+    >
+      {primary}
+    </PaletteRowAction>
   );
 });
 

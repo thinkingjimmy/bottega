@@ -252,6 +252,11 @@ export interface CommandPaletteItem {
 
 export interface CommandPaletteActionItem extends CommandPaletteItem {
   readonly kind: "action";
+  // bottega: A second action shares the row but runs independently.
+  readonly trailingAction?: CommandPaletteActionItem & {
+    readonly title: string;
+    readonly tooltip: string;
+  };
   readonly keepOpen?: boolean;
   readonly run: () => Promise<void>;
   /** A pin toggle on the row, also reached with the pin shortcut while the row is highlighted. */

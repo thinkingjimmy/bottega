@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Saved prompts, their restore and delete actions, and the active composer.
- * [OUTPUT]: The divided Stash popover and plain-text excerpts for stored prompts.
+ * [OUTPUT]: The Stash popover and plain-text excerpts for two-line previews.
  * [POS]: ChatComposer mounts this popup and routes Stash keyboard navigation through it.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -18,6 +18,8 @@ import {
 import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
 
 import { ComposerStashRow } from "~/bottega/composer/ComposerStashRow";
+// bottega: Use the shared scroll fades for clipped previews.
+import { ScrollArea } from "~/components/ui/scroll-area";
 import type { MessageResolver } from "~/i18n/messages";
 import { isElementOfAnyWindow, useOwnerWindow } from "~/lib/ownerWindow";
 import { markdownProseDirection, type TextDirection } from "~/textDirection";
@@ -68,10 +70,7 @@ function missingImageCount(entry: PromptStashEntry): number {
   return entry.droppedImageNames.length + (entry.unreadableImageNames?.length ?? 0);
 }
 
-/**
- * The row shows a prompt on one line, but its direction is read before the line breaks go:
- * a tilde fence is only a fence at the start of a line.
- */
+// bottega: Read direction before collapsing whitespace so a tilde fence still starts a line.
 export function stashEntrySnippet(
   entry: PromptStashEntry,
   resolve: MessageResolver = mSource,
@@ -289,49 +288,52 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
     };
   }, [view]);
 
+  // bottega: Keep the menu frame fixed and update the scrollbar as previews change height.
   return (
     <div
       id={id}
       ref={drawerRef}
       tabIndex={-1}
       data-composer-stash-drawer="true"
-      className="@container/stash app-scrollbar-thin min-h-0 overflow-y-auto overscroll-contain rounded-xl border border-border bg-popover p-1 text-popover-foreground focus:outline-none [-webkit-app-region:no-drag]"
+      className="dropdown-solid grid min-h-0 grid-cols-1 grid-rows-1 rounded-xl text-popover-foreground shadow-dropdown focus:outline-none dark:shadow-dropdown-dark [-webkit-app-region:no-drag]"
     >
-      <ul
-        role="list"
-        aria-label={gt`Stashed prompts`}
-        className="m-0 flex list-none flex-col gap-0.5 p-0"
-      >
-        {entries.length === 0 ? (
-          <li className="px-2 py-2 text-sm text-muted-foreground">
-            <T>Nothing stashed yet.</T>
-            {stashShortcutLabel ? (
-              <>
-                {" "}
-                <T>
-                  Press <Var>{stashShortcutLabel}</Var> with a prompt in the composer to stash it.
-                </T>
-              </>
-            ) : null}
-          </li>
-        ) : (
-          entries.map((entry) => {
-            const { text: snippet, direction } = stashEntrySnippet(entry, m, modelKeys);
-            return (
-              <ComposerStashRow
-                key={entry.id}
-                entry={entry}
-                snippet={snippet}
-                direction={direction}
-                highlighted={highlightedId === entry.id}
-                onHighlight={() => setHighlightedId(entry.id)}
-                onRestore={() => onRestore(entry)}
-                onDelete={() => onDelete(entry)}
-              />
-            );
-          })
-        )}
-      </ul>
+      <ScrollArea scrollFade observeContent focusRing={false}>
+        <ul
+          role="list"
+          aria-label={gt`Stashed prompts`}
+          className="m-0 flex list-none flex-col gap-0.5 p-1.5"
+        >
+          {entries.length === 0 ? (
+            <li className="px-2 py-2 text-sm text-muted-foreground">
+              <T>Nothing stashed yet.</T>
+              {stashShortcutLabel ? (
+                <>
+                  {" "}
+                  <T>
+                    Press <Var>{stashShortcutLabel}</Var> with a prompt in the composer to stash it.
+                  </T>
+                </>
+              ) : null}
+            </li>
+          ) : (
+            entries.map((entry) => {
+              const { text: snippet, direction } = stashEntrySnippet(entry, m, modelKeys);
+              return (
+                <ComposerStashRow
+                  key={entry.id}
+                  entry={entry}
+                  snippet={snippet}
+                  direction={direction}
+                  highlighted={highlightedId === entry.id}
+                  onHighlight={() => setHighlightedId(entry.id)}
+                  onRestore={() => onRestore(entry)}
+                  onDelete={() => onDelete(entry)}
+                />
+              );
+            })
+          )}
+        </ul>
+      </ScrollArea>
     </div>
   );
 });

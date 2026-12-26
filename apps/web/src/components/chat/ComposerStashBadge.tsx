@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The saved prompt count, popover state, toggle action, and anchor ref.
- * [OUTPUT]: The Stash button inside the composer.
+ * [OUTPUT]: A pill-shaped Stash button inside the composer.
  * [POS]: ChatComposer renders this trigger alongside the prompt.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -31,6 +31,8 @@ export const ComposerStashBadge = memo(function ComposerStashBadge({
     <Button
       ref={ref}
       size="xs"
+      // bottega: Match the footer controls without shrinking the Stash target.
+      className="[--control-radius:9999px]"
       variant={props.menuOpen ? "ghost" : "ghost-muted"}
       data-prompt-stash-badge="true"
       data-pressed={props.menuOpen || undefined}

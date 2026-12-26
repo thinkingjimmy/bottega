@@ -54,6 +54,8 @@ export interface ContextMenuItem<T extends string = string> {
   quickAction?: boolean;
   // bottega: Compact tile label used when rendered inside the horizontal quick-action bar.
   shortLabel?: string;
+  // bottega: An in-app row may have a second target that shares its disabled state.
+  trailingAction?: { id: T; label: string; icon: string; tooltip: string };
   children?: readonly ContextMenuItem<T>[];
 }
 

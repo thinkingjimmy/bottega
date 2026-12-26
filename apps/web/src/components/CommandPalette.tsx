@@ -286,6 +286,8 @@ import {
   sourceControlHostIcon,
 } from "./CommandPaletteAddProject";
 import { useCommandPaletteThreadActions } from "./CommandPaletteThreadActions";
+// bottega: A pending snooze opens its own calendar or letter dialog.
+import { useCustomSnoozeRequest } from "./customSnoozeDialogStore";
 import {
   CommandPaletteThreadQueryContext,
   useCommandPaletteThreadItems,
@@ -451,6 +453,8 @@ function CommandPaletteDialog(props: {
       data-palette-mode={props.mode}
       data-testid="command-palette"
       finalFocus={() => {
+        // bottega: Returning focus to the palette opener can steal it from the letter.
+        if (useCustomSnoozeRequest.getState().request) return false;
         if (restoreWorkspaceFocusFromPalette()) return false;
         const returnFocus = getCommandPaletteReturnFocus();
         if (returnFocus === false) return false;

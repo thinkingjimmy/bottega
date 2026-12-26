@@ -27,7 +27,7 @@ const ISO_DATE_RE = /\b(\d{4}-\d{2}-\d{2})\b/;
 const STATIC_LAST_MODIFIED = {
   "/": "2026-12-22",
   "/pricing/": "2026-12-22",
-  "/design-notes/": "2026-12-23",
+  "/design-notes/": "2026-12-25",
   "/thanks/": "2026-12-03",
 } as const;
 

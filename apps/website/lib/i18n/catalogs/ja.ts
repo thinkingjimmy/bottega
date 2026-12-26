@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the English baseline and CatalogShape parity type
- * [OUTPUT]: Exports the complete Japanese website catalog, including the illustrated Features menu
+ * [OUTPUT]: Exports the complete Japanese website catalog, including interactive design comparisons
  * [POS]: Japanese translation of every visitor-visible website string
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -42,7 +42,7 @@ export const ja = {
   },
   designNotes: {
     metaDescription:
-      "Bottega と T3 Code でモデルの選び方やチャットの画像の表示を比べ、同じ会話の中で Agent を切り替える方法を紹介します。",
+      "Bottega と T3 Code でモデル選択と画像表示を、Bottega と Codex で長い会話から質問を探す方法を比べます。会話の途中で Agent を切り替える方法も紹介します。",
     introduction: "毎日使う機能の仕組みと、私がそう設計した理由を紹介します。",
     modelPicker: {
       title: "3 つの設定を縦一列に",
@@ -71,6 +71,49 @@ export const ja = {
         close: "プレビューを閉じる",
         previous: "前の画像",
         next: "次の画像",
+      },
+    },
+    threadDirectory: {
+      title: "8 日続いた会話から、水曜の質問を探すには？",
+      rationale:
+        "表紙を選んだのは水曜。でも、何回目の質問だったかは覚えていません。Codex の目次には、質問するたびに短い線が 1 本増えます。Bottega では昨日までの質問を 1 日 1 本にまとめ、今日の分は質問ごとに表示します。",
+      caption:
+        "スライダーを動かして、両方の目次を見比べてください。線にカーソルを合わせると質問が表示され、質問をクリックするとその会話に戻れます。",
+      touchCaption:
+        "スライダーで日付を変えられます。線をタップして質問を選ぶと、その会話に戻れます。",
+      demo: {
+        marks: "線 {count} 本",
+        turns: "{count} 回のやり取り",
+        total: "計 {count} 回",
+        today: "今日",
+        back: "目次に戻る",
+        date: "会話の日付",
+        play: "再生",
+        pause: "一時停止",
+      },
+      messages: {
+        illustrate: [
+          "記事の挿絵を 2 枚描いて",
+          "1 枚目はコンパスと定規、2 枚目は紙と筆にしました。",
+        ],
+        background: ["背景は両方とも生成りで", "どちらも温かみのある白にしました。"],
+        compass: ["コンパスを少し左へ", "中央に少し寄せて、右側に余白を作りました。"],
+        simplify: ["2 枚目をもっとシンプルに", "紙と筆と墨つぼだけを残しました。"],
+        landscape: ["どちらも横長で書き出して", "どちらも 16∶9 で書き出しました。"],
+        compare: ["2 枚の挿絵を並べて", "左に製図道具、右に紙と筆を並べました。"],
+        thumbnail: ["小さくても見やすいのは？", "2 枚目です。黒い机に白い紙がよく映えます。"],
+        coverAnswer: "1 枚目です。コンパスと定規で、ものづくりの話だと伝わります。",
+        title: ["タイトルを左上に置いてみて", "左上の余白に 1 行で収まりました。"],
+        choice: [
+          "文字なしで 1 枚目にしよう",
+          "コンパスと定規はそのままに、タイトルを画像の外に出しました。",
+        ],
+        mobile: ["もう一度スマホ版を見せて", "表紙全体が見えて、タイトルも 1 行に収まっています。"],
+        share: ["共有カードも同じ画像で", "共有カードにも記事と同じ表紙を使いました。"],
+        publish: [
+          "記事をトップページに載せて",
+          "水曜に選んだ表紙を使って、記事を先頭に載せました。",
+        ],
       },
     },
     switching: {

@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Localized labels and two public blog illustrations.
+ * [INPUT]: Localized labels and the same cover illustrations as the thread directory.
  * [OUTPUT]: Compares a collage and a folding stack in HTML with a shared dialog named for the selected image.
  * [POS]: Interactive example in the image section of Design Details.
  * [PROTOCOL]: Update this header when making changes.
@@ -10,16 +10,14 @@
 import Image from "next/image";
 import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { coverImages } from "@/lib/design-notes";
 import type { SiteCatalog } from "@/lib/i18n";
 import { D, Stroke } from "../icons";
 
 type DemoCopy = SiteCatalog["designNotes"]["imageStack"]["demo"];
 
 export function ImageStackComparison({ copy }: { copy: DemoCopy }) {
-  const images = [
-    { src: "/blog/how-i-build-with-bottega.jpg", alt: copy.tools },
-    { src: "/blog/why-i-built-bottega.jpg", alt: copy.paper },
-  ];
+  const images = coverImages(copy);
   const stack = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [phase, setPhase] = useState<"closed" | "opening" | "open">("closed");
