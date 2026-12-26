@@ -67,6 +67,17 @@ it.effect(
           expect(accepted.status).toBe(200);
           expect(accepted.body).toMatchObject({ version: 1, count: 2 });
           expect((yield* submit()).body).toEqual(accepted.body);
+          const incomplete = yield* post(
+            state,
+            state.ensureUser(user).sessionToken,
+            "/v1/connect-revocations",
+            {
+              userId: user.userId,
+              target,
+              expectedHosts: [mini.id, "unknown-host"],
+            },
+          );
+          expect(incomplete.body).toMatchObject({ unverifiedHosts: ["unknown-host"], count: 2 });
           expect((yield* host(mini, "ack", { version: 1, applied: true }, laptop)).status).toBe(
             401,
           );
@@ -161,6 +172,8 @@ it.effect(
         }),
       ),
       Story.User.connect(user, laptop, { dpop: phone }),
+      Story.status(401),
+      Story.User.exchangeDpop(user, { dpop: phone }),
       Story.status(401),
       signIn("new"),
       Story.User.connect(user, laptop, { dpop: phone }),

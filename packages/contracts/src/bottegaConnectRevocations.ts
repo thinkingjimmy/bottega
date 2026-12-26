@@ -81,6 +81,8 @@ export type ConnectRevocationAcknowledgement = typeof ConnectRevocationAcknowled
 export const ConnectRevocationSubmission = Schema.Struct({
   userId: identifier,
   target: ConnectRevocationTarget,
+  // Compare cached hosts with the account inventory. A hint never authorizes delivery.
+  expectedHosts: Schema.optionalKey(Schema.Array(EnvironmentId)),
   removeLink: Schema.optionalKey(Schema.Literal(true)),
 });
 export type ConnectRevocationSubmission = typeof ConnectRevocationSubmission.Type;
@@ -90,6 +92,7 @@ export const ConnectRevocationProgress = Schema.Struct({
   version: PositiveInt,
   complete: Schema.Literal(true),
   count: NonNegativeInt,
+  unverifiedHosts: Schema.Array(EnvironmentId),
   linkStatus: Schema.optionalKey(Schema.Literals(["removed", "replaced", "unverified", "failed"])),
   pending: Schema.Array(
     Schema.Struct({

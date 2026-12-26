@@ -66,8 +66,11 @@ const login = (userId: string, proofKey: string, signInId: string | undefined) =
   );
 
 // A pre-upgrade token with no session binding cannot mint again for a revoked key.
-export const requireActiveLogin = Effect.fnUntraced(function* (proofKey: string) {
-  const { userId, signInId } = yield* RelayClientPrincipal;
+export const requireActiveLogin = Effect.fnUntraced(function* (
+  userId: string,
+  proofKey: string,
+  signInId: string | undefined,
+) {
   const db = yield* RelayDb;
   const [revoked] = yield* db
     .select({ version: revocations.version })
@@ -110,6 +113,7 @@ export const removeLink = Effect.fnUntraced(
 export const submit = Effect.fnUntraced(function* ({
   userId,
   target,
+  expectedHosts = [],
 }: ConnectRevocationSubmission) {
   if (
     (yield* RelayClientPrincipal).userId !== userId ||
@@ -174,6 +178,10 @@ export const submit = Effect.fnUntraced(function* ({
         environmentId: EnvironmentId.make(row.environmentId),
         status: row.failed ? ("failed" as const) : ("pending" as const),
       }));
+      const known = new Set([...hosts.map((h) => h.id), ...rows.map((row) => row.environmentId)]);
+      const unverifiedHosts = [...new Set(expectedHosts)].filter(
+        (id) => id !== target.environmentId && !known.has(id),
+      );
       const notices = hosts.filter(
         (host) =>
           host.enabled &&
@@ -189,6 +197,7 @@ export const submit = Effect.fnUntraced(function* ({
           version,
           complete: true,
           count: pending.length,
+          unverifiedHosts,
           pending,
         } satisfies ConnectRevocationProgress,
         notices,

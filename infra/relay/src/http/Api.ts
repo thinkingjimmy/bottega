@@ -1283,6 +1283,8 @@ export const layerClientApi = HttpApiBuilder.group(
             yield* appendRelayCredentialResponseHeaders;
             // bottega: the login id comes from the verified token, never the request.
             const { userId, signInId } = yield* RelayClientPrincipal;
+            if (payload.deviceId)
+              yield* Revocations.requireActiveLogin(userId, payload.deviceId, signInId);
             const result = yield* linker.link({
               userId,
               request: { ...payload, deviceId: linkCreator(payload.deviceId, signInId) },
@@ -1539,6 +1541,9 @@ export const layerTokenApi = HttpApiBuilder.group(
           Effect.provideService(DpopProofs.DpopProofReplay, dpopProofs),
         );
         const now = yield* DateTime.now;
+        // bottega: check the verified proof before issuing another token for this login.
+        const signInId = verified.sid ? connectSignInId(verified.sid) : undefined;
+        yield* Revocations.requireActiveLogin(verified.sub, proofKeyThumbprint, signInId);
         const expiresAt = DateTime.addDuration(now, RelayTokens.RELAY_DPOP_ACCESS_TOKEN_TTL);
         const jti = yield* random.uuidV4();
         return {
@@ -1547,7 +1552,7 @@ export const layerTokenApi = HttpApiBuilder.group(
               userId: verified.sub,
               proofKeyThumbprint,
               // bottega: never forward the raw account session id.
-              ...(verified.sid ? { signInId: connectSignInId(verified.sid) } : {}),
+              ...(signInId ? { signInId } : {}),
               jti,
               issuedAtEpochSeconds: Math.floor(now.epochMilliseconds / 1_000),
               expiresAtEpochSeconds: Math.floor(expiresAt.epochMilliseconds / 1_000),
@@ -1588,8 +1593,8 @@ export const layerDpopClientApi = HttpApiBuilder.group(
               expectedAccessToken: token,
             }).pipe(Effect.provideService(DpopProofs.DpopProofReplay, dpopProofs));
             // bottega: old DPoP access tokens must not mint for a signed-out login.
-            yield* Revocations.requireActiveLogin(clientProofKeyThumbprint);
             const { signInId } = yield* RelayClientPrincipal;
+            yield* Revocations.requireActiveLogin(userId, clientProofKeyThumbprint, signInId);
             return yield* connector.connect({
               // bottega: the verified session survives the hop to the host.
               ...(signInId ? { signInId } : {}),
