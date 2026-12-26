@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Thread panel state, group columns, shelf motion, sidebar drops, saved tool positions, responsive layout, preview metadata, launcher actions and conversation children.
- * [OUTPUT]: Unified Multi-column workspace hook (with effective-layout quota host sync, group-level stable layout engine, silent multi-column card focus tracking, single-card maximize/restore, and group actions), framing CSS constants, conversation column with shared thread header actions, header control, and MultiColumnWorkspaceShell hosting unified drag-and-drop resizable cards and the narrow-screen sheet under one stable tree.
+ * [OUTPUT]: Multi-column layout with live drop positions, focus, shelf and maximize actions for conversations and tools.
  * [POS]: Single Bottega workspace shell entry point called by inherited ChatView.tsx when Labs Workspace layout is set to Multi-column.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -57,7 +57,7 @@ import { type WarmPanelAppEntry } from "../apps/appPanelKeepAlive.logic";
 import { MultiColumnThreadActions } from "./MultiColumnThreadHeader";
 import { useColumnDrag } from "./ThreadGroupDrag";
 import type { useGroupWorkspaceActions } from "./useGroupWorkspaceActions";
-import { ReservedColumn, useReservedColumn } from "./ThreadGroupDragPreview";
+import { type ColumnSlot, ReservedColumn, useColumnDropLayout } from "./ThreadGroupDragPreview";
 import { MultiColumnCardDeck } from "./MultiColumnCardDeck";
 import { SHELF_FLIGHT_CLASS } from "./multiColumnShelfMotion";
 import { useMultiColumnContainerSelection } from "./multiColumnContainerSelection";
@@ -1062,13 +1062,16 @@ export function MultiColumnWorkspaceShell({
   const focus = member?.focus ?? setFocusedColumnId;
   const columnId = workspace.columnId;
   const { renderedColumnIds, orderedColumnIds } = workspace;
+  const { reserved, columnIds } = useColumnDropLayout(
+    member ? null : threadKey,
+    undefined,
+    renderedColumnIds,
+  );
 
   const effectiveFocusedColumnId =
     member?.focusedColumnId ?? focusedGroupColumn(renderedColumnIds, focusedColumnId) ?? columnId;
   const retainColumnIds = [columnId, ...workspace.deck.allCards.map((card) => card.id)];
-  const visualOrderById = new Map<string, number>(
-    renderedColumnIds.map((id, index) => [id, index]),
-  );
+  const visualOrderById = new Map<string, number>(columnIds.map((id, index) => [id, index]));
   const handleReorderSurfaces =
     onReorderSurfaces ??
     ((orderedIds: readonly string[]) => {
@@ -1093,7 +1096,7 @@ export function MultiColumnWorkspaceShell({
     maximizedId: workspace.maximizedColumnId,
     toggleMaximize: workspace.toggleMaximizeColumn,
     orderedIds: orderedColumnIds,
-    renderedIds: renderedColumnIds,
+    renderedIds: columnIds,
     focus,
   });
 
@@ -1174,7 +1177,8 @@ export function MultiColumnWorkspaceShell({
       scope={threadKey}
       cardsActive={workspace.cardsActive}
       shelfActive={workspace.shelfActive}
-      columnIds={renderedColumnIds}
+      columnIds={columnIds}
+      reserved={reserved}
       chatGridColumn={chatColumnContextValue.gridColumn}
       chatHidden={workspace.chatHidden}
       maximizedColumnId={workspace.maximizedColumnId}
@@ -1213,6 +1217,7 @@ export function MultiColumnCanvas(props: {
   cardsActive: boolean;
   shelfActive: boolean;
   columnIds: readonly string[];
+  reserved: ColumnSlot | null;
   chatGridColumn?: number | undefined;
   chatHidden?: boolean;
   maximizedColumnId: string | null;
@@ -1230,7 +1235,7 @@ export function MultiColumnCanvas(props: {
 }) {
   const {
     scope: threadKey,
-    columnIds,
+    columnIds: renderedColumnIds,
     weightsById,
     containerRef,
     onCommitWeights: commitColumnWeights,
@@ -1239,9 +1244,8 @@ export function MultiColumnCanvas(props: {
   } = props;
   const isMaximized = props.maximizedColumnId !== null;
   const { toolSlot, ...drag } = useColumnDrag(props.onReorder, props.groupActions);
-  const reserved = useReservedColumn(threadKey, props.groupId, columnIds) ?? toolSlot;
+  const reserved = props.reserved ?? toolSlot;
   const reordering = reserved?.action === "reorder";
-  const renderedColumnIds = reserved && !reordering ? [...columnIds, reserved.columnId] : columnIds;
   const shelfActive = props.shelfActive || reserved !== null;
   const fractions =
     isMaximized && !reserved ? [1] : resolveMultiColumnFractions(renderedColumnIds, weightsById);
@@ -1252,6 +1256,13 @@ export function MultiColumnCanvas(props: {
     columnIds: renderedColumnIds,
     fractions,
     minimizedCardIds,
+    onMeasureGrid(canvas) {
+      if (reserved && !reordering) {
+        reserved.reserve?.(
+          canvas.querySelector<HTMLDivElement>(":scope > [data-thread-group-slot]"),
+        );
+      }
+    },
     onTransitionSettled: props.onTransitionSettled,
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- mirrors the pinned + Add trigger width into a CSS variable so the top shelf reserves its exact footprint without overlapping minimized chips
@@ -1300,7 +1311,7 @@ export function MultiColumnCanvas(props: {
       style={container.style}
     >
       {props.shelf}
-      {reserved && <ReservedColumn preview={reserved} ids={columnIds} />}
+      {reserved && <ReservedColumn preview={reserved} ids={renderedColumnIds} />}
       <DndContext {...drag}>{props.children}</DndContext>
 
       {!reserved &&

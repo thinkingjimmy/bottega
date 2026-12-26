@@ -1,10 +1,14 @@
 /**
  * [INPUT]: A picked conversation, its visible messages, pointer coordinates and live drop slots.
- * [OUTPUT]: One lifted conversation card and a drop slot aligned with the target track.
+ * [OUTPUT]: A compact sidebar preview and a full-width slot at the chosen insertion point.
  * [POS]: Keeps the drag alive across the switch from a conversation to the group route.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { scopedThreadKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
+import {
+  parseScopedThreadKey,
+  scopedThreadKey,
+  scopeProjectRef,
+} from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { GripVerticalIcon } from "lucide-react";
 import { useLayoutEffect } from "react";
@@ -20,9 +24,10 @@ import {
 } from "~/state/entities";
 import { textDirection } from "~/textDirection";
 import { groupThreadColumnKey } from "./multiColumnGroupWorkspace.logic";
-import { multiColumnCardGridColumn } from "./multiColumnResize.logic";
+import { MULTI_COLUMN_CHAT_COLUMN_ID, multiColumnCardGridColumn } from "./multiColumnResize.logic";
 import { MultiColumnThreadActionsPreview } from "./MultiColumnThreadHeader";
 import { threadDragConversation } from "./threadDragConversation.logic";
+import { placeThreadColumn, type ThreadDropSide } from "./threadGroupDrop.logic";
 
 import {
   cardBounds,
@@ -40,6 +45,7 @@ type Pickup = {
   ref: ScopedThreadRef;
   title: string;
   targetKey: string;
+  side?: ThreadDropSide | undefined;
   groupId?: string | undefined;
   originalColumn?: DOMRect | undefined;
   sidebar?: HTMLElement | undefined;
@@ -98,8 +104,8 @@ function makePreview(input: Pickup, pointer: Point) {
   const pickup = () => {
     const frame = fromColumn ? origin : slot;
     if (!card || !frame || released || width) return;
-    width = frame.width;
-    height = compactCardHeight(width);
+    width = fromColumn ? frame.width : frame.width * 0.7;
+    height = compactCardHeight(frame.width);
     follow(pointer);
     const rect = card.getBoundingClientRect();
     const target = new DOMRect(rect.x, rect.y, width, height);
@@ -131,10 +137,11 @@ function makePreview(input: Pickup, pointer: Point) {
     columnId: groupThreadColumnKey(input.ref),
     follow,
     retarget: (next: Pickup, point: Point) => {
-      slot = undefined;
+      if (fromColumn) slot = undefined;
       usePreview.setState({
         action: next.action,
         targetKey: next.targetKey,
+        side: next.side,
         sidebar: next.sidebar,
         fallback: fallbackRow(next, point),
       });
@@ -145,9 +152,7 @@ function makePreview(input: Pickup, pointer: Point) {
       pickup();
     },
     reserve: (el: HTMLDivElement | null) => {
-      // The first ref sees the finished grid. A replayed ref sees the animation's narrow
-      // starting track instead, so pickup and landing must share the first measurement.
-      if (!el || released || slot) return;
+      if (!el || released) return;
       slot = el.getBoundingClientRect();
       pickup();
     },
@@ -160,7 +165,7 @@ function makePreview(input: Pickup, pointer: Point) {
     },
     release: (groupId: string) => {
       released = true;
-      preview.groupId = groupId;
+      if (input.groupId !== groupId) usePreview.setState({ groupId });
       const reordering = usePreview.getState()?.action === "reorder";
       land(reordering ? columnFor(key)?.getBoundingClientRect() : slot);
       return (saved: boolean) => {
@@ -198,17 +203,15 @@ export function moveGroupPreview(input: Pickup, point: Point) {
     active.groupId === input.groupId
   ) {
     if (
-      active.originalColumn &&
-      input.originalColumn &&
-      (active.action !== input.action || active.targetKey !== input.targetKey)
+      active.action !== input.action ||
+      active.targetKey !== input.targetKey ||
+      active.side !== input.side
     ) {
       active.retarget(input, point);
       return;
     }
-    if (active.action === input.action) {
-      active.follow(point);
-      return;
-    }
+    active.follow(point);
+    return;
   }
   usePreview.setState(makePreview(input, point), true);
 }
@@ -227,12 +230,12 @@ export function useRemovingColumn(groupId: string) {
   return usePreview((p) => (p?.action === "remove" && p.groupId === groupId ? p.columnId : null));
 }
 
-export function useReservedColumn(
+export function useColumnDropLayout(
   scope: string | null,
   groupId: string | undefined,
   ids: readonly string[],
 ) {
-  return usePreview((p) =>
+  const reserved = usePreview((p) =>
     p &&
     p.action !== "remove" &&
     (p.targetKey === scope || (groupId && p.groupId === groupId)) &&
@@ -240,6 +243,16 @@ export function useReservedColumn(
       ? p
       : null,
   );
+  const target = groupId && reserved?.side ? parseScopedThreadKey(reserved.targetKey) : null;
+  const columnIds = reserved?.side
+    ? placeThreadColumn(
+        ids,
+        reserved.columnId,
+        target ? groupThreadColumnKey(target) : MULTI_COLUMN_CHAT_COLUMN_ID,
+        reserved.side,
+      )
+    : ids;
+  return { reserved, columnIds };
 }
 
 export type ColumnSlot = Pick<Preview, "action" | "columnId" | "targetKey" | "originalColumn"> &
@@ -249,10 +262,9 @@ export function ReservedColumn({ preview, ids }: { preview: ColumnSlot; ids: rea
   const moving = preview.action === "reorder";
   if (moving && preview.isReleased?.()) return null;
   const from = ids.indexOf(preview.columnId);
-  const index = moving ? ids.indexOf(preview.targetKey) : ids.length;
+  const index = moving ? ids.indexOf(preview.targetKey) : from;
   return (
     <div
-      ref={moving ? undefined : preview.reserve}
       aria-hidden="true"
       data-thread-group-drop={preview.action}
       data-thread-group-slot={preview.targetKey}
@@ -300,7 +312,7 @@ function DragHeader({ preview }: { preview: Preview }) {
   const thread = useQuietThreadShell(threadRef);
   const project = useProject(thread && scopeProjectRef(thread.environmentId, thread.projectId));
   return (
-    <div className="mx-px mt-px flex h-10 shrink-0 items-center gap-1.5 px-2.5">
+    <div className="@container/drag-header mx-px mt-px flex h-10 shrink-0 items-center gap-1.5 px-2.5">
       <span className="grid size-6 shrink-0 place-items-center text-muted-foreground/70">
         <GripVerticalIcon className="size-3.5" />
       </span>
@@ -317,7 +329,11 @@ function DragHeader({ preview }: { preview: Preview }) {
         originDescription={null}
         onOpenOrigin={() => undefined}
       />
-      <MultiColumnThreadActionsPreview detailsOpen={preview.detailsOpen} />
+      <div
+        className={preview.originalColumn ? "contents" : "contents @max-[22rem]/drag-header:hidden"}
+      >
+        <MultiColumnThreadActionsPreview detailsOpen={preview.detailsOpen} />
+      </div>
     </div>
   );
 }
