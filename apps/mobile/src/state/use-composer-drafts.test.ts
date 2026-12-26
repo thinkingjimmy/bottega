@@ -187,7 +187,10 @@ import {
 } from "@t3tools/shared/composerContextReferences";
 import { appAtomRegistry } from "./atom-registry";
 import { startComposerDraftOperation } from "./composerDraftOperations";
-import { moveQuestionAttachmentsToThread } from "./question-attachment-preparation";
+import {
+  appendUnsentQuestionAttachments,
+  moveQuestionAttachmentsToThread,
+} from "./question-attachment-preparation";
 import { threadOutboxManager } from "./thread-outbox";
 import {
   appendComposerDraftAttachments,
@@ -769,6 +772,14 @@ describe("mobile composer drafts", () => {
     await releaseUnusedComposerAttachmentFiles(images);
     expect(composerAttachmentCleanupMocks.remove).not.toHaveBeenCalled();
 
+    // A stopped question has nowhere else to keep them, so they go past the caps.
+    expect(appendUnsentQuestionAttachments(threadKey, images, { uncapped: true })).toBe(0);
+    expect(getComposerDraftSnapshot(threadKey).attachments).toEqual(images);
+
+    appAtomRegistry.set(composerDraftsAtom, {
+      [threadKey]: thread,
+      [questionKey]: { text: "", attachments: images },
+    });
     setComposerDraftText(threadKey, "");
     expect(moveQuestionAttachmentsToThread(questionKey, threadKey)).toBe(true);
     expect(getComposerDraftSnapshot(threadKey).attachments).toEqual(images);
