@@ -765,7 +765,7 @@ export const fr = {
     title: "Votre travail reste le vôtre.",
     introduction:
       "Bottega ne collecte aucune donnée sur votre utilisation. Le code qui enverrait ces données n’existe pas dans le produit : il n’y a donc rien à désactiver.",
-    updated: "Dernière mise à jour : 2026-12-25",
+    updated: "Dernière mise à jour : 2026-12-26",
     sections: [
       {
         title: "Ce que nous ne collectons pas",
@@ -819,7 +819,9 @@ export const fr = {
         title: "Bottega Connect",
         paragraphs: [
           "Bottega Connect est facultatif. Il permet à votre téléphone d’atteindre votre ordinateur. Quand vous vous connectez, le service de connexion et le relais Bottega conservent votre compte, les noms de vos ordinateurs et appareils, et les jetons de notification. Sur ordinateur, l’application vérifie aussi que la page de retour statique www.getbottega.app/auth/desktop/ est joignable (sans envoyer de données de compte) afin que votre navigateur affiche une page de confirmation et renvoie la connexion localement.",
-          "Le trafic entre votre téléphone et votre ordinateur passe par un tunnel jusqu’à votre ordinateur. Le programme du relais n’est pas sur ce chemin. Le relais enregistre l’état du service, comme les taux d’erreur et les durées. Il n’enregistre pas qui l’utilise.",
+          "Vos appareils se connectent directement si possible ou passent par un tunnel vers votre ordinateur. Les journaux de fonctionnement du relais indiquent le taux d’erreur et la durée des requêtes sans vous identifier.",
+          "Lorsque vous déconnectez un appareil de votre compte, le relais enregistre l’identifiant du compte, l’empreinte de la clé de l’appareil, l’identifiant de session, la version de la révocation et la réponse de chaque ordinateur concerné. Il conserve les demandes en attente pour que les ordinateurs puissent les appliquer à leur reconnexion. Chaque ordinateur recherche les demandes manquées toutes les 15 minutes et applique une révocation dès sa réception.",
+          "Pour éviter les doublons, le relais synchronise les alertes de connexion que vous avez lues et les appareils que vous avez confirmés. Il utilise les identifiants du compte, de la clé de l’appareil, de la session, de l’ordinateur et de l’événement, ainsi que l’heure de l’événement. Ces données ne contiennent ni texte d’alerte, ni nom d’appareil, ni adresse IP. La confirmation vaut uniquement pour cette session. Chaque ordinateur garde le contrôle des accès.",
           "Après l’essai gratuit, le contrôle à distance nécessite une formule Bottega Connect. Les formules sont gérées par le service de facturation de Bottega, et les paiements sont traités par Waffo Pancake. Le service de facturation n’enregistre aucune activité : il indique seulement combien de vos ordinateurs peuvent avoir le contrôle à distance activé.",
         ],
         items: [
