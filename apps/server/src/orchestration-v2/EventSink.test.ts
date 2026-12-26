@@ -256,7 +256,7 @@ it.effect("keeps usage reported after a turn settled over the run's older snapsh
     });
     const at = (milliseconds: number) => DateTime.add(settledAt, { milliseconds });
     // The run snapshots the thread while active (t=0) and at its close (t=10), both with
-    // 22,468 tokens; the agent reports 22,521 at t=11, after a compaction dropped T3's delivered
+    // 22,468 tokens; the agent reports 22,521 at t=11, after a compaction dropped Bottega's delivered
     // instructions; the run settles at t=15.
     const runTurn = (name: string) => {
       const thread = { ...providerThread, id: ProviderThreadId.make(name) };

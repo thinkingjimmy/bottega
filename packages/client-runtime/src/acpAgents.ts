@@ -8,6 +8,8 @@ import {
 } from "@t3tools/contracts/acpRegistry";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ProviderInstanceConfig } from "@t3tools/contracts/providerInstance";
+// bottega: Keep Copilot searchable in ACP Registry while the built-in Copilot provider is hidden.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Cause from "effect/Cause";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
@@ -21,7 +23,12 @@ import type { ProvidersEnvironment } from "./providersMatrix.ts";
 const ACP_REGISTRY_DRIVER = "acpRegistry";
 
 const FIRST_CLASS_AGENT_IDS: ReadonlySet<string> = new Set(
-  providerClients.definitions.flatMap((definition) => definition.acpRegistryAgentIds ?? []),
+  providerClients.definitions.flatMap((definition) =>
+    // bottega: Keep Copilot searchable in ACP Registry while the built-in Copilot provider is hidden.
+    definition.driverKind === "githubCopilot" && isHidden("github-copilot-provider")
+      ? []
+      : (definition.acpRegistryAgentIds ?? []),
+  ),
 );
 
 /** Whether Bottega runs this registry agent as a provider of its own, so the search leaves it out. */

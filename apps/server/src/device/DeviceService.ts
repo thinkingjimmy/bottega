@@ -1492,7 +1492,14 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
           (candidate) => !(candidate.hostId === host.id && candidate.id === device.id),
         ),
       }));
-      yield* refreshAfterShutdown(ready);
+      // bottega: Always refresh discovery in the background after deleting a device.
+      yield* refresh(ready).pipe(
+        Effect.catch((cause) =>
+          Effect.logWarning("Device discovery unavailable after delete", { cause }),
+        ),
+        Effect.forkIn(serviceScope),
+        Effect.asVoid,
+      );
       return {
         deleted: true as const,
         hostId: host.id,

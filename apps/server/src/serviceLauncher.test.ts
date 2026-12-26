@@ -2133,7 +2133,7 @@ process.exit(context.update?.status === "pending" ? 1 : 0);
           path,
           path.join(root, "runtime", "versions", version),
           `
-const context = JSON.parse(process.env.T3_SERVICE_LAUNCHER_CONTEXT);
+const context = JSON.parse(process.env.BOTTEGA_SERVICE_LAUNCHER_CONTEXT);
 if (context.update?.status === "pending") process.exit(1);
 process.on("message", () => {});
 process.send("ready");

@@ -1088,6 +1088,7 @@
   "09ffb557af18f3b8": "Kunde inte rebasa stacken",
   "0a00f9710fca6bfb": ["Appen hittade ingen version av ", ["version"], " att installera."],
   "0a018e4ac9c9e885": "Den här arbetsboken innehåller ogiltiga cellkoordinater.",
+  "0a01f3b2f73aa22e": "Behåller redigeringar och ospårade filer. Tar bort ignorerade filer, inklusive .env. Worktrees som behålls förlorar bara installerade paket och byggcache.",
   "0a11016604287688": "Sök på sidan i webbläsaren",
   "0a12250d0feedcf4": "tal röst stt avancerat inbyggd live förhandsvisning batch efter stopp långsam fördröjning",
   "0a1302192b034a8c": ["Uppdatera Bottega på: ", ["computers"], "."],
@@ -1717,7 +1718,6 @@
     " % av fönstret kvar"
   ],
   "1076a1951e6b3b7a": "Att skriva till den här ärendehanteraren kräver skrivomfånget för versionshantering.",
-  "1076a32182269155": "Behåller redigeringar och ospårade filer. Tar bort ignorerade filer, inklusive .env.",
   "1077226a93f293de": "Lägg till ett projekt för att starta din första tråd.",
   "107939c6a1f8b95e": "Du måste göra ett val. Granska de inklistrade nycklarna i utkastet när du har svarat.",
   "107f6f2346d8a602": [
@@ -2334,6 +2334,7 @@
   "1693a33b6dff81b8": ["Det gick inte att synkronisera fjärrstyrningens tillstånd: ", ["detail"]],
   "169deb753849aaea": ["Ta bort leverantörsinstansen ", ["provider"], "?"],
   "169e08ba80f5ac2b": "Den här sessionen kan visa leverantörer men inte ändra deras inställningar.",
+  "169e4fc028407576": "Om du stänger av den i en miljö slutar Claude, Codex och GitHub Copilot läsa in den där. Andra agenter gör det fortfarande.",
   "169f5097f7df38bc": [
     "Uppdatera ",
     [
@@ -5731,6 +5732,7 @@
   "37da369eac298190": "Det gick inte att kontrollera din betalning:",
   "37daa78fd06e6401": ["Koppla upp ", ["computer"]],
   "37db37a785bc7fb1": "Läs och agera",
+  "37dee2b03e62bf76": "HTTP-åtkomsttoken",
   "37e7b53aa3d58048": "stängde det här",
   "37ebcf30468d3996": ["Rotprocess ", ["name"]],
   "37efd4f10442a105": "Återställ beteende för uppföljningar till standard",
@@ -6091,7 +6093,6 @@
       }
     ]
   ],
-  "3a8efe91af5691da": "Inkluderar ignorerade filer, utom node_modules.",
   "3a962d28552f422c": "Webbsida",
   "3a97a41c9347fe28": "Skapa en animation",
   "3a9d353e2d71301a": ["Återställ kort (", ["count"], ")"],
@@ -6780,7 +6781,6 @@
   ],
   "3ff3dc70aa94787d": "Modell för nya trådar i det här projektet.",
   "3ffc0d72e7bca74d": "Stoppar",
-  "4002187b09b9de57": "Varken Claude, Codex, Grok Build, Kiro, Antigravity eller fx anger någon i sin konfiguration.",
   "400332c710cab6ac": "Kontroller",
   "4004d4b5a854dac4": ["På ", ["label"], " via ", ["via"], " · Arbetar"],
   "40054beb65cb31c5": "(standard)",
@@ -6898,6 +6898,11 @@
   "4133fd562fbb0859": [["label"], ": Inte tillgänglig. ", ["message"]],
   "4134bcaa776d7444": "Account sign-in did not load. Check your network and try again.",
   "4135d4b702fde4fb": "Klistra in en engångstoken eller en parkopplingshemlighet",
+  "41379495b4ddb3c5": [
+    "Detta loggar även ut Copilot i terminalen och alla andra GitHub Copilot-leverantörer som använder den här inloggningen på ",
+    ["environment"],
+    "."
+  ],
   "413f7381578f8980": "Felet kopierades",
   "41489e7d485c3042": "Senaste 30 dagarna",
   "414c9ade40857df8": "Nummer",
@@ -8595,7 +8600,6 @@
   "50be505756e795c2": ["Använd ", ["label"], " i mörkt läge, aktivt nu"],
   "50bf2c8a1914d74d": "Inte längre registrerat på den här servern",
   "50c4ca8304c74866": ["Det gick inte att ta bort ", ["server"]],
-  "50c877d9fa8db3ec": "Kopiera inloggningslänk",
   "50d0eefcbc70f840": "Inga ärenden med de här filtren.",
   "50d42dd9010aa6f1": [
     "Uppdatera Bottega-skrivbordsappen som kör ",
@@ -9379,7 +9383,6 @@
   ],
   "57b2f819950c1dde": "Profildata kunde inte tas bort. Försök igen.",
   "57b3e781016d3dff": "kör en förhandsversion",
-  "57b6da999c6ba69d": "Tar bort ospårade och ignorerade filer, inklusive .env.",
   "57b997ea239b01eb": "Miljön tog inte emot några autentiseringsuppgifter för den här begäran.",
   "57b9b005b24f55c5": "Oformaterad text",
   "57be98ad2ec729a1": ["Enheter inloggade med ", ["account"], " kan ansluta"],
@@ -9545,6 +9548,7 @@
   "5993714e544d48c6": "Ingen maskin med det namnet",
   "599453e38fabc528": "Förbereder lokalt...",
   "599789f783e8fee1": "Ingen inloggning",
+  "59984eb7e6bf5d9e": "Spara utan kryptering",
   "599ad83173ef7607": "Flytta",
   "599f8a0035749616": "Kunde inte verifiera dina behörigheter. Försöker igen automatiskt.",
   "59a8c815c74a55ca": "Stängt ärende",
@@ -10882,6 +10886,7 @@
   "6717e2e8af697d48": "Bildavkodningen avbröts.",
   "671bbeb40c37e051": "Lägg till dynamiska arbetsflöden i mobilappen",
   "671c331f4360af73": "Okategoriserat",
+  "671c73d3ed8f966e": "Lägg till din Bitbucket-servers URL och en HTTP-åtkomsttoken i Inställningar → Versionshantering och ärenden.",
   "671fafa169f9e4e6": "Installationen misslyckades.",
   "67222d11010203e0": "Byt till den här datorn",
   "6729bb6c1d5d4333": "Alla valda uppdateringar är klara.",
@@ -12259,6 +12264,7 @@
   "7287d28a4bf28db4": "Markera färre än 200 000 celler för att kopiera.",
   "728bf6edd6312270": [["host"], " startar iOS-simulatorer i molnet med Expo Simulators."],
   "728c07da35340d07": "Markera som ej klar",
+  "72910cbbe2869563": "Skapa den i Bitbucket under Manage account → HTTP access tokens, med skrivåtkomst till repon.",
   "7293917d0331ceb3": "Kunde inte kontrollera behörigheter. Vi försöker igen automatiskt.",
   "729aee320c60dae6": "Dölj alla",
   "729db21e6e46d315": "Det gick inte att kontrollera om den här datorn slår på fjärrstyrningen:",
@@ -13514,6 +13520,7 @@
   "7cd48f6dbbf7b273": ["Låt agenter på ", ["source"], " använda ", ["target"]],
   "7cdd2d273988c65d": "Tokenslutpunkt, om den inte finns på utfärdarens adress",
   "7cdfefe912b362f2": "Högerpanel: stäng",
+  "7ce2be46cd87362b": "Välj nedan hur din inloggning ska sparas.",
   "7ce4baaec52762dd": "Återgå till huvudfönstret för att starta en sidochatt.",
   "7ce4f5a680529296": [["title"], ", ", ["state"]],
   "7ce5c72d71db3d27": "Fel",
@@ -13598,7 +13605,6 @@
   "7d86ce2f9b8d5ef9": "Anslut Magic Keyboard",
   "7d871eb5d1252426": "Personliga ytor utan projektmapp kan inte flyttas som ett projekt.",
   "7d87cf28496f22d7": "En rad",
-  "7d8c4fc69eb08bd8": "agenter cli codex claude cursor grok fx kiro opencode antigravity google logga in logga ut installera prenumeration instanser autentisering api-nyckel modeller konfiguration binär sökväg konfigurationskatalog codex_home skugghem slutpunkt argument miljövariabler visningsnamn accentfärg anpassad favorit dold automatisk komprimering inbyggda sessioner importera återuppta",
   "7d8ffe2859155d11": "Anpassat",
   "7d90f8c7db46c3e9": "Välj ett projekt först",
   "7d973f5ff3e8a414": "Ett projekt med ett fjärrarkiv i ett ärendesystem som stöds.",
@@ -14915,6 +14921,7 @@
   "8a629e6cec308b24": "Startar lokal enhetstjänst…",
   "8a645e035132d01d": "Byt till den här datorn?",
   "8a671ec441369708": "Uppdateringen misslyckades. Försök igen",
+  "8a68d7e4d75cdb7b": "Adressen där du öppnar Bitbucket, inklusive en eventuell sökväg efter värdnamnet.",
   "8a7223f16f4cb7a3": [
     [
       "count",
@@ -16623,7 +16630,6 @@
       }
     ]
   ],
-  "9d4d6599f0fad84d": "Om du stänger av den i en miljö slutar Claude och Codex läsa in den där. Andra agenter gör det fortfarande.",
   "9d4dd7d1d3c2c1bf": "Ärenden är inte tillgängliga",
   "9d4f6d521e23b390": "Det gick inte att avvisa datorn:",
   "9d5919ee08628e3e": "Körs",
@@ -18174,6 +18180,7 @@
   "ab327fb1fdb92a79": "Fäll ut plan",
   "ab3dc6c00b89941e": "Bottega Connect godtog inte den här enhetens inloggning",
   "ab3eb29c2afd79f9": "Behöver svar",
+  "ab41235eeda43783": "installerade cli versioner nyare tillgänglig codex claude cursor grok fx kiro opencode copilot",
   "ab46828c75d416d6": "Meddelandeyta",
   "ab4a9d37b2b61e9c": ["Kunde inte spara serverkonfigurationen: ", ["cause"]],
   "ab502a6aa5ee5b8f": "1 miljö",
@@ -19034,6 +19041,7 @@
   "b2675ee5ea01ae82": "Okänt läsfel i IndexedDB",
   "b270daa51cf1d73d": ["Ta bort från ", ["environment"]],
   "b288326dbc315f0e": ["På ", ["labels"]],
+  "b298e5b4f45ba80f": "Varken Claude, Codex, Grok Build, GitHub Copilot, Kiro, Antigravity eller fx anger någon i sin konfiguration.",
   "b29c533ced7a7884": "Bearbetade token per dag per leverantör",
   "b29e1856c4aab31f": "Den här datorn",
   "b29f24537a1881ef": "Enhetskällor",
@@ -20149,6 +20157,7 @@
   "bcc224427dcbd12b": ["Autentiserad · ", ["method"]],
   "bcc6fe6a75afe4c6": "Enheter på ditt privata nätverk",
   "bcc780e6b128c078": "Uppdateringskontroller för leverantörer",
+  "bcd03e39c08fb78a": "Inkluderar ignorerade filer, utom node_modules. Worktrees som behålls förlorar bara node_modules.",
   "bcdbd67c1aa33eca": "Stängd",
   "bce2fc5cb332bb18": ["Bilagan '", ["name"], "' kunde inte laddas upp."],
   "bce781677dec6069": "Det gick inte att arkivera tråden",
@@ -23537,7 +23546,6 @@
   "dc50b6bb02e8b2ec": "Kunde inte ta bort länken till Bottega account-kontot.",
   "dc51df37e4ab575c": "Avsluta granskningen",
   "dc51ec5b41e61ba0": "Hem",
-  "dc537c6650e2c7b3": "installerade cli versioner nyare tillgänglig codex claude cursor grok fx kiro opencode",
   "dc60a55261658ce6": "Konfiguration",
   "dc615616e350315f": "Grön",
   "dc634d8a4725cea7": "URL",
@@ -23957,6 +23965,7 @@
   "e037b5138d879a2a": "Agenten ser inte tidigare meddelanden i den här tråden.",
   "e04265ce26a13b75": "Granska UI",
   "e0481a08ad44c426": ["Kunde inte öppna den lokala anslutningskatalogen: ", ["cause"]],
+  "e04df0aa4c7bceef": "Spara inte",
   "e051bdc6c63a0b4b": "Inga miljöer anslutna.",
   "e059497cb4d3306a": ["Tråd på ", ["machine"]],
   "e05b29979ff43021": ["Använd temat ", ["label"]],
@@ -24455,6 +24464,12 @@
   "e593fe77f4223f91": ["Använder anpassade intervall. Delad policy: ", ["profile"], "."],
   "e5a415ec6e6134ad": "I kö",
   "e5b509b5b752259f": "Det här projektet eller överföringen kunde inte längre hittas.",
+  "e5b98b9e13862f12": [
+    ["provider"],
+    " hittade ingen systemnyckelring på ",
+    ["environment"],
+    ". Din inloggning kan i stället sparas i en fil där, utan kryptering. Alla som kan läsa dina filer skulle kunna använda den."
+  ],
   "e5ba045957d50f0e": "Inga trådar hittades.",
   "e5c53813e256fccc": "i dag",
   "e5c66582b2bd9e12": "Bifoga filer eller en hemlighet",
@@ -25974,6 +25989,7 @@
     ["version"],
     " eller nyare."
   ],
+  "f34614273868765e": "Tar bort ospårade och ignorerade filer, inklusive .env. Worktrees som behålls förlorar bara installerade paket och byggcache.",
   "f348940aacff7c59": ["Anslut från ", ["environment"], "."],
   "f3498c9e655a4498": [
     "Länken bad om ",
@@ -26243,6 +26259,7 @@
   "f6386ab1adfc0f0a": "Sök i aktuell tråd",
   "f63f7adfba08c279": "Kunde inte öppna Systeminställningar",
   "f63fb71a692af97e": "Filinnehåll",
+  "f6457c64a3cc42bc": "agenter cli codex claude cursor grok fx kiro opencode github copilot antigravity google logga in logga ut installera prenumeration instanser autentisering api-nyckel modeller konfiguration binär sökväg konfigurationskatalog codex_home skugghem slutpunkt argument miljövariabler visningsnamn accentfärg anpassad favorit dold automatisk komprimering inbyggda sessioner importera återuppta",
   "f648b3c86eb818f5": "Överföringen slutfördes inte på den andra datorn och avbröts säkert.",
   "f64edbc1f7a8bab3": "Svävande enhetsförhandsvisning",
   "f652df7b3176c9d3": ["Från ", ["branch"], " (fjärr)"],

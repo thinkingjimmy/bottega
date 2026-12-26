@@ -1275,6 +1275,7 @@
   ],
   "169deb753849aaea": ["Die Anbieterinstanz ", ["provider"], " entfernen?"],
   "169e08ba80f5ac2b": "Diese Sitzung kann Anbieter anzeigen, aber ihre Einstellungen nicht ändern.",
+  "169e4fc028407576": "Wenn du ihn für eine Umgebung deaktivierst, laden Claude, Codex und GitHub Copilot ihn dort nicht mehr. Andere Agenten laden ihn weiterhin.",
   "16abc8b1678613b3": ["Zuvor „", ["previous"], "“"],
   "16b4c53c12aac779": "Ordner auswählen",
   "16bc6f6dc21e6167": "Wähle eine verbundene Umgebung.",
@@ -1875,6 +1876,7 @@
     ["detail"]
   ],
   "1f2a2df3d9d79339": [["section"], " (", ["count"], ")"],
+  "1f32e116266bab27": "Unverschlüsselt speichern",
   "1f38fd1449f594cc": "Dieses Video konnte nicht geladen oder abgespielt werden. Prüfe die Verbindung oder halte das Video gedrückt, um das Original zu speichern oder zu teilen.",
   "1f3a6f6c78a5fedc": [
     [
@@ -3354,6 +3356,7 @@
   "37cf0f199f9afac1": "Beobachtung beenden",
   "37da369eac298190": "Ihre Zahlung konnte nicht geprüft werden:",
   "37db37a785bc7fb1": "Lesen und handeln",
+  "37dee2b03e62bf76": "HTTP-Zugriffstoken",
   "37e7b53aa3d58048": "hat dies geschlossen",
   "37e80263a4e725ab": "Entfernen",
   "37f13f7bf80e0cb6": "Die Reservierung der geteilten Inhalte konnte nicht aktualisiert werden.",
@@ -4081,6 +4084,11 @@
   "4124c529476df32b": [["label"], " ", ["elapsed"]],
   "412acd7029956ab1": "Status eines Issues ändern",
   "41368b7c175d0079": "Anhang öffnen oder teilen",
+  "41379495b4ddb3c5": [
+    "Dadurch werden auch Copilot im Terminal und alle anderen GitHub-Copilot-Provider abgemeldet, die diese Anmeldung auf ",
+    ["environment"],
+    " verwenden."
+  ],
   "414fa5c5df73621c": "Keine Anbieter konfiguriert.",
   "4152826c1131416d": "übersetzung",
   "416268289fa2ef0f": [["count"], " Min."],
@@ -6135,6 +6143,7 @@
   "670c6738240e9fa6": "Notifications & sharing",
   "671bbeb40c37e051": "Dynamische Workflows zur mobilen App hinzufügen",
   "671c331f4360af73": "Nicht zugeordnet",
+  "671c73d3ed8f966e": "Füge unter Einstellungen → Versionskontrolle & Issues die URL deines Bitbucket-Servers und ein HTTP-Zugriffstoken hinzu.",
   "6736b8861264ef69": "Keine Umgebungen entsprechen den aktuellen Filtern. Ändere die Filter, um eine Aufgabe zu erstellen.",
   "6742616f8bdf1698": ["Fork von ", ["title"]],
   "6744cde782dac8f4": "Dein Präfix zum generierten Branch-Namen hinzufügen.",
@@ -6912,6 +6921,7 @@
   ],
   "728196a992e71c49": "Dieses Projekt überall entfernen",
   "728880184d08afe6": [["speed"], "×"],
+  "72910cbbe2869563": "Erstelle es in Bitbucket unter Manage account → HTTP access tokens, mit Schreibzugriff auf Repositorys.",
   "7299e21472c048ce": "Keine passenden Projekte",
   "729aee320c60dae6": "Alle ausblenden",
   "729db21e6e46d315": "Es konnte nicht geprüft werden, ob dieser Computer die Fernsteuerung aktiviert:",
@@ -8445,6 +8455,7 @@
   "8a2d9ac3ad48bed4": "Verknüpfte Geräte deines Bottega-Kontos werden geprüft.",
   "8a4854e7c82b6069": "Zeigt die Zielvorgabe und die Nutzung an",
   "8a51da6d48b38844": "Cache-Schreiben",
+  "8a68d7e4d75cdb7b": "Die Adresse, unter der du Bitbucket öffnest, einschließlich eines Pfads hinter dem Host.",
   "8a7223f16f4cb7a3": [
     [
       "count",
@@ -9880,6 +9891,7 @@
   "9ce481a7fc9fd402": "Weitere Shell für diesen Thread starten",
   "9ce864da2f04844a": "Daumen hoch",
   "9cf0f8efc3906636": "fehlgeschlagen",
+  "9d0b4fc88b00d724": "Nicht speichern",
   "9d0c24b338fe5036": [
     [
       "term",
@@ -9959,7 +9971,6 @@
       }
     ]
   ],
-  "9d4d6599f0fad84d": "Wenn du ihn für eine Umgebung deaktivierst, laden Claude und Codex ihn dort nicht mehr. Andere Agenten laden ihn weiterhin.",
   "9d4dd7d1d3c2c1bf": "Issues nicht verfügbar",
   "9d4f11b356a1759d": "Fernsteuerung pausiert",
   "9d4f6d521e23b390": "Der Rechner konnte nicht abgelehnt werden:",
@@ -14589,6 +14600,12 @@
   "e5a6480346fec1d3": "Wähle einen Basis-Branch, bevor du einen Worktree erstellst.",
   "e5b172ccc7d67441": "Direkt gekoppelt",
   "e5b6e3f5d35889ed": ["Connect, ", ["email"]],
+  "e5b98b9e13862f12": [
+    ["provider"],
+    " hat auf ",
+    ["environment"],
+    " keinen Systemschlüsselbund gefunden. Deine Anmeldung kann dort unverschlüsselt in einer Datei gespeichert werden. Jeder, der deine Dateien lesen kann, könnte sie verwenden."
+  ],
   "e5bbce46cca064a8": "Single",
   "e5cd49b83744005e": "Bestimmter Checkout",
   "e5d2b3e78c226be2": "Wo hinzufügen",

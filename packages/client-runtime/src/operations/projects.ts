@@ -9,6 +9,8 @@ import {
   type SourceControlRepositoryInfo,
   SourceControlProviderKind,
 } from "@t3tools/contracts/sourceControl";
+// bottega: Gate hidden source control providers behind BOTTEGA_HIDDEN_FEATURES.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import {
   cloneUrlProtocol,
   cloneUrlRepositoryPath,
@@ -203,6 +205,8 @@ export function isSourceControlProviderOffered(
   offered: OfferedSourceControlProviders | undefined,
   kind: SourceControlProviderKind,
 ): boolean {
+  // bottega: Hide Bitbucket Data Center until product approval.
+  if (kind === "bitbucket-data-center" && isHidden("bitbucket-data-center")) return false;
   return offered?.[kind] ?? kind === sourceControlClients.get(undefined).kind;
 }
 

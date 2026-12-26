@@ -1266,6 +1266,7 @@
   ],
   "169deb753849aaea": ["¿Quitar la instancia del proveedor ", ["provider"], "?"],
   "169e08ba80f5ac2b": "Esta sesión puede ver los proveedores, pero no cambiar sus ajustes.",
+  "169e4fc028407576": "Al desactivarlo en un entorno, Claude, Codex y GitHub Copilot dejan de cargarlo allí. Los demás agentes siguen haciéndolo.",
   "16abc8b1678613b3": ["Antes «", ["previous"], "»"],
   "16b4c53c12aac779": "Elegir carpeta",
   "16bc6f6dc21e6167": "Selecciona un entorno conectado.",
@@ -1860,6 +1861,7 @@
     ["detail"]
   ],
   "1f2a2df3d9d79339": [["section"], " (", ["count"], ")"],
+  "1f32e116266bab27": "Guardar sin cifrar",
   "1f38fd1449f594cc": "No se pudo cargar ni reproducir este vídeo. Revisa la conexión o mantén pulsado el vídeo para guardar o compartir el original.",
   "1f3a6f6c78a5fedc": [
     [
@@ -3351,6 +3353,7 @@
   "37cf0f199f9afac1": "Dejar de seguir",
   "37da369eac298190": "No se pudo comprobar tu pago:",
   "37db37a785bc7fb1": "Leer y actuar",
+  "37dee2b03e62bf76": "Token de acceso HTTP",
   "37e7b53aa3d58048": "cerró esta issue",
   "37e80263a4e725ab": "Quitar",
   "37f13f7bf80e0cb6": "No se pudo actualizar la reserva del contenido compartido.",
@@ -4046,6 +4049,11 @@
   "4124c529476df32b": [["label"], " ", ["elapsed"]],
   "412acd7029956ab1": "Cambiar el estado de una issue",
   "41368b7c175d0079": "Abrir o compartir adjunto",
+  "41379495b4ddb3c5": [
+    "Esto también cierra la sesión de Copilot en la terminal y de todos los demás proveedores de GitHub Copilot que usan este inicio de sesión en ",
+    ["environment"],
+    "."
+  ],
   "414fa5c5df73621c": "No hay proveedores configurados.",
   "4152826c1131416d": "traducción",
   "416268289fa2ef0f": [["count"], " min"],
@@ -6114,6 +6122,7 @@
   "670c6738240e9fa6": "Notifications & sharing",
   "671bbeb40c37e051": "Añadir flujos de trabajo dinámicos a la app móvil",
   "671c331f4360af73": "Sin clasificar",
+  "671c73d3ed8f966e": "Añade la URL de tu servidor de Bitbucket y un token de acceso HTTP en Ajustes → Control de versiones e issues.",
   "6736b8861264ef69": "Ningún entorno coincide con los filtros actuales. Cambia los filtros para crear una tarea.",
   "6742616f8bdf1698": ["Bifurcación de ", ["title"]],
   "6744cde782dac8f4": "Añade tu prefijo al nombre de rama generado.",
@@ -6888,6 +6897,7 @@
   ],
   "728196a992e71c49": "Quitar este proyecto en todas partes",
   "728880184d08afe6": [["speed"], "×"],
+  "72910cbbe2869563": "Créalo en Bitbucket, en Manage account → HTTP access tokens, con acceso de escritura a los repositorios.",
   "7299e21472c048ce": "No hay proyectos coincidentes",
   "729aee320c60dae6": "Ocultar todo",
   "729db21e6e46d315": "No se pudo comprobar si este equipo activa el control remoto:",
@@ -8434,6 +8444,7 @@
   "8a2d9ac3ad48bed4": "Comprobando dispositivos vinculados a tu cuenta de Bottega.",
   "8a4854e7c82b6069": "Muestra el objetivo y el uso",
   "8a51da6d48b38844": "Escritura de caché",
+  "8a68d7e4d75cdb7b": "La dirección en la que abres Bitbucket, incluida cualquier ruta después del host.",
   "8a7223f16f4cb7a3": [
     [
       "count",
@@ -9879,6 +9890,7 @@
   "9ce481a7fc9fd402": "Iniciar otro shell para este hilo",
   "9ce864da2f04844a": "pulgar arriba",
   "9cf0f8efc3906636": "falló",
+  "9d0b4fc88b00d724": "No guardar",
   "9d0c24b338fe5036": [
     [
       "term",
@@ -9958,7 +9970,6 @@
       }
     ]
   ],
-  "9d4d6599f0fad84d": "Al desactivarlo en un entorno, Claude y Codex dejan de cargarlo allí. Los demás agentes siguen haciéndolo.",
   "9d4dd7d1d3c2c1bf": "Issues no disponibles",
   "9d4f11b356a1759d": "Remoto en pausa",
   "9d4f6d521e23b390": "No se pudo rechazar el equipo:",
@@ -14563,6 +14574,12 @@
   "e5a6480346fec1d3": "Elige una rama base antes de crear un worktree.",
   "e5b172ccc7d67441": "Emparejado directamente",
   "e5b6e3f5d35889ed": ["Connect, ", ["email"]],
+  "e5b98b9e13862f12": [
+    ["provider"],
+    " no encontró un llavero del sistema en ",
+    ["environment"],
+    ". Puede guardar tu inicio de sesión allí en un archivo sin cifrar. Cualquiera que pueda leer tus archivos podría usarlo."
+  ],
   "e5bbce46cca064a8": "Single",
   "e5cd49b83744005e": "Checkout concreto",
   "e5d2b3e78c226be2": "Dónde añadirlo",

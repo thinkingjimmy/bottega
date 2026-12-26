@@ -77,10 +77,12 @@ import { layerReaderDatabase, traceSqlRouting } from "../persistence/testkit/Sql
 import {
   makeDynamicToolItem,
   makeMessage,
+  makeNode,
   makeProviderThread,
   makeRun,
   makeThread,
   makeTurnItem,
+  nodeUpdatedEvent,
   providerThreadUpdatedEvent,
   runEvent,
   threadCreatedEvent,

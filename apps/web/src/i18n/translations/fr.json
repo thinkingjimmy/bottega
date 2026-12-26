@@ -1103,6 +1103,7 @@
   "09ffb557af18f3b8": "Impossible de faire le rebase de la pile",
   "0a00f9710fca6bfb": ["Cette app n’a trouvé aucun build de ", ["version"], " à installer."],
   "0a018e4ac9c9e885": "Ce classeur contient des coordonnées de cellule non valides.",
+  "0a01f3b2f73aa22e": "Conserve les modifications et les fichiers non suivis. Supprime les fichiers ignorés, y compris .env. Les worktrees conservés ne perdent que les paquets installés et les caches de build.",
   "0a11016604287688": "Rechercher dans la page du navigateur",
   "0a12250d0feedcf4": "parole voix stt avancé natif aperçu en direct lot après arrêt lent latence",
   "0a1302192b034a8c": ["Mettez à jour Bottega sur : ", ["computers"], "."],
@@ -1745,7 +1746,6 @@
     " % de la fenêtre restant"
   ],
   "1076a1951e6b3b7a": "L’écriture dans ce gestionnaire de tickets nécessite l’autorisation d’écriture sur la gestion de versions.",
-  "1076a32182269155": "Conserve les modifications et les fichiers non suivis. Supprime les fichiers ignorés, y compris .env.",
   "1077226a93f293de": "Ajoutez un projet pour démarrer votre premier fil.",
   "107939c6a1f8b95e": "Vous devez faire un choix. Vérifiez les clés collées dans votre brouillon après avoir répondu.",
   "107f6f2346d8a602": [
@@ -2362,6 +2362,7 @@
   "1693a33b6dff81b8": ["Impossible de synchroniser l'état du contrôle à distance : ", ["detail"]],
   "169deb753849aaea": ["Supprimer l’instance du fournisseur ", ["provider"], " ?"],
   "169e08ba80f5ac2b": "Cette session peut afficher les fournisseurs, mais pas modifier leurs paramètres.",
+  "169e4fc028407576": "Le désactiver pour un environnement empêche Claude, Codex et GitHub Copilot de l’y charger. Les autres agents continuent.",
   "169f5097f7df38bc": [
     "Mettre à jour ",
     [
@@ -5791,6 +5792,7 @@
   "37da369eac298190": "Impossible de vérifier votre paiement :",
   "37daa78fd06e6401": ["Mettre ", ["computer"], " en ligne"],
   "37db37a785bc7fb1": "Lire et agir",
+  "37dee2b03e62bf76": "Jeton d’accès HTTP",
   "37e7b53aa3d58048": "a fermé ce ticket",
   "37ebcf30468d3996": ["Processus racine ", ["name"]],
   "37efd4f10442a105": "Réinitialiser le comportement des relances à la valeur par défaut",
@@ -6160,7 +6162,6 @@
       }
     ]
   ],
-  "3a8efe91af5691da": "Inclut les fichiers ignorés, sauf node_modules.",
   "3a962d28552f422c": "Page du navigateur",
   "3a97a41c9347fe28": "Créer une animation",
   "3a9d353e2d71301a": ["Restaurer les cartes (", ["count"], ")"],
@@ -6864,7 +6865,6 @@
   ],
   "3ff3dc70aa94787d": "Modèle des nouveaux fils de ce projet.",
   "3ffc0d72e7bca74d": "Arrêt",
-  "4002187b09b9de57": "Ni Claude, ni Codex, ni Grok Build, ni Kiro, ni Antigravity, ni fx n’en nomme dans sa configuration.",
   "400332c710cab6ac": "Contrôles",
   "4004d4b5a854dac4": ["Sur ", ["label"], " via ", ["via"], " · En cours"],
   "40054beb65cb31c5": "(par défaut)",
@@ -6982,6 +6982,11 @@
   "4133fd562fbb0859": [["label"], " : indisponible. ", ["message"]],
   "4134bcaa776d7444": "Account sign-in did not load. Check your network and try again.",
   "4135d4b702fde4fb": "Collez un jeton à usage unique ou un secret d’appairage",
+  "41379495b4ddb3c5": [
+    "Cela déconnecte aussi Copilot dans le terminal et tous les autres fournisseurs GitHub Copilot qui utilisent cette connexion sur ",
+    ["environment"],
+    "."
+  ],
   "413f7381578f8980": "Erreur copiée",
   "41489e7d485c3042": "30 derniers jours",
   "414c9ade40857df8": "Numéro",
@@ -8708,7 +8713,6 @@
   "50be505756e795c2": ["Utiliser ", ["label"], " pour le mode sombre, actuellement actif"],
   "50bf2c8a1914d74d": "N’est plus enregistré sur ce serveur",
   "50c4ca8304c74866": ["Impossible de retirer ", ["server"]],
-  "50c877d9fa8db3ec": "Copier le lien de connexion",
   "50d0eefcbc70f840": "Aucun ticket avec ces filtres.",
   "50d42dd9010aa6f1": [
     "Mettre à jour l’app desktop Bottega qui fait tourner ",
@@ -9502,7 +9506,6 @@
   ],
   "57b2f819950c1dde": "Impossible de supprimer les données du profil. Réessayez.",
   "57b3e781016d3dff": "exécute un build preview",
-  "57b6da999c6ba69d": "Supprime les fichiers non suivis et ignorés, y compris .env.",
   "57b997ea239b01eb": "L’environnement n’a reçu aucun identifiant pour cette requête.",
   "57b9b005b24f55c5": "Texte brut",
   "57be98ad2ec729a1": ["Les appareils connectés à ", ["account"], " peuvent se connecter"],
@@ -9672,6 +9675,7 @@
   "5993714e544d48c6": "Aucune machine de ce nom",
   "599453e38fabc528": "Préparation en local...",
   "599789f783e8fee1": "Sans connexion",
+  "59984eb7e6bf5d9e": "Enregistrer sans chiffrement",
   "599ad83173ef7607": "Déplacer",
   "599f8a0035749616": "Impossible de vérifier vos autorisations. Nouvelle tentative automatique.",
   "59a8c815c74a55ca": "Ticket fermé",
@@ -11022,6 +11026,7 @@
   "6717e2e8af697d48": "Décodage de l’image annulé.",
   "671bbeb40c37e051": "Ajouter des workflows dynamiques à l’app mobile",
   "671c331f4360af73": "Non classé",
+  "671c73d3ed8f966e": "Ajoutez l’URL de votre serveur Bitbucket et un jeton d’accès HTTP dans Paramètres → Gestion de versions et tickets.",
   "671fafa169f9e4e6": "Échec de l’installation.",
   "67222d11010203e0": "Basculer sur cet ordinateur",
   "6729bb6c1d5d4333": "Toutes les mises à jour sélectionnées sont terminées.",
@@ -12411,6 +12416,7 @@
     " démarre des simulateurs iOS dans le cloud avec Expo Simulators."
   ],
   "728c07da35340d07": "Rouvrir",
+  "72910cbbe2869563": "Créez-le dans Bitbucket sous Manage account → HTTP access tokens, avec un accès en écriture aux dépôts.",
   "7293917d0331ceb3": "Impossible de vérifier les autorisations. Nous réessaierons automatiquement.",
   "729aee320c60dae6": "Tout masquer",
   "729db21e6e46d315": "Impossible de vérifier si cet ordinateur active le contrôle à distance :",
@@ -13674,6 +13680,7 @@
   "7cd48f6dbbf7b273": ["Autoriser les agents sur ", ["source"], " à utiliser ", ["target"]],
   "7cdd2d273988c65d": "Point de terminaison des jetons, s’il n’est pas à l’adresse de l’émetteur",
   "7cdfefe912b362f2": "Panneau de droite : fermer",
+  "7ce2be46cd87362b": "Choisissez ci-dessous comment enregistrer votre connexion.",
   "7ce4baaec52762dd": "Revenez à la fenêtre principale pour lancer une discussion annexe.",
   "7ce4f5a680529296": [["title"], ", ", ["state"]],
   "7ce5c72d71db3d27": "Erreur",
@@ -13758,7 +13765,6 @@
   "7d86ce2f9b8d5ef9": "Attacher le Magic Keyboard",
   "7d871eb5d1252426": "Les espaces personnels sans dossier de projet ne peuvent pas être déplacés comme un projet.",
   "7d87cf28496f22d7": "Une ligne",
-  "7d8c4fc69eb08bd8": "agents cli codex claude cursor grok fx kiro opencode antigravity google se connecter se déconnecter installer abonnement instances authentification clé d’api modèles configuration chemin du binaire répertoire de configuration codex_home home fantôme point de terminaison arguments variables d’environnement nom d’affichage couleur d’accent personnalisé favori masqué compactage auto sessions natives importer reprendre",
   "7d8ffe2859155d11": "Personnalisé",
   "7d90f8c7db46c3e9": "Choisissez d’abord un projet",
   "7d973f5ff3e8a414": "Un projet avec un dépôt distant sur un outil de suivi des tickets pris en charge.",
@@ -15102,6 +15108,7 @@
   "8a629e6cec308b24": "Démarrage du service local d'appareils…",
   "8a645e035132d01d": "Basculer sur cet ordinateur ?",
   "8a671ec441369708": "Échec de l’actualisation. Réessayer",
+  "8a68d7e4d75cdb7b": "L’adresse à laquelle vous ouvrez Bitbucket, y compris tout chemin après l’hôte.",
   "8a7223f16f4cb7a3": [
     [
       "count",
@@ -16836,7 +16843,6 @@
       }
     ]
   ],
-  "9d4d6599f0fad84d": "Le désactiver pour un environnement empêche Claude et Codex de l’y charger. Les autres agents continuent.",
   "9d4dd7d1d3c2c1bf": "Tickets indisponibles",
   "9d4f6d521e23b390": "Impossible de refuser la machine :",
   "9d5919ee08628e3e": "En cours",
@@ -18412,6 +18418,7 @@
   "ab327fb1fdb92a79": "Développer le plan",
   "ab3dc6c00b89941e": "Bottega Connect n’a pas accepté la connexion de cet appareil",
   "ab3eb29c2afd79f9": "Réponse requise",
+  "ab41235eeda43783": "installé cli versions plus récentes disponibles codex claude cursor grok fx kiro opencode copilot",
   "ab46828c75d416d6": "Surface des messages",
   "ab4a9d37b2b61e9c": ["Impossible d’enregistrer la configuration du serveur : ", ["cause"]],
   "ab502a6aa5ee5b8f": "1 env.",
@@ -19288,6 +19295,7 @@
   "b2675ee5ea01ae82": "Erreur de lecture IndexedDB inconnue",
   "b270daa51cf1d73d": ["Retirer de ", ["environment"]],
   "b288326dbc315f0e": ["Sur ", ["labels"]],
+  "b298e5b4f45ba80f": "Ni Claude, ni Codex, ni Grok Build, ni GitHub Copilot, ni Kiro, ni Antigravity, ni fx n’en nomme dans sa configuration.",
   "b29c533ced7a7884": "Tokens traités par jour et par fournisseur",
   "b29e1856c4aab31f": "Cette machine",
   "b29f24537a1881ef": "Sources d’appareils",
@@ -20407,6 +20415,7 @@
   "bcc224427dcbd12b": ["Authentifié · ", ["method"]],
   "bcc6fe6a75afe4c6": "Appareils sur votre réseau privé",
   "bcc780e6b128c078": "Vérification des mises à jour des fournisseurs",
+  "bcd03e39c08fb78a": "Inclut les fichiers ignorés, sauf node_modules. Les worktrees conservés ne perdent que node_modules.",
   "bcdbd67c1aa33eca": "Fermée",
   "bce2fc5cb332bb18": ["Échec de l’envoi de la pièce jointe '", ["name"], "'."],
   "bce781677dec6069": "Échec de l’archivage du fil",
@@ -23822,7 +23831,6 @@
   "dc50b6bb02e8b2ec": "Impossible de dissocier le compte Bottega account.",
   "dc51df37e4ab575c": "Terminer la revue",
   "dc51ec5b41e61ba0": "Accueil",
-  "dc537c6650e2c7b3": "installé cli versions plus récentes disponibles codex claude cursor grok fx kiro opencode",
   "dc60a55261658ce6": "Configuration",
   "dc615616e350315f": "Vert",
   "dc634d8a4725cea7": "URL",
@@ -24243,6 +24251,7 @@
   "e037b5138d879a2a": "L’agent ne verra pas les messages précédents de ce fil.",
   "e04265ce26a13b75": "Vérifier l’UI",
   "e0481a08ad44c426": ["Impossible d’ouvrir le catalogue de connexions local : ", ["cause"]],
+  "e04df0aa4c7bceef": "Ne pas enregistrer",
   "e051bdc6c63a0b4b": "Aucun environnement connecté.",
   "e059497cb4d3306a": ["Fil sur ", ["machine"]],
   "e05b29979ff43021": ["Utiliser le thème ", ["label"]],
@@ -24753,6 +24762,12 @@
   ],
   "e5a415ec6e6134ad": "En file d’attente",
   "e5b509b5b752259f": "Ce projet ou ce transfert est introuvable.",
+  "e5b98b9e13862f12": [
+    ["provider"],
+    " n’a trouvé aucun trousseau système sur ",
+    ["environment"],
+    ". Il peut y enregistrer votre connexion dans un fichier, sans chiffrement. Toute personne pouvant lire vos fichiers pourrait l’utiliser."
+  ],
   "e5ba045957d50f0e": "Aucun fil trouvé.",
   "e5c53813e256fccc": "aujourd’hui",
   "e5c66582b2bd9e12": "Joindre des fichiers ou un secret",
@@ -26294,6 +26309,7 @@
     ["version"],
     " ou plus récent."
   ],
+  "f34614273868765e": "Supprime les fichiers non suivis et ignorés, y compris .env. Les worktrees conservés ne perdent que les paquets installés et les caches de build.",
   "f348940aacff7c59": ["Se connecter depuis ", ["environment"], "."],
   "f3498c9e655a4498": [
     "Le lien demandait ",
@@ -26571,6 +26587,7 @@
   "f6386ab1adfc0f0a": "Rechercher dans le fil actuel",
   "f63f7adfba08c279": "Impossible d’ouvrir les Réglages Système",
   "f63fb71a692af97e": "Contenu du fichier",
+  "f6457c64a3cc42bc": "agents cli codex claude cursor grok fx kiro opencode github copilot antigravity google se connecter se déconnecter installer abonnement instances authentification clé d’api modèles configuration chemin du binaire répertoire de configuration codex_home home fantôme point de terminaison arguments variables d’environnement nom d’affichage couleur d’accent personnalisé favori masqué compactage auto sessions natives importer reprendre",
   "f648b3c86eb818f5": "Le transfert ne s’est pas terminé sur l’autre ordinateur et a été annulé en toute sécurité.",
   "f64edbc1f7a8bab3": "Aperçu flottant de l’appareil",
   "f652df7b3176c9d3": ["Depuis ", ["branch"], " (distante)"],

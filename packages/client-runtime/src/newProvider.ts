@@ -13,6 +13,8 @@ import { isProviderAvailable, type ServerProvider } from "@t3tools/contracts/ser
 import type { ServerSettings } from "@t3tools/contracts/settings";
 import { containsSecretReference } from "@t3tools/contracts/settingsSecretValue";
 import type { ProviderClientDefinition } from "@t3tools/provider-core/client";
+// bottega: Gate hidden built-in provider entry points behind BOTTEGA_HIDDEN_FEATURES.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { type M, mSource, msg, type Msg } from "gt-i18n";
 
 import {
@@ -99,8 +101,13 @@ const CHATGPT_OPTION: NewProviderOption = {
 };
 
 /** The providers Add provider offers by name; ACP Registry agents are found by searching. */
+// bottega: Hide built-in GitHub Copilot provider entry points until product approval.
 export const NEW_PROVIDER_DEFINITIONS: ReadonlyArray<ProviderClientDefinition> =
-  providerClients.definitions.filter(({ driverKind }) => driverKind !== ACP_REGISTRY_DRIVER);
+  providerClients.definitions.filter(
+    ({ driverKind }) =>
+      driverKind !== ACP_REGISTRY_DRIVER &&
+      !(driverKind === "githubCopilot" && isHidden("github-copilot-provider")),
+  );
 
 const ACP_AGENT_KEY = "acp";
 const ACP_MANUAL_KEY = "acp-manual";

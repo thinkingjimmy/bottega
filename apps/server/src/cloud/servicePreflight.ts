@@ -75,12 +75,12 @@ export type ServicePreflightResult =
 export interface ServicePreflightTrial {
   /** Updates the same Bottega home from a shell on the host. */
   readonly updateCommand: string;
-  /** Restarts the service of that T3 home. */
+  /** Restarts the service of that Bottega home. */
   readonly restartCommand?: string | undefined;
   /** The launcher process that would run the trial: null when it cannot be identified, undefined
       when no server asked, as for a local update from a shell with a server's context. */
   readonly runningLauncherVersion?: string | null | undefined;
-  /** The launcher a service restart would start, when the service runs this T3 home. */
+  /** The launcher a service restart would start, when the service runs this Bottega home. */
   readonly nextLauncherVersion?: string | undefined;
   /** The runtime a protocol-3 launcher was installed from. */
   readonly launcherVersion?: string | undefined;
@@ -340,7 +340,7 @@ export const runningLauncherVersion = Effect.gen(function* () {
 );
 
 /** The version of the launcher the installed service definition starts next, which can be newer than
-    the running one. With `baseDir`, only when the service runs that T3 home. */
+    the running one. With `baseDir`, only when the service runs that Bottega home. */
 export const installedLauncherVersion = Effect.fn(
   "cloud.service_preflight.installed_launcher_version",
 )(function* (baseDir?: string) {

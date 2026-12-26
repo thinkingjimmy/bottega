@@ -14,6 +14,8 @@ import type {
   SourceControlDiscoveryResult,
   SourceControlProviderDiscoveryItem,
 } from "@t3tools/contracts/sourceControl";
+// bottega: Hide unapproved source control providers from mobile Source Control settings.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { part, plural, useGT, useMessages } from "gt-react-native";
@@ -213,7 +215,10 @@ export function SourceControlOverviewSection(props: {
     return {
       environmentId: entry.environmentId,
       environmentLabel: envLabelById.get(entry.environmentId) ?? "",
-      items: data?.sourceControlProviders ?? [],
+      // bottega: Hide Bitbucket Data Center until product approval.
+      items: (data?.sourceControlProviders ?? []).filter(
+        (item) => !(item.kind === "bitbucket-data-center" && isHidden("bitbucket-data-center")),
+      ),
     };
   });
 
@@ -459,8 +464,13 @@ export function SettingsSourceControlProvidersRouteScreen() {
                 ? formatEnvironmentQueryError(result.cause, messages)
                 : null;
             const isPending = Boolean(result?.waiting);
-            const items: ReadonlyArray<SourceControlProviderDiscoveryItem> =
-              data?.sourceControlProviders ?? [];
+            // bottega: Hide Bitbucket Data Center until product approval.
+            const items: ReadonlyArray<SourceControlProviderDiscoveryItem> = (
+              data?.sourceControlProviders ?? []
+            ).filter(
+              (item) =>
+                !(item.kind === "bitbucket-data-center" && isHidden("bitbucket-data-center")),
+            );
 
             return (
               <MachineProvidersCard

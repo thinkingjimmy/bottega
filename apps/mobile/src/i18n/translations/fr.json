@@ -1279,6 +1279,7 @@
   ],
   "169deb753849aaea": ["Supprimer l’instance du fournisseur ", ["provider"], " ?"],
   "169e08ba80f5ac2b": "Cette session peut afficher les fournisseurs, mais pas modifier leurs paramètres.",
+  "169e4fc028407576": "Le désactiver pour un environnement empêche Claude, Codex et GitHub Copilot de l’y charger. Les autres agents continuent.",
   "16abc8b1678613b3": ["Anciennement « ", ["previous"], " »"],
   "16b4c53c12aac779": "Choisir un dossier",
   "16bc6f6dc21e6167": "Sélectionnez un environnement connecté.",
@@ -1877,6 +1878,7 @@
     ["detail"]
   ],
   "1f2a2df3d9d79339": [["section"], " (", ["count"], ")"],
+  "1f32e116266bab27": "Enregistrer sans chiffrement",
   "1f38fd1449f594cc": "Cette vidéo n’a pas pu être chargée ou lue. Vérifiez la connexion, ou appuyez longuement sur la vidéo pour enregistrer ou partager l’original.",
   "1f3a6f6c78a5fedc": [
     [
@@ -3370,6 +3372,7 @@
   "37cf0f199f9afac1": "Arrêter la surveillance",
   "37da369eac298190": "Impossible de vérifier votre paiement :",
   "37db37a785bc7fb1": "Lire et agir",
+  "37dee2b03e62bf76": "Jeton d’accès HTTP",
   "37e7b53aa3d58048": "a fermé ce ticket",
   "37e80263a4e725ab": "Retirer",
   "37f13f7bf80e0cb6": "La réservation du contenu partagé n’a pas pu être mise à jour.",
@@ -4060,6 +4063,11 @@
   "4124c529476df32b": [["label"], " ", ["elapsed"]],
   "412acd7029956ab1": "Modifier l’état d’un ticket",
   "41368b7c175d0079": "Ouvrir ou partager la pièce jointe",
+  "41379495b4ddb3c5": [
+    "Cela déconnecte aussi Copilot dans le terminal et tous les autres fournisseurs GitHub Copilot qui utilisent cette connexion sur ",
+    ["environment"],
+    "."
+  ],
   "414fa5c5df73621c": "Aucun fournisseur configuré.",
   "4152826c1131416d": "traduction",
   "416268289fa2ef0f": [["count"], " min"],
@@ -6134,6 +6142,7 @@
   "670c6738240e9fa6": "Notifications & sharing",
   "671bbeb40c37e051": "Ajouter des workflows dynamiques à l’app mobile",
   "671c331f4360af73": "Non classé",
+  "671c73d3ed8f966e": "Ajoutez l’URL de votre serveur Bitbucket et un jeton d’accès HTTP dans Paramètres → Gestion de versions et tickets.",
   "6736b8861264ef69": "Aucun environnement ne correspond aux filtres actuels. Modifiez les filtres pour créer une tâche.",
   "6742616f8bdf1698": ["Fork de ", ["title"]],
   "6744cde782dac8f4": "Ajoute votre préfixe au nom de branche généré.",
@@ -6914,6 +6923,7 @@
   ],
   "728196a992e71c49": "Supprimer ce projet partout",
   "728880184d08afe6": [["speed"], "×"],
+  "72910cbbe2869563": "Créez-le dans Bitbucket sous Manage account → HTTP access tokens, avec un accès en écriture aux dépôts.",
   "7299e21472c048ce": "Aucun projet correspondant",
   "729aee320c60dae6": "Tout masquer",
   "729db21e6e46d315": "Impossible de vérifier si cet ordinateur active le contrôle à distance :",
@@ -8459,6 +8469,7 @@
   "8a2d9ac3ad48bed4": "Vérification des appareils associés à votre compte Bottega.",
   "8a4854e7c82b6069": "Affiche l’objectif et l’utilisation",
   "8a51da6d48b38844": "Écriture du cache",
+  "8a68d7e4d75cdb7b": "L’adresse à laquelle vous ouvrez Bitbucket, y compris tout chemin après l’hôte.",
   "8a7223f16f4cb7a3": [
     [
       "count",
@@ -9906,6 +9917,7 @@
   "9ce481a7fc9fd402": "Démarrer un autre shell pour ce fil",
   "9ce864da2f04844a": "pouce levé",
   "9cf0f8efc3906636": "échec",
+  "9d0b4fc88b00d724": "Ne pas enregistrer",
   "9d0c24b338fe5036": [
     [
       "term",
@@ -9985,7 +9997,6 @@
       }
     ]
   ],
-  "9d4d6599f0fad84d": "Le désactiver pour un environnement empêche Claude et Codex de l’y charger. Les autres agents continuent.",
   "9d4dd7d1d3c2c1bf": "Tickets indisponibles",
   "9d4f11b356a1759d": "Distant : en pause",
   "9d4f6d521e23b390": "Impossible de refuser la machine :",
@@ -14594,6 +14605,12 @@
   "e5a6480346fec1d3": "Choisissez une branche de base avant de créer un worktree.",
   "e5b172ccc7d67441": "Associé directement",
   "e5b6e3f5d35889ed": ["Connect, ", ["email"]],
+  "e5b98b9e13862f12": [
+    ["provider"],
+    " n’a trouvé aucun trousseau système sur ",
+    ["environment"],
+    ". Il peut y enregistrer votre connexion dans un fichier, sans chiffrement. Toute personne pouvant lire vos fichiers pourrait l’utiliser."
+  ],
   "e5bbce46cca064a8": "Single",
   "e5cd49b83744005e": "Checkout précis",
   "e5d2b3e78c226be2": "Où l’ajouter",

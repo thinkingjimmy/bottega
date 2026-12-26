@@ -78,7 +78,7 @@ const removeOldPatches = Effect.fn("PullRequestsToolkit.removeOldPatches")(funct
 
 /**
  * Saves a patch where the agent's own tools can read it. The folder is inside `attachmentsDir`
- * because that is the folder outside the workspace that T3 already lets Claude and Antigravity read
+ * because that is the folder outside the workspace that Bottega already lets Claude and Antigravity read
  * without an approval; attachment URLs only resolve files directly in it, so none reaches a patch.
  */
 export const savePatch = Effect.fn("PullRequestsToolkit.savePatch")(function* (

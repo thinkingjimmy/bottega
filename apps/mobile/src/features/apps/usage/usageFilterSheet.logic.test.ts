@@ -38,6 +38,7 @@ const PROVIDER_LABELS: Record<UsageProviderKind, string> = {
   opencode: "OpenCode",
   antigravity: "Antigravity",
   pi: "Pi",
+  githubCopilot: "GitHub Copilot",
   muse: "Muse Code",
 };
 

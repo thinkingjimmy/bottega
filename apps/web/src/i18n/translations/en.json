@@ -1099,6 +1099,7 @@
   "09ffb557af18f3b8": "Could not rebase the stack",
   "0a00f9710fca6bfb": ["This app found no build of ", ["version"], " to install."],
   "0a018e4ac9c9e885": "This workbook contains invalid cell coordinates.",
+  "0a01f3b2f73aa22e": "Keeps edits and untracked files. Deletes ignored files, including .env. Kept worktrees lose only installed packages and build caches.",
   "0a11016604287688": "Find on page in browser",
   "0a12250d0feedcf4": "speech voice stt advanced native live preview batch after stopping slow lag",
   "0a1302192b034a8c": ["Update Bottega on: ", ["computers"], "."],
@@ -1711,7 +1712,6 @@
   ],
   "10751469b037b920": [["label"], ": ", ["used"], "% used, ", ["timeLeft"], "% of the window left"],
   "1076a1951e6b3b7a": "Writing to this tracker needs the source-control write scope.",
-  "1076a32182269155": "Keeps edits and untracked files. Deletes ignored files, including .env.",
   "1077226a93f293de": "Add a project to start your first thread.",
   "107939c6a1f8b95e": "This answer requires a selection. Review the pasted keys in your draft after answering.",
   "107f6f2346d8a602": [
@@ -2329,6 +2329,7 @@
   "1693a33b6dff81b8": ["Could not sync remote control state: ", ["detail"]],
   "169deb753849aaea": ["Remove the ", ["provider"], " provider instance?"],
   "169e08ba80f5ac2b": "This session can view providers but can't change their settings.",
+  "169e4fc028407576": "Turning it off for an environment stops Claude, Codex and GitHub Copilot from loading it there. Other agents still do.",
   "169f5097f7df38bc": [
     "Update ",
     [
@@ -5700,6 +5701,7 @@
   "37da369eac298190": "Could not check your payment:",
   "37daa78fd06e6401": ["Bring ", ["computer"], " online"],
   "37db37a785bc7fb1": "Read and act",
+  "37dee2b03e62bf76": "HTTP access token",
   "37e7b53aa3d58048": "closed this",
   "37ebcf30468d3996": ["Root process ", ["name"]],
   "37efd4f10442a105": "Reset follow-up behavior to default",
@@ -6063,7 +6065,6 @@
       }
     ]
   ],
-  "3a8efe91af5691da": "Includes ignored files, except node_modules.",
   "3a962d28552f422c": "Browser page",
   "3a97a41c9347fe28": "Create an animation",
   "3a9d353e2d71301a": ["Restore cards (", ["count"], ")"],
@@ -6743,7 +6744,6 @@
   ],
   "3ff3dc70aa94787d": "Model for new threads in this project.",
   "3ffc0d72e7bca74d": "Stopping",
-  "4002187b09b9de57": "None of Claude, Codex, Grok Build, Kiro, Antigravity or fx names one in its config.",
   "400332c710cab6ac": "Checks",
   "4004d4b5a854dac4": ["On ", ["label"], " via ", ["via"], " · Working"],
   "40054beb65cb31c5": "(default)",
@@ -6861,6 +6861,11 @@
   "4133fd562fbb0859": [["label"], ": Unavailable. ", ["message"]],
   "4134bcaa776d7444": "Account sign-in did not load. Check your network and try again.",
   "4135d4b702fde4fb": "Paste a one-time token or pairing secret",
+  "41379495b4ddb3c5": [
+    "This also signs out Copilot in the terminal and every other GitHub Copilot provider that uses this login on ",
+    ["environment"],
+    "."
+  ],
   "413f7381578f8980": "Copied error",
   "41489e7d485c3042": "Last 30 days",
   "414c9ade40857df8": "Number",
@@ -8541,7 +8546,6 @@
   "50be505756e795c2": ["Use ", ["label"], " for dark mode, currently active"],
   "50bf2c8a1914d74d": "No longer registered on this server",
   "50c4ca8304c74866": ["Couldn't remove ", ["server"]],
-  "50c877d9fa8db3ec": "Copy sign-in link",
   "50d0eefcbc70f840": "No issues under these filters.",
   "50d42dd9010aa6f1": [
     "Update the Bottega desktop app that runs the ",
@@ -9315,7 +9319,6 @@
   "57a2b2f0a8bbe64e": ["Relay rejected the agent activity publish proof (", ["reason"], ")."],
   "57b2f819950c1dde": "Profile data could not be deleted. Try again.",
   "57b3e781016d3dff": "runs a preview build",
-  "57b6da999c6ba69d": "Deletes untracked and ignored files, including .env.",
   "57b997ea239b01eb": "The environment did not receive credentials for this request.",
   "57b9b005b24f55c5": "Plain text",
   "57be98ad2ec729a1": ["Devices signed in to ", ["account"], " can connect"],
@@ -9474,6 +9477,7 @@
   "5993714e544d48c6": "No machine by that name",
   "599453e38fabc528": "Preparing local...",
   "599789f783e8fee1": "No sign-in",
+  "59984eb7e6bf5d9e": "Save without encryption",
   "599ad83173ef7607": "Move",
   "599f8a0035749616": "Could not verify your permissions. Retrying automatically.",
   "59a8c815c74a55ca": "Closed issue",
@@ -10814,6 +10818,7 @@
   "6717e2e8af697d48": "Image decoding cancelled.",
   "671bbeb40c37e051": "Add dynamic workflows to mobile",
   "671c331f4360af73": "Uncategorized",
+  "671c73d3ed8f966e": "Add your Bitbucket server URL and an HTTP access token in Settings → Source control & issues.",
   "671fafa169f9e4e6": "Installation failed.",
   "67222d11010203e0": "Switch to this computer",
   "6729bb6c1d5d4333": "All selected updates finished.",
@@ -12173,6 +12178,7 @@
   "7287d28a4bf28db4": "Select fewer than 200,000 cells to copy.",
   "728bf6edd6312270": [["host"], " starts iOS Simulators in the cloud with Expo Simulators."],
   "728c07da35340d07": "Un-settle",
+  "72910cbbe2869563": "Create it in Bitbucket under Manage account → HTTP access tokens, with write access to repositories.",
   "7293917d0331ceb3": "Could not check permissions. We'll try again automatically.",
   "729aee320c60dae6": "Hide all",
   "729db21e6e46d315": "Could not check whether this computer turns remote control on:",
@@ -13421,6 +13427,7 @@
   "7cd48f6dbbf7b273": ["Let agents on ", ["source"], " use ", ["target"]],
   "7cdd2d273988c65d": "Token endpoint, if not on the issuer's address",
   "7cdfefe912b362f2": "Right Panel: Close",
+  "7ce2be46cd87362b": "Choose how to save your sign-in below.",
   "7ce4baaec52762dd": "Return to the main window to start a side chat.",
   "7ce4f5a680529296": [["title"], ", ", ["state"]],
   "7ce5c72d71db3d27": "Error",
@@ -13505,7 +13512,6 @@
   "7d86ce2f9b8d5ef9": "Attach Magic Keyboard",
   "7d871eb5d1252426": "Personal spaces without a project folder cannot be moved as a project.",
   "7d87cf28496f22d7": "One line",
-  "7d8c4fc69eb08bd8": "agents cli codex claude cursor grok fx kiro opencode antigravity google sign in sign out install subscription instances authentication api key models configuration binary path config directory codex_home shadow home endpoint arguments environment variables display name accent color custom favorite hidden auto compact native sessions import resume",
   "7d8ffe2859155d11": "Custom",
   "7d90f8c7db46c3e9": "Choose a project first",
   "7d973f5ff3e8a414": "A project with a remote repository on a supported issue tracker.",
@@ -14820,6 +14826,7 @@
   "8a629e6cec308b24": "Starting local device service…",
   "8a645e035132d01d": "Switch to this computer?",
   "8a671ec441369708": "Refresh failed. Retry",
+  "8a68d7e4d75cdb7b": "The address you open Bitbucket at, including any path below the host.",
   "8a7223f16f4cb7a3": [
     [
       "count",
@@ -16525,7 +16532,6 @@
       }
     ]
   ],
-  "9d4d6599f0fad84d": "Turning it off for an environment stops Claude and Codex from loading it there. Other agents still do.",
   "9d4dd7d1d3c2c1bf": "Issues unavailable",
   "9d4f6d521e23b390": "Could not reject the machine:",
   "9d5919ee08628e3e": "Running",
@@ -18072,6 +18078,7 @@
   "ab327fb1fdb92a79": "Expand plan",
   "ab3dc6c00b89941e": "Bottega Connect did not accept this device's sign-in",
   "ab3eb29c2afd79f9": "Needs input",
+  "ab41235eeda43783": "installed cli versions newer available codex claude cursor grok fx kiro opencode copilot",
   "ab46828c75d416d6": "Message surface",
   "ab4a9d37b2b61e9c": ["Could not save server config: ", ["cause"]],
   "ab502a6aa5ee5b8f": "1 env",
@@ -18919,6 +18926,7 @@
   "b2675ee5ea01ae82": "Unknown IndexedDB read error",
   "b270daa51cf1d73d": ["Remove from ", ["environment"]],
   "b288326dbc315f0e": ["On ", ["labels"]],
+  "b298e5b4f45ba80f": "None of Claude, Codex, Grok Build, GitHub Copilot, Kiro, Antigravity or fx names one in its config.",
   "b29c533ced7a7884": "Daily processed tokens by provider",
   "b29e1856c4aab31f": "This machine",
   "b29f24537a1881ef": "Device sources",
@@ -20011,6 +20019,7 @@
   "bcc224427dcbd12b": ["Authenticated · ", ["method"]],
   "bcc6fe6a75afe4c6": "Devices on your private network",
   "bcc780e6b128c078": "Provider update checks",
+  "bcd03e39c08fb78a": "Includes ignored files, except node_modules. Kept worktrees lose only node_modules.",
   "bcdbd67c1aa33eca": "Closed",
   "bce2fc5cb332bb18": ["Attachment '", ["name"], "' failed to upload."],
   "bce781677dec6069": "Failed to archive thread",
@@ -23381,7 +23390,6 @@
   "dc50b6bb02e8b2ec": "Could not unlink Bottega account account.",
   "dc51df37e4ab575c": "Finish review",
   "dc51ec5b41e61ba0": "Home",
-  "dc537c6650e2c7b3": "installed cli versions newer available codex claude cursor grok fx kiro opencode",
   "dc60a55261658ce6": "Setup",
   "dc615616e350315f": "Green",
   "dc634d8a4725cea7": "URL",
@@ -23793,6 +23801,7 @@
   "e037b5138d879a2a": "The agent won't see earlier messages in this thread.",
   "e04265ce26a13b75": "Review UI",
   "e0481a08ad44c426": ["Could not open the local connection catalog: ", ["cause"]],
+  "e04df0aa4c7bceef": "Don't save",
   "e051bdc6c63a0b4b": "No environments connected.",
   "e059497cb4d3306a": ["Thread on ", ["machine"]],
   "e05b29979ff43021": ["Use ", ["label"], " theme"],
@@ -24287,6 +24296,12 @@
   "e593fe77f4223f91": ["Uses custom intervals. Shared policy: ", ["profile"], "."],
   "e5a415ec6e6134ad": "Queued",
   "e5b509b5b752259f": "This project or transfer could not be found anymore.",
+  "e5b98b9e13862f12": [
+    ["provider"],
+    " found no system keychain on ",
+    ["environment"],
+    ". It can save your sign-in in a file there without encryption. Anyone who can read your files could use it."
+  ],
   "e5ba045957d50f0e": "No threads found.",
   "e5c53813e256fccc": "today",
   "e5c66582b2bd9e12": "Attach files or a secret",
@@ -25804,6 +25819,7 @@
     ]
   ],
   "f33eefd0ed491c5f": ["This app downloaded ", ["downloaded"], ", not ", ["version"], " or newer."],
+  "f34614273868765e": "Deletes untracked and ignored files, including .env. Kept worktrees lose only installed packages and build caches.",
   "f348940aacff7c59": ["Connect from ", ["environment"], "."],
   "f3498c9e655a4498": [
     "The link asked for ",
@@ -26072,6 +26088,7 @@
   "f6386ab1adfc0f0a": "Find in current thread",
   "f63f7adfba08c279": "Could not open System Settings",
   "f63fb71a692af97e": "File contents",
+  "f6457c64a3cc42bc": "agents cli codex claude cursor grok fx kiro opencode github copilot antigravity google sign in sign out install subscription instances authentication api key models configuration binary path config directory codex_home shadow home endpoint arguments environment variables display name accent color custom favorite hidden auto compact native sessions import resume",
   "f648b3c86eb818f5": "The transfer did not complete on the other computer and was safely aborted.",
   "f64edbc1f7a8bab3": "Floating device preview",
   "f652df7b3176c9d3": ["From ", ["branch"], " (remote)"],

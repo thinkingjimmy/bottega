@@ -1152,6 +1152,7 @@
   "09ffb557af18f3b8": "Nie udało się wykonać rebase stacku",
   "0a00f9710fca6bfb": ["Ta aplikacja nie znalazła builda ", ["version"], " do zainstalowania."],
   "0a018e4ac9c9e885": "Ten skoroszyt zawiera nieprawidłowe współrzędne komórek.",
+  "0a01f3b2f73aa22e": "Zachowuje edycje i pliki nieśledzone. Usuwa pliki ignorowane, w tym .env. Zachowane worktree tracą tylko zainstalowane pakiety i pamięć podręczną kompilacji.",
   "0a11016604287688": "Znajdź na stronie w przeglądarce",
   "0a12250d0feedcf4": "mowa głos stt zaawansowane natywny podgląd na żywo partia po zatrzymaniu wolno opóźnienie",
   "0a1302192b034a8c": ["Zaktualizuj Bottega na: ", ["computers"], "."],
@@ -1836,7 +1837,6 @@
     "%"
   ],
   "1076a1951e6b3b7a": "Zapisywanie w tym trackerze wymaga zakresu zapisu do kontroli wersji.",
-  "1076a32182269155": "Zachowuje edycje i pliki nieśledzone. Usuwa pliki ignorowane, w tym .env.",
   "1077226a93f293de": "Dodaj projekt, aby rozpocząć swój pierwszy wątek.",
   "107939c6a1f8b95e": "Ta odpowiedź wymaga wyboru. Po udzieleniu odpowiedzi sprawdź wklejone klucze w wersji roboczej.",
   "107f6f2346d8a602": [
@@ -2481,6 +2481,7 @@
   "1693a33b6dff81b8": ["Nie udało się zsynchronizować stanu zdalnego sterowania: ", ["detail"]],
   "169deb753849aaea": ["Usunąć instancję dostawcy ", ["provider"], "?"],
   "169e08ba80f5ac2b": "Ta sesja może wyświetlać dostawców, ale nie może zmieniać ich ustawień.",
+  "169e4fc028407576": "Po wyłączeniu go w środowisku Claude, Codex i GitHub Copilot przestają go tam wczytywać. Inni agenci nadal to robią.",
   "169f5097f7df38bc": [
     "Zaktualizuj ",
     [
@@ -6076,6 +6077,7 @@
   "37da369eac298190": "Nie udało się sprawdzić płatności:",
   "37daa78fd06e6401": ["Udostępnij ", ["computer"], " online"],
   "37db37a785bc7fb1": "Odczyt i działanie",
+  "37dee2b03e62bf76": "Token dostępu HTTP",
   "37e7b53aa3d58048": "zamknął to",
   "37ebcf30468d3996": ["Proces główny ", ["name"]],
   "37efd4f10442a105": "Zresetuj zachowanie kontynuacji do domyślnego",
@@ -6458,7 +6460,6 @@
       }
     ]
   ],
-  "3a8efe91af5691da": "Uwzględnia pliki ignorowane, poza node_modules.",
   "3a962d28552f422c": "Strona przeglądarki",
   "3a97a41c9347fe28": "Create an animation",
   "3a9d353e2d71301a": ["Przywróć karty (", ["count"], ")"],
@@ -7210,7 +7211,6 @@
   ],
   "3ff3dc70aa94787d": "Model nowych wątków w tym projekcie.",
   "3ffc0d72e7bca74d": "Zatrzymywanie",
-  "4002187b09b9de57": "Żaden z Claude, Codex, Grok Build, Kiro, Antigravity ani fx nie wymienia serwera w swojej konfiguracji.",
   "400332c710cab6ac": "Kontrole",
   "4004d4b5a854dac4": ["Na ", ["label"], " przez ", ["via"], " · Działa"],
   "40054beb65cb31c5": "(domyślnie)",
@@ -7328,6 +7328,11 @@
   "4133fd562fbb0859": [["label"], ": Niedostępne. ", ["message"]],
   "4134bcaa776d7444": "Account sign-in did not load. Check your network and try again.",
   "4135d4b702fde4fb": "Wklej jednorazowy token lub sekret parowania",
+  "41379495b4ddb3c5": [
+    "Spowoduje to też wylogowanie Copilota w terminalu i wszystkich innych dostawców GitHub Copilot, którzy używają tego logowania na ",
+    ["environment"],
+    "."
+  ],
   "413f7381578f8980": "Skopiowano błąd",
   "41489e7d485c3042": "Ostatnie 30 dni",
   "414c9ade40857df8": "Numer",
@@ -9164,7 +9169,6 @@
   "50be505756e795c2": ["Użyj ", ["label"], " w trybie ciemnym, obecnie aktywne"],
   "50bf2c8a1914d74d": "Nie jest już zarejestrowane na tym serwerze",
   "50c4ca8304c74866": ["Nie udało się usunąć ", ["server"]],
-  "50c877d9fa8db3ec": "Skopiuj link logowania",
   "50d0eefcbc70f840": "Brak zgłoszeń przy tych filtrach.",
   "50d42dd9010aa6f1": [
     "Zaktualizować aplikację desktopową Bottega, która uruchamia ",
@@ -9999,7 +10003,6 @@
   "57a2b2f0a8bbe64e": ["Relay odrzuciło dowód publikacji aktywności agenta (", ["reason"], ")."],
   "57b2f819950c1dde": "Nie udało się usunąć danych profilu. Spróbuj ponownie.",
   "57b3e781016d3dff": "uruchamia wersję preview",
-  "57b6da999c6ba69d": "Usuwa pliki nieśledzone i ignorowane, w tym .env.",
   "57b997ea239b01eb": "Środowisko nie otrzymało poświadczeń dla tego żądania.",
   "57b9b005b24f55c5": "Zwykły tekst",
   "57be98ad2ec729a1": ["Urządzenia zalogowane na ", ["account"], " mogą się łączyć"],
@@ -10168,6 +10171,7 @@
   "5993714e544d48c6": "Brak komputera o tej nazwie",
   "599453e38fabc528": "Przygotowywanie lokalnego...",
   "599789f783e8fee1": "Bez logowania",
+  "59984eb7e6bf5d9e": "Zapisz bez szyfrowania",
   "599ad83173ef7607": "Przenieś",
   "599f8a0035749616": "Nie udało się zweryfikować Twoich uprawnień. Ponawianie automatyczne.",
   "59a8c815c74a55ca": "Zamknięte zgłoszenie",
@@ -11600,6 +11604,7 @@
   "6717e2e8af697d48": "Anulowano dekodowanie obrazu.",
   "671bbeb40c37e051": "Dodaj dynamiczne przepływy pracy do aplikacji mobilnej",
   "671c331f4360af73": "Bez kategorii",
+  "671c73d3ed8f966e": "Dodaj adres URL swojego serwera Bitbucket i token dostępu HTTP w Ustawienia → Kontrola wersji i zgłoszenia.",
   "671fafa169f9e4e6": "Instalacja nie powiodła się.",
   "67222d11010203e0": "Przełącz na ten komputer",
   "6729bb6c1d5d4333": "Wszystkie wybrane aktualizacje zakończyły się.",
@@ -13081,6 +13086,7 @@
   "7287d28a4bf28db4": "Zaznacz mniej niż 200 000 komórek, aby skopiować.",
   "728bf6edd6312270": [["host"], " uruchamia symulatory iOS w chmurze za pomocą Expo Simulators."],
   "728c07da35340d07": "Cofnij dokończenie",
+  "72910cbbe2869563": "Utwórz go w Bitbuckecie w Manage account → HTTP access tokens, z prawem zapisu do repozytoriów.",
   "7293917d0331ceb3": "Nie udało się sprawdzić uprawnień. Spróbujemy ponownie automatycznie.",
   "729aee320c60dae6": "Ukryj wszystkie",
   "729db21e6e46d315": "Nie udało się sprawdzić, czy ten komputer włącza zdalne sterowanie:",
@@ -14422,6 +14428,7 @@
   "7cd48f6dbbf7b273": ["Pozwól agentom na ", ["source"], " korzystać z ", ["target"]],
   "7cdd2d273988c65d": "Endpoint tokenów, jeśli nie pod adresem wystawcy",
   "7cdfefe912b362f2": "Prawy panel: Zamknij",
+  "7ce2be46cd87362b": "Wybierz poniżej, jak zapisać dane logowania.",
   "7ce4baaec52762dd": "Wróć do głównego okna, aby uruchomić czat boczny.",
   "7ce4f5a680529296": [["title"], ", ", ["state"]],
   "7ce5c72d71db3d27": "Błąd",
@@ -14508,7 +14515,6 @@
   "7d86ce2f9b8d5ef9": "Podłącz Magic Keyboard",
   "7d871eb5d1252426": "Przestrzeni osobistych bez folderu projektu nie można przenieść jako projektu.",
   "7d87cf28496f22d7": "Jedna linia",
-  "7d8c4fc69eb08bd8": "agenci cli codex claude cursor grok fx kiro opencode antigravity google zaloguj się wyloguj się instalacja subskrypcja instancje uwierzytelnianie klucz api modele konfiguracja ścieżka binarna katalog konfiguracji codex_home shadow home punkt końcowy argumenty zmienne środowiskowe nazwa wyświetlana kolor akcentu własne ulubione ukryte auto compact natywne sesje import wznów",
   "7d8ffe2859155d11": "Niestandardowe",
   "7d90f8c7db46c3e9": "Najpierw wybierz projekt",
   "7d973f5ff3e8a414": "A project with a remote repository on a supported issue tracker.",
@@ -15918,6 +15924,7 @@
   "8a629e6cec308b24": "Uruchamianie lokalnej usługi urządzeń…",
   "8a645e035132d01d": "Przełączyć na ten komputer?",
   "8a671ec441369708": "Odświeżenie nie powiodło się. Ponów próbę",
+  "8a68d7e4d75cdb7b": "Adres, pod którym otwierasz Bitbucketa, razem ze ścieżką po nazwie hosta, jeśli jest.",
   "8a7223f16f4cb7a3": [
     [
       "count",
@@ -17718,7 +17725,6 @@
       }
     ]
   ],
-  "9d4d6599f0fad84d": "Po wyłączeniu go w środowisku Claude i Codex przestają go tam wczytywać. Inni agenci nadal to robią.",
   "9d4dd7d1d3c2c1bf": "Zgłoszenia niedostępne",
   "9d4f6d521e23b390": "Nie udało się odrzucić komputera:",
   "9d5919ee08628e3e": "W toku",
@@ -19414,6 +19420,7 @@
   "ab327fb1fdb92a79": "Rozwiń plan",
   "ab3dc6c00b89941e": "Bottega Connect nie zaakceptowało logowania tego urządzenia",
   "ab3eb29c2afd79f9": "Wymaga odpowiedzi",
+  "ab41235eeda43783": "zainstalowane wersje cli nowsza dostępna codex claude cursor grok fx kiro opencode copilot",
   "ab46828c75d416d6": "Powierzchnia wiadomości",
   "ab4a9d37b2b61e9c": ["Nie udało się zapisać konfiguracji serwera: ", ["cause"]],
   "ab502a6aa5ee5b8f": "1 środ.",
@@ -20372,6 +20379,7 @@
   "b2675ee5ea01ae82": "Nieznany błąd odczytu IndexedDB",
   "b270daa51cf1d73d": ["Usuń z ", ["environment"]],
   "b288326dbc315f0e": ["Na ", ["labels"]],
+  "b298e5b4f45ba80f": "Żaden z Claude, Codex, Grok Build, GitHub Copilot, Kiro, Antigravity ani fx nie wymienia serwera w swojej konfiguracji.",
   "b29c533ced7a7884": "Dziennie przetworzone tokeny według dostawcy",
   "b29e1856c4aab31f": "Ten komputer",
   "b29f24537a1881ef": "Źródła urządzeń",
@@ -21558,6 +21566,7 @@
   "bcc224427dcbd12b": ["Uwierzytelniono · ", ["method"]],
   "bcc6fe6a75afe4c6": "Urządzenia w Twojej sieci prywatnej",
   "bcc780e6b128c078": "Sprawdzanie aktualizacji dostawców",
+  "bcd03e39c08fb78a": "Uwzględnia pliki ignorowane, poza node_modules. Zachowane worktree tracą tylko node_modules.",
   "bcdbd67c1aa33eca": "Zamknięte",
   "bce2fc5cb332bb18": ["Nie udało się przesłać załącznika '", ["name"], "'."],
   "bce781677dec6069": "Nie udało się zarchiwizować wątku",
@@ -25256,7 +25265,6 @@
   "dc50b6bb02e8b2ec": "Could not unlink Bottega account account.",
   "dc51df37e4ab575c": "Zakończ przegląd",
   "dc51ec5b41e61ba0": "Strona główna",
-  "dc537c6650e2c7b3": "zainstalowane wersje cli nowsza dostępna codex claude cursor grok fx kiro opencode",
   "dc60a55261658ce6": "Konfiguracja",
   "dc615616e350315f": "Zielony",
   "dc634d8a4725cea7": "Adres URL",
@@ -25711,6 +25719,7 @@
   "e037b5138d879a2a": "Agent nie zobaczy wcześniejszych wiadomości w tym wątku.",
   "e04265ce26a13b75": "Sprawdź UI",
   "e0481a08ad44c426": ["Nie udało się otworzyć katalogu połączeń lokalnych: ", ["cause"]],
+  "e04df0aa4c7bceef": "Nie zapisuj",
   "e051bdc6c63a0b4b": "Brak połączonych środowisk.",
   "e059497cb4d3306a": ["Wątek na ", ["machine"]],
   "e05b29979ff43021": ["Użyj motywu ", ["label"]],
@@ -26226,6 +26235,12 @@
   "e593fe77f4223f91": ["Używa niestandardowych interwałów. Wspólne zasady: ", ["profile"], "."],
   "e5a415ec6e6134ad": "W kolejce",
   "e5b509b5b752259f": "Nie można już znaleźć tego projektu ani transferu.",
+  "e5b98b9e13862f12": [
+    ["provider"],
+    " nie znalazł systemowego pęku kluczy na ",
+    ["environment"],
+    ". Może zapisać tam dane logowania w pliku bez szyfrowania. Każdy, kto może czytać Twoje pliki, mógłby ich użyć."
+  ],
   "e5ba045957d50f0e": "Nie znaleziono wątków.",
   "e5c53813e256fccc": "dziś",
   "e5c66582b2bd9e12": "Załącz pliki lub sekret",
@@ -27828,6 +27843,7 @@
     ["version"],
     " lub nowszy."
   ],
+  "f34614273868765e": "Usuwa pliki nieśledzone i ignorowane, w tym .env. Zachowane worktree tracą tylko zainstalowane pakiety i pamięć podręczną kompilacji.",
   "f348940aacff7c59": ["Połącz z ", ["environment"], "."],
   "f3498c9e655a4498": [
     "Ten link prosi o ",
@@ -28120,6 +28136,7 @@
   "f6386ab1adfc0f0a": "Znajdź w bieżącym wątku",
   "f63f7adfba08c279": "Nie udało się otworzyć ustawień systemowych",
   "f63fb71a692af97e": "Zawartość pliku",
+  "f6457c64a3cc42bc": "agenci cli codex claude cursor grok fx kiro opencode github copilot antigravity google zaloguj się wyloguj się instalacja subskrypcja instancje uwierzytelnianie klucz api modele konfiguracja ścieżka binarna katalog konfiguracji codex_home shadow home punkt końcowy argumenty zmienne środowiskowe nazwa wyświetlana kolor akcentu własne ulubione ukryte auto compact natywne sesje import wznów",
   "f648b3c86eb818f5": "Transfer nie zakończył się na drugim komputerze i został bezpiecznie przerwany.",
   "f64edbc1f7a8bab3": "Pływający podgląd urządzenia",
   "f652df7b3176c9d3": ["Z ", ["branch"], " (remote)"],

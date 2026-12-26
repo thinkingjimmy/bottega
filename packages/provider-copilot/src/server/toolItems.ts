@@ -21,7 +21,7 @@ const SHELL_TOOLS = new Set(["bash", "powershell", "shell", "local_shell"]);
 const EDIT_TOOLS = new Set(["create", "edit", "write", "str_replace", "apply_patch"]);
 const SEARCH_TOOLS = new Set(["glob", "grep", "rg"]);
 const WEB_TOOLS = new Set(["web_fetch", "web_search"]);
-// T3 shows these as a question, a proposed plan and the run itself.
+// Bottega shows these as a question, a proposed plan and the run itself.
 const HIDDEN_TOOLS = new Set(["ask_user", "exit_plan_mode", "report_intent", "task_complete"]);
 const PLAN_FILE = /[\\/]session-state[\\/][^\\/]+[\\/]plan\.md$/u;
 
@@ -35,7 +35,7 @@ const record = (value: unknown): Readonly<Record<string, unknown>> =>
 const nonBlank = (value: unknown): string | undefined =>
   typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined;
 
-/** Copilot keeps its todo list in a session database, which T3 shows as a task list instead. */
+/** Copilot keeps its todo list in a session database, which Bottega shows as a task list instead. */
 const isTodoQuery = (start: ToolStart) =>
   start.toolName === "sql" && /\btodo(?:s|_deps)\b/iu.test(String(record(start.arguments).query));
 

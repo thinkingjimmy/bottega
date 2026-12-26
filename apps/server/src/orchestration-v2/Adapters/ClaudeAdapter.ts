@@ -6012,7 +6012,7 @@ function claudeRewrittenVersion(
     : undefined;
 }
 
-/** T3's own wording names Claude already, and so does some of Claude Code's. */
+/** Bottega's own wording names Claude already, and so does some of Claude Code's. */
 const claudeQuoteSource = (text: string) => (/^\s*Claude\b/.test(text) ? undefined : "Claude Code");
 
 function providerFailureFromResult(
@@ -7657,7 +7657,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
         const subagentToolCalls = new Map<string, ActiveClaudeToolCall>();
         const pendingSubagentLaunchesByToolUseId = new Map<string, PendingClaudeSubagentLaunch>();
         const settledTurnByNativeThread = new Map<string, ActiveClaudeTurnContext>();
-        // Runs T3 stopped reading at their turn's end, though Claude can keep working on their agents.
+        // Runs Bottega stopped reading at their turn's end, though Claude can keep working on their agents.
         const runsClosedToAgents = new Set<RunId>();
         const subagentStopOutcomes = new Map<
           string,
@@ -12006,7 +12006,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             liveQuery !== null &&
             !liveQuery.stopping &&
             liveQuery.lastTurn === input.context;
-          // Agents do not outlive a stalled turn, whose process T3 is closing, or a replayed failure
+          // Agents do not outlive a stalled turn, whose process Bottega is closing, or a replayed failure
           // from a process that has since exited.
           const resultSource = input.result && bufferedWakeSources.get(input.result);
           const agentsContinue =

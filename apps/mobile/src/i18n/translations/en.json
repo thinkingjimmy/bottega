@@ -1258,6 +1258,7 @@
   ],
   "169deb753849aaea": ["Remove the ", ["provider"], " provider instance?"],
   "169e08ba80f5ac2b": "This session can view providers but can't change their settings.",
+  "169e4fc028407576": "Turning it off for an environment stops Claude, Codex and GitHub Copilot from loading it there. Other agents still do.",
   "16abc8b1678613b3": ["Previously \"", ["previous"], "\""],
   "16b4c53c12aac779": "Choose folder",
   "16bc6f6dc21e6167": "Select a connected environment.",
@@ -1841,6 +1842,7 @@
   ],
   "1f20368626cd44e0": ["Could not update the environment's Live Activity preference: ", ["detail"]],
   "1f2a2df3d9d79339": [["section"], " (", ["count"], ")"],
+  "1f32e116266bab27": "Save without encryption",
   "1f38fd1449f594cc": "This video couldn't be loaded or played. Check the connection, or touch and hold the video to save or share the original.",
   "1f3a6f6c78a5fedc": [
     [
@@ -3314,6 +3316,7 @@
   "37cf0f199f9afac1": "Stop watching",
   "37da369eac298190": "Could not check your payment:",
   "37db37a785bc7fb1": "Read and act",
+  "37dee2b03e62bf76": "HTTP access token",
   "37e7b53aa3d58048": "closed this",
   "37e80263a4e725ab": "Remove",
   "37f13f7bf80e0cb6": "The shared content reservation could not be updated.",
@@ -3996,6 +3999,11 @@
   "4124c529476df32b": [["label"], " ", ["elapsed"]],
   "412acd7029956ab1": "Change an issue's state",
   "41368b7c175d0079": "Open or share attachment",
+  "41379495b4ddb3c5": [
+    "This also signs out Copilot in the terminal and every other GitHub Copilot provider that uses this login on ",
+    ["environment"],
+    "."
+  ],
   "414fa5c5df73621c": "No providers configured.",
   "4152826c1131416d": "translation",
   "416268289fa2ef0f": [["count"], "m"],
@@ -6044,6 +6052,7 @@
   "670c6738240e9fa6": "Notifications & sharing",
   "671bbeb40c37e051": "Add dynamic workflows to mobile",
   "671c331f4360af73": "Uncategorized",
+  "671c73d3ed8f966e": "Add your Bitbucket server URL and an HTTP access token in Settings → Source control & issues.",
   "6736b8861264ef69": "No environments match the current filters. Change the filters to create a task.",
   "6742616f8bdf1698": [["title"], " fork"],
   "6744cde782dac8f4": "Add your prefix to the generated branch name.",
@@ -6802,6 +6811,7 @@
   ],
   "728196a992e71c49": "Remove this project everywhere",
   "728880184d08afe6": [["speed"], "×"],
+  "72910cbbe2869563": "Create it in Bitbucket under Manage account → HTTP access tokens, with write access to repositories.",
   "7299e21472c048ce": "No matching projects",
   "729aee320c60dae6": "Hide all",
   "729db21e6e46d315": "Could not check whether this computer turns remote control on:",
@@ -8320,6 +8330,7 @@
   "8a2d9ac3ad48bed4": "Checking devices linked to your Bottega account.",
   "8a4854e7c82b6069": "Shows the goal objective and usage",
   "8a51da6d48b38844": "Cache write",
+  "8a68d7e4d75cdb7b": "The address you open Bitbucket at, including any path below the host.",
   "8a7223f16f4cb7a3": [
     [
       "count",
@@ -9755,6 +9766,7 @@
   "9ce481a7fc9fd402": "Start another shell for this thread",
   "9ce864da2f04844a": "thumbs up",
   "9cf0f8efc3906636": "failed",
+  "9d0b4fc88b00d724": "Don't save",
   "9d0c24b338fe5036": [
     [
       "term",
@@ -9834,7 +9846,6 @@
       }
     ]
   ],
-  "9d4d6599f0fad84d": "Turning it off for an environment stops Claude and Codex from loading it there. Other agents still do.",
   "9d4dd7d1d3c2c1bf": "Issues unavailable",
   "9d4f11b356a1759d": "Remote control paused",
   "9d4f6d521e23b390": "Could not reject the machine:",
@@ -14344,6 +14355,12 @@
   "e5a6480346fec1d3": "Choose a base branch before creating a worktree.",
   "e5b172ccc7d67441": "Paired directly",
   "e5b6e3f5d35889ed": ["Connect, ", ["email"]],
+  "e5b98b9e13862f12": [
+    ["provider"],
+    " found no system keychain on ",
+    ["environment"],
+    ". It can save your sign-in in a file there without encryption. Anyone who can read your files could use it."
+  ],
   "e5bbce46cca064a8": "Single",
   "e5cd49b83744005e": "Specific checkout",
   "e5d2b3e78c226be2": "Where to add it",

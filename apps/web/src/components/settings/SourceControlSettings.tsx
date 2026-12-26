@@ -54,6 +54,8 @@ import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { sourceControlInstallHintText } from "@t3tools/client-runtime/contract-labels";
 import { isSourceControlProviderOffered } from "@t3tools/client-runtime/operations/projects";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+// bottega: Hide unapproved source control providers in Source Control settings.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { sourceControlIcon } from "~/sourceControlPresentation";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -483,8 +485,12 @@ export function SourceControlSettingsSections() {
     useMessages(),
   );
   const result = discovery.data ?? EMPTY_DISCOVERY_RESULT;
+  // bottega: Hide Bitbucket Data Center from Source Control settings until product approval.
+  const sourceControlProviders = result.sourceControlProviders.filter(
+    (item) => !(item.kind === "bitbucket-data-center" && isHidden("bitbucket-data-center")),
+  );
   const hasVersionControlSystems = result.versionControlSystems.length > 0;
-  const hasDiscoveryItems = hasVersionControlSystems || result.sourceControlProviders.length > 0;
+  const hasDiscoveryItems = hasVersionControlSystems || sourceControlProviders.length > 0;
   const isInitialScanPending = discovery.isPending && discovery.data === null;
   const handleScan = () => {
     discovery.refresh();
@@ -630,7 +636,7 @@ export function SourceControlSettingsSections() {
             </SettingsSection>
           ) : null}
 
-          {result.sourceControlProviders.length > 0 ? (
+          {sourceControlProviders.length > 0 ? (
             <SettingsSection
               id={hasVersionControlSystems ? undefined : searchableSetting("source-control").id}
               title={
@@ -645,7 +651,7 @@ export function SourceControlSettingsSections() {
               }
               headerAction={hasVersionControlSystems ? null : scanButton}
             >
-              {result.sourceControlProviders.map((item) => (
+              {sourceControlProviders.map((item) => (
                 <DiscoveryItemRow
                   key={`provider:${item.kind}`}
                   item={item}

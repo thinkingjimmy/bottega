@@ -295,12 +295,18 @@ function sourceControlHostSearchItems(
 }
 
 /** For settings that apply to every host. */
-const SOURCE_CONTROL_HOST_LABELS = sourceControlClients.definitions
-  .map((definition) => definition.label)
-  .join(" ");
-const SOURCE_CONTROL_HOST_TERMS = sourceControlClients.definitions
-  .flatMap((definition) => [definition.label, ...(definition.searchKeywords ?? [])])
-  .join(" ");
+// bottega: Exclude hidden source control providers from settings search.
+const VISIBLE_SOURCE_CONTROL_DEFINITIONS = sourceControlClients.definitions.filter(
+  (definition) =>
+    !(definition.kind === "bitbucket-data-center" && isHidden("bitbucket-data-center")),
+);
+const SOURCE_CONTROL_HOST_LABELS = VISIBLE_SOURCE_CONTROL_DEFINITIONS.map(
+  (definition) => definition.label,
+).join(" ");
+const SOURCE_CONTROL_HOST_TERMS = VISIBLE_SOURCE_CONTROL_DEFINITIONS.flatMap((definition) => [
+  definition.label,
+  ...(definition.searchKeywords ?? []),
+]).join(" ");
 
 export const SETTINGS_SEARCH_ITEMS = [
   // bottega: Search opens the report or the inline price editor.
@@ -1650,7 +1656,7 @@ export const SETTINGS_SEARCH_ITEMS = [
     environmentOnly: true,
     scope: "project-defaults",
   },
-  ...sourceControlHostSearchItems(sourceControlClients.definitions),
+  ...sourceControlHostSearchItems(VISIBLE_SOURCE_CONTROL_DEFINITIONS),
   {
     id: "source-control-writing-style",
     title: msg("Commit and pull request writing"),

@@ -1268,6 +1268,7 @@
   ],
   "169deb753849aaea": ["Ta bort leverantörsinstansen ", ["provider"], "?"],
   "169e08ba80f5ac2b": "Den här sessionen kan visa leverantörer men inte ändra deras inställningar.",
+  "169e4fc028407576": "Om du stänger av den i en miljö slutar Claude, Codex och GitHub Copilot läsa in den där. Andra agenter gör det fortfarande.",
   "16abc8b1678613b3": ["Tidigare \"", ["previous"], "\""],
   "16b4c53c12aac779": "Välj mapp",
   "16bc6f6dc21e6167": "Välj en ansluten miljö.",
@@ -1855,6 +1856,7 @@
     ["detail"]
   ],
   "1f2a2df3d9d79339": [["section"], " (", ["count"], ")"],
+  "1f32e116266bab27": "Spara utan kryptering",
   "1f38fd1449f594cc": "Videon kunde inte läsas in eller spelas upp. Kontrollera anslutningen, eller tryck och håll på videon för att spara eller dela originalet.",
   "1f3a6f6c78a5fedc": [
     [
@@ -3331,6 +3333,7 @@
   "37cf0f199f9afac1": "Sluta bevaka",
   "37da369eac298190": "Det gick inte att kontrollera din betalning:",
   "37db37a785bc7fb1": "Läs och agera",
+  "37dee2b03e62bf76": "HTTP-åtkomsttoken",
   "37e7b53aa3d58048": "stängde det här",
   "37e80263a4e725ab": "Ta bort",
   "37f13f7bf80e0cb6": "Reservationen av det delade innehållet kunde inte uppdateras.",
@@ -4018,6 +4021,11 @@
   "4124c529476df32b": [["label"], " ", ["elapsed"]],
   "412acd7029956ab1": "Ändra status för ett ärende",
   "41368b7c175d0079": "Öppna eller dela bilaga",
+  "41379495b4ddb3c5": [
+    "Detta loggar även ut Copilot i terminalen och alla andra GitHub Copilot-leverantörer som använder den här inloggningen på ",
+    ["environment"],
+    "."
+  ],
   "414fa5c5df73621c": "Inga leverantörer konfigurerade.",
   "4152826c1131416d": "översättning",
   "416268289fa2ef0f": [["count"], " min"],
@@ -6060,6 +6068,7 @@
   "670c6738240e9fa6": "Notifications & sharing",
   "671bbeb40c37e051": "Lägg till dynamiska arbetsflöden i mobilappen",
   "671c331f4360af73": "Okategoriserat",
+  "671c73d3ed8f966e": "Lägg till din Bitbucket-servers URL och en HTTP-åtkomsttoken i Inställningar → Versionshantering och ärenden.",
   "6736b8861264ef69": "Inga miljöer matchar de aktuella filtren. Ändra filtren för att skapa en uppgift.",
   "6742616f8bdf1698": ["Fork av ", ["title"]],
   "6744cde782dac8f4": "Lägg till ditt prefix i det genererade grennamnet.",
@@ -6832,6 +6841,7 @@
   ],
   "728196a992e71c49": "Ta bort projektet överallt",
   "728880184d08afe6": [["speed"], "×"],
+  "72910cbbe2869563": "Skapa den i Bitbucket under Manage account → HTTP access tokens, med skrivåtkomst till repon.",
   "7299e21472c048ce": "Inga matchande projekt",
   "729aee320c60dae6": "Dölj alla",
   "729db21e6e46d315": "Det gick inte att kontrollera om den här datorn slår på fjärrstyrningen:",
@@ -8362,6 +8372,7 @@
   "8a2d9ac3ad48bed4": "Kontrollerar enheter kopplade till ditt Bottega-konto.",
   "8a4854e7c82b6069": "Visar målbeskrivning och användning",
   "8a51da6d48b38844": "Cacheskrivning",
+  "8a68d7e4d75cdb7b": "Adressen där du öppnar Bitbucket, inklusive en eventuell sökväg efter värdnamnet.",
   "8a7223f16f4cb7a3": [
     [
       "count",
@@ -9800,6 +9811,7 @@
   "9ce481a7fc9fd402": "Starta ett till skal för den här tråden",
   "9ce864da2f04844a": "tummen upp",
   "9cf0f8efc3906636": "misslyckades",
+  "9d0b4fc88b00d724": "Spara inte",
   "9d0c24b338fe5036": [
     [
       "term",
@@ -9879,7 +9891,6 @@
       }
     ]
   ],
-  "9d4d6599f0fad84d": "Om du stänger av den i en miljö slutar Claude och Codex läsa in den där. Andra agenter gör det fortfarande.",
   "9d4dd7d1d3c2c1bf": "Ärenden är inte tillgängliga",
   "9d4f11b356a1759d": "Fjärrstyrning pausad",
   "9d4f6d521e23b390": "Det gick inte att avvisa datorn:",
@@ -14435,6 +14446,12 @@
   "e5a6480346fec1d3": "Välj en basgren innan du skapar en worktree.",
   "e5b172ccc7d67441": "Parkopplad direkt",
   "e5b6e3f5d35889ed": ["Connect, ", ["email"]],
+  "e5b98b9e13862f12": [
+    ["provider"],
+    " hittade ingen systemnyckelring på ",
+    ["environment"],
+    ". Din inloggning kan i stället sparas i en fil där, utan kryptering. Alla som kan läsa dina filer skulle kunna använda den."
+  ],
   "e5bbce46cca064a8": "Single",
   "e5cd49b83744005e": "Specifik utcheckning",
   "e5d2b3e78c226be2": "Var den ska läggas till",

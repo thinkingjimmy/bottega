@@ -34,7 +34,7 @@ import {
   useWorkspaceTabsSelector,
 } from "../../layout/workspace/WorkspaceTabsContext";
 import { THREAD_LIST_SETTLED_INITIAL_COUNT } from "../../threads/threadList";
-import { requestThreadMessageJump } from "../../threads/threadMessageJump";
+import { requestThreadMessageJump } from "@t3tools/client-runtime/thread-message-jump";
 import { useThreadListNow } from "../../threads/use-thread-list-now";
 import { useThreadListSearchMatches } from "../../threads/useThreadListSearchMatches";
 import { useThreadList } from "../../threads/useThreadList";

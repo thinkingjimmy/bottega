@@ -92,7 +92,10 @@ function EnvironmentProviders(props: {
     label: "save source control providers",
   });
   const navigation = useNavigation();
-  const items = discovery.data?.sourceControlProviders ?? [];
+  // bottega: Hide Bitbucket Data Center from Source Control settings until product approval.
+  const items = (discovery.data?.sourceControlProviders ?? []).filter(
+    (item) => !(item.kind === "bitbucket-data-center" && isHidden("bitbucket-data-center")),
+  );
   const offered = environment.serverConfig.settings.offeredSourceControlProviders;
   const disabled = props.disabled || !canUpdate;
   if (items.length === 0) {

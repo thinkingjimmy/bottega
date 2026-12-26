@@ -1297,6 +1297,7 @@
   ],
   "169deb753849aaea": ["Usunąć instancję dostawcy ", ["provider"], "?"],
   "169e08ba80f5ac2b": "Ta sesja może wyświetlać dostawców, ale nie może zmieniać ich ustawień.",
+  "169e4fc028407576": "Po wyłączeniu go w środowisku Claude, Codex i GitHub Copilot przestają go tam wczytywać. Inni agenci nadal to robią.",
   "16abc8b1678613b3": ["Wcześniej „", ["previous"], "”"],
   "16b4c53c12aac779": "Wybierz folder",
   "16bc6f6dc21e6167": "Wybierz połączone środowisko.",
@@ -1922,6 +1923,7 @@
     ["detail"]
   ],
   "1f2a2df3d9d79339": [["section"], " (", ["count"], ")"],
+  "1f32e116266bab27": "Zapisz bez szyfrowania",
   "1f38fd1449f594cc": "Nie udało się wczytać lub odtworzyć tego wideo. Sprawdź połączenie albo dotknij i przytrzymaj wideo, aby zapisać lub udostępnić oryginał.",
   "1f3a6f6c78a5fedc": [
     [
@@ -3489,6 +3491,7 @@
   "37cf0f199f9afac1": "Przestań obserwować",
   "37da369eac298190": "Nie udało się sprawdzić płatności:",
   "37db37a785bc7fb1": "Czytaj i działaj",
+  "37dee2b03e62bf76": "Token dostępu HTTP",
   "37e7b53aa3d58048": "zamknął to",
   "37e80263a4e725ab": "Usuń",
   "37f13f7bf80e0cb6": "Nie udało się zaktualizować rezerwacji udostępnionej treści.",
@@ -4223,6 +4226,11 @@
   "4124c529476df32b": [["label"], " ", ["elapsed"]],
   "412acd7029956ab1": "Zmień stan zgłoszenia",
   "41368b7c175d0079": "Otwórz lub udostępnij załącznik",
+  "41379495b4ddb3c5": [
+    "Spowoduje to też wylogowanie Copilota w terminalu i wszystkich innych dostawców GitHub Copilot, którzy używają tego logowania na ",
+    ["environment"],
+    "."
+  ],
   "414fa5c5df73621c": "Brak skonfigurowanych dostawców.",
   "4152826c1131416d": "tłumaczenie",
   "416268289fa2ef0f": [["count"], " min"],
@@ -6380,6 +6388,7 @@
   "670c6738240e9fa6": "Notifications & sharing",
   "671bbeb40c37e051": "Dodaj dynamiczne przepływy pracy do aplikacji mobilnej",
   "671c331f4360af73": "Bez kategorii",
+  "671c73d3ed8f966e": "Dodaj adres URL swojego serwera Bitbucket i token dostępu HTTP w Ustawienia → Kontrola wersji i zgłoszenia.",
   "6736b8861264ef69": "Żadne środowiska nie pasują do bieżących filtrów. Zmień filtry, aby utworzyć zadanie.",
   "6742616f8bdf1698": ["Fork: ", ["title"]],
   "6744cde782dac8f4": "Dodaj swój prefiks do wygenerowanej nazwy gałęzi.",
@@ -7239,6 +7248,7 @@
   ],
   "728196a992e71c49": "Usuń ten projekt wszędzie",
   "728880184d08afe6": [["speed"], "×"],
+  "72910cbbe2869563": "Utwórz go w Bitbuckecie w Manage account → HTTP access tokens, z prawem zapisu do repozytoriów.",
   "7299e21472c048ce": "Brak pasujących projektów",
   "729aee320c60dae6": "Ukryj wszystko",
   "729db21e6e46d315": "Nie udało się sprawdzić, czy ten komputer włącza zdalne sterowanie:",
@@ -8902,6 +8912,7 @@
   "8a2d9ac3ad48bed4": "Sprawdzanie urządzeń powiązanych z Twoim kontem Bottega.",
   "8a4854e7c82b6069": "Pokazuje cel i zużycie",
   "8a51da6d48b38844": "Zapis cache",
+  "8a68d7e4d75cdb7b": "Adres, pod którym otwierasz Bitbucketa, razem ze ścieżką po nazwie hosta, jeśli jest.",
   "8a7223f16f4cb7a3": [
     [
       "count",
@@ -10518,6 +10529,7 @@
   "9ce481a7fc9fd402": "Uruchom kolejną powłokę dla tego wątku",
   "9ce864da2f04844a": "kciuk w górę",
   "9cf0f8efc3906636": "niepowodzenie",
+  "9d0b4fc88b00d724": "Nie zapisuj",
   "9d0c24b338fe5036": [
     [
       "term",
@@ -10597,7 +10609,6 @@
       }
     ]
   ],
-  "9d4d6599f0fad84d": "Po wyłączeniu go w środowisku Claude i Codex przestają go tam wczytywać. Inni agenci nadal to robią.",
   "9d4dd7d1d3c2c1bf": "Zgłoszenia niedostępne",
   "9d4f11b356a1759d": "Zdalne: wstrzymane",
   "9d4f6d521e23b390": "Nie udało się odrzucić komputera:",
@@ -15619,6 +15630,12 @@
   "e5a6480346fec1d3": "Wybierz gałąź bazową przed utworzeniem worktree.",
   "e5b172ccc7d67441": "Sparowano bezpośrednio",
   "e5b6e3f5d35889ed": ["Connect, ", ["email"]],
+  "e5b98b9e13862f12": [
+    ["provider"],
+    " nie znalazł systemowego pęku kluczy na ",
+    ["environment"],
+    ". Może zapisać tam dane logowania w pliku bez szyfrowania. Każdy, kto może czytać Twoje pliki, mógłby ich użyć."
+  ],
   "e5bbce46cca064a8": "Single",
   "e5cd49b83744005e": "Konkretny checkout",
   "e5d2b3e78c226be2": "Gdzie dodać",

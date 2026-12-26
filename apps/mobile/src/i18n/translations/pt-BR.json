@@ -1275,6 +1275,7 @@
   ],
   "169deb753849aaea": ["Remover a instância do provedor ", ["provider"], "?"],
   "169e08ba80f5ac2b": "Esta sessão pode ver os provedores, mas não pode alterar as configurações deles.",
+  "169e4fc028407576": "Ao desativá-lo em um ambiente, o Claude, o Codex e o GitHub Copilot deixam de carregá-lo nele. Os outros agentes continuam carregando.",
   "16abc8b1678613b3": ["Antes \"", ["previous"], "\""],
   "16b4c53c12aac779": "Escolher pasta",
   "16bc6f6dc21e6167": "Selecione um ambiente conectado.",
@@ -1867,6 +1868,7 @@
     ["detail"]
   ],
   "1f2a2df3d9d79339": [["section"], " (", ["count"], ")"],
+  "1f32e116266bab27": "Salvar sem criptografia",
   "1f38fd1449f594cc": "Não foi possível carregar ou reproduzir este vídeo. Verifique a conexão ou toque e segure o vídeo para salvar ou compartilhar o original.",
   "1f3a6f6c78a5fedc": [
     [
@@ -3358,6 +3360,7 @@
   "37cf0f199f9afac1": "Parar de acompanhar",
   "37da369eac298190": "Não foi possível verificar seu pagamento:",
   "37db37a785bc7fb1": "Ler e agir",
+  "37dee2b03e62bf76": "Token de acesso HTTP",
   "37e7b53aa3d58048": "fechou esta issue",
   "37e80263a4e725ab": "Remover",
   "37f13f7bf80e0cb6": "Não foi possível atualizar a reserva do conteúdo compartilhado.",
@@ -4056,6 +4059,11 @@
   "4124c529476df32b": [["label"], " ", ["elapsed"]],
   "412acd7029956ab1": "Alterar o estado de uma issue",
   "41368b7c175d0079": "Abrir ou compartilhar anexo",
+  "41379495b4ddb3c5": [
+    "Isso também desconecta o Copilot no terminal e todos os outros provedores do GitHub Copilot que usam este login em ",
+    ["environment"],
+    "."
+  ],
   "414fa5c5df73621c": "Nenhum provedor configurado.",
   "4152826c1131416d": "tradução",
   "416268289fa2ef0f": [["count"], "min"],
@@ -6110,6 +6118,7 @@
   "670c6738240e9fa6": "Notifications & sharing",
   "671bbeb40c37e051": "Adicionar fluxos de trabalho dinâmicos ao app móvel",
   "671c331f4360af73": "Sem categoria",
+  "671c73d3ed8f966e": "Adicione a URL do seu servidor Bitbucket e um token de acesso HTTP em Configurações → Controle de versão e issues.",
   "6736b8861264ef69": "Nenhum ambiente corresponde aos filtros atuais. Altere os filtros para criar uma tarefa.",
   "6742616f8bdf1698": ["Fork de ", ["title"]],
   "6744cde782dac8f4": "Adiciona seu prefixo ao nome de branch gerado.",
@@ -6880,6 +6889,7 @@
   ],
   "728196a992e71c49": "Remover este projeto de todos os lugares",
   "728880184d08afe6": [["speed"], "×"],
+  "72910cbbe2869563": "Crie-o no Bitbucket em Manage account → HTTP access tokens, com acesso de gravação aos repositórios.",
   "7299e21472c048ce": "Nenhum projeto correspondente",
   "729aee320c60dae6": "Ocultar todas",
   "729db21e6e46d315": "Não foi possível verificar se este computador ativa o controle remoto:",
@@ -8412,6 +8422,7 @@
   "8a2d9ac3ad48bed4": "Verificando dispositivos vinculados à sua conta Bottega.",
   "8a4854e7c82b6069": "Mostra o objetivo e o uso",
   "8a51da6d48b38844": "Gravação de cache",
+  "8a68d7e4d75cdb7b": "O endereço em que você abre o Bitbucket, incluindo qualquer caminho depois do host.",
   "8a7223f16f4cb7a3": [
     [
       "count",
@@ -9858,6 +9869,7 @@
   "9ce481a7fc9fd402": "Iniciar outro shell para esta thread",
   "9ce864da2f04844a": "joinha",
   "9cf0f8efc3906636": "falhou",
+  "9d0b4fc88b00d724": "Não salvar",
   "9d0c24b338fe5036": [
     [
       "term",
@@ -9937,7 +9949,6 @@
       }
     ]
   ],
-  "9d4d6599f0fad84d": "Ao desativá-lo em um ambiente, o Claude e o Codex deixam de carregá-lo nele. Os outros agentes continuam carregando.",
   "9d4dd7d1d3c2c1bf": "Issues indisponíveis",
   "9d4f11b356a1759d": "Remoto pausado",
   "9d4f6d521e23b390": "Não foi possível rejeitar a máquina:",
@@ -14537,6 +14548,12 @@
   "e5a6480346fec1d3": "Escolha um branch base antes de criar um worktree.",
   "e5b172ccc7d67441": "Pareado diretamente",
   "e5b6e3f5d35889ed": ["Connect, ", ["email"]],
+  "e5b98b9e13862f12": [
+    ["provider"],
+    " não encontrou um chaveiro do sistema em ",
+    ["environment"],
+    ". Ele pode salvar seu login lá em um arquivo sem criptografia. Qualquer pessoa que possa ler seus arquivos poderia usá-lo."
+  ],
   "e5bbce46cca064a8": "Single",
   "e5cd49b83744005e": "Checkout específico",
   "e5d2b3e78c226be2": "Onde adicionar",

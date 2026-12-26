@@ -114,7 +114,7 @@ const CONSENT_OPTIONS = [
 
 // Copilot ends this with "update the plan based on this feedback and try again".
 const PLAN_REVIEW_FEEDBACK =
-  "The plan was submitted and the user will review it in T3 Code. It needs no changes now, so do not update or submit it again. Do not start on it. End your turn without calling more tools.";
+  "The plan was submitted and the user will review it in Bottega. It needs no changes now, so do not update or submit it again. Do not start on it. End your turn without calling more tools.";
 
 type RequestItem =
   | Pick<
@@ -226,7 +226,7 @@ interface ModelRetry {
   readonly retry: OrchestrationV2ProviderRetry;
 }
 
-/** Work Copilot began by itself, held until T3 starts the run that shows it. */
+/** Work Copilot began by itself, held until Bottega starts the run that shows it. */
 interface CopilotWake {
   readonly held: Array<ThreadInput>;
   offered: boolean;
@@ -259,7 +259,7 @@ interface ThreadState {
   policy: ProviderAdapter.ProviderAdapterRuntimePolicy;
   turn: ActiveTurn | null;
   wake: CopilotWake | null;
-  /** Work T3 gave up on is still winding down; its output belongs to no run. */
+  /** Work Bottega gave up on is still winding down; its output belongs to no run. */
   discarding: boolean;
   readonly droppedSteers: Set<string>;
   readonly agents: Map<string, CopilotSubagent>;
@@ -403,7 +403,7 @@ const modelKey = (selection: ModelSelection) =>
 
 /**
  * A skill or one of Copilot's commands is a prompt only its runtime can write out, so it is asked to.
- * T3 composers insert `$name`; `/name` is Copilot's own form and counts only at the start.
+ * Bottega composers insert `$name`; `/name` is Copilot's own form and counts only at the start.
  */
 const expandCommands = Effect.fnUntraced(function* (session: CopilotSessionHandle, text: string) {
   const command = /^\s*\/([\w:-]+)(?:\s+([\s\S]*))?$/u.exec(text);
@@ -434,7 +434,7 @@ const expandCommands = Effect.fnUntraced(function* (session: CopilotSessionHandl
 // Continuations and manual compactions have a stored event instead of a user prompt.
 const EVENT_TURN_PREFIX = "wake:";
 
-/** Root events that mean the agent is working, seen while no T3 run is. */
+/** Root events that mean the agent is working, seen while no Bottega run is. */
 const WORK_EVENTS: ReadonlySet<CopilotEvent["type"]> = new Set([
   "assistant.turn_start",
   "assistant.message",
@@ -1042,7 +1042,7 @@ export const makeCopilotAdapter = Effect.fn("makeCopilotAdapter")(function* (
       ) {
         const agent = state.agents.get(agentId);
         if (event.type === "subagent.started") {
-          // An agent can start its own; T3 shows them all under the run.
+          // An agent can start its own; Bottega shows them all under the run.
           const { parentId } = event.data;
           const turn =
             (parentId === undefined ? undefined : state.agentTurns.get(parentId)) ?? state.turn;
@@ -1291,7 +1291,7 @@ export const makeCopilotAdapter = Effect.fn("makeCopilotAdapter")(function* (
         });
       };
 
-      /** Holds what Copilot does while no run is active, and asks T3 for a run once it works. */
+      /** Holds what Copilot does while no run is active, and asks Bottega for a run once it works. */
       const holdForWake = Effect.fnUntraced(function* (state: ThreadState, held: ThreadInput) {
         const type = held.type === "event" ? held.event.type : undefined;
         const works = type === undefined || WORK_EVENTS.has(type);
@@ -1370,7 +1370,7 @@ export const makeCopilotAdapter = Effect.fn("makeCopilotAdapter")(function* (
         }
         const clientTurnId = event.type === "user.message" ? event.data.clientTurnId : undefined;
         if (clientTurnId !== undefined && state.droppedSteers.delete(clientTurnId)) {
-          // T3 has already sent this message again, as a turn of its own.
+          // Bottega has already sent this message again, as a turn of its own.
           const { session } = state;
           state.discarding = true;
           if (session !== null && state.turn === null) {
@@ -1650,7 +1650,7 @@ export const makeCopilotAdapter = Effect.fn("makeCopilotAdapter")(function* (
             onElicitationRequest: async (
               request: CopilotElicitation,
             ): Promise<CopilotElicitationResult> => {
-              // T3 Code's own tools ask for approval this way, and only the user can give it.
+              // Bottega's own tools ask for approval this way, and only the user can give it.
               const own = await runPromise(
                 mcpSessions.findApprovalRequest(state.appThreadId, request.message),
               );

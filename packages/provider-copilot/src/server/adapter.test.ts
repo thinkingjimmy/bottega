@@ -583,7 +583,7 @@ describe("CopilotAdapter", () => {
           );
           assert.equal(steer.status, "cancelled");
 
-          // Copilot then reads it anyway, but T3 has already sent it again as the next turn.
+          // Copilot then reads it anyway, but Bottega has already sent it again as the next turn.
           copilot.session.emit("user.message", { content: "Also this", clientTurnId: messageId });
           copilot.session.say("Late answer");
           copilot.session.idle();

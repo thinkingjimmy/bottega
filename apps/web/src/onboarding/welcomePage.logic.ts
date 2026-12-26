@@ -8,6 +8,8 @@ import {
   resolveProjectProviderInstanceEnabled,
   type ServerSettings,
 } from "@t3tools/contracts/settings";
+// bottega: Gate hidden built-in provider entry points during onboarding.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 // bottega: The setup page clarifies the default Antigravity name.
 import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
 
@@ -70,6 +72,8 @@ export function groupWelcomeAgents(
   let readyCount = 0;
   for (const provider of providers ?? []) {
     if (!isAllowed(provider)) continue;
+    // bottega: Hide built-in GitHub Copilot provider on onboarding until product approval.
+    if (provider.driver === "githubCopilot" && isHidden("github-copilot-provider")) continue;
     const state = welcomeAgentState(provider, settings);
     const devReplay = provider.instanceId === DEV_REPLAY_INSTANCE_ID;
     if (state === "ready" && !devReplay) readyCount += 1;

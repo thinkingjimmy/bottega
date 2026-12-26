@@ -117,7 +117,7 @@ export const makePendingCopilotProvider = Effect.fn("makePendingCopilotProvider"
     auth: { status: "unknown" },
     message: settings.enabled
       ? "Checking GitHub Copilot CLI availability..."
-      : "GitHub Copilot is disabled in T3 Code settings.",
+      : "GitHub Copilot is disabled in Bottega settings.",
   });
 });
 

@@ -11,6 +11,8 @@ import {
 import { CLOUD_SPEECH_LABELS, CloudSpeechProvider } from "@t3tools/contracts/speech";
 import { getProviderClient } from "@t3tools/client-runtime/provider-clients";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+// bottega: Hide unapproved source control providers in Secrets settings.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { mSource, msg } from "gt-react";
 
 import type { MessageResolver } from "../../i18n/messages";
@@ -85,7 +87,8 @@ export function secretProviderUses(
       ];
     }),
     ...sourceControlClients.definitions.flatMap((definition) =>
-      definition.settings
+      definition.settings &&
+      !(definition.kind === "bitbucket-data-center" && isHidden("bitbucket-data-center"))
         ? uses(
             { settingsSchema: definition.settings },
             `source-control:${definition.kind}`,

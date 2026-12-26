@@ -6671,7 +6671,7 @@ describe("ClaudeAdapter streaming, thinking, tool outputs, errors, usage & compa
       expectedCode: "api_error_400",
     },
     {
-      name: "HTTP 413, which T3 words itself",
+      name: "HTTP 413, which Bottega words itself",
       isError: true,
       result: "API Error: 413 Request Entity Too Large",
       apiErrorStatus: 413,
@@ -11545,7 +11545,7 @@ describe("ClaudeAdapter subagents, workflows & native goals", () => {
           return;
         }
 
-        // T3 stopped reading the owner's run, so the next wake shows the agent.
+        // Bottega stopped reading the owner's run, so the next wake shows the agent.
         assert.isUndefined(nested());
         yield* h.claude.emitAll([
           F.taskNotification({ taskId: "task-kept-outer", toolUseId: "toolu-kept-outer" }),
