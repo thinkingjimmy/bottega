@@ -1699,19 +1699,18 @@ it.live.each([
   { subject: "one-time-token", peer: "100.101.102.103", extensions: "permessage-deflate" },
   { subject: "one-time-token", peer: "fd7a:115c:a1e0::1", extensions: "permessage-deflate" },
   { subject: "one-time-token", peer: "198.18.0.1", extensions: "permessage-deflate" },
-  {
-    subject: "one-time-token",
-    peer: "192.168.1.22",
-    headers: { "cf-ray": "8f1-SJC" },
-    extensions: "permessage-deflate",
-  },
-  {
+  ...[
+    { "cf-ray": "8f1-SJC" },
+    { "x-forwarded-for": "203.0.113.7" },
+    { "x-forwarded-proto": "https" },
+    { "x-forwarded-host": "server.example.com" },
+  ].map((headers) => ({
     subject: "one-time-token",
     peer: "192.168.1.21",
-    headers: { "x-forwarded-for": "203.0.113.7" },
+    headers,
     extensions: "permessage-deflate",
-  },
-])("negotiates compression for $subject from $peer", ({ subject, peer, headers, extensions }) =>
+  })),
+])("RPC compression for $subject $peer $headers", ({ subject, peer, extensions, ...options }) =>
   Effect.gen(function* () {
     const services = Layer.mergeAll(
       overrideService(EnvironmentAuth.EnvironmentAuth, {
@@ -1758,7 +1757,7 @@ it.live.each([
             `${origin}/ws?${ORCHESTRATION_PROTOCOL_QUERY_PARAM}=${ORCHESTRATION_PROTOCOL_VERSION}`,
             {
               // bottega: A proxy on the LAN may still serve remote clients.
-              headers,
+              ...options,
               origin: "bottega://app",
             },
           ),

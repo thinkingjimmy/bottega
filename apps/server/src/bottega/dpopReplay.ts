@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Validated paths and replay markers from the server secret store.
- * [OUTPUT]: A scoped writer that acknowledges publication before authentication succeeds.
+ * [INPUT]: The secret store's standard writer, persistence error and validated paths.
+ * [OUTPUT]: A scoped writer that isolates replay markers and delegates other secrets.
  * [POS]: Isolates DPoP persistence from project volume stalls without blocking the server event loop.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -10,6 +10,7 @@ import * as Effect from "effect/Effect";
 import * as PlatformError from "effect/PlatformError";
 import * as Semaphore from "effect/Semaphore";
 
+import type { SecretStoreError, SecretStorePersistError } from "../auth/ServerSecretStore.ts";
 import { rawAsset } from "../rawAsset.ts";
 
 export const DPOP_REPLAY_MARKER_PREFIX = "dpop-proof-";
@@ -18,7 +19,14 @@ const source = rawAsset("bottega/dpopReplay.raw.cjs");
 const failed = (reason: "AlreadyExists" | "Unknown") =>
   PlatformError.systemError({ _tag: reason, module: "FileSystem", method: "publishDpopMarker" });
 
-export const makeDpopReplayWriter = Effect.gen(function* () {
+export const withDpopReplayWriter = Effect.fnUntraced(function* (
+  fallback: (
+    name: string,
+    path: string,
+    bytes: Uint8Array,
+  ) => Effect.Effect<void, SecretStoreError>,
+  PersistError: typeof SecretStorePersistError,
+) {
   const slot = yield* Semaphore.make(1);
   let worker: NodeWorkerThreads.Worker | undefined;
   let pending: Deferred.Deferred<void, PlatformError.PlatformError> | undefined;
@@ -76,12 +84,16 @@ export const makeDpopReplayWriter = Effect.gen(function* () {
     }),
   );
 
-  return (path: string, bytes: Uint8Array) =>
-    slot.withPermit(
-      Effect.gen(function* () {
-        // A canceled request may still own the worker. Drain its reply before sending another.
-        if (pending) yield* Deferred.await(pending).pipe(Effect.ignore);
-        return yield* send(path, bytes);
-      }),
-    );
+  return (name: string, path: string, bytes: Uint8Array) => {
+    if (!name.startsWith(DPOP_REPLAY_MARKER_PREFIX)) return fallback(name, path, bytes);
+    return slot
+      .withPermit(
+        Effect.gen(function* () {
+          // A canceled request may still own the worker. Drain its reply before sending another.
+          if (pending) yield* Deferred.await(pending).pipe(Effect.ignore);
+          return yield* send(path, bytes);
+        }),
+      )
+      .pipe(Effect.mapError((cause) => new PersistError({ resource: `secret ${name}`, cause })));
+  };
 });

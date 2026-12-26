@@ -20,6 +20,12 @@ import { isDirectRouteRequest } from "../auth/utils.ts";
 export function isDirectLanRpc(request: HttpServerRequest.HttpServerRequest): boolean {
   const address = request.peerAddress;
   if (Option.isNone(address) || !isDirectRouteRequest(request)) return false;
+  // A TLS proxy can forward just the original scheme or host without a client address.
+  if (
+    request.headers["x-forwarded-proto"] !== undefined ||
+    request.headers["x-forwarded-host"] !== undefined
+  )
+    return false;
   const peer = address.value.replace(/^::ffff:/i, "");
   return (
     !isLocalLoopbackHost(peer) &&

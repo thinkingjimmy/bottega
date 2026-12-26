@@ -12,7 +12,7 @@ import * as Semaphore from "effect/Semaphore";
 
 import * as ServerConfig from "../config.ts";
 // bottega: A verified connection must be able to record its proof while project reads are stalled.
-import { DPOP_REPLAY_MARKER_PREFIX, makeDpopReplayWriter } from "../bottega/dpopReplay.ts";
+import { withDpopReplayWriter } from "../bottega/dpopReplay.ts";
 import { routineSpan } from "@t3tools/shared/observability";
 
 const secretStoreErrorContext = {
@@ -248,24 +248,13 @@ export const make = Effect.gen(function* () {
       }),
     );
 
-  // bottega: Route only validated replay marker paths to the isolated writer.
-  const writeReplay = yield* makeDpopReplayWriter;
   // `link` publishes the fully written temp file under the final name, or fails with
   // AlreadyExists, so a concurrent reader never observes a partially written secret.
   const create: ServerSecretStore["Service"]["create"] = (name, value) =>
-    resolveSecretPath(name).pipe(
-      Effect.flatMap((secretPath) =>
-        name.startsWith(DPOP_REPLAY_MARKER_PREFIX)
-          ? writeReplay(secretPath, value).pipe(
-              Effect.mapError(
-                (cause) => new SecretStorePersistError({ resource: `secret ${name}`, cause }),
-              ),
-            )
-          : createAt(name, secretPath, value),
-      ),
-    );
+    resolveSecretPath(name).pipe(Effect.flatMap((secretPath) => createAt(name, secretPath, value)));
 
-  const createAt = (name: string, secretPath: string, value: Uint8Array) =>
+  // bottega: Keep the standard writer for secrets other than replay markers.
+  const createFileAt = (name: string, secretPath: string, value: Uint8Array) =>
     crypto.uuidV4().pipe(
       Effect.mapError(
         (cause) =>
@@ -298,6 +287,9 @@ export const make = Effect.gen(function* () {
         );
       }),
     );
+
+  // bottega: Isolate replay writes only after the store validates the path.
+  const createAt = yield* withDpopReplayWriter(createFileAt, SecretStorePersistError);
 
   const getOrCreateRandom: ServerSecretStore["Service"]["getOrCreateRandom"] = (name, bytes) =>
     get(name).pipe(
