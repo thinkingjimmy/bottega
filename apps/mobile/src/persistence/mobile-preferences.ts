@@ -21,8 +21,8 @@ import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { PullRequestMergeMethod } from "@t3tools/contracts/pullRequest";
 import type { SidebarProjectGroupingMode } from "@t3tools/contracts/settings";
 // bottega: Validate device-local sidebar profiles and list controls.
+import { MobileSidebarRowProfiles } from "@t3tools/contracts/bottega";
 import {
-  SidebarRowProfiles,
   SidebarUsageStyle,
   SidebarProjectSortOrder,
   ToolCallVisibility,
@@ -52,17 +52,11 @@ const PREFERENCES_FALLBACK_KEY = "t3code.preferences.fallback";
 const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
 
 export { PullRequestListControls, PullRequestSavedView };
-// bottega: Validate saved thread swipe action preferences on load.
-// bottega: Android distinguishes a selected template from the automatic single-computer layout.
-const MobileSidebarRowProfiles = Schema.Struct({
-  ...SidebarRowProfiles.fields,
-  explicitInbox: Schema.optionalKey(Schema.Boolean),
-  explicitFolders: Schema.optionalKey(Schema.Boolean),
-});
-type MobileSidebarRowProfiles = typeof MobileSidebarRowProfiles.Type;
+// bottega: Validate sidebar preferences before restoring them on this device.
 const isSidebarRowProfiles = Schema.is(MobileSidebarRowProfiles);
 const isSidebarUsageStyle = Schema.is(SidebarUsageStyle);
 const isSidebarProjectSortOrder = Schema.is(SidebarProjectSortOrder);
+// bottega: Validate saved thread swipe action preferences on load.
 const isThreadSwipePreferences = Schema.is(ThreadSwipePreferences);
 const isPullRequestSavedView = Schema.is(PullRequestSavedView);
 

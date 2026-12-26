@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { SidebarRowProfiles } from "@t3tools/contracts/settings";
+import type { SidebarRowProfiles } from "@t3tools/contracts/bottega";
 import { msg } from "gt-i18n";
 import {
   MOBILE_DEFAULT_STORED_LAYOUT,
