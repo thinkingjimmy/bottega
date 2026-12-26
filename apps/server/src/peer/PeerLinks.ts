@@ -220,6 +220,32 @@ const connectionCode = (cause: unknown) =>
     .map((error) => (Predicate.hasProperty(error, "code") ? error.code : undefined))
     .find(Predicate.isString);
 
+/** What a silent linked peer reads as, wherever it is told. */
+export const didNotAnswer = (peer: {
+  readonly label: string;
+  readonly urls: ReadonlyArray<string>;
+}) => `${peer.label} did not answer at ${peer.urls.join(", ")}.`;
+
+/**
+ * No address of a linked peer answered as that peer. It names the peer and the addresses tried,
+ * so a caller that says more about the failure builds its own sentence from them. Clients
+ * receive it as the `PeerLinkError` it is.
+ */
+export class LinkedPeerSilent extends PeerLinkError.extend<LinkedPeerSilent>("LinkedPeerSilent")({
+  label: Schema.String,
+  urls: Schema.Array(Schema.String),
+}) {
+  static at(peer: { readonly label: string; readonly urls: ReadonlyArray<string> }) {
+    return new LinkedPeerSilent({
+      reason: "unreachable",
+      message: didNotAnswer(peer),
+      label: peer.label,
+      urls: peer.urls,
+    });
+  }
+}
+export const isLinkedPeerSilent = Schema.is(LinkedPeerSilent);
+
 /** Why `origin` did not answer as T3 Code, short enough for a toast. Never echoes a body. */
 const probeFailure = (
   origin: string,
@@ -981,16 +1007,16 @@ const make = Effect.gen(function* () {
             reason: "disabled",
             message: "The linked environment does not allow this delegation.",
           });
-        const refused = authorization === "invalid" || authorization === "revoked";
-        return yield* new PeerLinkError({
-          reason: refused ? "pairing_rejected" : "unreachable",
-          message:
-            authorization === "revoked"
-              ? "This delegation was revoked there. Ask the user to authorize it again."
-              : refused
-                ? "The delegation grant is invalid."
-                : `${link.label} did not answer.`,
-        });
+        if (authorization === "invalid" || authorization === "revoked") {
+          return yield* new PeerLinkError({
+            reason: "pairing_rejected",
+            message:
+              authorization === "revoked"
+                ? "This delegation was revoked there. Ask the user to authorize it again."
+                : "The delegation grant is invalid.",
+          });
+        }
+        return yield* LinkedPeerSilent.at(link);
       }
       const latest = yield* readRow(environmentId);
       if (
