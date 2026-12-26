@@ -746,7 +746,11 @@ export function ConnectDeviceDetailPanel({
                       title: gt`Sign ${{ device: device.name }} out of your account?`,
                       description: gt`It will be removed from all of your devices until you sign in on it again.`,
                       action: gt`Sign it out`,
-                      run: () => onSignOutDevice(device),
+                      run: async () => {
+                        const complete = await onSignOutDevice(device);
+                        if (!complete) setConfirmation(null);
+                        return complete;
+                      },
                     })
                   }
                 >

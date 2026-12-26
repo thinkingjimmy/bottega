@@ -18,6 +18,9 @@ vi.mock("../lib/runtime", () => ({
   },
 }));
 
+// bottega: the account test does not mount the connection runtime.
+vi.mock("../state/relay", () => ({ relayEnvironmentDiscovery: {} }));
+
 vi.mock("../connection/catalog", () => ({
   environmentCatalog: {
     removeRelayEnvironments: {},

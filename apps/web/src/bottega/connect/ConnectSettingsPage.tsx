@@ -12,11 +12,11 @@ import {
   mintAndLinkPeer,
   type ConnectPeerUnlinkOutcome,
 } from "@t3tools/client-runtime/bottega/connect-delegation";
-import {
-  isUnsupportedConnectSignOutEndpointError,
-  selectSameAccountConnectHosts,
-  signOutConnectDeviceAcrossHosts,
-} from "@t3tools/client-runtime/bottega/connect-sign-out";
+import { hasConnectRelayRoute } from "@t3tools/client-runtime/bottega/connect-refusal";
+import { isRelayOnlyConnection } from "@t3tools/client-runtime/bottega/connect-compatibility";
+import { explainSignOut } from "@t3tools/client-runtime/bottega/connect-revocations";
+import { connectRevocations } from "./connectRevocations";
+import { Button } from "~/components/ui/button";
 import {
   environmentMcpUrl,
   RelayConnectionRegistration,
@@ -59,7 +59,6 @@ import {
 } from "~/bottega/access/remoteControlSwitchStore";
 import { useSharingAccess } from "~/bottega/access/useSharingAccess";
 import { useCloudLinkState } from "~/cloud/cloudLinkState";
-import { deregisterManagedRelayEnvironmentCommand } from "~/cloud/managedRelayState";
 import { retryClerkLoad } from "~/components/clerk/clerkLoadFailure";
 import {
   SettingsPageContainer,
@@ -126,7 +125,6 @@ import {
   canSignOutConnectDevice,
   type ConnectDeviceItem,
   executeConnectDirectionChange,
-  mergeIncompleteSignOutDevices,
   switchReplacedOffActive,
   turnedOffIdsUnconfirmed,
   resolveConnectStage,
@@ -242,9 +240,8 @@ function ConnectSettingsPageContent() {
   const peerUnlinkCommand = useAtomCommand(peerLinkEnvironment.unlink, {
     reportFailure: false,
   });
-  const deregisterRelay = useAtomCommand(deregisterManagedRelayEnvironmentCommand, {
-    reportFailure: false,
-  });
+  const pendingSignOuts = useAtomValue(connectRevocations.pending);
+  const journalFailed = useAtomValue(connectRevocations.storageFailed);
 
   const controllerOnly = isLocalEnvironmentDisabled();
   const hostConfig = host.configuration ?? primaryEnvironment?.serverConfig ?? null;
@@ -260,9 +257,6 @@ function ConnectSettingsPageContent() {
 
   const hostMismatch = resolveServerConfigVersionMismatch(hostConfig);
 
-  const [incompleteSignOutDevices, setIncompleteSignOutDevices] = useState<
-    ReadonlyArray<ConnectDeviceItem>
-  >([]);
   // bottega: ids of peers this page turned off, so their rows read off at once instead of
   // flipping back on while the relay listing catches up.
   const [peerTurnedOffIds, setPeerTurnedOffIds] = useState<ReadonlySet<EnvironmentId>>(new Set());
@@ -344,11 +338,8 @@ function ConnectSettingsPageContent() {
     setPeerTurnedOffIds(unconfirmedKeptIds);
   }
 
-  const { peers, all } = mergeIncompleteSignOutDevices({
-    host: hostNode,
-    peers: livePeers,
-    incompleteDevices: incompleteSignOutDevices,
-  });
+  const peers = livePeers;
+  const all = hostNode ? [hostNode, ...peers] : peers;
 
   // A successful switch's overlay ends with the first discovery listing newer than the
   // success, and with the sign-in it belongs to.
@@ -496,6 +487,17 @@ function ConnectSettingsPageContent() {
     };
   })();
 
+  const pendingDelegations = [
+    ...(primaryId
+      ? (hostLinksQuery.data?.pendingRevocations ?? []).map((ref) => ({ from: primaryId, ref }))
+      : []),
+    ...(selectedPeerEnvId
+      ? (peerLinksQuery.data?.pendingRevocations ?? []).map((ref) => ({
+          from: selectedPeerEnvId,
+          ref,
+        }))
+      : []),
+  ];
   const hostPeerLinks = hostLinksQuery.data?.links ?? [];
   const selectedPeerLinks = peerLinksQuery.data?.links ?? [];
 
@@ -764,14 +766,26 @@ function ConnectSettingsPageContent() {
           revokePeerLinkSessionsOnHost: runRevokePeerLinkSessions,
           revokeClientSession: runRevokeClientSession,
           disableOutgoingEntry: async (targetEnvId) => {
-            // Keep reversible local disconnects non-destructive so saved direct/SSH routes, credentials, and caches survive.
-            const disabled = await runAtomCommand(
-              appAtomRegistry,
-              environmentCatalog.setEnabled,
-              { environmentId: targetEnvId, enabled: false },
-              { reportFailure: false },
-            );
-            if (!AsyncResult.isSuccess(disabled) && !isAtomCommandInterrupted(disabled)) {
+            // A separate pairing with this computer is still authorized.
+            const env = environments.find((item) => item.environmentId === targetEnvId);
+            const mixed =
+              env &&
+              hasConnectRelayRoute(env.entry, env.relayManaged) &&
+              !isRelayOnlyConnection(env.entry, env.relayManaged);
+            const disabled = mixed
+              ? await runAtomCommand(
+                  appAtomRegistry,
+                  environmentCatalog.removeRelayEnvironments,
+                  targetEnvId,
+                  { reportFailure: false },
+                )
+              : await runAtomCommand(
+                  appAtomRegistry,
+                  environmentCatalog.setEnabled,
+                  { environmentId: targetEnvId, enabled: false },
+                  { reportFailure: false },
+                );
+            if (disabled._tag !== "Success") {
               disableFailed = true;
             }
           },
@@ -876,7 +890,7 @@ function ConnectSettingsPageContent() {
       toastManager.add({
         type: "warning",
         title: gt`Agent permissions updated, with incomplete cleanup`,
-        description: gt`The previous permission could not be ended on ${{ device: row.targetName }}. Turn delegation off and back on once it is online.`,
+        description: gt`The previous permission could not be ended on ${{ device: row.targetName }}.`,
       });
     }
   };
@@ -1038,198 +1052,83 @@ function ConnectSettingsPageContent() {
         : undefined) ??
     undefined;
 
-  const buildSignOutHostCandidates = (localSessionId: AuthSessionId | null) => [
-    ...(primaryId !== null
-      ? [
-          {
-            environmentId: primaryId,
-            label: hostNode?.name ?? primaryEnvironment?.label ?? gt`This computer`,
-            isConnected:
-              primaryEnvironment?.connection.phase === "connected" || hostConfig !== null,
-            isSameAccountConnect: primaryIsSameAccount,
-            canWriteAccessAndSettings:
-              readEnvironmentScope(primaryId, AuthAccessWriteScope) &&
-              readEnvironmentScope(primaryId, AuthSettingsWriteScope),
-            host: {
-              environmentId: primaryId,
-              localSessionId,
-            },
-          },
-        ]
-      : []),
-    ...environments.map((env) => ({
-      environmentId: env.environmentId,
-      label: env.label,
-      isConnected: env.connection.phase === "connected",
-      isSameAccountConnect:
-        env.environmentId === primaryId
-          ? primaryIsSameAccount
-          : discoveredEnvironments.has(env.environmentId),
-      canWriteAccessAndSettings:
-        readEnvironmentScope(env.environmentId, AuthAccessWriteScope) &&
-        readEnvironmentScope(env.environmentId, AuthSettingsWriteScope),
-      host: {
-        environmentId: env.environmentId,
-        localSessionId: null as AuthSessionId | null,
-      },
-    })),
-  ];
-
-  // bottega: sign-out is offered only when the target can resolve — its own proof key or
-  // sign-in identity, or one eligible connected host that can look it up.
-  const canResolveSignOut = (device: ConnectDeviceItem): boolean => {
-    if (resolveSignOutProofKey(device) !== null || resolveSignOutSignInId(device) !== undefined) {
-      return true;
-    }
-    return (
-      selectSameAccountConnectHosts({
-        candidates: buildSignOutHostCandidates(null),
-        targetEnvironmentId: device.environmentId,
-      }).length > 0
+  const computerName = (id: EnvironmentId) =>
+    discoveredEnvironments.get(id)?.environment.label ??
+    environments.find((e) => e.environmentId === id)?.label ??
+    id;
+  const signOutHosts = () => {
+    const ids = new Set(
+      [...discoveredEnvironments.values()].map((item) => item.environment.environmentId),
     );
+    if (primaryId && primaryIsSameAccount && host.account.id === account.userId) ids.add(primaryId);
+    return [...ids].map((environmentId) => {
+      const env = environments.find((item) => item.environmentId === environmentId);
+      const primary = environmentId === primaryId;
+      const result = peerAccessResults[connectedReadablePeerIds.indexOf(environmentId)];
+      return {
+        host: environmentId,
+        environmentId,
+        label: computerName(environmentId),
+        isSameAccountConnect: true,
+        isConnected: env?.connection.phase === "connected" || (primary && hostConfig !== null),
+        canWriteAccessAndSettings:
+          readEnvironmentScope(environmentId, AuthAccessWriteScope) &&
+          readEnvironmentScope(environmentId, AuthSettingsWriteScope),
+        snapshot: primary
+          ? host.snapshot
+          : result && AsyncResult.isSuccess(result) && result.value.type === "snapshot"
+            ? result.value.payload
+            : null,
+      };
+    });
   };
 
   const handleSignOutDevice = async (device: ConnectDeviceItem): Promise<boolean> => {
-    if (!canSignOutConnectDevice(device)) {
-      if (primaryId !== null && device.incoming?.kind === "session") {
-        const revoked = await revokeClient({
-          environmentId: primaryId,
-          input: { sessionId: device.incoming.session.sessionId },
-        });
-        return AsyncResult.isSuccess(revoked);
-      }
+    const userId = account.userId;
+    if (!userId || relaySession?.accountId !== userId || !canSignOutConnectDevice(device))
       return false;
-    }
-
+    const login = device.discovered?.environment.connectLogin;
     const proofKeyThumbprint = resolveSignOutProofKey(device);
     const signInId = resolveSignOutSignInId(device);
-
-    const hostCandidates = buildSignOutHostCandidates(
-      device.incoming?.kind === "session" && device.incoming.method === "connect"
-        ? device.incoming.session.sessionId
-        : null,
-    );
-
-    const selectedHosts = selectSameAccountConnectHosts({
-      candidates: hostCandidates,
-      targetEnvironmentId: device.environmentId,
-    });
-
-    const accountId = account.userId ?? host.account.id;
-    const summary = await signOutConnectDeviceAcrossHosts({
-      target: {
-        key: device.id,
-        proofKeyThumbprint,
-        environmentId: device.environmentId,
-        signInId,
-      },
-      hosts: selectedHosts,
-      signOutOnHost: async (targetHost, payload) => {
-        const atomicResult = await signOutConnect({
-          environmentId: targetHost.environmentId,
-          input: payload,
+    const target =
+      login &&
+      (!proofKeyThumbprint || proofKeyThumbprint === login.proofKeyThumbprint) &&
+      (!signInId || signInId === login.signInId)
+        ? login
+        : {
+            ...(proofKeyThumbprint && { proofKeyThumbprint }),
+            ...(signInId && { signInId }),
+          };
+    try {
+      const remaining = await connectRevocations.start({
+        userId,
+        target: { ...target, ...(device.environmentId && { environmentId: device.environmentId }) },
+        removeLink: Boolean(device.environmentId && device.relayManaged),
+        hosts: signOutHosts(),
+        apply: async (environmentId, input) =>
+          AsyncResult.isSuccess(await signOutConnect({ environmentId, input })),
+      });
+      void refreshRelayEnvironments();
+      if (remaining) {
+        toastManager.add({
+          type: "info",
+          title: gt`Sign-out is pending`,
+          description: explainSignOut(m, remaining, computerName),
         });
-        if (AsyncResult.isSuccess(atomicResult)) {
-          if (targetHost.localSessionId && !payload.proofKeyThumbprint) {
-            const clientRevoke = await revokeClient({
-              environmentId: targetHost.environmentId,
-              input: { sessionId: targetHost.localSessionId },
-            });
-            if (!AsyncResult.isSuccess(clientRevoke)) return { ok: false };
-          }
-          if (
-            device.environmentId !== null &&
-            offersLinkedEnvironments(
-              targetHost.environmentId === primaryId
-                ? hostConfig
-                : environments.find((env) => env.environmentId === targetHost.environmentId)
-                    ?.serverConfig,
-            )
-          ) {
-            const unlinked = await peerUnlinkCommand({
-              environmentId: targetHost.environmentId,
-              input: { environmentId: device.environmentId },
-            });
-            if (unlinked._tag === "Failure" && !isAtomCommandInterrupted(unlinked)) {
-              return { ok: false };
-            }
-          }
-          return { ok: true, result: atomicResult.value };
-        }
-        if (isUnsupportedConnectSignOutEndpointError(squashAtomCommandFailure(atomicResult))) {
-          return { ok: false, updateRequired: true };
-        }
-        return { ok: false };
-      },
-      revokeClerkSignIn: (targetSignInId) => account.revokeDeviceSignIn(targetSignInId),
-      ...(device.environmentId !== null && device.relayManaged && accountId
-        ? {
-            deregisterRelay: async () => {
-              const result = await deregisterRelay({
-                accountId,
-                environmentId: device.environmentId!,
-              });
-              return AsyncResult.isSuccess(result);
-            },
-          }
-        : {}),
-      ...(device.environmentId !== null && device.environment
-        ? {
-            removeLocalEnvironment: async () => {
-              await runAtomCommand(
-                appAtomRegistry,
-                environmentCatalog.remove,
-                device.environmentId!,
-              );
-            },
-          }
-        : {}),
-    });
-
-    const matchesTarget = (entry: ConnectDeviceItem) =>
-      entry.id === device.id ||
-      (device.environmentId !== null && entry.environmentId === device.environmentId) ||
-      (proofKeyThumbprint !== null && entry.proofKeyThumbprint === proofKeyThumbprint);
-
-    if (!summary.ok) {
-      const retainedDevice: ConnectDeviceItem = {
-        ...device,
-        online: false,
-        status: device.status === "online" ? "offline" : device.status,
-        proofKeyThumbprint: summary.resolvedProofKeyThumbprint ?? proofKeyThumbprint,
-        signInId: summary.resolvedSignInId ?? signInId ?? null,
-      };
-      setIncompleteSignOutDevices((prev) => [
-        ...prev.filter((entry) => !matchesTarget(entry)),
-        retainedDevice,
-      ]);
-      const details = [
-        summary.outdatedHosts.length > 0
-          ? gt`Update Bottega on: ${{ computers: summary.outdatedHosts.join(", ") }}.`
-          : null,
-        summary.failedHosts.length > 0
-          ? gt`Still active on: ${{ computers: summary.failedHosts.join(", ") }}.`
-          : null,
-        summary.identityUnresolved
-          ? gt`Could not find this device's sign-in on any connected computer.`
-          : null,
-        summary.clerkStatus === "failed" ? gt`Could not end its account session.` : null,
-        summary.relayFailed ? gt`Could not remove it from your account.` : null,
-      ].filter(Boolean);
+        return false;
+      }
+      toastManager.add({
+        type: "success",
+        title: gt`${{ device: device.name }} was signed out of your account`,
+      });
+      return true;
+    } catch {
       toastManager.add({
         type: "error",
-        title: gt`Could not finish signing out ${{ device: device.name }}`,
-        ...(details.length > 0 ? { description: details.join(" ") } : {}),
+        title: gt`Could not save the sign-out request. Try again.`,
       });
       return false;
     }
-
-    setIncompleteSignOutDevices((prev) => prev.filter((entry) => !matchesTarget(entry)));
-    toastManager.add({
-      type: "success",
-      title: gt`${{ device: device.name }} was signed out of your account`,
-    });
-    return true;
   };
 
   const handleToggleControllerOnly = async (nextControllerOnly: boolean): Promise<boolean> => {
@@ -1331,6 +1230,68 @@ function ConnectSettingsPageContent() {
         ...(selectedDelegationRows.length > 0 ? {} : { "linked-environments": "connect-devices" }),
       }}
     >
+      {pendingDelegations.map(({ from, ref }) => {
+        const source = computerName(from);
+        const target = computerName(ref.environmentId);
+        const writable = (id: EnvironmentId) =>
+          id === primaryId ? canWriteHostAccess : writablePeerIds.has(id);
+        return (
+          <section
+            key={ref.sessionId}
+            role="status"
+            className="flex items-center gap-3 rounded-xl border border-border bg-card p-4"
+          >
+            <p className="flex-1 text-sm">{gt`Delegation from ${{ source }} to ${{ target }} may still be active.`}</p>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!writable(from) || !writable(ref.environmentId)}
+              onClick={async () => {
+                if (!(await peerLinkEnvironment.retryRevocation(appAtomRegistry, from, ref))) {
+                  toastManager.add({
+                    type: "error",
+                    title: gt`Could not turn off agent delegation`,
+                    description: gt`Make sure both computers are online and try again.`,
+                  });
+                }
+              }}
+            >
+              <T>Retry</T>
+            </Button>
+          </section>
+        );
+      })}
+      {pendingSignOuts.length || journalFailed ? (
+        <section
+          role="status"
+          className="flex items-start gap-3 rounded-xl border border-border bg-card p-4"
+        >
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="text-sm font-medium">
+              <T>Sign-out is pending</T>
+            </p>
+            {journalFailed ? (
+              <p className="text-xs text-muted-foreground">
+                <T>Could not save the sign-out request. Try again.</T>
+              </p>
+            ) : null}
+            {pendingSignOuts.map((job) => (
+              <p
+                key={JSON.stringify(job.target)}
+                className="text-xs leading-relaxed text-muted-foreground"
+              >
+                {job.target.environmentId ? (
+                  <strong>{computerName(job.target.environmentId)} · </strong>
+                ) : null}
+                {explainSignOut(m, job, computerName)}
+              </p>
+            ))}
+          </div>
+          <Button size="sm" variant="outline" onClick={() => void connectRevocations.retry()}>
+            <T>Retry</T>
+          </Button>
+        </section>
+      ) : null}
       {loading ? (
         <ConnectLoadingSkeleton />
       ) : stage === "no-devices" ? (
@@ -1417,7 +1378,9 @@ function ConnectSettingsPageContent() {
                 onCopyDiagnosticId={(id) => copyText(id)}
                 onSignOutDevice={handleSignOutDevice}
                 canRename={selectedDeviceCanRename}
-                signOutResolvable={selectedDevice !== null && canResolveSignOut(selectedDevice)}
+                signOutResolvable={Boolean(
+                  account.userId && relaySession?.accountId === account.userId,
+                )}
                 hostRemoteControlOff={hostRemoteControlOff}
                 hostRemoteControlPaused={hostRemoteControlPaused}
                 remoteControl={

@@ -6,33 +6,31 @@
  */
 
 import { isOfflineLikeAvailability } from "@t3tools/client-runtime/bottega/environment-availability";
-import { useAuth, useClerk, useUser } from "@clerk/expo";
+import { useAuth, useUser } from "@clerk/expo";
 import { useAtom, useAtomValue } from "@effect/atom-react";
-import {
-  isUnsupportedConnectSignOutEndpointError,
-  revokeClerkSignInSession,
-  selectSameAccountConnectHosts,
-  signOutConnectDeviceAcrossHosts,
-  type ClerkLikeForSignOut,
-} from "@t3tools/client-runtime/bottega/connect-sign-out";
+import { explainSignOut } from "@t3tools/client-runtime/bottega/connect-revocations";
+import { hasConnectRelayRoute } from "@t3tools/client-runtime/bottega/connect-refusal";
+import { isRelayOnlyConnection } from "@t3tools/client-runtime/bottega/connect-compatibility";
+import { connectRevocations, signOutAccount } from "./connectRevocations";
 import {
   RelayConnectionRegistration,
   RelayConnectionTarget,
 } from "@t3tools/client-runtime/connection";
 import { managedUpdatesDenial } from "@t3tools/client-runtime/contract-labels";
-import { offersLinkedEnvironments } from "@t3tools/client-runtime/link-request";
 import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
+import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import {
-  isAtomCommandInterrupted,
-  squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
-import { AuthAccessWriteScope, AuthSettingsWriteScope } from "@t3tools/contracts/auth";
+  AuthAccessReadScope,
+  AuthAccessWriteScope,
+  AuthSettingsWriteScope,
+} from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import {
   CONNECT_DIMMED_LINE_OPACITY,
   resolveConnectAccountIdentity,
 } from "@t3tools/shared/bottega/connect";
+import * as Atom from "effect/reactivity/Atom";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useGT, useMessages } from "gt-react-native";
 import { useEffect, useRef, useState } from "react";
@@ -51,12 +49,10 @@ import { openAccount } from "../../layout/account-presentation";
 import { environmentCatalog } from "../../../connection/catalog";
 import { authEnvironment } from "../../../state/auth";
 import { useEnvironments } from "../../../state/environments";
-import { peerLinkEnvironment } from "../../../state/peerLinks";
 import { relayEnvironmentDiscovery } from "../../../state/relay";
 import { serverEnvironment } from "../../../state/server";
 import { readEnvironmentScope } from "../../../state/session";
 import { useAtomCommand } from "../../../state/use-atom-command";
-import { deregisterManagedRelayEnvironmentCommand } from "../../cloud/managedRelayState";
 import { hasCloudPublicConfig } from "../../cloud/publicConfig";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
 import { SettingsScreen } from "../../settings/components/SettingsScreen";
@@ -120,6 +116,16 @@ export function MobileConnectRouteScreen() {
   return <ConfiguredMobileConnectRouteScreen />;
 }
 
+const signOutAccess = Atom.family((key: string) =>
+  Atom.make((get) =>
+    key
+      ? (key.split("\n") as EnvironmentId[]).map((environmentId) =>
+          get(authEnvironment.accessChanges({ environmentId, input: null })),
+        )
+      : [],
+  ),
+);
+
 function ConfiguredMobileConnectRouteScreen() {
   const gt = useGT();
   const messages = useMessages();
@@ -127,7 +133,6 @@ function ConfiguredMobileConnectRouteScreen() {
   const { themeAppearance } = useAppearancePreferences();
   const isDark = themeAppearance === "dark";
   const { isLoaded, isSignedIn, signOut } = useAuth({ treatPendingAsSignedOut: false });
-  const clerk = useClerk();
   const { user } = useUser();
   const cachedAccount = useAtomValue(cachedCloudAccountAtom);
   const { environments } = useEnvironments();
@@ -140,10 +145,12 @@ function ConfiguredMobileConnectRouteScreen() {
     reportFailure: false,
   });
   const registerEnvironment = useAtomCommand(environmentCatalog.register, { reportFailure: false });
+  const removeRelayRoutes = useAtomCommand(environmentCatalog.removeRelayEnvironments, {
+    reportFailure: false,
+  });
   const setEnvironmentEnabled = useAtomCommand(environmentCatalog.setEnabled, {
     reportFailure: false,
   });
-  const removeEnvironment = useAtomCommand(environmentCatalog.remove, { reportFailure: false });
   const retryEnvironment = useAtomCommand(environmentCatalog.retryNow, { reportFailure: false });
   const updateServerSettings = useAtomCommand(serverEnvironment.updateSettings, {
     reportFailure: false,
@@ -151,29 +158,22 @@ function ConfiguredMobileConnectRouteScreen() {
   const signOutConnectDevice = useAtomCommand(authEnvironment.signOutConnectDevice, {
     reportFailure: false,
   });
-  const peerUnlink = useAtomCommand(peerLinkEnvironment.unlink, {
-    reportFailure: false,
-  });
-  const deregisterRelay = useAtomCommand(deregisterManagedRelayEnvironmentCommand, {
-    reportFailure: false,
-  });
+  const pendingSignOuts = useAtomValue(connectRevocations.pending);
+  const journalFailed = useAtomValue(connectRevocations.storageFailed);
+  const readable = environments
+    .filter(
+      (env) =>
+        env.connection.phase === "connected" &&
+        discovery.environments.has(env.environmentId) &&
+        readEnvironmentScope(env.environmentId, AuthAccessReadScope),
+    )
+    .map((env) => env.environmentId);
+  const access = useAtomValue(signOutAccess(readable.join("\n")));
 
   const [refreshing, setRefreshing] = useState(false);
   const refreshPendingRef = useRef(false);
   const [selectedEnvironmentId, setSelectedEnvironmentId] = useState<EnvironmentId | null>(null);
   const [errorDetailsOpen, setErrorDetailsOpen] = useState(false);
-  const [incompleteSignOutIdentities, setIncompleteSignOutIdentities] = useState<
-    Readonly<
-      Record<
-        string,
-        {
-          readonly proofKeyThumbprint?: string | undefined;
-          readonly signInId?: string | undefined;
-        }
-      >
-    >
-  >({});
-
   const computers = buildMobileComputerList({
     environments,
     discoveredEnvironments: discovery.environments,
@@ -221,14 +221,19 @@ function ConfiguredMobileConnectRouteScreen() {
   };
 
   const handleSignOutAccount = () => {
+    const independent = environments
+      .filter((env) => !isRelayOnlyConnection(env.entry, env.relayManaged))
+      .map((env) => env.label);
     Dialog.confirm({
       title: gt`Sign out of Bottega?`,
-      message: gt`You can sign back in anytime to reconnect your computers.`,
+      message: independent.length
+        ? gt`You can still connect to ${{ computers: independent.join(", ") }} independently.`
+        : gt`You can sign back in anytime to reconnect your computers.`,
       confirmText: gt`Sign out`,
       destructive: true,
       onConfirm: () => {
         setSelectedEnvironmentId(null);
-        void signOut();
+        void signOutAccount(messages, signOut);
       },
     });
   };
@@ -251,11 +256,12 @@ function ConfiguredMobileConnectRouteScreen() {
         );
       }
     } else if (computer.environment) {
-      // Keep reversible disconnects non-destructive so direct/SSH routes, credentials, caches, and workspace stay intact.
-      await setEnvironmentEnabled({
-        environmentId: computer.environmentId,
-        enabled: false,
-      });
+      const { entry, relayManaged } = computer.environment;
+      const result =
+        hasConnectRelayRoute(entry, relayManaged) && !isRelayOnlyConnection(entry, relayManaged)
+          ? await removeRelayRoutes(computer.environmentId)
+          : await setEnvironmentEnabled({ environmentId: computer.environmentId, enabled: false });
+      if (result._tag !== "Success") Dialog.alert(gt`Could not remove the local Connect routes.`);
     }
   };
 
@@ -296,118 +302,52 @@ function ConfiguredMobileConnectRouteScreen() {
     }
   };
 
+  const computerName = (id: EnvironmentId) =>
+    discovery.environments.get(id)?.environment.label ??
+    environments.find((env) => env.environmentId === id)?.label ??
+    id;
   const handleSignOutComputer = async (computer: MobileConnectComputer): Promise<boolean> => {
-    const accountId = relaySession?.accountId ?? null;
-    const sameAccountHosts = selectSameAccountConnectHosts({
-      targetEnvironmentId: computer.environmentId,
-      candidates: environments.map((env) => ({
-        environmentId: env.environmentId,
-        label: env.label,
-        isConnected: env.connection.phase === "connected",
-        isSameAccountConnect: discovery.environments.has(env.environmentId),
-        canWriteAccessAndSettings:
-          readEnvironmentScope(env.environmentId, AuthAccessWriteScope) &&
-          readEnvironmentScope(env.environmentId, AuthSettingsWriteScope),
-        host: env,
-      })),
-    });
-
-    const rememberedIdentity = incompleteSignOutIdentities[computer.environmentId];
-    const summary = await signOutConnectDeviceAcrossHosts({
-      target: {
-        environmentId: computer.environmentId,
-        ...(rememberedIdentity?.proofKeyThumbprint
-          ? { proofKeyThumbprint: rememberedIdentity.proofKeyThumbprint }
-          : {}),
-        ...(rememberedIdentity?.signInId ? { signInId: rememberedIdentity.signInId } : {}),
+    const userId = relaySession?.accountId;
+    if (!userId || userId !== user?.id) return false;
+    const hosts = [...discovery.environments.values()].map(
+      ({ environment: { environmentId, label } }) => {
+        const env = environments.find((item) => item.environmentId === environmentId);
+        const result = access[readable.indexOf(environmentId)];
+        return {
+          host: environmentId,
+          environmentId,
+          label,
+          isSameAccountConnect: true,
+          isConnected: env?.connection.phase === "connected",
+          canWriteAccessAndSettings:
+            readEnvironmentScope(environmentId, AuthAccessWriteScope) &&
+            readEnvironmentScope(environmentId, AuthSettingsWriteScope),
+          snapshot:
+            result && AsyncResult.isSuccess(result) && result.value.type === "snapshot"
+              ? result.value.payload
+              : null,
+        };
       },
-      hosts: sameAccountHosts,
-      signOutOnHost: async (peerEnv, payload) => {
-        const atomicResult = await signOutConnectDevice({
-          environmentId: peerEnv.environmentId,
-          input: payload,
-        });
-        if (AsyncResult.isSuccess(atomicResult)) {
-          if (offersLinkedEnvironments(peerEnv.serverConfig)) {
-            const unlinked = await peerUnlink({
-              environmentId: peerEnv.environmentId,
-              input: { environmentId: computer.environmentId },
-            });
-            if (unlinked._tag === "Failure" && !isAtomCommandInterrupted(unlinked)) {
-              return { ok: false };
-            }
-          }
-          return { ok: true, result: atomicResult.value };
-        }
-        if (isUnsupportedConnectSignOutEndpointError(squashAtomCommandFailure(atomicResult))) {
-          return { ok: false, updateRequired: true };
-        }
-        return { ok: false };
-      },
-      revokeClerkSignIn: (targetSignInId) =>
-        revokeClerkSignInSession({
-          clerk: clerk as unknown as ClerkLikeForSignOut,
-          signedIn: Boolean(isSignedIn),
-          targetSignInId,
-        }),
-      ...(computer.relayManaged && accountId
-        ? {
-            deregisterRelay: async () => {
-              const result = await deregisterRelay({
-                accountId,
-                environmentId: computer.environmentId,
-              });
-              return AsyncResult.isSuccess(result);
-            },
-          }
-        : {}),
-      ...(computer.environment
-        ? {
-            removeLocalEnvironment: async () => {
-              await removeEnvironment(computer.environmentId);
-            },
-          }
-        : {}),
-    });
-
-    void refreshRelayAfterMutation();
-    if (!summary.ok) {
-      if (summary.resolvedProofKeyThumbprint || summary.resolvedSignInId) {
-        setIncompleteSignOutIdentities((prev) => ({
-          ...prev,
-          [computer.environmentId]: {
-            proofKeyThumbprint:
-              summary.resolvedProofKeyThumbprint ?? rememberedIdentity?.proofKeyThumbprint,
-            signInId: summary.resolvedSignInId ?? rememberedIdentity?.signInId,
-          },
-        }));
-      }
-      const details = [
-        summary.outdatedHosts.length > 0
-          ? gt`Update Bottega on: ${{ computers: summary.outdatedHosts.join(", ") }}.`
-          : null,
-        summary.failedHosts.length > 0
-          ? gt`Still active on: ${{ computers: summary.failedHosts.join(", ") }}.`
-          : null,
-        summary.identityUnresolved
-          ? gt`Could not find this device's sign-in on any connected computer.`
-          : null,
-        summary.clerkStatus === "failed" ? gt`Could not end its account session.` : null,
-        summary.relayFailed ? gt`Could not remove it from your account.` : null,
-      ].filter(Boolean);
-      Dialog.alert(
-        gt`Could not finish signing out ${{ computer: computer.name }}`,
-        details.length > 0 ? details.join(" ") : gt`Try again in a moment.`,
-      );
-      return false;
+    );
+    try {
+      const remaining = await connectRevocations.start({
+        userId,
+        target: {
+          ...computer.discovered?.environment.connectLogin,
+          environmentId: computer.environmentId,
+        },
+        removeLink: computer.relayManaged,
+        hosts,
+        apply: async (environmentId, input) =>
+          AsyncResult.isSuccess(await signOutConnectDevice({ environmentId, input })),
+      });
+      void refreshRelayAfterMutation();
+      if (!remaining) return true;
+      Dialog.alert(gt`Sign-out is pending`, explainSignOut(messages, remaining, computerName));
+    } catch {
+      Dialog.alert(gt`Could not save the sign-out request. Try again.`);
     }
-    setIncompleteSignOutIdentities((prev) => {
-      if (!(computer.environmentId in prev)) return prev;
-      return Object.fromEntries(
-        Object.entries(prev).filter(([key]) => key !== computer.environmentId),
-      );
-    });
-    return true;
+    return false;
   };
 
   const optimisticSignedIn = !isLoaded && cachedAccount !== null;
@@ -459,6 +399,26 @@ function ConfiguredMobileConnectRouteScreen() {
           ) : undefined
         }
       >
+        {pendingSignOuts.length || journalFailed ? (
+          <SettingsSection title={gt`Sign-out is pending`}>
+            <View className="gap-2 p-4">
+              {journalFailed ? (
+                <Text textRole="footnote">{gt`Could not save the sign-out request. Try again.`}</Text>
+              ) : null}
+              {pendingSignOuts.map((job) => (
+                <Text
+                  key={JSON.stringify(job.target)}
+                  textRole="footnote"
+                  className="text-foreground-muted"
+                >
+                  {job.target.environmentId ? computerName(job.target.environmentId) + " · " : null}
+                  {explainSignOut(messages, job, computerName)}
+                </Text>
+              ))}
+              <Button label={gt`Retry`} onPress={() => void connectRevocations.retry()} />
+            </View>
+          </SettingsSection>
+        ) : null}
         {!optimisticSignedIn && (!isLoaded || !isSignedIn) ? (
           <SettingsSection>
             <View className="gap-4 p-4">

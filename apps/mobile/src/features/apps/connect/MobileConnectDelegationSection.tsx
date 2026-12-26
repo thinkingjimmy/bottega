@@ -43,6 +43,8 @@ import * as Dialog from "../../../components/ui/Dialog";
 import { ListChoiceRow } from "../../../components/ui/ListChoiceRow";
 import { ListRowLayout } from "../../../components/ui/ListRowLayout";
 import { RowPressable } from "../../../components/ui/RowPressable";
+import { appAtomRegistry } from "../../../state/atom-registry";
+import { AppText as Text } from "../../../components/ui/AppText";
 import { authEnvironment } from "../../../state/auth";
 import { peerLinkEnvironment, useLinkableMachines } from "../../../state/peerLinks";
 import { mintPairingCodeOn } from "../../../state/peerPairingCode";
@@ -349,7 +351,8 @@ export function MobileConnectDelegationSection({
     });
   }
 
-  if (targets.length === 0 && incomingRows.length === 0) return null;
+  const pending = linksQuery.data?.pendingRevocations ?? [];
+  if (targets.length === 0 && incomingRows.length === 0 && !pending.length) return null;
 
   const now = DateTime.nowUnsafe();
 
@@ -423,7 +426,7 @@ export function MobileConnectDelegationSection({
       if (outcome.link.previousRevoked === false) {
         Dialog.alert(
           gt`Agent permissions updated, with incomplete cleanup`,
-          gt`The previous permission could not be ended on ${{ device: target.name }}. Turn delegation off and back on once it is online.`,
+          gt`The previous permission could not be ended on ${{ device: target.name }}.`,
         );
       }
     };
@@ -449,7 +452,7 @@ export function MobileConnectDelegationSection({
         input: { environmentId: target.environmentId },
       });
       if (result._tag === "Failure") {
-        if (!isAtomCommandInterrupted(result)) anyFailed = true;
+        anyFailed = true;
       } else {
         sourceRemoved = result.value.removed;
         sourceEndedThere = result.value.endedThere === true;
@@ -546,6 +549,42 @@ export function MobileConnectDelegationSection({
       title={gt`Agent handoff & delegation`}
       footer={gt`Let agents on ${{ computer: computer.name }} start tasks or continue chats on another computer without copying codes.`}
     >
+      {pending.map((ref) => {
+        const target = otherById.get(ref.environmentId)?.name ?? ref.environmentId;
+        const source = computer.name;
+        return (
+          <View key={ref.sessionId} className="gap-2 p-4">
+            <Text textRole="footnote">{gt`Delegation from ${{ source }} to ${{ target }} may still be active.`}</Text>
+            <Button
+              label={gt`Retry`}
+              size="compact"
+              disabled={
+                !canWriteHere ||
+                busyId !== null ||
+                !readEnvironmentScope(ref.environmentId, AuthAccessWriteScope)
+              }
+              onPress={async () => {
+                setBusyId(ref.environmentId);
+                try {
+                  if (
+                    !(await peerLinkEnvironment.retryRevocation(
+                      appAtomRegistry,
+                      computer.environmentId,
+                      ref,
+                    ))
+                  )
+                    Dialog.alert(
+                      gt`Could not turn off agent delegation`,
+                      gt`Make sure both computers are online and try again.`,
+                    );
+                } finally {
+                  setBusyId(null);
+                }
+              }}
+            />
+          </View>
+        );
+      })}
       {targets.map((target, index) => {
         const machine = linkableById.get(target.environmentId);
         const targetSameAccount =

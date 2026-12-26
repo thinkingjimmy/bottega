@@ -1103,7 +1103,6 @@
   "0a01f3b2f73aa22e": "Behält Bearbeitungen und nicht versionierte Dateien. Löscht ignorierte Dateien, einschließlich .env. Behaltene Worktrees verlieren nur installierte Pakete und Build-Caches.",
   "0a11016604287688": "Auf der Seite im Browser suchen",
   "0a12250d0feedcf4": "sprache spracheingabe stt erweitert nativ live vorschau batch nach dem stoppen langsam verzögerung",
-  "0a1302192b034a8c": ["Bottega aktualisieren auf: ", ["computers"], "."],
   "0a1ce7036b8ea149": [
     [
       "status",
@@ -1938,7 +1937,6 @@
   "130e51beb6cf5aad": "Umgebung verknüpfen",
   "131302c65dab486f": "Relay konfigurieren (Admin)",
   "1319c18e1326713e": "Direkt mit einem API-Schlüssel verbinden.",
-  "131a84c2305cb464": ["Noch aktiv auf: ", ["computers"], "."],
   "131f2af2717d2232": "Ungültiger regulärer Ausdruck",
   "131f58ec6cb471d1": ["Weitere Threads (", ["count"], ")"],
   "1327f20ad8a52cb1": "Anbieterstandard",
@@ -4316,11 +4314,6 @@
   "2a2fa55f8a6965af": "Zielvorgabe",
   "2a30fc2634766ea1": "Unterhaltung",
   "2a318dcf1e4415f9": [["error"], " Klicke zum Wiederholen."],
-  "2a37f3aa1d59e07e": [
-    "Die vorherige Berechtigung konnte auf ",
-    ["device"],
-    " nicht beendet werden. Schalte die Delegierung aus und wieder ein, sobald das Gerät online ist."
-  ],
   "2a38ecc77815d9a8": "Agents warten immer wieder, während das System Arbeitsspeicher freigibt.",
   "2a4f4579de5fe8cc": [
     "Diese Umgebung wird von ",
@@ -4369,6 +4362,7 @@
   "2aa7bc5b038bc9b2": "Die Live-Transkription konnte nicht abgeschlossen werden.",
   "2aaeffe4fe3d29d7": "Aus t3.json importieren",
   "2ac620aaa9462e5e": "Menüs bieten nur „Benutzerdefiniert…“",
+  "2ad053c469dd3daa": "Die lokalen Connect-Routen konnten nicht entfernt werden.",
   "2adbf9b4dc1a6612": "Es gibt kein Aufnahme-Tastenkürzel zum Entfernen.",
   "2adef13c472c02c9": [
     ["title"],
@@ -4751,7 +4745,6 @@
   "2e487089c231536b": "Dienst",
   "2e499c9f5bdb7959": "Branch wird gelöscht...",
   "2e4a6392eaf22792": "Kontospezifisches Codex-Home. Hält auth.json getrennt und teilt den Zustand aus CODEX_HOME.",
-  "2e5badbe08105457": "Konnte nicht aus deinem Konto entfernt werden.",
   "2e5bc6ed57b6d15a": "Das Zertifikat ist abgelaufen oder noch nicht gültig",
   "2e6574ee1fa81515": "Plan im Arbeitsbereich speichern",
   "2e694fc04d46f45a": "Open VSX hat eine unlesbare Antwort zurückgegeben.",
@@ -5087,6 +5080,7 @@
   "3142a6397a47397d": "Rechner auswählen",
   "314c87d544d027f4": ["Die Datei konnte nicht abgerufen werden (HTTP ", ["status"], ")."],
   "314f73e9224b0f02": "Optional. Wird in jeder Umgebung separat aufgelöst.",
+  "3150b2e497cb9c40": [["computer"], " konnte die Abmeldung nicht abschließen."],
   "3151fa577f0a6433": "Fehlgeschlagen",
   "3156457de567e2e3": "Vorlesegeschwindigkeit",
   "3156e97be5954f86": "Aktueller Worktree",
@@ -5745,6 +5739,7 @@
   "3771eea5f0948aef": "Alle",
   "377ef3b5497ac848": "Keine Internetverbindung",
   "37819cf9b549b56b": "Aufgelöst",
+  "37827f00fca362b0": ["Aktualisiere Bottega auf ", ["computer"], "."],
   "3784848cc2c6116c": "Vorschauen steuern",
   "378baf0052fef265": [
     ["free"],
@@ -5921,6 +5916,7 @@
       }
     ]
   ],
+  "38f008afa171d43f": [["computer"], " ist offline."],
   "38f796092bf8ccab": "Schließen",
   "38fde2d59c82c5f1": "Pull Request mergen",
   "390ae9aea3693dc5": "Die Fernsteuerung konnte nicht aktiviert werden.",
@@ -7269,6 +7265,7 @@
   "43cf64a8b2ea3f9a": "Angemeldet, aber nicht zu Bottega zurückgekehrt",
   "43d2180a3b547e5d": "Codex konnte nicht installiert werden",
   "43d344f85cc9b2ba": "Rechtes Panel ist nicht verfügbar",
+  "43da2f830dd9d00c": ["Du kannst weiterhin separat auf ", ["computers"], " zugreifen."],
   "43e07764cca0b409": "Wenn die App die Anmeldeseite öffnet, wähle aus, was sie darf, und genehmige es mit deinem Bottega-Connect-Konto.",
   "43e6f1a0c1cf8eb9": "CI beheben",
   "43e7fe3385bb56c4": "Nur dieser Ordner",
@@ -7696,7 +7693,6 @@
       }
     ]
   ],
-  "471a0bac0f48fc98": ["Abmelden von ", ["device"], " konnte nicht abgeschlossen werden"],
   "471da38f91b98ad2": "Der Host hat es abgelehnt. Prüfe, ob du Schreibzugriff hast und der Branch noch existiert.",
   "47203ed35f9b5bcd": ["Committen & in #", ["number"], " pushen"],
   "4720fbdcbce24ff2": "Beende das laufende Gespräch in diesem Projekt und prüfe erneut.",
@@ -7983,6 +7979,7 @@
   "49e3cf16b3ac3e5f": "Zugriff",
   "49e543f73bb88d18": "Verbinde dich erneut mit dieser Umgebung und öffne das Medium noch einmal.",
   "49e9fd60a80f16b4": ["Issue-Status, ", ["state"]],
+  "49f3fa3bab5cda71": "Die Anmeldung oder die Computerliste muss noch überprüft werden.",
   "49fbb69dc6e9af91": "Keine Verbindung möglich",
   "4a01165f8b389d92": "Datenbank",
   "4a026afae5f2ff86": "Gerade gibt es nichts zurückzusetzen.",
@@ -9138,6 +9135,7 @@
   "54139af0114a2729": "Rot & Grün (Standard)",
   "5416332145a621cd": "Gerät wird geöffnet…",
   "541e21fa1e96b792": "Geplante Aufgabe ist unvollständig",
+  "54239ad5b8e12233": ["Der Zugriff auf ", ["computer"], " wurde noch nicht überprüft."],
   "542b6cc324265cb6": "Über",
   "542ef10ed251b050": "Zeitüberschreitung beim Faltbefehl.",
   "542f563738933b63": "Agenten senden kein Feedback an das Bottega-Team.",
@@ -9539,6 +9537,7 @@
     "Die primären Anmeldedaten des Desktops konnten nicht geladen werden: ",
     ["cause"]
   ],
+  "58429936f8537be3": "Das Relay hat die Abmeldeanfrage noch nicht erhalten.",
   "584aeca9e8881d8b": [
     "Melde dich mit demselben Bottega-Konto auf ",
     {
@@ -12487,7 +12486,6 @@
   "73362bc5cf137b77": "Die App-Version konnte nicht wiederhergestellt werden.",
   "733db4a56e82c7a4": "Ein git.cafe-Token, das vor CAFE_TOKEN und dem cafe-Login verwendet wird, damit GitCafe ohne angemeldete CLI funktioniert.",
   "734122215c56149a": [["field"], "-Preis für ", ["model"]],
-  "734725a3b19dae02": "Die Anmeldung dieses Geräts wurde auf keinem verbundenen Computer gefunden.",
   "734a300760368b8c": [
     "Dieser Browser kann den ",
     ["codec"],
@@ -17038,6 +17036,7 @@
   ],
   "9ede48a932e48a47": "Gesamt",
   "9ee41ab9bd4f0d86": "Ereignisprotokoll",
+  "9ee4396b641ba2c8": "Ein Computer muss die Abmeldung noch bestätigen.",
   "9ee6f063bf6f5ed6": "Erlaube Benachrichtigungen in deinen Browser- oder Systemeinstellungen und wähle diese Option dann erneut. Nur Ton ist weiterhin verfügbar.",
   "9eebb13a9a41e7b6": "Brief schreiben",
   "9eef6c4b1c023fee": [["title"], " aktivieren"],
@@ -19295,6 +19294,7 @@
   "b2ca78e944d7f42b": "Automatisierung konnte nicht aktualisiert werden",
   "b2cf1a7da9b4aca6": "Bottega Connect ist nicht synchron. Diese Umgebung ist nur zum Veröffentlichen der Agentenaktivität verknüpft, daher können sich andere Geräte nicht verbinden. Schalte Bottega Connect ein, um das zu reparieren.",
   "b2d8f33a1225dbf3": ["Nur-Schreib-Header-JSON von ", ["provider"]],
+  "b2de1756b1a12c6d": "Abmeldung ausstehend",
   "b2df1f5aabfaddb7": "Zur Nachricht hinzufügen",
   "b2e270059d7496e5": "Dieser Browser hat keine Schriften in Workern",
   "b2e5cee0a962b3a5": [
@@ -20517,6 +20517,7 @@
   "bdf0ae3b21ae39bf": "wiederherstellen wieder öffnen gelöscht verlauf projekte",
   "bdfb316219f1fdff": "Nachricht bearbeiten",
   "bdfd50409fc94532": "Schwebende Vorschau schließen",
+  "be0da6c453fba7fb": ["Warte auf die Bestätigung von ", ["count"], " Computern."],
   "be1746a1df2979ff": "Pull Requests in Bottega öffnen auf Standard zurücksetzen",
   "be1da3273ffdb5bd": "Erneut versuchen",
   "be1e716fc1201e27": "Vorwärts",
@@ -22171,6 +22172,7 @@
   ],
   "cd7ad8d91a063d09": "Tailscale HTTPS einrichten?",
   "cd7b04b6cf312a8e": "Vor Ablauf des Caches automatisch komprimiert",
+  "cd825d6cb779c50f": "Abmeldung fehlgeschlagen. Versuche es erneut.",
   "cd87cdd348f8dc82": "Issues konnten nicht geladen werden",
   "cd8f5ca94ad56497": "Prüfe Pull Requests in deinen Projekten.",
   "cd904b1454c70227": "Dieser Client kann ändern, wer Kopplungsdaten ausstellen darf.",
@@ -22286,6 +22288,7 @@
   "ce5ca2a15e248983": "Letzte Threads: Vorheriger",
   "ce6972cd8f367f64": [["signal"], " konnte nicht gesendet werden"],
   "ce7915c247eab2ba": "Bottega Connect ist aktiv, aber andere Geräte erreichen diese Umgebung nicht.",
+  "ce7fa4a7d4d8849c": ["Du kannst den Zugriff auf ", ["computer"], " nicht verwalten."],
   "ce81a3fa832af18f": "Eigene Anweisungen für alle schreiben",
   "ce8b45b3db5731cb": "Ordner-Design-System festlegen",
   "ce96b983f10b7034": "Bestätigung beim Schließen von Terminals",
@@ -22661,6 +22664,7 @@
   "d1ed830af3585884": "Der Anmeldelink konnte nicht kopiert werden.",
   "d1f5354a78226035": "Dieser Thread ist in einem eigenen Fenster",
   "d1f96a83a6c484a2": "Deine Vorlieben für Review-Leitfäden: was zuerst gezeigt, vertieft oder übersprungen werden soll. Format und Umfang des Leitfadens bleiben gleich.",
+  "d1fac69c885f07b9": "Der Computer konnte nicht aus dem Konto entfernt werden.",
   "d200c02e56cb9211": "Versionskontrollaktion wird gestartet...",
   "d2093947a3362732": ["Option ", ["position"], " braucht mindestens eine Auswahl."],
   "d20f79d41609a48e": "Codeblock im Chat",
@@ -22862,6 +22866,7 @@
       }
     ]
   ],
+  "d41038f421825f92": "Die Kontositzung konnte nicht beendet werden.",
   "d410bd202b803e05": "Favoriten",
   "d413fdd7f41e0e04": [
     ["provider"],
@@ -23114,11 +23119,11 @@
   "d63271c7d563fbea": "Löschen",
   "d636ea8968d17cf4": "Eingereihte Nachricht bearbeiten",
   "d6383e4d9c5818ca": "Mehr",
+  "d638846b44cde79f": "Computer ohne Bestätigung können den Zugriff weiterhin zulassen.",
   "d63c0bde4186681f": "Lege fest, wie schnell Panels sich öffnen und schließen.",
   "d63f5cf5fed19b5b": "typografie schriftart größe system sans",
   "d64269d2c1506700": "Threads dieses Servers ausblenden. Schalte ihn unter Umgebungen wieder ein.",
   "d6495ef4abb39b50": "Agent-Nutzungslimits anzeigen",
-  "d64a2cf94652f43f": "Die Kontositzung konnte nicht beendet werden.",
   "d6507d680b0c7a1c": "Behält leere Zeilen bei knappen Threads bei, damit alle Einträge sauber ausgerichtet sind.",
   "d65253205c9f4a93": "Die Installation des Relay-Clients konnte nicht bestätigt werden.",
   "d654e5ddaaf7538b": "Adresse kopieren",
@@ -23949,6 +23954,7 @@
   "dd6d9503934ab707": "Bestehendes aktualisieren",
   "dd7535564926eee7": "Installiere das Aufnahme-Hilfsprogramm, um fortzufahren",
   "dd7a0e610bf902ea": ["Gestoppt · ", ["label"]],
+  "dd7fb5ec6479292d": "Die Abmeldeanfrage konnte nicht gespeichert werden. Versuche es erneut.",
   "dd81334a29f184d5": "Monitor für inaktiven Host",
   "dd869123a5ad77e2": "Prüfe, ob die Cloud-Synchronisierung diesen Ordner auf „nur online“ gestellt hat",
   "dd875ef79956ae6a": "Andere widerrufen",
@@ -24405,6 +24411,13 @@
     ]
   ],
   "e23a337ce7f03a2c": "Im Systembrowser öffnen",
+  "e23b31e68f4501cf": [
+    "Die Delegation von ",
+    ["source"],
+    " an ",
+    ["target"],
+    " ist möglicherweise noch aktiv."
+  ],
   "e24d919461c4febd": "iOS-Simulatoren",
   "e24e37b097fc521a": ["In ", ["editor"], " öffnen"],
   "e24fb63f0a9102eb": "Titel des neuen Threads",
@@ -24891,6 +24904,7 @@
   "e737c118a8c08369": "Objekte werden empfangen",
   "e739fdf4639ac4c3": "Der Simulator konnte nicht entfernt werden. Prüfe erneut oder bitte einen Agenten um Hilfe.",
   "e73c2279cd8a9777": "Nach 5 Minuten",
+  "e73e0f80c2ad8969": "Die Abmeldeanfrage konnte nicht gespeichert werden. Versuche es erneut.",
   "e74139c17fab1fa1": "Bestätigen",
   "e742d2efbebae9a4": "Der Gerätestream konnte nicht angezeigt werden. Verbinde neu, um es erneut zu versuchen.",
   "e742dda6f2e965a4": "Neues Tastenkürzel",
@@ -25210,6 +25224,7 @@
       }
     ]
   ],
+  "e9b8ceac6829e87c": "Abmeldung ausstehend",
   "e9b9f9db57cc859f": [
     [
       "count",
@@ -26029,6 +26044,7 @@
   "f1603dfa26c2a096": "connect another computer disable remove",
   "f16215f14985b810": "modell arbeitsbereich umgebungen projekte vererbung checkout",
   "f174b5d3c91658f9": "Der Thread zieht mit seiner Unterhaltung und seinem Code um, einschließlich nicht gepushter Commits und nicht committeter Änderungen. Diese Kopie wird schreibgeschützt.",
+  "f18095bc5f9e9119": "Die lokale Abmeldung wird abgeschlossen.",
   "f185179de4cad4e1": [
     "Die neueste Version von ",
     ["label"],
@@ -27101,6 +27117,11 @@
   "fbfe603da509ca0b": ["„", ["project"], "“ kann nicht verschoben werden"],
   "fc03a0237e29235f": "Mit dieser Umgebung koppeln",
   "fc05a3512bf05489": "Wird geprüft…",
+  "fc0b378fda4b6dd3": [
+    "Die bisherige Berechtigung auf ",
+    ["device"],
+    " konnte nicht entzogen werden."
+  ],
   "fc10b8da35c8560e": "Oder füge ein beliebiges Emoji ein",
   "fc132d5a92ccc858": "Alle schließen",
   "fc15ae821dce55c3": "Läuft in diesem Checkout oder seinem Worktree, optional mit Tastenkürzel.",

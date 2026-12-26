@@ -560,7 +560,6 @@
   "09f80834666668e9": "Sök efter leverantörsuppdateringar",
   "0a024541e6199e37": ["Kunde inte uppdatera ”", ["project"], "”"],
   "0a118e17be80ac33": "vibrera",
-  "0a1302192b034a8c": ["Uppdatera Bottega på: ", ["computers"], "."],
   "0a1afa20632c9117": "Tokenslutpunkt",
   "0a1ce7036b8ea149": [
     [
@@ -1055,7 +1054,6 @@
     " och dess taltjänster på enheten och försök sedan diktera igen."
   ],
   "131302c65dab486f": "Konfigurera relä (admin)",
-  "131a84c2305cb464": ["Fortfarande aktiv på: ", ["computers"], "."],
   "1320172e4fca1d88": "Ingen",
   "132cfb95901ed257": "Kunde inte transkribera den här inspelningen.",
   "133051b985374ef8": ["A- ", ["size"], " pt"],
@@ -2543,11 +2541,6 @@
   "2a29fb41bba03127": ["Matematik: ", ["speech"]],
   "2a2f509dc02395c0": "Klicka i förhandsvisningswebbläsaren",
   "2a2fa55f8a6965af": "Målbeskrivning",
-  "2a37f3aa1d59e07e": [
-    "Det gick inte att avsluta den tidigare behörigheten på ",
-    ["device"],
-    ". Stäng av och slå på delegering igen när den är online."
-  ],
   "2a46bd1c22a61ca7": "Öppna ursprunglig tråd igen",
   "2a5285f72d8961e7": "Vissa granskningar kunde inte läsas in",
   "2a5a7a4b0e7218a2": "Aviseringar",
@@ -2581,6 +2574,7 @@
   ],
   "2aa7bc5b038bc9b2": "Kunde inte slutföra livetranskriberingen.",
   "2ac326714c36ea39": "Stoppa",
+  "2ad053c469dd3daa": "Det gick inte att ta bort de lokala anslutningsvägarna för Connect.",
   "2ae162803828606a": "Status",
   "2afa39d723d2310b": "Laddar ned uppdatering…",
   "2afe441fe47f1267": "standardgren",
@@ -2818,7 +2812,6 @@
   "2e3539a242bc0579": "subagent",
   "2e463c1f880b8d56": "Commit-meddelande",
   "2e4a6392eaf22792": "Kontospecifik Codex-hemkatalog. Håller auth.json separat men delar tillstånd från CODEX_HOME.",
-  "2e5badbe08105457": "Det gick inte att ta bort den från ditt konto.",
   "2e694fc04d46f45a": "Open VSX returnerade ett oläsbart svar.",
   "2e6a07a7d9171845": ["Aviseringar kräver ", ["product"], " i den här appversionen."],
   "2e7e31ce49484ffa": ["Öppnar tråden. Svep åt vänster för att visa ", ["actions"], "."],
@@ -2966,6 +2959,7 @@
   "30fce0881e60f363": ["Stoppa agenten ", ["label"]],
   "311f529785cd0043": "Visa testfiler",
   "314c0ce228e82d6e": "Mål för kloning",
+  "3150b2e497cb9c40": [["computer"], " kunde inte slutföra utloggningen."],
   "3156e97be5954f86": "Aktuell worktree",
   "315bd544f97a6bdd": [
     [
@@ -3326,6 +3320,7 @@
   "37666f923f5c0a7b": ["Per ", ["time"]],
   "376c1a919cb09310": "Läs in fler filer",
   "377aa4ea24aa0c3b": "Spara uppgiften för att få dess webhook-URL.",
+  "37827f00fca362b0": ["Uppdatera Bottega på ", ["computer"], "."],
   "3784848cc2c6116c": "Styra förhandsvisningar",
   "378f8cb35ac0e8fd": "Delar PR-data för läsning",
   "37bef3d33abcbb52": "Uppdatera Bottega i den här miljön för att parkoppla direkt.",
@@ -3417,6 +3412,7 @@
       }
     ]
   ],
+  "38f008afa171d43f": [["computer"], " är offline."],
   "38f9abb166d8185b": [
     ["message"],
     " Kör ",
@@ -4150,6 +4146,7 @@
   "43c5fbd02c6f330a": "Visa mindre",
   "43d4ed1d0f0b2b36": "Öppna överordnad",
   "43d902dbe42420e5": "mörkt läge",
+  "43da2f830dd9d00c": ["Du kan fortfarande ansluta separat till ", ["computers"], "."],
   "43dcc6d24a8f5b49": [
     [
       "count",
@@ -4489,6 +4486,7 @@
   "49e9fd60a80f16b4": ["Ärendestatus, ", ["state"]],
   "49ed6ae6772985df": [["environment"], " · Inloggning krävs"],
   "49f113d61f699273": "Android (This device)",
+  "49f3fa3bab5cda71": "Inloggningen eller listan över datorer behöver fortfarande verifieras.",
   "4a026afae5f2ff86": "Inget att återställa just nu.",
   "4a0fe16bbac8d9cf": "Lägg till en reaktion",
   "4a1a94d3cc14ed0e": "Visa när brevet skickades och kom fram",
@@ -5060,6 +5058,7 @@
   "5404069cfbfdb2d8": "Den ursprungliga tråden är klar. Starta en ny tråd eller öppna den ursprungliga igen för att fortsätta redigera.",
   "5409427d66947407": "Redigera beskrivning",
   "541e1f1b4a82f55b": "Modellinställningar",
+  "54239ad5b8e12233": ["Åtkomsten till ", ["computer"], " har inte verifierats."],
   "54262a1d36d53599": "Aktuell modell",
   "542dfedb71a8bb8d": "Arbetsytan är tom.",
   "542f563738933b63": "Agenter skickar ingen återkoppling till Bottega-teamet.",
@@ -5257,6 +5256,7 @@
   "58340a699c9ec941": "Sidochatt",
   "583c6fd9e617f5b5": "Körs",
   "583fb2b68e8f8bf6": "Kunde inte slå på agentdelegering",
+  "58429936f8537be3": "Reläet har ännu inte tagit emot begäran om utloggning.",
   "58484d70352b3296": "Öppnar dokumentet…",
   "584aeca9e8881d8b": [
     "Logga in med samma Bottega-konto på ",
@@ -6889,7 +6889,6 @@
   "7331944dae58b32c": "dölj verktygsanrop",
   "733b1f24386eec96": "Det gick inte att uppdatera aviseringar",
   "733db4a56e82c7a4": "En git.cafe-token som används före CAFE_TOKEN och cafe-inloggningen, så att GitCafe fungerar utan att CLI:t är inloggat.",
-  "734725a3b19dae02": "Det gick inte att hitta den här enhetens inloggning på någon ansluten dator.",
   "7347b2bc3f312599": "Radbrytning i kod och diffar",
   "7348d094f5e809cd": ["Öppna en länk från ", ["server"], "?"],
   "734a300760368b8c": ["Den här webbläsaren kan inte avkoda enhetens ", ["codec"], "-ström."],
@@ -10027,6 +10026,7 @@
     ]
   ],
   "9ee0c5645942e818": "Markering",
+  "9ee4396b641ba2c8": "Väntar på att en dator ska bekräfta utloggningen.",
   "9ee59ea32d0005e8": "Arbetar",
   "9ee750a6d1e32a08": "Deklarerade funktioner",
   "9ee8326c8132871d": "markera som klar automatiskt",
@@ -11796,6 +11796,7 @@
   "bde787813659d239": "ZIP-filen laddades inte ned. Försök igen för att lista dess filer.",
   "bded2f25f574dd1f": "Värd",
   "bdfd50409fc94532": "Stäng svävande förhandsvisning",
+  "be0da6c453fba7fb": ["Väntar på bekräftelse från ", ["count"], " datorer."],
   "be2197bb95c9f6f6": [
     [
       "status",
@@ -12792,6 +12793,7 @@
   "ce56f2b3158d3b23": "Initiera även nästlade submoduler.",
   "ce60d0ef054940d7": "webhook",
   "ce7cbc4e256df670": "Server- och leverantörsuppdateringar",
+  "ce7fa4a7d4d8849c": ["Du kan inte hantera åtkomsten till ", ["computer"], "."],
   "ce89e5688d38d96b": "Rensa etikettsökningen",
   "cea6169a06d7fac8": "Sökväg till fx-binären. Alla fx-instanser på den här datorn delar dess fx-inloggning.",
   "ceaaa8a697aee9fd": "Mål",
@@ -13052,6 +13054,7 @@
   ],
   "d1e9fedec3944e77": "Kommentera markering",
   "d1ea933de69c01dd": "Uppdatera miljön?",
+  "d1fac69c885f07b9": "Det gick inte att ta bort datorn från kontot.",
   "d203713c8ff65b1e": "PR",
   "d233ff3336e524e0": [["days"], " kl. ", ["time"]],
   "d24097eb8bc4fdcd": [
@@ -13172,6 +13175,7 @@
       }
     ]
   ],
+  "d41038f421825f92": "Det gick inte att avsluta kontosessionen.",
   "d4111b58decfa721": "Återställningstiden är inte tillgänglig",
   "d413fdd7f41e0e04": [
     ["provider"],
@@ -13300,9 +13304,9 @@
       }
     ]
   ],
+  "d638846b44cde79f": "Datorer som inte har bekräftat utloggningen kan fortfarande tillåta åtkomst.",
   "d640091c26cf252c": "Video",
   "d64574fcebe834ee": "Öppna i den strömmade webbläsaren",
-  "d64a2cf94652f43f": "Det gick inte att avsluta dess kontosession.",
   "d64bcf904bf52374": [["location"], " finns inte i den inlästa diffen."],
   "d6515e16e908a762": "Ta foto eller spela in video",
   "d65b72af52d06bad": "Målet blockerat",
@@ -14221,6 +14225,13 @@
       "c": " begärde ändringar"
     }
   ],
+  "e23b31e68f4501cf": [
+    "Delegeringen från ",
+    ["source"],
+    " till ",
+    ["target"],
+    " kan fortfarande vara aktiv."
+  ],
   "e23b66ef9bf17fd7": "Tal på enheten är upptaget. Vänta tills det är klart och försök sedan diktera igen.",
   "e23d70029f516309": "Stäng av inställningen för liveaktiviteter",
   "e2428d6c91729176": ["Öppna helskärmsförhandsvisning av ", ["name"]],
@@ -14517,6 +14528,7 @@
   "e7306bac986e531e": "Överhoppad",
   "e730cb207256ee42": "Din DNS eller brandvägg kanske blockerar Bottega Connect. Prova ett annat nätverk, till exempel ett annat wifi eller mobildata.",
   "e737c118a8c08369": "Tar emot objekt",
+  "e73e0f80c2ad8969": "Det gick inte att spara begäran om utloggning. Försök igen.",
   "e742d2efbebae9a4": "Kunde inte visa enhetens ström. Återanslut för att försöka igen.",
   "e74b637152a098bd": [
     [
@@ -14700,6 +14712,7 @@
       }
     ]
   ],
+  "e9b8ceac6829e87c": "Utloggning väntar",
   "e9b9f9db57cc859f": [
     [
       "count",
@@ -14723,7 +14736,6 @@
   "e9d45db1de455e9a": "Kan inte bekräfta var det här projektet finns",
   "e9d767f444ae7a87": "Kunde inte öppna Inställningar",
   "e9e59cea46148bff": "Saknas",
-  "e9eb720a4f2fe519": ["Det gick inte att slutföra utloggningen av ", ["computer"]],
   "e9f53146af220eef": "Anslut för att interagera",
   "e9f7bbee69f6ff6b": [["items"], " och ", ["last"]],
   "ea076b9ec2c7dd1b": ["Videon är inte tillgänglig. ", ["detail"]],
@@ -15087,6 +15099,7 @@
   "f138564b2bda6c10": "Väntar",
   "f1717c61ed32a017": "Sidan kunde inte läsas in.",
   "f174b5d3c91658f9": "Tråden flyttas med sin konversation och sin kod, inklusive commits som du inte har pushat och ändringar som inte är committade. Den här kopian blir skrivskyddad.",
+  "f18095bc5f9e9119": "Slutför utloggningen på den här enheten.",
   "f18e7c514079a1a3": "Tryck för att ta ett foto eller håll inne för att spela in video med ljud",
   "f1a5c9265c6696b0": "Avböjt kommando",
   "f1a84eb2e1519fa6": [
@@ -15730,6 +15743,11 @@
   "fc064ca26ee7531b": "Lägg till en valfri kommentar…",
   "fc080539514cc277": "Sök kommandon, projekt och trådar",
   "fc09b2c29743bc12": "Rensa radmarkering",
+  "fc0b378fda4b6dd3": [
+    "Det gick inte att återkalla den tidigare behörigheten på ",
+    ["device"],
+    "."
+  ],
   "fc14e544fd463669": [
     ["names"],
     " ser ut som API-nycklar. Spara dem i privata filer så visar chatten bara deras namn. Agentens kommandon kan läsa dem i 24 timmar."

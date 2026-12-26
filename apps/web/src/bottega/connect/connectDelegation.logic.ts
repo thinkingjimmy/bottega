@@ -658,7 +658,7 @@ export async function runConnectDisconnectDelegationCleanup(input: {
   ) {
     const reverse = await input.peerUnlink(device.environmentId, primaryId);
     if (!reverse.ok) {
-      if (!reverse.interrupted) partialFailure = true;
+      partialFailure = true;
     } else {
       reverseRemoved = reverse.removed;
       reverseEndedAtHost = reverse.endedThere;
@@ -678,7 +678,7 @@ export async function runConnectDisconnectDelegationCleanup(input: {
     if (primaryId !== null && input.hostOffersLinks && input.canWritePrimaryAccess) {
       const outgoing = await input.peerUnlink(primaryId, device.environmentId);
       if (!outgoing.ok) {
-        if (!outgoing.interrupted) partialFailure = true;
+        partialFailure = true;
       } else {
         outgoingRemoved = outgoing.removed;
         outgoingEndedThere = outgoing.endedThere;
@@ -792,7 +792,7 @@ export async function runConnectDelegationTurnOff(input: {
   if (input.canUnlinkSource) {
     const res = await input.peerUnlink(input.sourceEnvironmentId, input.targetEnvironmentId);
     if (!res.ok) {
-      if (!res.interrupted) partialFailure = true;
+      partialFailure = true;
     } else {
       sourceRemoved = res.removed;
       sourceEndedThere = res.endedThere;

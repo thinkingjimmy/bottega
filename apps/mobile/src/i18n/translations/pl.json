@@ -575,7 +575,6 @@
   "09f80834666668e9": "Sprawdzaj aktualizacje dostawców",
   "0a024541e6199e37": ["Nie udało się zaktualizować „", ["project"], "”"],
   "0a118e17be80ac33": "wibrować",
-  "0a1302192b034a8c": ["Zaktualizuj Bottega na: ", ["computers"], "."],
   "0a1afa20632c9117": "Endpoint tokenów",
   "0a1ce7036b8ea149": [
     [
@@ -1078,7 +1077,6 @@
     " i jego usługi mowy na urządzeniu, a następnie ponów dyktowanie."
   ],
   "131302c65dab486f": "Konfigurowanie relay (admin)",
-  "131a84c2305cb464": ["Nadal aktywne na: ", ["computers"], "."],
   "1320172e4fca1d88": "Brak",
   "132cfb95901ed257": "Nie udało się przetworzyć tego nagrania na tekst.",
   "133051b985374ef8": ["A- ", ["size"], " pt"],
@@ -2646,11 +2644,6 @@
   "2a29fb41bba03127": ["Matematyka: ", ["speech"]],
   "2a2f509dc02395c0": "Kliknij w przeglądarce podglądu",
   "2a2fa55f8a6965af": "Cel",
-  "2a37f3aa1d59e07e": [
-    "Nie udało się zakończyć poprzedniego uprawnienia na ",
-    ["device"],
-    ". Wyłącz i ponownie włącz delegowanie, gdy urządzenie będzie online."
-  ],
   "2a46bd1c22a61ca7": "Otwórz ponownie oryginalny wątek",
   "2a5285f72d8961e7": "Nie udało się wczytać niektórych recenzji",
   "2a5a7a4b0e7218a2": "Alerty",
@@ -2686,6 +2679,7 @@
   ],
   "2aa7bc5b038bc9b2": "Nie udało się zakończyć transkrypcji na żywo.",
   "2ac326714c36ea39": "Zatrzymaj",
+  "2ad053c469dd3daa": "Nie udało się usunąć lokalnych tras Connect.",
   "2ae162803828606a": "Status",
   "2afa39d723d2310b": "Pobieranie aktualizacji…",
   "2afe441fe47f1267": "domyślna gałąź",
@@ -2934,7 +2928,6 @@
   "2e3539a242bc0579": "subagent",
   "2e463c1f880b8d56": "Treść commita",
   "2e4a6392eaf22792": "Katalog domowy Codex dla tego konta. Trzyma auth.json osobno, współdzieląc stan z CODEX_HOME.",
-  "2e5badbe08105457": "Nie udało się usunąć go z Twojego konta.",
   "2e694fc04d46f45a": "Open VSX zwróciło nieczytelną odpowiedź.",
   "2e6a07a7d9171845": ["Powiadomienia wymagają ", ["product"], " w tej wersji aplikacji."],
   "2e7e31ce49484ffa": ["Otwiera wątek. Przesuń w lewo, aby zobaczyć akcje ", ["actions"], "."],
@@ -3090,6 +3083,7 @@
   "30fce0881e60f363": ["Zatrzymaj agenta ", ["label"]],
   "311f529785cd0043": "Pokaż pliki testowe",
   "314c0ce228e82d6e": "Miejsce docelowe klonowania",
+  "3150b2e497cb9c40": ["Nie udało się zakończyć wylogowania na ", ["computer"], "."],
   "3156e97be5954f86": "Bieżący worktree",
   "315bd544f97a6bdd": [
     [
@@ -3484,6 +3478,7 @@
   "37666f923f5c0a7b": ["Według stanu na ", ["time"]],
   "376c1a919cb09310": "Wczytaj więcej plików",
   "377aa4ea24aa0c3b": "Zapisz zadanie, aby otrzymać jego adres URL webhooka.",
+  "37827f00fca362b0": ["Zaktualizuj Bottega na ", ["computer"], "."],
   "3784848cc2c6116c": "Kontrolowanie podglądów",
   "378f8cb35ac0e8fd": "Udostępnia dane PR do odczytu",
   "37bef3d33abcbb52": "Zaktualizuj Bottega w tym środowisku, aby sparować bezpośrednio.",
@@ -3583,6 +3578,7 @@
       }
     ]
   ],
+  "38f008afa171d43f": [["computer"], " jest offline."],
   "38f9abb166d8185b": [["message"], " Uruchom ", ["command"], " w terminalu na tej maszynie."],
   "38fde2d59c82c5f1": "Scal pull requesta",
   "390ef0d79b238cff": "Sprawdź podłączone pull requesty",
@@ -4361,6 +4357,7 @@
   "43c5fbd02c6f330a": "Pokaż mniej",
   "43d4ed1d0f0b2b36": "Otwórz nadrzędny",
   "43d902dbe42420e5": "tryb ciemny",
+  "43da2f830dd9d00c": ["Nadal możesz łączyć się niezależnie z ", ["computers"], "."],
   "43dcc6d24a8f5b49": [
     [
       "count",
@@ -4725,6 +4722,7 @@
   "49e9fd60a80f16b4": ["Stan zgłoszenia, ", ["state"]],
   "49ed6ae6772985df": [["environment"], " · Wymagane logowanie"],
   "49f113d61f699273": "Android (This device)",
+  "49f3fa3bab5cda71": "Trzeba jeszcze zweryfikować logowanie lub listę komputerów.",
   "4a026afae5f2ff86": "Nie ma teraz czego resetować.",
   "4a0fe16bbac8d9cf": "Dodaj reakcję",
   "4a1a94d3cc14ed0e": "Pokaż czas wysłania i doręczenia",
@@ -5326,6 +5324,7 @@
   "5404069cfbfdb2d8": "Oryginalny wątek jest dokończony. Rozpocznij nowy wątek lub otwórz ponownie oryginalny, aby kontynuować edycję.",
   "5409427d66947407": "Edytuj opis",
   "541e1f1b4a82f55b": "Ustawienia modelu",
+  "54239ad5b8e12233": ["Nie zweryfikowano dostępu do ", ["computer"], "."],
   "54262a1d36d53599": "Bieżący model",
   "542dfedb71a8bb8d": "Obszar roboczy jest pusty.",
   "542f563738933b63": "Agents send no feedback to the Bottega team.",
@@ -5529,6 +5528,7 @@
   "58340a699c9ec941": "Czat boczny",
   "583c6fd9e617f5b5": "Działa",
   "583fb2b68e8f8bf6": "Nie udało się włączyć delegowania agentów",
+  "58429936f8537be3": "Serwer pośredniczący nie otrzymał jeszcze żądania wylogowania.",
   "58484d70352b3296": "Otwieranie dokumentu…",
   "584aeca9e8881d8b": [
     "Zaloguj się na to samo konto Bottega na ",
@@ -7310,7 +7310,6 @@
   "7331944dae58b32c": "ukryj wywołania narzędzi",
   "733b1f24386eec96": "Nie udało się zaktualizować powiadomień",
   "733db4a56e82c7a4": "Token git.cafe, używany przed CAFE_TOKEN i logowaniem cafe, dzięki czemu GitCafe działa bez zalogowanego CLI.",
-  "734725a3b19dae02": "Nie znaleziono logowania tego urządzenia na żadnym połączonym komputerze.",
   "7347b2bc3f312599": "Łamanie słów w kodzie i diffach",
   "7348d094f5e809cd": ["Otworzyć link z ", ["server"], "?"],
   "734a300760368b8c": [
@@ -10753,6 +10752,7 @@
     ]
   ],
   "9ee0c5645942e818": "Zaznaczenie",
+  "9ee4396b641ba2c8": "Jeden komputer musi jeszcze potwierdzić wylogowanie.",
   "9ee59ea32d0005e8": "Działa",
   "9ee750a6d1e32a08": "Declared functions",
   "9ee8326c8132871d": "automatyczne dokańczanie",
@@ -12653,6 +12653,11 @@
   "bde787813659d239": "ZIP nie został pobrany. Spróbuj ponownie, aby wyświetlić listę jego plików.",
   "bded2f25f574dd1f": "Host",
   "bdfd50409fc94532": "Zamknij pływający podgląd",
+  "be0da6c453fba7fb": [
+    "Liczba komputerów, które muszą jeszcze potwierdzić wylogowanie, to ",
+    ["count"],
+    "."
+  ],
   "be2197bb95c9f6f6": [
     [
       "status",
@@ -13756,6 +13761,7 @@
   "ce56f2b3158d3b23": "Zainicjuj też zagnieżdżone podmoduły.",
   "ce60d0ef054940d7": "webhook",
   "ce7cbc4e256df670": "Aktualizacje serwera i dostawców",
+  "ce7fa4a7d4d8849c": ["Nie możesz zarządzać dostępem do ", ["computer"], "."],
   "ce89e5688d38d96b": "Wyczyść wyszukiwanie etykiet",
   "cea6169a06d7fac8": "Ścieżka do pliku binarnego fx. Wszystkie instancje fx na tym komputerze współdzielą jego logowanie fx.",
   "ceaaa8a697aee9fd": "Cel",
@@ -14058,6 +14064,7 @@
   ],
   "d1e9fedec3944e77": "Skomentuj zaznaczenie",
   "d1ea933de69c01dd": "Zaktualizować środowisko?",
+  "d1fac69c885f07b9": "Nie udało się usunąć komputera z konta.",
   "d203713c8ff65b1e": "PR-y",
   "d233ff3336e524e0": [["days"], " o ", ["time"]],
   "d24097eb8bc4fdcd": [
@@ -14180,6 +14187,7 @@
       }
     ]
   ],
+  "d41038f421825f92": "Nie udało się zakończyć sesji konta.",
   "d4111b58decfa721": "Czas resetu niedostępny",
   "d413fdd7f41e0e04": [
     ["provider"],
@@ -14314,9 +14322,9 @@
       }
     ]
   ],
+  "d638846b44cde79f": "Komputery, które nie potwierdziły wylogowania, mogą nadal zezwalać na dostęp.",
   "d640091c26cf252c": "Wideo",
   "d64574fcebe834ee": "Otwórz w przesyłanej przeglądarce",
-  "d64a2cf94652f43f": "Nie udało się zakończyć sesji konta.",
   "d64bcf904bf52374": [["location"], " nie znajduje się we wczytanym diffie."],
   "d6515e16e908a762": "Zrób zdjęcie lub nagraj film",
   "d65b72af52d06bad": "Cel zablokowany",
@@ -15393,6 +15401,13 @@
       "c": " zażądał zmian"
     }
   ],
+  "e23b31e68f4501cf": [
+    "Delegowanie z ",
+    ["source"],
+    " do ",
+    ["target"],
+    " może być nadal aktywne."
+  ],
   "e23b66ef9bf17fd7": "Mowa na urządzeniu jest zajęta. Poczekaj, aż się zakończy, a następnie ponów dyktowanie.",
   "e23d70029f516309": "Wyłącz preferencję Live Activity",
   "e2428d6c91729176": ["Otwórz pełnoekranowy podgląd ", ["name"]],
@@ -15701,6 +15716,7 @@
   "e7306bac986e531e": "Pominięto",
   "e730cb207256ee42": "Twój DNS lub firewall może blokować Bottega Connect. Spróbuj innej sieci, np. innego Wi-Fi lub danych komórkowych.",
   "e737c118a8c08369": "Odbieranie obiektów",
+  "e73e0f80c2ad8969": "Nie udało się zapisać żądania wylogowania. Spróbuj ponownie.",
   "e742d2efbebae9a4": "Nie udało się wyświetlić strumienia urządzenia. Połącz się ponownie, aby spróbować jeszcze raz.",
   "e74b637152a098bd": [
     [
@@ -15889,6 +15905,7 @@
       }
     ]
   ],
+  "e9b8ceac6829e87c": "Oczekiwanie na wylogowanie",
   "e9b9f9db57cc859f": [
     [
       "count",
@@ -15914,7 +15931,6 @@
   "e9d45db1de455e9a": "Nie można potwierdzić lokalizacji tego projektu",
   "e9d767f444ae7a87": "Nie udało się otworzyć Ustawień",
   "e9e59cea46148bff": "Brak",
-  "e9eb720a4f2fe519": ["Nie udało się dokończyć wylogowania ", ["computer"]],
   "e9f53146af220eef": "Połącz, aby wchodzić w interakcję",
   "e9f7bbee69f6ff6b": [["items"], " i ", ["last"]],
   "ea076b9ec2c7dd1b": ["Wideo niedostępne. ", ["detail"]],
@@ -16292,6 +16308,7 @@
   "f138564b2bda6c10": "Czeka",
   "f1717c61ed32a017": "Nie udało się wczytać strony.",
   "f174b5d3c91658f9": "Wątek przenosi się z rozmową i kodem, łącznie z niewypchniętymi commitami i niezatwierdzonymi zmianami. Ta kopia staje się tylko do odczytu.",
+  "f18095bc5f9e9119": "Kończenie wylogowania na tym urządzeniu.",
   "f18e7c514079a1a3": "Stuknij, aby zrobić zdjęcie, lub przytrzymaj, aby nagrać film z dźwiękiem",
   "f1a5c9265c6696b0": "Odrzucone polecenie",
   "f1a84eb2e1519fa6": [
@@ -16980,6 +16997,7 @@
   "fc064ca26ee7531b": "Dodaj opcjonalny komentarz…",
   "fc080539514cc277": "Szukaj poleceń, projektów i wątków",
   "fc09b2c29743bc12": "Wyczyść zaznaczenie wierszy",
+  "fc0b378fda4b6dd3": ["Nie udało się cofnąć poprzedniego uprawnienia na ", ["device"], "."],
   "fc14e544fd463669": [
     ["names"],
     " wyglądają na klucze API. Zapisz je w prywatnych plikach, a czat pokaże tylko ich nazwy. Polecenia agenta mogą je czytać przez 24 godziny."

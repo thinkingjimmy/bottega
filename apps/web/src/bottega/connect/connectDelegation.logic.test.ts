@@ -623,3 +623,19 @@ describe("runConnectDisconnectDelegationCleanup & runConnectDelegationTurnOff", 
     expect(offlineDisconnectWithLegacySession.partialFailure).toBe(true);
   });
 });
+
+it("keeps an interrupted outgoing removal pending when the receiver is unavailable", async () => {
+  expect(
+    await runConnectDelegationTurnOff({
+      sourceEnvironmentId: EnvironmentId.make("source"),
+      targetEnvironmentId: EnvironmentId.make("target"),
+      canUnlinkSource: true,
+      canRevokeAtReceiver: false,
+      receiverSessionsLoaded: false,
+      fallbackReceiverSessionIds: [],
+      peerUnlink: async () => ({ ok: false, interrupted: true }),
+      revokePeerLinkSessionsOnHost: async () => ({ ok: false, failure: "offline" }),
+      revokeClientSession: async () => false,
+    }),
+  ).toEqual({ partialFailure: true });
+});

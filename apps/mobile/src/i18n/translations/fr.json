@@ -564,7 +564,6 @@
   "09f80834666668e9": "Vérifier les mises à jour des fournisseurs",
   "0a024541e6199e37": ["Échec de la mise à jour de « ", ["project"], " »"],
   "0a118e17be80ac33": "vibrer",
-  "0a1302192b034a8c": ["Mettez à jour Bottega sur : ", ["computers"], "."],
   "0a1afa20632c9117": "Point de terminaison des jetons",
   "0a1ce7036b8ea149": [
     [
@@ -1066,7 +1065,6 @@
     " et ses services de reconnaissance vocale sur l’appareil, puis relancez la dictée."
   ],
   "131302c65dab486f": "Configurer le relais (admin)",
-  "131a84c2305cb464": ["Toujours actif sur : ", ["computers"], "."],
   "1320172e4fca1d88": "Aucun",
   "132cfb95901ed257": "Impossible de transcrire cet enregistrement.",
   "133051b985374ef8": ["A- ", ["size"], " pt"],
@@ -2569,11 +2567,6 @@
   "2a29fb41bba03127": ["Formule : ", ["speech"]],
   "2a2f509dc02395c0": "Cliquer dans le navigateur d’aperçu",
   "2a2fa55f8a6965af": "Objectif",
-  "2a37f3aa1d59e07e": [
-    "L'autorisation précédente n'a pas pu être supprimée sur ",
-    ["device"],
-    ". Désactivez puis réactivez la délégation dès qu'il sera en ligne."
-  ],
   "2a46bd1c22a61ca7": "Rouvrir le fil d’origine",
   "2a5285f72d8961e7": "Certaines revues n'ont pas pu être chargées",
   "2a5a7a4b0e7218a2": "Alertes",
@@ -2607,6 +2600,7 @@
   ],
   "2aa7bc5b038bc9b2": "Impossible de terminer la transcription en direct.",
   "2ac326714c36ea39": "Arrêter",
+  "2ad053c469dd3daa": "Impossible de supprimer les routes locales de Connect.",
   "2ae162803828606a": "Statut",
   "2afa39d723d2310b": "Téléchargement de la mise à jour…",
   "2afe441fe47f1267": "branche par défaut",
@@ -2844,7 +2838,6 @@
   "2e3539a242bc0579": "sous-agent",
   "2e463c1f880b8d56": "Message de commit",
   "2e4a6392eaf22792": "Home Codex propre au compte. Garde auth.json séparé tout en partageant l’état de CODEX_HOME.",
-  "2e5badbe08105457": "Impossible de le retirer de votre compte.",
   "2e694fc04d46f45a": "Open VSX a renvoyé une réponse illisible.",
   "2e6a07a7d9171845": ["Les notifications nécessitent ", ["product"], " dans ce build de l’app."],
   "2e7e31ce49484ffa": [
@@ -2996,6 +2989,7 @@
   "30fce0881e60f363": ["Arrêter l’agent ", ["label"]],
   "311f529785cd0043": "Afficher les fichiers de test",
   "314c0ce228e82d6e": "Destination du clone",
+  "3150b2e497cb9c40": [["computer"], " n’a pas pu terminer la déconnexion."],
   "3156e97be5954f86": "Worktree actuel",
   "315bd544f97a6bdd": [
     [
@@ -3365,6 +3359,7 @@
   "37666f923f5c0a7b": ["À ", ["time"]],
   "376c1a919cb09310": "Charger plus de fichiers",
   "377aa4ea24aa0c3b": "Enregistrez la tâche pour obtenir son URL de webhook.",
+  "37827f00fca362b0": ["Mettez à jour Bottega sur ", ["computer"], "."],
   "3784848cc2c6116c": "Contrôler les aperçus",
   "378f8cb35ac0e8fd": "Partage les données de PR en lecture",
   "37bef3d33abcbb52": "Mettez à jour Bottega sur cet environnement pour l’associer directement.",
@@ -3456,6 +3451,7 @@
       }
     ]
   ],
+  "38f008afa171d43f": [["computer"], " est hors ligne."],
   "38f9abb166d8185b": [
     ["message"],
     " Lancez plutôt ",
@@ -4192,6 +4188,7 @@
   "43c5fbd02c6f330a": "Afficher moins",
   "43d4ed1d0f0b2b36": "Ouvrir le parent",
   "43d902dbe42420e5": "mode sombre",
+  "43da2f830dd9d00c": ["Vous pouvez toujours vous connecter séparément à ", ["computers"], "."],
   "43dcc6d24a8f5b49": [
     [
       "count",
@@ -4535,6 +4532,7 @@
   "49e9fd60a80f16b4": ["État du ticket, ", ["state"]],
   "49ed6ae6772985df": [["environment"], " · Connexion requise"],
   "49f113d61f699273": "Android (This device)",
+  "49f3fa3bab5cda71": "La connexion ou la liste des ordinateurs reste à vérifier.",
   "4a026afae5f2ff86": "Rien à réinitialiser pour le moment.",
   "4a0fe16bbac8d9cf": "Ajouter une réaction",
   "4a1a94d3cc14ed0e": "Voir les heures d’envoi et de réception",
@@ -5122,6 +5120,7 @@
   "5404069cfbfdb2d8": "Le fil d’origine est clos. Démarrez un nouveau fil ou rouvrez le fil d’origine pour continuer à modifier.",
   "5409427d66947407": "Modifier la description",
   "541e1f1b4a82f55b": "Réglages du modèle",
+  "54239ad5b8e12233": ["L’accès à ", ["computer"], " n’a pas été vérifié."],
   "54262a1d36d53599": "Modèle actuel",
   "542dfedb71a8bb8d": "L’espace de travail est vide.",
   "542f563738933b63": "Les agents n'envoient aucun retour à l'équipe Bottega.",
@@ -5319,6 +5318,7 @@
   "58340a699c9ec941": "Discussion annexe",
   "583c6fd9e617f5b5": "En cours",
   "583fb2b68e8f8bf6": "Impossible d’activer la délégation d’agents",
+  "58429936f8537be3": "Le relais n’a pas encore reçu la demande de déconnexion.",
   "58484d70352b3296": "Ouverture du document…",
   "584aeca9e8881d8b": [
     "Connectez-vous avec le même compte Bottega sur ",
@@ -6971,7 +6971,6 @@
   "7331944dae58b32c": "masquer les appels d’outils",
   "733b1f24386eec96": "Impossible de mettre à jour les notifications",
   "733db4a56e82c7a4": "Un jeton git.cafe, utilisé avant CAFE_TOKEN et la connexion cafe, pour que GitCafe fonctionne sans connexion à la CLI.",
-  "734725a3b19dae02": "Impossible de trouver la connexion de cet appareil sur un ordinateur connecté.",
   "7347b2bc3f312599": "Coupure des mots dans le code et les diffs",
   "7348d094f5e809cd": ["Ouvrir un lien depuis ", ["server"], " ?"],
   "734a300760368b8c": [
@@ -10133,6 +10132,7 @@
     ]
   ],
   "9ee0c5645942e818": "Sélection",
+  "9ee4396b641ba2c8": "Un ordinateur doit encore confirmer la déconnexion.",
   "9ee59ea32d0005e8": "En cours",
   "9ee750a6d1e32a08": "Fonctions déclarées",
   "9ee8326c8132871d": "clôture automatique",
@@ -11911,6 +11911,7 @@
   "bde787813659d239": "Le ZIP n’a pas été téléchargé. Réessayez pour lister ses fichiers.",
   "bded2f25f574dd1f": "Hôte",
   "bdfd50409fc94532": "Fermer l’aperçu flottant",
+  "be0da6c453fba7fb": ["En attente de confirmation de ", ["count"], " ordinateurs."],
   "be2197bb95c9f6f6": [
     [
       "status",
@@ -12925,6 +12926,7 @@
   "ce56f2b3158d3b23": "Initialise aussi les sous-modules imbriqués.",
   "ce60d0ef054940d7": "webhook",
   "ce7cbc4e256df670": "Mises à jour du serveur et des fournisseurs",
+  "ce7fa4a7d4d8849c": ["Vous ne pouvez pas gérer l’accès à ", ["computer"], "."],
   "ce89e5688d38d96b": "Effacer la recherche de libellés",
   "cea6169a06d7fac8": "Chemin du binaire fx. Toutes les instances fx de cette machine partagent sa connexion fx.",
   "ceaaa8a697aee9fd": "Objectif",
@@ -13183,6 +13185,7 @@
   ],
   "d1e9fedec3944e77": "Commenter la sélection",
   "d1ea933de69c01dd": "Mettre à jour l’environnement ?",
+  "d1fac69c885f07b9": "Impossible de retirer l’ordinateur du compte.",
   "d203713c8ff65b1e": "PR",
   "d233ff3336e524e0": [["days"], " à ", ["time"]],
   "d24097eb8bc4fdcd": [
@@ -13303,6 +13306,7 @@
       }
     ]
   ],
+  "d41038f421825f92": "Impossible de mettre fin à la session du compte.",
   "d4111b58decfa721": "Heure de réinitialisation indisponible",
   "d413fdd7f41e0e04": [
     ["provider"],
@@ -13431,9 +13435,9 @@
       }
     ]
   ],
+  "d638846b44cde79f": "Les ordinateurs qui n’ont pas confirmé peuvent encore autoriser l’accès.",
   "d640091c26cf252c": "Vidéo",
   "d64574fcebe834ee": "Ouvrir dans le navigateur diffusé",
-  "d64a2cf94652f43f": "Impossible de mettre fin à sa session de compte.",
   "d64bcf904bf52374": [["location"], " n’est pas dans le diff chargé."],
   "d6515e16e908a762": "Prendre une photo ou une vidéo",
   "d65b72af52d06bad": "Objectif bloqué",
@@ -14372,6 +14376,13 @@
       "c": " a demandé des modifications"
     }
   ],
+  "e23b31e68f4501cf": [
+    "La délégation de ",
+    ["source"],
+    " à ",
+    ["target"],
+    " est peut-être encore active."
+  ],
   "e23b66ef9bf17fd7": "La reconnaissance vocale sur l’appareil est occupée. Attendez qu’elle termine, puis relancez la dictée.",
   "e23d70029f516309": "Désactiver la préférence Live Activity",
   "e2428d6c91729176": ["Ouvrir l’aperçu plein écran de ", ["name"]],
@@ -14680,6 +14691,7 @@
   "e7306bac986e531e": "Ignorée",
   "e730cb207256ee42": "Votre DNS ou votre pare-feu bloque peut-être Bottega Connect. Essayez un autre réseau, comme un autre Wi-Fi ou les données mobiles.",
   "e737c118a8c08369": "Réception des objets",
+  "e73e0f80c2ad8969": "Impossible d’enregistrer la demande de déconnexion. Réessayez.",
   "e742d2efbebae9a4": "Impossible d’afficher le flux de l’appareil. Reconnectez-vous pour réessayer.",
   "e74b637152a098bd": [
     [
@@ -14867,6 +14879,7 @@
       }
     ]
   ],
+  "e9b8ceac6829e87c": "Déconnexion en attente",
   "e9b9f9db57cc859f": [
     [
       "count",
@@ -14890,7 +14903,6 @@
   "e9d45db1de455e9a": "Impossible de confirmer l’emplacement de ce projet",
   "e9d767f444ae7a87": "Impossible d’ouvrir les Réglages",
   "e9e59cea46148bff": "Introuvable",
-  "e9eb720a4f2fe519": ["Impossible de terminer la déconnexion de ", ["computer"]],
   "e9f53146af220eef": "Se connecter pour interagir",
   "e9f7bbee69f6ff6b": [["items"], " et ", ["last"]],
   "ea076b9ec2c7dd1b": ["Vidéo indisponible. ", ["detail"]],
@@ -15268,6 +15280,7 @@
   "f138564b2bda6c10": "En attente",
   "f1717c61ed32a017": "La page n’a pas pu être chargée.",
   "f174b5d3c91658f9": "Le fil est déplacé avec sa conversation et son code, y compris les commits non poussés et les modifications non commitées. Cette copie passe en lecture seule.",
+  "f18095bc5f9e9119": "Fin de la déconnexion locale en cours.",
   "f18e7c514079a1a3": "Touchez pour prendre une photo ou maintenez pour enregistrer une vidéo avec le son",
   "f1a5c9265c6696b0": "Commande refusée",
   "f1a84eb2e1519fa6": [
@@ -15927,6 +15940,7 @@
   "fc064ca26ee7531b": "Ajouter un commentaire (facultatif)…",
   "fc080539514cc277": "Rechercher des commandes, des projets et des fils",
   "fc09b2c29743bc12": "Effacer la sélection de lignes",
+  "fc0b378fda4b6dd3": ["Impossible de révoquer l’autorisation précédente sur ", ["device"], "."],
   "fc14e544fd463669": [
     ["names"],
     " ressemblent à des clés d’API. Enregistrez-les dans des fichiers privés : le chat n’affichera que leurs noms. Les commandes de l’agent pourront les lire pendant 24 heures."

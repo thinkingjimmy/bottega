@@ -1103,7 +1103,6 @@
   "0a01f3b2f73aa22e": "Keeps edits and untracked files. Deletes ignored files, including .env. Kept worktrees lose only installed packages and build caches.",
   "0a11016604287688": "Find on page in browser",
   "0a12250d0feedcf4": "speech voice stt advanced native live preview batch after stopping slow lag",
-  "0a1302192b034a8c": ["Update Bottega on: ", ["computers"], "."],
   "0a1ce7036b8ea149": [
     [
       "status",
@@ -1918,7 +1917,6 @@
   "130e51beb6cf5aad": "Link an environment",
   "131302c65dab486f": "Configure relay (admin)",
   "1319c18e1326713e": "Connect directly with an API key.",
-  "131a84c2305cb464": ["Still active on: ", ["computers"], "."],
   "131f2af2717d2232": "Invalid regular expression",
   "131f58ec6cb471d1": ["Other threads (", ["count"], ")"],
   "1327f20ad8a52cb1": "Provider default",
@@ -4255,11 +4253,6 @@
   "2a2fa55f8a6965af": "Goal objective",
   "2a30fc2634766ea1": "Conversation",
   "2a318dcf1e4415f9": [["error"], " Click to retry."],
-  "2a37f3aa1d59e07e": [
-    "The previous permission could not be ended on ",
-    ["device"],
-    ". Turn delegation off and back on once it is online."
-  ],
   "2a38ecc77815d9a8": "Agents keep waiting while the system frees up memory.",
   "2a4f4579de5fe8cc": [
     "This environment is managed by ",
@@ -4308,6 +4301,7 @@
   "2aa7bc5b038bc9b2": "Could not finish live transcription.",
   "2aaeffe4fe3d29d7": "Import from t3.json",
   "2ac620aaa9462e5e": "Menus offer only Custom…",
+  "2ad053c469dd3daa": "Could not remove the local Connect routes.",
   "2adbf9b4dc1a6612": "There's no capture shortcut to remove.",
   "2adef13c472c02c9": [
     ["title"],
@@ -4693,7 +4687,6 @@
   "2e487089c231536b": "Service",
   "2e499c9f5bdb7959": "Deleting branch...",
   "2e4a6392eaf22792": "Account-specific Codex home. Keeps auth.json separate while sharing state from CODEX_HOME.",
-  "2e5badbe08105457": "Could not remove it from your account.",
   "2e5bc6ed57b6d15a": "Certificate is expired or not yet valid",
   "2e6574ee1fa81515": "Save plan to workspace",
   "2e694fc04d46f45a": "Open VSX returned an unreadable response.",
@@ -5022,6 +5015,7 @@
   "3142a6397a47397d": "Choose a machine",
   "314c87d544d027f4": ["The file could not be fetched (HTTP ", ["status"], ")."],
   "314f73e9224b0f02": "Optional. Resolved separately on each environment.",
+  "3150b2e497cb9c40": [["computer"], " could not finish signing out."],
   "3151fa577f0a6433": "Failed",
   "3156457de567e2e3": "Read-aloud speed",
   "3156e97be5954f86": "Current worktree",
@@ -5678,6 +5672,7 @@
   "3771eea5f0948aef": "All",
   "377ef3b5497ac848": "No internet connection",
   "37819cf9b549b56b": "Resolved",
+  "37827f00fca362b0": ["Update Bottega on ", ["computer"], "."],
   "3784848cc2c6116c": "Control previews",
   "378baf0052fef265": [
     ["free"],
@@ -5843,6 +5838,7 @@
       }
     ]
   ],
+  "38f008afa171d43f": [["computer"], " is offline."],
   "38f796092bf8ccab": "Close",
   "38fde2d59c82c5f1": "Merge a pull request",
   "390ae9aea3693dc5": "Could not turn on remote control.",
@@ -7147,6 +7143,7 @@
   "43cf64a8b2ea3f9a": "Signed in, but didn't return to Bottega",
   "43d2180a3b547e5d": "Could not install Codex",
   "43d344f85cc9b2ba": "Right panel is unavailable",
+  "43da2f830dd9d00c": ["You can still connect to ", ["computers"], " independently."],
   "43e07764cca0b409": "When the app opens the sign-in page, choose what it may do and approve with your Bottega Connect account.",
   "43e6f1a0c1cf8eb9": "Fix CI",
   "43e7fe3385bb56c4": "Only this folder",
@@ -7565,7 +7562,6 @@
       }
     ]
   ],
-  "471a0bac0f48fc98": ["Could not finish signing out ", ["device"]],
   "471da38f91b98ad2": "The host refused it. Check that you have write access, and that the branch still exists.",
   "47203ed35f9b5bcd": ["Commit & push to #", ["number"]],
   "4720fbdcbce24ff2": "Stop the running conversation in this project, then check again.",
@@ -7849,6 +7845,7 @@
   "49e3cf16b3ac3e5f": "Access",
   "49e543f73bb88d18": "Reconnect to this environment and open the media again.",
   "49e9fd60a80f16b4": ["Issue state, ", ["state"]],
+  "49f3fa3bab5cda71": "The sign-in or list of computers still needs to be verified.",
   "49fbb69dc6e9af91": "Can't connect",
   "4a01165f8b389d92": "Database",
   "4a026afae5f2ff86": "Nothing to reset right now.",
@@ -8982,6 +8979,7 @@
   "54139af0114a2729": "Red & green (default)",
   "5416332145a621cd": "Opening device…",
   "541e21fa1e96b792": "Scheduled task is incomplete",
+  "54239ad5b8e12233": ["Access on ", ["computer"], " has not been verified."],
   "542b6cc324265cb6": "Via",
   "542ef10ed251b050": "Fold command timed out.",
   "542f563738933b63": "Agents send no feedback to the Bottega team.",
@@ -9367,6 +9365,7 @@
   "583fb2b68e8f8bf6": "Could not turn on agent delegation",
   "58403ab5a809153d": ["Update ", ["version"], " did not apply. Click to retry."],
   "584160a2f4e6cbc8": ["Could not load the desktop primary credential: ", ["cause"]],
+  "58429936f8537be3": "The relay has not received the sign-out request.",
   "584aeca9e8881d8b": [
     "Sign in with the same Bottega account on ",
     {
@@ -12272,7 +12271,6 @@
   "73362bc5cf137b77": "Could not restore the app version.",
   "733db4a56e82c7a4": "A git.cafe token, used before CAFE_TOKEN and the cafe login, so GitCafe works without the CLI signed in.",
   "734122215c56149a": [["field"], " price for ", ["model"]],
-  "734725a3b19dae02": "Could not find this device's sign-in on any connected computer.",
   "734a300760368b8c": ["This browser cannot decode this device's ", ["codec"], " stream."],
   "735721dc1728e03f": [
     "API estimate excludes ",
@@ -16764,6 +16762,7 @@
   ],
   "9ede48a932e48a47": "Total",
   "9ee41ab9bd4f0d86": "Event log",
+  "9ee4396b641ba2c8": "Waiting for one computer to confirm sign-out.",
   "9ee6f063bf6f5ed6": "Allow notifications in your browser or system settings, then choose this option again. Sound only is still available.",
   "9eebb13a9a41e7b6": "Write a letter",
   "9eef6c4b1c023fee": ["Enable ", ["title"]],
@@ -18970,6 +18969,7 @@
   "b2ca78e944d7f42b": "Could not update automation",
   "b2cf1a7da9b4aca6": "Bottega Connect is out of sync. This environment is linked only to publish agent activity, so other devices cannot connect. Turn Bottega Connect on to repair it.",
   "b2d8f33a1225dbf3": [["provider"], " write-only headers JSON"],
+  "b2de1756b1a12c6d": "Sign-out is pending",
   "b2df1f5aabfaddb7": "Add to message",
   "b2e270059d7496e5": "This browser has no fonts in workers",
   "b2e5cee0a962b3a5": [
@@ -20161,6 +20161,7 @@
   "bdf0ae3b21ae39bf": "restore reopen deleted history projects",
   "bdfb316219f1fdff": "Edit message",
   "bdfd50409fc94532": "Close floating preview",
+  "be0da6c453fba7fb": ["Waiting for confirmation from ", ["count"], " computers."],
   "be1746a1df2979ff": "Reset open pull requests in Bottega to default",
   "be1da3273ffdb5bd": "Try again",
   "be1e716fc1201e27": "Forward",
@@ -21801,6 +21802,7 @@
   ],
   "cd7ad8d91a063d09": "Set up Tailscale HTTPS?",
   "cd7b04b6cf312a8e": "Auto-compacted before cache expiry",
+  "cd825d6cb779c50f": "Could not sign out. Try again.",
   "cd87cdd348f8dc82": "Could not load issues",
   "cd8f5ca94ad56497": "Review pull requests across your projects.",
   "cd904b1454c70227": "This client can change who can issue pairing credentials.",
@@ -21917,6 +21919,7 @@
   "ce5ca2a15e248983": "Recent Threads: Previous",
   "ce6972cd8f367f64": ["Could not send ", ["signal"]],
   "ce7915c247eab2ba": "Bottega Connect is on, but other devices cannot reach this environment.",
+  "ce7fa4a7d4d8849c": ["You cannot manage access on ", ["computer"], "."],
   "ce81a3fa832af18f": "Write custom instructions for all",
   "ce8b45b3db5731cb": "Set folder design system",
   "ce96b983f10b7034": "Terminal close confirmation",
@@ -22287,6 +22290,7 @@
   "d1ed830af3585884": "Could not copy the sign-in link.",
   "d1f5354a78226035": "This thread is in its own window",
   "d1f96a83a6c484a2": "Your preferences for review guides: what to show first, dwell on, or skip. The guide's format and coverage stay the same.",
+  "d1fac69c885f07b9": "Could not remove the computer from the account.",
   "d200c02e56cb9211": "Starting source control action...",
   "d2093947a3362732": ["Option ", ["position"], " needs at least one choice."],
   "d20f79d41609a48e": "Chat code block",
@@ -22484,6 +22488,7 @@
       }
     ]
   ],
+  "d41038f421825f92": "Could not end the account session.",
   "d410bd202b803e05": "Favorites",
   "d413fdd7f41e0e04": [
     ["provider"],
@@ -22738,11 +22743,11 @@
   "d63271c7d563fbea": "Delete",
   "d636ea8968d17cf4": "Edit queued message",
   "d6383e4d9c5818ca": "More",
+  "d638846b44cde79f": "Computers that have not confirmed may still allow access.",
   "d63c0bde4186681f": "Set how fast panels open and close.",
   "d63f5cf5fed19b5b": "typography family size system sans",
   "d64269d2c1506700": "Hide this server's threads. Switch it on again in Environments.",
   "d6495ef4abb39b50": "Show agent usage limits",
-  "d64a2cf94652f43f": "Could not end its account session.",
   "d6507d680b0c7a1c": "Keep empty lines on sparse threads so every row aligns cleanly.",
   "d65253205c9f4a93": "Could not confirm relay client installation.",
   "d654e5ddaaf7538b": "Copy address",
@@ -23556,6 +23561,7 @@
   "dd6d9503934ab707": "Update existing",
   "dd7535564926eee7": "Install the capture helper to continue",
   "dd7a0e610bf902ea": ["Stopped · ", ["label"]],
+  "dd7fb5ec6479292d": "Could not save the sign-out request. Try again.",
   "dd81334a29f184d5": "Idle host monitor",
   "dd869123a5ad77e2": "Check if cloud sync set this folder to online-only",
   "dd875ef79956ae6a": "Revoke others",
@@ -23998,6 +24004,7 @@
     "."
   ],
   "e23a337ce7f03a2c": "Open in system browser",
+  "e23b31e68f4501cf": ["Delegation from ", ["source"], " to ", ["target"], " may still be active."],
   "e24d919461c4febd": "iOS Simulators",
   "e24e37b097fc521a": ["Open in ", ["editor"]],
   "e24fb63f0a9102eb": "New thread title",
@@ -24480,6 +24487,7 @@
   "e737c118a8c08369": "Receiving objects",
   "e739fdf4639ac4c3": "The simulator could not be removed. Check again or ask an agent to help fix it.",
   "e73c2279cd8a9777": "After 5 minutes",
+  "e73e0f80c2ad8969": "Could not save the sign-out request. Try again.",
   "e74139c17fab1fa1": "Confirm",
   "e742d2efbebae9a4": "Could not display the device stream. Reconnect to try again.",
   "e742dda6f2e965a4": "New keybinding",
@@ -24797,6 +24805,7 @@
       }
     ]
   ],
+  "e9b8ceac6829e87c": "Sign-out is pending",
   "e9b9f9db57cc859f": [
     [
       "count",
@@ -25627,6 +25636,7 @@
   "f1603dfa26c2a096": "connect another computer disable remove",
   "f16215f14985b810": "model workspace environments projects inheritance checkout",
   "f174b5d3c91658f9": "The thread moves with its conversation and its code, including commits you have not pushed and uncommitted changes. This copy becomes read-only.",
+  "f18095bc5f9e9119": "Finishing local sign-out.",
   "f185179de4cad4e1": [
     "Could not find the latest ",
     ["label"],
@@ -26666,6 +26676,7 @@
   "fbfe603da509ca0b": ["Cannot move \"", ["project"], "\""],
   "fc03a0237e29235f": "Pair with this environment",
   "fc05a3512bf05489": "Checking…",
+  "fc0b378fda4b6dd3": ["The previous permission could not be ended on ", ["device"], "."],
   "fc10b8da35c8560e": "Or paste any emoji",
   "fc132d5a92ccc858": "Close all",
   "fc15ae821dce55c3": "Runs in this checkout or its worktree, with an optional shortcut.",

@@ -558,7 +558,6 @@
   "09f80834666668e9": "Buscar actualizaciones de proveedores",
   "0a024541e6199e37": ["No se pudo actualizar \"", ["project"], "\""],
   "0a118e17be80ac33": "vibrar",
-  "0a1302192b034a8c": ["Actualiza Bottega en: ", ["computers"], "."],
   "0a1afa20632c9117": "Endpoint de token",
   "0a1ce7036b8ea149": [
     [
@@ -1053,7 +1052,6 @@
     " y sus servicios de voz en el dispositivo y reintenta el dictado."
   ],
   "131302c65dab486f": "Configurar relé (administrador)",
-  "131a84c2305cb464": ["Sigue activo en: ", ["computers"], "."],
   "1320172e4fca1d88": "Ninguno",
   "132cfb95901ed257": "No se pudo transcribir esta grabación.",
   "133051b985374ef8": ["A- ", ["size"], " pt"],
@@ -2554,11 +2552,6 @@
   "2a29fb41bba03127": ["Fórmula: ", ["speech"]],
   "2a2f509dc02395c0": "Hacer clic en el navegador de vista previa",
   "2a2fa55f8a6965af": "Objetivo",
-  "2a37f3aa1d59e07e": [
-    "No se pudo finalizar el permiso anterior en ",
-    ["device"],
-    ". Desactiva y vuelve a activar la delegación cuando esté en línea."
-  ],
   "2a46bd1c22a61ca7": "Reabrir hilo original",
   "2a5285f72d8961e7": "No se pudieron cargar algunas revisiones",
   "2a5a7a4b0e7218a2": "Alertas",
@@ -2592,6 +2585,7 @@
   ],
   "2aa7bc5b038bc9b2": "No se pudo terminar la transcripción en directo.",
   "2ac326714c36ea39": "Detener",
+  "2ad053c469dd3daa": "No se pudieron eliminar las rutas locales de Connect.",
   "2ae162803828606a": "Estado",
   "2afa39d723d2310b": "Descargando la actualización…",
   "2afe441fe47f1267": "rama predeterminada",
@@ -2829,7 +2823,6 @@
   "2e3539a242bc0579": "subagente",
   "2e463c1f880b8d56": "Mensaje de commit",
   "2e4a6392eaf22792": "Directorio de inicio de Codex específico de la cuenta. Mantiene auth.json separado y comparte el estado de CODEX_HOME.",
-  "2e5badbe08105457": "No se pudo quitar de tu cuenta.",
   "2e694fc04d46f45a": "Open VSX devolvió una respuesta ilegible.",
   "2e6a07a7d9171845": [
     "Las notificaciones requieren ",
@@ -2981,6 +2974,7 @@
   "30fce0881e60f363": ["Detener el agente ", ["label"]],
   "311f529785cd0043": "Mostrar archivos de prueba",
   "314c0ce228e82d6e": "Destino del clon",
+  "3150b2e497cb9c40": [["computer"], " no pudo completar el cierre de sesión."],
   "3156e97be5954f86": "Worktree actual",
   "315bd544f97a6bdd": [
     [
@@ -3346,6 +3340,7 @@
   "37666f923f5c0a7b": ["A las ", ["time"]],
   "376c1a919cb09310": "Cargar más archivos",
   "377aa4ea24aa0c3b": "Guarda la tarea para obtener su URL de webhook.",
+  "37827f00fca362b0": ["Actualiza Bottega en ", ["computer"], "."],
   "3784848cc2c6116c": "Controlar vistas previas",
   "378f8cb35ac0e8fd": "Comparte datos de PR solo para lectura",
   "37bef3d33abcbb52": "Actualiza Bottega en este entorno para emparejar directamente.",
@@ -3441,6 +3436,7 @@
       }
     ]
   ],
+  "38f008afa171d43f": [["computer"], " está sin conexión."],
   "38f9abb166d8185b": [["message"], " Ejecuta ", ["command"], " en una terminal de esa máquina."],
   "38fde2d59c82c5f1": "Fusionar una pull request",
   "390ef0d79b238cff": "Consultar las pull requests vinculadas",
@@ -4178,6 +4174,7 @@
   "43c5fbd02c6f330a": "Mostrar menos",
   "43d4ed1d0f0b2b36": "Abrir el principal",
   "43d902dbe42420e5": "modo oscuro",
+  "43da2f830dd9d00c": ["Aún puedes conectarte a ", ["computers"], " de forma independiente."],
   "43dcc6d24a8f5b49": [
     [
       "count",
@@ -4521,6 +4518,7 @@
   "49e9fd60a80f16b4": ["Estado de la issue, ", ["state"]],
   "49ed6ae6772985df": [["environment"], " · Inicio de sesión requerido"],
   "49f113d61f699273": "Android (This device)",
+  "49f3fa3bab5cda71": "Aún falta verificar el inicio de sesión o la lista de equipos.",
   "4a026afae5f2ff86": "Ahora mismo no hay nada que restablecer.",
   "4a0fe16bbac8d9cf": "Añadir una reacción",
   "4a1a94d3cc14ed0e": "Ver horas de envío y entrega",
@@ -5100,6 +5098,7 @@
   "5404069cfbfdb2d8": "El hilo original está resuelto. Inicia un nuevo hilo o reabre el original para seguir editando.",
   "5409427d66947407": "Editar descripción",
   "541e1f1b4a82f55b": "Ajustes del modelo",
+  "54239ad5b8e12233": ["No se ha verificado el acceso a ", ["computer"], "."],
   "54262a1d36d53599": "Modelo actual",
   "542dfedb71a8bb8d": "El espacio de trabajo está vacío.",
   "542f563738933b63": "Los agentes no envían comentarios al equipo de Bottega.",
@@ -5297,6 +5296,7 @@
   "58340a699c9ec941": "Chat lateral",
   "583c6fd9e617f5b5": "En ejecución",
   "583fb2b68e8f8bf6": "No se pudo activar la delegación de agentes",
+  "58429936f8537be3": "El relé aún no ha recibido la solicitud de cierre de sesión.",
   "58484d70352b3296": "Abriendo documento…",
   "584aeca9e8881d8b": [
     "Inicia sesión con la misma cuenta de Bottega en ",
@@ -6947,7 +6947,6 @@
   "7331944dae58b32c": "ocultar llamadas a herramientas",
   "733b1f24386eec96": "No se pudieron actualizar las notificaciones",
   "733db4a56e82c7a4": "Un token de git.cafe, que se usa antes que CAFE_TOKEN y el inicio de sesión de cafe, para que GitCafe funcione sin la CLI con sesión iniciada.",
-  "734725a3b19dae02": "No se encontró el inicio de sesión de este dispositivo en ningún ordenador conectado.",
   "7347b2bc3f312599": "Salto de línea en código y diffs",
   "7348d094f5e809cd": ["¿Abrir un enlace de ", ["server"], "?"],
   "734a300760368b8c": [
@@ -10106,6 +10105,7 @@
     ]
   ],
   "9ee0c5645942e818": "Selección",
+  "9ee4396b641ba2c8": "Falta que un equipo confirme el cierre de sesión.",
   "9ee59ea32d0005e8": "Trabajando",
   "9ee750a6d1e32a08": "Funciones declaradas",
   "9ee8326c8132871d": "resolver automáticamente",
@@ -11889,6 +11889,7 @@
   "bde787813659d239": "No se descargó el ZIP. Inténtalo de nuevo para listar sus archivos.",
   "bded2f25f574dd1f": "Host",
   "bdfd50409fc94532": "Cerrar la vista previa flotante",
+  "be0da6c453fba7fb": ["Falta la confirmación de ", ["count"], " equipos."],
   "be2197bb95c9f6f6": [
     [
       "status",
@@ -12902,6 +12903,7 @@
   "ce56f2b3158d3b23": "Inicializa también los submódulos anidados.",
   "ce60d0ef054940d7": "webhook",
   "ce7cbc4e256df670": "Actualizaciones del servidor y los proveedores",
+  "ce7fa4a7d4d8849c": ["No puedes gestionar el acceso a ", ["computer"], "."],
   "ce89e5688d38d96b": "Borrar búsqueda de etiquetas",
   "cea6169a06d7fac8": "Ruta al binario de fx. Todas las instancias de fx de esta máquina comparten su inicio de sesión de fx.",
   "ceaaa8a697aee9fd": "Objetivo",
@@ -13162,6 +13164,7 @@
   ],
   "d1e9fedec3944e77": "Comentar la selección",
   "d1ea933de69c01dd": "¿Actualizar el entorno?",
+  "d1fac69c885f07b9": "No se pudo quitar el equipo de la cuenta.",
   "d203713c8ff65b1e": "PR",
   "d233ff3336e524e0": [["days"], " a las ", ["time"]],
   "d24097eb8bc4fdcd": [
@@ -13282,6 +13285,7 @@
       }
     ]
   ],
+  "d41038f421825f92": "No se pudo cerrar la sesión de la cuenta.",
   "d4111b58decfa721": "Hora de restablecimiento no disponible",
   "d413fdd7f41e0e04": [
     ["provider"],
@@ -13410,9 +13414,9 @@
       }
     ]
   ],
+  "d638846b44cde79f": "Los equipos que no han confirmado el cierre de sesión aún podrían permitir el acceso.",
   "d640091c26cf252c": "Vídeo",
   "d64574fcebe834ee": "Abrir en el navegador transmitido",
-  "d64a2cf94652f43f": "No se pudo cerrar su sesión de cuenta.",
   "d64bcf904bf52374": [["location"], " no está en el diff cargado."],
   "d6515e16e908a762": "Tomar foto o grabar video",
   "d65b72af52d06bad": "Objetivo bloqueado",
@@ -14341,6 +14345,13 @@
       "c": " solicitó cambios"
     }
   ],
+  "e23b31e68f4501cf": [
+    "La delegación de ",
+    ["source"],
+    " a ",
+    ["target"],
+    " podría seguir activa."
+  ],
   "e23b66ef9bf17fd7": "La voz en el dispositivo está ocupada. Espera a que termine y reintenta el dictado.",
   "e23d70029f516309": "Desactivar la preferencia de Actividad en directo",
   "e2428d6c91729176": ["Abrir vista previa a pantalla completa de ", ["name"]],
@@ -14649,6 +14660,7 @@
   "e7306bac986e531e": "Omitida",
   "e730cb207256ee42": "Puede que tu DNS o tu firewall estén bloqueando Bottega Connect. Prueba con otra red, como otra Wi-Fi o datos móviles.",
   "e737c118a8c08369": "Recibiendo objetos",
+  "e73e0f80c2ad8969": "No se pudo guardar la solicitud de cierre de sesión. Inténtalo de nuevo.",
   "e742d2efbebae9a4": "No se pudo mostrar la transmisión del dispositivo. Vuelve a conectar para intentarlo de nuevo.",
   "e74b637152a098bd": [
     [
@@ -14836,6 +14848,7 @@
       }
     ]
   ],
+  "e9b8ceac6829e87c": "Cierre de sesión pendiente",
   "e9b9f9db57cc859f": [
     [
       "count",
@@ -14859,7 +14872,6 @@
   "e9d45db1de455e9a": "No se puede confirmar dónde está este proyecto",
   "e9d767f444ae7a87": "No se pudo abrir Ajustes",
   "e9e59cea46148bff": "No encontrada",
-  "e9eb720a4f2fe519": ["No se pudo completar el cierre de sesión de ", ["computer"]],
   "e9f53146af220eef": "Conectar para interactuar",
   "e9f7bbee69f6ff6b": [["items"], " y ", ["last"]],
   "ea076b9ec2c7dd1b": ["Vídeo no disponible. ", ["detail"]],
@@ -15233,6 +15245,7 @@
   "f138564b2bda6c10": "Esperando",
   "f1717c61ed32a017": "No se pudo cargar la página.",
   "f174b5d3c91658f9": "El hilo se mueve con su conversación y su código, incluidos los commits que no has enviado y los cambios sin confirmar. Esta copia pasa a ser de solo lectura.",
+  "f18095bc5f9e9119": "Finalizando el cierre de sesión local.",
   "f18e7c514079a1a3": "Toca para hacer una foto o mantén pulsado para grabar un video con sonido",
   "f1a5c9265c6696b0": "Comando rechazado",
   "f1a84eb2e1519fa6": [
@@ -15889,6 +15902,7 @@
   "fc064ca26ee7531b": "Agregar un comentario opcional…",
   "fc080539514cc277": "Buscar comandos, proyectos e hilos",
   "fc09b2c29743bc12": "Borrar selección de líneas",
+  "fc0b378fda4b6dd3": ["No se pudo revocar el permiso anterior en ", ["device"], "."],
   "fc14e544fd463669": [
     ["names"],
     " parecen claves de API. Guárdalas en archivos privados y el chat solo mostrará sus nombres. Los comandos del agente podrán leerlas durante 24 horas."

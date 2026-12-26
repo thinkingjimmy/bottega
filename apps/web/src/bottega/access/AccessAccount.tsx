@@ -37,11 +37,13 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { signOutAccount } from "../connect/connectRevocations";
 import { resolveClerkSignInProps } from "~/components/clerk/authRedirect";
 import { retryClerkLoad } from "~/components/clerk/clerkLoadFailure";
 import { useT3ConnectAccountPage } from "~/components/clerk/T3ConnectAccountPages";
 import { useT3ConnectAuthPrompt } from "~/components/clerk/useT3ConnectAuthPrompt";
 import {
+  unlinkEnvironment,
   syncRemoteControl as syncRemoteControlAtom,
   turnOffRemoteControl as turnOffRemoteControlAtom,
 } from "~/cloud/linkEnvironmentAtoms";
@@ -617,40 +619,33 @@ function ConfiguredSharingAccount({
     void completeOAuthReturn(oauthReturn);
   }, [isLoaded, oauthReturn]);
 
-  const signOut = async () => {
+  const unlinkLocal = useAtomCommand(unlinkEnvironment, { reportFailure: false });
+  const endAccount = async (unlink: boolean) => {
     prepareAccountChange(false);
     setOAuthBusy(false);
     setMutating(true);
-    let signedOut = false;
     try {
-      const unlinked =
-        !cloud.linked ||
-        (await cloud.reconcileCloudState({ managedTunnel: false, publish: false }));
-      if (unlinked) {
-        await clerk.signOut();
-        signedOut = true;
-      }
-    } catch {
-      setMutationError(gt`Could not sign out.`);
+      const target = unlink && cloud.linked && environmentId ? environmentId : undefined;
+      return await signOutAccount(
+        m,
+        async () => {
+          if (target) {
+            const result = await unlinkLocal({
+              target: { environmentId: target },
+              clerkToken: null,
+            });
+            if (result._tag !== "Success") throw new Error("Could not remove the local link.");
+          }
+          await clerk.signOut();
+        },
+        target,
+      );
+    } finally {
+      setMutating(false);
     }
-    setMutating(false);
-    return signedOut;
   };
-
-  const signOutClient = async () => {
-    prepareAccountChange(false);
-    setOAuthBusy(false);
-    setMutating(true);
-    let signedOut = false;
-    try {
-      await clerk.signOut();
-      signedOut = true;
-    } catch {
-      setMutationError(gt`Could not sign out.`);
-    }
-    setMutating(false);
-    return signedOut;
-  };
+  const signOut = () => endAccount(true);
+  const signOutClient = () => endAccount(false);
 
   const revokeDeviceSignIn: SharingAccount["revokeDeviceSignIn"] = (targetSignInId) =>
     revokeClerkSignInSession({
