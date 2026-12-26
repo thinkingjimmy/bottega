@@ -1009,9 +1009,13 @@ whenever a new flag or security fix needs it.
 
 ## OAuth traps
 
-Interactive clients and the headless CLI use the same Clerk application but
-different credentials. The relay accepts both session-template JWTs and CLI
-OAuth tokens; requiring a JWT template for the CLI would reject valid logins.
+<!-- bottega: A named template has no authenticated login identifier. -->
+
+Interactive clients request a fresh Clerk session token with the relay audience.
+Only a verified session token carries the login ID used for revocation.
+Keep the [named template](../operations/connect-setup.md#session-tokens-and-legacy-jwt-templates)
+available for older clients. The headless CLI uses the same Clerk application
+with a separate OAuth flow.
 The CLI is a public OAuth client using PKCE and stores no client secret.
 
 Loopback CLI authorization starts on the hosted `/connect` page so sign-in

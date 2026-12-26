@@ -85,6 +85,31 @@ audience. Check that the host receives the same opaque sign-in ID as the client,
 changes on a new sign-in with the same device key. Keep raw tokens and session IDs out of logs.
 If any check fails, stop the rollout. Keep the relay's audience check enabled.
 
+<!-- bottega: An enrolled host needs the check endpoint even while rollout is paused. -->
+
+## Rolling out login revocation and renewal
+
+1. Apply the additive relay migrations and release the relay first. With two linked test hosts,
+   leave one offline, submit a sign-out, and stop the requester. Check that an old host can
+   still connect and stays pending. Bring the offline host back with the new build. Require
+   delivery, local enforcement, an individual receipt and an explicit unchanged response on
+   the next check. Repeat the submission and verify the same result.
+2. Upgrade a small group of hosts. Verify the first complete check, restart and wake each
+   host, then check its saved deadline. A missing endpoint, timeout or partial response must
+   leave the previous deadline unchanged. Without a trustworthy check, suspend Connect access.
+   Stop expansion on any failure. Keep independent pairings intact.
+3. Distribute clients that understand capped tokens and check notifications. Verify renewal
+   over the previously verified HTTPS tunnel with a live LAN socket and an attachment read.
+   The original socket must still work after renewal. A revoked login must stop working
+   immediately on delivery, including on open sockets.
+
+To pause a release, stop distributing it. Keep serving checks and receipts as long as any
+enrolled host depends on them. Ship a compatible build with the affected optional behavior
+disabled. An old host binary refuses a newer migration ledger. Never edit the ledger or
+restore an old authorization database to force a downgrade. Retain outstanding deliveries,
+denials and the last complete check. The two-hour ceiling includes sleep and the remaining
+token lifetime. Retry outstanding deliveries after recovery.
+
 ## Desktop OAuth redirects
 
 Enable Clerk's Native API and add the desktop redirects to its SSO redirect allowlist:
