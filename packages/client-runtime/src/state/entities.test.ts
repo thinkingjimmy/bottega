@@ -7,13 +7,16 @@ import {
   RuntimeRequestId,
   TurnItemId,
 } from "@t3tools/contracts/baseSchemas";
-import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+// bottega: Import ProviderInstanceId for the sidebar provider stack test.
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
   formatWorkingDurationLabel,
   presentThreadShell,
+  // bottega: Cover BOTTEGA_HIDDEN_FEATURES gating for sidebar provider stacks.
+  resolveThreadProviderStack,
   resolveThreadWorkingStartedAt,
   workingDurationShownMs,
 } from "./models.ts";
@@ -399,5 +402,35 @@ describe("V2 client presentation", () => {
       },
     ]);
     expect(derivePendingThreadRequests(projection).userInputs).toEqual([]);
+  });
+
+  // bottega: Verify sidebar provider indicators keep only the current agent while stacked history is hidden.
+  it("keeps sidebar provider indicators to the current agent when stacked history is hidden", () => {
+    const codex = ProviderInstanceId.make("codex");
+    const claude = ProviderInstanceId.make("claude");
+    const antigravity = ProviderInstanceId.make("antigravity");
+    const withRuntime = presentThreadShell(environmentId, {
+      ...v2ThreadShell,
+      latestRunId: RunId.make("run-provider-stack"),
+      providerInstanceId: antigravity,
+      providerInstanceHistory: [codex, claude, antigravity],
+      modelSelection: {
+        instanceId: claude,
+        model: "claude-sonnet-4-5",
+      },
+    });
+    const withoutRuntime = presentThreadShell(environmentId, {
+      ...v2ThreadShell,
+      providerInstanceHistory: [codex, claude],
+      modelSelection: {
+        instanceId: claude,
+        model: "claude-sonnet-4-5",
+      },
+    });
+
+    expect(withRuntime.runtime?.providerInstanceId).toBe(antigravity);
+    expect(resolveThreadProviderStack(withRuntime)).toEqual([antigravity]);
+    expect(withoutRuntime.runtime).toBeNull();
+    expect(resolveThreadProviderStack(withoutRuntime)).toEqual([claude]);
   });
 });
