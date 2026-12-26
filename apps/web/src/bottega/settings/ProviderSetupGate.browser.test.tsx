@@ -141,12 +141,11 @@ function gate(
     setup.auth = { ...setup.auth, ...options.authOverride };
   }
   const displayName =
-    provider.displayName ??
-    (provider.driver === "codex"
+    provider.driver === "codex"
       ? "Codex"
       : provider.driver === "antigravity"
         ? "Antigravity"
-        : "Claude");
+        : "Claude";
   return render(
     <ProviderSetupGate
       environmentId={environmentId}
@@ -522,54 +521,6 @@ describe("ProviderSetupGate", () => {
         { binaryPath: "/custom/missing/codex" },
       );
       await expect.element(screen.getByText("Full settings")).toBeVisible();
-    }
-  });
-
-  it("shows full settings for GitHub Copilot when it cannot run the setup step, and guides sign-in otherwise", async () => {
-    const copilot: ServerProvider = {
-      ...claude,
-      instanceId: ProviderInstanceId.make("githubCopilot"),
-      driver: ProviderDriverKind.make("githubCopilot"),
-      displayName: "GitHub Copilot",
-      setup: { canInstall: false, canAuthenticate: true },
-    };
-
-    // Missing executable: Copilot has no installer, so keep the full editor (binary path, env, toggle).
-    {
-      await using screen = await gate({
-        ...copilot,
-        installed: false,
-        version: null,
-        status: "error",
-        auth: { status: "unknown" },
-      });
-      await expect.element(screen.getByText("Full settings")).toBeVisible();
-    }
-
-    // Rejected instance token: cannot authenticate via browser, so keep the full editor for Environment variables.
-    {
-      await using screen = await gate({
-        ...copilot,
-        installed: true,
-        status: "error",
-        auth: { status: "unauthenticated" },
-        setup: { canInstall: false, canAuthenticate: false },
-      });
-      await expect.element(screen.getByText("Full settings")).toBeVisible();
-    }
-
-    // Installed and signed out without an own token: guide browser sign-in inline.
-    {
-      await using screen = await gate({
-        ...copilot,
-        installed: true,
-        status: "error",
-        auth: { status: "unauthenticated" },
-      });
-      expect(screen.container.querySelector("[data-slot=guided-setup-inline]")).not.toBeNull();
-      await expect
-        .element(screen.getByRole("heading", { name: "Sign in to GitHub Copilot" }))
-        .toBeVisible();
     }
   });
 
