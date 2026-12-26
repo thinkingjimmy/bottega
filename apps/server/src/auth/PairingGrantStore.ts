@@ -13,6 +13,8 @@ import {
   type AuthPairingLink,
   type ServerAuthBootstrapMethod,
 } from "@t3tools/contracts/auth";
+// bottega: Only the relay-verified sign-in can identify a cross-device notice.
+import type { ConnectNoticeIdentity } from "@t3tools/contracts/bottega";
 import {
   DESKTOP_BOOTSTRAP_TOKEN_WINDOW_MS,
   isValidDesktopBootstrapToken,
@@ -278,6 +280,8 @@ export class PairingGrantStore extends Context.Service<
     readonly trustConnectDevice: (
       proofKeyThumbprint: string,
       client: AuthClientMetadata,
+      // bottega: Omit this for a mint without a verified login.
+      identity?: ConnectNoticeIdentity,
     ) => Effect.Effect<void, BootstrapCredentialInternalError>;
     readonly listConnectDevices: () => Effect.Effect<
       ReadonlyArray<AuthConnectDevice>,

@@ -45,6 +45,7 @@ export type { OpenArtifactTypeId } from "./openArtifactTypes.ts";
 export * from "./bottegaConnectRevocations.ts";
 export * from "./bottegaProjectMove.ts";
 export * from "./bottegaActionCards.ts";
+export * from "./bottegaDeviceNotices.ts";
 export * from "./projectFilePath.ts";
 
 export const MAX_SNOOZE_NOTE_LENGTH = 2000;

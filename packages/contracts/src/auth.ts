@@ -8,6 +8,8 @@ import {
   ClientWebDeployment,
   TrimmedNonEmptyString,
 } from "./baseSchemas.ts";
+// bottega: The host identifies each login event independently of network changes.
+import { ConnectDeviceNotice } from "./bottegaDeviceNotices.ts";
 import { RuntimeMode } from "./providerPolicy.ts";
 // bottega: Use the same relay check time for renewal, cache and socket hints.
 import { ConnectCheckTime } from "./bottegaConnectRevocations.ts";
@@ -407,6 +409,8 @@ export type AuthPairingLink = typeof AuthPairingLink.Type;
 
 /** A T3 Connect device key this environment trusts to connect without asking again. */
 export const AuthConnectDevice = Schema.Struct({
+  // bottega: Old hosts and pre-upgrade grants have no verified notice.
+  notice: Schema.optionalKey(ConnectDeviceNotice),
   proofKeyThumbprint: TrimmedNonEmptyString,
   verificationCode: TrimmedNonEmptyString,
   client: Schema.optionalKey(AuthClientMetadata),
