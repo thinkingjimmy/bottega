@@ -243,7 +243,10 @@ function ConfiguredMobileConnectRouteScreen() {
 
   const handleToggleUse = async (computer: MobileConnectComputer, nextEnabled: boolean) => {
     if (nextEnabled) {
-      if (computer.environment) {
+      if (
+        computer.environment &&
+        !(computer.discovered && removedIds.has(computer.environmentId))
+      ) {
         await setEnvironmentEnabled({
           environmentId: computer.environmentId,
           enabled: true,
@@ -309,29 +312,28 @@ function ConfiguredMobileConnectRouteScreen() {
     discovery.environments.get(id)?.environment.label ??
     environments.find((env) => env.environmentId === id)?.label ??
     id;
+  const signOutHosts = () =>
+    [...discovery.environments.values()].map(({ environment: { environmentId, label } }) => {
+      const env = environments.find((item) => item.environmentId === environmentId);
+      const result = access[readable.indexOf(environmentId)];
+      return {
+        host: environmentId,
+        environmentId,
+        label,
+        isSameAccountConnect: true,
+        isConnected: env?.connection.phase === "connected",
+        canWriteAccessAndSettings:
+          readEnvironmentScope(environmentId, AuthAccessWriteScope) &&
+          readEnvironmentScope(environmentId, AuthSettingsWriteScope),
+        snapshot:
+          result && AsyncResult.isSuccess(result) && result.value.type === "snapshot"
+            ? result.value.payload
+            : null,
+      };
+    });
   const handleSignOutComputer = async (computer: MobileConnectComputer): Promise<boolean> => {
     const userId = relaySession?.accountId;
     if (!userId || userId !== user?.id) return false;
-    const hosts = [...discovery.environments.values()].map(
-      ({ environment: { environmentId, label } }) => {
-        const env = environments.find((item) => item.environmentId === environmentId);
-        const result = access[readable.indexOf(environmentId)];
-        return {
-          host: environmentId,
-          environmentId,
-          label,
-          isSameAccountConnect: true,
-          isConnected: env?.connection.phase === "connected",
-          canWriteAccessAndSettings:
-            readEnvironmentScope(environmentId, AuthAccessWriteScope) &&
-            readEnvironmentScope(environmentId, AuthSettingsWriteScope),
-          snapshot:
-            result && AsyncResult.isSuccess(result) && result.value.type === "snapshot"
-              ? result.value.payload
-              : null,
-        };
-      },
-    );
     const login = computer.discovered?.environment.connectLogin;
     try {
       const remaining = await connectRevocations.start({
@@ -341,7 +343,7 @@ function ConfiguredMobileConnectRouteScreen() {
           environmentId: computer.environmentId,
         },
         removeLink: computer.relayManaged,
-        hosts,
+        hosts: signOutHosts(),
         apply: async (environmentId, input) =>
           AsyncResult.isSuccess(await signOutConnectDevice({ environmentId, input })),
       });
@@ -419,7 +421,14 @@ function ConfiguredMobileConnectRouteScreen() {
                   {explainSignOut(messages, job, computerName)}
                 </Text>
               ))}
-              <Button label={gt`Retry`} onPress={() => void connectRevocations.retry()} />
+              <Button
+                label={gt`Retry`}
+                onPress={() => {
+                  if (user?.id && user.id === relaySession?.accountId) {
+                    void connectRevocations.retry({ userId: user.id, hosts: signOutHosts() });
+                  }
+                }}
+              />
             </View>
           </SettingsSection>
         ) : null}

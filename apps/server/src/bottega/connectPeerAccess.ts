@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Server settings, EnvironmentAuth service, and the identity a Connect peer presents on exchange or sign-out.
- * [OUTPUT]: Post-grant Connect peer exchange policy gate and atomic Connect device sign-out orchestration.
+ * [OUTPUT]: Connect exchange policy, persistent incoming disconnects and atomic device sign-out.
  * [POS]: Bottega's Connect peer access and sign-out logic, kept out of inherited auth modules.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,6 +8,7 @@
 import { CLOUD_CONNECT_SUBJECT } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
+  DisconnectDeviceNotice,
   AuthRevokePeerLinkSessionsResult,
   AuthSignOutConnectDeviceInput,
   AuthSignOutConnectDeviceResult,
@@ -21,6 +22,7 @@ import {
   resolveConnectPeerAccess,
   type SupersededSignedOutRule,
 } from "@t3tools/shared/bottega/connect";
+import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import type * as Semaphore from "effect/Semaphore";
@@ -167,6 +169,49 @@ type SignOutAuth = Pick<
   "listSessions" | "listConnectDevices" | "revokeClient" | "revokeConnectDevice"
 >;
 
+export type DisconnectOnNotice = (
+  settings: ServerSettingsService["Service"],
+  currentKey: string | undefined,
+  input: DisconnectDeviceNotice,
+) => Effect.Effect<boolean, ServerAuthInternalError>;
+
+export function makeNoticeDisconnect(
+  auth: Pick<SignOutAuth, "listConnectDevices" | "revokeConnectDevice">,
+  lock: Semaphore.Semaphore,
+): DisconnectOnNotice {
+  return Effect.fn("connectPeerAccess.disconnectDeviceNotice")(function* (
+    settings: ServerSettingsService["Service"],
+    currentKey: string | undefined,
+    input: DisconnectDeviceNotice,
+  ) {
+    const key = input.proofKeyThumbprint;
+    if (key === currentKey) return false;
+    const device = (yield* auth.listConnectDevices()).find((d) => d.proofKeyThumbprint === key);
+    if (
+      !device ||
+      device.notice?.approved ||
+      (device.notice?.eventId ?? null) !== input.eventId ||
+      (device.notice?.occurredAt ?? device.approvedAt.epochMilliseconds) !== input.occurredAt
+    )
+      return false;
+    const client = device.client;
+    yield* settings
+      .adoptSignedOutConnectSignIn({
+        disconnect: {
+          key,
+          label: client?.label ?? client?.browser ?? client?.os ?? device.verificationCode,
+          deviceType: client?.deviceType ?? "unknown",
+          ...(client?.os && { os: client.os }),
+          ...(client?.environmentId && { environmentId: client.environmentId }),
+          ...(client?.signInId && { signInId: client.signInId }),
+          disconnectedAt: yield* Clock.currentTimeMillis,
+        },
+      })
+      .pipe(Effect.mapError((cause) => new ServerAuthConnectDevicesError({ cause })));
+    return yield* auth.revokeConnectDevice(key, { connectSessionsOnly: true });
+  }, lock.withPermits(1));
+}
+
 export type SignOutConnectDevice = (
   settings: ServerSettingsService["Service"],
   currentKey: string | undefined,
@@ -174,7 +219,7 @@ export type SignOutConnectDevice = (
   relay?: {
     readonly userId: string;
     readonly version: number;
-    readonly peers: Pick<PeerLinks["Service"], "unlink" | "pendingRevocations">;
+    readonly peers: Pick<PeerLinks["Service"], "retireForSignOut">;
   },
 ) => Effect.Effect<
   AuthSignOutConnectDeviceResult,
@@ -296,26 +341,10 @@ export const makeConnectSignOut = (
       connectSessions.some((session) => replacement(session.proofKeyThumbprint, session.client)) ||
       devices.some((device) => replacement(device.proofKeyThumbprint, device.client));
     const wrap = (cause: unknown) => new ServerAuthConnectDevicesError({ cause });
-    const peerPending =
-      relay && peerId !== undefined
-        ? relay.peers.pendingRevocations.pipe(
-            Effect.map((refs) => refs.some((ref) => ref.environmentId === peerId)),
-            Effect.mapError(wrap),
-          )
-        : Effect.succeed(false);
     const waitingForPeer = () => wrap(new Error("The previous delegation is still pending."));
-    let awaitingPeer = false;
     const endDelegation = Effect.gen(function* () {
       if (peerId === undefined || peerReplaced) return false;
       const result = yield* revokePeerLinkSessionsOnHost(serverAuth, peerId);
-      if (relay) {
-        // After a crash the link may already have been replaced. Only its old session can be retried.
-        awaitingPeer = yield* peerPending;
-        if (!awaitingPeer) {
-          const ended = yield* relay.peers.unlink(peerId).pipe(Effect.mapError(wrap));
-          awaitingPeer = ended.removed && !ended.endedThere;
-        }
-      }
       return result.revokedCount > 0;
     });
     // Without a resolved Connect proof key we cannot record a signedOutConnectDevices rule;
@@ -341,7 +370,8 @@ export const makeConnectSignOut = (
       // Replaying a lost receipt must not unlink a newly established delegation.
       const version = yield* store.deniedVersion(owner, key, login).pipe(Effect.mapError(wrap));
       if (relay && version !== undefined && version >= relay.version) {
-        if (yield* peerPending) return yield* waitingForPeer();
+        if (!(yield* relay.peers.retireForSignOut(relay).pipe(Effect.mapError(wrap))))
+          return yield* waitingForPeer();
         return {
           revoked: false,
           resolvedProofKeyThumbprint: key,
@@ -386,9 +416,16 @@ export const makeConnectSignOut = (
       revoked = (yield* endDelegation) || revoked;
     }
     if (relay && owner && target) {
-      // Persist local completion before reporting an outstanding receipt. Replays only read it.
-      yield* store.applied(owner, target, relay.version).pipe(Effect.mapError(wrap));
-      if (awaitingPeer) return yield* waitingForPeer();
+      const applied = store.applied(owner, target, relay.version);
+      if (!superseded && !peerReplaced && peerId !== undefined) {
+        const ended = yield* relay.peers
+          .retireForSignOut(relay, {
+            environmentId: peerId,
+            applied,
+          })
+          .pipe(Effect.mapError(wrap));
+        if (!ended) return yield* waitingForPeer();
+      } else yield* applied.pipe(Effect.mapError(wrap));
     }
     return {
       revoked,

@@ -146,6 +146,32 @@ describe("device notices", () => {
     expect(store.getSnapshot().pending).toHaveLength(2);
   });
 
+  it("shares a pending confirmation and never shows it for a new login", async () => {
+    const store = createDeviceNotices();
+    const pending = Promise.withResolvers<ConnectNoticeResult>();
+    let confirmations = 0;
+    await store.observe(host([device("a")]), async (request) => {
+      if (request.action !== "confirm") return inspect(request);
+      confirmations++;
+      return pending.promise;
+    });
+    const entry = store.getSnapshot().history[0]!;
+    const first = store.confirm(entry);
+    const second = store.confirm(entry);
+    pending.resolve(reply("a", "read"));
+    expect(await Promise.all([first, second])).toEqual([true, true]);
+    expect(confirmations).toBe(1);
+    expect(store.getSnapshot().history[0]).toMatchObject({ confirmed: true, canConfirm: false });
+    const restarted = createDeviceNotices();
+    await restarted.observe(host([device("a")]), async () => ({
+      ...reply("a", "read"),
+      confirmed: true,
+    }));
+    expect(restarted.getSnapshot().history[0]?.confirmed).toBe(true);
+    await store.observe(host([device("b", 600, "phone", "new")]), inspect);
+    expect(store.getSnapshot().history[0]).toMatchObject({ confirmed: false, canConfirm: true });
+  });
+
   it("accepts an exact read from another manager and ignores an old response after revocation", async () => {
     const store = createDeviceNotices();
     const wait = Promise.withResolvers<ConnectNoticeResult>();

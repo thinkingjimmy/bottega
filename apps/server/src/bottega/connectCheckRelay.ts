@@ -25,7 +25,7 @@ import { resolveConnectLinkBinding } from "./connectTokenRenewal.ts";
 
 export const startConnectChecks = Effect.fn("connectHostChecks.start")(function* (
   withLinkStateLock: CloudManagedEndpointRuntime["Service"]["withLinkStateLock"],
-  peers: Pick<PeerLinks["Service"], "unlink" | "pendingRevocations">,
+  peers: Pick<PeerLinks["Service"], "retireForSignOut">,
 ) {
   const auth = yield* EnvironmentAuth.EnvironmentAuth;
   const checks = yield* auth.connectChecks;

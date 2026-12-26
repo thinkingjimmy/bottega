@@ -4,9 +4,13 @@
  * [POS]: Exercises the desktop and browser UI with the shared notice store.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { RegistryContext } from "@effect/atom-react";
+import { AuthStandardClientScopes, type AuthSessionState } from "@t3tools/contracts/auth";
 import { deviceNotices } from "@t3tools/client-runtime/connect-device-notices";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as DateTime from "effect/DateTime";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
@@ -14,6 +18,8 @@ import { act, render } from "../../../test/render";
 import { ToastProvider } from "~/components/ui/toast";
 import "~/index.css";
 import { DeviceNoticeToast, DeviceNoticeHistory } from "./DeviceNotices";
+
+import { environmentSession } from "~/state/session";
 
 const studio = EnvironmentId.make("Studio");
 const office = EnvironmentId.make("Office");
@@ -56,11 +62,40 @@ it("keeps the next warning actionable after a dismissal and separates review fro
       );
     }
   });
+  const AUTH_SESSION: AuthSessionState = {
+    authenticated: true,
+    scopes: AuthStandardClientScopes,
+    auth: {
+      policy: "loopback-browser",
+      bootstrapMethods: ["one-time-token"],
+      sessionMethods: ["browser-session-cookie"],
+      sessionCookieName: "t3_session",
+    },
+    sessionMethod: "browser-session-cookie",
+    expiresAt: DateTime.makeUnsafe("2099-01-01T00:00:00.000Z"),
+  };
+  const registry = AtomRegistry.make({
+    initialValues: [
+      [
+        environmentSession.sessionStateAtom(office),
+        AsyncResult.success(AUTH_SESSION),
+        { skipInitialRun: true },
+      ],
+      [
+        environmentSession.sessionStateAtom(studio),
+        AsyncResult.success({ ...AUTH_SESSION, scopes: [] }),
+        { skipInitialRun: true },
+      ],
+    ],
+  });
+  cleanup.defer(() => registry.dispose());
   await using screen = await render(
-    <ToastProvider>
-      <DeviceNoticeToast />
-      <DeviceNoticeHistory />
-    </ToastProvider>,
+    <RegistryContext.Provider value={registry}>
+      <ToastProvider>
+        <DeviceNoticeToast />
+        <DeviceNoticeHistory />
+      </ToastProvider>
+    </RegistryContext.Provider>,
   );
   await expect
     .element(page.getByRole("heading", { name: "New device signed in to Office" }))
@@ -78,4 +113,8 @@ it("keeps the next warning actionable after a dismissal and separates review fro
   await expect.poll(() => screen.router?.state.location.hash).toBe("device-sign-ins");
   await screen.getByRole("button", { name: "This is my device" }).first().click();
   expect(actions).toEqual(["Office read", "Studio read", "Office confirm"]);
+  await expect.element(screen.getByRole("status")).toHaveTextContent("Device confirmed");
+  await screen.getByRole("button", { name: "Disconnect" }).click();
+  await screen.getByRole("button", { name: "Cancel" }).click();
+  await expect.element(screen.getByRole("status")).toHaveTextContent("Device confirmed");
 });

@@ -34,6 +34,7 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 // The remote control turn-on endpoint carries its result, and the link state the remote control state.
 import {
   ConnectNoticeRequest,
+  DisconnectDeviceNotice,
   ConnectNoticeResult,
   // bottega: Verify the original peer grant without using it.
   PeerLinkCheck,
@@ -673,6 +674,15 @@ class EnvironmentAuthHttpApi extends HttpApiGroup.make("auth")
     HttpApiEndpoint.post("revokeConnectDevice", "/api/auth/connect-devices/revoke", {
       headers: OptionalBearerHeaders,
       payload: AuthRevokeConnectDeviceInput,
+      success: AuthRevokeConnectDeviceResult,
+      error: EnvironmentScopedOperationErrors,
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  // bottega: A notice disconnect must never fall back to general credential revocation.
+  .add(
+    HttpApiEndpoint.post("disconnectDeviceNotice", "/api/auth/connect-devices/disconnect", {
+      headers: OptionalBearerHeaders,
+      payload: DisconnectDeviceNotice,
       success: AuthRevokeConnectDeviceResult,
       error: EnvironmentScopedOperationErrors,
     }).middleware(EnvironmentAuthenticatedAuth),

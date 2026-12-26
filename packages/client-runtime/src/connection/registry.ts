@@ -56,6 +56,7 @@ import {
   isRelayLearnedRoute,
   mergeLearnedRoutes,
   routesAfterRemoving,
+  hasRelayRoute,
   routesAfterSignOut,
   routesWithLabel,
   upsertRoute,
@@ -796,6 +797,12 @@ export const make = Effect.gen(function* () {
       : relayAdoptionLock.withPermits(1)(save);
   });
 
+  // bottega: Mirror both full and Connect-only removals in the device list.
+  const rememberRemoval = (environmentId: EnvironmentId) =>
+    SubscriptionRef.updateSome(removedIds, (current) =>
+      current.has(environmentId) ? Option.none() : Option.some(new Set(current).add(environmentId)),
+    );
+
   const replaceRoutesLocked = Effect.fn("EnvironmentRegistry.replaceRoutesLocked")(function* (
     previous: ConnectionCatalogEntry,
     routes: ReadonlyArray<ConnectionRoute>,
@@ -806,6 +813,9 @@ export const make = Effect.gen(function* () {
       yield* forgetRoutingTrust(environmentId, "set-connection-routes");
     }
     yield* registrations.setRoutes(environmentId, persistedRoutes(next.entry));
+    // bottega: A surviving independent route does not undo the user's Connect opt-out.
+    if (hasRelayRoute(previous) && !hasRelayRoute(next.entry))
+      yield* rememberRemoval(environmentId);
     yield* installEntryLocked(next.entry);
   });
 
@@ -1083,10 +1093,8 @@ export const make = Effect.gen(function* () {
       next.delete(environmentId);
       return next;
     });
-    // bottega: Record the removal in the reactive removedIds set alongside storage.
-    yield* SubscriptionRef.updateSome(removedIds, (current) =>
-      current.has(environmentId) ? Option.none() : Option.some(new Set(current).add(environmentId)),
-    );
+    // bottega: Keep the account's removal preference in sync with storage.
+    yield* rememberRemoval(environmentId);
     yield* forgetLastConnectedRoute(environmentId);
     yield* SubscriptionRef.update(entries, (current) => {
       const next = new Map(current);

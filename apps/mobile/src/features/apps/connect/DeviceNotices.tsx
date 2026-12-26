@@ -10,14 +10,17 @@ import {
   deviceNoticeText,
   type DeviceNoticeEntry,
 } from "@t3tools/client-runtime/connect-device-notices";
+import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { msg, useMessages } from "gt-react-native";
-import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 import { View } from "react-native";
 
 import { AppText } from "../../../components/ui/AppText";
 import { Button } from "../../../components/ui/Button";
 import * as Dialog from "../../../components/ui/Dialog";
+import { useFormattingLocale } from "../../../i18n/formattingLocale";
+import { useEnvironmentScope } from "../../../state/session";
 import { authEnvironment } from "../../../state/auth";
 import { useEnvironmentQuery } from "../../../state/query";
 import { useAtomCommand } from "../../../state/use-atom-command";
@@ -56,6 +59,7 @@ const useNotices = () => useSyncExternalStore(deviceNotices.subscribe, deviceNot
 export function DeviceNoticeBanner({ onView }: { onView: () => void }) {
   const group = useNotices().pending[0];
   const m = useMessages();
+  const locale = useFormattingLocale();
   const visible = useTopNoticeSlot("device", !!group);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- only recognized arrivals time out while the banner owns the top slot
   useEffect(() => {
@@ -65,7 +69,7 @@ export function DeviceNoticeBanner({ onView }: { onView: () => void }) {
   }, [visible, group]);
   const first = group?.entries[0];
   if (!visible || !group || !first) return null;
-  const text = deviceNoticeText(first, m);
+  const text = deviceNoticeText(first, m, locale);
   const read = () => void deviceNotices.read(group);
   const view = () => {
     read();
@@ -87,10 +91,12 @@ export function DeviceNoticeBanner({ onView }: { onView: () => void }) {
   );
 }
 
-function DeviceSignIn({ entry }: { entry: DeviceNoticeEntry }) {
+function DeviceSignIn({ entry, separated }: { entry: DeviceNoticeEntry; separated: boolean }) {
   const m = useMessages();
-  const text = deviceNoticeText(entry, m);
-  const revoke = useAtomCommand(authEnvironment.revokeConnectDevice, { reportFailure: false });
+  const text = deviceNoticeText(entry, m, useFormattingLocale());
+  const canDisconnect = useEnvironmentScope(entry.environmentId, AuthSettingsWriteScope);
+  const [busy, setBusy] = useState<"confirm" | "disconnect" | null>(null);
+  const revoke = useAtomCommand(authEnvironment.disconnectDeviceNotice, { reportFailure: false });
   const disconnect = () =>
     Dialog.confirm({
       title: text.disconnectQuestion,
@@ -98,37 +104,73 @@ function DeviceSignIn({ entry }: { entry: DeviceNoticeEntry }) {
       destructive: true,
       onConfirm: () => {
         if (!deviceNotices.getSnapshot().history.some((item) => item.key === entry.key)) return;
+        setBusy("disconnect");
         void revoke({
           environmentId: entry.environmentId,
-          input: { proofKeyThumbprint: entry.thumbprint },
-        }).then((result) => {
-          if (result._tag !== "Success" || !result.value.revoked)
-            Dialog.alert(text.disconnectFailed);
-        });
+          input: {
+            proofKeyThumbprint: entry.thumbprint,
+            eventId: entry.eventId,
+            occurredAt: entry.occurredAt,
+          },
+        })
+          .then((result) => {
+            if (result._tag !== "Success" || !result.value.revoked)
+              Dialog.alert(text.disconnectFailed);
+          })
+          .finally(() => setBusy(null));
       },
     });
   return (
-    <View className="gap-2 p-4">
+    <View className={separated ? "gap-1.5 border-t border-border p-4" : "gap-1.5 p-4"}>
       <AppText textRole="body" className="font-t3-medium text-foreground">
-        {entry.computer}
+        {text.signIn}
       </AppText>
-      <AppText textRole="footnote" className="text-foreground-muted">
-        {text.detail}
-      </AppText>
-      <View className="flex-row flex-wrap gap-2">
-        {entry.canConfirm ? (
-          <Button
-            size="compact"
-            label={text.confirm}
-            onPress={() => {
-              void deviceNotices.confirm(entry).then((ok) => {
-                if (!ok) Dialog.alert(text.failed);
-              });
-            }}
-          />
+      <View className="flex-row flex-wrap items-center gap-x-2">
+        <AppText textRole="footnote" className="text-foreground-muted">
+          {text.time}
+        </AppText>
+        {entry.confirmed ? (
+          <AppText
+            textRole="footnote"
+            accessibilityLiveRegion="polite"
+            className="font-t3-medium text-foreground"
+          >
+            {text.confirmed}
+          </AppText>
         ) : null}
-        <Button size="compact" tone="text" label={text.disconnect} onPress={disconnect} />
       </View>
+      {entry.canConfirm || canDisconnect ? (
+        <View className="flex-row flex-wrap items-center justify-end gap-2">
+          {entry.canConfirm ? (
+            <Button
+              size="compact"
+              label={text.confirm}
+              tone="secondary"
+              disabled={busy !== null}
+              loading={busy === "confirm"}
+              onPress={() => {
+                setBusy("confirm");
+                void deviceNotices
+                  .confirm(entry)
+                  .then((ok) => {
+                    if (!ok) Dialog.alert(text.failed);
+                  })
+                  .finally(() => setBusy(null));
+              }}
+            />
+          ) : null}
+          {canDisconnect ? (
+            <Button
+              size="compact"
+              tone="text"
+              label={text.disconnect}
+              disabled={busy !== null}
+              loading={busy === "disconnect"}
+              onPress={disconnect}
+            />
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -139,8 +181,8 @@ export function DeviceNoticeHistory() {
   if (!history.length) return null;
   return (
     <SettingsSection title={m(msg("Device sign-ins"))}>
-      {history.map((entry) => (
-        <DeviceSignIn key={entry.key} entry={entry} />
+      {history.map((entry, index) => (
+        <DeviceSignIn key={entry.key} entry={entry} separated={index > 0} />
       ))}
     </SettingsSection>
   );

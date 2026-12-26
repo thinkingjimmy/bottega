@@ -114,6 +114,12 @@ export function EnvironmentConnectionNotice(props: {
   const isRetrying =
     props.connection.phase === "connecting" || props.connection.phase === "reconnecting";
 
+  // bottega: The current operation will finish automatically once the host is ready.
+  const issue =
+    isRetrying && !props.connection.awaitingApproval && !props.connection.connectRefusal
+      ? props.connection.recovery?.issue
+      : null;
+
   // bottega: The computer is paused; the phone cannot fix that, so no retry is offered.
   if (useRemoteControlPaused(props.environmentId)) {
     return <RemoteControlPausedNotice />;
@@ -144,22 +150,30 @@ export function EnvironmentConnectionNotice(props: {
             )}
         </Text>
         <Text className="text-center text-sm leading-normal text-foreground-muted">
-          {noticeDetail(
-            props.connection.phase,
-            props.resource,
-            // bottega: Keep technical errors out of routine recovery progress.
-            isRetrying && !props.connection.awaitingApproval
-              ? null
-              : connectionErrorText(props.connection, m),
-            props.connection.awaitingApproval === true,
-            m,
-          )}
-          {props.connection.traceId ? (
+          {/* bottega: Give the same recovery guidance as the computer sheet. */}
+          {issue === "authorization"
+            ? gt`Connection authorization is unavailable. Bottega will retry automatically.`
+            : noticeDetail(
+                props.connection.phase,
+                props.resource,
+                // bottega: Keep technical errors out of routine recovery progress.
+                isRetrying && !props.connection.awaitingApproval
+                  ? null
+                  : connectionErrorText(props.connection, m),
+                props.connection.awaitingApproval === true,
+                m,
+              )}
+          {/* bottega: Keep diagnostics out of ordinary progress. */}
+          {!isRetrying && props.connection.traceId ? (
             <ConnectionTraceId traceId={props.connection.traceId} />
           ) : null}
         </Text>
 
-        {props.connection.phase !== "offline" && props.connection.phase !== "unsupported" ? (
+        {/* bottega: A second connection attempt cannot help while progress is syncing. */}
+        {issue !== "syncing" &&
+        issue !== "authorization" &&
+        props.connection.phase !== "offline" &&
+        props.connection.phase !== "unsupported" ? (
           <View className="mt-1">
             <Button label={gt`Retry now`} tone="secondary" onPress={props.onRetry} />
           </View>

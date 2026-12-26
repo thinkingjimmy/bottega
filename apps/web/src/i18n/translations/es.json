@@ -8722,6 +8722,7 @@
     },
     " para leer un valor de las variables del entorno en lugar de guardarlo aquí."
   ],
+  "51092a3346a16427": "Dispositivo confirmado",
   "510fc278326d3020": [
     "Actualizar esta app, ",
     [
@@ -17710,6 +17711,7 @@
   "a5f87c8cf33a6fcb": "No se encontró ningún micrófono.",
   "a5f88f29cfa6eec8": "Elige primero un entorno.",
   "a6072bb1dca50fe8": "Emulador de Android",
+  "a61442e60dd8eed3": [["device"], " inició sesión en ", ["computer"]],
   "a615ef88ebb1a9d0": "La inactividad no resuelve los hilos con pull request. Fusionar y cerrar sí.",
   "a6163bffd6001d73": "Añadir un proveedor de 1Password",
   "a61a3b4dd5176a9b": ["Abre o reinicia Bottega en ", ["host"], "."],

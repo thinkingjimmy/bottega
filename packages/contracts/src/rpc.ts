@@ -36,6 +36,7 @@ import {
   PeerLinkCreateInput,
   PeerLinkError,
   PeerLinkName,
+  // bottega: Retry only the retired session even if a replacement is active.
   PeerRevocation,
   PeerLinkRemoveInput,
   PeerLinkRemoveResult,

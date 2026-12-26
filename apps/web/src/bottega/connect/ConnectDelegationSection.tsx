@@ -112,9 +112,9 @@ function DelegationDirectionRow({
   const selectedAccess = accessConfig[currentAccess];
 
   return (
-    <div className="border-t border-border/60 px-4 pt-3 pb-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0 flex-1">
+    <div className="@container border-t border-border/60 px-4 pt-3 pb-4">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 @md:grid-cols-[minmax(0,1fr)_auto_auto]">
+        <div className="min-w-0 wrap-anywhere">
           <p className="text-xs font-semibold text-foreground">{title}</p>
           {state.enabled && statusLabel !== null ? (
             <p className="mt-0.5 flex items-center gap-1.5 text-xs leading-relaxed text-muted-foreground">
@@ -129,42 +129,43 @@ function DelegationDirectionRow({
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
-          {state.canRetry ? (
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              disabled={busy || retry.isPending}
-              onClick={retry.refresh}
-            >
-              <T>Retry connection</T>
-            </Button>
-          ) : null}
-          {state.canRenew ? (
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              disabled={busy}
-              onClick={() => void onSet(row, currentAccess)}
-            >
-              <T>Authorize again</T>
-            </Button>
-          ) : null}
-          <Switch
-            aria-label={title}
-            checked={state.enabled}
-            disabled={busy || (state.enabled ? !state.canDisable : !state.canEnable)}
-            onCheckedChange={(checked) => {
-              if (checked) {
-                void onSet(row, currentAccess);
-              } else {
-                void onDisable(row);
-              }
-            }}
-          />
-        </div>
+        {state.canRetry ? (
+          <Button
+            type="button"
+            size="xs"
+            className="col-span-2 row-start-2 justify-self-start @md:col-span-1 @md:col-start-2 @md:row-start-1"
+            variant="outline"
+            disabled={busy || retry.isPending}
+            onClick={retry.refresh}
+          >
+            <T>Retry connection</T>
+          </Button>
+        ) : null}
+        {state.canRenew ? (
+          <Button
+            type="button"
+            size="xs"
+            className="col-span-2 row-start-2 justify-self-start @md:col-span-1 @md:col-start-2 @md:row-start-1"
+            variant="outline"
+            disabled={busy}
+            onClick={() => void onSet(row, currentAccess)}
+          >
+            <T>Authorize again</T>
+          </Button>
+        ) : null}
+        <Switch
+          className="col-start-2 row-start-1 self-start @md:col-start-3 @md:self-center"
+          aria-label={title}
+          checked={state.enabled}
+          disabled={busy || (state.enabled ? !state.canDisable : !state.canEnable)}
+          onCheckedChange={(checked) => {
+            if (checked) {
+              void onSet(row, currentAccess);
+            } else {
+              void onDisable(row);
+            }
+          }}
+        />
       </div>
 
       {state.revocationPending ? (

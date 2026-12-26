@@ -57,12 +57,12 @@ export function makeConnectRevocationClient(options: {
   let stop: (() => void) | undefined;
   let remembering: Promise<void> | undefined;
   let restore: (() => void) | undefined;
-  const retry = async () => {
+  const retry = async (evidence?: Parameters<typeof queue.retry>[0]) => {
     if (registry.get(storageFailed) && restore) {
       restore();
       return;
     }
-    await queue.retry().catch(unavailable);
+    await queue.retry(evidence).catch(unavailable);
   };
 
   function activate(userId: string, clerk: ClerkLikeForSignOut) {

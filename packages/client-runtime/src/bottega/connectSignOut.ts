@@ -451,12 +451,26 @@ export function makeConnectSignOutQueue(storage: {
     remember(userId: string, target: Target) {
       enqueue({ userId, target, hosts: [], own: true });
     },
-    async retry() {
+    async retry(evidence?: Pick<Start<unknown>, "userId" | "hosts">) {
       const session = active;
-      if (!session) return;
+      if (!session || (evidence && evidence.userId !== session.userId)) return;
       for (const job of jobs) {
         if (session !== active) return;
-        await run(session, job);
+        if (isTarget(job.target)) {
+          await run(session, job);
+          continue;
+        }
+        // Only an explicit retry can resolve a partial login from fresh same-account snapshots.
+        if (!evidence || !job.target.environmentId) continue;
+        const hosts = selectSameAccountConnectHosts({
+          candidates: evidence.hosts,
+          targetEnvironmentId: job.target.environmentId,
+        });
+        const target = resolveLogin(job.target, hosts);
+        if (!isTarget(target)) continue;
+        const resolved = { ...job, target, delivery: "unsent" as const };
+        save(session.userId, resolved);
+        await run(session, resolved);
       }
     },
     needsCleanup(userId: string) {

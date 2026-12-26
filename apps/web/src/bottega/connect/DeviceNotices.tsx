@@ -11,6 +11,7 @@ import {
   deviceNoticeText,
   type DeviceNoticeEntry,
 } from "@t3tools/client-runtime/connect-device-notices";
+import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { msg, useMessages } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
@@ -18,6 +19,8 @@ import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } fro
 import { Button } from "~/components/ui/button";
 import { toastManager } from "~/components/ui/toast";
 import { stackedThreadToast } from "~/components/ui/toastHelpers";
+import { useFormattingLocale } from "~/i18n/I18nProvider";
+import { useEnvironmentScope } from "~/state/session";
 import { authEnvironment } from "~/state/auth";
 import { useEnvironmentQuery } from "~/state/query";
 import { useAtomCommand } from "~/state/use-atom-command";
@@ -53,6 +56,7 @@ const useNotices = () => useSyncExternalStore(deviceNotices.subscribe, deviceNot
 export function DeviceNoticeToast() {
   const group = useNotices().pending[0];
   const m = useMessages();
+  const locale = useFormattingLocale();
   const navigate = useNavigate();
   const shown = useRef<{ id: string; key: string } | null>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keep one imperative toast in sync with the next outstanding event
@@ -64,7 +68,7 @@ export function DeviceNoticeToast() {
       shown.current = null;
     }
     if (!group || !first) return;
-    const text = deviceNoticeText(first, m);
+    const text = deviceNoticeText(first, m, locale);
     const read = () => void deviceNotices.read(group);
     const options = stackedThreadToast({
       type: group.light ? "info" : "warning",
@@ -109,7 +113,7 @@ export function DeviceNoticeToast() {
     if (!group.light) return;
     const timer = window.setTimeout(() => deviceNotices.hide(group), 6000);
     return () => window.clearTimeout(timer);
-  }, [group, m, navigate]);
+  }, [group, m, locale, navigate]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- close without sending a read receipt when the renderer unmounts
   useEffect(
     () => () => {
@@ -123,53 +127,80 @@ export function DeviceNoticeToast() {
 
 function DeviceSignIn({ entry }: { entry: DeviceNoticeEntry }) {
   const m = useMessages();
-  const text = deviceNoticeText(entry, m);
+  const text = deviceNoticeText(entry, m, useFormattingLocale());
+  const canDisconnect = useEnvironmentScope(entry.environmentId, AuthSettingsWriteScope);
   const [disconnecting, setDisconnecting] = useState(false);
-  const revoke = useAtomCommand(authEnvironment.revokeConnectDevice, { reportFailure: false });
+  const [busy, setBusy] = useState(false);
+  const revoke = useAtomCommand(authEnvironment.disconnectDeviceNotice, { reportFailure: false });
   const disconnect = async () => {
     if (!deviceNotices.getSnapshot().history.some((item) => item.key === entry.key)) return;
+    setBusy(true);
     const result = await revoke({
       environmentId: entry.environmentId,
-      input: { proofKeyThumbprint: entry.thumbprint },
+      input: {
+        proofKeyThumbprint: entry.thumbprint,
+        eventId: entry.eventId,
+        occurredAt: entry.occurredAt,
+      },
     });
     if (result._tag !== "Success" || !result.value.revoked) {
       toastManager.add({ type: "error", title: text.disconnectFailed });
     }
+    setBusy(false);
     setDisconnecting(false);
   };
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-3" data-broadcast-private>
-      <div className="min-w-0 flex-1 basis-48 break-words">
+      <div className="min-w-0 flex-1 basis-48 wrap-anywhere">
         <p className="text-sm font-medium">
-          {disconnecting ? text.disconnectQuestion : entry.computer}
+          {disconnecting ? text.disconnectQuestion : text.signIn}
         </p>
-        <p className="text-xs text-muted-foreground">{text.detail}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          {text.time}
+          {entry.confirmed ? (
+            <span role="status" className="ms-2 text-success-foreground">
+              {text.confirmed}
+            </span>
+          ) : null}
+        </p>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div
+        role="group"
+        aria-label={text.signIn}
+        className="ms-auto flex flex-wrap items-center justify-end gap-2"
+      >
         {disconnecting ? (
-          <Button size="xs" variant="ghost" onClick={() => setDisconnecting(false)}>
+          <Button size="xs" variant="ghost" disabled={busy} onClick={() => setDisconnecting(false)}>
             {m(msg("Cancel"))}
           </Button>
         ) : entry.canConfirm ? (
           <Button
             size="xs"
             variant="outline"
+            disabled={busy}
             onClick={() => {
-              void deviceNotices.confirm(entry).then((ok) => {
-                if (!ok) toastManager.add({ type: "error", title: text.failed });
-              });
+              setBusy(true);
+              void deviceNotices
+                .confirm(entry)
+                .then((ok) => {
+                  if (!ok) toastManager.add({ type: "error", title: text.failed });
+                })
+                .finally(() => setBusy(false));
             }}
           >
             {text.confirm}
           </Button>
         ) : null}
-        <Button
-          size="xs"
-          variant={disconnecting ? "destructive" : "ghost"}
-          onClick={() => (disconnecting ? void disconnect() : setDisconnecting(true))}
-        >
-          {text.disconnect}
-        </Button>
+        {canDisconnect ? (
+          <Button
+            size="xs"
+            disabled={busy}
+            variant={disconnecting ? "destructive" : "ghost"}
+            onClick={() => (disconnecting ? void disconnect() : setDisconnecting(true))}
+          >
+            {text.disconnect}
+          </Button>
+        ) : null}
       </div>
     </li>
   );
@@ -184,9 +215,9 @@ export function DeviceNoticeHistory() {
     <details
       id="device-sign-ins"
       open={review}
-      className="rounded-xl border border-border bg-card px-4"
+      className="scroll-mt-4 rounded-xl border border-border bg-card px-4"
     >
-      <summary className="cursor-pointer py-3 text-sm font-medium">
+      <summary className="cursor-pointer rounded-md py-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none">
         {m(msg("Device sign-ins"))}
       </summary>
       <ul className="divide-y divide-border">

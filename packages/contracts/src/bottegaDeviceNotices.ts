@@ -29,6 +29,16 @@ export const ConnectDeviceNotice = Schema.Struct({
 });
 export type ConnectDeviceNotice = typeof ConnectDeviceNotice.Type;
 
+/** The host checks the exact event before saving a persistent incoming block.
+ * Legacy devices have only the original approval time.
+ */
+export const DisconnectDeviceNotice = Schema.Struct({
+  proofKeyThumbprint: TrimmedNonEmptyString,
+  eventId: Schema.NullOr(OpaqueId),
+  occurredAt: NonNegativeInt,
+});
+export type DisconnectDeviceNotice = typeof DisconnectDeviceNotice.Type;
+
 /** The host resolves every other field from its access records. */
 export const ConnectNoticeRequest = Schema.Struct({
   eventId: OpaqueId,
@@ -40,6 +50,8 @@ export const ConnectNoticeResult = Schema.Struct({
   eventId: OpaqueId,
   status: Schema.Literals(["unread", "read", "recognized", "unavailable"]),
   canConfirm: Schema.Boolean,
+  // A manager can lack permission to confirm an event that is only read.
+  confirmed: Schema.optionalKey(Schema.Literal(true)),
 });
 export type ConnectNoticeResult = typeof ConnectNoticeResult.Type;
 

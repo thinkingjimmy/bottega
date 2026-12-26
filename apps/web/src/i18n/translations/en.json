@@ -8619,6 +8619,7 @@
     },
     " to read a value from the environment's variables instead of saving it here."
   ],
+  "51092a3346a16427": "Device confirmed",
   "510fc278326d3020": [
     "Update this app, ",
     [
@@ -17485,6 +17486,7 @@
   "a5f87c8cf33a6fcb": "No microphone found.",
   "a5f88f29cfa6eec8": "Choose an environment first.",
   "a6072bb1dca50fe8": "Android Emulator",
+  "a61442e60dd8eed3": [["device"], " signed in to ", ["computer"]],
   "a615ef88ebb1a9d0": "Inactivity does not settle threads with a pull request. Merge and close still do.",
   "a6163bffd6001d73": "Add a 1Password provider",
   "a61a3b4dd5176a9b": ["Open or restart Bottega on ", ["host"], "."],

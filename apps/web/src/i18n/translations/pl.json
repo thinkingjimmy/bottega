@@ -9241,6 +9241,7 @@
     },
     ", aby odczytać wartość ze zmiennych środowiska zamiast zapisywać ją tutaj."
   ],
+  "51092a3346a16427": "Urządzenie potwierdzone",
   "510fc278326d3020": [
     "Zaktualizuj tę aplikację, ",
     [
@@ -18745,6 +18746,7 @@
   "a5f87c8cf33a6fcb": "Nie znaleziono mikrofonu.",
   "a5f88f29cfa6eec8": "Najpierw wybierz środowisko.",
   "a6072bb1dca50fe8": "Emulator Androida",
+  "a61442e60dd8eed3": ["Logowanie z urządzenia ", ["device"], " na komputerze ", ["computer"]],
   "a615ef88ebb1a9d0": "Bezczynność nie dokańcza wątków z pull requestem. Scalanie i zamykanie nadal to robią.",
   "a6163bffd6001d73": "Dodaj dostawcę 1Password",
   "a61a3b4dd5176a9b": ["Otwórz lub uruchom ponownie Bottega na ", ["host"], "."],

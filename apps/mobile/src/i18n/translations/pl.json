@@ -5123,6 +5123,7 @@
       "c": " zatwierdził wcześniej"
     }
   ],
+  "51092a3346a16427": "Urządzenie potwierdzone",
   "51193c00b6c7443c": "To środowisko",
   "5124470f73c12ee5": "Końcowy adres URL localhost",
   "512c0fd8ae5f4b68": "Zarchiwizowane",
@@ -11255,6 +11256,7 @@
   "a5f8407d3022c4c2": "Kod",
   "a5f87c8cf33a6fcb": "Nie znaleziono mikrofonu.",
   "a603eec21fd47433": "Dopasuj do ekranu",
+  "a61442e60dd8eed3": ["Logowanie z urządzenia ", ["device"], " na komputerze ", ["computer"]],
   "a61622d82b10ffb3": "zdalna",
   "a61a3b4dd5176a9b": ["Otwórz lub zrestartuj Bottega na ", ["host"], "."],
   "a6376c1c3cd384eb": "Otwórz załącznik",

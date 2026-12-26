@@ -60,6 +60,7 @@ const layerFixedPeerLink = (
       linkUnlessLinked: () => Effect.die("unused"),
       // bottega: this peer has no pending session references.
       pendingRevocations: Effect.succeed([]),
+      retireForSignOut: () => Effect.die("unused"),
       confirmRevocation: () => Effect.void,
       // bottega: A call cannot update addresses.
       updateRoutes: () => Effect.die("unused"),

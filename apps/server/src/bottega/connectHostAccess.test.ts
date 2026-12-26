@@ -7,7 +7,7 @@
 import { connectSignInId } from "@t3tools/shared/bottega/connectSignIn";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { AuthSessionId, EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { expect, it } from "@effect/vitest";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as ConfigProvider from "effect/ConfigProvider";
@@ -150,19 +150,18 @@ it.effect(
 
       const lock = yield* Semaphore.make(1);
       yield* startConnectChecks(lock.withPermits(1), {
-        unlink: (id) =>
-          Effect.sync(() => {
-            expect(id).toBe(peer);
-            peerPending = true;
-            sent.push("unlink");
-            return { removed: true, endedThere: false };
+        retireForSignOut: (_, first) =>
+          Effect.gen(function* () {
+            if (first) {
+              expect(first.environmentId).toBe(peer);
+              yield* first.applied.pipe(Effect.orDie);
+              peerPending = true;
+              sent.push("unlink");
+            } else if (sent.filter((action) => action === "pending").length === 2) {
+              peerPending = false;
+            }
+            return !peerPending;
           }),
-        pendingRevocations: Effect.sync(() => [
-          {
-            environmentId: peerPending ? peer : EnvironmentId.make("other"),
-            sessionId: AuthSessionId.make("retired"),
-          },
-        ]),
       }).pipe(
         Effect.provide(
           Layer.mergeAll(
@@ -262,7 +261,6 @@ it.effect(
       yield* TestClock.adjust("100 millis");
       expect(yield* checks.request("poll")).toBe(false);
       expect(sent).toEqual(["unlink", "pending", "pending"]);
-      peerPending = false;
       yield* TestClock.adjust("100 millis");
       expect(yield* checks.request("poll")).toBe(false);
       expect(sent.splice(0)).toEqual(["unlink", "pending", "pending", "receipt"]);

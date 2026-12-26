@@ -1640,7 +1640,12 @@ it.effect("recovers a pending launch after restarting offline without repeating 
       yield* after.remote.start().pipe(Effect.provideService(FetchHttpClient.Fetch, fetch));
       yield* Queue.take(retries.failed);
       expect(queries).toBeGreaterThan(startQueries);
+      // bottega: The peer may answer before the launch is visible in its thread list.
+      const launched = yield* Ref.getAndSet(thread.launched, null);
       online = true;
+      yield* Queue.offer(retries.retry, undefined);
+      yield* Queue.take(retries.failed);
+      yield* Ref.set(thread.launched, launched);
       yield* Queue.offer(retries.retry, undefined);
       yield* Ref.set(thread.reply, "Confirmed after restart.");
       yield* Ref.set(thread.status, "completed");

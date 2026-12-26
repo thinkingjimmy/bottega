@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Two computers, a foreground and background interruption and a real toast provider.
- * [OUTPUT]: Browser checks for quiet recovery, device-wide offline and one sign-in action.
+ * [INPUT]: Two computers, local network and account state, and the toast provider.
+ * [OUTPUT]: Browser checks for a single local notice and its sign-in recovery action.
  * [POS]: Integration coverage for the root connection coordinator.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -12,7 +12,6 @@ import { EnvironmentConnectionToastCoordinator } from "./EnvironmentConnectionTo
 
 const state = vi.hoisted(() => ({
   networkStatus: "online",
-  phase: "connected",
   signInMissing: false,
   reload: vi.fn(),
 }));
@@ -25,8 +24,6 @@ vi.mock("~/state/environments", () => ({
       label,
       entry: { enabled: true },
       connection: {
-        phase: state.phase,
-        error: state.phase === "connected" ? null : "Lost connection",
         signInMissing: state.signInMissing,
       },
     })),
@@ -39,29 +36,15 @@ const view = () => (
   </ToastProvider>
 );
 
-describe("EnvironmentConnectionToastCoordinator", () => {
-  it("stays silent through an 18 second interruption, a confirmed outage and recovery", async () => {
-    const clock = vi.spyOn(Date, "now");
-    try {
-      const start = 100_000;
-      await using screen = await render(view());
-      for (const seconds of [0, 18, 31, 40]) {
-        clock.mockReturnValue(start + seconds * 1000);
-        state.phase = seconds === 18 || seconds === 40 ? "connected" : "reconnecting";
-        await screen.rerender(view());
-        await expect
-          .element(
-            page.getByText(/Mac mini|MacBook Pro|Reconnecting|offline|Restoring|Reconnected/),
-          )
-          .not.toBeInTheDocument();
-      }
-    } finally {
-      clock.mockRestore();
-    }
-  });
+function setup() {
+  state.networkStatus = "offline";
+  state.signInMissing = false;
+  state.reload.mockClear();
+}
 
+describe("EnvironmentConnectionToastCoordinator", () => {
   it("shows one local notice, closes it on recovery and gives a single reload action", async () => {
-    state.networkStatus = "offline";
+    setup();
     await using screen = await render(view());
     await expect.element(page.getByText("This device is offline")).toBeVisible();
     state.networkStatus = "online";

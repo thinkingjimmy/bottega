@@ -720,7 +720,7 @@ function ConnectSettingsPageContent() {
       enableOutgoing: async () => {
         if (device.environmentId === null) return "failed";
         const targetEnvId = device.environmentId;
-        if (device.environment) {
+        if (device.environment && !(device.discovered && removedEnvironmentIds.has(targetEnvId))) {
           return toStepStatus(
             await runAtomCommand(
               appAtomRegistry,
@@ -1314,7 +1314,15 @@ function ConnectSettingsPageContent() {
               </p>
             ))}
           </div>
-          <Button size="sm" variant="outline" onClick={() => void connectRevocations.retry()}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              if (account.userId && account.userId === relaySession?.accountId) {
+                void connectRevocations.retry({ userId: account.userId, hosts: signOutHosts() });
+              }
+            }}
+          >
             <T>Retry</T>
           </Button>
         </section>

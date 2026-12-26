@@ -8673,6 +8673,7 @@
     },
     " för att läsa ett värde från miljöns variabler i stället för att spara det här."
   ],
+  "51092a3346a16427": "Enhet bekräftad",
   "510fc278326d3020": [
     "Uppdatera den här appen, ",
     [
@@ -17590,6 +17591,7 @@
   "a5f87c8cf33a6fcb": "Ingen mikrofon hittades.",
   "a5f88f29cfa6eec8": "Välj en miljö först.",
   "a6072bb1dca50fe8": "Android-emulator",
+  "a61442e60dd8eed3": [["device"], " loggade in på ", ["computer"]],
   "a615ef88ebb1a9d0": "Inaktivitet markerar inte trådar med en pull request som klara. Merge och stängning gör det fortfarande.",
   "a6163bffd6001d73": "Lägg till en 1Password-leverantör",
   "a61a3b4dd5176a9b": ["Öppna eller starta om Bottega på ", ["host"], "."],

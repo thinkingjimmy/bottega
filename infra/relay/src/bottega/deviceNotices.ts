@@ -117,6 +117,7 @@ export const syncDeviceNotice = Effect.fn("relay.deviceNotices.sync")(function* 
         eventId,
         status: own ? "read" : recognized ? "recognized" : "unread",
         canConfirm: own?.state !== "confirmed" && !recognized,
+        ...(own?.state === "confirmed" || recognized ? { confirmed: true as const } : {}),
       } satisfies ConnectNoticeResult;
     }
     const state = action === "forget" ? "retired" : action === "confirm" ? "confirmed" : "read";

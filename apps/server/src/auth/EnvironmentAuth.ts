@@ -41,6 +41,8 @@ import {
 // bottega: Post-grant Connect peer policy lives in Bottega's own module.
 import {
   makeConnectSignOut,
+  makeNoticeDisconnect,
+  type DisconnectOnNotice,
   type ConnectPeerExchangePolicy,
   type SignOutConnectDevice,
 } from "../bottega/connectPeerAccess.ts";
@@ -636,6 +638,8 @@ export class EnvironmentAuth extends Context.Service<
     >;
     // bottega: Sign-out is serialized with exchange and renewal.
     readonly signOutConnectDevice: SignOutConnectDevice;
+    // bottega: Recheck the warning under the Connect trust lock before changing access.
+    readonly disconnectDeviceNotice: DisconnectOnNotice;
     readonly connectChecks: Effect.Effect<ConnectHostChecks>;
     readonly approveConnectDevice: (
       pairingLinkId: string,
@@ -2088,6 +2092,10 @@ export const make = Effect.gen(function* () {
     // bottega: Share the check window with the relay lifecycle.
     connectChecks: sessions.connectChecks,
     // bottega: Inside the trust lock revoke only the sessions selected for this login.
+    disconnectDeviceNotice: makeNoticeDisconnect(
+      { listConnectDevices, revokeConnectDevice: revokeConnectDeviceLocked },
+      connectTrustLock,
+    ),
     signOutConnectDevice: makeConnectSignOut(
       {
         listConnectDevices,

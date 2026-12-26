@@ -339,7 +339,10 @@ describe("Connect sign-out delivery", () => {
     expect(session.submit).not.toHaveBeenCalled();
     expect(session.revoke).not.toHaveBeenCalled();
     expect(queue.pending()[0]?.delivery).toBe("unverified");
-    await queue.start({ userId: "owner", target: { environmentId: mini }, hosts: [first] });
+    await queue.retry({ userId: "owner", hosts: [first, second] });
+    await queue.retry({ userId: "other", hosts: [first] });
+    expect(session.submit).not.toHaveBeenCalled();
+    await queue.retry({ userId: "owner", hosts: [first] });
     expect(session.submit).toHaveBeenCalledWith(
       expect.objectContaining({ target: { ...target, environmentId: mini } }),
     );

@@ -4,8 +4,8 @@ import {
   AuthMcpTokenError,
   MCP_PEER_LINK_SOFTWARE_ID,
 } from "@t3tools/contracts/auth";
-// bottega: preserve an unresolved grant without retaining a secret.
-import { LEGACY_PEER_REFERENCE_PREFIX } from "../bottega/revokeRetiredPeerSession.ts";
+// bottega: Isolate local revocation receipts and the retired grant from active peer links.
+import { makePeerRevocations, type RetireForSignOut } from "../bottega/peerRevocations.ts";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 // bottega: Share the route revision between probes and real calls.
 import type { PeerLinkRoutes } from "@t3tools/contracts/bottega";
@@ -126,6 +126,7 @@ export class PeerLinks extends Context.Service<
       input: PeerLinkCreateInput,
     ) => Effect.Effect<{ readonly link: PeerLink; readonly alreadyLinked: boolean }, PeerLinkError>;
     // bottega: these references never include a credential.
+    readonly retireForSignOut: RetireForSignOut;
     readonly pendingRevocations: Effect.Effect<ReadonlyArray<PeerRevocation>, PeerLinkError>;
     readonly confirmRevocation: (ref: PeerRevocation) => Effect.Effect<void, PeerLinkError>;
     readonly list: Effect.Effect<ReadonlyArray<PeerLinkSummary>, PeerLinkError>;
@@ -347,32 +348,6 @@ const make = Effect.gen(function* () {
       ...(row.revocation_error === null ? {} : { previousRevoked: false }),
     } satisfies PeerLink;
   }, Effect.catch(failStorage));
-
-  // bottega: the migration stages outstanding sessions in the same write as removal.
-  const identifyLegacyGrant = (environmentId: EnvironmentId) =>
-    sql`
-    UPDATE peer_environment_links SET peer_session_id=${LEGACY_PEER_REFERENCE_PREFIX} || lower(hex(randomblob(16)))
-    WHERE environment_id=${environmentId} AND peer_session_id IS NULL
-  `.pipe(Effect.catch(failStorage));
-  const pendingRevocations = sql<PeerRevocation>`
-    SELECT environment_id AS environmentId, session_id AS sessionId
-    FROM bottega_pending_peer_revocations ORDER BY environment_id, session_id
-  `.pipe(NodeSqliteClient.readOnly, Effect.catch(failStorage));
-  const confirmRevocation: PeerLinks["Service"]["confirmRevocation"] = ({
-    environmentId,
-    sessionId,
-  }) =>
-    sql
-      .withTransaction(
-        Effect.gen(function* () {
-          yield* sql`DELETE FROM bottega_pending_peer_revocations
-       WHERE environment_id=${environmentId} AND session_id=${sessionId}`;
-          yield* sql`UPDATE peer_environment_links SET revocation_error=NULL
-       WHERE environment_id=${environmentId} AND revocation_error IS NOT NULL
-       AND NOT EXISTS (SELECT 1 FROM bottega_pending_peer_revocations WHERE environment_id=${environmentId})`;
-        }),
-      )
-      .pipe(Effect.catch(failStorage));
 
   const readRows = sql<PeerLinkRow>`
     SELECT * FROM peer_environment_links ORDER BY label, environment_id
@@ -894,18 +869,19 @@ const make = Effect.gen(function* () {
       ),
     );
 
+  // bottega: Retry only the retired session, even after a replacement has been linked.
+  const {
+    identifyLegacyGrant,
+    pendingRevocations,
+    confirmRevocation,
+    retireForSignOut,
+    removeGrant,
+  } = makePeerRevocations(sql, secrets, replaceRowLock, revokeAtPeer, failStorage);
+
   const unlink: PeerLinks["Service"]["unlink"] = Effect.fn("PeerLinks.unlink")(
     function* (environmentId) {
       // bottega: never use the environment id alone to retry an older revocation.
-      const deleted = yield* replaceRowLock.withPermits(1)(
-        Effect.gen(function* () {
-          yield* identifyLegacyGrant(environmentId);
-          return yield* sql<Pick<PeerLinkRow, "secret_name" | "urls_json" | "peer_session_id">>`
-        DELETE FROM peer_environment_links WHERE environment_id = ${environmentId}
-        RETURNING secret_name, urls_json, peer_session_id
-      `.pipe(Effect.catch(failStorage));
-        }),
-      );
+      const deleted = yield* removeGrant(environmentId);
       let endedThere = false;
       for (const row of deleted) {
         // Unreadable only skips the revocation; the secret is still removed below.
@@ -1071,6 +1047,7 @@ const make = Effect.gen(function* () {
     disabled,
     pendingRevocations,
     confirmRevocation,
+    retireForSignOut,
     link,
     linkUnlessLinked,
     list,

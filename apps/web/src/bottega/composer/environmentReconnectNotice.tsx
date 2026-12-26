@@ -126,20 +126,24 @@ export function useEnvironmentUnavailableComposerBanner(input: {
     title:
       recovery ??
       (spec.kind === "approval"
-        ? gt`${{ environment: label }} is waiting to approve this device`
+        ? gt`Waiting for approval`
         : spec.kind === "reconnecting"
           ? gt`Reconnecting to ${{ environment: label }}…`
           : availabilityById.get(environmentId) === "remoteControlOff"
             ? gt`Remote control is off on ${{ environment: label }}`
             : gt`Can’t connect to ${{ environment: label }}`),
-    description:
-      connection.recovery?.issue === "authorization" ? (
-        gt`Connection authorization is unavailable. Bottega will retry automatically.`
-      ) : awaitingApproval ? (
-        (connection.error ?? undefined)
-      ) : spec.kind === "reconnecting" || recovery ? undefined : input.activeEnvironment ? (
-        <ConnectionDiagnosisHeadline environment={input.activeEnvironment} />
-      ) : undefined,
+    description: awaitingApproval ? (
+      gt`${{ environment: label }} is waiting to approve this device`
+    ) : recovery ? (
+      <>
+        <bdi>{label}</bdi>
+        {connection.recovery?.issue === "authorization"
+          ? ` · ${gt`Connection authorization is unavailable. Bottega will retry automatically.`}`
+          : null}
+      </>
+    ) : spec.kind === "reconnecting" ? undefined : input.activeEnvironment ? (
+      <ConnectionDiagnosisHeadline environment={input.activeEnvironment} />
+    ) : undefined,
     actions:
       spec.kind === "reconnecting" ? undefined : (
         <>

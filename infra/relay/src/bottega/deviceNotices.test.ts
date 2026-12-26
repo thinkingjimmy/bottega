@@ -45,15 +45,20 @@ it.effect("shares only explicit confirmations and never consumes outstanding rev
         Effect.provide(fixture.layer),
         Effect.map((reply) => reply.status),
       );
+    const inspect = syncDeviceNotice(
+      { environmentId: "one", environmentPublicKey: "one" },
+      { ...event, action: "inspect" },
+    ).pipe(Effect.provide(fixture.layer));
     yield* TestClock.setTime(100);
     expect(yield* send("one", "confirm", event, "wrong")).toBe("unavailable");
     expect(yield* send("one", "read", { ...event, userId: "other" })).toBe("unavailable");
     expect(yield* send("one", "read")).toBe("read");
-    expect(yield* send("one", "inspect")).toBe("read");
+    expect((yield* inspect).confirmed).not.toBe(true);
     expect(yield* send("two", "inspect", other)).toBe("unread");
     expect(yield* send("one", "inspect", other)).toBe("unread");
     expect(yield* send("one", "confirm")).toBe("read");
     yield* send("one", "read");
+    expect(yield* inspect).toMatchObject({ status: "read", confirmed: true, canConfirm: false });
     expect(yield* send("two", "inspect", other)).toBe("recognized");
     expect(yield* send("two", "inspect", { ...other, reauthorized: true })).toBe("unread");
     expect(yield* send("two", "inspect", { ...other, signInId: "b".repeat(32) })).toBe("unread");

@@ -667,6 +667,26 @@ export const layer = HttpApiBuilder.group(
         ),
       )
       .handle(
+        "disconnectDeviceNotice",
+        // bottega: This persistent block changes both access and settings.
+        Effect.fn("environment.auth.disconnectDeviceNotice")(
+          function* ({ payload }) {
+            yield* annotateEnvironmentRequest("disconnectDeviceNotice");
+            const session = yield* requireEnvironmentScope(AuthAccessWriteScope);
+            yield* requireEnvironmentScope(AuthSettingsWriteScope);
+            const revoked = yield* serverAuth.disconnectDeviceNotice(
+              serverSettings,
+              session.proofKeyThumbprint,
+              payload,
+            );
+            return { revoked };
+          },
+          Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>
+            failEnvironmentInternal("connect_device_revoke_failed", error),
+          ),
+        ),
+      )
+      .handle(
         "signOutConnectDevice",
         // bottega: Atomically record a Connect device sign-out under the settings lock and revoke only its Connect sessions.
         Effect.fn("environment.auth.signOutConnectDevice")(

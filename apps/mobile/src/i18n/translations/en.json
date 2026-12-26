@@ -4846,6 +4846,7 @@
       "c": " previously approved"
     }
   ],
+  "51092a3346a16427": "Device confirmed",
   "51193c00b6c7443c": "This environment",
   "5124470f73c12ee5": "Final localhost URL",
   "512c0fd8ae5f4b68": "Archived",
@@ -10464,6 +10465,7 @@
   "a5f8407d3022c4c2": "Code",
   "a5f87c8cf33a6fcb": "No microphone found.",
   "a603eec21fd47433": "Fit to screen",
+  "a61442e60dd8eed3": [["device"], " signed in to ", ["computer"]],
   "a61622d82b10ffb3": "remote",
   "a61a3b4dd5176a9b": ["Open or restart Bottega on ", ["host"], "."],
   "a6376c1c3cd384eb": "Open attachment",

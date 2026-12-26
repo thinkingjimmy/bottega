@@ -176,21 +176,23 @@ function OfflineRecoveryStripShell({
   const isBlockedError = device.environment?.connection.phase === "error";
   const isWarning = isConnecting || device.connectRefusal != null || isBlockedError;
 
-  const recovery = device.environment?.connection.recovery?.issue;
-  const heading =
-    recovery && device.connectRefusal == null
-      ? connectDevicePeerOfflineLabel(device, gt)
-      : device.connectRefusal === "signed_out"
-        ? gt`This computer was signed out on ${{ device: device.name }}`
-        : device.connectRefusal === "disconnected"
-          ? gt`${{ device: device.name }} disconnected this computer`
-          : isReconnecting
-            ? gt`Reconnecting…`
-            : isConnecting
-              ? gt`Connecting to ${{ device: device.name }}…`
-              : isBlockedError
-                ? (diagnosisHeadline ?? gt`Can’t connect to ${{ device: device.name }}`)
-                : connectDevicePeerOfflineLabel(device, gt);
+  const recovery =
+    device.connectRefusal == null && isConnecting
+      ? device.environment?.connection.recovery?.issue
+      : null;
+  const heading = recovery
+    ? connectDevicePeerOfflineLabel(device, gt)
+    : device.connectRefusal === "signed_out"
+      ? gt`This computer was signed out on ${{ device: device.name }}`
+      : device.connectRefusal === "disconnected"
+        ? gt`${{ device: device.name }} disconnected this computer`
+        : isReconnecting
+          ? gt`Reconnecting…`
+          : isConnecting
+            ? gt`Connecting to ${{ device: device.name }}…`
+            : isBlockedError
+              ? (diagnosisHeadline ?? gt`Can’t connect to ${{ device: device.name }}`)
+              : connectDevicePeerOfflineLabel(device, gt);
 
   const description =
     recovery === "authorization"
@@ -201,7 +203,7 @@ function OfflineRecoveryStripShell({
           ? gt`Sign out of your account and sign in again on this computer to reconnect.`
           : device.connectRefusal === "disconnected"
             ? gt`Open Connect settings on ${{ device: device.name }} to allow this computer again.`
-            : isConnecting
+            : isConnecting && !recovery
               ? gt`Trying to reconnect. You can browse cached chats while it connects, or retry now.`
               : isBlockedError
                 ? gt`Automatic reconnect is paused. Open connection details to see what to try.`
@@ -210,7 +212,7 @@ function OfflineRecoveryStripShell({
   return (
     <div className="mx-4 mb-4 overflow-hidden rounded-lg border border-border bg-muted/35">
       <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-44 wrap-anywhere">
           <p className="flex items-center gap-2 text-xs font-semibold text-foreground">
             {isWarning ? (
               <span aria-hidden="true" className="size-1.75 shrink-0 rounded-full bg-warning" />
@@ -249,7 +251,7 @@ function OfflineRecoveryStripShell({
           </p>
         </div>
 
-        {retryControl ? (
+        {retryControl && recovery !== "syncing" && recovery !== "authorization" ? (
           <div className="flex shrink-0 items-center gap-1.5">{retryControl}</div>
         ) : null}
       </div>
@@ -506,19 +508,6 @@ export function ConnectDeviceDetailPanel({
                         ? remoteControlOffLabel
                         : connectDevicePeerOfflineLabel(device, gt);
 
-  const subtitleParts = [
-    device.os,
-    statusWord,
-    device.version ? gt`Bottega ${{ version: device.version }}` : null,
-    device.role === "host" && remoteControl?.state === "off" ? gt`Remote control off` : null,
-    device.role === "host" && remoteControl?.state === "paused" ? gt`Remote control paused` : null,
-    (peerRemoteControlOff || device.managedIssue === "remoteControlOff") &&
-    statusWord !== remoteControlOffLabel
-      ? remoteControlOffLabel
-      : null,
-    device.managedIssue === "remoteControlPaused" ? gt`Remote control paused` : null,
-  ].filter(Boolean);
-
   // bottega: the off computer's two-choice tiles manage its incoming side, so they exist
   // only when there is one; an off computer that never used this computer has header + switch.
   const hasIncomingSide = device.incoming !== null || device.incomingBlocked;
@@ -572,6 +561,19 @@ export function ConnectDeviceDetailPanel({
       device.status === "offline" ||
       device.status === "connecting" ||
       device.status === "reconnecting");
+  const subtitleParts = [
+    device.os,
+    showOfflineRecoveryStrip && device.status === "reconnecting" ? null : statusWord,
+    device.version ? gt`Bottega ${{ version: device.version }}` : null,
+    device.role === "host" && remoteControl?.state === "off" ? gt`Remote control off` : null,
+    device.role === "host" && remoteControl?.state === "paused" ? gt`Remote control paused` : null,
+    (peerRemoteControlOff || device.managedIssue === "remoteControlOff") &&
+    statusWord !== remoteControlOffLabel
+      ? remoteControlOffLabel
+      : null,
+    device.managedIssue === "remoteControlPaused" ? gt`Remote control paused` : null,
+  ].filter(Boolean);
+
   const showDirectionGrid =
     directions.length > 0 &&
     device.compatible &&

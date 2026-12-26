@@ -147,6 +147,8 @@ export function MobileConnectComputerSheet({
   // The shared answer: while it says paused, nothing here retries, whatever was refused before.
   const isPaused = computer.status === "remoteControlPaused";
   const isOffline = isOfflineLikeAvailability(computer.status);
+  const showRetry =
+    !isPaused && computer.status !== "authorization" && computer.status !== "syncing";
   const isIncompatible = computer.status === "incompatible";
   const isBlockedError = computer.environment?.connection.phase === "error";
   const showUseSwitch = isOnline || computer.status === "disconnected";
@@ -442,7 +444,7 @@ export function MobileConnectComputerSheet({
           {/* Disconnect needs a saved environment; a discovery-only computer has none, and a
               paused computer has no Retry: the phone cannot end a pause. The section goes away
               entirely when no row inside it applies. */}
-          {(isOffline || isConnecting) && (!isPaused || computer.environment !== null) ? (
+          {(isOffline || isConnecting) && (showRetry || computer.environment !== null) ? (
             <SettingsSection>
               {computer.connectRefusal === "signed_out" && !isPaused ? (
                 <ListActionRow
@@ -459,7 +461,7 @@ export function MobileConnectComputerSheet({
                   onPress={onSignOutAccount}
                 />
               ) : null}
-              {isPaused ? null : (
+              {!showRetry ? null : (
                 <ListActionRow
                   leading={
                     <SymbolView
@@ -487,7 +489,7 @@ export function MobileConnectComputerSheet({
                     />
                   }
                   label={gt`Disconnect from this phone`}
-                  separated={!isPaused}
+                  separated={showRetry}
                   disabled={busy || retrying}
                   onPress={handleDisconnect}
                 />

@@ -1,3 +1,7 @@
+-- [INPUT]: Account, login, device and environment identifiers for a sign-in.
+-- [OUTPUT]: Expiring read and confirmation receipts without message text or addresses.
+-- [POS]: Relay storage for cross-device sign-in notices.
+-- [PROTOCOL]: Update this header when making changes.
 CREATE TABLE "bottega_device_notices" (
 	"user_id" varchar(191),
 	"sign_in_id" varchar(32),

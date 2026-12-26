@@ -4907,6 +4907,7 @@
       "c": " aprobó anteriormente"
     }
   ],
+  "51092a3346a16427": "Dispositivo confirmado",
   "51193c00b6c7443c": "Este entorno",
   "5124470f73c12ee5": "URL final de localhost",
   "512c0fd8ae5f4b68": "Archivado",
@@ -10586,6 +10587,7 @@
   "a5f8407d3022c4c2": "Código",
   "a5f87c8cf33a6fcb": "No se encontró ningún micrófono.",
   "a603eec21fd47433": "Ajustar a la pantalla",
+  "a61442e60dd8eed3": [["device"], " inició sesión en ", ["computer"]],
   "a61622d82b10ffb3": "remota",
   "a61a3b4dd5176a9b": ["Abre o reinicia Bottega en ", ["host"], "."],
   "a6376c1c3cd384eb": "Abrir adjunto",

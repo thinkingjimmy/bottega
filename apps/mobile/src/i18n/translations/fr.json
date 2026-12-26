@@ -4929,6 +4929,7 @@
       "c": " avait approuvé"
     }
   ],
+  "51092a3346a16427": "Appareil confirmé",
   "51193c00b6c7443c": "Cet environnement",
   "5124470f73c12ee5": "URL localhost finale",
   "512c0fd8ae5f4b68": "Archivé",
@@ -10616,6 +10617,7 @@
   "a5f8407d3022c4c2": "Code",
   "a5f87c8cf33a6fcb": "Aucun microphone trouvé.",
   "a603eec21fd47433": "Ajuster à l’écran",
+  "a61442e60dd8eed3": ["Connexion de ", ["device"], " à ", ["computer"]],
   "a61622d82b10ffb3": "distante",
   "a61a3b4dd5176a9b": ["Ouvrez ou redémarrez Bottega sur ", ["host"], "."],
   "a6376c1c3cd384eb": "Ouvrir la pièce jointe",

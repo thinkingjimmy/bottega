@@ -8781,6 +8781,7 @@
     },
     " pour lire une valeur dans les variables de l’environnement au lieu de l’enregistrer ici."
   ],
+  "51092a3346a16427": "Appareil confirmé",
   "510fc278326d3020": [
     "Mettre à jour cette app, ",
     [
@@ -17798,6 +17799,7 @@
   "a5f87c8cf33a6fcb": "Aucun microphone trouvé.",
   "a5f88f29cfa6eec8": "Choisissez d’abord un environnement.",
   "a6072bb1dca50fe8": "Émulateur Android",
+  "a61442e60dd8eed3": ["Connexion de ", ["device"], " à ", ["computer"]],
   "a615ef88ebb1a9d0": "L’inactivité ne clôt pas les fils qui ont une pull request. La fusion et la fermeture le font toujours.",
   "a6163bffd6001d73": "Ajouter un fournisseur 1Password",
   "a61a3b4dd5176a9b": ["Ouvrez ou redémarrez Bottega sur ", ["host"], "."],

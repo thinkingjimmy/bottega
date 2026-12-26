@@ -11,11 +11,6 @@ import { isClerkAPIResponseError } from "@clerk/react/errors";
 import { useSignIn, useSignUp } from "@clerk/react/legacy";
 import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
 import {
-  revokeClerkSignInSession,
-  type ClerkLikeForSignOut,
-  type ClerkSessionRevocationResult,
-} from "@t3tools/client-runtime/bottega/connect-sign-out";
-import {
   isAtomCommandInterrupted,
   settlePromise,
   squashAtomCommandFailure,
@@ -150,7 +145,6 @@ interface SharingAccount {
   readonly retryLink: () => Promise<void>;
   readonly signOut: () => Promise<boolean>;
   readonly signOutClient: () => Promise<boolean>;
-  readonly revokeDeviceSignIn: (signInId: string) => Promise<ClerkSessionRevocationResult>;
   readonly updatePreferences: (patch: {
     publish?: boolean;
     holdWebhooks?: boolean;
@@ -226,7 +220,6 @@ const SharingAccountContext = createContext<SharingAccount>({
   retryLink: async () => {},
   signOut: async () => false,
   signOutClient: async () => false,
-  revokeDeviceSignIn: async () => "failed",
   updatePreferences: async () => {},
   remoteControlOn: false,
   upgradeTurnOnEligible: false,
@@ -643,13 +636,6 @@ function ConfiguredSharingAccount({
   const signOut = () => endAccount(true);
   const signOutClient = () => endAccount(false);
 
-  const revokeDeviceSignIn: SharingAccount["revokeDeviceSignIn"] = (targetSignInId) =>
-    revokeClerkSignInSession({
-      clerk: clerk as unknown as ClerkLikeForSignOut,
-      signedIn: Boolean(isSignedIn),
-      targetSignInId,
-    });
-
   const turnOffRelay = useAtomCommand(turnOffRemoteControlAtom, { reportFailure: false });
   const syncRemote = useAtomCommand(syncRemoteControlAtom, { reportFailure: false });
   const refreshRelayEnvironments = useAtomCommand(relayEnvironmentDiscovery.refreshAfterMutation, {
@@ -899,7 +885,6 @@ function ConfiguredSharingAccount({
         retryLink,
         signOut,
         signOutClient,
-        revokeDeviceSignIn,
         updatePreferences,
       }}
     >

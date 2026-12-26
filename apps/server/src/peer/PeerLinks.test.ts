@@ -196,6 +196,31 @@ it.effect("links with a pairing code, and the peer holds its agents to the limit
       });
       yield* a.links.link({ url: b.url, pairingCode: replacement.credential, access: "read-only" });
       expect(yield* linkedSessions(b)).toHaveLength(2);
+      // bottega: A sign-out must retire this grant even while a previous one is pending.
+      const current = (yield* linkedSessions(b)).find((s) => s.sessionId !== oldSession)!.sessionId;
+      yield* a.sql`UPDATE peer_environment_links SET urls_json = ${JSON.stringify([other.url])}`;
+      const signOut = { userId: "owner", version: 1 };
+      expect(
+        yield* a.links.retireForSignOut(signOut, {
+          environmentId: box.environmentId,
+          applied: Effect.void,
+        }),
+      ).toBe(false);
+      expect(Option.isNone(yield* a.links.get(box.environmentId))).toBe(true);
+      expect((yield* a.links.pendingRevocations).map((s) => s.sessionId)).toContain(current);
+      const newer = yield* b.auth.issuePairingCredential({
+        access: "read-only",
+        purpose: "peer-link",
+      });
+      yield* a.links.link({ url: b.url, pairingCode: newer.credential, access: "read-only" });
+      // The original address answers as the correct host again. No management client is open.
+      yield* a.sql`UPDATE bottega_sign_out_delegations SET urls_json = ${JSON.stringify([b.url])} WHERE session_id = ${current}`;
+      expect(yield* a.links.retireForSignOut(signOut)).toBe(true);
+      expect(yield* a.links.retireForSignOut(signOut)).toBe(true);
+      expect((yield* linkedSessions(b)).map((s) => s.sessionId)).not.toContain(current);
+      expect(yield* a.links.pendingRevocations).toEqual([
+        { environmentId: box.environmentId, sessionId: oldSession },
+      ]);
       const ref = { environmentId: laptop.environmentId, sessionId: oldSession };
       expect(
         yield* revokeRetiredPeerSession(b.auth, { ...ref, environmentId: box.environmentId }),

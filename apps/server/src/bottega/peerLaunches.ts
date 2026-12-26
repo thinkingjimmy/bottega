@@ -70,6 +70,10 @@ const storageFailure = () =>
     code: "orchestration_error",
     message: "Could not read or save the original delegation request. Do not start it again.",
   });
+const notVisible = new OrchestratorMcpFailure({
+  code: "orchestration_error",
+  message: "The original task is not visible yet.",
+});
 const unavailable = new OrchestratorMcpFailure({
   code: "orchestration_error",
   message:
@@ -130,6 +134,8 @@ export const makePeerLaunches = Effect.fn("PeerLaunches.make")(function* (
       clientRequestId: intent.clientRequestId,
       limit: 2,
     });
+    // A read can beat the commit of the thread or its first run. Only retry an empty result.
+    if (list.total === 0 && list.threads.length === 0) return yield* notVisible;
     const [match] = list.threads;
     if (
       list.total !== 1 ||
@@ -147,7 +153,6 @@ export const makePeerLaunches = Effect.fn("PeerLaunches.make")(function* (
     });
     const run = read.recentRuns.find((run) => run.ordinal === 1);
     if (
-      !run ||
       read.thread.threadId !== match.threadId ||
       read.thread.projectId !== intent.projectId ||
       read.thread.delegatedFrom?.threadId !== intent.parentThreadId ||
@@ -155,6 +160,7 @@ export const makePeerLaunches = Effect.fn("PeerLaunches.make")(function* (
     ) {
       return yield* unavailable;
     }
+    if (!run) return yield* notVisible;
     return yield* bind(intent, {
       threadId: match.threadId,
       runId: run.runId,

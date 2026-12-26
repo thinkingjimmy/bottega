@@ -11,6 +11,7 @@ import type {
 // bottega: Atomic Connect device sign-out and peer-link session revocation contracts.
 import type {
   ConnectNoticeRequest,
+  DisconnectDeviceNotice,
   AuthRevokePeerLinkSessionsInput,
   AuthSignOutConnectDeviceInput,
 } from "@t3tools/contracts/bottega";
@@ -167,6 +168,20 @@ export function createAuthEnvironmentAtoms<R, E>(
           timeoutMs: ACCESS_REQUEST_TIMEOUT_MS,
           request: ({ client, headers }) =>
             client.approveConnectDevice({ headers, payload: input }),
+        }),
+    }),
+    // bottega: A sign-in warning applies only to the original Connect grant.
+    disconnectDeviceNotice: createEnvironmentCommand(runtime, {
+      label: "environment-data:server:disconnect-device-notice",
+      execute: (input: DisconnectDeviceNotice) =>
+        executeConnectedEnvironmentHttpRequest({
+          group: "auth",
+          method: "POST",
+          url: (urls) => urls.disconnectDeviceNotice(),
+          requestInit: { redirect: "error" },
+          timeoutMs: ACCESS_REQUEST_TIMEOUT_MS,
+          request: ({ client, headers }) =>
+            client.disconnectDeviceNotice({ headers, payload: input }),
         }),
     }),
     revokeConnectDevice: createEnvironmentCommand(runtime, {

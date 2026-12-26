@@ -8764,6 +8764,7 @@
     },
     ", um einen Wert aus den Variablen der Umgebung zu lesen, statt ihn hier zu speichern."
   ],
+  "51092a3346a16427": "Gerät bestätigt",
   "510fc278326d3020": [
     "Diese App, ",
     [
@@ -17753,6 +17754,7 @@
   "a5f87c8cf33a6fcb": "Kein Mikrofon gefunden.",
   "a5f88f29cfa6eec8": "Wähle zuerst eine Umgebung.",
   "a6072bb1dca50fe8": "Android-Emulator",
+  "a61442e60dd8eed3": [["device"], " hat sich bei ", ["computer"], " angemeldet"],
   "a615ef88ebb1a9d0": "Inaktivität erledigt keine Threads mit Pull Request. Mergen und Schließen schon.",
   "a6163bffd6001d73": "1Password-Anbieter hinzufügen",
   "a61a3b4dd5176a9b": ["Öffne Bottega auf ", ["host"], " oder starte es neu."],

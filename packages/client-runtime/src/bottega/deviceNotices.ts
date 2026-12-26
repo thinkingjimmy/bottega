@@ -32,6 +32,7 @@ export interface DeviceNoticeEntry {
   readonly thumbprint: string;
   readonly occurredAt: number;
   readonly canConfirm: boolean;
+  readonly confirmed: boolean;
   readonly lightGroup: string | null;
 }
 
@@ -51,10 +52,10 @@ interface Snapshot {
   readonly history: readonly DeviceNoticeEntry[];
 }
 
-export function deviceNoticeText(entry: DeviceNoticeEntry, m: M) {
+export function deviceNoticeText(entry: DeviceNoticeEntry, m: M, locale: string | undefined) {
   const device = entry.device ?? m(msg("Unknown device"));
   const computer = entry.computer;
-  const time = new Intl.DateTimeFormat(undefined, {
+  const time = new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(entry.occurredAt);
@@ -64,6 +65,8 @@ export function deviceNoticeText(entry: DeviceNoticeEntry, m: M) {
       : m(msg`New device signed in to ${{ computer }}`),
     time,
     detail: `${device} · ${time}`,
+    signIn: m(msg`${{ device }} signed in to ${{ computer }}`),
+    confirmed: m(msg("Device confirmed")),
     view: m(msg("View devices")),
     disconnect: m(msg("Disconnect")),
     disconnectQuestion: m(msg`Disconnect ${{ device }} from ${{ computer }}?`),
@@ -77,8 +80,9 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
   const listeners = new Set<() => void>();
   const hosts = new Map<EnvironmentId, ReadonlyArray<RecordState>>();
   const versions = new Map<EnvironmentId, symbol>();
+  const confirmations = new Map<string, Promise<boolean>>();
   // Local dismissals survive a transport change. Never mark a remote event read on a timer.
-  const dismissed = new Map<string, { expires: number; lightOnly: boolean }>();
+  const dismissed = new Map<string, { expires: number; lightOnly: boolean; confirmed?: true }>();
   let snapshot: Snapshot = { pending: [], history: [] };
 
   function publish() {
@@ -145,6 +149,11 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
             ? await command({ eventId, action: "inspect" }).catch(() => null)
             : null;
         const result = reply?.eventId === eventId ? reply : null;
+        // A read receipt alone never means the user confirmed this device.
+        const confirmed =
+          result?.confirmed === true ||
+          result?.status === "recognized" ||
+          dismissed.get(key)?.confirmed === true;
         return {
           entry: {
             key,
@@ -154,8 +163,11 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
             occurredAt,
             computer: host.label,
             device: client?.label ?? client?.browser ?? client?.os,
+            confirmed,
             canConfirm:
-              !!result?.canConfirm && (result.status === "unread" || result.status === "read"),
+              !confirmed &&
+              !!result?.canConfirm &&
+              (result.status === "unread" || result.status === "read"),
             lightGroup:
               result?.status === "recognized" && !notice?.reauthorized
                 ? JSON.stringify([thumbprint, login])
@@ -197,7 +209,7 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
     );
   }
 
-  async function confirm(entry: DeviceNoticeEntry) {
+  async function confirmOnce(entry: DeviceNoticeEntry) {
     const row = current(entry);
     if (!row?.sync || !row.entry.canConfirm || !entry.eventId) return false;
     const reply = await row.sync({ eventId: entry.eventId, action: "confirm" }).catch(() => null);
@@ -205,17 +217,20 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
       return false;
     hosts.set(
       entry.environmentId,
-      hosts
-        .get(entry.environmentId)!
-        .map((record) =>
-          record.entry.key === entry.key
-            ? { ...record, read: true, entry: { ...record.entry, canConfirm: false } }
-            : record,
-        ),
+      hosts.get(entry.environmentId)!.map((record) =>
+        record.entry.key === entry.key
+          ? {
+              ...record,
+              read: true,
+              entry: { ...record.entry, confirmed: true, canConfirm: false },
+            }
+          : record,
+      ),
     );
     dismissed.set(entry.key, {
       expires: DateTime.nowUnsafe().epochMilliseconds + CONNECT_NOTICE_LIFETIME_MS,
       lightOnly: false,
+      confirmed: true,
     });
     publish();
     return true;
@@ -226,7 +241,13 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
     remove,
     read,
     hide,
-    confirm,
+    confirm(entry: DeviceNoticeEntry) {
+      const active = confirmations.get(entry.key);
+      if (active) return active;
+      const result = confirmOnce(entry).finally(() => confirmations.delete(entry.key));
+      confirmations.set(entry.key, result);
+      return result;
+    },
     getSnapshot: () => snapshot,
     subscribe(listener: () => void) {
       listeners.add(listener);

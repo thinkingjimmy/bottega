@@ -61,7 +61,6 @@ const accountMock = vi.hoisted(() => ({
   retryLink: vi.fn(async () => {}),
   signOut: vi.fn(async () => true),
   signOutClient: vi.fn(async () => true),
-  revokeDeviceSignIn: vi.fn(async () => "revoked" as const),
   remoteControlOn: true,
   remoteControlPending: null,
   remoteControlBusy: false,
