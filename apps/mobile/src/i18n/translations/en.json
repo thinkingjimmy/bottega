@@ -1,7 +1,6 @@
 {
   "000365af57580164": "Confusing",
   "0005f84fbe9fb06b": "Check this device’s internet connection and try again.",
-  "0010bd4bf34e2db8": "Prioritize threads that need attention or are active.",
   "0014ce0aaf1bd68a": "Read-only",
   "0014fd338f658c7e": "Quit the browser first so its cookie database can be read.",
   "0019e97b2f3494a0": "Turn on",
@@ -164,6 +163,7 @@
   "0271e6dad3cf4bac": "Choose an option in the preview browser",
   "027d07300132b7bb": "Close device preview",
   "027f403ccd41459f": "Open VSX search is unavailable right now.",
+  "02885289aba67b14": "Customize sidebar",
   "0288c52240119494": [
     [
       "count",
@@ -372,6 +372,7 @@
   "064af21492c230de": "Could not send your answer. Try again.",
   "064fe3bf831fc9ef": "Choose a project in this environment.",
   "0660957f179fffed": "Sign in to your Bottega account on your computers and this phone. They connect automatically.",
+  "0667e8b9c58c3e75": "Custom template",
   "0670e7f30dbecd48": "Awaiting device approval",
   "06714781700eb884": "Viewing terminal output.",
   "067782c1b7be5387": "On Windows and Linux, prepares a new thread’s worktree while you type. If you don’t send, it’s deleted after five minutes. On a Mac, clones new worktrees from a cached checkout, which is deleted when you turn this off.",
@@ -550,6 +551,7 @@
     ]
   ],
   "09b131a81b2a523b": "Couldn’t start signing in with OpenRouter. Try again.",
+  "09b2f1e5ca7be60b": "Move to second line",
   "09babaefe414c995": [["tokens"], " per active hour"],
   "09c38219cc596953": "Expands the settled threads.",
   "09c824c2dfe2fb8c": "Notifications",
@@ -600,6 +602,7 @@
   ],
   "0aaacacbdaf78ecb": "Message content",
   "0ab0a23e9ef2d537": "Failed command",
+  "0abafcfd0be61495": "Available fields",
   "0ace4a65809cf492": "Copy model reference",
   "0ad4b4b2e27c9320": "Ignore",
   "0ad6e26fba455611": "Changed files",
@@ -662,6 +665,7 @@
     ["host"],
     " did not accept this device's sign-in. Retry, or sign out of Bottega Connect and sign in again."
   ],
+  "0bad451d605632bb": "Keep empty rows",
   "0bb229440fb631b5": "New task",
   "0bb31efa69b62247": "View environment",
   "0bb45e49433354bd": "That message already started, so the edit was discarded.",
@@ -698,6 +702,7 @@
   "0c2070457f10893f": "Clear color",
   "0c29d9cc83d6b7a4": "Could not save maintainer access",
   "0c2ec130fcde3ee4": [["host"], " sent an incompatible server configuration."],
+  "0c3e875fc98cddf8": ["Add to ", ["line"]],
   "0c4be7438a3bdded": "Features here can change or go away in any update.",
   "0c517694a24c30e2": [
     "Move \"",
@@ -915,6 +920,7 @@
   "107ecf1f9bdfde1f": "Untitled Slides",
   "107ff5d9c23c6c12": "Pin",
   "108311e9b0020267": "Table description",
+  "108846349febfcc8": "Thread template",
   "108fa6b54798773b": "Labels",
   "10970e64555d9978": "Issue state",
   "10a08bee0ec77b65": "Timed out renewing the environment credential.",
@@ -1102,6 +1108,7 @@
   "146f0153eea600a0": "Project name",
   "1471c1a627424816": "Timed out",
   "14818869352bed1b": "Voice transcription could not prepare this language.",
+  "14860e8cd952d1ca": "Move left",
   "1492ec5f1b946150": "The branch could not be checked out.",
   "14986f11a9551b0d": [
     [
@@ -1299,6 +1306,7 @@
   "178bd873eaeb52d1": "On",
   "179f379d4573d10f": "e.g. dsh",
   "17aa68259c0c3649": ["Assignee: ", ["name"], "…"],
+  "17aebb32a3a6e8a3": "Rings",
   "17b09eb2eeb5b554": "Could not store the DPoP proof key.",
   "17b6d4a362afabc4": "Refresh files",
   "17b859921fce5ab1": "Newest created",
@@ -1413,6 +1421,7 @@
     ],
     ")"
   ],
+  "195f45e34fcbb18e": "Icon only",
   "1968340fef77df87": "Resolved",
   "1970dd579f8318a4": "Processed tokens",
   "1979bbf40d54e473": [
@@ -1987,7 +1996,6 @@
   "20bcb51b72f81d18": "Load anyway",
   "20c5f881388e0d08": "Couldn't finish enabling notifications",
   "20de429f218cecde": [["name"], " is overloaded"],
-  "20ea7b633c5e4ed0": "Group threads under collapsible repository folders.",
   "20f346f2c784002c": [
     [
       "count",
@@ -2461,6 +2469,7 @@
   "28b1dbe7f0bc5e45": [["names"], " reacted with hooray emoji"],
   "28b61d66af6934a2": "Cache read",
   "28c0be74dd5fad3b": "Refresh archived threads",
+  "28c9236751e4e88b": "Footer usage display",
   "28d866b8956ddc46": "Record voice note",
   "28ea3e1a9f9cf7ad": ["List item ", ["n"]],
   "28ebfbaba918eec2": "Commits",
@@ -3270,6 +3279,7 @@
   "368847897cf93ad9": "Completed",
   "36973a02c5e26359": "Triangle",
   "369d06ab8037283f": "Applies to the route marked In use. Other routes may have different permissions and have not been checked.",
+  "36cd52df020745e5": "Third line",
   "36dae310b3c1b364": "Available after the first message",
   "36e611becc48c0fc": "No project scripts",
   "36e77667a9ed5c1a": "Purple",
@@ -3982,6 +3992,7 @@
   "40dd065b753f5977": "Running a monitor",
   "40f2237f3d34185f": "Sign-in refused",
   "40f7506e56195e4a": "Filter usage",
+  "410063bc7b926619": "Icon and name",
   "410d2dafa1c24692": [["hours"], "h"],
   "411673bbcb749b26": "Use your computer from your phone",
   "411bf27e77bb1da2": "Original table",
@@ -4696,6 +4707,7 @@
       }
     ]
   ],
+  "4dd01079f4a2aa79": "Second line",
   "4dd0ee6dfdf759be": "Switch model",
   "4dd1e2dd1d52ded5": "Update environment preferences",
   "4dea9f4f2a3499b3": "pull requests",
@@ -4846,6 +4858,7 @@
   "5154426f23880dcf": "The prompt opens in a new task once the clone starts.",
   "515cd49a93147b17": "This device could not sign the pairing request.",
   "516b62bc2668a2d5": "Attachment",
+  "516eb60eb4ddb825": "Button",
   "517b443f80c8d58e": "e.g. 300000",
   "518061becee8887f": [["names"], " online"],
   "5190febb53736f24": "Could not open the share sheet. Try again.",
@@ -6125,6 +6138,7 @@
   "688280f8a1e75025": "Turn off",
   "688481c7d3782a33": "New worktree",
   "689e6589f69aad05": "Source",
+  "68a4c492229c25be": "Wrap to two lines",
   "68a6002c522ab033": ["Read file +", ["count"], " more"],
   "68b5e425be0a1475": "Align QR code inside frame",
   "68bbd009a6d1b2d9": "Stopped",
@@ -6138,7 +6152,6 @@
   "68e178d0ad5e4929": "Arrow",
   "68ef4fc97532f710": "Access token",
   "6901db8a1b6452ad": "No creations yet",
-  "69026729d113c6c1": "Choose how your sidebar organizes work",
   "6903fa29c0537efd": "Turn diffs and worktree changes",
   "6909eae3bc22aad7": "The bound thread no longer exists.",
   "6914a3bab90407f8": "Delete the word timing model",
@@ -6199,6 +6212,7 @@
   "69b9a667f6add019": ["Reference in ", ["source"]],
   "69ba1deb3531b2fc": "Flows as journey · Single screen as 3 options",
   "69cb2e4ce24a942c": "Clone a repository",
+  "69d0ec132b268d5f": "Inbox · Working group",
   "69d9229628160937": ["It's no longer on your ", ["connect"], " account."],
   "69da2e5010a95425": "Agent work in progress",
   "69e056c1f2bc31d0": [
@@ -6679,6 +6693,7 @@
   "6f912b1f808787d4": ["Pin ", ["name"]],
   "6f9212ed860d178f": "Done",
   "6f9afd26b0a99540": "Choose machine…",
+  "6fb28e49fe90ad58": "First line",
   "6fc1033f8bf7f4ed": "Interval",
   "6fc38d4f0413a5d5": "Too many machines are waiting for this address.",
   "6fd2a4b4beb6fdc4": "Task enabled",
@@ -7255,6 +7270,7 @@
   ],
   "7994d267536a0f7b": "Indigo",
   "7998b80e7bd5c098": [["host"], " sent a server configuration update this client could not read."],
+  "79afcc67ee38350f": "Move to third line",
   "79b0864aa8274031": "Run",
   "79b7c6cb7b5ba6e9": "3 Options",
   "79b89bde5872dc29": "Sign in to Bottega Connect before adding or rejecting a machine.",
@@ -7669,6 +7685,7 @@
     ]
   ],
   "7ff599ce2f4147af": "Branches & worktrees",
+  "7ff6387be9bf04cc": "Projects",
   "7fff1526d95995cd": "Workflows",
   "8000324897b0612e": "Archived thread",
   "80015361e96c9fa9": "System",
@@ -7852,6 +7869,7 @@
       }
     ]
   ],
+  "83690272e2be1308": "Last user message",
   "836ff8e009873126": [
     "Open Bottega on your computer and sign in with ",
     ["email"],
@@ -8493,6 +8511,7 @@
       }
     ]
   ],
+  "8ca9a3aff517d46a": "Inbox · One list",
   "8cab6609659bf27c": "Line",
   "8cbbdf9a8cdcc82d": ["Move \"", ["project"], "\" from ", ["source"], " to another computer"],
   "8cc1d73008c7f0e3": "No providers reported on this server.",
@@ -9122,6 +9141,7 @@
     ]
   ],
   "9479ceecc8aea646": "Plain HTTP to another machine; Bottega won't send it a sign-in. Bottega still holds its sign-in.",
+  "94862df57a5e0707": "Auto-collapse",
   "94a0ee4100b8c7f5": ["Reinstall ", ["name"]],
   "94a3b12ed12fc440": "The thread could not be snoozed.",
   "94a98eaedcb11fe4": "The server could not prepare it.",
@@ -10302,6 +10322,7 @@
   "a3a757da09429992": "Background work",
   "a3b693fb7ca3174e": "Additional CLI arguments passed on session start.",
   "a3bf0c85c10be78d": "Side chats cannot start side chats.",
+  "a3c87e72d86eaeb4": "Merge the same repository across environments",
   "a3e949bb6bbee693": "Reconnect in Connect settings on your computer to check whether the move finished. Editing stays read-only here.",
   "a3ecf9b201227aaa": "Could not paste context",
   "a3edb5a4f8bb2dce": "Dismiss voice input error",
@@ -10358,6 +10379,7 @@
   "a4a5a4c55a65e00d": ["Actions for queued message ", ["number"]],
   "a4a6198c6841fb28": "Saving task",
   "a4af3e331ce6b0f1": "Diff output hit the server size cap. Showing the available excerpt.",
+  "a4b0f4fdf6f89d6a": "Standard",
   "a4b4399b75cd2179": "Show your last message at the top with the reply below it, instead of jumping to the end.",
   "a4b5b7841fdcc45a": [
     [
@@ -10429,6 +10451,7 @@
   "a59eafca0640e3af": "Action required",
   "a5aed25e08158177": "Folder default",
   "a5bbe09b0c89d86c": "Coalescing runs the latest payload when the window from the first delivery closes. Empty keys run normally.",
+  "a5c1aee697204304": "Created at",
   "a5c40a364c408a84": "Some act on your threads and machines, so expect rough edges.",
   "a5c7dbc7c3a4452d": "It tries again by itself, or resume it now.",
   "a5d0450a81e31cfa": "Paste the secret",
@@ -10511,6 +10534,7 @@
   "a79c4de5be78c27b": ["Old line ", ["line"]],
   "a7a253c5faa4cd0d": "Set up this provider on web or desktop, or select another model.",
   "a7a3022236f4b184": "No records yet",
+  "a7a73f7a39f6790a": "One line",
   "a7a9ea62d26dafec": ["Request review from ", ["login"], " team"],
   "a7ae4d73f8f95762": ["Relay could not reach the environment endpoint (", ["reason"], ")."],
   "a7b5526677a20ae6": "Run in",
@@ -10962,6 +10986,7 @@
       }
     ]
   ],
+  "b023989457e9ddcb": "Tap to add to the second line",
   "b02a974c5fade816": "No activity",
   "b02ad7ba26736263": "Hide unavailable providers",
   "b02b6e9e7a51aa97": "Wednesday",
@@ -11157,8 +11182,10 @@
     "."
   ],
   "b35682794f0edef1": "Connections",
+  "b35f3e01cce70c76": "Reset",
   "b36c9a25b2565d47": "Checked out in another worktree",
   "b36dbdd5a03a16ad": "Wait for shared content to finish importing.",
+  "b37ce41edd72b91c": "Terminals",
   "b380e2b9067dce82": "Delete",
   "b39cfcc77695cca9": "Or enter it",
   "b3aad2dbbbd74823": "Could not send guest message",
@@ -11979,6 +12006,7 @@
   "c1899370994a56c8": "Provider",
   "c191069dded46bcc": "This environment is disconnected. Reconnect before saving.",
   "c19358bac32e58e8": "This connection cannot control this task. You can still edit your draft.",
+  "c1ad7ceaf68ebad5": "Project order",
   "c1b092ee7c07bdf9": "Feedback for the Bottega team",
   "c1b3a8d67bf48697": "Ask the agent first",
   "c1b814a739c4b5a3": "Import CSV",
@@ -12087,6 +12115,7 @@
     ". Choose a table below."
   ],
   "c37bed0bc91263e4": "Ongoing activity unavailable",
+  "c37f52d84a975050": "Compact",
   "c37f986818531665": "Edit pending message",
   "c39262527ef4b7a0": "Agent handoff & delegation",
   "c3a48b9bbe9004ae": "Show usage consumed",
@@ -12524,6 +12553,7 @@
   "cae1a7e34f4bb4f7": "Hidden from project pickers. Threads and files are kept.",
   "cae547f9f04e2b93": "Theme variants may only be named \"light\" or \"dark\".",
   "cae675e4fe1f0bae": ["resets in ", ["duration"]],
+  "cae86b3405257efd": "Tap to add to the first line",
   "caf3f25b645c4205": "Goal complete",
   "caf735e5a127b2cf": "Remove key from environment",
   "caf9568007bac953": "Built-in presets",
@@ -12717,6 +12747,7 @@
   "ce40c21be0818962": "Copies the trace ID",
   "ce4909f67777a0e7": ["Ask an administrator to add an ", ["provider"], " key"],
   "ce4c1599719b5fd0": "Word wrap",
+  "ce530f7991eb62ea": ["Reset ", ["setting"]],
   "ce56f2b3158d3b23": "Initialize nested submodules too.",
   "ce60d0ef054940d7": "webhook",
   "ce7cbc4e256df670": "Server and provider updates",
@@ -13217,6 +13248,7 @@
       "t": "s"
     }
   },
+  "d6018ca70eb31354": "Thread organization",
   "d6064ab3de2ceb9b": "Forget this send attempt?",
   "d614e1263207ab30": [
     [
@@ -13230,6 +13262,7 @@
   ],
   "d640091c26cf252c": "Video",
   "d64574fcebe834ee": "Open in streamed browser",
+  "d64990ce096df08c": "Empty rows",
   "d64a2cf94652f43f": "Could not end its account session.",
   "d64bcf904bf52374": [["location"], " is not in the loaded diff."],
   "d6515e16e908a762": "Take Photo or Video",
@@ -13619,6 +13652,7 @@
   "db44555e00604086": ["Working for ", ["duration"]],
   "db4b483af318c526": "Could not list relay-managed environments.",
   "db50d2b507e02eee": "The environment endpoint could not be found.",
+  "db538e2eba4af9d6": "Dev",
   "db5c97ba37b447fc": "View relay",
   "db6a463e0ab588d4": ["Extracting ", ["name"], "."],
   "db6e935f737ae3c0": "Messages, labels, and headings scale with this size.",
@@ -14441,6 +14475,7 @@
   "e75032bff0f9f3e0": "Reference an issue or change request",
   "e7588632064e0364": "Copied",
   "e76a38e390ab5ba8": "ended",
+  "e76cb447b12276ee": "Minimal",
   "e78afb5ccd46a499": ["The Bottega ", ["version"], " update failed."],
   "e79a1499ca2576eb": [
     "“",
@@ -14562,6 +14597,7 @@
       }
     ]
   ],
+  "e8fce7cec063dc33": "Custom",
   "e904762129dd1de6": ["Use ", ["max"], " characters or fewer."],
   "e90eb1e1e6dc6210": "Assigned to you",
   "e91952ce5869d80c": "now",
@@ -15631,6 +15667,7 @@
       }
     ]
   ],
+  "fbc341e39acdf999": "Move to first line",
   "fbc4eeaff3065c7c": "Danger",
   "fbd8f6c6e68baa18": "The environment was removed.",
   "fbe5b2ed4be9d1cc": "Hide device controls",
@@ -15693,6 +15730,7 @@
     ]
   ],
   "fd38019cf679151f": ["Remote control is off on ", ["computer"]],
+  "fd3cae74f96bbb15": "Move right",
   "fd4cf8bc86326db3": ["Can’t confirm where \"", ["project"], "\" is"],
   "fd51645cde0e6cce": "working section",
   "fd51ab16d2e59566": "commands edits searches",
@@ -15845,6 +15883,7 @@
   "ff043b6f11a3c75e": "This file is too large to preview.",
   "ff10e831e3611536": "fast worktree checkout",
   "ff14af278ec777a8": ["Dismiss message from ", ["guestName"]],
+  "ff18c3652dcc6ab1": "Tap to add to the third line",
   "ff2021d221bfa4f0": "Open",
   "ff4857d648aecb3d": "Connect",
   "ff4b7df4c8768bb9": [["names"], " reacted with thumbs up emoji"],

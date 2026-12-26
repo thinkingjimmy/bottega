@@ -154,6 +154,8 @@ describe("adopting both defaults together", () => {
       // A failed save is retried on the next config push.
       await serverSets(["2026-11-29T10:00:00.000Z", agentLayout]);
       expect(client.settings).toEqual({
+        // bottega: A new agent template also replaces the saved folder profile.
+        sidebarRowProfiles: {},
         sidebarRowLayout: agentLayout,
         sidebarRowLayoutSetAt: "2026-11-29T10:00:00.000Z",
       });

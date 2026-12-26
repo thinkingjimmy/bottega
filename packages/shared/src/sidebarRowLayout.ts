@@ -116,15 +116,15 @@ export function sidebarRowLayoutProblem(layout: StoredSidebarRowLayout): string 
     : null;
 }
 
-// bottega: Bottega mobile keeps fixed thread rows and has no Settings -> Thread rows screen.
+// bottega: Local edits stay on one device, while newer server layouts replace both templates.
 /** What an agent needs to arrange sidebar thread rows. `t3_theme_read` returns it. */
 export const SIDEBAR_ROW_LAYOUT_GUIDE = [
-  "Sidebar rows: `sidebarRowLayout` arranges each thread row in the web and desktop sidebar (not mobile). `t3_theme_read` returns the layout last set here, or the stock layout; a device's own edits may differ.",
+  "`sidebarRowLayout` arranges thread rows on web, desktop and mobile. `t3_theme_read` returns the last layout set here or the stock layout. It cannot read local edits.",
   `Lines: top, middle, bottom, and hidden. List each line's items left to right. Items: ${SIDEBAR_ROW_ITEM_IDS.join(", ")}.`,
   "Place every item once, except spacer, which may repeat and fills free space. The title cannot be hidden.",
   'Forms: write "id:form". environment and branch take wide (icon and name) or compact (icon only). title takes truncate (one line) or wrap.',
   '`keep: ["middle", "bottom"]` gives every row the same height. Without it, a line with nothing to show for a thread folds away.',
-  "`agents` is the provider's logo. `time` shows how long ago a thread was active, or its status such as Working.",
-  "Each web and desktop client applies a set once; a later change in that client's Settings wins. `{}` sets the stock layout.",
-  "A set replaces the rows on every web and desktop client, including an arrangement the user made in Settings, which no tool can read. If they arranged rows themselves, or want one device only, set nothing: send them to Settings → Appearance.",
+  "`agents` is the provider's logo. Mobile omits `terminals`. Hiding `time` hides idle timestamps. Active statuses remain visible.",
+  "Each client applies a newer server layout once. It replaces both inbox and project templates, including saved custom layouts. `{}` restores each client's defaults. Later changes in Settings stay on that device.",
+  "If the user wants to preserve their arrangement or change only one device, do not set a layout. Direct them to Settings → Appearance → Customize sidebar.",
 ].join("\n");

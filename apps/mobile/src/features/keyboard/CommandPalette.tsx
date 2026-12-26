@@ -361,7 +361,11 @@ export function CommandPalette(props: {
           "colors",
           "dark",
           "light",
-          gt`Choose how your sidebar organizes work`,
+          // bottega: Sidebar preferences now live under one Appearance entry.
+          gt`Customize sidebar`,
+          gt`Thread template`,
+          gt`Empty rows`,
+          gt`Thread organization`,
           gt`Inbox first`,
           gt`Project folders`,
         ],

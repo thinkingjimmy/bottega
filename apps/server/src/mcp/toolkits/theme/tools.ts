@@ -54,9 +54,9 @@ const ThemeReadTool = Tool.make("t3_theme_read", {
 
 const ThemeSetTool = Tool.make("t3_theme_set", {
   ...shared,
-  // bottega: Bottega mobile keeps fixed thread rows, so sidebarRowLayout scopes to web and desktop.
+  // bottega: Layout updates reach every connected client, unlike a desktop theme change.
   description:
-    "Restyle Bottega itself, only when the user asks. With `theme`, publish it as `themeId` (same id updates it) and switch this server's web app and this machine's desktop app to it, not remote desktop apps. Without `theme`, switch to a built-in or published `themeId`. `appearance` sets light, dark, or system mode. `sidebarRowLayout` arranges thread rows in the web and desktop sidebar; see `t3_theme_read`'s guide. Live full-access or default caller thread only.",
+    "Restyle Bottega itself, only when the user asks. With `theme`, publish it as `themeId` (same id updates it) and switch this server's web app and this machine's desktop app to it, not remote desktop apps. Without `theme`, switch to a built-in or published `themeId`. `appearance` sets light, dark, or system mode. A newer `sidebarRowLayout` replaces inbox and project templates on web, desktop and mobile. Later edits in Settings stay on that device. Read the `t3_theme_read` guide first. Live full-access or default caller thread only.",
   parameters: Schema.Struct({
     themeId: Schema.optionalKey(EnvironmentThemeId),
     theme: Schema.optionalKey(EnvironmentThemeFile),

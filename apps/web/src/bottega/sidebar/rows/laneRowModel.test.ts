@@ -60,7 +60,7 @@ describe("resolveLaneRowLines", () => {
     expect(withPr.lines.middle?.map((token) => token.id)).toEqual(["spacer", "pullRequest"]);
   });
 
-  it("keeps a title-line spacer before agents folded up from an otherwise empty bottom line, and drops it when agents has no content", () => {
+  it("keeps the provider on the configured detail line and folds it only when empty", () => {
     const layout = resolveSidebarRowLayout({
       top: ["projectIcon", "title", "spacer", "time"],
       middle: [],
@@ -82,8 +82,8 @@ describe("resolveLaneRowLines", () => {
       (token) => token.id === "agents" || token.id === "spacer",
     );
 
-    expect(withAgents.lines.bottom).toBeNull();
-    expect(withAgents.lines.middle?.map((token) => token.id)).toEqual(["spacer", "agents"]);
+    expect(withAgents.lines.bottom?.map((t) => t.id)).toContain("agents");
+    expect(withAgents.lines.middle?.map((token) => token.id)).toEqual([]);
 
     const withoutAgents = resolveLaneRowLines(
       layout,
@@ -94,7 +94,7 @@ describe("resolveLaneRowLines", () => {
     expect(withoutAgents.lines.middle?.map((token) => token.id)).toEqual([]);
   });
 
-  it("removes the corner slot time before trimming trailing spacers on cards and keeps intentional blank lines", () => {
+  it("removes the corner status and folds spacer-only rows even when keeping missing fields", () => {
     const blankMiddleLayout = resolveSidebarRowLayout({
       top: ["projectIcon", "title", "spacer", "time"],
       middle: ["spacer"],
@@ -124,7 +124,7 @@ describe("resolveLaneRowLines", () => {
 
     expect(resolved.lines.top?.map((token) => token.id)).toEqual(["projectIcon", "title"]);
     expect(resolved.slotTime?.id).toBe("time");
-    expect(resolved.lines.middle?.map((token) => token.id)).toEqual(["spacer"]);
+    expect(resolved.lines.middle).toBeNull();
     expect(resolved.lines.bottom?.map((token) => token.id)).toEqual(["environment"]);
   });
 });

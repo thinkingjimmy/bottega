@@ -63,7 +63,14 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`agent activity`,
   ],
   SettingsAppearance: [
-    msg("Choose how your sidebar organizes work"),
+    // bottega: Link sidebar organization, templates and empty lines to Appearance.
+    msg({ context: "settings search keyword" })`sidebar`,
+    msg({ context: "settings search keyword" })`working section`,
+    msg("Customize sidebar"),
+    msg("Thread organization"),
+    msg("Thread template"),
+    msg("Empty rows"),
+    msg("Inbox · Working group"),
     msg("Inbox first"),
     msg("Project folders"),
     // bottega: Surface inline thread swipe action settings under Appearance search.
@@ -183,8 +190,6 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`english`,
     ...languageSearchTerms(SUPPORTED_LOCALES),
     msg({ context: "settings search keyword" })`organization`,
-    msg({ context: "settings search keyword" })`sidebar`,
-    msg({ context: "settings search keyword" })`working section`,
     msg({ context: "settings search keyword" })`new threads`,
     msg({ context: "settings search keyword" })`last project`,
     // bottega: Notifications live inside General after New threads.

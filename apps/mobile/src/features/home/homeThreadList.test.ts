@@ -7,6 +7,8 @@ import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { describe, expect, it } from "vite-plus/test";
 
 import { buildHomeProjectScopes } from "./homeThreadList";
+// bottega: Project pickers must reflect the sort setting used on Home.
+import { homeProjectGroupOrder } from "@t3tools/client-runtime/state/home-project-scopes";
 import { makeThreadShellFixture } from "../../test-fixtures";
 // bottega: The home list and sidebar share the same computer subtitle.
 import { threadRowEnvironmentLabel } from "../apps/workspace/threadRowEnvironmentLabel";
@@ -19,6 +21,11 @@ it("identifies a thread's computer on iOS even with a single saved environment",
   expect(threadRowEnvironmentLabel("ios", connections, laptop)).toBe("Laptop");
   expect(threadRowEnvironmentLabel("ios", connections, desktop)).toBeNull();
   expect(threadRowEnvironmentLabel("android", connections, laptop)).toBeNull();
+  // bottega: A template can request the only saved computer explicitly.
+  expect(threadRowEnvironmentLabel("android", connections, laptop, true)).toBe("Laptop");
+  expect(threadRowEnvironmentLabel("android", new Map([[laptop, "Laptop"]]), laptop, true)).toBe(
+    "Laptop",
+  );
   const both = { ...connections, [desktop]: { environmentLabel: "Desktop" } };
   expect(threadRowEnvironmentLabel("ios", both, desktop)).toBe("Desktop");
   expect(threadRowEnvironmentLabel("android", both, desktop)).toBe("Desktop");
@@ -60,6 +67,31 @@ function makeThread(
 }
 
 describe("home project scopes", () => {
+  // bottega: A recently updated project is not necessarily the newest one.
+  it("orders the project picker by creation date when selected in the sidebar", () => {
+    const environmentId = EnvironmentId.make("local");
+    const active = makeProject({
+      environmentId,
+      id: ProjectId.make("active"),
+      title: "Active",
+      updatedAt: "2026-06-03T00:00:00.000Z",
+    });
+    const recent = makeProject({
+      environmentId,
+      id: ProjectId.make("recent"),
+      title: "Recent",
+      createdAt: "2026-06-02T00:00:00.000Z",
+      updatedAt: "2026-06-02T00:00:00.000Z",
+    });
+    const order = homeProjectGroupOrder({
+      projects: [active, recent],
+      threads: [],
+      projectGroupingMode: "separate",
+      projectSortOrder: "created_at",
+    });
+    expect(order[0]?.memberProjectRefs[0]?.projectId).toBe(recent.id);
+  });
+
   it("filters threads across both scratch hosts while retaining the selected environment boundary", () => {
     const localEnvironmentId = EnvironmentId.make("local");
     const remoteEnvironmentId = EnvironmentId.make("remote");

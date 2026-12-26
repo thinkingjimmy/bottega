@@ -29,11 +29,9 @@ import type { SnoozeChoice } from "~/components/customSnoozeDialogStore";
 import { useSupportsMultiplePullRequests } from "~/hooks/useSupportsMultiplePullRequests";
 import { useDeadlinePassed } from "~/hooks/useDeadline";
 import { useClientSettings } from "../../hooks/useSettings";
-import {
-  resolveSidebarRowLayout,
-  sidebarRowItemFlexClassName,
-  type SidebarRowLayout,
-} from "./sidebarRowLayout";
+// bottega: Project folders and inbox cards keep their own templates.
+import { readSidebarRows } from "@t3tools/client-runtime/bottega/sidebar-templates";
+import { sidebarRowItemFlexClassName, type SidebarRowLayout } from "./sidebarRowLayout";
 import { SnoozeStatusIcon } from "~/bottega/notices/SnoozeStatusIcon";
 import {
   laneRowTitleFlexClassName,
@@ -1509,10 +1507,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
   );
 
-  // bottega: Always draw rows from the resolved layout so empty settings render Bottega's minimal default.
-  const storedRowLayout = useClientSettings((settings) => settings.sidebarRowLayout);
-  const laneLayout: SidebarRowLayout | null =
-    props.layout ?? resolveSidebarRowLayout(storedRowLayout);
+  // bottega: Pinned cards follow the active organization too.
+  const stored = useClientSettings((settings) => settings.sidebarRowLayout);
+  const profiles = useClientSettings((settings) => settings.sidebarRowProfiles);
+  const folders = useClientSettings((settings) => settings.boringSidebarEnabled);
+  const laneLayout: SidebarRowLayout =
+    props.layout ?? readSidebarRows({ stored, profiles, folders });
   const laneTitleToken = laneLayout?.middle
     .concat(laneLayout.top, laneLayout.bottom)
     .find((token) => token.id === "title");
@@ -1898,6 +1898,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           layout: laneLayout,
           variant: variant === "outline" ? "folder-multiline" : variant,
           items: laneItems,
+          // bottega: Hiding the idle time must not hide a live status.
+          hasStatus: pendingSync || topStatus != null,
           titleStretches: isRenaming,
         })
       : null;
@@ -2022,7 +2024,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {/* `contents` keeps one-line rows a single flex row. */}
             <div
               className={
-                multiline ? "flex h-6 min-w-0 items-center gap-(--sidebar-control-gap)" : "contents"
+                // bottega: Allow a wrapped title to push details down instead of covering them.
+                multiline
+                  ? "flex min-h-6 min-w-0 items-center gap-(--sidebar-control-gap)"
+                  : "contents"
               }
             >
               {inFolder || !laneShows("projectIcon") ? null : (
@@ -2129,7 +2134,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                           </>
                         )}
                       </span>
-                    ) : (
+                    ) : laneShows("time") ? (
+                      // bottega: Grouped inbox rows also honor hidden idle timestamps.
                       <span className="text-xs">
                         <RelativeTimeLabel
                           timestamp={
@@ -2139,7 +2145,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                           }
                         />
                       </span>
-                    )}
+                    ) : null}
                   </span>
                   {touchMenuButton || hasRowActions ? (
                     <span
@@ -2233,10 +2239,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               (metaLineEmpty || laneContent !== null) && "h-auto",
             )}
           >
-            <div className="flex h-5 min-w-0 items-center gap-(--sidebar-control-gap)">
+            {/* bottega: Let the first visible line grow for wrapped titles. */}
+            <div className="flex min-h-5 min-w-0 items-center gap-(--sidebar-control-gap)">
               {laneContent !== null ? (
                 <>
                   {hostPressureIcon}
+                  {/* bottega: Pinned cards sit outside folders and still need their project icon. */}
+                  {folders && props.isPinned ? cardProjectIcon : null}
                   {laneContent.topItems}
                 </>
               ) : (
@@ -2308,7 +2317,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {laneContent !== null ? (
               <>
                 {laneContent.middleItems !== null ? (
-                  <div className="mt-1 flex min-w-0 items-center gap-(--sidebar-control-gap)">
+                  // bottega: Preserve a full line for missing data when the user keeps empty rows.
+                  <div className="mt-1 flex min-h-4 min-w-0 items-center gap-(--sidebar-control-gap)">
                     {laneContent.middleItems}
                   </div>
                 ) : null}

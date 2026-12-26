@@ -1045,6 +1045,8 @@ describe("sidebar thread card layout", () => {
     layout: Record<string, ReadonlyArray<string>>,
     // bottega: Allow multi-row fixtures for pinned card and grouped outline hover checks.
     threads: EnvironmentThreadShell | ReadonlyArray<EnvironmentThreadShell> = layoutThread(),
+    // bottega: Exercise the same layout on project rows and inbox cards.
+    folders = false,
   ) {
     const threadList = Array.isArray(threads) ? threads : [threads];
     const viewport = { width: window.innerWidth, height: window.innerHeight };
@@ -1053,7 +1055,12 @@ describe("sidebar thread card layout", () => {
     style.textContent = appCss;
     document.head.append(style);
     const previousSettings = getClientSettings();
-    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, sidebarRowLayout: layout });
+    // bottega: Project rows read their projected template from these same preferences.
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      boringSidebarEnabled: folders,
+      sidebarRowLayout: layout,
+    });
     const shortProject = project("web");
     const environmentId = shortProject.environmentId;
     vi.mocked(useEnvironmentIdentities).mockReturnValue([{ environmentId, label: "This Mac" }]);
@@ -1278,6 +1285,69 @@ describe("sidebar thread card layout", () => {
     expect(outlineTitle.element().getBoundingClientRect().right).toBeLessThanOrEqual(
       outlineUnpin.element().getBoundingClientRect().left,
     );
+  });
+
+  // bottega: The template alone controls row height, including wrapped titles and missing fields.
+  it("keeps a wrapped project title above its second line", async () => {
+    const thread = {
+      ...layoutThread(),
+      title: "Compare changes to the project sidebar on desktop and mobile before shipping",
+    };
+    await using rendered = await renderCardWithLayout(
+      { top: ["title:wrap", "time"], bottom: ["branch"] },
+      thread,
+      true,
+    );
+    const row = rendered.screen.getByTestId("sidebar-row-folder");
+    const title = row.getByText(thread.title, { exact: true }).element().getBoundingClientRect();
+    const branch = row.getByText("fix/login").element().getBoundingClientRect();
+    expect(title.height).toBeGreaterThan(24);
+    expect(title.bottom).toBeLessThanOrEqual(branch.top);
+  });
+
+  it("reserves a full second line for an absent field only when requested", async () => {
+    const layout = { top: ["projectIcon", "title", "time"], middle: ["pullRequest"] };
+    const height = async (keep: string[]) => {
+      await using rendered = await renderCardWithLayout({ ...layout, keep });
+      return rendered.screen.getByTestId("sidebar-row-card").element().getBoundingClientRect()
+        .height;
+    };
+    expect((await height(["middle", "bottom"])) - (await height([]))).toBeGreaterThanOrEqual(16);
+  });
+
+  // bottega: Collapsing the first line must leave the row actions on the next line.
+  it("keeps hover actions beside the title when the first line folds", async () => {
+    await using rendered = await renderCardWithLayout({
+      top: ["pullRequest"],
+      middle: ["title", "spacer", "time"],
+      hidden: ["projectIcon"],
+    });
+    const card = rendered.screen.getByTestId("sidebar-row-card");
+    await userEvent.hover(card);
+    const snooze = card.getByRole("button", { name: "Snooze thread" }).element();
+    expect(snooze.checkVisibility({ opacityProperty: true })).toBe(true);
+    const title = card.getByText("Thread plain").element().getBoundingClientRect();
+    const action = snooze.getBoundingClientRect();
+    expect(action.top).toBeLessThan(title.bottom);
+    expect(action.bottom).toBeGreaterThan(title.top);
+  });
+
+  // bottega: An idle thread has no status to show when Time is hidden.
+  it("omits idle time on cards and grouped rows in a title-only template", async () => {
+    const grouped = ["First", "Second"].map((title) => ({
+      ...layoutThread(),
+      id: ThreadId.make(`grouped-${title}`),
+      title,
+      group: { id: "title-only", name: "Title only" },
+    }));
+    await using rendered = await renderCardWithLayout(
+      { top: ["title"], hidden: ["time", "projectIcon"] },
+      [layoutThread(), ...grouped],
+    );
+    const card = rendered.screen.getByTestId("sidebar-row-card");
+    expect(card.element().textContent?.trim()).toBe("Thread plain");
+    const groupedRow = rendered.screen.getByTestId("sidebar-row-outline").first();
+    expect(groupedRow.element().textContent?.trim()).toMatch(/^(First|Second)$/);
   });
 
   it("a customized layout hides and moves items", async () => {
@@ -1882,6 +1952,12 @@ describe("sidebar scroll region", () => {
 describe("sidebar thread hover card", () => {
   it("lays a right-to-left machine name out right to left", async () => {
     using stack = new DisposableStack();
+    // bottega: Size project icons as in the desktop app so loading one cannot move the row out of hover.
+    await using _viewport = await useDesktopViewport();
+    const style = document.createElement("style");
+    style.textContent = appCss;
+    document.head.append(style);
+    stack.defer(() => style.remove());
     const activeProject = project("active");
     const machineName = "حاسوب المكتب الرئيسي في الطابق الثاني";
     vi.mocked(useProjects).mockReturnValue([activeProject]);

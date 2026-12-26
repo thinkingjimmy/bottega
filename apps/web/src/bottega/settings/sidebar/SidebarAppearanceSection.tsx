@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Scoped sidebar settings, client sidebarRowLayout, settings search targets, SidebarRowStylePicker, SidebarRowLanesEditor, and SidebarPreviewStage.
- * [OUTPUT]: SidebarAppearanceSection — unified Customize sidebar card with tab-free Level 1 settings (thread organization, footer usage display, project grouping/order, uniform height, row presets), Level 2 custom lanes drill-in, and live preview.
- * [POS]: Top section of AppearanceSettingsPanel; consolidates sidebar organization, footer usage display, and thread row customization in one guided card.
+ * [OUTPUT]: Sidebar organization, templates, empty rows, grouping, order and usage display.
+ * [POS]: Appearance settings, with an inline preview on desktop and a separate editor on phones.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -10,22 +10,18 @@ import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group";
 import type { SidebarProjectGroupingMode, SidebarUsageStyle } from "@t3tools/contracts/settings";
 import { DEFAULT_UNIFIED_SETTINGS, SidebarProjectSortOrder } from "@t3tools/contracts/settings";
 import * as Schema from "effect/Schema";
-import { msg, T, useGT, useMessages } from "gt-react";
+import { msg, useGT, useMessages } from "gt-react";
 import {
   ArrowLeftIcon,
+  ChevronRightIcon,
   ChartNoAxesColumnIcon,
-  FolderIcon,
-  InboxIcon,
+  Undo2Icon,
   RotateCcwIcon,
 } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 
 import type { SidebarPointerSensor } from "~/components/Sidebar.pointer";
-import {
-  resolveSidebarRowLayout,
-  storedSidebarRowLayout,
-  type SidebarRowLayout,
-} from "~/components/sidebar/sidebarRowLayout";
+import { type SidebarRowLayout } from "~/components/sidebar/sidebarRowLayout";
 import {
   isProjectGroupingEnabled,
   projectGroupingModeFromToggle,
@@ -50,6 +46,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
+import { Dialog, DialogPopup, DialogTitle } from "~/components/ui/dialog";
+import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { Switch } from "~/components/ui/switch";
 import { localSidebarRowLayoutSetAt } from "~/hooks/useDefaultTheme";
 import { updateClientSettings, useClientSettings } from "~/hooks/useSettings";
@@ -61,10 +59,14 @@ import {
   applySidebarRowPreset,
   DEFAULT_SIDEBAR_ROW_PRESET_ID,
   detectSidebarRowPreset,
-  hasCustomRowLines,
+  ORGANIZATIONS,
+  TEMPLATE_LABELS,
+  TEMPLATE_IDS,
+  sidebarOrganization,
+  readSidebarRows,
+  saveSidebarRows,
   isUniformCardHeight,
   setUniformCardHeight,
-  type SidebarRowPresetId,
 } from "./sidebarRowPresets";
 
 const SIDEBAR_PROJECT_SORT_ORDER_LABELS: Record<SidebarProjectSortOrder, string> = {
@@ -77,20 +79,13 @@ const isSidebarProjectSortOrder = Schema.is(SidebarProjectSortOrder);
 const LEVEL_1_SEARCH_TARGET_IDS: ReadonlySet<string> = new Set([
   "sidebar",
   "boring-sidebar",
-  "boring-sidebar-multiline",
+  "sidebar-empty-lines",
   "working-shelf",
   "sidebar-usage-style",
   "project-grouping",
   "project-order",
   "sidebar-row-layout",
 ]);
-
-function saveRowLayout(layout: SidebarRowLayout) {
-  updateClientSettings({
-    sidebarRowLayout: storedSidebarRowLayout(layout),
-    sidebarRowLayoutSetAt: localSidebarRowLayoutSetAt(),
-  });
-}
 
 function MiniUsageRingIcon() {
   return (
@@ -130,7 +125,7 @@ function SidebarSegmentedControl<Value extends string>({
   readonly options: ReadonlyArray<{
     readonly value: Value;
     readonly label: string;
-    readonly icon: ReactNode;
+    readonly icon?: ReactNode;
   }>;
   readonly onChange: (value: Value) => void;
 }) {
@@ -142,7 +137,7 @@ function SidebarSegmentedControl<Value extends string>({
         if (match) onChange(match.value);
       }}
       aria-label={ariaLabel}
-      className="inline-flex w-full flex-row items-center gap-0.5 rounded-lg border border-border/60 bg-muted/60 p-0.5 @min-[24rem]/sidebar-row:w-auto"
+      className="inline-flex flex-row items-center gap-0.5 rounded-lg bg-muted p-0.5"
     >
       {options.map((option) => {
         const active = option.value === value;
@@ -171,106 +166,27 @@ function SidebarSegmentedControl<Value extends string>({
 function SidebarSettingRow({
   id,
   title,
-  description,
   resetAction,
   control,
-  stackOnNarrow = false,
 }: {
-  readonly id?: string;
+  readonly id: string;
   readonly title: ReactNode;
-  readonly description?: ReactNode;
   readonly resetAction?: ReactNode;
   readonly control: ReactNode;
-  readonly stackOnNarrow?: boolean;
 }) {
-  const targetRef = useSettingsSearchTarget<HTMLDivElement>(id);
+  const ref = useSettingsSearchTarget<HTMLDivElement>(id);
   return (
     <div
       id={id}
-      ref={targetRef}
-      tabIndex={id ? -1 : undefined}
+      ref={ref}
+      tabIndex={-1}
       data-slot="settings-row"
-      className="@container/sidebar-row px-4 py-3 outline-none"
+      className="@container/sidebar-row flex min-h-11 items-center justify-between gap-2 outline-none"
     >
-      <div
-        className={cn(
-          stackOnNarrow
-            ? "flex flex-col gap-2.5 @min-[24rem]/sidebar-row:grid @min-[24rem]/sidebar-row:grid-cols-[minmax(0,1fr)_auto] @min-[24rem]/sidebar-row:items-center @min-[24rem]/sidebar-row:gap-4"
-            : "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4",
-        )}
-      >
-        <div className="min-w-0">
-          <h3 className="text-sm font-medium text-foreground">{title}</h3>
-          {description ? (
-            <p className="mt-0.5 text-xs leading-relaxed text-pretty text-muted-foreground">
-              {description}
-            </p>
-          ) : null}
-        </div>
-        <div
-          className={cn(
-            "flex shrink-0 items-center gap-2",
-            stackOnNarrow
-              ? "w-full @min-[24rem]/sidebar-row:w-auto @min-[24rem]/sidebar-row:justify-end"
-              : "justify-end",
-          )}
-        >
-          {resetAction}
-          {control}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function SidebarRowPickerSettingRow({
-  id,
-  title,
-  rowLayout,
-  onSelectPreset,
-  onOpenCustom,
-  onResetLines,
-}: {
-  readonly id?: string;
-  readonly title: ReactNode;
-  readonly rowLayout: SidebarRowLayout;
-  readonly onSelectPreset: (presetId: SidebarRowPresetId) => void;
-  readonly onOpenCustom: () => void;
-  readonly onResetLines: () => void;
-}) {
-  const gt = useGT();
-  const targetRef = useSettingsSearchTarget<HTMLDivElement>(id);
-  const activeChoice = detectSidebarRowPreset(rowLayout);
-  const customized = hasCustomRowLines(rowLayout);
-
-  return (
-    <div
-      id={id}
-      ref={targetRef}
-      tabIndex={id ? -1 : undefined}
-      data-slot="settings-row"
-      className="@container/sidebar-row px-4 py-3 outline-none"
-    >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <h3 className="text-sm font-medium text-foreground">{title}</h3>
-          {customized ? (
-            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-primary" />
-          ) : null}
-        </div>
-        {customized ? (
-          <SettingResetButton
-            ariaLabel={gt`Reset sidebar thread rows to default`}
-            onClick={onResetLines}
-          />
-        ) : null}
-      </div>
-      <div className="mt-2.5">
-        <SidebarRowStylePicker
-          activeChoice={activeChoice}
-          onSelectPreset={onSelectPreset}
-          onOpenCustom={onOpenCustom}
-        />
+      <h3 className="text-sm font-medium">{title}</h3>
+      <div className="flex shrink-0 items-center gap-1.5">
+        {resetAction}
+        {control}
       </div>
     </div>
   );
@@ -282,15 +198,38 @@ export function SidebarAppearanceSection() {
   const setting = useSearchableSetting();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
-  const storedRowLayout = useClientSettings((client) => client.sidebarRowLayout);
-  const rowLayout = resolveSidebarRowLayout(storedRowLayout);
 
+  const stored = useClientSettings((client) => client.sidebarRowLayout);
+  const profiles = useClientSettings((client) => client.sidebarRowProfiles);
+  const folders = settings.boringSidebarEnabled;
+  const input = { stored, profiles, folders };
+  const rowLayout = readSidebarRows(input);
+  const active = detectSidebarRowPreset(rowLayout, input);
+  const organization = sidebarOrganization(folders, settings.sidebarWorkingShelfEnabled);
+  const organizationRef = useSettingsSearchTarget<HTMLDivElement>("boring-sidebar");
+  const templateRef = useSettingsSearchTarget<HTMLDivElement>("sidebar-row-layout");
+  const [undo, setUndo] = useState<SidebarRowLayout[]>([]);
+  const save = (next: SidebarRowLayout, reset = false) => {
+    const result = saveSidebarRows(input, next, reset);
+    void updateClientSettings({
+      sidebarRowLayout: result.stored,
+      sidebarRowProfiles: result.profiles,
+      sidebarRowLayoutSetAt: localSidebarRowLayoutSetAt(),
+    });
+  };
+  const resetTemplate = () =>
+    save(applySidebarRowPreset(rowLayout, DEFAULT_SIDEBAR_ROW_PRESET_ID, input), true);
   const [isCustomizing, setIsCustomizing] = useState(false);
   const searchTargetId = useSettingsSearchTargetId();
+  const phone = useMediaQuery("max-sm");
+  const [showSidebar, setShowSidebar] = useState(
+    () => phone && searchTargetId !== null && LEVEL_1_SEARCH_TARGET_IDS.has(searchTargetId),
+  );
   const [lastSearchTargetId, setLastSearchTargetId] = useState<string | null>(searchTargetId);
   if (searchTargetId !== lastSearchTargetId) {
     setLastSearchTargetId(searchTargetId);
-    if (searchTargetId !== null && LEVEL_1_SEARCH_TARGET_IDS.has(searchTargetId) && isCustomizing) {
+    if (searchTargetId !== null && LEVEL_1_SEARCH_TARGET_IDS.has(searchTargetId)) {
+      if (phone) setShowSidebar(true);
       setIsCustomizing(false);
     }
   }
@@ -300,10 +239,6 @@ export function SidebarAppearanceSection() {
   );
   const sensorRef = useRef<SidebarPointerSensor | null>(null);
   const sectionTargetRef = useSettingsSearchTarget<HTMLElement>("sidebar");
-
-  const isFolders = settings.boringSidebarEnabled;
-  const uniformHeight = isUniformCardHeight(rowLayout);
-  const rowLinesCustomized = hasCustomRowLines(rowLayout);
 
   const handleToggleProjectGrouping = (checked: boolean) => {
     if (!checked && settings.sidebarProjectGroupingMode !== "separate") {
@@ -317,28 +252,6 @@ export function SidebarAppearanceSection() {
       ),
     });
   };
-
-  const handleStepBack = () => {
-    sensorRef.current?.cancel();
-    setIsCustomizing(false);
-  };
-
-  const handleResetRowLines = () => {
-    saveRowLayout(applySidebarRowPreset(rowLayout, DEFAULT_SIDEBAR_ROW_PRESET_ID));
-  };
-
-  const organizationOptions = [
-    {
-      value: "inbox" as const,
-      label: gt({ context: "sidebar thread organization mode" })`Inbox`,
-      icon: <InboxIcon className="size-3.5 shrink-0" aria-hidden />,
-    },
-    {
-      value: "folders" as const,
-      label: gt({ context: "sidebar thread organization mode" })`Projects`,
-      icon: <FolderIcon className="size-3.5 shrink-0" aria-hidden />,
-    },
-  ];
 
   const usageStyleOptions: ReadonlyArray<{
     readonly value: SidebarUsageStyle;
@@ -357,6 +270,302 @@ export function SidebarAppearanceSection() {
     },
   ];
 
+  const controls = (
+    <div
+      data-testid="sidebar-appearance-card"
+      className={cn(
+        "grid bg-background",
+        !phone &&
+          "overflow-hidden rounded-xl border border-border/80 @min-[48rem]/sidebar-card:grid-cols-[minmax(0,1fr)_clamp(18rem,36%,23rem)]",
+      )}
+    >
+      <div className="min-w-0 px-3 py-4 @min-[28rem]/sidebar-card:px-6">
+        {isCustomizing ? (
+          <>
+            <div className="mb-3 flex min-h-8 items-center gap-2">
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label={gt`Back`}
+                onClick={() => {
+                  sensorRef.current?.cancel();
+                  setIsCustomizing(false);
+                }}
+              >
+                <ArrowLeftIcon />
+              </Button>
+              <h3 className="mr-auto text-sm font-medium">{gt`Custom template`}</h3>
+              <Button
+                size="icon-sm"
+                variant="ghost-muted"
+                aria-label={gt`Undo`}
+                disabled={!undo.length}
+                onClick={() => {
+                  const last = undo.at(-1);
+                  if (last) {
+                    save(last);
+                    setUndo(undo.slice(0, -1));
+                  }
+                }}
+              >
+                <Undo2Icon />
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost-muted"
+                onClick={() => {
+                  setUndo([...undo.slice(-24), rowLayout]);
+                  resetTemplate();
+                }}
+              >
+                <RotateCcwIcon />
+                {gt`Reset`}
+              </Button>
+            </div>
+            <SidebarRowLanesEditor
+              layout={rowLayout}
+              onChangeLayout={(next) => {
+                setUndo([...undo.slice(-24), rowLayout]);
+                save(next);
+              }}
+              sensorRef={sensorRef}
+              boringSidebarEnabled={folders}
+            />
+          </>
+        ) : (
+          <>
+            <div
+              ref={organizationRef}
+              id="boring-sidebar"
+              tabIndex={-1}
+              className="mb-2 outline-none"
+            >
+              <div className="mb-2 flex h-8 items-center justify-between">
+                <h3 className="text-sm font-medium">{gt`Thread organization`}</h3>
+                {organization !== "working" ? (
+                  <SettingResetButton
+                    ariaLabel={gt`Reset thread organization to default`}
+                    onClick={() =>
+                      updateSettings({
+                        boringSidebarEnabled: false,
+                        sidebarWorkingShelfEnabled: true,
+                      })
+                    }
+                  />
+                ) : null}
+              </div>
+              <SidebarRowStylePicker
+                title={gt`Thread organization`}
+                options={ORGANIZATIONS}
+                value={organization}
+                onSelect={(value) =>
+                  updateSettings({
+                    boringSidebarEnabled: value === "projects",
+                    sidebarWorkingShelfEnabled: value === "working",
+                  })
+                }
+              />
+            </div>
+            <div
+              ref={templateRef}
+              id="sidebar-row-layout"
+              tabIndex={-1}
+              className="mb-2 outline-none"
+            >
+              <div className="mb-2 flex h-8 items-center justify-between">
+                <h3 className="text-sm font-medium">{gt`Thread template`}</h3>
+                {active !== DEFAULT_SIDEBAR_ROW_PRESET_ID ? (
+                  <SettingResetButton
+                    ariaLabel={gt`Reset thread template`}
+                    onClick={resetTemplate}
+                  />
+                ) : null}
+              </div>
+              <SidebarRowStylePicker
+                title={gt`Thread template`}
+                options={TEMPLATE_IDS.map((id) => ({ id, label: TEMPLATE_LABELS[id] }))}
+                value={active}
+                onSelect={(id) => {
+                  if (id === "custom") {
+                    const custom = readSidebarRows(input, true);
+                    if (active !== "custom" && detectSidebarRowPreset(custom, input) === "custom")
+                      save(custom);
+                    setUndo([]);
+                    setIsCustomizing(true);
+                  } else save(applySidebarRowPreset(rowLayout, id, input));
+                }}
+              />
+            </div>
+            <SidebarSettingRow
+              {...setting("sidebar-empty-lines")}
+              control={
+                <SidebarSegmentedControl
+                  ariaLabel={gt`Empty rows`}
+                  value={isUniformCardHeight(rowLayout) ? "keep" : "collapse"}
+                  options={[
+                    { value: "collapse", label: gt`Auto-collapse` },
+                    { value: "keep", label: gt`Keep empty rows` },
+                  ]}
+                  onChange={(next) => save(setUniformCardHeight(rowLayout, next === "keep"))}
+                />
+              }
+            />
+            <SidebarSettingRow
+              {...setting("project-grouping")}
+              title={gt`Merge the same repository across environments`}
+              resetAction={
+                settings.sidebarProjectGroupingMode !==
+                DEFAULT_UNIFIED_SETTINGS.sidebarProjectGroupingMode ? (
+                  <SettingResetButton
+                    ariaLabel={gt`Reset project grouping to default`}
+                    onClick={() =>
+                      updateSettings({
+                        sidebarProjectGroupingMode:
+                          DEFAULT_UNIFIED_SETTINGS.sidebarProjectGroupingMode,
+                      })
+                    }
+                  />
+                ) : null
+              }
+              control={
+                <Switch
+                  checked={isProjectGroupingEnabled(settings.sidebarProjectGroupingMode)}
+                  onCheckedChange={(checked) => handleToggleProjectGrouping(Boolean(checked))}
+                  aria-label={gt`Project grouping`}
+                />
+              }
+            />
+
+            <SidebarSettingRow
+              {...setting("project-order")}
+              resetAction={
+                settings.sidebarProjectSortOrder !==
+                DEFAULT_UNIFIED_SETTINGS.sidebarProjectSortOrder ? (
+                  <SettingResetButton
+                    ariaLabel={gt`Reset project order to default`}
+                    onClick={() =>
+                      updateSettings({
+                        sidebarProjectSortOrder: DEFAULT_UNIFIED_SETTINGS.sidebarProjectSortOrder,
+                      })
+                    }
+                  />
+                ) : null
+              }
+              control={
+                <Select
+                  value={settings.sidebarProjectSortOrder}
+                  onValueChange={(value) => {
+                    if (isSidebarProjectSortOrder(value)) {
+                      updateSettings({ sidebarProjectSortOrder: value });
+                    }
+                  }}
+                >
+                  <SelectTrigger
+                    size="sm"
+                    className="w-auto max-w-[52cqw] @min-[24rem]/sidebar-row:min-w-44!"
+                    aria-label={gt`Project order`}
+                  >
+                    <SelectValue>
+                      {m(SIDEBAR_PROJECT_SORT_ORDER_LABELS[settings.sidebarProjectSortOrder])}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectPopup align="end" alignItemWithTrigger={false}>
+                    {SidebarProjectSortOrder.literals.map((sortOrder) => (
+                      <SelectItem hideIndicator key={sortOrder} value={sortOrder}>
+                        {m(SIDEBAR_PROJECT_SORT_ORDER_LABELS[sortOrder])}
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+              }
+            />
+
+            <SidebarSettingRow
+              {...setting("sidebar-usage-style")}
+              resetAction={
+                settings.sidebarUsageStyle !== DEFAULT_UNIFIED_SETTINGS.sidebarUsageStyle ? (
+                  <SettingResetButton
+                    ariaLabel={gt`Reset footer usage display to default`}
+                    onClick={() =>
+                      updateSettings({
+                        sidebarUsageStyle: DEFAULT_UNIFIED_SETTINGS.sidebarUsageStyle,
+                      })
+                    }
+                  />
+                ) : null
+              }
+              control={
+                <SidebarSegmentedControl
+                  ariaLabel={gt`Footer usage display`}
+                  value={settings.sidebarUsageStyle}
+                  options={usageStyleOptions}
+                  onChange={(next) => updateSettings({ sidebarUsageStyle: next })}
+                />
+              }
+            />
+          </>
+        )}
+      </div>
+      {!phone ? (
+        <SidebarPreviewStage
+          boringSidebarEnabled={folders}
+          workingShelfEnabled={settings.sidebarWorkingShelfEnabled}
+          projectGroupingEnabled={isProjectGroupingEnabled(settings.sidebarProjectGroupingMode)}
+          projectSortOrder={settings.sidebarProjectSortOrder}
+          sidebarUsageStyle={settings.sidebarUsageStyle}
+          rowLayout={rowLayout}
+        />
+      ) : null}
+    </div>
+  );
+  if (phone) {
+    const summary = [
+      m(ORGANIZATIONS.find((option) => option.id === organization)!.label),
+      m(TEMPLATE_LABELS[active]),
+    ].join(" · ");
+    return (
+      <section id="sidebar" ref={sectionTargetRef} tabIndex={-1} className="outline-none">
+        <button
+          type="button"
+          aria-label={gt`Customize sidebar`}
+          onClick={() => setShowSidebar(true)}
+          className="flex min-h-12 w-full items-center gap-2 rounded-lg px-2 text-left text-sm hover:bg-muted"
+        >
+          <span className="shrink-0 font-medium">{gt`Customize sidebar`}</span>
+          <span className="ms-auto truncate text-muted-foreground">{summary}</span>
+          <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        </button>
+        <Dialog
+          open={showSidebar}
+          onOpenChange={(open) => {
+            if (!open && isCustomizing) setIsCustomizing(false);
+            else setShowSidebar(open);
+          }}
+        >
+          <DialogPopup showCloseButton={false} className="h-full overflow-y-auto">
+            <div className="@container/sidebar-card">
+              <div className={isCustomizing ? "sr-only" : "flex items-center gap-2 px-3 pt-3"}>
+                {!isCustomizing ? (
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    aria-label={gt`Back`}
+                    onClick={() => setShowSidebar(false)}
+                  >
+                    <ArrowLeftIcon />
+                  </Button>
+                ) : null}
+                <DialogTitle>
+                  {isCustomizing ? gt`Custom template` : gt`Customize sidebar`}
+                </DialogTitle>
+              </div>
+              {controls}
+            </div>
+          </DialogPopup>
+        </Dialog>
+      </section>
+    );
+  }
   return (
     <section
       id="sidebar"
@@ -366,309 +575,8 @@ export function SidebarAppearanceSection() {
     >
       <div data-settings-scroll-target className="space-y-1">
         <h2 className="text-base font-semibold text-foreground">{gt`Customize sidebar`}</h2>
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          {gt`Choose how your sidebar organizes threads, customize thread rows, and pick how usage appears at the bottom.`}
-        </p>
       </div>
-
-      {/* Unified split card: Level 1 flat settings drill into Level 2 lanes alongside one live preview. */}
-      <div
-        data-testid="sidebar-appearance-card"
-        className="grid overflow-hidden rounded-xl border border-border/60 bg-background outline-none @min-[48rem]/sidebar-card:grid-cols-[minmax(27rem,1fr)_minmax(19.5rem,21.5rem)]"
-      >
-        <div className="flex min-w-0 flex-col bg-background">
-          {/* 2-Level Horizontal Drill Track: Level 1 Settings <-> Level 2 Custom Lanes */}
-          <div className="overflow-hidden bg-background">
-            <div
-              className={cn(
-                "flex w-[200%] motion-safe:transition-transform motion-safe:duration-350 motion-safe:ease-(--ease-drawer)",
-                isCustomizing ? "-translate-x-1/2" : "translate-x-0",
-              )}
-            >
-              {/* Level 1: Tab-free sidebar settings + row presets */}
-              <div
-                aria-hidden={isCustomizing}
-                inert={isCustomizing ? true : undefined}
-                className={cn("w-1/2 shrink-0", isCustomizing && "max-h-96 overflow-hidden")}
-              >
-                <div className="divide-y divide-border/50">
-                  <SidebarSettingRow
-                    id="boring-sidebar"
-                    stackOnNarrow
-                    title={gt`Thread organization`}
-                    description={gt`Lead with attention in Inbox, or group threads by project folder.`}
-                    resetAction={
-                      settings.boringSidebarEnabled !==
-                      DEFAULT_UNIFIED_SETTINGS.boringSidebarEnabled ? (
-                        <SettingResetButton
-                          ariaLabel={gt`Reset thread organization to default`}
-                          onClick={() =>
-                            updateSettings({
-                              boringSidebarEnabled: DEFAULT_UNIFIED_SETTINGS.boringSidebarEnabled,
-                            })
-                          }
-                        />
-                      ) : null
-                    }
-                    control={
-                      <SidebarSegmentedControl
-                        ariaLabel={gt`Thread organization`}
-                        value={isFolders ? "folders" : "inbox"}
-                        options={organizationOptions}
-                        onChange={(next) =>
-                          updateSettings({ boringSidebarEnabled: next === "folders" })
-                        }
-                      />
-                    }
-                  />
-
-                  {isFolders ? (
-                    <SidebarSettingRow
-                      {...setting("boring-sidebar-multiline")}
-                      description={gt`Show folder threads on two lines: the title, then your customized row items.`}
-                      resetAction={
-                        settings.boringSidebarMultilineRows !==
-                        DEFAULT_UNIFIED_SETTINGS.boringSidebarMultilineRows ? (
-                          <SettingResetButton
-                            ariaLabel={gt`Reset two-line folder rows to default`}
-                            onClick={() =>
-                              updateSettings({
-                                boringSidebarMultilineRows:
-                                  DEFAULT_UNIFIED_SETTINGS.boringSidebarMultilineRows,
-                              })
-                            }
-                          />
-                        ) : null
-                      }
-                      control={
-                        <Switch
-                          checked={settings.boringSidebarMultilineRows}
-                          onCheckedChange={(checked) =>
-                            updateSettings({ boringSidebarMultilineRows: Boolean(checked) })
-                          }
-                          aria-label={gt`Two-line folder rows`}
-                        />
-                      }
-                    />
-                  ) : (
-                    <SidebarSettingRow
-                      {...setting("working-shelf")}
-                      description={
-                        <T>
-                          Fold working and monitoring threads into a Working section. They return to
-                          the top of the inbox when they need you.
-                        </T>
-                      }
-                      resetAction={
-                        settings.sidebarWorkingShelfEnabled !==
-                        DEFAULT_UNIFIED_SETTINGS.sidebarWorkingShelfEnabled ? (
-                          <SettingResetButton
-                            ariaLabel={gt`Reset working section to default`}
-                            onClick={() =>
-                              updateSettings({
-                                sidebarWorkingShelfEnabled:
-                                  DEFAULT_UNIFIED_SETTINGS.sidebarWorkingShelfEnabled,
-                              })
-                            }
-                          />
-                        ) : null
-                      }
-                      control={
-                        <Switch
-                          checked={settings.sidebarWorkingShelfEnabled}
-                          onCheckedChange={(checked) =>
-                            updateSettings({ sidebarWorkingShelfEnabled: Boolean(checked) })
-                          }
-                          aria-label={gt`Working section`}
-                        />
-                      }
-                    />
-                  )}
-
-                  <SidebarSettingRow
-                    {...setting("sidebar-usage-style")}
-                    stackOnNarrow
-                    description={gt`Show a single usage button or circular quota rings for each connected agent.`}
-                    resetAction={
-                      settings.sidebarUsageStyle !== DEFAULT_UNIFIED_SETTINGS.sidebarUsageStyle ? (
-                        <SettingResetButton
-                          ariaLabel={gt`Reset footer usage display to default`}
-                          onClick={() =>
-                            updateSettings({
-                              sidebarUsageStyle: DEFAULT_UNIFIED_SETTINGS.sidebarUsageStyle,
-                            })
-                          }
-                        />
-                      ) : null
-                    }
-                    control={
-                      <SidebarSegmentedControl
-                        ariaLabel={gt`Footer usage display`}
-                        value={settings.sidebarUsageStyle}
-                        options={usageStyleOptions}
-                        onChange={(next) => updateSettings({ sidebarUsageStyle: next })}
-                      />
-                    }
-                  />
-
-                  <SidebarSettingRow
-                    {...setting("project-grouping")}
-                    description={<T>Combine matching repositories across environments.</T>}
-                    resetAction={
-                      settings.sidebarProjectGroupingMode !==
-                      DEFAULT_UNIFIED_SETTINGS.sidebarProjectGroupingMode ? (
-                        <SettingResetButton
-                          ariaLabel={gt`Reset project grouping to default`}
-                          onClick={() =>
-                            updateSettings({
-                              sidebarProjectGroupingMode:
-                                DEFAULT_UNIFIED_SETTINGS.sidebarProjectGroupingMode,
-                            })
-                          }
-                        />
-                      ) : null
-                    }
-                    control={
-                      <Switch
-                        checked={isProjectGroupingEnabled(settings.sidebarProjectGroupingMode)}
-                        onCheckedChange={(checked) => handleToggleProjectGrouping(Boolean(checked))}
-                        aria-label={gt`Project grouping`}
-                      />
-                    }
-                  />
-
-                  <SidebarSettingRow
-                    {...setting("project-order")}
-                    stackOnNarrow
-                    description={
-                      <T>Order of projects in the sidebar project picker and command palette.</T>
-                    }
-                    resetAction={
-                      settings.sidebarProjectSortOrder !==
-                      DEFAULT_UNIFIED_SETTINGS.sidebarProjectSortOrder ? (
-                        <SettingResetButton
-                          ariaLabel={gt`Reset project order to default`}
-                          onClick={() =>
-                            updateSettings({
-                              sidebarProjectSortOrder:
-                                DEFAULT_UNIFIED_SETTINGS.sidebarProjectSortOrder,
-                            })
-                          }
-                        />
-                      ) : null
-                    }
-                    control={
-                      <Select
-                        value={settings.sidebarProjectSortOrder}
-                        onValueChange={(value) => {
-                          if (isSidebarProjectSortOrder(value)) {
-                            updateSettings({ sidebarProjectSortOrder: value });
-                          }
-                        }}
-                      >
-                        <SelectTrigger
-                          size="sm"
-                          className="w-full @min-[24rem]/sidebar-row:w-auto @min-[24rem]/sidebar-row:min-w-44!"
-                          aria-label={gt`Project order`}
-                        >
-                          <SelectValue>
-                            {m(SIDEBAR_PROJECT_SORT_ORDER_LABELS[settings.sidebarProjectSortOrder])}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectPopup align="end" alignItemWithTrigger={false}>
-                          {SidebarProjectSortOrder.literals.map((sortOrder) => (
-                            <SelectItem hideIndicator key={sortOrder} value={sortOrder}>
-                              {m(SIDEBAR_PROJECT_SORT_ORDER_LABELS[sortOrder])}
-                            </SelectItem>
-                          ))}
-                        </SelectPopup>
-                      </Select>
-                    }
-                  />
-
-                  <SidebarSettingRow
-                    title={gt`Uniform card height`}
-                    description={gt`Keep empty lines on sparse threads so every row aligns cleanly.`}
-                    resetAction={
-                      uniformHeight ? (
-                        <SettingResetButton
-                          ariaLabel={gt`Reset uniform card height to default`}
-                          onClick={() => saveRowLayout(setUniformCardHeight(rowLayout, false))}
-                        />
-                      ) : null
-                    }
-                    control={
-                      <Switch
-                        checked={uniformHeight}
-                        onCheckedChange={(checked) =>
-                          saveRowLayout(setUniformCardHeight(rowLayout, Boolean(checked)))
-                        }
-                        aria-label={gt`Uniform card height`}
-                      />
-                    }
-                  />
-
-                  <SidebarRowPickerSettingRow
-                    {...setting("sidebar-row-layout")}
-                    rowLayout={rowLayout}
-                    onSelectPreset={(presetId) =>
-                      saveRowLayout(applySidebarRowPreset(rowLayout, presetId))
-                    }
-                    onOpenCustom={() => setIsCustomizing(true)}
-                    onResetLines={handleResetRowLines}
-                  />
-                </div>
-              </div>
-
-              {/* Level 2: Custom layout header + 4-Lane Drag-and-Drop Builder */}
-              <div
-                aria-hidden={!isCustomizing}
-                inert={!isCustomizing ? true : undefined}
-                className={cn("w-1/2 shrink-0", !isCustomizing && "max-h-96 overflow-hidden")}
-              >
-                <div className="flex h-12.5 shrink-0 items-center gap-2.5 border-b border-border/60 bg-background px-3.5">
-                  <Button
-                    size="icon-sm"
-                    variant="outline"
-                    aria-label={gt({ context: "return from custom sidebar row layout" })`Back`}
-                    onClick={handleStepBack}
-                  >
-                    <ArrowLeftIcon aria-hidden />
-                  </Button>
-                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
-                    {gt`Custom layout`}
-                  </span>
-                  {rowLinesCustomized ? (
-                    <Button size="xs" variant="ghost-muted" onClick={handleResetRowLines}>
-                      <RotateCcwIcon aria-hidden />
-                      <span>{gt`Reset`}</span>
-                    </Button>
-                  ) : null}
-                </div>
-                <SidebarRowLanesEditor
-                  layout={rowLayout}
-                  onChangeLayout={saveRowLayout}
-                  sensorRef={sensorRef}
-                  boringSidebarEnabled={settings.boringSidebarEnabled}
-                  boringSidebarMultilineRows={settings.boringSidebarMultilineRows}
-                  onEnableMultilineRows={() => updateSettings({ boringSidebarMultilineRows: true })}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <SidebarPreviewStage
-          boringSidebarEnabled={settings.boringSidebarEnabled}
-          boringSidebarMultilineRows={settings.boringSidebarMultilineRows}
-          workingShelfEnabled={settings.sidebarWorkingShelfEnabled}
-          projectGroupingEnabled={isProjectGroupingEnabled(settings.sidebarProjectGroupingMode)}
-          projectSortOrder={settings.sidebarProjectSortOrder}
-          sidebarUsageStyle={settings.sidebarUsageStyle}
-          rowLayout={rowLayout}
-          zoomed={isCustomizing}
-        />
-      </div>
+      {controls}
     </section>
   );
 }

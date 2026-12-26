@@ -8,7 +8,9 @@ import * as Atom from "effect/reactivity/Atom";
 import { createContext, createElement, useContext, useState, type PropsWithChildren } from "react";
 
 import type { ThreadListFilters } from "../../persistence/mobile-preferences";
-import { saveMobilePreferences } from "../../state/preferences";
+// bottega: Sidebar settings and the list picker use the same sort order.
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { useAtomCommand } from "../../state/use-atom-command";
 import type { HomeProjectSortOrder } from "./homeThreadList";
 
@@ -41,6 +43,14 @@ interface HomeListOptionsContextValue {
 
 const HomeListOptionsContext = createContext<HomeListOptionsContextValue | null>(null);
 
+// bottega: Project pickers and the sidebar follow the same device preference.
+export const sidebarProjectSortOrderAtom = Atom.make((get): HomeProjectSortOrder => {
+  const state = get(mobilePreferencesAtom);
+  return AsyncResult.isSuccess(state) && state.value.sidebarProjectSortOrder === "created_at"
+    ? "created_at"
+    : "updated_at";
+});
+
 export function HomeListOptionsProvider({
   children,
   projectGroupingMode,
@@ -51,14 +61,20 @@ export function HomeListOptionsProvider({
 }>) {
   const registry = useContext(RegistryContext);
   const [optionsAtom] = useState(() => Atom.make(defaultHomeListOptions(savedFilters)));
-  const options = useAtomValue(optionsAtom);
+  // bottega: Read the persisted order on every list, including an already open sidebar.
+  const options = {
+    ...useAtomValue(optionsAtom),
+    projectSortOrder: useAtomValue(sidebarProjectSortOrderAtom),
+  };
   const savePreferences = useAtomCommand(saveMobilePreferences);
-  // Only the scope persists; the sort order is per session. Updates read the
-  // registry, so several in one event each build on the last and save it.
+  // Read the registry so several updates in one event each build on the last.
   const updateOptions = (patch: Partial<HomeListOptions>) => {
     const current = registry.get(optionsAtom);
     const next = { ...current, ...patch };
     registry.set(optionsAtom, next);
+    // bottega: Keep sorting in sync with Appearance.
+    if (patch.projectSortOrder)
+      void savePreferences({ sidebarProjectSortOrder: patch.projectSortOrder });
     if (
       next.selectedEnvironmentId !== current.selectedEnvironmentId ||
       next.selectedProjectKey !== current.selectedProjectKey

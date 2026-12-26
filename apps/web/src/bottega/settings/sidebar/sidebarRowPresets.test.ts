@@ -1,6 +1,6 @@
 /**
- * [INPUT]: sidebarRowPresets and sidebarPreviewCamera pure logic modules plus thread-row-layout helpers.
- * [OUTPUT]: Unit tests for preset detection/application, uniform card height independence, Z1 camera framing, and stepper order.
+ * [INPUT]: Shared sidebar presets plus thread-row-layout helpers.
+ * [OUTPUT]: Unit tests for preset detection/application, uniform card height independence, and saved layouts.
  * [POS]: Unit tests for apps/web/src/bottega/settings/sidebar.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -13,13 +13,9 @@ import {
   setSidebarRowTokenForm,
 } from "~/components/sidebar/sidebarRowLayout";
 import {
-  computeSidebarPreviewCamera,
-  orderedFocusablePreviewThreadIds,
-  Z1_ZOOM_SCALE,
-} from "./sidebarPreviewCamera";
-import { SIDEBAR_PREVIEW_PROJECTS, SIDEBAR_PREVIEW_THREADS } from "./sidebarPreviewData";
-import {
   applySidebarRowPreset,
+  readSidebarRows,
+  saveSidebarRows,
   detectSidebarRowPreset,
   hasCustomRowLines,
   isUniformCardHeight,
@@ -28,6 +24,69 @@ import {
 } from "./sidebarRowPresets";
 
 describe("sidebarRowPresets", () => {
+  it.each([
+    { mobile: false, folders: false },
+    { mobile: false, folders: true },
+    { mobile: true, folders: false },
+    { mobile: true, folders: true },
+  ])(
+    "round trips every template with mobile=$mobile and folders=$folders",
+    ({ mobile, folders }) => {
+      const input = { mobile, folders };
+      const initial = readSidebarRows(input);
+      expect(detectSidebarRowPreset(initial, input)).toBe(mobile ? "compact" : "minimal");
+      expect(isUniformCardHeight(initial)).toBe(mobile);
+      for (const id of SIDEBAR_ROW_PRESET_IDS) {
+        const next = applySidebarRowPreset(initial, id, input);
+        const saved = saveSidebarRows(input, next);
+        const result = readSidebarRows({ ...saved, ...input });
+        expect(detectSidebarRowPreset(result, input)).toBe(id);
+        if (folders) {
+          expect(result.top.map((t) => t.id)).toEqual(["title", "time"]);
+          expect(result.bottom[0]?.id).not.toBe("spacer");
+        }
+        if (id === "minimal") expect([...result.middle, ...result.bottom]).toEqual([]);
+        if (id === "compact" && !folders) {
+          expect(result.middle.length).toBeGreaterThan(0);
+          expect(result.bottom).toEqual([]);
+        }
+        if (mobile) expect(result.hidden.some((t) => t.id === "terminals")).toBe(true);
+        expect(isUniformCardHeight(result)).toBe(mobile);
+        const other = { mobile, folders: !folders };
+        expect(readSidebarRows({ ...other, ...saved })).toEqual(readSidebarRows(other));
+      }
+    },
+  );
+  it("preserves an explicit third line even when it contains all Compact details", () => {
+    const compact = applySidebarRowPreset(DEFAULT_SIDEBAR_ROW_LAYOUT, "compact");
+    const custom = { ...compact, middle: [], bottom: compact.middle };
+    const saved = saveSidebarRows({}, custom);
+    expect(readSidebarRows(saved).bottom).toEqual(custom.bottom);
+    expect(readSidebarRows(saved).middle).toEqual([]);
+  });
+
+  it("discards the last custom profile when the template is reset to the default", () => {
+    const input = { folders: true };
+    const initial = readSidebarRows(input);
+    const custom = moveSidebarRowToken(initial, "environment", "bottom", 0);
+    const saved = saveSidebarRows(input, custom);
+    expect(saveSidebarRows({ ...input, ...saved }, initial, true)).toEqual({
+      stored: {},
+      profiles: {},
+    });
+  });
+  it("restores custom fields per organization with a shared empty row preference", () => {
+    const input = { folders: true };
+    const custom = moveSidebarRowToken(readSidebarRows(input), "environment", "bottom", 0);
+    const saved = saveSidebarRows(input, custom);
+    const minimal = applySidebarRowPreset(custom, "minimal", input);
+    const changed = saveSidebarRows({ ...input, ...saved }, setUniformCardHeight(minimal, true));
+    const restored = readSidebarRows({ ...changed, ...input }, true);
+    expect(restored.bottom.map((t) => t.id)).toEqual(["environment"]);
+    expect(isUniformCardHeight(restored)).toBe(true);
+    expect(isUniformCardHeight(readSidebarRows(changed))).toBe(true);
+    expect(readSidebarRows(changed, true).bottom).toEqual([]);
+  });
   it("detects every built-in preset and keeps preset identity when uniform card height toggles", () => {
     for (const presetId of SIDEBAR_ROW_PRESET_IDS) {
       const applied = applySidebarRowPreset(DEFAULT_SIDEBAR_ROW_LAYOUT, presetId);
@@ -56,80 +115,5 @@ describe("sidebarRowPresets", () => {
     const movedBranch = moveSidebarRowToken(DEFAULT_SIDEBAR_ROW_LAYOUT, "branch", "bottom", 0);
     expect(detectSidebarRowPreset(movedBranch)).toBe("custom");
     expect(hasCustomRowLines(movedBranch)).toBe(true);
-  });
-});
-
-describe("sidebarPreviewCamera", () => {
-  it("resets transform and scroll when not zoomed", () => {
-    expect(
-      computeSidebarPreviewCamera({
-        zoomed: false,
-        stageHeight: 468,
-        windowHeight: 450,
-        windowBaseTop: 18,
-        scrollTopInWindow: 132,
-        cardTopInScroll: 180,
-        cardHeight: 66,
-        maxScrollTop: 160,
-      }),
-    ).toEqual({ scale: 1, translateY: 0, scrollTop: 0 });
-  });
-
-  it("magnifies the whole sidebar without lifting its bottom edge and scrolls lower threads into view", () => {
-    const base = {
-      zoomed: true,
-      stageHeight: 468,
-      windowHeight: 450,
-      windowBaseTop: 18,
-      scrollTopInWindow: 132,
-      cardHeight: 66,
-      maxScrollTop: 180,
-    } as const;
-
-    const topCard = computeSidebarPreviewCamera({ ...base, cardTopInScroll: 0 });
-    expect(topCard.scale).toBe(Z1_ZOOM_SCALE);
-    expect(topCard.translateY).toBeLessThanOrEqual(-6);
-    expect(topCard.scrollTop).toBe(0);
-
-    const lowerCard = computeSidebarPreviewCamera({ ...base, cardTopInScroll: 210 });
-    const minTranslateY = base.stageHeight - base.windowBaseTop - base.windowHeight * Z1_ZOOM_SCALE;
-    expect(lowerCard.scale).toBe(Z1_ZOOM_SCALE);
-    expect(lowerCard.translateY).toBeGreaterThanOrEqual(Math.round(minTranslateY * 10) / 10 - 0.1);
-    expect(lowerCard.scrollTop).toBeGreaterThan(0);
-    expect(lowerCard.scrollTop).toBeLessThanOrEqual(base.maxScrollTop);
-  });
-
-  it("orders focusable preview threads visually and skips folded Working shelf threads in Inbox mode", () => {
-    const withShelf = orderedFocusablePreviewThreadIds({
-      threads: SIDEBAR_PREVIEW_THREADS,
-      projects: SIDEBAR_PREVIEW_PROJECTS,
-      boringSidebarEnabled: false,
-      workingShelfEnabled: true,
-      projectSortOrder: "updated_at",
-    });
-    expect(withShelf[0]).toBe("preview-pairing");
-    expect(withShelf).not.toContain("preview-diff");
-    expect(withShelf).not.toContain("preview-gesture");
-
-    const withoutShelf = orderedFocusablePreviewThreadIds({
-      threads: SIDEBAR_PREVIEW_THREADS,
-      projects: SIDEBAR_PREVIEW_PROJECTS,
-      boringSidebarEnabled: false,
-      workingShelfEnabled: false,
-      projectSortOrder: "updated_at",
-    });
-    expect(withoutShelf).toContain("preview-diff");
-    expect(withoutShelf).toContain("preview-gesture");
-
-    const inFolders = orderedFocusablePreviewThreadIds({
-      threads: SIDEBAR_PREVIEW_THREADS,
-      projects: SIDEBAR_PREVIEW_PROJECTS,
-      boringSidebarEnabled: true,
-      workingShelfEnabled: true,
-      projectSortOrder: "created_at",
-    });
-    expect(inFolders[0]).toBe("preview-pairing");
-    // In created_at order, bottega-mobile (createdRank 2) precedes project-rocket (createdRank 3).
-    expect(inFolders.indexOf("preview-gesture")).toBeLessThan(inFolders.indexOf("preview-ring"));
   });
 });
