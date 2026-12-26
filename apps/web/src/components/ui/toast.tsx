@@ -617,12 +617,10 @@ const consumeToastEscape: NonNullable<Toast.Root.Props["onKeyDown"]> = (event) =
 };
 
 function ToastProvider({ children, position, ...props }: ToastProviderProps) {
-  // bottega: Wide windows show toasts in the bottom-right corner.
-  const placement = useToastPlacement();
   return (
     <Toast.Provider toastManager={toastManager} {...props}>
       {children}
-      <Toasts position={position ?? placement} />
+      <Toasts position={position} />
     </Toast.Provider>
   );
 }
@@ -638,10 +636,13 @@ function ToastWindowPortal({
   );
 }
 
-function Toasts({ position }: { position: ToastPosition }) {
+function Toasts({ position: explicitPosition }: { position?: ToastPosition | undefined }) {
   const { toasts } = Toast.useToastManager<ThreadToastData>();
   // Toasts show in the window the user is working in, for the thread that window shows.
   const workingPopout = useWorkingThreadPopout();
+  // bottega: Wide windows show toasts in the bottom-right corner, measured in the active window.
+  const placement = useToastPlacement(workingPopout?.window);
+  const position = explicitPosition ?? placement;
   const routeThreadRef = useActiveThreadRefFromRoute();
   const activeThreadRef = workingPopout?.threadRef ?? routeThreadRef;
   const gt = useGT();

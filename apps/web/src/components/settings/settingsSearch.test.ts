@@ -85,6 +85,12 @@ describe("searchSettings", () => {
         scope: "environment-defaults",
       });
     }
+    // bottega: Bitbucket Data Center is searchable by label and self-hosted keywords once open.
+    for (const query of ["bitbucket data center", "stash"]) {
+      expect(searchSettings(query).map((item) => item.id)).toContain(
+        "source-control-host-bitbucket-data-center",
+      );
+    }
   });
 
   it("finds settings by the section heading they sit under", () => {

@@ -42,6 +42,13 @@ describe("groupWelcomeAgents", () => {
         provider("Codex"),
         provider("Pi", { enabled: false, status: "disabled" }),
         provider("Grok", { installed: false, status: "error", auth: { status: "unknown" } }),
+        // bottega: Built-in GitHub Copilot is listed as an available onboarding agent.
+        provider("githubCopilot", {
+          displayName: "GitHub Copilot",
+          driver: ProviderDriverKind.make("githubCopilot"),
+          enabled: false,
+          status: "disabled",
+        }),
         provider("Claude"),
         provider("Cursor", { installed: false, status: "warning", auth: { status: "unknown" } }),
         // Dev servers always have this one ready; it must not count as a set-up agent.
@@ -54,7 +61,8 @@ describe("groupWelcomeAgents", () => {
 
     expect(names(groups.found)).toEqual(["Claude", "Codex", "Zeta"]);
     // Cursor is still being checked; it stays listed instead of disappearing.
-    expect(names(groups.available)).toEqual(["Cursor", "Grok", "Pi", "Replay"]);
+    // bottega: Built-in GitHub Copilot is included in available onboarding agents.
+    expect(names(groups.available)).toEqual(["Cursor", "GitHub Copilot", "Grok", "Pi", "Replay"]);
     expect(groups.checking).toBe(true);
     expect(groups.readyCount).toBe(2);
   });

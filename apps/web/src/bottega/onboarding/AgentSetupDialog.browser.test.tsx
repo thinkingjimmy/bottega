@@ -18,6 +18,7 @@ const setup = vi.hoisted(() => ({
   auth: null as ProviderAuthState | null,
   installation: null as ProviderInstallState | null,
   installError: null as string | null,
+  callbackMode: "client" as "server" | "client",
   authState: vi.fn(() => "auth"),
   installState: vi.fn(() => "installation"),
   startAuth: vi.fn(),
@@ -52,6 +53,11 @@ vi.mock(import("../../state/server"), async (original) => {
 vi.mock(import("../../state/use-atom-command"), async (original) => ({
   ...(await original()),
   useAtomCommand: ((command: unknown) => command) as never,
+}));
+
+vi.mock(import("../../components/settings/providerSignInRouting"), async (original) => ({
+  ...(await original()),
+  readProviderAuthCallbackMode: () => setup.callbackMode,
 }));
 
 vi.mock(import("../../localApi"), async (original) => {
@@ -104,6 +110,8 @@ const codexDriver = ProviderDriverKind.make("codex");
 const codexId = ProviderInstanceId.make("codex");
 const antigravityDriver = ProviderDriverKind.make("antigravity");
 const antigravityId = ProviderInstanceId.make("antigravity");
+const copilotDriver = ProviderDriverKind.make("githubCopilot");
+const copilotId = ProviderInstanceId.make("githubCopilot");
 
 function makeProvider(overrides: Partial<ServerProvider> = {}): ServerProvider {
   return {
@@ -157,6 +165,7 @@ function resetMocks() {
   setup.auth = null;
   setup.installation = null;
   setup.installError = null;
+  setup.callbackMode = "client";
   setup.authState.mockClear();
   setup.installState.mockClear();
   setup.startAuth.mockReset();
@@ -547,6 +556,152 @@ describe("AgentSetupDialog & GuidedAgentSetup", () => {
         interactionId: "apiKey",
         response: { type: "credentials", values: { apiKey: "sk-test-key" } },
       },
+    });
+  });
+
+  it("handles GitHub Copilot device code, plaintext storage consent, and local Enterprise browser auto-open", async () => {
+    resetMocks();
+    setup.cancelAuth.mockResolvedValue({ _tag: "Success", value: { ok: true } });
+    setup.respondAuth.mockResolvedValue({ _tag: "Success", value: { ok: true } });
+    const methods = [
+      { id: "github", name: "GitHub.com", description: null, type: "agent" as const },
+      {
+        id: "enterprise",
+        name: "GitHub Enterprise Cloud (ghe.com)",
+        description: null,
+        type: "credentials" as const,
+      },
+    ];
+    setup.auth = {
+      instanceId: copilotId,
+      phase: "waiting",
+      flowId: "flow-copilot-1",
+      authorizationUrl: null,
+      interaction: {
+        type: "deviceCode",
+        id: "deviceCode",
+        url: "https://github.com/login/device",
+        userCode: "ABCD-1234",
+      },
+      methods,
+      expiresAt: "2026-09-02T00:05:00.000Z",
+      message: null,
+    };
+
+    await using _screen = await render(
+      guidedDialog(
+        makeProvider({
+          instanceId: copilotId,
+          driver: copilotDriver,
+          installed: true,
+          auth: { status: "unauthenticated" },
+          setup: { canInstall: false, canAuthenticate: true },
+        }),
+        "GitHub Copilot",
+        { environmentLabel: "Work Linux Box" },
+      ),
+    );
+
+    await expect.element(page.getByText("ABCD-1234")).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Open github.com" })).toBeVisible();
+    expect(document.body.textContent).not.toContain("ChatGPT Security settings");
+
+    // Headless host without a keychain asks before saving plaintext sign-in.
+    setup.auth = {
+      ...setup.auth,
+      interaction: { type: "plaintextStorage", id: "plaintextStorage" },
+    };
+    await publish();
+
+    await expect
+      .element(page.getByText(/found no system keychain on Work Linux Box/i))
+      .toBeVisible();
+    await userEvent.click(page.getByRole("button", { name: "Save without encryption" }));
+    expect(setup.respondAuth).toHaveBeenLastCalledWith({
+      environmentId,
+      input: {
+        instanceId: copilotId,
+        flowId: "flow-copilot-1",
+        interactionId: "plaintextStorage",
+        response: { type: "plaintextStorage", allow: true },
+      },
+    });
+
+    // Local Enterprise sign-in: select Enterprise from Other ways -> submit ghe.com host -> browser auto-opens.
+    setup.callbackMode = "server";
+    setup.auth = {
+      instanceId: copilotId,
+      phase: "idle",
+      flowId: null,
+      authorizationUrl: null,
+      methods,
+      expiresAt: null,
+      message: null,
+    };
+    await publish();
+
+    setup.startAuth.mockImplementation(async () => {
+      setup.auth = {
+        instanceId: copilotId,
+        phase: "waiting",
+        flowId: "flow-copilot-enterprise",
+        authorizationUrl: null,
+        interaction: {
+          type: "credentials",
+          id: "enterpriseHost",
+          fields: [{ name: "host", label: "ghe.com address", secret: false }],
+        },
+        methods,
+        expiresAt: "2026-09-02T00:05:00.000Z",
+        message: null,
+      };
+      await publish();
+      return { _tag: "Success", value: setup.auth };
+    });
+
+    await userEvent.click(page.getByRole("button", { name: "Other ways" }));
+    await userEvent.click(
+      page.getByRole("menuitem", { name: "GitHub Enterprise Cloud (ghe.com)" }),
+    );
+
+    expect(setup.startAuth).toHaveBeenCalledWith({
+      environmentId,
+      input: {
+        instanceId: copilotId,
+        callbackMode: "server",
+        methodId: "enterprise",
+      },
+    });
+    await expect.element(page.getByText("Enter your credentials below.")).toBeVisible();
+    expect(document.body.textContent).not.toContain("Enter your API key");
+    await userEvent.fill(page.getByLabelText("ghe.com address"), "acme.ghe.com");
+    await userEvent.click(page.getByRole("button", { name: "Continue", exact: true }));
+    expect(setup.respondAuth).toHaveBeenLastCalledWith({
+      environmentId,
+      input: {
+        instanceId: copilotId,
+        flowId: "flow-copilot-enterprise",
+        interactionId: "enterpriseHost",
+        response: { type: "credentials", values: { host: "acme.ghe.com" } },
+      },
+    });
+
+    setup.auth = {
+      ...setup.auth!,
+      authorizationUrl: "https://acme.ghe.com/login/oauth/authorize",
+      interaction: {
+        type: "browser",
+        id: "browser",
+        url: "https://acme.ghe.com/login/oauth/authorize",
+        requiresConsent: false,
+        acceptsCallback: false,
+      },
+    };
+    await publish();
+
+    await expect.element(page.getByText("Waiting for browser sign-in…")).toBeVisible();
+    await vi.waitFor(() => {
+      expect(setup.openExternal).toHaveBeenCalledWith("https://acme.ghe.com/login/oauth/authorize");
     });
   });
 
