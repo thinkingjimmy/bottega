@@ -30,6 +30,8 @@ import {
 import { ProjectMoveReceiver } from "./bottega/projectMove/ProjectMoveReceiver.ts";
 // bottega: Serve small immutable inline HTML renders directly over the compressed RPC socket.
 import { readInlineHtmlAttachment } from "./bottega/inlineHtmlRender.ts";
+// bottega: Protect direct LAN sessions from blocked compression workers.
+import { isDirectLanRpc } from "./bottega/lanRpc.ts";
 import { OpenArtifact } from "./openArtifact/Adapter.ts";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- A synchronous digest inside the pure provider mapping.
 import * as NodeCrypto from "node:crypto";
@@ -5165,7 +5167,8 @@ export const makeWsRoute = <E, R>(
         ),
       );
       // Desktop bootstrap sessions connect to their own backend, including same-machine WSL.
-      if (session.subject === "desktop-bootstrap") {
+      // bottega: A stalled project read can otherwise queue even an RPC Pong behind deflate.
+      if (session.subject === "desktop-bootstrap" || isDirectLanRpc(request)) {
         delete NodeHttpServerRequest.toIncomingMessage(request).headers["sec-websocket-extensions"];
       }
       const ackWindow = parseSocketAckWindow(

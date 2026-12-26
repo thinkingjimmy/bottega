@@ -60,6 +60,56 @@ const layerConcurrentCreateSecretStore = () =>
   );
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("ServerSecretStore.layer", (it) => {
+  // bottega: A stalled project volume must not keep a valid connection from recording its proof.
+  it.effect("publishes a DPoP marker once while shared file opens are blocked", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const blocked = yield* Deferred.make<void>();
+      const config = yield* ServerConfig.ServerConfig;
+      const store = yield* ServerSecretStore.make.pipe(
+        Effect.provideService(FileSystem.FileSystem, {
+          ...fs,
+          open: () => Deferred.succeed(blocked, undefined).pipe(Effect.andThen(Effect.never)),
+        }),
+      );
+      const name = "dpop-proof-concurrent";
+      const value = new TextEncoder().encode("proof");
+      const claim = store.create(name, value).pipe(
+        Effect.as("created"),
+        Effect.catchIf(ServerSecretStore.isSecretAlreadyExistsError, () =>
+          Effect.succeed("duplicate"),
+        ),
+      );
+      const outcomes = yield* Effect.all([claim, claim], { concurrency: "unbounded" }).pipe(
+        Effect.raceFirst(Deferred.await(blocked).pipe(Effect.as(["blocked"]))),
+      );
+      assert.deepEqual(outcomes.toSorted(), ["created", "duplicate"]);
+      assert.deepEqual(Option.getOrThrow(yield* store.get(name)), value);
+      assert.deepEqual(yield* fs.readDirectory(config.secretsDir), [`${name}.bin`]);
+      const reopened = yield* ServerSecretStore.make;
+      const replay = yield* reopened.create(name, value).pipe(Effect.flip);
+      assert.isTrue(ServerSecretStore.isSecretAlreadyExistsError(replay));
+    }).pipe(Effect.provide(layerServerConfig())),
+  );
+
+  // bottega: An unavailable auth directory must never count as successful proof consumption.
+  it.effect("rejects marker writes until the auth directory is available again", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const config = yield* ServerConfig.ServerConfig;
+      const store = yield* ServerSecretStore.make;
+      const name = "dpop-proof-write-failure";
+      const value = new TextEncoder().encode("proof");
+      yield* fs.remove(config.secretsDir);
+      const failure = yield* Effect.flip(store.create(name, value));
+      assert.equal(failure._tag, "SecretStorePersistError");
+      assert.isFalse(ServerSecretStore.isSecretAlreadyExistsError(failure));
+      yield* fs.makeDirectory(config.secretsDir, { mode: 0o700 });
+      yield* store.create(name, value);
+      assert.deepEqual(Option.getOrThrow(yield* store.get(name)), value);
+    }).pipe(Effect.provide(layerServerConfig())),
+  );
+
   it.effect("reuses an existing secret instead of regenerating it", () =>
     Effect.gen(function* () {
       const secretStore = yield* ServerSecretStore.ServerSecretStore;
