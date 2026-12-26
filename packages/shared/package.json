@@ -913,6 +913,10 @@
     "./listedModels": {
       "types": "./src/listedModels.ts",
       "import": "./src/listedModels.ts"
+    },
+    "./markdownDisplayMath": {
+      "types": "./src/markdownDisplayMath.ts",
+      "import": "./src/markdownDisplayMath.ts"
     }
   },
   "scripts": {
