@@ -9,6 +9,10 @@ import { describe, expect, it } from "vite-plus/test";
 import { buildHomeProjectScopes } from "./homeThreadList";
 // bottega: Project pickers must reflect the sort setting used on Home.
 import { homeProjectGroupOrder } from "@t3tools/client-runtime/state/home-project-scopes";
+import {
+  isMoveThreadTarget,
+  sortProjectsByGroupOrder,
+} from "@t3tools/client-runtime/state/project-grouping";
 import { makeThreadShellFixture } from "../../test-fixtures";
 // bottega: The home list and sidebar share the same computer subtitle.
 import { threadRowEnvironmentLabel } from "../apps/workspace/threadRowEnvironmentLabel";
@@ -90,6 +94,65 @@ describe("home project scopes", () => {
       projectSortOrder: "created_at",
     });
     expect(order[0]?.memberProjectRefs[0]?.projectId).toBe(recent.id);
+  });
+
+  // bottega: Mobile ThreadWorkspaceSheet follows pinned-first and recent-activity order.
+  it("orders move-thread targets with pinned projects ahead of recently used projects", () => {
+    const environmentId = EnvironmentId.make("local");
+    const current = makeProject({
+      environmentId,
+      id: ProjectId.make("current"),
+      title: "Current",
+      updatedAt: "2026-06-05T00:00:00.000Z",
+    });
+    const pinnedOlder = makeProject({
+      environmentId,
+      id: ProjectId.make("pinned-older"),
+      title: "Pinned",
+      pinnedAt: "2026-06-01T00:00:00.000Z",
+      updatedAt: "2026-06-01T00:00:00.000Z",
+    });
+    const recentUnpinned = makeProject({
+      environmentId,
+      id: ProjectId.make("recent-unpinned"),
+      title: "Recent",
+      updatedAt: "2026-06-04T00:00:00.000Z",
+    });
+    const olderUnpinned = makeProject({
+      environmentId,
+      id: ProjectId.make("older-unpinned"),
+      title: "Older",
+      updatedAt: "2026-06-02T00:00:00.000Z",
+    });
+    const scratch = makeProject({
+      environmentId,
+      id: ProjectId.make("scratch"),
+      title: "No project",
+      isScratch: true,
+    });
+    const projects = [current, olderUnpinned, recentUnpinned, pinnedOlder, scratch];
+    const order = homeProjectGroupOrder({
+      projects,
+      threads: [],
+      projectGroupingMode: "separate",
+      projectSortOrder: "updated_at",
+    });
+    const targets = sortProjectsByGroupOrder(
+      projects.filter(
+        (project) =>
+          !project.isScratch &&
+          isMoveThreadTarget(project, environmentId, {
+            projectId: current.id,
+            worktreePath: null,
+          }),
+      ),
+      order,
+    );
+    expect(targets.map((project) => project.id)).toEqual([
+      pinnedOlder.id,
+      recentUnpinned.id,
+      olderUnpinned.id,
+    ]);
   });
 
   it("filters threads across both scratch hosts while retaining the selected environment boundary", () => {

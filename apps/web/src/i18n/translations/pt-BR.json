@@ -2384,7 +2384,6 @@
   "16a2e23c518b971d": "Verificando requisitos de merge",
   "16a61999ba617427": "Não foi possível ler a área de transferência",
   "16a6f79120a3515c": "Só remoto",
-  "16a8dea865f34121": "Projeto de destino",
   "16a8f79402aa42c5": "Não foi possível concluir o login no ChatGPT",
   "16aa88bba52da633": "Preparando...",
   "16b257dbd6246a42": ["O Bottega em ", ["target"], " é antigo demais para receber projetos."],
@@ -11110,7 +11109,6 @@
   "682ff6d7486f673c": "Velocidade de resposta",
   "68338de7b323ae9d": "Desconectado lá",
   "6836bff6bce71512": "navegador pré-visualização cliques botões arrastar sobreposição captura",
-  "6837963e9a802a65": "Pasta atual",
   "683c45c1912cd9de": "Amostras",
   "68449937bfdab97c": "Reconecte o ambiente selecionado para alterar esta configuração.",
   "684552d8719c3a60": "Deixe vazio para usar \"~/\" quando o navegador de Adicionar projeto abrir.",
@@ -12465,6 +12463,7 @@
   "7370efcc114209eb": ["Saturação de ", ["label"]],
   "737973f21881169b": "Localização",
   "737d3906ffff5cc6": "Não foi possível trocar o token de acesso DPoP do relay:",
+  "738085a6e9a14231": "Os arquivos não são movidos",
   "738ac7479292dfc6": "Adiadas",
   "738d62a1279097dd": "Um novo link encerra o atual.",
   "7396d44bd1e6a2d7": "Limpar busca",
@@ -15226,7 +15225,6 @@
   "8c92f29a2b29adb5": "Alterações sem commit",
   "8c93ad0dee246874": "O login no ChatGPT no ambiente principal foi interrompido. Tente novamente.",
   "8c97f8ed631ba03a": ["Reconectando ", ["computer"]],
-  "8c9cb890056dbc1b": "Mover conversa para projeto",
   "8ca9a3aff517d46a": "Entrada · Lista única",
   "8cab6609659bf27c": "Linha",
   "8cab6f88570418eb": "O armazenamento do navegador rejeitou a atualização, então este item ainda pode estar lá após recarregar.",
@@ -16983,7 +16981,6 @@
     ["company"],
     ". Adicione uma com o botão de chave."
   ],
-  "9ed416604a3e6a5f": "O histórico da conversa é mantido. Os arquivos ficam na pasta atual.",
   "9ed5508f0bc1e2fa": "Outros modelos",
   "9eda62107551fc6d": "Todos os projetos",
   "9eda63067b2c880e": [
@@ -22307,7 +22304,6 @@
       }
     ]
   ],
-  "cf13d3cec58613fb": "Nenhum projeto",
   "cf150e6c044e17b2": ["Abrir o chat ", ["title"]],
   "cf1deab87ce46a07": "Subagente aguardando",
   "cf24fc99165c6b36": "Informe um endpoint HTTP ou HTTPS ou deixe vazio para desativar a exportação.",
@@ -23480,6 +23476,7 @@
     ["summary"]
   ],
   "d99058ae41ef9e3f": "Pré-visualização de rich text limitada a 500 páginas.",
+  "d9923c1b9b9b32f5": "Mover",
   "d998de7c5cbaf5b8": [
     [
       "status",
@@ -23696,7 +23693,6 @@
   "dbcb24b060cb8669": "Bytes lógicos",
   "dbd3febb5f3e109a": "Abrir execução",
   "dbd54874f8c4c135": "A ordem das rotas precisa listar cada rota salva uma vez.",
-  "dbdefddd97dbdbac": "Mover thread",
   "dbe183a9dbab32db": "Mostrar link",
   "dbe99ef5d6f0cbc0": "Processo",
   "dbee46a576ebeb45": [

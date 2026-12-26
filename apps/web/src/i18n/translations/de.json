@@ -2391,7 +2391,6 @@
   "16a2e23c518b971d": "Merge-Voraussetzungen prüfen",
   "16a61999ba617427": "Zwischenablage kann nicht gelesen werden",
   "16a6f79120a3515c": "Nur Remote",
-  "16a8dea865f34121": "Zielprojekt",
   "16a8f79402aa42c5": "ChatGPT-Anmeldung konnte nicht abgeschlossen werden",
   "16aa88bba52da633": "Wird vorbereitet...",
   "16b257dbd6246a42": ["Bottega auf ", ["target"], " ist zu alt, um Projekte zu empfangen."],
@@ -11141,7 +11140,6 @@
   "682ff6d7486f673c": "Antwortgeschwindigkeit",
   "68338de7b323ae9d": "Dort getrennt",
   "6836bff6bce71512": "browser vorschau klicks schaltflächen ziehen overlay aufnahme",
-  "6837963e9a802a65": "Aktueller Ordner",
   "683c45c1912cd9de": "Messwerte",
   "68449937bfdab97c": "Verbinde die ausgewählte Umgebung erneut, um diese Einstellung zu ändern.",
   "684552d8719c3a60": "Leer lassen, um „~/“ zu verwenden, wenn sich der Dialog „Projekt hinzufügen“ öffnet.",
@@ -12513,6 +12511,7 @@
   "7370efcc114209eb": ["Sättigung von ", ["label"]],
   "737973f21881169b": "Standort",
   "737d3906ffff5cc6": "Das DPoP-Zugriffstoken des Relays konnte nicht ausgetauscht werden:",
+  "738085a6e9a14231": "Dateien ziehen nicht um",
   "738ac7479292dfc6": "Zurückgestellt",
   "738d62a1279097dd": "Ein neuer Link beendet den aktuellen.",
   "7396d44bd1e6a2d7": "Suche löschen",
@@ -15264,7 +15263,6 @@
   "8c92f29a2b29adb5": "Nicht committete Änderungen",
   "8c93ad0dee246874": "Die ChatGPT-Anmeldung in der primären Umgebung wurde unterbrochen. Versuche es erneut.",
   "8c97f8ed631ba03a": [["computer"], " wird neu verbunden"],
-  "8c9cb890056dbc1b": "Thread in ein Projekt verschieben",
   "8ca9a3aff517d46a": "Eingang · Eine Liste",
   "8cab6609659bf27c": "Linie",
   "8cab6f88570418eb": "Der Browserspeicher hat die Aktualisierung abgelehnt, daher könnte dieser Eintrag nach dem Neuladen noch da sein.",
@@ -17027,7 +17025,6 @@
     ["company"],
     "-API-Schlüssel. Fügen Sie über die Schlüssel-Schaltfläche einen hinzu."
   ],
-  "9ed416604a3e6a5f": "Der Gesprächsverlauf bleibt im Thread. Die Dateien bleiben in ihrem aktuellen Ordner.",
   "9ed5508f0bc1e2fa": "Andere Modelle",
   "9eda62107551fc6d": "Alle Projekte",
   "9eda63067b2c880e": [
@@ -22374,7 +22371,6 @@
       }
     ]
   ],
-  "cf13d3cec58613fb": "Kein Projekt",
   "cf150e6c044e17b2": ["Chat ", ["title"], " öffnen"],
   "cf1deab87ce46a07": "Subagent wartet",
   "cf24fc99165c6b36": "Gib einen HTTP- oder HTTPS-Endpunkt ein oder lass das Feld leer, um den Export zu deaktivieren.",
@@ -23541,6 +23537,7 @@
     ["summary"]
   ],
   "d99058ae41ef9e3f": "Die Rich-Text-Vorschau ist auf 500 Seiten beschränkt.",
+  "d9923c1b9b9b32f5": "Verschieben",
   "d998de7c5cbaf5b8": [
     [
       "status",
@@ -23765,7 +23762,6 @@
   "dbcb24b060cb8669": "Logische Bytes",
   "dbd3febb5f3e109a": "Ausführung öffnen",
   "dbd54874f8c4c135": "Die Routenreihenfolge muss jede gespeicherte Route genau einmal enthalten.",
-  "dbdefddd97dbdbac": "Thread verschieben",
   "dbe183a9dbab32db": "Link anzeigen",
   "dbe99ef5d6f0cbc0": "Prozess",
   "dbee46a576ebeb45": [

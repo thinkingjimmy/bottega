@@ -11,10 +11,12 @@ import { projectHasReadyProvider, resolveNewThreadProject } from "./newThreadPro
 import {
   buildProjectGroups,
   derivePhysicalProjectKey,
+  isMoveThreadTarget,
   isRepositoryRootProject,
   isSubfolderOfRepositoryGroup,
   resolveGroupDefaultProject,
   resolveScratchProjectScopeKey,
+  sortProjectsByGroupOrder,
   type ProjectGroupingSettings,
 } from "./projectGrouping.ts";
 
@@ -600,5 +602,50 @@ describe("project pins and archives", () => {
     const partial = group({ ...local, pinnedAt: at, archivedAt: at }, other);
     expect(partial).toMatchObject({ pinned: true, archived: false });
     expect(group({ ...local, archivedAt: at }, { ...other, archivedAt: at }).archived).toBe(true);
+  });
+
+  it("filters and orders move-thread targets with pinned projects before unpinned order", () => {
+    const current = makeProject("current", "/work/current", { repositoryIdentity: null });
+    const recent = makeProject("recent", "/work/recent", { repositoryIdentity: null });
+    const pinned = makeProject("pinned", "/work/pinned", {
+      repositoryIdentity: null,
+      pinnedAt: at,
+    });
+    const archived = makeProject("archived", "/work/archived", {
+      repositoryIdentity: null,
+      archivedAt: at,
+    });
+    const otherEnv = makeProject("other-env", "/work/other-env", {
+      environmentId: remote,
+      repositoryIdentity: null,
+    });
+    const all = [current, recent, pinned, archived, otherEnv];
+    const regularThread = { projectId: current.id, worktreePath: null };
+    const worktreeThread = { projectId: current.id, worktreePath: "/work/current-wt" };
+
+    const regularTargets = all.filter((project) =>
+      isMoveThreadTarget(project, environmentId, regularThread),
+    );
+    expect(regularTargets.map((project) => project.id)).toEqual([recent.id, pinned.id]);
+
+    const worktreeTargets = all.filter((project) =>
+      isMoveThreadTarget(project, environmentId, worktreeThread),
+    );
+    expect(worktreeTargets.map((project) => project.id)).toEqual([
+      current.id,
+      recent.id,
+      pinned.id,
+    ]);
+
+    // Recent appears before pinned in the base order; pinned still sorts first.
+    const groups = buildProjectGroups({
+      projects: [recent, current, pinned, archived],
+      settings: settings("separate"),
+    });
+    expect(sortProjectsByGroupOrder(worktreeTargets, groups).map((project) => project.id)).toEqual([
+      pinned.id,
+      recent.id,
+      current.id,
+    ]);
   });
 });
