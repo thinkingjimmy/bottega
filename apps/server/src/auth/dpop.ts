@@ -19,7 +19,9 @@ import {
 import * as ServerSecretStore from "./ServerSecretStore.ts";
 import { requestUrl } from "../requestUrl.ts";
 
-export const DPOP_REPLAY_MARKER_PREFIX = "dpop-proof-";
+// bottega: Keep the writer and expiry cleanup on the same marker namespace.
+import { DPOP_REPLAY_MARKER_PREFIX } from "../bottega/dpopReplay.ts";
+export { DPOP_REPLAY_MARKER_PREFIX };
 
 const mapDpopFailureReason = (code: DpopVerificationFailureCodeType): DpopFailureReason => {
   switch (code) {

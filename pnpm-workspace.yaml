@@ -313,7 +313,7 @@ patchedDependencies:
   # Android: a color cache hit no longer deletes and re-adds its entry, which stalled renders of
   # SVG icons on Hermes.
   "@react-native/normalize-colors@0.88.1": patches/@react-native__normalize-colors@0.88.1.patch
-  "@openartifactsai/cli@0.32.1": patches/@openartifactsai__cli@0.32.1.patch
+  "@openartifactsai/cli@0.36.0": patches/@openartifactsai__cli@0.36.0.patch
   # The SDK spawns the CLI itself. The hook reports that process, so an agent scope can hold and reap it.
   "@microsoft/copilot-sdk@2.0.16": patches/@microsoft__copilot-sdk@2.0.16.patch
 
