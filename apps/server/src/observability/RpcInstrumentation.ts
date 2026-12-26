@@ -381,6 +381,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.subscribeDeviceState]: "device",
   [WS_METHODS.subscribeServerConfig]: "server",
   [WS_METHODS.subscribeServerLifecycle]: "server",
+  // bottega: Only the current Connect session can receive its check time.
+  [WS_METHODS.subscribeConnectChecks]: "auth",
   [WS_METHODS.subscribeAuthAccess]: "auth",
   // bottega: Instrument Bottega In-Place Action Cards RPCs.
   [WS_METHODS.actionsListForScope]: "actions",

@@ -22,6 +22,13 @@ import {
   type SupersededSignedOutRule,
 } from "@t3tools/shared/bottega/connect";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import type * as Semaphore from "effect/Semaphore";
+
+import type { PeerLinks } from "../peer/PeerLinks.ts";
+import type { ServerSecretStore } from "../auth/ServerSecretStore.ts";
+import { CLOUD_LINKED_USER_ID } from "../cloud/config.ts";
+import type { ConnectAccessStore } from "./connectAccessStore.ts";
 
 import {
   ServerAuthConnectDevicesError,
@@ -37,10 +44,9 @@ export interface ConnectPeerExchangeDecision {
 }
 
 export interface ConnectPeerExchangePolicy {
-  readonly evaluate: () => Effect.Effect<
-    ConnectPeerExchangeDecision,
-    ServerAuthConnectDevicesError
-  >;
+  readonly evaluate: (
+    login?: string,
+  ) => Effect.Effect<ConnectPeerExchangeDecision, ServerAuthConnectDevicesError>;
   readonly clearSuperseded: () => Effect.Effect<void>;
 }
 
@@ -51,16 +57,18 @@ export interface ConnectPeerExchangePolicy {
  */
 export function connectPeerExchangePolicy(
   serverSettings: ServerSettingsService["Service"],
-  peer: {
+  presented: {
     readonly proofKeyThumbprint: string | undefined;
     readonly environmentId: string | undefined;
     readonly signInId: string | undefined;
   },
 ): ConnectPeerExchangePolicy {
+  let peer = presented;
   let supersededRule: SupersededSignedOutRule | null = null;
 
   const evaluate = Effect.fn("connectPeerAccess.evaluate")(
-    function* () {
+    function* (login?: string) {
+      peer = login === undefined ? presented : { ...presented, signInId: login };
       let settings = yield* serverSettings.getSettings;
       const rules = {
         blockedConnectPeers: settings.blockedConnectPeers,
@@ -124,7 +132,7 @@ export function connectPeerExchangePolicy(
 export const revokePeerLinkSessionsOnHost = Effect.fn(
   "connectPeerAccess.revokePeerLinkSessionsOnHost",
 )(function* (
-  serverAuth: EnvironmentAuth["Service"],
+  serverAuth: Pick<EnvironmentAuth["Service"], "listSessions" | "revokeClient">,
   environmentId: EnvironmentId,
 ): Effect.fn.Return<AuthRevokePeerLinkSessionsResult, ServerAuthInternalError> {
   const activeSessions = yield* serverAuth.listSessions();
@@ -154,12 +162,36 @@ export const revokePeerLinkSessionsOnHost = Effect.fn(
  * lock, resolves any missing proof key / sign-in id from local Connect devices, Connect sessions,
  * or remembered disconnects, and then revokes only Connect trust and Connect sessions for that key.
  */
-export const signOutConnectDeviceOnHost = Effect.fn("connectPeerAccess.signOutConnectDeviceOnHost")(
-  function* (
+type SignOutAuth = Pick<
+  EnvironmentAuth["Service"],
+  "listSessions" | "listConnectDevices" | "revokeClient" | "revokeConnectDevice"
+>;
+
+export type SignOutConnectDevice = (
+  settings: ServerSettingsService["Service"],
+  currentKey: string | undefined,
+  target: AuthSignOutConnectDeviceInput,
+  relay?: {
+    readonly userId: string;
+    readonly version: number;
+    readonly unlink: PeerLinks["Service"]["unlink"];
+  },
+) => Effect.Effect<
+  AuthSignOutConnectDeviceResult,
+  ServerAuthInternalError | ServerAuthForbiddenOperationError
+>;
+
+export const makeConnectSignOut = (
+  serverAuth: SignOutAuth,
+  lock: Semaphore.Semaphore,
+  store: ConnectAccessStore,
+  secrets: ServerSecretStore["Service"],
+): SignOutConnectDevice =>
+  Effect.fn("connectPeerAccess.signOutConnectDeviceOnHost")(function* (
     serverSettings: ServerSettingsService["Service"],
-    serverAuth: EnvironmentAuth["Service"],
     currentProofKeyThumbprint: string | undefined,
     input: AuthSignOutConnectDeviceInput,
+    relay?: Parameters<SignOutConnectDevice>[3],
   ): Effect.fn.Return<
     AuthSignOutConnectDeviceResult,
     ServerAuthInternalError | ServerAuthForbiddenOperationError
@@ -179,10 +211,10 @@ export const signOutConnectDeviceOnHost = Effect.fn("connectPeerAccess.signOutCo
       ),
     ]);
 
-    const matchDevice = devices.find(
-      (device) =>
-        (resolvedProofKey !== undefined && device.proofKeyThumbprint === resolvedProofKey) ||
-        (input.environmentId !== undefined && device.client?.environmentId === input.environmentId),
+    const matchDevice = devices.find((device) =>
+      resolvedProofKey !== undefined
+        ? device.proofKeyThumbprint === resolvedProofKey
+        : input.environmentId !== undefined && device.client?.environmentId === input.environmentId,
     );
     if (matchDevice) {
       resolvedProofKey ??= matchDevice.proofKeyThumbprint;
@@ -192,11 +224,10 @@ export const signOutConnectDeviceOnHost = Effect.fn("connectPeerAccess.signOutCo
     const connectSessions = activeSessions.filter(
       (session) => session.subject === CLOUD_CONNECT_SUBJECT,
     );
-    const matchSession = connectSessions.find(
-      (session) =>
-        (resolvedProofKey !== undefined && session.proofKeyThumbprint === resolvedProofKey) ||
-        (input.environmentId !== undefined &&
-          session.client?.environmentId === input.environmentId),
+    const matchSession = connectSessions.find((session) =>
+      resolvedProofKey !== undefined
+        ? session.proofKeyThumbprint === resolvedProofKey
+        : input.environmentId !== undefined && session.client.environmentId === input.environmentId,
     );
     if (matchSession) {
       resolvedProofKey ??= matchSession.proofKeyThumbprint;
@@ -239,48 +270,95 @@ export const signOutConnectDeviceOnHost = Effect.fn("connectPeerAccess.signOutCo
       return yield* new ServerAuthForbiddenOperationError({});
     }
 
-    // Revoke any incoming peer-link MCP sessions belonging to the signed-out computer even if
-    // it is offline or never held a direct Connect DPoP client session on this host.
-    let revokedPeerLinks = false;
-    if (input.environmentId !== undefined) {
-      const revokedPeerLinkResult = yield* revokePeerLinkSessionsOnHost(
-        serverAuth,
-        input.environmentId,
-      );
-      revokedPeerLinks = revokedPeerLinkResult.revokedCount > 0;
-    }
-
+    const peerId =
+      input.environmentId ??
+      matchDevice?.client?.environmentId ??
+      matchSession?.client.environmentId ??
+      matchDisconnected?.environmentId ??
+      matchSignedOut?.environmentId;
+    const endDelegation = Effect.gen(function* () {
+      if (peerId === undefined) return false;
+      const result = yield* revokePeerLinkSessionsOnHost(serverAuth, peerId);
+      if (relay) {
+        yield* relay
+          .unlink(peerId)
+          .pipe(Effect.mapError((cause) => new ServerAuthConnectDevicesError({ cause })));
+      }
+      return result.revokedCount > 0;
+    });
     // Without a resolved Connect proof key we cannot record a signedOutConnectDevices rule;
     // return without touching blockedConnectPeers or disconnectedConnectDevices so an existing
     // disconnect is never accidentally cleared.
     if (resolvedProofKey === undefined) {
       return {
-        revoked: revokedPeerLinks,
+        revoked: yield* endDelegation,
         ...(resolvedSignInId !== undefined ? { resolvedSignInId } : {}),
       };
     }
 
-    // Commit the sign-out rule under the settings write lock BEFORE revoking live Connect sessions
-    // so a still-signed-in device cannot race to mint a replacement session before the rule lands.
-    yield* serverSettings
-      .adoptSignedOutConnectSignIn({
-        signOut: {
-          ...(input.key !== undefined ? { key: input.key } : {}),
-          proofKeyThumbprint: resolvedProofKey,
-          ...(input.environmentId !== undefined ? { environmentId: input.environmentId } : {}),
-          ...(resolvedSignInId !== undefined ? { signInId: resolvedSignInId } : {}),
-        },
-      })
-      .pipe(Effect.mapError((cause) => new ServerAuthConnectDevicesError({ cause })));
+    const key = resolvedProofKey;
+    const login = resolvedSignInId;
+    const account = yield* secrets.get(CLOUD_LINKED_USER_ID).pipe(
+      Effect.map(Option.map((value) => new TextDecoder().decode(value))),
+      Effect.mapError((cause) => new ServerAuthConnectDevicesError({ cause })),
+    );
+    const owner = Option.getOrUndefined(account);
+    if (relay && relay.userId !== owner) return yield* new ServerAuthForbiddenOperationError({});
+    const target = login && owner ? { proofKeyThumbprint: key, signInId: login } : undefined;
+    const wrap = (cause: unknown) => new ServerAuthConnectDevicesError({ cause });
+    if (owner && target) {
+      // Replaying a lost receipt must not unlink a newly established delegation.
+      const version = yield* store.deniedVersion(owner, key, login).pipe(Effect.mapError(wrap));
+      if (relay && version !== undefined && version >= relay.version) {
+        return {
+          revoked: false,
+          resolvedProofKeyThumbprint: key,
+          resolvedSignInId: target.signInId,
+        };
+      }
+      yield* store.deny(owner, target).pipe(Effect.mapError(wrap));
+    }
 
-    const revoked = yield* serverAuth.revokeConnectDevice(resolvedProofKey, {
-      connectSessionsOnly: true,
-    });
-
+    const sameKey = connectSessions.filter((session) => session.proofKeyThumbprint === key);
+    const otherLogin = (id?: string) => login !== undefined && id !== undefined && id !== login;
+    const superseded =
+      otherLogin(matchDevice?.client?.signInId) ||
+      sameKey.some((session) => otherLogin(session.client.signInId)) ||
+      otherLogin(matchDisconnected?.signInId);
+    let revoked = false;
+    if (superseded) {
+      // Trust, outstanding mints, and delegation may now belong to a different login.
+      for (const session of sameKey) {
+        if (
+          !otherLogin(session.client.signInId) &&
+          (yield* serverAuth.revokeClient(session.sessionId))
+        ) {
+          revoked = true;
+        }
+      }
+    } else {
+      // Relay denials survive later logins independently of the host's persistent disconnect rules.
+      if (!relay || !matchDisconnected) {
+        yield* serverSettings
+          .adoptSignedOutConnectSignIn({
+            signOut: {
+              ...(input.key !== undefined ? { key: input.key } : {}),
+              proofKeyThumbprint: resolvedProofKey,
+              ...(input.environmentId !== undefined ? { environmentId: input.environmentId } : {}),
+              ...(resolvedSignInId !== undefined ? { signInId: resolvedSignInId } : {}),
+            },
+          })
+          .pipe(Effect.mapError((cause) => new ServerAuthConnectDevicesError({ cause })));
+      }
+      revoked = yield* serverAuth.revokeConnectDevice(key, { connectSessionsOnly: true });
+      revoked = (yield* endDelegation) || revoked;
+    }
+    if (relay && owner && target) {
+      yield* store.applied(owner, target, relay.version).pipe(Effect.mapError(wrap));
+    }
     return {
-      revoked: revoked || revokedPeerLinks,
-      resolvedProofKeyThumbprint: resolvedProofKey,
-      ...(resolvedSignInId !== undefined ? { resolvedSignInId } : {}),
+      revoked,
+      resolvedProofKeyThumbprint: key,
+      ...(login !== undefined ? { resolvedSignInId: login } : {}),
     };
-  },
-);
+  }, lock.withPermits(1));

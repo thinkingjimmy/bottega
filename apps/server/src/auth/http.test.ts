@@ -1024,6 +1024,27 @@ it.live(
               });
             }
 
+            // bottega: Retrying a completed sign-out must not revoke a later login on the same key.
+            const again = yield* hostB.getAuth().issueConnectCredential({
+              relay: { userId: "user_linked_1", signInId: "signin-phone-2" },
+              proofKeyThumbprint: phoneKey.thumbprint,
+              requireApproval: false,
+            });
+            const login = yield* Effect.promise(() =>
+              hostB.handler(
+                postToken(again.credential, phoneKey, { signInId: "signin-phone-2" }),
+                requestContext,
+              ),
+            );
+            const newer = (yield* Effect.promise(() => login.json())) as { access_token: string };
+            expect(login.status).toBe(200);
+            yield* callSignOut(hostB, {
+              proofKeyThumbprint: phoneKey.thumbprint,
+              signInId: "signin-phone-1",
+            });
+            expect(yield* sessionAuthenticated(hostB, newer.access_token, phoneKey)).toBe(true);
+            expect(yield* sessionAuthenticated(hostB, directTokenB, phoneKey)).toBe(true);
+
             // 2) Sign out the outgoing-only computer by environmentId only: hostB resolves its
             // proof key and sign-in id so hostA can record the exact same rule too.
             const signOutCompB = yield* callSignOut(hostB, { environmentId: outgoingComputerId });

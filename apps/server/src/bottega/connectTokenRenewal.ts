@@ -36,6 +36,7 @@ export const resolveConnectLinkBinding = Effect.fn("connectTokenRenewal.resolveC
   function* (
     secretStore: ServerSecretStore["Service"],
     digest: Digest.Digest["Service"],
+    options?: { readonly includeDisabled: boolean },
   ): Effect.fn.Return<Option.Option<string>, ServerAuthLinkedCloudAccountReadError> {
     const [linkedUserId, relayEnvironmentCredential, linkRevoked] = yield* Effect.all(
       [
@@ -51,9 +52,10 @@ export const resolveConnectLinkBinding = Effect.fn("connectTokenRenewal.resolveC
       Option.isSome(linkRevoked) ||
       // A computer whose remote control is off keeps the link and credential above, so the
       // binding alone cannot tell it apart; the runtime config's absence does.
-      !(yield* isRemoteControlOn(secretStore).pipe(
-        Effect.mapError((cause) => new ServerAuthLinkedCloudAccountReadError({ cause })),
-      ))
+      (!options?.includeDisabled &&
+        !(yield* isRemoteControlOn(secretStore).pipe(
+          Effect.mapError((cause) => new ServerAuthLinkedCloudAccountReadError({ cause })),
+        )))
     ) {
       return Option.none();
     }
@@ -99,10 +101,13 @@ export const authorizeConnectTokenRenewal = Effect.fn(
   readonly secretStore: ServerSecretStore["Service"];
   readonly digest: Digest.Digest["Service"];
   readonly connectPeerPolicy?: ConnectPeerExchangePolicy | undefined;
+  readonly secureTransport?: boolean | undefined;
+  readonly signInId?: string | undefined;
 }): Effect.fn.Return<void, ServerAuthInvalidCredentialError | ServerAuthInternalError> {
   if (input.subject !== CLOUD_CONNECT_SUBJECT) {
     return;
   }
+  if (input.secureTransport === false) return yield* new ServerAuthInvalidCredentialError({});
   const currentBinding = yield* resolveConnectLinkBinding(input.secretStore, input.digest);
   if (
     Option.isNone(currentBinding) ||
@@ -114,7 +119,7 @@ export const authorizeConnectTokenRenewal = Effect.fn(
     });
   }
   if (input.connectPeerPolicy !== undefined) {
-    const decision = yield* input.connectPeerPolicy.evaluate();
+    const decision = yield* input.connectPeerPolicy.evaluate(input.signInId);
     if (decision.refused) {
       return yield* new ServerAuthInvalidCredentialError(
         decision.refusalReason !== undefined

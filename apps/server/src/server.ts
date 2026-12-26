@@ -135,6 +135,8 @@ import * as HandoffGit from "./peer/handoff/HandoffGit.ts";
 import * as HandoffImport from "./peer/handoff/HandoffImport.ts";
 import * as ThreadHandoff from "./peer/handoff/ThreadHandoff.ts";
 import * as PeerLinks from "./peer/PeerLinks.ts";
+// bottega: Check revocations independently of billing after server activation.
+import { startConnectChecks } from "./bottega/connectCheckRelay.ts";
 import * as PeerMcpClient from "./peer/PeerMcpClient.ts";
 import * as PeerThreadRelay from "./peer/PeerThreadRelay.ts";
 import * as McpSessionRegistry from "./mcp/McpSessionRegistry.ts";
@@ -1359,6 +1361,11 @@ export const layerApplication = Layer.unwrap(
             if (typeof address === "string" || !("port" in address)) return;
             const localOrigin = `http://${loopbackUrlHostForAddress(address)}:${address.port}`;
             const endpointRuntime = yield* CloudManagedEndpointRuntime.CloudManagedEndpointRuntime;
+            // bottega: Pause Connect admissions until the startup check resolves.
+            yield* startConnectChecks(
+              endpointRuntime.withLinkStateLock,
+              (yield* PeerLinks.PeerLinks).unlink,
+            );
             const runManagedTunnelRecovery = yield* makeManagedTunnelRecovery({
               recover: (config, context) =>
                 cloudLink.recoverManagedTunnel(localOrigin, config, {
@@ -1602,6 +1609,10 @@ export const layerApplication = Layer.unwrap(
     );
 
     return layerServerApplication.pipe(
+      // bottega: Reuse the peer link service for applied sign-outs.
+      Layer.provide(PeerLinks.layer),
+      // bottega: Reuse the existing desktop suspend and resume stream.
+      Layer.provide(layerHostPowerMonitor),
       Layer.provide(CloudLink.layer.pipe(Layer.provideMerge(ConnectReachability.layer))),
       Layer.provideMerge(layerRuntimeServices),
       // bottega: Share Design feedback authorization across the daemon and both preview transports.

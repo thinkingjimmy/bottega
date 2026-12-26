@@ -1,4 +1,6 @@
 import {
+  // bottega: Attach the mint id only to Connect credentials.
+  CLOUD_CONNECT_SUBJECT,
   AuthAdministrativeClientScopes,
   AuthStandardClientScopes,
   mcpApprovalCode,
@@ -37,6 +39,8 @@ import * as AuthConnectDevices from "../persistence/AuthConnectDevices.ts";
 import * as AuthPairingLinks from "../persistence/AuthPairingLinks.ts";
 
 export interface BootstrapGrant {
+  // bottega: Resolve the verified login attached to this exact mint.
+  readonly pairingLinkId?: string;
   readonly method: ServerAuthBootstrapMethod;
   readonly scopes: ReadonlyArray<AuthEnvironmentScope>;
   readonly subject: string;
@@ -289,6 +293,8 @@ export class PairingGrantStore extends Context.Service<
     >;
     readonly revokeConnectDevice: (
       proofKeyThumbprint: string,
+      // bottega: A Connect-only sign-out preserves independent grants.
+      connectOnly?: boolean,
     ) => Effect.Effect<boolean, BootstrapCredentialInternalError>;
     readonly revokeConnectDevicesExcept: (
       keepProofKeyThumbprint: string | null,
@@ -667,6 +673,10 @@ const make = Effect.gen(function* () {
           yield* emitRemoved(consumed.value.id);
         }
         return {
+          // bottega: The caller matches this id against a signed Connect mint.
+          ...(consumed.value.subject === CLOUD_CONNECT_SUBJECT
+            ? { pairingLinkId: consumed.value.id }
+            : {}),
           method: consumed.value.method,
           scopes: consumed.value.scopes,
           subject: consumed.value.subject,
@@ -820,8 +830,10 @@ const make = Effect.gen(function* () {
 
   const revokeConnectDevice: PairingGrantStore["Service"]["revokeConnectDevice"] = Effect.fn(
     "PairingGrantStore.revokeConnectDevice",
-  )(function* (proofKeyThumbprint) {
+    // bottega: Match only Connect mints during sign-out.
+  )(function* (proofKeyThumbprint, connectOnly) {
     yield* revokeUnspentLinks({
+      ...(connectOnly ? { subject: CLOUD_CONNECT_SUBJECT } : {}),
       proofKeyThumbprint,
       keepProofKeyThumbprint: null,
       includeUnbound: false,

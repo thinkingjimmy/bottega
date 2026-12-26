@@ -16,6 +16,8 @@ import {
   type EnvironmentAuthCredentialFailureReason,
   type EnvironmentAuthInvalidReason,
   EnvironmentConnectApprovalPendingError,
+  // bottega: A paused grant does not require another sign-in.
+  EnvironmentConnectCheckPendingError,
   EnvironmentHttpApi,
   EnvironmentInternalError,
   type EnvironmentInternalErrorReason,
@@ -36,7 +38,6 @@ import type { ConnectPeerRefusalReason } from "@t3tools/contracts/bottega";
 import {
   connectPeerExchangePolicy,
   revokePeerLinkSessionsOnHost,
-  signOutConnectDeviceOnHost,
 } from "../bottega/connectPeerAccess.ts";
 import { parseOAuthScope } from "@t3tools/shared/oauthScope";
 import { causeErrorTag } from "@t3tools/shared/observability";
@@ -56,7 +57,8 @@ import * as EnvironmentAuth from "./EnvironmentAuth.ts";
 import * as SessionStore from "./SessionStore.ts";
 // bottega: Read Connect peer rules on token exchange to enforce disconnects and sign-outs.
 import * as ServerSettings from "../serverSettings.ts";
-import { deriveAuthClientMetadata } from "./utils.ts";
+// bottega: Reject plaintext Connect renewals.
+import { deriveAuthClientMetadata, secureConnectTransport } from "./utils.ts";
 import { checkRequestDpopProof } from "./dpop.ts";
 import { requestUrl } from "../requestUrl.ts";
 
@@ -448,6 +450,7 @@ export const layer = HttpApiBuilder.group(
                 proof.consume,
                 // bottega: Enforce Connect sign-out/disconnect rules on direct token renewal.
                 {
+                  secureTransport: secureConnectTransport(request),
                   connectPeerPolicy: connectPeerExchangePolicy(serverSettings, {
                     proofKeyThumbprint: proof.thumbprint,
                     environmentId: args.payload.client_environment_id,
@@ -500,6 +503,11 @@ export const layer = HttpApiBuilder.group(
             ),
           ),
           Effect.catchTags({
+            // bottega: A host check is pending, including when no time remains.
+            ConnectCheckPending: () =>
+              Effect.fail(
+                new EnvironmentConnectCheckPendingError({ code: "connect_check_pending" }),
+              ),
             ServerAuthConnectApprovalPendingError: () =>
               currentEnvironmentTraceId.pipe(
                 Effect.flatMap((traceId) =>
@@ -666,9 +674,9 @@ export const layer = HttpApiBuilder.group(
             yield* annotateEnvironmentRequest(args.endpoint.name);
             const session = yield* requireEnvironmentScope(AuthAccessWriteScope);
             yield* requireEnvironmentScope(AuthSettingsWriteScope);
-            return yield* signOutConnectDeviceOnHost(
+            // bottega: Local and relay sign-outs use the same trust lock.
+            return yield* serverAuth.signOutConnectDevice(
               serverSettings,
-              serverAuth,
               session.proofKeyThumbprint,
               args.payload,
             );

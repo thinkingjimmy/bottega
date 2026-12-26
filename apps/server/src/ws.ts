@@ -1314,7 +1314,11 @@ export const ServerLifecycleAndTelemetryWsRpcGroup = pickServerWsRpcGroup(
   SERVER_LIFECYCLE_TELEMETRY_WS_RPC_TAGS,
 );
 
-const AUTH_ACCESS_WS_RPC_TAGS = [WS_METHODS.subscribeAuthAccess] as const;
+// bottega: Keep check notifications on their own session-bound subscription.
+const AUTH_ACCESS_WS_RPC_TAGS = [
+  WS_METHODS.subscribeAuthAccess,
+  WS_METHODS.subscribeConnectChecks,
+] as const;
 export const AuthAccessWsRpcGroup = pickServerWsRpcGroup(AUTH_ACCESS_WS_RPC_TAGS);
 
 const ORCHESTRATION_READ_WS_RPC_TAGS = [
@@ -2896,6 +2900,8 @@ export const layerAuthAccessWsRpc = (currentSessionId: AuthSessionId) =>
       const sessions = yield* SessionStore.SessionStore;
       const loadAuthAccessSnapshot = () =>
         Effect.all({
+          // bottega: Direct sign-out targets a login even before relay enrollment.
+          connectRevocationVersion: Effect.succeed(1 as const),
           pairingLinks: serverAuth.listPairingLinks(),
           clientSessions: serverAuth.listClientSessions(currentSessionId),
           connectDevices: serverAuth.listConnectDevices(),
@@ -2908,6 +2914,8 @@ export const layerAuthAccessWsRpc = (currentSessionId: AuthSessionId) =>
           ),
         );
       return AuthAccessWsRpcGroup.of({
+        // bottega: Replay the last successful check even if the version did not change.
+        [WS_METHODS.subscribeConnectChecks]: () => sessions.connectNotifications(currentSessionId),
         [WS_METHODS.subscribeAuthAccess]: (_input) =>
           Stream.unwrap(
             Effect.gen(function* () {
@@ -5210,7 +5218,10 @@ export const makeWsRoute = <E, R>(
           Object.create(request, {
             upgrade: {
               value: Effect.map(request.upgrade, (socket) =>
-                withSocketHeartbeat(splitFrames ? splitLargeSocketFrames(socket) : socket),
+                // bottega: A pending wake check must run before RPC reads or writes resume.
+                sessions.guardSocket(session)(
+                  withSocketHeartbeat(splitFrames ? splitLargeSocketFrames(socket) : socket),
+                ),
               ),
             },
           }),

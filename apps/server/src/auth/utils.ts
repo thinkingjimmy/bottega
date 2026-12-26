@@ -176,6 +176,13 @@ function readRemoteAddressFromSource(source: unknown): string | undefined {
 const isLoopbackIpAddress = (address: string): boolean =>
   (NodeNet.isIPv4(address) && address.startsWith("127.")) || address === "::1";
 
+// bottega: Only the local tunnel can attest that a Connect renewal arrived over HTTPS.
+export function secureConnectTransport(request: HttpServerRequest.HttpServerRequest): boolean {
+  if (request.protocol === "https") return true;
+  const peer = readRemoteAddressFromSource(request.source);
+  return !!peer && isLoopbackIpAddress(peer) && request.headers["x-forwarded-proto"] === "https";
+}
+
 // A loopback peer is a local reverse proxy (Tailscale Serve); trust only the entry it appended.
 function resolveClientIpAddress(request: HttpServerRequest.HttpServerRequest): string | undefined {
   const peer = readRemoteAddressFromSource(request.source);
