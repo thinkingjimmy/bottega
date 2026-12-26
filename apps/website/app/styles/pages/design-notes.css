@@ -469,13 +469,13 @@ html:has(.image-preview[open]) {
     margin-top: 14px;
   }
 
-  /* The portrait clip leaves a 96px label band after the 786px T3 view. */
+  /* Anchor a fixed 44px Bottega header right at the 786px seam of the portrait clip. */
   .picker-comparison figcaption span + span {
     position: absolute;
     z-index: 1;
     inset-inline: 0;
     top: calc(var(--heading-height) + (100% - var(--heading-height)) * 786 / 1800);
-    height: calc((100% - var(--heading-height)) * 96 / 1800);
+    height: var(--heading-height);
     display: grid;
     place-items: center;
     padding: 0;

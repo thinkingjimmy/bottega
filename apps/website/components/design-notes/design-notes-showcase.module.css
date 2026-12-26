@@ -649,13 +649,11 @@
 }
 
 .dockShell[data-overflow-right="true"] .dock {
-  padding-inline-end: 30px;
   -webkit-mask-image: linear-gradient(90deg, black 0%, black calc(100% - 34px), transparent 100%);
   mask-image: linear-gradient(90deg, black 0%, black calc(100% - 34px), transparent 100%);
 }
 
 .dockShell[data-overflow-left="true"] .dock {
-  padding-inline-start: 30px;
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 34px, black 100%);
   mask-image: linear-gradient(90deg, transparent 0%, black 34px, black 100%);
 }

@@ -36,7 +36,7 @@ function countLabel(template: string, count: number) {
 
 export function ThreadDirectoryComparison({ days, copy }: { days: DirectoryDay[]; copy: Copy }) {
   const [selection, setSelection] = useState<Selection | null>(null);
-  const { flat, daily, highlight } = directorySnapshot(days, days.length - 1);
+  const { flat, daily, highlight } = directorySnapshot(days);
 
   function choose(turn: DirectoryTurn, reading = false) {
     setSelection({ turn, reading });

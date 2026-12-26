@@ -88,11 +88,11 @@
 .stage {
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr);
-  align-items: center;
+  align-items: start;
   gap: 8px;
   width: 100%;
   max-width: 368px;
-  min-height: 276px;
+  min-height: 296px;
   margin: 4px auto 0;
   padding-block: 10px;
   font-size: 13.5px;
@@ -107,7 +107,8 @@
 
 .rail {
   position: relative;
-  align-self: stretch;
+  height: 240px;
+  align-self: start;
   user-select: none;
   touch-action: none;
 }
@@ -153,6 +154,7 @@
 
 .preview {
   min-width: 0;
+  align-self: center;
 }
 
 .summary,
@@ -340,13 +342,21 @@
   }
 
   .stage {
-    min-height: 224px;
+    min-height: 272px;
     max-width: 360px;
   }
 
   .flat .stage {
-    min-height: 196px;
+    min-height: 200px;
     max-width: 360px;
+  }
+
+  .rail {
+    height: 204px;
+  }
+
+  .flat .rail {
+    height: 184px;
   }
 
   .preview .single,

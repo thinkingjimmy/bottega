@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Localized design notes, category definitions, and the dates and times of the sample conversation.
- * [OUTPUT]: Shared category helpers, cover illustrations, and the two indexes into the same sample conversation.
+ * [OUTPUT]: Shared category helpers, cover illustrations, and the two indexes into the 13-turn sample conversation.
  * [POS]: Example content and filter metadata for the Design Details page.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -89,7 +89,6 @@ export interface DirectoryTurn {
 
 export interface DirectoryDay {
   date: string;
-  shortDate: string;
   weekdayDate: string;
   fullDate: string;
   turns: DirectoryTurn[];
@@ -101,15 +100,15 @@ export interface DirectoryMark {
   grouped: boolean;
 }
 
-export function directorySnapshot(days: DirectoryDay[], today: number) {
-  const flat = days
-    .slice(0, today + 1)
-    .flatMap((day) => day.turns.map((turn) => ({ day, turns: [turn], grouped: false })));
+export function directorySnapshot(days: DirectoryDay[]) {
+  const today = days.length - 1;
+  const flat = days.flatMap((day) =>
+    day.turns.map((turn) => ({ day, turns: [turn], grouped: false })),
+  );
   const daily = [
     ...days.slice(0, today).map((day) => ({ day, turns: day.turns, grouped: true })),
     ...flat.filter((mark) => mark.day === days[today]),
   ];
-  // Keep the cover question selected as its individual mark folds into Wednesday.
   const highlight = flat.find((mark) => mark.turns[0].images) ?? flat[Math.floor(flat.length / 2)];
   return { flat, daily, highlight: highlight.turns[0] };
 }
@@ -121,16 +120,18 @@ function turn(time: string, [question, answer]: readonly [string, string]): Dire
 export function directoryDays(locale: Locale, { imageStack, threadDirectory }: Notes) {
   const copy = threadDirectory.messages;
   const cover = imageStack.demo;
-  const options = { month: "short", day: "numeric", timeZone: "UTC" } as const;
-  const short = new Intl.DateTimeFormat(locale, options);
-  const weekday = new Intl.DateTimeFormat(locale, { ...options, weekday: "short" });
+  const weekday = new Intl.DateTimeFormat(locale, {
+    month: "short",
+    day: "numeric",
+    weekday: "short",
+    timeZone: "UTC",
+  });
   const full = new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" });
 
   function day(date: string, turns: DirectoryTurn[]): DirectoryDay {
     const timestamp = Date.parse(date);
     return {
       date,
-      shortDate: short.format(timestamp),
       weekdayDate: weekday.format(timestamp),
       fullDate: full.format(timestamp),
       turns,

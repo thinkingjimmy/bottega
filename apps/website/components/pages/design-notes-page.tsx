@@ -6,7 +6,8 @@
  */
 
 import "@/app/styles/pages/design-notes.css";
-import { directoryDays } from "@/lib/design-notes";
+import type { ReactNode } from "react";
+import { DESIGN_NOTE_ITEMS, directoryDays, type DesignNoteId } from "@/lib/design-notes";
 import { getCatalog, type Locale } from "@/lib/i18n";
 import { DesignNotesShowcase, type DesignNoteSlot } from "../design-notes/design-notes-showcase";
 import { ImageStackComparison } from "../design-notes/image-stack-comparison";
@@ -40,51 +41,44 @@ export function DesignNotesPageView({ locale }: { locale: Locale }) {
     String(wednesday.turns.length),
   );
 
-  const notes: DesignNoteSlot[] = [
-    {
-      id: "model-picker",
-      category: "composer",
-      content: (
-        <section className="design-note" id="model-picker" aria-labelledby="model-picker-heading">
-          <h2 id="model-picker-heading">{modelPicker.title}</h2>
-          <p>{modelPicker.rationale}</p>
-          <ModelPickerComparison description={modelPicker.description} controls={controls} />
-          <p className="design-note-caption">{modelPicker.motion}</p>
-        </section>
-      ),
-    },
-    {
-      id: "image-stack",
-      category: "reading",
-      content: (
-        <section className="design-note" id="image-stack" aria-labelledby="image-stack-heading">
-          <h2 id="image-stack-heading">{imageStack.title}</h2>
-          <p>{imageStack.rationale}</p>
-          <ImageStackComparison copy={imageStack.demo} />
-          <p className="design-note-caption">{imageStack.caption}</p>
-        </section>
-      ),
-    },
-    {
-      id: "thread-directory",
-      category: "reading",
-      content: (
-        <section
-          className="design-note"
-          id="thread-directory"
-          aria-labelledby="thread-directory-heading"
-        >
-          <h2 id="thread-directory-heading">{threadDirectory.title}</h2>
-          <p>{threadDirectory.rationale}</p>
-          <ThreadDirectoryComparison key={locale} days={days} copy={threadDirectory.demo} />
-          <p className="design-note-caption" data-markdown-ignore="true">
-            <span className="directory-pointer">{threadDirectory.caption}</span>
-            <span className="directory-touch">{threadDirectory.touchCaption}</span>
-          </p>
-        </section>
-      ),
-    },
-  ];
+  const sections: Record<DesignNoteId, ReactNode> = {
+    "model-picker": (
+      <section className="design-note" id="model-picker" aria-labelledby="model-picker-heading">
+        <h2 id="model-picker-heading">{modelPicker.title}</h2>
+        <p>{modelPicker.rationale}</p>
+        <ModelPickerComparison description={modelPicker.description} controls={controls} />
+        <p className="design-note-caption">{modelPicker.motion}</p>
+      </section>
+    ),
+    "image-stack": (
+      <section className="design-note" id="image-stack" aria-labelledby="image-stack-heading">
+        <h2 id="image-stack-heading">{imageStack.title}</h2>
+        <p>{imageStack.rationale}</p>
+        <ImageStackComparison copy={imageStack.demo} />
+        <p className="design-note-caption">{imageStack.caption}</p>
+      </section>
+    ),
+    "thread-directory": (
+      <section
+        className="design-note"
+        id="thread-directory"
+        aria-labelledby="thread-directory-heading"
+      >
+        <h2 id="thread-directory-heading">{threadDirectory.title}</h2>
+        <p>{threadDirectory.rationale}</p>
+        <ThreadDirectoryComparison key={locale} days={days} copy={threadDirectory.demo} />
+        <p className="design-note-caption" data-markdown-ignore="true">
+          <span className="directory-pointer">{threadDirectory.caption}</span>
+          <span className="directory-touch">{threadDirectory.touchCaption}</span>
+        </p>
+      </section>
+    ),
+  };
+
+  const notes: DesignNoteSlot[] = DESIGN_NOTE_ITEMS.map((item) => ({
+    ...item,
+    content: sections[item.id],
+  }));
 
   return (
     <div className="content">

@@ -65,29 +65,44 @@ export function DesignNotesShowcase({
   const [coversOpen, setCoversOpen] = useState(false);
   const [hoverTab, setHoverTab] = useState<DesignNoteFilter | null>(null);
   const [hoverCard, setHoverCard] = useState<DesignNoteCategory | null>(null);
-  const [overflow, setOverflow] = useState({ left: false, right: false });
+  const [dockScroll, setDockScroll] = useState({ left: false, right: false });
   const [fanShift, setFanShift] = useState(0);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const fanRef = useRef<HTMLDivElement>(null);
   const dockRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<Partial<Record<DesignNoteFilter, HTMLButtonElement | null>>>({});
+  const notesRef = useRef(notes);
+  notesRef.current = notes;
 
   const counts = countDesignNotesByCategory(notes);
   const activeCategories = getActiveDesignNoteCategories(notes);
   const visibleIds = new Set(filterDesignNoteIds(notes, filter));
   const tabs: readonly DesignNoteFilter[] = ["all", ...activeCategories];
   const focusCategory: DesignNoteFilter = hoverCard ?? hoverTab ?? filter;
+  // Never shift card hit targets horizontally while the pointer is hovering a card itself.
+  const shiftTarget: DesignNoteFilter = hoverTab ?? filter;
 
   const updateOverflow = useCallback(() => {
     const dock = dockRef.current;
     if (!dock) return;
     const left = dock.scrollLeft > 4;
     const right = dock.scrollLeft + dock.clientWidth < dock.scrollWidth - 4;
-    setOverflow((current) =>
+    setDockScroll((current) =>
       current.left === left && current.right === right ? current : { left, right },
     );
   }, []);
+
+  const revealTab = useCallback(
+    (target: DesignNoteFilter, behavior: ScrollBehavior) => {
+      const dock = dockRef.current;
+      const tab = tabRefs.current[target];
+      if (!dock || !tab || dock.scrollWidth <= dock.clientWidth + 2) return;
+      tab.scrollIntoView({ behavior, inline: "center", block: "nearest" });
+      requestAnimationFrame(updateOverflow);
+    },
+    [updateOverflow],
+  );
 
   const updateFanShift = useCallback((target: DesignNoteFilter) => {
     const stage = stageRef.current;
@@ -111,8 +126,15 @@ export function DesignNotesShowcase({
 
   const syncUrl = useCallback((next: DesignNoteFilter) => {
     const url = new URL(window.location.href);
-    if (next === "all") url.searchParams.delete("category");
-    else url.searchParams.set("category", next);
+    if (next === "all") {
+      url.searchParams.delete("category");
+    } else {
+      url.searchParams.set("category", next);
+      const hashCategory = categoryForDesignNoteHash(url.hash, notesRef.current);
+      if (hashCategory && hashCategory !== next) {
+        url.hash = "";
+      }
+    }
     window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
   }, []);
 
@@ -122,43 +144,41 @@ export function DesignNotesShowcase({
       setHoverTab(null);
       setHoverCard(null);
       if (syncHistory) syncUrl(next);
-      const tab = tabRefs.current[next];
-      if (tab && dockRef.current && dockRef.current.scrollWidth > dockRef.current.clientWidth) {
-        tab.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-      }
+      revealTab(next, "smooth");
     },
-    [syncUrl],
+    [revealTab, syncUrl],
   );
 
-  // Sync initial URL query (?category=...) while keeping hash anchors always reachable.
-  const notesRef = useRef(notes);
-  notesRef.current = notes;
-
   useEffect(() => {
-    const items = notesRef.current;
-    const validCategories = getActiveDesignNoteCategories(items);
-    const params = new URLSearchParams(window.location.search);
-    const initial = parseDesignNoteFilter(params.get("category"));
-    const hashCategory = categoryForDesignNoteHash(window.location.hash, items);
-    if (hashCategory && initial !== "all" && initial !== hashCategory) {
-      setFilter("all");
-      syncUrl("all");
-    } else if (initial !== "all" && validCategories.includes(initial)) {
-      setFilter(initial);
+    function reconcileFromLocation(initial: boolean) {
+      const items = notesRef.current;
+      const validCategories = getActiveDesignNoteCategories(items);
+      const params = new URLSearchParams(window.location.search);
+      const requested = parseDesignNoteFilter(params.get("category"));
+      const validRequested =
+        requested !== "all" && validCategories.includes(requested) ? requested : "all";
+      const hashCategory = categoryForDesignNoteHash(window.location.hash, items);
+      const resolved: DesignNoteFilter =
+        hashCategory && validRequested !== "all" && validRequested !== hashCategory
+          ? "all"
+          : validRequested;
+
+      setFilter(resolved);
+      if (resolved === "all" && validRequested !== "all") {
+        syncUrl("all");
+      }
+      requestAnimationFrame(() => revealTab(resolved, initial ? "auto" : "smooth"));
     }
 
-    function onHashChange() {
-      const targetCategory = categoryForDesignNoteHash(window.location.hash, notesRef.current);
-      if (!targetCategory) return;
-      setFilter((current) => {
-        if (current === "all" || current === targetCategory) return current;
-        syncUrl("all");
-        return "all";
-      });
-    }
-    window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
-  }, [syncUrl]);
+    reconcileFromLocation(true);
+    const onNavigate = () => reconcileFromLocation(false);
+    window.addEventListener("popstate", onNavigate);
+    window.addEventListener("hashchange", onNavigate);
+    return () => {
+      window.removeEventListener("popstate", onNavigate);
+      window.removeEventListener("hashchange", onNavigate);
+    };
+  }, [revealTab, syncUrl]);
 
   useEffect(() => {
     const dock = dockRef.current;
@@ -175,13 +195,13 @@ export function DesignNotesShowcase({
   }, [updateOverflow]);
 
   useEffect(() => {
-    updateFanShift(focusCategory);
+    updateFanShift(shiftTarget);
     const stage = stageRef.current;
     if (!stage || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => updateFanShift(focusCategory));
+    const observer = new ResizeObserver(() => updateFanShift(shiftTarget));
     observer.observe(stage);
     return () => observer.disconnect();
-  }, [focusCategory, updateFanShift]);
+  }, [shiftTarget, updateFanShift]);
 
   function cardState(category: DesignNoteCategory): "rest" | "all-hover" | "elevated" | "dimmed" {
     if (focusCategory === "all") {
@@ -204,8 +224,11 @@ export function DesignNotesShowcase({
     tabRefs.current[target]?.focus();
   }
 
-  function nudgeDock(delta: number) {
-    dockRef.current?.scrollBy({ left: delta, behavior: "smooth" });
+  function nudgeDock(direction: -1 | 1) {
+    const dock = dockRef.current;
+    if (!dock) return;
+    const step = Math.max(150, Math.round(dock.clientWidth * 0.65));
+    dock.scrollBy({ left: direction * step, behavior: "smooth" });
   }
 
   const level = SLIDER_LEVELS[sliderStep];
@@ -384,15 +407,17 @@ export function DesignNotesShowcase({
           <div className={styles.dockWrap}>
             <div
               className={styles.dockShell}
-              data-overflow-left={overflow.left}
-              data-overflow-right={overflow.right}
+              data-overflow-left={dockScroll.left}
+              data-overflow-right={dockScroll.right}
             >
               <button
                 type="button"
                 className={`${styles.dockNudge} ${styles.dockNudgeLeft}`}
                 aria-label={hero.scrollLeft}
-                tabIndex={overflow.left ? 0 : -1}
-                onClick={() => nudgeDock(-130)}
+                aria-hidden={!dockScroll.left}
+                disabled={!dockScroll.left}
+                tabIndex={dockScroll.left ? 0 : -1}
+                onClick={() => nudgeDock(-1)}
               >
                 <Stroke d={D.chevronLeft} size={14} width={1.9} />
               </button>
@@ -435,8 +460,10 @@ export function DesignNotesShowcase({
                 type="button"
                 className={`${styles.dockNudge} ${styles.dockNudgeRight}`}
                 aria-label={hero.scrollRight}
-                tabIndex={overflow.right ? 0 : -1}
-                onClick={() => nudgeDock(130)}
+                aria-hidden={!dockScroll.right}
+                disabled={!dockScroll.right}
+                tabIndex={dockScroll.right ? 0 : -1}
+                onClick={() => nudgeDock(1)}
               >
                 <Stroke d={D.chevronRight} size={14} width={1.9} />
               </button>
