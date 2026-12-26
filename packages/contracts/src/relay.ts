@@ -886,6 +886,13 @@ export class RelayDpopClientAuth extends HttpApiMiddleware.Service<
 }) {}
 
 export const RelayClientEnvironmentRecord = Schema.Struct({
+  // bottega: only this login can deregister the link during a delayed sign-out.
+  connectLogin: Schema.optionalKey(
+    Schema.Struct({
+      proofKeyThumbprint: TrimmedNonEmptyString,
+      signInId: TrimmedNonEmptyString,
+    }),
+  ),
   environmentId: EnvironmentId,
   label: TrimmedNonEmptyString,
   endpoint: RelayManagedEndpoint,

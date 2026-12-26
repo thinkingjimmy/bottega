@@ -77,6 +77,12 @@ T3 Code sends agent feedback through its analytics service, and has a mode in wh
 
 The switch is in Settings → About and is on by default: on means only that an agent can show the card. `bottega feedback` prints the same issue link for a report that the user writes.
 
+## Connect sign-out
+
+The relay keeps the account id, device proof-key thumbprint, opaque login id and version of a revoked login until the account is deleted. This prevents a replay from restoring access or revoking a later login. The optional target computer id is cleared after the last receipt. For each computer that has yet to confirm, the relay keeps its id, a digest of its public key and whether application failed. A positive receipt deletes that row. Offline computers must still be able to catch up, so pending rows do not expire. Account deletion removes both sets of rows.
+
+The account's existing link record can identify the login that created it. The relay derives the opaque id from a verified session claim. Re-linking replaces it, and normal link deletion removes it. The account uses it to avoid removing a newer link. A pending sign-out on the initiating device stores the original account, the same opaque target identifiers, outstanding computer ids and step results until completion, including across sign-out. Only that account can resume it. No sign-out record contains a token, raw session id, network address, computer name, project or conversation.
+
 ## What the relay records
 
 The relay is the hosted service behind Bottega Connect. The maker watches its health and does not record who uses it. A span can carry only the attributes that `infra/relay/src/privacy/spanPrivacy.ts` lists: route templates, status codes, durations, counts, error type names, and the continent. It drops user ids, environment ids, device ids, paths, host names of tunnels, tokens, and error messages. The platform's request logs are off. See [the relay privacy note](../../infra/relay/src/privacy/README.md).

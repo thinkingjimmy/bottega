@@ -1057,7 +1057,8 @@ export const make = Effect.fn("ManagedRelayClient.make")(function* (
       return yield* client.client
         .linkEnvironment({
           headers: bearerHeaders(input.clerkToken),
-          payload: input.payload,
+          // bottega: identify the linking device for a later login-scoped sign-out.
+          payload: { ...input.payload, deviceId: input.payload.deviceId ?? (yield* signer.thumbprint) },
         })
         .pipe(
           Effect.mapError(relayRequestError("link relay environment")),

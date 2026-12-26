@@ -148,6 +148,8 @@ export class EnvironmentConnector extends Context.Service<
       readonly environmentId: string;
       readonly clientProofKeyThumbprint: string;
       readonly deviceId?: string;
+      // bottega: login binding verified during the relay exchange.
+      readonly signInId?: string;
     }) => Effect.Effect<
       RelayEnvironmentConnectResponse,
       // bottega: with billing on, the account's plan has ended.
@@ -162,6 +164,8 @@ export class EnvironmentConnector extends Context.Service<
       readonly userId: string;
       readonly environmentId: string;
       readonly httpBaseUrl: string;
+      // bottega: signed wakeup when the pending version changes.
+      readonly revocationVersion?: number;
     }) => Effect.Effect<boolean>;
   }
 >()("t3code-relay/environments/EnvironmentConnector") {}
@@ -652,6 +656,8 @@ const make = Effect.gen(function* () {
         environmentId: link.environmentId,
         clientProofKeyThumbprint: input.clientProofKeyThumbprint,
         cnf: { jkt: input.clientProofKeyThumbprint },
+        // bottega: the host can reject a login that the account has already revoked.
+        ...(input.signInId ? { signInId: input.signInId } : {}),
         ...(input.deviceId ? { deviceId: input.deviceId } : {}),
         nonce,
         scope: ["environment:connect"],

@@ -12,6 +12,8 @@ import * as Schema from "effect/Schema";
 import { and, eq, isNull, lt, ne, notExists, or, sql } from "drizzle-orm";
 import { QueryBuilder } from "drizzle-orm/pg-core";
 
+// bottega: keep account sign-out scoped to the original link.
+import { loginForLink } from "../bottega/connectLogin.ts";
 import * as RelayDb from "../db.ts";
 // bottega: what an unconfirmed swap means for a link's readers.
 import {
@@ -189,6 +191,8 @@ export class EnvironmentLinks extends Context.Service<
       readonly liveActivitiesEnabled: boolean;
     }) => Effect.Effect<boolean, EnvironmentLinkEnvironmentLookupPersistenceError>;
     readonly revokeForUser: (input: {
+      // bottega: a delayed request must not remove a later login.
+      readonly expectedCreator?: string;
       readonly userId: string;
       readonly environmentId: string;
     }) => Effect.Effect<boolean, EnvironmentLinkRevokePersistenceError>;
@@ -213,6 +217,8 @@ export function agentAwarenessDeliveryUserKeyCondition(input: {
 }
 
 const linkSelection = {
+  // bottega: compare the login before deleting the link.
+  createdByDeviceId: relayEnvironmentLinks.createdByDeviceId,
   environmentId: relayEnvironmentLinks.environmentId,
   environmentLabel: relayEnvironmentLinks.environmentLabel,
   environmentPublicKey: relayEnvironmentLinks.environmentPublicKey,
@@ -248,6 +254,8 @@ function toLinkedEnvironment(
     },
     environmentPublicKey: row.environmentPublicKey,
     linkedAt: row.createdAt,
+    // bottega: only the account can look up the login.
+    ...loginForLink(row.createdByDeviceId),
     // bottega: see RelayLinkedEnvironmentRecord.
     awaitsSwapConfirmation: row.awaitsSwapConfirmation,
   };
@@ -381,6 +389,8 @@ const make = Effect.gen(function* () {
           endpointWsBaseUrl: relayEnvironmentLinks.endpointWsBaseUrl,
           // bottega: the new computer of an unconfirmed swap reads as off, in this statement.
           endpointProviderKind: providerKindForClients,
+          // bottega: resolve a sign-out even when no peer is online.
+          createdByDeviceId: relayEnvironmentLinks.createdByDeviceId,
           createdAt: relayEnvironmentLinks.createdAt,
         })
         .from(relayEnvironmentLinks)
@@ -403,6 +413,8 @@ const make = Effect.gen(function* () {
                   row.endpointProviderKind as RelayClientEnvironmentRecord["endpoint"]["providerKind"],
               },
               linkedAt: row.createdAt,
+              // bottega: only the account can look up the login.
+              ...loginForLink(row.createdByDeviceId),
             })),
           ),
           Effect.mapError(
@@ -603,6 +615,10 @@ const make = Effect.gen(function* () {
         })
         .where(
           and(
+            // bottega: recheck in the write itself, including a concurrent re-link.
+            input.expectedCreator
+              ? eq(relayEnvironmentLinks.createdByDeviceId, input.expectedCreator)
+              : undefined,
             eq(relayEnvironmentLinks.userId, input.userId),
             eq(relayEnvironmentLinks.environmentId, input.environmentId),
             isNull(relayEnvironmentLinks.revokedAt),

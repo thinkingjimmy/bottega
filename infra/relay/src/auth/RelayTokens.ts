@@ -44,6 +44,8 @@ const RelayDpopAccessTokenClaims = Schema.Struct({
   jti: Schema.String,
   iat: Schema.Int,
   exp: Schema.Int,
+  // bottega: opaque login binding, absent in existing access tokens.
+  signInId: Schema.optionalKey(Schema.NonEmptyString),
   client_id: Schema.Literals([RelayMobileClientId, RelayWebClientId]),
   scope: Schema.String,
   cnf: Schema.Struct({ jkt: Schema.String }),
@@ -93,6 +95,8 @@ export class RelayTokens extends Context.Service<
     readonly issueDpopAccessToken: (input: {
       readonly userId: string;
       readonly proofKeyThumbprint: string;
+      // bottega: bound to the issuer-verified account session.
+      readonly signInId?: string;
       readonly jti: string;
       readonly issuedAtEpochSeconds: number;
       readonly expiresAtEpochSeconds: number;
@@ -167,6 +171,8 @@ const make = Effect.gen(function* () {
         iat: input.issuedAtEpochSeconds,
         exp: input.expiresAtEpochSeconds,
         client_id: input.clientId,
+        // bottega: keep this claim inside the signed relay access token.
+        ...(input.signInId ? { signInId: input.signInId } : {}),
         scope: encodeOAuthScope(input.scopes),
         cnf: { jkt: input.proofKeyThumbprint },
       },

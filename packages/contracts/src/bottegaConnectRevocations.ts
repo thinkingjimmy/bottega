@@ -81,6 +81,7 @@ export type ConnectRevocationAcknowledgement = typeof ConnectRevocationAcknowled
 export const ConnectRevocationSubmission = Schema.Struct({
   userId: identifier,
   target: ConnectRevocationTarget,
+  removeLink: Schema.optionalKey(Schema.Literal(true)),
 });
 export type ConnectRevocationSubmission = typeof ConnectRevocationSubmission.Type;
 
@@ -89,6 +90,7 @@ export const ConnectRevocationProgress = Schema.Struct({
   version: PositiveInt,
   complete: Schema.Literal(true),
   count: NonNegativeInt,
+  linkStatus: Schema.optionalKey(Schema.Literals(["removed", "replaced", "unverified", "failed"])),
   pending: Schema.Array(
     Schema.Struct({
       environmentId: EnvironmentId,

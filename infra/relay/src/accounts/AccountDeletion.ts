@@ -37,6 +37,8 @@ import {
 } from "../persistence/schema.ts";
 // bottega: billing keeps account rows too, and the billing service is told.
 import * as Billing from "../bottega/billing/Billing.ts";
+// bottega: remove both pending receipts and completed versions.
+import { deleteRevocations } from "../bottega/connectRevocations.ts";
 // bottega: Bottega's own tables hold account rows too.
 import {
   relayBottegaRemoteControlReservations,
@@ -199,6 +201,8 @@ const make = Effect.gen(function* () {
     yield* transactions
       .withTransaction(
         Effect.gen(function* () {
+          // bottega: take the account lock before the per-environment locks.
+          yield* deleteRevocations(userId).pipe(Effect.provideService(RelayDb.RelayDb, db));
           // Linking takes this lock while writing a link and its credential, so a link another
           // account makes for the same environment either commits before the check below or
           // waits for this transaction. Sorted, so two deletions cannot deadlock.
