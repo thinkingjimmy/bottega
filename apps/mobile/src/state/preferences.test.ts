@@ -80,6 +80,7 @@ describe("mobile preferences state", () => {
         boringSidebarEnabled: true,
         collapsedProjectGroups: ["project:orchard"],
         sidebarRowProfiles: {
+          explicitFolders: true,
           folders: { top: ["title", "time"], bottom: ["environment:compact"] },
           customInbox: { top: ["title", "branch"] },
         },

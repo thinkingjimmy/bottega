@@ -2134,7 +2134,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                           </>
                         )}
                       </span>
-                    ) : (
+                    ) : laneShows("time") ? (
+                      // bottega: Grouped inbox rows also honor hidden idle timestamps.
                       <span className="text-xs">
                         <RelativeTimeLabel
                           timestamp={
@@ -2144,7 +2145,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                           }
                         />
                       </span>
-                    )}
+                    ) : null}
                   </span>
                   {touchMenuButton || hasRowActions ? (
                     <span

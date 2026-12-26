@@ -15,13 +15,41 @@ import {
   moveSidebarRowToken,
   newestAgentSidebarRowLayout,
 } from "@t3tools/client-runtime/thread-row-layout";
-import { mobileSidebarPatch, mobileSidebarSelection } from "./sidebarPreferences";
+import {
+  hasMobileSidebarTemplate,
+  mobileSidebarPatch,
+  mobileSidebarSelection,
+} from "./sidebarPreferences";
 import {
   mobileProjectGroupingModePatch,
   resolveMobileProjectGroupingSettings,
 } from "../../../state/project-grouping.logic";
 
 describe("Mobile sidebar preferences", () => {
+  it("keeps automatic computer labels when only empty rows change", () => {
+    const { layout } = mobileSidebarSelection({});
+    const saved = mobileSidebarPatch({}, setUniformCardHeight(layout, false), "emptyRows");
+    expect(hasMobileSidebarTemplate(saved)).toBe(false);
+    expect(hasMobileSidebarTemplate({ ...saved, boringSidebarEnabled: true })).toBe(false);
+    const selected = mobileSidebarPatch({}, layout);
+    expect(hasMobileSidebarTemplate(selected)).toBe(true);
+    const changed = mobileSidebarPatch(selected, setUniformCardHeight(layout, false), "emptyRows");
+    expect(hasMobileSidebarTemplate(changed)).toBe(true);
+  });
+
+  it("keeps template intent separate when the other organization is saved or reset", () => {
+    const { input, layout } = mobileSidebarSelection({});
+    const inbox = mobileSidebarPatch({}, applySidebarRowPreset(layout, "minimal", input));
+    const folders = { ...inbox, boringSidebarEnabled: true };
+    expect(hasMobileSidebarTemplate(folders)).toBe(false);
+    const compact = mobileSidebarSelection(folders).layout;
+    const selected = { ...folders, ...mobileSidebarPatch(folders, compact) };
+    expect(hasMobileSidebarTemplate(selected)).toBe(true);
+    const reset = { ...selected, ...mobileSidebarPatch(selected, compact, "reset") };
+    expect(hasMobileSidebarTemplate(reset)).toBe(false);
+    expect(hasMobileSidebarTemplate({ ...reset, boringSidebarEnabled: false })).toBe(true);
+  });
+
   it("starts compact and remembers a custom folder layout independently of either inbox", () => {
     const { input, layout, preset } = mobileSidebarSelection({ boringSidebarEnabled: true });
     expect(preset).toBe("compact");

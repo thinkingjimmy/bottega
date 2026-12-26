@@ -561,6 +561,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     projectIconFallbacksByKey,
     projectDisplayNameByKey,
     environmentLabelsById,
+    // bottega: Refresh cached single-computer labels when the template changes.
+    hasTemplate,
     providersByEnvironmentId,
     machineByEnvironmentId,
     settlementEnvironmentIds,

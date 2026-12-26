@@ -24,11 +24,11 @@ export function mobileSidebarInput(p: Preferences) {
     profiles: p.sidebarRowProfiles ?? {},
   };
 }
-/** Android hides a single computer only until the user specifies a layout. */
+
+/** Saving the other layout or empty-row preference can also serialize the default template. */
 export function hasMobileSidebarTemplate(p: Preferences) {
-  const { folders, profiles, stored } = mobileSidebarInput(p);
-  const active = folders ? (profiles.folders ?? stored) : stored;
-  return Object.keys(active).length > 0;
+  const key = p.boringSidebarEnabled ? "explicitFolders" : "explicitInbox";
+  return p.sidebarRowProfiles?.[key] === true;
 }
 
 export function mobileSidebarSelection(p: Preferences) {
@@ -38,15 +38,21 @@ export function mobileSidebarSelection(p: Preferences) {
   const organization = sidebarOrganization(input.folders, p.workingShelfEnabled !== false);
   return { input, layout, preset, organization };
 }
+
+export type MobileSidebarEdit = "template" | "emptyRows" | "reset";
+
 export function mobileSidebarPatch(
   p: Preferences,
   next: SidebarRowLayout,
-  reset = false,
+  edit: MobileSidebarEdit = "template",
 ): Partial<Preferences> {
-  const { stored, profiles } = saveSidebarRows(mobileSidebarInput(p), next, reset);
+  const input = mobileSidebarInput(p);
+  const { stored, profiles } = saveSidebarRows(input, next, edit === "reset");
+  const key = input.folders ? "explicitFolders" : "explicitInbox";
   return {
     threadRowLayout: stored,
-    sidebarRowProfiles: profiles,
+    sidebarRowProfiles:
+      edit === "emptyRows" ? profiles : { ...profiles, [key]: edit === "template" },
     threadRowLayoutSetAt: sidebarRowLayoutEditedAt(
       p.threadRowLayoutSetAt ?? "",
       new Date().toISOString(),

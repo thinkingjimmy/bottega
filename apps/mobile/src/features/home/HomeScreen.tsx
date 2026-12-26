@@ -906,6 +906,8 @@ export function HomeScreen(props: HomeScreenProps) {
     environmentAvailabilityById,
     rowPermissionsByEnvironmentId,
     environmentLabelsById,
+    // bottega: Refresh cached single-computer labels when the template changes.
+    hasTemplate,
     searchQuery: props.searchQuery,
     selectedThreadKey,
     // bottega: Refresh folder `+` targets when the active thread or draft changes checkout.

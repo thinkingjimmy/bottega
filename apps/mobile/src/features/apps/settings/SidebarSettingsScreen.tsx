@@ -50,7 +50,12 @@ import {
 } from "../../../state/project-grouping.logic";
 import { useAtomCommand } from "../../../state/use-atom-command";
 import { SettingsScreen } from "../../settings/components/SettingsScreen";
-import { mobileSidebarPatch, mobileSidebarSelection } from "./sidebarPreferences";
+import {
+  hasMobileSidebarTemplate,
+  mobileSidebarPatch,
+  mobileSidebarSelection,
+  type MobileSidebarEdit,
+} from "./sidebarPreferences";
 
 function useSidebarSettings() {
   const state = useAtomValue(mobilePreferencesAtom);
@@ -58,8 +63,8 @@ function useSidebarSettings() {
   if (!AsyncResult.isSuccess(state)) return null;
   const preferences = state.value;
   const selection = mobileSidebarSelection(preferences);
-  const update = (next: SidebarRowLayout, reset = false) =>
-    void save({ transform: (current) => mobileSidebarPatch(current, next, reset) });
+  const update = (next: SidebarRowLayout, edit: MobileSidebarEdit = "template") =>
+    void save({ transform: (current) => mobileSidebarPatch(current, next, edit) });
   return { ...selection, preferences, save, update };
 }
 
@@ -255,14 +260,14 @@ export function SidebarSettingsScreen() {
               navigation.navigate("SettingsSidebarTemplate");
             } else update(applySidebarRowPreset(layout, id, input));
           }}
-          onReset={() => update(applySidebarRowPreset(layout, "compact", input), true)}
+          onReset={() => update(applySidebarRowPreset(layout, "compact", input), "reset")}
         />
         <View>
           <Segments
             title={gt`Empty rows`}
             choices={[gt`Auto-collapse`, gt`Keep empty rows`]}
             second={isUniformCardHeight(layout)}
-            onChange={(value) => update(setUniformCardHeight(layout, value))}
+            onChange={(value) => update(setUniformCardHeight(layout, value), "emptyRows")}
           />
           <Setting title={gt`Merge the same repository across environments`}>
             <ThemedSwitch
@@ -342,7 +347,7 @@ export function SidebarTemplateScreen() {
   const gt = useGT();
   const m = useMessages();
   const state = useSidebarSettings();
-  const [undo, setUndo] = useState<SidebarRowLayout[]>([]);
+  const [undo, setUndo] = useState<{ layout: SidebarRowLayout; explicit: boolean }[]>([]);
   const [selected, setSelected] = useState<SidebarRowVisibleLine>();
   if (!state) return null;
   const { layout, update, input } = state;
@@ -361,9 +366,12 @@ export function SidebarTemplateScreen() {
     truncate: gt`One line`,
     wrap: gt`Wrap to two lines`,
   };
-  const change = (next: SidebarRowLayout, reset = false) => {
-    setUndo([...undo.slice(-24), layout]);
-    update(next, reset);
+  const change = (next: SidebarRowLayout, edit: MobileSidebarEdit = "template") => {
+    setUndo([
+      ...undo.slice(-24),
+      { layout, explicit: hasMobileSidebarTemplate(state.preferences) },
+    ]);
+    update(next, edit);
   };
   const add = (line: SidebarRowVisibleLine, key: string) => {
     setSelected(line);
@@ -443,14 +451,14 @@ export function SidebarTemplateScreen() {
             const previous = undo.at(-1);
             if (previous) {
               setUndo(undo.slice(0, -1));
-              update(previous);
+              update(previous.layout, previous.explicit ? "template" : "reset");
             }
           },
         },
         {
           icon: "arrow.clockwise",
           accessibilityLabel: gt`Reset`,
-          onPress: () => change(applySidebarRowPreset(layout, "compact", input), true),
+          onPress: () => change(applySidebarRowPreset(layout, "compact", input), "reset"),
         },
       ]}
     >

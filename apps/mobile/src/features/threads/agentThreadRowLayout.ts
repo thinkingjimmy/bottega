@@ -33,7 +33,9 @@ export function installAgentThreadRowLayout(): () => void {
         // bottega: A newer explicit agent layout replaces both local templates.
         return next
           ? {
-              sidebarRowProfiles: {},
+              sidebarRowProfiles: Object.keys(next.layout).length
+                ? { explicitInbox: true, explicitFolders: true }
+                : {},
               threadRowLayout: next.layout,
               threadRowLayoutSetAt: next.setAt,
             }

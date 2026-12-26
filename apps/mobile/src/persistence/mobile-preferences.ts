@@ -53,8 +53,14 @@ const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unkno
 
 export { PullRequestListControls, PullRequestSavedView };
 // bottega: Validate saved thread swipe action preferences on load.
-// bottega: Compile sidebar preference validators once.
-const isSidebarRowProfiles = Schema.is(SidebarRowProfiles);
+// bottega: Android distinguishes a selected template from the automatic single-computer layout.
+const MobileSidebarRowProfiles = Schema.Struct({
+  ...SidebarRowProfiles.fields,
+  explicitInbox: Schema.optionalKey(Schema.Boolean),
+  explicitFolders: Schema.optionalKey(Schema.Boolean),
+});
+type MobileSidebarRowProfiles = typeof MobileSidebarRowProfiles.Type;
+const isSidebarRowProfiles = Schema.is(MobileSidebarRowProfiles);
 const isSidebarUsageStyle = Schema.is(SidebarUsageStyle);
 const isSidebarProjectSortOrder = Schema.is(SidebarProjectSortOrder);
 const isThreadSwipePreferences = Schema.is(ThreadSwipePreferences);
@@ -211,7 +217,7 @@ export interface Preferences {
   readonly threadSwipes?: ThreadSwipePreferences;
   /** Thread list card layout, stored like the web client's `sidebarRowLayout`. */
   // bottega: Preserve template choices independently on this device.
-  readonly sidebarRowProfiles?: SidebarRowProfiles;
+  readonly sidebarRowProfiles?: MobileSidebarRowProfiles;
   readonly sidebarUsageStyle?: SidebarUsageStyle;
   readonly sidebarProjectSortOrder?: SidebarProjectSortOrder;
   readonly threadRowLayout?: Readonly<Record<string, ReadonlyArray<string>>>;
@@ -339,7 +345,7 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     // bottega: Persist customizable thread list swipe actions.
     threadSwipes?: ThreadSwipePreferences;
     // bottega: Preserve template choices independently on this device.
-    sidebarRowProfiles?: SidebarRowProfiles;
+    sidebarRowProfiles?: MobileSidebarRowProfiles;
     sidebarUsageStyle?: SidebarUsageStyle;
     sidebarProjectSortOrder?: SidebarProjectSortOrder;
     threadRowLayout?: Readonly<Record<string, ReadonlyArray<string>>>;

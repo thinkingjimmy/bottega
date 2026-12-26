@@ -1333,13 +1333,21 @@ describe("sidebar thread card layout", () => {
   });
 
   // bottega: An idle thread has no status to show when Time is hidden.
-  it("omits idle time in a title-only template", async () => {
-    await using rendered = await renderCardWithLayout({
-      top: ["title"],
-      hidden: ["time", "projectIcon"],
-    });
+  it("omits idle time on cards and grouped rows in a title-only template", async () => {
+    const grouped = ["First", "Second"].map((title) => ({
+      ...layoutThread(),
+      id: ThreadId.make(`grouped-${title}`),
+      title,
+      group: { id: "title-only", name: "Title only" },
+    }));
+    await using rendered = await renderCardWithLayout(
+      { top: ["title"], hidden: ["time", "projectIcon"] },
+      [layoutThread(), ...grouped],
+    );
     const card = rendered.screen.getByTestId("sidebar-row-card");
     expect(card.element().textContent?.trim()).toBe("Thread plain");
+    const groupedRow = rendered.screen.getByTestId("sidebar-row-outline").first();
+    expect(groupedRow.element().textContent?.trim()).toMatch(/^(First|Second)$/);
   });
 
   it("a customized layout hides and moves items", async () => {
