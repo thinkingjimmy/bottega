@@ -2,6 +2,13 @@ import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { WebSocket } from "@effect/platform-node/NodeWS";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- Bind an isolated WebSocket negotiation fixture.
 import * as NodeHttp from "node:http";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- FIFOs and a client outside this process's libuv pool.
+import * as NodeChildProcess from "node:child_process";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Parks libuv workers in open().
+import * as NodeFS from "node:fs";
+import * as NodeOS from "node:os";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Builds FIFO paths outside Effect services.
+import * as NodePath from "node:path";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import {
   defaultProviderContinuationIdentity,
@@ -10,6 +17,7 @@ import {
 import { makeManualOnlyProviderMaintenanceCapabilities } from "@t3tools/provider-core/server/maintenanceResolver";
 import { fromRunner } from "@t3tools/provider-core/server/textGenerationOperations";
 import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import { assert, it } from "@effect/vitest";
 import {
   AuthAccessReadScope,
@@ -1716,27 +1724,7 @@ it.effect("shell enrichment loads only projects at refreshed workspace roots", (
   }).pipe(Effect.scoped, Effect.provide(ReplayTestLayer)),
 );
 
-// bottega: LAN heartbeats must not depend on the filesystem worker pool used by deflate.
-it.live.each([
-  { subject: "desktop-bootstrap", peer: "127.0.0.1", extensions: "" },
-  { subject: "one-time-token", peer: "127.0.0.1", extensions: "permessage-deflate" },
-  { subject: "one-time-token", peer: "::ffff:192.168.1.20", extensions: "" },
-  { subject: "one-time-token", peer: "fd42::20", extensions: "" },
-  { subject: "one-time-token", peer: "100.101.102.103", extensions: "permessage-deflate" },
-  { subject: "one-time-token", peer: "fd7a:115c:a1e0::1", extensions: "permessage-deflate" },
-  { subject: "one-time-token", peer: "198.18.0.1", extensions: "permessage-deflate" },
-  ...[
-    { "cf-ray": "8f1-SJC" },
-    { "x-forwarded-for": "203.0.113.7" },
-    { "x-forwarded-proto": "https" },
-    { "x-forwarded-host": "server.example.com" },
-  ].map((headers) => ({
-    subject: "one-time-token",
-    peer: "192.168.1.21",
-    headers,
-    extensions: "permessage-deflate",
-  })),
-])("RPC compression for $subject $peer $headers", ({ subject, peer, extensions, ...options }) =>
+const serveWebSocketRoute = (subject: string, peer = "127.0.0.1") =>
   Effect.gen(function* () {
     const services = Layer.mergeAll(
       overrideService(EnvironmentAuth.EnvironmentAuth, {
@@ -1776,17 +1764,40 @@ it.live.each([
     );
     const server = Context.get(context, HttpServer.HttpServer);
     const origin = HttpServer.formatAddress(server.address).replace(/^http/, "ws");
+    return `${origin}/ws?${ORCHESTRATION_PROTOCOL_QUERY_PARAM}=${ORCHESTRATION_PROTOCOL_VERSION}`;
+  });
+
+// bottega: LAN heartbeats must not depend on the filesystem worker pool used by deflate.
+it.live.each([
+  { subject: "desktop-bootstrap", peer: "127.0.0.1", extensions: "" },
+  { subject: "one-time-token", peer: "127.0.0.1", extensions: "permessage-deflate" },
+  { subject: "one-time-token", peer: "::ffff:192.168.1.20", extensions: "" },
+  { subject: "one-time-token", peer: "fd42::20", extensions: "" },
+  { subject: "one-time-token", peer: "100.101.102.103", extensions: "permessage-deflate" },
+  { subject: "one-time-token", peer: "fd7a:115c:a1e0::1", extensions: "permessage-deflate" },
+  { subject: "one-time-token", peer: "198.18.0.1", extensions: "permessage-deflate" },
+  ...[
+    { "cf-ray": "8f1-SJC" },
+    { "x-forwarded-for": "203.0.113.7" },
+    { "x-forwarded-proto": "https" },
+    { "x-forwarded-host": "server.example.com" },
+  ].map((headers) => ({
+    subject: "one-time-token",
+    peer: "192.168.1.21",
+    headers,
+    extensions: "permessage-deflate",
+  })),
+])("RPC compression for $subject $peer $headers", ({ subject, peer, extensions, ...options }) =>
+  Effect.gen(function* () {
+    const url = yield* serveWebSocketRoute(subject, peer);
     const socket = yield* Effect.acquireRelease(
       Effect.sync(
         () =>
-          new WebSocket(
-            `${origin}/ws?${ORCHESTRATION_PROTOCOL_QUERY_PARAM}=${ORCHESTRATION_PROTOCOL_VERSION}`,
-            {
-              // bottega: A proxy on the LAN may still serve remote clients.
-              ...options,
-              origin: "bottega://app",
-            },
-          ),
+          new WebSocket(url, {
+            // bottega: A proxy on the LAN may still serve remote clients.
+            ...options,
+            origin: "bottega://app",
+          }),
       ),
       (socket) => Effect.sync(() => socket.terminate()),
     );
@@ -1799,6 +1810,71 @@ it.live.each([
     );
     assert.equal(socket.extensions, extensions);
   }).pipe(Effect.scoped),
+);
+
+// Pings over one plain and one compressed socket each time it reads a line.
+const PING_CLIENT = `
+import { WebSocket } from "@effect/platform-node/NodeWS";
+const open = (perMessageDeflate) => new Promise((resolve, reject) => {
+  const socket = new WebSocket(process.argv[1], { perMessageDeflate });
+  socket.once("open", () => resolve(socket));
+  socket.once("error", reject);
+});
+Promise.all([open(false), open(true)]).then((sockets) => {
+  const ping = () => sockets.forEach((socket) => {
+    socket.once("message", () => console.log(socket.extensions || "plain"));
+    socket.send('{"_tag":"Ping"}');
+  });
+  process.stdin.on("data", ping);
+  ping();
+});
+`;
+
+it.live.skipIf(HostProcess.Platform.defaultValue() !== "linux")(
+  "answers pings on compressed sockets while file reads block every libuv worker",
+  () =>
+    Effect.gen(function* () {
+      const url = yield* serveWebSocketRoute("one-time-token");
+      const client = yield* Effect.acquireRelease(
+        Effect.sync(() =>
+          NodeChildProcess.spawn(
+            process.execPath,
+            ["--input-type=module", "-e", PING_CLIENT, url],
+            {
+              cwd: import.meta.dirname,
+              stdio: ["pipe", "pipe", "inherit"],
+            },
+          ),
+        ),
+        (child) => Effect.sync(() => child.kill()),
+      );
+      const pongs = yield* Queue.unbounded<string>();
+      client.stdout.on("data", (chunk) =>
+        Queue.offerAllUnsafe(pongs, String(chunk).trim().split("\n")),
+      );
+      const takePongs = Queue.takeN(pongs, 2).pipe(Effect.map((names) => names.toSorted()));
+      assert.deepEqual(yield* takePongs, ["permessage-deflate", "plain"]);
+
+      yield* Effect.acquireRelease(
+        Effect.sync(() => {
+          const dir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-ws-wedge-"));
+          const fifos = Array.from({ length: 4 }, (_, index) => NodePath.join(dir, `${index}`));
+          NodeChildProcess.execFileSync("mkfifo", fifos);
+          for (const fifo of fifos) NodeFS.open(fifo, "r", () => {});
+          return { dir, fifos };
+        }),
+        ({ dir, fifos }) =>
+          Effect.sync(() => {
+            // Opening read-write never blocks on Linux and releases the parked reader.
+            for (const fifo of fifos) NodeFS.closeSync(NodeFS.openSync(fifo, "r+"));
+            NodeFS.rmSync(dir, { recursive: true, force: true });
+          }),
+      );
+      client.stdin.write("\n");
+      assert.equal(yield* Queue.take(pongs), "plain");
+      const compressed = yield* Queue.take(pongs).pipe(Effect.timeoutOption("2 seconds"));
+      assert.equal(Option.getOrUndefined(compressed), "permessage-deflate");
+    }).pipe(Effect.scoped),
 );
 
 it.effect.each([
