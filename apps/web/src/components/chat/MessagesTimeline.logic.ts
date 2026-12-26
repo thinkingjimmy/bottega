@@ -483,7 +483,9 @@ export function resolveTimelineMinimapCurrentIndex(input: {
 }
 
 export function resolveTimelineMinimapHasPersistentGutter(sideGutter: number): boolean {
-  return sideGutter >= TIMELINE_MINIMAP_PERSISTENT_GUTTER;
+  // ChatCanvas subtracts half of a scrollbar width measured in whole pixels, so under
+  // browser zoom a 48px gutter can measure up to half a pixel off.
+  return Math.round(sideGutter) >= TIMELINE_MINIMAP_PERSISTENT_GUTTER;
 }
 
 // bottega: Position the message markers and their click targets 16 px from the chat edge.
