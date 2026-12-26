@@ -24,6 +24,10 @@ Web、桌面和移动端构建使用 `T3CODE_CLERK_JWT_TEMPLATE=@session` 时，
 
 主机用环境凭据向 `/v1/environments/:environmentId/revocations/check` 提交账号和上次版本。中继核对链接及公钥，返回账号、环境、版本、核对时间、完整标志、记录数和本机未确认项。即使版本相同也重发未确认项。仅当版本相同且无未确认项时返回 `unchanged: true`。主机执行后向同路径下的 `ack` 提交账号、单项版本和执行结果。失败回执不能覆盖成功回执。签名的 `environment:check-state` 可携带 `revocationVersion`，只触发核对。签发证明中的 `signInId` 对应已验证账号会话的 `connectSignInId`。
 
+发起端可提交 `expectedHosts`。中继通过 `unverifiedHosts` 返回无法核实的电脑。客户端清单不能增加或减少收件人。中继注销只匹配原登录创建的链接。
+
+委派来源通过 `peerLinks.list` 读取 `pendingRevocations`。客户端先向接收端调用 `peerLinks.revokeRetired`，再向来源端调用 `peerLinks.confirmRevocation`。两端都要求 `access:write`。前者验证来源与旧会话，后者只清除对应待办。没有旧会话标识时，只允许核实已无相关授权。`t3_environment_unlink` 的 `pendingOnly` 只查进度。
+
 约定：
 
 - "必须"表示实现和验收都要满足。
