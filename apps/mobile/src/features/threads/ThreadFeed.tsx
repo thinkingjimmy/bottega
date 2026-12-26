@@ -1149,6 +1149,8 @@ function UserMessageMedia(props: {
   const attachments = [...props.pendingAttachments, ...props.attachments];
   // bottega: Keep mixed media and individual images in their original layout.
   const stacked = attachments.length > 1 && attachments.every(isImageAttachment);
+  const loneVideo = attachments.length === 1 && !isImageAttachment(attachments[0]!);
+  const loneVideoProps = loneVideo ? { loneMaxWidth: Math.min(320, props.maxWidth) } : {};
   const imageProps = {
     className: "w-full bg-user-bubble-foreground/15",
     maxWidth: props.maxWidth,
@@ -1183,6 +1185,7 @@ function UserMessageMedia(props: {
                   : { ...attachment, type: "file", id: attachment.uploadedAttachmentId }
               }
               onPlaybackStart={props.onPlaybackStart}
+              {...loneVideoProps}
             />
           ) : (
             <PendingMessageImage
@@ -1217,6 +1220,7 @@ function UserMessageMedia(props: {
           local={null}
           uploaded={attachment}
           onPlaybackStart={props.onPlaybackStart}
+          {...loneVideoProps}
         />
       ) : null,
     })),
@@ -1238,19 +1242,22 @@ function UserMessageMedia(props: {
         <View
           // oxlint-disable-next-line react/no-array-index-key -- delivery re-ids attachments; a new key would remount the media
           key={index}
-          className="overflow-hidden"
+          className={loneVideo ? undefined : "overflow-hidden"}
           style={{
             width: item.image ? undefined : 320,
             maxWidth: "100%",
-            borderRadius: USER_MESSAGE_BUBBLE.radius,
+            borderRadius: loneVideo ? undefined : USER_MESSAGE_BUBBLE.radius,
           }}
         >
           {item.content}
-          <View
-            pointerEvents="none"
-            className="absolute inset-0 border border-border"
-            style={{ borderRadius: USER_MESSAGE_BUBBLE.radius }}
-          />
+          {/* A lone video draws its own edge; its frame can be narrower than its actions. */}
+          {loneVideo ? null : (
+            <View
+              pointerEvents="none"
+              className="absolute inset-0 border border-border"
+              style={{ borderRadius: USER_MESSAGE_BUBBLE.radius }}
+            />
+          )}
         </View>
       ))}
     </View>
@@ -1304,6 +1311,7 @@ function UserMessageVideo(props: {
   readonly local: FileBackedComposerAttachment | null;
   readonly uploaded: ChatFileAttachment | null;
   readonly onPlaybackStart: () => void;
+  readonly loneMaxWidth?: number;
 }) {
   const sourceIdentifier = useId();
   const preview = useLocalAttachmentPreview(props.local);
@@ -1336,7 +1344,7 @@ function UserMessageVideo(props: {
   const source = current ?? shown;
   if (source === null) {
     return (
-      <View className="aspect-video items-center justify-center bg-black">
+      <View className="aspect-video items-center justify-center rounded-[20px] bg-black">
         {preview.error ? (
           <Text className="p-3 text-center text-xs text-white/70">{preview.error.message}</Text>
         ) : (
@@ -1351,6 +1359,7 @@ function UserMessageVideo(props: {
       thumbnailKey={JSON.stringify(["user-message-video", props.messageId, props.index])}
       onPlaybackStart={props.onPlaybackStart}
       borderRadius={USER_MESSAGE_BUBBLE.radius}
+      loneMaxWidth={props.loneMaxWidth}
     />
   );
 }

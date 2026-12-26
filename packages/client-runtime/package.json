@@ -1180,6 +1180,10 @@
     "./model-option-memory": {
       "types": "./src/modelOptionMemory.ts",
       "default": "./src/modelOptionMemory.ts"
+    },
+    "./lone-video-frame": {
+      "types": "./src/loneVideoFrame.ts",
+      "default": "./src/loneVideoFrame.ts"
     }
   },
   "scripts": {
