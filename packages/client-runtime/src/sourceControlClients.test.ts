@@ -1,7 +1,14 @@
 import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
+// bottega: Verify translated host field labels and descriptions resolve through the active catalog.
+import { mSource, type M } from "gt-i18n";
 import { describe, expect, it } from "vite-plus/test";
 
-import { appSignInTargetForRemote, sourceControlClients } from "./sourceControlClients.ts";
+import {
+  appSignInTargetForRemote,
+  sourceControlClients,
+  // bottega: Verify sourceControlHostSettingsFields translates field text through the message resolver.
+  sourceControlHostSettingsFields,
+} from "./sourceControlClients.ts";
 
 const parse = (url: string) => {
   const parsed = sourceControlClients.parseChangeRequestUrl(url);
@@ -243,5 +250,30 @@ describe("appSignInTargetForRemote", () => {
         repository: "octocat/Hello-World",
       });
     }
+  });
+});
+
+// bottega: Mobile host forms must resolve translated schema field labels and descriptions.
+describe("sourceControlHostSettingsFields", () => {
+  it("translates Bitbucket Data Center labels and descriptions through the active resolver", () => {
+    const settings = sourceControlClients.get("bitbucket-data-center").settings!;
+    const defaults = sourceControlHostSettingsFields(settings);
+    const resolve: M = (encodedMsg, options) => {
+      const text = mSource(encodedMsg, options);
+      return (typeof text === "string" ? `loc:${text}` : text) as typeof text;
+    };
+
+    expect(defaults.map((field) => ({ key: field.key, secret: field.secret }))).toEqual([
+      { key: "serverUrl", secret: undefined },
+      { key: "accessToken", secret: true },
+    ]);
+    expect(sourceControlHostSettingsFields(settings, resolve)).toMatchObject(
+      defaults.map((field) => ({
+        key: field.key,
+        label: `loc:${field.label}`,
+        description: `loc:${field.description}`,
+        ...(field.secret ? { secret: true } : {}),
+      })),
+    );
   });
 });

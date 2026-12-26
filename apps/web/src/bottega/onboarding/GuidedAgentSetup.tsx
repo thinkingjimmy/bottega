@@ -1,11 +1,12 @@
 /**
- * [INPUT]: Live ServerProvider, environment/platform/connection metadata, provider install/auth queries and commands, guidedSetup.logic, providerAuthMethodLabel, providerSignInRouting, and shared UI primitives.
+ * [INPUT]: Live ServerProvider, environment/platform/connection metadata, provider install/auth queries and commands, guidedSetup.logic, providerAuthMethodLabel, providerSignIn, providerSignInRouting, and shared UI primitives.
  * [OUTPUT]: GuidedAgentSetup — composable, flat, step-less install and sign-in flow supporting both `dialog` (Welcome / Chat AgentSetupDialog) and `inline` (Settings ProviderSetupGate) surfaces.
- * [POS]: Unified Bottega agent setup experience for Claude Code, Codex CLI, and Antigravity CLI across local and remote environments.
+ * [POS]: Unified Bottega agent setup experience for guided CLI providers across local and remote environments.
  * [PROTOCOL]: Update this header when making changes.
  */
 import * as Option from "effect/Option";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { plaintextStorageQuestion } from "@t3tools/client-runtime/provider-sign-in";
 import {
   isAtomCommandInterrupted,
   settlePromise,
@@ -391,6 +392,7 @@ function GuidedAgentSetupContent({
   async function cancelActiveAuth(): Promise<boolean> {
     if (!auth?.flowId || !isAuthRunning(auth)) return true;
     const activeFlowId = auth.flowId;
+    pendingAutoOpenRef.current = false;
     const res = await runCommand(
       gt`Cancelling sign-in`,
       () => cancelAuth({ environmentId, input: { instanceId, flowId: activeFlowId } }),
@@ -428,10 +430,9 @@ function GuidedAgentSetupContent({
       targetMethodId && auth?.methods?.some((method) => method.id === targetMethodId)
         ? auth.methods.find((method) => method.id === targetMethodId)
         : undefined;
-    const isCredentialsMethod = validMethod?.type === "credentials";
     setCopiedLinkUrl(null);
     setTroubleOpen(false);
-    pendingAutoOpenRef.current = callbackMode === "server" && !isCredentialsMethod;
+    pendingAutoOpenRef.current = callbackMode === "server";
     lastAutoOpenedRef.current = null;
     const res = await runCommand(
       gt`Starting sign-in`,
@@ -1414,7 +1415,8 @@ function GuidedAgentSetupContent({
   }
 
   if (signInView.kind === "deviceCode") {
-    const site = signInView.host ?? "auth.openai.com";
+    const site =
+      signInView.host ?? (provider.driver === "githubCopilot" ? "github.com" : "auth.openai.com");
     const linkCopied = copiedLinkUrl === signInView.url;
 
     return (
@@ -1469,9 +1471,11 @@ function GuidedAgentSetupContent({
               <StepCircle step={2} active={deviceCodeCopied} />
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <p className="text-sm font-medium text-foreground">{gt`Enter it at ${{ site }}`}</p>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {gt`First time using remote sign-in? Turn on device code sign-in in ChatGPT Security settings.`}
-                </p>
+                {provider.driver === "codex" ? (
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    {gt`First time using remote sign-in? Turn on device code sign-in in ChatGPT Security settings.`}
+                  </p>
+                ) : null}
                 <div className="flex flex-wrap items-center gap-2 pt-0.5">
                   <Button
                     size="sm"
@@ -1600,6 +1604,7 @@ function GuidedAgentSetupContent({
   }
 
   if (signInView.kind === "credentials") {
+    const hasSecretField = signInView.fields.some((field) => field.secret);
     return (
       <GuidedSurface
         surface={surface}
@@ -1609,7 +1614,11 @@ function GuidedAgentSetupContent({
             driver={provider.driver}
             agent={agent}
             title={gt`Sign in to ${{ agent }}`}
-            description={gt`Enter your API key to connect ${{ agent }} on ${{ host: environmentLabel }}.`}
+            description={
+              hasSecretField
+                ? gt`Enter your API key to connect ${{ agent }} on ${{ host: environmentLabel }}.`
+                : gt`Enter your credentials below.`
+            }
           />
         }
         body={
@@ -1624,11 +1633,13 @@ function GuidedAgentSetupContent({
                 sendAuthResponse({ type: "credentials", values: submittedValues })
               }
             />
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              {localConnection
-                ? gt`Saved only in the provider's local auth file on ${{ host: environmentLabel }}. Bottega never stores or logs your key.`
-                : gt`Sent over your connection to ${{ host: environmentLabel }} (through the Bottega relay if connected via Bottega Connect) and saved only in the provider's auth file there. Bottega never stores or logs your key.`}
-            </p>
+            {hasSecretField ? (
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {localConnection
+                  ? gt`Saved only in the provider's local auth file on ${{ host: environmentLabel }}. Bottega never stores or logs your key.`
+                  : gt`Sent over your connection to ${{ host: environmentLabel }} (through the Bottega relay if connected via Bottega Connect) and saved only in the provider's auth file there. Bottega never stores or logs your key.`}
+              </p>
+            ) : null}
             {error ? (
               <p role="alert" className="text-xs text-destructive">
                 {error}
@@ -1648,7 +1659,55 @@ function GuidedAgentSetupContent({
             </Button>
             <span className="flex-1" />
             <PrimaryAction type="submit" form={credentialsFormId} disabled={actionsDisabled}>
-              {gt`Connect`}
+              {hasSecretField ? gt`Connect` : gt`Continue`}
+            </PrimaryAction>
+          </>
+        }
+      />
+    );
+  }
+
+  if (signInView.kind === "plaintextStorage") {
+    const storageQuestion = messages(plaintextStorageQuestion(agent, environmentLabel));
+    return (
+      <GuidedSurface
+        surface={surface}
+        header={
+          <AgentDialogHeader
+            surface={surface}
+            driver={provider.driver}
+            agent={agent}
+            title={gt`Sign in to ${{ agent }}`}
+            description={gt`Choose how to save your sign-in below.`}
+          />
+        }
+        body={
+          <div className="space-y-2">
+            <p className="text-sm leading-relaxed text-muted-foreground">{storageQuestion}</p>
+            {error ? (
+              <p role="alert" className="text-xs text-destructive">
+                {error}
+              </p>
+            ) : null}
+          </div>
+        }
+        footer={
+          <>
+            {cardCancelAuthButton}
+            <Button
+              variant="ghost-muted"
+              className={cardCancelAuthButton ? undefined : "-ms-2.5"}
+              disabled={actionsDisabled}
+              onClick={() => void sendAuthResponse({ type: "plaintextStorage", allow: false })}
+            >
+              <T>Don't save</T>
+            </Button>
+            <span className="flex-1" />
+            <PrimaryAction
+              disabled={actionsDisabled}
+              onClick={() => void sendAuthResponse({ type: "plaintextStorage", allow: true })}
+            >
+              <T>Save without encryption</T>
             </PrimaryAction>
           </>
         }

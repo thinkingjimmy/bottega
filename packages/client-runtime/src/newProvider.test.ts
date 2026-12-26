@@ -13,6 +13,8 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { mSource } from "gt-i18n";
 import { describe, expect, it } from "vite-plus/test";
 
+// bottega: Verify built-in GitHub Copilot is filtered from ACP Registry choices.
+import { acpAgentChoices } from "./acpAgents.ts";
 import { settleFormSave, startFormSave } from "./environmentForm.ts";
 import {
   addProviderTo,
@@ -272,5 +274,30 @@ describe("new provider", () => {
       view({ ...form, choice: refused }, environment("mac", saved), environment("mini", saved))
         .targets.complete,
     ).toBe(false);
+  });
+
+  // bottega: Built-in GitHub Copilot is offered in Add provider and deduplicated from ACP Registry search.
+  it("offers built-in GitHub Copilot and hides github-copilot-cli from ACP Registry results", () => {
+    const mac = environment("mac");
+    expect(
+      newProviderOptions([mac]).featured.some((option) => option.driverKind === "githubCopilot"),
+    ).toBe(true);
+
+    const { choices } = acpAgentChoices(
+      [
+        {
+          environmentId: mac.environmentId,
+          agents: [
+            { id: "github-copilot-cli", name: "GitHub Copilot", icon: null },
+            { id: "devin", name: "Devin", icon: null },
+          ] as AcpRegistrySearchAgent[],
+          pending: false,
+          cause: null,
+        },
+      ],
+      [mac],
+      mSource,
+    );
+    expect(choices.map(({ agent }) => agent.id)).toEqual(["devin"]);
   });
 });
