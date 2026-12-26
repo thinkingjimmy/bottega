@@ -110,7 +110,16 @@ test(
         const preview = browser.locator(`[data-thread-group-drop="${action}"]`);
         await expect(preview).toBeVisible();
         await expect(card).toBeVisible();
-        if (action === "create" && !right && !cancel) {
+        if (action === "create" && cancel) {
+          // Reverse a return to the sidebar while the same slot is still open.
+          await expect(transition).toBeHidden();
+          await browser.mouse.move(start.x, start.y);
+          const x = end.x - targetWidth * 0.1;
+          await browser.mouse.move(x, end.y);
+          await expect
+            .poll(async () => Math.abs((await center("[data-thread-group-drag-card]")).x - x))
+            .toBeLessThan(2);
+        } else if (action === "create" && !right) {
           // Return from the composer before the closing grid has finished expanding.
           await browser.mouse.move(end.x + targetWidth / 2, end.y);
           await expect(transition).toBeHidden();
@@ -293,6 +302,9 @@ test(
     await browser.mouse.up();
     await expect(browser.locator("[data-column-drag]")).toBeHidden();
     expect((await center(file)).x).toBeLessThan((await center(column(notes))).x);
+    await browser.locator('[data-multi-column-card-more="chat"]').click();
+    await browser.locator('[data-multi-column-maximize-card="chat"]').click();
+    await expect(browser.locator(file)).toBeHidden();
     await drag(copy, column(notes), "create");
     await expect(browser.locator(grip(copy))).toBeVisible();
     expect((await center(file)).x).toBeLessThan((await center(column(notes))).x);

@@ -27,7 +27,11 @@ import { groupThreadColumnKey } from "./multiColumnGroupWorkspace.logic";
 import { MULTI_COLUMN_CHAT_COLUMN_ID, multiColumnCardGridColumn } from "./multiColumnResize.logic";
 import { MultiColumnThreadActionsPreview } from "./MultiColumnThreadHeader";
 import { threadDragConversation } from "./threadDragConversation.logic";
-import { placeThreadColumn, type ThreadDropSide } from "./threadGroupDrop.logic";
+import {
+  placeThreadColumn,
+  type ThreadDropSide,
+  type ThreadDropWorkspace,
+} from "./threadGroupDrop.logic";
 
 import {
   cardBounds,
@@ -89,6 +93,7 @@ function makePreview(input: Pickup, pointer: Point) {
     : null;
   let card: HTMLElement | null = null;
   let slot: DOMRect | undefined;
+  let initial: ThreadDropWorkspace | undefined;
   let released = false;
   let width = 0;
   let height = 0;
@@ -156,6 +161,12 @@ function makePreview(input: Pickup, pointer: Point) {
       slot = el.getBoundingClientRect();
       pickup();
     },
+    place: (bounds: DOMRect, workspace?: ThreadDropWorkspace) => {
+      if (released) return;
+      slot = bounds;
+      initial = workspace;
+      pickup();
+    },
     cancel: (returnToOrigin: boolean) => {
       if (released) return;
       released = true;
@@ -168,7 +179,7 @@ function makePreview(input: Pickup, pointer: Point) {
       if (input.groupId !== groupId) usePreview.setState({ groupId });
       const reordering = usePreview.getState()?.action === "reorder";
       land(reordering ? columnFor(key)?.getBoundingClientRect() : slot);
-      return (saved: boolean) => {
+      const finish = (saved: boolean) => {
         if (!current()) return;
         if (!saved) land(origin);
         requestAnimationFrame(() => {
@@ -185,6 +196,7 @@ function makePreview(input: Pickup, pointer: Point) {
           else fade();
         });
       };
+      return { initial, finish };
     },
     isReleased: () => released,
   };
@@ -256,7 +268,7 @@ export function useColumnDropLayout(
 }
 
 export type ColumnSlot = Pick<Preview, "action" | "columnId" | "targetKey" | "originalColumn"> &
-  Partial<Pick<Preview, "reserve" | "isReleased">>;
+  Partial<Pick<Preview, "place" | "isReleased">>;
 
 export function ReservedColumn({ preview, ids }: { preview: ColumnSlot; ids: readonly string[] }) {
   const moving = preview.action === "reorder";

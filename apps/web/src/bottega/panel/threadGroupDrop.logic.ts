@@ -82,6 +82,10 @@ export async function applyThreadGroupDrop(
 }
 
 export type ThreadDropSide = "left" | "right";
+export type ThreadDropWorkspace = {
+  ids: readonly string[];
+  weights: Readonly<Record<string, number>>;
+};
 
 export function placeThreadColumn(
   columns: readonly string[],
@@ -102,7 +106,7 @@ export function layoutAfterGroupDrop(
   target: ScopedThreadRef,
   source: ScopedThreadRef,
   side: ThreadDropSide,
-  initial?: { ids: readonly string[]; weights: Readonly<Record<string, number>> },
+  initial?: ThreadDropWorkspace,
 ) {
   const targetId = groupThreadColumnKey(target);
   const groupKey = (id: string) =>

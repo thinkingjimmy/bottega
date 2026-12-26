@@ -35,10 +35,7 @@ import {
   parseGroupThreadColumnKey,
   setMultiColumnGroupLayout,
 } from "./multiColumnGroupWorkspace.logic";
-import {
-  getMultiColumnWeightsSnapshot,
-  MULTI_COLUMN_CHAT_COLUMN_ID,
-} from "./multiColumnResize.logic";
+import { MULTI_COLUMN_CHAT_COLUMN_ID } from "./multiColumnResize.logic";
 import { liftToolColumn } from "./multiColumnToolDrag";
 import { createColumnSlide } from "./threadGroupCardMotion";
 import {
@@ -186,16 +183,9 @@ export function useSidebarThreadDrag(setGroups: ReturnType<typeof useSetThreadGr
     const { ref: sourceRef, side } = pickup;
     // The release can cross the midpoint before the last pointer move has painted.
     flushSync(() => moveGroupPreview({ ...pickup, title: source.title }, point));
-    const canvas = element.closest<HTMLElement>("[data-multi-column-canvas]");
-    const initial =
-      !target.group && canvas
-        ? {
-            ids: canvasColumns(canvas).map(({ id }) => id),
-            weights: getMultiColumnWeightsSnapshot(pickup.targetKey),
-          }
-        : undefined;
     // The dragged row disappears on success. Keep keyboard focus out of unrelated sidebar rows.
-    canvas
+    element
+      .closest("[data-multi-column-canvas]")
       ?.querySelector<HTMLElement>(
         `[data-thread-group-target="${CSS.escape(pickup.targetKey)}"] [data-workspace-focus-default]`,
       )
@@ -204,9 +194,9 @@ export function useSidebarThreadDrag(setGroups: ReturnType<typeof useSetThreadGr
       id: randomUUID(),
       name: threadGroupName(target.title) ?? gt`Thread`,
     };
-    const finish = releaseGroupPreview(group.id);
+    const drop = releaseGroupPreview(group.id);
     if (!(await applyThreadGroupDrop(source, target, group, setGroups))) {
-      finish?.(false);
+      drop?.finish(false);
       return;
     }
     // The command can finish before its shell update, especially across machines. Until the
@@ -217,12 +207,12 @@ export function useSidebarThreadDrag(setGroups: ReturnType<typeof useSetThreadGr
       predicate: (thread) => thread?.group?.id === group.id,
       timeoutMs: 5000,
     });
-    finish?.(joined);
+    drop?.finish(joined);
     if (!joined) return;
     const layout = target.group ? getMultiColumnGroupLayoutSnapshot(group.id) : null;
     setMultiColumnGroupLayout(
       group.id,
-      layoutAfterGroupDrop(layout, targetRef, sourceRef, side, initial),
+      layoutAfterGroupDrop(layout, targetRef, sourceRef, side, drop?.initial),
     );
   });
   return { move, end, drop, indicator: <ThreadGroupDragLayer /> };
@@ -236,9 +226,15 @@ function sidebarAt(point: Point) {
     );
 }
 
-// The DOM preserves mounted conversations. Reordering only changes their visual order.
-function canvasColumns(canvas: HTMLElement) {
-  return Array.from(
+// Hit-test the original tracks, including after a detour over the sidebar resizes the grid.
+function pickColumn(event: Event, id: string) {
+  const handle = event.target;
+  const ref = parseGroupThreadColumnKey(id);
+  const source =
+    handle instanceof Element ? handle.closest<HTMLElement>("[data-multi-column-card]") : null;
+  const canvas = source?.closest<HTMLElement>("[data-multi-column-canvas]");
+  if (!source || !canvas) return null;
+  const columns = Array.from(
     canvas.querySelectorAll<HTMLElement>(
       ":scope > [data-chat-column]:not([hidden]), [data-multi-column-card]",
     ),
@@ -252,17 +248,7 @@ function canvasColumns(canvas: HTMLElement) {
       ({ node, rect }) => rect.width > 0 && node.closest("[data-multi-column-canvas]") === canvas,
     )
     .sort((a, b) => a.rect.left - b.rect.left);
-}
-
-// Hit-test the original tracks, including after a detour over the sidebar resizes the grid.
-function pickColumn(event: Event, id: string) {
-  const handle = event.target;
-  const ref = parseGroupThreadColumnKey(id);
-  const source =
-    handle instanceof Element ? handle.closest<HTMLElement>("[data-multi-column-card]") : null;
-  const canvas = source?.closest<HTMLElement>("[data-multi-column-canvas]");
-  if (!source || !canvas) return null;
-  const columns = canvasColumns(canvas);
+  // The DOM preserves mounted conversations. Reordering only changes their visual order.
   const from = columns.findIndex(({ node }) => node === source);
   if (from < 0) return null;
   // A guest page can otherwise take the pointer before it crosses the divider.
@@ -376,8 +362,8 @@ export function useColumnDrag(
       active.current = null;
     } else if (sidebar && column.ref && actions && memberAt(column.ref)) {
       flushSync(() => onMove(point));
-      const finish = releaseGroupPreview(actions.groupContext.group.id);
-      void actions.removeCardThreadFromGroup(column.ref).then(finish);
+      const drop = releaseGroupPreview(actions.groupContext.group.id);
+      void actions.removeCardThreadFromGroup(column.ref).then(drop?.finish);
     } else if (groupContext && target !== column.id) {
       // Read final positions before paint, including unequal tracks and tool columns.
       flushSync(() => {
@@ -386,7 +372,7 @@ export function useColumnDrag(
       });
       column.settle();
       active.current = null;
-      releaseGroupPreview(groupContext.group.id)?.(true);
+      releaseGroupPreview(groupContext.group.id)?.finish(true);
     }
     return true;
   });

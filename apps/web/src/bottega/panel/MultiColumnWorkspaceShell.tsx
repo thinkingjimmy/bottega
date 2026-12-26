@@ -22,6 +22,7 @@ import {
   createContext,
   use,
   useLayoutEffect,
+  useRef,
   useState,
   useSyncExternalStore,
   type ComponentPropsWithoutRef,
@@ -1178,6 +1179,7 @@ export function MultiColumnWorkspaceShell({
       cardsActive={workspace.cardsActive}
       shelfActive={workspace.shelfActive}
       columnIds={columnIds}
+      orderedColumnIds={orderedColumnIds}
       reserved={reserved}
       chatGridColumn={chatColumnContextValue.gridColumn}
       chatHidden={workspace.chatHidden}
@@ -1217,6 +1219,7 @@ export function MultiColumnCanvas(props: {
   cardsActive: boolean;
   shelfActive: boolean;
   columnIds: readonly string[];
+  orderedColumnIds?: readonly string[];
   reserved: ColumnSlot | null;
   chatGridColumn?: number | undefined;
   chatHidden?: boolean;
@@ -1249,6 +1252,7 @@ export function MultiColumnCanvas(props: {
   const shelfActive = props.shelfActive || reserved !== null;
   const fractions =
     isMaximized && !reserved ? [1] : resolveMultiColumnFractions(renderedColumnIds, weightsById);
+  const slotBounds = useRef<DOMRect | null>(null);
   const { shellRef, ghostHostRef } = useMultiColumnTransition({
     threadKey,
     cardsActive: props.cardsActive,
@@ -1257,14 +1261,23 @@ export function MultiColumnCanvas(props: {
     fractions,
     minimizedCardIds,
     onMeasureGrid(canvas) {
-      if (reserved && !reordering) {
-        reserved.reserve?.(
-          canvas.querySelector<HTMLDivElement>(":scope > [data-thread-group-slot]"),
-        );
-      }
+      slotBounds.current =
+        reserved && !reordering
+          ? (canvas.querySelector(":scope > [data-thread-group-slot]")?.getBoundingClientRect() ??
+            null)
+          : null;
     },
     onTransitionSettled: props.onTransitionSettled,
   });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a new pickup can reuse the same slot while the previous card returns to the sidebar
+  useLayoutEffect(() => {
+    if (!reserved?.place || !slotBounds.current) return;
+    // Maximizing hides the other tracks, but a new group still needs their order.
+    reserved.place(
+      slotBounds.current,
+      props.orderedColumnIds ? { ids: props.orderedColumnIds, weights: weightsById } : undefined,
+    );
+  }, [reserved, props.orderedColumnIds, weightsById, slotBounds]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- mirrors the pinned + Add trigger width into a CSS variable so the top shelf reserves its exact footprint without overlapping minimized chips
   useLayoutEffect(() => {
     const shell = shellRef.current;
