@@ -1,6 +1,6 @@
 import type { ThreadPendingApproval, ThreadPendingUserInput } from "../state/threadRequests.ts";
 import { getProjectionArrayReplacementIndex } from "../state/orchestrationV2Projection.ts";
-import type { ThreadHistoryRow } from "../state/threadHistoryMerge.ts";
+import type { CutOffRun, ThreadHistoryRow } from "../state/threadHistoryMerge.ts";
 import { linkRequestTargetName } from "../linkRequest.ts";
 // bottega: Use the same recovery visibility as the web and desktop timelines.
 import { isHiddenContextRecovery } from "@t3tools/shared/bottegaFeatures";
@@ -1778,6 +1778,7 @@ function deriveThreadFeedRunFolds(
   resolve: M,
   retainedAnswerIds: ReadonlySet<string>,
   foldAgents: boolean,
+  cutOffRun: CutOffRun | undefined,
 ): ReadonlyMap<string, ThreadFeedRunFold> {
   const { groupsByRunId, runlessKey, wakeEntryIds } = groupFeedEntriesByRun(
     feed,
@@ -1852,9 +1853,12 @@ function deriveThreadFeedRunFolds(
         terminalEntry?.type === "message" ? terminalEntry.message.updatedAt : null,
         lastEntryEnd,
       ) ?? lastEntryEnd;
+    const cutOffStart = cutOffRun?.id === runId && cutOffRun.startedAt;
+    // The cut off start goes first: a steer above the loaded work is a boundary too.
+    const start = cutOffStart ? DateTime.formatIso(cutOffStart) : group.startBoundary;
     // Wake runs folded into this run count their own time, not the wait before them.
     const runSpans = [
-      { runId, startIndex: 0, start: group.startBoundary ?? firstEntry.createdAt },
+      { runId, startIndex: 0, start: start ?? firstEntry.createdAt },
       ...group.wakeSegments.map((segment) => ({
         ...segment,
         start: group.entries[segment.startIndex]?.createdAt ?? firstEntry.createdAt,
@@ -2091,6 +2095,7 @@ function presentationRestart(
     previous.display.toolCallVisibility !== display.toolCallVisibility ||
     previous.display.revealedMessageId !== display.revealedMessageId ||
     previous.display.windowsHost !== display.windowsHost ||
+    previous.display.cutOffRun !== display.cutOffRun ||
     previous.display.hasSubagents !== display.hasSubagents ||
     previous.display.environmentId !== display.environmentId ||
     previous.display.childThreadInputs !== display.childThreadInputs ||
@@ -2349,6 +2354,7 @@ export interface ThreadFeedDisplay {
   readonly revealedMessageId: MessageId | null;
   /** Bare commands run in cmd or PowerShell, where `\` separates paths. */
   readonly windowsHost?: boolean;
+  readonly cutOffRun?: CutOffRun | undefined;
 }
 
 const DEFAULT_THREAD_FEED_DISPLAY: ThreadFeedDisplay = {
@@ -2584,6 +2590,7 @@ export function deriveThreadFeedPresentation(
         resolve,
         new Set([...finalAnswerIds(sourceFeed), ...foldRetainedAssistantIds]),
         display.hasSubagents === true,
+        display.cutOffRun,
       );
   const collapsedEntryIds = new Set<string>();
   for (const fold of foldsByAnchorId.values()) {
