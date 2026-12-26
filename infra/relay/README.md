@@ -159,11 +159,14 @@ Its preflight checks the production Clerk instance, the active DNS zone, and the
 PlanetScale branch before Alchemy runs. Apply runs also set up the matching Clerk template
 and desktop origins. The acceptance CI exercises the client against isolated servers.
 
+<!-- bottega: Keep both token types available through the staged transition. -->
+
 - Alchemy uses `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `PLANETSCALE_ORGANIZATION`,
   `PLANETSCALE_API_TOKEN_ID`, and `PLANETSCALE_API_TOKEN` to provision resources.
 - The Worker uses `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, and `CLERK_JWT_AUDIENCE` to
-  authenticate clients. Use `CLERK_JWT_TEMPLATE` to record the matching template name in the
-  deployment configuration.
+  authenticate clients. Keep `CLERK_JWT_TEMPLATE` set to the legacy template name. New clients
+  use session tokens. Verify the session audience and login binding separately before
+  [rolling out host checks](../../docs/operations/connect-setup.md#rolling-out-login-revocation-and-renewal).
 - Observability uses `AXIOM_ORG_ID` and `AXIOM_TOKEN` when enabled. See
   [Relay alerts](../../docs/operations/relay-observability.md#alerts) for optional monitor settings.
 - When enabling push notifications, supply the APNs settings or `FCM_SERVICE_ACCOUNT` for the
