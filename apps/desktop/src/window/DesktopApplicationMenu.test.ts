@@ -26,6 +26,8 @@ import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import { setClientSettings } from "../ipc/methods/clientSettings.ts";
 import * as DesktopSnapShot from "../snapShot/DesktopSnapShot.ts";
 import * as DesktopApplicationMenu from "./DesktopApplicationMenu.ts";
+// bottega: Provide DesktopTray for the custom-frontend setClientSettings test.
+import * as DesktopTray from "./DesktopTray.ts";
 import * as DesktopConfig from "../app/DesktopConfig.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import * as DesktopUpdates from "../updates/DesktopUpdates.ts";
@@ -484,6 +486,11 @@ describe("DesktopApplicationMenu", () => {
           configure: () => Effect.void,
         } as unknown as DesktopSnapShot.DesktopSnapShot["Service"]);
 
+        const stubTray = Layer.succeed(DesktopTray.DesktopTray, {
+          initialize: Effect.void,
+          configure: () => Effect.void,
+        });
+
         const baseLayers = Layer.mergeAll(
           recordingElectronMenu,
           stubCustomFrontend,
@@ -494,6 +501,7 @@ describe("DesktopApplicationMenu", () => {
           }),
           DesktopClientSettings.layerTest(Option.some(DEFAULT_CLIENT_SETTINGS)),
           stubSnapShot,
+          stubTray,
           ElectronShell.layer,
           NodeServices.layer,
           ElectronWindow.layer.pipe(
