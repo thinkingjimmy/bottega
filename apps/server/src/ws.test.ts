@@ -1690,10 +1690,28 @@ it.effect("shell enrichment loads only projects at refreshed workspace roots", (
   }).pipe(Effect.scoped, Effect.provide(ReplayTestLayer)),
 );
 
+// bottega: LAN heartbeats must not depend on the filesystem worker pool used by deflate.
 it.live.each([
-  { subject: "desktop-bootstrap", extensions: "" },
-  { subject: "one-time-token", extensions: "permessage-deflate" },
-])("negotiates compression for $subject sessions", ({ subject, extensions }) =>
+  { subject: "desktop-bootstrap", peer: "127.0.0.1", extensions: "" },
+  { subject: "one-time-token", peer: "127.0.0.1", extensions: "permessage-deflate" },
+  { subject: "one-time-token", peer: "::ffff:192.168.1.20", extensions: "" },
+  { subject: "one-time-token", peer: "fd42::20", extensions: "" },
+  { subject: "one-time-token", peer: "100.101.102.103", extensions: "permessage-deflate" },
+  { subject: "one-time-token", peer: "fd7a:115c:a1e0::1", extensions: "permessage-deflate" },
+  { subject: "one-time-token", peer: "198.18.0.1", extensions: "permessage-deflate" },
+  {
+    subject: "one-time-token",
+    peer: "192.168.1.22",
+    headers: { "cf-ray": "8f1-SJC" },
+    extensions: "permessage-deflate",
+  },
+  {
+    subject: "one-time-token",
+    peer: "192.168.1.21",
+    headers: { "x-forwarded-for": "203.0.113.7" },
+    extensions: "permessage-deflate",
+  },
+])("negotiates compression for $subject from $peer", ({ subject, peer, headers, extensions }) =>
   Effect.gen(function* () {
     const services = Layer.mergeAll(
       overrideService(EnvironmentAuth.EnvironmentAuth, {
@@ -1715,11 +1733,18 @@ it.live.each([
     const context = yield* Layer.build(
       HttpRouter.serve(route, { disableListenLog: true }).pipe(
         Layer.provideMerge(
-          NodeHttpServer.layer(NodeHttp.createServer, {
-            host: "127.0.0.1",
-            port: 0,
-            websocket: { perMessageDeflate: true },
-          }),
+          // bottega: Keep the fixture on loopback while exercising the address seen at upgrade.
+          NodeHttpServer.layer(
+            () =>
+              NodeHttp.createServer().on("connection", (socket) => {
+                Object.defineProperty(socket, "remoteAddress", { value: peer });
+              }),
+            {
+              host: "127.0.0.1",
+              port: 0,
+              websocket: { perMessageDeflate: true },
+            },
+          ),
         ),
         Layer.provide(services),
       ),
@@ -1732,6 +1757,8 @@ it.live.each([
           new WebSocket(
             `${origin}/ws?${ORCHESTRATION_PROTOCOL_QUERY_PARAM}=${ORCHESTRATION_PROTOCOL_VERSION}`,
             {
+              // bottega: A proxy on the LAN may still serve remote clients.
+              headers,
               origin: "bottega://app",
             },
           ),
