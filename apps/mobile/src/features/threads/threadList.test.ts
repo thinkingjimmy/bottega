@@ -124,7 +124,9 @@ describe("resolveThreadListStatus", () => {
   it.each([
     ["connecting", "connecting"],
     ["reconnecting", "reconnecting"],
-    ["offline", "offline"],
+    // bottega: Only a host failure changes the cached run to offline.
+    ["offline", "working"],
+    ["error", "offline"],
     ["connected", "working"],
   ] as const)(
     "presents cached running work with connection phase %s",

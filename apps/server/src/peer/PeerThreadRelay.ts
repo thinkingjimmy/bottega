@@ -25,6 +25,8 @@ import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import * as Sse from "effect/encoding/Sse";
+// bottega: Follow only the origin whose identity and transport were checked.
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import type * as HttpClientResponse from "effect/http/HttpClientResponse";
@@ -87,7 +89,10 @@ const fromLinkError = (error: PeerLinkError, label: string) =>
       error.reason === "expired" ||
       error.reason === "incompatible"
         ? error.reason
-        : "unreachable",
+        : // bottega: The peer can refuse the grant before a stream request is made.
+          error.reason === "pairing_rejected" || error.reason === "disabled"
+          ? "rejected"
+          : "unreachable",
     label,
     message: error.message,
     cause: error,
@@ -171,9 +176,12 @@ const make = Effect.gen(function* () {
       });
     }
     const { label } = link.value;
-    const resolved = yield* links
-      .resolve(input.environmentId)
-      .pipe(Effect.mapError((error) => fromLinkError(error, label)));
+    const resolved = yield* (
+      links
+        // bottega: An incompatible peer never receives the bearer.
+        .resolve(input.environmentId, ["linkThreadStream"])
+        .pipe(Effect.mapError((error) => fromLinkError(error, label)))
+    );
     if (resolved.capabilities.linkThreadStream !== true) {
       return yield* fromStatus(404, undefined, label);
     }
@@ -186,6 +194,8 @@ const make = Effect.gen(function* () {
         ),
       )
       .pipe(
+        // bottega: Do not redirect a read carrying the peer token.
+        Effect.provideService(FetchHttpClient.RequestInit, { redirect: "manual" }),
         // Bounds the headers only: an open stream stays quiet for as long as the thread does.
         Effect.timeout(timeout),
         // Not recorded: listing checks again whether the peer answers.
@@ -200,18 +210,21 @@ const make = Effect.gen(function* () {
       );
       const failure = fromStatus(response.status, Option.getOrUndefined(refusal)?.error, label);
       // A refusal is still an answer: the link reached the peer, except where it was turned away.
-      yield* links.recordOutcome(input.environmentId, {
+      yield* links.recordOutcome(resolved, {
+        // bottega: A 401 blocks the exact grant the read used.
+        status: response.status,
         error: failure.reason === "thread_not_found" ? null : failure.message,
       });
       return yield* failure;
     }
-    yield* links.recordOutcome(input.environmentId, { error: null });
+    // bottega: Keep a stale read from changing the replacement grant.
+    yield* links.recordOutcome(resolved, { error: null });
     // A peer renews a link each time it is used, and says when it now ends.
     const renewed = Option.flatMap(
       Option.fromNullishOr(response.headers[McpInvocationContext.LINK_EXPIRES_AT_HEADER]),
       DateTime.make,
     );
-    if (Option.isSome(renewed)) yield* links.recordExpiry(input.environmentId, renewed.value);
+    if (Option.isSome(renewed)) yield* links.recordExpiry(resolved, renewed.value);
     return { label, response, timeout };
   });
 

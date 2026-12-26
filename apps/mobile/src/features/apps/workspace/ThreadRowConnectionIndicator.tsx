@@ -30,6 +30,14 @@ export function threadRowConnectionLabel(
     case "offline":
       return gt({ context: "connection status" })`Offline`;
     // bottega: A computer whose remote control is off is not offline.
+    case "unreachable":
+      return gt`Temporarily unavailable`;
+    case "restricted":
+      return gt`No connection allowed on this network`;
+    case "authorization":
+      return gt`Waiting for authorization`;
+    case "syncing":
+      return gt`Updating progress`;
     case "remoteControlOff":
       return gt({ context: "connection status" })`Remote control off`;
     // The account's doing, not the user's choice at the computer.
@@ -49,6 +57,8 @@ export function ThreadRowConnectionIndicator(props: {
   const isConnecting =
     props.availability === "connecting" ||
     props.availability === "reconnecting" ||
+    props.availability === "syncing" ||
+    props.availability === "authorization" ||
     props.availability === "awaitingApproval";
 
   const dot = isConnecting ? (

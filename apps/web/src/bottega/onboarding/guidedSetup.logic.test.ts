@@ -21,6 +21,7 @@ import {
 const CLAUDE = ProviderDriverKind.make("claudeAgent");
 const CODEX = ProviderDriverKind.make("codex");
 const ANTIGRAVITY = ProviderDriverKind.make("antigravity");
+const COPILOT = ProviderDriverKind.make("githubCopilot");
 
 function installState(overrides: Partial<ProviderInstallState> = {}): ProviderInstallState {
   return {
@@ -346,6 +347,24 @@ describe("resolveSignInView", () => {
       kind: "credentials",
       interactionId: "apiKey",
       fields: [{ name: "apiKey", label: "OpenAI API key", secret: true }],
+    });
+  });
+
+  it("routes plaintext storage consent interactions", () => {
+    expect(
+      resolveSignInView({
+        driver: COPILOT,
+        auth: authState({
+          instanceId: ProviderInstanceId.make("githubCopilot"),
+          phase: "waiting",
+          interaction: {
+            type: "plaintextStorage",
+            id: "plaintextStorage",
+          },
+        }),
+      }),
+    ).toEqual({
+      kind: "plaintextStorage",
     });
   });
 });

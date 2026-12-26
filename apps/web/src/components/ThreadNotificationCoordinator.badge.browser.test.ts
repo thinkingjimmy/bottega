@@ -476,6 +476,47 @@ it("closes a completion notification once the thread is read on another client",
   expect(state.badge).toHaveBeenLastCalledWith(0);
 });
 
+// bottega: The focused app must apply the same completion preference as system notifications.
+it("silences only completion toasts and resumes them for future runs", async () => {
+  await using app = setup();
+  state.inApp = true;
+  state.onlyWhenNeeded = true;
+  focused = true;
+  app.start();
+  app.openThread("one", "elsewhere");
+  const complete = (minute: number) =>
+    shell({
+      latestTurn: {
+        turnId: "turn",
+        state: "completed",
+        completedAt: `2026-09-13T07:0${minute}:00.000Z`,
+      },
+    });
+  state.shells.set("one", complete(1));
+  state.shells.set("two", shell({ hasPendingApprovals: true }));
+  await vi.waitFor(() =>
+    expect(state.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Approval needed" })),
+  );
+  expect(state.toast).toHaveBeenCalledTimes(1);
+  state.shells.set("two", shell({ hasPendingUserInput: true, pendingRequestId: "question" }));
+  await vi.waitFor(() =>
+    expect(state.toast).toHaveBeenLastCalledWith(
+      expect.objectContaining({ title: "Input needed" }),
+    ),
+  );
+  state.shells.set("two", shell({ session: { status: "error" } }));
+  await vi.waitFor(() =>
+    expect(state.toast).toHaveBeenLastCalledWith(expect.objectContaining({ type: "error" })),
+  );
+  state.onlyWhenNeeded = false;
+  app.changeSettings();
+  state.shells.set("one", complete(2));
+  await vi.waitFor(() =>
+    expect(state.toast).toHaveBeenLastCalledWith(expect.objectContaining({ type: "success" })),
+  );
+  expect(state.toast).toHaveBeenCalledTimes(4);
+});
+
 it("stays quiet for finished turns but still alerts approvals when only notifying on need", async () => {
   await using app = setup();
   state.mode = "notifications-and-sound";

@@ -1,7 +1,10 @@
 import {
   ConnectionTransientError,
   PrimaryConnectionTarget,
+  // bottega: Two windows can renew credentials for the same Connect host.
+  RelayConnectionTarget,
 } from "@t3tools/client-runtime/connection";
+import { makeConnectTokenStore, TokenStore } from "@t3tools/client-runtime/authorization";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { ConnectionCatalogDocument, Persistence } from "@t3tools/client-runtime/platform";
 import { describe, expect, it } from "@effect/vitest";
@@ -31,6 +34,48 @@ afterEach(() => {
 });
 
 describe("ConnectionStorage.makeCatalogStore", () => {
+  // bottega: The shared backend may be newer than the requesting window's cached catalog.
+  it.effect("keeps the new login when another window finishes a late renewal or rejection", () =>
+    Effect.gen(function* () {
+      const environmentId = EnvironmentId.make("remote");
+      const original = new TokenStore.RemoteDpopAccessToken({
+        environmentId,
+        accountId: "first",
+        label: "Remote",
+        dpopThumbprint: "device",
+        accessToken: "old",
+        expiresAtEpochMs: 60_000,
+        endpoint: {
+          providerKind: "cloudflare_tunnel",
+          httpBaseUrl: "https://host.example.test",
+          wsBaseUrl: "wss://host.example.test",
+        },
+      });
+      let stored = encodeCatalog({
+        ...emptyCatalog,
+        targets: [new RelayConnectionTarget({ environmentId, label: original.label })],
+        remoteDpopTokens: [original],
+      });
+      const backend = {
+        read: Effect.sync(() => stored),
+        write: (raw: string) => Effect.sync(() => void (stored = raw)),
+      };
+      const first = makeConnectTokenStore(yield* ConnectionStorage.makeCatalogStore(backend));
+      const other = makeConnectTokenStore(yield* ConnectionStorage.makeCatalogStore(backend));
+      const observed = Option.getOrThrow(yield* first.get(environmentId));
+      const replacement = new TokenStore.RemoteDpopAccessToken({
+        ...original,
+        accountId: "second",
+        accessToken: "current",
+      });
+      yield* other.put(replacement, original);
+      const late = new TokenStore.RemoteDpopAccessToken({ ...original, accessToken: "late" });
+      yield* first.put(late, observed).pipe(Effect.ignore);
+      yield* first.remove(environmentId, observed).pipe(Effect.ignore);
+      expect(decodeCatalog(stored).remoteDpopTokens).toEqual([replacement]);
+    }),
+  );
+
   it.effect("quarantines malformed catalogs and starts from an empty document", () =>
     Effect.gen(function* () {
       const writes: string[] = [];

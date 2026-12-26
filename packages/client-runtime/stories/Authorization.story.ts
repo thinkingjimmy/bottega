@@ -281,6 +281,37 @@ describe("Spec: Authorization, DPoP Renewal, and Relay Auth", () => {
     },
   );
 
+  // bottega: remote device sign-out must not drop the rest of this account.
+  it.effect("removes one managed computer and keeps the other connected", () => {
+    const a = Story.Host.define("first", {
+      label: "First",
+      httpBaseUrl: "https://first.example.test",
+      dpopEnabled: true,
+    });
+    const b = Story.Host.define("second", {
+      label: "Second",
+      httpBaseUrl: "https://second.example.test",
+      dpopEnabled: true,
+    });
+    return Story.make({
+      name: "scoped-sign-out",
+      initialCloudAccount: { accountId: "owner" },
+      hosts: [a, b],
+    })(
+      Story.Relay.linkHost(a),
+      Story.Relay.linkHost(b),
+      Story.Client.registerRelay(a),
+      Story.Client.registerRelay(b),
+      Story.Client.awaitConnected(a, { minGeneration: 1 }),
+      Story.Client.awaitConnected(b, { minGeneration: 1 }),
+      Story.do("sign out the first computer", (state) =>
+        state.registry().removeRelayEnvironments(a.environmentId),
+      ),
+      Auth.expectRegistryState({ absent: [a], present: [b] }),
+      Story.Client.expectConnected(b),
+    );
+  });
+
   const lanEndpoint = {
     httpBaseUrl: "http://192.168.1.77:3773",
     wsBaseUrl: "ws://192.168.1.77:3773",

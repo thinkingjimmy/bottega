@@ -56,6 +56,7 @@ import {
   isRelayLearnedRoute,
   mergeLearnedRoutes,
   routesAfterRemoving,
+  hasRelayRoute,
   routesAfterSignOut,
   routesWithLabel,
   upsertRoute,
@@ -101,6 +102,12 @@ interface RegistrationOptions {
   readonly knownAddressOnly?: boolean;
   readonly sshTunnelClaim?: string;
   readonly adopt?: number;
+  // bottega: Evidence belongs to one saved entry, live session, and discovery generation.
+  readonly verified?: {
+    readonly entry: ConnectionCatalogEntry;
+    readonly session: import("../rpc/session.ts").RpcSession;
+    readonly isCurrent: Effect.Effect<boolean>;
+  };
   readonly directPairing?: { readonly generation: number; readonly routeId: string };
 }
 
@@ -177,7 +184,10 @@ export class EnvironmentRegistry extends Context.Service<
       Option.Option<ConnectionCatalogEntry>,
       Persistence.ConnectionPersistenceError
     >;
-    readonly removeRelayEnvironments: () => Effect.Effect<
+    // bottega: a device sign-out only drops that computer’s managed routes.
+    readonly removeRelayEnvironments: (
+      only?: EnvironmentId,
+    ) => Effect.Effect<
       void,
       | Persistence.ConnectionPersistenceError
       | ConnectionAttemptError
@@ -672,6 +682,19 @@ export const make = Effect.gen(function* () {
   const relayGeneration = yield* Ref.make(0);
   const relayAdoptionLock = yield* Semaphore.make(1);
 
+  // bottega: Both learned addresses and verified account routes keep the live lease.
+  const updateLiveRoutes = Effect.fnUntraced(function* (next: ConnectionCatalogEntry) {
+    const environmentId = next.target.environmentId;
+    const lease = (yield* SubscriptionRef.get(serviceScopes)).get(environmentId);
+    if (lease !== undefined) {
+      yield* lease.supervisor.updateEntry?.(next) ?? Effect.void;
+      yield* SubscriptionRef.update(serviceScopes, (current) =>
+        new Map(current).set(environmentId, { ...lease, entry: next }),
+      );
+    }
+    yield* SubscriptionRef.update(entries, (current) => new Map(current).set(environmentId, next));
+  });
+
   const register = Effect.fn("EnvironmentRegistry.register")(function* (
     registration: ConnectionRegistration,
     options?: RegistrationOptions,
@@ -694,12 +717,33 @@ export const make = Effect.gen(function* () {
         if (
           options?.adopt !== undefined &&
           (options.adopt !== (yield* Ref.get(relayGeneration)) ||
-            previous !== undefined ||
+            // bottega: Existing entries require proof from their current independent session.
+            previous !== options.verified?.entry ||
             (yield* storage.listRemoved).includes(environmentId))
         ) {
           return false;
         }
         const existing = previous === undefined ? [] : connectionRoutes(previous);
+        // bottega: Never replace a pairing, credentials, priorities, or routing consent on discovery.
+        if (options?.verified) {
+          const lease = (yield* SubscriptionRef.get(serviceScopes)).get(environmentId);
+          if (
+            !previous?.enabled ||
+            !lease ||
+            options.adopt === undefined ||
+            incoming.target._tag !== "RelayConnectionTarget" ||
+            existing.some((route) => route.target._tag === "RelayConnectionTarget") ||
+            Option.getOrUndefined(yield* SubscriptionRef.get(lease.supervisor.session)) !==
+              options.verified.session ||
+            !(yield* options.verified.isCurrent)
+          )
+            return false;
+          const next = entryWithRoutes(previous, [...existing, incoming]);
+          yield* registrations
+            .setRoutes(environmentId, persistedRoutes(next))
+            .pipe(Effect.andThen(updateLiveRoutes(next)), Effect.uninterruptible);
+          return true;
+        }
         const sameAddress = findRouteToSameAddress(existing, incoming);
         const pairing = options?.directPairing;
         if (pairing !== undefined) {
@@ -736,13 +780,14 @@ export const make = Effect.gen(function* () {
         yield* Ref.update(persistedEnvironmentIds, (current) =>
           new Set(current).add(environmentId),
         );
-        // bottega: Re-registering clears the environment from persisted removedEnvironmentIds.
-        yield* SubscriptionRef.updateSome(removedIds, (current) => {
-          if (!current.has(environmentId)) return Option.none();
-          const next = new Set(current);
-          next.delete(environmentId);
-          return Option.some(next);
-        });
+        // bottega: Match the catalog's distinction between a new registration and an address edit.
+        if (!previous || registration._tag === "RelayConnectionRegistration")
+          yield* SubscriptionRef.updateSome(removedIds, (current) => {
+            if (!current.has(environmentId)) return Option.none();
+            const next = new Set(current);
+            next.delete(environmentId);
+            return Option.some(next);
+          });
         yield* forgetLastConnectedRoute(environmentId);
         yield* installEntryLocked(entry);
         return true;
@@ -752,6 +797,12 @@ export const make = Effect.gen(function* () {
       ? save
       : relayAdoptionLock.withPermits(1)(save);
   });
+
+  // bottega: Mirror both full and Connect-only removals in the device list.
+  const rememberRemoval = (environmentId: EnvironmentId) =>
+    SubscriptionRef.updateSome(removedIds, (current) =>
+      current.has(environmentId) ? Option.none() : Option.some(new Set(current).add(environmentId)),
+    );
 
   const replaceRoutesLocked = Effect.fn("EnvironmentRegistry.replaceRoutesLocked")(function* (
     previous: ConnectionCatalogEntry,
@@ -763,6 +814,9 @@ export const make = Effect.gen(function* () {
       yield* forgetRoutingTrust(environmentId, "set-connection-routes");
     }
     yield* registrations.setRoutes(environmentId, persistedRoutes(next.entry));
+    // bottega: A surviving independent route does not undo the user's Connect opt-out.
+    if (hasRelayRoute(previous) && !hasRelayRoute(next.entry))
+      yield* rememberRemoval(environmentId);
     yield* installEntryLocked(next.entry);
   });
 
@@ -1040,10 +1094,8 @@ export const make = Effect.gen(function* () {
       next.delete(environmentId);
       return next;
     });
-    // bottega: Record the removal in the reactive removedIds set alongside storage.
-    yield* SubscriptionRef.updateSome(removedIds, (current) =>
-      current.has(environmentId) ? Option.none() : Option.some(new Set(current).add(environmentId)),
-    );
+    // bottega: Keep the account's removal preference in sync with storage.
+    yield* rememberRemoval(environmentId);
     yield* forgetLastConnectedRoute(environmentId);
     yield* SubscriptionRef.update(entries, (current) => {
       const next = new Map(current);
@@ -1137,16 +1189,8 @@ export const make = Effect.gen(function* () {
           yield* profiles.put(profile);
         }
         yield* registrations.setRoutes(input.environmentId, persistedRoutes(next));
-        const lease = (yield* SubscriptionRef.get(serviceScopes)).get(input.environmentId);
-        if (lease !== undefined) {
-          yield* lease.supervisor.updateEntry?.(next) ?? Effect.void;
-          yield* SubscriptionRef.update(serviceScopes, (current) =>
-            new Map(current).set(input.environmentId, { ...lease, entry: next }),
-          );
-        }
-        yield* SubscriptionRef.update(entries, (current) =>
-          new Map(current).set(input.environmentId, next),
-        );
+        // bottega: Persist a new alternative without restarting a working session.
+        yield* updateLiveRoutes(next);
         return Option.some(next);
       }).pipe(Effect.uninterruptible),
     ).pipe(
@@ -1246,10 +1290,13 @@ export const make = Effect.gen(function* () {
   });
 
   const removeRelayEnvironments = Effect.fn("EnvironmentRegistry.removeRelayEnvironments")(
-    function* () {
+    // bottega: use the same generation barrier for a single managed computer.
+    function* (only?: EnvironmentId) {
       yield* Ref.update(relayGeneration, (current) => current + 1);
       const relayEnvironmentIds = [...(yield* SubscriptionRef.get(entries)).values()]
         .filter((entry) => {
+          // bottega: leave all other computers alone.
+          if (only && entry.target.environmentId !== only) return false;
           const routes = connectionRoutes(entry);
           return routesAfterSignOut(routes).length !== routes.length;
         })
@@ -1272,6 +1319,8 @@ export const make = Effect.gen(function* () {
           discard: true,
         },
       );
+      // bottega: a device sign-out keeps this account’s removal history.
+      if (only) return;
       // The next sign-in adds every account environment again, removed ones included.
       if ((yield* storage.listRemoved).length > 0) yield* registrations.forgetRemoved;
       // bottega: Clear reactive removedIds when sign-out forgets prior removals.

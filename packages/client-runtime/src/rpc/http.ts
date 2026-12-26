@@ -5,6 +5,8 @@ import { msg } from "gt-i18n";
 import type { EnvironmentScopeRequiredError } from "@t3tools/contracts/environmentConnectHttp";
 import {
   EnvironmentHttpApi,
+  // bottega: Keep a pending revocation check distinct from an invalid credential.
+  EnvironmentConnectCheckPendingError,
   EnvironmentHttpCommonError,
   type EnvironmentAuthInvalidError,
   type EnvironmentConnectApprovalPendingError,
@@ -26,6 +28,8 @@ import * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
 
 const isEnvironmentHttpCommonError = Schema.is(EnvironmentHttpCommonError);
+// bottega: Token exchanges can wait for a complete revocation check.
+const isConnectCheckPending = Schema.is(EnvironmentConnectCheckPendingError);
 
 export class RemoteEnvironmentAuthFetchError extends Schema.TaggedError<RemoteEnvironmentAuthFetchError>()(
   "RemoteEnvironmentAuthFetchError",
@@ -84,6 +88,8 @@ export class RemoteEnvironmentAuthTimeoutError extends Schema.TaggedError<Remote
 const isRemoteEnvironmentAuthTimeoutError = Schema.is(RemoteEnvironmentAuthTimeoutError);
 
 export type RemoteEnvironmentRequestError =
+  // bottega: The host can pause an exchange until its next complete check.
+  | EnvironmentConnectCheckPendingError
   | EnvironmentRequestInvalidError
   | EnvironmentAuthInvalidError
   | EnvironmentScopeRequiredError
@@ -172,7 +178,8 @@ const failRemoteRequest = (
   if (isRemoteEnvironmentAuthTimeoutError(cause)) {
     return Effect.fail(cause);
   }
-  if (isEnvironmentHttpCommonError(cause)) {
+  // bottega: The check-pending response is specific to Connect token exchanges.
+  if (isEnvironmentHttpCommonError(cause) || isConnectCheckPending(cause)) {
     return Effect.fail(cause);
   }
   // bottega: Sanitize endpoint URLs and cause text only on failure paths.

@@ -41,6 +41,9 @@ vi.mock("../../lib/runtime", () => ({
   },
 }));
 
+// bottega: account lifecycle tests have no connection runtime.
+vi.mock("../../state/relay", () => ({ relayEnvironmentDiscovery: {} }));
+
 vi.mock("../../connection/catalog", () => ({
   environmentCatalog: {
     removeRelayEnvironments: {},

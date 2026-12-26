@@ -2298,7 +2298,13 @@ it.effect("access changes made while the snapshot loads reach the client after i
       version: 1,
       revision: 4,
       type: "snapshot",
-      payload: { pairingLinks: [], clientSessions: [], connectDevices: [] },
+      // bottega: Clients can safely request a login-specific sign-out.
+      payload: {
+        connectRevocationVersion: 1,
+        pairingLinks: [],
+        clientSessions: [],
+        connectDevices: [],
+      },
     });
     yield* server.write(0, { _tag: "Interrupt", requestId, interruptors: [] });
   }).pipe(Effect.provide(Layer.fresh(layerConfigSources))),

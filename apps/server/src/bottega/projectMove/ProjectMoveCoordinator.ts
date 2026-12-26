@@ -80,6 +80,8 @@ import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as HttpBody from "effect/http/HttpBody";
+// bottega: Follow only the origin whose identity and transport were checked.
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import { AppRegistry } from "../../apps/AppRegistry.ts";
@@ -563,14 +565,14 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
         );
 
   const recordLinkExpiry = (
-    environmentId: EnvironmentId,
+    resolved: Effect.Success<ReturnType<typeof resolvePeerForMove>>,
     headers: Readonly<Record<string, string | undefined>>,
   ) => {
     const raw = headers[McpInvocationContext.LINK_EXPIRES_AT_HEADER];
     if (raw === undefined) return Effect.void;
     const parsed = DateTime.make(raw);
     return Option.isSome(parsed)
-      ? peerLinks.recordExpiry(environmentId, parsed.value).pipe(Effect.ignore)
+      ? peerLinks.recordExpiry(resolved, parsed.value).pipe(Effect.ignore)
       : Effect.void;
   };
 
@@ -644,6 +646,7 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
     }
 
     const response = yield* httpClient.execute(req).pipe(
+      Effect.provideService(FetchHttpClient.RequestInit, { redirect: "manual" }),
       Effect.mapError(
         (cause) =>
           new ProjectMoveError({
@@ -653,7 +656,11 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
           }),
       ),
     );
-    yield* recordLinkExpiry(input.targetEnvironmentId, response.headers);
+    if (response.status === 401) {
+      yield* peerLinks.recordOutcome(resolved, { status: 401, error: "Invalid delegation grant." });
+    } else if (response.status >= 200 && response.status < 300) {
+      yield* recordLinkExpiry(resolved, response.headers);
+    }
 
     const bodyText = yield* response.text.pipe(Effect.orElseSucceed(() => ""));
     if (response.status < 200 || response.status >= 300) {

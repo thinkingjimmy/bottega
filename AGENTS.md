@@ -17,6 +17,12 @@ The developer's request overrides these rules. If a rule fights the task, say so
 
 Two goals decide between options. Easy to use, also for people who do not write code: the simpler screen, plain words, a working default over a setting. Private: Bottega keeps what its users do to itself.
 
+### Bottega Connect
+
+**People connect a computer once. Bottega manages network routes automatically.** Show each computer once. A network change must never require people to pick a route or pair again. Keep addresses and protocols in diagnostics.
+
+Keep a working connection until its replacement verifies the same computer, authenticates and finishes syncing. Preserve drafts and keep threads and running tasks on their original computer. Never repeat work on reconnect. Keep remote control and agent delegation separate. Honor revocations immediately and never expand permissions when switching routes. Recover quietly unless work is blocked, the user needs to act or a security alert is due.
+
 ## Changing code
 
 - An inherited file keeps its path and name. Keep each change to it small: the logic goes in a new file and the inherited file gets one call. Put `// bottega: <reason>` above each change.

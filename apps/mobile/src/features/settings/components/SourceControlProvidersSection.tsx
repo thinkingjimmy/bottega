@@ -303,7 +303,8 @@ export function SourceControlHostFieldsForm(props: {
   const [drafts, setDrafts] = useState<Readonly<Record<string, string>>>({});
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const fields = sourceControlHostSettingsFields(props.settings);
+  // bottega: Pass the active message resolver so translated host field labels and descriptions render on mobile.
+  const fields = sourceControlHostSettingsFields(props.settings, m);
   const isSet = (key: string) => {
     const value = saved[key];
     return typeof value === "string" ? value.length > 0 : value !== undefined;

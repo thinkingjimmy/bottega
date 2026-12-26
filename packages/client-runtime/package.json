@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./machine-symbols": "./src/machineSymbols.ts",
     "./mobile-terminal-input": "./src/mobileTerminalInput.ts",
     "./mobile-thread-title": "./src/mobileThreadTitle.ts",
     "./list-format": "./src/listFormat.ts",
@@ -55,6 +56,10 @@
     "./bottega/connect-refusal": {
       "types": "./src/bottega/connectRefusal.ts",
       "default": "./src/bottega/connectRefusal.ts"
+    },
+    "./bottega/connect-revocations": {
+      "types": "./src/bottega/connectRevocationClient.ts",
+      "default": "./src/bottega/connectRevocationClient.ts"
     },
     "./bottega/connect-sign-out": {
       "types": "./src/bottega/connectSignOut.ts",

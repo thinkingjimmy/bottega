@@ -4,7 +4,19 @@ import {
   AuthMcpTokenError,
   MCP_PEER_LINK_SOFTWARE_ID,
 } from "@t3tools/contracts/auth";
+// bottega: Isolate local revocation receipts and the retired grant from active peer links.
+import { makePeerRevocations, type RetireForSignOut } from "../bottega/peerRevocations.ts";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+// bottega: Share the route revision between probes and real calls.
+import type { PeerLinkRoutes } from "@t3tools/contracts/bottega";
+import {
+  decodeUrls,
+  encodeUrls,
+  makePeerRecovery,
+  type PeerAttempt,
+  type PeerLinkRow,
+  type PeerRouteCapability,
+} from "../bottega/peerRecovery.ts";
 import type { ExecutionEnvironmentCapabilities } from "@t3tools/contracts/environment";
 import { EnvironmentHttpApi } from "@t3tools/contracts/environmentHttp";
 import { managedCapabilityDenial } from "@t3tools/contracts/managedPolicy";
@@ -13,6 +25,7 @@ import {
   type PeerLinkCreateInput,
   type PeerLinkName,
   type PeerLinkSummary,
+  type PeerRevocation,
   PeerLinkError,
 } from "@t3tools/contracts/peerLink";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
@@ -62,14 +75,6 @@ const LINK_REDIRECT_URI = "http://127.0.0.1/t3code-peer-link";
  */
 export const probeTimeout = (origin: string) =>
   isLocalLoopbackHost(new URL(origin).hostname) ? Duration.seconds(3) : Duration.seconds(10);
-/** How long a listing waits on a link's addresses; a real call still gives a waking peer `probeTimeout`. */
-const LIST_PROBE_TIMEOUT = Duration.seconds(3);
-/**
- * One failing peer holds up the whole listing, so this is shorter than a real call's retry delay.
- * It must still outlast a network drop of up to 0.4 s, or a live peer lists as unreachable.
- */
-const LIST_PROBE_RETRY_DELAY = Duration.millis(500);
-
 /** Node's TLS verification code in a failed request's cause chain, if any. */
 const certificateErrorCode = (error: unknown) => {
   let current = error;
@@ -89,6 +94,8 @@ const certificateErrorCode = (error: unknown) => {
 
 /** A usable link: where to reach the peer and the token to send there. */
 export interface ResolvedPeerLink {
+  // bottega: A reply belongs to the original grant and route set.
+  readonly attempt: PeerAttempt;
   readonly link: PeerLink;
   /** The first address that answered as this peer. */
   readonly url: string;
@@ -119,7 +126,13 @@ export class PeerLinks extends Context.Service<
     readonly linkUnlessLinked: (
       input: PeerLinkCreateInput,
     ) => Effect.Effect<{ readonly link: PeerLink; readonly alreadyLinked: boolean }, PeerLinkError>;
+    // bottega: these references never include a credential.
+    readonly retireForSignOut: RetireForSignOut;
+    readonly pendingRevocations: Effect.Effect<ReadonlyArray<PeerRevocation>, PeerLinkError>;
+    readonly confirmRevocation: (ref: PeerRevocation) => Effect.Effect<void, PeerLinkError>;
     readonly list: Effect.Effect<ReadonlyArray<PeerLinkSummary>, PeerLinkError>;
+    // bottega: Address refresh never spends a pairing credential.
+    readonly updateRoutes: (input: PeerLinkRoutes) => Effect.Effect<boolean, PeerLinkError>;
     /** The unexpired links' names, from what is stored, without asking any peer. */
     readonly names: Effect.Effect<ReadonlyArray<PeerLinkName>, PeerLinkError>;
     /** The stored link, without asking the peer whether it answers. */
@@ -133,35 +146,25 @@ export class PeerLinks extends Context.Service<
     /** An address that answers as the linked peer, with its token, ready to call. */
     readonly resolve: (
       environmentId: EnvironmentId,
+      // bottega: Check required features on the descriptor before sending a bearer.
+      required?: ReadonlyArray<PeerRouteCapability>,
     ) => Effect.Effect<ResolvedPeerLink, PeerLinkError>;
+    readonly isCurrent: (resolved: ResolvedPeerLink) => Effect.Effect<boolean>;
     /** Records the outcome of a call, so listing shows whether the peer answered last time. */
     readonly recordOutcome: (
-      environmentId: EnvironmentId,
-      outcome: { readonly error: string | null },
+      // bottega: A late result cannot change the status of a different grant.
+      resolved: ResolvedPeerLink,
+      outcome: { readonly error: string | null; readonly status?: number },
     ) => Effect.Effect<void>;
     /** Records a later end the peer gives the link's session: using a link renews it there. */
     readonly recordExpiry: (
-      environmentId: EnvironmentId,
+      // bottega: Renewal applies to the session that answered.
+      resolved: ResolvedPeerLink,
       expiresAt: DateTime.Utc,
     ) => Effect.Effect<void>;
   }
 >()("bottega/peer/PeerLinks") {}
 
-interface PeerLinkRow {
-  readonly environment_id: string;
-  readonly secret_name: string;
-  readonly label: string;
-  readonly urls_json: string;
-  readonly access: string;
-  readonly linked_at: string;
-  readonly expires_at: string;
-  readonly last_reached_at: string | null;
-  readonly last_error: string | null;
-  readonly fenced: number;
-}
-
-const decodeUrls = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Array(Schema.String)));
-const encodeUrls = Schema.encodeEffect(Schema.fromJsonString(Schema.Array(Schema.String)));
 const decodeAccess = Schema.decodeUnknownEffect(AuthMcpClientAccess);
 
 /** Fails with a fixed storage error that keeps its cause; the log gets the details. */
@@ -184,7 +187,8 @@ const failStorage = (cause: unknown) =>
  * code and then the link's token travel to it, so plain http is accepted only
  * where the network already encrypts: this machine, or a Tailscale address.
  */
-const peerOrigin = (url: string) => {
+// bottega: The same normalization guards new and stored origins.
+const peerOrigin = (url: string): Effect.Effect<string, PeerLinkError> => {
   const parsed = URL.parse(url);
   if (parsed === null || (parsed.protocol !== "https:" && parsed.protocol !== "http:")) {
     return Effect.fail(
@@ -340,7 +344,9 @@ const make = Effect.gen(function* () {
       // like an expired link, only a new pairing code brings it back.
       expiresAt: DateTime.makeUnsafe(row.fenced === 1 ? row.expires_at : row.linked_at),
       lastReachedAt: row.last_reached_at === null ? null : DateTime.makeUnsafe(row.last_reached_at),
-      lastError: row.last_error,
+      // bottega: A later successful call cannot settle a failed revocation.
+      lastError: row.revocation_error ?? row.last_error,
+      ...(row.revocation_error === null ? {} : { previousRevoked: false }),
     } satisfies PeerLink;
   }, Effect.catch(failStorage));
 
@@ -489,11 +495,22 @@ const make = Effect.gen(function* () {
    * credentials to are skipped; when none answers as it, the failure says why
    * for each.
    */
+  // bottega: Keep safe unanswered candidates, never an address that answered as someone else.
+  const managedOrigin = (url: string) =>
+    peerOrigin(url).pipe(
+      Effect.filterOrFail(
+        (origin) => !isOwnLoopback(new URL(origin).hostname),
+        () =>
+          new PeerLinkError({ reason: "unreachable", message: "That address is this machine." }),
+      ),
+    );
   const answeringAs = Effect.fn("PeerLinks.answeringAs")(function* (
     urls: ReadonlyArray<string>,
     environmentId: EnvironmentId,
     name: string,
   ) {
+    // bottega: A timeout does not withdraw a route.
+    const pending = new Set<string>();
     const checked = yield* Effect.forEach(
       urls,
       (url) =>
@@ -506,7 +523,14 @@ const make = Effect.gen(function* () {
               message: `${origin} is this machine, not ${name}.`,
             });
           }
-          const descriptor = yield* probe(origin);
+          // bottega: Only transient failures remain candidates.
+          const descriptor = yield* probe(origin).pipe(
+            Effect.tapError((error) =>
+              Effect.sync(() => {
+                if (error.reason === "unreachable") pending.add(origin);
+              }),
+            ),
+          );
           if (descriptor.environmentId !== environmentId) {
             return yield* new PeerLinkError({
               reason: "unreachable",
@@ -535,14 +559,21 @@ const make = Effect.gen(function* () {
     }
     // Each address is kept once, even when two spellings share an origin.
     const origins = [...new Set(matching.map((found) => found.origin))];
-    return { primary: first.origin, peer: first.descriptor, origins };
+    // bottega: Keep candidate origins out of the verified set.
+    return {
+      primary: first.origin,
+      peer: first.descriptor,
+      origins,
+      pending: [...pending].filter((url) => !origins.includes(url)),
+    };
   });
 
   /** The peer at `url`, with every address checked for credentials first. */
   const answeringAt = Effect.fn("PeerLinks.answeringAt")(function* (urls: ReadonlyArray<string>) {
     const origins = yield* Effect.forEach(urls, peerOrigin);
     const primary = origins[0]!;
-    return { primary, peer: yield* probe(primary), origins };
+    // bottega: The user gave only the primary address a pairing code.
+    return { primary, peer: yield* probe(primary), origins: [primary], pending: origins.slice(1) };
   });
 
   // bottega: Serialize peer_environment_links read+upsert swaps so concurrent link replacements each capture and revoke the exact displaced secret.
@@ -558,7 +589,8 @@ const make = Effect.gen(function* () {
     const urls = [input.url, ...(input.alternateUrls ?? [])];
     // The user picked a machine: link through the addresses that answer as
     // it, so one that now answers as another never receives the pairing code.
-    const { primary, peer, origins } =
+    // bottega: Merge only still-advertised addresses with the previous verified set.
+    const { primary, peer, origins, pending } =
       input.expectedEnvironmentId === undefined
         ? yield* answeringAt(urls)
         : yield* answeringAs(
@@ -568,11 +600,29 @@ const make = Effect.gen(function* () {
           );
     const row = yield* readRow(peer.environmentId);
     const stored = Option.isSome(row) ? yield* toLink(row.value) : undefined;
+    // bottega: A rejected grant cannot qualify as an existing link.
     const current =
-      stored !== undefined && DateTime.isGreaterThan(stored.expiresAt, yield* DateTime.now)
+      Option.isSome(row) &&
+      !row.value.blocked_reason &&
+      stored !== undefined &&
+      DateTime.isGreaterThan(stored.expiresAt, yield* DateTime.now)
         ? stored
         : undefined;
-    if (keepLinked && current !== undefined) return { link: current, alreadyLinked: true };
+    // bottega: Refresh addresses without signing in again.
+    const candidates = pending.filter((url) => !stored?.urls.includes(url));
+    const verified = [
+      ...new Set([...origins, ...pending.filter((url) => stored?.urls.includes(url))]),
+    ];
+    if (keepLinked && current !== undefined) {
+      if (input.expectedEnvironmentId !== undefined && Option.isSome(row)) {
+        yield* recovery.updateRoutes({
+          environmentId: peer.environmentId,
+          revision: row.value.route_revision,
+          urls: [...origins, ...pending],
+        });
+      }
+      return { link: current, alreadyLinked: true };
+    }
     // Anything can answer as a linked machine, so an address alone renews its
     // link only where the link already reaches it, and never moves it.
     if (
@@ -609,7 +659,8 @@ const make = Effect.gen(function* () {
     const linked: PeerLink = {
       environmentId: peer.environmentId,
       label: peer.label,
-      urls: origins,
+      // bottega: A silent previously verified address retains its original trust.
+      urls: verified,
       access: input.access,
       linkedAt: now,
       expiresAt: DateTime.add(now, { seconds: issued.expires_in }),
@@ -627,19 +678,23 @@ const make = Effect.gen(function* () {
     const previous = yield* replaceRowLock
       .withPermits(1)(
         Effect.gen(function* () {
-          const urlsJson = yield* encodeUrls(origins).pipe(Effect.catch(failStorage));
+          // bottega: The new grant owns a fresh revision. A prior revocation warning survives replacement.
+          const urlsJson = yield* encodeUrls(verified).pipe(Effect.catch(failStorage));
+          yield* identifyLegacyGrant(peer.environmentId);
           const previous = yield* readRow(peer.environmentId);
           yield* sql`
           INSERT INTO peer_environment_links (
             environment_id, secret_name, label, urls_json, access, linked_at, expires_at,
-            last_reached_at, last_error, fenced
+            last_reached_at, last_error, fenced, candidate_urls_json, route_revision, managed_routes, peer_session_id
           ) VALUES (
             ${linked.environmentId}, ${secretName}, ${linked.label}, ${urlsJson}, ${linked.access},
             ${DateTime.formatIso(linked.linkedAt)}, ${DateTime.formatIso(linked.expiresAt)},
-            ${DateTime.formatIso(now)}, NULL, 1
+            ${DateTime.formatIso(now)}, NULL, 1, ${yield* encodeUrls(candidates).pipe(Effect.catch(failStorage))}, lower(hex(randomblob(16))),
+            ${input.expectedEnvironmentId === undefined ? 0 : 1}, ${issued.peer_session_id ?? null}
           )
           ON CONFLICT (environment_id) DO UPDATE SET
             secret_name = excluded.secret_name,
+            peer_session_id = excluded.peer_session_id,
             fenced = excluded.fenced,
             label = excluded.label,
             urls_json = excluded.urls_json,
@@ -647,6 +702,10 @@ const make = Effect.gen(function* () {
             linked_at = excluded.linked_at,
             expires_at = excluded.expires_at,
             last_reached_at = excluded.last_reached_at,
+            candidate_urls_json = excluded.candidate_urls_json,
+            route_revision = excluded.route_revision,
+            managed_routes = excluded.managed_routes,
+            blocked_reason = NULL,
             last_error = NULL
         `.pipe(Effect.catch(failStorage));
           return previous;
@@ -669,12 +728,8 @@ const make = Effect.gen(function* () {
           ),
         );
       yield* secrets.remove(previous.value.secret_name).pipe(Effect.ignore);
-      const previousLink = yield* toLink(previous.value).pipe(
-        Effect.orElseSucceed(() => undefined),
-      );
-      const previousExpired =
-        previousLink !== undefined && DateTime.isLessThanOrEqualTo(previousLink.expiresAt, now);
-      const revokeUrls = [...new Set([...origins, ...(previousLink?.urls ?? [])])];
+      // bottega: Do not send the old token to a withdrawn address.
+      const revokeUrls = verified;
       const revokedPrevious = Option.isSome(previousToken)
         ? yield* revokeAtPeerUrls(
             peer.environmentId,
@@ -682,12 +737,19 @@ const make = Effect.gen(function* () {
             new TextDecoder().decode(previousToken.value),
           )
         : false;
-      previousRevoked = revokedPrevious || previousExpired;
+      // bottega: local expiry is not proof that a renewed receiver session ended.
+      if (revokedPrevious && previous.value.peer_session_id) {
+        yield* confirmRevocation({
+          environmentId: peer.environmentId,
+          sessionId: previous.value.peer_session_id,
+        });
+      }
+      previousRevoked = revokedPrevious;
       if (!previousRevoked) {
         replacementError = `Previous access session could not be revoked on ${peer.label}.`;
         yield* sql`
           UPDATE peer_environment_links
-          SET last_error = ${replacementError}
+          SET revocation_error = ${replacementError}
           WHERE environment_id = ${peer.environmentId} AND secret_name = ${secretName}
         `.pipe(Effect.ignoreCause({ log: true }));
       }
@@ -707,50 +769,45 @@ const make = Effect.gen(function* () {
   const linkUnlessLinked: PeerLinks["Service"]["linkUnlessLinked"] = (input) =>
     linkWith(input, true);
 
-  /** A peer's label follows its machine name, so the link takes the one its own address answers with. */
-  const withLabel = (link: PeerLink, label: string) =>
-    label === link.label
-      ? Effect.succeed(link)
-      : sql`
-          UPDATE peer_environment_links SET label = ${label}
-          WHERE environment_id = ${link.environmentId}
-        `.pipe(Effect.ignoreCause({ log: true }), Effect.as({ ...link, label }));
-
-  const statusOf = Effect.fn("PeerLinks.statusOf")(function* (
-    link: PeerLink,
-    now: DateTime.Utc,
-  ): Effect.fn.Return<PeerLinkSummary> {
-    if (DateTime.isLessThanOrEqualTo(link.expiresAt, now)) return { ...link, status: "expired" };
-    // A race over no addresses never settles.
-    if (link.urls.length === 0) return { ...link, status: "unreachable" };
-    const answered = yield* Effect.raceAll(
-      link.urls.map((url) =>
-        answersAs(url, link.environmentId, LIST_PROBE_RETRY_DELAY).pipe(
-          Effect.flatMap(Effect.fromOption),
-        ),
-      ),
-    ).pipe(Effect.timeoutOption(LIST_PROBE_TIMEOUT), Effect.orElseSucceed(Option.none));
-    if (Option.isNone(answered)) return { ...link, status: "unreachable" };
-    return { ...(yield* withLabel(link, answered.value.label)), status: "reachable" };
+  // bottega: The existing listing drives automatic and manual checks.
+  const recovery = makePeerRecovery({
+    sql,
+    lock: replaceRowLock,
+    http: peerHttpClient,
+    origin: peerOrigin,
+    managedOrigin,
+    probe: answersAs,
+    readRow,
+    toLink,
+    self: environment.getEnvironmentId,
+    tokenFor: (row) => secrets.get(row.secret_name).pipe(Effect.catch(failStorage)),
+    failStorage,
   });
 
   const list: PeerLinks["Service"]["list"] = Effect.gen(function* () {
-    const links = yield* Effect.forEach(yield* readRows, toLink);
-    const now = yield* DateTime.now;
+    const rows = yield* readRows;
     if (disabled !== undefined) {
+      const links = yield* Effect.forEach(rows, toLink);
+      const now = yield* DateTime.now;
       return links.map((link) => ({
         ...link,
-        status: DateTime.isLessThanOrEqualTo(link.expiresAt, now) ? "expired" : "unreachable",
+        status: DateTime.isLessThanOrEqualTo(link.expiresAt, now)
+          ? ("expired" as const)
+          : ("unreachable" as const),
+        authorization: "forbidden" as const,
         lastError: disabled,
       }));
     }
-    return yield* Effect.forEach(links, (link) => statusOf(link, now), {
-      concurrency: "unbounded",
-    });
+    const listed = yield* Effect.forEach(rows, recovery.statusOf, { concurrency: "unbounded" });
+    return listed.filter((link) => link !== null);
   });
 
   const names: PeerLinks["Service"]["names"] = Effect.gen(function* () {
-    const links = yield* Effect.forEach(yield* readRows, toLink);
+    // bottega: Never offer a refused credential as an active link.
+    const links = yield* Effect.forEach(
+      (yield* readRows).filter((row) => !row.blocked_reason),
+      toLink,
+    );
     const now = yield* DateTime.now;
     return links.flatMap((link) =>
       DateTime.isGreaterThan(link.expiresAt, now)
@@ -778,9 +835,14 @@ const make = Effect.gen(function* () {
       yield* Effect.raceAll(
         urls.map((url) =>
           // An address can change hands after linking; only the linked peer may see the token.
-          answersAs(url, environmentId).pipe(
-            Effect.flatMap(Effect.fromOption),
-            Effect.andThen(clientFor(url)),
+          // bottega: Enforce transport protection on stored addresses too.
+          peerOrigin(url).pipe(
+            Effect.flatMap((origin) =>
+              answersAs(origin, environmentId).pipe(
+                Effect.flatMap(Effect.fromOption),
+                Effect.andThen(clientFor(origin)),
+              ),
+            ),
             Effect.flatMap((client) =>
               client.mcpOAuth
                 .revoke({ payload: { token: Redacted.make(token) } })
@@ -808,12 +870,19 @@ const make = Effect.gen(function* () {
       ),
     );
 
+  // bottega: Retry only the retired session, even after a replacement has been linked.
+  const {
+    identifyLegacyGrant,
+    pendingRevocations,
+    confirmRevocation,
+    retireForSignOut,
+    removeGrant,
+  } = makePeerRevocations(sql, secrets, replaceRowLock, revokeAtPeer, failStorage);
+
   const unlink: PeerLinks["Service"]["unlink"] = Effect.fn("PeerLinks.unlink")(
     function* (environmentId) {
-      const deleted = yield* sql<{ secret_name: string; urls_json: string }>`
-        DELETE FROM peer_environment_links WHERE environment_id = ${environmentId}
-        RETURNING secret_name, urls_json
-      `.pipe(Effect.catch(failStorage));
+      // bottega: never use the environment id alone to retry an older revocation.
+      const deleted = yield* removeGrant(environmentId);
       let endedThere = false;
       for (const row of deleted) {
         // Unreadable only skips the revocation; the secret is still removed below.
@@ -834,13 +903,18 @@ const make = Effect.gen(function* () {
             new TextDecoder().decode(token.value),
           );
         }
+        if (endedThere && row.peer_session_id)
+          yield* confirmRevocation({ environmentId, sessionId: row.peer_session_id });
       }
-      return { removed: deleted.length > 0, endedThere };
+      const pending = (yield* pendingRevocations).some(
+        (ref) => ref.environmentId === environmentId,
+      );
+      return { removed: deleted.length > 0, endedThere: endedThere && !pending };
     },
   );
 
   const resolve: PeerLinks["Service"]["resolve"] = Effect.fn("PeerLinks.resolve")(
-    function* (environmentId) {
+    function* (environmentId, required) {
       if (disabled !== undefined) {
         return yield* new PeerLinkError({ reason: "disabled", message: disabled });
       }
@@ -859,6 +933,12 @@ const make = Effect.gen(function* () {
             message: `The link to ${link.label} expired. Link it again with a new pairing code from ${link.label}.`,
           });
         }
+        // bottega: No probes, alternate routes or task retries may reuse a rejected credential.
+        if (row.value.blocked_reason)
+          return yield* new PeerLinkError({
+            reason: "pairing_rejected",
+            message: "The delegation grant is invalid. Ask the user to authorize it again.",
+          });
         stored = yield* secrets.get(row.value.secret_name).pipe(Effect.catch(failStorage));
         if (Option.isSome(stored)) break;
         const latest = yield* readRow(environmentId);
@@ -881,27 +961,47 @@ const make = Effect.gen(function* () {
           message: `The link to ${link.label} lost its credential. Link it again.`,
         });
       }
-      // The token goes only to an address that still answers as this peer,
-      // so one that now answers as another machine never receives it. The
-      // addresses race, so a silent one never delays one that answers.
-      const answered =
-        link.urls.length === 0
-          ? Option.none()
-          : yield* Effect.raceAll(
-              link.urls.map((url) =>
-                answersAs(url, environmentId).pipe(
-                  Effect.flatMap(Effect.fromOption),
-                  Effect.map((peer) => ({ url, peer })),
-                ),
-              ),
-            ).pipe(Effect.option);
-      if (Option.isNone(answered)) {
+      // bottega: Check the selected origin again before handing a token to any transport.
+      const token = new TextDecoder().decode(stored.value);
+      const { route, authorization, attempt } = yield* recovery.inspect(
+        row.value,
+        link,
+        token,
+        false,
+        required,
+      );
+      if (!route) {
+        if (authorization === "unsupported")
+          return yield* new PeerLinkError({
+            reason: "incompatible",
+            message: "The linked environment does not support this operation.",
+          });
+        if (authorization === "forbidden")
+          return yield* new PeerLinkError({
+            reason: "disabled",
+            message: "The linked environment does not allow this delegation.",
+          });
+        const refused = authorization === "invalid" || authorization === "revoked";
         return yield* new PeerLinkError({
-          reason: "unreachable",
-          message: `${link.label} did not answer at ${link.urls.join(", ")}.`,
+          reason: refused ? "pairing_rejected" : "unreachable",
+          message:
+            authorization === "revoked"
+              ? "This delegation was revoked there. Ask the user to authorize it again."
+              : refused
+                ? "The delegation grant is invalid."
+                : `${link.label} did not answer.`,
         });
       }
-      const { url, peer } = answered.value;
+      const latest = yield* readRow(environmentId);
+      if (
+        Option.isNone(latest) ||
+        latest.value.route_revision !== attempt.revision ||
+        latest.value.blocked_reason ||
+        DateTime.isLessThanOrEqualTo(link.expiresAt, yield* DateTime.now)
+      ) {
+        return yield* notLinked;
+      }
+      const { url, peer } = route;
       // A link made before the peer had to fence linked work, or a peer moved
       // back to such a version, would carry work past those limits.
       if (!linkLimitsHold(peer)) {
@@ -911,43 +1011,64 @@ const make = Effect.gen(function* () {
         });
       }
       return {
-        link: yield* withLabel(link, peer.label),
+        // bottega: Keep call results with the route revision that produced them.
+        attempt,
+        link: { ...link, label: peer.label },
         url,
-        token: new TextDecoder().decode(stored.value),
+        token,
         capabilities: peer.capabilities,
       };
     },
   );
 
-  const recordOutcome: PeerLinks["Service"]["recordOutcome"] = (environmentId, outcome) =>
-    DateTime.now.pipe(
-      Effect.flatMap((now) =>
-        outcome.error === null
-          ? sql`
-              UPDATE peer_environment_links
-              SET last_reached_at = ${DateTime.formatIso(now)}, last_error = NULL
-              WHERE environment_id = ${environmentId}
-            `
-          : sql`
-              UPDATE peer_environment_links SET last_error = ${outcome.error}
-              WHERE environment_id = ${environmentId}
-            `,
-      ),
-      Effect.asVoid,
-      Effect.ignoreCause({ log: true }),
-    );
+  // bottega: A delayed call cannot undo a revocation, a newer result or a change of grant.
+  const recordOutcome: PeerLinks["Service"]["recordOutcome"] = (resolved, outcome) =>
+    recovery
+      .save(resolved.link.environmentId, resolved.attempt, {
+        error: outcome.error,
+        authorization:
+          outcome.status === 401
+            ? "invalid"
+            : outcome.status === 403
+              ? "forbidden"
+              : outcome.error === null
+                ? "verified"
+                : "unverified",
+      })
+      .pipe(Effect.asVoid, Effect.ignoreCause({ log: true }));
 
-  const recordExpiry: PeerLinks["Service"]["recordExpiry"] = (environmentId, expiresAt) =>
+  const recordExpiry: PeerLinks["Service"]["recordExpiry"] = (resolved, expiresAt) =>
     sql`
       UPDATE peer_environment_links SET expires_at = ${DateTime.formatIso(expiresAt)}
-      WHERE environment_id = ${environmentId} AND expires_at < ${DateTime.formatIso(expiresAt)}
+      WHERE environment_id = ${resolved.link.environmentId} AND expires_at < ${DateTime.formatIso(expiresAt)}
+        AND route_revision = ${resolved.attempt.revision} AND blocked_reason IS NULL
     `.pipe(Effect.asVoid, Effect.ignoreCause({ log: true }));
 
   return PeerLinks.of({
     disabled,
+    pendingRevocations,
+    confirmRevocation,
+    retireForSignOut,
     link,
     linkUnlessLinked,
     list,
+    // bottega: Do not send work if the grant changed during the handshake.
+    isCurrent: Effect.fn("PeerLinks.isCurrent")((resolved: ResolvedPeerLink) =>
+      Effect.zipWith(
+        readRow(resolved.link.environmentId),
+        DateTime.now,
+        (stored, now) =>
+          Option.isSome(stored) &&
+          stored.value.route_revision === resolved.attempt.revision &&
+          stored.value.blocked_reason === null &&
+          DateTime.isGreaterThan(DateTime.makeUnsafe(stored.value.expires_at), now),
+      ).pipe(Effect.orElseSucceed(() => false)),
+    ),
+    // bottega: Policy and the sender's access scope apply even to route-only changes.
+    updateRoutes:
+      disabled === undefined
+        ? recovery.updateRoutes
+        : () => Effect.fail(new PeerLinkError({ reason: "disabled", message: disabled })),
     names,
     get,
     unlink,

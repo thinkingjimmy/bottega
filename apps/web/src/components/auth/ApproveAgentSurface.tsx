@@ -1,3 +1,5 @@
+// bottega: switching accounts also retires this login.
+import { signOutAccount } from "../../bottega/connect/connectRevocations";
 import { useAuth, useClerk } from "@clerk/react";
 import { useAtomValue } from "@effect/atom-react";
 import { ConnectionTransientError } from "@t3tools/client-runtime/connection";
@@ -202,7 +204,11 @@ export function ApproveAgentSurface() {
           <Button
             size="sm"
             variant="link"
-            onClick={() => void clerk.signOut({ redirectUrl: window.location.href })}
+            onClick={async () => {
+              await signOutAccount(await getMessages(), () =>
+                clerk.signOut({ redirectUrl: window.location.href }),
+              );
+            }}
             type="button"
           >
             <T>Use another account</T>

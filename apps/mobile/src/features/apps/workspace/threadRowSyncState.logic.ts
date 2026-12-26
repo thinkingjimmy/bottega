@@ -54,6 +54,7 @@ export function resolvePendingRowEnvironmentIndicator(input: {
     return input.environmentAvailability;
   }
   if (input.awaitingApproval === true) return "awaitingApproval";
+  if (input.environmentAvailability === "authorization") return "authorization";
   return null;
 }
 
@@ -106,8 +107,12 @@ export function resolveThreadRowSyncPresentation(
       ? "ready"
       : input.baseStatus;
 
-  // Transient connecting/reconnecting subtitle indicators stay hidden; the D1 top banner owns sync status.
-  const environmentIndicator = null;
+  // A live socket can be catching up while the row still has cached work.
+  const environmentIndicator =
+    input.environmentAvailability === "authorization" ||
+    (input.staleEnvironment && input.environmentAvailability === "syncing")
+      ? input.environmentAvailability
+      : null;
 
   if (input.staleEnvironment) {
     return {

@@ -10,6 +10,7 @@ import type { ProjectMovePreflightResult } from "@t3tools/contracts/bottega";
 import { part, plural, T, useGT } from "gt-react";
 import { MonitorUpIcon } from "lucide-react";
 
+import { EnvironmentMachineIcon } from "~/components/EnvironmentMachineIcon";
 import { Button } from "~/components/ui/button";
 import {
   Select,
@@ -124,11 +125,18 @@ export function PendingProjectMoveProposalView({
         <SelectTrigger size="sm" aria-label={gt`Target computer`}>
           <SelectValue>
             {selectedTarget ? (
-              <span className="flex w-full items-center justify-between gap-2">
-                <span className="truncate font-medium text-foreground">
-                  {selectedTarget.label}{" "}
-                  <span className="font-normal text-success">
-                    {selectedTarget.isThisWindow ? gt`Online · this window` : gt`Online`}
+              <span className="flex w-full min-w-0 items-center justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <EnvironmentMachineIcon
+                    aria-hidden
+                    kind={selectedTarget.machine}
+                    className="size-3.5 shrink-0"
+                  />
+                  <span className="truncate font-medium text-foreground">
+                    {selectedTarget.label}{" "}
+                    <span className="font-normal text-success">
+                      {selectedTarget.isThisWindow ? gt`Online · this window` : gt`Online`}
+                    </span>
                   </span>
                 </span>
                 {preflight ? (
@@ -149,15 +157,24 @@ export function PendingProjectMoveProposalView({
               value={target.environmentId}
               disabled={!target.selectable}
             >
-              {target.selectable
-                ? target.label
-                : target.availability === "offline"
-                  ? gt`${{ target: target.label }} (Offline)`
-                  : target.availability === "disconnected"
-                    ? gt`${{ target: target.label }} (Disconnected)`
-                    : target.availability === "read_only"
-                      ? gt`${{ target: target.label }} (Read-only)`
-                      : gt`${{ target: target.label }} (Update needed)`}
+              <span className="flex min-w-0 items-center gap-2">
+                <EnvironmentMachineIcon
+                  aria-hidden
+                  kind={target.machine}
+                  className="size-3.5 shrink-0"
+                />
+                <span className="truncate">
+                  {target.selectable
+                    ? target.label
+                    : target.availability === "offline"
+                      ? gt`${{ target: target.label }} (Offline)`
+                      : target.availability === "disconnected"
+                        ? gt`${{ target: target.label }} (Disconnected)`
+                        : target.availability === "read_only"
+                          ? gt`${{ target: target.label }} (Read-only)`
+                          : gt`${{ target: target.label }} (Update needed)`}
+                </span>
+              </span>
             </SelectItem>
           ))}
         </SelectPopup>

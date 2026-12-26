@@ -93,6 +93,45 @@ describe("classifySourceControlProvider", () => {
       ),
     ).toMatchObject({ category: "needs-token", tone: "neutral", cliInstalled: false });
 
+    // Unconfigured Bitbucket Data Center reports a NOT_CONFIGURED setup prompt (`...isn't connected. Add your server URL...`)
+    // without an installed CLI; it must stay `needs-token`, not `credentials-rejected`.
+    expect(
+      classifySourceControlProvider(
+        providerItem({
+          kind: "bitbucket-data-center",
+          label: "Bitbucket Data Center",
+          status: "available",
+          auth: {
+            status: "unauthenticated",
+            account: Option.none(),
+            host: Option.none(),
+            detail: Option.some(
+              "Bitbucket Data Center isn't connected. Add your server URL and an HTTP access token in Settings → Source control & issues.",
+            ),
+          },
+        }),
+      ),
+    ).toMatchObject({ category: "needs-token", tone: "neutral", cliInstalled: false });
+
+    // Rejected Bitbucket Data Center credentials must surface as an error.
+    expect(
+      classifySourceControlProvider(
+        providerItem({
+          kind: "bitbucket-data-center",
+          label: "Bitbucket Data Center",
+          status: "available",
+          auth: {
+            status: "unauthenticated",
+            account: Option.none(),
+            host: Option.some("bitbucket.example.com"),
+            detail: Option.some(
+              "Bitbucket rejected the HTTP access token. It may have expired or been revoked. Save a new one in Settings → Source control & issues.",
+            ),
+          },
+        }),
+      ),
+    ).toMatchObject({ category: "credentials-rejected", tone: "error", cliInstalled: false });
+
     // An API-only provider whose saved secret fails to resolve must surface as an error.
     expect(
       classifySourceControlProvider(

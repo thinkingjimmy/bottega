@@ -74,6 +74,7 @@ export function WorkspaceTopNoticeOverlay(props: {
       state,
       environments,
       syncingEnvironmentIds,
+      availabilityById,
       serverConfigs,
     },
     resolve,

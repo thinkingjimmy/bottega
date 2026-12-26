@@ -25,6 +25,10 @@ export type EnvironmentListAvailability =
   | "online"
   | "connecting"
   | "reconnecting"
+  | "unreachable"
+  | "authorization"
+  | "restricted"
+  | "syncing"
   | "offline"
   | "remoteControlOff"
   | "remoteControlPaused";
@@ -33,8 +37,14 @@ export type EnvironmentListIssue = Exclude<EnvironmentListAvailability, "online"
 /** Offline-like for every behavioural decision; only the visible label tells the three apart. */
 export function isOfflineLikeAvailability(
   value: string | undefined,
-): value is "offline" | "remoteControlOff" | "remoteControlPaused" {
-  return value === "offline" || value === "remoteControlOff" || value === "remoteControlPaused";
+): value is "offline" | "unreachable" | "restricted" | "remoteControlOff" | "remoteControlPaused" {
+  return (
+    value === "offline" ||
+    value === "unreachable" ||
+    value === "restricted" ||
+    value === "remoteControlOff" ||
+    value === "remoteControlPaused"
+  );
 }
 
 /**
@@ -90,9 +100,29 @@ export function environmentListingOf(
   };
 }
 
+/** A separate explanation for the managed part of a mixed-route computer. */
+export function managedRouteIssue(input: {
+  readonly relayOnly: boolean;
+  readonly connection: ConnectionReading | null | undefined;
+  readonly listing: EnvironmentListing;
+}): "remoteControlOff" | "remoteControlPaused" | undefined {
+  if (input.relayOnly) return undefined;
+  const { record, listedAt } = input.listing;
+  const last = input.connection?.recovery?.results.find(
+    (result) =>
+      result.managed &&
+      (result.cause === "remote_control_paused" || result.cause === "tunnel_not_enabled"),
+  );
+  if (record?.endpoint && record.endpoint.providerKind !== "cloudflare_tunnel")
+    return "remoteControlOff";
+  if (record?.remoteControlPaused) return "remoteControlPaused";
+  if (!last || (listedAt !== undefined && listedAt > last.checkedAt)) return undefined;
+  return last.cause === "remote_control_paused" ? "remoteControlPaused" : "remoteControlOff";
+}
+
 type RefusalReading = Pick<EnvironmentConnectionPresentation, "failureCause" | "refusedAt">;
 type ConnectionReading = RefusalReading &
-  Pick<EnvironmentConnectionPresentation, "phase" | "error" | "awaitingApproval">;
+  Pick<EnvironmentConnectionPresentation, "phase" | "error" | "awaitingApproval" | "recovery">;
 
 /**
  * True when remote control is paused for a relay-only computer (the account's plan has ended).
@@ -159,9 +189,8 @@ export function resolveEnvironmentAvailability(input: {
   }
   switch (connection.phase) {
     case "connecting":
-      return listing.availability === "offline" && relayOnly ? "offline" : "connecting";
     case "reconnecting":
-      return connection.error !== null ? "offline" : "reconnecting";
+      return connection.recovery?.issue ?? connection.phase;
     case "offline":
     case "available":
     case "error":
@@ -171,8 +200,7 @@ export function resolveEnvironmentAvailability(input: {
 }
 
 /**
- * Normalizes a thread row's active connection status so failed backoff hosts read as offline
- * instead of reconnecting, matching Connect settings and idle rows on the same host.
+ * A thread mirrors confirmed host unavailability. A failed retry alone is not evidence of it.
  */
 export function normalizeConnectionRowStatus<T extends string>(
   status: T,
@@ -223,9 +251,15 @@ export function createEnvironmentAvailabilityByIdAtom(input: {
   return Atom.make((get): ReadonlyMap<EnvironmentId, EnvironmentListIssue> => {
     const catalog = get(input.catalogValueAtom);
     const discovery = get(input.discoveryStateValueAtom);
+    const previous = Option.getOrNull(get.self<ReadonlyMap<EnvironmentId, EnvironmentListIssue>>());
     const next = new Map<EnvironmentId, EnvironmentListIssue>();
     for (const environmentId of catalog.entries.keys()) {
       const presentation = get(input.presentationAtom(environmentId));
+      if (presentation?.connection.phase === "offline") {
+        const last = previous?.get(environmentId);
+        if (last) next.set(environmentId, last);
+        continue;
+      }
       const availability = resolveEnvironmentAvailability({
         connection: presentation?.connection ?? null,
         relayOnly: presentation === null ? true : isRelayOnlyConnection(presentation.entry),
@@ -235,7 +269,6 @@ export function createEnvironmentAvailabilityByIdAtom(input: {
         next.set(environmentId, availability);
       }
     }
-    const previous = Option.getOrNull(get.self<ReadonlyMap<EnvironmentId, EnvironmentListIssue>>());
     return previous !== null && sameAvailabilityMap(previous, next) ? previous : next;
   }).pipe(Atom.withLabel("bottega-environment-availability-by-id"));
 }

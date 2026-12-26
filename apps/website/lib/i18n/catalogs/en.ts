@@ -759,7 +759,7 @@ export const en = {
     title: "Your work stays yours.",
     introduction:
       "Bottega does not collect data about how you use it. The code that would send such data is not in the product, so there is nothing to turn off.",
-    updated: "Last updated: 2026-12-25",
+    updated: "Last updated: 2026-12-26",
     sections: [
       {
         title: "What we do not collect",
@@ -811,7 +811,9 @@ export const en = {
         title: "Bottega Connect",
         paragraphs: [
           "Bottega Connect is optional. It lets your phone reach your computer. When you sign in, the sign-in service and the Bottega relay hold your account, the names of your computers and devices, and the tokens for notifications. On desktop, the app also checks that the static sign-in return page on www.getbottega.app/auth/desktop/ is reachable (sending no account data) so your browser lands on a confirmation page and hands sign-in back locally.",
-          "The traffic between your phone and your computer goes through a tunnel to your computer. The relay program is not in that path. The relay records the health of the service, such as error rates and durations. It does not record who uses it.",
+          "Your devices connect directly when possible or use a tunnel to your computer. The relay’s service logs record error rates and request times without identifying you.",
+          "When you sign a device out, the relay records your account ID, the device key fingerprint, the sign-in ID, the revocation version and each affected computer’s response. A computer leaves the pending list when it confirms the sign-out. The relay keeps the revoked login identifier, account ID, key fingerprint and version until you delete the account. This stops the old login from working again. Each computer checks for missed requests every 15 minutes and acts as soon as it receives a revocation.",
+          "To avoid showing the same alert twice, the relay syncs which sign-in alerts you’ve read and which devices you’ve confirmed. It uses identifiers for the account, device key, sign-in, computer and event, along with the event time. These records contain no alert text, device names or IP addresses. Read receipts and confirmations expire 30 days after the event. Confirmation applies only to that sign-in. Deleting your account clears these records. Each computer still controls access.",
           "After the free trial, remote control needs a Bottega Connect plan. Bottega’s own billing service keeps the plans, and Waffo Pancake processes the payments. The billing service records no activity: it only answers how many of your computers can have remote control on.",
         ],
         items: [

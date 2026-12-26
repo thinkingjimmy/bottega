@@ -33,9 +33,13 @@ export interface IdentityUserEmails {
 export class IdentityProvider extends Context.Service<
   IdentityProvider,
   {
+    // bottega: only session tokens can identify a login.
     readonly verifySessionToken: (
       token: string,
-    ) => Effect.Effect<{ readonly sub?: string; readonly aud?: unknown }, IdentityProviderError>;
+    ) => Effect.Effect<
+      { readonly sub?: string; readonly aud?: unknown; readonly sid?: string },
+      IdentityProviderError
+    >;
     readonly verifyOAuthToken: (
       token: string,
     ) => Effect.Effect<{ readonly sub: string }, IdentityProviderError>;
@@ -50,8 +54,10 @@ const UNKNOWN_KEY_REFETCH_MS = 30_000;
 const CLOCK_TOLERANCE_MS = 5_000;
 
 // Clerk signs every token kind with the same keys; this header says what a token is for.
+// bottega: template claims cannot supply a login binding.
+const SESSION_CATEGORY = "cl_B7d4PD111AAA";
 const SESSION_TOKEN_CATEGORIES: ReadonlyArray<unknown> = [
-  "cl_B7d4PD111AAA", // session token
+  SESSION_CATEGORY,
   "cl_B7d4PD222AAA", // JWT template
 ];
 const SESSION_TOKEN_TYPES: ReadonlyArray<string | undefined> = ["JWT", undefined];
@@ -61,6 +67,8 @@ const MACHINE_SUBJECT_PREFIX = "mch_";
 
 const TokenClaims = Schema.Struct({
   sub: Schema.NonEmptyString,
+  // bottega: only a verified issuer claim can identify this login.
+  sid: Schema.optionalKey(Schema.NonEmptyString),
   iat: Schema.optionalKey(Schema.Finite),
   aud: Schema.optionalKey(Schema.Union([Schema.String, Schema.Array(Schema.String)])),
 });
@@ -181,7 +189,10 @@ const makeClerk = Effect.gen(function* () {
         if (!SESSION_TOKEN_CATEGORIES.includes(protectedHeader.cat)) {
           return yield* new ClerkTokenRejected({ reason: "wrong_type" });
         }
-        return claims;
+        // bottega: an account template can contain arbitrary custom claims.
+        return protectedHeader.cat === SESSION_CATEGORY
+          ? claims
+          : { sub: claims.sub, aud: claims.aud };
       },
       Effect.mapError(
         (cause) => new IdentityProviderError({ operation: "verify_session_token", cause }),

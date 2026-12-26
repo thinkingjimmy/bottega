@@ -84,48 +84,68 @@ See `issueConnectCredential` in the
 
 <!-- bottega: The DPoP key is the device identity and survives account sign-out. -->
 
-A Bottega device's DPoP proof key is its permanent identity: it is never
-rotated, in particular not when the account signs out on the device. When a
-user signs a device out of their account from desktop, web, or mobile Connect
-settings, the client calls `POST /api/auth/connect-devices/sign-out` on every
-connected, writable computer belonging to the same Connect account. Each host resolves any missing proof key or sign-in id from its Connect devices,
-active Connect sessions, or remembered disconnects; if no proof key can be
-resolved, the host returns without clearing remembered disconnects. When a proof
-key is resolved, the host atomically records the sign-out rule against the
-latest settings under the write lock, and only then revokes Connect trust and
-`cloud-connect` sessions for that proof key (leaving ordinary direct DPoP
-pairing sessions intact). When `environmentId` is supplied, the host also revokes
-any active incoming peer-link `mcp-client` bot sessions tagged with that
-`environmentId` (propagated via `peer_environment_id` during peer-link OAuth
-registration), cutting off cross-computer agent delegation even when the peer
-computer is offline, while Connect disconnect and delegation turn-off also call
-`POST /api/auth/peer-link-sessions/revoke` by `environmentId` without relying on
-client snapshots, link replacement revokes the superseded session on the receiver,
-and the client unlinks saved outgoing peer links on connected same-account hosts. Older hosts predating this endpoint are reported as
-needing an update rather than falling back to unscoped proof-key revocation. Any
-newly resolved identifiers are mirrored to the remaining same-account hosts, and
-the client revokes the matching live Clerk session via an uncached
-`/me/sessions/active` lookup (matched by `connectSignInId(session.id)`) through
-the underlying Clerk FAPI client. Relay deregistration and local removal run
-only after identity resolution, host revocation, and Clerk revocation all
-succeed, keeping the device available for retry whenever any step is incomplete. The sign-in id is an opaque value the client derives from
-its account session, so it changes each time the account signs in on that
-device, and it is sent only on the Connect token exchange, never to paired
-servers. Remembered "Disconnect" entries also retain the device's `signInId`
-so disconnecting and then signing it out still targets that session.
+### Connect sign-out
+
+The device keeps its DPoP key across sign-ins. Sign-out targets the combination
+of the verified account, device thumbprint and opaque login id. An account
+session's `sid` becomes `connectSignInId(sid)` only after verification. An
+OAuth token or custom JWT template cannot assert a login id. The token cache
+also separates logins, including when the account and proof key stay the same.
+
+Before contacting other machines, the client saves the requested steps under
+the original account. It resolves missing identifiers only from consistent
+Connect evidence. A writable host advertising `connectRevocationVersion: 1`
+can receive an immediate, scoped request. Older hosts must confirm through
+the relay after upgrading. Independent pairings and SSH stay available.
+
+The relay snapshots the account's linked computers except the target under
+the account lock. Cached computer ids can reveal a gap in this list but
+cannot authorize another recipient. A signed state check wakes each online
+host. Only an authenticated positive receipt from the original host key
+removes its outstanding item. Repeating the submission returns the original
+version and current progress. A host retry gets every outstanding record,
+even if it already knows the latest version.
+
+The initiating client tracks host receipts, the live Clerk session lookup,
+conditional relay unlink and local cleanup independently. It retries during
+discovery or after the original account returns. A different login on the
+same computer cannot lose its new link to a late cleanup. A sign-out that
+never reached the relay needs the initiating device to submit it again.
+
+<!-- bottega: Distinguish a host's local denial from the receiver's receipt. -->
+
+Removing or replacing a delegation records the receiver and retired session id
+in the same transaction that drops the link. The source removes the stored
+credential and tries to revoke the session once. A manager with access on both
+computers can retry over any authorized connection. The receiver checks the
+session id, subject and source. For a legacy link without a public session id,
+it can only confirm the absence of matching or unattributed grants.
+
+Account sign-out needs to work without a connected manager. The source retires
+the grant and records its reference with the applied revocation version.
+The original credential stays in local secret storage for revocation only.
+A check can retry through the saved addresses or a replacement link's verified
+addresses. It verifies the receiver again and uses only the retired credential.
+If the original tunnel is gone, a manager can also use the two-computer retry
+above. Neither path ends a replacement session.
+
+After enforcing every local denial the host can admit other authorized logins.
+It withholds the positive receipt until the receiver confirms. The source commits
+that confirmation before deleting the old credential. If interrupted, the next
+check finishes local cleanup before acknowledging the relay.
 
 At `/oauth/token`, Connect peer rules run only after `EnvironmentAuth` verifies
 that the bootstrap credential belongs to Connect, so invalid credentials and
-ordinary pairing links never mutate Connect settings. A signed-out device is
-refused while it presents the remembered sign-in id, or none, returning an
-optional `connectRefusalReason` of `"signed_out"`; when it presents a different
-one, the exchange succeeds and clears the exact superseded sign-out rule under
-the settings write lock only if that same rule is still present. When the
-computer does not know the sign-in id at sign-out time — the device was offline
-or ran an older build — the first id the device presents on a verified Connect
-exchange is adopted as the signed-out one (migrating any legacy
-`blockedConnectPeers` key into `signedOutConnectDevices`), and only a later,
-different id is let in.
+ordinary pairing links never mutate Connect settings. A relay denial for an account, device key and login survives a later
+sign-in. The relay checks the verified session claim and the host checks
+the signed identity again. A missing login id cannot prove a new sign-in
+after revocation. Refusal returns `connectRefusalReason: "signed_out"`.
+
+The host also maintains a local sign-out rule for older peers. If the login
+was unknown at sign-out, this rule adopts the first id on a verified Connect
+exchange and refuses it. A successful exchange for a different login may
+clear that exact local rule under the settings write lock. It cannot clear
+the original login's durable denial or another device's rule.
 
 A remembered "Disconnect", by contrast, is refused no matter what sign-in id is
 presented, until the user reconnects the device on that computer. While device
@@ -140,8 +160,10 @@ direct routes remain eligible to reconnect. A computer on a build from before
 this rule blocks a signed-out key outright and never reads the sign-in id, so a
 device that no longer rotates its key stays out of that computer until the
 computer updates. The updated computer then treats the old block as a sign-out
-with no known sign-in id. Like the key itself, the sign-in id is asserted by
-the client, so device approval remains the control against a modified client.
+with no known sign-in id. Legacy relays leave that id unverified. When the
+relay signs the login on a mint, the host binds it to the grant and rejects
+conflicting client metadata. Device approval remains a separate check. See
+[Connect revocation checks](environment-auth.md#connect-revocation-checks).
 
 Managed tunnels expose only this server's own loopback HTTP origin. The link
 proof signs that origin from the server's listening address and ignores the
@@ -1009,9 +1031,13 @@ whenever a new flag or security fix needs it.
 
 ## OAuth traps
 
-Interactive clients and the headless CLI use the same Clerk application but
-different credentials. The relay accepts both session-template JWTs and CLI
-OAuth tokens; requiring a JWT template for the CLI would reject valid logins.
+<!-- bottega: A named template has no authenticated login identifier. -->
+
+Interactive clients request a fresh Clerk session token with the relay audience.
+Only a verified session token carries the login ID used for revocation.
+Keep the [named template](../operations/connect-setup.md#session-tokens-and-legacy-jwt-templates)
+available for older clients. The headless CLI uses the same Clerk application
+with a separate OAuth flow.
 The CLI is a public OAuth client using PKCE and stores no client secret.
 
 Loopback CLI authorization starts on the hosted `/connect` page so sign-in

@@ -178,6 +178,7 @@ function serveMux(options?: {
         Layer.provide(baseLayer),
         Layer.provide(
           Layer.mock(SessionStore.SessionStore, {
+            guardSocket: () => (socket) => socket,
             cookieName: "t3_session",
             legacyCookieName: undefined,
             awaitInvalidation: () => options?.sessionInvalidated ?? Effect.never,

@@ -633,6 +633,8 @@ const make = Effect.gen(function* () {
           ),
         );
       return {
+        // bottega: only links need a durable public reference for delayed revocation.
+        ...(pending.peerLink ? { peer_session_id: issued.sessionId } : {}),
         access_token: issued.token,
         token_type: "Bearer",
         expires_in: Math.max(0, Math.floor((issued.expiresAt.epochMilliseconds - now) / 1000)),

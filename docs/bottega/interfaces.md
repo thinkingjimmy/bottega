@@ -890,6 +890,49 @@ Space 文件夹保存在主机 SQLite（迁移 `005_SpaceFolders.ts`）的 `bott
 - **明确归属边界、冷只读预检与三窗口恢复**：`bottega_base_update_attachments` 的 `onGeneratedImage` 仅接受活动 run 且提供生图钩子的提供方（当前为 Codex 无 `requestId` 串行模式，拒绝无活动 run 的后台子代理、不支持的提供方及 Codex 上的 `requestId`）；同 `operationId` 重放返回实际作业状态。无 `requestId` 的绑定必须满足宿主显式确认 `attribution: "exclusive_serial"` 且同轮无竞争候选图或带 `requestId` 待办；无法确证归属时绝不猜测入表，保留 `threadAttachmentId` 供显式入库。回写执行前先调用只读 `ProjectDb.verifyAttachmentTarget`（冷连接或缺失数据库时走独立只读 worker `verifyAttachmentTargetReadOnly`，绝不打开 writer 或重建 `data.db`）核验表、行存在性、`recordRevision` 与附件列类型：复制前失效立即置 `failed` 且零落盘；通过后复用 `putAttachmentFromVerifiedFile` 拷入项目盘并立即持久化 `project_file_id / type / size / display_name`，再以原 `operation_id` 调用 `ProjectDb.updateAttachments`，并在持久化确定性聊天写回事件后再置宿主待办为 `completed`（覆盖领取后、入库后、提交后及事件落盘前崩溃恢复，服务端经 `ThreadGeneratedMedia.layerStartup` 后台非阻塞执行 `recoverPendingBaseWritebacks()`）。
 - **三端两态对话展示**：图片落入对话存储展示「Image generated」；武装等待回写展示「Waiting for generated image」（并在终态后同步对账原始武装条目，`baseRouteForTool` 对未提交或已终态的待办返回 `undefined`）；仅在 `ProjectDb.updateAttachments` 事务提交并返回验证后的 `record: BaseRecordRef` 后展示「Saved to table」。工具行右侧不再渲染「在 Base 里打开」入口，对话内统一通过新建表卡片、回复底部卡片与右侧面板 / 移动端检查器进入 Base。
 
+### 8.6 Connect 设备登录提醒
+
+- 主机迁移 `010` 将登录事件与设备授权分开。只接受经中继签发的账号和登录标识。访问快照中的 `AuthConnectDevice.notice` 提供随机事件标识、发生时间、是否明确批准、是否重新授权和身份是否已核验。重连、改地址和切换路线沿用原事件。审批沿用各主机自己的配对请求。
+- `POST /api/auth/connect-devices/notices` 只接收 `eventId` 和 `inspect | read | confirm`。主机要求 `access:write` 并检查有效会话、账号、登录和密钥。只有早于事件受信任的本机桌面会话或同账号另一台既有管理设备能写回执。查看和关闭只写本次已读。只有用户明确选择「是我的设备」才写确认。自动化和配对审批不代替这个动作。
+- `POST /v1/environments/:environmentId/device-notices` 只接受目标主机的环境凭证。中继核对电脑绑定、账号删除状态及撤销记录。只有同账号、同次登录、同一密钥在其他仍绑定的主机上获得明确确认时，才返回 `recognized`。重新授权、身份不明、记录过期或同步失败保留安全提醒。主机用 `forget` 废止旧事件。字段与清理见 [隐私说明](privacy.md#connect-device-notices)。
+- 隐藏 `connect-notice-sync` 会停止新增同步。主机仍保留本地安全提醒和逐机审批，旧事件清理和撤销继续执行。
+
+### 8.7 Connect 登录撤销
+
+Web、桌面和移动端构建使用 `T3CODE_CLERK_JWT_TEMPLATE=@session` 时，向 Clerk 请求当前会话令牌。中继校验签名、类型、时效和受众后，从会话的 `sid` 派生登录标识。命名模板仍用于旧部署。缺少可信登录标识时，客户端自报的标识不能证明已重新登录，也不能用于确认设备。
+
+账号通过 `POST /v1/connect-revocations` 提交设备公钥指纹和本次登录标识，电脑另带环境标识。账号身份由中继认证。中继在同一事务中确定应确认的主机并保存版本。相同登录重复提交返回原进度。中继只向该账号返回结果。主机离线、无法管理或需要升级时，客户端保留这台电脑和原因。无法查全范围、送达中继、结束账号会话或完成清理时，客户端保留原账号的重试记录。
+
+主机用环境凭据向 `/v1/environments/:environmentId/revocations/check` 提交账号和上次版本。中继核对链接及公钥，返回账号、环境、版本、核对时间、完整标志、记录数和本机未确认项。即使版本相同也重发未确认项。仅当版本相同且无未确认项时返回 `unchanged: true`。主机执行后向同路径下的 `ack` 提交账号、单项版本和执行结果。失败回执不能覆盖成功回执。签名的 `environment:check-state` 可携带 `revocationVersion`，只触发核对。签发证明中的 `signInId` 对应已验证账号会话的 `connectSignInId`。
+
+发起端可提交 `expectedHosts`。中继通过 `unverifiedHosts` 返回无法核实的电脑。客户端清单不能增加或减少收件人。中继注销只匹配原登录创建的链接。
+
+委派来源通过 `peerLinks.list` 读取 `pendingRevocations`。客户端先向接收端调用 `peerLinks.revokeRetired`，再向来源端调用 `peerLinks.confirmRevocation`。两端都要求 `access:write`。前者验证来源与旧会话，后者只清除对应待办。没有旧会话标识时，只允许核实已无相关授权。`t3_environment_unlink` 的 `pendingOnly` 只查进度。
+
+### 8.8 Connect 访问期限与续期
+
+`AuthAccessSnapshot.connectRevocationVersion: 1` 表示主机能按登录撤销访问。中继和每台主机仍需分别确认。主机启动、唤醒、收到通知及每隔 15 分钟补查。两小时从上次完整核对成功时起算，包含休眠和现有令牌的剩余时间。主机收到撤销立即执行。
+
+完整核对后，主机在 `/oauth/token` 的 Connect DPoP 响应中加入 `connect_checked_at`。快照、令牌与订阅统一使用带毫秒的 UTC 时间。令牌剩余有效期 `expires_in` 为 1 到 3600 整秒。续期无法再推迟到期时间时，主机同时返回 `connect_renewal_capped: true`。等待可信核对时返回 HTTP 503 和 `code: "connect_check_pending"`。明确拒绝时返回 HTTP 401 和 `connectRefusalReason`。
+
+`connect_checked_at` 也表示已认证的 Connect 会话可调用 `bottega.connect.subscribeChecks`。客户端向 `WS_METHODS.subscribeConnectChecks` 发送 `{}`，先收到最近的完整核对结果 `{ checkedAt: string }`，再收到后续结果，即使撤销清单未变。较新的核对时间允许再试一次续期，不能自行延长会话。
+
+客户端随 DPoP 令牌保存登录标识、已验证的 HTTPS 隧道来源、核对时间及可选的期限标志。有效期从请求发出时算起。发现的直连地址核对身份后可换取初始凭据，但不能证明隧道身份。`connect-lan-renewal` 只控制直连能否经同次登录已验证的 HTTPS 隧道向支持核对的主机续期。关闭后仍遵守原期限。写入或移除凭据时先比对当前记录，防止迟到的响应覆盖新登录。
+
+### 8.9 Connect 连接状态
+
+每台电脑的连接管理器独占重试。各端读取 `SupervisorConnectionState.recovery` 和 `EnvironmentConnectionPresentation.recovery`。其中 `startedAt` 是中断开始时间，`silentRounds` 只计当前网络下所有合格路线都没有响应的完整轮次，`retryAt` 是下一次尝试时间，`issue` 区分暂不可达、授权等待、无适用路线和同步中。只有连续两轮无响应且中断至少 30 秒才报告暂不可达。本机离线由网络状态单独报告。连接正常时保留最近一轮的诊断结果，清零中断计时和轮数。
+
+`ConnectionRouteResult` 只携带路线类别、授权来源、目标核对结果、阶段、结果、结构化原因和检查时间。它不携带地址、令牌或原始错误文本。账号发现只能向已启用、未移除且经活动会话核实账号与隧道归属、权限足够的独立连接追加受管路线。原连接、路由授权来源和访问方向保持独立。
+
+### 8.10 Connect 委派与任务追踪
+
+`packages/contracts/src/bottegaPeerLink.ts` 约定单向委派的核验结果。接收端在 `POST /api/peer-link/check` 核对原会话、双方环境标识和既有权限。`peerLinks.list` 只有在 `authorization` 为 `verified` 时才表示授权已核实。地址能响应、旧版不支持核验或尚未读取会话列表都不能证明授权有效。重试不会续期或重新配对。
+
+`peerLinks.updateRoutes` 需要 `access:write`。来源端只接受当前受管委派的地址版本，新地址核实后才可用。过期的探测结果不得改变新授权。普通连接错误与旧授权撤销失败分别保存。升级前未完成的撤销使用本地引用，不能指向现有授权。
+
+来源端在发起委派前记录调用方范围内的请求、父任务和目标。回复丢失后只向原电脑查询首次执行结果。相同请求重复到达时返回已记录的任务或待核实状态。更换目标、父任务或内容后不能复用原请求标识。存储与清理见[隐私说明](privacy.md#delegation-recovery)。
+
 ## 9. MCP 工具
 
 工具集放在 `<repo>/apps/server/src/mcp/toolkits/` 下。每个工具集两个文件：`tools.ts`（定义）和 `handlers.ts`（实现）。在 `<repo>/apps/server/src/mcp/McpHttpServer.ts` 里注册。参照 `toolkits/theme/`。

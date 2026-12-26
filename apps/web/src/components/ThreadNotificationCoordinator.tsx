@@ -274,12 +274,14 @@ export function startThreadNotifications(
       return;
     const { notificationMode, inAppNotificationsEnabled, notificationsOnlyWhenNeeded } =
       getClientSettings();
-    // Only when needed quiets sounds and system notifications for finished turns; toasts are their own setting.
-    const mode =
+    // bottega: Apply the completion preference before choosing any notification surface.
+    if (
       kind === "completion" &&
       !resolveThreadAlertKinds(notificationsOnlyWhenNeeded).notifyOnCompletion
-        ? "off"
-        : notificationMode;
+    ) {
+      return;
+    }
+    const mode = notificationMode;
     const title =
       kind === "completion"
         ? m(msg("Thread completed"))

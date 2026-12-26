@@ -1,7 +1,7 @@
 /**
  * [INPUT]: A provider instance, its live snapshot, how it runs (CLI, Antigravity, or Bottega's managed Codex), optional mode-switch callbacks, and the full provider settings as children.
  * [OUTPUT]: Until the provider can run, a focused setup screen reusing GuidedAgentSetup inline (no outer dialog card, duplicate header, status badge, or footer chrome) for guided providers, with legacy terminal and managed Codex fallbacks.
- * [POS]: Bottega's setup gate for every provider in the settings detail pane; the inherited panel wraps the editor with it.
+ * [POS]: Bottega's setup gate for every provider in the settings detail pane; the inherited panel wraps the editor with it, delegating branch selection to providerSetupGate.logic.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -23,10 +23,10 @@ import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { CommandTerminal } from "../notices/CommandTerminal";
 import { GuidedAgentSetup } from "../onboarding/GuidedAgentSetup";
+import { resolveProviderSetupGate } from "./providerSetupGate.logic";
 import {
   isTerminalSetupDriver,
   providerInstallCommand,
-  providerSetupStep,
   type ProviderSetupStep,
 } from "./providerSetupStep";
 import { SetupGateLayout } from "./SetupGateLayout";
@@ -52,77 +52,32 @@ interface ProviderSetupGateProps {
   readonly children: ReactNode;
 }
 
-function antigravityUsesGoogleSignIn(authMethod: AntigravityAuthMethod): boolean {
-  return authMethod === "oauth-personal" || authMethod === "oauth-business";
-}
-
-function hasCustomCliBinaryPath(
-  driver: ServerProvider["driver"],
-  binaryPath: string | undefined,
-): boolean {
-  const trimmed = binaryPath?.trim() ?? "";
-  if (!trimmed) return false;
-  if (driver === "claudeAgent") return trimmed !== "claude";
-  if (driver === "codex") return trimmed !== "codex";
-  return false;
-}
-
-function shouldGateAntigravity(props: ProviderSetupGateProps): boolean {
-  const provider = props.provider;
-  if (
-    props.readOnly ||
-    !props.enabled ||
-    provider === undefined ||
-    !provider.enabled ||
-    provider.setup === undefined ||
-    !antigravityUsesGoogleSignIn(props.antigravityAuthMethod) ||
-    provider.auth.status === "authenticated"
-  ) {
-    return false;
-  }
-  const usesCustomBinary = Boolean(props.binaryPath?.trim());
-  if (!provider.installed && (usesCustomBinary || !provider.setup.canInstall)) {
-    return false;
-  }
-  if (provider.installed && !provider.setup.canAuthenticate) {
-    return false;
-  }
-  return true;
-}
-
 /** Settings of a provider that cannot run yet have no effect, so the pane shows only its next step. */
 export function ProviderSetupGate(props: ProviderSetupGateProps) {
   const [showAll, setShowAll] = useState(false);
-  if (showAll || props.readOnly || !props.enabled || !props.provider) {
+  const view = resolveProviderSetupGate({
+    showAll,
+    readOnly: props.readOnly,
+    enabled: props.enabled,
+    provider: props.provider,
+    binaryPath: props.binaryPath,
+    antigravityAuthMethod: props.antigravityAuthMethod,
+    managedCodex: props.managedCodex,
+  });
+  if (view.kind === "children" || !props.provider) {
     return props.children;
   }
   const leave = () => setShowAll(true);
 
-  if (props.provider.driver === "antigravity") {
-    if (!shouldGateAntigravity(props)) return props.children;
+  if (view.kind === "guided") {
     return <GuidedGateStep {...props} provider={props.provider} onShowAll={leave} />;
   }
 
-  const step = providerSetupStep(props.provider, { managedCodex: props.managedCodex });
-  if (step === null) return props.children;
-
-  if (props.managedCodex) {
+  if (view.kind === "managedCodex") {
     return <ManagedCodexStep {...props} provider={props.provider} onShowAll={leave} />;
   }
 
-  // A missing Claude or Codex configured with a custom executable cannot be repaired by the default installer; show the binary-path editor instead.
-  if (step === "install" && hasCustomCliBinaryPath(props.provider.driver, props.binaryPath)) {
-    return props.children;
-  }
-
-  const canGuideStep =
-    (step === "install" && props.provider.setup?.canInstall === true) ||
-    (step === "signIn" && props.provider.setup?.canAuthenticate === true);
-  if (canGuideStep) {
-    return <GuidedGateStep {...props} provider={props.provider} onShowAll={leave} />;
-  }
-
-  return <CliStep {...props} provider={props.provider} step={step} onShowAll={leave} />;
+  return <CliStep {...props} provider={props.provider} step={view.step} onShowAll={leave} />;
 }
 
 type StepProps = ProviderSetupGateProps & {

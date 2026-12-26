@@ -137,12 +137,12 @@ export function useDraftEnvironmentRouting(input: DraftEnvironmentRoutingInput) 
   const readRefs = useAtomCommand(vcsEnvironment.readRefs, { reportFailure: false });
   const { openScratchProject } = useScratchProject();
   const balancedId = draftThread?.loadBalancedEnvironmentId;
+  // bottega: Attachments and locked drafts already belong to a machine before the first pick.
+  const canBalance =
+    automaticEnvironment && !envLocked && !composerHasAttachments && !draftThread?.promotedTo;
   const needsLoadBalancing =
-    automaticEnvironment &&
-    (!balancedId ||
-      (!composerHasAttachments &&
-        !draftThread?.promotedTo &&
-        environmentById.get(balancedId)?.connection.phase !== "connected"));
+    canBalance &&
+    (!balancedId || environmentById.get(balancedId)?.connection.phase !== "connected");
   const eligibleEnvironmentIds = automaticEnvironment
     ? logicalProjectEnvironments
         .filter((candidate) => {
@@ -230,10 +230,8 @@ export function useDraftEnvironmentRouting(input: DraftEnvironmentRoutingInput) 
     const originalDraft = getDraftSession(draftId);
     const scope = mountedRoutingScope.current;
     if (!originalDraft || originalDraft.promotedTo || !scope) return null;
-    const shouldBalance =
-      automaticEnvironment &&
-      originalDraft.loadBalancedEnvironmentId != null &&
-      !composerHasAttachments;
+    // bottega: Apply the same ownership test at send time.
+    const shouldBalance = canBalance && originalDraft.loadBalancedEnvironmentId != null;
     if (
       !shouldBalance &&
       (!isGitRepo ||
@@ -272,6 +270,8 @@ export function useDraftEnvironmentRouting(input: DraftEnvironmentRoutingInput) 
         draftMatches &&
         (!shouldBalance ||
           (current.input.automaticEnvironment &&
+            // bottega: A draft can become locked while the selection is in flight.
+            !current.input.envLocked &&
             !current.input.composerHasAttachments &&
             current.input.loadBalancingSettings.loadBalancingWeights ===
               loadBalancingSettings.loadBalancingWeights &&
@@ -381,7 +381,8 @@ export function useDraftEnvironmentRouting(input: DraftEnvironmentRoutingInput) 
     );
     if (!target?.projectId) return;
     const draft = getDraftSession(draftId);
-    if (!draft) return;
+    // bottega: An asynchronous pick must not replace a manual choice or a promoted draft.
+    if (!draft || draft.promotedTo || draft.environmentSelection === "manual") return;
     const projectRef = scopeProjectRef(target.environmentId, target.projectId);
     const base = worktreeBase(draft);
     carryFanoutSelections(draft, target.environmentId);

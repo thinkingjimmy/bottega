@@ -80,6 +80,31 @@ const databaseWithoutAgentFeedback = Effect.gen(function* () {
 });
 
 describe("Bottega migrations", () => {
+  it.effect("keeps a failed legacy retirement pending after the current link is removed", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* runMigrations({ toMigrationInclusive: BUILD_MIGRATION_HEAD });
+      yield* sql`
+        INSERT INTO peer_environment_links
+          (environment_id, secret_name, label, urls_json, access, linked_at, expires_at, last_error)
+        VALUES
+          ('box', 'current', 'Box', '[]', 'auto', '2026-12-01', '2027-01-01',
+           'Previous access session could not be revoked on Box.'),
+          ('other', 'other', 'Other', '[]', 'auto', '2026-12-01', '2027-01-01', 'Timed out')
+      `;
+      yield* runMigrations();
+      yield* sql`DELETE FROM peer_environment_links WHERE environment_id = 'box'`;
+      yield* runMigrations();
+
+      const pending = yield* sql<{ environment_id: string; session_id: string }>`
+        SELECT environment_id, session_id FROM bottega_pending_peer_revocations
+      `;
+      assert.strictEqual(pending.length, 1);
+      assert.strictEqual(pending[0]?.environment_id, "box");
+      assert.match(pending[0]!.session_id, /^unverified:[a-f0-9]{32}$/);
+    }).pipe(memory),
+  );
+
   it.effect("a new database keeps the two sequences in their own ledgers", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
@@ -87,6 +112,7 @@ describe("Bottega migrations", () => {
 
       assert.deepStrictEqual(yield* ledger("effect_sql_migrations"), migrationManifest);
       assert.deepStrictEqual(yield* ledger(BOTTEGA_LEDGER), bottegaMigrationManifest);
+      assert.isTrue(yield* tableExists("bottega_pending_peer_revocations"));
       assert.isTrue(yield* tableExists("bottega_app_ai_calls"));
       assert.isTrue(yield* tableExists("bottega_space_folders"));
       assert.isTrue(yield* tableExists("bottega_space_folder_items"));

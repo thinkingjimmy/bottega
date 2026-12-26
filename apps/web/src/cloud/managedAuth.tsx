@@ -38,6 +38,10 @@ export function activateManagedRelayAuthentication(
   });
 }
 
+// bottega: only a confirmed account can resume its pending sign-outs.
+import { connectRevocations } from "../bottega/connect/connectRevocations";
+import type { ClerkLikeForSignOut } from "@t3tools/client-runtime/bottega/connect-sign-out";
+
 type ClerkInstance = ReturnType<typeof useClerk>;
 
 function clerkTokenReader(clerk: ClerkInstance): () => Promise<string | null> {
@@ -65,21 +69,35 @@ async function cleanUpManagedRelayAccount(): Promise<void> {
     ),
   ]);
   reportAtomCommandResult(tokenReset, { label: "cloud account cleanup" });
+  // bottega: never report the previous login cleaned up while its cache remains.
+  if (tokenReset._tag !== "Success") throw squashAtomCommandFailure(tokenReset);
   if (removal._tag !== "Success") throw squashAtomCommandFailure(removal);
 }
 
 const managedRelayAccountService = createCloudAccountService<ClerkInstance>({
   deactivate: () => {
     // bottega: Signing out drops the sign-in id so the next sign-in presents a fresh one.
+    connectRevocations.deactivate();
     connectSignIn.observe(null);
     deactivateManagedRelayAuthentication();
   },
-  detach: deactivateManagedRelayAuthentication,
-  cleanUp: () => cleanUpManagedRelayAccount(),
+  // bottega: detaching does not revoke the current login.
+  detach: () => {
+    connectRevocations.deactivate(true);
+    deactivateManagedRelayAuthentication();
+  },
+  // bottega: finish an interrupted account cleanup before exposing a new session.
+  cleanUp: ({ accountId }) => connectRevocations.cleanUp(accountId, cleanUpManagedRelayAccount),
+  prepare: async ({ accountId }) => {
+    if (connectRevocations.needsCleanup(accountId))
+      await connectRevocations.cleanUp(accountId, cleanUpManagedRelayAccount);
+  },
   activate: ({ source, accountId }) => {
     // bottega: The sign-in id follows the live Clerk session, so a renewed session reads as a new sign-in.
     connectSignIn.observe(() => source.session?.id);
     activateManagedRelayAuthentication(accountId, clerkTokenReader(source));
+    // bottega: the old account cannot submit under a replacement token.
+    connectRevocations.activate(accountId, source as unknown as ClerkLikeForSignOut);
   },
 });
 

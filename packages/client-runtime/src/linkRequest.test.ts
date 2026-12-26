@@ -201,6 +201,8 @@ describe("linkableMachines", () => {
         connectOnly: false,
         linked: false,
         saved: { enabled: vps.entry.enabled, connection: vps.connection },
+        // bottega: The connected peer does not advertise the old saved address.
+        reportedUrls: ["https://vps.ts.net"],
         urls: ["https://vps.ts.net", "https://vps.example.com"],
       },
       {
