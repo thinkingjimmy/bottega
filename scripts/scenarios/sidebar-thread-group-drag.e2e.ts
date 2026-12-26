@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Three independent conversations on a server with thread groups enabled.
- * [OUTPUT]: Verifies full-size slides across multiple columns, reversal and grouping across a reload.
+ * [OUTPUT]: Verifies side-aware sidebar drops, compact previews, column slides and grouping across a reload.
  * [POS]: Web scenario for the boundary between sidebar sorting and column dragging.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -44,12 +44,18 @@ test(
     };
     await browser.setViewport({ width: 1660, height: 840 });
     await browser.emulateMedia({ reducedMotion: "no-preference" });
-    await t3.open(review, { desktopWorkspaceLayout: "multi-column", topTabBarEnabled: false });
+    await t3.open(review, {
+      desktopWorkspaceLayout: "multi-column",
+      topTabBarEnabled: false,
+      fileLinkOpenTarget: "panel",
+    });
 
     const row = ({ threadId }: T3Thread) => `[data-sidebar-row$=":${threadId}"]`;
     const column = ({ threadId }: T3Thread) => `[data-thread-group-target$=":${threadId}"]`;
     const grip = ({ threadId }: T3Thread) => `[data-multi-column-drag-handle$=":${threadId}"]`;
     const sidebar = '[data-slot="sidebar"][data-side="left"] [data-slot="sidebar-container"]';
+    const transition = browser.locator('[data-multi-column-transitioning="true"]');
+    const file = '[data-multi-column-card-category="files"]';
     const card = browser.locator("[data-thread-group-drag-card]");
     const bounds = async (selector: string) => {
       const element = browser.locator(selector);
@@ -69,18 +75,16 @@ test(
       cancel: boolean | "return" = false,
       ...crossed: (typeof copy | string)[]
     ) => {
-      await expect(browser.locator('[data-multi-column-transitioning="true"]')).toBeHidden();
+      await expect(transition).toBeHidden();
       const start = await center(
         action === "remove" || action === "reorder" ? grip(from) : row(from),
       );
       const end = await center(to);
+      const grouping = action === "create" || action === "join";
       // The file can move under a stationary pointer when the preview opens another column.
-      if (
-        (action === "create" || action === "join") &&
-        (await browser.locator('[data-multi-column-card-category="files"]').count())
-      ) {
-        end.x += (await bounds(to)).width * 0.3;
-      }
+      const right = grouping && (await browser.locator(file).count()) > 0;
+      const targetWidth = grouping ? (await bounds(to)).width : 0;
+      end.x += targetWidth * (right ? 0.3 : -0.25);
       const source = action === "reorder" ? await bounds(column(from)) : null;
       const neighbors = await Promise.all(
         crossed.map(async (thread) => {
@@ -88,7 +92,7 @@ test(
           return { element: browser.locator(selector), original: await bounds(selector) };
         }),
       );
-      let destinationWidth: number | undefined;
+      let destination: { x: number; width: number } | undefined;
       await browser.mouse.move(start.x, start.y);
       await browser.mouse.down();
       try {
@@ -106,6 +110,25 @@ test(
         const preview = browser.locator(`[data-thread-group-drop="${action}"]`);
         await expect(preview).toBeVisible();
         await expect(card).toBeVisible();
+        if (action === "create" && cancel) {
+          // Reverse a return to the sidebar while the same slot is still open.
+          await expect(transition).toBeHidden();
+          await browser.mouse.move(start.x, start.y);
+          const x = end.x - targetWidth * 0.1;
+          await browser.mouse.move(x, end.y);
+          await expect
+            .poll(async () => Math.abs((await center("[data-thread-group-drag-card]")).x - x))
+            .toBeLessThan(2);
+        } else if (action === "create" && !right) {
+          // Return from the composer before the closing grid has finished expanding.
+          await browser.mouse.move(end.x + targetWidth / 2, end.y);
+          await expect(transition).toBeHidden();
+          const input = await center(`${to} [data-thread-context-drop]`);
+          await browser.mouse.move(input.x, input.y);
+          await expect(browser.locator("[data-thread-context-over]")).toBeVisible();
+          await browser.mouse.move(end.x + targetWidth * 0.15, end.y);
+          await expect(preview).toBeVisible();
+        }
         if (source) {
           const first = neighbors[0]!.original;
           const last = neighbors.at(-1)!.original;
@@ -148,32 +171,40 @@ test(
           await expect(card).toContainText(from.prompt);
           if (action === "remove") {
             // The sidebar makes room for the new row under the group.
-            const destination = await center(to);
-            await browser.mouse.move(destination.x, destination.y);
+            const rowCenter = await center(to);
+            await browser.mouse.move(rowCenter.x, rowCenter.y);
           }
-          await expect(browser.locator('[data-multi-column-transitioning="true"]')).toBeHidden();
+          await expect(transition).toBeHidden();
           const slot = await preview.boundingBox();
           const lifted = await card.boundingBox();
           if (!slot || !lifted) throw new Error("The drag preview lost its destination");
-          destinationWidth = slot.width;
+          destination = slot;
+          await app.screenshot(`${action}-preview`);
+          if (grouping) {
+            const target = await bounds(to);
+            if (right) expect(slot.x).toBeGreaterThanOrEqual(target.x + target.width);
+            else expect(slot.x + slot.width).toBeLessThanOrEqual(target.x);
+          }
           if (action !== "remove") {
-            expect(Math.abs(lifted.width - slot.width)).toBeLessThan(2);
+            expect(Math.abs(lifted.width - slot.width * (grouping ? 0.7 : 1))).toBeLessThan(2);
             expect(lifted.height).toBeLessThan(slot.height);
           }
-          await app.screenshot(`${action}-preview`);
           if (action === "remove")
             await expect(browser.locator('[data-slot="tooltip-popup"]')).toBeHidden();
         }
       } finally {
         await browser.mouse.up();
-        if (destinationWidth !== undefined) {
-          const landingWidth = await browser.evaluate(
-            () =>
-              document.querySelector("[data-thread-group-drag-card]")?.getBoundingClientRect()
-                .width ?? null,
-          );
-          if (landingWidth !== null)
-            expect(Math.abs(landingWidth - destinationWidth)).toBeLessThan(2);
+        if (destination) {
+          const landing = await browser.evaluate(() => {
+            const rect = document
+              .querySelector("[data-thread-group-drag-card]")
+              ?.getBoundingClientRect();
+            return rect ? { x: rect.x, width: rect.width } : null;
+          });
+          if (landing) {
+            expect(Math.abs(landing.width - destination.width)).toBeLessThan(2);
+            if (grouping) expect(Math.abs(landing.x - destination.x)).toBeLessThan(2);
+          }
         }
         await expect(card).toBeHidden();
       }
@@ -188,16 +219,16 @@ test(
     await drag(copy, column(review), "create");
     await browser.locator(grip(copy)).waitFor();
     await expect(browser.locator(row(copy))).toBeHidden();
-    expect((await center(column(copy))).x).toBeGreaterThan((await center(column(review))).x);
+    expect((await center(column(copy))).x).toBeLessThan((await center(column(review))).x);
     const groupUrl = await browser.url();
     await app.screenshot("two-columns");
 
     await drag(review, grip(copy), "reorder", "return", copy);
-    expect((await center(grip(review))).x).toBeLessThan((await center(grip(copy))).x);
-    await drag(review, grip(copy), "reorder", true, copy);
-    expect((await center(grip(review))).x).toBeLessThan((await center(grip(copy))).x);
-    await drag(review, grip(copy), "reorder", false, copy);
     expect((await center(grip(review))).x).toBeGreaterThan((await center(grip(copy))).x);
+    await drag(review, grip(copy), "reorder", true, copy);
+    expect((await center(grip(review))).x).toBeGreaterThan((await center(grip(copy))).x);
+    await drag(review, grip(copy), "reorder", false, copy);
+    expect((await center(grip(review))).x).toBeLessThan((await center(grip(copy))).x);
     const divider = await center("[data-multi-column-resize-handle]");
     await browser.mouse.move(divider.x, divider.y);
     await browser.mouse.down();
@@ -205,19 +236,20 @@ test(
     await browser.mouse.up();
     expect((await center("[data-multi-column-resize-handle]")).x).toBeLessThan(divider.x - 100);
     await drag(review, grip(copy), "reorder", false, copy);
-    expect((await center(grip(review))).x).toBeLessThan((await center(grip(copy))).x);
+    expect((await center(grip(review))).x).toBeGreaterThan((await center(grip(copy))).x);
 
-    await drag(notes, column(copy), "join");
+    await drag(notes, column(review), "join");
     await browser.locator(grip(notes)).waitFor();
-    await drag(review, grip(notes), "reorder", true, copy, notes);
-    expect((await center(grip(review))).x).toBeLessThan((await center(grip(notes))).x);
-    await drag(review, grip(notes), "reorder", false, copy, notes);
+    expect((await center(grip(copy))).x).toBeLessThan((await center(grip(notes))).x);
+    await drag(review, grip(copy), "reorder", true, notes, copy);
+    expect((await center(grip(review))).x).toBeGreaterThan((await center(grip(notes))).x);
+    await drag(review, grip(copy), "reorder", false, notes, copy);
     await expect
-      .poll(async () => (await center(grip(review))).x > (await center(grip(notes))).x)
+      .poll(async () => (await center(grip(review))).x < (await center(grip(copy))).x)
       .toBe(true);
     await drag(review, sidebar, "remove", true);
     await expect(browser.locator(column(review))).toBeVisible();
-    expect((await center(grip(review))).x).toBeGreaterThan((await center(grip(notes))).x);
+    expect((await center(grip(review))).x).toBeLessThan((await center(grip(notes))).x);
     await drag(review, sidebar, "remove");
     await expect(browser.locator(row(review))).toBeVisible();
     await expect(browser.locator(column(review))).toBeHidden();
@@ -259,14 +291,30 @@ test(
 
     await screen.getByRole("button", /^Agent See/).tap();
     await screen.getByRole("link", /^notes\.txt/).tap();
-    const file = '[data-multi-column-card-category="files"]';
     await expect(browser.locator(file)).toBeVisible();
+    await expect(transition).toBeHidden();
+    const handle = await center(`${file} [data-multi-column-drag-handle]`);
+    const chat = await center(column(notes));
+    await browser.mouse.move(handle.x, handle.y);
+    await browser.mouse.down();
+    await browser.mouse.move(handle.x - 12, handle.y);
+    await browser.mouse.move(chat.x, chat.y);
+    await browser.mouse.up();
+    await expect(browser.locator("[data-column-drag]")).toBeHidden();
+    expect((await center(file)).x).toBeLessThan((await center(column(notes))).x);
+    await browser.locator('[data-multi-column-card-more="chat"]').click();
+    await browser.locator('[data-multi-column-maximize-card="chat"]').click();
+    await expect(browser.locator(file)).toBeHidden();
     await drag(copy, column(notes), "create");
     await expect(browser.locator(grip(copy))).toBeVisible();
-    if ((await center(file)).x < (await center(column(copy))).x)
-      await drag(copy, file, "reorder", false, file);
+    expect((await center(file)).x).toBeLessThan((await center(column(notes))).x);
+    await browser.reload();
+    expect((await center(file)).x).toBeLessThan((await center(column(notes))).x);
+    await drag(copy, file, "reorder", false, notes, file);
     expect((await center(column(copy))).x).toBeLessThan((await center(file)).x);
     await drag(review, column(copy), "join");
     await expect(browser.locator(grip(review))).toBeVisible();
+    expect((await center(column(copy))).x).toBeLessThan((await center(column(review))).x);
+    expect((await center(column(review))).x).toBeLessThan((await center(file)).x);
   },
 );

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Multi-column layout state (threadKey, cardsActive, shelfActive, columnIds, fractions, minimizedCardIds) and settled callback.
- * [OUTPUT]: Interruptible grid and shelf transitions for conversations and tool cards.
+ * [OUTPUT]: Final grid measurements and interruptible transitions for conversations and tool cards.
  * [POS]: Drives layout motion for MultiColumnWorkspaceShell without causing extra React re-renders or touching App iframe DOM nodes.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -156,6 +156,7 @@ export function useMultiColumnTransition(input: {
   readonly columnIds: readonly string[];
   readonly fractions: readonly number[];
   readonly minimizedCardIds: readonly string[];
+  readonly onMeasureGrid?: (container: HTMLDivElement) => void;
   readonly onTransitionSettled?: (() => void) | undefined;
 }): {
   readonly shellRef: RefObject<HTMLDivElement | null>;
@@ -180,6 +181,9 @@ export function useMultiColumnTransition(input: {
   const prevSnapshotRef = useRef<StoredLayoutSnapshot | null>(null);
   const activeTransitionRef = useRef<ActiveTransition | null>(null);
   const generationRef = useRef(0);
+  const measureGrid = useEffectEvent((container: HTMLDivElement) =>
+    input.onMeasureGrid?.(container),
+  );
   const handleTransitionSettled = useEffectEvent(() => {
     input.onTransitionSettled?.();
   });
@@ -316,6 +320,8 @@ export function useMultiColumnTransition(input: {
       stopActiveTransition(activeTransitionRef, generationRef);
     }
 
+    // Only here is the grid at its destination, free of both the interrupted and next animations.
+    measureGrid(container);
     const metrics = readContainerMetrics(container, fontSizeInterface);
     const shelfEl = shelfActive
       ? container.querySelector<HTMLElement>("[data-multi-column-top-shelf]")

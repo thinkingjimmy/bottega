@@ -75,8 +75,9 @@ function findDropTarget(point: { x: number; y: number }): HTMLElement | null {
 export function moveThreadContextDrag(
   point: { x: number; y: number },
   label: { title: string; count: number },
+  // bottega: A group preview can move the composer away from the pointer.
+  target = findDropTarget(point),
 ) {
-  const target = findDropTarget(point);
   if (target !== overTarget) {
     overTarget?.removeAttribute(DROP_OVER_ATTRIBUTE);
     target?.setAttribute(DROP_OVER_ATTRIBUTE, "true");
@@ -94,8 +95,9 @@ export function endThreadContextDrag() {
 export function dropThreadContext(
   point: { x: number; y: number },
   threads: ReadonlyArray<ThreadContextDropRef>,
+  // bottega: Accept the same composer that was highlighted during the drag.
+  target = findDropTarget(point),
 ): boolean {
-  const target = findDropTarget(point);
   if (!target || threads.length === 0) return false;
   target.dispatchEvent(new CustomEvent(THREAD_CONTEXT_DROP_EVENT, { detail: threads }));
   return true;
