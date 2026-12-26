@@ -375,6 +375,7 @@
   "0660957f179fffed": "Sign in to your Bottega account on your computers and this phone. They connect automatically.",
   "0670e7f30dbecd48": "Esperando la aprobación del dispositivo",
   "06714781700eb884": "Viendo la salida de la terminal.",
+  "067782c1b7be5387": "En Windows y Linux, prepara el worktree de un hilo nuevo mientras escribes. Si no envías, se elimina a los cinco minutos. En un Mac, clona los nuevos worktrees desde un checkout en caché, que se elimina al desactivar esta opción.",
   "06789aa1367c6de6": "Inicia Bottega allí y vuelve a conectar para vincular sin un código de emparejamiento.",
   "0678cdfc2a655f4f": [
     ["computer"],
@@ -2672,7 +2673,6 @@
   "2ba0f280f63fb82d": ["Buscar modelos de ", ["provider"]],
   "2bae91275688481b": "Verificar e iniciar sesión",
   "2bbee45b0e5085ec": "Añadir a la navegación",
-  "2bc05280f6883a1b": "En un Mac, clona los nuevos worktrees desde un checkout en caché en la carpeta de inicio de Bottega en lugar de escribir cada archivo. Usa el checkout normal de Git cuando no puede. Al desactivarlo se elimina la caché.",
   "2bc2042ad0d9099f": "Hilo adjunto no disponible",
   "2bc57a197d6e6d26": "Añade instrucciones al prompt de nombres.",
   "2bcda8ab0e9f8ec5": ["Sincronizando ", ["count"], " computadoras"],
@@ -2923,6 +2923,7 @@
       }
     ]
   ],
+  "3054a3b9fe618eeb": ["En el grupo ", ["name"]],
   "30591f7cc1362b53": "La página pide un archivo.",
   "305dbd9eab931373": "Quitar encabezado",
   "306dc7a7b3d1ea18": [["host"], " se bloqueó durante ", ["seconds"], " s"],
@@ -3444,6 +3445,7 @@
   "38fde2d59c82c5f1": "Fusionar una pull request",
   "390ef0d79b238cff": "Consultar las pull requests vinculadas",
   "391039d1a7a1a337": "Una decisión de accesibilidad",
+  "3914739e91f90ad4": "No se puede cerrar sesión",
   "3918c2ea59e63802": ["No se puede acceder a ", ["computer"]],
   "391e76391af3a049": "Añadir a este hilo un repositorio seguido",
   "3920d50c4926bb7f": "Intentó desvincular pull requests",
@@ -4877,6 +4879,7 @@
   "50b768f427ae0902": ["Compactado. Se liberaron ", ["tokens"], "."],
   "50b9cb99643f1b8c": "Las acciones pueden usar permisos de control de versiones más amplios que los del entorno original.",
   "50bf2c8a1914d74d": "Ya no está registrado en este servidor",
+  "50d8a6c06dd7907e": ["Esperando ", ["delay"], " ms antes de reintentar."],
   "50f167ba2a9765f4": "Traspaso de contexto",
   "51010804cdb18f40": "Abrir vistas previas en el navegador y automatizar el navegador del host.",
   "51086378047a279e": [
@@ -7275,6 +7278,7 @@
     ["environment"]
   ],
   "782f53e41d8cb118": "Acceso completo",
+  "78331b9f7518abcd": "Copilot usa tu sesión de GitHub CLI, así que no puedes cerrarla aquí. Usa «Cambiar de cuenta» para que Copilot tenga su propia sesión.",
   "783fe8721ae775b4": ["Falló la conexión. Motivo: ", ["error"]],
   "7842a9e016fbdf50": "Estás en la rama predeterminada. Puedes crear una rama nueva al hacer commit.",
   "785d723afe13e35d": "Buscar actualizaciones",
@@ -9670,6 +9674,7 @@
     ]
   ],
   "9993eae2878cea04": "Compactando el contexto",
+  "99944d312e54b4b7": "Resuelve todas las conversaciones antes de fusionar.",
   "999562c318a5feab": [
     [
       "count",
@@ -9758,6 +9763,7 @@
     " ",
     ["version"]
   ],
+  "9a4d11b95b014f0e": ["Esperando ", ["delay"], " s antes de reintentar."],
   "9a51a5f0242574c1": "Reactivar",
   "9a598edc765bd02b": "Ajuste del proyecto",
   "9a5caf3922e3c49e": [

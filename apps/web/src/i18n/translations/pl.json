@@ -707,6 +707,7 @@
   "066001599b487d19": ["Skopiuj wiadomość i otwórz ", ["app"]],
   "0664b4d7aa24962c": "Podgląd pliku projektu",
   "0674144adf13a38d": "Nazwa nowego folderu",
+  "067782c1b7be5387": "W systemach Windows i Linux przygotowuje worktree nowego wątku podczas pisania. Jeśli nie wyślesz wiadomości, zostanie usunięty po pięciu minutach. Na Macu klonuje nowe worktree z checkoutu w pamięci podręcznej, usuwanego po wyłączeniu tej opcji.",
   "06789aa1367c6de6": "Uruchom tam Bottega, a następnie połącz się ponownie, aby połączyć bez kodu parowania.",
   "067beea7d8f6e2c9": "Pokaż wszystkie środowiska",
   "06833c1a3d034eac": "Wątek źródłowy",
@@ -1375,6 +1376,16 @@
   "0bb9f236205a2fd7": ["Nie udało się uzyskać dowodu linku środowiska: ", ["detail"]],
   "0bc98b9d13adf5ff": "Możesz to później zmienić w Dostawcach agentów.",
   "0bd010593ad7eac7": "Wybierz model",
+  "0bd19baffa9f6418": [
+    "Nie udało się ponownie napisać przewodnika. Sprawdź model przewodnika recenzji w",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Aplikacje → Pull Requests → Ustawienia"
+    },
+    "."
+  ],
   "0bd1b8f50cb4b363": "Daj gwiazdkę na GitHubie",
   "0be6b2546df12f66": "Zatrzymaj",
   "0be86227fb4a7c00": [["model"], " (niedostępny)"],
@@ -4733,7 +4744,6 @@
   "2ba9d34961bf8a86": "Composer: Poprzedni worktree",
   "2baafdd458681dbe": "Działania git",
   "2bb797b37ed91130": "Check that the code on the other device matches before allowing it to connect:",
-  "2bc05280f6883a1b": "Na Macu nowe worktree są klonowane z checkoutu przechowywanego w folderze katalogu domowego T3, zamiast zapisywać każdy plik po kolei. Gdy nie jest to możliwe, używany jest zwykły checkout gita. Wyłączenie usuwa ten cache.",
   "2bc15e77eb0c700f": "Nieaktualne",
   "2bccae03f036416f": "Symulator",
   "2bcccc63d8bf9734": "Zresetuj kontynuowanie wątków po restartach do domyślnego",
@@ -9176,6 +9186,7 @@
     "? Zostanie zamknięta i ponownie uruchomiona na tym komputerze."
   ],
   "50d83de7f5d5a352": "Przesłanego pliku nie udało się zweryfikować. Ponów, gdy serwer połączy się ponownie.",
+  "50d8a6c06dd7907e": ["Oczekiwanie ", ["delay"], "ms przed ponowieniem."],
   "50dad6540af5b344": [
     "Powiąż",
     " ",
@@ -13765,6 +13776,7 @@
   ],
   "7824baff79b90504": "Zastosowane",
   "782f53e41d8cb118": "Pełny dostęp",
+  "78331b9f7518abcd": "Copilot korzysta z Twojego logowania w GitHub CLI, więc nie możesz się tutaj wylogować. Użyj opcji „Zmień konto”, aby Copilot miał własne logowanie.",
   "7833bb766b06f6d4": "Nie pytaj ponownie",
   "783b07af89f80cc1": "Nie znaleziono wątków",
   "783e616cb0476c17": [
@@ -17484,6 +17496,7 @@
   "9a427e40d22ced70": "Agent for AI calls",
   "9a471246c0b75e69": "Subagenci",
   "9a4b206f464e2a69": "Znajdź na stronie",
+  "9a4d11b95b014f0e": ["Oczekiwanie ", ["delay"], "s przed ponowieniem."],
   "9a598edc765bd02b": "Ustawienie projektu",
   "9a6aa87fd74563cb": "Recommended fonts",
   "9a7160012020a576": "Pamięć",
@@ -17951,6 +17964,7 @@
     " can't start. Installing it again usually fixes this. Bottega checks again when it finishes."
   ],
   "9ebfbb25fac124f7": "Oczekujące na działanie",
+  "9ec134e05179b9f0": "Nie udało się załadować rozmowy",
   "9ec40be10697b223": "Konfigurowanie worktree…",
   "9ec433045537acfc": "Sprawdź ponownie",
   "9ecd713745bf4623": "Komputery offline nie otrzymają tego ustawienia",
@@ -19031,6 +19045,16 @@
   "a7ffe2364a62b508": "Earlier undo steps were cleared.",
   "a807787449ddd55c": "Nie udało się zdekodować tego obrazu.",
   "a80be162a9d3b484": "Filtrowanie ciszy",
+  "a80ff29ce5cd47f2": [
+    "Sprawdź model przewodnika recenzji w",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Aplikacje → Pull Requests → Ustawienia"
+    },
+    "."
+  ],
   "a815cf9061406c28": "Rozwiń wszystkie pliki",
   "a81738c75c1f0847": "Tryb transmisji",
   "a8175464e9a87042": "Więcej opcji zatwierdzenia",
@@ -21980,7 +22004,6 @@
   "c05ccb338ab7c6a5": "Usuwaj worktree bez commitów poza domyślną gałęzią.",
   "c05d6d0dace18dc4": "Dostają je tylko agenci pracujący w tym projekcie.",
   "c062521c475d6cf9": "Dodaj środowisko",
-  "c064d484f8d88bc7": "Could not rewrite this guide. Check the review guide model in Apps → Pull Requests → Settings.",
   "c0669001abafbec7": "Niestandardowe instrukcje czyszczenia",
   "c069c56a37d2e044": "Twoja nowa wersja robocza została zachowana.",
   "c073826b4a985c97": "Brak pasującego polecenia.",
@@ -24099,6 +24122,7 @@
   "d20f79d41609a48e": "Blok kodu w czacie",
   "d2163c2201ff8bd5": "Bateria",
   "d2186474e9a34805": "Serwer",
+  "d22ff87215e7cd15": "Rozwiąż wszystkie dyskusje przed scaleniem",
   "d233ff3336e524e0": [["days"], " o ", ["time"]],
   "d239ed7c6e542da6": "Tylko WSL",
   "d24bd290598ff8dc": "To połączenie nie może zmieniać działań projektu.",

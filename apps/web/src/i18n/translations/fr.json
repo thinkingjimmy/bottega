@@ -664,6 +664,7 @@
   "066001599b487d19": ["Copier le message et ouvrir ", ["app"]],
   "0664b4d7aa24962c": "Aperçu du fichier du projet",
   "0674144adf13a38d": "Nom du nouveau dossier",
+  "067782c1b7be5387": "Sous Windows et Linux, prépare le worktree d’un nouveau fil pendant que vous écrivez. Sans envoi, il est supprimé au bout de cinq minutes. Sur Mac, clone les nouveaux worktrees depuis un checkout en cache, supprimé quand vous désactivez cette option.",
   "06789aa1367c6de6": "Lancez Bottega dessus, puis reconnectez-vous pour associer sans code d’appairage.",
   "067beea7d8f6e2c9": "Afficher tous les environnements",
   "06833c1a3d034eac": "Fil source",
@@ -1323,6 +1324,16 @@
   ],
   "0bc98b9d13adf5ff": "Vous pourrez le modifier plus tard dans Fournisseurs d’agents.",
   "0bd010593ad7eac7": "Choisir un modèle",
+  "0bd19baffa9f6418": [
+    "Impossible de réécrire ce guide. Vérifiez le modèle des guides de revue dans",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Applications → Pull requests → Paramètres"
+    },
+    "."
+  ],
   "0bd1b8f50cb4b363": "Mettre une étoile sur GitHub",
   "0be6b2546df12f66": "Arrêter",
   "0be86227fb4a7c00": [["model"], " (indisponible)"],
@@ -4499,7 +4510,6 @@
   "2ba9d34961bf8a86": "Zone de saisie : worktree précédent",
   "2baafdd458681dbe": "Actions Git",
   "2bb797b37ed91130": "Check that the code on the other device matches before allowing it to connect:",
-  "2bc05280f6883a1b": "Sur Mac, clone les nouveaux worktrees depuis une copie en cache dans le dossier Bottega home au lieu d’écrire chaque fichier. Utilise le checkout Git normal quand ce n’est pas possible. La désactivation supprime le cache.",
   "2bc15e77eb0c700f": "Obsolète",
   "2bccae03f036416f": "Simulateur",
   "2bcccc63d8bf9734": "Réinitialiser la reprise des fils après un redémarrage à la valeur par défaut",
@@ -8720,6 +8730,7 @@
     " ? Elle va se fermer et se relancer sur cette machine."
   ],
   "50d83de7f5d5a352": "Le fichier envoyé n’a pas pu être vérifié. Réessayez quand le serveur sera reconnecté.",
+  "50d8a6c06dd7907e": ["Attente de ", ["delay"], " ms avant la nouvelle tentative."],
   "50dad6540af5b344": [
     "Associer la",
     " ",
@@ -13062,6 +13073,7 @@
   ],
   "7824baff79b90504": "Appliqué",
   "782f53e41d8cb118": "Accès complet",
+  "78331b9f7518abcd": "Copilot utilise votre connexion GitHub CLI, vous ne pouvez donc pas vous déconnecter ici. Utilisez « Changer de compte » pour donner à Copilot sa propre connexion.",
   "7833bb766b06f6d4": "Ne plus demander",
   "783b07af89f80cc1": "Aucun fil trouvé",
   "783e616cb0476c17": [
@@ -16605,6 +16617,7 @@
   "9a427e40d22ced70": "Agent pour les appels IA",
   "9a471246c0b75e69": "Sous-agents",
   "9a4b206f464e2a69": "Rechercher dans la page",
+  "9a4d11b95b014f0e": ["Attente de ", ["delay"], " s avant la nouvelle tentative."],
   "9a598edc765bd02b": "Préréglage du projet",
   "9a6aa87fd74563cb": "Polices recommandées",
   "9a7160012020a576": "Mémoire",
@@ -17039,6 +17052,7 @@
     " ne démarre pas. Le réinstaller corrige généralement cela. Bottega vérifie à nouveau ensuite."
   ],
   "9ebfbb25fac124f7": "En attente d’action",
+  "9ec134e05179b9f0": "Impossible de charger la conversation",
   "9ec40be10697b223": "Configuration du worktree…",
   "9ec433045537acfc": "Vérifier à nouveau",
   "9ecd713745bf4623": "Les machines hors ligne ne recevront pas ce paramètre",
@@ -18050,6 +18064,16 @@
   "a7ffe2364a62b508": "Les étapes les plus anciennes de l’historique ont été effacées.",
   "a807787449ddd55c": "Impossible de décoder cette image.",
   "a80be162a9d3b484": "Filtrage du silence",
+  "a80ff29ce5cd47f2": [
+    "Vérifiez le modèle des guides de revue dans",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Applications → Pull requests → Paramètres"
+    },
+    "."
+  ],
   "a815cf9061406c28": "Développer tous les fichiers",
   "a81738c75c1f0847": "Mode diffusion",
   "a8175464e9a87042": "Plus d’options d’approbation",
@@ -20792,7 +20816,6 @@
   "c05ccb338ab7c6a5": "Supprime les worktrees sans commits au-delà de la branche par défaut.",
   "c05d6d0dace18dc4": "Seuls les agents qui travaillent dans ce projet les reçoivent.",
   "c062521c475d6cf9": "Ajouter un environnement",
-  "c064d484f8d88bc7": "Impossible de réécrire ce guide. Vérifiez le modèle des guides de revue dans Applications → Pull requests → Paramètres.",
   "c0669001abafbec7": "Instructions de nettoyage personnalisées",
   "c069c56a37d2e044": "Votre nouveau brouillon a été conservé.",
   "c073826b4a985c97": "Aucune commande correspondante.",
@@ -22699,6 +22722,7 @@
   "d20f79d41609a48e": "Bloc de code de la discussion",
   "d2163c2201ff8bd5": "Batterie",
   "d2186474e9a34805": "Serveur",
+  "d22ff87215e7cd15": "Résolvez toutes les discussions avant de fusionner",
   "d233ff3336e524e0": [["days"], " à ", ["time"]],
   "d239ed7c6e542da6": "WSL uniquement",
   "d24bd290598ff8dc": "Cette connexion ne peut pas modifier les actions du projet.",

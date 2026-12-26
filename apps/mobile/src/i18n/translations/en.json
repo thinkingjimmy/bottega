@@ -374,6 +374,7 @@
   "0660957f179fffed": "Sign in to your Bottega account on your computers and this phone. They connect automatically.",
   "0670e7f30dbecd48": "Awaiting device approval",
   "06714781700eb884": "Viewing terminal output.",
+  "067782c1b7be5387": "On Windows and Linux, prepares a new thread’s worktree while you type. If you don’t send, it’s deleted after five minutes. On a Mac, clones new worktrees from a cached checkout, which is deleted when you turn this off.",
   "06789aa1367c6de6": "Start Bottega there, then reconnect to link without a pairing code.",
   "0678cdfc2a655f4f": [
     ["computer"],
@@ -2640,7 +2641,6 @@
   "2ba0f280f63fb82d": ["Search ", ["provider"], " models"],
   "2bae91275688481b": "Verify & sign in",
   "2bbee45b0e5085ec": "Add to navigation",
-  "2bc05280f6883a1b": "On a Mac, clone new worktrees from a checkout cached in the Bottega home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
   "2bc2042ad0d9099f": "Attached thread unavailable",
   "2bc57a197d6e6d26": "Append instructions to the naming prompt.",
   "2bcda8ab0e9f8ec5": ["Syncing ", ["count"], " computers"],
@@ -2886,6 +2886,7 @@
       }
     ]
   ],
+  "3054a3b9fe618eeb": ["In group ", ["name"]],
   "30591f7cc1362b53": "The page asks for a file.",
   "305dbd9eab931373": "Remove header",
   "306dc7a7b3d1ea18": [["host"], " froze for ", ["seconds"], "s"],
@@ -3404,6 +3405,7 @@
   "38fde2d59c82c5f1": "Merge a pull request",
   "390ef0d79b238cff": "Check linked pull requests",
   "391039d1a7a1a337": "An accessibility call",
+  "3914739e91f90ad4": "Can't sign out",
   "3918c2ea59e63802": ["Can’t reach ", ["computer"]],
   "391e76391af3a049": "Add a tracked repository to this thread",
   "3920d50c4926bb7f": "Tried to unlink pull requests",
@@ -4816,6 +4818,7 @@
   "50b768f427ae0902": ["Compacted. Freed ", ["tokens"], "."],
   "50b9cb99643f1b8c": "Actions may use broader source control permissions than the original environment.",
   "50bf2c8a1914d74d": "No longer registered on this server",
+  "50d8a6c06dd7907e": ["Waiting ", ["delay"], "ms before retry."],
   "50f167ba2a9765f4": "Context handoff",
   "51010804cdb18f40": "Open browser previews and host browser automation.",
   "51086378047a279e": [
@@ -7178,6 +7181,7 @@
   "78258a630e2c20fe": ["Linked from ", ["environment"]],
   "782933c101bfbfda": ["No model installed · Add one using ", ["product"], " on ", ["environment"]],
   "782f53e41d8cb118": "Full access",
+  "78331b9f7518abcd": "Copilot is using your GitHub CLI login, so you can't sign out here. Use Switch account to give Copilot its own login.",
   "783fe8721ae775b4": ["Connection failed. Reason: ", ["error"]],
   "7842a9e016fbdf50": "You’re on the default branch. You can create a new branch when committing.",
   "785d723afe13e35d": "Check for updates",
@@ -9550,6 +9554,7 @@
     ]
   ],
   "9993eae2878cea04": "Compacting context",
+  "99944d312e54b4b7": "Resolve all threads before merging.",
   "999562c318a5feab": [
     [
       "count",
@@ -9638,6 +9643,7 @@
     " ",
     ["version"]
   ],
+  "9a4d11b95b014f0e": ["Waiting ", ["delay"], "s before retry."],
   "9a51a5f0242574c1": "Wake",
   "9a598edc765bd02b": "Project preset",
   "9a5caf3922e3c49e": [

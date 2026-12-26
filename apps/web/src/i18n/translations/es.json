@@ -658,6 +658,7 @@
   "066001599b487d19": ["Copiar el mensaje y abrir ", ["app"]],
   "0664b4d7aa24962c": "Vista previa del archivo del proyecto",
   "0674144adf13a38d": "Nombre de la nueva carpeta",
+  "067782c1b7be5387": "En Windows y Linux, prepara el worktree de un hilo nuevo mientras escribes. Si no envías, se elimina a los cinco minutos. En un Mac, clona los nuevos worktrees desde un checkout en caché, que se elimina al desactivar esta opción.",
   "06789aa1367c6de6": "Inicia Bottega allí y vuelve a conectar para vincular sin un código de emparejamiento.",
   "067beea7d8f6e2c9": "Mostrar todos los entornos",
   "06833c1a3d034eac": "Hilo de origen",
@@ -1312,6 +1313,16 @@
   "0bb9f236205a2fd7": ["No se pudo obtener la prueba de vinculación del entorno: ", ["detail"]],
   "0bc98b9d13adf5ff": "Puedes cambiarlo más tarde en Proveedores de agentes.",
   "0bd010593ad7eac7": "Elige un modelo",
+  "0bd19baffa9f6418": [
+    "No se pudo reescribir la guía. Revisa el modelo de guías de revisión en",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Aplicaciones → Pull requests → Ajustes"
+    },
+    "."
+  ],
   "0bd1b8f50cb4b363": "Dar estrella en GitHub",
   "0be6b2546df12f66": "Detener",
   "0be86227fb4a7c00": [["model"], " (no disponible)"],
@@ -4470,7 +4481,6 @@
   "2ba9d34961bf8a86": "Cuadro de mensaje: worktree anterior",
   "2baafdd458681dbe": "Acciones de Git",
   "2bb797b37ed91130": "Check that the code on the other device matches before allowing it to connect:",
-  "2bc05280f6883a1b": "En un Mac, clona los nuevos worktrees desde un checkout en caché en la carpeta de inicio de Bottega en lugar de escribir cada archivo. Usa el checkout normal de Git cuando no puede. Al desactivarlo se elimina la caché.",
   "2bc15e77eb0c700f": "Desactualizada",
   "2bccae03f036416f": "Simulador",
   "2bcccc63d8bf9734": "Restablecer continuar hilos tras reiniciar al valor predeterminado",
@@ -8661,6 +8671,7 @@
     "? Se cerrará y se volverá a abrir en esa máquina."
   ],
   "50d83de7f5d5a352": "No se pudo verificar el archivo subido. Vuelve a intentarlo cuando el servidor se reconecte.",
+  "50d8a6c06dd7907e": ["Esperando ", ["delay"], " ms antes de reintentar."],
   "50dad6540af5b344": [
     "Vincular la",
     " ",
@@ -12993,6 +13004,7 @@
   ],
   "7824baff79b90504": "Aplicada",
   "782f53e41d8cb118": "Acceso completo",
+  "78331b9f7518abcd": "Copilot usa tu sesión de GitHub CLI, así que no puedes cerrarla aquí. Usa «Cambiar de cuenta» para que Copilot tenga su propia sesión.",
   "7833bb766b06f6d4": "No volver a preguntar",
   "783b07af89f80cc1": "No se encontraron hilos",
   "783e616cb0476c17": [
@@ -16518,6 +16530,7 @@
   "9a427e40d22ced70": "Agente para llamadas de IA",
   "9a471246c0b75e69": "Subagentes",
   "9a4b206f464e2a69": "Buscar en la página",
+  "9a4d11b95b014f0e": ["Esperando ", ["delay"], " s antes de reintentar."],
   "9a598edc765bd02b": "Ajuste del proyecto",
   "9a6aa87fd74563cb": "Fuentes recomendadas",
   "9a7160012020a576": "Memoria",
@@ -16956,6 +16969,7 @@
     " no se puede iniciar. Reinstalarlo suele solucionarlo. Bottega vuelve a comprobar al terminar."
   ],
   "9ebfbb25fac124f7": "Esperando una acción",
+  "9ec134e05179b9f0": "No se pudo cargar la conversación",
   "9ec40be10697b223": "Configurando el worktree…",
   "9ec433045537acfc": "Volver a comprobar",
   "9ecd713745bf4623": "Las máquinas sin conexión no recibirán este ajuste",
@@ -17959,6 +17973,16 @@
   "a7ffe2364a62b508": "Se borraron los pasos anteriores del historial.",
   "a807787449ddd55c": "No se pudo decodificar esta imagen.",
   "a80be162a9d3b484": "Filtrado de silencios",
+  "a80ff29ce5cd47f2": [
+    "Revisa el modelo de guías de revisión en",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Aplicaciones → Pull requests → Ajustes"
+    },
+    "."
+  ],
   "a815cf9061406c28": "Expandir todos los archivos",
   "a81738c75c1f0847": "Modo de transmisión",
   "a8175464e9a87042": "Más opciones de aprobación",
@@ -20685,7 +20709,6 @@
   "c05ccb338ab7c6a5": "Quita los worktrees sin commits más allá de la rama predeterminada.",
   "c05d6d0dace18dc4": "Solo los agentes que trabajan en este proyecto los reciben.",
   "c062521c475d6cf9": "Añadir entorno",
-  "c064d484f8d88bc7": "No se pudo reescribir la guía. Revisa el modelo de guías de revisión en Aplicaciones → Pull requests → Ajustes.",
   "c0669001abafbec7": "Instrucciones de limpieza personalizadas",
   "c069c56a37d2e044": "Se conservó tu borrador nuevo.",
   "c073826b4a985c97": "Ningún comando coincide.",
@@ -22582,6 +22605,7 @@
   "d20f79d41609a48e": "Bloque de código del chat",
   "d2163c2201ff8bd5": "Batería",
   "d2186474e9a34805": "Servidor",
+  "d22ff87215e7cd15": "Resuelve todas las conversaciones antes de fusionar",
   "d233ff3336e524e0": [["days"], " a las ", ["time"]],
   "d239ed7c6e542da6": "Solo WSL",
   "d24bd290598ff8dc": "Esta conexión no puede cambiar las acciones del proyecto.",

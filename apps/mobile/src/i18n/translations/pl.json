@@ -388,6 +388,7 @@
   "0660957f179fffed": "Sign in to your Bottega account on your computers and this phone. They connect automatically.",
   "0670e7f30dbecd48": "Oczekiwanie na zatwierdzenie urządzenia",
   "06714781700eb884": "Wyświetlanie wyjścia terminala.",
+  "067782c1b7be5387": "W systemach Windows i Linux przygotowuje worktree nowego wątku podczas pisania. Jeśli nie wyślesz wiadomości, zostanie usunięty po pięciu minutach. Na Macu klonuje nowe worktree z checkoutu w pamięci podręcznej, usuwanego po wyłączeniu tej opcji.",
   "06789aa1367c6de6": "Uruchom tam Bottega, a następnie połącz się ponownie, aby połączyć bez kodu parowania.",
   "0678cdfc2a655f4f": [
     ["computer"],
@@ -2770,7 +2771,6 @@
   "2ba0f280f63fb82d": ["Szukaj modeli ", ["provider"]],
   "2bae91275688481b": "Zweryfikuj i zaloguj",
   "2bbee45b0e5085ec": "Add to navigation",
-  "2bc05280f6883a1b": "Na Macu klonuj nowe worktree z checkoutu zapisanego w pamięci podręcznej w folderze domowym T3 zamiast zapisywać każdy plik. Używa normalnego checkoutu Gita, gdy się nie da. Wyłączenie usuwa pamięć podręczną.",
   "2bc2042ad0d9099f": "Dołączony wątek niedostępny",
   "2bc57a197d6e6d26": "Dołącz instrukcje do prompta nazewnictwa.",
   "2bcda8ab0e9f8ec5": ["Synchronizowanie ", ["count"], " komputerów"],
@@ -3030,6 +3030,7 @@
       }
     ]
   ],
+  "3054a3b9fe618eeb": ["W grupie ", ["name"]],
   "30591f7cc1362b53": "Strona prosi o plik.",
   "305dbd9eab931373": "Usuń nagłówek",
   "306dc7a7b3d1ea18": [["host"], " zawiśł na ", ["seconds"], " s"],
@@ -3586,6 +3587,7 @@
   "38fde2d59c82c5f1": "Scal pull requesta",
   "390ef0d79b238cff": "Sprawdź podłączone pull requesty",
   "391039d1a7a1a337": "Decyzja dotycząca dostępności",
+  "3914739e91f90ad4": "Nie można się wylogować",
   "3918c2ea59e63802": ["Nie można połączyć się z ", ["computer"]],
   "391e76391af3a049": "Dodaj śledzone repozytorium do tego wątku",
   "3920d50c4926bb7f": "Próbowano odpiąć pull requesty",
@@ -5093,6 +5095,7 @@
   "50b768f427ae0902": ["Skompaktowano. Zwolniono ", ["tokens"], "."],
   "50b9cb99643f1b8c": "Akcje mogą używać szerszych uprawnień kontroli wersji niż środowisko źródłowe.",
   "50bf2c8a1914d74d": "Nie jest już zarejestrowany na tym serwerze",
+  "50d8a6c06dd7907e": ["Oczekiwanie ", ["delay"], "ms przed ponowieniem."],
   "50f167ba2a9765f4": "Przekazanie kontekstu",
   "51010804cdb18f40": "Otwieranie podglądów przeglądarki i hostowanie automatyzacji przeglądarki.",
   "51086378047a279e": [
@@ -7660,6 +7663,7 @@
     ["environment"]
   ],
   "782f53e41d8cb118": "Pełny dostęp",
+  "78331b9f7518abcd": "Copilot korzysta z Twojego logowania w GitHub CLI, więc nie możesz się tutaj wylogować. Użyj opcji „Zmień konto”, aby Copilot miał własne logowanie.",
   "783fe8721ae775b4": ["Połączenie nie powiodło się. Powód: ", ["error"]],
   "7842a9e016fbdf50": "Jesteś na domyślnej gałęzi. Możesz utworzyć nową gałąź przy commitowaniu.",
   "785d723afe13e35d": "Sprawdź aktualizacje",
@@ -10303,6 +10307,7 @@
     ]
   ],
   "9993eae2878cea04": "Kompaktowanie kontekstu",
+  "99944d312e54b4b7": "Rozwiąż wszystkie dyskusje przed scaleniem.",
   "999562c318a5feab": [
     [
       "count",
@@ -10393,6 +10398,7 @@
     " ",
     ["version"]
   ],
+  "9a4d11b95b014f0e": ["Oczekiwanie ", ["delay"], "s przed ponowieniem."],
   "9a51a5f0242574c1": "Obudź",
   "9a598edc765bd02b": "Ustawienie projektu",
   "9a5caf3922e3c49e": [

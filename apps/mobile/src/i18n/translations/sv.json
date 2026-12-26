@@ -377,6 +377,7 @@
   "0660957f179fffed": "Sign in to your Bottega account on your computers and this phone. They connect automatically.",
   "0670e7f30dbecd48": "Väntar på godkännande av enheten",
   "06714781700eb884": "Visar terminalutdata.",
+  "067782c1b7be5387": "På Windows och Linux förbereds en ny tråds worktree medan du skriver. Om du inte skickar raderas den efter fem minuter. På en Mac klonas nya worktrees från en cachad utcheckning, som raderas när du stänger av detta.",
   "06789aa1367c6de6": "Starta Bottega där och återanslut sedan för att länka utan parkopplingskod.",
   "0678cdfc2a655f4f": [
     ["computer"],
@@ -2661,7 +2662,6 @@
   "2ba0f280f63fb82d": ["Sök ", ["provider"], "-modeller"],
   "2bae91275688481b": "Verifiera och logga in",
   "2bbee45b0e5085ec": "Lägg till i navigeringen",
-  "2bc05280f6883a1b": "På en Mac klonas nya worktrees från en utcheckning som cachas i Bottega-hemmappen i stället för att varje fil skrivs. Använder Gits vanliga utcheckning när det inte går. Om du stänger av det tas cachen bort.",
   "2bc2042ad0d9099f": "Den bifogade tråden är inte tillgänglig",
   "2bc57a197d6e6d26": "Lägg till instruktioner i namngivningsprompten.",
   "2bcda8ab0e9f8ec5": ["Synkroniserar ", ["count"], " datorer"],
@@ -2908,6 +2908,7 @@
       }
     ]
   ],
+  "3054a3b9fe618eeb": ["I gruppen ", ["name"]],
   "30591f7cc1362b53": "Sidan ber om en fil.",
   "305dbd9eab931373": "Ta bort header",
   "306dc7a7b3d1ea18": [["host"], " frös i ", ["seconds"], " s"],
@@ -3425,6 +3426,7 @@
   "38fde2d59c82c5f1": "Merga en pull request",
   "390ef0d79b238cff": "Kontrollera länkade pull requests",
   "391039d1a7a1a337": "Ett tillgänglighetsbeslut",
+  "3914739e91f90ad4": "Det går inte att logga ut",
   "3918c2ea59e63802": ["Det gick inte att nå ", ["computer"]],
   "391e76391af3a049": "Lägg till ett spårat repo i den här tråden",
   "3920d50c4926bb7f": "Försökte ta bort länkar till pull requests",
@@ -4841,6 +4843,7 @@
   "50b768f427ae0902": ["Komprimerat. ", ["tokens"], " frigjordes."],
   "50b9cb99643f1b8c": "Åtgärder kan använda bredare behörigheter för versionshantering än den ursprungliga miljön.",
   "50bf2c8a1914d74d": "Inte längre registrerat på den här servern",
+  "50d8a6c06dd7907e": ["Väntar ", ["delay"], " ms före nytt försök."],
   "50f167ba2a9765f4": "Kontextöverlämning",
   "51010804cdb18f40": "Öppna förhandsvisningar i webbläsaren och vara värd för webbläsarautomatisering.",
   "51086378047a279e": [
@@ -7213,6 +7216,7 @@
     ["environment"]
   ],
   "782f53e41d8cb118": "Full åtkomst",
+  "78331b9f7518abcd": "Copilot använder din inloggning i GitHub CLI, så du kan inte logga ut här. Använd ”Byt konto” för att ge Copilot en egen inloggning.",
   "783fe8721ae775b4": ["Anslutningen misslyckades. Orsak: ", ["error"]],
   "7842a9e016fbdf50": "Du är på standardgrenen. Du kan skapa en ny gren när du committar.",
   "785d723afe13e35d": "Sök efter uppdateringar",
@@ -9595,6 +9599,7 @@
     ]
   ],
   "9993eae2878cea04": "Komprimerar kontext",
+  "99944d312e54b4b7": "Lös alla diskussioner innan du mergar.",
   "999562c318a5feab": [
     [
       "count",
@@ -9683,6 +9688,7 @@
     " ",
     ["version"]
   ],
+  "9a4d11b95b014f0e": ["Väntar ", ["delay"], " s före nytt försök."],
   "9a51a5f0242574c1": "Väck",
   "9a598edc765bd02b": "Projektförval",
   "9a5caf3922e3c49e": [

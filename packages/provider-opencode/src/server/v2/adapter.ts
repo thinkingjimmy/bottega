@@ -219,7 +219,7 @@ interface ActiveTurn {
   interruptAttempts: number;
   interruptConfirmed: boolean;
   unsent: boolean;
-  /** T3's own prompt. Messages delivered before it make the turn start earlier in history. */
+  /** Bottega's own prompt. Messages delivered before it make the turn start earlier in history. */
   promptId: string | undefined;
   /** Neither the prompt nor an earlier message of this turn is known to be in history yet. */
   awaitingFirstMessage: boolean;
@@ -5814,7 +5814,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
       }
     });
 
-    /** Adds T3's own server and reconnects it if OpenCode left it failed. True once connected. */
+    /** Adds Bottega's own server and reconnects it if OpenCode left it failed. True once connected. */
     const startT3Mcp = Effect.fnUntraced(function* (
       mcp: NonNullable<ThreadState["mcp"]>,
       endpoint: string,
@@ -5833,7 +5833,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
         }
       });
       let settle = mcp.connected === undefined;
-      // Idle Location eviction drops runtime MCP servers without clearing T3's cache.
+      // Idle Location eviction drops runtime MCP servers without clearing Bottega's cache.
       // Re-adding an unchanged config keeps its existing connection, or its failure.
       yield* client.mcp.add({
         ...target,

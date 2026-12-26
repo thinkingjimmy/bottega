@@ -377,6 +377,7 @@
   "0660957f179fffed": "Sign in to your Bottega account on your computers and this phone. They connect automatically.",
   "0670e7f30dbecd48": "Warte auf Gerätegenehmigung",
   "06714781700eb884": "Terminal-Ausgabe wird angezeigt.",
+  "067782c1b7be5387": "Bereitet unter Windows und Linux den Worktree eines neuen Threads vor, während du tippst. Wenn du nicht sendest, wird er nach fünf Minuten gelöscht. Auf einem Mac werden neue Worktrees aus einem zwischengespeicherten Checkout geklont, der beim Deaktivieren gelöscht wird.",
   "06789aa1367c6de6": "Starte Bottega dort und verbinde dich neu, um ohne Kopplungscode zu verknüpfen.",
   "0678cdfc2a655f4f": [
     "Auf ",
@@ -2680,7 +2681,6 @@
   "2ba0f280f63fb82d": [["provider"], "-Modelle suchen"],
   "2bae91275688481b": "Bestätigen & anmelden",
   "2bbee45b0e5085ec": "Zur Navigation hinzufügen",
-  "2bc05280f6883a1b": "Auf einem Mac neue Worktrees aus einem im Bottega-Home-Ordner zwischengespeicherten Checkout klonen, statt jede Datei zu schreiben. Verwendet den normalen Git-Checkout, wenn das nicht geht. Beim Ausschalten wird der Cache gelöscht.",
   "2bc2042ad0d9099f": "Angehängter Thread nicht verfügbar",
   "2bc57a197d6e6d26": "Anweisungen an den Prompt für die Namensgebung anhängen.",
   "2bcda8ab0e9f8ec5": [["count"], " Computer werden synchronisiert"],
@@ -2927,6 +2927,7 @@
       }
     ]
   ],
+  "3054a3b9fe618eeb": ["In Gruppe ", ["name"]],
   "30591f7cc1362b53": "Die Seite fordert eine Datei an.",
   "305dbd9eab931373": "Header entfernen",
   "306dc7a7b3d1ea18": [["host"], " war ", ["seconds"], " s lang eingefroren"],
@@ -3452,6 +3453,7 @@
   "38fde2d59c82c5f1": "Pull Request mergen",
   "390ef0d79b238cff": "Verknüpfte Pull Requests prüfen",
   "391039d1a7a1a337": "Eine Barrierefreiheitsentscheidung",
+  "3914739e91f90ad4": "Abmelden nicht möglich",
   "3918c2ea59e63802": [["computer"], " ist nicht erreichbar"],
   "391e76391af3a049": "Ein verfolgtes Repository zu diesem Thread hinzufügen",
   "3920d50c4926bb7f": "Versucht, Pull Requests zu trennen",
@@ -4905,6 +4907,7 @@
   "50b768f427ae0902": ["Komprimiert. ", ["tokens"], " frei geworden."],
   "50b9cb99643f1b8c": "Aktionen können weitergehende Versionskontrollberechtigungen nutzen als die ursprüngliche Umgebung.",
   "50bf2c8a1914d74d": "Auf diesem Server nicht mehr registriert",
+  "50d8a6c06dd7907e": ["Wartet ", ["delay"], " ms vor dem nächsten Versuch."],
   "50f167ba2a9765f4": "Kontextübergabe",
   "51010804cdb18f40": "Browservorschauen öffnen und die Browserautomatisierung des Hosts nutzen.",
   "51086378047a279e": [
@@ -7301,6 +7304,7 @@
     " hinzu"
   ],
   "782f53e41d8cb118": "Vollzugriff",
+  "78331b9f7518abcd": "Copilot nutzt deine GitHub-CLI-Anmeldung, daher kannst du dich hier nicht abmelden. Wähle „Konto wechseln“, um Copilot eine eigene Anmeldung zu geben.",
   "783fe8721ae775b4": ["Verbindung fehlgeschlagen. Grund: ", ["error"]],
   "7842a9e016fbdf50": "Du bist auf dem Standard-Branch. Du kannst beim Committen einen neuen Branch erstellen.",
   "785d723afe13e35d": "Nach Updates suchen",
@@ -9675,6 +9679,7 @@
     ]
   ],
   "9993eae2878cea04": "Kontext wird komprimiert",
+  "99944d312e54b4b7": "Löse alle Diskussionen vor dem Mergen.",
   "999562c318a5feab": [
     [
       "count",
@@ -9763,6 +9768,7 @@
     " ",
     ["version"]
   ],
+  "9a4d11b95b014f0e": ["Wartet ", ["delay"], " s vor dem nächsten Versuch."],
   "9a51a5f0242574c1": "Aufwecken",
   "9a598edc765bd02b": "Projektvorgabe",
   "9a5caf3922e3c49e": [

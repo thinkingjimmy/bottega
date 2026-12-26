@@ -665,6 +665,7 @@
   "066001599b487d19": ["Nachricht kopieren und ", ["app"], " öffnen"],
   "0664b4d7aa24962c": "Projektdatei-Vorschau",
   "0674144adf13a38d": "Name des neuen Ordners",
+  "067782c1b7be5387": "Bereitet unter Windows und Linux den Worktree eines neuen Threads vor, während du tippst. Wenn du nicht sendest, wird er nach fünf Minuten gelöscht. Auf einem Mac werden neue Worktrees aus einem zwischengespeicherten Checkout geklont, der beim Deaktivieren gelöscht wird.",
   "06789aa1367c6de6": "Starte Bottega dort und verbinde dich neu, um ohne Kopplungscode zu verknüpfen.",
   "067beea7d8f6e2c9": "Alle Umgebungen anzeigen",
   "06833c1a3d034eac": "Quell-Thread",
@@ -1315,6 +1316,16 @@
   ],
   "0bc98b9d13adf5ff": "Du kannst das später unter Agent-Anbieter ändern.",
   "0bd010593ad7eac7": "Modell wählen",
+  "0bd19baffa9f6418": [
+    "Dieser Leitfaden konnte nicht neu geschrieben werden. Prüfe das Modell für Review-Leitfäden unter",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Apps → Pull Requests → Einstellungen"
+    },
+    "."
+  ],
   "0bd1b8f50cb4b363": "Stern auf GitHub",
   "0be6b2546df12f66": "Stoppen",
   "0be86227fb4a7c00": [["model"], " (nicht verfügbar)"],
@@ -4486,7 +4497,6 @@
   "2ba9d34961bf8a86": "Eingabefeld: Vorheriger Worktree",
   "2baafdd458681dbe": "Git-Aktionen",
   "2bb797b37ed91130": "Check that the code on the other device matches before allowing it to connect:",
-  "2bc05280f6883a1b": "Auf einem Mac neue Worktrees aus einem im Bottega-Home-Ordner zwischengespeicherten Checkout klonen, statt jede Datei zu schreiben. Verwendet den normalen Git-Checkout, wenn das nicht geht. Beim Ausschalten wird der Cache gelöscht.",
   "2bc15e77eb0c700f": "Veraltet",
   "2bccae03f036416f": "Simulator",
   "2bcccc63d8bf9734": "Threads nach Neustarts fortsetzen auf Standard zurücksetzen",
@@ -8705,6 +8715,7 @@
     " läuft? Sie wird auf diesem Rechner geschlossen und neu gestartet."
   ],
   "50d83de7f5d5a352": "Hochgeladene Datei konnte nicht überprüft werden. Versuche es erneut, wenn der Server wieder verbunden ist.",
+  "50d8a6c06dd7907e": ["Wartet ", ["delay"], " ms vor dem nächsten Versuch."],
   "50dad6540af5b344": [
     {
       "d": {
@@ -13035,6 +13046,7 @@
   ],
   "7824baff79b90504": "Angewendet",
   "782f53e41d8cb118": "Vollzugriff",
+  "78331b9f7518abcd": "Copilot nutzt deine GitHub-CLI-Anmeldung, daher kannst du dich hier nicht abmelden. Wähle „Konto wechseln“, um Copilot eine eigene Anmeldung zu geben.",
   "7833bb766b06f6d4": "Nicht mehr fragen",
   "783b07af89f80cc1": "Keine Threads gefunden",
   "783e616cb0476c17": [
@@ -16561,6 +16573,7 @@
   "9a427e40d22ced70": "Agent für KI-Aufrufe",
   "9a471246c0b75e69": "Subagenten",
   "9a4b206f464e2a69": "Auf der Seite suchen",
+  "9a4d11b95b014f0e": ["Wartet ", ["delay"], " s vor dem nächsten Versuch."],
   "9a598edc765bd02b": "Projektvorgabe",
   "9a6aa87fd74563cb": "Empfohlene Schriften",
   "9a7160012020a576": "Arbeitsspeicher",
@@ -17002,6 +17015,7 @@
     " startet nicht. Eine Neuinstallation behebt das meistens. Danach prüft Bottega erneut."
   ],
   "9ebfbb25fac124f7": "Wartet auf Aktion",
+  "9ec134e05179b9f0": "Unterhaltung konnte nicht geladen werden",
   "9ec40be10697b223": "Worktree wird eingerichtet…",
   "9ec433045537acfc": "Erneut prüfen",
   "9ecd713745bf4623": "Offline-Rechner erhalten diese Einstellung nicht",
@@ -18003,6 +18017,16 @@
   "a7ffe2364a62b508": "Frühere Schritte wurden aus dem Verlauf entfernt.",
   "a807787449ddd55c": "Dieses Bild konnte nicht decodiert werden.",
   "a80be162a9d3b484": "Stillefilter",
+  "a80ff29ce5cd47f2": [
+    "Prüfe das Modell für Review-Leitfäden unter",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Apps → Pull Requests → Einstellungen"
+    },
+    "."
+  ],
   "a815cf9061406c28": "Alle Dateien ausklappen",
   "a81738c75c1f0847": "Übertragungsmodus",
   "a8175464e9a87042": "Weitere Genehmigungsoptionen",
@@ -20747,7 +20771,6 @@
   "c05ccb338ab7c6a5": "Worktrees ohne Commits über den Standard-Branch hinaus entfernen.",
   "c05d6d0dace18dc4": "Nur Agenten, die in diesem Projekt arbeiten, erhalten diese.",
   "c062521c475d6cf9": "Umgebung hinzufügen",
-  "c064d484f8d88bc7": "Dieser Leitfaden konnte nicht neu geschrieben werden. Prüfe das Modell für Review-Leitfäden unter Apps → Pull Requests → Einstellungen.",
   "c0669001abafbec7": "Eigene Bereinigungsanweisungen",
   "c069c56a37d2e044": "Dein neuer Entwurf wurde behalten.",
   "c073826b4a985c97": "Kein passender Befehl.",
@@ -22645,6 +22668,7 @@
   "d20f79d41609a48e": "Codeblock im Chat",
   "d2163c2201ff8bd5": "Akku",
   "d2186474e9a34805": "Server",
+  "d22ff87215e7cd15": "Löse alle Diskussionen vor dem Mergen",
   "d233ff3336e524e0": [["days"], " um ", ["time"]],
   "d239ed7c6e542da6": "Nur WSL",
   "d24bd290598ff8dc": "Diese Verbindung kann keine Projektaktionen ändern.",

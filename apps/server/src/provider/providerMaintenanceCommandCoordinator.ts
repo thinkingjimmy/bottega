@@ -65,7 +65,7 @@ const warnMachineLockUnusable = (lockKey: string, error: MachineLockError) =>
     cause: String(error.cause),
   });
 
-// Other T3 servers on this machine can run the same installation's updater; one replacing its own
+// Other Bottega servers on this machine can run the same installation's updater; one replacing its own
 // files makes the other's spawn or capability check fail. Without a usable lock directory, run anyway.
 const withMachineLock = <A, E, R>(
   lockKey: string,

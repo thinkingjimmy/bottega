@@ -655,6 +655,7 @@
   "066001599b487d19": ["Kopiera meddelandet och öppna ", ["app"]],
   "0664b4d7aa24962c": "Förhandsgranskning av projektfil",
   "0674144adf13a38d": "Nytt mappnamn",
+  "067782c1b7be5387": "På Windows och Linux förbereds en ny tråds worktree medan du skriver. Om du inte skickar raderas den efter fem minuter. På en Mac klonas nya worktrees från en cachad utcheckning, som raderas när du stänger av detta.",
   "06789aa1367c6de6": "Starta Bottega där och återanslut sedan för att länka utan parkopplingskod.",
   "067beea7d8f6e2c9": "Visa alla miljöer",
   "06833c1a3d034eac": "Källtråd",
@@ -1299,6 +1300,16 @@
   "0bb9f236205a2fd7": ["Kunde inte hämta miljöns länkbevis: ", ["detail"]],
   "0bc98b9d13adf5ff": "Du kan ändra detta senare under Agentleverantörer.",
   "0bd010593ad7eac7": "Välj en modell",
+  "0bd19baffa9f6418": [
+    "Det gick inte att skriva om guiden. Kontrollera modellen för granskningsguider i",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Appar → Pull requests → Inställningar"
+    },
+    "."
+  ],
   "0bd1b8f50cb4b363": "Stjärnmärk på GitHub",
   "0be6b2546df12f66": "Stoppa",
   "0be86227fb4a7c00": [["model"], " (inte tillgänglig)"],
@@ -4455,7 +4466,6 @@
   "2ba9d34961bf8a86": "Inmatningsfält: föregående worktree",
   "2baafdd458681dbe": "Git-åtgärder",
   "2bb797b37ed91130": "Check that the code on the other device matches before allowing it to connect:",
-  "2bc05280f6883a1b": "På en Mac klonas nya worktrees från en utcheckning som cachas i Bottega-hemmappen i stället för att varje fil skrivs. Använder Gits vanliga utcheckning när det inte går. Om du stänger av det tas cachen bort.",
   "2bc15e77eb0c700f": "Inaktuell",
   "2bccae03f036416f": "Simulator",
   "2bcccc63d8bf9734": "Återställ fortsätt trådar efter omstarter till standard",
@@ -8607,6 +8617,7 @@
     "? Den stängs och startas om på den datorn."
   ],
   "50d83de7f5d5a352": "Den uppladdade filen kunde inte verifieras. Försök igen när servern återansluter.",
+  "50d8a6c06dd7907e": ["Väntar ", ["delay"], " ms före nytt försök."],
   "50dad6540af5b344": [
     "Länka",
     " ",
@@ -12900,6 +12911,7 @@
   ],
   "7824baff79b90504": "Tillämpad",
   "782f53e41d8cb118": "Full åtkomst",
+  "78331b9f7518abcd": "Copilot använder din inloggning i GitHub CLI, så du kan inte logga ut här. Använd ”Byt konto” för att ge Copilot en egen inloggning.",
   "7833bb766b06f6d4": "Fråga inte igen",
   "783b07af89f80cc1": "Inga trådar hittades",
   "783e616cb0476c17": [
@@ -16392,6 +16404,7 @@
   "9a427e40d22ced70": "Agent för AI-anrop",
   "9a471246c0b75e69": "Subagenter",
   "9a4b206f464e2a69": "Sök på sidan",
+  "9a4d11b95b014f0e": ["Väntar ", ["delay"], " s före nytt försök."],
   "9a598edc765bd02b": "Projektförval",
   "9a6aa87fd74563cb": "Rekommenderade teckensnitt",
   "9a7160012020a576": "Minne",
@@ -16834,6 +16847,7 @@
     " kan inte starta. Att installera om brukar lösa det. Bottega kontrollerar igen när det är klart."
   ],
   "9ebfbb25fac124f7": "Väntar på åtgärd",
+  "9ec134e05179b9f0": "Kunde inte läsa in konversationen",
   "9ec40be10697b223": "Konfigurerar worktree…",
   "9ec433045537acfc": "Kontrollera igen",
   "9ecd713745bf4623": "Datorer som är offline får inte den här inställningen",
@@ -17828,6 +17842,16 @@
   "a7ffe2364a62b508": "Äldre steg togs bort från ångringshistoriken.",
   "a807787449ddd55c": "Kunde inte avkoda den här bilden.",
   "a80be162a9d3b484": "Tystnadsfiltrering",
+  "a80ff29ce5cd47f2": [
+    "Kontrollera modellen för granskningsguider i",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Appar → Pull requests → Inställningar"
+    },
+    "."
+  ],
   "a815cf9061406c28": "Fäll ut alla filer",
   "a81738c75c1f0847": "Sändningsläge",
   "a8175464e9a87042": "Fler godkännandealternativ",
@@ -20529,7 +20553,6 @@
   "c05ccb338ab7c6a5": "Ta bort worktrees utan commits utöver standardgrenen.",
   "c05d6d0dace18dc4": "Bara agenter som arbetar i det här projektet får dem.",
   "c062521c475d6cf9": "Lägg till miljö",
-  "c064d484f8d88bc7": "Det gick inte att skriva om guiden. Kontrollera modellen för granskningsguider i Appar → Pull requests → Inställningar.",
   "c0669001abafbec7": "Anpassade instruktioner för rensning",
   "c069c56a37d2e044": "Ditt nya utkast behölls.",
   "c073826b4a985c97": "Inget matchande kommando.",
@@ -22421,6 +22444,7 @@
   "d20f79d41609a48e": "Kodblock i chatten",
   "d2163c2201ff8bd5": "Batteri",
   "d2186474e9a34805": "Server",
+  "d22ff87215e7cd15": "Lös alla diskussioner innan du mergar",
   "d233ff3336e524e0": [["days"], " kl. ", ["time"]],
   "d239ed7c6e542da6": "Endast WSL",
   "d24bd290598ff8dc": "Den här anslutningen kan inte ändra projektåtgärder.",

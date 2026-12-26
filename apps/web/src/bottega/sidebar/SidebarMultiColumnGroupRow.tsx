@@ -43,10 +43,10 @@ import { useSidebarGroupDropSlot } from "../panel/ThreadGroupDragPreview";
 import { ThreadGroupIcon } from "~/components/ProjectFavicon";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import {
-  resolveThreadLastVisitedAt,
   threadGroupDestinations,
   type ThreadGroupDestination,
-} from "~/components/Sidebar.logic";
+} from "@t3tools/client-runtime/state/thread-groups";
+import { resolveThreadLastVisitedAt } from "~/components/Sidebar.logic";
 import {
   resolveSnoozePresets,
   snoozeWakeLabel,

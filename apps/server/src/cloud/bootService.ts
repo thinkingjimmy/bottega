@@ -88,7 +88,7 @@ const resolveBootServiceLogPath = Effect.fn("cloud.boot_service.resolve_log_path
   const path = yield* Path.Path;
   const homeDir = yield* launchdHomeDir;
   if (homeDir === "") return path.join(logsDir, BOOT_SERVICE_LOG_FILE);
-  // launchd opens these before t3 runs and may lack access to an external T3 home.
+  // launchd opens these before t3 runs and may lack access to an external Bottega home.
   return path.join(homeDir, "Library", "Logs", "T3Code", BOOT_SERVICE_LOG_FILE);
 });
 
@@ -103,7 +103,7 @@ const legacyBootServiceLogPathOf = (
   if (unitPath === undefined || path.basename(unitPath) !== BOOT_SERVICE_LOG_FILE) {
     return Effect.undefined;
   }
-  // The unit may name a linked T3 home by its other path.
+  // The unit may name a linked Bottega home by its other path.
   const canonicalPath = (dir: string) =>
     fs.realPath(dir).pipe(Effect.orElseSucceed(() => path.resolve(dir)));
   return Effect.zipWith(
@@ -393,7 +393,7 @@ const scheduledTaskPath = (path: Path.Path, localAppData: string) =>
 const launchdPlistPath = (path: Path.Path, homeDir: string) =>
   path.join(homeDir, "Library", "LaunchAgents", BOOT_SERVICE_PLIST_FILE);
 
-/** A launch agent installed before logs moved to Library appends to the T3 home until repaired. */
+/** A launch agent installed before logs moved to Library appends to the Bottega home until repaired. */
 export const installedBootServiceLogPath = Effect.fn("cloud.boot_service.installed_log_path")(
   function* (logsDir: string) {
     const fs = yield* FileSystem.FileSystem;

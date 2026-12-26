@@ -24,8 +24,8 @@ import { useState } from "react";
 
 // bottega: One picker for notes and plain snoozes.
 import { SnoozeMenuItems } from "~/bottega/snooze/SnoozeMenuItems";
+import type { ThreadGroupDestination } from "@t3tools/client-runtime/state/thread-groups";
 import { ThreadGroupIcon } from "~/components/ProjectFavicon";
-import type { ThreadGroupDestination } from "~/components/Sidebar.logic";
 import { resolveSnoozePresets, type SnoozePreset } from "~/components/Sidebar.snooze";
 import {
   Menu,

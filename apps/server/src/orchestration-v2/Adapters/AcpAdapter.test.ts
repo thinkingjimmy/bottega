@@ -818,7 +818,7 @@ describe("AcpAdapter", () => {
       assert.deepEqual(promptTexts.slice(3), ["continue"], "a turn resumes only once");
       assert.deepEqual(turnStarts, [undefined, watchedChecks[0], undefined, watchedChecks[2]]);
 
-      // A blank reply keeps the runtime, and may follow a T3 tool that worked.
+      // A blank reply keeps the runtime, and may follow a Bottega tool that worked.
       blankReply = { blankReply: true };
       yield* acp.thread.turn("turn 3");
       const spawned = acp.spawnCount();
@@ -829,9 +829,9 @@ describe("AcpAdapter", () => {
         const sent = promptTexts.length;
         toolUpdates = [
           u.tcu(`t3-${toolStatus}`, {
-            title: "Run mcp_t3-code_watch_pull_request",
+            title: "Run mcp_bottega_watch_pull_request",
             status: toolStatus,
-            rawInput: { ServerName: "t3-code", ToolName: "watch_pull_request" },
+            rawInput: { ServerName: "bottega", ToolName: "watch_pull_request" },
           }),
         ];
         assert.equal((yield* acp.thread.turn(`${toolStatus} tool`)).terminal.status, status);

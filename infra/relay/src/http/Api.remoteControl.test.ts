@@ -96,6 +96,7 @@ describe("tunnel recovery racing a remote control turn-off", () => {
             environmentId: input.environmentId,
             environmentPublicKey: input.environmentPublicKey,
             origin: ORIGIN,
+            dnsMissing: false,
           }),
         ),
       );

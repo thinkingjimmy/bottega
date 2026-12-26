@@ -6,11 +6,11 @@
  */
 
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import type { ThreadGroupDestination } from "@t3tools/client-runtime/state/thread-groups";
 import type { ScopedProjectRef, ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 
-import type { ThreadGroupDestination } from "~/components/Sidebar.logic";
 import type { SnoozeChoice } from "~/components/customSnoozeDialogStore";
 
 export type MultiColumnGroupChipBucket = "attention" | "working" | "other";

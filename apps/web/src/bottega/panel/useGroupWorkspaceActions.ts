@@ -17,6 +17,7 @@ import type {
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
+import { threadGroupDestinations } from "@t3tools/client-runtime/state/thread-groups";
 import { AuthOrchestrationOperateScope, AuthTerminalOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedProjectRef, ScopedThreadRef } from "@t3tools/contracts/environment";
@@ -24,7 +25,7 @@ import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useGT, useMessages } from "gt-react";
 import { recallCheckoutIsRepo } from "~/components/ChatView.logic";
-import { threadGroupDestinations, useSnoozeWakeClock } from "~/components/Sidebar.logic";
+import { useSnoozeWakeClock } from "~/components/Sidebar.logic";
 import type { SnoozeChoice } from "~/components/customSnoozeDialogStore";
 import {
   openThreadGroupDialog,

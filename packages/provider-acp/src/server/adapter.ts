@@ -13136,7 +13136,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
             lastTool?.status === "completed" ? extractMcpToolCallIdentity(lastTool) : undefined;
           if (
             acpIsAppOwnedWakeTurn(message) ||
-            // T3's own tools can give the answer or end the turn, such as a message or a watch.
+            // Bottega's own tools can give the answer or end the turn, such as a message or a watch.
             (call !== undefined && resolveT3McpToolId(`${call.server}.${call.tool}`) !== null) ||
             // A scheduled check still blank when asked again has nothing to report.
             (message.scheduledTaskId !== undefined && (context.outcomeResumed || !steersWithPrompt))

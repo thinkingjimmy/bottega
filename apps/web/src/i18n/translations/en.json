@@ -664,6 +664,7 @@
   "066001599b487d19": ["Copy message and open ", ["app"]],
   "0664b4d7aa24962c": "Project file preview",
   "0674144adf13a38d": "New folder name",
+  "067782c1b7be5387": "On Windows and Linux, prepares a new thread’s worktree while you type. If you don’t send, it’s deleted after five minutes. On a Mac, clones new worktrees from a cached checkout, which is deleted when you turn this off.",
   "06789aa1367c6de6": "Start Bottega there, then reconnect to link without a pairing code.",
   "067beea7d8f6e2c9": "Show all environments",
   "06833c1a3d034eac": "Source thread",
@@ -1306,6 +1307,16 @@
   "0bb9f236205a2fd7": ["Could not obtain environment link proof: ", ["detail"]],
   "0bc98b9d13adf5ff": "You can change this later in Agent providers.",
   "0bd010593ad7eac7": "Choose a model",
+  "0bd19baffa9f6418": [
+    "Could not rewrite this guide. Check the review guide model in",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Apps → Pull Requests → Settings"
+    },
+    "."
+  ],
   "0bd1b8f50cb4b363": "Star on GitHub",
   "0be6b2546df12f66": "Stop",
   "0be86227fb4a7c00": [["model"], " (Unavailable)"],
@@ -4425,7 +4436,6 @@
   "2ba9d34961bf8a86": "Composer: Previous Worktree",
   "2baafdd458681dbe": "Git actions",
   "2bb797b37ed91130": "Check that the code on the other device matches before allowing it to connect:",
-  "2bc05280f6883a1b": "On a Mac, clone new worktrees from a checkout cached in the Bottega home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
   "2bc15e77eb0c700f": "Outdated",
   "2bccae03f036416f": "Simulator",
   "2bcccc63d8bf9734": "Reset continue threads after restarts to default",
@@ -8553,6 +8563,7 @@
     "? It will close and relaunch on that machine."
   ],
   "50d83de7f5d5a352": "Uploaded file could not be verified. Retry when the server reconnects.",
+  "50d8a6c06dd7907e": ["Waiting ", ["delay"], "ms before retry."],
   "50dad6540af5b344": [
     "Link",
     " ",
@@ -12814,6 +12825,7 @@
   ],
   "7824baff79b90504": "Applied",
   "782f53e41d8cb118": "Full access",
+  "78331b9f7518abcd": "Copilot is using your GitHub CLI login, so you can't sign out here. Use Switch account to give Copilot its own login.",
   "7833bb766b06f6d4": "Don't ask again",
   "783b07af89f80cc1": "No threads found",
   "783e616cb0476c17": [
@@ -16295,6 +16307,7 @@
   "9a427e40d22ced70": "Agent for AI calls",
   "9a471246c0b75e69": "Subagents",
   "9a4b206f464e2a69": "Find on page",
+  "9a4d11b95b014f0e": ["Waiting ", ["delay"], "s before retry."],
   "9a598edc765bd02b": "Project preset",
   "9a6aa87fd74563cb": "Recommended fonts",
   "9a7160012020a576": "Memory",
@@ -16728,6 +16741,7 @@
     " can't start. Installing it again usually fixes this. Bottega checks again when it finishes."
   ],
   "9ebfbb25fac124f7": "Awaiting action",
+  "9ec134e05179b9f0": "Could not load conversation",
   "9ec40be10697b223": "Setting up worktree…",
   "9ec433045537acfc": "Check again",
   "9ecd713745bf4623": "Offline machines will not get this setting",
@@ -17720,6 +17734,16 @@
   "a7ffe2364a62b508": "Earlier undo steps were cleared.",
   "a807787449ddd55c": "Could not decode this image.",
   "a80be162a9d3b484": "Silence filtering",
+  "a80ff29ce5cd47f2": [
+    "Check the review guide model in",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Apps → Pull Requests → Settings"
+    },
+    "."
+  ],
   "a815cf9061406c28": "Expand all files",
   "a81738c75c1f0847": "Broadcast mode",
   "a8175464e9a87042": "More approval options",
@@ -20387,7 +20411,6 @@
   "c05ccb338ab7c6a5": "Remove worktrees with no commits beyond the default branch.",
   "c05d6d0dace18dc4": "Only agents working in this project get these.",
   "c062521c475d6cf9": "Add environment",
-  "c064d484f8d88bc7": "Could not rewrite this guide. Check the review guide model in Apps → Pull Requests → Settings.",
   "c0669001abafbec7": "Custom cleanup instructions",
   "c069c56a37d2e044": "Your new draft was kept.",
   "c073826b4a985c97": "No matching command.",
@@ -22271,6 +22294,7 @@
   "d20f79d41609a48e": "Chat code block",
   "d2163c2201ff8bd5": "Battery",
   "d2186474e9a34805": "Server",
+  "d22ff87215e7cd15": "Resolve all threads before merging",
   "d233ff3336e524e0": [["days"], " at ", ["time"]],
   "d239ed7c6e542da6": "WSL only",
   "d24bd290598ff8dc": "This connection cannot change project actions.",

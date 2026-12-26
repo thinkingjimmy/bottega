@@ -896,7 +896,7 @@ export const makeCopilotAdapter = Effect.fn("makeCopilotAdapter")(function* (
       });
 
       let usageReadAt = 0;
-      /** A turn spends the allowance, which T3 otherwise reads only every few minutes. */
+      /** A turn spends the allowance, which Bottega otherwise reads only every few minutes. */
       const refreshUsageLimits = Effect.gen(function* () {
         const { onUsageLimits } = options;
         const now = yield* DateTime.now;
@@ -1665,7 +1665,7 @@ export const makeCopilotAdapter = Effect.fn("makeCopilotAdapter")(function* (
         );
       });
 
-      /** Copilot settled a request without T3's answer, so nobody waits for one any more. */
+      /** Copilot settled a request without Bottega's answer, so nobody waits for one any more. */
       const dismissRequest = Effect.fnUntraced(function* (state: ThreadState, nativeId: string) {
         yield* cancelRequests(({ request }) => request.nativeRequestId === nativeId);
         const held = state.wake?.held ?? [];
@@ -2220,7 +2220,7 @@ export const makeCopilotAdapter = Effect.fn("makeCopilotAdapter")(function* (
 
       /** The runtime lets two processes write one session, and each then misses the other's turns. */
       const awaitClosedElsewhere = Effect.fnUntraced(function* (state: ThreadState) {
-        // T3's own previous process for this thread can still be closing.
+        // Bottega's own previous process for this thread can still be closing.
         const open = yield* isOpenElsewhere(state).pipe(
           Effect.repeat({
             while: (inUse) => inUse,

@@ -9,6 +9,7 @@ import "~/index.css";
 
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import type { ThreadGroupDestination } from "@t3tools/client-runtime/state/thread-groups";
 import { EnvironmentId, ProjectId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
@@ -16,7 +17,6 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { finishCustomSnooze, useCustomSnoozeRequest } from "~/components/customSnoozeDialogStore";
-import type { ThreadGroupDestination } from "~/components/Sidebar.logic";
 import { useUiStateStore } from "~/uiStateStore";
 import { render } from "../../../test/render";
 
