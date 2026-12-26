@@ -111,6 +111,8 @@ export const makePeerRecovery = ({
   http,
   origin,
   managedOrigin,
+  sendsInClear,
+  preferEncrypted,
   probe,
   readRow,
   toLink,
@@ -123,6 +125,8 @@ export const makePeerRecovery = ({
   http: HttpClient.HttpClient;
   origin: (url: string) => Effect.Effect<string, PeerLinkError>;
   managedOrigin: (url: string) => Effect.Effect<string, PeerLinkError>;
+  sendsInClear: (url: string) => boolean;
+  preferEncrypted: (origins: ReadonlyArray<string>) => ReadonlyArray<string>;
   probe: Probe;
   readRow: ReadLink;
   toLink: (row: PeerLinkRow) => Effect.Effect<PeerLink, PeerLinkError>;
@@ -145,13 +149,17 @@ export const makePeerRecovery = ({
     const allowed = yield* Effect.forEach(input.urls, (url) =>
       managedOrigin(url).pipe(Effect.option),
     );
-    const urls = [...new Set(allowed.flatMap(Option.toArray))];
+    const offered = [...new Set(allowed.flatMap(Option.toArray))];
     const stored = yield* readRow(input.environmentId);
     if (Option.isNone(stored)) return false;
     const row = stored.value;
     if (row.managed_routes !== 1 || row.route_revision !== input.revision || row.blocked_reason)
       return false;
     const previous = yield* decodeUrls(row.urls_json).pipe(Effect.catch(failStorage));
+    // Never downgrade an encrypted link to plain http via route refresh.
+    const urls = previous.some((url) => !sendsInClear(url))
+      ? offered.filter((url) => !sendsInClear(url))
+      : preferEncrypted(offered);
     const verified = previous.filter((url) => urls.includes(url));
     const candidates = urls.filter((url) => !verified.includes(url));
     // An authenticated replacement is authoritative even when it withdraws the last route.

@@ -29,6 +29,7 @@ import {
   PeerLinkError,
 } from "@t3tools/contracts/peerLink";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
+import * as Arr from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -43,7 +44,6 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
-import * as Result from "effect/Result";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 // bottega: Serialize per-peer row replacement so concurrent renewals never miss revoking a displaced grant.
@@ -54,6 +54,7 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
+import * as NodeNet from "node:net";
 import { isLocalLoopbackHost, isTailnetHost } from "@t3tools/shared/hostClassification";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
@@ -182,10 +183,25 @@ const failStorage = (cause: unknown) =>
     ),
   );
 
+/** Whether credentials sent to `url` cross the network unencrypted. */
+const sendsInClear = (url: string | URL) => {
+  const { protocol, hostname } = url instanceof URL ? url : new URL(url);
+  return protocol === "http:" && !isLocalLoopbackHost(hostname) && !isTailnetHost(hostname);
+};
+
+/**
+ * An RFC 1918 address, as a home or office LAN hands out. Not the shared
+ * 100.64.0.0/10 space carrier-grade NAT uses, nor link-local or test ranges:
+ * plain http to those can cross networks the user doesn't control.
+ */
+const isLanAddress = (host: string) =>
+  NodeNet.isIPv4(host) && /^(?:10|172\.(?:1[6-9]|2\d|3[01])|192\.168)\./.test(host);
+
 /**
  * The base URL a peer is reached at, normalised to its origin. The pairing
- * code and then the link's token travel to it, so plain http is accepted only
- * where the network already encrypts: this machine, or a Tailscale address.
+ * code and then the link's token travel to it, so plain http off this machine
+ * and the tailnet is accepted only to a LAN address. A name is refused: DNS
+ * could resolve it to a public address.
  */
 // bottega: The same normalization guards new and stored origins.
 const peerOrigin = (url: string): Effect.Effect<string, PeerLinkError> => {
@@ -199,19 +215,25 @@ const peerOrigin = (url: string): Effect.Effect<string, PeerLinkError> => {
       }),
     );
   }
-  if (
-    parsed.protocol === "http:" &&
-    !isLocalLoopbackHost(parsed.hostname) &&
-    !isTailnetHost(parsed.hostname)
-  ) {
+  if (sendsInClear(parsed) && !isLanAddress(parsed.hostname)) {
     return Effect.fail(
       new PeerLinkError({
         reason: "unreachable",
-        message: `${parsed.origin} is plain http, which would send the link's credentials unencrypted. Use its https address, or its Tailscale address.`,
+        message: `${parsed.origin} is plain http to an address outside the private LAN ranges (10.x, 172.16-31.x, 192.168.x), so the link's credentials could travel unencrypted across networks you don't control. Use its https address, its Tailscale name (.ts.net), or its address on your LAN.`,
       }),
     );
   }
   return Effect.succeed(parsed.origin);
+};
+
+/**
+ * The origins a link may use. Plain http counts only when nothing encrypted is
+ * offered, so an unreachable encrypted address never sends a pairing code or
+ * token in clear.
+ */
+const preferEncrypted = (origins: ReadonlyArray<string>) => {
+  const encrypted = origins.filter((origin) => !sendsInClear(origin));
+  return encrypted.length > 0 ? encrypted : origins;
 };
 
 /** The system error under a failed connection, such as ECONNREFUSED or ENOTFOUND. */
@@ -537,9 +559,8 @@ const make = Effect.gen(function* () {
   ) {
     // bottega: A timeout does not withdraw a route.
     const pending = new Set<string>();
-    const checked = yield* Effect.forEach(
-      urls,
-      (url) =>
+    const [valid, invalid] = Arr.separate(
+      yield* Effect.forEach(urls, (url) =>
         Effect.gen(function* () {
           const origin = yield* peerOrigin(url);
           // Loopback is this machine, where anything may answer as the one picked.
@@ -549,6 +570,18 @@ const make = Effect.gen(function* () {
               message: `${origin} is this machine, not ${name}.`,
             });
           }
+          return origin;
+        }).pipe(Effect.result),
+      ),
+    );
+    // Each address is kept once, even when two spellings share an origin.
+    const offered = [...new Set(valid)];
+    const candidates = preferEncrypted(offered);
+    const skipped = offered.filter((origin) => !candidates.includes(origin));
+    const checked = yield* Effect.forEach(
+      candidates,
+      (origin) =>
+        Effect.gen(function* () {
           // bottega: Only transient failures remain candidates.
           const descriptor = yield* probe(origin).pipe(
             Effect.tapError((error) =>
@@ -568,14 +601,18 @@ const make = Effect.gen(function* () {
         }).pipe(Effect.result),
       { concurrency: "unbounded" },
     );
-    const matching = checked.flatMap((result) =>
-      Result.isSuccess(result) ? [result.success] : [],
-    );
+    const [matching, unanswered] = Arr.separate(checked);
     const first = matching[0];
     if (first === undefined) {
-      const failures = checked.flatMap((result) =>
-        Result.isFailure(result) ? [result.failure] : [],
-      );
+      const failures = [...invalid, ...unanswered];
+      if (skipped.length > 0) {
+        failures.push(
+          new PeerLinkError({
+            reason: "unreachable",
+            message: `Refused to fall back to plain http (${skipped.join(", ")}) while an encrypted address is configured. Enter the LAN address explicitly if you intend to link over plain http.`,
+          }),
+        );
+      }
       const answeredAs = failures.find((failure) => failure.answeredAs !== undefined)?.answeredAs;
       return yield* new PeerLinkError({
         reason: "unreachable",
@@ -583,8 +620,7 @@ const make = Effect.gen(function* () {
         ...(answeredAs === undefined ? {} : { answeredAs }),
       });
     }
-    // Each address is kept once, even when two spellings share an origin.
-    const origins = [...new Set(matching.map((found) => found.origin))];
+    const origins = matching.map((found) => found.origin);
     // bottega: Keep candidate origins out of the verified set.
     return {
       primary: first.origin,
@@ -596,10 +632,29 @@ const make = Effect.gen(function* () {
 
   /** The peer at `url`, with every address checked for credentials first. */
   const answeringAt = Effect.fn("PeerLinks.answeringAt")(function* (urls: ReadonlyArray<string>) {
-    const origins = yield* Effect.forEach(urls, peerOrigin);
-    const primary = origins[0]!;
-    // bottega: The user gave only the primary address a pairing code.
-    return { primary, peer: yield* probe(primary), origins: [primary], pending: origins.slice(1) };
+    const offered = [...new Set(yield* Effect.forEach(urls, peerOrigin))];
+    const typed = offered[0]!;
+    // Loopback names this machine, so it is no encrypted route to one at a LAN address.
+    const origins = preferEncrypted(
+      sendsInClear(typed)
+        ? offered.filter((origin) => !isOwnLoopback(new URL(origin).hostname))
+        : offered,
+    );
+    // An encrypted address wins over a plain-http one typed first, which may well be offline.
+    const candidates = origins.includes(typed) ? [typed] : origins;
+    return yield* Effect.firstSuccessOf(
+      candidates.map((primary) =>
+        probe(primary).pipe(
+          Effect.map((peer) => ({
+            primary,
+            peer,
+            // bottega: The user gave only the primary address a pairing code.
+            origins: [primary],
+            pending: origins.filter((origin) => origin !== primary),
+          })),
+        ),
+      ),
+    );
   });
 
   // bottega: Serialize peer_environment_links read+upsert swaps so concurrent link replacements each capture and revoke the exact displaced secret.
@@ -640,7 +695,15 @@ const make = Effect.gen(function* () {
       ...new Set([...origins, ...pending.filter((url) => stored?.urls.includes(url))]),
     ];
     if (keepLinked && current !== undefined) {
-      if (input.expectedEnvironmentId !== undefined && Option.isSome(row)) {
+      if (
+        input.expectedEnvironmentId !== undefined &&
+        Option.isSome(row) &&
+        !(
+          sendsInClear(primary) &&
+          stored !== undefined &&
+          stored.urls.some((url) => !sendsInClear(url))
+        )
+      ) {
         yield* recovery.updateRoutes({
           environmentId: peer.environmentId,
           revision: row.value.route_revision,
@@ -648,6 +711,18 @@ const make = Effect.gen(function* () {
         });
       }
       return { link: current, alreadyLinked: true };
+    }
+    // Never downgrade a stored encrypted link (active or expired) to plain http,
+    // even when picked by environmentId: the user must forget it first.
+    if (
+      stored !== undefined &&
+      sendsInClear(primary) &&
+      stored.urls.some((url) => !sendsInClear(url))
+    ) {
+      return yield* new PeerLinkError({
+        reason: "pairing_rejected",
+        message: `${stored.label} is already linked over an encrypted address (${stored.urls.join(", ")}), so it will not be replaced with plain http (${primary}). Forget that link first if you intend to switch to plain http.`,
+      });
     }
     // Anything can answer as a linked machine, so an address alone renews its
     // link only where the link already reaches it, and never moves it.
@@ -701,44 +776,71 @@ const make = Effect.gen(function* () {
       .pipe(Effect.catch(failStorage));
     // A token no row names could never be removed.
     // bottega: Atomically read the previous row and write its replacement under replaceRowLock so concurrent replacements never both capture the same displaced token.
-    const previous = yield* replaceRowLock
-      .withPermits(1)(
-        Effect.gen(function* () {
-          // bottega: The new grant owns a fresh revision. A prior revocation warning survives replacement.
-          const urlsJson = yield* encodeUrls(verified).pipe(Effect.catch(failStorage));
-          yield* identifyLegacyGrant(peer.environmentId);
-          const previous = yield* readRow(peer.environmentId);
-          yield* sql`
-          INSERT INTO peer_environment_links (
-            environment_id, secret_name, label, urls_json, access, linked_at, expires_at,
-            last_reached_at, last_error, fenced, candidate_urls_json, route_revision, managed_routes, peer_session_id
-          ) VALUES (
-            ${linked.environmentId}, ${secretName}, ${linked.label}, ${urlsJson}, ${linked.access},
-            ${DateTime.formatIso(linked.linkedAt)}, ${DateTime.formatIso(linked.expiresAt)},
-            ${DateTime.formatIso(now)}, NULL, 1, ${yield* encodeUrls(candidates).pipe(Effect.catch(failStorage))}, lower(hex(randomblob(16))),
-            ${input.expectedEnvironmentId === undefined ? 0 : 1}, ${issued.peer_session_id ?? null}
+    const previous = yield* Effect.gen(function* () {
+      const urlsJson = yield* encodeUrls(verified).pipe(Effect.catch(failStorage));
+      const candidateUrlsJson = yield* encodeUrls(candidates).pipe(Effect.catch(failStorage));
+      const { previous, landed } = yield* replaceRowLock.withPermits(1)(
+        sql
+          .withTransaction(
+            Effect.gen(function* () {
+              const existing = yield* readRow(peer.environmentId);
+              // Another link can land during the sign-in, and plain http must not replace it unchecked.
+              const landed = sendsInClear(primary)
+                ? Option.filter(
+                    existing,
+                    ({ secret_name }) =>
+                      Option.isNone(row) || secret_name !== row.value.secret_name,
+                  )
+                : Option.none();
+              if (Option.isSome(landed)) {
+                return { previous: existing, landed };
+              }
+              // bottega: The new grant owns a fresh revision. A prior revocation warning survives replacement.
+              yield* identifyLegacyGrant(peer.environmentId);
+              const previous = yield* readRow(peer.environmentId);
+              yield* sql`
+                INSERT INTO peer_environment_links (
+                  environment_id, secret_name, label, urls_json, access, linked_at, expires_at,
+                  last_reached_at, last_error, fenced, candidate_urls_json, route_revision, managed_routes, peer_session_id
+                ) VALUES (
+                  ${linked.environmentId}, ${secretName}, ${linked.label}, ${urlsJson}, ${linked.access},
+                  ${DateTime.formatIso(linked.linkedAt)}, ${DateTime.formatIso(linked.expiresAt)},
+                  ${DateTime.formatIso(now)}, NULL, 1, ${candidateUrlsJson}, lower(hex(randomblob(16))),
+                  ${input.expectedEnvironmentId === undefined ? 0 : 1}, ${issued.peer_session_id ?? null}
+                )
+                ON CONFLICT (environment_id) DO UPDATE SET
+                  secret_name = excluded.secret_name,
+                  peer_session_id = excluded.peer_session_id,
+                  fenced = excluded.fenced,
+                  label = excluded.label,
+                  urls_json = excluded.urls_json,
+                  access = excluded.access,
+                  linked_at = excluded.linked_at,
+                  expires_at = excluded.expires_at,
+                  last_reached_at = excluded.last_reached_at,
+                  candidate_urls_json = excluded.candidate_urls_json,
+                  route_revision = excluded.route_revision,
+                  managed_routes = excluded.managed_routes,
+                  blocked_reason = NULL,
+                  last_error = NULL
+              `;
+              return { previous, landed };
+            }),
           )
-          ON CONFLICT (environment_id) DO UPDATE SET
-            secret_name = excluded.secret_name,
-            peer_session_id = excluded.peer_session_id,
-            fenced = excluded.fenced,
-            label = excluded.label,
-            urls_json = excluded.urls_json,
-            access = excluded.access,
-            linked_at = excluded.linked_at,
-            expires_at = excluded.expires_at,
-            last_reached_at = excluded.last_reached_at,
-            candidate_urls_json = excluded.candidate_urls_json,
-            route_revision = excluded.route_revision,
-            managed_routes = excluded.managed_routes,
-            blocked_reason = NULL,
-            last_error = NULL
-        `.pipe(Effect.catch(failStorage));
-          return previous;
-        }),
-      )
-      .pipe(Effect.onError(() => secrets.remove(secretName).pipe(Effect.ignore)));
-    // Linking again replaces the old token and ends its session there, as unlinking does.
+          .pipe(Effect.catchTags({ SqlError: failStorage })),
+      );
+      if (Option.isSome(landed)) {
+        // It may be encrypted, and this link's other addresses never saw the token.
+        yield* revokeAtPeer(peer.environmentId, landed.value.urls_json, issued.access_token);
+        return yield* new PeerLinkError({
+          reason: "pairing_rejected",
+          message: `${peer.label} was linked again while this link was being made, so plain http (${primary}) did not replace it.`,
+        });
+      }
+      return previous;
+    }).pipe(Effect.onError(() => secrets.remove(secretName).pipe(Effect.ignore)));
+    // Linking again replaces the old token and ends its session there, through the address that
+    // just signed in: the old ones may be offline or plain http, and new alternates are unproven.
     // A racing link may leave its own behind; it is unused either way.
     // bottega: Revoke the superseded peer-link session when replacing or downgrading a link, and surface incomplete revocation.
     let previousRevoked: boolean | undefined;
@@ -754,8 +856,8 @@ const make = Effect.gen(function* () {
           ),
         );
       yield* secrets.remove(previous.value.secret_name).pipe(Effect.ignore);
-      // bottega: Do not send the old token to a withdrawn address.
-      const revokeUrls = verified;
+      // bottega: Do not send the old token to a withdrawn, plain-http, or unproven address.
+      const revokeUrls = [primary];
       const revokedPrevious = Option.isSome(previousToken)
         ? yield* revokeAtPeerUrls(
             peer.environmentId,
@@ -802,6 +904,8 @@ const make = Effect.gen(function* () {
     http: peerHttpClient,
     origin: peerOrigin,
     managedOrigin,
+    sendsInClear,
+    preferEncrypted,
     probe: answersAs,
     readRow,
     toLink,
