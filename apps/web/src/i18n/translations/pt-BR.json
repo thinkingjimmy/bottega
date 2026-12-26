@@ -8314,7 +8314,6 @@
   "4d6f7abb7c73b034": "Pilha",
   "4d7b4ca0905606d4": [["kind"], ", ", ["label"], ", ", ["title"]],
   "4d836caee93982be": "Escolha o computador que fica",
-  "4d88bf4222a02fd6": "Remover esta imagem da mensagem?\nEla é referenciada no seu texto; removê-la também remove todas as referências.",
   "4d8e39af5dac3ee2": "Todos os idiomas",
   "4d8fc9313e363b2d": "Abra uma thread em sua própria janela pelo menu do título ou pelo menu do botão direito.",
   "4d9fd9a664938601": "Adiciona rótulos e resume as issues abertas desde ontem.",
@@ -23539,11 +23538,6 @@
   "d9e1765307098ba6": "Iniciado",
   "d9f3b43b0caae8f3": "Não foi possível acessar o servidor",
   "d9f4dc4452ea2a59": "Não é possível copiar para a área de transferência aqui. Copie manualmente este código em outro cliente.",
-  "d9f5bf8eeef91a04": [
-    "Remover ",
-    ["name"],
-    " da mensagem?\nEle é referenciado no seu texto; removê-lo também remove todas as referências."
-  ],
   "d9f6965d342cec70": "Versão do app",
   "d9fb5f81e4193e31": "Não enviada",
   "da04a8c9957bbcaa": "servidor",

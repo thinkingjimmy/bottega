@@ -8282,7 +8282,6 @@
   "4d6f7abb7c73b034": "Stack",
   "4d7b4ca0905606d4": [["kind"], ", ", ["label"], ", ", ["title"]],
   "4d836caee93982be": "Välj den dator du behåller",
-  "4d88bf4222a02fd6": "Ta bort den här bilden från meddelandet?\nDen refereras i din text; om du tar bort den tas även alla referenser bort.",
   "4d8e39af5dac3ee2": "Alla språk",
   "4d8fc9313e363b2d": "Öppna en tråd i ett eget fönster från titelmenyn eller högerklicksmenyn.",
   "4d9fd9a664938601": "Etikettera och sammanfatta ärenden som öppnats sedan i går.",
@@ -23373,11 +23372,6 @@
   "d9e1765307098ba6": "Startad",
   "d9f3b43b0caae8f3": "Kunde inte nå servern",
   "d9f4dc4452ea2a59": "Kopiering till urklipp är inte tillgänglig här. Kopiera koden manuellt till en annan klient.",
-  "d9f5bf8eeef91a04": [
-    "Ta bort ",
-    ["name"],
-    " från meddelandet?\nDen refereras i din text; om du tar bort den tas även alla referenser bort."
-  ],
   "d9f6965d342cec70": "Appversion",
   "d9fb5f81e4193e31": "Inte skickat",
   "da04a8c9957bbcaa": "server",

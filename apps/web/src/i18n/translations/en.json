@@ -8239,7 +8239,6 @@
   "4d6f7abb7c73b034": "Stack",
   "4d7b4ca0905606d4": [["kind"], ", ", ["label"], ", ", ["title"]],
   "4d836caee93982be": "Choose the computer to keep",
-  "4d88bf4222a02fd6": "Remove this image from the message?\nIt is referenced in your text; removing it also removes every reference.",
   "4d8e39af5dac3ee2": "All languages",
   "4d8fc9313e363b2d": "Open a thread in its own window, from its title or right-click menu.",
   "4d9fd9a664938601": "Label and summarize issues opened since yesterday.",
@@ -23217,11 +23216,6 @@
   "d9e1765307098ba6": "Started",
   "d9f3b43b0caae8f3": "Could not reach the server",
   "d9f4dc4452ea2a59": "Clipboard copy is unavailable here. Manually copy this code into another client.",
-  "d9f5bf8eeef91a04": [
-    "Remove ",
-    ["name"],
-    " from the message?\nIt is referenced in your text; removing it also removes every reference."
-  ],
   "d9f6965d342cec70": "App version",
   "d9fb5f81e4193e31": "Not sent",
   "da04a8c9957bbcaa": "server",

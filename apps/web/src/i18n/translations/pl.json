@@ -8816,7 +8816,6 @@
   "4d6f7abb7c73b034": "Stos",
   "4d7b4ca0905606d4": [["kind"], ", ", ["label"], ", ", ["title"]],
   "4d836caee93982be": "Wybierz komputer, który zostaje",
-  "4d88bf4222a02fd6": "Usunąć ten obraz z wiadomości?\nJest przywołany w Twoim tekście; usunięcie usuwa też wszystkie odwołania.",
   "4d8e39af5dac3ee2": "Wszystkie języki",
   "4d8fc9313e363b2d": "Otwórz wątek w osobnym oknie z menu jego tytułu lub menu pod prawym przyciskiem myszy.",
   "4d9fd9a664938601": "Oznacz etykietami i podsumuj zgłoszenia otwarte od wczoraj.",
@@ -25071,11 +25070,6 @@
   "d9e1765307098ba6": "Uruchomiono",
   "d9f3b43b0caae8f3": "Nie udało się połączyć z serwerem",
   "d9f4dc4452ea2a59": "Kopiowanie do schowka jest tutaj niedostępne. Ręcznie przepisz ten kod do innego klienta.",
-  "d9f5bf8eeef91a04": [
-    "Usunąć ",
-    ["name"],
-    " z wiadomości?\nJest przywołany w Twoim tekście; usunięcie usuwa też wszystkie odwołania."
-  ],
   "d9f6965d342cec70": "Wersja aplikacji",
   "d9fb5f81e4193e31": "Nie wysłano",
   "da04a8c9957bbcaa": "serwer",

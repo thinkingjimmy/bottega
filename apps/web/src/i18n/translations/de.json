@@ -8371,7 +8371,6 @@
   "4d6f7abb7c73b034": "Stack",
   "4d7b4ca0905606d4": [["kind"], ", ", ["label"], ", ", ["title"]],
   "4d836caee93982be": "Computer auswählen, der an bleibt",
-  "4d88bf4222a02fd6": "Dieses Bild aus der Nachricht entfernen?\nEs wird in deinem Text referenziert; beim Entfernen werden auch alle Referenzen entfernt.",
   "4d8e39af5dac3ee2": "Alle Sprachen",
   "4d8fc9313e363b2d": "Öffne einen Thread in einem eigenen Fenster, über sein Titel- oder Rechtsklickmenü.",
   "4d9fd9a664938601": "Seit gestern eröffnete Issues labeln und zusammenfassen.",
@@ -23601,10 +23600,6 @@
   "d9e1765307098ba6": "Gestartet",
   "d9f3b43b0caae8f3": "Server nicht erreichbar",
   "d9f4dc4452ea2a59": "Kopieren in die Zwischenablage ist hier nicht verfügbar. Kopiere diesen Code manuell in einen anderen Client.",
-  "d9f5bf8eeef91a04": [
-    ["name"],
-    " aus der Nachricht entfernen?\nEs wird in deinem Text referenziert; beim Entfernen werden auch alle Referenzen entfernt."
-  ],
   "d9f6965d342cec70": "App-Version",
   "d9fb5f81e4193e31": "Nicht gesendet",
   "da04a8c9957bbcaa": "Server",
