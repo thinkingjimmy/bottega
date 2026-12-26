@@ -100,10 +100,16 @@ describe("file download and pop-out toast placement", () => {
       </RegistryProvider>,
     );
 
+    const downloadButton = screen
+      .getByRole("button", { name: "Download file" })
+      .element() as HTMLButtonElement;
+
     {
       using _timers = fakeTimers();
 
-      await userEvent.click(screen.getByRole("button", { name: "Download file" }));
+      // Dispatch synchronously while fake timers are frozen: userEvent.click advances fake timers
+      // in 50ms ticks while Playwright waits for IPC, which would mask a 300ms delay under load.
+      await act(() => downloadButton.click());
 
       // Assert before advancing any timer: a reintroduced 300ms delay would fail here.
       const viewport = document.querySelector("[data-slot=toast-viewport]");
@@ -147,11 +153,15 @@ describe("file download and pop-out toast placement", () => {
       </RegistryProvider>,
     );
 
+    const downloadButton = screen
+      .getByRole("button", { name: "Download file" })
+      .element() as HTMLButtonElement;
+
     {
       using _timers = fakeTimers();
 
       // Failing before 300ms cancels the loading timer so no stale loading toast appears later.
-      await userEvent.click(screen.getByRole("button", { name: "Download file" }));
+      await act(() => downloadButton.click());
       expect(document.querySelector("[data-slot=toast-title]")).toBeNull();
 
       fastPath.reject(new Error("Missing file"));
@@ -169,7 +179,7 @@ describe("file download and pop-out toast placement", () => {
       using _timers = fakeTimers();
 
       // A slow local download stays quiet until 300ms, then shows the bottom-right progress toast.
-      await userEvent.click(screen.getByRole("button", { name: "Download file" }));
+      await act(() => downloadButton.click());
       await act(() => vi.advanceTimersByTime(299));
       expect(document.querySelector("[data-slot=toast-title]")).toBeNull();
 
