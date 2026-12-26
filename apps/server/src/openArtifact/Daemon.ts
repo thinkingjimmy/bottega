@@ -64,6 +64,7 @@ export async function startDaemon(
           artifactsDir: ".bottega/artifacts",
           wake: { fallback: "inbox" },
           runtime: { update: "bundled" },
+          statistics: false,
         }) + "\n",
         { mode: 0o600 },
       ),
@@ -133,6 +134,8 @@ export async function startDaemon(
         OPEN_ARTIFACT_BROWSER: "off",
         OPEN_ARTIFACT_DOWNLOADS: "browser",
         OPEN_ARTIFACTS_EDITOR_ADDRESSES: "ports",
+        OPEN_ARTIFACTS_STATISTICS: "off",
+        OPEN_ARTIFACTS_APP_LINKS: "off",
         ...(packagedPdfWorker ? { OPEN_ARTIFACT_BOTTEGA_ELECTRON_PDF: "1" } : {}),
         ...(browser.version === null
           ? {}
