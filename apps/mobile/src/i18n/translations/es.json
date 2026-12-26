@@ -4742,6 +4742,7 @@
   "4cc505ac3795d0e4": "Inaccesible",
   "4cdb2df34a972b7a": "Lleva el último turno de este hilo a su origen",
   "4cdc2d7b7cd5c7bb": "Ninguno aún",
+  "4cde36c8a59cffd1": "Bandeja de entrada",
   "4cea84cc88f5c326": [
     [
       "term",
@@ -6518,6 +6519,7 @@
   ],
   "6ae5ca29f022cd56": "No se pudo eliminar la tarea",
   "6ae8c9dc23f19912": "Plantilla de Google Sheets",
+  "6aee314692865189": "Expande los hilos fijados.",
   "6af062189346cfa1": ["Instala la CLI de Origin con ", ["install"], " y ejecuta ", ["login"], "."],
   "6afedcb84cefa3f8": ["El control remoto está en pausa en ", ["host"]],
   "6b02d0bb48326582": "Añade un nombre, un prompt, un proyecto, un modelo, una programación válida y la ruta del checkout si hace falta.",
@@ -9225,6 +9227,16 @@
         "cr": "Usa la URL de una solicitud de cambios, 123 o #123.",
         "mr": "Usa la URL de una merge request, 123 o #123.",
         "other": "Usa la URL de una pull request, 123 o #123."
+      }
+    ]
+  ],
+  "922db6175bbaef23": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " hilo fijado"],
+        "other": [["count"], " hilos fijados"]
       }
     ]
   ],
@@ -16186,6 +16198,7 @@
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
   "fb9c21fffbf9a7a4": ["Abrir agentes, ", ["agents"]],
   "fb9cfa823dc71795": "Hilo",
+  "fba35dcd2aeebbfe": "Contrae los hilos fijados.",
   "fbbe7bcdb2d3a858": [
     [
       "count",

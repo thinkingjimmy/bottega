@@ -4744,6 +4744,7 @@
   "4cc505ac3795d0e4": "Inacessível",
   "4cdb2df34a972b7a": "Leva o turno mais recente desta thread para a origem dela",
   "4cdc2d7b7cd5c7bb": "Nenhum ainda",
+  "4cde36c8a59cffd1": "Caixa de entrada",
   "4cea84cc88f5c326": [
     [
       "term",
@@ -6514,6 +6515,7 @@
   ],
   "6ae5ca29f022cd56": "Não foi possível excluir a tarefa",
   "6ae8c9dc23f19912": "Modelo do Google Sheets",
+  "6aee314692865189": "Expande as threads fixadas.",
   "6af062189346cfa1": ["Instale a CLI do Origin com ", ["install"], " e execute ", ["login"], "."],
   "6afedcb84cefa3f8": ["O controle remoto está pausado em ", ["host"]],
   "6b02d0bb48326582": "Adicione um nome, um prompt, um projeto, um modelo, um agendamento válido e o caminho do checkout, se necessário.",
@@ -9206,6 +9208,16 @@
         "cr": "Use a URL de uma solicitação de alteração, 123 ou #123.",
         "mr": "Use a URL de um merge request, 123 ou #123.",
         "other": "Use a URL de um pull request, 123 ou #123."
+      }
+    ]
+  ],
+  "922db6175bbaef23": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " thread fixada"],
+        "other": [["count"], " threads fixadas"]
       }
     ]
   ],
@@ -16158,6 +16170,7 @@
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
   "fb9c21fffbf9a7a4": ["Abrir agentes, ", ["agents"]],
   "fb9cfa823dc71795": "Thread",
+  "fba35dcd2aeebbfe": "Recolhe as threads fixadas.",
   "fbbe7bcdb2d3a858": [
     [
       "count",

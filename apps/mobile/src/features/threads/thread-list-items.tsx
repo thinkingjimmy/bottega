@@ -25,8 +25,14 @@ import { RowPressable } from "../../components/ui/RowPressable";
 // bottega: Share one time and letter picker across swipe and long press.
 import { useMobileSnooze } from "../apps/workspace/MobileSnoozeSheet";
 import { ThreadJumpHintBadge } from "../keyboard/ThreadJumpHintBadge";
-// bottega: Apply the device template to both native thread lists.
+// bottega: Apply the device template to both native thread lists and share Route C views and smart hairlines.
 import { SidebarThreadLines } from "../apps/workspace/SidebarThreadLines";
+import {
+  PendingRowRouteCMetadata,
+  RouteCThreadListSection,
+  type RouteCThreadListSectionProps,
+} from "../apps/workspace/ThreadListRouteCViews";
+import { ThreadRowHairline } from "../apps/workspace/ThreadRowHairline";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { threadArrangementOpenAtom } from "../../state/thread-order";
 import { threadEnvironment } from "../../state/threads";
@@ -148,7 +154,6 @@ import {
 } from "../apps/settings/useThreadRowSwipeActions";
 import {
   ThreadRowConnectionIndicator,
-  ThreadRowEnvironmentSubtitle,
   threadRowConnectionLabel,
 } from "../apps/workspace/ThreadRowConnectionIndicator";
 import {
@@ -264,7 +269,8 @@ const TABULAR_DURATION_STYLE = {
   fontVariant: ["tabular-nums"],
 } as const;
 
-function ThreadListDuration(props: {
+// bottega: Share ticking working/waiting duration display with MobileThreadGroupRow.
+export function ThreadListDuration(props: {
   readonly environmentId: EnvironmentId;
   readonly startedAt: string | null;
   readonly leadingSpace: boolean;
@@ -337,93 +343,9 @@ const LEGACY_MENU_ACTIONS: UnresolvedMenuAction[] = [
   },
 ];
 
-function ThreadListSection(props: {
-  readonly label: string;
-  readonly pane?: "screen" | "sidebar";
-  readonly tone?: "default" | "snoozed";
-  readonly disclosure?: {
-    readonly expanded: boolean;
-    readonly disabled?: boolean;
-    readonly onToggle: () => void;
-    readonly accessibilityLabel: string;
-    readonly accessibilityHint: string;
-    readonly trailingCount?: number;
-  };
-}) {
-  const snoozed = props.tone === "snoozed";
-  const sidebarPane = props.pane === "sidebar";
-  const trailingCount = props.disclosure?.trailingCount;
-  const hasTrailingCount = trailingCount !== undefined;
-  const textColor = sidebarPane
-    ? "text-drawer-foreground-muted"
-    : snoozed
-      ? "text-foreground-secondary"
-      : "text-foreground-tertiary";
-  const className = cn(
-    "flex-row items-center",
-    hasTrailingCount ? "min-h-11 gap-2 py-1.5" : "mb-1.5 mt-4 gap-2.5",
-    // bottega: Flush-align section titles with row start (ps-3 on sidebar, px-4 on phone) and trailing metadata.
-    sidebarPane ? "ps-3 pe-5" : "px-4",
-  );
-  const content = (
-    <>
-      <Text
-        className={cn("text-xs font-t3-medium", textColor, hasTrailingCount && "min-w-0 flex-1")}
-        numberOfLines={hasTrailingCount ? 1 : undefined}
-      >
-        {props.label}
-      </Text>
-      {hasTrailingCount ? (
-        <Text className={cn("shrink-0 text-xs tabular-nums", textColor)}>{trailingCount}</Text>
-      ) : (
-        <View
-          className={cn(
-            "h-px flex-1",
-            snoozed ? "bg-primary/20" : sidebarPane ? "bg-drawer-border" : "bg-border",
-          )}
-        />
-      )}
-      {props.disclosure ? (
-        <SymbolView
-          name={hasTrailingCount && !props.disclosure.expanded ? "chevron.right" : "chevron.down"}
-          size={hasTrailingCount ? 12 : 10}
-          tintColorClassName={
-            sidebarPane
-              ? "accent-drawer-foreground-muted"
-              : snoozed
-                ? "accent-icon-muted"
-                : "accent-foreground-muted"
-          }
-          type="monochrome"
-          style={
-            hasTrailingCount
-              ? undefined
-              : { transform: [{ rotate: props.disclosure.expanded ? "180deg" : "0deg" }] }
-          }
-        />
-      ) : null}
-    </>
-  );
-
-  return props.disclosure ? (
-    <Pressable
-      accessibilityHint={props.disclosure.accessibilityHint}
-      accessibilityLabel={props.disclosure.accessibilityLabel}
-      accessibilityRole="button"
-      accessibilityState={{
-        disabled: props.disclosure.disabled,
-        expanded: props.disclosure.expanded,
-      }}
-      className={className}
-      disabled={props.disclosure.disabled}
-      onPress={props.disclosure.onToggle}
-      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-    >
-      {content}
-    </Pressable>
-  ) : (
-    <View className={className}>{content}</View>
-  );
+// bottega: Delegate section header layout to Bottega's Route C whitespace-separated header view.
+function ThreadListSection(props: RouteCThreadListSectionProps) {
+  return <RouteCThreadListSection {...props} />;
 }
 
 const ThreadListSectionDivider = memo(function ThreadListSectionDivider(props: {
@@ -439,6 +361,8 @@ type ThreadListShelfHeaderProps = {
   readonly expanded: boolean;
   readonly onToggle: () => void;
   readonly pane?: "screen" | "sidebar";
+  // bottega: First section omits top whitespace gap.
+  readonly first?: boolean | undefined;
 };
 
 const TRIAGE_MENU_ACTION_IDS = new Set(["settle", "snooze", "unsettle", "unsnooze"]);
@@ -450,6 +374,9 @@ const SHELF_COPY = {
       msg`${plural({ count }, { one: part`${{ count }} working thread`, other: part`${{ count }} working threads` })}`,
     collapse: msg("Collapses the working threads."),
     expand: msg("Expands the working threads."),
+    // bottega: Semantic icons for Route C section headers.
+    icon: "circle.dashed" as AppSymbolName,
+    iconTint: "accent-adaptive-sky-600-400",
   },
   snoozed: {
     label: msg({ context: "thread list section" })`Snoozed`,
@@ -457,6 +384,8 @@ const SHELF_COPY = {
       msg`${plural({ count }, { one: part`${{ count }} snoozed thread`, other: part`${{ count }} snoozed threads` })}`,
     collapse: msg("Collapses the snoozed threads."),
     expand: msg("Expands the snoozed threads."),
+    icon: "clock" as AppSymbolName,
+    iconTint: "accent-adaptive-sky-600-400",
   },
   settled: {
     label: msg({ context: "thread list section" })`Settled`,
@@ -464,6 +393,8 @@ const SHELF_COPY = {
       msg`${plural({ count }, { one: part`${{ count }} settled thread`, other: part`${{ count }} settled threads` })}`,
     collapse: msg("Collapses the settled threads."),
     expand: msg("Expands the settled threads."),
+    icon: "checkmark" as AppSymbolName,
+    iconTint: undefined,
   },
 } as const;
 
@@ -485,6 +416,10 @@ function ThreadListShelfHeader(
           : gt`${{ label }} (${{ count: props.count }})`
       }
       pane={props.pane}
+      // bottega: Forward Route C first-section spacing and semantic icons.
+      first={props.first}
+      icon={copy.icon}
+      iconTintClassName={copy.iconTint}
       tone={props.kind === "snoozed" ? "snoozed" : "default"}
       disclosure={{
         expanded: props.expanded,
@@ -962,7 +897,6 @@ export const ThreadListPendingRow = memo(function ThreadListPendingRow(props: {
   const { width: windowWidth, fontScale } = useWindowDimensions();
   const titleTypography = useScaledTextRole("body");
   const metadataTypography = useScaledTextRole("label");
-  const projectIconSize = titleTypography.fontSize * 1.25 * fontScale;
   const machineIconSize = metadataTypography.fontSize * fontScale;
   // Android's nonlinear system text scaling can differ from the fontScale estimate.
   const [androidTitleLineHeight, setTitleLineHeight] = useState(
@@ -1028,37 +962,28 @@ export const ThreadListPendingRow = memo(function ThreadListPendingRow(props: {
   );
 
   const folderRow = props.inProjectFolder === true;
-  const titleTextInset = !folderRow && props.project ? projectIconSize + 8 : 0;
+  // bottega: Route C removes leading icons from pending/draft titles and places a compact project badge on Line 2 outside folders.
+  const pendingProjectLabel =
+    !folderRow && props.project && !props.project.isScratch
+      ? (props.projectDisplayName ?? props.project.title)
+      : null;
   // bottega: Apply shared host indicator policy on draft and unsent rows so transient connects stay quiet.
   const pendingEnvironmentIndicator = usePendingRowEnvironmentIndicator(
     pendingTask.environmentId,
     props.environmentAvailability,
   );
   const rowContent = (
-    <>
-      <View className="flex-row items-start gap-2">
-        {!folderRow && props.project ? (
-          <View className="justify-center" style={{ height: titleLineHeight }}>
-            <ProjectFavicon
-              environmentId={pendingTask.environmentId}
-              faviconPath={props.project.faviconPath}
-              projectIcon={props.project.projectIcon}
-              size={projectIconSize}
-              projectTitle={props.project.title}
-              workspaceRoot={props.project.workspaceRoot}
-              fallbackProjects={props.projectIconFallbacks ?? []}
-            />
-          </View>
-        ) : null}
+    <View className={sidebarPane ? "gap-0.5" : "gap-1"}>
+      <View className="flex-row items-center gap-2">
         <Text
           className={cn(
-            "flex-1 font-t3-medium",
-            folderRow ? "text-sm" : "text-base",
+            "min-w-0 flex-1 font-t3-medium",
+            sidebarPane ? "text-sm" : "text-base",
             selected
               ? selectedThreadRowColors.foregroundClassName
               : rowAppearance.foregroundClassName,
           )}
-          numberOfLines={folderRow ? 1 : 2}
+          numberOfLines={1}
           onTextLayout={
             Platform.OS === "android"
               ? ({ nativeEvent }) => {
@@ -1073,10 +998,10 @@ export const ThreadListPendingRow = memo(function ThreadListPendingRow(props: {
           {pendingTask.title}
         </Text>
         {isDraft ? (
-          <View className="flex-row items-center gap-1" style={{ minHeight: titleLineHeight }}>
+          <View className="shrink-0 flex-row items-center gap-1">
             <SymbolView
               name="square.and.pencil"
-              size={13}
+              size={sidebarPane ? 12 : 13}
               tintColorClassName={
                 selected
                   ? selectedThreadRowColors.iconTintClassName
@@ -1087,7 +1012,8 @@ export const ThreadListPendingRow = memo(function ThreadListPendingRow(props: {
             />
             <Text
               className={cn(
-                "text-xs font-t3-bold",
+                sidebarPane ? "text-2xs" : "text-xs",
+                "font-t3-bold",
                 selected
                   ? selectedThreadRowColors.foregroundClassName
                   : "text-adaptive-amber-700-300",
@@ -1099,37 +1025,36 @@ export const ThreadListPendingRow = memo(function ThreadListPendingRow(props: {
         ) : null}
       </View>
       {!isDraft ? (
-        <View className="mt-1" style={{ paddingLeft: titleTextInset }}>
-          <Text
-            className={cn(
-              "text-xs",
-              selected
-                ? selectedThreadRowColors.foregroundClassName
-                : rowAppearance.tertiaryForegroundClassName,
-            )}
-          >
-            <T>Sends on reconnect</T>
-          </Text>
-        </View>
+        <Text
+          className={cn(
+            sidebarPane ? "text-2xs" : "text-xs",
+            selected
+              ? selectedThreadRowColors.foregroundClassName
+              : rowAppearance.tertiaryForegroundClassName,
+          )}
+          numberOfLines={1}
+        >
+          <T>Sends on reconnect</T>
+        </Text>
       ) : null}
-      {/* bottega: Delegate pending row host subtitle and availability rendering to Bottega helper. */}
-      {branch || props.environmentLabel || pendingEnvironmentIndicator ? (
-        <View className="mt-1 flex-row items-center" style={{ paddingLeft: titleTextInset }}>
-          <ThreadRowEnvironmentSubtitle
-            branch={branch}
-            environmentLabel={props.environmentLabel}
-            environmentMachine={props.environmentMachine}
-            availability={pendingEnvironmentIndicator}
-            machineIconSize={machineIconSize}
-            selected={selected}
-            pane={props.pane}
-            mutedForegroundClassName={rowAppearance.mutedForegroundClassName}
-            tertiaryForegroundClassName={rowAppearance.tertiaryForegroundClassName}
-            tertiaryIconTintClassName={rowAppearance.tertiaryIconTintClassName}
-          />
-        </View>
-      ) : null}
-    </>
+      {/* bottega: Delegate Route C compact project + host/branch subtitle rendering to Bottega helper. */}
+      <PendingRowRouteCMetadata
+        environmentId={pendingTask.environmentId}
+        project={props.project}
+        projectLabel={pendingProjectLabel}
+        projectIconFallbacks={props.projectIconFallbacks}
+        branch={branch}
+        environmentLabel={props.environmentLabel}
+        environmentMachine={props.environmentMachine}
+        availability={pendingEnvironmentIndicator}
+        machineIconSize={machineIconSize}
+        selected={selected}
+        pane={props.pane}
+        mutedForegroundClassName={rowAppearance.mutedForegroundClassName}
+        tertiaryForegroundClassName={rowAppearance.tertiaryForegroundClassName}
+        tertiaryIconTintClassName={rowAppearance.tertiaryIconTintClassName}
+      />
+    </View>
   );
 
   return (
@@ -1194,7 +1119,7 @@ export const ThreadListPendingRow = memo(function ThreadListPendingRow(props: {
               >
                 {folderRow ? (
                   <View
-                    className={PROJECT_FOLDER_ROW_CONTENT_CLASS_NAME}
+                    className={sidebarPane ? undefined : PROJECT_FOLDER_ROW_CONTENT_CLASS_NAME}
                     style={rowAppearance.projectFolderContentStyle}
                   >
                     {rowContent}
@@ -1202,23 +1127,22 @@ export const ThreadListPendingRow = memo(function ThreadListPendingRow(props: {
                 ) : sidebarPane ? (
                   rowContent
                 ) : (
-                  <View>
-                    {/* bottega: Apply shared phone horizontal insets so pending/draft icons align with project folders. */}
-                    <View
-                      className={THREAD_LIST_ROW_CONTENT_CLASS_NAME}
-                      style={rowAppearance.contentStyle}
-                    >
-                      {rowContent}
-                    </View>
-                    {THREAD_LIST_ROW_DIVIDERS && props.showTrailingDivider !== false ? (
-                      <View className="ml-5 h-px bg-border-subtle" />
-                    ) : null}
+                  <View
+                    className={THREAD_LIST_ROW_CONTENT_CLASS_NAME}
+                    style={rowAppearance.contentStyle}
+                  >
+                    {rowContent}
                   </View>
                 )}
               </RowPressable>
             </Menu>
           )}
         </ThreadSwipeable>
+        {/* bottega: Render smart intra-section hairline aligned to Route C single text axis. */}
+        <ThreadRowHairline
+          pane={props.pane}
+          visible={THREAD_LIST_ROW_DIVIDERS && props.showTrailingDivider === true}
+        />
         {props.jumpHint ? <ThreadJumpHintBadge label={props.jumpHint} /> : null}
       </View>
     </>
@@ -1258,6 +1182,9 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
   // bottega: Apply user-selected swipe actions from Appearance preferences.
   readonly threadSwipes?: ThreadSwipePreferences;
   readonly pane?: "screen" | "sidebar";
+  // bottega: Hide redundant per-row pin icon when listed under the collapsible Pinned section.
+  readonly hidePinGlyph?: boolean | undefined;
+  readonly singleEnvironment?: boolean | undefined;
   readonly showTrailingDivider?: boolean;
   readonly selected?: boolean;
   readonly fullSwipeWidth?: number;
@@ -1958,10 +1885,10 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
 
   const projectIconFallbacks = props.projectIconFallbacks ?? [];
   // bottega: Both platforms use compact rows beside the detail pane.
-  // bottega: A folder supplies the project label for all its children.
+  // bottega: A folder supplies the project label for all its children; Route C removes leading icons so titleTextInset is 0.
   const folderRow = props.inProjectFolder === true;
   const standaloneCard = !sidebarPane && !folderRow;
-  const titleTextInset = standaloneCard && props.project ? projectIconSize + 8 : 0;
+  const titleTextInset = 0;
   const threadError =
     rawStatus === "failed" || rawStatus === "limited" ? thread.runtime?.lastError : undefined;
   // bottega: A hidden clock leaves live status, connection actions and row indicators intact.
@@ -1970,7 +1897,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     statusLabel ||
     pendingSync ||
     props.hasQueuedMessages ||
-    pinnedRow ||
+    (pinnedRow && !props.hidePinGlyph) ||
     hostPressure;
   const rowStatus = (showTime: boolean) => (
     <View
@@ -1986,7 +1913,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         />
       ) : null}
       {props.hasQueuedMessages ? <QueuedMessageIcon selected={selected} /> : null}
-      {pinnedRow ? (
+      {pinnedRow && !props.hidePinGlyph ? (
         <SymbolView
           name="pin"
           size={11}
@@ -2006,7 +1933,16 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         <View className="flex-row items-center gap-1">
           <SymbolView
             name={statusLabel.icon}
-            size={statusLabel.icon === "alarm.fill" ? WOKE_ICON_SIZE : STATUS_ICON_SIZE}
+            size={
+              sidebarPane
+                ? Math.max(
+                    11,
+                    (statusLabel.icon === "alarm.fill" ? WOKE_ICON_SIZE : STATUS_ICON_SIZE) - 1,
+                  )
+                : statusLabel.icon === "alarm.fill"
+                  ? WOKE_ICON_SIZE
+                  : STATUS_ICON_SIZE
+            }
             tintColorClassName={
               selected ? selectedThreadRowColors.iconTintClassName : statusLabel.iconTintClassName
             }
@@ -2015,7 +1951,8 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
           />
           <Text
             className={cn(
-              "text-xs font-t3-bold",
+              sidebarPane ? "text-2xs" : "text-xs",
+              "font-t3-bold",
               selected ? selectedThreadRowColors.foregroundClassName : statusLabel.className,
             )}
           >
@@ -2038,7 +1975,8 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       ) : pendingSync || (showTime && environmentIndicator !== "awaitingApproval") ? (
         <Text
           className={cn(
-            "text-xs tabular-nums",
+            sidebarPane ? "text-2xs" : "text-xs",
+            "tabular-nums",
             selected
               ? selectedThreadRowColors.foregroundClassName
               : rowAppearance.tertiaryForegroundClassName,
@@ -2099,14 +2037,30 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       />
     </View>
   ) : null;
+  // bottega: Compact project icon for Route C Line 2 metadata outside project folders.
+  const compactProjectIcon = props.project ? (
+    <ProjectFavicon
+      environmentId={thread.environmentId}
+      faviconPath={props.project.faviconPath}
+      projectIcon={props.project.projectIcon}
+      size={sidebarPane ? 12 : 13}
+      projectTitle={props.project.title}
+      workspaceRoot={props.project.workspaceRoot}
+      fallbackProjects={projectIconFallbacks}
+    />
+  ) : null;
   // bottega: Keep connection and failure notices visible even in the minimal template.
   const cardContent = (
     <>
       <SidebarThreadLines
         thread={thread}
         inFolder={folderRow}
+        pane={props.pane}
         projectIcon={projectIcon}
+        compactProjectIcon={compactProjectIcon}
         projectName={props.projectDisplayName ?? props.project?.title}
+        singleEnvironment={props.singleEnvironment}
+        hasEnvironmentAlert={Boolean(environmentIndicator || status === "offline")}
         renderStatus={(showTime) => (showTime || hasStatus ? rowStatus(showTime) : null)}
         provider={providerIndicator}
         environment={props.environmentLabel}
@@ -2124,7 +2078,8 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         renderTitle={(wrap, stretch) => (
           <Text
             className={cn(
-              sidebarPane || folderRow ? "text-sm" : "text-base",
+              // bottega: Unify title typography across Pinned, Inbox, and Project folders on each pane.
+              sidebarPane ? "text-sm" : "text-base",
               stretch ? "flex-1" : "min-w-0 shrink",
               !recede && "font-t3-medium",
               selected
@@ -2287,7 +2242,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         {/* bottega: Project rows keep the thread status and all existing press and swipe actions. */}
         {folderRow ? (
           <View
-            className={PROJECT_FOLDER_ROW_CONTENT_CLASS_NAME}
+            className={sidebarPane ? undefined : PROJECT_FOLDER_ROW_CONTENT_CLASS_NAME}
             style={rowAppearance.projectFolderContentStyle}
           >
             {fadedCardContent}
@@ -2295,20 +2250,8 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         ) : sidebarPane ? (
           fadedCardContent
         ) : (
-          <View>
-            {/* bottega: Apply shared phone horizontal insets so pinned and standalone icons align with project folders. */}
-            <View className={THREAD_LIST_ROW_CONTENT_CLASS_NAME} style={rowAppearance.contentStyle}>
-              {fadedCardContent}
-            </View>
-            {THREAD_LIST_ROW_DIVIDERS && props.showTrailingDivider !== false ? (
-              grouped && !props.groupEnd ? (
-                <View className="ml-7">
-                  <View className="h-px bg-border-subtle" style={{ marginLeft: projectIconSize }} />
-                </View>
-              ) : (
-                <View className="ml-5 h-px bg-border-subtle" />
-              )
-            ) : null}
+          <View className={THREAD_LIST_ROW_CONTENT_CLASS_NAME} style={rowAppearance.contentStyle}>
+            {fadedCardContent}
           </View>
         )}
       </RowPressable>
@@ -2335,27 +2278,12 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       >
         <View
           className={cn(!sidebarPane && "min-h-[44px] py-2", "flex-row items-center gap-2")}
-          // bottega: Align slim rows with card and project folder rows while preserving syncing dimming.
+          // bottega: Route C slim rows omit leading icons so titles sit flush on the single 16pt / 14pt axis.
           style={[rowAppearance.contentStyle, syncDimmed ? SYNC_DIMMED_STYLE : undefined]}
         >
-          {props.project ? (
-            <View className="opacity-40">
-              <ProjectFavicon
-                environmentId={thread.environmentId}
-                faviconPath={props.project.faviconPath}
-                projectIcon={props.project.projectIcon}
-                // bottega: Match sidebar card row icon scale in slim sidebar rows.
-                size={sidebarPane ? 16 : projectIconSize}
-                projectTitle={props.project.title}
-                workspaceRoot={props.project.workspaceRoot}
-                fallbackProjects={projectIconFallbacks}
-              />
-            </View>
-          ) : null}
           <View className="min-w-0 flex-1">
             <Text
               className={cn(
-                // bottega: Match sidebar card row typography scale in slim sidebar rows.
                 sidebarPane ? "text-sm" : "text-base",
                 selected
                   ? selectedThreadRowColors.foregroundClassName
@@ -2369,7 +2297,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
             {providerNameLabel ? (
               <Text
                 className={cn(
-                  "text-xs",
+                  sidebarPane ? "text-2xs" : "text-xs",
                   selected
                     ? selectedThreadRowColors.mutedForegroundClassName
                     : rowAppearance.tertiaryForegroundClassName,
@@ -2401,12 +2329,11 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
           ) : null}
           <Text
             className={cn(
-              // bottega: Match sidebar timestamp scale in slim sidebar rows.
-              sidebarPane ? "font-mono text-xs tabular-nums" : "font-mono text-sm tabular-nums",
+              sidebarPane ? "text-2xs tabular-nums" : "text-xs tabular-nums",
               selected
                 ? selectedThreadRowColors.mutedForegroundClassName
                 : snoozedRow
-                  ? rowAppearance.mutedForegroundClassName
+                  ? "text-adaptive-sky-600-400"
                   : rowAppearance.tertiaryForegroundClassName,
             )}
           >
@@ -2418,7 +2345,17 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       </RowPressable>
     );
 
-  if (!canUseMenu) return <View style={swipeContainerStyle}>{rowContent(() => {})}</View>;
+  if (!canUseMenu)
+    return (
+      // bottega: Render Route C smart hairline outside the swipe container on non-menu rows.
+      <View collapsable={false}>
+        <View style={swipeContainerStyle}>{rowContent(() => {})}</View>
+        <ThreadRowHairline
+          pane={props.pane}
+          visible={THREAD_LIST_ROW_DIVIDERS && props.showTrailingDivider === true}
+        />
+      </View>
+    );
 
   const withMenu = (close: () => void) => (
     <Menu
@@ -2469,6 +2406,11 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
           {withMenu}
         </ThreadSwipeable>
       )}
+      {/* bottega: Render smart intra-section hairline aligned to Route C single text axis. */}
+      <ThreadRowHairline
+        pane={props.pane}
+        visible={THREAD_LIST_ROW_DIVIDERS && props.showTrailingDivider === true}
+      />
     </View>
   );
 }, rowPropsEqual);

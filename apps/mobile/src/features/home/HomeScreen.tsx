@@ -97,6 +97,11 @@ import {
   ThreadListSnoozedShelfHeader,
   ThreadListWorkingShelfHeader,
 } from "../threads/thread-list-items";
+// bottega: Import Route C collapsible Pinned and static Inbox section headers.
+import {
+  ThreadListInboxShelfHeader,
+  ThreadListPinnedShelfHeader,
+} from "../apps/workspace/ThreadListRouteCViews";
 import { useThreadRowProviderInstanceResolver } from "../threads/thread-provider-instance";
 import { useOpenThreadPullRequests } from "../threads/use-open-thread-pull-requests";
 import type { ThreadPrPresentation } from "../../state/thread-pr-presentation";
@@ -457,8 +462,11 @@ export function HomeScreen(props: HomeScreenProps) {
   const {
     loaded: shelfPreferencesLoaded,
     projectFoldersEnabled,
-    // bottega: Respect fields selected in a device template.
+    // bottega: Respect fields selected in a device template and Route C pinned/hairline preferences.
     hasTemplate,
+    multiLineTemplate,
+    pinnedShelfExpanded,
+    togglePinnedShelf,
     collapsedProjectGroups,
     settledShelfExpanded,
     snoozedShelfExpanded,
@@ -544,6 +552,9 @@ export function HomeScreen(props: HomeScreenProps) {
     shelfPreferencesLoaded,
     workingShelfEnabled,
     workingShelfExpanded,
+    // bottega: Pass Route C collapsible Pinned shelf state and multi-line hairline eligibility.
+    pinnedShelfExpanded,
+    multiLineTemplate,
     snoozedShelfExpanded,
     settledShelfExpanded,
     selectedThreadKey,
@@ -603,24 +614,52 @@ export function HomeScreen(props: HomeScreenProps) {
     if (swipeEnabled) activateVisibleRows(threadListItems);
   }, [activateVisibleRows, swipeEnabled, threadListItems]);
 
-  const renderItem = ({ item }: { readonly item: ThreadListListItem }) => {
+  // bottega: Track list index so first-section headers omit top whitespace gap.
+  const renderItem = ({
+    item,
+    index,
+  }: {
+    readonly item: ThreadListListItem;
+    readonly index: number;
+  }) => {
     // Pending rows place their own hint, below the section divider they may start with.
     const jumpHint = item.type === "pending" ? undefined : jumpHintByKey?.get(item.key);
     // Always a fragment, so the hint coming and going never remounts the row under it.
     return (
       <>
-        {renderRow(item)}
+        {renderRow(item, index)}
         {jumpHint ? <ThreadJumpHintBadge label={jumpHint} /> : null}
       </>
     );
   };
-  const renderRow = (item: ThreadListListItem) => {
+  const renderRow = (item: ThreadListListItem, index: number) => {
+    // bottega: Omit top section spacing on the very first list header.
+    const first = index === 0;
+    // bottega: Collapsible Pinned and static Inbox section headers for Route C.
+    if (item.type === "pinned-shelf") {
+      return (
+        <ThreadListPinnedShelfHeader
+          pane={sidebarSurface ? "sidebar" : "screen"}
+          first={first}
+          count={item.count}
+          disabled={item.disabled}
+          expanded={item.expanded}
+          onToggle={togglePinnedShelf}
+        />
+      );
+    }
+    if (item.type === "inbox-shelf") {
+      return (
+        <ThreadListInboxShelfHeader pane={sidebarSurface ? "sidebar" : "screen"} first={first} />
+      );
+    }
     // bottega: Folder headers and their children share the virtualized thread list.
     if (item.type === "project-folder") {
       return (
         <ProjectFolderRow
           folder={item}
           pane={sidebarSurface ? "sidebar" : "screen"}
+          first={first}
           targetProject={projectFolderHeader.resolveTargetProject(item.scope)}
           onNewThreadInProject={projectFolderHeader.onNewThreadInProject}
         />
@@ -674,6 +713,7 @@ export function HomeScreen(props: HomeScreenProps) {
             groupItem={item.mobileGroup}
             inProjectFolder={item.inProjectFolder}
             pane={sidebarSurface ? "sidebar" : "screen"}
+            hidePinGlyph={!hasSearchQuery}
             showTrailingDivider={item.showTrailingDivider}
             snoozePresetMinute={item.snoozePresetMinute}
             resolvedSnoozePresets={
@@ -759,6 +799,7 @@ export function HomeScreen(props: HomeScreenProps) {
         // bottega: Pass the pane role so sidebar shelf headers align with sidebar rows.
         <ThreadListWorkingShelfHeader
           pane={sidebarSurface ? "sidebar" : "screen"}
+          first={first}
           count={item.count}
           disabled={item.disabled}
           expanded={item.expanded}
@@ -771,6 +812,7 @@ export function HomeScreen(props: HomeScreenProps) {
         // bottega: Pass the pane role so sidebar shelf headers align with sidebar rows.
         <ThreadListSnoozedShelfHeader
           pane={sidebarSurface ? "sidebar" : "screen"}
+          first={first}
           count={item.count}
           disabled={item.disabled}
           expanded={item.expanded}
@@ -783,6 +825,7 @@ export function HomeScreen(props: HomeScreenProps) {
         // bottega: Pass the pane role so sidebar shelf headers align with sidebar rows.
         <ThreadListSettledShelfHeader
           pane={sidebarSurface ? "sidebar" : "screen"}
+          first={first}
           count={item.count}
           disabled={item.disabled}
           expanded={item.expanded}
@@ -806,6 +849,9 @@ export function HomeScreen(props: HomeScreenProps) {
         // bottega: Pass customized swipe actions from Appearance preferences.
         threadSwipes={threadSwipes}
         pane={sidebarSurface ? "sidebar" : "screen"}
+        // bottega: Hide redundant pin glyphs under the Pinned header and pass single-host hint for compact Route C rows.
+        hidePinGlyph={!hasSearchQuery}
+        singleEnvironment={environmentLabelsById.size <= 1}
         selected={scopedThreadKey(thread.environmentId, thread.id) === selectedThreadKey}
         fullSwipeWidth={fullSwipeWidth}
         onNewThreadOnBranch={props.onNewThreadOnBranch}

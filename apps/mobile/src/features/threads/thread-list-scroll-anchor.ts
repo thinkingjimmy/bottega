@@ -42,7 +42,15 @@ export function isSimpleActiveInsertion<ItemT extends ScrollAnchorItem>(
         return false;
       }
       if ("expanded" in old && "expanded" in item && old.expanded !== item.expanded) return false;
-      if (item.type !== "thread" && item.type !== "group" && item.type !== "pending") {
+      // bottega: Top Pinned/Inbox/Project headers precede active rows; only bottom shelves end the active zone.
+      if (
+        item.type !== "thread" &&
+        item.type !== "group" &&
+        item.type !== "pending" &&
+        item.type !== "pinned-shelf" &&
+        item.type !== "inbox-shelf" &&
+        item.type !== "project-folder"
+      ) {
         seenShelf = true;
       }
       i++;

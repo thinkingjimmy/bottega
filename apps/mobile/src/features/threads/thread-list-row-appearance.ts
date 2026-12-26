@@ -18,10 +18,10 @@ import {
 
 export { THREAD_LIST_GROUP_INSETS };
 
-// bottega: Keep horizontal insets numeric in rowAppearance so standalone, slim, and folder rows align on phone screens.
-export const THREAD_LIST_ROW_CONTENT_CLASS_NAME = "py-2.5";
-export const PROJECT_FOLDER_ROW_CONTENT_CLASS_NAME = "min-h-11 justify-center py-1.5";
-export const THREAD_LIST_ROW_DIVIDERS = false;
+// bottega: Route C gives phone cards 44pt+ touch breathing room and enables smart multi-line hairlines.
+export const THREAD_LIST_ROW_CONTENT_CLASS_NAME = "min-h-[44px] justify-center py-2.5";
+export const PROJECT_FOLDER_ROW_CONTENT_CLASS_NAME = "min-h-[44px] justify-center py-2.5";
+export const THREAD_LIST_ROW_DIVIDERS = true;
 export const THREAD_LIST_SIDEBAR_ROW_STYLE = {
   borderRadius: 10,
   paddingHorizontal: 9,
@@ -95,7 +95,10 @@ export function getThreadListRowAppearance(
       ? {
           ...style,
           ...THREAD_LIST_SIDEBAR_ROW_STYLE,
+          // bottega: Scope Route C's 14pt sidebar padding to thread rows without moving Issues/PR sidebars.
           paddingStart: THREAD_LIST_PANE_INSETS.sidebar.cardStartPadding,
+          paddingEnd: THREAD_LIST_PANE_INSETS.sidebar.cardEndPadding,
+          paddingVertical: THREAD_LIST_PANE_INSETS.sidebar.cardPaddingVertical,
         }
       : style,
     swipeContainerStyle: paneInsets.swipeContainerStyle,

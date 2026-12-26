@@ -4956,6 +4956,7 @@
   "4cc505ac3795d0e4": "Nieosiągalny",
   "4cdb2df34a972b7a": "Przenieś najnowszą wymianę tego wątku do jej źródła",
   "4cdc2d7b7cd5c7bb": "Jeszcze brak",
+  "4cde36c8a59cffd1": "Odebrane",
   "4cea84cc88f5c326": [
     [
       "term",
@@ -6835,6 +6836,7 @@
   ],
   "6ae5ca29f022cd56": "Nie udało się usunąć zadania",
   "6ae8c9dc23f19912": "Szablon Arkusza Google",
+  "6aee314692865189": "Rozwija przypięte wątki.",
   "6af062189346cfa1": [
     "Zainstaluj Origin CLI poleceniem ",
     ["install"],
@@ -9812,6 +9814,17 @@
         "cr": "Użyj adresu URL zgłoszenia zmiany, 123 lub #123.",
         "mr": "Użyj adresu URL merge requesta, 123 lub #123.",
         "other": "Użyj adresu URL pull requesta, 123 lub #123."
+      }
+    ]
+  ],
+  "922db6175bbaef23": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " przypięty wątek"],
+        "few": [["count"], " przypięte wątki"],
+        "other": [["count"], " przypiętych wątków"]
       }
     ]
   ],
@@ -17295,6 +17308,7 @@
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
   "fb9c21fffbf9a7a4": ["Otwórz agentów, ", ["agents"]],
   "fb9cfa823dc71795": "Wątek",
+  "fba35dcd2aeebbfe": "Zwija przypięte wątki.",
   "fbbe7bcdb2d3a858": [
     [
       "count",

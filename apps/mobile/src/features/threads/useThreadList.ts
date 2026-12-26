@@ -12,6 +12,8 @@ import { scopedProjectKey } from "../../lib/scopedEntities";
 import { useOlderSettledShelf, useOlderSettledShelfGrowth } from "../../state/olderSettledShelf";
 import type { PendingNewTask } from "../../state/use-pending-new-tasks";
 import { buildProjectFolderRows } from "../apps/workspace/projectFolderRows";
+// bottega: Decorate mobile lists with collapsible Pinned/Inbox headers and smart selected-avoiding hairlines.
+import { decorateMobileThreadListItems } from "../apps/workspace/mobileThreadListLayout.logic";
 import type { HomeProjectScope } from "../home/homeThreadList";
 import {
   buildThreadListItems,
@@ -182,6 +184,9 @@ export function useThreadList(input: {
   readonly toggledGroupKeys?: ReadonlySet<string>;
   readonly workingShelfEnabled: boolean;
   readonly workingShelfExpanded: boolean;
+  // bottega: Optional Pinned disclosure state and multi-line template flag for Route C smart hairlines.
+  readonly pinnedShelfExpanded?: boolean;
+  readonly multiLineTemplate?: boolean;
   readonly snoozedShelfExpanded: boolean;
   readonly settledShelfExpanded: boolean;
   readonly selectedThreadKey: string | null;
@@ -420,27 +425,42 @@ export function useThreadList(input: {
     messages,
   ]);
   // bottega: A search remains ranked across folders, even when a folder is collapsed.
-  const showFolders = folderScopes != null && input.searchQuery.trim() === "";
-  const visibleItems = useMemo(
-    () =>
-      showFolders
-        ? buildProjectFolderRows({
-            items,
-            scopes: folderScopes,
-            collapsedProjectGroups: input.collapsedProjectGroups,
-            selectedThreadKey: input.selectedThreadKey,
-            selectedPendingKey: input.selectedPendingKey,
-          })
-        : items,
-    [
-      items,
-      showFolders,
-      folderScopes,
-      input.collapsedProjectGroups,
-      input.selectedThreadKey,
-      input.selectedPendingKey,
-    ],
-  );
+  const searching = input.searchQuery.trim() !== "";
+  const showFolders = folderScopes != null && !searching;
+  const pinnedShelfExpanded = input.pinnedShelfExpanded ?? true;
+  const multiLineTemplate = input.multiLineTemplate ?? true;
+  const visibleItems = useMemo(() => {
+    const projected = showFolders
+      ? buildProjectFolderRows({
+          items,
+          scopes: folderScopes,
+          collapsedProjectGroups: input.collapsedProjectGroups,
+          selectedThreadKey: input.selectedThreadKey,
+          selectedPendingKey: input.selectedPendingKey,
+        })
+      : items;
+    return decorateMobileThreadListItems({
+      items: projected,
+      folderMode: showFolders,
+      searching,
+      pinnedShelfExpanded,
+      shelfDisabled: !input.shelfPreferencesLoaded,
+      multiLineTemplate,
+      selectedThreadKey: input.selectedThreadKey,
+      selectedPendingKey: input.selectedPendingKey,
+    });
+  }, [
+    items,
+    showFolders,
+    searching,
+    folderScopes,
+    input.collapsedProjectGroups,
+    input.selectedThreadKey,
+    input.selectedPendingKey,
+    pinnedShelfExpanded,
+    input.shelfPreferencesLoaded,
+    multiLineTemplate,
+  ]);
   return {
     layout,
     items: visibleItems,

@@ -1,8 +1,9 @@
 import type { ThreadListStatus } from "./threadList";
 
-export function shouldRecedeThreadRow(input: {
+export function shouldRecedeThreadRow(_input: {
   readonly status: ThreadListStatus;
   readonly selected: boolean;
 }): boolean {
-  return !input.selected && (input.status === "working" || input.status === "waiting");
+  // bottega: Keep running single threads at full title contrast to match group rows.
+  return false;
 }

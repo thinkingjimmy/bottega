@@ -4402,6 +4402,7 @@
   "4cc505ac3795d0e4": "无法访问",
   "4cdb2df34a972b7a": "将此会话的最新轮次带入其来源",
   "4cdc2d7b7cd5c7bb": "暂无",
+  "4cde36c8a59cffd1": "收件箱",
   "4cea84cc88f5c326": [
     [
       "term",
@@ -6035,6 +6036,7 @@
   ],
   "6ae5ca29f022cd56": "无法删除任务",
   "6ae8c9dc23f19912": "Google 表格模板",
+  "6aee314692865189": "展开置顶会话。",
   "6af062189346cfa1": ["请使用 ", ["install"], " 安装 Origin CLI，然后运行 ", ["login"], "。"],
   "6afedcb84cefa3f8": [["host"], " 的远程控制已暂停"],
   "6b02d0bb48326582": "请添加名称、提示词、项目、模型、有效的定时规则，并在需要时添加工作副本路径。",
@@ -8508,6 +8510,15 @@
         "cr": "请使用 change request URL、123 或 #123。",
         "mr": "请使用 merge request URL、123 或 #123。",
         "other": "请使用 pull request URL、123 或 #123。"
+      }
+    ]
+  ],
+  "922db6175bbaef23": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 个置顶会话"]
       }
     ]
   ],
@@ -14868,6 +14879,7 @@
   "fb9a968239b0bfc2": [["label"], "：", ["value"]],
   "fb9c21fffbf9a7a4": ["打开智能体，", ["agents"]],
   "fb9cfa823dc71795": "会话",
+  "fba35dcd2aeebbfe": "折叠置顶会话。",
   "fbbe7bcdb2d3a858": [
     [
       "count",

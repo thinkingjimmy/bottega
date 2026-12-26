@@ -1,0 +1,256 @@
+/**
+ * [INPUT]: Section labels, disclosure state, pane role, and pending-row project/environment metadata.
+ * [OUTPUT]: Route C whitespace-separated section headers (including Pinned and Inbox) and compact pending-row project metadata.
+ * [POS]: Keeps Bottega's Route C section and pending-row presentation outside inherited thread-list-items.tsx.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
+import { msg, part, plural, useGT, useMessages } from "gt-react-native";
+import { memo } from "react";
+import { Pressable, View } from "react-native";
+
+import { ProjectFavicon } from "../../../components/ProjectFavicon";
+import { SymbolView, type AppSymbolName } from "../../../components/ui/AppSymbol";
+import { AppText as Text } from "../../../components/ui/AppText";
+import { cn } from "../../../lib/cn";
+import { selectedThreadRowColors } from "../../threads/thread-list-row-appearance";
+import { THREAD_LIST_SECTION_INSETS } from "./threadListRowInsets";
+import {
+  ThreadRowEnvironmentSubtitle,
+  type MobileRowHostIndicator,
+} from "./ThreadRowConnectionIndicator";
+
+export interface RouteCThreadListSectionProps {
+  readonly label: string;
+  readonly pane?: "screen" | "sidebar";
+  readonly tone?: "default" | "snoozed";
+  readonly first?: boolean | undefined;
+  readonly icon?: AppSymbolName | undefined;
+  readonly iconTintClassName?: string | undefined;
+  readonly hideCountWhenExpanded?: boolean | undefined;
+  readonly disclosure?: {
+    readonly expanded: boolean;
+    readonly disabled?: boolean;
+    readonly onToggle: () => void;
+    readonly accessibilityLabel: string;
+    readonly accessibilityHint: string;
+    readonly trailingCount?: number;
+  };
+}
+
+export function RouteCThreadListSection(props: RouteCThreadListSectionProps) {
+  const snoozed = props.tone === "snoozed";
+  const sidebarPane = props.pane === "sidebar";
+  const trailingCount = props.disclosure?.trailingCount;
+  const showCount =
+    trailingCount !== undefined && !(props.hideCountWhenExpanded && props.disclosure?.expanded);
+  const textColor = sidebarPane
+    ? "text-drawer-foreground-muted"
+    : snoozed
+      ? "text-foreground-secondary"
+      : "text-foreground-muted";
+  const defaultIconTint = sidebarPane
+    ? "accent-drawer-foreground-muted"
+    : snoozed
+      ? "accent-adaptive-sky-600-400"
+      : "accent-foreground-muted";
+  const horizontalInset = sidebarPane
+    ? THREAD_LIST_SECTION_INSETS.sidebar
+    : THREAD_LIST_SECTION_INSETS.screen;
+  const className = cn(
+    "flex-row items-center gap-1.5",
+    props.first ? "mt-1" : sidebarPane ? "mt-4" : "mt-5",
+    props.disclosure ? (sidebarPane ? "min-h-8 py-1" : "min-h-9 py-1.5") : "pb-1 pt-1.5",
+  );
+  const content = (
+    <>
+      {props.icon ? (
+        <SymbolView
+          name={props.icon}
+          size={sidebarPane ? 11.5 : 12.5}
+          tintColorClassName={props.iconTintClassName ?? defaultIconTint}
+          type="monochrome"
+        />
+      ) : null}
+      <Text
+        className={cn(
+          sidebarPane ? "text-2xs" : "text-xs",
+          "min-w-0 flex-1 font-t3-semibold",
+          textColor,
+        )}
+        numberOfLines={1}
+      >
+        {props.label}
+      </Text>
+      {showCount ? (
+        <Text
+          className={cn(sidebarPane ? "text-2xs" : "text-xs", "shrink-0 tabular-nums", textColor)}
+        >
+          {trailingCount}
+        </Text>
+      ) : null}
+      {props.disclosure ? (
+        <SymbolView
+          name={props.disclosure.expanded ? "chevron.down" : "chevron.right"}
+          size={sidebarPane ? 11 : 12}
+          tintColorClassName={
+            sidebarPane
+              ? "accent-drawer-foreground-muted"
+              : snoozed
+                ? "accent-icon-muted"
+                : "accent-foreground-muted"
+          }
+          type="monochrome"
+        />
+      ) : null}
+    </>
+  );
+
+  return props.disclosure ? (
+    <Pressable
+      accessibilityHint={props.disclosure.accessibilityHint}
+      accessibilityLabel={props.disclosure.accessibilityLabel}
+      accessibilityRole="button"
+      accessibilityState={{
+        disabled: props.disclosure.disabled,
+        expanded: props.disclosure.expanded,
+      }}
+      className={className}
+      disabled={props.disclosure.disabled}
+      onPress={props.disclosure.onToggle}
+      style={({ pressed }) => ({
+        paddingHorizontal: horizontalInset,
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      {content}
+    </Pressable>
+  ) : (
+    <View className={className} style={{ paddingHorizontal: horizontalInset }}>
+      {content}
+    </View>
+  );
+}
+
+const PINNED_SHELF_COPY = {
+  label: msg({ context: "thread list section" })`Pinned`,
+  count: (count: number) =>
+    msg`${plural({ count }, { one: part`${{ count }} pinned thread`, other: part`${{ count }} pinned threads` })}`,
+  collapse: msg("Collapses the pinned threads."),
+  expand: msg("Expands the pinned threads."),
+} as const;
+
+export const ThreadListPinnedShelfHeader = memo(function ThreadListPinnedShelfHeader(props: {
+  readonly count: number;
+  readonly disabled?: boolean;
+  readonly expanded: boolean;
+  readonly onToggle: () => void;
+  readonly pane?: "screen" | "sidebar";
+  readonly first?: boolean | undefined;
+}) {
+  const m = useMessages();
+  return (
+    <RouteCThreadListSection
+      label={m(PINNED_SHELF_COPY.label)}
+      pane={props.pane}
+      first={props.first}
+      icon="pin.fill"
+      iconTintClassName="accent-adaptive-amber-700-300"
+      hideCountWhenExpanded
+      disclosure={{
+        expanded: props.expanded,
+        disabled: props.disabled,
+        onToggle: props.onToggle,
+        accessibilityLabel: m(PINNED_SHELF_COPY.count(props.count)),
+        accessibilityHint: m(
+          props.expanded ? PINNED_SHELF_COPY.collapse : PINNED_SHELF_COPY.expand,
+        ),
+        trailingCount: props.count,
+      }}
+    />
+  );
+});
+
+export const ThreadListInboxShelfHeader = memo(function ThreadListInboxShelfHeader(props: {
+  readonly pane?: "screen" | "sidebar";
+  readonly first?: boolean | undefined;
+}) {
+  const gt = useGT();
+  return (
+    <RouteCThreadListSection
+      label={gt({ context: "thread list section" })`Inbox`}
+      pane={props.pane}
+      first={props.first}
+      icon="tray"
+    />
+  );
+});
+
+export function PendingRowRouteCMetadata(props: {
+  readonly environmentId: EnvironmentId;
+  readonly project: EnvironmentProject | null;
+  readonly projectLabel: string | null;
+  readonly projectIconFallbacks: ReadonlyArray<EnvironmentProject> | undefined;
+  readonly branch: string | null;
+  readonly environmentLabel: string | null;
+  readonly environmentMachine: EnvironmentMachineKind | undefined;
+  readonly availability: MobileRowHostIndicator | null;
+  readonly machineIconSize: number;
+  readonly selected: boolean;
+  readonly pane?: "screen" | "sidebar";
+  readonly mutedForegroundClassName: string;
+  readonly tertiaryForegroundClassName: string;
+  readonly tertiaryIconTintClassName: string;
+}) {
+  const sidebarPane = props.pane === "sidebar";
+  const compactPendingIconSize = sidebarPane ? 12 : 13;
+  if (!props.projectLabel && !props.branch && !props.environmentLabel && !props.availability) {
+    return null;
+  }
+  return (
+    <View className="flex-row items-center gap-1.5">
+      {props.projectLabel && props.project ? (
+        <View className="min-w-0 shrink flex-row items-center gap-1.5">
+          <ProjectFavicon
+            environmentId={props.environmentId}
+            faviconPath={props.project.faviconPath}
+            projectIcon={props.project.projectIcon}
+            size={compactPendingIconSize}
+            projectTitle={props.project.title}
+            workspaceRoot={props.project.workspaceRoot}
+            fallbackProjects={props.projectIconFallbacks ?? []}
+          />
+          <Text
+            className={cn(
+              "min-w-0 shrink",
+              sidebarPane ? "text-2xs" : "text-xs",
+              props.selected
+                ? selectedThreadRowColors.mutedForegroundClassName
+                : props.tertiaryForegroundClassName,
+            )}
+            numberOfLines={1}
+          >
+            {props.projectLabel}
+          </Text>
+        </View>
+      ) : null}
+      {props.branch || props.environmentLabel || props.availability ? (
+        <ThreadRowEnvironmentSubtitle
+          branch={props.branch}
+          environmentLabel={props.environmentLabel}
+          environmentMachine={props.environmentMachine}
+          availability={props.availability}
+          machineIconSize={props.machineIconSize}
+          selected={props.selected}
+          pane={props.pane}
+          mutedForegroundClassName={props.mutedForegroundClassName}
+          tertiaryForegroundClassName={props.tertiaryForegroundClassName}
+          tertiaryIconTintClassName={props.tertiaryIconTintClassName}
+        />
+      ) : null}
+    </View>
+  );
+}
