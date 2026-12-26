@@ -56,6 +56,10 @@
       "types": "./src/bottega/connectRefusal.ts",
       "default": "./src/bottega/connectRefusal.ts"
     },
+    "./bottega/connect-revocations": {
+      "types": "./src/bottega/connectRevocationClient.ts",
+      "default": "./src/bottega/connectRevocationClient.ts"
+    },
     "./bottega/connect-sign-out": {
       "types": "./src/bottega/connectSignOut.ts",
       "default": "./src/bottega/connectSignOut.ts"

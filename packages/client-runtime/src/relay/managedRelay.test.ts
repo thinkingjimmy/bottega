@@ -31,10 +31,11 @@ function layerManagedRelayTest(
   }).pipe(Layer.provide(layerSigner), Layer.provide(layerHttpClient));
 }
 
-function clerkToken(subject: string, nonce: string): string {
+// bottega: token rotation can also cross a sign-in boundary.
+function clerkToken(subject: string, nonce: string, sid?: string): string {
   const encode = (value: unknown) =>
     btoa(JSON.stringify(value)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
-  return `${encode({ alg: "RS256" })}.${encode({ sub: subject, nonce })}.c2lnbmF0dXJl`;
+  return `${encode({ alg: "RS256" })}.${encode({ sub: subject, nonce, sid })}.c2lnbmF0dXJl`;
 }
 
 describe("ManagedRelayClient", () => {
@@ -225,6 +226,34 @@ describe("ManagedRelayClient", () => {
       }).pipe(Effect.provide(layerManagedRelayTest(fetchFn, undefined, accessTokenStore)));
 
       expect(tokenExchangeCount).toBe(1);
+      // bottega: a fresh JWT for the same session may reuse a DPoP token, a fresh login cannot.
+      yield* Effect.gen(function* () {
+        const relayClient = yield* ManagedRelay.ManagedRelayClient;
+        for (const sid of ["old", "old", "new"]) {
+          yield* relayClient.getEnvironmentStatus(statusInput(clerkToken("user-1", "nonce", sid)));
+        }
+      }).pipe(Effect.provide(layerManagedRelayTest(fetchFn, undefined, accessTokenStore)));
+      expect(tokenExchangeCount).toBe(3);
+      expect(persistedTokens.at(-1)).toMatchObject({
+        accountId: "user-1",
+        signInId: expect.stringMatching(/^[0-9a-f]{32}$/),
+      });
+      expect(persistedTokens.at(-1)?.signInId).not.toBe("new");
+
+      // bottega: a disk error must be reported without leaving the old in-memory token usable.
+      yield* Effect.gen(function* () {
+        const relayClient = yield* ManagedRelay.ManagedRelayClient;
+        yield* relayClient.resetTokenCache.pipe(Effect.flip);
+        yield* relayClient.getEnvironmentStatus(statusInput(clerkToken("user-1", "nonce", "new")));
+      }).pipe(
+        Effect.provide(
+          layerManagedRelayTest(fetchFn, undefined, {
+            ...accessTokenStore,
+            clear: Effect.fail({ _tag: "ManagedRelayTokenStoreError" as const }),
+          }),
+        ),
+      );
+      expect(tokenExchangeCount).toBe(4);
     });
   });
 

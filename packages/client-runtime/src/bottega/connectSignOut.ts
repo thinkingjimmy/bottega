@@ -1,14 +1,16 @@
 /**
  * [INPUT]: Clerk client/wrapper, same-account Connect host candidates, target device identity, and host/relay action callbacks.
- * [OUTPUT]: Uncached Clerk session revocation, same-account Connect host filtering, and shared cross-host Connect device sign-out orchestration.
+ * [OUTPUT]: Uncached session revocation, exact target resolution and a durable per-account sign-out queue.
  * [POS]: Shared Bottega Connect account-wide device sign-out runtime used by web, desktop, and mobile.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type {
-  AuthSignOutConnectDeviceInput,
-  AuthSignOutConnectDeviceResult,
+import { CLOUD_CONNECT_SUBJECT, type AuthAccessSnapshot } from "@t3tools/contracts/auth";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import {
+  ConnectRevocationProgress,
+  ConnectRevocationTarget,
+  type ConnectRevocationSubmission,
 } from "@t3tools/contracts/bottega";
 import { connectSignInId } from "@t3tools/shared/bottega/connectSignIn";
 import * as Schema from "effect/Schema";
@@ -120,6 +122,11 @@ export async function revokeClerkSignInSession(input: {
         item !== null &&
         typeof (item as { id?: unknown }).id === "string",
     );
+    if (
+      activeSessions.length !== listResponse.payload.length ||
+      activeSessions.some((session) => !session.id.trim())
+    )
+      return "failed";
     const matching = findClerkSessionsForSignInId(activeSessions, targetSignInId, currentSessionId);
     if (matching.length === 0) {
       return "already_ended";
@@ -159,222 +166,324 @@ export interface ConnectSignOutHostCandidate<THost = unknown> {
   readonly isSameAccountConnect: boolean;
   readonly canWriteAccessAndSettings: boolean;
   readonly host: THost;
+  readonly snapshot?: AuthAccessSnapshot | null | undefined;
 }
 
-/**
- * Selects connected, writable hosts belonging to the same Connect account that should enforce a
- * device sign-out, excluding the target computer itself and any direct-only / SSH-only hosts
- * outside the Connect account.
- */
 export function selectSameAccountConnectHosts<THost>(input: {
   readonly candidates: ReadonlyArray<ConnectSignOutHostCandidate<THost>>;
   readonly targetEnvironmentId: EnvironmentId | null;
-}): ReadonlyArray<{
-  readonly environmentId: EnvironmentId;
-  readonly label: string;
-  readonly host: THost;
-}> {
+}) {
   const seen = new Set<EnvironmentId>();
-  const selected: Array<{
-    readonly environmentId: EnvironmentId;
-    readonly label: string;
-    readonly host: THost;
-  }> = [];
-  for (const candidate of input.candidates) {
-    if (candidate.environmentId === input.targetEnvironmentId) continue;
-    if (seen.has(candidate.environmentId)) continue;
-    if (!candidate.isConnected) continue;
-    if (!candidate.isSameAccountConnect) continue;
-    if (!candidate.canWriteAccessAndSettings) continue;
+  return input.candidates.filter((candidate) => {
+    if (
+      !candidate.isSameAccountConnect ||
+      candidate.environmentId === input.targetEnvironmentId ||
+      seen.has(candidate.environmentId)
+    )
+      return false;
     seen.add(candidate.environmentId);
-    selected.push({
-      environmentId: candidate.environmentId,
-      label: candidate.label,
-      host: candidate.host,
-    });
-  }
-  return selected;
-}
-
-export interface HostSignOutAttemptResult {
-  readonly ok: boolean;
-  readonly updateRequired?: boolean | undefined;
-  readonly result?: AuthSignOutConnectDeviceResult | undefined;
-}
-
-export interface ConnectDeviceSignOutSummary {
-  readonly ok: boolean;
-  readonly clerkStatus: ClerkSessionRevocationResult | "skipped";
-  readonly identityUnresolved: boolean;
-  readonly relayFailed: boolean;
-  readonly failedHosts: ReadonlyArray<string>;
-  readonly outdatedHosts: ReadonlyArray<string>;
-  readonly resolvedProofKeyThumbprint: string | null;
-  readonly resolvedSignInId: string | null;
-}
-
-/**
- * Orchestrates Connect device sign-out across same-account hosts and Clerk, mirroring any
- * peer-resolved proof key or sign-in id and keeping the target for retry until revocations succeed.
- */
-export async function signOutConnectDeviceAcrossHosts<THost>(input: {
-  readonly target: {
-    readonly key?: string | null | undefined;
-    readonly proofKeyThumbprint?: string | null | undefined;
-    readonly environmentId?: EnvironmentId | null | undefined;
-    readonly signInId?: string | null | undefined;
-  };
-  readonly hosts: ReadonlyArray<{
-    readonly environmentId: EnvironmentId;
-    readonly label: string;
-    readonly host: THost;
-  }>;
-  readonly signOutOnHost: (
-    host: THost,
-    payload: AuthSignOutConnectDeviceInput,
-  ) => Promise<HostSignOutAttemptResult>;
-  readonly revokeClerkSignIn: (signInId: string) => Promise<ClerkSessionRevocationResult>;
-  readonly deregisterRelay?: (() => Promise<boolean>) | undefined;
-  readonly removeLocalEnvironment?: (() => Promise<void>) | undefined;
-}): Promise<ConnectDeviceSignOutSummary> {
-  const initialProofKey = input.target.proofKeyThumbprint?.trim() || undefined;
-  const initialSignInId = input.target.signInId?.trim() || undefined;
-  const key = input.target.key?.trim() || undefined;
-  const environmentId = input.target.environmentId ?? undefined;
-
-  const buildPayload = (
-    proofKeyThumbprint: string | undefined,
-    signInId: string | undefined,
-  ): AuthSignOutConnectDeviceInput => ({
-    ...(key !== undefined ? { key } : {}),
-    ...(proofKeyThumbprint !== undefined ? { proofKeyThumbprint } : {}),
-    ...(environmentId !== undefined ? { environmentId } : {}),
-    ...(signInId !== undefined ? { signInId } : {}),
+    return true;
   });
+}
 
-  const failedHosts = new Map<EnvironmentId, string>();
-  const outdatedHosts = new Map<EnvironmentId, string>();
-  const resolvedProofKeys = new Set<string>(initialProofKey ? [initialProofKey] : []);
-  const resolvedSignInIds = new Set<string>(initialSignInId ? [initialSignInId] : []);
-  const appliedToHost = new Map<
-    EnvironmentId,
-    { readonly proofKey?: string | undefined; readonly signInId?: string | undefined }
-  >();
+const Target = Schema.Struct({
+  proofKeyThumbprint: Schema.optionalKey(Schema.NonEmptyString),
+  signInId: Schema.optionalKey(Schema.NonEmptyString),
+  environmentId: Schema.optionalKey(EnvironmentId),
+});
+type Target = typeof Target.Type;
+const isTarget = Schema.is(ConnectRevocationTarget);
+const isProgress = Schema.is(ConnectRevocationProgress);
 
-  // Pass 1: apply atomic sign-out on every connected same-account host and gather any
-  // target proof key / sign-in id known to peer hosts (e.g. outgoing-only computers).
-  await Promise.all(
-    input.hosts.map(async (entry) => {
-      const attempt = await input.signOutOnHost(
-        entry.host,
-        buildPayload(initialProofKey, initialSignInId),
-      );
-      if (!attempt.ok) {
-        if (attempt.updateRequired) {
-          outdatedHosts.set(entry.environmentId, entry.label);
-        } else {
-          failedHosts.set(entry.environmentId, entry.label);
-        }
-        return;
-      }
-      const hostProofKey = attempt.result?.resolvedProofKeyThumbprint ?? initialProofKey;
-      const hostSignInId = attempt.result?.resolvedSignInId ?? initialSignInId;
-      appliedToHost.set(entry.environmentId, {
-        proofKey: hostProofKey,
-        signInId: hostSignInId,
+function resolveLogin(target: Target, hosts: ReadonlyArray<ConnectSignOutHostCandidate>): Target {
+  if (isTarget(target)) return target;
+  const matches = new Map<string, ConnectRevocationTarget>();
+  for (const { snapshot } of hosts) {
+    if (!snapshot) continue;
+    for (const { client, proofKeyThumbprint } of [
+      ...(snapshot.connectDevices ?? []),
+      ...snapshot.clientSessions.filter((s) => s.subject === CLOUD_CONNECT_SUBJECT),
+    ]) {
+      if (
+        !proofKeyThumbprint ||
+        !client?.signInId ||
+        (target.proofKeyThumbprint && target.proofKeyThumbprint !== proofKeyThumbprint) ||
+        (target.signInId && target.signInId !== client.signInId) ||
+        (target.environmentId && target.environmentId !== client.environmentId) ||
+        (!target.environmentId && !target.signInId && !target.proofKeyThumbprint)
+      )
+        continue;
+      const signInId = client.signInId;
+      matches.set(JSON.stringify([proofKeyThumbprint, signInId]), {
+        ...target,
+        proofKeyThumbprint,
+        signInId,
       });
-      if (attempt.result?.resolvedProofKeyThumbprint) {
-        resolvedProofKeys.add(attempt.result.resolvedProofKeyThumbprint);
-      }
-      if (attempt.result?.resolvedSignInId) {
-        resolvedSignInIds.add(attempt.result.resolvedSignInId);
-      }
-    }),
-  );
+    }
+  }
+  // Never combine a key from one snapshot with a session from another.
+  return matches.size === 1 ? [...matches.values()][0]! : target;
+}
 
-  // Pass 2: if a peer resolved a proof key or sign-in id that other hosts did not apply
-  // on pass 1, mirror those identifiers to the remaining hosts so every host records the rule.
-  const discoveredProofKey = [...resolvedProofKeys][0];
-  const discoveredSignInId = [...resolvedSignInIds][0];
-  if (
-    (discoveredProofKey !== undefined && discoveredProofKey !== initialProofKey) ||
-    (discoveredSignInId !== undefined && discoveredSignInId !== initialSignInId)
+const PendingSignOut = Schema.Struct({
+  target: Target,
+  delivery: Schema.Literals(["unsent", "unverified", "accepted"]),
+  version: Schema.optionalKey(Schema.Number),
+  hosts: Schema.Array(
+    Schema.Struct({
+      environmentId: EnvironmentId,
+      status: Schema.Literals([
+        "pending",
+        "failed",
+        "offline",
+        "permission",
+        "outdated",
+        "unknown",
+      ]),
+    }),
+  ),
+  clerk: Schema.Literals(["pending", "failed", "ended"]),
+  link: Schema.Literals(["pending", "failed", "removed", "replaced", "unverified", "skip"]),
+  cleanup: Schema.Literals(["pending", "failed", "account", "account-failed", "done", "skip"]),
+});
+export type PendingSignOut = typeof PendingSignOut.Type;
+const decodePending = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Array(PendingSignOut)));
+const keyOf = ({ target }: PendingSignOut) =>
+  JSON.stringify([target.proofKeyThumbprint, target.signInId, target.environmentId]);
+
+interface SignOutSession {
+  readonly userId: string;
+  readonly submit: (request: ConnectRevocationSubmission) => Promise<ConnectRevocationProgress>;
+  readonly revoke: (signInId: string) => Promise<ClerkSessionRevocationResult>;
+  readonly remove: (environmentId: EnvironmentId) => Promise<void>;
+}
+interface Start<THost> {
+  readonly userId: string;
+  readonly target: Target;
+  readonly hosts: ReadonlyArray<ConnectSignOutHostCandidate<THost>>;
+  readonly apply?: (host: THost, target: ConnectRevocationTarget) => Promise<boolean>;
+  readonly removeLink?: boolean;
+  readonly own?: boolean;
+}
+function hostStatus(host: ConnectSignOutHostCandidate) {
+  if (!host.isConnected) return "offline";
+  if (!host.canWriteAccessAndSettings) return "permission";
+  if (!host.snapshot) return "unknown";
+  if (host.snapshot.connectRevocationVersion !== 1) return "outdated";
+  return "pending";
+}
+
+function finished(job: PendingSignOut) {
+  return (
+    job.delivery === "accepted" &&
+    !job.hosts.length &&
+    job.clerk === "ended" &&
+    (job.link === "skip" || job.link === "removed" || job.link === "replaced") &&
+    (job.cleanup === "skip" || job.cleanup === "done")
+  );
+}
+
+/** The account owns the journal. No credential or display name is persisted. */
+export function makeConnectSignOutQueue(storage: {
+  readonly read: (userId: string) => string | null;
+  readonly write: (userId: string, value: string) => void;
+  readonly changed?: (jobs: ReadonlyArray<PendingSignOut>) => void;
+}) {
+  let active: SignOutSession | null = null;
+  let jobs: ReadonlyArray<PendingSignOut> = [];
+  const flights = new Map<string, Promise<PendingSignOut | null>>();
+  const publish = (next: ReadonlyArray<PendingSignOut>) => {
+    jobs = next;
+    storage.changed?.(jobs);
+  };
+  function read(userId: string) {
+    const stored = storage.read(userId);
+    return stored ? decodePending(stored) : [];
+  }
+  const save = (userId: string, job: PendingSignOut) => {
+    const next = read(userId).filter((existing) => {
+      if (keyOf(existing) === keyOf(job)) return false;
+      // Only an explicit resolution of this same partial identity can replace an unsent request.
+      const old = existing.target;
+      return !(
+        isTarget(job.target) &&
+        !isTarget(old) &&
+        old.environmentId &&
+        old.environmentId === job.target.environmentId &&
+        (!old.signInId || old.signInId === job.target.signInId) &&
+        (!old.proofKeyThumbprint || old.proofKeyThumbprint === job.target.proofKeyThumbprint) &&
+        (existing.link === "skip" || job.link !== "skip")
+      );
+    });
+    if (!finished(job)) next.push(job);
+    storage.write(userId, JSON.stringify(next));
+    if (active?.userId === userId) publish(next);
+  };
+
+  async function execute<THost>(
+    session: SignOutSession,
+    job: PendingSignOut,
+    input?: Start<THost>,
   ) {
+    const { target } = job;
+    if (!isTarget(target)) return job;
+    const hosts = input?.hosts ?? [];
+    const submit = session
+      .submit({
+        userId: session.userId,
+        target,
+        expectedHosts: job.hosts.map((host) => host.environmentId),
+        ...(job.link !== "skip" && { removeLink: true as const }),
+      })
+      .catch(() => null);
+    const clerk =
+      job.clerk === "ended" || input?.own
+        ? null
+        : session.revoke(target.signInId).catch(() => "failed" as const);
+    const failures = new Set<EnvironmentId>();
+    // Direct delivery accelerates a reachable host. Only its signed-in relay check can confirm it.
     await Promise.all(
-      input.hosts.map(async (entry) => {
-        if (failedHosts.has(entry.environmentId) || outdatedHosts.has(entry.environmentId)) return;
-        const applied = appliedToHost.get(entry.environmentId);
-        if (applied?.proofKey === discoveredProofKey && applied?.signInId === discoveredSignInId) {
-          return;
-        }
-        const attempt = await input.signOutOnHost(
-          entry.host,
-          buildPayload(discoveredProofKey, discoveredSignInId),
-        );
-        if (!attempt.ok) {
-          if (attempt.updateRequired) {
-            outdatedHosts.set(entry.environmentId, entry.label);
-          } else {
-            failedHosts.set(entry.environmentId, entry.label);
-          }
-        }
+      hosts.map(async (host) => {
+        if (!input?.apply || hostStatus(host) !== "pending" || active !== session) return;
+        if (!(await input.apply(host.host, target).catch(() => false)))
+          failures.add(host.environmentId);
       }),
     );
-  }
-
-  // An environment-ID-only sign-out that could not resolve any proof key or sign-in id from
-  // connected hosts neither recorded a host sign-out rule nor ended any Clerk session.
-  const allHostsErrored =
-    input.hosts.length > 0 && failedHosts.size + outdatedHosts.size === input.hosts.length;
-  const identityUnresolved =
-    environmentId !== undefined &&
-    initialProofKey === undefined &&
-    resolvedProofKeys.size === 0 &&
-    resolvedSignInIds.size === 0 &&
-    !allHostsErrored;
-
-  // Revoke live Clerk session(s) for every resolved sign-in id.
-  let clerkStatus: ClerkSessionRevocationResult | "skipped" = "skipped";
-  if (resolvedSignInIds.size > 0) {
-    const clerkResults = await Promise.all(
-      [...resolvedSignInIds].map((signInId) => input.revokeClerkSignIn(signInId)),
-    );
-    if (clerkResults.includes("failed")) {
-      clerkStatus = "failed";
-    } else if (clerkResults.includes("revoked")) {
-      clerkStatus = "revoked";
-    } else {
-      clerkStatus = "already_ended";
+    const [receipt, result] = await Promise.all([submit, clerk]);
+    if (active !== session) return job;
+    const valid =
+      isProgress(receipt) &&
+      receipt.userId === session.userId &&
+      (job.version === undefined || receipt.version === job.version);
+    const pending = valid
+      ? [
+          ...receipt.pending,
+          ...receipt.unverifiedHosts.map((environmentId) => ({
+            environmentId,
+            status: "unknown" as const,
+          })),
+        ]
+      : job.hosts;
+    const link =
+      job.link === "skip" ? job.link : valid ? (receipt.linkStatus ?? "unverified") : job.link;
+    const next: PendingSignOut = {
+      ...job,
+      link,
+      delivery:
+        valid && !receipt.unverifiedHosts.length
+          ? "accepted"
+          : receipt !== null
+            ? "unverified"
+            : job.delivery,
+      ...(valid && { version: receipt.version }),
+      clerk: result === null ? job.clerk : result === "failed" ? "failed" : "ended",
+      hosts: pending.map(({ environmentId, status }) => {
+        const host = hosts.find((h) => h.environmentId === environmentId);
+        const previous = job.hosts.find((h) => h.environmentId === environmentId);
+        return {
+          environmentId,
+          status:
+            status === "failed" || failures.has(environmentId)
+              ? "failed"
+              : host
+                ? hostStatus(host)
+                : (previous?.status ?? status),
+        };
+      }),
+    };
+    save(session.userId, next);
+    if (
+      valid &&
+      target.environmentId &&
+      (next.cleanup === "pending" || next.cleanup === "failed") &&
+      (link === "removed" || link === "replaced")
+    ) {
+      const cleanup =
+        link === "replaced"
+          ? "skip"
+          : await session.remove(target.environmentId).then(
+              () => "done" as const,
+              () => "failed" as const,
+            );
+      if (active !== session) return next;
+      const cleaned: PendingSignOut = { ...next, cleanup };
+      save(session.userId, cleaned);
+      return finished(cleaned) ? null : cleaned;
     }
+    return finished(next) ? null : next;
   }
-
-  const revocationsSucceeded =
-    !identityUnresolved &&
-    clerkStatus !== "failed" &&
-    failedHosts.size === 0 &&
-    outdatedHosts.size === 0;
-
-  // Keep the target visible in Connect for retry until every required revocation succeeds.
-  let relayFailed = false;
-  if (revocationsSucceeded) {
-    if (input.deregisterRelay) {
-      relayFailed = !(await input.deregisterRelay());
-    }
-    if (!relayFailed && input.removeLocalEnvironment) {
-      await input.removeLocalEnvironment();
-    }
+  function run<THost>(session: SignOutSession, job: PendingSignOut, input?: Start<THost>) {
+    const id = keyOf(job);
+    const pending = flights.get(id);
+    if (pending) return pending;
+    const promise = execute(session, job, input).finally(() => {
+      if (flights.get(id) === promise) flights.delete(id);
+    });
+    flights.set(id, promise);
+    return promise;
   }
-
-  const failedHostLabels = [...failedHosts.values()];
-  const outdatedHostLabels = [...outdatedHosts.values()];
+  function enqueue<THost>(input: Start<THost>) {
+    const hosts = selectSameAccountConnectHosts({
+      candidates: input.hosts,
+      targetEnvironmentId: input.target.environmentId ?? null,
+    });
+    const target = resolveLogin(input.target, hosts);
+    const fresh: PendingSignOut = {
+      target,
+      delivery: isTarget(target) ? "unsent" : "unverified",
+      clerk: "pending",
+      link: input.removeLink ? "pending" : "skip",
+      cleanup: input.own ? "account" : input.removeLink ? "pending" : "skip",
+      hosts: hosts.map((host) => ({ environmentId: host.environmentId, status: hostStatus(host) })),
+    };
+    const job = read(input.userId).find((j) => keyOf(j) === keyOf(fresh)) ?? fresh;
+    save(input.userId, job);
+    return { job, hosts };
+  }
   return {
-    ok: revocationsSucceeded && !relayFailed,
-    clerkStatus,
-    identityUnresolved,
-    relayFailed,
-    failedHosts: failedHostLabels,
-    outdatedHosts: outdatedHostLabels,
-    resolvedProofKeyThumbprint: discoveredProofKey ?? null,
-    resolvedSignInId: discoveredSignInId ?? null,
+    activate(session: SignOutSession | null) {
+      active = null;
+      flights.clear();
+      publish([]);
+      if (!session) return;
+      const restored = read(session.userId);
+      active = session;
+      publish(restored);
+    },
+    pending: () => jobs,
+    async start<THost>(input: Start<THost>) {
+      const session = active;
+      if (!session || session.userId !== input.userId) throw new Error("The sign-in has changed.");
+      const { job, hosts } = enqueue(input);
+      return run(session, job, { ...input, hosts });
+    },
+    remember(userId: string, target: Target) {
+      enqueue({ userId, target, hosts: [], own: true });
+    },
+    async retry() {
+      const session = active;
+      if (!session) return;
+      for (const job of jobs) {
+        if (session !== active) return;
+        await run(session, job);
+      }
+    },
+    needsCleanup(userId: string) {
+      return read(userId).some(
+        (job) => job.cleanup === "account" || job.cleanup === "account-failed",
+      );
+    },
+    cleaned(userId: string, ok: boolean) {
+      for (const job of read(userId)) {
+        if (job.cleanup === "account" || job.cleanup === "account-failed")
+          save(userId, { ...job, cleanup: ok ? "done" : "account-failed" });
+      }
+    },
+    ended(userId: string, signInId: string) {
+      for (const job of read(userId)) {
+        if (job.target.signInId === signInId) save(userId, { ...job, clerk: "ended" });
+      }
+      return read(userId).find((j) => j.target.signInId === signInId) ?? null;
+    },
   };
 }

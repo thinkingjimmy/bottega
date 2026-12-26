@@ -177,7 +177,10 @@ export class EnvironmentRegistry extends Context.Service<
       Option.Option<ConnectionCatalogEntry>,
       Persistence.ConnectionPersistenceError
     >;
-    readonly removeRelayEnvironments: () => Effect.Effect<
+    // bottega: a device sign-out only drops that computer’s managed routes.
+    readonly removeRelayEnvironments: (
+      only?: EnvironmentId,
+    ) => Effect.Effect<
       void,
       | Persistence.ConnectionPersistenceError
       | ConnectionAttemptError
@@ -1246,10 +1249,13 @@ export const make = Effect.gen(function* () {
   });
 
   const removeRelayEnvironments = Effect.fn("EnvironmentRegistry.removeRelayEnvironments")(
-    function* () {
+    // bottega: use the same generation barrier for a single managed computer.
+    function* (only?: EnvironmentId) {
       yield* Ref.update(relayGeneration, (current) => current + 1);
       const relayEnvironmentIds = [...(yield* SubscriptionRef.get(entries)).values()]
         .filter((entry) => {
+          // bottega: leave all other computers alone.
+          if (only && entry.target.environmentId !== only) return false;
           const routes = connectionRoutes(entry);
           return routesAfterSignOut(routes).length !== routes.length;
         })
@@ -1272,6 +1278,8 @@ export const make = Effect.gen(function* () {
           discard: true,
         },
       );
+      // bottega: a device sign-out keeps this account’s removal history.
+      if (only) return;
       // The next sign-in adds every account environment again, removed ones included.
       if ((yield* storage.listRemoved).length > 0) yield* registrations.forgetRemoved;
       // bottega: Clear reactive removedIds when sign-out forgets prior removals.
