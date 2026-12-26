@@ -1,19 +1,21 @@
 /**
  * [INPUT]: Real relay HTTP handlers, migrated PGlite, simulated account tokens and linked hosts.
- * [OUTPUT]: Delivery, isolation, ordering and compatibility checks across independent requests.
+ * [OUTPUT]: Delivery, ordering, account cleanup and compatibility across independent requests.
  * [POS]: Connect revocations at the account and environment boundaries.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { expect, it } from "@effect/vitest";
-import { ConnectRevocationSnapshot } from "@t3tools/contracts/bottega";
+import { ConnectRevocationProgress, ConnectRevocationSnapshot } from "@t3tools/contracts/bottega";
 import { connectSignInId } from "@t3tools/shared/bottega/connectSignIn";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
+import { outstanding, revocations } from "../src/bottega/revocationSchema.ts";
 import * as Story from "../testkit/story/Story.ts";
 
 const isSnapshot = Schema.is(ConnectRevocationSnapshot);
 const readSnapshot = Schema.decodeUnknownSync(ConnectRevocationSnapshot);
+const readProgress = Schema.decodeUnknownSync(ConnectRevocationProgress);
 const user = Story.User.ref("user_owner");
 const other = Story.User.ref("user_other");
 const laptop = Story.Host.ref("env-laptop");
@@ -167,6 +169,56 @@ it.effect(
         expect(proofs.at(-1)).toMatchObject({ signInId: connectSignInId("new") });
         expect(proofs.at(-1)).not.toHaveProperty("sid");
       }),
+    );
+  },
+);
+
+it.effect(
+  "coalesces simultaneous retries and erases only the deleted account's undelivered records",
+  () => {
+    const submit = (state: Story.StoryState, owner: Story.UserRef, signInId: string) =>
+      post(state, state.ensureUser(owner).sessionToken, "/v1/connect-revocations", {
+        userId: owner.userId,
+        target: { ...target, signInId },
+      });
+    return Story.make({ name: "sign-out-account-cleanup" })(
+      Story.User.link(user, laptop),
+      Story.User.link(other, mini),
+      Story.do("two devices submit the same sign-out while another login is revoked", (state) =>
+        Effect.gen(function* () {
+          const [first, retry, next] = yield* Effect.all(
+            [
+              submit(state, user, "first"),
+              submit(state, user, "first"),
+              submit(state, user, "next"),
+            ],
+            { concurrency: "unbounded" },
+          );
+          expect(readProgress(first.body)).toEqual(readProgress(retry.body));
+          expect(
+            [readProgress(first.body).version, readProgress(next.body).version].toSorted(),
+          ).toEqual([1, 2]);
+          expect(readProgress((yield* submit(state, other, "first")).body)).toMatchObject({
+            version: 1,
+            count: 1,
+            pending: [{ environmentId: mini.id }],
+          });
+        }),
+      ),
+      Story.Webhook.clerk({ type: "user.deleted", data: { id: user.userId, deleted: true } }),
+      Story.ok(),
+      Story.cron(),
+      Story.do(
+        "a late retry cannot recreate the deleted account or release another host",
+        (state) =>
+          Effect.gen(function* () {
+            expect((yield* submit(state, user, "first")).status).toBe(401);
+            const records = yield* Effect.promise(() => state.ctx.db.select().from(revocations));
+            const receipts = yield* Effect.promise(() => state.ctx.db.select().from(outstanding));
+            expect(records.map((row) => row.userId)).toEqual([other.userId]);
+            expect(receipts.map((row) => row.environmentId)).toEqual([mini.id]);
+          }),
+      ),
     );
   },
 );
