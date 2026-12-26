@@ -8,6 +8,8 @@ import { use, useState, useSyncExternalStore } from "react";
 
 // bottega: Rows drawn by Bottega's section, in the shape of usage and context.
 import { MachineLoadSection } from "~/bottega/usage/MachineLoadSection";
+import { isPageInView, subscribePageInView } from "../../lib/documentActivity";
+import { useOwnerWindow } from "../../lib/ownerWindow";
 import { environmentHostPressureAtom, environmentPresentations } from "../../state/presentation";
 import { serverEnvironment } from "../../state/server";
 import { HiddenThreadContext } from "./backgroundThread";
@@ -15,18 +17,6 @@ import { ThreadDetailsSection } from "./ThreadDetailsSection";
 const IDLE_HOST_RESOURCES_ATOM = Atom.make(
   AsyncResult.initial<HostResourcesSnapshot, never>(),
 ).pipe(Atom.withLabel("thread-details:machine-load:idle"));
-
-function subscribeDocumentVisibility(onStoreChange: () => void): () => void {
-  if (typeof document === "undefined") return () => {};
-  document.addEventListener("visibilitychange", onStoreChange);
-  return () => document.removeEventListener("visibilitychange", onStoreChange);
-}
-
-function readDocumentVisible(): boolean {
-  return typeof document === "undefined" || document.visibilityState !== "hidden";
-}
-
-const readServerDocumentVisible = () => true;
 
 /** CPU, memory and disk on the machine the thread runs on, colored by whether work there stalls. */
 export function ThreadDetailsMachineLoad({
@@ -36,12 +26,12 @@ export function ThreadDetailsMachineLoad({
 }) {
   const gt = useGT();
   const hiddenThread = use(HiddenThreadContext);
-  const documentVisible = useSyncExternalStore(
-    subscribeDocumentVisibility,
-    readDocumentVisible,
-    readServerDocumentVisible,
+  const view = useOwnerWindow();
+  const inView = useSyncExternalStore(
+    (listener) => subscribePageInView(listener, view),
+    () => isPageInView(view),
   );
-  const pollingActive = !hiddenThread && documentVisible;
+  const pollingActive = !hiddenThread && inView;
   const result = useAtomValue(
     pollingActive
       ? serverEnvironment.liveHostResources({ environmentId, input: {} })
