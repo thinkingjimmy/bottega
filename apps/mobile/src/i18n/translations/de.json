@@ -914,6 +914,7 @@
   "0fd8078faacdee97": ["Aufklappen ", ["count"]],
   "0fd8b9a4441ca901": "automatisch fortsetzen",
   "0feae8f3c10ad0ea": "Auto-Merge aktiviert",
+  "0ff22e0be92741e9": "Erneut autorisieren",
   "0ff2465b58b32b0c": "Nicht installiert",
   "100e50358fc96dc1": "Lokaler Befehl",
   "10120b5d944f12a4": ["Der lokale Verbindungskatalog konnte nicht codiert werden: ", ["cause"]],
@@ -5146,6 +5147,7 @@
   "5446e5374cd0f737": "Open-Source-Lizenzen durchsuchen",
   "545c33818b9ffb85": "Frühere laden",
   "545e67cafc32dc6b": "Diese Verbindung kann keine Antworten absenden.",
+  "545f26dd0eda4535": "Keine Berechtigung zum Delegieren",
   "546215171deda60b": "sprachausgabe",
   "54621b78c1154894": [
     [
@@ -7329,6 +7331,7 @@
   "792329c0058b4948": "Von Bottega gesendet",
   "7923ca876208ea61": "Hinweis",
   "792ceb7d959184e5": "Umbenennen",
+  "7941ea326e967782": "Delegierung wurde widerrufen",
   "794853f6ca41f68e": "Ein Schritt ist fehlgeschlagen",
   "794abb8badf14394": [["label"], ", ", ["used"], " % verbraucht"],
   "794b7e235332ada8": "Zeitüberschreitung beim Trennen von Bottega account über das Relay.",
@@ -7635,7 +7638,6 @@
   "7cd6cf5525e6c6df": "Tabelle",
   "7ce1b1a6af4ca98c": "Der Thread konnte nicht aus dem Archiv wiederhergestellt werden.",
   "7ce5c72d71db3d27": "Fehler",
-  "7d03ebf2bcc1e5ed": "Erneutes Verbinden nötig",
   "7d0b5223ec4c79e0": "Verbinde dich erneut, um diesen Branch zu löschen.",
   "7d26ce5bbea87c48": [["name"], " wieder öffnen"],
   "7d2f836f6eff012a": "Es kann etwas kaputtgehen",
@@ -12534,6 +12536,7 @@
   "c7ad0565a997b609": "Nächtliche Abhängigkeitsprüfung",
   "c7b3ae5f93e6f973": "Weitere Server",
   "c7c8eb6f4bc36daa": "In den Papierkorb",
+  "c7cb6b2efb7cf53b": "Delegierung kann derzeit nicht geprüft werden",
   "c7cbf68c5346e288": "Anbieterinstanz konnte nicht gelöscht werden",
   "c7d81854deaeea8d": "Keine Auswahl",
   "c7e754bdace59255": ["Er wurde vielleicht gelöscht oder ist nicht auf ", ["environment"], "."],
@@ -13269,6 +13272,7 @@
   ],
   "d3a4862f72c90c1e": "Diese App kann nicht angezeigt werden.",
   "d3b1929de06feffd": "Umgebungsvariable",
+  "d3be6d17a5e9a85b": "Der bisherige Zugriff ist möglicherweise noch aktiv. Deaktiviere die Delegierung, um ihn zu widerrufen.",
   "d3beb906c1a1f798": "Posteingang zuerst",
   "d3c088c1cac792e9": "Anbieter",
   "d3ce7a072d357cf3": "Wischaktionen",
@@ -13389,6 +13393,7 @@
     "."
   ],
   "d5dfb268e502f3b3": "Design-Farben müssen Objekte sein.",
+  "d5f214a66343da58": "Verbindung erneut versuchen",
   "d5fee41d56b41893": "Dateiauszug",
   "d600a23042aca16a": {
     "t": "Select",
@@ -13875,6 +13880,7 @@
   "dbf071be1239cfb6": "Ungültiger oder abgelaufener Code. Versuche es erneut.",
   "dbf65348c52b51c2": [["count"], " Rechner haben wenig Arbeitsspeicher"],
   "dbfac68a98ec122a": ["Frage von ", ["title"], " öffnen"],
+  "dbfbcd478ad60f0a": "Die Berechtigung zum Delegieren ist ungültig",
   "dc00611d101531f3": "„Nach oben“ und „Nach unten“ ordnen innerhalb dieses Bereichs neu. Andere Aktionen verschieben zwischen Bereichen.",
   "dc0b6c3b3e9d9c2c": "verkleinern",
   "dc0e44a1bcde38ca": ["Dateien ", ["glob"], " gesucht"],

@@ -905,6 +905,7 @@
   "0fd8078faacdee97": ["Visa ", ["count"]],
   "0fd8b9a4441ca901": "återuppta automatiskt",
   "0feae8f3c10ad0ea": "Auto-merge aktiverad",
+  "0ff22e0be92741e9": "Godkänn igen",
   "0ff2465b58b32b0c": "Inte installerad",
   "100e50358fc96dc1": "Lokalt kommando",
   "10120b5d944f12a4": ["Kunde inte koda den lokala anslutningskatalogen: ", ["cause"]],
@@ -5076,6 +5077,7 @@
   "5446e5374cd0f737": "Sök licenser för öppen källkod",
   "545c33818b9ffb85": "Läs in tidigare",
   "545e67cafc32dc6b": "Den här anslutningen kan inte skicka svar.",
+  "545f26dd0eda4535": "Behörighet att delegera saknas",
   "546215171deda60b": "text till tal",
   "54621b78c1154894": [
     [
@@ -7240,6 +7242,7 @@
   "792329c0058b4948": "Skickat av Bottega",
   "7923ca876208ea61": "Meddelande",
   "792ceb7d959184e5": "Byt namn",
+  "7941ea326e967782": "Delegeringen har återkallats",
   "794853f6ca41f68e": "Ett steg misslyckades",
   "794abb8badf14394": [["label"], ", ", ["used"], " % använt"],
   "794b7e235332ada8": "Tidsgränsen nåddes vid borttagning av Bottega account-länk hos reläet.",
@@ -7546,7 +7549,6 @@
   "7cd6cf5525e6c6df": "Tabell",
   "7ce1b1a6af4ca98c": "Tråden kunde inte avarkiveras.",
   "7ce5c72d71db3d27": "Fel",
-  "7d03ebf2bcc1e5ed": "Behöver återanslutas",
   "7d0b5223ec4c79e0": "Återanslut för att ta bort grenen.",
   "7d26ce5bbea87c48": ["Öppna ", ["name"], " igen"],
   "7d2f836f6eff012a": "Saker kan gå sönder",
@@ -12419,6 +12421,7 @@
   "c7ad0565a997b609": "Nattlig beroendekontroll",
   "c7b3ae5f93e6f973": "Andra servrar",
   "c7c8eb6f4bc36daa": "Flytta till papperskorgen",
+  "c7cb6b2efb7cf53b": "Det går inte att verifiera delegeringen just nu",
   "c7cbf68c5346e288": "Kunde inte ta bort leverantörsinstansen",
   "c7d81854deaeea8d": "Ingen markering",
   "c7e754bdace59255": ["Den kan vara borttagen eller inte finnas på ", ["environment"], "."],
@@ -13134,6 +13137,7 @@
   ],
   "d3a4862f72c90c1e": "Appen kan inte visas.",
   "d3b1929de06feffd": "Miljövariabel",
+  "d3be6d17a5e9a85b": "Den tidigare åtkomsten kan fortfarande vara aktiv. Stäng av delegering för att återkalla den.",
   "d3beb906c1a1f798": "Inkorg först",
   "d3c088c1cac792e9": "Leverantörer",
   "d3ce7a072d357cf3": "Svepåtgärder",
@@ -13255,6 +13259,7 @@
     "."
   ],
   "d5dfb268e502f3b3": "Temafärger måste vara objekt.",
+  "d5f214a66343da58": "Försök ansluta igen",
   "d5fee41d56b41893": "Filutdrag",
   "d600a23042aca16a": {
     "t": "Select",
@@ -13732,6 +13737,7 @@
   "dbf071be1239cfb6": "Ogiltig eller utgången kod. Försök igen.",
   "dbf65348c52b51c2": [["count"], " datorer har ont om minne"],
   "dbfac68a98ec122a": ["Öppna fråga från ", ["title"]],
+  "dbfbcd478ad60f0a": "Behörigheten att delegera är ogiltig",
   "dc00611d101531f3": "Flytta upp och Flytta ned ändrar ordning inom avsnittet. Andra åtgärder flyttar mellan avsnitt.",
   "dc0b6c3b3e9d9c2c": "förminska",
   "dc0e44a1bcde38ca": ["Sökte efter filer ", ["glob"]],

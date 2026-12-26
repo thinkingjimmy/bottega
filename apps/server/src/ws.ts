@@ -4267,6 +4267,8 @@ const layerWsRpc = (
           [WS_METHODS.peerLinksConfirmRevocation]: (input) => peerLinks.confirmRevocation(input),
           [WS_METHODS.peerLinksNames]: (_input) =>
             peerLinks.names.pipe(Effect.map((links) => ({ links }))),
+          // bottega: Update known addresses without changing the peer grant.
+          [WS_METHODS.peerLinksUpdateRoutes]: (input) => peerLinks.updateRoutes(input),
           [WS_METHODS.peerLinksLink]: (input) => peerLinks.link(input),
           [WS_METHODS.peerLinksUnlink]: ({ environmentId }) => peerLinks.unlink(environmentId),
           [WS_METHODS.peerLinksSubscribeThread]: (input) => peerThreadRelay.subscribe(input),

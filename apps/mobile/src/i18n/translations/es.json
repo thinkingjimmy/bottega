@@ -903,6 +903,7 @@
   "0fd8078faacdee97": ["Expandir ", ["count"]],
   "0fd8b9a4441ca901": "reanudación automática",
   "0feae8f3c10ad0ea": "Auto-merge activado",
+  "0ff22e0be92741e9": "Volver a autorizar",
   "0ff2465b58b32b0c": "No instalado",
   "100e50358fc96dc1": "Comando local",
   "10120b5d944f12a4": ["No se pudo codificar el catálogo de conexiones local: ", ["cause"]],
@@ -5116,6 +5117,7 @@
   "5446e5374cd0f737": "Buscar licencias de código abierto",
   "545c33818b9ffb85": "Cargar anteriores",
   "545e67cafc32dc6b": "Esta conexión no puede enviar respuestas.",
+  "545f26dd0eda4535": "Permisos insuficientes para delegar",
   "546215171deda60b": "texto a voz",
   "54621b78c1154894": [
     [
@@ -7302,6 +7304,7 @@
   "792329c0058b4948": "Enviado por Bottega",
   "7923ca876208ea61": "Aviso",
   "792ceb7d959184e5": "Renombrar",
+  "7941ea326e967782": "Se ha revocado la delegación",
   "794853f6ca41f68e": "Falló un paso",
   "794abb8badf14394": [["label"], ", ", ["used"], "% usado"],
   "794b7e235332ada8": "Se agotó el tiempo al desvincular Bottega account en el relay.",
@@ -7608,7 +7611,6 @@
   "7cd6cf5525e6c6df": "Tabla",
   "7ce1b1a6af4ca98c": "No se pudo desarchivar el hilo.",
   "7ce5c72d71db3d27": "Error",
-  "7d03ebf2bcc1e5ed": "Necesita reconectarse",
   "7d0b5223ec4c79e0": "Vuelve a conectarte para eliminar esta rama.",
   "7d26ce5bbea87c48": ["Reabrir ", ["name"]],
   "7d2f836f6eff012a": "Pueden fallar",
@@ -12520,6 +12522,7 @@
   "c7ad0565a997b609": "Comprobación nocturna de dependencias",
   "c7b3ae5f93e6f973": "Otros servidores",
   "c7c8eb6f4bc36daa": "Mover a la papelera",
+  "c7cb6b2efb7cf53b": "No se puede verificar la delegación en este momento",
   "c7cbf68c5346e288": "No se pudo eliminar la instancia del proveedor",
   "c7d81854deaeea8d": "Sin selección",
   "c7e754bdace59255": ["Puede estar eliminado o no estar en ", ["environment"], "."],
@@ -13244,6 +13247,7 @@
   ],
   "d3a4862f72c90c1e": "No se puede mostrar esta app.",
   "d3b1929de06feffd": "Variable de entorno",
+  "d3be6d17a5e9a85b": "Es posible que el acceso anterior siga activo. Desactiva la delegación para revocarlo.",
   "d3beb906c1a1f798": "Bandeja primero",
   "d3c088c1cac792e9": "Proveedores",
   "d3ce7a072d357cf3": "Acciones al deslizar",
@@ -13365,6 +13369,7 @@
     "."
   ],
   "d5dfb268e502f3b3": "Los colores del tema deben ser objetos.",
+  "d5f214a66343da58": "Reintentar conexión",
   "d5fee41d56b41893": "Extracto de archivo",
   "d600a23042aca16a": {
     "t": "Select",
@@ -13845,6 +13850,7 @@
   "dbf071be1239cfb6": "Código inválido o caducado. Inténtalo de nuevo.",
   "dbf65348c52b51c2": [["count"], " máquinas tienen poca memoria"],
   "dbfac68a98ec122a": ["Abrir la pregunta de ", ["title"]],
+  "dbfbcd478ad60f0a": "La autorización para delegar no es válida",
   "dc00611d101531f3": "Subir y Bajar reordenan dentro de esta sección. Las demás acciones mueven entre secciones.",
   "dc0b6c3b3e9d9c2c": "reducir escala",
   "dc0e44a1bcde38ca": ["Buscó archivos ", ["glob"]],

@@ -137,6 +137,8 @@ export interface McpClientSession {
   readonly access: AuthMcpClientAccess;
   /** Another T3 Code environment's link, whose work here stays within it. */
   readonly peerLink: boolean;
+  // bottega: The issuing host recorded the linking computer when the grant was created.
+  readonly peerEnvironmentId?: AuthClientMetadata["environmentId"];
   /** When a peer link's session ends unless it is used again; the linking side keeps this. */
   readonly linkExpiresAt?: DateTime.Utc;
 }
@@ -736,6 +738,8 @@ export class EnvironmentAuth extends Context.Service<
     ) => Effect.Effect<string, ServerAuthInternalError>;
     readonly authenticateMcpClient: (
       request: HttpServerRequest.HttpServerRequest,
+      // bottega: A status check verifies the session without counting it as use.
+      intent?: "check",
     ) => Effect.Effect<McpClientSession, ServerAuthCredentialError | ServerAuthInternalError>;
     /** Ends the MCP client session `token` belongs to. False when it is no live MCP client token. */
     readonly revokeMcpClientToken: (
@@ -1949,7 +1953,11 @@ export const make = Effect.gen(function* () {
     return current.value;
   });
 
-  const authenticateMcpClient: EnvironmentAuth["Service"]["authenticateMcpClient"] = (request) => {
+  // bottega: Share session verification with non-renewing peer checks.
+  const authenticateMcpClient: EnvironmentAuth["Service"]["authenticateMcpClient"] = (
+    request,
+    intent,
+  ) => {
     const token = parseBearerToken(request);
     if (token === null) return Effect.fail(new ServerAuthMissingCredentialError({}));
     return sessions.verify(token).pipe(
@@ -1968,8 +1976,12 @@ export const make = Effect.gen(function* () {
               ? (session.runtimeModeCeiling ?? "approval-required")
               : "read-only",
             peerLink: session.peerLink === true,
+            // bottega: Expose only the peer identity bound to this session.
+            ...(session.peerLink ? { peerEnvironmentId: session.client.environmentId } : {}),
           } satisfies McpClientSession;
-          if (session.peerLink !== true || session.expiresAt === undefined) return client;
+          // bottega: Background and manual checks must not roll the 30-day window.
+          if (intent === "check" || session.peerLink !== true || session.expiresAt === undefined)
+            return client;
           return {
             ...client,
             linkExpiresAt: yield* renewPeerLinkSession(session.sessionId, session.expiresAt),

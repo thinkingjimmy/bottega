@@ -8,6 +8,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
   connectLinkFailureMessage,
+  delegationRouteUpdate,
   countUnattributedPeerLinkBotSessionsFromSnapshot,
   mintAndLinkPeer,
   type ConnectPeerUnlinkOutcome,
@@ -231,6 +232,9 @@ function ConnectSettingsPageContent() {
   });
   const revokeClient = useAtomCommand(authEnvironment.revokeClient, { reportFailure: false });
   const revokePeerLinkSessions = useAtomCommand(authEnvironment.revokePeerLinkSessions, {
+    reportFailure: false,
+  });
+  const updatePeerRoutes = useAtomCommand(peerLinkEnvironment.updateRoutes, {
     reportFailure: false,
   });
   const peerLinkCommand = useAtomCommand(peerLinkEnvironment.link, {
@@ -577,6 +581,27 @@ function ConnectSettingsPageContent() {
     selectedLinks: selectedPeerLinks,
     incomingSessionsByHost,
   });
+  const routeUpdates = selectedDelegationRows.flatMap((row) => {
+    const links = row.sourceEnvironmentId === primaryId ? hostPeerLinks : selectedPeerLinks;
+    const link = links.find((item) => item.environmentId === row.targetEnvironmentId);
+    if (!link || !row.directionAllowed) return [];
+    const update = delegationRouteUpdate({
+      sourceEnvironmentId: row.sourceEnvironmentId,
+      link,
+      scope: sameAccountScope,
+      canManage: row.state.canManageRoutes,
+      reportedUrls: reachableById.get(row.targetEnvironmentId)?.reportedUrls,
+    });
+    return update ? [{ environmentId: row.sourceEnvironmentId, input: update }] : [];
+  });
+  const routeUpdatesKey = routeUpdates.length ? JSON.stringify(routeUpdates) : null;
+  const refreshRoutes = useEffectEvent(() => {
+    for (const update of routeUpdates) void updatePeerRoutes(update);
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Synchronize newly advertised addresses with the granting computer once per revision.
+  useEffect(() => {
+    if (routeUpdatesKey !== null) refreshRoutes();
+  }, [routeUpdatesKey]);
   const selectedUpdateState = useAtomValue(
     selectedDevice?.environmentId
       ? serverEnvironment.updateStateAtom(selectedDevice.environmentId)

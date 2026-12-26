@@ -895,6 +895,7 @@
   "0fd8078faacdee97": ["Expand ", ["count"]],
   "0fd8b9a4441ca901": "auto-resume",
   "0feae8f3c10ad0ea": "Auto-merge enabled",
+  "0ff22e0be92741e9": "Authorize again",
   "0ff2465b58b32b0c": "Not installed",
   "100e50358fc96dc1": "Local command",
   "10120b5d944f12a4": ["Could not encode the local connection catalog: ", ["cause"]],
@@ -5055,6 +5056,7 @@
   "5446e5374cd0f737": "Search open-source licenses",
   "545c33818b9ffb85": "Load earlier",
   "545e67cafc32dc6b": "This connection cannot submit answers.",
+  "545f26dd0eda4535": "Insufficient permission to delegate",
   "546215171deda60b": "text to speech",
   "54621b78c1154894": [
     [
@@ -7205,6 +7207,7 @@
   "792329c0058b4948": "Sent by Bottega",
   "7923ca876208ea61": "Notice",
   "792ceb7d959184e5": "Rename",
+  "7941ea326e967782": "Delegation was revoked",
   "794853f6ca41f68e": "A step failed",
   "794abb8badf14394": [["label"], ", ", ["used"], "% used"],
   "794b7e235332ada8": "Relay Bottega account unlinking timed out.",
@@ -7508,7 +7511,6 @@
   "7cd6cf5525e6c6df": "Table",
   "7ce1b1a6af4ca98c": "The thread could not be unarchived.",
   "7ce5c72d71db3d27": "Error",
-  "7d03ebf2bcc1e5ed": "Needs reconnect",
   "7d0b5223ec4c79e0": "Reconnect to delete this branch.",
   "7d26ce5bbea87c48": ["Reopen ", ["name"]],
   "7d2f836f6eff012a": "Things can break",
@@ -12338,6 +12340,7 @@
   "c7ad0565a997b609": "Nightly dependency check",
   "c7b3ae5f93e6f973": "Other servers",
   "c7c8eb6f4bc36daa": "Move to trash",
+  "c7cb6b2efb7cf53b": "Cannot verify delegation right now",
   "c7cbf68c5346e288": "Could not delete provider instance",
   "c7d81854deaeea8d": "No selection",
   "c7e754bdace59255": ["It may be deleted or not on ", ["environment"], "."],
@@ -13062,6 +13065,7 @@
   ],
   "d3a4862f72c90c1e": "This app cannot be shown.",
   "d3b1929de06feffd": "Environment variable",
+  "d3be6d17a5e9a85b": "Previous access may still be active. Turn off delegation to revoke it.",
   "d3beb906c1a1f798": "Inbox first",
   "d3c088c1cac792e9": "Providers",
   "d3ce7a072d357cf3": "Swipe actions",
@@ -13183,6 +13187,7 @@
     "."
   ],
   "d5dfb268e502f3b3": "Theme colors must be objects.",
+  "d5f214a66343da58": "Retry connection",
   "d5fee41d56b41893": "File excerpt",
   "d600a23042aca16a": {
     "t": "Select",
@@ -13653,6 +13658,7 @@
   "dbf071be1239cfb6": "Invalid or expired code. Try again.",
   "dbf65348c52b51c2": [["count"], " machines are low on memory"],
   "dbfac68a98ec122a": ["Open question from ", ["title"]],
+  "dbfbcd478ad60f0a": "Delegation authorization is invalid",
   "dc00611d101531f3": "Move up and Move down reorder within this section. Other actions move between sections.",
   "dc0b6c3b3e9d9c2c": "downscale",
   "dc0e44a1bcde38ca": ["Searched files ", ["glob"]],

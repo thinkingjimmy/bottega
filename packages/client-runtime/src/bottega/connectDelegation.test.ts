@@ -14,6 +14,7 @@ import { linkableMachines, linkPairing } from "../linkRequest.ts";
 import { linkedThreadFailure } from "../linkedThread.ts";
 import type { RelayDiscoveredEnvironment } from "../relay/discovery.ts";
 import {
+  delegationRouteUpdate,
   connectHandoffLinkCandidates,
   filterLinkableMachinesForConnect,
   isReceiverRevocationConfirmed,
@@ -357,5 +358,64 @@ describe("Bottega Connect linked-thread pairing gate and refusal mapping", () =>
         fallbackSessionCount: 0,
       }),
     ).toBe(true);
+  });
+});
+
+describe("delegationRouteUpdate", () => {
+  const source = envId("source");
+  const target = envId("target");
+  const scope = {
+    connect: new Map([["target", discovered("target", "Target", "https://relay.example")]]),
+    primarySameAccountId: source,
+  };
+  const input = {
+    sourceEnvironmentId: source,
+    scope,
+    canManage: true,
+    link: {
+      environmentId: target,
+      status: "reachable" as const,
+      authorization: "verified" as const,
+      urls: ["https://old.example"],
+      routeRevision: "v1",
+    },
+    reportedUrls: [
+      "https://new.example/path",
+      "http://192.168.1.2",
+      "http://localhost:3773",
+      "https://relay.example",
+    ],
+  };
+  it("refreshes only the advertised protected addresses of a managed peer", () => {
+    expect(delegationRouteUpdate(input)).toEqual({
+      environmentId: target,
+      revision: "v1",
+      urls: ["https://new.example", "https://relay.example"],
+    });
+    expect(delegationRouteUpdate({ ...input, reportedUrls: ["http://192.168.1.2"] })?.urls).toEqual(
+      [],
+    );
+    expect(delegationRouteUpdate({ ...input, reportedUrls: ["https://old.example"] })).toBeNull();
+    expect(
+      delegationRouteUpdate({
+        ...input,
+        link: {
+          ...input.link,
+          urls: ["https://new.example"],
+          candidateUrls: ["https://relay.example"],
+        },
+      }),
+    ).toBeNull();
+  });
+  it("never treats missing discovery, an expired grant or insufficient permissions as an address change", () => {
+    expect(delegationRouteUpdate({ ...input, reportedUrls: undefined })).toBeNull();
+    expect(delegationRouteUpdate({ ...input, canManage: false })).toBeNull();
+    expect(delegationRouteUpdate({ ...input, scope: { connect: new Map() } })).toBeNull();
+    expect(
+      delegationRouteUpdate({ ...input, link: { ...input.link, status: "expired" } }),
+    ).toBeNull();
+    expect(
+      delegationRouteUpdate({ ...input, link: { ...input.link, authorization: "invalid" } }),
+    ).toBeNull();
   });
 });

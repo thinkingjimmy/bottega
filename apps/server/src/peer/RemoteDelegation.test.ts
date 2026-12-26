@@ -272,10 +272,13 @@ const boxToolkitLayer = (thread: BoxThread, options?: BoxOptions) => {
     Effect.gen(function* () {
       if ((yield* Ref.get(thread.launched)) !== threadId) return null;
       const linkOrigin = yield* Ref.get(thread.linkOrigin);
+      // bottega: The launch lookup must identify its parent even when its response was lost.
+      const delegatedFrom = yield* Ref.get(thread.delegatedFrom);
       return {
         ...liveThreadShell(threadId, { runtimeMode: "full-access" }),
         projectId: boxProject,
         ...(linkOrigin === null ? {} : { linkOrigin }),
+        ...(delegatedFrom == null ? {} : { delegatedFrom }),
       };
     });
   const runOf = (
@@ -681,6 +684,18 @@ const boxToolkitLayer = (thread: BoxThread, options?: BoxOptions) => {
     Effect.map(ThreadManagement.ThreadManagementService, (base) =>
       ThreadManagement.ThreadManagementService.of({
         ...base,
+        // bottega: Honor the original, session-scoped launch id on a read-only lookup.
+        listProjectThreads: (input) =>
+          input.threadId === undefined
+            ? base.listProjectThreads(input)
+            : shellOf(input.threadId).pipe(Effect.map((shell) => (shell === null ? [] : [shell]))),
+        getShellSnapshot: (input) =>
+          Effect.gen(function* () {
+            const snapshot = yield* base.getShellSnapshot(input);
+            const id = yield* Ref.get(thread.launched);
+            const shell = id === null ? null : yield* shellOf(id);
+            return shell === null ? snapshot : { ...snapshot, threads: [shell] };
+          }),
         getThreadShell: (threadId) =>
           there(mocked.getThreadShell(threadId), (real) => real.getThreadShell(threadId)),
         getProjectThreadRecords: (input, kinds, options) =>
@@ -1230,6 +1245,48 @@ const setupDelegation = (options?: {
     return { thread, b, offers, database, a };
   });
 
+// bottega: Drop the response after the real peer accepted the launch.
+it.effect("finds the original run after a lost launch reply and never repeats the launch", () =>
+  Effect.gen(function* () {
+    const native = yield* FetchHttpClient.Fetch;
+    const calls: string[] = [];
+    const fetch: typeof globalThis.fetch = async (input, init) => {
+      const response = await native(input, init);
+      const raw = init?.body instanceof Uint8Array ? new TextDecoder().decode(init.body) : "";
+      const tool = raw.startsWith("{") ? JSON.parse(raw).params?.name : undefined;
+      if (tool) calls.push(tool);
+      if (tool !== "t3_thread_launch") return response;
+      await response.text();
+      return new Response(null, { status: 502 });
+    };
+    return yield* Effect.scoped(
+      Effect.gen(function* () {
+        const { thread, a } = yield* setupDelegation();
+        const task = yield* delegateToBox(a);
+        expect(task.remoteChild).toMatchObject({
+          environmentId: box.environmentId,
+          threadId: yield* Ref.get(thread.launched),
+        });
+        expect(calls.filter((tool) => tool === "t3_thread_launch")).toHaveLength(1);
+        expect(calls).toContain("t3_thread_list");
+        expect(
+          (yield* a.orchestrator.getThreadProjection(parentThreadId)).subagents[0]?.remoteChild
+            ?.runId,
+        ).toBe(boxRunId);
+        expect((yield* delegateToBox(a)).taskId).toBe(task.taskId);
+        expect(calls.filter((tool) => tool === "t3_thread_launch")).toHaveLength(1);
+        const changed = yield* a.call("delegate_task", {
+          task: "Start another build.",
+          target: { environmentId: box.environmentId },
+          clientRequestId: "suite-on-box",
+        });
+        expect(changed.isError).toBe(true);
+        expect(calls.filter((tool) => tool === "t3_thread_launch")).toHaveLength(1);
+      }),
+    ).pipe(Effect.provideService(FetchHttpClient.Fetch, fetch));
+  }).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+
 it.effect("a task delegated to the box wakes the laptop's parent when it ends there", () =>
   Effect.scoped(
     Effect.gen(function* () {
@@ -1254,7 +1311,16 @@ it.effect("a task delegated to the box wakes the laptop's parent when it ends th
         title: "Laptop parent",
       });
       // A retry with the same key launches nothing new and records nothing new.
+      // bottega: Count actual launch calls, not just deduplicated records here.
+      let repeats = 0;
+      yield* Ref.set(
+        thread.afterLaunch,
+        Effect.sync(() => {
+          repeats++;
+        }),
+      );
       const retried = yield* delegateToBox(a);
+      expect(repeats).toBe(0);
       expect(retried.taskId).toBe(delegated.taskId);
       expect((yield* a.orchestrator.getThreadProjection(parentThreadId)).subagents).toHaveLength(1);
 
@@ -1518,6 +1584,81 @@ it.effect("a task naming another driver there runs on it with the options saved 
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );
 
+// bottega: A restart while the peer is still unreachable must preserve the pending request.
+it.effect("recovers a pending launch after restarting offline without repeating the work", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const thread = yield* makeBoxThread;
+      const b = yield* serveBox(thread);
+      const offers = yield* SubscriptionRef.make<
+        ReadonlyArray<ProviderContinuationRequests.ProviderContinuationRequest>
+      >([]);
+      const database = yield* SqlitePersistence.layerMemory.pipe(Layer.build);
+      const linking = yield* layerLinkingEnvironment(laptop).pipe(Layer.build);
+      const native = yield* FetchHttpClient.Fetch;
+      let launches = 0;
+      let queries = 0;
+      let online = false;
+      const fetch: typeof globalThis.fetch = async (input, init) => {
+        const raw = init?.body instanceof Uint8Array ? new TextDecoder().decode(init.body) : "";
+        const tool = raw.startsWith("{") ? JSON.parse(raw).params?.name : undefined;
+        if (tool === "t3_thread_list") {
+          queries++;
+          if (!online) return new Response(null, { status: 502 });
+        }
+        const response = await native(input, init);
+        if (tool !== "t3_thread_launch") return response;
+        launches++;
+        await response.text();
+        return new Response(null, { status: 502 });
+      };
+      const retries = yield* steppedRetries;
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          const before = yield* makeLaptop(database, offers, linking);
+          yield* linkTo(before.links, b, "full-access");
+          yield* seedParent(before);
+          const result = yield* before.call("delegate_task", {
+            task: "Run the full suite on the box.",
+            target: {
+              environmentId: box.environmentId,
+              providerInstanceId: instanceId,
+              model: "gpt-5.4",
+            },
+            mode: "async",
+            clientRequestId: "suite-on-box",
+          });
+          expect(result.isError).toBe(true);
+          expect(JSON.stringify(result.content)).toContain("pending confirmation");
+        }),
+      ).pipe(Effect.provideService(FetchHttpClient.Fetch, fetch));
+      expect(launches).toBe(1);
+      const startQueries = queries;
+      const after = yield* makeLaptop(database, offers, linking).pipe(
+        Effect.provideService(RemoteDelegation.FollowRetrySchedule, retries.schedule),
+      );
+      yield* after.remote.start().pipe(Effect.provideService(FetchHttpClient.Fetch, fetch));
+      yield* Queue.take(retries.failed);
+      expect(queries).toBeGreaterThan(startQueries);
+      online = true;
+      yield* Queue.offer(retries.retry, undefined);
+      yield* Ref.set(thread.reply, "Confirmed after restart.");
+      yield* Ref.set(thread.status, "completed");
+      yield* Deferred.succeed(thread.finished, undefined);
+      yield* SubscriptionRef.changes(offers).pipe(
+        Stream.filter((list) => list.length > 0),
+        Stream.runHead,
+      );
+      const [task] = (yield* after.orchestrator.getThreadProjection(parentThreadId)).subagents;
+      expect(task?.remoteChild).toMatchObject({
+        environmentId: box.environmentId,
+        runId: boxRunId,
+      });
+      expect(launches).toBe(1);
+    }),
+  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+
 it.effect("follows an open task again after the laptop restarts", () =>
   Effect.scoped(
     Effect.gen(function* () {
@@ -1598,7 +1739,7 @@ it.effect("fails the task when the box revokes the link, and cancel interrupts i
       const failed = yield* taskResult(a, revoked.taskId);
       expect(failed?.status).toBe("failed");
       expect(failed?.result).toBe(
-        "The linked environment no longer accepts this link. It may have been revoked there; link it again.",
+        "This delegation was revoked there. Ask the user to authorize it again.",
       );
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),

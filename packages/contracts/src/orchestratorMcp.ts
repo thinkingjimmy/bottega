@@ -3,6 +3,8 @@ import * as Schema from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
 import * as Struct from "effect/Struct";
 
+// bottega: Keep peer authorization distinct from address reachability.
+import { PeerLinkAuthorization } from "./bottegaPeerLink.ts";
 import { AuthMcpClientAccess } from "./auth.ts";
 import {
   ContextTransferId,
@@ -983,6 +985,9 @@ export const OrchestratorMcpEnvironmentLink = Schema.Struct({
   label: Schema.String,
   /** Whether it answered just now. An expired link must be linked again there. */
   status: Schema.Literals(["reachable", "unreachable", "expired"]),
+  // bottega: Let callers distinguish a paused or rejected grant from a network failure.
+  authorization: Schema.optionalKey(PeerLinkAuthorization),
+  previousRevoked: Schema.optionalKey(Schema.Boolean),
   /** The most the linked environment lets this one's agents do there. */
   access: AuthMcpClientAccess,
   expiresAt: IsoDateTime,

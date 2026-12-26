@@ -916,6 +916,7 @@
   "0fd8078faacdee97": ["Déplier ", ["count"]],
   "0fd8b9a4441ca901": "reprise automatique",
   "0feae8f3c10ad0ea": "Fusion auto activée",
+  "0ff22e0be92741e9": "Autoriser à nouveau",
   "0ff2465b58b32b0c": "Non installé",
   "100e50358fc96dc1": "Commande locale",
   "10120b5d944f12a4": ["Impossible d’encoder le catalogue de connexions local : ", ["cause"]],
@@ -5138,6 +5139,7 @@
   "5446e5374cd0f737": "Rechercher dans les licences open source",
   "545c33818b9ffb85": "Charger les précédents",
   "545e67cafc32dc6b": "Cette connexion ne peut pas envoyer de réponses.",
+  "545f26dd0eda4535": "Droits insuffisants pour déléguer",
   "546215171deda60b": "synthèse vocale",
   "54621b78c1154894": [
     [
@@ -7326,6 +7328,7 @@
   "792329c0058b4948": "Envoyé par Bottega",
   "7923ca876208ea61": "Info",
   "792ceb7d959184e5": "Renommer",
+  "7941ea326e967782": "Délégation révoquée",
   "794853f6ca41f68e": "Une étape a échoué",
   "794abb8badf14394": [["label"], ", ", ["used"], " % utilisé"],
   "794b7e235332ada8": "Délai dépassé pour la dissociation de Bottega account du relais.",
@@ -7636,7 +7639,6 @@
   "7cd6cf5525e6c6df": "Tableau",
   "7ce1b1a6af4ca98c": "Le fil n’a pas pu être désarchivé.",
   "7ce5c72d71db3d27": "Erreur",
-  "7d03ebf2bcc1e5ed": "Reconnexion nécessaire",
   "7d0b5223ec4c79e0": "Reconnectez-vous pour supprimer cette branche.",
   "7d26ce5bbea87c48": ["Rouvrir ", ["name"]],
   "7d2f836f6eff012a": "Des choses peuvent casser",
@@ -12543,6 +12545,7 @@
   "c7ad0565a997b609": "Vérification nocturne des dépendances",
   "c7b3ae5f93e6f973": "Autres serveurs",
   "c7c8eb6f4bc36daa": "Mettre à la corbeille",
+  "c7cb6b2efb7cf53b": "Impossible de vérifier la délégation pour le moment",
   "c7cbf68c5346e288": "Impossible de supprimer l’instance du fournisseur",
   "c7d81854deaeea8d": "Aucune sélection",
   "c7e754bdace59255": ["Il a peut-être été supprimé ou n’est pas sur ", ["environment"], "."],
@@ -13265,6 +13268,7 @@
   ],
   "d3a4862f72c90c1e": "Cette app ne peut pas être affichée.",
   "d3b1929de06feffd": "Variable d’environnement",
+  "d3be6d17a5e9a85b": "L’accès précédent est peut-être encore actif. Désactivez la délégation pour le révoquer.",
   "d3beb906c1a1f798": "Boîte de réception d’abord",
   "d3c088c1cac792e9": "Fournisseurs",
   "d3ce7a072d357cf3": "Actions de balayage",
@@ -13386,6 +13390,7 @@
     "."
   ],
   "d5dfb268e502f3b3": "Les couleurs du thème doivent être des objets.",
+  "d5f214a66343da58": "Réessayer la connexion",
   "d5fee41d56b41893": "Extrait de fichier",
   "d600a23042aca16a": {
     "t": "Select",
@@ -13871,6 +13876,7 @@
   "dbf071be1239cfb6": "Code invalide ou expiré. Réessayez.",
   "dbf65348c52b51c2": [["count"], " machines manquent de mémoire"],
   "dbfac68a98ec122a": ["Ouvrir la question de ", ["title"]],
+  "dbfbcd478ad60f0a": "Autorisation de délégation non valide",
   "dc00611d101531f3": "Monter et Descendre réordonnent dans cette section. Les autres actions déplacent entre les sections.",
   "dc0b6c3b3e9d9c2c": "réduire",
   "dc0e44a1bcde38ca": ["Recherche des fichiers ", ["glob"]],

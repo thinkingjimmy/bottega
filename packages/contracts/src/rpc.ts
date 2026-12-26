@@ -786,6 +786,8 @@ export const WS_METHODS = {
   threadHandoffStart: "threadHandoff.start",
   threadHandoffCancel: "threadHandoff.cancel",
   threadHandoffAdopt: "threadHandoff.adopt",
+  // bottega: Refresh the saved routes independently of pairing.
+  peerLinksUpdateRoutes: "peerLinks.updateRoutes",
   peerLinksLink: "peerLinks.link",
   peerLinksUnlink: "peerLinks.unlink",
   // bottega: older servers must never interpret a delayed receipt as an unlink.
@@ -1261,6 +1263,13 @@ const WsPeerLinksListRpc = Rpc.make(WS_METHODS.peerLinksList, {
 const WsPeerLinksNamesRpc = Rpc.make(WS_METHODS.peerLinksNames, {
   payload: Schema.Struct({}),
   success: Schema.Struct({ links: Schema.Array(PeerLinkName) }),
+  error: Schema.Union([PeerLinkError, EnvironmentAuthorizationError]),
+});
+
+// bottega: Stale updates cannot change a newer grant or address set.
+const WsPeerLinksUpdateRoutesRpc = Rpc.make(WS_METHODS.peerLinksUpdateRoutes, {
+  payload: Apps.PeerLinkRoutes,
+  success: Schema.Boolean,
   error: Schema.Union([PeerLinkError, EnvironmentAuthorizationError]),
 });
 
@@ -3415,6 +3424,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsThreadHandoffStartRpc,
   WsThreadHandoffCancelRpc,
   WsThreadHandoffAdoptRpc,
+  // bottega: Route changes use the same permission as linking.
+  WsPeerLinksUpdateRoutesRpc,
   WsPeerLinksLinkRpc,
   WsPeerLinksUnlinkRpc,
   WsPeerLinksRevokeRetiredRpc,

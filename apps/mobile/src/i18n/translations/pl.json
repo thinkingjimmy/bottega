@@ -924,6 +924,7 @@
   "0fd8078faacdee97": ["Rozwiń ", ["count"]],
   "0fd8b9a4441ca901": "automatyczne wznawianie",
   "0feae8f3c10ad0ea": "Auto-merge włączony",
+  "0ff22e0be92741e9": "Autoryzuj ponownie",
   "0ff2465b58b32b0c": "Niezainstalowane",
   "100e50358fc96dc1": "Lokalne polecenie",
   "10120b5d944f12a4": ["Nie udało się zakodować lokalnego katalogu połączeń: ", ["cause"]],
@@ -5344,6 +5345,7 @@
   "5446e5374cd0f737": "Szukaj licencji open source",
   "545c33818b9ffb85": "Wczytaj wcześniejsze",
   "545e67cafc32dc6b": "To połączenie nie może przesłać odpowiedzi.",
+  "545f26dd0eda4535": "Brak uprawnień do delegowania",
   "546215171deda60b": "zamiana tekstu na mowę",
   "54621b78c1154894": [
     [
@@ -7687,6 +7689,7 @@
   "792329c0058b4948": "Wysłane przez Bottega",
   "7923ca876208ea61": "Notice",
   "792ceb7d959184e5": "Zmień nazwę",
+  "7941ea326e967782": "Cofnięto uprawnienia do delegowania",
   "794853f6ca41f68e": "Krok nie powiódł się",
   "794abb8badf14394": [["label"], ", wykorzystano ", ["used"], "%"],
   "794b7e235332ada8": "Relay Bottega account unlinking timed out.",
@@ -8029,7 +8032,6 @@
   "7cd6cf5525e6c6df": "Tabela",
   "7ce1b1a6af4ca98c": "Nie udało się odarchiwizować wątku.",
   "7ce5c72d71db3d27": "Błąd",
-  "7d03ebf2bcc1e5ed": "Wymaga ponownego połączenia",
   "7d0b5223ec4c79e0": "Połącz ponownie, aby usunąć tę gałąź.",
   "7d26ce5bbea87c48": ["Otwórz ponownie ", ["name"]],
   "7d2f836f6eff012a": "Coś może nie działać",
@@ -13358,6 +13360,7 @@
   "c7ad0565a997b609": "Nocne sprawdzanie zależności",
   "c7b3ae5f93e6f973": "Inne serwery",
   "c7c8eb6f4bc36daa": "Przenieś do kosza",
+  "c7cb6b2efb7cf53b": "Nie można teraz zweryfikować delegowania",
   "c7cbf68c5346e288": "Nie udało się usunąć instancji dostawcy",
   "c7d81854deaeea8d": "Brak zaznaczenia",
   "c7e754bdace59255": ["Mógł zostać usunięty albo nie ma go na ", ["environment"], "."],
@@ -14144,6 +14147,7 @@
   ],
   "d3a4862f72c90c1e": "Tej aplikacji nie można wyświetlić.",
   "d3b1929de06feffd": "Zmienna środowiskowa",
+  "d3be6d17a5e9a85b": "Poprzedni dostęp może nadal być aktywny. Wyłącz delegowanie, aby go cofnąć.",
   "d3beb906c1a1f798": "Najpierw skrzynka odbiorcza",
   "d3c088c1cac792e9": "Dostawcy",
   "d3ce7a072d357cf3": "Akcje przesunięcia",
@@ -14269,6 +14273,7 @@
     "."
   ],
   "d5dfb268e502f3b3": "Kolory motywu muszą być obiektami.",
+  "d5f214a66343da58": "Ponów połączenie",
   "d5fee41d56b41893": "Fragment pliku",
   "d600a23042aca16a": {
     "t": "Select",
@@ -14795,6 +14800,7 @@
     ]
   ],
   "dbfac68a98ec122a": ["Otwórz pytanie od ", ["title"]],
+  "dbfbcd478ad60f0a": "Autoryzacja delegowania jest nieprawidłowa",
   "dc00611d101531f3": "Przenieś w górę i Przenieś w dół zmieniają kolejność w tej sekcji. Pozostałe działania przenoszą między sekcjami.",
   "dc0b6c3b3e9d9c2c": "zmniejszanie",
   "dc0e44a1bcde38ca": ["Przeszukano pliki ", ["glob"]],

@@ -9,6 +9,8 @@ import {
   ProjectId,
   ProviderSessionId,
   RunId,
+  // bottega: Track a single approval through a dropped response.
+  RuntimeRequestId,
   ThreadId,
   TurnItemId,
 } from "@t3tools/contracts/baseSchemas";
@@ -62,6 +64,8 @@ import {
   promoteQueuedRun,
   revertThreadCheckpoint,
   resumeThreadQueue,
+  // bottega: Approvals must not use message replay.
+  respondToThreadApproval,
   startThreadTurn,
   stopThreadSession,
 } from "./commands.ts";
@@ -488,6 +492,41 @@ describe("V2 environment commands", () => {
         ["message.dispatch", "command-lost-ack"],
       ]);
       expect(Exit.isSuccess(exit)).toBe(true);
+    }).pipe(Effect.provide(layerTestRandom)),
+  );
+
+  // bottega: A new session can query the original request, never silently approve twice.
+  it.effect("does not resend an approval when the response is lost during a route change", () =>
+    Effect.gen(function* () {
+      const commands: OrchestrationV2Command[] = [];
+      const supervisor = yield* makeSupervisor({ commands, projects: [] });
+      const next = Option.getOrThrow(yield* SubscriptionRef.get(supervisor.session));
+      const client = {
+        ...next.client,
+        [ORCHESTRATION_V2_WS_METHODS.dispatchCommand]: (command: OrchestrationV2Command) =>
+          Effect.gen(function* () {
+            commands.push(command);
+            yield* SubscriptionRef.set(supervisor.session, Option.some(next));
+            return yield* new RpcClientError.RpcClientError({
+              reason: new RpcClientError.RpcClientDefect({
+                message: "socket closed",
+                cause: new Error("socket closed"),
+              }),
+            });
+          }),
+      } as unknown as WsRpcProtocolClient;
+      yield* SubscriptionRef.set(supervisor.session, Option.some({ ...next, client }));
+      const failure = yield* respondToThreadApproval({
+        threadId: v2ThreadId,
+        commandId: CommandId.make("approval-once"),
+        requestId: RuntimeRequestId.make("request-once"),
+        decision: "accept",
+      }).pipe(
+        Effect.provideService(EnvironmentSupervisor.EnvironmentSupervisor, supervisor),
+        Effect.flip,
+      );
+      expect(isAtomCommandOutcomeUnknown(AsyncResult.fail(failure))).toBe(true);
+      expect(commands.map((command) => command.commandId)).toEqual(["approval-once"]);
     }).pipe(Effect.provide(layerTestRandom)),
   );
 

@@ -1022,6 +1022,8 @@ describe("Hosted Web / controller-only peer-to-peer delegation (no primary)", ()
           expiresAt: DateTime.makeUnsafe("2027-03-12T00:00:00Z"),
           lastReachedAt: DateTime.makeUnsafe("2026-12-12T00:00:00Z"),
           lastError: null,
+          // A reachable address alone cannot make a delegation ready.
+          authorization: "verified",
           status: "reachable",
         };
         setLinksBySource((prev) => ({

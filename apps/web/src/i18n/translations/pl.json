@@ -400,7 +400,6 @@
   "031b54ef6dc3ff28": "Po przedłużeniu",
   "031f46152ebac07b": ["Skonfiguruj snapshoty dla ", ["desktop"]],
   "03203c0086123245": "Ten wątek jest przenoszony do innego środowiska.",
-  "0325345a208bc875": "Aktywne",
   "03266c0790a8be16": ["Zalogowano do ", ["server"]],
   "032890dd9de2a6a3": [
     [
@@ -9647,6 +9646,7 @@
   "5446e5374cd0f737": "Szukaj licencji open source",
   "544ca0669101a2cc": "Ten plik EPUB nie ma czytelnego pakietu.",
   "5457fbc422d4f616": "boring sidebar inbox folders project tree classic layout",
+  "545f26dd0eda4535": "Brak uprawnień do delegowania",
   "54603e12d94d2b7d": ["Konto ", ["label"], " · ", ["environment"]],
   "54604e3f4e62f601": ["Odpiąć grupę \"", ["name"], "\"?"],
   "54621b78c1154894": [
@@ -12307,6 +12307,7 @@
   ],
   "6bbf019322d4310a": "Limit $0",
   "6bc7d41e095831d3": "Pokaż wszystkie",
+  "6bc82694ee1b3f7b": "Ponów połączenie",
   "6bcf6692e0565d08": "Oczekiwanie na serwer",
   "6be60e9733a1cef6": "Usuń z ulubionych",
   "6bf1a44aeca7a170": ["Zatwierdź polecenie ", ["kind"]],
@@ -12814,6 +12815,7 @@
   ],
   "6f51c824d48f2358": "Tryb wyglądu",
   "6f5f7050e03e7708": "Poprzedni przykład",
+  "6f60aa795ded3af6": "Autoryzuj ponownie",
   "6f62a89b8062fabc": [
     "Zainstaluj narzędzie wiersza poleceń GitLaba (",
     ["cli"],
@@ -13849,6 +13851,7 @@
   "79338cf37f87b194": "Przenieś tutaj",
   "7933b7e2039e7160": "Zmienne",
   "7934a79b6cf5cf3e": "Wróć do listy",
+  "7941ea326e967782": "Cofnięto uprawnienia do delegowania",
   "7944b864d461f82d": "Oczekiwanie na uprawnienie skrótu",
   "794853f6ca41f68e": "Krok nie powiódł się",
   "794b7e235332ada8": "Relay Bottega account unlinking timed out.",
@@ -14438,7 +14441,6 @@
   "7cf00bd57f039338": "Plik",
   "7cf85962765685ae": "Pobierany raz do wybranego środowiska, które czyta odpowiedzi bez wysyłania tekstu poza nie.",
   "7d01ccd5023dea7a": "Sprawdzanie poświadczeń i ładowanie modeli…",
-  "7d03ebf2bcc1e5ed": "Wymaga ponownego połączenia",
   "7d0cbdc0d1d99704": "Przełącz urządzenie na jasny motyw",
   "7d0ec1fcdf687fe3": "Kliknij, aby ukryć e-mail",
   "7d15dc75ec276b91": "Odczytywanie konfiguracji agentów…",
@@ -22823,6 +22825,7 @@
   "c7ba21a985fdc9c2": "Podgląd: Oddal",
   "c7ba48a2a49be332": "Nie udało się skopiować linku gościa do schowka.",
   "c7bc4b65e857c63e": "Wyczyść pliki cookies i cache",
+  "c7cb6b2efb7cf53b": "Nie można teraz zweryfikować delegowania",
   "c7cbf68c5346e288": "Nie udało się usunąć instancji dostawcy",
   "c7cec4c4386e7d75": "Przeszukiwanie rejestru ACP.",
   "c7d523a8080278d1": "Dostawcy użycia",
@@ -24252,6 +24255,7 @@
   "d3b3628503739a81": "Zapisywanie ustawień powiadomień…",
   "d3b8e536205dde84": "Model do czyszczenia transkrypcji, na przykład tańszy lub szybszy. Gdy wyłączone, używany jest model generowania tekstu skonfigurowany dla tego środowiska.",
   "d3be0244005cb3ff": "Uruchamia polecenia i edytuje pliki bez pytania",
+  "d3be6d17a5e9a85b": "Poprzedni dostęp może nadal być aktywny. Wyłącz delegowanie, aby go cofnąć.",
   "d3ce1a00115898a6": "Zaktualizuj wszystkie",
   "d3d17822e1244e3f": "Dodać ten backend?",
   "d3d4906c67de01ee": "Eksplorator plików",
@@ -25240,6 +25244,7 @@
     ]
   ],
   "dbf6f1e77cc2a56c": ["Zamknij błąd hosta ", ["host"]],
+  "dbfbcd478ad60f0a": "Autoryzacja delegowania jest nieprawidłowa",
   "dbfe853f1c951250": "Dodaje zakładkę Przewodnik do pull requestów. Agent wyjaśnia zmiany i wskazuje decyzje wymagające przeglądu.",
   "dbffeb94bb6f66bb": "Kopiuj inne",
   "dc06ede61ff5d1cc": "Przywróć ustawienia domyślne urządzenia",

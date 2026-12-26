@@ -119,6 +119,8 @@ export interface LinkableMachine {
    * only over SSH or loopback, which name this client's device.
    */
   readonly urls: ReadonlyArray<string>;
+  // bottega: Only the currently connected host and its account may withdraw advertised routes.
+  readonly reportedUrls?: ReadonlyArray<string>;
 }
 
 /** A loopback address names whichever machine opens it: the linking server, not this one. */
@@ -164,6 +166,15 @@ export function linkableMachines(input: {
         connectOnly: false,
         linked: linkedIds.has(environment.environmentId),
         saved: { enabled: environment.entry.enabled, connection: environment.connection },
+        // bottega: Keep old locally cached routes out of an authoritative peer address refresh.
+        ...(environment.connection.phase === "connected" &&
+        environment.serverConfig?.directEndpoints !== undefined
+          ? {
+              reportedUrls: [...reported, ...(connect ? [connect.httpBaseUrl] : [])].filter(
+                (url) => !isLoopbackUrl(url),
+              ),
+            }
+          : {}),
         urls: [
           ...new Set([
             ...reported,

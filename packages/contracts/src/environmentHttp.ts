@@ -35,6 +35,9 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import {
   ConnectNoticeRequest,
   ConnectNoticeResult,
+  // bottega: Verify the original peer grant without using it.
+  PeerLinkCheck,
+  PeerLinkRejected,
   AuthRevokePeerLinkSessionsInput,
   AuthRevokePeerLinkSessionsResult,
   AuthSignOutConnectDeviceInput,
@@ -1307,6 +1310,13 @@ class EnvironmentConnectHttpApi extends HttpApiGroup.make("connect")
  * only a peer link's own session, so no agent's tool list ever carries it.
  */
 class EnvironmentPeerLinkHttpApi extends HttpApiGroup.make("peerLink").add(
+  // bottega: The check accepts only peer sessions and mints no credentials.
+  HttpApiEndpoint.post("check", "/api/peer-link/check", {
+    headers: OptionalBearerHeaders,
+    payload: PeerLinkCheck,
+    success: PeerLinkCheck,
+    error: [PeerLinkRejected, EnvironmentHttpForbiddenError, EnvironmentHttpInternalServerError],
+  }),
   HttpApiEndpoint.post("clientPairing", "/api/peer-link/client-pairing", {
     headers: OptionalBearerHeaders,
     payload: PeerLinkClientPairingRequest,

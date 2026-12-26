@@ -1,5 +1,7 @@
 import * as Schema from "effect/Schema";
 
+// bottega: Keep peer authorization distinct from address reachability.
+import { PeerLinkAuthorization } from "./bottegaPeerLink.ts";
 import { AuthEnvironmentScope, AuthMcpClientAccess } from "./auth.ts";
 import {
   AuthSessionId,
@@ -37,6 +39,10 @@ export type PeerLinkStatus = typeof PeerLinkStatus.Type;
 export const PeerLinkSummary = Schema.Struct({
   ...PeerLink.fields,
   status: PeerLinkStatus,
+  // bottega: Absent on a host that only probes the public descriptor.
+  authorization: Schema.optionalKey(PeerLinkAuthorization),
+  routeRevision: Schema.optionalKey(TrimmedNonEmptyString),
+  candidateUrls: Schema.optionalKey(Schema.Array(TrimmedNonEmptyString)),
 });
 export type PeerLinkSummary = typeof PeerLinkSummary.Type;
 
