@@ -98,7 +98,15 @@ export function DesignNotesShowcase({
       const dock = dockRef.current;
       const tab = tabRefs.current[target];
       if (!dock || !tab || dock.scrollWidth <= dock.clientWidth + 2) return;
-      tab.scrollIntoView({ behavior, inline: "center", block: "nearest" });
+      const dockRect = dock.getBoundingClientRect();
+      const tabRect = tab.getBoundingClientRect();
+      const maxScroll = dock.scrollWidth - dock.clientWidth;
+      const centered =
+        dock.scrollLeft +
+        (tabRect.left - dockRect.left - dock.clientLeft) -
+        (dock.clientWidth - tabRect.width) / 2;
+      const left = Math.max(0, Math.min(maxScroll, Math.round(centered)));
+      dock.scrollTo({ left, behavior });
       requestAnimationFrame(updateOverflow);
     },
     [updateOverflow],
