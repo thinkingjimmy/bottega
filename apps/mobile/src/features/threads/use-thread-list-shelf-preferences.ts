@@ -6,6 +6,8 @@ import { useMemo } from "react";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { useAtomCommand } from "../../state/use-atom-command";
 import type { ThreadListGroupHeading } from "./threadList";
+// bottega: Respect fields selected explicitly even on single-computer setups.
+import { hasMobileSidebarTemplate } from "../apps/settings/sidebarPreferences";
 
 export function useThreadListShelfPreferences() {
   const preferencesResult = useAtomValue(mobilePreferencesAtom);
@@ -15,7 +17,11 @@ export function useThreadListShelfPreferences() {
     loaded && preferencesResult.value.threadListSnoozedShelfExpanded === true;
   const settledShelfExpanded =
     loaded && preferencesResult.value.threadListSettledShelfExpanded === true;
-  const workingShelfEnabled = loaded && preferencesResult.value.workingShelfEnabled !== false;
+  // bottega: Group working threads only in the grouped inbox.
+  const workingShelfEnabled =
+    loaded &&
+    !preferencesResult.value.boringSidebarEnabled &&
+    preferencesResult.value.workingShelfEnabled !== false;
   const workingShelfExpanded =
     loaded && preferencesResult.value.threadListWorkingShelfExpanded === true;
   const toggledGroups = loaded ? preferencesResult.value.threadListToggledGroups : null;
@@ -63,6 +69,7 @@ export function useThreadListShelfPreferences() {
   return {
     // bottega: Both list surfaces share the layout and folder disclosure state.
     projectFoldersEnabled: loaded && preferencesResult.value.boringSidebarEnabled === true,
+    hasTemplate: loaded && hasMobileSidebarTemplate(preferencesResult.value),
     collapsedProjectGroups: loaded ? preferencesResult.value.collapsedProjectGroups : undefined,
     loaded,
     settledShelfExpanded,

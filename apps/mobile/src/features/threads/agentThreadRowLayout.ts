@@ -30,7 +30,14 @@ export function installAgentThreadRowLayout(): () => void {
       transform: (current) => {
         const next = newestFor(current);
         attempted = next?.setAt ?? "";
-        return next ? { threadRowLayout: next.layout, threadRowLayoutSetAt: next.setAt } : {};
+        // bottega: A newer explicit agent layout replaces both local templates.
+        return next
+          ? {
+              sidebarRowProfiles: {},
+              threadRowLayout: next.layout,
+              threadRowLayoutSetAt: next.setAt,
+            }
+          : {};
       },
     }).then((result) => {
       saving = false;

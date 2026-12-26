@@ -72,6 +72,8 @@ import { useNativeWorkspaceColumnsSupported } from "../../native/NativeWorkspace
 import { requestThreadMessageJump } from "@t3tools/client-runtime/thread-message-jump";
 import { useThreadListSearchMatches } from "../threads/useThreadListSearchMatches";
 import { useThreadList, useThreadListSnoozePresets } from "../threads/useThreadList";
+// bottega: The list footer reflects this device's usage display preference.
+import { SidebarUsageFooter } from "../apps/workspace/SidebarUsageFooter";
 import { useSidebarRowThreadKey } from "../threads/useSidebarRowThreadKey";
 import { useThreadListNow } from "../threads/use-thread-list-now";
 import { useSearchScrollRestoration } from "../layout/workspace/useSearchScrollRestoration";
@@ -455,6 +457,8 @@ export function HomeScreen(props: HomeScreenProps) {
   const {
     loaded: shelfPreferencesLoaded,
     projectFoldersEnabled,
+    // bottega: Respect fields selected in a device template.
+    hasTemplate,
     collapsedProjectGroups,
     settledShelfExpanded,
     snoozedShelfExpanded,
@@ -836,6 +840,8 @@ export function HomeScreen(props: HomeScreenProps) {
           Platform.OS,
           environmentLabelsById,
           thread.environmentId,
+          // bottega: An explicit environment field can show a single computer.
+          hasTemplate,
         )}
         environmentMachine={machineByEnvironmentId.get(thread.environmentId)}
         // bottega: Pass host availability into Home thread rows.
@@ -1097,26 +1103,30 @@ export function HomeScreen(props: HomeScreenProps) {
                   recycleItems
                   extraData={extraData}
                   ListHeaderComponent={listHeader}
+                  // bottega: Keep the usage shortcut below any remaining settled pages.
                   ListFooterComponent={
-                    settledShelfExpanded && threadListLayout.hiddenSettledCount > 0 ? (
-                      <ThreadListShowMoreRow
-                        // bottega: Match sidebar muted styling for the settled footer action.
-                        pane={sidebarSurface ? "sidebar" : "screen"}
-                        hiddenCount={threadListLayout.hiddenSettledCount}
-                        {...(olderSettledShelf.loading
-                          ? { state: "loading" as const }
-                          : olderSettledFailed
-                            ? { state: "failed" as const }
-                            : {})}
-                        onPress={() =>
-                          showMoreOlderSettled(
-                            olderSettledShelf,
-                            olderSettledFailed,
-                            showMoreSettled,
-                          )
-                        }
-                      />
-                    ) : null
+                    <>
+                      {settledShelfExpanded && threadListLayout.hiddenSettledCount > 0 ? (
+                        <ThreadListShowMoreRow
+                          // bottega: Match sidebar muted styling for the settled footer action.
+                          pane={sidebarSurface ? "sidebar" : "screen"}
+                          hiddenCount={threadListLayout.hiddenSettledCount}
+                          {...(olderSettledShelf.loading
+                            ? { state: "loading" as const }
+                            : olderSettledFailed
+                              ? { state: "failed" as const }
+                              : {})}
+                          onPress={() =>
+                            showMoreOlderSettled(
+                              olderSettledShelf,
+                              olderSettledFailed,
+                              showMoreSettled,
+                            )
+                          }
+                        />
+                      ) : null}
+                      <SidebarUsageFooter />
+                    </>
                   }
                   // Rows inset their own content, so the card needs the same inset to clear the edges.
                   ListEmptyComponent={

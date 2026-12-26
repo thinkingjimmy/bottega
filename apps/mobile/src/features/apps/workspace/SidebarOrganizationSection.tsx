@@ -1,46 +1,40 @@
 /**
- * [INPUT]: The device's saved sidebar preference and the mobile preferences writer.
- * [OUTPUT]: The Inbox first and Project folders choices in Appearance.
- * [POS]: Selects the organization used by both mobile thread lists.
+ * [INPUT]: The active device's sidebar selection and native settings navigation.
+ * [OUTPUT]: Appearance entry with the current organization and template.
+ * [POS]: Opens sidebar customization from Appearance on iOS and Android.
  * [PROTOCOL]: Update this header when making changes.
  */
-
 import { useAtomValue } from "@effect/atom-react";
+import { useNavigation } from "@react-navigation/native";
+import { ORGANIZATIONS, TEMPLATE_LABELS } from "@t3tools/client-runtime/bottega/sidebar-templates";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { useGT } from "gt-react-native";
-import { View } from "react-native";
-
-import { ListChoiceRow } from "../../../components/ui/ListChoiceRow";
-import { mobilePreferencesAtom, saveMobilePreferences } from "../../../state/preferences";
-import { useAtomCommand } from "../../../state/use-atom-command";
+import { useGT, useMessages } from "gt-react-native";
+import { mobilePreferencesAtom } from "../../../state/preferences";
+import { SettingsRow } from "../../settings/components/SettingsRow";
 import { SettingsSection } from "../../settings/components/SettingsSection";
+import { mobileSidebarSelection } from "../settings/sidebarPreferences";
 
 export function SidebarOrganizationSection() {
   const gt = useGT();
-  const preferences = useAtomValue(mobilePreferencesAtom);
-  const save = useAtomCommand(saveMobilePreferences);
-  const ready = AsyncResult.isSuccess(preferences);
-  const folders = ready && preferences.value.boringSidebarEnabled === true;
-  const title = gt`Sidebar`;
+  const m = useMessages();
+  const navigation = useNavigation();
+  const result = useAtomValue(mobilePreferencesAtom);
+  const current = AsyncResult.isSuccess(result) ? mobileSidebarSelection(result.value) : null;
+  const summary = current
+    ? [
+        m(ORGANIZATIONS.find((option) => option.id === current.organization)!.label),
+        m(TEMPLATE_LABELS[current.preset]),
+      ].join(" · ")
+    : undefined;
   return (
-    <SettingsSection title={title}>
-      <View accessibilityRole="radiogroup" accessibilityLabel={title}>
-        <ListChoiceRow
-          label={gt`Inbox first`}
-          description={gt`Prioritize threads that need attention or are active.`}
-          selected={ready && !folders}
-          disabled={!ready}
-          onPress={() => void save({ boringSidebarEnabled: false })}
-        />
-        <ListChoiceRow
-          label={gt`Project folders`}
-          description={gt`Group threads under collapsible repository folders.`}
-          selected={folders}
-          disabled={!ready}
-          onPress={() => void save({ boringSidebarEnabled: true })}
-          separated
-        />
-      </View>
+    <SettingsSection>
+      <SettingsRow
+        icon={undefined}
+        label={gt`Customize sidebar`}
+        value={summary}
+        disabled={!current}
+        onPress={() => navigation.navigate("SettingsSidebar")}
+      />
     </SettingsSection>
   );
 }

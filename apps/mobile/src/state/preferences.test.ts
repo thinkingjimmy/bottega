@@ -75,7 +75,17 @@ describe("mobile preferences state", () => {
     );
     return Effect.gen(function* () {
       const store = yield* MobilePreferences.MobilePreferencesStore;
-      const folders = { boringSidebarEnabled: true, collapsedProjectGroups: ["project:orchard"] };
+      // bottega: Local profiles, sorting and usage controls survive a cold restart.
+      const folders = {
+        boringSidebarEnabled: true,
+        collapsedProjectGroups: ["project:orchard"],
+        sidebarRowProfiles: {
+          folders: { top: ["title", "time"], bottom: ["environment:compact"] },
+          customInbox: { top: ["title", "branch"] },
+        },
+        sidebarUsageStyle: "button",
+        sidebarProjectSortOrder: "created_at",
+      } as const;
       yield* store.savePatch(folders);
       expect(yield* store.load).toEqual(folders);
       yield* store.savePatch({ boringSidebarEnabled: false });

@@ -477,6 +477,15 @@ export const VoiceTranscriptionDestination = Schema.Union([
 ]);
 export type VoiceTranscriptionDestination = typeof VoiceTranscriptionDestination.Type;
 
+// bottega: Retain separate folder rows and the last custom template for each organization.
+const StoredRows = Schema.Record(Schema.String, Schema.Array(Schema.String));
+export const SidebarRowProfiles = Schema.Struct({
+  folders: Schema.optionalKey(StoredRows),
+  customFolders: Schema.optionalKey(StoredRows),
+  customInbox: Schema.optionalKey(StoredRows),
+});
+export type SidebarRowProfiles = typeof SidebarRowProfiles.Type;
+
 export const ClientSettingsSchema = Schema.Struct({
   notificationMode: NotificationMode.pipe(
     Schema.withDecodingDefault(Effect.succeed("off" as const)),
@@ -624,9 +633,6 @@ export const ClientSettingsSchema = Schema.Struct({
   proactivePanelsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   showSkillsInSlashMenu: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   boringSidebarEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
-  boringSidebarMultilineRows: Schema.Boolean.pipe(
-    Schema.withDecodingDefault(Effect.succeed(false)),
-  ),
   threadPopoutWindowsEnabled: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(false)),
   ),
@@ -654,9 +660,9 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
   // Sidebar thread row item ids per line ("top", "title", "bottom", "hidden"). Ids missing from
   // every line use the client's default line, so new items appear and unknown ids survive a downgrade.
-  sidebarRowLayout: Schema.Record(Schema.String, Schema.Array(Schema.String)).pipe(
-    Schema.withDecodingDefault(Effect.succeed({})),
-  ),
+  // bottega: Inbox rows also own the device-wide empty line preference.
+  sidebarRowProfiles: SidebarRowProfiles.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
+  sidebarRowLayout: StoredRows.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   // When `sidebarRowLayout` last changed here or by an agent; only newer agent sets apply.
   sidebarRowLayoutSetAt: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
   sidebarWorkingShelfEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),

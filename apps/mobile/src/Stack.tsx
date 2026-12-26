@@ -120,6 +120,11 @@ import { NewTaskFlowProvider } from "./features/threads/new-task-flow-provider";
 import { newTaskFlowKey } from "./features/threads/new-task-flow-state";
 import { NewTaskRouteScreen } from "./features/threads/NewTaskRouteScreen";
 import { SettingsNavigationRouteScreen } from "./features/settings/SettingsNavigationRouteScreen";
+// bottega: Keep the sidebar editor in the native settings navigation stack.
+import {
+  SidebarSettingsScreen,
+  SidebarTemplateScreen,
+} from "./features/apps/settings/SidebarSettingsScreen";
 import { SettingsAppearanceRouteScreen } from "./features/settings/SettingsAppearanceRouteScreen";
 // bottega: Dedicated Interface font & Monospace font sub-pages opened from Appearance → Typography.
 import {
@@ -228,6 +233,9 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   SettingsArchive: msg({ context: "noun, settings page of archived threads" })`Archive`,
   SettingsNavigation: msg("Navigation tabs"),
   SettingsAppearance: msg("Appearance"),
+  // bottega: Both sidebar routes support native Back and swipe gestures.
+  SettingsSidebar: msg("Customize sidebar"),
+  SettingsSidebarTemplate: msg("Custom template"),
   // bottega: Dedicated Interface font & Monospace font sub-pages opened from Appearance → Typography.
   SettingsInterfaceFont: msg("Interface font"),
   SettingsMonospaceFont: msg({
@@ -409,6 +417,16 @@ const SETTINGS_SCREENS = {
   SettingsAppearance: createNativeStackScreen({
     screen: SettingsAppearanceRouteScreen,
     linking: "settings/appearance",
+    options: settingsPage(),
+  }),
+  // bottega: Use native navigation for both steps of sidebar customization.
+  SettingsSidebar: createNativeStackScreen({
+    screen: SidebarSettingsScreen,
+    linking: "settings/appearance/sidebar",
+    options: settingsPage(),
+  }),
+  SettingsSidebarTemplate: createNativeStackScreen({
+    screen: SidebarTemplateScreen,
     options: settingsPage(),
   }),
   // bottega: Dedicated Interface font & Monospace font sub-pages opened from Appearance → Typography.

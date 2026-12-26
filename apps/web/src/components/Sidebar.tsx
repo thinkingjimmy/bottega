@@ -1128,7 +1128,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const manualProjectOrder = useClientSettings(
     (settings) => settings.sidebarProjectSortOrder === "manual",
   );
-  const folderRowsMultiline = useClientSettings((settings) => settings.boringSidebarMultilineRows);
   const sidebarThreadGroupTint = useClientSettings((settings) => settings.sidebarThreadGroupTint);
   // bottega: Keep thread group background tint hidden for a calm sidebar while icon and color stay open.
   const groupTintEnabled = !isHidden("thread-group-background-tint") && sidebarThreadGroupTint;
@@ -4152,12 +4151,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         const isCard =
                           section === "active" || section === "pinned" || section === "working";
                         const outline = outlines.get(threadKey);
+                        // bottega: The template alone determines whether folders show a detail line.
                         const rowVariant = outline
                           ? "outline"
                           : folderRow
-                            ? folderRowsMultiline
-                              ? "folder-multiline"
-                              : "folder"
+                            ? "folder-multiline"
                             : isCard
                               ? "card"
                               : "slim";
@@ -4438,11 +4436,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           item.marker === "active-placeholder"
                         ) {
                           items.push(
+                            // bottega: Multi-column folders read the same template as single-column rows.
                             <SidebarMultiColumnProjectFolders
                               key="mc-project-folders"
                               projection={multiColumnSidebar.projection}
                               bindings={multiColumnGroupBindings}
-                              folderRowsMultiline={folderRowsMultiline}
                               revealRowClassName={REVEAL_ROW_CLASS_NAME}
                               onDragProject={manualProjectOrder ? setDraggedProjectKey : undefined}
                               draggedProject={draggedProject}
@@ -4498,9 +4496,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                       "ps-(--sidebar-child-content-inset)",
                                     )}
                                   >
+                                    {/* bottega: Match the template-driven folder rows. */}
                                     <SidebarDisclosureIcon
                                       expanded={!showMore}
-                                      variant={folderRowsMultiline ? "folder-multiline" : "folder"}
+                                      variant="folder-multiline"
                                     />
                                     {showMore
                                       ? gt`${plural({ count: folder.hiddenThreads.length }, { one: part`Show ${{ count: folder.hiddenThreads.length }} more`, other: part`Show ${{ count: folder.hiddenThreads.length }} more` })}`

@@ -1,16 +1,16 @@
 /**
  * [INPUT]: @t3tools/client-runtime/thread-row-layout's layout engine.
  * [OUTPUT]: LaneRowItemNodes type, laneRowItemNode, laneRowTitleLine, resolveLaneRowLines.
- * [POS]: Pure model of bottega/sidebar/rows: maps layout tokens to the row's item nodes and folds or merges lines as upstream does.
+ * [POS]: Pure model of bottega/sidebar/rows: maps tokens to item nodes and places actions on the first visible line.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { resolveTemplateLines } from "@t3tools/client-runtime/bottega/sidebar-templates";
 import type { ReactNode } from "react";
 
-import {
-  resolveSidebarRowLines,
-  type SidebarRowLayout,
-  type SidebarRowToken,
-  type SidebarRowVisibleLine,
+import type {
+  SidebarRowLayout,
+  SidebarRowToken,
+  SidebarRowVisibleLine,
 } from "@t3tools/client-runtime/thread-row-layout";
 
 /** The row builds each item once; the lanes only arrange them. Forms pick wide or compact. */
@@ -60,7 +60,6 @@ export function laneRowItemNode(token: SidebarRowToken, items: LaneRowItemNodes)
     case "title":
       return items.title;
     case "spacer":
-      // Non-null on purpose: a line holding only a spacer is a blank line someone asked for.
       // The renderer substitutes its own flex span.
       return true;
   }
@@ -113,7 +112,7 @@ export interface LaneRowLinesResult {
 }
 
 /**
- * What each line of one row holds, following upstream's rules. Folder rows drop the project,
+ * What each visible line of a row holds. Folder rows drop the project,
  * title and time items (the row draws them itself), merge every line but the title's into one
  * line under it, and keep it whenever any of the card's lines is kept.
  */
@@ -132,7 +131,7 @@ export function resolveLaneRowLines(
         token.id !== "title" &&
         token.id !== "time",
     );
-  const resolved = resolveSidebarRowLines(
+  const resolved = resolveTemplateLines(
     inFolderVariant
       ? {
           lines: {
@@ -161,11 +160,18 @@ export function resolveLaneRowLines(
   ): ReadonlyArray<SidebarRowToken> | null => {
     if (tokens === null) return null;
     const trimmed = withoutTrailingVisibleSpacers(tokens, hasContent);
-    // Preserve intentional spacer-only blank lines on cards.
+    // Keep the row height when configured data is missing.
     if (!allowEmpty && trimmed.length === 0) return tokens;
     return trimmed;
   };
-  const slotTime = layout.top.at(-1)?.id === "time" ? layout.top.at(-1) : undefined;
+  // Cards own their action slot on the first visible line, even when the template starts lower.
+  if (variant === "card" && resolved.top === null) {
+    const first = resolved.middle !== null ? "middle" : "bottom";
+    resolved.top = resolved[first];
+    resolved[first] = null;
+  }
+  const last = resolved.top?.at(-1);
+  const slotTime = last?.id === "time" ? last : undefined;
   const statusInSlot = slotTime !== undefined || layout.hidden.some((token) => token.id === "time");
   const topTokens =
     inFolderVariant || resolved.top === null

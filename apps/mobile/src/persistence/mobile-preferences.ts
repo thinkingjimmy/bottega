@@ -20,7 +20,13 @@ import { IssueInvolvement, IssueListSort, IssueListState } from "@t3tools/contra
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { PullRequestMergeMethod } from "@t3tools/contracts/pullRequest";
 import type { SidebarProjectGroupingMode } from "@t3tools/contracts/settings";
-import { ToolCallVisibility } from "@t3tools/contracts/settings";
+// bottega: Validate device-local sidebar profiles and list controls.
+import {
+  SidebarRowProfiles,
+  SidebarUsageStyle,
+  SidebarProjectSortOrder,
+  ToolCallVisibility,
+} from "@t3tools/contracts/settings";
 import type { AndroidNavigationStyle } from "../lib/androidNavigationStyle";
 import type { MobileFontId, MobileMonoFontId } from "../lib/fontFamilies";
 import type { ComposerEnterBehavior } from "../lib/composerEnterBehavior";
@@ -47,6 +53,10 @@ const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unkno
 
 export { PullRequestListControls, PullRequestSavedView };
 // bottega: Validate saved thread swipe action preferences on load.
+// bottega: Compile sidebar preference validators once.
+const isSidebarRowProfiles = Schema.is(SidebarRowProfiles);
+const isSidebarUsageStyle = Schema.is(SidebarUsageStyle);
+const isSidebarProjectSortOrder = Schema.is(SidebarProjectSortOrder);
 const isThreadSwipePreferences = Schema.is(ThreadSwipePreferences);
 const isPullRequestSavedView = Schema.is(PullRequestSavedView);
 
@@ -200,6 +210,10 @@ export interface Preferences {
   // bottega: Persist customizable thread list swipe actions.
   readonly threadSwipes?: ThreadSwipePreferences;
   /** Thread list card layout, stored like the web client's `sidebarRowLayout`. */
+  // bottega: Preserve template choices independently on this device.
+  readonly sidebarRowProfiles?: SidebarRowProfiles;
+  readonly sidebarUsageStyle?: SidebarUsageStyle;
+  readonly sidebarProjectSortOrder?: SidebarProjectSortOrder;
   readonly threadRowLayout?: Readonly<Record<string, ReadonlyArray<string>>>;
   /** When `threadRowLayout` was last set here or by an agent; only newer agent sets apply. */
   readonly threadRowLayoutSetAt?: string;
@@ -324,6 +338,10 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     openThreadsAtLastUserMessage?: boolean;
     // bottega: Persist customizable thread list swipe actions.
     threadSwipes?: ThreadSwipePreferences;
+    // bottega: Preserve template choices independently on this device.
+    sidebarRowProfiles?: SidebarRowProfiles;
+    sidebarUsageStyle?: SidebarUsageStyle;
+    sidebarProjectSortOrder?: SidebarProjectSortOrder;
     threadRowLayout?: Readonly<Record<string, ReadonlyArray<string>>>;
     threadRowLayoutSetAt?: string;
     sidebarThreadGroupTint?: boolean;
@@ -540,6 +558,13 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   if (isThreadSwipePreferences(parsed.threadSwipes)) {
     preferences.threadSwipes = parsed.threadSwipes;
   }
+  // bottega: Ignore unrecognized values on disk.
+  if (isSidebarRowProfiles(parsed.sidebarRowProfiles))
+    preferences.sidebarRowProfiles = parsed.sidebarRowProfiles;
+  if (isSidebarUsageStyle(parsed.sidebarUsageStyle))
+    preferences.sidebarUsageStyle = parsed.sidebarUsageStyle;
+  if (isSidebarProjectSortOrder(parsed.sidebarProjectSortOrder))
+    preferences.sidebarProjectSortOrder = parsed.sidebarProjectSortOrder;
   if (typeof parsed.threadRowLayout === "object" && parsed.threadRowLayout !== null) {
     preferences.threadRowLayout = Object.fromEntries(
       Object.entries(parsed.threadRowLayout).flatMap(([line, ids]) =>

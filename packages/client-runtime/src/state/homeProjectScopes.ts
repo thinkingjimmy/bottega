@@ -212,6 +212,8 @@ export function homeProjectGroupOrder(
     readonly projects: ReadonlyArray<EnvironmentProject>;
     readonly threads: ReadonlyArray<EnvironmentThreadShell>;
     readonly projectGroupingMode: SidebarProjectGroupingMode;
+    // bottega: Project pickers use the same ordering as Home.
+    readonly projectSortOrder: HomeProjectSortOrder;
   },
   resolve: M = mSource,
 ) {
@@ -226,7 +228,8 @@ export function homeProjectGroupOrder(
     ),
     threads: input.threads,
     pendingTasks: [],
-    projectSortOrder: "updated_at",
+    // bottega: Honor the order selected in Appearance.
+    projectSortOrder: input.projectSortOrder,
   }).map((scope) => ({
     memberProjectRefs: scope.projectRefs,
     pinned: scope.pinned,

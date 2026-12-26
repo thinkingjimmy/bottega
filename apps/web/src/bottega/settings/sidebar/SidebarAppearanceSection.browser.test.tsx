@@ -34,6 +34,25 @@ function setup(overrides: Partial<typeof DEFAULT_CLIENT_SETTINGS> = {}) {
 }
 
 describe("SidebarAppearanceSection", () => {
+  it("opens a standalone mobile editor without a preview or a save step", async () => {
+    setup();
+    await page.viewport(390, 844);
+    await using screen = await renderSection();
+    const entry = screen.getByRole("button", { name: "Customize sidebar" });
+    await userEvent.click(entry);
+    const dialog = page.getByRole("dialog");
+    await expect.element(dialog.getByTestId("sidebar-appearance-preview")).not.toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("radio", { name: "Projects", exact: true }));
+    await userEvent.click(dialog.getByRole("radio", { name: "Custom", exact: true }));
+    await userEvent.click(dialog.getByRole("button", { name: "Add Environment to second line" }));
+    await expect.element(dialog.getByRole("button", { name: "Done" })).not.toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: "Back" }));
+    await expect
+      .element(dialog.getByRole("radio", { name: "Custom", exact: true }))
+      .toHaveAttribute("aria-checked", "true");
+    await userEvent.click(dialog.getByRole("button", { name: "Back" }));
+    await expect.element(entry.getByText("Projects · Custom")).toBeVisible();
+  });
   it("applies built-in row presets and keeps preset selection when uniform card height toggles", async () => {
     setup();
     await page.viewport(1280, 900);
@@ -41,7 +60,7 @@ describe("SidebarAppearanceSection", () => {
 
     const minimalBtn = screen.getByRole("radio", { name: "Minimal", exact: true });
     const compactBtn = screen.getByRole("radio", { name: "Compact", exact: true });
-    const heightSwitch = screen.getByRole("switch", { name: "Uniform card height" });
+    const heightSwitch = screen.getByRole("radio", { name: "Keep empty rows" });
 
     await expect.element(minimalBtn).toHaveAttribute("aria-checked", "true");
     await userEvent.click(compactBtn);
@@ -62,7 +81,20 @@ describe("SidebarAppearanceSection", () => {
     expect(isUniformCardHeight(layout)).toBe(true);
   });
 
-  it("drills into Level 2 custom lanes with Z1 zoom, supports keyboard and pointer editing, and steps back", async () => {
+  it("selects a Working preview row and renders its template like the rest of the inbox", async () => {
+    setup();
+    await page.viewport(1280, 900);
+    await using screen = await renderSection();
+    await userEvent.click(screen.getByRole("radio", { name: "Dev", exact: true }));
+    const preview = screen.getByTestId("sidebar-appearance-preview");
+    const working = preview.getByText("Optimize large diff virtual scroll");
+    await userEvent.click(working);
+    const selected = preview.element().querySelectorAll('[aria-pressed="true"]');
+    expect(selected).toHaveLength(1);
+    expect(selected[0]?.textContent).toContain("perf/diff-scroll");
+  });
+
+  it("drills into Level 2 custom lanes without changing the preview frame, supports keyboard and pointer editing, and steps back", async () => {
     setup();
     await page.viewport(1280, 900);
     await using screen = await renderSection();
@@ -72,8 +104,7 @@ describe("SidebarAppearanceSection", () => {
 
     await userEvent.click(screen.getByRole("radio", { name: "Custom" }));
 
-    await expect.element(preview).toHaveAttribute("data-zoomed", "true");
-    await expect.element(screen.getByTestId("sidebar-preview-zoom-dock")).toBeVisible();
+    await expect.element(preview).toBeVisible();
     await expect.element(screen.getByRole("button", { name: "Back" })).toBeVisible();
 
     // Pointer drag reorders a chip directly inside the embedded Level 2 lanes.
@@ -88,12 +119,6 @@ describe("SidebarAppearanceSection", () => {
     );
     expect(topKeys).toEqual(["projectIcon", "spacer-0", "title", "time"]);
 
-    // Z1 zoom dock toggles environments and steps between visible sample threads.
-    const oneEnvBtn = screen.getByRole("button", { name: "1 env" });
-    await userEvent.click(oneEnvBtn);
-    await expect.element(oneEnvBtn).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(screen.getByRole("button", { name: "Next sample thread" }));
-
     // Reset restores default lanes while staying in Level 2, and Back returns to Level 1 overview.
     const beforeResetSetAt = getClientSettings().sidebarRowLayoutSetAt;
     await userEvent.click(screen.getByRole("button", { name: "Reset", exact: true }));
@@ -106,21 +131,28 @@ describe("SidebarAppearanceSection", () => {
     await expect.element(preview).not.toHaveAttribute("data-zoomed");
   });
 
-  it("offers one-click two-line enablement when customizing single-line Project folders", async () => {
-    setup({
-      boringSidebarEnabled: true,
-      boringSidebarMultilineRows: false,
-    });
-    await page.viewport(1280, 900);
+  it("applies folder details without a second switch and remembers each template", async () => {
+    setup({ boringSidebarEnabled: true });
+    await page.viewport(976, 560);
     await using screen = await renderSection();
-
-    await userEvent.click(screen.getByRole("radio", { name: "Custom" }));
-    const enableBtn = screen.getByRole("button", { name: "Enable two-line" });
-    await expect.element(enableBtn).toBeVisible();
-
-    await userEvent.click(enableBtn);
-    await expect.element(enableBtn).not.toBeInTheDocument();
-    expect(getClientSettings().boringSidebarMultilineRows).toBe(true);
+    const radio = (name: string) => screen.getByRole("radio", { name, exact: true });
+    await expect
+      .element(screen.getByRole("switch", { name: "Two-line folder rows" }))
+      .not.toBeInTheDocument();
+    await userEvent.click(radio("Custom"));
+    await userEvent.click(screen.getByRole("button", { name: "Add Environment to second line" }));
+    await expect
+      .element(screen.getByTestId("sidebar-appearance-preview").getByText("Studio Mac").first())
+      .toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    await expect.element(radio("Custom")).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(radio("Inbox · One list"));
+    await expect.element(radio("Minimal")).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(radio("Standard"));
+    await userEvent.click(radio("Inbox · Working group"));
+    await expect.element(radio("Standard")).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(radio("Projects"));
+    await expect.element(radio("Custom")).toHaveAttribute("aria-checked", "true");
   });
 
   it("switches thread organization and footer usage display via keyboard radio groups and updates the live preview footer", async () => {
@@ -133,13 +165,15 @@ describe("SidebarAppearanceSection", () => {
       .element(screen.getByRole("switch", { name: "Confetti on settle" }))
       .not.toBeInTheDocument();
 
-    // Thread organization uses roving radio-group keyboard navigation and swaps the contextual row.
-    const inboxRadio = screen.getByRole("radio", { name: "Inbox", exact: true });
+    // Thread organization uses roving radio-group keyboard navigation and keeps the same settings visible.
+    const inboxRadio = screen.getByRole("radio", { name: "Inbox · Working group", exact: true });
     const projectsRadio = screen.getByRole("radio", { name: "Projects", exact: true });
     await expect.element(inboxRadio).toHaveAttribute("aria-checked", "true");
     await expect.element(inboxRadio).toHaveAttribute("tabindex", "0");
     await expect.element(projectsRadio).toHaveAttribute("tabindex", "-1");
-    await expect.element(screen.getByRole("switch", { name: "Working section" })).toBeVisible();
+    await expect
+      .element(screen.getByRole("switch", { name: "Working section" }))
+      .not.toBeInTheDocument();
 
     inboxRadio.element().focus();
     await userEvent.keyboard("{ArrowRight}");
@@ -147,7 +181,7 @@ describe("SidebarAppearanceSection", () => {
     expect(getClientSettings().boringSidebarEnabled).toBe(true);
     await expect
       .element(screen.getByRole("switch", { name: "Two-line folder rows" }))
-      .toBeVisible();
+      .not.toBeInTheDocument();
 
     // Footer usage display switches the actual preview footer from agent rings to the Usage icon button via arrow key.
     const previewFooter = screen.getByTestId("sidebar-preview-footer");

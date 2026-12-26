@@ -1,126 +1,80 @@
 /**
- * [INPUT]: Active preset detection result, lucide-react icons, gt-react translations, and cn helper.
- * [OUTPUT]: SidebarRowStylePicker — V1 horizontal 5-pill preset & Custom › drill-in control for Level 1.
- * [POS]: Inline row style selector inside apps/web/src/bottega/settings/sidebar/SidebarAppearanceSection.
+ * [INPUT]: Sidebar choice labels and shared template sketches.
+ * [OUTPUT]: Keyboard navigable illustrated choices for the organization and template.
+ * [POS]: Appearance sidebar settings.
  * [PROTOCOL]: Update this header when making changes.
  */
-
-import { useGT } from "gt-react";
-import { ChevronRightIcon, SlidersHorizontalIcon } from "lucide-react";
-
+import { Radio } from "@base-ui/react/radio";
+import { RadioGroup } from "@base-ui/react/radio-group";
+import { ChevronRightIcon } from "lucide-react";
+import { useMessages, type Msg } from "gt-react";
 import { cn } from "~/lib/utils";
-import type { SidebarRowPresetId } from "./sidebarRowPresets";
+import { SIDEBAR_SKETCHES, type SidebarChoice } from "./sidebarRowPresets";
 
-function PresetSketchIcon({ id }: { readonly id: SidebarRowPresetId }) {
-  if (id === "minimal") {
-    return (
-      <svg aria-hidden width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0">
-        <rect x="2" y="6.7" width="9" height="2.6" rx="1.3" fill="currentColor" />
-        <rect x="12.2" y="7" width="1.8" height="2" rx="1" fill="currentColor" opacity="0.4" />
-      </svg>
-    );
-  }
-  if (id === "compact") {
-    return (
-      <svg aria-hidden width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0">
-        <rect x="2" y="4.5" width="12" height="2.4" rx="1.2" fill="currentColor" />
-        <rect x="2" y="9.5" width="6" height="1.9" rx="0.95" fill="currentColor" opacity="0.45" />
-        <circle cx="13" cy="10.45" r="1.1" fill="currentColor" opacity="0.45" />
-      </svg>
-    );
-  }
-  if (id === "standard") {
-    return (
-      <svg aria-hidden width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0">
-        <rect x="2" y="2.5" width="5" height="2" rx="1" fill="currentColor" opacity="0.45" />
-        <rect x="11" y="2.5" width="3" height="2" rx="1" fill="currentColor" opacity="0.35" />
-        <rect x="2" y="6.8" width="12" height="2.4" rx="1.2" fill="currentColor" />
-        <rect x="2" y="11.5" width="4.5" height="1.8" rx="0.9" fill="currentColor" opacity="0.4" />
-        <circle cx="13" cy="12.4" r="1.1" fill="currentColor" opacity="0.5" />
-      </svg>
-    );
-  }
-  return (
-    <svg aria-hidden width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0">
-      <rect x="2" y="2.2" width="5" height="1.8" rx="0.9" fill="currentColor" opacity="0.45" />
-      <rect x="11" y="2.2" width="3" height="1.8" rx="0.9" fill="currentColor" opacity="0.35" />
-      <rect x="2" y="6.4" width="12" height="2.3" rx="1.15" fill="currentColor" />
-      <rect x="2" y="11.2" width="3.2" height="2" rx="1" fill="currentColor" opacity="0.65" />
-      <rect x="6.4" y="11.2" width="3.2" height="2" rx="1" fill="currentColor" opacity="0.65" />
-      <rect x="10.8" y="11.2" width="3.2" height="2" rx="1" fill="currentColor" opacity="0.65" />
-    </svg>
-  );
-}
-
-export function SidebarRowStylePicker({
-  activeChoice,
-  onSelectPreset,
-  onOpenCustom,
+export function SidebarRowStylePicker<T extends SidebarChoice>({
+  title,
+  options,
+  value,
+  onSelect,
 }: {
-  readonly activeChoice: SidebarRowPresetId | "custom";
-  readonly onSelectPreset: (presetId: SidebarRowPresetId) => void;
-  readonly onOpenCustom: () => void;
+  readonly title: string;
+  readonly options: readonly { id: T; label: string | Msg }[];
+  readonly value: T;
+  readonly onSelect: (id: T) => void;
 }) {
-  const gt = useGT();
-
-  const presetOptions: ReadonlyArray<{ readonly id: SidebarRowPresetId; readonly label: string }> =
-    [
-      { id: "minimal", label: gt({ context: "sidebar thread row preset" })`Minimal` },
-      { id: "compact", label: gt({ context: "sidebar thread row preset" })`Compact` },
-      { id: "standard", label: gt({ context: "sidebar thread row preset" })`Standard` },
-      { id: "developer", label: gt({ context: "sidebar thread row developer preset" })`Dev` },
-    ];
-
-  const customSelected = activeChoice === "custom";
-
+  const m = useMessages();
   return (
-    <div
-      role="radiogroup"
-      aria-label={gt`Sidebar thread rows`}
-      className="grid grid-cols-2 gap-1.5 @min-[25rem]/sidebar-row:grid-cols-5"
+    <RadioGroup
+      aria-label={title}
+      value={value}
+      onValueChange={(next) => {
+        const option = options.find((o) => o.id === next);
+        if (option) onSelect(option.id);
+      }}
+      className={cn(
+        "grid gap-1.5 @min-[28rem]/sidebar-card:gap-2.5",
+        options.length === 3
+          ? "grid-cols-[1fr_1.2fr_1.35fr] @min-[32rem]/sidebar-card:grid-cols-3"
+          : "grid-cols-5",
+      )}
     >
-      {presetOptions.map((option) => {
-        const selected = activeChoice === option.id;
+      {options.map(({ id, label }) => {
+        const [primary, secondary] = SIDEBAR_SKETCHES[id];
         return (
-          <button
-            key={option.id}
-            type="button"
-            role="radio"
-            aria-checked={selected}
-            onClick={() => onSelectPreset(option.id)}
-            className={cn(
-              "inline-flex h-9 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-              selected
-                ? "border-primary bg-primary/5 text-foreground ring-1 ring-primary"
-                : "border-border bg-background text-muted-foreground hover:border-foreground/20 hover:bg-muted/50 hover:text-foreground",
-            )}
+          <Radio.Root
+            key={id}
+            render={<button type="button" />}
+            nativeButton
+            value={id}
+            onClick={() => {
+              if (id === "custom" && id === value) onSelect(id);
+            }}
+            className="flex min-h-[68px] min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-1 py-2 text-center text-xs leading-4 text-muted-foreground outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-checked:border-foreground data-checked:bg-muted data-checked:font-medium data-checked:text-foreground @min-[28rem]/sidebar-card:text-sm"
           >
-            <PresetSketchIcon id={option.id} />
-            <span className="truncate">{option.label}</span>
-          </button>
+            <svg
+              width="56"
+              height="24"
+              viewBox="0 0 56 24"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={id === "custom" ? 1.3 : 2.6}
+              aria-hidden
+              className="max-w-full"
+            >
+              <path d={primary} strokeWidth={id === "projects" ? 1.7 : undefined} />
+              <path opacity=".45" d={secondary} />
+            </svg>
+            <span className="max-w-full wrap-anywhere">
+              {m(label)}
+              {id === "custom" ? (
+                <ChevronRightIcon aria-hidden className="ml-0.5 inline size-3 opacity-60" />
+              ) : null}
+            </span>
+          </Radio.Root>
         );
       })}
-      <button
-        type="button"
-        role="radio"
-        aria-checked={customSelected}
-        onClick={onOpenCustom}
-        className={cn(
-          "group col-span-2 inline-flex h-9 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring @min-[25rem]/sidebar-row:col-span-1",
-          customSelected
-            ? "border-primary bg-primary/5 text-foreground ring-1 ring-primary"
-            : "border-border bg-background text-muted-foreground hover:border-foreground/20 hover:bg-muted/50 hover:text-foreground",
-        )}
-      >
-        <SlidersHorizontalIcon aria-hidden className="size-3.5 shrink-0" />
-        <span className="truncate">
-          {gt({ context: "sidebar thread row custom layout button" })`Custom`}
-        </span>
-        <ChevronRightIcon
-          aria-hidden
-          className="-mr-0.5 size-3 shrink-0 opacity-55 transition-opacity group-hover:opacity-100"
-        />
-      </button>
-    </div>
+    </RadioGroup>
   );
 }

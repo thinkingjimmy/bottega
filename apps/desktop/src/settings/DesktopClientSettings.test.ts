@@ -59,7 +59,8 @@ const clientSettings: ClientSettings = {
   sidebarProjectSortOrder: "manual",
   sidebarThreadSortOrder: "created_at",
   boringSidebarEnabled: false,
-  boringSidebarMultilineRows: false,
+  // bottega: Folder templates persist independently from the inbox.
+  sidebarRowProfiles: { folders: { top: ["title", "time"], bottom: ["environment:wide"] } },
   threadDetailsUsageEnabled: false,
   threadDetailsItems: {},
   threadDetailsOrder: [],
