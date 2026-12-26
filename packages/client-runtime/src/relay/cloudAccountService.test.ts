@@ -72,6 +72,25 @@ function makeService() {
 }
 
 describe("createCloudAccountService", () => {
+  // bottega: a new login may keep the same signed-in account.
+  it("ends the old login on a same-account session change but not a token refresh", async () => {
+    const { service, log, nextActivation } = makeService();
+    const { source, emit } = makeSource();
+    const mobile = { ...source, session: { id: "first" } };
+    service.attach(mobile);
+    const ready = nextActivation();
+    emit({ id: "one" });
+    await ready;
+    log.length = 0;
+    emit({ id: "one" });
+    expect(log).toEqual([]);
+    mobile.session.id = "next";
+    emit({ id: "one" });
+    expect(log).toEqual(["deactivate"]);
+    await nextActivation();
+    expect(log).toEqual(["deactivate", "cleanUp:one:true", "prepare:one", "activate:one:false"]);
+  });
+
   it("activates once per account however often Clerk emits", async () => {
     const { service, log, nextActivation } = makeService();
     const { source, emit } = makeSource();

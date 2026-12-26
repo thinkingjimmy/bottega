@@ -6,7 +6,7 @@
  */
 
 import { isOfflineLikeAvailability } from "@t3tools/client-runtime/bottega/environment-availability";
-import { connectionErrorText } from "@t3tools/client-runtime/connection";
+import { connectionErrorText, connectionRecoveryText } from "@t3tools/client-runtime/connection";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import { useGT, useMessages } from "gt-react-native";
@@ -33,6 +33,7 @@ import { SettingsSection } from "../../settings/components/SettingsSection";
 import { SettingsSwitchRow } from "../../settings/components/SettingsSwitchRow";
 import { IosSettingsStyleContext } from "../settings/iosSettingsStyle";
 import { MobileConnectDelegationSection } from "./MobileConnectDelegationSection";
+import { remoteControlStatusText } from "./remoteControlStatus";
 import { RemoteControlPausedDetail } from "./RemoteControlPausedDetail";
 import type { MobileConnectComputer } from "./mobileConnect.logic";
 
@@ -133,34 +134,52 @@ export function MobileConnectComputerSheet({
 
   if (!computer) return null;
 
-  const isOnline = computer.status === "online";
-  const isReconnecting = computer.status === "reconnecting";
+  const isOnline = computer.online && computer.status === "online";
+  const recovery = connectionRecoveryText(
+    computer.environment?.connection.lastKnown ?? computer.environment?.connection,
+    messages,
+  );
+  const isReconnecting =
+    computer.status === "reconnecting" ||
+    computer.status === "syncing" ||
+    computer.status === "authorization";
   const isConnecting = computer.status === "connecting" || isReconnecting;
   // The shared answer: while it says paused, nothing here retries, whatever was refused before.
   const isPaused = computer.status === "remoteControlPaused";
   const isOffline = isOfflineLikeAvailability(computer.status);
+  const showRetry =
+    !isPaused && computer.status !== "authorization" && computer.status !== "syncing";
   const isIncompatible = computer.status === "incompatible";
   const isBlockedError = computer.environment?.connection.phase === "error";
   const showUseSwitch = isOnline || computer.status === "disconnected";
 
-  const statusText = isOnline
-    ? gt`Online`
-    : isReconnecting
-      ? gt`Reconnecting…`
-      : isConnecting
-        ? gt`Connecting…`
-        : isIncompatible
-          ? gt`Update required`
-          : computer.status === "disconnected"
-            ? gt`Disconnected`
-            : isPaused
-              ? gt({ context: "connection status" })`Remote control paused`
-              : computer.connectRefusal === "signed_out"
-                ? gt`Sign in again`
-                : computer.connectRefusal === "disconnected"
-                  ? gt`Disconnected on computer`
-                  : gt`Offline`;
-  const metaText = [computer.os, statusText, computer.version].filter(Boolean).join(" · ");
+  const statusText =
+    recovery ??
+    (computer.status === "online"
+      ? gt`Online`
+      : isReconnecting
+        ? gt`Reconnecting…`
+        : isConnecting
+          ? gt`Connecting…`
+          : isIncompatible
+            ? gt`Update required`
+            : computer.status === "disconnected"
+              ? gt`Disconnected`
+              : isPaused
+                ? gt({ context: "connection status" })`Remote control paused`
+                : computer.connectRefusal === "signed_out"
+                  ? gt`Sign in again`
+                  : computer.connectRefusal === "disconnected"
+                    ? gt`Disconnected on computer`
+                    : gt`Offline`);
+  const metaText = [
+    computer.os,
+    statusText,
+    remoteControlStatusText(computer.managedIssue, gt),
+    computer.version,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   const handleToggleRename = () => {
     if (!isOnline) return;
@@ -262,17 +281,21 @@ export function MobileConnectComputerSheet({
                     <RemoteControlPausedDetail textRole="footnote" className="leading-5" />
                   ) : (
                     <Text textRole="footnote" className="leading-5 text-foreground-muted">
-                      {computer.connectRefusal === "signed_out"
-                        ? gt`This device was signed out on ${{ computer: computer.name }}. Sign out of your account and sign in again on this device to reconnect.`
-                        : computer.connectRefusal === "disconnected"
-                          ? gt`${{ computer: computer.name }} disconnected this device. Open Connect settings on ${{ computer: computer.name }} to allow this device again.`
-                          : isReconnecting
-                            ? gt`Reconnecting…`
-                            : isConnecting
-                              ? gt`Connecting to ${{ machine: computer.name }}…`
-                              : isBlockedError
-                                ? gt`Can’t connect to ${{ computer: computer.name }}. Automatic reconnect is paused. Open connection details to see what to try.`
-                                : gt`Can’t reach ${{ computer: computer.name }} right now. Make sure it’s awake with Bottega open. It will reconnect automatically, and cached chats stay available.`}
+                      {computer.status === "authorization"
+                        ? gt`Connection authorization is unavailable. Bottega will retry automatically.`
+                        : computer.status === "syncing"
+                          ? gt`Showing cached threads until the update finishes.`
+                          : computer.connectRefusal === "signed_out"
+                            ? gt`This device was signed out on ${{ computer: computer.name }}. Sign out of your account and sign in again on this device to reconnect.`
+                            : computer.connectRefusal === "disconnected"
+                              ? gt`${{ computer: computer.name }} disconnected this device. Open Connect settings on ${{ computer: computer.name }} to allow this device again.`
+                              : isReconnecting
+                                ? gt`Reconnecting…`
+                                : isConnecting
+                                  ? gt`Connecting to ${{ machine: computer.name }}…`
+                                  : isBlockedError
+                                    ? gt`Can’t connect to ${{ computer: computer.name }}. Automatic reconnect is paused. Open connection details to see what to try.`
+                                    : gt`Bottega will retry automatically. Cached chats stay available.`}
                     </Text>
                   )}
                 </View>
@@ -421,7 +444,7 @@ export function MobileConnectComputerSheet({
           {/* Disconnect needs a saved environment; a discovery-only computer has none, and a
               paused computer has no Retry: the phone cannot end a pause. The section goes away
               entirely when no row inside it applies. */}
-          {(isOffline || isConnecting) && (!isPaused || computer.environment !== null) ? (
+          {(isOffline || isConnecting) && (showRetry || computer.environment !== null) ? (
             <SettingsSection>
               {computer.connectRefusal === "signed_out" && !isPaused ? (
                 <ListActionRow
@@ -438,7 +461,7 @@ export function MobileConnectComputerSheet({
                   onPress={onSignOutAccount}
                 />
               ) : null}
-              {isPaused ? null : (
+              {!showRetry ? null : (
                 <ListActionRow
                   leading={
                     <SymbolView
@@ -466,7 +489,7 @@ export function MobileConnectComputerSheet({
                     />
                   }
                   label={gt`Disconnect from this phone`}
-                  separated={!isPaused}
+                  separated={showRetry}
                   disabled={busy || retrying}
                   onPress={handleDisconnect}
                 />

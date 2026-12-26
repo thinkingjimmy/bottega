@@ -6,6 +6,7 @@
  */
 
 import {
+  delegationHealth,
   extractIncomingPeerLinkSessionsFromSnapshot,
   isReceiverRevocationConfirmed,
   isSameAccountConnectEnvironment,
@@ -13,7 +14,6 @@ import {
   type ConnectPeerUnlinkOutcome,
   type SameAccountConnectScope,
 } from "@t3tools/client-runtime/bottega/connect-delegation";
-import { peerLinkHealth } from "@t3tools/client-runtime/state/peerLinks";
 import type { AuthMcpClientAccess } from "@t3tools/contracts/auth";
 import type { AuthSessionId, EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { PeerLinkSummary } from "@t3tools/contracts/peerLink";
@@ -27,6 +27,9 @@ export { extractIncomingPeerLinkSessionsFromSnapshot };
 export const DEFAULT_CONNECT_DELEGATION_ACCESS: AuthMcpClientAccess = "approval-required";
 
 export type ConnectDelegationHealthKind =
+  | "unverified"
+  | "invalid"
+  | "forbidden"
   | "off"
   | "ready"
   | "expiring"
@@ -46,6 +49,11 @@ export interface ConnectDelegationDirectionState {
   readonly detail: string | null;
   /** Whether this client can turn this direction on or renew it with zero pairing codes. */
   readonly canEnable: boolean;
+  /** A connected receiver can withdraw its last address without creating a grant. */
+  readonly canManageRoutes: boolean;
+  readonly canRetry: boolean;
+  readonly revocationPending: boolean;
+  readonly canRenew: boolean;
   /** Whether this client can turn this direction off or revoke its active session. */
   readonly canDisable: boolean;
   /** Whether this client can change the granted access level right now. */
@@ -90,20 +98,14 @@ export function resolveConnectDelegationDirection(input: {
   readonly link: PeerLinkSummary | null;
   readonly now: DateTime.Utc;
   readonly canCreateLink: boolean;
+  readonly canManageRoutes?: boolean;
   readonly canUnlinkSource: boolean;
   readonly receiverSessionsLoaded: boolean;
   readonly receiverSessionIds: ReadonlyArray<AuthSessionId>;
   readonly canRevokeAtReceiver: boolean;
 }): ConnectDelegationDirectionState {
-  const {
-    link,
-    now,
-    canCreateLink,
-    canUnlinkSource,
-    receiverSessionsLoaded,
-    receiverSessionIds,
-    canRevokeAtReceiver,
-  } = input;
+  const { link, now, canCreateLink, canUnlinkSource, receiverSessionIds, canRevokeAtReceiver } =
+    input;
   const canDisableViaReceiver = canRevokeAtReceiver && receiverSessionIds.length > 0;
 
   if (link === null) {
@@ -114,6 +116,10 @@ export function resolveConnectDelegationDirection(input: {
         access: null,
         expiresInDays: null,
         detail: null,
+        canManageRoutes: false,
+        canRetry: false,
+        revocationPending: false,
+        canRenew: false,
         canEnable: canCreateLink,
         canDisable: canDisableViaReceiver,
         canChangeAccess: false,
@@ -126,6 +132,10 @@ export function resolveConnectDelegationDirection(input: {
       access: null,
       expiresInDays: null,
       detail: null,
+      canRetry: false,
+      canManageRoutes: false,
+      revocationPending: false,
+      canRenew: false,
       canEnable: canCreateLink,
       canDisable: false,
       canChangeAccess: false,
@@ -133,69 +143,20 @@ export function resolveConnectDelegationDirection(input: {
     };
   }
 
-  const health = peerLinkHealth(link, now);
-  const canDisable = canUnlinkSource || canDisableViaReceiver;
-  if (health.kind === "expired") {
-    return {
-      enabled: true,
-      health: "expired",
-      access: link.access,
-      expiresInDays: null,
-      detail: null,
-      canEnable: canCreateLink,
-      canDisable,
-      canChangeAccess: canCreateLink,
-      revocableSessionIds: receiverSessionIds,
-    };
-  }
-  if (health.kind === "unreachable") {
-    return {
-      enabled: true,
-      health: "unreachable",
-      access: link.access,
-      expiresInDays: null,
-      detail: health.detail,
-      canEnable: canCreateLink,
-      canDisable,
-      canChangeAccess: canCreateLink,
-      revocableSessionIds: receiverSessionIds,
-    };
-  }
-  if (health.kind === "failing") {
-    return {
-      enabled: true,
-      health: "failing",
-      access: link.access,
-      expiresInDays: null,
-      detail: health.detail,
-      canEnable: canCreateLink,
-      canDisable,
-      canChangeAccess: canCreateLink,
-      revocableSessionIds: receiverSessionIds,
-    };
-  }
-  if (receiverSessionsLoaded && receiverSessionIds.length === 0) {
-    return {
-      enabled: true,
-      health: "revoked",
-      access: link.access,
-      expiresInDays: null,
-      detail: null,
-      canEnable: canCreateLink,
-      canDisable,
-      canChangeAccess: canCreateLink,
-      revocableSessionIds: [],
-    };
-  }
+  const health = delegationHealth(link, now);
   return {
     enabled: true,
-    health: health.expiresInDays === null ? "ready" : "expiring",
+    health: health.kind,
     access: link.access,
     expiresInDays: health.expiresInDays,
-    detail: null,
+    detail: health.kind === "failing" ? link.lastError : null,
+    revocationPending: health.revocationPending,
+    canManageRoutes: input.canManageRoutes ?? false,
+    canRetry: canUnlinkSource && health.canRetry,
+    canRenew: canCreateLink && health.canRenew,
     canEnable: canCreateLink,
-    canDisable,
-    canChangeAccess: canCreateLink,
+    canDisable: canUnlinkSource || canDisableViaReceiver,
+    canChangeAccess: canCreateLink && (health.kind === "ready" || health.kind === "expiring"),
     revocableSessionIds: receiverSessionIds,
   };
 }
@@ -266,7 +227,7 @@ export function resolveConnectDelegationRows(input: {
         const link = primaryLinkById.get(peer.environmentId) ?? null;
         const receiver = receiverSessionsFor(peer.environmentId, primary.environmentId);
         const outgoingAllowed = peer.direction === "both" || peer.direction === "outgoing";
-        const canCreate =
+        const canManageRoutes =
           peer.compatible &&
           !peer.pendingApproval &&
           outgoingAllowed &&
@@ -274,12 +235,12 @@ export function resolveConnectDelegationRows(input: {
           primary.canWriteAccess &&
           peer.connected &&
           peer.canWriteAccess &&
-          peer.hasReachableUrls &&
           isSameAccountPair(primary.environmentId, peer.environmentId);
         const state = resolveConnectDelegationDirection({
           link,
           now,
-          canCreateLink: canCreate,
+          canCreateLink: canManageRoutes && peer.hasReachableUrls,
+          canManageRoutes,
           canUnlinkSource: primary.canWriteAccess,
           receiverSessionsLoaded: receiver.loaded,
           receiverSessionIds: receiver.sessionIds,
@@ -370,7 +331,7 @@ export function resolveConnectDelegationRows(input: {
     const outgoingLink = primaryLinkById.get(selected.environmentId) ?? null;
     const outgoingReceiver = receiverSessionsFor(selected.environmentId, primary.environmentId);
     const outgoingAllowed = selected.direction === "both" || selected.direction === "outgoing";
-    const outgoingCanCreate =
+    const outgoingCanManageRoutes =
       isPeerMachineRole(selected.role) &&
       selected.compatible &&
       !selected.pendingApproval &&
@@ -380,12 +341,12 @@ export function resolveConnectDelegationRows(input: {
       primary.canWriteAccess &&
       selected.connected &&
       selected.canWriteAccess &&
-      selected.hasReachableUrls &&
       isSameAccountPair(primary.environmentId, selected.environmentId);
     const outgoingState = resolveConnectDelegationDirection({
       link: outgoingLink,
       now,
-      canCreateLink: outgoingCanCreate,
+      canCreateLink: outgoingCanManageRoutes && selected.hasReachableUrls,
+      canManageRoutes: outgoingCanManageRoutes,
       canUnlinkSource: primary.canWriteAccess,
       receiverSessionsLoaded: outgoingReceiver.loaded,
       receiverSessionIds: outgoingReceiver.sessionIds,
@@ -420,7 +381,7 @@ export function resolveConnectDelegationRows(input: {
       (selected.direction === "both" ||
         selected.direction === "incoming" ||
         (selected.role === "server" && selected.direction === "outgoing"));
-    const incomingCanCreate =
+    const incomingCanManageRoutes =
       isPeerMachineRole(selected.role) &&
       selected.compatible &&
       !selected.pendingApproval &&
@@ -429,12 +390,12 @@ export function resolveConnectDelegationRows(input: {
       selected.connected &&
       selected.canWriteAccess &&
       primary.canWriteAccess &&
-      primary.hasReachableUrls &&
       isSameAccountPair(selected.environmentId, primary.environmentId);
     const incomingState = resolveConnectDelegationDirection({
       link: incomingLink,
       now,
-      canCreateLink: incomingCanCreate,
+      canCreateLink: incomingCanManageRoutes && primary.hasReachableUrls,
+      canManageRoutes: incomingCanManageRoutes,
       canUnlinkSource: selected.connected && selected.canWriteAccess,
       receiverSessionsLoaded: incomingReceiver.loaded,
       receiverSessionIds: incomingReceiver.sessionIds,
@@ -475,7 +436,7 @@ export function resolveConnectDelegationRows(input: {
       }
       const link = selectedLinkById.get(target.environmentId) ?? null;
       const receiver = receiverSessionsFor(target.environmentId, selected.environmentId);
-      const canCreate =
+      const canManageRoutes =
         selected.compatible &&
         !selected.pendingApproval &&
         target.compatible &&
@@ -486,12 +447,12 @@ export function resolveConnectDelegationRows(input: {
         selected.canWriteAccess &&
         target.connected &&
         target.canWriteAccess &&
-        target.hasReachableUrls &&
         isSameAccountPair(selected.environmentId, target.environmentId);
       const state = resolveConnectDelegationDirection({
         link,
         now,
-        canCreateLink: canCreate,
+        canCreateLink: canManageRoutes && target.hasReachableUrls,
+        canManageRoutes,
         canUnlinkSource: selected.canWriteAccess,
         receiverSessionsLoaded: receiver.loaded,
         receiverSessionIds: receiver.sessionIds,
@@ -658,7 +619,7 @@ export async function runConnectDisconnectDelegationCleanup(input: {
   ) {
     const reverse = await input.peerUnlink(device.environmentId, primaryId);
     if (!reverse.ok) {
-      if (!reverse.interrupted) partialFailure = true;
+      partialFailure = true;
     } else {
       reverseRemoved = reverse.removed;
       reverseEndedAtHost = reverse.endedThere;
@@ -678,7 +639,7 @@ export async function runConnectDisconnectDelegationCleanup(input: {
     if (primaryId !== null && input.hostOffersLinks && input.canWritePrimaryAccess) {
       const outgoing = await input.peerUnlink(primaryId, device.environmentId);
       if (!outgoing.ok) {
-        if (!outgoing.interrupted) partialFailure = true;
+        partialFailure = true;
       } else {
         outgoingRemoved = outgoing.removed;
         outgoingEndedThere = outgoing.endedThere;
@@ -792,7 +753,7 @@ export async function runConnectDelegationTurnOff(input: {
   if (input.canUnlinkSource) {
     const res = await input.peerUnlink(input.sourceEnvironmentId, input.targetEnvironmentId);
     if (!res.ok) {
-      if (!res.interrupted) partialFailure = true;
+      partialFailure = true;
     } else {
       sourceRemoved = res.removed;
       sourceEndedThere = res.endedThere;

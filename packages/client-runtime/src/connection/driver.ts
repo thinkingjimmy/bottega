@@ -16,7 +16,10 @@ import type {
   ConnectionAttemptStage,
   PreparedConnection,
 } from "./model.ts";
-import { ConnectionTransientError } from "./model.ts";
+// bottega: Keep a private, typed record of each route in this dial.
+import { makeRouteRound } from "../bottega/routeRound.ts";
+import type { ConnectionRouteResult } from "../bottega/connectionRecovery.ts";
+import { ConnectionBlockedError, ConnectionTransientError } from "./model.ts";
 import { isHostCredentialRefusal, mapRemoteEnvironmentError } from "./errors.ts";
 import * as ConnectionResolver from "./resolver.ts";
 import {
@@ -26,11 +29,14 @@ import {
   routeEntry,
   routeHttpBaseUrl,
   routeKeepsItsHost,
-  sendsTokenInClear,
+  signsInThroughConnect,
   usableRoutes,
 } from "./routes.ts";
 import { issueRemoteWebSocketTicket } from "../authorization/remote.ts";
 import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
+// bottega: A route walk spends the HTTPS renewal budget only once per authorization.
+import { withSocketRenewal } from "../bottega/connectSocketRenewal.ts";
+import { ConnectRenewalRound } from "../bottega/connectTokenCache.ts";
 import * as RpcSession from "../rpc/session.ts";
 import { fetchRemoteEnvironmentDescriptor } from "../environment/descriptor.ts";
 // bottega: Skip unreachable LAN route probes, host checks, and fallback dials on cellular transport, and retain explicit Connect refusals across mixed-route failures.
@@ -67,7 +73,8 @@ export interface EnvironmentConnectionLease extends RouteConnection {
   readonly refusedRouteIds: ReadonlyArray<string>;
 }
 
-export type RouteCheck = "answered" | "silent" | "unchecked";
+// bottega: A different host answered. Do not treat it as a silent fallback.
+export type RouteCheck = "answered" | "silent" | "unchecked" | "mismatch";
 /**
  * "unprepared" means the route answered its check but could not be prepared;
  * "refused" means its host refused this device's credential.
@@ -102,6 +109,13 @@ export const ConnectionRouteCheckHeadStartMs = Context.Reference<number>(
 );
 
 export interface ConnectionConnectOptions {
+  // bottega: An upgrade must complete a read-only replay before retiring the live session.
+  readonly checkReplacement?: (
+    session: RpcSession.RpcSession,
+    prepared: PreparedConnection,
+  ) => Effect.Effect<void, ConnectionAttemptError>;
+  // bottega: Report the routes checked by this dial, without exposing their addresses.
+  readonly onRouteResults?: (results: ReadonlyArray<ConnectionRouteResult>) => void;
   /** Cooled-down routes attempted only after every non-cooled route fails. */
   readonly cooledDownRouteIds?: ReadonlySet<string>;
   /** Zero-based retry offset rotating silent fallback attempts so no silent route starves. */
@@ -135,6 +149,8 @@ export const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")
   checkRoute: (route: ConnectionRoute) => Effect.Effect<RouteCheck>,
   connectRoute: (
     route: ConnectionRoute,
+    // bottega: A dial knows when authorization and socket setup have completed.
+    stage: (value: ConnectionRouteResult["stage"]) => void,
   ) => Effect.Effect<RouteConnection, ConnectionAttemptError, R | Scope.Scope>,
   routeOrder: RouteOrder = "responsive",
   options?: ConnectionConnectOptions,
@@ -148,7 +164,10 @@ export const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")
     (route) =>
       options?.onlyRouteId === undefined || connectionRouteId(route.target) === options.onlyRouteId,
   );
+  // bottega: A restricted route cannot supply evidence about the host's availability.
+  const round = makeRouteRound(options?.onRouteResults);
   const attemptScope = yield* Scope.Scope;
+  let independentFailure: ConnectionAttemptError | undefined;
   let transient: ConnectionAttemptError | undefined;
   // Kept when `transient` is set aside below, so a relay refusal never ends retries.
   let firstTransient: ConnectionAttemptError | undefined;
@@ -159,14 +178,32 @@ export const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")
   const refusedRouteIds: Array<string> = [];
   // Each route gets its own scope so a half-open session closes before the next try.
   const attempt = Effect.fnUntraced(function* (route: ConnectionRoute) {
+    // bottega: Recheck network policy even for a single route or a probe that already answered.
+    if (round.skip(route) || (shouldSkipFallback && (yield* shouldSkipFallback(route)))) {
+      return {
+        _tag: "Failure" as const,
+        failure: new ConnectionBlockedError({
+          reason: "configuration",
+          detail: "Route is unavailable.",
+        }),
+      };
+    }
     const routeScope = yield* Scope.fork(attemptScope);
-    const result = yield* connectRoute(route).pipe(
+    // bottega: Record the last stage reached, even if the call failed before opening a socket.
+    let stage: ConnectionRouteResult["stage"] = "authorization";
+    const result = yield* connectRoute(route, (value) => {
+      stage = value;
+    }).pipe(
       Scope.provide(routeScope),
       Effect.onError((cause) => Scope.close(routeScope, Exit.failCause(cause))),
       Effect.result,
     );
+    // bottega: A refused Connect grant never explains an independent route's failure.
+    yield* round.complete(route, stage, result._tag === "Failure" ? result.failure : undefined);
     if (result._tag === "Failure") {
       if (result.failure._tag === "ConnectionTransientError") {
+        // bottega: A learned route cannot keep a revoked account retrying.
+        if (!signsInThroughConnect(route)) independentFailure ??= result.failure;
         transient ??= result.failure;
         firstTransient ??= result.failure;
       }
@@ -206,7 +243,20 @@ export const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")
       if (result.failure.reason === "unsupported") return yield* result.failure;
       return undefined;
     }
-    const checks = yield* Effect.forEach(routes, (route) => Effect.forkChild(checkRoute(route)));
+    // bottega: A short head start is not a completed probe. Only record actual responses.
+    const checks = yield* Effect.forEach(routes, (route) =>
+      Effect.forkChild(
+        checkRoute(route).pipe(
+          Effect.tap((answer) =>
+            answer === "silent" && shouldSkipFallback
+              ? shouldSkipFallback(route).pipe(
+                  Effect.flatMap((skip) => (skip ? Effect.void : round.check(route, answer))),
+                )
+              : round.check(route, answer),
+          ),
+        ),
+      ),
+    );
     const headStart =
       routeOrder === "responsive"
         ? yield* Effect.forkChild(Effect.sleep(routeCheckHeadStartMs))
@@ -355,15 +405,23 @@ export const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")
         })();
 
   for (const tier of tiers) {
-    const connected = yield* tryTier(tier);
-    if (connected !== undefined) return connected;
+    // bottega: An interrupted round is never counted as a complete failure.
+    const connected = yield* tryTier(tier).pipe(Effect.tapError(() => Effect.sync(round.publish)));
+    if (connected !== undefined) {
+      round.publish();
+      return connected;
+    }
   }
 
+  // bottega: Only the final result goes to the supervisor. A partial probe cannot start an outage.
+  round.publish();
   return yield* (
     // bottega: A plan refusal of the relay keeps a relay-only computer paused, whatever its learned routes failed with.
     (yield* pausedRelayRefusal(entry, relayRefused)) ??
     // bottega: Retain explicit Connect refusals across mixed-route failures while keeping independent routes retryable.
-    resolveMixedRouteConnectFailure({ connectRefusal, firstTransient }) ??
+    resolveMixedRouteConnectFailure({ connectRefusal, firstTransient: independentFailure }) ??
+    // bottega: Other Connect routes share the rejected credential. Keep independent routes retryable.
+    (independentFailure === undefined ? round.refused() : undefined) ??
     transient ??
     blocked ??
     firstTransient ??
@@ -382,8 +440,10 @@ const preflightRoute = (
   prepare: Effect.Effect<unknown, ConnectionAttemptError>,
 ): Effect.Effect<RoutePreflight> =>
   check.pipe(
+    // bottega: Mismatched targets cannot be prepared.
+    Effect.map((answer) => (answer === "mismatch" ? ("silent" as const) : answer)),
     Effect.filterOrElse(
-      (check): check is Exclude<RouteCheck, "answered"> => check !== "answered",
+      (check): check is "silent" | "unchecked" => check !== "answered",
       () =>
         prepare.pipe(
           Effect.as<RoutePreflight>("ready"),
@@ -424,9 +484,12 @@ export const make = Effect.gen(function* () {
         remote.rememberCheckedDescriptor(httpBaseUrl, descriptor, keepsItsHost),
       ),
       Effect.map((descriptor): RouteCheck =>
-        Option.exists(descriptor, (value) => value.environmentId === environmentId)
-          ? "answered"
-          : "silent",
+        // bottega: A reassigned LAN address is never a fallback candidate.
+        Option.isNone(descriptor)
+          ? "silent"
+          : descriptor.value.environmentId === environmentId
+            ? "answered"
+            : "mismatch",
       ),
       // A cached descriptor would answer for a host that cannot be reached.
       Effect.provideService(FetchHttpClient.RequestInit, { cache: "no-store" }),
@@ -464,6 +527,8 @@ export const make = Effect.gen(function* () {
       prepared.environmentId,
       prepared.httpBaseUrl.startsWith("https:"),
     ).pipe(
+      // bottega: A different host does not confirm a live connection.
+      Effect.map((answer) => (answer === "mismatch" ? ("silent" as const) : answer)),
       Effect.withSpan("ConnectionDriver.checkHost", {
         attributes: { "connection.target.kind": prepared.target._tag },
       }),
@@ -514,10 +579,12 @@ export const make = Effect.gen(function* () {
       "connection.route.count": connectionRoutes(entry).length,
     });
     yield* reportProgress({ stage: "preparing" });
+    // bottega: Share failed HTTPS attempts across all tiers of this walk only.
     return yield* connectOverRoutes(
       entry,
       (route) => checkRoute(entry, route),
-      Effect.fnUntraced(function* (route) {
+      // bottega: Keep failure provenance even when later routes fail at different stages.
+      Effect.fnUntraced(function* (route, stage) {
         yield* reportProgress({ stage: "preparing" });
         let prepared = yield* resolver.prepare(routeEntry(entry, route));
         const directBearerToken =
@@ -527,14 +594,25 @@ export const make = Effect.gen(function* () {
         const hasDirectDpopHeaders =
           prepared.socketHeaders !== undefined && prepared.httpAuthorization?._tag === "Dpop";
         const openSession = Effect.fnUntraced(function* (activePrepared: PreparedConnection) {
+          // bottega: Target and authorization were checked by the resolver.
+          stage("opening");
           yield* reportProgress({ stage: "opening", prepared: activePrepared });
-          const opened = yield* sessions.connect(activePrepared);
+          // bottega: Listen for host checks as soon as the socket opens, including during sync.
+          const opened = yield* sessions
+            .connect(activePrepared)
+            .pipe(Effect.flatMap((session) => withSocketRenewal(activePrepared, session, remote)));
+          // bottega: The RPC factory returns before the WebSocket handshake completes.
+          if (opened.awaitOpen) yield* opened.awaitOpen;
+          // bottega: The first configuration still has to arrive and match the target.
+          stage("synchronizing");
           yield* reportProgress({
             stage: "synchronizing",
             prepared: activePrepared,
             session: opened,
           });
           yield* opened.ready;
+          // bottega: Keep the candidate private until initial synchronization finishes.
+          if (options?.checkReplacement) yield* options.checkReplacement(opened, activePrepared);
           return opened;
         });
         const session = yield* openSession(prepared).pipe(
@@ -562,25 +640,7 @@ export const make = Effect.gen(function* () {
               ),
           ),
         );
-        // The server closes a socket when its session expires, unless the same key renewed it.
-        if (prepared.httpAuthorization?._tag === "Dpop") {
-          yield* remote
-            .renewDpopBeforeExpiry({
-              expectedEnvironmentId: prepared.environmentId,
-              expiresAtEpochMs: prepared.httpAuthorization.expiresAtEpochMs,
-              ...(prepared.httpAuthorization.directConnection
-                ? { directConnection: prepared.httpAuthorization.directConnection }
-                : prepared.target._tag === "RelayConnectionTarget"
-                  ? {}
-                  : { directHttpBaseUrl: prepared.httpBaseUrl }),
-            })
-            .pipe(
-              Effect.catch((error) =>
-                Effect.logWarning("Could not renew the connection's credential.", { error }),
-              ),
-              Effect.forkScoped,
-            );
-        }
+        // bottega: The renewal monitor belongs to the same lease throughout synchronization.
         return { prepared, session } satisfies RouteConnection;
       }),
       routeOrder,
@@ -588,12 +648,15 @@ export const make = Effect.gen(function* () {
       // bottega: Re-check live transport before falling back to a silent LAN route.
       (route) => isRouteDialSkippedByConnectivity(entry, route, connectivity),
       routeCheckHeadStartMs,
-    );
+    ).pipe(Effect.provideService(ConnectRenewalRound, new Map()));
   });
 
   const preflight = (entry: ConnectionCatalogEntry, route: ConnectionRoute) =>
     preflightRoute(
-      sendsTokenInClear(connectionRoutes(entry), route)
+      // bottega: A background upgrade obeys all the same route restrictions.
+      !usableRoutes(entry).some(
+        (candidate) => connectionRouteId(candidate.target) === connectionRouteId(route.target),
+      )
         ? Effect.succeed("silent" as const)
         : checkRoute(entry, route),
       resolver.prepare(routeEntry(entry, route)),

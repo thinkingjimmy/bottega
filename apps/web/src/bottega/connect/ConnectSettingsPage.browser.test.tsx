@@ -61,7 +61,6 @@ const accountMock = vi.hoisted(() => ({
   retryLink: vi.fn(async () => {}),
   signOut: vi.fn(async () => true),
   signOutClient: vi.fn(async () => true),
-  revokeDeviceSignIn: vi.fn(async () => "revoked" as const),
   remoteControlOn: true,
   remoteControlPending: null,
   remoteControlBusy: false,
@@ -343,6 +342,7 @@ describe("ConnectDeviceMap and ConnectDeviceDetailPanel", () => {
       id: "studio",
       name: "Studio Mac",
       status: "offline",
+      outgoingAvailability: "unreachable",
       online: false,
       compatible: true,
       updateVersion: null,
@@ -355,7 +355,18 @@ describe("ConnectDeviceMap and ConnectDeviceDetailPanel", () => {
           enabled: true,
           target: { _tag: "RelayConnectionTarget", environmentId: studioId, label: "Studio Mac" },
         },
-        connection: { phase: "reconnecting", error: "Tunnel is offline", traceId: "trc_studio" },
+        connection: {
+          phase: "reconnecting",
+          error: "Tunnel is offline",
+          traceId: "trc_studio",
+          recovery: {
+            issue: "unreachable",
+            startedAt: 0,
+            silentRounds: 2,
+            retryAt: 45000,
+            results: [],
+          },
+        },
         serverConfig: null,
         refusedRouteIds: [],
       } as never,
@@ -382,7 +393,8 @@ describe("ConnectDeviceMap and ConnectDeviceDetailPanel", () => {
         />,
       );
 
-      await expect.element(screen.getByText("Studio Mac is offline")).toBeVisible();
+      await expect.element(screen.getByText("Temporarily unavailable").first()).toBeVisible();
+      expect(screen.getByText(/asleep|awake/).query()).toBeNull();
       expect(screen.getByRole("radiogroup").query()).toBeNull();
       expect(findForbiddenConnectTerms(document.body.textContent ?? "")).toEqual([]);
       await expect.element(screen.getByRole("button", { name: "Retry now" })).toBeVisible();
@@ -1009,6 +1021,8 @@ describe("Hosted Web / controller-only peer-to-peer delegation (no primary)", ()
           expiresAt: DateTime.makeUnsafe("2027-03-12T00:00:00Z"),
           lastReachedAt: DateTime.makeUnsafe("2026-12-12T00:00:00Z"),
           lastError: null,
+          // A reachable address alone cannot make a delegation ready.
+          authorization: "verified",
           status: "reachable",
         };
         setLinksBySource((prev) => ({

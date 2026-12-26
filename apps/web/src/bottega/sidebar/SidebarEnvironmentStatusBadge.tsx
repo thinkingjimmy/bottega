@@ -29,6 +29,14 @@ export function environmentAvailabilityLabel(
       return gt`Reconnecting`;
     case "offline":
       return gt`Offline`;
+    case "unreachable":
+      return gt`Temporarily unavailable`;
+    case "restricted":
+      return gt`No connection allowed on this network`;
+    case "authorization":
+      return gt`Waiting for authorization`;
+    case "syncing":
+      return gt`Updating progress`;
     case "remoteControlOff":
       return gt`Remote control off`;
     case "remoteControlPaused":
@@ -52,7 +60,10 @@ export function resolveSidebarConnectionTopStatus(
   // A row whose own status is offline because the host's remote control is off keeps that
   // status, but the visible label and dot come from the availability.
   const issue: EnvironmentListIssue =
-    status === "offline" && isOfflineLikeAvailability(environmentAvailability)
+    environmentAvailability &&
+    (isOfflineLikeAvailability(environmentAvailability) ||
+      environmentAvailability === "syncing" ||
+      environmentAvailability === "authorization")
       ? environmentAvailability
       : (status as EnvironmentListIssue);
   // Remote control off and paused carry no visible status: the row is dimmed instead, and

@@ -8,7 +8,11 @@ import {
   ClientWebDeployment,
   TrimmedNonEmptyString,
 } from "./baseSchemas.ts";
+// bottega: The host identifies each login event independently of network changes.
+import { ConnectDeviceNotice } from "./bottegaDeviceNotices.ts";
 import { RuntimeMode } from "./providerPolicy.ts";
+// bottega: Use the same relay check time for renewal, cache and socket hints.
+import { ConnectCheckTime } from "./bottegaConnectRevocations.ts";
 
 export const ServerAuthPolicy = Schema.Literals([
   "desktop-managed-local",
@@ -251,8 +255,21 @@ export const AuthAccessTokenResult = Schema.Struct({
   issued_token_type: Schema.Literal(AuthAccessTokenType),
   token_type: Schema.Literals(["Bearer", "DPoP"]),
   expires_in: Schema.Number,
+  // bottega: Only hosts enforcing the Connect check deadline advertise this capability.
+  connect_checked_at: Schema.optionalKey(ConnectCheckTime),
+  connect_renewal_capped: Schema.optionalKey(Schema.Literal(true)),
   scope: TrimmedNonEmptyString,
-});
+}).check(
+  // bottega: Only a live proof-bound grant can ask a client to wait for a new check.
+  Schema.makeFilter((grant) =>
+    grant.connect_checked_at === undefined
+      ? grant.connect_renewal_capped === undefined
+      : grant.token_type === "DPoP" &&
+        Number.isInteger(grant.expires_in) &&
+        grant.expires_in >= 1 &&
+        grant.expires_in <= 3600,
+  ),
+);
 export type AuthAccessTokenResult = typeof AuthAccessTokenResult.Type;
 
 export const AuthWebSocketTicketResult = Schema.Struct({
@@ -392,6 +409,8 @@ export type AuthPairingLink = typeof AuthPairingLink.Type;
 
 /** A T3 Connect device key this environment trusts to connect without asking again. */
 export const AuthConnectDevice = Schema.Struct({
+  // bottega: Old hosts and pre-upgrade grants have no verified notice.
+  notice: Schema.optionalKey(ConnectDeviceNotice),
   proofKeyThumbprint: TrimmedNonEmptyString,
   verificationCode: TrimmedNonEmptyString,
   client: Schema.optionalKey(AuthClientMetadata),
@@ -419,6 +438,8 @@ export const AuthClientSession = Schema.Struct({
 export type AuthClientSession = typeof AuthClientSession.Type;
 
 export const AuthAccessSnapshot = Schema.Struct({
+  // bottega: The host can revoke one login without revoking its successor.
+  connectRevocationVersion: Schema.optionalKey(Schema.Literal(1)),
   pairingLinks: Schema.Array(AuthPairingLink),
   clientSessions: Schema.Array(AuthClientSession),
   /** Older servers omit it; they have no device approval. */
@@ -705,6 +726,8 @@ export const AuthMcpRevokeRequest = Schema.Struct({
 export type AuthMcpRevokeRequest = typeof AuthMcpRevokeRequest.Type;
 
 export const AuthMcpTokenResult = Schema.Struct({
+  // bottega: identify a retired peer grant without retaining its bearer.
+  peer_session_id: Schema.optionalKey(AuthSessionId),
   access_token: Schema.String,
   token_type: Schema.Literal("Bearer"),
   expires_in: Schema.Number,

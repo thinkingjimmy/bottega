@@ -16,6 +16,7 @@ import {
 } from "@t3tools/client-runtime/bottega/connect-refusal";
 import {
   environmentListingOf,
+  managedRouteIssue,
   isOfflineLikeAvailability,
   resolveEnvironmentAvailability,
   type EnvironmentListAvailability,
@@ -56,6 +57,10 @@ export type MobileComputerStatus =
   | "online"
   | "connecting"
   | "reconnecting"
+  | "unreachable"
+  | "authorization"
+  | "restricted"
+  | "syncing"
   | "offline"
   | "remoteControlOff"
   | "remoteControlPaused"
@@ -74,6 +79,7 @@ export interface MobileConnectComputer {
    * this phone disconnected or cannot talk to, which says that instead.
    */
   readonly availability: EnvironmentListAvailability;
+  readonly managedIssue?: ReturnType<typeof managedRouteIssue>;
   readonly online: boolean;
   readonly compatible: boolean;
   readonly incompatibility: ConnectIncompatibility | null;
@@ -148,8 +154,8 @@ export function buildMobileComputerList(input: {
     const enabled =
       !input.removedEnvironmentIds.has(environmentId) &&
       (env !== null ? env.entry.enabled : disc !== null);
-    const availability = resolveEnvironmentAvailability({
-      connection: env?.connection ?? null,
+    const reading = {
+      connection: env?.connection.lastKnown ?? env?.connection ?? null,
       relayOnly: env === null ? true : isRelayOnlyConnection(env.entry, env.relayManaged),
       listing: environmentListingOf(
         {
@@ -159,16 +165,18 @@ export function buildMobileComputerList(input: {
         },
         environmentId,
       ),
-    });
+    };
+    const availability = resolveEnvironmentAvailability(reading);
     // For a computer that this phone has not saved, "online" also needs the relay's own check:
     // the answer treats a check that failed as no objection.
-    const online =
+    const lastOnline =
       compatible && availability === "online" && (env !== null || disc?.availability === "online");
+    const online = lastOnline && env?.connection.phase !== "offline";
     const status: MobileComputerStatus = !compatible
       ? "incompatible"
       : !enabled
         ? "disconnected"
-        : online
+        : lastOnline
           ? "online"
           : availability === "online"
             ? "offline"
@@ -194,6 +202,7 @@ export function buildMobileComputerList(input: {
       version,
       status,
       availability,
+      managedIssue: managedRouteIssue(reading),
       online,
       compatible,
       incompatibility,
@@ -208,7 +217,10 @@ export function buildMobileComputerList(input: {
   const rank = (item: MobileConnectComputer) =>
     item.status === "online"
       ? 0
-      : item.status === "connecting" || item.status === "reconnecting"
+      : item.status === "connecting" ||
+          item.status === "reconnecting" ||
+          item.status === "authorization" ||
+          item.status === "syncing"
         ? 1
         : isOfflineLikeAvailability(item.status)
           ? 2
@@ -266,6 +278,8 @@ export function resolveMobileConnectorLine(input: {
   const warning =
     input.status === "connecting" ||
     input.status === "reconnecting" ||
+    input.status === "authorization" ||
+    input.status === "syncing" ||
     input.status === "incompatible" ||
     input.connectRefusal != null;
   const disconnected = input.status === "disconnected";

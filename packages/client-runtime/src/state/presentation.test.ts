@@ -55,6 +55,52 @@ function harness() {
 }
 
 describe("environment summary subscriptions", () => {
+  // bottega: The local outage cannot change a remote machine's last reported state.
+  it("retains the last remote state without enabling actions while this device is offline", () => {
+    const h = harness();
+    const presentation = h.full.presentationAtom(FIRST);
+    const stop = h.registry.subscribe(presentation, () => {});
+    try {
+      for (const phase of ["connected", "offline", "offline"] as const) {
+        h.registry.set(
+          h.state,
+          AsyncResult.success({ ...AVAILABLE_CONNECTION_STATE, phase, desired: true }),
+        );
+        h.registry.get(presentation);
+      }
+      expect(h.registry.get(presentation)?.connection).toMatchObject({
+        phase: "offline",
+        lastKnown: { phase: "connected" },
+      });
+    } finally {
+      stop();
+      h.registry.dispose();
+    }
+  });
+  // bottega: The display deadline changes neither the phase nor the error.
+  it("publishes an outage without waiting for a new connection error", () => {
+    const h = harness();
+    const presentation = h.full.presentationAtom(FIRST);
+    const stop = h.registry.subscribe(presentation, () => {});
+    try {
+      for (const issue of [null, "unreachable", "authorization", "syncing"] as const) {
+        h.registry.set(
+          h.state,
+          AsyncResult.success({
+            ...AVAILABLE_CONNECTION_STATE,
+            desired: true,
+            phase: "backoff",
+            attempt: 2,
+            recovery: { startedAt: 0, silentRounds: 2, issue, retryAt: 35000, results: [] },
+          }),
+        );
+        expect(h.registry.get(presentation)?.connection.recovery?.issue).toBe(issue);
+      }
+    } finally {
+      stop();
+      h.registry.dispose();
+    }
+  });
   it("tracks loaded configs across environments, config loss and removal", () => {
     const h = harness();
     const stop = h.registry.subscribe(h.pullRequestsSupportedAtom, () => {});

@@ -7,6 +7,10 @@
 
 import {
   connectLinkFailureMessage,
+  delegationHealth,
+  delegationIssueLabel,
+  delegationRouteUpdate,
+  previousGrantWarning,
   countUnattributedPeerLinkBotSessionsFromSnapshot,
   extractIncomingPeerLinkSessionsFromSnapshot,
   isReceiverRevocationConfirmed,
@@ -18,7 +22,6 @@ import {
   offersLinkedEnvironments,
   type LinkableMachine,
 } from "@t3tools/client-runtime/link-request";
-import { peerLinkHealth } from "@t3tools/client-runtime/state/peerLinks";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -34,7 +37,7 @@ import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as DateTime from "effect/DateTime";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useGT, useMessages } from "gt-react-native";
-import { useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { View } from "react-native";
 
 import { SymbolView } from "../../../components/ui/AppSymbol";
@@ -43,6 +46,8 @@ import * as Dialog from "../../../components/ui/Dialog";
 import { ListChoiceRow } from "../../../components/ui/ListChoiceRow";
 import { ListRowLayout } from "../../../components/ui/ListRowLayout";
 import { RowPressable } from "../../../components/ui/RowPressable";
+import { appAtomRegistry } from "../../../state/atom-registry";
+import { AppText as Text } from "../../../components/ui/AppText";
 import { authEnvironment } from "../../../state/auth";
 import { peerLinkEnvironment, useLinkableMachines } from "../../../state/peerLinks";
 import { mintPairingCodeOn } from "../../../state/peerPairingCode";
@@ -80,6 +85,8 @@ function MobileDelegationTargetRow({
   expanded,
   accessLabelFor,
   onToggleExpand,
+  onRetry,
+  retrying,
   onLink,
   onUnlink,
 }: {
@@ -94,6 +101,8 @@ function MobileDelegationTargetRow({
   readonly expanded: boolean;
   readonly accessLabelFor: (access: AuthMcpClientAccess) => string;
   readonly onToggleExpand: () => void;
+  readonly onRetry: () => void;
+  readonly retrying: boolean;
   readonly onLink: (target: MobileDelegationTarget, access: AuthMcpClientAccess) => Promise<void>;
   readonly onUnlink: (
     target: MobileDelegationTarget,
@@ -126,34 +135,22 @@ function MobileDelegationTargetRow({
 
   const isLinked = target.link !== null;
   const isBusy = busyId === target.environmentId;
-  const rawHealth = target.link ? peerLinkHealth(target.link, now) : null;
-  const revokedAtReceiver =
-    isLinked &&
-    rawHealth !== null &&
-    rawHealth.kind === "reachable" &&
-    receiverSessionsLoaded &&
-    receiverSessionIds.length === 0;
-  const needsReconnect =
-    isLinked &&
-    canEnableTarget &&
-    (revokedAtReceiver ||
-      (rawHealth !== null &&
-        (rawHealth.kind === "expired" ||
-          rawHealth.kind === "failing" ||
-          (rawHealth.kind === "reachable" && rawHealth.expiresInDays !== null))));
-
+  const health = target.link ? delegationHealth(target.link, now) : null;
   const healthLabel = (() => {
-    if (!target.link || !rawHealth) return "";
-    if (revokedAtReceiver) return gt`Needs reconnect`;
-    switch (rawHealth.kind) {
+    if (!health) return "";
+    switch (health.kind) {
       case "expired":
         return gt`Expired`;
       case "unreachable":
         return gt`Not answering right now`;
       case "failing":
         return gt`Needs attention`;
-      case "reachable":
-        return rawHealth.expiresInDays === null ? gt`Ready` : gt`Expiring soon`;
+      case "ready":
+        return gt`Ready`;
+      case "expiring":
+        return gt`Expiring soon`;
+      default:
+        return delegationIssueLabel(health.kind, messages);
     }
   })();
 
@@ -167,7 +164,9 @@ function MobileDelegationTargetRow({
     <View>
       <SettingsSwitchRow
         label={target.name}
-        subtitle={subtitle}
+        subtitle={
+          health?.revocationPending ? `${subtitle} · ${messages(previousGrantWarning)}` : subtitle
+        }
         separated={separated}
         value={isLinked}
         disabled={busyId !== null || (isLinked ? !canWriteHere : !canEnableTarget)}
@@ -184,7 +183,33 @@ function MobileDelegationTargetRow({
         }}
       />
 
-      {target.link && canEnableTarget ? (
+      {health?.canRetry && canWriteHere ? (
+        <View className="px-4 pt-1 pb-3">
+          <Button
+            label={gt`Retry connection`}
+            tone="secondary"
+            size="compact"
+            disabled={busyId !== null || retrying}
+            loading={retrying}
+            onPress={onRetry}
+          />
+        </View>
+      ) : null}
+      {target.link && canEnableTarget && health?.canRenew ? (
+        <View className="px-4 pt-1 pb-3">
+          <Button
+            label={gt`Authorize again`}
+            tone="secondary"
+            size="compact"
+            loading={isBusy}
+            disabled={busyId !== null}
+            onPress={() => void onLink(target, target.link!.access)}
+          />
+        </View>
+      ) : null}
+      {target.link &&
+      canEnableTarget &&
+      (health?.kind === "ready" || health?.kind === "expiring") ? (
         <>
           <RowPressable
             accessibilityRole="button"
@@ -228,19 +253,6 @@ function MobileDelegationTargetRow({
               ))}
             </View>
           ) : null}
-
-          {needsReconnect ? (
-            <View className="px-4 pt-1 pb-3">
-              <Button
-                label={gt`Reconnect`}
-                tone="secondary"
-                size="compact"
-                loading={isBusy}
-                disabled={busyId !== null}
-                onPress={() => void onLink(target, target.link!.access)}
-              />
-            </View>
-          ) : null}
         </>
       ) : null}
     </View>
@@ -282,6 +294,32 @@ export function MobileConnectDelegationSection({
     !enforceSameAccount ||
     isSameAccountConnectEnvironment(computer.environmentId, sameAccountScope);
 
+  const updatePeerRoutes = useAtomCommand(peerLinkEnvironment.updateRoutes, {
+    reportFailure: false,
+  });
+  const routeUpdates = (linksQuery.data?.links ?? []).flatMap((link) => {
+    const machine = linkableById.get(link.environmentId);
+    const update = delegationRouteUpdate({
+      sourceEnvironmentId: computer.environmentId,
+      link,
+      scope: sameAccountScope,
+      canManage:
+        enabled &&
+        canWriteHere &&
+        machine?.connected === true &&
+        writableTargetIds.has(link.environmentId),
+      reportedUrls: machine?.reportedUrls,
+    });
+    return update ? [{ environmentId: computer.environmentId, input: update }] : [];
+  });
+  const routeUpdatesKey = routeUpdates.length ? JSON.stringify(routeUpdates) : null;
+  const refreshRoutes = useEffectEvent(() => {
+    for (const update of routeUpdates) void updatePeerRoutes(update);
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Synchronize newly advertised addresses with the granting computer once per revision.
+  useEffect(() => {
+    if (routeUpdatesKey !== null) refreshRoutes();
+  }, [routeUpdatesKey]);
   const linkCommand = useAtomCommand(peerLinkEnvironment.link, {
     // The failure cause holds the request and its one-time code; keep it out of the logs.
     reportFailure: false,
@@ -349,7 +387,8 @@ export function MobileConnectDelegationSection({
     });
   }
 
-  if (targets.length === 0 && incomingRows.length === 0) return null;
+  const pending = linksQuery.data?.pendingRevocations ?? [];
+  if (targets.length === 0 && incomingRows.length === 0 && !pending.length) return null;
 
   const now = DateTime.nowUnsafe();
 
@@ -423,7 +462,7 @@ export function MobileConnectDelegationSection({
       if (outcome.link.previousRevoked === false) {
         Dialog.alert(
           gt`Agent permissions updated, with incomplete cleanup`,
-          gt`The previous permission could not be ended on ${{ device: target.name }}. Turn delegation off and back on once it is online.`,
+          gt`The previous permission could not be ended on ${{ device: target.name }}.`,
         );
       }
     };
@@ -449,7 +488,7 @@ export function MobileConnectDelegationSection({
         input: { environmentId: target.environmentId },
       });
       if (result._tag === "Failure") {
-        if (!isAtomCommandInterrupted(result)) anyFailed = true;
+        anyFailed = true;
       } else {
         sourceRemoved = result.value.removed;
         sourceEndedThere = result.value.endedThere === true;
@@ -546,6 +585,37 @@ export function MobileConnectDelegationSection({
       title={gt`Agent handoff & delegation`}
       footer={gt`Let agents on ${{ computer: computer.name }} start tasks or continue chats on another computer without copying codes.`}
     >
+      {pending.map((ref) => {
+        const target = otherById.get(ref.environmentId)?.name ?? ref.environmentId;
+        const source = computer.name;
+        return (
+          <View key={ref.sessionId} className="gap-2 p-4">
+            <Text textRole="footnote">{gt`Delegation from ${{ source }} to ${{ target }} may still be active.`}</Text>
+            <Button
+              label={gt`Retry`}
+              size="compact"
+              disabled={
+                !canWriteHere ||
+                busyId !== null ||
+                !readEnvironmentScope(ref.environmentId, AuthAccessWriteScope)
+              }
+              onPress={async () => {
+                setBusyId(ref.environmentId);
+                const confirmed = await peerLinkEnvironment
+                  .retryRevocation(appAtomRegistry, computer.environmentId, ref)
+                  .catch(() => false)
+                  .finally(() => setBusyId(null));
+                if (!confirmed) {
+                  Dialog.alert(
+                    gt`Could not turn off agent delegation`,
+                    gt`Make sure both computers are online and try again.`,
+                  );
+                }
+              }}
+            />
+          </View>
+        );
+      })}
       {targets.map((target, index) => {
         const machine = linkableById.get(target.environmentId);
         const targetSameAccount =
@@ -573,6 +643,8 @@ export function MobileConnectDelegationSection({
             busyId={busyId}
             expanded={target.link !== null && expandedId === target.environmentId}
             accessLabelFor={accessLabelFor}
+            onRetry={linksQuery.refresh}
+            retrying={linksQuery.isPending}
             onToggleExpand={() =>
               setExpandedId((current) =>
                 current === target.environmentId ? null : target.environmentId,

@@ -15,6 +15,7 @@ import * as Schema from "effect/Schema";
 import * as HttpClient from "effect/http/HttpClient";
 
 import {
+  ServerAuthConnectDevicesError,
   ServerAuthInvalidCredentialError,
   ServerAuthLinkedCloudAccountReadError,
   ServerAuthPairingLinkRevocationError,
@@ -158,6 +159,7 @@ export const revokeConnectAccess = Effect.fn("remoteControl.revokeConnectAccess"
   function* (stores: {
     readonly sessions: SessionStore.SessionStore["Service"];
     readonly pairingLinks: PairingGrantStore.PairingGrantStore["Service"];
+    readonly forgetTrust?: boolean;
   }): Effect.fn.Return<
     { readonly sessions: number; readonly pairingLinks: number },
     ServerAuthInternalError
@@ -191,6 +193,16 @@ export const revokeConnectAccess = Effect.fn("remoteControl.revokeConnectAccess"
         .revoke(link.id)
         .pipe(Effect.mapError((cause) => new ServerAuthPairingLinkRevocationError({ cause })));
       if (revoked) pairingLinks += 1;
+    }
+    if (stores.forgetTrust) {
+      const devices = yield* stores.pairingLinks
+        .listConnectDevices()
+        .pipe(Effect.mapError((cause) => new ServerAuthConnectDevicesError({ cause })));
+      for (const device of devices) {
+        yield* stores.pairingLinks
+          .revokeConnectDevice(device.proofKeyThumbprint, true)
+          .pipe(Effect.mapError((cause) => new ServerAuthConnectDevicesError({ cause })));
+      }
     }
     if (sessions > 0 || pairingLinks > 0) {
       yield* Effect.logInfo("Revoked Connect access after remote control turned off or paused.", {

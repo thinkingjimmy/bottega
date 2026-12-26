@@ -213,7 +213,8 @@ const handler = Effect.gen(function* () {
         session.scopes.includes(AuthPreviewOperateScope) &&
         session.scopes.includes(AuthOrchestrationOperateScope),
     });
-    const client = yield* request.upgrade;
+    // bottega: Guard both directions after a Connect host wakes.
+    const client = yield* Effect.map(request.upgrade, sessions.guardSocket(session));
     const clientReader = yield* client.reader;
     const clientWriter = yield* client.writer;
     // A tunnel is raw TCP into the host, so it closes with its session like the RPC socket.

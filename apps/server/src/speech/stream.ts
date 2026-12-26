@@ -16,6 +16,8 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Socket from "effect/socket/Socket";
+// bottega: Speech is a long-lived, authenticated media socket.
+import * as SessionStore from "../auth/SessionStore.ts";
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import * as SpeechService from "./SpeechService.ts";
 
@@ -123,6 +125,8 @@ export const speechStreamRouteLayer = Layer.unwrap(
   Effect.gen(function* () {
     const auth = yield* EnvironmentAuth.EnvironmentAuth;
     const speech = yield* SpeechService.SpeechService;
+    // bottega: Reuse the HTTP session lifetime for media.
+    const sessions = yield* SessionStore.SessionStore;
     return HttpRouter.add(
       "GET",
       SPEECH_STREAM_PATH,
@@ -134,8 +138,12 @@ export const speechStreamRouteLayer = Layer.unwrap(
         if (session._tag === "Failure") return HttpServerResponse.empty({ status: 401 });
         if (!session.success.scopes.includes(AuthOrchestrationOperateScope))
           return HttpServerResponse.empty({ status: 403 });
-        const socket = yield* request.upgrade;
-        yield* runSpeechSocket(socket, speech).pipe(Effect.scoped);
+        // bottega: Do not deliver microphone frames while the host is checking a revocation.
+        const socket = yield* Effect.map(request.upgrade, sessions.guardSocket(session.success));
+        yield* Effect.raceFirst(
+          runSpeechSocket(socket, speech).pipe(Effect.scoped),
+          sessions.awaitInvalidation(session.success.sessionId).pipe(Effect.ignore),
+        );
         return HttpServerResponse.empty();
       }),
     );

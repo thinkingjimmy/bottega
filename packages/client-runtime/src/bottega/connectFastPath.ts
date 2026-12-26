@@ -5,18 +5,26 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { AuthAccessTokenType, type AuthClientPresentationMetadata } from "@t3tools/contracts/auth";
+import {
+  AuthAccessTokenType,
+  type AuthAccessTokenResult,
+  type AuthClientPresentationMetadata,
+} from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ExecutionEnvironmentDescriptor } from "@t3tools/contracts/environment";
+import type { RelayManagedEndpoint } from "@t3tools/contracts/relay";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
+import { msg } from "gt-i18n";
 
 import {
   exchangeRemoteDpopAccessToken,
+  type RemoteEnvironmentAuthError,
   resolveRemoteDpopWebSocketConnectionUrl,
 } from "../authorization/remote.ts";
 import * as TokenStore from "../authorization/tokenStore.ts";
@@ -26,12 +34,14 @@ import {
   orchestrationProtocolCompatibilityError,
 } from "../connection/compatibility.ts";
 import { environmentMismatchError, mapRemoteDpopEnvironmentError } from "../connection/errors.ts";
-import type {
-  ConnectionAttemptError,
-  PreparedConnection,
-  PreparedHttpAuthorization,
+import {
+  ConnectionTransientError,
+  type ConnectionAttemptError,
+  type PreparedConnection,
+  type PreparedHttpAuthorization,
 } from "../connection/model.ts";
 import { environmentEndpointUrl } from "../environment/endpoint.ts";
+import { translatableDetail } from "../errors/translatable.ts";
 
 /** Shorter LAN probe head start for Connect-first mobile clients before racing Connect. */
 export const MOBILE_CONNECT_ROUTE_CHECK_HEAD_START_MS = 120;
@@ -40,6 +50,82 @@ export const MOBILE_CONNECT_ROUTE_CHECK_HEAD_START_MS = 120;
 export const CACHED_RELAY_SOCKET_TIMEOUT_MS = 5_000;
 
 const DIRECT_CONNECT_RENEWAL_TIMEOUT_MS = 4_000;
+
+export interface IssuedDpopToken {
+  readonly token: TokenStore.RemoteDpopAccessToken;
+  readonly descriptor?: ExecutionEnvironmentDescriptor;
+}
+
+export type ConnectRenewalResult = IssuedDpopToken | "unreachable" | "bootstrap" | "rejected";
+
+export const connectAuthorizationUnavailable = () =>
+  new ConnectionTransientError({
+    reason: "remote-unavailable",
+    ...translatableDetail(msg("The environment could not authorize the connection.")),
+    hop: "server",
+  });
+
+/** Only the relay's managed HTTPS origin can receive a Connect access token for renewal. */
+export function connectTunnelOrigin(endpoint: RelayManagedEndpoint): string | undefined {
+  let http: URL;
+  let ws: URL;
+  try {
+    http = new URL(endpoint.httpBaseUrl);
+    ws = new URL(endpoint.wsBaseUrl);
+  } catch {
+    return undefined;
+  }
+  if (
+    endpoint.providerKind !== "cloudflare_tunnel" ||
+    http.protocol !== "https:" ||
+    ws.protocol !== "wss:" ||
+    http.host !== ws.host ||
+    http.username ||
+    http.password ||
+    http.search ||
+    http.hash ||
+    ws.username ||
+    ws.password ||
+    ws.search ||
+    ws.hash
+  ) {
+    return undefined;
+  }
+  return http.origin;
+}
+
+/** The host reports remaining seconds at issuance. Never add the response trip to that lifetime. */
+export const connectTokenLifetime = Effect.fnUntraced(function* (
+  access: AuthAccessTokenResult,
+  startedAt: number,
+) {
+  const checkedAt = access.connect_checked_at;
+  const expiresAtEpochMs = startedAt + access.expires_in * 1_000;
+  if (
+    access.token_type !== "DPoP" ||
+    !Number.isSafeInteger(expiresAtEpochMs) ||
+    expiresAtEpochMs <= (yield* Clock.currentTimeMillis) ||
+    (checkedAt !== undefined && !Number.isFinite(Date.parse(checkedAt))) ||
+    (access.connect_renewal_capped && checkedAt === undefined)
+  ) {
+    return yield* connectAuthorizationUnavailable();
+  }
+  return {
+    expiresAtEpochMs,
+    ...(checkedAt !== undefined ? { connectCheckedAt: checkedAt } : {}),
+    ...(access.connect_renewal_capped ? { connectRenewalCapped: true as const } : {}),
+  };
+});
+
+export function isConnectRefusal(
+  error: ConnectionAttemptError | RemoteEnvironmentAuthError,
+): boolean {
+  return (
+    error._tag === "EnvironmentAuthInvalidError" &&
+    (error.connectRefusalReason !== undefined ||
+      error.credentialFailureReason === "session_revoked")
+  );
+}
 
 /**
  * A pure timeout on a cached Relay ws-ticket indicates a transient network blip rather than
@@ -151,27 +237,25 @@ export const backfillVerifiedHttpsDescriptor = Effect.fn(
   const stored = yield* input.tokenStore.get(input.token.environmentId);
   if (
     Option.isNone(stored) ||
-    stored.value.accessToken !== input.token.accessToken ||
+    !TokenStore.sameTokenRevision(stored.value, input.token) ||
     stored.value.accountId !== input.expectedAccountId
   ) {
     return;
   }
-  yield* input.tokenStore.put(
-    new TokenStore.RemoteDpopAccessToken({
-      ...stored.value,
-      descriptor: input.descriptor,
-    }),
-  );
+  const origin = connectTunnelOrigin(stored.value.endpoint);
+  const verified = new TokenStore.RemoteDpopAccessToken({
+    ...stored.value,
+    descriptor: input.descriptor,
+    ...(origin ? { verifiedConnectOrigin: origin } : {}),
+  });
+  if (TokenStore.sameTokenRevision(stored.value, verified)) return;
+  yield* input.tokenStore.put(verified, stored.value);
   // Guard against a concurrent sign-out or account switch racing with tokenStore.put.
   const afterAccountId = yield* input.currentAccountId;
   if (Option.isNone(afterAccountId) || afterAccountId.value !== input.expectedAccountId) {
     const written = yield* input.tokenStore.get(input.token.environmentId);
-    if (
-      Option.isSome(written) &&
-      written.value.accessToken === input.token.accessToken &&
-      written.value.accountId === input.expectedAccountId
-    ) {
-      yield* input.tokenStore.remove(input.token.environmentId);
+    if (Option.isSome(written) && TokenStore.sameTokenRevision(written.value, verified)) {
+      yield* input.tokenStore.remove(input.token.environmentId, verified);
     }
   }
 });
@@ -186,17 +270,28 @@ export function canAttemptDirectConnectRenewal(
     readonly expectedEnvironmentId: EnvironmentId;
     readonly accountId: string;
     readonly thumbprint: string;
+    readonly signInId?: string | undefined;
+    readonly learned?: boolean;
     readonly rejectedAccessToken?: string | undefined;
   },
 ): TokenStore.RemoteDpopAccessToken | undefined {
   if (Option.isNone(cached)) return undefined;
   const token = cached.value;
+  const origin = connectTunnelOrigin(token.endpoint);
   if (
     token.environmentId !== input.expectedEnvironmentId ||
     token.accountId !== input.accountId ||
     token.dpopThumbprint !== input.thumbprint ||
     token.accessToken === input.rejectedAccessToken ||
-    !token.endpoint.httpBaseUrl.startsWith("https:")
+    token.signInId !== input.signInId ||
+    origin === undefined ||
+    (token.verifiedConnectOrigin !== undefined && token.verifiedConnectOrigin !== origin) ||
+    ((input.learned || token.connectCheckedAt !== undefined) &&
+      (token.verifiedConnectOrigin !== origin ||
+        !token.signInId ||
+        token.connectCheckedAt === undefined ||
+        !Number.isFinite(Date.parse(token.connectCheckedAt)) ||
+        canReuseCachedRelayDescriptor(token) === undefined))
   ) {
     return undefined;
   }
@@ -205,8 +300,7 @@ export function canAttemptDirectConnectRenewal(
 
 /**
  * Attempts direct 1-RTT Connect token renewal on the known HTTPS host.
- * Returns Option.none() when the host cannot renew (e.g. older server, >30d idle, unlinked,
- * or moved tunnel) so the caller falls back transparently to Relay bootstrap.
+ * Only a transport failure permits use of the unexpired token if relay bootstrap also fails.
  * Propagates explicit host Connect refusals (signed_out / disconnected) immediately.
  */
 export const tryDirectConnectTokenRenewal = Effect.fn(
@@ -221,17 +315,12 @@ export const tryDirectConnectTokenRenewal = Effect.fn(
     readonly url: string;
   }) => Effect.Effect<string, E>;
   readonly httpClient: HttpClient.HttpClient;
-}): Effect.fn.Return<
-  Option.Option<{
-    readonly token: TokenStore.RemoteDpopAccessToken;
-    readonly descriptor?: ExecutionEnvironmentDescriptor;
-  }>,
-  ConnectionAttemptError | E
-> {
+}): Effect.fn.Return<ConnectRenewalResult, ConnectionAttemptError | E> {
   const proof = yield* input.createProof({
     method: "POST",
     url: environmentEndpointUrl(input.cached.endpoint.httpBaseUrl, "/oauth/token"),
   });
+  const startedAt = yield* Clock.currentTimeMillis;
   const accessResult = yield* exchangeRemoteDpopAccessToken({
     httpBaseUrl: input.cached.endpoint.httpBaseUrl,
     credential: input.cached.accessToken,
@@ -240,21 +329,37 @@ export const tryDirectConnectTokenRenewal = Effect.fn(
     clientMetadata: input.clientMetadata,
     timeoutMs: DIRECT_CONNECT_RENEWAL_TIMEOUT_MS,
   }).pipe(
+    Effect.provideService(FetchHttpClient.RequestInit, { redirect: "error" }),
     Effect.provideService(HttpClient.HttpClient, input.httpClient),
     Effect.withSpan("environment.authorization.connectDirectRenewal"),
     Effect.result,
   );
   if (Result.isFailure(accessResult)) {
     const failure = accessResult.failure;
-    if (
-      failure._tag === "EnvironmentAuthInvalidError" &&
-      failure.connectRefusalReason !== undefined
-    ) {
+    if (isConnectRefusal(failure) || failure._tag === "EnvironmentConnectCheckPendingError") {
       return yield* mapRemoteDpopEnvironmentError(failure, "relay");
     }
-    return Option.none();
+    if (failure._tag === "EnvironmentAuthInvalidError") return "rejected";
+    return failure._tag === "RemoteEnvironmentAuthTimeoutError" ||
+      failure._tag === "RemoteEnvironmentAuthFetchError" ||
+      (failure._tag === "RemoteEnvironmentAuthUndeclaredStatusError" && failure.status >= 500)
+      ? "unreachable"
+      : "bootstrap";
   }
-  const issuedAt = yield* Clock.currentTimeMillis;
+  const lifetime = yield* connectTokenLifetime(accessResult.success, startedAt);
+  // A rolling downgrade must go through relay authorization again.
+  const previous = input.cached.connectCheckedAt;
+  if (previous !== undefined) {
+    const next = lifetime.connectCheckedAt;
+    if (next === undefined || Date.parse(next) < Date.parse(previous)) return "bootstrap";
+    if (
+      input.cached.connectRenewalCapped &&
+      Date.parse(next) === Date.parse(previous) &&
+      (!lifetime.connectRenewalCapped || lifetime.expiresAtEpochMs > input.cached.expiresAtEpochMs)
+    ) {
+      return yield* connectAuthorizationUnavailable();
+    }
+  }
   const cachedDescriptor = canReuseCachedRelayDescriptor(input.cached);
   const renewed = new TokenStore.RemoteDpopAccessToken({
     environmentId: input.cached.environmentId,
@@ -262,14 +367,18 @@ export const tryDirectConnectTokenRenewal = Effect.fn(
     label: input.cached.label,
     endpoint: input.cached.endpoint,
     accessToken: accessResult.success.access_token,
-    expiresAtEpochMs: issuedAt + accessResult.success.expires_in * 1_000,
+    ...lifetime,
+    ...(input.cached.signInId ? { signInId: input.cached.signInId } : {}),
+    ...(input.cached.verifiedConnectOrigin
+      ? { verifiedConnectOrigin: input.cached.verifiedConnectOrigin }
+      : {}),
     dpopThumbprint: input.thumbprint,
     ...(cachedDescriptor !== undefined ? { descriptor: cachedDescriptor } : {}),
   });
-  return Option.some({
+  return {
     token: renewed,
     ...(cachedDescriptor !== undefined ? { descriptor: cachedDescriptor } : {}),
-  });
+  };
 });
 
 /**
@@ -282,6 +391,7 @@ export const recoverDirectDpopWebSocketFailure = Effect.fn(
   "bottega.connectFastPath.recoverDirectDpopWebSocketFailure",
 )(function* (input: {
   readonly prepared: PreparedConnection;
+  readonly capped: boolean;
   readonly transportError: ConnectionAttemptError;
   readonly probeTimeoutMs: number;
   readonly httpClient: HttpClient.HttpClient;
@@ -356,18 +466,12 @@ export const recoverDirectDpopWebSocketFailure = Effect.fn(
   if (failure._tag === "ConnectionBlockedError") {
     return yield* failure;
   }
-  if (
-    failure._tag === "EnvironmentAuthInvalidError" &&
-    failure.connectRefusalReason !== undefined
-  ) {
+  if (failure._tag === "EnvironmentAuthInvalidError" && isConnectRefusal(failure)) {
     return yield* mapRemoteDpopEnvironmentError(failure, connectionMethod);
   }
   if (auth.directConnection !== undefined) {
     if (failure._tag !== "EnvironmentAuthInvalidError") {
       return yield* transportError;
-    }
-    if (failure.credentialFailureReason === "session_revoked") {
-      return yield* mapRemoteDpopEnvironmentError(failure, "direct");
     }
     const renewed = yield* input.renewDirectDpopToken(auth.directConnection, auth.accessToken);
     const socket = yield* resolveDirectDpopWebSocketConnection({
@@ -385,7 +489,7 @@ export const recoverDirectDpopWebSocketFailure = Effect.fn(
   }
   // On a Relay route, a 503/transport/timeout failure can mean the cached tunnel endpoint moved,
   // so refresh through Relay just as the ticket path does; on a direct route, only re-auth on 401.
-  if (!isRelayTarget && failure._tag !== "EnvironmentAuthInvalidError") {
+  if ((!isRelayTarget || input.capped) && failure._tag !== "EnvironmentAuthInvalidError") {
     return yield* transportError;
   }
   const fresh = yield* input.reauthorizeDpop({

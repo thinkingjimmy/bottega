@@ -138,7 +138,9 @@ describe("resolveThreadStatusPill", () => {
   it.each([
     ["connecting", "connecting", "Connecting"],
     ["reconnecting", "reconnecting", "Reconnecting"],
-    ["offline", "offline", "Offline"],
+    // bottega: A local outage keeps the cached run. A host failure overrides it.
+    ["offline", "working", "Working"],
+    ["error", "offline", "Offline"],
     ["connected", "working", "Working"],
   ] as const)(
     "presents cached running work with connection phase %s",

@@ -54,6 +54,8 @@ export const descriptorOf = (
     repositoryIdentity: true,
     mcpModeLimitHeader: true,
     linkFence: true,
+    // bottega: The peer check does not renew the grant.
+    peerLinkCheck: true,
     ...capabilities,
   },
 });

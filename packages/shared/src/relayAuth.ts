@@ -82,6 +82,8 @@ export function clerkFrontendApiHostnameFromPublishableKey(publishableKey: strin
 }
 
 export function relayClerkTokenOptions(template: string) {
+  // bottega: Only a session token carries the signed login id used for Connect revocation.
+  if (template === "@session") return { skipCache: true } as const;
   return {
     template,
     skipCache: true,

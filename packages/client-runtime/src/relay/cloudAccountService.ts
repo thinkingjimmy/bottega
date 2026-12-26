@@ -6,6 +6,8 @@ import { reportAtomCommandResult, settlePromise } from "../state/runtime.ts";
  * dedupes emissions down to account changes.
  */
 export interface CloudAccountSource {
+  // bottega: a replacement login can keep the same account id.
+  readonly session?: { readonly id: string } | null | undefined;
   readonly addListener: (
     listener: (resources: {
       readonly client?:
@@ -178,14 +180,24 @@ export function createCloudAccountService<S extends CloudAccountSource>(
     });
   };
 
+  // bottega: token refresh keeps the current login. A new login must cross the cleanup barrier.
+  let previousLogin: string | undefined;
   const observe = (source: S, next: string | null) => {
+    const login = source.session?.id;
+    const replaced = Boolean(
+      next && next === observedAccount() && previousLogin && login && login !== previousLogin,
+    );
+    if (next !== observedAccount() || login) previousLogin = next ? login : undefined;
     const previousState = state;
     if (previousState._tag === "Failed" && previousState.accountId === next) {
       generation += 1;
       activate(source, previousState.step, previousState.wasActive);
       return;
     }
-    const step = planCloudAccountStep(observedAccount(), next);
+    const step: CloudAccountStep =
+      replaced && next
+        ? { _tag: "SignIn", accountId: next, switchFromAccountId: next, isAccountTransition: false }
+        : planCloudAccountStep(observedAccount(), next);
     if (step._tag === "None") return;
     generation += 1;
     const wasActive = previousState._tag === "Active";
@@ -209,6 +221,7 @@ export function createCloudAccountService<S extends CloudAccountSource>(
     attached = null;
     generation += 1;
     state = { _tag: "Unobserved" };
+    previousLogin = undefined;
     handlers.detach();
   };
 

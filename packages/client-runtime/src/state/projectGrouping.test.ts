@@ -59,6 +59,13 @@ describe("load balancing shared project machines", () => {
             resources: { ...resources, cpuUtilization: null },
             weight: 1,
           },
+          // bottega: Bad snapshots cannot qualify a preferred machine.
+          { environmentId: "invalid-time", resources, receivedAt: Number.NaN, weight: 100 },
+          {
+            environmentId: "invalid-cpu",
+            resources: { ...resources, cpuUtilization: Number.NaN },
+            weight: 100,
+          },
           { environmentId: "excluded", resources, weight: 0 },
           {
             environmentId: "cpu-full",

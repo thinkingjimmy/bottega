@@ -1,3 +1,8 @@
+// bottega: Test adoption over the original authenticated connection.
+import { AuthStandardClientScopes } from "@t3tools/contracts/auth";
+import * as Effect from "effect/Effect";
+import { awaitRef } from "../testkit/story/Runner.ts";
+import { TEST_RELAY_URL } from "../testkit/FakeRelay.ts";
 import { ORCHESTRATION_PROTOCOL_VERSION } from "@t3tools/contracts/environment";
 // bottega: Import catalog/target classes and expect for fake-IP, withdrawn-route, and resume-race upgrade stories.
 import { describe, expect, it } from "@effect/vitest";
@@ -544,6 +549,165 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
       );
     },
   );
+
+  // bottega: A failed candidate cannot overwrite the stream that is still serving the user.
+  it.effect.each([{ replay: true }, { replay: false }])(
+    "keeps the live shell until the LAN socket replays its cursor (replay=$replay)",
+    ({ replay }) => {
+      const lan = "http://192.168.1.61:3773";
+      const relay = "https://relay-stream.example.test";
+      const box = Story.Host.define("env-relay-shell", {
+        label: "Stream",
+        httpBaseUrl: relay,
+        aliasOrigins: [lan],
+        dpopEnabled: true,
+      });
+      const { Shell } = Story;
+      return Story.make({
+        name: "relay-shell-handoff",
+        hosts: [box],
+        initialCloudAccount: { accountId: "account-1" },
+      })(
+        Shell.open(box, { transport: "relay" }),
+        Shell.acceptSub(box, { as: "original" }),
+        Shell.push(box, Shell.snapshot(4), Shell.synced(4)),
+        Shell.expectLive(box, { sequence: 4 }),
+        Connection.watchPhases(box),
+        Connection.pushDiscovery(box, { directEndpoints: [{ httpBaseUrl: lan, kind: "lan" }] }),
+        Shell.acceptSub(box, { match: { afterSequence: 4, requestCompletionMarker: true } }),
+        Connection.expectState(box, {
+          phase: "connected",
+          generation: 1,
+          prepared: { httpBaseUrl: relay },
+        }),
+        ...(replay
+          ? [
+              Shell.push(box, Shell.synced(4)),
+              Story.Client.awaitConnected(box, { minGeneration: 2 }),
+              Connection.expectState(box, {
+                phase: "connected",
+                generation: 2,
+                prepared: { httpBaseUrlContains: lan },
+              }),
+              Shell.acceptSub(box, { match: { afterSequence: 4 } }),
+              Shell.push(box, Shell.cursor(5), Shell.synced(5)),
+              Shell.expectLive(box, { sequence: 5 }),
+              Shell.pushOn(box, "original", Shell.cursor(100)),
+              Shell.push(box, Shell.cursor(6)),
+              Shell.expectLive(box, { sequence: 6 }),
+            ]
+          : [
+              Shell.push(box, Shell.snapshotRequired),
+              Shell.pushOn(box, "original", Shell.cursor(5)),
+              Shell.expectLive(box, { sequence: 5 }),
+              Connection.expectState(box, {
+                phase: "connected",
+                generation: 1,
+                prepared: { httpBaseUrl: relay },
+              }),
+            ]),
+        Connection.expectWatchedPhases(box, { all: "connected" }),
+      );
+    },
+  );
+
+  // bottega: A primary socket can open without an HTTP descriptor probe.
+  it.effect("keeps the primary retry quiet at 18 seconds and reports a sustained outage", () => {
+    const box = Story.Host.define("env-primary-retry", {
+      label: "Local",
+      httpBaseUrl: "http://127.0.0.1:3773",
+    });
+    const expectIssue = (issue: string | null) =>
+      Story.do("check the primary interruption", (state) =>
+        state.currentState(box.environmentId).pipe(
+          Effect.map((current) => {
+            expect(current?.recovery?.issue).toBe(issue);
+          }),
+        ),
+      );
+    return Story.make({ name: "primary-outage", hosts: [box] })(
+      Story.Client.setPlatformPrimary(box),
+      Story.Client.awaitConnected(box),
+      Connection.setEndpoint(box, { failSocketOpen: true }),
+      Story.Host.dropSockets(box),
+      Story.Client.awaitPhase(box, "backoff"),
+      ...Array.from({ length: 18 }, () => Story.advance("1 second")),
+      expectIssue(null),
+      ...Array.from({ length: 15 }, () => Story.advance("1 second")),
+      expectIssue("unreachable"),
+      Connection.setEndpoint(box, { failSocketOpen: false }),
+      Story.Network.wakeup("network-changed"),
+      Connection.stepUntil(box, { step: "1 second", maxSteps: 20, connected: true }),
+      Connection.expectState(box, { phase: "connected" }),
+      expectIssue(null),
+    );
+  });
+
+  // bottega: An independently paired computer can attest its own managed endpoint.
+  it.effect("adds only a verified second route without restarting a manual connection", () => {
+    const origin = "https://verified.example.test";
+    const box = Story.Host.define("env-verified", {
+      label: "Paired",
+      httpBaseUrl: "https://manual.example.test",
+      aliasOrigins: [origin],
+      dpopEnabled: true,
+    });
+    const segment = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, "");
+    const clerkToken = `${segment({ alg: "RS256" })}.${segment({ sub: "account-1" })}.YWJj`;
+    return Story.make({
+      name: "manual-account-route",
+      initialCloudAccount: { accountId: "account-1", clerkToken },
+      hosts: [box],
+    })(
+      Story.do("the paired host confirms the managed account and tunnel", (state) => {
+        const host = state.host(box);
+        host.setHttpHandler("/api/auth/session", () =>
+          Effect.succeed(
+            Response.json({
+              authenticated: true,
+              auth: host.serverConfig.auth,
+              sessionMethod: "bearer-access-token",
+              role: "owner",
+              scopes: AuthStandardClientScopes,
+            }),
+          ),
+        );
+        host.setHttpHandler("/api/connect/link-state", () =>
+          Effect.succeed(
+            Response.json({
+              cloudUserId: "account-1",
+              linked: true,
+              managedTunnelActive: true,
+              relayUrl: TEST_RELAY_URL,
+              tunnelHostname: "verified.example.test",
+              publishAgentActivity: false,
+              remoteControl: "on",
+              relayIssuer: null,
+            }),
+          ),
+        );
+        return Effect.void;
+      }),
+      Story.Client.registerBearer(box, { bearerToken: "manual-only" }),
+      Story.Client.awaitConnected(box),
+      Story.Relay.linkHost(box, { httpBaseUrl: origin }),
+      Story.advance("10 seconds"),
+      Story.Relay.refreshDiscovery(),
+      Story.do("the registry receives the verified route", (state) =>
+        awaitRef(
+          state.registry().entries,
+          (entries) => entries.get(box.environmentId)?.alternateRoutes?.length === 1,
+        ),
+      ),
+      Connection.expectEntry(box, { targetTag: "BearerConnectionTarget", alternateRouteCount: 1 }),
+      Connection.expectState(box, {
+        phase: "connected",
+        generation: 1,
+        prepared: { bearerToken: "manual-only" },
+      }),
+      Connection.expectTransport(box, { socketCount: 1 }),
+    );
+  });
 
   it.effect(
     "recovers upgraded relay compatibility via discovery, wakes backed-off relays on fresh online status, and leaves manual bearer unadopted",

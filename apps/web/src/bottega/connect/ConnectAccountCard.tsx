@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { isRelayOnlyConnection } from "@t3tools/client-runtime/bottega/connect-compatibility";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import * as Option from "effect/Option";
 import { msg, T, useGT, useMessages } from "gt-react";
@@ -20,7 +21,7 @@ import { Button } from "~/components/ui/button";
 import { toastManager } from "~/components/ui/toast";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { configuredHostedAppUrl, isHostedStaticApp } from "~/hostedPairing";
-import { useRelayEnvironmentDiscovery } from "~/state/environments";
+import { useEnvironments, useRelayEnvironmentDiscovery } from "~/state/environments";
 import { relayEnvironmentDiscovery } from "~/state/relay";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { ConnectAccountPlanButton, ConnectAccountPlanLine } from "./ConnectAccountPlan";
@@ -159,6 +160,14 @@ export function ConnectAccountCard({
     }
   })();
 
+  const { environments } = useEnvironments();
+  const independent = environments
+    .filter(
+      (env) =>
+        env.environmentId !== host.environmentId &&
+        !isRelayOnlyConnection(env.entry, env.relayManaged),
+    )
+    .map((env) => env.label);
   const hostOnlyDisconnect = linked.id !== null && !linked.viewerMatches;
   const activeErrorText = notice === "discovery-error" ? discoveryError : errorText;
   const activeTraceId = notice === "discovery-error" ? discoveryTraceId : traceId;
@@ -179,11 +188,15 @@ export function ConnectAccountCard({
         : gt`Sign out of your Bottega account?`,
       description: hostOnlyDisconnect
         ? gt`Other devices on that account will no longer connect to this computer.`
-        : gt`Other devices will no longer connect to this computer until you sign in again.`,
+        : independent.length
+          ? gt`You can still connect to ${{ computers: independent.join(", ") }} independently.`
+          : gt`Other devices will no longer connect to this computer until you sign in again.`,
       action: hostOnlyDisconnect ? gt`Disconnect` : gt`Sign out`,
       run: async () => {
-        await linked.signOut();
-        return true;
+        const complete = await linked.signOut();
+        // The alert and the retry control are on the card behind this dialog.
+        if (!complete) setConfirmation(null);
+        return complete;
       },
     });
   };
@@ -194,10 +207,7 @@ export function ConnectAccountCard({
       description: gt`This signs this app out so you can sign in to the matching account. This computer's current account connection stays active.`,
       action: gt`Switch account`,
       destructive: false,
-      run: async () => {
-        await account.signOutClient();
-        return true;
-      },
+      run: account.signOutClient,
     });
   };
 

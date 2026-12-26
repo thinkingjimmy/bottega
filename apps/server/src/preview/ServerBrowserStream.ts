@@ -157,7 +157,8 @@ const makeHandler = Effect.fnUntraced(function* (browser: ServerBrowser.ServerBr
       // pending writes in the socket buffer we bound below, not a zlib queue.
       delete incoming.headers["sec-websocket-extensions"];
       const transport = incoming.socket;
-      const socket = yield* request.upgrade;
+      // bottega: Guard both directions after a Connect host wakes.
+      const socket = yield* Effect.map(request.upgrade, sessions.guardSocket(session));
       const reader = yield* socket.reader;
       const writer = yield* socket.writer;
       // A refused upgrade reads as an auth failure to ticket clients, so a

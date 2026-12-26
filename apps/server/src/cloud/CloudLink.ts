@@ -624,6 +624,8 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
   const endpointRuntime = yield* ManagedEndpointRuntime.CloudManagedEndpointRuntime;
   const reachability = yield* ConnectReachability.ConnectReachability;
   const environmentAuth = yield* EnvironmentAuth.EnvironmentAuth;
+  // bottega: Link transitions and signed notices share one host check.
+  const connectChecks = yield* environmentAuth.connectChecks;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const cliTokenManager = yield* CliTokenManager.CloudCliTokenManager;
   const httpClient = yield* HttpClient.HttpClient;
@@ -910,6 +912,8 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
             onSome: (userId) => bytesToString(userId) !== payload.cloudUserId,
           })
         ) {
+          // bottega: Do not let an account inherit the previous account's approved keys.
+          yield* environmentAuth.revokeConnectAccess({ forgetTrust: true });
           yield* setCliDesiredCloudLink(false).pipe(withSecrets);
         }
         // Uninterruptible so a dropped link cannot leave its owed activity behind.
@@ -920,6 +924,8 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
         );
       }
       yield* validateLinkedCloudUser(payload.cloudUserId);
+      // bottega: Block the old link before the first write, even if installation fails.
+      yield* connectChecks.trigger("link");
       const endpointRuntimeJson = payload.endpointRuntime
         ? yield* encodeEndpointRuntimeConfigJson(payload.endpointRuntime)
         : null;
@@ -1230,7 +1236,12 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
           "Bottega Connect no longer accepts this environment's link. Link it again to restore remote access.",
           { cause },
         );
+        // bottega: A rejected link must stop existing sockets and outstanding mints too.
+        yield* connectChecks.trigger("link");
         yield* secrets.set(CLOUD_LINK_REVOKED, stringToBytes("true"));
+        yield* environmentAuth
+          .revokeConnectAccess()
+          .pipe(Effect.catch(internalError("revoke-connect-access")));
         return true;
       }),
     );
@@ -1802,6 +1813,8 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
           const hostRequest = yield* HostEnrollment.withHostRequestLock(
             HostEnrollment.removeLocalHostRequestUnlocked(),
           ).pipe(withSecrets);
+          // bottega: No earlier check may resume access while the link is being removed.
+          yield* connectChecks.trigger("link");
           const endpointRuntimeStatus = yield* endpointRuntime.applyConfig(null);
           yield* Effect.all(
             [
@@ -1828,9 +1841,9 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
             // Also when the caller gives up: once the credential may be gone, its owed activity goes.
           ).pipe(Effect.ensuring(forgetAwarenessLink));
           yield* setCliDesiredCloudLink(false).pipe(withSecrets);
-          // bottega: Unlinking ends Connect access the same way a remote control turn-off does.
+          // bottega: Unlinking must not transfer approved keys to the next account.
           yield* environmentAuth
-            .revokeConnectAccess()
+            .revokeConnectAccess({ forgetTrust: true })
             .pipe(Effect.catch(internalError("revoke-connect-access")));
           return {
             hostRequest,
@@ -2028,6 +2041,12 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
       // bottega: A state check answers first and verifies in the background; the one state
       // check lives in bottega/remoteControl.ts and the foreground sync runs the same one.
       if (hasExactScope({ scopes: proof.scope, expected: "environment:check-state" })) {
+        // bottega: The proof is verified and replay-guarded. Do not queue behind plan recovery.
+        yield* connectChecks.trigger(
+          proof.revocationVersion === undefined
+            ? "network"
+            : { account: linkedCloudUserId, version: proof.revocationVersion },
+        );
         const address = httpServer.address;
         if (typeof address !== "string" && "port" in address) {
           const localOrigin = `http://${loopbackUrlHostForAddress(address)}:${address.port}`;
@@ -2168,6 +2187,15 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
         return yield* new CloudLinkProofRejectedError({ request: "mint" });
       }
       const issued = yield* environmentAuth.issueConnectCredential({
+        // bottega: Bind the verified relay login to this exact one-time credential.
+        ...(proof.signInId || connectChecks.enabled
+          ? {
+              relay: {
+                userId: linkedCloudUserId,
+                ...(proof.signInId ? { signInId: proof.signInId } : {}),
+              },
+            }
+          : {}),
         proofKeyThumbprint: proof.clientProofKeyThumbprint,
         requireApproval: settings.requireConnectDeviceApproval,
       });

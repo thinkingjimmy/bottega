@@ -3,6 +3,8 @@ import * as Layer from "effect/Layer";
 import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
 
+// bottega: Share the one tunnel-connected queue with access checks.
+import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import * as CloudManagedEndpointRuntime from "../cloud/ManagedEndpointRuntime.ts";
 import { readHoldWebhooksWhileOffline, readRelayConnection } from "../cloud/config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
@@ -22,6 +24,8 @@ const wakeHeldHooks = Effect.fn("HeldHooksWaker.wake")(function* () {
 export const layer = Layer.effectDiscard(
   Effect.gen(function* () {
     const runtime = yield* CloudManagedEndpointRuntime.CloudManagedEndpointRuntime;
+    // bottega: A second consumer of the runtime queue would steal webhook wakeups.
+    const connectChecks = yield* (yield* EnvironmentAuth.EnvironmentAuth).connectChecks;
     const wake = wakeHeldHooks().pipe(
       Effect.timeout("10 seconds"),
       Effect.retry({ schedule: Schedule.exponential("2 seconds"), times: 3 }),
@@ -37,6 +41,8 @@ export const layer = Layer.effectDiscard(
       ),
     );
     yield* runtime.tunnelConnected.pipe(
+      // bottega: Trigger the shared check immediately, before the webhook debounce.
+      Stream.tap(() => connectChecks.trigger("network")),
       // Coalesce cloudflared's several connections per reconnect into one wake.
       Stream.debounce("3 seconds"),
       Stream.runForEach(() => wake),

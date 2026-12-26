@@ -293,6 +293,12 @@ export const makeEnvironmentShellState = Effect.fn("EnvironmentShellState.make")
     snapshot: cachedSnapshot,
     status: shellStatusForSnapshot(cachedSnapshot),
   });
+  // bottega: A candidate must prove it can resume this shell without publishing its rows.
+  if (supervisor.handoff) {
+    yield* supervisor.handoff.observe(
+      SubscriptionRef.get(state).pipe(Effect.map((current) => current.snapshot)),
+    );
+  }
   const awaitingCompletion = yield* Ref.make(false);
   const activeSubscription = yield* Ref.make<ShellSubscription | null>(null);
   const replaceActiveSubscription = (next: ShellSubscription | null) =>

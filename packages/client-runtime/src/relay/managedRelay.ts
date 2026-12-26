@@ -36,6 +36,8 @@ import {
 } from "@t3tools/contracts/relay";
 import { encodeOAuthScope, oauthScopeSetEquals } from "@t3tools/shared/oauthScope";
 import { decodeRelayJwt } from "@t3tools/shared/relayJwt";
+// bottega: partition the DPoP cache by login, including a same-account re-login.
+import { connectSignInId } from "@t3tools/shared/bottega/connectSignIn";
 import { normalizeSecureRelayUrl } from "@t3tools/shared/relayUrl";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -437,6 +439,8 @@ export class ManagedRelayDpopSigner extends Context.Service<
 const MANAGED_RELAY_REQUEST_TIMEOUT_MS = 10_000;
 
 export interface ManagedRelayAccessTokenCacheEntry {
+  // bottega: an opaque session partition, including across app restarts.
+  readonly signInId?: string;
   readonly accountId: string;
   readonly clientId: RelayPublicClientId;
   readonly relayUrl: string;
@@ -446,10 +450,13 @@ export interface ManagedRelayAccessTokenCacheEntry {
   readonly expiresAtMillis: number;
 }
 
+// bottega: a failed deletion is part of sign-out progress.
+type TokenClearFailure = { readonly _tag: "ManagedRelayTokenStoreError" };
+
 export interface ManagedRelayAccessTokenStore {
   readonly load: Effect.Effect<ReadonlyArray<ManagedRelayAccessTokenCacheEntry>>;
   readonly save: (entries: ReadonlyArray<ManagedRelayAccessTokenCacheEntry>) => Effect.Effect<void>;
-  readonly clear: Effect.Effect<void>;
+  readonly clear: Effect.Effect<void, TokenClearFailure>;
 }
 
 export interface ManagedRelayAuthorization {
@@ -540,7 +547,7 @@ export class ManagedRelayClient extends Context.Service<
     readonly getAgentActivitySnapshot: (input: {
       readonly clerkToken: string;
     }) => Effect.Effect<RelayAgentActivitySnapshotResponse, ManagedRelayClientError>;
-    readonly resetTokenCache: Effect.Effect<void>;
+    readonly resetTokenCache: Effect.Effect<void, TokenClearFailure>;
     // bottega: plus the sign-in reservation's two requests, the swap's two and the plan's five.
   } & RemoteControlReservationRequests<ManagedRelayClientError> &
     RemoteControlSwapRequests<ManagedRelayClientError> &
@@ -630,10 +637,14 @@ function tokenMatches(
     readonly thumbprint: string;
     readonly scopes: ReadonlyArray<RelayDpopAccessTokenScope>;
     readonly nowMillis: number;
+    // bottega: the same account can sign in more than once on this device.
+    readonly signInId?: string;
   },
 ): boolean {
   return (
     token.accountId === input.accountId &&
+    // bottega: a refresh of one session can reuse its own token.
+    token.signInId === input.signInId &&
     token.clientId === input.clientId &&
     token.relayUrl === input.relayUrl &&
     token.thumbprint === input.thumbprint &&
@@ -642,12 +653,19 @@ function tokenMatches(
   );
 }
 
-const relayAccountId = Effect.fn("clientRuntime.managedRelay.relayAccountId")(function* (
+const relayCacheIdentity = Effect.fn("clientRuntime.managedRelay.relayAccountId")(function* (
   clerkToken: string,
 ) {
   const claims = yield* decodeRelayJwt(clerkToken).pipe(Effect.option);
   const sub = Option.isSome(claims) ? claims.value.sub : undefined;
-  return typeof sub === "string" && sub.length > 0 ? Option.some(sub) : Option.none<string>();
+  // bottega: unverified claims only partition the cache. The relay verifies the actual token.
+  if (typeof sub !== "string" || !sub)
+    return Option.none<{ accountId: string; signInId?: string }>();
+  const sid = Option.isSome(claims) ? claims.value.sid : undefined;
+  return Option.some({
+    accountId: sub,
+    ...(typeof sid === "string" && sid ? { signInId: connectSignInId(sid) } : {}),
+  });
 });
 
 function bearerHeaders(clerkToken: string) {
@@ -816,8 +834,9 @@ export const make = Effect.fn("ManagedRelayClient.make")(function* (
         "relay.scopes": input.scopes.join(" "),
       });
       const nowMillis = yield* Clock.currentTimeMillis;
-      const accountId = yield* relayAccountId(input.clerkToken);
-      if (Option.isNone(accountId)) {
+      // bottega: session-aware cache lookup.
+      const identity = yield* relayCacheIdentity(input.clerkToken);
+      if (Option.isNone(identity)) {
         yield* Effect.annotateCurrentSpan({
           "relay.token_cache.result": "bypass",
           "relay.token_cache.bypass_reason": "invalid_subject_token",
@@ -834,7 +853,8 @@ export const make = Effect.fn("ManagedRelayClient.make")(function* (
         } satisfies ManagedRelayAccessTokenCacheEntry;
       }
       const match = {
-        accountId: accountId.value,
+        // bottega: include the login partition.
+        ...identity.value,
         clientId: options.clientId,
         relayUrl,
         thumbprint: input.thumbprint,
@@ -875,7 +895,8 @@ export const make = Effect.fn("ManagedRelayClient.make")(function* (
           });
           const response = yield* exchangeAccessToken(input);
           const next: ManagedRelayAccessTokenCacheEntry = {
-            accountId: accountId.value,
+            // bottega: include the login partition.
+            ...identity.value,
             clientId: options.clientId,
             relayUrl,
             thumbprint: input.thumbprint,
@@ -899,7 +920,8 @@ export const make = Effect.fn("ManagedRelayClient.make")(function* (
       });
       const response = yield* exchangeAccessToken(input);
       return {
-        accountId: accountId.value,
+        // bottega: include the login partition.
+        ...identity.value,
         clientId: options.clientId,
         relayUrl,
         thumbprint: input.thumbprint,
@@ -1057,7 +1079,11 @@ export const make = Effect.fn("ManagedRelayClient.make")(function* (
       return yield* client.client
         .linkEnvironment({
           headers: bearerHeaders(input.clerkToken),
-          payload: input.payload,
+          // bottega: identify the linking device for a later login-scoped sign-out.
+          payload: {
+            ...input.payload,
+            deviceId: input.payload.deviceId ?? (yield* signer.thumbprint),
+          },
         })
         .pipe(
           Effect.mapError(relayRequestError("link relay environment")),
@@ -1291,11 +1317,14 @@ export const make = Effect.fn("ManagedRelayClient.make")(function* (
         resetsInFlight += 1;
       }),
       () =>
-        SynchronizedRef.updateEffect(cachedTokens, (state) =>
-          (options.accessTokenStore ? options.accessTokenStore.clear : Effect.void).pipe(
-            Effect.as({ generation: state.generation + 1, tokens: [] }),
+        // bottega: invalidate memory and in-flight exchanges even when secure storage fails.
+        SynchronizedRef.modifyEffect(cachedTokens, (state) =>
+          Effect.result(options.accessTokenStore?.clear ?? Effect.void).pipe(
+            Effect.map(
+              (result) => [result, { generation: state.generation + 1, tokens: [] }] as const,
+            ),
           ),
-        ),
+        ).pipe(Effect.flatMap(Effect.fromResult)),
       () =>
         Effect.sync(() => {
           resetsInFlight -= 1;
