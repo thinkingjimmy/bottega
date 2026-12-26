@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Has no runtime dependencies
- * [OUTPUT]: Exports the complete English website copy baseline, including the illustrated Features menu
+ * [OUTPUT]: Exports the complete English website copy baseline, including interactive design comparisons
  * [POS]: Canonical catalog whose structure defines every translated catalog
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -41,7 +41,7 @@ export const en = {
   },
   designNotes: {
     metaDescription:
-      "Compare how Bottega and T3 Code handle model selection and images in chat. See how to switch agents without starting a new conversation.",
+      "Compare Bottega with T3 Code on model selection and images, and with Codex on finding past messages. See how to switch agents in the same chat.",
     introduction: "How everyday features work and why I designed them this way.",
     modelPicker: {
       title: "Three settings, one column",
@@ -70,6 +70,67 @@ export const en = {
         close: "Close preview",
         previous: "Previous image",
         next: "Next image",
+      },
+    },
+    threadDirectory: {
+      title: "Eight days in, how do I find Wednesday’s question?",
+      rationale:
+        "I remember picking a cover on Wednesday. I don’t remember which turn it was. In Codex, each turn adds a mark to the index. In Bottega, each past day gets one mark, and today’s questions still get one each.",
+      caption:
+        "Drag the slider to see both indexes change. Hover over a mark to preview a question, then click the question to jump back to it.",
+      touchCaption:
+        "Drag the slider to compare dates. Tap a mark to preview, then tap a question to jump back to it.",
+      demo: {
+        marks: "{count} marks",
+        turns: "{count} turns",
+        total: "{count} turns",
+        today: "Today",
+        back: "Back to index",
+        date: "Conversation date",
+        play: "Play",
+        pause: "Pause",
+      },
+      messages: {
+        illustrate: [
+          "Draw two covers for the post",
+          "One shows a compass and a ruler. The other shows paper and a brush.",
+        ],
+        background: [
+          "Use an ivory background",
+          "Both illustrations now have a warm white background.",
+        ],
+        compass: [
+          "Move the compass a bit left",
+          "I moved it toward the center to leave more room on the right.",
+        ],
+        simplify: ["Simplify the second one", "I kept just the paper, brush, and ink pot."],
+        landscape: ["Export both in landscape", "I exported both at 16∶9."],
+        compare: [
+          "Put the two covers side by side",
+          "The drawing tools are on the left, the paper and brush on the right.",
+        ],
+        thumbnail: [
+          "Which works as a thumbnail?",
+          "The second. The white paper stands out against the black desk.",
+        ],
+        coverAnswer: "The first. The compass and ruler make me think of building things by hand.",
+        title: ["Try the title at the top left", "There’s room for one line of text there."],
+        choice: [
+          "Use the first, without text",
+          "I kept the compass and ruler and moved the title outside the image.",
+        ],
+        mobile: [
+          "Show me the mobile view again",
+          "The whole cover fits, and the title stays on one line.",
+        ],
+        share: [
+          "Use it for the link preview too",
+          "The link preview now uses the same cover as the post.",
+        ],
+        publish: [
+          "Add the post to the homepage",
+          "It’s first on the homepage, with the cover we picked on Wednesday.",
+        ],
       },
     },
     switching: {

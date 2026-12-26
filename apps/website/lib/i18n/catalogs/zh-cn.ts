@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the English baseline and CatalogShape parity type
- * [OUTPUT]: Exports the complete Simplified Chinese website catalog, including the illustrated Features menu
+ * [OUTPUT]: Exports the complete Simplified Chinese website catalog, including interactive design comparisons
  * [POS]: Simplified Chinese translation of every visitor-visible website string
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -41,7 +41,7 @@ export const zhCN = {
   },
   designNotes: {
     metaDescription:
-      "对比 Bottega 和 T3 Code 怎么选模型、怎么显示一条消息里的多张图，再看看如何在同一段对话里切换 Agent。",
+      "对比 Bottega 和 T3 Code 的模型选择与图片显示，看看 Bottega 和 Codex 怎样在长对话里找回之前的提问，以及如何在同一段对话里切换 Agent。",
     introduction: "每天都用的功能，为什么这样设计？",
     modelPicker: {
       title: "选模型、调推理强度、设速度，一列就够了",
@@ -69,6 +69,38 @@ export const zhCN = {
         close: "关闭预览",
         previous: "上一张",
         next: "下一张",
+      },
+    },
+    threadDirectory: {
+      title: "聊了八天，怎么找回周三那句话？",
+      rationale:
+        "我记得周三聊过封面，却不记得是第几轮。在 Codex 的目录里，每轮对话占一条短线，聊久了就难找。Bottega 把过去的提问按天收起，今天的仍然逐条显示。",
+      caption: "拖动滑块，看看两边的目录怎么变。把鼠标移到短线上预览，点问题回到对话。",
+      touchCaption: "拖动滑块看变化。点短线预览，点问题回到对话。",
+      demo: {
+        marks: "{count} 条短线",
+        turns: "{count} 轮对话",
+        total: "共 {count} 轮",
+        today: "今天",
+        back: "返回目录",
+        date: "对话日期",
+        play: "播放",
+        pause: "暂停",
+      },
+      messages: {
+        illustrate: ["给文章配两张插画", "一张画圆规和尺，另一张画纸和毛笔。"],
+        background: ["背景都用米白色", "两张插画都用了暖白色的底。"],
+        compass: ["把圆规往左挪一点", "圆规往中间移了，右边多出一些留白。"],
+        simplify: ["第二张再简单一点", "只保留了纸、毛笔和墨水瓶。"],
+        landscape: ["两张都导出横版", "两张图都用了 16∶9 的比例。"],
+        compare: ["把两张插画并排放", "左边是绘图工具，右边是纸和笔。"],
+        thumbnail: ["哪张缩小后更清楚？", "第二张。黑色的桌面和白纸对比更明显。"],
+        coverAnswer: "我选第一张。圆规和尺子让人一眼就想到动手做东西。",
+        title: ["试试把标题放在左上角", "左上角的留白够放一行标题。"],
+        choice: ["就用第一张，别加字", "封面保留圆规和尺子，标题放在图外。"],
+        mobile: ["再给我看一下移动版", "手机上能看到完整的封面，标题也没有折行。"],
+        share: ["分享卡片也用这张图", "分享卡片和文章用了同一张封面。"],
+        publish: ["把文章加入首页", "文章排在首页的第一位，封面用了周三选的那张图。"],
       },
     },
     switching: {

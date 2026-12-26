@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the English baseline and CatalogShape parity type
- * [OUTPUT]: Exports the complete Spanish website catalog, including the illustrated Features menu
+ * [OUTPUT]: Exports the complete Spanish website catalog, including interactive design comparisons
  * [POS]: Spanish translation of every visitor-visible website string
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -42,7 +42,7 @@ export const es = {
   },
   designNotes: {
     metaDescription:
-      "Compara cómo se eligen los modelos y cómo se ven las imágenes del chat en Bottega y T3 Code. Descubre cómo cambiar de agente en una misma conversación.",
+      "Compara Bottega y T3 Code al elegir modelos y ver imágenes, y Bottega y Codex al buscar mensajes. Descubre cómo cambiar de agente en el mismo chat.",
     introduction: "Cómo funcionan las herramientas que usas a diario y por qué las diseñé así.",
     modelPicker: {
       title: "Tres ajustes en una sola columna",
@@ -71,6 +71,70 @@ export const es = {
         close: "Cerrar vista previa",
         previous: "Imagen anterior",
         next: "Imagen siguiente",
+      },
+    },
+    threadDirectory: {
+      title: "Después de ocho días de chat, ¿dónde está mi pregunta del miércoles?",
+      rationale:
+        "Recuerdo que elegí la portada el miércoles, pero no en qué turno. En Codex, cada turno añade una raya al índice. En Bottega, cada día anterior ocupa una sola raya y las preguntas de hoy conservan una cada una.",
+      caption:
+        "Arrastra el control para comparar los índices. Pasa el cursor sobre una raya para ver las preguntas y haz clic en una para volver a ese turno.",
+      touchCaption:
+        "Desliza el control para cambiar de fecha. Toca una raya y luego una pregunta para volver a ese turno.",
+      demo: {
+        marks: "{count} rayas",
+        turns: "{count} turnos",
+        total: "{count} turnos",
+        today: "Hoy",
+        back: "Volver al índice",
+        date: "Fecha del chat",
+        play: "Reproducir",
+        pause: "Pausar",
+      },
+      messages: {
+        illustrate: [
+          "Dibuja dos portadas para el artículo",
+          "Una lleva un compás y una regla. La otra, papel y un pincel.",
+        ],
+        background: [
+          "Usa un fondo marfil en ambas",
+          "Las dos ilustraciones tienen ahora un fondo blanco cálido.",
+        ],
+        compass: [
+          "Mueve el compás a la izquierda",
+          "Lo acerqué al centro para dejar más espacio a la derecha.",
+        ],
+        simplify: ["Simplifica la segunda", "Solo dejé el papel, el pincel y el tintero."],
+        landscape: ["Exporta ambas en horizontal", "Las dos imágenes están en formato 16∶9."],
+        compare: [
+          "Pon las dos imágenes juntas",
+          "A la izquierda están los instrumentos de dibujo y a la derecha el papel y el pincel.",
+        ],
+        thumbnail: [
+          "¿Cuál se ve mejor en pequeño?",
+          "La segunda. El papel blanco destaca sobre la mesa negra.",
+        ],
+        coverAnswer: "La primera. El compás y la regla me recuerdan al trabajo a mano.",
+        title: [
+          "El título, arriba a la izquierda",
+          "En ese espacio cabe el título en una sola línea.",
+        ],
+        choice: [
+          "La primera, sin texto",
+          "Dejé el compás y la regla en la portada y puse el título fuera de la imagen.",
+        ],
+        mobile: [
+          "Muéstrame otra vez la versión móvil",
+          "Se ve la portada completa y el título cabe en una línea.",
+        ],
+        share: [
+          "Usa la misma imagen al compartir",
+          "La vista previa del enlace ya usa la misma portada del artículo.",
+        ],
+        publish: [
+          "Pon el artículo en la página de inicio",
+          "El artículo aparece primero, con la portada que elegimos el miércoles.",
+        ],
       },
     },
     switching: {
