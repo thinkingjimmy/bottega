@@ -866,6 +866,20 @@ export interface ThreadListPendingListItem {
   readonly showTrailingDivider: boolean;
 }
 
+// bottega: Collapsible Pinned section header and Inbox section divider for Route C home/sidebar lists.
+export interface ThreadListPinnedShelfListItem {
+  readonly type: "pinned-shelf";
+  readonly key: "pinned-shelf";
+  readonly count: number;
+  readonly expanded: boolean;
+  readonly disabled: boolean;
+}
+
+export interface ThreadListInboxShelfListItem {
+  readonly type: "inbox-shelf";
+  readonly key: "inbox-shelf";
+}
+
 export interface ThreadListWorkingShelfListItem {
   readonly type: "working-shelf";
   readonly key: "working-shelf";
@@ -893,6 +907,8 @@ export interface ThreadListSettledShelfListItem {
 
 export type ThreadListListItem =
   | ProjectFolderListItem
+  | ThreadListPinnedShelfListItem
+  | ThreadListInboxShelfListItem
   | ThreadListThreadListItem
   | ThreadListGroupListItem
   | ThreadListPendingListItem
@@ -905,6 +921,8 @@ export function isThreadListListItem(value: {
 }): value is ThreadListListItem {
   return (
     value.type === "project-folder" ||
+    value.type === "pinned-shelf" ||
+    value.type === "inbox-shelf" ||
     value.type === "thread" ||
     value.type === "group" ||
     value.type === "pending" ||
@@ -971,6 +989,16 @@ export function threadListListItemsAreEqual(
         previous.showPendingDivider === item.showPendingDivider &&
         previous.showTrailingDivider === item.showTrailingDivider
       );
+    // bottega: Compare Route C Pinned and Inbox section headers for recycled LegendList cells.
+    case "pinned-shelf":
+      return (
+        previous.type === "pinned-shelf" &&
+        previous.count === item.count &&
+        previous.expanded === item.expanded &&
+        previous.disabled === item.disabled
+      );
+    case "inbox-shelf":
+      return previous.type === "inbox-shelf";
     case "working-shelf":
       return (
         previous.type === "working-shelf" &&

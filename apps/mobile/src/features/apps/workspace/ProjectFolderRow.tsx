@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A project scope with icon sources, hidden count, status dot, expansion state, and optional new-thread target.
- * [OUTPUT]: A disclosure row with project icon, status dot, hidden thread count, and sibling new-thread action aligned with its conversations.
+ * [OUTPUT]: A Route C single-axis disclosure row (16pt phone / 14pt sidebar) with pure whitespace inter-section separation.
  * [POS]: Shared project header in mobile thread lists.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -21,6 +21,8 @@ import {
   getProjectFolderHeaderPaddingStart,
   PROJECT_FOLDER_HEADER_STYLE,
   PROJECT_FOLDER_ICON_SIZE,
+  PROJECT_FOLDER_SIDEBAR_HEADER_STYLE,
+  PROJECT_FOLDER_SIDEBAR_ICON_SIZE,
 } from "./threadListRowInsets";
 import type { ProjectFolderDot, ProjectFolderListItem } from "../../threads/threadList";
 
@@ -31,9 +33,14 @@ const FOLDER_DOT_CLASS_NAME: Record<ProjectFolderDot, string> = {
   working: "bg-adaptive-sky-600-400",
 };
 
-const PROJECT_FOLDER_CONTAINER_STYLE = {
-  marginHorizontal: PROJECT_FOLDER_HEADER_STYLE.marginHorizontal,
-} satisfies ViewStyle;
+const PROJECT_FOLDER_CONTAINER_STYLES = {
+  screen: {
+    marginHorizontal: PROJECT_FOLDER_HEADER_STYLE.marginHorizontal,
+  } satisfies ViewStyle,
+  sidebar: {
+    marginHorizontal: PROJECT_FOLDER_SIDEBAR_HEADER_STYLE.marginHorizontal,
+  } satisfies ViewStyle,
+};
 
 const PROJECT_FOLDER_DISCLOSURE_STYLES = {
   screen: {
@@ -44,7 +51,7 @@ const PROJECT_FOLDER_DISCLOSURE_STYLES = {
   sidebar: {
     paddingStart: getProjectFolderHeaderPaddingStart(true),
     paddingEnd: 6,
-    columnGap: PROJECT_FOLDER_HEADER_STYLE.columnGap,
+    columnGap: PROJECT_FOLDER_SIDEBAR_HEADER_STYLE.columnGap,
   } satisfies ViewStyle,
 };
 
@@ -53,11 +60,13 @@ const PRESSED_OPACITY_STYLE = { opacity: 0.6 } satisfies ViewStyle;
 export function ProjectFolderRow({
   folder,
   pane = "screen",
+  first = false,
   targetProject,
   onNewThreadInProject,
 }: {
   readonly folder: ProjectFolderListItem;
   readonly pane?: "screen" | "sidebar";
+  readonly first?: boolean | undefined;
   readonly targetProject?: EnvironmentProject | undefined;
   readonly onNewThreadInProject?: ((project: EnvironmentProject) => void) | undefined;
 }) {
@@ -66,9 +75,13 @@ export function ProjectFolderRow({
   const { scope } = folder;
   const project = scope.representative;
   const sidebarPane = pane === "sidebar";
+  const iconSize = sidebarPane ? PROJECT_FOLDER_SIDEBAR_ICON_SIZE : PROJECT_FOLDER_ICON_SIZE;
   const disclosureStyle = sidebarPane
     ? PROJECT_FOLDER_DISCLOSURE_STYLES.sidebar
     : PROJECT_FOLDER_DISCLOSURE_STYLES.screen;
+  const containerStyle = sidebarPane
+    ? PROJECT_FOLDER_CONTAINER_STYLES.sidebar
+    : PROJECT_FOLDER_CONTAINER_STYLES.screen;
   const foregroundClassName = sidebarPane ? "text-drawer-foreground" : "text-foreground";
   const mutedTextClassName = sidebarPane ? "text-drawer-foreground-muted" : "text-foreground-muted";
   const mutedIconTintClassName = sidebarPane
@@ -101,20 +114,26 @@ export function ProjectFolderRow({
   };
 
   return (
-    <View className="mt-1 flex-row items-center" style={PROJECT_FOLDER_CONTAINER_STYLE}>
+    <View
+      className={cn("flex-row items-center", first ? "mt-1" : sidebarPane ? "mt-4" : "mt-5")}
+      style={containerStyle}
+    >
       <RowPressable
         accessibilityLabel={folderLabel}
         accessibilityRole="button"
         accessibilityState={{ expanded: folder.expanded }}
         accessibilityValue={showHiddenCount ? { text: String(folder.hiddenCount) } : undefined}
-        className="min-h-11 flex-1 flex-row items-center rounded-xl py-2"
+        className={cn(
+          sidebarPane ? "min-h-9 py-1.5" : "min-h-10 py-1.5",
+          "flex-1 flex-row items-center rounded-xl",
+        )}
         interactionClassName={interactionClassName}
         style={({ pressed }) =>
           pressed ? [disclosureStyle, PRESSED_OPACITY_STYLE] : disclosureStyle
         }
         onPress={handleToggle}
       >
-        <View className="shrink-0 items-center" style={{ width: PROJECT_FOLDER_ICON_SIZE }}>
+        <View className="shrink-0 items-center" style={{ width: iconSize }}>
           <ProjectFavicon
             environmentId={project.environmentId}
             open={folder.expanded}
@@ -123,11 +142,11 @@ export function ProjectFolderRow({
             faviconPath={project.faviconPath}
             projectIcon={project.projectIcon}
             fallbackProjects={groupIconFallbacks(scope.projects, project)}
-            size={PROJECT_FOLDER_ICON_SIZE}
+            size={iconSize}
           />
         </View>
         <AppText
-          textRole="footnote"
+          textRole={sidebarPane ? "label" : "footnote"}
           className={cn("min-w-0 flex-1 font-t3-semibold", foregroundClassName)}
           numberOfLines={1}
         >
@@ -141,7 +160,10 @@ export function ProjectFolderRow({
           />
         ) : null}
         {showHiddenCount ? (
-          <AppText textRole="footnote" className={cn("shrink-0 tabular-nums", mutedTextClassName)}>
+          <AppText
+            textRole={sidebarPane ? "caption" : "label"}
+            className={cn("shrink-0 tabular-nums", mutedTextClassName)}
+          >
             {folder.hiddenCount}
           </AppText>
         ) : null}
@@ -150,14 +172,17 @@ export function ProjectFolderRow({
         <RowPressable
           accessibilityLabel={gt`New thread in ${{ project: scope.title }}`}
           accessibilityRole="button"
-          className="h-11 w-9 shrink-0 items-center justify-center rounded-xl"
+          className={cn(
+            sidebarPane ? "h-9 w-8" : "h-10 w-9",
+            "shrink-0 items-center justify-center rounded-xl",
+          )}
           interactionClassName={interactionClassName}
           onPress={() => onNewThreadInProject(targetProject)}
           style={({ pressed }) => (pressed ? PRESSED_OPACITY_STYLE : undefined)}
         >
           <SymbolView
             name="plus"
-            size={14}
+            size={sidebarPane ? 13 : 14}
             tintColorClassName={mutedIconTintClassName}
             type="monochrome"
           />
@@ -166,14 +191,17 @@ export function ProjectFolderRow({
       <RowPressable
         accessibilityElementsHidden
         importantForAccessibility="no"
-        className="h-11 w-8 shrink-0 items-center justify-center rounded-xl"
+        className={cn(
+          sidebarPane ? "h-9 w-7" : "h-10 w-8",
+          "shrink-0 items-center justify-center rounded-xl",
+        )}
         interactionClassName={interactionClassName}
         onPress={handleToggle}
         style={({ pressed }) => (pressed ? PRESSED_OPACITY_STYLE : undefined)}
       >
         <SymbolView
           name={folder.expanded ? "chevron.down" : "chevron.right"}
-          size={12}
+          size={sidebarPane ? 11 : 12}
           tintColorClassName={mutedIconTintClassName}
           type="monochrome"
         />

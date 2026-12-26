@@ -1,33 +1,51 @@
 /**
- * [INPUT]: Sidebar inset token and base sidebar row/container geometry.
- * [OUTPUT]: Pane-aligned container, content, group, and project folder insets for phone and sidebar thread lists.
+ * [INPUT]: Base sidebar row/container geometry for phone screens and split sidebars.
+ * [OUTPUT]: Single-axis flush horizontal insets (16pt phone, 14pt sidebar), section paddings, and aligned hairline margins for Route C.
  * [POS]: Centralizes Bottega mobile thread-list alignment outside inherited thread-list modules.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import type { ViewStyle } from "react-native";
 
-import { THREAD_SIDEBAR_INSET } from "../../../lib/designTokens";
-
 export const PROJECT_FOLDER_ICON_SIZE = 18;
+export const PROJECT_FOLDER_SIDEBAR_ICON_SIZE = 16;
+
+// Phone: 4pt container margin + 12pt content padding = 16pt single left/right axis.
+const PHONE_ROW_MARGIN = 4;
+const PHONE_ROW_PADDING = 12;
+
+// Split sidebar (iPad / Android tablet): 6pt rounded-pill margin + 8pt padding = 14pt single left/right axis.
+const SIDEBAR_ROW_MARGIN = 6;
+const SIDEBAR_ROW_PADDING = 8;
+const SIDEBAR_ROW_PADDING_VERTICAL = 6.5;
+const SIDEBAR_ROW_MARGIN_VERTICAL = 1.5;
+
 export const PROJECT_FOLDER_HEADER_STYLE = {
-  marginHorizontal: 4,
-  paddingHorizontal: 10,
+  marginHorizontal: PHONE_ROW_MARGIN,
+  paddingHorizontal: PHONE_ROW_PADDING,
   columnGap: 7,
 } satisfies ViewStyle;
 
-const THREAD_ROW_START_MARGIN = PROJECT_FOLDER_HEADER_STYLE.marginHorizontal;
-const SIDEBAR_START_PADDING = THREAD_SIDEBAR_INSET - THREAD_ROW_START_MARGIN;
+export const PROJECT_FOLDER_SIDEBAR_HEADER_STYLE = {
+  marginHorizontal: SIDEBAR_ROW_MARGIN,
+  paddingHorizontal: SIDEBAR_ROW_PADDING,
+  columnGap: 6.5,
+} satisfies ViewStyle;
+
+export const THREAD_LIST_SECTION_INSETS = {
+  screen: PHONE_ROW_MARGIN + PHONE_ROW_PADDING,
+  sidebar: SIDEBAR_ROW_MARGIN + SIDEBAR_ROW_PADDING,
+} as const;
 
 export function getProjectFolderHeaderPaddingStart(sidebarPane: boolean): number {
-  return sidebarPane ? SIDEBAR_START_PADDING : PROJECT_FOLDER_HEADER_STYLE.paddingHorizontal;
+  return sidebarPane ? SIDEBAR_ROW_PADDING : PHONE_ROW_PADDING;
 }
 
 export const THREAD_LIST_GROUP_INSETS = {
-  marginLeft: THREAD_ROW_START_MARGIN,
-  paddingLeft: PROJECT_FOLDER_HEADER_STYLE.paddingHorizontal,
-  sidebarMarginLeft: THREAD_ROW_START_MARGIN,
-  sidebarPaddingLeft: SIDEBAR_START_PADDING,
+  marginLeft: PHONE_ROW_MARGIN,
+  paddingLeft: PHONE_ROW_PADDING,
+  sidebarMarginLeft: SIDEBAR_ROW_MARGIN,
+  sidebarPaddingLeft: SIDEBAR_ROW_PADDING,
 };
 
 export function createThreadListPaneInsets(base: {
@@ -37,40 +55,41 @@ export function createThreadListPaneInsets(base: {
   };
   readonly sidebarContainerStyle: ViewStyle;
 }) {
-  const folderTitleStart = (sidebarPane: boolean) =>
-    PROJECT_FOLDER_HEADER_STYLE.marginHorizontal +
-    getProjectFolderHeaderPaddingStart(sidebarPane) +
-    PROJECT_FOLDER_ICON_SIZE +
-    PROJECT_FOLDER_HEADER_STYLE.columnGap;
-
   return {
     screen: {
       swipeContainerStyle: {
         ...base.sidebarContainerStyle,
-        marginHorizontal: THREAD_ROW_START_MARGIN,
+        marginHorizontal: PHONE_ROW_MARGIN,
+        marginVertical: 0,
       } satisfies ViewStyle,
       contentStyle: {
-        paddingHorizontal: PROJECT_FOLDER_HEADER_STYLE.paddingHorizontal,
+        paddingHorizontal: PHONE_ROW_PADDING,
       } satisfies ViewStyle,
+      // Route C: project folder children sit flush on the exact same 16pt axis as standalone/inbox rows.
       projectFolderContentStyle: {
-        paddingStart: folderTitleStart(false) - THREAD_ROW_START_MARGIN,
-        paddingEnd: PROJECT_FOLDER_HEADER_STYLE.paddingHorizontal,
+        paddingStart: PHONE_ROW_PADDING,
+        paddingEnd: PHONE_ROW_PADDING,
       } satisfies ViewStyle,
     },
     sidebar: {
       swipeContainerStyle: {
         ...base.sidebarContainerStyle,
-        marginStart: THREAD_ROW_START_MARGIN,
+        marginHorizontal: SIDEBAR_ROW_MARGIN,
+        marginVertical: SIDEBAR_ROW_MARGIN_VERTICAL,
       } satisfies ViewStyle,
       contentStyle: {
-        paddingStart: SIDEBAR_START_PADDING,
-        paddingEnd: base.sidebarRowStyle.paddingHorizontal,
-        paddingVertical: base.sidebarRowStyle.paddingVertical,
+        paddingStart: SIDEBAR_ROW_PADDING,
+        paddingEnd: SIDEBAR_ROW_PADDING,
+        paddingVertical: SIDEBAR_ROW_PADDING_VERTICAL,
       } satisfies ViewStyle,
-      cardStartPadding: SIDEBAR_START_PADDING,
+      cardStartPadding: SIDEBAR_ROW_PADDING,
+      cardEndPadding: SIDEBAR_ROW_PADDING,
+      cardPaddingVertical: SIDEBAR_ROW_PADDING_VERTICAL,
+      // Route C: sidebar project folder children sit flush on the exact same 14pt axis as standalone/inbox rows.
       projectFolderContentStyle: {
-        paddingStart: folderTitleStart(true) - THREAD_ROW_START_MARGIN,
-        paddingEnd: base.sidebarRowStyle.paddingHorizontal,
+        paddingStart: SIDEBAR_ROW_PADDING,
+        paddingEnd: SIDEBAR_ROW_PADDING,
+        paddingVertical: SIDEBAR_ROW_PADDING_VERTICAL,
       } satisfies ViewStyle,
     },
   };
