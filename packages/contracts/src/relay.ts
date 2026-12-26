@@ -30,6 +30,13 @@ import {
 } from "./relayHostRequests.ts";
 // bottega: only the first computer of an account turns remote control on at sign-in.
 import {
+  // bottega: account sign-out and complete revocation checks by linked hosts.
+  ConnectRevocationAcknowledgement,
+  ConnectRevocationCheck,
+  ConnectRevocationProgress,
+  ConnectRevocationReceipt,
+  ConnectRevocationSnapshot,
+  ConnectRevocationSubmission,
   RelayRemoteControlReservationId,
   RelayRemoteControlReservationInvalidError,
   RelayRemoteControlReservationParams,
@@ -819,6 +826,8 @@ export class RelayClientPrincipal extends Context.Service<
     readonly userId: string;
     readonly token: string;
     readonly proofKeyThumbprint?: string;
+    // bottega: opaque id of the verified account session, when the issuer provided one.
+    readonly signInId?: string;
     readonly dpopScopes?: ReadonlyArray<RelayDpopAccessTokenScope>;
   }
 >()("@t3tools/contracts/relay/RelayClientPrincipal") {}
@@ -1025,6 +1034,8 @@ export type RelayEnvironmentStatusResponse = typeof RelayEnvironmentStatusRespon
 export const RelayCloudMintCredentialProofPayload = Schema.Struct({
   ...RelaySignedJwtRegisteredClaims,
   environmentId: EnvironmentId,
+  // bottega: bind the bootstrap to the account login when available.
+  signInId: Schema.optionalKey(TrimmedNonEmptyString),
   clientProofKeyThumbprint: TrimmedNonEmptyString,
   cnf: Schema.Struct({
     jkt: TrimmedNonEmptyString,
@@ -1047,6 +1058,8 @@ export const RelayCloudEnvironmentHealthProofPayload = Schema.Struct({
   ...RelaySignedJwtRegisteredClaims,
   environmentId: EnvironmentId,
   nonce: TrimmedNonEmptyString,
+  // bottega: wake the host without treating notification delivery as a receipt.
+  revocationVersion: Schema.optionalKey(PositiveInt),
   // bottega: "environment:check-state" asks the computer to re-read its link state now.
   scope: Schema.Array(Schema.Literals(["environment:status", "environment:check-state"])),
 });
@@ -1301,6 +1314,13 @@ const RelayClientGroup = HttpApiGroup.make("client")
       success: RelayListEnvironmentsResponse,
       error: RelayAuthAndInternalErrors,
     }).annotate(OpenApi.Summary, "List linked environments"),
+    // bottega: resubmitting the same login reads its outstanding receipts.
+    HttpApiEndpoint.post("submitConnectRevocation", "/v1/connect-revocations", {
+      headers: RelayBearerRequestHeaders,
+      payload: ConnectRevocationSubmission,
+      success: ConnectRevocationProgress,
+      error: RelayAuthAndInternalErrors,
+    }),
     HttpApiEndpoint.get("listDevices", "/v1/client/devices", {
       headers: RelayBearerRequestHeaders,
       success: RelayListDevicesResponseV1,
@@ -1647,6 +1667,27 @@ const RelayServerGroup = HttpApiGroup.make("server")
       success: RelayEnvironmentPlanResponse,
       error: RelayAuthAndInternalErrors,
     }).annotate(OpenApi.Summary, "Read the plan of the environment's account"),
+    // bottega: the environment credential can only check and acknowledge its own link.
+    HttpApiEndpoint.post(
+      "checkConnectRevocations",
+      "/v1/environments/:environmentId/revocations/check",
+      {
+        params: Schema.Struct({ environmentId: EnvironmentId }),
+        payload: ConnectRevocationCheck,
+        success: ConnectRevocationSnapshot,
+        error: RelayAuthAndInternalErrors,
+      },
+    ),
+    HttpApiEndpoint.post(
+      "acknowledgeConnectRevocation",
+      "/v1/environments/:environmentId/revocations/ack",
+      {
+        params: Schema.Struct({ environmentId: EnvironmentId }),
+        payload: ConnectRevocationReceipt,
+        success: ConnectRevocationAcknowledgement,
+        error: RelayAuthAndInternalErrors,
+      },
+    ),
     HttpApiEndpoint.post("mintKeyReadiness", "/v1/environments/:environmentId/mint-key-readiness", {
       params: Schema.Struct({ environmentId: EnvironmentId }),
       payload: RelayMintKeyReadinessRequest,
