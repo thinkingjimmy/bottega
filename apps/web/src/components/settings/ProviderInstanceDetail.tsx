@@ -46,17 +46,17 @@ import {
   LogInIcon,
   MoreVertical,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { cn } from "../../lib/utils";
 import { normalizeProviderAccentColor } from "../../providerInstances";
 import { useManagedPolicy } from "../../state/managedPolicy";
-// bottega: Raw provider errors read as one short line with Details, and broken CLIs render ProviderRepairSection.
+// bottega: Raw provider errors read as one short line with Details, and ProviderSetupGate wraps only the settings body.
 import { NoticeDetails } from "../../bottega/notices/NoticeDetails";
 import { summarizeProviderDetail } from "../../bottega/notices/providerNotice.logic";
-import { isBrokenCli } from "../../onboarding/welcomePage.logic";
+import { ProviderSetupGate } from "../../bottega/settings/ProviderSetupGate";
 import { ManagedControl, ManagedNotice } from "../ManagedPolicy";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "../ui/alert";
 import { Badge } from "../ui/badge";
@@ -216,6 +216,7 @@ export function ProviderInstanceDetail({
   onFavoriteModelsChange,
   onToggleFavorite,
   onModelOrderChange,
+  setupGate,
 }: {
   readonly environmentId: EnvironmentId;
   readonly instanceId: ProviderInstanceId;
@@ -256,6 +257,8 @@ export function ProviderInstanceDetail({
   readonly onFavoriteModelsChange: (next: ReadonlyArray<string>) => void;
   readonly onToggleFavorite: (model: string) => void;
   readonly onModelOrderChange: (next: ReadonlyArray<string>) => void;
+  // bottega: Let ProviderSetupGate wrap only the settings body so header controls (enable, remove) stay reachable.
+  readonly setupGate?: Omit<ComponentProps<typeof ProviderSetupGate>, "children"> | undefined;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -267,14 +270,12 @@ export function ProviderInstanceDetail({
   const canRunUpdate = run !== null && onRunUpdate !== undefined;
   const strongAdvisory = view.hasCompatibilityWarning || isReinstall;
   // The account rows below offer the install or the sign-in.
-  // bottega: ProviderRepairSection owns the broken-CLI diagnosis and fixes inside the account section.
   const fixedByAccountRow =
     !readOnly &&
     provider !== undefined &&
-    (isBrokenCli(provider) ||
-      (provider.installed
-        ? provider.auth.status === "unauthenticated" && canManageProviderAccount(provider)
-        : provider.setup?.canInstall === true));
+    (provider.installed
+      ? provider.auth.status === "unauthenticated" && canManageProviderAccount(provider)
+      : provider.setup?.canInstall === true);
   const showsProblem =
     (tone === "warning" || tone === "danger") && !fixedByAccountRow && !isReinstall && !progress;
   const missing = showsProblem ? missingProviderProgram(provider, instance.config, m) : null;
@@ -353,103 +354,101 @@ export function ProviderInstanceDetail({
     className: readOnly ? "opacity-50 select-none" : undefined,
   };
 
-  return (
-    <>
-      <header className="flex items-center gap-3 px-3 sm:px-4">
-        <ProviderTitleIcon instance={instance} />
-        <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-2">
-            <h2 dir="auto" className="truncate text-base font-semibold text-foreground">
-              {name}
-            </h2>
-            {driverOption?.badgeLabel ? (
-              <Badge variant="warning" size="sm" className="shrink-0">
-                {driverOption.badgeLabel}
-              </Badge>
-            ) : null}
-          </div>
-          <div aria-live="polite" className="text-xs text-muted-foreground">
-            <span>{progress ?? summary.headline}</span>
-            {!accountRows && email && enabled && provider?.auth.status === "authenticated" ? (
-              <>
-                <span aria-hidden> · </span>
-                <RedactedSensitiveText
-                  value={email}
-                  ariaLabel={gt`Toggle account email visibility`}
-                  revealTooltip={gt`Click to reveal email`}
-                  hideTooltip={gt`Click to hide email`}
-                  className="inline-block max-w-full truncate align-bottom"
-                />
-              </>
-            ) : null}
-            {versionLabel ? (
-              <>
-                <span aria-hidden> · </span>
-                <span className="tabular-nums">{versionLabel}</span>
-              </>
-            ) : null}
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {!readOnly && (onRemove || programActions.length > 0) ? (
-            <ManagedControl reason={programActions.length > 0 ? undefined : removalDenial}>
-              <Menu>
-                <SharedTooltipTrigger
-                  render={
-                    <MenuTrigger
-                      render={
-                        <Button
-                          size="icon-sm"
-                          variant="ghost-muted"
-                          aria-label={gt`More actions for ${{ name }}`}
-                        />
-                      }
-                    />
-                  }
-                  label={gt`More actions`}
-                >
-                  <MoreVertical />
-                </SharedTooltipTrigger>
-                <MenuPopup align="end">
-                  {programActions.map(({ label, destructive, disabled, run }) => (
-                    <MenuItem
-                      key={label}
-                      variant={destructive ? "destructive" : "default"}
-                      disabled={disabled}
-                      onClick={run}
-                    >
-                      {label}
-                    </MenuItem>
-                  ))}
-                  {programActions.length > 0 && onRemove ? <MenuSeparator /> : null}
-                  {onRemove ? (
-                    <MenuItem
-                      variant="destructive"
-                      disabled={removalDenial !== undefined}
-                      onClick={onRemove.run}
-                    >
-                      {onRemove.kind === "remove" ? (
-                        <T>Remove provider</T>
-                      ) : (
-                        <T>Reset to defaults</T>
-                      )}
-                    </MenuItem>
-                  ) : null}
-                </MenuPopup>
-              </Menu>
-            </ManagedControl>
+  const header = (
+    <header className="flex items-center gap-3">
+      <ProviderTitleIcon instance={instance} />
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center gap-2">
+          <h2 dir="auto" className="truncate text-base font-semibold text-foreground">
+            {name}
+          </h2>
+          {driverOption?.badgeLabel ? (
+            <Badge variant="warning" size="sm" className="shrink-0">
+              {driverOption.badgeLabel}
+            </Badge>
           ) : null}
-          <ProviderEnableControl
-            environmentId={environmentId}
-            instance={instance}
-            projectOverride={projectOverride}
-            readOnly={readOnly}
-            onUpdate={onUpdate}
-          />
         </div>
-      </header>
+        <div aria-live="polite" className="text-xs text-muted-foreground">
+          <span>{progress ?? summary.headline}</span>
+          {!accountRows && email && enabled && provider?.auth.status === "authenticated" ? (
+            <>
+              <span aria-hidden> · </span>
+              <RedactedSensitiveText
+                value={email}
+                ariaLabel={gt`Toggle account email visibility`}
+                revealTooltip={gt`Click to reveal email`}
+                hideTooltip={gt`Click to hide email`}
+                className="inline-block max-w-full truncate align-bottom"
+              />
+            </>
+          ) : null}
+          {versionLabel ? (
+            <>
+              <span aria-hidden> · </span>
+              <span className="tabular-nums">{versionLabel}</span>
+            </>
+          ) : null}
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        {!readOnly && (onRemove || programActions.length > 0) ? (
+          <ManagedControl reason={programActions.length > 0 ? undefined : removalDenial}>
+            <Menu>
+              <SharedTooltipTrigger
+                render={
+                  <MenuTrigger
+                    render={
+                      <Button
+                        size="icon-sm"
+                        variant="ghost-muted"
+                        aria-label={gt`More actions for ${{ name }}`}
+                      />
+                    }
+                  />
+                }
+                label={gt`More actions`}
+              >
+                <MoreVertical />
+              </SharedTooltipTrigger>
+              <MenuPopup align="end">
+                {programActions.map(({ label, destructive, disabled, run }) => (
+                  <MenuItem
+                    key={label}
+                    variant={destructive ? "destructive" : "default"}
+                    disabled={disabled}
+                    onClick={run}
+                  >
+                    {label}
+                  </MenuItem>
+                ))}
+                {programActions.length > 0 && onRemove ? <MenuSeparator /> : null}
+                {onRemove ? (
+                  <MenuItem
+                    variant="destructive"
+                    disabled={removalDenial !== undefined}
+                    onClick={onRemove.run}
+                  >
+                    {onRemove.kind === "remove" ? <T>Remove provider</T> : <T>Reset to defaults</T>}
+                  </MenuItem>
+                ) : null}
+              </MenuPopup>
+            </Menu>
+          </ManagedControl>
+        ) : null}
+        <ProviderEnableControl
+          environmentId={environmentId}
+          instance={instance}
+          projectOverride={projectOverride}
+          readOnly={readOnly}
+          onUpdate={onUpdate}
+        />
+      </div>
+    </header>
+  );
 
-      <div className="space-y-3 px-3 empty:hidden sm:px-4">
+  const body = (
+    <>
+      <div className="space-y-3 empty:hidden">
         {projectOverride ? (
           <p className="text-xs text-muted-foreground">
             <T>
@@ -772,6 +771,14 @@ export function ProviderInstanceDetail({
           </div>
         </div>
       </SettingsSection>
+    </>
+  );
+
+  return (
+    <>
+      {header}
+      {/* bottega: Gate only the body until the provider can run so header actions (enable, remove) stay reachable. */}
+      {setupGate ? <ProviderSetupGate {...setupGate}>{body}</ProviderSetupGate> : body}
     </>
   );
 }

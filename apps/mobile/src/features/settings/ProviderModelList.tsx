@@ -15,25 +15,19 @@ import {
 import * as Haptics from "expo-haptics";
 import { useGT, useMessages } from "gt-react-native";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
-import {
-  Animated,
-  Pressable,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-  type ViewInstance,
-} from "react-native";
+import { Animated, Pressable, useWindowDimensions, View, type ViewInstance } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Reanimated, { ReduceMotion, useAnimatedStyle, withTiming } from "react-native-reanimated";
 
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
 import { ListActionRow } from "../../components/ui/ListActionRow";
-// bottega: Match Bottega's 20px grouped card radius and 14px nested lift radius across mobile Settings.
+// bottega: Match Bottega's 20px grouped card radius, 14px nested lift radius, and shared Settings row separator.
 import {
   IOS_SETTINGS_GROUP_RADIUS,
   SETTINGS_NESTED_RADIUS,
 } from "../apps/settings/iosSettingsStyle";
+import { ListRowSeparator } from "../apps/settings/ListRowSeparator";
 import { useBarOverlap, useSearchListBottomInset } from "../../components/ui/useBarInset";
 import { cn } from "../../lib/cn";
 import { deriveTwoLineRowHeight } from "../../lib/layout";
@@ -511,11 +505,10 @@ function ModelRow(props: {
         </View>
       </Pressable>
       {last || lifted ? null : (
-        <View
-          pointerEvents="none"
-          className="absolute bottom-0 left-14 right-0 bg-border-subtle"
-          style={{ height: StyleSheet.hairlineWidth }}
-        />
+        // bottega: Use the shared Settings separator aligned with the model text column (w-14 = 56px) while preserving absolute drag geometry.
+        <View pointerEvents="none" className="absolute inset-x-0 bottom-0">
+          <ListRowSeparator inset={56} />
+        </View>
       )}
     </View>
   );

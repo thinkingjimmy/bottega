@@ -1,5 +1,5 @@
 /**
- * [INPUT]: A provider's live snapshot and how its instance runs (CLI or Bottega's managed Codex).
+ * [INPUT]: A provider's live snapshot, how its instance runs (CLI, managed Codex, or sign-in key), and platform info.
  * [OUTPUT]: The one setup step a provider still needs before it can run (install or sign in), or null; and the installer and sign-in commands Bottega can run in a terminal.
  * [POS]: Pure rules behind ProviderSetupGate, so every provider's settings pane decides the same way.
  * [PROTOCOL]: Update this header when making changes.
@@ -22,7 +22,7 @@ export type ProviderSetupStep = "install" | "signIn";
  */
 export function providerSetupStep(
   provider: ServerProvider | undefined,
-  options: { readonly managedCodex: boolean },
+  options: { readonly managedCodex: boolean; readonly hasSignInKey?: boolean | undefined },
 ): ProviderSetupStep | null {
   if (provider === undefined || !provider.enabled) return null;
   // A sign-in link the agent sent is followed from the status row of the full settings.
@@ -33,6 +33,8 @@ export function providerSetupStep(
   }
   if (isBrokenCli(provider)) return null;
   const state = getOnboardingProviderState(provider);
+  // Providers that accept an API key need the full Account section to enter, replace, or clear it while signed out.
+  if (state === "signIn" && options.hasSignInKey) return null;
   return state === "install" || state === "signIn" ? state : null;
 }
 

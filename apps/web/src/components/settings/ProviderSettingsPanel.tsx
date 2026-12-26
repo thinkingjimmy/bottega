@@ -140,13 +140,14 @@ import {
 } from "./ProviderSetupSection";
 // bottega: A provider shows one setup step at a time until it can run, then its account first.
 import { ProviderAccountRow } from "../../bottega/settings/ProviderAccountRow";
-import { ProviderSetupGate } from "../../bottega/settings/ProviderSetupGate";
 import { useProviderSetupOrchestration } from "../../bottega/settings/useProviderSetupOrchestration";
 import { ProviderAuthenticationSection } from "./ProviderAuthenticationSection";
 import { CodexSetupSection, CodexManagedRuntimeFields } from "./CodexSetupSection";
 // bottega: Fixes for an installed CLI that cannot start.
-import { ProviderRepairSection } from "../../bottega/notices/ProviderRepairSection";
-import { isBrokenCli } from "../../onboarding/welcomePage.logic";
+import {
+  isRepairableBrokenCli,
+  ProviderRepairSection,
+} from "../../bottega/notices/ProviderRepairSection";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { providerClients } from "./providerDriverMeta";
 import { useSearchableSetting } from "./settingsSearch";
@@ -809,8 +810,8 @@ export function EnvironmentProviderSettings({
                 chainVerticalScroll
                 className="@min-[48rem]/providers:h-full"
               >
-                {/* bottega: Give setup gates full viewport height to center cleanly inside the split detail pane. */}
-                <div className="flex min-h-full flex-col gap-6 py-4 *:min-w-0">
+                {/* bottega: Give setup gates full viewport height and restore Bottega's split-pane inset. */}
+                <div className="flex min-h-full flex-col gap-6 *:min-w-0 @max-[48rem]/providers:px-2 @max-[48rem]/providers:py-0.5 @min-[48rem]/providers:p-5">
                   {renderOpenProvider(openRow)}
                 </div>
               </ScrollArea>
@@ -1156,7 +1157,7 @@ function ProviderInstanceEntry({
         readOnly={readOnly}
         onModeChange={(setupMode) => void onUpdate(withCodexSetupMode(instance, setupMode))}
       />
-    ) : liveProvider !== undefined && isBrokenCli(liveProvider) ? (
+    ) : liveProvider !== undefined && isRepairableBrokenCli(liveProvider, driverOption) ? (
       // bottega: An installed CLI that cannot start gets its fixes here; banners send users here.
       <ProviderRepairSection
         environmentId={environmentId}
@@ -1204,7 +1205,9 @@ function ProviderInstanceEntry({
       />
     ) : null;
 
-  const detail = (
+  // bottega: Until a provider can run, the body shows only its next setup step while the header keeps enable/remove reachable.
+  const displayName = instance.displayName?.trim() || driverOption?.label || String(driver);
+  return (
     <ProviderInstanceDetail
       environmentId={environmentId}
       instanceId={instanceId}
@@ -1276,37 +1279,31 @@ function ProviderInstanceEntry({
           setProviderModelOrder: { provider: instanceId, modelOrder: nextOrder },
         });
       }}
+      setupGate={{
+        environmentId,
+        environmentLabel,
+        instanceId,
+        provider: liveProvider,
+        displayName,
+        icon: (
+          <ProviderInstanceIcon
+            driverKind={driver}
+            displayName={displayName}
+            accentColor={instance.accentColor}
+            className="size-5"
+            iconClassName="size-4 text-foreground/80"
+          />
+        ),
+        binaryPath: configuredBinaryPath(instance.config),
+        antigravityAuthMethod: readAntigravityAuthMethod(instance.config),
+        managedCodex: codexSetupMode === "managed",
+        hasSignInKey: driverOption?.signInKey !== undefined,
+        enabled,
+        readOnly,
+        onUseBuiltInCodex: setupOrchestration.onUseBuiltInCodex,
+        onUseGeminiApiKey: setupOrchestration.onUseGeminiApiKey,
+        onStartManagedSignIn: setupOrchestration.startManagedSignIn,
+      }}
     />
-  );
-
-  // bottega: Until a provider can run, the pane shows only its next setup step.
-  const displayName = instance.displayName?.trim() || driverOption?.label || String(driver);
-  return (
-    <ProviderSetupGate
-      environmentId={environmentId}
-      environmentLabel={environmentLabel}
-      instanceId={instanceId}
-      provider={liveProvider}
-      displayName={displayName}
-      icon={
-        <ProviderInstanceIcon
-          driverKind={driver}
-          displayName={displayName}
-          accentColor={instance.accentColor}
-          className="size-5"
-          iconClassName="size-4 text-foreground/80"
-        />
-      }
-      binaryPath={configuredBinaryPath(instance.config)}
-      antigravityAuthMethod={readAntigravityAuthMethod(instance.config)}
-      managedCodex={codexSetupMode === "managed"}
-      enabled={enabled}
-      readOnly={readOnly}
-      onUseBuiltInCodex={setupOrchestration.onUseBuiltInCodex}
-      onUseGeminiApiKey={setupOrchestration.onUseGeminiApiKey}
-      onStartManagedSignIn={setupOrchestration.startManagedSignIn}
-    >
-      {detail}
-    </ProviderSetupGate>
   );
 }

@@ -391,6 +391,184 @@ describe("EnvironmentProviderSettings routing", () => {
       {},
     );
   });
+
+  it("keeps the enable switch and removal menu outside the setup gate when enabling and disabling an uninstalled provider", async () => {
+    await setup();
+    const claudeDriver = ProviderDriverKind.make("claudeAgent");
+    const uninstalledClaude: ServerProvider = {
+      ...provider(),
+      instanceId: customId,
+      driver: claudeDriver,
+      enabled: false,
+      installed: false,
+      version: null,
+      status: "error",
+      auth: { status: "unknown" },
+      setup: { canInstall: true, canAuthenticate: true },
+    };
+    state.settings = {
+      ...DEFAULT_UNIFIED_SETTINGS,
+      providerInstances: {
+        [customId]: {
+          driver: claudeDriver,
+          enabled: false,
+          displayName: "Work Claude",
+        },
+      },
+    };
+    state.mutateProviderInstance.mockImplementation(async ({ instance }) =>
+      AsyncResult.success({ providerInstances: { [customId]: instance } }),
+    );
+    await setProviders([uninstalledClaude]);
+    await using _screen = await render(panel({ openInstanceId: customId }));
+
+    await userEvent.click(page.getByRole("switch", { name: "Enable Work Claude" }));
+    expect(state.mutateProviderInstance).toHaveBeenLastCalledWith(
+      {
+        operation: "upsert",
+        instanceId: customId,
+        instance: {
+          driver: claudeDriver,
+          enabled: true,
+          displayName: "Work Claude",
+        },
+      },
+      expect.any(Object),
+    );
+
+    // Server snapshot flips to enabled; setup gate takes over the body while header controls remain reachable.
+    await setProviders([{ ...uninstalledClaude, enabled: true }]);
+    await expect.element(page.getByRole("button", { name: "Install Work Claude" })).toBeVisible();
+    await expect
+      .element(page.getByRole("button", { name: "More actions for Work Claude" }))
+      .toBeVisible();
+
+    await userEvent.click(page.getByRole("switch", { name: "Enable Work Claude" }));
+    expect(state.mutateProviderInstance).toHaveBeenLastCalledWith(
+      {
+        operation: "upsert",
+        instanceId: customId,
+        instance: {
+          driver: claudeDriver,
+          enabled: false,
+          displayName: "Work Claude",
+        },
+      },
+      expect.any(Object),
+    );
+  });
+
+  it("lets a signed-out Grok Build instance with a rejected CURSOR_API_KEY replace or clear the key", async () => {
+    await setup();
+    const cursorId = ProviderInstanceId.make("cursor");
+    const cursorDriver = ProviderDriverKind.make("cursor");
+    state.settings = {
+      ...DEFAULT_UNIFIED_SETTINGS,
+      providerInstances: {
+        [cursorId]: {
+          driver: cursorDriver,
+          enabled: true,
+          environment: [
+            { name: "CURSOR_API_KEY", value: "", sensitive: true, valueRedacted: true },
+          ],
+        },
+      },
+    };
+    await setProviders([
+      {
+        ...provider(),
+        instanceId: cursorId,
+        driver: cursorDriver,
+        installed: true,
+        version: null,
+        status: "error",
+        auth: { status: "unauthenticated" },
+        message: "Cursor SDK authentication failed. Check CURSOR_API_KEY.",
+        setup: { canInstall: false, canAuthenticate: false },
+      },
+    ]);
+    await using _screen = await render(panel({ openInstanceId: cursorId }));
+
+    await expect
+      .element(page.getByText("Cursor SDK authentication failed. Check CURSOR_API_KEY."))
+      .toBeVisible();
+    await expect.element(page.getByLabelText("API key")).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Clear API key" })).toBeVisible();
+  });
+
+  it("preserves raw error details for broken CLIs and does not show CLI repair for Grok Build plan errors", async () => {
+    await setup();
+    const cursorId = ProviderInstanceId.make("cursor");
+    const cursorDriver = ProviderDriverKind.make("cursor");
+    state.settings = {
+      ...DEFAULT_UNIFIED_SETTINGS,
+      providerInstances: {
+        [cursorId]: {
+          driver: cursorDriver,
+          enabled: true,
+          environment: [
+            { name: "CURSOR_API_KEY", value: "", sensitive: true, valueRedacted: true },
+          ],
+        },
+      },
+    };
+    await setProviders([
+      {
+        ...provider(),
+        instanceId: cursorId,
+        driver: cursorDriver,
+        installed: true,
+        version: null,
+        status: "error",
+        auth: { status: "unknown" },
+        message:
+          "Grok Build needs a paid plan to run in Bottega. Upgrade the account that owns CURSOR_API_KEY or use a key from a paid account.",
+        setup: { canInstall: false, canAuthenticate: false },
+      },
+    ]);
+    {
+      await using _screen = await render(panel({ openInstanceId: cursorId }));
+      await expect
+        .element(
+          page.getByText("Grok Build needs a paid plan to run in Bottega.", { exact: false }),
+        )
+        .toBeVisible();
+      await expect.element(page.getByLabelText("API key")).toBeVisible();
+      expect(page.getByText("Repair CLI").query()).toBeNull();
+    }
+
+    const claudeId = ProviderInstanceId.make("claudeAgent");
+    const claudeDriver = ProviderDriverKind.make("claudeAgent");
+    state.settings = {
+      ...DEFAULT_UNIFIED_SETTINGS,
+      providerInstances: {
+        [claudeId]: {
+          driver: claudeDriver,
+          enabled: true,
+        },
+      },
+    };
+    await setProviders([
+      {
+        ...provider(),
+        instanceId: claudeId,
+        driver: claudeDriver,
+        installed: true,
+        version: null,
+        status: "error",
+        auth: { status: "unknown" },
+        message: "spawn /usr/local/bin/claude ENOENT: missing native launcher binary",
+      },
+    ]);
+    {
+      await using _screen = await render(panel({ openInstanceId: claudeId }));
+      await expect.element(page.getByText("Repair CLI")).toBeVisible();
+      await expect
+        .element(page.getByText("Its CLI can’t start. A file it needs is missing."))
+        .toBeVisible();
+      await expect.element(page.getByRole("button", { name: "Details" })).toBeVisible();
+    }
+  });
 });
 
 describe("EnvironmentProviderSettings instance removal", () => {

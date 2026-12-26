@@ -10,13 +10,12 @@ import {
   type ProviderInstanceId,
   withProviderUsageAccess,
 } from "@t3tools/contracts/providerInstance";
-import type { ServerConfig, ServerProvider } from "@t3tools/contracts/server";
+import type { ServerConfig } from "@t3tools/contracts/server";
 import type { UsageAccessRequest, UsageSummary } from "@t3tools/contracts/usage";
 
 import type { EnvironmentConnectionPhase } from "../connection/presentation.ts";
 import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
-import { resolveProviderInstanceDisplayName } from "./providerInstanceDisplay.ts";
 import {
   type AtomCommandResult,
   isAtomCommandInterrupted,
@@ -84,19 +83,7 @@ export function unansweredUsageAccessRequests(input: {
   );
 }
 
-/**
- * Whether an environment may still have an agent to ask about, from its settings alone. Only a usage
- * summary names them, which a page that shows none need not load otherwise.
- */
-export const mayAskForUsageAccess = (
-  config: Pick<ServerConfig, "settings" | "providers"> | null,
-): boolean =>
-  config?.providers.some(
-    ({ driver, enabled, instanceId }) =>
-      enabled &&
-      usageAccessReadsSentence(driver) !== null &&
-      config.settings.providerInstances[instanceId]?.usageAccess === undefined,
-  ) ?? false;
+// bottega: Omitted Nitro-only mayAskForUsageAccess and cross-machine usageAccessAgents grouping (Bottega preserves per-environment consent switches).
 
 /** What usage access lets Bottega read for an agent, as the short note beside its switch. */
 export function usageAccessReadsLabel(driver: string, resolve: M = mSource): string {
@@ -145,48 +132,6 @@ export interface UsageAccessPrompt {
 
 export const usageAccessPromptKey = ({ environmentId, instanceId }: UsageAccessPrompt): string =>
   `${environmentId}\0${instanceId}`;
-
-/** One agent to ask about once, for every environment that waits for its answer. */
-export interface UsageAccessAgent {
-  readonly key: string;
-  readonly driver: ProviderDriverKind;
-  readonly name: string;
-  readonly iconUrl: string | undefined;
-  readonly prompts: readonly UsageAccessPrompt[];
-}
-
-export function usageAccessAgents(
-  prompts: readonly UsageAccessPrompt[],
-  providersByEnvironment: ReadonlyMap<EnvironmentId, readonly ServerProvider[]>,
-): readonly UsageAccessAgent[] {
-  const agents = new Map<string, UsageAccessAgent>();
-  for (const prompt of prompts) {
-    const { driver, environmentId, instanceId } = prompt;
-    const provider = providersByEnvironment
-      .get(environmentId)
-      ?.find((candidate) => candidate.instanceId === instanceId);
-    const name = resolveProviderInstanceDisplayName(provider ?? { driver, instanceId });
-    const key = `${driver}\0${name}`;
-    const agent = agents.get(key);
-    agents.set(key, {
-      key,
-      driver,
-      name,
-      iconUrl: agent?.iconUrl ?? provider?.iconUrl,
-      prompts: [...(agent?.prompts ?? []), prompt],
-    });
-  }
-  return [...agents.values()];
-}
-
-/**
- * What a declined agent is remembered by. Its instances keep it declined through a rename, and its
- * row keeps it declined when an environment joins or leaves while the question is open.
- */
-export const usageAccessAgentKeys = ({ key, prompts }: UsageAccessAgent): readonly string[] => [
-  key,
-  ...prompts.map(usageAccessPromptKey),
-];
 
 /** Saves the answer for every agent asked about. Null once all are saved. */
 export async function saveUsageAccess(

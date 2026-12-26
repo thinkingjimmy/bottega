@@ -1,10 +1,9 @@
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
 import {
   saveUsageAccess,
-  type UsageAccessAgent,
-  usageAccessAgentKeys,
-  usageAccessAgents,
   type UsageAccessPrompt,
+  usageAccessPromptKey,
   usageAccessReadsLabel,
 } from "@t3tools/client-runtime/state/usage-access";
 import { useAtomValue } from "@effect/atom-react";
@@ -27,6 +26,7 @@ import { SettingsSection } from "../settings/components/SettingsSection";
 
 /** Asks before Bottega reads an agent's usage files or sign-in. It stays until every agent is answered. */
 // bottega: onAnswered lets the composer's usage panel return once the answer is saved.
+// bottega: Keep per-environment consent sections and switches (matching web) rather than collapsing across machines.
 export function UsageAccessCard({
   prompts,
   onAnswered,
@@ -44,18 +44,16 @@ export function UsageAccessCard({
   const [declined, setDeclined] = useState<ReadonlySet<string>>(() => new Set());
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const agents = usageAccessAgents(prompts, providersByEnvironment);
-  const isDeclined = (agent: UsageAccessAgent) =>
-    usageAccessAgentKeys(agent).some((key) => declined.has(key));
-  const allowed = agents.filter((agent) => !isDeclined(agent));
+  const environments = [...new Set(prompts.map((prompt) => prompt.environmentId))];
+  const multipleEnvironments = environments.length > 1;
+  const noneAllowed = prompts.every((prompt) => declined.has(usageAccessPromptKey(prompt)));
 
-  const setAllowed = (agent: UsageAccessAgent, allow: boolean) =>
+  const setAllowed = (prompt: UsageAccessPrompt, allow: boolean) =>
     setDeclined((current) => {
       const next = new Set(current);
-      for (const key of usageAccessAgentKeys(agent)) {
-        if (allow) next.delete(key);
-        else next.add(key);
-      }
+      const key = usageAccessPromptKey(prompt);
+      if (allow) next.delete(key);
+      else next.add(key);
       return next;
     });
   const answer = async (allowSelected: boolean) => {
@@ -63,7 +61,7 @@ export function UsageAccessCard({
     setError(null);
     const failure = await saveUsageAccess(
       prompts,
-      (prompt) => allowSelected && allowed.some((agent) => agent.prompts.includes(prompt)),
+      (prompt) => allowSelected && !declined.has(usageAccessPromptKey(prompt)),
       (environmentId) => appAtomRegistry.get(serverEnvironment.configValueAtom(environmentId)),
       mutateProviderInstance,
     );
@@ -88,27 +86,55 @@ export function UsageAccessCard({
         detail={gt`Bottega reads these from each agent, system-wide. Pick which agents to allow.`}
       />
       <View className="gap-5">
-        <SettingsSection separated footer={gt`You can change this in Settings → Providers.`}>
-          {agents.map((agent) => (
-            <ListRowLayout
-              key={agent.key}
-              leading={<ProviderIcon provider={agent.driver} iconUrl={agent.iconUrl} size={20} />}
-              label={agent.name}
-              description={usageAccessReadsLabel(agent.driver, messages)}
-              oneLine
-              disabled={saving}
-              accessory={
-                <ThemedSwitch
-                  accessibilityLabel={agent.name}
-                  disabled={saving}
-                  style={{ alignSelf: "center" }}
-                  value={!isDeclined(agent)}
-                  onValueChange={(allow) => setAllowed(agent, allow)}
-                />
-              }
-            />
-          ))}
-        </SettingsSection>
+        {environments.map((environmentId, index) => {
+          const group = prompts.filter((prompt) => prompt.environmentId === environmentId);
+          const isLast = index === environments.length - 1;
+          return (
+            <SettingsSection
+              key={environmentId}
+              separated
+              title={multipleEnvironments ? group[0]?.environmentLabel : undefined}
+              footer={isLast ? gt`You can change this in Settings → Providers.` : undefined}
+            >
+              {group.map((prompt) => {
+                const key = usageAccessPromptKey(prompt);
+                const snapshot = providersByEnvironment
+                  .get(prompt.environmentId)
+                  ?.find((provider) => provider.instanceId === prompt.instanceId);
+                const label = resolveProviderInstanceDisplayName(
+                  snapshot ?? { driver: prompt.driver, instanceId: prompt.instanceId },
+                );
+                return (
+                  <ListRowLayout
+                    key={key}
+                    leading={
+                      <ProviderIcon
+                        provider={prompt.driver}
+                        iconUrl={snapshot?.iconUrl}
+                        size={20}
+                      />
+                    }
+                    label={label}
+                    description={usageAccessReadsLabel(prompt.driver, messages)}
+                    oneLine
+                    disabled={saving}
+                    accessory={
+                      <ThemedSwitch
+                        accessibilityLabel={
+                          multipleEnvironments ? [label, prompt.environmentLabel].join(", ") : label
+                        }
+                        disabled={saving}
+                        style={{ alignSelf: "center" }}
+                        value={!declined.has(key)}
+                        onValueChange={(allow) => setAllowed(prompt, allow)}
+                      />
+                    }
+                  />
+                );
+              })}
+            </SettingsSection>
+          );
+        })}
         {error === null ? null : (
           <SettingsSection>
             <ProblemRow title={gt`Could not save usage access`} reason={error} />
@@ -129,7 +155,7 @@ export function UsageAccessCard({
               tone="primary"
               fullWidth
               loading={saving}
-              disabled={allowed.length === 0}
+              disabled={noneAllowed}
               onPress={() => void answer(true)}
             />
           </View>

@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Separator inset mode ("icon", "content", or "full").
+ * [INPUT]: Separator inset mode ("icon", "content", or "full") or an explicit pixel inset.
  * [OUTPUT]: An iOS-style inset hairline divider aligned with the leading edge of Settings row text.
  * [POS]: Shared row separator for Settings home, secondary Settings screens, and Connect cards.
  * [PROTOCOL]: Update this header when making changes.
@@ -25,7 +25,7 @@ export function resolveListRowSeparatorInset(hasLeadingIcon: boolean): ListRowSe
 export function ListRowSeparator({
   inset = "content",
 }: {
-  readonly inset?: ListRowSeparatorInset;
+  readonly inset?: ListRowSeparatorInset | number;
 }) {
   return (
     <View
@@ -33,7 +33,7 @@ export function ListRowSeparator({
       className="bg-foreground/10"
       style={{
         height: StyleSheet.hairlineWidth,
-        marginStart: INSET_START[inset],
+        marginStart: typeof inset === "number" ? inset : INSET_START[inset],
       }}
     />
   );
