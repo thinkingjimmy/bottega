@@ -1,3 +1,5 @@
+// bottega: Expire notice receipts independently from sign-out delivery.
+import { pruneDeviceNotices } from "./bottega/deviceNotices.ts";
 import * as Cause from "effect/Cause";
 import * as Aead from "effect/crypto/Aead";
 import * as Digest from "effect/crypto/Digest";
@@ -228,6 +230,8 @@ export const runRelayCronPrune = Effect.partition(
     BillingCron.runPlanPass,
     // bottega: purchase starts whose half hour is over.
     PurchaseStarts.pruneExpired,
+    // bottega: This cleanup also runs while notice sync is off.
+    pruneDeviceNotices,
   ],
   (cleanup) => Unify.unify(cleanup),
   { concurrency: "unbounded" },

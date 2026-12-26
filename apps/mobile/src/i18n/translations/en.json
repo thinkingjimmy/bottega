@@ -417,6 +417,7 @@
   "06e095c8cf5adbd3": "Task running",
   "06e3ce911dc8cc02": "Model turned off for this project",
   "06e55e9e27679d55": "Your other review comments will be kept.",
+  "06ea173ad421f6d6": ["Disconnect ", ["device"], " from ", ["computer"], "?"],
   "06f2a471c549be90": "This terminal route needs an active thread and workspace.",
   "06f372b474ad4cc7": "Environment offline",
   "07002b88ac8fb6b8": "Emerald",
@@ -2239,7 +2240,6 @@
   "259babef16b1483a": ["Moving this project to ", ["target"], ". Editing is temporarily locked."],
   "259ecde6f0782070": "Sort issues",
   "25aabb11cf5057a7": "Tests",
-  "25ac3bfd75b701a9": ["New device signed in to ", ["environment"]],
   "25acf871e04fd9e1": ["Moving to ", ["machine"], " when this turn ends"],
   "25be85fa8c5786bf": [
     "Can’t connect to ",
@@ -3017,6 +3017,7 @@
   ],
   "327e948a1d2432a7": "No matching reviewers",
   "3282ec1a1be28f04": "Live Update Settings",
+  "3285a72e3c54dfb1": "Unknown device",
   "3286abe604774ebb": "Waiting for an answer in the original thread",
   "328b1e587f408f21": [
     [
@@ -4214,6 +4215,7 @@
   "45b5af3a3b1f25a6": "New changes since this guide",
   "45befddbe5a8053c": "Could not open link",
   "45c215da3febd92d": "Delete side chat",
+  "45ce8d39d12f8d96": "This is my device",
   "45dd827cfc1c409c": "Custom snooze",
   "45ec8af7ad5160ba": "Couldn’t load transcription models",
   "45f445ad6b4eba23": "Table name",
@@ -8300,12 +8302,6 @@
   "89a13c7190850571": "All repositories",
   "89afd6fd3f7e1da0": [["host"], "'s tunnel refused the connection"],
   "89c5ab924f851b78": "Remove checkout",
-  "89c8d21786e13af4": [
-    ["device"],
-    " connected through ",
-    ["product"],
-    ". If this was not you, remove it in Settings → Access in Bottega on each computer."
-  ],
   "89d828d37f0323e9": "That extension contains too many color themes to import safely.",
   "89dca2d0c13ec76a": [
     [
@@ -9277,6 +9273,7 @@
       }
     ]
   ],
+  "96dc28272eccf6df": "View devices",
   "96e261ec462ae465": "Finished",
   "96e36e0333af5535": "Settled threads",
   "96e3b0357ff09b65": ["Type ", ["command"], " instead."],
@@ -9503,6 +9500,7 @@
   "993aae06fd910ae5": "Choose a project for the image you shared",
   "993cd6be4bbfd191": [["server"], " app"],
   "9946a789f4484f21": "Account connection is unavailable in this build.",
+  "994959e68b495bf9": "Could not disconnect this device. Try again.",
   "99509346327b9ec1": "Back",
   "9950fe1527269349": "Environment not added",
   "995c7e349939f9f2": [
@@ -10748,12 +10746,6 @@
   "acd1a8e32393a144": "Tried to start writing review guides",
   "acd51e3666266cfb": "Choose model",
   "acd9d456848ed87b": "This build is not connected to Bottega accounts.",
-  "acf690d1d293305c": [
-    ["device"],
-    " connected through ",
-    ["product"],
-    ". If this was not you, remove it in Settings → Access in Bottega on that computer."
-  ],
   "ad023fae4ab1cca4": "Fast",
   "ad03131bb7d27eb4": "Collapse description",
   "ad0ab5d36745a22b": [["name"], ": installed ", ["installed"], "; required ", ["required"], "."],
@@ -10933,19 +10925,6 @@
   "afe23b12c7029da3": "Runs continue one conversation. The first run starts the thread. Deleting it also deletes this task.",
   "afe99176d9110617": "Fork from this response",
   "aff155d2426f4a2d": ["Remove the ", ["provider"], " key from ", ["environment"], "?"],
-  "aff69b9a02c16492": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " device"],
-        "other": [["count"], " devices"]
-      }
-    ],
-    " connected through ",
-    ["product"],
-    ". If this was not you, remove them in Settings → Access in Bottega on that computer."
-  ],
   "aff931ed5de6d89b": ["Goes in ", ["path"]],
   "b00acc791a8e0a29": "Ahead of pace",
   "b0207a2c1cec365b": [
@@ -11466,10 +11445,12 @@
     ]
   ],
   "b83356407a5257ca": ["Removed \"", ["name"], "\". Contents safely moved to ", ["target"], "."],
+  "b83389f4d390e4cc": "Could not confirm this device. Try again.",
   "b8373e73100736e0": "Earlier briefing",
   "b8434f1fce7a0d70": "Unresolve",
   "b85b2b5b53c9a874": "Another environment answered",
   "b85f92fbcebef3f9": "Scanning providers…",
+  "b867b12e2d1956d4": "Device sign-ins",
   "b86da1b8a58e5239": "Turn on to delegate tasks and move chats.",
   "b86eb469cfb03009": [
     [
@@ -12251,6 +12232,7 @@
   "c5f3c59f030f5efb": "The thread title could not be regenerated.",
   "c601a451642efad7": ["Stopping agent ", ["label"]],
   "c60676440f8e2566": "It may have been deleted there.",
+  "c6073241d3f29c10": ["New device signed in to ", ["computer"]],
   "c61cc5c2f6e0f609": [
     ["title"],
     " phase, ",
@@ -13718,19 +13700,6 @@
   "dd12e4956281f080": "Link a pull request",
   "dd198a3086d4d527": "Headsets and USB microphones not listed here",
   "dd1b83ddc99d5efb": "Heart",
-  "dd1f125d25717e73": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " device"],
-        "other": [["count"], " devices"]
-      }
-    ],
-    " connected through ",
-    ["product"],
-    ". If this was not you, remove them in Settings → Access in Bottega on each computer."
-  ],
   "dd2d80a21f7be086": ["Use ", ["provider"], " for dictation?"],
   "dd33308df222b2dc": "Your trial ends in 2 days.",
   "dd38bbcbd86d51eb": "Couldn't load issues",
@@ -14695,17 +14664,6 @@
   "eae93c2aa83c3bd6": "dictation",
   "eaea9892f463184a": "Approval",
   "eaf3beb8101eccd9": "None selected",
-  "eafabd7f251f7a5b": [
-    "New device signed in to ",
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " environment"],
-        "other": [["count"], " environments"]
-      }
-    ]
-  ],
   "eb063890f20c2cbb": "Catalog",
   "eb14f029220a1981": "Dismiss error",
   "eb15d1de4b3d5b39": "Your account session on that computer cannot set up agent delegation. Sign in again in Settings → Connect, then try again.",
@@ -14868,6 +14826,7 @@
   "edb9a18f0af4a5f9": "Pull Requests",
   "edbf20fd9c940163": "Clear filters",
   "edc61db5a86061b3": "Auto-compact after",
+  "edce71466fb7d6f9": [["device"], " first connected to ", ["computer"]],
   "ede7243a4d410419": "No unviewed files loaded yet",
   "edfb4e1dda239c75": [
     "This session can view ",

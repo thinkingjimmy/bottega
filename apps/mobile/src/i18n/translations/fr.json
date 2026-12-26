@@ -424,6 +424,7 @@
   "06e095c8cf5adbd3": "Tâche en cours",
   "06e3ce911dc8cc02": "Modèle désactivé pour ce projet",
   "06e55e9e27679d55": "Vos autres commentaires de revue seront conservés.",
+  "06ea173ad421f6d6": ["Déconnecter ", ["device"], " de ", ["computer"], " ?"],
   "06f2a471c549be90": "Cette route de terminal nécessite un fil et un espace de travail actifs.",
   "06f372b474ad4cc7": "Environnement hors ligne",
   "07002b88ac8fb6b8": "Émeraude",
@@ -2278,7 +2279,6 @@
   ],
   "259ecde6f0782070": "Trier les tickets",
   "25aabb11cf5057a7": "Tests",
-  "25ac3bfd75b701a9": ["Nouvel appareil connecté à ", ["environment"]],
   "25acf871e04fd9e1": ["Déplacement vers ", ["machine"], " à la fin de ce tour"],
   "25be85fa8c5786bf": [
     "Impossible de se connecter à ",
@@ -3069,6 +3069,7 @@
   ],
   "327e948a1d2432a7": "Aucun relecteur correspondant",
   "3282ec1a1be28f04": "Paramètres des Live Updates",
+  "3285a72e3c54dfb1": "Appareil inconnu",
   "3286abe604774ebb": "En attente d’une réponse dans le fil d’origine",
   "328b1e587f408f21": [
     [
@@ -4281,6 +4282,7 @@
   "45b5af3a3b1f25a6": "Nouvelles modifications depuis ce guide",
   "45befddbe5a8053c": "Impossible d’ouvrir le lien",
   "45c215da3febd92d": "Supprimer la discussion annexe",
+  "45ce8d39d12f8d96": "C’est mon appareil",
   "45dd827cfc1c409c": "Report personnalisé",
   "45ec8af7ad5160ba": "Impossible de charger les modèles de transcription",
   "45f445ad6b4eba23": "Nom de la table",
@@ -8439,12 +8441,6 @@
   "89a13c7190850571": "Tous les dépôts",
   "89afd6fd3f7e1da0": ["Le tunnel de ", ["host"], " a refusé la connexion"],
   "89c5ab924f851b78": "Supprimer le checkout",
-  "89c8d21786e13af4": [
-    ["device"],
-    " s’est connecté via ",
-    ["product"],
-    ". Si ce n’était pas vous, supprimez-le dans Paramètres → Accès de Bottega sur chaque ordinateur."
-  ],
   "89d828d37f0323e9": "Cette extension contient trop de thèmes de couleurs pour être importée en toute sécurité.",
   "89dca2d0c13ec76a": [
     [
@@ -9428,6 +9424,7 @@
       }
     ]
   ],
+  "96dc28272eccf6df": "Voir les appareils",
   "96e261ec462ae465": "Terminée",
   "96e36e0333af5535": "Fils clos",
   "96e3b0357ff09b65": ["Tapez plutôt ", ["command"], "."],
@@ -9654,6 +9651,7 @@
   "993aae06fd910ae5": "Choisissez un projet pour l’image que vous avez partagée",
   "993cd6be4bbfd191": ["App ", ["server"]],
   "9946a789f4484f21": "Account connection is unavailable in this build.",
+  "994959e68b495bf9": "Impossible de déconnecter cet appareil. Réessayez.",
   "99509346327b9ec1": "Retour",
   "9950fe1527269349": "Environnement non ajouté",
   "995c7e349939f9f2": [
@@ -10909,12 +10907,6 @@
   "acd1a8e32393a144": "Tentative de lancer la rédaction des guides de revue",
   "acd51e3666266cfb": "Choisir un modèle",
   "acd9d456848ed87b": "Cette version n’est pas reliée aux comptes Bottega.",
-  "acf690d1d293305c": [
-    ["device"],
-    " s’est connecté via ",
-    ["product"],
-    ". Si ce n’était pas vous, supprimez-le dans Paramètres → Accès de Bottega sur cet ordinateur."
-  ],
   "ad023fae4ab1cca4": "Rapide",
   "ad03131bb7d27eb4": "Réduire la description",
   "ad0ab5d36745a22b": [["name"], " : installé ", ["installed"], " ; requis ", ["required"], "."],
@@ -11100,19 +11092,6 @@
   "afe23b12c7029da3": "Les exécutions poursuivent une même conversation. La première exécution démarre le fil. Supprimer le fil supprime aussi cette tâche.",
   "afe99176d9110617": "Créer un fork depuis cette réponse",
   "aff155d2426f4a2d": ["Retirer la clé ", ["provider"], " de ", ["environment"], " ?"],
-  "aff69b9a02c16492": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " appareil s’est connecté"],
-        "other": [["count"], " appareils se sont connectés"]
-      }
-    ],
-    " via ",
-    ["product"],
-    ". Si ce n’était pas vous, supprimez-les dans Paramètres → Accès de Bottega sur cet ordinateur."
-  ],
   "aff931ed5de6d89b": ["Va dans ", ["path"]],
   "b00acc791a8e0a29": "En avance sur le rythme",
   "b0207a2c1cec365b": [
@@ -11647,10 +11626,12 @@
     ]
   ],
   "b83356407a5257ca": ["« ", ["name"], " » supprimé. Contenu déplacé vers ", ["target"], "."],
+  "b83389f4d390e4cc": "Impossible de confirmer cet appareil. Réessayez.",
   "b8373e73100736e0": "Briefing précédent",
   "b8434f1fce7a0d70": "Rouvrir",
   "b85b2b5b53c9a874": "Un autre environnement a répondu",
   "b85f92fbcebef3f9": "Analyse des fournisseurs…",
+  "b867b12e2d1956d4": "Connexions des appareils",
   "b86da1b8a58e5239": "Activez pour déléguer des tâches et déplacer des discussions.",
   "b86eb469cfb03009": [
     [
@@ -12451,6 +12432,7 @@
   "c5f3c59f030f5efb": "Le titre du fil n’a pas pu être régénéré.",
   "c601a451642efad7": ["Arrêt de l’agent ", ["label"]],
   "c60676440f8e2566": "Il a peut-être été supprimé là-bas.",
+  "c6073241d3f29c10": ["Un nouvel appareil s’est connecté à ", ["computer"]],
   "c61cc5c2f6e0f609": [
     "Phase ",
     ["title"],
@@ -13940,19 +13922,6 @@
   "dd12e4956281f080": "Associer une pull request",
   "dd198a3086d4d527": "Casques et microphones USB non listés ici",
   "dd1b83ddc99d5efb": "Cœur",
-  "dd1f125d25717e73": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " appareil s’est connecté"],
-        "other": [["count"], " appareils se sont connectés"]
-      }
-    ],
-    " via ",
-    ["product"],
-    ". Si ce n’était pas vous, supprimez-les dans Paramètres → Accès de Bottega sur chaque ordinateur."
-  ],
   "dd2d80a21f7be086": ["Utiliser ", ["provider"], " pour la dictée ?"],
   "dd33308df222b2dc": "Votre essai se termine dans 2 jours.",
   "dd38bbcbd86d51eb": "Impossible de charger les tickets",
@@ -14960,17 +14929,6 @@
   "eae93c2aa83c3bd6": "dictée",
   "eaea9892f463184a": "Approbation",
   "eaf3beb8101eccd9": "Aucune sélection",
-  "eafabd7f251f7a5b": [
-    "Nouvel appareil connecté à ",
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " environnement"],
-        "other": [["count"], " environnements"]
-      }
-    ]
-  ],
   "eb063890f20c2cbb": "Catalogue",
   "eb14f029220a1981": "Ignorer l’erreur",
   "eb15d1de4b3d5b39": "Votre session de compte sur cet ordinateur ne peut pas configurer la délégation d'agents. Reconnectez-vous dans Réglages → Connect, puis réessayez.",
@@ -15137,6 +15095,7 @@
   "edb9a18f0af4a5f9": "Pull requests",
   "edbf20fd9c940163": "Effacer les filtres",
   "edc61db5a86061b3": "Compactage automatique après",
+  "edce71466fb7d6f9": [["device"], " s’est connecté pour la première fois à ", ["computer"]],
   "ede7243a4d410419": "Aucun fichier non consulté chargé pour l’instant",
   "edfb4e1dda239c75": [
     "Cette session peut afficher les fournisseurs de ",

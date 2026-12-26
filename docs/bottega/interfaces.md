@@ -918,6 +918,13 @@ Space 文件夹保存在主机 SQLite（迁移 `005_SpaceFolders.ts`）的 `bott
 - **明确归属边界、冷只读预检与三窗口恢复**：`bottega_base_update_attachments` 的 `onGeneratedImage` 仅接受活动 run 且提供生图钩子的提供方（当前为 Codex 无 `requestId` 串行模式，拒绝无活动 run 的后台子代理、不支持的提供方及 Codex 上的 `requestId`）；同 `operationId` 重放返回实际作业状态。无 `requestId` 的绑定必须满足宿主显式确认 `attribution: "exclusive_serial"` 且同轮无竞争候选图或带 `requestId` 待办；无法确证归属时绝不猜测入表，保留 `threadAttachmentId` 供显式入库。回写执行前先调用只读 `ProjectDb.verifyAttachmentTarget`（冷连接或缺失数据库时走独立只读 worker `verifyAttachmentTargetReadOnly`，绝不打开 writer 或重建 `data.db`）核验表、行存在性、`recordRevision` 与附件列类型：复制前失效立即置 `failed` 且零落盘；通过后复用 `putAttachmentFromVerifiedFile` 拷入项目盘并立即持久化 `project_file_id / type / size / display_name`，再以原 `operation_id` 调用 `ProjectDb.updateAttachments`，并在持久化确定性聊天写回事件后再置宿主待办为 `completed`（覆盖领取后、入库后、提交后及事件落盘前崩溃恢复，服务端经 `ThreadGeneratedMedia.layerStartup` 后台非阻塞执行 `recoverPendingBaseWritebacks()`）。
 - **三端两态对话展示**：图片落入对话存储展示「Image generated」；武装等待回写展示「Waiting for generated image」（并在终态后同步对账原始武装条目，`baseRouteForTool` 对未提交或已终态的待办返回 `undefined`）；仅在 `ProjectDb.updateAttachments` 事务提交并返回验证后的 `record: BaseRecordRef` 后展示「Saved to table」。工具行右侧不再渲染「在 Base 里打开」入口，对话内统一通过新建表卡片、回复底部卡片与右侧面板 / 移动端检查器进入 Base。
 
+### 8.6 Connect 设备登录提醒
+
+- 主机迁移 `010` 将登录事件与设备授权分开。只接受经中继签发的账号和登录标识。访问快照中的 `AuthConnectDevice.notice` 提供随机事件标识、发生时间、是否明确批准、是否重新授权和身份是否已核验。重连、改地址和切换路线沿用原事件。审批沿用各主机自己的配对请求。
+- `POST /api/auth/connect-devices/notices` 只接收 `eventId` 和 `inspect | read | confirm`。主机要求 `access:write` 并检查有效会话、账号、登录和密钥。只有早于事件受信任的本机桌面会话或同账号另一台既有管理设备能写回执。查看和关闭只写本次已读。只有用户明确选择「是我的设备」才写确认。自动化和配对审批不代替这个动作。
+- `POST /v1/environments/:environmentId/device-notices` 只接受目标主机的环境凭证。中继核对电脑绑定、账号删除状态及撤销记录。只有同账号、同次登录、同一密钥在其他仍绑定的主机上获得明确确认时，才返回 `recognized`。重新授权、身份不明、记录过期或同步失败保留安全提醒。主机用 `forget` 废止旧事件。字段与清理见 [隐私说明](privacy.md#connect-device-notices)。
+- 隐藏 `connect-notice-sync` 会停止新增同步。主机仍保留本地安全提醒和逐机审批，旧事件清理和撤销继续执行。
+
 ## 9. MCP 工具
 
 工具集放在 `<repo>/apps/server/src/mcp/toolkits/` 下。每个工具集两个文件：`tools.ts`（定义）和 `handlers.ts`（实现）。在 `<repo>/apps/server/src/mcp/McpHttpServer.ts` 里注册。参照 `toolkits/theme/`。

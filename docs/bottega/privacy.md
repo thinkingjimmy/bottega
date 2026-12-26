@@ -66,6 +66,15 @@ A computer asks the relay for its account's plan at the moments of the row "Bott
 - When an account is deleted, the relay deletes its own billing rows when it records the deletion, and tells the billing service a minute later, after every request about the account that was on its way has ended. The service deletes the account and the chosen computers and keeps the orders without the account id, because they are records of payment. Until the service is told, the relay keeps only the account id. An account that is deleted while plans are switched off is not reported to the billing service.
 - A span of the relay does not carry the account id, and a log line about the billing service does not name the account.
 
+## Connect device notices
+
+To avoid repeating a sign-in warning, a linked computer can ask the relay whether someone already read that event or explicitly recognized the device. Only the computer's authenticated environment can make that request for its account. Its access managers can review sign-ins. Only a different manager trusted before the event can write a shared receipt. Reading, dismissing or recognizing a device never authorizes a connection.
+
+- The relay stores the account id, opaque sign-in id, public key thumbprint, target computer id, random event id, receipt state and expiry. The host sends the event time to set the expiry and a flag for a new grant after revocation. The relay does not store either as a separate field. Notice sync excludes message text, device names, IP addresses, verification codes and task activity. Bottega does not use receipts for analytics.
+- A read applies to one event on one computer. A confirmation can reduce warnings only for the same account, login and key on other linked computers. Both expire 30 days after the event, even if delivered late. A retired event keeps only an invalidation record until that deadline, so delayed messages cannot revive it.
+- The relay ignores revoked logins and unlinked sources immediately. Its regular cleanup removes expired receipts, receipts for revoked logins and those without an active source link. Account deletion removes the account's notices. Cleanup never consumes pending revocations or delivery receipts.
+- The computer keeps an event id, verified account when known, sign-in id, key thumbprint, time and approval and reauthorization flags with the active device grant. Revocation, replacement of the login or a verified key change retires the old event. The computer sends an invalidation on the access change and retries pending invalidations on startup and later access changes. These passes remove retired rows after their 30-day window. Clients keep current review details in memory while they manage that host and keep local dismissals in memory for at most 30 days. A missing identity or failed check leaves a local security warning available.
+
 ## Agent feedback
 
 T3 Code sends agent feedback through its analytics service, and has a mode in which agents send reports on their own. Bottega keeps the feature and changes how a report leaves the machine:

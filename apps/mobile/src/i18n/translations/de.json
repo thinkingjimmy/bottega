@@ -420,6 +420,7 @@
   "06e095c8cf5adbd3": "Aufgabe läuft",
   "06e3ce911dc8cc02": "Modell für dieses Projekt ausgeschaltet",
   "06e55e9e27679d55": "Deine anderen Review-Kommentare bleiben erhalten.",
+  "06ea173ad421f6d6": [["device"], " von ", ["computer"], " trennen?"],
   "06f2a471c549be90": "Diese Terminal-Route braucht einen aktiven Thread und Arbeitsbereich.",
   "06f372b474ad4cc7": "Umgebung offline",
   "07002b88ac8fb6b8": "Smaragd",
@@ -2275,7 +2276,6 @@
   ],
   "259ecde6f0782070": "Issues sortieren",
   "25aabb11cf5057a7": "Tests",
-  "25ac3bfd75b701a9": ["Neues Gerät bei ", ["environment"], " angemeldet"],
   "25acf871e04fd9e1": ["Wird nach ", ["machine"], " verschoben, sobald diese Runde endet"],
   "25be85fa8c5786bf": [
     "Verbindung zu ",
@@ -3059,6 +3059,7 @@
   ],
   "327e948a1d2432a7": "Keine passenden Reviewer",
   "3282ec1a1be28f04": "Live-Update-Einstellungen",
+  "3285a72e3c54dfb1": "Unbekanntes Gerät",
   "3286abe604774ebb": "Wartet auf eine Antwort im ursprünglichen Thread",
   "328b1e587f408f21": [
     [
@@ -4304,6 +4305,7 @@
   "45b5af3a3b1f25a6": "Neue Änderungen seit diesem Leitfaden",
   "45befddbe5a8053c": "Link konnte nicht geöffnet werden",
   "45c215da3febd92d": "Nebenchat löschen",
+  "45ce8d39d12f8d96": "Das ist mein Gerät",
   "45dd827cfc1c409c": "Benutzerdefiniert zurückstellen",
   "45ec8af7ad5160ba": "Transkriptionsmodelle konnten nicht geladen werden",
   "45f445ad6b4eba23": "Tabellenname",
@@ -8426,12 +8428,6 @@
   "89a13c7190850571": "Alle Repositorys",
   "89afd6fd3f7e1da0": ["Der Tunnel von ", ["host"], " hat die Verbindung abgelehnt"],
   "89c5ab924f851b78": "Checkout entfernen",
-  "89c8d21786e13af4": [
-    ["device"],
-    " hat sich über ",
-    ["product"],
-    " verbunden. Warst du das nicht, entferne es in Bottega auf jedem Computer unter Einstellungen → Zugriff."
-  ],
   "89d828d37f0323e9": "Diese Erweiterung enthält zu viele Farbdesigns für einen sicheren Import.",
   "89dca2d0c13ec76a": [
     [
@@ -9407,6 +9403,7 @@
       }
     ]
   ],
+  "96dc28272eccf6df": "Geräte anzeigen",
   "96e261ec462ae465": "Abgeschlossen",
   "96e36e0333af5535": "Erledigte Threads",
   "96e3b0357ff09b65": ["Gib stattdessen ", ["command"], " ein."],
@@ -9629,6 +9626,7 @@
   "993aae06fd910ae5": "Wähle ein Projekt für das geteilte Bild",
   "993cd6be4bbfd191": [["server"], "-App"],
   "9946a789f4484f21": "Account connection is unavailable in this build.",
+  "994959e68b495bf9": "Das Gerät konnte nicht getrennt werden. Versuche es erneut.",
   "99509346327b9ec1": "Zurück",
   "9950fe1527269349": "Umgebung nicht hinzugefügt",
   "995c7e349939f9f2": [
@@ -10886,12 +10884,6 @@
   "acd1a8e32393a144": "Versucht, das Schreiben von Review-Leitfäden zu starten",
   "acd51e3666266cfb": "Modell wählen",
   "acd9d456848ed87b": "Dieser Build ist nicht mit Bottega-Konten verbunden.",
-  "acf690d1d293305c": [
-    ["device"],
-    " hat sich über ",
-    ["product"],
-    " verbunden. Warst du das nicht, entferne es in Bottega auf diesem Computer unter Einstellungen → Zugriff."
-  ],
   "ad023fae4ab1cca4": "Schnell",
   "ad03131bb7d27eb4": "Beschreibung einklappen",
   "ad0ab5d36745a22b": [
@@ -11093,19 +11085,6 @@
   "afe23b12c7029da3": "Ausführungen setzen eine Unterhaltung fort. Die erste Ausführung startet den Thread. Beim Löschen des Threads wird auch diese Aufgabe gelöscht.",
   "afe99176d9110617": "Ab dieser Antwort forken",
   "aff155d2426f4a2d": ["Den ", ["provider"], "-Schlüssel von ", ["environment"], " entfernen?"],
-  "aff69b9a02c16492": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " Gerät hat"],
-        "other": [["count"], " Geräte haben"]
-      }
-    ],
-    " sich über ",
-    ["product"],
-    " verbunden. Warst du das nicht, entferne sie in Bottega auf diesem Computer unter Einstellungen → Zugriff."
-  ],
   "aff931ed5de6d89b": ["Landet in ", ["path"]],
   "b00acc791a8e0a29": "Über dem Tempo",
   "b0207a2c1cec365b": [
@@ -11634,10 +11613,12 @@
     ["target"],
     " verschoben."
   ],
+  "b83389f4d390e4cc": "Das Gerät konnte nicht bestätigt werden. Versuche es erneut.",
   "b8373e73100736e0": "Früheres Briefing",
   "b8434f1fce7a0d70": "Als ungelöst markieren",
   "b85b2b5b53c9a874": "Eine andere Umgebung hat geantwortet",
   "b85f92fbcebef3f9": "Anbieter werden gescannt…",
+  "b867b12e2d1956d4": "Geräteanmeldungen",
   "b86da1b8a58e5239": "Aktiviere dies, um Aufgaben zu delegieren und Chats zu verschieben.",
   "b86eb469cfb03009": [
     [
@@ -12443,6 +12424,7 @@
   "c5f3c59f030f5efb": "Der Thread-Titel konnte nicht neu generiert werden.",
   "c601a451642efad7": ["Agent ", ["label"], " wird gestoppt"],
   "c60676440f8e2566": "Möglicherweise wurde er dort gelöscht.",
+  "c6073241d3f29c10": ["Neues Gerät bei ", ["computer"], " angemeldet"],
   "c61cc5c2f6e0f609": [
     "Phase ",
     ["title"],
@@ -13944,19 +13926,6 @@
   "dd12e4956281f080": "Pull Request verknüpfen",
   "dd198a3086d4d527": "Headsets und USB-Mikrofone, die hier nicht aufgeführt sind",
   "dd1b83ddc99d5efb": "Herz",
-  "dd1f125d25717e73": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " Gerät hat"],
-        "other": [["count"], " Geräte haben"]
-      }
-    ],
-    " sich über ",
-    ["product"],
-    " verbunden. Warst du das nicht, entferne sie in Bottega auf jedem Computer unter Einstellungen → Zugriff."
-  ],
   "dd2d80a21f7be086": [["provider"], " zum Diktieren verwenden?"],
   "dd33308df222b2dc": "Dein Testzeitraum endet in 2 Tagen.",
   "dd38bbcbd86d51eb": "Issues konnten nicht geladen werden",
@@ -14956,18 +14925,6 @@
   "eae93c2aa83c3bd6": "diktieren",
   "eaea9892f463184a": "Genehmigung",
   "eaf3beb8101eccd9": "Nichts ausgewählt",
-  "eafabd7f251f7a5b": [
-    "Neues Gerät bei ",
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " Umgebung"],
-        "other": [["count"], " Umgebungen"]
-      }
-    ],
-    " angemeldet"
-  ],
   "eb063890f20c2cbb": "Katalog",
   "eb14f029220a1981": "Fehler schließen",
   "eb15d1de4b3d5b39": "Deine Kontositzung auf diesem Computer darf keine Agenten-Delegierung einrichten. Melde dich unter Einstellungen → Connect erneut an und versuche es noch einmal.",
@@ -15134,6 +15091,7 @@
   "edb9a18f0af4a5f9": "Pull Requests",
   "edbf20fd9c940163": "Filter zurücksetzen",
   "edc61db5a86061b3": "Automatisch komprimieren nach",
+  "edce71466fb7d6f9": [["device"], " hat sich zum ersten Mal mit ", ["computer"], " verbunden"],
   "ede7243a4d410419": "Noch keine nicht angesehenen Dateien geladen",
   "edfb4e1dda239c75": [
     "Diese Sitzung kann die Anbieter von ",

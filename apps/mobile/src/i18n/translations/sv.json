@@ -420,6 +420,7 @@
   "06e095c8cf5adbd3": "Uppgift körs",
   "06e3ce911dc8cc02": "Modellen är avstängd för det här projektet",
   "06e55e9e27679d55": "Dina andra granskningskommentarer behålls.",
+  "06ea173ad421f6d6": ["Koppla från ", ["device"], " från ", ["computer"], "?"],
   "06f2a471c549be90": "Den här terminalvägen kräver en aktiv tråd och arbetsyta.",
   "06f372b474ad4cc7": "Miljön är offline",
   "07002b88ac8fb6b8": "Smaragd",
@@ -2252,7 +2253,6 @@
   "259babef16b1483a": ["Flyttar projektet till ", ["target"], ". Redigering är tillfälligt låst."],
   "259ecde6f0782070": "Sortera ärenden",
   "25aabb11cf5057a7": "Tester",
-  "25ac3bfd75b701a9": ["Ny enhet inloggad på ", ["environment"]],
   "25acf871e04fd9e1": ["Flyttas till ", ["machine"], " när den här omgången är klar"],
   "25be85fa8c5786bf": [
     "Kan inte ansluta till ",
@@ -3039,6 +3039,7 @@
   ],
   "327e948a1d2432a7": "Inga matchande granskare",
   "3282ec1a1be28f04": "Inställningar för liveuppdateringar",
+  "3285a72e3c54dfb1": "Okänd enhet",
   "3286abe604774ebb": "Väntar på svar i den ursprungliga tråden",
   "328b1e587f408f21": [
     [
@@ -4235,6 +4236,7 @@
   "45b5af3a3b1f25a6": "Nya ändringar sedan den här guiden",
   "45befddbe5a8053c": "Kunde inte öppna länken",
   "45c215da3febd92d": "Ta bort sidochatt",
+  "45ce8d39d12f8d96": "Det är min enhet",
   "45dd827cfc1c409c": "Anpassad snooze",
   "45ec8af7ad5160ba": "Det gick inte att läsa in transkriberingsmodeller",
   "45f445ad6b4eba23": "Tabellnamn",
@@ -8342,12 +8344,6 @@
   "89a13c7190850571": "Alla repon",
   "89afd6fd3f7e1da0": ["Tunneln för ", ["host"], " nekade anslutningen"],
   "89c5ab924f851b78": "Ta bort utcheckning",
-  "89c8d21786e13af4": [
-    ["device"],
-    " anslöt via ",
-    ["product"],
-    ". Om det inte var du, ta bort den under Inställningar → Åtkomst i Bottega på varje dator."
-  ],
   "89d828d37f0323e9": "Tillägget innehåller för många färgteman för att importeras säkert.",
   "89dca2d0c13ec76a": [
     [
@@ -9322,6 +9318,7 @@
       }
     ]
   ],
+  "96dc28272eccf6df": "Visa enheter",
   "96e261ec462ae465": "Klar",
   "96e36e0333af5535": "Klara trådar",
   "96e3b0357ff09b65": ["Skriv ", ["command"], " i stället."],
@@ -9548,6 +9545,7 @@
   "993aae06fd910ae5": "Välj ett projekt för bilden du delade",
   "993cd6be4bbfd191": ["Appen ", ["server"]],
   "9946a789f4484f21": "Account connection is unavailable in this build.",
+  "994959e68b495bf9": "Det gick inte att koppla från enheten. Försök igen.",
   "99509346327b9ec1": "Bakåt",
   "9950fe1527269349": "Miljön är inte tillagd",
   "995c7e349939f9f2": [
@@ -10795,12 +10793,6 @@
   "acd1a8e32393a144": "Försökte börja skriva granskningsguider",
   "acd51e3666266cfb": "Välj modell",
   "acd9d456848ed87b": "Den här versionen är inte kopplad till Bottega-konton.",
-  "acf690d1d293305c": [
-    ["device"],
-    " anslöt via ",
-    ["product"],
-    ". Om det inte var du, ta bort den under Inställningar → Åtkomst i Bottega på den datorn."
-  ],
   "ad023fae4ab1cca4": "Snabb",
   "ad03131bb7d27eb4": "Fäll ihop beskrivningen",
   "ad0ab5d36745a22b": [["name"], ": installerad ", ["installed"], "; krävs ", ["required"], "."],
@@ -10992,19 +10984,6 @@
   "afe23b12c7029da3": "Körningar fortsätter en konversation. Den första körningen startar tråden. Om den tas bort tas även den här uppgiften bort.",
   "afe99176d9110617": "Forka från det här svaret",
   "aff155d2426f4a2d": ["Ta bort ", ["provider"], "-nyckeln från ", ["environment"], "?"],
-  "aff69b9a02c16492": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " enhet"],
-        "other": [["count"], " enheter"]
-      }
-    ],
-    " anslöt via ",
-    ["product"],
-    ". Om det inte var du, ta bort dem under Inställningar → Åtkomst i Bottega på den datorn."
-  ],
   "aff931ed5de6d89b": ["Hamnar i ", ["path"]],
   "b00acc791a8e0a29": "Före takten",
   "b0207a2c1cec365b": [
@@ -11532,10 +11511,12 @@
     ["target"],
     "."
   ],
+  "b83389f4d390e4cc": "Det gick inte att bekräfta enheten. Försök igen.",
   "b8373e73100736e0": "Tidigare sammanfattning",
   "b8434f1fce7a0d70": "Markera som olöst",
   "b85b2b5b53c9a874": "En annan miljö svarade",
   "b85f92fbcebef3f9": "Skannar leverantörer…",
+  "b867b12e2d1956d4": "Enhetsinloggningar",
   "b86da1b8a58e5239": "Slå på för att delegera uppgifter och flytta chattar.",
   "b86eb469cfb03009": [
     [
@@ -12331,6 +12312,7 @@
   "c5f3c59f030f5efb": "Trådtiteln kunde inte genereras om.",
   "c601a451642efad7": ["Stoppar agenten ", ["label"]],
   "c60676440f8e2566": "Den kan ha raderats där.",
+  "c6073241d3f29c10": ["En ny enhet loggade in på ", ["computer"]],
   "c61cc5c2f6e0f609": [
     "Fasen ",
     ["title"],
@@ -13797,19 +13779,6 @@
   "dd12e4956281f080": "Länka en pull request",
   "dd198a3086d4d527": "Headset och USB-mikrofoner som inte listas här",
   "dd1b83ddc99d5efb": "Hjärta",
-  "dd1f125d25717e73": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " enhet"],
-        "other": [["count"], " enheter"]
-      }
-    ],
-    " anslöt via ",
-    ["product"],
-    ". Om det inte var du, ta bort dem under Inställningar → Åtkomst i Bottega på varje dator."
-  ],
   "dd2d80a21f7be086": ["Använda ", ["provider"], " för diktering?"],
   "dd33308df222b2dc": "Din provperiod slutar om 2 dagar.",
   "dd38bbcbd86d51eb": "Kunde inte läsa in ärenden",
@@ -14793,17 +14762,6 @@
   "eae93c2aa83c3bd6": "diktering",
   "eaea9892f463184a": "Godkännande",
   "eaf3beb8101eccd9": "Inget valt",
-  "eafabd7f251f7a5b": [
-    "Ny enhet inloggad på ",
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " miljö"],
-        "other": [["count"], " miljöer"]
-      }
-    ]
-  ],
   "eb063890f20c2cbb": "Katalog",
   "eb14f029220a1981": "Stäng fel",
   "eb15d1de4b3d5b39": "Din kontosession på den datorn kan inte konfigurera agentdelegering. Logga in igen i Inställningar → Connect och försök igen.",
@@ -14966,6 +14924,7 @@
   "edb9a18f0af4a5f9": "Pull requests",
   "edbf20fd9c940163": "Rensa filter",
   "edc61db5a86061b3": "Komprimera automatiskt efter",
+  "edce71466fb7d6f9": [["device"], " anslöt till ", ["computer"], " för första gången"],
   "ede7243a4d410419": "Inga ovisade filer har lästs in än",
   "edfb4e1dda239c75": [
     "Den här sessionen kan visa leverantörerna för ",

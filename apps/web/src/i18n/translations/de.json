@@ -699,6 +699,7 @@
   "06d87201cb53cc1f": "Live-Prozessbaum",
   "06dea1c0b1c820eb": "Subagenten im Panel öffnen",
   "06e22c4e59d9e3e0": "wartet auf deine Freigabe",
+  "06ea173ad421f6d6": [["device"], " von ", ["computer"], " trennen?"],
   "06eaa31e4413f4f0": "Übergeordneten Thread öffnen",
   "06ec0d8964fa64d8": [["name"], ": ", ["remaining"], " % übrig"],
   "06fc34ffaa476b64": "benachrichtigung ton hinweis abschluss eingabe genehmigung desktop",
@@ -4749,12 +4750,6 @@
   "2e694fc04d46f45a": "Open VSX hat eine unlesbare Antwort zurückgegeben.",
   "2e6b284aee404f34": "Die Schriftart ist nicht verfügbar.",
   "2e6c772c4d4be938": "Update verfügbar und bereit zum Download",
-  "2e884d1919abbaa9": [
-    ["device"],
-    " hat sich über ",
-    ["product"],
-    " verbunden. Warst du das nicht? Prüfe es."
-  ],
   "2e8d6bb7d3ab294e": [["provider"], " auswählen"],
   "2e9a6585b67178ab": [["label"], ": ", ["remaining"], " % übrig"],
   "2e9de42733e21903": "Bottega wird neu gestartet…",
@@ -7495,6 +7490,7 @@
   ],
   "45c215da3febd92d": "Nebenchat löschen",
   "45c58c290029a7fc": "Standard",
+  "45ce8d39d12f8d96": "Das ist mein Gerät",
   "45d2bd7dfbb9f73a": "Basisverzeichnis für neue Projekte auf Standard zurücksetzen",
   "45d45404e4070e59": "Ausschalten",
   "45d907abe3f0b2b6": "Simlock-Host nicht überall entfernt",
@@ -8410,7 +8406,6 @@
   "4e039697e2ab9f67": "Projekt für ACP-Anbieter",
   "4e15e440ba9dc3f5": "Repositorys",
   "4e1b110c75783939": "Überschreibung entfernen",
-  "4e1e3ca19a39d805": ["Neues Gerät bei ", ["environmentLabel"], " angemeldet"],
   "4e224d52b9ff3685": "Arbeitsbereich",
   "4e2581faaf504db5": "Relay-Status wird geprüft",
   "4e26e0d278fcd5e6": [
@@ -15625,19 +15620,6 @@
   "90c04a12582f36c6": ["Zum Fortfahren auf ", ["host"], " anmelden"],
   "90c3a382ecefa0ce": "Keine passenden Befehle, Projekte oder Threads.",
   "90c8a3431ca24c6e": "Dieses benutzerdefinierte Modell ist bereits gespeichert.",
-  "90cc5d5cf1ea1132": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " Gerät hat"],
-        "other": [["count"], " Geräte haben"]
-      }
-    ],
-    " sich über ",
-    ["product"],
-    " verbunden. Warst du das nicht? Prüfe sie."
-  ],
   "90cfa0899a805155": "z. B. Release-Checkliste",
   "90d5841d810ade3e": "Nichts mit diesen Filtern",
   "90d68748a9887ccb": "Zweizeilige Ordnerzeilen auf Standard zurücksetzen",
@@ -16220,6 +16202,7 @@
   "96abb2b9f5588524": "Dateien schreiben",
   "96c3e86b433a1516": "Zeichnen",
   "96dbbbeda9fe9308": "Terminal",
+  "96dc28272eccf6df": "Geräte anzeigen",
   "96e0b0d8c9ffbc58": "Anmeldung wird vorbereitet.",
   "96e261ec462ae465": "Abgeschlossen",
   "96e36e0333af5535": "Erledigte Threads",
@@ -16452,6 +16435,7 @@
   "99388fe8ee69ad5c": "Änderungen in einem Pull Request prüfen.",
   "993cd6be4bbfd191": [["server"], "-App"],
   "993dcd04611f9571": "Sicher speichern",
+  "994959e68b495bf9": "Das Gerät konnte nicht getrennt werden. Versuche es erneut.",
   "994ab7ae7bbd56f2": "Unterbrich die aktuelle Runde, bevor du Checkpoints zurücksetzt.",
   "995c7e349939f9f2": [
     [
@@ -19869,6 +19853,7 @@
     ["target"],
     " verschoben."
   ],
+  "b83389f4d390e4cc": "Das Gerät konnte nicht bestätigt werden. Versuche es erneut.",
   "b834492b2dc4da77": "Review verworfen",
   "b835f7da13ad1e10": ["Warte auf das Ende dieser Antwort vor dem Verschieben nach ", ["target"]],
   "b8366d1d16d38d54": [
@@ -19898,6 +19883,7 @@
   ],
   "b85b2b5b53c9a874": "Eine andere Umgebung hat geantwortet",
   "b85ba380508d8652": [["model"], " erkennt die Sprache automatisch."],
+  "b867b12e2d1956d4": "Geräteanmeldungen",
   "b8699141a765d996": "Ausgeblendete Folie",
   "b86e4d5a4bc96353": "Nächste Zeilen",
   "b86eb469cfb03009": [
@@ -21336,6 +21322,7 @@
   "c5fe746ec731243f": "barrierefreiheit a11y screenreader nvda jaws voiceover orca sprachausgabe ansagen vorlesen nachrichten aktivität schritte",
   "c604e6989b8bf55c": ["Auch jeden Rechner zurück mit ", ["source"], " verknüpfen"],
   "c60676440f8e2566": "Möglicherweise wurde er dort gelöscht.",
+  "c6073241d3f29c10": ["Neues Gerät bei ", ["computer"], " angemeldet"],
   "c60e1bdea6022614": "Dieser Commit ist nicht im Arbeitsbereich des Threads",
   "c611aaf7a35f915f": "Bottega startet das lokale Backend ohne Tailscale Serve neu.",
   "c61bdc1f3eb83ae6": "Verbundene Geräte",
@@ -25359,18 +25346,6 @@
       }
     ]
   ],
-  "eafabd7f251f7a5b": [
-    "Neues Gerät bei ",
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " Umgebung"],
-        "other": [["count"], " Umgebungen"]
-      }
-    ],
-    " angemeldet"
-  ],
   "eafd7a8385a152ce": "Läuft im Checkout oder Worktree jedes Projekts, optional mit Tastenkürzel.",
   "eb06160a98c4dd18": [
     "Arbeitet seit ",
@@ -25680,6 +25655,7 @@
   "edc383735f7efaa6": "Planaktionen",
   "edc549cc4889ea3a": "Seitenverhältnis des Viewports entsperren",
   "edc61db5a86061b3": "Automatisch komprimieren nach",
+  "edce71466fb7d6f9": [["device"], " hat sich zum ersten Mal mit ", ["computer"], " verbunden"],
   "edd2ca03885c8c63": "Der Pfad ist ein Verzeichnis oder eine Spezialdatei, keine normale Datei.",
   "edd5611a96a67013": "Verworfen",
   "edd595dc3d8f92ce": "That code did not work. Check it and try again.",

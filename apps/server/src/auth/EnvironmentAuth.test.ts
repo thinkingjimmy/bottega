@@ -199,12 +199,17 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
           expect(retried.credential).toBe(requested.credential);
 
           expect(yield* serverAuth.approveConnectDevice(request!.id)).toBe(true);
+          // bottega: Only this particular request was approved, even if the policy changes later.
+          const approvedEvent = (yield* serverAuth.listConnectDevices())[0]?.notice;
+          expect(approvedEvent?.approved).toBe(true);
           // A stale prompt on another client must not report denying an approved device.
           expect(yield* serverAuth.revokePairingLink(request!.id)).toBe(false);
           expect(
             (yield* serverAuth.listPairingLinks()).some((link) => link.connectDeviceRequest),
           ).toBe(false);
           yield* exchange(requested.credential);
+          // bottega: Token exchange must not generate a second login event for this grant.
+          expect((yield* serverAuth.listConnectDevices())[0]?.notice).toEqual(approvedEvent);
           expect(
             (yield* serverAuth.listConnectDevices()).map((device) => device.proofKeyThumbprint),
           ).toEqual([deviceKey]);

@@ -692,6 +692,7 @@
   "06d87201cb53cc1f": "Árbol de procesos activos",
   "06dea1c0b1c820eb": "Abrir subagentes en el panel",
   "06e22c4e59d9e3e0": "espera tu aprobación",
+  "06ea173ad421f6d6": ["¿Desconectar ", ["device"], " de ", ["computer"], "?"],
   "06eaa31e4413f4f0": "Abrir el hilo principal",
   "06ec0d8964fa64d8": [["name"], ": queda un ", ["remaining"], "%"],
   "06fc34ffaa476b64": "notificación sonido alerta finalización respuesta aprobación escritorio",
@@ -4734,12 +4735,6 @@
   "2e694fc04d46f45a": "Open VSX devolvió una respuesta ilegible.",
   "2e6b284aee404f34": "La fuente no está disponible.",
   "2e6c772c4d4be938": "Actualización disponible lista para descargar",
-  "2e884d1919abbaa9": [
-    ["device"],
-    " se conectó a través de ",
-    ["product"],
-    ". ¿No fuiste tú? Revísalo."
-  ],
   "2e8d6bb7d3ab294e": ["Seleccionar ", ["provider"]],
   "2e9a6585b67178ab": [["label"], ": queda un ", ["remaining"], "%"],
   "2e9de42733e21903": "Reiniciando Bottega…",
@@ -7463,6 +7458,7 @@
   ],
   "45c215da3febd92d": "Eliminar chat lateral",
   "45c58c290029a7fc": "Predeterminado",
+  "45ce8d39d12f8d96": "Es mi dispositivo",
   "45d2bd7dfbb9f73a": "Restablecer el directorio base para añadir proyectos al valor predeterminado",
   "45d45404e4070e59": "Apagar",
   "45d907abe3f0b2b6": "El host de Simlock no se quitó de todos los entornos",
@@ -8373,7 +8369,6 @@
   "4e039697e2ab9f67": "Proyecto para los proveedores ACP",
   "4e15e440ba9dc3f5": "Repositorios",
   "4e1b110c75783939": "Quitar anulación",
-  "4e1e3ca19a39d805": ["Nuevo dispositivo conectado a ", ["environmentLabel"]],
   "4e224d52b9ff3685": "Espacio de trabajo",
   "4e2581faaf504db5": "Comprobando el estado del relay",
   "4e26e0d278fcd5e6": ["Espera a que termine o detenla antes de mover \"", ["project"], "\"."],
@@ -15589,19 +15584,6 @@
   "90c04a12582f36c6": ["Inicia sesión para continuar en ", ["host"]],
   "90c3a382ecefa0ce": "No hay comandos, proyectos ni hilos que coincidan.",
   "90c8a3431ca24c6e": "Ese modelo personalizado ya está guardado.",
-  "90cc5d5cf1ea1132": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " dispositivo se conectó"],
-        "other": [["count"], " dispositivos se conectaron"]
-      }
-    ],
-    " a través de ",
-    ["product"],
-    ". ¿No fuiste tú? Revísalos."
-  ],
   "90cfa0899a805155": "p. ej., Lista de lanzamiento",
   "90d5841d810ade3e": "No hay nada con estos filtros",
   "90d68748a9887ccb": "Restablecer filas de carpeta en dos líneas al valor predeterminado",
@@ -16176,6 +16158,7 @@
   "96abb2b9f5588524": "Escribir archivos",
   "96c3e86b433a1516": "Dibujar",
   "96dbbbeda9fe9308": "Terminal",
+  "96dc28272eccf6df": "Ver dispositivos",
   "96e0b0d8c9ffbc58": "Preparando el inicio de sesión.",
   "96e261ec462ae465": "Finalizada",
   "96e36e0333af5535": "Hilos resueltos",
@@ -16410,6 +16393,7 @@
   "99388fe8ee69ad5c": "Revisa los cambios de una solicitud de cambios.",
   "993cd6be4bbfd191": ["App ", ["server"]],
   "993dcd04611f9571": "Guardar de forma segura",
+  "994959e68b495bf9": "No se pudo desconectar este dispositivo. Inténtalo de nuevo.",
   "994ab7ae7bbd56f2": "Interrumpe el turno actual antes de revertir puntos de control.",
   "995c7e349939f9f2": [
     [
@@ -19813,6 +19797,7 @@
     ["target"],
     "."
   ],
+  "b83389f4d390e4cc": "No se pudo confirmar este dispositivo. Inténtalo de nuevo.",
   "b834492b2dc4da77": "Revisión descartada",
   "b835f7da13ad1e10": ["Esperando a que termine esta respuesta para mover a ", ["target"]],
   "b8366d1d16d38d54": [
@@ -19841,6 +19826,7 @@
   ],
   "b85b2b5b53c9a874": "Respondió otro entorno",
   "b85ba380508d8652": [["model"], " detecta el idioma automáticamente."],
+  "b867b12e2d1956d4": "Inicios de sesión de dispositivos",
   "b8699141a765d996": "Diapositiva oculta",
   "b86e4d5a4bc96353": "Filas siguientes",
   "b86eb469cfb03009": [
@@ -21270,6 +21256,7 @@
   "c5fe746ec731243f": "accesibilidad a11y lector de pantalla nvda jaws voiceover orca narrador voz anunciar leer en voz alta mensajes actividad pasos",
   "c604e6989b8bf55c": ["Vincular también cada máquina de vuelta a ", ["source"]],
   "c60676440f8e2566": "Puede que se haya eliminado allí.",
+  "c6073241d3f29c10": ["Un dispositivo nuevo inició sesión en ", ["computer"]],
   "c60e1bdea6022614": "Este commit no está en el espacio de trabajo del hilo",
   "c611aaf7a35f915f": "Bottega reiniciará el backend local sin Tailscale Serve.",
   "c61bdc1f3eb83ae6": "Dispositivos conectados",
@@ -25275,17 +25262,6 @@
       }
     ]
   ],
-  "eafabd7f251f7a5b": [
-    "Nuevo dispositivo conectado a ",
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " entorno"],
-        "other": [["count"], " entornos"]
-      }
-    ]
-  ],
   "eafd7a8385a152ce": "Se ejecuta en el checkout o el worktree de cada proyecto, con un atajo opcional.",
   "eb06160a98c4dd18": [
     "Trabajando durante ",
@@ -25611,6 +25587,7 @@
   "edc383735f7efaa6": "Acciones del plan",
   "edc549cc4889ea3a": "Desbloquear la relación de aspecto del viewport",
   "edc61db5a86061b3": "Compactar automáticamente tras",
+  "edce71466fb7d6f9": [["device"], " se conectó por primera vez a ", ["computer"]],
   "edd2ca03885c8c63": "La ruta es un directorio o un archivo especial, no un archivo normal.",
   "edd5611a96a67013": "Descartada",
   "edd595dc3d8f92ce": "That code did not work. Check it and try again.",

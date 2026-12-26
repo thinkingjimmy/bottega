@@ -48,6 +48,52 @@ const layerPairingGrantStore = (
   );
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("PairingGrantStore.layer", (it) => {
+  // bottega: Reading one login must never hide a later grant, even in the same millisecond.
+  it.effect(
+    "keeps one notice across address changes but replaces it on sign-in and revocation",
+    () =>
+      Effect.gen(function* () {
+        const store = yield* PairingGrantStore.PairingGrantStore;
+        const identity = { userId: "owner", signInId: "a".repeat(32) };
+        const key = "k".repeat(43);
+        const trust = (ipAddress: string, login = identity) =>
+          store.trustConnectDevice(
+            key,
+            { deviceType: "mobile", ipAddress, signInId: login.signInId },
+            login,
+          );
+        const notice = () =>
+          store.listConnectDevices().pipe(Effect.map((devices) => devices[0]?.notice));
+        yield* trust("192.0.2.1");
+        const first = yield* notice();
+        expect(first).toMatchObject({ approved: false, verified: true });
+        yield* trust("192.0.2.2");
+        expect(yield* notice()).toEqual(first);
+        const next = { ...identity, signInId: "b".repeat(32) };
+        yield* trust("192.0.2.2", next);
+        const second = yield* notice();
+        expect(second?.eventId).not.toBe(first?.eventId);
+        yield* store.revokeConnectDevice(key);
+        yield* trust("192.0.2.2", next);
+        expect((yield* notice())?.eventId).not.toBe(second?.eventId);
+        expect((yield* notice())?.reauthorized).toBe(true);
+        const rotatedKey = "z".repeat(43);
+        yield* store.trustConnectDevice(
+          rotatedKey,
+          { deviceType: "mobile", signInId: next.signInId },
+          next,
+        );
+        const rotated = (yield* store.listConnectDevices()).find(
+          (d) => d.proofKeyThumbprint === rotatedKey,
+        );
+        expect(rotated?.notice).toMatchObject({
+          verified: true,
+          reauthorized: true,
+          approved: false,
+        });
+      }).pipe(Effect.provide(layerPairingGrantStore())),
+  );
+
   it.effect("accepts lowercase one-time tokens exactly once", () =>
     Effect.gen(function* () {
       const bootstrapCredentials = yield* PairingGrantStore.PairingGrantStore;

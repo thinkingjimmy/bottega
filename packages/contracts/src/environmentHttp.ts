@@ -33,6 +33,8 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 // bottega: Chat link previews read public page metadata over HTTP, and auth endpoints carry Connect refusal, sign-out, and peer-link revocation contracts.
 // The remote control turn-on endpoint carries its result, and the link state the remote control state.
 import {
+  ConnectNoticeRequest,
+  ConnectNoticeResult,
   AuthRevokePeerLinkSessionsInput,
   AuthRevokePeerLinkSessionsResult,
   AuthSignOutConnectDeviceInput,
@@ -890,6 +892,16 @@ class EnvironmentPullRequestsHttpApi extends HttpApiGroup.make("pullRequests").a
   }).middleware(EnvironmentAuthenticatedAuth),
 ) {}
 
+// bottega: Notice receipts never use a pairing or device approval endpoint.
+class EnvironmentDeviceNoticeHttpApi extends HttpApiGroup.make("deviceNotices").add(
+  HttpApiEndpoint.post("syncDeviceNotice", "/api/auth/connect-devices/notices", {
+    headers: OptionalBearerHeaders,
+    payload: ConnectNoticeRequest,
+    success: ConnectNoticeResult,
+    error: EnvironmentScopedOperationErrors,
+  }).middleware(EnvironmentAuthenticatedAuth),
+) {}
+
 // bottega: A cover travels over HTTP instead of the shared event WebSocket.
 class EnvironmentLinkPreviewHttpApi extends HttpApiGroup.make("linkPreview").add(
   HttpApiEndpoint.post("read", "/api/link-preview", {
@@ -1331,6 +1343,8 @@ class EnvironmentWebhooksHttpApi extends HttpApiGroup.make("webhooks")
 export class EnvironmentHttpApi extends HttpApi.make("environment")
   .add(EnvironmentMetadataHttpApi)
   .add(EnvironmentAuthHttpApi)
+  // bottega: Device security notices.
+  .add(EnvironmentDeviceNoticeHttpApi)
   .add(EnvironmentMcpOAuthHttpApi)
   .add(EnvironmentOrchestrationHttpApi)
   .add(EnvironmentPullRequestsHttpApi)

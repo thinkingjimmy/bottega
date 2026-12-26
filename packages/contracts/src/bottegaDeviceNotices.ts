@@ -8,6 +8,8 @@ import * as Schema from "effect/Schema";
 
 import { NonNegativeInt, TrimmedNonEmptyString } from "./baseSchemas.ts";
 
+export const CONNECT_NOTICE_LIFETIME_MS = 30 * 86_400_000;
+
 const OpaqueId = Schema.String.check(Schema.isPattern(/^[a-f0-9]{32}$/u));
 const DeviceKey = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_-]{43}$/u));
 

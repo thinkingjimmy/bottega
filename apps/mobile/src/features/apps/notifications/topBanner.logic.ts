@@ -36,7 +36,14 @@ export interface WorkspaceSyncBanner {
   readonly description: string;
 }
 
-export type TopNoticeKind = "undo" | "copy" | "git" | "connection" | "hostPressure" | "syncing";
+export type TopNoticeKind =
+  | "device"
+  | "undo"
+  | "copy"
+  | "git"
+  | "connection"
+  | "hostPressure"
+  | "syncing";
 
 export interface ActiveTopNotice {
   readonly id: string;
@@ -48,9 +55,10 @@ const TOP_NOTICE_PRIORITY: Record<TopNoticeKind, number> = {
   undo: 0,
   copy: 1,
   git: 2,
-  connection: 3,
-  hostPressure: 4,
-  syncing: 5,
+  device: 3,
+  connection: 4,
+  hostPressure: 5,
+  syncing: 6,
 };
 
 /**

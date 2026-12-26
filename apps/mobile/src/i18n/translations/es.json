@@ -418,6 +418,7 @@
   "06e095c8cf5adbd3": "Tarea en ejecución",
   "06e3ce911dc8cc02": "Modelo desactivado para este proyecto",
   "06e55e9e27679d55": "Se conservarán tus demás comentarios de revisión.",
+  "06ea173ad421f6d6": ["¿Desconectar ", ["device"], " de ", ["computer"], "?"],
   "06f2a471c549be90": "Esta ruta de terminal necesita un hilo y un espacio de trabajo activos.",
   "06f372b474ad4cc7": "Entorno sin conexión",
   "07002b88ac8fb6b8": "Esmeralda",
@@ -2263,7 +2264,6 @@
   ],
   "259ecde6f0782070": "Ordenar issues",
   "25aabb11cf5057a7": "Pruebas",
-  "25ac3bfd75b701a9": ["Nuevo dispositivo conectado a ", ["environment"]],
   "25acf871e04fd9e1": ["Se moverá a ", ["machine"], " cuando termine este turno"],
   "25be85fa8c5786bf": [
     "No se puede conectar a ",
@@ -3054,6 +3054,7 @@
   ],
   "327e948a1d2432a7": "No hay revisores coincidentes",
   "3282ec1a1be28f04": "Ajustes de actualizaciones en directo",
+  "3285a72e3c54dfb1": "Dispositivo desconocido",
   "3286abe604774ebb": "Esperando una respuesta en el hilo original",
   "328b1e587f408f21": [
     [
@@ -4267,6 +4268,7 @@
   "45b5af3a3b1f25a6": "Hay cambios nuevos desde esta guía",
   "45befddbe5a8053c": "No se pudo abrir el enlace",
   "45c215da3febd92d": "Eliminar chat lateral",
+  "45ce8d39d12f8d96": "Es mi dispositivo",
   "45dd827cfc1c409c": "Posponer personalizado",
   "45ec8af7ad5160ba": "No se pudieron cargar los modelos de transcripción",
   "45f445ad6b4eba23": "Nombre de la tabla",
@@ -8414,12 +8416,6 @@
   "89a13c7190850571": "Todos los repositorios",
   "89afd6fd3f7e1da0": ["El túnel de ", ["host"], " rechazó la conexión"],
   "89c5ab924f851b78": "Quitar checkout",
-  "89c8d21786e13af4": [
-    ["device"],
-    " se conectó a través de ",
-    ["product"],
-    ". Si no fuiste tú, quítalo en Ajustes → Acceso en Bottega en cada ordenador."
-  ],
   "89d828d37f0323e9": "Esa extensión contiene demasiados temas de color para importarlos de forma segura.",
   "89dca2d0c13ec76a": [
     [
@@ -9397,6 +9393,7 @@
       }
     ]
   ],
+  "96dc28272eccf6df": "Ver dispositivos",
   "96e261ec462ae465": "Finalizada",
   "96e36e0333af5535": "Hilos resueltos",
   "96e3b0357ff09b65": ["Escribe ", ["command"], " en su lugar."],
@@ -9623,6 +9620,7 @@
   "993aae06fd910ae5": "Elige un proyecto para la imagen que compartiste",
   "993cd6be4bbfd191": ["App ", ["server"]],
   "9946a789f4484f21": "Account connection is unavailable in this build.",
+  "994959e68b495bf9": "No se pudo desconectar este dispositivo. Inténtalo de nuevo.",
   "99509346327b9ec1": "Atrás",
   "9950fe1527269349": "Entorno no añadido",
   "995c7e349939f9f2": [
@@ -10887,12 +10885,6 @@
   "acd1a8e32393a144": "Intentó empezar a escribir guías de revisión",
   "acd51e3666266cfb": "Elegir modelo",
   "acd9d456848ed87b": "Esta compilación no está conectada a cuentas de Bottega.",
-  "acf690d1d293305c": [
-    ["device"],
-    " se conectó a través de ",
-    ["product"],
-    ". Si no fuiste tú, quítalo en Ajustes → Acceso en Bottega en ese ordenador."
-  ],
   "ad023fae4ab1cca4": "Rápida",
   "ad03131bb7d27eb4": "Contraer descripción",
   "ad0ab5d36745a22b": [["name"], ": instalada ", ["installed"], "; requerida ", ["required"], "."],
@@ -11078,19 +11070,6 @@
   "afe23b12c7029da3": "Las ejecuciones continúan una misma conversación. La primera ejecución inicia el hilo. Al eliminarlo también se elimina esta tarea.",
   "afe99176d9110617": "Bifurcar desde esta respuesta",
   "aff155d2426f4a2d": ["¿Quitar la clave de ", ["provider"], " de ", ["environment"], "?"],
-  "aff69b9a02c16492": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " dispositivo se conectó"],
-        "other": [["count"], " dispositivos se conectaron"]
-      }
-    ],
-    " a través de ",
-    ["product"],
-    ". Si no fuiste tú, quítalos en Ajustes → Acceso en Bottega en ese ordenador."
-  ],
   "aff931ed5de6d89b": ["Va en ", ["path"]],
   "b00acc791a8e0a29": "Por encima del ritmo",
   "b0207a2c1cec365b": [
@@ -11625,10 +11604,12 @@
     ]
   ],
   "b83356407a5257ca": ["Se eliminó «", ["name"], "». El contenido se movió a ", ["target"], "."],
+  "b83389f4d390e4cc": "No se pudo confirmar este dispositivo. Inténtalo de nuevo.",
   "b8373e73100736e0": "Resumen anterior",
   "b8434f1fce7a0d70": "Marcar como no resuelta",
   "b85b2b5b53c9a874": "Respondió otro entorno",
   "b85f92fbcebef3f9": "Escaneando proveedores…",
+  "b867b12e2d1956d4": "Inicios de sesión de dispositivos",
   "b86da1b8a58e5239": "Actívalo para delegar tareas y mover chats.",
   "b86eb469cfb03009": [
     [
@@ -12432,6 +12413,7 @@
   "c5f3c59f030f5efb": "No se pudo regenerar el título del hilo.",
   "c601a451642efad7": ["Deteniendo el agente ", ["label"]],
   "c60676440f8e2566": "Puede que se haya eliminado allí.",
+  "c6073241d3f29c10": ["Un dispositivo nuevo inició sesión en ", ["computer"]],
   "c61cc5c2f6e0f609": [
     "Fase ",
     ["title"],
@@ -13914,19 +13896,6 @@
   "dd12e4956281f080": "Vincular una pull request",
   "dd198a3086d4d527": "Auriculares y micrófonos USB que no aparecen aquí",
   "dd1b83ddc99d5efb": "Corazón",
-  "dd1f125d25717e73": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " dispositivo se conectó"],
-        "other": [["count"], " dispositivos se conectaron"]
-      }
-    ],
-    " a través de ",
-    ["product"],
-    ". Si no fuiste tú, quítalos en Ajustes → Acceso en Bottega en cada ordenador."
-  ],
   "dd2d80a21f7be086": ["¿Usar ", ["provider"], " para el dictado?"],
   "dd33308df222b2dc": "Tu prueba termina en 2 días.",
   "dd38bbcbd86d51eb": "No se pudieron cargar las issues",
@@ -14929,17 +14898,6 @@
   "eae93c2aa83c3bd6": "dictado",
   "eaea9892f463184a": "Aprobación",
   "eaf3beb8101eccd9": "Ninguna opción seleccionada",
-  "eafabd7f251f7a5b": [
-    "Nuevo dispositivo conectado a ",
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " entorno"],
-        "other": [["count"], " entornos"]
-      }
-    ]
-  ],
   "eb063890f20c2cbb": "Catálogo",
   "eb14f029220a1981": "Descartar error",
   "eb15d1de4b3d5b39": "Tu sesión de cuenta en esa computadora no puede configurar la delegación de agentes. Vuelve a iniciar sesión en Ajustes → Connect e inténtalo de nuevo.",
@@ -15106,6 +15064,7 @@
   "edb9a18f0af4a5f9": "Pull requests",
   "edbf20fd9c940163": "Limpiar filtros",
   "edc61db5a86061b3": "Compactar automáticamente tras",
+  "edce71466fb7d6f9": [["device"], " se conectó por primera vez a ", ["computer"]],
   "ede7243a4d410419": "Aún no se han cargado archivos sin ver",
   "edfb4e1dda239c75": [
     "Esta sesión puede ver los proveedores de ",

@@ -287,6 +287,8 @@ export class PairingGrantStore extends Context.Service<
       // bottega: Omit this for a mint without a verified login.
       identity?: ConnectNoticeIdentity,
     ) => Effect.Effect<void, BootstrapCredentialInternalError>;
+    // bottega: Wake access subscribers after a notice is read on another client.
+    readonly notifyDeviceNoticeChange: Effect.Effect<void>;
     readonly listConnectDevices: () => Effect.Effect<
       ReadonlyArray<AuthConnectDevice>,
       BootstrapCredentialInternalError
@@ -773,10 +775,11 @@ const make = Effect.gen(function* () {
 
   const trustConnectDevice: PairingGrantStore["Service"]["trustConnectDevice"] = Effect.fn(
     "PairingGrantStore.trustConnectDevice",
-  )(function* (proofKeyThumbprint, client) {
+    // bottega: Keep verified login identity separate from the client description.
+  )(function* (proofKeyThumbprint, client, identity) {
     const approvedAt = yield* DateTime.now;
     yield* connectDevices
-      .trust({ proofKeyThumbprint, client, approvedAt })
+      .trust({ proofKeyThumbprint, client, approvedAt, ...(identity ? { identity } : {}) })
       .pipe(Effect.mapError((cause) => new ConnectDevicesError({ operation: "trust", cause })));
     yield* emitConnectDevicesChanged;
   });
@@ -811,6 +814,8 @@ const make = Effect.gen(function* () {
           verificationCode: connectDeviceVerificationCode(row.proofKeyThumbprint),
           ...(row.client ? { client: row.client } : {}),
           approvedAt: row.approvedAt,
+          // bottega: The event survives an IP or route change.
+          ...(row.notice ? { notice: row.notice } : {}),
         })),
       ),
       Effect.mapError((cause) => new ConnectDevicesError({ operation: "list", cause })),
@@ -867,6 +872,8 @@ const make = Effect.gen(function* () {
     approveConnectRequest,
     isConnectDeviceTrusted,
     trustConnectDevice,
+    // bottega: A notice update uses the existing access snapshot.
+    notifyDeviceNoticeChange: emitConnectDevicesChanged,
     listConnectDevices,
     revokeConnectDevice,
     revokeConnectDevicesExcept,

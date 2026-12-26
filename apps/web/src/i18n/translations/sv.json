@@ -689,6 +689,7 @@
   "06d87201cb53cc1f": "Aktivt processträd",
   "06dea1c0b1c820eb": "Öppna subagenter i panelen",
   "06e22c4e59d9e3e0": "väntar på ditt godkännande",
+  "06ea173ad421f6d6": ["Koppla från ", ["device"], " från ", ["computer"], "?"],
   "06eaa31e4413f4f0": "Öppna överordnad tråd",
   "06ec0d8964fa64d8": [["name"], ": ", ["remaining"], " % kvar"],
   "06fc34ffaa476b64": "avisering ljud varning slutförd indata godkännande skrivbord",
@@ -4724,7 +4725,6 @@
   "2e694fc04d46f45a": "Open VSX returnerade ett oläsbart svar.",
   "2e6b284aee404f34": "Teckensnittet är inte tillgängligt.",
   "2e6c772c4d4be938": "En uppdatering är redo att laddas ned",
-  "2e884d1919abbaa9": [["device"], " anslöt via ", ["product"], ". Inte du? Granska den."],
   "2e8d6bb7d3ab294e": ["Välj ", ["provider"]],
   "2e9a6585b67178ab": [["label"], ": ", ["remaining"], " % kvar"],
   "2e9de42733e21903": "Startar om Bottega…",
@@ -7409,6 +7409,7 @@
   ],
   "45c215da3febd92d": "Ta bort sidochatt",
   "45c58c290029a7fc": "Standard",
+  "45ce8d39d12f8d96": "Det är min enhet",
   "45d2bd7dfbb9f73a": "Återställ baskatalog för nya projekt till standard",
   "45d45404e4070e59": "Stäng av",
   "45d907abe3f0b2b6": "Simlock-värden togs inte bort överallt",
@@ -8315,7 +8316,6 @@
   "4e039697e2ab9f67": "Projekt för ACP-leverantörer",
   "4e15e440ba9dc3f5": "Repon",
   "4e1b110c75783939": "Ta bort åsidosättning",
-  "4e1e3ca19a39d805": ["Ny enhet inloggad på ", ["environmentLabel"]],
   "4e224d52b9ff3685": "Arbetsyta",
   "4e2581faaf504db5": "Kontrollerar reläets status",
   "4e26e0d278fcd5e6": [
@@ -15469,19 +15469,6 @@
   "90c04a12582f36c6": ["Logga in för att fortsätta på ", ["host"]],
   "90c3a382ecefa0ce": "Inga matchande kommandon, projekt eller trådar.",
   "90c8a3431ca24c6e": "Den anpassade modellen är redan sparad.",
-  "90cc5d5cf1ea1132": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " enhet"],
-        "other": [["count"], " enheter"]
-      }
-    ],
-    " anslöt via ",
-    ["product"],
-    ". Inte du? Granska dem."
-  ],
   "90cfa0899a805155": "t.ex. Lanseringschecklista",
   "90d5841d810ade3e": "Inget med de här filtren",
   "90d68748a9887ccb": "Återställ tvåradiga mapprader till standard",
@@ -16058,6 +16045,7 @@
   "96abb2b9f5588524": "Skriva filer",
   "96c3e86b433a1516": "Rita",
   "96dbbbeda9fe9308": "Terminal",
+  "96dc28272eccf6df": "Visa enheter",
   "96e0b0d8c9ffbc58": "Förbereder inloggning.",
   "96e261ec462ae465": "Klar",
   "96e36e0333af5535": "Klara trådar",
@@ -16284,6 +16272,7 @@
   "99388fe8ee69ad5c": "Granska ändringarna i en pull request.",
   "993cd6be4bbfd191": ["Appen ", ["server"]],
   "993dcd04611f9571": "Spara säkert",
+  "994959e68b495bf9": "Det gick inte att koppla från enheten. Försök igen.",
   "994ab7ae7bbd56f2": "Avbryt den aktuella omgången innan du återställer kontrollpunkter.",
   "995c7e349939f9f2": [
     [
@@ -19661,6 +19650,7 @@
     ["target"],
     "."
   ],
+  "b83389f4d390e4cc": "Det gick inte att bekräfta enheten. Försök igen.",
   "b834492b2dc4da77": "Granskningen avfärdades",
   "b835f7da13ad1e10": ["Väntar på att detta svar ska avslutas före flytt till ", ["target"]],
   "b8366d1d16d38d54": [
@@ -19689,6 +19679,7 @@
   ],
   "b85b2b5b53c9a874": "En annan miljö svarade",
   "b85ba380508d8652": [["model"], " identifierar språket automatiskt."],
+  "b867b12e2d1956d4": "Enhetsinloggningar",
   "b8699141a765d996": "Dold bild",
   "b86e4d5a4bc96353": "Nästa rader",
   "b86eb469cfb03009": [
@@ -21109,6 +21100,7 @@
   "c5fe746ec731243f": "tillgänglighet a11y skärmläsare nvda jaws voiceover orca skärmläsaren tal meddela läs upp meddelanden aktivitet steg",
   "c604e6989b8bf55c": ["Länka även varje dator tillbaka till ", ["source"]],
   "c60676440f8e2566": "Den kan ha raderats där.",
+  "c6073241d3f29c10": ["En ny enhet loggade in på ", ["computer"]],
   "c60e1bdea6022614": "Den här commiten finns inte i trådens arbetsyta",
   "c611aaf7a35f915f": "Bottega startar om den lokala backenden utan Tailscale Serve.",
   "c61bdc1f3eb83ae6": "Anslutna enheter",
@@ -25114,17 +25106,6 @@
       }
     ]
   ],
-  "eafabd7f251f7a5b": [
-    "Ny enhet inloggad på ",
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " miljö"],
-        "other": [["count"], " miljöer"]
-      }
-    ]
-  ],
   "eafd7a8385a152ce": "Körs i varje projekts utcheckning eller worktree, med ett valfritt kortkommando.",
   "eb06160a98c4dd18": [
     "Har arbetat i ",
@@ -25444,6 +25425,7 @@
   "edc383735f7efaa6": "Planåtgärder",
   "edc549cc4889ea3a": "Lås upp visningsytans proportioner",
   "edc61db5a86061b3": "Komprimera automatiskt efter",
+  "edce71466fb7d6f9": [["device"], " anslöt till ", ["computer"], " för första gången"],
   "edd2ca03885c8c63": "Sökvägen är en katalog eller specialfil, inte en vanlig fil.",
   "edd5611a96a67013": "Avfärdad",
   "edd595dc3d8f92ce": "That code did not work. Check it and try again.",

@@ -423,6 +423,7 @@
   "06e095c8cf5adbd3": "Tarefa em execução",
   "06e3ce911dc8cc02": "Modelo desativado neste projeto",
   "06e55e9e27679d55": "Seus outros comentários de revisão serão mantidos.",
+  "06ea173ad421f6d6": ["Desconectar ", ["device"], " de ", ["computer"], "?"],
   "06f2a471c549be90": "Esta rota de terminal precisa de uma thread e um workspace ativos.",
   "06f372b474ad4cc7": "Ambiente offline",
   "07002b88ac8fb6b8": "Esmeralda",
@@ -2270,7 +2271,6 @@
   ],
   "259ecde6f0782070": "Ordenar issues",
   "25aabb11cf5057a7": "Testes",
-  "25ac3bfd75b701a9": ["Novo dispositivo conectado a ", ["environment"]],
   "25acf871e04fd9e1": ["Será movida para ", ["machine"], " quando este turno terminar"],
   "25be85fa8c5786bf": [
     "Não é possível conectar a ",
@@ -3061,6 +3061,7 @@
   ],
   "327e948a1d2432a7": "Nenhum revisor correspondente",
   "3282ec1a1be28f04": "Configurações de Live Updates",
+  "3285a72e3c54dfb1": "Dispositivo desconhecido",
   "3286abe604774ebb": "Aguardando uma resposta na thread original",
   "328b1e587f408f21": [
     [
@@ -4273,6 +4274,7 @@
   "45b5af3a3b1f25a6": "Novas alterações desde este guia",
   "45befddbe5a8053c": "Não foi possível abrir o link",
   "45c215da3febd92d": "Excluir chat paralelo",
+  "45ce8d39d12f8d96": "Este dispositivo é meu",
   "45dd827cfc1c409c": "Adiamento personalizado",
   "45ec8af7ad5160ba": "Não foi possível carregar os modelos de transcrição",
   "45f445ad6b4eba23": "Nome da tabela",
@@ -8392,12 +8394,6 @@
   "89a13c7190850571": "Todos os repositórios",
   "89afd6fd3f7e1da0": ["O túnel de ", ["host"], " recusou a conexão"],
   "89c5ab924f851b78": "Remover checkout",
-  "89c8d21786e13af4": [
-    ["device"],
-    " se conectou pelo ",
-    ["product"],
-    ". Se não foi você, remova-o em Configurações → Acesso no Bottega de cada computador."
-  ],
   "89d828d37f0323e9": "Essa extensão contém temas de cores demais para importar com segurança.",
   "89dca2d0c13ec76a": [
     [
@@ -9380,6 +9376,7 @@
       }
     ]
   ],
+  "96dc28272eccf6df": "Ver dispositivos",
   "96e261ec462ae465": "Concluída",
   "96e36e0333af5535": "Threads concluídas",
   "96e3b0357ff09b65": ["Digite ", ["command"], "."],
@@ -9606,6 +9603,7 @@
   "993aae06fd910ae5": "Escolha um projeto para a imagem que você compartilhou",
   "993cd6be4bbfd191": ["App ", ["server"]],
   "9946a789f4484f21": "Account connection is unavailable in this build.",
+  "994959e68b495bf9": "Não foi possível desconectar este dispositivo. Tente novamente.",
   "99509346327b9ec1": "Voltar",
   "9950fe1527269349": "Ambiente não adicionado",
   "995c7e349939f9f2": [
@@ -10871,12 +10869,6 @@
   "acd1a8e32393a144": "Tentou começar a escrever guias de revisão",
   "acd51e3666266cfb": "Escolher modelo",
   "acd9d456848ed87b": "Esta versão não está conectada a contas Bottega.",
-  "acf690d1d293305c": [
-    ["device"],
-    " se conectou pelo ",
-    ["product"],
-    ". Se não foi você, remova-o em Configurações → Acesso no Bottega desse computador."
-  ],
   "ad023fae4ab1cca4": "Rápido",
   "ad03131bb7d27eb4": "Recolher descrição",
   "ad0ab5d36745a22b": [["name"], ": instalada ", ["installed"], "; exigida ", ["required"], "."],
@@ -11056,19 +11048,6 @@
   "afe23b12c7029da3": "As execuções continuam uma única conversa. A primeira execução inicia a thread. Excluí-la também exclui esta tarefa.",
   "afe99176d9110617": "Criar fork a partir desta resposta",
   "aff155d2426f4a2d": ["Remover a chave do ", ["provider"], " de ", ["environment"], "?"],
-  "aff69b9a02c16492": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " dispositivo se conectou"],
-        "other": [["count"], " dispositivos se conectaram"]
-      }
-    ],
-    " pelo ",
-    ["product"],
-    ". Se não foi você, remova-os em Configurações → Acesso no Bottega desse computador."
-  ],
   "aff931ed5de6d89b": ["Vai para ", ["path"]],
   "b00acc791a8e0a29": "Acima do ritmo",
   "b0207a2c1cec365b": [
@@ -11605,10 +11584,12 @@
     ["target"],
     "."
   ],
+  "b83389f4d390e4cc": "Não foi possível confirmar este dispositivo. Tente novamente.",
   "b8373e73100736e0": "Briefing anterior",
   "b8434f1fce7a0d70": "Reabrir",
   "b85b2b5b53c9a874": "Outro ambiente respondeu",
   "b85f92fbcebef3f9": "Verificando provedores…",
+  "b867b12e2d1956d4": "Logins de dispositivos",
   "b86da1b8a58e5239": "Ative para delegar tarefas e mover conversas.",
   "b86eb469cfb03009": [
     [
@@ -12414,6 +12395,7 @@
   "c5f3c59f030f5efb": "Não foi possível regenerar o título da thread.",
   "c601a451642efad7": ["Parando o agente ", ["label"]],
   "c60676440f8e2566": "Talvez tenha sido excluída lá.",
+  "c6073241d3f29c10": ["Um novo dispositivo entrou em ", ["computer"]],
   "c61cc5c2f6e0f609": [
     "Fase ",
     ["title"],
@@ -13893,19 +13875,6 @@
   "dd12e4956281f080": "Vincular um pull request",
   "dd198a3086d4d527": "Headsets e microfones USB não listados aqui",
   "dd1b83ddc99d5efb": "Coração",
-  "dd1f125d25717e73": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " dispositivo se conectou"],
-        "other": [["count"], " dispositivos se conectaram"]
-      }
-    ],
-    " pelo ",
-    ["product"],
-    ". Se não foi você, remova-os em Configurações → Acesso no Bottega de cada computador."
-  ],
   "dd2d80a21f7be086": ["Usar o ", ["provider"], " para ditado?"],
   "dd33308df222b2dc": "Seu período de teste termina em 2 dias.",
   "dd38bbcbd86d51eb": "Não foi possível carregar as issues",
@@ -14903,17 +14872,6 @@
   "eae93c2aa83c3bd6": "ditado",
   "eaea9892f463184a": "Aprovação",
   "eaf3beb8101eccd9": "Nenhuma opção selecionada",
-  "eafabd7f251f7a5b": [
-    "Novo dispositivo conectado a ",
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " ambiente"],
-        "other": [["count"], " ambientes"]
-      }
-    ]
-  ],
   "eb063890f20c2cbb": "Catálogo",
   "eb14f029220a1981": "Dispensar erro",
   "eb15d1de4b3d5b39": "Sua sessão de conta nesse computador não pode configurar a delegação de agentes. Entre novamente em Ajustes → Connect e tente outra vez.",
@@ -15076,6 +15034,7 @@
   "edb9a18f0af4a5f9": "Pull Requests",
   "edbf20fd9c940163": "Limpar filtros",
   "edc61db5a86061b3": "Compactar automaticamente após",
+  "edce71466fb7d6f9": [["device"], " se conectou pela primeira vez a ", ["computer"]],
   "ede7243a4d410419": "Nenhum arquivo não visto carregado ainda",
   "edfb4e1dda239c75": [
     "Esta sessão pode ver os provedores de ",

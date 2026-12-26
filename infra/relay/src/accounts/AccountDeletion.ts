@@ -1,3 +1,5 @@
+// bottega: Notice deletion touches no revocation rows.
+import { deviceNotices } from "../bottega/schema.ts";
 import { RelayApi } from "@t3tools/contracts/relay";
 import { and, asc, eq, gt, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import * as Clock from "effect/Clock";
@@ -254,6 +256,8 @@ const make = Effect.gen(function* () {
           yield* db
             .delete(relayHostRequestAddresses)
             .where(eq(relayHostRequestAddresses.userId, userId));
+          // bottega: Forget the account’s event receipts and sign-in confirmations.
+          yield* db.delete(deviceNotices).where(eq(deviceNotices.userId, userId));
           yield* db.delete(relayLiveActivities).where(eq(relayLiveActivities.userId, userId));
           yield* db.delete(relayMobileDevices).where(eq(relayMobileDevices.userId, userId));
           yield* db.delete(relayDeliveryAttempts).where(eq(relayDeliveryAttempts.userId, userId));

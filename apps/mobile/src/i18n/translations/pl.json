@@ -431,6 +431,7 @@
   "06e095c8cf5adbd3": "Zadanie działa",
   "06e3ce911dc8cc02": "Model wyłączony dla tego projektu",
   "06e55e9e27679d55": "Twoje pozostałe komentarze przeglądu zostaną zachowane.",
+  "06ea173ad421f6d6": ["Odłączyć ", ["device"], " od ", ["computer"], "?"],
   "06f2a471c549be90": "Ta trasa terminala wymaga aktywnego wątku i obszaru roboczego.",
   "06f372b474ad4cc7": "Środowisko offline",
   "07002b88ac8fb6b8": "Szmaragdowy",
@@ -2343,7 +2344,6 @@
   ],
   "259ecde6f0782070": "Sortuj zgłoszenia",
   "25aabb11cf5057a7": "Testy",
-  "25ac3bfd75b701a9": ["Nowe urządzenie zalogowało się do ", ["environment"]],
   "25acf871e04fd9e1": ["Przeniesienie na ", ["machine"], " po zakończeniu tej tury"],
   "25be85fa8c5786bf": [
     "Nie można połączyć z ",
@@ -3171,6 +3171,7 @@
   ],
   "327e948a1d2432a7": "Brak pasujących recenzentów",
   "3282ec1a1be28f04": "Ustawienia aktualizacji na żywo",
+  "3285a72e3c54dfb1": "Nieznane urządzenie",
   "3286abe604774ebb": "Oczekiwanie na odpowiedź w oryginalnym wątku",
   "328b1e587f408f21": [
     [
@@ -4455,6 +4456,7 @@
   "45b5af3a3b1f25a6": "Nowe zmiany od czasu tego przewodnika",
   "45befddbe5a8053c": "Nie udało się otworzyć linku",
   "45c215da3febd92d": "Usuń czat boczny",
+  "45ce8d39d12f8d96": "To moje urządzenie",
   "45dd827cfc1c409c": "Niestandardowe uśpienie",
   "45ec8af7ad5160ba": "Nie udało się wczytać modeli transkrypcji",
   "45f445ad6b4eba23": "Nazwa tabeli",
@@ -8880,12 +8882,6 @@
   "89a13c7190850571": "Wszystkie repozytoria",
   "89afd6fd3f7e1da0": ["Tunel ", ["host"], " odrzucił połączenie"],
   "89c5ab924f851b78": "Usuń checkout",
-  "89c8d21786e13af4": [
-    ["device"],
-    " połączyło się przez ",
-    ["product"],
-    ". Jeśli to nie ty, usuń je w Ustawienia → Dostęp w Bottega na każdym komputerze."
-  ],
   "89d828d37f0323e9": "To rozszerzenie zawiera zbyt wiele motywów kolorystycznych, aby zaimportować je bezpiecznie.",
   "89dca2d0c13ec76a": [
     [
@@ -10020,6 +10016,7 @@
       }
     ]
   ],
+  "96dc28272eccf6df": "Zobacz urządzenia",
   "96e261ec462ae465": "Zakończone",
   "96e36e0333af5535": "Wątki dokończone",
   "96e3b0357ff09b65": ["Wpisz ", ["command"], " zamiast tego."],
@@ -10254,6 +10251,7 @@
   "993aae06fd910ae5": "Wybierz projekt dla udostępnionego obrazu",
   "993cd6be4bbfd191": ["aplikacja ", ["server"]],
   "9946a789f4484f21": "Account connection is unavailable in this build.",
+  "994959e68b495bf9": "Nie udało się odłączyć urządzenia. Spróbuj ponownie.",
   "99509346327b9ec1": "Wstecz",
   "9950fe1527269349": "Nie dodano środowiska",
   "995c7e349939f9f2": [
@@ -11582,12 +11580,6 @@
   "acd1a8e32393a144": "Próbowano rozpocząć pisanie przewodników przeglądu",
   "acd51e3666266cfb": "Wybierz model",
   "acd9d456848ed87b": "Ta wersja nie jest połączona z kontami Bottega.",
-  "acf690d1d293305c": [
-    ["device"],
-    " połączyło się przez ",
-    ["product"],
-    ". Jeśli to nie ty, usuń je w Ustawienia → Dostęp w Bottega na tym komputerze."
-  ],
   "ad023fae4ab1cca4": "Fast",
   "ad03131bb7d27eb4": "Zwiń opis",
   "ad0ab5d36745a22b": [
@@ -11812,21 +11804,6 @@
   "afe23b12c7029da3": "Uruchomienia kontynuują jedną rozmowę. Pierwsze uruchomienie rozpoczyna wątek. Jego usunięcie usuwa też to zadanie.",
   "afe99176d9110617": "Forkuj z tej odpowiedzi",
   "aff155d2426f4a2d": ["Usunąć klucz ", ["provider"], " z ", ["environment"], "?"],
-  "aff69b9a02c16492": [
-    [
-      "count",
-      "plural",
-      {
-        "few": ["Połączono ", ["count"], " urządzenia"],
-        "many": ["Połączono ", ["count"], " urządzeń"],
-        "one": ["Połączono ", ["count"], " urządzenie"],
-        "other": ["Połączono ", ["count"], " urządzeń"]
-      }
-    ],
-    " przez ",
-    ["product"],
-    ". Jeśli to nie ty, usuń je w Ustawienia → Dostęp w Bottega na tym komputerze."
-  ],
   "aff931ed5de6d89b": ["Trafia do ", ["path"]],
   "b00acc791a8e0a29": "Powyżej tempa",
   "b0207a2c1cec365b": [
@@ -12379,10 +12356,12 @@
     ["target"],
     "."
   ],
+  "b83389f4d390e4cc": "Nie udało się potwierdzić urządzenia. Spróbuj ponownie.",
   "b8373e73100736e0": "Wcześniejsze podsumowanie",
   "b8434f1fce7a0d70": "Cofnij rozwiązanie",
   "b85b2b5b53c9a874": "Odpowiedziało inne środowisko",
   "b85f92fbcebef3f9": "Skanowanie dostawców…",
+  "b867b12e2d1956d4": "Logowania urządzeń",
   "b86da1b8a58e5239": "Włącz, aby delegować zadania i przenosić czaty.",
   "b86eb469cfb03009": [
     [
@@ -13270,6 +13249,7 @@
   "c5f3c59f030f5efb": "Nie udało się ponownie wygenerować tytułu wątku.",
   "c601a451642efad7": ["Zatrzymywanie agenta ", ["label"]],
   "c60676440f8e2566": "Mógł tam zostać usunięty.",
+  "c6073241d3f29c10": ["Logowanie z nowego urządzenia na komputerze ", ["computer"]],
   "c61cc5c2f6e0f609": [
     "Faza ",
     ["title"],
@@ -14868,21 +14848,6 @@
   "dd12e4956281f080": "Podłącz pull requesta",
   "dd198a3086d4d527": "Słuchawki z mikrofonem i mikrofony USB nie wymienione tutaj",
   "dd1b83ddc99d5efb": "Heart",
-  "dd1f125d25717e73": [
-    [
-      "count",
-      "plural",
-      {
-        "few": ["Połączono ", ["count"], " urządzenia"],
-        "many": ["Połączono ", ["count"], " urządzeń"],
-        "one": ["Połączono ", ["count"], " urządzenie"],
-        "other": ["Połączono ", ["count"], " urządzeń"]
-      }
-    ],
-    " przez ",
-    ["product"],
-    ". Jeśli to nie ty, usuń je w Ustawienia → Dostęp w Bottega na każdym komputerze."
-  ],
   "dd2d80a21f7be086": ["Używać ", ["provider"], " do dyktowania?"],
   "dd33308df222b2dc": "Okres próbny kończy się za 2 dni.",
   "dd38bbcbd86d51eb": "Nie udało się wczytać zgłoszeń",
@@ -15988,19 +15953,6 @@
   "eae93c2aa83c3bd6": "dyktowanie",
   "eaea9892f463184a": "Zatwierdzenie",
   "eaf3beb8101eccd9": "Nic nie wybrano",
-  "eafabd7f251f7a5b": [
-    "Nowe urządzenie zalogowało się do ",
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " środowisk"],
-        "many": [["count"], " środowisk"],
-        "one": [["count"], " środowiska"],
-        "other": [["count"], " środowiska"]
-      }
-    ]
-  ],
   "eb063890f20c2cbb": "Katalog",
   "eb14f029220a1981": "Odrzuć błąd",
   "eb15d1de4b3d5b39": "Twoja sesja konta na tym komputerze nie może skonfigurować delegowania agentów. Zaloguj się ponownie w Ustawienia → Connect i spróbuj jeszcze raz.",
@@ -16173,6 +16125,7 @@
   "edb9a18f0af4a5f9": "Pull Requests",
   "edbf20fd9c940163": "Wyczyść filtry",
   "edc61db5a86061b3": "Automatyczne kompaktowanie po",
+  "edce71466fb7d6f9": [["device"], " po raz pierwszy łączy się z komputerem ", ["computer"]],
   "ede7243a4d410419": "Nie wczytano jeszcze nieprzejrzanych plików",
   "edfb4e1dda239c75": [
     "Ta sesja może wyświetlać dostawców ",

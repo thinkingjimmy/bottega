@@ -1,20 +1,11 @@
-// bottega: Reads the key of this phone.
-import { useAtomValue } from "@effect/atom-react";
-import { useMessages, getMessages, msg, plural, part, type M } from "gt-react-native";
-import {
-  mergeUnseenConnectDevices,
-  unseenConnectDevices,
-} from "@t3tools/client-runtime/connect-device-notices";
-import {
-  AuthAccessWriteScope,
-  type AuthConnectDevice,
-  type AuthPairingLink,
-} from "@t3tools/contracts/auth";
+// bottega: Only actual access requests open a blocking dialog.
+import { DeviceNoticeWatcher } from "../apps/connect/DeviceNotices";
+import { useMessages, msg, type M } from "gt-react-native";
+import { AuthAccessWriteScope, type AuthPairingLink } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { Fragment, useEffect, useEffectEvent } from "react";
 
 import * as Dialog from "../../components/ui/Dialog";
-import { loadPreferences, updatePreferences } from "../../persistence/imperative";
 import { authEnvironment } from "../../state/auth";
 import { useEnvironments } from "../../state/environments";
 import { useEnvironmentQuery } from "../../state/query";
@@ -24,7 +15,6 @@ import {
   type ConnectDeviceApprovalPrompt,
   connectDeviceApprovalPrompts,
   createApprovalPromptQueue,
-  describeConnectDevice,
 } from "./connectDeviceApproval";
 
 /**
@@ -53,194 +43,16 @@ export function ConnectDeviceApprovalCoordinator() {
                   environmentLabel={environment.label}
                 />
               ) : null}
-              <NewConnectDeviceWatcher
+              {/* bottega: Watch actual sign-ins independently of the current policy. */}
+              <DeviceNoticeWatcher
                 environmentId={environment.environmentId}
-                environmentLabel={environment.label}
-                announce={!approvalRequired}
+                label={environment.label}
               />
             </Fragment>
           );
         })}
     </>
   );
-}
-
-interface NewDeviceNotice {
-  /** Keys the queue; a later notice for the same host carries a newer watermark. */
-  readonly pairingLinkId: string;
-  readonly environmentId: EnvironmentId;
-}
-
-/** The latest device list per watched host, read when a notice shows so it names only unseen devices. */
-const announcedHosts = new Map<
-  EnvironmentId,
-  {
-    readonly label: string;
-    readonly announce: boolean;
-    readonly devices: ReadonlyArray<AuthConnectDevice>;
-    // bottega: The key of this phone, which the alert leaves out.
-    readonly ownKey: string | null;
-  }
->();
-
-const loadSeenThrough = async () => {
-  const preferences = await loadPreferences().catch(() => null);
-  return preferences === null ? null : (preferences.connectDevicesSeenThrough ?? {});
-};
-
-const markConnectDevicesSeen = (
-  hosts: ReadonlyArray<{ readonly environmentId: EnvironmentId; readonly newest: number }>,
-) =>
-  updatePreferences((current) => ({
-    connectDevicesSeenThrough: {
-      ...current.connectDevicesSeenThrough,
-      ...Object.fromEntries(
-        hosts.map(({ environmentId, newest }) => [
-          environmentId,
-          Math.max(current.connectDevicesSeenThrough?.[environmentId] ?? 0, newest),
-        ]),
-      ),
-    },
-  })).catch(() => undefined);
-
-// One alert covers every host, so a device that signed in to all of them is announced once.
-// The notices still queued behind it then find nothing unseen and end without an alert.
-const newDeviceNotices = createApprovalPromptQueue<NewDeviceNotice>((_notice, answer) => {
-  void (async () => {
-    const m = await getMessages();
-    const seen = await loadSeenThrough();
-    if (seen === null) return answer("done");
-    const notice = mergeUnseenConnectDevices(
-      [...announcedHosts].flatMap(([environmentId, host]) =>
-        host.announce
-          ? [
-              {
-                environmentId,
-                label: host.label,
-                // bottega: The third argument is this phone itself.
-                ...unseenConnectDevices(host.devices, seen[environmentId], host.ownKey),
-              },
-            ]
-          : [],
-      ),
-    );
-    const [firstHost] = notice.hosts;
-    const [firstDevice] = notice.devices.map(({ client: device }) =>
-      describeConnectDevice(device, m),
-    );
-    if (!firstHost || firstDevice === undefined) return answer("done");
-    Dialog.alert(
-      notice.hosts.length === 1
-        ? m(msg`New device signed in to ${{ environment: firstHost.label }}`)
-        : m(
-            msg`New device signed in to ${plural(
-              { count: notice.hosts.length },
-              {
-                one: part`${{ count: notice.hosts.length }} environment`,
-                other: part`${{ count: notice.hosts.length }} environments`,
-              },
-            )}`,
-          ),
-      notice.hosts.length === 1
-        ? notice.devices.length === 1
-          ? m(
-              msg`${{ device: firstDevice }} connected through ${{ product: "Bottega Connect" }}. If this was not you, remove it in Settings → Access in Bottega on that computer.`,
-            )
-          : m(
-              msg`${plural(
-                { count: notice.devices.length },
-                {
-                  one: part`${{ count: notice.devices.length }} device`,
-                  other: part`${{ count: notice.devices.length }} devices`,
-                },
-              )} connected through ${{ product: "Bottega Connect" }}. If this was not you, remove them in Settings → Access in Bottega on that computer.`,
-            )
-        : notice.devices.length === 1
-          ? m(
-              msg`${{ device: firstDevice }} connected through ${{ product: "Bottega Connect" }}. If this was not you, remove it in Settings → Access in Bottega on each computer.`,
-            )
-          : m(
-              msg`${plural(
-                { count: notice.devices.length },
-                {
-                  one: part`${{ count: notice.devices.length }} device`,
-                  other: part`${{ count: notice.devices.length }} devices`,
-                },
-              )} connected through ${{ product: "Bottega Connect" }}. If this was not you, remove them in Settings → Access in Bottega on each computer.`,
-            ),
-      [
-        {
-          text: m(msg("OK")),
-          onPress: () => {
-            void markConnectDevicesSeen(notice.hosts).then(() => answer("done"));
-          },
-        },
-      ],
-      // Another dialog took the screen; the notice shows again on the next update.
-      { onDismiss: () => answer("later") },
-    );
-  })();
-});
-
-/** Devices approved by hand are already known, so only `announce` hosts that skip approval. */
-function NewConnectDeviceWatcher(props: {
-  readonly environmentId: EnvironmentId;
-  readonly environmentLabel: string;
-  readonly announce: boolean;
-}) {
-  const access = useEnvironmentQuery(
-    authEnvironment.accessChanges({ environmentId: props.environmentId, input: null }),
-  );
-  // Older servers omit the list.
-  const devices = access.data?.type === "snapshot" ? access.data.payload.connectDevices : undefined;
-
-  // bottega: Undefined while it loads; nothing is announced before the phone knows itself.
-  const ownConnectKey = useAtomValue(authEnvironment.ownConnectKey);
-
-  const check = useEffectEvent(
-    async (
-      current: ReadonlyArray<AuthConnectDevice>,
-      // bottega: The key of this phone.
-      ownKey: string | null,
-    ) => {
-      announcedHosts.set(props.environmentId, {
-        label: props.environmentLabel,
-        announce: props.announce,
-        devices: current,
-        ownKey,
-      });
-      const seen = await loadSeenThrough();
-      // The host went away while preferences loaded.
-      if (seen === null || announcedHosts.get(props.environmentId)?.devices !== current) return;
-      const seenThrough = seen[props.environmentId];
-      // bottega: The third argument is this phone itself.
-      const { unseen, newest } = unseenConnectDevices(current, seenThrough, ownKey);
-      if (!props.announce || unseen.length === 0) {
-        if (seenThrough !== newest) {
-          await markConnectDevicesSeen([{ environmentId: props.environmentId, newest }]);
-        }
-        return;
-      }
-      newDeviceNotices.offer([
-        { pairingLinkId: `${props.environmentId}:${newest}`, environmentId: props.environmentId },
-      ]);
-    },
-  );
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a device this phone has not announced opens a native alert
-  useEffect(() => {
-    // bottega: See ownConnectKey.
-    if (devices !== undefined && ownConnectKey !== undefined) void check(devices, ownConnectKey);
-  }, [devices, ownConnectKey]);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- forgets this host and drops its queued notice when it goes away
-  useEffect(() => {
-    const environmentId = props.environmentId;
-    return () => {
-      announcedHosts.delete(environmentId);
-      newDeviceNotices.drop((notice) => notice.environmentId === environmentId);
-    };
-  }, [props.environmentId]);
-
-  return null;
 }
 
 /** "gone": the request expired or was answered elsewhere before this answer arrived. */
@@ -318,7 +130,8 @@ function EnvironmentApprovalWatcher(props: {
       {
         environmentLabel: props.environmentLabel,
         pairingLinks: links,
-        shownIds: approvalPrompts.known,
+        // bottega: The queue checks both environment and request id.
+        shownIds: new Set(),
       },
       m,
     );

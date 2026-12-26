@@ -698,6 +698,7 @@
   "06d87201cb53cc1f": "Live process tree",
   "06dea1c0b1c820eb": "Open subagents in panel",
   "06e22c4e59d9e3e0": "waits for your approval",
+  "06ea173ad421f6d6": ["Disconnect ", ["device"], " from ", ["computer"], "?"],
   "06eaa31e4413f4f0": "Open parent thread",
   "06ec0d8964fa64d8": [["name"], ": ", ["remaining"], "% left"],
   "06fc34ffaa476b64": "notification sound alert completion input approval desktop",
@@ -4691,7 +4692,6 @@
   "2e694fc04d46f45a": "Open VSX returned an unreadable response.",
   "2e6b284aee404f34": "The font is unavailable.",
   "2e6c772c4d4be938": "Update available ready to download",
-  "2e884d1919abbaa9": [["device"], " connected through ", ["product"], ". Not you? Review it."],
   "2e8d6bb7d3ab294e": ["Select ", ["provider"]],
   "2e9a6585b67178ab": [["label"], ": ", ["remaining"], "% left"],
   "2e9de42733e21903": "Restarting Bottega…",
@@ -7366,6 +7366,7 @@
   ],
   "45c215da3febd92d": "Delete side chat",
   "45c58c290029a7fc": "Default",
+  "45ce8d39d12f8d96": "This is my device",
   "45d2bd7dfbb9f73a": "Reset add project base directory to default",
   "45d45404e4070e59": "Switch off",
   "45d907abe3f0b2b6": "Simlock host not removed everywhere",
@@ -8272,7 +8273,6 @@
   "4e039697e2ab9f67": "Project for ACP providers",
   "4e15e440ba9dc3f5": "Repositories",
   "4e1b110c75783939": "Clear override",
-  "4e1e3ca19a39d805": ["New device signed in to ", ["environmentLabel"]],
   "4e224d52b9ff3685": "Workspace",
   "4e2581faaf504db5": "Checking relay status",
   "4e26e0d278fcd5e6": ["Wait for it to finish or stop it before moving \"", ["project"], "\"."],
@@ -15365,19 +15365,6 @@
   "90c04a12582f36c6": ["Sign in to continue on ", ["host"]],
   "90c3a382ecefa0ce": "No matching commands, projects, or threads.",
   "90c8a3431ca24c6e": "That custom model is already saved.",
-  "90cc5d5cf1ea1132": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " device"],
-        "other": [["count"], " devices"]
-      }
-    ],
-    " connected through ",
-    ["product"],
-    ". Not you? Review them."
-  ],
   "90cfa0899a805155": "e.g. Release checklist",
   "90d5841d810ade3e": "Nothing under these filters",
   "90d68748a9887ccb": "Reset two-line folder rows to default",
@@ -15954,6 +15941,7 @@
   "96abb2b9f5588524": "Write files",
   "96c3e86b433a1516": "Draw",
   "96dbbbeda9fe9308": "Terminal",
+  "96dc28272eccf6df": "View devices",
   "96e0b0d8c9ffbc58": "Preparing sign-in.",
   "96e261ec462ae465": "Finished",
   "96e36e0333af5535": "Settled threads",
@@ -16187,6 +16175,7 @@
   "99388fe8ee69ad5c": "Review the changes in a pull request.",
   "993cd6be4bbfd191": [["server"], " app"],
   "993dcd04611f9571": "Save securely",
+  "994959e68b495bf9": "Could not disconnect this device. Try again.",
   "994ab7ae7bbd56f2": "Interrupt the current turn before reverting checkpoints.",
   "995c7e349939f9f2": [
     [
@@ -19537,6 +19526,7 @@
   "b829a31946e29c7d": "Remote",
   "b82ec43baf55cf6d": "Network",
   "b83356407a5257ca": ["Removed \"", ["name"], "\". Contents safely moved to ", ["target"], "."],
+  "b83389f4d390e4cc": "Could not confirm this device. Try again.",
   "b834492b2dc4da77": "Review dismissed",
   "b835f7da13ad1e10": ["Waiting for this reply to finish before moving to ", ["target"]],
   "b8366d1d16d38d54": [
@@ -19565,6 +19555,7 @@
   ],
   "b85b2b5b53c9a874": "Another environment answered",
   "b85ba380508d8652": [["model"], " detects the language automatically."],
+  "b867b12e2d1956d4": "Device sign-ins",
   "b8699141a765d996": "Hidden slide",
   "b86e4d5a4bc96353": "Next rows",
   "b86eb469cfb03009": [
@@ -20967,6 +20958,7 @@
   "c5fe746ec731243f": "accessibility a11y screen reader nvda jaws voiceover orca narrator speech announce read aloud messages activity steps",
   "c604e6989b8bf55c": ["Also link each machine back to ", ["source"]],
   "c60676440f8e2566": "It may have been deleted there.",
+  "c6073241d3f29c10": ["New device signed in to ", ["computer"]],
   "c60e1bdea6022614": "This commit is not in the thread's workspace",
   "c611aaf7a35f915f": "Bottega will restart the local backend without Tailscale Serve.",
   "c61bdc1f3eb83ae6": "Connected devices",
@@ -24940,17 +24932,6 @@
       }
     ]
   ],
-  "eafabd7f251f7a5b": [
-    "New device signed in to ",
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " environment"],
-        "other": [["count"], " environments"]
-      }
-    ]
-  ],
   "eafd7a8385a152ce": "Runs in each project's checkout or worktree, with an optional shortcut.",
   "eb06160a98c4dd18": [
     "Working for ",
@@ -25277,6 +25258,7 @@
   "edc383735f7efaa6": "Plan actions",
   "edc549cc4889ea3a": "Unlock viewport aspect ratio",
   "edc61db5a86061b3": "Auto-compact after",
+  "edce71466fb7d6f9": [["device"], " first connected to ", ["computer"]],
   "edd2ca03885c8c63": "The path is a directory or special file, not a regular file.",
   "edd5611a96a67013": "Dismissed",
   "edd595dc3d8f92ce": "That code did not work. Check it and try again.",

@@ -37,6 +37,9 @@ import {
   ConnectRevocationReceipt,
   ConnectRevocationSnapshot,
   ConnectRevocationSubmission,
+  // bottega: Environment-authenticated device notice sync.
+  ConnectNoticeResult,
+  RelayDeviceNoticeRequest,
   RelayRemoteControlReservationId,
   RelayRemoteControlReservationInvalidError,
   RelayRemoteControlReservationParams,
@@ -1695,6 +1698,13 @@ const RelayServerGroup = HttpApiGroup.make("server")
         error: RelayAuthAndInternalErrors,
       },
     ),
+    // bottega: Only a host can attest a read or confirmation of its own login event.
+    HttpApiEndpoint.post("syncDeviceNotice", "/v1/environments/:environmentId/device-notices", {
+      params: Schema.Struct({ environmentId: EnvironmentId }),
+      payload: RelayDeviceNoticeRequest,
+      success: ConnectNoticeResult,
+      error: RelayAuthAndInternalErrors,
+    }),
     HttpApiEndpoint.post("mintKeyReadiness", "/v1/environments/:environmentId/mint-key-readiness", {
       params: Schema.Struct({ environmentId: EnvironmentId }),
       payload: RelayMintKeyReadinessRequest,

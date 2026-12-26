@@ -1,3 +1,5 @@
+// bottega: Scoped notice receipts use the authenticated server group.
+import { syncDeviceNotice } from "../bottega/deviceNotices.ts";
 import { sql as drizzleSql } from "drizzle-orm";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Context from "effect/Context";
@@ -1849,7 +1851,16 @@ export const layerServerApi = HttpApiBuilder.group(
       ),
     );
 
-    return activityHandlers
+    // bottega: Only the authenticated host can attest its own login event.
+    const noticeHandlers = activityHandlers.handle(
+      "syncDeviceNotice",
+      Effect.fn("relay.api.server.syncDeviceNotice")(function* ({ params, payload }) {
+        yield* requireOwnEnvironment(params.environmentId);
+        return yield* syncDeviceNotice(yield* RelayEnvironmentPrincipal, payload);
+      }, mapRelayCommonApiErrors("not_authorized")),
+    );
+
+    return noticeHandlers
       .handle(
         "registerManagedEndpointRecovery",
         Effect.fn("relay.api.server.registerManagedEndpointRecovery")(

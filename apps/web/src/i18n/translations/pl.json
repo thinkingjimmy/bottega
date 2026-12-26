@@ -741,6 +741,7 @@
   "06d87201cb53cc1f": "Drzewo procesów na żywo",
   "06dea1c0b1c820eb": "Otwórz subagentów w panelu",
   "06e22c4e59d9e3e0": "czeka na Twoje zatwierdzenie",
+  "06ea173ad421f6d6": ["Odłączyć ", ["device"], " od ", ["computer"], "?"],
   "06eaa31e4413f4f0": "Otwórz wątek nadrzędny",
   "06ec0d8964fa64d8": [["name"], ": zostało ", ["remaining"], "%"],
   "06fc34ffaa476b64": "powiadomienie dźwięk alert zakończenie wejście zatwierdzenie pulpit",
@@ -5004,12 +5005,6 @@
   "2e694fc04d46f45a": "Open VSX zwróciło nieczytelną odpowiedź.",
   "2e6b284aee404f34": "Czcionka jest niedostępna.",
   "2e6c772c4d4be938": "Dostępna aktualizacja gotowa do pobrania",
-  "2e884d1919abbaa9": [
-    ["device"],
-    " połączyło się przez ",
-    ["product"],
-    ". To nie ty? Sprawdź to."
-  ],
   "2e8d6bb7d3ab294e": ["Wybierz ", ["provider"]],
   "2e9a6585b67178ab": [["label"], ": zostało ", ["remaining"], "%"],
   "2e9de42733e21903": "Ponowne uruchamianie Bottega…",
@@ -7891,6 +7886,7 @@
   ],
   "45c215da3febd92d": "Usuń czat boczny",
   "45c58c290029a7fc": "Domyślny",
+  "45ce8d39d12f8d96": "To moje urządzenie",
   "45d2bd7dfbb9f73a": "Zresetuj katalog bazowy dodawania projektów do domyślnego",
   "45d45404e4070e59": "Wyłącz",
   "45d907abe3f0b2b6": "Host Simlock nie został usunięty wszędzie",
@@ -8851,7 +8847,6 @@
   "4e039697e2ab9f67": "Projekt dla dostawców ACP",
   "4e15e440ba9dc3f5": "Repozytoria",
   "4e1b110c75783939": "Usuń nadpisanie",
-  "4e1e3ca19a39d805": ["Nowe urządzenie zalogowało się do ", ["environmentLabel"]],
   "4e224d52b9ff3685": "Workspace",
   "4e2581faaf504db5": "Sprawdzanie statusu Relay",
   "4e26e0d278fcd5e6": [
@@ -16494,21 +16489,6 @@
   "90c04a12582f36c6": ["Zaloguj się, aby kontynuować na ", ["host"]],
   "90c3a382ecefa0ce": "Brak pasujących poleceń, projektów ani wątków.",
   "90c8a3431ca24c6e": "Ten model niestandardowy jest już zapisany.",
-  "90cc5d5cf1ea1132": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " urządzenia"],
-        "many": [["count"], " urządzeń"],
-        "one": [["count"], " urządzenie"],
-        "other": [["count"], " urządzeń"]
-      }
-    ],
-    " połączyło się przez ",
-    ["product"],
-    ". To nie ty? Sprawdź je."
-  ],
   "90cfa0899a805155": "np. Lista kontrolna wydania",
   "90d5841d810ade3e": "Nic przy tych filtrach",
   "90d68748a9887ccb": "Reset two-line folder rows to default",
@@ -17129,6 +17109,7 @@
   "96abb2b9f5588524": "Zapisywanie plików",
   "96c3e86b433a1516": "Rysuj",
   "96dbbbeda9fe9308": "Terminal",
+  "96dc28272eccf6df": "Zobacz urządzenia",
   "96e0b0d8c9ffbc58": "Przygotowywanie logowania.",
   "96e261ec462ae465": "Zakończone",
   "96e36e0333af5535": "Dokończone wątki",
@@ -17368,6 +17349,7 @@
   "99388fe8ee69ad5c": "Review the changes in a pull request.",
   "993cd6be4bbfd191": ["aplikacja ", ["server"]],
   "993dcd04611f9571": "Zapisz bezpiecznie",
+  "994959e68b495bf9": "Nie udało się odłączyć urządzenia. Spróbuj ponownie.",
   "994ab7ae7bbd56f2": "Przerwij bieżącą turę przed przywracaniem checkpointów.",
   "995c7e349939f9f2": [
     [
@@ -21023,6 +21005,7 @@
     ["target"],
     "."
   ],
+  "b83389f4d390e4cc": "Nie udało się potwierdzić urządzenia. Spróbuj ponownie.",
   "b834492b2dc4da77": "Odrzucono przegląd",
   "b835f7da13ad1e10": [
     "Oczekiwanie na zakończenie tej odpowiedzi przed przeniesieniem na ",
@@ -21056,6 +21039,7 @@
   ],
   "b85b2b5b53c9a874": "Odpowiedziało inne środowisko",
   "b85ba380508d8652": [["model"], " wykrywa język automatycznie."],
+  "b867b12e2d1956d4": "Logowania urządzeń",
   "b8699141a765d996": "Ukryty slajd",
   "b86e4d5a4bc96353": "Następne wiersze",
   "b86eb469cfb03009": [
@@ -22657,6 +22641,7 @@
   "c5fe746ec731243f": "dostępność a11y czytnik ekranu nvda jaws voiceover orca narrator mowa ogłaszaj czytaj na głos wiadomości aktywność kroki",
   "c604e6989b8bf55c": ["Powiąż także każdy komputer z powrotem z ", ["source"]],
   "c60676440f8e2566": "Możliwe, że zostało tam usunięte.",
+  "c6073241d3f29c10": ["Logowanie z nowego urządzenia na komputerze ", ["computer"]],
   "c60e1bdea6022614": "Ten commit nie znajduje się w obszarze roboczym wątku",
   "c611aaf7a35f915f": "Bottega uruchomi ponownie lokalny backend bez Tailscale Serve.",
   "c61bdc1f3eb83ae6": "Połączone urządzenia",
@@ -26923,19 +26908,6 @@
       }
     ]
   ],
-  "eafabd7f251f7a5b": [
-    "Nowe urządzenie zalogowało się do ",
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " środowisk"],
-        "many": [["count"], " środowisk"],
-        "one": [["count"], " środowiska"],
-        "other": [["count"], " środowiska"]
-      }
-    ]
-  ],
   "eafd7a8385a152ce": "Działa w checkoucie lub worktree każdego projektu, z opcjonalnym skrótem.",
   "eb06160a98c4dd18": [
     "Działa od ",
@@ -27276,6 +27248,7 @@
   "edc383735f7efaa6": "Akcje planu",
   "edc549cc4889ea3a": "Odblokuj proporcje viewportu",
   "edc61db5a86061b3": "Automatyczne kompaktowanie po",
+  "edce71466fb7d6f9": [["device"], " po raz pierwszy łączy się z komputerem ", ["computer"]],
   "edd2ca03885c8c63": "Ścieżka jest katalogiem lub plikiem specjalnym, a nie zwykłym plikiem.",
   "edd5611a96a67013": "Odrzucone",
   "edd595dc3d8f92ce": "That code did not work. Check it and try again.",

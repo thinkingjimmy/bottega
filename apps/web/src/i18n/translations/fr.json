@@ -698,6 +698,7 @@
   "06d87201cb53cc1f": "Arborescence des processus actifs",
   "06dea1c0b1c820eb": "Ouvrir les sous-agents dans le panneau",
   "06e22c4e59d9e3e0": "attend ton approbation",
+  "06ea173ad421f6d6": ["Déconnecter ", ["device"], " de ", ["computer"], " ?"],
   "06eaa31e4413f4f0": "Ouvrir le fil parent",
   "06ec0d8964fa64d8": [["name"], " : ", ["remaining"], " % restant"],
   "06fc34ffaa476b64": "notification son alerte fin saisie approbation bureau",
@@ -4767,12 +4768,6 @@
   "2e694fc04d46f45a": "Open VSX a renvoyé une réponse illisible.",
   "2e6b284aee404f34": "La police est indisponible.",
   "2e6c772c4d4be938": "Mise à jour disponible, prête à être téléchargée",
-  "2e884d1919abbaa9": [
-    ["device"],
-    " s’est connecté via ",
-    ["product"],
-    ". Ce n’était pas vous ? Vérifiez-le."
-  ],
   "2e8d6bb7d3ab294e": ["Sélectionner ", ["provider"]],
   "2e9a6585b67178ab": [["label"], " : ", ["remaining"], " % restant"],
   "2e9de42733e21903": "Redémarrage de Bottega…",
@@ -7500,6 +7495,7 @@
   ],
   "45c215da3febd92d": "Supprimer la discussion annexe",
   "45c58c290029a7fc": "Par défaut",
+  "45ce8d39d12f8d96": "C’est mon appareil",
   "45d2bd7dfbb9f73a": "Réinitialiser le répertoire de base pour l’ajout de projets à la valeur par défaut",
   "45d45404e4070e59": "Éteindre",
   "45d907abe3f0b2b6": "Hôte Simlock non supprimé partout",
@@ -8428,7 +8424,6 @@
   "4e039697e2ab9f67": "Projet pour les fournisseurs ACP",
   "4e15e440ba9dc3f5": "Dépôts",
   "4e1b110c75783939": "Supprimer le remplacement",
-  "4e1e3ca19a39d805": ["Nouvel appareil connecté à ", ["environmentLabel"]],
   "4e224d52b9ff3685": "Espace de travail",
   "4e2581faaf504db5": "Vérification de l’état du relais",
   "4e26e0d278fcd5e6": [
@@ -15666,19 +15661,6 @@
   "90c04a12582f36c6": ["Se connecter pour continuer sur ", ["host"]],
   "90c3a382ecefa0ce": "Aucune commande, aucun projet ni aucun fil correspondant.",
   "90c8a3431ca24c6e": "Ce modèle personnalisé est déjà enregistré.",
-  "90cc5d5cf1ea1132": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " appareil s’est connecté"],
-        "other": [["count"], " appareils se sont connectés"]
-      }
-    ],
-    " via ",
-    ["product"],
-    ". Ce n’était pas vous ? Vérifiez-les."
-  ],
   "90cfa0899a805155": "ex. Liste de lancement",
   "90d5841d810ade3e": "Rien avec ces filtres",
   "90d68748a9887ccb": "Réinitialiser les lignes de dossier sur deux lignes",
@@ -16263,6 +16245,7 @@
   "96abb2b9f5588524": "Écrire des fichiers",
   "96c3e86b433a1516": "Dessiner",
   "96dbbbeda9fe9308": "Terminal",
+  "96dc28272eccf6df": "Voir les appareils",
   "96e0b0d8c9ffbc58": "Préparation de la connexion.",
   "96e261ec462ae465": "Terminée",
   "96e36e0333af5535": "Fils clos",
@@ -16497,6 +16480,7 @@
   "99388fe8ee69ad5c": "Examinez les modifications d’une pull request.",
   "993cd6be4bbfd191": ["App ", ["server"]],
   "993dcd04611f9571": "Enregistrer de façon sécurisée",
+  "994959e68b495bf9": "Impossible de déconnecter cet appareil. Réessayez.",
   "994ab7ae7bbd56f2": "Interrompez le tour en cours avant de restaurer des points de contrôle.",
   "995c7e349939f9f2": [
     [
@@ -19916,6 +19900,7 @@
     ["target"],
     "."
   ],
+  "b83389f4d390e4cc": "Impossible de confirmer cet appareil. Réessayez.",
   "b834492b2dc4da77": "Revue rejetée",
   "b835f7da13ad1e10": ["En attente de la fin de cette réponse avant de déplacer vers ", ["target"]],
   "b8366d1d16d38d54": [
@@ -19944,6 +19929,7 @@
   ],
   "b85b2b5b53c9a874": "Un autre environnement a répondu",
   "b85ba380508d8652": [["model"], " détecte automatiquement la langue."],
+  "b867b12e2d1956d4": "Connexions des appareils",
   "b8699141a765d996": "Diapositive masquée",
   "b86e4d5a4bc96353": "Lignes suivantes",
   "b86eb469cfb03009": [
@@ -21380,6 +21366,7 @@
   "c5fe746ec731243f": "accessibilité a11y lecteur d’écran nvda jaws voiceover orca narrateur synthèse vocale annoncer lire à voix haute messages activité étapes",
   "c604e6989b8bf55c": ["Associer aussi chaque machine en retour à ", ["source"]],
   "c60676440f8e2566": "Il a peut-être été supprimé là-bas.",
+  "c6073241d3f29c10": ["Un nouvel appareil s’est connecté à ", ["computer"]],
   "c60e1bdea6022614": "Ce commit n’est pas dans l’espace de travail du fil",
   "c611aaf7a35f915f": "Bottega va redémarrer le backend local sans Tailscale Serve.",
   "c61bdc1f3eb83ae6": "Appareils connectés",
@@ -25415,17 +25402,6 @@
       }
     ]
   ],
-  "eafabd7f251f7a5b": [
-    "Nouvel appareil connecté à ",
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " environnement"],
-        "other": [["count"], " environnements"]
-      }
-    ]
-  ],
   "eafd7a8385a152ce": "S’exécute dans le checkout ou le worktree de chaque projet, avec un raccourci facultatif.",
   "eb06160a98c4dd18": [
     "Travaille depuis ",
@@ -25754,6 +25730,7 @@
   "edc383735f7efaa6": "Actions du plan",
   "edc549cc4889ea3a": "Déverrouiller le format de la fenêtre d’affichage",
   "edc61db5a86061b3": "Compactage automatique après",
+  "edce71466fb7d6f9": [["device"], " s’est connecté pour la première fois à ", ["computer"]],
   "edd2ca03885c8c63": "Le chemin est un dossier ou un fichier spécial, pas un fichier ordinaire.",
   "edd5611a96a67013": "Écartée",
   "edd595dc3d8f92ce": "That code did not work. Check it and try again.",
