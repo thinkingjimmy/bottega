@@ -233,7 +233,7 @@ export function ProviderInstanceDetail({
     /** Shown in place of the account while a key is used instead. */
     readonly keyRow: ReactNode;
   }) => ReactNode;
-  /** Replaces the launch fields where T3 Code manages the runtime itself. */
+  /** Replaces the launch fields where Bottega manages the runtime itself. */
   readonly managedRuntime: ReactNode;
   readonly acpProjects?: typeof NO_PROJECTS | undefined;
   readonly hiddenModels: ReadonlyArray<string>;
@@ -566,7 +566,7 @@ export function ProviderInstanceDetail({
                   <InlineCodeText>{problem}</InlineCodeText>
                 </p>
               ) : null}
-              {/* Shown where T3 Code can't run it, or its own try did not work. */}
+              {/* Shown where Bottega can't run it, or its own try did not work. */}
               {advisory.updateCommand && (!canRunUpdate || problem) ? (
                 <ManualCommand command={advisory.updateCommand} name={name} />
               ) : null}
