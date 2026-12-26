@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A group URL, saved member references, live group membership and each member's own right panel.
- * [OUTPUT]: A resizable canvas with a shared order for tool and conversation drops.
+ * [OUTPUT]: A resizable canvas with the same preview order for all conversations and their tools.
  * [POS]: Owns group navigation, placement and focus independently of any conversation.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -69,7 +69,7 @@ import {
 } from "./MultiColumnWorkspaceShell";
 import { useGroupWorkspaceEnabled } from "./OpenGroupMember";
 import { useGroupWorkspaceActions } from "./useGroupWorkspaceActions";
-import { useRemovingColumn } from "./ThreadGroupDragPreview";
+import { useColumnDropLayout, useRemovingColumn } from "./ThreadGroupDragPreview";
 
 function refOf(thread: EnvironmentThreadShell) {
   return scopeThreadRef(thread.environmentId, thread.id);
@@ -275,6 +275,7 @@ export function GroupWorkspace({
       : orderedColumnIds;
   const { maximizedColumnId, renderedColumnIds, toggleMaximizeColumn, clearMaximize } =
     useColumnMaximize(groupId, previewColumns);
+  const { reserved, columnIds } = useColumnDropLayout(null, groupId, renderedColumnIds);
   const [focused, setFocused] = useState(() =>
     initialFocus ? groupThreadColumnKey(initialFocus) : null,
   );
@@ -350,7 +351,8 @@ export function GroupWorkspace({
       shelfActive
       groupActions={actions}
       removingColumn={removing !== null}
-      columnIds={renderedColumnIds}
+      columnIds={columnIds}
+      reserved={reserved}
       weightsById={layout.weightsByColumnKey}
       maximizedColumnId={maximizedColumnId}
       minimizedCardIds={minimizedCardIds}
@@ -377,7 +379,7 @@ export function GroupWorkspace({
           memberKeys,
           columnId,
           orderedColumnIds: previewColumns,
-          renderedColumnIds,
+          renderedColumnIds: columnIds,
           focusedColumnId,
           maximizedColumnId,
           ownsControls,

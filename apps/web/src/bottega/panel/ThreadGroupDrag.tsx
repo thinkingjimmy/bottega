@@ -1,11 +1,11 @@
 /**
  * [INPUT]: Pointer positions, conversation and tool columns, group actions and live thread permissions.
- * [OUTPUT]: Sidebar drops and live column slides as a card crosses each divider.
+ * [OUTPUT]: Sidebar drops on the nearest side of a conversation and live slides across dividers.
  * [POS]: Connects sidebar dragging to the multi-column workspace without taking composer drops.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { useSensor, useSensors, type DragStartEvent } from "@dnd-kit/core";
-import { parseScopedThreadKey, scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
 import { threadGroupName } from "@t3tools/client-runtime/state/thread-groups";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
@@ -43,6 +43,7 @@ import {
   canGroupThreads,
   layoutAfterGroupDrop,
   planThreadColumnDrag,
+  type ThreadDropSide,
 } from "./threadGroupDrop.logic";
 import {
   cancelGroupPreview,
@@ -54,6 +55,15 @@ import {
 import type { useGroupWorkspaceActions } from "./useGroupWorkspaceActions";
 
 type Point = { x: number; y: number };
+
+function containsPoint(bounds: DOMRect, point: Point) {
+  return (
+    point.x >= bounds.left &&
+    point.x <= bounds.right &&
+    point.y >= bounds.top &&
+    point.y <= bounds.bottom
+  );
+}
 
 function editableThread(ref: ScopedThreadRef) {
   if (
@@ -70,7 +80,14 @@ function conversationTargets(element: HTMLElement) {
   const canvas = element.closest("[data-multi-column-canvas]");
   return Array.from(
     canvas?.querySelectorAll<HTMLElement>("[data-thread-group-target]") ?? [],
-    (target) => ({ target, bounds: target.getBoundingClientRect() }),
+    (target) => {
+      const composer = target.querySelector<HTMLElement>("[data-thread-context-drop]");
+      return {
+        target,
+        bounds: target.getBoundingClientRect(),
+        composer: composer && { node: composer, bounds: composer.getBoundingClientRect() },
+      };
+    },
   ).filter(
     ({ target, bounds }) =>
       bounds.width > 0 &&
@@ -90,30 +107,44 @@ function groupDestination(
   if (!sourceRef || refs.length !== 1 || isHidden("thread-groups")) return null;
   // A composer inside the column still accepts a conversation as context.
   const hit = document.elementFromPoint(point.x, point.y);
-  // A gutter can open directly under the pointer as the conversation makes room.
-  let element = hit?.matches("[data-multi-column-canvas]")
-    ? hit.querySelector<HTMLElement>("[data-thread-group-slot]")
-    : hit?.closest<HTMLElement>(
-        "[data-thread-context-drop], [data-thread-group-target], [data-thread-group-slot]",
-      );
-  // A document can slide under a stationary pointer as the preview opens its slot.
-  if (!element && hit && original) {
-    element = original.find(
-      ({ bounds, target }) =>
-        point.x >= bounds.left &&
-        point.x <= bounds.right &&
-        point.y >= bounds.top &&
-        point.y <= bounds.bottom &&
-        target.closest("[data-multi-column-canvas]")?.contains(hit),
-    )?.target;
+  if (!hit) return null;
+  const liveComposer = hit.closest<HTMLElement>("[data-thread-context-drop]");
+  if (liveComposer) return { composer: liveComposer };
+  // Use the original midpoint even when a new slot or another card slides under the pointer.
+  const hovered = original?.find(
+    ({ bounds, target }) =>
+      containsPoint(bounds, point) && target.closest("[data-multi-column-canvas]")?.contains(hit),
+  );
+  // Opening a slot on the left can push the intended composer entirely out of reach.
+  const composer = hovered?.composer;
+  if (composer?.node.isConnected && containsPoint(composer.bounds, point)) {
+    return { composer: composer.node };
   }
+  const element =
+    hovered?.target ??
+    (hit.matches("[data-multi-column-canvas]")
+      ? hit.querySelector<HTMLElement>("[data-thread-group-slot]")
+      : hit.closest<HTMLElement>("[data-thread-group-target], [data-thread-group-slot]"));
   const key = element?.dataset.threadGroupTarget ?? element?.dataset.threadGroupSlot;
-  const targetRef = key ? parseScopedThreadKey(key) : null;
-  if (!element || !targetRef) return null;
+  if (!element || !key) return null;
+  const targetRef = parseScopedThreadKey(key);
+  if (!targetRef) return null;
   const source = editableThread(sourceRef);
   const target = editableThread(targetRef);
   if (!source || !target || !canGroupThreads(source, target)) return null;
-  return { element, source, sourceRef, target, targetRef };
+  const bounds =
+    hovered?.bounds ??
+    original?.find(({ target }) => target.dataset.threadGroupTarget === key)?.bounds ??
+    element.getBoundingClientRect();
+  const side: ThreadDropSide = point.x > bounds.left + bounds.width / 2 ? "right" : "left";
+  const pickup = {
+    action: target.group ? "join" : "create",
+    ref: sourceRef,
+    targetKey: key,
+    groupId: target.group?.id,
+    side,
+  } as const;
+  return { element, source, target, targetRef, pickup };
 }
 
 export function useSidebarThreadDrag(setGroups: ReturnType<typeof useSetThreadGroups>) {
@@ -126,24 +157,15 @@ export function useSidebarThreadDrag(setGroups: ReturnType<typeof useSetThreadGr
       refs: readonly ScopedThreadRef[] = [],
     ) => {
       const destination = groupDestination(point, refs, original.current);
-      if (destination) {
-        if (!original.current) original.current = conversationTargets(destination.element);
-        endThreadContextDrag();
-        moveGroupPreview(
-          {
-            action: destination.target.group ? "join" : "create",
-            ref: destination.sourceRef,
-            title: label.title,
-            targetKey: scopedThreadKey(destination.targetRef),
-            groupId: destination.target.group?.id,
-          },
-          point,
-        );
+      if (!destination || destination.composer) {
+        if (!destination) original.current = null;
+        cancelGroupPreview();
+        moveThreadContextDrag(point, label, destination?.composer);
         return;
       }
-      original.current = null;
-      cancelGroupPreview();
-      moveThreadContextDrag(point, label);
+      if (!original.current) original.current = conversationTargets(destination.element);
+      endThreadContextDrag();
+      moveGroupPreview({ ...destination.pickup, title: label.title }, point);
     },
   );
   const end = useStableCallback(() => {
@@ -152,24 +174,29 @@ export function useSidebarThreadDrag(setGroups: ReturnType<typeof useSetThreadGr
     endThreadContextDrag();
   });
   const drop = useStableCallback(async (point: Point, refs: readonly ScopedThreadRef[]) => {
-    if (dropThreadContext(point, refs)) return;
     const destination = groupDestination(point, refs, original.current);
-    if (!destination) return;
-    const { element, source, sourceRef, target, targetRef } = destination;
+    if (!destination || destination.composer) {
+      dropThreadContext(point, refs, destination?.composer);
+      return;
+    }
+    const { element, source, target, targetRef, pickup } = destination;
+    const { ref: sourceRef, side } = pickup;
+    // The release can cross the midpoint before the last pointer move has painted.
+    flushSync(() => moveGroupPreview({ ...pickup, title: source.title }, point));
     // The dragged row disappears on success. Keep keyboard focus out of unrelated sidebar rows.
     element
       .closest("[data-multi-column-canvas]")
       ?.querySelector<HTMLElement>(
-        `[data-thread-group-target="${CSS.escape(scopedThreadKey(targetRef))}"] [data-workspace-focus-default]`,
+        `[data-thread-group-target="${CSS.escape(pickup.targetKey)}"] [data-workspace-focus-default]`,
       )
       ?.focus({ preventScroll: true, focusVisible: false });
     const group = target.group ?? {
       id: randomUUID(),
       name: threadGroupName(target.title) ?? gt`Thread`,
     };
-    const finish = releaseGroupPreview(group.id);
+    const drop = releaseGroupPreview(group.id);
     if (!(await applyThreadGroupDrop(source, target, group, setGroups))) {
-      finish?.(false);
+      drop?.finish(false);
       return;
     }
     // The command can finish before its shell update, especially across machines. Until the
@@ -180,10 +207,13 @@ export function useSidebarThreadDrag(setGroups: ReturnType<typeof useSetThreadGr
       predicate: (thread) => thread?.group?.id === group.id,
       timeoutMs: 5000,
     });
-    finish?.(joined);
+    drop?.finish(joined);
     if (!joined) return;
-    const layout = getMultiColumnGroupLayoutSnapshot(group.id);
-    setMultiColumnGroupLayout(group.id, layoutAfterGroupDrop(layout, targetRef, sourceRef));
+    const layout = target.group ? getMultiColumnGroupLayoutSnapshot(group.id) : null;
+    setMultiColumnGroupLayout(
+      group.id,
+      layoutAfterGroupDrop(layout, targetRef, sourceRef, side, drop?.initial),
+    );
   });
   return { move, end, drop, indicator: <ThreadGroupDragLayer /> };
 }
@@ -332,8 +362,8 @@ export function useColumnDrag(
       active.current = null;
     } else if (sidebar && column.ref && actions && memberAt(column.ref)) {
       flushSync(() => onMove(point));
-      const finish = releaseGroupPreview(actions.groupContext.group.id);
-      void actions.removeCardThreadFromGroup(column.ref).then(finish);
+      const drop = releaseGroupPreview(actions.groupContext.group.id);
+      void actions.removeCardThreadFromGroup(column.ref).then(drop?.finish);
     } else if (groupContext && target !== column.id) {
       // Read final positions before paint, including unequal tracks and tool columns.
       flushSync(() => {
@@ -342,7 +372,7 @@ export function useColumnDrag(
       });
       column.settle();
       active.current = null;
-      releaseGroupPreview(groupContext.group.id)?.(true);
+      releaseGroupPreview(groupContext.group.id)?.finish(true);
     }
     return true;
   });

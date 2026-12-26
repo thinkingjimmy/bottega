@@ -10,7 +10,7 @@ import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import { describe, expect, it } from "vite-plus/test";
 
 import { makeThreadFixture } from "~/test-fixtures";
-import { groupThreadColumnKey } from "./multiColumnGroupWorkspace.logic";
+import { groupThreadColumnKey, groupToolColumnKey } from "./multiColumnGroupWorkspace.logic";
 import {
   applyThreadGroupDrop,
   canGroupThreads,
@@ -67,25 +67,35 @@ describe("dragging a thread onto another conversation", () => {
     expect(memberships).toEqual([null, group, null]);
   });
 
-  it("puts the dragged thread on the right even if it is older, then keeps tools and widths on another drop", () => {
+  it("inserts next to the chosen conversation and keeps the other columns and widths in order", () => {
     const first = scopeThreadRef(target.environmentId, target.id);
     const second = scopeThreadRef(source.environmentId, source.id);
     const third = scopeThreadRef(source.environmentId, ThreadId.make("follow-up"));
-    const created = layoutAfterGroupDrop(null, first, second);
+    const file = groupToolColumnKey(first, "files");
+    const created = layoutAfterGroupDrop(null, first, second, "left", {
+      ids: ["files", "chat"],
+      weights: { files: 1.5, chat: 0.5 },
+    });
     expect(created.visibleColumnKeys).toEqual([
-      groupThreadColumnKey(first),
+      file,
       groupThreadColumnKey(second),
+      groupThreadColumnKey(first),
     ]);
-    const existing = {
-      ...created,
-      visibleColumnKeys: [groupThreadColumnKey(second), "diff", groupThreadColumnKey(first)],
-      weightsByColumnKey: { diff: 1.5 },
-    };
-    const expanded = layoutAfterGroupDrop(existing, first, third);
+    expect(created.weightsByColumnKey).toEqual({ [file]: 1.5, [groupThreadColumnKey(first)]: 0.5 });
+    const expanded = layoutAfterGroupDrop(created, first, third, "left");
     expect(expanded.visibleColumnKeys).toEqual([
-      ...existing.visibleColumnKeys,
+      file,
+      groupThreadColumnKey(second),
+      groupThreadColumnKey(third),
+      groupThreadColumnKey(first),
+    ]);
+    expect(expanded.weightsByColumnKey).toEqual(created.weightsByColumnKey);
+    // Membership can reach the layout before the drop finishes.
+    expect(layoutAfterGroupDrop(expanded, first, third, "right").visibleColumnKeys).toEqual([
+      file,
+      groupThreadColumnKey(second),
+      groupThreadColumnKey(first),
       groupThreadColumnKey(third),
     ]);
-    expect(expanded.weightsByColumnKey).toEqual(existing.weightsByColumnKey);
   });
 });

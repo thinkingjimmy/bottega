@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Threads, their saved layout and the visible tracks at pickup.
- * [OUTPUT]: Valid group changes, drag targets and horizontal offsets for crossed columns.
+ * [OUTPUT]: Valid group changes, shared preview and drop order, and offsets for crossed columns.
  * [POS]: Shared rules for the multi-column workspace and sidebar drag sensor.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -12,9 +12,11 @@ import { isListedThreadLineage, type ThreadGroup } from "@t3tools/contracts/orch
 
 import {
   groupThreadColumnKey,
+  groupToolColumnKey,
   planOpenGroupThreadInLayout,
   type MultiColumnGroupLayoutRecord,
 } from "./multiColumnGroupWorkspace.logic";
+import { MULTI_COLUMN_CHAT_COLUMN_ID } from "./multiColumnResize.logic";
 
 // Each divider has exactly one neighbor that can slide across it toward the picked column.
 export function planThreadColumnDrag(
@@ -79,17 +81,52 @@ export async function applyThreadGroupDrop(
   return false;
 }
 
+export type ThreadDropSide = "left" | "right";
+export type ThreadDropWorkspace = {
+  ids: readonly string[];
+  weights: Readonly<Record<string, number>>;
+};
+
+export function placeThreadColumn(
+  columns: readonly string[],
+  source: string,
+  target: string,
+  side: ThreadDropSide,
+) {
+  // The group can already include the new column by the time membership syncs.
+  const others = columns.filter((id) => id !== source);
+  const index = others.indexOf(target);
+  const insertion = index < 0 ? others.length : index + (side === "right" ? 1 : 0);
+  others.splice(insertion, 0, source);
+  return others;
+}
+
 export function layoutAfterGroupDrop(
   current: MultiColumnGroupLayoutRecord | null,
   target: ScopedThreadRef,
   source: ScopedThreadRef,
+  side: ThreadDropSide,
+  initial?: ThreadDropWorkspace,
 ) {
+  const targetId = groupThreadColumnKey(target);
+  const groupKey = (id: string) =>
+    id === MULTI_COLUMN_CHAT_COLUMN_ID ? targetId : groupToolColumnKey(target, id);
   const layout = current ?? {
-    visibleColumnKeys: [groupThreadColumnKey(target)],
+    visibleColumnKeys: initial?.ids.map(groupKey) ?? [targetId],
     knownMemberKeys: [scopedThreadKey(target)],
     activeMemberKeys: [],
-    weightsByColumnKey: {},
+    weightsByColumnKey: Object.fromEntries(
+      Object.entries(initial?.weights ?? {}).map(([id, weight]) => [groupKey(id), weight]),
+    ),
     updatedAt: 0,
   };
-  return planOpenGroupThreadInLayout(layout, source).layout;
+  return {
+    ...planOpenGroupThreadInLayout(layout, source).layout,
+    visibleColumnKeys: placeThreadColumn(
+      layout.visibleColumnKeys,
+      groupThreadColumnKey(source),
+      targetId,
+      side,
+    ),
+  };
 }
