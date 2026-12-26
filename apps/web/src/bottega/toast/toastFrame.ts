@@ -1,10 +1,12 @@
 /**
- * [INPUT]: useMediaQuery from ~/hooks/useMediaQuery, cn from ~/lib/utils, and the toast-solid utility in index.css.
+ * [INPUT]: OwnerWindowContext from ~/lib/ownerWindow, cn from ~/lib/utils, and the toast-solid utility in index.css.
  * [OUTPUT]: Provides the toast card, dismiss button and its clearance, body stack and description classes, error badge, title styles, and useToastPlacement.
  * [POS]: apps/web/src/bottega/toast's look and placement; components/ui/toast.tsx renders global and anchored toasts with them.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { useMediaQuery } from "~/hooks/useMediaQuery";
+import { use, useSyncExternalStore } from "react";
+
+import { OwnerWindowContext } from "~/lib/ownerWindow";
 import { cn } from "~/lib/utils";
 
 export const TOAST_CARD_CLASS = "toast-solid rounded-xl";
@@ -44,7 +46,21 @@ export function toastTitleClass(type: unknown) {
   return type === "error" ? "font-semibold" : "font-medium";
 }
 
+const WIDE_TOAST_MEDIA_QUERY = "(min-width: 640px)";
+
 /** Wide windows put toasts in the bottom-right corner; phones keep them at the top, clear of the composer. */
-export function useToastPlacement() {
-  return useMediaQuery("sm") ? "bottom-right" : "top-right";
+export function useToastPlacement(targetWindow?: Window | null) {
+  const ownerWindow = use(OwnerWindowContext);
+  const view = targetWindow ?? ownerWindow ?? (typeof window === "undefined" ? null : window);
+  const isWide = useSyncExternalStore(
+    (callback) => {
+      if (view === null) return () => {};
+      const mql = view.matchMedia(WIDE_TOAST_MEDIA_QUERY);
+      mql.addEventListener("change", callback);
+      return () => mql.removeEventListener("change", callback);
+    },
+    () => view?.matchMedia(WIDE_TOAST_MEDIA_QUERY).matches ?? false,
+    () => false,
+  );
+  return isWide ? "bottom-right" : "top-right";
 }
