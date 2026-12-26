@@ -15,6 +15,7 @@ import {
   makePeerRecovery,
   type PeerAttempt,
   type PeerLinkRow,
+  type PeerRouteCapability,
 } from "../bottega/peerRecovery.ts";
 import type { ExecutionEnvironmentCapabilities } from "@t3tools/contracts/environment";
 import { EnvironmentHttpApi } from "@t3tools/contracts/environmentHttp";
@@ -146,7 +147,7 @@ export class PeerLinks extends Context.Service<
     readonly resolve: (
       environmentId: EnvironmentId,
       // bottega: Check required features on the descriptor before sending a bearer.
-      required?: "linkThreadStream",
+      required?: ReadonlyArray<PeerRouteCapability>,
     ) => Effect.Effect<ResolvedPeerLink, PeerLinkError>;
     readonly isCurrent: (resolved: ResolvedPeerLink) => Effect.Effect<boolean>;
     /** Records the outcome of a call, so listing shows whether the peer answered last time. */

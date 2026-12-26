@@ -526,6 +526,7 @@ const makeSourceCoordinatorHarness = (options: {
           capabilities: { projectMove: true },
         } as never;
       }),
+    recordOutcome: () => Effect.void,
     recordExpiry: () => Effect.void,
     list: Effect.succeed([]),
   } as never);

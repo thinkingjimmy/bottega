@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A validated remote launch, the caller's request namespace and its original parent run.
- * [OUTPUT]: One durable request per caller key, with read-only recovery of the first run.
+ * [OUTPUT]: One durable request per caller key. Recover its first run or finish stopping it.
  * [POS]: Bridges the gap between a launch on another host and the local task receipt.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -23,6 +23,7 @@ import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import type * as Schedule from "effect/Schedule";
 import type * as Scope from "effect/Scope";
@@ -30,6 +31,7 @@ import * as Tool from "effect/ai/Tool";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import type { McpThreadInvocationScope } from "../mcp/McpInvocationContext.ts";
+import { CommandReceiptStoreV2 } from "../orchestration-v2/CommandReceiptStore.ts";
 import type { PeerForwarding } from "../peer/PeerForwarding.ts";
 import { isUnconfirmedPeerCall } from "../peer/PeerMcpClient.ts";
 
@@ -47,6 +49,7 @@ const PendingLaunch = Schema.Struct({
   title: Schema.optional(Schema.String),
   parentTitle: Schema.String,
   completionWake: Schema.Literals(["settled_only", "always"]),
+  stopThreadId: Schema.optional(ThreadId),
 });
 export type PendingLaunch = typeof PendingLaunch.Type;
 const encodePending = Schema.encodeEffect(Schema.fromJsonString(PendingLaunch));
@@ -70,6 +73,17 @@ const storageFailure = () =>
     code: "orchestration_error",
     message: "Could not read or save the original delegation request. Do not start it again.",
   });
+// Keep the request key after cleanup, without retaining the prompt or inventing a task id.
+const stopped = JSON.stringify({ stopped: true });
+const parentEnded = new OrchestratorMcpFailure({
+  code: "parent_not_active",
+  message: "The parent run ended before it could accept the task. The remote thread was stopped.",
+});
+const stopPending = new OrchestratorMcpFailure({
+  code: "orchestration_error",
+  message:
+    "The remote task started, but its parent is no longer active. Bottega will retry stopping it. Do not launch it again.",
+});
 const notVisible = new OrchestratorMcpFailure({
   code: "orchestration_error",
   message: "The original task is not visible yet.",
@@ -79,6 +93,9 @@ const unavailable = new OrchestratorMcpFailure({
   message:
     "Task progress is temporarily unavailable. The original request is pending confirmation. Do not send it again.",
 });
+
+const recoveryFailure = (error: OrchestratorMcpFailure) =>
+  error === parentEnded || error === stopPending ? error : unavailable;
 
 export const makePeerLaunches = Effect.fn("PeerLaunches.make")(function* (
   here: EnvironmentId,
@@ -91,6 +108,7 @@ export const makePeerLaunches = Effect.fn("PeerLaunches.make")(function* (
   ) => Effect.Effect<{ taskId: NodeId }, OrchestratorMcpFailure>,
 ) {
   const sql = yield* SqlClient.SqlClient;
+  const receipts = yield* CommandReceiptStoreV2;
   const locks = yield* KeyedLock.make<string>();
   const read = (commandId: string) =>
     sql<{
@@ -104,31 +122,76 @@ export const makePeerLaunches = Effect.fn("PeerLaunches.make")(function* (
       Effect.mapError(storageFailure),
     );
 
+  // The forwarder scopes both the lookup and the launch with the same namespace.
+  const scopeFor = (intent: PendingLaunch): McpThreadInvocationScope => ({
+    environmentId: here,
+    requestNamespace: intent.requestNamespace,
+    thread: {
+      threadId: intent.parentThreadId,
+      providerInstanceId: intent.providerInstanceId,
+      providerSessionId: intent.requestNamespace,
+    },
+    client: undefined,
+    capabilities: new Set(["orchestration"]),
+    issuedAt: 0,
+  });
+
+  const savePending = (commandId: CommandId, pending: string) =>
+    sql`UPDATE bottega_peer_launches SET pending_json = ${pending}
+      WHERE command_id = ${commandId} AND task_id IS NULL`.pipe(Effect.mapError(storageFailure));
+
+  const stop = Effect.fn("PeerLaunches.stop")(function* (
+    intent: PendingLaunch,
+    threadId: ThreadId,
+  ) {
+    yield* forwarding
+      .interruptThread(scopeFor(intent), intent.environmentId, {
+        threadId,
+        stop: true,
+        clientRequestId: `unrecorded:${threadId}`,
+      })
+      .pipe(
+        // A transport error describes the stop, not the launch. Never suggest another launch.
+        Effect.mapError((error) => (error.code === "orchestration_error" ? stopPending : error)),
+      );
+    yield* savePending(intent.commandId, stopped);
+    return yield* parentEnded;
+  });
+
   const bind = Effect.fn("PeerLaunches.bind")(function* (
     intent: PendingLaunch,
     launched: ConfirmedLaunch,
   ) {
-    const result = yield* record(intent, launched);
-    yield* sql`UPDATE bottega_peer_launches SET task_id = ${result.taskId}, pending_json = NULL
+    const result = yield* record(intent, launched).pipe(Effect.result);
+    if (result._tag === "Failure") {
+      // A lost local reply can hide a committed task. Only a durable rejection
+      // proves that this parent can never own the confirmed launch.
+      const receipt = yield* receipts
+        .getByCommandId(intent.commandId)
+        .pipe(Effect.mapError(storageFailure));
+      if (
+        Option.isNone(receipt) ||
+        receipt.value.status !== "rejected" ||
+        receipt.value.commandType !== "delegated_task.remote.request" ||
+        receipt.value.threadId !== intent.parentThreadId
+      ) {
+        return yield* result.failure;
+      }
+      const pending = yield* encodePending({ ...intent, stopThreadId: launched.threadId }).pipe(
+        Effect.mapError(storageFailure),
+      );
+      yield* savePending(intent.commandId, pending);
+      return yield* stop(intent, launched.threadId);
+    }
+    yield* sql`UPDATE bottega_peer_launches SET task_id = ${result.success.taskId}, pending_json = NULL
       WHERE command_id = ${intent.commandId}`.pipe(Effect.mapError(storageFailure));
-    return result;
+    return result.success;
   });
 
   const recover = Effect.fn("PeerLaunches.recover")(function* (intent: PendingLaunch) {
+    if (intent.stopThreadId) return yield* stop(intent, intent.stopThreadId);
     if (isHidden("connect-delegation-retry")) return yield* unavailable;
-    // The forwarder scopes both the lookup and the launch with the same namespace.
-    const scope: McpThreadInvocationScope = {
-      environmentId: here,
-      requestNamespace: intent.requestNamespace,
-      thread: {
-        threadId: intent.parentThreadId,
-        providerInstanceId: intent.providerInstanceId,
-        providerSessionId: intent.requestNamespace,
-      },
-      client: undefined,
-      capabilities: new Set(["orchestration"]),
-      issuedAt: 0,
-    };
+    const scope = scopeFor(intent);
     const list = yield* forwarding.call(scope, listTool, intent.environmentId, {
       projectId: intent.projectId,
       clientRequestId: intent.clientRequestId,
@@ -173,7 +236,7 @@ export const makePeerLaunches = Effect.fn("PeerLaunches.make")(function* (
       commandId,
       Effect.gen(function* () {
         const row = yield* read(commandId);
-        if (row?.pending_json == null) return;
+        if (row?.pending_json == null || row.pending_json === stopped) return;
         yield* recover(
           yield* decodePending(row.pending_json).pipe(Effect.mapError(storageFailure)),
         );
@@ -185,7 +248,7 @@ export const makePeerLaunches = Effect.fn("PeerLaunches.make")(function* (
   const following = new Set<string>();
   const followPending = (commandId: string) =>
     Effect.suspend(() => {
-      if (following.has(commandId) || isHidden("connect-delegation-retry")) return Effect.void;
+      if (following.has(commandId)) return Effect.void;
       following.add(commandId);
       return resume(commandId).pipe(
         Effect.retry({
@@ -223,8 +286,9 @@ export const makePeerLaunches = Effect.fn("PeerLaunches.make")(function* (
       });
     }
     if (row.task_id !== null) return { taskId: NodeId.make(row.task_id) };
+    if (row.pending_json === stopped) return yield* parentEnded;
     const intent = yield* decodePending(row.pending_json).pipe(Effect.mapError(storageFailure));
-    return yield* recover(intent).pipe(Effect.mapError(() => unavailable));
+    return yield* recover(intent).pipe(Effect.mapError(recoveryFailure));
   });
 
   const submit = (
@@ -254,7 +318,7 @@ export const makePeerLaunches = Effect.fn("PeerLaunches.make")(function* (
         const result = yield* Effect.result(launch);
         if (result._tag === "Success") return yield* bind(intent, result.success);
         if (isUnconfirmedPeerCall(result.failure)) {
-          return yield* recover(intent).pipe(Effect.mapError(() => unavailable));
+          return yield* recover(intent).pipe(Effect.mapError(recoveryFailure));
         }
         // An explicit refusal or a failure before submission cannot have started a task.
         yield* sql`DELETE FROM bottega_peer_launches WHERE command_id = ${intent.commandId}`.pipe(
@@ -266,7 +330,7 @@ export const makePeerLaunches = Effect.fn("PeerLaunches.make")(function* (
 
   const outstanding = sql<{
     command_id: string;
-  }>`SELECT command_id FROM bottega_peer_launches WHERE task_id IS NULL`.pipe(
+  }>`SELECT command_id FROM bottega_peer_launches WHERE task_id IS NULL AND pending_json <> ${stopped}`.pipe(
     Effect.map((rows) => rows.map((row) => row.command_id)),
     Effect.mapError(storageFailure),
   );

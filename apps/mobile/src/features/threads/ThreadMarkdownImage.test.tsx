@@ -212,7 +212,9 @@ it("still renders an SVG whose stylesheet the CSS middleware cannot apply", asyn
         />,
       ),
     );
-    await vi.waitFor(() => expect(parse).toHaveBeenLastCalledWith(xml));
+    // bottega: Wait for the lazy stylesheet parser even on a cold worker.
+    await act(() => vi.dynamicImportSettled());
+    expect(parse).toHaveBeenLastCalledWith(xml);
     expect(container.textContent).not.toContain("Image unavailable");
   } finally {
     await act(async () => root.unmount());

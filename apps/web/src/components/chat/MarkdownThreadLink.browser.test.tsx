@@ -125,15 +125,14 @@ vi.mock(import("../../state/presentation"), async (importOriginal) => {
     },
   };
 });
-vi.mock(import("@t3tools/client-runtime/state/peerLinks"), async (importOriginal) => {
+// bottega: Importing the real peer runtime here waits on the module graph this mock is loading.
+vi.mock(import("@t3tools/client-runtime/state/peerLinks"), async () => {
   const { AsyncResult: EffectAsyncResult, Atom: EffectAtom } = await import("effect/reactivity");
-  const actual = await importOriginal();
   const linkedLinksAtom = EffectAtom.make<
     AsyncResult.AsyncResult<{ readonly links: ReadonlyArray<TestPeerLink> }, never>
   >(EffectAsyncResult.success({ links: [] })).pipe(EffectAtom.keepAlive);
   state.linkedLinksAtom = linkedLinksAtom;
   return {
-    ...actual,
     createPeerLinkEnvironmentAtoms: (() => ({
       list: () => linkedLinksAtom,
       names: () => linkedLinksAtom,

@@ -179,7 +179,7 @@ const make = Effect.gen(function* () {
     const resolved = yield* (
       links
         // bottega: An incompatible peer never receives the bearer.
-        .resolve(input.environmentId, "linkThreadStream")
+        .resolve(input.environmentId, ["linkThreadStream"])
         .pipe(Effect.mapError((error) => fromLinkError(error, label)))
     );
     if (resolved.capabilities.linkThreadStream !== true) {

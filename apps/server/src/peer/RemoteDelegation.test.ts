@@ -2149,6 +2149,90 @@ it.effect("stopping the parent stops its task there", () =>
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );
 
+// bottega: The remote launch can win the race with Stop while its local receipt loses.
+it.effect.each(["online", "offline"] as const)(
+  "stops an accepted launch when its parent stops before the reply (%s)",
+  (delivery) =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const retries = yield* steppedRetries;
+        const { thread, a, b } = yield* setupDelegation().pipe(
+          Effect.provideService(RemoteDelegation.FollowRetrySchedule, retries.schedule),
+        );
+        yield* Ref.set(
+          thread.afterLaunch,
+          a.orchestrator
+            .dispatch({
+              type: "thread.stop",
+              commandId: CommandId.make("command:stop:in-flight"),
+              threadId: parentThreadId,
+              reason: "User stopped",
+            })
+            .pipe(
+              Effect.orDie,
+              Effect.andThen(
+                delivery === "offline"
+                  ? Ref.set(b.descriptor, descriptorOf("environment-elsewhere", "Elsewhere"))
+                  : Effect.void,
+              ),
+            ),
+        );
+        const result = yield* a.call("delegate_task", {
+          task: "Run on the box.",
+          target: { environmentId: box.environmentId },
+          mode: "async",
+          clientRequestId: "stop-in-flight",
+        });
+        expect(result.isError).toBe(true);
+        expect(yield* Ref.get(thread.launched)).not.toBeNull();
+        expect((yield* a.orchestrator.getThreadProjection(parentThreadId)).subagents).toEqual([]);
+        if (delivery === "offline") {
+          yield* Queue.take(retries.failed);
+          expect(yield* Ref.get(thread.stops)).toEqual([]);
+          expect(JSON.stringify(result.content)).toContain("retry stopping");
+          yield* Ref.set(b.descriptor, box);
+          yield* Queue.offer(retries.retry, undefined);
+          yield* Deferred.await(thread.interruptedOnce);
+        } else {
+          expect(yield* Ref.get(thread.stops)).toEqual(["thread.stop", "delegated-tasks"]);
+          expect(JSON.stringify(result.content)).toContain("remote thread was stopped");
+        }
+        expect(yield* Ref.get(thread.interrupted)).toBe(1);
+      }),
+    ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+
+// bottega: A storage failure without a rejection receipt must not cancel the remote run.
+it.effect("recovers the original run after a temporary local recording failure", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const retries = yield* steppedRetries;
+      const { thread, a, database } = yield* setupDelegation().pipe(
+        Effect.provideService(RemoteDelegation.FollowRetrySchedule, retries.schedule),
+      );
+      const sql = Context.get(database, SqlClient.SqlClient);
+      yield* sql`CREATE TRIGGER block_receipt BEFORE INSERT ON orchestration_command_receipts
+        WHEN NEW.command_type = 'delegated_task.remote.request'
+        BEGIN SELECT RAISE(ABORT, 'temporary storage failure'); END`;
+      const request = {
+        task: "Run on the box.",
+        target: { environmentId: box.environmentId },
+        mode: "async",
+        clientRequestId: "temporary-failure",
+      };
+      expect((yield* a.call("delegate_task", request)).isError).toBe(true);
+      const original = yield* Ref.get(thread.launched);
+      expect(original).not.toBeNull();
+      yield* sql`DROP TRIGGER block_receipt`;
+      const retry = yield* a.call("delegate_task", request);
+      expect(retry.isError).toBe(false);
+      const { subagents } = yield* a.orchestrator.getThreadProjection(parentThreadId);
+      expect(subagents.map((task) => task.remoteChild?.threadId)).toEqual([original]);
+      expect(yield* Ref.get(thread.stops)).toEqual([]);
+    }),
+  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+
 it.effect("the parent's Stop queues stopping a task that runs only there", () =>
   Effect.scoped(
     Effect.gen(function* () {

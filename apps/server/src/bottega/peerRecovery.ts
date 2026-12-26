@@ -25,6 +25,8 @@ import * as HttpBody from "effect/http/HttpBody";
 import type * as HttpClient from "effect/http/HttpClient";
 import type * as SqlClient from "effect/sql/SqlClient";
 
+export type PeerRouteCapability = "linkThreadStream" | "linkClientPairing" | "linkPairingForLink";
+
 export interface PeerLinkRow {
   readonly peer_session_id: AuthSessionId | null;
   readonly environment_id: string;
@@ -214,7 +216,7 @@ export const makePeerRecovery = ({
     link: PeerLink,
     token: string,
     listing: boolean,
-    required?: "linkThreadStream",
+    required?: ReadonlyArray<PeerRouteCapability>,
   ) {
     const attempt = begin(row);
     const candidates = enabled
@@ -240,7 +242,7 @@ export const makePeerRecovery = ({
       );
       if (Option.isNone(found)) return yield* Effect.fail("unresponsive" as const);
       const peer = found.value;
-      if (required && !peer.capabilities[required]) {
+      if (required?.some((feature) => !peer.capabilities[feature])) {
         note("unsupported");
         return yield* Effect.fail("unsupported" as const);
       }
