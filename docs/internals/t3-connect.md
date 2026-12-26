@@ -140,8 +140,10 @@ direct routes remain eligible to reconnect. A computer on a build from before
 this rule blocks a signed-out key outright and never reads the sign-in id, so a
 device that no longer rotates its key stays out of that computer until the
 computer updates. The updated computer then treats the old block as a sign-out
-with no known sign-in id. Like the key itself, the sign-in id is asserted by
-the client, so device approval remains the control against a modified client.
+with no known sign-in id. Legacy relays leave that id unverified. When the
+relay signs the login on a mint, the host binds it to the grant and rejects
+conflicting client metadata. Device approval remains a separate check. See
+[Connect revocation checks](environment-auth.md#connect-revocation-checks).
 
 Managed tunnels expose only this server's own loopback HTTP origin. The link
 proof signs that origin from the server's listening address and ignores the

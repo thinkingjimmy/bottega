@@ -33,14 +33,43 @@ proof from the same key moves the session's expiry 30 days out and returns a
 fresh token for the same session. The session itself must still be unexpired
 and unrevoked, so a device idle past the window pairs again. Renewal stays in place rather than issuing a
 successor, so live sockets keep their session, Sharing & access shows one row
-per device for its whole renewal window, and one revoke ends it. Bottega Connect
-DPoP sessions also renew in place while bound to the exact active, unrevoked
-Connect link that issued them and allowed by the host's peer policy; open
-Connect sockets keep a separate 1-hour access deadline that advances only after
-a successful renewal, and unlinking, relinking, revoking the link, or
-disconnecting/signing out the device immediately blocks renewal. CLI and
-desktop sessions never renew, so rotating
-their credential still cuts a device off.
+per device for its whole renewal window, and one revoke ends it. CLI and
+desktop sessions never renew, so rotating their credential cuts a device off.
+
+Bottega Connect DPoP sessions renew in place over HTTPS. The host checks the
+original account and link credential, device key, sign-in and peer policy.
+A relay-authenticated mint binds the sign-in to the session. A legacy row
+without that binding cannot use client metadata to claim a new sign-in after
+a denial. Unlinking, relinking, revoking the link or signing out the device
+blocks renewal. Open Connect sockets have a separate one-hour access deadline
+that advances only after successful renewal.
+
+#### Connect revocation checks
+
+Enable `BOTTEGA_CONNECT_HOST_CHECKS=true` only after validating the relay check
+and receipt endpoints. Enrollment persists in the host database. Removing the
+switch stops new enrollments and keeps existing hosts under the same limits.
+Direct pairings and peer-link permissions keep their own rules.
+
+The host checks once per linked account on startup, resume, reconnection and
+relay notice. A staggered 15-minute check runs independently of billing.
+A newer notice keeps access paused until the host processes that version.
+The host records each denied key and sign-in, ends the affected sessions and
+associated delegation, and saves the completed check before sending receipts.
+A lost receipt can be retried without disconnecting a later login.
+
+Only a complete, current relay response can refresh the two-hour limit. An
+unchanged version still requires explicit confirmation. The host compares
+wall time with monotonic elapsed time and includes system uptime on Linux
+to count suspend. On restart it can spend only the time left on the same
+account, environment and link. Missing evidence, uncertain elapsed time or
+an outstanding revocation pauses access until the next complete check.
+
+Token issuance, renewal, HTTP and active sockets all enforce the earlier
+deadline. A capped token carries `connect_renewal_capped` and
+`connect_checked_at` alongside its actual `expires_in`. The session's
+`bottega.connect.subscribeChecks` stream replays the latest completion, even if the
+version is unchanged. The notification cannot extend a session by itself.
 
 A [peer link](remote.md#peer-links)'s session renews on use instead: its
 bearer token is never reissued, so the session row alone holds its deadline and
