@@ -16,7 +16,6 @@ import {
 import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { BOTTEGA_BASE_APP_ID } from "@t3tools/contracts/bottega";
-import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import { useNavigate } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 import { T, part, plural, useGT, useLocale, useMessages } from "gt-react";
@@ -48,7 +47,7 @@ import { useClientSettings } from "~/hooks/useSettings";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { cn } from "~/lib/utils";
 import { useProjects } from "~/state/entities";
-import { useEnvironments } from "~/state/environments";
+import { useEnvironmentMachines, useEnvironments } from "~/state/environments";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import {
   deleteOpenArtifact,
@@ -426,12 +425,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   });
   const deviceLabels = spaceDeviceLabels(environments);
   const fullLabels = new Map(environments.map((env) => [env.environmentId, env.label]));
-  const deviceMachines = new Map(
-    environments.map((env) => [
-      env.environmentId,
-      resolveEnvironmentMachineKind(env.serverConfig ?? null),
-    ]),
-  );
+  const deviceMachines = useEnvironmentMachines();
   const {
     currentProject,
     currentDevice,

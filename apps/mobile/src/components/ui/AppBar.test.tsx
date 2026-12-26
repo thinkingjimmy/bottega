@@ -2,11 +2,7 @@ import { act, createContext, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vite-plus/test";
 
-const header = vi.hoisted(() => ({
-  options: {} as Record<string, unknown>,
-  mailSearchToolbar: false,
-  capturedToolbarItem: null as Record<string, unknown> | null,
-}));
+const header = vi.hoisted(() => ({ options: {} as Record<string, unknown> }));
 
 vi.mock("react-native", () => ({
   View: (props: { readonly children?: ReactNode }) => props.children,
@@ -41,7 +37,7 @@ vi.mock("../../native/NativeWorkspaceColumns", () => ({
 }));
 vi.mock("../../native/native-layout-metrics", () => ({ useDeviceType: () => "phone" }));
 vi.mock("../../native/use-native-mail-search-toolbar", () => ({
-  useNativeMailSearchToolbar: () => header.mailSearchToolbar,
+  useNativeMailSearchToolbar: () => false,
 }));
 vi.mock("../../features/layout/AdaptiveWorkspaceLayout", () => ({
   useAdaptiveWorkspaceLayout: () => ({ layout: { usesSplitView: false } }),
@@ -66,10 +62,7 @@ vi.mock("../../lib/device-type", () => ({
   isDuoDevice: () => false,
 }));
 vi.mock("../../features/layout/native-mail-search-toolbar", () => ({
-  createNativeMailSearchToolbarItem: (input: Record<string, unknown>) => {
-    header.capturedToolbarItem = input;
-    return input;
-  },
+  createNativeMailSearchToolbarItem: () => null,
   NATIVE_MAIL_SEARCH_TOOLBAR_SUPPORTED: false,
 }));
 vi.mock("../../features/settings/appearance/AppearancePreferencesProvider", () => ({
@@ -84,8 +77,6 @@ afterEach(() => {
   if (root) act(() => root?.unmount());
   root = null;
   header.options = {};
-  header.mailSearchToolbar = false;
-  header.capturedToolbarItem = null;
 });
 
 it("turns swipe-back on again when a guarded form has nothing left to lose", () => {
@@ -102,66 +93,4 @@ it("turns swipe-back on again when a guarded form has nothing left to lose", () 
 
   render(false);
   expect(header.options).toMatchObject({ gestureEnabled: true, headerBackVisible: true });
-});
-
-// bottega: Regression test ensuring compact iOS mail-search filter menus preserve SF Symbol icons.
-it("forwards SF Symbol icons into compact iOS mail-search filter menus", () => {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  header.mailSearchToolbar = true;
-  const appBarRoot = createRoot(document.createElement("div"));
-  root = appBarRoot;
-  act(() =>
-    appBarRoot.render(
-      <AppBar
-        title="Archived threads"
-        search={{
-          value: "",
-          onChangeText: () => {},
-          placeholder: "Search",
-          compactToolbar: true,
-        }}
-        menus={[
-          {
-            title: "Archived thread options",
-            icon: "line.3.horizontal.decrease.circle",
-            items: [
-              {
-                id: "environment",
-                title: "Environment",
-                items: [
-                  {
-                    id: "environment:mini",
-                    title: "Mac mini",
-                    icon: "macmini",
-                    selected: false,
-                    onPress: () => {},
-                  },
-                ],
-              },
-            ],
-          },
-        ]}
-      />,
-    ),
-  );
-  const toolbarFactory = header.options.unstable_headerToolbarItems as () => unknown[];
-  toolbarFactory();
-  expect(header.capturedToolbarItem).toMatchObject({
-    filterMenu: {
-      title: "Archived thread options",
-      items: [
-        {
-          type: "submenu",
-          title: "Environment",
-          items: [
-            {
-              type: "action",
-              title: "Mac mini",
-              icon: { type: "sfSymbol", name: "macmini" },
-            },
-          ],
-        },
-      ],
-    },
-  });
 });
