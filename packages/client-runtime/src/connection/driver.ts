@@ -105,6 +105,10 @@ export const ConnectionRouteCheckHeadStartMs = Context.Reference<number>(
 );
 
 export interface ConnectionConnectOptions {
+  // bottega: Report the routes checked by this dial, without exposing their addresses.
+  readonly onRouteResults?: (
+    results: ReadonlyArray<import("../bottega/connectionRecovery.ts").ConnectionRouteResult>,
+  ) => void;
   /** Cooled-down routes attempted only after every non-cooled route fails. */
   readonly cooledDownRouteIds?: ReadonlySet<string>;
   /** Zero-based retry offset rotating silent fallback attempts so no silent route starves. */

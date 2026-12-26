@@ -34,6 +34,12 @@ Web、桌面和移动端构建使用 `T3CODE_CLERK_JWT_TEMPLATE=@session` 时，
 - `<repo>` 表示 fork 后的仓库根目录。文中的路径是 T3 v0.1.11（提交 `59651c1`）里的路径。
 - TypeScript 片段是契约，不是实现。
 
+### Connect 连接状态
+
+每台电脑的连接管理器独占重试。各端读取 `SupervisorConnectionState.recovery` 和 `EnvironmentConnectionPresentation.recovery`。其中 `startedAt` 是中断开始时间，`silentRounds` 只计当前网络下所有合格路线都没有响应的完整轮次，`retryAt` 是下一次尝试时间，`issue` 区分暂不可达、授权等待、无适用路线和同步中。只有连续两轮无响应且中断至少 30 秒才报告暂不可达。本机离线由网络状态单独报告。连接正常时保留最近一轮的诊断结果，清零中断计时和轮数。
+
+`ConnectionRouteResult` 只携带路线类别、授权来源、目标核对结果、阶段、结果、结构化原因和检查时间。它不携带地址、令牌或原始错误文本。账号发现只能向已启用、未移除且经活动会话核实账号与隧道归属、权限足够的独立连接追加受管路线。原连接、路由授权来源和访问方向保持独立。
+
 ## 1. 常量
 
 | 名称           | 值                                 | 说明                                               |

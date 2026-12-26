@@ -28,6 +28,8 @@ export type EnvironmentConnectionPhase =
   | "unsupported";
 
 export interface EnvironmentConnectionPresentation {
+  // bottega: Share route evidence across the device card, thread and composer.
+  readonly recovery?: import("../bottega/connectionRecovery.ts").ConnectionRecovery;
   readonly phase: EnvironmentConnectionPhase;
   readonly error: string | null;
   /** `error` as marked text, when the failure carries it. Read both through `connectionErrorText`. */

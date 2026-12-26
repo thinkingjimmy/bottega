@@ -203,7 +203,12 @@ export type SupervisorConnectionPhase =
 
 export type ConnectionAttemptStage = "preparing" | "opening" | "synchronizing";
 
+// bottega: A recovery summary never carries a credential or address.
+export type { ConnectionRecovery, ConnectionRouteResult } from "../bottega/connectionRecovery.ts";
+
 export interface SupervisorConnectionState {
+  // bottega: Only the supervisor counts complete rounds.
+  readonly recovery?: import("../bottega/connectionRecovery.ts").ConnectionRecovery;
   readonly desired: boolean;
   readonly network: NetworkStatus;
   readonly phase: SupervisorConnectionPhase;
