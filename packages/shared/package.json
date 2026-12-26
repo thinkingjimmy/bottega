@@ -917,6 +917,10 @@
     "./markdownDisplayMath": {
       "types": "./src/markdownDisplayMath.ts",
       "import": "./src/markdownDisplayMath.ts"
+    },
+    "./repositoryProjects": {
+      "types": "./src/repositoryProjects.ts",
+      "import": "./src/repositoryProjects.ts"
     }
   },
   "scripts": {
