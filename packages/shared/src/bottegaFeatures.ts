@@ -73,6 +73,8 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   // Desktop Rosetta and host resource warnings move from the PC sidebar into bottom-right toasts.
   "sidebar-architecture-warning",
   "sidebar-host-pressure",
+  // Sidebar rows and thread switchers show only the current agent; handoff history stays in the hover card and timeline.
+  "sidebar-provider-stack",
   // Standalone provider update bar and legacy expanding capsule are unified into the sidebar update anchor and popover hub.
   "sidebar-provider-update-pill",
   "sidebar-legacy-update-pill",

@@ -1,3 +1,5 @@
+// bottega: Gate stacked sidebar provider icons behind BOTTEGA_HIDDEN_FEATURES.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import {
   backgroundWorkHoldsCompletion,
   backgroundWorkNeedsUserAction,
@@ -496,6 +498,8 @@ export function resolveThreadProviderStack(
   thread: Pick<EnvironmentThreadShell, "providerInstanceHistory" | "modelSelection" | "runtime">,
 ): ReadonlyArray<ProviderInstanceId> {
   const current = thread.runtime?.providerInstanceId ?? thread.modelSelection.instanceId;
+  // bottega: Show only the current agent icon in sidebar rows and switchers while keeping stacked history behind BOTTEGA_HIDDEN_FEATURES.
+  if (isHidden("sidebar-provider-stack")) return [current];
   const previous = thread.providerInstanceHistory.filter((instanceId) => instanceId !== current);
   return [...previous.slice(-(THREAD_PROVIDER_STACK_LIMIT - 1)), current];
 }
