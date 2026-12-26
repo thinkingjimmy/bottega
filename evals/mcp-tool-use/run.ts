@@ -16,7 +16,10 @@ import * as PlatformNodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { ComposerContextRecord } from "@t3tools/contracts/composerContext";
 import { DeviceOperationError, DeviceSummary } from "@t3tools/contracts/device";
-import { OrchestratorMcpTaskRole } from "@t3tools/contracts/orchestratorMcp";
+import {
+  OrchestratorMcpTaskRole,
+  orchestratorMcpQueueSendNext,
+} from "@t3tools/contracts/orchestratorMcp";
 import {
   PreviewAutomationError,
   PreviewAutomationUnavailableError,
@@ -1416,7 +1419,11 @@ export const buildMessages = (sample: Sample) => {
       const replayed =
         normalizeToolName(tool.name) === "orchestrator_capabilities"
           ? capabilities(sample, result)
-          : (sample.priorResults.get(prior) ?? result);
+          : withQueueSendNext(
+              normalizeToolName(tool.name),
+              input,
+              sample.priorResults.get(prior) ?? result,
+            );
       const answer = toolResult(id, replayed);
       push("user", sample.priorErrors.has(prior) ? { ...answer, is_error: true } : answer);
     }
@@ -2055,6 +2062,24 @@ const withReadOnly = (thread: unknown) => {
     : { ...thread, ...orchestratorMcpThreadReadOnly(lineage) };
 };
 
+/** T3's `next` on a `queue` send, for prior and live sends alike. */
+const withQueueSendNext = (name: string, input: unknown, value: unknown): unknown =>
+  name === "t3_thread_send" &&
+  isRecord(input) &&
+  isRecord(value) &&
+  input.mode === "queue" &&
+  input.freshContext !== true &&
+  input.outputSchema === undefined &&
+  (value.delivery === "queued" || value.delivery === "started")
+    ? {
+        ...value,
+        next: orchestratorMcpQueueSendNext(value.delivery, {
+          threadId: valueText(input.threadId),
+          queuedRunId: valueText(value.runId),
+        }),
+      }
+    : value;
+
 /** Fields T3 adds to real thread and task results, applied to mocks and defaults alike. */
 const withProductFields = (name: string, value: unknown, child: boolean): unknown => {
   if (!isRecord(value)) return value;
@@ -2613,7 +2638,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
                       ? sample.sidebarRowLayout
                       : DEFAULT_STORED_SIDEBAR_ROW_LAYOUT,
                 }
-              : mock,
+              : withQueueSendNext(name, input, mock),
             testCase.setup.role === "delegated-child",
           ),
     );
@@ -2652,7 +2677,11 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
       call.id,
       name === "orchestrator_capabilities"
         ? capabilities(sample, value)
-        : withProductFields(name, value, testCase.setup.role === "delegated-child"),
+        : withProductFields(
+            name,
+            withQueueSendNext(name, input, value),
+            testCase.setup.role === "delegated-child",
+          ),
     );
   }
   if (call.name === "clock__curr_time")
