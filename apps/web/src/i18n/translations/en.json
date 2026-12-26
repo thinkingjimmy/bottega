@@ -2367,7 +2367,6 @@
   "16a2e23c518b971d": "Checking merge requirements",
   "16a61999ba617427": "Unable to read the clipboard",
   "16a6f79120a3515c": "Remote only",
-  "16a8dea865f34121": "Destination project",
   "16a8f79402aa42c5": "ChatGPT sign-in couldn't finish",
   "16aa88bba52da633": "Preparing...",
   "16b257dbd6246a42": ["Bottega on ", ["target"], " is too old to receive projects."],
@@ -10973,7 +10972,6 @@
   "682ff6d7486f673c": "Response speed",
   "68338de7b323ae9d": "Disconnected there",
   "6836bff6bce71512": "browser preview clicks buttons drag overlay capture",
-  "6837963e9a802a65": "Current folder",
   "683c45c1912cd9de": "Samples",
   "68449937bfdab97c": "Reconnect the selected environment to change this setting.",
   "684552d8719c3a60": "Leave empty to use \"~/\" when the Add Project browser opens.",
@@ -12299,6 +12297,7 @@
   "7370efcc114209eb": [["label"], " saturation"],
   "737973f21881169b": "Location",
   "737d3906ffff5cc6": "Could not exchange relay DPoP access token:",
+  "738085a6e9a14231": "Files don't move",
   "738ac7479292dfc6": "Snoozed",
   "738d62a1279097dd": "A new link ends the current one.",
   "7396d44bd1e6a2d7": "Clear search",
@@ -15026,7 +15025,6 @@
   "8c876bf61f962449": "Show a predicted next message in the empty composer after a turn, for providers that support it. Tab uses it on web and desktop, Space on mobile. Each is an extra cached request on your plan. Open threads may need a restart to pick up a change.",
   "8c92f29a2b29adb5": "Uncommitted changes",
   "8c93ad0dee246874": "ChatGPT sign-in on the primary environment was interrupted. Try again.",
-  "8c9cb890056dbc1b": "Move thread to project",
   "8ca9a3aff517d46a": "Inbox · One list",
   "8cab6609659bf27c": "Line",
   "8cab6f88570418eb": "Browser storage rejected the update, so this entry could still be there after a reload.",
@@ -16730,7 +16728,6 @@
     ["company"],
     " API key. Add one with the key button."
   ],
-  "9ed416604a3e6a5f": "The conversation stays with the thread. Files stay in their current folder.",
   "9ed5508f0bc1e2fa": "Other models",
   "9eda62107551fc6d": "All projects",
   "9eda63067b2c880e": [
@@ -21986,7 +21983,6 @@
       }
     ]
   ],
-  "cf13d3cec58613fb": "No project",
   "cf150e6c044e17b2": ["Open ", ["title"], " chat"],
   "cf1deab87ce46a07": "Subagent waiting",
   "cf24fc99165c6b36": "Enter an HTTP or HTTPS endpoint, or leave empty to disable export.",
@@ -23151,6 +23147,7 @@
     ["summary"]
   ],
   "d99058ae41ef9e3f": "Rich text preview limited to 500 pages.",
+  "d9923c1b9b9b32f5": "Move",
   "d998de7c5cbaf5b8": [
     [
       "status",
@@ -23367,7 +23364,6 @@
   "dbcb24b060cb8669": "Logical bytes",
   "dbd3febb5f3e109a": "Open run",
   "dbd54874f8c4c135": "The route order must list every saved route once.",
-  "dbdefddd97dbdbac": "Move thread",
   "dbe183a9dbab32db": "Show link",
   "dbe99ef5d6f0cbc0": "Process",
   "dbee46a576ebeb45": [

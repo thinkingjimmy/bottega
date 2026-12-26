@@ -2372,7 +2372,6 @@
   "16a2e23c518b971d": "Kontrollerar villkor för sammanslagning",
   "16a61999ba617427": "Det gick inte att läsa urklipp",
   "16a6f79120a3515c": "Bara fjärrgren",
-  "16a8dea865f34121": "Målprojekt",
   "16a8f79402aa42c5": "ChatGPT-inloggningen kunde inte slutföras",
   "16aa88bba52da633": "Förbereder...",
   "16b257dbd6246a42": ["Bottega på ", ["target"], " är för gammal för att ta emot projekt."],
@@ -11041,7 +11040,6 @@
   "682ff6d7486f673c": "Svarshastighet",
   "68338de7b323ae9d": "Frånkopplad där",
   "6836bff6bce71512": "webbläsare förhandsvisning klick knappar dra överlägg inspelning",
-  "6837963e9a802a65": "Nuvarande mapp",
   "683c45c1912cd9de": "Sampel",
   "68449937bfdab97c": "Återanslut den valda miljön för att ändra inställningen.",
   "684552d8719c3a60": "Lämna tomt för att använda ”~/” när bläddraren Lägg till projekt öppnas.",
@@ -12385,6 +12383,7 @@
   "7370efcc114209eb": ["Mättnad för ", ["label"]],
   "737973f21881169b": "Plats",
   "737d3906ffff5cc6": "Kunde inte byta ut reläets DPoP-åtkomsttoken:",
+  "738085a6e9a14231": "Filerna flyttas inte",
   "738ac7479292dfc6": "Snoozade",
   "738d62a1279097dd": "En ny länk avslutar den nuvarande.",
   "7396d44bd1e6a2d7": "Rensa sökning",
@@ -15121,7 +15120,6 @@
   "8c876bf61f962449": "Visa ett förutsagt nästa meddelande i det tomma inmatningsfältet efter en omgång, för leverantörer som stöder det. Tab använder det på webben och datorn, mellanslag i mobilen. Varje förslag är en extra cachad begäran i ditt abonnemang. Öppna trådar kan behöva startas om för att ta in en ändring.",
   "8c92f29a2b29adb5": "Ej committade ändringar",
   "8c93ad0dee246874": "ChatGPT-inloggningen i den primära miljön avbröts. Försök igen.",
-  "8c9cb890056dbc1b": "Flytta tråden till ett projekt",
   "8ca9a3aff517d46a": "Inkorg · En lista",
   "8cab6609659bf27c": "Linje",
   "8cab6f88570418eb": "Webbläsarens lagring avvisade uppdateringen, så posten kan finnas kvar efter en omladdning.",
@@ -16836,7 +16834,6 @@
     ["company"],
     ". Lägg till en med nyckelknappen."
   ],
-  "9ed416604a3e6a5f": "Konversationen följer med tråden. Filerna ligger kvar i den nuvarande mappen.",
   "9ed5508f0bc1e2fa": "Andra modeller",
   "9eda62107551fc6d": "Alla projekt",
   "9eda63067b2c880e": [
@@ -22132,7 +22129,6 @@
       }
     ]
   ],
-  "cf13d3cec58613fb": "Inget projekt",
   "cf150e6c044e17b2": ["Öppna chatten ", ["title"]],
   "cf1deab87ce46a07": "Subagent väntar",
   "cf24fc99165c6b36": "Ange en HTTP- eller HTTPS-slutpunkt, eller lämna tomt för att inaktivera export.",
@@ -23302,6 +23298,7 @@
     ["summary"]
   ],
   "d99058ae41ef9e3f": "Förhandsvisning av RTF är begränsad till 500 sidor.",
+  "d9923c1b9b9b32f5": "Flytta",
   "d998de7c5cbaf5b8": [
     [
       "status",
@@ -23523,7 +23520,6 @@
   "dbcb24b060cb8669": "Logiska byte",
   "dbd3febb5f3e109a": "Öppna körning",
   "dbd54874f8c4c135": "Ruttordningen måste ta med varje sparad rutt en gång.",
-  "dbdefddd97dbdbac": "Flytta tråd",
   "dbe183a9dbab32db": "Visa länk",
   "dbe99ef5d6f0cbc0": "Process",
   "dbee46a576ebeb45": [
