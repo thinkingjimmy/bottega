@@ -1364,7 +1364,7 @@ export const layerApplication = Layer.unwrap(
             // bottega: Pause Connect admissions until the startup check resolves.
             yield* startConnectChecks(
               endpointRuntime.withLinkStateLock,
-              (yield* PeerLinks.PeerLinks).unlink,
+              yield* PeerLinks.PeerLinks,
             );
             const runManagedTunnelRecovery = yield* makeManagedTunnelRecovery({
               recover: (config, context) =>

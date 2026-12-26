@@ -25,7 +25,7 @@ import { resolveConnectLinkBinding } from "./connectTokenRenewal.ts";
 
 export const startConnectChecks = Effect.fn("connectHostChecks.start")(function* (
   withLinkStateLock: CloudManagedEndpointRuntime["Service"]["withLinkStateLock"],
-  unlink: PeerLinks["Service"]["unlink"],
+  peers: Pick<PeerLinks["Service"], "unlink" | "pendingRevocations">,
 ) {
   const auth = yield* EnvironmentAuth.EnvironmentAuth;
   const checks = yield* auth.connectChecks;
@@ -90,7 +90,7 @@ export const startConnectChecks = Effect.fn("connectHostChecks.start")(function*
           auth.signOutConnectDevice(settings, undefined, record, {
             userId: account,
             version: record.version,
-            unlink,
+            peers,
           }),
         acknowledge: (version, applied) =>
           client.server

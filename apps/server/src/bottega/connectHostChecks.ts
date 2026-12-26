@@ -175,18 +175,16 @@ export const makeConnectHostChecks = Effect.fnUntraced(function* (
       paused = true;
       wanted = { account: link.account, version: snapshot.version };
     }
-    let failedVersion: number | undefined;
+    const failed = new Set<number>();
     const complete = yield* link.onCurrentLink(
       Effect.gen(function* () {
         if (mine !== generation) return false;
         if (snapshot.records.length > 0) {
           yield* store.requireVersion(link.account, snapshot.version);
           for (const record of snapshot.records) {
-            if (yield* Effect.isFailure(link.apply(record))) {
-              failedVersion = record.version;
-              return false;
-            }
+            if (yield* Effect.isFailure(link.apply(record))) failed.add(record.version);
           }
+          if (failed.size > 0) return false;
         }
         if (
           mine !== generation ||
@@ -224,19 +222,18 @@ export const makeConnectHostChecks = Effect.fnUntraced(function* (
         return true;
       }),
     );
-    if (!complete) {
-      // Report only the failed login. Never call the relay while holding the link lock.
-      if (failedVersion !== undefined && mine === generation)
-        yield* link.acknowledge(failedVersion, false).pipe(Effect.timeout("8 seconds"));
-      return false;
-    }
-    // Losing a receipt leaves the relay's row pending. Re-delivery skips already applied work.
+    if (!complete && failed.size === 0) return false;
+    // Report each outcome outside the lock. One pending peer cannot hold up other denials.
+    let confirmed = complete;
     for (const record of snapshot.records) {
       if (mine !== generation) return false;
-      if (!(yield* link.acknowledge(record.version, true).pipe(Effect.timeout("8 seconds"))))
-        return false;
+      const received = yield* link.acknowledge(record.version, !failed.has(record.version)).pipe(
+        Effect.timeout("8 seconds"),
+        Effect.orElseSucceed(() => false),
+      );
+      if (!received) confirmed = false;
     }
-    return true;
+    return confirmed;
   });
 
   const run = Effect.gen(function* () {

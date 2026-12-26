@@ -174,7 +174,7 @@ export type SignOutConnectDevice = (
   relay?: {
     readonly userId: string;
     readonly version: number;
-    readonly unlink: PeerLinks["Service"]["unlink"];
+    readonly peers: Pick<PeerLinks["Service"], "unlink" | "pendingRevocations">;
   },
 ) => Effect.Effect<
   AuthSignOutConnectDeviceResult,
@@ -295,13 +295,26 @@ export const makeConnectSignOut = (
     const peerReplaced =
       connectSessions.some((session) => replacement(session.proofKeyThumbprint, session.client)) ||
       devices.some((device) => replacement(device.proofKeyThumbprint, device.client));
+    const wrap = (cause: unknown) => new ServerAuthConnectDevicesError({ cause });
+    const peerPending =
+      relay && peerId !== undefined
+        ? relay.peers.pendingRevocations.pipe(
+            Effect.map((refs) => refs.some((ref) => ref.environmentId === peerId)),
+            Effect.mapError(wrap),
+          )
+        : Effect.succeed(false);
+    const waitingForPeer = () => wrap(new Error("The previous delegation is still pending."));
+    let awaitingPeer = false;
     const endDelegation = Effect.gen(function* () {
       if (peerId === undefined || peerReplaced) return false;
       const result = yield* revokePeerLinkSessionsOnHost(serverAuth, peerId);
       if (relay) {
-        yield* relay
-          .unlink(peerId)
-          .pipe(Effect.mapError((cause) => new ServerAuthConnectDevicesError({ cause })));
+        // After a crash the link may already have been replaced. Only its old session can be retried.
+        awaitingPeer = yield* peerPending;
+        if (!awaitingPeer) {
+          const ended = yield* relay.peers.unlink(peerId).pipe(Effect.mapError(wrap));
+          awaitingPeer = ended.removed && !ended.endedThere;
+        }
       }
       return result.revokedCount > 0;
     });
@@ -324,11 +337,11 @@ export const makeConnectSignOut = (
     const owner = Option.getOrUndefined(account);
     if (relay && relay.userId !== owner) return yield* new ServerAuthForbiddenOperationError({});
     const target = login && owner ? { proofKeyThumbprint: key, signInId: login } : undefined;
-    const wrap = (cause: unknown) => new ServerAuthConnectDevicesError({ cause });
     if (owner && target) {
       // Replaying a lost receipt must not unlink a newly established delegation.
       const version = yield* store.deniedVersion(owner, key, login).pipe(Effect.mapError(wrap));
       if (relay && version !== undefined && version >= relay.version) {
+        if (yield* peerPending) return yield* waitingForPeer();
         return {
           revoked: false,
           resolvedProofKeyThumbprint: key,
@@ -363,7 +376,7 @@ export const makeConnectSignOut = (
             signOut: {
               ...(input.key !== undefined ? { key: input.key } : {}),
               proofKeyThumbprint: resolvedProofKey,
-              ...(input.environmentId !== undefined ? { environmentId: input.environmentId } : {}),
+              ...(peerId !== undefined ? { environmentId: peerId } : {}),
               ...(resolvedSignInId !== undefined ? { signInId: resolvedSignInId } : {}),
             },
           })
@@ -373,7 +386,9 @@ export const makeConnectSignOut = (
       revoked = (yield* endDelegation) || revoked;
     }
     if (relay && owner && target) {
+      // Persist local completion before reporting an outstanding receipt. Replays only read it.
       yield* store.applied(owner, target, relay.version).pipe(Effect.mapError(wrap));
+      if (awaitingPeer) return yield* waitingForPeer();
     }
     return {
       revoked,

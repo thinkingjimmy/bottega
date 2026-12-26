@@ -355,23 +355,40 @@ it.effect("applies a newly received revocation even if the relay clock did not a
   }).pipe(Effect.provide(ledger)),
 );
 
-it.effect("keeps enrollment and a pending receipt when the rollout switch is removed", () =>
+it.effect("applies later denials even when a previous peer still owes a receipt", () =>
   Effect.gen(function* () {
     const store = yield* makeConnectAccessStore;
-    yield* store.save(saved);
-    yield* store.requireVersion(account, 2);
-    const restored = yield* makeConnectAccessStore.pipe(
-      Effect.provide(
-        ConfigProvider.layer(ConfigProvider.fromUnknown({ BOTTEGA_CONNECT_HOST_CHECKS: false })),
-      ),
-    );
-    expect(restored.enabled).toBe(true);
-    const checks = yield* makeConnectHostChecks(restored, environmentId, () => sample(minute));
+    const checks = yield* makeConnectHostChecks(store, environmentId, () => sample(2_000));
+    const applied: number[] = [];
+    const receipts: [number, boolean][] = [];
     yield* checks.start(
-      Effect.succeed({ ...baseLink, check: () => Effect.fail(new Cause.TimeoutError()) }),
+      Effect.succeed({
+        ...baseLink,
+        check: () =>
+          Effect.succeed({
+            ...snapshot(2_000, 2),
+            count: 2,
+            records: [{ ...record, version: 1, signInId: "other" }, record],
+          }),
+        apply: (entry) =>
+          Effect.gen(function* () {
+            applied.push(entry.version);
+            if (entry.version === 1) return yield* new Cause.TimeoutError();
+          }),
+        acknowledge: (version, ok) =>
+          Effect.sync(() => {
+            receipts.push([version, ok]);
+            return ok;
+          }),
+      }),
     );
     expect(yield* checks.awaitWindow).toBeUndefined();
-    expect(yield* restored.load).toMatchObject({ pending: 2, version: 1 });
+    expect(applied).toEqual([1, 2]);
+    expect(receipts).toEqual([
+      [1, false],
+      [2, true],
+    ]);
+    expect((yield* store.load)?.pending).toBe(2);
   }).pipe(Effect.provide(ledger)),
 );
 

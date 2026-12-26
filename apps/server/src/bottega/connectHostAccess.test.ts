@@ -6,7 +6,7 @@
  */
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { AuthSessionId, EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { expect, it } from "@effect/vitest";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as ConfigProvider from "effect/ConfigProvider";
@@ -71,6 +71,7 @@ it.effect(
       };
       const sent: string[] = [];
       let revoked = false;
+      let peerPending = false;
       let lost = true;
       let unauthorized = false;
       const pending = yield* Deferred.make<void>();
@@ -83,6 +84,14 @@ it.effect(
               ? JSON.parse(new TextDecoder().decode(request.body.body))
               : null;
           if (request.url.endsWith("/revocations/ack")) {
+            if (peerPending) {
+              sent.push(payload.applied ? "premature receipt" : "pending");
+              expect(yield* store.load).toMatchObject({ version: 0, pending: 1 });
+              return HttpClientResponse.fromWeb(
+                request,
+                Response.json({ version: record.version, acknowledged: false }),
+              );
+            }
             expect(payload).toEqual({ userId, version: record.version, applied: true });
             expect(yield* store.load).toMatchObject({ version: record.version, pending: null });
             expect(yield* store.deniedVersion(userId, key.thumbprint, "original")).toBe(1);
@@ -137,13 +146,21 @@ it.effect(
       );
 
       const lock = yield* Semaphore.make(1);
-      yield* startConnectChecks(lock.withPermits(1), (id) =>
-        Effect.sync(() => {
-          expect(id).toBe(peer);
-          sent.push("unlink");
-          return { removed: true, endedThere: false };
-        }),
-      ).pipe(
+      yield* startConnectChecks(lock.withPermits(1), {
+        unlink: (id) =>
+          Effect.sync(() => {
+            expect(id).toBe(peer);
+            peerPending = true;
+            sent.push("unlink");
+            return { removed: true, endedThere: false };
+          }),
+        pendingRevocations: Effect.sync(() => [
+          {
+            environmentId: peerPending ? peer : EnvironmentId.make("other"),
+            sessionId: AuthSessionId.make("retired"),
+          },
+        ]),
+      }).pipe(
         Effect.provide(
           Layer.mergeAll(
             Layer.succeed(HttpClient.HttpClient, transport),
@@ -234,7 +251,15 @@ it.effect(
       expect((yield* Fiber.await(read))._tag).toBe("Failure");
       expect((yield* Fiber.await(write))._tag).toBe("Failure");
       expect((yield* Fiber.join(verify))._tag).toBe("Failure");
-      expect(sent).toEqual(["unlink", "receipt"]);
+      expect(sent).toEqual(["unlink", "pending"]);
+      expect(yield* checks.window).toBeUndefined();
+      yield* TestClock.adjust("100 millis");
+      expect(yield* checks.request("poll")).toBe(false);
+      expect(sent).toEqual(["unlink", "pending", "pending"]);
+      peerPending = false;
+      yield* TestClock.adjust("100 millis");
+      expect(yield* checks.request("poll")).toBe(false);
+      expect(sent.splice(0)).toEqual(["unlink", "pending", "pending", "receipt"]);
       expect((yield* sessions.verify(independent.token)).sessionId).toBe(independent.sessionId);
       const refused = yield* auth
         .renewAccessToken(initial.access_token, key.thumbprint, Effect.void)
@@ -244,7 +269,7 @@ it.effect(
       lost = false;
       yield* TestClock.adjust("1 second");
       expect(yield* checks.request("poll")).toBe(true);
-      expect(sent).toEqual(["unlink", "receipt", "receipt"]);
+      expect(sent).toEqual(["receipt"]);
       expect((yield* sessions.verify(next.access_token)).client.signInId).toBe("next");
       expect(yield* exchange("original").pipe(Effect.flip)).toMatchObject({
         connectRefusalReason: "signed_out",
@@ -258,7 +283,7 @@ it.effect(
       };
       yield* TestClock.adjust("1 second");
       expect(yield* checks.request("poll")).toBe(true);
-      expect(sent).toEqual(["unlink", "receipt", "receipt", "receipt"]);
+      expect(sent).toEqual(["receipt", "receipt"]);
       expect((yield* sessions.verify(next.access_token)).client.signInId).toBe("next");
       // A stop between saving the denial and removing the row must not resurrect HTTP access.
       yield* store.deny(userId, { proofKeyThumbprint: key.thumbprint, signInId: "next" });
