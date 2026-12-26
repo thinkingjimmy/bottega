@@ -16583,6 +16583,11 @@
       }
     ]
   ],
+  "9b85cddd49582738": [
+    "Modelo no disponible en ",
+    ["environments"],
+    ". Se mantuvo la selección anterior en esos entornos."
+  ],
   "9b8a2cadad7dce59": ["Uso ", ["left"], "% restante"],
   "9b8d730a3582217a": "Este inicio de sesión no puede continuar",
   "9b8d881b556685c7": "Aquí no se puede iniciar sesión.",
@@ -22493,7 +22498,6 @@
   "d0cb6c38a4897276": "Este archivo es demasiado grande para mostrarlo completo. Los recuentos incluyen todos los cambios.",
   "d0ce484f794ecea0": ["Todos ", ["count"]],
   "d0de6edac3c5ea25": "Elegir archivos",
-  "d0e044944aaf0bfb": "Este modelo no está disponible en un entorno seleccionado. Selecciona ese entorno para elegir su modelo por separado.",
   "d0e96f3fe761fab8": "Endpoint de API personalizado",
   "d0eb90f0a42166b7": "No permitir",
   "d0f59e3bd18a620a": "Cuándo compactar un hilo inactivo de Claude con más de 200 000 tokens: al volver, justo antes de que caduque su caché de prompts o nunca. Cada proveedor de Claude puede anularlo.",
@@ -24597,6 +24601,7 @@
   "e5178e2feb17b236": "Conectando...",
   "e52142cc42fac170": "Se guardó la edición anterior. Revisa tus cambios más recientes y vuelve a guardar.",
   "e52585cdfcf317cf": "Terminar de iniciar sesión",
+  "e52765b6de6e856c": "Aplicar a todos",
   "e52970218d3268d2": "Progreso de descarga del modelo de voz",
   "e52b80e32d445d4c": "Tira TIFF no válida o demasiado grande.",
   "e52d745db2bfc09c": [["minutes"], " min ", ["seconds"], " s"],

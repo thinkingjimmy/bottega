@@ -16361,6 +16361,11 @@
       }
     ]
   ],
+  "9b85cddd49582738": [
+    "Model unavailable on ",
+    ["environments"],
+    ". Kept the existing selection there."
+  ],
   "9b8a2cadad7dce59": ["Usage ", ["left"], "% left"],
   "9b8d730a3582217a": "This sign-in cannot continue",
   "9b8d881b556685c7": "Account sign-in is unavailable here.",
@@ -22190,7 +22195,6 @@
   "d0cb6c38a4897276": "This file is too large to show in full. Counts include all changes.",
   "d0ce484f794ecea0": ["All ", ["count"]],
   "d0de6edac3c5ea25": "Choose files",
-  "d0e044944aaf0bfb": "This model is unavailable on a selected environment. Select that environment to choose its model separately.",
   "d0e96f3fe761fab8": "Custom API endpoint",
   "d0eb90f0a42166b7": "Don't allow",
   "d0f59e3bd18a620a": "When to compact an idle Claude thread over 200,000 tokens: after you return, just before its prompt cache expires, or never. Each Claude provider can override this.",
@@ -24272,6 +24276,7 @@
   "e5178e2feb17b236": "Connecting...",
   "e52142cc42fac170": "The earlier edit was saved. Review your newer changes and save again.",
   "e52585cdfcf317cf": "Finish sign-in",
+  "e52765b6de6e856c": "Apply to all",
   "e52970218d3268d2": "Speech model download progress",
   "e52b80e32d445d4c": "Invalid or oversized TIFF strip.",
   "e52d745db2bfc09c": [["minutes"], "m ", ["seconds"], "s"],

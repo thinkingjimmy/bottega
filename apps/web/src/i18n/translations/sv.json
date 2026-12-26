@@ -16458,6 +16458,11 @@
       }
     ]
   ],
+  "9b85cddd49582738": [
+    "Modellen är inte tillgänglig i ",
+    ["environments"],
+    ". Det tidigare valet behölls där."
+  ],
   "9b8a2cadad7dce59": ["Användning ", ["left"], "% kvar"],
   "9b8d730a3582217a": "Den här inloggningen kan inte fortsätta",
   "9b8d881b556685c7": "Det går inte att logga in här.",
@@ -22340,7 +22345,6 @@
   "d0cb6c38a4897276": "Den här filen är för stor för att visas i sin helhet. Antalen inkluderar alla ändringar.",
   "d0ce484f794ecea0": ["Alla ", ["count"]],
   "d0de6edac3c5ea25": "Välj filer",
-  "d0e044944aaf0bfb": "Modellen är inte tillgänglig i en vald miljö. Välj den miljön för att välja dess modell separat.",
   "d0e96f3fe761fab8": "Anpassad API-slutpunkt",
   "d0eb90f0a42166b7": "Tillåt inte",
   "d0f59e3bd18a620a": "När en inaktiv Claude-tråd på över 200 000 token ska komprimeras: när du kommer tillbaka, precis innan dess promptcache går ut, eller aldrig. Varje Claude-leverantör kan åsidosätta detta.",
@@ -24446,6 +24450,7 @@
   "e5178e2feb17b236": "Ansluter...",
   "e52142cc42fac170": "Den tidigare ändringen sparades. Granska dina nyare ändringar och spara igen.",
   "e52585cdfcf317cf": "Slutför inloggningen",
+  "e52765b6de6e856c": "Tillämpa på alla",
   "e52970218d3268d2": "Nedladdningsförlopp för talmodell",
   "e52b80e32d445d4c": "Ogiltig eller för stor TIFF-remsa.",
   "e52d745db2bfc09c": [["minutes"], " min ", ["seconds"], " s"],

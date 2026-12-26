@@ -76,7 +76,11 @@ export function TextGenerationModelSetting({ children }: { readonly children?: R
     instanceId,
     model,
   );
-  const getModelDisabledReason = useScopedModelDisabledReason(settings, entries, true);
+  const getModelDisabledReason = useScopedModelDisabledReason(
+    "textGenerationModelSelection",
+    settings,
+    entries,
+  );
   const connected = connectedEnvironments.length > 0;
   const hasProvider = entries.some((candidate) => candidate.enabled && candidate.isAvailable);
   const defaultSelection = DEFAULT_UNIFIED_SETTINGS.textGenerationModelSelection;

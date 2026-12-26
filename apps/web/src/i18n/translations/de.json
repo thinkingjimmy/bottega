@@ -16621,6 +16621,11 @@
       }
     ]
   ],
+  "9b85cddd49582738": [
+    "Modell nicht verfügbar auf ",
+    ["environments"],
+    ". Die bisherige Auswahl bleibt dort erhalten."
+  ],
   "9b8a2cadad7dce59": ["Nutzung ", ["left"], "% übrig"],
   "9b8d730a3582217a": "Diese Anmeldung kann nicht fortgesetzt werden",
   "9b8d881b556685c7": "Die Anmeldung ist hier nicht verfügbar.",
@@ -22558,7 +22563,6 @@
   "d0cb6c38a4897276": "Diese Datei ist zu groß für die vollständige Anzeige. Die Zahlen umfassen alle Änderungen.",
   "d0ce484f794ecea0": ["Alle ", ["count"]],
   "d0de6edac3c5ea25": "Dateien auswählen",
-  "d0e044944aaf0bfb": "Dieses Modell ist in einer ausgewählten Umgebung nicht verfügbar. Wähle diese Umgebung, um ihr Modell separat festzulegen.",
   "d0e96f3fe761fab8": "Eigener API-Endpunkt",
   "d0eb90f0a42166b7": "Nicht erlauben",
   "d0f59e3bd18a620a": "Wann ein inaktiver Claude-Thread über 200.000 Tokens komprimiert wird: nach deiner Rückkehr, kurz bevor sein Prompt-Cache abläuft, oder nie. Jeder Claude-Anbieter kann das überschreiben.",
@@ -24681,6 +24685,7 @@
   "e5178e2feb17b236": "Verbinde...",
   "e52142cc42fac170": "Die frühere Änderung wurde gespeichert. Prüfe deine neueren Änderungen und speichere erneut.",
   "e52585cdfcf317cf": "Anmeldung abschließen",
+  "e52765b6de6e856c": "Auf alle anwenden",
   "e52970218d3268d2": "Downloadfortschritt des Sprachmodells",
   "e52b80e32d445d4c": "Ungültiger oder übergroßer TIFF-Streifen.",
   "e52d745db2bfc09c": [["minutes"], " Min. ", ["seconds"], " s"],

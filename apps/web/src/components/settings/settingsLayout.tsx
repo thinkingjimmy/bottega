@@ -26,6 +26,8 @@ import {
 
 // bottega: Group the default Settings heading, actions, and scope sentence in one Bottega component.
 import { SettingsPageHeader } from "../../bottega/settings/SettingsPageHeader";
+// bottega: Exclude environment-scoped Device hub and agent device access rows from generic Apply to all.
+import { canApplySettingKeysToAll } from "../../bottega/settings/applyToAllGuards";
 import {
   PRIMARY_SETTINGS_UNAVAILABLE_MESSAGE,
   usePrimarySettingsAvailable,
@@ -518,6 +520,9 @@ export function SettingsRow({
         environments={context.connectedEnvironments}
         keys={settingKeys}
         field={settingField}
+        // Actions save together with their shortcuts, on their own page.
+        // bottega: Also exclude environment-scoped Device hub and agent device access rows backed by setup commands.
+        canApplyToAll={writable && canApplySettingKeysToAll(settingKeys, isProjectScope)}
         overridingProjects={overridingProjects}
         {...(canWriteSettings
           ? {
