@@ -28,7 +28,7 @@ import { ThreadJumpHintBadge } from "../keyboard/ThreadJumpHintBadge";
 // bottega: Apply the device template to both native thread lists and share Route C views and smart hairlines.
 import { SidebarThreadLines } from "../apps/workspace/SidebarThreadLines";
 import {
-  PendingRowRouteCMetadata,
+  PendingRowRouteCContent,
   RouteCThreadListSection,
   type RouteCThreadListSectionProps,
 } from "../apps/workspace/ThreadListRouteCViews";
@@ -65,7 +65,7 @@ import { remoteControlRowLabel } from "../apps/connect/remoteControlStatus";
 import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
 import type { MenuAction } from "@react-native-menu/menu";
 import { useNavigation } from "@react-navigation/native";
-import { msg, T, useGT, useMessages, plural, part, type Msg } from "gt-react-native";
+import { msg, useGT, useMessages, plural, part, type Msg } from "gt-react-native";
 import { memo, useCallback, useMemo, useState, type ComponentProps } from "react";
 import { Platform, Pressable, Text as RNText, useWindowDimensions, View } from "react-native";
 import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
@@ -895,15 +895,8 @@ export const ThreadListPendingRow = memo(function ThreadListPendingRow(props: {
 }) {
   const { pendingTask, onSelectPendingTask, onDeletePendingTask } = props;
   const { width: windowWidth, fontScale } = useWindowDimensions();
-  const titleTypography = useScaledTextRole("body");
   const metadataTypography = useScaledTextRole("label");
   const machineIconSize = metadataTypography.fontSize * fontScale;
-  // Android's nonlinear system text scaling can differ from the fontScale estimate.
-  const [androidTitleLineHeight, setTitleLineHeight] = useState(
-    titleTypography.lineHeight * fontScale,
-  );
-  const titleLineHeight =
-    Platform.OS === "android" ? androidTitleLineHeight : titleTypography.lineHeight * fontScale;
   const dormant = useSwipeRowDormant(props.activationKey);
   const theme = useUniwindTheme();
   const sidebarPane = props.pane === "sidebar";
@@ -962,99 +955,33 @@ export const ThreadListPendingRow = memo(function ThreadListPendingRow(props: {
   );
 
   const folderRow = props.inProjectFolder === true;
-  // bottega: Route C removes leading icons from pending/draft titles and places a compact project badge on Line 2 outside folders.
-  const pendingProjectLabel =
-    !folderRow && props.project && !props.project.isScratch
-      ? (props.projectDisplayName ?? props.project.title)
-      : null;
   // bottega: Apply shared host indicator policy on draft and unsent rows so transient connects stay quiet.
   const pendingEnvironmentIndicator = usePendingRowEnvironmentIndicator(
     pendingTask.environmentId,
     props.environmentAvailability,
   );
+  // bottega: Delegate Route C pending/draft row presentation to Bottega workspace component.
   const rowContent = (
-    <View className={sidebarPane ? "gap-0.5" : "gap-1"}>
-      <View className="flex-row items-center gap-2">
-        <Text
-          className={cn(
-            "min-w-0 flex-1 font-t3-medium",
-            sidebarPane ? "text-sm" : "text-base",
-            selected
-              ? selectedThreadRowColors.foregroundClassName
-              : rowAppearance.foregroundClassName,
-          )}
-          numberOfLines={1}
-          onTextLayout={
-            Platform.OS === "android"
-              ? ({ nativeEvent }) => {
-                  const firstLine = nativeEvent.lines[0];
-                  if (firstLine && Math.abs(firstLine.height - titleLineHeight) > 0.5) {
-                    setTitleLineHeight(firstLine.height);
-                  }
-                }
-              : undefined
-          }
-        >
-          {pendingTask.title}
-        </Text>
-        {isDraft ? (
-          <View className="shrink-0 flex-row items-center gap-1">
-            <SymbolView
-              name="square.and.pencil"
-              size={sidebarPane ? 12 : 13}
-              tintColorClassName={
-                selected
-                  ? selectedThreadRowColors.iconTintClassName
-                  : "accent-adaptive-amber-700-300"
-              }
-              type="monochrome"
-              weight="semibold"
-            />
-            <Text
-              className={cn(
-                sidebarPane ? "text-2xs" : "text-xs",
-                "font-t3-bold",
-                selected
-                  ? selectedThreadRowColors.foregroundClassName
-                  : "text-adaptive-amber-700-300",
-              )}
-            >
-              <T>Draft</T>
-            </Text>
-          </View>
-        ) : null}
-      </View>
-      {!isDraft ? (
-        <Text
-          className={cn(
-            sidebarPane ? "text-2xs" : "text-xs",
-            selected
-              ? selectedThreadRowColors.foregroundClassName
-              : rowAppearance.tertiaryForegroundClassName,
-          )}
-          numberOfLines={1}
-        >
-          <T>Sends on reconnect</T>
-        </Text>
-      ) : null}
-      {/* bottega: Delegate Route C compact project + host/branch subtitle rendering to Bottega helper. */}
-      <PendingRowRouteCMetadata
-        environmentId={pendingTask.environmentId}
-        project={props.project}
-        projectLabel={pendingProjectLabel}
-        projectIconFallbacks={props.projectIconFallbacks}
-        branch={branch}
-        environmentLabel={props.environmentLabel}
-        environmentMachine={props.environmentMachine}
-        availability={pendingEnvironmentIndicator}
-        machineIconSize={machineIconSize}
-        selected={selected}
-        pane={props.pane}
-        mutedForegroundClassName={rowAppearance.mutedForegroundClassName}
-        tertiaryForegroundClassName={rowAppearance.tertiaryForegroundClassName}
-        tertiaryIconTintClassName={rowAppearance.tertiaryIconTintClassName}
-      />
-    </View>
+    <PendingRowRouteCContent
+      title={pendingTask.title}
+      isDraft={isDraft}
+      inProjectFolder={folderRow}
+      environmentId={pendingTask.environmentId}
+      project={props.project}
+      projectDisplayName={props.projectDisplayName}
+      projectIconFallbacks={props.projectIconFallbacks}
+      branch={branch}
+      environmentLabel={props.environmentLabel}
+      environmentMachine={props.environmentMachine}
+      availability={pendingEnvironmentIndicator}
+      machineIconSize={machineIconSize}
+      selected={selected}
+      pane={props.pane}
+      foregroundClassName={rowAppearance.foregroundClassName}
+      mutedForegroundClassName={rowAppearance.mutedForegroundClassName}
+      tertiaryForegroundClassName={rowAppearance.tertiaryForegroundClassName}
+      tertiaryIconTintClassName={rowAppearance.tertiaryIconTintClassName}
+    />
   );
 
   return (

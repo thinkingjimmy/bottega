@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Section labels, disclosure state, pane role, and pending-row project/environment metadata.
- * [OUTPUT]: Route C whitespace-separated section headers (including Pinned and Inbox) and compact pending-row project metadata.
+ * [INPUT]: Section labels, disclosure state, pane role, and pending/draft row presentation state.
+ * [OUTPUT]: Route C whitespace-separated section headers (including Pinned and Inbox) and complete pending/draft row content.
  * [POS]: Keeps Bottega's Route C section and pending-row presentation outside inherited thread-list-items.tsx.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,7 +8,7 @@
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
-import { msg, part, plural, useGT, useMessages } from "gt-react-native";
+import { msg, part, plural, T, useGT, useMessages } from "gt-react-native";
 import { memo } from "react";
 import { Pressable, View } from "react-native";
 
@@ -189,10 +189,13 @@ export const ThreadListInboxShelfHeader = memo(function ThreadListInboxShelfHead
   );
 });
 
-export function PendingRowRouteCMetadata(props: {
+export function PendingRowRouteCContent(props: {
+  readonly title: string;
+  readonly isDraft: boolean;
+  readonly inProjectFolder: boolean;
   readonly environmentId: EnvironmentId;
   readonly project: EnvironmentProject | null;
-  readonly projectLabel: string | null;
+  readonly projectDisplayName?: string | null;
   readonly projectIconFallbacks: ReadonlyArray<EnvironmentProject> | undefined;
   readonly branch: string | null;
   readonly environmentLabel: string | null;
@@ -201,55 +204,117 @@ export function PendingRowRouteCMetadata(props: {
   readonly machineIconSize: number;
   readonly selected: boolean;
   readonly pane?: "screen" | "sidebar";
+  readonly foregroundClassName: string;
   readonly mutedForegroundClassName: string;
   readonly tertiaryForegroundClassName: string;
   readonly tertiaryIconTintClassName: string;
 }) {
   const sidebarPane = props.pane === "sidebar";
   const compactPendingIconSize = sidebarPane ? 12 : 13;
-  if (!props.projectLabel && !props.branch && !props.environmentLabel && !props.availability) {
-    return null;
-  }
+  const projectLabel =
+    !props.inProjectFolder && props.project && !props.project.isScratch
+      ? (props.projectDisplayName ?? props.project.title)
+      : null;
+  const showMetadataRow = Boolean(
+    projectLabel || props.branch || props.environmentLabel || props.availability,
+  );
   return (
-    <View className="flex-row items-center gap-1.5">
-      {props.projectLabel && props.project ? (
-        <View className="min-w-0 shrink flex-row items-center gap-1.5">
-          <ProjectFavicon
-            environmentId={props.environmentId}
-            faviconPath={props.project.faviconPath}
-            projectIcon={props.project.projectIcon}
-            size={compactPendingIconSize}
-            projectTitle={props.project.title}
-            workspaceRoot={props.project.workspaceRoot}
-            fallbackProjects={props.projectIconFallbacks ?? []}
-          />
-          <Text
-            className={cn(
-              "min-w-0 shrink",
-              sidebarPane ? "text-2xs" : "text-xs",
-              props.selected
-                ? selectedThreadRowColors.mutedForegroundClassName
-                : props.tertiaryForegroundClassName,
-            )}
-            numberOfLines={1}
-          >
-            {props.projectLabel}
-          </Text>
-        </View>
+    <View className={sidebarPane ? "gap-0.5" : "gap-1"}>
+      <View className="flex-row items-center gap-2">
+        <Text
+          className={cn(
+            "min-w-0 flex-1 font-t3-medium",
+            sidebarPane ? "text-sm" : "text-base",
+            props.selected
+              ? selectedThreadRowColors.foregroundClassName
+              : props.foregroundClassName,
+          )}
+          numberOfLines={1}
+        >
+          {props.title}
+        </Text>
+        {props.isDraft ? (
+          <View className="shrink-0 flex-row items-center gap-1">
+            <SymbolView
+              name="square.and.pencil"
+              size={sidebarPane ? 12 : 13}
+              tintColorClassName={
+                props.selected
+                  ? selectedThreadRowColors.iconTintClassName
+                  : "accent-adaptive-amber-700-300"
+              }
+              type="monochrome"
+              weight="semibold"
+            />
+            <Text
+              className={cn(
+                sidebarPane ? "text-2xs" : "text-xs",
+                "font-t3-bold",
+                props.selected
+                  ? selectedThreadRowColors.foregroundClassName
+                  : "text-adaptive-amber-700-300",
+              )}
+            >
+              <T>Draft</T>
+            </Text>
+          </View>
+        ) : null}
+      </View>
+      {!props.isDraft ? (
+        <Text
+          className={cn(
+            sidebarPane ? "text-2xs" : "text-xs",
+            props.selected
+              ? selectedThreadRowColors.foregroundClassName
+              : props.tertiaryForegroundClassName,
+          )}
+          numberOfLines={1}
+        >
+          <T>Sends on reconnect</T>
+        </Text>
       ) : null}
-      {props.branch || props.environmentLabel || props.availability ? (
-        <ThreadRowEnvironmentSubtitle
-          branch={props.branch}
-          environmentLabel={props.environmentLabel}
-          environmentMachine={props.environmentMachine}
-          availability={props.availability}
-          machineIconSize={props.machineIconSize}
-          selected={props.selected}
-          pane={props.pane}
-          mutedForegroundClassName={props.mutedForegroundClassName}
-          tertiaryForegroundClassName={props.tertiaryForegroundClassName}
-          tertiaryIconTintClassName={props.tertiaryIconTintClassName}
-        />
+      {showMetadataRow ? (
+        <View className="flex-row items-center gap-1.5">
+          {projectLabel && props.project ? (
+            <View className="min-w-0 shrink flex-row items-center gap-1.5">
+              <ProjectFavicon
+                environmentId={props.environmentId}
+                faviconPath={props.project.faviconPath}
+                projectIcon={props.project.projectIcon}
+                size={compactPendingIconSize}
+                projectTitle={props.project.title}
+                workspaceRoot={props.project.workspaceRoot}
+                fallbackProjects={props.projectIconFallbacks ?? []}
+              />
+              <Text
+                className={cn(
+                  "min-w-0 shrink",
+                  sidebarPane ? "text-2xs" : "text-xs",
+                  props.selected
+                    ? selectedThreadRowColors.mutedForegroundClassName
+                    : props.tertiaryForegroundClassName,
+                )}
+                numberOfLines={1}
+              >
+                {projectLabel}
+              </Text>
+            </View>
+          ) : null}
+          {props.branch || props.environmentLabel || props.availability ? (
+            <ThreadRowEnvironmentSubtitle
+              branch={props.branch}
+              environmentLabel={props.environmentLabel}
+              environmentMachine={props.environmentMachine}
+              availability={props.availability}
+              machineIconSize={props.machineIconSize}
+              selected={props.selected}
+              pane={props.pane}
+              mutedForegroundClassName={props.mutedForegroundClassName}
+              tertiaryForegroundClassName={props.tertiaryForegroundClassName}
+              tertiaryIconTintClassName={props.tertiaryIconTintClassName}
+            />
+          ) : null}
+        </View>
       ) : null}
     </View>
   );
