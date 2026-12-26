@@ -1,13 +1,77 @@
 /**
- * [INPUT]: Localized design notes and the dates and times of the sample conversation.
- * [OUTPUT]: Shared cover illustrations and the two indexes into the same sample conversation.
- * [POS]: Example content for the image stack and thread directory on Design Details.
+ * [INPUT]: Localized design notes, category definitions, and the dates and times of the sample conversation.
+ * [OUTPUT]: Shared category helpers, cover illustrations, and the two indexes into the same sample conversation.
+ * [POS]: Example content and filter metadata for the Design Details page.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import type { Locale, SiteCatalog } from "./i18n";
 
 type Notes = SiteCatalog["designNotes"];
+
+const DESIGN_NOTE_CATEGORIES = ["composer", "reading"] as const;
+
+export type DesignNoteCategory = (typeof DESIGN_NOTE_CATEGORIES)[number];
+export type DesignNoteFilter = "all" | DesignNoteCategory;
+export type DesignNoteId = "model-picker" | "image-stack" | "thread-directory";
+
+interface DesignNoteItem {
+  readonly id: DesignNoteId;
+  readonly category: DesignNoteCategory;
+}
+
+export const DESIGN_NOTE_ITEMS: readonly DesignNoteItem[] = [
+  { id: "model-picker", category: "composer" },
+  { id: "image-stack", category: "reading" },
+  { id: "thread-directory", category: "reading" },
+];
+
+function isDesignNoteCategory(value: string): value is DesignNoteCategory {
+  return (DESIGN_NOTE_CATEGORIES as readonly string[]).includes(value);
+}
+
+export function parseDesignNoteFilter(value: string | null | undefined): DesignNoteFilter {
+  if (!value) return "all";
+  return isDesignNoteCategory(value) ? value : "all";
+}
+
+export function countDesignNotesByCategory(
+  items: readonly Pick<DesignNoteItem, "category">[],
+): Record<DesignNoteFilter, number> {
+  const counts: Record<DesignNoteFilter, number> = {
+    all: items.length,
+    composer: 0,
+    reading: 0,
+  };
+  for (const item of items) {
+    counts[item.category] += 1;
+  }
+  return counts;
+}
+
+export function getActiveDesignNoteCategories(
+  items: readonly Pick<DesignNoteItem, "category">[],
+): DesignNoteCategory[] {
+  const counts = countDesignNotesByCategory(items);
+  return DESIGN_NOTE_CATEGORIES.filter((category) => counts[category] > 0);
+}
+
+export function filterDesignNoteIds<T extends Pick<DesignNoteItem, "id" | "category">>(
+  items: readonly T[],
+  filter: DesignNoteFilter,
+): T["id"][] {
+  if (filter === "all") return items.map((item) => item.id);
+  return items.filter((item) => item.category === filter).map((item) => item.id);
+}
+
+export function categoryForDesignNoteHash(
+  hash: string,
+  items: readonly Pick<DesignNoteItem, "id" | "category">[] = DESIGN_NOTE_ITEMS,
+): DesignNoteCategory | null {
+  const id = hash.replace(/^#/, "");
+  if (!id) return null;
+  return items.find((item) => item.id === id)?.category ?? null;
+}
 
 export function coverImages(copy: Notes["imageStack"]["demo"]) {
   return [

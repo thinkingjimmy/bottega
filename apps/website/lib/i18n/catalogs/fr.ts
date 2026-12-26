@@ -42,9 +42,31 @@ export const fr = {
   },
   designNotes: {
     metaDescription:
-      "Comparez Bottega et T3 Code pour les modèles et les images, puis Bottega et Codex pour retrouver un message. Voyez comment changer d’agent en cours de conversation.",
+      "Comparez Bottega et T3 Code pour les modèles et les images, puis Bottega et Codex pour retrouver un message dans un long fil.",
     introduction:
-      "Comment fonctionnent les outils du quotidien et pourquoi je les ai conçus ainsi.",
+      "Des comparaisons côte à côte pour montrer les choix derrière chaque détail de Bottega.",
+    hero: {
+      line1Before: "Les détails",
+      line1After: "du quotidien",
+      line2Before: "pensés",
+      line2After: "pour tomber juste",
+      sliderLabel: "Changer le niveau de raisonnement",
+      coversLabel: "Déplier ou empiler les deux couvertures",
+      filterLabel: "Filtrer les détails par zone",
+      scrollLeft: "Voir les catégories précédentes",
+      scrollRight: "Voir plus de catégories",
+      cards: {
+        effort: "Raisonnement",
+        high: "Élevé",
+        shortQuestion: "Quelle couverture ?",
+        shortFollowup: "Titre en haut",
+      },
+    },
+    categories: {
+      all: "Tout",
+      composer: "Saisie et réglages",
+      reading: "Fils et lecture",
+    },
     modelPicker: {
       title: "Trois réglages dans une seule colonne",
       rationale:
@@ -79,18 +101,13 @@ export const fr = {
       rationale:
         "Je me souviens d’avoir choisi la couverture mercredi, mais à quel moment de la discussion ? Dans Codex, chaque échange ajoute un trait au sommaire. Dans Bottega, un trait suffit par jour passé. Les questions du jour gardent chacune leur trait.",
       caption:
-        "Faites glisser le curseur pour comparer les deux sommaires. Survolez un trait pour voir les questions, puis cliquez sur une question pour retrouver l’échange.",
-      touchCaption:
-        "Déplacez le curseur pour changer de date. Touchez un trait, puis une question pour retrouver l’échange.",
+        "Survolez un trait pour voir les questions, puis cliquez sur une question pour retrouver l’échange.",
+      touchCaption: "Touchez un trait, puis une question pour retrouver l’échange.",
       demo: {
         marks: "{count} traits",
         turns: "{count} échanges",
-        total: "{count} échanges",
         today: "Aujourd’hui",
         back: "Retour au sommaire",
-        date: "Date de la discussion",
-        play: "Lire",
-        pause: "Pause",
       },
       messages: {
         illustrate: [
@@ -137,12 +154,6 @@ export const fr = {
           "L’article apparaît en tête de page avec la couverture choisie mercredi.",
         ],
       },
-    },
-    switching: {
-      title: "Changer d’agent sans repartir de zéro",
-      description:
-        "Dans la même conversation, choisissez un autre agent. Il reprend le contexte du fil. Vous pouvez donc demander à un agent d’écrire le code, puis à un autre de le relire.",
-      link: "Quand changer d’agent",
     },
     controls: {
       play: "Lire la comparaison",

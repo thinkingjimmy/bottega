@@ -41,8 +41,30 @@ export const en = {
   },
   designNotes: {
     metaDescription:
-      "Compare Bottega with T3 Code on model selection and images, and with Codex on finding past messages. See how to switch agents in the same chat.",
-    introduction: "How everyday features work and why I designed them this way.",
+      "Compare Bottega with T3 Code on model selection and images, and with Codex on finding past messages in long threads.",
+    introduction: "Side-by-side looks at the choices behind how Bottega feels to use.",
+    hero: {
+      line1Before: "Everyday",
+      line1After: "details",
+      line2Before: "crafted",
+      line2After: "to feel right",
+      sliderLabel: "Cycle reasoning effort level",
+      coversLabel: "Fan or stack the two covers",
+      filterLabel: "Filter design details by area",
+      scrollLeft: "Show previous categories",
+      scrollRight: "Show more categories",
+      cards: {
+        effort: "Reasoning effort",
+        high: "High",
+        shortQuestion: "Which cover?",
+        shortFollowup: "Top-left title",
+      },
+    },
+    categories: {
+      all: "All",
+      composer: "Composer & controls",
+      reading: "Threads & reading",
+    },
     modelPicker: {
       title: "Three settings, one column",
       rationale:
@@ -77,18 +99,13 @@ export const en = {
       rationale:
         "I remember picking a cover on Wednesday. I don’t remember which turn it was. In Codex, each turn adds a mark to the index. In Bottega, each past day gets one mark, and today’s questions still get one each.",
       caption:
-        "Drag the slider to see both indexes change. Hover over a mark to preview a question, then click the question to jump back to it.",
-      touchCaption:
-        "Drag the slider to compare dates. Tap a mark to preview, then tap a question to jump back to it.",
+        "Hover over a mark to preview a question, then click the question to jump back to it.",
+      touchCaption: "Tap a mark to preview, then tap a question to jump back to it.",
       demo: {
         marks: "{count} marks",
         turns: "{count} turns",
-        total: "{count} turns",
         today: "Today",
         back: "Back to index",
-        date: "Conversation date",
-        play: "Play",
-        pause: "Pause",
       },
       messages: {
         illustrate: [
@@ -132,12 +149,6 @@ export const en = {
           "It’s first on the homepage, with the cover we picked on Wednesday.",
         ],
       },
-    },
-    switching: {
-      title: "Switch agents without starting over",
-      description:
-        "Pick a different agent in the same conversation. It gets the context it needs to continue, so you can ask one agent to write the code and another to review it.",
-      link: "When to switch agents",
     },
     controls: {
       play: "Play the comparison",

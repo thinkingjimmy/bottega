@@ -1,0 +1,878 @@
+/**
+ * [INPUT]: Site theme variables, Design Details Hero copy, and peeking mini UI cards.
+ * [OUTPUT]: Styles the interactive Hero headline, peeking card fan, and adaptive frosted category capsule.
+ * [POS]: Scoped hero and category-filter presentation for the Design Details page.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.hero {
+  --tile: #ffffff;
+  --tile-border: rgb(10 10 10 / 11%);
+  --plate-shadow:
+    0 0 0 1px rgb(10 10 10 / 7%), 0 4px 12px -2px rgb(0 0 0 / 8%),
+    0 18px 36px -14px rgb(0 0 0 / 17%);
+  --plate-shadow-hi:
+    0 0 0 1px rgb(10 10 10 / 13%), 0 12px 22px -6px rgb(0 0 0 / 13%),
+    0 26px 50px -14px rgb(0 0 0 / 26%);
+  --effort-blue: #2869dc;
+  --effort-text: #2768d9;
+  --spring: cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  border-bottom: 1px solid var(--line);
+  background: radial-gradient(
+    74% 110% at 50% 0%,
+    var(--card) 0%,
+    color-mix(in srgb, var(--card) 42%, var(--ground)) 50%,
+    transparent 84%
+  );
+  container-type: inline-size;
+}
+
+:global([data-theme="dark"]) .hero {
+  --tile: #1a1a1d;
+  --tile-border: rgb(255 255 255 / 12%);
+  --plate-shadow:
+    0 0 0 1px rgb(255 255 255 / 11%), 0 6px 14px -4px rgb(0 0 0 / 55%),
+    0 22px 44px -16px rgb(0 0 0 / 82%);
+  --plate-shadow-hi:
+    0 0 0 1px rgb(255 255 255 / 22%), 0 12px 26px -6px rgb(0 0 0 / 68%),
+    0 30px 58px -14px rgb(0 0 0 / 94%);
+  --effort-blue: #4683f5;
+  --effort-text: #71a4ff;
+  background: radial-gradient(
+    74% 110% at 50% 0%,
+    rgb(255 255 255 / 5%) 0%,
+    rgb(255 255 255 / 1.5%) 46%,
+    transparent 82%
+  );
+}
+
+.hero::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+      color-mix(in srgb, var(--ink) 14%, transparent) 0.85px,
+      transparent 1px
+    )
+    center / 16px 16px;
+  -webkit-mask-image: radial-gradient(86% 96% at 50% 54%, black 26%, transparent 90%);
+  mask-image: radial-gradient(86% 96% at 50% 54%, black 26%, transparent 90%);
+  pointer-events: none;
+  content: "";
+}
+
+:global([data-theme="dark"]) .hero::before {
+  background: radial-gradient(
+      color-mix(in srgb, var(--ink) 17%, transparent) 0.85px,
+      transparent 1px
+    )
+    center / 16px 16px;
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(32px, 4.2vw, 52px) var(--edge) clamp(8px, 1.2vw, 12px);
+  text-align: center;
+}
+
+.title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  font-size: clamp(26px, 4.2vw, 50px);
+  font-weight: 630;
+  line-height: 1.16;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+
+.line {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.22em;
+}
+
+.inlineSlider {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 2.26em;
+  height: 0.84em;
+  padding: 0.13em;
+  border: 1px solid var(--tile-border);
+  border-radius: 99px;
+  background: var(--tile);
+  box-shadow: var(--plate-shadow);
+  transform: translateY(-0.02em);
+  cursor: pointer;
+  transition:
+    transform 180ms var(--spring),
+    border-color 180ms ease;
+}
+
+.inlineSlider:hover {
+  transform: translateY(-0.06em);
+  border-color: var(--line-2);
+}
+
+.inlineSliderTrack {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ink) 12%, var(--tile));
+  overflow: hidden;
+}
+
+.inlineSliderFill {
+  position: absolute;
+  display: block;
+  inset: 0 auto 0 0;
+  width: var(--fill, 60%);
+  border-radius: inherit;
+  background: var(--level-color, var(--effort-blue));
+  transition:
+    width 260ms var(--spring),
+    background-color 260ms ease;
+}
+
+.inlineSliderFill::after {
+  position: absolute;
+  inset: -20% auto -20% -35%;
+  width: 34%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 58%), transparent);
+  transform: skewX(-22deg);
+  animation: streak 2s linear infinite;
+  content: "";
+}
+
+.inlineSliderKnob {
+  position: absolute;
+  display: block;
+  top: 50%;
+  left: var(--fill, 60%);
+  width: 0.56em;
+  height: 0.56em;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 8%),
+    0 2px 6px rgb(0 0 0 / 24%);
+  transform: translate(-50%, -50%);
+  transition: left 260ms var(--spring);
+}
+
+.inlineCovers {
+  position: relative;
+  display: inline-block;
+  width: 1.64em;
+  height: 0.9em;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: translateY(-0.02em);
+  cursor: pointer;
+}
+
+.inlineCovers img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0.16em;
+  border: 1px solid rgb(0 0 0 / 13%);
+  box-shadow: var(--plate-shadow);
+  transition: transform 280ms var(--spring);
+}
+
+.inlineCovers img:first-child {
+  transform: translate(0.13em, -0.08em) rotate(6deg) scale(0.94);
+}
+
+.inlineCovers img:last-child {
+  transform: translate(-0.04em, 0.03em) rotate(-2deg);
+}
+
+.inlineCovers[data-open="true"] img:first-child {
+  transform: translate(0.38em, -0.16em) rotate(11deg) scale(0.98);
+}
+
+.inlineCovers[data-open="true"] img:last-child {
+  transform: translate(-0.24em, 0.08em) rotate(-7deg) scale(0.98);
+}
+
+.lead {
+  margin-top: 12px;
+  max-width: 50ch;
+  font-size: clamp(14.5px, 1.3vw, 17px);
+  line-height: 1.56;
+  color: var(--ink-2);
+  text-wrap: balance;
+}
+
+/* ── Peeking Per-Category Card Fan + Floating Frosted Capsule ── */
+.stage {
+  position: relative;
+  width: 100%;
+  max-width: 980px;
+  height: clamp(164px, 16vw, 192px);
+  margin: 14px auto 0;
+  padding-inline: var(--edge);
+  overflow: visible;
+  clip-path: inset(-140px -24px 0 -24px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.fan {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  transition: transform 380ms var(--spring);
+}
+
+.card {
+  position: relative;
+  flex: 0 0 auto;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transform-origin: center bottom;
+  margin-inline: clamp(-18px, -1.2cqi, -8px);
+  transition:
+    transform 380ms var(--spring),
+    opacity 240ms ease,
+    filter 240ms ease;
+}
+
+.cardPicker {
+  width: clamp(168px, 24cqi, 242px);
+  z-index: 2;
+  --rest-y: 26%;
+  --rest-r: -5deg;
+  --lift-y: 12%;
+  --lift-r: -1.2deg;
+  transform: translateY(var(--rest-y)) rotate(var(--rest-r));
+}
+
+.cardCovers {
+  width: clamp(144px, 20cqi, 194px);
+  z-index: 3;
+  --rest-y: 27%;
+  --rest-r: 3.5deg;
+  --lift-y: 14%;
+  --lift-r: 0.6deg;
+  transform: translateY(var(--rest-y)) rotate(var(--rest-r));
+}
+
+.cardDirectory {
+  width: clamp(188px, 27cqi, 266px);
+  z-index: 2;
+  --rest-y: 28%;
+  --rest-r: 4.5deg;
+  --lift-y: 14%;
+  --lift-r: 0.8deg;
+  transform: translateY(var(--rest-y)) rotate(var(--rest-r));
+}
+
+.card[data-state="all-hover"] {
+  opacity: 1;
+  filter: none;
+  transform: translateY(calc(var(--rest-y) - 6%)) rotate(calc(var(--rest-r) * 0.7)) scale(1.015);
+}
+
+.card[data-state="elevated"],
+.card:is(:hover, :focus-visible) {
+  z-index: 9;
+  opacity: 1 !important;
+  filter: none !important;
+  transform: translateY(var(--lift-y)) rotate(var(--lift-r)) scale(1.03);
+}
+
+.card[data-state="elevated"] .artPlate,
+.card:is(:hover, :focus-visible) .artPlate {
+  box-shadow: var(--plate-shadow-hi);
+}
+
+.card[data-state="dimmed"] {
+  opacity: 0.54;
+  filter: saturate(0.58);
+  transform: translateY(calc(var(--rest-y) + 14%)) rotate(var(--rest-r)) scale(0.95);
+}
+
+/* Shared miniature UI card base with generous lower skirt so the frosted capsule never covers readable details */
+.artPlate {
+  border-radius: 14px 14px 0 0;
+  background: var(--tile);
+  box-shadow: var(--plate-shadow);
+  transition: box-shadow 300ms var(--spring);
+}
+
+.artPicker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 12px 72px;
+}
+
+.artPickerTabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--line);
+}
+
+.artProviderPill {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--app-accent);
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.artProviderDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ground-2);
+}
+
+.artModelRow {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 6px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  color: var(--ink-2);
+}
+
+.artModelRowSelected {
+  background: var(--app-accent);
+  color: var(--ink);
+  font-weight: 560;
+}
+
+.artEffortBox {
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.artEffortHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 9.5px;
+  font-weight: 550;
+}
+
+.artEffortHead span:last-child {
+  color: var(--effort-text);
+  white-space: nowrap;
+}
+
+.artEffortTrack {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 12px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ink) 12%, var(--tile));
+  overflow: hidden;
+}
+
+.artEffortFill {
+  position: absolute;
+  display: block;
+  inset: 0 auto 0 0;
+  width: 62%;
+  border-radius: inherit;
+  background: var(--effort-blue);
+  overflow: hidden;
+  transition: width 320ms var(--spring);
+}
+
+.artEffortFill::after {
+  position: absolute;
+  inset: -20% auto -20% -35%;
+  width: 34%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 60%), transparent);
+  transform: skewX(-22deg);
+  animation: streak 1.9s linear infinite;
+  content: "";
+}
+
+.artEffortKnob {
+  position: absolute;
+  display: block;
+  top: 50%;
+  left: 62%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 24%);
+  transform: translate(-50%, -50%);
+  transition: left 320ms var(--spring);
+}
+
+.cardPicker:is(:hover, :focus-visible) .artEffortFill,
+.cardPicker[data-state="elevated"] .artEffortFill {
+  width: 78%;
+}
+
+.cardPicker:is(:hover, :focus-visible) .artEffortKnob,
+.cardPicker[data-state="elevated"] .artEffortKnob {
+  left: 78%;
+}
+
+.artCovers {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 11px 10px 72px;
+}
+
+.artCoversDeck {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.artCoversDeck img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid rgb(0 0 0 / 12%);
+  box-shadow: 0 4px 10px -4px rgb(0 0 0 / 16%);
+  transition: transform 340ms var(--spring);
+}
+
+.artCoversDeck img:first-child {
+  transform: translate(6px, -5px) rotate(5deg) scale(0.95);
+}
+
+.artCoversDeck img:last-child {
+  transform: translate(-2px, 1px);
+}
+
+.cardCovers:is(:hover, :focus-visible) .artCoversDeck img:first-child,
+.cardCovers[data-state="elevated"] .artCoversDeck img:first-child {
+  transform: translate(10px, -7px) rotate(8deg) scale(0.97);
+}
+
+.cardCovers:is(:hover, :focus-visible) .artCoversDeck img:last-child,
+.cardCovers[data-state="elevated"] .artCoversDeck img:last-child {
+  transform: translate(-6px, 2px) rotate(-3deg);
+}
+
+.artCoversBubble {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 4px 8px;
+  border-radius: 9px 3px 9px 9px;
+  background: var(--app-accent);
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.artDirectory {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  padding: 11px 11px 72px;
+}
+
+.artTicks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 7px;
+}
+
+.artTicks span {
+  display: block;
+  width: 6px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ink);
+  opacity: 0.24;
+}
+
+.artTickActive {
+  width: 16px !important;
+  opacity: 0.9 !important;
+}
+
+.artTickNear {
+  width: 10px !important;
+  opacity: 0.42 !important;
+}
+
+.artObsidian {
+  display: block;
+  min-width: 0;
+  padding: 8px 9px;
+  border-radius: 9px;
+  background: #171717;
+  color: #fafafa;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 9%),
+    0 6px 16px -6px rgb(0 0 0 / 42%);
+  font-variant-numeric: tabular-nums;
+}
+
+:global([data-theme="dark"]) .artObsidian {
+  background: #26262a;
+}
+
+.artObsidian strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.artObsidian small {
+  display: block;
+  margin: 1px 0 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 9px;
+  color: #9ca3af;
+}
+
+.artObsidianRow {
+  display: flex;
+  gap: 5px;
+  padding: 3px 4px;
+  border-radius: 4px;
+  font-size: 9.5px;
+  white-space: nowrap;
+  color: rgb(255 255 255 / 72%);
+}
+
+.artObsidianRow span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.artObsidianRow time {
+  flex: 0 0 auto;
+  color: #9ca3af;
+}
+
+.artObsidianRowActive {
+  background: rgb(255 255 255 / 12%);
+  color: #ffffff;
+}
+
+/* ── Floating Frosted Capsule Tab Dock with Adaptive Overflow Cues ── */
+.dockWrap {
+  position: absolute;
+  inset: auto 0 12px;
+  z-index: 12;
+  display: flex;
+  justify-content: center;
+  padding-inline: 12px;
+  pointer-events: none;
+}
+
+.dockShell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 84%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 6%),
+    0 10px 26px -8px rgb(0 0 0 / 18%);
+  pointer-events: auto;
+  overflow: hidden;
+}
+
+:global([data-theme="dark"]) .dockShell {
+  border-color: rgb(255 255 255 / 16%);
+  background: rgb(24 24 27 / 84%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 10%),
+    0 12px 30px -8px rgb(0 0 0 / 70%);
+}
+
+.dock {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.dock::-webkit-scrollbar {
+  display: none;
+}
+
+.dockShell[data-overflow-right="true"] .dock {
+  padding-inline-end: 30px;
+  -webkit-mask-image: linear-gradient(90deg, black 0%, black calc(100% - 34px), transparent 100%);
+  mask-image: linear-gradient(90deg, black 0%, black calc(100% - 34px), transparent 100%);
+}
+
+.dockShell[data-overflow-left="true"] .dock {
+  padding-inline-start: 30px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 34px, black 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, black 34px, black 100%);
+}
+
+.dockShell[data-overflow-left="true"][data-overflow-right="true"] .dock {
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    black 34px,
+    black calc(100% - 34px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    black 34px,
+    black calc(100% - 34px),
+    transparent 100%
+  );
+}
+
+.dockNudge {
+  position: absolute;
+  top: 50%;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 12%);
+  transform: translateY(-50%);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+.dockNudgeLeft {
+  left: 5px;
+}
+
+.dockNudgeRight {
+  right: 5px;
+}
+
+.dockShell[data-overflow-left="true"] .dockNudgeLeft,
+.dockShell[data-overflow-right="true"] .dockNudgeRight {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.dockNudge:hover {
+  transform: translateY(-50%) scale(1.06);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.tab:hover,
+.tab[data-card-hover="true"] {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--ink);
+}
+
+.tab[aria-selected="true"] {
+  background: var(--app-primary);
+  color: var(--app-primary-fg);
+  font-weight: 580;
+}
+
+.tabCount {
+  font-size: 12px;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+
+.tab[aria-selected="true"] .tabCount {
+  color: color-mix(in srgb, var(--app-primary-fg) 72%, transparent);
+}
+
+@keyframes streak {
+  from {
+    left: -40%;
+  }
+  to {
+    left: 132%;
+  }
+}
+
+@container (max-width: 640px) {
+  .copy {
+    padding: 26px 14px 6px;
+  }
+
+  .title {
+    gap: 6px;
+    font-size: clamp(23px, 6.4cqi, 30px);
+  }
+
+  .lead {
+    margin-top: 9px;
+    font-size: 13.5px;
+  }
+
+  .stage {
+    height: 148px;
+    margin-top: 10px;
+    padding-inline: 6px;
+    clip-path: inset(-120px 0 0 0);
+  }
+
+  .card {
+    margin-inline: -14px;
+  }
+
+  .cardPicker {
+    width: 134px;
+    --rest-y: 25%;
+    --lift-y: 12%;
+  }
+
+  .cardCovers {
+    width: 116px;
+    --rest-y: 23%;
+    --lift-y: 10%;
+  }
+
+  .cardDirectory {
+    width: 150px;
+    --rest-y: 25%;
+    --lift-y: 12%;
+  }
+
+  .artPicker {
+    gap: 4px;
+    padding: 8px 8px 56px;
+  }
+
+  .artModelRow {
+    padding: 2.5px 5px;
+    font-size: 9px;
+  }
+
+  .artCovers {
+    padding: 8px 8px 56px;
+  }
+
+  .artDirectory {
+    grid-template-columns: 11px minmax(0, 1fr);
+    gap: 5px;
+    padding: 8px 7px 56px;
+  }
+
+  .artObsidian {
+    padding: 6px 7px;
+  }
+
+  .artObsidian strong {
+    font-size: 8.5px;
+  }
+
+  .artObsidian small,
+  .artObsidianRow {
+    font-size: 7.5px;
+  }
+
+  .tab {
+    min-height: 32px;
+    padding: 0 11px;
+    font-size: 12.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inlineSliderFill::after,
+  .artEffortFill::after {
+    animation: none;
+  }
+
+  .inlineSlider,
+  .inlineSliderFill,
+  .inlineSliderKnob,
+  .inlineCovers img,
+  .fan,
+  .card,
+  .artPlate,
+  .artEffortFill,
+  .artEffortKnob,
+  .artCoversDeck img,
+  .dockNudge,
+  .tab {
+    transition: none;
+  }
+}
