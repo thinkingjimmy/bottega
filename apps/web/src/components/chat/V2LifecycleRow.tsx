@@ -605,7 +605,7 @@ function SubagentTimelineLink(props: {
           </>
         ) : (
           <>
-            <AgentElapsed agent={timing} />
+            <AgentElapsed environmentId={props.parentRef.environmentId} agent={timing} />
             {failed ? (
               <XIcon aria-hidden className="size-3.5 text-destructive" />
             ) : liveStatus === "completed" ? (
@@ -644,7 +644,14 @@ function SubagentTimelineLink(props: {
         <SubagentTimelineTooltip
           {...props}
           remote={remote}
-          elapsed={agent ? <AgentElapsed agent={projectedSubagentsToRuntime([agent])[0]!} /> : null}
+          elapsed={
+            agent ? (
+              <AgentElapsed
+                environmentId={props.parentRef.environmentId}
+                agent={projectedSubagentsToRuntime([agent])[0]!}
+              />
+            ) : null
+          }
           model={agent?.model ?? null}
           modelSelection={agent?.modelSelection}
           status={liveStatus}

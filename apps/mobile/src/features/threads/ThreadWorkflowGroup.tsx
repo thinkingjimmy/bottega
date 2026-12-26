@@ -100,6 +100,7 @@ function DefaultThreadWorkflowGroup(props: ThreadWorkflowGroupProps) {
             className="min-w-0 flex-1 active:opacity-70"
           >
             <WorkflowHeaderLayout
+              environmentId={props.environmentId}
               label={label}
               statusLabel={statusLabel}
               timing={group.workflow}
@@ -275,7 +276,7 @@ function WorkflowMemberRow(props: {
             </Text>
           </View>
           {cached === null ? (
-            <WorkflowElapsed timing={member} />
+            <WorkflowElapsed environmentId={props.environmentId} timing={member} />
           ) : (
             <Text textRole="label" className="shrink-0 text-foreground-muted">
               {cached}
@@ -329,12 +330,13 @@ function WorkflowMemberRow(props: {
 }
 
 function WorkflowHeaderLayout(props: {
+  readonly environmentId: EnvironmentId;
   readonly label: string;
   readonly statusLabel: string;
   readonly timing: ElapsedTiming;
   readonly accessory: ReactNode;
 }) {
-  const elapsed = useElapsedLabel(props.timing);
+  const elapsed = useElapsedLabel(props.environmentId, props.timing);
   return (
     <ListRowLayout
       icon="point.3.connected.trianglepath.dotted"
@@ -346,8 +348,11 @@ function WorkflowHeaderLayout(props: {
   );
 }
 
-function WorkflowElapsed(props: { readonly timing: ElapsedTiming }) {
-  const elapsed = useElapsedLabel(props.timing);
+function WorkflowElapsed(props: {
+  readonly environmentId: EnvironmentId;
+  readonly timing: ElapsedTiming;
+}) {
+  const elapsed = useElapsedLabel(props.environmentId, props.timing);
   return elapsed === null ? null : (
     <Text textRole="label" className="shrink-0 tabular-nums text-foreground-muted">
       {elapsed}
@@ -357,9 +362,10 @@ function WorkflowElapsed(props: { readonly timing: ElapsedTiming }) {
 
 type ElapsedTiming = Parameters<typeof deriveSubagentElapsedMs>[0];
 
-function useElapsedLabel(timing: ElapsedTiming): string | null {
+function useElapsedLabel(environmentId: EnvironmentId, timing: ElapsedTiming): string | null {
   const running = isActiveSubagentStatus(timing.status);
   const nowMs = useVisibleElapsedClock(
+    environmentId,
     running && timing.startedAt ? Date.parse(timing.startedAt) : null,
   );
   const messages = useMessages();
