@@ -111,20 +111,36 @@ export function followMatrixRow<
 ): { readonly row: Row | undefined; readonly page: MatrixPage } {
   const placeOf = ({ environment, id }: Row["cells"][number]) =>
     `${environment.environmentId}:${id}`;
-  // bottega: Prefer remembered environment and instance IDs after initial selection so renaming or removing a duplicate row never jumps to a sibling.
-  const row =
-    page.places.length > 0
-      ? rows.find(({ cells }) => cells.some((cell) => page.places.includes(placeOf(cell))))
-      : rows.find(({ key }) => key === page.key);
+  // bottega: Preserve the original environment:id identities across staggered updates, and prefer
+  // rows with the most remembered cells and fewest foreign cells so siblings never hijack the page.
+  let row: Row | undefined;
+  if (page.places.length > 0) {
+    const remembered = new Set(page.places);
+    let bestMatched = 0;
+    let bestForeign = Number.POSITIVE_INFINITY;
+    for (const candidate of rows) {
+      let matched = 0;
+      for (const cell of candidate.cells) {
+        if (remembered.has(placeOf(cell))) matched += 1;
+      }
+      if (matched === 0) continue;
+      const foreign = candidate.cells.length - matched;
+      if (matched > bestMatched || (matched === bestMatched && foreign < bestForeign)) {
+        row = candidate;
+        bestMatched = matched;
+        bestForeign = foreign;
+      }
+    }
+  } else {
+    row = rows.find(({ key }) => key === page.key);
+  }
   if (row === undefined) return { row, page };
-  const nextPlaces = row.cells.map(placeOf);
-  const samePlaces =
-    nextPlaces.length === page.places.length &&
-    nextPlaces.every((place, index) => place === page.places[index]);
+  const nextPlaces = page.places.length > 0 ? page.places : row.cells.map(placeOf);
   const next = { key: row.key, places: nextPlaces, name: row.name };
   return {
     row,
-    page: next.key === page.key && samePlaces && next.name === page.name ? page : next,
+    page:
+      next.key === page.key && next.places === page.places && next.name === page.name ? page : next,
   };
 }
 

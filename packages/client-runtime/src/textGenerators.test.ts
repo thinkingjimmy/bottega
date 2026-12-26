@@ -110,4 +110,67 @@ describe("followMatrixRow with duplicate text generators", () => {
       "env-2",
     ]);
   });
+
+  it("preserves original identities across staggered two-environment rename and removal updates", () => {
+    const openai = {
+      kind: "openaiCompatible" as const,
+      baseUrl: "https://api.openai.com/v1",
+      apiKey: "",
+      enabled: true,
+    };
+    const initialRows = buildTextGeneratorRows([
+      env("env-1", { openai, "openai-2": openai }),
+      env("env-2", { openai, "openai-2": openai }),
+    ]);
+    const first = initialRows.find((row) => row.cells.every((cell) => cell.id === "openai"))!;
+    const opened = followMatrixRow(initialRows, matrixPage(first.key));
+    expect(opened.page.places).toEqual(["env-1:openai", "env-2:openai"]);
+
+    // Update 1: env-1 renames openai -> Work before env-2 lands. env-1:openai-2 transiently groups
+    // with env-2:openai under OpenAI:1, so followMatrixRow must pick Work and not pollute places.
+    const staggeredRename1 = followMatrixRow(
+      buildTextGeneratorRows([
+        env("env-1", { openai: { ...openai, label: "Work" }, "openai-2": openai }),
+        env("env-2", { openai, "openai-2": openai }),
+      ]),
+      opened.page,
+    );
+    expect(
+      staggeredRename1.row?.cells.map((cell) => `${cell.environment.environmentId}:${cell.id}`),
+    ).toEqual(["env-1:openai"]);
+    expect(staggeredRename1.page.places).toEqual(["env-1:openai", "env-2:openai"]);
+
+    // Update 2: env-2 finishes renaming openai -> Work. Both environments rejoin without jumping to openai-2.
+    const staggeredRename2 = followMatrixRow(
+      buildTextGeneratorRows([
+        env("env-1", { openai: { ...openai, label: "Work" }, "openai-2": openai }),
+        env("env-2", { openai: { ...openai, label: "Work" }, "openai-2": openai }),
+      ]),
+      staggeredRename1.page,
+    );
+    expect(
+      staggeredRename2.row?.cells.map((cell) => `${cell.environment.environmentId}:${cell.id}`),
+    ).toEqual(["env-1:openai", "env-2:openai"]);
+    expect(staggeredRename2.page.name).toBe("Work");
+
+    // Staggered removal: env-1 deletes openai first (transiently merging env-1:openai-2 with env-2:openai),
+    // then env-2 deletes openai. Must never adopt env-1:openai-2 or stay open on openai-2.
+    const staggeredRemove1 = followMatrixRow(
+      buildTextGeneratorRows([
+        env("env-1", { "openai-2": openai }),
+        env("env-2", { openai, "openai-2": openai }),
+      ]),
+      opened.page,
+    );
+    expect(staggeredRemove1.page.places).toEqual(["env-1:openai", "env-2:openai"]);
+
+    const staggeredRemove2 = followMatrixRow(
+      buildTextGeneratorRows([
+        env("env-1", { "openai-2": openai }),
+        env("env-2", { "openai-2": openai }),
+      ]),
+      staggeredRemove1.page,
+    );
+    expect(staggeredRemove2.row).toBeUndefined();
+  });
 });
