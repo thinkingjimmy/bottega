@@ -10,6 +10,7 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { IssueTrackerConnection, IssueTrackerConnectionList } from "@t3tools/contracts/issue";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import type {
   SourceControlDiscoveryResult,
   SourceControlProviderDiscoveryItem,
@@ -24,6 +25,7 @@ import { AppState, Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useResolveClassNames } from "uniwind";
 
+import { EnvironmentMachineSymbol } from "../../../components/EnvironmentMachineSymbol";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
 import { Button } from "../../../components/ui/Button";
@@ -528,7 +530,11 @@ function MachineProvidersCard(props: {
   const summaryText = summaryParts.join(" · ");
 
   const sectionTitleIcon = (
-    <SymbolView name="laptopcomputer" size={14} tintColorClassName="accent-icon-muted" />
+    <EnvironmentMachineSymbol
+      kind={resolveEnvironmentMachineKind(props.environment.serverConfig)}
+      size={14}
+      tintColorClassName="accent-icon-muted"
+    />
   );
   const trailingSummary = summaryText ? (
     <Text numberOfLines={1} className="text-xs text-foreground-muted">

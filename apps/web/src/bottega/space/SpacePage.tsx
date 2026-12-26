@@ -47,7 +47,7 @@ import { useClientSettings } from "~/hooks/useSettings";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { cn } from "~/lib/utils";
 import { useProjects } from "~/state/entities";
-import { useEnvironments } from "~/state/environments";
+import { useEnvironmentMachines, useEnvironments } from "~/state/environments";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import {
   deleteOpenArtifact,
@@ -425,6 +425,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   });
   const deviceLabels = spaceDeviceLabels(environments);
   const fullLabels = new Map(environments.map((env) => [env.environmentId, env.label]));
+  const deviceMachines = useEnvironmentMachines();
   const {
     currentProject,
     currentDevice,
@@ -1023,6 +1024,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                   device={currentDevice}
                   labels={deviceLabels}
                   fullLabels={fullLabels}
+                  machines={deviceMachines}
                   onDeviceChange={(device) => openProject(currentProject, device)}
                 />
               ) : null}

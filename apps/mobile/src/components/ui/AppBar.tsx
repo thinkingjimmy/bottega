@@ -45,6 +45,8 @@ import { NativeSearchDismissObserver } from "../../features/apps/workspace/Nativ
 import { resolveAppBarSearchDismissAction } from "../../features/apps/workspace/iosSearchDismiss.logic";
 // bottega: Size iOS title-menu truncation to Bottega's native title font, bar margins, and live button counts.
 import { formatIosAppBarTitleMenu } from "../../features/apps/workspace/iosThreadMenuTitle.logic";
+// bottega: Forward SF Symbol icons to compact iOS mail-search filter menus so environment choices show machine icons.
+import { toIosMailFilterMenuItems } from "../../features/apps/workspace/iosMailFilterMenu.logic";
 import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../native/native-glass";
 
 export const listSearchMode = "inline";
@@ -69,17 +71,8 @@ function titleMenu(items: ReadonlyArray<AppBarMenuItem>, id: string): StackHeade
 
 type MailMenu = NonNullable<HeaderBarButtonMailSearchToolbarItem["filterMenu"]>;
 function mailMenuItems(items: ReadonlyArray<AppBarMenuItem>): MailMenu["items"] {
-  return items.map((item) =>
-    "items" in item
-      ? { type: "submenu", title: item.title ?? "", items: mailMenuItems(item.items) }
-      : {
-          type: "action",
-          title: item.title,
-          state: item.selected ? "on" : "off",
-          disabled: item.disabled,
-          onPress: item.onPress,
-        },
-  );
+  // bottega: Forward SF Symbol icons to compact iOS mail-search filter menus so environment choices show machine icons.
+  return toIosMailFilterMenuItems(items);
 }
 
 export function AppBar(props: AppBarProps) {

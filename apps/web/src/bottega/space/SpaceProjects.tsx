@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Logical Space projects, device labels and navigation callbacks.
+ * [INPUT]: Logical Space projects, device labels, machine kinds, and navigation callbacks.
  * [OUTPUT]: Project shelf, bounded empty-project picker and detail device switcher.
  * [POS]: Project navigation for the desktop and web Space page.
  * [PROTOCOL]: Update this header when making changes.
@@ -7,8 +7,10 @@
 
 import type { SpaceProject, SpaceProjects } from "./spaceProjectCatalog";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import { part, plural, T, useGT } from "gt-react";
-import { ChevronDownIcon, LaptopIcon, MonitorIcon } from "lucide-react";
+import { ChevronDownIcon } from "lucide-react";
+import { EnvironmentMachineIcon } from "~/components/EnvironmentMachineIcon";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "~/components/ui/menu";
 import { cn } from "~/lib/utils";
 import { SpaceFolderIcon, SpaceProjectIcon } from "./SpaceProjectIcon";
@@ -159,12 +161,14 @@ export function SpaceProjectHeader({
   device,
   labels,
   fullLabels,
+  machines,
   onDeviceChange,
 }: {
   readonly project: SpaceProject;
   readonly device: EnvironmentId | null;
   readonly labels: ReadonlyMap<EnvironmentId, string>;
   readonly fullLabels: ReadonlyMap<EnvironmentId, string>;
+  readonly machines: ReadonlyMap<EnvironmentId, EnvironmentMachineKind>;
   readonly onDeviceChange: (environmentId: EnvironmentId | null) => void;
 }) {
   const gt = useGT();
@@ -219,7 +223,7 @@ export function SpaceProjectHeader({
           {[{ environmentId: null, itemCount: project.itemCount }, ...project.devices].map(
             ({ environmentId, itemCount }) => {
               const label = environmentId ? (labels.get(environmentId) ?? environmentId) : gt`All`;
-              const Icon = /book|laptop/i.test(label) ? LaptopIcon : MonitorIcon;
+              const machine = environmentId ? (machines.get(environmentId) ?? "server") : null;
               return (
                 <button
                   type="button"
@@ -228,7 +232,13 @@ export function SpaceProjectHeader({
                   className="flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 border-b-2 border-transparent text-xs sm:text-sm whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-pressed:border-foreground aria-pressed:font-medium aria-pressed:text-foreground"
                   onClick={() => onDeviceChange(environmentId)}
                 >
-                  {environmentId ? <Icon aria-hidden className="size-3.5" /> : null}
+                  {machine ? (
+                    <EnvironmentMachineIcon
+                      aria-hidden
+                      kind={machine}
+                      className="size-3.5 shrink-0"
+                    />
+                  ) : null}
                   {label}
                   <span className="text-xs font-normal text-muted-foreground tabular-nums">
                     {itemCount}
