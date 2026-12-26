@@ -13964,34 +13964,23 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
             ordinal: 5,
           },
         ].entries()) {
-          yield* store.apply({
-            id: EventId.make(`event:inherited-bg:item:${index}`),
-            type: "turn-item.updated",
-            threadId,
-            runId: item.runId,
-            driver,
-            providerInstanceId,
-            occurredAt: at,
-            payload: {
-              id: item.id,
-              threadId,
-              runId: item.runId,
-              nodeId: null,
-              providerThreadId: item.providerThreadId,
-              providerTurnId: null,
-              nativeItemRef: null,
-              parentItemId: null,
-              ordinal: item.ordinal,
-              type: "command_execution",
-              status: item.status,
-              title: "cmd",
-              input: "echo hi",
-              output: "x".repeat(4096),
-              startedAt: at,
-              completedAt: item.status === "completed" ? at : null,
-              updatedAt: at,
-            },
-          });
+          yield* store.apply(
+            turnItemUpdatedEvent(
+              `event:inherited-bg:item:${index}`,
+              makeTurnItem(threadId, item.id, at, {
+                type: "command_execution",
+                runId: item.runId,
+                nodeId: NodeId.make(`node:${item.id}`),
+                providerThreadId: item.providerThreadId,
+                ordinal: item.ordinal,
+                status: item.status,
+                title: "cmd",
+                input: "echo hi",
+                output: "x".repeat(4096),
+                completedAt: item.status === "completed" ? at : null,
+              }),
+            ),
+          );
         }
 
         const routes = yield* store.getInheritedBackgroundTurnItems({
@@ -13999,7 +13988,9 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
           currentProviderThreadId: pt1,
           currentRunOrdinal: 3,
         });
-        assert.deepEqual(routes, [{ id: matchId, runId: interruptedRun }]);
+        assert.deepEqual(routes, [
+          { id: matchId, runId: interruptedRun, nodeId: NodeId.make(`node:${matchId}`) },
+        ]);
       }),
   );
 
