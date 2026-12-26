@@ -2907,7 +2907,11 @@ const commandReadsSkipSettledLeafNodes = Effect.gen(function* () {
     ["no-delivery", settledRun, "interrupted", null],
     ["running", settledRun, "running", null],
     ["active-run-delivered", activeRun, "completed", "delivered"],
+    ["native", settledRun, "completed", null],
+    ["active-run-native", activeRun, "completed", null],
   ] as const;
+  const originOf = (name: string) =>
+    name.endsWith("native") ? ("provider_native" as const) : ("app_owned" as const);
   // A follow-up reuses its task's child thread.
   const childThreadIds: Partial<Record<(typeof subagents)[number][0], ThreadId>> = {
     delivered: ThreadId.make("thread:settled-subagents:child-a"),
@@ -2917,39 +2921,27 @@ const commandReadsSkipSettledLeafNodes = Effect.gen(function* () {
   for (const [index, [name, run, status, delivery]] of subagents.entries()) {
     const id = NodeId.make(`node:settled-subagents:${name}`);
     const childThreadId = childThreadIds[name] ?? null;
-    yield* store.apply({
-      id: EventId.make(`event:settled-subagents:item:${name}`),
-      type: "turn-item.updated",
-      threadId,
-      runId: run.id,
-      nodeId: id,
-      driver,
-      occurredAt: now,
-      payload: {
-        id: TurnItemId.make(`item:settled-subagents:${name}`),
-        type: "subagent",
-        threadId,
-        runId: run.id,
-        nodeId: id,
-        providerThreadId: null,
-        providerTurnId: null,
-        nativeItemRef: null,
-        parentItemId: null,
-        ordinal: 100 + index,
-        status: status === "running" ? "running" : "completed",
-        title: name,
-        startedAt: now,
-        completedAt: status === "running" ? null : now,
-        updatedAt: now,
-        subagentId: id,
-        origin: "app_owned",
-        driver,
-        providerInstanceId,
-        childThreadId,
-        prompt: "Do the work",
-        result: null,
-      },
-    });
+    yield* store.apply(
+      turnItemUpdatedEvent(
+        `event:settled-subagents:item:${name}`,
+        makeTurnItem(threadId, TurnItemId.make(`item:settled-subagents:${name}`), now, {
+          type: "subagent",
+          runId: run.id,
+          nodeId: id,
+          ordinal: 100 + index,
+          status: status === "running" ? "running" : "completed",
+          title: name,
+          completedAt: status === "running" ? null : now,
+          subagentId: id,
+          origin: originOf(name),
+          driver,
+          providerInstanceId,
+          childThreadId,
+          prompt: "Do the work",
+          result: null,
+        }),
+      ),
+    );
     yield* store.apply({
       id: EventId.make(`event:settled-subagents:${name}`),
       type: "subagent.updated",
@@ -2964,7 +2956,7 @@ const commandReadsSkipSettledLeafNodes = Effect.gen(function* () {
         threadId,
         runId: run.id,
         parentNodeId: run.rootNodeId!,
-        origin: "app_owned",
+        origin: originOf(name),
         createdBy: "agent",
         driver,
         providerInstanceId,
@@ -3040,7 +3032,14 @@ const commandReadsSkipSettledLeafNodes = Effect.gen(function* () {
     (provider_session_id, thread_id) VALUES (${sharedSessionId}, ${threadId})`;
   // A command drops the node and the provider thread of each task it drops. The provider thread
   // in the shared session stays: detaching that session probes it for background work.
-  const kept = ["active-run-delivered", "claimed", "no-delivery", "pending-delivery", "running"];
+  const kept = [
+    "active-run-delivered",
+    "active-run-native",
+    "claimed",
+    "no-delivery",
+    "pending-delivery",
+    "running",
+  ];
   const commandTrace = traceSqlStatements();
   const commandRecords = yield* store
     .getThreadRecords(threadId, ["nodes", "providerThreads"], {
@@ -3147,7 +3146,7 @@ const commandReadsSkipSettledLeafNodes = Effect.gen(function* () {
     subagentNames(
       yield* store.getThreadRecords(threadId, ["subagents"], { omitSettledSubagents: true }),
     ),
-    ["active-run-delivered", "claimed", "no-delivery", "pending-delivery", "running"],
+    kept,
   );
   assert.deepEqual(
     subagentNames(yield* store.getThreadRecords(threadId, ["subagents"])),
@@ -3162,6 +3161,7 @@ const commandReadsSkipSettledLeafNodes = Effect.gen(function* () {
   });
   assert.deepEqual(subagentNames(forTask), [
     "active-run-delivered",
+    "active-run-native",
     "claimed",
     "delivered",
     "no-delivery",
