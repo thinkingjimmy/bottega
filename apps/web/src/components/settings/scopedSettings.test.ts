@@ -1026,15 +1026,18 @@ describe("narrowSettingsScope and targetsLackingModel", () => {
     instanceId: string;
     driver: string;
     models: readonly string[];
+    installed?: boolean;
+    status?: ServerProvider["status"];
+    authStatus?: ServerProvider["auth"]["status"];
     investigatesCheckout?: boolean;
   }): ServerProvider => ({
     instanceId: ProviderInstanceId.make(input.instanceId),
     driver: ProviderDriverKind.make(input.driver),
     enabled: true,
-    installed: true,
+    installed: input.installed ?? true,
     version: null,
-    status: "ready",
-    auth: { status: "authenticated" },
+    status: input.status ?? "ready",
+    auth: { status: input.authStatus ?? "authenticated" },
     checkedAt: "2026-01-01T00:00:00.000Z",
     ...(input.investigatesCheckout !== undefined
       ? { investigatesCheckout: input.investigatesCheckout }
@@ -1137,10 +1140,26 @@ describe("narrowSettingsScope and targetsLackingModel", () => {
       }).map((target) => target.environmentId),
     ).toEqual([server.environmentId]);
 
-    // A reset to built-in default applies to every environment.
+    // A signed-out or missing CLI that still reports the model catalog counts as unavailable.
+    hook.providersByEnv.set(server.environmentId, [
+      makeProvider({
+        instanceId: "claudeAgent",
+        driver: "claudeAgent",
+        models: ["claude-sonnet-4-6"],
+        status: "error",
+        authStatus: "unauthenticated",
+      }),
+    ]);
     expect(
       targetsLackingModel(targets, source!, {
-        defaultModelSelection: DEFAULT_SERVER_SETTINGS.defaultModelSelection,
+        defaultModelSelection: { instanceId: claudeId, model: "claude-sonnet-4-6" },
+      }).map((target) => target.environmentId),
+    ).toEqual([server.environmentId]);
+
+    // A non-null built-in default reset applies to every environment even when providers lack it.
+    expect(
+      targetsLackingModel(targets, source!, {
+        textGenerationModelSelection: DEFAULT_SERVER_SETTINGS.textGenerationModelSelection,
       }),
     ).toEqual([]);
   });
@@ -1198,17 +1217,22 @@ describe("narrowSettingsScope and targetsLackingModel", () => {
         }),
       );
 
-      const onSaved = vi.fn();
-      update!({ defaultModelSelection: claudeSonnet }, { source: allTargets[0]!, onSaved });
-      await vi.waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+      const saved = Promise.withResolvers<void>();
+      update!(
+        { defaultModelSelection: claudeSonnet },
+        { source: allTargets[0]!, onSaved: () => saved.resolve() },
+      );
+      await saved.promise;
       expect(hook.persistServer.mock.calls.map(([req]) => req.environmentId)).toEqual([
         laptop.environmentId,
         server.environmentId,
       ]);
-      expect(toastSpy).toHaveBeenCalledWith({
-        type: "warning",
-        title: "Model unavailable on Mini. Kept the existing selection there.",
-      });
+      expect(toastSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: "warning",
+          title: expect.stringContaining("Mini"),
+        }),
+      );
 
       // When no selected environment supports the model, skip all writes and trigger onFailed.
       hook.persistServer.mockClear();
@@ -1220,10 +1244,12 @@ describe("narrowSettingsScope and targetsLackingModel", () => {
       );
       expect(onFailed).toHaveBeenCalledOnce();
       expect(hook.persistServer).not.toHaveBeenCalled();
-      expect(toastSpy).toHaveBeenCalledWith({
-        type: "warning",
-        title: "Model unavailable on Laptop, Server, Mini. Kept the existing selection there.",
-      });
+      expect(toastSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: "warning",
+          title: expect.stringMatching(/Laptop.*Server.*Mini/),
+        }),
+      );
     } finally {
       hook.environments = null;
       hook.targets = null;

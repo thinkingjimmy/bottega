@@ -34,6 +34,8 @@ import {
 } from "./scopedSettings";
 import { settingsScopeEnvironmentLabels } from "./settingsScopeAxis";
 import { useUpdateScopedSettings } from "./useScopedSettings";
+// bottega: Apply to all checks winning tier/value equality and managed runtime-mode ceilings.
+import { canApplyLayerGroupToAll } from "~/bottega/settings/applyToAllGuards";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { textDirection } from "../../textDirection";
 
@@ -527,9 +529,21 @@ export function SettingInheritance({
                     ) : null}
                   </>
                 )}
+                {/* bottega: Compare winning tier/value only and respect managed runtime-mode ceilings. */}
                 {canApplyToAll &&
-                chains.some((other) => !Equal.equals(other.resolution, first.resolution)) &&
-                winningLayer?.key === (target.projectId === null ? "environment" : "project") ? (
+                canApplyLayerGroupToAll({
+                  key,
+                  target,
+                  firstEffective: {
+                    winner: first.resolution.winner,
+                    settings: first.resolution.settings,
+                  },
+                  allEffective: chains.map(({ resolution: { winner, settings } }) => ({
+                    winner,
+                    settings,
+                  })),
+                  environments,
+                }) ? (
                   <div className="px-2.5 pt-1.5">
                     <ApplyToAll settingKey={key} field={field} source={target} />
                   </div>

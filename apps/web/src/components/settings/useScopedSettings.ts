@@ -44,6 +44,8 @@ import {
   type SettingField,
 } from "./scopedSettings";
 import { targetsLackingModel } from "./useScopedModelAvailability";
+// bottega: Disambiguate skipped environments that share a display name.
+import { formatSkippedModelEnvironments } from "~/bottega/settings/applyToAllGuards";
 
 const readSettings = (environmentId: EnvironmentId) =>
   readEnvironment(environmentId)?.serverConfig?.settings ?? null;
@@ -182,7 +184,7 @@ export function useUpdateScopedSettings() {
       toastManager.add({
         type: "warning",
         title: m(
-          msg`Model unavailable on ${{ environments: [...new Set(lacking.map(({ label }) => label))].join(", ") }}. Kept the existing selection there.`,
+          msg`Model unavailable on ${{ environments: formatSkippedModelEnvironments(lacking, environments) }}. Kept the existing selection there.`,
         ),
       });
       if (lacking.length === targets.length) {

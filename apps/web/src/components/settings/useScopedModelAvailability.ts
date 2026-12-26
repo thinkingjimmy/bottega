@@ -23,6 +23,7 @@ import {
 import {
   applyProviderInstanceSettings,
   deriveProviderInstanceEntries,
+  isProviderInstancePickerReady,
   type ProviderInstanceEntry,
 } from "../../providerInstances";
 import {
@@ -78,8 +79,9 @@ function lacksModel(
     eligibleProviders,
   ).get(instanceId);
   return (
-    !entry?.enabled ||
-    !entry.isAvailable ||
+    // bottega: Require a picker-ready provider so signed-out or missing CLIs are skipped.
+    !entry ||
+    !isProviderInstancePickerReady(entry) ||
     (source.driver !== undefined && entry.driverKind !== source.driver) ||
     !options?.some((option) => option.slug === model && !option.isUnavailable)
   );
