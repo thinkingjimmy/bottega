@@ -87,6 +87,7 @@ describe("Bottega migrations", () => {
 
       assert.deepStrictEqual(yield* ledger("effect_sql_migrations"), migrationManifest);
       assert.deepStrictEqual(yield* ledger(BOTTEGA_LEDGER), bottegaMigrationManifest);
+      assert.isTrue(yield* tableExists("bottega_pending_peer_revocations"));
       assert.isTrue(yield* tableExists("bottega_app_ai_calls"));
       assert.isTrue(yield* tableExists("bottega_space_folders"));
       assert.isTrue(yield* tableExists("bottega_space_folder_items"));
