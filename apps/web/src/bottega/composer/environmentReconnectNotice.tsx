@@ -9,6 +9,7 @@ import {
   type EnvironmentListAvailability,
 } from "@t3tools/client-runtime/bottega/environment-availability";
 import {
+  connectionErrorText,
   connectionRecoveryText,
   type EnvironmentConnectionPresentation,
 } from "@t3tools/client-runtime/connection";
@@ -133,6 +134,7 @@ export function useEnvironmentUnavailableComposerBanner(input: {
             ? gt`Remote control is off on ${{ environment: label }}`
             : gt`Can’t connect to ${{ environment: label }}`),
     description: awaitingApproval ? (
+      connectionErrorText(connection, messages)?.trim() ||
       gt`${{ environment: label }} is waiting to approve this device`
     ) : recovery ? (
       <>

@@ -348,6 +348,33 @@ describe("Connect sign-out delivery", () => {
     );
     expect(session.revoke).toHaveBeenCalledWith("old");
     expect(queue.pending()).toEqual([]);
+
+    // An incoming phone has a key but no environment of its own.
+    const phone = { userId: "owner", target: { proofKeyThumbprint: "phone" }, hosts: [] };
+    const evidence = {
+      ...first,
+      environmentId: EnvironmentId.make("third"),
+      snapshot: {
+        ...first.snapshot,
+        connectDevices: first.snapshot.connectDevices.map((device) => ({
+          ...device,
+          client: { deviceType: "mobile" as const, signInId: "mobile-login" },
+        })),
+      },
+    };
+    await queue.start(phone);
+    await queue.retry({ userId: "owner", hosts: [first, evidence] });
+    expect(queue.pending()).toHaveLength(1);
+    await queue.retry({ userId: "owner", hosts: [evidence] });
+    expect(session.revoke).toHaveBeenCalledWith("mobile-login");
+    expect(queue.pending()).toEqual([]);
+    await queue.start(phone);
+    await queue.start({
+      ...phone,
+      target: { ...phone.target, signInId: "mobile-login" },
+      hosts: [evidence],
+    });
+    expect(queue.pending()).toEqual([]);
   });
 
   it("retains an expected host that is missing from the relay inventory", async () => {

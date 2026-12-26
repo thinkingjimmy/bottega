@@ -92,6 +92,8 @@ const makeA = (
       links: Context.get(context, PeerLinks.PeerLinks),
       peer: Context.get(context, PeerMcpClient.PeerMcpClient),
       sql: Context.get(context, SqlClient.SqlClient),
+      // bottega: Check that confirmation and secret cleanup survive separate failures.
+      secrets: Context.get(context, ServerSecretStore.ServerSecretStore),
       settings: Context.get(context, ServerSettings.ServerSettingsService),
     })),
   );
@@ -213,8 +215,22 @@ it.effect("links with a pairing code, and the peer holds its agents to the limit
         purpose: "peer-link",
       });
       yield* a.links.link({ url: b.url, pairingCode: newer.credential, access: "read-only" });
-      // The original address answers as the correct host again. No management client is open.
-      yield* a.sql`UPDATE bottega_sign_out_delegations SET urls_json = ${JSON.stringify([b.url])} WHERE session_id = ${current}`;
+      // A new verified route replaces a removed tunnel. The old address stays unavailable.
+      yield* a.sql`CREATE TRIGGER fail_receipt BEFORE DELETE ON bottega_pending_peer_revocations
+        BEGIN SELECT RAISE(ABORT, 'test receipt rollback'); END`;
+      expect(yield* a.links.retireForSignOut(signOut).pipe(Effect.isFailure)).toBe(true);
+      yield* a.sql`DROP TRIGGER fail_receipt`;
+      expect((yield* a.links.pendingRevocations).map((s) => s.sessionId)).toContain(current);
+      const [retired] = yield* a.sql<{
+        secret_name: string;
+      }>`SELECT secret_name FROM bottega_sign_out_delegations WHERE session_id=${current}`;
+      expect(Option.isSome(yield* a.secrets.get(retired!.secret_name))).toBe(true);
+      yield* a.sql`CREATE TRIGGER fail_cleanup BEFORE DELETE ON bottega_sign_out_delegations
+        BEGIN SELECT RAISE(ABORT, 'test cleanup interruption'); END`;
+      expect(yield* a.links.retireForSignOut(signOut).pipe(Effect.isFailure)).toBe(true);
+      yield* a.sql`DROP TRIGGER fail_cleanup`;
+      expect(Option.isNone(yield* a.secrets.get(retired!.secret_name))).toBe(true);
+      expect((yield* a.links.pendingRevocations).map((s) => s.sessionId)).not.toContain(current);
       expect(yield* a.links.retireForSignOut(signOut)).toBe(true);
       expect(yield* a.links.retireForSignOut(signOut)).toBe(true);
       expect((yield* linkedSessions(b)).map((s) => s.sessionId)).not.toContain(current);

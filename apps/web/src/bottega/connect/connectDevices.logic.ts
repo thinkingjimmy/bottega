@@ -705,12 +705,13 @@ export function buildConnectDeviceList(input: {
   const incomingByComputerId = new Map<EnvironmentId, IncomingDevice>();
   const disconnectedByComputerId = new Map<EnvironmentId, DisconnectedConnectDevice>();
 
-  // Only authenticated Connect identities can own the incoming side of a computer.
-  // A display name, platform, or metadata from an independent pairing cannot do that.
-  const ownsAccountRoute = (id: EnvironmentId) => {
+  // An opt-out alongside a retained pairing means this computer had a verified
+  // Connect route. Keep one row without granting the pairing any account permissions.
+  const hasAccountIdentity = (id: EnvironmentId) => {
     const candidate = computerMap.get(id);
     return candidate?.environment
-      ? hasConnectRelayRoute(candidate.environment.entry, candidate.environment.relayManaged)
+      ? input.removedEnvironmentIds.has(id) ||
+          hasConnectRelayRoute(candidate.environment.entry, candidate.environment.relayManaged)
       : candidate?.discovered != null;
   };
   for (const incoming of input.incomingDevices) {
@@ -721,13 +722,13 @@ export function buildConnectDeviceList(input: {
         ? incoming.device.proofKeyThumbprint
         : incoming.session.proofKeyThumbprint;
     if (!id || !proof || incomingByComputerId.has(id)) continue;
-    if (!ownsAccountRoute(id)) continue;
+    if (!hasAccountIdentity(id)) continue;
     incomingByComputerId.set(id, incoming);
     matchedIncomingKeys.add(incoming.key);
   }
 
   for (const disconnected of rememberedDisconnectedIncoming) {
-    if (disconnected.environmentId && ownsAccountRoute(disconnected.environmentId)) {
+    if (disconnected.environmentId && hasAccountIdentity(disconnected.environmentId)) {
       disconnectedByComputerId.set(disconnected.environmentId, disconnected);
       matchedIncomingKeys.add(disconnected.key);
     }

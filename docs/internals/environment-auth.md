@@ -54,16 +54,18 @@ Direct pairings and peer-link permissions keep their own rules.
 The host checks once per linked account on startup, resume, reconnection and
 relay notice. A staggered 15-minute check runs independently of billing.
 A newer notice keeps access paused until the host processes that version.
-The host records each denied key and sign-in, ends the affected sessions and
-associated delegation, and saves the completed check before sending receipts.
-A lost receipt can be retried without disconnecting a later login.
+The host records each denied key and sign-in, ends the affected local sessions
+and retires the associated outgoing grant. A failed local step keeps access paused.
+After enforcing all local denials, the host saves the check and allows unaffected
+logins. A missing [receiver confirmation](t3-connect.md#connect-sign-out) keeps
+the sign-out pending at the relay. Retrying it preserves later logins.
 
 Only a complete, current relay response can refresh the two-hour limit. An
 unchanged version still requires explicit confirmation. The host compares
 wall time with monotonic elapsed time and includes system uptime on Linux
 to count suspend. On restart it can spend only the time left on the same
 account, environment and link. Missing evidence, uncertain elapsed time or
-an outstanding revocation pauses access until the next complete check.
+an unapplied local revocation pauses access until the next complete check.
 
 Token issuance, renewal, HTTP and active sockets all enforce the earlier
 deadline. A capped token carries `connect_renewal_capped` and

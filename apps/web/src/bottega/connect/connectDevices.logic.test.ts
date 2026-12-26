@@ -2008,7 +2008,7 @@ describe("buildConnectDeviceList remote-control-off peers", () => {
   });
 
   it("keeps account actions off an independent pairing until the account route is verified", () => {
-    const { peers } = buildConnectDeviceList({
+    const input: Parameters<typeof buildConnectDeviceList>[0] = {
       ...baseInput,
       environments: [
         {
@@ -2039,10 +2039,21 @@ describe("buildConnectDeviceList remote-control-off peers", () => {
           environmentId: offId,
         }),
       ],
-    });
+    };
+    const { peers } = buildConnectDeviceList(input);
     const paired = peers.find((peer) => peer.id === offId)!;
     expect(paired.proofKeyThumbprint).toBeNull();
     expect(canSignOutConnectDevice(paired)).toBe(false);
+
+    // Removing Connect from a verified mixed-route computer keeps the independent route.
+    const after = buildConnectDeviceList({ ...input, removedEnvironmentIds: new Set([offId]) });
+    expect(after.peers).toHaveLength(1);
+    expect(after.peers[0]).toMatchObject({
+      environmentId: offId,
+      proofKeyThumbprint: "jkt-other",
+      direction: "incoming",
+      relayManaged: false,
+    });
   });
 
   it("keeps an off peer with an independent direct route listed and usable", () => {

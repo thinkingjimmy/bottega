@@ -16,7 +16,12 @@ import type * as SqlError from "effect/sql/SqlError";
 import type { ServerSecretStore } from "../auth/ServerSecretStore.ts";
 import { LEGACY_PEER_REFERENCE_PREFIX } from "./revokeRetiredPeerSession.ts";
 
-type RetiredGrant = PeerRevocation & { readonly secret_name: string; readonly urls_json: string };
+type RetiredGrant = PeerRevocation & {
+  readonly secret_name: string;
+  readonly urls_json: string;
+  readonly replacement_urls: string | null;
+  readonly pending: number;
+};
 export type RetireForSignOut = (
   receipt: { readonly userId: string; readonly version: number },
   first?: {
@@ -41,23 +46,31 @@ export function makePeerRevocations(
     SELECT environment_id AS environmentId, session_id AS sessionId
     FROM bottega_pending_peer_revocations ORDER BY environment_id, session_id
   `.pipe(NodeSqliteClient.readOnly, Effect.catch(failStorage));
-  const confirmRevocation = ({ environmentId, sessionId }: PeerRevocation) =>
-    sql
-      .withTransaction(
-        Effect.gen(function* () {
-          const retired = yield* sql<{
-            secret_name: string;
-          }>`DELETE FROM bottega_sign_out_delegations
-        WHERE environment_id=${environmentId} AND session_id=${sessionId} RETURNING secret_name`;
-          for (const item of retired) yield* secrets.remove(item.secret_name);
-          yield* sql`DELETE FROM bottega_pending_peer_revocations
+  const confirmRevocation = Effect.fn("peerRevocations.confirm")(function* ({
+    environmentId,
+    sessionId,
+  }: PeerRevocation) {
+    // Commit the receiver's confirmation before any irreversible file operation.
+    const [retired] = yield* sql.withTransaction(
+      Effect.gen(function* () {
+        yield* sql`DELETE FROM bottega_pending_peer_revocations
         WHERE environment_id=${environmentId} AND session_id=${sessionId}`;
-          yield* sql`UPDATE peer_environment_links SET revocation_error=NULL
+        yield* sql`UPDATE peer_environment_links SET revocation_error=NULL
         WHERE environment_id=${environmentId} AND revocation_error IS NOT NULL
         AND NOT EXISTS (SELECT 1 FROM bottega_pending_peer_revocations WHERE environment_id=${environmentId})`;
-        }),
-      )
-      .pipe(Effect.catch(failStorage));
+        return yield* sql<{
+          secret_name: string;
+        }>`SELECT secret_name FROM bottega_sign_out_delegations
+      WHERE environment_id=${environmentId} AND session_id=${sessionId}`;
+      }),
+    );
+    // A confirmed row doubles as a cleanup journal. Removing a missing secret is safe.
+    if (retired) {
+      yield* secrets.remove(retired.secret_name);
+      yield* sql`DELETE FROM bottega_sign_out_delegations
+        WHERE environment_id=${environmentId} AND session_id=${sessionId} AND secret_name=${retired.secret_name}`;
+    }
+  }, Effect.catch(failStorage));
 
   const drop = Effect.fn("peerRevocations.drop")(function* (environmentId: EnvironmentId) {
     yield* identifyLegacyGrant(environmentId);
@@ -95,16 +108,28 @@ export function makePeerRevocations(
         );
       }
       const [row] = yield* sql<RetiredGrant>`
-      SELECT environment_id AS environmentId, session_id AS sessionId, secret_name, urls_json
-      FROM bottega_sign_out_delegations WHERE account=${userId} AND version=${version}`;
+      SELECT old.environment_id AS environmentId, old.session_id AS sessionId,
+        old.secret_name, old.urls_json, active.urls_json AS replacement_urls,
+        EXISTS(SELECT 1 FROM bottega_pending_peer_revocations p
+          WHERE p.environment_id=old.environment_id AND p.session_id=old.session_id) AS pending
+      FROM bottega_sign_out_delegations old
+      LEFT JOIN peer_environment_links active ON active.environment_id=old.environment_id
+      WHERE old.account=${userId} AND old.version=${version}`;
       if (!row) return true;
+      if (!row.pending) {
+        yield* confirmRevocation(row);
+        return true;
+      }
       const token = yield* secrets.get(row.secret_name);
       if (Option.isNone(token)) return false;
-      const ended = yield* revokeAtPeer(
-        row.environmentId,
-        row.urls_json,
-        new TextDecoder().decode(token.value),
-      );
+      // A managed tunnel may disappear at sign-out. A newly verified route can
+      // deliver the old revocation, never the replacement grant or its token.
+      const retired = new TextDecoder().decode(token.value);
+      const ended =
+        (row.replacement_urls !== null &&
+          row.replacement_urls !== row.urls_json &&
+          (yield* revokeAtPeer(row.environmentId, row.replacement_urls, retired))) ||
+        (yield* revokeAtPeer(row.environmentId, row.urls_json, retired));
       if (ended) yield* confirmRevocation(row);
       return ended;
     },

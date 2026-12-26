@@ -333,8 +333,21 @@ describe("ConnectionCatalogDocument", () => {
     expect(bearerOnly.remoteDpopTokens).toEqual([]);
     // bottega: Discovery must not re-add Connect over a surviving independent pairing.
     expect(bearerOnly.removedEnvironmentIds).toEqual([ENVIRONMENT_ID]);
-    const reconnected = registerConnectionInCatalog(
+    const edited = registerConnectionInCatalog(
       bearerOnly,
+      new BearerConnectionRegistration({
+        target: BEARER_TARGET,
+        profile: new BearerConnectionProfile({
+          ...BEARER_PROFILE,
+          httpBaseUrl: "https://moved.example.test",
+          wsBaseUrl: "wss://moved.example.test",
+        }),
+        credential: BEARER_CREDENTIAL,
+      }),
+    );
+    expect(edited.removedEnvironmentIds).toEqual([ENVIRONMENT_ID]);
+    const reconnected = registerConnectionInCatalog(
+      edited,
       new RelayConnectionRegistration({ target: RELAY_TARGET }),
       [BEARER_TARGET, RELAY_TARGET],
     );

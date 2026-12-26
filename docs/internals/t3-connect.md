@@ -84,6 +84,8 @@ See `issueConnectCredential` in the
 
 <!-- bottega: The DPoP key is the device identity and survives account sign-out. -->
 
+### Connect sign-out
+
 The device keeps its DPoP key across sign-ins. Sign-out targets the combination
 of the verified account, device thumbprint and opaque login id. An account
 session's `sid` becomes `connectSignInId(sid)` only after verification. An
@@ -110,13 +112,27 @@ discovery or after the original account returns. A different login on the
 same computer cannot lose its new link to a late cleanup. A sign-out that
 never reached the relay needs the initiating device to submit it again.
 
-Delegation removal and replacement save the retired public session id in
-the same write that drops the link. The source deletes the old credential
-and makes one immediate attempt with it. A retry requires access management
-on both computers. The receiver checks the session id, subject and source
-before ending it. For a legacy grant without an id, it can only verify that
-no matching or unattributed grant remains. The source clears only the
-confirmed reference. Checking progress never unlinks a new grant.
+<!-- bottega: Distinguish a host's local denial from the receiver's receipt. -->
+
+Removing or replacing a delegation records the receiver and retired session id
+in the same transaction that drops the link. The source removes the stored
+credential and tries to revoke the session once. A manager with access on both
+computers can retry over any authorized connection. The receiver checks the
+session id, subject and source. For a legacy link without a public session id,
+it can only confirm the absence of matching or unattributed grants.
+
+Account sign-out needs to work without a connected manager. The source retires
+the grant and records its reference with the applied revocation version.
+The original credential stays in local secret storage for revocation only.
+A check can retry through the saved addresses or a replacement link's verified
+addresses. It verifies the receiver again and uses only the retired credential.
+If the original tunnel is gone, a manager can also use the two-computer retry
+above. Neither path ends a replacement session.
+
+After enforcing every local denial the host can admit other authorized logins.
+It withholds the positive receipt until the receiver confirms. The source commits
+that confirmation before deleting the old credential. If interrupted, the next
+check finishes local cleanup before acknowledging the relay.
 
 At `/oauth/token`, Connect peer rules run only after `EnvironmentAuth` verifies
 that the bootstrap credential belongs to Connect, so invalid credentials and

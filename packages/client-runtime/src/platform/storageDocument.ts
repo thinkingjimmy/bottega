@@ -175,8 +175,11 @@ export function registerConnectionInCatalog(
 ): ConnectionCatalogDocument {
   const environmentId = registration.target.environmentId;
   const routed = setRoutesInCatalog(document, environmentId, routes);
+  // bottega: Editing an independent route is not consent to re-enable Connect.
   const next =
-    routed.removedEnvironmentIds?.includes(environmentId) === true
+    routed.removedEnvironmentIds?.includes(environmentId) === true &&
+    (registration._tag === "RelayConnectionRegistration" ||
+      !document.targets.some((route) => route.environmentId === environmentId))
       ? {
           ...routed,
           removedEnvironmentIds: routed.removedEnvironmentIds.filter((id) => id !== environmentId),

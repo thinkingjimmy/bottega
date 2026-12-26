@@ -1,7 +1,7 @@
 /**
  * [INPUT]: The host's Connect ledger, a linked account and the relay check and receipt operations.
  * [OUTPUT]: Serialized checks, per-login application results, bounded access and renewal hints.
- * [POS]: Shared by CloudLink and SessionStore. Only fully applied relay snapshots move the clock.
+ * [POS]: Shared by CloudLink and SessionStore. Only complete local enforcement advances the clock.
  * [PROTOCOL]: Update this header when making changes.
  */
 import * as NodeOS from "node:os";
@@ -34,7 +34,9 @@ export interface HostCheckLink {
   readonly account: string;
   readonly binding: string;
   readonly check: (version: number | null) => Effect.Effect<ConnectRevocationSnapshot, Error>;
-  readonly apply: (record: ConnectRevocationRecord) => Effect.Effect<unknown, Error>;
+  readonly apply: (
+    record: ConnectRevocationRecord,
+  ) => Effect.Effect<void | { readonly peerPending?: true }, Error>;
   readonly acknowledge: (version: number, applied: boolean) => Effect.Effect<boolean, Error>;
   /** Validate the original link under the same lock as relinking, after the network wait. */
   readonly onCurrentLink: <A, E>(body: Effect.Effect<A, E>) => Effect.Effect<A, E | Error>;
@@ -175,16 +177,25 @@ export const makeConnectHostChecks = Effect.fnUntraced(function* (
       paused = true;
       wanted = { account: link.account, version: snapshot.version };
     }
-    const failed = new Set<number>();
+    const outstanding = new Set<number>();
+    let localFailure = false;
     const complete = yield* link.onCurrentLink(
       Effect.gen(function* () {
         if (mine !== generation) return false;
         if (snapshot.records.length > 0) {
           yield* store.requireVersion(link.account, snapshot.version);
           for (const record of snapshot.records) {
-            if (yield* Effect.isFailure(link.apply(record))) failed.add(record.version);
+            const result = yield* link.apply(record).pipe(Effect.result);
+            if (result._tag === "Failure") {
+              localFailure = true;
+              outstanding.add(record.version);
+            } else if (result.success?.peerPending) {
+              // The host has already denied this login and retired its outgoing grant.
+              // Other managers need access to finish the receiver's separate revocation.
+              outstanding.add(record.version);
+            }
           }
-          if (failed.size > 0) return false;
+          if (localFailure) return false;
         }
         if (
           mine !== generation ||
@@ -222,15 +233,17 @@ export const makeConnectHostChecks = Effect.fnUntraced(function* (
         return true;
       }),
     );
-    if (!complete && failed.size === 0) return false;
+    if (!complete && !localFailure) return false;
     // Report each outcome outside the lock. One pending peer cannot hold up other denials.
-    let confirmed = complete;
+    let confirmed = complete && outstanding.size === 0;
     for (const record of snapshot.records) {
       if (mine !== generation) return false;
-      const received = yield* link.acknowledge(record.version, !failed.has(record.version)).pipe(
-        Effect.timeout("8 seconds"),
-        Effect.orElseSucceed(() => false),
-      );
+      const received = yield* link
+        .acknowledge(record.version, !outstanding.has(record.version))
+        .pipe(
+          Effect.timeout("8 seconds"),
+          Effect.orElseSucceed(() => false),
+        );
       if (!received) confirmed = false;
     }
     return confirmed;

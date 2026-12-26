@@ -780,13 +780,14 @@ export const make = Effect.gen(function* () {
         yield* Ref.update(persistedEnvironmentIds, (current) =>
           new Set(current).add(environmentId),
         );
-        // bottega: Re-registering clears the environment from persisted removedEnvironmentIds.
-        yield* SubscriptionRef.updateSome(removedIds, (current) => {
-          if (!current.has(environmentId)) return Option.none();
-          const next = new Set(current);
-          next.delete(environmentId);
-          return Option.some(next);
-        });
+        // bottega: Match the catalog's distinction between a new registration and an address edit.
+        if (!previous || registration._tag === "RelayConnectionRegistration")
+          yield* SubscriptionRef.updateSome(removedIds, (current) => {
+            if (!current.has(environmentId)) return Option.none();
+            const next = new Set(current);
+            next.delete(environmentId);
+            return Option.some(next);
+          });
         yield* forgetLastConnectedRoute(environmentId);
         yield* installEntryLocked(entry);
         return true;

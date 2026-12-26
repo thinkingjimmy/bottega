@@ -95,8 +95,12 @@ If any check fails, stop the rollout. Keep the relay's audience check enabled.
    still connect and stays pending. Bring the offline host back with the new build. Require
    delivery, local enforcement, an individual receipt and an explicit unchanged response on
    the next check. Repeat the submission and verify the same result.
-2. Verify the host upgrade through migrations `009` to `012` on a disposable database.
-   Check that old unresolved delegations still need confirmation. Start the server with
+2. Verify host migrations `009` through `013` on a disposable database.
+   Sign out a computer while a source that delegates to it is offline. Remove the
+   original test tunnel. Bring the source back and verify that the old login is
+   denied and the receipt stays pending. Use another authorized connection to
+   confirm the old session ended. Check that a replacement grant still works and
+   the source has removed the old credential. Start the server with
    `BOTTEGA_CONNECT_HOST_CHECKS=true` on a small group of hosts.
    This enrolls the host database on first use. The default leaves existing deployments
    unenrolled. Verify the first complete check, restart and wake each host, then check its

@@ -239,7 +239,7 @@ const PendingSignOut = Schema.Struct({
 });
 export type PendingSignOut = typeof PendingSignOut.Type;
 const decodePending = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Array(PendingSignOut)));
-const keyOf = ({ target }: PendingSignOut) =>
+const keyOf = ({ target }: Pick<PendingSignOut, "target">) =>
   JSON.stringify([target.proofKeyThumbprint, target.signInId, target.environmentId]);
 
 interface SignOutSession {
@@ -291,20 +291,24 @@ export function makeConnectSignOutQueue(storage: {
     const stored = storage.read(userId);
     return stored ? decodePending(stored) : [];
   }
-  const save = (userId: string, job: PendingSignOut) => {
+  const save = (
+    userId: string,
+    job: PendingSignOut,
+    hosts?: ReadonlyArray<ConnectSignOutHostCandidate>,
+  ) => {
+    const id = keyOf(job);
     const next = read(userId).filter((existing) => {
-      if (keyOf(existing) === keyOf(job)) return false;
-      // Only an explicit resolution of this same partial identity can replace an unsent request.
-      const old = existing.target;
-      return !(
-        isTarget(job.target) &&
-        !isTarget(old) &&
-        old.environmentId &&
-        old.environmentId === job.target.environmentId &&
-        (!old.signInId || old.signInId === job.target.signInId) &&
-        (!old.proofKeyThumbprint || old.proofKeyThumbprint === job.target.proofKeyThumbprint) &&
-        (existing.link === "skip" || job.link !== "skip")
-      );
+      if (keyOf(existing) === id) return false;
+      // Only fresh same-account evidence can supersede an unresolved request.
+      if (
+        !hosts ||
+        !isTarget(job.target) ||
+        isTarget(existing.target) ||
+        (existing.link !== "skip" && job.link === "skip") ||
+        (existing.cleanup === "account" && job.cleanup !== "account")
+      )
+        return true;
+      return keyOf({ target: resolveLogin(existing.target, hosts) }) !== id;
     });
     if (!finished(job)) next.push(job);
     storage.write(userId, JSON.stringify(next));
@@ -428,7 +432,7 @@ export function makeConnectSignOutQueue(storage: {
       hosts: hosts.map((host) => ({ environmentId: host.environmentId, status: hostStatus(host) })),
     };
     const job = read(input.userId).find((j) => keyOf(j) === keyOf(fresh)) ?? fresh;
-    save(input.userId, job);
+    save(input.userId, job, hosts);
     return { job, hosts };
   }
   return {
@@ -461,15 +465,17 @@ export function makeConnectSignOutQueue(storage: {
           continue;
         }
         // Only an explicit retry can resolve a partial login from fresh same-account snapshots.
-        if (!evidence || !job.target.environmentId) continue;
+        if (!evidence) continue;
         const hosts = selectSameAccountConnectHosts({
           candidates: evidence.hosts,
-          targetEnvironmentId: job.target.environmentId,
+          targetEnvironmentId: job.target.environmentId ?? null,
         });
         const target = resolveLogin(job.target, hosts);
         if (!isTarget(target)) continue;
-        const resolved = { ...job, target, delivery: "unsent" as const };
-        save(session.userId, resolved);
+        const resolved = read(session.userId).find(
+          (existing) => keyOf(existing) === keyOf({ target }),
+        ) ?? { ...job, target, delivery: "unsent" as const };
+        save(session.userId, resolved, hosts);
         await run(session, resolved);
       }
     },

@@ -89,7 +89,7 @@ it.effect(
           if (request.url.endsWith("/revocations/ack")) {
             if (peerPending) {
               sent.push(payload.applied ? "premature receipt" : "pending");
-              expect(yield* store.load).toMatchObject({ version: 0, pending: 1 });
+              expect(yield* store.load).toMatchObject({ version: record.version, pending: null });
               return HttpClientResponse.fromWeb(
                 request,
                 Response.json({ version: record.version, acknowledged: false }),
@@ -257,7 +257,10 @@ it.effect(
       expect((yield* Fiber.await(write))._tag).toBe("Failure");
       expect((yield* Fiber.join(verify))._tag).toBe("Failure");
       expect(sent).toEqual(["unlink", "pending"]);
-      expect(yield* checks.window).toBeUndefined();
+      // The old login is blocked, but a different manager can reconcile the retired session.
+      expect((yield* checks.window)?.evidence.version).toBe(record.version);
+      const next = yield* exchange(nextLogin);
+      expect((yield* sessions.verify(next.access_token)).client.signInId).toBe(nextLogin);
       yield* TestClock.adjust("100 millis");
       expect(yield* checks.request("poll")).toBe(false);
       expect(sent).toEqual(["unlink", "pending", "pending"]);
@@ -269,7 +272,6 @@ it.effect(
         .renewAccessToken(initial.access_token, key.thumbprint, Effect.void)
         .pipe(Effect.flip);
       expect(refused).toMatchObject({ connectRefusalReason: "signed_out" });
-      const next = yield* exchange(nextLogin);
       const [replacement] = yield* auth.listConnectDevices();
       expect(replacement?.notice?.verified).toBe(true);
       expect(replacement?.notice?.eventId).not.toBe(phone?.notice?.eventId);
