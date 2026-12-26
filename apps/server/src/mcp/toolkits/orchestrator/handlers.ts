@@ -288,18 +288,28 @@ const handlers = {
       return yield* requests.request(scope, input);
     }),
   ),
-  t3_environment_unlink: McpToolAccess.writesEnvironment(({ environmentId }) =>
+  // bottega: checking progress must not unlink a later grant.
+  t3_environment_unlink: McpToolAccess.writesEnvironment(({ environmentId, pendingOnly }) =>
     Effect.gen(function* () {
       const links = yield* PeerLinks.PeerLinks;
-      const result = yield* links
-        .unlink(environmentId)
-        .pipe(
-          Effect.mapError(
-            (error) =>
-              new OrchestratorMcpFailure({ code: "orchestration_error", message: error.message }),
-          ),
+      return yield* Effect.gen(function* () {
+        const result = pendingOnly
+          ? { removed: false, endedThere: false }
+          : yield* links.unlink(environmentId);
+        const pending = (yield* links.pendingRevocations).some(
+          (ref) => ref.environmentId === environmentId,
         );
-      return { environmentId, ...result };
+        return {
+          environmentId,
+          ...result,
+          pending: pending || (result.removed && !result.endedThere),
+        };
+      }).pipe(
+        Effect.mapError(
+          (error) =>
+            new OrchestratorMcpFailure({ code: "orchestration_error", message: error.message }),
+        ),
+      );
     }),
   ),
   t3_thread_interrupt: McpToolAccess.writesThreads(

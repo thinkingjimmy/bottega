@@ -1,11 +1,12 @@
 /**
  * [INPUT]: drizzle-orm's Postgres table builders and the inherited relay schema.
- * [OUTPUT]: The relay's whole schema for migration generation: the inherited tables re-exported, plus Bottega's own tables (remote control reservations and swaps, and what the relay keeps for billing: an account's state, the deletions to tell, the computers a purchase was started on, the computers that wait for a plan notice, and where the plan pass goes on).
+ * [OUTPUT]: The relay's whole schema for migration generation: the inherited tables re-exported, plus Bottega's own tables (login revocations, device notices, remote control reservations and swaps, and what the relay keeps for billing: an account's state, the deletions to tell, the computers a purchase was started on, the computers that wait for a plan notice, and where the plan pass goes on).
  * [POS]: Bottega-owned relay tables. db.ts names this file as the drizzle schema, so persistence/schema.ts stays as upstream wrote it.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   index,
   integer,
   jsonb,
@@ -17,6 +18,7 @@ import {
 
 // drizzle-kit reads one module: every table it does not find here is dropped by the next migration.
 export * from "../persistence/schema.ts";
+export * from "./revocationSchema.ts";
 
 // A computer's place to turn remote control on at sign-in. It is not a tunnel allocation and
 // does not count as "on": it only keeps the account's other sign-ins from turning on while this
@@ -130,3 +132,24 @@ export const relayBottegaBillingPassCursor = pgTable("relay_bottega_billing_pass
   scan: varchar("scan", { length: 32 }).primaryKey(),
   userId: varchar("user_id", { length: 191 }).notNull(),
 });
+
+// One receipt for one grant. A retired receipt blocks a delayed confirmation until the
+// event itself expires. It has no relationship to the host revocation acknowledgements.
+export const deviceNotices = pgTable(
+  "bottega_device_notices",
+  {
+    userId: varchar("user_id", { length: 191 }).notNull(),
+    signInId: varchar("sign_in_id", { length: 32 }).notNull(),
+    proofKeyThumbprint: varchar("proof_key_thumbprint", { length: 43 }).notNull(),
+    environmentId: varchar("environment_id", { length: 191 }).notNull(),
+    eventId: varchar("event_id", { length: 32 }).notNull(),
+    state: varchar("state", { length: 12 }).notNull().$type<"read" | "confirmed" | "retired">(),
+    expiresAt: bigint("expires_at", { mode: "number" }).notNull(),
+  },
+  (row) => [
+    primaryKey({
+      columns: [row.userId, row.signInId, row.proofKeyThumbprint, row.environmentId, row.eventId],
+    }),
+    index("bottega_device_notices_expiry").on(row.expiresAt),
+  ],
+);

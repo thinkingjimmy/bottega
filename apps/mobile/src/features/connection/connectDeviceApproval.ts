@@ -47,9 +47,14 @@ export function connectDeviceApprovalPrompts(
  * would drop an unanswered request. A prompt answered with "retry" goes back to the front;
  * "later" puts it back without showing anything until the next offer.
  */
-export function createApprovalPromptQueue<P extends { readonly pairingLinkId: string }>(
-  present: (prompt: P, answer: (outcome: "done" | "retry" | "later") => void) => void,
-) {
+export function createApprovalPromptQueue<
+  P extends { readonly pairingLinkId: string; readonly environmentId?: string },
+>(present: (prompt: P, answer: (outcome: "done" | "retry" | "later") => void) => void) {
+  // bottega: Each host owns its approvals, including those with an identical pairing id.
+  const key = (prompt: P) =>
+    prompt.environmentId === undefined
+      ? prompt.pairingLinkId
+      : JSON.stringify([prompt.environmentId, prompt.pairingLinkId]);
   const known = new Set<string>();
   const waiting: P[] = [];
   let showing: { readonly prompt: P; dropped: boolean } | null = null;
@@ -75,20 +80,20 @@ export function createApprovalPromptQueue<P extends { readonly pairingLinkId: st
     drop(matches: (prompt: P) => boolean) {
       if (showing && matches(showing.prompt)) {
         showing.dropped = true;
-        known.delete(showing.prompt.pairingLinkId);
+        known.delete(key(showing.prompt));
       }
       for (let index = waiting.length - 1; index >= 0; index--) {
         const prompt = waiting[index]!;
         if (!matches(prompt)) continue;
         waiting.splice(index, 1);
-        known.delete(prompt.pairingLinkId);
+        known.delete(key(prompt));
       }
     },
     offer(prompts: ReadonlyArray<P>) {
       // Also re-shows a prompt deferred because another dialog took the screen.
       for (const prompt of prompts) {
-        if (known.has(prompt.pairingLinkId)) continue;
-        known.add(prompt.pairingLinkId);
+        if (known.has(key(prompt))) continue;
+        known.add(key(prompt));
         waiting.push(prompt);
       }
       next();

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Effect Schema, shared identifiers and schemas, the Open Artifact type catalog, and Bottega project move, sidebar and in-place action card contracts.
- * [OUTPUT]: Snooze letters, shared message image stack settings and host contracts for Apps, project data, project move, in-place action cards, artifacts, Space folders, composer stashes, link previews, commands, context, the remote control turn-on result, the remote control state of a computer, and the relay wire shapes of the remote control reservation, of the remote control swap and of billing.
+ * [OUTPUT]: Host contracts for chat, the sidebar, Apps, project data and moves, actions, artifacts, folders, previews and commands. Connect contracts cover remote control, delegation, sign-out, device notices and billing.
  * [POS]: Bottega contracts and durable chat links shared by the host, agents, and clients.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -42,9 +42,12 @@ import { ProviderInstanceId } from "./providerInstance.ts";
 
 export { OPEN_ARTIFACT_TYPE_IDS, isOpenArtifactTypeId } from "./openArtifactTypes.ts";
 export type { OpenArtifactTypeId } from "./openArtifactTypes.ts";
+export * from "./bottegaConnectRevocations.ts";
+export * from "./bottegaPeerLink.ts";
 export * from "./bottegaProjectMove.ts";
 export * from "./bottegaSidebar.ts";
 export * from "./bottegaActionCards.ts";
+export * from "./bottegaDeviceNotices.ts";
 export * from "./projectFilePath.ts";
 
 export const MAX_SNOOZE_NOTE_LENGTH = 2000;

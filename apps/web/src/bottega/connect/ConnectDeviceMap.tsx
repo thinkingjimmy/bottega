@@ -86,7 +86,13 @@ function directionPillMeta(
     return { label: gt`Connecting…`, tone: "amber" };
   }
   if (device.status === "reconnecting") {
-    return { label: gt`Reconnecting…`, tone: "amber" };
+    return {
+      label:
+        device.outgoingAvailability === "reconnecting"
+          ? gt`Reconnecting…`
+          : connectDevicePeerOfflineLabel(device, gt),
+      tone: "amber",
+    };
   }
   if (device.connectRefusal === "signed_out") {
     return { label: gt`Sign in again`, tone: "amber" };
@@ -138,7 +144,10 @@ function deviceStatusSubtitle(
   if (device.status === "host-controller-only") return gt`Can't reach this computer`;
   if (device.status === "disconnected") return gt`Disconnected`;
   if (device.status === "connecting") return gt`Connecting…`;
-  if (device.status === "reconnecting") return gt`Reconnecting…`;
+  if (device.status === "reconnecting")
+    return device.outgoingAvailability === "reconnecting"
+      ? gt`Reconnecting…`
+      : connectDevicePeerOfflineLabel(device, gt);
   if (device.connectRefusal === "signed_out") return gt`Sign in again`;
   if (device.connectRefusal === "disconnected") return gt`Disconnected there`;
   if (!device.online) return connectDevicePeerOfflineLabel(device, gt, brief);

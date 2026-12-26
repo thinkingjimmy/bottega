@@ -106,6 +106,8 @@ import {
 import { useMobileNavigationTheme } from "./lib/useMobileNavigationTheme";
 import { installUiRuntimeMemoryWarningGc } from "./lib/useUiRuntimeMemoryWarningGc";
 import { SubscriptionUsageCoordinator } from "./widgets/SubscriptionUsageCoordinator";
+// bottega: Use the same nonblocking overlay as other workspace notices.
+import { DeviceNoticeBanner } from "./features/apps/connect/DeviceNotices";
 import { ConnectDeviceApprovalCoordinator } from "./features/connection/ConnectDeviceApprovalCoordinator";
 // bottega: Subscribe to live project move updates so open Apps and threads enforce read-only locks immediately.
 import { MobileProjectMoveSubscriptions } from "./features/apps/projectMove/MobileProjectMoveSubscriptions";
@@ -360,6 +362,8 @@ function AppContent() {
                     theme={navigationTheme}
                     onStateChange={handleNavigationStateChange}
                   />
+                  {/* bottega: Keep sign-in review available from any screen. */}
+                  <DeviceNoticeBanner onView={() => linkToAppPath("/settings/environments")} />
                   <Dialog.Host />
                   <ThreadArrangementHost />
                   <AccountSheetHost />

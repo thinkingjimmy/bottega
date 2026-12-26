@@ -5,6 +5,11 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type {
+  ConnectRevocationSubmission,
+  ConnectRevocationProgress,
+} from "@t3tools/contracts/bottega";
+import * as DateTime from "effect/DateTime";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { connectSignInId } from "@t3tools/shared/bottega/connectSignIn";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -12,7 +17,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import {
   revokeClerkSignInSession,
   selectSameAccountConnectHosts,
-  signOutConnectDeviceAcrossHosts,
+  makeConnectSignOutQueue,
   type ClerkFapiClientLike,
 } from "./connectSignOut.ts";
 
@@ -125,7 +130,7 @@ describe("revokeClerkSignInSession", () => {
 });
 
 describe("selectSameAccountConnectHosts", () => {
-  it("selects only connected writable same-account Connect hosts and excludes target, direct-only, and SSH-only hosts", () => {
+  it("keeps offline and read-only computers in scope, excluding the target and independent routes", () => {
     const targetId = EnvironmentId.make("env-target");
     const primaryId = EnvironmentId.make("env-primary");
     const miniId = EnvironmentId.make("env-mini");
@@ -187,158 +192,243 @@ describe("selectSameAccountConnectHosts", () => {
       ],
     });
 
-    expect(selected.map((entry) => entry.host)).toEqual(["primary", "mini"]);
+    expect(selected.map((entry) => entry.host)).toEqual(["primary", "mini", "offline", "readonly"]);
   });
 });
 
-describe("signOutConnectDeviceAcrossHosts", () => {
-  it("resolves missing identity from peer hosts, mirrors it to remaining hosts, revokes Clerk, and reports incomplete hosts", async () => {
-    const primaryId = EnvironmentId.make("env-primary");
-    const miniId = EnvironmentId.make("env-mini");
-    const targetId = EnvironmentId.make("env-target");
-    const calls: Array<{ host: string; payload: unknown }> = [];
-    const revokedSignIns: string[] = [];
+describe("Connect sign-out delivery", () => {
+  const mini = EnvironmentId.make("mini");
+  const laptop = EnvironmentId.make("laptop");
+  const target = { proofKeyThumbprint: "phone", signInId: "old" };
+  const host = (environmentId: EnvironmentId) => ({
+    environmentId,
+    label: environmentId,
+    isConnected: true,
+    isSameAccountConnect: true,
+    canWriteAccessAndSettings: true,
+    host: environmentId,
+    snapshot: { connectRevocationVersion: 1 as const, clientSessions: [], pairingLinks: [] },
+  });
+  const receipt = {
+    userId: "owner",
+    version: 1,
+    complete: true as const,
+    unverifiedHosts: [],
+    pending: [],
+    count: 0,
+  };
+  const make = () => {
+    const data = new Map<string, string>();
+    const storage = {
+      read: (id: string) => data.get(id) ?? null,
+      write: (id: string, value: string) => data.set(id, value),
+    };
+    const run = () => makeConnectSignOutQueue(storage);
+    const session = {
+      userId: "owner",
+      submit: vi.fn(
+        async (_request: ConnectRevocationSubmission): Promise<ConnectRevocationProgress> =>
+          receipt,
+      ),
+      revoke: vi.fn(async () => "revoked" as const),
+      remove: vi.fn(async () => {}),
+    };
+    const queue = run();
+    queue.activate(session);
+    return { data, session, queue, run };
+  };
 
-    const summary = await signOutConnectDeviceAcrossHosts({
-      target: { environmentId: targetId },
-      hosts: [
-        { environmentId: primaryId, label: "MacBook Pro", host: "primary" },
-        { environmentId: miniId, label: "Mac mini", host: "mini" },
-      ],
-      signOutOnHost: async (host, payload) => {
-        calls.push({ host, payload });
-        if (host === "mini") {
-          return {
-            ok: true,
-            result: {
-              revoked: true,
-              resolvedProofKeyThumbprint: "jkt-target",
-              resolvedSignInId: "signin-target",
-            },
-          };
-        }
-        return { ok: true, result: { revoked: false } };
-      },
-      revokeClerkSignIn: async (signInId) => {
-        revokedSignIns.push(signInId);
-        return "revoked";
-      },
-      deregisterRelay: async () => true,
-      removeLocalEnvironment: async () => {},
-    });
-
-    expect(summary).toEqual({
-      ok: true,
-      clerkStatus: "revoked",
-      identityUnresolved: false,
-      relayFailed: false,
-      failedHosts: [],
-      outdatedHosts: [],
-      resolvedProofKeyThumbprint: "jkt-target",
-      resolvedSignInId: "signin-target",
-    });
-    expect(revokedSignIns).toEqual(["signin-target"]);
-    // Pass 1 hit both hosts; pass 2 mirrored discovered proof key + signInId back to primary only.
-    expect(calls).toEqual([
-      { host: "primary", payload: { environmentId: targetId } },
-      { host: "mini", payload: { environmentId: targetId } },
-      {
-        host: "primary",
-        payload: {
-          environmentId: targetId,
-          proofKeyThumbprint: "jkt-target",
-          signInId: "signin-target",
-        },
-      },
-    ]);
-
-    // Reports incomplete hosts and failed Clerk revocations and keeps the device available
-    // (skipping relay deregistration and local removal) so the user can retry.
-    const deregisterOnFailure = vi.fn(async () => true);
-    const removeOnFailure = vi.fn(async () => {});
-    const partial = await signOutConnectDeviceAcrossHosts({
-      target: { proofKeyThumbprint: "jkt-phone", signInId: "signin-phone" },
-      hosts: [
-        { environmentId: primaryId, label: "MacBook Pro", host: "primary" },
-        { environmentId: miniId, label: "Mac mini", host: "mini" },
-      ],
-      signOutOnHost: async (host) => ({ ok: host === "primary" }),
-      revokeClerkSignIn: async () => "failed",
-      deregisterRelay: deregisterOnFailure,
-      removeLocalEnvironment: removeOnFailure,
-    });
-    expect(partial).toEqual({
-      ok: false,
-      clerkStatus: "failed",
-      identityUnresolved: false,
-      relayFailed: false,
-      failedHosts: ["Mac mini"],
-      outdatedHosts: [],
-      resolvedProofKeyThumbprint: "jkt-phone",
-      resolvedSignInId: "signin-phone",
-    });
-    expect(deregisterOnFailure).not.toHaveBeenCalled();
-    expect(removeOnFailure).not.toHaveBeenCalled();
+  it("does not claim success without a complete relay receipt, even after every reachable host succeeds", async () => {
+    const { session, queue } = make();
+    session.submit.mockRejectedValueOnce(new Error("offline"));
+    const apply = vi.fn(async () => true);
+    const result = await queue.start({ userId: "owner", target, hosts: [host(laptop)], apply });
+    expect(result?.delivery).toBe("unsent");
+    expect(apply).toHaveBeenCalledWith(laptop, target);
+    expect(session.revoke).toHaveBeenCalledWith("old");
+    expect(queue.pending()).toHaveLength(1);
   });
 
-  it("reports outdated hosts and unresolved identities without removing the device from Connect", async () => {
-    const primaryId = EnvironmentId.make("env-primary");
-    const oldHostId = EnvironmentId.make("env-old");
-    const targetId = EnvironmentId.make("env-unknown-computer");
+  it("retries only under the original account after restarting, and never repeats a confirmed step", async () => {
+    const { session, queue, run, data } = make();
+    session.submit.mockRejectedValueOnce(new Error("offline"));
+    await queue.start({ userId: "owner", target, hosts: [] });
+    expect([...data.values()].join("")).not.toContain("Bearer");
+    const next = run();
+    next.activate({ ...session, userId: "other" });
+    await next.retry();
+    expect(next.pending()).toEqual([]);
+    expect(session.submit).toHaveBeenCalledTimes(1);
+    next.activate(session);
+    session.submit.mockResolvedValueOnce({
+      ...receipt,
+      count: 1,
+      pending: [{ environmentId: mini, status: "pending" }],
+    });
+    await Promise.all([next.retry(), next.retry()]);
+    expect(session.submit).toHaveBeenCalledTimes(2);
+    expect(next.pending()[0]?.hosts).toEqual([{ environmentId: mini, status: "pending" }]);
+    await next.retry();
+    expect(next.pending()).toEqual([]);
+    expect(session.revoke).toHaveBeenCalledTimes(1);
+  });
 
-    // Older host returning updateRequired keeps the device visible for retry and lists outdatedHosts.
-    const deregisterOutdated = vi.fn(async () => true);
-    const removeOutdated = vi.fn(async () => {});
-    const outdatedSummary = await signOutConnectDeviceAcrossHosts({
-      target: { proofKeyThumbprint: "jkt-phone", signInId: "signin-phone" },
+  it("retains an ended local login until the account cleanup actually succeeds", async () => {
+    const { session, queue } = make();
+    await queue.start({ userId: session.userId, target, hosts: [], own: true });
+    queue.ended(session.userId, target.signInId);
+    expect(queue.pending()).toHaveLength(1);
+    queue.cleaned(session.userId, false);
+    expect(queue.pending()[0]?.cleanup).toBe("account-failed");
+    await queue.retry();
+    expect(queue.pending()).toHaveLength(1);
+    queue.cleaned(session.userId, true);
+    expect(queue.pending()).toEqual([]);
+  });
+
+  it("keeps failures, offline, read-only and older hosts separate, and never sends an unsafe request", async () => {
+    const { session, queue } = make();
+    const ids = [mini, laptop, EnvironmentId.make("old"), EnvironmentId.make("failure")];
+    const hosts = ids.map(host);
+    const apply = vi.fn(async () => false);
+    session.submit.mockResolvedValueOnce({
+      ...receipt,
+      count: ids.length,
+      pending: ids.map((environmentId) => ({ environmentId, status: "pending" })),
+    });
+    await queue.start({
+      userId: "owner",
+      target,
+      apply,
       hosts: [
-        { environmentId: primaryId, label: "MacBook Pro", host: "primary" },
-        { environmentId: oldHostId, label: "Old Mac", host: "old" },
+        { ...hosts[0]!, isConnected: false },
+        { ...hosts[1]!, canWriteAccessAndSettings: false },
+        { ...hosts[2]!, snapshot: { clientSessions: [], pairingLinks: [] } },
+        hosts[3]!,
       ],
-      signOutOnHost: async (host) =>
-        host === "old" ? { ok: false, updateRequired: true } : { ok: true },
-      revokeClerkSignIn: async () => "revoked",
-      deregisterRelay: deregisterOutdated,
-      removeLocalEnvironment: removeOutdated,
     });
-    expect(outdatedSummary).toEqual({
-      ok: false,
-      clerkStatus: "revoked",
-      identityUnresolved: false,
-      relayFailed: false,
-      failedHosts: [],
-      outdatedHosts: ["Old Mac"],
-      resolvedProofKeyThumbprint: "jkt-phone",
-      resolvedSignInId: "signin-phone",
-    });
-    expect(deregisterOutdated).not.toHaveBeenCalled();
-    expect(removeOutdated).not.toHaveBeenCalled();
+    expect(queue.pending()[0]?.hosts.map((h) => h.status)).toEqual([
+      "offline",
+      "permission",
+      "outdated",
+      "failed",
+    ]);
+    expect(apply).toHaveBeenCalledTimes(1);
+    expect(apply).toHaveBeenCalledWith(ids[3], target);
+  });
 
-    // Environment-ID-only sign-out when no eligible peer knows the target's identity reports
-    // identityUnresolved and skips Clerk, relay deregistration, and local removal.
-    const revokeClerk = vi.fn(async () => "revoked" as const);
-    const deregisterUnresolved = vi.fn(async () => true);
-    const removeUnresolved = vi.fn(async () => {});
-    const unresolvedSummary = await signOutConnectDeviceAcrossHosts({
-      target: { environmentId: targetId },
-      hosts: [{ environmentId: primaryId, label: "MacBook Pro", host: "primary" }],
-      signOutOnHost: async () => ({ ok: true, result: { revoked: false } }),
-      revokeClerkSignIn: revokeClerk,
-      deregisterRelay: deregisterUnresolved,
-      removeLocalEnvironment: removeUnresolved,
+  it("uses read-only evidence to resolve a single login and refuses to guess between two", async () => {
+    const { session, queue } = make();
+    const candidate = (signInId: string) => ({
+      ...host(laptop),
+      snapshot: {
+        ...host(laptop).snapshot,
+        connectDevices: [
+          {
+            proofKeyThumbprint: "phone",
+            client: { environmentId: mini, signInId, deviceType: "desktop" as const },
+            verificationCode: "1234",
+            approvedAt: DateTime.makeUnsafe(0),
+          },
+        ],
+      },
     });
-    expect(unresolvedSummary).toEqual({
-      ok: false,
-      clerkStatus: "skipped",
-      identityUnresolved: true,
-      relayFailed: false,
-      failedHosts: [],
-      outdatedHosts: [],
-      resolvedProofKeyThumbprint: null,
-      resolvedSignInId: null,
+    const first = candidate("old");
+    const second = { ...candidate("new"), environmentId: EnvironmentId.make("third") };
+    await queue.start({ userId: "owner", target: { environmentId: mini }, hosts: [first, second] });
+    expect(session.submit).not.toHaveBeenCalled();
+    expect(session.revoke).not.toHaveBeenCalled();
+    expect(queue.pending()[0]?.delivery).toBe("unverified");
+    await queue.retry({ userId: "owner", hosts: [first, second] });
+    await queue.retry({ userId: "other", hosts: [first] });
+    expect(session.submit).not.toHaveBeenCalled();
+    await queue.retry({ userId: "owner", hosts: [first] });
+    expect(session.submit).toHaveBeenCalledWith(
+      expect.objectContaining({ target: { ...target, environmentId: mini } }),
+    );
+    expect(session.revoke).toHaveBeenCalledWith("old");
+    expect(queue.pending()).toEqual([]);
+
+    // An incoming phone has a key but no environment of its own.
+    const phone = { userId: "owner", target: { proofKeyThumbprint: "phone" }, hosts: [] };
+    const evidence = {
+      ...first,
+      environmentId: EnvironmentId.make("third"),
+      snapshot: {
+        ...first.snapshot,
+        connectDevices: first.snapshot.connectDevices.map((device) => ({
+          ...device,
+          client: { deviceType: "mobile" as const, signInId: "mobile-login" },
+        })),
+      },
+    };
+    await queue.start(phone);
+    await queue.retry({ userId: "owner", hosts: [first, evidence] });
+    expect(queue.pending()).toHaveLength(1);
+    await queue.retry({ userId: "owner", hosts: [evidence] });
+    expect(session.revoke).toHaveBeenCalledWith("mobile-login");
+    expect(queue.pending()).toEqual([]);
+    await queue.start(phone);
+    await queue.start({
+      ...phone,
+      target: { ...phone.target, signInId: "mobile-login" },
+      hosts: [evidence],
     });
-    expect(revokeClerk).not.toHaveBeenCalled();
-    expect(deregisterUnresolved).not.toHaveBeenCalled();
-    expect(removeUnresolved).not.toHaveBeenCalled();
+    expect(queue.pending()).toEqual([]);
+  });
+
+  it("retains an expected host that is missing from the relay inventory", async () => {
+    const { session, queue } = make();
+    session.submit.mockResolvedValueOnce({ ...receipt, unverifiedHosts: [mini] });
+    const job = await queue.start({ userId: "owner", target, hosts: [host(mini)] });
+    expect(session.submit).toHaveBeenCalledWith(expect.objectContaining({ expectedHosts: [mini] }));
+    expect(job?.delivery).toBe("unverified");
+    expect(job?.hosts.map((h) => h.environmentId)).toEqual([mini]);
+  });
+
+  it("preserves an incomplete relay removal or local cleanup without removing a replacement", async () => {
+    const { session, queue } = make();
+    session.submit
+      .mockResolvedValueOnce({ ...receipt, linkStatus: "failed" })
+      .mockResolvedValueOnce({ ...receipt, linkStatus: "removed" })
+      .mockRejectedValueOnce(new Error("network unavailable"))
+      .mockResolvedValueOnce({ ...receipt, linkStatus: "replaced" });
+    const request = {
+      userId: "owner",
+      target: { ...target, environmentId: mini },
+      hosts: [],
+      removeLink: true,
+    };
+    await queue.start(request);
+    expect(session.remove).not.toHaveBeenCalled();
+    expect(queue.pending()[0]?.link).toBe("failed");
+    session.remove.mockRejectedValueOnce(new Error("disk full"));
+    await queue.retry();
+    expect(queue.pending()[0]?.cleanup).toBe("failed");
+    await queue.retry();
+    expect(queue.pending()[0]?.cleanup).toBe("failed");
+    await queue.retry();
+    expect(session.remove).toHaveBeenCalledTimes(1);
+    expect(queue.pending()).toEqual([]);
+  });
+
+  it("rejects an incomplete response, a wrong account and a result received after switching accounts", async () => {
+    const { session, queue } = make();
+    session.submit
+      .mockResolvedValueOnce({ ...receipt, count: 1 })
+      .mockResolvedValueOnce({ ...receipt, userId: "other" });
+    await queue.start({ userId: "owner", target, hosts: [] });
+    expect(queue.pending()[0]?.delivery).toBe("unverified");
+    await queue.retry();
+    expect(queue.pending()).toHaveLength(1);
+    const inFlight = Promise.withResolvers<ConnectRevocationProgress>();
+    session.submit.mockReturnValueOnce(inFlight.promise);
+    const attempt = queue.retry();
+    queue.activate({ ...session, userId: "other" });
+    inFlight.resolve(receipt);
+    await attempt;
+    expect(queue.pending()).toEqual([]);
+    queue.activate(session);
+    expect(queue.pending()).toHaveLength(1);
   });
 });

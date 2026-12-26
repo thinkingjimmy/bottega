@@ -16,6 +16,8 @@ import {
   type ConnectionProfile,
 } from "./catalog.ts";
 import * as Connectivity from "./connectivity.ts";
+// bottega: Use the same identity check failure as the resolver.
+import { environmentMismatchError } from "./errors.ts";
 import * as ConnectionDriver from "./driver.ts";
 import {
   BearerConnectionTarget,
@@ -61,6 +63,112 @@ describe("ConnectionDriver", () => {
         detail: "Direct bearer token was revoked.",
       }),
     };
+
+    // bottega: A refused account cannot retry on the LAN with the same grant.
+    it.effect("stops all routes of a refused grant but still tries an independent pairing", () =>
+      Effect.gen(function* () {
+        const learned = {
+          target: new BearerConnectionTarget({ ...environment, connectionId: "learned:lan" }),
+          profile: Option.some(
+            new BearerConnectionProfile({
+              ...environment,
+              connectionId: "learned:lan",
+              learned: true,
+              authorization: "t3-connect",
+              httpBaseUrl: "http://192.168.1.42",
+              wsBaseUrl: "ws://192.168.1.42/ws",
+            }),
+          ),
+        };
+        const attempted: string[] = [];
+        const failure = yield* ConnectionDriver.connectOverRoutes(
+          { ...relayRefusal, enabled: true, alternateRoutes: [learned, unreachableDirect] },
+          () => Effect.succeed("answered" as const),
+          (route) => {
+            attempted.push(
+              route.target === relayRefusal.target
+                ? "account"
+                : route.target === learned.target
+                  ? "learned"
+                  : "paired",
+            );
+            return Effect.fail(
+              route.target === relayRefusal.target
+                ? relayRefusal.failure
+                : unreachableDirect.failure,
+            );
+          },
+          "saved",
+        ).pipe(Effect.scoped, Effect.flip);
+        expect(attempted).toEqual(["account", "paired"]);
+        expect(failure.failureCause).toBe("device_signed_out");
+      }),
+    );
+
+    // bottega: The resolver probes a sole direct address during preparation.
+    it.effect("reports the wrong target even without a competing route", () =>
+      Effect.gen(function* () {
+        const rounds: Array<ReadonlyArray<import("./model.ts").ConnectionRouteResult>> = [];
+        yield* ConnectionDriver.connectOverRoutes(
+          { ...unreachableDirect, enabled: true },
+          () => Effect.succeed("unchecked" as const),
+          () =>
+            Effect.fail(
+              environmentMismatchError({
+                expected: EnvironmentId.make("original"),
+                actual: EnvironmentId.make("other"),
+              }),
+            ),
+          "saved",
+          { onRouteResults: (round) => rounds.push(round) },
+        ).pipe(Effect.scoped, Effect.flip);
+        expect(rounds[0]?.[0]).toMatchObject({
+          target: "mismatch",
+          stage: "probe",
+          outcome: "blocked",
+        });
+      }),
+    );
+
+    // bottega: A matched host with a broken issuer must not count toward an outage.
+    it.effect("reports only typed route evidence, never addresses, trace IDs or error text", () =>
+      Effect.gen(function* () {
+        const rounds: Array<ReadonlyArray<import("./model.ts").ConnectionRouteResult>> = [];
+        yield* ConnectionDriver.connectOverRoutes(
+          { ...relayRefusal, enabled: true, alternateRoutes: [unreachableDirect] },
+          (route) =>
+            Effect.succeed(
+              route.target === relayRefusal.target ? ("unchecked" as const) : ("answered" as const),
+            ),
+          () =>
+            Effect.fail(
+              new ConnectionTransientError({
+                reason: "relay-unavailable",
+                hop: "relay",
+                detail: "Private error detail",
+                traceId: "secret-trace",
+              }),
+            ),
+          "saved",
+          { onRouteResults: (round) => rounds.push(round) },
+        ).pipe(Effect.scoped, Effect.flip);
+        expect(rounds).toHaveLength(1);
+        expect(rounds[0]).toHaveLength(2);
+        expect(rounds[0]?.find((result) => !result.managed)).toMatchObject({
+          kind: "public",
+          target: "matched",
+          stage: "authorization",
+          outcome: "failed",
+        });
+        expect(rounds[0]?.find((result) => result.managed)).toMatchObject({
+          kind: "relay",
+          target: "unknown",
+          stage: "authorization",
+          outcome: "failed",
+        });
+        expect(JSON.stringify(rounds)).not.toMatch(/Private|secret|http|Mini/);
+      }),
+    );
 
     it.effect.each([
       {
@@ -227,6 +335,7 @@ describe("ConnectionDriver", () => {
       readonly onDescriptorRequest: (url: string) => void;
       readonly onPrepareRoute: (tag: string, connectionId?: string) => void;
       readonly relayFailure?: ConnectionBlockedError;
+      readonly descriptorId?: EnvironmentId;
     }) => {
       const httpClient = HttpClient.make((request) =>
         Effect.sync(() => {
@@ -235,7 +344,7 @@ describe("ConnectionDriver", () => {
             request,
             new Response(
               JSON.stringify({
-                environmentId,
+                environmentId: input.descriptorId ?? environmentId,
                 label: "Mac mini",
                 platform: { os: "darwin", arch: "arm64", machine: "desktop" },
                 serverVersion: "0.1.15",
@@ -332,6 +441,43 @@ describe("ConnectionDriver", () => {
           expect(preparedRoutes).toEqual(["RelayConnectionTarget"]);
           expect(lease.prepared.target._tag).toBe("RelayConnectionTarget");
           expect(preflight).toBe("silent");
+        }),
+    );
+
+    // bottega: The last eligible route must obey the same policy as the first.
+    it.effect.each([
+      { transport: "cellular" as const, descriptorId: environmentId },
+      { transport: "wifi" as const, descriptorId: EnvironmentId.make("other-computer") },
+    ])(
+      "never dials an ineligible last route or falls back to a mismatched LAN address on $transport",
+      (input) =>
+        Effect.gen(function* () {
+          const prepared: string[] = [];
+          const result = yield* Effect.gen(function* () {
+            const driver = yield* ConnectionDriver.ConnectionDriver;
+            return yield* driver.connect(
+              input.transport === "wifi" ? lanThenRelayEntry : { ...lanRoute, enabled: true },
+              () => Effect.void,
+            );
+          }).pipe(
+            Effect.scoped,
+            Effect.result,
+            Effect.provide(
+              makeDriverLayer({
+                ...input,
+                routeOrder: "responsive",
+                onDescriptorRequest: () => {},
+                relayFailure: new ConnectionBlockedError({
+                  reason: "permission",
+                  hop: "relay",
+                  detail: "Unavailable",
+                }),
+                onPrepareRoute: (tag) => prepared.push(tag),
+              }),
+            ),
+          );
+          expect(prepared).not.toContain("BearerConnectionTarget");
+          expect(result._tag).toBe("Failure");
         }),
     );
 

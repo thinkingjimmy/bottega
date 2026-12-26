@@ -17,6 +17,7 @@ import type { M } from "gt-i18n";
 
 // bottega: Connect refusal diagnosis copy and live discovered host version fallback.
 import {
+  addRecoveryDiagnostics,
   connectRefusalDiagnosisHeadline,
   connectRefusalDiagnosisSteps,
   resolveDiagnosisServerVersion,
@@ -544,7 +545,12 @@ export function presentConnectionDiagnosis(
       useDiscovered: true,
     }),
   );
-  add(resolve(msg({ context: "diagnostics field label" })`Error`), failure?.detail);
+  // bottega: Only structured evidence belongs in exportable diagnostics. Never copy raw HTTP errors.
+  if (input.state.recovery) {
+    addRecoveryDiagnostics(input.state.recovery.results, add, T3_CONNECT_NAME);
+  } else {
+    add(resolve(msg({ context: "diagnostics field label" })`Error`), failure?.reason);
+  }
   add(resolve(msg("Trace ID")), failure?.traceId);
 
   return {

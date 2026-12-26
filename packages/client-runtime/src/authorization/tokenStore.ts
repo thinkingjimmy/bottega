@@ -20,7 +20,15 @@ export class RemoteDpopAccessToken extends Schema.Class<RemoteDpopAccessToken>(
   dpopThumbprint: Schema.String,
   // bottega: Persist the verified HTTPS descriptor alongside the Connect token to skip cold-start descriptor RTTs.
   descriptor: Schema.optionalKey(ExecutionEnvironmentDescriptor),
+  // bottega: Keep the login, verified tunnel and host check tied to this exact credential.
+  signInId: Schema.optionalKey(Schema.String),
+  verifiedConnectOrigin: Schema.optionalKey(Schema.String),
+  connectCheckedAt: Schema.optionalKey(Schema.String),
+  connectRenewalCapped: Schema.optionalKey(Schema.Literal(true)),
 }) {}
+
+// bottega: Match a complete revision even after secure storage decodes a new object.
+export const sameTokenRevision = Schema.toEquivalence(Schema.UndefinedOr(RemoteDpopAccessToken));
 
 export class RemoteDpopAccessTokenStore extends Context.Service<
   RemoteDpopAccessTokenStore,
@@ -28,8 +36,15 @@ export class RemoteDpopAccessTokenStore extends Context.Service<
     readonly get: (
       environmentId: EnvironmentId,
     ) => Effect.Effect<Option.Option<RemoteDpopAccessToken>, ConnectionAttemptError>;
-    readonly put: (token: RemoteDpopAccessToken) => Effect.Effect<void, ConnectionAttemptError>;
-    readonly remove: (environmentId: EnvironmentId) => Effect.Effect<void, ConnectionAttemptError>;
+    // bottega: Compare the revision again inside the platform's catalog update.
+    readonly put: (
+      token: RemoteDpopAccessToken,
+      expected: RemoteDpopAccessToken | undefined,
+    ) => Effect.Effect<void, ConnectionAttemptError>;
+    readonly remove: (
+      environmentId: EnvironmentId,
+      expected: RemoteDpopAccessToken,
+    ) => Effect.Effect<void, ConnectionAttemptError>;
   }
 >()("@t3tools/client-runtime/authorization/tokenStore/RemoteDpopAccessTokenStore") {}
 

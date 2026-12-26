@@ -8,6 +8,8 @@ const MANAGED_RELAY_TOKEN_CACHE_VERSION = 1;
 
 const ManagedRelayAccessTokenCacheEntrySchema = Schema.Struct({
   accountId: Schema.String,
+  // bottega: keep a later login from using a cached token from an earlier one.
+  signInId: Schema.optionalKey(Schema.String),
   clientId: Schema.Literals(["t3-mobile", "t3-web"]),
   relayUrl: Schema.String,
   thumbprint: Schema.String,
@@ -125,9 +127,9 @@ export const managedRelayAccessTokenStore: ManagedRelay.ManagedRelayAccessTokenS
   save: Effect.fn("mobile.managedRelayTokenStore.save")((entries) =>
     saveManagedRelayAccessTokens(entries).pipe(Effect.tapError(logStoreFailure), Effect.ignore),
   ),
+  // bottega: account cleanup must be retried if the secure store still holds a credential.
   clear: clearManagedRelayAccessTokens.pipe(
     Effect.tapError(logStoreFailure),
-    Effect.ignore,
     Effect.withSpan("mobile.managedRelayTokenStore.clear"),
   ),
 };

@@ -33,6 +33,8 @@ export const AuthSessionClientMetadataRecord = Schema.Struct({
   environmentId: Schema.optionalKey(Schema.NullOr(EnvironmentId)),
   // bottega: Persist the peer-link identity so Connect revocation ends unattributed peer links too.
   peerLink: Schema.optionalKey(Schema.Boolean),
+  // bottega: A delayed sign-out applies to one login on this device.
+  signInId: Schema.optionalKey(Schema.String),
 });
 export type AuthSessionClientMetadataRecord = typeof AuthSessionClientMetadataRecord.Type;
 
@@ -174,6 +176,8 @@ const AuthSessionDbRow = Schema.Struct({
   clientEnvironmentId: Schema.NullOr(EnvironmentId),
   // bottega: Decode the persisted peer-link identity (SQLite integer).
   clientPeerLink: Schema.NullOr(Schema.Number),
+  // bottega: Sessions from before login tracking have no id.
+  clientSignInId: Schema.NullOr(Schema.String),
   issuedAt: Schema.DateTimeUtcFromString,
   expiresAt: Schema.DateTimeUtcFromString,
   lastConnectedAt: Schema.NullOr(Schema.DateTimeUtcFromString),
@@ -197,6 +201,8 @@ const AuthSessionRawDbRow = Schema.Struct({
   clientEnvironmentId: Schema.Unknown,
   // bottega: Decode the persisted peer-link identity.
   clientPeerLink: Schema.Unknown,
+  // bottega: Read the login together with the session.
+  clientSignInId: Schema.Unknown,
   issuedAt: Schema.Unknown,
   expiresAt: Schema.Unknown,
   lastConnectedAt: Schema.Unknown,
@@ -224,6 +230,8 @@ function toAuthSessionRecord(row: typeof AuthSessionDbRow.Type): AuthSessionReco
       ...(row.clientEnvironmentId ? { environmentId: row.clientEnvironmentId } : {}),
       // bottega: Expose the persisted peer-link identity when present.
       ...(row.clientPeerLink ? { peerLink: true } : {}),
+      // bottega: Never infer a previous login from the current device record.
+      ...(row.clientSignInId ? { signInId: row.clientSignInId } : {}),
     },
     issuedAt: row.issuedAt,
     expiresAt: row.expiresAt,
@@ -271,6 +279,8 @@ export const make = Effect.gen(function* () {
           client_environment_id,
           -- bottega: Persist the peer-link identity on auth_sessions.
           client_peer_link,
+          -- bottega: Record login provenance at session issuance.
+          client_sign_in_id,
           issued_at,
           expires_at,
           revoked_at,
@@ -289,6 +299,7 @@ export const make = Effect.gen(function* () {
           ${input.client.browser},
           ${input.client.environmentId ?? null}, -- bottega: linking peer environmentId
           ${input.client.peerLink === true ? 1 : 0}, -- bottega: peer-link identity
+          ${input.client.signInId ?? null}, -- bottega: Connect login
           ${input.issuedAt},
           ${input.expiresAt},
           NULL,
@@ -320,6 +331,7 @@ export const make = Effect.gen(function* () {
           client_browser AS "clientBrowser",
           client_environment_id AS "clientEnvironmentId", -- bottega: linking peer environmentId
           client_peer_link AS "clientPeerLink", -- bottega: peer-link identity
+          client_sign_in_id AS "clientSignInId", -- bottega: Connect login
           issued_at AS "issuedAt",
           expires_at AS "expiresAt",
           last_connected_at AS "lastConnectedAt",
@@ -368,6 +380,7 @@ export const make = Effect.gen(function* () {
           client_browser AS "clientBrowser",
           client_environment_id AS "clientEnvironmentId", -- bottega: linking peer environmentId
           client_peer_link AS "clientPeerLink", -- bottega: peer-link identity
+          client_sign_in_id AS "clientSignInId", -- bottega: Connect login
           issued_at AS "issuedAt",
           expires_at AS "expiresAt",
           last_connected_at AS "lastConnectedAt",

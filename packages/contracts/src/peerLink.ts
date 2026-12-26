@@ -1,7 +1,15 @@
 import * as Schema from "effect/Schema";
 
+// bottega: Keep peer authorization distinct from address reachability.
+import { PeerLinkAuthorization } from "./bottegaPeerLink.ts";
 import { AuthEnvironmentScope, AuthMcpClientAccess } from "./auth.ts";
-import { EnvironmentId, ThreadId, TrimmedNonEmptyString, TurnItemId } from "./baseSchemas.ts";
+import {
+  AuthSessionId,
+  EnvironmentId,
+  ThreadId,
+  TrimmedNonEmptyString,
+  TurnItemId,
+} from "./baseSchemas.ts";
 
 /**
  * A link from this environment to another one (the peer). This environment
@@ -31,6 +39,10 @@ export type PeerLinkStatus = typeof PeerLinkStatus.Type;
 export const PeerLinkSummary = Schema.Struct({
   ...PeerLink.fields,
   status: PeerLinkStatus,
+  // bottega: Absent on a host that only probes the public descriptor.
+  authorization: Schema.optionalKey(PeerLinkAuthorization),
+  routeRevision: Schema.optionalKey(TrimmedNonEmptyString),
+  candidateUrls: Schema.optionalKey(Schema.Array(TrimmedNonEmptyString)),
 });
 export type PeerLinkSummary = typeof PeerLinkSummary.Type;
 
@@ -61,6 +73,13 @@ export const PeerLinkCreateInput = Schema.Struct({
   expectedLabel: Schema.optionalKey(TrimmedNonEmptyString),
 });
 export type PeerLinkCreateInput = typeof PeerLinkCreateInput.Type;
+
+// bottega: late confirmation can clear only the original grant.
+export const PeerRevocation = Schema.Struct({
+  environmentId: EnvironmentId,
+  sessionId: AuthSessionId,
+});
+export type PeerRevocation = typeof PeerRevocation.Type;
 
 export const PeerLinkRemoveInput = Schema.Struct({ environmentId: EnvironmentId });
 export type PeerLinkRemoveInput = typeof PeerLinkRemoveInput.Type;

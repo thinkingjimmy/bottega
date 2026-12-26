@@ -1023,7 +1023,10 @@ export function GeneralSettingsPanel() {
             control={
               <Switch
                 checked={settings.notificationsOnlyWhenNeeded}
-                disabled={settings.notificationMode === "off"}
+                // bottega: In-app notifications can be the only enabled surface.
+                disabled={
+                  settings.notificationMode === "off" && !settings.inAppNotificationsEnabled
+                }
                 onCheckedChange={(checked) =>
                   updateSettings({ notificationsOnlyWhenNeeded: checked })
                 }

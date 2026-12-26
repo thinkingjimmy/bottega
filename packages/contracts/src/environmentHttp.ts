@@ -33,6 +33,12 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 // bottega: Chat link previews read public page metadata over HTTP, and auth endpoints carry Connect refusal, sign-out, and peer-link revocation contracts.
 // The remote control turn-on endpoint carries its result, and the link state the remote control state.
 import {
+  ConnectNoticeRequest,
+  DisconnectDeviceNotice,
+  ConnectNoticeResult,
+  // bottega: Verify the original peer grant without using it.
+  PeerLinkCheck,
+  PeerLinkRejected,
   AuthRevokePeerLinkSessionsInput,
   AuthRevokePeerLinkSessionsResult,
   AuthSignOutConnectDeviceInput,
@@ -265,6 +271,19 @@ export class EnvironmentAuthInvalidError extends Schema.TaggedError<EnvironmentA
   }
 }
 
+// bottega: A temporary pause must not cause the client to discard its Connect credential.
+export class EnvironmentConnectCheckPendingError extends Schema.TaggedError<EnvironmentConnectCheckPendingError>()(
+  "EnvironmentConnectCheckPendingError",
+  { code: Schema.Literal("connect_check_pending") },
+  { httpApiStatus: 503 },
+) {
+  [HttpServerRespondable.symbol]() {
+    return HttpServerResponse.schemaJson(EnvironmentConnectCheckPendingError)(this, {
+      status: 503,
+    });
+  }
+}
+
 /** The host requires approval for this T3 Connect device and nobody has given it yet. */
 export class EnvironmentConnectApprovalPendingError extends Schema.TaggedError<EnvironmentConnectApprovalPendingError>()(
   "EnvironmentConnectApprovalPendingError",
@@ -379,6 +398,8 @@ const EnvironmentSessionCreationErrors = [
   EnvironmentInternalError,
 ] as const;
 const EnvironmentTokenExchangeErrors = [
+  // bottega: Distinguish a delayed check from refusal.
+  EnvironmentConnectCheckPendingError,
   EnvironmentRequestInvalidError,
   EnvironmentAuthInvalidError,
   EnvironmentConnectApprovalPendingError,
@@ -657,6 +678,15 @@ class EnvironmentAuthHttpApi extends HttpApiGroup.make("auth")
       error: EnvironmentScopedOperationErrors,
     }).middleware(EnvironmentAuthenticatedAuth),
   )
+  // bottega: A notice disconnect must never fall back to general credential revocation.
+  .add(
+    HttpApiEndpoint.post("disconnectDeviceNotice", "/api/auth/connect-devices/disconnect", {
+      headers: OptionalBearerHeaders,
+      payload: DisconnectDeviceNotice,
+      success: AuthRevokeConnectDeviceResult,
+      error: EnvironmentScopedOperationErrors,
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
   // bottega: Atomically record a Connect device sign-out under the settings lock and revoke only its Connect sessions.
   .add(
     HttpApiEndpoint.post("signOutConnectDevice", "/api/auth/connect-devices/sign-out", {
@@ -872,6 +902,16 @@ class EnvironmentPullRequestsHttpApi extends HttpApiGroup.make("pullRequests").a
       EnvironmentScopeRequiredError,
       EnvironmentInternalError,
     ],
+  }).middleware(EnvironmentAuthenticatedAuth),
+) {}
+
+// bottega: Notice receipts never use a pairing or device approval endpoint.
+class EnvironmentDeviceNoticeHttpApi extends HttpApiGroup.make("deviceNotices").add(
+  HttpApiEndpoint.post("syncDeviceNotice", "/api/auth/connect-devices/notices", {
+    headers: OptionalBearerHeaders,
+    payload: ConnectNoticeRequest,
+    success: ConnectNoticeResult,
+    error: EnvironmentScopedOperationErrors,
   }).middleware(EnvironmentAuthenticatedAuth),
 ) {}
 
@@ -1280,6 +1320,13 @@ class EnvironmentConnectHttpApi extends HttpApiGroup.make("connect")
  * only a peer link's own session, so no agent's tool list ever carries it.
  */
 class EnvironmentPeerLinkHttpApi extends HttpApiGroup.make("peerLink").add(
+  // bottega: The check accepts only peer sessions and mints no credentials.
+  HttpApiEndpoint.post("check", "/api/peer-link/check", {
+    headers: OptionalBearerHeaders,
+    payload: PeerLinkCheck,
+    success: PeerLinkCheck,
+    error: [PeerLinkRejected, EnvironmentHttpForbiddenError, EnvironmentHttpInternalServerError],
+  }),
   HttpApiEndpoint.post("clientPairing", "/api/peer-link/client-pairing", {
     headers: OptionalBearerHeaders,
     payload: PeerLinkClientPairingRequest,
@@ -1316,6 +1363,8 @@ class EnvironmentWebhooksHttpApi extends HttpApiGroup.make("webhooks")
 export class EnvironmentHttpApi extends HttpApi.make("environment")
   .add(EnvironmentMetadataHttpApi)
   .add(EnvironmentAuthHttpApi)
+  // bottega: Device security notices.
+  .add(EnvironmentDeviceNoticeHttpApi)
   .add(EnvironmentMcpOAuthHttpApi)
   .add(EnvironmentOrchestrationHttpApi)
   .add(EnvironmentPullRequestsHttpApi)

@@ -87,6 +87,8 @@ import {
   useRemoteControlPausedPage,
 } from "../apps/connect/RemoteControlPausedDetail";
 import { useRetryEnvironment } from "../connection/useRetryEnvironment";
+// bottega: Reconnection and replay share one header status.
+import { connectionRecoveryText } from "@t3tools/client-runtime/connection";
 import { useEnvironmentPresentation } from "../../state/presentation";
 import { useRemoteEnvironmentRuntime } from "../../state/use-remote-environment-registry";
 import { useKnownTerminalSessions } from "../../state/use-terminal-session";
@@ -1590,14 +1592,18 @@ function ThreadRouteContent(
     connectionRetrying ? routeConnectionError : null,
     RECONNECT_ERROR_DELAY_MS,
   );
-  const connectionStatusLabel = connectionRetryLabel(
-    {
-      connectionError: retryConnectionError,
-      connectionState: routeConnectionState,
-      connectionAwaitingApproval: routeEnvironmentRuntime?.connectionAwaitingApproval === true,
-    },
-    m,
-  );
+  // bottega: An authorization wait or a confirmed interruption replaces generic retry text.
+  const { presentation: recoveryHost } = useEnvironmentPresentation(environmentId);
+  const connectionStatusLabel =
+    (connectionRetrying ? connectionRecoveryText(recoveryHost?.connection, m) : null) ??
+    connectionRetryLabel(
+      {
+        connectionError: retryConnectionError,
+        connectionState: routeConnectionState,
+        connectionAwaitingApproval: routeEnvironmentRuntime?.connectionAwaitingApproval === true,
+      },
+      m,
+    );
   const environmentUnconfirmed = useAtomValue(
     environmentId === null ? NO_ENVIRONMENT_ATOM : unconfirmedEnvironmentAtom(environmentId),
   );

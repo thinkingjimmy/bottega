@@ -7,6 +7,8 @@
 
 import type { ConnectPeerRefusalReason } from "@t3tools/contracts/bottega";
 
+import * as DateTime from "effect/DateTime";
+import type { ConnectionRouteResult } from "./connectionRecovery.ts";
 import { isHostCredentialRefusal } from "../connection/errors.ts";
 import type { RelayEnvironmentStatusResponse } from "@t3tools/contracts/relay";
 import { mSource, msg, type M } from "gt-i18n";
@@ -85,7 +87,8 @@ export function isWokenByOnlineCheck(
 ): boolean {
   const failure = state?.lastFailure;
   if (failure?.failureCause === "device_signed_out") return false;
-  if (state?.phase === "backoff") return true;
+  // Discovery cannot approve a device. Its health check must not restart the approval cadence.
+  if (state?.phase === "backoff") return failure?.reason !== "approval-pending";
   if (state?.phase !== "blocked") return false;
   return failure?.failureCause === "tunnel_not_enabled"
     ? endpointProviderKind === "cloudflare_tunnel"
@@ -209,4 +212,26 @@ export function resolveDiagnosisServerVersion(input: {
     (input.useDiscovered ? input.discoveredStatus?.descriptor?.serverVersion : undefined) ??
     input.cachedServerVersion
   );
+}
+
+/** Include only structured route evidence. Network responses can contain private addresses. */
+export function addRecoveryDiagnostics(
+  results: readonly ConnectionRouteResult[],
+  add: (label: string, value: string) => void,
+  connectName: string,
+) {
+  const counts = new Map<string, number>();
+  for (const result of results) {
+    const label = result.kind === "relay" ? connectName : result.kind.toUpperCase();
+    const count = (counts.get(label) ?? 0) + 1;
+    counts.set(label, count);
+    add(
+      count === 1 ? label : `${label} ${count}`,
+      [
+        result.stage,
+        result.cause ?? result.reason ?? result.outcome,
+        DateTime.formatIso(DateTime.makeUnsafe(result.checkedAt)),
+      ].join(" · "),
+    );
+  }
 }

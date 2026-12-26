@@ -84,10 +84,15 @@ const RPC_AGGREGATES = {
   [WS_METHODS.serverGetStorageCleanupReport]: "server",
   [WS_METHODS.serverGetDatabaseStorage]: "server",
   [WS_METHODS.serverReclaimDatabaseSpace]: "server",
+  // bottega: Route updates belong to the existing peer group.
+  [WS_METHODS.peerLinksUpdateRoutes]: "peerLinks",
   [WS_METHODS.peerLinksList]: "peerLinks",
   [WS_METHODS.peerLinksNames]: "peerLinks",
   [WS_METHODS.peerLinksLink]: "peerLinks",
   [WS_METHODS.peerLinksUnlink]: "peerLinks",
+  // bottega: require the same access as unlink.
+  [WS_METHODS.peerLinksRevokeRetired]: "peerLinks",
+  [WS_METHODS.peerLinksConfirmRevocation]: "peerLinks",
   [WS_METHODS.peerLinksAnswerRequest]: "peerLinks",
   [WS_METHODS.peerLinksSubscribeThread]: "peerLinks",
   [WS_METHODS.peerLinksThreadHistoryPage]: "peerLinks",
@@ -381,6 +386,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.subscribeDeviceState]: "device",
   [WS_METHODS.subscribeServerConfig]: "server",
   [WS_METHODS.subscribeServerLifecycle]: "server",
+  // bottega: Only the current Connect session can receive its check time.
+  [WS_METHODS.subscribeConnectChecks]: "auth",
   [WS_METHODS.subscribeAuthAccess]: "auth",
   // bottega: Instrument Bottega In-Place Action Cards RPCs.
   [WS_METHODS.actionsListForScope]: "actions",

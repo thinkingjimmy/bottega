@@ -39,7 +39,16 @@ import {
 } from "@t3tools/contracts/environmentHttp";
 // bottega: Share blocked peer matching between Connect mint and token exchange.
 // bottega: Post-grant Connect peer policy lives in Bottega's own module.
-import type { ConnectPeerExchangePolicy } from "../bottega/connectPeerAccess.ts";
+import {
+  makeConnectSignOut,
+  makeNoticeDisconnect,
+  type DisconnectOnNotice,
+  type ConnectPeerExchangePolicy,
+  type SignOutConnectDevice,
+} from "../bottega/connectPeerAccess.ts";
+// bottega: Stamp each Connect mint with the relay's login and access check.
+import { makeConnectMintGuard } from "../bottega/connectMint.ts";
+import { ConnectCheckPending, type ConnectHostChecks } from "../bottega/connectHostChecks.ts";
 // bottega: Allow Connect DPoP tokens to renew directly on linked hosts.
 import {
   authorizeConnectTokenRenewal,
@@ -130,6 +139,8 @@ export interface McpClientSession {
   readonly access: AuthMcpClientAccess;
   /** Another T3 Code environment's link, whose work here stays within it. */
   readonly peerLink: boolean;
+  // bottega: The issuing host recorded the linking computer when the grant was created.
+  readonly peerEnvironmentId?: AuthClientMetadata["environmentId"];
   /** When a peer link's session ends unless it is used again; the linking side keeps this. */
   readonly linkExpiresAt?: DateTime.Utc;
 }
@@ -424,6 +435,8 @@ export const ServerAuthInternalError = Schema.Union([
   ServerAuthCloudHealthJwtSigningError,
   ServerAuthCloudMintJwtSigningError,
   ServerAuthConnectDevicesError,
+  // bottega: A temporary pause is not a credential refusal.
+  ConnectCheckPending,
 ]);
 export type ServerAuthInternalError = typeof ServerAuthInternalError.Type;
 export const isServerAuthInternalError = Schema.is(ServerAuthInternalError);
@@ -586,7 +599,10 @@ export class EnvironmentAuth extends Context.Service<
       proofKeyThumbprint: string,
       consumeProof: Effect.Effect<void, ServerAuthInvalidCredentialError | ServerAuthInternalError>,
       // bottega: Enforce Connect peer policy on direct Connect token renewal.
-      options?: { readonly connectPeerPolicy?: ConnectPeerExchangePolicy },
+      options?: {
+        readonly connectPeerPolicy?: ConnectPeerExchangePolicy;
+        readonly secureTransport?: boolean;
+      },
     ) => Effect.Effect<
       AuthAccessTokenResult,
       ServerAuthInvalidCredentialError | ServerAuthInternalError
@@ -612,12 +628,19 @@ export class EnvironmentAuth extends Context.Service<
      * device key gets one that waits for approval, and keeps it across retries.
      */
     readonly issueConnectCredential: (input: {
+      // bottega: Only CloudLink supplies this verified relay identity.
+      readonly relay?: { readonly userId: string; readonly signInId?: string };
       readonly proofKeyThumbprint: string;
       readonly requireApproval: boolean;
     }) => Effect.Effect<
       { readonly credential: string; readonly expiresAt: DateTime.Utc },
       ServerAuthInternalError | ManagedLimits.ManagedPolicyRefusedError
     >;
+    // bottega: Sign-out is serialized with exchange and renewal.
+    readonly signOutConnectDevice: SignOutConnectDevice;
+    // bottega: Recheck the warning under the Connect trust lock before changing access.
+    readonly disconnectDeviceNotice: DisconnectOnNotice;
+    readonly connectChecks: Effect.Effect<ConnectHostChecks>;
     readonly approveConnectDevice: (
       pairingLinkId: string,
     ) => Effect.Effect<boolean, ServerAuthInternalError>;
@@ -641,7 +664,9 @@ export class EnvironmentAuth extends Context.Service<
     ) => Effect.Effect<boolean, ServerAuthInternalError>;
     // bottega: Remote control off ends Connect sessions, unspent Connect links, and peer-link
     // sessions while keeping device trust, so approval survives remote control turning back on.
-    readonly revokeConnectAccess: () => Effect.Effect<
+    readonly revokeConnectAccess: (options?: {
+      readonly forgetTrust: boolean;
+    }) => Effect.Effect<
       { readonly sessions: number; readonly pairingLinks: number },
       ServerAuthInternalError
     >;
@@ -717,6 +742,8 @@ export class EnvironmentAuth extends Context.Service<
     ) => Effect.Effect<string, ServerAuthInternalError>;
     readonly authenticateMcpClient: (
       request: HttpServerRequest.HttpServerRequest,
+      // bottega: A status check verifies the session without counting it as use.
+      intent?: "check",
     ) => Effect.Effect<McpClientSession, ServerAuthCredentialError | ServerAuthInternalError>;
     /** Ends the MCP client session `token` belongs to. False when it is no live MCP client token. */
     readonly revokeMcpClientToken: (
@@ -1056,6 +1083,14 @@ export const make = Effect.gen(function* () {
   // at once would open two requests with one code, and a revoke landing between an exchange
   // spending its credential and trusting the key would be undone by that exchange.
   const connectTrustLock = yield* Semaphore.make(1);
+  // bottega: Pairing ids bind verified relay identities without persisting raw credentials.
+  const connectStore = yield* sessions.connectStore;
+  const mints = makeConnectMintGuard(
+    connectStore,
+    yield* sessions.connectChecks,
+    secretStore,
+    digest,
+  );
 
   // Counts "revoke all others" runs. An exchange or sign-in approval that began before a run
   // issues its session here, under the lock the run holds, so it cannot leave a session behind.
@@ -1140,7 +1175,8 @@ export const make = Effect.gen(function* () {
 
   type ResolvedBootstrapGrant = Pick<
     PairingGrantStore.BootstrapGrant,
-    "scopes" | "subject" | "label"
+    // bottega: Keep the consumed mint identity until the Connect login is verified.
+    "scopes" | "subject" | "label" | "pairingLinkId"
   > & {
     readonly method: PairingGrantStore.BootstrapGrant["method"] | "reusable-dev-token";
   };
@@ -1168,8 +1204,13 @@ export const make = Effect.gen(function* () {
         Effect.catchTags({
           BootstrapCredentialConnectApprovalPendingError: Effect.fnUntraced(function* (pending) {
             // bottega: Refuse blocked Connect peers and drop the pending approval row instead of surfacing a prompt.
+            const login = yield* mints.exchange(
+              pending.pairingLinkId,
+              input?.proofKeyThumbprint,
+              input?.requestMetadata ?? { deviceType: "unknown" },
+            );
             const decision = input?.connectPeerPolicy
-              ? yield* input.connectPeerPolicy.evaluate()
+              ? yield* input.connectPeerPolicy.evaluate(login.client.signInId)
               : { refused: false as const };
             if (decision.refused) {
               yield* bootstrapCredentials
@@ -1181,7 +1222,7 @@ export const make = Effect.gen(function* () {
                   : {},
               );
             }
-            yield* recordConnectRequest(pending.pairingLinkId, input?.requestMetadata);
+            yield* recordConnectRequest(pending.pairingLinkId, login.client);
             return yield* new ServerAuthConnectApprovalPendingError({});
           }),
         }),
@@ -1189,7 +1230,7 @@ export const make = Effect.gen(function* () {
           cause._tag === "BootstrapCredentialScopeNotGrantedError"
             ? new ServerAuthScopeNotGrantedError({})
             : cause._tag === "ServerAuthConnectApprovalPendingError" ||
-                cause._tag === "ServerAuthConnectDevicesError" ||
+                isServerAuthInternalError(cause) ||
                 cause._tag === "ServerAuthInvalidCredentialError"
               ? cause
               : toBootstrapExchangeError(cause),
@@ -1220,6 +1261,8 @@ export const make = Effect.gen(function* () {
       Effect.map(
         (now) =>
           ({
+            // bottega: Expose only the check that actually limited this signed token.
+            ...session.check,
             access_token: session.token,
             issued_token_type: AuthAccessTokenType,
             token_type: session.proofKeyThumbprint ? "DPoP" : "Bearer",
@@ -1230,23 +1273,33 @@ export const make = Effect.gen(function* () {
             scope: encodeOAuthScope(session.scopes),
           }) satisfies AuthAccessTokenResult,
       ),
+      // bottega: The host must be able to grant at least one whole second.
+      Effect.filterOrFail(
+        (result) => !session.check || result.expires_in > 0,
+        () => new ConnectCheckPending({}),
+      ),
     );
 
   const renewAccessToken: EnvironmentAuth["Service"]["renewAccessToken"] = Effect.fn(
     "EnvironmentAuth.renewAccessToken",
   )(function* (accessToken, proofKeyThumbprint, consumeProof, options) {
     // bottega: Serialize Connect renewal under connectTrustLock so concurrent revocation cannot race it.
-    const session = yield* connectTrustLock.withPermits(1)(
+    return yield* connectTrustLock.withPermits(1)(
       sessions
         .renew(accessToken, {
           proofKeyThumbprint,
           ttl: RENEWABLE_ACCESS_TOKEN_TTL,
           renewalWindow: RENEWABLE_SESSION_WINDOW,
           consumeProof,
-          authorizeRenewal: ({ subject, linkBinding }) =>
+          // bottega: Reject a denied login even when the device has since logged in again.
+          checkConnectLogin: (login) => mints.checkLogin(proofKeyThumbprint, login),
+          authorizeRenewal: ({ subject, linkBinding, signInId }) =>
             authorizeConnectTokenRenewal({
               subject,
               linkBinding,
+              // bottega: Presentation metadata cannot replace the authenticated login.
+              secureTransport: options?.secureTransport,
+              signInId,
               secretStore,
               digest,
               connectPeerPolicy: options?.connectPeerPolicy,
@@ -1258,9 +1311,9 @@ export const make = Effect.gen(function* () {
               ? cause
               : toSessionVerificationError(cause),
           ),
+          Effect.flatMap(toAccessTokenResult),
         ),
     );
-    return yield* toAccessTokenResult(session);
   });
 
   const exchangeBootstrapCredentialForAccessToken: EnvironmentAuth["Service"]["exchangeBootstrapCredentialForAccessToken"] =
@@ -1271,11 +1324,25 @@ export const make = Effect.gen(function* () {
           requestMetadata,
           ...(requestedScopes !== undefined ? { requestedScopes } : {}),
         }).pipe(
+          // bottega: The signed mint owns the login, not mutable client presentation metadata.
+          Effect.flatMap((grant) =>
+            Effect.gen(function* () {
+              const login =
+                grant.subject === CLOUD_CONNECT_SUBJECT
+                  ? yield* mints.exchange(
+                      grant.pairingLinkId,
+                      input?.proofKeyThumbprint,
+                      requestMetadata,
+                    )
+                  : { client: requestMetadata, identity: undefined };
+              return { ...grant, login };
+            }),
+          ),
           // bottega: Enforce Connect sign-out/disconnect rules only after verifying the grant belongs to Connect.
           Effect.tap((grant) =>
             grant.subject === CLOUD_CONNECT_SUBJECT && input?.connectPeerPolicy !== undefined
               ? input.connectPeerPolicy
-                  .evaluate()
+                  .evaluate(grant.login.client.signInId)
                   .pipe(
                     Effect.flatMap((decision) =>
                       decision.refused
@@ -1299,7 +1366,11 @@ export const make = Effect.gen(function* () {
           Effect.tap((grant) =>
             grant.subject === CLOUD_CONNECT_SUBJECT && input?.proofKeyThumbprint
               ? bootstrapCredentials
-                  .trustConnectDevice(input.proofKeyThumbprint, requestMetadata)
+                  .trustConnectDevice(
+                    input.proofKeyThumbprint,
+                    grant.login.client,
+                    grant.login.identity,
+                  )
                   .pipe(Effect.mapError((cause) => new ServerAuthConnectDevicesError({ cause })))
               : Effect.void,
           ),
@@ -1330,6 +1401,10 @@ export const make = Effect.gen(function* () {
                 .issue({
                   method: input?.proofKeyThumbprint ? "dpop-access-token" : "bearer-access-token",
                   subject: grant.subject,
+                  // bottega: Keep client-supplied login labels out of the verified session column.
+                  ...(grant.login.identity
+                    ? { verifiedConnectLogin: grant.login.identity.signInId }
+                    : {}),
                   scopes: grantedScopes,
                   ...(input?.proofKeyThumbprint
                     ? {
@@ -1348,13 +1423,16 @@ export const make = Effect.gen(function* () {
                     : {}),
                   replaceActiveForSubjectAndMethod: grant.method === "desktop-bootstrap",
                   client: {
-                    ...requestMetadata,
+                    // bottega: Keep the verified login on each Connect session.
+                    ...grant.login.client,
                     ...(grant.label ? { label: grant.label } : {}),
                   },
                 })
                 .pipe(
-                  Effect.mapError(
-                    (cause) => new ServerAuthAuthenticatedAccessTokenIssueError({ cause }),
+                  Effect.mapError((cause) =>
+                    cause._tag === "ConnectCheckPending"
+                      ? cause
+                      : new ServerAuthAuthenticatedAccessTokenIssueError({ cause }),
                   ),
                 );
               // A proof-key exchange holds the lock from before it spends its credential.
@@ -1473,16 +1551,18 @@ export const make = Effect.gen(function* () {
 
   const issueConnectCredential: EnvironmentAuth["Service"]["issueConnectCredential"] = Effect.fn(
     "EnvironmentAuth.issueConnectCredential",
-  )(function* ({ proofKeyThumbprint, requireApproval }) {
-    return yield* issueConnectCredentialLocked({ proofKeyThumbprint, requireApproval }).pipe(
-      connectTrustLock.withPermits(1),
-    );
+    // bottega: Bind mint and account under the same lock as redemption.
+  )(function* (input) {
+    return yield* issueConnectCredentialLocked(input).pipe(connectTrustLock.withPermits(1));
   });
   // Untraced: the issueConnectCredential span above already covers it.
   const issueConnectCredentialLocked = Effect.fnUntraced(function* ({
     proofKeyThumbprint,
     requireApproval,
+    // bottega: Only reuse an approval request for the same relay login.
+    relay,
   }: Parameters<EnvironmentAuth["Service"]["issueConnectCredential"]>[0]) {
+    const claim = yield* mints.prepare(relay);
     const mustWait =
       requireApproval &&
       !(yield* bootstrapCredentials
@@ -1493,7 +1573,13 @@ export const make = Effect.gen(function* () {
         .findPendingConnect(proofKeyThumbprint)
         .pipe(Effect.mapError((cause) => new ServerAuthConnectDevicesError({ cause })));
       if (Option.isSome(pending)) {
-        return { credential: pending.value.credential, expiresAt: pending.value.expiresAt };
+        // bottega: An older login cannot inherit the new login's approval.
+        if (yield* mints.matches(pending.value.id, claim)) {
+          return { credential: pending.value.credential, expiresAt: pending.value.expiresAt };
+        }
+        yield* bootstrapCredentials
+          .revoke(pending.value.id)
+          .pipe(Effect.mapError((cause) => new ServerAuthConnectDevicesError({ cause })));
       }
     }
     const issued = yield* createPairingLinkLocked({
@@ -1505,6 +1591,8 @@ export const make = Effect.gen(function* () {
       proofKeyThumbprint,
       ...(mustWait ? { requiresConnectApproval: true } : {}),
     });
+    // bottega: Nothing leaves the host until the verified identity is durable.
+    yield* mints.bind(issued.id, issued.expiresAt.epochMilliseconds, claim);
     return { credential: issued.credential, expiresAt: issued.expiresAt };
   });
 
@@ -1537,31 +1625,38 @@ export const make = Effect.gen(function* () {
       Effect.withSpan("EnvironmentAuth.listConnectDevices"),
     );
 
-  const revokeConnectDevice: EnvironmentAuth["Service"]["revokeConnectDevice"] = Effect.fn(
+  // bottega: Sign-out already holds the trust lock.
+  const revokeConnectDeviceLocked: EnvironmentAuth["Service"]["revokeConnectDevice"] = Effect.fn(
     "EnvironmentAuth.revokeConnectDevice",
   )(function* (proofKeyThumbprint, options) {
-    return yield* Effect.gen(function* () {
-      const removed = yield* bootstrapCredentials
-        .revokeConnectDevice(proofKeyThumbprint)
-        .pipe(Effect.mapError((cause) => new ServerAuthConnectDevicesError({ cause })));
-      const revokedSessions = yield* sessions
-        .revokeByProofKey(
-          proofKeyThumbprint,
-          options?.connectSessionsOnly ? { subject: CLOUD_CONNECT_SUBJECT } : undefined,
-        )
-        .pipe(Effect.mapError((cause) => new ServerAuthSessionRevocationError({ cause })));
-      return removed || revokedSessions > 0;
-    }).pipe(connectTrustLock.withPermits(1));
+    const removed = yield* (
+      bootstrapCredentials
+        // bottega: A sign-out must leave independent pairing codes usable.
+        .revokeConnectDevice(proofKeyThumbprint, options?.connectSessionsOnly)
+        .pipe(Effect.mapError((cause) => new ServerAuthConnectDevicesError({ cause })))
+    );
+    const revokedSessions = yield* sessions
+      .revokeByProofKey(
+        proofKeyThumbprint,
+        options?.connectSessionsOnly ? { subject: CLOUD_CONNECT_SUBJECT } : undefined,
+      )
+      .pipe(Effect.mapError((cause) => new ServerAuthSessionRevocationError({ cause })));
+    return removed || revokedSessions > 0;
   });
+  // bottega: Both ordinary revocation and sign-out take this lock exactly once.
+  const revokeConnectDevice: EnvironmentAuth["Service"]["revokeConnectDevice"] = (key, options) =>
+    connectTrustLock.withPermits(1)(revokeConnectDeviceLocked(key, options));
 
   // bottega: The revocation body lives in Bottega's remote control module; the trust lock
   // serializes it against exchanges and renewals the same way device revocation does.
   const revokeConnectAccess: EnvironmentAuth["Service"]["revokeConnectAccess"] = Effect.fn(
     "EnvironmentAuth.revokeConnectAccess",
-  )(function* () {
+  )(function* (options) {
     return yield* revokeConnectAccessFromStores({
       sessions,
       pairingLinks: bootstrapCredentials,
+      // bottega: Only account removal forgets approvals. A pause must keep them.
+      forgetTrust: options?.forgetTrust === true,
     }).pipe(connectTrustLock.withPermits(1));
   });
 
@@ -1862,7 +1957,11 @@ export const make = Effect.gen(function* () {
     return current.value;
   });
 
-  const authenticateMcpClient: EnvironmentAuth["Service"]["authenticateMcpClient"] = (request) => {
+  // bottega: Share session verification with non-renewing peer checks.
+  const authenticateMcpClient: EnvironmentAuth["Service"]["authenticateMcpClient"] = (
+    request,
+    intent,
+  ) => {
     const token = parseBearerToken(request);
     if (token === null) return Effect.fail(new ServerAuthMissingCredentialError({}));
     return sessions.verify(token).pipe(
@@ -1881,8 +1980,12 @@ export const make = Effect.gen(function* () {
               ? (session.runtimeModeCeiling ?? "approval-required")
               : "read-only",
             peerLink: session.peerLink === true,
+            // bottega: Expose only the peer identity bound to this session.
+            ...(session.peerLink ? { peerEnvironmentId: session.client.environmentId } : {}),
           } satisfies McpClientSession;
-          if (session.peerLink !== true || session.expiresAt === undefined) return client;
+          // bottega: Background and manual checks must not roll the 30-day window.
+          if (intent === "check" || session.peerLink !== true || session.expiresAt === undefined)
+            return client;
           return {
             ...client,
             linkExpiresAt: yield* renewPeerLinkSession(session.sessionId, session.expiresAt),
@@ -1986,6 +2089,27 @@ export const make = Effect.gen(function* () {
     renewAccessToken,
     createPairingLink,
     issueConnectCredential,
+    // bottega: Share the check window with the relay lifecycle.
+    connectChecks: sessions.connectChecks,
+    // bottega: Inside the trust lock revoke only the sessions selected for this login.
+    disconnectDeviceNotice: makeNoticeDisconnect(
+      { listConnectDevices, revokeConnectDevice: revokeConnectDeviceLocked },
+      connectTrustLock,
+    ),
+    signOutConnectDevice: makeConnectSignOut(
+      {
+        listConnectDevices,
+        listSessions,
+        revokeConnectDevice: revokeConnectDeviceLocked,
+        revokeClient: (id) =>
+          sessions
+            .revoke(id)
+            .pipe(Effect.mapError((cause) => new ServerAuthSessionRevocationError({ cause }))),
+      },
+      connectTrustLock,
+      connectStore,
+      secretStore,
+    ),
     approveConnectDevice,
     connectRequestsShowingCode,
     listConnectDevices,

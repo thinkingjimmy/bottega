@@ -8,9 +8,13 @@ import {
   isOfflineLikeAvailability,
   type EnvironmentListAvailability,
 } from "@t3tools/client-runtime/bottega/environment-availability";
-import type { EnvironmentConnectionPresentation } from "@t3tools/client-runtime/connection";
+import {
+  connectionErrorText,
+  connectionRecoveryText,
+  type EnvironmentConnectionPresentation,
+} from "@t3tools/client-runtime/connection";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { useGT } from "gt-react";
+import { useGT, useMessages } from "gt-react";
 import { WifiOffIcon } from "~/bottega/icons";
 import type { ReactNode } from "react";
 
@@ -33,7 +37,7 @@ export interface EnvironmentComposerNoticeSpec {
 /**
  * Classifies how the composer unavailable strip should look:
  * - Active connecting/reconnecting stays calm (`default`, no yellow card border) with a soft dot.
- * - Confirmed offline (including failed backoff), approval waits, and errors escalate cleanly.
+ * - Confirmed offline, approval waits, and errors escalate cleanly.
  */
 export function resolveEnvironmentReconnectNoticeSpec(input: {
   readonly connection: Pick<
@@ -61,8 +65,7 @@ export function resolveEnvironmentReconnectNoticeSpec(input: {
   }
   const activeReconnect =
     (connection.phase === "connecting" || connection.phase === "reconnecting") &&
-    !isOfflineLikeAvailability(availability) &&
-    !(connection.phase === "reconnecting" && connection.error !== null);
+    !isOfflineLikeAvailability(availability);
   if (activeReconnect) {
     return {
       variant: "default",
@@ -100,13 +103,17 @@ export function useEnvironmentUnavailableComposerBanner(input: {
   readonly disconnectAction: ReactNode;
 }): ComposerBannerStackItem | null {
   const gt = useGT();
+  const messages = useMessages();
   const availabilityById = useEnvironmentAvailabilityById();
 
   if (input.suppressed || input.unavailableState === null) {
     return null;
   }
   const { environmentId, label, connection } = input.unavailableState;
+  // The device-wide coordinator already owns network loss and sign-in loading.
+  if (connection.phase === "offline" || connection.signInMissing) return null;
   const awaitingApproval = connection.awaitingApproval === true;
+  const recovery = connectionRecoveryText(connection, messages);
   const spec = resolveEnvironmentReconnectNoticeSpec({
     connection,
     availability: availabilityById.get(environmentId),
@@ -118,27 +125,37 @@ export function useEnvironmentUnavailableComposerBanner(input: {
     group: "environment",
     icon: spec.calmReconnectingIndicator ? <EnvironmentReconnectingIndicator /> : <WifiOffIcon />,
     title:
-      spec.kind === "approval"
-        ? gt`${{ environment: label }} is waiting to approve this device`
+      recovery ??
+      (spec.kind === "approval"
+        ? gt`Waiting for approval`
         : spec.kind === "reconnecting"
-          ? gt`${{ environment: label }} is reconnecting`
+          ? gt`Reconnecting to ${{ environment: label }}…`
           : availabilityById.get(environmentId) === "remoteControlOff"
             ? gt`Remote control is off on ${{ environment: label }}`
-            : gt`${{ environment: label }} is offline`,
+            : gt`Can’t connect to ${{ environment: label }}`),
     description: awaitingApproval ? (
-      (connection.error ?? undefined)
-    ) : input.activeEnvironment ? (
+      connectionErrorText(connection, messages)?.trim() ||
+      gt`${{ environment: label }} is waiting to approve this device`
+    ) : recovery ? (
+      <>
+        <bdi>{label}</bdi>
+        {connection.recovery?.issue === "authorization"
+          ? ` · ${gt`Connection authorization is unavailable. Bottega will retry automatically.`}`
+          : null}
+      </>
+    ) : spec.kind === "reconnecting" ? undefined : input.activeEnvironment ? (
       <ConnectionDiagnosisHeadline environment={input.activeEnvironment} />
     ) : undefined,
-    actions: (
-      <>
-        <RetryConnectionButton
-          environmentId={environmentId}
-          label={spec.retryLabelKind === "retry-now" ? gt`Retry now` : gt`Reconnect`}
-          onRetry={() => input.onRetry(environmentId)}
-        />
-        {input.disconnectAction}
-      </>
-    ),
+    actions:
+      spec.kind === "reconnecting" ? undefined : (
+        <>
+          <RetryConnectionButton
+            environmentId={environmentId}
+            label={spec.retryLabelKind === "retry-now" ? gt`Retry now` : gt`Reconnect`}
+            onRetry={() => input.onRetry(environmentId)}
+          />
+          {input.disconnectAction}
+        </>
+      ),
   };
 }

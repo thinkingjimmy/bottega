@@ -51,6 +51,8 @@ import * as Orchestrator from "./orchestration-v2/Orchestrator.ts";
 import { CanRememberProjectApproval } from "./orchestration-v2/CommandPolicy.ts";
 import * as PeerClientPairing from "./peer/PeerClientPairing.ts";
 import * as PeerLinkRequests from "./peer/PeerLinkRequests.ts";
+// bottega: handle retries on the receiver with access:write.
+import { revokeRetiredPeerSession } from "./bottega/revokeRetiredPeerSession.ts";
 import * as PeerLinks from "./peer/PeerLinks.ts";
 import * as PeerThreadRelay from "./peer/PeerThreadRelay.ts";
 import * as ThreadHandoff from "./peer/handoff/ThreadHandoff.ts";
@@ -1314,7 +1316,11 @@ export const ServerLifecycleAndTelemetryWsRpcGroup = pickServerWsRpcGroup(
   SERVER_LIFECYCLE_TELEMETRY_WS_RPC_TAGS,
 );
 
-const AUTH_ACCESS_WS_RPC_TAGS = [WS_METHODS.subscribeAuthAccess] as const;
+// bottega: Keep check notifications on their own session-bound subscription.
+const AUTH_ACCESS_WS_RPC_TAGS = [
+  WS_METHODS.subscribeAuthAccess,
+  WS_METHODS.subscribeConnectChecks,
+] as const;
 export const AuthAccessWsRpcGroup = pickServerWsRpcGroup(AUTH_ACCESS_WS_RPC_TAGS);
 
 const ORCHESTRATION_READ_WS_RPC_TAGS = [
@@ -2896,6 +2902,8 @@ export const layerAuthAccessWsRpc = (currentSessionId: AuthSessionId) =>
       const sessions = yield* SessionStore.SessionStore;
       const loadAuthAccessSnapshot = () =>
         Effect.all({
+          // bottega: Direct sign-out targets a login even before relay enrollment.
+          connectRevocationVersion: Effect.succeed(1 as const),
           pairingLinks: serverAuth.listPairingLinks(),
           clientSessions: serverAuth.listClientSessions(currentSessionId),
           connectDevices: serverAuth.listConnectDevices(),
@@ -2908,6 +2916,8 @@ export const layerAuthAccessWsRpc = (currentSessionId: AuthSessionId) =>
           ),
         );
       return AuthAccessWsRpcGroup.of({
+        // bottega: Replay the last successful check even if the version did not change.
+        [WS_METHODS.subscribeConnectChecks]: () => sessions.connectNotifications(currentSessionId),
         [WS_METHODS.subscribeAuthAccess]: (_input) =>
           Stream.unwrap(
             Effect.gen(function* () {
@@ -4250,9 +4260,15 @@ const layerWsRpc = (
           [WS_METHODS.serverGetDatabaseStorage]: () => databaseStorage.status,
           [WS_METHODS.serverReclaimDatabaseSpace]: () => databaseStorage.requestReclaim,
           [WS_METHODS.peerLinksList]: (_input) =>
-            peerLinks.list.pipe(Effect.map((links) => ({ links }))),
+            // bottega: pending sessions outlive their link.
+            Effect.all({ links: peerLinks.list, pendingRevocations: peerLinks.pendingRevocations }),
+          [WS_METHODS.peerLinksRevokeRetired]: (input) =>
+            revokeRetiredPeerSession(serverAuth, input),
+          [WS_METHODS.peerLinksConfirmRevocation]: (input) => peerLinks.confirmRevocation(input),
           [WS_METHODS.peerLinksNames]: (_input) =>
             peerLinks.names.pipe(Effect.map((links) => ({ links }))),
+          // bottega: Update known addresses without changing the peer grant.
+          [WS_METHODS.peerLinksUpdateRoutes]: (input) => peerLinks.updateRoutes(input),
           [WS_METHODS.peerLinksLink]: (input) => peerLinks.link(input),
           [WS_METHODS.peerLinksUnlink]: ({ environmentId }) => peerLinks.unlink(environmentId),
           [WS_METHODS.peerLinksSubscribeThread]: (input) => peerThreadRelay.subscribe(input),
@@ -5210,7 +5226,10 @@ export const makeWsRoute = <E, R>(
           Object.create(request, {
             upgrade: {
               value: Effect.map(request.upgrade, (socket) =>
-                withSocketHeartbeat(splitFrames ? splitLargeSocketFrames(socket) : socket),
+                // bottega: A pending wake check must run before RPC reads or writes resume.
+                sessions.guardSocket(session)(
+                  withSocketHeartbeat(splitFrames ? splitLargeSocketFrames(socket) : socket),
+                ),
               ),
             },
           }),

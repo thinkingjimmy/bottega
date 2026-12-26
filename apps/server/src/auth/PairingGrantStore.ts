@@ -1,4 +1,6 @@
 import {
+  // bottega: Attach the mint id only to Connect credentials.
+  CLOUD_CONNECT_SUBJECT,
   AuthAdministrativeClientScopes,
   AuthStandardClientScopes,
   mcpApprovalCode,
@@ -13,6 +15,8 @@ import {
   type AuthPairingLink,
   type ServerAuthBootstrapMethod,
 } from "@t3tools/contracts/auth";
+// bottega: Only the relay-verified sign-in can identify a cross-device notice.
+import type { ConnectNoticeIdentity } from "@t3tools/contracts/bottega";
 import {
   DESKTOP_BOOTSTRAP_TOKEN_WINDOW_MS,
   isValidDesktopBootstrapToken,
@@ -35,6 +39,8 @@ import * as AuthConnectDevices from "../persistence/AuthConnectDevices.ts";
 import * as AuthPairingLinks from "../persistence/AuthPairingLinks.ts";
 
 export interface BootstrapGrant {
+  // bottega: Resolve the verified login attached to this exact mint.
+  readonly pairingLinkId?: string;
   readonly method: ServerAuthBootstrapMethod;
   readonly scopes: ReadonlyArray<AuthEnvironmentScope>;
   readonly subject: string;
@@ -278,13 +284,19 @@ export class PairingGrantStore extends Context.Service<
     readonly trustConnectDevice: (
       proofKeyThumbprint: string,
       client: AuthClientMetadata,
+      // bottega: Omit this for a mint without a verified login.
+      identity?: ConnectNoticeIdentity,
     ) => Effect.Effect<void, BootstrapCredentialInternalError>;
+    // bottega: Wake access subscribers after a notice is read on another client.
+    readonly notifyDeviceNoticeChange: Effect.Effect<void>;
     readonly listConnectDevices: () => Effect.Effect<
       ReadonlyArray<AuthConnectDevice>,
       BootstrapCredentialInternalError
     >;
     readonly revokeConnectDevice: (
       proofKeyThumbprint: string,
+      // bottega: A Connect-only sign-out preserves independent grants.
+      connectOnly?: boolean,
     ) => Effect.Effect<boolean, BootstrapCredentialInternalError>;
     readonly revokeConnectDevicesExcept: (
       keepProofKeyThumbprint: string | null,
@@ -663,6 +675,10 @@ const make = Effect.gen(function* () {
           yield* emitRemoved(consumed.value.id);
         }
         return {
+          // bottega: The caller matches this id against a signed Connect mint.
+          ...(consumed.value.subject === CLOUD_CONNECT_SUBJECT
+            ? { pairingLinkId: consumed.value.id }
+            : {}),
           method: consumed.value.method,
           scopes: consumed.value.scopes,
           subject: consumed.value.subject,
@@ -759,10 +775,11 @@ const make = Effect.gen(function* () {
 
   const trustConnectDevice: PairingGrantStore["Service"]["trustConnectDevice"] = Effect.fn(
     "PairingGrantStore.trustConnectDevice",
-  )(function* (proofKeyThumbprint, client) {
+    // bottega: Keep verified login identity separate from the client description.
+  )(function* (proofKeyThumbprint, client, identity) {
     const approvedAt = yield* DateTime.now;
     yield* connectDevices
-      .trust({ proofKeyThumbprint, client, approvedAt })
+      .trust({ proofKeyThumbprint, client, approvedAt, ...(identity ? { identity } : {}) })
       .pipe(Effect.mapError((cause) => new ConnectDevicesError({ operation: "trust", cause })));
     yield* emitConnectDevicesChanged;
   });
@@ -797,6 +814,8 @@ const make = Effect.gen(function* () {
           verificationCode: connectDeviceVerificationCode(row.proofKeyThumbprint),
           ...(row.client ? { client: row.client } : {}),
           approvedAt: row.approvedAt,
+          // bottega: The event survives an IP or route change.
+          ...(row.notice ? { notice: row.notice } : {}),
         })),
       ),
       Effect.mapError((cause) => new ConnectDevicesError({ operation: "list", cause })),
@@ -816,8 +835,10 @@ const make = Effect.gen(function* () {
 
   const revokeConnectDevice: PairingGrantStore["Service"]["revokeConnectDevice"] = Effect.fn(
     "PairingGrantStore.revokeConnectDevice",
-  )(function* (proofKeyThumbprint) {
+    // bottega: Match only Connect mints during sign-out.
+  )(function* (proofKeyThumbprint, connectOnly) {
     yield* revokeUnspentLinks({
+      ...(connectOnly ? { subject: CLOUD_CONNECT_SUBJECT } : {}),
       proofKeyThumbprint,
       keepProofKeyThumbprint: null,
       includeUnbound: false,
@@ -851,6 +872,8 @@ const make = Effect.gen(function* () {
     approveConnectRequest,
     isConnectDeviceTrusted,
     trustConnectDevice,
+    // bottega: A notice update uses the existing access snapshot.
+    notifyDeviceNoticeChange: emitConnectDevicesChanged,
     listConnectDevices,
     revokeConnectDevice,
     revokeConnectDevicesExcept,

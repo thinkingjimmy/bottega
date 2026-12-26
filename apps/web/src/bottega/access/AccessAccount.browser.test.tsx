@@ -47,6 +47,8 @@ const account = vi.hoisted(() => ({
   events: [] as Array<string>,
   getToken: vi.fn<() => Promise<string | null>>(),
   clerkSignOut: vi.fn<() => Promise<void>>(),
+  // bottega: the queue coordinates relay removal and local sign-out.
+  unlinkLocal: vi.fn(),
   turnOff: vi.fn(),
   sync: vi.fn(),
   setPrefs: vi.fn<() => Promise<boolean>>(),
@@ -126,7 +128,20 @@ vi.mock("~/cloud/useCloudLinkController", () => ({
     tunnelLimit: account.tunnelLimit,
   }),
 }));
+// bottega: exercise the local callback after the original login has been journaled.
+vi.mock("~/bottega/connect/connectRevocations", () => ({
+  signOutAccount: async (_messages: unknown, end: () => Promise<void>, target?: EnvironmentId) => {
+    account.events.push("submitted:" + target);
+    try {
+      await end();
+      return true;
+    } catch {
+      return false;
+    }
+  },
+}));
 vi.mock("~/cloud/linkEnvironmentAtoms", () => ({
+  unlinkEnvironment: account.unlinkLocal,
   turnOffRemoteControl: account.turnOff,
   syncRemoteControl: account.sync,
   switchRemoteControl: account.switchLink,
@@ -246,6 +261,10 @@ function resetRemoteControlAccount() {
   account.cloudUserId = "account-1";
   account.getToken.mockReset().mockResolvedValue("clerk-token");
   account.clerkSignOut.mockReset().mockResolvedValue(undefined);
+  account.unlinkLocal.mockReset().mockImplementation(async () => {
+    account.events.push("unlink");
+    return { _tag: "Success" };
+  });
   account.connect.mockReset().mockResolvedValue(true);
   account.turnOff.mockReset().mockImplementation(async () => {
     account.events.push("relay");
@@ -662,8 +681,25 @@ it("signOut from the off-member state still unlinks", async () => {
   const signedOut = await view().signOut();
 
   expect(signedOut).toBe(true);
-  expect(account.connect).toHaveBeenCalledWith({ managedTunnel: false, publish: false });
+  // bottega: only the queue may unlink the original login at the relay.
+  expect(account.events).toEqual(["submitted:desktop", "unlink"]);
+  expect(account.connect).not.toHaveBeenCalled();
+  expect(account.unlinkLocal).toHaveBeenCalledWith({
+    target: { environmentId: "desktop" },
+    clerkToken: null,
+  });
   expect(account.clerkSignOut).toHaveBeenCalledOnce();
+  account.signedIn = false;
+});
+
+it("keeps the account available for retry after a failed local unlink", async () => {
+  resetRemoteControlAccount();
+  account.signedIn = true;
+  account.unlinkLocal.mockResolvedValueOnce({ _tag: "Failure" });
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using _screen = await render(remoteControlGuide(capture));
+  expect(await viewOf(capture)().signOut()).toBe(false);
+  expect(account.clerkSignOut).not.toHaveBeenCalled();
   account.signedIn = false;
 });
 

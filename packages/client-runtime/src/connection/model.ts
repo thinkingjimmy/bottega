@@ -106,6 +106,8 @@ export const ConnectionFailureCause = Schema.Literals([
   // bottega: The relay gives no credential to connect while the account's plan has ended.
   "remote_control_paused",
   "sign_in_missing",
+  // bottega: The saved address now answers for another environment.
+  "target_mismatch",
 ]);
 export type ConnectionFailureCause = typeof ConnectionFailureCause.Type;
 
@@ -203,7 +205,12 @@ export type SupervisorConnectionPhase =
 
 export type ConnectionAttemptStage = "preparing" | "opening" | "synchronizing";
 
+// bottega: A recovery summary never carries a credential or address.
+export type { ConnectionRecovery, ConnectionRouteResult } from "../bottega/connectionRecovery.ts";
+
 export interface SupervisorConnectionState {
+  // bottega: Only the supervisor counts complete rounds.
+  readonly recovery?: import("../bottega/connectionRecovery.ts").ConnectionRecovery;
   readonly desired: boolean;
   readonly network: NetworkStatus;
   readonly phase: SupervisorConnectionPhase;

@@ -57,6 +57,8 @@ function projectEnvironmentPresentation(
 
 export function useEnvironments() {
   const isReady = useEnvironmentCatalogReady();
+  // bottega: Use the platform's network signal instead of counting unreachable computers.
+  const networkStatus = useAtomValue(environmentCatalog.networkStatusValueAtom);
   const presentationById = useAtomValue(environmentPresentations.presentationsAtom);
 
   const environments = [...presentationById.entries()].map(([environmentId, presentation]) =>
@@ -65,6 +67,8 @@ export function useEnvironments() {
 
   return {
     isReady,
+    // bottega: The root coordinator renders one device-wide offline notice.
+    networkStatus,
     environments,
     presentationById,
   };

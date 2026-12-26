@@ -36,6 +36,8 @@ import {
   PeerLinkCreateInput,
   PeerLinkError,
   PeerLinkName,
+  // bottega: Retry only the retired session even if a replacement is active.
+  PeerRevocation,
   PeerLinkRemoveInput,
   PeerLinkRemoveResult,
   PeerLinkRequestAnswerInput,
@@ -785,8 +787,13 @@ export const WS_METHODS = {
   threadHandoffStart: "threadHandoff.start",
   threadHandoffCancel: "threadHandoff.cancel",
   threadHandoffAdopt: "threadHandoff.adopt",
+  // bottega: Refresh the saved routes independently of pairing.
+  peerLinksUpdateRoutes: "peerLinks.updateRoutes",
   peerLinksLink: "peerLinks.link",
   peerLinksUnlink: "peerLinks.unlink",
+  // bottega: older servers must never interpret a delayed receipt as an unlink.
+  peerLinksRevokeRetired: "peerLinks.revokeRetired",
+  peerLinksConfirmRevocation: "peerLinks.confirmRevocation",
   peerLinksAnswerRequest: "peerLinks.answerRequest",
   peerLinksSubscribeThread: "peerLinks.subscribeThread",
   peerLinksThreadHistoryPage: "peerLinks.threadHistoryPage",
@@ -933,6 +940,8 @@ export const WS_METHODS = {
   subscribeDeviceState: "subscribeDeviceState",
   subscribeServerConfig: "subscribeServerConfig",
   subscribeServerLifecycle: "subscribeServerLifecycle",
+  // bottega: A capped Connect credential can wait on its own socket.
+  subscribeConnectChecks: "bottega.connect.subscribeChecks",
   subscribeAuthAccess: "subscribeAuthAccess",
   subscribeResourceTelemetry: "subscribeResourceTelemetry",
 } as const;
@@ -1243,7 +1252,11 @@ const WsServerReclaimDatabaseSpaceRpc = Rpc.make(WS_METHODS.serverReclaimDatabas
 
 const WsPeerLinksListRpc = Rpc.make(WS_METHODS.peerLinksList, {
   payload: Schema.Struct({}),
-  success: Schema.Struct({ links: Schema.Array(PeerLinkSummary) }),
+  // bottega: show unconfirmed grants even after the original row is gone.
+  success: Schema.Struct({
+    links: Schema.Array(PeerLinkSummary),
+    pendingRevocations: Schema.optionalKey(Schema.Array(PeerRevocation)),
+  }),
   error: Schema.Union([PeerLinkError, EnvironmentAuthorizationError]),
 });
 
@@ -1254,9 +1267,28 @@ const WsPeerLinksNamesRpc = Rpc.make(WS_METHODS.peerLinksNames, {
   error: Schema.Union([PeerLinkError, EnvironmentAuthorizationError]),
 });
 
+// bottega: Stale updates cannot change a newer grant or address set.
+const WsPeerLinksUpdateRoutesRpc = Rpc.make(WS_METHODS.peerLinksUpdateRoutes, {
+  payload: Apps.PeerLinkRoutes,
+  success: Schema.Boolean,
+  error: Schema.Union([PeerLinkError, EnvironmentAuthorizationError]),
+});
+
 const WsPeerLinksLinkRpc = Rpc.make(WS_METHODS.peerLinksLink, {
   payload: PeerLinkCreateInput,
   success: PeerLink,
+  error: Schema.Union([PeerLinkError, EnvironmentAuthorizationError]),
+});
+
+// bottega: this operation only retires an exact outstanding reference.
+const WsPeerLinksRevokeRetiredRpc = Rpc.make(WS_METHODS.peerLinksRevokeRetired, {
+  payload: PeerRevocation,
+  success: Schema.Boolean,
+  error: Schema.Union([PeerLinkError, EnvironmentAuthorizationError]),
+});
+const WsPeerLinksConfirmRevocationRpc = Rpc.make(WS_METHODS.peerLinksConfirmRevocation, {
+  payload: PeerRevocation,
+  success: Schema.Void,
   error: Schema.Union([PeerLinkError, EnvironmentAuthorizationError]),
 });
 
@@ -3145,6 +3177,14 @@ export const WsSubscribeServerConfigRpc = Rpc.make(WS_METHODS.subscribeServerCon
   stream: true,
 });
 
+// bottega: Deliver only the check time for the caller's Connect grant.
+const WsSubscribeConnectChecksRpc = Rpc.make(WS_METHODS.subscribeConnectChecks, {
+  payload: Schema.Struct({}),
+  success: Apps.ConnectCheckNotification,
+  error: EnvironmentAuthorizationError,
+  stream: true,
+});
+
 const WsSubscribeServerLifecycleRpc = Rpc.make(WS_METHODS.subscribeServerLifecycle, {
   payload: Schema.Struct({}),
   success: ServerLifecycleStreamEvent,
@@ -3385,8 +3425,12 @@ export const WsRpcGroup = RpcGroup.make(
   WsThreadHandoffStartRpc,
   WsThreadHandoffCancelRpc,
   WsThreadHandoffAdoptRpc,
+  // bottega: Route changes use the same permission as linking.
+  WsPeerLinksUpdateRoutesRpc,
   WsPeerLinksLinkRpc,
   WsPeerLinksUnlinkRpc,
+  WsPeerLinksRevokeRetiredRpc,
+  WsPeerLinksConfirmRevocationRpc,
   WsPeerLinksAnswerRequestRpc,
   WsPeerLinksSubscribeThreadRpc,
   WsPeerLinksThreadHistoryPageRpc,
@@ -3665,6 +3709,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsSubscribeDeviceStateRpc,
   WsSubscribeServerConfigRpc,
   WsSubscribeServerLifecycleRpc,
+  // bottega: Subscribe only when the host advertised check support.
+  WsSubscribeConnectChecksRpc,
   WsSubscribeAuthAccessRpc,
   WsSubscribeResourceTelemetryRpc,
   WsOrchestrationV2DispatchCommandRpc,

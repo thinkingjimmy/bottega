@@ -24,7 +24,7 @@ describe("resolveEnvironmentReconnectNoticeSpec", () => {
 
     expect(
       resolveEnvironmentReconnectNoticeSpec({
-        connection: { phase: "reconnecting", error: null },
+        connection: { phase: "reconnecting", error: "Retrying" },
         availability: "reconnecting",
       }),
     ).toEqual({

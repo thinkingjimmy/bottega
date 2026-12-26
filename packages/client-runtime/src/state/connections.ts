@@ -180,9 +180,10 @@ export function createEnvironmentCatalogAtoms<R, E>(
     label: "environment-catalog:remove-relay-environments",
     scheduler: commandScheduler,
     concurrency: serial,
-    execute: (_input: void) =>
+    // bottega: remote sign-out removes only the specified computer's managed routes.
+    execute: (only: EnvironmentIdType | undefined) =>
       EnvironmentRegistry.EnvironmentRegistry.pipe(
-        Effect.flatMap((registry) => registry.removeRelayEnvironments()),
+        Effect.flatMap((registry) => registry.removeRelayEnvironments(only)),
       ),
   });
   const setEnabled = createRuntimeCommand(runtime, {

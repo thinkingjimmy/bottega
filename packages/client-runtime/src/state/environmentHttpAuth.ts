@@ -15,6 +15,9 @@ import type * as HttpMethod from "effect/http/HttpMethod";
 import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
 // bottega: Omit query parameters when recording outer HTTP request timeouts.
 import { sanitizeErrorRequestUrl } from "../bottega/httpErrorUrl.ts";
+// bottega: A host refusal invalidates the grant before any concurrent renewal can finish.
+import { isConnectRefusal } from "../bottega/connectFastPath.ts";
+import { mapRemoteDpopEnvironmentError } from "../connection/errors.ts";
 import type { PreparedConnection, PreparedHttpAuthorization } from "../connection/model.ts";
 import * as EnvironmentRegistry from "../connection/registry.ts";
 import * as EnvironmentSupervisor from "../connection/supervisor.ts";
@@ -263,6 +266,8 @@ const executeEnvironmentRequest = Effect.fnUntraced(function* <
           const current = yield* remote.value
             .authorizeDpopHttp({
               expectedEnvironmentId: input.prepared.environmentId,
+              // bottega: Do not authorize an old connection under a replacement login.
+              authorization,
               ...(rejectedAccessToken === undefined ? {} : { rejectedAccessToken }),
               ...(input.prepared.target._tag === "RelayConnectionTarget"
                 ? {}
@@ -298,6 +303,26 @@ const executeEnvironmentRequest = Effect.fnUntraced(function* <
       requestInFlight = false;
 
       if (Result.isFailure(result)) {
+        // bottega: Never refresh or replay a request after explicit Connect revocation.
+        if (
+          authorization?._tag === "Dpop" &&
+          !authorization.directConnection &&
+          isConnectRefusal(result.failure)
+        ) {
+          const remote = input.remoteAuthorization;
+          if (remote && Option.isSome(remote) && remote.value.refuseConnectAccess) {
+            yield* remote.value
+              .refuseConnectAccess(
+                authorization,
+                mapRemoteDpopEnvironmentError(
+                  result.failure,
+                  input.prepared.target._tag === "RelayConnectionTarget" ? "relay" : "direct",
+                ),
+              )
+              .pipe(Effect.ignore);
+          }
+          return yield* result.failure;
+        }
         if (
           authorization?._tag === "Dpop" &&
           rejectedAccessToken === undefined &&

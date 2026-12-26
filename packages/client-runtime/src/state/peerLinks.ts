@@ -5,9 +5,15 @@ import {
   linkOriginIsFenced,
   type OrchestrationV2ThreadShell,
 } from "@t3tools/contracts/orchestrationV2";
-import type { PeerLinkSummary, PeerLinkThreadInput } from "@t3tools/contracts/peerLink";
+import type {
+  PeerRevocation,
+  PeerLinkSummary,
+  PeerLinkThreadInput,
+} from "@t3tools/contracts/peerLink";
 import { WS_METHODS } from "@t3tools/contracts/rpc";
 import type { ServerConfig } from "@t3tools/contracts/server";
+// bottega: Roll back retries independently of authorization and revocation.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -34,6 +40,7 @@ import {
   createEnvironmentRpcCommand,
   createEnvironmentRpcQueryAtomFamily,
   followStreamInEnvironment,
+  runAtomCommand,
 } from "./runtime.ts";
 
 /** The environment a client reads through, and the linked environment's thread it reads. */
@@ -56,6 +63,16 @@ export function createPeerLinkEnvironmentAtoms<R, E>(
     tag: WS_METHODS.peerLinksList,
     // Listing probes every linked environment, so a list stays fresh briefly.
     staleTimeMs: 10_000,
+    // bottega: Share one refresh timer across readers, only while a fault is temporary.
+    ...(isHidden("connect-delegation-retry") ? {} : { refreshIntervalMs: 10_000 }),
+    isFinal: (result) =>
+      !result.links.some(
+        (link) =>
+          link.status !== "expired" &&
+          (link.authorization === "timeout" ||
+            link.authorization === "unresponsive" ||
+            link.authorization === "unverified"),
+      ),
   });
   // Names only, for opening linked threads with thread read access; it probes nothing.
   const names = createEnvironmentRpcQueryAtomFamily(runtime, {
@@ -119,6 +136,16 @@ export function createPeerLinkEnvironmentAtoms<R, E>(
       (refresh) => refresh(stream),
     ).pipe(Atom.setIdleTTL(0), Atom.withLabel(`environment-data:peer-links:thread-view:${key}`));
   });
+  // bottega: separate calls keep a late receipt from being interpreted as another unlink.
+  const revokeRetired = createEnvironmentRpcCommand(runtime, {
+    label: "environment-data:peer-links:revoke-retired",
+    tag: WS_METHODS.peerLinksRevokeRetired,
+  });
+  const confirmRevocation = createEnvironmentRpcCommand(runtime, {
+    label: "environment-data:peer-links:confirm-revocation",
+    tag: WS_METHODS.peerLinksConfirmRevocation,
+    onSuccess: ({ environmentId }, registry) => refreshLinks(registry, environmentId),
+  });
   return {
     list,
     names,
@@ -139,6 +166,17 @@ export function createPeerLinkEnvironmentAtoms<R, E>(
       if (wanted.every((id) => known.has(id))) return;
       registry.refresh(atom);
     },
+    // bottega: Refresh addresses with the original grant. No mint or pairing request.
+    updateRoutes: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:peer-links:update-routes",
+      tag: WS_METHODS.peerLinksUpdateRoutes,
+      concurrency: {
+        mode: "singleFlight",
+        key: ({ environmentId, input }) =>
+          JSON.stringify([environmentId, input.environmentId, input.revision]),
+      },
+      onSuccess: ({ environmentId }, registry) => refreshLinks(registry, environmentId),
+    }),
     link: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:peer-links:link",
       tag: WS_METHODS.peerLinksLink,
@@ -149,6 +187,31 @@ export function createPeerLinkEnvironmentAtoms<R, E>(
       label: "environment-data:peer-links:link-in-batch",
       tag: WS_METHODS.peerLinksLink,
     }),
+    // bottega: both sides independently require access:write.
+    retryRevocation: async (
+      registry: AtomRegistry.AtomRegistry,
+      source: EnvironmentId,
+      ref: PeerRevocation,
+    ) => {
+      const result = await runAtomCommand(
+        registry,
+        revokeRetired,
+        {
+          environmentId: ref.environmentId,
+          input: { environmentId: source, sessionId: ref.sessionId },
+        },
+        { reportFailure: false },
+      );
+      if (!AsyncResult.isSuccess(result) || !result.value) return false;
+      return AsyncResult.isSuccess(
+        await runAtomCommand(
+          registry,
+          confirmRevocation,
+          { environmentId: source, input: ref },
+          { reportFailure: false },
+        ),
+      );
+    },
     unlink: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:peer-links:unlink",
       tag: WS_METHODS.peerLinksUnlink,
@@ -361,17 +424,19 @@ export type PeerLinkHealth =
   | { readonly kind: "failing"; readonly detail: string }
   | { readonly kind: "expired" };
 
-/**
- * Listing only checks that the peer answers, so a link whose last call failed
- * (the peer revoked it, say) is `failing` with the recorded reason; the next
- * successful call clears it.
- */
+// bottega: A failed revocation concerns an older grant, independent of the current one.
 export function peerLinkHealth(link: PeerLinkSummary, now: DateTime.Utc): PeerLinkHealth {
   if (link.status === "expired" || DateTime.isLessThanOrEqualTo(link.expiresAt, now)) {
     return { kind: "expired" };
   }
   if (link.status === "unreachable") return { kind: "unreachable", detail: link.lastError };
-  if (link.lastError !== null) return { kind: "failing", detail: link.lastError };
+  // bottega: The sender must have verified the current grant to separate these warnings.
+  if (
+    link.lastError !== null &&
+    !(link.previousRevoked === false && link.authorization === "verified")
+  ) {
+    return { kind: "failing", detail: link.lastError };
+  }
   const days = Math.ceil(Duration.toDays(DateTime.distance(now, link.expiresAt)));
   return { kind: "reachable", expiresInDays: days <= EXPIRY_WARNING_DAYS ? days : null };
 }

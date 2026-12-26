@@ -99,11 +99,14 @@ export const upstreamWebSocketConstructor = Layer.effect(
 const proxyWebSocket = Effect.fn("DeviceHubProxy.proxyWebSocket")(function* (
   request: HttpServerRequest.HttpServerRequest,
   upstreamUrl: string,
+  // bottega: Guard Connect media on the client side of this proxy.
+  guard: (socket: Socket.Socket) => Socket.Socket,
   protocols: ReadonlyArray<string> = [],
   headers: Readonly<Record<string, string>> = {},
 ) {
   const transport = NodeHttpServerRequest.toIncomingMessage(request).socket;
-  const client = yield* request.upgrade;
+  // bottega: Recheck the grant after resume, before forwarding frames.
+  const client = yield* Effect.map(request.upgrade, guard);
   const upstream = yield* Socket.makeWebSocket(upstreamUrl, {
     openTimeout: "10 seconds",
     ...(protocols.length > 0 ? { protocols: [...protocols] } : {}),
@@ -259,6 +262,8 @@ const handler = Effect.gen(function* () {
       proxyWebSocket(
         request,
         upstreamUrl.replace(/^http/, "ws"),
+        // bottega: Use the authenticated session, never the upstream device.
+        sessions.guardSocket(session),
         routed?.protocols,
         upstreamHeaders,
       ),

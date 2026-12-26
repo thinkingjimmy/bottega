@@ -77,8 +77,9 @@ export function connectionFloatingStatus(
   });
 
   switch (input.connectionState) {
+    // bottega: The device-wide banner already explains this outage.
     case "offline":
-      return unavailable(resolve(msg("You are offline")));
+      return null;
     case "unsupported":
       return unavailable(resolve(msg("Client not supported")));
     case "error":

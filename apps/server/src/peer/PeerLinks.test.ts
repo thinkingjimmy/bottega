@@ -1,3 +1,5 @@
+// bottega: retry the same retired session on the actual issuer.
+import { revokeRetiredPeerSession } from "../bottega/revokeRetiredPeerSession.ts";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import type { ExecutionEnvironmentDescriptor } from "@t3tools/contracts/environment";
 import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
@@ -90,6 +92,8 @@ const makeA = (
       links: Context.get(context, PeerLinks.PeerLinks),
       peer: Context.get(context, PeerMcpClient.PeerMcpClient),
       sql: Context.get(context, SqlClient.SqlClient),
+      // bottega: Check that confirmation and secret cleanup survive separate failures.
+      secrets: Context.get(context, ServerSecretStore.ServerSecretStore),
       settings: Context.get(context, ServerSettings.ServerSettingsService),
     })),
   );
@@ -178,11 +182,329 @@ it.effect("links with a pairing code, and the peer holds its agents to the limit
       const other = yield* serveApart(descriptorOf("environment-other", "Other"));
       const relink = yield* b.auth.issuePairingCredential({ access: "auto", purpose: "peer-link" });
       yield* a.links.link({ url: b.url, pairingCode: relink.credential, access: "auto" });
+      // bottega: a failed revoke keeps only the issuer's original session id.
+      const oldSession = (yield* linkedSessions(b))[0]!.sessionId;
       yield* a.sql`UPDATE peer_environment_links SET urls_json = ${JSON.stringify([other.url])}`;
       expect(yield* a.links.unlink(box.environmentId)).toEqual({
         removed: true,
         endedThere: false,
       });
+      expect(yield* a.links.pendingRevocations).toEqual([
+        { environmentId: box.environmentId, sessionId: oldSession },
+      ]);
+      const replacement = yield* b.auth.issuePairingCredential({
+        access: "read-only",
+        purpose: "peer-link",
+      });
+      yield* a.links.link({ url: b.url, pairingCode: replacement.credential, access: "read-only" });
+      expect(yield* linkedSessions(b)).toHaveLength(2);
+      // bottega: A sign-out must retire this grant even while a previous one is pending.
+      const current = (yield* linkedSessions(b)).find((s) => s.sessionId !== oldSession)!.sessionId;
+      yield* a.sql`UPDATE peer_environment_links SET urls_json = ${JSON.stringify([other.url])}`;
+      const signOut = { userId: "owner", version: 1 };
+      expect(
+        yield* a.links.retireForSignOut(signOut, {
+          environmentId: box.environmentId,
+          applied: Effect.void,
+        }),
+      ).toBe(false);
+      expect(Option.isNone(yield* a.links.get(box.environmentId))).toBe(true);
+      expect((yield* a.links.pendingRevocations).map((s) => s.sessionId)).toContain(current);
+      const newer = yield* b.auth.issuePairingCredential({
+        access: "read-only",
+        purpose: "peer-link",
+      });
+      yield* a.links.link({ url: b.url, pairingCode: newer.credential, access: "read-only" });
+      // A new verified route replaces a removed tunnel. The old address stays unavailable.
+      yield* a.sql`CREATE TRIGGER fail_receipt BEFORE DELETE ON bottega_pending_peer_revocations
+        BEGIN SELECT RAISE(ABORT, 'test receipt rollback'); END`;
+      expect(yield* a.links.retireForSignOut(signOut).pipe(Effect.isFailure)).toBe(true);
+      yield* a.sql`DROP TRIGGER fail_receipt`;
+      expect((yield* a.links.pendingRevocations).map((s) => s.sessionId)).toContain(current);
+      const [retired] = yield* a.sql<{
+        secret_name: string;
+      }>`SELECT secret_name FROM bottega_sign_out_delegations WHERE session_id=${current}`;
+      expect(Option.isSome(yield* a.secrets.get(retired!.secret_name))).toBe(true);
+      yield* a.sql`CREATE TRIGGER fail_cleanup BEFORE DELETE ON bottega_sign_out_delegations
+        BEGIN SELECT RAISE(ABORT, 'test cleanup interruption'); END`;
+      expect(yield* a.links.retireForSignOut(signOut).pipe(Effect.isFailure)).toBe(true);
+      yield* a.sql`DROP TRIGGER fail_cleanup`;
+      expect(Option.isNone(yield* a.secrets.get(retired!.secret_name))).toBe(true);
+      expect((yield* a.links.pendingRevocations).map((s) => s.sessionId)).not.toContain(current);
+      expect(yield* a.links.retireForSignOut(signOut)).toBe(true);
+      expect(yield* a.links.retireForSignOut(signOut)).toBe(true);
+      expect((yield* linkedSessions(b)).map((s) => s.sessionId)).not.toContain(current);
+      expect(yield* a.links.pendingRevocations).toEqual([
+        { environmentId: box.environmentId, sessionId: oldSession },
+      ]);
+      const ref = { environmentId: laptop.environmentId, sessionId: oldSession };
+      expect(
+        yield* revokeRetiredPeerSession(b.auth, { ...ref, environmentId: box.environmentId }),
+      ).toBe(false);
+      expect(yield* linkedSessions(b)).toHaveLength(2);
+      expect(yield* revokeRetiredPeerSession(b.auth, ref)).toBe(true);
+      expect(yield* revokeRetiredPeerSession(b.auth, ref)).toBe(true);
+      yield* a.links.confirmRevocation({ environmentId: box.environmentId, sessionId: oldSession });
+      yield* a.links.confirmRevocation({ environmentId: box.environmentId, sessionId: oldSession });
+      expect(yield* a.links.pendingRevocations).toEqual([]);
+      expect(yield* linkedSessions(b)).toHaveLength(1);
+      expect(Option.isSome(yield* a.links.get(box.environmentId))).toBe(true);
+
+      // bottega: simulate a grant issued before the receiver returned a public id.
+      yield* a.sql`UPDATE peer_environment_links SET peer_session_id=NULL,urls_json=${JSON.stringify([other.url])}`;
+      yield* a.sql`DELETE FROM bottega_pending_peer_revocations`;
+      expect((yield* a.links.unlink(box.environmentId)).endedThere).toBe(false);
+      const legacy = (yield* a.links.pendingRevocations)[0];
+      expect(legacy?.environmentId).toBe(box.environmentId);
+      const legacyRef = { environmentId: laptop.environmentId, sessionId: legacy!.sessionId };
+      expect(yield* revokeRetiredPeerSession(b.auth, legacyRef)).toBe(false);
+      const stillActive = yield* linkedSessions(b);
+      expect(stillActive).toHaveLength(1);
+      yield* b.auth.revokeSession(stillActive[0]!.sessionId);
+      expect(yield* revokeRetiredPeerSession(b.auth, legacyRef)).toBe(true);
+      yield* a.links.confirmRevocation(legacy!);
+      expect(yield* a.links.pendingRevocations).toEqual([]);
+    }),
+  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+
+// bottega: A background check must prove the original direction without renewing or issuing a session.
+it.effect("checks a saved grant without using it and stops on explicit revocation", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const b = yield* serveB(box);
+      const a = yield* makeA(laptop);
+      yield* a.links.link({
+        url: b.url,
+        pairingCode: (yield* b.auth.issuePairingCredential()).credential,
+        access: "read-only",
+      });
+      const [original] = yield* linkedSessions(b);
+      yield* TestClock.adjust("2 days");
+      yield* a.sql`UPDATE peer_environment_links SET last_error = 'Temporary failure'`;
+      expect(yield* a.links.list).toMatchObject([
+        { status: "reachable", authorization: "verified", access: "read-only", lastError: null },
+      ]);
+      expect(yield* linkedSessions(b)).toEqual([original]);
+      yield* b.auth.revokeSession(original!.sessionId);
+      expect(yield* a.links.list).toMatchObject([
+        { status: "unreachable", authorization: "revoked" },
+      ]);
+      yield* Ref.set(b.bearers, []);
+      yield* a.links.list;
+      yield* a.links.resolve(box.environmentId).pipe(Effect.flip);
+      expect(yield* Ref.get(b.bearers)).toEqual([]);
+    }),
+  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+
+// bottega: A grant can only be checked by its original sender and at its original level.
+it.effect("refuses a different sender, receiver, access, browser origin or credential", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const b = yield* serveB(box);
+      const a = yield* makeA(laptop);
+      yield* a.links.link({
+        url: b.url,
+        pairingCode: (yield* b.auth.issuePairingCredential()).credential,
+        access: "read-only",
+      });
+      const { token } = yield* a.links.resolve(box.environmentId);
+      const http = yield* HttpClient.HttpClient;
+      const grant = {
+        sourceEnvironmentId: laptop.environmentId,
+        targetEnvironmentId: box.environmentId,
+        access: "read-only",
+      };
+      const check = (changes = {}, headers = {}) =>
+        http
+          .post(`${b.url}/api/peer-link/check`, {
+            headers: { authorization: `Bearer ${token}`, ...headers },
+            body: HttpBody.jsonUnsafe({ ...grant, ...changes }),
+          })
+          .pipe(Effect.map((response) => response.status));
+      expect(yield* check({ sourceEnvironmentId: "different" })).toBe(403);
+      expect(yield* check({ targetEnvironmentId: "different" })).toBe(403);
+      expect(yield* check({ access: "auto" })).toBe(403);
+      expect(yield* check({}, { origin: "https://example.org" })).toBe(403);
+      expect(yield* check({}, { authorization: "Bearer unknown" })).toBe(401);
+      expect(yield* check()).toBe(200);
+    }),
+  ).pipe(Effect.provide(Layer.merge(NodeHttpServer.layerTest, FetchHttpClient.layer))),
+);
+
+// bottega: A route refresh may withdraw the last safe origin, even during a check.
+it.effect("protects a new route set from stale updates and old responses", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const b = yield* serveB(box);
+      const a = yield* makeA(laptop);
+      yield* a.links.link({
+        url: b.url,
+        expectedEnvironmentId: box.environmentId,
+        pairingCode: (yield* b.auth.issuePairingCredential()).credential,
+        access: "auto",
+      });
+      const attempt = yield* a.links.resolve(box.environmentId);
+      const revision = (yield* a.links.list)[0]!.routeRevision!;
+      const refresh = (urls: string[]) =>
+        a.links.updateRoutes({ environmentId: box.environmentId, revision, urls });
+      expect(yield* refresh(["http://192.168.1.2:3773", "http://localhost:3773"])).toBe(true);
+      expect(yield* refresh([b.url])).toBe(false);
+      expect(yield* a.links.isCurrent(attempt)).toBe(false);
+      yield* a.links.recordOutcome(attempt, { status: 401, error: "Stale" });
+      expect(yield* a.links.list).toMatchObject([
+        { urls: [], candidateUrls: [], authorization: "no_route" },
+      ]);
+      const next = (yield* a.links.list)[0]!.routeRevision!;
+      expect(
+        yield* a.links.updateRoutes({
+          environmentId: box.environmentId,
+          revision: next,
+          urls: [b.url],
+        }),
+      ).toBe(true);
+      yield* Ref.set(b.descriptor, {
+        ...box,
+        capabilities: { ...box.capabilities, peerLinkCheck: false },
+      });
+      expect(yield* a.links.list).toMatchObject([
+        { urls: [], candidateUrls: [b.url], authorization: "unsupported" },
+      ]);
+      yield* Ref.set(b.descriptor, box);
+      expect(yield* a.links.list).toMatchObject([
+        { urls: [b.url], candidateUrls: [], authorization: "verified" },
+      ]);
+      const earlier = yield* a.links.resolve(box.environmentId);
+      const later = yield* a.links.resolve(box.environmentId);
+      yield* a.links.recordOutcome(later, { error: "Newer failure" });
+      yield* a.links.recordOutcome(earlier, { error: null });
+      expect(Option.getOrThrow(yield* a.links.get(box.environmentId)).lastError).toBe(
+        "Newer failure",
+      );
+      yield* a.links.recordOutcome(later, { status: 401, error: "Rejected" });
+      expect(yield* a.links.list).toMatchObject([{ authorization: "invalid" }]);
+    }),
+  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+
+// bottega: A retained route may be the one that comes back after a replacement.
+it.live("keeps a previously verified address through a timeout and reauthorization", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const b = yield* serveB(box);
+      const a = yield* makeA(laptop);
+      const sleeping = yield* Ref.make(false);
+      const wake = yield* Deferred.make<void>();
+      const alternate = yield* serveRaw((req) =>
+        Effect.gen(function* () {
+          if (yield* Ref.get(sleeping)) {
+            // Only this origin stalls. The primary must finish its real HTTP exchange.
+            yield* Deferred.await(wake);
+            return HttpServerResponse.empty({ status: 503 });
+          }
+          if (req.url.startsWith("/.well-known/")) return HttpServerResponse.jsonUnsafe(box);
+          return HttpServerResponse.jsonUnsafe({
+            sourceEnvironmentId: laptop.environmentId,
+            targetEnvironmentId: box.environmentId,
+            access: "auto",
+          });
+        }),
+      );
+      yield* Effect.addFinalizer(() => Deferred.succeed(wake, undefined));
+      const authorize = Effect.gen(function* () {
+        return yield* a.links.link({
+          url: b.url,
+          alternateUrls: [alternate],
+          expectedEnvironmentId: box.environmentId,
+          pairingCode: (yield* b.auth.issuePairingCredential()).credential,
+          access: "auto",
+        });
+      });
+      expect((yield* authorize).urls).toContain(alternate);
+      const old = yield* a.links.resolve(box.environmentId);
+      yield* Ref.set(sleeping, true);
+      expect((yield* authorize).urls).toContain(alternate);
+      yield* Ref.set(sleeping, false);
+      yield* Deferred.succeed(wake, undefined);
+      yield* Ref.set(b.asleep, true);
+      yield* a.links.recordOutcome(old, { status: 401, error: "Old grant" });
+      expect((yield* a.links.resolve(box.environmentId)).url).toBe(alternate);
+    }),
+  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+
+// bottega: A responding descriptor is not enough to send a task through a denied grant.
+it.effect("distinguishes a stalled check from a refusal and never resolves denied access", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const b = yield* serveB(box);
+      const a = yield* makeA(laptop);
+      yield* a.links.link({
+        url: b.url,
+        pairingCode: (yield* b.auth.issuePairingCredential()).credential,
+        access: "auto",
+      });
+      const waiting = yield* Deferred.make<void>();
+      const resume = yield* Deferred.make<void>();
+      const url = yield* serveRaw((req) =>
+        req.url.startsWith("/.well-known/")
+          ? Effect.succeed(HttpServerResponse.jsonUnsafe(box))
+          : Deferred.succeed(waiting, undefined).pipe(
+              Effect.andThen(Deferred.await(resume)),
+              Effect.as(HttpServerResponse.empty({ status: 403 })),
+            ),
+      );
+      yield* Effect.addFinalizer(() => Deferred.succeed(resume, undefined));
+      yield* a.sql`UPDATE peer_environment_links SET urls_json = ${JSON.stringify([url])}`;
+      const listing = yield* a.links.list.pipe(Effect.forkScoped);
+      yield* Deferred.await(waiting);
+      yield* TestClock.adjust("3 seconds");
+      expect(yield* Fiber.join(listing)).toMatchObject([{ authorization: "timeout" }]);
+      yield* Deferred.succeed(resume, undefined);
+      expect(yield* a.links.list).toMatchObject([{ authorization: "forbidden", access: "auto" }]);
+      expect(yield* a.links.resolve(box.environmentId).pipe(Effect.flip)).toMatchObject({
+        reason: "disabled",
+      });
+    }),
+  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+
+// bottega: Keep a silent protected address as a candidate until it answers as the chosen peer.
+it.live("recovers the only surviving route without a second pairing", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const b = yield* serveB(box);
+      const a = yield* makeA(laptop);
+      const pending = yield* Deferred.make<void>();
+      const alternate = yield* serveRaw((request) =>
+        Effect.gen(function* () {
+          if (!(yield* Deferred.isDone(pending))) {
+            yield* Deferred.await(pending);
+            return HttpServerResponse.empty({ status: 503 });
+          }
+          if (request.url.startsWith("/.well-known/")) return HttpServerResponse.jsonUnsafe(box);
+          return HttpServerResponse.jsonUnsafe({
+            sourceEnvironmentId: laptop.environmentId,
+            targetEnvironmentId: box.environmentId,
+            access: "auto",
+          });
+        }),
+      );
+      yield* Effect.addFinalizer(() => Deferred.succeed(pending, undefined));
+      const link = yield* a.links.link({
+        url: b.url,
+        alternateUrls: [alternate, "http://192.168.1.2:3773"],
+        expectedEnvironmentId: box.environmentId,
+        pairingCode: (yield* b.auth.issuePairingCredential()).credential,
+        access: "auto",
+      });
+      expect(link.urls).toEqual([b.url]);
+      yield* Deferred.succeed(pending, undefined);
+      yield* Ref.set(b.asleep, true);
+      expect(yield* a.links.list).toMatchObject([
+        { status: "reachable", authorization: "verified", urls: [b.url, alternate] },
+      ]);
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );
@@ -437,9 +759,17 @@ it.effect("lists a peer as reachable at another address while its first one slee
         Effect.flatMap((response) => response.text),
         Effect.provide(FetchHttpClient.layer),
       );
-      // Another address of the same machine that answers.
-      const elsewhere = yield* serveRaw(() =>
-        Effect.succeed(HttpServerResponse.text(described, { contentType: "application/json" })),
+      // bottega: A descriptor alone is not evidence of authorization.
+      const elsewhere = yield* serveRaw((request) =>
+        Effect.succeed(
+          request.url === "/api/peer-link/check"
+            ? HttpServerResponse.jsonUnsafe({
+                sourceEnvironmentId: laptop.environmentId,
+                targetEnvironmentId: box.environmentId,
+                access: "auto",
+              })
+            : HttpServerResponse.text(described, { contentType: "application/json" }),
+        ),
       );
       const a = yield* makeA(laptop);
       const pairing = yield* b.auth.issuePairingCredential();
@@ -464,8 +794,17 @@ it.effect("resolves a link at its answering address without waiting out a sleepi
         Effect.flatMap((response) => response.text),
         Effect.provide(FetchHttpClient.layer),
       );
-      const elsewhere = yield* serveRaw(() =>
-        Effect.succeed(HttpServerResponse.text(described, { contentType: "application/json" })),
+      // bottega: The alternate address must also confirm the original grant.
+      const elsewhere = yield* serveRaw((request) =>
+        Effect.succeed(
+          request.url === "/api/peer-link/check"
+            ? HttpServerResponse.jsonUnsafe({
+                sourceEnvironmentId: laptop.environmentId,
+                targetEnvironmentId: box.environmentId,
+                access: "auto",
+              })
+            : HttpServerResponse.text(described, { contentType: "application/json" }),
+        ),
       );
       const a = yield* makeA(laptop);
       const pairing = yield* b.auth.issuePairingCredential();
@@ -479,7 +818,6 @@ it.effect("resolves a link at its answering address without waiting out a sleepi
       yield* Ref.set(b.asleep, true);
       const first = yield* a.links.resolve(box.environmentId).pipe(Effect.forkScoped);
       yield* Queue.take(b.unanswered);
-      yield* TestClock.adjust(Duration.seconds(3));
       expect((yield* Fiber.join(first)).url).toBe(elsewhere);
 
       // The clock no longer moves: a resolve that probes the sleeping address first never returns.
@@ -688,6 +1026,9 @@ it.effect(
           previousRevoked: false,
         });
         expect(incomplete.lastError).toContain("could not be revoked");
+        // bottega: A successful call or check cannot prove an older session was revoked.
+        yield* probe(a);
+        expect((yield* a.links.list)[0]?.lastError).toBe(incomplete.lastError);
 
         // Concurrent replacements serialize row swaps so both displaced tokens are revoked and
         // only the surviving grant remains active on B.
