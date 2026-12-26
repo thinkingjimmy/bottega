@@ -61,7 +61,7 @@ import { DesktopHostRequestNotice } from "../components/cloud/HostRequests";
 import { ConnectDeviceApprovalCoordinator } from "../components/ConnectDeviceApprovalCoordinator";
 // bottega: A paused computer asks its server to check the plan when the window comes back.
 import { PausedHostPlanCheck } from "../bottega/connect/PausedHostPlanCheck";
-// bottega: Surface background host reconnecting/offline status in the bottom-right unified toast slot.
+// bottega: Show only device-wide connection issues globally.
 import { EnvironmentConnectionToastCoordinator } from "../bottega/toast/EnvironmentConnectionToastCoordinator";
 // bottega: Surface the Apple Silicon Rosetta architecture warning in the bottom-right toast slot.
 import { DesktopArchitectureToastCoordinator } from "../bottega/toast/DesktopArchitectureToastCoordinator";
@@ -272,7 +272,7 @@ function RootRouteBranch() {
       <ConnectDeviceApprovalCoordinator />
       {/* bottega: A paused computer asks the relay now when the app opens on it, so it returns at once. */}
       <PausedHostPlanCheck />
-      {/* bottega: Surface background host reconnecting/offline status when the active thread is on another host or page. */}
+      {/* bottega: Keep individual computers’ recovery messages in context. */}
       <EnvironmentConnectionToastCoordinator />
       {/* bottega: Surface the Apple Silicon Rosetta architecture warning in the bottom-right toast slot. */}
       <DesktopArchitectureToastCoordinator />

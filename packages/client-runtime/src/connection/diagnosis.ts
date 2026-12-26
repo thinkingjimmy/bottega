@@ -544,7 +544,25 @@ export function presentConnectionDiagnosis(
       useDiscovered: true,
     }),
   );
-  add(resolve(msg({ context: "diagnostics field label" })`Error`), failure?.detail);
+  // bottega: Only structured evidence belongs in exportable diagnostics. Never copy raw HTTP errors.
+  if (input.state.recovery) {
+    const counts = new Map<string, number>();
+    for (const result of input.state.recovery.results) {
+      const label = result.kind === "relay" ? T3_CONNECT_NAME : result.kind.toUpperCase();
+      const count = (counts.get(label) ?? 0) + 1;
+      counts.set(label, count);
+      add(
+        count === 1 ? label : `${label} ${count}`,
+        [
+          result.stage,
+          result.cause ?? result.reason ?? result.outcome,
+          DateTime.formatIso(DateTime.makeUnsafe(result.checkedAt)),
+        ].join(" · "),
+      );
+    }
+  } else {
+    add(resolve(msg({ context: "diagnostics field label" })`Error`), failure?.reason);
+  }
   add(resolve(msg("Trace ID")), failure?.traceId);
 
   return {

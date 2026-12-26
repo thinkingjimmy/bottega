@@ -463,7 +463,6 @@
   "03de6915d6392cf4": "Skanuj",
   "03f05e395eb0ecad": "proaktywnie automatycznie otwórz subagenci agenci diff pull request pr prawy panel agent zakończenie",
   "03f150efa96ec728": "Przełącz na Windows",
-  "03f60bfa49fac05f": [["environment"], " jest offline"],
   "03fcf0b6e6f0edd9": ["Przeniesiono na ", ["target"]],
   "0402a1eb52686023": "Turn failed",
   "040f1a995e264cab": "Zmiana rozmiaru viewportu przeglądarki z prawego dolnego rogu",
@@ -670,6 +669,7 @@
   "0611af5c77d01f62": "W tym repozytorium",
   "06159fe223ae0433": "Pomijaj bloki kodu",
   "061db4286660c980": "To urządzenie jest offline",
+  "06207941b1a1dc40": "Chwilowo nie można się połączyć",
   "062584d739230c90": [
     "Agent tego komputera nie może odczytać \\\"",
     ["title"],
@@ -1572,6 +1572,7 @@
   "0d6574bb41b3c877": ["Ten wątek nie znajduje się już na ", ["label"]],
   "0d67a123a8dd869d": "Skopiuj diagnostykę",
   "0d6a19b554e8592c": "Niedostępne z Apple Speech.",
+  "0d6b20a55978aea6": "Nie można teraz autoryzować połączenia. Bottega automatycznie spróbuje ponownie.",
   "0d6c9654b42322bb": "Model docelowego wątku (tylko do odczytu)",
   "0d6cde0671caea11": "Metoda konfiguracji Codex",
   "0d6d366bbbfd7ebe": "Cofanie rozmowy",
@@ -1818,7 +1819,6 @@
   "102c7f0fb471514a": "Pliki są dostępne tylko wtedy, gdy projekt jest otwarty.",
   "10365074973908d6": "Wprowadzanie głosowe nie powiodło się",
   "10380e725279d57a": "Weryfikowanie pobrania",
-  "104218af94c13aa3": [["computer"], " jest offline"],
   "10445104862b4cda": ["W toku (", ["count"], ")"],
   "10457f525c589e02": "Koniec okresu próbnego",
   "1045cbe6ba1ca0f2": "Otwieranie linków jest niedostępne.",
@@ -2296,7 +2296,6 @@
   "15166c1be00d83be": "Niedostępne",
   "1517e82329a0bdd1": ["Usunąć gałąź ", ["branch"], "?"],
   "15191aa0e30645b8": "Ten komputer jest na Twoim koncie Bottega Connect. Użyj go jako trasy zapasowej.",
-  "1519e7e4a83d00bb": "Nie udało się połączyć. Ponowne łączenie...",
   "151bdbc3fd1566aa": "Dodaj środowisko",
   "151f86b6dcd56244": [
     "Nowe sesje agentów mogą otwierać te urządzenia i sterować nimi. agent-device:",
@@ -5866,6 +5865,7 @@
       }
     ]
   ],
+  "359966e8568ba4ec": "Oczekiwanie na autoryzację",
   "3599d3336a5a308f": "Worktree usunięty, ale odświeżenie statusu Gita nie powiodło się",
   "359dba03e38fe003": "Zażądał zmian we wcześniejszych zmianach",
   "35a275b83e5d5e80": "Sprawdzaj kolory aplikacji",
@@ -8242,7 +8242,6 @@
     ["host"],
     ". Pomóż mi zdiagnozować i naprawić poniższy problem ze środowiskiem:"
   ],
-  "488aaa576a96b837": "Połącz ponownie wszystkie",
   "4890b8f8c319142d": "Ponów wszystkie",
   "48a25443db00cfd3": [
     [
@@ -11110,6 +11109,7 @@
     ]
   ],
   "632c589328065f7f": "Nowy wątek w bieżącym projekcie: Shift+klik",
+  "63316ecf40a334d1": "Nie udało się wczytać ekranu logowania do Bottega Connect.",
   "63429e1e5ec5b2ff": "Korzystasz ze zdalnego logowania po raz pierwszy? Włącz logowanie kodem urządzenia w ustawieniach zabezpieczeń ChatGPT.",
   "63465c1f505a3c48": "Próbkowanie co ...",
   "6354a335c8a432c8": "Wł.",
@@ -16125,7 +16125,6 @@
   "8c876bf61f962449": "Pokazuj przewidywaną następną wiadomość w pustym composerze po turze, u dostawców, którzy to obsługują. W przeglądarce i na komputerze wpisuje ją Tab, na telefonie spacja. Każda to dodatkowe zapisane żądanie w ramach Twojego planu. Otwarte wątki mogą wymagać restartu, by uwzględnić zmianę.",
   "8c92f29a2b29adb5": "Niezacommitowane zmiany",
   "8c93ad0dee246874": "Logowanie do ChatGPT w głównym środowisku zostało przerwane. Spróbuj ponownie.",
-  "8c97f8ed631ba03a": ["Ponowne łączenie z ", ["computer"]],
   "8c9cb890056dbc1b": "Przenieś wątek do projektu",
   "8cab6609659bf27c": "Line",
   "8cab6f88570418eb": "Pamięć przeglądarki odrzuciła aktualizację, więc ten wpis może nadal tam być po odświeżeniu.",
@@ -16444,19 +16443,6 @@
     "To połączenie nie ma uprawnień do zmiany ustawień na ",
     ["environment"],
     "."
-  ],
-  "90261666b759e570": [
-    "Ponowne łączenie z ",
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " komputerami"],
-        "many": [["count"], " komputerami"],
-        "one": [["count"], " komputerem"],
-        "other": [["count"], " komputerami"]
-      }
-    ]
   ],
   "9026f76bd6864dd6": [
     ["name"],
@@ -17417,7 +17403,6 @@
   "997dc025bc1296b3": [["duplicates"], " already saved · ", ["available"], " to add"],
   "99858026f977832b": "Sprawdzanie linku parowania i przygotowywanie Twojej sesji.",
   "99890da181660409": "The server restarted before the turn finished.",
-  "998e182139538da3": "Komputer może być uśpiony lub rozłączony.",
   "99910f405516c793": [
     [
       "status",
@@ -17811,11 +17796,6 @@
   "9dcb18a39ba4ef62": "Pliki w tym przystanku",
   "9dcc6e2b130570c0": "Rodzaj",
   "9dcd26f7ea2bd417": "Komputery i projekty",
-  "9dce7518ba5a1429": [
-    "Upewnij się, że ",
-    ["device"],
-    " nie jest uśpiony i Bottega jest otwarte. Połączy się automatycznie, a zapisane rozmowy pozostaną dostępne."
-  ],
   "9dd213c5175c8eca": "Zaznacz wszystkie",
   "9dd3469b2a5a9163": "Powiadomienia z dźwiękiem",
   "9dd53d8800e2c835": "Wersja Intel na Apple Silicon",
@@ -18372,7 +18352,6 @@
   "a225a064cdcfc41a": ["Urządzenie nie zostało jeszcze zatwierdzone na ", ["target"], "."],
   "a230ac50f39731ea": "Sprawdź połączenie i spróbuj ponownie, aby zobaczyć inne komputery i połączyć się z nimi.",
   "a2311e0445c5d648": "Usypiaj wątki do zresetowania ich limitów użycia. Włącz automatyczne wznawianie, aby kontynuować agenta po resecie.",
-  "a231b4d85b19903b": [["device"], " jest offline"],
   "a2351214e370965d": "Bottega uruchomi się ponownie i przywróci backend Windows obok WSL.",
   "a2351e890e06560d": "Plik jest binarny i nie może być wyświetlony jako tekst.",
   "a2387337845d97a8": "Otwieranie w edytorze jest niedostępne.",
@@ -18796,7 +18775,6 @@
   "a64bf8a49e0b84ca": "Pracuje",
   "a64cd4ce499fb678": "Włączone",
   "a64fc1719e73c34e": "Czytaj od tego miejsca",
-  "a6528cf818473317": [["environment"], " ponownie się łączy"],
   "a65ad03dda72be9a": "Wszystkie",
   "a65b3d08581f3b91": [
     [
@@ -19665,7 +19643,6 @@
   "ad1f1aefc728e522": "Różne akcje między checkoutami",
   "ad21c43bec138cbf": ["Nie udało się przenieść wątku na ", ["machine"]],
   "ad224a8bf35504dc": "Wysyła nagranie bezpośrednio do tego modelu",
-  "ad23f0f364e5ddc1": ["Nie udało się połączyć. Ponowne łączenie... Powód: ", ["error"]],
   "ad271893f311ae30": "To archiwum zawiera więcej niż 2048 wpisów.",
   "ad2f325760285323": [
     "Kolor dla \"",
@@ -22475,6 +22452,7 @@
   "c46e85ad555813b3": "Nie znaleziono aktywnych procesów potomnych.",
   "c46f1e1e590be4ff": ["To urządzenie zostało wylogowane na ", ["host"]],
   "c47139011d99f0e2": "Aktualizowanie",
+  "c473070923d8f3ff": "Aktualizowanie postępu",
   "c4753af3e09f2b90": "Zarządzanie Relay",
   "c47dc3908b63dd1e": "Zawijaj do dwóch linii",
   "c48010c7d9c100a0": [
@@ -24232,6 +24210,7 @@
   ],
   "d311efa3f66c37c2": "Nie udało się zapisać skrótu klawiszowego",
   "d3170aa2bb08efbd": "Zapisz go, aby otworzyć w aplikacji obsługującej ten format.",
+  "d3173e748a0c9005": "Bottega automatycznie spróbuje ponownie. Zapisane rozmowy pozostaną dostępne.",
   "d31a081b889a9bd7": "Podział użycia",
   "d320d477d701b9aa": "Connect to this environment through Bottega Connect before pairing directly.",
   "d3262164682ff1f5": ["Edytuj ", ["server"]],
@@ -25192,6 +25171,7 @@
   "db1aad04e33f0b2c": ["„", ["label"], "” ma już jasną paletę. Wybierz inną nazwę."],
   "db1c267a8ced14b6": ["wycofane przez ", ["by"]],
   "db1e3734340dd332": "Nie udało się zapisać uprawnienia routingu pull requestów",
+  "db24f962542267dd": "Do końca aktualizacji wyświetlane są zapisane rozmowy.",
   "db284bdce8444503": "Zwiń diff",
   "db2ab9179ba7afa9": "Nie udało się zatrzymać serwera",
   "db2ceba8607de735": "Nie udało się odtworzyć narracji.",
@@ -26170,7 +26150,6 @@
   "e419a0d544b3220c": "Nie udało się rozpocząć aktualizacji",
   "e41c3578557b5093": "Scalona",
   "e41eecc03b8321a5": "Ask me before a new device connects",
-  "e420978dcac373c2": "Przywracanie w tle.",
   "e4213495c52a2956": "Nie udało się przerwać bieżącej tury.",
   "e42d269c5e4530d6": "Nie można uruchomić polecenia",
   "e42e889143674d42": ["Do ", ["branch"], " · ", ["sha"]],
@@ -27334,18 +27313,6 @@
   "ee07cdc25d1562d0": "Zaktualizuj Codex",
   "ee09132fd00f7052": "w toku",
   "ee0fa654072fd5eb": "Wersja robocza odrzuciła ten załącznik (duplikat lub osiągnięto limit załączników).",
-  "ee1c72d73048511b": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " komputery są offline"],
-        "many": [["count"], " komputerów jest offline"],
-        "one": [["count"], " komputer jest offline"],
-        "other": [["count"], " komputerów jest offline"]
-      }
-    ]
-  ],
   "ee21fef822c4f18b": "Nazwa wyświetlana",
   "ee22957b5fbb641a": "To połączenie nie może przeszukiwać plików hosta.",
   "ee29435a561b86a5": "Nie zaplanowano",
@@ -27966,6 +27933,7 @@
   "f3e9c66e6a93e92d": "Marka i treść",
   "f3eaa973466fdb02": ["Otwórz ", ["app"]],
   "f3f28e2408689268": "niestandardowy",
+  "f4076b8f73cc4be1": ["Nie można połączyć się z ", ["environment"]],
   "f41625bd9dbab266": "Oznaczono jako gotowy do przeglądu",
   "f41af21b5b55a17f": [
     ["plan"],
@@ -28153,6 +28121,7 @@
       }
     ]
   ],
+  "f610cdabdbe8c5bd": "Brak dozwolonych połączeń w tej sieci",
   "f611fca39aa67e8f": [
     [
       "count",
@@ -29089,6 +29058,7 @@
   ],
   "fe8d46b8e21ab7bc": "Przestrzeń",
   "fe90c100b4a1d517": "Przechowuj żądania webhooków do 24 godzin, gdy to środowisko jest offline, a następnie je dostarczaj. Wyłączone: Bottega Connect tylko przekazuje żądania i nic nie przechowuje.",
+  "fe966ae4414a9f63": ["Ponowne łączenie z ", ["environment"], "…"],
   "fe999572b8ed6fe7": "This sketch is too large to attach.",
   "feb51d2aa0bc4416": "Nowy projekt",
   "feb5e9101eaf532a": "Pierwotny wątek zarchiwizowany",

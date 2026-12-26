@@ -85,7 +85,8 @@ export function isWokenByOnlineCheck(
 ): boolean {
   const failure = state?.lastFailure;
   if (failure?.failureCause === "device_signed_out") return false;
-  if (state?.phase === "backoff") return true;
+  // Discovery cannot approve a device. Its health check must not restart the approval cadence.
+  if (state?.phase === "backoff") return failure?.reason !== "approval-pending";
   if (state?.phase !== "blocked") return false;
   return failure?.failureCause === "tunnel_not_enabled"
     ? endpointProviderKind === "cloudflare_tunnel"

@@ -152,7 +152,7 @@ describe("deriveWorkspaceConnectionBanner", () => {
       ),
     ).toEqual({
       kind: "offline",
-      title: "You are offline",
+      title: "This device is offline",
       description: "Showing cached threads until you reconnect.",
     });
   });
@@ -239,6 +239,43 @@ describe("deriveWorkspaceSyncBanner", () => {
             environmentId: ENV_MINI,
             connectionState: "reconnecting",
             connectionError: "Host offline",
+          }),
+        ],
+        syncingEnvironmentIds: new Set([ENV_MINI]),
+      }),
+    ).toBeNull();
+  });
+
+  it("starts the sync banner only after the host answers and never while waiting for authorization", () => {
+    const details = {
+      state: workspaceState(),
+      syncingEnvironmentIds: new Set([ENV_MINI]),
+    };
+    expect(
+      deriveWorkspaceSyncBanner({
+        ...details,
+        environments: [environment({ environmentId: ENV_MINI, connectionState: "reconnecting" })],
+        availabilityById: new Map([[ENV_MINI, "syncing"]]),
+      })?.kind,
+    ).toBe("syncing");
+    expect(
+      deriveWorkspaceSyncBanner({
+        ...details,
+        environments: [environment({ environmentId: ENV_MINI, connectionState: "connecting" })],
+        availabilityById: new Map([[ENV_MINI, "authorization"]]),
+      }),
+    ).toBeNull();
+  });
+
+  it("never describes a disconnected session as already syncing", () => {
+    expect(
+      deriveWorkspaceSyncBanner({
+        state: workspaceState(),
+        environments: [
+          environment({
+            environmentId: ENV_MINI,
+            connectionState: "reconnecting",
+            connectionError: null,
           }),
         ],
         syncingEnvironmentIds: new Set([ENV_MINI]),

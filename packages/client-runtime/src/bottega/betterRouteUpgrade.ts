@@ -39,6 +39,9 @@ export interface BetterRouteUpgradeSession {
 export const makeBetterRouteUpgradeSession = Effect.fn("bottega.betterRouteUpgrade.makeSession")(
   function* <A, E>(input: {
     readonly activeRouteId: string;
+    readonly checkReplacement: () => NonNullable<
+      ConnectionDriver.ConnectionConnectOptions["checkReplacement"]
+    >;
     readonly getEntry: () => Effect.Effect<ConnectionCatalogEntry>;
     readonly getReplacement: () => UpgradeFiber<A, E> | undefined;
     readonly adoptUpgrade: (routeId: string, fiber: UpgradeFiber<A, E>) => Effect.Effect<void>;
@@ -167,7 +170,7 @@ export const makeBetterRouteUpgradeSession = Effect.fn("bottega.betterRouteUpgra
             entry,
             (progress) =>
               progress.stage === "synchronizing" ? Ref.set(synchronized, true) : Effect.void,
-            { onlyRouteId: targetRouteId },
+            { onlyRouteId: targetRouteId, checkReplacement: input.checkReplacement() },
           )
           .pipe(Effect.forkChild);
         const firstPhase = yield* Fiber.join(dialFiber).pipe(

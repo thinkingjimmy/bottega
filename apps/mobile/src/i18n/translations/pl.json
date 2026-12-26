@@ -378,6 +378,7 @@
   "060d025da8aa6031": "Przygotowywanie logowania…",
   "06159fe223ae0433": "Pomijaj bloki kodu",
   "061db4286660c980": "To urządzenie jest offline",
+  "06207941b1a1dc40": "Chwilowo nie można się połączyć",
   "0625920ba828a476": "Wczytaj więcej odpowiedzi",
   "06377b5d61f6e8ce": "Aplikacja desktopowa",
   "063f85ef14d8b7e6": "Podgląd szkicu",
@@ -802,13 +803,9 @@
   "0d3c18666db35887": ["Działania dla grupy ", ["name"]],
   "0d56a11efaf66ce6": ["Nie udało się sklonować ", ["name"]],
   "0d58d7191072afa1": "Wybierz wątek",
-  "0d5c0f55dd5db4fc": [
-    "Nie można teraz połączyć się z ",
-    ["computer"],
-    ". Upewnij się, że nie jest uśpiony i Bottega jest otwarte. Połączy się automatycznie, a zapisane rozmowy pozostaną dostępne."
-  ],
   "0d638292306b307d": "Zainstalowano.",
   "0d6574bb41b3c877": ["Ten wątek nie jest już na ", ["label"]],
+  "0d6b20a55978aea6": "Nie można teraz autoryzować połączenia. Bottega automatycznie spróbuje ponownie.",
   "0d98ad687ea383e8": [
     [
       "count",
@@ -1210,7 +1207,6 @@
   "150f968e128f81fd": "Dodaj commity bez commita scalenia.",
   "15166c1be00d83be": "Niedostępny",
   "1517292c613e1db1": "Ostatnie 90 dni",
-  "1519e7e4a83d00bb": "Nie udało się połączyć. Łączenie ponownie...",
   "151bdbc3fd1566aa": "Dodaj środowisko",
   "15261d0bfcaedaa1": ["Obudź ", ["title"], " teraz"],
   "15368ca423bc9cd5": "wyloguj się",
@@ -3361,6 +3357,7 @@
       }
     ]
   ],
+  "359966e8568ba4ec": "Oczekiwanie na autoryzację",
   "359a378d204fef31": "Deweloperskie",
   "35a2947ad2c83f4d": "Odczyt istniejących danych wyjściowych terminali i ich statusu.",
   "35acdd5b785b9f56": "Nagłówki",
@@ -11609,7 +11606,6 @@
     ["target"],
     "."
   ],
-  "ad23f0f364e5ddc1": ["Nie udało się połączyć. Łączenie ponownie... Powód: ", ["error"]],
   "ad271893f311ae30": "To archiwum zawiera więcej niż 2048 wpisów.",
   "ad2f325760285323": [
     "Kolor dla \"",
@@ -13170,6 +13166,7 @@
     ]
   ],
   "c46f1e1e590be4ff": ["To urządzenie zostało wylogowane na ", ["host"]],
+  "c473070923d8f3ff": "Aktualizowanie postępu",
   "c4753af3e09f2b90": "Zarządzanie relay",
   "c47a7c5b9dbf582f": "Załącznika nie udało się wysłać.",
   "c48010c7d9c100a0": [
@@ -14134,6 +14131,7 @@
       }
     ]
   ],
+  "d3173e748a0c9005": "Bottega automatycznie spróbuje ponownie. Zapisane rozmowy pozostaną dostępne.",
   "d320d477d701b9aa": "Connect to this environment through Bottega Connect before pairing directly.",
   "d3262164682ff1f5": ["Edytuj ", ["server"]],
   "d3284a7eb4a66f1b": "Zaktualizuj tego dostawcę na maszynie środowiska.",
@@ -14742,6 +14740,7 @@
   "db1c267a8ced14b6": ["wycofane przez ", ["by"]],
   "db1e3734340dd332": "Nie udało się zapisać uprawnienia routingu pull requestów",
   "db241d2806290873": "Dla maszyn w Twojej sieci lokalnej lub tailnecie. Maszyna zachowuje własne dane uwierzytelniające dostawcy.",
+  "db24f962542267dd": "Do końca aktualizacji wyświetlane są zapisane rozmowy.",
   "db2eeccf47a34fa3": "Zatrzymać agenta?",
   "db30c2a1ad04dfa0": "Wiadomości gości czekają",
   "db330a304b3c7a17": "Nie połączono",
@@ -16606,6 +16605,7 @@
   "f5fc4bc69775b43d": "Połączone środowisko nie zgłosiło żadnych projektów.",
   "f6073c3a3b8a7b7a": "Jeden wątek, świeża sesja",
   "f60ebe9531017bac": "W Ustawieniach",
+  "f610cdabdbe8c5bd": "Brak dozwolonych połączeń w tej sieci",
   "f6251d539d81d4bb": ["jest w konflikcie z ", ["branch"]],
   "f633934087f0e639": "Przypięte",
   "f63b3f39ee494c80": "Brak pasujących etykiet",

@@ -313,6 +313,8 @@ export interface RpcSession {
   readonly subscribeServerConfig: (
     input?: ServerConfigSubscriptionInput,
   ) => ServerConfigSubscription;
+  // bottega: Starting a socket does not mean the other end has answered.
+  readonly awaitOpen?: Effect.Effect<void, ConnectionAttemptError>;
   readonly ready: Effect.Effect<void, ConnectionAttemptError>;
   readonly probe: Effect.Effect<void, ConnectionAttemptError>;
   /** Frames received so far: proof the socket is alive that needs no reply. */
@@ -1134,6 +1136,8 @@ export const make = Effect.fn("RpcSessionFactory.make")(function* (
       client: protocolClient,
       initialConfig,
       subscribeServerConfig,
+      // bottega: A failed upgrade must never appear as synchronization.
+      awaitOpen: Deferred.await(connected).pipe(Effect.raceFirst(initialConfig), Effect.asVoid),
       ready: initialConfig.pipe(Effect.asVoid),
       probe,
       inboundFrames: Effect.sync(() => inboundFrames),

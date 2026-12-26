@@ -367,6 +367,7 @@
   "060d025da8aa6031": "Anmeldung wird vorbereitet…",
   "06159fe223ae0433": "Codeblöcke überspringen",
   "061db4286660c980": "Dieses Gerät ist offline",
+  "06207941b1a1dc40": "Vorübergehend nicht erreichbar",
   "0625920ba828a476": "Weitere Antworten laden",
   "06377b5d61f6e8ce": "Desktop",
   "063f85ef14d8b7e6": "Entwurf ansehen",
@@ -796,12 +797,9 @@
   "0d3c18666db35887": ["Gruppenaktionen für ", ["name"]],
   "0d56a11efaf66ce6": [["name"], " konnte nicht geklont werden"],
   "0d58d7191072afa1": "Thread auswählen",
-  "0d5c0f55dd5db4fc": [
-    ["computer"],
-    " ist derzeit nicht erreichbar. Stelle sicher, dass er aktiv und Bottega geöffnet ist. Die Verbindung wird automatisch wiederhergestellt; zwischengespeicherte Chats bleiben verfügbar."
-  ],
   "0d638292306b307d": "Installiert.",
   "0d6574bb41b3c877": ["Dieser Thread ist nicht mehr auf ", ["label"]],
+  "0d6b20a55978aea6": "Die Verbindung kann derzeit nicht autorisiert werden. Bottega versucht es automatisch erneut.",
   "0d98ad687ea383e8": [
     [
       "count",
@@ -1192,7 +1190,6 @@
   "150f968e128f81fd": "Die Commits ohne Merge-Commit hinzufügen.",
   "15166c1be00d83be": "Nicht verfügbar",
   "1517292c613e1db1": "Letzte 90 Tage",
-  "1519e7e4a83d00bb": "Verbindung fehlgeschlagen. Verbinde neu...",
   "151bdbc3fd1566aa": "Umgebung hinzufügen",
   "15261d0bfcaedaa1": [["title"], " jetzt aufwecken"],
   "15368ca423bc9cd5": "abmelden",
@@ -3240,6 +3237,7 @@
       }
     ]
   ],
+  "359966e8568ba4ec": "Warten auf Autorisierung",
   "359a378d204fef31": "Entwicklung",
   "35a2947ad2c83f4d": "Ausgabe und Status vorhandener Terminals lesen.",
   "35acdd5b785b9f56": "Header",
@@ -10912,7 +10910,6 @@
     ["target"],
     " verschoben."
   ],
-  "ad23f0f364e5ddc1": ["Verbindung fehlgeschlagen. Verbinde neu... Grund: ", ["error"]],
   "ad271893f311ae30": "Dieses Archiv enthält mehr als 2.048 Einträge.",
   "ad2f325760285323": [
     "Die Farbe für „",
@@ -12350,6 +12347,7 @@
     ]
   ],
   "c46f1e1e590be4ff": ["Dieses Gerät wurde auf ", ["host"], " abgemeldet"],
+  "c473070923d8f3ff": "Fortschritt wird aktualisiert",
   "c4753af3e09f2b90": "Relay verwalten",
   "c47a7c5b9dbf582f": "Ein Anhang konnte nicht hochgeladen werden.",
   "c48010c7d9c100a0": [
@@ -13258,6 +13256,7 @@
       }
     ]
   ],
+  "d3173e748a0c9005": "Bottega versucht es automatisch erneut. Gespeicherte Chats bleiben verfügbar.",
   "d320d477d701b9aa": "Verbinde dich über Bottega Connect mit dieser Umgebung, bevor du direkt koppelst.",
   "d3262164682ff1f5": [["server"], " bearbeiten"],
   "d3284a7eb4a66f1b": "Aktualisiere diesen Anbieter auf dem Rechner der Umgebung.",
@@ -13836,6 +13835,7 @@
   "db1c267a8ced14b6": ["zurückgezogen von ", ["by"]],
   "db1e3734340dd332": "Berechtigung für Pull-Request-Routing konnte nicht gespeichert werden",
   "db241d2806290873": "Für Rechner in deinem lokalen Netzwerk oder Tailnet. Der Rechner behält seine eigenen Anbieter-Anmeldedaten.",
+  "db24f962542267dd": "Bis zum Ende der Aktualisierung werden zwischengespeicherte Chats angezeigt.",
   "db2eeccf47a34fa3": "Agent stoppen?",
   "db30c2a1ad04dfa0": "Gastnachrichten warten",
   "db330a304b3c7a17": "Nicht verbunden",
@@ -15554,6 +15554,7 @@
   "f5fc4bc69775b43d": "Die verbundene Umgebung hat keine Projekte gemeldet.",
   "f6073c3a3b8a7b7a": "Ein Thread, neue Sitzung",
   "f60ebe9531017bac": "In den Einstellungen",
+  "f610cdabdbe8c5bd": "In diesem Netzwerk ist keine Verbindung erlaubt",
   "f6251d539d81d4bb": ["Konflikte mit ", ["branch"]],
   "f633934087f0e639": "Angeheftet",
   "f63b3f39ee494c80": "Keine passenden Labels",

@@ -52,6 +52,8 @@ export function environmentMismatchError(input: {
 }): ConnectionBlockedError {
   return new ConnectionBlockedError({
     reason: "configuration",
+    // bottega: Never count a response from another computer as a silent route.
+    failureCause: "target_mismatch",
     ...translatableDetail(
       msg`This address now runs a different Bottega install (${{ actual: input.actual }}, not ${{ expected: input.expected }}). Remove this connection and add it again.`,
     ),

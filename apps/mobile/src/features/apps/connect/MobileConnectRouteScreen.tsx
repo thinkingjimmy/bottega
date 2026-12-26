@@ -15,6 +15,7 @@ import { connectRevocations, signOutAccount } from "./connectRevocations";
 import {
   RelayConnectionRegistration,
   RelayConnectionTarget,
+  connectionRecoveryText,
 } from "@t3tools/client-runtime/connection";
 import { managedUpdatesDenial } from "@t3tools/client-runtime/contract-labels";
 import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
@@ -626,6 +627,7 @@ function MobileComputerTreeCard({
   readonly isDark: boolean;
   readonly onSelect: (computer: MobileConnectComputer) => void;
 }) {
+  const messages = useMessages();
   const gt = useGT();
   const selfDevice = currentDevicePillInfo(gt);
   const [treeHeight, setTreeHeight] = useState(0);
@@ -745,12 +747,19 @@ function MobileComputerTreeCard({
           {computers.map((computer) => {
             const isSelected = selectedId === computer.environmentId;
             const isConnecting =
-              computer.status === "connecting" || computer.status === "reconnecting";
+              computer.status === "connecting" ||
+              computer.status === "reconnecting" ||
+              computer.status === "authorization" ||
+              computer.status === "syncing";
             const isPaused = computer.status === "remoteControlPaused";
             // A pause is the answer about the computer; an earlier refusal adds nothing to it.
             const isRefused = computer.connectRefusal != null && !isPaused;
             const statusText =
-              computer.status === "online"
+              connectionRecoveryText(
+                computer.environment?.connection.lastKnown ?? computer.environment?.connection,
+                messages,
+              ) ??
+              (computer.status === "online"
                 ? gt`Online · Ready`
                 : computer.status === "reconnecting"
                   ? gt`Reconnecting…`
@@ -766,7 +775,7 @@ function MobileComputerTreeCard({
                             ? gt`Sign in again`
                             : computer.connectRefusal === "disconnected"
                               ? gt`Disconnected on computer`
-                              : gt`Offline`;
+                              : gt`Offline`);
             return (
               <Pressable
                 key={computer.environmentId}

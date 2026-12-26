@@ -106,6 +106,8 @@ export const ConnectionFailureCause = Schema.Literals([
   // bottega: The relay gives no credential to connect while the account's plan has ended.
   "remote_control_paused",
   "sign_in_missing",
+  // bottega: The saved address now answers for another environment.
+  "target_mismatch",
 ]);
 export type ConnectionFailureCause = typeof ConnectionFailureCause.Type;
 

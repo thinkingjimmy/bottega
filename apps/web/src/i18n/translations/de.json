@@ -428,7 +428,6 @@
   "03de6915d6392cf4": "Scannen",
   "03f05e395eb0ecad": "proaktiv automatisch öffnen subagenten agenten diff pull request pr rechter bereich agent abschluss",
   "03f150efa96ec728": "Zu Windows wechseln",
-  "03f60bfa49fac05f": [["environment"], " ist offline"],
   "03fcf0b6e6f0edd9": ["Verschoben nach ", ["target"]],
   "0402a1eb52686023": "Durchlauf fehlgeschlagen",
   "040f1a995e264cab": "Browser-Viewport an der unteren rechten Ecke skalieren",
@@ -630,6 +629,7 @@
   "0611af5c77d01f62": "In diesem Repository",
   "06159fe223ae0433": "Codeblöcke überspringen",
   "061db4286660c980": "Dieses Gerät ist offline",
+  "06207941b1a1dc40": "Vorübergehend nicht erreichbar",
   "062584d739230c90": [
     "Der Agent dieses Rechners kann „",
     ["title"],
@@ -1480,6 +1480,7 @@
   "0d6574bb41b3c877": ["Dieser Thread ist nicht mehr auf ", ["label"]],
   "0d67a123a8dd869d": "Diagnosedaten kopieren",
   "0d6a19b554e8592c": "Mit Apple Speech nicht verfügbar.",
+  "0d6b20a55978aea6": "Die Verbindung kann derzeit nicht autorisiert werden. Bottega versucht es automatisch erneut.",
   "0d6c9654b42322bb": "Modell des Ziel-Threads (schreibgeschützt)",
   "0d6cde0671caea11": "Codex-Einrichtungsmethode",
   "0d6d366bbbfd7ebe": "Unterhaltung wird zurückgespult",
@@ -1715,7 +1716,6 @@
   "102c7f0fb471514a": "Dateien sind nur verfügbar, wenn ein Projekt geöffnet ist.",
   "10365074973908d6": "Spracheingabe fehlgeschlagen",
   "10380e725279d57a": "Download wird überprüft",
-  "104218af94c13aa3": [["computer"], " ist offline"],
   "10445104862b4cda": ["Arbeitet (", ["count"], ")"],
   "10457f525c589e02": "Testphase beendet",
   "1045cbe6ba1ca0f2": "Links können nicht geöffnet werden.",
@@ -2173,7 +2173,6 @@
   "15166c1be00d83be": "Nicht verfügbar",
   "1517e82329a0bdd1": ["Branch ", ["branch"], " löschen?"],
   "15191aa0e30645b8": "Dieser Rechner ist in deinem Bottega-Connect-Konto. Verwende ihn als Ausweichroute.",
-  "1519e7e4a83d00bb": "Verbindung fehlgeschlagen. Verbinde neu...",
   "151bdbc3fd1566aa": "Umgebung hinzufügen",
   "151f86b6dcd56244": [
     "Neue Agentensitzungen können diese Geräte öffnen und steuern. agent-device:",
@@ -5581,6 +5580,7 @@
       }
     ]
   ],
+  "359966e8568ba4ec": "Warten auf Autorisierung",
   "3599d3336a5a308f": "Worktree gelöscht, aber der Git-Status konnte nicht aktualisiert werden",
   "359dba03e38fe003": "Änderungen an früherem Stand angefordert",
   "35a275b83e5d5e80": "App-Farben untersuchen",
@@ -7828,7 +7828,6 @@
     ["host"],
     " gemeldet. Hilf mir, das folgende Umgebungsproblem zu diagnostizieren und zu beheben:"
   ],
-  "488aaa576a96b837": "Alle neu verbinden",
   "4890b8f8c319142d": "Alle wiederholen",
   "48a25443db00cfd3": [
     [
@@ -10549,6 +10548,7 @@
     ]
   ],
   "632c589328065f7f": "Neuer Thread im aktuellen Projekt: Shift+Klick",
+  "63316ecf40a334d1": "Die Anmeldung bei Bottega Connect konnte nicht geladen werden.",
   "63429e1e5ec5b2ff": "Erste Remote-Anmeldung? Aktiviere die Gerätecode-Anmeldung in den ChatGPT-Sicherheitseinstellungen.",
   "63465c1f505a3c48": "Messung alle ...",
   "6354a335c8a432c8": "An",
@@ -15258,7 +15258,6 @@
   "8c876bf61f962449": "Nach einer Runde eine vorhergesagte nächste Nachricht im leeren Eingabefeld anzeigen, sofern der Anbieter das unterstützt. Im Web und auf dem Desktop übernimmt Tab sie, auf Mobilgeräten die Leertaste. Jede ist eine zusätzliche gecachte Anfrage in deinem Tarif. Offene Threads übernehmen eine Änderung eventuell erst nach einem Neustart.",
   "8c92f29a2b29adb5": "Nicht committete Änderungen",
   "8c93ad0dee246874": "Die ChatGPT-Anmeldung in der primären Umgebung wurde unterbrochen. Versuche es erneut.",
-  "8c97f8ed631ba03a": [["computer"], " wird neu verbunden"],
   "8c9cb890056dbc1b": "Thread in ein Projekt verschieben",
   "8cab6609659bf27c": "Linie",
   "8cab6f88570418eb": "Der Browserspeicher hat die Aktualisierung abgelehnt, daher könnte dieser Eintrag nach dem Neuladen noch da sein.",
@@ -15577,18 +15576,6 @@
     "Dieser Verbindung fehlt die Berechtigung, Einstellungen auf ",
     ["environment"],
     " zu ändern."
-  ],
-  "90261666b759e570": [
-    "Verbindung zu ",
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " Computer"],
-        "other": [["count"], " Computern"]
-      }
-    ],
-    " wird wiederhergestellt"
   ],
   "9026f76bd6864dd6": [
     ["name"],
@@ -16498,7 +16485,6 @@
   "997dc025bc1296b3": [["duplicates"], " bereits gespeichert · ", ["available"], " zum Hinzufügen"],
   "99858026f977832b": "Der Kopplungslink wird geprüft und deine Sitzung vorbereitet.",
   "99890da181660409": "Der Server wurde vor Abschluss dieses Durchlaufs neu gestartet.",
-  "998e182139538da3": "Der Computer befindet sich möglicherweise im Ruhezustand oder ist getrennt.",
   "99910f405516c793": [
     [
       "status",
@@ -16880,11 +16866,6 @@
   "9dcb18a39ba4ef62": "Dateien in diesem Halt",
   "9dcc6e2b130570c0": "Art",
   "9dcd26f7ea2bd417": "Rechner & Projekte",
-  "9dce7518ba5a1429": [
-    "Stelle sicher, dass ",
-    ["device"],
-    " aktiv und Bottega geöffnet ist. Die Verbindung wird automatisch wiederhergestellt; zwischengespeicherte Chats bleiben verfügbar."
-  ],
   "9dd213c5175c8eca": "Alles auswählen",
   "9dd3469b2a5a9163": "Benachrichtigungen mit Ton",
   "9dd53d8800e2c835": "Intel-Build auf Apple Silicon",
@@ -17385,7 +17366,6 @@
   "a225a064cdcfc41a": [["target"], " hat dieses Gerät noch nicht genehmigt."],
   "a230ac50f39731ea": "Prüfe deine Verbindung und versuche es erneut, um deine anderen Computer zu sehen und zu verbinden.",
   "a2311e0445c5d648": "Threads zurückstellen, bis ihre Nutzungslimits zurückgesetzt werden. Aktiviere automatisches Fortsetzen, damit der Agent nach dem Zurücksetzen weiterarbeitet.",
-  "a231b4d85b19903b": [["device"], " ist offline"],
   "a2351214e370965d": "Bottega startet neu und bringt das Windows-Backend neben WSL wieder hoch.",
   "a2351e890e06560d": "Die Datei ist binär und kann nicht als Text angezeigt werden.",
   "a2387337845d97a8": "Editor kann nicht geöffnet werden.",
@@ -17798,7 +17778,6 @@
   "a64bf8a49e0b84ca": "Arbeitet",
   "a64cd4ce499fb678": "Aktiviert",
   "a64fc1719e73c34e": "Ab hier vorlesen",
-  "a6528cf818473317": [["environment"], " verbindet sich neu"],
   "a65ad03dda72be9a": "Alle",
   "a65b3d08581f3b91": [
     [
@@ -18615,7 +18594,6 @@
   "ad1f1aefc728e522": "Unterschiedliche Aktionen in den Checkouts",
   "ad21c43bec138cbf": ["Der Thread konnte nicht nach ", ["machine"], " verschoben werden"],
   "ad224a8bf35504dc": "Sendet deine Aufnahme direkt an dieses Modell",
-  "ad23f0f364e5ddc1": ["Verbindung fehlgeschlagen. Verbinde neu... Grund: ", ["error"]],
   "ad271893f311ae30": "Dieses Archiv enthält mehr als 2.048 Einträge.",
   "ad2f325760285323": [
     "Die Farbe für „",
@@ -21170,6 +21148,7 @@
   "c46e85ad555813b3": "Keine laufenden Unterprozesse gefunden.",
   "c46f1e1e590be4ff": ["Dieses Gerät wurde auf ", ["host"], " abgemeldet"],
   "c47139011d99f0e2": "Wird aktualisiert",
+  "c473070923d8f3ff": "Fortschritt wird aktualisiert",
   "c4753af3e09f2b90": "Relay verwalten",
   "c47dc3908b63dd1e": "Auf zwei Zeilen umbrechen",
   "c48010c7d9c100a0": [
@@ -22770,6 +22749,7 @@
   ],
   "d311efa3f66c37c2": "Tastenkürzel konnte nicht gespeichert werden",
   "d3170aa2bb08efbd": "Speichere sie, um sie in einer App zu öffnen, die dieses Dateiformat unterstützt.",
+  "d3173e748a0c9005": "Bottega versucht es automatisch erneut. Gespeicherte Chats bleiben verfügbar.",
   "d31a081b889a9bd7": "Nutzungsaufschlüsselung",
   "d320d477d701b9aa": "Verbinde dich über Bottega Connect mit dieser Umgebung, bevor du direkt koppelst.",
   "d3262164682ff1f5": [["server"], " bearbeiten"],
@@ -23716,6 +23696,7 @@
   ],
   "db1c267a8ced14b6": ["zurückgezogen von ", ["by"]],
   "db1e3734340dd332": "Berechtigung für Pull-Request-Routing konnte nicht gespeichert werden",
+  "db24f962542267dd": "Bis zum Ende der Aktualisierung werden zwischengespeicherte Chats angezeigt.",
   "db284bdce8444503": "Diff einklappen",
   "db2ab9179ba7afa9": "Server konnte nicht gestoppt werden",
   "db2ceba8607de735": "Die Vertonung konnte nicht abgespielt werden.",
@@ -24641,7 +24622,6 @@
   "e419a0d544b3220c": "Das Update konnte nicht gestartet werden",
   "e41c3578557b5093": "Zusammengefasst",
   "e41eecc03b8321a5": "Ask me before a new device connects",
-  "e420978dcac373c2": "Wird im Hintergrund wiederhergestellt.",
   "e4213495c52a2956": "Die aktuelle Runde konnte nicht unterbrochen werden.",
   "e42d269c5e4530d6": "Befehl kann nicht ausgeführt werden",
   "e42e889143674d42": ["In ", ["branch"], " · ", ["sha"]],
@@ -25735,16 +25715,6 @@
   "ee07cdc25d1562d0": "Codex aktualisieren",
   "ee09132fd00f7052": "läuft",
   "ee0fa654072fd5eb": "Der Entwurf hat diesen Anhang abgelehnt (Duplikat oder Limit für Anhänge erreicht).",
-  "ee1c72d73048511b": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " Computer ist offline"],
-        "other": [["count"], " Computer sind offline"]
-      }
-    ]
-  ],
   "ee21fef822c4f18b": "Anzeigename",
   "ee22957b5fbb641a": "Diese Verbindung kann keine Host-Dateien durchsuchen.",
   "ee29435a561b86a5": "Nicht geplant",
@@ -26346,6 +26316,7 @@
   "f3e9c66e6a93e92d": "Marke & Inhalt",
   "f3eaa973466fdb02": [["app"], " öffnen"],
   "f3f28e2408689268": "benutzerdefiniert",
+  "f4076b8f73cc4be1": ["Keine Verbindung zu ", ["environment"], " möglich"],
   "f41625bd9dbab266": "Als bereit für Review markiert",
   "f41af21b5b55a17f": [
     ["plan"],
@@ -26523,6 +26494,7 @@
       }
     ]
   ],
+  "f610cdabdbe8c5bd": "In diesem Netzwerk ist keine Verbindung erlaubt",
   "f611fca39aa67e8f": [
     [
       "count",
@@ -27408,6 +27380,7 @@
   ],
   "fe8d46b8e21ab7bc": "Space",
   "fe90c100b4a1d517": "Webhook-Anfragen bis zu 24 Stunden zurückhalten, solange diese Umgebung offline ist, und sie dann zustellen. Aus: Bottega Connect leitet Anfragen nur weiter und speichert nichts.",
+  "fe966ae4414a9f63": ["Verbindung zu ", ["environment"], " wird wiederhergestellt …"],
   "fe999572b8ed6fe7": "Diese Skizze ist zu groß für einen Anhang.",
   "feb51d2aa0bc4416": "Neues Projekt",
   "feb5e9101eaf532a": "Ursprünglicher Thread archiviert",

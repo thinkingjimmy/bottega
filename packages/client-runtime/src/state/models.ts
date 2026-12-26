@@ -176,8 +176,10 @@ export function resolveThreadConnectionStatus(
       return "connecting";
     case "reconnecting":
       return "reconnecting";
-    case "available":
+    // bottega: The global network notice handles device loss. Keep the cached run on its row.
     case "offline":
+      return null;
+    case "available":
     case "error":
     case "unsupported":
       return "offline";

@@ -31,6 +31,9 @@ import {
   type BetterRouteUpgradeSession,
 } from "../bottega/betterRouteUpgrade.ts";
 import * as Connectivity from "./connectivity.ts";
+// bottega: The same supervisor that owns retries also owns the outage clock.
+import { makeRouteHandoff, usesManagedGrant } from "../bottega/routeHandoff.ts";
+import { makeConnectionRecovery } from "../bottega/connectionRecovery.ts";
 import * as ConnectionDriver from "./driver.ts";
 import {
   type ConnectionAttemptError,
@@ -55,6 +58,8 @@ import {
   entryWithRoutes,
   insertRoute,
   routeHttpBaseUrl,
+  // bottega: Account rotation invalidates learned sessions as well as the relay.
+  signsInThroughConnect,
   usableRoutes,
   type ReportedEndpoint,
 } from "./routes.ts";
@@ -356,6 +361,8 @@ export class EnvironmentSupervisor extends Context.Service<
   {
     readonly target: ConnectionTarget;
     readonly state: SubscriptionRef.SubscriptionRef<SupervisorConnectionState>;
+    // bottega: Only a shell with active subscribers needs to guard replacements.
+    readonly handoff?: ReturnType<typeof makeRouteHandoff>;
     readonly session: SubscriptionRef.SubscriptionRef<Option.Option<RpcSession.RpcSession>>;
     /** Socket that is synchronizing initial config; lets shell sync pipeline on open. */
     readonly openingSession?: SubscriptionRef.SubscriptionRef<Option.Option<RpcSession.RpcSession>>;
@@ -418,6 +425,13 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
         ? offlineState(initialIntent, 0, 0, null)
         : connectingState(initialIntent, 0, 1, null),
   );
+  // bottega: One display clock per computer, independent of the retry delay.
+  const recovery = yield* makeConnectionRecovery(state);
+  const handoff = makeRouteHandoff();
+  const resetNetwork = () => {
+    handoff.invalidate();
+    recovery.reset();
+  };
   const session = yield* SubscriptionRef.make<Option.Option<RpcSession.RpcSession>>(Option.none());
   const openingSession = yield* SubscriptionRef.make<Option.Option<RpcSession.RpcSession>>(
     Option.none(),
@@ -709,6 +723,8 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       }
       return { generation: previous.generation, routes };
     });
+    // bottega: Ignore old-network probes, including any refusals.
+    if ((yield* Ref.get(silentRoutes)).generation !== silent.generation) return;
     if (!(yield* isLiveLease(lease))) return;
     yield* recordRefusedRoutes(lease, better, results);
     const index = results.indexOf("ready");
@@ -820,12 +836,11 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
   let confirmedResumes = 0;
   // These and `reportProgress` are untraced: they run per event inside the attempt's span, and
   // a traced call captures a stack each time.
+  // bottega: Do not infer an outage from a backoff or a stale error.
   const setState = (next: SupervisorConnectionState) =>
-    setIfChanged(
-      state,
-      confirmedResumes === 0 ? next : { ...next, confirmedResumes },
-      sameConnectionState,
-    );
+    recovery
+      .decorate(confirmedResumes === 0 ? next : { ...next, confirmedResumes })
+      .pipe(Effect.flatMap((value) => setIfChanged(state, value, sameConnectionState)));
   const confirmResume = Effect.suspend(() => {
     confirmedResumes += 1;
     return SubscriptionRef.update(state, (current) => ({ ...current, confirmedResumes }));
@@ -897,7 +912,12 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
           ? Ref.update(synchronizedRoutes, (count) => count + 1)
           : Effect.void
         ).pipe(Effect.andThen(reportProgress(attempt, nextGeneration, lastFailure, progress))),
-      { ...plan.options, silentRouteOffset: Math.max(0, attempt - 1) },
+      // bottega: Only this attempt may publish a completed route round.
+      {
+        ...plan.options,
+        silentRouteOffset: Math.max(0, attempt - 1),
+        onRouteResults: recovery.reporter(),
+      },
     );
   });
 
@@ -1033,7 +1053,11 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
   ) {
     const scope = yield* Scope.make();
     return yield* traceEstablishment(
-      driver.connect(target, onProgress, connectOptions),
+      // bottega: Resume replacements have the same replay barrier as upgrades.
+      driver.connect(target, onProgress, {
+        ...connectOptions,
+        checkReplacement: handoff.prepare(lease.prepared),
+      }),
       1,
       lease.generation + 1,
       Option.none(),
@@ -1183,7 +1207,11 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
           if (ConnectionWakeups.resetsRetryBackoff(next.reason)) {
             wokeDuringSetup = true;
           }
-          if (next.reason === "credentials-changed" && usesRelay) {
+          // bottega: Discovery may have added a Connect alternative during this supervisor's lifetime.
+          if (
+            next.reason === "credentials-changed" &&
+            (yield* currentRoutes).some(signsInThroughConnect)
+          ) {
             yield* logManagedRelayAccountChange;
             return false;
           }
@@ -1192,8 +1220,9 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     }
   });
 
+  // bottega: Learned routes carry the Connect credential on a direct socket.
   const isRelayLease = (lease: ConnectionDriver.EnvironmentConnectionLease) =>
-    lease.prepared.target._tag === "RelayConnectionTarget";
+    usesManagedGrant(lease.prepared);
 
   const connectedLeaseEnd = Effect.fnUntraced(function* (
     next: ConnectedLeaseSignal,
@@ -1748,6 +1777,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     // bottega: Run make-before-break better-route upgrade orchestration alongside the live lease monitor.
     const betterRouteUpgrade = yield* makeBetterRouteUpgradeSession({
       activeRouteId,
+      checkReplacement: () => handoff.prepare(connectedLease.prepared),
       getEntry: () => Ref.get(currentEntry),
       getReplacement: () => replacement,
       adoptUpgrade: (routeId, fiber) =>
@@ -1961,7 +1991,8 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       const error: ConnectionAttemptError = outcome.failure.error;
       // bottega: Waiting for initial cloud sign-in hydration should not brand the connection with an error or climb backoff.
       const sessionPending = isSessionPendingFailure(error);
-      if (!outcome.established && !sessionPending) {
+      // bottega: A missing sign-in needs one reload action. Normal hydration stays silent.
+      if (!outcome.established && (!sessionPending || error.failureCause === "sign_in_missing")) {
         latestFailure = error;
       }
       if (error._tag === "ConnectionBlockedError") {
@@ -2087,7 +2118,9 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     }).pipe(
       Effect.flatMap((changed) =>
         changed
-          ? (network === "offline" ? Effect.void : forgetSilentRoutes).pipe(
+          ? // bottega: A new network needs fresh evidence for all routes.
+            forgetSilentRoutes.pipe(
+              Effect.andThen(Effect.sync(resetNetwork)),
               Effect.andThen(signal({ _tag: "NetworkChanged", network })),
             )
           : Effect.void,
@@ -2112,7 +2145,15 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
         reason === "application-active-long"
           ? forgetSilentRoutes
           : Effect.void
-        ).pipe(Effect.andThen(signal({ _tag: "Wakeup", reason }))),
+        ).pipe(
+          // bottega: A change of network or account invalidates any incomplete round.
+          Effect.andThen(
+            reason === "network-changed" || reason === "credentials-changed"
+              ? Effect.sync(resetNetwork)
+              : Effect.void,
+          ),
+          Effect.andThen(signal({ _tag: "Wakeup", reason })),
+        ),
       ),
     ),
   );
@@ -2190,6 +2231,8 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
   const updateEntry = (next: ConnectionCatalogEntry) => Ref.set(currentEntry, next);
 
   return EnvironmentSupervisor.of({
+    // bottega: Expose only the per-supervisor handoff to shell subscribers.
+    handoff,
     target,
     state,
     session,

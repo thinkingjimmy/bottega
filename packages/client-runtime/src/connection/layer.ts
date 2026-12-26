@@ -23,6 +23,7 @@ import * as RpcSession from "../rpc/session.ts";
 // bottega: A connection blocked on an ended plan is tried again when the plan is back.
 import { retryUnpausedEnvironments } from "../bottega/remoteControlResume.ts";
 // bottega: Which connections a fresh online check tries again.
+import { verifySavedAccountRoutes } from "../bottega/verifiedAccountRoute.ts";
 import { isWokenByOnlineCheck } from "../bottega/connectRefusal.ts";
 
 const watchDiscoveredCompatibility = Effect.fn("connection.watchDiscoveredCompatibility")(
@@ -155,8 +156,7 @@ export const adoptDiscoveredEnvironments = Effect.fn("connection.adoptDiscovered
           const saved = yield* SubscriptionRef.get(registry.entries);
           for (const { environment, availability, status } of current.environments.values()) {
             const environmentId = environment.environmentId;
-            // A machine saved over another route gets no Bottega Connect route. An incompatible host
-            // is saved when a later health check accepts it.
+            // bottega: Independent connections require a separate authenticated ownership check.
             const descriptor = Option.getOrUndefined(status)?.descriptor;
             if (
               saved.has(environmentId) ||
@@ -260,8 +260,12 @@ export function layerWithOptions(options: ConnectionLayerOptions) {
       );
       // bottega: Keep upstream account-host auto-add toggleable via BOTTEGA_HIDDEN_FEATURES and runtime options.
       if (options.adoptAccountHosts !== false && !isHidden("connect-auto-add-account-hosts")) {
+        // bottega: Keep the verification stream scoped to this runtime.
+        const startupScope = yield* Effect.scope;
         yield* Deferred.await(platformApplied).pipe(
           Effect.timeoutOption("10 seconds"),
+          // bottega: Handle either arrival order of the authenticated host and account listing.
+          Effect.andThen(verifySavedAccountRoutes().pipe(Effect.forkIn(startupScope))),
           Effect.andThen(adoptDiscoveredEnvironments()),
           Effect.forkScoped,
         );

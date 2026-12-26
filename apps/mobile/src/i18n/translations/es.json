@@ -365,6 +365,7 @@
   "060d025da8aa6031": "Preparando inicio de sesión…",
   "06159fe223ae0433": "Omitir bloques de código",
   "061db4286660c980": "Este dispositivo no tiene conexión",
+  "06207941b1a1dc40": "No se puede conectar por ahora",
   "0625920ba828a476": "Cargar más respuestas",
   "06377b5d61f6e8ce": "Escritorio",
   "063f85ef14d8b7e6": "Previsualizar borrador",
@@ -789,13 +790,9 @@
   "0d3c18666db35887": ["Acciones del grupo ", ["name"]],
   "0d56a11efaf66ce6": ["No se pudo clonar ", ["name"]],
   "0d58d7191072afa1": "Selecciona un hilo",
-  "0d5c0f55dd5db4fc": [
-    "No se puede conectar con ",
-    ["computer"],
-    " en este momento. Asegúrate de que esté despierto y con Bottega abierto. Se reconectará automáticamente y los chats en caché seguirán disponibles."
-  ],
   "0d638292306b307d": "Instalado.",
   "0d6574bb41b3c877": ["Este hilo ya no está en ", ["label"]],
+  "0d6b20a55978aea6": "No se puede autorizar la conexión en este momento. Bottega volverá a intentarlo automáticamente.",
   "0d98ad687ea383e8": [
     [
       "count",
@@ -1183,7 +1180,6 @@
   "150f968e128f81fd": "Añade los commits sin un commit de merge.",
   "15166c1be00d83be": "No disponible",
   "1517292c613e1db1": "Últimos 90 días",
-  "1519e7e4a83d00bb": "No se pudo conectar. Reconectando...",
   "151bdbc3fd1566aa": "Añadir entorno",
   "15261d0bfcaedaa1": ["Reactivar ", ["title"], " ahora"],
   "15368ca423bc9cd5": "cerrar sesión",
@@ -3236,6 +3232,7 @@
       }
     ]
   ],
+  "359966e8568ba4ec": "Esperando autorización",
   "359a378d204fef31": "Desarrollo",
   "35a2947ad2c83f4d": "Leer la salida y el estado de las terminales existentes.",
   "35acdd5b785b9f56": "Encabezados",
@@ -10907,7 +10904,6 @@
     ["target"],
     "."
   ],
-  "ad23f0f364e5ddc1": ["No se pudo conectar. Reconectando... Motivo: ", ["error"]],
   "ad271893f311ae30": "Este archivo comprimido contiene más de 2048 entradas.",
   "ad2f325760285323": [
     "El color de \"",
@@ -12344,6 +12340,7 @@
     ]
   ],
   "c46f1e1e590be4ff": ["Se cerró la sesión de este dispositivo en ", ["host"]],
+  "c473070923d8f3ff": "Actualizando el progreso",
   "c4753af3e09f2b90": "Gestionar relay",
   "c47a7c5b9dbf582f": "No se pudo subir un adjunto.",
   "c48010c7d9c100a0": [
@@ -13234,6 +13231,7 @@
       }
     ]
   ],
+  "d3173e748a0c9005": "Bottega volverá a intentarlo automáticamente. Los chats guardados en caché seguirán disponibles.",
   "d320d477d701b9aa": "Conéctate a este entorno mediante Bottega Connect antes de emparejar directamente.",
   "d3262164682ff1f5": ["Editar ", ["server"]],
   "d3284a7eb4a66f1b": "Actualiza este proveedor en la máquina del entorno.",
@@ -13807,6 +13805,7 @@
   "db1c267a8ced14b6": ["retirada por ", ["by"]],
   "db1e3734340dd332": "No se pudo guardar el permiso de enrutamiento de pull requests",
   "db241d2806290873": "Para máquinas de tu red local o tailnet. La máquina conserva sus propias credenciales de proveedores.",
+  "db24f962542267dd": "Se mostrarán las conversaciones en caché hasta que finalice la actualización.",
   "db2eeccf47a34fa3": "¿Detener el agente?",
   "db30c2a1ad04dfa0": "Hay mensajes del invitado en espera",
   "db330a304b3c7a17": "Sin conexión",
@@ -15526,6 +15525,7 @@
   "f5fc4bc69775b43d": "El entorno conectado no informó de ningún proyecto.",
   "f6073c3a3b8a7b7a": "Un solo hilo, sesión nueva",
   "f60ebe9531017bac": "En Ajustes",
+  "f610cdabdbe8c5bd": "No hay conexiones permitidas en esta red",
   "f6251d539d81d4bb": ["tiene conflictos con ", ["branch"]],
   "f633934087f0e639": "Fijados",
   "f63b3f39ee494c80": "No hay etiquetas coincidentes",

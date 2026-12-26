@@ -15,15 +15,6 @@ import {
 import { connectSignInId } from "@t3tools/shared/bottega/connectSignIn";
 import * as Schema from "effect/Schema";
 
-import { RemoteEnvironmentAuthUndeclaredStatusError } from "../rpc/http.ts";
-
-const isUndeclaredStatusError = Schema.is(RemoteEnvironmentAuthUndeclaredStatusError);
-
-/** True when a host predates `/api/auth/connect-devices/sign-out` and returns HTTP 404. */
-export function isUnsupportedConnectSignOutEndpointError(error: unknown): boolean {
-  return isUndeclaredStatusError(error) && error.status === 404;
-}
-
 export interface ActiveClerkSessionLike {
   readonly id: string;
 }

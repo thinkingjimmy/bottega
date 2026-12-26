@@ -423,7 +423,6 @@
   "03de6915d6392cf4": "Escanear",
   "03f05e395eb0ecad": "proactivo abrir automáticamente subagentes agentes diff pull request pr panel derecho agente finalización",
   "03f150efa96ec728": "Cambiar a Windows",
-  "03f60bfa49fac05f": [["environment"], " no tiene conexión"],
   "03fcf0b6e6f0edd9": ["Movido a ", ["target"]],
   "0402a1eb52686023": "Turno fallido",
   "040f1a995e264cab": "Cambiar el tamaño del viewport desde la esquina inferior derecha",
@@ -623,6 +622,7 @@
   "0611af5c77d01f62": "En este repositorio",
   "06159fe223ae0433": "Omitir bloques de código",
   "061db4286660c980": "Este dispositivo no tiene conexión",
+  "06207941b1a1dc40": "No se puede conectar por ahora",
   "062584d739230c90": [
     "El agente de esta máquina no puede leer \"",
     ["title"],
@@ -1481,6 +1481,7 @@
   "0d6574bb41b3c877": ["Este hilo ya no está en ", ["label"]],
   "0d67a123a8dd869d": "Copiar diagnóstico",
   "0d6a19b554e8592c": "No disponible con Apple Speech.",
+  "0d6b20a55978aea6": "No se puede autorizar la conexión en este momento. Bottega volverá a intentarlo automáticamente.",
   "0d6c9654b42322bb": "Modelo del hilo de destino (solo lectura)",
   "0d6cde0671caea11": "Método de configuración de Codex",
   "0d6d366bbbfd7ebe": "Volviendo atrás en la conversación",
@@ -1713,7 +1714,6 @@
   "102c7f0fb471514a": "Los archivos solo están disponibles cuando hay un proyecto abierto.",
   "10365074973908d6": "Falló la entrada de voz",
   "10380e725279d57a": "Verificando la descarga",
-  "104218af94c13aa3": [["computer"], " no tiene conexión"],
   "10445104862b4cda": ["Trabajando (", ["count"], ")"],
   "10457f525c589e02": "Prueba terminada",
   "1045cbe6ba1ca0f2": "No se pueden abrir enlaces.",
@@ -2173,7 +2173,6 @@
   "15166c1be00d83be": "No disponible",
   "1517e82329a0bdd1": ["¿Eliminar la rama ", ["branch"], "?"],
   "15191aa0e30645b8": "Esta máquina está en tu cuenta de Bottega Connect. Úsala como ruta alternativa.",
-  "1519e7e4a83d00bb": "No se pudo conectar. Reconectando...",
   "151bdbc3fd1566aa": "Añadir entorno",
   "151f86b6dcd56244": [
     "Las nuevas sesiones de agente pueden abrir y controlar estos dispositivos. agent-device:",
@@ -5561,6 +5560,7 @@
       }
     ]
   ],
+  "359966e8568ba4ec": "Esperando autorización",
   "3599d3336a5a308f": "Worktree eliminado, pero falló la actualización del estado de Git",
   "359dba03e38fe003": "Solicitó cambios en una versión anterior",
   "35a275b83e5d5e80": "Inspeccionar colores de la app",
@@ -7798,7 +7798,6 @@
     ["host"],
     ". Ayúdame a diagnosticar y solucionar el siguiente problema del entorno:"
   ],
-  "488aaa576a96b837": "Volver a conectar todo",
   "4890b8f8c319142d": "Reintentar todo",
   "48a25443db00cfd3": [
     [
@@ -10511,6 +10510,7 @@
     ]
   ],
   "632c589328065f7f": "Nuevo hilo en el proyecto actual: Shift+clic",
+  "63316ecf40a334d1": "No se pudo cargar el inicio de sesión de Bottega Connect.",
   "63429e1e5ec5b2ff": "¿Es tu primera vez con el inicio de sesión remoto? Activa el inicio de sesión con código de dispositivo en los ajustes de seguridad de ChatGPT.",
   "63465c1f505a3c48": "Muestreo cada ...",
   "6354a335c8a432c8": "Activado",
@@ -15222,7 +15222,6 @@
   "8c876bf61f962449": "Muestra un mensaje siguiente previsto en el cuadro de mensaje vacío tras un turno, en los proveedores que lo admiten. Tab lo usa en la web y el escritorio, y Espacio en el móvil. Cada uno es una solicitud extra en caché de tu plan. Los hilos abiertos pueden necesitar reiniciarse para aplicar un cambio.",
   "8c92f29a2b29adb5": "Cambios sin commit",
   "8c93ad0dee246874": "Se interrumpió el inicio de sesión en ChatGPT en el entorno principal. Vuelve a intentarlo.",
-  "8c97f8ed631ba03a": ["Reconectando ", ["computer"]],
   "8c9cb890056dbc1b": "Mover el hilo a un proyecto",
   "8cab6609659bf27c": "Línea",
   "8cab6f88570418eb": "El almacenamiento del navegador rechazó la actualización, así que esta entrada podría seguir ahí tras recargar.",
@@ -15541,17 +15540,6 @@
     "Esta conexión no tiene permiso para cambiar los ajustes de ",
     ["environment"],
     "."
-  ],
-  "90261666b759e570": [
-    "Reconectando ",
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " computadora"],
-        "other": [["count"], " computadoras"]
-      }
-    ]
   ],
   "9026f76bd6864dd6": [
     ["name"],
@@ -16455,7 +16443,6 @@
   "997dc025bc1296b3": [["duplicates"], " ya guardadas · ", ["available"], " por añadir"],
   "99858026f977832b": "Validando el enlace de emparejamiento y preparando tu sesión.",
   "99890da181660409": "El servidor se reinició antes de que terminara el turno.",
-  "998e182139538da3": "La computadora puede estar suspendida o desconectada.",
   "99910f405516c793": [
     [
       "status",
@@ -16842,11 +16829,6 @@
   "9dcb18a39ba4ef62": "Archivos de esta parada",
   "9dcc6e2b130570c0": "Tipo",
   "9dcd26f7ea2bd417": "Máquinas y proyectos",
-  "9dce7518ba5a1429": [
-    "Asegúrate de que ",
-    ["device"],
-    " esté encendido y con Bottega abierto. Se reconectará automáticamente y los chats en caché seguirán disponibles."
-  ],
   "9dd213c5175c8eca": "Seleccionar todo",
   "9dd3469b2a5a9163": "Notificaciones con sonido",
   "9dd53d8800e2c835": "Compilación para Intel en Apple Silicon",
@@ -17355,7 +17337,6 @@
   "a225a064cdcfc41a": [["target"], " aún no ha aprobado este dispositivo."],
   "a230ac50f39731ea": "Comprueba tu conexión e inténtalo de nuevo para ver y conectarte a tus otras computadoras.",
   "a2311e0445c5d648": "Pospone los hilos hasta que se restablezcan sus límites de uso. Activa la reanudación automática para que el agente continúe tras el restablecimiento.",
-  "a231b4d85b19903b": [["device"], " está sin conexión"],
   "a2351214e370965d": "Bottega se reiniciará y volverá a levantar el backend de Windows junto a WSL.",
   "a2351e890e06560d": "El archivo es binario y no se puede mostrar como texto.",
   "a2387337845d97a8": "No se pueden abrir editores.",
@@ -17757,7 +17738,6 @@
   "a64bf8a49e0b84ca": "Trabajando",
   "a64cd4ce499fb678": "Activado",
   "a64fc1719e73c34e": "Leer desde aquí",
-  "a6528cf818473317": [["environment"], " se está reconectando"],
   "a65ad03dda72be9a": "Todo",
   "a65b3d08581f3b91": [
     [
@@ -18565,7 +18545,6 @@
   "ad1f1aefc728e522": "Acciones distintas entre checkouts",
   "ad21c43bec138cbf": ["No se pudo mover el hilo a ", ["machine"]],
   "ad224a8bf35504dc": "Envía tu grabación directamente a este modelo",
-  "ad23f0f364e5ddc1": ["No se pudo conectar. Reconectando... Motivo: ", ["error"]],
   "ad271893f311ae30": "Este archivo comprimido contiene más de 2048 entradas.",
   "ad2f325760285323": [
     "El color de \"",
@@ -21104,6 +21083,7 @@
   "c46e85ad555813b3": "No se encontraron procesos descendientes activos.",
   "c46f1e1e590be4ff": ["Se cerró la sesión de este dispositivo en ", ["host"]],
   "c47139011d99f0e2": "Actualizando",
+  "c473070923d8f3ff": "Actualizando el progreso",
   "c4753af3e09f2b90": "Gestionar relay",
   "c47dc3908b63dd1e": "Ajustar a dos líneas",
   "c48010c7d9c100a0": [
@@ -22707,6 +22687,7 @@
   ],
   "d311efa3f66c37c2": "No se pudo guardar el atajo de teclado",
   "d3170aa2bb08efbd": "Guárdalo para abrirlo en una app compatible con este formato de archivo.",
+  "d3173e748a0c9005": "Bottega volverá a intentarlo automáticamente. Los chats guardados en caché seguirán disponibles.",
   "d31a081b889a9bd7": "Desglose de uso",
   "d320d477d701b9aa": "Conéctate a este entorno mediante Bottega Connect antes de emparejar directamente.",
   "d3262164682ff1f5": ["Editar ", ["server"]],
@@ -23639,6 +23620,7 @@
   "db1aad04e33f0b2c": ["«", ["label"], "» ya tiene una paleta clara. Elige otro nombre."],
   "db1c267a8ced14b6": ["retirada por ", ["by"]],
   "db1e3734340dd332": "No se pudo guardar el permiso de enrutamiento de pull requests",
+  "db24f962542267dd": "Se mostrarán las conversaciones en caché hasta que finalice la actualización.",
   "db284bdce8444503": "Contraer diff",
   "db2ab9179ba7afa9": "No se pudo detener el servidor",
   "db2ceba8607de735": "No se pudo reproducir la narración.",
@@ -24555,7 +24537,6 @@
   "e419a0d544b3220c": "No se pudo iniciar la actualización",
   "e41c3578557b5093": "Agrupada",
   "e41eecc03b8321a5": "Ask me before a new device connects",
-  "e420978dcac373c2": "Restaurando en segundo plano.",
   "e4213495c52a2956": "No se pudo interrumpir el turno actual.",
   "e42d269c5e4530d6": "No se puede ejecutar el comando",
   "e42e889143674d42": ["En ", ["branch"], " · ", ["sha"]],
@@ -25665,16 +25646,6 @@
   "ee07cdc25d1562d0": "Actualizar Codex",
   "ee09132fd00f7052": "en ejecución",
   "ee0fa654072fd5eb": "El borrador rechazó este adjunto (duplicado o límite de adjuntos alcanzado).",
-  "ee1c72d73048511b": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " computadora no tiene conexión"],
-        "other": [["count"], " computadoras no tienen conexión"]
-      }
-    ]
-  ],
   "ee21fef822c4f18b": "Nombre visible",
   "ee22957b5fbb641a": "Esta conexión no puede buscar archivos del host.",
   "ee29435a561b86a5": "No programada",
@@ -26275,6 +26246,7 @@
   "f3e9c66e6a93e92d": "Marca y contenido",
   "f3eaa973466fdb02": ["Abrir ", ["app"]],
   "f3f28e2408689268": "personalizado",
+  "f4076b8f73cc4be1": ["No se puede conectar a ", ["environment"]],
   "f41625bd9dbab266": "Marcada como lista para revisión",
   "f41af21b5b55a17f": [
     ["plan"],
@@ -26452,6 +26424,7 @@
       }
     ]
   ],
+  "f610cdabdbe8c5bd": "No hay conexiones permitidas en esta red",
   "f611fca39aa67e8f": [
     [
       "count",
@@ -27325,6 +27298,7 @@
   ],
   "fe8d46b8e21ab7bc": "Espacio",
   "fe90c100b4a1d517": "Guarda las solicitudes de webhook hasta 24 horas mientras este entorno está sin conexión y después las entrega. Desactivado: Bottega Connect solo reenvía las solicitudes y no guarda nada.",
+  "fe966ae4414a9f63": ["Reconectando con ", ["environment"], "…"],
   "fe999572b8ed6fe7": "El boceto es demasiado grande para adjuntarlo.",
   "feb51d2aa0bc4416": "Nuevo proyecto",
   "feb5e9101eaf532a": "Hilo original archivado",

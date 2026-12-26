@@ -225,6 +225,12 @@ describe("buildConnectDeviceList", () => {
       ]),
       incomingDevices: [
         makeIncomingDevice({
+          key: "other-mac",
+          label: "Mac mini",
+          deviceType: "desktop",
+          os: "macOS",
+        }),
+        makeIncomingDevice({
           key: "jkt-mini",
           label: "Mac mini",
           deviceType: "desktop",
@@ -245,7 +251,8 @@ describe("buildConnectDeviceList", () => {
     });
 
     expect(result.host?.name).toBe("MacBook Pro");
-    expect(result.peers).toHaveLength(2);
+    expect(result.peers).toHaveLength(3);
+    expect(result.peers.find((peer) => peer.id === "other-mac")?.environmentId).toBeNull();
     const mini = result.peers.find((peer) => peer.id === miniId);
     const iphone = result.peers.find((peer) => peer.id === "jkt-iphone");
     expect(mini?.role).toBe("computer");
@@ -253,7 +260,7 @@ describe("buildConnectDeviceList", () => {
     expect(mini?.proofKeyThumbprint).toBe("jkt-mini");
     expect(iphone?.role).toBe("phone");
     expect(iphone?.direction).toBe("incoming");
-    expect(result.onlinePeerCount).toBe(2);
+    expect(result.onlinePeerCount).toBe(3);
   });
 
   it("names an incoming phone with a generic label from its OS, desktops unchanged", () => {
@@ -719,8 +726,8 @@ describe("buildConnectDeviceList", () => {
     expect(linux?.status).toBe("connecting");
     expect(linux?.compatible).toBe(true);
     expect(airbook?.status).toBe("reconnecting");
-    expect(coldPro?.status).toBe("offline");
-    expect(studio?.status).toBe("offline");
+    expect(coldPro?.status).toBe("connecting");
+    expect(studio?.status).toBe("reconnecting");
     expect(studio?.compatible).toBe(true);
     expect(work?.status).toBe("disconnected");
     expect(work?.direction).toBe("disconnected");
@@ -1998,6 +2005,44 @@ describe("buildConnectDeviceList remote-control-off peers", () => {
     const peer = result.peers.find((item) => item.id === catalogId);
     expect(peer).toBeDefined();
     expect(peer?.direction).toBe("outgoing");
+  });
+
+  it("keeps account actions off an independent pairing until the account route is verified", () => {
+    const { peers } = buildConnectDeviceList({
+      ...baseInput,
+      environments: [
+        {
+          environmentId: offId,
+          label: "Off mini",
+          relayManaged: false,
+          entry: {
+            enabled: true,
+            target: {
+              _tag: "BearerConnectionTarget",
+              environmentId: offId,
+              connectionId: "direct",
+              label: "Off mini",
+            },
+            profile: Option.none(),
+          },
+          connection: { phase: "connected", error: null, traceId: null },
+          serverConfig: null,
+        } as never,
+      ],
+      discoveredEnvironments: new Map([[offId, makeOffDiscovered()]]),
+      incomingDevices: [
+        makeIncomingDevice({
+          key: "jkt-other",
+          label: "Off mini",
+          deviceType: "desktop",
+          os: "macOS",
+          environmentId: offId,
+        }),
+      ],
+    });
+    const paired = peers.find((peer) => peer.id === offId)!;
+    expect(paired.proofKeyThumbprint).toBeNull();
+    expect(canSignOutConnectDevice(paired)).toBe(false);
   });
 
   it("keeps an off peer with an independent direct route listed and usable", () => {

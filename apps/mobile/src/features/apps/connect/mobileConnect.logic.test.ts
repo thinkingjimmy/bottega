@@ -259,7 +259,7 @@ describe("buildMobileComputerList", () => {
     expect(onlineComputerNames(list)).toEqual(["Direct Dev Server"]);
   });
 
-  it("classifies connecting and reconnecting computers separately from failed backoff offline hosts", () => {
+  it("keeps backoff and an offline relay check separate from confirmed unreachability", () => {
     const onlineId = EnvironmentId.make("env-online");
     const connectingId = EnvironmentId.make("env-connecting");
     const reconnectingId = EnvironmentId.make("env-reconnecting");
@@ -311,9 +311,9 @@ describe("buildMobileComputerList", () => {
       { id: onlineId, status: "online" },
       { id: reconnectingId, status: "reconnecting" },
       { id: checkingDiscId, status: "connecting" },
+      { id: relayOfflineConnectingId, status: "connecting" },
+      { id: backoffOfflineId, status: "reconnecting" },
       { id: connectingId, status: "connecting" },
-      { id: relayOfflineConnectingId, status: "offline" },
-      { id: backoffOfflineId, status: "offline" },
     ]);
   });
 

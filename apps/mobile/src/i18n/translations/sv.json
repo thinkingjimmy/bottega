@@ -367,6 +367,7 @@
   "060d025da8aa6031": "Förbereder inloggning…",
   "06159fe223ae0433": "Hoppa över kodblock",
   "061db4286660c980": "Den här enheten är offline",
+  "06207941b1a1dc40": "Kan inte ansluta just nu",
   "0625920ba828a476": "Läs in fler svar",
   "06377b5d61f6e8ce": "Skrivbord",
   "063f85ef14d8b7e6": "Förhandsgranska utkast",
@@ -791,13 +792,9 @@
   "0d3c18666db35887": ["Gruppåtgärder för ", ["name"]],
   "0d56a11efaf66ce6": ["Det gick inte att klona ", ["name"]],
   "0d58d7191072afa1": "Välj en tråd",
-  "0d5c0f55dd5db4fc": [
-    "Kan inte nå ",
-    ["computer"],
-    " just nu. Kontrollera att den är vaken och att Bottega är öppet. Den återansluter automatiskt och cachade chattar finns kvar."
-  ],
   "0d638292306b307d": "Installerad.",
   "0d6574bb41b3c877": ["Den här tråden finns inte längre på ", ["label"]],
+  "0d6b20a55978aea6": "Anslutningen kan inte godkännas just nu. Bottega försöker automatiskt igen.",
   "0d98ad687ea383e8": [
     [
       "count",
@@ -1185,7 +1182,6 @@
   "150f968e128f81fd": "Lägg till commits utan en merge-commit.",
   "15166c1be00d83be": "Otillgänglig",
   "1517292c613e1db1": "Senaste 90 dagarna",
-  "1519e7e4a83d00bb": "Det gick inte att ansluta. Återansluter...",
   "151bdbc3fd1566aa": "Lägg till miljö",
   "15261d0bfcaedaa1": ["Väck ", ["title"], " nu"],
   "15368ca423bc9cd5": "logga ut",
@@ -3215,6 +3211,7 @@
       }
     ]
   ],
+  "359966e8568ba4ec": "Väntar på godkännande",
   "359a378d204fef31": "Utveckling",
   "35a2947ad2c83f4d": "Läsa befintlig terminalutdata och status.",
   "35acdd5b785b9f56": "HTTP-headers",
@@ -10815,7 +10812,6 @@
     ["target"],
     "."
   ],
-  "ad23f0f364e5ddc1": ["Det gick inte att ansluta. Återansluter... Orsak: ", ["error"]],
   "ad271893f311ae30": "Det här arkivet innehåller fler än 2 048 poster.",
   "ad2f325760285323": [
     "Färgen för ”",
@@ -12243,6 +12239,7 @@
     ]
   ],
   "c46f1e1e590be4ff": ["Den här enheten loggades ut på ", ["host"]],
+  "c473070923d8f3ff": "Uppdaterar förloppet",
   "c4753af3e09f2b90": "Hantera relä",
   "c47a7c5b9dbf582f": "En bilaga kunde inte laddas upp.",
   "c48010c7d9c100a0": [
@@ -13124,6 +13121,7 @@
       }
     ]
   ],
+  "d3173e748a0c9005": "Bottega försöker automatiskt igen. Sparade chattar är fortfarande tillgängliga.",
   "d320d477d701b9aa": "Anslut till den här miljön via Bottega Connect innan du parkopplar direkt.",
   "d3262164682ff1f5": ["Redigera ", ["server"]],
   "d3284a7eb4a66f1b": "Uppdatera leverantören på miljöns dator.",
@@ -13694,6 +13692,7 @@
   "db1c267a8ced14b6": ["återkallad av ", ["by"]],
   "db1e3734340dd332": "Kunde inte spara behörigheten för routning av pull requests",
   "db241d2806290873": "För datorer i ditt lokala nätverk eller tailnet. Datorn behåller sina egna leverantörsuppgifter.",
+  "db24f962542267dd": "Sparade chattar visas tills uppdateringen är klar.",
   "db2eeccf47a34fa3": "Stoppa agenten?",
   "db30c2a1ad04dfa0": "Gästmeddelanden väntar",
   "db330a304b3c7a17": "Inte ansluten",
@@ -15379,6 +15378,7 @@
   "f5fc4bc69775b43d": "Den anslutna miljön rapporterade inga projekt.",
   "f6073c3a3b8a7b7a": "En tråd, ny session",
   "f60ebe9531017bac": "I Inställningar",
+  "f610cdabdbe8c5bd": "Inga tillåtna anslutningar i det här nätverket",
   "f6251d539d81d4bb": ["har konflikter med ", ["branch"]],
   "f633934087f0e639": "Fästa",
   "f63b3f39ee494c80": "Inga matchande etiketter",

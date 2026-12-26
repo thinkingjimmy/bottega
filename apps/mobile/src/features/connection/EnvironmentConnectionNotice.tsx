@@ -1,3 +1,5 @@
+// bottega: Use the supervisor's evidence for the blocked resource.
+import { connectionRecoveryText } from "@t3tools/client-runtime/connection";
 import { msg, useGT, useMessages } from "gt-react-native";
 import { Button } from "../../components/ui/Button";
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
@@ -132,18 +134,23 @@ export function EnvironmentConnectionNotice(props: {
         )}
 
         <Text className="text-center text-lg font-t3-bold text-foreground">
-          {noticeTitle(
-            props.connection.phase,
-            props.environmentLabel,
-            props.connection.awaitingApproval === true,
-            m,
-          )}
+          {/* bottega: A route error does not mean the remote computer is offline. */}
+          {connectionRecoveryText(props.connection, m) ??
+            noticeTitle(
+              props.connection.phase,
+              props.environmentLabel,
+              props.connection.awaitingApproval === true,
+              m,
+            )}
         </Text>
         <Text className="text-center text-sm leading-normal text-foreground-muted">
           {noticeDetail(
             props.connection.phase,
             props.resource,
-            connectionErrorText(props.connection, m),
+            // bottega: Keep technical errors out of routine recovery progress.
+            isRetrying && !props.connection.awaitingApproval
+              ? null
+              : connectionErrorText(props.connection, m),
             props.connection.awaitingApproval === true,
             m,
           )}

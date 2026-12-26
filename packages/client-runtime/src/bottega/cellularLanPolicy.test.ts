@@ -161,7 +161,7 @@ describe("cellularLanPolicy", () => {
         };
         expect(
           yield* isRouteDialSkippedByConnectivity(lanOnly, lanRoute, cellularConnectivity),
-        ).toBe(false);
+        ).toBe(true);
       }),
   );
 });

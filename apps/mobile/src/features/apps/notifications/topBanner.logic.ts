@@ -84,7 +84,7 @@ export function deriveWorkspaceConnectionBanner(
   if (state.networkStatus === "offline") {
     return {
       kind: "offline",
-      title: resolve(msg("You are offline")),
+      title: resolve(msg("This device is offline")),
       description: resolve(msg("Showing cached threads until you reconnect.")),
     };
   }
@@ -131,6 +131,7 @@ export interface DeriveWorkspaceSyncBannerInput {
   readonly state: WorkspaceState;
   readonly environments: ReadonlyArray<WorkspaceEnvironment>;
   readonly syncingEnvironmentIds: ReadonlySet<EnvironmentId>;
+  readonly availabilityById?: ReadonlyMap<EnvironmentId, EnvironmentListIssue>;
   readonly serverConfigs?: ServerConfigByEnvironmentId | undefined;
 }
 
@@ -165,10 +166,10 @@ export function deriveWorkspaceSyncBanner(
   const eligibleEnvironments = enabledEnvironments.filter((environment) => {
     if (!input.syncingEnvironmentIds.has(environment.environmentId)) return false;
     if (environment.connectionState === "connected") return true;
-    const isInitialConnect =
-      environment.connectionState === "connecting" ||
-      (environment.connectionState === "reconnecting" && environment.connectionError === null);
-    if (!isInitialConnect) return false;
+    const issue = input.availabilityById?.get(environment.environmentId);
+    if (issue === "syncing") return true;
+    if (issue !== undefined && issue !== "connecting") return false;
+    if (environment.connectionState !== "connecting") return false;
     return isAlwaysOn(environment) || allEnabledAreNonAlwaysOn;
   });
 

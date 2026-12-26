@@ -428,7 +428,6 @@
   "03de6915d6392cf4": "Scan",
   "03f05e395eb0ecad": "proactive automatically open subagents agents diff pull request pr right panel agent completion",
   "03f150efa96ec728": "Switch to Windows",
-  "03f60bfa49fac05f": [["environment"], " is offline"],
   "03fcf0b6e6f0edd9": ["Moved to ", ["target"]],
   "0402a1eb52686023": "Turn failed",
   "040f1a995e264cab": "Resize browser viewport from bottom-right corner",
@@ -629,6 +628,7 @@
   "0611af5c77d01f62": "In this repository",
   "06159fe223ae0433": "Skip code blocks",
   "061db4286660c980": "This device is offline",
+  "06207941b1a1dc40": "Temporarily unavailable",
   "062584d739230c90": [
     "This machine's agent can't read \"",
     ["title"],
@@ -1469,6 +1469,7 @@
   "0d6574bb41b3c877": ["This thread is no longer on ", ["label"]],
   "0d67a123a8dd869d": "Copy diagnostics",
   "0d6a19b554e8592c": "Not available with Apple Speech.",
+  "0d6b20a55978aea6": "Connection authorization is unavailable. Bottega will retry automatically.",
   "0d6c9654b42322bb": "Target thread model (read-only)",
   "0d6cde0671caea11": "Codex setup method",
   "0d6d366bbbfd7ebe": "Rewinding conversation",
@@ -1700,7 +1701,6 @@
   "102c7f0fb471514a": "Files are only available when a project is open.",
   "10365074973908d6": "Voice input failed",
   "10380e725279d57a": "Verifying download",
-  "104218af94c13aa3": [["computer"], " is offline"],
   "10445104862b4cda": ["Working (", ["count"], ")"],
   "10457f525c589e02": "Trial ended",
   "1045cbe6ba1ca0f2": "Link opening is unavailable.",
@@ -2153,7 +2153,6 @@
   "15166c1be00d83be": "Unavailable",
   "1517e82329a0bdd1": ["Delete branch ", ["branch"], "?"],
   "15191aa0e30645b8": "This machine is on your Bottega Connect account. Use it as a fallback route.",
-  "1519e7e4a83d00bb": "Failed to connect. Reconnecting...",
   "151bdbc3fd1566aa": "Add environment",
   "151f86b6dcd56244": [
     "New agent sessions can open and drive these devices. agent-device:",
@@ -5511,6 +5510,7 @@
       }
     ]
   ],
+  "359966e8568ba4ec": "Waiting for authorization",
   "3599d3336a5a308f": "Worktree deleted, but Git status refresh failed",
   "359dba03e38fe003": "Changes requested earlier changes",
   "35a275b83e5d5e80": "Inspect app colors",
@@ -7697,7 +7697,6 @@
     ["host"],
     ". Help me diagnose and fix the environment issue below:"
   ],
-  "488aaa576a96b837": "Reconnect all",
   "4890b8f8c319142d": "Retry all",
   "48a25443db00cfd3": [
     [
@@ -10370,6 +10369,7 @@
     ]
   ],
   "632c589328065f7f": "New thread in current project: Shift+click",
+  "63316ecf40a334d1": "Bottega Connect sign-in did not load.",
   "63429e1e5ec5b2ff": "First time using remote sign-in? Turn on device code sign-in in ChatGPT Security settings.",
   "63465c1f505a3c48": "Sampling every ...",
   "6354a335c8a432c8": "On",
@@ -15015,7 +15015,6 @@
   "8c876bf61f962449": "Show a predicted next message in the empty composer after a turn, for providers that support it. Tab uses it on web and desktop, Space on mobile. Each is an extra cached request on your plan. Open threads may need a restart to pick up a change.",
   "8c92f29a2b29adb5": "Uncommitted changes",
   "8c93ad0dee246874": "ChatGPT sign-in on the primary environment was interrupted. Try again.",
-  "8c97f8ed631ba03a": ["Reconnecting ", ["computer"]],
   "8c9cb890056dbc1b": "Move thread to project",
   "8cab6609659bf27c": "Line",
   "8cab6f88570418eb": "Browser storage rejected the update, so this entry could still be there after a reload.",
@@ -15320,17 +15319,6 @@
     "This connection lacks permission to change settings on ",
     ["environment"],
     "."
-  ],
-  "90261666b759e570": [
-    "Reconnecting ",
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " computer"],
-        "other": [["count"], " computers"]
-      }
-    ]
   ],
   "9026f76bd6864dd6": [["name"], " was not saved with this draft. Attach it again to send it."],
   "9029a7fa376031c5": "Bottega Connect rejected this device's sign-in proof",
@@ -16232,7 +16220,6 @@
   "997dc025bc1296b3": [["duplicates"], " already saved · ", ["available"], " to add"],
   "99858026f977832b": "Validating the pairing link and preparing your session.",
   "99890da181660409": "The server restarted before the turn finished.",
-  "998e182139538da3": "The computer may be asleep or disconnected.",
   "99910f405516c793": [
     [
       "status",
@@ -16614,11 +16601,6 @@
   "9dcb18a39ba4ef62": "Files in this stop",
   "9dcc6e2b130570c0": "Kind",
   "9dcd26f7ea2bd417": "Machines & projects",
-  "9dce7518ba5a1429": [
-    "Make sure ",
-    ["device"],
-    " is awake with Bottega open. It will reconnect automatically, and cached chats stay available."
-  ],
   "9dd213c5175c8eca": "Select all",
   "9dd3469b2a5a9163": "Notifications with sound",
   "9dd53d8800e2c835": "Intel build on Apple Silicon",
@@ -17116,7 +17098,6 @@
   "a225a064cdcfc41a": [["target"], " has not approved this device yet."],
   "a230ac50f39731ea": "Check your connection, then try again to see and connect to your other computers.",
   "a2311e0445c5d648": "Snooze threads until their usage limits reset. Enable auto-resume to continue the agent after the reset.",
-  "a231b4d85b19903b": [["device"], " is offline"],
   "a2351214e370965d": "Bottega will restart and bring the Windows backend back up alongside WSL.",
   "a2351e890e06560d": "The file is binary and cannot be displayed as text.",
   "a2387337845d97a8": "Editor opening is unavailable.",
@@ -17524,7 +17505,6 @@
   "a64bf8a49e0b84ca": "Working",
   "a64cd4ce499fb678": "Enabled",
   "a64fc1719e73c34e": "Read from here",
-  "a6528cf818473317": [["environment"], " is reconnecting"],
   "a65ad03dda72be9a": "All",
   "a65b3d08581f3b91": [
     [
@@ -18317,7 +18297,6 @@
   "ad1f1aefc728e522": "Different actions across checkouts",
   "ad21c43bec138cbf": ["Could not move the thread to ", ["machine"]],
   "ad224a8bf35504dc": "Sends your recording directly to this model",
-  "ad23f0f364e5ddc1": ["Failed to connect. Reconnecting... Reason: ", ["error"]],
   "ad271893f311ae30": "This archive contains more than 2,048 entries.",
   "ad2f325760285323": [
     "The color for \"",
@@ -20801,6 +20780,7 @@
   "c46e85ad555813b3": "No live descendant processes found.",
   "c46f1e1e590be4ff": ["This device was signed out on ", ["host"]],
   "c47139011d99f0e2": "Updating",
+  "c473070923d8f3ff": "Updating progress",
   "c4753af3e09f2b90": "Manage relay",
   "c47dc3908b63dd1e": "Wrap to two lines",
   "c48010c7d9c100a0": [
@@ -22396,6 +22376,7 @@
   ],
   "d311efa3f66c37c2": "Unable to save keybinding",
   "d3170aa2bb08efbd": "Save it to open in an app that supports this format.",
+  "d3173e748a0c9005": "Bottega will retry automatically. Cached chats stay available.",
   "d31a081b889a9bd7": "Usage breakdown",
   "d320d477d701b9aa": "Connect to this environment through Bottega Connect before pairing directly.",
   "d3262164682ff1f5": ["Edit ", ["server"]],
@@ -23328,6 +23309,7 @@
   "db1aad04e33f0b2c": ["“", ["label"], "” already has a light palette. Pick another name."],
   "db1c267a8ced14b6": ["withdrawn by ", ["by"]],
   "db1e3734340dd332": "Could not save pull request routing permission",
+  "db24f962542267dd": "Showing cached threads until the update finishes.",
   "db284bdce8444503": "Collapse diff",
   "db2ab9179ba7afa9": "Could not stop server",
   "db2ceba8607de735": "Could not play narration.",
@@ -24226,7 +24208,6 @@
   "e419a0d544b3220c": "Could not start the update",
   "e41c3578557b5093": "Coalesced",
   "e41eecc03b8321a5": "Ask me before a new device connects",
-  "e420978dcac373c2": "Restoring in the background.",
   "e4213495c52a2956": "Failed to interrupt the current turn.",
   "e42d269c5e4530d6": "Unable to run command",
   "e42e889143674d42": ["Into ", ["branch"], " · ", ["sha"]],
@@ -25331,16 +25312,6 @@
   "ee07cdc25d1562d0": "Update Codex",
   "ee09132fd00f7052": "running",
   "ee0fa654072fd5eb": "The draft rejected this attachment (duplicate or attachment limit reached).",
-  "ee1c72d73048511b": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " computer is offline"],
-        "other": [["count"], " computers are offline"]
-      }
-    ]
-  ],
   "ee21fef822c4f18b": "Display name",
   "ee22957b5fbb641a": "This connection cannot search host files.",
   "ee29435a561b86a5": "Not scheduled",
@@ -25928,6 +25899,7 @@
   "f3e9c66e6a93e92d": "Brand & content",
   "f3eaa973466fdb02": ["Open ", ["app"]],
   "f3f28e2408689268": "custom",
+  "f4076b8f73cc4be1": ["Can’t connect to ", ["environment"]],
   "f41625bd9dbab266": "Marked ready for review",
   "f41af21b5b55a17f": [
     ["plan"],
@@ -26097,6 +26069,7 @@
       }
     ]
   ],
+  "f610cdabdbe8c5bd": "No connection allowed on this network",
   "f611fca39aa67e8f": [
     [
       "count",
@@ -26957,6 +26930,7 @@
   ],
   "fe8d46b8e21ab7bc": "Space",
   "fe90c100b4a1d517": "Keep webhook requests for up to 24 hours while this environment is offline, then deliver them. Off: Bottega Connect only forwards requests and stores nothing.",
+  "fe966ae4414a9f63": ["Reconnecting to ", ["environment"], "…"],
   "fe999572b8ed6fe7": "This sketch is too large to attach.",
   "feb51d2aa0bc4416": "New project",
   "feb5e9101eaf532a": "Original thread archived",
