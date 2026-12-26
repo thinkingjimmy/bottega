@@ -4,6 +4,7 @@
  * [POS]: Exercises the host adapter without signing in to an external account or starting a tunnel.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { connectSignInId } from "@t3tools/shared/bottega/connectSignIn";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { AuthSessionId, EnvironmentId } from "@t3tools/contracts/baseSchemas";
@@ -63,9 +64,11 @@ it.effect(
       const key = makeDpopKey();
       const peer = EnvironmentId.make("peer");
       const userId = "user_linked_1";
+      const original = connectSignInId("original");
+      const nextLogin = connectSignInId("next");
       let record = {
         version: 1,
-        signInId: "original",
+        signInId: original,
         proofKeyThumbprint: key.thumbprint,
         environmentId: peer,
       };
@@ -94,9 +97,9 @@ it.effect(
             }
             expect(payload).toEqual({ userId, version: record.version, applied: true });
             expect(yield* store.load).toMatchObject({ version: record.version, pending: null });
-            expect(yield* store.deniedVersion(userId, key.thumbprint, "original")).toBe(1);
+            expect(yield* store.deniedVersion(userId, key.thumbprint, original)).toBe(1);
             const live = yield* auth.listSessions();
-            expect(live.some((s) => s.client.signInId === "original" || s.client.peerLink)).toBe(
+            expect(live.some((s) => s.client.signInId === original || s.client.peerLink)).toBe(
               false,
             );
             sent.push("receipt");
@@ -187,10 +190,13 @@ it.effect(
           { proofKeyThumbprint: key.thumbprint },
         );
       });
-      expect((yield* exchange("original", "not-original").pipe(Effect.flip))._tag).toBe(
+      expect((yield* exchange(original, nextLogin).pipe(Effect.flip))._tag).toBe(
         "ServerAuthInvalidCredentialError",
       );
-      const initial = yield* exchange("original");
+      const initial = yield* exchange(original);
+      const [phone] = yield* auth.listConnectDevices();
+      expect(phone?.notice).toMatchObject({ verified: true, approved: false });
+      expect(phone?.client?.signInId).toBe(original);
       const session = yield* sessions.verify(initial.access_token);
       yield* sessions.issue({
         subject: "mcp-client",
@@ -265,13 +271,16 @@ it.effect(
         .renewAccessToken(initial.access_token, key.thumbprint, Effect.void)
         .pipe(Effect.flip);
       expect(refused).toMatchObject({ connectRefusalReason: "signed_out" });
-      const next = yield* exchange("next");
+      const next = yield* exchange(nextLogin);
+      const [replacement] = yield* auth.listConnectDevices();
+      expect(replacement?.notice?.verified).toBe(true);
+      expect(replacement?.notice?.eventId).not.toBe(phone?.notice?.eventId);
       lost = false;
       yield* TestClock.adjust("1 second");
       expect(yield* checks.request("poll")).toBe(true);
       expect(sent).toEqual(["receipt"]);
-      expect((yield* sessions.verify(next.access_token)).client.signInId).toBe("next");
-      expect(yield* exchange("original").pipe(Effect.flip)).toMatchObject({
+      expect((yield* sessions.verify(next.access_token)).client.signInId).toBe(nextLogin);
+      expect(yield* exchange(original).pipe(Effect.flip)).toMatchObject({
         connectRefusalReason: "signed_out",
       });
       // The peer has already connected on a new login and a different device key.
@@ -279,14 +288,14 @@ it.effect(
         ...record,
         version: 2,
         proofKeyThumbprint: "retired-key",
-        signInId: "retired-login",
+        signInId: connectSignInId("retired"),
       };
       yield* TestClock.adjust("1 second");
       expect(yield* checks.request("poll")).toBe(true);
       expect(sent).toEqual(["receipt", "receipt"]);
-      expect((yield* sessions.verify(next.access_token)).client.signInId).toBe("next");
+      expect((yield* sessions.verify(next.access_token)).client.signInId).toBe(nextLogin);
       // A stop between saving the denial and removing the row must not resurrect HTTP access.
-      yield* store.deny(userId, { proofKeyThumbprint: key.thumbprint, signInId: "next" });
+      yield* store.deny(userId, { proofKeyThumbprint: key.thumbprint, signInId: nextLogin });
       expect((yield* sessions.verify(next.access_token).pipe(Effect.result))._tag).toBe("Failure");
       unauthorized = true;
       yield* checks.request("poll");

@@ -6,6 +6,7 @@
  */
 
 import * as NodePlatformCrypto from "@effect/platform-node/NodeCrypto";
+import { connectSignInId } from "@t3tools/shared/bottega/connectSignIn";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as Digest from "effect/crypto/Digest";
@@ -124,7 +125,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
           const mint = yield* auth.issueConnectCredential({
             proofKeyThumbprint: key.thumbprint,
             requireApproval: false,
-            relay: { userId: account, signInId: "verified" },
+            relay: { userId: account, signInId: connectSignInId("verified") },
           });
           const initial = yield* auth.exchangeBootstrapCredentialForAccessToken(
             mint.credential,
@@ -138,7 +139,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
             expires_in: 50,
           });
           const session = yield* sessions.verify(initial.access_token);
-          expect(session.client.signInId).toBe("verified");
+          expect(session.client.signInId).toBe(connectSignInId("verified"));
           const notification = yield* sessions
             .connectNotifications(session.sessionId)
             .pipe(Stream.runHead);
