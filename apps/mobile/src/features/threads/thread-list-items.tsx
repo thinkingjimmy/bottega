@@ -25,6 +25,8 @@ import { RowPressable } from "../../components/ui/RowPressable";
 // bottega: Share one time and letter picker across swipe and long press.
 import { useMobileSnooze } from "../apps/workspace/MobileSnoozeSheet";
 import { ThreadJumpHintBadge } from "../keyboard/ThreadJumpHintBadge";
+// bottega: Apply the device template to both native thread lists.
+import { SidebarThreadLines } from "../apps/workspace/SidebarThreadLines";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { threadArrangementOpenAtom } from "../../state/thread-order";
 import { threadEnvironment } from "../../state/threads";
@@ -1311,9 +1313,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
 }) {
   const { width: windowWidth, fontScale } = useWindowDimensions();
   const titleTypography = useScaledTextRole("body");
-  const metadataTypography = useScaledTextRole("label");
   const projectIconSize = titleTypography.fontSize * 1.25 * fontScale;
-  const machineIconSize = metadataTypography.fontSize * fontScale;
   // Android's nonlinear system text scaling can differ from the fontScale estimate.
   const [androidTitleLineHeight, setTitleLineHeight] = useState(
     titleTypography.lineHeight * fontScale,
@@ -1957,7 +1957,6 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
   });
 
   const projectIconFallbacks = props.projectIconFallbacks ?? [];
-  // bottega: Android lists the project and status above the thread title and provider.
   // bottega: Both platforms use compact rows beside the detail pane.
   // bottega: A folder supplies the project label for all its children.
   const folderRow = props.inProjectFolder === true;
@@ -1965,11 +1964,27 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
   const titleTextInset = standaloneCard && props.project ? projectIconSize + 8 : 0;
   const threadError =
     rawStatus === "failed" || rawStatus === "limited" ? thread.runtime?.lastError : undefined;
-  const rowStatus = (
+  // bottega: A hidden clock leaves live status, connection actions and row indicators intact.
+  const hasStatus =
+    environmentIndicator ||
+    statusLabel ||
+    pendingSync ||
+    props.hasQueuedMessages ||
+    pinnedRow ||
+    hostPressure;
+  const rowStatus = (showTime: boolean) => (
     <View
       className="flex-row items-center gap-1.5"
       style={{ minHeight: sidebarPane ? 17 : titleLineHeight }}
     >
+      {environmentIndicator ? (
+        <ThreadRowConnectionIndicator
+          availability={environmentIndicator}
+          selected={selected}
+          pane={props.pane}
+          compact={environmentIndicator !== "awaitingApproval"}
+        />
+      ) : null}
       {props.hasQueuedMessages ? <QueuedMessageIcon selected={selected} /> : null}
       {pinnedRow ? (
         <SymbolView
@@ -2020,7 +2035,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
             ) : null}
           </Text>
         </View>
-      ) : (
+      ) : pendingSync || (showTime && environmentIndicator !== "awaitingApproval") ? (
         <Text
           className={cn(
             "text-xs tabular-nums",
@@ -2033,7 +2048,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
             ? snoozeWakeLabelText
             : timeLabel}
         </Text>
-      )}
+      ) : null}
     </View>
   );
   const providerIndicator = providerInstance ? (
@@ -2084,107 +2099,73 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       />
     </View>
   ) : null;
+  // bottega: Keep connection and failure notices visible even in the minimal template.
   const cardContent = (
     <>
-      {sidebarPane && !folderRow ? (
-        <View className="flex-row items-center gap-1.5">
-          {projectIcon}
+      <SidebarThreadLines
+        thread={thread}
+        inFolder={folderRow}
+        projectIcon={projectIcon}
+        projectName={props.projectDisplayName ?? props.project?.title}
+        renderStatus={(showTime) => (showTime || hasStatus ? rowStatus(showTime) : null)}
+        provider={providerIndicator}
+        environment={props.environmentLabel}
+        machine={props.environmentMachine}
+        textClass={
+          selected
+            ? selectedThreadRowColors.mutedForegroundClassName
+            : rowAppearance.tertiaryForegroundClassName
+        }
+        tint={
+          selected
+            ? selectedThreadRowColors.mutedIconTintClassName
+            : rowAppearance.tertiaryIconTintClassName
+        }
+        renderTitle={(wrap, stretch) => (
           <Text
             className={cn(
-              "flex-1 text-xs",
+              sidebarPane || folderRow ? "text-sm" : "text-base",
+              stretch ? "flex-1" : "min-w-0 shrink",
+              !recede && "font-t3-medium",
               selected
-                ? selectedThreadRowColors.mutedForegroundClassName
-                : rowAppearance.mutedForegroundClassName,
+                ? selectedThreadRowColors.foregroundClassName
+                : rowAppearance.foregroundClassName,
+              isRegeneratingTitle && "opacity-55",
             )}
-            numberOfLines={1}
-          >
-            {props.projectDisplayName ?? props.project?.title}
-          </Text>
-          {rowStatus}
-        </View>
-      ) : null}
-      <View
-        className={cn(
-          "flex-row gap-2",
-          folderRow ? "items-center" : sidebarPane ? "mt-0.5 items-center" : "items-start",
-        )}
-      >
-        {standaloneCard ? projectIcon : null}
-        <Text
-          className={cn(
-            sidebarPane || folderRow ? "flex-1 text-sm" : "flex-1 text-base",
-            !recede && "font-t3-medium",
-            selected
-              ? selectedThreadRowColors.foregroundClassName
-              : rowAppearance.foregroundClassName,
-            isRegeneratingTitle && "opacity-55",
-          )}
-          numberOfLines={sidebarPane || folderRow ? 1 : 2}
-          onTextLayout={
-            Platform.OS === "android" && standaloneCard
-              ? ({ nativeEvent }) => {
-                  const firstLine = nativeEvent.lines[0];
-                  if (firstLine && Math.abs(firstLine.height - titleLineHeight) > 0.5) {
-                    setTitleLineHeight(firstLine.height);
+            numberOfLines={wrap ? 2 : 1}
+            onTextLayout={
+              Platform.OS === "android" && standaloneCard
+                ? ({ nativeEvent }) => {
+                    const firstLine = nativeEvent.lines[0];
+                    if (firstLine && Math.abs(firstLine.height - titleLineHeight) > 0.5) {
+                      setTitleLineHeight(firstLine.height);
+                    }
                   }
-                }
-              : undefined
-          }
-        >
-          {thread.title}
-        </Text>
-        {sidebarPane && !folderRow ? providerIndicator : rowStatus}
-      </View>
-      {props.searchMatch ? (
-        <View className="mt-1" style={{ paddingLeft: titleTextInset }}>
-          <ThreadSearchMatchExcerpt
-            sidebar={sidebarPane}
-            match={props.searchMatch}
-            query={props.searchQuery ?? ""}
-            selected={selected}
-          />
-        </View>
-      ) : null}
-      {/* bottega: Surface connecting/offline computer status in the metadata row alongside the computer subtitle. */}
-      {standaloneCard || props.environmentLabel || environmentIndicator || threadError || pr ? (
-        <View className="mt-1 flex-row items-center gap-2" style={{ paddingLeft: titleTextInset }}>
-          {threadError ? (
-            <View className="min-w-0 flex-1 flex-row items-center gap-1.5">
-              <Text
-                className={cn(
-                  "min-w-0 shrink text-xs",
-                  selected
-                    ? selectedThreadRowColors.mutedForegroundClassName
-                    : status === "limited"
-                      ? "text-warning-foreground"
-                      : "text-danger-foreground",
-                )}
-                numberOfLines={1}
-              >
-                {threadError}
-              </Text>
-              {environmentIndicator ? (
-                <ThreadRowConnectionIndicator
-                  availability={environmentIndicator}
-                  selected={selected}
-                  pane={props.pane}
-                />
-              ) : null}
-            </View>
-          ) : (
-            <ThreadRowEnvironmentSubtitle
-              environmentLabel={props.environmentLabel}
-              environmentMachine={props.environmentMachine}
-              availability={environmentIndicator}
-              machineIconSize={machineIconSize}
-              selected={selected}
-              pane={props.pane}
-              mutedForegroundClassName={rowAppearance.mutedForegroundClassName}
-              tertiaryForegroundClassName={rowAppearance.tertiaryForegroundClassName}
-              tertiaryIconTintClassName={rowAppearance.tertiaryIconTintClassName}
-            />
-          )}
-          {pr ? (
+                : undefined
+            }
+          >
+            {thread.title}
+          </Text>
+        )}
+        warning={
+          threadError ? (
+            <Text
+              className={cn(
+                "min-w-0 shrink text-xs",
+                selected
+                  ? selectedThreadRowColors.mutedForegroundClassName
+                  : status === "limited"
+                    ? "text-warning-foreground"
+                    : "text-danger-foreground",
+              )}
+              numberOfLines={1}
+            >
+              {threadError}
+            </Text>
+          ) : null
+        }
+        pullRequest={
+          pr ? (
             <Pressable
               // Padding cancelled by negative margin grows the touch target into
               // the row padding without moving the badge.
@@ -2222,8 +2203,18 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
                 {pr.label}
               </Text>
             </Pressable>
-          ) : null}
-          {!sidebarPane ? providerIndicator : null}
+          ) : null
+        }
+      />
+      {/* bottega: Search context stays below the configured lines. */}
+      {props.searchMatch ? (
+        <View className="mt-1" style={{ paddingLeft: titleTextInset }}>
+          <ThreadSearchMatchExcerpt
+            sidebar={sidebarPane}
+            match={props.searchMatch}
+            query={props.searchQuery ?? ""}
+            selected={selected}
+          />
         </View>
       ) : null}
     </>

@@ -9,10 +9,15 @@ export const DEFAULT_MOBILE_PROJECT_GROUPING_SETTINGS: ProjectGroupingSettings =
 };
 
 export function resolveMobileProjectGroupingSettings(
-  _preferences: Preferences,
+  preferences: Preferences,
 ): ProjectGroupingSettings {
-  // bottega: The mobile project grouping toggle was removed, so cross-computer repository grouping stays consistently enabled.
-  return DEFAULT_MOBILE_PROJECT_GROUPING_SETTINGS;
+  // bottega: Both the sidebar and the project picker use this device's grouping.
+  return {
+    ...DEFAULT_MOBILE_PROJECT_GROUPING_SETTINGS,
+    sidebarProjectGroupingMode:
+      preferences.projectGroupingMode ??
+      (preferences.projectGroupingEnabled === false ? "separate" : "repository"),
+  };
 }
 
 /** Dual-write the legacy boolean for one release so OTA rollback preserves grouping choice. */

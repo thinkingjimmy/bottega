@@ -488,8 +488,9 @@ export const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    // bottega: Use the template picker name in Appearance search.
     id: "sidebar-row-layout",
-    title: msg("Sidebar thread rows"),
+    title: msg("Thread template"),
     to: "/settings/appearance",
     searchTerms: [
       msg(
@@ -613,7 +614,9 @@ export const SETTINGS_SEARCH_ITEMS = [
   // bottega: Sidebar shelf, confetti, and folder layout now live in Appearance.
   {
     id: "working-shelf",
-    title: msg("Working section"),
+    // bottega: The working group is an inbox organization, not a separate toggle.
+    targetId: "boring-sidebar",
+    title: msg("Inbox · Working group"),
     to: "/settings/appearance",
     searchTerms: [msg("hide fold running monitoring threads inbox sidebar shelf")],
   },
@@ -624,8 +627,9 @@ export const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/appearance",
   },
   {
+    // bottega: One control now covers folders and both inbox modes.
     id: "boring-sidebar",
-    title: msg("Project folders"),
+    title: msg("Thread organization"),
     to: "/settings/appearance",
     searchTerms: [msg("boring sidebar inbox folders project tree classic layout")],
   },
@@ -659,13 +663,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/labs",
     searchTerms: [msg("beta thread group tint colour background highlight sidebar")],
   },
+  // bottega: Empty rows are independent from the template and the organization.
   {
-    id: "boring-sidebar-multiline",
-    title: msg("Two-line folder rows"),
+    id: "sidebar-empty-lines",
+    title: msg("Empty rows"),
     to: "/settings/appearance",
-    // Shown inside the Project folders panel, so search falls back to the layout card when Inbox is active.
-    targetId: "boring-sidebar",
-    searchTerms: [msg("boring sidebar folder rows multiline branch pull request details")],
+    searchTerms: [msg("uniform card height same height preset compact developer minimal custom")],
   },
   // bottega: Link the sidebar footer usage display setting (button vs rings) from Settings search.
   {

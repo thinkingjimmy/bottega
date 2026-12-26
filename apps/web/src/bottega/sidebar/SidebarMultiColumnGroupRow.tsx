@@ -824,7 +824,6 @@ function SidebarMultiColumnFolderShowMoreRow(props: {
   readonly folderRow: string;
   readonly showMore: boolean;
   readonly hiddenCount: number;
-  readonly folderRowsMultiline: boolean;
   readonly revealRowClassName: string;
   readonly onToggleShowAll: (projectKey: string) => void;
 }) {
@@ -838,10 +837,7 @@ function SidebarMultiColumnFolderShowMoreRow(props: {
         onClick={() => props.onToggleShowAll(props.projectKey)}
         className={cn(props.revealRowClassName, "ps-(--sidebar-child-content-inset)")}
       >
-        <SidebarDisclosureIcon
-          expanded={!props.showMore}
-          variant={props.folderRowsMultiline ? "folder-multiline" : "folder"}
-        />
+        <SidebarDisclosureIcon expanded={!props.showMore} variant="folder-multiline" />
         {props.showMore
           ? gt`${plural({ count: props.hiddenCount }, { one: part`Show ${{ count: props.hiddenCount }} more`, other: part`Show ${{ count: props.hiddenCount }} more` })}`
           : gt`Show less`}
@@ -857,7 +853,6 @@ function SidebarMultiColumnFolderShowMoreRow(props: {
 export function SidebarMultiColumnProjectFolders(props: {
   readonly projection: MultiColumnSidebarProjection<SidebarProjectSnapshot>;
   readonly bindings: SidebarMultiColumnGroupRowBindings;
-  readonly folderRowsMultiline: boolean;
   readonly revealRowClassName: string;
   readonly onDragProject?: ((key: string | null) => void) | undefined;
   readonly draggedProject?: SidebarProjectSnapshot | undefined;
@@ -931,7 +926,6 @@ export function SidebarMultiColumnProjectFolders(props: {
           folderRow={folderRow}
           showMore={showMore}
           hiddenCount={folder.hiddenEntries.length}
-          folderRowsMultiline={props.folderRowsMultiline}
           revealRowClassName={props.revealRowClassName}
           onToggleShowAll={props.onToggleFolderShowAll}
         />,

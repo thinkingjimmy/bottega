@@ -52,6 +52,9 @@ describe("filterSettingsSections", () => {
     },
     { query: "appear", expected: [["Interface", ["Appearance"]]] },
     { query: "color scheme", expected: [["Interface", ["Appearance"]]] },
+    // bottega: The old Working section setting is now part of sidebar organization.
+    { query: "working section", expected: [["Interface", ["Appearance"]]] },
+    { query: "thread template", expected: [["Interface", ["Appearance"]]] },
     { query: "inbox first", expected: [["Interface", ["Appearance"]]] },
     { query: "project folders", expected: [["Interface", ["Appearance"]]] },
     { query: "swipe actions", expected: [["Interface", ["Appearance"]]] },

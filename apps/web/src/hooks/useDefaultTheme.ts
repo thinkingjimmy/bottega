@@ -131,7 +131,13 @@ function adoptAgentSidebarRowLayout(): void {
   void persistClientSettingsUpdate((settings) =>
     settings.sidebarRowLayoutSetAt >= newest.setAt
       ? settings
-      : { ...settings, sidebarRowLayout: newest.layout, sidebarRowLayoutSetAt: newest.setAt },
+      : // bottega: A newer explicit agent layout replaces both local templates.
+        {
+          ...settings,
+          sidebarRowProfiles: {},
+          sidebarRowLayout: newest.layout,
+          sidebarRowLayoutSetAt: newest.setAt,
+        },
   ).catch(() => {
     // Retried on the next config change or launch.
     if (pendingSidebarRowLayoutSetAt === newest.setAt) pendingSidebarRowLayoutSetAt = "";

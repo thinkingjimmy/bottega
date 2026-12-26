@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Effect Schema, shared identifiers and schemas, the Open Artifact type catalog, Bottega project move contracts, and Bottega in-place action card contracts.
- * [OUTPUT]: Host contracts for chat, Apps, project data and moves, actions, artifacts, folders, previews and commands. Connect contracts cover remote control, delegation, sign-out, device notices and billing.
+ * [INPUT]: Effect Schema, shared identifiers and schemas, the Open Artifact type catalog, and Bottega project move, sidebar and in-place action card contracts.
+ * [OUTPUT]: Host contracts for chat, the sidebar, Apps, project data and moves, actions, artifacts, folders, previews and commands. Connect contracts cover remote control, delegation, sign-out, device notices and billing.
  * [POS]: Bottega contracts and durable chat links shared by the host, agents, and clients.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -45,6 +45,7 @@ export type { OpenArtifactTypeId } from "./openArtifactTypes.ts";
 export * from "./bottegaConnectRevocations.ts";
 export * from "./bottegaPeerLink.ts";
 export * from "./bottegaProjectMove.ts";
+export * from "./bottegaSidebar.ts";
 export * from "./bottegaActionCards.ts";
 export * from "./bottegaDeviceNotices.ts";
 export * from "./projectFilePath.ts";

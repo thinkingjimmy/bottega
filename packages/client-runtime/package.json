@@ -88,6 +88,10 @@
       "types": "./src/bottega/steadyShellAlwaysOn.ts",
       "default": "./src/bottega/steadyShellAlwaysOn.ts"
     },
+    "./bottega/sidebar-templates": {
+      "types": "./src/bottega/sidebarTemplates.ts",
+      "default": "./src/bottega/sidebarTemplates.ts"
+    },
     "./bottega/thread-panel-resources": {
       "types": "./src/bottega/threadPanelResources.ts",
       "default": "./src/bottega/threadPanelResources.ts"

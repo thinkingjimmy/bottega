@@ -42,6 +42,7 @@ export function renderLaneRowLines(props: {
   readonly layout: Parameters<typeof resolveLaneRowLines>[0];
   readonly variant: "card" | "slim" | "folder" | "folder-multiline";
   readonly items: LaneRowItemNodes;
+  readonly hasStatus: boolean;
   readonly titleStretches?: boolean;
 }): LaneRowContentResult {
   const { layout, variant, items } = props;
@@ -100,7 +101,8 @@ export function renderLaneRowLines(props: {
     topItems: itemsFor(tokensFor("top")),
     middleItems: middleFolds ? null : itemsFor(tokensFor("middle")),
     bottomItems: bottomFolds ? null : itemsFor(tokensFor("bottom")),
-    slotContent: resolved.statusInSlot ? items.time : null,
+    slotContent:
+      resolved.statusInSlot && (resolved.slotTime || props.hasStatus) ? items.time : null,
     middleFolds,
     bottomFolds,
     titleWraps,
