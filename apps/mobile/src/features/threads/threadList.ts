@@ -462,16 +462,20 @@ export function getThreadListOrderedSection(input: {
   const visible = input.threads.filter(
     (thread) => thread.archivedAt === null && isListedThreadLineage(thread.lineage),
   );
-  const threads = visible.filter((thread) => {
+  const pinned: EnvironmentThreadShell[] = [];
+  const active: EnvironmentThreadShell[] = [];
+  for (const thread of visible) {
     const snoozed = effectiveSnoozed(thread, { now: input.now });
     const settled =
       thread.settledOverride === "settled" &&
       queuedThreadKeys?.has(`${thread.environmentId}:${thread.id}`) !== true;
-    return (
-      resolveThreadListSection({ snoozed, settled, pinned: thread.pinnedAt != null }) ===
-      input.section
-    );
-  });
+    const section = resolveThreadListSection({ snoozed, settled, pinned: thread.pinnedAt != null });
+    if (section === "pinned") pinned.push(thread);
+    else if (section === "active") active.push(thread);
+  }
+  // Unpinned members of a pinned group list under Pinned and hold no place of their own.
+  placePinnedGroups([...pinned], active);
+  const threads = input.section === "pinned" ? pinned : active;
   const ordered =
     input.section === "pinned"
       ? sortSectionsReusingLast.pinned(threads)
@@ -487,6 +491,31 @@ export function getThreadListOrderedSection(input: {
       input.section !== "pinned",
     ),
   ];
+}
+
+// bottega: Unpinned active threads that follow a pinned group, matching threadListLayout's partitionThreadList.
+export function getPinnedGroupFollowers(input: {
+  readonly threads: readonly EnvironmentThreadShell[];
+  readonly now: string;
+  readonly queuedThreadKeys?: ReadonlySet<string>;
+}): EnvironmentThreadShell[] {
+  const queuedThreadKeys = input.queuedThreadKeys?.size ? input.queuedThreadKeys : undefined;
+  const visible = input.threads.filter(
+    (thread) => thread.archivedAt === null && isListedThreadLineage(thread.lineage),
+  );
+  const pinned: EnvironmentThreadShell[] = [];
+  const active: EnvironmentThreadShell[] = [];
+  for (const thread of visible) {
+    const snoozed = effectiveSnoozed(thread, { now: input.now });
+    const settled =
+      thread.settledOverride === "settled" &&
+      queuedThreadKeys?.has(`${thread.environmentId}:${thread.id}`) !== true;
+    const section = resolveThreadListSection({ snoozed, settled, pinned: thread.pinnedAt != null });
+    if (section === "pinned") pinned.push(thread);
+    else if (section === "active") active.push(thread);
+  }
+  placePinnedGroups(pinned, active);
+  return pinned.filter((thread) => thread.pinnedAt == null);
 }
 
 export interface ThreadListItem {
