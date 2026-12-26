@@ -1253,6 +1253,10 @@
     "./lone-video-frame": {
       "types": "./src/loneVideoFrame.ts",
       "default": "./src/loneVideoFrame.ts"
+    },
+    "./work-log/attempt-nodes": {
+      "types": "./src/work-log/attemptNodes.ts",
+      "import": "./src/work-log/attemptNodes.ts"
     }
   },
   "scripts": {
