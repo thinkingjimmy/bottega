@@ -18,7 +18,7 @@ import {
   getDesktopUpdateDownloadedVersion,
   resolveDesktopUpdateButtonAction,
 } from "~/components/desktopUpdate.logic";
-import type { ProviderUpdateCandidate } from "~/components/ProviderUpdateLaunchNotification.logic";
+import type { ProviderUpdateCandidate } from "@t3tools/client-runtime/provider-update-all";
 import { useServerUpdate } from "~/components/ServerUpdateAction";
 import { useUpdateTargets } from "~/components/sidebar/useUpdateEverything";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";

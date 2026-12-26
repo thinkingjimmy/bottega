@@ -13,7 +13,7 @@ import * as Cause from "effect/Cause";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import type { ProviderUpdateRun } from "~/components/ProviderUpdateLaunchNotification.logic";
+import type { ProviderUpdateRun } from "@t3tools/client-runtime/provider-update-all";
 import type { ServerUpdateTarget } from "~/components/ServerUpdateAction";
 import type {
   UpdateEverythingRun,
