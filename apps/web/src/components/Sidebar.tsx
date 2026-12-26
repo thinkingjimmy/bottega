@@ -24,6 +24,8 @@ import { useSidebarThreadDrag } from "~/bottega/panel/ThreadGroupDrag";
 import { discardComposerDraft } from "../lib/discardComposerDraft";
 // bottega: Group and individual actions carry the same optional letter.
 import { chooseSnooze } from "~/bottega/snooze/chooseSnooze";
+// bottega: Use the same letter choices for a selection.
+import { buildSnoozeActions } from "~/bottega/snooze/snoozeActions";
 import type { SnoozeChoice } from "./customSnoozeDialogStore";
 import { useAtomValue } from "@effect/atom-react";
 import * as Option from "effect/Option";
@@ -224,8 +226,6 @@ import { buildThreadRouteParams, resolveActiveThreadRouteRef } from "../threadRo
 import type { SidebarThreadSummary } from "../types";
 import { cn } from "~/lib/utils";
 import {
-  // bottega: Use the same letter choices for a selection.
-  buildSnoozeActions,
   buildDraftActionMenuItems,
   buildGroupMenuItems,
   buildThreadActionMenuItems,

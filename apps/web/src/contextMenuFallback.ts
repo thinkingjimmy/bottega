@@ -14,11 +14,11 @@ import { type M, mSource, msg } from "gt-react";
 // bottega: Share the thread action artwork with the React palette.
 import { drawMenuIcon } from "./bottega/icons/menu";
 import { trackSafePolygon, type SafePolygonSide } from "./lib/safePolygon";
-// bottega: Delegate quick-action bar layout, and aligned leading slots to Bottega's menu module.
+// bottega: Delegate quick actions, paired rows and keyboard navigation to Bottega's menu module.
 import {
   appendContextMenuLeadingSlot,
   mountContextMenuQuickActions,
-  resolveQuickBarKeyTarget,
+  resolveContextMenuKeyTarget,
 } from "./bottega/menus/contextMenuQuickActions";
 import { focusedThreadPopout } from "./threadPopoutStore";
 
@@ -330,8 +330,8 @@ export function showContextMenuFallback<T extends string>(
     const menuStack: HTMLDivElement[] = [];
     const submenuTriggerStack: Array<HTMLButtonElement | undefined> = [];
     const safePolygonByLevel: Array<SubmenuSafePolygon | undefined> = [];
-    // bottega: Clean up quick-action tooltips when the menu closes.
-    let disposeQuickActions: (() => void) | undefined;
+    // bottega: Each menu level owns its floating action tooltip.
+    const disposeActions: Array<() => void> = [];
     let isDisposed = false;
     let canDismissFromPointer = false;
 
@@ -353,9 +353,8 @@ export function showContextMenuFallback<T extends string>(
       }
       isDisposed = true;
       stopSafePolygonFromLevel(0);
-      // bottega: Clean up any floating quick-action tooltip when the menu closes.
-      disposeQuickActions?.();
-      disposeQuickActions = undefined;
+      // bottega: Dismiss tooltips even when the whole stack closes at once.
+      for (const dispose of disposeActions) dispose();
       if (activeContextMenuDismiss === dismiss) {
         activeContextMenuDismiss = null;
       }
@@ -395,10 +394,10 @@ export function showContextMenuFallback<T extends string>(
       );
       const index = buttons.indexOf(ownerDocument.activeElement as HTMLButtonElement);
       let target: HTMLButtonElement | undefined;
-      // bottega: Support horizontal/vertical navigation across the top quick-action bar.
-      const quickBarTarget = resolveQuickBarKeyTarget(event.key, buttons, index);
-      if (quickBarTarget) {
-        target = quickBarTarget;
+      // bottega: Navigate the quick-action bar and paired menu rows.
+      const actionTarget = resolveContextMenuKeyTarget(event.key, buttons, index);
+      if (actionTarget) {
+        target = actionTarget;
       } else
         switch (event.key) {
           case "ArrowDown":
@@ -482,6 +481,8 @@ export function showContextMenuFallback<T extends string>(
         menuStack[level - 1]?.focus({ preventScroll: true });
       }
       while (menuStack.length > level) {
+        // bottega: Closing a submenu also dismisses its tooltip.
+        disposeActions.pop()?.();
         submenuTriggerStack.pop()?.setAttribute("aria-expanded", "false");
         menuStack.pop()?.remove();
       }
@@ -530,8 +531,8 @@ export function showContextMenuFallback<T extends string>(
       inner.style.cssText =
         "max-height:calc(100vh - 0.5rem);min-width:0;max-width:24rem;overflow-x:hidden;overflow-y:auto;padding:0.25rem;";
 
-      // bottega: Share the quick-action bar's compact chrome with its rows and cascading submenus.
-      const { listItems, hasLeadingSlot, hasQuickBar, dispose } = mountContextMenuQuickActions({
+      // bottega: Keep all action buttons on the same activation and dismissal path.
+      const actions = mountContextMenuQuickActions({
         menu,
         container: inner,
         entries,
@@ -544,7 +545,8 @@ export function showContextMenuFallback<T extends string>(
           if (canDismissFromPointer) cleanup(id);
         },
       });
-      if (dispose) disposeQuickActions = dispose;
+      const { listItems, hasLeadingSlot, hasQuickBar } = actions;
+      disposeActions.push(actions.dispose);
 
       // bottega: Align group separators with the quick-action bar's concentric inset.
       for (const [index, item] of listItems.entries()) {
@@ -784,7 +786,8 @@ export function showContextMenuFallback<T extends string>(
           }
         }
 
-        inner.appendChild(button);
+        // bottega: A row with a trailing action needs two sibling buttons.
+        inner.appendChild(actions.wrapRow(button, item));
       }
 
       menu.appendChild(inner);

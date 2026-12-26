@@ -11,6 +11,8 @@ import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
 import { mSource, msg } from "gt-react";
 
+// bottega: Share the sidebar clock's paired time and letter actions.
+import { buildSnoozeActions } from "~/bottega/snooze/snoozeActions";
 import type { MessageResolver } from "../i18n/messages";
 
 const DISCARD_DRAFT_LABEL = msg("Discard draft");
@@ -276,26 +278,6 @@ function withShortcutDetails(
   });
 }
 
-// bottega: System context menus and the palette cannot show two buttons in a row.
-export function buildSnoozeActions(
-  presets: ReadonlyArray<SnoozePreset>,
-  resolve: MessageResolver,
-): ReadonlyArray<ContextMenuItem<`snooze:${string}`>> {
-  const times = [
-    ...presets.map(({ id, label, whenLabel }) => ({ id, label, detail: whenLabel })),
-    { id: "custom", label: resolve(msg("Custom…")), separatorBefore: presets.length > 0 },
-  ];
-  return [
-    ...times.map((time) => ({ ...time, id: `snooze:${time.id}` as const })),
-    {
-      id: "snooze:letter",
-      label: resolve(msg("Write to your future self")),
-      separatorBefore: true,
-      children: times.map((time) => ({ ...time, id: `snooze:letter:${time.id}` as const })),
-    },
-  ];
-}
-
 export function buildThreadActionMenuItems(
   state: ThreadActionMenuState,
   resolve: MessageResolver = mSource,
@@ -359,7 +341,7 @@ export function buildThreadActionMenuItems(
                 label: resolve(msg({ context: "verb, snooze the thread" })`Snooze`),
                 icon: "clock",
                 disabled: !state.canSnoozeNow,
-                // bottega: Menus with one target per row group letter times in a submenu.
+                // bottega: Each time has a separate letter button.
                 children: buildSnoozeActions(state.snoozePresets, resolve),
               },
         ]
