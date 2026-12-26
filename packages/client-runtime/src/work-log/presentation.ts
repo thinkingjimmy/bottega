@@ -281,7 +281,10 @@ function resolveT3McpToolPresentation(
   definition: T3McpToolDefinition | null,
   status: string | undefined,
   data: unknown,
+  call: T3ToolSummaryCall,
   resolve: M,
+  // bottega: Pass toolName so Base attachment writebacks distinguish armed vs committed labels.
+  toolName?: string | null,
 ) {
   if (!definition) return null;
   const detail = definition.labels[3];
@@ -326,8 +329,19 @@ function resolveT3McpToolPresentation(
             : status === "stopped"
               ? `Stopped ${running.toLowerCase()}`
               : running;
+  const outcomeLabel =
+    status === "completed"
+      ? t3ToolOutcomeLabel(
+          definition.summaryAction,
+          call,
+          resolve,
+          pullRequestNumber === null ? undefined : { label: shortLabel, number: pullRequestNumber },
+          toolName,
+        )
+      : undefined;
   const displayName =
-    sentence === undefined
+    outcomeLabel ??
+    (sentence === undefined
       ? `${fallbackVerb} ${pullRequestNumber === null ? detail : `${shortLabel} #${pullRequestNumber}`}`
       : pullRequestNumber !== null && sentence.changeRequest !== undefined
         ? resolve(
@@ -337,7 +351,7 @@ function resolveT3McpToolPresentation(
               number: String(pullRequestNumber),
             }),
           )
-        : resolve(sentence.detail({ status: statusKey }));
+        : resolve(sentence.detail({ status: statusKey })));
   return {
     displayName,
     icon: definition.icon,
@@ -422,23 +436,15 @@ export function resolveWorkEntryToolPresentation(
   const output = workEntryToolOutput(entry);
   const failed = definition !== null && t3ToolResultIndicatesFailure(output);
   const status = entry.toolLifecycleStatus ?? fallbackStatus;
-  const presentation = resolveT3McpToolPresentation(
+  return resolveT3McpToolPresentation(
     definition,
     failed ? "failed" : status,
     entry.toolData,
-    resolve,
-  );
-  if (definition === null || presentation === null || failed || status !== "completed") {
-    return presentation;
-  }
-  // bottega: Pass toolName so Base attachment writebacks distinguish armed vs committed labels.
-  const outcomeLabel = t3ToolOutcomeLabel(
-    definition.summaryAction,
     { input: workEntryToolInput(entry), output, outcome: "completed" },
     resolve,
+    // bottega: Pass toolName so Base attachment writebacks distinguish armed vs committed labels.
     toolName,
   );
-  return outcomeLabel === undefined ? presentation : { ...presentation, displayName: outcomeLabel };
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
