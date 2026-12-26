@@ -1,6 +1,9 @@
 import { Message, MessageType, sessionBus } from "dbus-next";
 import * as Effect from "effect/Effect";
 
+// bottega: Check X11 _NET_SYSTEM_TRAY_S<screen> for Electron's GtkStatusIcon fallback.
+import { withLinuxGtkTrayFallback } from "../bottega/linuxGtkTrayHost.ts";
+
 const PROBE_TIMEOUT = "1 second";
 
 /**
@@ -36,4 +39,6 @@ export const linuxTrayHostAvailable = Effect.acquireUseRelease(
 ).pipe(
   Effect.timeout(PROBE_TIMEOUT),
   Effect.orElseSucceed(() => false),
+  // bottega: Fall back to probing legacy X11 GTK/XEmbed tray hosts when no SNI host is registered.
+  withLinuxGtkTrayFallback,
 );
