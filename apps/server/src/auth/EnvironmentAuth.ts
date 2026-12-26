@@ -1425,7 +1425,11 @@ export const make = Effect.gen(function* () {
                   client: {
                     // bottega: Keep the verified login on each Connect session.
                     ...grant.login.client,
-                    ...(grant.label ? { label: grant.label } : {}),
+                    // A pairing link's label may be a name someone chose. Bottega Connect's is fixed.
+                    ...(grant.label &&
+                    !(grant.subject === CLOUD_CONNECT_SUBJECT && grant.login.client.label)
+                      ? { label: grant.label }
+                      : {}),
                   },
                 })
                 .pipe(
