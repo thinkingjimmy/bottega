@@ -13,7 +13,7 @@ repository-root example:
 cp .env.example .env
 ```
 
-The example includes the public Clerk publishable key, JWT template and relay URL for desktop
+The example includes the public Clerk publishable key, token selection and relay URL for desktop
 and web sign-in. Copy it before building the desktop package so the renderer and the native
 sign-in bridge use the same instance. CLI login also needs the public OAuth client ID.
 
@@ -21,7 +21,7 @@ For another deployment, set these values in the repository-root `.env` or `.env.
 
 ```dotenv
 T3CODE_CLERK_PUBLISHABLE_KEY=<publishable key>
-T3CODE_CLERK_JWT_TEMPLATE=<JWT template name>
+T3CODE_CLERK_JWT_TEMPLATE=@session
 T3CODE_CLERK_CLI_OAUTH_CLIENT_ID=<public OAuth application client ID>
 T3CODE_RELAY_URL=https://relay.example.com
 ```
@@ -31,7 +31,7 @@ The build loader supplies framework-specific aliases. These values are public id
 `CLERK_SECRET_KEY` belongs only in the relay's secrets, never in client configuration.
 
 Client and bundled-server builds embed the public values, so set them before building.
-EAS preview and production environments need the publishable key, JWT template name, and relay URL.
+EAS preview and production environments need the publishable key, token selection, and relay URL.
 Bundled servers also accept runtime overrides for operator-managed deployments.
 
 The private planning repository holds the M6 deployment values under `deploy/relay/`. Use
@@ -41,9 +41,9 @@ tunnels use first-level names in the separate `bottegarelay.com` zone. Both zone
 must be active in the deployment account. The tunnel zone needs a wildcard edge
 certificate and the deployment token needs permission to edit its DNS records.
 
-Bottega Connect shows hosts signed in to the same Bottega account. Keep a trusted device available to
-approve new devices. For computers on the same network, enable Network access in Connections and send
-a pairing link. When the computers are on different networks, turn on Bottega Connect from the host.
+Bottega Connect shows computers signed in to the same account. Turn on remote control on the host.
+Keep a trusted device available if that host requires approval. The client learns eligible direct
+addresses over the authenticated connection. Changing networks needs no new pairing.
 Deploy `prod` before personal stages because it owns the retained database that their branches
 depend on. The stack's `PublishClientConfig` action writes the resulting relay URL back to the root `.env`.
 
@@ -60,18 +60,30 @@ In Clerk's OAuth applications settings:
 5. Set `T3CODE_CLERK_CLI_OAUTH_CLIENT_ID` to the generated public client ID in local and release
    build environments.
 
-## JWT template
+## Session tokens and legacy JWT templates
 
-Create a Clerk JWT template named `bottega-relay` with claims:
+Connect needs the signed session ID to distinguish a revoked login from a later login on the
+same device. Clerk's [named JWT templates](https://clerk.com/docs/guides/sessions/jwt-templates)
+cannot include `sid`. For a new release, set `T3CODE_CLERK_JWT_TEMPLATE=@session` in each client
+build. This reserved value requests a fresh session token from Clerk. Set
+`CLERK_JWT_AUDIENCE=bottega-relay` on the relay and include the matching audience in
+[Clerk's session token claims](https://clerk.com/docs/guides/sessions/customize-session-tokens).
+Preserve any existing audiences required by other services. A single audience looks like this.
 
 ```json
 { "aud": "bottega-relay" }
 ```
 
-Set `T3CODE_CLERK_JWT_TEMPLATE=bottega-relay` for clients and
-`CLERK_JWT_AUDIENCE=bottega-relay` for the relay. The production relay deployment environment
-also defines `CLERK_JWT_TEMPLATE`. The audience stays the same across relay stages. The relay
-URL selects the deployment.
+Keep the `bottega-relay` template with that audience for older builds. A named value in
+`T3CODE_CLERK_JWT_TEMPLATE` still selects that template. The relay workflow checks the named
+template for compatibility. This check cannot establish that session tokens have the correct
+audience. CLI OAuth remains separate.
+
+Before distributing a build, use a test account in an isolated deployment. Verify that the
+relay accepts a session token for its audience and rejects one with a missing or different
+audience. Check that the host receives the same opaque sign-in ID as the client, and that it
+changes on a new sign-in with the same device key. Keep raw tokens and session IDs out of logs.
+If any check fails, stop the rollout. Keep the relay's audience check enabled.
 
 ## Desktop OAuth redirects
 
