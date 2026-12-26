@@ -41,6 +41,7 @@ describe("canApplyLayerGroupToAll", () => {
       canApplyLayerGroupToAll({
         key: "defaultAutoPull",
         target: projectTarget,
+        targets: [projectTarget, projectTarget],
         firstEffective: identicalOverride,
         allEffective: [identicalOverride, { winner: "project", settings: [true] }],
         environments: [{ serverConfig: {} }, { serverConfig: {} }],
@@ -50,6 +51,7 @@ describe("canApplyLayerGroupToAll", () => {
       canApplyLayerGroupToAll({
         key: "defaultAutoPull",
         target: projectTarget,
+        targets: [projectTarget, projectTarget],
         firstEffective: identicalOverride,
         allEffective: [identicalOverride, { winner: "environment", settings: [true] }],
         environments: [{ serverConfig: {} }, { serverConfig: {} }],
@@ -75,6 +77,7 @@ describe("canApplyLayerGroupToAll", () => {
       canApplyLayerGroupToAll({
         key: "defaultRuntimeMode",
         target: fullAccessTarget,
+        targets: [fullAccessTarget, supervisedTarget],
         firstEffective: { winner: "environment", settings: ["full-access"] },
         allEffective: [
           { winner: "environment", settings: ["full-access"] },
@@ -87,12 +90,79 @@ describe("canApplyLayerGroupToAll", () => {
       canApplyLayerGroupToAll({
         key: "defaultRuntimeMode",
         target: supervisedTarget,
+        targets: [supervisedTarget, fullAccessTarget],
         firstEffective: { winner: "environment", settings: ["approval-required"] },
         allEffective: [
           { winner: "environment", settings: ["approval-required"] },
           { winner: "built-in", settings: ["full-access"] },
         ],
         environments: [{ serverConfig: {} }, { serverConfig: { managedPolicy: policy } }],
+      }),
+    ).toBe(true);
+  });
+
+  it("blocks idleCompaction off when any selected environment predates compaction modes", () => {
+    const { idleCompaction: _legacyMode, ...legacyBase } = DEFAULT_SERVER_SETTINGS;
+    const legacyTarget = {
+      projectId: null,
+      settings: { ...legacyBase, compactIdleThreads: false },
+    };
+    const offTarget = {
+      projectId: null,
+      settings: { ...DEFAULT_SERVER_SETTINGS, idleCompaction: "off" as const },
+    };
+    const onReturnTarget = {
+      projectId: null,
+      settings: { ...DEFAULT_SERVER_SETTINGS, idleCompaction: "onReturn" as const },
+    };
+    const beforeCacheExpiresTarget = {
+      projectId: null,
+      settings: {
+        ...DEFAULT_SERVER_SETTINGS,
+        idleCompaction: "beforeCacheExpires" as const,
+        compactIdleThreads: true,
+      },
+    };
+    expect(
+      canApplyLayerGroupToAll({
+        key: "idleCompaction",
+        target: offTarget,
+        targets: [offTarget, legacyTarget],
+        firstEffective: { winner: "environment", settings: ["off", "off"] },
+        allEffective: [
+          { winner: "environment", settings: ["off", "off"] },
+          { winner: "built-in", settings: ["onReturn", "onReturn"] },
+        ],
+        environments: [{ serverConfig: {} }, { serverConfig: {} }],
+      }),
+    ).toBe(false);
+    expect(
+      canApplyLayerGroupToAll({
+        key: "idleCompaction",
+        target: offTarget,
+        targets: [offTarget, onReturnTarget],
+        firstEffective: { winner: "environment", settings: ["off", "off"] },
+        allEffective: [
+          { winner: "environment", settings: ["off", "off"] },
+          { winner: "built-in", settings: ["onReturn", "onReturn"] },
+        ],
+        environments: [{ serverConfig: {} }, { serverConfig: {} }],
+      }),
+    ).toBe(true);
+    expect(
+      canApplyLayerGroupToAll({
+        key: "idleCompaction",
+        target: beforeCacheExpiresTarget,
+        targets: [beforeCacheExpiresTarget, legacyTarget],
+        firstEffective: {
+          winner: "environment",
+          settings: ["beforeCacheExpires", "beforeCacheExpires"],
+        },
+        allEffective: [
+          { winner: "environment", settings: ["beforeCacheExpires", "beforeCacheExpires"] },
+          { winner: "built-in", settings: ["onReturn", "onReturn"] },
+        ],
+        environments: [{ serverConfig: {} }, { serverConfig: {} }],
       }),
     ).toBe(true);
   });

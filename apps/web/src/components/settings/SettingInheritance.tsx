@@ -34,7 +34,7 @@ import {
 } from "./scopedSettings";
 import { settingsScopeEnvironmentLabels } from "./settingsScopeAxis";
 import { useUpdateScopedSettings } from "./useScopedSettings";
-// bottega: Apply to all checks winning tier/value equality and managed runtime-mode ceilings.
+// bottega: Apply to all checks winning tier/value equality, managed runtime-mode ceilings, and legacy idle-compaction support.
 import { canApplyLayerGroupToAll } from "~/bottega/settings/applyToAllGuards";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { textDirection } from "../../textDirection";
@@ -529,11 +529,12 @@ export function SettingInheritance({
                     ) : null}
                   </>
                 )}
-                {/* bottega: Compare winning tier/value only and respect managed runtime-mode ceilings. */}
+                {/* bottega: Compare winning tier/value only and respect managed policy and legacy idle-compaction guards. */}
                 {canApplyToAll &&
                 canApplyLayerGroupToAll({
                   key,
                   target,
+                  targets,
                   firstEffective: {
                     winner: first.resolution.winner,
                     settings: first.resolution.settings,

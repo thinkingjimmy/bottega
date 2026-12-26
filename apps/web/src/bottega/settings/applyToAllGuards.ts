@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Settings row keys, scope kind, environment managed policies, inheritance resolutions, and skipped targets.
+ * [INPUT]: Settings row keys, scope kind, scoped targets, environment managed policies, inheritance resolutions, and skipped targets.
  * [OUTPUT]: Eligibility guards and duplicate-aware skipped environment labels for the layers menu Apply to all action.
  * [POS]: Keeps Bottega's Apply to all safety checks and formatting out of inherited settings components.
  * [PROTOCOL]: Update this header when making changes.
@@ -9,10 +9,13 @@ import {
   managedRuntimeModeDenial,
   type ManagedPolicySummary,
 } from "@t3tools/contracts/managedPolicy";
-import type { ServerSettings } from "@t3tools/contracts/settings";
+import { globalIdleCompaction, type ServerSettings } from "@t3tools/contracts/settings";
 import * as Equal from "effect/Equal";
 
-import type { ScopedSettingsTarget } from "~/components/settings/scopedSettings";
+import {
+  scopedIdleCompaction,
+  type ScopedSettingsTarget,
+} from "~/components/settings/scopedSettings";
 import { settingsScopeEnvironmentLabel } from "~/components/settings/settingsScopeAxis";
 import { firstManagedDenial } from "~/state/managedPolicy";
 
@@ -34,13 +37,14 @@ export function canApplySettingKeysToAll(
 export function canApplyLayerGroupToAll(input: {
   readonly key: keyof ServerSettings;
   readonly target: Pick<ScopedSettingsTarget, "projectId" | "settings">;
+  readonly targets: readonly Pick<ScopedSettingsTarget, "settings">[];
   readonly firstEffective: ApplyToAllEffectiveResolution;
   readonly allEffective: readonly ApplyToAllEffectiveResolution[];
   readonly environments: readonly {
     readonly serverConfig: { readonly managedPolicy?: ManagedPolicySummary | undefined } | null;
   }[];
 }): boolean {
-  const { key, target, firstEffective, allEffective, environments } = input;
+  const { key, target, targets, firstEffective, allEffective, environments } = input;
   if (firstEffective.winner !== (target.projectId === null ? "environment" : "project")) {
     return false;
   }
@@ -53,6 +57,13 @@ export function canApplyLayerGroupToAll(input: {
       (policy) => managedRuntimeModeDenial(policy, target.settings.defaultRuntimeMode),
     );
     if (denied !== undefined) return false;
+  }
+  if (
+    (key === "idleCompaction" || key === "compactIdleThreads") &&
+    globalIdleCompaction(target.settings) === "off" &&
+    !scopedIdleCompaction(targets).neverAvailable
+  ) {
+    return false;
   }
   return true;
 }
