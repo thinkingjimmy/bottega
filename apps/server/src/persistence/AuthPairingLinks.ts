@@ -103,6 +103,8 @@ export type FindPendingConnectPairingLinkInput = typeof FindPendingConnectPairin
  * one. `includeUnbound` adds the links no key is bound to: pairing and approval codes.
  */
 export const RevokeUnspentByProofKeyInput = Schema.Struct({
+  // bottega: A bound code can also be an independent pairing.
+  subject: Schema.optionalKey(Schema.String),
   proofKeyThumbprint: Schema.NullOr(Schema.String),
   keepProofKeyThumbprint: Schema.NullOr(Schema.String),
   includeUnbound: Schema.Boolean,
@@ -491,13 +493,15 @@ export const make = Effect.gen(function* () {
   const revokeUnspentByProofKeyRows = SqlSchema.findAll({
     Request: RevokeUnspentByProofKeyInput,
     Result: Schema.Struct({ id: Schema.String }),
-    execute: ({ proofKeyThumbprint, keepProofKeyThumbprint, includeUnbound, revokedAt }) =>
+    // bottega: Limit sign-out to the Connect subject.
+    execute: ({ proofKeyThumbprint, keepProofKeyThumbprint, includeUnbound, revokedAt, subject }) =>
       sql`
-        -- Only Bottega Connect mints bind a proof key, so bound links are that key's connect credentials.
         UPDATE auth_pairing_links
         SET revoked_at = ${revokedAt}
         WHERE revoked_at IS NULL
           AND consumed_at IS NULL
+          -- bottega: Leave ordinary DPoP pairings untouched.
+          AND (${subject ?? null} IS NULL OR subject = ${subject ?? null})
           AND (
             (
               proof_key_thumbprint IS NOT NULL

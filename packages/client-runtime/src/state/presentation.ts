@@ -43,6 +43,12 @@ function sameConnection(
     left.phase === right.phase &&
     left.error === right.error &&
     left.traceId === right.traceId &&
+    // bottega: Deadline and refusal updates can arrive without a new phase or error text.
+    left.recovery === right.recovery &&
+    left.failureCause === right.failureCause &&
+    left.connectRefusal === right.connectRefusal &&
+    left.refusedAt === right.refusedAt &&
+    left.awaitingApproval === right.awaitingApproval &&
     left.signInMissing === right.signInMissing
   );
 }
@@ -100,7 +106,8 @@ export function createEnvironmentPresentationAtoms<E>(input: {
           ? { phase: "unsupported", error: entry.unsupportedReason, traceId: null }
           : state === AVAILABLE_CONNECTION_STATE && entry.enabled
             ? { phase: "connecting", error: null, traceId: null }
-            : presentConnectionState(state);
+            : // bottega: Keep the last remote reading only while the local network is unavailable.
+              presentConnectionState(state, previous?.connection);
       const next = {
         entry,
         connection:

@@ -460,6 +460,28 @@ it("refreshes a stored automatic choice before sending an unsent draft", async (
   expect(appAtomRegistry.get(destinationSelections)).toEqual(selections);
 });
 
+// bottega: An offline machine cannot release an attachment or a locked draft.
+it.each(["unpicked-attachments", "locked", "manual-only", "no-provider"] as const)(
+  "does not move a draft when %s rules out the other machine",
+  async (kind) => {
+    const { a, b, input, store, draftId } = setup();
+    if (kind === "unpicked-attachments")
+      store.setDraftThreadContext(draftId, { loadBalancedEnvironmentId: null });
+    const draftThread = store.getDraftSession(draftId);
+    const next = {
+      ...withOfflineMachine(input, a),
+      draftThread,
+      envLocked: kind === "locked",
+      composerHasAttachments: kind === "unpicked-attachments",
+      loadBalancingSettings: { loadBalancingWeights: { [b]: kind === "manual-only" ? 0 : 100 } },
+      providersByEnvironment: kind === "no-provider" ? new Map() : input.providersByEnvironment,
+    };
+    await using _screen = await render(<Harness input={next} />);
+    expect(store.getDraftSession(draftId)?.environmentId).toBe(a);
+    expect(store.getComposerDraft(draftId)?.prompt).toBe("Keep this prompt");
+  },
+);
+
 it.each(["manual", "attachments", "promoted"] as const)(
   "keeps the machine for %s drafts",
   async (kind) => {

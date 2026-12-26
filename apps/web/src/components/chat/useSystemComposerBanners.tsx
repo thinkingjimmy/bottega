@@ -208,6 +208,8 @@ export function useSystemComposerBanners(input: SystemComposerBannersInput) {
   const suppressUnavailableBanner =
     environmentReconnecting &&
     !awaitingApproval &&
+    // bottega: Explain a blocked operation immediately, even on the first attempt.
+    !unavailableConnection.recovery?.issue &&
     (updateRunning || !reconnectWarningGraceElapsed);
   // bottega: Build the unavailable-host notice inside Bottega's composer module.
   const unavailableBanner = useEnvironmentUnavailableComposerBanner({

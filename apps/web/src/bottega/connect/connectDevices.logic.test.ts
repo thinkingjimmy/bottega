@@ -24,6 +24,7 @@ import {
   canSignOutConnectDevice,
   computeConnectMapLayout,
   executeConnectDirectionChange,
+  hasOutgoingConnectEntry,
   mergeIncompleteSignOutDevices,
   switchReplacedOffActive,
   turnedOffIdsUnconfirmed,
@@ -225,6 +226,12 @@ describe("buildConnectDeviceList", () => {
       ]),
       incomingDevices: [
         makeIncomingDevice({
+          key: "other-mac",
+          label: "Mac mini",
+          deviceType: "desktop",
+          os: "macOS",
+        }),
+        makeIncomingDevice({
           key: "jkt-mini",
           label: "Mac mini",
           deviceType: "desktop",
@@ -245,7 +252,8 @@ describe("buildConnectDeviceList", () => {
     });
 
     expect(result.host?.name).toBe("MacBook Pro");
-    expect(result.peers).toHaveLength(2);
+    expect(result.peers).toHaveLength(3);
+    expect(result.peers.find((peer) => peer.id === "other-mac")?.environmentId).toBeNull();
     const mini = result.peers.find((peer) => peer.id === miniId);
     const iphone = result.peers.find((peer) => peer.id === "jkt-iphone");
     expect(mini?.role).toBe("computer");
@@ -253,7 +261,7 @@ describe("buildConnectDeviceList", () => {
     expect(mini?.proofKeyThumbprint).toBe("jkt-mini");
     expect(iphone?.role).toBe("phone");
     expect(iphone?.direction).toBe("incoming");
-    expect(result.onlinePeerCount).toBe(2);
+    expect(result.onlinePeerCount).toBe(3);
   });
 
   it("names an incoming phone with a generic label from its OS, desktops unchanged", () => {
@@ -719,8 +727,8 @@ describe("buildConnectDeviceList", () => {
     expect(linux?.status).toBe("connecting");
     expect(linux?.compatible).toBe(true);
     expect(airbook?.status).toBe("reconnecting");
-    expect(coldPro?.status).toBe("offline");
-    expect(studio?.status).toBe("offline");
+    expect(coldPro?.status).toBe("connecting");
+    expect(studio?.status).toBe("reconnecting");
     expect(studio?.compatible).toBe(true);
     expect(work?.status).toBe("disconnected");
     expect(work?.direction).toBe("disconnected");
@@ -1998,6 +2006,102 @@ describe("buildConnectDeviceList remote-control-off peers", () => {
     const peer = result.peers.find((item) => item.id === catalogId);
     expect(peer).toBeDefined();
     expect(peer?.direction).toBe("outgoing");
+  });
+
+  it("preserves an independent pairing when disconnecting a verified incoming computer", async () => {
+    const input: Parameters<typeof buildConnectDeviceList>[0] = {
+      ...baseInput,
+      environments: [
+        {
+          environmentId: offId,
+          label: "Off mini",
+          relayManaged: false,
+          entry: {
+            enabled: true,
+            target: {
+              _tag: "BearerConnectionTarget",
+              environmentId: offId,
+              connectionId: "direct",
+              label: "Off mini",
+            },
+            profile: Option.none(),
+          },
+          connection: { phase: "connected", error: null, traceId: null },
+          serverConfig: null,
+        } as never,
+      ],
+      discoveredEnvironments: new Map([[offId, makeOffDiscovered()]]),
+      incomingDevices: [
+        makeIncomingDevice({
+          key: "jkt-other",
+          label: "Off mini",
+          deviceType: "desktop",
+          os: "macOS",
+          environmentId: offId,
+        }),
+      ],
+    };
+    const { peers } = buildConnectDeviceList(input);
+    const paired = peers.find((peer) => peer.id === offId)!;
+    expect(paired.proofKeyThumbprint).toBeNull();
+    expect(canSignOutConnectDevice(paired)).toBe(false);
+
+    // Removing Connect from a verified mixed-route computer keeps the independent route.
+    const removedEnvironmentIds = new Set([offId]);
+    const after = buildConnectDeviceList({ ...input, removedEnvironmentIds });
+    expect(after.peers).toHaveLength(1);
+    expect(after.peers[0]).toMatchObject({
+      environmentId: offId,
+      proofKeyThumbprint: "jkt-other",
+      direction: "incoming",
+      relayManaged: false,
+    });
+
+    const device = after.peers[0]!;
+    let directEnabled = device.environment!.entry.enabled;
+    let incomingAllowed = true;
+    const result = await executeConnectDirectionChange({
+      device,
+      nextDirection: "disconnected",
+      canManageHostIncoming: true,
+      currentBlocked: [],
+      currentDisconnected: [],
+      saveHostAccessPatch: async () => "ok",
+      enableOutgoing: async () => "failed",
+      revokeIncoming: async () => {
+        incomingAllowed = false;
+        return "ok";
+      },
+      runDisconnectCleanup: () =>
+        runConnectDisconnectDelegationCleanup({
+          primaryId: baseInput.primaryEnvironmentId,
+          hostOffersLinks: true,
+          canWritePrimaryAccess: true,
+          device: {
+            environmentId: device.environmentId,
+            role: device.role,
+            connected: device.environment?.connection.phase === "connected",
+            hasEnvironmentEntry: hasOutgoingConnectEntry(device, removedEnvironmentIds),
+            offersLinks: false,
+            canWriteAccess: false,
+          },
+          wantOutgoing: false,
+          wantIncoming: false,
+          hostSessionsLoaded: true,
+          fallbackHostIncomingSessionIds: [],
+          deviceSessionsLoaded: false,
+          fallbackDeviceIncomingSessionIds: [],
+          peerUnlink: async () => ({ ok: true, removed: false, endedThere: true }),
+          revokePeerLinkSessionsOnHost: async () => ({ ok: true }),
+          revokeClientSession: async () => true,
+          disableOutgoingEntry: async () => {
+            directEnabled = false;
+          },
+        }),
+    });
+    expect(result).toEqual({ ok: true });
+    expect(incomingAllowed).toBe(false);
+    expect(directEnabled).toBe(true);
   });
 
   it("keeps an off peer with an independent direct route listed and usable", () => {

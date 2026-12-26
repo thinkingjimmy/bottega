@@ -640,10 +640,21 @@ it.effect("an agent here works on a linked environment's threads within its own 
       expect(listed.structuredContent).toMatchObject({
         environmentId: laptop.environmentId,
         links: [
-          { environmentId: box.environmentId, label: "Box", status: "reachable", access: "auto" },
+          // bottega: The tool describes an authenticated direction, without addresses or credentials.
+          {
+            environmentId: box.environmentId,
+            label: "Box",
+            status: "reachable",
+            authorization: "verified",
+            access: "auto",
+          },
         ],
       });
 
+      // bottega: Only diagnostics may expose routes to a managing client.
+      expect(JSON.stringify(listed.structuredContent)).not.toMatch(
+        /"urls"|"token"|"candidateUrls"|"routeRevision"/,
+      );
       const threads = yield* a.call("thread:laptop-full", "t3_thread_list", {
         environmentId: box.environmentId,
         projectId: boxProject,

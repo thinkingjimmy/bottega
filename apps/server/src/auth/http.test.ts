@@ -8,6 +8,8 @@ import {
 } from "@t3tools/contracts/auth";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { EnvironmentHttpApi } from "@t3tools/contracts/environmentHttp";
+// bottega: Use the same opaque identifier that the relay signs on a new login.
+import { connectSignInId } from "@t3tools/shared/bottega/connectSignIn";
 import { expect, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -884,10 +886,15 @@ it.live(
           ),
         );
 
-      const callSignOut = (host: typeof hostA, payload: Record<string, unknown>) =>
+      // bottega: Exercise sign-out and persistent notice disconnect through the same manager.
+      const callSignOut = (
+        host: typeof hostA,
+        payload: Record<string, unknown>,
+        url = signOutUrl,
+      ) =>
         Effect.promise(() =>
           host.handler(
-            new Request(signOutUrl, {
+            new Request(url, {
               method: "POST",
               headers: {
                 host: "127.0.0.1",
@@ -1023,6 +1030,66 @@ it.live(
                 connectRefusalReason: "signed_out",
               });
             }
+
+            // bottega: Retrying a completed sign-out must not revoke a later login on the same key.
+            const nextLogin = connectSignInId("signin-phone-2");
+            const again = yield* hostB.getAuth().issueConnectCredential({
+              relay: { userId: "user_linked_1", signInId: nextLogin },
+              proofKeyThumbprint: phoneKey.thumbprint,
+              requireApproval: false,
+            });
+            const login = yield* Effect.promise(() =>
+              hostB.handler(
+                postToken(again.credential, phoneKey, { signInId: nextLogin }),
+                requestContext,
+              ),
+            );
+            const newer = (yield* Effect.promise(() => login.json())) as { access_token: string };
+            expect(login.status).toBe(200);
+            yield* callSignOut(hostB, {
+              proofKeyThumbprint: phoneKey.thumbprint,
+              signInId: "signin-phone-1",
+            });
+            expect(yield* sessionAuthenticated(hostB, newer.access_token, phoneKey)).toBe(true);
+            expect(yield* sessionAuthenticated(hostB, directTokenB, phoneKey)).toBe(true);
+
+            // bottega: A stale notification must not disconnect a newer login or a direct pairing.
+            const notice = (yield* hostB.getAuth().listConnectDevices()).find(
+              (device) => device.proofKeyThumbprint === phoneKey.thumbprint,
+            )!;
+            const disconnect = (occurredAt: number) =>
+              callSignOut(
+                hostB,
+                {
+                  proofKeyThumbprint: phoneKey.thumbprint,
+                  eventId: notice.notice?.eventId ?? null,
+                  occurredAt,
+                },
+                "http://127.0.0.1/api/auth/connect-devices/disconnect",
+              );
+            const occurredAt = notice.notice?.occurredAt ?? notice.approvedAt.epochMilliseconds;
+            const stale = yield* disconnect(occurredAt + 1);
+            expect(stale.status).toBe(200);
+            expect(yield* Effect.promise(() => stale.json())).toEqual({ revoked: false });
+            expect(yield* sessionAuthenticated(hostB, newer.access_token, phoneKey)).toBe(true);
+            const disconnected = yield* disconnect(occurredAt);
+            expect(yield* Effect.promise(() => disconnected.json())).toEqual({ revoked: true });
+            expect(yield* sessionAuthenticated(hostB, newer.access_token, phoneKey)).toBe(false);
+            expect(yield* sessionAuthenticated(hostB, directTokenB, phoneKey)).toBe(true);
+            const reconnect = yield* hostB.getAuth().issueConnectCredential({
+              relay: { userId: "user_linked_1", signInId: nextLogin },
+              proofKeyThumbprint: phoneKey.thumbprint,
+              requireApproval: false,
+            });
+            const reconnectResponse = yield* Effect.promise(() =>
+              hostB.handler(
+                postToken(reconnect.credential, phoneKey, { signInId: nextLogin }),
+                requestContext,
+              ),
+            );
+            expect(yield* Effect.promise(() => reconnectResponse.json())).toMatchObject({
+              connectRefusalReason: "disconnected",
+            });
 
             // 2) Sign out the outgoing-only computer by environmentId only: hostB resolves its
             // proof key and sign-in id so hostA can record the exact same rule too.

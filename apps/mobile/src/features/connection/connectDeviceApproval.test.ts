@@ -56,3 +56,17 @@ describe("createApprovalPromptQueue", () => {
     expect(shown).toEqual(["a", "a", "b"]);
   });
 });
+
+// bottega: A pairing id is unique on its issuing computer, not across all hosts.
+it("keeps independent approval prompts for the same pairing id on two computers", () => {
+  const shown: string[] = [];
+  const queue = createApprovalPromptQueue<{ environmentId: string; pairingLinkId: string }>(
+    (prompt, answer) => {
+      shown.push(prompt.environmentId);
+      answer("done");
+    },
+  );
+  const request = { environmentId: "one", pairingLinkId: "same" };
+  queue.offer([request, request, { ...request, environmentId: "two" }]);
+  expect(shown).toEqual(["one", "two"]);
+});

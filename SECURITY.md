@@ -59,6 +59,13 @@ once it has one.
    asset URLs last until they expire, and a relay Worker isolate that already
    accepted a host's environment credential keeps accepting it for up to 30
    seconds after the credential or link is revoked.
+   <!-- bottega: Undelivered sign-outs have a bounded window on enrolled hosts. -->
+   Each Connect host enforces a sign-out on receipt, including on open sockets.
+   Until delivery it can honor existing access for at most two hours from its
+   last complete check. Sleep and the remaining token lifetime count toward
+   that limit. A renewal, a route change and a restart cannot reset it.
+   A missing or untrustworthy check suspends Connect access. Each host must
+   confirm enforcement before the account can report the sign-out complete.
 6. **Credential exposure.** Tokens or secrets reaching logs, traces, telemetry,
    the relay, socket URLs (outside short-lived tickets), the access read model,
    or error messages. A token sent to an address that has not answered as the
@@ -94,6 +101,13 @@ once it has one.
   loopback. DPoP protects their credentials there, not the traffic. `bottega serve`
   warns when advertising a non-loopback HTTP address. The iOS app allows
   arbitrary loads so it can reach these addresses.
+  <!-- bottega: Renewal has a stricter transport requirement than a live connection. -->
+  A client on a direct route sends Connect renewals only to the verified HTTPS
+  tunnel for that login and environment. Hosts accept HTTPS directly or through
+  a local TLS proxy. Enrolled hosts enforce the
+  [two-hour access limit](docs/internals/environment-auth.md#connect-revocation-checks)
+  on HTTP and open sockets. Device confirmation for alerts cannot approve a
+  connection, authorize delegation or grant device access.
 - `access-control-allow-origin: *` on the environment API. Auth is a bearer
   header, so the wildcard grants nothing a caller without a token lacks.
 - An agent in full-access mode can do whatever the user can. Prompt injection

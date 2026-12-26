@@ -64,6 +64,12 @@ import {
   remoteQuestionPrefix,
 } from "./remoteQuestion.ts";
 import * as PeerLinks from "./PeerLinks.ts";
+// bottega: Durable ownership while a launch reply is in flight.
+import {
+  makePeerLaunches,
+  type PendingLaunch,
+  type ConfirmedLaunch,
+} from "../bottega/peerLaunches.ts";
 
 /** How long one follow of a remote task waits on its thread there before checking again. */
 const FOLLOW_WAIT_MS = 10 * 60 * 1_000;
@@ -282,6 +288,83 @@ const make = Effect.gen(function* () {
     return chosen.providerInstanceId;
   });
 
+  // bottega: Both the launch response and the read-only recovery bind the original run.
+  const record = Effect.fn("RemoteDelegation.record")(function* (
+    intent: PendingLaunch,
+    launched: ConfirmedLaunch,
+  ) {
+    const link = yield* links.get(intent.environmentId).pipe(
+      Effect.map(Option.getOrUndefined),
+      Effect.orElseSucceed(() => undefined),
+    );
+    const remoteChild: OrchestrationV2RemoteTaskChild = {
+      environmentId: intent.environmentId,
+      threadId: launched.threadId,
+      label: link?.label ?? intent.environmentId,
+      title: intent.title ?? intent.parentTitle,
+      ...(launched.runId === null ? {} : { runId: launched.runId }),
+    };
+    const recorded = yield* threads
+      .dispatch({
+        type: "delegated_task.remote.request",
+        commandId: intent.commandId,
+        parentThreadId: intent.parentThreadId,
+        parentRunId: intent.parentRunId,
+        parentNodeId: intent.parentNodeId,
+        task: intent.task,
+        ...(intent.title === undefined ? {} : { title: intent.title }),
+        // The driver runs there; this side only labels the task with it.
+        driver: ProviderDriverKind.make("remote"),
+        modelSelection: launched.modelSelection,
+        remoteChild,
+        completionWake: intent.completionWake,
+      })
+      .pipe(
+        // The cause goes to the log; the caller learns only that recording failed.
+        Effect.tapError((cause) =>
+          Effect.logWarning("remote-delegation.record-failed", {
+            parentThreadId: intent.parentThreadId,
+            cause,
+          }),
+        ),
+        Effect.mapError(
+          () =>
+            new OrchestratorMcpFailure({
+              code: "orchestration_error",
+              message: "Unable to record the delegated task.",
+            }),
+        ),
+      );
+    const taskEvent = recorded.storedEvents.find(
+      (stored) => stored.event.type === "subagent.updated",
+    );
+    const taskId =
+      taskEvent?.event.type === "subagent.updated"
+        ? taskEvent.event.payload.id
+        : // A replayed request recorded the task the first time.
+          yield* threads.getThreadRecords(intent.parentThreadId, ["subagents"]).pipe(
+            Effect.map(
+              ({ subagents }) =>
+                subagents.find(
+                  (task) =>
+                    task.remoteChild?.environmentId === intent.environmentId &&
+                    task.remoteChild.threadId === launched.threadId &&
+                    task.remoteChild.runId === (launched.runId ?? undefined),
+                )?.id,
+            ),
+            Effect.orElseSucceed(() => undefined),
+          );
+    if (taskId === undefined) {
+      return yield* new OrchestratorMcpFailure({
+        code: "orchestration_error",
+        message: "The delegated task was not recorded.",
+      });
+    }
+    yield* followOne(intent.parentThreadId, taskId).pipe(Effect.forkIn(followers));
+    return { taskId };
+  });
+  const launches = yield* makePeerLaunches(hereId, forwarding, followers, followRetry, record);
+
   const delegate: RemoteDelegation["Service"]["delegate"] = Effect.fn("RemoteDelegation.delegate")(
     function* (scope, input) {
       const parent = yield* threads
@@ -313,6 +396,22 @@ const make = Effect.gen(function* () {
       }
       const parentNodeId = parentRun.rootNodeId;
       const { target } = input;
+      // bottega: An existing request is pinned even when project discovery changes.
+      // One key for the launch there and the record here, so a retry finds both.
+      // Both are scoped to the provider session, as every key a caller passes is:
+      // the forwarder scopes the launch's, and the record's names it.
+      const key = input.clientRequestId ?? (yield* random.uuidV4());
+      const commandId = CommandId.make(
+        `command:mcp:${encodeURIComponent(scope.requestNamespace)}:remote-delegate:${encodeURIComponent(key)}`,
+      );
+      const fingerprint = canonicalJsonDigest(input);
+      const prior = yield* launches.lookup(
+        commandId,
+        target.environmentId,
+        scope.thread.threadId,
+        fingerprint,
+      );
+      if (prior !== null) return prior;
       // The provider and model inherit as they do for a task here. Another
       // provider there has no model to inherit, so the caller names one.
       const inherited = parent.thread.modelSelection;
@@ -373,13 +472,11 @@ const make = Effect.gen(function* () {
         parent.thread.projectId,
         target.projectId,
       );
-      // One key for the launch there and the record here, so a retry finds both.
-      // Both are scoped to the provider session, as every key a caller passes is:
-      // the forwarder scopes the launch's, and the record's names it.
-      const key = input.clientRequestId ?? (yield* random.uuidV4());
       const task = taskPrompt(input);
       const title = input.title ?? parent.thread.title;
-      const launched = yield* forwarding
+      // bottega: A retry looks up this exact launch and cannot move it to another machine.
+      const clientRequestId = `delegate:${scope.thread.threadId}:${key}`;
+      const launch = forwarding
         .call(scope, ProjectToolkit.tools.t3_thread_launch, target.environmentId, {
           projectId,
           title,
@@ -393,7 +490,7 @@ const make = Effect.gen(function* () {
               ? { type: "worktree" as const, startFromOrigin: true }
               : { type: "root" as const },
           message: task,
-          clientRequestId: `delegate:${scope.thread.threadId}:${key}`,
+          clientRequestId,
           // The thread there shows it is this thread's subagent, with a way back.
           delegatedFrom: {
             environmentId: hereId,
@@ -415,81 +512,26 @@ const make = Effect.gen(function* () {
               }),
           ),
         );
-      const link = yield* links.get(target.environmentId).pipe(
-        Effect.map(Option.getOrUndefined),
-        Effect.orElseSucceed(() => undefined),
-      );
-      const commandId = CommandId.make(
-        `command:mcp:${encodeURIComponent(scope.requestNamespace)}:remote-delegate:${encodeURIComponent(key)}`,
-      );
-      const remoteChild: OrchestrationV2RemoteTaskChild = {
-        environmentId: target.environmentId,
-        threadId: launched.threadId,
-        label: link?.label ?? target.environmentId,
-        title,
-        ...(launched.runId === null ? {} : { runId: launched.runId }),
-      };
-      const recorded = yield* threads
-        .dispatch({
-          type: "delegated_task.remote.request",
+      // bottega: Reserve the request on this host before any write on the peer.
+      return yield* launches.submit(
+        {
           commandId,
+          requestNamespace: scope.requestNamespace,
+          clientRequestId,
           parentThreadId: scope.thread.threadId,
           parentRunId: parentRun.id,
           parentNodeId,
+          providerInstanceId: scope.thread.providerInstanceId,
+          environmentId: target.environmentId,
+          projectId,
           task,
-          ...(input.title === undefined ? {} : { title: input.title }),
-          // The driver runs there; this side only labels the task with it.
-          driver: ProviderDriverKind.make("remote"),
-          modelSelection: launched.modelSelection,
-          remoteChild,
+          title: input.title,
+          parentTitle: parent.thread.title,
           completionWake: input.mode === "wait" ? "settled_only" : "always",
-        })
-        .pipe(
-          // The cause goes to the log; the caller learns only that recording failed.
-          Effect.tapError((cause) =>
-            Effect.logWarning("remote-delegation.record-failed", {
-              parentThreadId: scope.thread.threadId,
-              cause,
-            }),
-          ),
-          Effect.mapError(
-            () =>
-              new OrchestratorMcpFailure({
-                code: "orchestration_error",
-                message: "Unable to record the delegated task.",
-              }),
-          ),
-          // Nothing here follows a thread the task was never recorded for, so stop it there.
-          // A crash between the launch and this record still leaves it running there
-          // until a retry with the same clientRequestId records it.
-          Effect.tapError(() =>
-            stopThere(followScope(scope.thread, remoteChild), remoteChild, "stop").pipe(
-              Effect.ignoreCause({ log: true }),
-            ),
-          ),
-        );
-      const taskEvent = recorded.storedEvents.find(
-        (stored) => stored.event.type === "subagent.updated",
+        },
+        fingerprint,
+        launch,
       );
-      const taskId =
-        taskEvent?.event.type === "subagent.updated"
-          ? taskEvent.event.payload.id
-          : // A replayed request recorded the task the first time.
-            yield* threads.getThreadRecords(scope.thread.threadId, ["subagents"]).pipe(
-              Effect.map(
-                ({ subagents }) =>
-                  subagents.find((task) => task.remoteChild?.threadId === launched.threadId)?.id,
-              ),
-              Effect.orElseSucceed(() => undefined),
-            );
-      if (taskId === undefined) {
-        return yield* new OrchestratorMcpFailure({
-          code: "orchestration_error",
-          message: "The delegated task was not recorded.",
-        });
-      }
-      yield* followOne(scope.thread.threadId, taskId).pipe(Effect.forkIn(followers));
-      return { taskId };
     },
   );
 
@@ -1371,6 +1413,11 @@ const make = Effect.gen(function* () {
         ).pipe(
           Effect.ignoreCause({ log: true }),
           Effect.forkIn(followers, { startImmediately: true }),
+        );
+        // bottega: A crash can leave an accepted launch without a local follower.
+        yield* launches.outstanding.pipe(
+          Effect.flatMap((keys) => Effect.forEach(keys, launches.followPending, { discard: true })),
+          Effect.ignore,
         );
         const open = yield* projections.getOpenRemoteDelegatedTasks;
         yield* Effect.forEach(

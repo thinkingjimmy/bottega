@@ -156,7 +156,8 @@ const handler = Effect.gen(function* () {
       });
     }
 
-    const client = yield* request.upgrade;
+    // bottega: Guard both directions after a Connect host wakes.
+    const client = yield* Effect.map(request.upgrade, sessions.guardSocket(session));
     const clientReader = yield* client.reader;
     const clientWriter = yield* client.writer;
     const writeGate = yield* Semaphore.make(1);

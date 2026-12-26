@@ -13,6 +13,8 @@ import {
 import { cn } from "~/lib/utils";
 import { Button } from "../ui/button";
 import { Dialog, DialogPopup, DialogTitle } from "../ui/dialog";
+// bottega: Keep a gallery image on the current host route, including after a denial.
+import { useExpandedImageRoute } from "~/bottega/media/useExpandedImageRoute";
 import type { ExpandedImageItem, ExpandedImagePreview } from "./ExpandedImagePreview";
 import { resolveExternalWebLinkHost } from "./externalLinkContextMenu";
 import { useAssetUrlRefresh, useAssetUrlState } from "../../assets/assetUrls";
@@ -167,7 +169,8 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
   const imageCount = preview.images.length;
   const index =
     imageCount > 0 ? (((preview.index + imageOffset) % imageCount) + imageCount) % imageCount : 0;
-  const previewItem = preview.images[index];
+  // bottega: Use the same live URL and access signal as the inline image.
+  const previewItem = useExpandedImageRoute(preview.images[index]);
   const editedImage = editedImages[index];
   const item =
     previewItem && editedImage

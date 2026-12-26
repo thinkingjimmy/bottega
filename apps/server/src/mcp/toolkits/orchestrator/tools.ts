@@ -390,7 +390,8 @@ const EnvironmentLinkTool = Tool.make("t3_environment_link", {
 
 const EnvironmentUnlinkTool = Tool.make("t3_environment_unlink", {
   description:
-    "Forget a linked environment. Its session on that machine ends too when the machine answers.",
+    // bottega: late retries are read-only.
+    "Remove this outgoing delegation. Only endedThere confirms remote sign-out. If pending, check again with pendingOnly set to true and finish in Connect. Never repeat removal to check progress.",
   parameters: OrchestratorMcpEnvironmentUnlinkInput,
   success: OrchestratorMcpEnvironmentUnlinkResult,
   failure: OrchestratorMcpFailure,

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   deriveAuthClientMetadata,
+  // bottega: Only trust TLS claims made by the local tunnel.
+  secureConnectTransport,
   isDirectRouteRequest,
   isTailscalePeerRequest,
   resolveSessionCookieName,
@@ -210,4 +212,18 @@ describe("session cookie isolation", () => {
     expect(second).toMatch(/^t3_session_[a-f0-9]{12}$/);
     expect(first).not.toBe(second);
   });
+});
+
+// bottega: A forwarded header from a LAN peer cannot opt a plain connection into renewal.
+it("accepts Connect renewal over TLS or a local TLS proxy", () => {
+  const request = (remoteAddress: string, protocol: string, forwarded: string) =>
+    secureConnectTransport({
+      protocol,
+      source: { socket: { remoteAddress } },
+      headers: { "x-forwarded-proto": forwarded },
+    } as never);
+  expect(request("192.168.1.20", "http", "https")).toBe(false);
+  expect(request("127.0.0.1", "http", "http")).toBe(false);
+  expect(request("::1", "http", "https")).toBe(true);
+  expect(request("192.168.1.20", "https", "")).toBe(true);
 });

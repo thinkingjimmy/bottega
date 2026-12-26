@@ -122,6 +122,9 @@ export async function installEnvironmentHttpTest(scenario: EnvironmentHttpTestSc
             .handle("approveConnectDevice", () => unexpectedEndpoint("auth.approveConnectDevice"))
             .handle("revokeConnectDevice", () => unexpectedEndpoint("auth.revokeConnectDevice"))
             // bottega: Handle Bottega's atomic Connect device sign-out and peer-link session revocation endpoints in test HTTP clients.
+            .handle("disconnectDeviceNotice", () =>
+              unexpectedEndpoint("auth.disconnectDeviceNotice"),
+            )
             .handle("signOutConnectDevice", () => unexpectedEndpoint("auth.signOutConnectDevice"))
             .handle("revokePeerLinkSessions", () =>
               unexpectedEndpoint("auth.revokePeerLinkSessions"),

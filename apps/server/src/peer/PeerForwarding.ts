@@ -315,6 +315,9 @@ const make = Effect.gen(function* () {
           environmentId: link.environmentId,
           label: link.label,
           status: link.status,
+          // bottega: Report the checked direction without exposing its addresses.
+          ...(link.authorization === undefined ? {} : { authorization: link.authorization }),
+          ...(link.previousRevoked === false ? { previousRevoked: false } : {}),
           access: link.access,
           expiresAt: DateTime.formatIso(link.expiresAt),
           lastError: link.lastError,

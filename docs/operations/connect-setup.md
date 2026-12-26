@@ -13,7 +13,7 @@ repository-root example:
 cp .env.example .env
 ```
 
-The example includes the public Clerk publishable key, JWT template and relay URL for desktop
+The example includes the public Clerk publishable key, token selection and relay URL for desktop
 and web sign-in. Copy it before building the desktop package so the renderer and the native
 sign-in bridge use the same instance. CLI login also needs the public OAuth client ID.
 
@@ -21,7 +21,7 @@ For another deployment, set these values in the repository-root `.env` or `.env.
 
 ```dotenv
 T3CODE_CLERK_PUBLISHABLE_KEY=<publishable key>
-T3CODE_CLERK_JWT_TEMPLATE=<JWT template name>
+T3CODE_CLERK_JWT_TEMPLATE=@session
 T3CODE_CLERK_CLI_OAUTH_CLIENT_ID=<public OAuth application client ID>
 T3CODE_RELAY_URL=https://relay.example.com
 ```
@@ -31,7 +31,7 @@ The build loader supplies framework-specific aliases. These values are public id
 `CLERK_SECRET_KEY` belongs only in the relay's secrets, never in client configuration.
 
 Client and bundled-server builds embed the public values, so set them before building.
-EAS preview and production environments need the publishable key, JWT template name, and relay URL.
+EAS preview and production environments need the publishable key, token selection, and relay URL.
 Bundled servers also accept runtime overrides for operator-managed deployments.
 
 The private planning repository holds the M6 deployment values under `deploy/relay/`. Use
@@ -41,9 +41,9 @@ tunnels use first-level names in the separate `bottegarelay.com` zone. Both zone
 must be active in the deployment account. The tunnel zone needs a wildcard edge
 certificate and the deployment token needs permission to edit its DNS records.
 
-Bottega Connect shows hosts signed in to the same Bottega account. Keep a trusted device available to
-approve new devices. For computers on the same network, enable Network access in Connections and send
-a pairing link. When the computers are on different networks, turn on Bottega Connect from the host.
+Bottega Connect shows computers signed in to the same account. Turn on remote control on the host.
+Keep a trusted device available if that host requires approval. The client learns eligible direct
+addresses over the authenticated connection. Changing networks needs no new pairing.
 Deploy `prod` before personal stages because it owns the retained database that their branches
 depend on. The stack's `PublishClientConfig` action writes the resulting relay URL back to the root `.env`.
 
@@ -60,18 +60,72 @@ In Clerk's OAuth applications settings:
 5. Set `T3CODE_CLERK_CLI_OAUTH_CLIENT_ID` to the generated public client ID in local and release
    build environments.
 
-## JWT template
+## Session tokens and legacy JWT templates
 
-Create a Clerk JWT template named `bottega-relay` with claims:
+Connect needs the signed session ID to distinguish a revoked login from a later login on the
+same device. Clerk's [named JWT templates](https://clerk.com/docs/guides/sessions/jwt-templates)
+cannot include `sid`. For a new release, set `T3CODE_CLERK_JWT_TEMPLATE=@session` in each client
+build. This reserved value requests a fresh session token from Clerk. Set
+`CLERK_JWT_AUDIENCE=bottega-relay` on the relay and include the matching audience in
+[Clerk's session token claims](https://clerk.com/docs/guides/sessions/customize-session-tokens).
+Preserve any existing audiences required by other services. A single audience looks like this.
 
 ```json
 { "aud": "bottega-relay" }
 ```
 
-Set `T3CODE_CLERK_JWT_TEMPLATE=bottega-relay` for clients and
-`CLERK_JWT_AUDIENCE=bottega-relay` for the relay. The production relay deployment environment
-also defines `CLERK_JWT_TEMPLATE`. The audience stays the same across relay stages. The relay
-URL selects the deployment.
+Keep the `bottega-relay` template with that audience for older builds. A named value in
+`T3CODE_CLERK_JWT_TEMPLATE` still selects that template. The relay workflow checks the named
+template for compatibility. This check cannot establish that session tokens have the correct
+audience. CLI OAuth remains separate.
+
+Before distributing a build, use a test account in an isolated deployment. Verify that the
+relay accepts a session token for its audience and rejects one with a missing or different
+audience. Check that the host receives the same opaque sign-in ID as the client, and that it
+changes on a new sign-in with the same device key. Keep raw tokens and session IDs out of logs.
+If any check fails, stop the rollout. Keep the relay's audience check enabled.
+
+<!-- bottega: An enrolled host needs the check endpoint even while rollout is paused. -->
+
+## Rolling out login revocation and renewal
+
+1. Apply relay migrations `20261226010000` (revocations) and `20261226050000` (device
+   notices) in order. Release the relay first. With two linked test hosts,
+   leave one offline, submit a sign-out, and stop the requester. Check that an old host can
+   still connect and stays pending. Bring the offline host back with the new build. Require
+   delivery, local enforcement, an individual receipt and an explicit unchanged response on
+   the next check. Repeat the submission and verify the same result.
+2. Verify host migrations `009` through `013` on a disposable database.
+   Sign out a computer while a source that delegates to it is offline. Remove the
+   original test tunnel. Bring the source back and verify that the old login is
+   denied and the receipt stays pending. Use another authorized connection to
+   confirm the old session ended. Check that a replacement grant still works and
+   the source has removed the old credential. Start the server with
+   `BOTTEGA_CONNECT_HOST_CHECKS=true` on a small group of hosts.
+   This enrolls the host database on first use. The default leaves existing deployments
+   unenrolled. Verify the first complete check, restart and wake each host, then check its
+   saved deadline. A missing endpoint, timeout or partial response must leave the previous
+   deadline unchanged. Without a trustworthy check, suspend Connect access. Stop expansion
+   on any failure. Keep independent pairings intact.
+3. Distribute clients that understand capped tokens and check notifications. Verify renewal
+   over the previously verified HTTPS tunnel with a live LAN socket and an attachment read.
+   The original socket must still work after renewal. A revoked login must stop working
+   immediately on delivery, including on open sockets.
+4. Expand route recovery, device notices and delegation recovery only after both checks
+   pass. Test that the original run survives a lost reply and a read alert remains distinct
+   from an explicit confirmation.
+
+To pause a release, stop distributing it. Removing `BOTTEGA_CONNECT_HOST_CHECKS` prevents
+new enrollments. Enrolled hosts continue to enforce the deadline and need the relay check
+and receipt endpoints. Ship a compatible build with the affected optional behavior
+disabled. Builds can hide `connect-lan-renewal`, `connect-notice-sync` and
+`connect-delegation-retry` separately in `BOTTEGA_HIDDEN_FEATURES`. Keep expiration,
+local alerts, removal of old confirmations and outstanding revocations active.
+
+An old host binary refuses a newer migration ledger. Never edit the ledger or
+restore an old authorization database to force a downgrade. Retain outstanding deliveries,
+denials and the last complete check. The two-hour ceiling includes sleep and the remaining
+token lifetime. Retry outstanding deliveries after recovery.
 
 ## Desktop OAuth redirects
 

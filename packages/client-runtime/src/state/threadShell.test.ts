@@ -280,6 +280,9 @@ describe("v2 thread shell lists", () => {
         });
         expect(thread?.runtime).toEqual(before?.runtime);
         expect(thread?.source).toBe(raw);
+        // bottega: The global network banner owns this device's connectivity.
+        if (thread && phase === "offline")
+          expect(resolveThreadListStatus(thread)).not.toBe("offline");
       }
       expect(
         registry.get(threads.threadShellAtom({ ...ref, environmentId: remoteEnvironmentId })),

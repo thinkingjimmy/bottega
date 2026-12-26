@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { signOutAccount } from "../../apps/connect/connectRevocations";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useAuth, useUser } from "@clerk/expo";
 import { useAtomValue } from "@effect/atom-react";
@@ -275,7 +276,7 @@ export function FirstEnvironmentCloud(props: {
     void props.runConnection(async () => {
       setError(null);
       try {
-        await signOut();
+        await signOutAccount(messages, signOut);
       } catch {
         setError(gt`Could not sign out. Try again.`);
       }

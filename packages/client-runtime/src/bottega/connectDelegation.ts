@@ -7,8 +7,11 @@
 
 import type { AuthAccessSnapshot, AuthMcpClientAccess } from "@t3tools/contracts/auth";
 import type { AuthSessionId, EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { PeerLink, PeerLinkCreateInput } from "@t3tools/contracts/peerLink";
+import type { PeerLinkRoutes } from "@t3tools/contracts/bottega";
+import type { PeerLink, PeerLinkCreateInput, PeerLinkSummary } from "@t3tools/contracts/peerLink";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
+import { isLocalLoopbackHost, isTailnetHost } from "@t3tools/shared/hostClassification";
+import type * as DateTime from "effect/DateTime";
 import * as Result from "effect/Result";
 import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
@@ -17,7 +20,66 @@ import { handoffLinkCandidates } from "../handoffRequest.ts";
 import { linkRequestFailureMessage, type LinkableMachine } from "../linkRequest.ts";
 import type { LinkedThreadFailure } from "../linkedThread.ts";
 import type { RelayDiscoveredEnvironment } from "../relay/discovery.ts";
+import { peerLinkHealth } from "../state/peerLinks.ts";
 import { isAtomCommandInterrupted, squashAtomCommandFailure } from "../state/runtime.ts";
+
+/** A receiver snapshot is for revocation. Only the sender can test this grant. */
+export function delegationHealth(link: PeerLinkSummary, now: DateTime.Utc) {
+  const health = peerLinkHealth(link, now);
+  const authorization = link.authorization;
+  const retryEnabled = !isHidden("connect-delegation-retry");
+  const kind =
+    health.kind === "expired"
+      ? "expired"
+      : authorization === "invalid" || authorization === "revoked" || authorization === "forbidden"
+        ? authorization
+        : authorization === "unresponsive" || authorization === "no_route"
+          ? "unreachable"
+          : authorization !== "verified"
+            ? "unverified"
+            : health.kind === "reachable"
+              ? health.expiresInDays === null
+                ? "ready"
+                : "expiring"
+              : health.kind;
+  return {
+    kind,
+    expiresInDays: health.kind === "reachable" ? health.expiresInDays : null,
+    revocationPending: link.previousRevoked === false,
+    canRetry:
+      retryEnabled &&
+      (kind === "unreachable" ||
+        kind === "unverified" ||
+        kind === "forbidden" ||
+        kind === "failing"),
+    canRenew:
+      (!retryEnabled && kind === "unverified") ||
+      kind === "expired" ||
+      kind === "expiring" ||
+      kind === "invalid" ||
+      kind === "revoked",
+  } as const;
+}
+
+export function delegationIssueLabel(
+  kind: "invalid" | "revoked" | "unverified" | "forbidden",
+  m: M,
+) {
+  switch (kind) {
+    case "invalid":
+      return m(msg("Delegation authorization is invalid"));
+    case "revoked":
+      return m(msg("Delegation was revoked"));
+    case "unverified":
+      return m(msg("Cannot verify delegation right now"));
+    case "forbidden":
+      return m(msg("Insufficient permission to delegate"));
+  }
+}
+
+export const previousGrantWarning = msg(
+  "Previous access may still be active. Turn off delegation to revoke it.",
+);
 
 export interface SameAccountConnectScope {
   readonly connect: ReadonlyMap<string, RelayDiscoveredEnvironment>;
@@ -37,6 +99,52 @@ export function isSameAccountConnectEnvironment(
   if (environmentId === null || environmentId === undefined) return false;
   if (scope.connect.has(environmentId)) return true;
   return scope.primarySameAccountId != null && environmentId === scope.primarySameAccountId;
+}
+
+/** A current advertisement replaces only a managed address set. Saved client routes may be stale. */
+export function delegationRouteUpdate(input: {
+  sourceEnvironmentId: EnvironmentId;
+  link: Pick<
+    PeerLinkSummary,
+    "environmentId" | "status" | "authorization" | "urls" | "candidateUrls" | "routeRevision"
+  >;
+  scope: SameAccountConnectScope;
+  canManage: boolean;
+  reportedUrls: readonly string[] | undefined;
+}): PeerLinkRoutes | null {
+  const { link, sourceEnvironmentId, scope, reportedUrls } = input;
+  if (
+    isHidden("connect-delegation-retry") ||
+    !link.routeRevision ||
+    !input.canManage ||
+    !reportedUrls ||
+    sourceEnvironmentId === link.environmentId ||
+    link.status === "expired" ||
+    link.authorization === "invalid" ||
+    link.authorization === "revoked" ||
+    !isSameAccountConnectEnvironment(sourceEnvironmentId, scope) ||
+    !isSameAccountConnectEnvironment(link.environmentId, scope)
+  )
+    return null;
+  const urls = new Set<string>();
+  for (const url of reportedUrls) {
+    let parsed: URL;
+    try {
+      parsed = new URL(url);
+    } catch {
+      continue;
+    }
+    if (parsed.username || parsed.password || isLocalLoopbackHost(parsed.hostname)) continue;
+    if (
+      parsed.protocol === "https:" ||
+      (parsed.protocol === "http:" && isTailnetHost(parsed.hostname))
+    ) {
+      urls.add(parsed.origin);
+    }
+  }
+  const saved = new Set([...link.urls, ...(link.candidateUrls ?? [])]);
+  if (urls.size === saved.size && [...urls].every((url) => saved.has(url))) return null;
+  return { environmentId: link.environmentId, revision: link.routeRevision, urls: [...urls] };
 }
 
 /**

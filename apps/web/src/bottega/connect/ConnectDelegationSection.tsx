@@ -5,6 +5,10 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import {
+  delegationIssueLabel,
+  previousGrantWarning,
+} from "@t3tools/client-runtime/bottega/connect-delegation";
 import { AuthMcpClientAccess } from "@t3tools/contracts/auth";
 import { part, plural, T, useGT, useMessages } from "gt-react";
 import { useState } from "react";
@@ -20,6 +24,8 @@ import {
   SelectValue,
 } from "~/components/ui/select";
 import { Switch } from "~/components/ui/switch";
+import { peerLinkEnvironment } from "~/state/peerLinks";
+import { useEnvironmentQuery } from "~/state/query";
 import { cn } from "~/lib/utils";
 import {
   DEFAULT_CONNECT_DELEGATION_ACCESS,
@@ -30,13 +36,16 @@ import {
 function statusToneClass(health: ConnectDelegationDirectionState["health"]): string {
   switch (health) {
     case "ready":
-    case "linked-offline":
       return "bg-success";
     case "expiring":
     case "failing":
     case "expired":
+    case "unverified":
+    case "invalid":
+    case "forbidden":
     case "revoked":
       return "bg-warning";
+    case "linked-offline":
     case "unreachable":
     case "off":
       return "bg-muted-foreground/45";
@@ -78,33 +87,34 @@ function DelegationDirectionRow({
           : gt`Expiring soon`;
       case "expired":
         return gt`Expired`;
+      case "invalid":
+      case "unverified":
+      case "forbidden":
       case "revoked":
-        return gt`Needs reconnect`;
+        return delegationIssueLabel(state.health, m);
       case "unreachable":
         return gt`Not answering right now`;
       case "failing":
         return gt`Needs attention`;
       case "linked-offline":
-        return gt`Active`;
+        return gt`Cannot verify delegation right now`;
       case "off":
         return null;
     }
   })();
 
-  const showReconnect =
-    state.enabled &&
-    state.canEnable &&
-    (state.health === "expired" ||
-      state.health === "failing" ||
-      state.health === "expiring" ||
-      state.health === "revoked");
+  const retry = useEnvironmentQuery(
+    state.canRetry
+      ? peerLinkEnvironment.list({ environmentId: row.sourceEnvironmentId, input: {} })
+      : null,
+  );
   const currentAccess = state.access ?? DEFAULT_CONNECT_DELEGATION_ACCESS;
   const selectedAccess = accessConfig[currentAccess];
 
   return (
-    <div className="border-t border-border/60 px-4 pt-3 pb-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0 flex-1">
+    <div className="@container border-t border-border/60 px-4 pt-3 pb-4">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 @md:grid-cols-[minmax(0,1fr)_auto_auto]">
+        <div className="min-w-0 wrap-anywhere">
           <p className="text-xs font-semibold text-foreground">{title}</p>
           {state.enabled && statusLabel !== null ? (
             <p className="mt-0.5 flex items-center gap-1.5 text-xs leading-relaxed text-muted-foreground">
@@ -112,40 +122,55 @@ function DelegationDirectionRow({
                 aria-hidden="true"
                 className={cn("size-1.5 shrink-0 rounded-full", statusToneClass(state.health))}
               />
-              <span className="truncate">{statusLabel}</span>
+              <span>{statusLabel}</span>
             </p>
           ) : (
             <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{offSubtitle}</p>
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
-          {showReconnect ? (
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              disabled={busy}
-              onClick={() => void onSet(row, currentAccess)}
-            >
-              <T>Reconnect</T>
-            </Button>
-          ) : null}
-          <Switch
-            aria-label={title}
-            checked={state.enabled}
-            disabled={busy || (state.enabled ? !state.canDisable : !state.canEnable)}
-            onCheckedChange={(checked) => {
-              if (checked) {
-                void onSet(row, currentAccess);
-              } else {
-                void onDisable(row);
-              }
-            }}
-          />
-        </div>
+        {state.canRetry ? (
+          <Button
+            type="button"
+            size="xs"
+            className="col-span-2 row-start-2 justify-self-start @md:col-span-1 @md:col-start-2 @md:row-start-1"
+            variant="outline"
+            disabled={busy || retry.isPending}
+            onClick={retry.refresh}
+          >
+            <T>Retry connection</T>
+          </Button>
+        ) : null}
+        {state.canRenew ? (
+          <Button
+            type="button"
+            size="xs"
+            className="col-span-2 row-start-2 justify-self-start @md:col-span-1 @md:col-start-2 @md:row-start-1"
+            variant="outline"
+            disabled={busy}
+            onClick={() => void onSet(row, currentAccess)}
+          >
+            <T>Authorize again</T>
+          </Button>
+        ) : null}
+        <Switch
+          className="col-start-2 row-start-1 self-start @md:col-start-3 @md:self-center"
+          aria-label={title}
+          checked={state.enabled}
+          disabled={busy || (state.enabled ? !state.canDisable : !state.canEnable)}
+          onCheckedChange={(checked) => {
+            if (checked) {
+              void onSet(row, currentAccess);
+            } else {
+              void onDisable(row);
+            }
+          }}
+        />
       </div>
 
+      {state.revocationPending ? (
+        <p className="mt-2 text-xs text-warning">{m(previousGrantWarning)}</p>
+      ) : null}
       {state.enabled && state.access !== null ? (
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground">

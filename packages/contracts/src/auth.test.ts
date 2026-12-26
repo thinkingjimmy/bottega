@@ -2,6 +2,9 @@ import { describe, expect, it } from "vite-plus/test";
 import * as Schema from "effect/Schema";
 
 import {
+  // bottega: Exercise the client and server codecs for capped Connect renewals.
+  AuthAccessTokenResult,
+  AuthAccessTokenType,
   AuthEnvironmentScopes,
   AuthEnvironmentScope,
   authScopeRequiredResponse,
@@ -12,8 +15,44 @@ import {
   sessionGrantsScope,
 } from "./auth.ts";
 import { EnvironmentAuthInvalidError } from "./environmentHttp.ts";
+// bottega: A renewal hint and the token it updates must refer to comparable instants.
+import { ConnectCheckNotification } from "./bottega.ts";
+
+// bottega: Check the shape received by the live renewal subscription.
+const isCheckNotification = Schema.is(ConnectCheckNotification);
 
 describe("authorization grants", () => {
+  // bottega: A stripped cap makes clients renew continuously during the last minute.
+  it("keeps the renewal limit and its check time on short Connect tokens only", () => {
+    const codec = Schema.toCodecJson(AuthAccessTokenResult);
+    const roundTrip = (value: AuthAccessTokenResult) =>
+      Schema.decodeSync(codec)(Schema.encodeSync(codec)(value));
+    const grant = {
+      access_token: "test-token",
+      issued_token_type: AuthAccessTokenType,
+      token_type: "DPoP",
+      expires_in: 50,
+      scope: "orchestration:read",
+    } as const;
+    const limited = {
+      ...grant,
+      connect_renewal_capped: true,
+      connect_checked_at: "2026-12-26T09:00:00.000Z",
+    } as const;
+    expect(roundTrip(limited)).toEqual(limited);
+    expect(roundTrip(grant)).toEqual(grant);
+    // bottega: A partial response must not advertise a checked grant or park renewal indefinitely.
+    const decode = Schema.decodeUnknownSync(codec);
+    expect(() => decode({ ...grant, connect_renewal_capped: true })).toThrow();
+    expect(() => decode({ ...limited, connect_checked_at: "pending" })).toThrow();
+    expect(() => decode({ ...limited, token_type: "Bearer" })).toThrow();
+    expect(() => decode({ ...limited, expires_in: 0 })).toThrow();
+    expect(() => decode({ ...limited, expires_in: 3601 })).toThrow();
+    expect(() => decode({ ...limited, expires_in: 0.5 })).toThrow();
+    expect(isCheckNotification({ checkedAt: limited.connect_checked_at })).toBe(true);
+    expect(isCheckNotification({ checkedAt: "pending" })).toBe(false);
+  });
+
   it("decodes legacy review credentials without offering them in new grants", () => {
     const decodeAuthEnvironmentScopes = Schema.decodeSync(AuthEnvironmentScopes);
 

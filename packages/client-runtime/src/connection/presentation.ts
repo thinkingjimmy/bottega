@@ -28,6 +28,10 @@ export type EnvironmentConnectionPhase =
   | "unsupported";
 
 export interface EnvironmentConnectionPresentation {
+  // bottega: Share route evidence across the device card, thread and composer.
+  readonly recovery?: import("../bottega/connectionRecovery.ts").ConnectionRecovery;
+  // bottega: Display only. Local network loss gives no new information about a remote computer.
+  readonly lastKnown?: Omit<EnvironmentConnectionPresentation, "lastKnown">;
   readonly phase: EnvironmentConnectionPhase;
   readonly error: string | null;
   /** `error` as marked text, when the failure carries it. Read both through `connectionErrorText`. */
@@ -85,9 +89,19 @@ function failureError(
   };
 }
 
+// bottega: The same outage evidence feeds every client.
 export function presentConnectionState(
   state: SupervisorConnectionState,
+  previous?: EnvironmentConnectionPresentation,
 ): EnvironmentConnectionPresentation {
+  const result = connectionPhase(state);
+  if (state.phase === "offline" && previous) {
+    return previous.phase === "offline" ? previous : { ...result, lastKnown: previous };
+  }
+  return state.recovery ? { ...result, recovery: state.recovery } : result;
+}
+
+function connectionPhase(state: SupervisorConnectionState): EnvironmentConnectionPresentation {
   if (
     (state.phase === "connecting" || state.phase === "backoff") &&
     state.lastFailure?.reason === "approval-pending"
@@ -144,10 +158,35 @@ export function connectionErrorText(
     : connection.error;
 }
 
+// bottega: Only the supervisor can decide that a host was silent for long enough.
+export function connectionRecoveryText(
+  connection: EnvironmentConnectionPresentation | null | undefined,
+  resolve: M = mSource,
+): string | null {
+  if (!connection || connection.awaitingApproval || connection.connectRefusal) return null;
+  if (connection.phase === "offline") return resolve(msg("This device is offline"));
+  if (connection.phase !== "connecting" && connection.phase !== "reconnecting") return null;
+  switch (connection.recovery?.issue) {
+    case "unreachable":
+      return resolve(msg("Temporarily unavailable"));
+    case "authorization":
+      return resolve(msg("Waiting for authorization"));
+    case "restricted":
+      return resolve(msg("No connection allowed on this network"));
+    case "syncing":
+      return resolve(msg("Updating progress"));
+    default:
+      return null;
+  }
+}
+
 export function connectionStatusText(
   connection: EnvironmentConnectionPresentation,
   resolve: M = mSource,
 ): string {
+  // bottega: Keep route failures in diagnostics while automatic recovery continues.
+  const recovery = connectionRecoveryText(connection, resolve);
+  if (recovery !== null) return recovery;
   const error = connectionErrorText(connection, resolve);
   switch (connection.phase) {
     case "available":
@@ -160,9 +199,8 @@ export function connectionStatusText(
       if (connection.awaitingApproval) {
         return error ?? resolve(msg("Waiting for approval on the host"));
       }
-      return error
-        ? resolve(msg`Failed to connect. Reconnecting... Reason: ${{ error }}`)
-        : resolve(msg("Reconnecting..."));
+      // bottega: A previous failed route says nothing about the next one.
+      return resolve(msg("Reconnecting..."));
     case "connected":
       return resolve(msg({ context: "connection status" })`Connected`);
     case "unsupported":
@@ -181,9 +219,7 @@ export function connectionStatusTitle(
   if (connection.awaitingApproval) {
     return resolve(msg("Waiting for approval"));
   }
-  if (connection.phase === "reconnecting" && connection.error) {
-    return resolve(msg("Failed to connect. Reconnecting..."));
-  }
+  // bottega: Use the same status in titles and in the active session.
   return connectionStatusText({ ...connection, error: null }, resolve);
 }
 

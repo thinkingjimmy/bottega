@@ -62,7 +62,9 @@ function hasInstalledCli(item: SourceControlProviderDiscoveryItem): boolean {
   return Option.isSome(item.version) || (item.auth.accounts?.length ?? 0) > 0;
 }
 
-const SETUP_TOKEN_HINT_PREFIX = /^Add\s/iu;
+// Matches unconfigured API-only setup prompts from Bitbucket Cloud (`Add a Bitbucket token...`)
+// and Bitbucket Data Center (`Bitbucket Data Center isn't connected. Add your server URL...`).
+const SETUP_TOKEN_HINT_PREFIX = /^(?:Add\s|.+?\bisn't connected\.\s+Add\s)/iu;
 const SAVED_CREDENTIAL_FAILURE_DETAIL =
   /\brefused\b|secret provider\b|\bCould not (?:read|resolve) (?:the )?(?:credential|secret)\b/iu;
 const HOSTS_TURNED_OFF_DETAIL = /\bturned off\b/iu;

@@ -13,6 +13,8 @@ import {
   getCloneDirectoryLeafName,
   getCloneDirectoryName,
   getCloneDirectoryPath,
+  // bottega: Verify Bitbucket Data Center opt-in availability in project pickers.
+  isSourceControlProviderOffered,
   type KnownSourceControlHosts,
   normalizePastedCloneUrl,
   resolveAddProjectEnvironment,
@@ -332,6 +334,15 @@ describe("add project shared logic", () => {
     expect(findExistingAddProject({ projects, environmentId: env, path: "/repo" })?.id).toBe(
       "project",
     );
+  });
+
+  // bottega: Bitbucket Data Center stays opt-in by default and is offered once enabled.
+  it("offers Bitbucket Data Center when enabled in server settings", () => {
+    const bitbucketDataCenter = SourceControlProviderKind.make("bitbucket-data-center");
+    expect(isSourceControlProviderOffered(undefined, bitbucketDataCenter)).toBe(false);
+    expect(
+      isSourceControlProviderOffered({ "bitbucket-data-center": true }, bitbucketDataCenter),
+    ).toBe(true);
   });
 });
 

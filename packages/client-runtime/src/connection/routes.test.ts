@@ -66,6 +66,20 @@ function learned(id: string, httpBaseUrl: string): ConnectionRoute {
 }
 
 describe("connection routes", () => {
+  // bottega: A secure web client must filter persisted addresses before a probe or dial.
+  it("does not offer saved or learned HTTP routes to an HTTPS page", () => {
+    expect(
+      usableRoutes(
+        {
+          ...LAN,
+          enabled: true,
+          alternateRoutes: [learned("paired@old", "http://10.0.0.5/"), RELAY],
+        },
+        "https:",
+      ),
+    ).toEqual([RELAY]);
+  });
+
   it("knows which addresses reach the same machine on every network", () => {
     const tailnetIp = direct("ts-ip", "http://100.101.102.103:3773/");
     const profile = Option.getOrThrow(tailnetIp.profile) as BearerConnectionProfile;
