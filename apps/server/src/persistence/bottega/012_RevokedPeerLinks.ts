@@ -20,6 +20,15 @@ export default Effect.gen(function* () {
       PRIMARY KEY (environment_id, session_id)
     )
   `;
+  // A warning from migration 011 belongs to a retired grant, never to the current link.
+  yield* sql`
+    INSERT INTO bottega_pending_peer_revocations (environment_id, session_id)
+    SELECT environment_id, 'unverified:' || lower(hex(randomblob(16)))
+    FROM peer_environment_links AS links
+    WHERE revocation_error IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM bottega_pending_peer_revocations WHERE environment_id = links.environment_id
+    )
+  `;
   yield* sql`
     CREATE TRIGGER IF NOT EXISTS bottega_peer_link_deleted
     AFTER DELETE ON peer_environment_links WHEN OLD.peer_session_id IS NOT NULL

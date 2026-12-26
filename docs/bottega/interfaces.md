@@ -16,29 +16,11 @@ Browser 预览的控制权通过预览串流连接传递。桌面原生预览可
 
 用户在送达后发送消息或回答提问，主机会同时签收留言。点击「收到」时，`thread.visit` 用 `acknowledgeLetterSentAt` 指定要签收的信，避免重复签收或误收下一封。主机把信和签收时间保存在原线程详情的 `snoozeReceipts` 中。回复触发的签收用 `beforeMessageId` 把信放在回复上方，手动签收按时间排列。重新打开时默认折叠。普通访问、后台代答、自动重试和自动压缩上下文都不会签收。送达前发消息只取消提醒。侧栏、访客、分叉线程、子任务和模型输入都不含已签收的信。
 
-### Connect 登录撤销
-
-Web、桌面和移动端构建使用 `T3CODE_CLERK_JWT_TEMPLATE=@session` 时，向 Clerk 请求当前会话令牌。中继校验签名、类型、时效和受众后，从会话的 `sid` 派生登录标识。命名模板仍用于旧部署。缺少可信登录标识时，客户端自报的标识不能证明已重新登录，也不能用于确认设备。
-
-账号通过 `POST /v1/connect-revocations` 提交设备公钥指纹和本次登录标识，电脑另带环境标识。账号身份由中继认证。中继在同一事务中确定应确认的主机并保存版本。相同登录重复提交返回原进度。中继只向该账号返回结果。主机离线、无法管理或需要升级时，客户端保留这台电脑和原因。无法查全范围、送达中继、结束账号会话或完成清理时，客户端保留原账号的重试记录。
-
-主机用环境凭据向 `/v1/environments/:environmentId/revocations/check` 提交账号和上次版本。中继核对链接及公钥，返回账号、环境、版本、核对时间、完整标志、记录数和本机未确认项。即使版本相同也重发未确认项。仅当版本相同且无未确认项时返回 `unchanged: true`。主机执行后向同路径下的 `ack` 提交账号、单项版本和执行结果。失败回执不能覆盖成功回执。签名的 `environment:check-state` 可携带 `revocationVersion`，只触发核对。签发证明中的 `signInId` 对应已验证账号会话的 `connectSignInId`。
-
-发起端可提交 `expectedHosts`。中继通过 `unverifiedHosts` 返回无法核实的电脑。客户端清单不能增加或减少收件人。中继注销只匹配原登录创建的链接。
-
-委派来源通过 `peerLinks.list` 读取 `pendingRevocations`。客户端先向接收端调用 `peerLinks.revokeRetired`，再向来源端调用 `peerLinks.confirmRevocation`。两端都要求 `access:write`。前者验证来源与旧会话，后者只清除对应待办。没有旧会话标识时，只允许核实已无相关授权。`t3_environment_unlink` 的 `pendingOnly` 只查进度。
-
 约定：
 
 - "必须"表示实现和验收都要满足。
 - `<repo>` 表示 fork 后的仓库根目录。文中的路径是 T3 v0.1.11（提交 `59651c1`）里的路径。
 - TypeScript 片段是契约，不是实现。
-
-### Connect 连接状态
-
-每台电脑的连接管理器独占重试。各端读取 `SupervisorConnectionState.recovery` 和 `EnvironmentConnectionPresentation.recovery`。其中 `startedAt` 是中断开始时间，`silentRounds` 只计当前网络下所有合格路线都没有响应的完整轮次，`retryAt` 是下一次尝试时间，`issue` 区分暂不可达、授权等待、无适用路线和同步中。只有连续两轮无响应且中断至少 30 秒才报告暂不可达。本机离线由网络状态单独报告。连接正常时保留最近一轮的诊断结果，清零中断计时和轮数。
-
-`ConnectionRouteResult` 只携带路线类别、授权来源、目标核对结果、阶段、结果、结构化原因和检查时间。它不携带地址、令牌或原始错误文本。账号发现只能向已启用、未移除且经活动会话核实账号与隧道归属、权限足够的独立连接追加受管路线。原连接、路由授权来源和访问方向保持独立。
 
 ## 1. 常量
 
@@ -782,16 +764,6 @@ App 静态文件和运行时文件需要读取权限。宿主在注入 SDK、样
 
 ## 8. 服务端 RPC
 
-### Connect access checks
-
-`AuthAccessSnapshot.connectRevocationVersion: 1` advertises login-scoped sign-out. This does not confirm delivery to the relay or to another host.
-
-After a complete relay check, the host includes `connect_checked_at` in the Connect DPoP response from `/oauth/token`. Its presence also advertises `bottega.connect.subscribeChecks`. The snapshot, token and stream use the same UTC timestamp format, including milliseconds. When renewal cannot move the expiry any further, the response also includes `connect_renewal_capped: true`. A capped token needs a check time. Checked tokens have between 1 and 3600 whole seconds left in `expires_in`. A host waiting for a trustworthy check returns HTTP 503 with `code: "connect_check_pending"`. An explicit refusal still returns HTTP 401 with `connectRefusalReason`.
-
-`WS_METHODS.subscribeConnectChecks` takes `{}` and streams `{ checkedAt: string }` for the authenticated Connect session. It replays the latest complete check before streaming later checks, including checks with no revocations. A newer time lets the client try renewal. It does not extend the session.
-
-The client stores the sign-in id, verified HTTPS tunnel origin, check time and optional cap with the Connect DPoP token. Its deadline starts when the request leaves. A learned address can exchange a relay bootstrap after its own identity check. It cannot verify a tunnel. The `connect-lan-renewal` switch only controls whether a learned route can renew through that verified tunnel on a host that reports a check time. A capped token remains subject to its deadline with either switch setting. The platform compares the original credential with the catalog entry on every write and removal, so a late reply cannot replace a newer sign-in.
-
 新增的方法加在 `<repo>/packages/contracts/src/rpc.ts` 的 `WS_METHODS`，处理函数加在 `<repo>/apps/server/src/ws.ts`。类型定义放在新文件 `<repo>/packages/contracts/src/bottega.ts`。
 
 | 方法名                                    | 输入                                                                    | 输出                                 | 说明                                                                    |
@@ -924,6 +896,42 @@ Space 文件夹保存在主机 SQLite（迁移 `005_SpaceFolders.ts`）的 `bott
 - `POST /api/auth/connect-devices/notices` 只接收 `eventId` 和 `inspect | read | confirm`。主机要求 `access:write` 并检查有效会话、账号、登录和密钥。只有早于事件受信任的本机桌面会话或同账号另一台既有管理设备能写回执。查看和关闭只写本次已读。只有用户明确选择「是我的设备」才写确认。自动化和配对审批不代替这个动作。
 - `POST /v1/environments/:environmentId/device-notices` 只接受目标主机的环境凭证。中继核对电脑绑定、账号删除状态及撤销记录。只有同账号、同次登录、同一密钥在其他仍绑定的主机上获得明确确认时，才返回 `recognized`。重新授权、身份不明、记录过期或同步失败保留安全提醒。主机用 `forget` 废止旧事件。字段与清理见 [隐私说明](privacy.md#connect-device-notices)。
 - 隐藏 `connect-notice-sync` 会停止新增同步。主机仍保留本地安全提醒和逐机审批，旧事件清理和撤销继续执行。
+
+### 8.7 Connect 登录撤销
+
+Web、桌面和移动端构建使用 `T3CODE_CLERK_JWT_TEMPLATE=@session` 时，向 Clerk 请求当前会话令牌。中继校验签名、类型、时效和受众后，从会话的 `sid` 派生登录标识。命名模板仍用于旧部署。缺少可信登录标识时，客户端自报的标识不能证明已重新登录，也不能用于确认设备。
+
+账号通过 `POST /v1/connect-revocations` 提交设备公钥指纹和本次登录标识，电脑另带环境标识。账号身份由中继认证。中继在同一事务中确定应确认的主机并保存版本。相同登录重复提交返回原进度。中继只向该账号返回结果。主机离线、无法管理或需要升级时，客户端保留这台电脑和原因。无法查全范围、送达中继、结束账号会话或完成清理时，客户端保留原账号的重试记录。
+
+主机用环境凭据向 `/v1/environments/:environmentId/revocations/check` 提交账号和上次版本。中继核对链接及公钥，返回账号、环境、版本、核对时间、完整标志、记录数和本机未确认项。即使版本相同也重发未确认项。仅当版本相同且无未确认项时返回 `unchanged: true`。主机执行后向同路径下的 `ack` 提交账号、单项版本和执行结果。失败回执不能覆盖成功回执。签名的 `environment:check-state` 可携带 `revocationVersion`，只触发核对。签发证明中的 `signInId` 对应已验证账号会话的 `connectSignInId`。
+
+发起端可提交 `expectedHosts`。中继通过 `unverifiedHosts` 返回无法核实的电脑。客户端清单不能增加或减少收件人。中继注销只匹配原登录创建的链接。
+
+委派来源通过 `peerLinks.list` 读取 `pendingRevocations`。客户端先向接收端调用 `peerLinks.revokeRetired`，再向来源端调用 `peerLinks.confirmRevocation`。两端都要求 `access:write`。前者验证来源与旧会话，后者只清除对应待办。没有旧会话标识时，只允许核实已无相关授权。`t3_environment_unlink` 的 `pendingOnly` 只查进度。
+
+### 8.8 Connect 访问期限与续期
+
+`AuthAccessSnapshot.connectRevocationVersion: 1` 表示主机能按登录撤销访问。中继和每台主机仍需分别确认。主机启动、唤醒、收到通知及每隔 15 分钟补查。两小时从上次完整核对成功时起算，包含休眠和现有令牌的剩余时间。主机收到撤销立即执行。
+
+完整核对后，主机在 `/oauth/token` 的 Connect DPoP 响应中加入 `connect_checked_at`。快照、令牌与订阅统一使用带毫秒的 UTC 时间。令牌剩余有效期 `expires_in` 为 1 到 3600 整秒。续期无法再推迟到期时间时，主机同时返回 `connect_renewal_capped: true`。等待可信核对时返回 HTTP 503 和 `code: "connect_check_pending"`。明确拒绝时返回 HTTP 401 和 `connectRefusalReason`。
+
+`connect_checked_at` 也表示已认证的 Connect 会话可调用 `bottega.connect.subscribeChecks`。客户端向 `WS_METHODS.subscribeConnectChecks` 发送 `{}`，先收到最近的完整核对结果 `{ checkedAt: string }`，再收到后续结果，即使撤销清单未变。较新的核对时间允许再试一次续期，不能自行延长会话。
+
+客户端随 DPoP 令牌保存登录标识、已验证的 HTTPS 隧道来源、核对时间及可选的期限标志。有效期从请求发出时算起。发现的直连地址核对身份后可换取初始凭据，但不能证明隧道身份。`connect-lan-renewal` 只控制直连能否经同次登录已验证的 HTTPS 隧道向支持核对的主机续期。关闭后仍遵守原期限。写入或移除凭据时先比对当前记录，防止迟到的响应覆盖新登录。
+
+### 8.9 Connect 连接状态
+
+每台电脑的连接管理器独占重试。各端读取 `SupervisorConnectionState.recovery` 和 `EnvironmentConnectionPresentation.recovery`。其中 `startedAt` 是中断开始时间，`silentRounds` 只计当前网络下所有合格路线都没有响应的完整轮次，`retryAt` 是下一次尝试时间，`issue` 区分暂不可达、授权等待、无适用路线和同步中。只有连续两轮无响应且中断至少 30 秒才报告暂不可达。本机离线由网络状态单独报告。连接正常时保留最近一轮的诊断结果，清零中断计时和轮数。
+
+`ConnectionRouteResult` 只携带路线类别、授权来源、目标核对结果、阶段、结果、结构化原因和检查时间。它不携带地址、令牌或原始错误文本。账号发现只能向已启用、未移除且经活动会话核实账号与隧道归属、权限足够的独立连接追加受管路线。原连接、路由授权来源和访问方向保持独立。
+
+### 8.10 Connect 委派与任务追踪
+
+`packages/contracts/src/bottegaPeerLink.ts` 约定单向委派的核验结果。接收端在 `POST /api/peer-link/check` 核对原会话、双方环境标识和既有权限。`peerLinks.list` 只有在 `authorization` 为 `verified` 时才表示授权已核实。地址能响应、旧版不支持核验或尚未读取会话列表都不能证明授权有效。重试不会续期或重新配对。
+
+`peerLinks.updateRoutes` 需要 `access:write`。来源端只接受当前受管委派的地址版本，新地址核实后才可用。过期的探测结果不得改变新授权。普通连接错误与旧授权撤销失败分别保存。升级前未完成的撤销使用本地引用，不能指向现有授权。
+
+来源端在发起委派前记录调用方范围内的请求、父任务和目标。回复丢失后只向原电脑查询首次执行结果。相同请求重复到达时返回已记录的任务或待核实状态。更换目标、父任务或内容后不能复用原请求标识。存储与清理见[隐私说明](privacy.md#delegation-recovery)。
 
 ## 9. MCP 工具
 

@@ -89,12 +89,15 @@ If any check fails, stop the rollout. Keep the relay's audience check enabled.
 
 ## Rolling out login revocation and renewal
 
-1. Apply the additive relay migrations and release the relay first. With two linked test hosts,
+1. Apply relay migrations `20261226010000` (revocations) and `20261226050000` (device
+   notices) in order. Release the relay first. With two linked test hosts,
    leave one offline, submit a sign-out, and stop the requester. Check that an old host can
    still connect and stays pending. Bring the offline host back with the new build. Require
    delivery, local enforcement, an individual receipt and an explicit unchanged response on
    the next check. Repeat the submission and verify the same result.
-2. Start the server with `BOTTEGA_CONNECT_HOST_CHECKS=true` on a small group of hosts.
+2. Verify the host upgrade through migrations `009` to `012` on a disposable database.
+   Check that old unresolved delegations still need confirmation. Start the server with
+   `BOTTEGA_CONNECT_HOST_CHECKS=true` on a small group of hosts.
    This enrolls the host database on first use. The default leaves existing deployments
    unenrolled. Verify the first complete check, restart and wake each host, then check its
    saved deadline. A missing endpoint, timeout or partial response must leave the previous
@@ -104,11 +107,18 @@ If any check fails, stop the rollout. Keep the relay's audience check enabled.
    over the previously verified HTTPS tunnel with a live LAN socket and an attachment read.
    The original socket must still work after renewal. A revoked login must stop working
    immediately on delivery, including on open sockets.
+4. Expand route recovery, device notices and delegation recovery only after both checks
+   pass. Test that the original run survives a lost reply and a read alert remains distinct
+   from an explicit confirmation.
 
 To pause a release, stop distributing it. Removing `BOTTEGA_CONNECT_HOST_CHECKS` prevents
 new enrollments. Enrolled hosts continue to enforce the deadline and need the relay check
 and receipt endpoints. Ship a compatible build with the affected optional behavior
-disabled. An old host binary refuses a newer migration ledger. Never edit the ledger or
+disabled. Builds can hide `connect-lan-renewal`, `connect-notice-sync` and
+`connect-delegation-retry` separately in `BOTTEGA_HIDDEN_FEATURES`. Keep expiration,
+local alerts, removal of old confirmations and outstanding revocations active.
+
+An old host binary refuses a newer migration ledger. Never edit the ledger or
 restore an old authorization database to force a downgrade. Retain outstanding deliveries,
 denials and the last complete check. The two-hour ceiling includes sleep and the remaining
 token lifetime. Retry outstanding deliveries after recovery.

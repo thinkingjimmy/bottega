@@ -92,7 +92,11 @@ The relay keeps the account id, device proof-key thumbprint, opaque login id and
 
 The account's existing link record can identify the login that created it. The relay derives the opaque id from a verified session claim. Re-linking replaces it, and normal link deletion removes it. The account uses it to avoid removing a newer link. A pending sign-out on the initiating device stores the original account, the same opaque target identifiers, outstanding computer ids and step results until completion, including across sign-out. Only that account can resume it. No sign-out record contains a token, raw account session id, network address, computer name, project or conversation. The relay compares the initiating device’s known computer ids with the account inventory during the request. It does not store extra copies of these hints.
 
+## Delegation recovery
+
 The computer that started a delegation keeps the receiving computer id and the public id of the issued peer session. On removal or replacement it deletes the saved access token. If the receiver has yet to confirm, the source retains only the two ids until confirmation or deletion of its local data. A legacy link without a public id uses a random local reference. The receiver can check for remaining grants but cannot use this reference to end a session. No delegation receipt goes to the relay.
+
+Before sending a task to another computer, the source stores the request and its parent, provider and project identifiers locally. The pending record includes task text and titles so a lost reply can be matched to the original run. Recovery queries the original computer using the existing delegation. It never sends the task a second time. A confirmed task replaces the pending payload with a local task id. The source keeps the request fingerprint, command, target and parent identifiers with that id to recognize repeated requests. A definite refusal removes the pending record. Unconfirmed requests remain on the source until resolved or its local data is deleted.
 
 ## What the relay records
 

@@ -120,16 +120,16 @@ confirmed reference. Checking progress never unlinks a new grant.
 
 At `/oauth/token`, Connect peer rules run only after `EnvironmentAuth` verifies
 that the bootstrap credential belongs to Connect, so invalid credentials and
-ordinary pairing links never mutate Connect settings. A signed-out device is
-refused while it presents the remembered sign-in id, or none, returning an
-optional `connectRefusalReason` of `"signed_out"`; when it presents a different
-one, the exchange succeeds and clears the exact superseded sign-out rule under
-the settings write lock only if that same rule is still present. When the
-computer does not know the sign-in id at sign-out time — the device was offline
-or ran an older build — the first id the device presents on a verified Connect
-exchange is adopted as the signed-out one (migrating any legacy
-`blockedConnectPeers` key into `signedOutConnectDevices`), and only a later,
-different id is let in.
+ordinary pairing links never mutate Connect settings. A relay denial for an account, device key and login survives a later
+sign-in. The relay checks the verified session claim and the host checks
+the signed identity again. A missing login id cannot prove a new sign-in
+after revocation. Refusal returns `connectRefusalReason: "signed_out"`.
+
+The host also maintains a local sign-out rule for older peers. If the login
+was unknown at sign-out, this rule adopts the first id on a verified Connect
+exchange and refuses it. A successful exchange for a different login may
+clear that exact local rule under the settings write lock. It cannot clear
+the original login's durable denial or another device's rule.
 
 A remembered "Disconnect", by contrast, is refused no matter what sign-in id is
 presented, until the user reconnects the device on that computer. While device
