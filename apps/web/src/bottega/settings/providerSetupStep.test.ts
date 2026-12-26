@@ -37,6 +37,18 @@ describe("providerSetupStep", () => {
     expect(
       providerSetupStep({ ...ready, status: "warning", auth: { status: "unauthenticated" } }, cli),
     ).toBe("signIn");
+    expect(
+      providerSetupStep(
+        { ...ready, status: "error", auth: { status: "unauthenticated" } },
+        { managedCodex: false, hasSignInKey: true },
+      ),
+    ).toBeNull();
+    expect(
+      providerSetupStep(
+        { ...ready, installed: false, status: "error", auth: { status: "unknown" } },
+        { managedCodex: false, hasSignInKey: true },
+      ),
+    ).toBe("install");
     expect(providerSetupStep(ready, cli)).toBeNull();
   });
 

@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { scopedIdleCompaction } from "@t3tools/client-runtime/provider-advanced";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { AgentFeedbackSetting } from "~/bottega/feedback/AgentFeedbackSetting";
 import { TextGenerationModelSetting } from "~/bottega/settings/TextGenerationModelSetting";
@@ -73,7 +74,6 @@ import {
 } from "./useScopedSettings";
 import { useOptionalSettingsScope, useSettingsScope } from "./SettingsScopeContext";
 import { localSidebarRowLayoutSetAt } from "../../hooks/useDefaultTheme";
-import { scopedIdleCompaction } from "./scopedSettings";
 import { ProjectDefaultsSettings } from "./ProjectDefaultsSettings";
 import { ThreadTitleInstructionsSettings } from "./ThreadTitleInstructionsSettings";
 import { SnoozePresetsRow, sameSnoozePresets } from "./SnoozePresetsSettings";

@@ -1,11 +1,13 @@
 /**
- * [INPUT]: settingsLayout's SettingsRow, ChatGptConnectionButton, CommandTerminal, the onboarding install commands, serverEnvironment's config and refreshProviders.
- * [OUTPUT]: ProviderRepairSection — the same two fixes onboarding offers for an installed CLI that cannot start: Bottega's built-in Codex (Continue with ChatGPT), then Repair CLI, which runs the installer in a terminal.
- * [POS]: apps/web/src/bottega/notices' settings counterpart to the "can't start" banner; ProviderSettingsPanel passes it to ProviderInstanceCard as the Setup section.
+ * [INPUT]: settingsLayout's SettingsRow, ChatGptConnectionButton, CommandTerminal, the onboarding install commands, provider settings field metadata, and serverEnvironment's config and refreshProviders.
+ * [OUTPUT]: ProviderRepairSection and isRepairableBrokenCli — repair fixes for an installed CLI that cannot start: Bottega's built-in Codex (Continue with ChatGPT), then Repair CLI in a terminal (or manual reinstall/Binary path check for other CLI drivers).
+ * [POS]: apps/web/src/bottega/notices' settings counterpart to the "can't start" banner; ProviderSettingsPanel renders it for broken CLI runtimes while keeping SDK-only drivers on their account controls.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { deriveProviderSettingsFields } from "@t3tools/client-runtime/provider-settings-form";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ServerProvider } from "@t3tools/contracts/server";
+import type { ProviderClientDefinition } from "@t3tools/provider-core/client";
 import { useAtomValue } from "@effect/atom-react";
 import { useGT } from "gt-react";
 import { useState } from "react";
@@ -15,6 +17,7 @@ import { RefreshIcon } from "../../components/ui/refresh-icon";
 import { ChatGptConnectionButton } from "../../components/settings/ChatGptConnectionButton";
 import { SettingsRow } from "../../components/settings/settingsLayout";
 import { resolveOnboardingProviderInstallCommand } from "../../onboarding/providerReadiness.logic";
+import { isBrokenCli } from "../../onboarding/welcomePage.logic";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { CommandTerminal } from "./CommandTerminal";
@@ -22,6 +25,19 @@ import { CommandTerminal } from "./CommandTerminal";
 const INSTALLABLE = ["codex", "claudeAgent"] as const;
 const isInstallable = (driver: string): driver is (typeof INSTALLABLE)[number] =>
   (INSTALLABLE as ReadonlyArray<string>).includes(driver);
+
+/** True only when an installed CLI runtime (not an SDK-only driver such as Grok Build) fails to start. */
+export function isRepairableBrokenCli(
+  provider: ServerProvider | undefined,
+  driverOption: ProviderClientDefinition | undefined,
+): boolean {
+  if (provider === undefined || !isBrokenCli(provider)) return false;
+  if (isInstallable(provider.driver)) return true;
+  return (
+    driverOption !== undefined &&
+    deriveProviderSettingsFields(driverOption).some((field) => field.key === "binaryPath")
+  );
+}
 
 /**
  * The main fix comes first. For Codex that is Bottega's built-in copy, which needs no repair;

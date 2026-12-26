@@ -8,7 +8,10 @@ import {
   withProviderUsageAccess,
   type ProviderUsageAccess,
 } from "@t3tools/contracts/providerInstance";
-import { usageAccessReadsLabel } from "@t3tools/client-runtime/state/usage-access";
+import {
+  type UsageAccessPrompt,
+  usageAccessReadsLabel,
+} from "@t3tools/client-runtime/state/usage-access";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -22,7 +25,7 @@ import { InlineButton } from "~/components/ui/button";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Switch } from "~/components/ui/switch";
 import { toastManager } from "~/components/ui/toast";
-import { usePromptLabels, type UsageAccessPrompt } from "~/components/usage/UsageAccessDialog";
+import { usePromptLabels } from "~/components/usage/UsageAccessDialog";
 import { serverEnvironment } from "~/state/server";
 import { useAtomCommand } from "~/state/use-atom-command";
 

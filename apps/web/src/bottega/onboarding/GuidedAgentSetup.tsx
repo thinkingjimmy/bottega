@@ -1,11 +1,12 @@
 /**
- * [INPUT]: Live ServerProvider, environment/platform/connection metadata, provider install/auth queries and commands, guidedSetup.logic, providerAuthMethodLabel, providerSignIn, providerSignInRouting, and shared UI primitives.
+ * [INPUT]: Live ServerProvider, environment/platform/connection metadata, provider install/auth queries and commands, vendorInstallerNote, guidedSetup.logic, providerAuthMethodLabel, providerSignIn, providerSignInRouting, and shared UI primitives.
  * [OUTPUT]: GuidedAgentSetup — composable, flat, step-less install and sign-in flow supporting both `dialog` (Welcome / Chat AgentSetupDialog) and `inline` (Settings ProviderSetupGate) surfaces.
  * [POS]: Unified Bottega agent setup experience for guided CLI providers across local and remote environments.
  * [PROTOCOL]: Update this header when making changes.
  */
 import * as Option from "effect/Option";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { vendorInstallerNote } from "@t3tools/client-runtime/provider-install";
 import { plaintextStorageQuestion } from "@t3tools/client-runtime/provider-sign-in";
 import {
   isAtomCommandInterrupted,
@@ -75,6 +76,7 @@ import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { usePreparedConnection } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { textDirection } from "~/textDirection";
 import { CommandTerminal } from "../notices/CommandTerminal";
 import { useRegisterDialogCloseHandler, type AgentSetupTerminal } from "./AgentSetupDialog";
 import { AgentDialogHeader, AgentSetupProgress } from "./AgentSetupDialogParts";
@@ -1036,6 +1038,8 @@ function GuidedAgentSetupContent({
 
   // 3. INSTALL READY (do not auto-start; let user review command and click Install)
   if (phase === "installReady") {
+    const installerNote = vendorInstallerNote(provider, install);
+    const installerNoteText = installerNote === null ? null : messages(installerNote);
     const installDescription =
       installCommand !== null
         ? gt`Bottega runs ${{ vendor: vendorDisplayName(provider.driver, agent) }}'s official installer on ${{ host: environmentLabel }}, then opens sign-in automatically. Review the command below or click Install to start.`
@@ -1056,10 +1060,18 @@ function GuidedAgentSetupContent({
           />
         }
         body={
-          installCommand !== null || switchError !== null ? (
+          installCommand !== null || installerNoteText !== null || switchError !== null ? (
             <>
               {installCommand !== null ? (
                 <CommandBlock command={installCommand} className="text-xs" />
+              ) : null}
+              {installerNoteText !== null ? (
+                <p
+                  dir={textDirection(installerNoteText)}
+                  className="text-xs leading-relaxed text-muted-foreground"
+                >
+                  {installerNoteText}
+                </p>
               ) : null}
               {switchError ? (
                 <p role="alert" className="text-xs text-destructive">

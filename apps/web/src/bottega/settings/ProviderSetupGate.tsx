@@ -41,6 +41,7 @@ interface ProviderSetupGateProps {
   readonly binaryPath: string | undefined;
   readonly antigravityAuthMethod: AntigravityAuthMethod;
   readonly managedCodex: boolean;
+  readonly hasSignInKey?: boolean | undefined;
   readonly enabled: boolean;
   readonly readOnly: boolean;
   // Switches this Codex to Bottega's own copy and starts its ChatGPT sign-in, as onboarding does. Return an error string on save failure.
@@ -63,6 +64,7 @@ export function ProviderSetupGate(props: ProviderSetupGateProps) {
     binaryPath: props.binaryPath,
     antigravityAuthMethod: props.antigravityAuthMethod,
     managedCodex: props.managedCodex,
+    hasSignInKey: props.hasSignInKey,
   });
   if (view.kind === "children" || !props.provider) {
     return props.children;

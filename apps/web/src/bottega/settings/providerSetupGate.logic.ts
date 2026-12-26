@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Provider setup gate props (live provider snapshot, binary path, Antigravity auth method, managed Codex flag, enabled/read-only/show-all state).
+ * [INPUT]: Provider setup gate props (live provider snapshot, binary path, Antigravity auth method, managed Codex and sign-in key flags, enabled/read-only/show-all state).
  * [OUTPUT]: resolveProviderSetupGate and ProviderSetupGateView selecting between full settings children, inline guided setup, managed Codex setup, or legacy CLI fallback.
  * [POS]: Pure gate-selection logic behind ProviderSetupGate so branch decisions are unit-tested without rendering.
  * [PROTOCOL]: Update this header when making changes.
@@ -24,6 +24,7 @@ export interface ResolveProviderSetupGateInput {
   readonly binaryPath: string | undefined;
   readonly antigravityAuthMethod: AntigravityAuthMethod;
   readonly managedCodex: boolean;
+  readonly hasSignInKey?: boolean | undefined;
 }
 
 function antigravityUsesGoogleSignIn(authMethod: AntigravityAuthMethod): boolean {
@@ -76,7 +77,10 @@ export function resolveProviderSetupGate(
     return shouldGateAntigravity(input, provider) ? { kind: "guided" } : { kind: "children" };
   }
 
-  const step = providerSetupStep(provider, { managedCodex: input.managedCodex });
+  const step = providerSetupStep(provider, {
+    managedCodex: input.managedCodex,
+    hasSignInKey: input.hasSignInKey,
+  });
   if (step === null) return { kind: "children" };
 
   if (input.managedCodex) {

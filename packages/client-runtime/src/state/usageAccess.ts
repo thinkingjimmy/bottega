@@ -3,12 +3,24 @@ import {
   sessionGrantsScope,
   type SessionGrantInput,
 } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import {
+  type ProviderDriverKind,
+  type ProviderInstanceConfig,
+  type ProviderInstanceId,
+  withProviderUsageAccess,
+} from "@t3tools/contracts/providerInstance";
 import type { ServerConfig } from "@t3tools/contracts/server";
 import type { UsageAccessRequest, UsageSummary } from "@t3tools/contracts/usage";
 
 import type { EnvironmentConnectionPhase } from "../connection/presentation.ts";
 import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
+import {
+  type AtomCommandResult,
+  isAtomCommandInterrupted,
+  squashAtomCommandFailure,
+} from "./runtime.ts";
 
 export function resolveUsageAccess(
   input: {
@@ -71,6 +83,8 @@ export function unansweredUsageAccessRequests(input: {
   );
 }
 
+// bottega: Omitted Nitro-only mayAskForUsageAccess and cross-machine usageAccessAgents grouping (Bottega preserves per-environment consent switches).
+
 /** What usage access lets Bottega read for an agent, as the short note beside its switch. */
 export function usageAccessReadsLabel(driver: string, resolve: M = mSource): string {
   switch (driver) {
@@ -81,8 +95,87 @@ export function usageAccessReadsLabel(driver: string, resolve: M = mSource): str
     case "opencode":
       return resolve(msg("Usage database and Go key"));
     case "cursor":
-      return resolve(msg("Account usage from Cursor"));
+      return resolve(msg("Account usage from Grok Build"));
     default:
       return resolve(msg("Session history"));
   }
+}
+
+/** What showing an agent in Usage does, for its settings. Null for an agent whose usage it can't read. */
+export function usageAccessReadsSentence(driver: string, resolve: M = mSource): string | null {
+  switch (driver) {
+    case "claudeAgent":
+    case "grok":
+    case "antigravity":
+      return resolve(msg("Counts its session history, and uses its sign-in to check limits."));
+    case "opencode":
+      return resolve(msg("Counts its usage history, and uses its Go key to check limits."));
+    case "cursor":
+      return resolve(msg("Gets your usage and limits from Grok Build."));
+    case "codex":
+    case "pi":
+    case "muse":
+    case "githubCopilot":
+      return resolve(msg("Counts its session history on your Usage page."));
+    default:
+      return null;
+  }
+}
+
+/** One agent, on one environment, that waits for an answer. */
+export interface UsageAccessPrompt {
+  readonly environmentId: EnvironmentId;
+  readonly environmentLabel: string;
+  readonly instanceId: ProviderInstanceId;
+  readonly driver: ProviderDriverKind;
+}
+
+export const usageAccessPromptKey = ({ environmentId, instanceId }: UsageAccessPrompt): string =>
+  `${environmentId}\0${instanceId}`;
+
+/** Saves the answer for every agent asked about. Null once all are saved. */
+export async function saveUsageAccess(
+  prompts: readonly UsageAccessPrompt[],
+  isAllowed: (prompt: UsageAccessPrompt) => boolean,
+  readConfig: (environmentId: EnvironmentId) => Pick<ServerConfig, "settings"> | null,
+  mutate: (target: {
+    readonly environmentId: EnvironmentId;
+    readonly input: {
+      readonly patch: Record<string, never>;
+      readonly providerInstanceMutation: {
+        readonly operation: "upsert";
+        readonly instanceId: ProviderInstanceId;
+        readonly instance: ProviderInstanceConfig;
+      };
+    };
+  }) => Promise<AtomCommandResult<unknown, unknown>>,
+): Promise<{ readonly cause: unknown } | null> {
+  const answers = prompts.map((prompt) => ({ prompt, config: readConfig(prompt.environmentId) }));
+  // A save rewrites the instance from its saved settings, so it waits until they have loaded.
+  if (answers.some(({ config }) => config === null)) return { cause: null };
+  const results = await Promise.all(
+    answers.map(({ prompt, config }) =>
+      mutate({
+        environmentId: prompt.environmentId,
+        input: {
+          patch: {},
+          providerInstanceMutation: {
+            operation: "upsert",
+            instanceId: prompt.instanceId,
+            instance: withProviderUsageAccess(
+              config?.settings.providerInstances[prompt.instanceId],
+              prompt.driver,
+              isAllowed(prompt) ? "allowed" : "denied",
+            ),
+          },
+        },
+      }),
+    ),
+  );
+  for (const result of results) {
+    if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+      return { cause: squashAtomCommandFailure(result) };
+    }
+  }
+  return null;
 }

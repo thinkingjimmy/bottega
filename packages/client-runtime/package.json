@@ -81,6 +81,10 @@
       "types": "./src/bottega/scheduledTaskBoundModel.ts",
       "default": "./src/bottega/scheduledTaskBoundModel.ts"
     },
+    "./bottega/scoped-switch": {
+      "types": "./src/bottega/scopedSwitch.ts",
+      "default": "./src/bottega/scopedSwitch.ts"
+    },
     "./bottega/snooze-timeline": {
       "types": "./src/bottega/snoozeTimeline.ts",
       "default": "./src/bottega/snoozeTimeline.ts"
@@ -193,6 +197,22 @@
       "types": "./src/argumentRows.ts",
       "default": "./src/argumentRows.ts"
     },
+    "./custom-model-editor": {
+      "types": "./src/customModelEditor.ts",
+      "default": "./src/customModelEditor.ts"
+    },
+    "./grouped-row-drag": {
+      "types": "./src/groupedRowDrag.ts",
+      "default": "./src/groupedRowDrag.ts"
+    },
+    "./model-ordering": {
+      "types": "./src/modelOrdering.ts",
+      "default": "./src/modelOrdering.ts"
+    },
+    "./provider-models": {
+      "types": "./src/providerModels.ts",
+      "default": "./src/providerModels.ts"
+    },
     "./tools-settings": {
       "types": "./src/toolsSettings.ts",
       "default": "./src/toolsSettings.ts"
@@ -204,6 +224,10 @@
     "./acp-agents": {
       "types": "./src/acpAgents.ts",
       "default": "./src/acpAgents.ts"
+    },
+    "./acp-sessions": {
+      "types": "./src/acpSessions.ts",
+      "default": "./src/acpSessions.ts"
     },
     "./environment-form": {
       "types": "./src/environmentForm.ts",
@@ -304,6 +328,26 @@
     "./provider-update": {
       "types": "./src/providerUpdate.ts",
       "default": "./src/providerUpdate.ts"
+    },
+    "./provider-update-all": {
+      "types": "./src/providerUpdateAll.ts",
+      "default": "./src/providerUpdateAll.ts"
+    },
+    "./provider-advanced": {
+      "types": "./src/providerAdvanced.ts",
+      "default": "./src/providerAdvanced.ts"
+    },
+    "./scoped-choice": {
+      "types": "./src/scopedChoice.ts",
+      "default": "./src/scopedChoice.ts"
+    },
+    "./usage-sources": {
+      "types": "./src/usageSources.ts",
+      "default": "./src/usageSources.ts"
+    },
+    "./text-generators": {
+      "types": "./src/textGenerators.ts",
+      "default": "./src/textGenerators.ts"
     },
     "./chatgpt-accounts": {
       "types": "./src/chatGptAccounts.ts",

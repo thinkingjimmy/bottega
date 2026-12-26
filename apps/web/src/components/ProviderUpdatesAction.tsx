@@ -31,7 +31,8 @@ import {
   getProviderUpdateRunToastView,
   type ProviderUpdateCandidate,
   type ProviderUpdateRun,
-} from "./ProviderUpdateLaunchNotification.logic";
+  updateProvidersOn,
+} from "@t3tools/client-runtime/provider-update-all";
 import { Button } from "./ui/button";
 import { stackedThreadToast, toastManager } from "./ui/toast";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
@@ -157,16 +158,7 @@ export function useProviderUpdates() {
       runs: readonly ProviderUpdateRun[],
     ) => void;
   } = {}) => {
-    const batches = await Promise.all(
-      machines.map(async (machine) => {
-        const runs = await Promise.all(
-          machine.candidates.map((candidate) => runUpdate(machine, candidate)),
-        );
-        onMachineFinished?.(machine.environmentId, runs);
-        return runs;
-      }),
-    );
-    const runs = batches.flat();
+    const runs = await updateProvidersOn(machines, updateProvider, onMachineFinished);
     if (!quiet) report(runs);
     return runs;
   };

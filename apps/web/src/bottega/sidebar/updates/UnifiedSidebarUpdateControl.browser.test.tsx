@@ -16,7 +16,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
-import type { ProviderUpdateCandidate } from "~/components/ProviderUpdateLaunchNotification.logic";
+import type { ProviderUpdateCandidate } from "@t3tools/client-runtime/provider-update-all";
 import type { ServerUpdateOutcome, ServerUpdateTarget } from "~/components/ServerUpdateAction";
 import { SidebarUpdatePill } from "~/components/sidebar/SidebarUpdatePill";
 import type { UpdateEverythingMachine } from "~/components/sidebar/updateEverything.logic";

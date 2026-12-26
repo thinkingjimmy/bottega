@@ -36,7 +36,7 @@ vi.mock(import("../../state/use-atom-command"), async (original) => ({
 }));
 
 import { appAtomRegistry } from "../../rpc/atomRegistry";
-import type { UsageAccessPrompt } from "../../components/usage/UsageAccessDialog";
+import type { UsageAccessPrompt } from "@t3tools/client-runtime/state/usage-access";
 import { UsagePendingAgents } from "./UsagePendingAgents";
 
 const environmentId = EnvironmentId.make("primary");

@@ -4,6 +4,7 @@
  * [POS]: Keeps Bottega's Apply to all safety checks and formatting out of inherited settings components.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { scopedIdleCompaction } from "@t3tools/client-runtime/provider-advanced";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   managedRuntimeModeDenial,
@@ -12,10 +13,7 @@ import {
 import { globalIdleCompaction, type ServerSettings } from "@t3tools/contracts/settings";
 import * as Equal from "effect/Equal";
 
-import {
-  scopedIdleCompaction,
-  type ScopedSettingsTarget,
-} from "~/components/settings/scopedSettings";
+import type { ScopedSettingsTarget } from "~/components/settings/scopedSettings";
 import { settingsScopeEnvironmentLabel } from "~/components/settings/settingsScopeAxis";
 import { firstManagedDenial } from "~/state/managedPolicy";
 

@@ -13,7 +13,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 
 import { isProviderUpdateActive } from "@t3tools/client-runtime/provider-update";
-import { type ProviderUpdateRun } from "~/components/ProviderUpdateLaunchNotification.logic";
+import type { ProviderUpdateRun } from "@t3tools/client-runtime/provider-update-all";
 import type { ServerUpdateTarget } from "~/components/ServerUpdateAction";
 import type { UpdateEverythingResult } from "~/components/sidebar/updateEverything.logic";
 import { appAtomRegistry } from "~/rpc/atomRegistry";

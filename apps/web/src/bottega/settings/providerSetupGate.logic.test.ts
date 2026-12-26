@@ -27,7 +27,7 @@ const copilot: ServerProvider = {
   setup: { canInstall: false, canAuthenticate: true },
 };
 
-function gateView(provider: ServerProvider) {
+function gateView(provider: ServerProvider, options?: { readonly hasSignInKey?: boolean }) {
   return resolveProviderSetupGate({
     showAll: false,
     readOnly: false,
@@ -36,6 +36,7 @@ function gateView(provider: ServerProvider) {
     binaryPath: undefined,
     antigravityAuthMethod: "oauth-personal",
     managedCodex: false,
+    hasSignInKey: options?.hasSignInKey,
   });
 }
 
@@ -72,5 +73,23 @@ describe("resolveProviderSetupGate", () => {
         auth: { status: "unauthenticated" },
       }),
     ).toEqual({ kind: "guided" });
+  });
+
+  it("keeps full settings reachable while signed out for providers that support a sign-in API key", () => {
+    expect(
+      gateView(
+        {
+          ...copilot,
+          instanceId: ProviderInstanceId.make("cursor"),
+          driver: ProviderDriverKind.make("cursor"),
+          displayName: "Grok Build",
+          installed: true,
+          status: "error",
+          auth: { status: "unauthenticated" },
+          setup: { canInstall: false, canAuthenticate: false },
+        },
+        { hasSignInKey: true },
+      ),
+    ).toEqual({ kind: "children" });
   });
 });

@@ -4,6 +4,8 @@ import { isAtomCommandInterrupted, squashAtomCommandFailure } from "./state/runt
 import type { AtomCommandResult } from "./state/runtime.ts";
 import type { EnvironmentPresentation } from "./connection/presentation.ts";
 import { errorDisplayMessage } from "./errors/index.ts";
+// bottega: Keep identity-preserving duplicate/staggered row tracking in a Bottega-owned helper.
+import { followTrackedMatrixRow } from "./bottega/matrixRowTracking.ts";
 import { msg, part, plural, type M, type Msg } from "gt-i18n";
 
 /**
@@ -43,6 +45,13 @@ export interface MatrixRow {
   readonly added: ReadonlySet<EnvironmentId>;
 }
 
+/** Small text right after a plain row's name, such as a version. */
+export interface MatrixAside {
+  readonly text: string;
+  /** Marks a version that can or should be replaced. */
+  readonly notice: { readonly tone: "warning" | "muted"; readonly text: string } | null;
+}
+
 /** The environments the filter counts, offline ones included and ones switched off left out. */
 export const matrixEnvironmentIds = (
   presentations: ReadonlyMap<EnvironmentId, EnvironmentPresentation>,
@@ -73,6 +82,38 @@ export function sortMatrixRows<Row extends MatrixRow>(rows: ReadonlyArray<Row>):
       left.name.localeCompare(right.name) ||
       (left.detail ?? "").localeCompare(right.detail ?? ""),
   );
+}
+
+/** What a row's own page remembers of it. */
+export interface MatrixPage {
+  readonly key: string;
+  /** Its first environment and ID, once it was found. */
+  readonly place: string;
+  // bottega: Remember all initial environment:id places so staggered updates never adopt sibling cells.
+  readonly places?: ReadonlyArray<string> | undefined;
+  /** Kept for the title while the page slides away after Remove. */
+  readonly name: string;
+}
+
+export const matrixPage = (key: string): MatrixPage => ({ key, place: "", name: "" });
+
+/**
+ * The row a page shows, and what to remember of it, which is `page` itself while nothing changed.
+ * An edit changes the row's key, so the page then follows it by its place.
+ */
+export function followMatrixRow<
+  Row extends MatrixRow & {
+    readonly cells: ReadonlyArray<{
+      readonly environment: MatrixEnvironment;
+      readonly id: string;
+    }>;
+  },
+>(
+  rows: ReadonlyArray<Row>,
+  page: MatrixPage,
+): { readonly row: Row | undefined; readonly page: MatrixPage } {
+  // bottega: Delegate to Bottega's identity-preserving tracker so duplicate renames and staggered updates never jump to siblings.
+  return followTrackedMatrixRow(rows, page);
 }
 
 /** A row's environments for its page: what needs you first, offline ones last. */

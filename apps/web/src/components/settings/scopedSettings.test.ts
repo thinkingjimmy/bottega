@@ -18,8 +18,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
+// bottega: Import backgroundActivityOverrideSettings from its moved client-runtime location.
+import { backgroundActivityOverrideSettings } from "@t3tools/client-runtime/provider-advanced";
 import { toastManager } from "../ui/toast";
-import { backgroundActivityOverrideSettings } from "./SettingsPanels.logic";
 import {
   applyPendingScopedWrites,
   createScopedSettingsWriter,
