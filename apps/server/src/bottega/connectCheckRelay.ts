@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The live environment credential, the active link, recorded peer links and host settings.
- * [OUTPUT]: A single host reconciliation loop and authenticated per-login relay receipts.
+ * [OUTPUT]: A single host reconciliation loop and authenticated success or failure receipts.
  * [POS]: Starts on server activation, independently of the account plan and client connections.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -92,11 +92,11 @@ export const startConnectChecks = Effect.fn("connectHostChecks.start")(function*
             version: record.version,
             unlink,
           }),
-        acknowledge: (version) =>
+        acknowledge: (version, applied) =>
           client.server
             .acknowledgeConnectRevocation({
               params: { environmentId },
-              payload: { userId: account, version, applied: true },
+              payload: { userId: account, version, applied },
             })
             .pipe(
               noRedirect,

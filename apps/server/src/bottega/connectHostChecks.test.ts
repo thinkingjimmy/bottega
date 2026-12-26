@@ -1,6 +1,6 @@
 /**
  * [INPUT]: An in-memory host ledger, controlled clocks and a relay with delayed responses.
- * [OUTPUT]: Regression checks for revocation ordering, acknowledgement and time limits.
+ * [OUTPUT]: Regression checks for revocation order, failure reports, acknowledgements and deadlines.
  * [POS]: Tests real persistence with no user credentials or external service.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -86,13 +86,24 @@ const baseLink: HostCheckLink = {
   onCurrentLink: (body) => body,
 };
 
-it.effect("does not let an older check erase a pending revocation across a restart", () =>
+it.effect("keeps pending revocations when an enrolled host restarts with rollout paused", () =>
   Effect.gen(function* () {
+    const withoutEnrollment = makeConnectAccessStore.pipe(
+      Effect.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({}))),
+    );
+    expect((yield* withoutEnrollment).enabled).toBe(false);
     const store = yield* makeConnectAccessStore;
     yield* store.save(saved);
     yield* store.requireVersion(account, 3);
-    yield* store.save({ ...saved, version: 2 });
-    expect(yield* store.load).toMatchObject({ version: 1, pending: 3 });
+    const reopened = yield* withoutEnrollment;
+    expect(reopened.enabled).toBe(true);
+    yield* reopened.save({ ...saved, version: 2 });
+    expect(yield* reopened.load).toMatchObject({ version: 1, pending: 3 });
+    const checks = yield* makeConnectHostChecks(reopened, environmentId, () => sample(1_000));
+    yield* checks.start(
+      Effect.succeed({ ...baseLink, check: () => Effect.fail(new Cause.TimeoutError()) }),
+    );
+    expect(yield* checks.awaitWindow).toBeUndefined();
   }).pipe(Effect.provide(ledger)),
 );
 
@@ -143,32 +154,47 @@ it.effect(
 );
 
 it.effect(
-  "keeps access paused on a failed application and retries without acknowledging early",
+  "reports a failed application outside the link lock and confirms it only after retry",
   () =>
     Effect.gen(function* () {
       const store = yield* makeConnectAccessStore;
       const checks = yield* makeConnectHostChecks(store, environmentId, () => sample(2_000));
       let fail = true;
-      let ack = 0;
+      const receipts: Array<{ version: number; applied: boolean }> = [];
+      let locked = false;
       yield* checks.start(
         Effect.succeed({
           ...baseLink,
+          onCurrentLink: (body) =>
+            Effect.acquireUseRelease(
+              Effect.sync(() => {
+                locked = true;
+              }),
+              () => body,
+              () =>
+                Effect.sync(() => {
+                  locked = false;
+                }),
+            ),
           check: () => Effect.succeed(snapshot(2_000, 2)),
           apply: () => (fail ? Effect.fail(new Cause.TimeoutError()) : Effect.void),
-          acknowledge: () =>
+          acknowledge: (version, applied) =>
             Effect.sync(() => {
-              ack++;
-              return true;
+              expect(locked).toBe(false);
+              receipts.push({ version, applied });
+              return applied;
             }),
         }),
       );
-      expect(yield* checks.request("network")).toBe(false);
-      expect(ack).toBe(0);
-      expect(yield* checks.window).toBeUndefined();
+      expect(yield* checks.awaitWindow).toBeUndefined();
+      expect(receipts).toEqual([{ version: 2, applied: false }]);
       expect((yield* store.load)?.pending).toBe(2);
       fail = false;
       expect(yield* checks.request("poll")).toBe(true);
-      expect(ack).toBe(1);
+      expect(receipts).toEqual([
+        { version: 2, applied: false },
+        { version: 2, applied: true },
+      ]);
     }).pipe(Effect.provide(ledger)),
 );
 

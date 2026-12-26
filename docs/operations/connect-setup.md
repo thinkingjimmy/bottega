@@ -94,17 +94,20 @@ If any check fails, stop the rollout. Keep the relay's audience check enabled.
    still connect and stays pending. Bring the offline host back with the new build. Require
    delivery, local enforcement, an individual receipt and an explicit unchanged response on
    the next check. Repeat the submission and verify the same result.
-2. Upgrade a small group of hosts. Verify the first complete check, restart and wake each
-   host, then check its saved deadline. A missing endpoint, timeout or partial response must
-   leave the previous deadline unchanged. Without a trustworthy check, suspend Connect access.
-   Stop expansion on any failure. Keep independent pairings intact.
+2. Start the server with `BOTTEGA_CONNECT_HOST_CHECKS=true` on a small group of hosts.
+   This enrolls the host database on first use. The default leaves existing deployments
+   unenrolled. Verify the first complete check, restart and wake each host, then check its
+   saved deadline. A missing endpoint, timeout or partial response must leave the previous
+   deadline unchanged. Without a trustworthy check, suspend Connect access. Stop expansion
+   on any failure. Keep independent pairings intact.
 3. Distribute clients that understand capped tokens and check notifications. Verify renewal
    over the previously verified HTTPS tunnel with a live LAN socket and an attachment read.
    The original socket must still work after renewal. A revoked login must stop working
    immediately on delivery, including on open sockets.
 
-To pause a release, stop distributing it. Keep serving checks and receipts as long as any
-enrolled host depends on them. Ship a compatible build with the affected optional behavior
+To pause a release, stop distributing it. Removing `BOTTEGA_CONNECT_HOST_CHECKS` prevents
+new enrollments. Enrolled hosts continue to enforce the deadline and need the relay check
+and receipt endpoints. Ship a compatible build with the affected optional behavior
 disabled. An old host binary refuses a newer migration ledger. Never edit the ledger or
 restore an old authorization database to force a downgrade. Retain outstanding deliveries,
 denials and the last complete check. The two-hour ceiling includes sleep and the remaining

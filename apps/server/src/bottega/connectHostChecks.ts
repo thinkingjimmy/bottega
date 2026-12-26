@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The host's Connect ledger, a linked account and the relay check and receipt operations.
- * [OUTPUT]: One check at a time, a bounded access window and session-scoped renewal hints.
+ * [OUTPUT]: Serialized checks, per-login application results, bounded access and renewal hints.
  * [POS]: Shared by CloudLink and SessionStore. Only fully applied relay snapshots move the clock.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -35,7 +35,7 @@ export interface HostCheckLink {
   readonly binding: string;
   readonly check: (version: number | null) => Effect.Effect<ConnectRevocationSnapshot, Error>;
   readonly apply: (record: ConnectRevocationRecord) => Effect.Effect<unknown, Error>;
-  readonly acknowledge: (version: number) => Effect.Effect<boolean, Error>;
+  readonly acknowledge: (version: number, applied: boolean) => Effect.Effect<boolean, Error>;
   /** Validate the original link under the same lock as relinking, after the network wait. */
   readonly onCurrentLink: <A, E>(body: Effect.Effect<A, E>) => Effect.Effect<A, E | Error>;
 }
@@ -171,12 +171,18 @@ export const makeConnectHostChecks = Effect.fnUntraced(function* (
       paused = true;
       wanted = { account: link.account, version: snapshot.version };
     }
+    let failedVersion: number | undefined;
     const complete = yield* link.onCurrentLink(
       Effect.gen(function* () {
         if (mine !== generation) return false;
         if (snapshot.records.length > 0) {
           yield* store.requireVersion(link.account, snapshot.version);
-          for (const record of snapshot.records) yield* link.apply(record);
+          for (const record of snapshot.records) {
+            if (yield* Effect.isFailure(link.apply(record))) {
+              failedVersion = record.version;
+              return false;
+            }
+          }
         }
         if (
           mine !== generation ||
@@ -211,11 +217,16 @@ export const makeConnectHostChecks = Effect.fnUntraced(function* (
         return true;
       }),
     );
-    if (!complete) return false;
+    if (!complete) {
+      // Report only the failed login. Never call the relay while holding the link lock.
+      if (failedVersion !== undefined && mine === generation)
+        yield* link.acknowledge(failedVersion, false).pipe(Effect.timeout("8 seconds"));
+      return false;
+    }
     // Losing a receipt leaves the relay's row pending. Re-delivery skips already applied work.
     for (const record of snapshot.records) {
       if (mine !== generation) return false;
-      if (!(yield* link.acknowledge(record.version).pipe(Effect.timeout("8 seconds"))))
+      if (!(yield* link.acknowledge(record.version, true).pipe(Effect.timeout("8 seconds"))))
         return false;
     }
     return true;
