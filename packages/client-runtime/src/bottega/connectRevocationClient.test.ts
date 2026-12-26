@@ -6,10 +6,11 @@
  */
 import { connectSignInId } from "@t3tools/shared/bottega/connectSignIn";
 import * as Effect from "effect/Effect";
+import * as FiberSet from "effect/FiberSet";
 import * as Layer from "effect/Layer";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { expect, it } from "vite-plus/test";
+import { expect, it } from "@effect/vitest";
 
 import { EMPTY_RELAY_ENVIRONMENT_DISCOVERY_STATE } from "../relay/discovery.ts";
 import * as ManagedRelay from "../relay/managedRelay.ts";
@@ -17,76 +18,89 @@ import { setManagedRelaySession } from "../relay/managedRelayState.ts";
 import { layerRemoteHttpClient } from "../rpc/http.ts";
 import { makeConnectRevocationClient } from "./connectRevocationClient.ts";
 
-it("replays the original login after a lost sign-out, even when Clerk unloads before resolving", async () => {
-  const registry = AtomRegistry.make();
-  const storage = new Map<string, string>();
-  const requests: unknown[] = [];
-  const headers: string[] = [];
-  const signer = Layer.succeed(ManagedRelay.ManagedRelayDpopSigner, {
-    thumbprint: Effect.succeed("device-key"),
-    createProof: () => Effect.succeed("unused"),
-  });
-  const http = layerRemoteHttpClient(async (input, init) => {
-    const request = new Request(input, init);
-    headers.push(request.headers.get("authorization") ?? "");
-    requests.push(await request.json());
-    if (requests.length === 1) return new Response(null, { status: 503 });
-    return Response.json({
-      userId: "owner",
-      version: 1,
-      count: 0,
-      complete: true,
-      pending: [],
-      unverifiedHosts: [],
-    });
-  });
-  const services = ManagedRelay.layer({
-    relayUrl: "https://relay.example.test",
-    clientId: "t3-web",
-  }).pipe(Layer.provideMerge(Layer.merge(signer, http)));
-  const discovery = Atom.make(EMPTY_RELAY_ENVIRONMENT_DISCOVERY_STATE);
-  const client = makeConnectRevocationClient({
-    registry,
-    run: (effect) => Effect.runPromise(Effect.provide(effect, services)),
-    discovery: () => discovery,
-    read: (key) => storage.get(key) ?? null,
-    write: (key, value) => storage.set(key, value),
-    remove: async () => {
-      throw new Error("Unexpected route removal");
-    },
-  });
-  const activate = (accountId: string, id: string) => {
-    setManagedRelaySession(registry, { accountId, readClerkToken: async () => "token-" + id });
-    client.activate(accountId, { session: { id } });
-  };
-  try {
-    activate("owner", "original-session");
-    const progress = await client.signOut(async () => {
-      client.deactivate();
-      setManagedRelaySession(registry, null);
-      await client.cleanUp("owner", async () => {});
-    });
-    expect(progress).toMatchObject({ clerk: "ended", cleanup: "done", delivery: "unsent" });
-    expect([...storage.values()].join("")).not.toContain("original-session");
-    expect(requests).toHaveLength(1);
-    activate("other", "other-session");
-    await client.retry();
-    expect(registry.get(client.pending)).toEqual([]);
-    expect(requests).toHaveLength(1);
-    client.deactivate(true);
-    activate("owner", "replacement-session");
-    await client.retry();
-    expect(requests).toHaveLength(2);
-    expect(requests[1]).toEqual(requests[0]);
-    expect(requests[1]).toMatchObject({
-      userId: "owner",
-      target: { proofKeyThumbprint: "device-key", signInId: connectSignInId("original-session") },
-    });
-    expect(headers).toEqual(["Bearer token-original-session", "Bearer token-replacement-session"]);
-    expect(registry.get(client.pending)).toEqual([]);
-    expect([...storage.values()]).toEqual(["[]"]);
-  } finally {
-    client.deactivate(true);
-    registry.dispose();
-  }
-});
+it.effect(
+  "replays the original login after a lost sign-out, even when Clerk unloads before resolving",
+  () =>
+    Effect.gen(function* () {
+      const run = yield* FiberSet.makeRuntimePromise();
+      const registry = AtomRegistry.make();
+      const storage = new Map<string, string>();
+      const requests: unknown[] = [];
+      const headers: string[] = [];
+      const signer = Layer.succeed(ManagedRelay.ManagedRelayDpopSigner, {
+        thumbprint: Effect.succeed("device-key"),
+        createProof: () => Effect.succeed("unused"),
+      });
+      const http = layerRemoteHttpClient(async (input, init) => {
+        const request = new Request(input, init);
+        headers.push(request.headers.get("authorization") ?? "");
+        requests.push(await request.json());
+        if (requests.length === 1) return new Response(null, { status: 503 });
+        return Response.json({
+          userId: "owner",
+          version: 1,
+          count: 0,
+          complete: true,
+          pending: [],
+          unverifiedHosts: [],
+        });
+      });
+      const services = ManagedRelay.layer({
+        relayUrl: "https://relay.example.test",
+        clientId: "t3-web",
+      }).pipe(Layer.provideMerge(Layer.merge(signer, http)));
+      const discovery = Atom.make(EMPTY_RELAY_ENVIRONMENT_DISCOVERY_STATE);
+      const client = makeConnectRevocationClient({
+        registry,
+        run: (effect) => run(Effect.provide(effect, services)),
+        discovery: () => discovery,
+        read: (key) => storage.get(key) ?? null,
+        write: (key, value) => storage.set(key, value),
+        remove: async () => {
+          throw new Error("Unexpected route removal");
+        },
+      });
+      const activate = (accountId: string, id: string) => {
+        setManagedRelaySession(registry, { accountId, readClerkToken: async () => "token-" + id });
+        client.activate(accountId, { session: { id } });
+      };
+      try {
+        activate("owner", "original-session");
+        const progress = yield* Effect.promise(() =>
+          client.signOut(async () => {
+            client.deactivate();
+            setManagedRelaySession(registry, null);
+            await client.cleanUp("owner", async () => {});
+          }),
+        );
+        expect(progress).toMatchObject({ clerk: "ended", cleanup: "done", delivery: "unsent" });
+        expect([...storage.values()].join("")).not.toContain("original-session");
+        expect(requests).toHaveLength(1);
+        activate("other", "other-session");
+        yield* Effect.promise(() => client.retry());
+        expect(registry.get(client.pending)).toEqual([]);
+        expect(requests).toHaveLength(1);
+        client.deactivate(true);
+        activate("owner", "replacement-session");
+        yield* Effect.promise(() => client.retry());
+        expect(requests).toHaveLength(2);
+        expect(requests[1]).toEqual(requests[0]);
+        expect(requests[1]).toMatchObject({
+          userId: "owner",
+          target: {
+            proofKeyThumbprint: "device-key",
+            signInId: connectSignInId("original-session"),
+          },
+        });
+        expect(headers).toEqual([
+          "Bearer token-original-session",
+          "Bearer token-replacement-session",
+        ]);
+        expect(registry.get(client.pending)).toEqual([]);
+        expect([...storage.values()]).toEqual(["[]"]);
+      } finally {
+        client.deactivate(true);
+        registry.dispose();
+      }
+    }),
+);
