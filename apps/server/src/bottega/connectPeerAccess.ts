@@ -202,6 +202,10 @@ export const makeConnectSignOut = (
         ? input.proofKeyThumbprint
         : undefined;
     let resolvedSignInId = input.signInId;
+    // A relay receipt is only valid for its exact target. Never infer a replacement key.
+    if (relay && (!resolvedProofKey || !resolvedSignInId)) {
+      return yield* new ServerAuthForbiddenOperationError({});
+    }
 
     const [devices, activeSessions, currentSettings] = yield* Effect.all([
       serverAuth.listConnectDevices(),
@@ -234,11 +238,11 @@ export const makeConnectSignOut = (
       resolvedSignInId ??= matchSession.client?.signInId;
     }
 
-    const matchDisconnected = currentSettings.disconnectedConnectDevices.find(
-      (entry) =>
-        (resolvedProofKey !== undefined && entry.key === resolvedProofKey) ||
-        (input.key !== undefined && entry.key === input.key) ||
-        (input.environmentId !== undefined && entry.environmentId === input.environmentId),
+    const matchDisconnected = currentSettings.disconnectedConnectDevices.find((entry) =>
+      resolvedProofKey !== undefined
+        ? entry.key === resolvedProofKey
+        : (input.key !== undefined && entry.key === input.key) ||
+          (input.environmentId !== undefined && entry.environmentId === input.environmentId),
     );
     if (matchDisconnected) {
       if (matchDisconnected.key !== input.environmentId) {
@@ -249,11 +253,11 @@ export const makeConnectSignOut = (
 
     // Also inspect already-recorded sign-out entries so retrying an incomplete cross-host sign-out
     // still resolves the computer's proof key and sign-in id after its device/session was revoked.
-    const matchSignedOut = currentSettings.signedOutConnectDevices.find(
-      (entry) =>
-        (resolvedProofKey !== undefined && entry.key === resolvedProofKey) ||
-        (input.key !== undefined && entry.key === input.key) ||
-        (input.environmentId !== undefined && entry.environmentId === input.environmentId),
+    const matchSignedOut = currentSettings.signedOutConnectDevices.find((entry) =>
+      resolvedProofKey !== undefined
+        ? entry.key === resolvedProofKey
+        : (input.key !== undefined && entry.key === input.key) ||
+          (input.environmentId !== undefined && entry.environmentId === input.environmentId),
     );
     if (matchSignedOut) {
       if (matchSignedOut.key !== input.environmentId) {
@@ -276,8 +280,23 @@ export const makeConnectSignOut = (
       matchSession?.client.environmentId ??
       matchDisconnected?.environmentId ??
       matchSignedOut?.environmentId;
+    // A replacement key can keep the same environment. Its delegation belongs to the new login.
+    const replacement = (
+      proofKey?: string,
+      client?: { environmentId?: string; signInId?: string },
+    ) =>
+      peerId !== undefined &&
+      client?.environmentId === peerId &&
+      resolvedProofKey !== undefined &&
+      proofKey !== resolvedProofKey &&
+      resolvedSignInId !== undefined &&
+      client.signInId !== undefined &&
+      client.signInId !== resolvedSignInId;
+    const peerReplaced =
+      connectSessions.some((session) => replacement(session.proofKeyThumbprint, session.client)) ||
+      devices.some((device) => replacement(device.proofKeyThumbprint, device.client));
     const endDelegation = Effect.gen(function* () {
-      if (peerId === undefined) return false;
+      if (peerId === undefined || peerReplaced) return false;
       const result = yield* revokePeerLinkSessionsOnHost(serverAuth, peerId);
       if (relay) {
         yield* relay
@@ -338,7 +357,7 @@ export const makeConnectSignOut = (
       }
     } else {
       // Relay denials survive later logins independently of the host's persistent disconnect rules.
-      if (!relay || !matchDisconnected) {
+      if (!peerReplaced && (!relay || !matchDisconnected)) {
         yield* serverSettings
           .adoptSignedOutConnectSignIn({
             signOut: {

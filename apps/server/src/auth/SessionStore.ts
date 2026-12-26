@@ -646,7 +646,7 @@ const make = Effect.gen(function* () {
   // bottega: The ledger belongs to this host database.
   const connectStore = yield* makeConnectAccessStore;
   const connectChecks = yield* makeConnectHostChecks(connectStore, cookieInput.environmentId);
-  const access = makeConnectSessionAccess(connectChecks);
+  const access = makeConnectSessionAccess(connectChecks, connectStore);
   const cookieName = resolveSessionCookieName(cookieInput);
   const legacyCookieName = resolveLegacySessionCookieName(cookieInput);
   const devAuth = resolveReusableDevAuth(serverConfig);
@@ -974,7 +974,7 @@ const make = Effect.gen(function* () {
       );
 
       // bottega: Wait before reading the row. A resume check can revoke this session.
-      if (access.applies(claims.sub)) yield* connectChecks.awaitWindow;
+      const checked = access.applies(claims.sub) ? yield* connectChecks.awaitWindow : undefined;
       const observedAt = yield* DateTime.now;
       const expiresAt = DateTime.make(claims.exp);
       if (Option.isNone(expiresAt)) {
@@ -1017,11 +1017,23 @@ const make = Effect.gen(function* () {
           observedAt,
         });
       }
-      // bottega: Rehydrate the 1h Connect socket access deadline from the signed token after a server restart.
+      // bottega: A crash can leave a durable denial ahead of the session row.
       if (access.applies(claims.sub)) {
-        const state = yield* connectChecks.window;
-        if (!state || state.evidence.binding !== claims.lnk || claims.rnw !== 1)
-          return yield* new ConnectCheckPending({});
+        const denied = yield* access
+          .denied(checked, claims, row.value.client.signInId)
+          .pipe(
+            Effect.mapError((cause) =>
+              cause._tag === "ConnectCheckPending"
+                ? cause
+                : new SessionCredentialVerificationError({ sessionId: claims.sid, cause }),
+            ),
+          );
+        if (denied) {
+          return yield* new SessionTokenRevokedError({
+            sessionId: claims.sid,
+            revokedAt: observedAt,
+          });
+        }
       }
       if (claims.sub === CLOUD_CONNECT_SUBJECT && claims.rnw === 1) {
         access.record(claims.sid, claims.exp, observedAt.epochMilliseconds, claims.lnk);

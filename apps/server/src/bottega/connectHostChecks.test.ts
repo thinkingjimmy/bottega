@@ -8,6 +8,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ConnectRevocationSnapshot } from "@t3tools/contracts/bottega";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Cause from "effect/Cause";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as DateTime from "effect/DateTime";
@@ -272,7 +273,9 @@ it.effect("polls once per quarter hour, independent of devices, notices and bill
   Effect.gen(function* () {
     const store = yield* makeConnectAccessStore;
     let reads = 0;
-    const checks = yield* makeConnectHostChecks(store, environmentId);
+    const checks = yield* makeConnectHostChecks(store, environmentId).pipe(
+      Effect.provideService(HostProcess.Platform, "darwin"),
+    );
     yield* checks.start(
       Effect.succeed({
         ...baseLink,
@@ -325,4 +328,78 @@ it.effect(
       yield* Deferred.succeed(resume, undefined);
       expect((yield* Fiber.join(waiting))?.evidence.checkedAt).toBe(snapshot(1_000).checkedAt);
     }).pipe(Effect.provide(ledger)),
+);
+
+it.effect("applies a newly received revocation even if the relay clock did not advance", () =>
+  Effect.gen(function* () {
+    const store = yield* makeConnectAccessStore;
+    const checks = yield* makeConnectHostChecks(store, environmentId, () => sample(1_000));
+    let received = false;
+    let applied = false;
+    yield* checks.start(
+      Effect.succeed({
+        ...baseLink,
+        check: () => Effect.succeed(snapshot(0, received ? 2 : 1)),
+        apply: () =>
+          Effect.sync(() => {
+            applied = true;
+          }),
+      }),
+    );
+    expect((yield* checks.awaitWindow)?.evidence.version).toBe(1);
+    received = true;
+    expect(yield* checks.request("poll")).toBe(false);
+    expect(applied).toBe(true);
+    expect(yield* checks.window).toBeUndefined();
+    expect(yield* store.load).toMatchObject({ pending: 2, version: 1, checkedAt: saved.checkedAt });
+  }).pipe(Effect.provide(ledger)),
+);
+
+it.effect("keeps enrollment and a pending receipt when the rollout switch is removed", () =>
+  Effect.gen(function* () {
+    const store = yield* makeConnectAccessStore;
+    yield* store.save(saved);
+    yield* store.requireVersion(account, 2);
+    const restored = yield* makeConnectAccessStore.pipe(
+      Effect.provide(
+        ConfigProvider.layer(ConfigProvider.fromUnknown({ BOTTEGA_CONNECT_HOST_CHECKS: false })),
+      ),
+    );
+    expect(restored.enabled).toBe(true);
+    const checks = yield* makeConnectHostChecks(restored, environmentId, () => sample(minute));
+    yield* checks.start(
+      Effect.succeed({ ...baseLink, check: () => Effect.fail(new Cause.TimeoutError()) }),
+    );
+    expect(yield* checks.awaitWindow).toBeUndefined();
+    expect(yield* restored.load).toMatchObject({ pending: 2, version: 1 });
+  }).pipe(Effect.provide(ledger)),
+);
+
+it.effect("continues the same retry loop when the host cannot list network interfaces", () =>
+  Effect.gen(function* () {
+    const store = yield* makeConnectAccessStore;
+    const checks = yield* makeConnectHostChecks(store, environmentId).pipe(
+      Effect.provideService(HostProcess.Platform, "darwin"),
+      Effect.provideService(HostProcess.NetworkInterfaces, () => {
+        throw new Error("Interface unavailable");
+      }),
+    );
+    let reads = 0;
+    yield* checks.start(
+      Effect.succeed({
+        ...baseLink,
+        check: () => {
+          reads++;
+          return Effect.fail(new Cause.TimeoutError());
+        },
+      }),
+    );
+    expect(yield* checks.awaitWindow).toBeUndefined();
+    yield* TestClock.adjust("5 seconds");
+    expect(reads).toBe(2);
+    yield* TestClock.adjust("9 seconds");
+    expect(reads).toBe(2);
+    yield* TestClock.adjust("1 second");
+    expect(reads).toBe(3);
+  }).pipe(Effect.provide(ledger)),
 );

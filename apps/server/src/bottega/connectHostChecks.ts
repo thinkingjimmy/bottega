@@ -71,10 +71,12 @@ export const makeConnectHostChecks = Effect.fnUntraced(function* (
   let wake = Deferred.makeUnsafe<void>();
   const waitForChange = Effect.suspend(() => Deferred.await(wake));
   const wakeSockets = () => {
-    Deferred.doneUnsafe(wake, Effect.void);
+    const previous = wake;
     wake = Deferred.makeUnsafe<void>();
+    Deferred.doneUnsafe(previous, Effect.void);
   };
   let track: ReturnType<typeof trackCheckTime> | undefined;
+  let canRestore = true;
   let last = read();
   let paused = true;
   let sleeping: Deferred.Deferred<void> | undefined;
@@ -142,7 +144,10 @@ export const makeConnectHostChecks = Effect.fnUntraced(function* (
     }
     const at = read();
     if (!same) track = undefined;
-    if (same && !track && previous !== null) track = trackCheckTime(row, at);
+    // Only the first startup can import old evidence. Losing a checkpoint in this
+    // process cannot silently undo a clock anomaly or a link change.
+    if (canRestore && same && previous !== null) track = trackCheckTime(row, at);
+    canRestore = false;
     const required = wanted?.account === link.account ? wanted.version : undefined;
     const response = yield* link.check(previous).pipe(Effect.timeout("8 seconds"), Effect.option);
     if (mine !== generation) return false;
@@ -162,8 +167,7 @@ export const makeConnectHostChecks = Effect.fnUntraced(function* (
       snapshot.environmentId !== environmentId ||
       snapshot.version < (previous ?? 0) ||
       snapshot.unchanged !== (previous === snapshot.version && snapshot.records.length === 0) ||
-      (required !== undefined && snapshot.version < required) ||
-      (same && Date.parse(snapshot.checkedAt) <= Date.parse(row.checkedAt))
+      (required !== undefined && snapshot.version < required)
     )
       return false;
 
@@ -189,6 +193,9 @@ export const makeConnectHostChecks = Effect.fnUntraced(function* (
           (wanted?.account === link.account && wanted.version > snapshot.version)
         )
           return false;
+        // Clock resolution or rollback cannot postpone a denial, but a stale timestamp
+        // must never refresh the window or the cursor.
+        if (same && Date.parse(snapshot.checkedAt) <= Date.parse(row.checkedAt)) return false;
         const observed = trackCheckTime(
           {
             account: link.account,
@@ -251,6 +258,7 @@ export const makeConnectHostChecks = Effect.fnUntraced(function* (
     if (reason === "link" || reason === "resume") {
       generation++;
       if (reason === "link") {
+        canRestore = false;
         track = undefined;
         wanted = undefined;
       }
@@ -358,12 +366,18 @@ export const makeConnectHostChecks = Effect.fnUntraced(function* (
     });
     yield* trigger("start");
     // Tunnels also report reconnects. A linked host with its tunnel off can still regain a route.
-    const routes = () =>
-      Object.values(interfaces())
-        .flat()
-        .flatMap((entry) => (entry && !entry.internal ? [entry.address] : []))
-        .sort()
-        .join(",");
+    const routes = () => {
+      try {
+        return Object.values(interfaces())
+          .flat()
+          .flatMap((entry) => (entry && !entry.internal ? [entry.address] : []))
+          .sort()
+          .join(",");
+      } catch {
+        // Interface discovery is only a hint. An OS error must not stop the retry timer.
+        return undefined;
+      }
+    };
     let network: string | undefined;
     let saved = last.monotonic;
     yield* Effect.forkScoped(
@@ -376,7 +390,7 @@ export const makeConnectHostChecks = Effect.fnUntraced(function* (
             const current = routes();
             if (network !== undefined && current && current !== network && !active)
               yield* trigger("network");
-            network = current;
+            if (current !== undefined) network = current;
           } else network = undefined;
           if (now.monotonic >= next && !active) yield* trigger("poll");
           if (now.monotonic - saved >= 60_000) {

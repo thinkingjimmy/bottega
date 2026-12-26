@@ -11,6 +11,7 @@ import { expect, it } from "@effect/vitest";
 import * as Digest from "effect/crypto/Digest";
 import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -44,6 +45,8 @@ const layerTestAuth = () =>
 
 const enrolledHost = () =>
   layerTestAuth().pipe(
+    // TestClock drives both time sources. The Linux uptime path has separate clock samples.
+    Layer.provide(Layer.succeed(HostProcess.Platform, "darwin")),
     Layer.provide(
       ConfigProvider.layer(ConfigProvider.fromUnknown({ BOTTEGA_CONNECT_HOST_CHECKS: true })),
     ),

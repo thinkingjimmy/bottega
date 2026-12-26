@@ -46,7 +46,7 @@ export const makeConnectAccessStore = Effect.gen(function* () {
     pending = NULL WHERE id = 1
       AND (account IS NOT ${state.account} OR pending IS NULL OR pending <= ${state.version})
       AND (binding IS NOT ${state.binding} OR (
-        COALESCE(version, 0) <= ${state.version} AND checked_at < ${state.checkedAt}
+        COALESCE(version, 0) <= ${state.version} AND (checked_at IS NULL OR checked_at < ${state.checkedAt})
       )) RETURNING id`.pipe(Effect.map((rows) => rows.length === 1));
   const checkpoint = (state: CheckEvidence) => sql`
     UPDATE bottega_connect_check SET latest_wall = MAX(latest_wall, ${state.latestWall}),

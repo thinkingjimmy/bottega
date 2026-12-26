@@ -8,6 +8,7 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { expect, it } from "@effect/vitest";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -40,6 +41,8 @@ const host = EnvironmentAuth.layer.pipe(
   Layer.provideMerge(ServerSecretStore.layer),
   Layer.provide(ServerEnvironment.layerIdentity),
   Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "bottega-host-checks-" })),
+  // TestClock drives both time sources. The Linux uptime path has separate clock samples.
+  Layer.provide(Layer.succeed(HostProcess.Platform, "darwin")),
   Layer.provide(
     ConfigProvider.layer(ConfigProvider.fromUnknown({ BOTTEGA_CONNECT_HOST_CHECKS: true })),
   ),
@@ -60,7 +63,7 @@ it.effect(
       const key = makeDpopKey();
       const peer = EnvironmentId.make("peer");
       const userId = "user_linked_1";
-      const record = {
+      let record = {
         version: 1,
         signInId: "original",
         proofKeyThumbprint: key.thumbprint,
@@ -80,8 +83,8 @@ it.effect(
               ? JSON.parse(new TextDecoder().decode(request.body.body))
               : null;
           if (request.url.endsWith("/revocations/ack")) {
-            expect(payload).toEqual({ userId, version: 1, applied: true });
-            expect(yield* store.load).toMatchObject({ version: 1, pending: null });
+            expect(payload).toEqual({ userId, version: record.version, applied: true });
+            expect(yield* store.load).toMatchObject({ version: record.version, pending: null });
             expect(yield* store.deniedVersion(userId, key.thumbprint, "original")).toBe(1);
             const live = yield* auth.listSessions();
             expect(live.some((s) => s.client.signInId === "original" || s.client.peerLink)).toBe(
@@ -92,7 +95,7 @@ it.effect(
               request,
               lost
                 ? new Response("unavailable", { status: 503 })
-                : Response.json({ version: 1, acknowledged: true }),
+                : Response.json({ version: record.version, acknowledged: true }),
             );
           }
           expect(request.url).toBe(
@@ -125,7 +128,7 @@ it.effect(
               complete: true,
               unchanged: false,
               checkedAt: DateTime.formatIso(yield* DateTime.now),
-              version: revoked ? 1 : 0,
+              version: revoked ? record.version : 0,
               count: revoked ? 1 : 0,
               records: revoked ? [record] : [],
             }),
@@ -246,6 +249,20 @@ it.effect(
       expect(yield* exchange("original").pipe(Effect.flip)).toMatchObject({
         connectRefusalReason: "signed_out",
       });
+      // The peer has already connected on a new login and a different device key.
+      record = {
+        ...record,
+        version: 2,
+        proofKeyThumbprint: "retired-key",
+        signInId: "retired-login",
+      };
+      yield* TestClock.adjust("1 second");
+      expect(yield* checks.request("poll")).toBe(true);
+      expect(sent).toEqual(["unlink", "receipt", "receipt", "receipt"]);
+      expect((yield* sessions.verify(next.access_token)).client.signInId).toBe("next");
+      // A stop between saving the denial and removing the row must not resurrect HTTP access.
+      yield* store.deny(userId, { proofKeyThumbprint: key.thumbprint, signInId: "next" });
+      expect((yield* sessions.verify(next.access_token).pipe(Effect.result))._tag).toBe("Failure");
       unauthorized = true;
       yield* checks.request("poll");
       expect(yield* checks.window).toBeUndefined();

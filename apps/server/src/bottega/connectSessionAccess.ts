@@ -11,6 +11,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Socket from "effect/socket/Socket";
 import * as Stream from "effect/Stream";
+import type { ConnectAccessStore } from "./connectAccessStore.ts";
 import { ConnectCheckPending, type ConnectHostChecks } from "./connectHostChecks.ts";
 
 export interface ConnectTokenCheck {
@@ -18,7 +19,7 @@ export interface ConnectTokenCheck {
   readonly connect_renewal_capped?: true;
 }
 
-export function makeConnectSessionAccess(checks: ConnectHostChecks) {
+export function makeConnectSessionAccess(checks: ConnectHostChecks, store: ConnectAccessStore) {
   const grants = new Map<AuthSessionId, { deadline: number; binding: string | undefined }>();
   const applies = (subject: string | undefined) =>
     checks.enabled && subject === CLOUD_CONNECT_SUBJECT;
@@ -65,6 +66,33 @@ export function makeConnectSessionAccess(checks: ConnectHostChecks) {
       return yield* new ConnectCheckPending({});
     }
   });
+  const denied = Effect.fnUntraced(function* (
+    checked: Effect.Success<ConnectHostChecks["awaitWindow"]>,
+    claims: {
+      readonly sid: AuthSessionId;
+      readonly jkt?: string;
+      readonly lnk?: string;
+      readonly rnw?: 1;
+      readonly exp: number;
+    },
+    login?: string,
+  ) {
+    if (!checked || checked.evidence.binding !== claims.lnk || claims.rnw !== 1 || !claims.jkt) {
+      return yield* new ConnectCheckPending({});
+    }
+    if ((yield* store.deniedVersion(checked.evidence.account, claims.jkt, login)) !== undefined) {
+      grants.delete(claims.sid);
+      return true;
+    }
+    // A notice, wake or deadline may have intervened while SQLite was busy.
+    if (
+      (yield* checks.window)?.evidence.binding !== claims.lnk ||
+      claims.exp <= (yield* Clock.currentTimeMillis)
+    ) {
+      return yield* new ConnectCheckPending({});
+    }
+    return false;
+  });
   const allows = Effect.fnUntraced(function* (id: AuthSessionId, wait = true) {
     if (!checks.enabled) return true;
     const state = yield* wait ? checks.awaitWindow : checks.window;
@@ -100,7 +128,7 @@ export function makeConnectSessionAccess(checks: ConnectHostChecks) {
         })),
       });
     };
-  return { applies, grants, record, limit, confirm, allows, guard, notifications };
+  return { applies, grants, record, limit, confirm, denied, allows, guard, notifications };
 }
 
 export type ConnectSessionAccess = ReturnType<typeof makeConnectSessionAccess>;
