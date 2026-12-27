@@ -9,7 +9,7 @@ description: Release a Bottega desktop version. It opens the freeze, builds one 
 
 ## Order
 
-1. Open the freeze issue titled `Release freeze vX.Y.Z` ([UPSTREAM.md](../../../UPSTREAM.md#release-freeze)). Fetch `origin/main`. Keep the full frozen commit as `SHA` and the version without the prefix as `VERSION`. Every step uses this commit.
+1. Open the freeze issue titled `Release freeze vX.Y.Z` ([UPSTREAM.md](../../../UPSTREAM.md#release-freeze)). Fetch `origin/main`. Keep the full frozen commit as `SHA` and the version without the prefix as `VERSION`. Every step uses this commit. On the build Mac run `node scripts/bottega-release-cache.ts prepare --version "$VERSION" --commit "$SHA"` before starting local jobs. Append `--devices` for any device delivery. Follow [Local build cache](../../../docs/operations/release.md#local-build-cache) for every job. Use `scratch` for disposable work, `compiler` for reusable compiler outputs, and the separate release artifacts for evidence and packages.
 2. For an authorized Android device update, start `node scripts/bottega-android-release.ts --version "$VERSION" --commit "$SHA" --submit` immediately in a retained terminal. In parallel dispatch `gh workflow run build-desktop.yml --ref main -f version="$VERSION" -f sign_macos=true` and verify its commit. A desktop-only request skips the APK. Do not wait for phone discovery, upload or build completion before starting the remaining work.
 3. Run the main-flow scenarios and manual scripts in the runbook. Start `node scripts/bottega-ios-acceptance.ts --version "$VERSION" --commit "$SHA"` alongside the other checks and website preparation. Use its fresh simulator and verified local cache. Keep the new M7 evidence and the two-second limit. Fix or report failures. Never loosen a check.
 4. Prepare the website pull request and do not merge it yet: the changelog entry in each language (`apps/website/content/changelog.*.md`), `apps/website/lib/release.json`, and the images (see below).
@@ -18,6 +18,8 @@ description: Release a Bottega desktop version. It opens the freeze, builds one 
 7. Verify what is public: the size and SHA-512 of each installer against its update manifest, and each `latest*.yml` address.
 8. Merge the website pull request, wait for the deployment, and check the live pages in each language: three download links and the new entry.
 9. Close the freeze issue. Run `node scripts/bottega-work.ts sweep`.
+10. Finish the requested device installs and verify versions and launches. Stop the release jobs and archive the verification receipts and ledger described in the runbook. Fetch the published tag.
+11. After every successful release, including desktop-only releases, run `node scripts/bottega-release-cache.ts finish --version "$VERSION" --commit "$SHA"` on the build Mac. Keep the latest verified simulator client and the latest populated compiler cache. Preserve the previous device modules when this release produced none. Never clean an incomplete run or remove a cache by age. If cleanup fails, report it separately and retry only the cleanup after resolving the cause.
 
 ## The changelog and its images
 
@@ -28,4 +30,4 @@ description: Release a Bottega desktop version. It opens the freeze, builds one 
 
 ## Report
 
-In the owner's language, with the conclusion first: what is public and where; what was checked, and what was skipped by the owner's decision; each check that needed a second attempt, and why; the time of each stage; what the next release should change.
+In the owner's language, with the conclusion first: what is public and where; what was checked, and what was skipped by the owner's decision; each check that needed a second attempt, and why; the time of each stage; what cleanup removed and retained; what the next release should change.
