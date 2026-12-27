@@ -23680,7 +23680,6 @@
     ]
   ],
   "d7acad5dde4c1d1b": "Checking for an API key…",
-  "d7aedaf2fd73c419": "Default model for new threads, selected automatically. Projects can override it.",
   "d7b3a54919b1e460": "No pairing links or client sessions.",
   "d7b4952ef93ee5dd": [
     [
@@ -26916,6 +26915,7 @@
   "f6386ab1adfc0f0a": "Find in current thread",
   "f63f7adfba08c279": "Could not open System Settings",
   "f63fb71a692af97e": "File contents",
+  "f644a73f0a47810d": "New threads use the current thread’s model or your last pick, then the model shown here. Projects can override this.",
   "f6457c64a3cc42bc": "agents cli codex claude cursor grok fx kiro opencode github copilot antigravity google sign in sign out install subscription instances authentication api key models configuration binary path config directory codex_home shadow home endpoint arguments environment variables display name accent color custom favorite hidden auto compact native sessions import resume",
   "f648b3c86eb818f5": "The transfer did not complete on the other computer and was safely aborted.",
   "f64edbc1f7a8bab3": "Floating device preview",

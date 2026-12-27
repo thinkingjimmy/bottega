@@ -25565,7 +25565,6 @@
     ]
   ],
   "d7acad5dde4c1d1b": "Sprawdzanie klucza API…",
-  "d7aedaf2fd73c419": "Domyślny model nowych wątków, wybierany automatycznie. Projekty mogą go nadpisać.",
   "d7b3a54919b1e460": "Brak linków parowania lub sesji klientów.",
   "d7b4952ef93ee5dd": [
     [
@@ -29011,6 +29010,7 @@
   "f6386ab1adfc0f0a": "Znajdź w bieżącym wątku",
   "f63f7adfba08c279": "Nie udało się otworzyć ustawień systemowych",
   "f63fb71a692af97e": "Zawartość pliku",
+  "f644a73f0a47810d": "Nowe wątki używają modelu z bieżącego wątku lub ostatnio wybranego modelu. W przeciwnym razie używają modelu widocznego tutaj. Projekty mogą zastąpić to ustawienie.",
   "f6457c64a3cc42bc": "agenci cli codex claude cursor grok fx kiro opencode github copilot antigravity google zaloguj się wyloguj się instalacja subskrypcja instancje uwierzytelnianie klucz api modele konfiguracja ścieżka binarna katalog konfiguracji codex_home shadow home punkt końcowy argumenty zmienne środowiskowe nazwa wyświetlana kolor akcentu własne ulubione ukryte auto compact natywne sesje import wznów",
   "f648b3c86eb818f5": "Transfer nie zakończył się na drugim komputerze i został bezpiecznie przerwany.",
   "f64edbc1f7a8bab3": "Pływający podgląd urządzenia",
