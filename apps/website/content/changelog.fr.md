@@ -2,6 +2,33 @@
 
 Ce fichier consigne les jalons du produit, pas les itérations internes d’implémentation.
 
+## 2026-12-27 — v0.2.10
+
+- Sur ordinateur et sur le web, si votre fournisseur le permet, sélectionnez un passage d’une réponse et choisissez Demander pour obtenir une explication à côté du texte.
+- Posez d’autres questions au même endroit, déplacez l’échange vers un chat latéral ou ajoutez la réponse au chat principal.
+- Sur ordinateur ou sur le web, ouvrez Modèles dans Espace pour parcourir les modèles officiels d’Open Artifact et en installer un sur l’ordinateur de votre choix.
+- Sur mobile, quand vous créez un élément dans Espace, choisissez un modèle déjà installé sur l’ordinateur connecté.
+- Sur ordinateur, installez le lecteur X de Bottega depuis son lien officiel et choisissez de conserver ou non un historique de lecture du fil d’accueil de X.
+- Sur le web et sur mobile, consultez l’historique de lecture enregistré dans Espace.
+- Quand vous changez de réseau, Bottega Connect conserve les brouillons et les tâches en cours sur le même ordinateur.
+- Si un agent perd l’accès à un autre ordinateur, Connect vous indique s’il faut réessayer la connexion ou renouveler l’autorisation.
+  ![Connect propose Réessayer la connexion si un ordinateur ne répond pas et Autoriser à nouveau si l’accès a expiré.](/changelog/v0.2.10/connect-actions.png)
+- Si vous ouvrez l’application de bureau hors ligne, Connect rétablit votre session dès le retour du réseau.
+- Dans Apparence, choisissez les détails de chaque conversation à afficher dans la barre latérale et enregistrez des présentations distinctes pour les dossiers de projet et la boîte de réception.
+- Sur mobile, repliez la section Épinglés pour faire de la place aux autres conversations tout en gardant le nombre d’éléments épinglés à l’écran.
+- Sur ordinateur, ouvrez Tous les environnements dans le sélecteur de projets de la barre latérale pour filtrer par ordinateur tout en gardant la liste des projets visible.
+  ![Un sous-menu affiche les ordinateurs Laptop et Studio à côté du sélecteur de projets.](/changelog/v0.2.10/project-filter.png)
+- Sur ordinateur, recherchez le projet de destination et appuyez sur Entrée pour déplacer une conversation sans déplacer les fichiers.
+- En mode Multi-colonnes, survolez une conversation ou un outil réduit dans la barre supérieure pour en voir un aperçu.
+- Quand vous modifiez un groupe, vous pouvez parcourir les icônes, les emojis et les monogrammes sans changer l’icône actuelle avant de faire votre choix.
+- Vous pouvez désormais choisir GitHub Copilot parmi les fournisseurs intégrés.
+- Connectez votre serveur Bitbucket Data Center dans les paramètres de gestion de versions.
+- Sur mobile, mettez à jour plusieurs fournisseurs à la fois et choisissez les modèles visibles dans le sélecteur et leur ordre d’affichage.
+- Sur ordinateur, utilisez « Appliquer à tous » pour sélectionner le même modèle sur les autres ordinateurs qui le prennent en charge.
+- Sous Windows et Linux, activez « Rester actif dans la zone de notification » dans Labs pour garder les agents et les connexions à distance actifs après la fermeture de la fenêtre.
+- Les liens vers les artefacts d’une pull request ouvrent directement l’onglet Artefacts.
+- Vous pouvez rouvrir les conversations qui ne se chargeaient plus après une tâche ayant produit un grand volume de données.
+
 ## 2026-12-25 — v0.2.9
 
 - Sur ordinateur, activez Groupes de fils et Multi-colonnes dans Labs, puis faites glisser une conversation de la barre latérale sur une autre pour les regrouper.
