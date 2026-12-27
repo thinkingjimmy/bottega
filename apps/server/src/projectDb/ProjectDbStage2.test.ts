@@ -1064,4 +1064,87 @@ describe("ProjectDb Stage 2 worker primitives", () => {
       expect(applied.eventRowsDeleted).toBe(preview.eventRowsToDelete);
     });
   });
+
+  it("previews, applies, and re-enforces retention on 64-bit integer primary keys without JS number overflow", async () => {
+    await withTempWorker({ timeZone: "UTC" }, async ({ conn }) => {
+      await conn.call(
+        "migrate",
+        {
+          migration: {
+            name: "init_snowflake_ids",
+            sql: `
+              CREATE TABLE posts (
+                id INTEGER PRIMARY KEY,
+                seen_at TEXT NOT NULL
+              );
+            `,
+            source: "app:test-app",
+            tables: [{ name: "posts", description: "Posts keyed by 64-bit integer IDs." }],
+          },
+        },
+        defaultTimeLimits.migrate,
+      );
+
+      await conn.call(
+        "transaction",
+        {
+          steps: [
+            {
+              sql: "INSERT INTO posts (id, seen_at) VALUES (9007199254740993, '2026-12-25T10:00:00.000Z')",
+            },
+            {
+              sql: "INSERT INTO posts (id, seen_at) VALUES (9007199254740994, '2026-12-25T11:00:00.000Z')",
+            },
+            {
+              sql: "INSERT INTO posts (id, seen_at) VALUES (9007199254740995, '2026-12-25T12:00:00.000Z')",
+            },
+          ],
+        },
+        defaultTimeLimits.exec,
+      );
+
+      const policy: ProjectDbRetentionPolicy = {
+        table: "posts",
+        keyColumn: "id",
+        timeColumn: "seen_at",
+        timeZone: "UTC",
+        keepDays: 7,
+        maxRows: 2,
+      };
+      const nowMs = Date.parse("2026-12-25T14:00:00.000Z");
+
+      const preview = await conn.call(
+        "previewRetentionPolicy",
+        { policy, nowMs },
+        defaultTimeLimits.query,
+      );
+      expect(preview.rowsToDelete).toBe(1);
+
+      const applied = await conn.call(
+        "applyRetentionPolicy",
+        {
+          options: {
+            expectedDataVersion: preview.dataVersion,
+            expectedDayKey: preview.dayKey,
+            policy,
+          },
+          nowMs,
+        },
+        defaultTimeLimits.migrate,
+      );
+      expect(applied.status).toBe("applied");
+      expect(applied.rowsDeleted).toBe(1);
+
+      // Subsequent pre-read enforcement preview on the retained 64-bit keys must succeed cleanly.
+      const enforced = await conn.call("enforceDueRetention", { nowMs }, defaultTimeLimits.migrate);
+      expect(enforced.applied).toBe(false);
+
+      const rows = await conn.call(
+        "query",
+        { sql: "SELECT id FROM posts ORDER BY id ASC" },
+        defaultTimeLimits.query,
+      );
+      expect(rows.rows).toEqual([{ id: "9007199254740994" }, { id: "9007199254740995" }]);
+    });
+  });
 });

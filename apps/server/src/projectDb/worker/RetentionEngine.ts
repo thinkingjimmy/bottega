@@ -405,23 +405,44 @@ export function makeRetentionEngine({ policy, failures: { fail } }: RetentionEng
       const qTime = policy.quoteIdentifier(resolved.timeColumn);
 
       if (!resolved.events) {
-        const expiredKeys =
+        const expiredCount =
           cutoffUtc !== null
-            ? (db
-                .prepare(`SELECT ${qKey} AS k FROM ${qTable} WHERE ${qTime} < ?`)
-                .all(cutoffUtc) as Array<{ k: NodeSqlite.SQLInputValue }>)
-            : [];
-        const expiredSet = new Set(expiredKeys.map((r) => String(r.k)));
+            ? Number(
+                (
+                  db
+                    .prepare(`SELECT COUNT(*) AS c FROM main.${qTable} WHERE ${qTime} < ?`)
+                    .get(cutoffUtc) as { c?: number } | undefined
+                )?.c ?? 0,
+              )
+            : 0;
         let overflowCount = 0;
         if (resolved.maxRows !== null) {
-          const allOrdered = db
-            .prepare(`SELECT ${qKey} AS k FROM ${qTable} ORDER BY ${qTime} DESC, ${qKey} ASC`)
-            .all() as Array<{ k: NodeSqlite.SQLInputValue }>;
-          const remaining = allOrdered.filter((r) => !expiredSet.has(String(r.k)));
-          overflowCount = Math.max(0, remaining.length - resolved.maxRows);
+          const remainingWhere =
+            cutoffUtc !== null ? `WHERE ${qTime} IS NULL OR NOT (${qTime} < ?)` : "";
+          const remainingParams: NodeSqlite.SQLInputValue[] = cutoffUtc !== null ? [cutoffUtc] : [];
+          overflowCount = Number(
+            (
+              db
+                .prepare(
+                  `WITH __bottega_ret_remaining AS (
+                     SELECT ${qKey} AS k, ${qTime} AS t
+                     FROM main.${qTable}
+                     ${remainingWhere}
+                   )
+                   SELECT COUNT(*) AS c
+                   FROM __bottega_ret_remaining
+                   WHERE k NOT IN (
+                     SELECT k FROM __bottega_ret_remaining
+                     ORDER BY t DESC, k ASC
+                     LIMIT ?
+                   )`,
+                )
+                .get(...remainingParams, resolved.maxRows) as { c?: number } | undefined
+            )?.c ?? 0,
+          );
         }
         return {
-          rowsToDelete: expiredSet.size + overflowCount,
+          rowsToDelete: expiredCount + overflowCount,
           eventRowsToDelete: 0,
           dataVersion,
           dayKey,

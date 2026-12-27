@@ -354,3 +354,65 @@ it("derives paused status before subscription and offline status when host disco
   });
   expect(stub.observeStateCalls.at(-1)).toMatchObject({ hostOnline: false });
 });
+
+it("keeps observation active across structurally identical manifest refreshes and reapplies flags when a recreated session starts", async () => {
+  window.localStorage.clear();
+  const stub = installDesktopAppBrowserStub();
+  using _restore = {
+    [Symbol.dispose]: () => {
+      stub.restore();
+      window.localStorage.clear();
+      vi.restoreAllMocks();
+    },
+  };
+
+  let capturedBridge: AppBrowserBridgeController | undefined;
+
+  const renderShell = (nextManifest: AppBrowserManifest, pinned = false) => (
+    <div style={{ width: 1200, height: 800, display: "flex" }}>
+      <AppBrowserShell
+        app={{ ...appDetail, pinned }}
+        manifest={nextManifest}
+        environmentId={EnvironmentId.make("env-1")}
+        hostOnline
+        renderAppFrame={({ browserBridge }) => {
+          capturedBridge = browserBridge;
+          return <div data-testid="stub-app-frame">App</div>;
+        }}
+      />
+    </div>
+  );
+
+  await using screen = await render(renderShell(manifest));
+  await userEvent.click(screen.getByRole("button", { name: "Allow and record" }));
+  await vi.waitFor(() => {
+    expect(stub.bridge.createSession).toHaveBeenCalledTimes(1);
+  });
+
+  await act(async () => {
+    await capturedBridge!.setObserveSubscribed(true);
+  });
+  await vi.waitFor(() => {
+    expect(stub.observeStateCalls.at(-1)).toMatchObject({
+      granted: true,
+      subscribed: true,
+    });
+  });
+
+  // Simulating an installedAppsGet refresh (e.g. toggling pin) with a freshly cloned identical manifest must NOT recreate the session.
+  await screen.rerender(renderShell(structuredClone(manifest), true));
+  await Promise.resolve();
+  expect(stub.bridge.createSession).toHaveBeenCalledTimes(1);
+
+  // If the manifest structurally changes and recreates the native session, observation flags must be reapplied afterward.
+  const callsBeforeRecreate = stub.observeStateCalls.length;
+  await screen.rerender(renderShell({ ...manifest, panelTitle: "Reading log" }, true));
+  await vi.waitFor(() => {
+    expect(stub.bridge.createSession).toHaveBeenCalledTimes(2);
+    expect(stub.observeStateCalls.length).toBeGreaterThan(callsBeforeRecreate);
+    expect(stub.observeStateCalls.at(-1)).toMatchObject({
+      granted: true,
+      subscribed: true,
+    });
+  });
+});

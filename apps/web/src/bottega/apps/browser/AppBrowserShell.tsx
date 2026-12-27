@@ -110,6 +110,7 @@ export function AppBrowserShell({
   const [sessionState, setSessionState] = useState<{
     readonly key: string;
     readonly config: DesktopAppBrowserWebviewConfig;
+    readonly epoch: number;
   } | null>(null);
 
   const storage = typeof window !== "undefined" ? window.localStorage : null;
@@ -142,8 +143,10 @@ export function AppBrowserShell({
   const [detailNav, setDetailNav] = useState<DesktopAppBrowserNavState | null>(null);
   const [externalLink, setExternalLink] = useState<DesktopAppBrowserExternalLinkEvent | null>(null);
 
-  const desiredSessionKey = `${environmentId}:${profileId}:${sessionId}`;
+  const manifestSignature = JSON.stringify(manifest);
+  const desiredSessionKey = `${environmentId}:${profileId}:${sessionId}:${manifestSignature}`;
   const config = sessionState?.key === desiredSessionKey ? sessionState.config : null;
+  const sessionEpoch = sessionState?.key === desiredSessionKey ? sessionState.epoch : 0;
   const sessionReady = config !== null;
   const incognito = config?.incognito ?? profileIncognito;
   const hasDesktopAppBrowser = Boolean(window.desktopBridge?.appBrowser);
@@ -238,13 +241,23 @@ export function AppBrowserShell({
       void desktop.reload({ sessionId, role: "primary" }).catch(() => {});
     });
 
+    const sessionManifest = JSON.parse(manifestSignature) as AppBrowserManifest;
     void desktop
       .getConfig({ environmentId, profileId })
       .then(async (resolved) => {
         if (disposed) return;
-        await desktop.createSession({ sessionId, environmentId, profileId, manifest });
+        await desktop.createSession({
+          sessionId,
+          environmentId,
+          profileId,
+          manifest: sessionManifest,
+        });
         if (disposed) return;
-        setSessionState({ key: desiredSessionKey, config: resolved });
+        setSessionState((prev) => ({
+          key: desiredSessionKey,
+          config: resolved,
+          epoch: (prev?.epoch ?? 0) + 1,
+        }));
       })
       .catch(() => {});
 
@@ -256,12 +269,12 @@ export function AppBrowserShell({
       stopSignIn();
       void desktop.closeSession(sessionId).catch(() => {});
     };
-  }, [desiredSessionKey, environmentId, manifest, profileId, sessionId]);
+  }, [desiredSessionKey, environmentId, manifestSignature, profileId, sessionId]);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Sync observe gate state to Electron main process whenever consent, pause, panel, or subscription changes.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Sync observe gate state to Electron main process whenever consent, pause, panel, subscription, or session epoch changes.
   useEffect(() => {
     const desktop = window.desktopBridge?.appBrowser;
-    if (!desktop || !sessionReady) return;
+    if (!desktop || !sessionReady || sessionEpoch === 0) return;
     void desktop
       .setObserveState({
         sessionId,
@@ -277,6 +290,7 @@ export function AppBrowserShell({
     effectiveHostOnline,
     panelOpen,
     paused,
+    sessionEpoch,
     sessionId,
     sessionReady,
     subscribed,
