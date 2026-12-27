@@ -41,7 +41,7 @@ export const zhCN = {
   },
   designNotes: {
     metaDescription:
-      "对比 Bottega 和 T3 Code 的模型选择与图片叠放，以及 Bottega 和 Codex 在长对话里按天折叠找回提问的设计取舍。",
+      "对比 Bottega 和 T3 Code 的模型选择、提示词暂存与图片叠放，以及 Bottega 和 Codex 在长对话里按天折叠找回提问的设计取舍。",
     introduction: "对照真实界面，记录 Bottega 每个顺手交互背后的取舍。",
     hero: {
       line1Before: "每天都用的",
@@ -73,6 +73,39 @@ export const zhCN = {
         "我还给推理滑杆加了点动效。拖动滑块，颜色跟着推理强度变。选「快速」，滑杆里亮起几道流光。切到「极速」，连光都跑得更快了。",
       description:
         "白线标出视线路径。在 T3 Code 里，视线从左向右，再折回左下方。在 Bottega 里，视线从上往下，依次经过服务商、模型、推理强度和速度。",
+    },
+    promptStash: {
+      title: "把暂存按钮收进输入框",
+      intro:
+        "我很喜欢暂存功能。提示词写到一半，突然想先问别的，按 ⌘S（Windows / Linux 用 Ctrl+S）就能把当前内容暂存起来并清空输入框；等忙完回来，点一下「暂存」，或在空输入框里再按一次 ⌘S，就能取回接着写。",
+      rationale:
+        "但我觉得 T3 Code 的设计不够好：暂存标签直接挂在输入框外头，提醒太强，写东西时一直顶在上面有点打扰。从数据归属来看，暂存的内容本来就属于输入框，所以我把暂存按钮放进了输入框里。同时为了减少打扰，开始输入内容后，这个暂存按钮也会消失。",
+      caption:
+        "点开「暂存」看看列表，或直接在两边输入框里打字试试。T3 Code 顶部的标签一直挂在外面；Bottega 的按钮收在框内，一有输入就消失。写完按 ⌘S（Windows / Linux 用 Ctrl+S）还能再暂存回去。",
+      demo: {
+        placeholder: "随便问点什么…",
+        t3InputLabel: "T3 Code 输入框",
+        bottegaInputLabel: "Bottega 输入框",
+        stash: "暂存",
+        openStash: "已暂存 {count} 条提示词，打开暂存列表",
+        closeStash: "关闭暂存",
+        stashedPrompts: "暂存的提示词",
+        restorePrompt: "恢复暂存提示词：{prompt}",
+        deletePrompt: "删除暂存的提示词",
+        sendPrompt: "发送",
+        reset: "重置示例",
+        justNow: "刚刚",
+        samples: [
+          {
+            text: "整理一下这周改动的更新日志，重点标出快捷键变化",
+            time: "3 分钟前",
+          },
+          {
+            text: "检查移动端在窄屏下会不会挤压底部按钮",
+            time: "18 分钟前",
+          },
+        ],
+      },
     },
     imageStack: {
       title: "一条消息，两张图",

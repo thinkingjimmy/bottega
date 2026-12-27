@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Website tokens, the Design Details page, 50/50 picker clips, and a pair of blog covers.
- * [OUTPUT]: Styles the unified 50/50 comparison frames, section headings, playback, image stack, and thread instructions.
+ * [INPUT]: Website tokens, the Design Details page, 50/50 picker clips, a pair of blog covers, and composer stash demos.
+ * [OUTPUT]: Styles the unified 50/50 comparison frames, section headings, playback, image stack, prompt stash, and thread instructions.
  * [POS]: Shared presentation for the five localized Design Details pages.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -31,6 +31,10 @@
   letter-spacing: -0.025em;
 }
 
+.design-note p + p {
+  margin-top: 10px;
+}
+
 .design-note-caption {
   margin-top: 12px;
   font-size: 14px;
@@ -52,7 +56,8 @@
 
 .picker-comparison,
 .image-comparison,
-.directory-comparison {
+.directory-comparison,
+.stash-comparison {
   --t3-background: #fcfcfc;
   --heading-height: 44px;
   position: relative;
@@ -64,7 +69,8 @@
   background: var(--app-bg);
 }
 
-[data-theme="dark"] :is(.picker-comparison, .image-comparison, .directory-comparison) {
+[data-theme="dark"]
+  :is(.picker-comparison, .image-comparison, .directory-comparison, .stash-comparison) {
   --t3-background: #000;
 }
 
@@ -77,13 +83,15 @@
 }
 
 .picker-comparison figcaption,
-.image-comparison {
+.image-comparison,
+.stash-comparison {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .picker-comparison figcaption,
-.image-comparison figcaption {
+.image-comparison figcaption,
+.stash-comparison figcaption {
   height: var(--heading-height);
   border-bottom: 1px solid var(--line);
   text-align: center;
@@ -93,24 +101,28 @@
 }
 
 .picker-comparison figcaption span,
-.image-comparison figcaption {
+.image-comparison figcaption,
+.stash-comparison figcaption {
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0 12px;
 }
 
-.image-comparison figcaption {
+.image-comparison figcaption,
+.stash-comparison figcaption {
   margin-inline: calc(var(--edge) * -1);
 }
 
 .picker-comparison figcaption span:first-child,
-.image-comparison figure:first-child {
+.image-comparison figure:first-child,
+.stash-comparison figure:first-child {
   background: var(--t3-background);
 }
 
 .picker-comparison::after,
-.image-comparison::after {
+.image-comparison::after,
+.stash-comparison::after {
   position: absolute;
   inset-block: 0;
   left: 50%;
@@ -179,10 +191,480 @@
   outline-offset: -3px;
 }
 
-.image-comparison figure {
+.image-comparison figure,
+.stash-comparison figure {
   margin: 0;
   padding: 0 var(--edge) 28px;
   color: var(--app-fg);
+}
+
+.stash-comparison {
+  --stash-card-bg: #ffffff;
+  --stash-card-border: rgb(0 0 0 / 10%);
+  --stash-card-shadow: 0 2px 6px rgb(0 0 0 / 5%);
+  --stash-popover-bg: #ffffff;
+  --stash-popover-shadow:
+    0 0 0 1px rgb(0 0 0 / 8%), 0 8px 24px -6px rgb(0 0 0 / 12%), 0 2px 6px rgb(0 0 0 / 5%);
+  --stash-danger: #dc2626;
+  --stash-danger-bg: rgb(220 38 38 / 10%);
+}
+
+[data-theme="dark"] .stash-comparison {
+  --stash-card-bg: #161616;
+  --stash-card-border: rgb(255 255 255 / 10%);
+  --stash-card-shadow: inset 0 1px 0 rgb(255 255 255 / 3%);
+  --stash-popover-bg: #1b1b1b;
+  --stash-popover-shadow: 0 0 0 1px rgb(255 255 255 / 11%), 0 12px 28px -6px rgb(0 0 0 / 60%);
+  --stash-danger: #f87171;
+  --stash-danger-bg: rgb(248 113 113 / 14%);
+}
+
+.stash-stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 256px;
+  padding-top: 12px;
+}
+
+.stash-shell {
+  position: relative;
+  width: 100%;
+  max-width: 26rem;
+  margin: 0 auto;
+}
+
+.stash-reset-row {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: calc(100% + 8px);
+  display: flex;
+}
+
+.stash-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 9999px;
+  background: var(--stash-card-bg);
+  color: var(--app-muted-fg);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.stash-reset:hover {
+  background: var(--app-accent);
+  color: var(--app-fg);
+}
+
+.stash-card {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--stash-card-border);
+  border-radius: 16px;
+  background: var(--stash-card-bg);
+  box-shadow: var(--stash-card-shadow);
+}
+
+.stash-body {
+  padding: 13px 14px 4px;
+}
+
+.stash-body-inline {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-inline-end: 10px;
+}
+
+.stash-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--app-fg);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  resize: none;
+}
+
+.stash-input::placeholder {
+  color: var(--app-muted-fg);
+}
+
+.stash-input:focus {
+  outline: none;
+}
+
+.stash-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 10px 8px;
+}
+
+.stash-attach {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  color: var(--app-muted-fg);
+}
+
+.stash-send {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--app-primary);
+  color: var(--app-primary-fg);
+  cursor: pointer;
+}
+
+.stash-send:disabled {
+  background: color-mix(in srgb, var(--app-fg) 10%, var(--stash-card-bg));
+  color: var(--app-muted-fg);
+  cursor: default;
+}
+
+/* T3 Code: protruding shoulder tab and full-width banner tucked behind the composer edge. */
+.stash-t3-dock {
+  position: absolute;
+  inset-inline-end: 18px;
+  bottom: calc(100% - 14px);
+  z-index: 1;
+  display: flex;
+}
+
+.stash-t3-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 18px;
+  border: 1px solid var(--stash-card-border);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  background: var(--stash-card-bg);
+  color: var(--app-muted-fg);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  box-shadow: var(--stash-card-shadow);
+  cursor: pointer;
+}
+
+.stash-t3-tab:hover {
+  color: var(--app-fg);
+}
+
+.stash-t3-count {
+  display: inline-block;
+  min-width: 14px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.stash-t3-drawer {
+  position: absolute;
+  inset-inline: 18px;
+  bottom: calc(100% - 14px);
+  z-index: 1;
+  padding: 4px 4px 18px;
+  border: 1px solid var(--stash-card-border);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  background: var(--stash-card-bg);
+  box-shadow: var(--stash-card-shadow);
+}
+
+.stash-t3-drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--app-muted-fg);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.stash-t3-drawer-head:hover {
+  background: var(--app-accent);
+  color: var(--app-fg);
+}
+
+.stash-t3-drawer-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.stash-t3-list,
+.stash-bottega-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stash-t3-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 106px;
+  overflow-y: auto;
+  margin-top: 2px;
+}
+
+.stash-t3-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+
+.stash-t3-row:hover,
+.stash-t3-row:focus-within {
+  background: var(--app-accent);
+}
+
+.stash-t3-restore {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--app-fg);
+  text-align: start;
+  cursor: pointer;
+}
+
+.stash-t3-restore > svg {
+  flex: none;
+  color: var(--app-muted-fg);
+}
+
+.stash-t3-snippet {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stash-t3-time {
+  color: var(--app-muted-fg);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stash-t3-delete {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--app-muted-fg);
+  cursor: pointer;
+}
+
+.stash-t3-delete:hover {
+  color: var(--app-fg);
+}
+
+/* Bottega: inline ghost pill tucked inside the composer, with a floating popover above it. */
+.stash-bottega-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  margin-top: -2px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--app-muted-fg);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.stash-bottega-pill:hover,
+.stash-bottega-pill[data-open="true"] {
+  background: var(--app-accent);
+  color: var(--app-fg);
+}
+
+.stash-bottega-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--app-accent);
+  color: var(--app-muted-fg);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.stash-bottega-pill:hover .stash-bottega-count,
+.stash-bottega-pill[data-open="true"] .stash-bottega-count {
+  background: color-mix(in srgb, var(--app-fg) 10%, transparent);
+  color: var(--app-fg);
+}
+
+.stash-bottega-popover {
+  position: absolute;
+  inset-inline-end: 10px;
+  bottom: calc(100% + 2px);
+  z-index: 4;
+  width: min(344px, calc(100% - 20px));
+  padding: 5px;
+  border-radius: 12px;
+  background: var(--stash-popover-bg);
+  box-shadow: var(--stash-popover-shadow);
+}
+
+.stash-bottega-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 126px;
+  overflow-y: auto;
+}
+
+.stash-bottega-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+}
+
+.stash-bottega-restore {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  min-width: 0;
+  padding: 8px 62px 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--app-fg);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: start;
+  cursor: pointer;
+}
+
+.stash-bottega-row:hover .stash-bottega-restore,
+.stash-bottega-row:focus-within .stash-bottega-restore {
+  background: var(--app-accent);
+}
+
+.stash-bottega-snippet {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.stash-bottega-time {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  margin: 8px 10px 0 0;
+  color: var(--app-muted-fg);
+  font-size: 11px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.stash-bottega-delete {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-inline-end: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--app-muted-fg);
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+}
+
+.stash-bottega-row:hover .stash-bottega-time,
+.stash-bottega-row:focus-within .stash-bottega-time {
+  visibility: hidden;
+}
+
+.stash-bottega-row:hover .stash-bottega-delete,
+.stash-bottega-row:focus-within .stash-bottega-delete {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.stash-bottega-delete:hover {
+  background: var(--stash-danger-bg);
+  color: var(--stash-danger);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .stash-bottega-time {
+    display: none;
+  }
+
+  .stash-bottega-restore {
+    padding-inline-end: 42px;
+  }
+
+  .stash-bottega-delete {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 .image-message {
@@ -432,6 +914,28 @@ html:has(.image-preview[open]) {
   .picker-media video {
     transition: opacity 150ms ease-out;
   }
+
+  .stash-t3-count[data-pulse="true"],
+  .stash-bottega-count[data-pulse="true"] {
+    animation: stash-count-pulse 260ms ease-out;
+  }
+}
+
+@keyframes stash-count-pulse {
+  0% {
+    opacity: 0.4;
+    transform: translateY(2px) scale(0.92);
+  }
+
+  60% {
+    opacity: 1;
+    transform: translateY(-1px) scale(1.08);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 @media (max-width: 780px) {
@@ -452,21 +956,29 @@ html:has(.image-preview[open]) {
   }
 
   .picker-comparison::after,
-  .image-comparison::after {
+  .image-comparison::after,
+  .stash-comparison::after {
     display: none;
   }
 
   .picker-comparison figcaption,
-  .image-comparison {
+  .image-comparison,
+  .stash-comparison {
     grid-template-columns: 1fr;
   }
 
-  .image-comparison figure + figure {
+  .image-comparison figure + figure,
+  .stash-comparison figure + figure {
     border-top: 1px solid var(--line);
   }
 
   .image-message {
     margin-top: 14px;
+  }
+
+  .stash-stage {
+    min-height: 252px;
+    padding-top: 12px;
   }
 
   /* Anchor a fixed 44px Bottega header right at the 786px seam of the portrait clip. */

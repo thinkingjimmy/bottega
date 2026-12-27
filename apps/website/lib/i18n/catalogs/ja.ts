@@ -42,7 +42,7 @@ export const ja = {
   },
   designNotes: {
     metaDescription:
-      "Bottega と T3 Code でモデル選択と画像表示を、Bottega と Codex で長い会話から過去の質問を探す仕組みを比べます。",
+      "Bottega と T3 Code でモデル選択・プロンプト退避・画像表示を、Bottega と Codex で長い会話から過去の質問を探す仕組みを比べます。",
     introduction:
       "実際の画面を見比べながら、Bottega の心地よい操作感の裏にある判断をまとめました。",
     hero: {
@@ -75,6 +75,39 @@ export const ja = {
         "推論の強度を変えると、スライダーの色も変わります。「高速」を選ぶと光の筋が流れ、「超高速」にすると光も速くなります。",
       description:
         "白い線が視線の動きを示します。T3 Code では左右に移動し、Bottega ではプロバイダー、モデル、推論の強度、応答速度の順に真下へ進みます。",
+    },
+    promptStash: {
+      title: "退避ボタンを入力欄の中に収める",
+      intro:
+        "私はこの退避機能がとても気に入っています。プロンプトを書いている途中で別のことを先に聞きたくなったら、⌘S（Windows / Linux は Ctrl+S）で下書きを退避して入力欄を空にできます。戻したいときは「退避」を押すか、空の入力欄でもう一度 ⌘S を押すだけです。",
+      rationale:
+        "ただ、T3 Code の配置はあまりしっくりきませんでした。入力欄の外側にタブが突き出ていて主張が強く、入力中も少し目障りです。データの帰属で考えると退避した内容は入力欄のものなので、Bottega では退避ボタンを入力欄の中に入れました。さらに邪魔にならないよう、文字を打ち始めるとボタンも消えます。",
+      caption:
+        "「退避」を開くか、両方の入力欄に何か打ってみてください。T3 Code は上のタブが外に残ったままですが、Bottega は入力を始めるとボタンが消えます。書いた内容は ⌘S（Windows / Linux は Ctrl+S）で退避できます。",
+      demo: {
+        placeholder: "何でも聞いてください…",
+        t3InputLabel: "T3 Code の入力欄",
+        bottegaInputLabel: "Bottega の入力欄",
+        stash: "退避",
+        openStash: "退避したプロンプト {count} 件。一覧を開く",
+        closeStash: "退避一覧を閉じる",
+        stashedPrompts: "退避したプロンプト",
+        restorePrompt: "退避したプロンプトを復元：{prompt}",
+        deletePrompt: "退避したプロンプトを削除",
+        sendPrompt: "送信",
+        reset: "リセット",
+        justNow: "たった今",
+        samples: [
+          {
+            text: "今週のショートカットと入力欄の変更をまとめた更新履歴の下書きを作って",
+            time: "3 分前",
+          },
+          {
+            text: "狭い画面でモバイル下部のボタンが詰まらないか確認して",
+            time: "18 分前",
+          },
+        ],
+      },
     },
     imageStack: {
       title: "1 つのメッセージに 2 枚の画像",

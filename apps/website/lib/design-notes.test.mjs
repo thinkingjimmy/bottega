@@ -39,12 +39,16 @@ test("category filters normalize unknown queries, omit empty areas, and resolve 
   assert.deepEqual(getActiveDesignNoteCategories([DESIGN_NOTE_ITEMS[0]]), ["composer"]);
   assert.equal(parseDesignNoteFilter("unknown"), "all");
   assert.equal(parseDesignNoteFilter("reading"), "reading");
-  assert.deepEqual(filterDesignNoteIds(DESIGN_NOTE_ITEMS, "composer"), ["model-picker"]);
+  assert.deepEqual(filterDesignNoteIds(DESIGN_NOTE_ITEMS, "composer"), [
+    "model-picker",
+    "prompt-stash",
+  ]);
   assert.deepEqual(filterDesignNoteIds(DESIGN_NOTE_ITEMS, "reading"), [
     "image-stack",
     "thread-directory",
   ]);
   assert.equal(categoryForDesignNoteHash("#model-picker"), "composer");
+  assert.equal(categoryForDesignNoteHash("#prompt-stash"), "composer");
   assert.equal(categoryForDesignNoteHash("#thread-directory"), "reading");
   assert.equal(categoryForDesignNoteHash("#switching-agents"), null);
 });
