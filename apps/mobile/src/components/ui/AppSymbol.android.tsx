@@ -109,6 +109,8 @@ import IconGitMerge from "@tabler/icons-react-native/IconGitMerge";
 import IconGitPullRequest from "@tabler/icons-react-native/IconGitPullRequest";
 import IconHammer from "@tabler/icons-react-native/IconHammer";
 import IconHome from "@tabler/icons-react-native/IconHome";
+// bottega: Match iOS SF Symbol "tray" for the Inbox section header.
+import IconInbox from "@tabler/icons-react-native/IconInbox";
 import IconInfoCircle from "@tabler/icons-react-native/IconInfoCircle";
 import IconKey from "@tabler/icons-react-native/IconKey";
 import IconKeyboard from "@tabler/icons-react-native/IconKeyboard";
@@ -139,6 +141,8 @@ import IconPencil from "@tabler/icons-react-native/IconPencil";
 import IconPlug from "@tabler/icons-react-native/IconPlug";
 import IconPhoto from "@tabler/icons-react-native/IconPhoto";
 import IconPin from "@tabler/icons-react-native/IconPin";
+// bottega: Match iOS SF Symbol "pin.fill" for the Pinned section header.
+import IconPinFilled from "@tabler/icons-react-native/IconPinFilled";
 import IconPinnedOff from "@tabler/icons-react-native/IconPinnedOff";
 import IconPlayerPause from "@tabler/icons-react-native/IconPlayerPause";
 import IconPlayerPauseFilled from "@tabler/icons-react-native/IconPlayerPauseFilled";
@@ -347,6 +351,8 @@ const ANDROID_ICON_BY_SF_SYMBOL = {
   "person.badge.plus": IconUserPlus,
   photo: IconPhoto,
   pin: IconPin,
+  // bottega: Match iOS SF Symbol "pin.fill" for the Pinned section header.
+  "pin.fill": IconPinFilled,
   "pin.slash": IconPinnedOff,
   play: IconPlayerPlay,
   "play.fill": IconPlayerPlayFilled,
@@ -404,6 +410,8 @@ const ANDROID_ICON_BY_SF_SYMBOL = {
   "textformat.size": IconTypography,
   "textformat.size.larger": IconTextIncrease,
   "textformat.size.smaller": IconTextDecrease,
+  // bottega: Match iOS SF Symbol "tray" for the Inbox section header.
+  tray: IconInbox,
   "tray.and.arrow.down": IconDownload,
   "tray.and.arrow.up": IconUpload,
   trash: IconTrash,

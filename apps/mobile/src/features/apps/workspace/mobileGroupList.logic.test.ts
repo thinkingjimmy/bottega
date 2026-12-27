@@ -319,6 +319,55 @@ describe("resolveMobileGroupUrgentSummary & formatMobileGroupSubtitle", () => {
       text: "2 working · 3 threads",
     });
 
+    // Deduplicates highlightTitle when the highlighted child shares the group's own name.
+    const sameNameGroup: ThreadGroup = { id: "grp-same", name: "Selection Flow" };
+    const sameNameWorking = makeThread({
+      id: ThreadId.make("same-w"),
+      group: sameNameGroup,
+      title: "Selection Flow",
+      runtime: RUNNING_RUNTIME,
+    });
+    const sameNameIdle = makeThread({
+      id: ThreadId.make("same-i"),
+      group: sameNameGroup,
+      title: "Other chat",
+    });
+    const sameNameSummary = resolveMobileGroupUrgentSummary(
+      [sameNameWorking, sameNameIdle],
+      "active",
+      { now: NOW },
+    );
+    expect(
+      formatMobileGroupSubtitle(sameNameSummary, "active", { groupName: sameNameGroup.name }),
+    ).toEqual({
+      highlightTitle: null,
+      statusLabel: "Working",
+      countLabel: "2 threads",
+      text: "Working · 2 threads",
+    });
+
+    const sameNameIdleOnly = resolveMobileGroupUrgentSummary(
+      [
+        makeThread({ id: ThreadId.make("si1"), group: sameNameGroup, title: "  selection flow " }),
+        makeThread({
+          id: ThreadId.make("si2"),
+          group: sameNameGroup,
+          title: "Older chat",
+          updatedAt: "2026-06-01T09:00:00.000Z",
+        }),
+      ],
+      "active",
+      { now: NOW },
+    );
+    expect(
+      formatMobileGroupSubtitle(sameNameIdleOnly, "active", { groupName: sameNameGroup.name }),
+    ).toEqual({
+      highlightTitle: null,
+      statusLabel: null,
+      countLabel: "2 threads",
+      text: "2 threads",
+    });
+
     const idleSummary = resolveMobileGroupUrgentSummary([idleA, settled], "active", { now: NOW });
     expect(formatMobileGroupSubtitle(idleSummary, "active")).toEqual({
       highlightTitle: "Docs",

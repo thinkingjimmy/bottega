@@ -6,8 +6,10 @@ import { useMemo } from "react";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { useAtomCommand } from "../../state/use-atom-command";
 import type { ThreadListGroupHeading } from "./threadList";
-// bottega: Respect fields selected explicitly even on single-computer setups.
-import { hasMobileSidebarTemplate } from "../apps/settings/sidebarPreferences";
+// bottega: Respect fields selected explicitly even on single-computer setups and derive Route C multi-line hairline eligibility.
+import { readSidebarRows } from "@t3tools/client-runtime/bottega/sidebar-templates";
+import { hasMobileSidebarTemplate, mobileSidebarInput } from "../apps/settings/sidebarPreferences";
+import { isMultiLineSidebarLayout } from "../apps/workspace/mobileThreadListLayout.logic";
 
 export function useThreadListShelfPreferences() {
   const preferencesResult = useAtomValue(mobilePreferencesAtom);
@@ -24,6 +26,12 @@ export function useThreadListShelfPreferences() {
     preferencesResult.value.workingShelfEnabled !== false;
   const workingShelfExpanded =
     loaded && preferencesResult.value.threadListWorkingShelfExpanded === true;
+  // bottega: Collapsible Pinned section defaults expanded until explicitly collapsed.
+  const pinnedShelfExpanded =
+    !loaded || preferencesResult.value.threadListPinnedShelfExpanded !== false;
+  const multiLineTemplate = isMultiLineSidebarLayout(
+    readSidebarRows(mobileSidebarInput(loaded ? preferencesResult.value : {})),
+  );
   const toggledGroups = loaded ? preferencesResult.value.threadListToggledGroups : null;
   const toggledGroupKeys = useMemo(() => new Set(toggledGroups ?? []), [toggledGroups]);
 
@@ -52,6 +60,15 @@ export function useThreadListShelfPreferences() {
       }),
     });
   };
+  // bottega: Toggle the collapsible Pinned section header.
+  const togglePinnedShelf = () => {
+    if (!loaded) return;
+    void savePreferences({
+      transform: (current) => ({
+        threadListPinnedShelfExpanded: current.threadListPinnedShelfExpanded === false,
+      }),
+    });
+  };
 
   const toggleThreadGroup = ({ section, group }: ThreadListGroupHeading) => {
     if (!loaded) return;
@@ -70,6 +87,9 @@ export function useThreadListShelfPreferences() {
     // bottega: Both list surfaces share the layout and folder disclosure state.
     projectFoldersEnabled: loaded && preferencesResult.value.boringSidebarEnabled === true,
     hasTemplate: loaded && hasMobileSidebarTemplate(preferencesResult.value),
+    multiLineTemplate,
+    pinnedShelfExpanded,
+    togglePinnedShelf,
     collapsedProjectGroups: loaded ? preferencesResult.value.collapsedProjectGroups : undefined,
     loaded,
     settledShelfExpanded,

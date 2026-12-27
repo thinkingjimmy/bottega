@@ -502,10 +502,21 @@ function formatUrgencyStatusLabel(
 export function formatMobileGroupSubtitle(
   summary: MobileGroupUrgentSummary,
   section: MobileGroupSection,
-  options?: { readonly partial?: boolean; readonly resolve?: MessageResolver },
+  options?: {
+    readonly partial?: boolean;
+    readonly resolve?: MessageResolver;
+    readonly groupName?: string | undefined;
+  },
 ): MobileGroupSubtitleParts {
   const resolve = options?.resolve ?? mSource;
   const countLabel = formatThreadCountLabel(summary.totalCount, options?.partial === true, resolve);
+  const normalizedGroupName = options?.groupName?.trim().toLowerCase() || null;
+  const rawHighlight = summary.highlightTitle?.trim() || null;
+  const highlightTitle =
+    rawHighlight !== null &&
+    (normalizedGroupName === null || rawHighlight.toLowerCase() !== normalizedGroupName)
+      ? rawHighlight
+      : null;
 
   if (section === "snoozed" || section === "settled") {
     return {
@@ -526,7 +537,6 @@ export function formatMobileGroupSubtitle(
         text: `${statusLabel} · ${countLabel}`,
       };
     }
-    const highlightTitle = summary.highlightTitle?.trim() || null;
     const text = highlightTitle
       ? `${highlightTitle} · ${statusLabel} · ${countLabel}`
       : `${statusLabel} · ${countLabel}`;
@@ -538,7 +548,6 @@ export function formatMobileGroupSubtitle(
     };
   }
 
-  const highlightTitle = summary.highlightTitle?.trim() || null;
   if (highlightTitle && summary.totalCount > 1) {
     return {
       highlightTitle,
@@ -1027,6 +1036,7 @@ export function buildMobileGroupListItem<THeading extends { readonly key: string
   const subtitle = formatMobileGroupSubtitle(summary.urgentSummary, summary.section, {
     partial: summary.partial,
     resolve,
+    groupName: summary.group.name,
   });
   const timeLabel = resolveMobileGroupTimeLabel(summary, wakeLabelText !== undefined, resolve);
   const mobileGroup: MobileThreadGroupRowModel = {

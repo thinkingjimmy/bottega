@@ -4764,6 +4764,7 @@
   "4cc505ac3795d0e4": "Injoignable",
   "4cdb2df34a972b7a": "Ramener le dernier tour de ce fil dans sa source",
   "4cdc2d7b7cd5c7bb": "Aucun pour l’instant",
+  "4cde36c8a59cffd1": "Boîte de réception",
   "4cea84cc88f5c326": [
     [
       "term",
@@ -6546,6 +6547,7 @@
   ],
   "6ae5ca29f022cd56": "Impossible de supprimer la tâche",
   "6ae8c9dc23f19912": "Modèle Google Sheets",
+  "6aee314692865189": "Développe les fils épinglés.",
   "6af062189346cfa1": [
     "Installez la CLI Origin avec ",
     ["install"],
@@ -9260,6 +9262,16 @@
         "cr": "Utilisez l’URL d’une demande de modification, 123 ou #123.",
         "mr": "Utilisez l’URL d’une merge request, 123 ou #123.",
         "other": "Utilisez l’URL d’une pull request, 123 ou #123."
+      }
+    ]
+  ],
+  "922db6175bbaef23": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " fil épinglé"],
+        "other": [["count"], " fils épinglés"]
       }
     ]
   ],
@@ -16228,6 +16240,7 @@
   "fb9a968239b0bfc2": [["label"], " : ", ["value"]],
   "fb9c21fffbf9a7a4": ["Ouvrir les agents, ", ["agents"]],
   "fb9cfa823dc71795": "Fil",
+  "fba35dcd2aeebbfe": "Réduit les fils épinglés.",
   "fbbe7bcdb2d3a858": [
     [
       "count",

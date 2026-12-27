@@ -75,6 +75,8 @@ export function WorkspaceThreadSidebar() {
   return (
     <WorkspaceProjects threadsFirst={Platform.OS === "android"}>
       <ThreadNavigationSidebar
+        // bottega: Distinguish compact Android phone Home ("screen") from split-view sidebars ("sidebar").
+        pane={layout.usesSplitView ? "sidebar" : "screen"}
         width={panes.primarySidebarWidth ?? dimensions.width}
         visible={(!layout.usesSplitView || panes.primarySidebarVisible) && tabActive}
         onRequestVisibility={revealPrimarySidebar}

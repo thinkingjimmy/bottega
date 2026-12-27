@@ -4706,6 +4706,7 @@
   "4cc505ac3795d0e4": "Inte nåbar",
   "4cdb2df34a972b7a": "För in trådens senaste omgång i dess källa",
   "4cdc2d7b7cd5c7bb": "Inga än",
+  "4cde36c8a59cffd1": "Inkorg",
   "4cea84cc88f5c326": [
     [
       "term",
@@ -6460,6 +6461,7 @@
   ],
   "6ae5ca29f022cd56": "Kunde inte ta bort uppgiften",
   "6ae8c9dc23f19912": "Mall för Google Sheets",
+  "6aee314692865189": "Fäller ut de fästa trådarna.",
   "6af062189346cfa1": [
     "Installera Origin CLI med ",
     ["install"],
@@ -9150,6 +9152,16 @@
         "cr": "Använd en URL till en ändringsbegäran, 123 eller #123.",
         "mr": "Använd en URL till en merge request, 123 eller #123.",
         "other": "Använd en URL till en pull request, 123 eller #123."
+      }
+    ]
+  ],
+  "922db6175bbaef23": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " fäst tråd"],
+        "other": [["count"], " fästa trådar"]
       }
     ]
   ],
@@ -16023,6 +16035,7 @@
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
   "fb9c21fffbf9a7a4": ["Öppna agenter, ", ["agents"]],
   "fb9cfa823dc71795": "Tråd",
+  "fba35dcd2aeebbfe": "Fäller ihop de fästa trådarna.",
   "fbbe7bcdb2d3a858": [
     [
       "count",

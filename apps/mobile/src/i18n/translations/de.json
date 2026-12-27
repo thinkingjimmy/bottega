@@ -4775,6 +4775,7 @@
   "4cc505ac3795d0e4": "Nicht erreichbar",
   "4cdb2df34a972b7a": "Die neueste Runde dieses Threads in seine Quelle übernehmen",
   "4cdc2d7b7cd5c7bb": "Noch keine",
+  "4cde36c8a59cffd1": "Posteingang",
   "4cea84cc88f5c326": [
     [
       "term",
@@ -6546,6 +6547,7 @@
   ],
   "6ae5ca29f022cd56": "Aufgabe konnte nicht gelöscht werden",
   "6ae8c9dc23f19912": "Google-Sheets-Vorlage",
+  "6aee314692865189": "Klappt die angehefteten Threads aus.",
   "6af062189346cfa1": [
     "Installiere die Origin CLI mit ",
     ["install"],
@@ -9241,6 +9243,16 @@
         "cr": "Verwende eine Änderungsanfrage-URL, 123 oder #123.",
         "mr": "Verwende eine Merge-Request-URL, 123 oder #123.",
         "other": "Verwende eine Pull-Request-URL, 123 oder #123."
+      }
+    ]
+  ],
+  "922db6175bbaef23": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " angehefteter Thread"],
+        "other": [["count"], " angeheftete Threads"]
       }
     ]
   ],
@@ -16219,6 +16231,7 @@
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
   "fb9c21fffbf9a7a4": ["Agenten öffnen, ", ["agents"]],
   "fb9cfa823dc71795": "Thread",
+  "fba35dcd2aeebbfe": "Klappt die angehefteten Threads ein.",
   "fbbe7bcdb2d3a858": [
     [
       "count",

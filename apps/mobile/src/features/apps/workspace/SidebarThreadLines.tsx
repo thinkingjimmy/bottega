@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Device-local row preferences and live thread metadata from the home and sidebar lists.
- * [OUTPUT]: Native lines in template order, folding missing details and preserving thread actions.
+ * [OUTPUT]: Route C zero-leading-icon native lines in template order, folding missing details and preserving thread actions.
  * [POS]: Shared presentation of mobile thread rows in folders and the inbox.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -14,33 +14,53 @@ import {
   type SidebarRowToken,
   type SidebarRowVisibleLine,
 } from "@t3tools/client-runtime/thread-row-layout";
+import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { Fragment, type ReactNode } from "react";
 import { View } from "react-native";
+
 import { EnvironmentMachineSymbol } from "../../../components/EnvironmentMachineSymbol";
-import { AppText as Text } from "../../../components/ui/AppText";
 import { SymbolView, type AppSymbolName } from "../../../components/ui/AppSymbol";
+import { AppText as Text } from "../../../components/ui/AppText";
 import { cn } from "../../../lib/cn";
 import { useThreadDevicePreviewCount } from "../../../state/device";
 import { mobilePreferencesAtom } from "../../../state/preferences";
 import { environmentServerConfigsAtom } from "../../../state/server";
-import { mobileSidebarInput } from "../settings/sidebarPreferences";
-import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
+import { hasMobileSidebarTemplate, mobileSidebarInput } from "../settings/sidebarPreferences";
+import {
+  isMultiLineSidebarLayout,
+  relocateRouteCSidebarLines,
+  resolveRouteCUnfolderedLayout,
+} from "./mobileThreadListLayout.logic";
 
-const rowsAtom = Atom.make((get) => {
+export const mobileSidebarRowsAtom = Atom.make((get) => {
   const result = get(mobilePreferencesAtom);
-  const input = mobileSidebarInput(AsyncResult.isSuccess(result) ? result.value : {});
-  return { layout: readSidebarRows(input), folders: input.folders };
+  const preferences = AsyncResult.isSuccess(result) ? result.value : {};
+  const input = mobileSidebarInput(preferences);
+  const layout = readSidebarRows(input);
+  const unfolderedLayout = resolveRouteCUnfolderedLayout(layout, input);
+  return {
+    layout,
+    unfolderedLayout,
+    folders: input.folders,
+    hasExplicitTemplate: hasMobileSidebarTemplate(preferences),
+    multiLine: isMultiLineSidebarLayout(layout),
+  };
 });
+
 const lines: readonly SidebarRowVisibleLine[] = ["top", "middle", "bottom"];
 
 export function SidebarThreadLines(props: {
   readonly thread: EnvironmentThreadShell;
   readonly inFolder: boolean;
+  readonly pane?: "screen" | "sidebar" | undefined;
   readonly renderTitle: (wrap: boolean, stretch: boolean) => ReactNode;
   readonly projectIcon: ReactNode;
+  readonly compactProjectIcon?: ReactNode;
   readonly projectName: string | undefined;
+  readonly singleEnvironment?: boolean | undefined;
+  readonly hasEnvironmentAlert?: boolean | undefined;
   readonly renderStatus: (showTime: boolean) => ReactNode;
   readonly provider: ReactNode;
   readonly pullRequest: ReactNode;
@@ -50,8 +70,19 @@ export function SidebarThreadLines(props: {
   readonly textClass: string;
   readonly tint: string;
 }) {
-  const { layout, folders } = useAtomValue(rowsAtom);
+  const {
+    layout: activeLayout,
+    unfolderedLayout,
+    hasExplicitTemplate,
+  } = useAtomValue(mobileSidebarRowsAtom);
   const { thread } = props;
+  const sidebarPane = props.pane === "sidebar";
+  const metaTextClass = sidebarPane ? "text-2xs" : "text-xs";
+  const metaIconSize = sidebarPane ? 11.5 : 12.5;
+  const rawLayout = props.inFolder ? activeLayout : unfolderedLayout;
+  const plan = relocateRouteCSidebarLines(rawLayout, props.inFolder, hasExplicitTemplate);
+  const layout = plan.layout;
+
   const deviceSupport = useAtomValue(
     environmentServerConfigsAtom,
     (configs) => configs.get(thread.environmentId)?.settings.enableDeviceSupport === true,
@@ -63,15 +94,17 @@ export function SidebarThreadLines(props: {
   });
   const hiddenTime = layout.hidden.some((t) => t.id === "time");
   const status = props.renderStatus(!hiddenTime);
-  const titleLine = lines.find((line) => layout[line].some((t) => t.id === "title")) ?? "top";
+  const titleLine = plan.titleLine;
   const branch = thread.branch ?? thread.worktreePath?.split("/").at(-1);
+  const inlineProjectIcon = props.compactProjectIcon ?? props.projectIcon;
+
   const text = (value: string) => (
-    <Text className={cn("min-w-0 shrink text-xs", props.textClass)} numberOfLines={1}>
+    <Text className={cn("min-w-0 shrink", metaTextClass, props.textClass)} numberOfLines={1}>
       {value}
     </Text>
   );
   const icon = (name: AppSymbolName) => (
-    <SymbolView name={name} size={13} tintColorClassName={props.tint} />
+    <SymbolView name={name} size={metaIconSize} tintColorClassName={props.tint} />
   );
   const badge = (name: AppSymbolName, count: number) =>
     count > 0 ? (
@@ -80,6 +113,13 @@ export function SidebarThreadLines(props: {
         {text(String(count))}
       </View>
     ) : null;
+
+  const skipDefaultSingleEnv =
+    plan.preferProjectOverSingleEnvironment &&
+    props.projectName != null &&
+    props.singleEnvironment === true &&
+    props.hasEnvironmentAlert !== true;
+
   const field = (token: SidebarRowToken): ReactNode => {
     switch (token.id) {
       case "title":
@@ -90,16 +130,17 @@ export function SidebarThreadLines(props: {
       case "time":
         return status;
       case "projectIcon":
-        return props.projectIcon;
+        return inlineProjectIcon;
       case "projectName":
         return props.projectName ? text(props.projectName) : null;
       case "environment":
+        if (skipDefaultSingleEnv) return null;
         return props.environment ? (
           <View className="min-w-0 shrink flex-row items-center gap-1">
             {props.machine ? (
               <EnvironmentMachineSymbol
                 kind={props.machine}
-                size={13}
+                size={metaIconSize}
                 tintColorClassName={props.tint}
               />
             ) : (
@@ -131,28 +172,47 @@ export function SidebarThreadLines(props: {
         return null;
     }
   };
+
   const nodes = new Map(
     lines.flatMap((line) => layout[line].map((token) => [token.key, field(token)] as const)),
   );
+  const inlineProjectChip =
+    plan.inlineProjectLine !== null &&
+    (inlineProjectIcon || (plan.injectProjectName && props.projectName)) ? (
+      <View className="min-w-0 shrink flex-row items-center gap-1.5">
+        {inlineProjectIcon}
+        {plan.injectProjectName && props.projectName ? text(props.projectName) : null}
+      </View>
+    ) : null;
+
   const resolved = resolveTemplateLines({
     lines: layout,
     titleLine,
     keepLines: layout.keepLines,
     hasContent: (token) => nodes.get(token.key) != null,
   });
-  const firstLine = lines.find((line) => resolved[line] !== null);
+  const firstLine = lines.find(
+    (line) =>
+      resolved[line] !== null || (line === plan.inlineProjectLine && inlineProjectChip != null),
+  );
+
   return (
-    <View className="gap-1">
+    <View className={sidebarPane ? "gap-0.5" : "gap-1"}>
       {lines.map((line) => {
-        const tokens = resolved[line];
+        const showRelocatedProject = line === plan.inlineProjectLine && inlineProjectChip !== null;
+        const tokens = resolved[line] ?? (showRelocatedProject ? layout[line] : null);
         if (!tokens) return null;
         const hasTitle = titleLine === line;
-        const showProject = folders && !props.inFolder && hasTitle;
         const showStatus = hiddenTime && status != null && line === firstLine;
-        if (!tokens.length && !showProject && !showStatus) return null;
         return (
-          <View key={line} className="min-h-4 flex-row items-center gap-1.5">
-            {showProject ? props.projectIcon : null}
+          <View
+            key={line}
+            className={cn(
+              sidebarPane ? "min-h-4" : "min-h-[18px]",
+              "flex-row items-center gap-1.5",
+            )}
+          >
+            {showRelocatedProject ? inlineProjectChip : null}
             {tokens.map((token) => {
               const node = nodes.get(token.key);
               if (!node) return null;

@@ -104,6 +104,11 @@ import {
   ThreadListSnoozedShelfHeader,
   ThreadListWorkingShelfHeader,
 } from "./thread-list-items";
+// bottega: Import Route C collapsible Pinned and static Inbox section headers.
+import {
+  ThreadListInboxShelfHeader,
+  ThreadListPinnedShelfHeader,
+} from "../apps/workspace/ThreadListRouteCViews";
 import { useThreadRowProviderInstanceResolver } from "./thread-provider-instance";
 import type { ThreadPrPresentation } from "../../state/thread-pr-presentation";
 import { ThreadPrDemandProvider } from "../../state/thread-pr-demand";
@@ -163,6 +168,8 @@ type SidebarListItem =
     };
 
 interface ThreadNavigationSidebarProps {
+  // bottega: Distinguish compact Android phone Home ("screen") from split-view sidebars ("sidebar").
+  readonly pane?: "screen" | "sidebar";
   readonly width: number;
   readonly visible: boolean;
   readonly selectedThreadKey: string | null;
@@ -200,6 +207,8 @@ export function ThreadNavigationSidebar(props: ThreadNavigationSidebarProps) {
 }
 
 function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
+  // bottega: Apply phone ("screen") vs split-view ("sidebar") geometry and typography from workspace shell.
+  const pane = props.pane ?? "sidebar";
   const gt = useGT();
   // bottega: Subscribe sidebar rows to customized thread swipe preferences.
   const threadSwipes = useThreadSwipes();
@@ -362,8 +371,11 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const {
     loaded: shelfPreferencesLoaded,
     projectFoldersEnabled,
-    // bottega: Respect fields selected in a device template.
+    // bottega: Respect fields selected in a device template and Route C pinned/hairline preferences.
     hasTemplate,
+    multiLineTemplate,
+    pinnedShelfExpanded,
+    togglePinnedShelf,
     collapsedProjectGroups,
     settledShelfExpanded,
     snoozedShelfExpanded,
@@ -449,6 +461,9 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     shelfPreferencesLoaded,
     workingShelfEnabled,
     workingShelfExpanded,
+    // bottega: Pass Route C collapsible Pinned shelf state and multi-line hairline eligibility.
+    pinnedShelfExpanded,
+    multiLineTemplate,
     snoozedShelfExpanded,
     settledShelfExpanded,
     selectedThreadKey,
@@ -588,25 +603,49 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     }
     return false;
   };
-  const renderListItem = ({ item }: { readonly item: SidebarListItem }) => {
+  // bottega: Track list index so first-section headers omit top whitespace gap.
+  const renderListItem = ({
+    item,
+    index,
+  }: {
+    readonly item: SidebarListItem;
+    readonly index: number;
+  }) => {
     // Pending rows place their own hint, below the section divider they may start with.
     const jumpHint = item.type === "pending" ? undefined : jumpHintByKey?.get(item.key);
     // Always a fragment, so the hint coming and going never remounts the row under it.
     return (
       <>
-        {renderListRow(item)}
+        {renderListRow(item, index)}
         {jumpHint ? <ThreadJumpHintBadge label={jumpHint} /> : null}
       </>
     );
   };
-  const renderListRow = (item: SidebarListItem) => {
+  const renderListRow = (item: SidebarListItem, index: number) => {
+    // bottega: Omit top section spacing on the very first list header.
+    const first = index === 0;
     switch (item.type) {
+      // bottega: Collapsible Pinned and static Inbox section headers for Route C lists.
+      case "pinned-shelf":
+        return (
+          <ThreadListPinnedShelfHeader
+            count={item.count}
+            disabled={item.disabled}
+            expanded={item.expanded}
+            onToggle={togglePinnedShelf}
+            pane={pane}
+            first={first}
+          />
+        );
+      case "inbox-shelf":
+        return <ThreadListInboxShelfHeader pane={pane} first={first} />;
       // bottega: The sidebar uses the phone's folder disclosures and compact child rows.
       case "project-folder":
         return (
           <ProjectFolderRow
             folder={item}
-            pane="sidebar"
+            pane={pane}
+            first={first}
             targetProject={projectFolderHeader.resolveTargetProject(item.scope)}
             onNewThreadInProject={projectFolderHeader.onNewThreadInProject}
           />
@@ -634,12 +673,13 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
               item.pendingTask.environmentId,
             )}
             environmentMachine={machineByEnvironmentId.get(item.pendingTask.environmentId)}
-            // bottega: Pass host availability into sidebar pending/draft rows.
+            // bottega: Pass host availability, pane role, and smart hairline flag into pending/draft rows.
             environmentAvailability={environmentAvailabilityById.get(
               item.pendingTask.environmentId,
             )}
-            pane="sidebar"
+            pane={pane}
             showPendingDivider={item.showPendingDivider}
+            showTrailingDivider={item.showTrailingDivider}
             jumpHint={jumpHintByKey?.get(item.key)}
             onSelectPendingTask={props.onOpenPendingTask}
             onDeletePendingTask={confirmDeletePendingTask}
@@ -702,7 +742,11 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             searchMatch={searchMatch}
             // Only rows that show the query get it, so a new one does not render the others.
             searchQuery={searchMatch ? threadSearch.query : ""}
-            pane="sidebar"
+            // bottega: Forward workspace pane role, Route C pin-glyph suppression, single-host hint, and smart hairline flag.
+            pane={pane}
+            hidePinGlyph={!searching}
+            singleEnvironment={environmentLabelsById.size <= 1}
+            showTrailingDivider={item.showTrailingDivider}
             selected={
               !activeNewTask &&
               scopedThreadKey(thread.environmentId, thread.id) === selectedThreadKey
@@ -749,7 +793,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             <MobileThreadGroupRow
               groupItem={item.mobileGroup}
               inProjectFolder={item.inProjectFolder}
-              pane="sidebar"
+              pane={pane}
+              hidePinGlyph={!searching}
               showTrailingDivider={item.showTrailingDivider}
               snoozePresetMinute={item.snoozePresetMinute}
               resolvedSnoozePresets={
@@ -824,7 +869,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
               if (project) handleNewThreadInGroup(project, group);
             }}
             onToggle={toggleThreadGroup}
-            pane="sidebar"
+            pane={pane}
           />
         );
       case "working-shelf":
@@ -834,7 +879,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             disabled={item.disabled}
             expanded={item.expanded}
             onToggle={toggleWorkingShelf}
-            pane="sidebar"
+            pane={pane}
+            first={first}
           />
         );
       case "snoozed-shelf":
@@ -844,7 +890,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             disabled={item.disabled}
             expanded={item.expanded}
             onToggle={toggleSnoozedShelf}
-            pane="sidebar"
+            pane={pane}
+            first={first}
           />
         );
       case "settled-shelf":
@@ -854,13 +901,14 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             disabled={item.disabled}
             expanded={item.expanded}
             onToggle={toggleSettledShelf}
-            pane="sidebar"
+            pane={pane}
+            first={first}
           />
         );
       case "show-more":
         return (
           <ThreadListShowMoreRow
-            pane="sidebar"
+            pane={pane}
             hiddenCount={item.hiddenCount}
             {...(item.state === undefined ? {} : { state: item.state })}
             onPress={() =>
@@ -1100,7 +1148,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   return (
     <AndroidHomeDockHost
       testID="thread-navigation-sidebar"
-      className="bg-drawer"
+      // bottega: Match Android phone canvas ("bg-screen") vs split sidebar ("bg-drawer") to row backgrounds.
+      className={pane === "sidebar" ? "bg-drawer" : "bg-screen"}
       dock={
         // bottega: Hide the floating bottom dock while the real Android Threads header is parked at the bottom of the Pinned second floor.
         androidPinnedPull.open ? null : (
@@ -1121,7 +1170,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     >
       {/* bottega: Pull down the real Android Threads header and list into the Variant A Pinned second floor. */}
       <AndroidPinnedPullSurface controller={androidPinnedPull}>
-        <View className="flex-1 bg-drawer">
+        {/* bottega: Match inner container background to phone ("bg-screen") vs split sidebar ("bg-drawer"). */}
+        <View className={pane === "sidebar" ? "flex-1 bg-drawer" : "flex-1 bg-screen"}>
           <AndroidThreadHomeHeader
             filter={threadFilter}
             onSearch={openSearch}

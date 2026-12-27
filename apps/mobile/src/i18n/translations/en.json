@@ -4685,6 +4685,7 @@
   "4cc505ac3795d0e4": "Unreachable",
   "4cdb2df34a972b7a": "Bring this thread's latest turn into its source",
   "4cdc2d7b7cd5c7bb": "None yet",
+  "4cde36c8a59cffd1": "Inbox",
   "4cea84cc88f5c326": [
     [
       "term",
@@ -6442,6 +6443,7 @@
   ],
   "6ae5ca29f022cd56": "Could not delete task",
   "6ae8c9dc23f19912": "Google Sheet template",
+  "6aee314692865189": "Expands the pinned threads.",
   "6af062189346cfa1": ["Install the Origin CLI with ", ["install"], ", then run ", ["login"], "."],
   "6afedcb84cefa3f8": ["Remote control is paused on ", ["host"]],
   "6b02d0bb48326582": "Add a name, prompt, project, model, valid schedule, and checkout path if needed.",
@@ -9103,6 +9105,16 @@
         "cr": "Use a change request URL, 123, or #123.",
         "mr": "Use a merge request URL, 123, or #123.",
         "other": "Use a pull request URL, 123, or #123."
+      }
+    ]
+  ],
+  "922db6175bbaef23": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " pinned thread"],
+        "other": [["count"], " pinned threads"]
       }
     ]
   ],
@@ -15922,6 +15934,7 @@
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
   "fb9c21fffbf9a7a4": ["Open agents, ", ["agents"]],
   "fb9cfa823dc71795": "Thread",
+  "fba35dcd2aeebbfe": "Collapses the pinned threads.",
   "fbbe7bcdb2d3a858": [
     [
       "count",

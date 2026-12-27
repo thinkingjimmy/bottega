@@ -1,11 +1,13 @@
 /**
- * [INPUT]: A single-row mobile group workspace model, pane styling, environment capabilities/permissions, swipe preferences, and thread action callbacks.
- * [OUTPUT]: A clean non-splitting mobile group row with urgency subtitle, anchor navigation, whole-group swipe actions, and whole-group context menu.
+ * [INPUT]: A single-row mobile group workspace model, pane styling, active sidebar template, environment capabilities/permissions, swipe preferences, and thread action callbacks.
+ * [OUTPUT]: A Route C zero-leading-icon mobile group row honoring sidebar templates, unified right status column, inline metadata icons, smart hairlines, swipe actions, and whole-group context menu.
  * [POS]: Renders thread-group workspace entries in HomeScreen and ThreadNavigationSidebar without tree rails or expanded child rows.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { useAtomValue } from "@effect/atom-react";
 import { useNavigation } from "@react-navigation/native";
+import { resolveThreadWorkingStartedAt } from "@t3tools/client-runtime/state/models";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
@@ -18,25 +20,26 @@ import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useMessages } from "gt-react-native";
 import { memo, useCallback, useMemo, type ComponentProps } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { Platform, useWindowDimensions, View } from "react-native";
 import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 
-import { SymbolView } from "../../../components/ui/AppSymbol";
+import { SymbolView, type AppSymbolName } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
 import { Menu } from "../../../components/ui/Menu";
 import { RowPressable } from "../../../components/ui/RowPressable";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { useNowAfter } from "../../../lib/clock";
 import { cn } from "../../../lib/cn";
+import { scopedProjectKey } from "../../../lib/scopedEntities";
 import { appAtomRegistry } from "../../../state/atom-registry";
 import type { ThreadRowPermissions } from "../../../state/thread-row-permissions";
 import { environmentThreadShells } from "../../../state/threads";
 import { useSwipeRowDormant } from "../../home/swipe-row-activation";
 import { ThreadSwipeable } from "../../home/thread-swipe-actions";
 import { PullRequestGlyph } from "../../pull-requests/pullRequestGlyphs";
-import { useScaledTextRole } from "../../settings/appearance/useScaledTextRole";
 import { useMobileSnooze } from "./MobileSnoozeSheet";
 import { ThreadGroupIcon } from "../../threads/ThreadGroupEditSheet";
+import { ThreadListDuration } from "../../threads/thread-list-items";
 import {
   getThreadListRowAppearance,
   PROJECT_FOLDER_ROW_CONTENT_CLASS_NAME,
@@ -45,7 +48,6 @@ import {
   THREAD_LIST_ROW_DIVIDERS,
 } from "../../threads/thread-list-row-appearance";
 import { ungroupThreadGroup } from "../../threads/threadGroupActions";
-import type { ProjectFolderDot } from "../../threads/threadList";
 import {
   useThreadRowPress,
   type ThreadSwipePreferences,
@@ -65,30 +67,105 @@ import {
   resolveMobileGroupRowCapabilities,
   resolveMobileGroupRowPresentation,
 } from "./mobileThreadGroupRow.logic";
+import { resolveMobileGroupTemplateMode } from "./mobileThreadListLayout.logic";
+import { mobileSidebarRowsAtom } from "./SidebarThreadLines";
+import { ThreadRowHairline } from "./ThreadRowHairline";
 
-const GROUP_DOT_CLASS_NAME: Record<ProjectFolderDot, string> = {
-  attention: "bg-warning-foreground",
-  failed: "bg-danger-foreground",
-  unread: "bg-adaptive-emerald-600-400",
-  working: "bg-adaptive-sky-600-400",
-};
+interface GroupStatusVisual {
+  readonly icon: AppSymbolName;
+  readonly textClassName: string;
+  readonly iconTintClassName: string;
+  readonly showTimeInsteadOfLabel: boolean;
+}
 
-function urgencyStatusTextClassName(kind: MobileGroupUrgencyKind, fallback: string): string {
+const STATUS_ICON_SIZE = Platform.OS === "android" ? (13 * 24) / 20 : 13;
+
+function urgencyStatusVisual(kind: MobileGroupUrgencyKind): GroupStatusVisual | null {
+  switch (kind) {
+    case "approval":
+      return {
+        icon: "exclamationmark.shield.fill",
+        textClassName: "text-warning-foreground",
+        iconTintClassName: "accent-warning-foreground",
+        showTimeInsteadOfLabel: false,
+      };
+    case "limited":
+      return {
+        icon: "exclamationmark.circle.fill",
+        textClassName: "text-warning-foreground",
+        iconTintClassName: "accent-warning-foreground",
+        showTimeInsteadOfLabel: false,
+      };
+    case "input":
+      return {
+        icon: "questionmark.circle.fill",
+        textClassName: "text-adaptive-indigo-600-300",
+        iconTintClassName: "accent-adaptive-indigo-600-300",
+        showTimeInsteadOfLabel: false,
+      };
+    case "action":
+      return {
+        icon: "person.crop.circle.badge.exclamationmark.fill",
+        textClassName: "text-adaptive-indigo-600-300",
+        iconTintClassName: "accent-adaptive-indigo-600-300",
+        showTimeInsteadOfLabel: false,
+      };
+    case "request":
+      return {
+        icon: "person.fill",
+        textClassName: "text-adaptive-fuchsia-600-300",
+        iconTintClassName: "accent-adaptive-fuchsia-600-300",
+        showTimeInsteadOfLabel: false,
+      };
+    case "failed":
+      return {
+        icon: "exclamationmark.circle.fill",
+        textClassName: "text-danger-foreground",
+        iconTintClassName: "accent-danger-foreground",
+        showTimeInsteadOfLabel: false,
+      };
+    case "working":
+      return {
+        icon: "circle.dashed",
+        textClassName: "text-adaptive-sky-600-400",
+        iconTintClassName: "accent-adaptive-sky-600-400",
+        showTimeInsteadOfLabel: true,
+      };
+    case "waiting":
+      return {
+        icon: "circle.dashed.inset.filled",
+        textClassName: "text-foreground-muted",
+        iconTintClassName: "accent-foreground-muted",
+        showTimeInsteadOfLabel: true,
+      };
+    case "unread":
+      return {
+        icon: "checkmark.circle.fill",
+        textClassName: "text-adaptive-emerald-700-300",
+        iconTintClassName: "accent-adaptive-emerald-700-300",
+        showTimeInsteadOfLabel: false,
+      };
+    case "idle":
+      return null;
+  }
+}
+
+function urgencyHighlightClassName(kind: MobileGroupUrgencyKind, fallback: string): string {
   switch (kind) {
     case "approval":
     case "limited":
-      return "text-warning-foreground";
+      return "text-warning-foreground font-t3-medium";
     case "input":
     case "action":
-      return "text-adaptive-indigo-600-300";
+      return "text-adaptive-indigo-600-300 font-t3-medium";
     case "request":
-      return "text-adaptive-fuchsia-600-300";
+      return "text-adaptive-fuchsia-600-300 font-t3-medium";
     case "failed":
-      return "text-danger-foreground";
+      return "text-danger-foreground font-t3-medium";
     case "working":
-      return "text-adaptive-sky-600-400";
+      return "text-adaptive-sky-600-400 font-t3-medium";
     case "unread":
-      return "text-adaptive-emerald-700-300";
+      return "text-adaptive-emerald-700-300 font-t3-medium";
     case "waiting":
     case "idle":
       return fallback;
@@ -112,6 +189,7 @@ export interface MobileThreadGroupRowProps {
   readonly groupItem: MobileThreadGroupRowModel;
   readonly inProjectFolder?: boolean | undefined;
   readonly pane?: "screen" | "sidebar";
+  readonly hidePinGlyph?: boolean | undefined;
   readonly showTrailingDivider?: boolean | undefined;
   readonly snoozePresetMinute?: string | undefined;
   readonly resolvedSnoozePresets?: ReadonlyArray<SnoozePreset> | undefined;
@@ -162,18 +240,21 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
   const m = useMessages();
   const navigation = useNavigation();
   const { colors: theme } = useControlTheme();
-  const { width: windowWidth, fontScale } = useWindowDimensions();
-  const titleTypography = useScaledTextRole("body");
+  const { width: windowWidth } = useWindowDimensions();
+  const sidebarRows = useAtomValue(mobileSidebarRowsAtom);
   const sidebarPane = props.pane === "sidebar";
   const folderRow = props.inProjectFolder === true;
   const selected = groupItem.isSelected;
   const dormant = useSwipeRowDormant(props.activationKey);
   const rowAppearance = getThreadListRowAppearance(theme, sidebarPane, selected);
-
-  const iconSize =
-    sidebarPane || folderRow ? 18 : Math.round(titleTypography.fontSize * 1.2 * fontScale);
-  const titleLineHeight = titleTypography.lineHeight * fontScale;
-  const titleTextInset = iconSize + 8;
+  const effectiveLayout = folderRow ? sidebarRows.layout : sidebarRows.unfolderedLayout;
+  const { mode: templateMode, preferBranch } = resolveMobileGroupTemplateMode(
+    effectiveLayout,
+    folderRow,
+  );
+  const titleTextClass = sidebarPane ? "text-sm" : "text-base";
+  const metaTextClass = sidebarPane ? "text-2xs" : "text-xs";
+  const inlineIconSize = sidebarPane ? 12 : 13;
 
   const rowIdentity = `group:${section}:${group.id}`;
   const snoozeSupportedAll = groupItem.environmentIds.every((id) =>
@@ -342,32 +423,235 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
     onSelectThread(anchorThread),
   );
 
-  const groupIcon = group.icon ? (
-    <ThreadGroupIcon icon={group.icon} size={iconSize} />
-  ) : (
-    <SymbolView
-      name={presentation.defaultIconSymbol}
-      size={Math.max(14, iconSize - 2)}
-      tintColorClassName={
-        selected ? selectedThreadRowColors.iconTintClassName : rowAppearance.mutedIconTintClassName
-      }
-      type="monochrome"
-    />
+  const primaryProjectKey = scopedProjectKey(
+    groupItem.primaryProjectRef.environmentId,
+    groupItem.primaryProjectRef.projectId,
+  );
+  const primaryProject = props.projectByKey.get(primaryProjectKey);
+  const projectLabel =
+    !folderRow && primaryProject && !primaryProject.isScratch
+      ? (props.projectTitleByKey?.get(primaryProjectKey) ?? primaryProject.title)
+      : null;
+
+  const inlineGroupIcon = (size = inlineIconSize) =>
+    group.icon ? (
+      <ThreadGroupIcon icon={group.icon} size={size} />
+    ) : (
+      <SymbolView
+        name={presentation.defaultIconSymbol}
+        size={size}
+        tintColorClassName={
+          selected
+            ? selectedThreadRowColors.mutedIconTintClassName
+            : rowAppearance.tertiaryIconTintClassName
+        }
+        type="monochrome"
+      />
+    );
+
+  const countPill = (
+    <View
+      testID="mobile-group-count"
+      className={cn(
+        "shrink-0 flex-row items-center gap-1 rounded-md px-1.5 py-0.5",
+        selected ? "bg-foreground/10" : "bg-subtle",
+      )}
+    >
+      {inlineGroupIcon(sidebarPane ? 10.5 : 11)}
+      <Text
+        className={cn(
+          sidebarPane ? "text-2xs" : "text-xs",
+          "font-t3-medium tabular-nums",
+          selected
+            ? selectedThreadRowColors.mutedForegroundClassName
+            : rowAppearance.mutedForegroundClassName,
+        )}
+      >
+        {presentation.countLabel}
+      </Text>
+    </View>
   );
 
-  const cardInner = (
-    <>
-      <View className="flex-row items-center gap-2">
-        <View
-          className="shrink-0 items-center justify-center"
-          style={{ width: iconSize, height: sidebarPane || folderRow ? 18 : titleLineHeight }}
-        >
-          {groupIcon}
+  const prBadge = presentation.showPullRequests ? (
+    <View className="shrink-0 flex-row items-center gap-0.5" testID="mobile-group-pr-badge">
+      <SymbolView
+        name={PullRequestGlyph.pullRequest}
+        size={sidebarPane ? 11 : 12}
+        tintColorClassName={
+          selected
+            ? selectedThreadRowColors.mutedIconTintClassName
+            : rowAppearance.mutedIconTintClassName
+        }
+        type="monochrome"
+      />
+      <Text
+        className={cn(
+          metaTextClass,
+          "tabular-nums",
+          selected
+            ? selectedThreadRowColors.mutedForegroundClassName
+            : rowAppearance.mutedForegroundClassName,
+        )}
+      >
+        {presentation.pullRequestLabel}
+      </Text>
+    </View>
+  ) : null;
+
+  const statusVisual = urgencyStatusVisual(urgentSummary.kind);
+  const highlightThread = urgentSummary.highlightThread;
+  const durationStartedAt =
+    urgentSummary.kind === "working"
+      ? highlightThread
+        ? resolveThreadWorkingStartedAt(highlightThread)
+        : null
+      : urgentSummary.kind === "waiting"
+        ? (highlightThread?.latestRun?.completedAt ?? null)
+        : null;
+  const hasHighlightDuration =
+    durationStartedAt !== null && Number.isFinite(Date.parse(durationStartedAt));
+  const badgeShowsDuration = statusVisual?.showTimeInsteadOfLabel === true && hasHighlightDuration;
+  const statusBadgeText =
+    statusVisual === null ? groupItem.timeLabel : (subtitle.statusLabel ?? groupItem.timeLabel);
+
+  const trailingStatus = (
+    <View className="shrink-0 flex-row items-center gap-1.5">
+      {groupItem.isPinned && !props.hidePinGlyph ? (
+        <SymbolView
+          name="pin"
+          size={11}
+          tintColorClassName={
+            selected
+              ? selectedThreadRowColors.mutedIconTintClassName
+              : rowAppearance.mutedIconTintClassName
+          }
+          type="monochrome"
+        />
+      ) : null}
+      {statusVisual ? (
+        <View className="flex-row items-center gap-1" testID="mobile-group-status-dot">
+          <SymbolView
+            name={statusVisual.icon}
+            size={sidebarPane ? STATUS_ICON_SIZE - 1 : STATUS_ICON_SIZE}
+            tintColorClassName={
+              selected ? selectedThreadRowColors.iconTintClassName : statusVisual.iconTintClassName
+            }
+            type="monochrome"
+            weight="semibold"
+          />
+          <Text
+            className={cn(
+              metaTextClass,
+              "font-t3-bold tabular-nums",
+              selected ? selectedThreadRowColors.foregroundClassName : statusVisual.textClassName,
+            )}
+          >
+            {badgeShowsDuration && highlightThread ? (
+              <ThreadListDuration
+                environmentId={highlightThread.environmentId}
+                startedAt={durationStartedAt}
+                leadingSpace={false}
+              />
+            ) : (
+              statusBadgeText
+            )}
+          </Text>
         </View>
+      ) : (
+        <Text
+          className={cn(
+            metaTextClass,
+            "tabular-nums",
+            selected
+              ? selectedThreadRowColors.foregroundClassName
+              : rowAppearance.tertiaryForegroundClassName,
+          )}
+        >
+          {groupItem.timeLabel}
+        </Text>
+      )}
+    </View>
+  );
+
+  const showMultiStatusInSubtitle =
+    badgeShowsDuration && (urgentSummary.statusCount > 1 || subtitle.highlightTitle === null);
+
+  const anchorBranch = anchorThread.branch ?? anchorThread.worktreePath?.split("/").at(-1) ?? null;
+  const anchorEnvLabel = props.environmentLabelsById?.get(anchorThread.environmentId) ?? null;
+
+  const renderSubtitleContent = (omitCount: boolean) => {
+    const highlightCls = selected
+      ? selectedThreadRowColors.mutedForegroundClassName
+      : urgentSummary.kind !== "idle"
+        ? urgencyHighlightClassName(urgentSummary.kind, rowAppearance.mutedForegroundClassName)
+        : rowAppearance.tertiaryForegroundClassName;
+    const mutedCls = selected
+      ? selectedThreadRowColors.mutedForegroundClassName
+      : rowAppearance.tertiaryForegroundClassName;
+
+    if (showMultiStatusInSubtitle && subtitle.statusLabel) {
+      return (
+        <>
+          {!omitCount && projectLabel ? (
+            <Text className={cn("shrink-0", metaTextClass, mutedCls)} numberOfLines={1}>
+              {`${projectLabel} · `}
+            </Text>
+          ) : null}
+          <Text className={cn("shrink-0", metaTextClass, highlightCls)} numberOfLines={1}>
+            {subtitle.statusLabel}
+          </Text>
+          {!omitCount ? (
+            <Text className={cn("min-w-0 shrink", metaTextClass, mutedCls)} numberOfLines={1}>
+              {` · ${subtitle.countLabel}`}
+            </Text>
+          ) : null}
+        </>
+      );
+    }
+
+    if (subtitle.highlightTitle) {
+      return (
+        <>
+          {!omitCount && projectLabel ? (
+            <Text className={cn("shrink-0", metaTextClass, mutedCls)} numberOfLines={1}>
+              {`${projectLabel} · `}
+            </Text>
+          ) : null}
+          <Text className={cn("min-w-0 shrink", metaTextClass, highlightCls)} numberOfLines={1}>
+            {subtitle.highlightTitle}
+          </Text>
+          {!omitCount && presentation.showSubtitleCount ? (
+            <Text className={cn("shrink-0", metaTextClass, mutedCls)} numberOfLines={1}>
+              {` · ${subtitle.countLabel}`}
+            </Text>
+          ) : null}
+        </>
+      );
+    }
+
+    if (omitCount) {
+      const fallback = preferBranch ? anchorBranch : anchorEnvLabel;
+      return fallback ? (
+        <Text className={cn("min-w-0 shrink", metaTextClass, mutedCls)} numberOfLines={1}>
+          {fallback}
+        </Text>
+      ) : null;
+    }
+
+    return (
+      <Text className={cn("min-w-0 shrink", metaTextClass, mutedCls)} numberOfLines={1}>
+        {projectLabel ? `${projectLabel} · ${subtitle.countLabel}` : subtitle.countLabel}
+      </Text>
+    );
+  };
+
+  const cardInner =
+    templateMode === "minimal" ? (
+      <View className="flex-row items-center gap-2">
         <Text
           className={cn(
             "min-w-0 flex-1 font-t3-medium",
-            sidebarPane || folderRow ? "text-sm" : "text-base",
+            titleTextClass,
             selected
               ? selectedThreadRowColors.foregroundClassName
               : rowAppearance.foregroundClassName,
@@ -376,114 +660,72 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
         >
           {group.name}
         </Text>
-        <View className="shrink-0 flex-row items-center gap-1.5">
-          {groupItem.isPinned ? (
-            <SymbolView
-              name="pin"
-              size={11}
-              tintColorClassName={
-                selected
-                  ? selectedThreadRowColors.mutedIconTintClassName
-                  : rowAppearance.mutedIconTintClassName
-              }
-              type="monochrome"
-            />
-          ) : null}
-          {presentation.showPullRequests ? (
-            <View className="flex-row items-center gap-0.5" testID="mobile-group-pr-badge">
-              <SymbolView
-                name={PullRequestGlyph.pullRequest}
-                size={11}
-                tintColorClassName={
-                  selected
-                    ? selectedThreadRowColors.mutedIconTintClassName
-                    : rowAppearance.mutedIconTintClassName
-                }
-                type="monochrome"
-              />
-              <Text
-                className={cn(
-                  "text-xs tabular-nums",
-                  selected
-                    ? selectedThreadRowColors.mutedForegroundClassName
-                    : rowAppearance.mutedForegroundClassName,
-                )}
-              >
-                {presentation.pullRequestLabel}
-              </Text>
-            </View>
-          ) : null}
-          {groupItem.dot !== null ? (
-            <View
-              testID="mobile-group-status-dot"
-              className={cn("h-2 w-2 rounded-full", GROUP_DOT_CLASS_NAME[groupItem.dot])}
-            />
-          ) : null}
-          <Text
-            testID="mobile-group-count"
-            className={cn(
-              "text-xs tabular-nums",
-              selected
-                ? selectedThreadRowColors.mutedForegroundClassName
-                : rowAppearance.tertiaryForegroundClassName,
-            )}
-          >
-            {presentation.trailingBadgeText}
-          </Text>
-        </View>
+        {countPill}
+        {trailingStatus}
       </View>
-      <View
-        className="mt-0.5 flex-row items-center"
-        style={{ paddingLeft: titleTextInset }}
-        testID="mobile-group-subtitle"
-      >
-        {subtitle.highlightTitle ? (
+    ) : templateMode === "three-line" ? (
+      <View className={sidebarPane ? "gap-0.5" : "gap-1"}>
+        <View className="flex-row items-center gap-1.5">
+          {inlineGroupIcon()}
           <Text
             className={cn(
-              "min-w-0 shrink text-xs",
+              "min-w-0 flex-1 font-t3-medium",
+              metaTextClass,
               selected
                 ? selectedThreadRowColors.mutedForegroundClassName
                 : rowAppearance.mutedForegroundClassName,
             )}
             numberOfLines={1}
           >
-            {subtitle.highlightTitle}
+            {projectLabel ? `${projectLabel} · ${subtitle.countLabel}` : subtitle.countLabel}
           </Text>
-        ) : null}
-        {subtitle.statusLabel ? (
+          {trailingStatus}
+        </View>
+        <Text
+          className={cn(
+            "min-w-0 font-t3-medium",
+            titleTextClass,
+            selected
+              ? selectedThreadRowColors.foregroundClassName
+              : rowAppearance.foregroundClassName,
+          )}
+          numberOfLines={1}
+        >
+          {group.name}
+        </Text>
+        <View className="flex-row items-center gap-1.5" testID="mobile-group-subtitle">
+          <View className="min-w-0 flex-1 flex-row items-center">
+            {renderSubtitleContent(true)}
+          </View>
+          {prBadge}
+        </View>
+      </View>
+    ) : (
+      <View className={sidebarPane ? "gap-0.5" : "gap-1"}>
+        <View className="flex-row items-center gap-2">
           <Text
             className={cn(
-              "shrink-0 text-xs font-t3-medium",
+              "min-w-0 flex-1 font-t3-medium",
+              titleTextClass,
               selected
                 ? selectedThreadRowColors.foregroundClassName
-                : urgencyStatusTextClassName(
-                    urgentSummary.kind,
-                    rowAppearance.mutedForegroundClassName,
-                  ),
+                : rowAppearance.foregroundClassName,
             )}
             numberOfLines={1}
           >
-            {subtitle.highlightTitle ? ` · ${subtitle.statusLabel}` : subtitle.statusLabel}
+            {group.name}
           </Text>
-        ) : null}
-        {presentation.showSubtitleCount ? (
-          <Text
-            className={cn(
-              "shrink-0 text-xs",
-              selected
-                ? selectedThreadRowColors.mutedForegroundClassName
-                : rowAppearance.tertiaryForegroundClassName,
-            )}
-            numberOfLines={1}
-          >
-            {subtitle.highlightTitle || subtitle.statusLabel
-              ? ` · ${subtitle.countLabel}`
-              : subtitle.countLabel}
-          </Text>
-        ) : null}
+          {trailingStatus}
+        </View>
+        <View className="flex-row items-center gap-1.5" testID="mobile-group-subtitle">
+          {inlineGroupIcon()}
+          <View className="min-w-0 flex-1 flex-row items-center">
+            {renderSubtitleContent(false)}
+          </View>
+          {prBadge}
+        </View>
       </View>
-    </>
-  );
+    );
 
   const rowBody = (close: () => void) =>
     presentation.slim ? (
@@ -502,61 +744,20 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
           className={cn(!sidebarPane && "min-h-[44px] py-2", "flex-row items-center gap-2")}
           style={rowAppearance.contentStyle}
         >
-          <View
-            className="shrink-0 items-center justify-center opacity-55"
-            style={{ width: iconSize }}
+          <Text
+            className={cn(
+              "min-w-0 flex-1",
+              titleTextClass,
+              selected
+                ? selectedThreadRowColors.foregroundClassName
+                : rowAppearance.mutedForegroundClassName,
+            )}
+            numberOfLines={1}
           >
-            {groupIcon}
-          </View>
-          <View className="min-w-0 flex-1">
-            <Text
-              className={cn(
-                sidebarPane ? "text-sm" : "text-base",
-                selected
-                  ? selectedThreadRowColors.foregroundClassName
-                  : rowAppearance.mutedForegroundClassName,
-              )}
-              numberOfLines={1}
-            >
-              {group.name}
-            </Text>
-            <Text
-              testID="mobile-group-subtitle"
-              className={cn(
-                "text-xs",
-                selected
-                  ? selectedThreadRowColors.mutedForegroundClassName
-                  : rowAppearance.tertiaryForegroundClassName,
-              )}
-              numberOfLines={1}
-            >
-              {subtitle.countLabel}
-            </Text>
-          </View>
-          {presentation.showPullRequests ? (
-            <View className="shrink-0 flex-row items-center gap-0.5" testID="mobile-group-pr-badge">
-              <SymbolView
-                name={PullRequestGlyph.pullRequest}
-                size={11}
-                tintColorClassName={
-                  selected
-                    ? selectedThreadRowColors.mutedIconTintClassName
-                    : rowAppearance.mutedIconTintClassName
-                }
-                type="monochrome"
-              />
-              <Text
-                className={cn(
-                  "text-xs tabular-nums",
-                  selected
-                    ? selectedThreadRowColors.mutedForegroundClassName
-                    : rowAppearance.mutedForegroundClassName,
-                )}
-              >
-                {presentation.pullRequestLabel}
-              </Text>
-            </View>
-          ) : null}
+            {group.name}
+          </Text>
+          {countPill}
+          {prBadge}
           {groupItem.isSnoozed && groupItem.wakeLabelText ? (
             <View className="shrink-0 flex-row items-center gap-1" testID="mobile-group-wake-label">
               <SymbolView
@@ -571,7 +772,8 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
               />
               <Text
                 className={cn(
-                  "text-xs tabular-nums",
+                  metaTextClass,
+                  "tabular-nums",
                   selected
                     ? selectedThreadRowColors.mutedForegroundClassName
                     : "text-adaptive-sky-600-400",
@@ -584,7 +786,8 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
           ) : (
             <Text
               className={cn(
-                sidebarPane ? "font-mono text-xs tabular-nums" : "font-mono text-sm tabular-nums",
+                metaTextClass,
+                "tabular-nums",
                 selected
                   ? selectedThreadRowColors.mutedForegroundClassName
                   : rowAppearance.tertiaryForegroundClassName,
@@ -609,7 +812,7 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
       >
         {folderRow ? (
           <View
-            className={PROJECT_FOLDER_ROW_CONTENT_CLASS_NAME}
+            className={sidebarPane ? undefined : PROJECT_FOLDER_ROW_CONTENT_CLASS_NAME}
             style={rowAppearance.projectFolderContentStyle}
           >
             {cardInner}
@@ -617,13 +820,8 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
         ) : sidebarPane ? (
           cardInner
         ) : (
-          <View>
-            <View className={THREAD_LIST_ROW_CONTENT_CLASS_NAME} style={rowAppearance.contentStyle}>
-              {cardInner}
-            </View>
-            {THREAD_LIST_ROW_DIVIDERS && props.showTrailingDivider !== false ? (
-              <View className="ml-5 h-px bg-border-subtle" />
-            ) : null}
+          <View className={THREAD_LIST_ROW_CONTENT_CLASS_NAME} style={rowAppearance.contentStyle}>
+            {cardInner}
           </View>
         )}
       </RowPressable>
@@ -678,6 +876,10 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
           {withMenu}
         </ThreadSwipeable>
       )}
+      <ThreadRowHairline
+        pane={props.pane}
+        visible={THREAD_LIST_ROW_DIVIDERS && props.showTrailingDivider === true}
+      />
     </View>
   );
 });
