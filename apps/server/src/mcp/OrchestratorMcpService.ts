@@ -1568,6 +1568,13 @@ function turnItemText(item: OrchestrationV2TurnItem): string | null {
       return `Proposed moving project "${item.projectTitle}"${item.targetLabel === undefined ? "" : ` to ${item.targetLabel}`}: ${
         item.failure === undefined ? `${item.moveStatus}.` : `${item.moveStatus} (${item.failure})`
       }`;
+    // bottega: Format official Open Artifact template install request cards for MCP thread transcript reads.
+    case "template_install_request":
+      return `Template "${item.name}" (${item.entryKey}) install request: ${
+        item.error === undefined
+          ? `${item.installStatus}${item.installedVersion ? ` (v${item.installedVersion})` : ""}.`
+          : `${item.installStatus} (${item.error})`
+      }`;
     case "link_request":
       return item.linkStatus === "linked"
         ? `Linked ${item.linkedLabel ?? item.url ?? "an environment"} (${item.linkedAccess}).`

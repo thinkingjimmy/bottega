@@ -33,6 +33,9 @@ import { readInlineHtmlAttachment } from "./bottega/inlineHtmlRender.ts";
 // bottega: Protect direct LAN sessions from blocked compression workers.
 import { isDirectLanRpc } from "./bottega/lanRpc.ts";
 import { OpenArtifact } from "./openArtifact/Adapter.ts";
+// bottega: Share Open Artifact template catalog/submission and in-chat approval services with WS handlers.
+import { OpenArtifactTemplates } from "./openArtifact/Templates.ts";
+import { TemplateInstallRequests } from "./openArtifact/TemplateInstallRequests.ts";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- A synchronous digest inside the pure provider mapping.
 import * as NodeCrypto from "node:crypto";
 import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
@@ -1387,6 +1390,8 @@ const SPLIT_WS_RPC_PREFIXES = [
   "issueTrackers",
   "provider",
   "orchestration",
+  // bottega: Keep OtherWsRpcGroup below TypeScript's instantiation depth limit after adding template RPCs.
+  "openArtifacts",
 ] as const;
 type SplitWsRpc = Extract<
   RemainingWsRpc,
@@ -3313,6 +3318,9 @@ const layerWsRpc = (
   directFileAttachments?: ExecutionEnvironmentCapabilities["fileAttachments"],
   // bottega: The route passes the server-owned adapter into the socket layer.
   artifacts?: OpenArtifact["Service"],
+  // bottega: Optional Open Artifact template services shared across all WebSocket sessions.
+  templates?: OpenArtifactTemplates["Service"],
+  templateInstallRequests?: TemplateInstallRequests["Service"],
   // bottega: Optional project move services shared across all WebSocket sessions.
   projectMoveCoordinator?: ProjectMoveCoordinator["Service"],
   projectMoveReceiver?: ProjectMoveReceiver["Service"],
@@ -4585,6 +4593,8 @@ const layerWsRpc = (
             projectDb,
             apps,
             artifacts,
+            templates,
+            templateInstallRequests,
             spaceFolders,
             projectStore,
             knownWorkspaces,
@@ -5280,6 +5290,11 @@ export const layer = Layer.unwrap(
     const appAgent = yield* AppAgent;
     // bottega: Preserve the server-scoped daemon for this WebSocket route.
     const artifacts = Option.getOrUndefined(yield* Effect.serviceOption(OpenArtifact));
+    // bottega: Share Open Artifact template catalog/submission and in-chat approval services across sockets.
+    const templates = Option.getOrUndefined(yield* Effect.serviceOption(OpenArtifactTemplates));
+    const templateInstallRequests = Option.getOrUndefined(
+      yield* Effect.serviceOption(TemplateInstallRequests),
+    );
     // bottega: Share project move services across sockets without requiring them in minimal ws tests.
     const projectMoveCoordinator = Option.getOrUndefined(
       yield* Effect.serviceOption(ProjectMoveCoordinator),
@@ -5310,6 +5325,8 @@ export const layer = Layer.unwrap(
                   connection.directFileAttachments,
                   // bottega: Reopening a Design uses the same runtime as an agent-created preview.
                   artifacts,
+                  templates,
+                  templateInstallRequests,
                   projectMoveCoordinator,
                   projectMoveReceiver,
                   actionService,

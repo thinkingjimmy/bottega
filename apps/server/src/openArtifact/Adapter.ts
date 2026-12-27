@@ -9,7 +9,13 @@
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
-import { CommandId, ThreadId, TurnItemId, type ProjectId } from "@t3tools/contracts/baseSchemas";
+import {
+  CommandId,
+  ThreadId,
+  TurnItemId,
+  type ProjectId,
+  type RunId,
+} from "@t3tools/contracts/baseSchemas";
 import {
   OPEN_ARTIFACT_TYPE_IDS,
   OpenArtifactId,
@@ -210,10 +216,17 @@ class ArtifactToolError extends Schema.TaggedError<ArtifactToolError>()("Artifac
     "folder_not_found",
     "folder_update_unsupported",
     "plan_mode_readonly",
+    "template_not_allowed",
+    "template_digest_changed",
+    "template_uninstalled",
   ]),
+  detail: Schema.optional(Schema.String),
   cause: Schema.optional(Schema.Defect()),
 }) {
   override get message() {
+    if (this.detail !== undefined && this.detail.length > 0) {
+      return this.detail;
+    }
     switch (this.reason) {
       case "outside_thread":
         return "This artifact is not accessible from the current workspace.";
@@ -227,10 +240,47 @@ class ArtifactToolError extends Schema.TaggedError<ArtifactToolError>()("Artifac
         return "folder_id can only be used when publishing a new artifact, not updating an existing artifact.";
       case "plan_mode_readonly":
         return "Space folders are read-only while the thread is in plan mode.";
+      case "template_not_allowed":
+        return "This template is not installed or is not allowed on this computer.";
+      case "template_digest_changed":
+        return "This template changed on this computer while the request was queued. Review the updated options before retrying.";
+      case "template_uninstalled":
+        return "This template was uninstalled before the artifact was created.";
       case "unavailable":
         return "Open Artifact is unavailable on this host.";
     }
   }
+}
+
+export interface OpenArtifactTemplatesBridge {
+  readonly resolveInstalledTemplate: (typeId: string) => Effect.Effect<{
+    readonly id: string;
+    readonly uid: string;
+    readonly version: string;
+    readonly digest: string;
+    readonly base: OpenArtifactTypeId;
+  } | null>;
+  readonly prepareSubmissionPublish: (input: {
+    readonly threadId: ThreadId;
+    readonly runId: RunId;
+    readonly templateId?: string | undefined;
+  }) => Effect.Effect<
+    | { readonly kind: "none" }
+    | {
+        readonly kind: "attach";
+        readonly submissionId: string;
+        readonly existingArtifactId: typeof OpenArtifactId.Type | null;
+      }
+    | {
+        readonly kind: "reject";
+        readonly code: "template_digest_changed" | "template_uninstalled";
+        readonly message: string;
+      }
+  >;
+  readonly recordSubmissionArtifact: (input: {
+    readonly submissionId: string;
+    readonly artifactId: typeof OpenArtifactId.Type;
+  }) => Effect.Effect<void>;
 }
 
 export class OpenArtifact extends Context.Service<
@@ -305,6 +355,14 @@ export class OpenArtifact extends Context.Service<
     >;
     readonly subscribeLibrary: (sessionId?: string) => Stream.Stream<OpenArtifactChanged>;
     readonly notifyLibrary: (id?: typeof OpenArtifactId.Type) => Effect.Effect<void>;
+    readonly notifyTemplates: () => Effect.Effect<void>;
+    readonly daemonConnection: () => Effect.Effect<
+      { readonly origin: string; readonly token: string; readonly home: string },
+      OpenArtifactLibraryError
+    >;
+    readonly registerTemplatesBridge: (
+      bridge: OpenArtifactTemplatesBridge | null,
+    ) => Effect.Effect<void>;
   }
 >()("bottega/openArtifact/Adapter/OpenArtifact") {}
 
@@ -371,6 +429,15 @@ const make = Effect.gen(function* () {
         reason: "library",
       },
     });
+  const notifyTemplatesChange = () =>
+    PubSub.publishUnsafe(libraryChanges, {
+      scope: "broadcast",
+      event: {
+        eventId: NodeCrypto.randomUUID(),
+        reason: "templates",
+      },
+    });
+  let templatesBridge: OpenArtifactTemplatesBridge | null = null;
   const attachGate = yield* Semaphore.make(1);
   const projectRootsSyncGate = yield* Semaphore.make(1);
   let projectMutationCount = 0;
@@ -667,6 +734,56 @@ const make = Effect.gen(function* () {
       ) {
         args = { ...args, type: args.type_url };
       }
+      // Validate template type_url dynamically against installed compatible templates and
+      // attach active submission dedup/digest guards on initial publish.
+      let activeSubmissionId: string | undefined;
+      if (
+        tool === "Artifact" &&
+        (action === "quickstart" || (action === "publish" && args.url === undefined))
+      ) {
+        const rawTypeUrl = typeof args.type_url === "string" ? args.type_url : undefined;
+        const parsedTypeMatch = rawTypeUrl
+          ? /^open-artifacts?:\/\/type\/([a-z0-9][a-z0-9-]{0,63})$/.exec(rawTypeUrl)
+          : null;
+        const requestedTypeId = parsedTypeMatch?.[1];
+        if (requestedTypeId !== undefined && !isOpenArtifactTypeId(requestedTypeId)) {
+          const verifiedTemplate =
+            templatesBridge === null
+              ? null
+              : yield* templatesBridge.resolveInstalledTemplate(requestedTypeId);
+          if (verifiedTemplate === null) {
+            return yield* new ArtifactToolError({
+              reason: "template_not_allowed",
+              detail: `Template "${requestedTypeId}" is not installed or failed Bottega's pure-template check.`,
+            });
+          }
+        }
+        if (action === "publish" && args.url === undefined && templatesBridge !== null) {
+          const callerShell = yield* threads
+            .getThreadShell(threadId)
+            .pipe(Effect.orElseSucceed(() => null));
+          const activeRunId = callerShell?.activeRunId ?? null;
+          if (activeRunId !== null) {
+            const prep = yield* templatesBridge.prepareSubmissionPublish({
+              threadId,
+              runId: activeRunId,
+              ...(requestedTypeId !== undefined && !isOpenArtifactTypeId(requestedTypeId)
+                ? { templateId: requestedTypeId }
+                : {}),
+            });
+            if (prep.kind === "reject") {
+              return yield* new ArtifactToolError({
+                reason: prep.code,
+                detail: prep.message,
+              });
+            }
+            if (prep.kind === "attach") {
+              activeSubmissionId = prep.submissionId;
+              args = { ...args, bottegaSubmissionId: prep.submissionId };
+            }
+          }
+        }
+      }
       const isReadOnlyArtifactCall =
         (tool === "Artifact" && action === "read") ||
         (tool === "ArtifactData" && (action === "get" || action === "list" || action === "query"));
@@ -724,6 +841,18 @@ const make = Effect.gen(function* () {
               ? args.url
               : undefined;
         const workedId = resultUrl ? ThreadArtifacts.artifactId(resultUrl) : targetArtifactId;
+        if (
+          tool === "Artifact" &&
+          action === "publish" &&
+          activeSubmissionId !== undefined &&
+          workedId !== undefined &&
+          templatesBridge !== null
+        ) {
+          yield* templatesBridge.recordSubmissionArtifact({
+            submissionId: activeSubmissionId,
+            artifactId: workedId,
+          });
+        }
         if (
           tool === "Artifact" &&
           action === "publish" &&
@@ -2654,6 +2783,26 @@ const make = Effect.gen(function* () {
       Effect.sync(() => {
         notifyLibrary(id);
       }),
+    ),
+    notifyTemplates: Effect.fn("OpenArtifact.notifyTemplates")(() =>
+      Effect.sync(() => {
+        notifyTemplatesChange();
+      }),
+    ),
+    daemonConnection: Effect.fn("OpenArtifact.daemonConnection")(() =>
+      getLibraryConnection().pipe(
+        Effect.map((current) => ({
+          origin: current.daemon.origin,
+          token: current.daemon.token,
+          home,
+        })),
+      ),
+    ),
+    registerTemplatesBridge: Effect.fn("OpenArtifact.registerTemplatesBridge")(
+      (bridge: OpenArtifactTemplatesBridge | null) =>
+        Effect.sync(() => {
+          templatesBridge = bridge;
+        }),
     ),
   });
 });

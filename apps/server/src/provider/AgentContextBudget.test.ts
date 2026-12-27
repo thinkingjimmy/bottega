@@ -42,6 +42,7 @@ import { baseInstructions } from "../mcp/toolkits/base/tools.ts";
 import { ProjectDb } from "../projectDb/ProjectDb.ts";
 // bottega: Catalog measurement does not start a daemon.
 import { OpenArtifact } from "../openArtifact/Adapter.ts";
+import { TemplateInstallRequests } from "../openArtifact/TemplateInstallRequests.ts";
 import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
 import { PreviewAutomationBroker } from "../mcp/PreviewAutomationBroker.ts";
 import {
@@ -129,6 +130,7 @@ const toolHandlerServices = Layer.mergeAll(
   Layer.mock(AppCheck)({}),
   // bottega: Design definitions are available without their runtime.
   Layer.mock(OpenArtifact)({}),
+  Layer.mock(TemplateInstallRequests)({}),
   // bottega: UI review tool registration does not run a build.
   Layer.mock(UiReviewService)({}),
   // bottega: Space folders tool registration does not access SQLite.

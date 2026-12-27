@@ -393,6 +393,10 @@
       "types": "./src/secretRequest.ts",
       "default": "./src/secretRequest.ts"
     },
+    "./template-install-request": {
+      "types": "./src/template-install-request.ts",
+      "default": "./src/template-install-request.ts"
+    },
     "./feedback-request": {
       "types": "./src/feedbackRequest.ts",
       "default": "./src/feedbackRequest.ts"

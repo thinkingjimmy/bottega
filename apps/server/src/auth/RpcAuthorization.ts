@@ -242,6 +242,18 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.openArtifactsSetToolbar]: AuthPreviewOperateScope,
   [WS_METHODS.openArtifactsResolveChat]: AuthOrchestrationOperateScope,
   [WS_METHODS.openArtifactsSubscribe]: AuthOrchestrationReadScope,
+  // bottega: Open Artifact official template browsing, installation, updates, submission, and in-chat card answers.
+  [WS_METHODS.openArtifactsTemplatesCatalog]: AuthOrchestrationReadScope,
+  [WS_METHODS.openArtifactsTemplatesInstalled]: AuthOrchestrationReadScope,
+  [WS_METHODS.openArtifactsTemplatesImage]: AuthOrchestrationReadScope,
+  [WS_METHODS.openArtifactsTemplatesPreviewInstall]: AuthOrchestrationOperateScope,
+  [WS_METHODS.openArtifactsTemplatesInstall]: AuthOrchestrationOperateScope,
+  [WS_METHODS.openArtifactsTemplatesPreviewUpdate]: AuthOrchestrationOperateScope,
+  [WS_METHODS.openArtifactsTemplatesApplyUpdate]: AuthOrchestrationOperateScope,
+  [WS_METHODS.openArtifactsTemplatesUninstall]: AuthOrchestrationOperateScope,
+  [WS_METHODS.openArtifactsTemplatesSubmit]: AuthOrchestrationOperateScope,
+  [WS_METHODS.openArtifactsTemplatesSubmissionStatus]: AuthOrchestrationReadScope,
+  [WS_METHODS.openArtifactsTemplatesAnswerInstallRequest]: AuthOrchestrationOperateScope,
   // bottega: Space folders and default Design System follow read and operate scopes.
   [WS_METHODS.spaceFoldersList]: AuthOrchestrationReadScope,
   [WS_METHODS.spaceFoldersCreate]: AuthOrchestrationOperateScope,

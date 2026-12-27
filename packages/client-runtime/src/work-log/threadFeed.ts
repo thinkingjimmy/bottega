@@ -528,6 +528,14 @@ export function isSecretRequestActivityGroup(entry: ThreadFeedActivityGroup): bo
   );
 }
 
+// bottega: Identify in-chat official Open Artifact template install request cards.
+export function isTemplateInstallRequestActivityGroup(entry: ThreadFeedActivityGroup): boolean {
+  return (
+    entry.activities.length === 1 &&
+    entry.activities[0]?.projectedItem.item.type === "template_install_request"
+  );
+}
+
 export function isFeedbackRequestActivityGroup(entry: ThreadFeedActivityGroup): boolean {
   return (
     entry.activities.length === 1 &&
@@ -594,6 +602,8 @@ function itemIsProminent(item: OrchestrationV2TurnItem): boolean {
     item.type === "handoff_request" ||
     // bottega: Keep project move proposal cards prominent in the thread feed.
     item.type === "project_move_request" ||
+    // bottega: Keep template install request cards prominent in the thread feed.
+    item.type === "template_install_request" ||
     item.type === "link_request"
   );
 }
@@ -722,6 +732,9 @@ function itemIcon(item: OrchestrationV2TurnItem): ThreadFeedActivity["icon"] {
     // bottega: Use the computer icon for project move proposal cards.
     case "project_move_request":
       return "computer";
+    // bottega: Use the wrench icon for official template install cards.
+    case "template_install_request":
+      return "wrench";
     case "link_request":
       return "globe";
   }
@@ -799,6 +812,9 @@ function itemSummary(
     // bottega: Fallback summary for project move proposal cards before PR 4 card rendering lands.
     case "project_move_request":
       return resolve(msg("Move this project"));
+    // bottega: Fallback summary for official template install cards.
+    case "template_install_request":
+      return resolve(msg`Install official template "${{ name: item.name }}"`);
     case "link_request":
       return resolve(msg`Link ${{ target: linkRequestTargetName(item, resolve) }}`);
     case "dynamic_tool": {
@@ -883,6 +899,9 @@ function itemPreview(item: OrchestrationV2TurnItem, resolve: M, locale?: string)
     // bottega: Preview target machine label for project move proposal cards.
     case "project_move_request":
       return item.acceptedTargetLabel ?? item.targetLabel ?? null;
+    // bottega: Preview reason for official template install cards.
+    case "template_install_request":
+      return item.reason || item.safetySummary || null;
     case "subagent":
       return item.result ?? item.progress ?? item.prompt;
     case "dynamic_tool":
@@ -2790,8 +2809,9 @@ export function deriveThreadFeedPresentation(
           : undefined;
       if (
         card?.visibility === "local" &&
-        card.item.type === "secret_request" &&
-        card.item.secretStatus === "pending"
+        ((card.item.type === "secret_request" && card.item.secretStatus === "pending") ||
+          // bottega: Keep pending template install approval cards pinned at the bottom like secret cards.
+          (card.item.type === "template_install_request" && card.item.installStatus === "pending"))
       ) {
         pendingSecrets.push(visibleEntry);
         continue;

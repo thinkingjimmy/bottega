@@ -8,6 +8,7 @@
 import {
   BOTTEGA_BASE_APP_ID,
   OpenArtifactLibraryError,
+  OpenArtifactTemplateError,
   type OpenArtifactCreateInput,
   type OpenArtifactDeleteInput,
   type OpenArtifactListInput,
@@ -17,6 +18,16 @@ import {
   type OpenArtifactRestoreInput,
   type OpenArtifactActivateInput,
   type OpenArtifactSetToolbarInput,
+  type OpenArtifactTemplateAnswerInstallRequestInput,
+  type OpenArtifactTemplateSubmissionStatusInput,
+  type OpenArtifactTemplateSubmitInput,
+  type OpenArtifactTemplatesApplyUpdateInput,
+  type OpenArtifactTemplatesCatalogInput,
+  type OpenArtifactTemplatesImageInput,
+  type OpenArtifactTemplatesInstallInput,
+  type OpenArtifactTemplatesPreviewInstallInput,
+  type OpenArtifactTemplatesPreviewUpdateInput,
+  type OpenArtifactTemplatesUninstallInput,
   type OpenArtifactUpdateInput,
   type ProjectDbCreateBlankTableInput,
   type ProjectDbRenameTableInput,
@@ -33,6 +44,8 @@ import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import type { AppRegistry } from "../apps/AppRegistry.ts";
 import type { OpenArtifact } from "../openArtifact/Adapter.ts";
+import type { TemplateInstallRequests } from "../openArtifact/TemplateInstallRequests.ts";
+import type { OpenArtifactTemplates } from "../openArtifact/Templates.ts";
 import type * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import type { ProjectDb } from "../projectDb/ProjectDb.ts";
 import type * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
@@ -48,10 +61,20 @@ const artifactsUnavailable = () =>
     }),
   );
 
+const templatesUnavailable = () =>
+  Effect.fail(
+    new OpenArtifactTemplateError({
+      code: "unavailable",
+      message: "Open Artifact templates are unavailable on this host.",
+    }),
+  );
+
 export function makeSpaceWsHandlers(deps: {
   readonly projectDb: ProjectDb["Service"];
   readonly apps: AppRegistry["Service"];
   readonly artifacts: OpenArtifact["Service"] | undefined;
+  readonly templates?: OpenArtifactTemplates["Service"] | undefined;
+  readonly templateInstallRequests?: TemplateInstallRequests["Service"] | undefined;
   readonly spaceFolders: SpaceFolderService["Service"];
   readonly projectStore?: ProjectStore.ProjectStoreV2["Service"] | undefined;
   readonly knownWorkspaces?: KnownWorkspaces.KnownWorkspaces["Service"] | undefined;
@@ -63,6 +86,8 @@ export function makeSpaceWsHandlers(deps: {
     projectDb,
     apps,
     artifacts,
+    templates,
+    templateInstallRequests,
     spaceFolders,
     projectStore,
     knownWorkspaces,
@@ -115,6 +140,33 @@ export function makeSpaceWsHandlers(deps: {
       artifacts?.resolveChat(input, currentSessionId) ?? artifactsUnavailable(),
     [WS_METHODS.openArtifactsSubscribe]: () =>
       artifacts?.subscribeLibrary(currentSessionId) ?? Stream.empty,
+    [WS_METHODS.openArtifactsTemplatesCatalog]: (input: OpenArtifactTemplatesCatalogInput) =>
+      templates?.catalog(input) ?? templatesUnavailable(),
+    [WS_METHODS.openArtifactsTemplatesInstalled]: () =>
+      templates?.installed() ?? templatesUnavailable(),
+    [WS_METHODS.openArtifactsTemplatesImage]: (input: OpenArtifactTemplatesImageInput) =>
+      templates?.image(input) ?? templatesUnavailable(),
+    [WS_METHODS.openArtifactsTemplatesPreviewInstall]: (
+      input: OpenArtifactTemplatesPreviewInstallInput,
+    ) => templates?.previewInstall(input) ?? templatesUnavailable(),
+    [WS_METHODS.openArtifactsTemplatesInstall]: (input: OpenArtifactTemplatesInstallInput) =>
+      templates?.install(input) ?? templatesUnavailable(),
+    [WS_METHODS.openArtifactsTemplatesPreviewUpdate]: (
+      input: OpenArtifactTemplatesPreviewUpdateInput,
+    ) => templates?.previewUpdate(input) ?? templatesUnavailable(),
+    [WS_METHODS.openArtifactsTemplatesApplyUpdate]: (
+      input: OpenArtifactTemplatesApplyUpdateInput,
+    ) => templates?.applyUpdate(input) ?? templatesUnavailable(),
+    [WS_METHODS.openArtifactsTemplatesUninstall]: (input: OpenArtifactTemplatesUninstallInput) =>
+      templates?.uninstall(input) ?? templatesUnavailable(),
+    [WS_METHODS.openArtifactsTemplatesSubmit]: (input: OpenArtifactTemplateSubmitInput) =>
+      templates?.submit(input) ?? templatesUnavailable(),
+    [WS_METHODS.openArtifactsTemplatesSubmissionStatus]: (
+      input: OpenArtifactTemplateSubmissionStatusInput,
+    ) => templates?.submissionStatus(input) ?? templatesUnavailable(),
+    [WS_METHODS.openArtifactsTemplatesAnswerInstallRequest]: (
+      input: OpenArtifactTemplateAnswerInstallRequestInput,
+    ) => templateInstallRequests?.answer(input) ?? templatesUnavailable(),
     [WS_METHODS.spaceFoldersList]: () => spaceFolders.list(),
     [WS_METHODS.spaceFoldersCreate]: (input: SpaceFolderCreateInput) =>
       spaceFolders.createFolder(input),
