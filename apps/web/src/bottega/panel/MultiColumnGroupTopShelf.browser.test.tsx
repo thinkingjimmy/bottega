@@ -218,6 +218,7 @@ describe("MultiColumnTopShelf group mode", () => {
       width = 960,
       cards = [minimizedMemberCard, minimizedBrowserCard],
       onRestoreThread?: () => void,
+      previewSessions: Record<string, never> | Record<string, unknown> = {},
     ) => (
       <div className="h-11" style={{ width }}>
         <MultiColumnTopShelf
@@ -225,7 +226,7 @@ describe("MultiColumnTopShelf group mode", () => {
           deck={makeDeckWithMinimized(cards)}
           threadTitle="Design review"
           onRestoreThread={onRestoreThread}
-          previewSessions={{}}
+          previewSessions={previewSessions as never}
           desktopByTabId={{}}
           terminalLabelsById={new Map()}
           onRestoreCard={onRestoreCard}
@@ -366,11 +367,36 @@ describe("MultiColumnTopShelf group mode", () => {
     expect(last.getBoundingClientRect().right).toBeLessThanOrEqual(
       dock.getBoundingClientRect().right + 1,
     );
-    // The oldest card stays reachable by scrolling back.
+    // The oldest card stays reachable by scrolling back, and title/preview updates on existing
+    // chips do not force a user-scrolled shelf back to the last minimized card.
     const first = dock.querySelector(
       `[data-multi-column-minimized-chip="thread:${memberThread.id}"]`,
     )!;
     first.scrollIntoView({ inline: "start" });
+    expect(first.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+      dock.getBoundingClientRect().left - 1,
+    );
+    await screen.rerender(
+      renderShelf(undefined, 360, [minimizedMemberCard, minimizedBrowserCard], undefined, {
+        "tab-1": {
+          tabId: "tab-1",
+          mode: "web",
+          navStatus: {
+            kind: "ready",
+            url: "https://example.com/updated",
+            title: "Updated preview",
+            faviconUrl: null,
+          },
+          viewport: { width: 1280, height: 800, deviceScaleFactor: 1 },
+          loading: false,
+          canGoBack: false,
+          canGoForward: false,
+          recording: { state: "idle" },
+          owner: null,
+        },
+      }),
+    );
+    expect(last.textContent).toContain("example.com");
     expect(first.getBoundingClientRect().left).toBeGreaterThanOrEqual(
       dock.getBoundingClientRect().left - 1,
     );

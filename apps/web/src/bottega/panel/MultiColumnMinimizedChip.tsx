@@ -13,6 +13,7 @@ import { useState } from "react";
 
 import { Menu, MenuItem, MenuPopup, MenuSeparator } from "~/components/ui/menu";
 import { Tooltip, TooltipTrigger } from "~/components/ui/tooltip";
+import { useStableCallback } from "~/hooks/useStableCallback";
 import { cn } from "~/lib/utils";
 import type { DesktopPreviewOverlay } from "~/previewStateStore";
 import { textDirection } from "~/textDirection";
@@ -62,6 +63,10 @@ export function MultiColumnMinimizedChip(props: {
   const [faviconFailedUrl, setFaviconFailedUrl] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [actionHovered, setActionHovered] = useState(false);
+  const attachChipRef = useStableCallback((node: HTMLDivElement | null) => {
+    setChipEl(node);
+    revealShelfChip(node);
+  });
 
   const display = resolveCardDisplay({
     card: props.card,
@@ -91,10 +96,7 @@ export function MultiColumnMinimizedChip(props: {
 
   return (
     <div
-      ref={(node) => {
-        setChipEl(node);
-        revealShelfChip(node);
-      }}
+      ref={attachChipRef}
       data-multi-column-minimized-chip={props.card.id}
       data-menu-open={menuOpen ? "true" : undefined}
       onContextMenu={(event) => {
