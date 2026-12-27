@@ -170,6 +170,8 @@ describe("sidebar header new thread", () => {
 });
 
 it("hides and restores an environment's threads and drafts from the project picker", async () => {
+  // bottega: Exercise the environment submenu next to the project list.
+  await using _viewport = await useDesktopViewport();
   using stack = new DisposableStack();
   const style = document.createElement("style");
   style.textContent = appCss;
@@ -200,24 +202,70 @@ it("hides and restores an environment's threads and drafts from the project pick
   });
   drafts.setPrompt(draftId, "Unsent on Studio");
 
+  // bottega: Position the picker at the sidebar edge with room for a submenu.
   await using screen = await render(
     <SidebarProvider>
-      <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      <div className="flex h-[640px] w-72 min-w-0 flex-col overflow-hidden">
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </div>
     </SidebarProvider>,
   );
   const draft = screen.getByTestId("sidebar-draft-row");
   const remoteThread = screen.getByText("Thread 1").first();
   await expect.element(draft).toBeInTheDocument();
   await expect.element(remoteThread).toBeInTheDocument();
-  await screen.getByRole("combobox", { name: "Projects", exact: true }).click();
-  await page.getByRole("button", { name: "All environments" }).click();
-  await page.getByRole("checkbox", { name: "Studio" }).click();
+  // bottega: A submenu leaves the project list in place and stays open for multiple choices.
+  const picker = screen.getByRole("combobox", { name: "Projects", exact: true });
+  await picker.click();
+  const environments = page.getByRole("button", { name: "All environments" });
+  const submenu = page.getByRole("menu", { name: "Filter environments" });
+  await environments.hover();
+  await expect.element(submenu).toBeVisible();
+  expect(submenu.element().getBoundingClientRect().left).toBeGreaterThanOrEqual(
+    environments.element().getBoundingClientRect().right,
+  );
+  await submenu.getByRole("menuitemcheckbox", { name: "Studio" }).click();
   await expect.element(screen.getByText("Thread 0").first()).toBeInTheDocument();
   await expect.element(remoteThread).not.toBeInTheDocument();
   await expect.element(draft).not.toBeInTheDocument();
-  await page.getByRole("checkbox", { name: "All environments" }).click();
+  // bottega: The partial selection can be reset without leaving the submenu.
+  const all = submenu.getByRole("menuitemcheckbox", { name: "All environments" });
+  await expect.element(all).toHaveAttribute("aria-checked", "mixed");
+  await all.click();
   await expect.element(remoteThread).toBeInTheDocument();
   await expect.element(draft).toBeInTheDocument();
+  // bottega: Escape and the arrow keys move between levels without closing the picker.
+  await userEvent.keyboard("{Escape}");
+  await expect.element(submenu).not.toBeInTheDocument();
+  await expect.element(environments).toHaveFocus();
+  await userEvent.keyboard("{ArrowRight}{ArrowDown}");
+  await expect.element(all).toHaveFocus();
+  await userEvent.keyboard("{ArrowLeft}");
+  await expect.element(environments).toHaveFocus();
+  await expect.element(submenu).not.toBeInTheDocument();
+
+  // bottega: The header icon keeps the selection accessible without a separate chip.
+  await page.getByText("web", { exact: true }).click();
+  await expect.element(remoteThread).not.toBeInTheDocument();
+  await expect
+    .element(screen.getByRole("button", { name: /Show all projects/ }))
+    .not.toBeInTheDocument();
+  await screen.getByRole("combobox", { name: "Projects: web" }).click();
+  await page.getByText("All projects", { exact: true }).click();
+  await expect.element(remoteThread).toBeInTheDocument();
+
+  // bottega: Both sides can be too narrow. Clicking back into search must keep its focus.
+  await page.viewport(390, 800);
+  await picker.click();
+  await environments.click();
+  await expect.element(submenu).toBeVisible();
+  const bounds = submenu.element().getBoundingClientRect();
+  expect(bounds.left).toBeGreaterThanOrEqual(0);
+  expect(bounds.right).toBeLessThanOrEqual(window.innerWidth);
+  const input = page.getByPlaceholder("Search projects...");
+  await input.click();
+  await expect.element(input).toHaveFocus();
+  await expect.element(submenu).not.toBeInTheDocument();
 });
 
 it("offers a way back when the environment filter hides every thread", async () => {
