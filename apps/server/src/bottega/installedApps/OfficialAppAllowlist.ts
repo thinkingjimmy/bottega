@@ -40,8 +40,8 @@ export const DEFAULT_OFFICIAL_APP_ALLOWLIST: readonly OfficialAppAllowlistEntry[
     owner: "thinkingjimmy",
     repoName: "bottega-x",
     repo: "thinkingjimmy/bottega-x",
-    // Pin to the real numeric GitHub repository ID once thinkingjimmy/bottega-x is published.
-    expectedRepoId: null,
+    // Pinned numeric GitHub repository ID for thinkingjimmy/bottega-x.
+    expectedRepoId: 1513544478,
     allowedBrowserOrigin: "https://x.com",
     allowedObservePaths: ["/home"],
     maxArchiveBytes: 5 * 1024 * 1024,

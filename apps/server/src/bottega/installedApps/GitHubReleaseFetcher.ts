@@ -231,6 +231,12 @@ export function createGitHubReleaseFetcher(
         message: "The requested official release could not be found.",
       });
     }
+    if (response.status === 403 && response.headers.get("x-ratelimit-remaining") === "0") {
+      throw new InstalledAppError({
+        code: "network_error",
+        message: "GitHub API rate limit reached for this network. Try again in a few minutes.",
+      });
+    }
     if (!response.ok) {
       throw new InstalledAppError({
         code: "network_error",
@@ -249,8 +255,9 @@ export function createGitHubReleaseFetcher(
 
   return {
     async fetchRelease(entry, requestedVersion) {
-      const effectiveExpectedRepoId =
-        entry.expectedRepoId ?? (loopbackBase ? (options.loopbackExpectedRepoId ?? null) : null);
+      const effectiveExpectedRepoId = loopbackBase
+        ? (options.loopbackExpectedRepoId ?? entry.expectedRepoId)
+        : entry.expectedRepoId;
       if (effectiveExpectedRepoId === null) {
         throw new InstalledAppError({
           code: "repo_mismatch",
