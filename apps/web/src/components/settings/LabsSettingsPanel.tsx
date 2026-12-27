@@ -148,6 +148,8 @@ function LabsSettings() {
         {!isHidden("thread-popout-windows") && threadPopoutsSupported ? (
           <ThreadPopoutWindowsRow />
         ) : null}
+        {/* bottega: Fold background updates stays hidden until Bottega decides on the feature. */}
+        {!isHidden("fold-background-updates") ? <FoldBackgroundUpdatesRow /> : null}
         {/* bottega: Desktop-only Labs toggle for View -> Use Custom Frontend. */}
         <CustomDesktopFrontendLabRow />
         {/* Clerk is only mounted when this build has Bottega Connect. */}
@@ -299,6 +301,27 @@ function ThreadPopoutWindowsRow() {
             updateSettings({ threadPopoutWindowsEnabled: Boolean(checked) })
           }
           aria-label={gt`Thread pop-out windows`}
+        />
+      }
+    />
+  );
+}
+
+function FoldBackgroundUpdatesRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  return (
+    <SettingsRow
+      {...searchableSetting("fold-background-updates")}
+      devicePreference
+      description={gt`Fold short subagent and pull request updates once a newer reply replaces them. Expand the work duration to see them again.`}
+      control={
+        <Switch
+          checked={settings.foldBackgroundUpdates}
+          onCheckedChange={(checked) => updateSettings({ foldBackgroundUpdates: Boolean(checked) })}
+          aria-label={gt`Fold background updates`}
         />
       }
     />

@@ -690,6 +690,11 @@ function ThreadDetailBody(
   const toolCallVisibility = AsyncResult.isSuccess(preferences)
     ? (preferences.value.toolCallVisibility ?? "showAll")
     : "showAll";
+  // bottega: Fold background updates stays hidden until Bottega decides on the feature.
+  const foldBackgroundUpdates =
+    !isHidden("fold-background-updates") &&
+    AsyncResult.isSuccess(preferences) &&
+    preferences.value.foldBackgroundUpdates === true;
   const openAtLastUserMessage = AsyncResult.isSuccess(preferences)
     ? preferences.value.openThreadsAtLastUserMessage === true
     : false;
@@ -1943,6 +1948,7 @@ function ThreadDetailBody(
 
   const feedProps = {
     toolCallVisibility,
+    foldBackgroundUpdates,
     windowsHost: props.serverConfig?.environment.platform.os === "windows",
     environmentId: props.environmentId,
     threadId: props.selectedThread.id,

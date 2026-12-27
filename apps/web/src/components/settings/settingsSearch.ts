@@ -701,6 +701,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     ],
     desktopOnly: true,
   },
+  {
+    id: "fold-background-updates",
+    title: msg("Fold background updates"),
+    to: "/settings/labs",
+    searchTerms: [msg("beta collapse hide subagent review pull request watch status replies chat")],
+  },
 
   {
     id: "open-threads-at-last-user-message",

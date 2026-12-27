@@ -6,6 +6,7 @@ import { linkRequestTargetName } from "../linkRequest.ts";
 import { isHiddenContextRecovery } from "@t3tools/shared/bottegaFeatures";
 import {
   selectRetainedTurnFoldAssistantIds,
+  selectSupersededTurnFoldUpdateIds,
   turnItemFoldReplyEntry,
   type TurnFoldReplyEntry,
 } from "../turnFoldReplies.ts";
@@ -18,6 +19,7 @@ import {
   isLiveSubagentTurnItem,
   countLiveSubagentTurnItems,
   createSubagentWakeMatcher,
+  isMonitorWake,
   waitingOnSubagentsLabel,
 } from "../state/subagentRuntime.ts";
 import { extractToolActivityPresentation } from "./toolPresentation.ts";
@@ -1520,10 +1522,17 @@ export function messageFoldRunId(
   entryId: string,
   presented: ReadonlyArray<{ readonly type: string; readonly runId?: RunId | null }>,
   latestRun: ThreadFeedLatestRun | null = null,
+  display: ThreadFeedFoldDisplay = DEFAULT_THREAD_FEED_DISPLAY,
 ): RunId | null {
   let runlessKey: RunId | null = null;
   const lastSteerIdByRunId = new Map<RunId, string>();
-  const { wakeTargetByRunId } = groupFeedEntriesByRun(feed, separateSubagentWakeRunIds(latestRun));
+  const foldBackgroundUpdates = foldsBackgroundUpdates(display);
+  const { wakeTargetByRunId } = groupFeedEntriesByRun(
+    // Hiding tool calls can empty a prompt's run, which then takes no wakes.
+    foldBackgroundUpdates ? feed.flatMap((entry) => shownFeedEntry(entry, display) ?? []) : feed,
+    separateSubagentWakeRunIds(latestRun),
+    foldBackgroundUpdates,
+  );
   // A wake that kept its own fold (still live, or a latest run that failed) opens that fold.
   const foldKey = (runId: RunId) =>
     presented.some((row) => row.type === "run-fold" && row.runId === runId)
@@ -1594,6 +1603,7 @@ function feedEntryToTurnFoldReplyEntries(entry: ThreadFeedEntry): TurnFoldReplyE
         kind: "assistant",
         id: entry.id,
         text: entry.message.text,
+        hasAttachments: entry.message.attachments.length > 0,
         phase: assistantItem?.phase,
         delivery: assistantItem?.delivery,
       },
@@ -1616,8 +1626,10 @@ interface FeedRunGroup {
   startBoundary: string | null;
   /** Each steer after the run has output starts a segment at this index into `entries`. */
   steerSegments: Array<{ startIndex: number; steer: ThreadFeedEntry }>;
-  /** Each subagent wake run folded into this run starts at this index into `entries`. */
+  /** Each wake run folded into this run starts at this index into `entries`. */
   wakeSegments: Array<{ startIndex: number; runId: RunId }>;
+  /** Every folded wake notice's index into `entries`; one wake run can take several. */
+  wakeNoticeIndexes: Set<number>;
 }
 
 /** Wakes that keep their own fold: the run still answering, and a latest run that did not complete. */
@@ -1629,11 +1641,12 @@ function separateSubagentWakeRunIds(latestRun: ThreadFeedLatestRun | null): Read
 
 /**
  * Groups each run's output under the run it folds with. Also returns the last prompt's runless key
- * and the settled subagent wakes that fold with the response above them.
+ * and the settled wakes that fold with the response above them.
  */
 function groupFeedEntriesByRun(
   feed: ReadonlyArray<ThreadFeedEntry>,
   separateWakeRunIds: ReadonlySet<RunId> = new Set(),
+  foldBackgroundUpdates = false,
 ): {
   groupsByRunId: Map<RunId, FeedRunGroup>;
   runlessKey: RunId | null;
@@ -1686,7 +1699,10 @@ function groupFeedEntriesByRun(
       previousKey !== ownRunId &&
       !separateWakeRunIds.has(ownRunId) &&
       entry.type === "activity-group" &&
-      wakes.matches(entry.activities[0]?.projectedItem.item, previousKey)
+      (wakes.matches(entry.activities[0]?.projectedItem.item, previousKey) ||
+        (foldBackgroundUpdates &&
+          groupsByRunId.has(previousKey) &&
+          isMonitorWake(entry.activities[0]?.projectedItem.item)))
     ) {
       wakeTargetByRunId.set(ownRunId, previousKey);
       wakeEntryIds.add(entry.id);
@@ -1714,6 +1730,7 @@ function groupFeedEntriesByRun(
         startBoundary: responseKey === runId ? pendingUserBoundary : null,
         steerSegments: [],
         wakeSegments: [],
+        wakeNoticeIndexes: new Set(),
       };
       pendingUserBoundary = null;
       groupsByRunId.set(runId, group);
@@ -1721,6 +1738,7 @@ function groupFeedEntriesByRun(
     if (resolvedRunId !== runId && group.wakeSegments.at(-1)?.runId !== resolvedRunId) {
       group.wakeSegments.push({ startIndex: group.entries.length, runId: resolvedRunId });
     }
+    if (wakeEntryIds.has(entry.id)) group.wakeNoticeIndexes.add(group.entries.length);
     group.entries.push(entry);
   }
   return { groupsByRunId, runlessKey, wakeTargetByRunId, wakeEntryIds };
@@ -1731,25 +1749,38 @@ function feedRunGroupIsStreaming(group: FeedRunGroup): boolean {
 }
 
 /**
- * Replies the shared fold rules keep visible in settled runs. Pass the feed
- * before tool visibility filtering: hidden tools still count as work.
+ * Replies the shared fold rules keep visible in settled runs, with `answerIds`
+ * that no newer update replaced. Pass the feed before tool visibility
+ * filtering: hidden tools still count as work.
  */
 function deriveFeedFoldRetainedAssistantIds(
   groupsByRunId: ReadonlyMap<RunId, FeedRunGroup>,
+  answerIds: ReadonlySet<string>,
+  foldBackgroundUpdates: boolean,
 ): ReadonlySet<string> {
-  const retained = new Set<string>();
+  const retained = new Set(answerIds);
   for (const group of groupsByRunId.values()) {
     if (feedRunGroupIsStreaming(group)) continue;
     const steerIndexes = new Set(group.steerSegments.map((segment) => segment.startIndex));
-    const wakeIndexes = new Set(group.wakeSegments.map((segment) => segment.startIndex));
+    const wakeIndexes = foldBackgroundUpdates
+      ? group.wakeNoticeIndexes
+      : new Set(group.wakeSegments.map((segment) => segment.startIndex));
     const replies: TurnFoldReplyEntry[] = [];
     for (let index = 0; index <= group.entries.length; index += 1) {
       if (steerIndexes.has(index)) replies.push({ kind: "steer" });
-      if (wakeIndexes.has(index)) replies.push({ kind: "wake" });
+      if (wakeIndexes.has(index)) {
+        replies.push({ kind: foldBackgroundUpdates ? "background-wake" : "wake" });
+      }
       const entry = group.entries[index];
       if (entry !== undefined) replies.push(...feedEntryToTurnFoldReplyEntries(entry));
     }
-    for (const id of selectRetainedTurnFoldAssistantIds(replies)) retained.add(id);
+    const superseded = foldBackgroundUpdates
+      ? selectSupersededTurnFoldUpdateIds(replies)
+      : undefined;
+    for (const id of superseded ?? []) retained.delete(id);
+    for (const id of selectRetainedTurnFoldAssistantIds(replies, undefined, superseded)) {
+      retained.add(id);
+    }
   }
   return retained;
 }
@@ -1801,10 +1832,12 @@ function deriveThreadFeedRunFolds(
   retainedAnswerIds: ReadonlySet<string>,
   foldAgents: boolean,
   cutOffRun: CutOffRun | undefined,
+  foldBackgroundUpdates: boolean,
 ): ReadonlyMap<string, ThreadFeedRunFold> {
   const { groupsByRunId, runlessKey, wakeEntryIds } = groupFeedEntriesByRun(
     feed,
     separateSubagentWakeRunIds(latestRun),
+    foldBackgroundUpdates,
   );
   const activeRunId = unsettledRunId(latestRun);
   const foldsByAnchorId = new Map<string, ThreadFeedRunFold>();
@@ -1849,7 +1882,11 @@ function deriveThreadFeedRunFolds(
           }
           return (
             !(entry.type === "message" && retainedAnswerIds.has(entry.message.id)) &&
-            (!staysOutOfFold(entry) || wakeEntryIds.has(entry.id))
+            (!staysOutOfFold(entry) ||
+              (wakeEntryIds.has(entry.id) &&
+                // A wake that ended without a reply is still the newest update.
+                (!foldBackgroundUpdates ||
+                  (terminalEntry !== null && index < effectiveTerminalEntryIndex))))
           );
         })
         .map((entry) => entry.id),
@@ -2115,6 +2152,7 @@ function presentationRestart(
     previous.activeWorkStartedAt !== activeWorkStartedAt ||
     previous.runlessWorkActive !== runlessWorkActive ||
     previous.display.toolCallVisibility !== display.toolCallVisibility ||
+    previous.display.foldBackgroundUpdates !== display.foldBackgroundUpdates ||
     previous.display.revealedMessageId !== display.revealedMessageId ||
     previous.display.windowsHost !== display.windowsHost ||
     previous.display.cutOffRun !== display.cutOffRun ||
@@ -2181,6 +2219,18 @@ function activityGroupForVisibility(
         : { ...entry, activities };
   visibleActivityGroups.set(entry, { visibility, group });
   return group;
+}
+
+/** The entry with the tool calls `display` hides taken out, or null when that leaves nothing. */
+function shownFeedEntry<Entry extends ThreadFeedEntry>(
+  entry: Entry,
+  display: ThreadFeedFoldDisplay,
+): Entry | ThreadFeedActivityGroup | null {
+  return entry.type !== "activity-group" ||
+    display.toolCallVisibility === "showAll" ||
+    (display.hasSubagents && isAgentGroup(entry))
+    ? entry
+    : activityGroupForVisibility(entry, display.toolCallVisibility);
 }
 
 const trailingActivityGroups = new WeakMap<
@@ -2373,16 +2423,29 @@ export interface ThreadFeedDisplay {
     | ReadonlyArray<{ readonly id: ThreadId; readonly environmentId: EnvironmentId }>
     | undefined;
   readonly toolCallVisibility: ToolCallVisibility;
+  /** Labs: a brief background update folds once a newer reply replaces it. */
+  readonly foldBackgroundUpdates?: boolean;
   readonly revealedMessageId: MessageId | null;
   /** Bare commands run in cmd or PowerShell, where `\` separates paths. */
   readonly windowsHost?: boolean;
   readonly cutOffRun?: CutOffRun | undefined;
 }
 
+/** What decides which fold a message lands in. */
+export type ThreadFeedFoldDisplay = Pick<
+  ThreadFeedDisplay,
+  "toolCallVisibility" | "foldBackgroundUpdates" | "hasSubagents"
+>;
+
 const DEFAULT_THREAD_FEED_DISPLAY: ThreadFeedDisplay = {
   toolCallVisibility: "showAll",
   revealedMessageId: null,
 };
+
+/** Zen has no fold to open, so it keeps the updates it always showed. */
+function foldsBackgroundUpdates(display: ThreadFeedFoldDisplay): boolean {
+  return display.foldBackgroundUpdates === true && display.toolCallVisibility !== "zen";
+}
 
 function isAgentGroup(entry: ThreadFeedEntry): entry is ThreadFeedActivityGroup {
   return (
@@ -2495,12 +2558,18 @@ export function deriveThreadFeedPresentation(
   const activeRunId = unsettledRunId(latestRun);
   const failedRunIds = failedFeedRunIds(feed, latestRun);
   const zen = toolCallVisibility === "zen";
+  const foldBackgroundUpdates = foldsBackgroundUpdates(display);
   const answering = isWorking && latestRun?.turnEnded !== true;
   const { groupsByRunId, runlessKey } = groupFeedEntriesByRun(
     start === 0 ? feed : feed.slice(start),
     separateSubagentWakeRunIds(latestRun),
+    foldBackgroundUpdates,
   );
-  const foldRetainedAssistantIds = deriveFeedFoldRetainedAssistantIds(groupsByRunId);
+  const foldRetainedAssistantIds = deriveFeedFoldRetainedAssistantIds(
+    groupsByRunId,
+    finalAnswerIds(start === 0 ? feed : feed.slice(start)),
+    foldBackgroundUpdates,
+  );
   const zenAnswerIds = zen
     ? zenAnswerMessageIds(
         feed,
@@ -2544,15 +2613,10 @@ export function deriveThreadFeedPresentation(
       if (!firstEntryByRun.has(runId)) firstEntryByRun.set(runId, index);
       lastEntryByRun.set(runId, index);
     }
+    const shown = shownFeedEntry(entry, display);
+    if (shown === null) continue;
+    entry = shown;
     if (
-      entry.type === "activity-group" &&
-      toolCallVisibility !== "showAll" &&
-      !(display.hasSubagents && isAgentGroup(entry))
-    ) {
-      const shown = activityGroupForVisibility(entry, toolCallVisibility);
-      if (shown === null) continue;
-      entry = shown;
-    } else if (
       zenAnswerIds !== null &&
       entry.type === "message" &&
       entry.message.role === "assistant" &&
@@ -2610,9 +2674,10 @@ export function deriveThreadFeedPresentation(
         latestRun,
         isWorking && runlessWorkActive,
         resolve,
-        new Set([...finalAnswerIds(sourceFeed), ...foldRetainedAssistantIds]),
+        foldRetainedAssistantIds,
         display.hasSubagents === true,
         display.cutOffRun,
+        foldBackgroundUpdates,
       );
   const collapsedEntryIds = new Set<string>();
   for (const fold of foldsByAnchorId.values()) {

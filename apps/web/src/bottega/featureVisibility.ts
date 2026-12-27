@@ -51,6 +51,7 @@ const SETTINGS_ITEMS: Readonly<Record<string, string>> = {
   "thread-group-tint": "thread-group-background-tint",
   "provider-auto-update": "provider-auto-update",
   "delete-old-tool-calls": "step-retention-labs",
+  "fold-background-updates": "fold-background-updates",
 };
 
 const PANEL_FEATURES: Readonly<Record<string, string>> = {
