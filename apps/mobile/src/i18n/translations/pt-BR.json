@@ -401,6 +401,7 @@
     " está executando uma versão mais antiga do Bottega. Abra o Bottega lá para atualizar e este telefone se conectará automaticamente."
   ],
   "0679c5c182b11ff5": ["Beta: Feedback dos agentes · ", ["label"]],
+  "068211258e6082e4": "Filtrar linhas",
   "06862a1f626f2db3": "Não foi possível enviar os arquivos para a página",
   "069368988913f8e8": ["“", ["name"], "” movido para “", ["destination"], "”"],
   "06a6837ef2355d03": "Verificando os ambientes salvos neste dispositivo.",
@@ -706,6 +707,11 @@
   "0bb229440fb631b5": "Nova tarefa",
   "0bb31efa69b62247": "Ver ambiente",
   "0bb45e49433354bd": "Essa mensagem já começou, então a edição foi descartada.",
+  "0bb5593d617eca97": [
+    "Visualizando dados salvos de ",
+    ["app"],
+    ". A navegação interativa e a gravação funcionam no Bottega Desktop."
+  ],
   "0bb9f236205a2fd7": ["Não foi possível obter a prova de vínculo do ambiente: ", ["detail"]],
   "0bbd6d5274c50a2d": ["Mostrar todos os ", ["count"], " modelos"],
   "0bc681fd24f62161": [
@@ -852,6 +858,7 @@
   "0db4c2630cd8e7d9": "Preparando pré-visualização...",
   "0dba4d3b48f689c8": "Enfileirar",
   "0dbd2fa10ee0be30": "Continuar autenticação",
+  "0dcc6475bdaee499": "Este conjunto de dados do app foi excluído ou não está mais disponível no host.",
   "0def1e03352c60d3": [
     [
       "count",
@@ -1091,6 +1098,7 @@
   "12b70ed6a6dab39e": "Notas adicionais (opcional)",
   "12be08143e973c23": "Desativado",
   "12cf096dc7f93d43": "Padrão",
+  "12cfe0face155d1a": "Excluir conjunto de dados",
   "12d14d309624aefd": "Esta pasta ainda não existe. A clonagem a cria.",
   "12e4510bcfeef6b2": "Aprovação",
   "12ebc88b678d7a97": "Ainda não é possível navegar pelas issues deste host.",
@@ -1287,6 +1295,7 @@
     " ",
     "restante"
   ],
+  "15eb25ad4fdcbb52": "Excluir linha",
   "15f3744fd066db33": "As configurações do ambiente ainda não foram carregadas.",
   "15fbf832826c8bb5": ["Mudar para ", ["mode"]],
   "1606ea78606fccb5": "Nunca",
@@ -2182,6 +2191,7 @@
     ]
   ],
   "234faf7d865dd9e7": "Não foi possível pesquisar nas mensagens das threads",
+  "2353a65b81470a78": "Dados de apps",
   "23556f5bd5185c9e": "Fazer uma captura de tela do dispositivo",
   "235598bb7191b5b8": "Buscar comandos",
   "2356c8d5dd6540f1": [
@@ -2720,6 +2730,7 @@
   "2b79cc41a1d0bc6a": "Aguarde a tarefa terminar de salvar antes de sair.",
   "2b7d3f3d55346760": "Mostrar teclado",
   "2b80316cad15eeed": "Se continuar aguardando, recarregue ou reinicie o Bottega neste dispositivo.",
+  "2b88a3884c2f3cab": "Não foi possível carregar as linhas desta tabela.",
   "2b90e6673f2ebded": "O picture-in-picture não está disponível.",
   "2b9745f9017f252d": "Mantenha pressionado para copiar o ID do trace",
   "2b98f22b6405b8f7": "Cole texto ou link…",
@@ -3292,6 +3303,7 @@
     ]
   ],
   "352b007b8041ec80": "Rótulos…",
+  "352ba854b578c244": ["Este registro será removido permanentemente de \"", ["table"], "\"."],
   "352bf8468abfcf21": ["Iniciar outro shell em ", ["folder"]],
   "35325225704f953e": "Tente novamente ou remova o anexo com falha",
   "35348754fe18ee78": [
@@ -5579,6 +5591,7 @@
   ],
   "5a86a03dc0c05673": ["Excluir pasta “", ["name"], "”?"],
   "5a9071da109c45cb": "Esse arquivo de tema não é um JSON válido.",
+  "5a9869b9ad77c106": "Nenhuma linha corresponde ao filtro.",
   "5a9a7bc4580cd672": "Ultra",
   "5ab61492f25b40ff": [
     [
@@ -5976,6 +5989,7 @@
   "62a91d7d9601d676": "Componentes de interface",
   "62bc1a4e6d8c13a7": "Substituir",
   "62c3b9089374dccf": "Há mais atividade disponível no provedor.",
+  "62c5a05148884de5": "Conjunto de dados indisponível",
   "62c7726581979402": [
     [
       "term",
@@ -7783,6 +7797,7 @@
   ],
   "7c5f3c52380bc996": "Muda para o checkout atual",
   "7c6e5a000852725b": "Este link aponta para um pull request que o Bottega não consegue ler.",
+  "7c7176721a0c4bc1": "Ainda não há linhas nesta tabela.",
   "7c77c69eb7aa0d05": "Conecte um ambiente para ver o uso.",
   "7c822139370cacc2": "Atualização sem alterações",
   "7c987398bdf3c14d": "Recursos",
@@ -7853,6 +7868,7 @@
   "7ea577074766295f": "Abrir no navegador",
   "7eaa841d81fefcf1": "Parar a gravação do navegador de pré-visualização",
   "7eb1224f0e21c438": "O login não foi concluído",
+  "7ec1bf961ca35fd6": "Carregando tabelas…",
   "7ec2677543723ded": "Expira em breve",
   "7ecbb6ac7c1ff728": "Ler uma issue",
   "7ecf17b186073619": "Assuma o controle para responder.",
@@ -8073,6 +8089,7 @@
   "82527dc19c9b951d": "Não foi possível carregar os rascunhos, então o prompt não foi adicionado.",
   "8253bf01dd74b3f5": "Ir para arquivo",
   "8256c42ae74786f2": "começar do remoto",
+  "82632dd41c405179": "Carregando linhas…",
   "826b09a7a6670d64": "Não foi possível ler um arquivo compartilhado.",
   "826ca2fdfddfd546": ["Executando ", ["hook"], "..."],
   "82731a1fab71995a": [
@@ -8432,6 +8449,7 @@
   "875071cd22e01c61": "Não foi possível colar a imagem",
   "8752362ce9807391": "Este guia foi reescrito. Volte para iniciar o novo tour.",
   "875b2caa1031dd9a": "Salvar arquivo",
+  "8760d310c78179c5": ["Ver dados salvos · ", ["_gt_1"]],
   "876f4159bfb0513b": "Ocultar teclado",
   "877199a67b8c0997": "O microfone deste dispositivo",
   "877b66695a4420cf": [
@@ -10108,6 +10126,7 @@
   "9cb69f98e629df16": "Assinatura do Claude",
   "9cbfb8fc9be6b579": ["Monitorando os pull requests ", ["references"]],
   "9cc3c721b0c8d818": "Ainda não se sabe se está vinculada",
+  "9ce00bcbb78273c0": "Excluir linha?",
   "9ce481a7fc9fd402": "Iniciar outro shell para esta thread",
   "9ce864da2f04844a": "joinha",
   "9cf0f8efc3906636": "falhou",
@@ -10589,6 +10608,7 @@
       }
     ]
   ],
+  "a29e79c9b6603496": "Não foi possível excluir a linha",
   "a2abf7c762846f68": "Imagem",
   "a2b6a9bf7a33afb7": "Alterar pasta do projeto",
   "a2b885a5c5d81ab5": [
@@ -11121,6 +11141,7 @@
   ],
   "ac60d03ec5c82a45": "Para threads ociosas com mais de 200.000 tokens.",
   "ac651a03d06afa23": "Não foi possível atualizar a chave de API",
+  "ac66193113e4d1ce": "Os registros salvos pelo app aparecerão aqui.",
   "ac6e291d0364e865": [
     "Não foi possível verificar as versões (",
     ["status"],
@@ -11375,6 +11396,7 @@
   "b0a1dc7cdfcb3222": "O suporte a anexos do servidor ainda está carregando.",
   "b0a2aea74890dbd9": "Ambiente indisponível",
   "b0ae5317e8dcfc58": [["count"], " ociosos"],
+  "b0b1a16cd6baae92": "Não foi possível excluir o conjunto de dados",
   "b0c838db2850912e": [
     [
       "count",
@@ -12040,6 +12062,7 @@
   "bbc2ccfdd524131e": ["Próxima execução em ", ["date"], " às ", ["time"]],
   "bbc3826324ee9807": "Uma mensagem da fila não pode ficar vazia.",
   "bbd1f0ff713dfe01": "Desbloquear",
+  "bbe0206d49272e4b": ["Excluir \"", ["name"], "\"?"],
   "bbf04c5214fca9bb": "Entrega",
   "bbf692be592c65d3": [
     "A ação de controle de versão '",
@@ -12819,6 +12842,7 @@
   "c762ca23f1fbabe1": "Uma vez",
   "c7679da7fa17d936": [["schedule"], " · ", ["nextRun"]],
   "c773f8ffc9995bd7": "O servidor deste ambiente ainda não permite desativar a conclusão automática por thread. Atualize o servidor para usar este recurso.",
+  "c776dd16896694b2": "Isso exclui o conjunto de dados isolado e revoga qualquer acesso somente leitura de projetos.",
   "c77dcd5536c20ccc": "O provedor recusou a alteração.",
   "c77fb2068a5a56ec": "Provedores",
   "c7931b9f43618117": "Conexão direta",
@@ -13259,6 +13283,7 @@
   "cf13d3cec58613fb": "Nenhum projeto",
   "cf20397fb465d00d": "Escolha um branch de feature",
   "cf2d0f7908e7e145": "O relay rejeitou a prova DPoP.",
+  "cf3b12fd9a57344a": "Nenhuma tabela visível ainda",
   "cf4780ee0131c9cd": "Redefinir",
   "cf48122cc0de72b7": ["Commit e push em ", ["branch"]],
   "cf516cf6181ce51f": "Não há saída visível para anexar.",
@@ -15907,6 +15932,16 @@
   "f60ebe9531017bac": "Em Configurações",
   "f610cdabdbe8c5bd": "Nenhuma conexão permitida nesta rede",
   "f6251d539d81d4bb": ["conflita com ", ["branch"]],
+  "f63155d35e1ec04b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Mostrando ", ["count"], " linha"],
+        "other": ["Mostrando ", ["count"], " linhas"]
+      }
+    ]
+  ],
   "f633934087f0e639": "Fixadas",
   "f63b3f39ee494c80": "Nenhum rótulo correspondente",
   "f643b88554b29310": "O ditado neste dispositivo exige iOS 26 ou posterior, um dispositivo compatível e um idioma compatível. O ditado do seu teclado é separado.",
@@ -16079,6 +16114,7 @@
   "f821e2d5a7b9f13b": "A conexão de voz foi encerrada. Grave novamente.",
   "f82afa7fcd46d6f0": "Não foi possível fixar a thread",
   "f83c068684fc0a79": "Uso quase esgotado",
+  "f84c9ba40f27761c": "Carregando conjunto de dados…",
   "f85063dff043ecce": ["Endereço ", ["url"], ". Mostrar os controles do navegador"],
   "f857fb59247dda45": "Mover esta conversa para outra máquina?",
   "f85f86d550f7586e": "Nome do branch do worktree",
@@ -16195,6 +16231,7 @@
   "fa8b82a342f63f95": "Atual",
   "fa8c2a354a92a66a": ["Esta thread continua em ", ["machine"]],
   "fa8fc2599c4baea4": [["program"], " recusado"],
+  "fa9368e0f4d4d87a": "Dados de app",
   "fa952de86038c853": "Deslizar até o fim · Troca",
   "fa96493137f6517a": "Não foi possível atualizar a preferência de Atividades ao Vivo do ambiente.",
   "faa445c38ffaeb3f": "Dispensar aviso de feedback",

@@ -20,6 +20,8 @@ import { m } from "../i18n/messages.ts";
 import { providerAuthReturnUrl } from "@t3tools/shared/providerAuthReturnUrl";
 // bottega: the checkout's return link is an app link too.
 import { connectPurchaseAppPath } from "@t3tools/shared/bottega/connectPurchaseReturn";
+// bottega: open the native install confirmation screen for allowlisted App packages.
+import { appInstallDeepLinkAppPath } from "@t3tools/shared/bottega/appInstallLinks";
 import { promptLinkAppPath } from "@t3tools/shared/promptLinks";
 import { readPairingAppLink } from "@t3tools/shared/remote";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -336,7 +338,9 @@ export const make = Effect.gen(function* () {
           (promptLinkAppPath(value) === null &&
             readPairingAppLink(value) === null &&
             // bottega: the buyer comes back from the checkout of Bottega Connect.
-            connectPurchaseAppPath(value) === null)
+            connectPurchaseAppPath(value) === null &&
+            // bottega: open the native install confirmation screen for allowlisted App packages.
+            appInstallDeepLinkAppPath(value) === null)
         )
           return false;
         void runPromise(webLinks.receive(value));

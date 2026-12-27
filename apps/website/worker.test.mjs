@@ -193,6 +193,35 @@ test("the checkout's return is never converted to Markdown and sends no referrer
   assert.equal(pricing.headers.get("referrer-policy"), null);
 });
 
+test("app install handoff routes are never converted to Markdown and send no referrer, in every language", async () => {
+  const html =
+    "<html><head><title>Install in Bottega</title></head><body><main><h1>Open in Bottega</h1></main></body></html>";
+  const query = "?version=1.0.0";
+  for (const prefix of ["", "/zh-CN", "/ja", "/fr", "/es"]) {
+    const url = `https://www.getbottega.app${prefix}/apps/install/x-reader/${query}`;
+    for (const accept of ["text/markdown", "text/html"]) {
+      const { env } = createAssetsStub(
+        { status: 200, headers: { "content-type": "text/html; charset=utf-8" } },
+        html,
+      );
+      const response = await worker.fetch(new Request(url, { headers: { accept } }), env);
+      assert.equal(response.status, 200, url);
+      assert.match(response.headers.get("content-type"), /^text\/html/, `${url}: stays HTML`);
+      assert.equal(await response.text(), html, `${url}: body is exported HTML`);
+      assert.equal(response.headers.get("referrer-policy"), "no-referrer", url);
+    }
+
+    const { env } = createAssetsStub();
+    const redirect = await worker.fetch(
+      new Request(`https://www.getbottega.app${prefix}/apps/install/x-reader${query}`),
+      env,
+    );
+    assert.equal(redirect.status, 301, `${prefix}: expected canonical trailing-slash redirect`);
+    assert.equal(redirect.headers.get("location"), url);
+    assert.equal(redirect.headers.get("referrer-policy"), "no-referrer");
+  }
+});
+
 test("public HTML preserves ASSETS browser revalidation while /auth/desktop/ stays private no-store", async () => {
   const pub = createAssetsStub({
     status: 200,

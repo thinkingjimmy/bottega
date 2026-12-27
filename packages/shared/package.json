@@ -50,6 +50,10 @@
       "types": "./src/bottega/connectPurchaseReturn.ts",
       "import": "./src/bottega/connectPurchaseReturn.ts"
     },
+    "./bottega/appInstallLinks": {
+      "types": "./src/bottega/appInstallLinks.ts",
+      "import": "./src/bottega/appInstallLinks.ts"
+    },
     "./bottega/connectSignIn": {
       "types": "./src/bottega/connectSignIn.ts",
       "import": "./src/bottega/connectSignIn.ts"

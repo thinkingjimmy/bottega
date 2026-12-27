@@ -37,6 +37,9 @@ export function makeSqlPolicy({
     "_bottega_attachment_ops",
     "_bottega_row_revisions",
     "_bottega_guard_watch",
+    "_bottega_db_meta",
+    "_bottega_table_visibility",
+    "_bottega_retention_policies",
   ]);
   const isRevisionTriggerAccess = (
     first: string | null,
@@ -148,7 +151,7 @@ export function makeSqlPolicy({
     return "text";
   }
 
-  async function retryBusy<A>(run: () => A): Promise<A> {
+  async function retryBusy<A>(run: () => A | Promise<A>): Promise<A> {
     const deadline = performance.now() + 5_000;
     for (;;) {
       try {
@@ -277,9 +280,11 @@ export function makeSqlPolicy({
     run: (getWrite: () => DirectWrite | undefined) => A,
     {
       readOnlyTables,
+      allowedTables,
       observeRead,
     }: {
       readOnlyTables?: ReadonlySet<string>;
+      allowedTables?: ReadonlySet<string>;
       observeRead?: (table: string | null, origin: string | null) => void;
     } = {},
   ): { value: A; tables: Set<string>; changesTableLayout: boolean; alteredTable?: string } {
@@ -314,6 +319,15 @@ export function makeSqlPolicy({
           !isRevisionTriggerAccess(first, schema, origin)
         ) {
           return deny("reserved_table", "Bottega manages that table.");
+        }
+        if (
+          allowedTables !== undefined &&
+          first !== null &&
+          !isInternal(first) &&
+          !isRevisionTriggerAccess(first, schema, origin) &&
+          !allowedTables.has(nameKey(first))
+        ) {
+          return deny("reserved_table", "Access to this table is not permitted.");
         }
         if (!isRevisionTriggerAccess(first, schema, origin)) {
           observeRead?.(first, origin);

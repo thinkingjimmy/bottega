@@ -180,6 +180,24 @@ export const START_FILE_DRAG_CHANNEL = "desktop:start-file-drag";
 
 // bottega: Resolve the desktop OAuth return page URL.
 export const RESOLVE_DESKTOP_AUTH_RETURN_URL_CHANNEL = "bottega:resolve-desktop-auth-return-url";
+// bottega: Centralized App frame network guard & isolated App Browser View channels.
+export const APP_FRAME_GUARD_REGISTER_CHANNEL = "bottega:app-frame-guard-register";
+export const APP_FRAME_GUARD_UNREGISTER_CHANNEL = "bottega:app-frame-guard-unregister";
+export const APP_BROWSER_GET_CONFIG_CHANNEL = "bottega:app-browser-get-config";
+export const APP_BROWSER_CREATE_SESSION_CHANNEL = "bottega:app-browser-create-session";
+export const APP_BROWSER_REGISTER_WEBVIEW_CHANNEL = "bottega:app-browser-register-webview";
+export const APP_BROWSER_SET_OBSERVE_STATE_CHANNEL = "bottega:app-browser-set-observe-state";
+export const APP_BROWSER_NAVIGATE_CHANNEL = "bottega:app-browser-navigate";
+export const APP_BROWSER_GO_BACK_CHANNEL = "bottega:app-browser-go-back";
+export const APP_BROWSER_GO_FORWARD_CHANNEL = "bottega:app-browser-go-forward";
+export const APP_BROWSER_RELOAD_CHANNEL = "bottega:app-browser-reload";
+export const APP_BROWSER_CLOSE_DETAIL_CHANNEL = "bottega:app-browser-close-detail";
+export const APP_BROWSER_CLOSE_SESSION_CHANNEL = "bottega:app-browser-close-session";
+export const APP_BROWSER_OPEN_SIGN_IN_WINDOW_CHANNEL = "bottega:app-browser-open-sign-in-window";
+export const DESKTOP_APP_BROWSER_OBSERVE_EVENT_CHANNEL = "bottega:app-browser-observe-event-host";
+export const DESKTOP_APP_BROWSER_NAV_STATE_CHANNEL = "bottega:app-browser-nav-state";
+export const DESKTOP_APP_BROWSER_EXTERNAL_LINK_CHANNEL = "bottega:app-browser-external-link";
+export const DESKTOP_APP_BROWSER_SIGN_IN_CLOSED_CHANNEL = "bottega:app-browser-sign-in-closed";
 export const IS_CUSTOM_FRONTEND_CHANNEL = "desktop:is-custom-frontend";
 export const RESTORE_BUNDLED_FRONTEND_CHANNEL = "desktop:restore-bundled-frontend";
 export const CHOOSE_CUSTOM_FRONTEND_CHANNEL = "desktop:choose-custom-frontend";

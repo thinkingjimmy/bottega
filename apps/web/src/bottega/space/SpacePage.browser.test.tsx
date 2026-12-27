@@ -9,6 +9,7 @@ import "~/index.css";
 
 import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
+  AppDataId,
   BOTTEGA_BASE_APP_ID,
   OpenArtifactId,
   SpaceFolderId,
@@ -170,6 +171,7 @@ vi.mock("./useSpaceCatalog", () => ({
     connected: true,
   }),
   recordBaseTableOpened: vi.fn(),
+  recordAppDataOpened: vi.fn(),
 }));
 
 vi.mock("./spaceFolderRpc", async () => {
@@ -217,6 +219,7 @@ vi.mock("../apps/appRpc", async () => {
     renameTable: cmd("renameTable"),
     trashTable: cmd("trashTable"),
     restoreTable: cmd("restoreTable"),
+    appDataDelete: cmd("appDataDelete"),
     pinApp: cmd("pinApp"),
     createOpenArtifact: cmd("createOpenArtifact"),
     updateOpenArtifact: cmd("updateOpenArtifact"),
@@ -2039,4 +2042,64 @@ it("updates untouched Design System selection live when folder defaults arrive a
     />,
   );
   await expect.element(moveDialog.getByRole("button", { name: "Move here" })).toBeDisabled();
+});
+
+it("opens isolated projectless appData datasets from Space and deletes the whole dataset via appDataDelete", async () => {
+  mocks.navigate.mockReset();
+  mocks.runAppCommand.mockReset();
+  mocks.runAppCommand.mockResolvedValue({ deleted: true, dataId: "data-reader-1" });
+
+  const appDataItem: SpaceItem = {
+    kind: "appData",
+    id: "appData:env-1:data-reader-1",
+    environmentId: envId,
+    dataId: AppDataId.make("data-reader-1"),
+    appId: "reader-app",
+    title: "Reading Archive",
+    description: "Isolated browsing history",
+    projectId: null,
+    projectName: null,
+    projectKey: "personal",
+    pinned: false,
+    createdAt: "2026-12-20T10:00:00.000Z",
+    updatedAt: "2026-12-27T08:00:00.000Z",
+    openedAt: null,
+    timeZone: "UTC",
+    sizeBytes: 16_384,
+    quotaBytes: 268_435_456,
+    dataVersion: 2,
+    retentionPolicy: null,
+    tables: [
+      { name: "history", description: "Main", hidden: false, rowCount: 4 },
+      { name: "state", description: "Hidden", hidden: true, rowCount: 1 },
+    ],
+    visibleTables: [{ name: "history", description: "Main", hidden: false, rowCount: 4 }],
+    totalVisibleRows: 4,
+    authorizedProjectCount: 1,
+  };
+
+  await using screen = await render(<SpaceHarness items={[appDataItem]} />);
+  await expect.element(screen.getByText("Reading Archive")).toBeVisible();
+  await expect.element(screen.getByText(/App data · 4 rows/)).toBeVisible();
+
+  await userEvent.click(screen.getByText("Reading Archive"));
+  expect(mocks.navigate).toHaveBeenCalledWith(
+    expect.objectContaining({
+      to: "/apps/space/data/$dataId",
+      params: { dataId: "data-reader-1" },
+    }),
+  );
+
+  await userEvent.click(screen.getByRole("button", { name: "More options for Reading Archive" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Delete dataset…" }));
+  const confirmDialog = page.getByRole("alertdialog");
+  await expect.element(confirmDialog.getByText(/Delete "Reading Archive"\?/)).toBeVisible();
+  await userEvent.click(confirmDialog.getByRole("button", { name: "Delete dataset" }));
+  await vi.waitFor(() => {
+    expect(mocks.runAppCommand).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ id: "appDataDelete" }),
+      { environmentId: envId, input: { dataId: "data-reader-1" } },
+    );
+  });
 });

@@ -15,9 +15,15 @@ import type * as NodeTimersPromises from "node:timers/promises";
 import type * as NodeURL from "node:url";
 import * as NodeModule from "node:module";
 import type {
+  ProjectDbApplyRetentionOptions,
   ProjectDbErrorCode,
+  ProjectDbMetadataResult,
   ProjectDbMigrationMetadata,
+  ProjectDbPreviewRetentionResult,
   ProjectDbQueryResult,
+  ProjectDbRetentionPolicy,
+  ProjectDbTableVisibilityOptions,
+  ProjectDbTableVisibilityResult,
   ProjectDbTablesResult,
 } from "@t3tools/contracts/bottega";
 import {
@@ -29,6 +35,8 @@ import {
   type QueryInput,
   type RestoreTableInput,
   type RestoreTableResult,
+  type TransactionInput,
+  type TransactionResult,
   type TrashTableInput,
   type TrashTableResult,
   type UpdateAttachmentsInput,
@@ -41,6 +49,11 @@ import {
   type VerifyAttachmentTargetResult,
 } from "./Connection.ts";
 import { makeMigrator, type CommittedMigration, type MigrationInput } from "./Migrator.ts";
+import {
+  makeRetentionEngine,
+  type ApplyRetentionWorkerResult,
+  type EnforceRetentionWorkerResult,
+} from "./RetentionEngine.ts";
 import { makeSqlPolicy, nameKey } from "./SqlPolicy.ts";
 
 export interface Failures {
@@ -65,7 +78,14 @@ export interface Files {
 
 export interface Operations {
   readonly open: {
-    readonly input: string | { readonly directory: string; readonly empty: boolean };
+    readonly input:
+      | string
+      | {
+          readonly directory: string;
+          readonly empty?: boolean | undefined;
+          readonly timeZone?: string | undefined;
+          readonly maxBytes?: number | undefined;
+        };
     readonly output: ReadonlyArray<string>;
   };
   readonly check: { readonly input: null; readonly output: null };
@@ -78,6 +98,30 @@ export interface Operations {
     readonly output: ProjectDbQueryResult;
   };
   readonly exec: { readonly input: ExecInput; readonly output: ExecResult };
+  readonly transaction: { readonly input: TransactionInput; readonly output: TransactionResult };
+  readonly setTableVisibility: {
+    readonly input: ProjectDbTableVisibilityOptions;
+    readonly output: ProjectDbTableVisibilityResult;
+  };
+  readonly getMetadata: { readonly input: null; readonly output: ProjectDbMetadataResult };
+  readonly previewRetentionPolicy: {
+    readonly input: {
+      readonly policy: ProjectDbRetentionPolicy;
+      readonly nowMs?: number | undefined;
+    };
+    readonly output: ProjectDbPreviewRetentionResult;
+  };
+  readonly applyRetentionPolicy: {
+    readonly input: {
+      readonly options: ProjectDbApplyRetentionOptions;
+      readonly nowMs?: number | undefined;
+    };
+    readonly output: ApplyRetentionWorkerResult;
+  };
+  readonly enforceDueRetention: {
+    readonly input: { readonly nowMs?: number | undefined };
+    readonly output: EnforceRetentionWorkerResult;
+  };
   readonly updateRow: { readonly input: UpdateRowInput; readonly output: UpdateRowResult };
   readonly updateAttachments: {
     readonly input: UpdateAttachmentsInput;
@@ -143,6 +187,7 @@ export type FromWorker =
 interface Parts {
   readonly nameKey: typeof nameKey;
   readonly makeSqlPolicy: typeof makeSqlPolicy;
+  readonly makeRetentionEngine: typeof makeRetentionEngine;
   readonly makeConnection: typeof makeConnection;
   readonly makeMigrator: typeof makeMigrator;
 }
@@ -236,6 +281,10 @@ function serve(require: NodeJS.Require, parts: Parts): void {
     failures,
     cancellation,
   });
+  const retention = parts.makeRetentionEngine({
+    policy,
+    failures,
+  });
   const {
     open,
     queryReadOnly,
@@ -247,6 +296,7 @@ function serve(require: NodeJS.Require, parts: Parts): void {
     sqlite,
     pathToFileURL: url.pathToFileURL,
     policy,
+    retention,
     files,
     failures,
     newConnectionId: crypto.randomUUID,
@@ -281,7 +331,13 @@ function serve(require: NodeJS.Require, parts: Parts): void {
     if (request.op === "open") {
       const input = request.input;
       const opened =
-        typeof input === "string" ? await open(input) : await open(input.directory, input);
+        typeof input === "string"
+          ? await open(input)
+          : await open(
+              input.directory,
+              typeof input.empty === "boolean" ? { empty: input.empty } : undefined,
+              { timeZone: input.timeZone, maxBytes: input.maxBytes },
+            );
       let recoveredTables: ReadonlyArray<string> = [];
       try {
         if (!opened.check) recoveredTables = await migrator.recover(opened);
@@ -304,6 +360,18 @@ function serve(require: NodeJS.Require, parts: Parts): void {
         return active.query(request.input);
       case "exec":
         return active.exec(request.input);
+      case "transaction":
+        return active.transaction(request.input);
+      case "setTableVisibility":
+        return active.setTableVisibility(request.input);
+      case "getMetadata":
+        return active.getMetadata();
+      case "previewRetentionPolicy":
+        return active.previewRetentionPolicy(request.input);
+      case "applyRetentionPolicy":
+        return active.applyRetentionPolicy(request.input);
+      case "enforceDueRetention":
+        return active.enforceDueRetention(request.input.nowMs);
       case "updateRow":
         return active.updateRow(request.input);
       case "updateAttachments":
@@ -387,6 +455,7 @@ export function runConnectionWorker(): void {
   serve(NodeModule.createRequire(import.meta.url), {
     nameKey,
     makeSqlPolicy,
+    makeRetentionEngine,
     makeConnection,
     makeMigrator,
   });
@@ -396,6 +465,7 @@ export const workerSource = `"use strict";
 (${serve.toString()})(require, {
   nameKey: ${nameKey.toString()},
   makeSqlPolicy: ${makeSqlPolicy.toString()},
+  makeRetentionEngine: ${makeRetentionEngine.toString()},
   makeConnection: ${makeConnection.toString()},
   makeMigrator: ${makeMigrator.toString()},
 });`;

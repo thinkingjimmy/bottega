@@ -23,6 +23,9 @@ import Migration0011 from "./011_PeerRecovery.ts";
 import Migration0012 from "./012_RevokedPeerLinks.ts";
 import Migration0013 from "./013_SignOutDelegation.ts";
 import Migration0014 from "./014_InlineQuestions.ts";
+import Migration0015 from "./015_AppData.ts";
+import Migration0016 from "./016_InstalledApps.ts";
+import Migration0017 from "./017_AppDataSchemaFloor.ts";
 import { hasLateUpstreamMigrations, runLateUpstreamMigrations } from "./lateUpstreamMigrations.ts";
 
 // Upstream numbers its migrations in `effect_sql_migrations`, and its migrator runs only the ids
@@ -45,6 +48,9 @@ const entries = [
   [12, "RevokedPeerLinks", Migration0012],
   [13, "SignOutDelegation", Migration0013],
   [14, "InlineQuestions", Migration0014],
+  [15, "AppData", Migration0015],
+  [16, "InstalledApps", Migration0016],
+  [17, "AppDataSchemaFloor", Migration0017],
 ] as const;
 
 export const bottegaMigrationManifest = entries.map(([id, name]) => [id, name] as const);

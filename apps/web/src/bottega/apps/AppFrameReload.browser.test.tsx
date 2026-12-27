@@ -81,3 +81,63 @@ it("reconnects the App and shows the same hash route after a full document reloa
     navigation: "reload",
   });
 });
+
+it("fails closed without setting iframe src when Desktop network guard registration returns false or bridge is missing (F10)", async () => {
+  const registerRestrictedFrame = vi.fn(async () => false);
+  const unregisterRestrictedFrame = vi.fn(async () => {});
+  const previousBridge = window.desktopBridge;
+  Object.defineProperty(window, "desktopBridge", {
+    configurable: true,
+    value: {
+      ...previousBridge,
+      appBrowser: {
+        registerRestrictedFrame,
+        unregisterRestrictedFrame,
+      },
+    },
+  });
+  using _restore = {
+    [Symbol.dispose]: () => {
+      Object.defineProperty(window, "desktopBridge", {
+        configurable: true,
+        value: previousBridge,
+      });
+      vi.restoreAllMocks();
+    },
+  };
+
+  const strictApp = {
+    ...appDetailFixture({ appId: "x-reader" }),
+    entryUrl: "/api/installed-apps/inst_xreader001/snap_12345678/~grant.sig/index.html",
+    fileUrlPrefix: "/api/installed-apps/inst_xreader001/snap_12345678/~grant.sig/",
+    accessExpiresAt: 4_102_444_800_000,
+    manifest: {
+      ...appDetailFixture({ appId: "x-reader" }).manifest,
+      browser: {
+        origin: "https://x.com",
+        startPath: "/home",
+        observe: {
+          paths: ["/home"],
+          scope: "main",
+          items: ["article"],
+          allowedLinks: ["/{handle}/status/{digits}"],
+        },
+      },
+    },
+  };
+
+  await using screen = await render(
+    <AppFrame
+      app={strictApp}
+      environmentId={EnvironmentId.make("environment-1")}
+      surface="page"
+      reloadKey="strict-fail-closed"
+      renewAccess={async () => strictApp}
+    />,
+  );
+
+  await expect.element(screen.getByText("Could not open this app.")).toBeVisible();
+  expect(registerRestrictedFrame).toHaveBeenCalledTimes(1);
+  const iframe = screen.container.querySelector("iframe") as HTMLIFrameElement | null;
+  expect(iframe?.getAttribute("src")).toBeNull();
+});

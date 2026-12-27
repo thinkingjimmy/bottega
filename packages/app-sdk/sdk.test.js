@@ -192,7 +192,13 @@ it("initializes a session and round-trips database, UI, AI, and agent requests",
     },
   });
   const { sdk } = host;
-  expect(await sdk.init()).toEqual({ route: "", canWrite: false, theme: "dark", locale: "en" });
+  expect(await sdk.init()).toEqual({
+    route: "",
+    canWrite: false,
+    theme: "dark",
+    locale: "en",
+    browser: { view: "unsupported", observe: "unsupported", decorate: "unsupported" },
+  });
   expect(host.handshake).toMatchObject({
     targetOrigin: origin,
     message: {
@@ -318,6 +324,7 @@ it("delivers changes only to current subscribers and updates the context", async
     locale: "zh-CN",
     canWrite: true,
     theme: "light",
+    browser: { view: "unsupported", observe: "unsupported", decorate: "unsupported" },
   });
   expect(host.document.documentElement.dataset.theme).toBe("light");
 
@@ -454,7 +461,13 @@ it.each([false, true])(
     expect(sdk.ui.openProjectFile).toBeUndefined();
     expect(sdk.ui.searchProjectFiles).toBeUndefined();
     const initial = await sdk.init();
-    expect(initial).toEqual({ route: "", canWrite: false, theme: "dark", locale: "en" });
+    expect(initial).toEqual({
+      route: "",
+      canWrite: false,
+      theme: "dark",
+      locale: "en",
+      browser: { view: "unsupported", observe: "unsupported", decorate: "unsupported" },
+    });
     await sdk.ui.setHeader({ title: "Expenses", subtitle: "2 rows", narrow: true });
     expect(host.calls.at(-1)).toMatchObject({
       method: "ui.setHeader",
@@ -604,3 +617,186 @@ it.each([false, true])(
     expect(capabilityUpdates).toHaveLength(2);
   },
 );
+
+it("exposes browser capabilities, observation subscriptions, state updates, and detail lifecycle", async () => {
+  const state = {
+    viewOpen: true,
+    detailOpen: false,
+    panelOpen: false,
+    canGoBack: false,
+    canGoForward: false,
+    status: "active",
+    capabilities: { view: "granted", observe: "granted", decorate: "unsupported" },
+  };
+  using host = setup({
+    results: {
+      "browser.open": () => state,
+      "browser.getState": () => state,
+      "browser.observe.start": () => state,
+      "browser.observe.stop": () => ({}),
+      "browser.openDetail": () => ({}),
+      "browser.closeDetail": () => ({}),
+      "browser.close": () => ({}),
+    },
+  });
+  const { sdk } = host;
+  const ctx = await sdk.init();
+  expect(ctx.browser).toEqual({
+    view: "unsupported",
+    observe: "unsupported",
+    decorate: "unsupported",
+  });
+
+  const permUpdates = [];
+  sdk.on("browserpermissionschange", (next) => permUpdates.push(next));
+  host.event("browser.permissions", state.capabilities);
+  await host.flushEvents();
+  expect(sdk.context.browser).toEqual(state.capabilities);
+  expect(permUpdates).toEqual([state.capabilities]);
+
+  expect(await sdk.browser.open()).toEqual(state);
+
+  const states = [];
+  const stopState = sdk.browser.onStateChange((next) => states.push(next));
+  host.event("browser.state", { ...state, panelOpen: true, status: "paused" });
+  await host.flushEvents();
+  expect(states.at(-1)).toMatchObject({ panelOpen: true, status: "paused" });
+  stopState();
+
+  const observed = [];
+  const stopObserve = sdk.browser.observe((event) => observed.push(event));
+  await sdk.browser.openDetail("/alice/item/1");
+  host.event("browser.observe", {
+    kind: "enter",
+    generation: 2,
+    seq: 1,
+    itemKey: "g2-c1",
+    visibleHeight: 150,
+    itemHeight: 200,
+    viewportHeight: 800,
+    bodyTruncated: false,
+    structuralTruncated: false,
+    snapshot: { tag: "article", path: "/alice/item/1" },
+  });
+  await host.flushEvents();
+  expect(observed).toHaveLength(1);
+  expect(observed[0]).toMatchObject({ kind: "enter", itemKey: "g2-c1" });
+  stopObserve();
+
+  await sdk.browser.closeDetail();
+  await sdk.browser.close();
+  expect(host.calls.map(({ method }) => method)).toContain("browser.observe.start");
+  expect(host.calls.map(({ method }) => method)).toContain("browser.observe.stop");
+  expect(host.calls.map(({ method }) => method)).toContain("browser.openDetail");
+  expect(host.calls.map(({ method }) => method)).toContain("browser.closeDetail");
+  expect(host.calls.map(({ method }) => method)).toContain("browser.close");
+});
+
+it("round-trips transaction, table visibility, metadata, and retention policy db primitives", async () => {
+  const txResult = {
+    committed: true,
+    stoppedAtStep: null,
+    results: [{ changes: 1, lastInsertRowid: 7 }],
+    dataVersion: 4,
+  };
+  const metadataResult = {
+    dataVersion: 4,
+    timeZone: "Asia/Shanghai",
+    sizeBytes: 16384,
+    quotaBytes: 268435456,
+    retentionPolicy: null,
+  };
+  const previewResult = {
+    dataVersion: 4,
+    dayKey: "2026-12-27",
+    timeZone: "Asia/Shanghai",
+    cutoffUtc: "2026-11-28T16:00:00.000Z",
+    rowsToDelete: 3,
+    eventRowsToDelete: 5,
+    remainingRows: 12,
+    effectiveKeepDays: 30,
+    effectiveMaxRows: 1000,
+  };
+  const applyResult = {
+    status: "applied",
+    dataVersion: 5,
+    dayKey: "2026-12-27",
+    deletedRows: 3,
+    deletedEventRows: 5,
+    policy: {
+      table: "items",
+      timestampColumn: "seen_at",
+      keepDays: 30,
+      maxRows: 1000,
+    },
+  };
+  using host = setup({
+    results: {
+      "db.transaction": () => txResult,
+      "db.setTableVisibility": () => ({ table: "helper", hidden: true, dataVersion: 4 }),
+      "db.getMetadata": () => metadataResult,
+      "db.previewRetentionPolicy": () => previewResult,
+      "db.applyRetentionPolicy": () => applyResult,
+    },
+  });
+  const { sdk } = host;
+  await sdk.init();
+  expect(
+    await sdk.db.transaction(
+      [
+        {
+          sql: "INSERT INTO items(title) VALUES (?)",
+          params: ["hello"],
+          onZeroChanges: "stop",
+        },
+      ],
+      { readOnly: false },
+    ),
+  ).toEqual(txResult);
+  expect(await sdk.db.setTableVisibility("helper", true)).toEqual({
+    table: "helper",
+    hidden: true,
+    dataVersion: 4,
+  });
+  expect(await sdk.db.getMetadata()).toEqual(metadataResult);
+  const policy = {
+    table: "items",
+    timestampColumn: "seen_at",
+    keepDays: 30,
+    maxRows: 1000,
+  };
+  expect(await sdk.db.previewRetentionPolicy(policy)).toEqual(previewResult);
+  expect(
+    await sdk.db.applyRetentionPolicy({
+      policy,
+      expectedDataVersion: 4,
+      expectedDayKey: "2026-12-27",
+    }),
+  ).toEqual(applyResult);
+  expect(host.calls.map(({ method, params }) => [method, params])).toEqual([
+    [
+      "db.transaction",
+      {
+        steps: [
+          {
+            sql: "INSERT INTO items(title) VALUES (?)",
+            params: ["hello"],
+            onZeroChanges: "stop",
+          },
+        ],
+        readOnly: false,
+      },
+    ],
+    ["db.setTableVisibility", { table: "helper", hidden: true }],
+    ["db.getMetadata", {}],
+    ["db.previewRetentionPolicy", { policy }],
+    [
+      "db.applyRetentionPolicy",
+      {
+        policy,
+        expectedDataVersion: 4,
+        expectedDayKey: "2026-12-27",
+      },
+    ],
+  ]);
+});

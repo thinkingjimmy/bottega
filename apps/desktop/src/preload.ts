@@ -8,6 +8,8 @@ import type {
   DesktopPreviewTabState,
   DesktopSnapShotEvent,
 } from "@t3tools/contracts/ipc";
+// bottega: Isolated App Browser View preload bridge factory.
+import { createAppBrowserPreloadBridge } from "./bottega/appBrowser/createAppBrowserPreloadBridge.ts";
 // bottega: Route desktop OAuth callbacks through the branded return page.
 import { exposeBottegaClerkBridge } from "./bottega/clerkPreloadBridge.ts";
 import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
@@ -671,4 +673,6 @@ contextBridge.exposeInMainWorld("desktopBridge", {
         ipcRenderer.removeListener(IpcChannels.PREVIEW_FIND_RESULT_CHANNEL, wrappedListener);
     },
   },
+  // bottega: Isolated App Browser View, sanitized snapshot observer, and centralized frame network guard.
+  appBrowser: createAppBrowserPreloadBridge(ipcRenderer),
 } satisfies DesktopBridge);

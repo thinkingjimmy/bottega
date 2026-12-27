@@ -45,6 +45,8 @@ import {
   WINDOW_HIDDEN_STATE_CHANNEL,
 } from "../ipc/channels.ts";
 import {
+  // bottega: Identify App-owned Browser View webviews so PreviewManager never captures them.
+  APP_BROWSER_WEBVIEW_NAME_PREFIX,
   PASSKEY_BRIDGE_ARGUMENT,
   PRIMARY_PASTE_DISABLED_ARGUMENT,
 } from "../preview/GuestProtocol.ts";
@@ -753,6 +755,8 @@ export const make = Effect.gen(function* () {
     window.webContents.on("dom-ready", () => {
       void trackHostComposition(window.webContents).catch(() => {});
     });
+    // bottega: Skip PreviewManager.prepareWebview for App-owned Browser View webviews.
+    let pendingAppBrowserAttach = false;
     window.webContents.on("will-attach-webview", (event, webPreferences, params) => {
       if (
         typeof params.partition !== "string" ||
@@ -761,6 +765,8 @@ export const make = Effect.gen(function* () {
         event.preventDefault();
         return;
       }
+      pendingAppBrowserAttach =
+        typeof params.name === "string" && params.name.startsWith(APP_BROWSER_WEBVIEW_NAME_PREFIX);
       // The guest always runs the app's own preload, whatever the element asked for.
       webPreferences.preload = environment.previewPickPreloadPath;
       webPreferences.sandbox = true;
@@ -912,6 +918,11 @@ export const make = Effect.gen(function* () {
     guardAppFrameNavigation(window.webContents);
     window.webContents.on("did-attach-webview", (_event, contents) => {
       installContextMenu(window, contents, true);
+      // bottega: Keep App Browser webviews isolated from PreviewManager tabs and CDP control sessions.
+      if (pendingAppBrowserAttach) {
+        pendingAppBrowserAttach = false;
+        return;
+      }
       void runPromise(previewManager.prepareWebview(contents));
     });
 

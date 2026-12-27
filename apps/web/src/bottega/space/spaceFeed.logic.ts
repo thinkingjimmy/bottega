@@ -7,7 +7,14 @@
 
 import type { SpaceProject } from "./spaceProjectCatalog";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { AppSummary, OpenArtifactId, OpenArtifactTypeId } from "@t3tools/contracts/bottega";
+import type {
+  AppDataId,
+  AppDataTableSummary,
+  AppSummary,
+  OpenArtifactId,
+  OpenArtifactTypeId,
+  ProjectDbRetentionPolicy,
+} from "@t3tools/contracts/bottega";
 
 export type SpaceSortId = "opened" | "updated" | "created" | "name";
 export type SpaceTypeFilter = "all" | "base" | OpenArtifactTypeId;
@@ -50,6 +57,32 @@ export type SpaceItem =
       readonly updatedAt: string;
       readonly openedAt: string | null;
       readonly thumbnailUrl: string | null;
+    }
+  | {
+      readonly kind: "appData";
+      readonly id: string;
+      readonly environmentId: EnvironmentId;
+      readonly environmentLabel?: string | undefined;
+      readonly dataId: AppDataId;
+      readonly appId: string;
+      readonly title: string;
+      readonly description: string;
+      readonly projectId: null;
+      readonly projectName: null;
+      readonly projectKey: string;
+      readonly pinned: false;
+      readonly createdAt: string;
+      readonly updatedAt: string;
+      readonly openedAt: string | null;
+      readonly timeZone: string;
+      readonly sizeBytes: number;
+      readonly quotaBytes: number;
+      readonly dataVersion: number;
+      readonly retentionPolicy: ProjectDbRetentionPolicy | null;
+      readonly tables: ReadonlyArray<AppDataTableSummary>;
+      readonly visibleTables: ReadonlyArray<AppDataTableSummary>;
+      readonly totalVisibleRows: number;
+      readonly authorizedProjectCount: number;
     };
 
 export type SpaceOpenTarget =
@@ -60,7 +93,8 @@ export type SpaceOpenTarget =
   | Pick<
       Extract<SpaceItem, { kind: "artifact" }>,
       "kind" | "environmentId" | "artifactId" | "title" | "type" | "pinned"
-    >;
+    >
+  | Pick<Extract<SpaceItem, { kind: "appData" }>, "kind" | "environmentId" | "dataId" | "title">;
 
 export interface SpaceFilterState {
   readonly query: string;
@@ -137,7 +171,7 @@ export function filterAndSortSpaceItems(
   const filtered = items.filter((item) => {
     if (filters.projectKey !== "all" && item.projectKey !== filters.projectKey) return false;
     if (filters.type !== "all") {
-      const itemType = item.kind === "base" ? "base" : item.type;
+      const itemType = item.kind === "base" || item.kind === "appData" ? "base" : item.type;
       if (itemType !== filters.type) return false;
     }
     if (filters.pinnedOnly && !item.pinned) return false;
@@ -146,7 +180,11 @@ export function filterAndSortSpaceItems(
       const haystack = [
         item.title,
         item.projectName ?? "",
-        item.kind === "base" ? item.description : item.type,
+        item.kind === "base"
+          ? item.description
+          : item.kind === "appData"
+            ? `${item.description} ${item.visibleTables.map((t) => t.name).join(" ")}`
+            : item.type,
       ]
         .join(" ")
         .toLowerCase();

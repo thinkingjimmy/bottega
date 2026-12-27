@@ -93,6 +93,9 @@ import * as DesktopBrowserHost from "./preview/DesktopBrowserHost.ts";
 import * as LoopbackTunnel from "./preview/LoopbackTunnel.ts";
 // bottega: Fast in-process macOS socket owner lookup for preview tunnel SOCKS connections.
 import * as MacLoopbackSocketOwner from "./bottega/macSocketOwner.ts";
+// bottega: Isolated App Browser View manager and centralized App frame network guard.
+import * as AppBrowserManager from "./bottega/appBrowser/AppBrowserManager.ts";
+import * as AppFrameNetworkGuard from "./bottega/appBrowser/AppFrameNetworkGuard.ts";
 import * as PreviewManager from "./preview/Manager.ts";
 import * as PreviewPasskeys from "./preview/Passkeys.ts";
 import * as DesktopTray from "./window/DesktopTray.ts";
@@ -197,6 +200,9 @@ const layerDesktopPreview = PreviewManager.layer.pipe(
   Layer.provideMerge(BrowserImport.layer.pipe(Layer.provide(LinuxBrowserSecret.layer))),
   Layer.provideMerge(BrowserSession.layer),
   Layer.provideMerge(PreviewPasskeys.layer),
+  // bottega: Provide centralized App frame network guard and App Browser View session manager.
+  Layer.provideMerge(AppFrameNetworkGuard.layer),
+  Layer.provideMerge(AppBrowserManager.layer),
   Layer.provideMerge(layerDesktopFoundation),
 );
 

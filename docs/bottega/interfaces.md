@@ -143,19 +143,20 @@ T3 已经实现了这三种情况（`<repo>/apps/server/src/project/ManagedProje
 }
 ```
 
-| 字段                   | 必填 | 规则                                                                                               |
-| ---------------------- | ---- | -------------------------------------------------------------------------------------------------- |
-| `version`              | 是   | 固定为 `1`                                                                                         |
-| `id`                   | 是   | 与所在目录名相同                                                                                   |
-| `name`                 | 是   | 1 到 40 个字符                                                                                     |
-| `description`          | 是   | 一句话，最多 200 个字符                                                                            |
-| `icon`                 | 否   | 图标库 lucide 的图标名。默认 `app-window`                                                          |
-| `entry`                | 是   | 相对路径，必须在 App 目录内                                                                        |
-| `tables`               | 是   | App 使用的表名。可以为空数组。用于提示和 Base 的归类，不用于权限                                   |
-| `agent.permissionMode` | 否   | `supervised`（默认）或 `auto-accept-edits`。不允许 `full-access`                                   |
-| `ai.functions`         | 否   | App 可以调用的 AI 函数，最多 20 个。见第 11.1 节                                                   |
-| `sdk`                  | 是   | SDK 的主版本号                                                                                     |
-| `network`              | 否   | 允许页面请求的外部 origin 的数组。只有内置 App 可以使用。Agent 生成的 App 带有这个字段时，校验失败 |
+| 字段                   | 必填 | 规则                                                                                                                                                                                                                                                                                                                                                                                           |
+| ---------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`              | 是   | 固定为 `1`                                                                                                                                                                                                                                                                                                                                                                                     |
+| `id`                   | 是   | 与所在目录名相同                                                                                                                                                                                                                                                                                                                                                                               |
+| `name`                 | 是   | 1 到 40 个字符                                                                                                                                                                                                                                                                                                                                                                                 |
+| `description`          | 是   | 一句话，最多 200 个字符                                                                                                                                                                                                                                                                                                                                                                        |
+| `icon`                 | 否   | 图标库 lucide 的图标名。默认 `app-window`                                                                                                                                                                                                                                                                                                                                                      |
+| `entry`                | 是   | 相对路径，必须在 App 目录内                                                                                                                                                                                                                                                                                                                                                                    |
+| `tables`               | 是   | App 使用的表名。可以为空数组。用于提示和 Base 的归类，不用于权限                                                                                                                                                                                                                                                                                                                               |
+| `agent.permissionMode` | 否   | `supervised`（默认）或 `auto-accept-edits`。不允许 `full-access`                                                                                                                                                                                                                                                                                                                               |
+| `ai.functions`         | 否   | App 可以调用的 AI 函数，最多 20 个。见第 11.1 节                                                                                                                                                                                                                                                                                                                                               |
+| `sdk`                  | 是   | SDK 的主版本号                                                                                                                                                                                                                                                                                                                                                                                 |
+| `network`              | 否   | 允许页面请求的外部 origin 的数组。只有内置 App 可以使用。Agent 生成的 App 带有这个字段时，校验失败                                                                                                                                                                                                                                                                                             |
+| `browser`              | 否   | App 浏览器视图与受限卡片快照观察声明：`origin`（精确 HTTPS 源）、`startPath`、可选 `detailPaths`、`panelTitle` 及 `observe`（`paths`、`scope`、`items`、`exclude`、`allowedLinks`、`nodeMarkers`、`maxSnapshotBytes` ≤ 32768）。声明 `browser.observe` 的 App 强制启用无外链脚本的严格 CSP（移除 `esm.sh` 与 `cdn.jsdelivr.net`）及桌面端集中 `webRequest` 与前缀级 `will-frame-navigate` 守卫 |
 
 内置 App 的 `id` 以 `bottega.` 开头，例如 `bottega.base`。这个前缀对 agent 生成的 App 是保留的。
 
@@ -337,6 +338,20 @@ type ProjectDbChanged = {
 
 服务端先按项目和订阅表过滤通知。客户端暂时跟不上时，同一来源的待发送通知合并受影响的表和结构变更标记。外部工具（例如 `sqlite3`）直接修改文件时，客户端在下一次查询时看到新数据。
 
+### 4.6 独立 App 数据集（`appData`）与通用数据原语
+
+可安装 App 可以使用不依附于任何项目的独立 SQLite 数据容器，由 `AppDataService` 托管：
+
+- **物理隔离与永久墓碑**：每个数据集拥有稳定 `dataId`，目录为 `<stateDir>/app-data/<dataId>/`（结构与 `<project>/.bottega/` 相同，含 `data.db`、`migrations/`、`backups/`、`files/`）。主机状态库通过迁移 `015_AppData.ts`（与 `017_AppDataSchemaFloor.ts`）维护 `bottega_app_data`（`status IN ('active', 'deleted')`）与 `bottega_app_data_grants`。整库删除（`appData.delete`）会关闭子进程、原子撤销所有项目只读授权、删除目录并永久保留 `deleted` 墓碑，防止原 `dataId` 被重建或劫持；Space 中删除整个数据集调用 `appData.delete`，与普通 Base 表的单表回收站（`trashTable`）分离。
+- **保留元数据表**：数据库额外维护 `_bottega_db_meta`（`data_version`、`time_zone`）、`_bottega_table_visibility`（数据库持久化 `hidden` 标记，卸载 App 后仍生效）与 `_bottega_retention_policies`（通用保留策略）。这三张表对外部查询不可读（`reserved_table`），且 `hidden = 1` 的辅助表不出现在 Base 索引与 Space 视图中。
+- **五项通用数据原语**（`projectDb.*` 与 `appData.*` 共用，不含任何站点专属逻辑）：
+  1. `db.transaction(steps, options?)`：在单个 `BEGIN IMMEDIATE ... COMMIT` 中顺序执行最多 64 步语句，支持 `readOnly` 与 `onZeroChanges: "continue" | "stop" | "rollback"`，并与 `DEFERRABLE INITIALLY DEFERRED` 外键兼容。
+  2. 单调 `dataVersion`：每次已提交写入（含 `exec`、`transaction`、`updateRow`、`updateAttachments`、`migrate`、`trashTable`、`restoreTable`、`setTableVisibility`、`applyRetentionPolicy` 及宿主自动清理）原子递增 `_bottega_db_meta.data_version`。
+  3. 原子保留策略（`db.previewRetentionPolicy` / `db.applyRetentionPolicy`）：基于 DST 安全的 IANA 时区日历天边界与行数上限计算并清理；应用时校验 `expectedDataVersion` 与 `expectedDayKey`，不匹配返回 `status: "conflict"` 或 `"day_changed"` 而不删数据；支持通过 `cutoffSync` 同步状态表阈值并在清理墓碑前推进水印；宿主在每次读取前及每 15 分钟自动执行到期清理，即使 App 暂停或卸载也保持生效。
+  4. 表可见性与元数据（`db.setTableVisibility` / `db.getMetadata`）：查询当前 `dataVersion`、`timeZone`、`hiddenTables`、`retentionPolicy`、`sizeBytes` 和 `quotaBytes`。
+  5. 单库配额与表级只读白名单：超过 `quotaBytes`（`appData` 默认 256 MiB）的非删除写入拒绝返回 `quota_exceeded`，绝不静默删旧数据；跨项目只读查询支持服务端 `SQLITE_READ` `allowedTables` 白名单。
+- **宿主绑定数据库目标（`AppDbTarget`）**：`appBridge` 支持 `{ kind: "project", projectId }` 与 `{ kind: "appData", environmentId, dataId }` 两种目标，始终由宿主绑定，忽略 App 传入的任何 `projectId` 或 `dataId`；收到 `deleted: true` 或 `data_deleted` 后立即失效并拒绝后续数据库调用。
+
 ## 5. SDK
 
 SDK 是注入到每个 App 页面的脚本。它提供 `window.bottega`。
@@ -353,6 +368,11 @@ interface Bottega {
     surface: "page" | "panel" | "window" | "widget"; // 第 6.6 节
     route: string; // 第 6.7 节。没有指定时是 ""
     canWrite: boolean; // 当前环境会话是否有项目数据库与文件的写权限
+    browser: {
+      view: "unsupported" | "prompt" | "denied" | "granted";
+      observe: "unsupported" | "prompt" | "denied" | "granted";
+      decorate: "unsupported" | "prompt" | "denied" | "granted"; // 第 1 期固定返回 "unsupported"
+    };
   };
 
   db: {
@@ -380,6 +400,59 @@ interface Bottega {
       changes: number;
       lastInsertRowid: number | string;
       rejected?: "table_changed" | "missing_primary_key";
+    }>;
+
+    transaction(
+      steps: Array<{
+        sql: string;
+        params?: SqlValue[];
+        readOnly?: boolean;
+        onZeroChanges?: "continue" | "stop" | "rollback";
+      }>,
+      options?: { readOnly?: boolean },
+    ): Promise<{
+      results: Array<{
+        rows: Array<Record<string, SqlValue>>;
+        changes: number;
+        lastInsertRowid?: number | string;
+      }>;
+      stoppedAt: number | null;
+      dataVersion: number;
+    }>;
+
+    setTableVisibility(
+      table: string,
+      hidden: boolean,
+    ): Promise<{ table: string; hidden: boolean; dataVersion: number }>;
+
+    getMetadata(): Promise<{
+      dataVersion: number;
+      timeZone: string;
+      hiddenTables: string[];
+      retentionPolicy: ProjectDbRetentionPolicy | null;
+      sizeBytes: number;
+      quotaBytes: number | null;
+    }>;
+
+    previewRetentionPolicy(policy: ProjectDbRetentionPolicy): Promise<{
+      rowsToDelete: number;
+      eventRowsToDelete: number;
+      dataVersion: number;
+      dayKey: string;
+      cutoffUtc: string | null;
+    }>;
+
+    applyRetentionPolicy(input: {
+      expectedDataVersion: number;
+      expectedDayKey: string;
+      policy: ProjectDbRetentionPolicy;
+    }): Promise<{
+      status: "applied" | "conflict" | "day_changed";
+      rowsDeleted: number;
+      eventRowsDeleted: number;
+      dataVersion: number;
+      dayKey: string;
+      cutoffUtc: string | null;
     }>;
 
     updateRow(input: {
@@ -443,6 +516,15 @@ interface Bottega {
   agent: {
     // Opens a thread for work that needs tools. The user watches and approves in that thread.
     run(input: { prompt: string; title?: string }): Promise<{ threadId: string }>;
+  };
+
+  browser: {
+    open(): Promise<AppBrowserState>;
+    observe(listener: (event: AppBrowserObserveEvent) => void): () => void;
+    onStateChange(listener: (state: AppBrowserState) => void): () => void;
+    openDetail(path: string): Promise<void>;
+    closeDetail(): Promise<void>;
+    close(): Promise<void>;
   };
 
   ui: {
@@ -550,8 +632,19 @@ type ErrorCode =
   | "agent_timeout"
   | "schema_mismatch" // agent 的结果不符合 schema
   | "too_large"
+  | "quota_exceeded" // 单库体积超过配额，拒绝非删除写入
+  | "day_changed" // 应用保留策略时所在 IANA 时区的日历天已切换
+  | "data_deleted" // 独立 App 数据集已被永久删除
   | "host_unavailable" // 与主机的连接断开
-  | "method_not_found";
+  | "method_not_found"
+  | "UNSUPPORTED"
+  | "NOT_GRANTED"
+  | "OUT_OF_SCOPE"
+  | "READ_ONLY"
+  | "OFFLINE"
+  | "CONFLICT"
+  | "DAY_CHANGED"
+  | "SESSION_ENDED";
 ```
 
 ## 6. 桥协议
@@ -575,24 +668,29 @@ type BridgeMessage =
 
 ### 6.2 方法
 
-| 方法                    | 方向        | 参数                                                                     | 结果                                                                                                                              |
-| ----------------------- | ----------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| `init`                  | App → 宿主  | `{ sdk: "1", assetMount? }`                                              | `Bottega["context"]`、签名地址与过期时间 `expiresAt`                                                                              |
-| `db.query`              | App → 宿主  | `{ sql, params, limit, offset, withTableVersion?, withRecordIdentity? }` | `{ rows, hasMore, tableVersion?, recordIdentity? }`                                                                               |
-| `db.exec`               | App → 宿主  | `{ sql, params, guard? }`                                                | `{ changes, lastInsertRowid, rejected? }`                                                                                         |
-| `db.updateRow`          | App → 宿主  | `{ table, tableId, key, recordRevision, columns }`                       | `{ status, record?, committed? }`                                                                                                 |
-| `db.migrate`            | App → 宿主  | `{ name, sql, tables }`                                                  | `{ id }`                                                                                                                          |
-| `db.tables`             | App → 宿主  | `{}`                                                                     | 表的数组（含 `tableId`）                                                                                                          |
-| `db.subscribe`          | App → 宿主  | `{ subscriptionId, tables }`                                             | `{}`                                                                                                                              |
-| `db.unsubscribe`        | App → 宿主  | `{ subscriptionId }`                                                     | `{}`                                                                                                                              |
-| `ai.call`               | App → 宿主  | `{ name, input }`                                                        | `{ result }`                                                                                                                      |
-| `agent.run`             | App → 宿主  | `{ prompt, title }`                                                      | `{ threadId }`                                                                                                                    |
-| `app.error`             | App → 宿主  | `AppErrorReport`（第 6.5 节）                                            | `{}`                                                                                                                              |
-| `files.put`             | App → 宿主  | `{ name, bytes }`                                                        | `{ id, url, type?, size? }`                                                                                                       |
-| `ui.resize`             | App → 宿主  | `{ height }`                                                             | `{}`                                                                                                                              |
-| `ui.downloadAttachment` | App → 宿主  | `{ id, name?, mimeType? }`                                               | `{ status }`（只读放行，不受 125 秒 RPC 超时限制）                                                                                |
-| `ui.openProjectFile`    | App → 宿主  | `{ path }`                                                               | `{ status }`（需宿主通告能力及 `filesystem:read`；严格基于项目 `workspaceRoot` 校验边界，权限变化通过 `capabilitieschange` 同步） |
-| `ui.searchProjectFiles` | Base → 宿主 | `{ query, limit? }`                                                      | `{ entries, truncated }`（仅 Base，需 `filesystem:read`，仅检索项目 `workspaceRoot` 内的普通文件）                                |
+| 方法                        | 方向        | 参数                                                                     | 结果                                                                                                                              |
+| --------------------------- | ----------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `init`                      | App → 宿主  | `{ sdk: "1", assetMount? }`                                              | `Bottega["context"]`、签名地址与过期时间 `expiresAt`                                                                              |
+| `db.query`                  | App → 宿主  | `{ sql, params, limit, offset, withTableVersion?, withRecordIdentity? }` | `{ rows, hasMore, tableVersion?, recordIdentity? }`                                                                               |
+| `db.exec`                   | App → 宿主  | `{ sql, params, guard? }`                                                | `{ changes, lastInsertRowid, rejected? }`                                                                                         |
+| `db.transaction`            | App → 宿主  | `{ steps, readOnly? }`                                                   | `{ results, stoppedAt, dataVersion }`                                                                                             |
+| `db.updateRow`              | App → 宿主  | `{ table, tableId, key, recordRevision, columns }`                       | `{ status, record?, committed? }`                                                                                                 |
+| `db.migrate`                | App → 宿主  | `{ name, sql, tables }`                                                  | `{ id }`                                                                                                                          |
+| `db.tables`                 | App → 宿主  | `{}`                                                                     | 表的数组（含 `tableId`、`hidden?`）                                                                                               |
+| `db.setTableVisibility`     | App → 宿主  | `{ table, hidden }`                                                      | `{ table, hidden, dataVersion }`                                                                                                  |
+| `db.getMetadata`            | App → 宿主  | `{}`                                                                     | `{ dataVersion, timeZone, hiddenTables, retentionPolicy, sizeBytes, quotaBytes }`                                                 |
+| `db.previewRetentionPolicy` | App → 宿主  | `{ policy }`                                                             | `{ rowsToDelete, eventRowsToDelete, dataVersion, dayKey, cutoffUtc }`                                                             |
+| `db.applyRetentionPolicy`   | App → 宿主  | `{ expectedDataVersion, expectedDayKey, policy }`                        | `{ status, rowsDeleted, eventRowsDeleted, dataVersion, dayKey, cutoffUtc }`                                                       |
+| `db.subscribe`              | App → 宿主  | `{ subscriptionId, tables }`                                             | `{}`                                                                                                                              |
+| `db.unsubscribe`            | App → 宿主  | `{ subscriptionId }`                                                     | `{}`                                                                                                                              |
+| `ai.call`                   | App → 宿主  | `{ name, input }`                                                        | `{ result }`                                                                                                                      |
+| `agent.run`                 | App → 宿主  | `{ prompt, title }`                                                      | `{ threadId }`                                                                                                                    |
+| `app.error`                 | App → 宿主  | `AppErrorReport`（第 6.5 节）                                            | `{}`                                                                                                                              |
+| `files.put`                 | App → 宿主  | `{ name, bytes }`                                                        | `{ id, url, type?, size? }`                                                                                                       |
+| `ui.resize`                 | App → 宿主  | `{ height }`                                                             | `{}`                                                                                                                              |
+| `ui.downloadAttachment`     | App → 宿主  | `{ id, name?, mimeType? }`                                               | `{ status }`（只读放行，不受 125 秒 RPC 超时限制）                                                                                |
+| `ui.openProjectFile`        | App → 宿主  | `{ path }`                                                               | `{ status }`（需宿主通告能力及 `filesystem:read`；严格基于项目 `workspaceRoot` 校验边界，权限变化通过 `capabilitieschange` 同步） |
+| `ui.searchProjectFiles`     | Base → 宿主 | `{ query, limit? }`                                                      | `{ entries, truncated }`（仅 Base，需 `filesystem:read`，仅检索项目 `workspaceRoot` 内的普通文件）                                |
 
 | 事件          | 方向       | 负载                                        |
 | ------------- | ---------- | ------------------------------------------- |
@@ -1530,3 +1628,25 @@ daemon 在确认发送前保存回执。主待发送目录不可写时，daemon 
 - `inlineQuestion.subscribe`（`stream: true`）基于服务进程级 UUID `streamVersion` 与每线程单调 `seq`（256 事件环形缓冲 + `PubSub`）推送 `question.updated`、`summary.updated`、`entry.status`、`entry.delta`（带 UTF-16 `textOffset` 幂等合并）、`question.deleted` 与 `resync_required`。服务重启导致 `streamVersion` 变更或缓冲溢出时首帧返回 `resync_required`，客户端重拉 `listSummary` 与已打开 `getDetail` 覆盖本地缓冲并从新 `(streamVersion, summarySeq)` 续传；服务启动时将遗留 `running`/`streaming` 条目收敛为 `failed(server_restarted)`（保留原冻结快照供重试）并将 `queued` 条目按 `queue_order` 重新入队。
 - `promoteToSideChat` 固定从 `mainThreadId` 的 `latest_stable` 分叉标准可见 `sideChat: true` 线程，仅注入当前锚点原文摘录与历史问答。
 - Web 客户端采用 Notion 极简边标（同段合并 `💬 N`）+ 方案 B 微对话舱浮层（智能上下翻转防遮盖、夹紧当前卡片视口、次级操作收纳进 `⋯` 分组菜单含原地二次确认删除）+ 左侧单列目录融合（单轮例外、`completedCount` 区分生成中与已读、固定 `11×10 px` 蓝气泡、`minPitch = 14 px` 不动点聚类、查看期锁定且吸收 `< 14 px` 新到达、中点夹紧 `0.00 px` 重叠热区）。
+
+## 17. 外部安装包与官方白名单安装器（Installed External Apps）
+
+文件：`<repo>/packages/contracts/src/bottegaInstalledApps.ts`、`<repo>/packages/shared/src/bottega/appInstallLinks.ts`、`<repo>/apps/server/src/persistence/bottega/016_InstalledApps.ts`、`<repo>/apps/server/src/bottega/installedApps/`、`<repo>/apps/web/src/bottega/apps/InstalledApp*.tsx`。
+
+### 17.1 安装链接与深层链接隔离
+
+- 仅接受公开包标识及可选精确版本号：`https://www.getbottega.app[/<locale>]/apps/install/<packageId>/[?version=<semver>]` 与 `<scheme>://apps/install/<packageId>[?version=<semver>]`。拒绝任意下载地址、未知查询参数、项目路径、命令或权限参数。
+- 桌面端在 `DesktopClerk.ts` 中通过独立分支接收安装链接并路由到 `/apps/install/$packageId`（由 Bottega 自行绘制安装确认页，不信任网页文本，绝不静默安装或预授网页观察权限）。
+
+### 17.2 官方白名单直连校验与静态包硬检查
+
+- 第 1 期采用受审官方白名单（`OfficialAppAllowlist.ts`），绑定 `packageId`、固定 GitHub 仓库数字 ID、发布者及允许的清单能力边界；任意第三方仓库均被拒绝（`not_in_allowlist`）。
+- `GitHubReleaseFetcher.ts` 仅在用户主动打开安装链接、确认安装或手动点击「检查更新」时请求 GitHub Releases API（默认不后台静默轮询），强校验仓库数字 ID、非草稿/非预发布且 `immutable === true`、资产长度及 SHA-256 摘要。
+- `BundleVerifier.ts` 在写入磁盘前对压缩包执行硬检查：限制压缩体积、流式解压总字节数（防 zip bomb）与文件数；拒绝路径穿越、绝对路径、隐藏目录（`.git`/`.bottega`）、Unix 符号链接、大小写折叠重名、未知清单能力、`ai`/`agent`/`network` 字段及任何外链脚本/CDN/样式引用（`esm.sh`、`cdn.jsdelivr.net`、`<meta http-equiv="refresh">`、外链 `import`、`@import`/`url(http...)`）。
+
+### 17.3 全端沙箱边界与卸载/重装生命周期
+
+- 已安装 App 资产经由 `/api/installed-apps/<installationId>/<snapshotId>/~<grant>/<path>` 提供（同时支持 `/api/app-runtime/*` 的同凭证校验），始终应用 `strictNoExternalScripts: true` 与当前快照前缀限定的 CSP（移除 `esm.sh`/`cdn.jsdelivr.net`、`connect-src 'none'`），并在桌面端通过 `AppFrameNavigation.ts` 与集中 `AppFrameNetworkGuard` 拦截导航逃逸与外联请求。
+- 数据库流量经由宿主绑定 `dbTarget: { kind: "appData", environmentId, dataId }` 写入独立隔离库，`appBridge` 显式阻断 `ai.call`、`agent.run`、`files.put` 与项目文件接口。
+- 非桌面端（Web / 移动端）按 D-40 约束**不执行外部安装包前端代码**，访问 `/apps/installed/$installationId` 时直接渲染内置 Space 数据集视图（`SpaceAppDataPage`）。
+- 卸载删除本地快照并立即吊销全部资产签名凭证，但**保留** Space 中的隔离数据库、库内隐藏表标记、数据源时区与自动保留策略；重装时可重新关联同一包标识下仍为 `active` 的隔离数据集，严禁接管已通过 `appData.delete` 永久墓碑化（`deleted`）或属于其他包的 `dataId`。

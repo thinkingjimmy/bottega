@@ -409,6 +409,7 @@
     " korzysta ze starszej wersji Bottega. Otwórz tam Bottega, aby zaktualizować, a telefon połączy się automatycznie."
   ],
   "0679c5c182b11ff5": ["Beta: Feedback agentów · ", ["label"]],
+  "068211258e6082e4": "Filtruj wiersze",
   "06862a1f626f2db3": "Nie udało się wysłać plików do strony",
   "069368988913f8e8": ["Przeniesiono „", ["name"], "” do „", ["destination"], "”"],
   "06a6837ef2355d03": "Sprawdzanie zapisanych środowisk na tym urządzeniu.",
@@ -722,6 +723,11 @@
   "0bb229440fb631b5": "Nowe zadanie",
   "0bb31efa69b62247": "Wyświetlanie środowiska",
   "0bb45e49433354bd": "Ta wiadomość już się zaczęła, więc edycja została odrzucona.",
+  "0bb5593d617eca97": [
+    "Przeglądanie zapisanych danych aplikacji ",
+    ["app"],
+    ". Interaktywna przeglądarka i rejestrowanie działają w Bottega Desktop."
+  ],
   "0bb9f236205a2fd7": ["Nie udało się uzyskać dowodu połączenia środowiska: ", ["detail"]],
   "0bbd6d5274c50a2d": ["Pokaż wszystkie modele (", ["count"], ")"],
   "0bc681fd24f62161": ["Tokeny zapisane w cache: ", ["tokens"]],
@@ -864,6 +870,7 @@
   "0db4c2630cd8e7d9": "Przygotowywanie podglądu...",
   "0dba4d3b48f689c8": "Kolejka",
   "0dbd2fa10ee0be30": "Kontynuuj uwierzytelnianie",
+  "0dcc6475bdaee499": "Ten zestaw danych aplikacji został usunięty lub nie jest już dostępny na hoście.",
   "0def1e03352c60d3": [
     [
       "count",
@@ -1109,6 +1116,7 @@
   "12b70ed6a6dab39e": "Dodatkowe uwagi (opcjonalnie)",
   "12be08143e973c23": "Wyłączone",
   "12cf096dc7f93d43": "Standard",
+  "12cfe0face155d1a": "Usuń zestaw danych",
   "12d14d309624aefd": "Ten folder jeszcze nie istnieje. Klonowanie go utworzy.",
   "12e4510bcfeef6b2": "Zatwierdzenie",
   "12ebc88b678d7a97": "Zgłoszeń nie można jeszcze przeglądać dla tego hosta.",
@@ -1309,6 +1317,7 @@
     " ",
     "pozostało"
   ],
+  "15eb25ad4fdcbb52": "Usuń wiersz",
   "15f3744fd066db33": "Ustawienia środowiska nie zostały jeszcze wczytane.",
   "15fbf832826c8bb5": ["Przełącz na ", ["mode"]],
   "1606ea78606fccb5": "Nigdy",
@@ -2251,6 +2260,7 @@
     ]
   ],
   "234faf7d865dd9e7": "Nie udało się przeszukać wiadomości wątku",
+  "2353a65b81470a78": "Zestawy danych aplikacji",
   "23556f5bd5185c9e": "Wykonaj zrzut ekranu urządzenia",
   "235598bb7191b5b8": "Szukaj poleceń",
   "2356c8d5dd6540f1": [
@@ -2811,6 +2821,7 @@
   "2b79cc41a1d0bc6a": "Poczekaj, aż zadanie zakończy zapisywanie, przed wyjściem.",
   "2b7d3f3d55346760": "Pokaż klawiaturę",
   "2b80316cad15eeed": "Jeśli będzie dalej czekać, odśwież lub zrestartuj Bottega na tym urządzeniu.",
+  "2b88a3884c2f3cab": "Nie udało się załadować wierszy tej tabeli.",
   "2b90e6673f2ebded": "Obraz w obrazie jest niedostępny.",
   "2b9745f9017f252d": "Przytrzymaj długo, aby skopiować identyfikator trace'a",
   "2b98f22b6405b8f7": "Wklej tekst lub link…",
@@ -3414,6 +3425,7 @@
     ]
   ],
   "352b007b8041ec80": "Etykiety…",
+  "352ba854b578c244": ["Ten rekord zostanie trwale usunięty z tabeli „", ["table"], "”."],
   "352bf8468abfcf21": ["Uruchom kolejną powłokę w ", ["folder"]],
   "35325225704f953e": "Ponów albo usuń załącznik, którego wysyłka się nie powiodła",
   "35348754fe18ee78": [
@@ -5823,6 +5835,7 @@
   ],
   "5a86a03dc0c05673": ["Usunąć folder „", ["name"], "”?"],
   "5a9071da109c45cb": "Ten plik motywu nie jest prawidłowym formatem JSON.",
+  "5a9869b9ad77c106": "Żaden wiersz nie pasuje do filtra.",
   "5a9a7bc4580cd672": "Ultra",
   "5ab61492f25b40ff": [
     [
@@ -6235,6 +6248,7 @@
   "62a91d7d9601d676": "Komponenty UI",
   "62bc1a4e6d8c13a7": "Zastąp",
   "62c3b9089374dccf": "Więcej aktywności jest dostępnych u dostawcy.",
+  "62c5a05148884de5": "Zestaw danych niedostępny",
   "62c7726581979402": [
     [
       "term",
@@ -8220,6 +8234,7 @@
   ],
   "7c5f3c52380bc996": "Przełącza na bieżący checkout",
   "7c6e5a000852725b": "Ten link wskazuje pull request, którego Bottega nie może odczytać.",
+  "7c7176721a0c4bc1": "W tej tabeli nie ma jeszcze żadnych wierszy.",
   "7c77c69eb7aa0d05": "Połącz środowisko, aby zobaczyć użycie.",
   "7c822139370cacc2": "Aktualizacja bez zmian",
   "7c987398bdf3c14d": "Zasoby",
@@ -8292,6 +8307,7 @@
   "7ea577074766295f": "Otwórz w przeglądarce",
   "7eaa841d81fefcf1": "Zatrzymaj nagrywanie przeglądarki podglądu",
   "7eb1224f0e21c438": "Logowanie nie zostało ukończone",
+  "7ec1bf961ca35fd6": "Ładowanie tabel…",
   "7ec2677543723ded": "Wkrótce wygaśnie",
   "7ecbb6ac7c1ff728": "Przeczytaj zgłoszenie",
   "7ecf17b186073619": "Przejmij sterowanie, aby odpowiedzieć.",
@@ -8539,6 +8555,7 @@
   "82527dc19c9b951d": "Nie udało się wczytać szkiców, więc prompt nie został dodany.",
   "8253bf01dd74b3f5": "Przejdź do pliku",
   "8256c42ae74786f2": "zaczynaj od zdalnego",
+  "82632dd41c405179": "Ładowanie wierszy…",
   "826b09a7a6670d64": "Nie udało się odczytać jednego udostępnionego pliku.",
   "826ca2fdfddfd546": ["Wykonywanie ", ["hook"], "..."],
   "82731a1fab71995a": [
@@ -8914,6 +8931,7 @@
   "875071cd22e01c61": "Nie udało się wkleić obrazu",
   "8752362ce9807391": "Ten przewodnik został przepisany. Wróć, aby rozpocząć nowe oprowadzanie.",
   "875b2caa1031dd9a": "Zapisz plik",
+  "8760d310c78179c5": ["Zobacz zapisane dane · ", ["_gt_1"]],
   "876f4159bfb0513b": "Zamknij klawiaturę",
   "877199a67b8c0997": "Mikrofon na tym urządzeniu",
   "877b66695a4420cf": [
@@ -10775,6 +10793,7 @@
   "9cb69f98e629df16": "Subskrypcja Claude",
   "9cbfb8fc9be6b579": ["Obserwowanie pull requestów ", ["references"]],
   "9cc3c721b0c8d818": "Nie wiadomo jeszcze, czy jest powiązane",
+  "9ce00bcbb78273c0": "Usunąć wiersz?",
   "9ce481a7fc9fd402": "Uruchom kolejną powłokę dla tego wątku",
   "9ce864da2f04844a": "kciuk w górę",
   "9cf0f8efc3906636": "niepowodzenie",
@@ -11278,6 +11297,7 @@
       }
     ]
   ],
+  "a29e79c9b6603496": "Nie udało się usunąć wiersza",
   "a2abf7c762846f68": "Obraz",
   "a2b6a9bf7a33afb7": "Zmień folder projektu",
   "a2b885a5c5d81ab5": [
@@ -11843,6 +11863,7 @@
   ],
   "ac60d03ec5c82a45": "Dla bezczynnych wątków powyżej 200 000 tokenów.",
   "ac651a03d06afa23": "Nie udało się zaktualizować klucza API",
+  "ac66193113e4d1ce": "Rekordy zapisane przez aplikację pojawią się tutaj.",
   "ac6e291d0364e865": ["Nie udało się sprawdzić wydań (", ["status"], "). Spróbuj ponownie."],
   "ac73cf5a2fe2e009": ["Na ", ["name"], " prawie brak miejsca na dysku"],
   "acb057fb20f6832a": "Klucz API Gemini",
@@ -12146,6 +12167,7 @@
   "b0a1dc7cdfcb3222": "Obsługa załączników serwera wciąż się ładuje.",
   "b0a2aea74890dbd9": "Środowisko niedostępne",
   "b0ae5317e8dcfc58": [["count"], " bezczynne"],
+  "b0b1a16cd6baae92": "Nie udało się usunąć zestawu danych",
   "b0c838db2850912e": [
     [
       "count",
@@ -12829,6 +12851,7 @@
   "bbc2ccfdd524131e": ["Następne uruchomienie ", ["date"], " o ", ["time"]],
   "bbc3826324ee9807": "Wiadomość w kolejce nie może zostać pusta.",
   "bbd1f0ff713dfe01": "Odblokuj",
+  "bbe0206d49272e4b": ["Usunąć „", ["name"], "”?"],
   "bbf04c5214fca9bb": "Dostarczanie",
   "bbf692be592c65d3": [
     "Akcja kontroli wersji '",
@@ -13686,6 +13709,7 @@
   "c762ca23f1fbabe1": "Jednorazowo",
   "c7679da7fa17d936": [["schedule"], " · ", ["nextRun"]],
   "c773f8ffc9995bd7": "Serwer tego środowiska nie obsługuje jeszcze wyłączania automatycznego dokańczania dla pojedynczych wątków. Zaktualizuj serwer, aby z tego korzystać.",
+  "c776dd16896694b2": "Spowoduje to usunięcie odizolowanego zestawu danych i cofnięcie dostępu projektów tylko do odczytu.",
   "c77dcd5536c20ccc": "Dostawca odrzucił zmianę.",
   "c77fb2068a5a56ec": "Dostawcy",
   "c7931b9f43618117": "Połączenie bezpośrednie",
@@ -14144,6 +14168,7 @@
   "cf13d3cec58613fb": "Brak projektu",
   "cf20397fb465d00d": "Wybierz gałąź funkcji",
   "cf2d0f7908e7e145": "Relay odrzucił dowód DPoP.",
+  "cf3b12fd9a57344a": "Brak widocznych tabel",
   "cf4780ee0131c9cd": "Resetuj",
   "cf48122cc0de72b7": ["Commit i push na ", ["branch"]],
   "cf516cf6181ce51f": "Brak widocznego wyjścia do załączenia.",
@@ -17034,6 +17059,16 @@
   "f60ebe9531017bac": "W Ustawieniach",
   "f610cdabdbe8c5bd": "Brak dozwolonych połączeń w tej sieci",
   "f6251d539d81d4bb": ["jest w konflikcie z ", ["branch"]],
+  "f63155d35e1ec04b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Wyświetlanie ", ["count"], " wiersza"],
+        "other": ["Wyświetlanie ", ["count"], " wierszy"]
+      }
+    ]
+  ],
   "f633934087f0e639": "Przypięte",
   "f63b3f39ee494c80": "Brak pasujących etykiet",
   "f643b88554b29310": "Dyktowanie na tym urządzeniu wymaga iOS 26 lub nowszego, obsługiwanego urządzenia i obsługiwanego języka. Dyktowanie klawiatury jest osobne.",
@@ -17211,6 +17246,7 @@
   "f821e2d5a7b9f13b": "Połączenie głosowe zostało zamknięte. Nagraj ponownie.",
   "f82afa7fcd46d6f0": "Nie udało się przypiąć wątku",
   "f83c068684fc0a79": "Usage almost exhausted",
+  "f84c9ba40f27761c": "Ładowanie zestawu danych…",
   "f85063dff043ecce": ["Adres ", ["url"], ". Pokaż kontrolki przeglądarki"],
   "f857fb59247dda45": "Przenieść ten wątek na inny komputer?",
   "f85f86d550f7586e": "Nazwa gałęzi worktree",
@@ -17333,6 +17369,7 @@
   "fa8b82a342f63f95": "Bieżący",
   "fa8c2a354a92a66a": ["Ten wątek jest kontynuowany na ", ["machine"]],
   "fa8fc2599c4baea4": ["Odrzucone ", ["program"]],
+  "fa9368e0f4d4d87a": "Zestaw danych",
   "fa952de86038c853": "Pełne przesunięcie · Zamień",
   "fa96493137f6517a": "Nie udało się zaktualizować preferencji Live Activity środowiska.",
   "faa445c38ffaeb3f": "Odrzuć powiadomienie o feedbacku",

@@ -648,6 +648,45 @@ for (const locale of LOCALES) {
   }
 }
 
+// App install handoff pages are app-facing utility routes: no analytics, no referrer, not indexed,
+// not in the sitemap, and always link directly to the canonical bottega://apps/install/<pkg> deep link.
+for (const locale of LOCALES) {
+  const path = localizedPath(locale, "/apps/install/x-reader/");
+  const installHtml = read(`${path.slice(1)}index.html`);
+  assert.equal(tags(installHtml, "html")[0]?.lang, locale, `${path}: html lang`);
+  assert.ok(
+    tags(installHtml, "meta").some(
+      (tag) => tag.name === "robots" && /noindex/.test(tag.content) && /nofollow/.test(tag.content),
+    ),
+    `${path}: must not be indexed`,
+  );
+  assert.ok(!knownPages.has(absoluteUrl(path)), `${path}: must stay out of the sitemap`);
+  assert.ok(
+    !tags(installHtml, "link").some((tag) => tag.rel === "canonical" || tag.hreflang),
+    `${path}: a page that is not indexed has no canonical or alternates`,
+  );
+  assert.ok(
+    !installHtml.includes("googletagmanager.com") && !installHtml.includes("dataLayer"),
+    `${path}: must not load analytics scripts`,
+  );
+  assert.ok(
+    tags(installHtml, "meta").some(
+      (tag) => tag.name === "referrer" && tag.content === "no-referrer",
+    ),
+    `${path}: must suppress referrer leaks`,
+  );
+  assert.ok(
+    tags(installHtml, "a").some((tag) => tag.href === "bottega://apps/install/x-reader"),
+    `${path}: missing the link that opens Bottega install confirmation`,
+  );
+  for (const { href } of tags(installHtml, "a")) {
+    if (!href || href.startsWith("bottega:")) continue;
+    const target = new URL(href, absoluteUrl(path));
+    if (target.origin !== SITE_URL) continue;
+    assert.ok(statSync(fileFor(target.href)).isFile(), `${path}: broken internal link ${href}`);
+  }
+}
+
 // Verify _headers rules never overlap Cache-Control on any exported file and never cache Next.js .txt RSC payloads.
 const headerRules = [];
 let activeRule = null;

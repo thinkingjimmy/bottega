@@ -135,8 +135,10 @@ export function getFolderForItem(
     (
       | Pick<Extract<SpaceItem, { kind: "artifact" }>, "kind" | "artifactId">
       | Pick<Extract<SpaceItem, { kind: "base" }>, "kind" | "projectId" | "tableId" | "tableName">
+      | Pick<Extract<SpaceItem, { kind: "appData" }>, "kind" | "dataId">
     ),
 ): ScopedSpaceFolder | null {
+  if (item.kind === "appData") return null;
   const { kind, itemKey } = spaceFolderItemKey(item);
   const folderId = index.folderIdByItemKey.get(
     spaceFolderMembershipKey(item.environmentId, kind, itemKey),
@@ -443,7 +445,11 @@ export function filterSpaceItemsForLocation(input: {
       item.title,
       item.projectName ?? "",
       folder?.name ?? "",
-      item.kind === "base" ? item.description : item.type,
+      item.kind === "base"
+        ? item.description
+        : item.kind === "appData"
+          ? `${item.description} ${item.visibleTables.map((t) => t.name).join(" ")}`
+          : item.type,
     ]
       .join(" ")
       .toLowerCase();

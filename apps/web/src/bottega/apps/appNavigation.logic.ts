@@ -7,6 +7,17 @@
 
 import { baseTableRoute, type AppSummary } from "@t3tools/contracts/bottega";
 
+export function resolveEmbedOrigin(
+  location: Pick<Location, "protocol" | "origin"> | undefined = typeof window !== "undefined"
+    ? window.location
+    : undefined,
+): string | undefined {
+  if (!location) return undefined;
+  return location.protocol === "http:" || location.protocol === "https:"
+    ? location.origin
+    : undefined;
+}
+
 export function appSidebarPin(
   app: AppSummary,
   table: string | undefined,

@@ -395,6 +395,7 @@
     " is running an older version of Bottega. Open Bottega there to update, and this phone will connect automatically."
   ],
   "0679c5c182b11ff5": ["Beta: Agent feedback · ", ["label"]],
+  "068211258e6082e4": "Filter rows",
   "06862a1f626f2db3": "Could not send the files to the page",
   "069368988913f8e8": ["Moved \"", ["name"], "\" to \"", ["destination"], "\""],
   "06a6837ef2355d03": "Checking saved environments on this device.",
@@ -700,6 +701,11 @@
   "0bb229440fb631b5": "New task",
   "0bb31efa69b62247": "View environment",
   "0bb45e49433354bd": "That message already started, so the edit was discarded.",
+  "0bb5593d617eca97": [
+    "Viewing saved data for ",
+    ["app"],
+    ". Interactive browser viewing and recording run on Bottega Desktop."
+  ],
   "0bb9f236205a2fd7": ["Could not obtain environment link proof: ", ["detail"]],
   "0bbd6d5274c50a2d": ["Show all ", ["count"], " models"],
   "0bc681fd24f62161": [
@@ -839,6 +845,7 @@
   "0db4c2630cd8e7d9": "Preparing preview...",
   "0dba4d3b48f689c8": "Queue",
   "0dbd2fa10ee0be30": "Continue authentication",
+  "0dcc6475bdaee499": "This App dataset has been deleted or is no longer available on the host.",
   "0def1e03352c60d3": [
     [
       "count",
@@ -1074,6 +1081,7 @@
   "12b70ed6a6dab39e": "Additional notes (optional)",
   "12be08143e973c23": "Off",
   "12cf096dc7f93d43": "Standard",
+  "12cfe0face155d1a": "Delete dataset",
   "12d14d309624aefd": "This folder does not exist yet. Cloning creates it.",
   "12e4510bcfeef6b2": "Approval",
   "12ebc88b678d7a97": "Issues cannot be browsed for this host yet.",
@@ -1270,6 +1278,7 @@
     " ",
     "left"
   ],
+  "15eb25ad4fdcbb52": "Delete row",
   "15f3744fd066db33": "The environment's settings haven't loaded yet.",
   "15fbf832826c8bb5": ["Switch to ", ["mode"]],
   "1606ea78606fccb5": "Never",
@@ -2155,6 +2164,7 @@
     ]
   ],
   "234faf7d865dd9e7": "Couldn't search thread messages",
+  "2353a65b81470a78": "App datasets",
   "23556f5bd5185c9e": "Take a screenshot of the device",
   "235598bb7191b5b8": "Search commands",
   "2356c8d5dd6540f1": [
@@ -2681,6 +2691,7 @@
   "2b79cc41a1d0bc6a": "Wait for the task to finish saving before leaving.",
   "2b7d3f3d55346760": "Show keyboard",
   "2b80316cad15eeed": "If it keeps waiting, reload or restart Bottega on this device.",
+  "2b88a3884c2f3cab": "Could not load rows for this table.",
   "2b90e6673f2ebded": "Picture in picture is unavailable.",
   "2b9745f9017f252d": "Long press to copy the trace ID",
   "2b98f22b6405b8f7": "Paste text or link…",
@@ -3252,6 +3263,7 @@
     ]
   ],
   "352b007b8041ec80": "Labels…",
+  "352ba854b578c244": ["This record will be permanently removed from \"", ["table"], "\"."],
   "352bf8468abfcf21": ["Start another shell in ", ["folder"]],
   "35325225704f953e": "Retry or remove the failed attachment",
   "35348754fe18ee78": [
@@ -5509,6 +5521,7 @@
   ],
   "5a86a03dc0c05673": ["Delete folder \"", ["name"], "\"?"],
   "5a9071da109c45cb": "That theme file is not valid JSON.",
+  "5a9869b9ad77c106": "No rows match your filter.",
   "5a9a7bc4580cd672": "Ultra",
   "5ab61492f25b40ff": [
     [
@@ -5907,6 +5920,7 @@
   "62a91d7d9601d676": "UI components",
   "62bc1a4e6d8c13a7": "Replace",
   "62c3b9089374dccf": "More activity is available on the provider.",
+  "62c5a05148884de5": "Dataset unavailable",
   "62c7726581979402": [
     [
       "term",
@@ -7695,6 +7709,7 @@
   ],
   "7c5f3c52380bc996": "Switches to the current checkout",
   "7c6e5a000852725b": "This link names a pull request Bottega cannot read.",
+  "7c7176721a0c4bc1": "No rows in this table yet.",
   "7c77c69eb7aa0d05": "Connect an environment to see usage.",
   "7c822139370cacc2": "Update unchanged",
   "7c987398bdf3c14d": "Assets",
@@ -7771,6 +7786,7 @@
   "7ea577074766295f": "Open in Browser",
   "7eaa841d81fefcf1": "Stop recording the preview browser",
   "7eb1224f0e21c438": "Sign-in did not finish",
+  "7ec1bf961ca35fd6": "Loading tables…",
   "7ec2677543723ded": "Expiring soon",
   "7ecbb6ac7c1ff728": "Read an issue",
   "7ecf17b186073619": "Take control to respond.",
@@ -7987,6 +8003,7 @@
   "82527dc19c9b951d": "Drafts could not be loaded, so the prompt was not added.",
   "8253bf01dd74b3f5": "Go to file",
   "8256c42ae74786f2": "start from remote",
+  "82632dd41c405179": "Loading rows…",
   "826b09a7a6670d64": "One shared file could not be read.",
   "826ca2fdfddfd546": ["Running ", ["hook"], "..."],
   "82731a1fab71995a": [
@@ -8336,6 +8353,7 @@
   "875071cd22e01c61": "Could not paste image",
   "8752362ce9807391": "This guide was rewritten. Go back to start the new tour.",
   "875b2caa1031dd9a": "Save file",
+  "8760d310c78179c5": ["View saved data · ", ["_gt_1"]],
   "876f4159bfb0513b": "Dismiss keyboard",
   "877199a67b8c0997": "The microphone on this device",
   "877b66695a4420cf": [
@@ -10001,6 +10019,7 @@
   "9cb69f98e629df16": "Claude subscription",
   "9cbfb8fc9be6b579": ["Watching pull requests ", ["references"]],
   "9cc3c721b0c8d818": "Not known yet whether it is linked",
+  "9ce00bcbb78273c0": "Delete row?",
   "9ce481a7fc9fd402": "Start another shell for this thread",
   "9ce864da2f04844a": "thumbs up",
   "9cf0f8efc3906636": "failed",
@@ -10480,6 +10499,7 @@
       }
     ]
   ],
+  "a29e79c9b6603496": "Could not delete row",
   "a2abf7c762846f68": "Image",
   "a2b6a9bf7a33afb7": "Change project folder",
   "a2b885a5c5d81ab5": [
@@ -10998,6 +11018,7 @@
   ],
   "ac60d03ec5c82a45": "For idle threads over 200,000 tokens.",
   "ac651a03d06afa23": "Could not update the API key",
+  "ac66193113e4d1ce": "Records saved by the App will appear here.",
   "ac6e291d0364e865": ["Could not check releases (", ["status"], "). Try again."],
   "ac73cf5a2fe2e009": [["name"], " is almost out of disk space"],
   "acb057fb20f6832a": "Gemini API key",
@@ -11248,6 +11269,7 @@
   "b0a1dc7cdfcb3222": "Server attachment support is still loading.",
   "b0a2aea74890dbd9": "Environment unavailable",
   "b0ae5317e8dcfc58": [["count"], " idle"],
+  "b0b1a16cd6baae92": "Could not delete dataset",
   "b0c838db2850912e": [
     [
       "count",
@@ -11893,6 +11915,7 @@
   "bbc2ccfdd524131e": ["Next run ", ["date"], " at ", ["time"]],
   "bbc3826324ee9807": "A queued message cannot be left empty.",
   "bbd1f0ff713dfe01": "Unlock",
+  "bbe0206d49272e4b": ["Delete \"", ["name"], "\"?"],
   "bbf04c5214fca9bb": "Delivery",
   "bbf692be592c65d3": ["Source control action '", ["action"], "' failed during ", ["phase"], "."],
   "bbf9a49fb1803539": "Run",
@@ -12651,6 +12674,7 @@
   "c762ca23f1fbabe1": "Once",
   "c7679da7fa17d936": [["schedule"], " · ", ["nextRun"]],
   "c773f8ffc9995bd7": "This environment's server does not support turning auto-settle off per thread yet. Update the server to use it.",
+  "c776dd16896694b2": "This deletes the isolated dataset and revokes any project read-only access.",
   "c77dcd5536c20ccc": "The provider refused the change.",
   "c77fb2068a5a56ec": "Providers",
   "c7931b9f43618117": "Direct connection",
@@ -13091,6 +13115,7 @@
   "cf13d3cec58613fb": "No project",
   "cf20397fb465d00d": "Choose a feature branch",
   "cf2d0f7908e7e145": "Relay rejected the DPoP proof.",
+  "cf3b12fd9a57344a": "No visible tables yet",
   "cf4780ee0131c9cd": "Reset",
   "cf48122cc0de72b7": ["Commit & push to ", ["branch"]],
   "cf516cf6181ce51f": "There is no visible output to attach.",
@@ -15685,6 +15710,16 @@
   "f60ebe9531017bac": "In Settings",
   "f610cdabdbe8c5bd": "No connection allowed on this network",
   "f6251d539d81d4bb": ["conflicts with ", ["branch"]],
+  "f63155d35e1ec04b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Showing ", ["count"], " row"],
+        "other": ["Showing ", ["count"], " rows"]
+      }
+    ]
+  ],
   "f633934087f0e639": "Pinned",
   "f63b3f39ee494c80": "No matching labels",
   "f643b88554b29310": "Dictation on this device needs iOS 26 or later, a supported device, and a supported language. Your keyboard’s dictation is separate.",
@@ -15847,6 +15882,7 @@
   "f821e2d5a7b9f13b": "The voice connection closed. Please record again.",
   "f82afa7fcd46d6f0": "Could not pin thread",
   "f83c068684fc0a79": "Usage almost exhausted",
+  "f84c9ba40f27761c": "Loading dataset…",
   "f85063dff043ecce": ["Address ", ["url"], ". Show the browser controls"],
   "f857fb59247dda45": "Move this thread to another machine?",
   "f85f86d550f7586e": "Worktree branch name",
@@ -15963,6 +15999,7 @@
   "fa8b82a342f63f95": "Current",
   "fa8c2a354a92a66a": ["This thread continues on ", ["machine"]],
   "fa8fc2599c4baea4": ["Declined ", ["program"]],
+  "fa9368e0f4d4d87a": "App dataset",
   "fa952de86038c853": "Full swipe · Swaps",
   "fa96493137f6517a": "Could not update the environment's Live Activity preference.",
   "faa445c38ffaeb3f": "Dismiss feedback notice",

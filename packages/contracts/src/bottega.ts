@@ -31,6 +31,15 @@ import {
 } from "./baseSchemas.ts";
 import { ModelSelection } from "./modelSelection.ts";
 import type { OrchestrationV2AppThread, OrchestrationV2ThreadShell } from "./orchestrationV2.ts";
+import { AppBrowserErrorCode, AppBrowserManifest } from "./bottegaAppBrowser.ts";
+import {
+  AppDataId,
+  ProjectDbApplyRetentionOptions,
+  ProjectDbPreviewRetentionOptions,
+  ProjectDbTableVisibilityOptions,
+  ProjectDbTransactionOptions,
+} from "./bottegaAppData.ts";
+import { InstalledAppSnapshotSummary, InstalledAppSummary } from "./bottegaInstalledApps.ts";
 import { OPEN_ARTIFACT_TYPE_IDS } from "./openArtifactTypes.ts";
 import {
   PREVIEW_URL_MAX_LENGTH,
@@ -47,6 +56,9 @@ export * from "./bottegaPeerLink.ts";
 export * from "./bottegaProjectMove.ts";
 export * from "./bottegaSidebar.ts";
 export * from "./bottegaActionCards.ts";
+export * from "./bottegaAppBrowser.ts";
+export * from "./bottegaAppData.ts";
+export * from "./bottegaInstalledApps.ts";
 export * from "./bottegaInlineQuestions.ts";
 export * from "./bottegaDeviceNotices.ts";
 export * from "./bottegaOpenArtifactTemplates.ts";
@@ -1071,9 +1083,123 @@ export const ProjectDbTablesResult = Schema.Array(
     columns: Schema.Array(ColumnInfo),
     rowCount: NonNegativeInt,
     strict: Schema.optionalKey(Schema.Boolean),
+    hidden: Schema.optionalKey(Schema.Boolean),
   }),
 );
 export type ProjectDbTablesResult = typeof ProjectDbTablesResult.Type;
+
+export const ProjectDbTransactionInput = Schema.Struct({
+  projectId: ProjectId,
+  ...ProjectDbTransactionOptions.fields,
+  source: ProjectDbChangeSource,
+});
+export type ProjectDbTransactionInput = typeof ProjectDbTransactionInput.Type;
+
+export const ProjectDbSetTableVisibilityInput = Schema.Struct({
+  projectId: ProjectId,
+  ...ProjectDbTableVisibilityOptions.fields,
+});
+export type ProjectDbSetTableVisibilityInput = typeof ProjectDbSetTableVisibilityInput.Type;
+
+export const ProjectDbGetMetadataInput = Schema.Struct({
+  projectId: ProjectId,
+});
+export type ProjectDbGetMetadataInput = typeof ProjectDbGetMetadataInput.Type;
+
+export const ProjectDbPreviewRetentionInput = Schema.Struct({
+  projectId: ProjectId,
+  ...ProjectDbPreviewRetentionOptions.fields,
+});
+export type ProjectDbPreviewRetentionInput = typeof ProjectDbPreviewRetentionInput.Type;
+
+export const ProjectDbApplyRetentionInput = Schema.Struct({
+  projectId: ProjectId,
+  ...ProjectDbApplyRetentionOptions.fields,
+  source: ProjectDbChangeSource,
+});
+export type ProjectDbApplyRetentionInput = typeof ProjectDbApplyRetentionInput.Type;
+
+export const AppDataQueryInput = Schema.Struct({
+  dataId: AppDataId,
+  withRecord: Schema.optionalKey(Schema.Boolean),
+  ...ProjectDbQueryOptions.fields,
+});
+export type AppDataQueryInput = typeof AppDataQueryInput.Type;
+
+export const AppDataExecInput = Schema.Struct({
+  dataId: AppDataId,
+  withRecord: Schema.optionalKey(Schema.Boolean),
+  ...ProjectDbExecOptions.fields,
+  source: ProjectDbChangeSource,
+});
+export type AppDataExecInput = typeof AppDataExecInput.Type;
+
+export const AppDataTransactionInput = Schema.Struct({
+  dataId: AppDataId,
+  ...ProjectDbTransactionOptions.fields,
+  source: ProjectDbChangeSource,
+});
+export type AppDataTransactionInput = typeof AppDataTransactionInput.Type;
+
+export const AppDataUpdateRowInput = Schema.Struct({
+  dataId: AppDataId,
+  ...ProjectDbUpdateRowOptions.fields,
+  source: ProjectDbChangeSource,
+});
+export type AppDataUpdateRowInput = typeof AppDataUpdateRowInput.Type;
+
+export const AppDataMigrateInput = Schema.Struct({
+  dataId: AppDataId,
+  ...ProjectDbMigrateOptions.fields,
+  source: MigrationSource,
+});
+export type AppDataMigrateInput = typeof AppDataMigrateInput.Type;
+
+export const AppDataTablesInput = Schema.Struct({
+  dataId: AppDataId,
+});
+export type AppDataTablesInput = typeof AppDataTablesInput.Type;
+
+export const AppDataSetTableVisibilityInput = Schema.Struct({
+  dataId: AppDataId,
+  ...ProjectDbTableVisibilityOptions.fields,
+});
+export type AppDataSetTableVisibilityInput = typeof AppDataSetTableVisibilityInput.Type;
+
+export const AppDataGetMetadataInput = Schema.Struct({
+  dataId: AppDataId,
+});
+export type AppDataGetMetadataInput = typeof AppDataGetMetadataInput.Type;
+
+export const AppDataPreviewRetentionInput = Schema.Struct({
+  dataId: AppDataId,
+  ...ProjectDbPreviewRetentionOptions.fields,
+});
+export type AppDataPreviewRetentionInput = typeof AppDataPreviewRetentionInput.Type;
+
+export const AppDataApplyRetentionInput = Schema.Struct({
+  dataId: AppDataId,
+  ...ProjectDbApplyRetentionOptions.fields,
+  source: ProjectDbChangeSource,
+});
+export type AppDataApplyRetentionInput = typeof AppDataApplyRetentionInput.Type;
+
+export const AppDataSubscribeInput = Schema.Struct({
+  dataId: AppDataId,
+  tables: Schema.Array(Schema.String),
+});
+export type AppDataSubscribeInput = typeof AppDataSubscribeInput.Type;
+
+export const AppDataChanged = Schema.Struct({
+  dataId: AppDataId,
+  tables: Schema.Array(Schema.String),
+  schemaChanged: Schema.Boolean,
+  deleted: Schema.optionalKey(Schema.Boolean),
+  revision: Schema.optionalKey(NonNegativeInt),
+  source: ProjectDbChangeSource,
+  at: IsoDateTime,
+});
+export type AppDataChanged = typeof AppDataChanged.Type;
 
 export const ProjectDbSubscribeInput = Schema.Struct({
   projectId: ProjectId,
@@ -1099,6 +1225,9 @@ const ProjectDbErrorCode = Schema.Literals([
   "migration_failed",
   "migration_modified",
   "conflict",
+  "day_changed",
+  "quota_exceeded",
+  "data_deleted",
   "row_not_found",
   "row_identity_uncertain",
   "field_type_changed",
@@ -1178,8 +1307,20 @@ export const AppManifest = Schema.Struct({
   ),
   sdk: Schema.Literal(APP_RUNTIME_VERSION),
   network: Schema.optionalKey(Schema.Array(AppNetworkOrigin).check(Schema.isMaxLength(20))),
+  browser: Schema.optionalKey(AppBrowserManifest),
 });
 export type AppManifest = typeof AppManifest.Type;
+
+export const InstalledAppDetail = Schema.Struct({
+  ...InstalledAppSummary.fields,
+  manifest: AppManifest,
+  entryUrl: Schema.String,
+  fileUrlPrefix: Schema.String,
+  accessExpiresAt: Schema.Number,
+  observeFingerprint: Schema.NullOr(Schema.String),
+  snapshots: Schema.Array(InstalledAppSnapshotSummary),
+});
+export type InstalledAppDetail = typeof InstalledAppDetail.Type;
 
 export const AppRef = Schema.Struct({ projectId: ProjectId, appId: AppId });
 export type AppRef = typeof AppRef.Type;
@@ -1589,6 +1730,7 @@ export type AppSearchProjectFilesResult = typeof AppSearchProjectFilesResult.Typ
 
 export const BottegaErrorCode = Schema.Union([
   ProjectDbErrorCode,
+  AppBrowserErrorCode,
   Schema.Literals([
     "agent_unavailable",
     "agent_timeout",

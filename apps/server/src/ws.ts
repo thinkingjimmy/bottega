@@ -351,6 +351,17 @@ import { ProjectDb } from "./projectDb/ProjectDb.ts";
 import * as PromptStash from "./bottega/PromptStash.ts";
 // bottega: Space folder hierarchy and default Design System state shared across RPC and MCP.
 import { SpaceFolderService } from "./bottega/spaceFolders/SpaceFolderService.ts";
+// bottega: Isolated projectless App dataset containers and Stage 2 DB primitives.
+import { AppDataService } from "./bottega/appData/AppDataService.ts";
+import {
+  APP_DATA_WS_RPC_TAGS,
+  makeAppDataWsHandlers,
+} from "./bottega/appData/AppDataWsHandlers.ts";
+import { InstalledAppService } from "./bottega/installedApps/InstalledAppService.ts";
+import {
+  INSTALLED_APPS_WS_RPC_TAGS,
+  makeInstalledAppsWsHandlers,
+} from "./bottega/installedApps/InstalledAppWsHandlers.ts";
 // bottega: App RPC handlers share one host registry.
 import { AppRegistry } from "./apps/AppRegistry.ts";
 import { AppAi } from "./apps/ai/AppAi.ts";
@@ -1364,6 +1375,10 @@ const TERMINAL_WS_RPC_TAGS = [
 ] as const;
 export const TerminalWsRpcGroup = pickServerWsRpcGroup(TERMINAL_WS_RPC_TAGS);
 
+// bottega: Keep Stage 2 ProjectDb primitives and isolated appData RPCs in their own handler group.
+const AppDataWsRpcGroup = pickServerWsRpcGroup(APP_DATA_WS_RPC_TAGS);
+// bottega: Keep Stage 3 installed external App RPCs in their own handler group.
+const InstalledAppsWsRpcGroup = pickServerWsRpcGroup(INSTALLED_APPS_WS_RPC_TAGS);
 // bottega: Extract Inline Questions RPCs into their own group to stay below TypeScript's instantiation depth limit.
 const INLINE_QUESTION_WS_RPC_TAGS = [
   WS_METHODS.inlineQuestionGetDriverReadiness,
@@ -1388,6 +1403,8 @@ const EXTRACTED_WS_RPC_TAGS = new Set<string>([
   ...ORCHESTRATION_DISPATCH_WS_RPC_TAGS,
   ...VCS_STATUS_AND_WORKSPACE_WS_RPC_TAGS,
   ...TERMINAL_WS_RPC_TAGS,
+  ...APP_DATA_WS_RPC_TAGS,
+  ...INSTALLED_APPS_WS_RPC_TAGS,
   // bottega: Include inline-question RPC group in extracted WS RPC tags.
   ...INLINE_QUESTION_WS_RPC_TAGS,
 ]);
@@ -1399,6 +1416,8 @@ type ExtractedWsRpcTag =
   | (typeof ORCHESTRATION_DISPATCH_WS_RPC_TAGS)[number]
   | (typeof VCS_STATUS_AND_WORKSPACE_WS_RPC_TAGS)[number]
   | (typeof TERMINAL_WS_RPC_TAGS)[number]
+  | (typeof APP_DATA_WS_RPC_TAGS)[number]
+  | (typeof INSTALLED_APPS_WS_RPC_TAGS)[number]
   // bottega: Include inline-question RPC tags in extracted WS RPC union.
   | (typeof INLINE_QUESTION_WS_RPC_TAGS)[number];
 type RemainingWsRpc = Exclude<ServerWsRpc, { readonly _tag: ExtractedWsRpcTag }>;
@@ -3332,6 +3351,21 @@ export const layerTerminalWsRpc = TerminalWsRpcGroup.toLayer(
   }),
 );
 
+// bottega: Dedicated handler layer for Stage 2 ProjectDb primitives and isolated appData RPCs.
+const layerAppDataWsRpc = (appData: AppDataService["Service"] | undefined) =>
+  AppDataWsRpcGroup.toLayer(
+    Effect.gen(function* () {
+      const projectDb = yield* ProjectDb;
+      return AppDataWsRpcGroup.of(makeAppDataWsHandlers({ projectDb, appData }));
+    }),
+  );
+
+// bottega: Dedicated handler layer for Stage 3 installed external App package RPCs.
+const layerInstalledAppsWsRpc = (installedApps: InstalledAppService["Service"] | undefined) =>
+  InstalledAppsWsRpcGroup.toLayer(
+    Effect.succeed(InstalledAppsWsRpcGroup.of(makeInstalledAppsWsHandlers(installedApps))),
+  );
+
 const layerWsRpc = (
   currentSession: EnvironmentAuth.AuthenticatedSession,
   serverBrowser: ServerBrowser.ServerBrowser["Service"],
@@ -3349,6 +3383,10 @@ const layerWsRpc = (
   projectMoveReceiver?: ProjectMoveReceiver["Service"],
   // bottega: Optional In-Place Action Cards service shared across all WebSocket sessions.
   actionService?: ActionService["Service"],
+  // bottega: Optional isolated AppDataService shared across all WebSocket sessions.
+  appData?: AppDataService["Service"],
+  // bottega: Optional InstalledAppService shared across all WebSocket sessions.
+  installedApps?: InstalledAppService["Service"],
   // bottega: Optional Inline Questions service shared across all WebSocket sessions.
   inlineQuestionService?: InlineQuestionService["Service"],
 ) =>
@@ -3366,6 +3404,10 @@ const layerWsRpc = (
     }),
     layerVcsStatusAndWorkspaceWsRpc,
     layerTerminalWsRpc,
+    // bottega: Mount Stage 2 ProjectDb & isolated appData RPC handlers in their own group.
+    layerAppDataWsRpc(appData),
+    // bottega: Mount Stage 3 installed external App RPC handlers in their own group.
+    layerInstalledAppsWsRpc(installedApps),
     // bottega: Register Inline Questions handlers in their own RPC sub-layer.
     InlineQuestionWsRpcGroup.toLayer(
       Effect.succeed(
@@ -5336,6 +5378,10 @@ export const layer = Layer.unwrap(
     );
     // bottega: Share ActionService across sockets without requiring it in minimal ws tests.
     const actionService = Option.getOrUndefined(yield* Effect.serviceOption(ActionService));
+    // bottega: Share AppDataService across sockets without requiring it in minimal ws tests.
+    const appData = Option.getOrUndefined(yield* Effect.serviceOption(AppDataService));
+    // bottega: Share InstalledAppService across sockets without requiring it in minimal ws tests.
+    const installedApps = Option.getOrUndefined(yield* Effect.serviceOption(InstalledAppService));
     // bottega: Share InlineQuestionService across sockets without requiring it in minimal ws tests.
     const inlineQuestionService = Option.getOrUndefined(
       yield* Effect.serviceOption(InlineQuestionService),
@@ -5367,6 +5413,8 @@ export const layer = Layer.unwrap(
                   projectMoveCoordinator,
                   projectMoveReceiver,
                   actionService,
+                  appData,
+                  installedApps,
                   inlineQuestionService,
                 ),
               ),

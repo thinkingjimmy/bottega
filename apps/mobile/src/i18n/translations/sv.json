@@ -398,6 +398,7 @@
     " kör en äldre version av Bottega. Öppna Bottega där för att uppdatera, så ansluter den här telefonen automatiskt."
   ],
   "0679c5c182b11ff5": ["Beta: återkoppling från agenter · ", ["label"]],
+  "068211258e6082e4": "Filtrera rader",
   "06862a1f626f2db3": "Kunde inte skicka filerna till sidan",
   "069368988913f8e8": ["Flyttade ”", ["name"], "” till ”", ["destination"], "”"],
   "06a6837ef2355d03": "Kontrollerar sparade miljöer på den här enheten.",
@@ -703,6 +704,11 @@
   "0bb229440fb631b5": "Ny uppgift",
   "0bb31efa69b62247": "Visa miljö",
   "0bb45e49433354bd": "Meddelandet har redan startat, så redigeringen kastades.",
+  "0bb5593d617eca97": [
+    "Visar sparad data för ",
+    ["app"],
+    ". Interaktiv webbläsare och inspelning körs på Bottega Desktop."
+  ],
   "0bb9f236205a2fd7": ["Kunde inte hämta miljöns länkbevis: ", ["detail"]],
   "0bbd6d5274c50a2d": ["Visa alla ", ["count"], " modeller"],
   "0bc681fd24f62161": [
@@ -849,6 +855,7 @@
   "0db4c2630cd8e7d9": "Förbereder förhandsvisning...",
   "0dba4d3b48f689c8": "Köa",
   "0dbd2fa10ee0be30": "Fortsätt autentiseringen",
+  "0dcc6475bdaee499": "Den här appens datamängd har raderats eller är inte längre tillgänglig på värden.",
   "0def1e03352c60d3": [
     [
       "count",
@@ -1084,6 +1091,7 @@
   "12b70ed6a6dab39e": "Ytterligare anteckningar (valfritt)",
   "12be08143e973c23": "Av",
   "12cf096dc7f93d43": "Standard",
+  "12cfe0face155d1a": "Radera datamängd",
   "12d14d309624aefd": "Mappen finns inte än. Kloningen skapar den.",
   "12e4510bcfeef6b2": "Godkännande",
   "12ebc88b678d7a97": "Det går inte att bläddra bland ärenden för den här värden än.",
@@ -1280,6 +1288,7 @@
     " ",
     "kvar"
   ],
+  "15eb25ad4fdcbb52": "Radera rad",
   "15f3744fd066db33": "Miljöns inställningar har inte lästs in än.",
   "15fbf832826c8bb5": ["Byt till ", ["mode"]],
   "1606ea78606fccb5": "Aldrig",
@@ -2168,6 +2177,7 @@
     ]
   ],
   "234faf7d865dd9e7": "Kunde inte söka i trådmeddelanden",
+  "2353a65b81470a78": "Appdatamängder",
   "23556f5bd5185c9e": "Ta en skärmbild av enheten",
   "235598bb7191b5b8": "Sök kommandon",
   "2356c8d5dd6540f1": [
@@ -2702,6 +2712,7 @@
   "2b79cc41a1d0bc6a": "Vänta tills uppgiften har sparats innan du lämnar.",
   "2b7d3f3d55346760": "Visa tangentbordet",
   "2b80316cad15eeed": "Om den fortsätter att vänta, läs in igen eller starta om Bottega på den här enheten.",
+  "2b88a3884c2f3cab": "Kunde inte läsa in rader för den här tabellen.",
   "2b90e6673f2ebded": "Bild-i-bild är inte tillgängligt.",
   "2b9745f9017f252d": "Tryck länge för att kopiera spårnings-id:t",
   "2b98f22b6405b8f7": "Klistra in text eller länk…",
@@ -3274,6 +3285,7 @@
     ]
   ],
   "352b007b8041ec80": "Etiketter…",
+  "352ba854b578c244": ["Den här posten tas bort permanent från \"", ["table"], "\"."],
   "352bf8468abfcf21": ["Starta ett till skal i ", ["folder"]],
   "35325225704f953e": "Försök igen eller ta bort den misslyckade bilagan",
   "35348754fe18ee78": ["Kunde inte hämta fjärrmiljöns slutpunkt ", ["url"], " (", ["cause"], ")."],
@@ -5541,6 +5553,7 @@
   ],
   "5a86a03dc0c05673": ["Ta bort mappen ”", ["name"], "”?"],
   "5a9071da109c45cb": "Temafilen är inte giltig JSON.",
+  "5a9869b9ad77c106": "Inga rader matchar ditt filter.",
   "5a9a7bc4580cd672": "Ultra",
   "5ab61492f25b40ff": [
     [
@@ -5933,6 +5946,7 @@
   "62a91d7d9601d676": "UI-komponenter",
   "62bc1a4e6d8c13a7": "Ersätt",
   "62c3b9089374dccf": "Mer aktivitet finns hos leverantören.",
+  "62c5a05148884de5": "Datamängd otillgänglig",
   "62c7726581979402": [
     [
       "term",
@@ -7735,6 +7749,7 @@
   ],
   "7c5f3c52380bc996": "Byter till den aktuella utcheckningen",
   "7c6e5a000852725b": "Den här länken pekar på en pull request som Bottega inte kan läsa.",
+  "7c7176721a0c4bc1": "Inga rader i den här tabellen ännu.",
   "7c77c69eb7aa0d05": "Anslut en miljö för att se användning.",
   "7c822139370cacc2": "Uppdateringen ändrade inget",
   "7c987398bdf3c14d": "Resurser",
@@ -7811,6 +7826,7 @@
   "7ea577074766295f": "Öppna i webbläsaren",
   "7eaa841d81fefcf1": "Stoppa inspelningen av förhandsvisningswebbläsaren",
   "7eb1224f0e21c438": "Inloggningen slutfördes inte",
+  "7ec1bf961ca35fd6": "Läser in tabeller…",
   "7ec2677543723ded": "Går snart ut",
   "7ecbb6ac7c1ff728": "Läs ett ärende",
   "7ecf17b186073619": "Ta kontrollen för att svara.",
@@ -8027,6 +8043,7 @@
   "82527dc19c9b951d": "Utkasten kunde inte läsas in, så prompten lades inte till.",
   "8253bf01dd74b3f5": "Gå till fil",
   "8256c42ae74786f2": "starta från fjärrgren",
+  "82632dd41c405179": "Läser in rader…",
   "826b09a7a6670d64": "En delad fil kunde inte läsas.",
   "826ca2fdfddfd546": ["Kör ", ["hook"], "..."],
   "82731a1fab71995a": [
@@ -8380,6 +8397,7 @@
   "875071cd22e01c61": "Kunde inte klistra in bilden",
   "8752362ce9807391": "Guiden har skrivits om. Gå tillbaka för att starta den nya rundturen.",
   "875b2caa1031dd9a": "Spara fil",
+  "8760d310c78179c5": ["Visa sparad data · ", ["_gt_1"]],
   "876f4159bfb0513b": "Stäng tangentbordet",
   "877199a67b8c0997": "Mikrofonen på den här enheten",
   "877b66695a4420cf": [
@@ -10048,6 +10066,7 @@
   "9cb69f98e629df16": "Claude-prenumeration",
   "9cbfb8fc9be6b579": ["Bevakar pull requests ", ["references"]],
   "9cc3c721b0c8d818": "Det är ännu inte känt om den är länkad",
+  "9ce00bcbb78273c0": "Radera rad?",
   "9ce481a7fc9fd402": "Starta ett till skal för den här tråden",
   "9ce864da2f04844a": "tummen upp",
   "9cf0f8efc3906636": "misslyckades",
@@ -10528,6 +10547,7 @@
       }
     ]
   ],
+  "a29e79c9b6603496": "Kunde inte radera rad",
   "a2abf7c762846f68": "Bild",
   "a2b6a9bf7a33afb7": "Byt projektmapp",
   "a2b885a5c5d81ab5": [
@@ -11047,6 +11067,7 @@
   ],
   "ac60d03ec5c82a45": "För inaktiva trådar över 200 000 token.",
   "ac651a03d06afa23": "Kunde inte uppdatera API-nyckeln",
+  "ac66193113e4d1ce": "Poster som sparas av appen visas här.",
   "ac6e291d0364e865": ["Kunde inte kontrollera versioner (", ["status"], "). Försök igen."],
   "ac73cf5a2fe2e009": [["name"], " har nästan slut på diskutrymme"],
   "acb057fb20f6832a": "Gemini API-nyckel",
@@ -11309,6 +11330,7 @@
   "b0a1dc7cdfcb3222": "Serverns stöd för bilagor läses fortfarande in.",
   "b0a2aea74890dbd9": "Miljön är inte tillgänglig",
   "b0ae5317e8dcfc58": [["count"], " inaktiva"],
+  "b0b1a16cd6baae92": "Kunde inte radera datamängd",
   "b0c838db2850912e": [
     [
       "count",
@@ -11965,6 +11987,7 @@
   "bbc2ccfdd524131e": ["Nästa körning ", ["date"], " kl. ", ["time"]],
   "bbc3826324ee9807": "Ett köat meddelande får inte vara tomt.",
   "bbd1f0ff713dfe01": "Lås upp",
+  "bbe0206d49272e4b": ["Radera \"", ["name"], "\"?"],
   "bbf04c5214fca9bb": "Leverans",
   "bbf692be592c65d3": [
     "Versionshanteringsåtgärden ”",
@@ -12734,6 +12757,7 @@
   "c762ca23f1fbabe1": "En gång",
   "c7679da7fa17d936": [["schedule"], " · ", ["nextRun"]],
   "c773f8ffc9995bd7": "Den här miljöns server stöder inte att stänga av automatisk markering som klar per tråd än. Uppdatera servern för att använda det.",
+  "c776dd16896694b2": "Detta raderar den isolerade datamängden och återkallar all skrivskyddad projektåtkomst.",
   "c77dcd5536c20ccc": "Leverantören nekade ändringen.",
   "c77fb2068a5a56ec": "Leverantörer",
   "c7931b9f43618117": "Direktanslutning",
@@ -13165,6 +13189,7 @@
   "cf13d3cec58613fb": "Inget projekt",
   "cf20397fb465d00d": "Välj en funktionsgren",
   "cf2d0f7908e7e145": "Reläet avvisade DPoP-beviset.",
+  "cf3b12fd9a57344a": "Inga synliga tabeller ännu",
   "cf4780ee0131c9cd": "Återställ",
   "cf48122cc0de72b7": ["Committa och pusha till ", ["branch"]],
   "cf516cf6181ce51f": "Det finns ingen synlig utdata att bifoga.",
@@ -15788,6 +15813,16 @@
   "f60ebe9531017bac": "I Inställningar",
   "f610cdabdbe8c5bd": "Inga tillåtna anslutningar i det här nätverket",
   "f6251d539d81d4bb": ["har konflikter med ", ["branch"]],
+  "f63155d35e1ec04b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Visar ", ["count"], " rad"],
+        "other": ["Visar ", ["count"], " rader"]
+      }
+    ]
+  ],
   "f633934087f0e639": "Fästa",
   "f63b3f39ee494c80": "Inga matchande etiketter",
   "f643b88554b29310": "Diktering på den här enheten kräver iOS 26 eller senare, en enhet som stöds och ett språk som stöds. Tangentbordets diktering är separat.",
@@ -15948,6 +15983,7 @@
   "f821e2d5a7b9f13b": "Röstanslutningen stängdes. Spela in igen.",
   "f82afa7fcd46d6f0": "Kunde inte fästa tråden",
   "f83c068684fc0a79": "Användningen nästan slut",
+  "f84c9ba40f27761c": "Läser in datamängd…",
   "f85063dff043ecce": ["Adress ", ["url"], ". Visa webbläsarens kontroller"],
   "f857fb59247dda45": "Flytta den här tråden till en annan maskin?",
   "f85f86d550f7586e": "Grennamn för worktree",
@@ -16064,6 +16100,7 @@
   "fa8b82a342f63f95": "Nuvarande",
   "fa8c2a354a92a66a": ["Den här tråden fortsätter på ", ["machine"]],
   "fa8fc2599c4baea4": ["Avböjde ", ["program"]],
+  "fa9368e0f4d4d87a": "Appdatamängd",
   "fa952de86038c853": "Svep hela vägen · Byter plats",
   "fa96493137f6517a": "Det gick inte att uppdatera miljöns inställning för liveaktiviteter.",
   "faa445c38ffaeb3f": "Stäng feedbackmeddelandet",

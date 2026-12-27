@@ -35,6 +35,7 @@ interface MigrationConnection {
   readonly run: <A>(operation: () => A) => Promise<A>;
   readonly ensureRevisionTriggersSynced: () => void;
   readonly resetRevisionTriggerSync: () => void;
+  readonly beforeMigrationCommit?: (() => void) | undefined;
 }
 
 export type MigrationInput = Omit<ProjectDbMigrateInput, "projectId"> & {
@@ -771,6 +772,7 @@ export function makeMigrator({
           .run(migration.id, JSON.stringify(tableMoves));
       }
       const createdTables = reconcileTables(writer, migration, before, result, beforeIdentities);
+      connection.beforeMigrationCommit?.();
       await connection.run(() => {
         verifyFile(true);
         commitAttempted = true;
@@ -786,7 +788,8 @@ export function makeMigrator({
       };
     } catch (cause) {
       const code = codeOf(cause);
-      if (code === "invalid_request" || code === "migration_modified") throw cause;
+      if (code === "invalid_request" || code === "migration_modified" || code === "quota_exceeded")
+        throw cause;
       throw migrationFailed(cause);
     } finally {
       if (staged) {

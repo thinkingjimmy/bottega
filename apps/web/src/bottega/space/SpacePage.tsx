@@ -60,6 +60,7 @@ import {
   trashTable,
   updateOpenArtifact,
 } from "../apps/appRpc";
+import { AppDataDeleteDialog } from "./AppDataDeleteDialog";
 import { RenameItemDialog } from "./RenameItemDialog";
 import { SpaceCardThumbnail } from "./SpaceCardThumbnail";
 import { SpaceCreateMenu, type SpaceCreateLocationContext } from "./SpaceCreateMenu";
@@ -95,7 +96,7 @@ import {
 import { spaceLocationToReturnParams, type SpaceRouteLocation } from "./spaceReturnLocation";
 import { SPACE_TYPE_META, SpaceTypeIcon } from "./spaceTypes";
 import { useSpaceTemplatesUpdateIndicator } from "./templates/useSpaceTemplates";
-import { recordBaseTableOpened, useSpaceCatalog } from "./useSpaceCatalog";
+import { recordAppDataOpened, recordBaseTableOpened, useSpaceCatalog } from "./useSpaceCatalog";
 
 const SpaceLayoutSchema = Schema.Literals(["grid", "list"]);
 
@@ -151,60 +152,75 @@ function SpaceItemMenu({
         <EllipsisIcon className="size-4" />
       </MenuTrigger>
       <MenuPopup surface="solid" align="end">
-        <MenuItem
-          onClick={(event) => {
-            event.stopPropagation();
-            onTogglePin();
-          }}
-        >
-          {item.pinned ? <PinOffIcon /> : <PinIcon />}
-          {item.pinned ? <T>Remove from sidebar</T> : <T>Add to sidebar</T>}
-        </MenuItem>
-        {canMove ? (
+        {item.kind === "appData" ? (
           <MenuItem
+            variant="destructive"
             onClick={(event) => {
               event.stopPropagation();
-              onMoveToFolder();
+              onDelete();
             }}
           >
-            <FolderInputIcon />
-            <T>Move to folder…</T>
+            <Trash2Icon />
+            <T>Delete dataset…</T>
           </MenuItem>
-        ) : null}
-        {folderDefaultAction !== null && onToggleFolderDefault ? (
-          <MenuItem
-            onClick={(event) => {
-              event.stopPropagation();
-              onToggleFolderDefault();
-            }}
-          >
-            <PaletteIcon />
-            {folderDefaultAction === "remove" ? (
-              <T>Remove folder default</T>
-            ) : (
-              <T>Set as folder default</T>
-            )}
-          </MenuItem>
-        ) : null}
-        <MenuItem
-          onClick={(event) => {
-            event.stopPropagation();
-            onRename();
-          }}
-        >
-          <PencilIcon />
-          <T>Rename</T>
-        </MenuItem>
-        <MenuItem
-          variant="destructive"
-          onClick={(event) => {
-            event.stopPropagation();
-            onDelete();
-          }}
-        >
-          <Trash2Icon />
-          <T>Delete</T>
-        </MenuItem>
+        ) : (
+          <>
+            <MenuItem
+              onClick={(event) => {
+                event.stopPropagation();
+                onTogglePin();
+              }}
+            >
+              {item.pinned ? <PinOffIcon /> : <PinIcon />}
+              {item.pinned ? <T>Remove from sidebar</T> : <T>Add to sidebar</T>}
+            </MenuItem>
+            {canMove ? (
+              <MenuItem
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onMoveToFolder();
+                }}
+              >
+                <FolderInputIcon />
+                <T>Move to folder…</T>
+              </MenuItem>
+            ) : null}
+            {folderDefaultAction !== null && onToggleFolderDefault ? (
+              <MenuItem
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onToggleFolderDefault();
+                }}
+              >
+                <PaletteIcon />
+                {folderDefaultAction === "remove" ? (
+                  <T>Remove folder default</T>
+                ) : (
+                  <T>Set as folder default</T>
+                )}
+              </MenuItem>
+            ) : null}
+            <MenuItem
+              onClick={(event) => {
+                event.stopPropagation();
+                onRename();
+              }}
+            >
+              <PencilIcon />
+              <T>Rename</T>
+            </MenuItem>
+            <MenuItem
+              variant="destructive"
+              onClick={(event) => {
+                event.stopPropagation();
+                onDelete();
+              }}
+            >
+              <Trash2Icon />
+              <T>Delete</T>
+            </MenuItem>
+          </>
+        )}
       </MenuPopup>
     </Menu>
   );
@@ -313,6 +329,10 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   const [folderForm, setFolderForm] = useState<SpaceFolderFormState | null>(null);
   const [moveTarget, setMoveTarget] = useState<SpaceMoveTarget | null>(null);
   const [deletingFolder, setDeletingFolder] = useState<ScopedSpaceFolder | null>(null);
+  const [deletingAppData, setDeletingAppData] = useState<Extract<
+    SpaceItem,
+    { kind: "appData" }
+  > | null>(null);
   const [nowMs] = useState(() => Date.now());
 
   const remoteReadableEnvKey = readableEnvironmentIds
@@ -561,6 +581,21 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
       });
       return;
     }
+    if (item.kind === "appData") {
+      recordAppDataOpened(item.environmentId, item.dataId);
+      void navigate({
+        to: "/apps/space/data/$dataId",
+        params: { dataId: item.dataId },
+        search: {
+          ...(item.environmentId === primaryEnvironmentId
+            ? {}
+            : { environmentId: item.environmentId }),
+          from: "space",
+          ...returnParams,
+        },
+      });
+      return;
+    }
     rememberOpenArtifactSeed(item.environmentId, {
       id: item.artifactId,
       title: item.title,
@@ -581,6 +616,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   }
 
   async function handleTogglePin(item: SpaceItem) {
+    if (item.kind === "appData") return;
     try {
       if (item.kind === "base") {
         await runAppCommand(registry, pinApp, {
@@ -604,6 +640,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   }
 
   async function handleRenameConfirm(item: SpaceItem, nextTitle: string) {
+    if (item.kind === "appData") return;
     if (item.kind === "base") {
       await runAppCommand(registry, renameTable, {
         environmentId: item.environmentId,
@@ -622,6 +659,10 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   }
 
   async function handleDelete(item: SpaceItem) {
+    if (item.kind === "appData") {
+      setDeletingAppData(item);
+      return;
+    }
     try {
       if (item.kind === "base") {
         const trashed = await runAppCommand(registry, trashTable, {
@@ -753,6 +794,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   }
 
   function openMoveItemDialog(item: SpaceItem) {
+    if (item.kind === "appData") return;
     if (item.kind === "base") {
       setMoveTarget({
         kind: "base",
@@ -776,6 +818,23 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   }
 
   function itemMetaText(item: SpaceItem): string {
+    if (item.kind === "appData") {
+      const device = deviceLabels.get(item.environmentId) ?? item.environmentLabel;
+      const envPart = (showDevice || (isHome && multiEnvironment)) && device ? ` (${device})` : "";
+      const rowPart = gt`${plural(
+        { count: item.totalVisibleRows },
+        {
+          one: part`${{ count: item.totalVisibleRows }} row`,
+          other: part`${{ count: item.totalVisibleRows }} rows`,
+        },
+      )}`;
+      const timeLabel = formatRelativeTime(
+        item.openedAt ?? item.updatedAt ?? item.createdAt,
+        locale,
+      );
+      const baseLabel = `${gt`App data`}${envPart} · ${rowPart}`;
+      return timeLabel ? `${baseLabel} · ${timeLabel}` : baseLabel;
+    }
     const group = catalog.byRoot.get(spaceRootKey(item));
     const projectLabel =
       group?.projectId === null
@@ -1412,9 +1471,12 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                     layout === "grid" ? (
                       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(var(--preview-min),100%),1fr))] gap-(--preview-gap)">
                         {visibleItems.map((item) => {
-                          const typeId = item.kind === "base" ? "base" : item.type;
+                          const typeId =
+                            item.kind === "base" || item.kind === "appData" ? "base" : item.type;
                           const meta = SPACE_TYPE_META[typeId];
-                          const canMove = writableEnvironmentIds.has(item.environmentId);
+                          const canMove =
+                            item.kind !== "appData" &&
+                            writableEnvironmentIds.has(item.environmentId);
                           const isDesignSystemInCurrentFolder =
                             currentFolder !== null &&
                             item.kind === "artifact" &&
@@ -1506,10 +1568,13 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                     ) : (
                       <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
                         {visibleItems.map((item) => {
-                          const typeId = item.kind === "base" ? "base" : item.type;
+                          const typeId =
+                            item.kind === "base" || item.kind === "appData" ? "base" : item.type;
                           const meta = SPACE_TYPE_META[typeId];
                           const typeLabel = translate(meta.label);
-                          const canMove = writableEnvironmentIds.has(item.environmentId);
+                          const canMove =
+                            item.kind !== "appData" &&
+                            writableEnvironmentIds.has(item.environmentId);
                           const isDesignSystemInCurrentFolder =
                             currentFolder !== null &&
                             item.kind === "artifact" &&
@@ -1700,6 +1765,17 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
               }
             }
           }}
+        />
+      ) : null}
+      {deletingAppData ? (
+        <AppDataDeleteDialog
+          environmentId={deletingAppData.environmentId}
+          dataId={deletingAppData.dataId}
+          name={deletingAppData.title}
+          visibleRowCount={deletingAppData.totalVisibleRows}
+          sizeBytes={deletingAppData.sizeBytes}
+          authorizedProjectCount={deletingAppData.authorizedProjectCount}
+          onClose={() => setDeletingAppData(null)}
         />
       ) : null}
     </SidebarInset>

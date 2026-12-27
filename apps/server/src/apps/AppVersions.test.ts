@@ -326,3 +326,53 @@ it("rejects the restore of a snapshot that retention already dropped", async () 
   );
   expect((await readCurrent(root, manifest.id))?.version).toBe(6);
 });
+
+it("accepts a valid browser manifest with nodeMarkers and rejects unsafe origins, selectors, or snapshot budgets", async () => {
+  await using files = new AsyncDisposableStack();
+  const { root, working } = await makeWorkspace(files);
+  const withBrowser = {
+    ...manifest,
+    browser: {
+      origin: "https://reader.example",
+      startPath: "/feed",
+      detailPaths: ["/{handle}/item/{digits}"],
+      panelTitle: "History",
+      observe: {
+        paths: ["/feed"],
+        scope: "main [data-testid=feed]",
+        items: ["article[data-testid=card]", "div[role=article][data-href]"],
+        exclude: ["[role=dialog]", "form"],
+        allowedLinks: ["/{handle}/item/{digits}"],
+        nodeMarkers: [{ tag: "promoted", attr: "id", suffix: "-promoted" }],
+        maxSnapshotBytes: 32768,
+      },
+    },
+  };
+  await NodeFSP.writeFile(NodePath.join(working, "app.json"), JSON.stringify(withBrowser));
+  const published = await publishVersion(root, manifest.id, publishedAt);
+  expect(published.version).toBe(1);
+  expect((await readCurrent(root, manifest.id))?.manifest.browser?.origin).toBe(
+    "https://reader.example",
+  );
+
+  for (const invalidBrowser of [
+    { ...withBrowser.browser, origin: "http://reader.example" },
+    { ...withBrowser.browser, startPath: "/feed?tab=1" },
+    {
+      ...withBrowser.browser,
+      observe: { ...withBrowser.browser.observe, scope: "main:has(input)" },
+    },
+    {
+      ...withBrowser.browser,
+      observe: { ...withBrowser.browser.observe, maxSnapshotBytes: 65536 },
+    },
+  ]) {
+    await NodeFSP.writeFile(
+      NodePath.join(working, "app.json"),
+      JSON.stringify({ ...manifest, browser: invalidBrowser }),
+    );
+    await expect(publishVersion(root, manifest.id, publishedAt)).rejects.toThrow(
+      "Check the App manifest",
+    );
+  }
+});

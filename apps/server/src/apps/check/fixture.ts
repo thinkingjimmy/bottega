@@ -17,10 +17,16 @@ import {
   AppFileId,
   AppRelativePath,
   AppErrorReport,
+  ProjectDbApplyRetentionOptions,
   ProjectDbExecInput,
   ProjectDbMigrateOptions,
   ProjectDbQueryOptions,
+  ProjectDbRetentionPolicy,
+  ProjectDbTableVisibilityOptions,
+  ProjectDbTransactionOptions,
   ProjectDbUpdateRowOptions,
+  UNSUPPORTED_APP_BROWSER_CAPABILITIES,
+  isStrictSandboxAppManifest,
   type AppCheckResult,
   type AppCheckStep,
   type AppManifest,
@@ -57,6 +63,12 @@ const write = Schema.decodeUnknownSync(
 );
 const migration = Schema.decodeUnknownSync(ProjectDbMigrateOptions);
 const updateRow = Schema.decodeUnknownSync(ProjectDbUpdateRowOptions);
+const transactionParams = Schema.decodeUnknownSync(ProjectDbTransactionOptions);
+const visibilityParams = Schema.decodeUnknownSync(ProjectDbTableVisibilityOptions);
+const previewRetentionParams = Schema.decodeUnknownSync(
+  Schema.Struct({ policy: ProjectDbRetentionPolicy }),
+);
+const applyRetentionParams = Schema.decodeUnknownSync(ProjectDbApplyRetentionOptions);
 const report = Schema.decodeUnknownSync(AppErrorReport);
 const downloadAttachment = Schema.decodeUnknownSync(AppAttachmentDownloadInput);
 const aiInput = Schema.decodeUnknownSync(
@@ -259,6 +271,40 @@ async function makeFixture(input: {
         );
         return { result, changedTables: tables };
       }
+      case "db.transaction": {
+        const { tables, ...result } = await connection.call(
+          "transaction",
+          transactionParams(params),
+          defaultTimeLimits.exec,
+        );
+        return { result, changedTables: tables };
+      }
+      case "db.setTableVisibility": {
+        const result = await connection.call(
+          "setTableVisibility",
+          visibilityParams(params),
+          defaultTimeLimits.exec,
+        );
+        return { result, changedTables: [result.table] };
+      }
+      case "db.getMetadata":
+        return { result: await connection.call("getMetadata", null, defaultTimeLimits.tables) };
+      case "db.previewRetentionPolicy":
+        return {
+          result: await connection.call(
+            "previewRetentionPolicy",
+            previewRetentionParams(params),
+            defaultTimeLimits.query,
+          ),
+        };
+      case "db.applyRetentionPolicy": {
+        const { tables, ...result } = await connection.call(
+          "applyRetentionPolicy",
+          { options: applyRetentionParams(params) },
+          defaultTimeLimits.migrate,
+        );
+        return { result, changedTables: tables };
+      }
       case "db.tables":
         return { result: await connection.call("tables", null, defaultTimeLimits.tables) };
       case "db.migrate": {
@@ -305,6 +351,25 @@ async function makeFixture(input: {
       }
       case "agent.run":
         return { result: { threadId: "preview-task" } };
+      case "browser.getState":
+        return {
+          result: {
+            viewOpen: false,
+            detailOpen: false,
+            panelOpen: false,
+            canGoBack: false,
+            canGoForward: false,
+            status: "unavailable",
+            capabilities: UNSUPPORTED_APP_BROWSER_CAPABILITIES,
+          },
+        };
+      case "browser.open":
+      case "browser.observe.start":
+      case "browser.observe.stop":
+      case "browser.openDetail":
+      case "browser.closeDetail":
+      case "browser.close":
+        throw appError("Browser capabilities are unavailable during App checks.", "UNSUPPORTED");
       case "app.error": {
         findings.push(runtimeFinding(report(params), empty));
         return { result: {} };
@@ -359,8 +424,16 @@ async function makeFixture(input: {
       if (!filename) return;
       if (!isRuntime && path === manifest.entry) {
         const html = injectRuntime(await NodeFSP.readFile(filename, "utf8"), tags);
+        const strict = isStrictSandboxAppManifest(manifest);
         return response(html, "text/html; charset=utf-8", {
-          "content-security-policy": appPolicy(url.origin, undefined, false),
+          "content-security-policy": appPolicy(
+            url.origin,
+            undefined,
+            false,
+            [],
+            false,
+            strict ? { strictNoExternalScripts: true, assetPrefix: appPath } : undefined,
+          ),
         });
       }
       return response(await NodeFSP.readFile(filename), mime(filename));
@@ -379,6 +452,7 @@ async function makeFixture(input: {
         surface: "page",
         route: "",
         canWrite: true,
+        browser: UNSUPPORTED_APP_BROWSER_CAPABILITIES,
         entryUrl: new URL(entry, origin).href,
         fileUrlPrefix: origin + filesPrefix,
         // oxlint-disable-next-line effecttsgo/global-date -- Sync browser fixture context provides a wall-clock grant expiry for sdk.files.accessExpiresAt.
