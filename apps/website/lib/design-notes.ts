@@ -13,7 +13,7 @@ const DESIGN_NOTE_CATEGORIES = ["composer", "reading"] as const;
 
 export type DesignNoteCategory = (typeof DESIGN_NOTE_CATEGORIES)[number];
 export type DesignNoteFilter = "all" | DesignNoteCategory;
-export type DesignNoteId = "model-picker" | "image-stack" | "thread-directory";
+export type DesignNoteId = "model-picker" | "prompt-stash" | "image-stack" | "thread-directory";
 
 interface DesignNoteItem {
   readonly id: DesignNoteId;
@@ -22,6 +22,7 @@ interface DesignNoteItem {
 
 export const DESIGN_NOTE_ITEMS: readonly DesignNoteItem[] = [
   { id: "model-picker", category: "composer" },
+  { id: "prompt-stash", category: "composer" },
   { id: "image-stack", category: "reading" },
   { id: "thread-directory", category: "reading" },
 ];
