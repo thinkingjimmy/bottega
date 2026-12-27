@@ -257,11 +257,13 @@ export function SavedBackendListRow({
     : enabled || unsupported
       ? status.text
       : null;
+  const lastKnownVersion =
+    serverVersion === null ? null : gt`Last known host version ${{ version: serverVersion }}`;
   const subtitleText = [
     environmentTransportLabel(environment, connectedTarget, messages),
     // The headline below names the failure in full.
     diagnosis ? null : connectionSummary,
-    enabled && versionMismatch ? serverVersion : null,
+    enabled && versionMismatch ? (isConnected ? serverVersion : lastKnownVersion) : null,
   ]
     .filter((value): value is string => value !== null)
     .join(" · ");
@@ -281,7 +283,7 @@ export function SavedBackendListRow({
         : gt`Switched off`
   }${
     versionMismatch
-      ? `\n${gt`Update available: ${{ serverVersion: versionMismatch.serverVersion }} → ${{ clientVersion: versionMismatch.clientVersion }}`}`
+      ? `\n${isConnected ? gt`Update available: ${{ serverVersion: versionMismatch.serverVersion }} → ${{ clientVersion: versionMismatch.clientVersion }}` : lastKnownVersion}`
       : ""
   }`;
 

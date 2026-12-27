@@ -59,6 +59,7 @@ export interface ConnectionDiagnosisInput {
         Partial<Pick<RelayEnvironmentStatusResponse, "descriptor">>)
     | null;
   readonly clientVersion?: string | undefined;
+  /** From the last connection; the host may have been updated since. */
   readonly serverVersion?: string | null | undefined;
 }
 
@@ -537,8 +538,9 @@ export function presentConnectionDiagnosis(
   );
   add(resolve(msg("App version")), input.clientVersion);
   // bottega: Prefer the live relay-discovered host version over stale cached serverConfig while disconnected.
+  const discoveredServerVersion = input.relayStatus?.descriptor?.serverVersion;
   add(
-    resolve(msg("Host version")),
+    resolve(discoveredServerVersion ? msg("Host version") : msg("Last known host version")),
     resolveDiagnosisServerVersion({
       cachedServerVersion: input.serverVersion,
       discoveredStatus: input.relayStatus,
