@@ -1506,3 +1506,27 @@ daemon 在确认发送前保存回执。主待发送目录不可写时，daemon 
 - 派发命令使用本次执行记录生成的 `CommandId`（`act:<executionId>`，在 `(action_id, client_request_id)` 原子抢占事务内持久化）；整个抢占后区间运行在 `Effect.uninterruptibleMask` 保护之下，无论中断、服务重启还是重试前遇到孤儿 `executing` 抢占，均结合 `orchestration_v2_command_receipts` 对账（并用 `orchestration_v2_projection_messages.message_id` 还原 steer 对应的 `run_id`）：已接受回执补记 `done` 且不重复派发，确认未接受则释放抢占，查询结果不确定时保持锁定以防重复派发。
 - 源线程删除（`thread.deleted`）与检查点/原生回滚（`run.updated` 且 `status = "rolled_back"`）在公共投影事务内原子作废对应动作，提交后广播 `removed` 且禁止在途完成回调回写已作废记录；`ProjectionMaintenance` 在受 `stillDeleted` 保护的清理与离线清扫中物理删除 `bottega_actions` 与 `bottega_action_executions`，不留存正文和标题。
 - 订阅流同步响应目标线程权限/模型/上下文用量（`provider-thread.updated`）/归档/删除事件、项目迁移围栏（`ProjectMoveFence` 变更与取消）以及动作 `expiresAt` 到期刷新。
+
+## 16. 划词追问（Inline Questions）
+
+文件：`<repo>/packages/contracts/src/bottegaInlineQuestions.ts`（经 `bottega.ts` 导出）、`<repo>/apps/server/src/persistence/bottega/014_InlineQuestions.ts`、`<repo>/apps/server/src/bottega/inlineQuestions/`、`<repo>/apps/server/src/mcp/toolkits/inlineQuestions/`、`<repo>/apps/web/src/bottega/inlineQuestions/`。
+
+### 16.1 持久化、隐藏分支排除与只读隔离
+
+- 持久化表由主机独立迁移 `014_InlineQuestions.ts` 创建：`bottega_inline_questions`、`bottega_inline_question_entries`、`bottega_inline_question_thread_cursors`，迁移末尾调用 `recreateMessageSearchTriggers` 刷新 FTS5 触发器。不改动上游 `Migrations/`。
+- `OrchestrationV2AppThreadLineage` 新增可选 `inlineQuestion?: boolean` 标记；`isListedThreadLineage`、`ProjectionStore`（会话列表与 awareness 查询）、`ThreadManagementService`（含 `includeSubagents`）、`messageSearchIndex`、`CheckpointCaptureService` 与 `CheckpointRestoreSafety` 统一排除 `lineage.inlineQuestion === true` 的临时线程，确保追问零暴露于侧边栏、最近会话、侧聊列表、全局搜索、未读统计与主工作区 Checkpoint。
+- 驱动只读准入由 `driverReadiness.ts` 集中门控：第 1 期开放 Codex（`reasoningEffort: "low"`）、Claude（独立单工具白名单 `CLAUDE_INLINE_QUESTION_T3_MCP_ALLOWED_TOOLS`）与 Antigravity（`thought_level: "low"`，经 `isAntigravityTextGenerationAvailable` 门控空 `hooks.json`/`mcp_config.json`，`antigravityPermissionDisposition` 在双层只读策略下仅放行 `bottega_inline_question_history`，回收后调用 `removeAntigravitySessionFiles`）。未通过准入的驱动与已打开侧聊内（`lineage.sideChat === true`）自动隐藏「追问」，保留「引用 / 在侧聊中提问」。
+- 每条追问由 `ProviderSessionManager` 按 `entryId` 独立签发绑定 `McpInlineQuestionScope`（清空通用能力、置空第三方 MCP 并填充 `disabledAgentMcpServers`）的短期凭证；`McpHttpServer`（`layerDeferredListing` 优先于 `deferred-proxy` 直接仅列出白名单工具）与 `McpToolAccess.readsInlineQuestionHistory` 硬性限制仅可调用只读冻结历史工具 `bottega_inline_question_history`（`search` / `turns` / `item`）；结束、失败或取消时由 `detach({ providerSessionId, threadId, revokeMcpCredential: true })` 确定性撤销凭证。
+
+### 16.2 发送时双边界冻结、独立队列与动态路径
+
+- `inlineQuestion.ask` 按首问（`kind: "first"`）与续问（`kind: "follow_up"`，必填 `visiblePriorEntryIds`）区分；`anchor.text` 使用 `NonBlankString` 保留首尾空白，与原始 Markdown 偏移 `sourceRawTextEndOffset` / `activeStream` 严格分离。
+- `InlineQuestionSnapshot` 通过 `ProjectionStore.getThreadSnapshot` 单事务原子读取投影与序号并核对 `(eventLogId, appliedSequence)`：在途推进时仅基于不晚于目标版本且 `>= prunedThroughSequence` 的完整基准快照或未裁剪日志回放，普通 Fork 对话补回分叉前父对话继承历史（不含分叉后父对话新增）；无法确认历史完整时返回 `snapshot_unrecoverable` 供客户端提供「改为引用到主对话」。
+- `InlineQuestionQueue` 按主线程隔离串行执行（`maxConcurrency = 1`，与 `Orchestrator` 锁解耦）。`InlineQuestionRunner` 出队时动态决策 `first_turn_direct`、严格锁点 `native_fork`（仅 Codex 具备显式非空 `lastTurnId` 且 `rollbackTurnCount === 0`，或 Claude 具备显式非合成消息 UUID 时启用，绝不回退尾部 fork）或两阶段 64,000-byte 预算 `portable_context`；首版不跨条目复用隐藏分支。
+
+### 16.3 WS RPC、流式续传、跨端同步与重启恢复
+
+- 11 个 WS RPC 方法（读权限 `orchestration:read`：`getDriverReadiness`、`listSummary`、`getDetail`、`subscribe`；写权限 `orchestration:operate`：`ask`、`cancel`、`retry`、`markRead`、`setResolved`、`delete`、`promoteToSideChat`）归入 `"inlineQuestions"` 监控分组。
+- `inlineQuestion.subscribe`（`stream: true`）基于服务进程级 UUID `streamVersion` 与每线程单调 `seq`（256 事件环形缓冲 + `PubSub`）推送 `question.updated`、`summary.updated`、`entry.status`、`entry.delta`（带 UTF-16 `textOffset` 幂等合并）、`question.deleted` 与 `resync_required`。服务重启导致 `streamVersion` 变更或缓冲溢出时首帧返回 `resync_required`，客户端重拉 `listSummary` 与已打开 `getDetail` 覆盖本地缓冲并从新 `(streamVersion, summarySeq)` 续传；服务启动时将遗留 `running`/`streaming` 条目收敛为 `failed(server_restarted)`（保留原冻结快照供重试）并将 `queued` 条目按 `queue_order` 重新入队。
+- `promoteToSideChat` 固定从 `mainThreadId` 的 `latest_stable` 分叉标准可见 `sideChat: true` 线程，仅注入当前锚点原文摘录与历史问答。
+- Web 客户端采用 Notion 极简边标（同段合并 `💬 N`）+ 方案 B 微对话舱浮层（智能上下翻转防遮盖、夹紧当前卡片视口、次级操作收纳进 `⋯` 分组菜单含原地二次确认删除）+ 左侧单列目录融合（单轮例外、`completedCount` 区分生成中与已读、固定 `11×10 px` 蓝气泡、`minPitch = 14 px` 不动点聚类、查看期锁定且吸收 `< 14 px` 新到达、中点夹紧 `0.00 px` 重叠热区）。

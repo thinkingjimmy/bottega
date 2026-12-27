@@ -23,6 +23,7 @@ import * as SqlitePersistence from "../Sqlite.ts";
 import AppAiCalls from "./001_AppAiCalls.ts";
 import ProjectMove from "./006_ProjectMove.ts";
 import BasePendingWritebacks from "./007_BasePendingWritebacks.ts";
+import InlineQuestions from "./014_InlineQuestions.ts";
 import { BOTTEGA_LEDGER, bottegaMigrationManifest } from "./BottegaMigrations.ts";
 
 // The last upstream migration that existed when Bottega recorded its own one as 103.
@@ -122,6 +123,9 @@ describe("Bottega migrations", () => {
       assert.isTrue(yield* tableExists("bottega_project_move_incoming"));
       assert.isTrue(yield* tableExists("bottega_project_move_origin"));
       assert.isTrue(yield* tableExists("bottega_base_pending_writebacks"));
+      assert.isTrue(yield* tableExists("bottega_inline_questions"));
+      assert.isTrue(yield* tableExists("bottega_inline_question_entries"));
+      assert.isTrue(yield* tableExists("bottega_inline_question_thread_cursors"));
       assert.isFalse(yield* hasPendingMigrations());
 
       // Verify project-scoped Space folders tables and CHECK constraint on item_kind.
@@ -437,6 +441,75 @@ describe("Bottega migrations", () => {
         SELECT COUNT(*) AS count FROM bottega_base_pending_writebacks
       `;
       assert.deepStrictEqual(countRows, [{ count: 3 }]);
+    }).pipe(memory),
+  );
+
+  it.effect("014_InlineQuestions enforces uniqueness, cascade delete, and idempotency", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* runMigrations();
+      yield* sql`PRAGMA foreign_keys = ON`;
+
+      yield* sql`
+        INSERT INTO bottega_inline_questions (
+          id, main_thread_id, message_id, turn_ordinal, anchor_version,
+          anchor_text, anchor_start, anchor_end, anchor_prefix, anchor_suffix,
+          anchor_state, provider_instance_id, model_selection_json,
+          unread_count, created_at, updated_at
+        ) VALUES (
+          'iq_mig_1', 'thread-1', 'msg-1', 1, 1,
+          'chunk', 0, 5, '', '',
+          'anchored', 'codex', '{"instanceId":"codex","model":"gpt-5.4"}',
+          0, '2026-12-26T00:00:00.000Z', '2026-12-26T00:00:00.000Z'
+        )
+      `;
+      yield* sql`
+        INSERT INTO bottega_inline_question_entries (
+          id, question_id, main_thread_id, client_request_id, queue_order,
+          user_text, assistant_text, status, snapshot_event_sequence,
+          snapshot_main_run_ordinal, snapshot_main_item_ordinal,
+          snapshot_source_message_id, snapshot_source_raw_offset,
+          snapshot_prior_entry_ids_json, created_at
+        ) VALUES (
+          'iqe_mig_1', 'iq_mig_1', 'thread-1', 'req-1', 1,
+          'Why 8 MiB?', '', 'queued', 10,
+          1, 2, 'msg-1', 42, '[]', '2026-12-26T00:00:00.000Z'
+        )
+      `;
+
+      // Duplicate (main_thread_id, client_request_id) must fail.
+      assert.strictEqual(
+        (yield* Effect.exit(
+          sql`
+            INSERT INTO bottega_inline_question_entries (
+              id, question_id, main_thread_id, client_request_id, queue_order,
+              user_text, assistant_text, status, snapshot_event_sequence,
+              snapshot_main_run_ordinal, snapshot_main_item_ordinal,
+              snapshot_source_message_id, snapshot_source_raw_offset,
+              snapshot_prior_entry_ids_json, created_at
+            ) VALUES (
+              'iqe_mig_dup', 'iq_mig_1', 'thread-1', 'req-1', 2,
+              'Duplicate', '', 'queued', 10,
+              1, 2, 'msg-1', 42, '[]', '2026-12-26T00:00:01.000Z'
+            )
+          `,
+        ))._tag,
+        "Failure",
+      );
+
+      // Re-running migration 014 is idempotent and preserves existing rows.
+      yield* InlineQuestions;
+      const beforeDelete = yield* sql<{ readonly count: number }>`
+        SELECT COUNT(*) AS count FROM bottega_inline_question_entries WHERE question_id = 'iq_mig_1'
+      `;
+      assert.deepStrictEqual(beforeDelete, [{ count: 1 }]);
+
+      // Deleting parent question cascades to entries.
+      yield* sql`DELETE FROM bottega_inline_questions WHERE id = 'iq_mig_1'`;
+      const afterDelete = yield* sql<{ readonly count: number }>`
+        SELECT COUNT(*) AS count FROM bottega_inline_question_entries WHERE question_id = 'iq_mig_1'
+      `;
+      assert.deepStrictEqual(afterDelete, [{ count: 0 }]);
     }).pipe(memory),
   );
 

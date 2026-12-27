@@ -5,14 +5,32 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 // bottega: Format single-turn preview timestamps inside Bottega's minimap preview card.
+import type {
+  InlineQuestionAnchorSummary,
+  InlineQuestionId,
+  InlineQuestionTurnSummary,
+} from "@t3tools/contracts/bottega";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { TimelineMinimapPreview } from "~/bottega/TimelineMinimapPreview";
+// bottega: Single-column minimap inline-question clustering, viewing lock, and fixed 11x10 speech bubbles.
+import {
+  InlineQuestionClusterHitTarget,
+  InlineQuestionMinimapBubbleIcon,
+} from "~/bottega/inlineQuestions/InlineQuestionClusterPopover";
+import {
+  buildMinimapMarkerInlineQuestionStates,
+  buildUnloadedInlineQuestionMarkerState,
+  computeMinimapInlineQuestionLayout,
+  type MinimapClusterLock,
+  shouldShowTimelineMinimapWithInlineQuestions,
+} from "~/bottega/inlineQuestions/inlineQuestionMinimap.logic";
 import {
   resolveTimelineMinimapPreview,
   type TimelineMinimapItem,
   type TimelineMinimapMarker,
 } from "./timelineMinimapItems";
 import {
+  useEffect,
   useImperativeHandle,
   useRef,
   useState,
@@ -28,10 +46,11 @@ import {
   resolveTimelineMinimapHeightStyle,
   resolveTimelineMinimapNavigationInteractive,
   resolveTimelineMinimapTopPercent,
-  TIMELINE_MINIMAP_MIN_ITEMS,
 } from "./MessagesTimeline.logic";
 import { Popover, PopoverClose, PopoverPopup, PopoverTitle, PopoverTrigger } from "../ui/popover";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+// bottega: Observe painted minimap rail height via Bottega's synchronous resize observer helper.
+import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 
 // A release outside the window can skip `mouseup`, so the next button-free
@@ -54,6 +73,16 @@ function onMouseButtonsReleased(target: HTMLElement, onRelease: () => void): () 
 
 type MinimapControl = "rail" | "previous" | "next";
 
+export interface TimelineMinimapInlineQuestionsInput {
+  readonly turns: ReadonlyArray<InlineQuestionTurnSummary>;
+  readonly questions: ReadonlyArray<InlineQuestionAnchorSummary>;
+  readonly activeQuestionId: InlineQuestionId | null;
+  readonly onOpenQuestion: (
+    question: InlineQuestionAnchorSummary,
+    turnItem: TimelineMinimapItem | null,
+  ) => void;
+}
+
 export function TimelineMinimap({
   ref,
   scrollNode,
@@ -64,6 +93,8 @@ export function TimelineMinimap({
   stripMap,
   // bottega: Pass user timestamp format to Bottega's single-turn minimap preview.
   timestampFormat,
+  // bottega: Single-column inline-question summaries and cluster popover wiring.
+  inlineQuestions,
   onSelect,
 }: {
   scrollNode: HTMLElement;
@@ -79,6 +110,8 @@ export function TimelineMinimap({
   stripMap: Map<string, HTMLSpanElement>;
   // bottega: Pass user timestamp format to Bottega's single-turn minimap preview.
   timestampFormat: TimestampFormat;
+  // bottega: Optional inline-question state for single-column minimap badges & clustering.
+  inlineQuestions?: TimelineMinimapInlineQuestionsInput | undefined;
   onSelect: (item: TimelineMinimapItem) => void;
 }) {
   const gt = useGT();
@@ -91,6 +124,29 @@ export function TimelineMinimap({
 
   const pressedOnStripRef = useRef(false);
   const [passThrough, setPassThrough] = useState(false);
+  // bottega: Track rendered rail height and viewing-period cluster lock for inline-question bubbles.
+  const paintedRailRef = useRef<HTMLDivElement>(null);
+  const [measuredRailHeightPx, setMeasuredRailHeightPx] = useState<number | null>(null);
+  const [hoveredIqClusterKey, setHoveredIqClusterKey] = useState<string | null>(null);
+  const [iqClusterLock, setIqClusterLock] = useState<MinimapClusterLock | null>(null);
+  // bottega: Hold a viewing lock while a single-question overlay opened from this minimap is pending or active (F15).
+  const [iqActiveOverlayLock, setIqActiveOverlayLock] = useState<{
+    readonly questionId: InlineQuestionId;
+    readonly lock: MinimapClusterLock;
+    readonly activated: boolean;
+  } | null>(null);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures rendered minimap rail pixel height for 14 px vertical collision clustering
+  useEffect(() => {
+    const rail = paintedRailRef.current;
+    if (!rail) return;
+    const updateHeight = () => {
+      const next = rail.getBoundingClientRect().height;
+      setMeasuredRailHeightPx((prev) => (prev === next ? prev : next));
+    };
+    updateHeight();
+    return observeResize(rail, updateHeight);
+  }, []);
   // The painted layer is not a descendant of the hit targets, so CSS :hover and :focus can't reach it.
   const [hoveredControl, setHoveredControl] = useState<MinimapControl | null>(null);
   const [focus, setFocus] = useState<{ control: MinimapControl; visible: boolean } | null>(null);
@@ -154,7 +210,61 @@ export function TimelineMinimap({
   const slotHeight = markers.length > 1 ? `${100 / (markers.length - 1)}%` : "8px";
   const dayFormat = new Intl.DateTimeFormat(locale, { dateStyle: "full" });
 
-  if (items.length < TIMELINE_MINIMAP_MIN_ITEMS) {
+  // bottega: Single-turn exception and fixed-point vertical clustering for inline questions.
+  const iqTurns = inlineQuestions?.turns ?? [];
+  const iqQuestions = inlineQuestions?.questions ?? [];
+  const hasAnyInlineQuestions = iqQuestions.length > 0 || iqTurns.some((t) => t.totalCount > 0);
+  const effectiveRailHeightPx =
+    measuredRailHeightPx !== null && measuredRailHeightPx > 0
+      ? measuredRailHeightPx
+      : Math.max(0, (markers.length - 1) * 8);
+  const iqMarkerStates = hasAnyInlineQuestions
+    ? buildMinimapMarkerInlineQuestionStates({
+        items,
+        markers,
+        turns: iqTurns,
+        questions: iqQuestions,
+        railHeightPx: effectiveRailHeightPx,
+      })
+    : [];
+  const activeQuestionId = inlineQuestions?.activeQuestionId ?? null;
+  // bottega: Track pending rAF activation separately from closing so the viewing lock survives
+  // the animation frame before the overlay mounts, yet clears immediately once closed (F15).
+  if (iqActiveOverlayLock !== null) {
+    if (!iqActiveOverlayLock.activated && activeQuestionId === iqActiveOverlayLock.questionId) {
+      setIqActiveOverlayLock({ ...iqActiveOverlayLock, activated: true });
+    } else if (
+      (iqActiveOverlayLock.activated && activeQuestionId !== iqActiveOverlayLock.questionId) ||
+      (!iqActiveOverlayLock.activated &&
+        activeQuestionId !== null &&
+        activeQuestionId !== iqActiveOverlayLock.questionId)
+    ) {
+      setIqActiveOverlayLock(null);
+    }
+  }
+  const effectiveIqClusterLock =
+    iqClusterLock ??
+    (iqActiveOverlayLock !== null &&
+    (!iqActiveOverlayLock.activated || activeQuestionId === iqActiveOverlayLock.questionId)
+      ? iqActiveOverlayLock.lock
+      : null);
+  const iqUnloadedMarkerState = hasAnyInlineQuestions
+    ? buildUnloadedInlineQuestionMarkerState({
+        items,
+        markerStates: iqMarkerStates,
+        turns: iqTurns,
+        questions: iqQuestions,
+      })
+    : null;
+  const iqLayout = hasAnyInlineQuestions
+    ? computeMinimapInlineQuestionLayout({
+        markerStates: iqMarkerStates,
+        unloadedMarkerState: iqUnloadedMarkerState,
+        lock: effectiveIqClusterLock,
+      })
+    : null;
+
+  if (!shouldShowTimelineMinimapWithInlineQuestions(items.length, hasAnyInlineQuestions)) {
     return null;
   }
 
@@ -290,6 +400,7 @@ export function TimelineMinimap({
                       date={date}
                       marker={marker}
                       items={items}
+                      inlineQuestionTurns={iqTurns}
                       onSelect={onSelect}
                     />
                   </PopoverPopup>
@@ -314,6 +425,50 @@ export function TimelineMinimap({
               />
             );
           })}
+          {/* bottega: Clickable top-of-rail read target for unloaded earlier turns so read questions stay reachable via onLoadEarlier (F14). */}
+          {iqLayout?.unloadedReadMarker &&
+          inlineQuestions &&
+          iqLayout.unloadedReadMarker.questions[0] ? (
+            <button
+              type="button"
+              data-testid="minimap-iq-unloaded-read"
+              aria-label={gt`Inline questions`}
+              className="pointer-events-auto absolute -top-2 left-0 z-20 h-3 -translate-y-1/2 cursor-pointer rounded-sm bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              style={{ width: `${Math.max(hitStripWidth, 24)}px` }}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={(event) => {
+                event.stopPropagation();
+                const target = iqLayout.unloadedReadMarker?.questions[0];
+                if (target) inlineQuestions.onOpenQuestion(target, null);
+              }}
+            />
+          ) : null}
+          {/* bottega: Clamped 14 px non-overlapping hit targets for clustered unread inline-question bubbles. */}
+          {iqLayout && inlineQuestions
+            ? iqLayout.bubbles.map((bubble) => (
+                <InlineQuestionClusterHitTarget
+                  key={bubble.key}
+                  bubble={bubble}
+                  items={items}
+                  hitStripWidth={hitStripWidth}
+                  onSelectTurn={onSelect}
+                  onOpenQuestion={(question, turnItem) => {
+                    setIqActiveOverlayLock({
+                      questionId: question.id,
+                      lock: {
+                        clusterKey: bubble.key,
+                        lockedCenterY: bubble.centerY,
+                        memberMarkerIds: bubble.memberMarkerIds,
+                      },
+                      activated: activeQuestionId === question.id,
+                    });
+                    inlineQuestions.onOpenQuestion(question, turnItem);
+                  }}
+                  onHoverChange={setHoveredIqClusterKey}
+                  onLockChange={setIqClusterLock}
+                />
+              ))
+            : null}
           <TimelineMinimapNavigationButton
             direction="next"
             disabled={nextItem === null}
@@ -348,6 +503,7 @@ export function TimelineMinimap({
         )}
       >
         <div
+          ref={paintedRailRef}
           className="absolute top-1/2 -translate-y-1/2"
           style={{
             height: resolveTimelineMinimapHeightStyle(markers.length),
@@ -369,6 +525,9 @@ export function TimelineMinimap({
             const activeDistance = activeIndex < 0 ? null : Math.abs(index - activeIndex);
             const markerFocused =
               focus?.control === "rail" && focus.visible && focusedId === marker.id;
+            // bottega: Style read inline-question turns with a blue dash and hide ticks covered by clustered unread bubbles without shifting coordinates.
+            const iqStatus = iqLayout?.markerStates[index]?.status ?? "none";
+            const coveredByIqBubble = iqLayout?.bubbleMarkerIndices.has(index) === true;
             return (
               <span
                 key={marker.id}
@@ -387,7 +546,14 @@ export function TimelineMinimap({
                   aria-hidden="true"
                   className={cn(
                     "pointer-events-none absolute top-1/2 left-0 h-0.5 w-6 origin-left -translate-y-1/2 rounded-full transition-transform duration-150 after:absolute after:inset-0 after:rounded-full after:bg-foreground/55 after:opacity-0 after:transition-opacity after:duration-150 data-[in-view=true]:after:opacity-100",
-                    activeDistance === 0 ? "bg-muted-foreground/60" : "bg-muted-foreground/25",
+                    iqStatus === "read"
+                      ? activeDistance === 0
+                        ? "bg-info"
+                        : "bg-info/70"
+                      : activeDistance === 0
+                        ? "bg-muted-foreground/60"
+                        : "bg-muted-foreground/25",
+                    coveredByIqBubble && "opacity-0",
                     activeDistance === 0
                       ? "scale-x-100"
                       : activeDistance === 1
@@ -397,6 +563,7 @@ export function TimelineMinimap({
                           : "scale-x-[0.333]",
                   )}
                   data-in-view="false"
+                  data-iq-status={iqStatus}
                   data-minimap-strip
                   ref={(node) => {
                     if (node) stripMap.set(marker.id, node);
@@ -406,6 +573,24 @@ export function TimelineMinimap({
               </span>
             );
           })}
+          {/* bottega: Top-of-rail blue read dash for unloaded earlier turns containing only read inline questions (F14). */}
+          {iqLayout?.unloadedReadMarker ? (
+            <span
+              aria-hidden="true"
+              data-testid="minimap-iq-unloaded-read-icon"
+              className="pointer-events-none absolute -top-2 left-0 h-0.5 w-6 -translate-y-1/2 rounded-full bg-info/70"
+            />
+          ) : null}
+          {/* bottega: Fixed 11x10 px blue speech bubbles painted on the single-column minimap rail. */}
+          {iqLayout
+            ? iqLayout.bubbles.map((bubble) => (
+                <InlineQuestionMinimapBubbleIcon
+                  key={bubble.key}
+                  bubble={bubble}
+                  hovered={hoveredIqClusterKey === bubble.key}
+                />
+              ))
+            : null}
           {activeItem ? (
             // bottega: Dark island card showing only the turn's timestamp and user message.
             <TimelineMinimapPreview
@@ -425,11 +610,13 @@ function TimelineMinimapDay({
   date,
   marker,
   items,
+  inlineQuestionTurns,
   onSelect,
 }: {
   date: string;
   marker: TimelineMinimapMarker;
   items: ReadonlyArray<TimelineMinimapItem>;
+  inlineQuestionTurns?: ReadonlyArray<InlineQuestionTurnSummary> | undefined;
   onSelect: (item: TimelineMinimapItem) => void;
 }) {
   const gt = useGT();
@@ -438,6 +625,9 @@ function TimelineMinimapDay({
   const first = Date.parse(items[marker.turnIndices[0]!]!.createdAt);
   const last = Date.parse(items[marker.turnIndices[count - 1]!]!.createdAt);
   const range = timeFormat.formatRange(first, last);
+  const turnsByMessageId = new Map(
+    (inlineQuestionTurns ?? []).map((summary) => [summary.messageId, summary]),
+  );
   return (
     <>
       <div className="mx-2 mt-1 mb-2 space-y-1">
@@ -449,6 +639,15 @@ function TimelineMinimapDay({
       <ul className="max-h-[min(20rem,50vh)] overflow-y-auto overscroll-contain">
         {marker.turnIndices.map((index) => {
           const turn = items[index]!;
+          let turnUnread = 0;
+          let turnCompleted = 0;
+          for (const msgId of turn.assistantMessageIds ?? []) {
+            const summary = turnsByMessageId.get(msgId);
+            if (summary) {
+              turnUnread += summary.unreadCount;
+              turnCompleted += summary.completedCount;
+            }
+          }
           return (
             <li key={turn.id}>
               <PopoverClose
@@ -466,9 +665,20 @@ function TimelineMinimapDay({
                 >
                   {timeFormat.format(Date.parse(turn.createdAt))}
                 </time>
-                <span dir="auto" className="min-w-0 truncate">
+                <span dir="auto" className="min-w-0 flex-1 truncate">
                   {resolveTimelineMinimapPreview(turn)?.userText ?? <T>User message</T>}
                 </span>
+                {turnUnread > 0 ? (
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 shrink-0 self-center rounded-full bg-info"
+                  />
+                ) : turnCompleted > 0 ? (
+                  <span
+                    aria-hidden="true"
+                    className="h-0.5 w-2 shrink-0 self-center rounded-full bg-info/70"
+                  />
+                ) : null}
               </PopoverClose>
             </li>
           );

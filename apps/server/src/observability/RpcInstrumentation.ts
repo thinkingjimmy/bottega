@@ -393,6 +393,18 @@ const RPC_AGGREGATES = {
   [WS_METHODS.actionsListForScope]: "actions",
   [WS_METHODS.actionsExecute]: "actions",
   [WS_METHODS.actionsSubscribe]: "actions",
+  // bottega: Instrument Bottega Inline Questions RPCs without logging prompt content.
+  [WS_METHODS.inlineQuestionGetDriverReadiness]: "inlineQuestions",
+  [WS_METHODS.inlineQuestionListSummary]: "inlineQuestions",
+  [WS_METHODS.inlineQuestionGetDetail]: "inlineQuestions",
+  [WS_METHODS.inlineQuestionAsk]: "inlineQuestions",
+  [WS_METHODS.inlineQuestionCancel]: "inlineQuestions",
+  [WS_METHODS.inlineQuestionRetry]: "inlineQuestions",
+  [WS_METHODS.inlineQuestionMarkRead]: "inlineQuestions",
+  [WS_METHODS.inlineQuestionSetResolved]: "inlineQuestions",
+  [WS_METHODS.inlineQuestionDelete]: "inlineQuestions",
+  [WS_METHODS.inlineQuestionPromoteToSideChat]: "inlineQuestions",
+  [WS_METHODS.inlineQuestionSubscribe]: "inlineQuestions",
 } as const satisfies Readonly<Record<WsRpcMethod, string>>;
 
 const RPC_SPAN_PREFIX = "ws.rpc";

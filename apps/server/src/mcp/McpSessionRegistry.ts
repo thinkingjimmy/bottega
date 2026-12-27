@@ -22,6 +22,8 @@ export interface McpCredentialRequest {
   readonly browserToolsAvailable?: boolean;
   readonly capabilities?: ReadonlySet<McpInvocationContext.McpCapability>;
   readonly subagent?: boolean;
+  // bottega: Binds an ephemeral per-entry inline question credential to its frozen entry and tool allowlist.
+  readonly inlineQuestion?: McpInvocationContext.McpInlineQuestionScope | undefined;
 }
 
 export interface McpIssuedCredential {
@@ -132,6 +134,8 @@ const makeWithOptions = Effect.fn("McpSessionRegistry.make")(function* (
       const rawToken = yield* random.randomBytes(32).pipe(Effect.map(tokenFromBytes), Effect.orDie);
       const tokenHash = yield* hashToken(rawToken);
       const browserToolsAvailable = request.browserToolsAvailable ?? true;
+      // bottega: Inline question credentials carry zero standard capabilities and bind their explicit tool allowlist.
+      const isInlineQuestion = request.inlineQuestion !== undefined;
       const scope: McpInvocationContext.McpThreadInvocationScope = {
         environmentId,
         requestNamespace: providerSessionId,
@@ -139,17 +143,20 @@ const makeWithOptions = Effect.fn("McpSessionRegistry.make")(function* (
           threadId: ThreadId.make(request.threadId),
           providerSessionId,
           providerInstanceId: ProviderInstanceId.make(request.providerInstanceId),
-          subagent: request.subagent === true,
+          subagent: !isInlineQuestion && request.subagent === true,
         },
         client: undefined,
-        capabilities: new Set<McpInvocationContext.McpCapability>([
-          "orchestration",
-          "worktree",
-          "pull-requests",
-          "issues",
-          ...(request.capabilities ?? (browserToolsAvailable ? (["preview"] as const) : [])),
-        ]),
+        capabilities: isInlineQuestion
+          ? new Set<McpInvocationContext.McpCapability>()
+          : new Set<McpInvocationContext.McpCapability>([
+              "orchestration",
+              "worktree",
+              "pull-requests",
+              "issues",
+              ...(request.capabilities ?? (browserToolsAvailable ? (["preview"] as const) : [])),
+            ]),
         issuedAt: issuedAlive.wallMs,
+        ...(request.inlineQuestion === undefined ? {} : { inlineQuestion: request.inlineQuestion }),
       };
       yield* SynchronizedRef.update(state, ({ records }) => {
         const next = new Map(records);
@@ -166,6 +173,12 @@ const makeWithOptions = Effect.fn("McpSessionRegistry.make")(function* (
           authorizationHeader: `Bearer ${rawToken}`,
           browserToolsAvailable: scope.capabilities.has("preview"),
           capabilities: scope.capabilities,
+          ...(request.inlineQuestion === undefined
+            ? {}
+            : {
+                inlineQuestionEntryId: request.inlineQuestion.entryId,
+                inlineQuestionAllowedTools: request.inlineQuestion.allowedToolNames,
+              }),
         },
       };
     },

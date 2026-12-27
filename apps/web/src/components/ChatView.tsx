@@ -43,6 +43,11 @@ import {
 } from "~/bottega/composer/composerFrame";
 // bottega: A new thread starts with its details card closed.
 import { useNewThreadDetailsClosed } from "~/bottega/composer/useNewThreadDetailsClosed";
+// bottega: Inline Questions controller and in-place Scheme B overlay.
+// bottega: Inline Questions overlay, anchor locator, and per-thread controller.
+import { locateInlineQuestionAnchorRect } from "~/bottega/inlineQuestions/InlineQuestionHighlights";
+import { InlineQuestionOverlay } from "~/bottega/inlineQuestions/InlineQuestionOverlay";
+import { useInlineQuestions } from "~/bottega/inlineQuestions/useInlineQuestions";
 // bottega: Dock guided missing/signed-out agent setup onto the composer card and open setup in place over Chat.
 import { useChatProviderSetup } from "~/bottega/composer/providerSetupStrip";
 // bottega: Keep same-project App/Base iframes warm across thread switches with strict project/close eviction.
@@ -3793,6 +3798,52 @@ export default function ChatView(props: ChatViewProps) {
   const askInSideChatStable = useStableCallback((citation: AssistantCitation) =>
     sideChat.openDraft(formatAssistantCitationForComposer(citation)),
   );
+  // bottega: Per-thread inline-question readiness (disabled inside Side Chats per PRD Q-5), live stream sync, and overlay state.
+  const inlineQuestions = useInlineQuestions({
+    environmentId,
+    threadId,
+    threadDetailRef: routeThreadDetailRef,
+    isServerThread,
+    isSideChat: activeThread?.lineage.sideChat === true,
+    canOperateThread,
+    providerInstanceId: serverProjection?.thread.providerInstanceId ?? null,
+    readModelSelection: () => composerRef.current?.getSendContext().selectedModelSelection,
+  });
+  const askInlineStable = useStableCallback(inlineQuestions.openForSelection);
+  const openInlineQuestionStable = useStableCallback(inlineQuestions.openQuestion);
+  const reportOrphanedInlineQuestionsStable = useStableCallback(
+    inlineQuestions.reportOrphanedQuestions,
+  );
+  // bottega: Append inline question excerpt chip + latest answer to the end of the main composer without overwriting existing draft.
+  const addInlineQuestionToMainChatStable = useStableCallback(
+    (citation: AssistantCitation, latestAnswer: string) => {
+      const citationText = formatAssistantCitationForComposer(citation);
+      const trimmedAnswer = latestAnswer.trim();
+      const payload =
+        trimmedAnswer.length > 0 ? `${citationText}\n\n${trimmedAnswer}` : citationText;
+      const inserted =
+        composerRef.current?.insertTextAtEnd(payload, { ensureLeadingBoundary: true }) ?? false;
+      if (!inserted) {
+        citeAssistantTextStable(citation);
+      }
+    },
+  );
+  // bottega: Scroll and highlight the source excerpt when clicking the top quote line inside the inline-question overlay.
+  const locateInlineQuestionAnchorStable = useStableCallback((questionId: string) => {
+    const question = inlineQuestions.state.questionsById[questionId];
+    if (!question) return;
+    const viewport = document.querySelector<HTMLElement>(
+      `[data-assistant-citation-viewport="true"][data-thread-find-key="${CSS.escape(activeThreadKey ?? "")}"]`,
+    );
+    locateInlineQuestionAnchorRect({
+      viewport,
+      environmentId,
+      threadId,
+      question,
+      scrollIntoView: true,
+    });
+  });
+  const inlineQuestionSummaryList = Object.values(inlineQuestions.state.questionsById);
   const openSurfaceInMainView = useOpenSurfaceInMainView(activeThreadRef);
   const sendSideChatStable = useStableCallback(sideChat.open);
   // bottega: A pending question or a queued edit already owns the composer.
@@ -4982,6 +5033,23 @@ export default function ChatView(props: ChatViewProps) {
                   detailLoading={threadDetailLoading}
                   citationRequest={citationRequest}
                   citationHistory={citationHistory}
+                  {...(inlineQuestions.canAskInline
+                    ? { onAskAssistantTextInline: askInlineStable }
+                    : {})}
+                  // bottega: Thread-level inline questions for prose highlights, Notion edge pills, and minimap clustering.
+                  inlineQuestions={
+                    isServerThread && activeThread?.lineage.sideChat !== true
+                      ? {
+                          turns: inlineQuestions.state.turns,
+                          questions: inlineQuestionSummaryList,
+                          activeQuestionId: inlineQuestions.activeQuestionId,
+                          onOpenQuestion: (questionId, anchorRect) => {
+                            void openInlineQuestionStable(questionId, anchorRect);
+                          },
+                          onOrphanedChange: reportOrphanedInlineQuestionsStable,
+                        }
+                      : undefined
+                  }
                   onCiteAssistantText={citeAssistantTextStable}
                   getShortcutContext={getShortcutContextStable}
                   {...(sideChat.available && sideChatDisabledReason === null
@@ -5095,6 +5163,31 @@ export default function ChatView(props: ChatViewProps) {
                     : { historyControls: threadHistoryControls })}
                 />
               </ThreadWorkspaceMutationIdProvider>
+
+              {/* bottega: Scheme B Inline Questions micro-conversation pod anchored to the selected reply excerpt. */}
+              <InlineQuestionOverlay
+                overlay={inlineQuestions.overlay}
+                detail={inlineQuestions.activeDetail}
+                isOrphaned={inlineQuestions.activeQuestionIsOrphaned}
+                markdownCwd={gitCwd ?? undefined}
+                threadRef={activeThreadRef ?? undefined}
+                submitting={inlineQuestions.submitting}
+                promoting={inlineQuestions.promoting}
+                canPromoteToSideChat={sideChat.available && sideChatDisabledReason === null}
+                submitError={inlineQuestions.submitError}
+                onSubmit={inlineQuestions.submitQuestion}
+                onCancelEntry={inlineQuestions.cancelEntry}
+                onRetryEntry={inlineQuestions.retryEntry}
+                onSetResolved={inlineQuestions.setResolved}
+                onDeleteQuestion={inlineQuestions.deleteQuestion}
+                onAddToMainChat={addInlineQuestionToMainChatStable}
+                onPromoteToSideChat={inlineQuestions.promoteToSideChat}
+                onLocateAnchor={locateInlineQuestionAnchorStable}
+                onFallbackCite={(citation) => {
+                  citeAssistantTextStable(citation);
+                }}
+                onClose={inlineQuestions.closeOverlay}
+              />
 
               {showScrollToBottom && !isThreadFindActive && (
                 <ScrollToEndButton

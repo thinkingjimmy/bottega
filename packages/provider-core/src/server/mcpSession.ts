@@ -76,6 +76,9 @@ export interface McpProviderSessionConfig {
   /** Omit preview_* instructions when the user withholds agent browser access. */
   readonly browserToolsAvailable: boolean;
   readonly capabilities?: ReadonlySet<string>;
+  // bottega: Per-entry binding for read-only inline question runs; prevents cross-entry credential reuse and restricts exposed tools.
+  readonly inlineQuestionEntryId?: string | undefined;
+  readonly inlineQuestionAllowedTools?: ReadonlySet<string> | undefined;
   readonly agentDeviceEnvironment?: Readonly<Record<string, string>>;
   /** True while a delegated task, or a pull request watch the current goal asked for, will wake this thread. */
   readonly hasPendingWake?: Effect.Effect<boolean>;

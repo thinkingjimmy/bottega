@@ -29,6 +29,11 @@ import {
   settleCodexCompletedImage,
 } from "../../bottega/codexGeneratedMedia.ts";
 import { ThreadGeneratedMedia } from "../../bottega/threadGeneratedMedia.ts";
+// bottega: Enforce strict single-server MCP isolation for inline-question Codex threads.
+import {
+  buildCodexInlineQuestionMcpOverrides,
+  isCodexInlineQuestionMcpIsolated,
+} from "../../bottega/inlineQuestions/mcpIsolation.ts";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import { historyResponseItems } from "@t3tools/provider-core/server/handoffBudget";
 import { makeProviderTextDeltaCoalescer } from "./ProviderTextDeltaCoalescer.ts";
@@ -1956,12 +1961,18 @@ interface CodexMcpServerNames {
    * to compact at that limit, so a background start above it would never run.
    */
   readonly defaultCompactLimit: boolean;
+  // bottega: Track whether `config/read` succeeded and any enabled dotted-name servers Codex cannot disable.
+  readonly configReadOk: boolean;
+  readonly undisableableMcpServers: ReadonlyArray<string>;
 }
 
 const NO_CODEX_MCP_SERVER_NAMES: CodexMcpServerNames = {
   stdio: [],
   all: [],
   defaultCompactLimit: false,
+  // bottega: Default to unverified config so inline questions fail closed when `config/read` fails.
+  configReadOk: false,
+  undisableableMcpServers: [],
 };
 
 /** Names of the MCP servers in a `config/read` config. */
@@ -1972,11 +1983,23 @@ function codexMcpServerNames(config: {
   const defaultCompactLimit = config.model_auto_compact_token_limit == null;
   const mcpServers = config.mcp_servers;
   if (mcpServers === null || typeof mcpServers !== "object")
-    return { ...NO_CODEX_MCP_SERVER_NAMES, defaultCompactLimit };
+    // bottega: Config read succeeded with no configured MCP servers.
+    return { ...NO_CODEX_MCP_SERVER_NAMES, defaultCompactLimit, configReadOk: true };
   // Codex splits config override keys on every dot.
   const entries = Object.entries(mcpServers).filter(
     ([name, server]) => !name.includes(".") && server !== null && typeof server === "object",
   );
+  // bottega: Record enabled non-Bottega servers with dotted names that Codex cannot disable via overrides.
+  const undisableableMcpServers = Object.entries(mcpServers)
+    .filter(
+      ([name, server]) =>
+        name.includes(".") &&
+        name !== CODEX_T3_MCP_SERVER &&
+        server !== null &&
+        typeof server === "object" &&
+        Reflect.get(server, "enabled") !== false,
+    )
+    .map(([name]) => name);
   return {
     stdio: entries
       .filter(([, server]) => typeof Reflect.get(server, "command") === "string")
@@ -1992,6 +2015,9 @@ function codexMcpServerNames(config: {
     ),
     all: entries.map(([name]) => name),
     defaultCompactLimit,
+    // bottega: Mark `config/read` verified and report any undisableable dotted-name servers.
+    configReadOk: true,
+    undisableableMcpServers,
   };
 }
 
@@ -2020,29 +2046,40 @@ function codexThreadRuntimeParams(input: {
           http_headers: { Authorization: mcpSession.authorizationHeader },
         };
   const tools = mcpSession?.tools ?? McpProviderSession.EMPTY_MCP_PROVIDER_SESSION_TOOLS;
+  // bottega: Inline-question threads register strictly Bottega's frozen-history tool and disable every other Codex MCP server.
+  const isInlineQuestion = mcpSession?.inlineQuestionEntryId !== undefined;
   const mcpServerConfig: Record<string, Schema.Json> =
     t3Server === undefined
       ? {}
-      : {
-          // Override only Bottega's servers so launch-argument MCP servers survive;
-          // the user's servers go in the same way, one key each.
-          ...codexUserMcpServers(tools.servers, threadId, input.mcpServerNames),
-          [`mcp_servers.${CODEX_T3_MCP_SERVER}`]: {
-            ...t3Server,
-            disabled_tools: CODEX_DIRECT_ONLY_T3_TOOLS,
-          },
-          // Code Mode runs a blocking wait or delegate wait as a nested call, and the model
-          // keeps polling it. A second, direct-only registration makes it a plain tool call.
-          [`mcp_servers.${CODEX_T3_DIRECT_MCP_SERVER}`]: {
-            ...t3Server,
-            http_headers: {
-              ...t3Server.http_headers,
-              [McpProviderSession.MCP_DIRECT_TOOLS_HEADER]: "1",
+      : isInlineQuestion
+        ? {
+            ...buildCodexInlineQuestionMcpOverrides({
+              bottegaServerName: CODEX_T3_MCP_SERVER,
+              bottegaServerConfig: t3Server,
+              allConfiguredServerNames: input.mcpServerNames?.all ?? [],
+              disabledAgentMcpServers: tools.disabledAgentMcpServers ?? [],
+            }),
+          }
+        : {
+            // Override only Bottega's servers so launch-argument MCP servers survive;
+            // the user's servers go in the same way, one key each.
+            ...codexUserMcpServers(tools.servers, threadId, input.mcpServerNames),
+            [`mcp_servers.${CODEX_T3_MCP_SERVER}`]: {
+              ...t3Server,
+              disabled_tools: CODEX_DIRECT_ONLY_T3_TOOLS,
             },
-            enabled_tools: CODEX_DIRECT_ONLY_T3_TOOLS,
-            omit_tools_from: ["code_mode", "deferred"],
-          },
-        };
+            // Code Mode runs a blocking wait or delegate wait as a nested call, and the model
+            // keeps polling it. A second, direct-only registration makes it a plain tool call.
+            [`mcp_servers.${CODEX_T3_DIRECT_MCP_SERVER}`]: {
+              ...t3Server,
+              http_headers: {
+                ...t3Server.http_headers,
+                [McpProviderSession.MCP_DIRECT_TOOLS_HEADER]: "1",
+              },
+              enabled_tools: CODEX_DIRECT_ONLY_T3_TOOLS,
+              omit_tools_from: ["code_mode", "deferred"],
+            },
+          };
   return {
     ...(input.runtimePolicy?.cwd == null ? {} : { cwd: input.runtimePolicy.cwd }),
     ...(input.modelSelection === undefined ? {} : { model: input.modelSelection.model }),
@@ -2070,21 +2107,24 @@ function codexThreadRuntimeParams(input: {
               ),
             ),
             // Codex starts the user's stdio MCP servers per thread, outside the shell policy.
-            ...Object.fromEntries(
-              (input.mcpServerNames?.stdio ?? [])
-                // Codex can apply overlapping parent and child overrides in either order.
-                .filter((name) => !Object.hasOwn(mcpServerConfig, `mcp_servers.${name}`))
-                .flatMap((name) => [
-                  input.mcpServerNames?.browsers?.has(name)
-                    ? [
-                        `mcp_servers.${name}.startup_timeout_sec`,
-                        ownStartLimit(threadId, input.mcpServerNames.browsers.get(name)),
-                      ]
-                    : [`mcp_servers.${name}.env.${PortScanner.AGENT_THREAD_ENV}`, threadId],
-                  // Codex gives each one a process group of its own; this tells its ports apart.
-                  [`mcp_servers.${name}.env.${PortScanner.AGENT_MCP_SERVER_ENV}`, "1"],
-                ]),
-            ),
+            // bottega: Skip third-party stdio MCP server env overrides on isolated inline-question threads.
+            ...(isInlineQuestion
+              ? {}
+              : Object.fromEntries(
+                  (input.mcpServerNames?.stdio ?? [])
+                    // Codex can apply overlapping parent and child overrides in either order.
+                    .filter((name) => !Object.hasOwn(mcpServerConfig, `mcp_servers.${name}`))
+                    .flatMap((name) => [
+                      input.mcpServerNames?.browsers?.has(name)
+                        ? [
+                            `mcp_servers.${name}.startup_timeout_sec`,
+                            ownStartLimit(threadId, input.mcpServerNames.browsers.get(name)),
+                          ]
+                        : [`mcp_servers.${name}.env.${PortScanner.AGENT_THREAD_ENV}`, threadId],
+                      // Codex gives each one a process group of its own; this tells its ports apart.
+                      [`mcp_servers.${name}.env.${PortScanner.AGENT_MCP_SERVER_ENV}`, "1"],
+                    ]),
+                )),
           }),
       ...mcpServerConfig,
       // A partial entry for a server Codex has no definition of fails the thread, so only the
@@ -9631,6 +9671,20 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
               );
             const configuredReasoningSummary = config?.model_reasoning_summary ?? undefined;
             const mcpServerNames = config === undefined ? undefined : codexMcpServerNames(config);
+            // bottega: Fail closed if Codex effective MCP config could not be read or contains undisableable servers.
+            if (
+              !isCodexInlineQuestionMcpIsolated({
+                mcpSession,
+                configReadOk: mcpServerNames?.configReadOk === true,
+                undisableableMcpServers: mcpServerNames?.undisableableMcpServers ?? [],
+              })
+            ) {
+              return yield* new ProviderAdapter.ProviderAdapterProtocolError({
+                driver: CODEX_PROVIDER,
+                detail:
+                  "Inline question aborted because Codex MCP server configuration could not be verified for isolation.",
+              });
+            }
             const pinned = loadedConfig.get(threadId);
             const asyncCompaction = yield* backgroundCompactionEnabled;
             // Reloading without the server list would lose the user's disabled MCP overrides.
@@ -10398,8 +10452,22 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 ]),
               ),
               Effect.flatMap(([[mcpSession, mcpServerNames], models, backgroundCompaction]) =>
-                client
-                  .request("thread/start", {
+                Effect.gen(function* () {
+                  // bottega: Fail closed if Codex effective MCP config could not be read or contains undisableable servers.
+                  if (
+                    !isCodexInlineQuestionMcpIsolated({
+                      mcpSession,
+                      configReadOk: mcpServerNames.configReadOk,
+                      undisableableMcpServers: mcpServerNames.undisableableMcpServers,
+                    })
+                  ) {
+                    return yield* new ProviderAdapter.ProviderAdapterProtocolError({
+                      driver: CODEX_PROVIDER,
+                      detail:
+                        "Inline question aborted because Codex MCP server configuration could not be verified for isolation.",
+                    });
+                  }
+                  const response = yield* client.request("thread/start", {
                     ...codexThreadRuntimeParams({
                       backgroundCompaction,
                       lateBackgroundCompaction: supportsCompactionThreshold,
@@ -10414,19 +10482,15 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                     threadSource: IdAllocator.isDelegatedTaskThread(threadInput.threadId)
                       ? "subagent"
                       : "user",
-                  })
-                  .pipe(
-                    Effect.tap((response) =>
-                      Effect.sync(() => {
-                        recordLoad(
-                          response.thread.id,
-                          mcpServerNames,
-                          backgroundCompaction,
-                          mcpSession !== undefined,
-                        );
-                      }),
-                    ),
-                  ),
+                  });
+                  recordLoad(
+                    response.thread.id,
+                    mcpServerNames,
+                    backgroundCompaction,
+                    mcpSession !== undefined,
+                  );
+                  return response;
+                }),
               ),
               Effect.tap((response) => {
                 appThreadByNativeThread.set(response.thread.id, threadInput.threadId);
@@ -11933,6 +11997,20 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 threadInput.runtimePolicy?.cwd,
                 mcpServerNames,
               );
+              // bottega: Fail closed if Codex effective MCP config could not be read or contains undisableable servers.
+              if (
+                !isCodexInlineQuestionMcpIsolated({
+                  mcpSession,
+                  configReadOk: mcpServerNames.configReadOk,
+                  undisableableMcpServers: mcpServerNames.undisableableMcpServers,
+                })
+              ) {
+                return yield* new ProviderAdapter.ProviderAdapterProtocolError({
+                  driver: CODEX_PROVIDER,
+                  detail:
+                    "Inline question aborted because Codex MCP server configuration could not be verified for isolation.",
+                });
+              }
               const fork = client.request("thread/fork", {
                 threadId,
                 excludeTurns: true,

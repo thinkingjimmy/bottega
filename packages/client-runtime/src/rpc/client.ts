@@ -105,7 +105,9 @@ export type EnvironmentSubscriptionRpcTag =
   | typeof WS_METHODS.spaceFoldersSubscribe
   | typeof WS_METHODS.projectMoveSubscribe
   // bottega: In-place action card live state subscription stream.
-  | typeof WS_METHODS.actionsSubscribe;
+  | typeof WS_METHODS.actionsSubscribe
+  // bottega: Inline Questions per-thread live stream subscription.
+  | typeof WS_METHODS.inlineQuestionSubscribe;
 
 export type EnvironmentStreamCommandRpcTag =
   | typeof WS_METHODS.chatGptHandoffSubscribe

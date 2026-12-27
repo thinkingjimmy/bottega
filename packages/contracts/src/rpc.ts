@@ -642,6 +642,18 @@ export const WS_METHODS = {
   actionsListForScope: "bottega.actions.listForScope",
   actionsExecute: "bottega.actions.execute",
   actionsSubscribe: "bottega.actions.subscribe",
+  // bottega: Inline Questions RPCs and live event stream.
+  inlineQuestionGetDriverReadiness: "bottega.inlineQuestion.getDriverReadiness",
+  inlineQuestionListSummary: "bottega.inlineQuestion.listSummary",
+  inlineQuestionGetDetail: "bottega.inlineQuestion.getDetail",
+  inlineQuestionAsk: "bottega.inlineQuestion.ask",
+  inlineQuestionCancel: "bottega.inlineQuestion.cancel",
+  inlineQuestionRetry: "bottega.inlineQuestion.retry",
+  inlineQuestionMarkRead: "bottega.inlineQuestion.markRead",
+  inlineQuestionSetResolved: "bottega.inlineQuestion.setResolved",
+  inlineQuestionDelete: "bottega.inlineQuestion.delete",
+  inlineQuestionPromoteToSideChat: "bottega.inlineQuestion.promoteToSideChat",
+  inlineQuestionSubscribe: "bottega.inlineQuestion.subscribe",
   appsList: "apps.list",
   appsGet: "apps.get",
   appsPin: "apps.pin",
@@ -2413,6 +2425,71 @@ const WsActionsSubscribeRpc = Rpc.make(WS_METHODS.actionsSubscribe, {
   stream: true,
 });
 
+// bottega: Inline Questions RPCs and live per-thread stream subscription.
+const bottegaInlineQuestionRpcError = Schema.Union([
+  Apps.InlineQuestionRpcError,
+  EnvironmentAuthorizationError,
+]);
+const WsInlineQuestionGetDriverReadinessRpc = Rpc.make(
+  WS_METHODS.inlineQuestionGetDriverReadiness,
+  {
+    payload: Apps.InlineQuestionGetDriverReadinessInput,
+    success: Apps.InlineQuestionGetDriverReadinessResult,
+    error: bottegaInlineQuestionRpcError,
+  },
+);
+const WsInlineQuestionListSummaryRpc = Rpc.make(WS_METHODS.inlineQuestionListSummary, {
+  payload: Apps.InlineQuestionListSummaryInput,
+  success: Apps.InlineQuestionListSummaryResult,
+  error: bottegaInlineQuestionRpcError,
+});
+const WsInlineQuestionGetDetailRpc = Rpc.make(WS_METHODS.inlineQuestionGetDetail, {
+  payload: Apps.InlineQuestionGetDetailInput,
+  success: Apps.InlineQuestionGetDetailResult,
+  error: bottegaInlineQuestionRpcError,
+});
+const WsInlineQuestionAskRpc = Rpc.make(WS_METHODS.inlineQuestionAsk, {
+  payload: Apps.InlineQuestionAskInput,
+  success: Apps.InlineQuestionAskResult,
+  error: bottegaInlineQuestionRpcError,
+});
+const WsInlineQuestionCancelRpc = Rpc.make(WS_METHODS.inlineQuestionCancel, {
+  payload: Apps.InlineQuestionCancelInput,
+  success: Apps.InlineQuestionCancelResult,
+  error: bottegaInlineQuestionRpcError,
+});
+const WsInlineQuestionRetryRpc = Rpc.make(WS_METHODS.inlineQuestionRetry, {
+  payload: Apps.InlineQuestionRetryInput,
+  success: Apps.InlineQuestionRetryResult,
+  error: bottegaInlineQuestionRpcError,
+});
+const WsInlineQuestionMarkReadRpc = Rpc.make(WS_METHODS.inlineQuestionMarkRead, {
+  payload: Apps.InlineQuestionMarkReadInput,
+  success: Apps.InlineQuestionMarkReadResult,
+  error: bottegaInlineQuestionRpcError,
+});
+const WsInlineQuestionSetResolvedRpc = Rpc.make(WS_METHODS.inlineQuestionSetResolved, {
+  payload: Apps.InlineQuestionSetResolvedInput,
+  success: Apps.InlineQuestionSetResolvedResult,
+  error: bottegaInlineQuestionRpcError,
+});
+const WsInlineQuestionDeleteRpc = Rpc.make(WS_METHODS.inlineQuestionDelete, {
+  payload: Apps.InlineQuestionDeleteInput,
+  success: Apps.InlineQuestionDeleteResult,
+  error: bottegaInlineQuestionRpcError,
+});
+const WsInlineQuestionPromoteToSideChatRpc = Rpc.make(WS_METHODS.inlineQuestionPromoteToSideChat, {
+  payload: Apps.InlineQuestionPromoteToSideChatInput,
+  success: Apps.InlineQuestionPromoteToSideChatResult,
+  error: bottegaInlineQuestionRpcError,
+});
+const WsInlineQuestionSubscribeRpc = Rpc.make(WS_METHODS.inlineQuestionSubscribe, {
+  payload: Apps.InlineQuestionSubscribeInput,
+  success: Apps.InlineQuestionStreamEvent,
+  error: bottegaInlineQuestionRpcError,
+  stream: true,
+});
+
 export const ThreadWorkspaceDestination = Schema.Union([
   Schema.Struct({ type: Schema.Literal("project"), projectId: ProjectId }),
   Schema.Struct({ type: Schema.Literal("scratch") }),
@@ -3599,6 +3676,18 @@ export const WsRpcGroup = RpcGroup.make(
   WsActionsListForScopeRpc,
   WsActionsExecuteRpc,
   WsActionsSubscribeRpc,
+  // bottega: Register Inline Questions RPCs and live event stream.
+  WsInlineQuestionGetDriverReadinessRpc,
+  WsInlineQuestionListSummaryRpc,
+  WsInlineQuestionGetDetailRpc,
+  WsInlineQuestionAskRpc,
+  WsInlineQuestionCancelRpc,
+  WsInlineQuestionRetryRpc,
+  WsInlineQuestionMarkReadRpc,
+  WsInlineQuestionSetResolvedRpc,
+  WsInlineQuestionDeleteRpc,
+  WsInlineQuestionPromoteToSideChatRpc,
+  WsInlineQuestionSubscribeRpc,
   WsAppsListRpc,
   WsAppsGetRpc,
   WsAppsPinRpc,

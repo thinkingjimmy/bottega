@@ -109,6 +109,10 @@ export const isCheckpointRestoreIsolated = Effect.fn("orchestrationV2.isCheckpoi
           otherThread: OrchestrationV2ThreadShell,
           ancestors: ReadonlyArray<OrchestrationV2AppThread["id"]> | undefined,
         ) {
+          // bottega: Ephemeral read-only inline question branches never mutate the shared worktree.
+          if (otherThread.lineage.inlineQuestion === true) {
+            return true;
+          }
           // An idle side chat that only answered questions never touched the shared worktree.
           if (otherThread.lineage.sideChat === true && otherThread.activeRunId === null) {
             const { turnItems } = yield* projections.getThreadRecords(

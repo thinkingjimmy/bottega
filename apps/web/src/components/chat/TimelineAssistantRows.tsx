@@ -1,5 +1,7 @@
 // bottega: Attach the Base destination to the terminal reply.
 import { BaseReplyCard } from "../../bottega/base/BaseToolAction";
+// bottega: Render Notion-minimal paragraph edge pills beside assistant replies with inline questions.
+import { InlineQuestionEdgePills } from "../../bottega/inlineQuestions/InlineQuestionEdgePills";
 // bottega: Render interactive PR status and merge cards beneath messages mentioning a PR link.
 import { MessagePullRequestCards } from "../../bottega/pullRequest/MessagePullRequestCards";
 import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
@@ -22,7 +24,7 @@ import {
   agentWorkingDirectories,
 } from "@t3tools/client-runtime/workspace-basename-lookup";
 import { T, useGT, useMessages } from "gt-react";
-import { use, useState } from "react";
+import { use, useRef, useState } from "react";
 import { type ChatMessage } from "../../types";
 import ChatMarkdown from "../ChatMarkdown";
 import { GitForkIcon, LayoutGridIcon, ReplyIcon } from "lucide-react";
@@ -48,6 +50,8 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {
   const ctx = use(TimelineRowCtx);
   const gt = useGT();
+  // bottega: Anchor container for Notion-minimal inline-question right-edge pills.
+  const rowContainerRef = useRef<HTMLDivElement>(null);
   // The timeline holds a streaming message's row while only its text grows.
   const liveText = useAssistantMessageText(
     row.message.streaming ? ctx.threadRef : null,
@@ -57,78 +61,90 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
   const readAloudId = `${ctx.routeThreadKey}:${row.message.id}`;
   const emptyResponse = !row.message.streaming && text.trim().length === 0;
   const messageText = emptyResponse && !row.suppressEmptyResponse ? gt`(empty response)` : text;
+  // bottega: Resolve inline question anchors attached to this assistant message.
+  const messageInlineQuestions = ctx.inlineQuestions?.byMessageId.get(row.message.id);
 
   return (
     <>
-      <div className="relative min-w-0 px-1 py-0.5">
-        <MessageAuthorHeading>{BOTTEGA_NAME}</MessageAuthorHeading>
-        <div
-          data-thread-find-text="true"
-          {...(!isHidden("read-aloud")
-            ? {
-                ref: readAloudHighlightRoot(readAloudId),
-                onMouseMove: (event) => hoverReadAloudWord(readAloudId, event.nativeEvent),
-                onMouseLeave: () => clearReadAloudHover(readAloudId),
-                onClick: (event) => {
-                  const reading = jumpReadAloudOnClick(readAloudId, text, event.nativeEvent);
-                  if (reading)
-                    void reading.then(() =>
-                      toastReadAloudError(readAloudId, gt`Could not read aloud`),
-                    );
-                },
-              }
-            : {})}
-        >
-          <AssistantCitationSource
-            messageId={row.message.id}
-            {...(ctx.threadRef ? { threadRef: ctx.threadRef } : {})}
-            itemKey={row.id}
-            request={ctx.citationRequest}
-            listRef={ctx.listRef}
+      <div ref={rowContainerRef} className="relative min-w-0 px-1 py-0.5">
+        {ctx.inlineQuestions && messageInlineQuestions && messageInlineQuestions.length > 0 ? (
+          <InlineQuestionEdgePills
+            containerRef={rowContainerRef}
+            questions={messageInlineQuestions}
+            activeQuestionId={ctx.inlineQuestions.activeQuestionId}
+            onOpenQuestion={ctx.inlineQuestions.onOpenQuestion}
+          />
+        ) : null}
+        <div className="min-w-0 overflow-x-clip">
+          <MessageAuthorHeading>{BOTTEGA_NAME}</MessageAuthorHeading>
+          <div
+            data-thread-find-text="true"
+            {...(!isHidden("read-aloud")
+              ? {
+                  ref: readAloudHighlightRoot(readAloudId),
+                  onMouseMove: (event) => hoverReadAloudWord(readAloudId, event.nativeEvent),
+                  onMouseLeave: () => clearReadAloudHover(readAloudId),
+                  onClick: (event) => {
+                    const reading = jumpReadAloudOnClick(readAloudId, text, event.nativeEvent);
+                    if (reading)
+                      void reading.then(() =>
+                        toastReadAloudError(readAloudId, gt`Could not read aloud`),
+                      );
+                  },
+                }
+              : {})}
           >
-            <ChatMarkdown
-              text={messageText}
-              // Adding offsets only at completion replaces static list HTML and clears selections.
-              speechOffsets={ctx.readAloudEnabled && !emptyResponse}
-              renderInsights
-              previewMarkdownFences
-              cwd={ctx.markdownCwd}
-              agentDirectories={() => {
-                const { threadRef, markdownCwd } = ctx;
-                const reply = row.projectedItem;
-                if (!threadRef || !reply || !markdownCwd) return { worked: [] };
-                const items = readThreadTurnItems(threadRef);
-                const visited = agentWorkingDirectories(items, reply, markdownCwd);
-                return {
-                  git: () =>
-                    agentGitDirectories(items, reply, markdownCwd, [markdownCwd, ...visited]),
-                  worked: [
-                    () => visited,
-                    async () =>
-                      agentDelegateWorktrees(
-                        items,
-                        reply,
-                        [markdownCwd, ...visited],
-                        await readEnvironmentThreadsWithFamily(
-                          threadRef.environmentId,
-                          reply.sourceThreadId,
+            <AssistantCitationSource
+              messageId={row.message.id}
+              {...(ctx.threadRef ? { threadRef: ctx.threadRef } : {})}
+              itemKey={row.id}
+              request={ctx.citationRequest}
+              listRef={ctx.listRef}
+            >
+              <ChatMarkdown
+                text={messageText}
+                // Adding offsets only at completion replaces static list HTML and clears selections.
+                speechOffsets={ctx.readAloudEnabled && !emptyResponse}
+                renderInsights
+                previewMarkdownFences
+                cwd={ctx.markdownCwd}
+                agentDirectories={() => {
+                  const { threadRef, markdownCwd } = ctx;
+                  const reply = row.projectedItem;
+                  if (!threadRef || !reply || !markdownCwd) return { worked: [] };
+                  const items = readThreadTurnItems(threadRef);
+                  const visited = agentWorkingDirectories(items, reply, markdownCwd);
+                  return {
+                    git: () =>
+                      agentGitDirectories(items, reply, markdownCwd, [markdownCwd, ...visited]),
+                    worked: [
+                      () => visited,
+                      async () =>
+                        agentDelegateWorktrees(
+                          items,
+                          reply,
+                          [markdownCwd, ...visited],
+                          await readEnvironmentThreadsWithFamily(
+                            threadRef.environmentId,
+                            reply.sourceThreadId,
+                          ),
                         ),
-                      ),
-                  ],
-                };
-              }}
-              threadRef={ctx.threadRef ?? undefined}
-              isStreaming={Boolean(row.message.streaming)}
-              streamingId={row.message.id}
-              lineBreaks={shouldPreserveAssistantLineBreaks(messageText)}
-              skills={ctx.skills}
-              headingLevelOffset={MESSAGE_HEADING_LEVEL}
-              onUseArtifactTemplate={ctx.onUseArtifactTemplate}
-              onRunShellCommand={ctx.onRunShellCommand}
-              onImageExpand={ctx.onImageExpand}
-              mediaSizes={row.message.mediaSizes}
-            />
-          </AssistantCitationSource>
+                    ],
+                  };
+                }}
+                threadRef={ctx.threadRef ?? undefined}
+                isStreaming={Boolean(row.message.streaming)}
+                streamingId={row.message.id}
+                lineBreaks={shouldPreserveAssistantLineBreaks(messageText)}
+                skills={ctx.skills}
+                headingLevelOffset={MESSAGE_HEADING_LEVEL}
+                onUseArtifactTemplate={ctx.onUseArtifactTemplate}
+                onRunShellCommand={ctx.onRunShellCommand}
+                onImageExpand={ctx.onImageExpand}
+                mediaSizes={row.message.mediaSizes}
+              />
+            </AssistantCitationSource>
+          </div>
         </div>
         {/* bottega: Render consolidated interactive PR status and merge cards at the bottom of the turn. */}
         <MessagePullRequestCards
