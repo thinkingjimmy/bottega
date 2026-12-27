@@ -12,6 +12,21 @@ import type { ConnectionCatalogEntry } from "../connection/catalog.ts";
 import { ConnectionBlockedError, type ConnectionAttemptError } from "../connection/model.ts";
 import { isRelayOnlyConnection } from "./connectCompatibility.ts";
 
+/** The refusal with its time: only a listing that is newer than it ends the pause. */
+export const stampPauseRefusal = Effect.fnUntraced(function* (
+  relayRefused: ConnectionBlockedError,
+) {
+  return new ConnectionBlockedError({
+    reason: relayRefused.reason,
+    detail: relayRefused.detail,
+    ...(relayRefused.i18nMessage !== undefined ? { i18nMessage: relayRefused.i18nMessage } : {}),
+    ...(relayRefused.traceId !== undefined ? { traceId: relayRefused.traceId } : {}),
+    ...(relayRefused.hop !== undefined ? { hop: relayRefused.hop } : {}),
+    ...(relayRefused.failureCause !== undefined ? { failureCause: relayRefused.failureCause } : {}),
+    refusedAt: yield* Clock.currentTimeMillis,
+  });
+});
+
 /**
  * The failure of an attempt that the relay refused because the account's plan has ended, for
  * a computer whose other routes were all learned through the relay. A learned route that
@@ -29,13 +44,5 @@ export const pausedRelayRefusal = Effect.fnUntraced(function* (
   ) {
     return undefined;
   }
-  return new ConnectionBlockedError({
-    reason: relayRefused.reason,
-    detail: relayRefused.detail,
-    ...(relayRefused.i18nMessage !== undefined ? { i18nMessage: relayRefused.i18nMessage } : {}),
-    ...(relayRefused.traceId !== undefined ? { traceId: relayRefused.traceId } : {}),
-    ...(relayRefused.hop !== undefined ? { hop: relayRefused.hop } : {}),
-    failureCause: relayRefused.failureCause,
-    refusedAt: yield* Clock.currentTimeMillis,
-  });
+  return yield* stampPauseRefusal(relayRefused);
 });

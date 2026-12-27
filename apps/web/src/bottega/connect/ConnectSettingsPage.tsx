@@ -319,6 +319,7 @@ function ConnectSettingsPageContent() {
     hostUpdateVersion: hostMismatch?.clientVersion ?? null,
     environments,
     discoveredEnvironments,
+    listedAt: discovery.listed ? discovery.listedAt : undefined,
     incomingDevices: host.devices,
     pendingRequests: host.requests,
     removedEnvironmentIds,

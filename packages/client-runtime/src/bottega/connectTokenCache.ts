@@ -100,6 +100,26 @@ const isGrantRefusal = (error: ConnectionAttemptError): error is ConnectionBlock
     error.failureCause === "device_disconnected" ||
     error.failureCause === "session_revoked");
 
+// The host ended the session and kept its trust in the device, as when remote control pauses.
+const isEndedSession = ({ refused }: ConnectGrant) => refused?.failureCause === "session_revoked";
+
+// The host can take this device again, so a new walk asks the relay. A sign-out stays final.
+const canAskAgain = (grant: ConnectGrant) =>
+  grant.refused?.failureCause === "device_disconnected" || isEndedSession(grant);
+
+/**
+ * One walk over the routes of a computer. When the host ended the session this walk used, a
+ * second walk asks the relay for a new one, so a paused computer comes back in one attempt.
+ */
+export const withConnectRenewalRound = <A, R>(walk: Effect.Effect<A, ConnectionAttemptError, R>) =>
+  Effect.suspend(() => {
+    let round = new Map<ConnectGrant, Set<string>>();
+    return Effect.suspend(() => {
+      round = new Map();
+      return Effect.provideService(walk, ConnectRenewalRound, round);
+    }).pipe(Effect.retry({ times: 1, while: () => [...round.keys()].some(isEndedSession) }));
+  });
+
 export function makeConnectTokenCache(input: {
   readonly store: RemoteDpopAccessTokenStore["Service"];
   readonly lock: Semaphore.Semaphore;
@@ -264,7 +284,7 @@ export function makeConnectTokenCache(input: {
       grant.identity !== identity ||
       grant.thumbprint !== thumbprint ||
       grant.signInId !== signInId ||
-      (round && grant.refused?.failureCause === "device_disconnected" && !round.has(grant))
+      (round && canAskAgain(grant) && !round.has(grant))
     ) {
       if (owner) stop(owner, input.sessionChanged());
       if (expected) return yield* input.sessionChanged();
