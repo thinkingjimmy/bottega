@@ -21,6 +21,7 @@ import {
   useEnvironmentProvidersIgnoringCheckedAt,
   useEnvironments,
   useProviderUpdateCandidates,
+  useUncheckedProviders,
 } from "~/state/environments";
 import { serverEnvironment } from "~/state/server";
 import { useEnvironmentsWithScope } from "~/state/session";
@@ -31,6 +32,8 @@ import {
   getProviderUpdateRunToastView,
   type ProviderUpdateCandidate,
   type ProviderUpdateRun,
+  uncheckedProviderNames,
+  uncheckedProvidersNote,
   updateProvidersOn,
 } from "@t3tools/client-runtime/provider-update-all";
 import { Button } from "./ui/button";
@@ -52,7 +55,7 @@ export function useCheckProviderUpdates() {
   const inFlight = useRef<Promise<void> | null>(null);
 
   const check = async (quiet: boolean) => {
-    const failures = await Promise.all(
+    const results = await Promise.all(
       environments
         .filter(
           (environment) =>
@@ -60,13 +63,25 @@ export function useCheckProviderUpdates() {
             manageableIds.has(environment.environmentId),
         )
         .map(async ({ environmentId, label }) => {
-          const result = await refreshProviders({ environmentId, input: { refreshModels: true } });
-          if (result._tag !== "Failure" || isAtomCommandInterrupted(result)) return [];
+          const result = await refreshProviders({
+            environmentId,
+            // The pushed state lags this reply, so a check that reports failures reads the reply.
+            input: { refreshModels: true, ...(quiet ? {} : { omitProviders: false }) },
+          });
+          if (result._tag !== "Failure") {
+            const names = quiet ? "" : uncheckedProviderNames(result.value.providers);
+            return { failed: [], unchecked: names === "" ? [] : [`${label}: ${names}`] };
+          }
+          if (isAtomCommandInterrupted(result)) return null;
           const error = squashAtomCommandFailure(result);
-          return [`${label}: ${thrownErrorMessage(error, m) ?? gt`Refresh failed.`}`];
+          return {
+            failed: [`${label}: ${thrownErrorMessage(error, m) ?? gt`Refresh failed.`}`],
+            unchecked: [],
+          };
         }),
     );
-    const lines = failures.flat();
+    const failed = results.flatMap((result) => result?.failed ?? []);
+    const lines = [...failed, ...results.flatMap((result) => result?.unchecked ?? [])];
     if (quiet || lines.length === 0) return;
     toastManager.add(
       stackedThreadToast({
@@ -168,6 +183,27 @@ export function useProviderUpdates() {
     if (entries.some(isProviderUpdateActive)) updatingEnvironmentIds.add(environmentId);
   }
   return { machines, updateOne, updateAll, updatingEnvironmentIds };
+}
+
+/** Names the machines whose provider versions could not be checked, or null. */
+export function useUncheckedProvidersNote() {
+  const m = useMessages();
+  const { environments } = useEnvironments();
+  const manageableIds = useEnvironmentsWithScope(environments, AuthProvidersManageScope);
+  const uncheckedByEnvironment = useUncheckedProviders();
+  return uncheckedProvidersNote(
+    environments.flatMap(({ environmentId, label, connection }) =>
+      connection.phase === "connected" && manageableIds.has(environmentId)
+        ? [{ label, names: uncheckedByEnvironment.get(environmentId) ?? "" }]
+        : [],
+    ),
+    m,
+  );
+}
+
+export function UncheckedProvidersNote() {
+  const note = useUncheckedProvidersNote();
+  return note === null ? null : <span className="wrap-anywhere">{note}</span>;
 }
 
 export function ProviderUpdatesAction() {
