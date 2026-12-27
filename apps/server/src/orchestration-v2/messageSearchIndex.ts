@@ -19,6 +19,10 @@ export const nonPlaceholderMessageCondition = (sql: SqlClient.SqlClient, row = "
   END COLLATE BINARY <> '${ATTACHMENT_ONLY_BOOTSTRAP_PROMPT.replaceAll("'", "''")}'
 `);
 
+// bottega: Keep ephemeral read-only inline question branches out of search without adding a payload parse.
+const excludedLineageFlagSql = (alias: string) =>
+  `json_extract(${alias}.payload_json, '$.lineage.workflowStep', '$.lineage.inlineQuestion') IN ('[true,null]','[true,false]','[true,0]','[true,true]','[true,1]','[1,null]','[1,false]','[1,0]','[1,true]','[1,1]','[null,true]','[false,true]','[0,true]','[null,1]','[false,1]','[0,1]')`;
+
 const excludedThreadSql = (alias: string) => `
   ${alias}.deleted_at IS NOT NULL
   OR ${alias}.archived_at IS NOT NULL
@@ -27,9 +31,8 @@ const excludedThreadSql = (alias: string) => `
     AND (
       json_extract(${alias}.payload_json, '$.lineage.relationshipToParent') IS 'subagent'
       OR json_extract(${alias}.payload_json, '$.lineage.sideChat') IS 1
-      OR json_extract(${alias}.payload_json, '$.lineage.workflowStep') IS 1
-      -- bottega: Keep ephemeral read-only inline question branches out of message and thread search.
-      OR json_extract(${alias}.payload_json, '$.lineage.inlineQuestion') IS 1
+      -- bottega: Check workflowStep and inlineQuestion in one multi-path json_extract.
+      OR ${excludedLineageFlagSql(alias)}
       OR json_type(${alias}.payload_json, '$.delegatedFrom') IS 'object'
       OR json_extract(${alias}.payload_json, '$.handoff.state') IS 'departed'
     )
@@ -46,9 +49,8 @@ export const searchableThreadCondition = (sql: SqlClient.SqlClient, alias = "thr
   AND NOT (
     json_valid(${alias}.payload_json) IS 1
     AND (
-      json_extract(${alias}.payload_json, '$.lineage.workflowStep') IS 1
-      -- bottega: Keep ephemeral read-only inline question branches out of thread search.
-      OR json_extract(${alias}.payload_json, '$.lineage.inlineQuestion') IS 1
+      -- bottega: Check workflowStep and inlineQuestion in one multi-path json_extract.
+      ${excludedLineageFlagSql(alias)}
       OR json_type(${alias}.payload_json, '$.delegatedFrom') IS 'object'
       OR json_extract(${alias}.payload_json, '$.handoff.state') IS 'departed'
     )

@@ -30,6 +30,7 @@ import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  applyAskResponse,
   applyDetailSnapshot,
   applyInlineQuestionStreamEvent,
   applySummarySnapshot,
@@ -363,6 +364,81 @@ describe("inlineQuestionStore.logic", () => {
     expect(f24Rejected.detailsById[Q1_ID]).toBeUndefined();
     expect(f24Rejected.streamingGapQuestionIds).toContain(Q1_ID);
     expect(f24Rejected.streamingGapQuestionIds).not.toBe(f24State.streamingGapQuestionIds);
+
+    // PR review P2: Reconciling `ask` RPC response when fast stream updates already arrived.
+    // Case 1: Detail WAS cached and stream already applied delta + completed at seq=12 before ask (seq=10) returned.
+    let askRaceCached = applySummarySnapshot(EMPTY_THREAD_INLINE_QUESTION_STATE, {
+      threadId: THREAD_ID,
+      streamVersion: v1,
+      summarySeq: NonNegativeInt.make(9),
+      turns: [],
+      questions: [],
+    });
+    askRaceCached = applyDetailSnapshot(askRaceCached, {
+      streamVersion: v1,
+      summarySeq: NonNegativeInt.make(11),
+      question: makeAnchor({
+        completedCount: NonNegativeInt.make(1),
+        activeGeneratingCount: NonNegativeInt.make(0),
+      }),
+      entries: [makeEntry({ status: "completed", assistantText: "Fast answer already streamed." })],
+    });
+    const afterLateAskOnCached = applyAskResponse(askRaceCached, {
+      streamVersion: v1,
+      seq: NonNegativeInt.make(10),
+      question: makeAnchor({
+        completedCount: NonNegativeInt.make(0),
+        activeGeneratingCount: NonNegativeInt.make(1),
+      }),
+      entry: makeEntry({ status: "queued", assistantText: "" }),
+    });
+    expect(afterLateAskOnCached.detailsById[Q1_ID]?.entries[0]?.status).toBe("completed");
+    expect(afterLateAskOnCached.detailsById[Q1_ID]?.entries[0]?.assistantText).toBe(
+      "Fast answer already streamed.",
+    );
+
+    // Case 2: Detail was NOT cached when stream completion arrived at seq=12 before ask (seq=10) returned.
+    let askRaceUncached = applySummarySnapshot(EMPTY_THREAD_INLINE_QUESTION_STATE, {
+      threadId: THREAD_ID,
+      streamVersion: v1,
+      summarySeq: NonNegativeInt.make(9),
+      turns: [],
+      questions: [],
+    });
+    askRaceUncached = applyInlineQuestionStreamEvent(askRaceUncached, {
+      type: "entry.status",
+      threadId: THREAD_ID,
+      questionId: Q1_ID,
+      entryId: E1_ID,
+      streamVersion: v1,
+      seq: NonNegativeInt.make(12),
+      status: "completed",
+    });
+    const afterLateAskOnUncached = applyAskResponse(askRaceUncached, {
+      streamVersion: v1,
+      seq: NonNegativeInt.make(10),
+      question: makeAnchor(),
+      entry: makeEntry({ status: "queued", assistantText: "" }),
+    });
+    expect(afterLateAskOnUncached.streamingGapQuestionIds).toContain(Q1_ID);
+
+    // Case 3: Normal ask response (seq=10 >= existingQuestionSeq=9) installs entry without advancing thread lastAppliedSeq.
+    const normalAskBase = applySummarySnapshot(EMPTY_THREAD_INLINE_QUESTION_STATE, {
+      threadId: THREAD_ID,
+      streamVersion: v1,
+      summarySeq: NonNegativeInt.make(9),
+      turns: [],
+      questions: [],
+    });
+    const afterNormalAsk = applyAskResponse(normalAskBase, {
+      streamVersion: v1,
+      seq: NonNegativeInt.make(10),
+      question: makeAnchor(),
+      entry: makeEntry({ status: "queued", assistantText: "" }),
+    });
+    expect(afterNormalAsk.detailsById[Q1_ID]?.entries[0]?.id).toBe(E1_ID);
+    expect(afterNormalAsk.lastAppliedSeq).toBe(9);
+    expect(afterNormalAsk.questionSeqById[Q1_ID]).toBe(10);
 
     // Deleting the last question prunes the stale turn even if questionsById was already optimistically cleared.
     const optimisticallyCleared = {

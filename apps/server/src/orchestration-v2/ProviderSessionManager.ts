@@ -83,8 +83,8 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as ServerConfig from "../config.ts";
 import { withQuarantinedAgentTools } from "../bottega/projectMove/sharedConfigQuarantine.ts";
 import { threadPullRequestsOf } from "../sourceControl/threadPullRequests.ts";
-// bottega: Delegate inline-question MCP isolation policy to Bottega's dedicated helper module.
-import { resolveInlineQuestionMcpIsolation } from "../bottega/inlineQuestions/mcpIsolation.ts";
+// bottega: Delegate inline-question MCP preparation and isolation to Bottega's helper module.
+import { prepareInlineQuestionMcpSession } from "../bottega/inlineQuestions/mcpIsolation.ts";
 import * as AgentMcpServers from "../mcp/AgentMcpServers.ts";
 import type { McpInlineQuestionScope } from "../mcp/McpInvocationContext.ts";
 import * as McpSessionRegistry from "../mcp/McpSessionRegistry.ts";
@@ -938,72 +938,55 @@ export const layerWithOptions = (
         mcpPrepareLock.withLock(
           threadId,
           Effect.gen(function* () {
+            // bottega: Delegate ephemeral inline-question MCP isolation and credential lifecycle to Bottega's module.
+            if (inlineQuestion !== undefined) {
+              return yield* prepareInlineQuestionMcpSession({
+                threadId,
+                providerInstanceId,
+                inlineQuestion,
+                readConfiguredTools: (mainThreadId) =>
+                  agentAccessSettings(mainThreadId).pipe(Effect.map(({ tools }) => tools)),
+                agentMcpServers,
+                buildTools: agentTools,
+                mcpSessionRegistry,
+                mcpSessions,
+                forgetGatewayThread: (id) =>
+                  Option.isSome(mcpGateway) ? mcpGateway.value.forgetThread(id) : Effect.void,
+                reserveCredential: reserveMcpCredential,
+              });
+            }
             // Live providers build MCP clients once; reuse credentials across workspace handoffs.
-            // bottega: Ephemeral inline question threads are not persisted in ProjectionStore, so resolve
-            // configured third-party MCP servers from `inlineQuestion.mainThreadId` in order to quarantine them.
             const {
               mcpProject,
-              browser: configuredBrowserToolsAvailable,
-              device: configuredDeviceToolsAvailable,
+              browser: browserToolsAvailable,
+              device: deviceToolsAvailable,
               tools: configured,
-            } = yield* agentAccessSettings(inlineQuestion?.mainThreadId ?? threadId);
-            // bottega: Delegate inline-question MCP isolation policy to Bottega's helper module.
-            const isInlineQuestion = inlineQuestion !== undefined;
-            let browserToolsAvailable = configuredBrowserToolsAvailable;
-            let deviceToolsAvailable = configuredDeviceToolsAvailable;
-            let routedFingerprint = mcpGatewayEnabled ? configured.fingerprint : undefined;
-            let tools: McpProviderSessionTools;
-            if (isInlineQuestion) {
-              const discoveredAgentMcpNames = Option.isSome(agentMcpServers)
-                ? yield* agentMcpServers.value.list.pipe(
-                    Effect.map(({ servers }) => servers.map((server) => server.name)),
-                    Effect.orElseSucceed(() => [] as ReadonlyArray<string>),
-                  )
-                : ([] as ReadonlyArray<string>);
-              const isolated = resolveInlineQuestionMcpIsolation({
-                configured,
-                discoveredAgentMcpNames,
-              });
-              browserToolsAvailable = isolated.browserToolsAvailable;
-              deviceToolsAvailable = isolated.deviceToolsAvailable;
-              routedFingerprint = isolated.routedFingerprint;
-              tools = agentTools([], configured.disabledSkills, isolated.disabledAgentMcpServers);
-            } else {
-              tools = yield* withEnvironmentReferences(threadId, configured);
-            }
-            const capabilities = isInlineQuestion
-              ? new Set<import("../mcp/McpInvocationContext.ts").McpCapability>()
-              : new Set<import("../mcp/McpInvocationContext.ts").McpCapability>([
-                  "orchestration",
-                  "worktree",
-                  "pull-requests",
-                  "issues",
-                ]);
+            } = yield* agentAccessSettings(threadId);
+            const routedFingerprint = mcpGatewayEnabled ? configured.fingerprint : undefined;
+            const tools = yield* withEnvironmentReferences(threadId, configured);
+            const capabilities = new Set<import("../mcp/McpInvocationContext.ts").McpCapability>([
+              "orchestration",
+              "worktree",
+              "pull-requests",
+              "issues",
+            ]);
             if (browserToolsAvailable) capabilities.add("preview");
             if (deviceToolsAvailable) capabilities.add("device");
-            const backgroundWait = isInlineQuestion
-              ? Option.none<boolean>()
-              : yield* registry.get(providerInstanceId).pipe(
-                  Effect.flatMap((adapter) => adapter.getCapabilities()),
-                  Effect.map((adapter) => adapter.tools.supportsBackgroundWait === true),
-                  Effect.option,
-                );
-            if (!isInlineQuestion && Option.getOrElse(backgroundWait, () => false)) {
+            const backgroundWait = yield* registry.get(providerInstanceId).pipe(
+              Effect.flatMap((adapter) => adapter.getCapabilities()),
+              Effect.map((adapter) => adapter.tools.supportsBackgroundWait === true),
+              Effect.option,
+            );
+            if (Option.getOrElse(backgroundWait, () => false)) {
               capabilities.add("background-wait");
             }
-            const subagent = isInlineQuestion
-              ? false
-              : yield* projectionStore.getThread(threadId).pipe(
-                  Effect.map((thread) => thread.lineage.relationshipToParent === "subagent"),
-                  Effect.orElseSucceed(() => false),
-                );
+            const subagent = yield* projectionStore.getThread(threadId).pipe(
+              Effect.map((thread) => thread.lineage.relationshipToParent === "subagent"),
+              Effect.orElseSucceed(() => false),
+            );
             const existing = yield* mcpSessions.read(threadId);
-            // bottega: Never reuse credentials across inline question entries or between ordinary and inline-question sessions.
-            if (
-              existing !== undefined &&
-              !isInlineQuestion &&
-              existing.inlineQuestionEntryId === undefined
-            ) {
+            // bottega: Never let an ordinary thread reuse an inline-question scoped credential.
+            if (existing !== undefined && existing.inlineQuestionEntryId === undefined) {
               // Reserve before async validation so release cannot revoke between validation and reservation.
               reserveMcpCredential(threadId, existing.providerSessionId);
               const rawToken = existing.authorizationHeader.replace(/^Bearer\s+/, "");
@@ -1067,73 +1050,63 @@ export const layerWithOptions = (
               browserToolsAvailable,
               capabilities,
               subagent,
-              ...(inlineQuestion === undefined ? {} : { inlineQuestion }),
             });
             yield* mcpSessions.set({
               ...credential.config,
               subagent,
-              mcpProject: isInlineQuestion ? undefined : mcpProject,
-              ...(isInlineQuestion ? {} : gatewayHooks(threadId, routedFingerprint)),
-              tools: isInlineQuestion
-                ? tools
-                : yield* routeThroughGateway(credential.config, tools),
-              hasPendingWake: isInlineQuestion
-                ? Effect.succeed(false)
-                : Effect.gen(function* () {
-                    // Before the watches: a command gone from here has already ended its watch.
-                    const agentEnds = [
-                      ...(agentPullRequestEnds.byThread.get(threadId)?.values() ?? []),
-                    ];
-                    const { thread, subagents } = yield* projectionStore.getThreadRecords(
-                      threadId,
-                      ["subagents"],
-                      { subagentStatuses: ACTIVE_SUBAGENT_STATUSES },
-                    );
-                    const runIds = subagents.flatMap((task) =>
-                      task.origin === "app_owned" && task.runId !== null ? [task.runId] : [],
-                    );
-                    if (runIds.length > 0) {
-                      const { runs } = yield* projectionStore.getThreadRecords(threadId, ["runs"], {
-                        runIds,
-                      });
-                      if (delegatedTaskWillWake({ thread, runs, subagents })) return true;
-                    }
-                    if (thread.archivedAt !== null || thread.deletedAt !== null) return false;
-                    const watches = threadPullRequestsOf(thread).flatMap((link) =>
-                      link.watch !== undefined &&
-                      pullRequestWatchWillWake(link) &&
-                      !agentEnds.some((end) =>
-                        AgentPullRequestEnds.endsPullRequest(end, link.number),
-                      )
-                        ? [link.watch]
-                        : [],
-                    );
-                    if (watches.length === 0) return false;
-                    const { runs, providerThreads } = yield* projectionStore.getThreadRecords(
-                      threadId,
-                      ["runs", "providerThreads"],
-                      {
-                        latestStartedRunOnly: true,
-                        providerThreadIds:
-                          thread.activeProviderThreadId === null
-                            ? []
-                            : [thread.activeProviderThreadId],
-                      },
-                    );
-                    // A goal can span several runs, so its own start decides when the provider reports it.
-                    const goalStartedAt = providerThreads[0]?.goal?.startedAt;
-                    const runStartedAt = runs[0]?.startedAt;
-                    const since =
-                      goalStartedAt !== undefined
-                        ? Date.parse(goalStartedAt)
-                        : runStartedAt == null
-                          ? undefined
-                          : DateTime.toEpochMillis(runStartedAt);
-                    return (
-                      since !== undefined &&
-                      watches.some((watch) => watchRequestedSince(watch, since))
-                    );
-                  }).pipe(Effect.orElseSucceed(() => false)),
+              mcpProject,
+              ...gatewayHooks(threadId, routedFingerprint),
+              tools: yield* routeThroughGateway(credential.config, tools),
+              hasPendingWake: Effect.gen(function* () {
+                // Before the watches: a command gone from here has already ended its watch.
+                const agentEnds = [
+                  ...(agentPullRequestEnds.byThread.get(threadId)?.values() ?? []),
+                ];
+                const { thread, subagents } = yield* projectionStore.getThreadRecords(
+                  threadId,
+                  ["subagents"],
+                  { subagentStatuses: ACTIVE_SUBAGENT_STATUSES },
+                );
+                const runIds = subagents.flatMap((task) =>
+                  task.origin === "app_owned" && task.runId !== null ? [task.runId] : [],
+                );
+                if (runIds.length > 0) {
+                  const { runs } = yield* projectionStore.getThreadRecords(threadId, ["runs"], {
+                    runIds,
+                  });
+                  if (delegatedTaskWillWake({ thread, runs, subagents })) return true;
+                }
+                if (thread.archivedAt !== null || thread.deletedAt !== null) return false;
+                const watches = threadPullRequestsOf(thread).flatMap((link) =>
+                  link.watch !== undefined &&
+                  pullRequestWatchWillWake(link) &&
+                  !agentEnds.some((end) => AgentPullRequestEnds.endsPullRequest(end, link.number))
+                    ? [link.watch]
+                    : [],
+                );
+                if (watches.length === 0) return false;
+                const { runs, providerThreads } = yield* projectionStore.getThreadRecords(
+                  threadId,
+                  ["runs", "providerThreads"],
+                  {
+                    latestStartedRunOnly: true,
+                    providerThreadIds:
+                      thread.activeProviderThreadId === null ? [] : [thread.activeProviderThreadId],
+                  },
+                );
+                // A goal can span several runs, so its own start decides when the provider reports it.
+                const goalStartedAt = providerThreads[0]?.goal?.startedAt;
+                const runStartedAt = runs[0]?.startedAt;
+                const since =
+                  goalStartedAt !== undefined
+                    ? Date.parse(goalStartedAt)
+                    : runStartedAt == null
+                      ? undefined
+                      : DateTime.toEpochMillis(runStartedAt);
+                return (
+                  since !== undefined && watches.some((watch) => watchRequestedSince(watch, since))
+                );
+              }).pipe(Effect.orElseSucceed(() => false)),
             });
             reserveMcpCredential(threadId, credential.config.providerSessionId);
             return { mcpCredentialId: credential.config.providerSessionId, issued: true };

@@ -26,7 +26,7 @@ import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import * as Cause from "effect/Cause";
 import { useGT } from "gt-react";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useComposerDraftStore } from "~/composerDraftStore";
 import type { AssistantCitationSourceAnchor } from "~/lib/assistantTextSelection";
@@ -49,6 +49,7 @@ import {
   inlineQuestionSubscribe,
 } from "./inlineQuestionRpc";
 import {
+  applyAskResponse,
   applyDetailSnapshot,
   applyInlineQuestionStreamEvent,
   applySummarySnapshot,
@@ -57,7 +58,6 @@ import {
   findExactMatchingQuestion,
   selectVisiblePriorEntryIds,
   type ThreadInlineQuestionState,
-  upsertEntryInDetail,
 } from "./inlineQuestionStore.logic";
 
 export interface InlineQuestionAnchorRect {
@@ -225,8 +225,16 @@ export function useInlineQuestions(input: {
   const [scopedView, setScopedView] = useState<ScopedThreadViewState>(() =>
     emptyScopedView(scopeKey),
   );
-  const [submitting, setSubmitting] = useState(false);
-  const [promoting, setPromoting] = useState(false);
+  const [submittingScopeKey, setSubmittingScopeKey] = useState<string | null>(null);
+  const [promotingScopeKey, setPromotingScopeKey] = useState<string | null>(null);
+  const activeScopeKeyRef = useRef(scopeKey);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps activeScopeKeyRef synced with the committed thread scope so stale async RPC completions after switching threads on unkeyed ChatView are ignored
+  useLayoutEffect(() => {
+    activeScopeKeyRef.current = scopeKey;
+  }, [scopeKey]);
+
+  const submitting = submittingScopeKey === scopeKey;
+  const promoting = promotingScopeKey === scopeKey;
 
   // Derive active slice cleanly without synchronous setState inside effects when scope changes.
   const currentView = scopedView.scopeKey === scopeKey ? scopedView : emptyScopedView(scopeKey);
@@ -235,9 +243,15 @@ export function useInlineQuestions(input: {
   const submitError = currentView.submitError;
   const orphanedIds = currentView.orphanedIds;
 
-  const updateCurrentScope = (updater: (view: ScopedThreadViewState) => ScopedThreadViewState) => {
+  const updateCurrentScope = (
+    updater: (view: ScopedThreadViewState) => ScopedThreadViewState,
+    expectedScopeKey: string = scopeKey,
+  ) => {
+    // Ignore stale asynchronous completions after switching threads on the unkeyed ChatView.
+    if (activeScopeKeyRef.current !== expectedScopeKey) return;
     setScopedView((prev) => {
-      const base = prev.scopeKey === scopeKey ? prev : emptyScopedView(scopeKey);
+      if (activeScopeKeyRef.current !== expectedScopeKey) return prev;
+      const base = prev.scopeKey === expectedScopeKey ? prev : emptyScopedView(expectedScopeKey);
       return updater(base);
     });
   };
@@ -457,6 +471,7 @@ export function useInlineQuestions(input: {
     anchorRect: InlineQuestionAnchorRect,
     fallbackCitation?: AssistantCitation,
   ) => {
+    const requestScopeKey = scopeKey;
     const existingAnchor = state.questionsById[questionId];
     const resolvedFallback =
       fallbackCitation ??
@@ -464,16 +479,19 @@ export function useInlineQuestions(input: {
         ? buildAssistantCitationFromAnchor(environmentId, threadId, existingAnchor)
         : undefined);
 
-    updateCurrentScope((base) => ({
-      ...base,
-      submitError: null,
-      overlay: {
-        mode: "question",
-        questionId,
-        anchorRect,
-        ...(resolvedFallback === undefined ? {} : { fallbackCitation: resolvedFallback }),
-      },
-    }));
+    updateCurrentScope(
+      (base) => ({
+        ...base,
+        submitError: null,
+        overlay: {
+          mode: "question",
+          questionId,
+          anchorRect,
+          ...(resolvedFallback === undefined ? {} : { fallbackCitation: resolvedFallback }),
+        },
+      }),
+      requestScopeKey,
+    );
 
     const detailRes = await runAtomCommand(
       appAtomRegistry,
@@ -481,13 +499,16 @@ export function useInlineQuestions(input: {
       { environmentId, input: { threadId, questionId } },
       { reportFailure: false },
     );
-    if (detailRes._tag !== "Success") return;
+    if (detailRes._tag !== "Success" || activeScopeKeyRef.current !== requestScopeKey) return;
 
     const detail = detailRes.value;
-    updateCurrentScope((base) => ({
-      ...base,
-      threadState: applyDetailSnapshot(base.threadState, detail),
-    }));
+    updateCurrentScope(
+      (base) => ({
+        ...base,
+        threadState: applyDetailSnapshot(base.threadState, detail),
+      }),
+      requestScopeKey,
+    );
 
     const latestCompleted = [...detail.entries]
       .reverse()
@@ -585,9 +606,10 @@ export function useInlineQuestions(input: {
       return false;
     }
 
+    const requestScopeKey = scopeKey;
     const isFirstAsk = overlay.mode === "draft";
-    setSubmitting(true);
-    updateCurrentScope((base) => ({ ...base, submitError: null }));
+    setSubmittingScopeKey(requestScopeKey);
+    updateCurrentScope((base) => ({ ...base, submitError: null }), requestScopeKey);
     const clientRequestId = TrimmedNonEmptyString.make(randomUUID());
 
     const askRes =
@@ -636,37 +658,45 @@ export function useInlineQuestions(input: {
             { reportFailure: false },
           );
 
-    setSubmitting(false);
+    setSubmittingScopeKey((prev) => (prev === requestScopeKey ? null : prev));
+    if (activeScopeKeyRef.current !== requestScopeKey) return false;
 
     if (askRes._tag !== "Success") {
-      updateCurrentScope((base) => ({
-        ...base,
-        submitError: extractErrorFromFailure(askRes.cause, defaultSendFailureMessage),
-      }));
+      updateCurrentScope(
+        (base) => ({
+          ...base,
+          submitError: extractErrorFromFailure(askRes.cause, defaultSendFailureMessage),
+        }),
+        requestScopeKey,
+      );
       return false;
     }
 
     const result = askRes.value;
     // PRD 4.1: Collapse the draft overlay immediately after sending a first question so the reader
     // keeps reading undisturbed while the underline shows generating state. Follow-ups stay open.
-    updateCurrentScope((base) => ({
-      ...base,
-      threadState: upsertEntryInDetail(base.threadState, result.question, result.entry),
-      overlay: isFirstAsk
-        ? null
-        : {
-            mode: "question",
-            questionId: result.question.id,
-            anchorRect: overlay.anchorRect,
-            ...(overlay.fallbackCitation === undefined
-              ? {}
-              : { fallbackCitation: overlay.fallbackCitation }),
-          },
-    }));
+    updateCurrentScope(
+      (base) => ({
+        ...base,
+        threadState: applyAskResponse(base.threadState, result),
+        overlay: isFirstAsk
+          ? null
+          : {
+              mode: "question",
+              questionId: result.question.id,
+              anchorRect: overlay.anchorRect,
+              ...(overlay.fallbackCitation === undefined
+                ? {}
+                : { fallbackCitation: overlay.fallbackCitation }),
+            },
+      }),
+      requestScopeKey,
+    );
     return true;
   };
 
   const cancelEntry = async (entryId: InlineQuestionEntryId) => {
+    const requestScopeKey = scopeKey;
     const res = await runAtomCommand(
       appAtomRegistry,
       inlineQuestionCancel,
@@ -674,15 +704,19 @@ export function useInlineQuestions(input: {
       { reportFailure: false },
     );
     if (res._tag !== "Success") {
-      updateCurrentScope((base) => ({
-        ...base,
-        submitError: extractErrorFromFailure(res.cause, defaultActionFailureMessage),
-      }));
+      updateCurrentScope(
+        (base) => ({
+          ...base,
+          submitError: extractErrorFromFailure(res.cause, defaultActionFailureMessage),
+        }),
+        requestScopeKey,
+      );
     }
   };
 
   const retryEntry = async (entryId: InlineQuestionEntryId) => {
-    updateCurrentScope((base) => ({ ...base, submitError: null }));
+    const requestScopeKey = scopeKey;
+    updateCurrentScope((base) => ({ ...base, submitError: null }), requestScopeKey);
     const res = await runAtomCommand(
       appAtomRegistry,
       inlineQuestionRetry,
@@ -697,15 +731,19 @@ export function useInlineQuestions(input: {
       { reportFailure: false },
     );
     if (res._tag !== "Success") {
-      updateCurrentScope((base) => ({
-        ...base,
-        submitError: extractErrorFromFailure(res.cause, defaultActionFailureMessage),
-      }));
+      updateCurrentScope(
+        (base) => ({
+          ...base,
+          submitError: extractErrorFromFailure(res.cause, defaultActionFailureMessage),
+        }),
+        requestScopeKey,
+      );
     }
   };
 
   const setResolved = async (questionId: InlineQuestionId, resolved: boolean) => {
-    updateCurrentScope((base) => ({ ...base, submitError: null }));
+    const requestScopeKey = scopeKey;
+    updateCurrentScope((base) => ({ ...base, submitError: null }), requestScopeKey);
     const res = await runAtomCommand(
       appAtomRegistry,
       inlineQuestionSetResolved,
@@ -713,10 +751,13 @@ export function useInlineQuestions(input: {
       { reportFailure: false },
     );
     if (res._tag !== "Success") {
-      updateCurrentScope((base) => ({
-        ...base,
-        submitError: extractErrorFromFailure(res.cause, defaultActionFailureMessage),
-      }));
+      updateCurrentScope(
+        (base) => ({
+          ...base,
+          submitError: extractErrorFromFailure(res.cause, defaultActionFailureMessage),
+        }),
+        requestScopeKey,
+      );
       return;
     }
     const resolvedAt = res.value.resolvedAt;
@@ -746,11 +787,12 @@ export function useInlineQuestions(input: {
               }),
         },
       };
-    });
+    }, requestScopeKey);
   };
 
   const deleteQuestion = async (questionId: InlineQuestionId) => {
-    updateCurrentScope((base) => ({ ...base, submitError: null }));
+    const requestScopeKey = scopeKey;
+    updateCurrentScope((base) => ({ ...base, submitError: null }), requestScopeKey);
     const res = await runAtomCommand(
       appAtomRegistry,
       inlineQuestionDelete,
@@ -758,10 +800,13 @@ export function useInlineQuestions(input: {
       { reportFailure: false },
     );
     if (res._tag !== "Success") {
-      updateCurrentScope((base) => ({
-        ...base,
-        submitError: extractErrorFromFailure(res.cause, defaultActionFailureMessage),
-      }));
+      updateCurrentScope(
+        (base) => ({
+          ...base,
+          submitError: extractErrorFromFailure(res.cause, defaultActionFailureMessage),
+        }),
+        requestScopeKey,
+      );
       return;
     }
     updateCurrentScope((base) => {
@@ -791,13 +836,14 @@ export function useInlineQuestions(input: {
           detailsById: remainingDetails,
         },
       };
-    });
+    }, requestScopeKey);
   };
 
   const promoteToSideChat = async (questionId: InlineQuestionId): Promise<boolean> => {
+    const requestScopeKey = scopeKey;
     if (promoting || !enabledForThread) return false;
-    setPromoting(true);
-    updateCurrentScope((base) => ({ ...base, submitError: null }));
+    setPromotingScopeKey(requestScopeKey);
+    updateCurrentScope((base) => ({ ...base, submitError: null }), requestScopeKey);
 
     const targetThreadId = newThreadId();
     const commandId = CommandId.make(randomUUID());
@@ -815,13 +861,17 @@ export function useInlineQuestions(input: {
       },
       { reportFailure: false },
     );
-    setPromoting(false);
+    setPromotingScopeKey((prev) => (prev === requestScopeKey ? null : prev));
+    if (activeScopeKeyRef.current !== requestScopeKey) return false;
 
     if (res._tag !== "Success") {
-      updateCurrentScope((base) => ({
-        ...base,
-        submitError: extractErrorFromFailure(res.cause, defaultActionFailureMessage),
-      }));
+      updateCurrentScope(
+        (base) => ({
+          ...base,
+          submitError: extractErrorFromFailure(res.cause, defaultActionFailureMessage),
+        }),
+        requestScopeKey,
+      );
       return false;
     }
 
@@ -836,8 +886,16 @@ export function useInlineQuestions(input: {
     if (res.value.seedDraft !== undefined && res.value.seedDraft.length > 0) {
       drafts.setPrompt(targetRef, res.value.seedDraft);
     }
+    if (activeScopeKeyRef.current !== requestScopeKey) return false;
     useRightPanelStore.getState().openThread(parentRef, res.value.sideChatThreadId);
-    closeOverlay();
+    updateCurrentScope(
+      (base) => ({
+        ...base,
+        overlay: null,
+        submitError: null,
+      }),
+      requestScopeKey,
+    );
     return true;
   };
 

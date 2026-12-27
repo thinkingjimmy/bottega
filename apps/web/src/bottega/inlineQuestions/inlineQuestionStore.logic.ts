@@ -10,17 +10,18 @@ import {
   NonNegativeInt,
   TrimmedNonEmptyString,
 } from "@t3tools/contracts/baseSchemas";
-import type {
-  InlineQuestionAnchorSummary,
-  InlineQuestionClientSnapshot,
-  InlineQuestionDriverReadiness,
-  InlineQuestionEntryId,
-  InlineQuestionEntryView,
-  InlineQuestionGetDetailResult,
-  InlineQuestionId,
-  InlineQuestionListSummaryResult,
-  InlineQuestionStreamEvent,
-  InlineQuestionTurnSummary,
+import {
+  type InlineQuestionAnchorSummary,
+  type InlineQuestionAskResult,
+  type InlineQuestionClientSnapshot,
+  type InlineQuestionDriverReadiness,
+  type InlineQuestionEntryId,
+  type InlineQuestionEntryView,
+  type InlineQuestionGetDetailResult,
+  type InlineQuestionId,
+  type InlineQuestionListSummaryResult,
+  type InlineQuestionStreamEvent,
+  type InlineQuestionTurnSummary,
 } from "@t3tools/contracts/bottega";
 import type { OrchestrationV2ThreadProjection } from "@t3tools/contracts/orchestrationV2";
 import * as Option from "effect/Option";
@@ -188,31 +189,85 @@ export function applyDetailSnapshot(
   };
 }
 
-export function upsertEntryInDetail(
+/**
+ * Reconciles an `inlineQuestion.ask` RPC response against stream events that may have arrived
+ * before the RPC promise resolved. Preserves newer stream state when `askResult.seq` is older
+ * than `questionSeqById`, and schedules authoritative `getDetail` calibration whenever intervening
+ * stream events arrived while the entry was not yet cached.
+ */
+export function applyAskResponse(
   state: ThreadInlineQuestionState,
-  question: InlineQuestionAnchorSummary,
-  entry: InlineQuestionEntryView,
+  askResult: InlineQuestionAskResult,
 ): ThreadInlineQuestionState {
-  const existing = state.detailsById[question.id];
-  const prevEntries = existing?.entries ?? [];
-  const existsIndex = prevEntries.findIndex((item) => item.id === entry.id);
+  if (state.streamVersion !== null && state.streamVersion !== askResult.streamVersion) {
+    return {
+      ...state,
+      needsResync: true,
+    };
+  }
+  const questionId = askResult.question.id;
+  const deletedSeq = state.deletedQuestionSeqById[questionId];
+  if (deletedSeq !== undefined && askResult.seq <= deletedSeq) {
+    return state;
+  }
+
+  const existingQuestionSeq = state.questionSeqById[questionId] ?? 0;
+  const existingDetail = state.detailsById[questionId];
+  const existingEntries = existingDetail?.entries ?? [];
+  const existingEntryIdx = existingEntries.findIndex((item) => item.id === askResult.entry.id);
+
+  if (askResult.seq < existingQuestionSeq) {
+    if (existingDetail !== undefined && existingEntryIdx >= 0) {
+      // Intervening stream events already updated this cached entry; keep the newer state intact.
+      return state;
+    }
+    // Intervening stream events arrived while this entry was uncached (so deltas/status were
+    // skipped). Seed a placeholder if absent and schedule authoritative `getDetail` calibration.
+    const latestQuestion = state.questionsById[questionId] ?? askResult.question;
+    const nextEntries =
+      existingEntryIdx >= 0 ? existingEntries : [...existingEntries, askResult.entry];
+    return {
+      ...state,
+      streamVersion: state.streamVersion ?? askResult.streamVersion,
+      questionsById: {
+        ...state.questionsById,
+        [questionId]: latestQuestion,
+      },
+      detailsById: {
+        ...state.detailsById,
+        [questionId]: {
+          question: latestQuestion,
+          entries: nextEntries,
+        },
+      },
+      streamingGapQuestionIds: state.streamingGapQuestionIds.includes(questionId)
+        ? [...state.streamingGapQuestionIds]
+        : [...state.streamingGapQuestionIds, questionId],
+    };
+  }
+
   const nextEntries =
-    existsIndex >= 0
-      ? prevEntries.map((item, idx) => (idx === existsIndex ? entry : item))
-      : [...prevEntries, entry];
+    existingEntryIdx >= 0
+      ? existingEntries.map((item, idx) => (idx === existingEntryIdx ? askResult.entry : item))
+      : [...existingEntries, askResult.entry];
 
   return {
     ...state,
+    streamVersion: state.streamVersion ?? askResult.streamVersion,
     questionsById: {
       ...state.questionsById,
-      [question.id]: question,
+      [questionId]: askResult.question,
     },
     detailsById: {
       ...state.detailsById,
-      [question.id]: {
-        question,
+      [questionId]: {
+        question: askResult.question,
         entries: nextEntries,
       },
+    },
+    questionSeqById: {
+      ...state.questionSeqById,
+      [questionId]: Math.max(existingQuestionSeq, askResult.seq),
     },
   };
 }
