@@ -16,10 +16,13 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import * as ServerConfig from "../config.ts";
+import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import * as ThreadLaunch from "../orchestration-v2/ThreadLaunchService.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import * as DocumentText from "../provider/DocumentText.ts";
+import { ServerSettingsService } from "../serverSettings.ts";
 import { OpenArtifact } from "./Adapter.ts";
 import { OpenArtifactTemplates, layer as OpenArtifactTemplatesLayer } from "./Templates.ts";
 
@@ -150,6 +153,12 @@ function makeTestTemplatesLayer(input: {
       ThreadManagement.ThreadManagementService,
       {} as ThreadManagement.ThreadManagementService["Service"],
     ),
+    Layer.succeed(ProjectStore.ProjectStoreV2, {
+      get: () => Effect.succeedNone,
+    } as unknown as ProjectStore.ProjectStoreV2["Service"]),
+    Layer.succeed(ServerSettingsService, {
+      getSettings: Effect.succeed(DEFAULT_SERVER_SETTINGS),
+    } as unknown as ServerSettingsService["Service"]),
   ).pipe(Layer.provideMerge(NodeServices.layer));
 
   return OpenArtifactTemplatesLayer.pipe(Layer.provide(deps));

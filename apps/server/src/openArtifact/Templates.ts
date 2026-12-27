@@ -570,15 +570,20 @@ async function findArtifactIdOnDisk(
   }
   for (const name of names) {
     if (!name.endsWith(".json")) continue;
+    let raw: string;
     try {
-      const raw = await NodeFSP.readFile(NodePath.join(artifactsDir, name), "utf8");
-      const parsed = asRecord(JSON.parse(raw));
-      if (parsed?.bottegaSubmissionId !== submissionId) continue;
-      const id = asNonEmptyString(parsed.id) ?? name.slice(0, -".json".length);
-      if (id) return OpenArtifactId.make(id);
-    } catch {
-      continue;
+      raw = await NodeFSP.readFile(NodePath.join(artifactsDir, name), "utf8");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException | null)?.code === "ENOENT") continue;
+      throw error;
     }
+    const parsed = asRecord(JSON.parse(raw));
+    if (parsed === null) {
+      throw new Error(`Invalid persisted Open Artifact metadata in ${name}.`);
+    }
+    if (parsed.bottegaSubmissionId !== submissionId) continue;
+    const id = asNonEmptyString(parsed.id) ?? name.slice(0, -".json".length);
+    if (id) return OpenArtifactId.make(id);
   }
   return null;
 }
@@ -594,10 +599,8 @@ const make = Effect.gen(function* () {
   const installRequests = Option.getOrUndefined(
     yield* Effect.serviceOption(TemplateInstallRequests),
   );
-  const projectStore = Option.getOrUndefined(
-    yield* Effect.serviceOption(ProjectStore.ProjectStoreV2),
-  );
-  const settingsService = Option.getOrUndefined(yield* Effect.serviceOption(ServerSettingsService));
+  const projectStore = yield* ProjectStore.ProjectStoreV2;
+  const settingsService = yield* ServerSettingsService;
 
   // Phase 1 hosts without configured voiceover generation always report "none".
   const voiceoverCapability: OpenArtifactTemplateVoiceoverCapability = "none";
@@ -1479,9 +1482,6 @@ const make = Effect.gen(function* () {
 
   const resolveProjectRuntimeMode = Effect.fn("OpenArtifactTemplates.resolveProjectRuntimeMode")(
     function* (projectId: OpenArtifactTemplateSubmitInput["projectId"]) {
-      if (!settingsService) {
-        return DEFAULT_RUNTIME_MODE;
-      }
       const hostSettings = yield* settingsService.getSettings.pipe(
         Effect.tapError((cause) =>
           Effect.logWarning("Could not read project permission settings.", { projectId, cause }),
@@ -1494,22 +1494,20 @@ const make = Effect.gen(function* () {
             }),
         ),
       );
-      const project = projectStore
-        ? Option.getOrUndefined(
-            yield* projectStore.get(projectId).pipe(
-              Effect.tapError((cause) =>
-                Effect.logWarning("Could not read project settings.", { projectId, cause }),
-              ),
-              Effect.mapError(
-                () =>
-                  new OpenArtifactTemplateError({
-                    code: "unavailable",
-                    message: "Could not read project settings.",
-                  }),
-              ),
-            ),
-          )
-        : undefined;
+      const project = Option.getOrUndefined(
+        yield* projectStore.get(projectId).pipe(
+          Effect.tapError((cause) =>
+            Effect.logWarning("Could not read project settings.", { projectId, cause }),
+          ),
+          Effect.mapError(
+            () =>
+              new OpenArtifactTemplateError({
+                code: "unavailable",
+                message: "Could not read project settings.",
+              }),
+          ),
+        ),
+      );
       return (
         resolveProjectSettings(hostSettings, projectId, project).settings.defaultRuntimeMode ??
         DEFAULT_RUNTIME_MODE

@@ -115,7 +115,8 @@ type SubmissionRecoveryState =
       readonly fromVersion: string;
       readonly toVersion: string;
       readonly awaitingRefresh: boolean;
-      readonly expectedDigest: string | null;
+      readonly staleDigest: string | null;
+      readonly staleListRef: ReadonlyArray<InstalledTemplateRecord> | undefined;
     }
   | {
       readonly kind: "in_progress";
@@ -211,12 +212,10 @@ export function TemplateUseDialog({
   });
   const destinationOptions = allDestinationOptions.filter((opt) => opt.connected);
 
-  // Never silently fall back to another computer when an explicitly chosen (or initial) computer disconnects.
+  // Never silently fall back to another computer when an explicitly chosen (or initial) computer disconnects or loses its projects.
   const selectedDestination = selectedDestinationKey
     ? (allDestinationOptions.find((opt) => opt.value === selectedDestinationKey) ?? null)
-    : (allDestinationOptions.find((opt) => opt.environmentId === initialEnvironmentId) ??
-      destinationOptions[0] ??
-      null);
+    : (allDestinationOptions.find((opt) => opt.environmentId === initialEnvironmentId) ?? null);
   const targetEnvironmentId = selectedDestination?.environmentId ?? initialEnvironmentId;
   const targetEnvironmentMeta = environments.find(
     (env) => env.environmentId === targetEnvironmentId,
@@ -251,12 +250,21 @@ export function TemplateUseDialog({
     readonly filesSignature: string;
   } | null>(null);
   const [rejectedDigests, setRejectedDigests] = useState<ReadonlySet<string>>(() => new Set());
+  const [reconnectAttempt, setReconnectAttempt] = useState(0);
+  const mountedRef = useRef(true);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tracks mounted lifetime so delayed async RPC responses after unmount are discarded
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
   const abortUploadRef = useRef<AbortController | null>(null);
   const inFlightPollRef = useRef(false);
+  const pendingRecheckRef = useRef(false);
   const trackedSubmissionIdRef = useRef<string | null>(null);
   const lastCheckedChangeEventIdRef = useRef<string | null>(latestChangeEventId);
   const prevProgressConnectedRef = useRef<boolean>(activeProgressConnected);
-  const reconnectRetryCountRef = useRef(0);
 
   const targetProviders = resolveProvidersForCwd(
     targetProvidersRaw,
@@ -378,86 +386,137 @@ export function TemplateUseDialog({
     },
   );
 
+  const isBoundSubmissionActive = (environmentId: EnvironmentId, submissionId: string): boolean => {
+    const bound = activeSubmissionRef.current;
+    return (
+      mountedRef.current &&
+      bound !== null &&
+      bound.environmentId === environmentId &&
+      bound.submissionId === submissionId
+    );
+  };
+
   const pollSubmissionStatus = useEffectEvent(
-    (environmentId: EnvironmentId, submissionId: string): Promise<void> => {
-      if (inFlightPollRef.current) return Promise.resolve();
+    (
+      environmentId: EnvironmentId,
+      submissionId: string,
+      initialSource: "signal" | "reconnect" | "backoff" | "manual",
+    ): Promise<void> => {
       const bound = activeSubmissionRef.current;
       if (
         !canPollTemplateSubmissionOnHost(
           bound ? { environmentId: bound.environmentId, submissionId: bound.submissionId } : null,
           environmentId,
-        )
+        ) ||
+        bound?.submissionId !== submissionId
       ) {
         return Promise.resolve();
       }
-      inFlightPollRef.current = true;
-      return submissionEnv
-        .getSubmissionStatus({
-          environmentId,
-          input: { submissionId },
-        })
-        .then((status) => {
-          if (status.phase === "artifact_created") {
-            activeSubmissionRef.current = null;
-            navigateToArtifactOrThread(environmentId, status.threadId, status.artifactId);
-            return;
-          }
-          if (status.phase === "ended_without_artifact") {
-            activeSubmissionRef.current = null;
-            setRecovery({
-              kind: "ended_without_artifact",
-              environmentId,
-              threadId: status.threadId,
-              reason: status.reason,
-            });
-            return;
-          }
-          if (status.phase === "launching" || status.phase === "message_accepted") {
-            reconnectRetryCountRef.current = 0;
+      if (inFlightPollRef.current) {
+        pendingRecheckRef.current = true;
+        return Promise.resolve();
+      }
+      const runPoll = (source: "signal" | "reconnect" | "backoff" | "manual"): Promise<void> => {
+        inFlightPollRef.current = true;
+        return submissionEnv
+          .getSubmissionStatus({
+            environmentId,
+            input: { submissionId },
+          })
+          .then((status) => {
+            if (!isBoundSubmissionActive(environmentId, submissionId)) {
+              return;
+            }
+            if (status.phase === "artifact_created") {
+              activeSubmissionRef.current = null;
+              setReconnectAttempt(0);
+              navigateToArtifactOrThread(environmentId, status.threadId, status.artifactId);
+              return;
+            }
+            if (status.phase === "ended_without_artifact") {
+              activeSubmissionRef.current = null;
+              setReconnectAttempt(0);
+              setRecovery({
+                kind: "ended_without_artifact",
+                environmentId,
+                threadId: status.threadId,
+                reason: status.reason,
+              });
+              return;
+            }
+            if (status.phase === "launching" || status.phase === "message_accepted") {
+              setReconnectAttempt(0);
+              setRecovery({
+                kind: "in_progress",
+                phase: status.phase,
+                submissionId,
+                environmentId,
+                threadId: status.threadId,
+                message: null,
+              });
+              return;
+            }
+            // `not_found` is only meaningful on the original host; allow safe retry with same submissionId.
+            if (source === "backoff") {
+              setReconnectAttempt((attempt) => attempt + 1);
+            } else if (source === "reconnect") {
+              setReconnectAttempt(1);
+            }
             setRecovery({
               kind: "in_progress",
-              phase: status.phase,
+              phase: "reconnecting",
               submissionId,
               environmentId,
-              threadId: status.threadId,
-              message: null,
+              threadId: null,
+              message: gt`Original host has not recorded this submission yet. Retry sending safely.`,
             });
-            return;
-          }
-          // `not_found` is only meaningful on the original host; allow safe retry with same submissionId.
-          setRecovery({
-            kind: "in_progress",
-            phase: "reconnecting",
-            submissionId,
-            environmentId,
-            threadId: null,
-            message: gt`Original host has not recorded this submission yet. Retry sending safely.`,
+          })
+          .catch((cause) => {
+            if (!isBoundSubmissionActive(environmentId, submissionId)) {
+              return;
+            }
+            const parsed = extractTemplateError(cause);
+            if (source === "backoff") {
+              setReconnectAttempt((attempt) => attempt + 1);
+            } else if (source === "reconnect") {
+              setReconnectAttempt(1);
+            }
+            setRecovery((prev) =>
+              prev.kind === "in_progress" &&
+              prev.submissionId === submissionId &&
+              prev.environmentId === environmentId
+                ? {
+                    ...prev,
+                    phase: "reconnecting",
+                    message:
+                      parsed.message ??
+                      gt`Still waiting for connection to ${{ host: targetEnvironmentLabel }}.`,
+                  }
+                : prev,
+            );
+          })
+          .finally(() => {
+            inFlightPollRef.current = false;
+            if (pendingRecheckRef.current) {
+              pendingRecheckRef.current = false;
+              if (isBoundSubmissionActive(environmentId, submissionId)) {
+                void runPoll("signal");
+              }
+            }
           });
-        })
-        .catch((cause) => {
-          const parsed = extractTemplateError(cause);
-          setRecovery((prev) =>
-            prev.kind === "in_progress"
-              ? {
-                  ...prev,
-                  phase: "reconnecting",
-                  message:
-                    parsed.message ??
-                    gt`Still waiting for connection to ${{ host: targetEnvironmentLabel }}.`,
-                }
-              : prev,
-          );
-        })
-        .finally(() => {
-          inFlightPollRef.current = false;
-        });
+      };
+      return runPoll(initialSource);
     },
   );
 
   function handleCheckStatusClick(environmentId: EnvironmentId, submissionId: string) {
-    reconnectRetryCountRef.current = 0;
+    setReconnectAttempt(0);
     setCheckingStatus(true);
-    void pollSubmissionStatus(environmentId, submissionId).finally(() => setCheckingStatus(false));
+    void pollSubmissionStatus(environmentId, submissionId, "manual").finally(() => {
+      if (mountedRef.current) {
+        setCheckingStatus(false);
+      }
+    });
   }
 
   const inProgressEnvId = recovery.kind === "in_progress" ? recovery.environmentId : null;
@@ -465,29 +524,21 @@ export function TemplateUseDialog({
   const inProgressPhase = recovery.kind === "in_progress" ? recovery.phase : null;
 
   // Re-check submission status strictly on new library change events, reconnect transitions,
-  // or bounded backoff retries while reconnecting (serialized to avoid RPC loops).
+  // or bounded backoff retries while reconnecting (serialized with queued follow-up on missed events).
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reconciles in-flight template submission upon reconnect or new OpenArtifact library broadcast
   useEffect(() => {
     if (!inProgressEnvId || !inProgressSubmissionId) {
       trackedSubmissionIdRef.current = null;
-      reconnectRetryCountRef.current = 0;
+      pendingRecheckRef.current = false;
       prevProgressConnectedRef.current = activeProgressConnected;
       lastCheckedChangeEventIdRef.current = latestChangeEventId;
       return;
     }
 
-    // Capture baseline connection and prior library event when tracking a new submission
-    // so pre-existing events never trigger an immediate spurious poll.
-    if (trackedSubmissionIdRef.current !== inProgressSubmissionId) {
-      trackedSubmissionIdRef.current = inProgressSubmissionId;
-      prevProgressConnectedRef.current = activeProgressConnected;
-      lastCheckedChangeEventIdRef.current = latestChangeEventId;
-      reconnectRetryCountRef.current = 0;
-      return;
-    }
-
+    const isFirstTrack = trackedSubmissionIdRef.current !== inProgressSubmissionId;
     const prevConnected = prevProgressConnectedRef.current;
     const prevEventId = lastCheckedChangeEventIdRef.current;
+    trackedSubmissionIdRef.current = inProgressSubmissionId;
     prevProgressConnectedRef.current = activeProgressConnected;
     lastCheckedChangeEventIdRef.current = latestChangeEventId;
 
@@ -495,22 +546,25 @@ export function TemplateUseDialog({
       return;
     }
 
-    const justReconnected = !prevConnected && activeProgressConnected;
-    const hasNewEvent = latestChangeEventId !== null && latestChangeEventId !== prevEventId;
-    if (justReconnected || hasNewEvent) {
-      reconnectRetryCountRef.current = 0;
-      void pollSubmissionStatus(inProgressEnvId, inProgressSubmissionId);
-      return;
+    // On first track of a submission, ignore pre-existing events so they never trigger an immediate spurious poll,
+    // while still allowing bounded backoff scheduling when starting directly in `reconnecting`.
+    if (!isFirstTrack) {
+      const justReconnected = !prevConnected && activeProgressConnected;
+      const hasNewEvent = latestChangeEventId !== null && latestChangeEventId !== prevEventId;
+      if (justReconnected) {
+        void pollSubmissionStatus(inProgressEnvId, inProgressSubmissionId, "reconnect");
+        return;
+      }
+      if (hasNewEvent) {
+        void pollSubmissionStatus(inProgressEnvId, inProgressSubmissionId, "signal");
+        return;
+      }
     }
 
-    if (
-      inProgressPhase === "reconnecting" &&
-      reconnectRetryCountRef.current < RECONNECT_BACKOFF_MS.length
-    ) {
-      const delayMs = RECONNECT_BACKOFF_MS[reconnectRetryCountRef.current] ?? 6_000;
+    if (inProgressPhase === "reconnecting" && reconnectAttempt < RECONNECT_BACKOFF_MS.length) {
+      const delayMs = RECONNECT_BACKOFF_MS[reconnectAttempt] ?? 6_000;
       const timer = setTimeout(() => {
-        reconnectRetryCountRef.current += 1;
-        void pollSubmissionStatus(inProgressEnvId, inProgressSubmissionId);
+        void pollSubmissionStatus(inProgressEnvId, inProgressSubmissionId, "backoff");
       }, delayMs);
       return () => clearTimeout(timer);
     }
@@ -520,58 +574,65 @@ export function TemplateUseDialog({
     inProgressPhase,
     inProgressSubmissionId,
     latestChangeEventId,
+    reconnectAttempt,
   ]);
 
   const awaitingDigestRefresh = recovery.kind === "digest_changed" && recovery.awaitingRefresh;
-  const expectedRefreshedDigest =
-    recovery.kind === "digest_changed" ? recovery.expectedDigest : null;
 
-  // Complete digest recovery strictly after the full refreshed InstalledTemplateRecord arrives,
-  // reconciling inputs & attachments and returning to the form if new required fields need attention.
-  const readyRefreshedTemplate =
+  // Complete digest recovery strictly after a fresh InstalledTemplateRecord snapshot arrives
+  // (supporting upgrades, second upgrades, rollbacks, and concurrent uninstalls without getting stuck).
+  const digestRefreshSnapshotArrived =
     awaitingDigestRefresh &&
-    liveTargetTemplate !== null &&
-    liveTargetTemplate.digest !== activeTemplate.digest &&
-    !rejectedDigests.has(liveTargetTemplate.digest) &&
-    (expectedRefreshedDigest === null || liveTargetTemplate.digest === expectedRefreshedDigest)
-      ? liveTargetTemplate
-      : null;
+    targetHostInstalledList !== undefined &&
+    (targetHostInstalledList !== recovery.staleListRef ||
+      (liveTargetTemplate !== null &&
+        recovery.staleDigest !== null &&
+        liveTargetTemplate.digest !== recovery.staleDigest));
 
-  if (readyRefreshedTemplate !== null) {
-    const reconciled = reconcileTemplateFormState(readyRefreshedTemplate, {
-      modeId,
-      values,
-      localFiles,
-    });
-    const reconciledValidation = validateTemplateForm({
-      template: readyRefreshedTemplate,
-      modeId: reconciled.modeId,
-      values: reconciled.values,
-      localFiles: reconciled.localFiles,
-    });
-    setActiveTemplate(readyRefreshedTemplate);
-    setModeId(reconciled.modeId);
-    setValues(reconciled.values);
-    setLocalFiles(reconciled.localFiles);
-    setRecovery((prev) =>
-      prev.kind === "digest_changed"
-        ? {
-            ...prev,
-            toVersion: readyRefreshedTemplate.version,
-            awaitingRefresh: false,
-            expectedDigest: null,
-          }
-        : prev,
-    );
-    if (!reconciledValidation.valid) {
-      setStep("form");
+  if (digestRefreshSnapshotArrived) {
+    if (liveTargetTemplate === null) {
+      setRecovery({ kind: "not_installed" });
+    } else {
+      const reconciled = reconcileTemplateFormState(liveTargetTemplate, {
+        modeId,
+        values,
+        localFiles,
+      });
+      const reconciledValidation = validateTemplateForm({
+        template: liveTargetTemplate,
+        modeId: reconciled.modeId,
+        values: reconciled.values,
+        localFiles: reconciled.localFiles,
+      });
+      setActiveTemplate(liveTargetTemplate);
+      setModeId(reconciled.modeId);
+      setValues(reconciled.values);
+      setLocalFiles(reconciled.localFiles);
+      setRecovery((prev) =>
+        prev.kind === "digest_changed"
+          ? {
+              ...prev,
+              toVersion: liveTargetTemplate.version,
+              awaitingRefresh: false,
+              staleDigest: null,
+              staleListRef: undefined,
+            }
+          : prev,
+      );
+      if (!reconciledValidation.valid) {
+        setStep("form");
+      }
     }
   }
 
   function handleDestinationChange(nextKey: string | null) {
     if (!nextKey) return;
+    abortUploadRef.current?.abort();
+    abortUploadRef.current = null;
     setSelectedDestinationKey(nextKey);
     activeSubmissionRef.current = null;
+    pendingRecheckRef.current = false;
+    setReconnectAttempt(0);
     setInlineError(null);
     // Preserve all in-memory form inputs and local files; require fresh review before sending elsewhere.
     setRecovery({ kind: "idle" });
@@ -594,7 +655,8 @@ export function TemplateUseDialog({
       !validation.valid ||
       !selectedDestination ||
       !targetHostConnected ||
-      !resolvedModelSelection
+      !resolvedModelSelection ||
+      awaitingDigestRefresh
     ) {
       return;
     }
@@ -623,7 +685,8 @@ export function TemplateUseDialog({
         fromVersion: prevVersion,
         toVersion: liveTargetTemplate.version,
         awaitingRefresh: false,
-        expectedDigest: null,
+        staleDigest: null,
+        staleListRef: undefined,
       });
       if (!reconciledValidation.valid) {
         setStep("form");
@@ -645,6 +708,8 @@ export function TemplateUseDialog({
     payload: OpenArtifactTemplateSubmitInput,
     templateForSubmit: InstalledTemplateRecord,
   ) {
+    setReconnectAttempt(0);
+    pendingRecheckRef.current = false;
     setRecovery({
       kind: "in_progress",
       phase: "launching",
@@ -659,6 +724,10 @@ export function TemplateUseDialog({
         environmentId,
         input: payload,
       });
+
+      if (!isBoundSubmissionActive(environmentId, payload.submissionId)) {
+        return;
+      }
 
       if (result.phase === "artifact_created") {
         activeSubmissionRef.current = null;
@@ -684,6 +753,9 @@ export function TemplateUseDialog({
         message: null,
       });
     } catch (cause) {
+      if (!isBoundSubmissionActive(environmentId, payload.submissionId)) {
+        return;
+      }
       const parsed = extractTemplateError(cause);
       if (parsed.code === "template_not_installed") {
         activeSubmissionRef.current = null;
@@ -699,9 +771,8 @@ export function TemplateUseDialog({
         const fromVersion = activeTemplate.version;
         const nextRecord =
           liveTargetTemplate !== null &&
-          liveTargetTemplate.digest !== activeTemplate.digest &&
-          !nextRejected.has(liveTargetTemplate.digest) &&
-          (!parsed.currentDigest || liveTargetTemplate.digest === parsed.currentDigest)
+          liveTargetTemplate.digest !== templateForSubmit.digest &&
+          !nextRejected.has(liveTargetTemplate.digest)
             ? liveTargetTemplate
             : null;
         if (nextRecord !== null) {
@@ -725,20 +796,22 @@ export function TemplateUseDialog({
             fromVersion,
             toVersion: nextRecord.version,
             awaitingRefresh: false,
-            expectedDigest: null,
+            staleDigest: null,
+            staleListRef: undefined,
           });
           if (!reconciledValidation.valid) {
             setStep("form");
           }
           return;
         }
-        // Wait for the full refreshed InstalledTemplateRecord before allowing confirmation.
+        // Wait for a fresh InstalledTemplateRecord snapshot before allowing confirmation.
         setRecovery({
           kind: "digest_changed",
           fromVersion,
           toVersion: parsed.currentVersion ?? fromVersion,
           awaitingRefresh: true,
-          expectedDigest: parsed.currentDigest ?? null,
+          staleDigest: templateForSubmit.digest,
+          staleListRef: targetHostInstalledList,
         });
         return;
       }
@@ -749,6 +822,7 @@ export function TemplateUseDialog({
         return;
       }
       // Transient transport/reconnect drop after dispatch: recover with the same submissionId.
+      setReconnectAttempt(0);
       setRecovery({
         kind: "in_progress",
         phase: "reconnecting",
@@ -815,7 +889,8 @@ export function TemplateUseDialog({
         fromVersion: prevVersion,
         toVersion: liveTargetTemplate.version,
         awaitingRefresh: false,
-        expectedDigest: null,
+        staleDigest: null,
+        staleListRef: undefined,
       });
       if (!reconciledValidation.valid) {
         setStep("form");
@@ -853,8 +928,14 @@ export function TemplateUseDialog({
           signal: controller.signal,
         });
         abortUploadRef.current = null;
+        if (controller.signal.aborted || !mountedRef.current) {
+          return;
+        }
       } catch (cause) {
         abortUploadRef.current = null;
+        if (controller.signal.aborted || !mountedRef.current) {
+          return;
+        }
         setRecovery({ kind: "idle" });
         setInlineError(
           cause instanceof Error && cause.message.trim()
@@ -912,6 +993,7 @@ export function TemplateUseDialog({
     selectedDestination !== null &&
     targetHostConnected &&
     resolvedModelSelection !== null &&
+    !awaitingDigestRefresh &&
     !isBusy;
 
   const destinationTriggerLabel = selectedDestination
@@ -966,6 +1048,19 @@ export function TemplateUseDialog({
         <DialogPanel>
           {step === "form" ? (
             <div className="flex flex-col gap-5">
+              {awaitingDigestRefresh ? (
+                <div
+                  role="status"
+                  data-template-recovery="digest_changed"
+                  className="flex items-start gap-2 rounded-lg bg-warning/8 p-3 text-xs text-warning-foreground dark:bg-warning/16"
+                >
+                  <Spinner className="mt-0.5 shrink-0" />
+                  <p className="min-w-0 leading-relaxed">
+                    {gt`Loading the latest template options (v${{ to: recovery.toVersion }}) before confirmation…`}
+                  </p>
+                </div>
+              ) : null}
+
               {!targetHostConnected ? (
                 <div
                   role="alert"
@@ -1442,7 +1537,7 @@ export function TemplateUseDialog({
                 onClick={() => {
                   setStep("form");
                   setInlineError(null);
-                  if (recovery.kind !== "in_progress") {
+                  if (recovery.kind !== "in_progress" && !awaitingDigestRefresh) {
                     setRecovery({ kind: "idle" });
                   }
                 }}

@@ -4045,10 +4045,10 @@ index 0000000000000000000000000000000000000000..de1c45d29fb227ac6e10b75358bab92e
 +}
 diff --git a/vendor/bottega-templates.mjs b/vendor/bottega-templates.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..f6934451a21d2d92968f6963b137ef5791ee45bc
+index 0000000000000000000000000000000000000000..eaf7e35f24ffc20b99328e1d5ea15afe653a1405
 --- /dev/null
 +++ b/vendor/bottega-templates.mjs
-@@ -0,0 +1,695 @@
+@@ -0,0 +1,723 @@
 +/**
 + * [INPUT]: Managed marketplace configuration, raw marketplace cache entries, unpacked template packages, and installed template directories.
 + * [OUTPUT]: Pure-template policy screening, single-source URL/redirect guards, atomic types.json writes, startup install recovery, and fetchMode parsing.
@@ -4598,11 +4598,45 @@ index 0000000000000000000000000000000000000000..f6934451a21d2d92968f6963b137ef57
 +        typeof txn.aside === "string" && txn.aside.startsWith(`.${id}.`) && txn.aside.endsWith(".old")
 +          ? join(root, txn.aside)
 +          : null;
-+      if (recorded) {
-+        if (asideFull && existsSync(asideFull)) {
-+          rmSync(asideFull, { recursive: true, force: true });
++      if (asideFull) {
++        // Interrupted update (with .old backup of previous version):
++        // Preserve or restore the backup unless types.json already matches the destination folder.
++        if (existsSync(asideFull)) {
++          if (!existsSync(dest)) {
++            renameSync(asideFull, dest);
++            log?.(`types: restored ${id} from interrupted update backup ${txn.aside}`);
++          } else if (recorded) {
++            const destDigest = computeFolderDigest(dest);
++            const backupDigest = computeFolderDigest(asideFull);
++            const destVersion = readManifestVersion(dest);
++            const backupVersion = readManifestVersion(asideFull);
++            const destMatches = recorded.digest
++              ? destDigest === recorded.digest
++              : !!recorded.version && destVersion === recorded.version && backupVersion !== recorded.version;
++            const backupMatches = recorded.digest
++              ? backupDigest === recorded.digest
++              : !!recorded.version && backupVersion === recorded.version;
++            if (destMatches) {
++              rmSync(asideFull, { recursive: true, force: true });
++              log?.(`types: finalized interrupted update of ${id}, removed stale backup ${txn.aside}`);
++            } else if (backupMatches) {
++              const aborted = join(root, `.${id}.${Date.now().toString(36)}.aborted`);
++              renameSync(dest, aborted);
++              renameSync(asideFull, dest);
++              rmSync(aborted, { recursive: true, force: true });
++              log?.(`types: rolled back interrupted update of ${id} from backup ${txn.aside}`);
++            } else {
++              log?.(`types: preserving ${id} and backup ${txn.aside} (ambiguous interrupted update)`);
++            }
++          } else {
++            const aborted = join(root, `.${id}.${Date.now().toString(36)}.aborted`);
++            renameSync(dest, aborted);
++            renameSync(asideFull, dest);
++            rmSync(aborted, { recursive: true, force: true });
++            log?.(`types: restored ${id} from backup ${txn.aside}`);
++          }
 +        }
-+      } else if (!asideFull) {
++      } else if (!recorded) {
 +        // Interrupted first install: types.json never committed this id, so clean up the partial folder.
 +        if (existsSync(dest)) {
 +          const destDigest = computeFolderDigest(dest);
@@ -4618,12 +4652,6 @@ index 0000000000000000000000000000000000000000..f6934451a21d2d92968f6963b137ef57
 +            log?.(`types: leaving ${id} intact (folder does not match interrupted first install txn)`);
 +          }
 +        }
-+      } else if (existsSync(asideFull)) {
-+        if (existsSync(dest)) {
-+          rmSync(dest, { recursive: true, force: true });
-+        }
-+        renameSync(asideFull, dest);
-+        log?.(`types: restored ${id} from interrupted install backup ${txn.aside}`);
 +      }
 +      try {
 +        unlinkSync(markerFull);

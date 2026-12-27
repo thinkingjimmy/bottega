@@ -1409,19 +1409,6 @@ function SpaceUseTemplateSheetBody(
                 })
               }
             />
-            {inProgressSubmission.phase === "message_accepted" ? (
-              <Button
-                label={gt`Open conversation`}
-                tone="text"
-                size="compact"
-                onPress={() =>
-                  openCreatedThread(
-                    inProgressSubmission.environmentId,
-                    inProgressSubmission.threadId,
-                  )
-                }
-              />
-            ) : null}
           </View>
         </View>
       ) : null}

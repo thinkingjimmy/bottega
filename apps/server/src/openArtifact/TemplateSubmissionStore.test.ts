@@ -11,7 +11,7 @@ import * as NodePath from "node:path";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import { CommandId, EventId, ProjectId, RunId } from "@t3tools/contracts/baseSchemas";
+import { CommandId, EventId, MessageId, ProjectId, RunId } from "@t3tools/contracts/baseSchemas";
 import {
   OpenArtifactId,
   OpenArtifactTemplateError,
@@ -105,9 +105,11 @@ const withSubmissionHarness = <A, E>(
     readonly eventSink: EventSink.EventSinkV2["Service"];
     readonly openStore: (options?: {
       readonly getInstalled?: (id: string) => InstalledTemplateRecord | null;
-      readonly resolveProjectRuntimeMode?: (
-        projectId: ProjectId,
-      ) => Effect.Effect<"approval-required" | "full-access", OpenArtifactTemplateError>;
+      readonly resolveProjectRuntimeMode?:
+        | ((
+            projectId: ProjectId,
+          ) => Effect.Effect<"approval-required" | "full-access", OpenArtifactTemplateError>)
+        | null;
       readonly findArtifactIdBySubmissionId?: (
         submissionId: string,
       ) => Effect.Effect<typeof OpenArtifactId.Type | null, OpenArtifactTemplateError>;
@@ -167,9 +169,11 @@ const withSubmissionHarness = <A, E>(
 
       const openStore = (options?: {
         readonly getInstalled?: (id: string) => InstalledTemplateRecord | null;
-        readonly resolveProjectRuntimeMode?: (
-          projectId: ProjectId,
-        ) => Effect.Effect<"approval-required" | "full-access", OpenArtifactTemplateError>;
+        readonly resolveProjectRuntimeMode?:
+          | ((
+              projectId: ProjectId,
+            ) => Effect.Effect<"approval-required" | "full-access", OpenArtifactTemplateError>)
+          | null;
         readonly findArtifactIdBySubmissionId?: (
           submissionId: string,
         ) => Effect.Effect<typeof OpenArtifactId.Type | null, OpenArtifactTemplateError>;
@@ -185,9 +189,12 @@ const withSubmissionHarness = <A, E>(
                   ? currentTemplate
                   : null,
             ),
-          ...(options?.resolveProjectRuntimeMode
-            ? { resolveProjectRuntimeMode: options.resolveProjectRuntimeMode }
-            : {}),
+          ...(options?.resolveProjectRuntimeMode === null
+            ? {}
+            : {
+                resolveProjectRuntimeMode:
+                  options?.resolveProjectRuntimeMode ?? (() => Effect.succeed("full-access")),
+              }),
           ...(options?.findArtifactIdBySubmissionId
             ? { findArtifactIdBySubmissionId: options.findArtifactIdBySubmissionId }
             : {}),
@@ -558,10 +565,19 @@ it.effect(
           .pipe(Effect.orDie);
         expect(approvalProjection.thread.runtimeMode).toBe("approval-required");
 
-        // F11: A failure INSIDE atomic ledger write must not leave the record in memory;
-        // retrying on the same store instance must still persist to disk.
+        // F2: Without a permission resolver, submitting without runtimeMode fails closed as unavailable.
+        const noSettingsStore = yield* openStore({ resolveProjectRuntimeMode: null });
+        const noSettingsErr = yield* noSettingsStore
+          .submit(makeSubmitInput(projectId, { submissionId: "sub-no-settings" }))
+          .pipe(Effect.flip);
+        expect(noSettingsErr.code).toBe("unavailable");
+
+        // F11 + F23: A failure INSIDE atomic ledger write must not leave a phantom record in memory;
+        // retrying the same submissionId with a changed payload succeeds with no conflict AND persists
+        // the initial record before launchThread runs.
         let failFirstWrite = true;
         let persistedWrites = 0;
+        let writesBeforeLaunch = 0;
         const writeFailStore = yield* openStore({
           testHooks: {
             onLedgerWrite: async (filePath, snapshot) => {
@@ -577,35 +593,66 @@ it.effect(
                 "utf8",
               );
             },
+            onAfterLedgerBeforeLaunch: () =>
+              Effect.sync(() => {
+                writesBeforeLaunch = persistedWrites;
+              }),
           },
         });
-        const writeFailInput = makeSubmitInput(projectId, { submissionId: "sub-write-fail" });
+        const writeFailInput = makeSubmitInput(projectId, {
+          submissionId: "sub-write-fail",
+          userNotes: "First payload before ENOSPC",
+        });
         const writeErr = yield* writeFailStore.submit(writeFailInput).pipe(Effect.flip);
         expect(writeErr.code).toBe("unavailable");
         expect(yield* writeFailStore.getStatus("sub-write-fail")).toEqual({
           phase: "not_found",
           submissionId: "sub-write-fail",
         });
-        const afterRetry = yield* writeFailStore.submit(writeFailInput);
+        const changedRetryInput = makeSubmitInput(projectId, {
+          submissionId: "sub-write-fail",
+          userNotes: "Changed payload proving no phantom in-memory record remained",
+        });
+        const afterRetry = yield* writeFailStore.submit(changedRetryInput);
         expect(afterRetry.phase).toBe("message_accepted");
-        expect(persistedWrites).toBeGreaterThanOrEqual(1);
+        expect(writesBeforeLaunch).toBe(1);
         expect(NodeFS.readFileSync(ledgerPath, "utf8")).toContain("sub-write-fail");
 
-        // F3: If the daemon persisted an artifact with bottegaSubmissionId and the publish reply was lost
-        // before the ledger recorded artifactId, status & retry recover artifact_created instead of ended_without_artifact.
+        // F3 + F22: Normal launch does 0 artifact directory scans; status does at most 1 scan;
+        // an inconclusive artifact lookup fails closed as unavailable instead of ended_without_artifact;
+        // once the artifact is readable, status & retry recover artifact_created.
         const lostReplyArtifactId = OpenArtifactId.make("art_lostreply0001");
         let daemonPersistedArtifact: typeof OpenArtifactId.Type | null = null;
+        let failArtifactLookup = false;
+        let artifactScanCount = 0;
         const recoveryStore = yield* openStore({
-          findArtifactIdBySubmissionId: (submissionId) =>
-            Effect.succeed(submissionId === "sub-lost-reply" ? daemonPersistedArtifact : null),
+          findArtifactIdBySubmissionId: (submissionId) => {
+            artifactScanCount += 1;
+            if (failArtifactLookup) {
+              return Effect.fail(
+                new OpenArtifactTemplateError({
+                  code: "unavailable",
+                  message: "Simulated unreadable artifact metadata.",
+                }),
+              );
+            }
+            return Effect.succeed(
+              submissionId === "sub-lost-reply" ? daemonPersistedArtifact : null,
+            );
+          },
         });
         const lostReplyInput = makeSubmitInput(projectId, { submissionId: "sub-lost-reply" });
         const lostSub = yield* recoveryStore.submit(lostReplyInput);
         expect(lostSub.phase).toBe("message_accepted");
+        expect(artifactScanCount).toBe(0);
         if (lostSub.phase !== "message_accepted") return;
 
+        // Status check on an unpublished running submission scans at most once.
+        const midStatus = yield* recoveryStore.getStatus("sub-lost-reply");
+        expect(midStatus.phase).toBe("message_accepted");
+        expect(artifactScanCount).toBe(1);
+
         // Simulate daemon creating artifact on disk and run finishing without recordArtifactCreated ever running.
-        daemonPersistedArtifact = lostReplyArtifactId;
         const { runs } = yield* threads
           .getThreadRecords(lostSub.threadId, ["runs"], { runIds: [lostSub.runId] })
           .pipe(Effect.orDie);
@@ -625,6 +672,17 @@ it.effect(
           })
           .pipe(Effect.orDie);
 
+        // F3: If inspecting persisted artifacts fails on a terminal run, report unavailable (not ended_without_artifact).
+        failArtifactLookup = true;
+        artifactScanCount = 0;
+        const inconclusiveErr = yield* recoveryStore.getStatus("sub-lost-reply").pipe(Effect.flip);
+        expect(inconclusiveErr.code).toBe("unavailable");
+        expect(artifactScanCount).toBe(1);
+
+        // Once readable, a single status scan recovers artifact_created and backfills the ledger.
+        failArtifactLookup = false;
+        daemonPersistedArtifact = lostReplyArtifactId;
+        artifactScanCount = 0;
         expect(yield* recoveryStore.getStatus("sub-lost-reply")).toEqual({
           phase: "artifact_created",
           submissionId: "sub-lost-reply",
@@ -632,7 +690,9 @@ it.effect(
           runId: lostSub.runId,
           artifactId: lostReplyArtifactId,
         });
-        // Re-submitting with same submissionId returns artifact_created without launching a duplicate run.
+        expect(artifactScanCount).toBe(1);
+        // Re-submitting with same submissionId returns artifact_created from ledger with 0 scans.
+        artifactScanCount = 0;
         expect(yield* recoveryStore.submit(lostReplyInput)).toEqual({
           phase: "artifact_created",
           submissionId: "sub-lost-reply",
@@ -640,6 +700,77 @@ it.effect(
           runId: lostSub.runId,
           artifactId: lostReplyArtifactId,
         });
+        expect(artifactScanCount).toBe(0);
       }),
     ),
+);
+
+it.effect(
+  "never attaches or trusts an unrelated first projected run when no run matches the submission messageId (F10)",
+  () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "bottega-tpl-sub-f10-" });
+        const ledgerPath = path.join(root, "open-artifact", "template-submissions.json");
+        const projectId = ProjectId.make("project-f10");
+        const unrelatedRunId = RunId.make("run:unrelated:1");
+        const now = yield* DateTime.now;
+        const unrelatedRun = {
+          id: unrelatedRunId,
+          threadId: "thread-f10",
+          rootNodeId: "node:unrelated",
+          userMessageId: MessageId.make("unrelated-msg-id"),
+          providerInstanceId: instanceId,
+          providerThreadId: null,
+          status: "completed",
+          createdAt: now,
+          completedAt: now,
+        };
+
+        const stubThreads = {
+          hasAcceptedReceipt: () => Effect.succeed(true),
+          getThreadRecords: () =>
+            Effect.succeed({
+              runs: [unrelatedRun],
+              messages: [],
+              turnItems: [],
+            }),
+        } as unknown as ThreadManagementService.ThreadManagementService["Service"];
+
+        const stubLaunch = {
+          launch: () =>
+            Effect.succeed({
+              projection: {
+                runs: [unrelatedRun],
+              },
+            }),
+        } as unknown as ThreadLaunchService.ThreadLaunchService["Service"];
+
+        const store = yield* makeTemplateSubmissionStore({
+          filePath: ledgerPath,
+          getInstalledTemplate: () => Effect.succeed(makePodcastTemplate()),
+          resolveProjectRuntimeMode: () => Effect.succeed("approval-required"),
+        }).pipe(
+          Effect.provide(ServerConfig.ServerConfig.layerTest(root, root)),
+          Effect.provideService(FileSystem.FileSystem, fs),
+          Effect.provideService(
+            DocumentText.DocumentText,
+            {} as DocumentText.DocumentText["Service"],
+          ),
+          Effect.provideService(ThreadLaunchService.ThreadLaunchService, stubLaunch),
+          Effect.provideService(ThreadManagementService.ThreadManagementService, stubThreads),
+        );
+
+        const submitErr = yield* store
+          .submit(makeSubmitInput(projectId, { submissionId: "sub-unrelated-run" }))
+          .pipe(Effect.flip);
+        expect(submitErr.code).toBe("unavailable");
+        expect(yield* store.findByRunId(unrelatedRunId)).toBeNull();
+
+        const statusErr = yield* store.getStatus("sub-unrelated-run").pipe(Effect.flip);
+        expect(statusErr.code).toBe("unavailable");
+      }),
+    ).pipe(Effect.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer))),
 );

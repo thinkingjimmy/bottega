@@ -4415,9 +4415,23 @@ it.live(
           yield* Effect.promise(() => NodeFSP.writeFile(full, raw));
         }
 
-        const crash1Old = path.join(home, "installed-types", ".podcast-digest.crash1.old");
-        yield* Effect.promise(() => NodeFSP.rename(installedDir, crash1Old));
-        yield* Effect.promise(() => NodeFSP.cp(v2SnapshotDir, installedDir, { recursive: true }));
+        // Phase 2a (F20): Crash window 1a — v1 moved to .old + .txn.json written, crashed BEFORE v2 moved into dest -> startup restores v1 from .old.
+        const crash1aOld = path.join(home, "installed-types", ".podcast-digest.crash1a.old");
+        const podcastTxnPath = path.join(home, "installed-types", ".podcast-digest.txn.json");
+        yield* Effect.promise(() => NodeFSP.rename(installedDir, crash1aOld));
+        yield* Effect.promise(() =>
+          NodeFSP.writeFile(
+            podcastTxnPath,
+            JSON.stringify({
+              op: "install",
+              id: "podcast-digest",
+              uid: v2Template.uid,
+              version: "2.8.0",
+              digest: stateV2.digests["podcast-digest"],
+              aside: ".podcast-digest.crash1a.old",
+            }),
+          ),
+        );
 
         yield* Effect.scoped(
           Effect.gen(function* () {
@@ -4428,6 +4442,7 @@ it.live(
             expect(manifest.version).toBe("2.7.0");
             const remaining = yield* fs.readDirectory(path.join(home, "installed-types"));
             expect(remaining.some((name) => name.endsWith(".old"))).toBe(false);
+            expect(remaining.some((name) => name.endsWith(".txn.json"))).toBe(false);
             const typesRes = yield* daemonJson(daemon, "types");
             expect(
               (typesRes.body.types as ReadonlyArray<{ id: string; version: string }>).find(
@@ -4437,10 +4452,60 @@ it.live(
           }),
         );
 
-        // Phase 3: Crash window 2 — directory is v2, types.json already points to v2 digest, .old still has v1 -> startup keeps v2 and removes .old.
+        // Phase 2b (F20): Crash window 1b — directory swapped to v2, .old has v1, .txn.json present, types.json still points to v1 -> startup rolls back to v1.
+        const crash1Old = path.join(home, "installed-types", ".podcast-digest.crash1.old");
+        yield* Effect.promise(() => NodeFSP.rename(installedDir, crash1Old));
+        yield* Effect.promise(() => NodeFSP.cp(v2SnapshotDir, installedDir, { recursive: true }));
+        yield* Effect.promise(() =>
+          NodeFSP.writeFile(
+            podcastTxnPath,
+            JSON.stringify({
+              op: "install",
+              id: "podcast-digest",
+              uid: v2Template.uid,
+              version: "2.8.0",
+              digest: stateV2.digests["podcast-digest"],
+              aside: ".podcast-digest.crash1.old",
+            }),
+          ),
+        );
+
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const daemon = yield* withDaemon(home, daemonEnv);
+            const manifest = JSON.parse(
+              yield* fs.readFileString(path.join(installedDir, "artifact-type.json")),
+            ) as { version: string };
+            expect(manifest.version).toBe("2.7.0");
+            const remaining = yield* fs.readDirectory(path.join(home, "installed-types"));
+            expect(remaining.some((name) => name.endsWith(".old"))).toBe(false);
+            expect(remaining.some((name) => name.endsWith(".txn.json"))).toBe(false);
+            const typesRes = yield* daemonJson(daemon, "types");
+            expect(
+              (typesRes.body.types as ReadonlyArray<{ id: string; version: string }>).find(
+                (t) => t.id === "podcast-digest",
+              )?.version,
+            ).toBe("2.7.0");
+          }),
+        );
+
+        // Phase 3 (F20): Crash window 2 — directory is v2, types.json already points to v2 digest, .old still has v1, .txn.json present -> startup keeps v2 and removes .old.
         const crash2Old = path.join(home, "installed-types", ".podcast-digest.crash2.old");
         yield* Effect.promise(() => NodeFSP.rename(installedDir, crash2Old));
         yield* Effect.promise(() => NodeFSP.cp(v2SnapshotDir, installedDir, { recursive: true }));
+        yield* Effect.promise(() =>
+          NodeFSP.writeFile(
+            podcastTxnPath,
+            JSON.stringify({
+              op: "install",
+              id: "podcast-digest",
+              uid: v2Template.uid,
+              version: "2.8.0",
+              digest: stateV2.digests["podcast-digest"],
+              aside: ".podcast-digest.crash2.old",
+            }),
+          ),
+        );
         const currentIndex = JSON.parse(yield* fs.readFileString(typesJsonPath)) as {
           version: number;
           types: Record<string, Record<string, unknown>>;
@@ -4461,6 +4526,7 @@ it.live(
             expect(manifest.version).toBe("2.8.0");
             const remaining = yield* fs.readDirectory(path.join(home, "installed-types"));
             expect(remaining.some((name) => name.endsWith(".old"))).toBe(false);
+            expect(remaining.some((name) => name.endsWith(".txn.json"))).toBe(false);
             const typesRes = yield* daemonJson(daemon, "types");
             expect(
               (typesRes.body.types as ReadonlyArray<{ id: string; version: string }>).find(

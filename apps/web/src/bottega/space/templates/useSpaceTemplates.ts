@@ -189,17 +189,25 @@ function useSpaceTemplatesTestWorld(): SpaceTemplatesTestSnapshot | null {
   );
 }
 
+interface TemplateCatalogOverlayEntry {
+  readonly catalog: OpenArtifactTemplatesCatalogResult | null;
+  readonly baseQueryCatalog: OpenArtifactTemplatesCatalogResult | null;
+  readonly refreshing: boolean;
+}
+
+function resolveEffectiveCatalog(
+  overlay: TemplateCatalogOverlayEntry | undefined,
+  queryCatalog: OpenArtifactTemplatesCatalogResult | null,
+): OpenArtifactTemplatesCatalogResult | null {
+  const overlayFresh =
+    overlay?.catalog != null &&
+    (overlay.catalog.cachedAt !== null || overlay.catalog.fetchError !== null) &&
+    (queryCatalog === null || queryCatalog === overlay.baseQueryCatalog);
+  return overlayFresh ? overlay.catalog : (queryCatalog ?? overlay?.catalog ?? null);
+}
+
 interface TemplateCatalogOverlayState {
-  readonly byEnvironmentId: Readonly<
-    Record<
-      string,
-      {
-        readonly catalog: OpenArtifactTemplatesCatalogResult | null;
-        readonly baseQueryCatalog: OpenArtifactTemplatesCatalogResult | null;
-        readonly refreshing: boolean;
-      }
-    >
-  >;
+  readonly byEnvironmentId: Readonly<Record<string, TemplateCatalogOverlayEntry>>;
   readonly iconDataUrlByKey: Readonly<Record<string, string | null>>;
   readonly setRefreshing: (environmentId: EnvironmentId, refreshing: boolean) => void;
   readonly setCatalogResult: (
@@ -244,7 +252,10 @@ export const useTemplateCatalogOverlayStore = create<TemplateCatalogOverlayState
     })),
   setCatalogError: (environmentId, fallbackCatalog, baseQueryCatalog, errorMessage) =>
     set((state) => {
-      const existing = state.byEnvironmentId[environmentId]?.catalog ?? fallbackCatalog;
+      const existing = resolveEffectiveCatalog(
+        state.byEnvironmentId[environmentId],
+        baseQueryCatalog ?? fallbackCatalog,
+      );
       return {
         byEnvironmentId: {
           ...state.byEnvironmentId,
@@ -338,7 +349,7 @@ export function useSpaceTemplatesUpdateIndicator(): boolean {
     const queryCatalog = world
       ? (world.catalogByEnvironmentId.get(environmentId) ?? null)
       : AsyncResult.getOrElse(catalogResults[index]!, () => null);
-    const catalog = overlays[environmentId]?.catalog ?? queryCatalog;
+    const catalog = resolveEffectiveCatalog(overlays[environmentId], queryCatalog);
     if (!catalog || catalog.cachedAt === null) continue;
     const installedLoaded = world
       ? true
@@ -398,14 +409,7 @@ export function useSpaceTemplatesCatalog() {
       const queryCatalog = world.catalogByEnvironmentId.get(environmentId) ?? null;
       queryCatalogByEnv.set(environmentId, queryCatalog);
       const overlay = overlays[environmentId];
-      // Retire a manual overlay as soon as an authoritative live catalog snapshot supersedes it.
-      const overlayFresh =
-        overlay?.catalog != null &&
-        (overlay.catalog.cachedAt !== null || overlay.catalog.fetchError !== null) &&
-        (queryCatalog === null || queryCatalog === overlay.baseQueryCatalog);
-      const effectiveCatalog = overlayFresh
-        ? overlay.catalog
-        : (queryCatalog ?? overlay?.catalog ?? null);
+      const effectiveCatalog = resolveEffectiveCatalog(overlay, queryCatalog);
       return {
         environmentId,
         environmentLabel: envMeta?.label ?? environmentId,
@@ -423,13 +427,7 @@ export function useSpaceTemplatesCatalog() {
     const queryCatalog = catalogResult ? AsyncResult.getOrElse(catalogResult, () => null) : null;
     queryCatalogByEnv.set(environmentId, queryCatalog);
     const overlay = overlays[environmentId];
-    const overlayFresh =
-      overlay?.catalog != null &&
-      (overlay.catalog.cachedAt !== null || overlay.catalog.fetchError !== null) &&
-      (queryCatalog === null || queryCatalog === overlay.baseQueryCatalog);
-    const effectiveCatalog = overlayFresh
-      ? overlay.catalog
-      : (queryCatalog ?? overlay?.catalog ?? null);
+    const effectiveCatalog = resolveEffectiveCatalog(overlay, queryCatalog);
     const installedLoaded = installedResult !== undefined && AsyncResult.isSuccess(installedResult);
     const installed = installedLoaded ? installedResult.value.templates : EMPTY_INSTALLED;
 

@@ -21,7 +21,7 @@ import {
 } from "@t3tools/contracts/bottega";
 import { canonicalJsonDigest } from "@t3tools/contracts/canonicalDigest";
 import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
-import { DEFAULT_RUNTIME_MODE, type RuntimeMode } from "@t3tools/contracts/providerPolicy";
+import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -521,9 +521,7 @@ export const makeTemplateSubmissionStore = Effect.fn("TemplateSubmissionStore.ma
     function* (record: TemplateSubmissionRecord) {
       if (record.artifactId !== null) return record;
       if (!deps.findArtifactIdBySubmissionId) return record;
-      const persistedId = yield* deps
-        .findArtifactIdBySubmissionId(record.submissionId)
-        .pipe(Effect.orElseSucceed(() => null));
+      const persistedId = yield* deps.findArtifactIdBySubmissionId(record.submissionId);
       if (persistedId === null) return record;
       const nowIso = DateTime.formatIso(yield* DateTime.now);
       return yield* upsertRecord({
@@ -536,26 +534,26 @@ export const makeTemplateSubmissionStore = Effect.fn("TemplateSubmissionStore.ma
 
   const resolveAcceptedPhase = Effect.fn("TemplateSubmissionStore.resolveAcceptedPhase")(function* (
     record: TemplateSubmissionRecord,
+    options?: { readonly checkPersistedArtifact?: boolean },
   ): Effect.fn.Return<OpenArtifactTemplateSubmitResult, OpenArtifactTemplateError> {
-    const withArtifact = yield* recoverPersistedArtifact(record);
-    if (withArtifact.artifactId !== null) {
+    if (record.artifactId !== null) {
       return {
         phase: "artifact_created",
-        submissionId: withArtifact.submissionId,
-        threadId: withArtifact.threadId,
-        runId: withArtifact.runId,
-        artifactId: withArtifact.artifactId,
+        submissionId: record.submissionId,
+        threadId: record.threadId,
+        runId: record.runId,
+        artifactId: record.artifactId,
       };
     }
 
     const threadRecords = yield* threads
-      .getThreadRecords(withArtifact.threadId, ["runs"], {
-        runForMessageId: withArtifact.messageId,
+      .getThreadRecords(record.threadId, ["runs"], {
+        runForMessageId: record.messageId,
       })
       .pipe(
         Effect.tapError((cause) =>
           Effect.logWarning("Could not read template conversation status.", {
-            threadId: withArtifact.threadId,
+            threadId: record.threadId,
             cause,
           }),
         ),
@@ -569,14 +567,14 @@ export const makeTemplateSubmissionStore = Effect.fn("TemplateSubmissionStore.ma
       );
     let matchedRun = threadRecords.runs.find(
       (candidate) =>
-        (withArtifact.runId !== null && candidate.id === withArtifact.runId) ||
-        candidate.userMessageId === withArtifact.messageId,
+        (record.runId !== null && candidate.id === record.runId) ||
+        candidate.userMessageId === record.messageId,
     );
     if (matchedRun === undefined) {
-      const fallbackRecords = yield* threads.getThreadRecords(withArtifact.threadId, ["runs"]).pipe(
+      const fallbackRecords = yield* threads.getThreadRecords(record.threadId, ["runs"]).pipe(
         Effect.tapError((cause) =>
           Effect.logWarning("Could not read template conversation runs.", {
-            threadId: withArtifact.threadId,
+            threadId: record.threadId,
             cause,
           }),
         ),
@@ -590,12 +588,12 @@ export const makeTemplateSubmissionStore = Effect.fn("TemplateSubmissionStore.ma
       );
       matchedRun = fallbackRecords.runs.find(
         (candidate) =>
-          (withArtifact.runId !== null && candidate.id === withArtifact.runId) ||
-          candidate.userMessageId === withArtifact.messageId,
+          (record.runId !== null && candidate.id === record.runId) ||
+          candidate.userMessageId === record.messageId,
       );
     }
 
-    let currentRecord = withArtifact;
+    let currentRecord = record;
     if (matchedRun !== undefined && currentRecord.runId !== matchedRun.id) {
       const nowIso = DateTime.formatIso(yield* DateTime.now);
       currentRecord = yield* upsertRecord({
@@ -603,6 +601,21 @@ export const makeTemplateSubmissionStore = Effect.fn("TemplateSubmissionStore.ma
         runId: matchedRun.id,
         updatedAt: nowIso,
       });
+    }
+
+    // Perform at most one authoritative persisted-artifact lookup per status/recovery check,
+    // after reading run state so artifacts written right before run completion are never missed.
+    if (options?.checkPersistedArtifact !== false) {
+      currentRecord = yield* recoverPersistedArtifact(currentRecord);
+      if (currentRecord.artifactId !== null) {
+        return {
+          phase: "artifact_created",
+          submissionId: currentRecord.submissionId,
+          threadId: currentRecord.threadId,
+          runId: matchedRun?.id ?? currentRecord.runId,
+          artifactId: currentRecord.artifactId,
+        };
+      }
     }
 
     if (matchedRun === undefined) {
@@ -613,16 +626,6 @@ export const makeTemplateSubmissionStore = Effect.fn("TemplateSubmissionStore.ma
     }
 
     if (ThreadManagement.isTerminalRunStatus(matchedRun.status)) {
-      const finalRecord = yield* recoverPersistedArtifact(currentRecord);
-      if (finalRecord.artifactId !== null) {
-        return {
-          phase: "artifact_created",
-          submissionId: finalRecord.submissionId,
-          threadId: finalRecord.threadId,
-          runId: matchedRun.id,
-          artifactId: finalRecord.artifactId,
-        };
-      }
       const reason =
         matchedRun.status === "failed"
           ? "The agent run failed before creating an artifact."
@@ -631,8 +634,8 @@ export const makeTemplateSubmissionStore = Effect.fn("TemplateSubmissionStore.ma
             : "The agent finished without creating an artifact.";
       return {
         phase: "ended_without_artifact",
-        submissionId: finalRecord.submissionId,
-        threadId: finalRecord.threadId,
+        submissionId: currentRecord.submissionId,
+        threadId: currentRecord.threadId,
         runId: matchedRun.id,
         reason,
       };
@@ -760,7 +763,10 @@ export const makeTemplateSubmissionStore = Effect.fn("TemplateSubmissionStore.ma
             input.runtimeMode ??
             (deps.resolveProjectRuntimeMode
               ? yield* deps.resolveProjectRuntimeMode(input.projectId)
-              : DEFAULT_RUNTIME_MODE);
+              : yield* new OpenArtifactTemplateError({
+                  code: "unavailable",
+                  message: "Could not read project permission settings.",
+                }));
 
           activeFlights.set(input.submissionId, threadId);
           const launched = yield* ThreadMessageIntake.launchThread({
@@ -813,9 +819,7 @@ export const makeTemplateSubmissionStore = Effect.fn("TemplateSubmissionStore.ma
           );
 
           const runId =
-            launched.projection.runs.find((run) => run.userMessageId === messageId)?.id ??
-            launched.projection.runs[0]?.id ??
-            null;
+            launched.projection.runs.find((run) => run.userMessageId === messageId)?.id ?? null;
 
           if (runId !== null && deps.testHooks?.onAfterLaunchBeforeRunIdBackfill) {
             yield* deps.testHooks.onAfterLaunchBeforeRunIdBackfill(input.submissionId, runId);
@@ -828,10 +832,10 @@ export const makeTemplateSubmissionStore = Effect.fn("TemplateSubmissionStore.ma
               runId,
               updatedAt,
             });
-            return yield* resolveAcceptedPhase(updated);
+            return yield* resolveAcceptedPhase(updated, { checkPersistedArtifact: false });
           }
 
-          return yield* resolveAcceptedPhase(record);
+          return yield* resolveAcceptedPhase(record, { checkPersistedArtifact: false });
         }),
       );
     },
@@ -854,23 +858,22 @@ export const makeTemplateSubmissionStore = Effect.fn("TemplateSubmissionStore.ma
       return { phase: "not_found", submissionId } satisfies OpenArtifactTemplateSubmissionStatus;
     }
 
-    const withArtifact = yield* recoverPersistedArtifact(record);
-    if (withArtifact.artifactId !== null) {
+    if (record.artifactId !== null) {
       return {
         phase: "artifact_created",
-        submissionId: withArtifact.submissionId,
-        threadId: withArtifact.threadId,
-        runId: withArtifact.runId,
-        artifactId: withArtifact.artifactId,
+        submissionId: record.submissionId,
+        threadId: record.threadId,
+        runId: record.runId,
+        artifactId: record.artifactId,
       } satisfies OpenArtifactTemplateSubmissionStatus;
     }
 
-    const accepted = yield* checkAcceptedReceipt(withArtifact.commandId);
+    const accepted = yield* checkAcceptedReceipt(record.commandId);
     if (!accepted) {
       return { phase: "not_found", submissionId } satisfies OpenArtifactTemplateSubmissionStatus;
     }
 
-    return yield* resolveAcceptedPhase(withArtifact);
+    return yield* resolveAcceptedPhase(record, { checkPersistedArtifact: true });
   });
 
   const findByRunId: TemplateSubmissionStore["findByRunId"] = (runId) =>
@@ -895,7 +898,9 @@ export const makeTemplateSubmissionStore = Effect.fn("TemplateSubmissionStore.ma
         const threadRecords = yield* threads
           .getThreadRecords(threadId, ["runs"], { runForMessageId: record.messageId })
           .pipe(Effect.orElseSucceed(() => null));
-        const resolvedRun = threadRecords?.runs[0];
+        const resolvedRun = threadRecords?.runs.find(
+          (candidate) => candidate.userMessageId === record.messageId,
+        );
         if (resolvedRun?.id === runId) {
           const nowIso = DateTime.formatIso(yield* DateTime.now);
           matched = yield* upsertRecord({

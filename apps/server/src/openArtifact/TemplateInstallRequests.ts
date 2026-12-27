@@ -251,8 +251,12 @@ const make = Effect.gen(function* () {
       });
     }
 
-    // Recheck active run, root node, and current permissions immediately after network preview
-    // so a stopped run or narrowed permission mode never triggers stale auto-installation.
+    const verifiedBase = preview.base;
+    const verifiedSha256 = preview.sha256;
+    const hostLabel = yield* resolveHostLabel();
+
+    // Recheck active run, root node, and current permissions immediately before deciding
+    // between automatic installation and a pending approval card so no async work stands in between.
     const currentState = yield* loadActiveRunAndPermissions(input.threadId);
     if (
       currentState.activeRun.id !== initialState.activeRun.id ||
@@ -264,9 +268,6 @@ const make = Effect.gen(function* () {
       });
     }
 
-    const verifiedBase = preview.base;
-    const verifiedSha256 = preview.sha256;
-    const hostLabel = yield* resolveHostLabel();
     const reason =
       input.reason?.trim() ||
       `Install official template "${preview.name}" to create this artifact.`;

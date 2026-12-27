@@ -750,6 +750,124 @@ it("keeps bound destination on disconnect without falling back to another comput
   expect(submit).not.toHaveBeenCalledWith(expect.objectContaining({ environmentId: ENV_MINI }));
 });
 
+it("requires explicit selection when initial computer loses projects and discards delayed status replies after switching computers (F1, F21)", async () => {
+  await page.viewport(1440, 900);
+  const onNavigate = vi.fn();
+  let resolveMacBookStatus:
+    | ((value: {
+        readonly phase: "artifact_created";
+        readonly submissionId: string;
+        readonly threadId: ThreadId;
+        readonly runId: RunId;
+        readonly artifactId: typeof OpenArtifactId.Type;
+      }) => void)
+    | null = null;
+  let submittedId = "";
+  const submit = vi.fn().mockImplementation(({ input }: { input: { submissionId: string } }) => {
+    submittedId = input.submissionId;
+    return Promise.resolve({
+      phase: "message_accepted" as const,
+      submissionId: input.submissionId,
+      threadId: ThreadId.make("thread-macbook-delayed"),
+      runId: RunId.make("run-macbook-delayed"),
+      messageId: MessageId.make("msg-macbook-delayed"),
+    });
+  });
+  const getSubmissionStatus = vi.fn().mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        resolveMacBookStatus = resolve;
+      }),
+  );
+
+  const { world, update } = createTestWorld({
+    installedByEnvironmentId: new Map([
+      [ENV_MACBOOK, [PODCAST_INSTALLED]],
+      [ENV_MINI, [PODCAST_INSTALLED]],
+    ]),
+    submit,
+    getSubmissionStatus,
+    onNavigate,
+  });
+
+  // Open without initialProjectId (marketplace entry point).
+  await using _screen = await render(
+    <SpaceTemplatesTestContext value={world}>
+      <ToastProvider>
+        <TemplateUseDialog
+          initialEnvironmentId={ENV_MACBOOK}
+          template={PODCAST_INSTALLED}
+          onClose={vi.fn()}
+          uploadFiles={vi.fn().mockResolvedValue([])}
+        />
+      </ToastProvider>
+    </SpaceTemplatesTestContext>,
+  );
+
+  // Fill required input so Next: Review would otherwise be enabled.
+  const sourceInput = document.querySelector<HTMLTextAreaElement>("textarea");
+  await userEvent.fill(sourceInput!, "https://youtu.be/ep104");
+
+  // F1: MacBook Pro loses its projects while Mac mini still has projects -> MUST NOT fall back to Mac mini.
+  update({
+    projects: [
+      {
+        environmentId: ENV_MINI,
+        id: PROJ_MINI,
+        title: "mini-notes",
+        workspaceRoot: "/tmp/mini-notes",
+        defaultModelSelection: null,
+        isScratch: false,
+      },
+    ],
+  });
+  await expect.element(page.getByRole("button", { name: "Next: Review" })).toBeDisabled();
+
+  // Restore MacBook Pro's project, dispatch a submission, start a delayed status check, then switch to Mac mini.
+  update({
+    projects: [
+      {
+        environmentId: ENV_MACBOOK,
+        id: PROJ_MACBOOK,
+        title: "podcast-notes",
+        workspaceRoot: "/tmp/podcast-notes",
+        defaultModelSelection: null,
+        isScratch: false,
+      },
+      {
+        environmentId: ENV_MINI,
+        id: PROJ_MINI,
+        title: "mini-notes",
+        workspaceRoot: "/tmp/mini-notes",
+        defaultModelSelection: null,
+        isScratch: false,
+      },
+    ],
+  });
+  await page.getByRole("button", { name: "Next: Review" }).click();
+  await page.getByRole("button", { name: "Confirm & create" }).click();
+  await page.getByRole("button", { name: "Check status" }).click();
+  expect(getSubmissionStatus).toHaveBeenCalledTimes(1);
+
+  // User goes back and explicitly switches destination to Mac mini while MacBook status is still in flight.
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("combobox", { name: "Target computer and project" }).click();
+  await page.getByRole("option", { name: "mini-notes" }).click();
+
+  // F21: Delayed artifact_created response from MacBook Pro resolves -> MUST be discarded (no navigation).
+  resolveMacBookStatus!({
+    phase: "artifact_created",
+    submissionId: submittedId,
+    threadId: ThreadId.make("thread-macbook-delayed"),
+    runId: RunId.make("run-macbook-delayed"),
+    artifactId: OpenArtifactId.make("art_stalemacbook01"),
+  });
+  await Promise.resolve();
+  await Promise.resolve();
+  await expect.element(page.getByRole("button", { name: "Next: Review" })).toBeEnabled();
+  expect(onNavigate).not.toHaveBeenCalled();
+});
+
 it("keeps E3 computer tabs visible when switching to a computer with an empty catalog", async () => {
   await page.viewport(1440, 900);
   const { world } = createTestWorld({
