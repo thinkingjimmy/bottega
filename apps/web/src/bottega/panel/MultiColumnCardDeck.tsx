@@ -67,11 +67,11 @@ import {
   useCardThreadShell,
 } from "./multiColumnSurfaceMeta";
 
-const MERGED_BASE_HEADER_INSETS: BaseHeaderInsets = { left: 36, right: 68, height: 40 };
+const MERGED_BASE_HEADER_INSETS: BaseHeaderInsets = { left: 36, right: 68, height: 38 };
 const MERGED_ARTIFACT_HEADER_INSETS: MultiColumnArtifactHeaderInsets = {
   insetLeft: 30,
   insetRight: 60,
-  toolbarHeight: 40,
+  toolbarHeight: 38,
 };
 
 function MultiColumnCompactSheetTab(props: {
@@ -472,7 +472,7 @@ function MultiColumnCardFrame(props: {
             event.preventDefault();
             setTitleMenuOpen(true);
           }}
-          className="group/card-header flex h-10 min-h-10 shrink-0 items-center gap-1 px-2.5 [-webkit-app-region:no-drag]"
+          className="group/card-header flex h-9.5 min-h-9.5 shrink-0 items-center gap-1 px-2.5 [-webkit-app-region:no-drag]"
         >
           {dragHandle}
 
@@ -637,7 +637,7 @@ function MultiColumnCardFrame(props: {
             ref={setMergedHeaderEl}
             data-multi-column-card-header={props.card.id}
             data-multi-column-merged-header="base"
-            className="group/card-header pointer-events-none absolute inset-x-0 top-0 z-20 flex h-10 items-center justify-between px-2.5"
+            className="group/card-header pointer-events-none absolute inset-x-0 top-0 z-20 flex h-9.5 items-center justify-between px-2.5"
           >
             <div ref={setMergedLeftEl} className="pointer-events-auto flex shrink-0 items-center">
               {dragHandle}
@@ -678,7 +678,7 @@ function MultiColumnCardFrame(props: {
             ref={setMergedHeaderEl}
             data-multi-column-card-header={props.card.id}
             data-multi-column-merged-header="artifact"
-            className="group/card-header pointer-events-none absolute inset-x-0 top-0 z-[35] flex h-10 items-center justify-between px-2.5"
+            className="group/card-header pointer-events-none absolute inset-x-0 top-0 z-[35] flex h-9.5 items-center justify-between px-2.5"
           >
             <div ref={setMergedLeftEl} className="pointer-events-auto flex shrink-0 items-center">
               {dragHandle}

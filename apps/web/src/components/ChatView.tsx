@@ -4847,7 +4847,7 @@ export default function ChatView(props: ChatViewProps) {
               ? "0px"
               : // bottega: Match card header height when the Multi-column top shelf sits above.
                 multiColumn.shelfActive
-                ? "2.5rem"
+                ? "2.375rem"
                 : "var(--workspace-topbar-height)",
           } as CSSProperties
         }

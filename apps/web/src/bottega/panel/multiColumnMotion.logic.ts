@@ -9,8 +9,9 @@ import { MULTI_COLUMN_CHAT_COLUMN_ID } from "./multiColumnResize.logic";
 
 export const MULTI_COLUMN_TRANSITION_MS = 280;
 export const MULTI_COLUMN_TRANSITION_EASING = "cubic-bezier(0.2, 0.9, 0.3, 1)";
+export const MULTI_COLUMN_CARD_HEADER_HEIGHT = "2.375rem";
 export const MULTI_COLUMN_TOP_SHELF_HEIGHT =
-  "max(2.75rem, calc(var(--workspace-controls-top) + var(--workspace-window-topbar-height) / 2 + 1.125rem))";
+  "calc(var(--workspace-controls-top) + var(--workspace-window-topbar-height) / 2 + 1.5rem)";
 
 const MULTI_COLUMN_GUTTER_REM = 0.375;
 const MULTI_COLUMN_IDLE_PADDING_TOP_REM = 0.25;
@@ -82,7 +83,7 @@ export function resolveRemLayoutMetrics(input: {
   return {
     gutterPx: MULTI_COLUMN_GUTTER_REM * root,
     idlePaddingTopPx: MULTI_COLUMN_IDLE_PADDING_TOP_REM * root,
-    shelfHeightPx: Math.max(2.75 * root, topbar / 2 + 1.125 * root),
+    shelfHeightPx: topbar / 2 + 1.5 * root,
   };
 }
 

@@ -201,7 +201,7 @@ export const MULTI_COLUMN_CHAT_COLUMN_CLASS =
  * window titlebar, keeping the thread details toggle and card window actions aligned inside the card header.
  */
 export const MULTI_COLUMN_CHAT_HEADER_CLASS =
-  "[[data-multi-column-workspace=active]_&]:h-10! [[data-multi-column-workspace=active]_&]:min-h-10! [[data-multi-column-workspace=active]_&]:gap-1.5 [[data-multi-column-workspace=active]_&]:pl-2.5! [[data-multi-column-workspace=active]_&]:pr-2.5! [[data-multi-column-workspace=active]_&]:[-webkit-app-region:no-drag]";
+  "[[data-multi-column-workspace=active]_&]:h-9.5! [[data-multi-column-workspace=active]_&]:min-h-9.5! [[data-multi-column-workspace=active]_&]:gap-1.5 [[data-multi-column-workspace=active]_&]:pl-2.5! [[data-multi-column-workspace=active]_&]:pr-2.5! [[data-multi-column-workspace=active]_&]:[-webkit-app-region:no-drag]";
 
 const BeforeChatSchema = Schema.Array(Schema.String);
 

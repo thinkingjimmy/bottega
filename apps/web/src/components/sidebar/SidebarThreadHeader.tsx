@@ -10,8 +10,9 @@ import {
   type RefObject,
 } from "react";
 
-// bottega: The wordmark sits under the window controls.
+// bottega: The wordmark sits under the window controls and aligns with multi-column card headers.
 import { SidebarWordmarkLink } from "~/bottega/sidebar/SidebarWordmark";
+import { SIDEBAR_WORDMARK_ALIGN_CLASS } from "~/bottega/sidebar/workspaceFrame";
 import { openCommandPalette } from "~/commandPaletteBus";
 import { shortcutLabelForCommand } from "~/keybindings";
 import { cn } from "~/lib/utils";
@@ -63,8 +64,13 @@ export function SidebarThreadHeader({
 
   return (
     <div className="flex flex-col">
-      {/* bottega: Leave 20px of visible space above and below the desktop wordmark, including the button insets. */}
-      <div className="isolate -mt-1 mb-3.5 flex h-10 items-center gap-1 md:-mt-2.5 md:mb-1.5 md:h-8 md:[-webkit-app-region:no-drag]">
+      {/* bottega: Keep the desktop wordmark row aligned with the multi-column card header centerline. */}
+      <div
+        className={cn(
+          "isolate -mt-1 mb-3.5 flex h-10 items-center gap-1 md:mb-1.5 md:h-8 md:[-webkit-app-region:no-drag]",
+          SIDEBAR_WORDMARK_ALIGN_CLASS,
+        )}
+      >
         <SidebarWordmarkLink />
         <div className="ms-auto flex shrink-0 items-center">
           {hasProjects ? projectScope : null}
