@@ -610,6 +610,7 @@ export interface ThreadManagementServiceShape {
     readonly threadId?: ThreadId | undefined;
     readonly projectId?: ProjectId | undefined;
     readonly includeSubagents: boolean;
+    readonly excludeLocalSubagents?: boolean;
     readonly liveCandidatesOnly?: boolean;
     /** Lists archived threads instead of active ones. */
     readonly archived?: boolean;
@@ -1117,7 +1118,9 @@ const make = Effect.gen(function* () {
                 ? // bottega: Exclude ephemeral inline question branches even when subagents are included.
                   thread.lineage.sideChat !== true &&
                   thread.lineage.workflowStep !== true &&
-                  thread.lineage.inlineQuestion !== true
+                  thread.lineage.inlineQuestion !== true &&
+                  (!input.excludeLocalSubagents ||
+                    thread.lineage.relationshipToParent !== "subagent")
                 : isListedThreadLineage(thread.lineage) && !isDelegatedAppThread(thread),
             )
             .toSorted(
