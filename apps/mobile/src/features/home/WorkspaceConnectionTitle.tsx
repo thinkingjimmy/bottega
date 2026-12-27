@@ -1,8 +1,10 @@
 import { createContext, use, useState, type ReactNode } from "react";
 import { View } from "react-native";
+import { useAtomValue } from "@effect/atom-react";
 import { useMessages } from "gt-react-native";
 
 import { useDeadlinePassed } from "../../lib/clock";
+import { quietThreadSyncAtom } from "../../state/threads";
 import { useWorkspaceState } from "../../state/workspace";
 import {
   workspaceConnectionStatusPresentation,
@@ -28,7 +30,8 @@ export function WorkspaceConnectionStatusProvider(props: { readonly children: Re
   const { state } = useWorkspaceState();
   const m = useMessages();
   // bottega: Background syncing surfaces via the top push banner rather than the navbar title.
-  const presentation = workspaceConnectionStatusPresentation(state, m);
+  const quietSync = useAtomValue(quietThreadSyncAtom);
+  const presentation = workspaceConnectionStatusPresentation(state, m, false, quietSync);
   const hasStatus = presentation !== null;
   // When the current status run began; a gap in the status restarts the delay.
   const [statusSince, setStatusSince] = useState(() => (hasStatus ? Date.now() : null));
