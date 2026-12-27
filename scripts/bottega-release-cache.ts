@@ -261,7 +261,7 @@ function removeCache(target: string) {
   }
 }
 
-async function verifyAccepted(root: string, clients: string) {
+async function verifyAccepted(root: string, clients: string, allowEvicted = false) {
   const accepted = read(NodePath.join(root, "accepted.json"));
   const app = accepted?.artifact;
   if (
@@ -274,6 +274,7 @@ async function verifyAccepted(root: string, clients: string) {
   const key = NodePath.basename(dir);
   if (!keyPattern.test(key) || app !== NodePath.join(clients, key, "BottegaDev.app"))
     throw new Error("Simulator cache does not match M7.");
+  if (allowEvicted && !NodeFS.lstatSync(dir, { throwIfNoEntry: false })) return app;
   const verified = await verifySimulatorArtifact(dir, key, hashBundle).pipe(
     Effect.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
     Effect.runPromise,
@@ -293,7 +294,6 @@ export async function finishReleaseCache(release: Release, dryRun = false) {
   checkPublication(release, marker.devices);
   using _simulatorLock = lockCache(simulator);
   const clients = NodePath.join(simulator, simulatorNamespace);
-  const app = await verifyAccepted(root, clients);
 
   // Order by release version, even when a device delivery finishes late.
   const { completed, inUse, apps } = cacheHistory(parent, root);
@@ -308,13 +308,16 @@ export async function finishReleaseCache(release: Release, dryRun = false) {
   }
   const latest = latestByCache.get(clients);
   if (!latest) throw new Error("Missing verified simulator client.");
+  const app = await verifyAccepted(root, clients, closed && latest !== root);
+  const closingClient = NodePath.dirname(app);
   const client = latest === root ? app : await verifyAccepted(latest, clients);
   apps.add(client);
   const targets: string[] = [];
-  if (!closed) {
+  if (!closed || latest !== root) {
     const receipts = new Set(latestByCache.values());
-    if (NodeFS.lstatSync(scratch, { throwIfNoEntry: false })) targets.push(scratch);
-    for (const dir of completed) {
+    if (!closed && NodeFS.lstatSync(scratch, { throwIfNoEntry: false })) targets.push(scratch);
+    // A retry after the marker rename may finish only this release's pending removals.
+    for (const dir of closed ? [root] : completed) {
       if (dir === completed[0] || dir === modules || inUse.has(NodePath.basename(dir))) continue;
       const compiler = NodePath.join(dir, "compiler");
       const exists = NodeFS.lstatSync(compiler, { throwIfNoEntry: false });
@@ -324,18 +327,25 @@ export async function finishReleaseCache(release: Release, dryRun = false) {
         continue;
       }
       const allowed =
-        dir === root
+        dir === root && !closed
           ? ["active.json", "accepted.json", "compiler", "scratch"]
           : ["completed.json", "accepted.json", "compiler"];
       if (NodeFS.readdirSync(dir).every((file) => allowed.includes(file))) targets.push(dir);
     }
-    targets.push(...staleClients(clients, apps));
+    for (const dir of staleClients(clients, apps)) {
+      if (!closed || dir === closingClient) targets.push(dir);
+    }
   }
   if (targets.some((target) => !directory(target)))
     throw new Error("Refusing a redirected cache entry.");
-  if (!dryRun && !closed) {
-    for (const target of targets) if (target !== root) removeCache(target);
-    NodeFS.renameSync(NodePath.join(root, "active.json"), NodePath.join(root, "completed.json"));
+  if (!dryRun) {
+    if (!closed) {
+      // Until completion is recorded, a retry must be able to verify this exact client.
+      for (const target of targets)
+        if (target !== root && target !== closingClient) removeCache(target);
+      NodeFS.renameSync(NodePath.join(root, "active.json"), NodePath.join(root, "completed.json"));
+    }
+    if (targets.includes(closingClient)) removeCache(closingClient);
     if (targets.includes(root)) removeCache(root);
   }
   return {

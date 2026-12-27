@@ -70,7 +70,7 @@ function publish(target: ReturnType<typeof release>) {
   });
 }
 
-it.each(["ordered", "delayed", "different simulator roots"])(
+it.each(["ordered", "delayed", "different simulator roots", "closed", "closed and evicted"])(
   "protects overlapping releases (%s)",
   async (scenario) => {
     const reverse = scenario !== "ordered";
@@ -136,6 +136,23 @@ it.each(["ordered", "delayed", "different simulator roots"])(
     }
     expect(prepareReleaseCache(pending).previousCompiler).toBe(first.compiler);
     publish(pending);
+    if (scenario === "delayed" || scenario.startsWith("closed")) {
+      // Force the final marker rename to fail after ordinary cleanup has run.
+      const root = NodePath.dirname(inProgress.scratch);
+      const blocked = NodePath.join(root, "completed.json");
+      NodeFS.mkdirSync(blocked);
+      await expect(finishReleaseCache(pending)).rejects.toThrow();
+      expect(NodeFS.existsSync(inProgress.scratch)).toBe(false);
+      expect(NodeFS.existsSync(pendingApp)).toBe(true);
+      NodeFS.rmdirSync(blocked);
+      if (scenario.startsWith("closed")) {
+        // Resume on either side of evicting the superseded simulator client.
+        NodeFS.renameSync(NodePath.join(root, "active.json"), blocked);
+        newer.push(await client(inProgress.simulator, "f"));
+        if (scenario === "closed and evicted")
+          NodeFS.renameSync(NodePath.dirname(pendingApp), NodePath.join(work, "evicted"));
+      }
+    }
     await finishReleaseCache(pending);
     for (const file of [priorCache, ...older, inProgress.scratch])
       expect(NodeFS.existsSync(file), file).toBe(false);
