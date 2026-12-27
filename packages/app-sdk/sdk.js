@@ -383,10 +383,19 @@
           sql,
           ...(params === undefined ? {} : { params }),
         }),
+      transaction: (steps, options) =>
+        request("db.transaction", {
+          ...options,
+          steps,
+        }),
       updateRow: (input) => request("db.updateRow", input),
       migrate: (input) => request("db.migrate", input),
       migrationWarnings: (input) => request("db.migrationWarnings", input),
       tables: () => request("db.tables", {}),
+      setTableVisibility: (table, hidden) => request("db.setTableVisibility", { table, hidden }),
+      getMetadata: () => request("db.getMetadata", {}),
+      previewRetentionPolicy: (policy) => request("db.previewRetentionPolicy", { policy }),
+      applyRetentionPolicy: (input) => request("db.applyRetentionPolicy", input),
       subscribe(tables, listener) {
         if (
           !Array.isArray(tables) ||

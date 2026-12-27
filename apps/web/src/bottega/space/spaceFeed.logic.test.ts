@@ -6,7 +6,7 @@
  */
 
 import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import { BOTTEGA_BASE_APP_ID, type AppSummary } from "@t3tools/contracts/bottega";
+import { AppDataId, BOTTEGA_BASE_APP_ID, type AppSummary } from "@t3tools/contracts/bottega";
 import { expect, it } from "vite-plus/test";
 import {
   collectSpaceProjectOptions,
@@ -191,4 +191,66 @@ it("collects unique project filter options and counts active filters", () => {
       pinnedOnly: true,
     }),
   ).toBe(4);
+});
+
+it("includes isolated projectless appData datasets in Space feed, Base filter, and search without hidden table names", () => {
+  const datasetItem: SpaceItem = {
+    kind: "appData",
+    id: "appData:env-local:data-reader-1",
+    environmentId: envLocal,
+    dataId: AppDataId.make("data-reader-1"),
+    appId: "reader-app",
+    title: "Reading Archive",
+    description: "Saved reading timeline",
+    projectId: null,
+    projectName: null,
+    projectKey: "personal",
+    pinned: false,
+    createdAt: "2026-06-14T10:00:00.000Z",
+    updatedAt: "2026-06-15T14:45:00.000Z",
+    openedAt: null,
+    timeZone: "UTC",
+    sizeBytes: 8192,
+    quotaBytes: 268_435_456,
+    dataVersion: 3,
+    retentionPolicy: null,
+    tables: [
+      { name: "reading_history", description: "Main", hidden: false, rowCount: 5 },
+      { name: "internal_tombstones", description: "Hidden", hidden: true, rowCount: 2 },
+    ],
+    visibleTables: [{ name: "reading_history", description: "Main", hidden: false, rowCount: 5 }],
+    totalVisibleRows: 5,
+    authorizedProjectCount: 1,
+  };
+  const combined = [...items, datasetItem];
+
+  expect(
+    filterAndSortSpaceItems(
+      combined,
+      { ...DEFAULT_SPACE_FILTERS, projectKey: "personal" },
+      NOW,
+    ).map((i) => i.title),
+  ).toEqual(["Reading Archive", "Personal sketch"]);
+
+  expect(
+    filterAndSortSpaceItems(combined, { ...DEFAULT_SPACE_FILTERS, type: "base" }, NOW).map(
+      (i) => i.title,
+    ),
+  ).toEqual(["Reading Archive", "Roadmap"]);
+
+  expect(
+    filterAndSortSpaceItems(
+      combined,
+      { ...DEFAULT_SPACE_FILTERS, query: "reading_history" },
+      NOW,
+    ).map((i) => i.title),
+  ).toEqual(["Reading Archive"]);
+
+  expect(
+    filterAndSortSpaceItems(
+      combined,
+      { ...DEFAULT_SPACE_FILTERS, query: "internal_tombstones" },
+      NOW,
+    ),
+  ).toEqual([]);
 });

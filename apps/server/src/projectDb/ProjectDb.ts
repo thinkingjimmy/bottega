@@ -14,23 +14,33 @@ import {
   ProjectDbError,
   SpaceFolderError,
   baseTableRoute,
+  type ProjectDbApplyRetentionInput,
+  type ProjectDbApplyRetentionResult,
   type ProjectDbChanged,
   type ProjectDbCreateBlankTableInput,
   type ProjectDbCreateBlankTableResult,
   type ProjectDbExecInput,
   type ProjectDbExecResult,
+  type ProjectDbGetMetadataInput,
+  type ProjectDbMetadataResult,
   type ProjectDbMigrateInput,
   type ProjectDbMigrateResult,
+  type ProjectDbPreviewRetentionInput,
+  type ProjectDbPreviewRetentionResult,
   type ProjectDbQueryInput,
   type ProjectDbQueryResult,
   type ProjectDbRenameTableInput,
   type ProjectDbRenameTableResult,
   type ProjectDbRestoreTableInput,
   type ProjectDbRestoreTableResult,
+  type ProjectDbSetTableVisibilityInput,
   type ProjectDbSubscribeInput,
   type ProjectDbTableInfo,
+  type ProjectDbTableVisibilityResult,
   type ProjectDbTablesInput,
   type ProjectDbTablesResult,
+  type ProjectDbTransactionInput,
+  type ProjectDbTransactionResult,
   type ProjectDbTrashTableInput,
   type ProjectDbTrashTableResult,
   type ProjectDbUpdateAttachmentsInput,
@@ -103,6 +113,21 @@ export class ProjectDb extends Context.Service<
     readonly exec: (
       input: ProjectDbExecInput,
     ) => Effect.Effect<ProjectDbExecResult, ProjectDbError>;
+    readonly transaction: (
+      input: ProjectDbTransactionInput,
+    ) => Effect.Effect<ProjectDbTransactionResult, ProjectDbError>;
+    readonly setTableVisibility: (
+      input: ProjectDbSetTableVisibilityInput,
+    ) => Effect.Effect<ProjectDbTableVisibilityResult, ProjectDbError>;
+    readonly getMetadata: (
+      input: ProjectDbGetMetadataInput,
+    ) => Effect.Effect<ProjectDbMetadataResult, ProjectDbError>;
+    readonly previewRetentionPolicy: (
+      input: ProjectDbPreviewRetentionInput,
+    ) => Effect.Effect<ProjectDbPreviewRetentionResult, ProjectDbError>;
+    readonly applyRetentionPolicy: (
+      input: ProjectDbApplyRetentionInput,
+    ) => Effect.Effect<ProjectDbApplyRetentionResult, ProjectDbError>;
     readonly updateRow: (
       input: ProjectDbUpdateRowInput,
     ) => Effect.Effect<ProjectDbUpdateRowResult, ProjectDbError>;
@@ -369,6 +394,112 @@ export const make = Effect.fn("ProjectDb.make")(function* (
     });
   });
 
+  const transaction = Effect.fn("ProjectDb.transaction")(function* (
+    input: ProjectDbTransactionInput,
+  ) {
+    return yield* guardWrite(
+      input.projectId,
+      Effect.gen(function* () {
+        for (const step of input.steps) {
+          yield* checkSize(step.sql, step.params);
+        }
+        return yield* withProject(input.projectId, (connection, root) =>
+          Effect.gen(function* () {
+            const { projectId, source, steps } = input;
+            const { tables, ...result } = yield* Effect.tryPromise({
+              try: () => connection.call("transaction", { steps }, limits.exec),
+              catch: dbError,
+            });
+            if (tables.length > 0) {
+              yield* notifyTableWrite(projectId, root, tables, source);
+            }
+            return result;
+          }),
+        );
+      }),
+    );
+  });
+
+  const setTableVisibility = Effect.fn("ProjectDb.setTableVisibility")(function* (
+    input: ProjectDbSetTableVisibilityInput,
+  ) {
+    return yield* guardWrite(
+      input.projectId,
+      withProject(input.projectId, (connection, root) =>
+        Effect.gen(function* () {
+          const result = yield* Effect.tryPromise({
+            try: () =>
+              connection.call(
+                "setTableVisibility",
+                { table: input.table, hidden: input.hidden },
+                limits.exec,
+              ),
+            catch: dbError,
+          });
+          yield* refreshIndex(root, connection, [result.table]);
+          yield* changes.publish({
+            projectId: input.projectId,
+            tables: [result.table],
+            schemaChanged: true,
+            source: "app",
+          });
+          return result;
+        }),
+      ),
+    );
+  });
+
+  const getMetadata = Effect.fn("ProjectDb.getMetadata")(
+    ({ projectId }: ProjectDbGetMetadataInput) =>
+      withProject(projectId, (connection) =>
+        Effect.tryPromise({
+          try: () => connection.call("getMetadata", null, limits.tables),
+          catch: dbError,
+        }),
+      ),
+  );
+
+  const previewRetentionPolicy = Effect.fn("ProjectDb.previewRetentionPolicy")(
+    ({ projectId, policy }: ProjectDbPreviewRetentionInput) =>
+      withProject(projectId, (connection) =>
+        Effect.tryPromise({
+          try: () => connection.call("previewRetentionPolicy", { policy }, limits.query),
+          catch: dbError,
+        }),
+      ),
+  );
+
+  const applyRetentionPolicy = Effect.fn("ProjectDb.applyRetentionPolicy")(function* (
+    input: ProjectDbApplyRetentionInput,
+  ) {
+    return yield* guardWrite(
+      input.projectId,
+      withProject(input.projectId, (connection, root) =>
+        Effect.gen(function* () {
+          const { tables, ...result } = yield* Effect.tryPromise({
+            try: () =>
+              connection.call(
+                "applyRetentionPolicy",
+                {
+                  options: {
+                    expectedDataVersion: input.expectedDataVersion,
+                    expectedDayKey: input.expectedDayKey,
+                    policy: input.policy,
+                  },
+                },
+                limits.migrate,
+              ),
+            catch: dbError,
+          });
+          if (result.status === "applied" && tables.length > 0) {
+            yield* notifyTableWrite(input.projectId, root, tables, input.source);
+          }
+          return result;
+        }),
+      ),
+    );
+  });
+
   const exec = Effect.fn("ProjectDb.exec")(function* (input: ProjectDbExecInput) {
     return yield* guardWrite(
       input.projectId,
@@ -631,6 +762,11 @@ export const make = Effect.fn("ProjectDb.make")(function* (
       ),
     ),
     exec,
+    transaction,
+    setTableVisibility,
+    getMetadata,
+    previewRetentionPolicy,
+    applyRetentionPolicy,
     updateRow,
     updateAttachments,
     verifyAttachmentTarget: Effect.fn("ProjectDb.verifyAttachmentTarget")(function* ({

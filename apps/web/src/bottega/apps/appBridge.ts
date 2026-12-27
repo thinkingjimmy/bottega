@@ -20,6 +20,7 @@ export type {
   AppAccess,
   AppBrowserBridgeController,
   AppBrowserBridgePushHandle,
+  AppDbTarget,
   AppOpenProjectFileStatus,
   AppProjectFileOpenRequest,
   AppSurface,

@@ -36,6 +36,7 @@ import {
   type AppAccess,
   type AppBrowserBridgeController,
   type AppBrowserBridgePushHandle,
+  type AppDbTarget,
   type AppOpenProjectFileStatus,
   type AppProjectFileOpenRequest,
   type AppSurface,
@@ -77,13 +78,14 @@ type FrameProps = {
   onStatusChange?: ((status: AppFrameStatus) => void) | undefined;
   browserBridge?: AppBrowserBridgeController | undefined;
   browserBridgeHandleRef?: RefObject<AppBrowserBridgePushHandle | null> | undefined;
+  dbTarget?: AppDbTarget | undefined;
   renewAccess: (assetMount?: string) => Promise<AppDetail | undefined>;
   reloadKey: string;
 };
 
 export function AppFrame(props: FrameProps) {
   const httpBaseUrl = useEnvironmentHttpBaseUrl(props.environmentId);
-  const { app, environmentId, surface } = props;
+  const { app, environmentId, surface, dbTarget } = props;
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col" data-app-surface={surface}>
       {httpBaseUrl ? (
@@ -94,6 +96,9 @@ export function AppFrame(props: FrameProps) {
             app.appId,
             app.snapshotId,
             httpBaseUrl,
+            dbTarget?.kind === "appData"
+              ? ["appData", dbTarget.environmentId, dbTarget.dataId]
+              : ["project", dbTarget?.projectId ?? app.projectId],
           ])}
           {...props}
           httpBaseUrl={httpBaseUrl}
@@ -142,13 +147,19 @@ function AppDocument({
   onStatusChange,
   browserBridge,
   browserBridgeHandleRef,
+  dbTarget,
   renewAccess,
   reloadKey,
 }: FrameProps & { httpBaseUrl: string }) {
   const registry = useContext(RegistryContext);
   const locale = useLocale();
-  const canWriteRows = useAtomValue(bridgeRpc.exec.permissionAtom(environmentId));
-  const canMigrate = useAtomValue(bridgeRpc.migrate.permissionAtom(environmentId));
+  const dbEnvironmentId = dbTarget?.kind === "appData" ? dbTarget.environmentId : environmentId;
+  const canWriteProjectRows = useAtomValue(bridgeRpc.exec.permissionAtom(environmentId));
+  const canMigrateProject = useAtomValue(bridgeRpc.migrate.permissionAtom(environmentId));
+  const canWriteAppDataRows = useAtomValue(bridgeRpc.appDataExec.permissionAtom(dbEnvironmentId));
+  const canMigrateAppData = useAtomValue(bridgeRpc.appDataMigrate.permissionAtom(dbEnvironmentId));
+  const canWriteRows = dbTarget?.kind === "appData" ? canWriteAppDataRows : canWriteProjectRows;
+  const canMigrate = dbTarget?.kind === "appData" ? canMigrateAppData : canMigrateProject;
   const canUpload = useAtomValue(bridgeRpc.put.permissionAtom(environmentId));
   const canReadProjectFiles = useAtomValue(
     bridgeRpc.resolveProjectFile.permissionAtom(environmentId),
@@ -158,7 +169,10 @@ function AppDocument({
   );
   const canOpenProjectFile = Boolean(onOpenProjectFile && canReadProjectFiles);
   const writeLockedByMove = useIsProjectWriteLockedByMove(environmentId, app.projectId);
-  const canWrite = canWriteRows && canMigrate && canUpload && !writeLockedByMove;
+  const canWrite =
+    dbTarget?.kind === "appData"
+      ? canWriteRows && canMigrate
+      : canWriteRows && canMigrate && canUpload && !writeLockedByMove;
   const { resolvedTheme: theme } = useTheme();
   const frameRef = useRef<HTMLIFrameElement>(null);
   const bridge = useRef<ReturnType<typeof attachAppBridge> | undefined>(undefined);
@@ -318,6 +332,7 @@ function AppDocument({
         canOpenProjectFile,
         canSearchProjectFiles,
         prefetchBaseCatalog: app.appId === BOTTEGA_BASE_APP_ID,
+        ...(dbTarget ? { dbTarget } : {}),
         ...(browserBridge
           ? {
               browser: {

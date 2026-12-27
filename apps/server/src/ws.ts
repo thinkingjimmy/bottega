@@ -345,6 +345,12 @@ import { ProjectDb } from "./projectDb/ProjectDb.ts";
 import * as PromptStash from "./bottega/PromptStash.ts";
 // bottega: Space folder hierarchy and default Design System state shared across RPC and MCP.
 import { SpaceFolderService } from "./bottega/spaceFolders/SpaceFolderService.ts";
+// bottega: Isolated projectless App dataset containers and Stage 2 DB primitives.
+import { AppDataService } from "./bottega/appData/AppDataService.ts";
+import {
+  APP_DATA_WS_RPC_TAGS,
+  makeAppDataWsHandlers,
+} from "./bottega/appData/AppDataWsHandlers.ts";
 // bottega: App RPC handlers share one host registry.
 import { AppRegistry } from "./apps/AppRegistry.ts";
 import { AppAi } from "./apps/ai/AppAi.ts";
@@ -1358,6 +1364,9 @@ const TERMINAL_WS_RPC_TAGS = [
 ] as const;
 export const TerminalWsRpcGroup = pickServerWsRpcGroup(TERMINAL_WS_RPC_TAGS);
 
+// bottega: Keep Stage 2 ProjectDb primitives and isolated appData RPCs in their own handler group.
+const AppDataWsRpcGroup = pickServerWsRpcGroup(APP_DATA_WS_RPC_TAGS);
+
 const EXTRACTED_WS_RPC_TAGS = new Set<string>([
   ...SERVER_CONFIG_WS_RPC_TAGS,
   ...SERVER_LIFECYCLE_TELEMETRY_WS_RPC_TAGS,
@@ -1366,6 +1375,7 @@ const EXTRACTED_WS_RPC_TAGS = new Set<string>([
   ...ORCHESTRATION_DISPATCH_WS_RPC_TAGS,
   ...VCS_STATUS_AND_WORKSPACE_WS_RPC_TAGS,
   ...TERMINAL_WS_RPC_TAGS,
+  ...APP_DATA_WS_RPC_TAGS,
 ]);
 type ExtractedWsRpcTag =
   | (typeof SERVER_CONFIG_WS_RPC_TAGS)[number]
@@ -1374,7 +1384,8 @@ type ExtractedWsRpcTag =
   | (typeof ORCHESTRATION_READ_WS_RPC_TAGS)[number]
   | (typeof ORCHESTRATION_DISPATCH_WS_RPC_TAGS)[number]
   | (typeof VCS_STATUS_AND_WORKSPACE_WS_RPC_TAGS)[number]
-  | (typeof TERMINAL_WS_RPC_TAGS)[number];
+  | (typeof TERMINAL_WS_RPC_TAGS)[number]
+  | (typeof APP_DATA_WS_RPC_TAGS)[number];
 type RemainingWsRpc = Exclude<ServerWsRpc, { readonly _tag: ExtractedWsRpcTag }>;
 
 // RpcGroup.toLayer derives each handler's requirements by scanning every RPC in
@@ -3304,6 +3315,15 @@ export const layerTerminalWsRpc = TerminalWsRpcGroup.toLayer(
   }),
 );
 
+// bottega: Dedicated handler layer for Stage 2 ProjectDb primitives and isolated appData RPCs.
+const layerAppDataWsRpc = (appData: AppDataService["Service"] | undefined) =>
+  AppDataWsRpcGroup.toLayer(
+    Effect.gen(function* () {
+      const projectDb = yield* ProjectDb;
+      return AppDataWsRpcGroup.of(makeAppDataWsHandlers({ projectDb, appData }));
+    }),
+  );
+
 const layerWsRpc = (
   currentSession: EnvironmentAuth.AuthenticatedSession,
   serverBrowser: ServerBrowser.ServerBrowser["Service"],
@@ -3318,6 +3338,8 @@ const layerWsRpc = (
   projectMoveReceiver?: ProjectMoveReceiver["Service"],
   // bottega: Optional In-Place Action Cards service shared across all WebSocket sessions.
   actionService?: ActionService["Service"],
+  // bottega: Optional isolated AppDataService shared across all WebSocket sessions.
+  appData?: AppDataService["Service"],
 ) =>
   Layer.mergeAll(
     layerServerConfigWsRpc({
@@ -3333,6 +3355,8 @@ const layerWsRpc = (
     }),
     layerVcsStatusAndWorkspaceWsRpc,
     layerTerminalWsRpc,
+    // bottega: Mount Stage 2 ProjectDb & isolated appData RPC handlers in their own group.
+    layerAppDataWsRpc(appData),
     Layer.effectContext(
       Effect.gen(function* () {
         const currentSessionId = currentSession.sessionId;
@@ -5289,6 +5313,8 @@ export const layer = Layer.unwrap(
     );
     // bottega: Share ActionService across sockets without requiring it in minimal ws tests.
     const actionService = Option.getOrUndefined(yield* Effect.serviceOption(ActionService));
+    // bottega: Share AppDataService across sockets without requiring it in minimal ws tests.
+    const appData = Option.getOrUndefined(yield* Effect.serviceOption(AppDataService));
     const peerLinks = yield* PeerLinks.PeerLinks;
     const peerLinkRequests = yield* PeerLinkRequests.PeerLinkRequests;
     const peerThreadRelay = yield* PeerThreadRelay.PeerThreadRelay;
@@ -5313,6 +5339,7 @@ export const layer = Layer.unwrap(
                   projectMoveCoordinator,
                   projectMoveReceiver,
                   actionService,
+                  appData,
                 ),
               ),
             ).pipe(

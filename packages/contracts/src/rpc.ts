@@ -597,14 +597,36 @@ export const WS_METHODS = {
   // bottega: The project database is available through the same authenticated transport.
   projectDbQuery: "projectDb.query",
   projectDbExec: "projectDb.exec",
+  projectDbTransaction: "projectDb.transaction",
   projectDbUpdateRow: "projectDb.updateRow",
   projectDbMigrate: "projectDb.migrate",
   projectDbTables: "projectDb.tables",
+  projectDbSetTableVisibility: "projectDb.setTableVisibility",
+  projectDbGetMetadata: "projectDb.getMetadata",
+  projectDbPreviewRetentionPolicy: "projectDb.previewRetentionPolicy",
+  projectDbApplyRetentionPolicy: "projectDb.applyRetentionPolicy",
   projectDbCreateBlankTable: "projectDb.createBlankTable",
   projectDbRenameTable: "projectDb.renameTable",
   projectDbTrashTable: "projectDb.trashTable",
   projectDbRestoreTable: "projectDb.restoreTable",
   projectDbSubscribe: "projectDb.subscribe",
+  // bottega: Isolated App dataset containers (appData) independent of user projects.
+  appDataList: "appData.list",
+  appDataCreate: "appData.create",
+  appDataGet: "appData.get",
+  appDataDelete: "appData.delete",
+  appDataQuery: "appData.query",
+  appDataExec: "appData.exec",
+  appDataTransaction: "appData.transaction",
+  appDataUpdateRow: "appData.updateRow",
+  appDataMigrate: "appData.migrate",
+  appDataTables: "appData.tables",
+  appDataSetTableVisibility: "appData.setTableVisibility",
+  appDataGetMetadata: "appData.getMetadata",
+  appDataPreviewRetentionPolicy: "appData.previewRetentionPolicy",
+  appDataApplyRetentionPolicy: "appData.applyRetentionPolicy",
+  appDataSubscribe: "appData.subscribe",
+  appDataSubscribeLibrary: "appData.subscribeLibrary",
   // bottega: Open Artifact library operations shared by Space, sidebar, and MCP.
   openArtifactsList: "openArtifacts.list",
   openArtifactsProjectDesign: "openArtifacts.projectDesign",
@@ -2175,6 +2197,32 @@ const WsProjectDbExecRpc = Rpc.make(WS_METHODS.projectDbExec, {
   success: ProjectDbExecResult,
   error: projectDbRpcError,
 });
+// bottega: Expose generic conditional atomic transactions, visibility metadata, and atomic retention RPCs.
+const WsProjectDbTransactionRpc = Rpc.make(WS_METHODS.projectDbTransaction, {
+  payload: Apps.ProjectDbTransactionInput,
+  success: Apps.ProjectDbTransactionResult,
+  error: projectDbRpcError,
+});
+const WsProjectDbSetTableVisibilityRpc = Rpc.make(WS_METHODS.projectDbSetTableVisibility, {
+  payload: Apps.ProjectDbSetTableVisibilityInput,
+  success: Apps.ProjectDbTableVisibilityResult,
+  error: projectDbRpcError,
+});
+const WsProjectDbGetMetadataRpc = Rpc.make(WS_METHODS.projectDbGetMetadata, {
+  payload: Apps.ProjectDbGetMetadataInput,
+  success: Apps.ProjectDbMetadataResult,
+  error: projectDbRpcError,
+});
+const WsProjectDbPreviewRetentionPolicyRpc = Rpc.make(WS_METHODS.projectDbPreviewRetentionPolicy, {
+  payload: Apps.ProjectDbPreviewRetentionInput,
+  success: Apps.ProjectDbPreviewRetentionResult,
+  error: projectDbRpcError,
+});
+const WsProjectDbApplyRetentionPolicyRpc = Rpc.make(WS_METHODS.projectDbApplyRetentionPolicy, {
+  payload: Apps.ProjectDbApplyRetentionInput,
+  success: Apps.ProjectDbApplyRetentionResult,
+  error: projectDbRpcError,
+});
 // bottega: Expose server-constructed guarded single-row updates over the project DB RPC transport.
 const WsProjectDbUpdateRowRpc = Rpc.make(WS_METHODS.projectDbUpdateRow, {
   payload: ProjectDbUpdateRowInput,
@@ -2214,6 +2262,89 @@ const WsProjectDbRestoreTableRpc = Rpc.make(WS_METHODS.projectDbRestoreTable, {
 const WsProjectDbSubscribeRpc = Rpc.make(WS_METHODS.projectDbSubscribe, {
   payload: ProjectDbSubscribeInput,
   success: ProjectDbChanged,
+  error: projectDbRpcError,
+  stream: true,
+});
+// bottega: Isolated App dataset container RPCs (no synthetic projectId).
+const WsAppDataListRpc = Rpc.make(WS_METHODS.appDataList, {
+  payload: Apps.AppDataListInput,
+  success: Apps.AppDataListResult,
+  error: projectDbRpcError,
+});
+const WsAppDataCreateRpc = Rpc.make(WS_METHODS.appDataCreate, {
+  payload: Apps.AppDataCreateInput,
+  success: Apps.AppDataSummary,
+  error: projectDbRpcError,
+});
+const WsAppDataGetRpc = Rpc.make(WS_METHODS.appDataGet, {
+  payload: Apps.AppDataGetInput,
+  success: Apps.AppDataSummary,
+  error: projectDbRpcError,
+});
+const WsAppDataDeleteRpc = Rpc.make(WS_METHODS.appDataDelete, {
+  payload: Apps.AppDataDeleteInput,
+  success: Apps.AppDataDeleteResult,
+  error: projectDbRpcError,
+});
+const WsAppDataQueryRpc = Rpc.make(WS_METHODS.appDataQuery, {
+  payload: Apps.AppDataQueryInput,
+  success: ProjectDbQueryResult,
+  error: projectDbRpcError,
+});
+const WsAppDataExecRpc = Rpc.make(WS_METHODS.appDataExec, {
+  payload: Apps.AppDataExecInput,
+  success: ProjectDbExecResult,
+  error: projectDbRpcError,
+});
+const WsAppDataTransactionRpc = Rpc.make(WS_METHODS.appDataTransaction, {
+  payload: Apps.AppDataTransactionInput,
+  success: Apps.ProjectDbTransactionResult,
+  error: projectDbRpcError,
+});
+const WsAppDataUpdateRowRpc = Rpc.make(WS_METHODS.appDataUpdateRow, {
+  payload: Apps.AppDataUpdateRowInput,
+  success: ProjectDbUpdateRowResult,
+  error: projectDbRpcError,
+});
+const WsAppDataMigrateRpc = Rpc.make(WS_METHODS.appDataMigrate, {
+  payload: Apps.AppDataMigrateInput,
+  success: ProjectDbMigrateResult,
+  error: projectDbRpcError,
+});
+const WsAppDataTablesRpc = Rpc.make(WS_METHODS.appDataTables, {
+  payload: Apps.AppDataTablesInput,
+  success: ProjectDbTablesResult,
+  error: projectDbRpcError,
+});
+const WsAppDataSetTableVisibilityRpc = Rpc.make(WS_METHODS.appDataSetTableVisibility, {
+  payload: Apps.AppDataSetTableVisibilityInput,
+  success: Apps.ProjectDbTableVisibilityResult,
+  error: projectDbRpcError,
+});
+const WsAppDataGetMetadataRpc = Rpc.make(WS_METHODS.appDataGetMetadata, {
+  payload: Apps.AppDataGetMetadataInput,
+  success: Apps.ProjectDbMetadataResult,
+  error: projectDbRpcError,
+});
+const WsAppDataPreviewRetentionPolicyRpc = Rpc.make(WS_METHODS.appDataPreviewRetentionPolicy, {
+  payload: Apps.AppDataPreviewRetentionInput,
+  success: Apps.ProjectDbPreviewRetentionResult,
+  error: projectDbRpcError,
+});
+const WsAppDataApplyRetentionPolicyRpc = Rpc.make(WS_METHODS.appDataApplyRetentionPolicy, {
+  payload: Apps.AppDataApplyRetentionInput,
+  success: Apps.ProjectDbApplyRetentionResult,
+  error: projectDbRpcError,
+});
+const WsAppDataSubscribeRpc = Rpc.make(WS_METHODS.appDataSubscribe, {
+  payload: Apps.AppDataSubscribeInput,
+  success: Apps.AppDataChanged,
+  error: projectDbRpcError,
+  stream: true,
+});
+const WsAppDataSubscribeLibraryRpc = Rpc.make(WS_METHODS.appDataSubscribeLibrary, {
+  payload: Schema.Struct({}),
+  success: Apps.AppDataLibraryChanged,
   error: projectDbRpcError,
   stream: true,
 });
@@ -3554,14 +3685,36 @@ export const WsRpcGroup = RpcGroup.make(
   // bottega: Register the project database methods and change stream.
   WsProjectDbQueryRpc,
   WsProjectDbExecRpc,
+  WsProjectDbTransactionRpc,
   WsProjectDbUpdateRowRpc,
   WsProjectDbMigrateRpc,
   WsProjectDbTablesRpc,
+  WsProjectDbSetTableVisibilityRpc,
+  WsProjectDbGetMetadataRpc,
+  WsProjectDbPreviewRetentionPolicyRpc,
+  WsProjectDbApplyRetentionPolicyRpc,
   WsProjectDbCreateBlankTableRpc,
   WsProjectDbRenameTableRpc,
   WsProjectDbTrashTableRpc,
   WsProjectDbRestoreTableRpc,
   WsProjectDbSubscribeRpc,
+  // bottega: Register isolated App dataset container methods and streams.
+  WsAppDataListRpc,
+  WsAppDataCreateRpc,
+  WsAppDataGetRpc,
+  WsAppDataDeleteRpc,
+  WsAppDataQueryRpc,
+  WsAppDataExecRpc,
+  WsAppDataTransactionRpc,
+  WsAppDataUpdateRowRpc,
+  WsAppDataMigrateRpc,
+  WsAppDataTablesRpc,
+  WsAppDataSetTableVisibilityRpc,
+  WsAppDataGetMetadataRpc,
+  WsAppDataPreviewRetentionPolicyRpc,
+  WsAppDataApplyRetentionPolicyRpc,
+  WsAppDataSubscribeRpc,
+  WsAppDataSubscribeLibraryRpc,
   // bottega: Register the Open Artifact library methods and change stream.
   WsOpenArtifactsListRpc,
   WsOpenArtifactsProjectDesignRpc,

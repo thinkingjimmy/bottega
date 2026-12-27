@@ -691,3 +691,112 @@ it("exposes browser capabilities, observation subscriptions, state updates, and 
   expect(host.calls.map(({ method }) => method)).toContain("browser.closeDetail");
   expect(host.calls.map(({ method }) => method)).toContain("browser.close");
 });
+
+it("round-trips transaction, table visibility, metadata, and retention policy db primitives", async () => {
+  const txResult = {
+    committed: true,
+    stoppedAtStep: null,
+    results: [{ changes: 1, lastInsertRowid: 7 }],
+    dataVersion: 4,
+  };
+  const metadataResult = {
+    dataVersion: 4,
+    timeZone: "Asia/Shanghai",
+    sizeBytes: 16384,
+    quotaBytes: 268435456,
+    retentionPolicy: null,
+  };
+  const previewResult = {
+    dataVersion: 4,
+    dayKey: "2026-12-27",
+    timeZone: "Asia/Shanghai",
+    cutoffUtc: "2026-11-28T16:00:00.000Z",
+    rowsToDelete: 3,
+    eventRowsToDelete: 5,
+    remainingRows: 12,
+    effectiveKeepDays: 30,
+    effectiveMaxRows: 1000,
+  };
+  const applyResult = {
+    status: "applied",
+    dataVersion: 5,
+    dayKey: "2026-12-27",
+    deletedRows: 3,
+    deletedEventRows: 5,
+    policy: {
+      table: "items",
+      timestampColumn: "seen_at",
+      keepDays: 30,
+      maxRows: 1000,
+    },
+  };
+  using host = setup({
+    results: {
+      "db.transaction": () => txResult,
+      "db.setTableVisibility": () => ({ table: "helper", hidden: true, dataVersion: 4 }),
+      "db.getMetadata": () => metadataResult,
+      "db.previewRetentionPolicy": () => previewResult,
+      "db.applyRetentionPolicy": () => applyResult,
+    },
+  });
+  const { sdk } = host;
+  await sdk.init();
+  expect(
+    await sdk.db.transaction(
+      [
+        {
+          sql: "INSERT INTO items(title) VALUES (?)",
+          params: ["hello"],
+          onZeroChanges: "stop",
+        },
+      ],
+      { readOnly: false },
+    ),
+  ).toEqual(txResult);
+  expect(await sdk.db.setTableVisibility("helper", true)).toEqual({
+    table: "helper",
+    hidden: true,
+    dataVersion: 4,
+  });
+  expect(await sdk.db.getMetadata()).toEqual(metadataResult);
+  const policy = {
+    table: "items",
+    timestampColumn: "seen_at",
+    keepDays: 30,
+    maxRows: 1000,
+  };
+  expect(await sdk.db.previewRetentionPolicy(policy)).toEqual(previewResult);
+  expect(
+    await sdk.db.applyRetentionPolicy({
+      policy,
+      expectedDataVersion: 4,
+      expectedDayKey: "2026-12-27",
+    }),
+  ).toEqual(applyResult);
+  expect(host.calls.map(({ method, params }) => [method, params])).toEqual([
+    [
+      "db.transaction",
+      {
+        steps: [
+          {
+            sql: "INSERT INTO items(title) VALUES (?)",
+            params: ["hello"],
+            onZeroChanges: "stop",
+          },
+        ],
+        readOnly: false,
+      },
+    ],
+    ["db.setTableVisibility", { table: "helper", hidden: true }],
+    ["db.getMetadata", {}],
+    ["db.previewRetentionPolicy", { policy }],
+    [
+      "db.applyRetentionPolicy",
+      {
+        policy,
+        expectedDataVersion: 4,
+        expectedDayKey: "2026-12-27",
+      },
+    ],
+  ]);
+});

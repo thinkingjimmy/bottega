@@ -186,6 +186,8 @@ import * as UiReviewAssets from "./bottega/uiReview/UiReviewAssets.ts";
 import * as UiReviewService from "./bottega/uiReview/UiReviewService.ts";
 // bottega: Space folders and default Design System shared by WS, OpenArtifact, and MCP.
 import * as SpaceFolderService from "./bottega/spaceFolders/SpaceFolderService.ts";
+// bottega: Isolated projectless App dataset containers and retention runner.
+import * as AppDataService from "./bottega/appData/AppDataService.ts";
 // bottega: Generated image thread copies and recoverable pending Base attachment writebacks.
 import * as ThreadGeneratedMedia from "./bottega/threadGeneratedMedia.ts";
 import * as NativeAppIconResolver from "./assets/NativeAppIconResolver.ts";
@@ -935,9 +937,14 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   Layer.provideMerge(SecretCheck.layer),
   Layer.provideMerge(SecretResolver.layer),
   // Above the settings it writes when a theme is applied.
-  // bottega: Share SpaceFolderService across orchestration prompt projection, OpenArtifact, WS, and MCP.
+  // bottega: Share SpaceFolderService and AppDataService across orchestration prompt projection, OpenArtifact, WS, Space, and MCP.
   Layer.provideMerge(
-    Layer.mergeAll(EnvironmentTheme.layer, HomeWidgets.layer, SpaceFolderService.layer),
+    Layer.mergeAll(
+      EnvironmentTheme.layer,
+      HomeWidgets.layer,
+      SpaceFolderService.layer,
+      AppDataService.layer,
+    ),
   ),
   Layer.provideMerge(layerServerSettings),
   Layer.provideMerge(layerSourceControlProviderRegistry),

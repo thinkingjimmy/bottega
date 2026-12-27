@@ -264,6 +264,7 @@
     ]
   ],
   "022f8d73f7a832a2": "Änderungen am Tastenkürzel",
+  "0234eda3fde22594": ["Anzeige ", ["start"], "–", ["end"]],
   "0237efa9069e2814": "Das Modell konnte nicht heruntergeladen werden. Prüfe die Verbindung dieser Umgebung und versuche es erneut.",
   "02487b8d4d02b516": [
     "",
@@ -669,6 +670,7 @@
   "067782c1b7be5387": "Bereitet unter Windows und Linux den Worktree eines neuen Threads vor, während du tippst. Wenn du nicht sendest, wird er nach fünf Minuten gelöscht. Auf einem Mac werden neue Worktrees aus einem zwischengespeicherten Checkout geklont, der beim Deaktivieren gelöscht wird.",
   "06789aa1367c6de6": "Starte Bottega dort und verbinde dich neu, um ohne Kopplungscode zu verknüpfen.",
   "067beea7d8f6e2c9": "Alle Umgebungen anzeigen",
+  "068211258e6082e4": "Zeilen filtern",
   "06833c1a3d034eac": "Quell-Thread",
   "06842f3593d875e8": "telemetrie analyse daten tracking rechtliches",
   "06862a1f626f2db3": "Die Dateien konnten nicht an die Seite gesendet werden",
@@ -677,6 +679,8 @@
   "069368988913f8e8": ["„", ["name"], "“ nach „", ["destination"], "“ verschoben"],
   "0694e0e11af3b700": "Tastenkürzel speichern",
   "06982c843603cbbf": "Elementrahmen einblenden",
+  "069a6c1223b558ad": "App-Daten",
+  "069e65369eefd8e3": "Datensatz löschen",
   "06a6837ef2355d03": "Gespeicherte Umgebungen auf diesem Gerät werden geprüft.",
   "06a8cac168bb5f7d": [
     "Keine aktiven Threads auf ",
@@ -936,6 +940,7 @@
   "08ef681bba89e0dc": "Fernsteuerung deaktiviert",
   "08f051faff6541de": "Protokollpfad kopieren",
   "08f39c0fb3e4e22b": "Kontext fast voll",
+  "08f4e8d0f2cfb792": ["Datensatz „", ["name"], "“ gelöscht."],
   "08f7eac977f783a0": "Schreib deinem zukünftigen Ich",
   "08f979c38ed4282d": ["Verwendet ", ["model"]],
   "08fe3f80641d31db": "Ausgecheckt",
@@ -1506,6 +1511,7 @@
       }
     ]
   ],
+  "0d98d87ed7555fc0": "Richtlinie anwenden",
   "0d9ec0d04adbe50c": "Delegierte Aufgabe abbrechen",
   "0dada1421f88967c": "Donnerstag",
   "0db1066608584fd1": "Open Bottega on that computer to allow connecting to it.",
@@ -2012,6 +2018,7 @@
   ],
   "13af20be1cca2a7e": "Agenten können Geräte nutzen",
   "13b3dd55930d0427": "Hinzufügen",
+  "13b77245f39553f8": "Maximale Zeilen",
   "13c5ed28dedd64dc": "Dieses Profil ist nicht mehr verfügbar. Wähle, wohin diese Cookies importiert werden sollen.",
   "13d078f8b571281a": "Jetzt löschen",
   "13d102953829974d": "Datei konnte nicht kopiert werden",
@@ -2297,6 +2304,7 @@
   "15d6b137becbec62": "Nicht verfügbar",
   "15dd6ee655517763": "Wiedergabe konnte nicht fortgesetzt werden.",
   "15e0b8a4624989e6": "Gib den Namen einer installierten Schrift ein.",
+  "15eb25ad4fdcbb52": "Zeile löschen",
   "15eb78d09462585e": "Ein Rundgang durch den Diff und was du genau lesen solltest.",
   "15ee2183bb2ad0dc": "Andere Computer in deinem Konto",
   "15ee8bc75c1646fe": "Wähle zuerst einen Pull Request",
@@ -2309,6 +2317,7 @@
   "1607e460dcf336d2": "Diese Schreibweise ist bereits gespeichert.",
   "16145d56041713d5": "Radierer",
   "162c2231ff3c1679": "Dateien im Arbeitsbereich werden durchsucht...",
+  "163aa3184d15d881": "Tage aufbewahren",
   "163de303cac06994": "Wähle in der Seitenleiste „Zur Gruppe hinzufügen…“ oder „In Gruppe verschieben…“ (ggf. unter „Organisieren“). Forks und vom Agenten gestartete Threads kommen automatisch dazu. Subagenten bleiben getrennt.",
   "1643933e3ad3ea2c": "Neue Commits laden",
   "1645081e09be5377": ["„", ["project"], "“ wurde bereits verschoben"],
@@ -2462,6 +2471,7 @@
   "1730e3c7a7836c63": "Die Prüfung, ob dieser Computer die Fernsteuerung aktiviert, hat zu lange gedauert.",
   "1731ac538131a5ed": "Benutzerdefiniertes Verzeichnis",
   "173661b658bcef5b": ["Bei ", ["agent"], " anmelden"],
+  "17381ab7d08f7168": "Aufbewahrung",
   "173850a5699262fc": "Vorschau: Zoom zurücksetzen",
   "1739c231b22644c5": "Diese Datei ist kein UTF-8-Text. Öffne sie in einer anderen App, um ihren Inhalt anzuzeigen.",
   "173bb3a942561a0e": "Neue Sitzung",
@@ -2881,6 +2891,7 @@
   "1b8cfc667adcf52e": "Threads bei deiner letzten Nachricht öffnen auf Standard zurücksetzen",
   "1b8e5125412bfefb": "Mit Gast teilen",
   "1b8f492d69c748bf": "Konnte nicht im Dateibetrachter geöffnet werden",
+  "1b951b798a5fdd6a": "Zeilen werden geladen…",
   "1b97c33e42a717f1": "Die Umgebung des Entwurfs ist für die Transkriptbereinigung nicht verfügbar.",
   "1ba73c78066f8f9d": "Sonstiges",
   "1ba7d4cf40e2ac6f": "Pausiert (Host offline)",
@@ -3918,6 +3929,7 @@
   "25acf871e04fd9e1": ["Wird nach ", ["machine"], " verschoben, sobald diese Runde endet"],
   "25bfc71fd9b92d9e": "Ein Prompt im Hintergrund konnte nicht gesendet werden",
   "25c5ce0cd564a6eb": [["option"], " an"],
+  "25cab7a4901fe3e9": "Die Daten wurden während der Vorschau geändert. Prüfen Sie die aktualisierten Zahlen vor dem Anwenden.",
   "25d20be14de81560": [
     "Die Kästchen unten zeigen den zuletzt gelesenen Stand und sind leer, wenn noch nichts gelesen wurde. ",
     {
@@ -4107,6 +4119,7 @@
     ["repository"],
     " dein eigenes Login und dessen niedrigeres Rate-Limit."
   ],
+  "270a4a467b3ca6a6": "Es werden keine vorhandenen Zeilen gelöscht.",
   "270be477cbcde641": "Dieser Computer",
   "270f946b0b1a240b": "Hinweisdetails anzeigen",
   "271334d88b8554f9": "Server-Update fehlgeschlagen.",
@@ -4226,6 +4239,7 @@
   "28272d39ee590dff": "Mit allen deinen Grok Bots geteilt.",
   "282ea8ade30077e7": "Du",
   "2835d616ab00b6b4": "Abgelegten Prompt löschen",
+  "283b0cd3ed9db4a7": "Keine Zeilen entsprechen Ihrem Filter.",
   "283d4534fc9560c4": "Das Relay hat den Status eines anderen Umgebungsendpunkts zurückgegeben.",
   "2843b5e02c1d158e": "Hauptansicht",
   "2845ce8212afbd70": "Mit dieser Version funktionieren manche Funktionen eventuell nicht.",
@@ -4524,6 +4538,7 @@
   "2b80316cad15eeed": "Wenn es weiter wartet, lade Bottega auf diesem Gerät neu oder starte es neu.",
   "2b820a4804d61410": "Der Host hat den Merge abgelehnt. Prüfe, ob du Schreibzugriff hast, die erforderlichen Checks bestanden sind und der Branch keine Konflikte hat.",
   "2b8428279389cdb2": "Umgebung konnte nicht verbunden werden",
+  "2b88a3884c2f3cab": "Zeilen für diese Tabelle konnten nicht geladen werden.",
   "2b8a379e9acdadd9": ["Das Android SDK und der Emulator sind auf ", ["host"], " verfügbar."],
   "2b918a120ee107fa": "Streaming Bildschirmfreigabe Datenschutz Geheimnisse",
   "2b93a48530141456": "Checkout-Befehl konnte nicht kopiert werden",
@@ -4571,6 +4586,7 @@
     ]
   ],
   "2c0aa6f48ca6b6b4": "Wird aktiviert…",
+  "2c0c5972fb5cedf8": "Aufbewahrungsrichtlinie konnte nicht angewendet werden.",
   "2c0e14bf17abcc78": "Push-Benachrichtigungen sind auf diesem Gerät deaktiviert.",
   "2c20a3b0099346e8": "Mitte",
   "2c2103f711ffceb5": "Anmeldung im Browser versuchen",
@@ -4728,6 +4744,11 @@
   ],
   "2d761e289538592f": "Das Gerät konnte nicht abgelehnt werden",
   "2d786f6466f42ba1": "Abbrechen",
+  "2d797d29e5e5c2be": [
+    "Der Kalendertag in ",
+    ["timeZone"],
+    " hat gewechselt. Prüfen Sie die aktualisierten Zahlen vor dem Anwenden."
+  ],
   "2d7f09fb99b5c4a9": "Update wurde nicht angewendet",
   "2d7f8973a2a60df2": "Erlaube den Zugriff, wenn du gefragt wirst, um Fenster aufzunehmen.",
   "2d83bb4eaf928741": "Nutzung: Zeitraum: Letzte 24 Std.",
@@ -5154,6 +5175,7 @@
   ],
   "3164177523f0a317": "Top tab bar",
   "3166aac59e03e6b1": "Änderungen committen",
+  "3167f15db3f15e78": ["Es werden ", ["rows"], " Zeilen und ", ["events"], " Ereignisse gelöscht."],
   "316902c450bb7c62": "Andere Clients konnten nicht widerrufen werden",
   "316ac452c3c225a4": "Hochformat",
   "317762e783657573": [["machines"], ": lesen und handeln"],
@@ -5509,6 +5531,7 @@
   "34a97cfcb55a8a1b": ["Diese App: ", ["failure"]],
   "34aabf4a37fed1e5": "Secret hinzufügen",
   "34b2fc1931b046b5": "Die Schriftart konnte nicht decodiert werden.",
+  "34b4535a5f3effcb": "Tabellenzeilen konnten nicht geleert werden.",
   "34bb5bc6948a02bf": [
     "Aktivität für ",
     [
@@ -7121,6 +7144,16 @@
   "41d6c5d93adb0138": ["Der Anbieter ", ["provider"], " ist eingeschränkt verfügbar."],
   "41d8d2d3dbd01588": "Hintergrundaktivität auf Standard zurücksetzen",
   "41e5455ab6f10f01": " (This computer)",
+  "41e55266d9ff50cc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Zeile"],
+        "other": [["count"], " Zeilen"]
+      }
+    ]
+  ],
   "41f3328940bf1211": ["Konto ", ["initials"]],
   "41f365a84e96f8ec": "Hosts werden geladen…",
   "41f80cd5e5ee9ff2": "Weiter",
@@ -8076,6 +8109,7 @@
   "49ded0dd78951482": "Download erfordert einen Admin",
   "49e356fb6a8bc6f1": ["Im Eingabefeld speichern (", ["shortcut"], ")"],
   "49e3cf16b3ac3e5f": "Zugriff",
+  "49e4eb6c7b187c94": "Zeile konnte nicht gelöscht werden.",
   "49e543f73bb88d18": "Verbinde dich erneut mit dieser Umgebung und öffne das Medium noch einmal.",
   "49e9fd60a80f16b4": ["Issue-Status, ", ["state"]],
   "49f3fa3bab5cda71": "Die Anmeldung oder die Computerliste muss noch überprüft werden.",
@@ -8333,6 +8367,7 @@
   "4c0ada2e443d6ec8": "Committe oder stashe lokale Änderungen vor dem Pushen.",
   "4c0c891c91aca1dd": "Thread konnte nicht als ungelesen markiert werden",
   "4c0fe26a3113568e": "Jetzt neu starten",
+  "4c18a5cf194a3787": "Noch keine sichtbaren Tabellen",
   "4c1dd2053f429b07": "Chat zur Veröffentlichung",
   "4c1fdaa577df7517": "Die Zwischenablage-API ist beim Kopieren des Gerätecodes nicht verfügbar.",
   "4c20bbeb65e064d1": "Freitag",
@@ -9253,6 +9288,24 @@
   "54346cbaeca965aa": "Kopieren",
   "54367c72c33f08aa": "Warte, bis die Datei geladen ist, bevor du kopierst.",
   "543a3951db444a35": "Alle Arten",
+  "543b14594a62ecb9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Der Lesezugriff für ",
+          ["count"],
+          " autorisiertes Projekt wird sofort widerrufen."
+        ],
+        "other": [
+          "Der Lesezugriff für ",
+          ["count"],
+          " autorisierte Projekte wird sofort widerrufen."
+        ]
+      }
+    ]
+  ],
   "54420465784bb1bd": "Ältere Kommentare laden",
   "54466884913fc9fd": "Zeitüberschreitung beim Ablehnen des Rechners.",
   "5446e5374cd0f737": "Open-Source-Lizenzen durchsuchen",
@@ -9438,14 +9491,6 @@
     " kann nicht geöffnet werden, weil keine Umgebung ausgewählt ist."
   ],
   "564d9e9e3de4ea8d": "Der Einrichtungsstatus von Codex konnte nicht gelesen werden. Verbinde dich neu und versuche es erneut.",
-  "565048b1ca7bec1d": [
-    "Die Website wurde nicht geladen. Öffne sie jederzeit, wenn du ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ansehen möchtest."
-  ],
   "56530cce23d87a06": "Umgebungssymbol",
   "5654e658c8e6145e": "Wichtig",
   "565e362437d7ca22": "Ein Issue verknüpfen",
@@ -9601,6 +9646,7 @@
   ],
   "57b2f819950c1dde": "Profildaten konnten nicht gelöscht werden. Versuch es erneut.",
   "57b3e781016d3dff": "verwendet einen Vorschau-Build",
+  "57b81eacd75d39cf": "Aufbewahrungsrichtlinie",
   "57b997ea239b01eb": "Die Umgebung hat keine Zugangsdaten für diese Anfrage erhalten.",
   "57b9b005b24f55c5": "Nur Text",
   "57be98ad2ec729a1": ["Mit ", ["account"], " angemeldete Geräte können sich verbinden"],
@@ -10791,6 +10837,16 @@
     " verknüpft. Die fehlgeschlagenen bleiben ausgewählt, damit du es erneut versuchen kannst."
   ],
   "63f75ec36920cae5": "Die Zwischenablage-API ist beim Kopieren des Gast-Links nicht verfügbar.",
+  "63f7e719ea461285": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Aufbewahrungsrichtlinie aktualisiert und ", ["count"], " Zeile gelöscht."],
+        "other": ["Aufbewahrungsrichtlinie aktualisiert und ", ["count"], " Zeilen gelöscht."]
+      }
+    ]
+  ],
   "6402ef271989506f": "Rotieren",
   "6406dacecc1569d7": "Klon-Protokoll",
   "640914bc91985c4c": "Repository",
@@ -11535,6 +11591,7 @@
   ],
   "6a23854e82737236": ["Werktags um ", ["time"], " ", ["zone"]],
   "6a2627f2d443b9d1": "Anfrage",
+  "6a277267db6022b1": "Diese Tabelle enthält noch keine Zeilen.",
   "6a2aa7285096e11d": [
     "Antworten, die Sie abspielen, werden über ",
     {
@@ -12059,6 +12116,7 @@
   "6e01e12de3f3f856": "Dieser Rechner kann keine Threads ohne Projekt starten.",
   "6e033e6754f40bdd": "Aktivieren",
   "6e0ac92f285866e9": ["Auf diesem Server nicht verfügbar: ", ["hint"]],
+  "6e0f9d59476b0c9c": ["Stichtag: ", ["cutoff"], " (", ["timeZone"], ")"],
   "6e111c855d823bcf": [
     [
       "status",
@@ -12314,6 +12372,7 @@
     " fehlgeschlagen."
   ],
   "6ff1e39ec406a779": "Verzeichnis wird geprüft…",
+  "70001852c6f75517": "Alle gespeicherten Zeilen dieser Tabelle werden gelöscht; der Datensatz und die App-Verbindung bleiben erhalten.",
   "700684cb15677618": ["„", ["name"], "“ konnte nicht wiederhergestellt werden."],
   "70072b424c800470": ["Subagent ", ["threadTitle"], " stoppen"],
   "700815de1666861a": "Erneut verschieben",
@@ -14275,6 +14334,7 @@
   "81709882b9996586": "Dateien anhängen",
   "81770023a27be38a": "sprache spracheingabe transkription vokabular namen glossar alias",
   "8178a60ae9696668": "Aktualisiere diesen Server, um Dateien mit Antworten auf Fragen zu senden",
+  "817e7ad421192603": "Datensatz wird geladen…",
   "8188ab76f4bf694c": "Diff wird aktualisiert",
   "8198a326afacb515": "Mit deiner Codex-CLI verbunden.",
   "8199deb7ae65312b": "Übergeordneter Thread",
@@ -14325,6 +14385,7 @@
   "81f1d0ed2d4d9257": "Neu starten und einschalten",
   "81f473568aa60ee9": ["Mikrofon ", ["number"]],
   "81f6e90eef5f263d": ["Umgebung nicht erreichbar: ", ["detail"]],
+  "82029f85611ba7d9": "Von der App gespeicherte Einträge erscheinen hier.",
   "8203f2f0724e25c3": "Ausgewählten Text kommentieren",
   "822380c2ff0a8309": [["company"], "-Schlüssel entfernen?"],
   "822715dd6e08d18a": "Seite öffnen",
@@ -14664,6 +14725,16 @@
   "858b9ea6cbe49e7a": "Terminal: Nächstes",
   "8596c2ed86e11334": "Ungültige Antwort des Sprachstreams.",
   "85980d8ace94fa98": "Neu starten",
+  "85a33bdcecb9239c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Es wird ", ["count"], " Zeile gelöscht."],
+        "other": ["Es werden ", ["count"], " Zeilen gelöscht."]
+      }
+    ]
+  ],
   "85a6cb9f64c8d2a2": "Über das Konto",
   "85abacfc1b8d1398": [["provider"], " aktualisiert"],
   "85ac30df7483e3fa": "Nur Status",
@@ -14805,6 +14876,7 @@
   "87116d3aa4641da2": "Standardberechtigungen",
   "8717a38de691b3cc": "Wähle ein Datum und eine Uhrzeit.",
   "8718916fbebbc891": "Sprachen durchsuchen",
+  "87193bcc751e1a82": "Dieser App-Datensatz wurde gelöscht oder ist nicht mehr verfügbar.",
   "8721fa7a02392088": "Nächsten Sonntag",
   "872ff6a35b52bd14": [["start"], " bis ", ["end"]],
   "8731715f1dd2fde8": "Detached HEAD",
@@ -15278,6 +15350,7 @@
   "8ac3744ac74d19db": "Diese Umgebung akzeptiert einmalige Kopplungstokens. Kopplungslinks können diese Seite direkt öffnen, oder du fügst das Token hier ein.",
   "8ac7383058617d75": "Verfügbar",
   "8aca1b89c4f506f4": "Merge-Methode ändern",
+  "8aca74f0e90fd443": "Vorschau der Aufbewahrungsänderungen fehlgeschlagen.",
   "8acdb96ca18744ad": "Ins Englische übersetzen",
   "8ad0c5cca6bc8209": "Bild wird geladen",
   "8ad66ffd65de6c2e": "Unterhaltung ausblenden",
@@ -15348,6 +15421,7 @@
   "8bab2d861adc005b": "Bereit zum Mergen",
   "8babdbdd84de9c84": "Bereit zum Speichern.",
   "8bae99285e3f8243": "Standardbreite des Viewports",
+  "8bb7a4e386966933": "Datensatz löschen…",
   "8bc182d026c044e4": "Account sign-in is still loading. Try again.",
   "8bc4b2121710b2ea": "Client-Registrierung",
   "8bd361a5eab11ad6": [
@@ -15502,6 +15576,7 @@
   "8d7e603e04935522": "Umschalt-Klick oder Umschalt-Ziehen wählt mehrere aus",
   "8d802467f2a7f93b": "Agenten-Nutzung anzeigen?",
   "8d81f55316b149aa": "Frage und Optionen ausblenden",
+  "8d86574de8a8cc76": "Passen Sie die Limits an, um die Bereinigung vorab anzuzeigen.",
   "8d8b53f61fcb4f53": [
     [
       "count",
@@ -16888,6 +16963,7 @@
   "9c29ef19c4e54e24": "Bilddaten konnten nicht gelesen werden.",
   "9c3335ce1b33fac4": "Thread-Titel konnte nicht neu erzeugt werden",
   "9c44d877725e13a7": "Verbinde dich von deinem Smartphone oder Tablet mit deinem Server.",
+  "9c4a15a7dc906d58": "Datensatz nicht verfügbar",
   "9c4dffeb7fecbf6d": "Aktualisiere diese Umgebung, um das Modell eines verknüpften Threads hier zu ändern.",
   "9c5012ffad51f359": "Keine Pull Requests",
   "9c53bd6985434b6b": "Build",
@@ -17917,6 +17993,7 @@
   "a54148101058f077": "Keine Aufgaben für diese Umgebungs- und Projektauswahl.",
   "a542fb9f1bf0b2ca": ["In ", ["branch"], " gemergt"],
   "a5437760533707ed": "Ein neues Eingabefeld konnte nicht geöffnet werden",
+  "a54756683cdd4839": ["Datensatz „", ["name"], "“ konnte nicht gelöscht werden."],
   "a54a9f0d562e75b2": "Rekursiv",
   "a56008a20d8b5b26": "Weitere Kommentare laden",
   "a56f001b70acbcf6": "Importieren aus",
@@ -18490,6 +18567,7 @@
       }
     ]
   ],
+  "aa39c8d4b0caedfb": "Zurück",
   "aa3c0b142e86e0b7": "Änderungen",
   "aa48b4d278b7fae5": "Wird im Eingabefeld bearbeitet",
   "aa4bbb27346cf774": "Alle Commits zu einem Commit auf dem Zielbranch zusammenfassen",
@@ -18529,6 +18607,16 @@
   "aaa7548f8f1caed4": [
     "Tunnel verbunden. Gib diese URL einem gehosteten Agenten, z. B. ChatGPT: ",
     ["url"]
+  ],
+  "aaa8625ca8adc093": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Zeile aus „", ["table"], "“ gelöscht."],
+        "other": [["count"], " Zeilen aus „", ["table"], "“ gelöscht."]
+      }
+    ]
   ],
   "aaa8d2ef5b9ce1ab": "Video speichern",
   "aaa9c9ba42349d8f": ["Überschreibung entfernen für ", ["name"]],
@@ -18930,6 +19018,7 @@
   "ae659281075cedc6": "Kein Computer verbunden",
   "ae6be3b731a97a6c": "CPU-Zeit",
   "ae6f351d081f2eb1": "Zahnrad",
+  "ae70e581582964c2": "Aufbewahrungsrichtlinie aktualisiert.",
   "ae718f151c87307e": "Oberfläche",
   "ae723392915714b5": "Hintergrundaufgabe fehlgeschlagen",
   "ae7501d6e36b6604": "Nicht unterstützte Version",
@@ -19489,6 +19578,7 @@
       }
     ]
   ],
+  "b2e71d76010126d5": ["Zeitzone: ", ["timeZone"]],
   "b2e781a16a10fab0": "Residenter Speicher",
   "b2eb85af53f3d527": [
     "Öffne auf ",
@@ -19943,6 +20033,7 @@
   "b6e27ab2537ef874": "Erstellen",
   "b6ed2aab885b4c44": "transparent transparenz deckend menüs dialoge eingabefeld",
   "b6edb2d330721604": "Wartet auf mich",
+  "b6f05e56a238214d": ["Alle Zeilen in „", ["table"], "“ leeren?"],
   "b6fe0eff47b6e3ff": "In der Auswahl ausgeblendet",
   "b700919b0b439148": "Online",
   "b700ff2af8ed3e44": "Auto-Merge aktiviert",
@@ -20439,6 +20530,7 @@
   ],
   "bbcecf4812943489": "Aktualisieren",
   "bbdf85f06b8cc315": "Der Besitzer sieht deinen Namen und genehmigt jede Nachricht, bevor der Agent sie erhält.",
+  "bbe0206d49272e4b": ["„", ["name"], "“ löschen?"],
   "bbe34284050132a0": "Erstellten Thread öffnen",
   "bbe535dbeb7fe56f": "Willkommen bei Bottega",
   "bbe74fb72b580e54": "Ordner kann nicht hinzugefügt werden",
@@ -22309,6 +22401,7 @@
   "cc6b97daa44e416c": "Der Server wurde vor Abschluss dieses Durchlaufs heruntergefahren.",
   "cc77db78ab83646f": "Status",
   "cc79e9adf707d227": ["Von ", ["sources"]],
+  "cc84de5aae856d4e": "Kein Limit",
   "cc8b5716a766fe74": "Die Datei wird noch geladen. Versuche es gleich noch einmal.",
   "cc8e87df9bd2d18f": [
     {
@@ -22787,6 +22880,7 @@
     ["reference"],
     ", um einen Wert aus den Variablen der Umgebung zu lesen, statt ihn hier zu speichern."
   ],
+  "d0ae185f85fd1cdf": "Dieser isolierte App-Datensatz und alle enthaltenen Tabellen werden dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden.",
   "d0afd5296ea5b685": [["program"], " fehlgeschlagen"],
   "d0b7b6ce548dcd16": [
     [
@@ -24454,6 +24548,7 @@
   "e0191eb096848be5": "Geschrieben gesamt",
   "e01e1cfb9b6fd380": [["source"], " mit ", ["target"], " verknüpfen"],
   "e0296e22375fb2af": "Die Sprachtranskription ist für diese Sprache nicht verfügbar.",
+  "e029a39199530e2f": "Tabellen werden geladen…",
   "e02b499dff691cd8": "Ein Thread, neue Sitzung bei jeder Ausführung",
   "e02e5f476042e71b": [["field"], " leeren"],
   "e02e6b3a3a16efd4": "Warte auf die Anmeldung am anderen Computer. Es geht automatisch weiter.",
@@ -24745,6 +24840,7 @@
   "e2bc2d1444889418": "Aktion für archivierten Thread fehlgeschlagen",
   "e2c145d54ad3df58": "Agenten-Credits beim Mergen entfernen",
   "e2c568e32501dd8e": "Gespeichert und aktiv",
+  "e2c84bd13d20fb30": "Positive ganze Zahl eingeben oder leer lassen.",
   "e2d0451ba6d5d4b9": ["„", ["name"], "“ des Designs muss eine literale CSS-Farbe sein."],
   "e2d530b6975f1016": "Hinweis zum Anbieter-Update schließen",
   "e2e14387250f9513": "Berechtigung zum Lesen der Nutzungslimits erforderlich",
@@ -24876,6 +24972,7 @@
   "e3c934558953f8ae": "Freigabe & Zugriff",
   "e3c9ceb7fbf1f7e7": "Metriken-Endpunkt",
   "e3d6dc96e9aef388": ["Agenten auf ", ["device"], " dürfen diesen Computer verwenden"],
+  "e3da19d858256181": "Diese Zeile konnte zum Löschen nicht identifiziert werden.",
   "e3da1d6d6694b748": "Nach Repository gruppieren",
   "e3e334ddd37c8ac5": [
     [
@@ -25249,6 +25346,7 @@
     ]
   ],
   "e8026bc1ecebaeb9": "Werktags um 09:30",
+  "e8044ee9f339f7e8": "Auswirkungen werden berechnet…",
   "e8077c880effb48e": "Klicken, um das Konto auszublenden",
   "e80ac53c256085a3": "Dateien",
   "e815f49e5abedcfd": "Vor dem Loslösen eines Threads aus dem Bereich „Angeheftet“ nachfragen.",
@@ -25942,6 +26040,7 @@
   "edb38fdc9f7c97fa": "Nicht gesendeter Entwurf",
   "edb75d060a9d1e01": "Auf dem Host dieses Servers fehlen Bibliotheken, die sein Browser braucht. Führe dies einmal auf dem Host aus und versuche es dann erneut:",
   "edbb6302eec8dfd6": [["model"], " einem Modell zuordnen"],
+  "edbe6d77f581d685": "Zeilen leeren",
   "edc383735f7efaa6": "Planaktionen",
   "edc549cc4889ea3a": "Seitenverhältnis des Viewports entsperren",
   "edc61db5a86061b3": "Automatisch komprimieren nach",
@@ -26412,6 +26511,14 @@
   "f20ee2c76af24213": "Gib die Adresse ein.",
   "f21837892a7c1322": "Sieh deine Agenten, importiere Projekte und richte dein Smartphone ein.",
   "f21a2cf51b1d4f5b": "Vorheriger Worktree",
+  "f21b7efc74b84ef2": [
+    "Die Website wurde nicht geladen. Öffnen Sie sie jederzeit, um ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " zu durchsuchen."
+  ],
   "f21cfc9151db732b": ["Durchschnittliche CPU ", ["average"], " %, Spitze ", ["peak"], " %"],
   "f21eb735087bb231": "Löschen",
   "f2231c316818985c": "Werkzeuge",
@@ -27238,6 +27345,7 @@
   "fa8a5a7ee922e4dc": "Hochformat",
   "fa8c2a354a92a66a": ["Dieser Thread wird auf ", ["machine"], " fortgesetzt"],
   "fa8fc2599c4baea4": [["program"], " abgelehnt"],
+  "fa9368e0f4d4d87a": "App-Datensatz",
   "fa9ae82cd3823ae7": "Anmeldeseite erneut öffnen",
   "fa9c85e51c3cf8d6": ["Erledigte Threads (", ["count"], ")"],
   "faa1b39d65f7cb62": "Secret…",

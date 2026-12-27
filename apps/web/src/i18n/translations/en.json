@@ -260,6 +260,7 @@
     ]
   ],
   "022f8d73f7a832a2": "Shortcut changes",
+  "0234eda3fde22594": ["Showing ", ["start"], "–", ["end"]],
   "0237efa9069e2814": "Could not download the model. Check this environment's connection and try again.",
   "02487b8d4d02b516": [
     "Up to ",
@@ -668,6 +669,7 @@
   "067782c1b7be5387": "On Windows and Linux, prepares a new thread’s worktree while you type. If you don’t send, it’s deleted after five minutes. On a Mac, clones new worktrees from a cached checkout, which is deleted when you turn this off.",
   "06789aa1367c6de6": "Start Bottega there, then reconnect to link without a pairing code.",
   "067beea7d8f6e2c9": "Show all environments",
+  "068211258e6082e4": "Filter rows",
   "06833c1a3d034eac": "Source thread",
   "06842f3593d875e8": "telemetry analytics data tracking legal",
   "06862a1f626f2db3": "Could not send the files to the page",
@@ -676,6 +678,8 @@
   "069368988913f8e8": ["Moved \"", ["name"], "\" to \"", ["destination"], "\""],
   "0694e0e11af3b700": "Save shortcut",
   "06982c843603cbbf": "Overlay element frames",
+  "069a6c1223b558ad": "App data",
+  "069e65369eefd8e3": "Delete dataset",
   "06a6837ef2355d03": "Checking saved environments on this device.",
   "06a8cac168bb5f7d": [
     "No active threads on ",
@@ -938,6 +942,7 @@
   "08ef681bba89e0dc": "Remote control off",
   "08f051faff6541de": "Copy log path",
   "08f39c0fb3e4e22b": "Context nearly full",
+  "08f4e8d0f2cfb792": ["Deleted dataset \"", ["name"], "\"."],
   "08f7eac977f783a0": "Write to your future self",
   "08f979c38ed4282d": ["Using ", ["model"]],
   "08fe3f80641d31db": "Checked out",
@@ -1495,6 +1500,7 @@
       }
     ]
   ],
+  "0d98d87ed7555fc0": "Apply policy",
   "0d9ec0d04adbe50c": "Cancel a delegated task",
   "0dada1421f88967c": "Thursday",
   "0db1066608584fd1": "Open Bottega on that computer to allow connecting to it.",
@@ -1992,6 +1998,7 @@
   ],
   "13af20be1cca2a7e": "Agents can use devices",
   "13b3dd55930d0427": "Add",
+  "13b77245f39553f8": "Maximum rows",
   "13c5ed28dedd64dc": "That profile is no longer available. Choose where to import these cookies.",
   "13d078f8b571281a": "Delete now",
   "13d102953829974d": "Could not copy file",
@@ -2277,6 +2284,7 @@
   "15d6b137becbec62": "Unavailable",
   "15dd6ee655517763": "Could not resume speech.",
   "15e0b8a4624989e6": "Type the name of an installed font.",
+  "15eb25ad4fdcbb52": "Delete row",
   "15eb78d09462585e": "A walk through the diff and what to read closely.",
   "15ee2183bb2ad0dc": "Other computers on your account",
   "15ee8bc75c1646fe": "Select a pull request first",
@@ -2289,6 +2297,7 @@
   "1607e460dcf336d2": "This spelling is already saved.",
   "16145d56041713d5": "Eraser",
   "162c2231ff3c1679": "Searching workspace files...",
+  "163aa3184d15d881": "Keep days",
   "163de303cac06994": "In the sidebar, choose Add to group… or Move to group… (under Organize if shown). Forks and agent-started threads join automatically. Subagents stay separate.",
   "1643933e3ad3ea2c": "Load new commits",
   "1645081e09be5377": ["\"", ["project"], "\" already moved"],
@@ -2435,6 +2444,7 @@
   "1730e3c7a7836c63": "Checking whether this computer turns remote control on timed out.",
   "1731ac538131a5ed": "Custom directory",
   "173661b658bcef5b": ["Sign in to ", ["agent"]],
+  "17381ab7d08f7168": "Retention",
   "173850a5699262fc": "Preview: Reset Zoom",
   "1739c231b22644c5": "This file is not UTF-8 text. Open it in another app to view its contents.",
   "173bb3a942561a0e": "New session",
@@ -2851,6 +2861,7 @@
   "1b8cfc667adcf52e": "Reset open threads at your last message to default",
   "1b8e5125412bfefb": "Share with guest",
   "1b8f492d69c748bf": "Could not open in file viewer",
+  "1b951b798a5fdd6a": "Loading rows…",
   "1b97c33e42a717f1": "The draft's environment is unavailable for transcript cleanup.",
   "1ba73c78066f8f9d": "Other",
   "1ba7d4cf40e2ac6f": "Paused (host offline)",
@@ -3874,6 +3885,7 @@
   "25acf871e04fd9e1": ["Moving to ", ["machine"], " when this turn ends"],
   "25bfc71fd9b92d9e": "A background prompt could not be sent",
   "25c5ce0cd564a6eb": [["option"], " On"],
+  "25cab7a4901fe3e9": "Data changed while you were previewing. Review the updated counts before applying.",
   "25d20be14de81560": [
     "The boxes below are whatever was last read, and empty if nothing has been read yet. ",
     {
@@ -4052,6 +4064,7 @@
     ["repository"],
     " use your own login and its lower rate limit."
   ],
+  "270a4a467b3ca6a6": "No existing rows will be deleted.",
   "270be477cbcde641": "That computer",
   "270f946b0b1a240b": "Show notice details",
   "271334d88b8554f9": "Server update failed.",
@@ -4167,6 +4180,7 @@
   "28272d39ee590dff": "Shared with all your Grok Bots.",
   "282ea8ade30077e7": "You",
   "2835d616ab00b6b4": "Delete stashed prompt",
+  "283b0cd3ed9db4a7": "No rows match your filter.",
   "283d4534fc9560c4": "Relay returned status for a different environment endpoint.",
   "2843b5e02c1d158e": "Main view",
   "2845ce8212afbd70": "Some features may fail with this version.",
@@ -4464,6 +4478,7 @@
   "2b80316cad15eeed": "If it keeps waiting, reload or restart Bottega on this device.",
   "2b820a4804d61410": "The host refused the merge. Check that you have write access, that the checks it requires have passed, and that the branch is not conflicting.",
   "2b8428279389cdb2": "Could not connect environment",
+  "2b88a3884c2f3cab": "Could not load rows for this table.",
   "2b8a379e9acdadd9": ["The Android SDK and Emulator are available on ", ["host"], "."],
   "2b918a120ee107fa": "streaming screen sharing privacy secrets",
   "2b93a48530141456": "Could not copy checkout command",
@@ -4511,6 +4526,7 @@
     ]
   ],
   "2c0aa6f48ca6b6b4": "Turning on…",
+  "2c0c5972fb5cedf8": "Could not apply retention policy.",
   "2c0e14bf17abcc78": "Push notifications are disabled on this device.",
   "2c20a3b0099346e8": "Middle",
   "2c2103f711ffceb5": "Try sign-in in your browser",
@@ -4667,6 +4683,11 @@
   ],
   "2d761e289538592f": "Could not deny the device",
   "2d786f6466f42ba1": "Abort",
+  "2d797d29e5e5c2be": [
+    "The calendar day changed in ",
+    ["timeZone"],
+    ". Review the updated counts before applying."
+  ],
   "2d7f09fb99b5c4a9": "Update did not apply",
   "2d7f8973a2a60df2": "Allow access when prompted to start capturing windows.",
   "2d83bb4eaf928741": "Usage: Period: Past 24h",
@@ -5095,6 +5116,7 @@
   ],
   "3164177523f0a317": "Top tab bar",
   "3166aac59e03e6b1": "Commit changes",
+  "3167f15db3f15e78": ["Will delete ", ["rows"], " rows and ", ["events"], " events."],
   "316902c450bb7c62": "Could not revoke other clients",
   "316ac452c3c225a4": "Portrait",
   "317762e783657573": [["machines"], " read and act"],
@@ -5445,6 +5467,7 @@
   "34a97cfcb55a8a1b": ["This app: ", ["failure"]],
   "34aabf4a37fed1e5": "Add a secret",
   "34b2fc1931b046b5": "The font could not be decoded.",
+  "34b4535a5f3effcb": "Could not clear table rows.",
   "34bb5bc6948a02bf": [
     "Could not load ",
     [
@@ -7008,6 +7031,16 @@
   "41d6c5d93adb0138": [["provider"], " provider has limited availability."],
   "41d8d2d3dbd01588": "Reset background activity to default",
   "41e5455ab6f10f01": " (This computer)",
+  "41e55266d9ff50cc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " row"],
+        "other": [["count"], " rows"]
+      }
+    ]
+  ],
   "41f3328940bf1211": ["Account ", ["initials"]],
   "41f365a84e96f8ec": "Loading hosts…",
   "41f80cd5e5ee9ff2": "Next",
@@ -7942,6 +7975,7 @@
   "49ded0dd78951482": "Needs an admin to download",
   "49e356fb6a8bc6f1": ["Save to composer (", ["shortcut"], ")"],
   "49e3cf16b3ac3e5f": "Access",
+  "49e4eb6c7b187c94": "Could not delete row.",
   "49e543f73bb88d18": "Reconnect to this environment and open the media again.",
   "49e9fd60a80f16b4": ["Issue state, ", ["state"]],
   "49f3fa3bab5cda71": "The sign-in or list of computers still needs to be verified.",
@@ -8200,6 +8234,7 @@
   "4c0ada2e443d6ec8": "Commit or stash local changes before pushing.",
   "4c0c891c91aca1dd": "Could not mark thread unread",
   "4c0fe26a3113568e": "Restart now",
+  "4c18a5cf194a3787": "No visible tables yet",
   "4c1dd2053f429b07": "Publishing conversation",
   "4c1fdaa577df7517": "Clipboard API is unavailable while copying Device code.",
   "4c20bbeb65e064d1": "Friday",
@@ -9097,6 +9132,20 @@
   "54346cbaeca965aa": "Copy",
   "54367c72c33f08aa": "Wait for the file to finish loading before copying.",
   "543a3951db444a35": "All kinds",
+  "543b14594a62ecb9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Read access for ", ["count"], " authorized project will be revoked immediately."],
+        "other": [
+          "Read access for ",
+          ["count"],
+          " authorized projects will be revoked immediately."
+        ]
+      }
+    ]
+  ],
   "54420465784bb1bd": "Load older comments",
   "54466884913fc9fd": "Rejecting the machine timed out.",
   "5446e5374cd0f737": "Search open-source licenses",
@@ -9280,15 +9329,6 @@
   "5646c41fc4410bc4": "Not connected: message not sent",
   "5649bccf3f4872ad": ["Cannot open ", ["targetPath"], " because no environment is selected."],
   "564d9e9e3de4ea8d": "Could not read Codex setup status. Reconnect and try again.",
-  "565048b1ca7bec1d": [
-    "The site was not loaded. Open it whenever you want to browse",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "."
-  ],
   "56530cce23d87a06": "Environment icon",
   "5654e658c8e6145e": "Important",
   "565e362437d7ca22": "Link an issue",
@@ -9437,6 +9477,7 @@
   "57a2b2f0a8bbe64e": ["Relay rejected the agent activity publish proof (", ["reason"], ")."],
   "57b2f819950c1dde": "Profile data could not be deleted. Try again.",
   "57b3e781016d3dff": "runs a preview build",
+  "57b81eacd75d39cf": "Retention policy",
   "57b997ea239b01eb": "The environment did not receive credentials for this request.",
   "57b9b005b24f55c5": "Plain text",
   "57be98ad2ec729a1": ["Devices signed in to ", ["account"], " can connect"],
@@ -10616,6 +10657,16 @@
     ". The ones that failed stay selected, so you can try them again."
   ],
   "63f75ec36920cae5": "Clipboard API is unavailable while copying guest link.",
+  "63f7e719ea461285": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Updated retention policy and deleted ", ["count"], " row."],
+        "other": ["Updated retention policy and deleted ", ["count"], " rows."]
+      }
+    ]
+  ],
   "6402ef271989506f": "Rotate",
   "6406dacecc1569d7": "Clone protocol",
   "640914bc91985c4c": "Repository",
@@ -11347,6 +11398,7 @@
   ],
   "6a23854e82737236": ["Weekdays at ", ["time"], " ", ["zone"]],
   "6a2627f2d443b9d1": "Request",
+  "6a277267db6022b1": "No rows in this table yet.",
   "6a2aa7285096e11d": [
     "Replies you play are sent to ",
     {
@@ -11853,6 +11905,7 @@
   "6e01e12de3f3f856": "This machine cannot start threads without a project.",
   "6e033e6754f40bdd": "Turn on",
   "6e0ac92f285866e9": ["Not available on this server: ", ["hint"]],
+  "6e0f9d59476b0c9c": ["Cutoff: ", ["cutoff"], " (", ["timeZone"], ")"],
   "6e111c855d823bcf": [
     [
       "status",
@@ -12104,6 +12157,7 @@
   "6fec51ceec4ac4c9": "Searching themes...",
   "6fecb28c9edcca49": ["The license manifest request failed with status ", ["status"], "."],
   "6ff1e39ec406a779": "Checking directory…",
+  "70001852c6f75517": "All saved rows in this table will be deleted, while keeping the dataset and its App connection intact.",
   "700684cb15677618": ["Could not restore \"", ["name"], "\"."],
   "70072b424c800470": ["Stop subagent ", ["threadTitle"]],
   "700815de1666861a": "Move again",
@@ -14051,6 +14105,7 @@
   "81709882b9996586": "Attach files",
   "81770023a27be38a": "speech voice transcription vocabulary names glossary alias",
   "8178a60ae9696668": "Update this server to send files with question answers",
+  "817e7ad421192603": "Loading dataset…",
   "8188ab76f4bf694c": "Refreshing diff",
   "8198a326afacb515": "Connected with your Codex CLI.",
   "8199deb7ae65312b": "Parent thread",
@@ -14101,6 +14156,7 @@
   "81f1d0ed2d4d9257": "Restart and turn on",
   "81f473568aa60ee9": ["Microphone ", ["number"]],
   "81f6e90eef5f263d": ["Could not reach the environment: ", ["detail"]],
+  "82029f85611ba7d9": "Records saved by the App will appear here.",
   "8203f2f0724e25c3": "Comment on selected text",
   "822380c2ff0a8309": ["Remove the ", ["company"], " key?"],
   "822715dd6e08d18a": "Open page",
@@ -14432,6 +14488,16 @@
   "858b9ea6cbe49e7a": "Terminal: Next",
   "8596c2ed86e11334": "Invalid speech stream response.",
   "85980d8ace94fa98": "Relaunch",
+  "85a33bdcecb9239c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Will delete ", ["count"], " row."],
+        "other": ["Will delete ", ["count"], " rows."]
+      }
+    ]
+  ],
   "85a6cb9f64c8d2a2": "Through account",
   "85abacfc1b8d1398": [["provider"], " updated"],
   "85ac30df7483e3fa": "Status only",
@@ -14570,6 +14636,7 @@
   "87116d3aa4641da2": "Default permissions",
   "8717a38de691b3cc": "Pick a date and time.",
   "8718916fbebbc891": "Search languages",
+  "87193bcc751e1a82": "This App dataset has been deleted or is no longer available.",
   "8721fa7a02392088": "Next Sunday",
   "872ff6a35b52bd14": [["start"], " to ", ["end"]],
   "8731715f1dd2fde8": "Detached HEAD",
@@ -15039,6 +15106,7 @@
   "8ac3744ac74d19db": "This environment accepts one-time pairing tokens. Pairing links can open this page directly, or you can paste the token here.",
   "8ac7383058617d75": "Available",
   "8aca1b89c4f506f4": "Change merge method",
+  "8aca74f0e90fd443": "Could not preview retention changes.",
   "8acdb96ca18744ad": "Translate to English",
   "8ad0c5cca6bc8209": "Loading image",
   "8ad66ffd65de6c2e": "Hide conversation",
@@ -15106,6 +15174,7 @@
   "8bab2d861adc005b": "Ready to merge",
   "8babdbdd84de9c84": "Ready to save.",
   "8bae99285e3f8243": "Default viewport width",
+  "8bb7a4e386966933": "Delete dataset…",
   "8bc182d026c044e4": "Account sign-in is still loading. Try again.",
   "8bc4b2121710b2ea": "Client registration",
   "8bd361a5eab11ad6": [
@@ -15260,6 +15329,7 @@
   "8d7e603e04935522": "Shift-click or Shift-drag to select several",
   "8d802467f2a7f93b": "Show agent usage?",
   "8d81f55316b149aa": "Hide the question and its options",
+  "8d86574de8a8cc76": "Adjust the limits to preview cleanup impact.",
   "8d8b53f61fcb4f53": [
     [
       "count",
@@ -16625,6 +16695,7 @@
   "9c29ef19c4e54e24": "Could not read image data.",
   "9c3335ce1b33fac4": "Failed to regenerate thread title",
   "9c44d877725e13a7": "Connect to your server from your phone or tablet.",
+  "9c4a15a7dc906d58": "Dataset unavailable",
   "9c4dffeb7fecbf6d": "Update this environment to change a bound thread's model here.",
   "9c5012ffad51f359": "No pull requests",
   "9c53bd6985434b6b": "Build",
@@ -17642,6 +17713,7 @@
   "a54148101058f077": "No tasks match this environment and project selection.",
   "a542fb9f1bf0b2ca": ["Merged into ", ["branch"]],
   "a5437760533707ed": "Could not open a fresh composer",
+  "a54756683cdd4839": ["Could not delete dataset \"", ["name"], "\"."],
   "a54a9f0d562e75b2": "Recursive",
   "a56008a20d8b5b26": "Load more comments",
   "a56f001b70acbcf6": "Import from",
@@ -18206,6 +18278,7 @@
       }
     ]
   ],
+  "aa39c8d4b0caedfb": "Previous",
   "aa3c0b142e86e0b7": "Changes",
   "aa48b4d278b7fae5": "Editing in the composer",
   "aa4bbb27346cf774": "Combine all commits into one commit on the base branch",
@@ -18241,6 +18314,16 @@
   "aaa7548f8f1caed4": [
     "Tunnel connected. Give this URL to a hosted agent, such as ChatGPT: ",
     ["url"]
+  ],
+  "aaa8625ca8adc093": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Cleared ", ["count"], " row from \"", ["table"], "\"."],
+        "other": ["Cleared ", ["count"], " rows from \"", ["table"], "\"."]
+      }
+    ]
   ],
   "aaa8d2ef5b9ce1ab": "Save video",
   "aaa9c9ba42349d8f": ["Remove override for ", ["name"]],
@@ -18629,6 +18712,7 @@
   "ae659281075cedc6": "No computer connected",
   "ae6be3b731a97a6c": "CPU Time",
   "ae6f351d081f2eb1": "Gear",
+  "ae70e581582964c2": "Updated retention policy.",
   "ae718f151c87307e": "Interface",
   "ae723392915714b5": "Background task failed",
   "ae7501d6e36b6604": "Unsupported version",
@@ -19168,6 +19252,7 @@
       }
     ]
   ],
+  "b2e71d76010126d5": ["Time zone: ", ["timeZone"]],
   "b2e781a16a10fab0": "Resident memory",
   "b2eb85af53f3d527": [
     "On ",
@@ -19620,6 +19705,7 @@
   "b6e27ab2537ef874": "Create one",
   "b6ed2aab885b4c44": "transparent transparency solid menus dialogs composer",
   "b6edb2d330721604": "Blocked on me",
+  "b6f05e56a238214d": ["Clear all rows in \"", ["table"], "\"?"],
   "b6fe0eff47b6e3ff": "Hidden from picker",
   "b700919b0b439148": "Online",
   "b700ff2af8ed3e44": "Auto-merge enabled",
@@ -20092,6 +20178,7 @@
   ],
   "bbcecf4812943489": "Update",
   "bbdf85f06b8cc315": "The owner sees your name and approves each message before the agent gets it.",
+  "bbe0206d49272e4b": ["Delete \"", ["name"], "\"?"],
   "bbe34284050132a0": "Open created thread",
   "bbe535dbeb7fe56f": "Welcome to Bottega",
   "bbe74fb72b580e54": "Unable to add folder",
@@ -21943,6 +22030,7 @@
   "cc6b97daa44e416c": "The server shut down before the turn finished.",
   "cc77db78ab83646f": "Status",
   "cc79e9adf707d227": ["From ", ["sources"]],
+  "cc84de5aae856d4e": "No limit",
   "cc8b5716a766fe74": "The file is still loading. Try again in a moment.",
   "cc8e87df9bd2d18f": [
     "Checking ",
@@ -22417,6 +22505,7 @@
     ["reference"],
     " to read a value from the environment's variables instead of saving it here."
   ],
+  "d0ae185f85fd1cdf": "This permanently deletes this isolated App dataset and all its tables. This cannot be undone.",
   "d0afd5296ea5b685": ["Failed ", ["program"]],
   "d0b7b6ce548dcd16": [
     [
@@ -24063,6 +24152,7 @@
   "e0191eb096848be5": "Write Total",
   "e01e1cfb9b6fd380": ["Link ", ["source"], " to ", ["target"]],
   "e0296e22375fb2af": "Voice transcription is not available for this language.",
+  "e029a39199530e2f": "Loading tables…",
   "e02b499dff691cd8": "One thread, fresh session each run",
   "e02e5f476042e71b": ["Clear ", ["field"]],
   "e02e6b3a3a16efd4": "Waiting for the other computer to sign in. This moves on by itself.",
@@ -24336,6 +24426,7 @@
   "e2bc2d1444889418": "Archived thread action failed",
   "e2c145d54ad3df58": "Remove agent credits when merging",
   "e2c568e32501dd8e": "Saved and running",
+  "e2c84bd13d20fb30": "Enter a positive whole number or leave empty.",
   "e2d0451ba6d5d4b9": ["The theme's \"", ["name"], "\" must be a literal CSS color."],
   "e2d530b6975f1016": "Dismiss provider update notice",
   "e2e14387250f9513": "Authorize to read usage limits",
@@ -24465,6 +24556,7 @@
   "e3c934558953f8ae": "Sharing & access",
   "e3c9ceb7fbf1f7e7": "Metrics endpoint",
   "e3d6dc96e9aef388": ["Let agents on ", ["device"], " use this computer"],
+  "e3da19d858256181": "Could not identify this row to delete.",
   "e3da1d6d6694b748": "Group by repository",
   "e3e334ddd37c8ac5": [
     [
@@ -24833,6 +24925,7 @@
     ]
   ],
   "e8026bc1ecebaeb9": "Weekdays at 09:30",
+  "e8044ee9f339f7e8": "Calculating impact…",
   "e8077c880effb48e": "Click to hide account",
   "e80ac53c256085a3": "Files",
   "e815f49e5abedcfd": "Ask before unpinning a thread from the pinned section.",
@@ -25543,6 +25636,7 @@
   "edb38fdc9f7c97fa": "Unsent draft",
   "edb75d060a9d1e01": "This server's host is missing libraries its browser needs. Run this once on the host, then try again:",
   "edbb6302eec8dfd6": ["Map ", ["model"], " to model"],
+  "edbe6d77f581d685": "Clear rows",
   "edc383735f7efaa6": "Plan actions",
   "edc549cc4889ea3a": "Unlock viewport aspect ratio",
   "edc61db5a86061b3": "Auto-compact after",
@@ -26009,6 +26103,14 @@
   "f20ee2c76af24213": "Enter the address.",
   "f21837892a7c1322": "See your agents, import projects, and set up your phone.",
   "f21a2cf51b1d4f5b": "Previous worktree",
+  "f21b7efc74b84ef2": [
+    "The site was not loaded. Open it whenever you want to browse ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
   "f21cfc9151db732b": ["Average CPU ", ["average"], "%, peak CPU ", ["peak"], "%"],
   "f21eb735087bb231": "Clear",
   "f2231c316818985c": "Tools",
@@ -26809,6 +26911,7 @@
   "fa8a5a7ee922e4dc": "Portrait",
   "fa8c2a354a92a66a": ["This thread continues on ", ["machine"]],
   "fa8fc2599c4baea4": ["Declined ", ["program"]],
+  "fa9368e0f4d4d87a": "App dataset",
   "fa9ae82cd3823ae7": "Reopen sign-in page",
   "fa9c85e51c3cf8d6": ["Settled threads (", ["count"], ")"],
   "faa1b39d65f7cb62": "Secret…",

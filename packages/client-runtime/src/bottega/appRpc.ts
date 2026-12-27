@@ -192,6 +192,10 @@ export function createAppRpc<R, E>(
     label: "bottega:apps:exec",
     tag: WS_METHODS.projectDbExec,
   });
+  const transaction = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:apps:transaction",
+    tag: WS_METHODS.projectDbTransaction,
+  });
   const updateRow = createEnvironmentRpcCommand(runtime, {
     label: "bottega:apps:update-row",
     tag: WS_METHODS.projectDbUpdateRow,
@@ -207,6 +211,104 @@ export function createAppRpc<R, E>(
   const tables = createEnvironmentRpcCommand(runtime, {
     label: "bottega:apps:tables",
     tag: WS_METHODS.projectDbTables,
+  });
+  const setTableVisibility = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:apps:set-table-visibility",
+    tag: WS_METHODS.projectDbSetTableVisibility,
+  });
+  const getMetadata = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:apps:get-metadata",
+    tag: WS_METHODS.projectDbGetMetadata,
+  });
+  const previewRetentionPolicy = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:apps:preview-retention-policy",
+    tag: WS_METHODS.projectDbPreviewRetentionPolicy,
+  });
+  const applyRetentionPolicy = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:apps:apply-retention-policy",
+    tag: WS_METHODS.projectDbApplyRetentionPolicy,
+  });
+  // Isolated projectless AppData container RPCs and streams.
+  const appDataLibraryChanges = createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+    label: "bottega:app-data:library-changes",
+    tag: WS_METHODS.appDataSubscribeLibrary,
+    idleTtlMs: 0,
+  });
+  const appDataLibraryTrigger = Atom.family((environmentId: EnvironmentId) => {
+    const changes = appDataLibraryChanges({ environmentId, input: {} });
+    let revision = 0;
+    let lastAt: string | undefined;
+    return Atom.make((get) => {
+      const event = AsyncResult.getOrElse(get(changes), () => null);
+      if (event && event.at !== lastAt) {
+        lastAt = event.at;
+        revision += 1;
+      }
+      return revision;
+    });
+  });
+  const appDataList = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "bottega:app-data:list",
+    tag: WS_METHODS.appDataList,
+    refreshTrigger: ({ environmentId }) => appDataLibraryTrigger(environmentId),
+  });
+  const appDataGet = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "bottega:app-data:get",
+    tag: WS_METHODS.appDataGet,
+    refreshTrigger: ({ environmentId }) => appDataLibraryTrigger(environmentId),
+  });
+  const appDataCreate = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:app-data:create",
+    tag: WS_METHODS.appDataCreate,
+  });
+  const appDataDelete = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:app-data:delete",
+    tag: WS_METHODS.appDataDelete,
+  });
+  const appDataQuery = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:app-data:query",
+    tag: WS_METHODS.appDataQuery,
+  });
+  const appDataExec = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:app-data:exec",
+    tag: WS_METHODS.appDataExec,
+  });
+  const appDataTransaction = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:app-data:transaction",
+    tag: WS_METHODS.appDataTransaction,
+  });
+  const appDataUpdateRow = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:app-data:update-row",
+    tag: WS_METHODS.appDataUpdateRow,
+  });
+  const appDataMigrate = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:app-data:migrate",
+    tag: WS_METHODS.appDataMigrate,
+  });
+  const appDataTables = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:app-data:tables",
+    tag: WS_METHODS.appDataTables,
+  });
+  const appDataSetTableVisibility = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:app-data:set-table-visibility",
+    tag: WS_METHODS.appDataSetTableVisibility,
+  });
+  const appDataGetMetadata = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:app-data:get-metadata",
+    tag: WS_METHODS.appDataGetMetadata,
+  });
+  const appDataPreviewRetentionPolicy = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:app-data:preview-retention-policy",
+    tag: WS_METHODS.appDataPreviewRetentionPolicy,
+  });
+  const appDataApplyRetentionPolicy = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:app-data:apply-retention-policy",
+    tag: WS_METHODS.appDataApplyRetentionPolicy,
+  });
+  const appDataChanges = createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+    label: "bottega:app-data:changes",
+    tag: WS_METHODS.appDataSubscribe,
+    idleTtlMs: 0,
   });
   const createBlankTable = createEnvironmentRpcCommand(runtime, {
     label: "bottega:base:create-blank-table",
@@ -336,14 +438,42 @@ export function createAppRpc<R, E>(
     activateOpenArtifact,
     setOpenArtifactToolbar,
     resolveOpenArtifactChat,
+    appDataList,
+    appDataGet,
+    appDataCreate,
+    appDataDelete,
+    appDataQuery,
+    appDataExec,
+    appDataTransaction,
+    appDataTables,
+    appDataGetMetadata,
+    appDataPreviewRetentionPolicy,
+    appDataApplyRetentionPolicy,
+    appDataChanges,
     bridgeRpc: {
       reportAppError,
       query,
       exec,
+      transaction,
       updateRow,
       migrate,
       migrationWarnings,
       tables,
+      setTableVisibility,
+      getMetadata,
+      previewRetentionPolicy,
+      applyRetentionPolicy,
+      appDataQuery,
+      appDataExec,
+      appDataTransaction,
+      appDataUpdateRow,
+      appDataMigrate,
+      appDataTables,
+      appDataSetTableVisibility,
+      appDataGetMetadata,
+      appDataPreviewRetentionPolicy,
+      appDataApplyRetentionPolicy,
+      appDataChanges,
       put,
       resolveProjectFile,
       searchProjectFiles,
