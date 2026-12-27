@@ -286,7 +286,7 @@ describe("spaceTemplateForm.logic", () => {
 
     // Missing locale falls back cleanly to English source labels.
     const fr = resolveLocalizedTemplate(podcast, "fr-FR");
-    expect(fr.name).toBe("Podcast Digest & Transcript");
+    expect(fr.name).toBe("Podcast Digest");
     expect(fr.modes[1]?.localizedLabel).toBe("Transcript only");
     expect(fr.optionInputs.find((f) => f.id === "language")?.optionLabels).toEqual({
       en: "en",

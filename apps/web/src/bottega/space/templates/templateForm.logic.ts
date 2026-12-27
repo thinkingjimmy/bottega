@@ -152,7 +152,8 @@ export function resolveTemplateDisplayText(
   readonly tags: ReadonlyArray<string>;
 } {
   const loc = resolveTemplateI18nLocale(template.i18n, locale);
-  const name = loc?.gallery?.title || loc?.title || loc?.name || template.title || template.name;
+  const name =
+    loc?.name || template.name || loc?.gallery?.title || loc?.title || template.title || "";
   const summary =
     loc?.gallery?.summary ||
     loc?.summary ||

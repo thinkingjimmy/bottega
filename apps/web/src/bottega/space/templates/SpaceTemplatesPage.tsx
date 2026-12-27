@@ -398,7 +398,10 @@ export function SpaceTemplatesPage({
               /* State 2 / 3 / 4: Template cards list */
               <div
                 data-templates-state={aggregate.mode}
-                className="grid grid-cols-1 gap-3 md:grid-cols-2"
+                className={cn(
+                  "grid grid-cols-1 gap-3",
+                  selectedTemplate !== null ? "2xl:grid-cols-2" : "md:grid-cols-2",
+                )}
               >
                 {visibleTemplates.map((template) => (
                   <TemplateCatalogCard
@@ -616,7 +619,7 @@ function TemplateCatalogCard({
       {!isCompatible ? (
         <div className="flex items-start gap-2 rounded-lg bg-warning/8 px-2.5 py-2 text-xs text-warning-foreground dark:bg-warning/16">
           <ShieldAlertIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-          <p className="min-w-0 leading-snug">{entry.compatibility.reasonMessage}</p>
+          <p className="min-w-0 wrap-anywhere leading-snug">{entry.compatibility.reasonMessage}</p>
         </div>
       ) : null}
 

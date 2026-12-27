@@ -357,7 +357,7 @@ it("covers empty first-entry, explicit load, refreshing without clearing, offlin
   await screen.getByRole("button", { name: "Load official templates" }).click();
 
   // State 2: normal cached list with incompatible item reason & disabled Install button
-  await expect.element(screen.getByText("Podcast Digest & Transcript")).toBeVisible();
+  await expect.element(screen.getByText("Podcast Digest")).toBeVisible();
   await expect
     .element(
       screen.getByText("Starter artboards contain custom scripts and external Google Fonts links."),
@@ -378,7 +378,7 @@ it("covers empty first-entry, explicit load, refreshing without clearing, offlin
   // State 3: manual refreshing keeps existing cards visible without clearing
   await screen.getByRole("button", { name: "Refresh" }).click();
   await expect.element(screen.getByText("Refreshing…")).toBeVisible();
-  await expect.element(screen.getByText("Podcast Digest & Transcript")).toBeVisible();
+  await expect.element(screen.getByText("Podcast Digest")).toBeVisible();
 
   // Resolve refresh into State 4: offline_cached fallback banner
   resolveRefresh!({
@@ -387,7 +387,7 @@ it("covers empty first-entry, explicit load, refreshing without clearing, offlin
   });
   await expect.element(screen.getByRole("button", { name: "Retry" })).toBeVisible();
   expect(document.querySelector('[data-templates-state="offline_cached"]')).not.toBeNull();
-  await expect.element(screen.getByText("Podcast Digest & Transcript")).toBeVisible();
+  await expect.element(screen.getByText("Podcast Digest")).toBeVisible();
 
   // State 5: error_empty (no cache + fetchError after initial load fails)
   useTemplateCatalogOverlayStore.getState().resetForTests();
@@ -446,10 +446,8 @@ it("renders E3 multi-computer tabs, 3rd-column detail without empty related sect
   await expect.element(screen.getByRole("button", { name: "All computers" })).toBeVisible();
 
   // Click podcast-digest to open 3rd-column detail
-  await screen.getByText("Podcast Digest & Transcript").click();
-  await expect
-    .element(page.getByRole("complementary", { name: "Podcast Digest & Transcript" }))
-    .toBeVisible();
+  await screen.getByText("Podcast Digest").click();
+  await expect.element(page.getByRole("complementary", { name: "Podcast Digest" })).toBeVisible();
   // `related: []` must NOT render an empty Related templates section
   expect(document.querySelector("[data-template-related-section]")).toBeNull();
 
@@ -781,18 +779,14 @@ it("exposes installed templates in SpaceCreateMenu without triggering marketplac
 
   await screen.getByRole("button", { name: "New" }).click();
   await expect.element(page.getByText("Installed templates")).toBeVisible();
-  await expect
-    .element(page.getByRole("menuitem", { name: "Podcast Digest & Transcript" }))
-    .toBeVisible();
+  await expect.element(page.getByRole("menuitem", { name: "Podcast Digest" })).toBeVisible();
   await expect
     .element(page.getByRole("menuitem", { name: "Browse official templates…" }))
     .toBeVisible();
   // Zero marketplace network fetch commands triggered by opening SpaceCreateMenu
   expect(fetchCatalog).not.toHaveBeenCalled();
 
-  await page.getByRole("menuitem", { name: "Podcast Digest & Transcript" }).click();
-  await expect
-    .element(page.getByRole("dialog", { name: "Podcast Digest & Transcript" }))
-    .toBeVisible();
+  await page.getByRole("menuitem", { name: "Podcast Digest" }).click();
+  await expect.element(page.getByRole("dialog", { name: "Podcast Digest" })).toBeVisible();
   await expect.element(page.getByRole("button", { name: "Next: Review" })).toBeVisible();
 });

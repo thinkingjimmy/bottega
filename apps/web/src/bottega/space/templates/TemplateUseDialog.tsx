@@ -1235,6 +1235,7 @@ function TemplateModePicker({
   const labelId = useId();
 
   if (modes.length > 4) {
+    const selectedMode = modes.find((mode) => mode.id === value) ?? null;
     return (
       <div className="space-y-1.5">
         <Label htmlFor={labelId}>
@@ -1247,7 +1248,9 @@ function TemplateModePicker({
           }}
         >
           <SelectTrigger id={labelId}>
-            <SelectValue placeholder={gt`Choose a creation mode`} />
+            <SelectValue placeholder={gt`Choose a creation mode`}>
+              {selectedMode ? resolveTemplateModeLabel(selectedMode, i18n, locale) : null}
+            </SelectValue>
           </SelectTrigger>
           <SelectPopup alignItemWithTrigger={false}>
             {modes.map((mode) => (

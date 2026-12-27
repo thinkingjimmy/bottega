@@ -202,10 +202,11 @@ export function resolveLocalizedTemplate(
 
   const name =
     loc?.name?.trim() ||
+    template.name.trim() ||
     loc?.gallery?.title?.trim() ||
     loc?.title?.trim() ||
     template.title?.trim() ||
-    template.name;
+    template.id;
   const description =
     loc?.description?.trim() ||
     loc?.gallery?.summary?.trim() ||

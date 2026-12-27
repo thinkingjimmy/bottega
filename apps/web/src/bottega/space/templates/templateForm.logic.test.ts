@@ -166,7 +166,7 @@ describe("templateForm.logic", () => {
     expect(resolveTemplateDisplayText(template, "zh-Hans").summary).toBe(
       "将播客整理为精华摘要与分章节文稿。",
     );
-    expect(resolveTemplateDisplayText(template, "en").name).toBe("Podcast Digest & Transcript");
+    expect(resolveTemplateDisplayText(template, "en").name).toBe("Podcast Digest");
 
     expect(resolveTemplateModeLabel(template.modes[1]!, template.i18n, "zh-Hans")).toBe(
       "仅结构化逐字稿",

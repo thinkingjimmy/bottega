@@ -241,6 +241,20 @@ it.effect(
         const parsed = new URL(req.url ?? "/", "http://127.0.0.1");
         if (parsed.pathname === "/api/open-artifacts.marketplaces.entries") {
           const fetchMode = parsed.searchParams.get("fetchMode");
+          if (fetchMode === "initial_if_empty") {
+            return {
+              status: 200,
+              json: {
+                cachedAt: null,
+                marketplace: {
+                  name: "open-artifacts",
+                  readAt: "2026-12-27T05:21:15.592Z",
+                  error: "GitHub 403 rate limit exceeded",
+                },
+                entries: [],
+              },
+            };
+          }
           return {
             status: 200,
             json: {
@@ -358,6 +372,15 @@ it.effect(
         expect(failedRefresh.entries).toHaveLength(1);
         expect(failedRefresh.cachedAt).toBe("2026-12-26T10:00:00.000Z");
         expect(failedRefresh.fetchError).toBe("GitHub 503 Service Unavailable");
+
+        // 1b. Empty-cache initial fetch failure keeps cachedAt null even when marketplace.readAt is populated.
+        yield* Effect.promise(() =>
+          NodeFSP.rm(NodePath.join(marketplaceDir, "read.json"), { force: true }),
+        );
+        const failedInitial = yield* templates.catalog({ fetchMode: "initial_if_empty" });
+        expect(failedInitial.entries).toHaveLength(0);
+        expect(failedInitial.cachedAt).toBeNull();
+        expect(failedInitial.fetchError).toBe("GitHub 403 rate limit exceeded");
 
         // 2. Daemon 422 template_incompatible returns structured allowed:false with normalized reasonCode.
         const blockedInstall = yield* templates.previewInstall({

@@ -331,14 +331,21 @@ function mimeTypeForIconPath(iconPath: string): string | null {
   return null;
 }
 
-async function readLocalIconDataUrl(typeDir: string): Promise<string | null> {
+async function readLocalManifestMeta(typeDir: string): Promise<{
+  readonly name: string | null;
+  readonly iconDataUrl: string | null;
+}> {
   try {
     const manifestRaw = await NodeFSP.readFile(
       NodePath.join(typeDir, "artifact-type.json"),
       "utf8",
     );
     const manifest = asRecord(JSON.parse(manifestRaw));
-    const relIcon = manifest ? asNonEmptyString(manifest.icon) : null;
+    const manifestName = manifest ? asNonEmptyString(manifest.name) : null;
+    const iconObj = manifest ? asRecord(manifest.icon) : null;
+    const relIcon =
+      (manifest ? asNonEmptyString(manifest.icon) : null) ??
+      (iconObj ? asNonEmptyString(iconObj.file) : null);
     const candidates = relIcon ? [relIcon] : ["icon.svg", "icon.png", "icon.webp"];
     const realRoot = await NodeFSP.realpath(typeDir);
     for (const candidate of candidates) {
@@ -352,14 +359,17 @@ async function readLocalIconDataUrl(typeDir: string): Promise<string | null> {
         const stat = await NodeFSP.stat(realFile);
         if (!stat.isFile() || stat.size > MAX_LOCAL_ICON_BYTES) continue;
         const bytes = await NodeFSP.readFile(realFile);
-        return `data:${mime};base64,${bytes.toString("base64")}`;
+        return {
+          name: manifestName,
+          iconDataUrl: `data:${mime};base64,${bytes.toString("base64")}`,
+        };
       } catch {
         continue;
       }
     }
-    return null;
+    return { name: manifestName, iconDataUrl: null };
   } catch {
-    return null;
+    return { name: null, iconDataUrl: null };
   }
 }
 
@@ -783,9 +793,8 @@ const make = Effect.gen(function* () {
             voiceoverCapability,
             compatibleSlugs,
           });
-          const cachedIconDataUrl = yield* Effect.promise(() =>
-            readLocalIconDataUrl(candidate.dir),
-          );
+          const localMeta = yield* Effect.promise(() => readLocalManifestMeta(candidate.dir));
+          const cachedIconDataUrl = localMeta.iconDataUrl;
           const mp = candidate.indexEntry.marketplace;
           const marketplace =
             mp && asNonEmptyString(mp.name) && asNonEmptyString(mp.slug)
@@ -803,7 +812,7 @@ const make = Effect.gen(function* () {
             digest: candidate.digest,
             sha256: candidate.sha256,
             base: candidate.base,
-            name: asNonEmptyString(candidate.raw.title) ?? candidate.id,
+            name: localMeta.name ?? asNonEmptyString(candidate.raw.title) ?? candidate.id,
             title: gallery ? asNonEmptyString(gallery.title) : null,
             summary:
               asNonEmptyString(candidate.raw.summary) ??
@@ -872,10 +881,11 @@ const make = Effect.gen(function* () {
       const parsed = asRecord(response.json);
       if (parsed) {
         const marketplaceView = asRecord(parsed.marketplace);
-        daemonCachedAt =
-          asNonEmptyString(parsed.cachedAt) ??
-          asNonEmptyString(marketplaceView?.readAt) ??
-          asNonEmptyString(marketplaceView?.fetchedAt);
+        // Managed daemon always sets `cachedAt: read2?.readAt ?? null`. Never fall back to
+        // `marketplace.readAt`, which records the timestamp of a failed attempt when no cache exists.
+        daemonCachedAt = Object.prototype.hasOwnProperty.call(parsed, "cachedAt")
+          ? asNonEmptyString(parsed.cachedAt)
+          : (asNonEmptyString(marketplaceView?.fetchedAt) ?? null);
         if (fetchMode !== "cache_only") {
           daemonFetchError = asNonEmptyString(marketplaceView?.error);
         }
