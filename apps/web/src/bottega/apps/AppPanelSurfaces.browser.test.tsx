@@ -624,7 +624,7 @@ it("merges Base's Multi-column header with measured insets, keeps host menu when
       expect(card.querySelector("[data-app-tab-menu]")).toBeNull();
     });
     const twoColInsets = mockState.readBaseFrameProps()?.headerInsets;
-    expect(twoColInsets?.height).toBe(40);
+    expect(twoColInsets?.height).toBe(38);
     expect(twoColInsets?.left ?? 0).toBeGreaterThanOrEqual(34);
     expect(twoColInsets?.right ?? 0).toBeGreaterThanOrEqual(56);
 

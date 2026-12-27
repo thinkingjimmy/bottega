@@ -795,8 +795,8 @@ function SidebarRail({
         "-translate-x-1/2 group-data-[side=left]:-right-4 absolute inset-y-0 z-20 hidden w-4 after:absolute after:inset-y-0 after:left-1/2 group-data-[side=right]:left-0 sm:flex [[data-collapsible=offcanvas][data-state=collapsed]_&]:pointer-events-none",
         "[[data-panel-animations=true]_&]:transition-all [[data-panel-animations=true]_&]:[transition-duration:var(--panel-animation-duration)] [[data-panel-animations=true]_&]:ease-out",
         "touch-none",
-        // bottega: The edge line shows while the drag holds the learned width.
-        "data-snapped:after:bg-ring",
+        // bottega: Soften the learned-width snap cue to match the workspace divider palette.
+        "data-snapped:after:bg-ring/35 data-snapped:hover:after:bg-ring/35",
         // bottega: Both workspace dividers use the same hover highlight.
         WORKSPACE_DIVIDER_HIGHLIGHT_CLASS,
         canResize

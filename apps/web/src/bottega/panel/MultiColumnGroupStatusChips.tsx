@@ -357,7 +357,7 @@ export function MultiColumnGroupStatusChips({ groupContext }: MultiColumnGroupSt
   return (
     <div
       data-multi-column-group-status-chips=""
-      className="mb-1 flex min-w-0 shrink items-center gap-1.5 [-webkit-app-region:no-drag]"
+      className="mb-2.5 flex min-w-0 shrink items-center gap-1.5 [-webkit-app-region:no-drag]"
     >
       {buckets.map((bucket) => {
         if (bucket.mode === "single" && bucket.singleItem !== null) {

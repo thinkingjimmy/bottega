@@ -93,7 +93,7 @@ export function MultiColumnShelfFrame({
   const title = props.threadTitle ?? "";
   const label = props.onRestoreThread ? gt`Restore ${{ title }}` : title;
   const pillClass =
-    "mb-1 flex h-7 max-w-60 shrink-0 items-center gap-1.5 rounded-full border border-border/75 bg-background/90 px-2.5 text-xs font-medium text-foreground shadow-xs/5 [-webkit-app-region:no-drag]";
+    "mb-2.5 flex h-7 max-w-60 shrink-0 items-center gap-1.5 rounded-full border border-border/75 bg-background/90 px-2.5 text-xs font-medium text-foreground shadow-xs/5 [-webkit-app-region:no-drag]";
   return (
     <div
       data-multi-column-top-shelf=""
@@ -142,7 +142,7 @@ export function MultiColumnShelfFrame({
       )}
 
       <div
-        className="flex h-full min-w-0 flex-1 items-end justify-start gap-1.5 overflow-x-auto px-0.5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex h-full min-w-0 flex-1 items-end justify-start gap-1.5 overflow-x-auto px-0.5 pb-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         data-multi-column-minimized-dock=""
         ref={dockRef}
       >

@@ -82,16 +82,21 @@ describe("multiColumnMotion.logic", () => {
     ).toBe(180);
   });
 
-  it("computes rem-scaled gutter, idle padding, and shelf height for non-default font sizes", () => {
+  it("computes rem-scaled gutter, idle padding, and shelf height for non-default font sizes and WCO", () => {
     expect(resolveRemLayoutMetrics({ rootFontSizePx: 16, windowTopbarHeightPx: 52 })).toEqual({
       gutterPx: 6,
       idlePaddingTopPx: 4,
-      shelfHeightPx: 44,
+      shelfHeightPx: 50,
     });
     expect(resolveRemLayoutMetrics({ rootFontSizePx: 20, windowTopbarHeightPx: 52 })).toEqual({
       gutterPx: 7.5,
       idlePaddingTopPx: 5,
-      shelfHeightPx: 55,
+      shelfHeightPx: 56,
+    });
+    expect(resolveRemLayoutMetrics({ rootFontSizePx: 20, windowTopbarHeightPx: 40 })).toEqual({
+      gutterPx: 7.5,
+      idlePaddingTopPx: 5,
+      shelfHeightPx: 50,
     });
   });
 
