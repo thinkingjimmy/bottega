@@ -23,6 +23,7 @@ import { CodexProviderCapabilities } from "../../src/orchestration-v2/Adapters/C
 import type { Calls } from "./Calls.ts";
 
 export interface StoryProviderConfig {
+  readonly enabled?: boolean;
   readonly driver?: string;
   readonly capabilities?: Partial<
     Omit<OrchestrationV2ProviderCapabilities, "turns" | "threads" | "sessions">
