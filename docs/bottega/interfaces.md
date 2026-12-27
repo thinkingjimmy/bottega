@@ -1604,3 +1604,25 @@ daemon 在确认发送前保存回执。主待发送目录不可写时，daemon 
 - 派发命令使用本次执行记录生成的 `CommandId`（`act:<executionId>`，在 `(action_id, client_request_id)` 原子抢占事务内持久化）；整个抢占后区间运行在 `Effect.uninterruptibleMask` 保护之下，无论中断、服务重启还是重试前遇到孤儿 `executing` 抢占，均结合 `orchestration_v2_command_receipts` 对账（并用 `orchestration_v2_projection_messages.message_id` 还原 steer 对应的 `run_id`）：已接受回执补记 `done` 且不重复派发，确认未接受则释放抢占，查询结果不确定时保持锁定以防重复派发。
 - 源线程删除（`thread.deleted`）与检查点/原生回滚（`run.updated` 且 `status = "rolled_back"`）在公共投影事务内原子作废对应动作，提交后广播 `removed` 且禁止在途完成回调回写已作废记录；`ProjectionMaintenance` 在受 `stillDeleted` 保护的清理与离线清扫中物理删除 `bottega_actions` 与 `bottega_action_executions`，不留存正文和标题。
 - 订阅流同步响应目标线程权限/模型/上下文用量（`provider-thread.updated`）/归档/删除事件、项目迁移围栏（`ProjectMoveFence` 变更与取消）以及动作 `expiresAt` 到期刷新。
+
+## 16. 外部安装包与官方白名单安装器（Installed External Apps）
+
+文件：`<repo>/packages/contracts/src/bottegaInstalledApps.ts`、`<repo>/packages/shared/src/bottega/appInstallLinks.ts`、`<repo>/apps/server/src/persistence/bottega/015_InstalledApps.ts`、`<repo>/apps/server/src/bottega/installedApps/`、`<repo>/apps/web/src/bottega/apps/InstalledApp*.tsx`。
+
+### 16.1 安装链接与深层链接隔离
+
+- 仅接受公开包标识及可选精确版本号：`https://www.getbottega.app[/<locale>]/apps/install/<packageId>/[?version=<semver>]` 与 `<scheme>://apps/install/<packageId>[?version=<semver>]`。拒绝任意下载地址、未知查询参数、项目路径、命令或权限参数。
+- 桌面端在 `DesktopClerk.ts` 中通过独立分支接收安装链接并路由到 `/apps/install/$packageId`（由 Bottega 自行绘制安装确认页，不信任网页文本，绝不静默安装或预授网页观察权限）。
+
+### 16.2 官方白名单直连校验与静态包硬检查
+
+- 第 1 期采用受审官方白名单（`OfficialAppAllowlist.ts`），绑定 `packageId`、固定 GitHub 仓库数字 ID、发布者及允许的清单能力边界；任意第三方仓库均被拒绝（`not_in_allowlist`）。
+- `GitHubReleaseFetcher.ts` 仅在用户主动打开安装链接、确认安装或手动点击「检查更新」时请求 GitHub Releases API（默认不后台静默轮询），强校验仓库数字 ID、非草稿/非预发布且 `immutable === true`、资产长度及 SHA-256 摘要。
+- `BundleVerifier.ts` 在写入磁盘前对压缩包执行硬检查：限制压缩体积、流式解压总字节数（防 zip bomb）与文件数；拒绝路径穿越、绝对路径、隐藏目录（`.git`/`.bottega`）、Unix 符号链接、大小写折叠重名、未知清单能力、`ai`/`agent`/`network` 字段及任何外链脚本/CDN/样式引用（`esm.sh`、`cdn.jsdelivr.net`、`<meta http-equiv="refresh">`、外链 `import`、`@import`/`url(http...)`）。
+
+### 16.3 全端沙箱边界与卸载/重装生命周期
+
+- 已安装 App 资产经由 `/api/installed-apps/<installationId>/<snapshotId>/~<grant>/<path>` 提供（同时支持 `/api/app-runtime/*` 的同凭证校验），始终应用 `strictNoExternalScripts: true` 与当前快照前缀限定的 CSP（移除 `esm.sh`/`cdn.jsdelivr.net`、`connect-src 'none'`），并在桌面端通过 `AppFrameNavigation.ts` 与集中 `AppFrameNetworkGuard` 拦截导航逃逸与外联请求。
+- 数据库流量经由宿主绑定 `dbTarget: { kind: "appData", environmentId, dataId }` 写入独立隔离库，`appBridge` 显式阻断 `ai.call`、`agent.run`、`files.put` 与项目文件接口。
+- 非桌面端（Web / 移动端）按 D-40 约束**不执行外部安装包前端代码**，访问 `/apps/installed/$installationId` 时直接渲染内置 Space 数据集视图（`SpaceAppDataPage`）。
+- 卸载删除本地快照并立即吊销全部资产签名凭证，但**保留** Space 中的隔离数据库、库内隐藏表标记、数据源时区与自动保留策略；重装时可重新关联同一包标识下仍为 `active` 的隔离数据集，严禁接管已通过 `appData.delete` 永久墓碑化（`deleted`）或属于其他包的 `dataId`。

@@ -351,6 +351,11 @@ import {
   APP_DATA_WS_RPC_TAGS,
   makeAppDataWsHandlers,
 } from "./bottega/appData/AppDataWsHandlers.ts";
+import { InstalledAppService } from "./bottega/installedApps/InstalledAppService.ts";
+import {
+  INSTALLED_APPS_WS_RPC_TAGS,
+  makeInstalledAppsWsHandlers,
+} from "./bottega/installedApps/InstalledAppWsHandlers.ts";
 // bottega: App RPC handlers share one host registry.
 import { AppRegistry } from "./apps/AppRegistry.ts";
 import { AppAi } from "./apps/ai/AppAi.ts";
@@ -1366,6 +1371,8 @@ export const TerminalWsRpcGroup = pickServerWsRpcGroup(TERMINAL_WS_RPC_TAGS);
 
 // bottega: Keep Stage 2 ProjectDb primitives and isolated appData RPCs in their own handler group.
 const AppDataWsRpcGroup = pickServerWsRpcGroup(APP_DATA_WS_RPC_TAGS);
+// bottega: Keep Stage 3 installed external App RPCs in their own handler group.
+const InstalledAppsWsRpcGroup = pickServerWsRpcGroup(INSTALLED_APPS_WS_RPC_TAGS);
 
 const EXTRACTED_WS_RPC_TAGS = new Set<string>([
   ...SERVER_CONFIG_WS_RPC_TAGS,
@@ -1376,6 +1383,7 @@ const EXTRACTED_WS_RPC_TAGS = new Set<string>([
   ...VCS_STATUS_AND_WORKSPACE_WS_RPC_TAGS,
   ...TERMINAL_WS_RPC_TAGS,
   ...APP_DATA_WS_RPC_TAGS,
+  ...INSTALLED_APPS_WS_RPC_TAGS,
 ]);
 type ExtractedWsRpcTag =
   | (typeof SERVER_CONFIG_WS_RPC_TAGS)[number]
@@ -1385,7 +1393,8 @@ type ExtractedWsRpcTag =
   | (typeof ORCHESTRATION_DISPATCH_WS_RPC_TAGS)[number]
   | (typeof VCS_STATUS_AND_WORKSPACE_WS_RPC_TAGS)[number]
   | (typeof TERMINAL_WS_RPC_TAGS)[number]
-  | (typeof APP_DATA_WS_RPC_TAGS)[number];
+  | (typeof APP_DATA_WS_RPC_TAGS)[number]
+  | (typeof INSTALLED_APPS_WS_RPC_TAGS)[number];
 type RemainingWsRpc = Exclude<ServerWsRpc, { readonly _tag: ExtractedWsRpcTag }>;
 
 // RpcGroup.toLayer derives each handler's requirements by scanning every RPC in
@@ -3324,6 +3333,12 @@ const layerAppDataWsRpc = (appData: AppDataService["Service"] | undefined) =>
     }),
   );
 
+// bottega: Dedicated handler layer for Stage 3 installed external App package RPCs.
+const layerInstalledAppsWsRpc = (installedApps: InstalledAppService["Service"] | undefined) =>
+  InstalledAppsWsRpcGroup.toLayer(
+    Effect.succeed(InstalledAppsWsRpcGroup.of(makeInstalledAppsWsHandlers(installedApps))),
+  );
+
 const layerWsRpc = (
   currentSession: EnvironmentAuth.AuthenticatedSession,
   serverBrowser: ServerBrowser.ServerBrowser["Service"],
@@ -3340,6 +3355,8 @@ const layerWsRpc = (
   actionService?: ActionService["Service"],
   // bottega: Optional isolated AppDataService shared across all WebSocket sessions.
   appData?: AppDataService["Service"],
+  // bottega: Optional InstalledAppService shared across all WebSocket sessions.
+  installedApps?: InstalledAppService["Service"],
 ) =>
   Layer.mergeAll(
     layerServerConfigWsRpc({
@@ -3357,6 +3374,8 @@ const layerWsRpc = (
     layerTerminalWsRpc,
     // bottega: Mount Stage 2 ProjectDb & isolated appData RPC handlers in their own group.
     layerAppDataWsRpc(appData),
+    // bottega: Mount Stage 3 installed external App RPC handlers in their own group.
+    layerInstalledAppsWsRpc(installedApps),
     Layer.effectContext(
       Effect.gen(function* () {
         const currentSessionId = currentSession.sessionId;
@@ -5315,6 +5334,8 @@ export const layer = Layer.unwrap(
     const actionService = Option.getOrUndefined(yield* Effect.serviceOption(ActionService));
     // bottega: Share AppDataService across sockets without requiring it in minimal ws tests.
     const appData = Option.getOrUndefined(yield* Effect.serviceOption(AppDataService));
+    // bottega: Share InstalledAppService across sockets without requiring it in minimal ws tests.
+    const installedApps = Option.getOrUndefined(yield* Effect.serviceOption(InstalledAppService));
     const peerLinks = yield* PeerLinks.PeerLinks;
     const peerLinkRequests = yield* PeerLinkRequests.PeerLinkRequests;
     const peerThreadRelay = yield* PeerThreadRelay.PeerThreadRelay;
@@ -5340,6 +5361,7 @@ export const layer = Layer.unwrap(
                   projectMoveReceiver,
                   actionService,
                   appData,
+                  installedApps,
                 ),
               ),
             ).pipe(

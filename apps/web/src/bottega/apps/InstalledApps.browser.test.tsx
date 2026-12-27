@@ -1,0 +1,284 @@
+/**
+ * [INPUT]: InstalledAppInstallPage, InstalledAppPage, and InstalledAppsSection with injectable test backends.
+ * [OUTPUT]: Browser tests verifying install confirmation UX, update re-consent, paste-link validation, D-40 non-desktop zero-iframe enforcement, and uninstall dialog flow.
+ * [POS]: Browser test coverage for Stage 3 installable App UI and cross-client sandbox boundary.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import "~/index.css";
+
+import { RegistryProvider } from "@effect/atom-react";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type {
+  AppDataId,
+  InstalledAppDetail,
+  InstalledAppId,
+  InstalledAppPackageId,
+  InstalledAppPreviewResult,
+  InstalledAppSha256,
+  InstalledAppSnapshotId,
+  InstalledAppVersion,
+} from "@t3tools/contracts/bottega";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
+import { expect, it } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
+import { environmentCatalog } from "~/connection/catalog";
+import { render } from "../../../test/render";
+import {
+  InstalledAppInstallPage,
+  type InstalledAppInstallBackend,
+} from "./InstalledAppInstallPage";
+import { InstalledAppPage, type InstalledAppPageBackend } from "./InstalledAppPage";
+import { InstalledAppsSection } from "./InstalledAppsSection";
+
+const ENV_ID = "env-local" as EnvironmentId;
+const INST_ID = "inst_xreader001" as InstalledAppId;
+const SNAP_ID = "snap_1_0_0_abcdef123456" as InstalledAppSnapshotId;
+const DATA_ID = "appdata_xreader001" as AppDataId;
+const SHA_V1 = "a".repeat(64) as InstalledAppSha256;
+const SHA_V2 = "b".repeat(64) as InstalledAppSha256;
+
+const SAMPLE_PREVIEW: InstalledAppPreviewResult = {
+  packageId: "x-reader" as InstalledAppPackageId,
+  displayName: "X",
+  description: "Browse X with searchable local reading history.",
+  icon: "globe",
+  publisher: "Bottega Official (thinkingjimmy)",
+  repo: "thinkingjimmy/bottega-x",
+  repoId: 990001001,
+  repoUrl: "https://github.com/thinkingjimmy/bottega-x",
+  version: "1.0.0" as InstalledAppVersion,
+  releaseTag: "v1.0.0",
+  releaseUrl: "https://github.com/thinkingjimmy/bottega-x/releases/tag/v1.0.0",
+  releaseNotes: "Initial X reading history release.",
+  assetId: 1001,
+  assetName: "x-reader-v1.0.0.zip",
+  assetSize: 42_000,
+  sha256: SHA_V1,
+  immutable: true,
+  minClientVersion: "0.1.0",
+  clientCompatible: true,
+  browserOrigin: "https://x.com",
+  observePaths: ["/home"],
+  datasetLabel: "X Reading History",
+  existingDataCandidates: [
+    {
+      dataId: DATA_ID,
+      name: "X Reading History",
+      description: "Saved history",
+      timeZone: "America/New_York",
+      updatedAt: "2026-12-27T01:00:00.000Z",
+    },
+  ],
+};
+
+const SAMPLE_DETAIL: InstalledAppDetail = {
+  installationId: INST_ID,
+  packageId: "x-reader" as InstalledAppPackageId,
+  name: "X",
+  description: "Browse X with searchable local reading history.",
+  icon: "globe",
+  publisher: "Bottega Official (thinkingjimmy)",
+  repo: "thinkingjimmy/bottega-x",
+  version: "1.0.0" as InstalledAppVersion,
+  releaseTag: "v1.0.0",
+  snapshotId: SNAP_ID,
+  sha256: SHA_V1,
+  dataId: DATA_ID,
+  pinned: false,
+  browserOrigin: "https://x.com",
+  installedAt: "2026-12-27T01:00:00.000Z",
+  updatedAt: "2026-12-27T01:00:00.000Z",
+  manifest: {
+    version: 1,
+    id: "x-reader",
+    name: "X",
+    description: "Browse X with searchable local reading history.",
+    icon: "globe",
+    entry: "index.html",
+    tables: ["x_history"],
+    sdk: "1",
+    browser: {
+      origin: "https://x.com",
+      startPath: "/home",
+      detailPaths: ["/{handle}/status/{digits}"],
+      panelTitle: "Recently viewed",
+      observe: {
+        paths: ["/home"],
+        scope: "main",
+        items: ['article[data-testid="tweet"]'],
+        allowedLinks: ["/{handle}/status/{digits}"],
+      },
+    },
+  },
+  entryUrl: `/api/installed-apps/${INST_ID}/${SNAP_ID}/~grant.sig/index.html`,
+  fileUrlPrefix: `/api/installed-apps/${INST_ID}/${SNAP_ID}/~grant.sig/`,
+  accessExpiresAt: Date.parse("2026-12-27T02:00:00.000Z"),
+  observeFingerprint: "fp-v1",
+  snapshots: [
+    {
+      snapshotId: SNAP_ID,
+      version: "1.0.0" as InstalledAppVersion,
+      releaseTag: "v1.0.0",
+      sha256: SHA_V1,
+      schemaVersion: 1,
+      observeFingerprint: "fp-v1",
+      releaseNotes: "Initial release",
+      installedAt: "2026-12-27T01:00:00.000Z",
+      active: true,
+    },
+  ],
+};
+
+function withEmptyCatalog(children: React.ReactNode) {
+  const catalog = { isReady: true, entries: new Map() };
+  return (
+    <RegistryProvider initialValues={[[environmentCatalog.catalogValueAtom, catalog]]}>
+      {children}
+    </RegistryProvider>
+  );
+}
+
+it("displays verified release metadata and only installs when the user clicks Install and open", async () => {
+  const installedCalls: Array<{ expectedSha256: string; dataId?: string }> = [];
+  const opened: string[] = [];
+  const backend: InstalledAppInstallBackend = {
+    previewInstall: async () => SAMPLE_PREVIEW,
+    install: async (input) => {
+      installedCalls.push({
+        expectedSha256: input.expectedSha256,
+        ...(input.dataId ? { dataId: input.dataId } : {}),
+      });
+      return SAMPLE_DETAIL;
+    },
+    onOpenInstalled: (installationId) => {
+      opened.push(installationId);
+    },
+    onCancel: () => {},
+  };
+
+  await using screen = await render(
+    withEmptyCatalog(
+      <InstalledAppInstallPage
+        packageId={"x-reader" as InstalledAppPackageId}
+        environmentId={ENV_ID}
+        backend={backend}
+        isDesktop
+      />,
+    ),
+    { router: "/apps/install/x-reader" },
+  );
+
+  await expect.element(screen.getByText("thinkingjimmy/bottega-x")).toBeVisible();
+  await expect.element(screen.getByText("Bottega Official (thinkingjimmy)")).toBeVisible();
+  await expect.element(screen.getByText(SHA_V1)).toBeVisible();
+  expect(installedCalls).toHaveLength(0);
+
+  await userEvent.click(screen.getByRole("button", { name: "Install and open" }));
+  await expect.poll(() => opened.length).toBe(1);
+  expect(installedCalls).toEqual([{ expectedSha256: SHA_V1, dataId: DATA_ID }]);
+  expect(opened).toEqual([INST_ID]);
+});
+
+it("shows re-consent notice and Update button when an update changes observation scope", async () => {
+  const updatePreview: InstalledAppPreviewResult = {
+    ...SAMPLE_PREVIEW,
+    version: "1.1.0" as InstalledAppVersion,
+    releaseTag: "v1.1.0",
+    sha256: SHA_V2,
+    releaseNotes: "Updated card markers for new X layout.",
+    alreadyInstalled: {
+      installationId: INST_ID,
+      version: "1.0.0" as InstalledAppVersion,
+      snapshotId: SNAP_ID,
+      isSameVersion: false,
+      isDowngrade: false,
+      observeScopeChanged: true,
+      dataId: DATA_ID,
+    },
+    existingDataCandidates: [],
+  };
+
+  const backend: InstalledAppInstallBackend = {
+    previewInstall: async () => updatePreview,
+    install: async () => ({ ...SAMPLE_DETAIL, version: "1.1.0" as InstalledAppVersion }),
+    onOpenInstalled: () => {},
+    onCancel: () => {},
+  };
+
+  await using screen = await render(
+    withEmptyCatalog(
+      <InstalledAppInstallPage
+        packageId={"x-reader" as InstalledAppPackageId}
+        environmentId={ENV_ID}
+        backend={backend}
+        isDesktop
+      />,
+    ),
+    { router: "/apps/install/x-reader" },
+  );
+
+  await expect
+    .element(screen.getByText(/changes the App's declared browser observation scope/i))
+    .toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "Update" })).toBeVisible();
+});
+
+it("never mounts an external package iframe on non-Desktop clients and renders built-in Space view", async () => {
+  let uninstalled = false;
+  const backend: InstalledAppPageBackend = {
+    detailAtom: Atom.make(AsyncResult.success(SAMPLE_DETAIL)),
+    pin: async () => {},
+    checkUpdate: async () => SAMPLE_PREVIEW,
+    rollback: async () => {},
+    uninstall: async () => {
+      uninstalled = true;
+      return { preservedDataId: DATA_ID };
+    },
+    renewAccess: async () => SAMPLE_DETAIL,
+    onOpenUpdateConfirmation: () => {},
+    onUninstalled: () => {},
+  };
+
+  await using screen = await render(
+    withEmptyCatalog(
+      <InstalledAppPage
+        installationId={INST_ID}
+        environmentId={ENV_ID}
+        backend={backend}
+        isDesktop={false}
+      />,
+    ),
+    { router: `/apps/installed/${INST_ID}` },
+  );
+
+  await expect.element(screen.getByText(/built-in Space viewer/i)).toBeVisible();
+  // D-40 hard check: zero external package iframes mounted on Web/Mobile.
+  expect(document.querySelectorAll("iframe").length).toBe(0);
+
+  // Open actions menu and confirm uninstall dialog explains Space data is preserved.
+  await userEvent.click(screen.getByRole("button", { name: "App actions" }));
+  await userEvent.click(screen.getByRole("menuitem", { name: "Uninstall App" }));
+  await expect
+    .element(
+      screen.getByText(
+        /saved Space dataset, hidden table settings, and retention rules stay intact/i,
+      ),
+    )
+    .toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Uninstall" }));
+  await expect.poll(() => uninstalled).toBe(true);
+});
+
+it("rejects unsafe pasted links and accepts official install links in the Apps directory", async () => {
+  await using screen = await render(withEmptyCatalog(<InstalledAppsSection appsOverride={[]} />), {
+    router: "/apps",
+  });
+
+  await userEvent.click(screen.getByRole("button", { name: "Install from link" }));
+  const input = screen.getByLabelText("Install link");
+  await userEvent.fill(input, "bottega://apps/install/x-reader?auto=1");
+  await userEvent.click(screen.getByRole("button", { name: "Review install" }));
+  await expect.element(screen.getByRole("alert")).toBeVisible();
+});

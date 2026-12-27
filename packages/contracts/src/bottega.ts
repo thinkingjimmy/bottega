@@ -39,6 +39,7 @@ import {
   ProjectDbTableVisibilityOptions,
   ProjectDbTransactionOptions,
 } from "./bottegaAppData.ts";
+import { InstalledAppSnapshotSummary, InstalledAppSummary } from "./bottegaInstalledApps.ts";
 import { OPEN_ARTIFACT_TYPE_IDS } from "./openArtifactTypes.ts";
 import {
   PREVIEW_URL_MAX_LENGTH,
@@ -57,6 +58,7 @@ export * from "./bottegaSidebar.ts";
 export * from "./bottegaActionCards.ts";
 export * from "./bottegaAppBrowser.ts";
 export * from "./bottegaAppData.ts";
+export * from "./bottegaInstalledApps.ts";
 export * from "./bottegaDeviceNotices.ts";
 export * from "./projectFilePath.ts";
 
@@ -1305,6 +1307,17 @@ export const AppManifest = Schema.Struct({
   browser: Schema.optionalKey(AppBrowserManifest),
 });
 export type AppManifest = typeof AppManifest.Type;
+
+export const InstalledAppDetail = Schema.Struct({
+  ...InstalledAppSummary.fields,
+  manifest: AppManifest,
+  entryUrl: Schema.String,
+  fileUrlPrefix: Schema.String,
+  accessExpiresAt: Schema.Number,
+  observeFingerprint: Schema.NullOr(Schema.String),
+  snapshots: Schema.Array(InstalledAppSnapshotSummary),
+});
+export type InstalledAppDetail = typeof InstalledAppDetail.Type;
 
 export const AppRef = Schema.Struct({ projectId: ProjectId, appId: AppId });
 export type AppRef = typeof AppRef.Type;

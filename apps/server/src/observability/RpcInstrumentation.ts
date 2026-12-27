@@ -269,6 +269,16 @@ const RPC_AGGREGATES = {
   [WS_METHODS.appDataApplyRetentionPolicy]: "appData",
   [WS_METHODS.appDataSubscribe]: "appData",
   [WS_METHODS.appDataSubscribeLibrary]: "appData",
+  // bottega: Group installed external App RPCs separately without logging URLs or user content.
+  [WS_METHODS.installedAppsList]: "installedApps",
+  [WS_METHODS.installedAppsGet]: "installedApps",
+  [WS_METHODS.installedAppsPreviewInstall]: "installedApps",
+  [WS_METHODS.installedAppsInstall]: "installedApps",
+  [WS_METHODS.installedAppsCheckUpdate]: "installedApps",
+  [WS_METHODS.installedAppsRollback]: "installedApps",
+  [WS_METHODS.installedAppsPin]: "installedApps",
+  [WS_METHODS.installedAppsUninstall]: "installedApps",
+  [WS_METHODS.installedAppsSubscribe]: "installedApps",
   // bottega: Group Open Artifact library traffic separately from project databases and Apps.
   [WS_METHODS.openArtifactsList]: "openArtifacts",
   [WS_METHODS.openArtifactsProjectDesign]: "openArtifacts",

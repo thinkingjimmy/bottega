@@ -738,7 +738,7 @@ export const ja = {
     title: "あなたの作業は、あなたのものです。",
     introduction:
       "Bottega は利用状況のデータを収集しません。そのようなデータを送信するコードは製品に含まれていないため、オフにする設定もありません。",
-    updated: "最終更新：2026-12-26",
+    updated: "最終更新：2026-12-27",
     sections: [
       {
         title: "収集しないもの",
@@ -767,6 +767,7 @@ export const ja = {
           "選んだ AI：メッセージとコードは、あなたがインストールして選択したエージェントの提供元に送られます。その提供元の規約が適用されます。",
           "エージェントのインストーラーとサインイン：Claude Code、Codex、または Antigravity CLI のインストールを実行すると、Bottega は選択したコンピューター上で各提供元の公式インストールスクリプト（claude.ai、chatgpt.com、antigravity.google）を実行します。入力したサインインコードや API キーはアクティブな接続経由（Bottega Connect を利用している場合は Bottega リレー経由）でそのコンピューターの CLI にのみ送信され、Bottega が保存・記録することはありません。",
           "アップデート：アプリは自身のバージョンとプラットフォームを添えて、GitHub に最新バージョンを問い合わせます。",
+          "インストール済み App のリリース：インストールリンクを開いたとき、公式許可リストの App をインストールするとき、または手動で更新を確認したときに、Bottega は GitHub Releases API に問い合わせて検証済みの静的パッケージを取得します。バックグラウンドでの自動確認は行わず、閲覧履歴、プロジェクト名、アカウント、ローカルパスは送信しません。",
           "モデル一覧と価格：各提供元と GitHub の公開ファイルです。",
           "リンクのアイコン：公開ウェブサイトへのリンクについて、アプリはそのサイト名を添えて Google のアイコンサービスにアイコンを要求します。ローカルやプライベートなアドレスは送信しません。",
           "エージェントのフィードバック：エージェントに Bottega の問題の報告を頼むと、レポートがカードに表示されます。カードから新しい GitHub Issue として開き、自分の GitHub アカウントで送信します。レポートにメッセージの本文は含まれず、Issue はほかの人も読めます。この機能は設定でオフにできます。",
@@ -784,6 +785,7 @@ export const ja = {
           "Google Analytics は公開マーケティングページでのみ動作し、Bottega のデスクトップ・Web・モバイルアプリ内では一切動作しません。",
           "デスクトップ版のサインイン戻りページ（www.getbottega.app/auth/desktop/）では Google Analytics を読み込まないため、サインインのコールバックパラメーターが第三者スクリプトに送信されることはありません。",
           "購入手続きのあとに戻るページ（www.getbottega.app/purchase/done/）は Google Analytics を読み込まず、リファラーも送信しません。そのため、アドレスに含まれる購入 ID が第三者のスクリプトに渡ることはありません。",
+          "公式 App のインストール案内ページ（www.getbottega.app/apps/install/...）は Google Analytics を読み込まず、リファラーも送信しません。パッケージの検証は Bottega デスクトップアプリが独立して行います。",
         ],
       },
       {
@@ -951,6 +953,22 @@ export const ja = {
     backToBottega: "Bottega に戻る",
     ifNotOpened:
       "Bottega が開かない場合は、ご自身で Bottega に切り替えてください。プランはそこで更新されます。",
+  },
+  appInstall: {
+    metaTitle: "Bottega に App をインストール",
+    metaDescription: "Bottega デスクトップを開いて公式 App を確認・インストールします。",
+    title: "Bottega で開いてインストール",
+    description:
+      "Bottega デスクトップに確認画面が開きます。インストール前に公式リポジトリ、バージョン、アクセス可能なサイト範囲、分離データ保存先を確認できます。",
+    versionLabel: "指定バージョン：v{version}",
+    openBottega: "Bottega を開く",
+    copyLink: "インストールリンクをコピー",
+    copiedLink: "リンクをコピーしました",
+    verificationNote:
+      "このリンクは自動でインストールしたり Web サイトの権限を付与したりしません。確認前に Bottega が公式許可リストと SHA-256 ダイジェストを独立して検証します。",
+    fallbackCopy:
+      "Bottega デスクトップをまだお持ちでない場合やモバイルでご覧の場合は、リンクをコピーしてデスクトップ版の「Apps → リンクからインストール」に貼り付けてください。",
+    downloadBottega: "Bottega をダウンロード",
   },
   thanks: {
     metaTitle: "特別感謝",

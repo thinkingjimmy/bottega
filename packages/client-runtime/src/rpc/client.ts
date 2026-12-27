@@ -103,6 +103,7 @@ export type EnvironmentSubscriptionRpcTag =
   | typeof WS_METHODS.projectDbSubscribe
   | typeof WS_METHODS.appDataSubscribe
   | typeof WS_METHODS.appDataSubscribeLibrary
+  | typeof WS_METHODS.installedAppsSubscribe
   | typeof WS_METHODS.openArtifactsSubscribe
   | typeof WS_METHODS.spaceFoldersSubscribe
   | typeof WS_METHODS.projectMoveSubscribe

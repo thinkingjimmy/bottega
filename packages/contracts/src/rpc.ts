@@ -627,6 +627,16 @@ export const WS_METHODS = {
   appDataApplyRetentionPolicy: "appData.applyRetentionPolicy",
   appDataSubscribe: "appData.subscribe",
   appDataSubscribeLibrary: "appData.subscribeLibrary",
+  // bottega: Official allowlist installed external App packages (projectless).
+  installedAppsList: "installedApps.list",
+  installedAppsGet: "installedApps.get",
+  installedAppsPreviewInstall: "installedApps.previewInstall",
+  installedAppsInstall: "installedApps.install",
+  installedAppsCheckUpdate: "installedApps.checkUpdate",
+  installedAppsRollback: "installedApps.rollback",
+  installedAppsPin: "installedApps.pin",
+  installedAppsUninstall: "installedApps.uninstall",
+  installedAppsSubscribe: "installedApps.subscribe",
   // bottega: Open Artifact library operations shared by Space, sidebar, and MCP.
   openArtifactsList: "openArtifacts.list",
   openArtifactsProjectDesign: "openArtifacts.projectDesign",
@@ -2349,6 +2359,55 @@ const WsAppDataSubscribeLibraryRpc = Rpc.make(WS_METHODS.appDataSubscribeLibrary
   stream: true,
 });
 
+// bottega: Installed external App package RPCs (official allowlist direct verification).
+const installedAppsRpcError = Schema.Union([Apps.InstalledAppError, EnvironmentAuthorizationError]);
+const WsInstalledAppsListRpc = Rpc.make(WS_METHODS.installedAppsList, {
+  payload: Schema.Struct({}),
+  success: Apps.InstalledAppListResult,
+  error: installedAppsRpcError,
+});
+const WsInstalledAppsGetRpc = Rpc.make(WS_METHODS.installedAppsGet, {
+  payload: Apps.InstalledAppGetInput,
+  success: Apps.InstalledAppDetail,
+  error: installedAppsRpcError,
+});
+const WsInstalledAppsPreviewInstallRpc = Rpc.make(WS_METHODS.installedAppsPreviewInstall, {
+  payload: Apps.InstalledAppPreviewInput,
+  success: Apps.InstalledAppPreviewResult,
+  error: installedAppsRpcError,
+});
+const WsInstalledAppsInstallRpc = Rpc.make(WS_METHODS.installedAppsInstall, {
+  payload: Apps.InstalledAppInstallInput,
+  success: Apps.InstalledAppDetail,
+  error: installedAppsRpcError,
+});
+const WsInstalledAppsCheckUpdateRpc = Rpc.make(WS_METHODS.installedAppsCheckUpdate, {
+  payload: Apps.InstalledAppCheckUpdateInput,
+  success: Apps.InstalledAppPreviewResult,
+  error: installedAppsRpcError,
+});
+const WsInstalledAppsRollbackRpc = Rpc.make(WS_METHODS.installedAppsRollback, {
+  payload: Apps.InstalledAppRollbackInput,
+  success: Apps.InstalledAppDetail,
+  error: installedAppsRpcError,
+});
+const WsInstalledAppsPinRpc = Rpc.make(WS_METHODS.installedAppsPin, {
+  payload: Apps.InstalledAppPinInput,
+  success: Apps.InstalledAppPinResult,
+  error: installedAppsRpcError,
+});
+const WsInstalledAppsUninstallRpc = Rpc.make(WS_METHODS.installedAppsUninstall, {
+  payload: Apps.InstalledAppUninstallInput,
+  success: Apps.InstalledAppUninstallResult,
+  error: installedAppsRpcError,
+});
+const WsInstalledAppsSubscribeRpc = Rpc.make(WS_METHODS.installedAppsSubscribe, {
+  payload: Schema.Struct({}),
+  success: Apps.InstalledAppChanged,
+  error: installedAppsRpcError,
+  stream: true,
+});
+
 // bottega: Open Artifact library RPCs for Space and sidebar management.
 const openArtifactLibraryRpcError = Schema.Union([
   Apps.OpenArtifactLibraryError,
@@ -3715,6 +3774,16 @@ export const WsRpcGroup = RpcGroup.make(
   WsAppDataApplyRetentionPolicyRpc,
   WsAppDataSubscribeRpc,
   WsAppDataSubscribeLibraryRpc,
+  // bottega: Register installed external App package methods and stream.
+  WsInstalledAppsListRpc,
+  WsInstalledAppsGetRpc,
+  WsInstalledAppsPreviewInstallRpc,
+  WsInstalledAppsInstallRpc,
+  WsInstalledAppsCheckUpdateRpc,
+  WsInstalledAppsRollbackRpc,
+  WsInstalledAppsPinRpc,
+  WsInstalledAppsUninstallRpc,
+  WsInstalledAppsSubscribeRpc,
   // bottega: Register the Open Artifact library methods and change stream.
   WsOpenArtifactsListRpc,
   WsOpenArtifactsProjectDesignRpc,

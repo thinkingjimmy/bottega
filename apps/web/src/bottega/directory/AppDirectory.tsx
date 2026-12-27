@@ -21,6 +21,7 @@ import { environmentAtomList, environmentIdsKey } from "~/state/environmentAtomL
 import { useConnectedEnvironmentIds } from "~/state/environments";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { appList } from "../apps/appRpc";
+import { InstalledAppsSection } from "../apps/InstalledAppsSection";
 import { directoryCatalogGroups, directoryEnvironmentIds } from "./AppDirectory.logic";
 import { AppListingIcon } from "./AppListing";
 import { SpaceDirectoryCover } from "./space/SpaceDirectoryCover";
@@ -205,6 +206,7 @@ export function AppDirectory() {
           })}
         </ul>
       </section>
+      <InstalledAppsSection />
     </DirectoryLayout>
   );
 }

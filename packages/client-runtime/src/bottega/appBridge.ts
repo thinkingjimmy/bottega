@@ -678,14 +678,23 @@ export function createAppBridge(input: AppBridgeOptions) {
         return {};
       }
       case "ai.call":
+        if (dbTarget.kind === "appData") {
+          throw failed("NOT_GRANTED", "Installed Apps cannot call AI providers.");
+        }
         return call(bridgeRpc.aiCall, { ...ref, ...aiParams(params) });
       case "agent.run":
+        if (dbTarget.kind === "appData") {
+          throw failed("NOT_GRANTED", "Installed Apps cannot run agents.");
+        }
         return call(bridgeRpc.agentRun, { ...ref, ...agentParams(params) });
       case "assets.renew":
         if (!(await input.renewAccess()))
           throw failed("host_unavailable", "Could not renew the App's resource access.");
         return {};
       case "files.put": {
+        if (dbTarget.kind === "appData") {
+          throw failed("NOT_GRANTED", "Installed Apps cannot write project files.");
+        }
         const file = params as { name?: unknown; bytes?: unknown } | null;
         if (
           typeof file?.name !== "string" ||
@@ -717,6 +726,7 @@ export function createAppBridge(input: AppBridgeOptions) {
         return result;
       }
       case "app.error":
+        if (dbTarget.kind === "appData") return {};
         return call(bridgeRpc.reportAppError, {
           ...ref,
           report: reportParams(params),
@@ -834,7 +844,7 @@ export function createAppBridge(input: AppBridgeOptions) {
         return {};
       }
       case "ui.openProjectFile": {
-        if (!input.onOpenProjectFile || !openProjectFileEnabled) {
+        if (dbTarget.kind === "appData" || !input.onOpenProjectFile || !openProjectFileEnabled) {
           throw failed("method_not_found", "Opening project files is unavailable on this surface.");
         }
         const rawPath =

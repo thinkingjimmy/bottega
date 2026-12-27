@@ -20,14 +20,15 @@ const AUTH_ROUTE_PREFIX = "/auth/";
 const AUTH_HTML_CACHE_CONTROL = "private, no-store";
 const MARKDOWN_CONTENT_TYPE = "text/markdown; charset=utf-8";
 const PURCHASE_RETURN_PATH = "/purchase/done/";
+const APP_INSTALL_ROUTE_PREFIX = "/apps/install/";
 const NO_REFERRER = "no-referrer";
 
-// The checkout returns the buyer to this page, in each language, with a purchase id in the query.
-// The page chooses its message in the browser, so the exported HTML says nothing about a purchase:
-// it is never converted to Markdown. The header keeps the address out of the Referer of every
-// request the page makes, from its first one; the page's meta tag comes after its first requests.
-function isPurchaseReturnRoute(pathname: string): boolean {
-  return stripLocale(pathname) === PURCHASE_RETURN_PATH;
+// The checkout return and app install handoff pages are app-facing utility routes in each language.
+// They are never converted to Markdown and always send Referrer-Policy: no-referrer from the first
+// request (including 301 canonical redirects) so query parameters never leak to any other page.
+function isNoReferrerUtilityRoute(pathname: string): boolean {
+  const logical = stripLocale(pathname);
+  return logical === PURCHASE_RETURN_PATH || logical.startsWith(APP_INSTALL_ROUTE_PREFIX);
 }
 
 interface Env {
@@ -64,7 +65,7 @@ export default {
           },
         });
       }
-      if (isPurchaseReturnRoute(url.pathname)) {
+      if (isNoReferrerUtilityRoute(url.pathname)) {
         return new Response(null, {
           status: 301,
           headers: { location: url.toString(), "referrer-policy": NO_REFERRER },
@@ -75,10 +76,10 @@ export default {
 
     const isReadMethod = request.method === "GET" || request.method === "HEAD";
     const isAuthRoute = url.pathname.startsWith(AUTH_ROUTE_PREFIX);
-    const isPurchaseReturn = isPurchaseReturnRoute(url.pathname);
+    const isNoReferrerUtility = isNoReferrerUtilityRoute(url.pathname);
     const wantsMarkdown =
       !isAuthRoute &&
-      !isPurchaseReturn &&
+      !isNoReferrerUtility &&
       isReadMethod &&
       prefersMarkdown(request.headers.get("accept"));
 
@@ -109,7 +110,7 @@ export default {
       });
     }
 
-    if (isPurchaseReturn) {
+    if (isNoReferrerUtility) {
       const headers = new Headers(response.headers);
       headers.set("referrer-policy", NO_REFERRER);
       return new Response(response.body, {

@@ -37,6 +37,7 @@ import { useEnvironmentsWithScope } from "../../state/session";
 import { useQuietThreadShells } from "../../state/entities";
 import { baseTableSideThreadAttention, isBaseTableSideThread } from "../base/baseChatStore.logic";
 import { SidebarDeveloperApps } from "../directory/SidebarDeveloperApps";
+import { SidebarInstalledApps } from "./SidebarInstalledApps";
 import { useDirectorySidebarEntry } from "../directory/directorySettings";
 import { RenameItemDialog } from "../space/RenameItemDialog";
 import { SpaceTypeIcon } from "../space/spaceTypes";
@@ -161,6 +162,7 @@ export function SidebarPinnedApps() {
         activeEnvironmentId={environmentId}
         dismiss={dismiss}
       />
+      <SidebarInstalledApps path={path} dismiss={dismiss} />
       <SidebarDeveloperApps path={path} dismiss={dismiss} />
     </SidebarMenu>
   );

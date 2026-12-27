@@ -411,6 +411,65 @@ export function createAppRpc<R, E>(
     idleTtlMs: 0,
   });
 
+  // Installed external App package queries, commands, and change stream.
+  const installedAppsChanges = createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+    label: "bottega:installed-apps:changes",
+    tag: WS_METHODS.installedAppsSubscribe,
+    idleTtlMs: 0,
+  });
+  const installedAppsTrigger = Atom.family((environmentId: EnvironmentId) => {
+    const changes = installedAppsChanges({ environmentId, input: {} });
+    let revision = 0;
+    let lastAt: string | undefined;
+    return Atom.make((get) => {
+      const event = AsyncResult.getOrElse(get(changes), () => null);
+      if (event && event.at !== lastAt) {
+        lastAt = event.at;
+        revision += 1;
+      }
+      return revision;
+    });
+  });
+  const installedAppsList = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "bottega:installed-apps:list",
+    tag: WS_METHODS.installedAppsList,
+    refreshTrigger: ({ environmentId }) => installedAppsTrigger(environmentId),
+  });
+  const installedAppsGet = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "bottega:installed-apps:get",
+    tag: WS_METHODS.installedAppsGet,
+    refreshTrigger: ({ environmentId }) => installedAppsTrigger(environmentId),
+    idleTtlMs: 0,
+  });
+  const installedAppsGetAccess = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:installed-apps:get-access",
+    tag: WS_METHODS.installedAppsGet,
+  });
+  const installedAppsPreviewInstall = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:installed-apps:preview-install",
+    tag: WS_METHODS.installedAppsPreviewInstall,
+  });
+  const installedAppsInstall = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:installed-apps:install",
+    tag: WS_METHODS.installedAppsInstall,
+  });
+  const installedAppsCheckUpdate = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:installed-apps:check-update",
+    tag: WS_METHODS.installedAppsCheckUpdate,
+  });
+  const installedAppsRollback = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:installed-apps:rollback",
+    tag: WS_METHODS.installedAppsRollback,
+  });
+  const installedAppsPin = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:installed-apps:pin",
+    tag: WS_METHODS.installedAppsPin,
+  });
+  const installedAppsUninstall = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:installed-apps:uninstall",
+    tag: WS_METHODS.installedAppsUninstall,
+  });
+
   return {
     appList,
     appDetail,
@@ -450,6 +509,15 @@ export function createAppRpc<R, E>(
     appDataPreviewRetentionPolicy,
     appDataApplyRetentionPolicy,
     appDataChanges,
+    installedAppsList,
+    installedAppsGet,
+    installedAppsGetAccess,
+    installedAppsPreviewInstall,
+    installedAppsInstall,
+    installedAppsCheckUpdate,
+    installedAppsRollback,
+    installedAppsPin,
+    installedAppsUninstall,
     bridgeRpc: {
       reportAppError,
       query,

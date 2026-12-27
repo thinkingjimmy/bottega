@@ -188,6 +188,7 @@ import * as UiReviewService from "./bottega/uiReview/UiReviewService.ts";
 import * as SpaceFolderService from "./bottega/spaceFolders/SpaceFolderService.ts";
 // bottega: Isolated projectless App dataset containers and retention runner.
 import * as AppDataService from "./bottega/appData/AppDataService.ts";
+import * as InstalledAppService from "./bottega/installedApps/InstalledAppService.ts";
 // bottega: Generated image thread copies and recoverable pending Base attachment writebacks.
 import * as ThreadGeneratedMedia from "./bottega/threadGeneratedMedia.ts";
 import * as NativeAppIconResolver from "./assets/NativeAppIconResolver.ts";
@@ -1182,7 +1183,7 @@ const layerMakeRoutes = Layer.mergeAll(
     ),
     // bottega: Apps share the project lock, and Base cards and Design share the event sink.
     Layer.provide(
-      Layer.merge(AppRegistry.layer, OpenArtifact.layer).pipe(
+      Layer.mergeAll(AppRegistry.layer, OpenArtifact.layer, InstalledAppService.layer).pipe(
         Layer.provideMerge(ProjectDb.layer),
         Layer.provide(Layer.merge(RuntimeLayer.layerEventSink, IdAllocator.layer)),
       ),

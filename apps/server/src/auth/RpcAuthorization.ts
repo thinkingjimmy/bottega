@@ -251,6 +251,16 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.appDataApplyRetentionPolicy]: AuthOrchestrationOperateScope,
   [WS_METHODS.appDataSubscribe]: AuthOrchestrationReadScope,
   [WS_METHODS.appDataSubscribeLibrary]: AuthOrchestrationReadScope,
+  // bottega: Installed external App package operations follow read and operate scopes.
+  [WS_METHODS.installedAppsList]: AuthOrchestrationReadScope,
+  [WS_METHODS.installedAppsGet]: AuthOrchestrationReadScope,
+  [WS_METHODS.installedAppsPreviewInstall]: AuthOrchestrationReadScope,
+  [WS_METHODS.installedAppsInstall]: AuthOrchestrationOperateScope,
+  [WS_METHODS.installedAppsCheckUpdate]: AuthOrchestrationReadScope,
+  [WS_METHODS.installedAppsRollback]: AuthOrchestrationOperateScope,
+  [WS_METHODS.installedAppsPin]: AuthOrchestrationOperateScope,
+  [WS_METHODS.installedAppsUninstall]: AuthOrchestrationOperateScope,
+  [WS_METHODS.installedAppsSubscribe]: AuthOrchestrationReadScope,
   // bottega: Open Artifact library follows read, operate, and preview scopes.
   [WS_METHODS.openArtifactsList]: AuthOrchestrationReadScope,
   [WS_METHODS.openArtifactsProjectDesign]: AuthOrchestrationReadScope,

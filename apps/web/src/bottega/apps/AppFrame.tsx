@@ -9,6 +9,7 @@ import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   APP_ASSET_GRANT_TTL_MS,
+  APP_INSTALLED_ASSET_ROUTE_PREFIX,
   BOTTEGA_BASE_APP_ID,
   isStrictSandboxAppManifest,
   type AppDetail,
@@ -185,8 +186,9 @@ function AppDocument({
   const [document, setDocument] = useState({ src: initialAccess?.entryUrl, revision: 0 });
   const { src, revision } = document;
   const needsDesktopNetworkGuard = Boolean(
-    isStrictSandboxAppManifest(app.manifest) &&
-    window.desktopBridge?.appBrowser?.registerRestrictedFrame,
+    isStrictSandboxAppManifest(app.manifest, {
+      installed: app.entryUrl.includes(`${APP_INSTALLED_ASSET_ROUTE_PREFIX}/`),
+    }) && window.desktopBridge?.appBrowser?.registerRestrictedFrame,
   );
   const [networkGuardReadySrc, setNetworkGuardReadySrc] = useState<string | undefined>(() =>
     needsDesktopNetworkGuard ? undefined : src,

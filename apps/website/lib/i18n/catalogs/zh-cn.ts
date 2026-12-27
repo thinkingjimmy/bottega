@@ -711,7 +711,7 @@ export const zhCN = {
     title: "你的工作属于你自己。",
     introduction:
       "Bottega 不收集你的使用数据。发送这类数据的代码不在产品里，所以没有需要关闭的开关。",
-    updated: "最后更新：2026-12-26",
+    updated: "最后更新：2026-12-27",
     sections: [
       {
         title: "我们不收集什么",
@@ -736,6 +736,7 @@ export const zhCN = {
           "你选的 AI：你的消息和代码会发给你安装并选择的 agent 的提供方，适用该提供方自己的条款。",
           "Agent 安装器与登录：当你点击安装 Claude Code、Codex 或 Antigravity CLI 时，Bottega 会在所选电脑上运行对应厂商的官方安装脚本（claude.ai、chatgpt.com 或 antigravity.google）。你输入的登录码或 API 密钥只会通过当前连接发送给该电脑上的 CLI（使用 Bottega Connect 时会经由 Bottega 中继转发），Bottega 从不存储或记录。",
           "更新：应用向 GitHub 查询最新版本，带上自己的版本号和平台。",
+          "已安装 App 的发行包：当你打开安装链接、安装官方白名单 App 或手动点击「检查更新」时，Bottega 会查询 GitHub Releases API 并从 GitHub 下载已校验的静态安装包。这类请求默认不在后台轮询，不携带浏览记录、项目名、账号或本机路径。",
           "模型列表和价格：来自各提供方和 GitHub 的公开文件。",
           "链接图标：对话里出现公开网站的链接时，应用向 Google 的图标服务请求图标，带上该网站的域名。本机和内网地址不会发送。",
           "Agent 反馈：你让 agent 报告 Bottega 的问题时，它会先在一张卡片里把报告给你看。你从卡片把它作为新的 GitHub issue 打开，并用自己的 GitHub 账号提交。报告不包含对话内容，其他人可以看到这个 issue。你可以在设置里关闭这个功能。",
@@ -753,6 +754,7 @@ export const zhCN = {
           "Google Analytics 仅运行在公开营销页面，绝不会运行在 Bottega 桌面端、网页端或移动端应用内。",
           "桌面端登录回跳页（www.getbottega.app/auth/desktop/）不加载 Google Analytics，登录回调参数不会发送给第三方脚本。",
           "付款后返回的页面（www.getbottega.app/purchase/done/）不加载 Google Analytics，也不发送来源地址（referrer），因此地址里的购买编号不会到达第三方脚本。",
+          "官方 App 安装引导页（www.getbottega.app/apps/install/...）不加载 Google Analytics，也不发送来源地址（referrer），并且由 Bottega 客户端独立核验包来源与校验摘要。",
         ],
       },
       {
@@ -917,6 +919,22 @@ export const zhCN = {
     },
     backToBottega: "回到 Bottega",
     ifNotOpened: "如果 Bottega 没有打开，请自己切换过去。方案会在那里更新。",
+  },
+  appInstall: {
+    metaTitle: "在 Bottega 中安装 App",
+    metaDescription: "打开 Bottega 桌面端以核验并安装官方 App。",
+    title: "在 Bottega 中打开并安装",
+    description:
+      "Bottega 桌面端将展示安装确认页，供你在安装前核对官方仓库、版本、可访问网站范围与专属隔离数据。",
+    versionLabel: "指定版本：v{version}",
+    openBottega: "打开 Bottega",
+    copyLink: "复制安装链接",
+    copiedLink: "已复制链接",
+    verificationNote:
+      "此链接不会静默安装或授予网页权限。Bottega 会在你确认前独立核验官方白名单与 SHA-256 摘要。",
+    fallbackCopy:
+      "尚未安装 Bottega 桌面端，或正在手机上浏览？请复制链接，稍后在桌面端「应用 → 从链接安装」中粘贴。",
+    downloadBottega: "下载 Bottega",
   },
   thanks: {
     metaTitle: "特别感谢",

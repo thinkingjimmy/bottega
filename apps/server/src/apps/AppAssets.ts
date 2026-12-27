@@ -12,11 +12,14 @@ import { ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   APP_ASSET_ROUTE_PREFIX,
   APP_FILE_ROUTE_PREFIX,
+  APP_INSTALLED_ASSET_ROUTE_PREFIX,
   APP_RUNTIME_VERSION,
   BOTTEGA_BASE_APP_ID,
   AppFileId,
   AppRef,
   AppRelativePath,
+  InstalledAppId,
+  InstalledAppSnapshotId,
   isStrictSandboxAppManifest,
 } from "@t3tools/contracts/bottega";
 import { bottegaDesktopScheme } from "@t3tools/shared/bottega/brand";
@@ -38,12 +41,15 @@ import { requestUrl } from "../requestUrl.ts";
 import { AppRegistry } from "./AppRegistry.ts";
 import { mapAppError } from "./AppPaths.ts";
 import { runtimeAsset, runtimeAssetVersion } from "./runtimeAssets.ts";
+import { InstalledAppService } from "../bottega/installedApps/InstalledAppService.ts";
 
 const runtimePrefix = `/api/app-runtime/${APP_RUNTIME_VERSION}`;
 const isAppRef = Schema.is(AppRef);
 const isFileId = Schema.is(AppFileId);
 const isProjectId = Schema.is(ProjectId);
 const isRelative = Schema.is(AppRelativePath);
+const isInstalledAppId = Schema.is(InstalledAppId);
+const isInstalledSnapshotId = Schema.is(InstalledAppSnapshotId);
 const notFound = HttpServerResponse.text("Not Found", {
   status: 404,
 });
@@ -307,8 +313,90 @@ const notModified = (
   );
 };
 
+const installed = (
+  installedApps: InstalledAppService["Service"] | undefined,
+  auth: EnvironmentAuth.EnvironmentAuth["Service"],
+) =>
+  HttpRouter.add(
+    "GET",
+    `${APP_INSTALLED_ASSET_ROUTE_PREFIX}/*`,
+    Effect.gen(function* () {
+      if (!installedApps) return notFound;
+      const request = yield* HttpServerRequest.HttpServerRequest;
+      const url = requestUrl(request);
+      if (Option.isNone(url)) return notFound;
+      const [installationId, snapshotId, ...segments] = pathParts(
+        url.value,
+        APP_INSTALLED_ASSET_ROUTE_PREFIX,
+      );
+      if (!isInstalledAppId(installationId) || !isInstalledSnapshotId(snapshotId)) return notFound;
+      const mount = segments[0]?.startsWith("~") ? segments.shift() : undefined;
+      const grant =
+        mount === undefined ? undefined : yield* installedApps.resolveAssetGrant(mount, true);
+      if (mount === undefined) {
+        if (!(yield* canReadAppAssets(auth, request))) return unauthorized;
+      } else if (grant?.installationId !== installationId || grant?.snapshotId !== snapshotId) {
+        return unauthorized;
+      }
+      const path = segments.join("/");
+      if (!isRelative(path)) return notFound;
+      const asset = yield* installedApps.file(installationId, snapshotId, path);
+      if (!asset) return notFound;
+      if (grant?.assetsOnly && asset.isEntry) return unauthorized;
+      // Installed external Apps ALWAYS enforce strict no-CDN CSP scoped to the active snapshot prefix.
+      const snapshotScopePrefix = `${APP_INSTALLED_ASSET_ROUTE_PREFIX}/${encodeURIComponent(installationId)}/${encodeURIComponent(snapshotId)}/`;
+      const csp = appPolicy(url.value.origin, grant?.embedOrigin, false, [], false, {
+        strictNoExternalScripts: true,
+        assetPrefix: snapshotScopePrefix,
+      });
+      const { staticDir } = yield* ServerConfig;
+      if (asset.isEntry) {
+        const runtimeMount =
+          mount ??
+          (yield* installedApps.get({ installationId })).entryUrl
+            .split("/")
+            .find((segment) => segment.startsWith("~"));
+        const [html, tags] = yield* Effect.tryPromise({
+          try: () =>
+            Promise.all([
+              NodeFSP.readFile(asset.filename, "utf8"),
+              runtimeTags(staticDir, runtimeMount, { includeUi: true }),
+            ]),
+          catch: mapAppError,
+        });
+        return HttpServerResponse.text(injectRuntime(html, tags), {
+          contentType: "text/html; charset=utf-8",
+          headers: {
+            ...entryResourceHeaders,
+            "content-security-policy": csp,
+          },
+        });
+      }
+      if (/\.html?$/i.test(asset.filename)) {
+        return yield* responseFile(asset.filename, {
+          ...entryResourceHeaders,
+          "content-security-policy": csp,
+        });
+      }
+      const cacheControl =
+        grant !== undefined
+          ? grantCacheControl(grant.expiresAt, yield* Clock.currentTimeMillis)
+          : "private, no-cache";
+      const response = yield* responseFile(asset.filename, {
+        ...baseResourceHeaders,
+        "cache-control": cacheControl,
+        "content-security-policy": csp,
+      });
+      return notModified(request, response)
+        ? HttpServerResponse.empty({ status: 304, headers: response.headers })
+        : response;
+    }).pipe(Effect.orElseSucceed(() => notFound)),
+    GRANT_URL_ROUTE_OPTIONS,
+  );
+
 const runtime = (
   registry: AppRegistry["Service"],
+  installedApps: InstalledAppService["Service"] | undefined,
   auth: EnvironmentAuth.EnvironmentAuth["Service"],
 ) =>
   HttpRouter.add(
@@ -320,8 +408,13 @@ const runtime = (
       if (Option.isNone(url)) return notFound;
       const segments = pathParts(url.value, runtimePrefix);
       const mount = segments[0]?.startsWith("~") ? segments.shift() : undefined;
-      const grant =
-        mount === undefined ? undefined : yield* registry.resolveAssetGrant(mount, true);
+      let grant: { readonly expiresAt: number } | undefined;
+      if (mount !== undefined) {
+        grant = yield* registry.resolveAssetGrant(mount, true);
+        if (!grant && installedApps) {
+          grant = yield* installedApps.resolveAssetGrant(mount, true);
+        }
+      }
       if (mount === undefined) {
         if (!(yield* canReadAppAssets(auth, request))) return unauthorized;
       } else if (!grant) {
@@ -498,10 +591,12 @@ const attachments = (
 export const layer = Layer.unwrap(
   Effect.gen(function* () {
     const registry = yield* AppRegistry;
+    const installedApps = Option.getOrUndefined(yield* Effect.serviceOption(InstalledAppService));
     const auth = yield* EnvironmentAuth.EnvironmentAuth;
     return Layer.mergeAll(
       published(registry, auth),
-      runtime(registry, auth),
+      installed(installedApps, auth),
+      runtime(registry, installedApps, auth),
       attachments(registry, auth),
     );
   }),

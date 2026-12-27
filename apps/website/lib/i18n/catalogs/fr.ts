@@ -765,7 +765,7 @@ export const fr = {
     title: "Votre travail reste le vôtre.",
     introduction:
       "Bottega ne collecte aucune donnée sur votre utilisation. Le code qui enverrait ces données n’existe pas dans le produit : il n’y a donc rien à désactiver.",
-    updated: "Dernière mise à jour : 2026-12-26",
+    updated: "Dernière mise à jour : 2026-12-27",
     sections: [
       {
         title: "Ce que nous ne collectons pas",
@@ -796,6 +796,7 @@ export const fr = {
           "L’IA que vous avez choisie : vos messages et votre code vont au fournisseur de l’agent que vous avez installé et sélectionné. Les conditions de ce fournisseur s’appliquent.",
           "Installateurs et connexion d’agents : lorsque vous cliquez sur Installer pour Claude Code, Codex ou Antigravity CLI, Bottega exécute le script d’installation officiel de ce fournisseur (claude.ai, chatgpt.com ou antigravity.google) sur l’ordinateur sélectionné. Tout code de connexion ou clé API saisi est envoyé au CLI de cet ordinateur via votre connexion active (en passant par le relais Bottega lorsque vous utilisez Bottega Connect) et n’est jamais stocké ni journalisé par Bottega.",
           "Mises à jour : l’application demande à GitHub la dernière version, avec sa propre version et sa plateforme.",
+          "Versions des Apps installées : lorsque vous ouvrez un lien d’installation, installez une App officielle autorisée ou vérifiez manuellement les mises à jour, Bottega interroge l’API GitHub Releases et télécharge l’archive statique vérifiée depuis GitHub. Ces requêtes ne s’exécutent jamais en arrière-plan et ne contiennent ni historique de navigation, ni noms de projets, ni compte, ni chemins locaux.",
           "Listes de modèles et tarifs : des fichiers publics des fournisseurs et de GitHub.",
           "Icônes de liens : pour un lien vers un site public, l’application demande l’icône au service d’icônes de Google, avec le nom de ce site. Les adresses locales et privées ne sont jamais envoyées.",
           "Retours des agents : quand vous demandez à un agent de signaler un problème avec Bottega, il vous montre le rapport dans une carte. Depuis la carte, vous l’ouvrez comme une nouvelle issue GitHub et vous l’envoyez vous-même, avec votre compte GitHub. Le rapport ne contient aucun texte de message, et d’autres personnes peuvent lire l’issue. Vous pouvez désactiver cette fonction dans les réglages.",
@@ -813,6 +814,7 @@ export const fr = {
           "Google Analytics s’exécute uniquement sur les pages marketing publiques, jamais dans les applications Bottega de bureau, web ou mobiles.",
           "La page de retour de connexion ordinateur (www.getbottega.app/auth/desktop/) n’intègre pas Google Analytics afin que les paramètres de retour de connexion n’atteignent jamais un script tiers.",
           "La page vers laquelle le paiement vous ramène (www.getbottega.app/purchase/done/) ne charge pas Google Analytics et n’envoie aucun référent : l’identifiant d’achat présent dans son adresse n’atteint donc jamais de script tiers.",
+          "Les pages d’installation d’Apps officielles (www.getbottega.app/apps/install/...) ne chargent pas Google Analytics et n’envoient aucun référent ; l’application Bottega vérifie chaque paquet de manière indépendante.",
         ],
       },
       {
@@ -979,6 +981,22 @@ export const fr = {
     },
     backToBottega: "Revenir à Bottega",
     ifNotOpened: "Si Bottega ne s’ouvre pas, revenez-y vous-même. Votre formule s’y met à jour.",
+  },
+  appInstall: {
+    metaTitle: "Installer une App dans Bottega",
+    metaDescription: "Ouvrez Bottega Desktop pour vérifier et installer une App officielle.",
+    title: "Ouvrir dans Bottega pour installer",
+    description:
+      "Bottega Desktop ouvrira un écran de confirmation pour vérifier le dépôt officiel, la version, les sites autorisés et le stockage isolé avant l’installation.",
+    versionLabel: "Version demandée : v{version}",
+    openBottega: "Ouvrir Bottega",
+    copyLink: "Copier le lien d’installation",
+    copiedLink: "Lien copié",
+    verificationNote:
+      "Ce lien n’installe rien automatiquement et n’accorde aucune autorisation web. Bottega vérifie indépendamment la liste officielle et l’empreinte SHA-256 avant votre confirmation.",
+    fallbackCopy:
+      "Vous n’avez pas encore Bottega Desktop ou vous consultez cette page sur mobile ? Copiez le lien et collez-le dans Apps → Installer depuis un lien.",
+    downloadBottega: "Télécharger Bottega",
   },
   thanks: {
     metaTitle: "Remerciements",
