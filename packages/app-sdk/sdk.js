@@ -238,6 +238,7 @@
       ...(capabilities?.openInNewWindow
         ? { openInNewWindow: () => request("ui.openInNewWindow", {}) }
         : {}),
+      ...(capabilities?.closeCard ? { closeCard: () => request("ui.closeCard", {}) } : {}),
       ...(capabilities?.openProjectFile
         ? { openProjectFile: (input) => request("ui.openProjectFile", input) }
         : {}),

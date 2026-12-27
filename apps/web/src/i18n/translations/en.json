@@ -1330,7 +1330,6 @@
   "0beaafddbbdc15ea": "The provider failed its startup checks.",
   "0bfd940ca0057c26": "scroll",
   "0bfeccb3889fefd7": "Comment",
-  "0c03164f7ad43ad4": "Minimize",
   "0c034466ee848dbd": "No patch available for this selection.",
   "0c09a0edd1762e4d": "Not reported",
   "0c109a1384b0701b": "Continue with Google",
@@ -2442,6 +2441,7 @@
   "1751980789931c79": "Show extracted text",
   "1751d18a38fa7550": "Could not connect to this device",
   "1764defd1d3b1deb": "Device",
+  "176f8619593ef94a": ["Maximize ", ["title"]],
   "17705d2a5c2f4986": "refresh availability versions auth state models background probes seconds off",
   "1772cf06f647b1bf": "Voice recording was interrupted.",
   "1774ab1bf4f8947d": "Shared panel width",
@@ -5699,6 +5699,7 @@
       }
     ]
   ],
+  "37605ee2a2542fdc": ["Card actions for ", ["label"]],
   "376c1a919cb09310": "Load more files",
   "376ea36e2bc8b32e": "New code",
   "3771eea5f0948aef": "All",
@@ -9196,6 +9197,7 @@
   "559c03ba240f117f": "This computer's server is not connected yet",
   "55ae05e6ccee9daa": "Save key",
   "55b3d573e44ed675": "Tried to link pull requests",
+  "55b58c3068cb5f93": "Already filling workspace",
   "55b936e3014e16c8": "Open diff",
   "55be5bf2ac6ed38e": [["first"], " and ", ["second"]],
   "55c39062c69ac536": "Pull requests start with this method. Last selected reuses whatever you chose most recently on this device.",
@@ -10789,6 +10791,7 @@
   ],
   "65ffeb57c792abf4": "Lineage and side chats",
   "66029954dc3532cb": "MCP servers",
+  "6604f117073fcc46": "Close preview",
   "660cc8dae49b790d": "Could not send queued message",
   "660d62a2c17be79f": "Theme",
   "6614c00a9291c96a": "Cleanup hasn't run yet.",
@@ -20993,6 +20996,7 @@
   "c4e024a0269050de": ["Delete side chat \"", ["title"], "\"?"],
   "c4e936e6f0030294": "The most constrained window is nearly empty until it resets.",
   "c4ef799443971ddd": "Motion",
+  "c4f1cb2253fa2df1": [["action"], " (", ["title"], ")"],
   "c4f2e7b1283ce298": "Could not import ACP session",
   "c4f2f68bb89729d4": ["Sign in with ", ["account"]],
   "c4f871c42df1df5a": "If Bottega does not reopen after it restarts, open it again.",
@@ -24120,7 +24124,6 @@
       }
     ]
   ],
-  "e1eb46306b55286d": "Hide from canvas",
   "e1ee7933d7e81c9e": "Error report",
   "e1f48e1e3fde408a": "The drawing could not be saved. Try again or cancel.",
   "e1f54944fff26b54": "Reinstall it the way you installed it, or set Binary path below. Then check again.",
@@ -24304,6 +24307,17 @@
   "e3888422854bcb2c": "This device can view projects and send tasks to this computer.",
   "e38f5bfa11caa024": "Agents here can then launch, message and wait on threads on each machine you pick. Each appears under Connected devices in that machine's Sharing & access, where it can be removed.",
   "e395a22746810e5d": "This OpenRouter sign-in expired. Sign in again.",
+  "e3968fc117cb0d87": [
+    "Return to ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " column"],
+        "other": [["count"], " columns"]
+      }
+    ]
+  ],
   "e39a57514be028e9": "Review",
   "e39e295ef3422539": "Addresses",
   "e3a45cb8f4591ace": "Include app text",
@@ -25585,6 +25599,7 @@
   "eee6765d32d88043": "Payment not confirmed",
   "eee9bfd3ff6b850d": "Could not turn off remote control for this computer.",
   "eee9cceb562f819c": "Couldn't change this setting.",
+  "eeef0c3d91175c74": "Minimize to top bar",
   "eeefe1e9227bbfae": "This connection needs permission to write source control and add projects.",
   "ef01f3dbff322a51": ["Sort and filter models: ", ["sort"], ", downloaded only"],
   "ef0e6fc93fbefb08": ["Add ", ["name"], " to the project"],

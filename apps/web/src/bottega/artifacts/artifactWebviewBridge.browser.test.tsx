@@ -514,3 +514,128 @@ it("shows the linked-conversation settled toast when a Desktop active thread tab
     )
     .toBeVisible();
 });
+
+it("scopes Desktop card_close events by runtimeTabId when two environments share a local tab ID", async () => {
+  const envA = EnvironmentId.make("env-card-close-a");
+  const envB = EnvironmentId.make("env-card-close-b");
+  const refA = scopeThreadRef(envA, ThreadId.make("thread-card-close-a"));
+  const refB = scopeThreadRef(envB, ThreadId.make("thread-card-close-b"));
+  const sharedLocalTabId = "tab_1";
+  const runtimeTabIdA = "env-card-close-a:tab_1";
+  const runtimeTabIdB = "env-card-close-b:tab_1";
+  const listeners = new Set<(event: DesktopPreviewArtifactBridgeEvent) => void>();
+
+  using _desktopBridge = stubGlobal("desktopBridge", {
+    preview: {
+      setArtifactBridge: vi.fn(async () => {}),
+      onArtifactBridgeEvent: (listener: (event: DesktopPreviewArtifactBridgeEvent) => void) => {
+        listeners.add(listener);
+        return () => {
+          listeners.delete(listener);
+        };
+      },
+    },
+  });
+  using _cleanup = {
+    [Symbol.dispose]() {
+      clearThreadArtifactToolbarConfig(runtimeTabIdA);
+      clearThreadArtifactToolbarConfig(runtimeTabIdB);
+      resetPreviewStateForTests();
+    },
+  };
+
+  const makeSnap = (ref: typeof refA) => ({
+    threadId: ref.threadId,
+    tabId: sharedLocalTabId,
+    navStatus: {
+      _tag: "Success" as const,
+      url: `http://127.0.0.1:41234/a/${artifactId}`,
+      title: "Deck",
+    },
+    canGoBack: false,
+    canGoForward: false,
+    viewport: { _tag: "fill" as const },
+    runtime: "desktop" as const,
+    headless: false,
+    reveal: false,
+    artifactItemId: TurnItemId.make("item-card-close"),
+    updatedAt: "2026-12-15T00:00:00.000Z",
+  });
+  const snapA = makeSnap(refA);
+  const snapB = makeSnap(refB);
+  applyPreviewServerSnapshot(refA, snapA);
+  applyPreviewServerSnapshot(refB, snapB);
+
+  const onCloseA = vi.fn();
+  const onCloseB = vi.fn();
+  const insets: MultiColumnArtifactHeaderInsets = {
+    insetLeft: 30,
+    insetRight: 60,
+    toolbarHeight: 40,
+  };
+
+  function CardBridgePair(props: {
+    readonly threadRef: typeof refA;
+    readonly runtimeTabId: string;
+    readonly snapshot: typeof snapA;
+    readonly onCloseCard: () => void;
+  }) {
+    const webviewRef = useRef<HTMLDivElement | null>(null);
+    useArtifactWebviewBridge({
+      webviewRef,
+      webviewReady: true,
+      threadRef: props.threadRef,
+      tabId: sharedLocalTabId,
+      runtimeTabId: props.runtimeTabId,
+      webviewGeneration: 0,
+    });
+    useMultiColumnArtifactToolbarSync({
+      threadRef: props.threadRef,
+      runtimeTabId: props.runtimeTabId,
+      tabId: sharedLocalTabId,
+      snapshot: props.snapshot,
+      viewport: { _tag: "fill" },
+      canControlServerToolbar: false,
+      streamSettled: true,
+    });
+    return <div ref={webviewRef} />;
+  }
+
+  await using _screen = await render(
+    <RegistryContext.Provider value={appAtomRegistry}>
+      <MultiColumnArtifactCardContext.Provider value={{ insets, onCloseCard: onCloseA }}>
+        <CardBridgePair
+          threadRef={refA}
+          runtimeTabId={runtimeTabIdA}
+          snapshot={snapA}
+          onCloseCard={onCloseA}
+        />
+      </MultiColumnArtifactCardContext.Provider>
+      <MultiColumnArtifactCardContext.Provider value={{ insets, onCloseCard: onCloseB }}>
+        <CardBridgePair
+          threadRef={refB}
+          runtimeTabId={runtimeTabIdB}
+          snapshot={snapB}
+          onCloseCard={onCloseB}
+        />
+      </MultiColumnArtifactCardContext.Provider>
+    </RegistryContext.Provider>,
+  );
+
+  await vi.waitFor(() => {
+    expect(listeners.size).toBe(2);
+  });
+
+  for (const listener of listeners) {
+    listener({
+      tabId: runtimeTabIdA,
+      kind: "card_close",
+      artifactId,
+    });
+  }
+
+  await vi.waitFor(() => {
+    expect(onCloseA).toHaveBeenCalledTimes(1);
+  });
+  expect(onCloseB).not.toHaveBeenCalled();
+});

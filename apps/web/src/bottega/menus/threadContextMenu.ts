@@ -77,10 +77,16 @@ function withFirstSeparator(
   return [{ ...first!, separatorBefore: true }, ...rest];
 }
 
+export interface BottegaThreadContextMenuOptions {
+  readonly settleAtBottom?: boolean | undefined;
+  readonly hideSnooze?: boolean | undefined;
+}
+
 /** Reorganizes flat thread actions into an adaptive quick-action bar, Organize/More submenus, and Project settings above Archive. */
 export function formatBottegaThreadContextMenu(
   items: ReadonlyArray<ThreadMenuItem>,
   resolve: MessageResolver,
+  options?: BottegaThreadContextMenuOptions,
 ): ReadonlyArray<ThreadMenuItem> {
   const byId = new Map<ThreadActionMenuId, ThreadMenuItem>();
   const extraItems: ThreadMenuItem[] = [];
@@ -133,6 +139,7 @@ export function formatBottegaThreadContextMenu(
   // 1. Adaptive top quick-action bar (2–4 items depending on Settings & thread state).
   const quickCandidates: ThreadMenuItem[] = [];
   for (const id of QUICK_ACTION_ORDER) {
+    if (options?.settleAtBottom && (id === "settle" || id === "unsettle")) continue;
     const item = byId.get(id);
     if (item && (!item.children || item.children.length === 0)) {
       quickCandidates.push(item);
@@ -151,7 +158,7 @@ export function formatBottegaThreadContextMenu(
   const coreSection: ThreadMenuItem[] = [];
   const findItem = take("find");
   if (findItem) coreSection.push(findItem);
-  const snoozeItem = take("snooze", "unsnooze");
+  const snoozeItem = options?.hideSnooze ? null : take("snooze", "unsnooze");
   if (snoozeItem) coreSection.push(snoozeItem);
   const renameItem = take("rename");
   if (renameItem) {
@@ -233,7 +240,13 @@ export function formatBottegaThreadContextMenu(
     });
   }
 
-  // 4. Archive & destructive footer.
+  // 4. Optional bottom-anchored settle section (multi-column card headers) & destructive footer.
+  const settleSection: ThreadMenuItem[] = [];
+  if (options?.settleAtBottom) {
+    const settleItem = take("settle", "unsettle");
+    if (settleItem) settleSection.push(settleItem);
+  }
+
   const destructiveSection: ThreadMenuItem[] = [];
   const archiveItem = take("archive");
   if (archiveItem) {
@@ -252,6 +265,7 @@ export function formatBottegaThreadContextMenu(
   // The bar has its own spacing. Only a standalone action row needs a divider.
   result.push(...withFirstSeparator(coreSection, hasQuick && !useQuickBar));
   result.push(...withFirstSeparator(utilitySection, result.length > 0));
+  result.push(...withFirstSeparator(settleSection, result.length > 0));
   result.push(...withFirstSeparator(destructiveSection, result.length > 0));
   return result;
 }

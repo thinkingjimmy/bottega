@@ -1399,7 +1399,6 @@
   "0beaafddbbdc15ea": "Dostawca nie przeszedł sprawdzeń startowych.",
   "0bfd940ca0057c26": "przewiń",
   "0bfeccb3889fefd7": "Skomentuj",
-  "0c03164f7ad43ad4": "Minimalizuj",
   "0c034466ee848dbd": "Brak dostępnej łatki dla tego zaznaczenia.",
   "0c09a0edd1762e4d": "Brak danych",
   "0c109a1384b0701b": "Continue with Google",
@@ -2603,6 +2602,7 @@
   "1751980789931c79": "Pokaż wyodrębniony tekst",
   "1751d18a38fa7550": "Nie udało się połączyć z tym urządzeniem",
   "1764defd1d3b1deb": "Urządzenie",
+  "176f8619593ef94a": ["Maximize ", ["title"]],
   "17705d2a5c2f4986": "odśwież dostępność wersje stan uwierzytelniania modele sondy w tle sekundy wyłączone",
   "1772cf06f647b1bf": "Nagrywanie głosowe zostało przerwane.",
   "1774ab1bf4f8947d": "Wspólna szerokość panelu",
@@ -6063,6 +6063,7 @@
       }
     ]
   ],
+  "37605ee2a2542fdc": ["Card actions for ", ["label"]],
   "376c1a919cb09310": "Wczytaj więcej plików",
   "376ea36e2bc8b32e": "Nowy kod",
   "3771eea5f0948aef": "Wszystkie",
@@ -9860,6 +9861,7 @@
   "559c03ba240f117f": "Serwer tego komputera nie jest jeszcze połączony",
   "55ae05e6ccee9daa": "Zapisz klucz",
   "55b3d573e44ed675": "Próbowano powiązać pull requesty",
+  "55b58c3068cb5f93": "Already filling workspace",
   "55b936e3014e16c8": "Otwórz diff",
   "55be5bf2ac6ed38e": [["first"], " i ", ["second"]],
   "55c39062c69ac536": "Pull requesty zaczynają od tej metody. Ostatnio wybrane ponownie używa tego, co ostatnio wybrałeś na tym urządzeniu.",
@@ -11565,6 +11567,7 @@
   ],
   "65ffeb57c792abf4": "Pochodzenie i czaty poboczne",
   "66029954dc3532cb": "Serwery MCP",
+  "6604f117073fcc46": "Close preview",
   "660cc8dae49b790d": "Nie udało się wysłać wiadomości z kolejki",
   "660d62a2c17be79f": "Motyw",
   "6614c00a9291c96a": "Czyszczenie jeszcze nie zostało uruchomione.",
@@ -22662,6 +22665,7 @@
   "c4e024a0269050de": ["Usuń czat boczny \\\"", ["title"], "\\\"?"],
   "c4e936e6f0030294": "The most constrained window is nearly empty until it resets.",
   "c4ef799443971ddd": "Ruch",
+  "c4f1cb2253fa2df1": [["action"], " (", ["title"], ")"],
   "c4f2e7b1283ce298": "Nie udało się zaimportować sesji ACP",
   "c4f2f68bb89729d4": ["Zaloguj się jako ", ["account"]],
   "c4f871c42df1df5a": "Jeśli Bottega nie otworzy się ponownie po restarcie, otwórz go jeszcze raz.",
@@ -26042,7 +26046,6 @@
       }
     ]
   ],
-  "e1eb46306b55286d": "Ukryj z obszaru roboczego",
   "e1ee7933d7e81c9e": "Raport o błędach",
   "e1f48e1e3fde408a": "Nie udało się zapisać rysunku. Spróbuj ponownie lub anuluj.",
   "e1f54944fff26b54": "Reinstall it the way you installed it, or set Binary path below. Then check again.",
@@ -26245,6 +26248,17 @@
   "e3888422854bcb2c": "This device can view projects and send tasks to this computer.",
   "e38f5bfa11caa024": "Agenci stąd będą mogli uruchamiać wątki, wysyłać do nich wiadomości i czekać na nie na każdej wybranej maszynie. Każda z nich pojawi się w sekcji Połączone urządzenia w Udostępnianiu i dostępie tamtej maszyny, gdzie można ją usunąć.",
   "e395a22746810e5d": "To logowanie przez OpenRouter wygasło. Zaloguj się ponownie.",
+  "e3968fc117cb0d87": [
+    "Return to ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " column"],
+        "other": [["count"], " columns"]
+      }
+    ]
+  ],
   "e39a57514be028e9": "Przegląd",
   "e39e295ef3422539": "Adresy",
   "e3a45cb8f4591ace": "Dołącz tekst aplikacji",
@@ -27589,6 +27603,7 @@
   "eee6765d32d88043": "Płatność niepotwierdzona",
   "eee9bfd3ff6b850d": "Nie udało się wyłączyć zdalnego sterowania dla tego komputera.",
   "eee9cceb562f819c": "Nie udało się zmienić tego ustawienia.",
+  "eeef0c3d91175c74": "Minimize to top bar",
   "eeefe1e9227bbfae": "To połączenie wymaga uprawnienia do zapisu kontroli wersji i dodawania projektów.",
   "ef01f3dbff322a51": ["Sortuj i filtruj modele: ", ["sort"], ", tylko pobrane"],
   "ef0e6fc93fbefb08": ["Dodaj ", ["name"], " do projektu"],

@@ -1328,7 +1328,6 @@
   "0beaafddbbdc15ea": "O provedor falhou nas verificações de inicialização.",
   "0bfd940ca0057c26": "rolar",
   "0bfeccb3889fefd7": "Comentar",
-  "0c03164f7ad43ad4": "Minimizar",
   "0c034466ee848dbd": "Nenhum patch disponível para esta seleção.",
   "0c09a0edd1762e4d": "Não informado",
   "0c109a1384b0701b": "Continuar com Google",
@@ -2459,6 +2458,7 @@
   "1751980789931c79": "Mostrar texto extraído",
   "1751d18a38fa7550": "Não foi possível conectar a este dispositivo",
   "1764defd1d3b1deb": "Dispositivo",
+  "176f8619593ef94a": ["Maximize ", ["title"]],
   "17705d2a5c2f4986": "atualizar disponibilidade versões estado de autenticação modelos verificações em segundo plano segundos desativado",
   "1772cf06f647b1bf": "A gravação de voz foi interrompida.",
   "1774ab1bf4f8947d": "Largura de painel compartilhada",
@@ -5745,6 +5745,7 @@
       }
     ]
   ],
+  "37605ee2a2542fdc": ["Card actions for ", ["label"]],
   "376c1a919cb09310": "Carregar mais arquivos",
   "376ea36e2bc8b32e": "Novo código",
   "3771eea5f0948aef": "Todos",
@@ -9299,6 +9300,7 @@
   "559c03ba240f117f": "O servidor deste computador ainda não está conectado",
   "55ae05e6ccee9daa": "Salvar chave",
   "55b3d573e44ed675": "Tentou vincular pull requests",
+  "55b58c3068cb5f93": "Already filling workspace",
   "55b936e3014e16c8": "Abrir diff",
   "55be5bf2ac6ed38e": [["first"], " e ", ["second"]],
   "55c39062c69ac536": "Os pull requests começam com este método. \"Último selecionado\" reutiliza o que você escolheu mais recentemente neste dispositivo.",
@@ -10919,6 +10921,7 @@
   ],
   "65ffeb57c792abf4": "Linhagem e conversas paralelas",
   "66029954dc3532cb": "Servidores MCP",
+  "6604f117073fcc46": "Close preview",
   "660cc8dae49b790d": "Não foi possível enviar a mensagem na fila",
   "660d62a2c17be79f": "Tema",
   "6614c00a9291c96a": "A limpeza ainda não foi executada.",
@@ -21296,6 +21299,7 @@
   "c4e024a0269050de": ["Excluir o chat paralelo \"", ["title"], "\"?"],
   "c4e936e6f0030294": "A janela mais restrita está quase vazia até ser redefinida.",
   "c4ef799443971ddd": "Movimento",
+  "c4f1cb2253fa2df1": [["action"], " (", ["title"], ")"],
   "c4f2e7b1283ce298": "Não foi possível importar a sessão ACP",
   "c4f2f68bb89729d4": ["Entre com ", ["account"]],
   "c4f871c42df1df5a": "Se o Bottega não abrir novamente depois de reiniciar, abra-o de novo.",
@@ -24448,7 +24452,6 @@
       }
     ]
   ],
-  "e1eb46306b55286d": "Ocultar da tela",
   "e1ee7933d7e81c9e": "Relatório de erro",
   "e1f48e1e3fde408a": "Não foi possível salvar o desenho. Tente novamente ou cancele.",
   "e1f54944fff26b54": "Reinstale do jeito que você instalou ou defina o caminho do binário abaixo. Depois verifique novamente.",
@@ -24643,6 +24646,17 @@
   "e3888422854bcb2c": "This device can view projects and send tasks to this computer.",
   "e38f5bfa11caa024": "Os agentes daqui poderão iniciar threads, enviar mensagens e aguardá-las em cada máquina escolhida. Cada uma aparece em Compartilhamento e acesso → Dispositivos conectados daquela máquina, onde pode ser removida.",
   "e395a22746810e5d": "Este login do OpenRouter expirou. Entre novamente.",
+  "e3968fc117cb0d87": [
+    "Return to ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " column"],
+        "other": [["count"], " columns"]
+      }
+    ]
+  ],
   "e39a57514be028e9": "Revisar",
   "e39e295ef3422539": "Endereços",
   "e3a45cb8f4591ace": "Incluir texto do app",
@@ -25929,6 +25943,7 @@
   "eee6765d32d88043": "Pagamento não confirmado",
   "eee9bfd3ff6b850d": "Não foi possível desativar o controle remoto deste computador.",
   "eee9cceb562f819c": "Não foi possível alterar esta configuração.",
+  "eeef0c3d91175c74": "Minimize to top bar",
   "eeefe1e9227bbfae": "Esta conexão precisa de permissão para gravar no controle de versão e adicionar projetos.",
   "ef01f3dbff322a51": ["Ordenar e filtrar modelos: ", ["sort"], ", só baixados"],
   "ef0e6fc93fbefb08": ["Adicionar ", ["name"], " ao projeto"],

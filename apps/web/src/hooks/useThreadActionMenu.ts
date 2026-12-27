@@ -35,6 +35,8 @@ import {
 } from "../components/threadActionMenu.logic";
 // bottega: Format shared thread menus with Bottega's adaptive quick-action bar and compact grouping.
 import { formatBottegaThreadContextMenu } from "~/bottega/menus/threadContextMenu";
+// bottega: Share multi-column card header menu override contract with ChatHeader.
+import type { ThreadActionMenuOverride } from "~/bottega/panel/useMultiColumnChatHeaderMenu";
 import { titleRegenerationToast } from "../components/threadTitleRegenerationToast";
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
 import { copyThreadReference } from "../lib/copyThreadReference";
@@ -86,11 +88,21 @@ export function useThreadActionMenu(input: {
   /** Omitted where no inline title editor is rendered; the rename item is then disabled. */
   readonly onStartRename?: (() => void) | undefined;
   readonly onFind?: ((threadRef: ScopedThreadRef) => void) | undefined;
+  // bottega: Allow multi-column card headers to adapt menu presentation and route group actions.
+  readonly menuOverride?: ThreadActionMenuOverride | undefined;
   readonly canShareWithGuest: boolean;
   /** Only where the menu belongs to the open thread, which is what the shortcuts act on. */
   readonly shortcutLabel?: ThreadActionMenuState["shortcutLabel"];
 }) {
-  const { threadRef, projectCwd, onStartRename, onFind, canShareWithGuest, shortcutLabel } = input;
+  const {
+    threadRef,
+    projectCwd,
+    onStartRename,
+    onFind,
+    menuOverride,
+    canShareWithGuest,
+    shortcutLabel,
+  } = input;
   const m = useMessages();
   const router = useRouter();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
@@ -229,6 +241,8 @@ export function useThreadActionMenu(input: {
           failureToast(title, squashAtomCommandFailure(result), m);
         }
       };
+      // bottega: Let multi-column group headers route card-level settle/reopen/ungroup actions through the group layout.
+      if (menuOverride?.onActionOverride?.(action, threadRef)) return;
       switch (action) {
         case "group":
           openThreadGroupDialog({ kind: "add", threads: [thread] });
@@ -461,7 +475,11 @@ export function useThreadActionMenu(input: {
       }
       // bottega: Present the thread menu with Bottega's adaptive quick-action bar while keeping readMenu canonical for the command palette.
       const clicked = await settlePromise(() =>
-        api.contextMenu.show(formatBottegaThreadContextMenu(menu.items, m), position, source),
+        api.contextMenu.show(
+          formatBottegaThreadContextMenu(menu.items, m, menuOverride?.menuOptions),
+          position,
+          source,
+        ),
       );
       if (clicked._tag === "Failure" || clicked.value === null) return;
       await menu.run(clicked.value);

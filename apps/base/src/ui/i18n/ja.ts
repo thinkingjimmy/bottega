@@ -248,6 +248,7 @@ export const ja = {
   addToSidebar: "サイドバーに追加",
   removeFromSidebar: "サイドバーから削除",
   openInNewWindow: "新しいウィンドウで開く",
+  closeTable: "テーブルを閉じる",
   selectedRowsCount: "{{count}} 行を選択中",
   selectedRowsCount_one: "{{count}} 行を選択中",
   selectRowsHint: "削除する行を選択",

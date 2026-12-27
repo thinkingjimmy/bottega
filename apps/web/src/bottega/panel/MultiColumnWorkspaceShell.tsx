@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Thread panel state, group columns, shelf motion, sidebar drops, saved tool positions, responsive layout, preview metadata, launcher actions and conversation children.
- * [OUTPUT]: Multi-column layout with live drop positions, focus, shelf and maximize actions for conversations and tools.
+ * [OUTPUT]: Multi-column layout with live drop positions, focus, maximize and reversible shelf actions across window sizes.
  * [POS]: Single Bottega workspace shell entry point called by inherited ChatView.tsx when Labs Workspace layout is set to Multi-column.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -32,7 +32,6 @@ import {
   type ReactNode,
 } from "react";
 
-import { openArtifactList } from "~/bottega/apps/appRpc";
 import { isVisiblePanel } from "~/bottega/featureVisibility";
 import { dockFloatingPreviewInPanel } from "~/components/preview/agentOpenedPreviews";
 import { Button } from "~/components/ui/button";
@@ -41,6 +40,7 @@ import { useClientSettings } from "~/hooks/useSettings";
 import type { ShortcutMatchContext } from "~/keybindings";
 import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
+import { requestWorkspaceFocus } from "~/lib/workspaceFocus";
 import {
   readActivePreviewSessions,
   setActivePreviewTab,
@@ -51,8 +51,8 @@ import {
   type ThreadRightPanelState,
   useRightPanelStore,
 } from "~/rightPanelStore";
-import { useEnvironmentQuery } from "~/state/query";
 import { environmentThreadShells } from "~/state/threads";
+import { MultiColumnCardHeaderMenuContext } from "./useMultiColumnChatHeaderMenu";
 import { MultiColumnAddMenu, type MultiColumnAddMenuProps } from "./MultiColumnAddMenu";
 import { type WarmPanelAppEntry } from "../apps/appPanelKeepAlive.logic";
 import { MultiColumnThreadActions } from "./MultiColumnThreadHeader";
@@ -121,6 +121,8 @@ export interface MultiColumnWorkspaceState {
   readonly cardsActive: boolean;
   /** True when the viewport is at or below the narrow sheet breakpoint while Multi-column is selected. */
   readonly compactSheet: boolean;
+  /** Explicitly opening an all-shelved workspace in a narrow window restores its last tool. */
+  readonly restoreSheetCard: (() => void) | undefined;
   /** True when the full-width Multi-column top shelf is shown above the card grid. */
   readonly shelfActive: boolean;
   /** True when Multi-column cards are active on a thread belonging to a group while threadGroupsEnabled is on. */
@@ -136,12 +138,15 @@ export interface MultiColumnWorkspaceState {
   readonly deck: MultiColumnDeck;
   /** Logical ordered visible column IDs, shared by every member of a group. */
   readonly orderedColumnIds: readonly string[];
+  /** Single-thread order including cards on the shelf. Groups store their own positions. */
+  readonly allColumnIds: readonly string[];
   readonly saveChatPosition: (order: readonly string[]) => void;
   /** Currently rendered column IDs (1 item when a card is maximized, otherwise `orderedColumnIds`). */
   readonly renderedColumnIds: readonly string[];
-  readonly chatVisible: boolean;
-  /** True when the conversation column is hidden (group-hidden or obscured by another maximized card). */
+  /** A conversation can be on the shelf or covered by a maximized tool. */
   readonly chatHidden: boolean;
+  readonly hideChat: (() => void) | null;
+  readonly restoreChat: () => void;
   readonly maximizedColumnId: string | null;
 
   readonly toggleMaximizeColumn: (columnId: string) => void;
@@ -213,15 +218,9 @@ interface MultiColumnChatColumnContextValue {
   readonly gridColumn: number | undefined;
   readonly totalVisibleColumns: number;
   readonly threadTitle: string;
-  readonly isSettled: boolean;
-  readonly canSettle: boolean;
-  readonly canEditGroup: boolean;
   readonly onFocus: () => void;
   readonly onToggleMaximize: () => void;
-  readonly onHide: () => void;
-  readonly onSettle: () => void;
-  readonly onReopen: () => void;
-  readonly onRemoveFromGroup: () => void;
+  readonly onHide: (() => void) | null;
 }
 
 const MultiColumnChatColumnContext = createContext<MultiColumnChatColumnContextValue | null>(null);
@@ -283,7 +282,7 @@ function MultiColumnDraggableChatColumn({
           chatColumn.groupMode && !effectivelyHidden ? chatColumn.columnId : undefined
         }
         data-multi-column-card-category={chatColumn.groupMode ? "group-thread" : undefined}
-        data-shelf-column={chatColumn.groupMode ? chatColumn.columnId : undefined}
+        data-shelf-column={chatColumn.cardsActive ? chatColumn.columnId : undefined}
         inert={effectivelyHidden || rest.inert}
         hidden={effectivelyHidden}
         data-multi-column-focused={
@@ -320,8 +319,7 @@ function MultiColumnDraggableChatColumn({
         }}
         className={cn(
           className,
-          chatColumn.cardsActive && "group/mc-card",
-          chatColumn.groupMode && SHELF_FLIGHT_CLASS,
+          chatColumn.cardsActive && SHELF_FLIGHT_CLASS,
           effectivelyHidden && "hidden",
         )}
         style={mergedStyle}
@@ -353,21 +351,23 @@ export function MultiColumnChatHeaderLeading() {
   const gt = useGT();
   const chatColumn = use(MultiColumnChatColumnContext);
   const dragBinding = use(MultiColumnChatDragHandleContext);
-  if (!chatColumn?.cardsActive || !chatColumn.groupMode || !chatColumn.draggable) return null;
+  if (
+    !chatColumn?.cardsActive ||
+    !chatColumn.groupMode ||
+    !chatColumn.draggable ||
+    chatColumn.isMaximized ||
+    chatColumn.totalVisibleColumns <= 1
+  ) {
+    return null;
+  }
   return (
     <button
       type="button"
       {...dragBinding?.attributes}
       {...dragBinding?.listeners}
-      disabled={chatColumn.isMaximized}
       data-multi-column-drag-handle={chatColumn.columnId}
       aria-label={gt`Drag to reorder ${{ title: chatColumn.threadTitle }}`}
-      className={cn(
-        "inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground/70 transition-colors [-webkit-app-region:no-drag] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none",
-        chatColumn.isMaximized
-          ? "cursor-default opacity-40"
-          : "cursor-grab hover:bg-accent/60 hover:text-foreground active:cursor-grabbing",
-      )}
+      className="inline-flex size-6 shrink-0 cursor-grab items-center justify-center rounded-md text-muted-foreground/35 transition-colors [-webkit-app-region:no-drag] group-hover/chat-header:text-muted-foreground/70 hover:bg-accent/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none active:cursor-grabbing"
     >
       <GripVerticalIcon className="size-3.5" />
     </button>
@@ -383,10 +383,9 @@ export function MultiColumnChatHeaderTrailing(props: { readonly children?: React
       columnId={column.columnId}
       title={column.threadTitle}
       totalVisibleColumns={column.totalVisibleColumns}
-      isFocused={column.isFocused}
       isMaximized={column.isMaximized}
       onToggleMaximize={column.onToggleMaximize}
-      group={column.groupMode ? column : null}
+      onHide={column.onHide}
     >
       {props.children}
     </MultiColumnThreadActions>
@@ -398,6 +397,7 @@ export function MultiColumnChatHeaderTrailing(props: { readonly children?: React
  * background toggle single-card Maximize/Restore while Multi-column cards have >= 2 visible columns.
  */
 export function MultiColumnChatHeader({
+  className,
   onDoubleClick,
   ...props
 }: ComponentPropsWithRef<"header">) {
@@ -405,6 +405,7 @@ export function MultiColumnChatHeader({
   return (
     <header
       {...props}
+      className={cn("group/chat-header", className)}
       onDoubleClick={(event) => {
         onDoubleClick?.(event);
         if (!event.defaultPrevented) handleMaximizeDoubleClick?.(event);
@@ -609,15 +610,36 @@ export function useMultiColumnWorkspace(input: {
     [],
     BeforeChatSchema,
   );
-  const tools = deck.visibleCards.map((card) => card.id);
-  const orderedColumnIds = member?.orderedColumnIds ?? [
-    ...tools.filter((id) => beforeChat.includes(id)),
+  const visibleTools = new Set(deck.visibleCards.map((card) => card.id));
+  // Shelving the conversation leaves other cards in place. Bring it back if the last tool leaves.
+  const [shelvedThread, setShelvedThread] = useState<string | null>(null);
+  const keepShelved =
+    selected && !member && deck.openCards.length > 0 && shelvedThread === threadKey;
+  if (shelvedThread !== null && !keepShelved) setShelvedThread(null);
+  const shelved = cardsActive && visibleTools.size > 0 && shelvedThread !== null && keepShelved;
+  const lastShelved =
+    input.compactSheet && deck.openCards.length === 0 ? deck.allMinimizedCards.at(-1) : undefined;
+  const ref = input.threadRef;
+  const leading = new Set(beforeChat);
+  const allTools = deck.allCards.map((card) => card.id);
+  const allColumnIds = [
+    ...allTools.filter((id) => leading.has(id)),
     MULTI_COLUMN_CHAT_COLUMN_ID,
-    ...tools.filter((id) => !beforeChat.includes(id)),
+    ...allTools.filter((id) => !leading.has(id)),
   ];
+  const orderedColumnIds =
+    member?.orderedColumnIds ??
+    allColumnIds.filter((id) =>
+      id === MULTI_COLUMN_CHAT_COLUMN_ID ? !shelved : visibleTools.has(id),
+    );
   const columnId = member?.columnId ?? MULTI_COLUMN_CHAT_COLUMN_ID;
   const { maximizedColumnId, renderedColumnIds, toggleMaximizeColumn, clearMaximize } =
     useColumnMaximize(threadKey, orderedColumnIds, member);
+  const restoreChat = () => {
+    clearMaximize();
+    setShelvedThread(null);
+    requestWorkspaceFocus({ area: `composer:${threadKey}` });
+  };
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this thread's active card host with rightPanelStore so quotas apply only while the card layout is actually active
   useLayoutEffect(() => {
     if (!cardsActive || environmentId === null || threadId === null) return;
@@ -634,6 +656,8 @@ export function useMultiColumnWorkspace(input: {
     selected,
     cardsActive,
     compactSheet: selected && input.compactSheet,
+    restoreSheetCard:
+      ref && lastShelved ? () => restoreMultiColumnCard(ref, deck, lastShelved, false) : undefined,
     shelfActive: cardsActive && deck.shelfActive,
     groupMode,
     member,
@@ -645,15 +669,21 @@ export function useMultiColumnWorkspace(input: {
     previewSessions: mergedPreviewSessions,
     deck,
     orderedColumnIds,
+    allColumnIds,
     saveChatPosition(order) {
-      const left = order.slice(0, order.indexOf(MULTI_COLUMN_CHAT_COLUMN_ID));
-      const hidden = deck.minimizedCards.filter(({ id }) => beforeChat.includes(id));
-      setBeforeChat([...left, ...hidden.map(({ id }) => id)]);
+      setBeforeChat(order.slice(0, order.indexOf(MULTI_COLUMN_CHAT_COLUMN_ID)));
     },
     renderedColumnIds,
     maximizedColumnId,
-    chatVisible: orderedColumnIds.includes(columnId),
     chatHidden: cardsActive && !renderedColumnIds.includes(columnId),
+    hideChat:
+      visibleTools.size > 0
+        ? () => {
+            clearMaximize();
+            setShelvedThread(threadKey);
+          }
+        : null,
+    restoreChat,
     toggleMaximizeColumn,
     clearMaximize,
   };
@@ -667,18 +697,13 @@ export function useColumnMaximize(
   const [maximized, setMaximized] = useState<{
     scope: string | null;
     id: string;
-    ids: readonly string[];
   } | null>(null);
   const keep =
-    maximized &&
-    scope === maximized.scope &&
-    ids.length > 1 &&
-    ids.includes(maximized.id) &&
-    ids.every((id) => maximized.ids.includes(id));
+    maximized && scope === maximized.scope && ids.length > 1 && ids.includes(maximized.id);
   if (maximized && !keep) setMaximized(null);
   const maximizedColumnId = keep ? maximized.id : null;
   const toggleMaximizeColumn = (id: string) =>
-    setMaximized(maximizedColumnId === id || ids.length < 2 ? null : { scope, id, ids });
+    setMaximized(maximizedColumnId === id || ids.length < 2 ? null : { scope, id });
   return (
     member ?? {
       maximizedColumnId,
@@ -726,6 +751,7 @@ export function MultiColumnHeaderAddTrigger(props: {
         keybindings={props.keybindings}
         getShortcutContext={props.getShortcutContext}
         groupContext={props.workspace.groupContext ?? undefined}
+        onBeforeAdd={props.workspace.clearMaximize}
         onRestoreCard={(card) =>
           restoreMultiColumnCard(threadRef, deck, card, true, props.workspace.clearMaximize)
         }
@@ -740,42 +766,16 @@ function MultiColumnWorkspaceShelfSlot(props: {
   readonly threadRef: ScopedThreadRef;
   readonly threadTitle: string;
   readonly groupContext?: MultiColumnGroupWorkspaceContext | undefined;
-  readonly surfaces: ReadonlyArray<RightPanelSurface>;
   readonly deck: MultiColumnDeck;
   readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
   readonly desktopByTabId: Readonly<Record<string, DesktopPreviewOverlay>>;
   readonly terminalLabelsById: ReadonlyMap<string, string>;
   readonly onClearMaximize: () => void;
-  readonly onCloseSurface: (surface: RightPanelSurface) => void;
-  readonly onCloseSelectedSurfaces: (surfaces: ReadonlyArray<RightPanelSurface>) => void;
+  readonly onRestoreThread?: (() => void) | undefined;
+  readonly onCloseCard: (card: MultiColumnCard) => void;
   readonly className?: string | undefined;
 }) {
-  const hasMinimizedArtifact = props.deck.minimizedCards.some(
-    (card) => card.category === "artifact",
-  );
-  const artifactListQuery = useEnvironmentQuery(
-    hasMinimizedArtifact
-      ? openArtifactList({ environmentId: props.threadRef.environmentId, input: {} })
-      : null,
-  );
   if (!props.deck.shelfActive) return null;
-
-  const artifactThumbnailByArtifactId = new Map<string, string>();
-  for (const artifact of artifactListQuery.data?.artifacts ?? []) {
-    if (artifact.thumbnailUrl) {
-      artifactThumbnailByArtifactId.set(artifact.id, artifact.thumbnailUrl);
-    }
-  }
-
-  const handleCloseCard = (card: MultiColumnCard) => {
-    const owned = props.surfaces.filter((surface) => card.surfaceIds.includes(surface.id));
-    if (owned.length === 0) return;
-    if (owned.length === 1) {
-      props.onCloseSurface(owned[0]!);
-      return;
-    }
-    props.onCloseSelectedSurfaces(owned);
-  };
 
   return (
     <MultiColumnTopShelf
@@ -783,15 +783,15 @@ function MultiColumnWorkspaceShelfSlot(props: {
       threadRef={props.threadRef}
       deck={props.deck}
       threadTitle={props.threadTitle}
+      onRestoreThread={props.onRestoreThread}
       groupContext={props.groupContext}
       previewSessions={props.previewSessions}
       desktopByTabId={props.desktopByTabId}
       terminalLabelsById={props.terminalLabelsById}
-      artifactThumbnailByArtifactId={artifactThumbnailByArtifactId}
       onRestoreCard={(card) =>
         restoreMultiColumnCard(props.threadRef, props.deck, card, true, props.onClearMaximize)
       }
-      onCloseCard={handleCloseCard}
+      onCloseCard={props.onCloseCard}
       className={props.className}
     />
   );
@@ -800,7 +800,6 @@ function MultiColumnWorkspaceShelfSlot(props: {
 function MultiColumnWorkspaceDeckSlot(props: {
   readonly workspace: MultiColumnWorkspaceState;
   readonly threadRef: ScopedThreadRef;
-  readonly surfaces: ReadonlyArray<RightPanelSurface>;
   readonly activeSurfaceId: string | null;
   readonly focusedColumnId: string;
   readonly onFocusColumn: (columnId: string) => void;
@@ -818,7 +817,7 @@ function MultiColumnWorkspaceDeckSlot(props: {
   readonly addActions: MultiColumnAddActionProps;
   readonly onCloseSheet?: (() => void) | undefined;
   readonly onCloseSurface: (surface: RightPanelSurface) => void;
-  readonly onCloseSelectedSurfaces: (surfaces: ReadonlyArray<RightPanelSurface>) => void;
+  readonly onCloseCard: (card: MultiColumnCard) => void;
   readonly warmAppEntries?: ReadonlyArray<WarmPanelAppEntry> | undefined;
   readonly renderCardSurface: (input: {
     readonly surface: RightPanelSurface;
@@ -852,7 +851,7 @@ function MultiColumnWorkspaceDeckSlot(props: {
 
   if (
     effectiveMountedCards.length === 0 &&
-    props.deck.minimizedCards.length === 0 &&
+    props.deck.allMinimizedCards.length === 0 &&
     !(props.compactSheet && props.sheetOpen)
   )
     return null;
@@ -864,17 +863,6 @@ function MultiColumnWorkspaceDeckSlot(props: {
     props.deck.visibleCards.at(-1)?.id ??
     null;
 
-  const handleCloseCard = (card: MultiColumnCard) => {
-    if (props.workspace.groupMode && props.workspace.orderedColumnIds.length <= 1) return;
-    const owned = props.surfaces.filter((surface) => card.surfaceIds.includes(surface.id));
-    if (owned.length === 0) return;
-    if (owned.length === 1) {
-      props.onCloseSurface(owned[0]!);
-      return;
-    }
-    props.onCloseSelectedSurfaces(owned);
-  };
-
   const sheetAddMenuProps: MultiColumnAddMenuProps | undefined = props.compactSheet
     ? {
         ...props.addActions,
@@ -885,8 +873,17 @@ function MultiColumnWorkspaceDeckSlot(props: {
         getShortcutContext: props.getShortcutContext,
         groupContext: props.workspace.groupContext ?? undefined,
         enforceQuotas: false,
-        onRestoreCard: (card) => restoreMultiColumnCard(props.threadRef, props.deck, card, false),
-        onFocusCard: (card) => focusMultiColumnCard(props.threadRef, card),
+        onBeforeAdd: props.workspace.clearMaximize,
+        onRestoreCard: (card) =>
+          restoreMultiColumnCard(
+            props.threadRef,
+            props.deck,
+            card,
+            false,
+            props.workspace.clearMaximize,
+          ),
+        onFocusCard: (card) =>
+          focusMultiColumnCard(props.threadRef, card, props.workspace.clearMaximize),
       }
     : undefined;
 
@@ -895,7 +892,7 @@ function MultiColumnWorkspaceDeckSlot(props: {
       threadRef={props.threadRef}
       allCards={props.deck.allCards}
       visibleCards={props.deck.visibleCards}
-      minimizedCards={props.deck.minimizedCards}
+      minimizedCards={props.deck.allMinimizedCards}
       mountedCards={effectiveMountedCards}
       activeCardId={activeCardId}
       focusedColumnId={props.focusedColumnId}
@@ -925,10 +922,9 @@ function MultiColumnWorkspaceDeckSlot(props: {
       }}
       onCloseSingleSurface={props.onCloseSurface}
       onMinimizeCard={(card) => {
-        if (props.workspace.groupMode && props.workspace.orderedColumnIds.length <= 1) return;
         useRightPanelStore.getState().minimizeSurfaces(props.threadRef, card.surfaceIds);
       }}
-      onCloseCard={handleCloseCard}
+      onCloseCard={props.onCloseCard}
       onToggleMaximizeCard={props.workspace.toggleMaximizeColumn}
       renderSurface={({ card, active, hidden, parked, threadRef: cardThreadRef, layoutVersion }) =>
         props.renderCardSurface({
@@ -946,6 +942,7 @@ function MultiColumnWorkspaceDeckSlot(props: {
 
 function chatColumnContext(input: {
   readonly member: GroupMember | null;
+  readonly hideChat?: (() => void) | null;
   readonly threadTitle: string;
   readonly cardsActive: boolean;
   readonly shelfActive: boolean;
@@ -958,7 +955,6 @@ function chatColumnContext(input: {
 }): MultiColumnChatColumnContextValue {
   const { member, orderedIds, renderedIds, maximizedId } = input;
   const columnId = member?.columnId ?? MULTI_COLUMN_CHAT_COLUMN_ID;
-  const ref = member && scopeThreadRef(member.thread.environmentId, member.thread.id);
   const order = renderedIds.indexOf(columnId);
   return {
     columnId,
@@ -974,21 +970,9 @@ function chatColumnContext(input: {
     gridColumn: order < 0 ? undefined : multiColumnCardGridColumn(order),
     totalVisibleColumns: orderedIds.length,
     threadTitle: input.threadTitle,
-    isSettled: member?.thread.settledOverride === "settled",
-    canSettle: member?.groupContext.canSettle ?? true,
-    canEditGroup: member?.groupContext.canEdit ?? true,
     onFocus: () => input.focus(columnId),
     onToggleMaximize: () => input.toggleMaximize(columnId),
-    onHide: () => member?.hideColumn(columnId),
-    onSettle: () => {
-      if (ref) member?.settleCardThread(ref);
-    },
-    onReopen: () => {
-      if (ref) member?.reopenCardThread(ref);
-    },
-    onRemoveFromGroup: () => {
-      if (ref) member?.removeCardThreadFromGroup(ref);
-    },
+    onHide: member ? () => member.hideColumn(columnId) : (input.hideChat ?? null),
   };
 }
 
@@ -1062,7 +1046,8 @@ export function MultiColumnWorkspaceShell({
   const member = workspace.member;
   const focus = member?.focus ?? setFocusedColumnId;
   const columnId = workspace.columnId;
-  const { renderedColumnIds, orderedColumnIds } = workspace;
+  const { renderedColumnIds, orderedColumnIds, allColumnIds } = workspace;
+  const sheetOpen = workspace.compactSheet && rightPanelOpen && !workspace.restoreSheetCard;
   const { reserved, columnIds } = useColumnDropLayout(
     member ? null : threadKey,
     undefined,
@@ -1071,7 +1056,6 @@ export function MultiColumnWorkspaceShell({
 
   const effectiveFocusedColumnId =
     member?.focusedColumnId ?? focusedGroupColumn(renderedColumnIds, focusedColumnId) ?? columnId;
-  const retainColumnIds = [columnId, ...workspace.deck.allCards.map((card) => card.id)];
   const visualOrderById = new Map<string, number>(columnIds.map((id, index) => [id, index]));
   const handleReorderSurfaces =
     onReorderSurfaces ??
@@ -1080,16 +1064,17 @@ export function MultiColumnWorkspaceShell({
     });
 
   const reorder = (from: string, to: string) => {
-    const next = reorderMultiColumnColumnIds(orderedColumnIds, from, to);
+    const next = reorderMultiColumnColumnIds(orderedColumnIds, from, to, allColumnIds);
     if (!next) return;
     workspace.saveChatPosition(next);
     handleReorderSurfaces(
-      surfaceIdsInColumnOrder(workspace.surfaces, workspace.deck.visibleCards, next),
+      surfaceIdsInColumnOrder(workspace.surfaces, workspace.deck.allCards, next),
     );
   };
 
   const chatColumnContextValue = chatColumnContext({
     member,
+    hideChat: workspace.hideChat,
     threadTitle,
     cardsActive: workspace.cardsActive,
     shelfActive: workspace.shelfActive,
@@ -1101,25 +1086,31 @@ export function MultiColumnWorkspaceShell({
     focus,
   });
 
+  const closeCard = (card: MultiColumnCard) => {
+    if (card.surfaces.length === 1) onCloseSurface(card.surface);
+    else onCloseSelectedSurfaces(card.surfaces);
+  };
+
   const stageContent = (
     <>
-      <MultiColumnChatColumnContext
-        value={member ? { ...chatColumnContextValue, containerRef } : chatColumnContextValue}
-      >
-        {children}
-      </MultiColumnChatColumnContext>
+      <MultiColumnCardHeaderMenuContext value={{ multiColumn: workspace.cardsActive }}>
+        <MultiColumnChatColumnContext
+          value={member ? { ...chatColumnContextValue, containerRef } : chatColumnContextValue}
+        >
+          {children}
+        </MultiColumnChatColumnContext>
+      </MultiColumnCardHeaderMenuContext>
 
       {threadRef ? (
         <MultiColumnWorkspaceDeckSlot
           workspace={workspace}
           threadRef={threadRef}
-          surfaces={workspace.surfaces}
           activeSurfaceId={activeSurfaceId}
           focusedColumnId={effectiveFocusedColumnId}
           onFocusColumn={focus}
           deck={workspace.deck}
           compactSheet={workspace.compactSheet}
-          sheetOpen={rightPanelOpen}
+          sheetOpen={sheetOpen}
           visualOrderById={visualOrderById}
           layoutRevision={member?.layoutRevision ?? layoutRevision}
           previewServerEpoch={previewServerEpoch}
@@ -1131,7 +1122,7 @@ export function MultiColumnWorkspaceShell({
           addActions={addActions}
           onCloseSheet={onCloseSheet}
           onCloseSurface={onCloseSurface}
-          onCloseSelectedSurfaces={onCloseSelectedSurfaces}
+          onCloseCard={closeCard}
           warmAppEntries={warmAppEntries}
           renderCardSurface={renderCardSurface}
         />
@@ -1146,14 +1137,13 @@ export function MultiColumnWorkspaceShell({
         threadRef={threadRef}
         threadTitle={threadTitle}
         groupContext={workspace.groupContext ?? undefined}
-        surfaces={workspace.surfaces}
         deck={workspace.deck}
         previewSessions={workspace.previewSessions}
         desktopByTabId={desktopByTabId}
         terminalLabelsById={terminalLabelsById}
         onClearMaximize={workspace.clearMaximize}
-        onCloseSurface={onCloseSurface}
-        onCloseSelectedSurfaces={onCloseSelectedSurfaces}
+        onRestoreThread={workspace.chatHidden && !member ? workspace.restoreChat : undefined}
+        onCloseCard={closeCard}
         className="col-span-full row-start-1 -mr-1 [[data-sidebar-state=collapsed]:not([data-sidebar-drag-state=expanded])_&]:-ml-1 [[data-sidebar-drag-state=collapsed]_&]:-ml-1"
       />
     ) : null;
@@ -1188,7 +1178,7 @@ export function MultiColumnWorkspaceShell({
       minimizedCardIds={workspace.deck.minimizedCards.map((card) => card.id)}
       onReorder={reorder}
       onCommitWeights={(weights) => {
-        if (threadKey) setMultiColumnWeights(threadKey, weights, retainColumnIds);
+        if (threadKey) setMultiColumnWeights(threadKey, weights, allColumnIds);
       }}
       onResetWeights={() => {
         if (threadKey) resetMultiColumnWeights(threadKey, renderedColumnIds);
@@ -1201,7 +1191,7 @@ export function MultiColumnWorkspaceShell({
       shelf={shelf}
     >
       {stageContent}
-      {workspace.compactSheet && rightPanelOpen ? (
+      {sheetOpen ? (
         <div
           data-multi-column-sheet-backdrop=""
           aria-hidden

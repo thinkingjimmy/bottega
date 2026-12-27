@@ -368,7 +368,7 @@ export function artifactShellBridgeScript(
         spaceToolbarController.sync(
           initialSpaceToolbar,
           (action) => {
-            if (mode !== "space") return;
+            if (mode !== "space" && action !== "card_close") return;
             const trigger = globalThis.__bottegaSpaceToolbarAction;
             if (typeof trigger === "function") void trigger(action);
           },
@@ -1004,19 +1004,37 @@ const make = Effect.gen(function* () {
         }
       }
       if (typeof page.addInitScript === "function") {
-        if (mode === "space" && typeof page.exposeBinding === "function") {
-          await page
-            .exposeBinding("__bottegaSpaceAskAgent", async (source) => {
-              const authorized = await resolveAuthorizedShell();
-              if (!authorized) return;
-              if (!(await isVerifiedAskFrame(source?.frame))) return;
-              bridge?.onAskAgent({ artifactId, sessionId: authorized.sessionId });
-            })
-            .catch(Function.constVoid);
+        if ((mode === "space" || toolbarKey !== null) && typeof page.exposeBinding === "function") {
+          if (mode === "space") {
+            await page
+              .exposeBinding("__bottegaSpaceAskAgent", async (source) => {
+                const authorized = await resolveAuthorizedShell();
+                if (!authorized) return;
+                if (!(await isVerifiedAskFrame(source?.frame))) return;
+                bridge?.onAskAgent({ artifactId, sessionId: authorized.sessionId });
+              })
+              .catch(Function.constVoid);
+          }
           await page
             .exposeBinding("__bottegaSpaceToolbarAction", async (source, rawAction: unknown) => {
               if (!isSpaceToolbarAction(rawAction)) return;
               if (source?.frame !== page.mainFrame()) return;
+              if (rawAction === "card_close") {
+                const toolbar = toolbarKey
+                  ? (spaceToolbars.get(toolbarKey)?.toolbar ?? null)
+                  : null;
+                if (!toolbar?.labels.closeCard) return;
+                const authorized = await resolveNavigationShell();
+                if (!authorized) return;
+                bridge?.onToolbarAction?.({
+                  artifactId,
+                  ...(options?.tabId ? { tabId: options.tabId } : {}),
+                  action: rawAction,
+                  sessionId: authorized.sessionId,
+                });
+                return;
+              }
+              if (mode !== "space") return;
               const toolbar = spaceKey ? (spaceToolbars.get(spaceKey)?.toolbar ?? null) : null;
               if (spaceKey) {
                 if (!toolbar) return;
@@ -1035,39 +1053,41 @@ const make = Effect.gen(function* () {
               });
             })
             .catch(Function.constVoid);
-          await page
-            .exposeBinding("__bottegaSpaceToolbarReady", async (source) => {
-              if (source?.frame !== page.mainFrame()) return;
-              const active = URL.parse(page.url());
-              if (active?.origin !== shell.origin || active.pathname !== shell.pathname) return;
-              options?.onToolbarReady?.();
-              const authorized = await resolveNavigationShell();
-              const sessionId =
-                authorized?.sessionId ??
-                (spaceKey ? (spaceToolbars.get(spaceKey)?.ownerSessionId ?? null) : null);
-              bridge?.onToolbarReady?.({
-                artifactId,
-                ...(options?.tabId ? { tabId: options.tabId } : {}),
-                sessionId,
-              });
-            })
-            .catch(Function.constVoid);
-          await page
-            .exposeBinding("__bottegaSpaceToolbarError", async (source) => {
-              if (source?.frame !== page.mainFrame()) return;
-              const active = URL.parse(page.url());
-              if (active?.origin !== shell.origin || active.pathname !== shell.pathname) return;
-              const authorized = await resolveNavigationShell();
-              const sessionId =
-                authorized?.sessionId ??
-                (spaceKey ? (spaceToolbars.get(spaceKey)?.ownerSessionId ?? null) : null);
-              bridge?.onToolbarError?.({
-                artifactId,
-                ...(options?.tabId ? { tabId: options.tabId } : {}),
-                sessionId,
-              });
-            })
-            .catch(Function.constVoid);
+          if (mode === "space") {
+            await page
+              .exposeBinding("__bottegaSpaceToolbarReady", async (source) => {
+                if (source?.frame !== page.mainFrame()) return;
+                const active = URL.parse(page.url());
+                if (active?.origin !== shell.origin || active.pathname !== shell.pathname) return;
+                options?.onToolbarReady?.();
+                const authorized = await resolveNavigationShell();
+                const sessionId =
+                  authorized?.sessionId ??
+                  (spaceKey ? (spaceToolbars.get(spaceKey)?.ownerSessionId ?? null) : null);
+                bridge?.onToolbarReady?.({
+                  artifactId,
+                  ...(options?.tabId ? { tabId: options.tabId } : {}),
+                  sessionId,
+                });
+              })
+              .catch(Function.constVoid);
+            await page
+              .exposeBinding("__bottegaSpaceToolbarError", async (source) => {
+                if (source?.frame !== page.mainFrame()) return;
+                const active = URL.parse(page.url());
+                if (active?.origin !== shell.origin || active.pathname !== shell.pathname) return;
+                const authorized = await resolveNavigationShell();
+                const sessionId =
+                  authorized?.sessionId ??
+                  (spaceKey ? (spaceToolbars.get(spaceKey)?.ownerSessionId ?? null) : null);
+                bridge?.onToolbarError?.({
+                  artifactId,
+                  ...(options?.tabId ? { tabId: options.tabId } : {}),
+                  sessionId,
+                });
+              })
+              .catch(Function.constVoid);
+          }
         }
         await page
           .addInitScript(artifactShellBridgeScript(mode, initialSpaceToolbar))

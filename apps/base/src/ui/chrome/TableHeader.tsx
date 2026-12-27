@@ -19,6 +19,7 @@ import {
   Sigma,
   Trash2,
   Upload,
+  X,
 } from "lucide-react";
 import { Button } from "../../components/controls/button";
 import {
@@ -46,6 +47,7 @@ export type TableActionMenuProps = {
   hostPin?: BasePinState | undefined;
   onTogglePin?: (() => void) | undefined;
   onOpenInNewWindow?: (() => void) | undefined;
+  onCloseCard?: (() => void) | undefined;
   compact?: boolean | undefined;
 };
 
@@ -60,11 +62,13 @@ export function TableActionsMenu({
   hostPin,
   onTogglePin,
   onOpenInNewWindow,
+  onCloseCard,
   compact = false,
 }: TableActionMenuProps) {
   const t = useBaseText();
   const showSidebarToggle = Boolean(hostPin && onTogglePin);
   const showOpenInNewWindow = Boolean(onOpenInNewWindow);
+  const showCloseCard = Boolean(onCloseCard);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -99,7 +103,7 @@ export function TableActionsMenu({
           <Download size={14} />
           {t("exportCsv")}
         </DropdownMenuItem>
-        {showSidebarToggle || showOpenInNewWindow ? (
+        {showSidebarToggle || showOpenInNewWindow || showCloseCard ? (
           <>
             <DropdownMenuSeparator />
             {showSidebarToggle && hostPin && onTogglePin ? (
@@ -112,6 +116,12 @@ export function TableActionsMenu({
               <DropdownMenuItem onSelect={onOpenInNewWindow}>
                 <ExternalLink size={14} />
                 {t("openInNewWindow")}
+              </DropdownMenuItem>
+            ) : null}
+            {showCloseCard && onCloseCard ? (
+              <DropdownMenuItem onSelect={onCloseCard}>
+                <X size={14} />
+                {t("closeTable")}
               </DropdownMenuItem>
             ) : null}
           </>

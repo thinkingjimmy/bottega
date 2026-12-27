@@ -104,6 +104,7 @@ function useThreadArtifactToolbarConfig(
 
 function buildThreadArtifactToolbarConfig(
   insets: MultiColumnArtifactHeaderInsets,
+  closeCardLabel?: string,
 ): SpaceArtifactToolbarConfig {
   return {
     showBack: false,
@@ -112,7 +113,10 @@ function buildThreadArtifactToolbarConfig(
     insetLeft: insets.insetLeft,
     insetRight: insets.insetRight,
     toolbarHeight: insets.toolbarHeight,
-    labels: EMPTY_THREAD_ARTIFACT_TOOLBAR_LABELS,
+    labels: {
+      ...EMPTY_THREAD_ARTIFACT_TOOLBAR_LABELS,
+      ...(closeCardLabel ? { closeCard: closeCardLabel } : {}),
+    },
   };
 }
 
@@ -274,6 +278,7 @@ export function useMultiColumnArtifactToolbarSync({
   readonly serverControlGeneration?: number | undefined;
   readonly streamSettled: boolean;
 }): boolean {
+  const gt = useGT();
   const registry = useContext(RegistryContext);
   const cardContext = useContext(MultiColumnArtifactCardContext);
   const isThreadArtifact =
@@ -282,6 +287,57 @@ export function useMultiColumnArtifactToolbarSync({
   const artifactId = isThreadArtifact ? extractThreadArtifactId(snapshot) : null;
   const serverReadyState = `${snapshot?.navStatus._tag ?? "none"}:${streamSettled ? "1" : "0"}`;
   const onServerControlChange = cardContext?.onServerControlChange;
+  const onCloseCard = cardContext?.onCloseCard;
+  const closeCardLabel = onCloseCard ? gt`Close preview` : undefined;
+  const handleCardClose = useEffectEvent(() => {
+    onCloseCard?.();
+  });
+  const cardCloseChangeStream = useAtomValue(
+    isThreadArtifact && runtime === "server" && onCloseCard
+      ? openArtifactChanges({ environmentId: threadRef.environmentId, input: {} })
+      : IDLE_OPEN_ARTIFACT_CHANGE,
+  );
+  const latestCardCloseChange =
+    cardCloseChangeStream._tag === "Success" ? cardCloseChangeStream.value : null;
+  const handledCardCloseEventIdRef = useRef<string | null>(null);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Handles Open Artifact title-menu Close preview actions from Desktop webview bridge.
+  useEffect(() => {
+    if (!isThreadArtifact || runtime !== "desktop" || !onCloseCard || !runtimeTabId) return;
+    const onDesktopCardClose = (event: Event) => {
+      const detail = (event as CustomEvent<{ readonly runtimeTabId?: string }>).detail;
+      if (detail?.runtimeTabId === runtimeTabId) handleCardClose();
+    };
+    window.addEventListener("bottega:thread-artifact-card-close", onDesktopCardClose);
+    return () => {
+      window.removeEventListener("bottega:thread-artifact-card-close", onDesktopCardClose);
+    };
+  }, [isThreadArtifact, onCloseCard, runtime, runtimeTabId]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Handles Open Artifact title-menu Close preview actions from Server stream bridge.
+  useEffect(() => {
+    if (
+      !isThreadArtifact ||
+      runtime !== "server" ||
+      !onCloseCard ||
+      !latestCardCloseChange?.eventId
+    ) {
+      return;
+    }
+    if (handledCardCloseEventIdRef.current === latestCardCloseChange.eventId) return;
+    if (latestCardCloseChange.reason !== "card_close") return;
+    const matchesTab =
+      latestCardCloseChange.tabId !== undefined &&
+      tabId !== null &&
+      latestCardCloseChange.tabId === tabId;
+    const matchesArtifact =
+      latestCardCloseChange.tabId === undefined &&
+      artifactId !== null &&
+      latestCardCloseChange.id === artifactId;
+    if (!matchesTab && !matchesArtifact) return;
+    handledCardCloseEventIdRef.current = latestCardCloseChange.eventId;
+    handleCardClose();
+  }, [artifactId, isThreadArtifact, latestCardCloseChange, onCloseCard, runtime, tabId]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Reports live server toolbar control (streamed controller or native desktop owner) to MultiColumnCardFrame.
   useEffect(() => {
@@ -308,7 +364,7 @@ export function useMultiColumnArtifactToolbarSync({
   useEffect(() => {
     const config =
       insetLeft !== null && insetRight !== null && toolbarHeight !== null
-        ? buildThreadArtifactToolbarConfig({ insetLeft, insetRight, toolbarHeight })
+        ? buildThreadArtifactToolbarConfig({ insetLeft, insetRight, toolbarHeight }, closeCardLabel)
         : null;
     if (runtime !== "desktop" || !runtimeTabId) {
       if (pushedDesktopTabRef.current) {
@@ -328,7 +384,7 @@ export function useMultiColumnArtifactToolbarSync({
       setThreadArtifactToolbarConfig(runtimeTabId, null);
       pushedDesktopTabRef.current = null;
     }
-  }, [insetLeft, insetRight, runtime, runtimeTabId, toolbarHeight]);
+  }, [closeCardLabel, insetLeft, insetRight, runtime, runtimeTabId, toolbarHeight]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Resets Desktop thread artifact merged-header insets if the card unmounts while the webview stays hosted.
   useEffect(() => {
@@ -356,7 +412,7 @@ export function useMultiColumnArtifactToolbarSync({
     state.environmentId = threadRef.environmentId;
     const config =
       insetLeft !== null && insetRight !== null && toolbarHeight !== null
-        ? buildThreadArtifactToolbarConfig({ insetLeft, insetRight, toolbarHeight })
+        ? buildThreadArtifactToolbarConfig({ insetLeft, insetRight, toolbarHeight }, closeCardLabel)
         : null;
     if (!canControlServerToolbar) {
       state.desired = null;
@@ -388,6 +444,7 @@ export function useMultiColumnArtifactToolbarSync({
   }, [
     artifactId,
     canControlServerToolbar,
+    closeCardLabel,
     insetLeft,
     insetRight,
     registry,
@@ -656,6 +713,12 @@ export function useArtifactWebviewBridge({
         ...(event.replayId !== undefined ? { replayId: event.replayId } : {}),
       };
       window.dispatchEvent(new CustomEvent("bottega:space-comment-needs-chat", { detail }));
+    } else if (event.kind === "card_close") {
+      window.dispatchEvent(
+        new CustomEvent("bottega:thread-artifact-card-close", {
+          detail: { runtimeTabId, artifactId: event.artifactId },
+        }),
+      );
     } else if (
       (event.kind === "space_back" ||
         event.kind === "space_toggle_pin" ||

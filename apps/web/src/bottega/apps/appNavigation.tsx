@@ -22,6 +22,7 @@ import {
   scopeThreadRef,
 } from "@t3tools/client-runtime/environment";
 import { T, useGT } from "gt-react";
+import { XIcon } from "lucide-react";
 import {
   AppWindowIcon,
   EllipsisIcon,
@@ -43,7 +44,7 @@ import {
   useState,
 } from "react";
 import { Button } from "../../components/ui/button";
-import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../../components/ui/menu";
+import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../../components/ui/menu";
 import { SidebarMenuButton } from "../../components/ui/sidebar";
 import { toastManager } from "../../components/ui/toast";
 import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
@@ -246,6 +247,7 @@ export function AppMenu({
   windowed = false,
   compact = false,
   align = "end",
+  onClose,
 }: {
   app: AppSummary;
   environmentId: EnvironmentId;
@@ -254,6 +256,7 @@ export function AppMenu({
   windowed?: boolean;
   compact?: boolean;
   align?: ComponentProps<typeof MenuPopup>["align"];
+  onClose?: (() => void) | undefined;
 }) {
   const gt = useGT();
   const router = useRouter();
@@ -354,6 +357,15 @@ export function AppMenu({
             <T>Open in new window</T>
           </MenuItem>
         )}
+        {onClose ? (
+          <>
+            <MenuSeparator />
+            <MenuItem onClick={onClose}>
+              <XIcon />
+              <T>Close</T>
+            </MenuItem>
+          </>
+        ) : null}
       </AppActionsMenu>
       <AppOptions
         app={app}
@@ -377,10 +389,12 @@ export function AppPanelTabMenu({
   app,
   surfaceId,
   threadRef,
+  onClose,
 }: {
   app: AppRef & { route?: string | undefined };
   surfaceId: string;
   threadRef: ScopedThreadRef;
+  onClose?: (() => void) | undefined;
 }) {
   const { detail } = useAppDetail(app, threadRef.environmentId);
   const route = useAppPanelRoutes(
@@ -394,6 +408,7 @@ export function AppPanelTabMenu({
       route={route ?? app.route}
       beside={false}
       compact
+      onClose={onClose}
     />
   );
 }

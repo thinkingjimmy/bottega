@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Right-panel surfaces, minimized surface IDs, per-container child selections, preview snapshots, group-mode metadata, and thread metadata.
- * [OUTPUT]: Pure multi-column card deck derivation (including persistent group shelf), container-card grouping, shared add/restore quotas, retained App tracking, and unified column/surface reorder mapping.
+ * [OUTPUT]: Card and sheet visibility, container grouping, quotas and column order including shelved cards.
  * [POS]: Owns the state projection and quota rules for the Labs Multi-column workspace layout.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -286,11 +286,12 @@ export function deriveMultiColumnDeck(input: {
   const retainedCount = openCards.length + allMinimizedCards.length;
 
   if (compactSheet) {
+    // The sheet lists every retained tab, but resizing is not a request to restore one.
     const activeSheetCard =
-      allCards.find(
+      openCards.find(
         (card) => activeSurfaceId !== null && card.surfaceIds.includes(activeSurfaceId),
       ) ??
-      allCards.at(-1) ??
+      openCards.at(-1) ??
       null;
     const sheetMountedCards: MultiColumnMountedCard[] = [];
     for (const card of allCards) {
@@ -418,29 +419,30 @@ export function resolveAddMenuState(
 }
 
 /**
- * Derives the new flat rightPanelStore surface order directly from the projected visible card order,
+ * Derives the new flat rightPanelStore surface order directly from the projected card order,
  * preventing overshoot when container surfaces are interleaved across the underlying list.
  */
 export function surfaceIdsInColumnOrder(
   surfaces: readonly RightPanelSurface[],
-  visibleCards: readonly MultiColumnCard[],
+  cards: readonly MultiColumnCard[],
   columnIds: readonly string[],
 ) {
-  const byId = new Map(visibleCards.map((card) => [card.id, card.surfaceIds]));
-  const orderedVisibleIds = columnIds.flatMap((id) => byId.get(id) ?? []);
-  const seen = new Set(orderedVisibleIds);
+  const byId = new Map(cards.map((card) => [card.id, card.surfaceIds]));
+  const orderedIds = columnIds.flatMap((id) => byId.get(id) ?? []);
+  const seen = new Set(orderedIds);
   const remainingIds = surfaces
     .filter((surface) => !seen.has(surface.id))
     .map((surface) => surface.id);
 
-  return [...orderedVisibleIds, ...remainingIds];
+  return [...orderedIds, ...remainingIds];
 }
 
-/** Moves one column to another column’s position. */
+/** Move visible columns without filling slots reserved for cards on the shelf. */
 export function reorderMultiColumnColumnIds(
   orderedColumnIds: ReadonlyArray<string>,
   sourceColumnId: string,
   targetColumnId: string,
+  allColumnIds: readonly string[] = orderedColumnIds,
 ): readonly string[] | null {
   if (sourceColumnId === targetColumnId) return null;
   const fromIndex = orderedColumnIds.indexOf(sourceColumnId);
@@ -450,7 +452,10 @@ export function reorderMultiColumnColumnIds(
   const [moved] = next.splice(fromIndex, 1);
   if (!moved) return null;
   next.splice(toIndex, 0, moved);
-  return next;
+  if (allColumnIds.length === next.length) return next;
+  const visible = new Set(next);
+  let index = 0;
+  return allColumnIds.map((id) => (visible.has(id) ? next[index++]! : id));
 }
 
 export function previewHostLabel(url: string): string | null {

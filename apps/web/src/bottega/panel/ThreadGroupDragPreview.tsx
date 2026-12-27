@@ -325,7 +325,7 @@ function DragHeader({ preview }: { preview: Preview }) {
   const project = useProject(thread && scopeProjectRef(thread.environmentId, thread.projectId));
   return (
     <div className="@container/drag-header mx-px mt-px flex h-10 shrink-0 items-center gap-1.5 px-2.5">
-      <span className="grid size-6 shrink-0 place-items-center text-muted-foreground/70">
+      <span className="grid size-6 shrink-0 place-items-center text-muted-foreground/35">
         <GripVerticalIcon className="size-3.5" />
       </span>
       <ChatHeader

@@ -13,6 +13,50 @@ header[data-bottega-toolbar][data-bottega-space-toolbar="active"] {
   padding-left: calc(10px + var(--bottega-space-inset-left, 0px)) !important;
   padding-right: calc(8px + var(--bottega-space-inset-right, 0px)) !important;
 }
+header[data-bottega-toolbar][data-bottega-space-toolbar="active"][data-bottega-toolbar-mode="thread"] {
+  container-type: inline-size;
+}
+@container (max-width: 260px) {
+  header[data-bottega-toolbar][data-bottega-space-toolbar="active"][data-bottega-toolbar-mode="thread"] > div:last-child:not(:first-child) {
+    display: none !important;
+  }
+}
+[data-bottega-card-close-sep] {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--open-artifacts-line, rgba(0, 0, 0, 0.1));
+}
+[data-bottega-card-close] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: calc(var(--radius-control, 6px) - 2px);
+  background: transparent;
+  color: var(--open-artifacts-fg, currentColor);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.25;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+}
+[data-bottega-card-close]:hover,
+[data-bottega-card-close]:focus-visible {
+  background: var(--open-artifacts-hover, rgba(0, 0, 0, 0.06));
+}
+[data-bottega-card-close] svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: var(--open-artifacts-fg-muted, currentColor);
+  opacity: 0.85;
+}
 @media (max-width: 639px) {
   header[data-bottega-toolbar][data-bottega-space-toolbar="active"] {
     padding-left: calc(6px + var(--bottega-space-inset-left, 0px)) !important;
@@ -232,6 +276,9 @@ export function buildSpaceArtifactToolbarRuntimeHelper(): string {
           add("path", { d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" });
           add("path", { d: "M3 6h18" });
           add("path", { d: "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" });
+        } else if (kind === "x") {
+          add("path", { d: "M18 6 6 18" });
+          add("path", { d: "m6 6 12 12" });
         }
         return svg;
       };
@@ -252,6 +299,93 @@ export function buildSpaceArtifactToolbarRuntimeHelper(): string {
         listenersBound: false,
         menuEl: null,
         moreBtnEl: null,
+        cardCloseObserver: null,
+      };
+
+      const removeInjectedCardClose = () => {
+        for (const el of document.querySelectorAll("[data-bottega-card-close],[data-bottega-card-close-sep]")) {
+          el.remove();
+        }
+      };
+
+      const injectCardCloseIntoOpenTitleMenu = () => {
+        const label = state.config && state.config.labels && state.config.labels.closeCard;
+        if (!label) {
+          removeInjectedCardClose();
+          return;
+        }
+        const header = document.querySelector("header[data-bottega-toolbar]");
+        if (!header) return;
+        const leftGroup = Array.from(header.children).find(
+          (el) =>
+            !el.hasAttribute("data-bottega-space-back-wrap") &&
+            !el.hasAttribute("data-bottega-space-more-wrap"),
+        );
+        const titleOpen =
+          leftGroup &&
+          leftGroup.querySelector('button[data-popup-open], button[aria-expanded="true"]');
+        if (!titleOpen) return;
+        const existingBtn = document.querySelector("[data-bottega-card-close]");
+        if (existingBtn) {
+          const textNode = existingBtn.querySelector("span");
+          if (textNode && textNode.textContent !== label) textNode.textContent = label;
+          return;
+        }
+        const controlsId = titleOpen.getAttribute("aria-controls");
+        const controlledEl = controlsId ? document.getElementById(controlsId) : null;
+        const controlledMenu = controlledEl
+          ? controlledEl.matches('[role="menu"]:not([data-bottega-space-more-menu])')
+            ? controlledEl
+            : controlledEl.querySelector('[role="menu"]:not([data-bottega-space-more-menu])')
+          : null;
+        const targetMenu =
+          controlledMenu ||
+          document.querySelector('[role="menu"]:not([data-bottega-space-more-menu])');
+        if (!targetMenu) return;
+        const sep = document.createElement("div");
+        sep.setAttribute("role", "separator");
+        sep.setAttribute("data-bottega-card-close-sep", "");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.setAttribute("role", "menuitem");
+        btn.setAttribute("data-bottega-card-close", "");
+        btn.appendChild(makeIcon("x"));
+        const span = document.createElement("span");
+        span.textContent = label;
+        btn.appendChild(span);
+        btn.addEventListener("click", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+          state.onAction("card_close");
+        });
+        const dangerItem = targetMenu.querySelector('[role="menuitem"].text-danger');
+        if (dangerItem && dangerItem.parentElement === targetMenu) {
+          targetMenu.insertBefore(sep, dangerItem);
+          targetMenu.insertBefore(btn, dangerItem);
+        } else {
+          targetMenu.appendChild(sep);
+          targetMenu.appendChild(btn);
+        }
+      };
+
+      const syncCardCloseObserver = () => {
+        const wantsClose = Boolean(state.config && state.config.labels && state.config.labels.closeCard);
+        if (!wantsClose) {
+          if (state.cardCloseObserver) {
+            state.cardCloseObserver.disconnect();
+            state.cardCloseObserver = null;
+          }
+          removeInjectedCardClose();
+          return;
+        }
+        if (!state.cardCloseObserver && typeof MutationObserver === "function" && document.body) {
+          state.cardCloseObserver = new MutationObserver(() => {
+            injectCardCloseIntoOpenTitleMenu();
+          });
+          state.cardCloseObserver.observe(document.body, { childList: true, subtree: true });
+        }
+        injectCardCloseIntoOpenTitleMenu();
       };
 
       const INTERACTIVE_SELECTOR =
@@ -744,11 +878,13 @@ export function buildSpaceArtifactToolbarRuntimeHelper(): string {
         if (!cfg) {
           closeMenu(false);
           header.removeAttribute("data-bottega-space-toolbar");
+          header.removeAttribute("data-bottega-toolbar-mode");
           header.style.removeProperty("--bottega-space-inset-left");
           header.style.removeProperty("--bottega-space-inset-right");
           header.style.removeProperty("--bottega-space-toolbar-height");
           if (backWrap && !backWrap.hidden) backWrap.hidden = true;
           if (moreWrap && !moreWrap.hidden) moreWrap.hidden = true;
+          syncCardCloseObserver();
           teardownDragRegionObserver();
           emitDragRegion(null);
           maybeEmitLifecycle();
@@ -756,6 +892,10 @@ export function buildSpaceArtifactToolbarRuntimeHelper(): string {
         }
 
         header.setAttribute("data-bottega-space-toolbar", "active");
+        header.setAttribute(
+          "data-bottega-toolbar-mode",
+          cfg.labels && cfg.labels.closeCard ? "thread" : "space",
+        );
         header.style.setProperty("--bottega-space-inset-left", Math.max(0, Math.round(cfg.insetLeft || 0)) + "px");
         header.style.setProperty("--bottega-space-inset-right", Math.max(0, Math.round(cfg.insetRight || 0)) + "px");
         if (typeof cfg.toolbarHeight === "number" && Number.isFinite(cfg.toolbarHeight)) {
@@ -872,6 +1012,7 @@ export function buildSpaceArtifactToolbarRuntimeHelper(): string {
           syncDragRegionObserver(header);
           scheduleDragRegionMeasure();
         }
+        syncCardCloseObserver();
         maybeEmitLifecycle();
       };
 

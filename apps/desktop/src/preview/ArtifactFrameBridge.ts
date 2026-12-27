@@ -246,7 +246,9 @@ function buildDesktopArtifactFrameScript(
         spaceToolbarController.sync(
           effectiveToolbar,
           (action) => {
-            if (cfg.mode === "space" && resolvedId) sharedState.emitHostEvent(action, resolvedId);
+            if ((cfg.mode === "space" || action === "card_close") && resolvedId) {
+              sharedState.emitHostEvent(action, resolvedId);
+            }
           },
           "desktop",
         );
@@ -538,6 +540,7 @@ function parseBridgeEventPayload(raw: unknown): {
     kind !== "space_move_to_folder" &&
     kind !== "space_rename" &&
     kind !== "space_delete" &&
+    kind !== "card_close" &&
     kind !== "space_toolbar_drag_region" &&
     kind !== "space_toolbar_ready" &&
     kind !== "space_toolbar_error"
@@ -600,7 +603,10 @@ export function createDesktopArtifactBridgeController() {
         }
         const parsed = parseBridgeEventPayload(rawPayload);
         if (!parsed || !tokensEqual(parsed.token, state.token)) return;
-        if (
+        if (parsed.kind === "card_close") {
+          const toolbar = state.config.spaceToolbar;
+          if (!toolbar || !toolbar.labels.closeCard) return;
+        } else if (
           parsed.kind === "space_back" ||
           parsed.kind === "space_toggle_pin" ||
           parsed.kind === "space_move_to_folder" ||

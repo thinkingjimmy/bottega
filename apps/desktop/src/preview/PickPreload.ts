@@ -2071,6 +2071,7 @@ const SPACE_TOOLBAR_EVENT_KINDS = new Set([
   "space_move_to_folder",
   "space_rename",
   "space_delete",
+  "card_close",
   "space_toolbar_drag_region",
   "space_toolbar_ready",
   "space_toolbar_error",

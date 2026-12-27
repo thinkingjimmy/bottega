@@ -1,6 +1,6 @@
 /**
  * [INPUT]: MultiColumnWorkspaceShell, MultiColumnHeaderAddTrigger, real useRightPanelStore, and vitest browser userEvent.
- * [OUTPUT]: Browser tests for card menus, quotas, focus, live reordering, shelf flights and detached pages.
+ * [OUTPUT]: Browser tests for card menus, quotas, focus, reordering and live content across shelf transitions.
  * [POS]: Browser coverage for apps/web/src/bottega/panel/MultiColumnWorkspaceShell.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -202,7 +202,7 @@ function TestMultiColumnHarness({
 }
 
 describe("MultiColumnWorkspaceShell", () => {
-  it("enforces quotas across add and restore and collapses actions into More at >= 3 columns", async () => {
+  it("keeps hide and close separate and enforces quotas across add and restore", async () => {
     await page.viewport(1440, 900);
     resetState();
 
@@ -228,22 +228,26 @@ describe("MultiColumnWorkspaceShell", () => {
     expect(
       document.querySelector('[data-multi-column-drag-handle="thread:side-chat-1"]'),
     ).not.toBeNull();
-    // Unified `[⋯] [×]` window controls on tool cards: More menu (Maximize/Minimize) + inline Close button.
+    // Hiding a card never closes its surface; title menu owns Close while right edge has `[⤒] [⤢]`.
+    expect(document.querySelector('[data-multi-column-card-more="thread:side-chat-1"]')).toBeNull();
     expect(
-      document.querySelector('[data-multi-column-card-more="thread:side-chat-1"]'),
+      document.querySelector('[data-multi-column-card-title="thread:side-chat-1"]'),
+    ).not.toBeNull();
+    expect(
+      document.querySelector('[data-multi-column-maximize-card="thread:side-chat-1"]'),
+    ).not.toBeNull();
+    expect(
+      document.querySelector(
+        '[data-multi-column-card="thread:side-chat-1"] button[aria-label^="Hide"]',
+      ),
     ).not.toBeNull();
     expect(
       document.querySelector(
         '[data-multi-column-card="thread:side-chat-1"] button[aria-label^="Close"]',
       ),
-    ).not.toBeNull();
-    expect(
-      document.querySelector(
-        '[data-multi-column-card="thread:side-chat-1"] button[aria-label^="Minimize"]',
-      ),
     ).toBeNull();
 
-    // Add 2 browsers -> all cards keep the same unified `[⋯] [×]` window controls.
+    // Add 2 browsers -> all cards keep the same unified `[⤒] [⤢]` window controls (no More button).
     await userEvent.click(screen.getByRole("button", { name: "Add card" }));
     await userEvent.click(page.getByRole("menuitem", { name: /Browser/ }));
     await expect.element(screen.getByText("Surface: browser:web-1")).toBeVisible();
@@ -252,19 +256,15 @@ describe("MultiColumnWorkspaceShell", () => {
     await expect.element(screen.getByText("Surface: browser:web-2")).toBeVisible();
     expect(
       document.querySelector(
-        '[data-multi-column-card="thread:side-chat-1"] button[aria-label^="Close"]',
+        '[data-multi-column-card="thread:side-chat-1"] button[aria-label^="Hide"]',
       ),
     ).not.toBeNull();
     expect(
-      document.querySelector('[data-multi-column-card-more="thread:side-chat-1"]'),
+      document.querySelector('[data-multi-column-maximize-card="thread:side-chat-1"]'),
     ).not.toBeNull();
 
-    // Minimize web-1 via its More dropdown, refill the slot with web-3 -> restoring web-1 must be blocked at 2/2.
-    const moreWeb1 = document.querySelector<HTMLButtonElement>(
-      '[data-multi-column-card-more="browser:web-1"]',
-    );
-    await userEvent.click(moreWeb1!);
-    await userEvent.click(page.getByRole("menuitem", { name: "Minimize" }));
+    // Hide web-1 and refill the slot with web-3. The quota blocks restoring web-1.
+    await userEvent.click(screen.getByRole("button", { name: /Hide Browser.*Bottega/ }));
     await vi.waitFor(() => {
       const chip = document.querySelector('[data-multi-column-minimized-chip="browser:web-1"]');
       expect(chip?.textContent).toContain("getbottega.app");
@@ -280,11 +280,10 @@ describe("MultiColumnWorkspaceShell", () => {
     expect(blockedRestoreWeb1?.disabled).toBe(true);
     expect(document.querySelectorAll('[data-multi-column-card^="browser:"]').length).toBe(2);
 
-    // Close web-3 via its inline Close button -> web-1 chip re-enables and restores cleanly.
-    const closeWeb3 = document.querySelector<HTMLButtonElement>(
-      '[data-multi-column-card="browser:web-3"] button[aria-label^="Close"]',
-    );
-    await userEvent.click(closeWeb3!);
+    // Closing web-3 from the title menu frees a slot without creating another shelf chip.
+    await userEvent.click(screen.getByRole("button", { name: /Card actions for Browser.*Blog/ }));
+    await userEvent.click(page.getByRole("menuitem", { name: "Close", exact: true }));
+    expect(document.querySelector('[data-multi-column-minimized-chip="browser:web-3"]')).toBeNull();
     await vi.waitFor(() => {
       const restoreBtn = document.querySelector<HTMLButtonElement>(
         '[data-multi-column-minimized-chip="browser:web-1"] button[aria-label^="Restore"]',
@@ -296,6 +295,25 @@ describe("MultiColumnWorkspaceShell", () => {
     );
     await userEvent.click(restoreWeb1!);
     await expect.element(screen.getByText("Surface: browser:web-1")).toBeVisible();
+
+    // A minimized surface can be closed from the shelf without bringing it back first.
+    await userEvent.click(screen.getByRole("button", { name: /Hide Browser.*Bottega/ }));
+    await expect
+      .element(screen.getByRole("button", { name: /Restore Browser.*Bottega/ }))
+      .toBeVisible();
+    await userEvent.click(
+      screen.getByRole("button", { name: /More actions for Browser.*Bottega/ }),
+    );
+    await userEvent.click(page.getByRole("menuitem", { name: "Close", exact: true }));
+    await expect
+      .element(screen.getByRole("button", { name: /Restore Browser.*Bottega/ }))
+      .not.toBeInTheDocument();
+    expect(
+      selectThreadRightPanelState(
+        useRightPanelStore.getState().byThreadKey,
+        THREAD_REF,
+      ).surfaces.map(({ id }) => id),
+    ).toEqual(["thread:side-chat-1", "browser:web-2"]);
   });
 
   it("preserves container child selection across focus and restores cleanly after collapse", async () => {
@@ -327,6 +345,14 @@ describe("MultiColumnWorkspaceShell", () => {
     const diffCard = document.querySelector<HTMLElement>('[data-multi-column-card="diff"]');
     await userEvent.click(diffCard!);
     await expect.element(screen.getByText("Surface: file:src/a.ts")).toBeVisible();
+
+    // A trip to the shelf preserves the selected file and its live editor.
+    const file = screen.getByText("Surface: file:src/a.ts").element();
+    await userEvent.click(screen.getByRole("button", { name: /Hide Files/ }));
+    await vi.waitFor(() => expect(file.getBoundingClientRect().width).toBe(0));
+    await userEvent.click(screen.getByRole("button", { name: /Restore Files/ }));
+    await expect.element(screen.getByText("Surface: file:src/a.ts")).toBeVisible();
+    expect(screen.getByText("Surface: file:src/a.ts").element()).toBe(file);
 
     // Collapsing the workspace exposes a visible Restore control in the header and keeps quota counts.
     useRightPanelStore.getState().close(THREAD_REF);
@@ -867,6 +893,104 @@ describe("MultiColumnWorkspaceShell", () => {
       expect(shellOf().style.gridTemplateColumns).toBe(
         "0px minmax(0px, 0.7fr) 0.375rem minmax(0px, 0.3fr) 0px",
       );
+    });
+  });
+
+  it("hides drag handles when maximized or sole card, morphs maximize to Return to N columns, preserves maximize on background arrivals, and clears it on explicit Add", async () => {
+    await page.viewport(1440, 900);
+    resetState();
+    useRightPanelStore.getState().open(THREAD_REF, "diff");
+    useRightPanelStore.getState().open(THREAD_REF, "files");
+
+    await using screen = await render(<TestMultiColumnHarness previewSessions={{}} />);
+
+    // 3 visible columns -> drag handles visible, maximize enabled.
+    expect(document.querySelector('[data-multi-column-drag-handle="diff"]')).not.toBeNull();
+    const diffZoom = document.querySelector<HTMLButtonElement>(
+      '[data-multi-column-maximize-card="diff"]',
+    )!;
+    expect(diffZoom.disabled).toBe(false);
+
+    // Maximizing morphs the maximize button in place to "Return to 3 columns" and hides drag handle.
+    await userEvent.click(diffZoom);
+    await vi.waitFor(() => {
+      const returnBtn = document.querySelector<HTMLButtonElement>(
+        '[data-multi-column-maximize-card="diff"]',
+      )!;
+      expect(returnBtn.getAttribute("data-return-columns")).toBe("3");
+      expect(returnBtn.textContent).toContain("Return to 3 columns");
+      expect(document.querySelector('[data-multi-column-drag-handle="diff"]')).toBeNull();
+    });
+
+    // Background arrival while maximized keeps Diff maximized and updates the return column count.
+    useRightPanelStore.getState().openTerminal(THREAD_REF, "term-1");
+    await vi.waitFor(() => {
+      const returnBtn = document.querySelector<HTMLButtonElement>(
+        '[data-multi-column-maximize-card="diff"]',
+      )!;
+      expect(returnBtn.getAttribute("data-return-columns")).toBe("4");
+      expect(returnBtn.textContent).toContain("Return to 4 columns");
+    });
+
+    // Clicking "Return to 4 columns" restores all columns and drag handles.
+    await userEvent.click(
+      document.querySelector<HTMLButtonElement>('[data-multi-column-maximize-card="diff"]')!,
+    );
+    await vi.waitFor(() => {
+      expect(
+        document
+          .querySelector('[data-multi-column-maximize-card="diff"]')
+          ?.getAttribute("data-return-columns"),
+      ).toBeNull();
+      expect(document.querySelector('[data-multi-column-drag-handle="diff"]')).not.toBeNull();
+    });
+
+    // Explicit user addition via + Add clears maximization so the newly added card is visible.
+    useRightPanelStore.getState().closeSurface(THREAD_REF, "files");
+    await userEvent.click(
+      document.querySelector<HTMLButtonElement>('[data-multi-column-maximize-card="diff"]')!,
+    );
+    await vi.waitFor(() => {
+      expect(
+        document
+          .querySelector('[data-multi-column-maximize-card="diff"]')
+          ?.getAttribute("data-return-columns"),
+      ).toBe("3");
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Add card" }));
+    await userEvent.click(page.getByRole("menuitem", { name: "Files" }));
+    await vi.waitFor(() => {
+      expect(
+        document
+          .querySelector('[data-multi-column-maximize-card="diff"]')
+          ?.getAttribute("data-return-columns"),
+      ).toBeNull();
+      expect(document.querySelector('[data-multi-column-card="container:files"]')).not.toBeNull();
+    });
+
+    // Adding a card via the compact sheet while maximized clears maximization once widened back.
+    useRightPanelStore.getState().closeSurface(THREAD_REF, "files");
+    await userEvent.click(
+      document.querySelector<HTMLButtonElement>('[data-multi-column-maximize-card="diff"]')!,
+    );
+    await vi.waitFor(() => {
+      expect(
+        document
+          .querySelector('[data-multi-column-maximize-card="diff"]')
+          ?.getAttribute("data-return-columns"),
+      ).toBe("3");
+    });
+    await screen.rerender(<TestMultiColumnHarness previewSessions={{}} compactSheet />);
+    await userEvent.click(screen.getByRole("button", { name: "Add card" }));
+    await userEvent.click(page.getByRole("menuitem", { name: "Files" }));
+    await screen.rerender(<TestMultiColumnHarness previewSessions={{}} compactSheet={false} />);
+    await vi.waitFor(() => {
+      expect(
+        document
+          .querySelector('[data-multi-column-maximize-card="diff"]')
+          ?.getAttribute("data-return-columns"),
+      ).toBeNull();
+      expect(document.querySelector('[data-multi-column-card="container:files"]')).not.toBeNull();
     });
   });
 });

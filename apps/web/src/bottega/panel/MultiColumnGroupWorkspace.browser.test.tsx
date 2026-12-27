@@ -400,8 +400,7 @@ it("retains reordered drafts through hiding, maximizing, reopening and removing 
     );
     await userEvent.click(column(a).getByRole("button", { name: "Hide Alpha" }));
     await expect.element(column(a)).not.toBeVisible();
-    await userEvent.click(column(b).getByRole("button", { name: "More actions for Bravo" }));
-    await userEvent.click(page.getByRole("menuitem", { name: "Maximize" }));
+    await userEvent.click(column(b).getByRole("button", { name: "Maximize Bravo" }));
     await expect.element(column(c)).not.toBeVisible();
     await userEvent.click(page.getByRole("button", { name: a.title, exact: true }));
     await expect.element(draft).toBeVisible();
@@ -555,6 +554,18 @@ it("keeps identical tools in their own panels and exposes a single group dock", 
     );
     await expect.element(page.getByRole("menuitem", { name: "Side chat" })).toBeVisible();
     await userEvent.keyboard("{Escape}");
+
+    // With every conversation on the shelf, the final tool can still return to its owner.
+    for (const thread of [b, a, c]) {
+      await userEvent.click(column(thread).getByRole("button", { name: `Hide ${thread.title}` }));
+    }
+    await vi.waitFor(() => expect(visible()).toEqual([files(b)]));
+    const hideFiles = screen.getByRole("button", { name: "Hide Files / Workspace" });
+    expect(hideFiles.element()).toBeEnabled();
+    await userEvent.click(hideFiles);
+    await vi.waitFor(() => expect(visible()).toEqual([id(b)]));
+    await expect.element(column(b).getByTestId("draft")).toBeVisible();
+    expect(document.querySelectorAll("[data-multi-column-minimized-chip]")).toHaveLength(2);
     await screen.rerender(<View registry={registry} members={[c]} />);
     await vi.waitFor(() => expect(visible()).toEqual([id(c)]));
     for (const t of [a, b])

@@ -240,6 +240,7 @@ export const zh_cn = {
   addToSidebar: "添加到侧边栏",
   removeFromSidebar: "从侧边栏移除",
   openInNewWindow: "在新窗口打开",
+  closeTable: "关闭表格",
   selectedRowsCount: "已选 {{count}} 行",
   selectedRowsCount_one: "已选 {{count}} 行",
   selectRowsHint: "点选行以批量删除",

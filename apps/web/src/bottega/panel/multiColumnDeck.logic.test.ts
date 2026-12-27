@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Synthetic RightPanelSurface arrays, preview snapshots, minimized IDs, and client settings.
- * [OUTPUT]: Unit tests for multi-column card derivation, container collapsing, quotas, reordering, and mutually exclusive layout resolution.
+ * [OUTPUT]: Checks card derivation, container grouping, quotas and reordering around shelved cards.
  * [POS]: Unit test suite beside apps/web/src/bottega/panel/multiColumnDeck.logic.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -273,6 +273,15 @@ describe("multiColumnDeck.logic", () => {
       "browser:web-1",
       "diff",
     ]);
+
+    // Moving two visible cards around a shelved Files card keeps its original slot.
+    const reordered = reorderMultiColumnColumnIds(
+      ["chat", "browser:web-1", "diff"],
+      "diff",
+      "browser:web-1",
+      columns,
+    );
+    expect(reordered).toEqual(["chat", "diff", "container:files", "browser:web-1"]);
   });
 
   it("exposes all cards, keeps inactive Apps mounted, and disables quotas in compact sheet mode", () => {

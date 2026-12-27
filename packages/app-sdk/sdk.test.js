@@ -250,6 +250,7 @@ it("initializes a session and round-trips database, UI, AI, and agent requests",
   expect(sdk.ui.setHeader).toBeUndefined();
   expect(sdk.ui.togglePin).toBeUndefined();
   expect(sdk.ui.openInNewWindow).toBeUndefined();
+  expect(sdk.ui.closeCard).toBeUndefined();
   expect(sdk.ui.openProjectFile).toBeUndefined();
   expect(sdk.ui.searchProjectFiles).toBeUndefined();
   expect(host.calls.map(({ method, params }) => [method, params])).toEqual([
@@ -414,6 +415,7 @@ it.each([false, true])("uploads and renews attachment access (native: %s)", asyn
     expect(sdk.ui.setMenu).toBeUndefined();
     expect(sdk.ui.togglePin).toBeUndefined();
     expect(sdk.ui.openInNewWindow).toBeUndefined();
+    expect(sdk.ui.closeCard).toBeUndefined();
   }
 });
 
@@ -429,6 +431,7 @@ it.each([false, true])(
         setSearch: true,
         togglePin: true,
         openInNewWindow: true,
+        closeCard: true,
         openProjectFile: true,
         searchProjectFiles: true,
       },
@@ -447,6 +450,7 @@ it.each([false, true])(
     expect(sdk.ui.setSearch).toBeUndefined();
     expect(sdk.ui.togglePin).toBeUndefined();
     expect(sdk.ui.openInNewWindow).toBeUndefined();
+    expect(sdk.ui.closeCard).toBeUndefined();
     expect(sdk.ui.openProjectFile).toBeUndefined();
     expect(sdk.ui.searchProjectFiles).toBeUndefined();
     const initial = await sdk.init();
@@ -507,6 +511,11 @@ it.each([false, true])(
     await sdk.ui.openInNewWindow();
     expect(host.calls.at(-1)).toMatchObject({
       method: "ui.openInNewWindow",
+      params: {},
+    });
+    await sdk.ui.closeCard();
+    expect(host.calls.at(-1)).toMatchObject({
+      method: "ui.closeCard",
       params: {},
     });
     expect(await sdk.ui.openProjectFile({ path: ".agents/skills/demo/SKILL.md" })).toEqual({

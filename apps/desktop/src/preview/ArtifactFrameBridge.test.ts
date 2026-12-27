@@ -427,6 +427,53 @@ it("authenticates guest IPC events by senderFrame, Shell URL, and per-tab token 
   ipcHandler!({ senderFrame: mainFrame } as unknown as IpcMainEvent, {
     __bottegaArtifactBridgeEvent: true,
     token: validToken,
+    kind: "card_close",
+    artifactId: "art_0123456789ab",
+  });
+  expect(hostSent).toHaveLength(0);
+
+  // Thread-mode tabs with closeCard label allow card_close while still rejecting Space actions.
+  controller.setConfig(
+    "tab-1",
+    {
+      mode: "thread",
+      artifactId: "art_0123456789ab",
+      threadState: "active",
+      shellOrigin: "http://127.0.0.1:9180",
+      spaceToolbar: {
+        showBack: false,
+        showMore: false,
+        pinned: false,
+        insetLeft: 30,
+        insetRight: 60,
+        toolbarHeight: 40,
+        labels: {
+          back: "",
+          backAriaLabel: "",
+          more: "",
+          addToSidebar: "",
+          removeFromSidebar: "",
+          rename: "",
+          delete: "",
+          closeCard: "Close preview",
+        },
+      },
+    },
+    wc,
+  );
+  ipcHandler!({ senderFrame: mainFrame } as unknown as IpcMainEvent, {
+    __bottegaArtifactBridgeEvent: true,
+    token: validToken,
+    kind: "card_close",
+    artifactId: "art_0123456789ab",
+  });
+  expect(hostSent.map((entry) => entry.payload)).toEqual([
+    { tabId: "tab-1", kind: "card_close", artifactId: "art_0123456789ab" },
+  ]);
+  hostSent.length = 0;
+  ipcHandler!({ senderFrame: mainFrame } as unknown as IpcMainEvent, {
+    __bottegaArtifactBridgeEvent: true,
+    token: validToken,
     kind: "space_toggle_pin",
     artifactId: "art_0123456789ab",
   });

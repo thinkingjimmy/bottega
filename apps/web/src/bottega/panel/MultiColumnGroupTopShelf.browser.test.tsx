@@ -1,6 +1,6 @@
 /**
  * [INPUT]: MultiColumnTopShelf, MultiColumnGroupHeaderPill, MultiColumnGroupStatusChips, and real customSnoozeDialogStore / uiStateStore.
- * [OUTPUT]: Zero-mock browser tests covering two-zone TopShelf layout, group header management menu, single vs aggregate status chips, and active/settled Popover actions.
+ * [OUTPUT]: Browser tests for shelf overflow, group management, single and aggregate status chips, and thread actions.
  * [POS]: Browser coverage for group-mode TopShelf components in apps/web/src/bottega/panel.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -210,18 +210,19 @@ describe("MultiColumnTopShelf group mode", () => {
       surfaceIds: ["browser:tab-1"],
       container: false,
     };
-    const deck = makeDeckWithMinimized([minimizedMemberCard, minimizedBrowserCard]);
-
-    const renderShelf = (ctx: MultiColumnGroupContext | undefined) => (
-      <div className="h-11 w-[960px]">
+    const renderShelf = (
+      ctx: MultiColumnGroupContext | undefined,
+      width = 960,
+      cards = [minimizedMemberCard, minimizedBrowserCard],
+    ) => (
+      <div className="h-11" style={{ width }}>
         <MultiColumnTopShelf
           threadRef={scopeThreadRef(ENV_LOCAL, focusedThread.id)}
-          deck={deck}
+          deck={makeDeckWithMinimized(cards)}
           threadTitle="Design review"
           previewSessions={{}}
           desktopByTabId={{}}
           terminalLabelsById={new Map()}
-          artifactThumbnailByArtifactId={new Map()}
           onRestoreCard={vi.fn()}
           onCloseCard={vi.fn()}
           groupContext={ctx}
@@ -296,13 +297,26 @@ describe("MultiColumnTopShelf group mode", () => {
     await userEvent.click(page.getByRole("menuitem", { name: "Wake group" }));
     expect(onWakeGroup).toHaveBeenCalledTimes(1);
 
-    // Without groupContext -> single-thread pill and all minimized cards remain in right dock.
-    await screen.rerender(renderShelf(undefined));
+    // Minimizing a new card into a crowded shelf should bring its restore button into view.
+    await screen.rerender(renderShelf(undefined, 360, [minimizedMemberCard]));
+    await screen.rerender(renderShelf(undefined, 360));
     expect(document.querySelector("[data-multi-column-group-header-pill]")).toBeNull();
     await expect.element(screen.getByText("Design review")).toBeVisible();
-    expect(
-      document.querySelector(`[data-multi-column-minimized-chip="thread:${memberThread.id}"]`),
-    ).not.toBeNull();
+    const dock = document.querySelector<HTMLElement>("[data-multi-column-minimized-dock]")!;
+    const last = dock.querySelector('[data-multi-column-minimized-chip="browser:tab-1"]')!;
+    expect(dock.scrollWidth).toBeGreaterThan(dock.clientWidth);
+    // Scroll positions round to whole pixels, while layout can use fractional widths.
+    expect(last.getBoundingClientRect().right).toBeLessThanOrEqual(
+      dock.getBoundingClientRect().right + 1,
+    );
+    // The oldest card stays reachable by scrolling back.
+    const first = dock.querySelector(
+      `[data-multi-column-minimized-chip="thread:${memberThread.id}"]`,
+    )!;
+    first.scrollIntoView({ inline: "start" });
+    expect(first.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+      dock.getBoundingClientRect().left - 1,
+    );
   });
 
   it("renders single-display direct chips and aggregate popovers with active/settled sections", async () => {

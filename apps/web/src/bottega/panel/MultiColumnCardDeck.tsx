@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Mounted and minimizing cards, responsive sheet state, focused card IDs, column drag handles, preview metadata and card lifecycle callbacks.
- * [OUTPUT]: MultiColumnCardDeck rendering resizable draggable rounded cards (with merged single-row header chrome for Base/Open Artifact, silent multi-column focus title/action reveal) on desktop widths and a single-panel overlay sheet on narrow widths under one stable DOM host so App iframes never reload across breakpoints.
+ * [OUTPUT]: Resizable cards with persistent controls, live shelved content, merged Base and Open Artifact headers and a narrow-screen sheet.
  * [POS]: Hosts tool cards and the responsive narrow-screen sheet beside a conversation when Labs Multi-column workspace layout is selected.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -16,14 +16,7 @@ import {
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import { T, useGT, useMessages } from "gt-react";
-import {
-  EllipsisIcon,
-  GripVerticalIcon,
-  Maximize2Icon,
-  Minimize2Icon,
-  MinusIcon,
-  XIcon,
-} from "lucide-react";
+import { ChevronDownIcon, GripVerticalIcon, XIcon } from "lucide-react";
 import {
   use,
   useEffect,
@@ -36,20 +29,23 @@ import {
 
 import { AppPanelTabExtras, AppPanelTabMenu } from "~/bottega/apps/appNavigation";
 import { AppPanelTabProblem } from "~/bottega/apps/AppProblem";
-import { MultiColumnBaseCardContext } from "~/bottega/apps/baseCardContext";
+import {
+  MultiColumnBaseCardCloseContext,
+  MultiColumnBaseCardContext,
+} from "~/bottega/apps/baseCardContext";
 import { appPanelRouteKey, useAppPanelRoutes } from "~/bottega/apps/routes/appPanelRoutes";
 import {
   MultiColumnArtifactCardContext,
   type MultiColumnArtifactCardContextValue,
   type MultiColumnArtifactHeaderInsets,
 } from "~/bottega/artifacts/artifactCardContext";
+import { MultiColumnCardActions } from "./MultiColumnCardActions";
 import { CardTitleActionTarget, PreviewMenuTarget } from "~/bottega/panel/PreviewControlMenu";
 import { usePreviewAvailable, useRendersServerTabNatively } from "~/browser/previewRuntime";
 import { previewRuntimeTabId } from "~/browser/previewRuntimeTabId";
 import { HiddenThreadContext } from "~/components/chat/backgroundThread";
 import { Button } from "~/components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "~/components/ui/menu";
-import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { observeResize } from "~/lib/observeResize";
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import { cn } from "~/lib/utils";
@@ -142,8 +138,7 @@ function MultiColumnCompactSheetTab(props: {
   );
 }
 
-// Keep the original surface through the flight. A hidden artifact stops streaming but
-// keeps its painted canvas for the return trip. Never load a preview just for the shelf.
+// Keep a visited card's live editor and scroll position. Do not mount a new surface just for the shelf.
 function MultiColumnCardSlot({
   minimized,
   ...props
@@ -153,7 +148,7 @@ function MultiColumnCardSlot({
   const leaving = minimized && phase === "visible" && !props.hiddenByMaximize;
   const landed = minimized && phase === "minimized";
   if (!leaving && !landed && phase !== visibility) setPhase(visibility);
-  const retain = props.card.category === "app" || (landed && props.card.category === "artifact");
+  const retain = props.card.category === "app" || landed;
   if (minimized && !leaving && !retain) return null;
   return <MultiColumnCardFrame {...props} onLanded={leaving ? setPhase : undefined} />;
 }
@@ -203,7 +198,6 @@ function MultiColumnCardFrame(props: {
     readonly height: number;
   } | null>(null);
   const [serverControlledTabId, setServerControlledTabId] = useState<string | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
   const handleServerControlChange = (tabId: string, controlled: boolean) => {
     setServerControlledTabId((current) =>
       controlled ? tabId : current === tabId ? null : current,
@@ -232,11 +226,14 @@ function MultiColumnCardFrame(props: {
   });
 
   const [titleActionTarget, setTitleActionTarget] = useState<HTMLDivElement | null>(null);
+  const [titleMenuOpen, setTitleMenuOpen] = useState(false);
   const fullTitle = `${display.typeLabel} / ${display.title}`;
+  const CardIcon = display.icon;
   const parentHiddenThread = use(HiddenThreadContext);
   const leaving = !!props.onLanded;
   const effectivelyHidden = (props.hidden && !leaving) || props.hiddenByMaximize;
-  const canDismissCard = !props.groupMode || props.totalVisibleColumns > 1;
+  const showDragHandle =
+    !props.compactSheet && !props.isMaximized && props.totalVisibleColumns >= 2;
   const canToggleMaximize =
     !props.compactSheet &&
     props.onToggleMaximize !== undefined &&
@@ -244,7 +241,7 @@ function MultiColumnCardFrame(props: {
 
   const { attributes, listeners, setNodeRef, node } = useDraggable({
     id: props.card.id,
-    disabled: leaving || effectivelyHidden || props.compactSheet || props.isMaximized,
+    disabled: leaving || effectivelyHidden || !showDragHandle,
   });
 
   // The parent canvas starts the animation in its layout effect.
@@ -321,7 +318,8 @@ function MultiColumnCardFrame(props: {
       // The absolute header positions both controls. Shelf transforms must not shrink the insets.
       const { offsetWidth: width, offsetHeight: height } = mergedHeaderEl;
       if (!height || !width) return;
-      const left = mergedLeftEl.offsetLeft + mergedLeftEl.offsetWidth;
+      const left =
+        mergedLeftEl.offsetWidth > 0 ? mergedLeftEl.offsetLeft + mergedLeftEl.offsetWidth : 0;
       const right = width - mergedRightEl.offsetLeft;
       setMeasuredHeader((previous) =>
         previous && previous.left === left && previous.right === right && previous.height === height
@@ -343,7 +341,7 @@ function MultiColumnCardFrame(props: {
   const mergedBaseInsets: BaseHeaderInsets | null = isMergedBaseCard
     ? measuredHeader
       ? {
-          left: measuredHeader.left + 4,
+          left: measuredHeader.left > 0 ? measuredHeader.left + 4 : 0,
           right: measuredHeader.right + 4,
           height: measuredHeader.height,
         }
@@ -351,7 +349,7 @@ function MultiColumnCardFrame(props: {
     : null;
   const mergedArtifactInsets: MultiColumnArtifactHeaderInsets = measuredHeader
     ? {
-        insetLeft: Math.max(0, measuredHeader.left - 4),
+        insetLeft: measuredHeader.left > 0 ? Math.max(0, measuredHeader.left - 4) : 0,
         insetRight: Math.max(0, measuredHeader.right - 4),
         toolbarHeight: measuredHeader.height,
       }
@@ -361,6 +359,7 @@ function MultiColumnCardFrame(props: {
       ? {
           insets: mergedArtifactInsets,
           onServerControlChange: handleServerControlChange,
+          onCloseCard: () => props.onClose(props.card),
         }
       : null;
 
@@ -376,99 +375,38 @@ function MultiColumnCardFrame(props: {
     props.onToggleMaximize?.(props.card.id);
   };
 
-  const dragHandle = (
+  const dragHandle = showDragHandle ? (
     <button
       type="button"
       {...attributes}
       {...listeners}
-      disabled={props.isMaximized}
       data-multi-column-drag-handle={props.card.id}
       aria-label={gt`Drag to reorder ${{ title: fullTitle }}`}
-      className={cn(
-        "inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground/70 transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none",
-        props.isMaximized
-          ? "cursor-default opacity-40"
-          : "cursor-grab hover:bg-accent/60 hover:text-foreground active:cursor-grabbing",
-      )}
+      className="inline-flex size-6 shrink-0 cursor-grab items-center justify-center rounded-md text-muted-foreground/35 transition-colors group-hover/card-header:text-muted-foreground/70 hover:bg-accent/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none active:cursor-grabbing"
     >
       <GripVerticalIcon className="size-3.5" />
     </button>
-  );
-
-  const quietUnfocused =
-    !props.compactSheet && props.totalVisibleColumns >= 2 && !props.focused && !menuOpen;
-  const actionsRevealClass = cn(
-    "flex shrink-0 items-center gap-0.5 transition-opacity duration-150",
-    quietUnfocused
-      ? "opacity-0 group-hover/mc-card:opacity-100 focus-within:opacity-100"
-      : "opacity-100",
-  );
-
-  const maximizeMenuItem = canToggleMaximize ? (
-    <MenuItem
-      data-multi-column-maximize-card={props.card.id}
-      onClick={() => props.onToggleMaximize?.(props.card.id)}
-    >
-      {props.isMaximized ? <Minimize2Icon /> : <Maximize2Icon />}
-      <span>{props.isMaximized ? gt`Restore` : gt`Maximize`}</span>
-    </MenuItem>
   ) : null;
 
   const cardWindowActions = (
-    <>
-      <Menu open={menuOpen} onOpenChange={setMenuOpen}>
-        <SharedTooltipTrigger
-          label={gt`More actions`}
-          side="bottom"
-          render={
-            <MenuTrigger
-              render={
-                <Button
-                  variant="ghost-muted"
-                  size="icon-xs"
-                  data-multi-column-card-more={props.card.id}
-                  aria-label={gt`More actions for ${{ label: fullTitle }}`}
-                />
-              }
-            />
-          }
-        >
-          <EllipsisIcon />
-        </SharedTooltipTrigger>
-        <MenuPopup align="end" side="bottom" sideOffset={6}>
-          {maximizeMenuItem}
-          <MenuItem disabled={!canDismissCard} onClick={() => props.onMinimize(props.card)}>
-            <MinusIcon />
-            <span>{gt`Minimize`}</span>
-          </MenuItem>
-        </MenuPopup>
-      </Menu>
-      <SharedTooltipTrigger
-        label={canDismissCard ? gt`Close` : gt`At least one card must stay visible`}
-        side="bottom"
-        disabled={false}
-        render={
-          <Button
-            variant="ghost-muted"
-            size="icon-xs"
-            disabled={!canDismissCard}
-            aria-label={gt`Close ${{ title: fullTitle }}`}
-            onClick={() => {
-              if (canDismissCard) props.onClose(props.card);
-            }}
-          >
-            <XIcon />
-          </Button>
-        }
-      />
-    </>
+    <MultiColumnCardActions
+      columnId={props.card.id}
+      title={fullTitle}
+      columnCount={props.totalVisibleColumns}
+      isMaximized={props.isMaximized}
+      onToggleMaximize={
+        canToggleMaximize ? () => props.onToggleMaximize?.(props.card.id) : undefined
+      }
+      onHide={() => props.onMinimize(props.card)}
+    />
   );
 
   return (
     <section
       ref={setNodeRef}
       hidden={effectivelyHidden || leaving}
-      inert={leaving}
+      inert={effectivelyHidden || leaving}
+      aria-hidden={leaving || undefined}
       data-shelf-column={props.card.id}
       data-multi-column-card={effectivelyHidden || leaving ? undefined : props.card.id}
       data-multi-column-card-maximized={
@@ -518,7 +456,7 @@ function MultiColumnCardFrame(props: {
           : props.compactSheet
             ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background"
             : cn(
-                "group/mc-card flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border bg-background surface-grain transition-[border-color,box-shadow] duration-150",
+                "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border bg-background surface-grain transition-[border-color,box-shadow] duration-150",
                 MULTI_COLUMN_CARD_SUBHEADER_CLASS,
                 SHELF_FLIGHT_CLASS,
                 props.focused ? "border-border shadow-sm/10" : "border-border/80 shadow-sm/5",
@@ -530,61 +468,82 @@ function MultiColumnCardFrame(props: {
         <div
           data-multi-column-card-header={props.card.id}
           onDoubleClick={handleHeaderDoubleClick}
-          className="flex h-10 min-h-10 shrink-0 items-center gap-1.5 px-2.5 [-webkit-app-region:no-drag]"
+          onContextMenu={(event) => {
+            event.preventDefault();
+            setTitleMenuOpen(true);
+          }}
+          className="group/card-header flex h-10 min-h-10 shrink-0 items-center gap-1 px-2.5 [-webkit-app-region:no-drag]"
         >
           {dragHandle}
 
-          <div className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
-            <div
-              data-multi-column-card-title={props.card.id}
-              className="flex min-w-0 items-center gap-1.5 truncate"
-            >
-              <span
-                className={cn(
-                  "shrink-0 transition-colors duration-150",
-                  props.focused || props.totalVisibleColumns <= 1
-                    ? "font-medium text-foreground"
-                    : "font-normal text-muted-foreground",
-                )}
+          <div className="flex min-w-0 flex-1 items-center gap-1 text-sm">
+            <Menu open={titleMenuOpen} onOpenChange={setTitleMenuOpen}>
+              <MenuTrigger
+                render={
+                  <button
+                    type="button"
+                    data-multi-column-card-title={props.card.id}
+                    aria-label={gt`Card actions for ${{ label: fullTitle }}`}
+                    className={cn(
+                      "group/title inline-flex h-7 min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-sm transition-colors hover:bg-accent/75 data-[popup-open]:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none",
+                      props.focused || props.totalVisibleColumns <= 1
+                        ? "font-medium text-foreground"
+                        : "font-normal text-muted-foreground hover:text-foreground",
+                    )}
+                  />
+                }
               >
-                {display.typeLabel}
-              </span>
-              <span aria-hidden className="shrink-0 text-muted-foreground/50">
-                /
-              </span>
-              <span
-                className="min-w-0 truncate text-muted-foreground"
-                dir={textDirection(display.title)}
-              >
-                {display.title}
-              </span>
-            </div>
+                <CardIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 truncate" dir={textDirection(display.title)}>
+                  {display.title}
+                </span>
+                <ChevronDownIcon
+                  aria-hidden
+                  className={cn(
+                    "size-3 shrink-0 text-muted-foreground transition-[opacity,transform] duration-150 group-hover/card-header:opacity-75 group-hover/title:opacity-75 group-focus-visible/title:opacity-75 group-data-[popup-open]/title:rotate-180 group-data-[popup-open]/title:opacity-75",
+                    props.focused || props.totalVisibleColumns <= 1 ? "opacity-35" : "opacity-0",
+                  )}
+                />
+              </MenuTrigger>
+              <MenuPopup align="start" side="bottom" sideOffset={6} className="min-w-40">
+                <MenuItem onClick={() => props.onClose(props.card)}>
+                  <XIcon />
+                  <span>{gt`Close`}</span>
+                </MenuItem>
+              </MenuPopup>
+            </Menu>
             <div
               ref={setTitleActionTarget}
               className="flex shrink-0 items-center gap-0.5 empty:hidden"
             />
           </div>
 
-          <div className={actionsRevealClass}>
-            {props.card.surface.kind === "app" ? (
-              <AppPanelTabExtras>
-                <AppPanelTabProblem
-                  app={props.card.surface}
-                  surfaceId={props.card.surface.id}
-                  threadRef={props.threadRef}
-                />
-                <span data-app-tab-menu className="ml-0.5 flex shrink-0">
-                  <AppPanelTabMenu
+          <div className="flex shrink-0 items-center gap-0.5">
+            <div className="peer flex shrink-0 items-center gap-0.5">
+              {props.card.surface.kind === "app" ? (
+                <AppPanelTabExtras>
+                  <AppPanelTabProblem
                     app={props.card.surface}
                     surfaceId={props.card.surface.id}
                     threadRef={props.threadRef}
                   />
-                </span>
-              </AppPanelTabExtras>
-            ) : null}
-            <div
-              ref={setPreviewMenuTarget}
-              className="flex shrink-0 items-center gap-0.5 empty:hidden"
+                  <span data-app-tab-menu className="ml-0.5 flex shrink-0">
+                    <AppPanelTabMenu
+                      app={props.card.surface}
+                      surfaceId={props.card.surface.id}
+                      threadRef={props.threadRef}
+                    />
+                  </span>
+                </AppPanelTabExtras>
+              ) : null}
+              <div
+                ref={setPreviewMenuTarget}
+                className="flex shrink-0 items-center gap-0.5 empty:hidden"
+              />
+            </div>
+            <span
+              aria-hidden
+              className="mx-0.5 hidden h-3.5 w-px shrink-0 bg-border/80 peer-has-[button,a,[role='button']]:block"
             />
             {cardWindowActions}
           </div>
@@ -678,7 +637,7 @@ function MultiColumnCardFrame(props: {
             ref={setMergedHeaderEl}
             data-multi-column-card-header={props.card.id}
             data-multi-column-merged-header="base"
-            className="pointer-events-none absolute inset-x-0 top-0 z-20 flex h-10 items-center justify-between px-2.5"
+            className="group/card-header pointer-events-none absolute inset-x-0 top-0 z-20 flex h-10 items-center justify-between px-2.5"
           >
             <div ref={setMergedLeftEl} className="pointer-events-auto flex shrink-0 items-center">
               {dragHandle}
@@ -687,23 +646,30 @@ function MultiColumnCardFrame(props: {
               ref={setMergedRightEl}
               className="pointer-events-auto flex shrink-0 items-center gap-0.5"
             >
-              <AppPanelTabExtras>
-                <AppPanelTabProblem
-                  app={props.card.surface}
-                  surfaceId={props.card.surface.id}
-                  threadRef={props.threadRef}
-                />
-                {!baseHasTable ? (
-                  <span data-app-tab-menu className="ml-0.5 flex shrink-0">
-                    <AppPanelTabMenu
-                      app={props.card.surface}
-                      surfaceId={props.card.surface.id}
-                      threadRef={props.threadRef}
-                    />
-                  </span>
-                ) : null}
-              </AppPanelTabExtras>
-              <div className={actionsRevealClass}>{cardWindowActions}</div>
+              <div className="peer flex shrink-0 items-center gap-0.5">
+                <AppPanelTabExtras>
+                  <AppPanelTabProblem
+                    app={props.card.surface}
+                    surfaceId={props.card.surface.id}
+                    threadRef={props.threadRef}
+                  />
+                  {!baseHasTable ? (
+                    <span data-app-tab-menu className="ml-0.5 flex shrink-0">
+                      <AppPanelTabMenu
+                        app={props.card.surface}
+                        surfaceId={props.card.surface.id}
+                        threadRef={props.threadRef}
+                        onClose={() => props.onClose(props.card)}
+                      />
+                    </span>
+                  ) : null}
+                </AppPanelTabExtras>
+              </div>
+              <span
+                aria-hidden
+                className="mx-0.5 hidden h-3.5 w-px shrink-0 bg-border/80 peer-has-[button,a,[role='button']]:block"
+              />
+              {cardWindowActions}
             </div>
           </div>
         ) : null}
@@ -712,7 +678,7 @@ function MultiColumnCardFrame(props: {
             ref={setMergedHeaderEl}
             data-multi-column-card-header={props.card.id}
             data-multi-column-merged-header="artifact"
-            className="pointer-events-none absolute inset-x-0 top-0 z-[35] flex h-10 items-center justify-between px-2.5"
+            className="group/card-header pointer-events-none absolute inset-x-0 top-0 z-[35] flex h-10 items-center justify-between px-2.5"
           >
             <div ref={setMergedLeftEl} className="pointer-events-auto flex shrink-0 items-center">
               {dragHandle}
@@ -725,7 +691,8 @@ function MultiColumnCardFrame(props: {
                 ref={setPreviewMenuTarget}
                 className="flex shrink-0 items-center gap-0.5 empty:hidden"
               />
-              <div className={actionsRevealClass}>{cardWindowActions}</div>
+              <span aria-hidden className="mx-0.5 h-3.5 w-px shrink-0 bg-border/80" />
+              {cardWindowActions}
             </div>
           </div>
         ) : null}
@@ -734,18 +701,22 @@ function MultiColumnCardFrame(props: {
             value={props.compactSheet ? previewMenuTarget : titleActionTarget}
           >
             <MultiColumnBaseCardContext.Provider value={mergedBaseInsets}>
-              <MultiColumnArtifactCardContext.Provider value={artifactCardContextValue}>
-                <HiddenThreadContext value={parentHiddenThread || effectivelyHidden}>
-                  {props.renderSurface({
-                    card: props.card,
-                    active: props.active && !effectivelyHidden,
-                    hidden: effectivelyHidden,
-                    parked: props.parked === true,
-                    threadRef: props.threadRef,
-                    layoutVersion: props.layoutVersion,
-                  })}
-                </HiddenThreadContext>
-              </MultiColumnArtifactCardContext.Provider>
+              <MultiColumnBaseCardCloseContext.Provider
+                value={isBaseCard ? () => props.onClose(props.card) : null}
+              >
+                <MultiColumnArtifactCardContext.Provider value={artifactCardContextValue}>
+                  <HiddenThreadContext value={parentHiddenThread || effectivelyHidden}>
+                    {props.renderSurface({
+                      card: props.card,
+                      active: props.active && !effectivelyHidden,
+                      hidden: effectivelyHidden,
+                      parked: props.parked === true,
+                      threadRef: props.threadRef,
+                      layoutVersion: props.layoutVersion,
+                    })}
+                  </HiddenThreadContext>
+                </MultiColumnArtifactCardContext.Provider>
+              </MultiColumnBaseCardCloseContext.Provider>
             </MultiColumnBaseCardContext.Provider>
           </CardTitleActionTarget.Provider>
         </PreviewMenuTarget.Provider>

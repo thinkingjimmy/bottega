@@ -1323,7 +1323,6 @@
   "0beaafddbbdc15ea": "Leverantören klarade inte sina startkontroller.",
   "0bfd940ca0057c26": "scrolla",
   "0bfeccb3889fefd7": "Kommentar",
-  "0c03164f7ad43ad4": "Minimera",
   "0c034466ee848dbd": "Ingen patch tillgänglig för den här markeringen.",
   "0c09a0edd1762e4d": "Inte rapporterat",
   "0c109a1384b0701b": "Fortsätt med Google",
@@ -2447,6 +2446,7 @@
   "1751980789931c79": "Visa extraherad text",
   "1751d18a38fa7550": "Kunde inte ansluta till den här enheten",
   "1764defd1d3b1deb": "Enhet",
+  "176f8619593ef94a": ["Maximize ", ["title"]],
   "17705d2a5c2f4986": "uppdatera tillgänglighet versioner autentiseringsstatus modeller bakgrundskontroller sekunder av",
   "1772cf06f647b1bf": "Röstinspelningen avbröts.",
   "1774ab1bf4f8947d": "Delad panelbredd",
@@ -5726,6 +5726,7 @@
       }
     ]
   ],
+  "37605ee2a2542fdc": ["Card actions for ", ["label"]],
   "376c1a919cb09310": "Läs in fler filer",
   "376ea36e2bc8b32e": "Ny kod",
   "3771eea5f0948aef": "Alla",
@@ -9251,6 +9252,7 @@
   "559c03ba240f117f": "Datorns server är inte ansluten än",
   "55ae05e6ccee9daa": "Spara nyckel",
   "55b3d573e44ed675": "Försökte länka pull requests",
+  "55b58c3068cb5f93": "Already filling workspace",
   "55b936e3014e16c8": "Öppna diff",
   "55be5bf2ac6ed38e": [["first"], " och ", ["second"]],
   "55c39062c69ac536": "Pull requests börjar med den här metoden. Senast vald återanvänder det du valde senast på den här enheten.",
@@ -10862,6 +10864,7 @@
   ],
   "65ffeb57c792abf4": "Härkomst och sidochattar",
   "66029954dc3532cb": "MCP-servrar",
+  "6604f117073fcc46": "Close preview",
   "660cc8dae49b790d": "Kunde inte skicka köat meddelande",
   "660d62a2c17be79f": "Tema",
   "6614c00a9291c96a": "Rensningen har inte körts än.",
@@ -21136,6 +21139,7 @@
   "c4e024a0269050de": ["Ta bort sidochatten ”", ["title"], "”?"],
   "c4e936e6f0030294": "Det mest begränsade fönstret är nästan tomt tills det återställs.",
   "c4ef799443971ddd": "Rörelse",
+  "c4f1cb2253fa2df1": [["action"], " (", ["title"], ")"],
   "c4f2e7b1283ce298": "Kunde inte importera ACP-sessionen",
   "c4f2f68bb89729d4": ["Logga in med ", ["account"]],
   "c4f871c42df1df5a": "Om Bottega inte öppnas igen efter omstarten öppnar du det igen.",
@@ -24284,7 +24288,6 @@
       }
     ]
   ],
-  "e1eb46306b55286d": "Dölj från arbetsytan",
   "e1ee7933d7e81c9e": "Felrapport",
   "e1f48e1e3fde408a": "Teckningen kunde inte sparas. Försök igen eller avbryt.",
   "e1f54944fff26b54": "Installera om den på samma sätt som du installerade den, eller ange binärsökvägen nedan. Kontrollera sedan igen.",
@@ -24479,6 +24482,17 @@
   "e3888422854bcb2c": "This device can view projects and send tasks to this computer.",
   "e38f5bfa11caa024": "Agenter här kan sedan starta trådar, skicka meddelanden och vänta på dem på varje dator du väljer. Var och en visas under Delning och åtkomst → Anslutna enheter på den datorn, där den kan tas bort.",
   "e395a22746810e5d": "Den här OpenRouter-inloggningen har gått ut. Logga in igen.",
+  "e3968fc117cb0d87": [
+    "Return to ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " column"],
+        "other": [["count"], " columns"]
+      }
+    ]
+  ],
   "e39a57514be028e9": "Granska",
   "e39e295ef3422539": "Adresser",
   "e3a45cb8f4591ace": "Ta med apptext",
@@ -25753,6 +25767,7 @@
   "eee6765d32d88043": "Betalning inte bekräftad",
   "eee9bfd3ff6b850d": "Det gick inte att stänga av fjärrstyrningen för den här datorn.",
   "eee9cceb562f819c": "Det gick inte att ändra inställningen.",
+  "eeef0c3d91175c74": "Minimize to top bar",
   "eeefe1e9227bbfae": "Den här anslutningen behöver behörighet att skriva till versionshantering och lägga till projekt.",
   "ef01f3dbff322a51": ["Sortera och filtrera modeller: ", ["sort"], ", endast nedladdade"],
   "ef0e6fc93fbefb08": ["Lägg till ", ["name"], " i projektet"],

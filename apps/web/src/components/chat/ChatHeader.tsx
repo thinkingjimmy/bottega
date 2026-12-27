@@ -31,6 +31,8 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react";
+// bottega: Delegate multi-column card menu rules and group action routing to Bottega's panel hook.
+import { useMultiColumnChatHeaderMenu } from "~/bottega/panel/useMultiColumnChatHeaderMenu";
 import { flushSync } from "react-dom";
 import { isTrailingDoubleClick } from "../Sidebar.logic";
 import { Badge } from "../ui/badge";
@@ -237,11 +239,14 @@ export const ChatHeader = memo(function ChatHeader({
       }
     });
   };
+  // bottega: Adapt thread header menu presentation and group layout actions for multi-column cards.
+  const multiColumnMenu = useMultiColumnChatHeaderMenu(activeThreadEnvironmentId, activeThreadId);
   const { openMenu, closeMenu } = useThreadActionMenu({
     threadRef: isServerThread ? activeThreadRef : null,
     projectCwd: activeProjectCwd,
     onStartRename: startRename,
     onFind: onFindInThread,
+    menuOverride: multiColumnMenu,
     canShareWithGuest,
     shortcutLabel: (command) => shortcutLabelForCommand(keybindings, command),
   });

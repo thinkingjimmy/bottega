@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Group members, their visible tool IDs and the saved layout for this group.
- * [OUTPUT]: Stable conversation and tool positions, widths, visibility and group checkout targets.
+ * [INPUT]: Group members, visible and retained tools, and the saved layout for this group.
+ * [OUTPUT]: Reversible column positions, a fallback conversation when the last tool leaves, and group checkout targets.
  * [POS]: Core state engine for Labs Multi-column × Thread Groups workspace integration.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -44,6 +44,8 @@ const MAX_STORED_WEIGHT_COLUMNS = 32;
 export interface MultiColumnGroupLayoutRecord {
   /** Ordered visible canonical column keys (group-thread:<scopedKey> and tool card IDs). */
   readonly visibleColumnKeys: readonly string[];
+  /** Indices include other shelved columns, so restore order does not matter. */
+  readonly shelvedColumns?: readonly { readonly key: string; readonly index: number }[];
   /** Column width weights keyed by canonical column key so widths survive switching members. */
   readonly weightsByColumnKey: Readonly<Record<string, number>>;
   /** Scoped thread keys already seen in this group so existing/hidden members never auto-reopen. */
@@ -55,6 +57,9 @@ export interface MultiColumnGroupLayoutRecord {
 
 const PersistedGroupLayoutSchema = Schema.Struct({
   visibleColumnKeys: Schema.Array(Schema.String),
+  shelvedColumns: Schema.optional(
+    Schema.Array(Schema.Struct({ key: Schema.String, index: Schema.Int })),
+  ),
   weightsByColumnKey: Schema.Record(Schema.String, Schema.Finite),
   knownMemberKeys: Schema.Array(Schema.String),
   activeMemberKeys: Schema.optional(Schema.Array(Schema.String)),
@@ -116,6 +121,7 @@ function sanitizeWeights(
 function decodeLayoutRecord(raw: PersistedGroupLayout): MultiColumnGroupLayoutRecord {
   return {
     visibleColumnKeys: [...new Set(raw.visibleColumnKeys)],
+    shelvedColumns: raw.shelvedColumns ?? [],
     weightsByColumnKey: sanitizeWeights(raw.weightsByColumnKey),
     knownMemberKeys: [...new Set(raw.knownMemberKeys)],
     activeMemberKeys: [...new Set(raw.activeMemberKeys ?? [])],
@@ -274,9 +280,13 @@ function sameWeights(
   return leftKeys.every((key) => left[key] === right[key]);
 }
 
+function groupToolPrefix(ownerKey: string) {
+  return `group-tool:${encodeURIComponent(ownerKey)}:`;
+}
+
 /** Tool operations stay in their real thread's panel store. Only their positions belong to the group. */
 export function groupToolColumnKey(ref: ScopedThreadRef, cardId: string): string {
-  return `group-tool:${encodeURIComponent(scopedThreadKey(ref))}:${cardId}`;
+  return groupToolPrefix(scopedThreadKey(ref)) + cardId;
 }
 
 function memberCreatedAtMs(member: EnvironmentThreadShell) {
@@ -287,10 +297,29 @@ export function groupMemberKey(member: Pick<EnvironmentThreadShell, "environment
   return scopedThreadKey(scopeThreadRef(member.environmentId, member.id));
 }
 
+// Keep hidden slots out of drag and resize calculations. Only a new card goes at the end.
+function projectGroupColumns(
+  previous: MultiColumnGroupLayoutRecord | null,
+  visible: ReadonlySet<string>,
+  retain: (key: string) => boolean = () => true,
+) {
+  const order = [...(previous?.visibleColumnKeys ?? [])];
+  for (const { key, index } of previous?.shelvedColumns ?? []) order.splice(index, 0, key);
+  const visibleColumnKeys: string[] = [];
+  const shelvedColumns: { key: string; index: number }[] = [];
+  for (const key of new Set([...order, ...visible])) {
+    if (visible.has(key)) visibleColumnKeys.push(key);
+    else if (retain(key))
+      shelvedColumns.push({ key, index: visibleColumnKeys.length + shelvedColumns.length });
+  }
+  return { visibleColumnKeys, shelvedColumns };
+}
+
 export function reconcileMultiColumnGroupLayout(input: {
   readonly existingLayout: MultiColumnGroupLayoutRecord | null;
   readonly members: readonly EnvironmentThreadShell[];
   readonly visibleToolKeys: readonly string[];
+  readonly retainedToolKeys?: readonly string[];
   readonly sidebarExpanded: boolean;
   readonly live: boolean;
   /** A direct link can reveal a specific conversation once, without changing its role. */
@@ -315,12 +344,16 @@ export function reconcileMultiColumnGroupLayout(input: {
   const before = new Set(previous?.activeMemberKeys);
   const known = new Set(previous?.knownMemberKeys);
   const tools = new Set(visibleToolKeys);
+  const retainedTools = new Set(input.retainedToolKeys ?? visibleToolKeys);
+  const retain = (id: string) => {
+    const key = scopedKeyFromGroupThreadColumnKey(id);
+    return key === null ? retainedTools.has(id) : byKey.has(key);
+  };
   const visible = new Set<string>();
   const weights: Record<string, number> = {};
   const column = (key: string) => GROUP_THREAD_COLUMN_PREFIX + key;
   for (const [id, weight] of Object.entries(previous?.weightsByColumnKey ?? {})) {
-    const key = scopedKeyFromGroupThreadColumnKey(id);
-    if (key === null || byKey.has(key)) weights[id] = weight;
+    if (retain(id)) weights[id] = weight;
   }
   for (const id of previous?.visibleColumnKeys ?? []) {
     const key = scopedKeyFromGroupThreadColumnKey(id);
@@ -344,11 +377,21 @@ export function reconcileMultiColumnGroupLayout(input: {
         visible.add(column(key));
     }
   }
-  if (!visible.size && candidates[0]) visible.add(column(candidates[0]));
-  const visibleColumnKeys = [...visible];
+  if (!visible.size && candidates[0]) {
+    // Return to the last tool's conversation even if it was not the first thread in the group.
+    const last = previous?.visibleColumnKeys[0];
+    const owner = knownMemberKeys.find((key) => last?.startsWith(groupToolPrefix(key)));
+    visible.add(column(owner ?? candidates[0]));
+  }
+  const { visibleColumnKeys, shelvedColumns } = projectGroupColumns(previous, visible, retain);
   if (
     previous &&
     sameStringArray(previous.visibleColumnKeys, visibleColumnKeys) &&
+    (previous.shelvedColumns?.length ?? 0) === shelvedColumns.length &&
+    shelvedColumns.every(
+      ({ key, index }, i) =>
+        previous.shelvedColumns?.[i]?.key === key && previous.shelvedColumns[i]?.index === index,
+    ) &&
     sameStringArray(previous.knownMemberKeys, knownMemberKeys) &&
     sameStringArray(previous.activeMemberKeys, activeMemberKeys) &&
     sameWeights(previous.weightsByColumnKey, weights)
@@ -356,6 +399,7 @@ export function reconcileMultiColumnGroupLayout(input: {
     return previous;
   return {
     visibleColumnKeys,
+    shelvedColumns,
     weightsByColumnKey: weights,
     knownMemberKeys,
     activeMemberKeys,
@@ -371,7 +415,10 @@ export function groupLayoutForEdit(
   if (!saved) return current;
   return {
     ...current,
-    visibleColumnKeys: [...new Set([...saved.visibleColumnKeys, ...current.visibleColumnKeys])],
+    ...projectGroupColumns(
+      saved,
+      new Set([...saved.visibleColumnKeys, ...current.visibleColumnKeys]),
+    ),
     knownMemberKeys: [...new Set([...saved.knownMemberKeys, ...current.knownMemberKeys])],
     activeMemberKeys: [...new Set([...saved.activeMemberKeys, ...current.activeMemberKeys])],
     weightsByColumnKey: { ...saved.weightsByColumnKey, ...current.weightsByColumnKey },
@@ -402,7 +449,7 @@ export function planOpenGroupThreadInLayout(
   return {
     layout: {
       ...layout,
-      visibleColumnKeys: [...layout.visibleColumnKeys, canonicalKey],
+      ...projectGroupColumns(layout, new Set([...layout.visibleColumnKeys, canonicalKey])),
       knownMemberKeys: layout.knownMemberKeys.includes(scopedKey)
         ? layout.knownMemberKeys
         : [...layout.knownMemberKeys, scopedKey],
@@ -423,11 +470,11 @@ export function planHideColumnFromGroupLayout(
 ): MultiColumnGroupLayoutRecord | null {
   if (layout.visibleColumnKeys.length <= 1) return null;
   if (!layout.visibleColumnKeys.includes(canonicalKey)) return null;
-  const nextVisible = layout.visibleColumnKeys.filter((key) => key !== canonicalKey);
-  if (nextVisible.length === 0) return null;
+  const nextVisible = new Set(layout.visibleColumnKeys);
+  nextVisible.delete(canonicalKey);
   return {
     ...layout,
-    visibleColumnKeys: nextVisible,
+    ...projectGroupColumns(layout, nextVisible),
     updatedAt: now,
   };
 }
@@ -499,7 +546,7 @@ export function planSettleGroupThreadInLayout(input: {
   return {
     nextLayout: {
       ...layout,
-      visibleColumnKeys: nextVisible,
+      ...projectGroupColumns(layout, new Set(nextVisible)),
       activeMemberKeys: layout.activeMemberKeys.filter((key) => key !== settledScopedKey),
       updatedAt: now,
     },

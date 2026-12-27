@@ -1339,7 +1339,6 @@
   "0beaafddbbdc15ea": "Der Anbieter hat seine Startprüfungen nicht bestanden.",
   "0bfd940ca0057c26": "scrollen",
   "0bfeccb3889fefd7": "Kommentieren",
-  "0c03164f7ad43ad4": "Minimieren",
   "0c034466ee848dbd": "Für diese Auswahl ist kein Patch verfügbar.",
   "0c09a0edd1762e4d": "Nicht gemeldet",
   "0c109a1384b0701b": "Mit Google fortfahren",
@@ -2469,6 +2468,7 @@
   "1751980789931c79": "Extrahierten Text anzeigen",
   "1751d18a38fa7550": "Verbindung zu diesem Gerät nicht möglich",
   "1764defd1d3b1deb": "Gerät",
+  "176f8619593ef94a": ["Maximize ", ["title"]],
   "17705d2a5c2f4986": "aktualisieren verfügbarkeit versionen anmeldestatus modelle hintergrund prüfungen sekunden aus",
   "1772cf06f647b1bf": "Die Sprachaufnahme wurde unterbrochen.",
   "1774ab1bf4f8947d": "Gemeinsame Panelbreite",
@@ -5761,6 +5761,7 @@
       }
     ]
   ],
+  "37605ee2a2542fdc": ["Card actions for ", ["label"]],
   "376c1a919cb09310": "Weitere Dateien laden",
   "376ea36e2bc8b32e": "Neuer Code",
   "3771eea5f0948aef": "Alle",
@@ -9351,6 +9352,7 @@
   "559c03ba240f117f": "Der Server dieses Computers ist noch nicht verbunden",
   "55ae05e6ccee9daa": "Schlüssel speichern",
   "55b3d573e44ed675": "Versucht, Pull Requests zu verknüpfen",
+  "55b58c3068cb5f93": "Already filling workspace",
   "55b936e3014e16c8": "Diff öffnen",
   "55be5bf2ac6ed38e": [["first"], " und ", ["second"]],
   "55c39062c69ac536": "Pull Requests starten mit dieser Methode. „Zuletzt ausgewählt“ übernimmt, was du zuletzt auf diesem Gerät gewählt hast.",
@@ -10963,6 +10965,7 @@
   ],
   "65ffeb57c792abf4": "Herkunft und Nebenchats",
   "66029954dc3532cb": "MCP-Server",
+  "6604f117073fcc46": "Close preview",
   "660cc8dae49b790d": "Eingereihte Nachricht konnte nicht gesendet werden",
   "660d62a2c17be79f": "Design",
   "6614c00a9291c96a": "Die Bereinigung wurde noch nicht ausgeführt.",
@@ -21365,6 +21368,7 @@
   "c4e024a0269050de": ["Nebenchat „", ["title"], "“ löschen?"],
   "c4e936e6f0030294": "Das am stärksten begrenzte Zeitfenster ist bis zum Zurücksetzen fast leer.",
   "c4ef799443971ddd": "Bewegung",
+  "c4f1cb2253fa2df1": [["action"], " (", ["title"], ")"],
   "c4f2e7b1283ce298": "ACP-Sitzung konnte nicht importiert werden",
   "c4f2f68bb89729d4": ["Mit ", ["account"], " anmelden"],
   "c4f871c42df1df5a": "Falls sich Bottega nach dem Neustart nicht wieder öffnet, öffne es erneut.",
@@ -24514,7 +24518,6 @@
     ],
     " aktualisieren"
   ],
-  "e1eb46306b55286d": "Von der Arbeitsfläche ausblenden",
   "e1ee7933d7e81c9e": "Fehlerbericht",
   "e1f48e1e3fde408a": "Die Zeichnung konnte nicht gespeichert werden. Versuche es erneut oder brich ab.",
   "e1f54944fff26b54": "Installiere sie so neu, wie du sie installiert hast, oder lege unten den Binärpfad fest. Prüfe dann erneut.",
@@ -24721,6 +24724,17 @@
   "e3888422854bcb2c": "This device can view projects and send tasks to this computer.",
   "e38f5bfa11caa024": "Agenten hier können dann auf jedem ausgewählten Rechner Threads starten, Nachrichten senden und auf sie warten. Jeder erscheint auf dem jeweiligen Rechner unter Freigabe & Zugriff → Verbundene Geräte und kann dort entfernt werden.",
   "e395a22746810e5d": "Diese OpenRouter-Anmeldung ist abgelaufen. Melde dich erneut an.",
+  "e3968fc117cb0d87": [
+    "Return to ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " column"],
+        "other": [["count"], " columns"]
+      }
+    ]
+  ],
   "e39a57514be028e9": "Prüfen",
   "e39e295ef3422539": "Adressen",
   "e3a45cb8f4591ace": "App-Text einbeziehen",
@@ -25987,6 +26001,7 @@
   "eee6765d32d88043": "Zahlung nicht bestätigt",
   "eee9bfd3ff6b850d": "Die Fernsteuerung für diesen Computer konnte nicht deaktiviert werden.",
   "eee9cceb562f819c": "Diese Einstellung konnte nicht geändert werden.",
+  "eeef0c3d91175c74": "Minimize to top bar",
   "eeefe1e9227bbfae": "Diese Verbindung braucht die Berechtigung, in die Versionskontrolle zu schreiben und Projekte hinzuzufügen.",
   "ef01f3dbff322a51": ["Modelle sortieren und filtern: ", ["sort"], ", nur heruntergeladene"],
   "ef0e6fc93fbefb08": [["name"], " zum Projekt hinzufügen"],
