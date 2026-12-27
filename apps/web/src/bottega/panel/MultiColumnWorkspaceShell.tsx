@@ -801,7 +801,7 @@ export function MultiColumnHeaderAddTrigger(props: {
       {deck.collapsedWithRetained ? (
         <Button
           variant="outline"
-          size="sm-pill"
+          size="compact"
           data-multi-column-restore-workspace=""
           aria-label={gt`Restore cards (${{ count: deck.retainedCount }})`}
           onClick={() => useRightPanelStore.getState().show(threadRef)}

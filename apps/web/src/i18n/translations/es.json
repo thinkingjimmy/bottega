@@ -801,14 +801,6 @@
   ],
   "0802d64f4f238b65": "Usa las flechas para mover este elemento: izquierda y derecha dentro de su línea, arriba y abajo a otra línea.",
   "080ef65b235039f8": "El token de emparejamiento no es válido. Revísalo e inténtalo de nuevo.",
-  "081c181c3fb475c2": [
-    ["title"],
-    ": Límite alcanzado (",
-    ["count"],
-    "/",
-    ["limit"],
-    "). Minimiza o cierra una primero."
-  ],
   "08247dd39b0c85ff": "Asignado",
   "08313078e159e90b": "Seleccionar ref",
   "0832a03c4dc5eac4": "Hilo creado",
@@ -10493,6 +10485,7 @@
   ],
   "621fe63f7fb5f2d8": "Si se deja vacío, usa el nombre del host",
   "62297bf6e823e548": ["Actualizar ", ["name"], " en ", ["machine"]],
+  "622a159ad0eabdcb": "En curso",
   "623482ca8f86ccef": "No se pudo acceder al archivo ni leerlo. Puede que falte o que no sea accesible.",
   "6235ffd3f9e6e53e": "La API del portapapeles no está disponible al copiar el plan.",
   "623ede11df14bf5a": ["Resuelto ", ["time"]],
@@ -18149,6 +18142,13 @@
   "a8a79aa2f38c0d46": "Segmento",
   "a8a98015e8b21e26": "Buscar pull requests",
   "a8a9cf4dbacb6fa0": ["Acerca de ", ["name"]],
+  "a8b38c8142bb0d2c": [
+    "Límite alcanzado (",
+    ["count"],
+    "/",
+    ["limit"],
+    "). Minimiza o cierra una primero."
+  ],
   "a8b4dd002a1ff797": [
     [
       "started",
@@ -19144,6 +19144,7 @@
     " llegará pronto."
   ],
   "b1343b62b1b140cc": "No se puede acceder a este sitio",
+  "b14dcf1254d0ace1": "Quitar del grupo",
   "b14f3ea04823081f": "ahora mismo",
   "b14f48b2a3dd0f3c": "El host rechazó esta acción. Abre los detalles e inténtalo de nuevo.",
   "b1525f79c18d56b4": "Descartar cambio de modelo",

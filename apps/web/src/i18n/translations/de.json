@@ -808,14 +808,6 @@
   ],
   "0802d64f4f238b65": "Verschiebe dieses Element mit den Pfeiltasten: links und rechts innerhalb der Zeile, hoch und runter in eine andere Zeile.",
   "080ef65b235039f8": "Ungültiges Kopplungstoken. Prüfe das Token und versuch es erneut.",
-  "081c181c3fb475c2": [
-    ["title"],
-    ": Limit erreicht (",
-    ["count"],
-    "/",
-    ["limit"],
-    "). Minimiere oder schließe zuerst eine."
-  ],
   "08247dd39b0c85ff": "Zugewiesene Person",
   "08313078e159e90b": "Ref auswählen",
   "0832a03c4dc5eac4": "Thread erstellt",
@@ -10531,6 +10523,7 @@
   ],
   "621fe63f7fb5f2d8": "Wenn leer, wird der Hostname verwendet",
   "62297bf6e823e548": [["name"], " auf ", ["machine"], " aktualisieren"],
+  "622a159ad0eabdcb": "Läuft",
   "623482ca8f86ccef": "Auf die Datei konnte nicht zugegriffen werden, oder sie konnte nicht gelesen werden. Sie fehlt möglicherweise oder ist nicht zugänglich.",
   "6235ffd3f9e6e53e": "Die Zwischenablage-API ist beim Kopieren des Plans nicht verfügbar.",
   "623ede11df14bf5a": ["Erledigt ", ["time"]],
@@ -18207,6 +18200,13 @@
   "a8a79aa2f38c0d46": "Segment",
   "a8a98015e8b21e26": "Pull Requests durchsuchen",
   "a8a9cf4dbacb6fa0": ["Über ", ["name"]],
+  "a8b38c8142bb0d2c": [
+    "Limit erreicht (",
+    ["count"],
+    "/",
+    ["limit"],
+    "). Minimiere oder schließe zuerst eine."
+  ],
   "a8b4dd002a1ff797": [
     [
       "started",
@@ -19211,6 +19211,7 @@
     " kommt bald."
   ],
   "b1343b62b1b140cc": "Diese Website ist nicht erreichbar",
+  "b14dcf1254d0ace1": "Aus Gruppe entfernen",
   "b14f3ea04823081f": "gerade eben",
   "b14f48b2a3dd0f3c": "Der Host hat diese Aktion abgelehnt. Öffne die Details und versuche es erneut.",
   "b1525f79c18d56b4": "Modelländerung verwerfen",

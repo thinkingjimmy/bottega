@@ -461,20 +461,21 @@ it("moves the actual conversation to its chip and restores it without shifting t
     await userEvent.click(column(a).getByRole("button", { name: "Hide Alpha" }));
     expect(seek(0).width).toBeCloseTo(start.width, 0);
     const chip = screen.getByRole("button", { name: a.title, exact: true });
+    const chipBox = chip.element().closest<HTMLElement>("[data-multi-column-group-chip]")!;
     const lifted = seek(0.12);
     expect(lifted.width).toBeLessThan(start.width);
     expect(lifted.top + lifted.height / 2).toBeCloseTo(start.top + start.height / 2, 0);
     expect(right.getBoundingClientRect().left).toBeCloseTo(sibling.left, 0);
     const mid = seek(0.55);
     expect(mid.width).toBeLessThan(lifted.width);
-    expect(mid.width).toBeGreaterThan(chip.element().getBoundingClientRect().width);
+    expect(mid.width).toBeGreaterThan(chipBox.getBoundingClientRect().width);
     expect(mid.top + mid.height / 2).toBeLessThan(start.top + start.height / 2);
     expect(right.getBoundingClientRect().left).toBeLessThan(sibling.left);
     expect(Math.abs(right.getBoundingClientRect().right - sibling.right)).toBeLessThan(1);
     for (const animation of animations()) animation.finish();
     await expect.element(column(a)).not.toBeVisible();
 
-    const origin = chip.element().getBoundingClientRect();
+    const origin = chipBox.getBoundingClientRect();
     await userEvent.click(chip);
     const restored = seek(0);
     expect(restored.left + restored.width / 2).toBeCloseTo(origin.left + origin.width / 2, 0);

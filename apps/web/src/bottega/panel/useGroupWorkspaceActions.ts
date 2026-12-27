@@ -315,6 +315,9 @@ export function useGroupWorkspaceActions(input: {
     onReopenGroupThread: (thread: EnvironmentThreadShell) => {
       reopenCardThread(scopeThreadRef(thread.environmentId, thread.id));
     },
+    onRemoveGroupThread: (thread: EnvironmentThreadShell) => {
+      void removeCardThreadFromGroup(scopeThreadRef(thread.environmentId, thread.id));
+    },
 
     onAddFilesForThread: (target) => {
       clearMaximize();
