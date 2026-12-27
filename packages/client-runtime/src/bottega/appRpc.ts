@@ -305,6 +305,19 @@ export function createAppRpc<R, E>(
     label: "bottega:app-data:apply-retention-policy",
     tag: WS_METHODS.appDataApplyRetentionPolicy,
   });
+  const appDataListGrants = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "bottega:app-data:list-grants",
+    tag: WS_METHODS.appDataListGrants,
+    refreshTrigger: ({ environmentId }) => appDataLibraryTrigger(environmentId),
+  });
+  const appDataGrantProject = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:app-data:grant-project",
+    tag: WS_METHODS.appDataGrantProject,
+  });
+  const appDataRevokeProject = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:app-data:revoke-project",
+    tag: WS_METHODS.appDataRevokeProject,
+  });
   const appDataChanges = createEnvironmentRpcSubscriptionAtomFamily(runtime, {
     label: "bottega:app-data:changes",
     tag: WS_METHODS.appDataSubscribe,
@@ -508,6 +521,9 @@ export function createAppRpc<R, E>(
     appDataGetMetadata,
     appDataPreviewRetentionPolicy,
     appDataApplyRetentionPolicy,
+    appDataListGrants,
+    appDataGrantProject,
+    appDataRevokeProject,
     appDataChanges,
     installedAppsList,
     installedAppsGet,

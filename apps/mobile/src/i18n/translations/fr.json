@@ -395,6 +395,7 @@
     " exécute une ancienne version de Bottega. Ouvrez Bottega dessus pour le mettre à jour, et ce téléphone se connectera automatiquement."
   ],
   "0679c5c182b11ff5": ["Bêta : Retours des agents · ", ["label"]],
+  "068211258e6082e4": "Filtrer les lignes",
   "06862a1f626f2db3": "Impossible d’envoyer les fichiers à la page",
   "069368988913f8e8": ["« ", ["name"], " » déplacé vers « ", ["destination"], " »"],
   "06a6837ef2355d03": "Vérification des environnements enregistrés sur cet appareil.",
@@ -693,6 +694,11 @@
   "0bb229440fb631b5": "Nouvelle tâche",
   "0bb31efa69b62247": "Voir l’environnement",
   "0bb45e49433354bd": "Ce message a déjà démarré, la modification a donc été abandonnée.",
+  "0bb5593d617eca97": [
+    "Affichage des données enregistrées pour ",
+    ["app"],
+    ". La navigation interactive et l'enregistrement fonctionnent sur Bottega Desktop."
+  ],
   "0bb9f236205a2fd7": [
     "Impossible d’obtenir la preuve d’association de l’environnement : ",
     ["detail"]
@@ -841,6 +847,7 @@
   "0db4c2630cd8e7d9": "Préparation de l’aperçu...",
   "0dba4d3b48f689c8": "Mettre en file d’attente",
   "0dbd2fa10ee0be30": "Continuer l’authentification",
+  "0dcc6475bdaee499": "Cet ensemble de données d'app a été supprimé ou n'est plus disponible sur l'hôte.",
   "0def1e03352c60d3": [
     [
       "count",
@@ -1078,6 +1085,7 @@
   "12a912f709be37d3": "La tâche en attente n’a pas pu être supprimée.",
   "12be08143e973c23": "Désactivé",
   "12cf096dc7f93d43": "Standard",
+  "12cfe0face155d1a": "Supprimer l'ensemble de données",
   "12d14d309624aefd": "Ce dossier n’existe pas encore. Le clonage le crée.",
   "12e4510bcfeef6b2": "Approbation",
   "12ebc88b678d7a97": "Les tickets de cet hôte ne peuvent pas encore être consultés.",
@@ -1272,6 +1280,7 @@
     " ",
     "restants"
   ],
+  "15eb25ad4fdcbb52": "Supprimer la ligne",
   "15f3744fd066db33": "Les réglages de l’environnement ne sont pas encore chargés.",
   "15fbf832826c8bb5": ["Passer en ", ["mode"]],
   "1606ea78606fccb5": "Jamais",
@@ -2170,6 +2179,7 @@
     ]
   ],
   "234faf7d865dd9e7": "Impossible de rechercher dans les messages des fils",
+  "2353a65b81470a78": "Données d'apps",
   "23556f5bd5185c9e": "Prendre une capture d’écran de l’appareil",
   "235598bb7191b5b8": "Rechercher des commandes",
   "2356c8d5dd6540f1": [
@@ -2703,6 +2713,7 @@
   "2b79cc41a1d0bc6a": "Attendez la fin de l’enregistrement de la tâche avant de quitter.",
   "2b7d3f3d55346760": "Afficher le clavier",
   "2b80316cad15eeed": "Si l’attente se prolonge, rechargez ou redémarrez Bottega sur cet appareil.",
+  "2b88a3884c2f3cab": "Impossible de charger les lignes de cette table.",
   "2b90e6673f2ebded": "Le mode image dans l’image n’est pas disponible.",
   "2b9745f9017f252d": "Appuyez longuement pour copier l’ID de trace",
   "2b9999cdd82a2860": ["Utilisez ", ["version"], " pour une prise en charge complète."],
@@ -3266,6 +3277,7 @@
     ]
   ],
   "352b007b8041ec80": "Libellés…",
+  "352ba854b578c244": ["Cet enregistrement sera définitivement supprimé de « ", ["table"], " »."],
   "352bf8468abfcf21": ["Démarrer un autre shell dans ", ["folder"]],
   "35325225704f953e": "Réessayez ou supprimez la pièce jointe en échec",
   "35348754fe18ee78": [
@@ -5550,6 +5562,7 @@
   ],
   "5a86a03dc0c05673": ["Supprimer le dossier « ", ["name"], " » ?"],
   "5a9071da109c45cb": "Ce fichier de thème n’est pas un JSON valide.",
+  "5a9869b9ad77c106": "Aucune ligne ne correspond à votre filtre.",
   "5a9a7bc4580cd672": "Ultra",
   "5ab61492f25b40ff": [
     [
@@ -5945,6 +5958,7 @@
   "62a91d7d9601d676": "Composants d’interface",
   "62bc1a4e6d8c13a7": "Remplacer",
   "62c3b9089374dccf": "D’autres activités sont disponibles chez le fournisseur.",
+  "62c5a05148884de5": "Ensemble de données indisponible",
   "62c7726581979402": [
     [
       "term",
@@ -7765,6 +7779,7 @@
   ],
   "7c5f3c52380bc996": "Passe au checkout actuel",
   "7c6e5a000852725b": "Ce lien désigne une pull request que Bottega ne peut pas lire.",
+  "7c7176721a0c4bc1": "Aucune ligne dans cette table pour le moment.",
   "7c77c69eb7aa0d05": "Connectez un environnement pour voir l’utilisation.",
   "7c822139370cacc2": "Mise à jour sans changement",
   "7c987398bdf3c14d": "Ressources",
@@ -7845,6 +7860,7 @@
   "7ea577074766295f": "Ouvrir dans le navigateur",
   "7eaa841d81fefcf1": "Arrêter l’enregistrement du navigateur d’aperçu",
   "7eb1224f0e21c438": "La connexion n’a pas abouti",
+  "7ec1bf961ca35fd6": "Chargement des tables…",
   "7ec2677543723ded": "Expire bientôt",
   "7ecbb6ac7c1ff728": "Lire un ticket",
   "7ecf17b186073619": "Prenez le contrôle pour répondre.",
@@ -8064,6 +8080,7 @@
   "82527dc19c9b951d": "Les brouillons n’ont pas pu être chargés, le prompt n’a donc pas été ajouté.",
   "8253bf01dd74b3f5": "Aller au fichier",
   "8256c42ae74786f2": "partir du distant",
+  "82632dd41c405179": "Chargement des lignes…",
   "826b09a7a6670d64": "Un fichier partagé n’a pas pu être lu.",
   "826ca2fdfddfd546": ["Exécution de ", ["hook"], "..."],
   "82731a1fab71995a": [
@@ -8417,6 +8434,7 @@
   "875071cd22e01c61": "Impossible de coller l’image",
   "8752362ce9807391": "Ce guide a été réécrit. Revenez en arrière pour commencer la nouvelle visite.",
   "875b2caa1031dd9a": "Enregistrer le fichier",
+  "8760d310c78179c5": ["Voir les données enregistrées · ", ["_gt_1"]],
   "876f4159bfb0513b": "Masquer le clavier",
   "877199a67b8c0997": "Le microphone de cet appareil",
   "877b66695a4420cf": [
@@ -10082,6 +10100,7 @@
   "9cb69f98e629df16": "Abonnement Claude",
   "9cbfb8fc9be6b579": ["Suivi des demandes de fusion ", ["references"]],
   "9cc3c721b0c8d818": "On ne sait pas encore si elle est associée",
+  "9ce00bcbb78273c0": "Supprimer la ligne ?",
   "9ce481a7fc9fd402": "Démarrer un autre shell pour ce fil",
   "9ce864da2f04844a": "pouce levé",
   "9cf0f8efc3906636": "échec",
@@ -10562,6 +10581,7 @@
       }
     ]
   ],
+  "a29e79c9b6603496": "Impossible de supprimer la ligne",
   "a2abf7c762846f68": "Image",
   "a2b6a9bf7a33afb7": "Changer le dossier du projet",
   "a2b885a5c5d81ab5": [
@@ -11084,6 +11104,7 @@
   ],
   "ac60d03ec5c82a45": "Pour les fils inactifs de plus de 200 000 jetons.",
   "ac651a03d06afa23": "Impossible de mettre à jour la clé d’API",
+  "ac66193113e4d1ce": "Les enregistrements sauvegardés par l'app apparaîtront ici.",
   "ac6e291d0364e865": ["Impossible de vérifier les versions (", ["status"], "). Réessayez."],
   "ac73cf5a2fe2e009": [["name"], " n’a presque plus d’espace disque"],
   "acb057fb20f6832a": "Clé d’API Gemini",
@@ -11337,6 +11358,7 @@
   "b0a1dc7cdfcb3222": "La prise en charge des pièces jointes par le serveur est encore en cours de chargement.",
   "b0a2aea74890dbd9": "Environnement indisponible",
   "b0ae5317e8dcfc58": [["count"], " inactif(s)"],
+  "b0b1a16cd6baae92": "Impossible de supprimer l'ensemble de données",
   "b0c838db2850912e": [
     [
       "count",
@@ -11995,6 +12017,7 @@
   "bbc2ccfdd524131e": ["Prochaine exécution le ", ["date"], " à ", ["time"]],
   "bbc3826324ee9807": "Un message en file d’attente ne peut pas rester vide.",
   "bbd1f0ff713dfe01": "Déverrouiller",
+  "bbe0206d49272e4b": ["Supprimer « ", ["name"], " » ?"],
   "bbf04c5214fca9bb": "Envoi",
   "bbf692be592c65d3": [
     "L’action de gestion de versions « ",
@@ -12768,6 +12791,7 @@
   "c762ca23f1fbabe1": "Une fois",
   "c7679da7fa17d936": [["schedule"], " · ", ["nextRun"]],
   "c773f8ffc9995bd7": "Le serveur de cet environnement ne permet pas encore de désactiver la clôture automatique par fil. Mettez à jour le serveur pour l’utiliser.",
+  "c776dd16896694b2": "Cela supprime l'ensemble de données isolé et révoque tout accès en lecture seule des projets.",
   "c77dcd5536c20ccc": "Le fournisseur a refusé la modification.",
   "c77fb2068a5a56ec": "Fournisseurs",
   "c7931b9f43618117": "Connexion directe",
@@ -13206,6 +13230,7 @@
   "cf13d3cec58613fb": "Aucun projet",
   "cf20397fb465d00d": "Choisissez une branche de fonctionnalité",
   "cf2d0f7908e7e145": "Le relais a rejeté la preuve DPoP.",
+  "cf3b12fd9a57344a": "Aucune table visible pour le moment",
   "cf4780ee0131c9cd": "Réinitialiser",
   "cf48122cc0de72b7": ["Commiter et pousser sur ", ["branch"]],
   "cf516cf6181ce51f": "Aucune sortie visible à joindre.",
@@ -15868,6 +15893,16 @@
   "f60ebe9531017bac": "Dans les Paramètres",
   "f610cdabdbe8c5bd": "Aucune connexion autorisée sur ce réseau",
   "f6251d539d81d4bb": ["en conflit avec ", ["branch"]],
+  "f63155d35e1ec04b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Affichage de ", ["count"], " ligne"],
+        "other": ["Affichage de ", ["count"], " lignes"]
+      }
+    ]
+  ],
   "f633934087f0e639": "Épinglés",
   "f63b3f39ee494c80": "Aucun libellé correspondant",
   "f643b88554b29310": "La dictée sur cet appareil nécessite iOS 26 ou une version ultérieure, un appareil compatible et une langue prise en charge. La dictée de votre clavier est distincte.",
@@ -16044,6 +16079,7 @@
   "f821e2d5a7b9f13b": "La connexion vocale s’est fermée. Veuillez enregistrer à nouveau.",
   "f82afa7fcd46d6f0": "Impossible d’épingler le fil",
   "f83c068684fc0a79": "Utilisation presque épuisée",
+  "f84c9ba40f27761c": "Chargement de l'ensemble de données…",
   "f85063dff043ecce": ["Adresse ", ["url"], ". Afficher les commandes du navigateur"],
   "f857fb59247dda45": "Déplacer ce fil vers une autre machine ?",
   "f85f86d550f7586e": "Nom de branche du worktree",
@@ -16160,6 +16196,7 @@
   "fa8b82a342f63f95": "Actuel",
   "fa8c2a354a92a66a": ["Ce fil se poursuit sur ", ["machine"]],
   "fa8fc2599c4baea4": [["program"], " refusé"],
+  "fa9368e0f4d4d87a": "Données d'app",
   "fa952de86038c853": "Balayage complet · Échange",
   "fa96493137f6517a": "Impossible de mettre à jour la préférence d’activités en direct de l’environnement.",
   "faa445c38ffaeb3f": "Ignorer l’avis de commentaires",

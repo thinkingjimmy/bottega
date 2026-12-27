@@ -8,6 +8,7 @@ import { PullRequestDiscussionScreen } from "./features/pull-requests/PullReques
 // bottega: Register the full-screen project App, Apps directory, and Space routes.
 import { AppRouteScreen } from "./features/apps/AppRouteScreen";
 import { MobileAppsDirectoryScreen } from "./features/apps/space/MobileAppsDirectoryScreen";
+import { SpaceAppDataRouteScreen } from "./features/apps/space/SpaceAppDataRouteScreen";
 import { SpaceAppDetailScreen } from "./features/apps/space/SpaceAppDetailScreen";
 // bottega: Share Pinned second floor progress between Threads and all iOS WorkspaceTabDock placements.
 import { IosPinnedDockProgressProvider } from "./features/apps/space/pinnedFloorDockMotion";
@@ -282,6 +283,7 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   ThreadAgents: msg("Agents"),
   BottegaApps: msg("Apps"),
   BottegaSpaceDetail: msg("App details"),
+  BottegaAppData: msg("App dataset"),
   WorkflowRun: msg({ context: "noun, page title for one workflow run" })`Run`,
   SettingsLegal: msg("Legal"),
   ConnectOnboarding: msg`Set up ${{ product: "Bottega Connect" }}`,
@@ -979,6 +981,11 @@ const RootStackConfig = createWorkspaceStackNavigator({
     }),
     BottegaSpaceDetail: createNativeStackScreen({
       screen: SpaceAppDetailScreen,
+      options: settingsPage(),
+    }),
+    // bottega: Native built-in Space dataset viewer (and mobile fallback for installed Apps without running external scripts).
+    BottegaAppData: createNativeStackScreen({
+      screen: SpaceAppDataRouteScreen,
       options: settingsPage(),
     }),
     ThreadMcpApp: createNativeStackScreen({

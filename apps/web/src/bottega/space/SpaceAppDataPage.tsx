@@ -26,6 +26,7 @@ import {
   EraserIcon,
   ExternalLinkIcon,
   SearchIcon,
+  ShieldCheckIcon,
   Trash2Icon,
   XIcon,
 } from "lucide-react";
@@ -57,6 +58,7 @@ import {
   runAppCommand,
 } from "../apps/appRpc";
 import { AppDataDeleteDialog } from "./AppDataDeleteDialog";
+import { AppDataGrantsDialog, type AppDataGrantsCommands } from "./AppDataGrantsDialog";
 import { AppDataRetentionDialog, type AppDataRetentionCommands } from "./AppDataRetentionDialog";
 import {
   buildAppDataSelectSql,
@@ -82,6 +84,7 @@ const ALWAYS_FALSE_ATOM = Atom.make(false);
 const ALWAYS_TRUE_ATOM = Atom.make(true);
 
 export interface SpaceAppDataBackend extends AppDataRetentionCommands {
+  readonly grantsCommands?: AppDataGrantsCommands | undefined;
   readonly summaryAtom: Atom.Atom<AsyncResult.AsyncResult<AppDataSummary, unknown>>;
   readonly changeAtom: Atom.Atom<AsyncResult.AsyncResult<AppDataChanged, unknown>>;
   readonly canWrite: boolean;
@@ -115,11 +118,14 @@ export interface SpaceAppDataBackend extends AppDataRetentionCommands {
 
 interface TablesLoadState {
   readonly key: string;
+  readonly datasetKey: string;
   readonly tables: ProjectDbTablesResult;
 }
 
 interface RowsLoadState {
   readonly key: string;
+  readonly datasetKey: string;
+  readonly tableName: string;
   readonly result: ProjectDbQueryResult | null;
   readonly error: string | null;
 }
@@ -230,23 +236,24 @@ export function SpaceAppDataPageView({
   const [rowsState, setRowsState] = useState<RowsLoadState | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
   const [showRetentionDialog, setShowRetentionDialog] = useState(false);
+  const [showGrantsDialog, setShowGrantsDialog] = useState(false);
   const [showClearDialog, setShowClearDialog] = useState(false);
   const [clearingRows, setClearingRows] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   const changeKey = AsyncResult.isSuccess(changeEvent)
-    ? `${changeEvent.value.tables.join(",")}:${changeEvent.value.schemaChanged}:${changeEvent.value.deleted ?? false}`
+    ? `${changeEvent.value.revision ?? changeEvent.value.at}:${changeEvent.value.tables.join(",")}:${changeEvent.value.schemaChanged}:${changeEvent.value.deleted ?? false}`
     : "";
 
+  const datasetKey = environmentId ? `${environmentId}:${dataId}` : "";
   const tablesLoadKey =
     environmentId && !deletedFromStream
       ? JSON.stringify([environmentId, dataId, changeKey, refreshTick])
       : null;
-  const tables =
-    tablesLoadKey !== null && tablesState?.key === tablesLoadKey
-      ? tablesState.tables
-      : (tablesState?.tables ?? []);
-  const tablesLoading = tablesLoadKey !== null && tablesState === null;
+  const tablesForDataset = tablesState?.datasetKey === datasetKey ? tablesState : null;
+  const tablesSynced = tablesLoadKey !== null && tablesForDataset?.key === tablesLoadKey;
+  const tables = tablesLoadKey !== null ? (tablesForDataset?.tables ?? []) : [];
+  const tablesLoading = tablesLoadKey !== null && tablesForDataset === null;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Reload table schemas whenever the dataset changes or a live subscription event arrives.
   useEffect(() => {
@@ -261,17 +268,21 @@ export function SpaceAppDataPageView({
     void pending.then(
       (result) => {
         if (cancelled) return;
-        setTablesState({ key: tablesLoadKey, tables: result });
+        setTablesState({ key: tablesLoadKey, datasetKey, tables: result });
       },
       () => {
         if (cancelled) return;
-        setTablesState((prev) => ({ key: tablesLoadKey, tables: prev?.tables ?? [] }));
+        setTablesState((prev) => ({
+          key: tablesLoadKey,
+          datasetKey,
+          tables: prev?.datasetKey === datasetKey ? prev.tables : [],
+        }));
       },
     );
     return () => {
       cancelled = true;
     };
-  }, [backend, dataId, deletedFromStream, environmentId, registry, tablesLoadKey]);
+  }, [backend, dataId, datasetKey, deletedFromStream, environmentId, registry, tablesLoadKey]);
 
   const visibleTables = tables.filter((table) => !table.hidden);
   const activeTable =
@@ -283,23 +294,38 @@ export function SpaceAppDataPageView({
       ? summary.retentionPolicy.timeColumn
       : null;
   const selectSql = activeTable ? buildAppDataSelectSql(activeTable, preferredOrderColumn) : null;
+  const activeTableName = activeTable?.name ?? null;
   const rowsLoadKey =
-    environmentId && selectSql && !deletedFromStream
-      ? JSON.stringify([environmentId, dataId, selectSql, pageOffset, changeKey, refreshTick])
+    environmentId && selectSql && activeTableName && !deletedFromStream
+      ? JSON.stringify([
+          environmentId,
+          dataId,
+          activeTableName,
+          selectSql,
+          pageOffset,
+          changeKey,
+          refreshTick,
+        ])
       : null;
-  const rowsResult =
-    rowsLoadKey !== null && rowsState?.key === rowsLoadKey
-      ? rowsState.result
-      : rowsLoadKey !== null
-        ? (rowsState?.result ?? null)
-        : null;
-  const rowsError = rowsLoadKey !== null && rowsState?.key === rowsLoadKey ? rowsState.error : null;
-  const rowsLoading = rowsLoadKey !== null && rowsState?.key !== rowsLoadKey;
+  // Never retain rows from a different dataset or table while a new table query is in flight.
+  const rowsForActiveTable =
+    rowsLoadKey !== null &&
+    rowsState?.datasetKey === datasetKey &&
+    rowsState.tableName === activeTableName
+      ? rowsState
+      : null;
+  const rowsSynced = rowsLoadKey !== null && rowsForActiveTable?.key === rowsLoadKey;
+  const rowsResult = rowsForActiveTable?.result ?? null;
+  const rowsError = rowsSynced ? (rowsForActiveTable?.error ?? null) : null;
+  const rowsLoading = rowsLoadKey !== null && !rowsSynced;
+  const canMutateActiveRows = canWrite && tablesSynced && rowsSynced;
   const fallbackRowsError = gt`Could not load rows for this table.`;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Load rows for the active visible table whenever pagination, schema, or live changes update.
   useEffect(() => {
-    if (!environmentId || !selectSql || !rowsLoadKey || deletedFromStream) return;
+    if (!environmentId || !selectSql || !activeTableName || !rowsLoadKey || deletedFromStream) {
+      return;
+    }
     let cancelled = false;
     const payload = {
       dataId,
@@ -317,12 +343,20 @@ export function SpaceAppDataPageView({
     void pending.then(
       (result) => {
         if (cancelled) return;
-        setRowsState({ key: rowsLoadKey, result, error: null });
+        setRowsState({
+          key: rowsLoadKey,
+          datasetKey,
+          tableName: activeTableName,
+          result,
+          error: null,
+        });
       },
       (cause) => {
         if (cancelled) return;
         setRowsState({
           key: rowsLoadKey,
+          datasetKey,
+          tableName: activeTableName,
           result: null,
           error: cause instanceof Error && cause.message.trim() ? cause.message : fallbackRowsError,
         });
@@ -332,8 +366,10 @@ export function SpaceAppDataPageView({
       cancelled = true;
     };
   }, [
+    activeTableName,
     backend,
     dataId,
+    datasetKey,
     deletedFromStream,
     environmentId,
     fallbackRowsError,
@@ -352,7 +388,7 @@ export function SpaceAppDataPageView({
   }
 
   async function handleDeleteRow(row: Readonly<Record<string, unknown>>) {
-    if (!environmentId || !activeTable || !canWrite) return;
+    if (!environmentId || !activeTable || !canMutateActiveRows) return;
     const statement = buildRowDeleteStatement(activeTable, row);
     if (!statement) {
       toastManager.add({ type: "error", title: gt`Could not identify this row to delete.` });
@@ -383,7 +419,7 @@ export function SpaceAppDataPageView({
   }
 
   async function handleClearActiveTable() {
-    if (!environmentId || !activeTable || !canWrite || clearingRows) return;
+    if (!environmentId || !activeTable || !canMutateActiveRows || clearingRows) return;
     setClearingRows(true);
     try {
       const payload = {
@@ -468,6 +504,22 @@ export function SpaceAppDataPageView({
 
         {summary && !isNotFound ? (
           <div className="[-webkit-app-region:no-drag] flex shrink-0 items-center gap-1.5">
+            {canWrite ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setShowGrantsDialog(true)}
+              >
+                <ShieldCheckIcon className="size-3.5" />
+                <T>Project access</T>
+                {summary.authorizedProjectCount > 0 ? (
+                  <span className="rounded bg-muted px-1 font-mono text-2xs tabular-nums">
+                    {summary.authorizedProjectCount}
+                  </span>
+                ) : null}
+              </Button>
+            ) : null}
             {canWrite && summary.retentionPolicy ? (
               <Button
                 type="button"
@@ -484,6 +536,7 @@ export function SpaceAppDataPageView({
                 type="button"
                 size="sm"
                 variant="outline"
+                disabled={!canMutateActiveRows}
                 onClick={() => setShowClearDialog(true)}
               >
                 <EraserIcon className="size-3.5" />
@@ -710,6 +763,7 @@ export function SpaceAppDataPageView({
                                       type="button"
                                       size="icon-xs"
                                       variant="ghost-muted"
+                                      disabled={!canMutateActiveRows}
                                       aria-label={gt`Delete row`}
                                       onClick={() => void handleDeleteRow(row)}
                                     >
@@ -758,6 +812,18 @@ export function SpaceAppDataPageView({
           )}
         </div>
       </main>
+
+      {environmentId && summary && showGrantsDialog ? (
+        <AppDataGrantsDialog
+          environmentId={environmentId}
+          dataId={dataId}
+          datasetName={summary.name}
+          visibleTableNames={visibleTables.map((table) => table.name)}
+          commands={backend?.grantsCommands}
+          onClose={() => setShowGrantsDialog(false)}
+          onChanged={() => setRefreshTick((tick) => tick + 1)}
+        />
+      ) : null}
 
       {environmentId && summary && showRetentionDialog && summary.retentionPolicy ? (
         <AppDataRetentionDialog

@@ -187,13 +187,21 @@ export function deriveAppBrowserStatus(input: {
   readonly panelOpen: boolean;
   readonly hostOnline: boolean;
   readonly inObserveScope: boolean;
+  readonly subscribed?: boolean | undefined;
   readonly windowFocused?: boolean | undefined;
 }): AppBrowserStatus {
   if (!input.supported) return "unavailable";
   if (!input.viewOpen) return "closed";
   if (!input.observeDeclared || input.incognito || !input.observeGranted) return "out_of_scope";
   if (!input.hostOnline) return "offline";
-  if (input.paused || input.panelOpen || input.windowFocused === false) return "paused";
+  if (
+    input.paused ||
+    input.panelOpen ||
+    input.windowFocused === false ||
+    input.subscribed === false
+  ) {
+    return "paused";
+  }
   if (!input.inObserveScope) return "out_of_scope";
   return "active";
 }

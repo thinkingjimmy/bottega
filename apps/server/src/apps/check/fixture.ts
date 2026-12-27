@@ -17,9 +17,13 @@ import {
   AppFileId,
   AppRelativePath,
   AppErrorReport,
+  ProjectDbApplyRetentionOptions,
   ProjectDbExecInput,
   ProjectDbMigrateOptions,
   ProjectDbQueryOptions,
+  ProjectDbRetentionPolicy,
+  ProjectDbTableVisibilityOptions,
+  ProjectDbTransactionOptions,
   ProjectDbUpdateRowOptions,
   UNSUPPORTED_APP_BROWSER_CAPABILITIES,
   isStrictSandboxAppManifest,
@@ -59,6 +63,12 @@ const write = Schema.decodeUnknownSync(
 );
 const migration = Schema.decodeUnknownSync(ProjectDbMigrateOptions);
 const updateRow = Schema.decodeUnknownSync(ProjectDbUpdateRowOptions);
+const transactionParams = Schema.decodeUnknownSync(ProjectDbTransactionOptions);
+const visibilityParams = Schema.decodeUnknownSync(ProjectDbTableVisibilityOptions);
+const previewRetentionParams = Schema.decodeUnknownSync(
+  Schema.Struct({ policy: ProjectDbRetentionPolicy }),
+);
+const applyRetentionParams = Schema.decodeUnknownSync(ProjectDbApplyRetentionOptions);
 const report = Schema.decodeUnknownSync(AppErrorReport);
 const downloadAttachment = Schema.decodeUnknownSync(AppAttachmentDownloadInput);
 const aiInput = Schema.decodeUnknownSync(
@@ -258,6 +268,40 @@ async function makeFixture(input: {
           "updateRow",
           updateRow(params),
           defaultTimeLimits.exec,
+        );
+        return { result, changedTables: tables };
+      }
+      case "db.transaction": {
+        const { tables, ...result } = await connection.call(
+          "transaction",
+          transactionParams(params),
+          defaultTimeLimits.exec,
+        );
+        return { result, changedTables: tables };
+      }
+      case "db.setTableVisibility": {
+        const result = await connection.call(
+          "setTableVisibility",
+          visibilityParams(params),
+          defaultTimeLimits.exec,
+        );
+        return { result, changedTables: [result.table] };
+      }
+      case "db.getMetadata":
+        return { result: await connection.call("getMetadata", null, defaultTimeLimits.tables) };
+      case "db.previewRetentionPolicy":
+        return {
+          result: await connection.call(
+            "previewRetentionPolicy",
+            previewRetentionParams(params),
+            defaultTimeLimits.query,
+          ),
+        };
+      case "db.applyRetentionPolicy": {
+        const { tables, ...result } = await connection.call(
+          "applyRetentionPolicy",
+          { options: applyRetentionParams(params) },
+          defaultTimeLimits.migrate,
         );
         return { result, changedTables: tables };
       }

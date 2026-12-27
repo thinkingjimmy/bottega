@@ -267,6 +267,9 @@ const RPC_AGGREGATES = {
   [WS_METHODS.appDataGetMetadata]: "appData",
   [WS_METHODS.appDataPreviewRetentionPolicy]: "appData",
   [WS_METHODS.appDataApplyRetentionPolicy]: "appData",
+  [WS_METHODS.appDataListGrants]: "appData",
+  [WS_METHODS.appDataGrantProject]: "appData",
+  [WS_METHODS.appDataRevokeProject]: "appData",
   [WS_METHODS.appDataSubscribe]: "appData",
   [WS_METHODS.appDataSubscribeLibrary]: "appData",
   // bottega: Group installed external App RPCs separately without logging URLs or user content.

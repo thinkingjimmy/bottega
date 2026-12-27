@@ -13,10 +13,13 @@ import {
   type AppDataExecInput,
   type AppDataGetInput,
   type AppDataGetMetadataInput,
+  type AppDataGrantProjectInput,
+  type AppDataListGrantsInput,
   type AppDataListInput,
   type AppDataMigrateInput,
   type AppDataPreviewRetentionInput,
   type AppDataQueryInput,
+  type AppDataRevokeProjectInput,
   type AppDataSetTableVisibilityInput,
   type AppDataSubscribeInput,
   type AppDataTablesInput,
@@ -54,6 +57,9 @@ export const APP_DATA_WS_RPC_TAGS = [
   WS_METHODS.appDataGetMetadata,
   WS_METHODS.appDataPreviewRetentionPolicy,
   WS_METHODS.appDataApplyRetentionPolicy,
+  WS_METHODS.appDataListGrants,
+  WS_METHODS.appDataGrantProject,
+  WS_METHODS.appDataRevokeProject,
   WS_METHODS.appDataSubscribe,
   WS_METHODS.appDataSubscribeLibrary,
 ] as const;
@@ -110,6 +116,12 @@ export function makeAppDataWsHandlers(deps: {
       appData?.previewRetentionPolicy(input) ?? appDataUnavailable(),
     [WS_METHODS.appDataApplyRetentionPolicy]: (input: AppDataApplyRetentionInput) =>
       appData?.applyRetentionPolicy(input) ?? appDataUnavailable(),
+    [WS_METHODS.appDataListGrants]: (input: AppDataListGrantsInput) =>
+      appData?.listGrants(input) ?? appDataUnavailable(),
+    [WS_METHODS.appDataGrantProject]: (input: AppDataGrantProjectInput) =>
+      appData?.grantProject(input) ?? appDataUnavailable(),
+    [WS_METHODS.appDataRevokeProject]: (input: AppDataRevokeProjectInput) =>
+      appData?.revokeProject(input) ?? appDataUnavailable(),
     [WS_METHODS.appDataSubscribe]: (input: AppDataSubscribeInput) =>
       appData?.subscribe(input) ?? Stream.empty,
     [WS_METHODS.appDataSubscribeLibrary]: () => appData?.subscribeLibrary() ?? Stream.empty,

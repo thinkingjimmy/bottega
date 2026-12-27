@@ -555,4 +555,172 @@ describe("InstalledAppService", () => {
         );
       }),
   );
+
+  it.effect(
+    "enforces dataset deletion invalidation, persisted schema floor across uninstall/reinstall, stale install expectations, and idempotent snapshot reuse (F13, F14, F15, F16)",
+    () =>
+      Effect.gen(function* () {
+        const tempRoot = yield* Effect.promise(() =>
+          NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "bottega-inst-hardening-")),
+        );
+        const v1 = makeReleaseBundle({ version: "1.0.0", schemaVersion: 1, bodyLabel: "v1" });
+        const v2 = makeReleaseBundle({ version: "2.0.0", schemaVersion: 2, bodyLabel: "v2" });
+        const state: MockReleaseState = {
+          repoId: TEST_REPO_ID,
+          latestVersion: "1.0.0",
+          releases: new Map([
+            [
+              "1.0.0",
+              {
+                version: "1.0.0",
+                zip: v1.zip,
+                sha256: v1.sha256,
+                immutable: true,
+                schemaVersion: 1,
+              },
+            ],
+            [
+              "2.0.0",
+              {
+                version: "2.0.0",
+                zip: v2.zip,
+                sha256: v2.sha256,
+                immutable: true,
+                schemaVersion: 2,
+              },
+            ],
+          ]),
+        };
+        const env = makeTestEnv(tempRoot, state);
+
+        yield* Effect.gen(function* () {
+          yield* runMigrations();
+          const installed = yield* InstalledAppService;
+          const appData = yield* AppDataService;
+
+          // 1. Install v1, upgrade to v2 (schemaVersion 2) -> dataset records schema floor 2.
+          const preview1 = yield* installed.previewInstall({ packageId: "x-reader" });
+          const inst1 = yield* installed.install({
+            packageId: "x-reader",
+            expectedSha256: preview1.sha256,
+          });
+          state.latestVersion = "2.0.0";
+          const preview2 = yield* installed.previewInstall({ packageId: "x-reader" });
+          const inst2 = yield* installed.install({
+            packageId: "x-reader",
+            expectedSha256: preview2.sha256,
+            expectedInstallationId: inst1.installationId,
+            expectedSnapshotId: inst1.snapshotId,
+          });
+          assert.strictEqual(inst2.version, "2.0.0");
+
+          // F15: Stale expectedSnapshotId fails with installation_changed without mutating the installation.
+          const staleExpectation = yield* Effect.flip(
+            installed.install({
+              packageId: "x-reader",
+              version: "2.0.0",
+              expectedSha256: preview2.sha256,
+              expectedInstallationId: inst1.installationId,
+              expectedSnapshotId: inst1.snapshotId,
+            }),
+          );
+          assert.strictEqual(staleExpectation.code, "installation_changed");
+
+          // F16: Reinstalling the exact same immutable snapshot succeeds without clobbering active files.
+          const sameSnapReinstall = yield* installed.install({
+            packageId: "x-reader",
+            version: "2.0.0",
+            expectedSha256: preview2.sha256,
+            expectedInstallationId: inst2.installationId,
+            expectedSnapshotId: inst2.snapshotId,
+          });
+          assert.strictEqual(sameSnapReinstall.snapshotId, inst2.snapshotId);
+          const entryStillPresent = yield* installed.file(
+            sameSnapReinstall.installationId,
+            sameSnapReinstall.snapshotId,
+            "index.html",
+          );
+          assert.isDefined(entryStillPresent);
+
+          // F14: Uninstall deletes snapshots, then reinstalling older v1.0.0 (schemaVersion 1) against the retained dataset MUST fail with schema_incompatible!
+          const { preservedDataId } = yield* installed.uninstall({
+            installationId: inst2.installationId,
+          });
+          const downgradeReinstall = yield* Effect.flip(
+            installed.install({
+              packageId: "x-reader",
+              version: "1.0.0",
+              expectedSha256: preview1.sha256,
+              dataId: preservedDataId,
+            }),
+          );
+          assert.strictEqual(downgradeReinstall.code, "schema_incompatible");
+
+          // F15: Confirming an update with the old installationId after uninstall MUST fail with installation_changed (never recreate silently).
+          const ghostUpdate = yield* Effect.flip(
+            installed.install({
+              packageId: "x-reader",
+              version: "2.0.0",
+              expectedSha256: preview2.sha256,
+              expectedInstallationId: inst2.installationId,
+              expectedSnapshotId: inst2.snapshotId,
+            }),
+          );
+          assert.strictEqual(ghostUpdate.code, "installation_changed");
+          assert.deepStrictEqual((yield* installed.list()).apps, []);
+
+          // Reinstall v2 cleanly against the preserved dataset, then delete the dataset from Space while installed (F13).
+          const inst3 = yield* installed.install({
+            packageId: "x-reader",
+            version: "2.0.0",
+            expectedSha256: preview2.sha256,
+            dataId: preservedDataId,
+          });
+          const mountBeforeDelete = inst3.entryUrl.split("/").find((seg) => seg.startsWith("~"))!;
+          assert.isDefined(yield* installed.resolveAssetGrant(mountBeforeDelete));
+
+          yield* appData.delete({ dataId: preservedDataId });
+
+          // Asset grant must be invalidated and installation marked dataUnavailable.
+          assert.isUndefined(yield* installed.resolveAssetGrant(mountBeforeDelete));
+          const listedAfterDelete = yield* installed.list();
+          assert.strictEqual(listedAfterDelete.apps[0]?.dataUnavailable, true);
+          const detailAfterDelete = yield* installed.get({
+            installationId: inst3.installationId,
+          });
+          assert.strictEqual(detailAfterDelete.dataUnavailable, true);
+
+          // Updating without explicitly choosing a replacement dataset must fail with data_unavailable.
+          const staleReuse = yield* Effect.flip(
+            installed.install({
+              packageId: "x-reader",
+              version: "2.0.0",
+              expectedSha256: preview2.sha256,
+              expectedInstallationId: inst3.installationId,
+              expectedSnapshotId: inst3.snapshotId,
+            }),
+          );
+          assert.strictEqual(staleReuse.code, "data_unavailable");
+
+          // Explicitly opting into createNewData repairs the binding and clears dataUnavailable.
+          const repaired = yield* installed.install({
+            packageId: "x-reader",
+            version: "2.0.0",
+            expectedSha256: preview2.sha256,
+            expectedInstallationId: inst3.installationId,
+            expectedSnapshotId: inst3.snapshotId,
+            createNewData: true,
+          });
+          assert.notStrictEqual(repaired.dataId, preservedDataId);
+          assert.strictEqual(repaired.dataUnavailable, undefined);
+          const repairedMount = repaired.entryUrl.split("/").find((seg) => seg.startsWith("~"))!;
+          assert.isDefined(yield* installed.resolveAssetGrant(repairedMount));
+        }).pipe(
+          Effect.provide(env.layer),
+          Effect.ensuring(
+            Effect.promise(() => NodeFSP.rm(tempRoot, { recursive: true, force: true })),
+          ),
+        );
+      }),
+  );
 });

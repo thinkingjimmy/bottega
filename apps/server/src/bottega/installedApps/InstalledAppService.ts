@@ -54,11 +54,7 @@ import { ServerConfig } from "../../config.ts";
 import { appAssetGrantExpiresAt } from "../../apps/AppRegistry.ts";
 import { AppDataService } from "../appData/AppDataService.ts";
 import { compareSemver, verifyInstalledAppArchive } from "./BundleVerifier.ts";
-import {
-  createGitHubReleaseFetcher,
-  resolveLoopbackReleaseFetcherOptions,
-  type OfficialReleaseFetcher,
-} from "./GitHubReleaseFetcher.ts";
+import { createGitHubReleaseFetcher, type OfficialReleaseFetcher } from "./GitHubReleaseFetcher.ts";
 import {
   DEFAULT_OFFICIAL_APP_ALLOWLIST,
   findOfficialAppAllowlistEntry,
@@ -144,7 +140,7 @@ function mapError(
   });
 }
 
-function rowToSummary(row: InstalledAppRow): InstalledAppSummary {
+function rowToSummary(row: InstalledAppRow, dataUnavailable = false): InstalledAppSummary {
   return {
     installationId: row.installation_id as InstalledAppId,
     packageId: row.package_id as InstalledAppSummary["packageId"],
@@ -158,6 +154,7 @@ function rowToSummary(row: InstalledAppRow): InstalledAppSummary {
     snapshotId: row.active_snapshot_id as InstalledAppSnapshotId,
     sha256: row.active_sha256 as InstalledAppSummary["sha256"],
     dataId: row.data_id as AppDataId,
+    ...(dataUnavailable ? { dataUnavailable: true } : {}),
     pinned: row.pinned !== 0,
     browserOrigin: row.browser_origin,
     installedAt: row.installed_at,
@@ -236,12 +233,12 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
       ? NodePath.join(serverConfig.value.stateDir, "installed-apps")
       : NodePath.join(process.cwd(), ".bottega-installed-apps"));
   const allowlist = options.allowlist ?? DEFAULT_OFFICIAL_APP_ALLOWLIST;
-  const releaseFetcher =
-    options.releaseFetcher ?? createGitHubReleaseFetcher(resolveLoopbackReleaseFetcherOptions());
+  const releaseFetcher = options.releaseFetcher ?? createGitHubReleaseFetcher();
   const clientVersion = options.clientVersion ?? DEFAULT_CLIENT_VERSION;
   const nowIso = () => new Date(options.nowMs ? options.nowMs() : Date.now()).toISOString();
 
   const lock = yield* KeyedLock.make<string>();
+  const scope = yield* Effect.scope;
   const changes = yield* PubSub.sliding<InstalledAppChanged>(128);
   const assetMounts = yield* Cache.make<string, typeof InstalledAssetGrant.Type | undefined>({
     capacity: 256,
@@ -252,6 +249,35 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
   const emitChange = (event: Omit<InstalledAppChanged, "at">) => {
     PubSub.publishUnsafe(changes, { ...event, at: nowIso() });
   };
+
+  const getActiveDataset = Effect.fn("InstalledAppService.getActiveDataset")(function* (
+    dataId: AppDataId,
+  ) {
+    return yield* appData.get({ dataId }).pipe(Effect.orElseSucceed(() => null));
+  });
+
+  // Invalidate cached asset grants and notify clients immediately whenever a bound dataset is deleted from Space.
+  yield* appData.subscribeLibrary().pipe(
+    Stream.filter((event) => event.reason === "deleted"),
+    Stream.runForEach((event) =>
+      Effect.gen(function* () {
+        const affected = yield* sql<InstalledAppRow>`
+          SELECT * FROM bottega_installed_apps WHERE data_id = ${event.dataId}
+        `.pipe(Effect.orElseSucceed(() => [] as InstalledAppRow[]));
+        if (affected.length === 0) return;
+        yield* Cache.invalidateAll(assetMounts);
+        for (const row of affected) {
+          emitChange({
+            kind: "updated",
+            installationId: row.installation_id as InstalledAppId,
+            packageId: row.package_id as InstalledAppPackageId,
+          });
+        }
+      }),
+    ),
+    Effect.ignoreCause,
+    Effect.forkIn(scope),
+  );
 
   const getRowById = Effect.fn("InstalledAppService.getRowById")(function* (
     installationId: string,
@@ -327,9 +353,10 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
     const mount = `~${payload}.${signature}`;
     const entry = manifest.entry.split("/").map(encodeURIComponent).join("/");
     const basePrefix = `${APP_INSTALLED_ASSET_ROUTE_PREFIX}/${encodeURIComponent(row.installation_id)}/${encodeURIComponent(row.active_snapshot_id)}/${mount}`;
+    const activeDataset = yield* getActiveDataset(row.data_id as AppDataId);
 
     return {
-      ...rowToSummary(row),
+      ...rowToSummary(row, activeDataset === null),
       manifest,
       entryUrl: `${basePrefix}/${entry}`,
       fileUrlPrefix: `${basePrefix}/`,
@@ -344,7 +371,12 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
       SELECT * FROM bottega_installed_apps
       ORDER BY pinned DESC, name COLLATE NOCASE ASC, installation_id ASC
     `.pipe(Effect.mapError((cause) => mapError(cause)));
-    return { apps: rows.map(rowToSummary) } satisfies InstalledAppListResult;
+    const apps: InstalledAppSummary[] = [];
+    for (const row of rows) {
+      const activeDataset = yield* getActiveDataset(row.data_id as AppDataId);
+      apps.push(rowToSummary(row, activeDataset === null));
+    }
+    return { apps } satisfies InstalledAppListResult;
   });
 
   const get = Effect.fn("InstalledAppService.get")(function* (input: InstalledAppGetInput) {
@@ -373,6 +405,9 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
       catch: (cause) => mapError(cause, "Could not inspect the official App release."),
     });
     const existing = yield* getRowByPackage(entry.packageId);
+    const existingDataset = existing
+      ? yield* getActiveDataset(existing.data_id as AppDataId)
+      : null;
     // AppDataService.list returns ONLY active datasets (never tombstoned deleted dataIds).
     const activeDatasets = yield* appData.list({ appId: entry.packageId }).pipe(
       Effect.map((result) =>
@@ -425,6 +460,7 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
                 release.observeFingerprint !== null &&
                 existing.observe_fingerprint !== release.observeFingerprint,
               dataId: existing.data_id as AppDataId,
+              ...(existingDataset === null ? { dataUnavailable: true } : {}),
             },
           }
         : {}),
@@ -482,29 +518,50 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
         }
 
         const existing = yield* getRowByPackage(entry.packageId);
+        if (input.expectedInstallationId !== undefined) {
+          if (!existing || existing.installation_id !== input.expectedInstallationId) {
+            return yield* new InstalledAppError({
+              code: "installation_changed",
+              message:
+                "This App was uninstalled or changed before the update could finish. Review and install again if you still want it.",
+            });
+          }
+          if (
+            input.expectedSnapshotId !== undefined &&
+            existing.active_snapshot_id !== input.expectedSnapshotId
+          ) {
+            return yield* new InstalledAppError({
+              code: "installation_changed",
+              message:
+                "This App's active version changed while you were confirming. Review the current release before updating.",
+            });
+          }
+        }
+
+        const existingDataset = existing
+          ? yield* getActiveDataset(existing.data_id as AppDataId)
+          : null;
+        let schemaFloor = 0;
         if (existing) {
           const existingSnapshots = yield* getSnapshotsForInstallation(existing.installation_id);
           const activeSnap = existingSnapshots.find(
             (snap) => snap.snapshot_id === existing.active_snapshot_id,
           );
-          if (activeSnap && verified.schemaVersion < activeSnap.schema_version) {
-            return yield* new InstalledAppError({
-              code: "schema_incompatible",
-              message:
-                "This package version uses an older incompatible database schema and cannot replace your current version.",
-            });
-          }
+          if (activeSnap) schemaFloor = Math.max(schemaFloor, activeSnap.schema_version);
+          if (existingDataset) schemaFloor = Math.max(schemaFloor, existingDataset.schemaVersion);
         }
 
-        const installationId = (existing?.installation_id ??
-          `inst_${NodeCrypto.randomBytes(9).toString("base64url")}`) as InstalledAppId;
-        const snapshotId =
-          `snap_${release.version.replace(/[^a-zA-Z0-9_-]/g, "_")}_${verified.sha256.slice(0, 12)}` as InstalledAppSnapshotId;
-
-        // Resolve or create isolated dataset container. Never adopt a tombstoned (deleted) or mismatched dataId.
-        let dataId: AppDataId;
-        if (existing) {
-          dataId = existing.data_id as AppDataId;
+        // Validate target dataset choice BEFORE mutating disk or creating any new dataset.
+        let resolvedExistingDataId: AppDataId | null = null;
+        let needsNewDataset = false;
+        if (existing && existingDataset !== null && !input.createNewData && !input.dataId) {
+          resolvedExistingDataId = existingDataset.dataId;
+        } else if (existing && existingDataset === null && !input.createNewData && !input.dataId) {
+          return yield* new InstalledAppError({
+            code: "data_unavailable",
+            message:
+              "This App's Space dataset was deleted. Choose an active dataset to reconnect or create a new empty dataset.",
+          });
         } else if (input.dataId && !input.createNewData) {
           const candidate = yield* appData.get({ dataId: input.dataId }).pipe(
             Effect.mapError(
@@ -524,133 +581,184 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
               message: "The selected dataset belongs to a different App package.",
             });
           }
-          dataId = candidate.dataId;
+          schemaFloor = Math.max(schemaFloor, candidate.schemaVersion);
+          resolvedExistingDataId = candidate.dataId;
         } else {
-          const created = yield* appData
-            .create({
-              appId: entry.packageId as AppDataId,
-              name: entry.defaultDatasetName,
-              description: entry.defaultDatasetDescription,
-            })
-            .pipe(
-              Effect.mapError(
-                (error) =>
-                  new InstalledAppError({
-                    code: "install_failed",
-                    message: `Could not create isolated storage for this App: ${error.message}`,
-                  }),
-              ),
-            );
-          dataId = created.dataId;
+          needsNewDataset = true;
         }
 
-        // Atomically stage files in a temp folder and rename into `<rootDir>/<installationId>/<snapshotId>`.
-        const installDir = NodePath.join(rootDir, installationId);
-        const snapshotDir = NodePath.join(installDir, snapshotId);
-        const stagingDir = NodePath.join(
-          installDir,
-          `.staging-${NodeCrypto.randomBytes(6).toString("hex")}`,
-        );
-
-        yield* Effect.tryPromise({
-          try: async () => {
-            await NodeFSP.mkdir(stagingDir, { recursive: true });
-            for (const [relativePath, content] of verified.files) {
-              const target = NodePath.join(stagingDir, ...relativePath.split("/"));
-              await NodeFSP.mkdir(NodePath.dirname(target), { recursive: true });
-              await NodeFSP.writeFile(target, content);
-            }
-            // Replace snapshotDir cleanly if reinstalling the exact same snapshotId.
-            await NodeFSP.rm(snapshotDir, { recursive: true, force: true });
-            await NodeFSP.rename(stagingDir, snapshotDir);
-          },
-          catch: (cause) =>
-            mapError(cause, "Could not activate the verified App snapshot on disk."),
-        }).pipe(
-          Effect.tapError(() =>
-            Effect.promise(() => NodeFSP.rm(stagingDir, { recursive: true, force: true })).pipe(
-              Effect.ignore,
-            ),
-          ),
-        );
-
-        const now = nowIso();
-        const manifestJson = encodeManifestJson(verified.manifest);
-        const browserOrigin = verified.manifest.browser?.origin ?? null;
-        const observeFingerprint =
-          verified.observeFingerprint ??
-          (verified.manifest.browser
-            ? appBrowserObserveFingerprint(verified.manifest.browser)
-            : null);
-
-        yield* sql
-          .withTransaction(
-            Effect.gen(function* () {
-              if (existing) {
-                yield* sql`
-                  UPDATE bottega_installed_apps
-                  SET name = ${verified.manifest.name},
-                      description = ${verified.manifest.description},
-                      icon = ${verified.manifest.icon ?? entry.icon},
-                      publisher = ${entry.publisher},
-                      repo = ${release.repo},
-                      repo_id = ${release.repoId},
-                      active_snapshot_id = ${snapshotId},
-                      active_version = ${release.version},
-                      active_release_tag = ${release.releaseTag},
-                      active_sha256 = ${verified.sha256},
-                      browser_origin = ${browserOrigin},
-                      observe_fingerprint = ${observeFingerprint},
-                      manifest_json = ${manifestJson},
-                      updated_at = ${now}
-                  WHERE installation_id = ${installationId}
-                `;
-              } else {
-                yield* sql`
-                  INSERT INTO bottega_installed_apps (
-                    installation_id, package_id, name, description, icon, publisher, repo, repo_id,
-                    active_snapshot_id, active_version, active_release_tag, active_sha256,
-                    data_id, pinned, browser_origin, observe_fingerprint, manifest_json,
-                    installed_at, updated_at
-                  ) VALUES (
-                    ${installationId}, ${entry.packageId}, ${verified.manifest.name},
-                    ${verified.manifest.description}, ${verified.manifest.icon ?? entry.icon},
-                    ${entry.publisher}, ${release.repo}, ${release.repoId},
-                    ${snapshotId}, ${release.version}, ${release.releaseTag}, ${verified.sha256},
-                    ${dataId}, 0, ${browserOrigin}, ${observeFingerprint}, ${manifestJson},
-                    ${now}, ${now}
-                  )
-                `;
-              }
-              yield* sql`
-                INSERT OR REPLACE INTO bottega_installed_app_snapshots (
-                  installation_id, snapshot_id, version, release_tag, sha256,
-                  schema_version, observe_fingerprint, release_notes, manifest_json, installed_at
-                ) VALUES (
-                  ${installationId}, ${snapshotId}, ${release.version}, ${release.releaseTag},
-                  ${verified.sha256}, ${verified.schemaVersion}, ${observeFingerprint},
-                  ${release.releaseNotes}, ${manifestJson}, ${now}
-                )
-              `;
-            }),
-          )
-          .pipe(
-            Effect.mapError((cause) => mapError(cause, "Could not record installed App state.")),
-          );
-
-        const updatedRow = yield* getRowById(installationId);
-        if (!updatedRow) {
+        if (verified.schemaVersion < schemaFloor) {
           return yield* new InstalledAppError({
-            code: "install_failed",
-            message: "Installed App record disappeared after commit.",
+            code: "schema_incompatible",
+            message:
+              "This package version uses an older incompatible database schema and cannot open this dataset.",
           });
         }
-        emitChange({
-          kind: existing ? "updated" : "installed",
-          installationId,
-          packageId: entry.packageId as InstalledAppPackageId,
+
+        const installationId = (existing?.installation_id ??
+          `inst_${NodeCrypto.randomBytes(9).toString("base64url")}`) as InstalledAppId;
+        const snapshotId =
+          `snap_${release.version.replace(/[^a-zA-Z0-9_-]/g, "_")}_${verified.sha256.slice(0, 12)}` as InstalledAppSnapshotId;
+
+        // 1. Stage verified files FIRST; reuse existing immutable snapshot directories untouched.
+        const installDir = NodePath.join(rootDir, installationId);
+        const snapshotDir = NodePath.join(installDir, snapshotId);
+        const entryFilePath = NodePath.join(snapshotDir, ...verified.manifest.entry.split("/"));
+        const existingSnapshotReady = yield* Effect.tryPromise({
+          try: async () => {
+            const stat = await NodeFSP.lstat(entryFilePath);
+            return stat.isFile() && !stat.isSymbolicLink();
+          },
+          catch: () => mapError(null),
+        }).pipe(Effect.orElseSucceed(() => false));
+
+        let createdSnapshotDir = false;
+        if (!existingSnapshotReady) {
+          const stagingDir = NodePath.join(
+            installDir,
+            `.staging-${NodeCrypto.randomBytes(6).toString("hex")}`,
+          );
+          yield* Effect.tryPromise({
+            try: async () => {
+              await NodeFSP.mkdir(stagingDir, { recursive: true });
+              for (const [relativePath, content] of verified.files) {
+                const target = NodePath.join(stagingDir, ...relativePath.split("/"));
+                await NodeFSP.mkdir(NodePath.dirname(target), { recursive: true });
+                await NodeFSP.writeFile(target, content);
+              }
+              await NodeFSP.rename(stagingDir, snapshotDir);
+            },
+            catch: (cause) =>
+              mapError(cause, "Could not activate the verified App snapshot on disk."),
+          }).pipe(
+            Effect.tapError(() =>
+              Effect.promise(() => NodeFSP.rm(stagingDir, { recursive: true, force: true })).pipe(
+                Effect.ignore,
+              ),
+            ),
+          );
+          createdSnapshotDir = true;
+        }
+
+        let createdDataId: AppDataId | null = null;
+        const cleanupCreatedResources = Effect.gen(function* () {
+          if (createdSnapshotDir) {
+            yield* Effect.promise(() =>
+              NodeFSP.rm(snapshotDir, { recursive: true, force: true }),
+            ).pipe(Effect.ignore);
+          }
+          if (createdDataId) {
+            yield* appData.delete({ dataId: createdDataId }).pipe(Effect.ignore);
+          }
         });
-        return yield* buildDetail(updatedRow, input.embedOrigin);
+
+        return yield* Effect.gen(function* () {
+          let dataId: AppDataId;
+          if (needsNewDataset) {
+            const created = yield* appData
+              .create({
+                appId: entry.packageId as AppDataId,
+                name: entry.defaultDatasetName,
+                description: entry.defaultDatasetDescription,
+              })
+              .pipe(
+                Effect.mapError(
+                  (error) =>
+                    new InstalledAppError({
+                      code: "install_failed",
+                      message: `Could not create isolated storage for this App: ${error.message}`,
+                    }),
+                ),
+              );
+            createdDataId = created.dataId;
+            dataId = created.dataId;
+          } else {
+            dataId = resolvedExistingDataId!;
+          }
+
+          const now = nowIso();
+          const manifestJson = encodeManifestJson(verified.manifest);
+          const browserOrigin = verified.manifest.browser?.origin ?? null;
+          const observeFingerprint =
+            verified.observeFingerprint ??
+            (verified.manifest.browser
+              ? appBrowserObserveFingerprint(verified.manifest.browser)
+              : null);
+
+          yield* sql
+            .withTransaction(
+              Effect.gen(function* () {
+                if (existing) {
+                  yield* sql`
+                    UPDATE bottega_installed_apps
+                    SET name = ${verified.manifest.name},
+                        description = ${verified.manifest.description},
+                        icon = ${verified.manifest.icon ?? entry.icon},
+                        publisher = ${entry.publisher},
+                        repo = ${release.repo},
+                        repo_id = ${release.repoId},
+                        active_snapshot_id = ${snapshotId},
+                        active_version = ${release.version},
+                        active_release_tag = ${release.releaseTag},
+                        active_sha256 = ${verified.sha256},
+                        data_id = ${dataId},
+                        browser_origin = ${browserOrigin},
+                        observe_fingerprint = ${observeFingerprint},
+                        manifest_json = ${manifestJson},
+                        updated_at = ${now}
+                    WHERE installation_id = ${installationId}
+                  `;
+                } else {
+                  yield* sql`
+                    INSERT INTO bottega_installed_apps (
+                      installation_id, package_id, name, description, icon, publisher, repo, repo_id,
+                      active_snapshot_id, active_version, active_release_tag, active_sha256,
+                      data_id, pinned, browser_origin, observe_fingerprint, manifest_json,
+                      installed_at, updated_at
+                    ) VALUES (
+                      ${installationId}, ${entry.packageId}, ${verified.manifest.name},
+                      ${verified.manifest.description}, ${verified.manifest.icon ?? entry.icon},
+                      ${entry.publisher}, ${release.repo}, ${release.repoId},
+                      ${snapshotId}, ${release.version}, ${release.releaseTag}, ${verified.sha256},
+                      ${dataId}, 0, ${browserOrigin}, ${observeFingerprint}, ${manifestJson},
+                      ${now}, ${now}
+                    )
+                  `;
+                }
+                yield* sql`
+                  INSERT OR REPLACE INTO bottega_installed_app_snapshots (
+                    installation_id, snapshot_id, version, release_tag, sha256,
+                    schema_version, observe_fingerprint, release_notes, manifest_json, installed_at
+                  ) VALUES (
+                    ${installationId}, ${snapshotId}, ${release.version}, ${release.releaseTag},
+                    ${verified.sha256}, ${verified.schemaVersion}, ${observeFingerprint},
+                    ${release.releaseNotes}, ${manifestJson}, ${now}
+                  )
+                `;
+              }),
+            )
+            .pipe(
+              Effect.mapError((cause) => mapError(cause, "Could not record installed App state.")),
+            );
+
+          yield* appData
+            .recordSchemaVersion(dataId, verified.schemaVersion)
+            .pipe(Effect.mapError((cause) => mapError(cause, "Could not record schema floor.")));
+
+          const updatedRow = yield* getRowById(installationId);
+          if (!updatedRow) {
+            return yield* new InstalledAppError({
+              code: "install_failed",
+              message: "Installed App record disappeared after commit.",
+            });
+          }
+          emitChange({
+            kind: existing ? "updated" : "installed",
+            installationId,
+            packageId: entry.packageId as InstalledAppPackageId,
+          });
+          return yield* buildDetail(updatedRow, input.embedOrigin);
+        }).pipe(Effect.tapError(() => cleanupCreatedResources));
       }),
     );
   });
@@ -673,14 +781,29 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
   const rollback = Effect.fn("InstalledAppService.rollback")(function* (
     input: InstalledAppRollbackInput,
   ) {
+    const initial = yield* getRowById(input.installationId);
+    if (!initial) {
+      return yield* new InstalledAppError({
+        code: "not_found",
+        message: "This installed App could not be found.",
+      });
+    }
     return yield* lock.withLock(
-      `inst:${input.installationId}`,
+      `pkg:${initial.package_id}`,
       Effect.gen(function* () {
         const existing = yield* getRowById(input.installationId);
         if (!existing) {
           return yield* new InstalledAppError({
             code: "not_found",
             message: "This installed App could not be found.",
+          });
+        }
+        const activeDataset = yield* getActiveDataset(existing.data_id as AppDataId);
+        if (!activeDataset) {
+          return yield* new InstalledAppError({
+            code: "data_unavailable",
+            message:
+              "This App's Space dataset was deleted. Reconnect or create a replacement dataset before switching versions.",
           });
         }
         const snapshots = yield* getSnapshotsForInstallation(input.installationId);
@@ -692,7 +815,11 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
             message: "The requested historical snapshot could not be found.",
           });
         }
-        if (active && target.schema_version < active.schema_version) {
+        const requiredSchemaFloor = Math.max(
+          active?.schema_version ?? 0,
+          activeDataset.schemaVersion,
+        );
+        if (target.schema_version < requiredSchemaFloor) {
           return yield* new InstalledAppError({
             code: "schema_incompatible",
             message:
@@ -752,36 +879,55 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
   });
 
   const pin = Effect.fn("InstalledAppService.pin")(function* (input: InstalledAppPinInput) {
-    const existing = yield* getRowById(input.installationId);
-    if (!existing) {
+    const initial = yield* getRowById(input.installationId);
+    if (!initial) {
       return yield* new InstalledAppError({
         code: "not_found",
         message: "This installed App could not be found.",
       });
     }
-    const pinnedInt = input.pinned ? 1 : 0;
-    const now = nowIso();
-    yield* sql`
-      UPDATE bottega_installed_apps
-      SET pinned = ${pinnedInt}, updated_at = ${now}
-      WHERE installation_id = ${input.installationId}
-    `.pipe(Effect.mapError((cause) => mapError(cause)));
-    emitChange({
-      kind: "pinned",
-      installationId: input.installationId,
-      packageId: existing.package_id as InstalledAppPackageId,
-    });
-    return {
-      installationId: input.installationId,
-      pinned: input.pinned,
-    } satisfies InstalledAppPinResult;
+    return yield* lock.withLock(
+      `pkg:${initial.package_id}`,
+      Effect.gen(function* () {
+        const existing = yield* getRowById(input.installationId);
+        if (!existing) {
+          return yield* new InstalledAppError({
+            code: "not_found",
+            message: "This installed App could not be found.",
+          });
+        }
+        const pinnedInt = input.pinned ? 1 : 0;
+        const now = nowIso();
+        yield* sql`
+          UPDATE bottega_installed_apps
+          SET pinned = ${pinnedInt}, updated_at = ${now}
+          WHERE installation_id = ${input.installationId}
+        `.pipe(Effect.mapError((cause) => mapError(cause)));
+        emitChange({
+          kind: "pinned",
+          installationId: input.installationId,
+          packageId: existing.package_id as InstalledAppPackageId,
+        });
+        return {
+          installationId: input.installationId,
+          pinned: input.pinned,
+        } satisfies InstalledAppPinResult;
+      }),
+    );
   });
 
   const uninstall = Effect.fn("InstalledAppService.uninstall")(function* (
     input: InstalledAppUninstallInput,
   ) {
+    const initial = yield* getRowById(input.installationId);
+    if (!initial) {
+      return yield* new InstalledAppError({
+        code: "not_found",
+        message: "This installed App could not be found.",
+      });
+    }
     return yield* lock.withLock(
-      `inst:${input.installationId}`,
+      `pkg:${initial.package_id}`,
       Effect.gen(function* () {
         const existing = yield* getRowById(input.installationId);
         if (!existing) {
@@ -825,9 +971,11 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
   ) {
     const grant = yield* readSignedGrant(mount);
     if (!grant) return undefined;
-    // Immediately invalidate grants when the App has been uninstalled.
+    // Immediately invalidate grants when the App has been uninstalled or its bound Space dataset was deleted.
     const activeRow = yield* getRowById(grant.installationId);
     if (!activeRow) return undefined;
+    const activeDataset = yield* getActiveDataset(activeRow.data_id as AppDataId);
+    if (!activeDataset) return undefined;
     const now = yield* Clock.currentTimeMillis;
     if (grant.expiresAt > now) return { ...grant, assetsOnly: false };
     if (includeRenewedAssets) {

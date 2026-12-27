@@ -395,6 +395,15 @@ export function createAppBrowserPreloadController(deps: {
       stop();
       return;
     }
+    if (
+      active !== null &&
+      active.generation === config.generation &&
+      active.origin === config.origin &&
+      JSON.stringify(active.observe) === JSON.stringify(config.observe)
+    ) {
+      scanNow();
+      return;
+    }
     stop();
     seq = 0;
     const allowedPaths = new Set<string>();

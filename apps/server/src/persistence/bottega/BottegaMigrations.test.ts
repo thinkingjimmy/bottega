@@ -118,6 +118,13 @@ describe("Bottega migrations", () => {
       assert.isTrue(yield* tableExists("bottega_space_folder_items"));
       assert.isTrue(yield* tableExists("bottega_app_data"));
       assert.isTrue(yield* tableExists("bottega_app_data_grants"));
+      const appDataColumns = yield* sql<{ readonly name: string }>`
+        PRAGMA table_info(bottega_app_data)
+      `;
+      assert.include(
+        appDataColumns.map((col) => col.name),
+        "schema_version",
+      );
       assert.isTrue(yield* tableExists("bottega_installed_apps"));
       assert.isTrue(yield* tableExists("bottega_installed_app_snapshots"));
       assert.isFalse(yield* tableExists("bottega_space_settings"));

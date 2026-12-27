@@ -454,7 +454,13 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
       return { action: "deny" };
     });
 
-    const onStartNav = () => {
+    const onStartNav = (
+      _event?: unknown,
+      _url?: unknown,
+      _isInPlace?: unknown,
+      isMainFrame?: unknown,
+    ) => {
+      if (isMainFrame === false) return;
       if (role === "primary" && session.observeGateOpen) {
         closeGateAndReset(session, "navigation", true);
       }
@@ -467,6 +473,23 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
         reconcileObservation(session, "navigation");
       } else {
         pushPreloadConfig(guest, { active: false, generation: 0 });
+      }
+      emitNavState(session, role, guest);
+    };
+    const onDidNavigateInPage = (_event?: unknown, _url?: unknown, isMainFrame?: unknown) => {
+      if (isMainFrame === false) return;
+      onDidNavigate();
+    };
+    const onDidFailLoad = (
+      _event?: unknown,
+      _errorCode?: unknown,
+      _errorDesc?: unknown,
+      _validatedUrl?: unknown,
+      isMainFrame?: unknown,
+    ) => {
+      if (isMainFrame === false) return;
+      if (role === "primary") {
+        reconcileObservation(session);
       }
       emitNavState(session, role, guest);
     };
@@ -492,7 +515,8 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
 
     guest.on("did-start-navigation", onStartNav);
     guest.on("did-navigate", onDidNavigate);
-    guest.on("did-navigate-in-page", onDidNavigate);
+    guest.on("did-navigate-in-page", onDidNavigateInPage);
+    guest.on("did-fail-load", onDidFailLoad);
     guest.on("did-start-loading", onLoadingChange);
     guest.on("did-stop-loading", onLoadingChange);
     guest.on("dom-ready", onDomReady);
@@ -506,7 +530,8 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
         if (guest.isDestroyed()) return;
         guest.removeListener?.("did-start-navigation", onStartNav);
         guest.removeListener?.("did-navigate", onDidNavigate);
-        guest.removeListener?.("did-navigate-in-page", onDidNavigate);
+        guest.removeListener?.("did-navigate-in-page", onDidNavigateInPage);
+        guest.removeListener?.("did-fail-load", onDidFailLoad);
         guest.removeListener?.("did-start-loading", onLoadingChange);
         guest.removeListener?.("did-stop-loading", onLoadingChange);
         guest.removeListener?.("dom-ready", onDomReady);

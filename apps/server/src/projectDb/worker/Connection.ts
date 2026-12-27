@@ -1271,17 +1271,18 @@ export function makeConnection({
     if (!Array.isArray(input.steps) || input.steps.length === 0 || input.steps.length > 64) {
       throw fail("invalid_request", "Provide between 1 and 64 steps for db.transaction.");
     }
+    const txReadOnly = input.readOnly === true;
     const compiled = input.steps.map((step) => ({
       sql: policy.singleStatement(step.sql),
       params: policy.bindings(step.params),
-      readOnly: step.readOnly === true,
+      readOnly: txReadOnly || step.readOnly === true,
       onZeroChanges: step.onZeroChanges ?? "continue",
     }));
 
     let rollbackOutcome: TransactionResult | undefined;
     try {
-      const outcome = await policy.inTransaction(db, true, () => {
-        const txSchemaVersion = onLockAcquired();
+      const outcome = await policy.inTransaction(db, !txReadOnly, () => {
+        const txSchemaVersion = txReadOnly ? -1 : onLockAcquired();
         const beforeVersion = retention.readDataVersion(db);
         const results: Array<{
           rows: Array<Record<string, typeof SqlValue.Type>>;
@@ -1363,7 +1364,7 @@ export function makeConnection({
           },
         };
       });
-      onCommitted(outcome.txSchemaVersion);
+      if (!txReadOnly) onCommitted(outcome.txSchemaVersion);
       return outcome.result;
     } catch (cause) {
       if (cause === txRollback && rollbackOutcome !== undefined) {
@@ -1509,6 +1510,7 @@ export function makeConnection({
     input: UpdateRowInput,
     onLockAcquired: () => number,
     onCommitted: (schemaVersion: number) => void,
+    maxBytes: number | null = null,
   ): Promise<UpdateRowResult> {
     if (input.columns.length === 0) {
       throw fail("invalid_request", "Specify at least one column to update.");
@@ -1755,6 +1757,7 @@ export function makeConnection({
           tableId: target.tableId,
           recordRevision: postRevision,
         };
+        checkQuotaInTx(db, maxBytes, false);
         retention.bumpDataVersion(db, new Date().toISOString());
         return {
           result: {
@@ -1788,6 +1791,7 @@ export function makeConnection({
     input: UpdateAttachmentsInput,
     onLockAcquired: () => number,
     onCommitted: (schemaVersion: number) => void,
+    maxBytes: number | null = null,
   ): Promise<UpdateAttachmentsResult> {
     const operationId = input.operationId.trim();
     if (!operationId) {
@@ -2049,6 +2053,7 @@ export function makeConnection({
             value: entry.value,
           })),
         };
+        checkQuotaInTx(db, maxBytes, false);
         retention.bumpDataVersion(db, appliedAt);
         return {
           result: {
@@ -2945,6 +2950,12 @@ export function makeConnection({
           ensureRevisionTriggersSyncedInTx();
         },
         resetRevisionTriggerSync,
+        beforeMigrationCommit: () => {
+          if (check === undefined) {
+            checkQuotaInTx(writer, quotaBytes, false);
+            retention.bumpDataVersion(writer, new Date().toISOString());
+          }
+        },
         query: (input: QueryInput) =>
           run(() => {
             // Obtain the version first so a racing external commit can only invalidate the read.
@@ -3027,12 +3038,6 @@ export function makeConnection({
             if (result.tables.length > 0) recordWrites(result.tables);
             return result;
           }),
-        bumpDataVersion: () =>
-          run(() =>
-            policy.inTransaction(writer, false, () =>
-              retention.bumpDataVersion(writer, new Date().toISOString()),
-            ),
-          ),
         updateRow: (input: UpdateRowInput) =>
           run(async () => {
             const result = await updateRow(
@@ -3040,6 +3045,7 @@ export function makeConnection({
               input,
               ensureRevisionTriggersSyncedInTx,
               markRevisionTriggersSynced,
+              quotaBytes,
             );
             if (result.status === "updated" && result.tables.length > 0) {
               recordWrites(result.tables);
@@ -3053,6 +3059,7 @@ export function makeConnection({
               input,
               ensureRevisionTriggersSyncedInTx,
               markRevisionTriggersSynced,
+              quotaBytes,
             );
             if (result.status === "updated" && result.tables.length > 0) {
               recordWrites(result.tables);

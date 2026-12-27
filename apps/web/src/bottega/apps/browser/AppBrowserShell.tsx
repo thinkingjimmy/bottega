@@ -39,6 +39,7 @@ import { Button } from "../../../components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../../../components/ui/menu";
 import { observeResize } from "../../../lib/observeResize";
 import { cn } from "../../../lib/utils";
+import { useEnvironmentConnected } from "../../../state/environments";
 import type { AppBrowserBridgeController, AppBrowserBridgePushHandle } from "../appBridge";
 import { AppBrowserConsent } from "./AppBrowserConsent";
 import {
@@ -77,10 +78,12 @@ export function AppBrowserShell({
   app,
   manifest,
   environmentId,
-  hostOnline = true,
+  hostOnline,
   renderAppFrame,
 }: AppBrowserShellProps) {
   const gt = useGT();
+  const environmentConnected = useEnvironmentConnected(environmentId);
+  const effectiveHostOnline = hostOnline ?? environmentConnected;
   const browserDefaults = useBrowserDefaults();
   const activeProfile = browserDefaults.profiles.find(
     (profile) => profile.id === browserDefaults.profileId,
@@ -184,8 +187,9 @@ export function AppBrowserShell({
     incognito,
     paused,
     panelOpen,
-    hostOnline,
+    hostOnline: effectiveHostOnline,
     inObserveScope,
+    subscribed,
     windowFocused,
   });
 
@@ -264,11 +268,19 @@ export function AppBrowserShell({
         granted: capabilities.observe === "granted",
         paused,
         panelOpen,
-        hostOnline,
+        hostOnline: effectiveHostOnline,
         subscribed,
       })
       .catch(() => {});
-  }, [capabilities.observe, hostOnline, panelOpen, paused, sessionId, sessionReady, subscribed]);
+  }, [
+    capabilities.observe,
+    effectiveHostOnline,
+    panelOpen,
+    paused,
+    sessionId,
+    sessionReady,
+    subscribed,
+  ]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Push updated browser capabilities and state to the App iframe via its private MessagePort.
   useEffect(() => {
@@ -509,8 +521,8 @@ export function AppBrowserShell({
     if (!manifest.observe) return gt`Browse only`;
     if (incognito) return gt`Incognito · Not recording`;
     if (capabilities.observe !== "granted") return gt`Not recording`;
-    if (!hostOnline) return gt`Paused (host offline)`;
-    if (paused || panelOpen || !windowFocused) return gt`Paused`;
+    if (!effectiveHostOnline) return gt`Paused (host offline)`;
+    if (paused || panelOpen || !windowFocused || !subscribed) return gt`Paused`;
     if (!inObserveScope) return gt`Not recorded on this page`;
     return gt`Recording`;
   })();

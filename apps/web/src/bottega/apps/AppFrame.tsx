@@ -28,6 +28,7 @@ import {
   type RefObject,
 } from "react";
 import { Button } from "../../components/ui/button";
+import { isElectron } from "../../env";
 import { useTheme } from "../../hooks/useTheme";
 import { useEnvironmentHttpBaseUrl } from "../../state/environments";
 import { bridgeRpc } from "./appRpc";
@@ -188,19 +189,26 @@ function AppDocument({
   const needsDesktopNetworkGuard = Boolean(
     isStrictSandboxAppManifest(app.manifest, {
       installed: app.entryUrl.includes(`${APP_INSTALLED_ASSET_ROUTE_PREFIX}/`),
-    }) && window.desktopBridge?.appBrowser?.registerRestrictedFrame,
+    }) &&
+    (isElectron || typeof window.desktopBridge !== "undefined"),
   );
-  const [networkGuardReadySrc, setNetworkGuardReadySrc] = useState<string | undefined>(() =>
-    needsDesktopNetworkGuard ? undefined : src,
+  const missingDesktopNetworkGuard =
+    needsDesktopNetworkGuard && !window.desktopBridge?.appBrowser?.registerRestrictedFrame;
+  const guardKey = src ? `${session}:${revision}:${src}` : undefined;
+  const [networkGuardReadyKey, setNetworkGuardReadyKey] = useState<string | undefined>(() =>
+    needsDesktopNetworkGuard ? undefined : guardKey,
   );
-  const [status, setStatus] = useState<AppFrameStatus>(src ? "loading" : "failed");
+  const [status, setStatus] = useState<AppFrameStatus>(
+    src && !missingDesktopNetworkGuard ? "loading" : "failed",
+  );
+  const effectiveStatus: AppFrameStatus = missingDesktopNetworkGuard ? "failed" : status;
   const notifyStatus = useEffectEvent((next: AppFrameStatus) => {
     onStatusChange?.(next);
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Report iframe load/bridge failure state to host chrome.
   useEffect(() => {
-    notifyStatus(status);
-  }, [status]);
+    notifyStatus(effectiveStatus);
+  }, [effectiveStatus]);
   const [task, setTask] = useState<import("@t3tools/contracts/baseSchemas").ThreadId>();
   const access = useRef(initialAccess);
   const refreshAt = useRef(app.accessExpiresAt - grantRefreshLeadTime);
@@ -353,14 +361,19 @@ function AppDocument({
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Register strict-sandbox App prefixes in Electron's centralized webRequest guard before loading the iframe document.
   useLayoutEffect(() => {
-    if (!needsDesktopNetworkGuard || !src) return;
+    if (!needsDesktopNetworkGuard || !src || !guardKey) return;
     const appBrowser = window.desktopBridge?.appBrowser;
-    if (!appBrowser) return;
+    if (!appBrowser?.registerRestrictedFrame) return;
     const registrationId = `app-frame:${session}:${revision}`;
     let cancelled = false;
     void appBrowser.registerRestrictedFrame({ registrationId, frameUrl: src }).then(
-      () => {
-        if (!cancelled) setNetworkGuardReadySrc(src);
+      (registered) => {
+        if (cancelled) return;
+        if (registered === true) {
+          setNetworkGuardReadyKey(guardKey);
+        } else {
+          setStatus("failed");
+        }
       },
       () => {
         if (!cancelled) setStatus("failed");
@@ -370,10 +383,10 @@ function AppDocument({
       cancelled = true;
       void appBrowser.unregisterRestrictedFrame(registrationId).catch(() => {});
     };
-  }, [needsDesktopNetworkGuard, revision, session, src]);
+  }, [guardKey, needsDesktopNetworkGuard, revision, session, src]);
 
   const effectiveFrameSrc = needsDesktopNetworkGuard
-    ? networkGuardReadySrc === src
+    ? networkGuardReadyKey === guardKey
       ? src
       : undefined
     : src;
@@ -386,7 +399,7 @@ function AppDocument({
   useLayoutEffect(() => {
     const frame = frameRef.current;
     if (!frame || !document.src) return;
-    if (needsDesktopNetworkGuard && networkGuardReadySrc !== document.src) return;
+    if (needsDesktopNetworkGuard && networkGuardReadyKey !== guardKey) return;
     const downloads = new AbortController();
     let deadline = window.setTimeout(() => setStatus("failed"), readyTimeout);
     let firstLoad = true;
@@ -424,7 +437,7 @@ function AppDocument({
       bridge.current = undefined;
       publishBrowserBridgeHandle(null);
     };
-  }, [document, needsDesktopNetworkGuard, networkGuardReadySrc]);
+  }, [document, guardKey, needsDesktopNetworkGuard, networkGuardReadyKey]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Renew the resource grant while the same App document stays mounted.
   useEffect(() => {
@@ -543,16 +556,16 @@ function AppDocument({
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row">
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-        {status !== "ready" ? (
+        {effectiveStatus !== "ready" ? (
           <div className="absolute inset-0 z-10 grid place-content-center gap-3 bg-background p-6 text-center text-sm">
-            {status === "loading" ? (
+            {effectiveStatus === "loading" ? (
               <p role="status" className="text-muted-foreground">
                 <T>Loading app…</T>
               </p>
             ) : (
               <>
                 <p role="alert">
-                  {status === "navigated" ? (
+                  {effectiveStatus === "navigated" ? (
                     <T>The app tried to open a different page.</T>
                   ) : (
                     <T>Could not open this app.</T>
@@ -567,7 +580,7 @@ function AppDocument({
             )}
           </div>
         ) : null}
-        {status === "navigated" ? null : (
+        {effectiveStatus === "navigated" ? null : (
           <iframe
             key={revision}
             ref={frameRef}

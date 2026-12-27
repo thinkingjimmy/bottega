@@ -1667,6 +1667,7 @@
   "0f01679cbd70c2eb": "Délai dépassé pour la liste des appareils clients du relais.",
   "0f07629ec19e8b16": "Aucun projet n’est disponible sur cette machine.",
   "0f07e21a024523ec": "Réinitialiser la vérification des mises à jour des fournisseurs à la valeur par défaut",
+  "0f19fd6ad57fce13": "Impossible de révoquer l'accès du projet.",
   "0f1a9d9ead44bb4a": "Compte vérifié",
   "0f1b6a056664b5d9": "Impossible d’ouvrir le chemin",
   "0f1b9c191a09242e": "Enregistrez dix secondes et écoutez le résultat. Le son reste sur cet appareil.",
@@ -1763,6 +1764,7 @@
   "105a0ece774605fb": ["Déplacement vers ", ["target"]],
   "105b517d6f26eedd": ["Utiliser ", ["label"], " en mode clair"],
   "105c3b2b04dec440": ["Impossible de retirer ", ["names"]],
+  "105d050defd72d99": "Accès projets",
   "105f99a4e5b6c362": "Fichiers",
   "106257ae43a893f4": "Démarrer",
   "1062bcf8b74b12e1": "Attendez que les paramètres Bottega Connect actuels puissent être lus.",
@@ -3051,6 +3053,7 @@
   "1ca9279177fc7377": "Côte à côte",
   "1caa299e2ce93d4c": "Les agents ici pourront alors lancer, envoyer des messages et suivre des fils là-bas. Désactivez-le à tout moment dans Réglages → Connexion.",
   "1cb10014a915111e": "Pic CPU",
+  "1cb1679623c5c37f": "Impossible de charger les autorisations de projet.",
   "1cb64331fcb2f890": [
     "Non disponible sur ce serveur : ",
     {
@@ -4535,6 +4538,7 @@
   "2b382086196fdd96": "Distribution par défaut",
   "2b3e2ac45686413a": "Zone de saisie : changer d’hôte",
   "2b42c1091a72572f": "La pièce jointe du brouillon risque de ne pas être conservée",
+  "2b4e52b50c217264": "Accès en lecture seule des projets",
   "2b54c039e43778f1": "Idée",
   "2b55951478b71805": "Retour aux pull requests",
   "2b5c4e27ca21aaec": [
@@ -5040,6 +5044,7 @@
   "2fdc83ad8b55eb11": "Adaptatif",
   "2fe165f267edbf80": "Le serveur de cet environnement ne permet pas encore de reporter les fils. Mettez à jour le serveur pour utiliser Reporter.",
   "2fe2e8bfed08e676": "Page indisponible",
+  "2fe393446b440a59": "Chargement des projets autorisés…",
   "2fe52a7e71cfd348": "Fermer avec un commentaire",
   "2fe72cbd7ed565b9": "Envoyer les mises à jour des agents sur votre téléphone",
   "2feeef6a21e8c086": ["Glisser pour réorganiser ", ["title"]],
@@ -7414,6 +7419,7 @@
   "43bd9b604c2a55ce": "Déplacé :",
   "43bf8f748f083289": "Activer la zone de travail suivante",
   "43c1f0f9ff920a00": "ID client",
+  "43c4fab97319aac9": "Projets autorisés",
   "43c5fbd02c6f330a": "Afficher moins",
   "43c8ac9ef07a631f": [
     "Choisissez les projets à importer depuis votre historique ",
@@ -8150,6 +8156,7 @@
     "."
   ],
   "4a136718f03dfa56": "Fermer",
+  "4a13faf9059c88a7": "Révoquer l'accès",
   "4a19ec50bf9f23c7": [
     "Enregistrée uniquement dans le fichier d'authentification local du fournisseur sur ",
     ["host"],
@@ -10157,6 +10164,7 @@
   "5c6a6009aedbf1d0": "Tout sélectionner",
   "5c78d121fdf9e908": "Appairez à nouveau ce client avec l’autorisation d’exécuter des commandes dans le terminal.",
   "5c79467a48def53e": "ne peut pas continuer tant que sa version du workflow n’est pas de nouveau enregistrée",
+  "5c7aa1b11352491e": "Ensemble de données supprimé",
   "5c802d0f6003a635": "Impossible d’ouvrir la page :",
   "5c88b85f93e81e9e": ["Impossible de se connecter à ", ["device"]],
   "5c8950f0d328c8dd": "Solution de repli",
@@ -10396,6 +10404,7 @@
   "5f81bd52fafe64f3": "Le stockage du navigateur n’est pas disponible, la modification n’a donc pas été conservée.",
   "5f85547820d636ab": "Connectez-vous avec sa CLI dans un terminal, puis vérifiez à nouveau.",
   "5f872c4ca52cab6c": "Possède un design system de dossier",
+  "5f8f507debfac223": "Cet ensemble de données n'a encore aucune table visible à partager.",
   "5f9284ed52ff7256": [
     "Il s’agit peut-être d’un ticket plutôt que d’une ",
     [
@@ -10418,6 +10427,14 @@
   "5fb57d41f6b19fc6": "Impossible de supprimer l’action",
   "5fbcb53641bf6fa4": "Mettez à jour les machines sélectionnées pour configurer le nettoyage des worktrees du projet.",
   "5fc39e81d8249875": "Environnements",
+  "5fc3ca66ba1f0b44": [
+    "Choisissez les projets autorisés à interroger les tables visibles de ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " via les outils d'agent en lecture seule. Les tables masquées ne sont jamais partagées."
+  ],
   "5fc756f8de16e0cc": [
     ["provider"],
     " est désactivé pour cet environnement. Activez-le ici pour l’installer ou vous connecter."
@@ -14148,6 +14165,7 @@
   "7eaa841d81fefcf1": "Arrêter l’enregistrement du navigateur d’aperçu",
   "7eb3083321307c22": ["Saisie déconnectée (", ["detail"], "), reconnexion…"],
   "7ebb23e6bf9b19e8": "Code d’appairage",
+  "7ebc0dae25ba66dc": "Enregistrer l'accès",
   "7ebc8d89f94bf8cd": "Fermer l’aperçu du fichier",
   "7ec0981306bb10d9": "pas d’autorisation",
   "7ec2677543723ded": "Expire bientôt",
@@ -15751,6 +15769,7 @@
   "8e4c1631604e90ae": [["minutes"], " min ", ["seconds"], " s"],
   "8e52844c1ee827e5": ["La connexion à ", ["host"], " a échoué de manière inattendue."],
   "8e581086faee8a75": "Lit le texte et les identifiants en ligne sans lire les blocs de code.",
+  "8e601291488d0e36": "Aucun projet n'a actuellement accès à cet ensemble de données.",
   "8e68e7854bab1b9f": "Fermer l’aperçu détaché",
   "8e69f303e7e62311": "Appuyez sur votre raccourci. Esc pour annuler.",
   "8e6c8c07eba842cb": ["Impossible d’installer ", ["name"]],
@@ -15971,6 +15990,7 @@
   "90d7f42565532a9d": "L’API Presse-papiers n’est pas disponible pour copier la commande de mise à jour.",
   "90e03ca401b2b7cc": "t3.json n’est pas valide",
   "90e4f528f3f30fc2": "Travail en cours...",
+  "90e84e948e6e944e": "Aucun projet n'est disponible sur cet ordinateur.",
   "90ed733a01d81862": ["Aucun fil actif dans ", ["project"]],
   "90f46dbf8782cfde": "Se connecter",
   "90f531e74be9f1ea": ["Que devons-nous construire dans ", ["project"], " ?"],
@@ -16840,6 +16860,7 @@
   "99764ff16fb386f2": ["Cet appareil n’a pas la permission d’accéder à ", ["host"]],
   "99787fcc8906b220": "Emoji",
   "99799e968e7056d2": "Le chemin du checkout est requis",
+  "997ca68adacfb41f": "Reconnecter l'ensemble de données",
   "997dc025bc1296b3": [["duplicates"], " déjà enregistrées · ", ["available"], " à ajouter"],
   "99858026f977832b": "Validation du lien d’appairage et préparation de votre session.",
   "99890da181660409": "Le serveur a redémarré avant la fin du tour.",
@@ -16899,6 +16920,7 @@
   ],
   "9a2ed3f22a859002": "Supprimer le dossier…",
   "9a2efe20414f4b20": "Sortie du terminal, indépendamment des blocs de code et des diffs.",
+  "9a311db0f9288293": ["Ensemble de données reconnecté pour ", ["_gt_1"]],
   "9a31dcf7a4717ebd": ["Impossible d’ajouter « ", ["name"], " »"],
   "9a39c49efb0558f8": [
     "Impossible de vérifier quelles machines sont déjà associées ; aucune ne peut donc être choisie : ",
@@ -17028,6 +17050,7 @@
   "9c015d3d034316cb": "Utilisez les flèches pour ajuster la valeur active. Maintenez Shift pour des pas plus grands. Utilisez Home et End pour le minimum et le maximum. Appuyez sur Tab pour passer de la saturation à la luminosité.",
   "9c02cb24883723b8": "Nouveau",
   "9c0640662d7ea39f": [["plan"], ", jusqu’au ", ["date"]],
+  "9c07b8ab9aceaa47": "L'ensemble de données précédent de cette app a été supprimé. Choisissez un ensemble de données existant à reconnecter ou créez-en un vide avant de continuer.",
   "9c0c2b3c20e3c78b": [
     [
       "count",
@@ -17498,6 +17521,7 @@
   "a01dd5f8cb988636": ["Enregistré sur : ", ["environments"]],
   "a01ecc122d40324f": "Show a subtle rounded border around the flat simulator screen without 3D tilt.",
   "a026920f05635777": "Réessayez depuis l'ordinateur d'origine.",
+  "a0285c76d2ea0f60": ["Accès révoqué pour ", ["_gt_1"]],
   "a03251d945b936ec": "Activer le retour à la ligne",
   "a033a865a7861bfe": ["Authentifié en tant que ", ["account"], " · ", ["detail"]],
   "a034c6eed75c3256": "Aucun éditeur installé trouvé",
@@ -18519,7 +18543,16 @@
   "a935f78878ffe6f5": ["Impossible de vérifier Bottega Connect sur ", ["environment"]],
   "a93783b27274585c": "Simulateur iOS",
   "a939bb5278f574b8": "changez l’app Mac sur ce Mac",
+  "a9404cd180d2e006": "Choisir un ensemble de données de remplacement",
   "a9406cb603a18154": "Images jointes",
+  "a941edecc5cc2af1": [
+    "L'ensemble de données Space de cette app a été supprimé. Reconnectez un autre ensemble de données ou créez-en un vide pour continuer à utiliser ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
   "a9432f05227b9193": "Développer le diff",
   "a94333217d0fcbd4": "Saisissez l’ID client que vous avez enregistré.",
   "a94654682a3c939c": "Les aperçus des entrées sont limités à 10 Mo.",
@@ -21519,6 +21552,7 @@
   "c41c01593c963152": "Bottega continuera automatiquement une fois l'autorisation terminée.",
   "c41d78e668dd462a": "Le secret de signature est requis",
   "c4280e2f9ff0e319": "Changer de branche",
+  "c42842c25e5c97e1": "Tables visibles autorisées",
   "c431bd0090bc628c": "Délai dépassé pour la recherche de l’association Bottega account du relais.",
   "c4349d7feb8bdf24": [["ref"], " mis à jour depuis ", ["upstream"]],
   "c434c1207160aeb8": "Afficher dans le Finder",
@@ -24180,6 +24214,7 @@
   ],
   "db691d96b0fed8c3": "Ce projet dépasse la taille maximale de transfert.",
   "db6a463e0ab588d4": ["Extraction de ", ["name"], "."],
+  "db7094dc6f455653": "Impossible d'accorder l'accès au projet.",
   "db71c0643c33a4eb": "L'exécution sélectionnée",
   "db74f059aba8a91f": "Ajouter une source de quotas HTTP",
   "db7510b9fd01d062": "Remplacements",
@@ -24957,6 +24992,7 @@
   "e2e8254c030c566c": "Masqué pour l’agent",
   "e2e8d16bb34d30c9": "Très élevé",
   "e2efa801a5814a3b": "Diviser le terminal verticalement",
+  "e2f2769575830b0b": ["Accès en lecture seule mis à jour pour ", ["_gt_1"]],
   "e2f5a9cd643cda50": [["computer"], " est prêt"],
   "e2f91d4dfb703df5": "L’hôte a refusé. Vérifiez que vous avez l’accès en écriture à ce dépôt.",
   "e2fe96d6d0d0df20": "Démarrage impossible",
@@ -25358,6 +25394,14 @@
         "stopped": "Configuration d'un serveur MCP arrêtée"
       }
     ]
+  ],
+  "e6dc8264fc5704e9": [
+    "Votre ensemble de données existant (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ") sera conservé lors de cette mise à jour."
   ],
   "e6df81b10404ce9e": "L’envoi est indisponible pour le moment. Terminez l’action en cours, puis envoyez.",
   "e6ea2138525b8595": "Impossible de masquer le problème.",
@@ -26061,6 +26105,7 @@
   "ecc5d31ec026532a": ["Confirmer : ", ["method"]],
   "ecc6d3027eee509d": "Normale",
   "eccdc8dd7a6b0ddd": ["Mixte · activé sur ", ["environment"]],
+  "ecd3846d0f8cc20c": "Accorder ou mettre à jour l'accès d'un projet",
   "ecd92b80e6575bb6": [
     "Les commits locaux non poussés ne seront pas inclus. La fusion utilise le commit poussé ",
     {

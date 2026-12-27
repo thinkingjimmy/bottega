@@ -25,6 +25,7 @@ import { expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { environmentCatalog } from "~/connection/catalog";
 import { render } from "../../../test/render";
+import { resolveEmbedOrigin } from "./appNavigation";
 import {
   InstalledAppInstallPage,
   type InstalledAppInstallBackend,
@@ -181,7 +182,9 @@ it("displays verified release metadata and only installs when the user clicks In
   expect(opened).toEqual([INST_ID]);
 });
 
-it("shows re-consent notice and Update button when an update changes observation scope", async () => {
+it("updates while preserving existing dataset, binds expected snapshot, requires renewed consent, and handles deleted dataset replacement (F13, F15, F23)", async () => {
+  const updateCalls: Array<Parameters<InstalledAppInstallBackend["install"]>[0]> = [];
+  const opened: string[] = [];
   const updatePreview: InstalledAppPreviewResult = {
     ...SAMPLE_PREVIEW,
     version: "1.1.0" as InstalledAppVersion,
@@ -202,8 +205,13 @@ it("shows re-consent notice and Update button when an update changes observation
 
   const backend: InstalledAppInstallBackend = {
     previewInstall: async () => updatePreview,
-    install: async () => ({ ...SAMPLE_DETAIL, version: "1.1.0" as InstalledAppVersion }),
-    onOpenInstalled: () => {},
+    install: async (input) => {
+      updateCalls.push(input);
+      return { ...SAMPLE_DETAIL, version: "1.1.0" as InstalledAppVersion };
+    },
+    onOpenInstalled: (installationId) => {
+      opened.push(installationId);
+    },
     onCancel: () => {},
   };
 
@@ -219,10 +227,81 @@ it("shows re-consent notice and Update button when an update changes observation
     { router: "/apps/install/x-reader" },
   );
 
+  await expect.element(screen.getByText(/will be kept across this update/i)).toBeVisible();
   await expect
     .element(screen.getByText(/changes the App's declared browser observation scope/i))
     .toBeVisible();
-  await expect.element(screen.getByRole("button", { name: "Update" })).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Update" }));
+  await expect.poll(() => opened.length).toBe(1);
+  expect(updateCalls).toEqual([
+    {
+      environmentId: ENV_ID,
+      packageId: "x-reader",
+      version: "1.1.0",
+      expectedSha256: SHA_V2,
+      expectedInstallationId: INST_ID,
+      expectedSnapshotId: SNAP_ID,
+    },
+  ]);
+
+  // F13: When the existing installation's dataset was deleted, confirmation offers explicit dataset replacement.
+  const repairCalls: Array<Parameters<InstalledAppInstallBackend["install"]>[0]> = [];
+  const repairBackend: InstalledAppInstallBackend = {
+    previewInstall: async () => ({
+      ...SAMPLE_PREVIEW,
+      alreadyInstalled: {
+        installationId: INST_ID,
+        version: "1.0.0" as InstalledAppVersion,
+        snapshotId: SNAP_ID,
+        isSameVersion: true,
+        isDowngrade: false,
+        observeScopeChanged: false,
+        dataId: DATA_ID,
+        dataUnavailable: true,
+      },
+      existingDataCandidates: [],
+    }),
+    install: async (input) => {
+      repairCalls.push(input);
+      return SAMPLE_DETAIL;
+    },
+    onOpenInstalled: () => {},
+    onCancel: () => {},
+  };
+
+  await using repairScreen = await render(
+    withEmptyCatalog(
+      <InstalledAppInstallPage
+        packageId={"x-reader" as InstalledAppPackageId}
+        environmentId={ENV_ID}
+        backend={repairBackend}
+        isDesktop
+      />,
+    ),
+    { router: "/apps/install/x-reader" },
+  );
+
+  await expect.element(repairScreen.getByText(/previous dataset was deleted/i)).toBeVisible();
+  await userEvent.click(repairScreen.getByRole("button", { name: "Reconnect dataset" }));
+  await expect.poll(() => repairCalls.length).toBe(1);
+  expect(repairCalls[0]).toMatchObject({
+    expectedInstallationId: INST_ID,
+    expectedSnapshotId: SNAP_ID,
+    createNewData: true,
+  });
+});
+
+it("omits custom desktop protocol origins from embedOrigin (F1)", () => {
+  expect(resolveEmbedOrigin({ protocol: "bottega:", origin: "bottega://app" })).toBeUndefined();
+  expect(
+    resolveEmbedOrigin({ protocol: "bottega-dev:", origin: "bottega-dev://app" }),
+  ).toBeUndefined();
+  expect(resolveEmbedOrigin({ protocol: "https:", origin: "https://bottega.example" })).toBe(
+    "https://bottega.example",
+  );
+  expect(resolveEmbedOrigin({ protocol: "http:", origin: "http://127.0.0.1:5173" })).toBe(
+    "http://127.0.0.1:5173",
+  );
 });
 
 it("never mounts an external package iframe on non-Desktop clients and renders built-in Space view", async () => {

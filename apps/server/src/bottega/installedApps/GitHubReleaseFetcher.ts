@@ -175,27 +175,8 @@ function parseSha256(raw: string | null | undefined): string | null {
 
 export interface GitHubReleaseFetcherOptions {
   readonly fetchImpl?: typeof fetch | undefined;
-  /** Override API base strictly for loopback tests or local development fixture servers. */
+  /** Override API base strictly for unit tests injecting a loopback server. */
   readonly apiBaseUrl?: string | undefined;
-  /** Optional loopback-only repo ID override used exclusively with a loopback test API base. */
-  readonly loopbackExpectedRepoId?: number | undefined;
-}
-
-/**
- * Resolve optional loopback test overrides from environment (strictly restricted to http://127.0.0.1
- * or http://localhost so production builds can never be redirected to an external server).
- */
-export function resolveLoopbackReleaseFetcherOptions(): GitHubReleaseFetcherOptions {
-  const rawBase = process.env.BOTTEGA_INSTALLED_APPS_TEST_API_BASE?.trim();
-  if (!rawBase || !isLoopbackHttpOrigin(rawBase)) return {};
-  const rawRepoId = process.env.BOTTEGA_INSTALLED_APPS_TEST_REPO_ID?.trim();
-  const parsedRepoId = rawRepoId ? Number(rawRepoId) : undefined;
-  return {
-    apiBaseUrl: rawBase.replace(/\/+$/, ""),
-    ...(parsedRepoId && Number.isSafeInteger(parsedRepoId) && parsedRepoId > 0
-      ? { loopbackExpectedRepoId: parsedRepoId }
-      : {}),
-  };
 }
 
 export function createGitHubReleaseFetcher(
@@ -255,9 +236,7 @@ export function createGitHubReleaseFetcher(
 
   return {
     async fetchRelease(entry, requestedVersion) {
-      const effectiveExpectedRepoId = loopbackBase
-        ? (options.loopbackExpectedRepoId ?? entry.expectedRepoId)
-        : entry.expectedRepoId;
+      const effectiveExpectedRepoId = entry.expectedRepoId;
       if (effectiveExpectedRepoId === null) {
         throw new InstalledAppError({
           code: "repo_mismatch",

@@ -407,7 +407,6 @@ function serve(require: NodeJS.Require, parts: Parts): void {
         );
         active.resetRevisionTriggerSync();
         active.recordWrites(committed.tables);
-        if (!active.check) await active.bumpDataVersion();
         return committed;
       }
     }

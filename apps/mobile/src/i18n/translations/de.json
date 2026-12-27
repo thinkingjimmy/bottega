@@ -392,6 +392,7 @@
     " läuft eine ältere Version von Bottega. Öffne Bottega dort zum Aktualisieren, dann verbindet sich dieses Telefon automatisch."
   ],
   "0679c5c182b11ff5": ["Beta: Agenten-Feedback · ", ["label"]],
+  "068211258e6082e4": "Zeilen filtern",
   "06862a1f626f2db3": "Die Dateien konnten nicht an die Seite gesendet werden",
   "069368988913f8e8": ["„", ["name"], "“ nach „", ["destination"], "“ verschoben"],
   "06a6837ef2355d03": "Gespeicherte Umgebungen auf diesem Gerät werden geprüft.",
@@ -690,6 +691,11 @@
   "0bb229440fb631b5": "Neue Aufgabe",
   "0bb31efa69b62247": "Umgebung ansehen",
   "0bb45e49433354bd": "Diese Nachricht wurde bereits gestartet, daher wurde die Bearbeitung verworfen.",
+  "0bb5593d617eca97": [
+    "Gespeicherte Daten von ",
+    ["app"],
+    " werden angezeigt. Interaktives Surfen und Aufzeichnen laufen in Bottega Desktop."
+  ],
   "0bb9f236205a2fd7": [
     "Verknüpfungsnachweis der Umgebung konnte nicht abgerufen werden: ",
     ["detail"]
@@ -839,6 +845,7 @@
   "0db4c2630cd8e7d9": "Vorschau wird vorbereitet...",
   "0dba4d3b48f689c8": "Einreihen",
   "0dbd2fa10ee0be30": "Authentifizierung fortsetzen",
+  "0dcc6475bdaee499": "Dieser App-Datensatz wurde gelöscht oder ist auf dem Host nicht mehr verfügbar.",
   "0def1e03352c60d3": [
     [
       "count",
@@ -1075,6 +1082,7 @@
   "12a912f709be37d3": "Die ausstehende Aufgabe konnte nicht entfernt werden.",
   "12be08143e973c23": "Aus",
   "12cf096dc7f93d43": "Standard",
+  "12cfe0face155d1a": "Datensatz löschen",
   "12d14d309624aefd": "Dieser Ordner existiert noch nicht. Beim Klonen wird er erstellt.",
   "12e4510bcfeef6b2": "Genehmigung",
   "12ebc88b678d7a97": "Issues dieses Hosts können noch nicht angezeigt werden.",
@@ -1269,6 +1277,7 @@
       ]
     }
   ],
+  "15eb25ad4fdcbb52": "Zeile löschen",
   "15f3744fd066db33": "Die Einstellungen der Umgebung sind noch nicht geladen.",
   "15fbf832826c8bb5": ["Zu ", ["mode"], " wechseln"],
   "1606ea78606fccb5": "Nie",
@@ -2167,6 +2176,7 @@
     ]
   ],
   "234faf7d865dd9e7": "Thread-Nachrichten konnten nicht durchsucht werden",
+  "2353a65b81470a78": "App-Datensätze",
   "23556f5bd5185c9e": "Bildschirmfoto des Geräts erstellen",
   "235598bb7191b5b8": "Befehle suchen",
   "2356c8d5dd6540f1": [
@@ -2697,6 +2707,7 @@
   "2b79cc41a1d0bc6a": "Warte, bis die Aufgabe gespeichert ist, bevor du die Ansicht verlässt.",
   "2b7d3f3d55346760": "Tastatur anzeigen",
   "2b80316cad15eeed": "Wenn es weiter wartet, lade Bottega auf diesem Gerät neu oder starte es neu.",
+  "2b88a3884c2f3cab": "Zeilen dieser Tabelle konnten nicht geladen werden.",
   "2b90e6673f2ebded": "Bild-in-Bild ist nicht verfügbar.",
   "2b9745f9017f252d": "Lange drücken, um die Trace-ID zu kopieren",
   "2b9999cdd82a2860": ["Verwende ", ["version"], " für volle Unterstützung."],
@@ -3256,6 +3267,7 @@
     ]
   ],
   "352b007b8041ec80": "Labels…",
+  "352ba854b578c244": ["Dieser Eintrag wird dauerhaft aus „", ["table"], "“ entfernt."],
   "352bf8468abfcf21": ["Weitere Shell in ", ["folder"], " starten"],
   "35325225704f953e": "Fehlgeschlagenen Anhang erneut versuchen oder entfernen",
   "35348754fe18ee78": [
@@ -5554,6 +5566,7 @@
   ],
   "5a86a03dc0c05673": ["Ordner „", ["name"], "“ löschen?"],
   "5a9071da109c45cb": "Diese Design-Datei ist kein gültiges JSON.",
+  "5a9869b9ad77c106": "Keine Zeilen entsprechen dem Filter.",
   "5a9a7bc4580cd672": "Ultra",
   "5ab61492f25b40ff": [
     [
@@ -5948,6 +5961,7 @@
   "62a91d7d9601d676": "UI-Komponenten",
   "62bc1a4e6d8c13a7": "Ersetzen",
   "62c3b9089374dccf": "Weitere Aktivität ist beim Anbieter verfügbar.",
+  "62c5a05148884de5": "Datensatz nicht verfügbar",
   "62c7726581979402": [
     [
       "term",
@@ -7764,6 +7778,7 @@
   ],
   "7c5f3c52380bc996": "Wechselt zum aktuellen Checkout",
   "7c6e5a000852725b": "Dieser Link verweist auf einen Pull Request, den Bottega nicht lesen kann.",
+  "7c7176721a0c4bc1": "Noch keine Zeilen in dieser Tabelle.",
   "7c77c69eb7aa0d05": "Verbinde eine Umgebung, um die Nutzung zu sehen.",
   "7c822139370cacc2": "Update ohne Änderung",
   "7c987398bdf3c14d": "Assets",
@@ -7840,6 +7855,7 @@
   "7ea577074766295f": "Im Browser öffnen",
   "7eaa841d81fefcf1": "Aufnahme des Vorschaubrowsers stoppen",
   "7eb1224f0e21c438": "Die Anmeldung wurde nicht abgeschlossen",
+  "7ec1bf961ca35fd6": "Tabellen werden geladen…",
   "7ec2677543723ded": "Läuft bald ab",
   "7ecbb6ac7c1ff728": "Ein Issue lesen",
   "7ecf17b186073619": "Übernimm die Steuerung, um zu antworten.",
@@ -8057,6 +8073,7 @@
   "82527dc19c9b951d": "Entwürfe konnten nicht geladen werden, daher wurde der Prompt nicht hinzugefügt.",
   "8253bf01dd74b3f5": "Gehe zu Datei",
   "8256c42ae74786f2": "vom remote starten",
+  "82632dd41c405179": "Zeilen werden geladen…",
   "826b09a7a6670d64": "Eine geteilte Datei konnte nicht gelesen werden.",
   "826ca2fdfddfd546": [["hook"], " wird ausgeführt..."],
   "82731a1fab71995a": [
@@ -8406,6 +8423,7 @@
   "875071cd22e01c61": "Bild konnte nicht eingefügt werden",
   "8752362ce9807391": "Dieser Leitfaden wurde neu geschrieben. Geh zurück, um die neue Tour zu starten.",
   "875b2caa1031dd9a": "Datei speichern",
+  "8760d310c78179c5": ["Gespeicherte Daten anzeigen · ", ["_gt_1"]],
   "876f4159bfb0513b": "Tastatur ausblenden",
   "877199a67b8c0997": "Das Mikrofon dieses Geräts",
   "877b66695a4420cf": [
@@ -10057,6 +10075,7 @@
   "9cb69f98e629df16": "Claude-Abonnement",
   "9cbfb8fc9be6b579": ["Pull Requests ", ["references"], " werden beobachtet"],
   "9cc3c721b0c8d818": "Noch nicht bekannt, ob er verknüpft ist",
+  "9ce00bcbb78273c0": "Zeile löschen?",
   "9ce481a7fc9fd402": "Weitere Shell für diesen Thread starten",
   "9ce864da2f04844a": "Daumen hoch",
   "9cf0f8efc3906636": "fehlgeschlagen",
@@ -10537,6 +10556,7 @@
       }
     ]
   ],
+  "a29e79c9b6603496": "Zeile konnte nicht gelöscht werden",
   "a2abf7c762846f68": "Bild",
   "a2b6a9bf7a33afb7": "Projektordner ändern",
   "a2b885a5c5d81ab5": [
@@ -11057,6 +11077,7 @@
   ],
   "ac60d03ec5c82a45": "Für inaktive Threads mit über 200.000 Tokens.",
   "ac651a03d06afa23": "Der API-Schlüssel konnte nicht aktualisiert werden",
+  "ac66193113e4d1ce": "Von der App gespeicherte Einträge erscheinen hier.",
   "ac6e291d0364e865": [
     "Versionen konnten nicht geprüft werden (",
     ["status"],
@@ -11330,6 +11351,7 @@
   "b0a1dc7cdfcb3222": "Die Anhangsunterstützung des Servers wird noch geladen.",
   "b0a2aea74890dbd9": "Umgebung nicht verfügbar",
   "b0ae5317e8dcfc58": [["count"], " inaktiv"],
+  "b0b1a16cd6baae92": "Datensatz konnte nicht gelöscht werden",
   "b0c838db2850912e": [
     [
       "count",
@@ -11987,6 +12009,7 @@
   "bbc2ccfdd524131e": ["Nächste Ausführung am ", ["date"], " um ", ["time"]],
   "bbc3826324ee9807": "Eine eingereihte Nachricht darf nicht leer sein.",
   "bbd1f0ff713dfe01": "Entsperren",
+  "bbe0206d49272e4b": ["„", ["name"], "“ löschen?"],
   "bbf04c5214fca9bb": "Zustellung",
   "bbf692be592c65d3": [
     "Die Versionskontrollaktion „",
@@ -12759,6 +12782,7 @@
   "c762ca23f1fbabe1": "Einmal",
   "c7679da7fa17d936": [["schedule"], " · ", ["nextRun"]],
   "c773f8ffc9995bd7": "Der Server dieser Umgebung unterstützt das Abschalten des automatischen Erledigens pro Thread noch nicht. Aktualisiere den Server, um es zu nutzen.",
+  "c776dd16896694b2": "Dadurch wird der isolierte Datensatz gelöscht und jeder Lesezugriff von Projekten widerrufen.",
   "c77dcd5536c20ccc": "Der Anbieter hat die Änderung abgelehnt.",
   "c77fb2068a5a56ec": "Anbieter",
   "c7931b9f43618117": "Direkte Verbindung",
@@ -13209,6 +13233,7 @@
   "cf13d3cec58613fb": "Kein Projekt",
   "cf20397fb465d00d": "Feature-Branch wählen",
   "cf2d0f7908e7e145": "Das Relay hat den DPoP-Nachweis abgelehnt.",
+  "cf3b12fd9a57344a": "Noch keine sichtbaren Tabellen",
   "cf4780ee0131c9cd": "Zurücksetzen",
   "cf48122cc0de72b7": ["Nach ", ["branch"], " committen & pushen"],
   "cf516cf6181ce51f": "Es gibt keine sichtbare Ausgabe zum Anhängen.",
@@ -15858,6 +15883,16 @@
   "f60ebe9531017bac": "In den Einstellungen",
   "f610cdabdbe8c5bd": "In diesem Netzwerk ist keine Verbindung erlaubt",
   "f6251d539d81d4bb": ["Konflikte mit ", ["branch"]],
+  "f63155d35e1ec04b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Zeige ", ["count"], " Zeile"],
+        "other": ["Zeige ", ["count"], " Zeilen"]
+      }
+    ]
+  ],
   "f633934087f0e639": "Angeheftet",
   "f63b3f39ee494c80": "Keine passenden Labels",
   "f643b88554b29310": "Diktieren auf diesem Gerät erfordert iOS 26 oder neuer, ein unterstütztes Gerät und eine unterstützte Sprache. Das Diktieren deiner Tastatur ist davon unabhängig.",
@@ -16035,6 +16070,7 @@
   "f821e2d5a7b9f13b": "Die Sprachverbindung wurde getrennt. Bitte nimm erneut auf.",
   "f82afa7fcd46d6f0": "Thread konnte nicht angeheftet werden",
   "f83c068684fc0a79": "Nutzung fast aufgebraucht",
+  "f84c9ba40f27761c": "Datensatz wird geladen…",
   "f85063dff043ecce": ["Adresse ", ["url"], ". Browser-Steuerelemente anzeigen"],
   "f857fb59247dda45": "Diesen Thread auf einen anderen Rechner verschieben?",
   "f85f86d550f7586e": "Branch-Name des Worktrees",
@@ -16151,6 +16187,7 @@
   "fa8b82a342f63f95": "Aktuell",
   "fa8c2a354a92a66a": ["Dieser Thread wird auf ", ["machine"], " fortgesetzt"],
   "fa8fc2599c4baea4": [["program"], " abgelehnt"],
+  "fa9368e0f4d4d87a": "App-Datensatz",
   "fa952de86038c853": "Ganz wischen · Tauscht",
   "fa96493137f6517a": "Die Live-Aktivitätseinstellung der Umgebung konnte nicht geändert werden.",
   "faa445c38ffaeb3f": "Feedback-Hinweis schließen",

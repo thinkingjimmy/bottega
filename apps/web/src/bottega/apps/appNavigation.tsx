@@ -96,10 +96,19 @@ export function useAppSidebarToggle(app: AppSummary, environmentId: EnvironmentI
   };
 }
 
+export function resolveEmbedOrigin(
+  location: Pick<Location, "protocol" | "origin"> | undefined = typeof window !== "undefined"
+    ? window.location
+    : undefined,
+): string | undefined {
+  if (!location) return undefined;
+  return location.protocol === "http:" || location.protocol === "https:"
+    ? location.origin
+    : undefined;
+}
+
 export function useAppDetail(app: AppRef, environmentId: EnvironmentId | null) {
-  const location = window.location;
-  const embedOrigin =
-    location.protocol === "http:" || location.protocol === "https:" ? location.origin : undefined;
+  const embedOrigin = resolveEmbedOrigin();
   const target = environmentId
     ? {
         environmentId,

@@ -61,6 +61,8 @@ import { AppRegistry } from "../apps/AppRegistry.ts";
 import { UiReviewService } from "../bottega/uiReview/UiReviewService.ts";
 // bottega: Space folders toolkit registration needs SpaceFolderService.
 import { SpaceFolderService } from "../bottega/spaceFolders/SpaceFolderService.ts";
+// bottega: Space App data toolkit registration needs AppDataService.
+import { AppDataService } from "../bottega/appData/AppDataService.ts";
 // bottega: Base toolkit registration needs ThreadGeneratedMedia.
 import { ThreadGeneratedMedia } from "../bottega/threadGeneratedMedia.ts";
 import { ThreadLaunchService } from "../orchestration-v2/ThreadLaunchService.ts";
@@ -133,6 +135,8 @@ const toolHandlerServices = Layer.mergeAll(
   Layer.mock(UiReviewService)({}),
   // bottega: Space folders tool registration does not access SQLite.
   Layer.mock(SpaceFolderService)({}),
+  // bottega: Space App data tool registration does not access SQLite.
+  Layer.mock(AppDataService)({}),
   Layer.mock(ProjectSetupScriptRunner)({}),
   Layer.mock(ProviderAdapterRegistryV2)({}),
   // bottega: Base attachment tool registration needs ProviderInstanceRegistry.

@@ -5,12 +5,10 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { useAtomValue } from "@effect/atom-react";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { InstalledAppSummary } from "@t3tools/contracts/bottega";
 import { parseAppInstallLink } from "@t3tools/shared/bottega/appInstallLinks";
 import { Link, useNavigate } from "@tanstack/react-router";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
-import * as Atom from "effect/reactivity/Atom";
 import { T, useGT } from "gt-react";
 import { AppWindowIcon, GlobeIcon, Link2Icon, PlusIcon } from "lucide-react";
 import { useState } from "react";
@@ -26,12 +24,7 @@ import {
   DialogTitle,
 } from "~/components/ui/dialog";
 import { Input } from "~/components/ui/input";
-import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
-import { installedAppsList } from "./appRpc";
-
-const IDLE_INSTALLED_LIST = Atom.make<
-  AsyncResult.AsyncResult<{ readonly apps: readonly InstalledAppSummary[] }, unknown>
->(AsyncResult.initial());
+import { useInstalledAppsCatalog, type ScopedInstalledAppSummary } from "./useInstalledAppsCatalog";
 
 export function InstalledAppsSection({
   appsOverride,
@@ -40,12 +33,13 @@ export function InstalledAppsSection({
 }) {
   const gt = useGT();
   const navigate = useNavigate();
-  const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
-  const queryAtom = primaryEnvironmentId
-    ? installedAppsList({ environmentId: primaryEnvironmentId, input: {} })
-    : IDLE_INSTALLED_LIST;
-  const result = useAtomValue(queryAtom);
-  const apps = appsOverride ?? (AsyncResult.isSuccess(result) ? result.value.apps : []);
+  const { entries: catalogEntries, primaryEnvironmentId } = useInstalledAppsCatalog();
+  const entries: readonly ScopedInstalledAppSummary[] = appsOverride
+    ? appsOverride.map((app) => ({
+        environmentId: (primaryEnvironmentId ?? "primary") as EnvironmentId,
+        app,
+      }))
+    : catalogEntries;
 
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [rawLink, setRawLink] = useState("");
@@ -91,13 +85,18 @@ export function InstalledAppsSection({
         </Button>
       </div>
 
-      {apps.length > 0 ? (
+      {entries.length > 0 ? (
         <ul className="grid gap-2 sm:grid-cols-2">
-          {apps.map((app) => (
-            <li key={app.installationId} className="min-w-0">
+          {entries.map(({ environmentId, environmentLabel, app }) => (
+            <li key={`${environmentId}:${app.installationId}`} className="min-w-0">
               <Link
                 to="/apps/installed/$installationId"
                 params={{ installationId: app.installationId }}
+                search={
+                  primaryEnvironmentId && environmentId !== primaryEnvironmentId
+                    ? { environmentId }
+                    : {}
+                }
                 className="flex h-full min-w-0 items-start gap-3 rounded-lg border border-border bg-card p-3 hover:bg-muted"
               >
                 <span className="grid size-9 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
@@ -114,7 +113,9 @@ export function InstalledAppsSection({
                       v{app.version}
                     </span>
                   </span>
-                  <span className="block truncate text-xs text-muted-foreground">{app.repo}</span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {environmentLabel ? `${environmentLabel} · ${app.repo}` : app.repo}
+                  </span>
                   {app.description ? (
                     <span className="mt-1 block break-words text-xs text-muted-foreground">
                       {app.description}

@@ -7,6 +7,7 @@
 
 import "~/index.css";
 
+import { RegistryContext } from "@effect/atom-react";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   AppDataId,
@@ -19,6 +20,7 @@ import {
 } from "@t3tools/contracts/bottega";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "../../../test/render";
@@ -40,6 +42,7 @@ const baseSummary: AppDataSummary = {
   quotaBytes: 268_435_456,
   sizeBytes: 32_768,
   dataVersion: 5,
+  schemaVersion: 1,
   retentionPolicy: {
     table: "history_items",
     keyColumn: "item_id",
@@ -205,4 +208,147 @@ it("hides helper tables, deletes rows by PK, recovers from retention conflict, a
     expect(deleteDataset).toHaveBeenCalledWith(envId, dataId);
   });
   expect(onBack).toHaveBeenCalledTimes(1);
+});
+
+it("clears stale rows and disables delete when switching tables while the second query is pending, and refreshes on repeated same-table writes (F4, F19)", async () => {
+  const twoTables: ProjectDbTablesResult = [
+    {
+      name: "history_items",
+      description: "History",
+      hidden: false,
+      rowCount: 1,
+      columns: [
+        { name: "id", type: "INTEGER", notNull: true, primaryKey: true },
+        { name: "title", type: "TEXT", notNull: true, primaryKey: false },
+      ],
+    },
+    {
+      name: "saved_notes",
+      description: "Notes",
+      hidden: false,
+      rowCount: 1,
+      columns: [
+        { name: "id", type: "INTEGER", notNull: true, primaryKey: true },
+        { name: "title", type: "TEXT", notNull: true, primaryKey: false },
+      ],
+    },
+  ];
+
+  const pendingSecondTable = Promise.withResolvers<ProjectDbQueryResult>();
+  let historyQueryCount = 0;
+  const execSql = vi.fn(async () => ({ changes: 1, lastInsertRowid: 0 }));
+  const changeAtom = Atom.make<AsyncResult.AsyncResult<AppDataChanged, unknown>>(
+    AsyncResult.initial(),
+  );
+
+  const backend: SpaceAppDataBackend = {
+    summaryAtom: Atom.make<AsyncResult.AsyncResult<AppDataSummary, unknown>>(
+      AsyncResult.success({
+        ...baseSummary,
+        tables: [
+          { name: "history_items", description: "History", hidden: false, rowCount: 1 },
+          { name: "saved_notes", description: "Notes", hidden: false, rowCount: 1 },
+        ],
+      }),
+    ),
+    changeAtom,
+    canWrite: true,
+    canDeleteDataset: true,
+    loadTables: async () => twoTables,
+    queryRows: async (_envId, input) => {
+      if (input.sql.includes('"saved_notes"')) {
+        return pendingSecondTable.promise;
+      }
+      historyQueryCount += 1;
+      return {
+        rows: [{ id: 1, title: `History row v${historyQueryCount}` }],
+        hasMore: false,
+      };
+    },
+    execSql,
+    previewRetentionPolicy: async () => ({
+      rowsToDelete: 0,
+      eventRowsToDelete: 0,
+      dataVersion: 5,
+      dayKey: "2026-12-27",
+      cutoffUtc: null,
+    }),
+    applyRetentionPolicy: async () => ({
+      status: "applied",
+      rowsDeleted: 0,
+      eventRowsDeleted: 0,
+      dataVersion: 6,
+      dayKey: "2026-12-27",
+      cutoffUtc: null,
+    }),
+    deleteDataset: async () => {},
+    onBack: () => {},
+  };
+
+  const registry = AtomRegistry.make();
+  const screen = await render(
+    <RegistryContext.Provider value={registry}>
+      <ToastProvider>
+        <SidebarProvider>
+          <SpaceAppDataPageView dataId={dataId} environmentId={envId} backend={backend} />
+        </SidebarProvider>
+      </ToastProvider>
+    </RegistryContext.Provider>,
+  );
+
+  try {
+    await expect.element(page.getByText("History row v1")).toBeVisible();
+
+    // F19: Two consecutive writes to the same table with incrementing revisions trigger fresh queries both times.
+    registry.set(
+      changeAtom,
+      AsyncResult.success({
+        dataId,
+        tables: ["history_items"],
+        schemaChanged: false,
+        revision: 1,
+        source: "app",
+        at: "2026-12-27T08:01:00.000Z",
+      }),
+    );
+    await expect.element(page.getByText("History row v2")).toBeVisible();
+
+    registry.set(
+      changeAtom,
+      AsyncResult.success({
+        dataId,
+        tables: ["history_items"],
+        schemaChanged: false,
+        revision: 2,
+        source: "app",
+        at: "2026-12-27T08:01:00.000Z",
+      }),
+    );
+    await expect.element(page.getByText("History row v3")).toBeVisible();
+
+    // F4: Switch to saved_notes while its query remains unresolved -> old history_items rows disappear & Clear data is disabled.
+    await userEvent.click(page.getByRole("tab", { name: /saved_notes/i }));
+    await expect.element(page.getByText("Loading rows…")).toBeVisible();
+    expect(document.body.textContent).not.toContain("History row v3");
+    expect(screen.container.querySelectorAll('button[aria-label="Delete row"]').length).toBe(0);
+    await expect.element(page.getByRole("button", { name: "Clear data" })).toBeDisabled();
+
+    // Once saved_notes resolves, its row renders and Delete row targets saved_notes (never history_items).
+    pendingSecondTable.resolve({
+      rows: [{ id: 1, title: "Saved note row" }],
+      hasMore: false,
+    });
+    await expect.element(page.getByText("Saved note row")).toBeVisible();
+    await userEvent.click(page.getByRole("button", { name: "Delete row" }).first());
+    expect(execSql).toHaveBeenCalledWith(
+      envId,
+      expect.objectContaining({
+        dataId,
+        sql: 'DELETE FROM "saved_notes" WHERE "id" = ?',
+        params: [1],
+      }),
+    );
+  } finally {
+    await screen.unmount();
+  }
 });

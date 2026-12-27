@@ -34,6 +34,7 @@ export interface EnforceRetentionWorkerResult {
   readonly eventRowsDeleted: number;
   readonly dataVersion: number;
   readonly dayKey: string;
+  readonly timeZone: string;
   readonly tables: ReadonlyArray<string>;
 }
 
@@ -443,61 +444,68 @@ export function makeRetentionEngine({ policy, failures: { fail } }: RetentionEng
             )
           : 0;
 
-      // Compute remaining per-parent effective last-seen time and remaining event count after keepDays.
-      const remainingEventStats =
+      // Mirror executeCleanupInTx using SQLite's native column affinity and ordering so preview and apply always match.
+      const evStatsWhere = cutoffUtc !== null ? `WHERE ${qEvTime} >= ?` : "";
+      const effectiveTimeExpr =
+        cutoffUtc !== null && resolved.events.lastSeenColumn
+          ? `COALESCE(s.max_t, p.${qTime})`
+          : `p.${qTime}`;
+      const ctePrefix = `
+        WITH ev_stats AS (
+          SELECT ${qEvKey} AS k, COUNT(*) AS cnt, MAX(${qEvTime}) AS max_t
+          FROM ${qEvTable}
+          ${evStatsWhere}
+          GROUP BY ${qEvKey}
+        ),
+        surviving AS (
+          SELECT p.${qKey} AS k,
+                 ${effectiveTimeExpr} AS eff_t,
+                 COALESCE(s.cnt, 0) AS ev_cnt
+          FROM ${qTable} p
+          LEFT JOIN ev_stats s ON s.k = p.${qKey}
+          ${cutoffUtc !== null ? "WHERE COALESCE(s.cnt, 0) > 0" : ""}
+        )
+      `;
+      const cteParams: NodeSqlite.SQLInputValue[] = cutoffUtc !== null ? [cutoffUtc] : [];
+
+      const expiredParentCount =
         cutoffUtc !== null
-          ? (db
-              .prepare(
-                `SELECT ${qEvKey} AS k, COUNT(*) AS cnt, MAX(${qEvTime}) AS max_t
-                 FROM ${qEvTable}
-                 WHERE ${qEvTime} >= ?
-                 GROUP BY ${qEvKey}`,
-              )
-              .all(cutoffUtc) as Array<{ k: NodeSqlite.SQLInputValue; cnt: number; max_t: string }>)
-          : (db
-              .prepare(
-                `SELECT ${qEvKey} AS k, COUNT(*) AS cnt, MAX(${qEvTime}) AS max_t
-                 FROM ${qEvTable}
-                 GROUP BY ${qEvKey}`,
-              )
-              .all() as Array<{ k: NodeSqlite.SQLInputValue; cnt: number; max_t: string }>);
-      const statsByKey = new Map<string, { cnt: number; maxT: string }>();
-      for (const row of remainingEventStats) {
-        statsByKey.set(String(row.k), { cnt: Number(row.cnt), maxT: String(row.max_t) });
-      }
+          ? Number(
+              (
+                db
+                  .prepare(
+                    `${ctePrefix}
+                     SELECT COUNT(*) AS c
+                     FROM ${qTable} p
+                     LEFT JOIN ev_stats s ON s.k = p.${qKey}
+                     WHERE COALESCE(s.cnt, 0) = 0`,
+                  )
+                  .get(...cteParams) as { c?: number } | undefined
+              )?.c ?? 0,
+            )
+          : 0;
 
-      const parents = db
-        .prepare(`SELECT ${qKey} AS k, ${qTime} AS t FROM ${qTable}`)
-        .all() as Array<{ k: NodeSqlite.SQLInputValue; t: string }>;
-
-      let rowsToDelete = 0;
-      const surviving: Array<{ k: string; sortTime: string; evCnt: number }> = [];
-      for (const p of parents) {
-        const keyStr = String(p.k);
-        const stat = statsByKey.get(keyStr);
-        if (cutoffUtc !== null && (!stat || stat.cnt === 0)) {
-          rowsToDelete++;
-          continue;
-        }
-        const effectiveTime =
-          cutoffUtc !== null && resolved.events.lastSeenColumn && stat ? stat.maxT : String(p.t);
-        surviving.push({ k: keyStr, sortTime: effectiveTime, evCnt: stat?.cnt ?? 0 });
-      }
-
+      let overflowParents = 0;
       let overflowEvents = 0;
-      if (resolved.maxRows !== null && surviving.length > resolved.maxRows) {
-        surviving.sort((a, b) => {
-          if (a.sortTime !== b.sortTime) return a.sortTime < b.sortTime ? 1 : -1;
-          return a.k < b.k ? -1 : a.k > b.k ? 1 : 0;
-        });
-        for (let i = resolved.maxRows; i < surviving.length; i++) {
-          rowsToDelete++;
-          overflowEvents += surviving[i]!.evCnt;
-        }
+      if (resolved.maxRows !== null) {
+        const overflow = db
+          .prepare(
+            `${ctePrefix}
+             SELECT COUNT(*) AS p_cnt, COALESCE(SUM(ev_cnt), 0) AS ev_cnt
+             FROM (
+               SELECT ev_cnt
+               FROM surviving
+               ORDER BY eff_t DESC, k ASC
+               LIMIT -1 OFFSET ?
+             )`,
+          )
+          .get(...cteParams, resolved.maxRows) as { p_cnt?: number; ev_cnt?: number } | undefined;
+        overflowParents = Number(overflow?.p_cnt ?? 0);
+        overflowEvents = Number(overflow?.ev_cnt ?? 0);
       }
 
       return {
-        rowsToDelete,
+        rowsToDelete: expiredParentCount + overflowParents,
         eventRowsToDelete: expiredEventCount + overflowEvents,
         dataVersion,
         dayKey,
@@ -796,6 +804,7 @@ export function makeRetentionEngine({ policy, failures: { fail } }: RetentionEng
         eventRowsDeleted: 0,
         dataVersion: meta.dataVersion,
         dayKey: dayKeyForInstant(nowMs, meta.timeZone),
+        timeZone: meta.timeZone,
         tables: [],
       };
     }
@@ -813,6 +822,7 @@ export function makeRetentionEngine({ policy, failures: { fail } }: RetentionEng
         eventRowsDeleted: 0,
         dataVersion: meta.dataVersion,
         dayKey: dayKeyForInstant(nowMs, meta.timeZone),
+        timeZone: meta.timeZone,
         tables: [],
       };
     }
@@ -862,6 +872,7 @@ export function makeRetentionEngine({ policy, failures: { fail } }: RetentionEng
         eventRowsDeleted: 0,
         dataVersion: preview.dataVersion,
         dayKey,
+        timeZone: resolved.timeZone,
         tables: [],
       };
     }
@@ -888,6 +899,7 @@ export function makeRetentionEngine({ policy, failures: { fail } }: RetentionEng
       eventRowsDeleted: outcome.cleaned.eventRowsDeleted,
       dataVersion: outcome.nextVersion,
       dayKey,
+      timeZone: resolved.timeZone,
       tables: outcome.cleaned.tables,
     };
   }

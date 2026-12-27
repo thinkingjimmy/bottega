@@ -49,6 +49,7 @@ import { isElectron } from "~/env";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { SpaceAppDataPage } from "../space/SpaceAppDataPage";
 import { AppFrame } from "./AppFrame";
+import { resolveEmbedOrigin } from "./appNavigation";
 import { AppBrowserShell } from "./browser/AppBrowserShell";
 import {
   installedAppsCheckUpdate,
@@ -120,6 +121,7 @@ export function InstalledAppPage({
   const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
   const resolvedEnvironmentId = environmentId ?? primaryEnvironmentId;
 
+  const embedOrigin = resolveEmbedOrigin();
   const queryAtom =
     backend?.detailAtom ??
     (resolvedEnvironmentId
@@ -127,7 +129,7 @@ export function InstalledAppPage({
           environmentId: resolvedEnvironmentId,
           input: {
             installationId,
-            ...(typeof window !== "undefined" ? { embedOrigin: window.location.origin } : {}),
+            ...(embedOrigin === undefined ? {} : { embedOrigin }),
           },
         })
       : IDLE_DETAIL);
@@ -154,12 +156,13 @@ export function InstalledAppPage({
     },
     rollback: async (snapshotId) => {
       if (!resolvedEnvironmentId) return;
+      const origin = resolveEmbedOrigin();
       await runAppCommand(registry, installedAppsRollback, {
         environmentId: resolvedEnvironmentId,
         input: {
           installationId,
           snapshotId,
-          ...(typeof window !== "undefined" ? { embedOrigin: window.location.origin } : {}),
+          ...(origin === undefined ? {} : { embedOrigin: origin }),
         },
       });
     },
@@ -172,11 +175,12 @@ export function InstalledAppPage({
     },
     renewAccess: async (assetMount) => {
       if (!resolvedEnvironmentId) return undefined;
+      const origin = resolveEmbedOrigin();
       return runAppCommand(registry, installedAppsGetAccess, {
         environmentId: resolvedEnvironmentId,
         input: {
           installationId,
-          ...(typeof window !== "undefined" ? { embedOrigin: window.location.origin } : {}),
+          ...(origin === undefined ? {} : { embedOrigin: origin }),
           ...(assetMount ? { renewAssetMount: assetMount } : {}),
         },
       });
@@ -420,6 +424,63 @@ export function InstalledAppPage({
       </AlertDialogPopup>
     </AlertDialog>
   );
+
+  if (detail.dataUnavailable) {
+    return (
+      <SidebarInset data-installed-app-data-unavailable="">
+        <WorkspacePageHeader electron={isDesktop} className="border-b border-border/60">
+          <Link
+            to="/apps"
+            className="[-webkit-app-region:no-drag] flex shrink-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+          >
+            <ChevronLeftIcon className="size-4" />
+            <T>Apps</T>
+          </Link>
+          <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{detail.name}</h1>
+          <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-2xs text-muted-foreground">
+            v{detail.version}
+          </span>
+          {actionsMenu}
+        </WorkspacePageHeader>
+        <main className="flex flex-1 items-center justify-center p-6">
+          <div className="max-w-md space-y-4 rounded-xl border border-border bg-card p-6 text-center">
+            <span className="mx-auto grid size-10 place-items-center rounded-lg bg-muted text-muted-foreground">
+              <DatabaseIcon className="size-5" />
+            </span>
+            <div className="space-y-1">
+              <h2 className="text-base font-semibold">
+                <T>Dataset deleted</T>
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                <T>
+                  This App's Space dataset was deleted. Reconnect another dataset or create a new
+                  empty dataset to resume using <Var>{detail.name}</Var>.
+                </T>
+              </p>
+            </div>
+            <div className="flex items-center justify-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => api.onOpenUpdateConfirmation(detail.packageId, detail.version)}
+              >
+                <T>Choose replacement dataset</T>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="destructive-outline"
+                onClick={() => setUninstallOpen(true)}
+              >
+                <T>Uninstall App</T>
+              </Button>
+            </div>
+          </div>
+        </main>
+        {uninstallDialog}
+      </SidebarInset>
+    );
+  }
 
   // D-40 Non-desktop safety boundary: Web and Mobile NEVER execute external installed-package code.
   // They display the dataset through Bottega's built-in Space viewer instead.

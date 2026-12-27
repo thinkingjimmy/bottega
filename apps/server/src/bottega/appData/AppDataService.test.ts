@@ -13,9 +13,10 @@ import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as SqlClient from "effect/sql/SqlClient";
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { ProjectDbRetentionPolicy } from "@t3tools/contracts/bottega";
 import Migration0014 from "../../persistence/bottega/014_AppData.ts";
+import Migration0016 from "../../persistence/bottega/016_AppDataSchemaFloor.ts";
 import { AppDataService, make as makeAppDataService } from "./AppDataService.ts";
 
 const SCHEMA_SQL = `
@@ -69,6 +70,7 @@ describe("AppDataService", () => {
           AppDataService,
           Effect.gen(function* () {
             yield* Migration0014;
+            yield* Migration0016;
             return yield* makeAppDataService({
               rootDir: tempRoot,
               retentionIntervalMs: 0,
@@ -79,7 +81,6 @@ describe("AppDataService", () => {
 
         yield* Effect.gen(function* () {
           const appData = yield* AppDataService;
-          const sql = yield* SqlClient.SqlClient;
 
           // 1. Create isolated dataset without any projectId.
           const created = yield* appData.create({
@@ -194,11 +195,21 @@ describe("AppDataService", () => {
             "x_history",
           ]);
 
-          // 6. Seed an active cross-project read-only grant, then delete whole dataset via appData.delete.
-          yield* sql`
-              INSERT INTO bottega_app_data_grants (data_id, project_id, allowed_tables_json, granted_at, revoked_at)
-              VALUES (${created.dataId}, 'proj-second-brain', '["x_history","x_views"]', '2026-12-25T16:00:00.000Z', NULL)
-            `;
+          // 6. Grant read-only project access via service method, verify queryForProject + revocation, then delete whole dataset.
+          const secondBrainId = ProjectId.make("proj-second-brain");
+          const grant = yield* appData.grantProject({
+            dataId: created.dataId,
+            projectId: secondBrainId,
+            allowedTables: ["x_history"],
+          });
+          expect(grant.allowedTables).toEqual(["x_history"]);
+          const grantedQuery = yield* appData.queryForProject({
+            projectId: secondBrainId,
+            dataId: created.dataId,
+            sql: "SELECT post_id FROM x_history",
+          });
+          expect(grantedQuery.rows).toEqual([{ post_id: "p2" }]);
+
           const deleted = yield* appData.delete({ dataId: created.dataId });
           expect(deleted).toEqual({
             deleted: true,
@@ -228,6 +239,122 @@ describe("AppDataService", () => {
             }),
           );
           expect(hijackAttempt.code).toBe("data_deleted");
+        }).pipe(Effect.provide(serviceLayer));
+      }),
+  );
+
+  it.effect(
+    "enforces readOnly transactions, invalidates same-day retention cache after writes, and enforces retention before reading transactions after midnight (F5, F7)",
+    () =>
+      Effect.gen(function* () {
+        const tempRoot = yield* Effect.acquireRelease(
+          Effect.promise(() =>
+            NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "bottega-appdata-f7-")),
+          ),
+          (dir) => Effect.promise(() => NodeFSP.rm(dir, { recursive: true, force: true })),
+        );
+        let clockMs = Date.parse("2026-12-25T16:00:00.000Z");
+
+        const dbLayer = NodeSqliteClient.layer({ filename: ":memory:" });
+        const serviceLayer = Layer.effect(
+          AppDataService,
+          Effect.gen(function* () {
+            yield* Migration0014;
+            yield* Migration0016;
+            return yield* makeAppDataService({
+              rootDir: tempRoot,
+              retentionIntervalMs: 0,
+              nowMs: () => clockMs,
+            });
+          }),
+        ).pipe(Layer.provideMerge(dbLayer));
+
+        yield* Effect.gen(function* () {
+          const appData = yield* AppDataService;
+          const created = yield* appData.create({
+            appId: "x-reader",
+            name: "Retention Tx Check",
+            timeZone: "UTC",
+          });
+          yield* appData.migrate({
+            dataId: created.dataId,
+            name: "init_x",
+            sql: SCHEMA_SQL,
+            tables: TABLES_META,
+            source: "app:x-reader",
+          });
+
+          // Transaction-level readOnly blocks writes cleanly.
+          const readOnlyFail = yield* Effect.flip(
+            appData.transaction({
+              dataId: created.dataId,
+              source: "app",
+              readOnly: true,
+              steps: [
+                {
+                  sql: "INSERT INTO x_history (post_id, url, handle, body, first_seen_at, last_seen_at) VALUES ('ro-1', 'https://x.com/a/1', 'a', 'Blocked', '2026-12-25T15:00:00.000Z', '2026-12-25T15:00:00.000Z')",
+                },
+              ],
+            }),
+          );
+          expect(readOnlyFail.code).toBe("sql_not_allowed");
+
+          // Apply keepDays: 1, maxRows: 2 on Dec 25.
+          const policy: ProjectDbRetentionPolicy = {
+            table: "x_history",
+            keyColumn: "post_id",
+            timeColumn: "last_seen_at",
+            timeZone: "UTC",
+            keepDays: 1,
+            maxRows: 2,
+          };
+          const preview = yield* appData.previewRetentionPolicy({
+            dataId: created.dataId,
+            policy,
+          });
+          yield* appData.applyRetentionPolicy({
+            dataId: created.dataId,
+            source: "user",
+            expectedDataVersion: preview.dataVersion,
+            expectedDayKey: preview.dayKey,
+            policy,
+          });
+
+          // Trigger a read so lastEnforcedDay caches 2026-12-25.
+          yield* appData.query({
+            dataId: created.dataId,
+            sql: "SELECT COUNT(*) AS c FROM x_history",
+          });
+
+          // Insert 3 rows on the SAME day after policy application -> cache MUST be invalidated so next read trims to maxRows=2.
+          for (const [id, ts] of [
+            ["p1", "2026-12-25T10:00:00.000Z"],
+            ["p2", "2026-12-25T11:00:00.000Z"],
+            ["p3", "2026-12-25T12:00:00.000Z"],
+          ] as const) {
+            yield* appData.exec({
+              dataId: created.dataId,
+              source: "app",
+              sql: "INSERT INTO x_history (post_id, url, handle, body, first_seen_at, last_seen_at) VALUES (?, ?, 'a', 'Body', ?, ?)",
+              params: [id, `https://x.com/a/${id}`, ts, ts],
+            });
+          }
+
+          const sameDayAfterWrite = yield* appData.query({
+            dataId: created.dataId,
+            sql: "SELECT post_id FROM x_history ORDER BY last_seen_at ASC",
+          });
+          expect(sameDayAfterWrite.rows).toEqual([{ post_id: "p2" }, { post_id: "p3" }]);
+
+          // Advance past midnight to Dec 26 and perform the FIRST read through a transaction (not query).
+          clockMs = Date.parse("2026-12-26T01:00:00.000Z");
+          const txReadAfterMidnight = yield* appData.transaction({
+            dataId: created.dataId,
+            source: "app",
+            readOnly: true,
+            steps: [{ sql: "SELECT post_id FROM x_history ORDER BY post_id" }],
+          });
+          expect(txReadAfterMidnight.results[0]?.rows).toEqual([]);
         }).pipe(Effect.provide(serviceLayer));
       }),
   );

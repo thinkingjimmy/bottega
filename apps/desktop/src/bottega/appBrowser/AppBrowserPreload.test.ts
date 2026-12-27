@@ -168,3 +168,50 @@ it("pauses and emits reset on out-of-scope path, modal dialog, and editable inpu
 
   controller.stop();
 });
+
+it("keeps tracked cards and monotonic seq progression when the same active config is reapplied (F17)", () => {
+  window.history.replaceState({}, "", "/feed");
+  Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
+  document.body.innerHTML = `
+    <main>
+      <div data-testid="feed">
+        <div role="article" data-href="/alice/item/100">
+          <div id="c1-author">Alice</div>
+          <span id="c1-time">1m</span>
+          <div id="c1-text">First post</div>
+        </div>
+      </div>
+    </main>
+  `;
+  const card = document.querySelector("[data-href]")!;
+  stubRect(card, { top: 701, height: 200 });
+
+  const events: AppBrowserObserveEvent[] = [];
+  const controller = createAppBrowserPreloadController({
+    win: window,
+    doc: document,
+    sendEvent: (event) => events.push(event),
+  });
+
+  const activeConfig = {
+    active: true as const,
+    generation: 7,
+    origin: window.location.origin,
+    observe: observeManifest,
+  };
+  controller.applyConfig(activeConfig);
+  expect(events).toHaveLength(1);
+  expect(events[0]).toMatchObject({ kind: "enter", generation: 7, seq: 1 });
+
+  // Reapplying the same active generation/origin/observe must be idempotent (no seq reset or duplicate enter).
+  controller.applyConfig({ ...activeConfig, observe: { ...observeManifest } });
+  expect(events).toHaveLength(1);
+
+  // Subsequent scroll emits update with monotonically increasing seq: 2.
+  stubRect(card, { top: 650, height: 200 });
+  controller.scanNow();
+  expect(events).toHaveLength(2);
+  expect(events[1]).toMatchObject({ kind: "update", generation: 7, seq: 2, visibleHeight: 150 });
+
+  controller.stop();
+});

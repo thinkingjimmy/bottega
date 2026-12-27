@@ -1193,6 +1193,7 @@ export const AppDataChanged = Schema.Struct({
   tables: Schema.Array(Schema.String),
   schemaChanged: Schema.Boolean,
   deleted: Schema.optionalKey(Schema.Boolean),
+  revision: Schema.optionalKey(NonNegativeInt),
   source: ProjectDbChangeSource,
   at: IsoDateTime,
 });

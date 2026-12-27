@@ -167,8 +167,43 @@ function isEditableOrHiddenElement(element: Element): boolean {
   if (element.getAttribute("aria-hidden") === "true") return true;
   if (element.hasAttribute("hidden")) return true;
   if (typeof HTMLElement !== "undefined" && element instanceof HTMLElement) {
+    if (element.isContentEditable) return true;
     const style = element.style;
-    if (style.display === "none" || style.visibility === "hidden") return true;
+    if (
+      style.display === "none" ||
+      style.visibility === "hidden" ||
+      style.visibility === "collapse"
+    )
+      return true;
+  }
+  const view = element.ownerDocument?.defaultView;
+  if (view && typeof view.getComputedStyle === "function") {
+    try {
+      const computed = view.getComputedStyle(element);
+      if (
+        computed.display === "none" ||
+        computed.visibility === "hidden" ||
+        computed.visibility === "collapse" ||
+        computed.opacity === "0"
+      ) {
+        return true;
+      }
+    } catch {
+      // Ignore synthetic elements without style computation support.
+    }
+  }
+  return false;
+}
+
+function hasExcludedHiddenOrEditableAncestor(
+  rootElement: Element,
+  exclude: readonly string[],
+): boolean {
+  let parent = rootElement.parentElement;
+  while (parent) {
+    if (isEditableOrHiddenElement(parent)) return true;
+    if (exclude.length > 0 && matchesAnyExclude(parent, exclude)) return true;
+    parent = parent.parentElement;
   }
   return false;
 }
@@ -329,7 +364,10 @@ export function projectCardSnapshot(
     return out;
   }
 
-  if (exclude.length > 0 && matchesAnyExclude(rootElement, exclude)) {
+  if (
+    (exclude.length > 0 && matchesAnyExclude(rootElement, exclude)) ||
+    hasExcludedHiddenOrEditableAncestor(rootElement, exclude)
+  ) {
     return { snapshot: null, bodyTruncated: false, structuralTruncated: false, bytes: 0 };
   }
 

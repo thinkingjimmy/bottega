@@ -12,6 +12,7 @@ import {
   NonBlankString,
   NonNegativeInt,
   PositiveInt,
+  ProjectId,
   TrimmedNonEmptyString,
   TrimmedString,
 } from "./baseSchemas.ts";
@@ -251,6 +252,7 @@ export const ProjectDbTransactionOptions = Schema.Struct({
     Schema.isMinLength(1),
     Schema.isMaxLength(PROJECT_DB_MAX_TRANSACTION_STEPS),
   ),
+  readOnly: Schema.optionalKey(Schema.Boolean),
 });
 export type ProjectDbTransactionOptions = typeof ProjectDbTransactionOptions.Type;
 
@@ -384,11 +386,57 @@ export const AppDataSummary = Schema.Struct({
   quotaBytes: NonNegativeInt,
   sizeBytes: NonNegativeInt,
   dataVersion: NonNegativeInt,
+  schemaVersion: NonNegativeInt,
   retentionPolicy: Schema.NullOr(ProjectDbRetentionPolicy),
   tables: Schema.Array(AppDataTableSummary),
   authorizedProjectCount: NonNegativeInt,
 });
 export type AppDataSummary = typeof AppDataSummary.Type;
+
+export const BOTTEGA_APP_DATA_TOOLS = {
+  appData: "bottega_app_data",
+} as const;
+
+export const AppDataGrantSummary = Schema.Struct({
+  dataId: AppDataId,
+  projectId: ProjectId,
+  allowedTables: Schema.Array(Schema.String),
+  grantedAt: IsoDateTime,
+});
+export type AppDataGrantSummary = typeof AppDataGrantSummary.Type;
+
+export const AppDataListGrantsInput = Schema.Struct({
+  dataId: AppDataId,
+});
+export type AppDataListGrantsInput = typeof AppDataListGrantsInput.Type;
+
+export const AppDataListGrantsResult = Schema.Struct({
+  grants: Schema.Array(AppDataGrantSummary),
+});
+export type AppDataListGrantsResult = typeof AppDataListGrantsResult.Type;
+
+export const AppDataGrantProjectInput = Schema.Struct({
+  dataId: AppDataId,
+  projectId: ProjectId,
+  allowedTables: Schema.Array(NonBlankString.check(Schema.isMaxLength(120))).check(
+    Schema.isMinLength(1),
+    Schema.isMaxLength(64),
+  ),
+});
+export type AppDataGrantProjectInput = typeof AppDataGrantProjectInput.Type;
+
+export const AppDataRevokeProjectInput = Schema.Struct({
+  dataId: AppDataId,
+  projectId: ProjectId,
+});
+export type AppDataRevokeProjectInput = typeof AppDataRevokeProjectInput.Type;
+
+export const AppDataRevokeProjectResult = Schema.Struct({
+  revoked: Schema.Boolean,
+  dataId: AppDataId,
+  projectId: ProjectId,
+});
+export type AppDataRevokeProjectResult = typeof AppDataRevokeProjectResult.Type;
 
 export const AppDataListInput = Schema.Struct({
   appId: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(64))),

@@ -391,3 +391,102 @@ it("refuses observation on incognito profiles while still allowing view navigati
 
   manager.dispose();
 });
+
+it("ignores child-iframe navigation events and reconciles observation after failed main-frame loads (F18)", () => {
+  const owner = makeFakeWebContents(3, "bottega://app/apps/p/reader");
+  const primary = makeFakeWebContents(30, "https://reader.example/feed");
+  const win = makeFakeWindow();
+  const map = new Map<number, AppBrowserWebContentsLike>([
+    [3, owner.contents],
+    [30, primary.contents],
+  ]);
+  const manager = createAppBrowserManager({
+    resolveWebContents: (id) => map.get(id),
+    resolveWindowFromWebContents: () => win.win,
+  });
+
+  manager.createSession({
+    sessionId: "s-nav",
+    ownerWebContentsId: 3,
+    environmentId: "env-1",
+    profileId: "default",
+    incognito: false,
+    manifest,
+  });
+  manager.registerWebview({
+    sessionId: "s-nav",
+    ownerWebContentsId: 3,
+    role: "primary",
+    webContentsId: 30,
+  });
+  const started = manager.setObserveState({
+    sessionId: "s-nav",
+    ownerWebContentsId: 3,
+    flags: { granted: true, paused: false, panelOpen: false, hostOnline: true, subscribed: true },
+  });
+  expect(started.active).toBe(true);
+
+  // Child iframe navigation (isMainFrame = false) must NOT close the primary gate.
+  primary.emit("did-start-navigation", {}, "https://ads.example/embed", false, false);
+  expect(
+    manager.handleGuestObserveEvent(30, {
+      kind: "enter",
+      generation: started.generation,
+      seq: 1,
+      itemKey: "k1",
+      visibleHeight: 100,
+      itemHeight: 100,
+      viewportHeight: 800,
+      bodyTruncated: false,
+      structuralTruncated: false,
+      snapshot: { tag: "article" },
+    }),
+  ).toBe(true);
+
+  // Main-frame navigation starts (closes gate), then fails on main frame -> reconciles back open on current in-scope URL.
+  primary.emit("did-start-navigation", {}, "https://reader.example/unreachable", false, true);
+  expect(
+    manager.handleGuestObserveEvent(30, {
+      kind: "update",
+      generation: started.generation,
+      seq: 2,
+      itemKey: "k1",
+      visibleHeight: 110,
+      itemHeight: 100,
+      viewportHeight: 800,
+      bodyTruncated: false,
+      structuralTruncated: false,
+      snapshot: { tag: "article" },
+    }),
+  ).toBe(false);
+
+  primary.emit(
+    "did-fail-load",
+    {},
+    -105,
+    "ERR_NAME_NOT_RESOLVED",
+    "https://reader.example/unreachable",
+    true,
+  );
+  const lastConfig = primary.sent
+    .filter((m) => m.channel === APP_BROWSER_OBSERVE_CONFIG_CHANNEL)
+    .at(-1)?.args[0] as { active: boolean; generation: number };
+  expect(lastConfig.active).toBe(true);
+  expect(lastConfig.generation).toBeGreaterThan(started.generation);
+  expect(
+    manager.handleGuestObserveEvent(30, {
+      kind: "enter",
+      generation: lastConfig.generation,
+      seq: 1,
+      itemKey: "k2",
+      visibleHeight: 100,
+      itemHeight: 100,
+      viewportHeight: 800,
+      bodyTruncated: false,
+      structuralTruncated: false,
+      snapshot: { tag: "article" },
+    }),
+  ).toBe(true);
+
+  manager.dispose();
+});

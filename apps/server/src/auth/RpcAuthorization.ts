@@ -249,6 +249,9 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.appDataGetMetadata]: AuthOrchestrationReadScope,
   [WS_METHODS.appDataPreviewRetentionPolicy]: AuthOrchestrationReadScope,
   [WS_METHODS.appDataApplyRetentionPolicy]: AuthOrchestrationOperateScope,
+  [WS_METHODS.appDataListGrants]: AuthOrchestrationReadScope,
+  [WS_METHODS.appDataGrantProject]: AuthOrchestrationOperateScope,
+  [WS_METHODS.appDataRevokeProject]: AuthOrchestrationOperateScope,
   [WS_METHODS.appDataSubscribe]: AuthOrchestrationReadScope,
   [WS_METHODS.appDataSubscribeLibrary]: AuthOrchestrationReadScope,
   // bottega: Installed external App package operations follow read and operate scopes.

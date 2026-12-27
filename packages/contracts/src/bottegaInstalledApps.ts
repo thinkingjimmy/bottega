@@ -59,6 +59,7 @@ export const InstalledAppErrorCode = Schema.Literals([
   "client_version_too_old",
   "schema_incompatible",
   "data_unavailable",
+  "installation_changed",
   "not_found",
   "network_error",
   "install_failed",
@@ -103,6 +104,7 @@ export const InstalledAppAlreadyInstalledInfo = Schema.Struct({
   isDowngrade: Schema.Boolean,
   observeScopeChanged: Schema.Boolean,
   dataId: AppDataId,
+  dataUnavailable: Schema.optionalKey(Schema.Boolean),
 });
 export type InstalledAppAlreadyInstalledInfo = typeof InstalledAppAlreadyInstalledInfo.Type;
 
@@ -147,6 +149,7 @@ export const InstalledAppSummary = Schema.Struct({
   snapshotId: InstalledAppSnapshotId,
   sha256: InstalledAppSha256,
   dataId: AppDataId,
+  dataUnavailable: Schema.optionalKey(Schema.Boolean),
   pinned: Schema.Boolean,
   browserOrigin: Schema.NullOr(Schema.String),
   installedAt: IsoDateTime,
@@ -169,6 +172,8 @@ export const InstalledAppInstallInput = Schema.Struct({
   packageId: InstalledAppPackageId,
   version: Schema.optionalKey(InstalledAppVersion),
   expectedSha256: InstalledAppSha256,
+  expectedInstallationId: Schema.optionalKey(InstalledAppId),
+  expectedSnapshotId: Schema.optionalKey(InstalledAppSnapshotId),
   dataId: Schema.optionalKey(AppDataId),
   createNewData: Schema.optionalKey(Schema.Boolean),
   embedOrigin: Schema.optionalKey(InstalledAppEmbedOrigin),

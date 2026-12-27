@@ -625,6 +625,9 @@ export const WS_METHODS = {
   appDataGetMetadata: "appData.getMetadata",
   appDataPreviewRetentionPolicy: "appData.previewRetentionPolicy",
   appDataApplyRetentionPolicy: "appData.applyRetentionPolicy",
+  appDataListGrants: "appData.listGrants",
+  appDataGrantProject: "appData.grantProject",
+  appDataRevokeProject: "appData.revokeProject",
   appDataSubscribe: "appData.subscribe",
   appDataSubscribeLibrary: "appData.subscribeLibrary",
   // bottega: Official allowlist installed external App packages (projectless).
@@ -2346,6 +2349,21 @@ const WsAppDataApplyRetentionPolicyRpc = Rpc.make(WS_METHODS.appDataApplyRetenti
   success: Apps.ProjectDbApplyRetentionResult,
   error: projectDbRpcError,
 });
+const WsAppDataListGrantsRpc = Rpc.make(WS_METHODS.appDataListGrants, {
+  payload: Apps.AppDataListGrantsInput,
+  success: Apps.AppDataListGrantsResult,
+  error: projectDbRpcError,
+});
+const WsAppDataGrantProjectRpc = Rpc.make(WS_METHODS.appDataGrantProject, {
+  payload: Apps.AppDataGrantProjectInput,
+  success: Apps.AppDataGrantSummary,
+  error: projectDbRpcError,
+});
+const WsAppDataRevokeProjectRpc = Rpc.make(WS_METHODS.appDataRevokeProject, {
+  payload: Apps.AppDataRevokeProjectInput,
+  success: Apps.AppDataRevokeProjectResult,
+  error: projectDbRpcError,
+});
 const WsAppDataSubscribeRpc = Rpc.make(WS_METHODS.appDataSubscribe, {
   payload: Apps.AppDataSubscribeInput,
   success: Apps.AppDataChanged,
@@ -3772,6 +3790,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsAppDataGetMetadataRpc,
   WsAppDataPreviewRetentionPolicyRpc,
   WsAppDataApplyRetentionPolicyRpc,
+  WsAppDataListGrantsRpc,
+  WsAppDataGrantProjectRpc,
+  WsAppDataRevokeProjectRpc,
   WsAppDataSubscribeRpc,
   WsAppDataSubscribeLibraryRpc,
   // bottega: Register installed external App package methods and stream.

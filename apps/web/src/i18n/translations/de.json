@@ -1655,6 +1655,7 @@
   "0f01679cbd70c2eb": "Zeitüberschreitung beim Auflisten der Relay-Client-Geräte.",
   "0f07629ec19e8b16": "Auf diesem Rechner ist kein Projekt verfügbar.",
   "0f07e21a024523ec": "Update-Prüfung für Anbieter auf Standard zurücksetzen",
+  "0f19fd6ad57fce13": "Projektzugriff konnte nicht widerrufen werden.",
   "0f1a9d9ead44bb4a": "Konto bestätigt",
   "0f1b6a056664b5d9": "Pfad kann nicht geöffnet werden",
   "0f1b9c191a09242e": "Zehn Sekunden aufnehmen und abspielen. Der Ton bleibt auf diesem Gerät.",
@@ -1751,6 +1752,7 @@
   "105a0ece774605fb": ["Wird nach ", ["target"], " verschoben"],
   "105b517d6f26eedd": ["Hellen Modus von ", ["label"], " verwenden"],
   "105c3b2b04dec440": [["names"], " konnte nicht entfernt werden"],
+  "105d050defd72d99": "Projektzugriff",
   "105f99a4e5b6c362": "Dateien",
   "106257ae43a893f4": "Starten",
   "1062bcf8b74b12e1": "Warte, bis die aktuellen Bottega-Connect-Einstellungen gelesen werden können.",
@@ -3030,6 +3032,7 @@
   "1ca9279177fc7377": "Nebeneinander",
   "1caa299e2ce93d4c": "Agenten hier können dann dort Threads starten, Nachrichten senden und auf sie warten. Jederzeit unter Einstellungen → Verbinden ausschaltbar.",
   "1cb10014a915111e": "CPU-Spitze",
+  "1cb1679623c5c37f": "Projektberechtigungen konnten nicht geladen werden.",
   "1cb64331fcb2f890": [
     "Auf diesem Server nicht verfügbar: ",
     {
@@ -4522,6 +4525,7 @@
   "2b382086196fdd96": "Standard-Distribution",
   "2b3e2ac45686413a": "Eingabefeld: Host wechseln",
   "2b42c1091a72572f": "Entwurfsanhang wird möglicherweise nicht gespeichert",
+  "2b4e52b50c217264": "Nur-Lese-Zugriff für Projekte",
   "2b54c039e43778f1": "Idee",
   "2b55951478b71805": "Zurück zu den Pull Requests",
   "2b5c4e27ca21aaec": [
@@ -5027,6 +5031,7 @@
   "2fdc83ad8b55eb11": "Responsiv",
   "2fe165f267edbf80": "Der Server dieser Umgebung unterstützt das Zurückstellen noch nicht. Aktualisiere den Server, um „Zurückstellen“ zu nutzen.",
   "2fe2e8bfed08e676": "Seite nicht verfügbar",
+  "2fe393446b440a59": "Autorisierte Projekte werden geladen…",
   "2fe52a7e71cfd348": "Mit Kommentar schließen",
   "2fe72cbd7ed565b9": "Agent-Updates ans Smartphone senden",
   "2feeef6a21e8c086": [["title"], " zum Neuordnen ziehen"],
@@ -7407,6 +7412,7 @@
   "43bd9b604c2a55ce": "Wird verschoben:",
   "43bf8f748f083289": "Nächsten Arbeitsbereich fokussieren",
   "43c1f0f9ff920a00": "Client-ID",
+  "43c4fab97319aac9": "Autorisierte Projekte",
   "43c5fbd02c6f330a": "Weniger anzeigen",
   "43c8ac9ef07a631f": [
     "Wähle die Projekte aus deinem ",
@@ -8147,6 +8153,7 @@
     "."
   ],
   "4a136718f03dfa56": "Schließen",
+  "4a13faf9059c88a7": "Zugriff widerrufen",
   "4a19ec50bf9f23c7": [
     "Wird nur in der lokalen Authentifizierungsdatei des Anbieters auf ",
     ["host"],
@@ -10136,6 +10143,7 @@
   "5c6a6009aedbf1d0": "Alles auswählen",
   "5c78d121fdf9e908": "Kopple diesen Client erneut mit der Berechtigung, Terminal-Befehle auszuführen.",
   "5c79467a48def53e": "kann erst weitergehen, wenn ihre Workflow-Version wieder registriert ist",
+  "5c7aa1b11352491e": "Datensatz gelöscht",
   "5c802d0f6003a635": "Die Seite konnte nicht geöffnet werden:",
   "5c88b85f93e81e9e": ["Verbindung zu ", ["device"], " nicht möglich"],
   "5c8950f0d328c8dd": "Stattdessen getan",
@@ -10373,6 +10381,7 @@
   "5f81bd52fafe64f3": "Der Browserspeicher ist nicht verfügbar, daher wurde die Änderung nicht übernommen.",
   "5f85547820d636ab": "Melde dich mit der CLI in einem Terminal an und prüfe dann erneut.",
   "5f872c4ca52cab6c": "Hat Ordner-Design-System",
+  "5f8f507debfac223": "Dieser Datensatz hat noch keine sichtbaren Tabellen zum Teilen.",
   "5f9284ed52ff7256": [
     [
       "term",
@@ -10393,6 +10402,14 @@
   "5fb57d41f6b19fc6": "Aktion konnte nicht gelöscht werden",
   "5fbcb53641bf6fa4": "Aktualisiere die ausgewählten Rechner, um die Worktree-Bereinigung für Projekte zu konfigurieren.",
   "5fc39e81d8249875": "Umgebungen",
+  "5fc3ca66ba1f0b44": [
+    "Wähle aus, welche Projekte sichtbare Tabellen in ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " über schreibgeschützte Agent-Tools abfragen dürfen. Ausgeblendete Tabellen werden nie geteilt."
+  ],
   "5fc756f8de16e0cc": [
     ["provider"],
     " ist für diese Umgebung ausgeschaltet. Schalte ihn dort ein, um ihn zu installieren oder dich anzumelden."
@@ -14117,6 +14134,7 @@
   "7eaa841d81fefcf1": "Aufnahme des Vorschaubrowsers stoppen",
   "7eb3083321307c22": ["Eingabe getrennt (", ["detail"], "), verbinde neu…"],
   "7ebb23e6bf9b19e8": "Kopplungscode",
+  "7ebc0dae25ba66dc": "Zugriff speichern",
   "7ebc8d89f94bf8cd": "Dateivorschau schließen",
   "7ec0981306bb10d9": "keine Berechtigung",
   "7ec2677543723ded": "Läuft bald ab",
@@ -15712,6 +15730,7 @@
   "8e4c1631604e90ae": [["minutes"], " Min. ", ["seconds"], " s"],
   "8e52844c1ee827e5": ["Die Verbindung zu ", ["host"], " ist unerwartet fehlgeschlagen."],
   "8e581086faee8a75": "Liest Fließtext und Inline-Bezeichner, ohne Codeblöcke vorzulesen.",
+  "8e601291488d0e36": "Derzeit hat kein Projekt Zugriff auf diesen Datensatz.",
   "8e68e7854bab1b9f": "Ausgelagerte Vorschau schließen",
   "8e69f303e7e62311": "Drücke dein Tastenkürzel. Esc bricht ab.",
   "8e6c8c07eba842cb": [["name"], " konnte nicht installiert werden"],
@@ -15936,6 +15955,7 @@
   "90d7f42565532a9d": "Die Zwischenablage-API ist beim Kopieren des Update-Befehls nicht verfügbar.",
   "90e03ca401b2b7cc": "t3.json ist ungültig",
   "90e4f528f3f30fc2": "Arbeitet...",
+  "90e84e948e6e944e": "Auf diesem Computer sind keine Projekte verfügbar.",
   "90ed733a01d81862": ["Keine aktiven Threads in ", ["project"]],
   "90f46dbf8782cfde": "Verbinden",
   "90f531e74be9f1ea": ["Was sollen wir in ", ["project"], " bauen?"],
@@ -16800,6 +16820,7 @@
   "99764ff16fb386f2": ["Dieses Gerät hat keine Berechtigung für den Zugriff auf ", ["host"]],
   "99787fcc8906b220": "Emoji",
   "99799e968e7056d2": "Checkout-Pfad ist erforderlich",
+  "997ca68adacfb41f": "Datensatz neu verbinden",
   "997dc025bc1296b3": [["duplicates"], " bereits gespeichert · ", ["available"], " zum Hinzufügen"],
   "99858026f977832b": "Der Kopplungslink wird geprüft und deine Sitzung vorbereitet.",
   "99890da181660409": "Der Server wurde vor Abschluss dieses Durchlaufs neu gestartet.",
@@ -16859,6 +16880,7 @@
   ],
   "9a2ed3f22a859002": "Ordner löschen…",
   "9a2efe20414f4b20": "Terminal-Ausgabe, unabhängig von Codeblöcken und Diffs.",
+  "9a311db0f9288293": ["Datensatz für ", ["_gt_1"], " neu verbunden"],
   "9a31dcf7a4717ebd": ["„", ["name"], "“ konnte nicht hinzugefügt werden"],
   "9a39c49efb0558f8": [
     "Es konnte nicht geprüft werden, welche Rechner bereits verknüpft sind, daher kann keiner ausgewählt werden: ",
@@ -16987,6 +17009,7 @@
   "9c015d3d034316cb": "Verwende die Pfeiltasten, um den fokussierten Wert anzupassen. Halte Shift für größere Schritte. Pos1 und Ende setzen Minimum und Maximum. Mit Tab wechselst du zwischen Sättigung und Helligkeit.",
   "9c02cb24883723b8": "Neu",
   "9c0640662d7ea39f": [["plan"], ", bis ", ["date"]],
+  "9c07b8ab9aceaa47": "Der vorherige Datensatz dieser App wurde gelöscht. Wähle einen bestehenden Datensatz zum Neuverbinden oder erstelle einen neuen leeren Datensatz, bevor du fortfährst.",
   "9c0c2b3c20e3c78b": [
     [
       "count",
@@ -17460,6 +17483,7 @@
   "a01dd5f8cb988636": ["Gespeichert auf: ", ["environments"]],
   "a01ecc122d40324f": "Show a subtle rounded border around the flat simulator screen without 3D tilt.",
   "a026920f05635777": "Versuche es vom ursprünglichen Computer aus erneut.",
+  "a0285c76d2ea0f60": ["Zugriff für ", ["_gt_1"], " widerrufen"],
   "a03251d945b936ec": "Zeilenumbruch aktivieren",
   "a033a865a7861bfe": ["Authentifiziert als ", ["account"], " · ", ["detail"]],
   "a034c6eed75c3256": "Keine installierten Editoren gefunden",
@@ -18483,7 +18507,16 @@
   "a935f78878ffe6f5": ["Bottega Connect auf ", ["environment"], " kann nicht geprüft werden"],
   "a93783b27274585c": "iOS-Simulator",
   "a939bb5278f574b8": "stelle die Mac-App auf diesem Mac um",
+  "a9404cd180d2e006": "Ersatzdatensatz wählen",
   "a9406cb603a18154": "Angehängte Bilder",
+  "a941edecc5cc2af1": [
+    "Der Space-Datensatz dieser App wurde gelöscht. Verbinde einen anderen Datensatz oder erstelle einen neuen leeren Datensatz, um ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " weiter zu nutzen."
+  ],
   "a9432f05227b9193": "Diff ausklappen",
   "a94333217d0fcbd4": "Gib die Client-ID ein, die du registriert hast.",
   "a94654682a3c939c": "Vorschauen von Einträgen sind auf 10 MB begrenzt.",
@@ -21482,6 +21515,7 @@
   "c41c01593c963152": "Bottega fährt automatisch fort, sobald die Autorisierung abgeschlossen ist.",
   "c41d78e668dd462a": "Signaturgeheimnis ist erforderlich",
   "c4280e2f9ff0e319": "Branch wechseln",
+  "c42842c25e5c97e1": "Erlaubte sichtbare Tabellen",
   "c431bd0090bc628c": "Zeitüberschreitung bei der Suche nach der Bottega-Chat-Verknüpfung über das Relay.",
   "c4349d7feb8bdf24": [["ref"], " von ", ["upstream"], " aktualisiert"],
   "c434c1207160aeb8": "Im Finder anzeigen",
@@ -24139,6 +24173,7 @@
   ],
   "db691d96b0fed8c3": "Dieses Projekt überschreitet die maximale Übertragungsgröße.",
   "db6a463e0ab588d4": [["name"], " wird entpackt."],
+  "db7094dc6f455653": "Projektzugriff konnte nicht erteilt werden.",
   "db71c0643c33a4eb": "Der gewählte Lauf",
   "db74f059aba8a91f": "HTTP-Kontingentquelle hinzufügen",
   "db7510b9fd01d062": "Überschreibungen",
@@ -24922,6 +24957,7 @@
   "e2e8254c030c566c": "Vor Agent verborgen",
   "e2e8d16bb34d30c9": "Sehr hoch",
   "e2efa801a5814a3b": "Terminal vertikal teilen",
+  "e2f2769575830b0b": ["Lesezugriff für ", ["_gt_1"], " aktualisiert"],
   "e2f5a9cd643cda50": [["computer"], " ist bereit"],
   "e2f91d4dfb703df5": "Der Host hat es abgelehnt. Prüfe, ob du Schreibzugriff auf dieses Repository hast.",
   "e2fe96d6d0d0df20": "Start fehlgeschlagen",
@@ -25314,6 +25350,14 @@
         "stopped": "Einrichten des MCP-Servers abgebrochen"
       }
     ]
+  ],
+  "e6dc8264fc5704e9": [
+    "Dein bestehender Datensatz (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ") bleibt bei diesem Update erhalten."
   ],
   "e6df81b10404ce9e": "Senden ist gerade nicht möglich. Schließe die aktuelle Aktion ab und sende dann.",
   "e6ea2138525b8595": "Das Problem konnte nicht ausgeblendet werden.",
@@ -26016,6 +26060,7 @@
   "ecc5d31ec026532a": [["method"], " bestätigen"],
   "ecc6d3027eee509d": "Normal",
   "eccdc8dd7a6b0ddd": ["Gemischt · an auf ", ["environment"]],
+  "ecd3846d0f8cc20c": "Projektzugriff erteilen oder aktualisieren",
   "ecd92b80e6575bb6": [
     "Lokale ungepushte Commits werden nicht einbezogen. Beim Mergen wird der gepushte Commit ",
     {

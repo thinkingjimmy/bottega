@@ -15,9 +15,15 @@ import {
   BOTTEGA_BASE_APP_ID,
   OpenArtifactId,
   baseTableRoute,
+  type AppDataId,
+  type AppDataSummary,
   type AppSummary,
   type BottegaDesignOptions,
+  type InstalledAppSummary,
   type OpenArtifactSummary,
+  type ProjectDbExecResult,
+  type ProjectDbQueryResult,
+  type ProjectDbTablesResult,
   type SpaceFolderCatalogSnapshot,
   type SpaceFolderDeleteResult,
   type SpaceFolderId,
@@ -44,6 +50,13 @@ import {
   removeRelocatedPersistedPinnedAppEntry,
   upsertPersistedPinnedAppEntry,
 } from "../projectMove/persistedPinnedShortcuts";
+import {
+  mapSpaceAppDataSummary,
+  sortMobileInstalledApps,
+  sortSpaceAppDataItems,
+  type MobileInstalledAppItem,
+  type MobileSpaceAppDataItem,
+} from "./mobileAppData.logic";
 import {
   buildMobileSpaceFoldersIndex,
   mapSpaceFolderSummary,
@@ -82,6 +95,20 @@ export interface SpaceArtifactsCatalogState {
   readonly isPending: boolean;
 }
 
+export interface SpaceAppDataCatalogState {
+  readonly items: readonly MobileSpaceAppDataItem[];
+  readonly byEnvironment: ReadonlyMap<EnvironmentId, ReadonlyArray<AppDataSummary>>;
+  readonly readyEnvironmentIds: ReadonlySet<EnvironmentId>;
+  readonly isPending: boolean;
+}
+
+export interface SpaceInstalledAppsCatalogState {
+  readonly items: readonly MobileInstalledAppItem[];
+  readonly byEnvironment: ReadonlyMap<EnvironmentId, ReadonlyArray<InstalledAppSummary>>;
+  readonly readyEnvironmentIds: ReadonlySet<EnvironmentId>;
+  readonly isPending: boolean;
+}
+
 export interface SpaceFoldersCatalogState {
   readonly folders: readonly MobileSpaceFolder[];
   readonly foldersByKey: ReadonlyMap<string, MobileSpaceFolder>;
@@ -100,6 +127,20 @@ const EMPTY_BASE_CATALOG_STATE: SpaceBaseCatalogState = {
 };
 
 const EMPTY_ARTIFACTS_CATALOG_STATE: SpaceArtifactsCatalogState = {
+  items: [],
+  byEnvironment: new Map(),
+  readyEnvironmentIds: new Set(),
+  isPending: false,
+};
+
+const EMPTY_APP_DATA_CATALOG_STATE: SpaceAppDataCatalogState = {
+  items: [],
+  byEnvironment: new Map(),
+  readyEnvironmentIds: new Set(),
+  isPending: false,
+};
+
+const EMPTY_INSTALLED_APPS_CATALOG_STATE: SpaceInstalledAppsCatalogState = {
   items: [],
   byEnvironment: new Map(),
   readyEnvironmentIds: new Set(),
@@ -238,6 +279,94 @@ export const spaceArtifactsAtom = Atom.make<readonly SpaceArtifactItem[]>(
   (get) => get(spaceArtifactsCatalogAtom).items,
 ).pipe(Atom.keepAlive, Atom.withLabel("mobile:space:artifacts"));
 
+/** Reactive isolated App datasets catalog across all connected readable environments. */
+export const spaceAppDataCatalogAtom = Atom.make((get): SpaceAppDataCatalogState => {
+  const previous = Option.getOrElse(
+    get.self<SpaceAppDataCatalogState>(),
+    () => EMPTY_APP_DATA_CATALOG_STATE,
+  );
+  const envIds = collectSpaceEnvironmentIds(get);
+  if (envIds.length === 0) return EMPTY_APP_DATA_CATALOG_STATE;
+
+  const items: MobileSpaceAppDataItem[] = [];
+  const byEnvironment = new Map<EnvironmentId, ReadonlyArray<AppDataSummary>>();
+  const readyEnvironmentIds = new Set<EnvironmentId>();
+  let isPending = false;
+
+  for (const environmentId of envIds) {
+    if (!canReadEnvironment(get, environmentId)) continue;
+    const result = get(mobileApps.appDataList({ environmentId, input: {} }));
+    if (result.waiting || AsyncResult.isInitial(result)) {
+      isPending = true;
+    } else if (AsyncResult.isSuccess(result)) {
+      readyEnvironmentIds.add(environmentId);
+    }
+    const datasets =
+      AsyncResult.getOrElse(result, () => null)?.datasets ??
+      previous.byEnvironment.get(environmentId) ??
+      null;
+    if (datasets) {
+      byEnvironment.set(environmentId, datasets);
+      for (const dataset of datasets) {
+        items.push(mapSpaceAppDataSummary(environmentId, dataset));
+      }
+    }
+  }
+
+  return {
+    items: sortSpaceAppDataItems(items),
+    byEnvironment,
+    readyEnvironmentIds,
+    isPending,
+  };
+}).pipe(Atom.keepAlive, Atom.withLabel("mobile:space:app-data-catalog"));
+
+/** Reactive installed external Apps catalog across all connected readable environments. */
+export const spaceInstalledAppsCatalogAtom = Atom.make((get): SpaceInstalledAppsCatalogState => {
+  const previous = Option.getOrElse(
+    get.self<SpaceInstalledAppsCatalogState>(),
+    () => EMPTY_INSTALLED_APPS_CATALOG_STATE,
+  );
+  const envIds = collectSpaceEnvironmentIds(get);
+  if (envIds.length === 0) return EMPTY_INSTALLED_APPS_CATALOG_STATE;
+
+  const items: MobileInstalledAppItem[] = [];
+  const byEnvironment = new Map<EnvironmentId, ReadonlyArray<InstalledAppSummary>>();
+  const readyEnvironmentIds = new Set<EnvironmentId>();
+  let isPending = false;
+
+  for (const environmentId of envIds) {
+    if (!canReadEnvironment(get, environmentId)) continue;
+    const result = get(mobileApps.installedAppsList({ environmentId, input: {} }));
+    if (result.waiting || AsyncResult.isInitial(result)) {
+      isPending = true;
+    } else if (AsyncResult.isSuccess(result)) {
+      readyEnvironmentIds.add(environmentId);
+    }
+    const apps =
+      AsyncResult.getOrElse(result, () => null)?.apps ??
+      previous.byEnvironment.get(environmentId) ??
+      null;
+    if (apps) {
+      byEnvironment.set(environmentId, apps);
+      for (const app of apps) {
+        items.push({
+          key: `${environmentId}:${app.installationId}`,
+          environmentId,
+          app,
+        });
+      }
+    }
+  }
+
+  return {
+    items: sortMobileInstalledApps(items),
+    byEnvironment,
+    readyEnvironmentIds,
+    isPending,
+  };
+}).pipe(Atom.keepAlive, Atom.withLabel("mobile:space:installed-apps-catalog"));
+
 /** Connected environment IDs readable by Space, used for personal drafts and multi-host scoping. */
 export const spaceEnvironmentIdsAtom = Atom.make<readonly EnvironmentId[]>((get) =>
   collectSpaceEnvironmentIds(get).filter((environmentId) => canReadEnvironment(get, environmentId)),
@@ -321,6 +450,83 @@ function refreshArtifactCatalog(environmentId: EnvironmentId) {
 
 function refreshSpaceFoldersCatalog(environmentId: EnvironmentId) {
   appAtomRegistry.refresh(mobileSpaceFoldersRpc.list({ environmentId, input: {} }));
+}
+
+export function refreshAppDataCatalog(environmentId: EnvironmentId) {
+  appAtomRegistry.refresh(mobileApps.appDataList({ environmentId, input: {} }));
+  appAtomRegistry.refresh(mobileApps.installedAppsList({ environmentId, input: {} }));
+}
+
+export async function loadSpaceAppDataTables(
+  environmentId: EnvironmentId,
+  dataId: AppDataId,
+): Promise<SpaceAdapterActionResult<ProjectDbTablesResult>> {
+  try {
+    const tables = await runAppCommand(appAtomRegistry, mobileApps.appDataTables, {
+      environmentId,
+      input: { dataId },
+    });
+    return { ok: true, value: tables };
+  } catch (error) {
+    return { ok: false, ...classifyRpcFailure(error) };
+  }
+}
+
+export async function querySpaceAppDataRows(
+  environmentId: EnvironmentId,
+  input: {
+    readonly dataId: AppDataId;
+    readonly sql: string;
+    readonly params: ReadonlyArray<string | number | boolean | null>;
+    readonly limit: number;
+    readonly offset: number;
+  },
+): Promise<SpaceAdapterActionResult<ProjectDbQueryResult>> {
+  try {
+    const result = await runAppCommand(appAtomRegistry, mobileApps.appDataQuery, {
+      environmentId,
+      input,
+    });
+    return { ok: true, value: result };
+  } catch (error) {
+    return { ok: false, ...classifyRpcFailure(error) };
+  }
+}
+
+export async function execSpaceAppDataSql(
+  environmentId: EnvironmentId,
+  input: {
+    readonly dataId: AppDataId;
+    readonly sql: string;
+    readonly params: ReadonlyArray<string | number | boolean | null>;
+  },
+): Promise<SpaceAdapterActionResult<ProjectDbExecResult>> {
+  try {
+    const result = await runAppCommand(appAtomRegistry, mobileApps.appDataExec, {
+      environmentId,
+      input: { ...input, source: "user" },
+    });
+    refreshAppDataCatalog(environmentId);
+    return { ok: true, value: result };
+  } catch (error) {
+    return { ok: false, ...classifyRpcFailure(error) };
+  }
+}
+
+export async function deleteSpaceAppData(
+  environmentId: EnvironmentId,
+  dataId: AppDataId,
+): Promise<SpaceAdapterActionResult<{ readonly deleted: true }>> {
+  try {
+    await runAppCommand(appAtomRegistry, mobileApps.appDataDelete, {
+      environmentId,
+      input: { dataId },
+    });
+    refreshAppDataCatalog(environmentId);
+    return { ok: true, value: { deleted: true } };
+  } catch (error) {
+    return { ok: false, ...classifyRpcFailure(error) };
+  }
 }
 
 export async function createSpaceFolder(input: {

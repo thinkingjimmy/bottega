@@ -13,6 +13,7 @@ import type {
   InstalledAppId,
   InstalledAppPackageId,
   InstalledAppPreviewResult,
+  InstalledAppSnapshotId,
   InstalledAppVersion,
 } from "@t3tools/contracts/bottega";
 import { useNavigate } from "@tanstack/react-router";
@@ -34,6 +35,7 @@ import { toastManager } from "~/components/ui/toast";
 import { isElectron } from "~/env";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { DirectoryLayout } from "../directory/AppDirectory";
+import { resolveEmbedOrigin } from "./appNavigation";
 import { installedAppsInstall, installedAppsPreviewInstall, runAppCommand } from "./appRpc";
 
 export interface InstalledAppInstallBackend {
@@ -47,6 +49,8 @@ export interface InstalledAppInstallBackend {
     readonly packageId: InstalledAppPackageId;
     readonly version?: InstalledAppVersion | undefined;
     readonly expectedSha256: InstalledAppPreviewResult["sha256"];
+    readonly expectedInstallationId?: InstalledAppId | undefined;
+    readonly expectedSnapshotId?: InstalledAppSnapshotId | undefined;
     readonly dataId?: AppDataId | undefined;
     readonly createNewData?: boolean | undefined;
   }) => Promise<InstalledAppDetail>;
@@ -119,20 +123,26 @@ export function InstalledAppInstallPage({
       packageId: pkg,
       version: ver,
       expectedSha256,
+      expectedInstallationId,
+      expectedSnapshotId,
       dataId,
       createNewData,
-    }) =>
-      runAppCommand(registry, installedAppsInstall, {
+    }) => {
+      const embedOrigin = resolveEmbedOrigin();
+      return runAppCommand(registry, installedAppsInstall, {
         environmentId: envId,
         input: {
           packageId: pkg,
           ...(ver ? { version: ver } : {}),
           expectedSha256,
+          ...(expectedInstallationId ? { expectedInstallationId } : {}),
+          ...(expectedSnapshotId ? { expectedSnapshotId } : {}),
           ...(dataId ? { dataId } : {}),
           ...(createNewData !== undefined ? { createNewData } : {}),
-          ...(typeof window !== "undefined" ? { embedOrigin: window.location.origin } : {}),
+          ...(embedOrigin === undefined ? {} : { embedOrigin }),
         },
-      }),
+      });
+    },
     onOpenInstalled: (installationId, envId) => {
       void navigate({
         to: "/apps/installed/$installationId",
@@ -178,8 +188,11 @@ export function InstalledAppInstallPage({
   const preview = loadState?.key === requestKey ? loadState.preview : null;
   const previewError = loadState?.key === requestKey ? loadState.error : null;
 
+  const needsDataSelection = Boolean(
+    preview && (!preview.alreadyInstalled || preview.alreadyInstalled.dataUnavailable),
+  );
   const defaultDataChoice: "new" | AppDataId =
-    preview && !preview.alreadyInstalled && preview.existingDataCandidates.length > 0
+    needsDataSelection && preview && preview.existingDataCandidates.length > 0
       ? preview.existingDataCandidates[0]!.dataId
       : "new";
   const activeDataChoice =
@@ -195,28 +208,38 @@ export function InstalledAppInstallPage({
         packageId: preview.packageId,
         version: preview.version,
         expectedSha256: preview.sha256,
-        ...(!preview.alreadyInstalled && activeDataChoice !== "new"
+        ...(preview.alreadyInstalled
+          ? {
+              expectedInstallationId: preview.alreadyInstalled.installationId,
+              expectedSnapshotId: preview.alreadyInstalled.snapshotId,
+            }
+          : {}),
+        ...(needsDataSelection && activeDataChoice !== "new"
           ? { dataId: activeDataChoice, createNewData: false }
-          : !preview.alreadyInstalled
+          : needsDataSelection
             ? { createNewData: true }
             : {}),
       });
       toastManager.add({
         type: "success",
         title: preview.alreadyInstalled
-          ? gt`Updated ${detail.name} to v${detail.version}`
+          ? preview.alreadyInstalled.dataUnavailable
+            ? gt`Reconnected dataset for ${detail.name}`
+            : gt`Updated ${detail.name} to v${detail.version}`
           : gt`Installed ${detail.name}`,
       });
       api.onOpenInstalled(detail.installationId, resolvedEnvironmentId);
     } catch (cause) {
       const message = errorMessage(cause, gt`Installation failed.`);
       setInstallError(message);
-      // If checksum changed during confirmation, refresh preview so the user reviews the new release.
+      // If checksum, installation state, or dataset binding changed during confirmation, refresh preview.
       if (
         cause &&
         typeof cause === "object" &&
         "code" in cause &&
-        cause.code === "checksum_mismatch"
+        (cause.code === "checksum_mismatch" ||
+          cause.code === "installation_changed" ||
+          cause.code === "data_unavailable")
       ) {
         setRefreshNonce((n) => n + 1);
       }
@@ -393,7 +416,31 @@ export function InstalledAppInstallPage({
                   with no project access, no terminal access, and no background AI calls.
                 </T>
               </p>
-              {!preview.alreadyInstalled && preview.existingDataCandidates.length > 0 ? (
+              {preview.alreadyInstalled?.dataUnavailable ? (
+                <p
+                  role="alert"
+                  data-install-data-unavailable=""
+                  className="mt-2 rounded-md border border-destructive/40 bg-destructive/5 px-2.5 py-2 text-xs text-destructive"
+                >
+                  <T>
+                    This App's previous dataset was deleted. Choose an existing dataset to reconnect
+                    or create a new empty dataset before continuing.
+                  </T>
+                </p>
+              ) : preview.alreadyInstalled ? (
+                <p
+                  data-install-preserves-dataset=""
+                  className="mt-2 text-xs font-medium text-foreground"
+                >
+                  <T>
+                    Your existing dataset (<Var>{preview.alreadyInstalled.dataId}</Var>) will be
+                    kept across this update.
+                  </T>
+                </p>
+              ) : null}
+              {needsDataSelection &&
+              (preview.existingDataCandidates.length > 0 ||
+                preview.alreadyInstalled?.dataUnavailable) ? (
                 <fieldset className="mt-3 space-y-2 border-t border-border/70 pt-3">
                   <legend className="text-xs font-medium text-foreground">
                     <T>Choose data storage</T>
@@ -499,7 +546,8 @@ export function InstalledAppInstallPage({
               <T>Cancel</T>
             </Button>
 
-            {preview.alreadyInstalled?.isSameVersion ? (
+            {preview.alreadyInstalled?.isSameVersion &&
+            !preview.alreadyInstalled.dataUnavailable ? (
               <Button
                 type="button"
                 data-install-open-existing=""
@@ -521,7 +569,13 @@ export function InstalledAppInstallPage({
                 onClick={() => void handleConfirmInstall()}
               >
                 {installing ? <Spinner className="size-4" /> : null}
-                {preview.alreadyInstalled ? <T>Update</T> : <T>Install and open</T>}
+                {preview.alreadyInstalled?.dataUnavailable ? (
+                  <T>Reconnect dataset</T>
+                ) : preview.alreadyInstalled ? (
+                  <T>Update</T>
+                ) : (
+                  <T>Install and open</T>
+                )}
               </Button>
             )}
           </div>

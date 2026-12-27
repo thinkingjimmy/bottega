@@ -1652,6 +1652,7 @@
   "0f01679cbd70c2eb": "Se agotó el tiempo al listar los dispositivos cliente del relay.",
   "0f07629ec19e8b16": "No hay ningún proyecto disponible en esta máquina.",
   "0f07e21a024523ec": "Restablecer la comprobación de actualizaciones de proveedores al valor predeterminado",
+  "0f19fd6ad57fce13": "No se pudo revocar el acceso del proyecto.",
   "0f1a9d9ead44bb4a": "Cuenta verificada",
   "0f1b6a056664b5d9": "No se puede abrir la ruta",
   "0f1b9c191a09242e": "Graba diez segundos y reprodúcelos. El audio se queda en este dispositivo.",
@@ -1749,6 +1750,7 @@
   "105a0ece774605fb": ["Moviendo a ", ["target"]],
   "105b517d6f26eedd": ["Usar el modo claro de ", ["label"]],
   "105c3b2b04dec440": ["No se pudo quitar ", ["names"]],
+  "105d050defd72d99": "Acceso de proyectos",
   "105f99a4e5b6c362": "Archivos",
   "106257ae43a893f4": "Iniciar",
   "1062bcf8b74b12e1": "Espera hasta que se puedan leer los ajustes actuales de Bottega Connect.",
@@ -3026,6 +3028,7 @@
   "1ca9279177fc7377": "Dividido",
   "1caa299e2ce93d4c": "Los agentes aquí podrán iniciar, enviar mensajes y esperar hilos allí. Desactívalo en cualquier momento en Ajustes → Conectar.",
   "1cb10014a915111e": "CPU máxima",
+  "1cb1679623c5c37f": "No se pudieron cargar los permisos del proyecto.",
   "1cb64331fcb2f890": [
     "No disponible en este servidor: ",
     {
@@ -4506,6 +4509,7 @@
   "2b382086196fdd96": "Distro predeterminada",
   "2b3e2ac45686413a": "Cuadro de mensaje: cambiar de host",
   "2b42c1091a72572f": "Puede que el adjunto del borrador no se conserve",
+  "2b4e52b50c217264": "Acceso de solo lectura para proyectos",
   "2b54c039e43778f1": "Idea",
   "2b55951478b71805": "Volver a las pull requests",
   "2b5c4e27ca21aaec": [
@@ -5012,6 +5016,7 @@
   "2fdc83ad8b55eb11": "Adaptable",
   "2fe165f267edbf80": "El servidor de este entorno aún no permite posponer hilos. Actualiza el servidor para usar Posponer.",
   "2fe2e8bfed08e676": "Página no disponible",
+  "2fe393446b440a59": "Cargando proyectos autorizados…",
   "2fe52a7e71cfd348": "Cerrar con comentario",
   "2fe72cbd7ed565b9": "Enviar novedades de agentes a tu teléfono",
   "2feeef6a21e8c086": ["Arrastra para reordenar ", ["title"]],
@@ -7377,6 +7382,7 @@
   "43bd9b604c2a55ce": "Se mueve:",
   "43bf8f748f083289": "Enfocar la siguiente área de trabajo",
   "43c1f0f9ff920a00": "ID de cliente",
+  "43c4fab97319aac9": "Proyectos autorizados",
   "43c5fbd02c6f330a": "Mostrar menos",
   "43c8ac9ef07a631f": [
     "Elige los proyectos que quieres traer de tu historial de ",
@@ -8113,6 +8119,7 @@
     "."
   ],
   "4a136718f03dfa56": "Cerrar",
+  "4a13faf9059c88a7": "Revocar acceso",
   "4a19ec50bf9f23c7": [
     "Se guarda solo en el archivo de autenticación local del proveedor en ",
     ["host"],
@@ -10093,6 +10100,7 @@
   "5c6a6009aedbf1d0": "Seleccionar todo",
   "5c78d121fdf9e908": "Vuelve a emparejar este cliente con permiso para ejecutar comandos de terminal.",
   "5c79467a48def53e": "no puede continuar hasta que su versión del flujo de trabajo vuelva a registrarse",
+  "5c7aa1b11352491e": "Conjunto de datos eliminado",
   "5c802d0f6003a635": "No se pudo abrir la página:",
   "5c88b85f93e81e9e": ["No se puede conectar a ", ["device"]],
   "5c8950f0d328c8dd": "Alternativa utilizada",
@@ -10332,6 +10340,7 @@
   "5f81bd52fafe64f3": "El almacenamiento del navegador no está disponible, así que no se conservó el cambio.",
   "5f85547820d636ab": "Inicia sesión con su CLI en un terminal y vuelve a comprobar.",
   "5f872c4ca52cab6c": "Tiene sistema de diseño de carpeta",
+  "5f8f507debfac223": "Este conjunto de datos aún no tiene tablas visibles para compartir.",
   "5f9284ed52ff7256": [
     "Puede que sea una issue y no una ",
     [
@@ -10354,6 +10363,14 @@
   "5fb57d41f6b19fc6": "No se pudo eliminar la acción",
   "5fbcb53641bf6fa4": "Actualiza las máquinas seleccionadas para configurar la limpieza de worktrees del proyecto.",
   "5fc39e81d8249875": "Entornos",
+  "5fc3ca66ba1f0b44": [
+    "Elige qué proyectos pueden consultar tablas visibles en ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " mediante herramientas de agente de solo lectura. Las tablas ocultas nunca se comparten."
+  ],
   "5fc756f8de16e0cc": [
     ["provider"],
     " está desactivado en este entorno. Actívalo ahí para instalarlo o iniciar sesión."
@@ -14074,6 +14091,7 @@
   "7eaa841d81fefcf1": "Detener la grabación del navegador de vista previa",
   "7eb3083321307c22": ["Entrada desconectada (", ["detail"], "), reconectando…"],
   "7ebb23e6bf9b19e8": "Código de emparejamiento",
+  "7ebc0dae25ba66dc": "Guardar acceso",
   "7ebc8d89f94bf8cd": "Cerrar vista previa del archivo",
   "7ec0981306bb10d9": "sin permiso",
   "7ec2677543723ded": "Caduca pronto",
@@ -15667,6 +15685,7 @@
   "8e4c1631604e90ae": [["minutes"], " min ", ["seconds"], " s"],
   "8e52844c1ee827e5": ["La conexión con ", ["host"], " falló de forma inesperada."],
   "8e581086faee8a75": "Lee la prosa y los identificadores en línea sin narrar los bloques de código.",
+  "8e601291488d0e36": "Ningún proyecto tiene acceso a este conjunto de datos.",
   "8e68e7854bab1b9f": "Cerrar la vista previa separada",
   "8e69f303e7e62311": "Pulsa tu atajo. Esc cancela.",
   "8e6c8c07eba842cb": ["No se pudo instalar ", ["name"]],
@@ -15890,6 +15909,7 @@
   "90d7f42565532a9d": "La API del portapapeles no está disponible al copiar el comando de actualización.",
   "90e03ca401b2b7cc": "t3.json no es válido",
   "90e4f528f3f30fc2": "Trabajando...",
+  "90e84e948e6e944e": "No hay proyectos disponibles en esta computadora.",
   "90ed733a01d81862": ["No hay hilos activos en ", ["project"]],
   "90f46dbf8782cfde": "Conectar",
   "90f531e74be9f1ea": ["¿Qué construimos en ", ["project"], "?"],
@@ -16749,6 +16769,7 @@
   "99764ff16fb386f2": ["Este dispositivo no tiene permiso para acceder a ", ["host"]],
   "99787fcc8906b220": "Emoji",
   "99799e968e7056d2": "Se requiere la ruta del checkout",
+  "997ca68adacfb41f": "Reconectar conjunto de datos",
   "997dc025bc1296b3": [["duplicates"], " ya guardadas · ", ["available"], " por añadir"],
   "99858026f977832b": "Validando el enlace de emparejamiento y preparando tu sesión.",
   "99890da181660409": "El servidor se reinició antes de que terminara el turno.",
@@ -16808,6 +16829,7 @@
   ],
   "9a2ed3f22a859002": "Eliminar carpeta…",
   "9a2efe20414f4b20": "Salida de la terminal, independiente de los bloques de código y los diffs.",
+  "9a311db0f9288293": ["Conjunto de datos reconectado para ", ["_gt_1"]],
   "9a31dcf7a4717ebd": ["No se pudo añadir \"", ["name"], "\""],
   "9a39c49efb0558f8": [
     "No se pudo comprobar qué máquinas ya están vinculadas, así que no se puede elegir ninguna: ",
@@ -16941,6 +16963,7 @@
   "9c015d3d034316cb": "Usa las flechas para ajustar el valor enfocado. Mantén Shift para pasos más grandes. Usa Inicio y Fin para el mínimo y el máximo. Pulsa Tab para pasar entre saturación y brillo.",
   "9c02cb24883723b8": "Nuevo",
   "9c0640662d7ea39f": [["plan"], ", hasta el ", ["date"]],
+  "9c07b8ab9aceaa47": "El conjunto de datos anterior de esta app fue eliminado. Elige uno existente para reconectar o crea uno vacío antes de continuar.",
   "9c0c2b3c20e3c78b": [
     [
       "count",
@@ -17411,6 +17434,7 @@
   "a01dd5f8cb988636": ["Guardado en: ", ["environments"]],
   "a01ecc122d40324f": "Show a subtle rounded border around the flat simulator screen without 3D tilt.",
   "a026920f05635777": "Inténtalo de nuevo desde el ordenador original.",
+  "a0285c76d2ea0f60": ["Acceso revocado para ", ["_gt_1"]],
   "a03251d945b936ec": "Activar el ajuste de línea",
   "a033a865a7861bfe": ["Autenticado como ", ["account"], " · ", ["detail"]],
   "a034c6eed75c3256": "No se encontraron editores instalados",
@@ -18424,7 +18448,16 @@
   "a935f78878ffe6f5": ["No se puede comprobar Bottega Connect en ", ["environment"]],
   "a93783b27274585c": "Simulador de iOS",
   "a939bb5278f574b8": "cambia la app de Mac en ese Mac",
+  "a9404cd180d2e006": "Elegir conjunto de datos de reemplazo",
   "a9406cb603a18154": "Imágenes adjuntas",
+  "a941edecc5cc2af1": [
+    "El conjunto de datos de Space de esta app fue eliminado. Reconecta otro conjunto de datos o crea uno vacío para seguir usando ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
   "a9432f05227b9193": "Expandir diff",
   "a94333217d0fcbd4": "Escribe el ID de cliente que registraste.",
   "a94654682a3c939c": "Las vistas previas de entradas están limitadas a 10 MB.",
@@ -21405,6 +21438,7 @@
   "c41c01593c963152": "Bottega continuará automáticamente cuando se complete la autorización.",
   "c41d78e668dd462a": "Se requiere un secreto de firma",
   "c4280e2f9ff0e319": "Cambiar de rama",
+  "c42842c25e5c97e1": "Tablas visibles permitidas",
   "c431bd0090bc628c": "Se agotó el tiempo de la consulta del vínculo de Bottega account en el relay.",
   "c4349d7feb8bdf24": ["Se actualizó ", ["ref"], " desde ", ["upstream"]],
   "c434c1207160aeb8": "Mostrar en Finder",
@@ -24050,6 +24084,7 @@
   ],
   "db691d96b0fed8c3": "Este proyecto supera el tamaño máximo de transferencia.",
   "db6a463e0ab588d4": ["Extrayendo ", ["name"], "."],
+  "db7094dc6f455653": "No se pudo conceder acceso al proyecto.",
   "db71c0643c33a4eb": "La ejecución elegida",
   "db74f059aba8a91f": "Añadir una fuente de cuotas HTTP",
   "db7510b9fd01d062": "Anulaciones",
@@ -24822,6 +24857,7 @@
   "e2e8254c030c566c": "Oculto para el agente",
   "e2e8d16bb34d30c9": "Muy alto",
   "e2efa801a5814a3b": "Dividir la terminal verticalmente",
+  "e2f2769575830b0b": ["Acceso de solo lectura actualizado para ", ["_gt_1"]],
   "e2f5a9cd643cda50": [["computer"], " está listo"],
   "e2f91d4dfb703df5": "El host lo rechazó. Comprueba que tienes acceso de escritura a este repositorio.",
   "e2fe96d6d0d0df20": "No se pudo iniciar",
@@ -25219,6 +25255,14 @@
         "stopped": "Se detuvo la configuración de un servidor MCP"
       }
     ]
+  ],
+  "e6dc8264fc5704e9": [
+    "Tu conjunto de datos existente (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ") se conservará durante esta actualización."
   ],
   "e6df81b10404ce9e": "El envío no está disponible ahora mismo. Termina la acción actual y luego envía.",
   "e6ea2138525b8595": "No se pudo descartar el problema.",
@@ -25918,6 +25962,7 @@
   "ecc5d31ec026532a": ["Confirmar ", ["method"]],
   "ecc6d3027eee509d": "Normal",
   "eccdc8dd7a6b0ddd": ["Mixto · sí en ", ["environment"]],
+  "ecd3846d0f8cc20c": "Conceder o actualizar acceso de proyecto",
   "ecd92b80e6575bb6": [
     "No se incluirán los commits locales sin enviar. La fusión usará el commit enviado ",
     {

@@ -134,3 +134,59 @@ it("drops structurally oversized cards fail-closed", () => {
   expect(projected.structuralTruncated).toBe(true);
   expect(projected.snapshot).toBeNull();
 });
+
+it("excludes stylesheet-hidden descendants and drops cards inside hidden or contenteditable ancestors (F12)", () => {
+  const style = document.createElement("style");
+  style.textContent = `
+    .css-none { display: none; }
+    .css-invisible { visibility: hidden; }
+    .css-zero { opacity: 0; }
+  `;
+  document.head.append(style);
+  const host = document.createElement("div");
+  host.innerHTML = `
+    <article data-testid="card" id="visible-card">
+      <a href="/alice/item/12345"><time datetime="2026-12-25T10:00:00Z"></time></a>
+      <p>Visible public text</p>
+      <span class="css-none">Hidden via display none class</span>
+      <span class="css-invisible">Hidden via visibility class</span>
+      <span class="css-zero">Hidden via opacity class</span>
+    </article>
+    <div class="css-none">
+      <article data-testid="card" id="card-in-hidden-ancestor">
+        <a href="/bob/item/22222"><time datetime="2026-12-25T10:00:00Z"></time></a>
+        <p>Secret in hidden ancestor</p>
+      </article>
+    </div>
+    <div contenteditable="true">
+      <article data-testid="card" id="card-in-editable-ancestor">
+        <a href="/carol/item/33333"><time datetime="2026-12-25T10:00:00Z"></time></a>
+        <p>Draft inside editable container</p>
+      </article>
+    </div>
+  `;
+  document.body.append(host);
+  try {
+    const visibleSnap = projectCardSnapshot(host.querySelector("#visible-card")!, config);
+    const serialized = JSON.stringify(visibleSnap.snapshot);
+    expect(serialized).toContain("Visible public text");
+    expect(serialized).not.toContain("Hidden via display none class");
+    expect(serialized).not.toContain("Hidden via visibility class");
+    expect(serialized).not.toContain("Hidden via opacity class");
+
+    const hiddenAncestorSnap = projectCardSnapshot(
+      host.querySelector("#card-in-hidden-ancestor")!,
+      config,
+    );
+    expect(hiddenAncestorSnap.snapshot).toBeNull();
+
+    const editableAncestorSnap = projectCardSnapshot(
+      host.querySelector("#card-in-editable-ancestor")!,
+      config,
+    );
+    expect(editableAncestorSnap.snapshot).toBeNull();
+  } finally {
+    host.remove();
+    style.remove();
+  }
+});

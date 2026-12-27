@@ -21,7 +21,7 @@ import { openArtifactTypeForComposerSkill } from "@t3tools/contracts/composerCon
 import type { OpenArtifactTypeId } from "@t3tools/contracts/openArtifactTypes";
 import { BOTTEGA_BASE_APP_ID, baseTableRoute } from "@t3tools/contracts/baseRoutes";
 import * as Haptics from "expo-haptics";
-import { useGT, useMessages } from "gt-react-native";
+import { part, plural, useGT, useMessages } from "gt-react-native";
 import { use, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { Pressable, type TextInputInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -83,6 +83,7 @@ import {
   renameSpaceItem,
   restoreSpaceArtifact,
   restoreSpaceBaseTable,
+  spaceAppDataCatalogAtom,
   spaceArtifactsCatalogAtom,
   spaceBaseCatalogAtom,
   spaceEnvironmentIdsAtom,
@@ -270,6 +271,7 @@ export function SpaceScreen(
   const { environments } = useEnvironments();
   const baseCatalogState = useAtomValue(spaceBaseCatalogAtom);
   const artifactCatalogState = useAtomValue(spaceArtifactsCatalogAtom);
+  const appDataCatalogState = useAtomValue(spaceAppDataCatalogAtom);
   const foldersCatalog = useAtomValue(spaceFoldersCatalogAtom);
   const connectedEnvIds = useAtomValue(spaceEnvironmentIdsAtom);
   const artifactItems = artifactCatalogState.items;
@@ -1958,6 +1960,74 @@ export function SpaceScreen(
 
         {isHome && catalog.populated.length > 0 ? (
           <SpaceProjectShelf projects={catalog} onOpen={(project) => openProject(project, null)} />
+        ) : null}
+
+        {isHome && appDataCatalogState.items.length > 0 ? (
+          <View className="gap-2">
+            <View className="flex-row items-center gap-1.5">
+              <AppText className="text-[13px] font-t3-medium text-foreground-muted">
+                {gt`App datasets`}
+              </AppText>
+              <AppText className="text-xs text-foreground-muted">
+                {appDataCatalogState.items.length}
+              </AppText>
+            </View>
+            <View className="overflow-hidden rounded-2xl border border-border bg-surface">
+              {appDataCatalogState.items.map((dataset, index) => {
+                const envLabel =
+                  connectedEnvIds.length > 1 ? deviceLabels.get(dataset.environmentId) : undefined;
+                const rowSummary = gt`${plural(
+                  { count: dataset.visibleRowCount },
+                  {
+                    one: part`${{ count: dataset.visibleRowCount }} row`,
+                    other: part`${{ count: dataset.visibleRowCount }} rows`,
+                  },
+                )}`;
+                return (
+                  <Pressable
+                    key={dataset.key}
+                    testID={`space-app-data-${dataset.dataId}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={dataset.name}
+                    onPress={() =>
+                      navigation.navigate("BottegaAppData", {
+                        environmentId: dataset.environmentId,
+                        dataId: dataset.dataId,
+                        title: dataset.name,
+                      })
+                    }
+                    className={
+                      index > 0
+                        ? "min-h-[54px] flex-row items-center gap-3 border-t border-border px-3.5 py-2.5 active:bg-subtle"
+                        : "min-h-[54px] flex-row items-center gap-3 px-3.5 py-2.5 active:bg-subtle"
+                    }
+                  >
+                    <View className="size-8 shrink-0 items-center justify-center rounded-lg bg-subtle">
+                      <SymbolView
+                        name="internaldrive"
+                        size={15}
+                        tintColorClassName="accent-icon"
+                        type="monochrome"
+                      />
+                    </View>
+                    <View className="min-w-0 flex-1 gap-0.5">
+                      <AppText numberOfLines={1} className="text-sm font-t3-medium text-foreground">
+                        {dataset.name}
+                      </AppText>
+                      <AppText numberOfLines={1} className="text-xs text-foreground-muted">
+                        {[rowSummary, envLabel].filter(Boolean).join(" · ")}
+                      </AppText>
+                    </View>
+                    <SymbolView
+                      name="chevron.right"
+                      size={12}
+                      tintColorClassName="accent-foreground-muted"
+                    />
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
         ) : null}
 
         {isProjectRoot && currentProject ? (

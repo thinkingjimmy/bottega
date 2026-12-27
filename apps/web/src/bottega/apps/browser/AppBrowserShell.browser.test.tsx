@@ -167,6 +167,7 @@ it("walks Cancel -> Reopen -> Allow and record, keeps the App mounted while coll
         app={appDetail}
         manifest={manifest}
         environmentId={EnvironmentId.make("env-1")}
+        hostOnline
         renderAppFrame={({ browserBridge }) => {
           frameMountCount++;
           return <StubFrame bridge={browserBridge} />;
@@ -266,4 +267,90 @@ it("walks Cancel -> Reopen -> Allow and record, keeps the App mounted while coll
   expect(stub.openExternal).toHaveBeenCalledWith("https://outside.example/post");
 
   expect(frameMountCount).toBeGreaterThan(0);
+});
+
+it("derives paused status before subscription and offline status when host disconnects (F11)", async () => {
+  window.localStorage.clear();
+  const stub = installDesktopAppBrowserStub();
+  using _restore = {
+    [Symbol.dispose]: () => {
+      stub.restore();
+      window.localStorage.clear();
+      vi.restoreAllMocks();
+    },
+  };
+
+  let capturedBridge: AppBrowserBridgeController | undefined;
+
+  await using screen = await render(
+    <div style={{ width: 1200, height: 800, display: "flex" }}>
+      <AppBrowserShell
+        app={appDetail}
+        manifest={manifest}
+        environmentId={EnvironmentId.make("env-1")}
+        hostOnline
+        renderAppFrame={({ browserBridge }) => {
+          capturedBridge = browserBridge;
+          return <div data-testid="stub-app-frame">App</div>;
+        }}
+      />
+    </div>,
+  );
+
+  await userEvent.click(screen.getByRole("button", { name: "Allow and record" }));
+  await vi.waitFor(() => {
+    expect(screen.container.querySelector('[data-app-browser-webview="primary"]')).not.toBeNull();
+  });
+  const sessionId = screen.container
+    .querySelector('[data-app-browser-webview="primary"]')!
+    .getAttribute("name")!
+    .split(":")
+    .at(-1)!;
+
+  await act(async () => {
+    stub.emitNav({
+      sessionId,
+      role: "primary",
+      url: "https://reader.example/feed",
+      hostname: "reader.example",
+      canGoBack: false,
+      canGoForward: false,
+      isLoading: false,
+      inObserveScope: true,
+    });
+  });
+
+  // Before the App subscribes, status MUST stay paused (never falsely showing Recording).
+  const badgeBeforeSub = screen.container.querySelector("[data-app-browser-status]")!;
+  expect(badgeBeforeSub.getAttribute("data-app-browser-status")).toBe("paused");
+  expect(badgeBeforeSub.textContent).toContain("Paused");
+
+  // Once subscribed, status transitions to active ("Recording").
+  await act(async () => {
+    await capturedBridge!.setObserveSubscribed(true);
+  });
+  await vi.waitFor(() => {
+    const badge = screen.container.querySelector("[data-app-browser-status]")!;
+    expect(badge.getAttribute("data-app-browser-status")).toBe("active");
+    expect(badge.textContent).toContain("Recording");
+  });
+
+  // Without hostOnline override and without a connected environment in store, host defaults offline (not online).
+  await using offlineScreen = await render(
+    <div style={{ width: 1200, height: 800, display: "flex" }}>
+      <AppBrowserShell
+        app={appDetail}
+        manifest={manifest}
+        environmentId={EnvironmentId.make("env-disconnected")}
+        renderAppFrame={() => <div>Offline App</div>}
+      />
+    </div>,
+  );
+  await userEvent.click(offlineScreen.getByRole("button", { name: "Allow and record" }));
+  await vi.waitFor(() => {
+    const offlineBadge = offlineScreen.container.querySelector("[data-app-browser-status]");
+    expect(offlineBadge?.getAttribute("data-app-browser-status")).toBe("offline");
+    expect(offlineBadge?.textContent).toContain("Paused (host offline)");
+  });
+  expect(stub.observeStateCalls.at(-1)).toMatchObject({ hostOnline: false });
 });
