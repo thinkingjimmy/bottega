@@ -1286,7 +1286,7 @@ export interface ProjectionStoreV2Shape {
     runId: RunId,
     nodeId: NodeId,
     // bottega: Allow template_install_request cards to reuse the bounded card lookup path.
-    cardType: "secret_request" | "link_request" | "template_install_request",
+    cardType: "secret_request" | "link_request" | "handoff_request" | "template_install_request",
   ) => Effect.Effect<
     ProjectionRecords<
       "runs" | "nodes" | "providerThreads" | "providerTurns" | "attempts" | "turnItems"
