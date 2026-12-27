@@ -36015,6 +36015,8 @@ export type ServerNotification__ThreadItem =
       readonly id: string;
       readonly kind: ServerNotification__SubAgentActivityKind;
       readonly type: "subAgentActivity";
+      readonly model?: string | null;
+      readonly reasoningEffort?: ServerNotification__ReasoningEffort | null;
     }
   | {
       readonly action?: ServerNotification__WebSearchAction | null;
@@ -36298,6 +36300,10 @@ export const ServerNotification__ThreadItem = Schema.suspend(() =>
         type: Schema.Literal("subAgentActivity").annotate({
           title: "SubAgentActivityThreadItemType",
         }),
+        model: Schema.optionalKey(Schema.Union([Schema.String, Schema.Null])),
+        reasoningEffort: Schema.optionalKey(
+          Schema.Union([ServerNotification__ReasoningEffort, Schema.Null]),
+        ),
       }).annotate({ title: "SubAgentActivityThreadItem" }),
       Schema.Struct({
         action: Schema.optionalKey(
@@ -36633,6 +36639,8 @@ export type V2ItemCompletedNotification__ThreadItem =
       readonly id: string;
       readonly kind: V2ItemCompletedNotification__SubAgentActivityKind;
       readonly type: "subAgentActivity";
+      readonly model?: string | null;
+      readonly reasoningEffort?: V2ItemCompletedNotification__ReasoningEffort | null;
     }
   | {
       readonly action?: V2ItemCompletedNotification__WebSearchAction | null;
@@ -36922,6 +36930,10 @@ export const V2ItemCompletedNotification__ThreadItem = Schema.suspend(() =>
         type: Schema.Literal("subAgentActivity").annotate({
           title: "SubAgentActivityThreadItemType",
         }),
+        model: Schema.optionalKey(Schema.Union([Schema.String, Schema.Null])),
+        reasoningEffort: Schema.optionalKey(
+          Schema.Union([V2ItemCompletedNotification__ReasoningEffort, Schema.Null]),
+        ),
       }).annotate({ title: "SubAgentActivityThreadItem" }),
       Schema.Struct({
         action: Schema.optionalKey(
@@ -37126,6 +37138,8 @@ export type V2ItemStartedNotification__ThreadItem =
       readonly id: string;
       readonly kind: V2ItemStartedNotification__SubAgentActivityKind;
       readonly type: "subAgentActivity";
+      readonly model?: string | null;
+      readonly reasoningEffort?: V2ItemStartedNotification__ReasoningEffort | null;
     }
   | {
       readonly action?: V2ItemStartedNotification__WebSearchAction | null;
@@ -37415,6 +37429,10 @@ export const V2ItemStartedNotification__ThreadItem = Schema.suspend(() =>
         type: Schema.Literal("subAgentActivity").annotate({
           title: "SubAgentActivityThreadItemType",
         }),
+        model: Schema.optionalKey(Schema.Union([Schema.String, Schema.Null])),
+        reasoningEffort: Schema.optionalKey(
+          Schema.Union([V2ItemStartedNotification__ReasoningEffort, Schema.Null]),
+        ),
       }).annotate({ title: "SubAgentActivityThreadItem" }),
       Schema.Struct({
         action: Schema.optionalKey(
@@ -38380,6 +38398,8 @@ export type V2ReviewStartResponse__ThreadItem =
       readonly id: string;
       readonly kind: V2ReviewStartResponse__SubAgentActivityKind;
       readonly type: "subAgentActivity";
+      readonly model?: string | null;
+      readonly reasoningEffort?: V2ReviewStartResponse__ReasoningEffort | null;
     }
   | {
       readonly action?: V2ReviewStartResponse__WebSearchAction | null;
@@ -38666,6 +38686,10 @@ export const V2ReviewStartResponse__ThreadItem = Schema.suspend(() =>
         type: Schema.Literal("subAgentActivity").annotate({
           title: "SubAgentActivityThreadItemType",
         }),
+        model: Schema.optionalKey(Schema.Union([Schema.String, Schema.Null])),
+        reasoningEffort: Schema.optionalKey(
+          Schema.Union([V2ReviewStartResponse__ReasoningEffort, Schema.Null]),
+        ),
       }).annotate({ title: "SubAgentActivityThreadItem" }),
       Schema.Struct({
         action: Schema.optionalKey(
@@ -38859,6 +38883,8 @@ export type V2ThreadForkResponse__ThreadItem =
       readonly id: string;
       readonly kind: V2ThreadForkResponse__SubAgentActivityKind;
       readonly type: "subAgentActivity";
+      readonly model?: string | null;
+      readonly reasoningEffort?: V2ThreadForkResponse__ReasoningEffort | null;
     }
   | {
       readonly action?: V2ThreadForkResponse__WebSearchAction | null;
@@ -39144,6 +39170,10 @@ export const V2ThreadForkResponse__ThreadItem = Schema.suspend(() =>
         type: Schema.Literal("subAgentActivity").annotate({
           title: "SubAgentActivityThreadItemType",
         }),
+        model: Schema.optionalKey(Schema.Union([Schema.String, Schema.Null])),
+        reasoningEffort: Schema.optionalKey(
+          Schema.Union([V2ThreadForkResponse__ReasoningEffort, Schema.Null]),
+        ),
       }).annotate({ title: "SubAgentActivityThreadItem" }),
       Schema.Struct({
         action: Schema.optionalKey(
@@ -39324,6 +39354,8 @@ export type V2ThreadItemsListResponse__ThreadItem =
       readonly id: string;
       readonly kind: V2ThreadItemsListResponse__SubAgentActivityKind;
       readonly type: "subAgentActivity";
+      readonly model?: string | null;
+      readonly reasoningEffort?: V2ThreadItemsListResponse__ReasoningEffort | null;
     }
   | {
       readonly action?: V2ThreadItemsListResponse__WebSearchAction | null;
@@ -39613,6 +39645,10 @@ export const V2ThreadItemsListResponse__ThreadItem = Schema.suspend(() =>
         type: Schema.Literal("subAgentActivity").annotate({
           title: "SubAgentActivityThreadItemType",
         }),
+        model: Schema.optionalKey(Schema.Union([Schema.String, Schema.Null])),
+        reasoningEffort: Schema.optionalKey(
+          Schema.Union([V2ThreadItemsListResponse__ReasoningEffort, Schema.Null]),
+        ),
       }).annotate({ title: "SubAgentActivityThreadItem" }),
       Schema.Struct({
         action: Schema.optionalKey(
@@ -39793,6 +39829,8 @@ export type V2ThreadListResponse__ThreadItem =
       readonly id: string;
       readonly kind: V2ThreadListResponse__SubAgentActivityKind;
       readonly type: "subAgentActivity";
+      readonly model?: string | null;
+      readonly reasoningEffort?: V2ThreadListResponse__ReasoningEffort | null;
     }
   | {
       readonly action?: V2ThreadListResponse__WebSearchAction | null;
@@ -40078,6 +40116,10 @@ export const V2ThreadListResponse__ThreadItem = Schema.suspend(() =>
         type: Schema.Literal("subAgentActivity").annotate({
           title: "SubAgentActivityThreadItemType",
         }),
+        model: Schema.optionalKey(Schema.Union([Schema.String, Schema.Null])),
+        reasoningEffort: Schema.optionalKey(
+          Schema.Union([V2ThreadListResponse__ReasoningEffort, Schema.Null]),
+        ),
       }).annotate({ title: "SubAgentActivityThreadItem" }),
       Schema.Struct({
         action: Schema.optionalKey(
@@ -40260,6 +40302,8 @@ export type V2ThreadMetadataUpdateResponse__ThreadItem =
       readonly id: string;
       readonly kind: V2ThreadMetadataUpdateResponse__SubAgentActivityKind;
       readonly type: "subAgentActivity";
+      readonly model?: string | null;
+      readonly reasoningEffort?: V2ThreadMetadataUpdateResponse__ReasoningEffort | null;
     }
   | {
       readonly action?: V2ThreadMetadataUpdateResponse__WebSearchAction | null;
@@ -40549,6 +40593,10 @@ export const V2ThreadMetadataUpdateResponse__ThreadItem = Schema.suspend(() =>
         type: Schema.Literal("subAgentActivity").annotate({
           title: "SubAgentActivityThreadItemType",
         }),
+        model: Schema.optionalKey(Schema.Union([Schema.String, Schema.Null])),
+        reasoningEffort: Schema.optionalKey(
+          Schema.Union([V2ThreadMetadataUpdateResponse__ReasoningEffort, Schema.Null]),
+        ),
       }).annotate({ title: "SubAgentActivityThreadItem" }),
       Schema.Struct({
         action: Schema.optionalKey(
@@ -40729,6 +40777,8 @@ export type V2ThreadReadResponse__ThreadItem =
       readonly id: string;
       readonly kind: V2ThreadReadResponse__SubAgentActivityKind;
       readonly type: "subAgentActivity";
+      readonly model?: string | null;
+      readonly reasoningEffort?: V2ThreadReadResponse__ReasoningEffort | null;
     }
   | {
       readonly action?: V2ThreadReadResponse__WebSearchAction | null;
@@ -41014,6 +41064,10 @@ export const V2ThreadReadResponse__ThreadItem = Schema.suspend(() =>
         type: Schema.Literal("subAgentActivity").annotate({
           title: "SubAgentActivityThreadItemType",
         }),
+        model: Schema.optionalKey(Schema.Union([Schema.String, Schema.Null])),
+        reasoningEffort: Schema.optionalKey(
+          Schema.Union([V2ThreadReadResponse__ReasoningEffort, Schema.Null]),
+        ),
       }).annotate({ title: "SubAgentActivityThreadItem" }),
       Schema.Struct({
         action: Schema.optionalKey(
@@ -41194,6 +41248,8 @@ export type V2ThreadResumeResponse__ThreadItem =
       readonly id: string;
       readonly kind: V2ThreadResumeResponse__SubAgentActivityKind;
       readonly type: "subAgentActivity";
+      readonly model?: string | null;
+      readonly reasoningEffort?: V2ThreadResumeResponse__ReasoningEffort | null;
     }
   | {
       readonly action?: V2ThreadResumeResponse__WebSearchAction | null;
@@ -41480,6 +41536,10 @@ export const V2ThreadResumeResponse__ThreadItem = Schema.suspend(() =>
         type: Schema.Literal("subAgentActivity").annotate({
           title: "SubAgentActivityThreadItemType",
         }),
+        model: Schema.optionalKey(Schema.Union([Schema.String, Schema.Null])),
+        reasoningEffort: Schema.optionalKey(
+          Schema.Union([V2ThreadResumeResponse__ReasoningEffort, Schema.Null]),
+        ),
       }).annotate({ title: "SubAgentActivityThreadItem" }),
       Schema.Struct({
         action: Schema.optionalKey(
@@ -41660,6 +41720,8 @@ export type V2ThreadRevertResponse__ThreadItem =
       readonly id: string;
       readonly kind: V2ThreadRevertResponse__SubAgentActivityKind;
       readonly type: "subAgentActivity";
+      readonly model?: string | null;
+      readonly reasoningEffort?: V2ThreadRevertResponse__ReasoningEffort | null;
     }
   | {
       readonly action?: V2ThreadRevertResponse__WebSearchAction | null;
@@ -41946,6 +42008,10 @@ export const V2ThreadRevertResponse__ThreadItem = Schema.suspend(() =>
         type: Schema.Literal("subAgentActivity").annotate({
           title: "SubAgentActivityThreadItemType",
         }),
+        model: Schema.optionalKey(Schema.Union([Schema.String, Schema.Null])),
+        reasoningEffort: Schema.optionalKey(
+          Schema.Union([V2ThreadRevertResponse__ReasoningEffort, Schema.Null]),
+        ),
       }).annotate({ title: "SubAgentActivityThreadItem" }),
       Schema.Struct({
         action: Schema.optionalKey(
@@ -42177,6 +42243,8 @@ export type V2ThreadStartedNotification__ThreadItem =
       readonly id: string;
       readonly kind: V2ThreadStartedNotification__SubAgentActivityKind;
       readonly type: "subAgentActivity";
+      readonly model?: string | null;
+      readonly reasoningEffort?: V2ThreadStartedNotification__ReasoningEffort | null;
     }
   | {
       readonly action?: V2ThreadStartedNotification__WebSearchAction | null;
@@ -42466,6 +42534,10 @@ export const V2ThreadStartedNotification__ThreadItem = Schema.suspend(() =>
         type: Schema.Literal("subAgentActivity").annotate({
           title: "SubAgentActivityThreadItemType",
         }),
+        model: Schema.optionalKey(Schema.Union([Schema.String, Schema.Null])),
+        reasoningEffort: Schema.optionalKey(
+          Schema.Union([V2ThreadStartedNotification__ReasoningEffort, Schema.Null]),
+        ),
       }).annotate({ title: "SubAgentActivityThreadItem" }),
       Schema.Struct({
         action: Schema.optionalKey(
@@ -42646,6 +42718,8 @@ export type V2ThreadStartResponse__ThreadItem =
       readonly id: string;
       readonly kind: V2ThreadStartResponse__SubAgentActivityKind;
       readonly type: "subAgentActivity";
+      readonly model?: string | null;
+      readonly reasoningEffort?: V2ThreadStartResponse__ReasoningEffort | null;
     }
   | {
       readonly action?: V2ThreadStartResponse__WebSearchAction | null;
@@ -42932,6 +43006,10 @@ export const V2ThreadStartResponse__ThreadItem = Schema.suspend(() =>
         type: Schema.Literal("subAgentActivity").annotate({
           title: "SubAgentActivityThreadItemType",
         }),
+        model: Schema.optionalKey(Schema.Union([Schema.String, Schema.Null])),
+        reasoningEffort: Schema.optionalKey(
+          Schema.Union([V2ThreadStartResponse__ReasoningEffort, Schema.Null]),
+        ),
       }).annotate({ title: "SubAgentActivityThreadItem" }),
       Schema.Struct({
         action: Schema.optionalKey(
@@ -43112,6 +43190,8 @@ export type V2ThreadTurnsListResponse__ThreadItem =
       readonly id: string;
       readonly kind: V2ThreadTurnsListResponse__SubAgentActivityKind;
       readonly type: "subAgentActivity";
+      readonly model?: string | null;
+      readonly reasoningEffort?: V2ThreadTurnsListResponse__ReasoningEffort | null;
     }
   | {
       readonly action?: V2ThreadTurnsListResponse__WebSearchAction | null;
@@ -43401,6 +43481,10 @@ export const V2ThreadTurnsListResponse__ThreadItem = Schema.suspend(() =>
         type: Schema.Literal("subAgentActivity").annotate({
           title: "SubAgentActivityThreadItemType",
         }),
+        model: Schema.optionalKey(Schema.Union([Schema.String, Schema.Null])),
+        reasoningEffort: Schema.optionalKey(
+          Schema.Union([V2ThreadTurnsListResponse__ReasoningEffort, Schema.Null]),
+        ),
       }).annotate({ title: "SubAgentActivityThreadItem" }),
       Schema.Struct({
         action: Schema.optionalKey(
@@ -43581,6 +43665,8 @@ export type V2ThreadUnarchiveResponse__ThreadItem =
       readonly id: string;
       readonly kind: V2ThreadUnarchiveResponse__SubAgentActivityKind;
       readonly type: "subAgentActivity";
+      readonly model?: string | null;
+      readonly reasoningEffort?: V2ThreadUnarchiveResponse__ReasoningEffort | null;
     }
   | {
       readonly action?: V2ThreadUnarchiveResponse__WebSearchAction | null;
@@ -43870,6 +43956,10 @@ export const V2ThreadUnarchiveResponse__ThreadItem = Schema.suspend(() =>
         type: Schema.Literal("subAgentActivity").annotate({
           title: "SubAgentActivityThreadItemType",
         }),
+        model: Schema.optionalKey(Schema.Union([Schema.String, Schema.Null])),
+        reasoningEffort: Schema.optionalKey(
+          Schema.Union([V2ThreadUnarchiveResponse__ReasoningEffort, Schema.Null]),
+        ),
       }).annotate({ title: "SubAgentActivityThreadItem" }),
       Schema.Struct({
         action: Schema.optionalKey(
@@ -44052,6 +44142,8 @@ export type V2TurnCompletedNotification__ThreadItem =
       readonly id: string;
       readonly kind: V2TurnCompletedNotification__SubAgentActivityKind;
       readonly type: "subAgentActivity";
+      readonly model?: string | null;
+      readonly reasoningEffort?: V2TurnCompletedNotification__ReasoningEffort | null;
     }
   | {
       readonly action?: V2TurnCompletedNotification__WebSearchAction | null;
@@ -44341,6 +44433,10 @@ export const V2TurnCompletedNotification__ThreadItem = Schema.suspend(() =>
         type: Schema.Literal("subAgentActivity").annotate({
           title: "SubAgentActivityThreadItemType",
         }),
+        model: Schema.optionalKey(Schema.Union([Schema.String, Schema.Null])),
+        reasoningEffort: Schema.optionalKey(
+          Schema.Union([V2TurnCompletedNotification__ReasoningEffort, Schema.Null]),
+        ),
       }).annotate({ title: "SubAgentActivityThreadItem" }),
       Schema.Struct({
         action: Schema.optionalKey(
@@ -44521,6 +44617,8 @@ export type V2TurnStartedNotification__ThreadItem =
       readonly id: string;
       readonly kind: V2TurnStartedNotification__SubAgentActivityKind;
       readonly type: "subAgentActivity";
+      readonly model?: string | null;
+      readonly reasoningEffort?: V2TurnStartedNotification__ReasoningEffort | null;
     }
   | {
       readonly action?: V2TurnStartedNotification__WebSearchAction | null;
@@ -44810,6 +44908,10 @@ export const V2TurnStartedNotification__ThreadItem = Schema.suspend(() =>
         type: Schema.Literal("subAgentActivity").annotate({
           title: "SubAgentActivityThreadItemType",
         }),
+        model: Schema.optionalKey(Schema.Union([Schema.String, Schema.Null])),
+        reasoningEffort: Schema.optionalKey(
+          Schema.Union([V2TurnStartedNotification__ReasoningEffort, Schema.Null]),
+        ),
       }).annotate({ title: "SubAgentActivityThreadItem" }),
       Schema.Struct({
         action: Schema.optionalKey(
@@ -45003,6 +45105,8 @@ export type V2TurnStartResponse__ThreadItem =
       readonly id: string;
       readonly kind: V2TurnStartResponse__SubAgentActivityKind;
       readonly type: "subAgentActivity";
+      readonly model?: string | null;
+      readonly reasoningEffort?: V2TurnStartResponse__ReasoningEffort | null;
     }
   | {
       readonly action?: V2TurnStartResponse__WebSearchAction | null;
@@ -45286,6 +45390,10 @@ export const V2TurnStartResponse__ThreadItem = Schema.suspend(() =>
         type: Schema.Literal("subAgentActivity").annotate({
           title: "SubAgentActivityThreadItemType",
         }),
+        model: Schema.optionalKey(Schema.Union([Schema.String, Schema.Null])),
+        reasoningEffort: Schema.optionalKey(
+          Schema.Union([V2TurnStartResponse__ReasoningEffort, Schema.Null]),
+        ),
       }).annotate({ title: "SubAgentActivityThreadItem" }),
       Schema.Struct({
         action: Schema.optionalKey(
