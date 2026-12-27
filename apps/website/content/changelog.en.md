@@ -4,6 +4,33 @@
 
 This file records product milestones, not internal implementation iterations. Dates describe when each capability reached its first coherent product form.
 
+## 2026-12-27 — v0.2.10
+
+- In supported conversations on desktop and web, select part of a reply and choose Ask to see an explanation next to it.
+- Keep asking questions there, move the discussion to a side chat or bring the answer back to the main conversation.
+- Open Templates in Space on desktop or web to browse official Open Artifact templates and install one on the computer you choose.
+- When creating something in Space on mobile, choose a template already installed on the connected computer.
+- Install Bottega’s X reader from its official link on desktop and choose whether to keep a history of posts you read in your home feed.
+- On web and mobile, you can view your saved reading history in Space.
+- When you switch networks, Bottega Connect keeps your drafts and running tasks on the same computer.
+- If an agent loses access to another computer, Connect shows whether to retry the connection or renew permission.
+  ![Connect offers Retry connection for an unresponsive computer and Authorize again for one with expired access.](/changelog/v0.2.10/connect-actions.png)
+- If you open the desktop app offline, Connect signs back in when the network returns.
+- Under Appearance, choose which details each conversation shows in the sidebar and save separate layouts for project folders and the inbox.
+- On mobile, collapse Pinned to make room for other conversations while keeping the count visible.
+- On desktop, open All environments in the sidebar’s project picker to filter by computer while keeping the project list in view.
+  ![A submenu lists Laptop and Studio beside the project picker.](/changelog/v0.2.10/project-filter.png)
+- On desktop, search for a destination project and press Enter to move a conversation while leaving its files in place.
+- In Multi-column, hover over a conversation or minimized tool in the top bar to preview it.
+- When editing a group, you can browse icons, emoji and monograms before choosing a new icon.
+- You can now select GitHub Copilot as a built-in provider.
+- Connect your Bitbucket Data Center server in source control settings.
+- On mobile, update multiple providers at once and choose which models appear in the picker and in what order.
+- On desktop, use Apply to all to copy a model choice to every computer that supports it.
+- On Windows and Linux desktops with a system tray, enable Keep running in tray in Labs to keep agents and remote connections active after closing the window.
+- Links to pull request artifacts now open the Artifacts tab directly.
+- You can reopen conversations that previously failed to load after a run produced a large amount of output.
+
 ## 2026-12-25 — v0.2.9
 
 - On desktop, enable Thread groups and Multi-column in Labs, then drag a conversation from the sidebar onto another to group them.
