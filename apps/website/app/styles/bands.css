@@ -139,10 +139,11 @@
 }
 
 /* ── 架构化多栏页脚 ──────────────────────────────────────────────
- * 顶部品牌与三列导航按站点网格对齐，底部一条发丝线隔开版权与语言/主题控制。
+ * 顶部品牌与三列导航按开放画廊网格对齐，底部发丝线与精简语言/主题控件收尾。
  * ────────────────────────────────────────────────────────── */
 .site-footer {
   border-block-start: 1px solid var(--line);
+  background: var(--ground);
 }
 .site-footer a {
   color: inherit;
@@ -153,9 +154,9 @@
 
 .footer-grid {
   display: grid;
-  grid-template-columns: 2fr 3fr;
-  gap: 40px 56px;
-  padding: 52px var(--edge) 56px;
+  grid-template-columns: minmax(280px, 1.15fr) minmax(0, 2.4fr);
+  gap: 44px 48px;
+  padding: 60px var(--edge) 54px;
 }
 
 .footer-brand {
@@ -163,21 +164,21 @@
   flex-direction: column;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 28px;
+  gap: 32px;
 }
 
 .footer-brand-top {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 14px;
+  gap: 16px;
 }
 
 .footer-brand-bottom {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 14px;
+  gap: 12px;
 }
 
 .footer-brand-link {
@@ -185,15 +186,15 @@
 }
 
 .footer-brand-link .bottega-wordmark {
-  width: 98px;
-  height: 31px;
+  width: 88px;
+  height: 28px;
 }
 
 .footer-tagline {
   max-width: 30ch;
   color: var(--ink-2);
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 14.5px;
+  line-height: 1.55;
 }
 
 .footer-contact {
@@ -207,8 +208,8 @@
 .footer-contact-heading {
   margin: 0;
   color: var(--ink-3);
-  font-size: 11px;
-  letter-spacing: 0.12em;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -216,7 +217,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 7px;
+  gap: 8px;
   color: var(--ink-2);
   font-size: 14px;
   line-height: 1.45;
@@ -247,26 +248,26 @@
 .footer-columns {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 28px 32px;
+  gap: 28px 36px;
 }
 
 .footer-col-heading {
-  margin: 0 0 14px;
+  margin: 0 0 16px;
   color: var(--ink-3);
-  font-size: 11px;
-  letter-spacing: 0.12em;
+  font-size: 12px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .footer-col-list {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 11px;
   margin: 0;
   padding: 0;
   list-style: none;
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: 14.5px;
   line-height: 1.45;
 }
 
@@ -364,27 +365,27 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   color: var(--ink-2);
 }
 
-.language-menu .language-trigger,
-.site-theme-toggle {
+.language-menu .language-trigger {
   position: relative;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-inline-size: 32px;
+  gap: 6px;
   min-block-size: 32px;
-  padding: 0 8px;
+  padding: 0 11px;
   border: 0;
   border-radius: 8px;
-  background: var(--card);
-  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--ground);
+  box-shadow: inset 0 0 0 1px var(--line-2);
   color: var(--ink-2);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
+  user-select: none;
   transition:
     background 140ms ease,
     color 140ms ease,
@@ -392,21 +393,68 @@
 }
 
 .language-menu .language-trigger:hover,
-.language-menu[open] .language-trigger,
-.site-theme-toggle:hover {
-  background: var(--ground-2);
-  box-shadow: inset 0 0 0 1px var(--line-2);
+.language-menu[open] .language-trigger {
+  background: var(--surface);
   color: var(--ink);
 }
 
-.language-menu .language-trigger {
-  gap: 4px;
-  user-select: none;
+.site-theme-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-block-size: 32px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+
+.site-theme-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 26px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  text-transform: capitalize;
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.site-theme-option:hover {
+  color: var(--ink);
+}
+
+.site-theme-option.is-active {
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="dark"] .site-theme-option.is-active {
+  background: #32323a;
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+.site-theme-option:focus-visible {
+  outline: 2px solid var(--cobalt);
+  outline-offset: 2px;
 }
 
 @media (pointer: coarse) {
   .language-menu .language-trigger::before,
-  .site-theme-toggle::before {
+  .site-theme-option::before {
     position: absolute;
     inset: -6px 0;
     content: "";
@@ -741,7 +789,8 @@
   .legal-related-link svg,
   .legal-email-link,
   .footer-contact-link,
-  .footer-contact-icon {
+  .footer-contact-icon,
+  .site-theme-option {
     transition: none;
   }
 }

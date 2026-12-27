@@ -12,7 +12,6 @@ export type PricingFaqGroupId = "plans" | "trial" | "payment";
 export interface PricingPlanCard {
   readonly id: PricedPlanId;
   readonly name: string;
-  readonly badge?: string;
   readonly summary: string;
   /** The words beside the amount. The amount itself is in ./prices. */
   readonly unit: string;
@@ -40,6 +39,12 @@ export interface PricingCatalog {
   readonly metaDescription: string;
   readonly hero: {
     readonly title: string;
+    readonly line1Before: string;
+    readonly line1After: string;
+    readonly line2Before: string;
+    readonly line2After: string;
+    readonly zeroKeyLabel: string;
+    readonly duoButtonLabel: string;
     readonly description: string;
     readonly note: string;
   };
@@ -66,6 +71,8 @@ export interface PricingCatalog {
     readonly clientPhoneNote: string;
     readonly clientLaptopTitle: string;
     readonly clientLaptopNote: string;
+    readonly clientUnlimitedTitle: string;
+    readonly clientUnlimitedNote: string;
     readonly hubTitle: string;
     readonly hubSubtitle: string;
     readonly hubCaption: string;
