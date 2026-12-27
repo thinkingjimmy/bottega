@@ -219,19 +219,36 @@ it("hides and restores an environment's threads and drafts from the project pick
   await picker.click();
   const environments = page.getByRole("button", { name: "All environments" });
   const submenu = page.getByRole("menu", { name: "Filter environments" });
+  const input = page.getByPlaceholder("Search projects...");
+  await expect.element(input).toHaveFocus();
+  await environments.hover();
+  await expect.element(submenu).toBeVisible();
+  await input.hover({ force: true });
+  await expect.element(submenu).not.toBeInTheDocument();
+  await expect.element(input).toHaveFocus();
   await environments.hover();
   await expect.element(submenu).toBeVisible();
   expect(submenu.element().getBoundingClientRect().left).toBeGreaterThanOrEqual(
     environments.element().getBoundingClientRect().right,
   );
-  await submenu.getByRole("menuitemcheckbox", { name: "Studio" }).click();
-  await expect.element(screen.getByText("Thread 0").first()).toBeInTheDocument();
+  const all = submenu.getByRole("menuitemcheckbox", { name: "All environments" });
+  await submenu.getByRole("menuitemcheckbox", { name: /Laptop/ }).click();
+  await expect.element(all).toHaveAttribute("aria-checked", "mixed");
+  await expect.element(remoteThread).toBeInTheDocument();
+  const studio = submenu.getByRole("menuitemcheckbox", { name: "Studio" });
+  const { x, y, width, height } = studio.element().getBoundingClientRect();
+  await studio.click();
   await expect.element(remoteThread).not.toBeInTheDocument();
   await expect.element(draft).not.toBeInTheDocument();
-  // bottega: The partial selection can be reset without leaving the submenu.
-  const all = submenu.getByRole("menuitemcheckbox", { name: "All environments" });
-  await expect.element(all).toHaveAttribute("aria-checked", "mixed");
+  // bottega: Start moving toward reset after unchecking the last environment.
+  await userEvent.hover(document.body, {
+    position: { x: x + width / 2, y: y + height / 2 - 2 },
+    force: true,
+  });
+  await expect.element(submenu).toBeVisible();
+  expect(studio.element().matches(":hover")).toBe(true);
   await all.click();
+  await expect.element(screen.getByText("Thread 0").first()).toBeInTheDocument();
   await expect.element(remoteThread).toBeInTheDocument();
   await expect.element(draft).toBeInTheDocument();
   // bottega: Escape and the arrow keys move between levels without closing the picker.
@@ -262,7 +279,6 @@ it("hides and restores an environment's threads and drafts from the project pick
   const bounds = submenu.element().getBoundingClientRect();
   expect(bounds.left).toBeGreaterThanOrEqual(0);
   expect(bounds.right).toBeLessThanOrEqual(window.innerWidth);
-  const input = page.getByPlaceholder("Search projects...");
   await input.click();
   await expect.element(input).toHaveFocus();
   await expect.element(submenu).not.toBeInTheDocument();

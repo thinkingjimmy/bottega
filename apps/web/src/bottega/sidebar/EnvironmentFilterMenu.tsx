@@ -8,7 +8,7 @@ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import { useGT } from "gt-react";
 import { MinusIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { ChevronRightIcon, ServerIcon } from "~/bottega/icons";
 import { EnvironmentMachineIcon } from "~/components/EnvironmentMachineIcon";
@@ -37,11 +37,36 @@ export function EnvironmentFilterMenu(props: {
   const partlySelected = !allSelected && props.selectedCount > 0;
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const searchBeforeHover = useRef<HTMLInputElement | null>(null);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Hold the parent popup's DOM height while filtering changes its row count under the pointer.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const picker = triggerRef.current?.closest<HTMLElement>('[data-slot="combobox-popup"]');
+    if (!picker) return;
+    const active = picker.ownerDocument.activeElement;
+    searchBeforeHover.current =
+      active instanceof HTMLInputElement && picker.contains(active) ? active : null;
+    const height = picker.style.height;
+    picker.style.height = `${picker.offsetHeight}px`;
+    return () => {
+      picker.style.height = height;
+    };
+  }, [open]);
 
   // The parent is a searchable combobox, so this row needs its own menu root.
   return (
-    <div className="shrink-0 border-t border-border/70 p-1">
-      <Menu modal={false} open={open} onOpenChange={setOpen}>
+    <div className="mt-auto shrink-0 border-t border-border/70 p-1">
+      <Menu
+        modal={false}
+        open={open}
+        onOpenChange={(next, { reason }) => {
+          if (!next && reason === "trigger-hover") {
+            searchBeforeHover.current?.focus({ preventScroll: true });
+          }
+          setOpen(next);
+        }}
+      >
         <MenuTrigger
           ref={triggerRef}
           openOnHover
