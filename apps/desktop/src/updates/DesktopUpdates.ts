@@ -43,7 +43,11 @@ import * as DesktopNetworkCost from "../app/DesktopNetworkCost.ts";
 import * as DesktopObservability from "../app/DesktopObservability.ts";
 import * as DesktopState from "../app/DesktopState.ts";
 // bottega: Keep automatic checks quiet while a retry is pending.
-import { makeUpdateChecks, type UpdateCheckFeedback } from "../bottega/updateCheckFeedback.ts";
+import {
+  makeDowngradeGuard,
+  makeUpdateChecks,
+  type UpdateCheckFeedback,
+} from "../bottega/updateCheckFeedback.ts";
 // bottega: The local user's install looks for a newer release before it installs an old download.
 import { makeInstallRecheck } from "../bottega/installRecheck.ts";
 import * as ElectronPowerMonitor from "../electron/ElectronPowerMonitor.ts";
@@ -247,7 +251,8 @@ export class DesktopUpdates extends Context.Service<
     /** `allowDowngrade` is for a guarded track switch, which checked that older release. */
     readonly check: (
       reason: string,
-      options?: { readonly allowDowngrade?: boolean },
+      // bottega: Allow quiet open-time refreshes that do not reserve the updater against installs.
+      options?: { readonly allowDowngrade?: boolean; readonly quiet?: boolean },
     ) => Effect.Effect<DesktopUpdateCheckResult>;
     readonly download: Effect.Effect<DesktopUpdateActionResult>;
     readonly install: Effect.Effect<DesktopUpdateActionResult>;
@@ -657,17 +662,16 @@ export const make = Effect.gen(function* () {
     });
   });
 
+  // bottega: Quiet looks can overlap a reserved check; ref-count allowDowngrade instead of restoring a snapshot.
+  const withAllowDowngrade = makeDowngradeGuard(electronUpdater.setAllowDowngrade);
   // The flag is shared updater state, so callers flip it only while holding a reservation.
   const runUpdaterCheck = Effect.fn("desktop.updates.runUpdaterCheck")(function* (
     allowDowngrade: boolean,
   ) {
-    const restoreDowngrade = yield* electronUpdater.allowDowngrade;
-    if (allowDowngrade && !manualInstall) yield* electronUpdater.setAllowDowngrade(true);
-    return yield* electronUpdater
-      .checkForUpdates(manualInstall)
-      .pipe(
-        Effect.ensuring(electronUpdater.setAllowDowngrade(restoreDowngrade).pipe(Effect.ignore)),
-      );
+    return yield* withAllowDowngrade(
+      allowDowngrade && !manualInstall,
+      electronUpdater.checkForUpdates(manualInstall),
+    );
   });
 
   // bottega: Let the caller control when a check becomes visible.
@@ -1300,11 +1304,22 @@ export const make = Effect.gen(function* () {
     };
   });
 
-  // bottega: The manual check button stays enabled during a silent poll.
-  const { poll, checkForUpdates, look } = makeUpdateChecks(runCheck, Ref.get(updateStateRef));
+  // bottega: The manual check button stays enabled during a silent poll, and quiet looks never reserve the updater.
+  const { poll, checkForUpdates, look, quietCheck, lookPending } = makeUpdateChecks(
+    runCheck,
+    Ref.get(updateStateRef),
+    activeUpdateAction.pipe(Effect.map(Option.isNone)),
+    Effect.all([Ref.get(updateStateRef), Ref.get(releaseFloorRef)]).pipe(
+      Effect.map(
+        ([state, floor]) =>
+          state.channel !== desktopUpdateChannelOf(environment.appVersion) && Option.isSome(floor),
+      ),
+    ),
+    serviceScope,
+  );
 
   // bottega: Installing a retained download first checks whether a newer release replaced it.
-  const { installLocal, checkPending: installCheckPending } = makeInstallRecheck({
+  const { installLocal } = makeInstallRecheck({
     updateStateRef,
     scope: serviceScope,
     look,
@@ -1487,8 +1502,8 @@ export const make = Effect.gen(function* () {
     }
 
     if (Option.isNone(activeAction)) {
-      // bottega: The look runs beside no action; its failure publishes no error state.
-      if (!installCheckPending()) {
+      // bottega: A quiet look runs beside no action; its failure publishes no error state.
+      if (!lookPending()) {
         const checkedAt = yield* currentIsoTimestamp;
         yield* updateState(({ trackMismatch: _trackMismatch, ...current }) => ({
           ...current,
@@ -1709,11 +1724,11 @@ export const make = Effect.gen(function* () {
         runEffect(handleUpdateNotAvailable);
       });
       yield* electronUpdater.on("error", (error: unknown) => {
-        // bottega: While the install's look for a newer release runs, an error is the look's.
+        // bottega: While a quiet look runs, an error is the look's.
         // During the preparation it is not recorded as the install's — prepareInstall's own
         // failure reaches the install through the preparation's exit, not through this event.
         if (preparingInstall) {
-          if (!installCheckPending()) preparingInstall.error = Option.some(error);
+          if (!lookPending()) preparingInstall.error = Option.some(error);
         } else {
           runEffect(handleUpdaterError(error));
         }
@@ -1797,7 +1812,7 @@ export const make = Effect.gen(function* () {
     }),
     check: Effect.fn("desktop.updates.check")(function* (
       reason: string,
-      options?: { readonly allowDowngrade?: boolean },
+      options?: { readonly allowDowngrade?: boolean; readonly quiet?: boolean },
     ) {
       yield* Effect.annotateCurrentSpan({ reason });
       if (!(yield* Ref.get(updaterConfiguredRef))) {
@@ -1806,7 +1821,10 @@ export const make = Effect.gen(function* () {
           state: yield* Ref.get(updateStateRef),
         };
       }
-      const checked = yield* checkForUpdates(reason, "acquire", options?.allowDowngrade === true);
+      // bottega: Quiet open-time refreshes reuse the non-reserving look so a hung check never blocks installing.
+      const checked = yield* options?.quiet === true
+        ? quietCheck(reason, options.allowDowngrade === true)
+        : checkForUpdates(reason, "acquire", options?.allowDowngrade === true);
       return {
         checked,
         state: yield* Ref.get(updateStateRef),

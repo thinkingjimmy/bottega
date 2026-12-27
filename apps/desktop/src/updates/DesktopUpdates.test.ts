@@ -868,7 +868,7 @@ describe("DesktopUpdates", () => {
 
   it.effect("installs the retained download when the re-check never answers", () =>
     Effect.gen(function* () {
-      const run = Effect.fnUntraced(function* (inErrorState: boolean) {
+      const run = Effect.fnUntraced(function* (inErrorState: boolean, withOpenRefresh = false) {
         const harness = makeHarness({
           checkForUpdates: Effect.never,
           // The look outlives the install's wait and its error event arrives late, while the
@@ -893,6 +893,12 @@ describe("DesktopUpdates", () => {
               yield* flushCallbacks;
               assert.equal((yield* updates.getState).status, "error");
             }
+            if (withOpenRefresh) {
+              // An unanswered open-time quiet refresh shares the non-reserving look so installing
+              // still completes at the 10-second bound instead of waiting on an updater reservation.
+              yield* updates.check("web-ui", { quiet: true }).pipe(Effect.forkChild);
+              yield* flushCallbacks;
+            }
 
             const install = yield* updates.installLocal("1.2.4").pipe(Effect.forkChild);
             yield* flushCallbacks;
@@ -901,11 +907,13 @@ describe("DesktopUpdates", () => {
             const result = yield* Fiber.join(install);
             assert.isTrue(result.accepted);
             assert.equal(harness.quitAndInstalls(), 1);
+            if (withOpenRefresh) assert.equal(harness.checkCount(), 1);
           }),
         ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
       });
       yield* run(false);
       yield* run(true);
+      yield* run(false, true);
     }),
   );
 
@@ -1301,33 +1309,99 @@ describe("DesktopUpdates", () => {
 
   it.effect.each([true, false])(
     "the install's look offers older releases only off the build's track (cross-track: %s)",
-    (crossTrack) => {
-      const harness = makeHarness({
-        beforeSetUpdateChannel: Effect.void,
-        ...(crossTrack ? { appVersion: "1.2.4-nightly.20261027.1" } : {}),
-      });
+    (crossTrack) =>
+      Effect.gen(function* () {
+        const run = Effect.fnUntraced(function* (
+          mode: "install-only" | "with-open-refresh" | "with-manual-overlap",
+        ) {
+          const gates: Array<{
+            readonly started: Deferred.Deferred<void>;
+            readonly release: Deferred.Deferred<void>;
+          }> = [];
+          const harness = makeHarness({
+            beforeSetUpdateChannel: Effect.void,
+            ...(crossTrack ? { appVersion: "1.2.4-nightly.20261027.1" } : {}),
+            checkForUpdates: Effect.suspend(() => {
+              const next = gates.shift();
+              return next
+                ? Deferred.succeed(next.started, undefined).pipe(
+                    Effect.andThen(Deferred.await(next.release)),
+                  )
+                : Effect.void;
+            }),
+          });
 
-      return Effect.scoped(
-        Effect.gen(function* () {
-          const updates = yield* DesktopUpdates.DesktopUpdates;
-          yield* updates.configure;
-          // A Nightly build guarded onto Stable keeps a Stable download; a Stable build keeps
-          // its own. The install's look checks the feed for both.
-          if (crossTrack) {
-            yield* updates.setChannel("latest", { minimumVersion: "1.2.3" });
-          }
-          harness.emit("update-downloaded", { version: "1.2.4", downloadedFile: "/cache/update" });
-          yield* flushCallbacks;
-          assert.equal((yield* updates.getState).downloadedVersion, "1.2.4");
+          yield* Effect.scoped(
+            Effect.gen(function* () {
+              const updates = yield* DesktopUpdates.DesktopUpdates;
+              yield* updates.configure;
+              // A Nightly build guarded onto Stable keeps a Stable download; a Stable build keeps
+              // its own. An open-time quiet refresh shares the install's look on both tracks and
+              // leaves allowDowngrade restored even when a reserved check overlaps it.
+              if (crossTrack) {
+                yield* updates.setChannel("latest", { minimumVersion: "1.2.3" });
+              }
+              harness.emit("update-downloaded", {
+                version: "1.2.4",
+                downloadedFile: "/cache/update",
+              });
+              yield* flushCallbacks;
+              assert.equal((yield* updates.getState).downloadedVersion, "1.2.4");
 
-          const before = harness.checkAllowedDowngrade.length;
-          yield* updates.installLocal("1.2.4").pipe(Effect.forkChild);
-          yield* flushCallbacks;
-          yield* TestClock.adjust("10 seconds");
-          assert.deepEqual(harness.checkAllowedDowngrade.slice(before, before + 1), [crossTrack]);
-        }),
-      ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
-    },
+              const before = harness.checkAllowedDowngrade.length;
+              if (mode === "with-open-refresh") {
+                const started = yield* Deferred.make<void>();
+                const release = yield* Deferred.make<void>();
+                gates.push({ started, release });
+                const refresh = yield* updates
+                  .check("web-ui", { quiet: true })
+                  .pipe(Effect.forkChild);
+                yield* Deferred.await(started);
+                const install = yield* updates.installLocal("1.2.4").pipe(Effect.forkChild);
+                yield* flushCallbacks;
+                assert.equal(harness.allowDowngrade(), crossTrack);
+                yield* Deferred.succeed(release, undefined);
+                yield* Fiber.join(refresh);
+                yield* Fiber.join(install);
+                assert.deepEqual(harness.checkAllowedDowngrade.slice(before), [crossTrack]);
+              } else if (mode === "with-manual-overlap") {
+                const quietGate = {
+                  started: yield* Deferred.make<void>(),
+                  release: yield* Deferred.make<void>(),
+                };
+                const manualGate = {
+                  started: yield* Deferred.make<void>(),
+                  release: yield* Deferred.make<void>(),
+                };
+                gates.push(quietGate, manualGate);
+                const refresh = yield* updates
+                  .check("web-ui", { quiet: true })
+                  .pipe(Effect.forkChild);
+                yield* Deferred.await(quietGate.started);
+                const manual = yield* updates.check("web-ui").pipe(Effect.forkChild);
+                yield* Deferred.await(manualGate.started);
+                yield* Deferred.succeed(quietGate.release, undefined);
+                yield* Fiber.join(refresh);
+                assert.isTrue(harness.allowDowngrade());
+                yield* Deferred.succeed(manualGate.release, undefined);
+                yield* Fiber.join(manual);
+                assert.deepEqual(harness.checkAllowedDowngrade.slice(before), [true, true]);
+              } else {
+                const install = yield* updates.installLocal("1.2.4").pipe(Effect.forkChild);
+                yield* flushCallbacks;
+                yield* TestClock.adjust("10 seconds");
+                yield* Fiber.join(install);
+                assert.deepEqual(harness.checkAllowedDowngrade.slice(before), [crossTrack]);
+              }
+              assert.isFalse(harness.allowDowngrade());
+            }),
+          ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+        });
+
+        yield* run("install-only");
+        yield* run("with-open-refresh");
+        if (crossTrack) yield* run("with-manual-overlap");
+      }),
   );
 
   it.effect("offers nothing below a track switch's checked release", () => {

@@ -1,11 +1,14 @@
 /**
- * [INPUT]: A desktop update check and the current update state.
- * [OUTPUT]: Automatic and explicit checks that can share an active request, and the install's quiet look that publishes nothing.
- * [POS]: Keeps a poll quiet until its retry fails or a user asks for the result.
+ * [INPUT]: A desktop update check runner, current update state, quiet-look guard, pending-switch predicate, and updater service scope.
+ * [OUTPUT]: Automatic and explicit checks that can share an active request, deduplicated quiet looks (`look` / `quietCheck`) that never reserve the updater, `lookPending`, and a reference-counted `allowDowngrade` guard.
+ * [POS]: Keeps polls quiet until retry and keeps open-time or install looks from blocking installs, leaking `allowDowngrade`, or publishing spurious errors.
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { DesktopUpdateState } from "@t3tools/contracts/ipc";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import type * as Scope from "effect/Scope";
 
 export interface UpdateCheckFeedback {
   readonly showFailure: boolean;
@@ -17,6 +20,28 @@ export interface UpdateCheckFeedback {
 
 const immediate: UpdateCheckFeedback = { showFailure: true, onStart: (_, publish) => publish };
 
+export function makeDowngradeGuard(setAllowDowngrade: (value: boolean) => Effect.Effect<void>) {
+  let active = 0;
+  return <A, E, R>(allowDowngrade: boolean, effect: Effect.Effect<A, E, R>) => {
+    if (!allowDowngrade) return effect;
+    return Effect.acquireUseRelease(
+      setAllowDowngrade(true).pipe(
+        Effect.andThen(
+          Effect.sync(() => {
+            active += 1;
+          }),
+        ),
+      ),
+      () => effect,
+      () =>
+        Effect.suspend(() => {
+          active -= 1;
+          return active === 0 ? setAllowDowngrade(false).pipe(Effect.ignore) : Effect.void;
+        }),
+    );
+  };
+}
+
 export function makeUpdateChecks(
   run: (
     reason: string,
@@ -25,8 +50,14 @@ export function makeUpdateChecks(
     feedback: UpdateCheckFeedback,
   ) => Effect.Effect<boolean>,
   currentState: Effect.Effect<DesktopUpdateState>,
+  canQuietLook: Effect.Effect<boolean>,
+  switchPending: Effect.Effect<boolean>,
+  scope: Scope.Scope,
 ) {
   let join: Effect.Effect<boolean> | undefined;
+  let activeLook:
+    | { readonly allowDowngrade: boolean; readonly done: Deferred.Deferred<boolean> }
+    | undefined;
   const clear = Effect.sync(() => {
     join = undefined;
   });
@@ -62,13 +93,53 @@ export function makeUpdateChecks(
       ? join
       : run(reason, reservation, allowDowngrade, immediate);
 
-  // The install's look for a newer release is nobody's answer: it publishes neither the
-  // checking state nor a failure, so a retained download stays installable while it runs.
-  const look = (allowDowngrade: boolean) =>
-    run("install", "held", allowDowngrade, {
-      showFailure: false,
-      onStart: () => Effect.void,
-    });
+  // Quiet looks (install rechecks and open-time refreshes) publish neither "checking" nor check
+  // errors and never reserve the updater, so a hung look cannot block installing a retained download.
+  // Concurrent looks share one forked request in `scope` when their effective downgrade policy
+  // matches, because Electron's request cannot cancel.
+  const look = Effect.fn("desktop.updates.look")(function* (
+    allowDowngrade: boolean,
+    reason = "install",
+    canStart: Effect.Effect<boolean> = Effect.succeed(true),
+  ) {
+    while (true) {
+      if (!(yield* canStart)) return false;
+      const effectiveAllowDowngrade = allowDowngrade || (yield* switchPending);
+      if (activeLook !== undefined) {
+        if (activeLook.allowDowngrade === effectiveAllowDowngrade) {
+          return yield* Deferred.await(activeLook.done);
+        }
+        if (!effectiveAllowDowngrade) return false;
+        yield* Deferred.await(activeLook.done);
+        continue;
+      }
+      const done = Deferred.makeUnsafe<boolean>();
+      const entry = { allowDowngrade: effectiveAllowDowngrade, done };
+      activeLook = entry;
+      yield* run(reason, "held", effectiveAllowDowngrade, {
+        showFailure: false,
+        onStart: () => Effect.void,
+      }).pipe(
+        Effect.onExit((exit) =>
+          Effect.sync(() => {
+            if (activeLook === entry) activeLook = undefined;
+            Deferred.doneUnsafe(done, Effect.succeed(Exit.isSuccess(exit) ? exit.value : false));
+          }),
+        ),
+        Effect.forkIn(scope),
+      );
+      return yield* Deferred.await(done);
+    }
+  });
 
-  return { poll, checkForUpdates, look };
+  const quietCheck = (reason: string, allowDowngrade: boolean): Effect.Effect<boolean> =>
+    look(allowDowngrade, reason, canQuietLook);
+
+  return {
+    poll,
+    checkForUpdates,
+    look,
+    quietCheck,
+    lookPending: () => activeLook !== undefined,
+  };
 }
