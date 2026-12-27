@@ -29,10 +29,16 @@ it("keeps the next warning actionable after a dismissal and separates review fro
   cleanup.defer(() => {
     deviceNotices.remove(studio);
     deviceNotices.remove(office);
+    localStorage.clear();
   });
   const actions: string[] = [];
   await act(async () => {
     for (const environmentId of [studio, office]) {
+      // The first look at a computer only remembers what it has.
+      await deviceNotices.observe(
+        { environmentId, label: environmentId, ownKey: null, devices: [] },
+        async () => null,
+      );
       const time = environmentId === office ? 500 : 400;
       await deviceNotices.observe(
         {
