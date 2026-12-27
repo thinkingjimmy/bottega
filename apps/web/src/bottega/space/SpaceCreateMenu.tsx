@@ -5,10 +5,15 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { RegistryContext } from "@effect/atom-react";
+import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { artifactCardTitle } from "@t3tools/client-runtime/user-message";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { BottegaDesignOptions, BottegaDesignStyle } from "@t3tools/contracts/bottega";
+import type {
+  BottegaDesignOptions,
+  BottegaDesignStyle,
+  InstalledTemplateRecord,
+} from "@t3tools/contracts/bottega";
+import { useNavigate } from "@tanstack/react-router";
 import {
   BOTTEGA_DESIGN_PRESET_LIST,
   BOTTEGA_DESIGN_PRESET_META,
@@ -25,8 +30,15 @@ import {
   BOTTEGA_DESIGN_MODE_META,
   formatBottegaDesignModeLabel,
 } from "@t3tools/shared/bottega/designOptionsCopy";
-import { T, useGT, useMessages } from "gt-react";
-import { CheckIcon, ChevronDownIcon, FolderPlusIcon, PaletteIcon, PlusIcon } from "lucide-react";
+import { T, useGT, useLocale, useMessages } from "gt-react";
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  FolderPlusIcon,
+  LayoutTemplateIcon,
+  PaletteIcon,
+  PlusIcon,
+} from "lucide-react";
 import { Fragment, useContext, useRef, useState, type RefObject } from "react";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
@@ -40,7 +52,15 @@ import {
 } from "~/components/ui/dialog";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
-import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "~/components/ui/menu";
+import {
+  Menu,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuPopup,
+  MenuSeparator,
+  MenuTrigger,
+} from "~/components/ui/menu";
 import {
   Select,
   SelectGroup,
@@ -53,6 +73,8 @@ import {
 import { Spinner } from "~/components/ui/spinner";
 import { toastManager } from "~/components/ui/toast";
 import { cn } from "~/lib/utils";
+import { useEnvironments } from "~/state/environments";
+import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { createBlankTable, createOpenArtifact, runAppCommand } from "../apps/appRpc";
 import { DesignStyleSwatch } from "../skills/DesignStyleSwatch";
 import { useProjectDesignFile } from "../skills/useProjectDesignFile";
@@ -77,6 +99,10 @@ import {
   SpaceTypeIcon,
   type SpaceCreationTypeId,
 } from "./spaceTypes";
+import { TemplateIcon } from "./templates/TemplateIcon";
+import { TemplateUseDialog } from "./templates/TemplateUseDialog";
+import { resolveTemplateDisplayText } from "./templates/templateForm.logic";
+import { useInstalledTemplatesByEnvironment } from "./templates/useSpaceTemplates";
 
 export interface SpaceCreateLocationContext {
   readonly environmentId: EnvironmentId;
@@ -115,8 +141,58 @@ export function SpaceCreateMenu({
   onCreated,
 }: SpaceCreateProps) {
   const translate = useMessages();
+  const locale = useLocale();
+  const navigate = useNavigate();
+  const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
+  const { environments } = useEnvironments();
+  const { environmentIds: templateEnvIds, byEnvironmentId: installedByEnv } =
+    useInstalledTemplatesByEnvironment();
   const [type, setType] = useState<SpaceCreationTypeId | null>(null);
+  const [selectedTemplateUse, setSelectedTemplateUse] = useState<{
+    readonly environmentId: EnvironmentId;
+    readonly template: InstalledTemplateRecord;
+  } | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+
+  const preferredEnvironmentId: EnvironmentId | null = (() => {
+    if (createContext?.environmentId) return createContext.environmentId;
+    if (projectKey.startsWith("personal:")) {
+      const candidate = projectKey.slice("personal:".length) as EnvironmentId;
+      if (templateEnvIds.includes(candidate)) return candidate;
+    } else if (projectKey !== "all" && projectKey.includes(":")) {
+      const candidate = projectKey.slice(0, projectKey.indexOf(":")) as EnvironmentId;
+      if (templateEnvIds.includes(candidate)) return candidate;
+    }
+    if (primaryEnvironmentId && templateEnvIds.includes(primaryEnvironmentId)) {
+      return primaryEnvironmentId;
+    }
+    return templateEnvIds[0] ?? null;
+  })();
+
+  const envLabelById = new Map(environments.map((env) => [env.environmentId, env.label]));
+  const preferredInstalled =
+    preferredEnvironmentId !== null ? (installedByEnv.get(preferredEnvironmentId) ?? []) : [];
+  const menuInstalledTemplates: ReadonlyArray<{
+    readonly environmentId: EnvironmentId;
+    readonly environmentLabel: string | null;
+    readonly template: InstalledTemplateRecord;
+  }> =
+    preferredInstalled.length > 0 && preferredEnvironmentId !== null
+      ? preferredInstalled.map((template) => ({
+          environmentId: preferredEnvironmentId,
+          environmentLabel: null,
+          template,
+        }))
+      : createContext === null
+        ? templateEnvIds.flatMap((envId) =>
+            (installedByEnv.get(envId) ?? []).map((template) => ({
+              environmentId: envId,
+              environmentLabel:
+                templateEnvIds.length > 1 ? (envLabelById.get(envId) ?? envId) : null,
+              template,
+            })),
+          )
+        : [];
 
   return (
     <>
@@ -139,7 +215,7 @@ export function SpaceCreateMenu({
             className="size-3.5 opacity-80 group-aria-expanded:rotate-180"
           />
         </MenuTrigger>
-        <MenuPopup surface="solid" align="end" sideOffset={6} className="min-w-44">
+        <MenuPopup surface="solid" align="end" sideOffset={6} className="min-w-48">
           {onNewFolder ? (
             <>
               <MenuItem className="min-h-10 sm:min-h-8" onClick={onNewFolder}>
@@ -174,6 +250,54 @@ export function SpaceCreateMenu({
               ))}
             </Fragment>
           ))}
+          <MenuSeparator />
+          <MenuGroup>
+            {menuInstalledTemplates.length > 0 ? (
+              <>
+                <MenuGroupLabel>
+                  <T>Installed templates</T>
+                </MenuGroupLabel>
+                {menuInstalledTemplates.map(({ environmentId, environmentLabel, template }) => {
+                  const display = resolveTemplateDisplayText(template, locale);
+                  return (
+                    <MenuItem
+                      key={`${environmentId}:${template.id}`}
+                      className="min-h-10 sm:min-h-8"
+                      data-space-create-template={template.id}
+                      onClick={() => setSelectedTemplateUse({ environmentId, template })}
+                    >
+                      <TemplateIcon
+                        dataUrl={template.cachedIconDataUrl}
+                        base={template.base}
+                        size="xs"
+                      />
+                      <span className="min-w-0 flex-1 truncate">{display.name}</span>
+                      {environmentLabel ? (
+                        <span className="max-w-20 shrink-0 truncate text-2xs text-muted-foreground">
+                          {environmentLabel}
+                        </span>
+                      ) : null}
+                    </MenuItem>
+                  );
+                })}
+              </>
+            ) : null}
+            <MenuItem
+              className="min-h-10 sm:min-h-8"
+              data-space-browse-templates=""
+              onClick={() =>
+                void navigate({
+                  to: "/apps/space/templates",
+                  search: preferredEnvironmentId ? { environmentId: preferredEnvironmentId } : {},
+                })
+              }
+            >
+              <span className="grid size-5.5 shrink-0 place-items-center rounded-md bg-muted text-foreground">
+                <LayoutTemplateIcon className="size-3.5" strokeWidth={1.75} />
+              </span>
+              <T>Browse official templates…</T>
+            </MenuItem>
+          </MenuGroup>
         </MenuPopup>
       </Menu>
       {type ? (
@@ -192,6 +316,15 @@ export function SpaceCreateMenu({
             setType(null);
             onCreated(item);
           }}
+        />
+      ) : null}
+      {selectedTemplateUse ? (
+        <TemplateUseDialog
+          key={`${selectedTemplateUse.environmentId}:${selectedTemplateUse.template.id}:${selectedTemplateUse.template.digest}`}
+          initialEnvironmentId={selectedTemplateUse.environmentId}
+          initialProjectId={createContext?.projectId ?? null}
+          template={selectedTemplateUse.template}
+          onClose={() => setSelectedTemplateUse(null)}
         />
       ) : null}
     </>

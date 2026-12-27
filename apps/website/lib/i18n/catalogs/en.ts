@@ -823,6 +823,7 @@ export const en = {
           "Updates: the app asks GitHub for the latest version, with its own version and platform.",
           "Model lists and prices: public files from the providers and from GitHub.",
           "Link icons: for a link to a public website, the app asks Google's icon service for the icon, with the name of that website. Local and private addresses are never sent.",
+          "Official template marketplace: when you open Space → Templates with an empty cache, view uncached template icons or previews from a cached catalog, click Refresh, preview, install, or update an official template, or when an agent requests an official template in chat (Bottega downloads the package from GitHub to inspect metadata and run static safety checks before showing the approval card, even if you later decline), Bottega fetches read-only template files from GitHub (openartifactsai/open-artifacts-templates). Install counting is disabled, open-artifacts.ai is never contacted, and your materials are sent only to the AI provider you chose when you create with a template.",
           "Agent feedback: when you ask an agent to report a problem with Bottega, it shows you the report in a card. From the card you open it as a new GitHub issue and submit it yourself, under your GitHub account. The report holds no message text, and others can read the issue. You can turn this off in Settings.",
           "Maps: a map view in Base asks OpenFreeMap for the area on the screen.",
           "Trace export: only to an address that you enter yourself in Settings.",

@@ -755,13 +755,20 @@ export function restartContinuationBlockReason(
   if (waitingRequest) return "runtime-request";
   const waitingSecret = projection.turnItems.some(
     (item) =>
-      item.type === "secret_request" &&
-      item.runId === source.id &&
-      (item.secretStatus === "pending" ||
-        (item.secretStatus === "cancelled" &&
-          item.completedAt !== null &&
-          source.completedAt !== null &&
-          DateTime.Equivalence(item.completedAt, source.completedAt))),
+      ((item.type === "secret_request" &&
+        (item.secretStatus === "pending" ||
+          (item.secretStatus === "cancelled" &&
+            item.completedAt !== null &&
+            source.completedAt !== null &&
+            DateTime.Equivalence(item.completedAt, source.completedAt)))) ||
+        // bottega: Do not auto-continue a run interrupted while waiting on template install approval.
+        (item.type === "template_install_request" &&
+          (item.installStatus === "pending" ||
+            (item.installStatus === "cancelled" &&
+              item.completedAt !== null &&
+              source.completedAt !== null &&
+              DateTime.Equivalence(item.completedAt, source.completedAt))))) &&
+      item.runId === source.id,
   );
   if (waitingSecret) return "secret-request";
 }

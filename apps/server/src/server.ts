@@ -123,6 +123,8 @@ import * as TerminalManager from "./terminal/Manager.ts";
 import * as McpHttpServer from "./mcp/McpHttpServer.ts";
 // bottega: Own one Design daemon per server installation.
 import * as OpenArtifact from "./openArtifact/Adapter.ts";
+// bottega: Wire official Open Artifact template catalog, submission, and install approval runtime.
+import * as OpenArtifactTemplates from "./openArtifact/Templates.ts";
 import * as OpenArtifactThumbnails from "./openArtifact/Thumbnails.ts";
 import * as ArtifactFeedbackAuthorization from "./openArtifact/FeedbackAuthorization.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
@@ -1184,7 +1186,13 @@ const layerMakeRoutes = Layer.mergeAll(
     Layer.provide(layerPullRequestService),
     // bottega: Keep both routes on the same connections and change stream.
     Layer.provide(
-      Layer.mergeAll(AppCheck.layer, AppAi.layer, AppAgent.layer, UiReviewService.layer),
+      Layer.mergeAll(
+        AppCheck.layer,
+        AppAi.layer,
+        AppAgent.layer,
+        UiReviewService.layer,
+        OpenArtifactTemplates.layer,
+      ),
     ),
     // bottega: Apps share the project lock, and Base cards and Design share the event sink.
     Layer.provide(

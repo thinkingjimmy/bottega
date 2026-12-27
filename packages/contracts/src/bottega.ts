@@ -49,6 +49,7 @@ export * from "./bottegaSidebar.ts";
 export * from "./bottegaActionCards.ts";
 export * from "./bottegaInlineQuestions.ts";
 export * from "./bottegaDeviceNotices.ts";
+export * from "./bottegaOpenArtifactTemplates.ts";
 export * from "./projectFilePath.ts";
 
 export const MAX_SNOOZE_NOTE_LENGTH = 2000;
@@ -2039,6 +2040,7 @@ export const OpenArtifactChanged = Schema.Struct({
   eventId: Schema.optionalKey(Schema.String),
   reason: Schema.Literals([
     "library",
+    "templates",
     "ask_agent",
     "comment_sent",
     "comment_needs_chat",

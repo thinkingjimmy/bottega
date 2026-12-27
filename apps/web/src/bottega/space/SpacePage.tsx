@@ -26,6 +26,7 @@ import {
   FolderInputIcon,
   FolderPlusIcon,
   LayoutGridIcon,
+  LayoutTemplateIcon,
   ListIcon,
   PaletteIcon,
   PencilIcon,
@@ -93,6 +94,7 @@ import {
 } from "./spaceFolders.logic";
 import { spaceLocationToReturnParams, type SpaceRouteLocation } from "./spaceReturnLocation";
 import { SPACE_TYPE_META, SpaceTypeIcon } from "./spaceTypes";
+import { useSpaceTemplatesUpdateIndicator } from "./templates/useSpaceTemplates";
 import { recordBaseTableOpened, useSpaceCatalog } from "./useSpaceCatalog";
 
 const SpaceLayoutSchema = Schema.Literals(["grid", "list"]);
@@ -289,6 +291,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   const groupingSettings = useClientSettings(selectProjectGroupingSettings);
   const { environments } = useEnvironments();
   const { items, multiEnvironment, pending, failed, connected } = useSpaceCatalog();
+  const hasTemplateUpdates = useSpaceTemplatesUpdateIndicator();
   const {
     index: folderIndex,
     readableEnvironmentIds,
@@ -972,18 +975,43 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
           </nav>
         )}
 
-        <SpaceCreateMenu
-          projectKey={creationProjectKey}
-          disabled={isUnresolvedFolder || (isProjectRoot && !currentProject)}
-          catalogPending={pending}
-          folderEnvironmentStatusById={environmentStatusById}
-          createContext={createContext}
-          folderIndex={folderIndex}
-          items={items}
-          onNewFolder={canCreateFolderHere ? openNewFolderDialog : undefined}
-          onRememberProjectKey={setLastUsedProjectKey}
-          onCreated={handleOpenItem}
-        />
+        <div className="[-webkit-app-region:no-drag] flex shrink-0 items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="md"
+            data-space-templates-button=""
+            className="relative"
+            onClick={() =>
+              void navigate({
+                to: "/apps/space/templates",
+                search: currentEnvironmentId ? { environmentId: currentEnvironmentId } : {},
+              })
+            }
+          >
+            <LayoutTemplateIcon aria-hidden className="size-4" />
+            <T>Templates</T>
+            {hasTemplateUpdates ? (
+              <span
+                data-space-templates-update-dot=""
+                aria-label={gt`Template updates available`}
+                className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-info"
+              />
+            ) : null}
+          </Button>
+          <SpaceCreateMenu
+            projectKey={creationProjectKey}
+            disabled={isUnresolvedFolder || (isProjectRoot && !currentProject)}
+            catalogPending={pending}
+            folderEnvironmentStatusById={environmentStatusById}
+            createContext={createContext}
+            folderIndex={folderIndex}
+            items={items}
+            onNewFolder={canCreateFolderHere ? openNewFolderDialog : undefined}
+            onRememberProjectKey={setLastUsedProjectKey}
+            onCreated={handleOpenItem}
+          />
+        </div>
       </WorkspacePageHeader>
 
       <main className="scrollbar-gutter-both min-h-0 flex-1 overflow-auto px-5 pt-2 pb-10 sm:px-9">

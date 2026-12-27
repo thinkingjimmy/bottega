@@ -618,6 +618,18 @@ export const WS_METHODS = {
   openArtifactsSetToolbar: "openArtifacts.setToolbar",
   openArtifactsResolveChat: "openArtifacts.resolveChat",
   openArtifactsSubscribe: "openArtifacts.subscribe",
+  // bottega: Open Artifact official templates marketplace, lifecycle, submission, and in-chat install requests.
+  openArtifactsTemplatesCatalog: "openArtifacts.templates.catalog",
+  openArtifactsTemplatesInstalled: "openArtifacts.templates.installed",
+  openArtifactsTemplatesImage: "openArtifacts.templates.image",
+  openArtifactsTemplatesPreviewInstall: "openArtifacts.templates.previewInstall",
+  openArtifactsTemplatesInstall: "openArtifacts.templates.install",
+  openArtifactsTemplatesPreviewUpdate: "openArtifacts.templates.previewUpdate",
+  openArtifactsTemplatesApplyUpdate: "openArtifacts.templates.applyUpdate",
+  openArtifactsTemplatesUninstall: "openArtifacts.templates.uninstall",
+  openArtifactsTemplatesSubmit: "openArtifacts.templates.submit",
+  openArtifactsTemplatesSubmissionStatus: "openArtifacts.templates.submissionStatus",
+  openArtifactsTemplatesAnswerInstallRequest: "openArtifacts.templates.answerInstallRequest",
   // bottega: Space folders and optional folder default Design System management.
   spaceFoldersList: "spaceFolders.list",
   spaceFoldersCreate: "spaceFolders.create",
@@ -2294,6 +2306,82 @@ const WsOpenArtifactsSubscribeRpc = Rpc.make(WS_METHODS.openArtifactsSubscribe, 
   stream: true,
 });
 
+// bottega: Open Artifact official templates marketplace, lifecycle, submission, and install request RPCs.
+const openArtifactTemplatesRpcError = Schema.Union([
+  Apps.OpenArtifactTemplateError,
+  EnvironmentAuthorizationError,
+]);
+const WsOpenArtifactsTemplatesCatalogRpc = Rpc.make(WS_METHODS.openArtifactsTemplatesCatalog, {
+  payload: Apps.OpenArtifactTemplatesCatalogInput,
+  success: Apps.OpenArtifactTemplatesCatalogResult,
+  error: openArtifactTemplatesRpcError,
+});
+const WsOpenArtifactsTemplatesInstalledRpc = Rpc.make(WS_METHODS.openArtifactsTemplatesInstalled, {
+  payload: Apps.OpenArtifactTemplatesInstalledInput,
+  success: Apps.OpenArtifactTemplatesInstalledResult,
+  error: openArtifactTemplatesRpcError,
+});
+const WsOpenArtifactsTemplatesImageRpc = Rpc.make(WS_METHODS.openArtifactsTemplatesImage, {
+  payload: Apps.OpenArtifactTemplatesImageInput,
+  success: Apps.OpenArtifactTemplatesImageResult,
+  error: openArtifactTemplatesRpcError,
+});
+const WsOpenArtifactsTemplatesPreviewInstallRpc = Rpc.make(
+  WS_METHODS.openArtifactsTemplatesPreviewInstall,
+  {
+    payload: Apps.OpenArtifactTemplatesPreviewInstallInput,
+    success: Apps.OpenArtifactTemplatesPreviewInstallResult,
+    error: openArtifactTemplatesRpcError,
+  },
+);
+const WsOpenArtifactsTemplatesInstallRpc = Rpc.make(WS_METHODS.openArtifactsTemplatesInstall, {
+  payload: Apps.OpenArtifactTemplatesInstallInput,
+  success: Apps.OpenArtifactTemplatesInstallResult,
+  error: openArtifactTemplatesRpcError,
+});
+const WsOpenArtifactsTemplatesPreviewUpdateRpc = Rpc.make(
+  WS_METHODS.openArtifactsTemplatesPreviewUpdate,
+  {
+    payload: Apps.OpenArtifactTemplatesPreviewUpdateInput,
+    success: Apps.OpenArtifactTemplatesPreviewUpdateResult,
+    error: openArtifactTemplatesRpcError,
+  },
+);
+const WsOpenArtifactsTemplatesApplyUpdateRpc = Rpc.make(
+  WS_METHODS.openArtifactsTemplatesApplyUpdate,
+  {
+    payload: Apps.OpenArtifactTemplatesApplyUpdateInput,
+    success: Apps.OpenArtifactTemplatesApplyUpdateResult,
+    error: openArtifactTemplatesRpcError,
+  },
+);
+const WsOpenArtifactsTemplatesUninstallRpc = Rpc.make(WS_METHODS.openArtifactsTemplatesUninstall, {
+  payload: Apps.OpenArtifactTemplatesUninstallInput,
+  success: Apps.OpenArtifactTemplatesUninstallResult,
+  error: openArtifactTemplatesRpcError,
+});
+const WsOpenArtifactsTemplatesSubmitRpc = Rpc.make(WS_METHODS.openArtifactsTemplatesSubmit, {
+  payload: Apps.OpenArtifactTemplateSubmitInput,
+  success: Apps.OpenArtifactTemplateSubmitResult,
+  error: openArtifactTemplatesRpcError,
+});
+const WsOpenArtifactsTemplatesSubmissionStatusRpc = Rpc.make(
+  WS_METHODS.openArtifactsTemplatesSubmissionStatus,
+  {
+    payload: Apps.OpenArtifactTemplateSubmissionStatusInput,
+    success: Apps.OpenArtifactTemplateSubmissionStatus,
+    error: openArtifactTemplatesRpcError,
+  },
+);
+const WsOpenArtifactsTemplatesAnswerInstallRequestRpc = Rpc.make(
+  WS_METHODS.openArtifactsTemplatesAnswerInstallRequest,
+  {
+    payload: Apps.OpenArtifactTemplateAnswerInstallRequestInput,
+    success: Apps.OpenArtifactTemplateAnswerInstallRequestResult,
+    error: openArtifactTemplatesRpcError,
+  },
+);
+
 // bottega: Space folders and default Design System RPCs.
 const spaceFoldersRpcError = Schema.Union([Apps.SpaceFolderError, EnvironmentAuthorizationError]);
 const WsSpaceFoldersListRpc = Rpc.make(WS_METHODS.spaceFoldersList, {
@@ -3652,6 +3740,18 @@ export const WsRpcGroup = RpcGroup.make(
   WsOpenArtifactsSetToolbarRpc,
   WsOpenArtifactsResolveChatRpc,
   WsOpenArtifactsSubscribeRpc,
+  // bottega: Register Open Artifact templates marketplace, lifecycle, submission, and install request RPCs.
+  WsOpenArtifactsTemplatesCatalogRpc,
+  WsOpenArtifactsTemplatesInstalledRpc,
+  WsOpenArtifactsTemplatesImageRpc,
+  WsOpenArtifactsTemplatesPreviewInstallRpc,
+  WsOpenArtifactsTemplatesInstallRpc,
+  WsOpenArtifactsTemplatesPreviewUpdateRpc,
+  WsOpenArtifactsTemplatesApplyUpdateRpc,
+  WsOpenArtifactsTemplatesUninstallRpc,
+  WsOpenArtifactsTemplatesSubmitRpc,
+  WsOpenArtifactsTemplatesSubmissionStatusRpc,
+  WsOpenArtifactsTemplatesAnswerInstallRequestRpc,
   // bottega: Register the Space folders methods and change stream.
   WsSpaceFoldersListRpc,
   WsSpaceFoldersCreateRpc,

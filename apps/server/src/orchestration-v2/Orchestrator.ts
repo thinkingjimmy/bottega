@@ -40,6 +40,11 @@ import {
   planExpireWaitingProjectMoveProposals,
   planProjectMoveRequestRecordTransition,
 } from "../bottega/projectMove/proposalTransition.ts";
+// bottega: Delegate template install request card transitions and dismissal to Bottega's openArtifact module.
+import {
+  executeTemplateInstallRequestRecord,
+  planDismissPendingTemplateInstallRequests,
+} from "../openArtifact/templateInstallTransition.ts";
 import { threadPullRequestsOf } from "../sourceControl/threadPullRequests.ts";
 import {
   normalizeThreadPullRequestKey,
@@ -933,6 +938,8 @@ function commandThreadId(command: OrchestrationV2ServerCommand): ThreadId {
     case "handoff_request.record":
     // bottega: Project move proposal cards belong to their thread.
     case "project_move_request.record":
+    // bottega: Template install request cards belong to their thread.
+    case "template_install_request.record":
       return command.threadId;
     case "thread.fork":
     case "thread.merge_back":
@@ -7919,7 +7926,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     }) {
       const pending = yield* projectionStore
         .getThreadRecords(input.command.threadId, ["turnItems"], {
-          turnItemTypes: ["secret_request"],
+          // bottega: Dismiss waiting template install cards alongside secret cards on steer or interrupt.
+          turnItemTypes: ["secret_request", "template_install_request"],
           turnItemRunId: input.run.id,
           turnItemStatuses: ["waiting"],
         })
@@ -7942,6 +7950,15 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             updatedAt: input.now,
           },
         });
+      }
+      // bottega: Dismiss waiting template install cards on steer or run interrupt.
+      for (const dismissed of planDismissPendingTemplateInstallRequests({
+        threadId: input.command.threadId,
+        run: input.run,
+        turnItems: pending.turnItems,
+        now: input.now,
+      })) {
+        yield* emitEvent(dismissed);
       }
     },
   );
@@ -9091,7 +9108,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             // readCommandProjection omits secret_request items, so read this source run's directly.
             turnItems: (yield* projectionStore
               .getThreadRecords(command.threadId, ["turnItems"], {
-                turnItemTypes: ["secret_request"],
+                // bottega: Check waiting template install cards alongside secret cards before auto-continuing.
+                turnItemTypes: ["secret_request", "template_install_request"],
                 turnItemRunId: source.id,
               })
               .pipe(mapDispatchError(command))).turnItems,
@@ -13787,6 +13805,53 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       yield* emit(events, command)(plan.event);
     }
   });
+
+  // bottega: Delegate template install approval card transitions to Bottega's templateInstallTransition module.
+  const dispatchTemplateInstallRequestRecord = (
+    command: Extract<
+      OrchestrationV2InternalCommand,
+      { readonly type: "template_install_request.record" }
+    >,
+    events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
+  ) =>
+    executeTemplateInstallRequestRecord({
+      command,
+      loadProjection: () =>
+        projectionStore
+          .getRunCardRecords(
+            command.threadId,
+            command.runId,
+            command.nodeId,
+            "template_install_request",
+          )
+          .pipe(
+            Effect.mapError(
+              (cause) => new OrchestratorProjectionError({ threadId: command.threadId, cause }),
+            ),
+          ),
+      nextOrdinal: (projection) => nextTurnItemOrdinal(projection),
+      resolveProviderTurnId: (projection, run) => providerTurnForRun(projection, run)?.id ?? null,
+      resumeSnooze: (thread, now) =>
+        SnoozeLetter.resume(thread, now, projectionStore).pipe(mapDispatchError(command)),
+      emitUnsnoozed: (payload, occurredAt, providerInstanceId) =>
+        emit(
+          events,
+          command,
+        )({
+          type: "thread.unsnoozed",
+          threadId: command.threadId,
+          providerInstanceId,
+          occurredAt,
+          payload,
+        }),
+      emitTurnItem: (event) => emit(events, command)(event),
+      makeRejectError: (cause) =>
+        new OrchestratorDispatchError({
+          commandId: command.commandId,
+          commandType: command.type,
+          cause,
+        }),
+    });
 
   /**
    * Records or updates the card for a link an agent asked the user to make.
@@ -20050,6 +20115,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       // bottega: Record or transition project move proposal cards.
       case "project_move_request.record":
         yield* dispatchProjectMoveRequestRecord(command, events);
+        break;
+      // bottega: Record or transition official Open Artifact template install cards.
+      case "template_install_request.record":
+        yield* dispatchTemplateInstallRequestRecord(command, events);
         break;
       case "link_request.record":
         yield* dispatchLinkRequestRecord(command, events, effects);

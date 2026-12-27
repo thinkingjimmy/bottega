@@ -213,7 +213,8 @@ export const continueRestartedRun = Effect.fn("RestartContinuation.continueResta
     const projection = yield* threads.getThreadRecords(
       input.threadId,
       ["messages", "runs", "providerTurns", "attempts", "runtimeRequests", "turnItems"],
-      { messageIds: [messageId], turnItemTypes: ["secret_request"] },
+      // bottega: Inspect pending/cancelled template install cards alongside secret cards.
+      { messageIds: [messageId], turnItemTypes: ["secret_request", "template_install_request"] },
     );
     if (
       !resolveProjectSettings(enabled, projection.thread.projectId).settings
