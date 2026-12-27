@@ -1,0 +1,649 @@
+/**
+ * [INPUT]: Uses Atelier Tactile tokens (--ground, --ink, --ink-2, --ink-3, --line, --cobalt, --green, --action-primary, --on-action-primary, --keycap-dark-face, --shadow-keycap-dark, --shadow-window, --drafting-dot, --font-display, --font-sans, --font-hand, --ease-spring, --site-max, --site-margin) and product window rules from ./workflow-showcase.css.
+ * [OUTPUT]: Styles the R4-D2 homepage All-in-one section: single-line display heading with cobalt underline and Converging Bottega App Vessel, lede + keycap CTA row, 6-column cobalt hairline index rail, left-anchored infinite-loop gliding filmstrip, and per-slide terracotta Caveat sketch notes.
+ * [POS]: Homepage-only All-in-one presentation imported by app/styles/routes/home.css after ./workflow-showcase.css.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+/* ── Section container (open gallery transition from Hero, no top divider) ── */
+.home-section.home-section--workflow {
+  padding: clamp(64px, 6vw, 88px) 0 0;
+  border-block-start: 0;
+}
+
+.wfa-root {
+  --wfa-ink: #c2410c;
+  --wfa-ink-body: #9a3412;
+  --wfa-ink-hl: linear-gradient(
+    104deg,
+    rgba(254, 240, 138, 0) 0%,
+    rgba(254, 240, 138, 0.76) 8%,
+    rgba(253, 224, 71, 0.58) 92%,
+    rgba(254, 240, 138, 0) 100%
+  );
+  --wfa-ink-halo: 0 0 10px rgba(255, 255, 255, 0.98), 0 0 4px rgba(255, 255, 255, 1);
+  --wfa-arrow-shadow: drop-shadow(0 2px 4px rgba(194, 65, 12, 0.16));
+  --wfa-side-shadow: 0 0 0 1px rgba(20, 24, 34, 0.09), 0 14px 34px -18px rgba(16, 24, 40, 0.16);
+
+  position: relative;
+}
+
+[data-theme="dark"] .wfa-root {
+  --wfa-ink: #fb923c;
+  --wfa-ink-body: #fdba74;
+  --wfa-ink-hl: linear-gradient(
+    104deg,
+    rgba(251, 146, 60, 0) 0%,
+    rgba(251, 146, 60, 0.24) 8%,
+    rgba(234, 88, 12, 0.18) 92%,
+    rgba(251, 146, 60, 0) 100%
+  );
+  --wfa-ink-halo: 0 0 12px rgba(20, 20, 23, 0.96), 0 0 4px rgba(20, 20, 23, 1);
+  --wfa-arrow-shadow: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
+  --wfa-side-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 16px 36px -18px rgba(0, 0, 0, 0.56);
+}
+
+/* Matches Hero .scene horizontal rail inset so heading, tabs, and active card align cleanly. */
+.wfa-head {
+  width: 100%;
+  padding-inline: clamp(14px, 2.75dvw, 44px);
+}
+
+/* ── Row 1: Single-line Display H2 + Cobalt Underline + Converging Bottega Vessel ── */
+.wfa-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 1.15rem + 2.15vw, 2.75rem);
+  font-weight: 450;
+  line-height: 1.14;
+  letter-spacing: -0.032em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.wfa-title:lang(zh),
+.wfa-title:lang(ja) {
+  font-size: clamp(1.65rem, 1.02rem + 1.9vw, 2.45rem);
+  font-weight: 500;
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  line-break: strict;
+}
+
+@media (min-width: 1200px) {
+  .wfa-title {
+    white-space: nowrap;
+    text-wrap: initial;
+  }
+}
+
+.wfa-uwrap {
+  position: relative;
+  display: inline-block;
+}
+
+.wfa-ustroke {
+  position: absolute;
+  left: -2%;
+  right: -3%;
+  bottom: -0.05em;
+  width: 105%;
+  height: 0.23em;
+  color: var(--cobalt);
+  pointer-events: none;
+  overflow: visible;
+}
+
+.wfa-title:lang(zh) .wfa-ustroke,
+.wfa-title:lang(ja) .wfa-ustroke {
+  bottom: -0.11em;
+}
+
+.wfa-vessel-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  font-size: inherit;
+  line-height: 1;
+  width: 1.32em;
+  height: 0.9em;
+  margin-inline-start: 0.14em;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  vertical-align: middle;
+  transform: translateY(-0.08em);
+  cursor: pointer;
+}
+
+.wfa-v-chip {
+  position: absolute;
+  width: 0.56em;
+  height: 0.56em;
+  border-radius: 0.15em;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  color: #ffffff;
+  box-shadow: 0 4px 10px -3px rgba(16, 24, 40, 0.24);
+  display: grid;
+  place-items: center;
+  transition: transform 280ms var(--ease-spring);
+}
+
+.wfa-v-chip svg {
+  width: 0.29em;
+  height: 0.29em;
+}
+
+.wfa-v-chip--canvas {
+  z-index: 1;
+  background: var(--cobalt);
+  transform: translate(-0.24em, 0.01em) rotate(-8deg);
+}
+
+.wfa-v-chip--verify {
+  z-index: 2;
+  background: #047857;
+  transform: translate(0.24em, 0.01em) rotate(8deg);
+}
+
+.wfa-vessel-btn[data-spread="true"] .wfa-v-chip--canvas {
+  transform: translate(-0.34em, -0.02em) rotate(-13deg);
+}
+
+.wfa-vessel-btn[data-spread="true"] .wfa-v-chip--verify {
+  transform: translate(0.34em, -0.02em) rotate(13deg);
+}
+
+.wfa-vessel-btn:hover .wfa-v-chip--canvas {
+  transform: translate(-0.4em, -0.03em) rotate(-15deg);
+}
+
+.wfa-vessel-btn:hover .wfa-v-chip--verify {
+  transform: translate(0.4em, -0.03em) rotate(15deg);
+}
+
+.wfa-v-app {
+  position: relative;
+  z-index: 3;
+  width: 0.8em;
+  height: 0.8em;
+  border-radius: 0.2em;
+  overflow: hidden;
+  background: #18181b;
+  box-shadow:
+    0 0 0 1.5px rgba(255, 255, 255, 0.92),
+    0 8px 18px -6px rgba(16, 24, 40, 0.36);
+  transition: transform 260ms var(--ease-spring);
+}
+
+[data-theme="dark"] .wfa-v-app {
+  box-shadow:
+    0 0 0 1.5px rgba(255, 255, 255, 0.24),
+    0 10px 22px -6px rgba(0, 0, 0, 0.68);
+}
+
+.wfa-v-app img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wfa-vessel-btn:hover .wfa-v-app {
+  transform: scale(1.05);
+}
+
+.wfa-vessel-btn:active .wfa-v-app {
+  transform: scale(0.95);
+}
+
+/* ── Row 2: Lede + Tactile Dark Keycap CTA ────────────────────────── */
+.wfa-subrow {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 48px;
+}
+
+.wfa-lede {
+  margin: 0;
+  max-width: 780px;
+  font-size: 16px;
+  line-height: 1.62;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.wfa-cta-slot {
+  flex: none;
+}
+
+.wfa-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: var(--site-control-radius);
+  background-color: var(--action-primary);
+  background-image: var(--keycap-dark-face);
+  color: var(--on-action-primary);
+  font-size: 14.5px;
+  font-weight: 500;
+  letter-spacing: -0.014em;
+  box-shadow: var(--shadow-keycap-dark);
+  white-space: nowrap;
+  transition:
+    transform 140ms var(--ease-spring),
+    box-shadow 160ms ease,
+    opacity 160ms ease;
+}
+
+.wfa-cta:hover {
+  transform: translateY(-1px);
+}
+
+.wfa-cta:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+.wfa-cta svg {
+  flex: none;
+  transition: transform 160ms var(--ease-spring);
+}
+
+.wfa-cta:hover svg {
+  transform: translateX(2.5px);
+}
+
+/* ── Row 3: Architectural 6-Column Cobalt Hairline Index Rail ─────── */
+.wfa-rail {
+  margin-top: 28px;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.wfa-rail-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 6px 2px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--ink-3);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 180ms ease,
+    border-color 200ms ease;
+}
+
+.wfa-rail-btn svg {
+  flex: none;
+}
+
+.wfa-rail-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wfa-rail-btn:hover {
+  color: var(--ink);
+}
+
+.wfa-rail-btn[data-active] {
+  color: var(--ink);
+  border-bottom-color: var(--cobalt);
+}
+
+.wfa-rail-btn:focus-visible {
+  outline: 2px solid var(--cobalt);
+  outline-offset: -2px;
+  border-radius: 4px 4px 0 0;
+}
+
+/* ── Full-Bleed Left-Anchored 1:1 Infinite-Loop Gliding Filmstrip ─── */
+.wfa-viewport {
+  --wfa-anchor: max(
+    32px,
+    calc(
+      (100vw - min(var(--site-max), 100vw - 2 * var(--site-margin))) / 2 +
+        clamp(14px, 2.75dvw, 44px)
+    )
+  );
+  --wfa-slide-w: 860px;
+  --wfa-slide-h: 572px;
+  --wfa-gap: 36px;
+  --wfa-zoom: 1;
+
+  position: relative;
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  padding: 32px 0 132px;
+  overflow: clip;
+}
+
+.wfa-dots {
+  position: absolute;
+  inset: 10px 24% 48px 4%;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(var(--drafting-dot) 0.95px, transparent 1.1px) center / 16px 16px;
+  -webkit-mask-image: radial-gradient(72% 76% at 50% 50%, #000000 32%, transparent 90%);
+  mask-image: radial-gradient(72% 76% at 50% 50%, #000000 32%, transparent 90%);
+}
+
+.wfa-veil {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.wfa-veil--left {
+  inset: 0 auto 0 0;
+  width: 56px;
+  background: linear-gradient(
+    90deg,
+    var(--ground) 0%,
+    color-mix(in srgb, var(--ground) 68%, transparent) 44%,
+    transparent 100%
+  );
+}
+
+.wfa-veil--right {
+  inset: 0 0 0 auto;
+  width: 112px;
+  background: linear-gradient(
+    270deg,
+    var(--ground) 0%,
+    color-mix(in srgb, var(--ground) 72%, transparent) 48%,
+    transparent 100%
+  );
+}
+
+.wfa-track {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--wfa-gap);
+  width: max-content;
+  will-change: transform;
+  transform: translateX(
+    calc(var(--wfa-anchor) - var(--wfa-pos, 2) * (var(--wfa-slide-w) + var(--wfa-gap)))
+  );
+}
+
+.wfa-track[data-animate="true"] {
+  transition: transform 560ms var(--ease-spring);
+}
+
+.wfa-track[data-animate="false"] {
+  transition: none;
+}
+
+.wfa-slide {
+  position: relative;
+  flex: none;
+  width: var(--wfa-slide-w);
+  height: var(--wfa-slide-h);
+  border-radius: 14px;
+  overflow: visible;
+  background: var(--app-sidebar);
+  opacity: 0.62;
+  box-shadow: var(--wfa-side-shadow);
+  cursor: pointer;
+  transition:
+    opacity 340ms ease,
+    box-shadow 360ms ease;
+}
+
+.wfa-slide[data-active="true"] {
+  opacity: 1;
+  box-shadow: var(--shadow-window);
+  cursor: default;
+}
+
+.wfa-slide:not([data-active="true"]):hover {
+  opacity: 0.9;
+}
+
+.wfa-slide--stack {
+  background: transparent;
+  box-shadow: none;
+  opacity: 0.54;
+}
+
+.wfa-slide--stack[data-active="true"] {
+  opacity: 1;
+  box-shadow: none;
+}
+
+.wfa-slide--stack:not([data-active="true"]):hover {
+  opacity: 0.88;
+}
+
+/* Disable opacity/shadow transitions during silent infinite-wrap teleports. */
+.wfa-track[data-animate="false"] .wfa-slide {
+  transition: none;
+}
+
+.wfa-slide-frame {
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--app-sidebar);
+}
+
+.wfa-slide-frame .wf-window {
+  box-shadow: none;
+}
+
+.wfa-slide-stack-frame {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.wfa-stage-canvas {
+  width: 860px;
+  height: 572px;
+  zoom: var(--wfa-zoom, 1);
+}
+
+/* ── Per-Slide Baked-In Hand-Drawn Terracotta Sketch Notes ────────── */
+.wfa-sketch {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: visible;
+  color: var(--wfa-ink);
+}
+
+.wfa-arrow-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  color: var(--wfa-ink);
+  filter: var(--wfa-arrow-shadow);
+}
+
+.wfa-ink-note {
+  position: absolute;
+  padding: calc(4px * var(--wfa-zoom, 1)) calc(6px * var(--wfa-zoom, 1));
+  transform: rotate(-2.2deg);
+  text-shadow: var(--wfa-ink-halo);
+}
+
+.wfa-ink-note--below {
+  transform: rotate(-1.2deg);
+}
+
+.wfa-note-title {
+  display: inline-block;
+  position: relative;
+  padding: calc(1px * var(--wfa-zoom, 1)) calc(6px * var(--wfa-zoom, 1))
+    calc(2px * var(--wfa-zoom, 1));
+  font-family: var(--font-hand);
+  font-size: calc(23px * var(--wfa-zoom, 1));
+  font-weight: 700;
+  line-height: 1.06;
+  color: var(--wfa-ink);
+  background: var(--wfa-ink-hl);
+  border-radius: 6px;
+}
+
+.wfa-note-uline {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: -2px;
+  width: calc(100% - 4px);
+  height: 6px;
+  color: var(--wfa-ink);
+  overflow: visible;
+}
+
+.wfa-note-body {
+  margin: calc(5px * var(--wfa-zoom, 1)) 0 0 calc(4px * var(--wfa-zoom, 1));
+  font-family: var(--font-hand);
+  font-size: calc(19px * var(--wfa-zoom, 1));
+  font-weight: 600;
+  line-height: 1.22;
+  color: var(--wfa-ink-body);
+}
+
+/* CJK handwritten glyphs run wider and taller per em than Caveat Latin. */
+.wfa-note-title:lang(zh),
+.wfa-note-title:lang(ja) {
+  font-size: calc(18px * var(--wfa-zoom, 1));
+  line-height: 1.22;
+}
+
+.wfa-note-body:lang(zh),
+.wfa-note-body:lang(ja) {
+  font-size: calc(14.5px * var(--wfa-zoom, 1));
+  font-weight: 500;
+  line-height: 1.42;
+}
+
+/* Mobile-only below-stage handwritten note (hidden on desktop/tablet). */
+.wfa-mobile-note {
+  display: none;
+}
+
+/* ── Responsive breakpoints ───────────────────────────────────────── */
+@media (max-width: 1120px) {
+  .wfa-rail {
+    display: flex;
+    gap: 22px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .wfa-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .wfa-rail-btn {
+    flex: none;
+    padding-inline: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .wfa-subrow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+  }
+}
+
+@media (max-width: 767px) {
+  .home-section.home-section--workflow {
+    padding-top: 56px;
+  }
+
+  .wfa-rail {
+    margin-top: 22px;
+    gap: 18px;
+  }
+
+  .wfa-viewport {
+    padding: 22px 0 28px;
+  }
+
+  .wfa-dots {
+    inset: 4px 0 8px 0;
+  }
+
+  .wfa-veil--left,
+  .wfa-veil--right {
+    width: 16px;
+  }
+
+  .wfa-sketch {
+    display: none;
+  }
+
+  .wfa-mobile-note {
+    display: block;
+    padding: 4px clamp(14px, 2.75dvw, 44px) 52px;
+  }
+
+  .wfa-mobile-note .wfa-note-title {
+    padding: 2px 6px 3px;
+    font-size: 22px;
+    line-height: 1.1;
+  }
+
+  .wfa-mobile-note .wfa-note-body {
+    margin: 7px 0 0 2px;
+    font-size: 18px;
+    line-height: 1.32;
+  }
+
+  .wfa-mobile-note .wfa-note-title:lang(zh),
+  .wfa-mobile-note .wfa-note-title:lang(ja) {
+    font-size: 18px;
+    line-height: 1.25;
+  }
+
+  .wfa-mobile-note .wfa-note-body:lang(zh),
+  .wfa-mobile-note .wfa-note-body:lang(ja) {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wfa-v-chip,
+  .wfa-v-app,
+  .wfa-cta,
+  .wfa-cta svg,
+  .wfa-rail-btn,
+  .wfa-track,
+  .wfa-slide {
+    transition: none !important;
+  }
+}

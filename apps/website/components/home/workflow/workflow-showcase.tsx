@@ -2,8 +2,8 @@
 
 /**
  * [INPUT]: Uses React, localized DemoData and SiteCatalog showcase copy, usePlayWhenSeen, shared icons, ProductThreadHeader, ProductComposerFrame, CanvasPanel/DevicePanel, and workflow panels.
- * [OUTPUT]: Exports WorkflowShowcase (supporting split homepage accordion and stacked blog tab layout), WorkflowStepStage and WorkflowStepWindow for single-step feature rows, WorkflowStepId, StageScaler, and useReducedMotion.
- * [POS]: Core interactive showcase rendered inside WorkflowSection on the homepage and reused in stacked blog articles, All-in-one, and Remote Control feature pages.
+ * [OUTPUT]: Exports WorkflowShowcase (supporting split accordion and stacked blog tab layout), WorkflowStepStage and WorkflowStepWindow for single-step feature rows, WORKFLOW_STEPS, renderWorkflowStep, stage dimensions, WorkflowStepId, StageScaler, and useReducedMotion.
+ * [POS]: Core interactive showcase rendered inside stacked blog articles, All-in-one, and Remote Control feature pages, and shared with WorkflowAtelierShowcase on the homepage.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -41,8 +41,10 @@ import {
 type ShowcaseCopy = SiteCatalog["home"]["workflow"]["showcase"];
 
 const DWELL_MS = 5000;
-const NATURAL_WIDTH = 860;
-const NATURAL_HEIGHT = 572;
+export const WORKFLOW_NATURAL_WIDTH = 860;
+export const WORKFLOW_NATURAL_HEIGHT = 572;
+const NATURAL_WIDTH = WORKFLOW_NATURAL_WIDTH;
+const NATURAL_HEIGHT = WORKFLOW_NATURAL_HEIGHT;
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 function subscribeReducedMotion(onChange: () => void) {
@@ -59,7 +61,7 @@ export function useReducedMotion() {
   return useSyncExternalStore(subscribeReducedMotion, getReducedMotion, () => true);
 }
 
-const STEPS = [
+export const WORKFLOW_STEPS = [
   { id: "docs", num: "01", agent: "claude", seconds: 132, artifactIcon: D.fileText },
   { id: "canvas", num: "02", agent: "claude", seconds: 185, artifactIcon: D.layoutTemplate },
   { id: "device", num: "03", agent: "codex", seconds: 222, artifactIcon: D.smartphone },
@@ -67,6 +69,8 @@ const STEPS = [
   { id: "data", num: "05" },
   { id: "pr", num: "06", agent: "codex", seconds: 168 },
 ] as const;
+
+const STEPS = WORKFLOW_STEPS;
 
 type ChatStep = Extract<(typeof STEPS)[number], { agent: AgentId }>;
 export type WorkflowStepId = (typeof STEPS)[number]["id"];
@@ -81,7 +85,7 @@ type WorkflowStepWindowOptions = {
   deviceTouchEchoLeft?: string;
 };
 
-function renderWorkflowStep(
+export function renderWorkflowStep(
   step: (typeof STEPS)[number],
   copy: ShowcaseCopy,
   demo: DemoData,

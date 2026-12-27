@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Uses localized SiteCatalog and DemoData, next/link, localizedPath, shared icons, Reveal, and WorkflowShowcase.
- * [OUTPUT]: Exports WorkflowSection with the editorial header, right-aligned CTA button to /features/why-all-in-one/, and the 6-step interactive workflow showcase.
- * [POS]: First homepage section after the hero, showing specs, Canvas design, live iPhone preview, UI review, Base/Slides, and PR/Issue management all in one place.
+ * [INPUT]: Uses localized SiteCatalog and DemoData, next/link, localizedPath, shared icons, Reveal, and LazyWorkflowAtelierShowcase.
+ * [OUTPUT]: Exports WorkflowSection rendering the R4-D2 Atelier Tactile All-in-one section with its single-line headline, Converging Bottega App Vessel, lede + keycap CTA row, 6-tab cobalt index rail, and infinite-loop gliding filmstrip.
+ * [POS]: First homepage section after the hero, flowing directly from Hero without a section divider.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -11,7 +11,7 @@ import type { SiteCatalog } from "@/lib/i18n";
 import { localizedPath, type Locale } from "@/lib/i18n/locale";
 import { D, Stroke } from "../icons";
 import { Reveal } from "../reveal";
-import { LazyWorkflowShowcase } from "./lazy-showcases";
+import { LazyWorkflowAtelierShowcase } from "./lazy-showcases";
 
 export function WorkflowSection({
   demo,
@@ -25,28 +25,19 @@ export function WorkflowSection({
   const copy = catalog.home.workflow;
 
   return (
-    <section className="home-section home-section--table-end" id="workflow">
+    <section className="home-section home-section--workflow" id="workflow">
       <Reveal>
-        <div className="home-section-head">
-          <div className="home-section-intro">
-            <h2 className="home-title">
-              {copy.title[0]}
-              <br />
-              {copy.title[1]}
-            </h2>
-            <p className="home-lede">{copy.lede}</p>
-          </div>
-
-          <Link
-            className="home-section-cta"
-            href={localizedPath(locale, "/features/why-all-in-one/")}
-          >
-            <span>{copy.featureCta}</span>
-            <Stroke d={D.arrowRight} size={14} width={1.9} />
-          </Link>
-        </div>
-
-        <LazyWorkflowShowcase copy={copy.showcase} demo={demo} locale={locale} />
+        <LazyWorkflowAtelierShowcase
+          copy={copy}
+          demo={demo}
+          locale={locale}
+          cta={
+            <Link className="wfa-cta" href={localizedPath(locale, "/features/why-all-in-one/")}>
+              <span>{copy.featureCta}</span>
+              <Stroke d={D.arrowRight} size={14} width={2} />
+            </Link>
+          }
+        />
       </Reveal>
     </section>
   );

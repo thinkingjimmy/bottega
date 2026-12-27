@@ -243,6 +243,8 @@ export const ja = {
     },
     workflow: {
       title: ["仕様書から設計、検収まで。", "すべてをひとつの場所で。"],
+      highlightPhrase: "ひとつの場所",
+      vesselWidgetLabel: "次のワークフローステップへ進む",
       lede: "仕様書、デザインツール、シミュレーター、Issue、PR の間を行き来する必要はありません。仕様、画面案、検収キャプチャ、コードレビュー、データまで同じ場所にそろっているので、AI が文脈を見失わず全体を読み続けられます。",
       featureCta: "All-in-one を詳しく見る",
       showcase: {

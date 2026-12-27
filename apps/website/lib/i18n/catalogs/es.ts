@@ -265,6 +265,8 @@ export const es = {
     },
     workflow: {
       title: ["Planifica, diseña y valida.", "Todo en un mismo lugar."],
+      highlightPhrase: "un mismo lugar.",
+      vesselWidgetLabel: "Avanzar a la siguiente etapa del flujo",
       lede: "Deja de saltar entre documentos, herramientas de diseño, simuladores, issues y PRs. Tus especificaciones, pantallas, capturas, revisiones de código y datos viven juntos para que la IA mantenga todo el contexto sin perder el hilo.",
       featureCta: "Explorar All-in-one",
       showcase: {

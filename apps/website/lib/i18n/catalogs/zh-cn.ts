@@ -228,6 +228,8 @@ export const zhCN = {
     },
     workflow: {
       title: ["从写需求、做设计，到验收上线，", "都在一个地方完成。"],
+      highlightPhrase: "一个地方",
+      vesselWidgetLabel: "切换到下一个工作流阶段",
       lede: "不用在文档、画布、模拟器、Issue 和 PR 之间来回切换。需求、设计稿、验收截图、代码评审和业务数据都留在同一个地方，AI 随时能读到完整上下文。",
       featureCta: "了解 All-in-one",
       showcase: {

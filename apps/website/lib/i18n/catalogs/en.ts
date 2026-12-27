@@ -262,6 +262,8 @@ export const en = {
     },
     workflow: {
       title: ["Plan it, design it, verify it.", "All in one place."],
+      highlightPhrase: "one place.",
+      vesselWidgetLabel: "Glide to next workflow stage",
       lede: "No more switching between docs, design tools, simulators, issues, and PRs. Your specs, screens, captures, code reviews, and data all live in one place, so your AI keeps the full picture and never loses context.",
       featureCta: "Explore All-in-one",
       showcase: {
