@@ -22,8 +22,10 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Atom from "effect/reactivity/Atom";
 import { msg, useGT, useLocale, useMessages, type M } from "gt-react-native";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
+import { Keyboard, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, useKeyboardState } from "react-native-keyboard-controller";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ProjectFavicon } from "../../../components/ProjectFavicon";
 import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicator";
@@ -525,6 +527,7 @@ function SpaceUseTemplateSheetBody(
 
   const handlePickFiles = async (fieldId: string, source: "files" | "photos") => {
     if (pickingFilesForKey !== null || submitting) return;
+    Keyboard.dismiss();
     setPickingFilesForKey(fieldId);
     setPickerError(null);
     setValidationMessage(null);
@@ -667,7 +670,13 @@ function SpaceUseTemplateSheetBody(
     }
   }, [pendingRecovery, recoveryEnvConnectionPhase]);
 
+  const navigateSubView = (next: SheetSubView) => {
+    Keyboard.dismiss();
+    setSubView(next);
+  };
+
   const handleGoToReview = () => {
+    Keyboard.dismiss();
     const errors = validateTemplateForm({
       targetProject: selectedProject,
       availability,
@@ -705,10 +714,11 @@ function SpaceUseTemplateSheetBody(
     }
     setValidationMessage(null);
     setSubmitError(null);
-    setSubView({ kind: "review" });
+    navigateSubView({ kind: "review" });
   };
 
   const handleConfirmSubmit = async () => {
+    Keyboard.dismiss();
     if (inFlightRef.current || submitting) return;
     if (
       !selectedProject ||
@@ -861,7 +871,7 @@ function SpaceUseTemplateSheetBody(
     }
   })();
 
-  const handleBack = subView.kind === "form" ? undefined : () => setSubView({ kind: "form" });
+  const handleBack = subView.kind === "form" ? undefined : () => navigateSubView({ kind: "form" });
 
   const renderAttachmentZone = (field: LocalizedTemplateInputField) => {
     const attached = draft.localAttachments.filter((item) => item.inputKey === field.id);
@@ -1051,7 +1061,7 @@ function SpaceUseTemplateSheetBody(
             testID={`template-select-${field.id}`}
             accessibilityRole="button"
             disabled={submitting || field.isLocked}
-            onPress={() => setSubView({ kind: "select-picker", fieldId: field.id })}
+            onPress={() => navigateSubView({ kind: "select-picker", fieldId: field.id })}
             className="min-h-[48px] flex-row items-center justify-between gap-2 rounded-xl border border-border bg-card px-3.5 py-2 active:opacity-75 disabled:opacity-65"
           >
             <AppText numberOfLines={1} className="min-w-0 flex-1 text-base text-foreground">
@@ -1180,7 +1190,7 @@ function SpaceUseTemplateSheetBody(
           testID={`template-option-select-${field.id}`}
           accessibilityRole="button"
           disabled={submitting}
-          onPress={() => setSubView({ kind: "select-picker", fieldId: field.id })}
+          onPress={() => navigateSubView({ kind: "select-picker", fieldId: field.id })}
           className={`${borderClass} min-h-[52px] flex-row items-center justify-between gap-3 px-3.5 py-2.5 active:opacity-75`}
         >
           <View className="min-w-0 flex-1 gap-0.5">
@@ -1425,7 +1435,7 @@ function SpaceUseTemplateSheetBody(
             accessibilityRole="button"
             accessibilityLabel={gt`Destination: ${{ destination: destinationButtonLabel }}`}
             disabled={submitting}
-            onPress={() => setSubView({ kind: "target-picker" })}
+            onPress={() => navigateSubView({ kind: "target-picker" })}
             className="min-h-[44px] max-w-[56%] flex-row items-center gap-1 rounded-lg px-2 active:bg-subtle"
           >
             <SymbolView
@@ -1450,7 +1460,7 @@ function SpaceUseTemplateSheetBody(
             accessibilityRole="button"
             accessibilityLabel={gt`Model: ${{ model: modelButtonLabel }}`}
             disabled={submitting || !selectedProject}
-            onPress={() => setSubView({ kind: "model-picker" })}
+            onPress={() => navigateSubView({ kind: "model-picker" })}
             className="min-h-[44px] max-w-[44%] flex-row items-center gap-1 rounded-lg px-2 active:bg-subtle disabled:opacity-50"
           >
             <SymbolView
@@ -1484,12 +1494,13 @@ function SpaceUseTemplateSheetBody(
     );
 
     return (
-      <KeyboardSheetBody toolbar={toolbar}>
+      <TemplateSheetKeyboardBody toolbar={toolbar}>
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
+          keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          contentContainerClassName="gap-4 pb-6"
+          contentContainerClassName={Platform.OS === "ios" ? "gap-4 px-4 pt-2 pb-6" : "gap-4 pb-6"}
         >
           {/* Template identity header */}
           <View className="flex-row items-center gap-3">
@@ -1558,7 +1569,7 @@ function SpaceUseTemplateSheetBody(
               <Pressable
                 accessibilityRole="button"
                 disabled={submitting}
-                onPress={() => setSubView({ kind: "mode-picker" })}
+                onPress={() => navigateSubView({ kind: "mode-picker" })}
                 className="min-h-[48px] flex-row items-center justify-between gap-2 rounded-xl border border-border bg-card px-3.5 active:opacity-75"
               >
                 <AppText numberOfLines={1} className="min-w-0 flex-1 text-base text-foreground">
@@ -1618,7 +1629,7 @@ function SpaceUseTemplateSheetBody(
             />
           </View>
         </ScrollView>
-      </KeyboardSheetBody>
+      </TemplateSheetKeyboardBody>
     );
   };
 
@@ -1646,7 +1657,7 @@ function SpaceUseTemplateSheetBody(
           label={gt`Back`}
           tone="text"
           disabled={submitting}
-          onPress={() => setSubView({ kind: "form" })}
+          onPress={() => navigateSubView({ kind: "form" })}
         />
         <View testID="template-confirm-create-button">
           <Button
@@ -1661,11 +1672,12 @@ function SpaceUseTemplateSheetBody(
     );
 
     return (
-      <KeyboardSheetBody toolbar={toolbar}>
+      <TemplateSheetKeyboardBody toolbar={toolbar}>
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
-          contentContainerClassName="gap-4 pb-6"
+          contentContainerClassName={Platform.OS === "ios" ? "gap-4 px-4 pt-2 pb-6" : "gap-4 pb-6"}
         >
           {renderStatusBanners()}
 
@@ -1780,7 +1792,7 @@ function SpaceUseTemplateSheetBody(
             )}
           </View>
         </ScrollView>
-      </KeyboardSheetBody>
+      </TemplateSheetKeyboardBody>
     );
   };
 
@@ -2084,6 +2096,32 @@ function SpaceUseTemplateSheetBody(
                 ? renderModePickerView()
                 : renderSelectPickerView(subView.fieldId)}
     </Sheet>
+  );
+}
+
+function TemplateSheetKeyboardBody(props: {
+  readonly toolbar?: ReactNode;
+  readonly children: ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  const keyboardVisible = useKeyboardState((state) => state.isVisible);
+
+  if (Platform.OS === "android") {
+    return <KeyboardSheetBody toolbar={props.toolbar}>{props.children}</KeyboardSheetBody>;
+  }
+
+  return (
+    <KeyboardAvoidingView automaticOffset behavior="padding" className="flex-1">
+      <View className="flex-1">{props.children}</View>
+      {props.toolbar ? (
+        <View
+          className="flex-row items-center gap-3 bg-sheet px-4 pt-2"
+          style={{ paddingBottom: keyboardVisible ? 8 : Math.max(insets.bottom, 10) }}
+        >
+          {props.toolbar}
+        </View>
+      ) : null}
+    </KeyboardAvoidingView>
   );
 }
 
