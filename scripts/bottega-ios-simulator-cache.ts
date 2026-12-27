@@ -71,6 +71,51 @@ const receiptSchema = Schema.fromJsonString(
 const decode = Schema.decodeUnknownEffect(receiptSchema);
 const encode = Schema.encodeEffect(receiptSchema);
 
+export const simulatorNamespace = "bottega-ios-simulator-v1";
+
+// A byte digest alone cannot detect a lost executable bit.
+const appDigest = Effect.fn("simulatorAppDigest")(function* (app: string, hash: Hash) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  if ((yield* fs.lstat(app)).type !== "Directory") return null;
+  const executable = yield* fs.lstat(path.join(app, "BottegaDev"));
+  const plist = yield* fs.lstat(path.join(app, "Info.plist"));
+  if (
+    executable.type !== "File" ||
+    (executable.mode & 0o111) === 0 ||
+    !executable.size ||
+    plist.type !== "File" ||
+    !plist.size
+  )
+    return null;
+  return yield* hash(app);
+});
+
+export const verifySimulatorArtifact = Effect.fn("verifySimulatorArtifact")(function* (
+  directory: string,
+  key: string,
+  hash: Hash,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const file = path.join(directory, "BottegaDev.app");
+  const receipt = path.join(directory, "build.json");
+  if (
+    (yield* fs.lstat(directory)).type !== "Directory" ||
+    (yield* fs.lstat(receipt)).type !== "File"
+  )
+    return null;
+  const manifest = yield* decode(yield* fs.readFileString(receipt));
+  if (manifest.key !== key || (yield* appDigest(file, hash)) !== manifest.digest) return null;
+  return {
+    directory,
+    file,
+    source: "local" as const,
+    buildMs: manifest.buildMs,
+    digest: manifest.digest,
+  };
+});
+
 export const simulatorArtifact = Effect.fn("simulatorArtifact")(function* <E, R>(
   root: string,
   key: string,
@@ -83,36 +128,11 @@ export const simulatorArtifact = Effect.fn("simulatorArtifact")(function* <E, R>
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const parent = path.join(root, "bottega-ios-simulator-v1");
+  const parent = path.join(root, simulatorNamespace);
   const directory = path.join(parent, key);
   const file = path.join(directory, "BottegaDev.app");
   const metadata = "build.json";
-  // A byte digest alone cannot detect a lost executable bit.
-  const appDigest = Effect.fn("simulatorAppDigest")(function* (app: string) {
-    if ((yield* fs.lstat(app)).type !== "Directory") return null;
-    const executable = yield* fs.lstat(path.join(app, "BottegaDev"));
-    const plist = yield* fs.lstat(path.join(app, "Info.plist"));
-    if (
-      executable.type !== "File" ||
-      (executable.mode & 0o111) === 0 ||
-      !executable.size ||
-      plist.type !== "File" ||
-      !plist.size
-    )
-      return null;
-    return yield* hash(app);
-  });
-  const verify = Effect.gen(function* () {
-    const receipt = path.join(directory, metadata);
-    if (
-      (yield* fs.lstat(directory)).type !== "Directory" ||
-      (yield* fs.lstat(receipt)).type !== "File"
-    )
-      return null;
-    const manifest = yield* decode(yield* fs.readFileString(receipt));
-    if (manifest.key !== key || (yield* appDigest(file)) !== manifest.digest) return null;
-    return { directory, file, source: "local" as const, buildMs: manifest.buildMs };
-  });
+  const verify = verifySimulatorArtifact(directory, key, hash);
   yield* fs.makeDirectory(parent, { recursive: true });
   if ((yield* fs.lstat(parent)).type !== "Directory")
     return yield* new InvalidSimulatorApp({
@@ -143,7 +163,7 @@ export const simulatorArtifact = Effect.fn("simulatorArtifact")(function* <E, R>
   const started = yield* Clock.currentTimeMillis;
   yield* build(staged);
   const buildMs = (yield* Clock.currentTimeMillis) - started;
-  const digest = yield* appDigest(path.join(staged, "BottegaDev.app"));
+  const digest = yield* appDigest(path.join(staged, "BottegaDev.app"), hash);
   if (!digest) return yield* new InvalidSimulatorApp({ message: "Incomplete simulator app." });
   yield* fs.writeFileString(path.join(staged, metadata), yield* encode({ key, digest, buildMs }));
   // A single rename publishes the app and receipt together. Only use a concurrent winner after verification.
@@ -172,7 +192,8 @@ export const simulatorProfile = Effect.fn("simulatorProfile")(function* (
   platform: NativePlatform,
 ) {
   if (platform !== "ios") return null;
-  const root = (yield* HostProcess.Environment).BOTTEGA_IOS_SIMULATOR_CACHE_DIR;
+  const env = yield* HostProcess.Environment;
+  const root = env.BOTTEGA_IOS_SIMULATOR_CACHE_DIR;
   if (root === undefined) return null;
   const { NativeClientError, command } = host;
   if (!(yield* Path.Path).isAbsolute(root))
@@ -206,7 +227,8 @@ export const simulatorProfile = Effect.fn("simulatorProfile")(function* (
             message: "Simulator inputs changed during the build.",
           });
       }),
-      (parent, keep) => host.prune(parent, keep, true),
+      // Release attempts must not evict the last accepted client before publication.
+      (parent, keep) => (env.BOTTEGA_M7_REPORT_DIR ? Effect.void : host.prune(parent, keep, true)),
     ).pipe(
       Effect.mapError((cause) => new NativeClientError({ message: host.describe(cause), cause })),
     );

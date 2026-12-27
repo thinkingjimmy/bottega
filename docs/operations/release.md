@@ -89,10 +89,11 @@ shows the tunnel zone replacement and the adoption of the API zone; this is expe
 
 A candidate builds once and is published as it is; nothing is built twice.
 
-1. Fetch `origin/main` and freeze its full commit ID as `SHA`. Set `VERSION` to the requested version without the `v`. When Android device delivery is requested, [start the APK submission](#android-device-build) immediately in a separate terminal. Keep the terminal until it reports its build ID.
+1. Fetch `origin/main` and freeze its full commit ID as `SHA`. Set `VERSION` to the requested version without the `v`. [Prepare the local build cache](#local-build-cache) before starting the jobs. When Android device delivery is requested, [start the APK submission](#android-device-build) immediately in a separate terminal. Keep the terminal until it reports its build ID.
 2. Without waiting for the APK upload, run `build-desktop.yml` on the same `main` commit with `version` set to `X.Y.Z` and `sign_macos` on. Start the [native check](#native-mobile-check), other checks and website preparation in parallel. Neither device discovery nor the cloud build holds up the desktop checks. The macOS and Linux legs check the candidate as an upgrade: they start the newest published release on a seeded home, then start the candidate on the home it leaves (on macOS only for a signed candidate, because an unsigned one cannot read the signed release's keychain entry). A candidate that cannot start there fails its leg, and nothing is published. Windows has no such check in the workflow; test the upgrade on it by hand before the promotion, as [Testing an update](#testing-an-update) says.
 3. When the run ends green, run `build-desktop.yml` again with `promote_run_id` set to the candidate's run id. With `promote_dry_run` on it verifies the candidate and reports only. With `promote_dry_run` off it verifies the candidate again, creates the tag `vX.Y.Z` at the candidate's commit, and publishes the GitHub Release from the candidate's artifacts. It refuses a candidate whose macOS build was not signed. The tag the workflow makes does not start a second build: GitHub never starts workflows for refs the workflow token creates.
 4. If a platform fails, no release is published. Fix the cause and start a new candidate. A tag is never moved.
+5. After verifying publication, the live website and any requested device installs, [finish local cache cleanup](#local-build-cache) on the build Mac. This also applies to desktop-only releases.
 
 ### Android device build
 
@@ -114,13 +115,37 @@ node scripts/bottega-ios-acceptance.ts --version "$VERSION" --commit "$SHA"
 
 The command checks out the frozen commit in a disposable copy and creates a fresh iPhone simulator. To select a specific installed iOS runtime, pass its identifier with `--runtime`. The test uses English controls and the software keyboard. Its report and timings go in a new `acceptance/ios-*` directory under the release artifacts. A failure leaves the evidence intact. Fix its cause before running again. The script removes only the simulator it created.
 
-The simulator's development client can be reused across isolated homes. The default cache lives in `bottega-work/cache/ios-m7`. Override it with an absolute `BOTTEGA_IOS_SIMULATOR_CACHE_DIR` on the same Mac. The client must match the native inputs and toolchain and pass a fresh bundle integrity check. Every run loads the current JavaScript, pairs anew and exercises the full journey, including the two-second sync limit. Do not reuse simulator state, previous test results or device signatures.
+The simulator's development client can be reused across isolated homes. The default cache lives in `bottega-work/cache/ios-m7`. Set `BOTTEGA_IOS_SIMULATOR_CACHE_DIR` to a dedicated absolute path on the same Mac to override it. Use the physical path without symlinks. The client must match the native inputs and toolchain and pass a fresh bundle integrity check. Every run loads the current JavaScript, pairs anew and exercises the full journey, including the two-second sync limit. Do not reuse simulator state, previous test results or device signatures.
 
 The tag-push path stays as the fallback: `git tag vX.Y.Z <commit> && git push origin vX.Y.Z` builds and publishes in one run, exactly as before.
 
 ## After the release
 
 Update `apps/website/lib/release.json` (version, tag, assets) and the website changelog. Until the first release of this repository is published, the website's download button keeps the old snapshot.
+
+### Local build cache
+
+At the freeze, before local jobs start, run the following command on the build Mac. Add `--devices` when the release includes any device installs.
+
+```bash
+node scripts/bottega-release-cache.ts prepare --version "$VERSION" --commit "$SHA"
+```
+
+Use the returned paths for every local job. They belong to this version and commit under `bottega-work/runs/releases`.
+
+- Put temporary source copies, dependencies, CLI test homes, unpacked products, downloaded verification files and signing intermediates in `scratch`. Give each job its own subdirectory. Keep the disposable homes that the Android and M7 commands manage themselves.
+- For an iOS device build, use `-derivedDataPath "$scratch/DerivedData"` and `MODULE_CACHE_DIR="$compiler/ModuleCache.noindex"` with Xcode. Seed the module cache from the read-only `previousCompiler` only when the toolchain, SDK, architecture and build inputs match. Keep signing, provisioning and packaging fresh. M7 automatically reuses the simulator client when its native inputs, tools and integrity checks match.
+- Keep installers, reports, logs and any inputs needed for the next release under `bottega-work/artifacts/release-vX.Y.Z`. Keep credentials and pairing state outside the build area. Never use a scratch directory as a permanent reference.
+
+Finish on the same Mac with the same simulator cache setting. Fetch the published tag, verify GitHub and the live site, finish the requested device updates, stop the jobs and save their evidence. Under the release artifacts, `public-verification/asset-integrity.json` records `tag`, `commit`, `latest: true` and `verifiedAt`. The matching `website-live.json` records `tag`, `desktopCommit` and `verifiedAt`.
+
+For device updates, write `version`, `commit`, `deviceReceipts` and `allDevicesVerifiedAt` in `ledger.json` only after all requested versions and launches verify. List one relative JSON file per requested device in `deviceReceipts`. Use `ios/<name>.json` with `sourceCommit`, `installed.version` and `launch: "verified running"`, or `android/<name>.json` with `commit`, `version`, `running: true` and `launch: "ok"`.
+
+```bash
+node scripts/bottega-release-cache.ts finish --version "$VERSION" --commit "$SHA"
+```
+
+The final step checks the tag even after the website merge advances `main`. It checks the M7 client against the digest recorded at acceptance and removes scratch data. It keeps the latest verified simulator client and the latest populated compiler cache by release version. A release that skips the device build keeps the last usable modules. A cache in use by another release stays until that release finishes. Missing evidence, an active simulator check or a damaged client stops cleanup. Preserve the evidence, resolve the cause and retry `finish` without publishing again. Use `finish --dry-run` to inspect the targets. The normal worktree sweep leaves release builds alone.
 
 ## Testing an update
 
