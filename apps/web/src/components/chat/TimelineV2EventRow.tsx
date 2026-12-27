@@ -15,6 +15,8 @@ import { LinkRequestCard } from "./LinkRequestCard";
 // bottega: Render agent project move proposal cards inline in the chat timeline.
 import { ProjectMoveProposalCard } from "~/bottega/projectMove/ProjectMoveProposalCard";
 import { SecretRequestCard } from "./SecretRequestCard";
+// bottega: Render in-chat official template install request cards inline in the chat timeline.
+import { TemplateInstallRequestCard } from "./TemplateInstallRequestCard";
 import { TimelineRowCtx, type TimelineRow } from "./timelineRowContext";
 
 export function V2EventTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "event" }> }) {
@@ -88,6 +90,16 @@ export function V2EventTimelineRow({ row }: { row: Extract<TimelineRow, { kind: 
   if (item.type === "project_move_request") {
     return (
       <ProjectMoveProposalCard
+        environmentId={ctx.activeThreadEnvironmentId}
+        item={item}
+        visibility={visibility}
+      />
+    );
+  }
+  // bottega: Render in-chat official template install request cards inline in the chat timeline.
+  if (item.type === "template_install_request") {
+    return (
+      <TemplateInstallRequestCard
         environmentId={ctx.activeThreadEnvironmentId}
         item={item}
         visibility={visibility}

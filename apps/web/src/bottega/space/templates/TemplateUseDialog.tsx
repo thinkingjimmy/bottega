@@ -1,0 +1,1617 @@
+/**
+ * [INPUT]: Target computer's `InstalledTemplateRecord`, connected writable computers/projects, host provider model catalog, and deferred upload/submit/status RPCs.
+ * [OUTPUT]: F2-D two-step "Use template" dialog with deterministic 7-type form layout, Settings-style options block, borderless composer bottom bar, 0-byte pre-confirm file staging, and 4 recovery states.
+ * [POS]: Creation modal opened from Space's New menu and the Official Templates marketplace / 3rd-column detail panel.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { resolveProvidersForCwd } from "@t3tools/client-runtime/providerSkills";
+import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type {
+  InstalledTemplateRecord,
+  OpenArtifactTemplateAttachmentRef,
+  OpenArtifactTemplateInputField,
+} from "@t3tools/contracts/bottega";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { createModelSelection } from "@t3tools/shared/model";
+import { useNavigate } from "@tanstack/react-router";
+import { T, useGT, useLocale, useMessages } from "gt-react";
+import {
+  AlertTriangleIcon,
+  ArrowLeftIcon,
+  ChevronDownIcon,
+  FileTextIcon,
+  FolderIcon,
+  LockIcon,
+  PaperclipIcon,
+  RefreshCwIcon,
+  XIcon,
+} from "lucide-react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { EnvironmentMachineIcon } from "~/components/EnvironmentMachineIcon";
+import { ComposerSelectControl } from "~/components/chat/ComposerControl";
+import { ProviderModelPicker } from "~/components/chat/ProviderModelPicker";
+import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
+import {
+  Dialog,
+  DialogFooter,
+  DialogHeader,
+  DialogPanel,
+  DialogPopup,
+  DialogTitle,
+} from "~/components/ui/dialog";
+import { Input } from "~/components/ui/input";
+import { Label } from "~/components/ui/label";
+import {
+  Select,
+  SelectGroup,
+  SelectGroupLabel,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "~/components/ui/select";
+import { Spinner } from "~/components/ui/spinner";
+import { Switch } from "~/components/ui/switch";
+import { Textarea } from "~/components/ui/textarea";
+import { cn, randomUUID } from "~/lib/utils";
+import { getCustomModelOptionsByInstance } from "~/modelSelection";
+import {
+  NO_PROVIDER_MODEL_SELECTION,
+  providerInstanceEntriesFor,
+  resolveDefaultProviderModelSelection,
+  resolveProjectDefaultProviderModelSelection,
+} from "~/providerInstances";
+import { rememberOpenArtifactSeed } from "../spaceArtifactSummaryCache.logic";
+import { TemplateIcon } from "./TemplateIcon";
+import { createTemplateLocalFile, uploadTemplateLocalFiles } from "./templateAttachmentUpload";
+import {
+  buildInitialTemplateFormState,
+  buildTemplateSubmitInputs,
+  canPollTemplateSubmissionOnHost,
+  extractTemplateError,
+  partitionTemplateInputs,
+  reconcileTemplateFormState,
+  resolveTemplateDisplayText,
+  resolveTemplateFieldCopy,
+  resolveTemplateModeLabel,
+  resolveTemplateOptionLabel,
+  validateTemplateForm,
+  type TemplateFormValues,
+  type TemplateLocalFile,
+} from "./templateForm.logic";
+import {
+  useInstalledTemplatesByEnvironment,
+  useTemplateSubmissionEnvironment,
+} from "./useSpaceTemplates";
+
+const AUTO_SELECT_VALUE = "__bottega_auto__";
+
+interface DestinationOption {
+  readonly value: string;
+  readonly environmentId: EnvironmentId;
+  readonly environmentLabel: string;
+  readonly projectId: ProjectId;
+  readonly projectLabel: string;
+  readonly workspaceRoot: string;
+  readonly defaultModelSelection: ModelSelection | null;
+  readonly isScratch: boolean;
+}
+
+type UseDialogStep = "form" | "review";
+
+type SubmissionRecoveryState =
+  | { readonly kind: "idle" }
+  | { readonly kind: "uploading" }
+  | { readonly kind: "not_installed" }
+  | {
+      readonly kind: "digest_changed";
+      readonly fromVersion: string;
+      readonly toVersion: string;
+    }
+  | {
+      readonly kind: "in_progress";
+      readonly phase: "launching" | "message_accepted" | "reconnecting";
+      readonly submissionId: string;
+      readonly environmentId: EnvironmentId;
+      readonly threadId: ThreadId | null;
+      readonly message: string | null;
+    }
+  | {
+      readonly kind: "ended_without_artifact";
+      readonly environmentId: EnvironmentId;
+      readonly threadId: ThreadId;
+      readonly reason: string;
+    };
+
+function destinationKey(environmentId: EnvironmentId, projectId: ProjectId): string {
+  return `${environmentId}:${projectId}`;
+}
+
+export interface TemplateUseDialogProps {
+  readonly initialEnvironmentId: EnvironmentId;
+  readonly initialProjectId?: ProjectId | null | undefined;
+  readonly template: InstalledTemplateRecord;
+  readonly onClose: () => void;
+  readonly onNavigateToInstall?: (environmentId: EnvironmentId, templateSlug: string) => void;
+  readonly uploadFiles?: typeof uploadTemplateLocalFiles | undefined;
+}
+
+export function TemplateUseDialog({
+  initialEnvironmentId,
+  initialProjectId = null,
+  template: initialTemplate,
+  onClose,
+  onNavigateToInstall,
+  uploadFiles = uploadTemplateLocalFiles,
+}: TemplateUseDialogProps) {
+  const gt = useGT();
+  const translate = useMessages();
+  const locale = useLocale();
+  const navigate = useNavigate();
+  const { byEnvironmentId: installedByEnv, pending: installedPending } =
+    useInstalledTemplatesByEnvironment();
+
+  const [selectedDestinationKey, setSelectedDestinationKey] = useState<string>(() =>
+    initialProjectId ? destinationKey(initialEnvironmentId, initialProjectId) : "",
+  );
+  const [recovery, setRecovery] = useState<SubmissionRecoveryState>({ kind: "idle" });
+
+  const requestedEnvId: EnvironmentId = selectedDestinationKey.includes(":")
+    ? (selectedDestinationKey.slice(0, selectedDestinationKey.indexOf(":")) as EnvironmentId)
+    : initialEnvironmentId;
+  const activeProgressEnvId = recovery.kind === "in_progress" ? recovery.environmentId : null;
+
+  const submissionEnv = useTemplateSubmissionEnvironment(requestedEnvId, activeProgressEnvId);
+  const {
+    primaryEnvironmentId,
+    environments,
+    machines,
+    projects,
+    targetProviders: targetProvidersRaw,
+    targetSettings,
+    activeProgressConnected,
+    latestChangeEventId,
+    onNavigateOverride,
+  } = submissionEnv;
+
+  const connectedWritableHosts = environments
+    .filter((env) => env.connected && env.writable)
+    .toSorted(
+      (a, b) =>
+        Number(b.environmentId === initialEnvironmentId) -
+        Number(a.environmentId === initialEnvironmentId),
+    );
+  const multiHost = connectedWritableHosts.length > 1;
+
+  const destinationOptions: DestinationOption[] = connectedWritableHosts.flatMap((host) => {
+    const hostProjects = projects
+      .filter((project) => project.environmentId === host.environmentId)
+      .toSorted((a, b) => Number(Boolean(a.isScratch)) - Number(Boolean(b.isScratch)));
+    return hostProjects.map((project) => ({
+      value: destinationKey(host.environmentId, project.id),
+      environmentId: host.environmentId,
+      environmentLabel: host.label,
+      projectId: project.id,
+      projectLabel: project.isScratch ? gt`Uncategorized` : project.title,
+      workspaceRoot: project.workspaceRoot,
+      defaultModelSelection: project.defaultModelSelection ?? null,
+      isScratch: Boolean(project.isScratch),
+    }));
+  });
+
+  const selectedDestination =
+    destinationOptions.find((opt) => opt.value === selectedDestinationKey) ??
+    destinationOptions.find((opt) => opt.environmentId === initialEnvironmentId) ??
+    destinationOptions[0] ??
+    null;
+  const targetEnvironmentId = selectedDestination?.environmentId ?? initialEnvironmentId;
+  const targetEnvironmentLabel =
+    selectedDestination?.environmentLabel ??
+    environments.find((env) => env.environmentId === targetEnvironmentId)?.label ??
+    targetEnvironmentId;
+
+  const [activeTemplate, setActiveTemplate] = useState<InstalledTemplateRecord>(initialTemplate);
+  const [step, setStep] = useState<UseDialogStep>("form");
+
+  const initialForm = useState(() => buildInitialTemplateFormState(initialTemplate))[0];
+  const [modeId, setModeId] = useState<string | null>(initialForm.modeId);
+  const [values, setValues] = useState<TemplateFormValues>(initialForm.values);
+  const [userNotes, setUserNotes] = useState("");
+  // Files remain strictly in browser memory until final confirmation in Step 2.
+  const [localFiles, setLocalFiles] = useState<ReadonlyArray<TemplateLocalFile>>([]);
+  const [explicitModelByEnv, setExplicitModelByEnv] = useState<
+    Readonly<Record<string, ModelSelection>>
+  >({});
+  const [inlineError, setInlineError] = useState<string | null>(null);
+  const [checkingStatus, setCheckingStatus] = useState(false);
+
+  // Tracks the active submission bound to the original target computer for two-stage recovery.
+  const activeSubmissionRef = useRef<{
+    readonly submissionId: string;
+    readonly environmentId: EnvironmentId;
+    readonly attachments: ReadonlyArray<OpenArtifactTemplateAttachmentRef>;
+    readonly filesSignature: string;
+  } | null>(null);
+  const rejectedDigestsRef = useRef<Set<string>>(new Set());
+  const abortUploadRef = useRef<AbortController | null>(null);
+
+  const targetProviders = resolveProvidersForCwd(
+    targetProvidersRaw,
+    selectedDestination?.workspaceRoot ?? null,
+  );
+  const instanceEntries = providerInstanceEntriesFor(
+    targetProviders,
+    targetSettings,
+    selectedDestination?.projectId ?? null,
+  );
+
+  const projectDefaultModel =
+    resolveDefaultProviderModelSelection(
+      targetProviders,
+      selectedDestination?.defaultModelSelection ?? null,
+    ) ??
+    resolveProjectDefaultProviderModelSelection(
+      targetProviders,
+      targetSettings,
+      selectedDestination?.projectId ?? null,
+    );
+  const fallbackModel = resolveDefaultProviderModelSelection(targetProviders, projectDefaultModel);
+  const explicitSelection = explicitModelByEnv[targetEnvironmentId] ?? null;
+  const resolvedModelSelection: ModelSelection | null =
+    explicitSelection &&
+    instanceEntries.some(
+      (entry) => entry.instanceId === explicitSelection.instanceId && entry.enabled,
+    )
+      ? explicitSelection
+      : fallbackModel;
+
+  const activeInstanceId =
+    resolvedModelSelection?.instanceId ??
+    instanceEntries[0]?.instanceId ??
+    NO_PROVIDER_MODEL_SELECTION.instanceId;
+  const activeModel = resolvedModelSelection?.model ?? "";
+  const modelOptionsByInstance = getCustomModelOptionsByInstance(
+    targetSettings,
+    targetProviders,
+    activeInstanceId,
+    activeModel,
+  );
+
+  // Live installed template on the currently selected target computer (strictly local, no marketplace cache).
+  const targetHostInstalledList = installedByEnv.get(targetEnvironmentId);
+  const liveTargetTemplate =
+    targetHostInstalledList?.find(
+      (item) => item.id === activeTemplate.id || item.uid === activeTemplate.uid,
+    ) ?? null;
+  const targetTemplateKnownMissing =
+    !installedPending && targetHostInstalledList !== undefined && liveTargetTemplate === null;
+
+  const displayText = resolveTemplateDisplayText(activeTemplate, locale);
+  const { primaryFields, optionFields } = partitionTemplateInputs(activeTemplate.inputs);
+  const validation = validateTemplateForm({
+    template: activeTemplate,
+    modeId,
+    values,
+    localFiles,
+  });
+
+  const isBusy =
+    recovery.kind === "uploading" ||
+    (recovery.kind === "in_progress" && recovery.phase === "launching");
+
+  const navigateToArtifactOrThread = useEffectEvent(
+    (environmentId: EnvironmentId, threadId: ThreadId, artifactId: string | null) => {
+      if (artifactId) {
+        rememberOpenArtifactSeed(environmentId, {
+          id: artifactId as Parameters<typeof rememberOpenArtifactSeed>[1]["id"],
+          title: displayText.name,
+          type: activeTemplate.base,
+          pinned: false,
+        });
+        onClose();
+        const target = {
+          to: "/apps/space/artifact/$artifactId" as const,
+          params: { artifactId },
+          search: {
+            ...(environmentId === primaryEnvironmentId ? {} : { environmentId }),
+            from: "space" as const,
+          },
+        };
+        if (onNavigateOverride) {
+          onNavigateOverride(target);
+        } else {
+          void navigate(target);
+        }
+        return;
+      }
+      onClose();
+      const target = {
+        to: "/$environmentId/$threadId" as const,
+        params: { environmentId, threadId },
+      };
+      if (onNavigateOverride) {
+        onNavigateOverride(target);
+      } else {
+        void navigate(target);
+      }
+    },
+  );
+
+  const pollSubmissionStatus = useEffectEvent(
+    (environmentId: EnvironmentId, submissionId: string): Promise<void> => {
+      const bound = activeSubmissionRef.current;
+      if (
+        !canPollTemplateSubmissionOnHost(
+          bound ? { environmentId: bound.environmentId, submissionId: bound.submissionId } : null,
+          environmentId,
+        )
+      ) {
+        return Promise.resolve();
+      }
+      return submissionEnv
+        .getSubmissionStatus({
+          environmentId,
+          input: { submissionId },
+        })
+        .then((status) => {
+          if (status.phase === "artifact_created") {
+            activeSubmissionRef.current = null;
+            navigateToArtifactOrThread(environmentId, status.threadId, status.artifactId);
+            return;
+          }
+          if (status.phase === "ended_without_artifact") {
+            activeSubmissionRef.current = null;
+            setRecovery({
+              kind: "ended_without_artifact",
+              environmentId,
+              threadId: status.threadId,
+              reason: status.reason,
+            });
+            return;
+          }
+          if (status.phase === "launching" || status.phase === "message_accepted") {
+            setRecovery({
+              kind: "in_progress",
+              phase: status.phase,
+              submissionId,
+              environmentId,
+              threadId: status.threadId,
+              message: null,
+            });
+            return;
+          }
+          // `not_found` is only meaningful on the original host; allow safe retry with same submissionId.
+          setRecovery({
+            kind: "in_progress",
+            phase: "reconnecting",
+            submissionId,
+            environmentId,
+            threadId: null,
+            message: gt`Original host has not recorded this submission yet. Retry sending safely.`,
+          });
+        })
+        .catch((cause) => {
+          const parsed = extractTemplateError(cause);
+          setRecovery((prev) =>
+            prev.kind === "in_progress"
+              ? {
+                  ...prev,
+                  phase: "reconnecting",
+                  message:
+                    parsed.message ??
+                    gt`Still waiting for connection to ${{ host: targetEnvironmentLabel }}.`,
+                }
+              : prev,
+          );
+        });
+    },
+  );
+
+  function handleCheckStatusClick(environmentId: EnvironmentId, submissionId: string) {
+    setCheckingStatus(true);
+    void pollSubmissionStatus(environmentId, submissionId).finally(() => setCheckingStatus(false));
+  }
+
+  // Re-check submission status when the original host emits a library change or reconnects.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reconciles in-flight template submission upon reconnect or OpenArtifact library broadcast
+  useEffect(() => {
+    if (recovery.kind !== "in_progress") return;
+    if (!activeProgressConnected) return;
+    if (latestChangeEventId === null && recovery.phase !== "reconnecting") return;
+    void pollSubmissionStatus(recovery.environmentId, recovery.submissionId);
+  }, [activeProgressConnected, latestChangeEventId, recovery]);
+
+  function handleDestinationChange(nextKey: string | null) {
+    if (!nextKey) return;
+    setSelectedDestinationKey(nextKey);
+    setInlineError(null);
+    // Preserve all in-memory form inputs and local files; never upload on switch.
+    if (recovery.kind === "not_installed" || recovery.kind === "digest_changed") {
+      setRecovery({ kind: "idle" });
+    }
+  }
+
+  function handleAddFiles(inputKey: string, fileList: FileList | null) {
+    if (!fileList || fileList.length === 0) return;
+    const added = Array.from(fileList).map((file) => createTemplateLocalFile(inputKey, file));
+    setLocalFiles((prev) => [...prev, ...added]);
+    setInlineError(null);
+  }
+
+  function handleRemoveFile(fileId: string) {
+    setLocalFiles((prev) => prev.filter((item) => item.id !== fileId));
+  }
+
+  function handleNextReview() {
+    if (!validation.valid || !selectedDestination || !resolvedModelSelection) return;
+    setInlineError(null);
+    if (targetTemplateKnownMissing) {
+      setRecovery({ kind: "not_installed" });
+    } else if (liveTargetTemplate !== null && liveTargetTemplate.digest !== activeTemplate.digest) {
+      const prevVersion = activeTemplate.version;
+      const reconciled = reconcileTemplateFormState(liveTargetTemplate, {
+        modeId,
+        values,
+        localFiles,
+      });
+      setActiveTemplate(liveTargetTemplate);
+      setModeId(reconciled.modeId);
+      setValues(reconciled.values);
+      setLocalFiles(reconciled.localFiles);
+      setRecovery({
+        kind: "digest_changed",
+        fromVersion: prevVersion,
+        toVersion: liveTargetTemplate.version,
+      });
+    } else {
+      setRecovery({ kind: "idle" });
+    }
+    setStep("review");
+  }
+
+  function handleGoInstallOnTarget() {
+    onClose();
+    if (onNavigateToInstall) {
+      onNavigateToInstall(targetEnvironmentId, activeTemplate.id);
+      return;
+    }
+    void navigate({
+      to: "/apps/space/templates",
+      search: {
+        environmentId: targetEnvironmentId,
+        template: activeTemplate.id,
+      },
+    });
+  }
+
+  async function handleConfirmCreate(options?: { readonly reuseSubmissionId?: string }) {
+    if (!selectedDestination || !resolvedModelSelection) return;
+    setInlineError(null);
+
+    // Case 1: Target computer does not have this template installed — never auto-switch computer.
+    if (targetTemplateKnownMissing) {
+      setRecovery({ kind: "not_installed" });
+      return;
+    }
+
+    // Case 2: Template digest updated on target computer since form opened — reconcile & ask confirmation.
+    if (
+      liveTargetTemplate !== null &&
+      liveTargetTemplate.digest !== activeTemplate.digest &&
+      !rejectedDigestsRef.current.has(liveTargetTemplate.digest)
+    ) {
+      const prevVersion = activeTemplate.version;
+      const reconciled = reconcileTemplateFormState(liveTargetTemplate, {
+        modeId,
+        values,
+        localFiles,
+      });
+      setActiveTemplate(liveTargetTemplate);
+      setModeId(reconciled.modeId);
+      setValues(reconciled.values);
+      setLocalFiles(reconciled.localFiles);
+      activeSubmissionRef.current = null;
+      setRecovery({
+        kind: "digest_changed",
+        fromVersion: prevVersion,
+        toVersion: liveTargetTemplate.version,
+      });
+      return;
+    }
+
+    const templateForSubmit =
+      liveTargetTemplate !== null && liveTargetTemplate.digest === activeTemplate.digest
+        ? liveTargetTemplate
+        : activeTemplate;
+    const filesSignature = localFiles
+      .map((item) => `${item.id}:${item.inputKey}:${item.sizeBytes}`)
+      .join("|");
+
+    // Upload local files ONLY after user confirms, strictly to the final chosen target computer.
+    let uploadedAttachments: ReadonlyArray<OpenArtifactTemplateAttachmentRef>;
+    const existingBound = activeSubmissionRef.current;
+    if (
+      existingBound &&
+      existingBound.environmentId === targetEnvironmentId &&
+      existingBound.filesSignature === filesSignature &&
+      existingBound.attachments.length === localFiles.length
+    ) {
+      uploadedAttachments = existingBound.attachments;
+    } else if (localFiles.length > 0) {
+      setRecovery({ kind: "uploading" });
+      const controller = new AbortController();
+      abortUploadRef.current = controller;
+      try {
+        uploadedAttachments = await uploadFiles({
+          environmentId: targetEnvironmentId,
+          files: localFiles,
+          signal: controller.signal,
+        });
+        abortUploadRef.current = null;
+      } catch (cause) {
+        abortUploadRef.current = null;
+        setRecovery({ kind: "idle" });
+        setInlineError(
+          cause instanceof Error && cause.message.trim()
+            ? cause.message
+            : gt`Could not upload local files. Your inputs are preserved; try again.`,
+        );
+        return;
+      }
+    } else {
+      uploadedAttachments = [];
+    }
+
+    const submissionId =
+      options?.reuseSubmissionId ??
+      (existingBound && existingBound.environmentId === targetEnvironmentId
+        ? existingBound.submissionId
+        : randomUUID());
+
+    activeSubmissionRef.current = {
+      submissionId,
+      environmentId: targetEnvironmentId,
+      attachments: uploadedAttachments,
+      filesSignature,
+    };
+
+    setRecovery({
+      kind: "in_progress",
+      phase: "launching",
+      submissionId,
+      environmentId: targetEnvironmentId,
+      threadId: null,
+      message: null,
+    });
+
+    try {
+      const result = await submissionEnv.submit({
+        environmentId: targetEnvironmentId,
+        input: {
+          submissionId,
+          projectId: selectedDestination.projectId,
+          modelSelection: resolvedModelSelection,
+          templateId: templateForSubmit.id,
+          templateUid: templateForSubmit.uid,
+          templateVersion: templateForSubmit.version,
+          templateDigest: templateForSubmit.digest,
+          modeId,
+          inputs: buildTemplateSubmitInputs(templateForSubmit, values),
+          userNotes: userNotes.trim(),
+          attachments: [...uploadedAttachments],
+        },
+      });
+
+      if (result.phase === "artifact_created") {
+        activeSubmissionRef.current = null;
+        navigateToArtifactOrThread(targetEnvironmentId, result.threadId, result.artifactId);
+        return;
+      }
+      if (result.phase === "ended_without_artifact") {
+        activeSubmissionRef.current = null;
+        setRecovery({
+          kind: "ended_without_artifact",
+          environmentId: targetEnvironmentId,
+          threadId: result.threadId,
+          reason: result.reason,
+        });
+        return;
+      }
+      setRecovery({
+        kind: "in_progress",
+        phase: result.phase,
+        submissionId,
+        environmentId: targetEnvironmentId,
+        threadId: result.threadId,
+        message: null,
+      });
+    } catch (cause) {
+      const parsed = extractTemplateError(cause);
+      if (parsed.code === "template_not_installed") {
+        activeSubmissionRef.current = null;
+        setRecovery({ kind: "not_installed" });
+        return;
+      }
+      if (parsed.code === "template_digest_changed") {
+        activeSubmissionRef.current = null;
+        rejectedDigestsRef.current.add(templateForSubmit.digest);
+        submissionEnv.refreshInstalled(targetEnvironmentId);
+        const fromVersion = activeTemplate.version;
+        const nextRecord =
+          liveTargetTemplate !== null &&
+          liveTargetTemplate.digest !== activeTemplate.digest &&
+          !rejectedDigestsRef.current.has(liveTargetTemplate.digest)
+            ? liveTargetTemplate
+            : null;
+        if (nextRecord !== null) {
+          const reconciled = reconcileTemplateFormState(nextRecord, {
+            modeId,
+            values,
+            localFiles,
+          });
+          setActiveTemplate(nextRecord);
+          setModeId(reconciled.modeId);
+          setValues(reconciled.values);
+          setLocalFiles(reconciled.localFiles);
+        } else if (parsed.currentDigest) {
+          setActiveTemplate((prev) => ({
+            ...prev,
+            version: parsed.currentVersion ?? prev.version,
+            digest: parsed.currentDigest!,
+          }));
+        }
+        setRecovery({
+          kind: "digest_changed",
+          fromVersion,
+          toVersion: parsed.currentVersion ?? nextRecord?.version ?? fromVersion,
+        });
+        return;
+      }
+      if (parsed.code === "invalid_request" || parsed.code === "conflict") {
+        activeSubmissionRef.current = null;
+        setRecovery({ kind: "idle" });
+        setInlineError(parsed.message ?? gt`Could not start creating from this template.`);
+        return;
+      }
+      // Transient transport/reconnect drop after dispatch: recover with the same submissionId.
+      setRecovery({
+        kind: "in_progress",
+        phase: "reconnecting",
+        submissionId,
+        environmentId: targetEnvironmentId,
+        threadId: null,
+        message:
+          parsed.message ??
+          gt`Connection interrupted. Check status to resume without creating a duplicate thread.`,
+      });
+    }
+  }
+
+  function handleRetryAfterEnded() {
+    activeSubmissionRef.current = null;
+    setRecovery({ kind: "idle" });
+    setInlineError(null);
+    setStep("form");
+  }
+
+  const canProceedToReview =
+    validation.valid && selectedDestination !== null && resolvedModelSelection !== null && !isBusy;
+
+  const destinationTriggerLabel = selectedDestination
+    ? multiHost
+      ? `${selectedDestination.environmentLabel} / ${selectedDestination.projectLabel}`
+      : selectedDestination.projectLabel
+    : gt`Select project`;
+
+  const selectedModeObj =
+    modeId !== null ? activeTemplate.modes.find((mode) => mode.id === modeId) : null;
+  const selectedModeLabel = selectedModeObj
+    ? resolveTemplateModeLabel(selectedModeObj, activeTemplate.i18n, locale)
+    : null;
+
+  const selectedModelDisplay = (() => {
+    if (!resolvedModelSelection) return gt`No model selected`;
+    const entry = instanceEntries.find(
+      (item) => item.instanceId === resolvedModelSelection.instanceId,
+    );
+    const modelMeta = entry?.models.find((m) => m.slug === resolvedModelSelection.model);
+    return modelMeta?.name ?? resolvedModelSelection.model;
+  })();
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !isBusy) {
+          abortUploadRef.current?.abort();
+          onClose();
+        }
+      }}
+    >
+      <DialogPopup className="max-w-xl" showCloseButton={!isBusy}>
+        {/* Minimal header: icon + localized template name + version only */}
+        <DialogHeader>
+          <div className="flex items-center gap-2.5 pr-8">
+            <TemplateIcon
+              dataUrl={activeTemplate.cachedIconDataUrl}
+              base={activeTemplate.base}
+              size="sm"
+            />
+            <DialogTitle className="min-w-0">
+              <span className="block truncate">{displayText.name}</span>
+            </DialogTitle>
+            <Badge variant="secondary" className="shrink-0">
+              <span className="font-mono">v{activeTemplate.version}</span>
+            </Badge>
+          </div>
+        </DialogHeader>
+
+        <DialogPanel>
+          {step === "form" ? (
+            <div className="flex flex-col gap-5">
+              {/* Primary input section (full width) */}
+              {activeTemplate.modes.length > 0 ? (
+                <TemplateModePicker
+                  modes={activeTemplate.modes}
+                  i18n={activeTemplate.i18n}
+                  locale={locale}
+                  value={modeId}
+                  onChange={setModeId}
+                />
+              ) : null}
+
+              {primaryFields.map((field) => (
+                <TemplatePrimaryField
+                  key={field.id}
+                  field={field}
+                  i18n={activeTemplate.i18n}
+                  locale={locale}
+                  value={values[field.id]}
+                  files={localFiles.filter((file) => file.inputKey === field.id)}
+                  onChange={(nextValue) =>
+                    setValues((prev) => ({ ...prev, [field.id]: nextValue }))
+                  }
+                  onAddFiles={(fileList) => handleAddFiles(field.id, fileList)}
+                  onRemoveFile={handleRemoveFile}
+                />
+              ))}
+
+              {/* Settings-style flat Template options section (hidden if no optional secondary fields) */}
+              {optionFields.length > 0 ? (
+                <section className="flex flex-col gap-2">
+                  <h3 className="text-xs font-medium text-muted-foreground">
+                    <T>Template options</T>
+                  </h3>
+                  <div
+                    data-template-options-block=""
+                    className="flex flex-col gap-1 rounded-lg border border-border/60 py-1.5"
+                  >
+                    {optionFields.map((field) => (
+                      <TemplateOptionRow
+                        key={field.id}
+                        field={field}
+                        i18n={activeTemplate.i18n}
+                        locale={locale}
+                        value={values[field.id]}
+                        onChange={(nextValue) =>
+                          setValues((prev) => ({ ...prev, [field.id]: nextValue }))
+                        }
+                      />
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+
+              {/* Optional compact Extra notes */}
+              <div className="space-y-1.5">
+                <Label htmlFor="template-use-extra-notes">
+                  <T>Extra instructions (optional)</T>
+                </Label>
+                <Textarea
+                  id="template-use-extra-notes"
+                  size="sm"
+                  rows={2}
+                  value={userNotes}
+                  onChange={(event) => setUserNotes(event.target.value)}
+                  placeholder={gt`Any additional preferences or constraints…`}
+                  maxLength={16_000}
+                />
+              </div>
+
+              {inlineError ? (
+                <p role="alert" className="text-xs text-destructive-foreground">
+                  {inlineError}
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4" data-template-review-step="">
+              {/* Recovery state 1: Target computer does not have template installed */}
+              {recovery.kind === "not_installed" ? (
+                <div
+                  role="alert"
+                  data-template-recovery="not_installed"
+                  className="flex flex-col gap-2.5 rounded-lg bg-warning/8 p-3.5 text-warning-foreground dark:bg-warning/16"
+                >
+                  <div className="flex items-start gap-2">
+                    <AlertTriangleIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+                    <div className="min-w-0 space-y-1">
+                      <p className="text-sm font-medium">
+                        {gt`"${{ name: displayText.name }}" is not installed on ${{ host: targetEnvironmentLabel }}`}
+                      </p>
+                      <p className="text-xs leading-relaxed opacity-90">
+                        <T>
+                          Bottega never switches computers automatically. Your inputs and files are
+                          preserved. Install this template on that computer, or go back to pick a
+                          different computer.
+                        </T>
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pl-6">
+                    <Button type="button" size="sm" onClick={handleGoInstallOnTarget}>
+                      {gt`Install on ${{ host: targetEnvironmentLabel }}`}
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Recovery state 2: Template digest changed on target host */}
+              {recovery.kind === "digest_changed" ? (
+                <div
+                  role="status"
+                  data-template-recovery="digest_changed"
+                  className="flex items-start gap-2.5 rounded-lg bg-warning/8 p-3.5 text-warning-foreground dark:bg-warning/16"
+                >
+                  <AlertTriangleIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-sm font-medium">
+                      <T>Template updated on this computer</T>
+                    </p>
+                    <p className="text-xs leading-relaxed opacity-90">
+                      {gt`Refreshed from v${{ from: recovery.fromVersion }} to v${{ to: recovery.toVersion }}. Your inputs and local files were kept; review the details below and confirm again.`}
+                    </p>
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Recovery state 3: Two-stage in-progress / reconnect recovery */}
+              {recovery.kind === "in_progress" ? (
+                <div
+                  role="status"
+                  data-template-recovery="in_progress"
+                  className="flex flex-col gap-2.5 rounded-lg bg-info/8 p-3.5 text-info-foreground dark:bg-info/16"
+                >
+                  <div className="flex items-center gap-2 text-sm font-medium">
+                    <Spinner />
+                    {recovery.phase === "launching" ? (
+                      <T>Starting conversation and sending template inputs…</T>
+                    ) : recovery.phase === "message_accepted" ? (
+                      <T>Message accepted. Waiting for artifact creation…</T>
+                    ) : (
+                      <T>Checking submission status on original computer…</T>
+                    )}
+                  </div>
+                  {recovery.message ? (
+                    <p className="text-xs leading-relaxed opacity-90">{recovery.message}</p>
+                  ) : null}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={checkingStatus}
+                      onClick={() =>
+                        handleCheckStatusClick(recovery.environmentId, recovery.submissionId)
+                      }
+                    >
+                      <RefreshCwIcon
+                        aria-hidden
+                        className={cn("size-3.5", checkingStatus && "animate-spin")}
+                      />
+                      <T>Check status</T>
+                    </Button>
+                    {recovery.phase === "reconnecting" && recovery.threadId === null ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() =>
+                          void handleConfirmCreate({ reuseSubmissionId: recovery.submissionId })
+                        }
+                      >
+                        <T>Retry with same request</T>
+                      </Button>
+                    ) : null}
+                    {recovery.threadId ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() =>
+                          navigateToArtifactOrThread(
+                            recovery.environmentId,
+                            recovery.threadId!,
+                            null,
+                          )
+                        }
+                      >
+                        <T>Open thread</T>
+                      </Button>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Recovery state 4: Ended without artifact */}
+              {recovery.kind === "ended_without_artifact" ? (
+                <div
+                  role="alert"
+                  data-template-recovery="ended_without_artifact"
+                  className="flex flex-col gap-2.5 rounded-lg bg-destructive/8 p-3.5 text-destructive-foreground dark:bg-destructive/16"
+                >
+                  <div className="flex items-start gap-2">
+                    <AlertTriangleIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+                    <div className="min-w-0 space-y-1">
+                      <p className="text-sm font-medium">
+                        <T>Run ended without creating an artifact</T>
+                      </p>
+                      <p className="text-xs leading-relaxed opacity-90">
+                        {recovery.reason ||
+                          gt`Your inputs and local files are still here so you can retry or inspect the thread.`}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pl-6">
+                    <Button type="button" size="sm" onClick={handleRetryAfterEnded}>
+                      <T>Retry with saved inputs</T>
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        navigateToArtifactOrThread(recovery.environmentId, recovery.threadId, null)
+                      }
+                    >
+                      <T>Open thread</T>
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Review summary */}
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 text-sm">
+                <dt className="text-muted-foreground">
+                  <T>Computer</T>
+                </dt>
+                <dd className="min-w-0 truncate text-foreground">{targetEnvironmentLabel}</dd>
+
+                <dt className="text-muted-foreground">
+                  <T>Project</T>
+                </dt>
+                <dd className="min-w-0 truncate text-foreground">
+                  {selectedDestination?.projectLabel ?? "-"}
+                </dd>
+
+                <dt className="text-muted-foreground">
+                  <T>Model</T>
+                </dt>
+                <dd className="min-w-0 truncate text-foreground">{selectedModelDisplay}</dd>
+
+                {selectedModeLabel ? (
+                  <>
+                    <dt className="text-muted-foreground">
+                      <T>Creation mode</T>
+                    </dt>
+                    <dd className="text-foreground">{selectedModeLabel}</dd>
+                  </>
+                ) : null}
+
+                {activeTemplate.inputs.map((field) => {
+                  const fieldCopy = resolveTemplateFieldCopy(field, activeTemplate.i18n, locale);
+                  const rawValue =
+                    field.lockedValue !== undefined ? field.lockedValue : values[field.id];
+                  const rendered =
+                    typeof rawValue === "boolean"
+                      ? rawValue
+                        ? gt`On`
+                        : gt`Off`
+                      : typeof rawValue === "string" && rawValue.trim().length > 0
+                        ? field.type === "select"
+                          ? resolveTemplateOptionLabel(
+                              field,
+                              rawValue.trim(),
+                              activeTemplate.i18n,
+                              locale,
+                            )
+                          : rawValue.trim()
+                        : field.type === "select"
+                          ? gt`Auto`
+                          : null;
+                  if (rendered === null) return null;
+                  return (
+                    <div key={field.id} className="contents">
+                      <dt className="text-muted-foreground">{fieldCopy.label}</dt>
+                      <dd className="line-clamp-3 min-w-0 wrap-anywhere text-foreground">
+                        {rendered}
+                      </dd>
+                    </div>
+                  );
+                })}
+
+                {userNotes.trim() ? (
+                  <>
+                    <dt className="text-muted-foreground">
+                      <T>Extra instructions</T>
+                    </dt>
+                    <dd className="line-clamp-3 min-w-0 wrap-anywhere text-foreground">
+                      {userNotes.trim()}
+                    </dd>
+                  </>
+                ) : null}
+              </dl>
+
+              {localFiles.length > 0 ? (
+                <div className="flex flex-col gap-1.5">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    <T>Local files to upload on confirm</T>
+                  </p>
+                  <ul className="flex flex-col gap-1">
+                    {localFiles.map((file) => (
+                      <li
+                        key={file.id}
+                        className="flex items-center gap-2 rounded-md bg-muted/50 px-2.5 py-1.5 text-xs text-foreground"
+                      >
+                        <FileTextIcon
+                          aria-hidden
+                          className="size-3.5 shrink-0 text-muted-foreground"
+                        />
+                        <span className="min-w-0 flex-1 truncate">{file.name}</span>
+                        <span className="shrink-0 font-mono text-muted-foreground">
+                          {formatAttachmentSize(file.sizeBytes, translate, locale)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                <T>
+                  Your materials and files are uploaded only to the selected computer and sent to
+                  your chosen model, never to the template marketplace.
+                </T>
+              </p>
+
+              {inlineError ? (
+                <p role="alert" className="text-xs text-destructive-foreground">
+                  {inlineError}
+                </p>
+              ) : null}
+            </div>
+          )}
+        </DialogPanel>
+
+        {/* Bottom single-row Composer-style action bar */}
+        <DialogFooter className="flex-row flex-nowrap items-center justify-between sm:justify-between">
+          {step === "form" ? (
+            <>
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+                {/* Borderless ghost target computer / project picker */}
+                <Select
+                  value={selectedDestination?.value ?? null}
+                  onValueChange={handleDestinationChange}
+                  disabled={destinationOptions.length === 0 || isBusy}
+                >
+                  <ComposerSelectControl
+                    size="sm"
+                    aria-label={gt`Target computer and project`}
+                    data-template-destination-picker=""
+                    className="max-w-52 justify-start"
+                  >
+                    {multiHost ? (
+                      <EnvironmentMachineIcon
+                        aria-hidden
+                        kind={machines.get(targetEnvironmentId) ?? "server"}
+                        className="size-3.5 shrink-0 text-muted-foreground"
+                      />
+                    ) : (
+                      <FolderIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                    )}
+                    <SelectValue className="min-w-0">
+                      <span className="block truncate">{destinationTriggerLabel}</span>
+                    </SelectValue>
+                    <ChevronDownIcon
+                      aria-hidden
+                      className="size-3.5 shrink-0 text-muted-foreground opacity-70"
+                    />
+                  </ComposerSelectControl>
+                  <SelectPopup align="start" alignItemWithTrigger={false}>
+                    {connectedWritableHosts.map((host) => {
+                      const hostOpts = destinationOptions.filter(
+                        (opt) => opt.environmentId === host.environmentId,
+                      );
+                      if (hostOpts.length === 0) return null;
+                      return multiHost ? (
+                        <SelectGroup key={host.environmentId}>
+                          <SelectGroupLabel>{host.label}</SelectGroupLabel>
+                          {hostOpts.map((opt) => (
+                            <SelectItem key={opt.value} value={opt.value}>
+                              {opt.projectLabel}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      ) : (
+                        hostOpts.map((opt) => (
+                          <SelectItem key={opt.value} value={opt.value}>
+                            {opt.projectLabel}
+                          </SelectItem>
+                        ))
+                      );
+                    })}
+                  </SelectPopup>
+                </Select>
+
+                {/* Borderless ghost execution model picker */}
+                <ProviderModelPicker
+                  environmentId={targetEnvironmentId}
+                  workspaceCwd={selectedDestination?.workspaceRoot ?? null}
+                  activeInstanceId={activeInstanceId}
+                  model={activeModel}
+                  lockedProvider={null}
+                  instanceEntries={instanceEntries}
+                  modelOptionsByInstance={modelOptionsByInstance}
+                  size="sm"
+                  showChevron
+                  disabled={instanceEntries.length === 0 || isBusy}
+                  onInstanceModelChange={(instanceId, model) => {
+                    setExplicitModelByEnv((prev) => ({
+                      ...prev,
+                      [targetEnvironmentId]: createModelSelection(instanceId, model),
+                    }));
+                  }}
+                />
+              </div>
+
+              <Button type="button" disabled={!canProceedToReview} onClick={handleNextReview}>
+                <T>Next: Review</T>
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={isBusy}
+                onClick={() => {
+                  setStep("form");
+                  setInlineError(null);
+                  if (recovery.kind !== "in_progress") {
+                    setRecovery({ kind: "idle" });
+                  }
+                }}
+              >
+                <ArrowLeftIcon aria-hidden className="size-4" />
+                <T>Back</T>
+              </Button>
+
+              {recovery.kind !== "not_installed" &&
+              recovery.kind !== "in_progress" &&
+              recovery.kind !== "ended_without_artifact" ? (
+                <Button
+                  type="button"
+                  disabled={isBusy || !selectedDestination || !resolvedModelSelection}
+                  onClick={() => void handleConfirmCreate()}
+                >
+                  {recovery.kind === "uploading" ? <Spinner /> : null}
+                  <T>Confirm & create</T>
+                </Button>
+              ) : null}
+            </>
+          )}
+        </DialogFooter>
+      </DialogPopup>
+    </Dialog>
+  );
+}
+
+function TemplateModePicker({
+  modes,
+  i18n,
+  locale,
+  value,
+  onChange,
+}: {
+  readonly modes: InstalledTemplateRecord["modes"];
+  readonly i18n: InstalledTemplateRecord["i18n"];
+  readonly locale: string;
+  readonly value: string | null;
+  readonly onChange: (modeId: string) => void;
+}) {
+  const gt = useGT();
+  const labelId = useId();
+
+  if (modes.length > 4) {
+    return (
+      <div className="space-y-1.5">
+        <Label htmlFor={labelId}>
+          <T>Creation mode</T>
+        </Label>
+        <Select
+          value={value}
+          onValueChange={(next) => {
+            if (next) onChange(next);
+          }}
+        >
+          <SelectTrigger id={labelId}>
+            <SelectValue placeholder={gt`Choose a creation mode`} />
+          </SelectTrigger>
+          <SelectPopup alignItemWithTrigger={false}>
+            {modes.map((mode) => (
+              <SelectItem key={mode.id} value={mode.id}>
+                {resolveTemplateModeLabel(mode, i18n, locale)}
+              </SelectItem>
+            ))}
+          </SelectPopup>
+        </Select>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-1.5">
+      <Label id={labelId}>
+        <T>Creation mode</T>
+      </Label>
+      <div role="radiogroup" aria-labelledby={labelId} className="flex flex-wrap gap-1.5">
+        {modes.map((mode) => {
+          const checked = value === mode.id;
+          return (
+            <button
+              key={mode.id}
+              type="button"
+              role="radio"
+              aria-checked={checked}
+              data-template-mode={mode.id}
+              onClick={() => onChange(mode.id)}
+              className={cn(
+                "min-h-8 cursor-pointer rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                checked
+                  ? "border-foreground bg-muted text-foreground"
+                  : "border-border bg-background text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+              )}
+            >
+              {resolveTemplateModeLabel(mode, i18n, locale)}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function TemplatePrimaryField({
+  field,
+  i18n,
+  locale,
+  value,
+  files,
+  onChange,
+  onAddFiles,
+  onRemoveFile,
+}: {
+  readonly field: OpenArtifactTemplateInputField;
+  readonly i18n: InstalledTemplateRecord["i18n"];
+  readonly locale: string;
+  readonly value: string | boolean | undefined;
+  readonly files: ReadonlyArray<TemplateLocalFile>;
+  readonly onChange: (next: string | boolean) => void;
+  readonly onAddFiles: (files: FileList | null) => void;
+  readonly onRemoveFile: (fileId: string) => void;
+}) {
+  const gt = useGT();
+  const translate = useMessages();
+  const inputId = useId();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const copy = resolveTemplateFieldCopy(field, i18n, locale);
+  const stringValue = typeof value === "string" ? value : "";
+  const isLocked = field.lockedValue !== undefined;
+
+  if (field.type === "source" || field.type === "files") {
+    return (
+      <div className="space-y-2">
+        <Label htmlFor={inputId}>
+          {copy.label}
+          {field.required ? (
+            <span aria-hidden className="ms-0.5 text-destructive">
+              *
+            </span>
+          ) : null}
+        </Label>
+        {field.type === "source" ? (
+          <Textarea
+            id={inputId}
+            rows={3}
+            value={stringValue}
+            onChange={(event) => onChange(event.target.value)}
+            placeholder={copy.placeholder}
+          />
+        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={fileInputRef}
+            id={field.type === "files" ? inputId : undefined}
+            type="file"
+            multiple
+            className="sr-only"
+            aria-label={gt`Attach local files for ${{ field: copy.label }}`}
+            onChange={(event) => {
+              onAddFiles(event.currentTarget.files);
+              event.currentTarget.value = "";
+            }}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <PaperclipIcon aria-hidden className="size-3.5" />
+            <T>Attach local file</T>
+          </Button>
+          <span className="text-xs text-muted-foreground">
+            <T>Kept on this device only. Nothing uploads until you confirm.</T>
+          </span>
+        </div>
+        {files.length > 0 ? (
+          <ul className="flex flex-wrap gap-1.5">
+            {files.map((file) => (
+              <li
+                key={file.id}
+                className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-muted px-2 py-1 text-xs text-foreground"
+              >
+                <FileTextIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                <span className="max-w-44 truncate">{file.name}</span>
+                <span className="shrink-0 font-mono text-2xs text-muted-foreground">
+                  {formatAttachmentSize(file.sizeBytes, translate, locale)}
+                </span>
+                <button
+                  type="button"
+                  aria-label={gt`Remove ${{ name: file.name }}`}
+                  onClick={() => onRemoveFile(file.id)}
+                  className="inline-flex size-4 cursor-pointer items-center justify-center rounded text-muted-foreground hover:text-foreground"
+                >
+                  <XIcon aria-hidden className="size-3" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {copy.help ? <p className="text-xs text-muted-foreground">{copy.help}</p> : null}
+      </div>
+    );
+  }
+
+  if (field.type === "longtext") {
+    return (
+      <div className="space-y-1.5">
+        <Label htmlFor={inputId}>
+          {copy.label}
+          {field.required ? (
+            <span aria-hidden className="ms-0.5 text-destructive">
+              *
+            </span>
+          ) : null}
+        </Label>
+        <Textarea
+          id={inputId}
+          rows={3}
+          value={stringValue}
+          disabled={isLocked}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={copy.placeholder}
+        />
+        {copy.help ? <p className="text-xs text-muted-foreground">{copy.help}</p> : null}
+      </div>
+    );
+  }
+
+  if (field.type === "select") {
+    return (
+      <div className="space-y-1.5">
+        <Label htmlFor={inputId}>
+          {copy.label}
+          {field.required ? (
+            <span aria-hidden className="ms-0.5 text-destructive">
+              *
+            </span>
+          ) : null}
+        </Label>
+        {isLocked ? (
+          <LockedFieldValue field={field} i18n={i18n} locale={locale} />
+        ) : (
+          <Select
+            value={stringValue || AUTO_SELECT_VALUE}
+            onValueChange={(next) => onChange(next === AUTO_SELECT_VALUE || !next ? "" : next)}
+          >
+            <SelectTrigger id={inputId}>
+              <SelectValue>
+                {stringValue
+                  ? resolveTemplateOptionLabel(field, stringValue, i18n, locale)
+                  : gt`Auto`}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectPopup alignItemWithTrigger={false}>
+              {!field.required && field.default === undefined ? (
+                <SelectItem value={AUTO_SELECT_VALUE}>
+                  <T>Auto</T>
+                </SelectItem>
+              ) : null}
+              {(field.options ?? []).map((opt) => (
+                <SelectItem key={opt} value={opt}>
+                  {resolveTemplateOptionLabel(field, opt, i18n, locale)}
+                </SelectItem>
+              ))}
+            </SelectPopup>
+          </Select>
+        )}
+        {field.lockedReason || copy.help ? (
+          <p className="text-xs text-muted-foreground">{field.lockedReason ?? copy.help}</p>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (field.type === "boolean") {
+    return (
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <Label htmlFor={inputId}>{copy.label}</Label>
+          {copy.help ? <p className="mt-0.5 text-xs text-muted-foreground">{copy.help}</p> : null}
+        </div>
+        <Switch
+          id={inputId}
+          checked={Boolean(value)}
+          disabled={isLocked}
+          onCheckedChange={(checked) => onChange(checked)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={inputId}>
+        {copy.label}
+        {field.required ? (
+          <span aria-hidden className="ms-0.5 text-destructive">
+            *
+          </span>
+        ) : null}
+      </Label>
+      <Input
+        id={inputId}
+        type={field.type === "url" ? "url" : "text"}
+        value={stringValue}
+        disabled={isLocked}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={copy.placeholder}
+      />
+      {copy.help ? <p className="text-xs text-muted-foreground">{copy.help}</p> : null}
+    </div>
+  );
+}
+
+function LockedFieldValue({
+  field,
+  i18n,
+  locale,
+}: {
+  readonly field: OpenArtifactTemplateInputField;
+  readonly i18n: InstalledTemplateRecord["i18n"];
+  readonly locale: string;
+}) {
+  const gt = useGT();
+  const displayValue =
+    typeof field.lockedValue === "boolean"
+      ? field.lockedValue
+        ? gt`On`
+        : gt`Off`
+      : field.type === "select" && typeof field.lockedValue === "string"
+        ? resolveTemplateOptionLabel(field, field.lockedValue, i18n, locale)
+        : String(field.lockedValue ?? "");
+
+  return (
+    <div
+      data-template-field-locked={field.id}
+      className="inline-flex items-center gap-1.5 text-sm text-foreground"
+    >
+      <LockIcon aria-hidden className="size-3.5 text-muted-foreground" />
+      <span>{displayValue}</span>
+      <Badge variant="warning" size="sm">
+        <T>Auto-fallback</T>
+      </Badge>
+    </div>
+  );
+}
+
+function TemplateOptionRow({
+  field,
+  i18n,
+  locale,
+  value,
+  onChange,
+}: {
+  readonly field: OpenArtifactTemplateInputField;
+  readonly i18n: InstalledTemplateRecord["i18n"];
+  readonly locale: string;
+  readonly value: string | boolean | undefined;
+  readonly onChange: (next: string | boolean) => void;
+}) {
+  const gt = useGT();
+  const inputId = useId();
+  const copy = resolveTemplateFieldCopy(field, i18n, locale);
+  const stringValue = typeof value === "string" ? value : "";
+  const isLocked = field.lockedValue !== undefined;
+  const subline = isLocked ? (field.lockedReason ?? copy.help) : copy.help;
+
+  return (
+    <div className="flex items-center justify-between gap-4 px-3.5 py-2">
+      <div className="min-w-0 flex-1">
+        <Label htmlFor={inputId}>{copy.label}</Label>
+        {subline ? (
+          <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{subline}</p>
+        ) : null}
+      </div>
+
+      <div className="shrink-0">
+        {isLocked ? (
+          <LockedFieldValue field={field} i18n={i18n} locale={locale} />
+        ) : field.type === "boolean" ? (
+          <Switch
+            id={inputId}
+            checked={Boolean(value)}
+            onCheckedChange={(checked) => onChange(checked)}
+          />
+        ) : field.type === "select" ? (
+          <Select
+            value={stringValue || AUTO_SELECT_VALUE}
+            onValueChange={(next) => onChange(next === AUTO_SELECT_VALUE || !next ? "" : next)}
+          >
+            <SelectTrigger id={inputId} className="w-40 sm:w-44">
+              <SelectValue>
+                {stringValue
+                  ? resolveTemplateOptionLabel(field, stringValue, i18n, locale)
+                  : gt`Auto`}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectPopup align="end" alignItemWithTrigger={false}>
+              {field.default === undefined ? (
+                <SelectItem value={AUTO_SELECT_VALUE}>
+                  <T>Auto</T>
+                </SelectItem>
+              ) : null}
+              {(field.options ?? []).map((opt) => (
+                <SelectItem key={opt} value={opt}>
+                  {resolveTemplateOptionLabel(field, opt, i18n, locale)}
+                </SelectItem>
+              ))}
+            </SelectPopup>
+          </Select>
+        ) : (
+          <Input
+            id={inputId}
+            type={field.type === "url" ? "url" : "text"}
+            value={stringValue}
+            onChange={(event) => onChange(event.target.value)}
+            placeholder={copy.placeholder}
+            className="w-40 sm:w-48"
+          />
+        )}
+      </div>
+    </div>
+  );
+}

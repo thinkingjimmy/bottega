@@ -1,0 +1,798 @@
+/**
+ * [INPUT]: SpaceTemplatesPage, TemplateUseDialog, SpaceCreateMenu, and TemplateInstallRequestCard wired via zero-mock SpaceTemplatesTestContext.
+ * [OUTPUT]: Zero-mock Chromium browser tests covering all 5 marketplace states, E3 multi-computer tabs, incompatible items, 3rd-column detail & hidden empty related section, blocked update dialog, F2-D deferred 0-byte upload & 4 recovery states, SpaceCreateMenu installed templates, and TemplateInstallRequestCard pending/collapsed states.
+ * [POS]: Real-browser integration coverage for Open Artifact Templates Web/Desktop UI.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import "~/index.css";
+
+import {
+  EnvironmentId,
+  MessageId,
+  ProjectId,
+  RunId,
+  ThreadId,
+  TurnItemId,
+} from "@t3tools/contracts/baseSchemas";
+import {
+  OpenArtifactId,
+  type InstalledTemplateRecord,
+  type MarketplaceTemplateEntry,
+  type OpenArtifactTemplatesCatalogResult,
+} from "@t3tools/contracts/bottega";
+import { ChatAttachmentId } from "@t3tools/contracts/chatAttachment";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProvider } from "@t3tools/contracts/server";
+import type { TemplateInstallRequestItem } from "@t3tools/client-runtime/template-install-request";
+import * as DateTime from "effect/DateTime";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import { expect, it, vi } from "vite-plus/test";
+import { page, userEvent } from "vite-plus/test/browser";
+import { render } from "../../../../test/render";
+import { TemplateInstallRequestCard } from "~/components/chat/TemplateInstallRequestCard";
+import { SidebarProvider } from "~/components/ui/sidebar";
+import { ToastProvider } from "~/components/ui/toast";
+import { SpaceCreateMenu } from "../SpaceCreateMenu";
+import { SpaceTemplatesPage } from "./SpaceTemplatesPage";
+import { TemplateUseDialog } from "./TemplateUseDialog";
+import {
+  SpaceTemplatesTestContext,
+  useTemplateCatalogOverlayStore,
+  type SpaceTemplatesTestSnapshot,
+  type SpaceTemplatesTestWorld,
+} from "./useSpaceTemplates";
+
+const ENV_MACBOOK = EnvironmentId.make("env-macbook");
+const ENV_MINI = EnvironmentId.make("env-mini");
+const PROJ_MACBOOK = ProjectId.make("proj-podcast");
+const PROJ_MINI = ProjectId.make("proj-mini");
+const CODEX_ID = ProviderInstanceId.make("codex");
+
+const TEST_PROVIDER: ServerProvider = {
+  instanceId: CODEX_ID,
+  driver: ProviderDriverKind.make("codex"),
+  enabled: true,
+  installed: true,
+  version: "1.0.0",
+  status: "ready",
+  auth: { status: "authenticated" },
+  checkedAt: "2026-12-26T10:00:00.000Z",
+  models: [{ slug: "gpt-5.4", name: "GPT-5.4", isCustom: false, capabilities: null }],
+  slashCommands: [],
+  skills: [],
+};
+
+const PODCAST_ENTRY: MarketplaceTemplateEntry = {
+  entryKey: "podcast-digest@open-artifacts",
+  marketplace: "open-artifacts",
+  slug: "podcast-digest",
+  uid: "open-artifacts:podcast-digest",
+  name: "Podcast Digest",
+  title: "Podcast Digest & Transcript",
+  summary: "Turn long podcasts into highlights and chaptered transcripts.",
+  description: "Generates a structured digest and timestamped transcript.",
+  version: "2.8.0",
+  digest: "digest-280",
+  base: "docs",
+  category: "writing",
+  tags: ["podcast"],
+  needs: [],
+  related: [],
+  author: "Open Artifacts",
+  license: "MIT",
+  homepage: null,
+  iconPath: "icon.svg",
+  previewPaths: [],
+  inputs: [],
+  modes: [
+    { id: "both", label: "Digest & Transcript" },
+    { id: "transcript", label: "Structured Transcript" },
+  ],
+  fileCount: 4,
+  totalBytes: 10_000,
+  installed: true,
+  installedVersion: "2.7.0",
+  installedDigest: "digest-270",
+  updateAvailable: true,
+  compatibility: { status: "compatible" },
+};
+
+const EXPLAINER_ENTRY: MarketplaceTemplateEntry = {
+  entryKey: "explainer-video@open-artifacts",
+  marketplace: "open-artifacts",
+  slug: "explainer-video",
+  uid: "open-artifacts:explainer-video",
+  name: "Explainer Video",
+  title: "Explainer Video",
+  summary: "Animated explainer videos from a prompt or article.",
+  description: "Creates a motion explainer with captions.",
+  version: "1.1.0",
+  digest: "digest-110",
+  base: "motion",
+  category: "video",
+  tags: ["motion"],
+  needs: [],
+  related: ["podcast-digest"],
+  author: "Open Artifacts",
+  license: "MIT",
+  homepage: null,
+  iconPath: null,
+  previewPaths: [],
+  inputs: [],
+  modes: [],
+  fileCount: 3,
+  totalBytes: 8_000,
+  installed: false,
+  installedVersion: null,
+  installedDigest: null,
+  updateAvailable: false,
+  compatibility: { status: "compatible" },
+};
+
+const XHS_ENTRY: MarketplaceTemplateEntry = {
+  entryKey: "xhs-book-cards@open-artifacts",
+  marketplace: "open-artifacts",
+  slug: "xhs-book-cards",
+  uid: "open-artifacts:xhs-book-cards",
+  name: "XHS Book Cards",
+  title: "XHS Book Cards",
+  summary: "Book summary cards.",
+  description: "Contains starter scripts.",
+  version: "2.6.0",
+  digest: "digest-260",
+  base: "design",
+  category: "design",
+  tags: ["cards"],
+  needs: [],
+  related: [],
+  author: "Open Artifacts",
+  license: "MIT",
+  homepage: null,
+  iconPath: null,
+  previewPaths: [],
+  inputs: [],
+  modes: [],
+  fileCount: 11,
+  totalBytes: 24_000,
+  installed: false,
+  installedVersion: null,
+  installedDigest: null,
+  updateAvailable: false,
+  compatibility: {
+    status: "incompatible",
+    reasonCode: "starter_contains_script_or_external_resource",
+    reasonMessage: "Starter artboards contain custom scripts and external Google Fonts links.",
+  },
+};
+
+const PODCAST_INSTALLED: InstalledTemplateRecord = {
+  id: "podcast-digest",
+  uid: "open-artifacts:podcast-digest",
+  version: "2.7.0",
+  digest: "digest-270",
+  sha256: "a".repeat(64),
+  base: "docs",
+  name: "Podcast Digest",
+  title: "Podcast Digest & Transcript",
+  summary: "Turn podcasts into highlights and transcripts.",
+  description: "Official podcast template.",
+  author: "Open Artifacts",
+  category: "writing",
+  tags: ["podcast"],
+  related: [],
+  inputs: [
+    {
+      id: "source",
+      label: "Video URL or transcript",
+      type: "source",
+      required: true,
+      placeholder: "Paste link or attach subtitle",
+    },
+    {
+      id: "language",
+      label: "Output language",
+      type: "select",
+      options: ["en", "zh"],
+    },
+    {
+      id: "voice",
+      label: "Voice",
+      type: "select",
+      options: ["captions", "narrator"],
+      lockedValue: "captions",
+      lockedReason: "No speech generator is configured on this computer.",
+    },
+  ],
+  modes: [
+    { id: "both", label: "Digest & Transcript" },
+    { id: "transcript", label: "Structured Transcript" },
+  ],
+  voiceoverCapability: "none",
+  cachedIconDataUrl: null,
+  marketplace: { name: "open-artifacts", slug: "podcast-digest" },
+  installedFrom: "podcast-digest@open-artifacts",
+};
+
+function makeCachedCatalog(
+  overrides: Partial<OpenArtifactTemplatesCatalogResult> = {},
+): OpenArtifactTemplatesCatalogResult {
+  return {
+    entries: [PODCAST_ENTRY, EXPLAINER_ENTRY, XHS_ENTRY],
+    cachedAt: "2026-12-26T10:00:00.000Z",
+    fetchError: null,
+    sourceLabel: "Official Open Artifacts templates",
+    repo: "openartifactsai/open-artifacts-templates",
+    ...overrides,
+  };
+}
+
+function createTestWorld(initial: Partial<SpaceTemplatesTestSnapshot> = {}): {
+  readonly world: SpaceTemplatesTestWorld;
+  readonly update: (patch: Partial<SpaceTemplatesTestSnapshot>) => void;
+} {
+  useTemplateCatalogOverlayStore.getState().resetForTests();
+  const listeners = new Set<() => void>();
+  let snapshot: SpaceTemplatesTestSnapshot = {
+    primaryEnvironmentId: ENV_MACBOOK,
+    environments: [
+      {
+        environmentId: ENV_MACBOOK,
+        label: "MacBook Pro",
+        machineKind: "laptop",
+        writable: true,
+        connected: true,
+      },
+      {
+        environmentId: ENV_MINI,
+        label: "Mac mini",
+        machineKind: "desktop",
+        writable: true,
+        connected: true,
+      },
+    ],
+    projects: [
+      {
+        environmentId: ENV_MACBOOK,
+        id: PROJ_MACBOOK,
+        title: "podcast-notes",
+        workspaceRoot: "/work/podcast-notes",
+        defaultModelSelection: { instanceId: CODEX_ID, model: "gpt-5.4" },
+        isScratch: false,
+      },
+      {
+        environmentId: ENV_MINI,
+        id: PROJ_MINI,
+        title: "studio-ops",
+        workspaceRoot: "/work/studio-ops",
+        defaultModelSelection: { instanceId: CODEX_ID, model: "gpt-5.4" },
+        isScratch: false,
+      },
+    ],
+    providersByEnvironmentId: new Map([
+      [ENV_MACBOOK, [TEST_PROVIDER]],
+      [ENV_MINI, [TEST_PROVIDER]],
+    ]),
+    catalogByEnvironmentId: new Map(),
+    installedByEnvironmentId: new Map(),
+    ...initial,
+  };
+
+  return {
+    world: {
+      subscribe: (listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+      getSnapshot: () => snapshot,
+    },
+    update: (patch) => {
+      snapshot = { ...snapshot, ...patch };
+      for (const listener of listeners) listener();
+    },
+  };
+}
+
+it("covers empty first-entry, explicit load, refreshing without clearing, offline cache, and error-empty states", async () => {
+  await page.viewport(1440, 900);
+  let resolveRefresh: ((value: OpenArtifactTemplatesCatalogResult) => void) | null = null;
+  const cachedData = makeCachedCatalog();
+  const fetchImage = vi.fn().mockResolvedValue({
+    dataUrl: "data:image/svg+xml;base64,PHN2Zy8+",
+  });
+  let failNextInitial = false;
+  const fetchCatalog = vi.fn(
+    (args: {
+      readonly environmentId: EnvironmentId;
+      readonly input: { readonly fetchMode: "initial_if_empty" | "refresh" };
+    }) => {
+      if (args.input.fetchMode === "initial_if_empty") {
+        if (failNextInitial) {
+          return Promise.resolve({
+            entries: [],
+            cachedAt: null,
+            fetchError: "DNS lookup failed",
+            sourceLabel: "Official Open Artifacts templates",
+            repo: "openartifactsai/open-artifacts-templates",
+          });
+        }
+        return Promise.resolve(cachedData);
+      }
+      return new Promise<OpenArtifactTemplatesCatalogResult>((resolve) => {
+        resolveRefresh = resolve;
+      });
+    },
+  );
+
+  const { world } = createTestWorld({
+    environments: [
+      {
+        environmentId: ENV_MACBOOK,
+        label: "MacBook Pro",
+        machineKind: "laptop",
+        writable: true,
+        connected: true,
+      },
+    ],
+    installedByEnvironmentId: new Map([[ENV_MACBOOK, [PODCAST_INSTALLED]]]),
+    fetchCatalog,
+    fetchImage,
+  });
+
+  await using screen = await render(
+    <SpaceTemplatesTestContext value={world}>
+      <ToastProvider>
+        <SidebarProvider>
+          <SpaceTemplatesPage />
+        </SidebarProvider>
+      </ToastProvider>
+    </SpaceTemplatesTestContext>,
+  );
+
+  // State 1: empty_first_entry
+  await expect.element(screen.getByText("Browse official templates from GitHub")).toBeVisible();
+  // Single computer hides E3 tabs
+  expect(document.querySelector("[data-templates-host-tabs]")).toBeNull();
+
+  await screen.getByRole("button", { name: "Load official templates" }).click();
+
+  // State 2: normal cached list with incompatible item reason & disabled Install button
+  await expect.element(screen.getByText("Podcast Digest & Transcript")).toBeVisible();
+  await expect
+    .element(
+      screen.getByText("Starter artboards contain custom scripts and external Google Fonts links."),
+    )
+    .toBeVisible();
+  const xhsCard = document.querySelector<HTMLElement>('[data-template-card="xhs-book-cards"]');
+  const xhsInstallButton = xhsCard?.querySelector<HTMLButtonElement>("button:disabled");
+  expect(xhsInstallButton?.textContent).toContain("Install");
+
+  // Icon fetched via daemon RPC data URL, never direct GitHub
+  expect(fetchImage).toHaveBeenCalledWith(
+    expect.objectContaining({
+      environmentId: ENV_MACBOOK,
+      input: expect.objectContaining({ slug: "podcast-digest", path: "icon.svg" }),
+    }),
+  );
+
+  // State 3: manual refreshing keeps existing cards visible without clearing
+  await screen.getByRole("button", { name: "Refresh" }).click();
+  await expect.element(screen.getByText("Refreshing…")).toBeVisible();
+  await expect.element(screen.getByText("Podcast Digest & Transcript")).toBeVisible();
+
+  // Resolve refresh into State 4: offline_cached fallback banner
+  resolveRefresh!({
+    ...cachedData,
+    fetchError: "Network unreachable",
+  });
+  await expect.element(screen.getByRole("button", { name: "Retry" })).toBeVisible();
+  expect(document.querySelector('[data-templates-state="offline_cached"]')).not.toBeNull();
+  await expect.element(screen.getByText("Podcast Digest & Transcript")).toBeVisible();
+
+  // State 5: error_empty (no cache + fetchError after initial load fails)
+  useTemplateCatalogOverlayStore.getState().resetForTests();
+  failNextInitial = true;
+  await screen.getByRole("button", { name: "Load official templates" }).click();
+  await expect.element(screen.getByText("Could not load official templates")).toBeVisible();
+  await expect.element(screen.getByText("DNS lookup failed")).toBeVisible();
+});
+
+it("renders E3 multi-computer tabs, 3rd-column detail without empty related section, and blocked update dialog", async () => {
+  await page.viewport(1440, 900);
+  const cached = makeCachedCatalog();
+  const previewUpdate = vi.fn().mockResolvedValue({
+    allowed: false,
+    reasonCode: "starter_contains_script_or_external_resource",
+    reasonMessage: "New version 2.8.1 adds an external font stylesheet.",
+    upToDate: false,
+    id: "podcast-digest",
+    uid: PODCAST_INSTALLED.uid,
+    name: "Podcast Digest",
+    fromVersion: "2.7.0",
+    toVersion: "2.8.1",
+    fromDigest: "digest-270",
+    toDigest: "digest-281",
+    base: "docs",
+    starterFiles: [],
+    changes: null,
+    warnings: [],
+  });
+
+  const { world } = createTestWorld({
+    catalogByEnvironmentId: new Map([
+      [ENV_MACBOOK, cached],
+      [ENV_MINI, cached],
+    ]),
+    installedByEnvironmentId: new Map([
+      [ENV_MACBOOK, [PODCAST_INSTALLED]],
+      [ENV_MINI, []],
+    ]),
+    fetchImage: vi.fn().mockResolvedValue({ dataUrl: null }),
+    previewUpdate,
+  });
+
+  await using screen = await render(
+    <SpaceTemplatesTestContext value={world}>
+      <ToastProvider>
+        <SidebarProvider>
+          <SpaceTemplatesPage />
+        </SidebarProvider>
+      </ToastProvider>
+    </SpaceTemplatesTestContext>,
+  );
+
+  // E3 multi-computer tabs are shown when >1 host is connected
+  expect(document.querySelector("[data-templates-host-tabs]")).not.toBeNull();
+  await expect.element(screen.getByRole("button", { name: "All computers" })).toBeVisible();
+
+  // Click podcast-digest to open 3rd-column detail
+  await screen.getByText("Podcast Digest & Transcript").click();
+  await expect
+    .element(page.getByRole("complementary", { name: "Podcast Digest & Transcript" }))
+    .toBeVisible();
+  // `related: []` must NOT render an empty Related templates section
+  expect(document.querySelector("[data-template-related-section]")).toBeNull();
+
+  // Trigger Update from MacBook Pro row inside 3rd-column detail -> shows blocked safety dialog without confirm button
+  const macbookRow = document.querySelector<HTMLElement>(
+    `[data-template-host-row="${ENV_MACBOOK}"]`,
+  );
+  const updateBtn = [...(macbookRow?.querySelectorAll("button") ?? [])].find((btn) =>
+    btn.textContent?.includes("Update"),
+  );
+  expect(updateBtn).toBeDefined();
+  await userEvent.click(updateBtn!);
+
+  await expect.element(page.getByText("Update blocked by safety check")).toBeVisible();
+  await expect
+    .element(page.getByText("New version 2.8.1 adds an external font stylesheet."))
+    .toBeVisible();
+  expect(
+    [...document.querySelectorAll("button")].some((btn) =>
+      btn.textContent?.includes("Confirm update"),
+    ),
+  ).toBe(false);
+  await page.getByRole("button", { name: "Close" }).first().click();
+
+  // Switch 3rd-column detail to Explainer Video (which HAS related: ["podcast-digest"])
+  await screen.getByText("Explainer Video").click();
+  expect(document.querySelector("[data-template-related-section]")).not.toBeNull();
+});
+
+it("keeps files at 0-byte local hold before confirm and handles all 4 TemplateUseDialog recovery states", async () => {
+  await page.viewport(1440, 900);
+  const uploadFiles = vi.fn().mockResolvedValue([
+    {
+      inputKey: "source",
+      id: ChatAttachmentId.make("att-uploaded-1"),
+      type: "file",
+      name: "episode104.srt",
+      mimeType: "text/plain",
+      sizeBytes: 18,
+    },
+  ]);
+  const onNavigateToInstall = vi.fn();
+  const onNavigate = vi.fn();
+  const onClose = vi.fn();
+
+  let submitAttempt = 0;
+  let capturedSubmissionId = "";
+  const submit = vi.fn((args: { readonly input: { readonly submissionId: string } }) => {
+    submitAttempt += 1;
+    capturedSubmissionId = args.input.submissionId;
+    if (submitAttempt === 1) {
+      return Promise.reject({
+        _tag: "OpenArtifactTemplateError",
+        code: "template_digest_changed",
+        message: "Template digest updated",
+        currentVersion: "2.8.0",
+        currentDigest: "digest-280",
+      });
+    }
+    if (submitAttempt === 2) {
+      return Promise.resolve({
+        phase: "ended_without_artifact" as const,
+        submissionId: capturedSubmissionId,
+        threadId: ThreadId.make("thread-ended-1"),
+        runId: RunId.make("run-ended-1"),
+        reason: "Agent stopped before publishing.",
+      });
+    }
+    return Promise.resolve({
+      phase: "message_accepted" as const,
+      submissionId: capturedSubmissionId,
+      threadId: ThreadId.make("thread-live-1"),
+      runId: RunId.make("run-live-1"),
+      messageId: MessageId.make("msg-live-1"),
+    });
+  });
+  const getSubmissionStatus = vi.fn((args: { readonly input: { readonly submissionId: string } }) =>
+    Promise.resolve({
+      phase: "artifact_created" as const,
+      submissionId: args.input.submissionId,
+      threadId: ThreadId.make("thread-live-1"),
+      runId: RunId.make("run-live-1"),
+      artifactId: OpenArtifactId.make("art_0123456789ab"),
+    }),
+  );
+
+  const { world } = createTestWorld({
+    installedByEnvironmentId: new Map([
+      [ENV_MACBOOK, [PODCAST_INSTALLED]],
+      [ENV_MINI, []],
+    ]),
+    onNavigate,
+    submit,
+    getSubmissionStatus,
+  });
+
+  await using screen = await render(
+    <SpaceTemplatesTestContext value={world}>
+      <ToastProvider>
+        <TemplateUseDialog
+          initialEnvironmentId={ENV_MACBOOK}
+          initialProjectId={PROJ_MACBOOK}
+          template={PODCAST_INSTALLED}
+          onClose={onClose}
+          onNavigateToInstall={onNavigateToInstall}
+          uploadFiles={uploadFiles}
+        />
+      </ToastProvider>
+    </SpaceTemplatesTestContext>,
+  );
+
+  // Minimal F2-D form: locked Auto-fallback field present, NO "Save local draft" button
+  await expect.element(page.getByText("Auto-fallback")).toBeVisible();
+  expect(
+    [...document.querySelectorAll("button")].some((btn) =>
+      btn.textContent?.toLowerCase().includes("draft"),
+    ),
+  ).toBe(false);
+
+  // Attach a local .srt file and verify 0 bytes uploaded while editing & switching host
+  const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]');
+  expect(fileInput).not.toBeNull();
+  const srtFile = new File(["1\n00:00:01 Hi"], "episode104.srt", { type: "text/plain" });
+  await userEvent.upload(fileInput!, srtFile);
+  await expect.element(page.getByText("episode104.srt")).toBeVisible();
+  expect(uploadFiles).not.toHaveBeenCalled();
+
+  // Recovery State 1: switch destination to Mac mini (not installed) -> blocks without auto-switching
+  await page.getByRole("combobox", { name: "Target computer and project" }).click();
+  await page.getByRole("option", { name: "studio-ops" }).click();
+  expect(uploadFiles).not.toHaveBeenCalled();
+
+  await page.getByRole("button", { name: "Next: Review" }).click();
+  expect(document.querySelector('[data-template-recovery="not_installed"]')).not.toBeNull();
+  await page.getByRole("button", { name: "Install on Mac mini" }).click();
+  expect(onNavigateToInstall).toHaveBeenCalledWith(ENV_MINI, "podcast-digest");
+
+  // Reopen cleanly on MacBook Pro to verify States 2, 3, and 4 + upload only on Confirm
+  onClose.mockReset();
+  uploadFiles.mockClear();
+
+  await screen.rerender(
+    <SpaceTemplatesTestContext value={world}>
+      <ToastProvider>
+        <TemplateUseDialog
+          key="attempt-2"
+          initialEnvironmentId={ENV_MACBOOK}
+          initialProjectId={PROJ_MACBOOK}
+          template={PODCAST_INSTALLED}
+          onClose={onClose}
+          uploadFiles={uploadFiles}
+        />
+      </ToastProvider>
+    </SpaceTemplatesTestContext>,
+  );
+
+  const fileInput2 = document.querySelector<HTMLInputElement>('input[type="file"]');
+  await userEvent.upload(fileInput2!, srtFile);
+  await page.getByRole("button", { name: "Next: Review" }).click();
+  expect(uploadFiles).not.toHaveBeenCalled();
+
+  // Recovery State 2: template_digest_changed triggers upload on confirm, then prompts re-confirm
+  await page.getByRole("button", { name: "Confirm & create" }).click();
+  expect(uploadFiles).toHaveBeenCalledTimes(1);
+  expect(uploadFiles).toHaveBeenCalledWith(expect.objectContaining({ environmentId: ENV_MACBOOK }));
+  await expect.element(page.getByText("Template updated on this computer")).toBeVisible();
+
+  // Recovery State 4: ended_without_artifact preserves local file & allows Retry with saved inputs
+  await page.getByRole("button", { name: "Confirm & create" }).click();
+  await expect.element(page.getByText("Run ended without creating an artifact")).toBeVisible();
+  await page.getByRole("button", { name: "Retry with saved inputs" }).click();
+  await expect.element(page.getByText("episode104.srt")).toBeVisible();
+
+  // Recovery State 3: message_accepted -> Check status with same submissionId -> auto-navigates on artifact_created
+  await page.getByRole("button", { name: "Next: Review" }).click();
+  await page.getByRole("button", { name: "Confirm & create" }).click();
+  await expect
+    .element(page.getByText("Message accepted. Waiting for artifact creation…"))
+    .toBeVisible();
+  const idBeforeCheck = capturedSubmissionId;
+
+  await page.getByRole("button", { name: "Check status" }).click();
+  expect(getSubmissionStatus).toHaveBeenCalledWith({
+    environmentId: ENV_MACBOOK,
+    input: { submissionId: idBeforeCheck },
+  });
+  expect(onNavigate).toHaveBeenCalledWith(
+    expect.objectContaining({
+      to: "/apps/space/artifact/$artifactId",
+      params: { artifactId: "art_0123456789ab" },
+    }),
+  );
+});
+
+it("renders TemplateInstallRequestCard in pending state and collapses resolved states to WorkLogRow", async () => {
+  const answerInstallRequest = vi
+    .fn()
+    .mockResolvedValue(
+      AsyncResult.success({ status: "installed" as const, installedVersion: "2.8.0" }),
+    );
+  const { world } = createTestWorld({ answerInstallRequest });
+
+  const at = DateTime.makeUnsafe("2026-12-26T10:00:00.000Z");
+  const baseItem: TemplateInstallRequestItem = {
+    id: TurnItemId.make("tpl-req-1"),
+    threadId: ThreadId.make("thread-1"),
+    runId: RunId.make("run-1"),
+    nodeId: null,
+    providerThreadId: null,
+    providerTurnId: null,
+    nativeItemRef: null,
+    parentItemId: null,
+    ordinal: 1,
+    status: "waiting",
+    title: null,
+    startedAt: at,
+    completedAt: null,
+    updatedAt: at,
+    type: "template_install_request",
+    entryKey: "podcast-digest@open-artifacts",
+    slug: "podcast-digest",
+    name: "Podcast Digest",
+    version: "2.8.0",
+    base: "docs",
+    repo: "openartifactsai/open-artifacts-templates",
+    hostLabel: "MacBook Pro",
+    reason: "Install this official template to format your podcast transcript.",
+    safetySummary: "Pure template with no scripts or external links.",
+    installStatus: "pending",
+  };
+
+  await using screen = await render(
+    <SpaceTemplatesTestContext value={world}>
+      <TemplateInstallRequestCard environmentId={ENV_MACBOOK} item={baseItem} visibility="local" />
+    </SpaceTemplatesTestContext>,
+  );
+
+  // Pending state matches SecretRequestCard layout: title, safety popover, Install & continue first, Not now second
+  await expect
+    .element(screen.getByText("Install official template · Podcast Digest"))
+    .toBeVisible();
+  const actionButtons = [
+    ...document.querySelectorAll<HTMLButtonElement>(
+      '[data-v2-item-type="template_install_request"] button',
+    ),
+  ].map((btn) => btn.textContent?.trim() ?? "");
+  const installIdx = actionButtons.findIndex((text) => text.includes("Install & continue"));
+  const declineIdx = actionButtons.findIndex((text) => text.includes("Not now"));
+  expect(installIdx).toBeGreaterThanOrEqual(0);
+  expect(declineIdx).toBeGreaterThan(installIdx);
+
+  await screen.getByRole("button", { name: "Install & continue" }).click();
+  expect(answerInstallRequest).toHaveBeenCalledWith({
+    environmentId: ENV_MACBOOK,
+    input: {
+      threadId: baseItem.threadId,
+      turnItemId: baseItem.id,
+      decision: "install",
+    },
+  });
+
+  // Collapsed installed WorkLogRow
+  await screen.rerender(
+    <SpaceTemplatesTestContext value={world}>
+      <TemplateInstallRequestCard
+        environmentId={ENV_MACBOOK}
+        item={{
+          ...baseItem,
+          status: "completed",
+          installStatus: "installed",
+          installedVersion: "2.8.0",
+        }}
+        visibility="local"
+      />
+    </SpaceTemplatesTestContext>,
+  );
+  await expect
+    .element(
+      screen.getByText(
+        'Install official template "Podcast Digest" · Installed v2.8.0 on MacBook Pro',
+      ),
+    )
+    .toBeVisible();
+  expect(document.querySelector('button[type="button"]')).toBeNull();
+
+  // Collapsed declined WorkLogRow
+  await screen.rerender(
+    <SpaceTemplatesTestContext value={world}>
+      <TemplateInstallRequestCard
+        environmentId={ENV_MACBOOK}
+        item={{
+          ...baseItem,
+          status: "completed",
+          installStatus: "declined",
+        }}
+        visibility="local"
+      />
+    </SpaceTemplatesTestContext>,
+  );
+  await expect
+    .element(screen.getByText('Install official template "Podcast Digest" · Declined'))
+    .toBeVisible();
+});
+
+it("exposes installed templates in SpaceCreateMenu without triggering marketplace fetches and opens F2-D dialog", async () => {
+  await page.viewport(1440, 900);
+  const fetchCatalog = vi.fn();
+  const { world } = createTestWorld({
+    environments: [
+      {
+        environmentId: ENV_MACBOOK,
+        label: "MacBook Pro",
+        machineKind: "laptop",
+        writable: true,
+        connected: true,
+      },
+    ],
+    installedByEnvironmentId: new Map([[ENV_MACBOOK, [PODCAST_INSTALLED]]]),
+    fetchCatalog,
+  });
+
+  await using screen = await render(
+    <SpaceTemplatesTestContext value={world}>
+      <ToastProvider>
+        <SpaceCreateMenu projectKey="all" onCreated={vi.fn()} />
+      </ToastProvider>
+    </SpaceTemplatesTestContext>,
+  );
+
+  await screen.getByRole("button", { name: "New" }).click();
+  await expect.element(page.getByText("Installed templates")).toBeVisible();
+  await expect
+    .element(page.getByRole("menuitem", { name: "Podcast Digest & Transcript" }))
+    .toBeVisible();
+  await expect
+    .element(page.getByRole("menuitem", { name: "Browse official templates…" }))
+    .toBeVisible();
+  // Zero marketplace network fetch commands triggered by opening SpaceCreateMenu
+  expect(fetchCatalog).not.toHaveBeenCalled();
+
+  await page.getByRole("menuitem", { name: "Podcast Digest & Transcript" }).click();
+  await expect
+    .element(page.getByRole("dialog", { name: "Podcast Digest & Transcript" }))
+    .toBeVisible();
+  await expect.element(page.getByRole("button", { name: "Next: Review" })).toBeVisible();
+});
