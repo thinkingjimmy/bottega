@@ -9,7 +9,11 @@ import {
   type GitManagerServiceError,
   type GitRunStackedActionInput,
 } from "@t3tools/contracts/git";
-import { resolveAutoFeatureBranchName, sanitizeFeatureBranchName } from "@t3tools/shared/git";
+import {
+  resolveAutoFeatureBranchName,
+  sanitizeBranchFragment,
+  sanitizeFeatureBranchName,
+} from "@t3tools/shared/git";
 import * as Effect from "effect/Effect";
 import type { GitStatusDetails, GitVcsDriver } from "../vcs/GitVcsDriver.ts";
 
@@ -82,7 +86,8 @@ export const createFeatureBranch = Effect.fn("GitManager.createFeatureBranch")(f
 
   // Stable, unique default without a text generation call.
   const preferredBranch = suggestion
-    ? (suggestion.branch ?? sanitizeFeatureBranchName(suggestion.subject))
+    ? (suggestion.branch ??
+      sanitizeFeatureBranchName(sanitizeBranchFragment(suggestion.subject).replaceAll("/", "-")))
     : `review-${startPoint?.slice(0, 8)}`;
   const existingBranchNames = yield* gitCore.listLocalBranchNames(cwd);
   const resolvedBranch = resolveAutoFeatureBranchName(
