@@ -254,6 +254,7 @@ const make = Effect.gen(function* () {
     const verifiedBase = preview.base;
     const verifiedSha256 = preview.sha256;
     const hostLabel = yield* resolveHostLabel();
+    const afterSequence = yield* eventSink.latestSequence().pipe(Effect.orElseSucceed(() => 0));
 
     // Recheck active run, root node, and current permissions immediately before deciding
     // between automatic installation and a pending approval card so no async work stands in between.
@@ -358,8 +359,6 @@ const make = Effect.gen(function* () {
         }),
       ),
     );
-
-    const afterSequence = yield* eventSink.latestSequence().pipe(Effect.orElseSucceed(() => 0));
 
     const resolution = yield* Effect.acquireUseRelease(
       dispatchCard("pending"),

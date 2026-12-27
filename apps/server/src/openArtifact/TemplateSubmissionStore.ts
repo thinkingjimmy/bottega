@@ -604,8 +604,11 @@ export const makeTemplateSubmissionStore = Effect.fn("TemplateSubmissionStore.ma
     }
 
     // Perform at most one authoritative persisted-artifact lookup per status/recovery check,
-    // after reading run state so artifacts written right before run completion are never missed.
-    if (options?.checkPersistedArtifact !== false) {
+    // and ALWAYS before returning a terminal negative result (even on a fast-finishing fresh submit).
+    const shouldCheckPersistedArtifact =
+      options?.checkPersistedArtifact !== false ||
+      (matchedRun !== undefined && ThreadManagement.isTerminalRunStatus(matchedRun.status));
+    if (shouldCheckPersistedArtifact) {
       currentRecord = yield* recoverPersistedArtifact(currentRecord);
       if (currentRecord.artifactId !== null) {
         return {

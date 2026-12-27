@@ -158,8 +158,11 @@ export function TemplateUseDialog({
   const translate = useMessages();
   const locale = useLocale();
   const navigate = useNavigate();
-  const { byEnvironmentId: installedByEnv, pending: installedPending } =
-    useInstalledTemplatesByEnvironment();
+  const {
+    byEnvironmentId: installedByEnv,
+    loadedEnvironmentIds,
+    pending: installedPending,
+  } = useInstalledTemplatesByEnvironment();
 
   const [selectedDestinationKey, setSelectedDestinationKey] = useState<string>(() =>
     initialProjectId ? destinationKey(initialEnvironmentId, initialProjectId) : "",
@@ -250,7 +253,7 @@ export function TemplateUseDialog({
     readonly filesSignature: string;
   } | null>(null);
   const [rejectedDigests, setRejectedDigests] = useState<ReadonlySet<string>>(() => new Set());
-  const [reconnectAttempt, setReconnectAttempt] = useState(0);
+  const [reconnectSchedule, setReconnectSchedule] = useState({ attempt: 0, tick: 0 });
   const mountedRef = useRef(true);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tracks mounted lifetime so delayed async RPC responses after unmount are discarded
   useEffect(() => {
@@ -260,8 +263,8 @@ export function TemplateUseDialog({
     };
   }, []);
   const abortUploadRef = useRef<AbortController | null>(null);
-  const inFlightPollRef = useRef(false);
-  const pendingRecheckRef = useRef(false);
+  const inFlightPollSubmissionIdRef = useRef<string | null>(null);
+  const pendingRecheckSubmissionIdRef = useRef<string | null>(null);
   const trackedSubmissionIdRef = useRef<string | null>(null);
   const lastCheckedChangeEventIdRef = useRef<string | null>(latestChangeEventId);
   const prevProgressConnectedRef = useRef<boolean>(activeProgressConnected);
@@ -327,13 +330,19 @@ export function TemplateUseDialog({
   );
 
   // Live installed template on the currently selected target computer (strictly local, no marketplace cache).
-  const targetHostInstalledList = installedByEnv.get(targetEnvironmentId);
+  const targetHostInstalledAuthoritative = loadedEnvironmentIds.has(targetEnvironmentId);
+  const targetHostInstalledList = targetHostInstalledAuthoritative
+    ? installedByEnv.get(targetEnvironmentId)
+    : undefined;
   const liveTargetTemplate =
     targetHostInstalledList?.find(
       (item) => item.id === activeTemplate.id || item.uid === activeTemplate.uid,
     ) ?? null;
   const targetTemplateKnownMissing =
-    !installedPending && targetHostInstalledList !== undefined && liveTargetTemplate === null;
+    !installedPending &&
+    targetHostInstalledAuthoritative &&
+    targetHostInstalledList !== undefined &&
+    liveTargetTemplate === null;
 
   const displayText = resolveTemplateDisplayText(activeTemplate, locale);
   const { primaryFields, optionFields } = partitionTemplateInputs(activeTemplate.inputs);
@@ -412,12 +421,12 @@ export function TemplateUseDialog({
       ) {
         return Promise.resolve();
       }
-      if (inFlightPollRef.current) {
-        pendingRecheckRef.current = true;
+      if (inFlightPollSubmissionIdRef.current === submissionId) {
+        pendingRecheckSubmissionIdRef.current = submissionId;
         return Promise.resolve();
       }
       const runPoll = (source: "signal" | "reconnect" | "backoff" | "manual"): Promise<void> => {
-        inFlightPollRef.current = true;
+        inFlightPollSubmissionIdRef.current = submissionId;
         return submissionEnv
           .getSubmissionStatus({
             environmentId,
@@ -429,13 +438,13 @@ export function TemplateUseDialog({
             }
             if (status.phase === "artifact_created") {
               activeSubmissionRef.current = null;
-              setReconnectAttempt(0);
+              setReconnectSchedule({ attempt: 0, tick: 0 });
               navigateToArtifactOrThread(environmentId, status.threadId, status.artifactId);
               return;
             }
             if (status.phase === "ended_without_artifact") {
               activeSubmissionRef.current = null;
-              setReconnectAttempt(0);
+              setReconnectSchedule({ attempt: 0, tick: 0 });
               setRecovery({
                 kind: "ended_without_artifact",
                 environmentId,
@@ -445,7 +454,7 @@ export function TemplateUseDialog({
               return;
             }
             if (status.phase === "launching" || status.phase === "message_accepted") {
-              setReconnectAttempt(0);
+              setReconnectSchedule({ attempt: 0, tick: 0 });
               setRecovery({
                 kind: "in_progress",
                 phase: status.phase,
@@ -458,9 +467,12 @@ export function TemplateUseDialog({
             }
             // `not_found` is only meaningful on the original host; allow safe retry with same submissionId.
             if (source === "backoff") {
-              setReconnectAttempt((attempt) => attempt + 1);
+              setReconnectSchedule((cur) => ({ attempt: cur.attempt + 1, tick: cur.tick + 1 }));
             } else if (source === "reconnect") {
-              setReconnectAttempt(1);
+              setReconnectSchedule((cur) => ({ attempt: 1, tick: cur.tick + 1 }));
+            } else {
+              // Signal/manual poll settled while still reconnecting: re-arm backoff timer without burning an attempt.
+              setReconnectSchedule((cur) => ({ attempt: cur.attempt, tick: cur.tick + 1 }));
             }
             setRecovery({
               kind: "in_progress",
@@ -477,9 +489,11 @@ export function TemplateUseDialog({
             }
             const parsed = extractTemplateError(cause);
             if (source === "backoff") {
-              setReconnectAttempt((attempt) => attempt + 1);
+              setReconnectSchedule((cur) => ({ attempt: cur.attempt + 1, tick: cur.tick + 1 }));
             } else if (source === "reconnect") {
-              setReconnectAttempt(1);
+              setReconnectSchedule((cur) => ({ attempt: 1, tick: cur.tick + 1 }));
+            } else {
+              setReconnectSchedule((cur) => ({ attempt: cur.attempt, tick: cur.tick + 1 }));
             }
             setRecovery((prev) =>
               prev.kind === "in_progress" &&
@@ -496,9 +510,11 @@ export function TemplateUseDialog({
             );
           })
           .finally(() => {
-            inFlightPollRef.current = false;
-            if (pendingRecheckRef.current) {
-              pendingRecheckRef.current = false;
+            if (inFlightPollSubmissionIdRef.current === submissionId) {
+              inFlightPollSubmissionIdRef.current = null;
+            }
+            if (pendingRecheckSubmissionIdRef.current === submissionId) {
+              pendingRecheckSubmissionIdRef.current = null;
               if (isBoundSubmissionActive(environmentId, submissionId)) {
                 void runPoll("signal");
               }
@@ -510,7 +526,7 @@ export function TemplateUseDialog({
   );
 
   function handleCheckStatusClick(environmentId: EnvironmentId, submissionId: string) {
-    setReconnectAttempt(0);
+    setReconnectSchedule((cur) => ({ attempt: 0, tick: cur.tick + 1 }));
     setCheckingStatus(true);
     void pollSubmissionStatus(environmentId, submissionId, "manual").finally(() => {
       if (mountedRef.current) {
@@ -524,12 +540,12 @@ export function TemplateUseDialog({
   const inProgressPhase = recovery.kind === "in_progress" ? recovery.phase : null;
 
   // Re-check submission status strictly on new library change events, reconnect transitions,
-  // or bounded backoff retries while reconnecting (serialized with queued follow-up on missed events).
+  // or bounded backoff retries while reconnecting (serialized per submission with queued follow-up on missed events).
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reconciles in-flight template submission upon reconnect or new OpenArtifact library broadcast
   useEffect(() => {
     if (!inProgressEnvId || !inProgressSubmissionId) {
       trackedSubmissionIdRef.current = null;
-      pendingRecheckRef.current = false;
+      pendingRecheckSubmissionIdRef.current = null;
       prevProgressConnectedRef.current = activeProgressConnected;
       lastCheckedChangeEventIdRef.current = latestChangeEventId;
       return;
@@ -561,8 +577,12 @@ export function TemplateUseDialog({
       }
     }
 
-    if (inProgressPhase === "reconnecting" && reconnectAttempt < RECONNECT_BACKOFF_MS.length) {
-      const delayMs = RECONNECT_BACKOFF_MS[reconnectAttempt] ?? 6_000;
+    if (
+      inProgressPhase === "reconnecting" &&
+      reconnectSchedule.tick >= 0 &&
+      reconnectSchedule.attempt < RECONNECT_BACKOFF_MS.length
+    ) {
+      const delayMs = RECONNECT_BACKOFF_MS[reconnectSchedule.attempt] ?? 6_000;
       const timer = setTimeout(() => {
         void pollSubmissionStatus(inProgressEnvId, inProgressSubmissionId, "backoff");
       }, delayMs);
@@ -574,15 +594,17 @@ export function TemplateUseDialog({
     inProgressPhase,
     inProgressSubmissionId,
     latestChangeEventId,
-    reconnectAttempt,
+    reconnectSchedule.attempt,
+    reconnectSchedule.tick,
   ]);
 
   const awaitingDigestRefresh = recovery.kind === "digest_changed" && recovery.awaitingRefresh;
 
-  // Complete digest recovery strictly after a fresh InstalledTemplateRecord snapshot arrives
-  // (supporting upgrades, second upgrades, rollbacks, and concurrent uninstalls without getting stuck).
+  // Complete digest recovery strictly after an authoritative fresh InstalledTemplateRecord snapshot arrives
+  // (ignoring pending/failed fallback arrays so stale or empty fallback values never report false `not_installed`).
   const digestRefreshSnapshotArrived =
     awaitingDigestRefresh &&
+    targetHostInstalledAuthoritative &&
     targetHostInstalledList !== undefined &&
     (targetHostInstalledList !== recovery.staleListRef ||
       (liveTargetTemplate !== null &&
@@ -631,8 +653,9 @@ export function TemplateUseDialog({
     abortUploadRef.current = null;
     setSelectedDestinationKey(nextKey);
     activeSubmissionRef.current = null;
-    pendingRecheckRef.current = false;
-    setReconnectAttempt(0);
+    inFlightPollSubmissionIdRef.current = null;
+    pendingRecheckSubmissionIdRef.current = null;
+    setReconnectSchedule({ attempt: 0, tick: 0 });
     setInlineError(null);
     // Preserve all in-memory form inputs and local files; require fresh review before sending elsewhere.
     setRecovery({ kind: "idle" });
@@ -708,8 +731,8 @@ export function TemplateUseDialog({
     payload: OpenArtifactTemplateSubmitInput,
     templateForSubmit: InstalledTemplateRecord,
   ) {
-    setReconnectAttempt(0);
-    pendingRecheckRef.current = false;
+    setReconnectSchedule({ attempt: 0, tick: 0 });
+    pendingRecheckSubmissionIdRef.current = null;
     setRecovery({
       kind: "in_progress",
       phase: "launching",
@@ -822,7 +845,7 @@ export function TemplateUseDialog({
         return;
       }
       // Transient transport/reconnect drop after dispatch: recover with the same submissionId.
-      setReconnectAttempt(0);
+      setReconnectSchedule({ attempt: 0, tick: 0 });
       setRecovery({
         kind: "in_progress",
         phase: "reconnecting",
