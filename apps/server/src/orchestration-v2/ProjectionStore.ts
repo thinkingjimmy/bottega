@@ -8,7 +8,7 @@
 import type { ProjectThreadAwarenessV2Input } from "@t3tools/shared/agentAwareness";
 import {
   type PlanId,
-  type GuestShareId,
+  GuestShareId,
   type ProviderThreadId,
   type ProviderTurnId,
   type RunAttemptId,
@@ -23,7 +23,7 @@ import {
   NodeId,
   ProjectId,
 } from "@t3tools/contracts/baseSchemas";
-import { pendingGuestMessageCount } from "@t3tools/contracts/guestShare";
+import { type GuestShareListResult, pendingGuestMessageCount } from "@t3tools/contracts/guestShare";
 // bottega: Atomically invalidate registered action cards when a thread is deleted or a run rolls back.
 import {
   invalidateBottegaActionsForRunWrite,
@@ -1094,6 +1094,11 @@ export interface ProjectionStoreV2Shape {
   readonly findGuestShareThreadId: (
     shareId: GuestShareId,
   ) => Effect.Effect<ThreadId | null, ProjectionStoreV2Error>;
+  /** Threads whose guest link has not expired, newest link first. */
+  readonly listGuestShares: () => Effect.Effect<
+    GuestShareListResult["shares"],
+    ProjectionStoreV2Error
+  >;
   readonly getThread: (
     threadId: ThreadId,
   ) => Effect.Effect<OrchestrationV2AppThread, ProjectionStoreV2Error>;
@@ -15276,6 +15281,33 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
       return rows[0] === undefined ? null : ThreadId.make(rows[0].thread_id);
     }, Effect.mapError(shellSnapshotReadError));
 
+    const listGuestShares = Effect.fn("ProjectionStore.listGuestShares")(function* () {
+      // Both sides come from DateTime.formatIso, so the strings order like the times.
+      const now = DateTime.formatIso(yield* DateTime.now);
+      const rows = yield* sql<{
+        readonly thread_id: string;
+        readonly share_id: string;
+        readonly title: string;
+        readonly guest_name: string | null;
+      }>`
+        SELECT thread_id, title,
+          json_extract(payload_json, '$.guestShare.id') AS share_id,
+          json_extract(payload_json, '$.guestShare.guestName') AS guest_name
+        FROM orchestration_v2_projection_threads
+          INDEXED BY orchestration_v2_projection_threads_guest_share_idx
+        WHERE CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.guestShare.id') END IS NOT NULL
+          AND json_extract(payload_json, '$.guestShare.expiresAt') > ${now}
+          AND deleted_at IS NULL
+        ORDER BY json_extract(payload_json, '$.guestShare.expiresAt') DESC
+      `;
+      return rows.map((row) => ({
+        threadId: ThreadId.make(row.thread_id),
+        shareId: GuestShareId.make(row.share_id),
+        title: row.title,
+        guestName: row.guest_name,
+      }));
+    }, Effect.mapError(shellSnapshotReadError));
+
     const listOlderSettledThreads: ProjectionStoreV2Shape["listOlderSettledThreads"] = Effect.fn(
       "ProjectionStore.listOlderSettledThreads",
     )(function* ({ before, projectIds, limit }) {
@@ -15435,6 +15467,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
       getThreadShell: readOnReader(getThreadShell),
       hasProviderThread: readOnReader(hasProviderThread),
       findGuestShareThreadId: readOnReader(findGuestShareThreadId),
+      listGuestShares: readOnReader(listGuestShares),
       getThread: readOnReader(getThread),
       findThread: readOnReader(findThread),
       getSettlementCandidates: readOnReader(getSettlementCandidates),

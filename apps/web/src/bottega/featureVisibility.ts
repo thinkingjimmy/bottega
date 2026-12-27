@@ -29,6 +29,7 @@ const SETTINGS_ITEMS: Readonly<Record<string, string>> = {
   "access-controlled-computers": "environments-page",
   "guest-links": "guest-links",
   "guest-sharing": "guest-links",
+  "shared-threads": "guest-links",
   "worktree-fast-checkout": "worktrees",
   "tailscale-https": "tailscale",
   "terminal-close-confirmation": "terminal",
