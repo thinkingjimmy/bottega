@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Uses the locale, optional current path, navigation and download copy, feature links, repository URL, and shared icons.
- * [OUTPUT]: Exports SiteHeaderFeature and the shared SiteHeader with illustrated links to feature pages, a comparison link, and compact navigation.
+ * [INPUT]: Uses the locale, optional current path, navigation and download copy, feature links, repository URL, shared icons, and SiteHeaderShell.
+ * [OUTPUT]: Exports SiteHeaderFeature and the shared SiteHeader with illustrated links to feature pages, a comparison link, and morphing sticky navigation.
  * [POS]: Persistent navigation at the top of every website page, including utility routes that omit the download action.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -12,6 +12,7 @@ import { AgentFan, CompareMarks, ModelPicker, RemoteDevices } from "./features/m
 import { Disclosure } from "./disclosure";
 import { DownloadButton } from "./download";
 import { BottegaWordmark, D, Glyph, Stroke } from "./icons";
+import { SiteHeaderShell } from "./site-header-shell";
 import type { SiteCatalog } from "@/lib/i18n";
 import { localizedPath, type Locale } from "@/lib/i18n/locale";
 import { REPO } from "@/lib/release";
@@ -55,7 +56,7 @@ export function SiteHeader({
   const isBlogSection = Boolean(currentPath?.startsWith("/blog/") && currentPath !== "/blog/");
 
   return (
-    <header className="site-header">
+    <SiteHeaderShell>
       <Link className="site-header-brand" href={localizedPath(locale, "/")} aria-label="Bottega">
         <BottegaWordmark decorative />
       </Link>
@@ -145,6 +146,6 @@ export function SiteHeader({
         </a>
         {catalog.download ? <DownloadButton copy={catalog.download} variant="nav" /> : null}
       </div>
-    </header>
+    </SiteHeaderShell>
   );
 }

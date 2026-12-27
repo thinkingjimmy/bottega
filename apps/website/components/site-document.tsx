@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Uses theme/platform pre-paint scripts, optional Google Tag scripts, the local Caveat asset, and one locale.
- * [OUTPUT]: Exports SiteDocument, the shared HTML root for English, prefixed locale, and tracker-free auth route trees
- * [POS]: Multi-root-layout document boundary that guarantees a build-time-correct html lang, owns the one webfont, and scopes website analytics
+ * [INPUT]: Uses theme/platform pre-paint scripts, optional Google Tag scripts, local Caveat/Allo/Geist webfonts, and one locale.
+ * [OUTPUT]: Exports SiteDocument, the shared HTML root for English, prefixed locale, and tracker-free auth route trees.
+ * [POS]: Multi-root-layout document boundary that guarantees a build-time-correct html lang, preloads display/UI fonts, and scopes website analytics.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -36,6 +36,20 @@ export function SiteDocument({
       suppressHydrationWarning
     >
       <head>
+        <link
+          rel="preload"
+          href="/fonts/allo-friendly-1.1.0.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="preload"
+          href="/fonts/geist-sans-1.9.2.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT + PLATFORM_BOOT }} />
         {analytics ? (
           <>

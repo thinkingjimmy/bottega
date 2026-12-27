@@ -249,8 +249,13 @@ export const en = {
   home: {
     hero: {
       title: ["You don’t need to code", "to build great products."],
+      codeWord: "code",
+      line2Split: ["to build", "great products."],
       description:
         "Use the AI Agents you already subscribe to. You focus on real screens and experience; AI writes the code.",
+      designDetailsCta: "Explore Design Details",
+      codeWidgetLabel: "Toggle code editor card between syntax tags and terminal output",
+      duoWidgetLabel: "Switch preview between All-in-one desktop and Anywhere mobile",
       phoneTime: "9:36",
       chatChip: "Anywhere",
       artifactChip: "All-in-one",

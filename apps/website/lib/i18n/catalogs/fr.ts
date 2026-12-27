@@ -252,8 +252,13 @@ export const fr = {
   home: {
     hero: {
       title: ["Pas besoin de coder", "pour créer d’excellents produits."],
+      codeWord: "coder",
+      line2Split: ["pour créer", "d’excellents produits."],
       description:
         "Utilisez les Agents IA auxquels vous êtes déjà abonné. Concentrez-vous sur les vrais écrans et l’expérience ; l’IA écrit le code.",
+      designDetailsCta: "Explorer les détails",
+      codeWidgetLabel: "Basculer la carte de code entre syntaxe et terminal",
+      duoWidgetLabel: "Basculer l’aperçu entre Tout-en-un et Partout",
       phoneTime: "9:36",
       chatChip: "Partout",
       artifactChip: "Tout-en-un",

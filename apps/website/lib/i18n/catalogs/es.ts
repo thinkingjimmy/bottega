@@ -252,8 +252,13 @@ export const es = {
   home: {
     hero: {
       title: ["No necesitas saber programar", "para crear grandes productos."],
+      codeWord: "programar",
+      line2Split: ["para crear", "grandes productos."],
       description:
         "Usa los Agentes de IA a los que ya estás suscrito. Tú te enfocas en las pantallas reales y la experiencia; la IA escribe el código.",
+      designDetailsCta: "Explorar detalles",
+      codeWidgetLabel: "Cambiar la tarjeta de código entre sintaxis y terminal",
+      duoWidgetLabel: "Cambiar la vista previa entre Todo en uno y En cualquier lugar",
       phoneTime: "9:36",
       chatChip: "En cualquier lugar",
       artifactChip: "Todo en uno",

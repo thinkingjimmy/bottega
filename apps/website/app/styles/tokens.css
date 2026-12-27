@@ -1,13 +1,37 @@
 /**
- * [INPUT]: Has no dependencies; every color, font, and geometry value is self-contained
- * [OUTPUT]: Provides shared colors, hero backdrop and veil, type stacks, page and figure geometry, and the reset.
- * [POS]: Foundation of the stylesheet cascade; every later stylesheet consumes these tokens
+ * [INPUT]: Has no dependencies; references local SIL OFL font files in /fonts/ and self-contained theme values.
+ * [OUTPUT]: Provides Atelier Tactile Light/Dark color, surface, tactile keycap, typography, elevation, and geometry tokens plus base resets.
+ * [POS]: Foundation of the stylesheet cascade; every later stylesheet consumes these tokens.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 /* ============================================================
- * 0 · reset
+ * 0 · fonts & reset
  * ============================================================ */
+@font-face {
+  font-family: "Allo";
+  src: url("/fonts/allo-friendly-1.1.0.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/geist-sans-1.9.2.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/jetbrains-mono-2.304.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+
 *,
 *::before,
 *::after {
@@ -42,65 +66,95 @@ p {
 }
 
 /* ============================================================
- * 1 · token
+ * 1 · Atelier Tactile tokens
  *
- * 一套中性阶，两个地界：
- *   --ground/--ink/--line…  是「网站」的纸——取值逐项来自产品
- *                           packages/ui/src/styles/globals.css 的 shadcn
- *                           中性阶（oklch → hex：1 0 0 → #FFFFFF，0.985 →
- *                           #FAFAFA，0.97 → #F5F5F5，0.922 → #E5E5E5，
- *                           0.556 → #737373，0.205 → #171717，0.145 → #0A0A0A）；
- *   --app-*                 是「产品窗口」的中性色系，同一阶、同一组值。
- * 页面压在 --secondary 那一档（#F5F5F5）上，卡片与产品窗口是 --background
- * （#FFFFFF）：产品里侧栏与主区就是这样一深一浅地挨着，网站照搬这一层关系，
- * 于是一扇白色产品窗落在页面上时是同一种材质，而不是压在一张米黄纸上。
- * 线是 10% 的墨：白底上恰好等于产品的 --border #E5E5E5，页面上深一档。
- * 唯一的彩色是 app 图标上那颗橙点（amber-700）：只给故事编号，别处不用。
+ * Open gallery paper (#ffffff light / #18181b dark) paired with
+ * subtle architectural drafting surfaces, tactile keycap elevation,
+ * interactive Atelier Cobalt accents, and luminous cool-slate
+ * window shadows so embedded product chrome floats without heavy borders.
  * ============================================================ */
 :root,
 [data-theme="light"] {
   color-scheme: light;
 
-  --ground: #f5f5f5;
-  --ground-2: #ebebeb;
-  --surface: #ffffff;
+  --ground: #ffffff;
+  --ground-2: #f1f2f4;
+  --surface: #f7f7f6;
   --surface-2: #ffffff;
   --card: #ffffff;
 
-  --ink: #0a0a0a;
-  --ink-2: #525252;
-  --ink-3: #737373;
+  --surface-glass: rgba(255, 255, 255, 0.82);
+  --surface-keycap: #f1f2f4;
+  --sky-wash: #f3f7fc;
+  --sky-mist: #e7f0fa;
+  --drafting-dot: rgba(22, 22, 24, 0.14);
 
-  --line: rgba(10, 10, 10, 0.1);
-  --line-2: rgba(10, 10, 10, 0.18);
+  --ink: #161618;
+  --ink-2: #525258;
+  --ink-3: #64646c;
 
-  /* 语义色只剩两族：emerald 是产品「Ready」与终端提示符那一档，
-     amber 是图标橙点的文字档——都不是装饰色。 */
+  --line: rgba(22, 22, 24, 0.09);
+  --line-2: rgba(22, 22, 24, 0.16);
+
+  --action-primary: #18181b;
+  --on-action-primary: #fafafa;
+
+  --cobalt: #2563dc;
+  --cobalt-ink: #1f57c7;
+  --cobalt-soft: rgba(37, 99, 220, 0.1);
+
   --green: #047857;
   --green-lit: #10b981;
-  --amber: #b45309;
+  --amber: #b54c12;
   --amber-lit: #d97706;
   --accent: var(--amber);
 
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 18px 44px -18px rgba(0, 0, 0, 0.16);
+  --keycap-dark-face: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.05) 48%,
+    rgba(0, 0, 0, 0) 70%,
+    rgba(0, 0, 0, 0.16) 100%
+  );
+  --keycap-light-face: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(255, 255, 255, 0.48) 46%,
+    rgba(255, 255, 255, 0.08) 72%,
+    rgba(0, 0, 0, 0.04) 100%
+  );
+
+  --shadow-keycap-dark:
+    inset 0 1.25px 0 rgba(255, 255, 255, 0.34), inset 0 -1.5px 0 rgba(0, 0, 0, 0.42),
+    0 0 0 1px rgba(10, 10, 12, 0.72), 0 2px 4px rgba(10, 10, 14, 0.18),
+    0 10px 22px -10px rgba(10, 10, 14, 0.36);
+  --shadow-keycap-light:
+    inset 0 1.25px 0 rgba(255, 255, 255, 0.96), inset 0 -1.25px 0 rgba(16, 20, 28, 0.08),
+    0 0 0 1px rgba(20, 22, 28, 0.14), 0 2px 4px rgba(16, 20, 28, 0.06),
+    0 8px 18px -8px rgba(16, 20, 28, 0.14);
+  --shadow-capsule:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(22, 22, 24, 0.1),
+    0 2px 5px rgba(16, 20, 28, 0.05), 0 14px 32px -12px rgba(16, 20, 28, 0.16);
+  --shadow-plate:
+    0 0 0 1px rgba(16, 18, 22, 0.08), 0 4px 12px -2px rgba(0, 0, 0, 0.08),
+    0 18px 36px -14px rgba(0, 0, 0, 0.18);
+  --shadow-window:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 0 0 1px rgba(20, 24, 34, 0.09),
+    0 4px 10px rgba(16, 24, 40, 0.06), 0 18px 40px -14px rgba(16, 24, 40, 0.15),
+    0 44px 92px -28px rgba(16, 24, 40, 0.24);
+
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 18px 44px -18px rgba(16, 24, 40, 0.18);
 
   --app-bg: #ffffff;
   --app-sidebar: #fafafa;
   --app-sidebar-selected: #efefef;
   --app-border: #e5e5e5;
-  --app-fg: #0a0a0a;
-  --app-muted-fg: #737373;
-  --app-accent: #f5f5f5;
-  --app-primary: #171717;
+  --app-fg: #161618;
+  --app-muted-fg: #64646c;
+  --app-accent: #f4f4f6;
+  --app-primary: #18181b;
   --app-primary-fg: #fafafa;
-  /* 浮在壁纸上的产品面板共用这一道影：一圈发丝边把它从照片里切出来，
-     一道散开的环境影说明它是浮着的，不是印上去的。 */
-  --app-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.06),
-    0 44px 90px -30px rgba(0, 0, 0, 0.35);
-  /* Apps 页那枚 ready 徽标唯一的一处彩色，取自产品的
-     `bg-emerald-500/10 text-emerald-700`。它只归 ready 一档：
-     多给一档，颜色就不再是一句话，而是装饰。 */
+  --app-shadow: var(--shadow-window);
   --app-ok-bg: rgba(16, 185, 129, 0.1);
   --app-ok-fg: #047857;
   --app-info-fg: oklch(48.8% 0.243 264.376);
@@ -113,14 +167,9 @@ p {
     color-mix(in srgb, var(--ground) 86%, transparent) 25%,
     transparent 56%
   );
-  --hero-background: var(--hero-veil), var(--ground-2) var(--wall) center / cover no-repeat;
+  --hero-background: var(--ground);
 
-  /* ── 两只带 GUI 的 App 自带的纸面 ──────────────────────────────
-   * Design Canvas 是暖中性的工作台，Fitness Log 是一本训练手册，取值各自
-   * 逐项抄自它们自己的 gui/styles.css。它们不跟产品的中性灰走，也不跟
-   * 营销页的暖纸走——四只 App 长得都不一样，正是这一节唯一的证据，
-   * 把它们的纸统一成一种色，这句话当场作废。
-   * ────────────────────────────────────────────────────── */
+  /* Design Canvas & Fitness Log embedded app paper scales */
   --dc-paper: #e9e8e2;
   --dc-chrome: #f7f6f2;
   --dc-panel: #ffffff;
@@ -145,39 +194,35 @@ p {
   --fl-figure: oklch(95% 0.008 78);
   --fl-figure-line: oklch(70% 0.02 72);
   --fl-zone-line: oklch(62% 0.02 70);
-  /* 热度四档。深浅两档各自单调：浅色档「越练越深」，深色档「越练越亮」——
-     直接把浅色那套搬到深色底上，热度就反着读了。 */
   --h1c: oklch(86% 0.07 35);
   --h2c: oklch(75% 0.12 32);
   --h3c: oklch(65% 0.17 29);
   --h4c: oklch(54% 0.21 26);
 
+  --font-display:
+    "Allo", "Geist", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+    "Hiragino Kaku Gothic ProN", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
   --font-sans:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", "PingFang SC",
-    "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", "PingFang SC",
+    "Hiragino Sans GB", "Hiragino Kaku Gothic ProN", "Microsoft YaHei", "Noto Sans CJK SC",
+    sans-serif;
+  --font-mono:
+    "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   --font-serif:
     ui-serif, "Iowan Old Style", Charter, "Songti SC", "Source Han Serif SC", "Noto Serif SC",
     SimSun, Georgia, serif;
-
-  /* ── 手写：批注用的那一支 ────────────────────────────────────────
-   * 拉丁走本地 Caveat（见 components/site-document.tsx），
-   * 中文没有自托管的手写体——CJK 字重整本下发要几十兆，为一页图上的四句
-   * 批注付这个代价不划算，所以交给本机：翩翩体/手札体/行楷/楷体依次退。
-   * 一台机器上退到楷体仍读得出「这是写上去的」，而不是「排上去的」——
-   * 这是这条 stack 唯一要守住的事。
-   * ────────────────────────────────────────────────────────── */
   --font-hand:
     var(--font-caveat, ui-rounded), "Hanzipen SC", "HanziPen SC", "Hannotate SC", "Xingkai SC",
     STXingkai, "Kaiti SC", KaiTi, STKaiti, cursive;
 
-  --site-header-height: 52px;
-  --site-control-radius: 8px;
-  --site-max: 1280px;
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --site-header-height: 76px;
+  --site-control-radius: 10px;
+  --site-max: 1320px;
   --site-margin: clamp(4px, 1.5%, 16px);
-  --edge: clamp(12px, 2vw, 24px);
+  --edge: clamp(16px, 2.4vw, 32px);
   --home-rail-w: 368px;
-  /* Full product surfaces use the shared inset. Close-up reels set their own framing. */
   --figure-w: 580px;
   --figure-h: 360px;
   --figure-inset-x: 26px;
@@ -187,40 +232,83 @@ p {
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --ground: #0a0a0a;
-  --ground-2: #1f1f1f;
-  --surface: #171717;
-  --surface-2: #171717;
-  --card: #171717;
+  --ground: #18181b;
+  --ground-2: #26262b;
+  --surface: #212125;
+  --surface-2: #26262b;
+  --card: #212125;
 
-  --ink: #fafafa;
-  --ink-2: #a3a3a3;
-  --ink-3: #737373;
+  --surface-glass: rgba(28, 28, 33, 0.84);
+  --surface-keycap: #2c2c32;
+  --sky-wash: #141a24;
+  --sky-mist: #1b2535;
+  --drafting-dot: rgba(244, 244, 246, 0.16);
+
+  --ink: #f4f4f5;
+  --ink-2: #a7a7b0;
+  --ink-3: #92929c;
 
   --line: rgba(255, 255, 255, 0.1);
-  --line-2: rgba(255, 255, 255, 0.2);
+  --line-2: rgba(255, 255, 255, 0.18);
+
+  --action-primary: #f2f2f4;
+  --on-action-primary: #161618;
+
+  --cobalt: #5c95ff;
+  --cobalt-ink: #78aaff;
+  --cobalt-soft: rgba(92, 149, 255, 0.18);
 
   --green: #34d399;
   --green-lit: #34d399;
-  --amber: #fbbf24;
+  --amber: #ee8544;
   --amber-lit: #fbbf24;
 
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 24px 60px -20px rgba(0, 0, 0, 0.7);
+  --keycap-dark-face: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(255, 255, 255, 0.55) 48%,
+    rgba(255, 255, 255, 0.12) 74%,
+    rgba(0, 0, 0, 0.08) 100%
+  );
+  --keycap-light-face: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.04) 48%,
+    rgba(0, 0, 0, 0) 72%,
+    rgba(0, 0, 0, 0.22) 100%
+  );
 
-  --app-bg: #0a0a0a;
-  --app-sidebar: #171717;
-  --app-sidebar-selected: #2e2e2e;
+  --shadow-keycap-dark:
+    inset 0 1.25px 0 rgba(255, 255, 255, 0.9), inset 0 -1.5px 0 rgba(0, 0, 0, 0.22),
+    0 0 0 1px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.45),
+    0 12px 26px -10px rgba(0, 0, 0, 0.72);
+  --shadow-keycap-light:
+    inset 0 1.25px 0 rgba(255, 255, 255, 0.22), inset 0 -1.25px 0 rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.12), 0 2px 6px rgba(0, 0, 0, 0.42),
+    0 10px 22px -8px rgba(0, 0, 0, 0.68);
+  --shadow-capsule:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 4px 10px rgba(0, 0, 0, 0.45), 0 18px 38px -12px rgba(0, 0, 0, 0.78);
+  --shadow-plate:
+    0 0 0 1px rgba(255, 255, 255, 0.12), 0 6px 14px -4px rgba(0, 0, 0, 0.52),
+    0 22px 44px -16px rgba(0, 0, 0, 0.82);
+  --shadow-window:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 6px 14px rgba(0, 0, 0, 0.45), 0 26px 56px -16px rgba(0, 0, 0, 0.74),
+    0 54px 110px -28px rgba(0, 0, 0, 0.88);
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 24px 60px -20px rgba(0, 0, 0, 0.72);
+
+  --app-bg: #141417;
+  --app-sidebar: #1c1c20;
+  --app-sidebar-selected: #292930;
   --app-border: rgba(255, 255, 255, 0.1);
-  --app-fg: #fafafa;
-  --app-muted-fg: #a3a3a3;
-  --app-accent: #262626;
-  --app-primary: #e5e5e5;
-  --app-primary-fg: #171717;
-  --app-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.1), 0 2px 6px rgba(0, 0, 0, 0.4),
-    0 44px 90px -30px rgba(0, 0, 0, 0.8);
-  /* 深色下 emerald-700 落在 #0a0a0a 上读不出来：底色留在同一档，
-     字换成 emerald-400。 */
+  --app-fg: #f4f4f5;
+  --app-muted-fg: #a7a7b0;
+  --app-accent: #26262c;
+  --app-primary: #f2f2f4;
+  --app-primary-fg: #161618;
+  --app-shadow: var(--shadow-window);
   --app-ok-bg: rgba(16, 185, 129, 0.16);
   --app-ok-fg: #34d399;
   --app-info-fg: oklch(70.7% 0.165 254.624);

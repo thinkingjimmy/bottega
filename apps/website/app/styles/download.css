@@ -15,30 +15,41 @@
  * 半径都不同——抽出来的公共类最后仍要被三份覆写改回去，那不叫复用。
  * ────────────────────────────────────────────────────────── */
 .download {
-  --download-face: var(--app-primary);
-  --download-text: var(--app-primary-fg);
+  --download-face: var(--action-primary);
+  --download-text: var(--on-action-primary);
 
   position: relative;
   display: inline-flex;
   flex: none;
   align-items: stretch;
   border-radius: var(--site-control-radius);
-  background: var(--download-face);
+  background-color: var(--download-face);
+  background-image: var(--keycap-dark-face);
   color: var(--download-text);
+  box-shadow: var(--shadow-keycap-dark);
   white-space: nowrap;
+  transition:
+    transform 120ms var(--ease-spring),
+    box-shadow 160ms ease;
+}
+
+.download:has(> .download-action:active) {
+  transform: translateY(1px) scale(0.985);
 }
 
 .download--nav {
-  height: 32px;
+  height: 36px;
   font-size: 14px;
   font-weight: 500;
+  letter-spacing: -0.01em;
 }
 
 .download--hero {
   max-inline-size: 100%;
-  min-block-size: 44px;
+  min-block-size: 48px;
   font-size: 0.9375rem;
-  font-weight: 550;
+  font-weight: 500;
+  letter-spacing: -0.014em;
 }
 
 /* ── 认领本机那一条 ────────────────────────────────────────────
@@ -50,8 +61,8 @@
 .download-action {
   display: none;
   align-items: center;
-  gap: 8px;
-  padding: 0 13px 0 15px;
+  gap: 9px;
+  padding: 0 20px 0 22px;
   border-radius: var(--site-control-radius) 0 0 var(--site-control-radius);
 }
 [data-platform="mac"] .download-action[data-for="mac"],
@@ -61,7 +72,7 @@
 }
 
 .download--nav .download-action {
-  padding-inline: 12px;
+  padding-inline: 15px;
   border-radius: inherit;
 }
 
@@ -94,9 +105,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
+  width: 42px;
   border-radius: 0 var(--site-control-radius) var(--site-control-radius) 0;
-  border-left: 1px solid color-mix(in srgb, var(--download-text) 20%, transparent);
+  border-left: 1px solid color-mix(in srgb, var(--download-text) 18%, transparent);
   cursor: pointer;
   list-style: none;
 }
@@ -197,6 +208,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .download,
   .download-panel,
   .download-action,
   .download-caret,
