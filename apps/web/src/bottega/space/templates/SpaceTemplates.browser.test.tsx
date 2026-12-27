@@ -913,6 +913,117 @@ it("keeps E3 computer tabs visible when switching to a computer with an empty ca
   await expect.element(page.getByText("Podcast Digest")).toBeVisible();
 });
 
+it("retries template icon loading after offline cache misses and transport failures once refreshed or reconnected", async () => {
+  await page.viewport(1440, 900);
+  const iconDataUrl =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=";
+  let online = false;
+  const fetchImage = vi
+    .fn()
+    .mockImplementation(
+      ({
+        input,
+      }: {
+        input: { readonly slug: string; readonly path: string; readonly fetchMode: string };
+      }) => {
+        if (input.fetchMode === "cache_only") {
+          // Simulate offline cache miss (podcast-digest) and transport error (explainer-video).
+          if (input.slug === "explainer-video") {
+            return Promise.reject(new Error("Host offline"));
+          }
+          return Promise.resolve({ dataUrl: null });
+        }
+        if (!online) {
+          return Promise.reject(new Error("Transient transport error"));
+        }
+        return Promise.resolve({ dataUrl: iconDataUrl });
+      },
+    );
+  const explainerWithIcon: MarketplaceTemplateEntry = {
+    ...EXPLAINER_ENTRY,
+    iconPath: "icon.svg",
+  };
+  const fetchCatalog = vi.fn().mockResolvedValue({
+    entries: [PODCAST_ENTRY, explainerWithIcon],
+    cachedAt: "2026-12-26T10:05:00.000Z",
+    fetchError: null,
+    sourceLabel: "github:openartifactsai/open-artifacts-templates",
+    repo: "openartifactsai/open-artifacts-templates",
+  });
+
+  const { world } = createTestWorld({
+    environments: [
+      {
+        environmentId: ENV_MACBOOK,
+        label: "MacBook Pro",
+        machineKind: "laptop",
+        writable: true,
+        connected: true,
+      },
+    ],
+    catalogByEnvironmentId: new Map([
+      [
+        ENV_MACBOOK,
+        {
+          entries: [PODCAST_ENTRY, explainerWithIcon],
+          cachedAt: "2026-12-26T10:00:00.000Z",
+          fetchError: "Offline: could not reach GitHub",
+          sourceLabel: "github:openartifactsai/open-artifacts-templates",
+          repo: "openartifactsai/open-artifacts-templates",
+        },
+      ],
+    ]),
+    fetchImage,
+    fetchCatalog,
+  });
+
+  await using _screen = await render(
+    <SpaceTemplatesTestContext value={world}>
+      <SidebarProvider>
+        <ToastProvider>
+          <SpaceTemplatesPage />
+        </ToastProvider>
+      </SidebarProvider>
+    </SpaceTemplatesTestContext>,
+  );
+
+  // Offline cached view requests cache_only icons and gets miss/failure without poisoning future retries.
+  await vi.waitFor(() => {
+    expect(fetchImage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        environmentId: ENV_MACBOOK,
+        input: expect.objectContaining({ slug: "podcast-digest", fetchMode: "cache_only" }),
+      }),
+    );
+    expect(fetchImage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        environmentId: ENV_MACBOOK,
+        input: expect.objectContaining({ slug: "explainer-video", fetchMode: "cache_only" }),
+      }),
+    );
+  });
+  expect(document.querySelector(`img[src="${iconDataUrl}"]`)).toBeNull();
+
+  // Refresh catalog once back online -> both icons retry with initial_if_empty and render.
+  online = true;
+  await page.getByRole("button", { name: "Refresh" }).click();
+  await vi.waitFor(() => {
+    expect(document.querySelectorAll(`img[src="${iconDataUrl}"]`).length).toBeGreaterThanOrEqual(2);
+  });
+  expect(fetchImage).toHaveBeenCalledWith(
+    expect.objectContaining({
+      environmentId: ENV_MACBOOK,
+      input: expect.objectContaining({ slug: "podcast-digest", fetchMode: "initial_if_empty" }),
+    }),
+  );
+  expect(fetchImage).toHaveBeenCalledWith(
+    expect.objectContaining({
+      environmentId: ENV_MACBOOK,
+      input: expect.objectContaining({ slug: "explainer-video", fetchMode: "initial_if_empty" }),
+    }),
+  );
+});
+
 it("renders TemplateInstallRequestCard in pending state and collapses resolved states to WorkLogRow", async () => {
   const answerInstallRequest = vi
     .fn()

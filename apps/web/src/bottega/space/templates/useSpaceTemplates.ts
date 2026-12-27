@@ -37,7 +37,14 @@ import type { ServerProvider } from "@t3tools/contracts/server";
 import type { UnifiedSettings } from "@t3tools/contracts/settings";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { create } from "zustand";
 import {
   answerOpenArtifactTemplateInstallRequest,
@@ -208,7 +215,8 @@ function resolveEffectiveCatalog(
 
 interface TemplateCatalogOverlayState {
   readonly byEnvironmentId: Readonly<Record<string, TemplateCatalogOverlayEntry>>;
-  readonly iconDataUrlByKey: Readonly<Record<string, string | null>>;
+  readonly iconDataUrlByKey: Readonly<Record<string, string>>;
+  readonly iconRetryGenerationByEnv: Readonly<Record<string, number>>;
   readonly setRefreshing: (environmentId: EnvironmentId, refreshing: boolean) => void;
   readonly setCatalogResult: (
     environmentId: EnvironmentId,
@@ -224,13 +232,14 @@ interface TemplateCatalogOverlayState {
   readonly retireSupersededOverlays: (
     entries: ReadonlyArray<readonly [EnvironmentId, OpenArtifactTemplatesCatalogResult | null]>,
   ) => void;
-  readonly setIconDataUrl: (key: string, dataUrl: string | null) => void;
+  readonly setIconDataUrl: (key: string, dataUrl: string) => void;
   readonly resetForTests: () => void;
 }
 
 export const useTemplateCatalogOverlayStore = create<TemplateCatalogOverlayState>((set) => ({
   byEnvironmentId: {},
   iconDataUrlByKey: {},
+  iconRetryGenerationByEnv: {},
   setRefreshing: (environmentId, refreshing) =>
     set((state) => ({
       byEnvironmentId: {
@@ -251,6 +260,10 @@ export const useTemplateCatalogOverlayStore = create<TemplateCatalogOverlayState
           baseQueryCatalog,
           refreshing: false,
         },
+      },
+      iconRetryGenerationByEnv: {
+        ...state.iconRetryGenerationByEnv,
+        [environmentId]: (state.iconRetryGenerationByEnv[environmentId] ?? 0) + 1,
       },
     })),
   setCatalogError: (environmentId, fallbackCatalog, baseQueryCatalog, errorMessage) =>
@@ -305,7 +318,8 @@ export const useTemplateCatalogOverlayStore = create<TemplateCatalogOverlayState
         [key]: dataUrl,
       },
     })),
-  resetForTests: () => set({ byEnvironmentId: {}, iconDataUrlByKey: {} }),
+  resetForTests: () =>
+    set({ byEnvironmentId: {}, iconDataUrlByKey: {}, iconRetryGenerationByEnv: {} }),
 }));
 
 function useTemplateReadableEnvironments(): ReadonlyArray<EnvironmentId> {
@@ -725,6 +739,16 @@ export function useTemplateIconDataUrl(input: {
 }): string | null {
   const world = useSpaceTemplatesTestWorld();
   const registry = useContext(RegistryContext);
+  const liveConnected = useEnvironmentConnected(world ? null : input.environmentId);
+  const connected = world
+    ? (world.environments.find((env) => env.environmentId === input.environmentId)?.connected ??
+      true)
+    : liveConnected;
+  const effectiveOffline = input.offline || !connected;
+  const fetchMode: "cache_only" | "initial_if_empty" = effectiveOffline
+    ? "cache_only"
+    : "initial_if_empty";
+
   const key =
     input.environmentId && input.iconPath
       ? `${input.environmentId}:${input.slug}:${input.iconPath}`
@@ -732,8 +756,12 @@ export function useTemplateIconDataUrl(input: {
   const cachedInStore = useTemplateCatalogOverlayStore((state) =>
     key ? state.iconDataUrlByKey[key] : undefined,
   );
+  const retryGeneration = useTemplateCatalogOverlayStore((state) =>
+    input.environmentId ? (state.iconRetryGenerationByEnv[input.environmentId] ?? 0) : 0,
+  );
   const setIconDataUrl = useTemplateCatalogOverlayStore((state) => state.setIconDataUrl);
   const [requestedKeys] = useState(() => new Set<string>());
+  const prevEffectiveOfflineRef = useRef(effectiveOffline);
 
   const shouldFetch =
     input.installedIconDataUrl === null &&
@@ -741,23 +769,28 @@ export function useTemplateIconDataUrl(input: {
     key !== null &&
     input.environmentId !== null &&
     input.iconPath !== null &&
-    cachedInStore === undefined &&
-    !requestedKeys.has(key);
+    cachedInStore === undefined;
 
   const fetchImageOverride = world?.fetchImage;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- fetches cached marketplace template icons via local daemon RPC when a cached catalog entry mounts
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- fetches cached marketplace template icons via local daemon RPC when a cached catalog entry mounts or reconnects
   useEffect(() => {
+    const wasOffline = prevEffectiveOfflineRef.current;
+    prevEffectiveOfflineRef.current = effectiveOffline;
+    if (wasOffline && !effectiveOffline) {
+      requestedKeys.clear();
+    }
     if (!shouldFetch || !key || !input.environmentId || !input.iconPath) return;
-    requestedKeys.add(key);
+    const attemptKey = `${key}:${fetchMode}:${retryGeneration}`;
+    if (requestedKeys.has(attemptKey)) return;
+    requestedKeys.add(attemptKey);
     let cancelled = false;
+    let settled = false;
     const args = {
       environmentId: input.environmentId,
       input: {
         slug: input.slug,
         path: input.iconPath,
-        fetchMode: (input.offline ? "cache_only" : "initial_if_empty") as
-          | "cache_only"
-          | "initial_if_empty",
+        fetchMode,
       },
     };
     const promise = fetchImageOverride
@@ -765,23 +798,32 @@ export function useTemplateIconDataUrl(input: {
       : runAppCommand(registry, fetchOpenArtifactTemplateImage, args);
     void promise
       .then((res) => {
-        if (!cancelled) setIconDataUrl(key, res.dataUrl);
+        settled = true;
+        // Never cache negative results for offline misses or transport errors so reconnecting/refreshing retries cleanly.
+        if (!cancelled && res.dataUrl) {
+          setIconDataUrl(key, res.dataUrl);
+        }
       })
       .catch(() => {
-        if (!cancelled) setIconDataUrl(key, null);
+        settled = true;
       });
     return () => {
       cancelled = true;
+      if (!settled) {
+        requestedKeys.delete(attemptKey);
+      }
     };
   }, [
+    effectiveOffline,
     fetchImageOverride,
+    fetchMode,
     input.environmentId,
     input.iconPath,
-    input.offline,
     input.slug,
     key,
     registry,
     requestedKeys,
+    retryGeneration,
     setIconDataUrl,
     shouldFetch,
   ]);
