@@ -15,8 +15,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { ProjectDbRetentionPolicy } from "@t3tools/contracts/bottega";
-import Migration0014 from "../../persistence/bottega/014_AppData.ts";
-import Migration0016 from "../../persistence/bottega/016_AppDataSchemaFloor.ts";
+import Migration0015 from "../../persistence/bottega/015_AppData.ts";
+import Migration0017 from "../../persistence/bottega/017_AppDataSchemaFloor.ts";
 import { AppDataService, make as makeAppDataService } from "./AppDataService.ts";
 
 const SCHEMA_SQL = `
@@ -69,8 +69,8 @@ describe("AppDataService", () => {
         const serviceLayer = Layer.effect(
           AppDataService,
           Effect.gen(function* () {
-            yield* Migration0014;
-            yield* Migration0016;
+            yield* Migration0015;
+            yield* Migration0017;
             return yield* makeAppDataService({
               rootDir: tempRoot,
               retentionIntervalMs: 0,
@@ -259,8 +259,8 @@ describe("AppDataService", () => {
         const serviceLayer = Layer.effect(
           AppDataService,
           Effect.gen(function* () {
-            yield* Migration0014;
-            yield* Migration0016;
+            yield* Migration0015;
+            yield* Migration0017;
             return yield* makeAppDataService({
               rootDir: tempRoot,
               retentionIntervalMs: 0,

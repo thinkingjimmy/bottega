@@ -20,6 +20,7 @@ import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { openArtifactTypeForComposerSkill } from "@t3tools/contracts/composerContext";
 import type { OpenArtifactTypeId } from "@t3tools/contracts/openArtifactTypes";
 import { BOTTEGA_BASE_APP_ID, baseTableRoute } from "@t3tools/contracts/baseRoutes";
+import type { InstalledTemplateRecord } from "@t3tools/contracts/bottega";
 import * as Haptics from "expo-haptics";
 import { part, plural, useGT, useMessages } from "gt-react-native";
 import { use, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
@@ -65,6 +66,7 @@ import {
 } from "./SpaceCreateArtifactSheet";
 import { SpaceCreateBaseSheet } from "./SpaceCreateBaseSheet";
 import { SpaceCreateSheet } from "./SpaceCreateSheet";
+import { SpaceUseTemplateSheet } from "./SpaceUseTemplateSheet";
 import { SpaceFilterSheet } from "./SpaceFilterSheet";
 import { SpaceFolderDesignSystemSheet } from "./SpaceFolderDesignSystemSheet";
 import { SpaceFolderFormSheet, type SpaceFolderFormSubmitInput } from "./SpaceFolderFormSheet";
@@ -88,6 +90,7 @@ import {
   spaceBaseCatalogAtom,
   spaceEnvironmentIdsAtom,
   spaceFoldersCatalogAtom,
+  spaceInstalledTemplatesCatalogAtom,
   spaceOpenedAtAtom,
   spaceOptimisticTrashedKeysAtom,
   toggleSpaceItemPin,
@@ -273,6 +276,7 @@ export function SpaceScreen(
   const artifactCatalogState = useAtomValue(spaceArtifactsCatalogAtom);
   const appDataCatalogState = useAtomValue(spaceAppDataCatalogAtom);
   const foldersCatalog = useAtomValue(spaceFoldersCatalogAtom);
+  const installedTemplatesCatalog = useAtomValue(spaceInstalledTemplatesCatalogAtom);
   const connectedEnvIds = useAtomValue(spaceEnvironmentIdsAtom);
   const artifactItems = artifactCatalogState.items;
   const openedAtByKey = useAtomValue(spaceOpenedAtAtom);
@@ -307,6 +311,10 @@ export function SpaceScreen(
   );
   const [creatingArtifact, setCreatingArtifact] = useState(false);
   const [createArtifactError, setCreateArtifactError] = useState<string | null>(null);
+  const [useTemplateTarget, setUseTemplateTarget] = useState<{
+    readonly template: InstalledTemplateRecord;
+    readonly environmentId: EnvironmentId;
+  } | null>(null);
   const [folderFormState, setFolderFormState] = useState<
     | { readonly mode: "create" }
     | { readonly mode: "edit"; readonly folder: MobileSpaceFolder }
@@ -556,6 +564,17 @@ export function SpaceScreen(
   const lockedBaseProjectKey = isHome ? undefined : preferredRealProject?.key;
   const canCreateBase = isHome ? writableProjectOptions.length > 0 : !!preferredRealProject;
   const canUseDestination = !isCurrentLocationLocked && (!isProjectRoot || !!creationTarget);
+  const createTemplateEnvironmentId =
+    creationTarget?.environmentId ?? defaultPersonalEnvironmentId ?? null;
+  const createTemplateHostLabel = createTemplateEnvironmentId
+    ? (deviceLabels.get(createTemplateEnvironmentId) ?? String(createTemplateEnvironmentId))
+    : undefined;
+  const createInstalledTemplates = createTemplateEnvironmentId
+    ? (installedTemplatesCatalog.byEnvironment.get(createTemplateEnvironmentId) ?? [])
+    : [];
+  const createTemplatesLoading =
+    createTemplateEnvironmentId !== null &&
+    !installedTemplatesCatalog.readyEnvironmentIds.has(createTemplateEnvironmentId);
 
   const resolvedFolderDs = activeFolder
     ? resolveFolderDefaultDesignSystem({
@@ -3138,19 +3157,57 @@ export function SpaceScreen(
         </View>
       ) : null}
 
-      {/* Full 3x3 Create Bottom Sheet with top New folder row */}
+      {/* Full 3x3 Create Bottom Sheet with top New folder row and read-only installed templates */}
       <SpaceCreateSheet
         open={createSheetOpen && canUseDestination}
         folderDestinationLabel={destinationLabelForCreate}
+        installedTemplates={createInstalledTemplates}
+        templatesHostLabel={createTemplateHostLabel}
+        templatesLoading={createTemplatesLoading}
         onClose={() => setCreateSheetOpen(false)}
         onCreateFolder={canCreateFolderHere ? openNewFolderSheet : undefined}
         onSelectKind={handleSelectCreateKind}
+        onSelectTemplate={
+          createTemplateEnvironmentId
+            ? (template) =>
+                setUseTemplateTarget({
+                  template,
+                  environmentId: createTemplateEnvironmentId,
+                })
+            : undefined
+        }
         canCreateBase={canCreateBase}
         onStartArtifactFromChat={
           preferredRealProject
             ? (kind) => startArtifactFromChat(kind, preferredRealProject)
             : undefined
         }
+      />
+
+      {/* Mobile F2-D Use Installed Template Sheet */}
+      <SpaceUseTemplateSheet
+        key={
+          useTemplateTarget
+            ? `use-template-${useTemplateTarget.environmentId}-${useTemplateTarget.template.id}-${useTemplateTarget.template.digest}`
+            : "use-template-closed"
+        }
+        open={useTemplateTarget !== null}
+        initialTemplate={useTemplateTarget?.template ?? null}
+        initialEnvironmentId={useTemplateTarget?.environmentId ?? null}
+        initialProjectKey={preferredRealProject?.key ?? null}
+        projects={writableProjectOptions}
+        deviceLabels={deviceLabels}
+        operableEnvironmentIds={operableEnvironments}
+        onClose={() => setUseTemplateTarget(null)}
+        onOpenThread={({ environmentId, threadId }) => {
+          openGuardRef.current.invalidate();
+          navigation.dispatch(
+            StackActions.push("Thread", {
+              environmentId,
+              threadId,
+            }),
+          );
+        }}
       />
 
       {/* Create / Edit Folder Sheet */}

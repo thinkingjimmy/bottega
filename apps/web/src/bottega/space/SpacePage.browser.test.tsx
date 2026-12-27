@@ -225,6 +225,28 @@ vi.mock("../apps/appRpc", async () => {
     updateOpenArtifact: cmd("updateOpenArtifact"),
     deleteOpenArtifact: cmd("deleteOpenArtifact"),
     restoreOpenArtifact: cmd("restoreOpenArtifact"),
+    openArtifactChanges: () => Atom.make(AsyncResult.initial()),
+    openArtifactTemplatesCatalog: () =>
+      Atom.make(
+        AsyncResult.success({
+          entries: [],
+          cachedAt: null,
+          fetchError: null,
+          sourceLabel: "Official Open Artifacts templates",
+          repo: "openartifactsai/open-artifacts-templates",
+        }),
+      ),
+    openArtifactTemplatesInstalled: () => Atom.make(AsyncResult.success({ templates: [] })),
+    fetchOpenArtifactTemplatesCatalog: cmd("fetchOpenArtifactTemplatesCatalog"),
+    fetchOpenArtifactTemplateImage: cmd("fetchOpenArtifactTemplateImage"),
+    previewOpenArtifactTemplateInstall: cmd("previewOpenArtifactTemplateInstall"),
+    installOpenArtifactTemplate: cmd("installOpenArtifactTemplate"),
+    previewOpenArtifactTemplateUpdate: cmd("previewOpenArtifactTemplateUpdate"),
+    applyOpenArtifactTemplateUpdate: cmd("applyOpenArtifactTemplateUpdate"),
+    uninstallOpenArtifactTemplate: cmd("uninstallOpenArtifactTemplate"),
+    submitOpenArtifactTemplate: cmd("submitOpenArtifactTemplate"),
+    getOpenArtifactTemplateSubmissionStatus: cmd("getOpenArtifactTemplateSubmissionStatus"),
+    answerOpenArtifactTemplateInstallRequest: cmd("answerOpenArtifactTemplateInstallRequest"),
     projectDesign: ({ input }: { input: { projectId: string } }) =>
       Atom.make(AsyncResult.success({ hasDesignFile: input.projectId === "proj-1" })),
   };
@@ -416,7 +438,10 @@ it("opens New by keyboard and cancels without saving, then creates a personal dr
   await userEvent.click(newButton);
   await expect.element(page.getByRole("menuitem", { name: "New folder" })).toBeVisible();
   await expect.element(page.getByRole("menuitem", { name: "Motion" })).toBeVisible();
-  expect(page.getByRole("menuitem").elements()).toHaveLength(10);
+  await expect
+    .element(page.getByRole("menuitem", { name: "Browse official templates…" }))
+    .toBeVisible();
+  expect(page.getByRole("menuitem").elements()).toHaveLength(11);
   await userEvent.keyboard("{Escape}");
   await expect.element(newButton).toHaveFocus();
   await expect.element(page.getByRole("menu")).not.toBeInTheDocument();

@@ -24,8 +24,8 @@ import {
   make as makeAppDataService,
 } from "../../../bottega/appData/AppDataService.ts";
 import { ThreadManagementService } from "../../../orchestration-v2/ThreadManagementService.ts";
-import Migration0014 from "../../../persistence/bottega/014_AppData.ts";
-import Migration0016 from "../../../persistence/bottega/016_AppDataSchemaFloor.ts";
+import Migration0015 from "../../../persistence/bottega/015_AppData.ts";
+import Migration0017 from "../../../persistence/bottega/017_AppDataSchemaFloor.ts";
 import { layerInProcessMcpServer, toolkitRegistration } from "../../McpHttpServer.ts";
 import { McpInvocationContext, type McpInvocationScope } from "../../McpInvocationContext.ts";
 import { liveThreadShell } from "../../McpToolAccess.testkit.ts";
@@ -119,8 +119,8 @@ it.effect(
       const appDataLayer = Layer.effect(
         AppDataService,
         Effect.gen(function* () {
-          yield* Migration0014;
-          yield* Migration0016;
+          yield* Migration0015;
+          yield* Migration0017;
           return yield* makeAppDataService({
             rootDir: tempRoot,
             retentionIntervalMs: 0,

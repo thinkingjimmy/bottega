@@ -39,6 +39,8 @@ export function AssistantSelectionToolbar({
   viewport,
   isWorking,
   threadRef,
+  // bottega: Optional inline-question trigger for verified read-only drivers.
+  onAskInline,
   onCite,
   getShortcutContext,
   onAskInSideChat,
@@ -47,6 +49,11 @@ export function AssistantSelectionToolbar({
   viewport: HTMLElement | null;
   isWorking: boolean;
   threadRef: ScopedThreadRef;
+  // bottega: Opens an inline question anchored on the captured selection; false keeps the selection.
+  onAskInline?: (
+    citation: AssistantCitation,
+    sourceAnchor: AssistantCitationSourceAnchor,
+  ) => boolean;
   onCite?: (citation: AssistantCitation, sourceAnchor: AssistantCitationSourceAnchor) => boolean;
   getShortcutContext?: ((target?: EventTarget | null) => ShortcutMatchContext) | undefined;
   /** Starts a side chat whose unsent draft cites the selection; false keeps the selection. */
@@ -246,6 +253,13 @@ export function AssistantSelectionToolbar({
     view.getSelection()?.removeAllRanges();
     dismiss();
   };
+  // bottega: Open an inline question on the current selection and dismiss the floating toolbar.
+  const askInline = () => {
+    if (tooLong || !onAskInline?.(selection.citation, selection.sourceAnchor)) return false;
+    view.getSelection()?.removeAllRanges();
+    dismiss();
+    return true;
+  };
   const { messageId } = selection.citation;
   const readable = readFromHere?.canRead(messageId) === true;
   const read = () => {
@@ -254,12 +268,13 @@ export function AssistantSelectionToolbar({
     view.getSelection()?.removeAllRanges();
     dismiss();
   };
-  if (!onCite && !onAskInSideChat && !readable) return null;
+  if (!onAskInline && !onCite && !onAskInSideChat && !readable) return null;
   return createPortal(
     <AssistantSelectionMenu
       ref={toolbarRef}
       citeButtonRef={citeButtonRef}
       tooLong={tooLong}
+      onAskInline={onAskInline && askInline}
       onCite={onCite && cite}
       onAskInSideChat={onAskInSideChat && askInSideChat}
       onRead={readable ? read : undefined}

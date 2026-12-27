@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Effect Schema, shared identifiers and schemas, the Open Artifact type catalog, and Bottega project move, sidebar and in-place action card contracts.
+ * [INPUT]: Effect Schema, shared identifiers and schemas, the Open Artifact type catalog, and Bottega project move, sidebar, in-place action card, and inline question contracts.
  * [OUTPUT]: Host contracts for chat, the sidebar, Apps, project data and moves, actions, artifacts, folders, previews and commands. Connect contracts cover remote control, delegation, sign-out, device notices and billing.
  * [POS]: Bottega contracts and durable chat links shared by the host, agents, and clients.
  * [PROTOCOL]: Update this header when making changes.
@@ -59,7 +59,9 @@ export * from "./bottegaActionCards.ts";
 export * from "./bottegaAppBrowser.ts";
 export * from "./bottegaAppData.ts";
 export * from "./bottegaInstalledApps.ts";
+export * from "./bottegaInlineQuestions.ts";
 export * from "./bottegaDeviceNotices.ts";
+export * from "./bottegaOpenArtifactTemplates.ts";
 export * from "./projectFilePath.ts";
 
 export const MAX_SNOOZE_NOTE_LENGTH = 2000;
@@ -2180,6 +2182,7 @@ export const OpenArtifactChanged = Schema.Struct({
   eventId: Schema.optionalKey(Schema.String),
   reason: Schema.Literals([
     "library",
+    "templates",
     "ask_agent",
     "comment_sent",
     "comment_needs_chat",

@@ -5,17 +5,14 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import {
-  BOTTEGA_OPEN_ARTIFACT_TOOLS,
-  OPEN_ARTIFACT_TYPE_IDS,
-  SpaceFolderId,
-} from "@t3tools/contracts/bottega";
+import { BOTTEGA_OPEN_ARTIFACT_TOOLS, SpaceFolderId } from "@t3tools/contracts/bottega";
 import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import * as McpSchema from "effect/ai/McpSchema";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
 import * as Schema from "effect/Schema";
 import { OpenArtifact } from "../../../openArtifact/Adapter.ts";
+import { TemplateInstallRequests } from "../../../openArtifact/TemplateInstallRequests.ts";
 import { ThreadManagementService } from "../../../orchestration-v2/ThreadManagementService.ts";
 import { hiddenFromOutsideClients, McpInvocationContext } from "../../McpInvocationContext.ts";
 
@@ -23,14 +20,20 @@ const jsonObject = Schema.Record(Schema.String, Schema.Unknown);
 const text = Schema.optionalKey(Schema.String);
 const flag = Schema.optionalKey(Schema.Boolean);
 const count = Schema.optionalKey(Schema.Int);
-const typeUrl = Schema.Literals(
-  OPEN_ARTIFACT_TYPE_IDS.map((id) => `open-artifact://type/${id}` as const),
+// Accept both built-in types and installed pure templates; Adapter validates against the live allowlist.
+const typeUrl = Schema.String.check(
+  Schema.isPattern(/^open-artifact:\/\/type\/[a-z0-9][a-z0-9-]{0,63}$/),
 );
 const shared = {
   success: jsonObject,
   failure: OrchestratorMcpFailure,
   failureMode: "return" as const,
-  dependencies: [McpInvocationContext, ThreadManagementService, OpenArtifact],
+  dependencies: [
+    McpInvocationContext,
+    ThreadManagementService,
+    OpenArtifact,
+    TemplateInstallRequests,
+  ],
 };
 const meta = { "anthropic/alwaysLoad": true };
 
@@ -49,8 +52,15 @@ export const OpenArtifactToolkit = Toolkit.make(
         "call",
         "import",
         "delete",
+        "install_template",
       ]),
       type_url: Schema.optionalKey(typeUrl),
+      entry: text.annotate({
+        description:
+          "For install_template, official marketplace entry key (<slug>@open-artifacts).",
+      }),
+      reason: text,
+      client_request_id: text,
       url: text.annotate({ description: "The open-artifact://artifact/ URL returned by publish." }),
       source: text.annotate({
         description: "For import, a local filesystem path to a Motion source .zip archive.",
@@ -92,6 +102,9 @@ export const OpenArtifactToolkit = Toolkit.make(
           }
           if (input.action === "publish" && input.open === "never") {
             return 'For publish, open must be "now" or "after_first_write".';
+          }
+          if (input.action === "install_template" && (!input.entry || !input.entry.trim())) {
+            return "For install_template, entry (<slug>@open-artifacts) is required.";
           }
           return true;
         }),

@@ -295,6 +295,18 @@ const RPC_AGGREGATES = {
   [WS_METHODS.openArtifactsSetToolbar]: "openArtifacts",
   [WS_METHODS.openArtifactsResolveChat]: "openArtifacts",
   [WS_METHODS.openArtifactsSubscribe]: "openArtifacts",
+  // bottega: Group Open Artifact templates RPC traffic under openArtifacts.
+  [WS_METHODS.openArtifactsTemplatesCatalog]: "openArtifacts",
+  [WS_METHODS.openArtifactsTemplatesInstalled]: "openArtifacts",
+  [WS_METHODS.openArtifactsTemplatesImage]: "openArtifacts",
+  [WS_METHODS.openArtifactsTemplatesPreviewInstall]: "openArtifacts",
+  [WS_METHODS.openArtifactsTemplatesInstall]: "openArtifacts",
+  [WS_METHODS.openArtifactsTemplatesPreviewUpdate]: "openArtifacts",
+  [WS_METHODS.openArtifactsTemplatesApplyUpdate]: "openArtifacts",
+  [WS_METHODS.openArtifactsTemplatesUninstall]: "openArtifacts",
+  [WS_METHODS.openArtifactsTemplatesSubmit]: "openArtifacts",
+  [WS_METHODS.openArtifactsTemplatesSubmissionStatus]: "openArtifacts",
+  [WS_METHODS.openArtifactsTemplatesAnswerInstallRequest]: "openArtifacts",
   // bottega: Group Space folder operations separately from Open Artifact and project database traffic.
   [WS_METHODS.spaceFoldersList]: "spaceFolders",
   [WS_METHODS.spaceFoldersCreate]: "spaceFolders",
@@ -428,6 +440,18 @@ const RPC_AGGREGATES = {
   [WS_METHODS.actionsListForScope]: "actions",
   [WS_METHODS.actionsExecute]: "actions",
   [WS_METHODS.actionsSubscribe]: "actions",
+  // bottega: Instrument Bottega Inline Questions RPCs without logging prompt content.
+  [WS_METHODS.inlineQuestionGetDriverReadiness]: "inlineQuestions",
+  [WS_METHODS.inlineQuestionListSummary]: "inlineQuestions",
+  [WS_METHODS.inlineQuestionGetDetail]: "inlineQuestions",
+  [WS_METHODS.inlineQuestionAsk]: "inlineQuestions",
+  [WS_METHODS.inlineQuestionCancel]: "inlineQuestions",
+  [WS_METHODS.inlineQuestionRetry]: "inlineQuestions",
+  [WS_METHODS.inlineQuestionMarkRead]: "inlineQuestions",
+  [WS_METHODS.inlineQuestionSetResolved]: "inlineQuestions",
+  [WS_METHODS.inlineQuestionDelete]: "inlineQuestions",
+  [WS_METHODS.inlineQuestionPromoteToSideChat]: "inlineQuestions",
+  [WS_METHODS.inlineQuestionSubscribe]: "inlineQuestions",
 } as const satisfies Readonly<Record<WsRpcMethod, string>>;
 
 const RPC_SPAN_PREFIX = "ws.rpc";

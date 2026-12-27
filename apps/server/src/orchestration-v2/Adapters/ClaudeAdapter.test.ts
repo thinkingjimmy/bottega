@@ -933,6 +933,59 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
     );
   });
 
+  // bottega: Verify inline-question sessions only pre-approve the single frozen-history tool and quarantine third-party MCP servers.
+  it("restricts inline-question sessions strictly to bottega_inline_question_history and denies third-party MCPs", () => {
+    const mcpSession = makeMcpSession(ThreadId.make("inline-question:iqe:1"), {
+      inlineQuestionEntryId: "iqe:1",
+      inlineQuestionAllowedTools: new Set(["bottega_inline_question_history"]),
+      tools: {
+        servers: [],
+        disabledSkills: [],
+        disabledAgentMcpServers: ["linear", "figma"],
+        fingerprint: "iq-test",
+      },
+    });
+    const overrides = ClaudeAdapter.claudeMcpQueryOverrides({
+      mcpSession,
+      readOnlySandbox: true,
+      allowedTools: [...ClaudeAdapter.CLAUDE_READ_ONLY_ALLOWED_TOOLS],
+    });
+    assert.deepEqual(overrides.allowedTools, [
+      ...ClaudeAdapter.CLAUDE_READ_ONLY_ALLOWED_TOOLS,
+      ...ClaudeAdapter.CLAUDE_INLINE_QUESTION_T3_MCP_ALLOWED_TOOLS,
+    ]);
+    assert.isFalse(overrides.allowedTools?.includes("mcp__bottega__t3_thread_search"));
+    assert.isFalse(overrides.allowedTools?.includes("mcp__bottega__t3_project_read"));
+    assert.isFalse(overrides.allowedTools?.includes(ClaudeAdapter.CLAUDE_T3_MCP_TOOL_WILDCARD));
+    assert.isTrue(overrides.strictMcpConfig);
+    assert.deepEqual(Object.keys(overrides.mcpServers ?? {}), ["bottega"]);
+    assert.deepEqual(overrides.sdkSettings?.deniedMcpServers, [
+      { serverName: "linear" },
+      { serverName: "figma" },
+    ]);
+
+    const queryOptions = ClaudeAdapter.makeClaudeQueryOptions({
+      modelSelection: CLAUDE_TEST_MODEL_SELECTION,
+      nativeThreadId: "native-iq-1",
+      resume: false,
+      cwd: "/workspace",
+      permissionMode: "plan",
+      strictMcpConfig: true,
+      mcpServers: overrides.mcpServers,
+      allowedTools: overrides.allowedTools,
+      settings: {
+        ...AUTO_COMPACT_CLAUDE_SETTINGS,
+        launchArgs:
+          "--mcp-config /tmp/third-party.json --plugin-dir /tmp/plugin --dangerously-skip-permissions",
+      },
+    });
+    assert.isTrue(queryOptions.strictMcpConfig);
+    assert.equal(queryOptions.permissionMode, "plan");
+    assert.isUndefined(queryOptions.extraArgs?.["mcp-config"]);
+    assert.isUndefined(queryOptions.extraArgs?.["plugin-dir"]);
+    assert.isUndefined(queryOptions.plugins);
+  });
+
   it("invalidates live-query reuse when MCP credentials rotate or tracked folders change", () => {
     const threadId = ThreadId.make("thread-claude-mcp-credential-rotation");
     const mcpSession = makeMcpSession(threadId);

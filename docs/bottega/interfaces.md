@@ -342,7 +342,7 @@ type ProjectDbChanged = {
 
 可安装 App 可以使用不依附于任何项目的独立 SQLite 数据容器，由 `AppDataService` 托管：
 
-- **物理隔离与永久墓碑**：每个数据集拥有稳定 `dataId`，目录为 `<stateDir>/app-data/<dataId>/`（结构与 `<project>/.bottega/` 相同，含 `data.db`、`migrations/`、`backups/`、`files/`）。主机状态库通过迁移 `014_AppData.ts` 维护 `bottega_app_data`（`status IN ('active', 'deleted')`）与 `bottega_app_data_grants`。整库删除（`appData.delete`）会关闭子进程、原子撤销所有项目只读授权、删除目录并永久保留 `deleted` 墓碑，防止原 `dataId` 被重建或劫持；Space 中删除整个数据集调用 `appData.delete`，与普通 Base 表的单表回收站（`trashTable`）分离。
+- **物理隔离与永久墓碑**：每个数据集拥有稳定 `dataId`，目录为 `<stateDir>/app-data/<dataId>/`（结构与 `<project>/.bottega/` 相同，含 `data.db`、`migrations/`、`backups/`、`files/`）。主机状态库通过迁移 `015_AppData.ts`（与 `017_AppDataSchemaFloor.ts`）维护 `bottega_app_data`（`status IN ('active', 'deleted')`）与 `bottega_app_data_grants`。整库删除（`appData.delete`）会关闭子进程、原子撤销所有项目只读授权、删除目录并永久保留 `deleted` 墓碑，防止原 `dataId` 被重建或劫持；Space 中删除整个数据集调用 `appData.delete`，与普通 Base 表的单表回收站（`trashTable`）分离。
 - **保留元数据表**：数据库额外维护 `_bottega_db_meta`（`data_version`、`time_zone`）、`_bottega_table_visibility`（数据库持久化 `hidden` 标记，卸载 App 后仍生效）与 `_bottega_retention_policies`（通用保留策略）。这三张表对外部查询不可读（`reserved_table`），且 `hidden = 1` 的辅助表不出现在 Base 索引与 Space 视图中。
 - **五项通用数据原语**（`projectDb.*` 与 `appData.*` 共用，不含任何站点专属逻辑）：
   1. `db.transaction(steps, options?)`：在单个 `BEGIN IMMEDIATE ... COMMIT` 中顺序执行最多 64 步语句，支持 `readOnly` 与 `onZeroChanges: "continue" | "stop" | "rollback"`，并与 `DEFERRABLE INITIALLY DEFERRED` 外键兼容。
@@ -1605,22 +1605,46 @@ daemon 在确认发送前保存回执。主待发送目录不可写时，daemon 
 - 源线程删除（`thread.deleted`）与检查点/原生回滚（`run.updated` 且 `status = "rolled_back"`）在公共投影事务内原子作废对应动作，提交后广播 `removed` 且禁止在途完成回调回写已作废记录；`ProjectionMaintenance` 在受 `stillDeleted` 保护的清理与离线清扫中物理删除 `bottega_actions` 与 `bottega_action_executions`，不留存正文和标题。
 - 订阅流同步响应目标线程权限/模型/上下文用量（`provider-thread.updated`）/归档/删除事件、项目迁移围栏（`ProjectMoveFence` 变更与取消）以及动作 `expiresAt` 到期刷新。
 
-## 16. 外部安装包与官方白名单安装器（Installed External Apps）
+## 16. 划词追问（Inline Questions）
 
-文件：`<repo>/packages/contracts/src/bottegaInstalledApps.ts`、`<repo>/packages/shared/src/bottega/appInstallLinks.ts`、`<repo>/apps/server/src/persistence/bottega/015_InstalledApps.ts`、`<repo>/apps/server/src/bottega/installedApps/`、`<repo>/apps/web/src/bottega/apps/InstalledApp*.tsx`。
+文件：`<repo>/packages/contracts/src/bottegaInlineQuestions.ts`（经 `bottega.ts` 导出）、`<repo>/apps/server/src/persistence/bottega/014_InlineQuestions.ts`、`<repo>/apps/server/src/bottega/inlineQuestions/`、`<repo>/apps/server/src/mcp/toolkits/inlineQuestions/`、`<repo>/apps/web/src/bottega/inlineQuestions/`。
 
-### 16.1 安装链接与深层链接隔离
+### 16.1 持久化、隐藏分支排除与只读隔离
+
+- 持久化表由主机独立迁移 `014_InlineQuestions.ts` 创建：`bottega_inline_questions`、`bottega_inline_question_entries`、`bottega_inline_question_thread_cursors`，迁移末尾调用 `recreateMessageSearchTriggers` 刷新 FTS5 触发器。不改动上游 `Migrations/`。
+- `OrchestrationV2AppThreadLineage` 新增可选 `inlineQuestion?: boolean` 标记；`isListedThreadLineage`、`ProjectionStore`（会话列表与 awareness 查询）、`ThreadManagementService`（含 `includeSubagents`）、`messageSearchIndex`、`CheckpointCaptureService` 与 `CheckpointRestoreSafety` 统一排除 `lineage.inlineQuestion === true` 的临时线程，确保追问零暴露于侧边栏、最近会话、侧聊列表、全局搜索、未读统计与主工作区 Checkpoint。
+- 驱动只读准入由 `driverReadiness.ts` 集中门控：第 1 期开放 Codex（`reasoningEffort: "low"`）、Claude（独立单工具白名单 `CLAUDE_INLINE_QUESTION_T3_MCP_ALLOWED_TOOLS`）与 Antigravity（`thought_level: "low"`，经 `isAntigravityTextGenerationAvailable` 门控空 `hooks.json`/`mcp_config.json`，`antigravityPermissionDisposition` 在双层只读策略下仅放行 `bottega_inline_question_history`，回收后调用 `removeAntigravitySessionFiles`）。未通过准入的驱动与已打开侧聊内（`lineage.sideChat === true`）自动隐藏「追问」，保留「引用 / 在侧聊中提问」。
+- 每条追问由 `ProviderSessionManager` 按 `entryId` 独立签发绑定 `McpInlineQuestionScope`（清空通用能力、置空第三方 MCP 并填充 `disabledAgentMcpServers`）的短期凭证；`McpHttpServer`（`layerDeferredListing` 优先于 `deferred-proxy` 直接仅列出白名单工具）与 `McpToolAccess.readsInlineQuestionHistory` 硬性限制仅可调用只读冻结历史工具 `bottega_inline_question_history`（`search` / `turns` / `item`）；结束、失败或取消时由 `detach({ providerSessionId, threadId, revokeMcpCredential: true })` 确定性撤销凭证。
+
+### 16.2 发送时双边界冻结、独立队列与动态路径
+
+- `inlineQuestion.ask` 按首问（`kind: "first"`）与续问（`kind: "follow_up"`，必填 `visiblePriorEntryIds`）区分；`anchor.text` 使用 `NonBlankString` 保留首尾空白，与原始 Markdown 偏移 `sourceRawTextEndOffset` / `activeStream` 严格分离。
+- `InlineQuestionSnapshot` 通过 `ProjectionStore.getThreadSnapshot` 单事务原子读取投影与序号并核对 `(eventLogId, appliedSequence)`：在途推进时仅基于不晚于目标版本且 `>= prunedThroughSequence` 的完整基准快照或未裁剪日志回放，普通 Fork 对话补回分叉前父对话继承历史（不含分叉后父对话新增）；无法确认历史完整时返回 `snapshot_unrecoverable` 供客户端提供「改为引用到主对话」。
+- `InlineQuestionQueue` 按主线程隔离串行执行（`maxConcurrency = 1`，与 `Orchestrator` 锁解耦）。`InlineQuestionRunner` 出队时动态决策 `first_turn_direct`、严格锁点 `native_fork`（仅 Codex 具备显式非空 `lastTurnId` 且 `rollbackTurnCount === 0`，或 Claude 具备显式非合成消息 UUID 时启用，绝不回退尾部 fork）或两阶段 64,000-byte 预算 `portable_context`；首版不跨条目复用隐藏分支。
+
+### 16.3 WS RPC、流式续传、跨端同步与重启恢复
+
+- 11 个 WS RPC 方法（读权限 `orchestration:read`：`getDriverReadiness`、`listSummary`、`getDetail`、`subscribe`；写权限 `orchestration:operate`：`ask`、`cancel`、`retry`、`markRead`、`setResolved`、`delete`、`promoteToSideChat`）归入 `"inlineQuestions"` 监控分组。
+- `inlineQuestion.subscribe`（`stream: true`）基于服务进程级 UUID `streamVersion` 与每线程单调 `seq`（256 事件环形缓冲 + `PubSub`）推送 `question.updated`、`summary.updated`、`entry.status`、`entry.delta`（带 UTF-16 `textOffset` 幂等合并）、`question.deleted` 与 `resync_required`。服务重启导致 `streamVersion` 变更或缓冲溢出时首帧返回 `resync_required`，客户端重拉 `listSummary` 与已打开 `getDetail` 覆盖本地缓冲并从新 `(streamVersion, summarySeq)` 续传；服务启动时将遗留 `running`/`streaming` 条目收敛为 `failed(server_restarted)`（保留原冻结快照供重试）并将 `queued` 条目按 `queue_order` 重新入队。
+- `promoteToSideChat` 固定从 `mainThreadId` 的 `latest_stable` 分叉标准可见 `sideChat: true` 线程，仅注入当前锚点原文摘录与历史问答。
+- Web 客户端采用 Notion 极简边标（同段合并 `💬 N`）+ 方案 B 微对话舱浮层（智能上下翻转防遮盖、夹紧当前卡片视口、次级操作收纳进 `⋯` 分组菜单含原地二次确认删除）+ 左侧单列目录融合（单轮例外、`completedCount` 区分生成中与已读、固定 `11×10 px` 蓝气泡、`minPitch = 14 px` 不动点聚类、查看期锁定且吸收 `< 14 px` 新到达、中点夹紧 `0.00 px` 重叠热区）。
+
+## 17. 外部安装包与官方白名单安装器（Installed External Apps）
+
+文件：`<repo>/packages/contracts/src/bottegaInstalledApps.ts`、`<repo>/packages/shared/src/bottega/appInstallLinks.ts`、`<repo>/apps/server/src/persistence/bottega/016_InstalledApps.ts`、`<repo>/apps/server/src/bottega/installedApps/`、`<repo>/apps/web/src/bottega/apps/InstalledApp*.tsx`。
+
+### 17.1 安装链接与深层链接隔离
 
 - 仅接受公开包标识及可选精确版本号：`https://www.getbottega.app[/<locale>]/apps/install/<packageId>/[?version=<semver>]` 与 `<scheme>://apps/install/<packageId>[?version=<semver>]`。拒绝任意下载地址、未知查询参数、项目路径、命令或权限参数。
 - 桌面端在 `DesktopClerk.ts` 中通过独立分支接收安装链接并路由到 `/apps/install/$packageId`（由 Bottega 自行绘制安装确认页，不信任网页文本，绝不静默安装或预授网页观察权限）。
 
-### 16.2 官方白名单直连校验与静态包硬检查
+### 17.2 官方白名单直连校验与静态包硬检查
 
 - 第 1 期采用受审官方白名单（`OfficialAppAllowlist.ts`），绑定 `packageId`、固定 GitHub 仓库数字 ID、发布者及允许的清单能力边界；任意第三方仓库均被拒绝（`not_in_allowlist`）。
 - `GitHubReleaseFetcher.ts` 仅在用户主动打开安装链接、确认安装或手动点击「检查更新」时请求 GitHub Releases API（默认不后台静默轮询），强校验仓库数字 ID、非草稿/非预发布且 `immutable === true`、资产长度及 SHA-256 摘要。
 - `BundleVerifier.ts` 在写入磁盘前对压缩包执行硬检查：限制压缩体积、流式解压总字节数（防 zip bomb）与文件数；拒绝路径穿越、绝对路径、隐藏目录（`.git`/`.bottega`）、Unix 符号链接、大小写折叠重名、未知清单能力、`ai`/`agent`/`network` 字段及任何外链脚本/CDN/样式引用（`esm.sh`、`cdn.jsdelivr.net`、`<meta http-equiv="refresh">`、外链 `import`、`@import`/`url(http...)`）。
 
-### 16.3 全端沙箱边界与卸载/重装生命周期
+### 17.3 全端沙箱边界与卸载/重装生命周期
 
 - 已安装 App 资产经由 `/api/installed-apps/<installationId>/<snapshotId>/~<grant>/<path>` 提供（同时支持 `/api/app-runtime/*` 的同凭证校验），始终应用 `strictNoExternalScripts: true` 与当前快照前缀限定的 CSP（移除 `esm.sh`/`cdn.jsdelivr.net`、`connect-src 'none'`），并在桌面端通过 `AppFrameNavigation.ts` 与集中 `AppFrameNetworkGuard` 拦截导航逃逸与外联请求。
 - 数据库流量经由宿主绑定 `dbTarget: { kind: "appData", environmentId, dataId }` 写入独立隔离库，`appBridge` 显式阻断 `ai.call`、`agent.run`、`files.put` 与项目文件接口。

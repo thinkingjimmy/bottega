@@ -17,6 +17,16 @@ import { useTimelineHtmlRenderPrefetch } from "~/bottega/htmlRender/htmlRenderPr
 import { useSnoozeRows, type TimelineLetters } from "~/bottega/snooze/useSnoozeRows";
 // bottega: Reveal the target run row when a follow-up action card opens "View reply".
 import { useBottegaActionRunRevealer } from "~/bottega/actions/actionsStore";
+// bottega: Inline question highlights, minimap state, and overlay anchor locator.
+import type {
+  InlineQuestionAnchorSummary,
+  InlineQuestionId,
+  InlineQuestionTurnSummary,
+} from "@t3tools/contracts/bottega";
+// bottega: CSS Custom Highlights overlay and minimap jump-to-open helper for Inline Questions.
+import { InlineQuestionHighlights } from "~/bottega/inlineQuestions/InlineQuestionHighlights";
+import { openInlineQuestionFromMinimap } from "~/bottega/inlineQuestions/inlineQuestionNavigation";
+import type { InlineQuestionAnchorRect } from "~/bottega/inlineQuestions/useInlineQuestions";
 import { SnoozeLetterNotice } from "~/bottega/snooze/SnoozeLetterNotice";
 import type { MessageEditControls } from "~/bottega/messageEdit/MessageEditPopover";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
@@ -309,6 +319,26 @@ interface MessagesTimelineProps {
     citation: AssistantCitation,
     sourceAnchor?: AssistantCitationSourceAnchor,
   ) => boolean;
+  // bottega: Optional inline-question handler forwarded to AssistantSelectionToolbar.
+  onAskAssistantTextInline?: (
+    citation: AssistantCitation,
+    sourceAnchor?: AssistantCitationSourceAnchor,
+  ) => boolean;
+  // bottega: Thread-level inline questions state for prose highlights, edge pills, and minimap clustering.
+  inlineQuestions?:
+    | {
+        readonly turns: ReadonlyArray<InlineQuestionTurnSummary>;
+        readonly questions: ReadonlyArray<InlineQuestionAnchorSummary>;
+        readonly activeQuestionId: InlineQuestionId | null;
+        readonly onOpenQuestion: (
+          questionId: InlineQuestionId,
+          anchorRect: InlineQuestionAnchorRect,
+        ) => void;
+        readonly onOrphanedChange?:
+          | ((orphanedIds: ReadonlyArray<InlineQuestionId>) => void)
+          | undefined;
+      }
+    | undefined;
   getShortcutContext?: (target?: EventTarget | null) => ShortcutMatchContext;
   onAskAssistantTextInSideChat?: (citation: AssistantCitation) => boolean;
   onReplyToResponse?: TimelineRowSharedState["onReplyToResponse"];
@@ -458,6 +488,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
   citationRequest = null,
   citationHistory = CITED_HISTORY_LOADING,
   onCiteAssistantText,
+  // bottega: Forward inline-question trigger to the selection toolbar.
+  onAskAssistantTextInline,
+  // bottega: Inline-question summaries and callbacks for highlights, edge pills, and minimap.
+  inlineQuestions,
   getShortcutContext,
   onAskAssistantTextInSideChat,
   onReplyToResponse,
@@ -907,7 +941,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const runs = useStableHandoffRuns(runsProp);
   // bottega: Refresh the date grouping at midnight even if the thread stays open.
   const minimapToday = useSyncExternalStore(minuteTick.subscribe, getMinimapLocalDay);
-  const minimapItems = deriveTimelineMinimapItems(rows);
+  // bottega: Pass run metadata so each minimap item carries its absolute runOrdinal across paginated windows.
+  const minimapItems = deriveTimelineMinimapItems(rows, runsProp);
   const minimapMarkers = groupTimelineMinimapItems(minimapItems, minimapToday);
   const minimapRowIndices = minimapItems.map((item) => item.rowIndex);
   const restoreRowIndex = restoringThreadPosition
@@ -1553,6 +1588,21 @@ const ConversationTimeline = memo(function ConversationTimeline({
       .filter(isVisiblePendingApproval)
       .map((approval) => [approval.requestId, approval]),
   );
+  // bottega: Group inline questions by message ID after the last hook so row context stays compiler-memoized.
+  let inlineQuestionsRowState: TimelineRowSharedState["inlineQuestions"];
+  if (inlineQuestions && inlineQuestions.questions.length > 0) {
+    const byMessageId = new Map<MessageId, Array<InlineQuestionAnchorSummary>>();
+    for (const question of inlineQuestions.questions) {
+      const existing = byMessageId.get(question.messageId);
+      if (existing) existing.push(question);
+      else byMessageId.set(question.messageId, [question]);
+    }
+    inlineQuestionsRowState = {
+      byMessageId,
+      activeQuestionId: inlineQuestions.activeQuestionId,
+      onOpenQuestion: inlineQuestions.onOpenQuestion,
+    };
+  }
   const sharedState: TimelineRowSharedState = {
     pendingApprovals: pendingApprovalsByRequestId,
     respondingRequestIds,
@@ -1602,6 +1652,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
     onWorktreeSetupWorkLocally: onWorktreeSetupWorkLocally ?? null,
     onOpenWorktreeSetupTerminal: onOpenWorktreeSetupTerminal ?? null,
     workGroupViewState,
+    // bottega: Provide per-message inline questions to assistant rows for Notion edge pills.
+    inlineQuestions: inlineQuestionsRowState,
   };
   const compactionAwaitingRow =
     isCompacting &&
@@ -1877,7 +1929,17 @@ const ConversationTimeline = memo(function ConversationTimeline({
         <div
           ref={observeLaneWidth}
           // An HTML preview can run wider than this lane, which stays the chat column's width.
-          className={cn("chat-content-lane", item.kind !== "html-render" && "overflow-x-clip")}
+          // bottega: Allow right-margin inline-question pills on assistant rows to sit cleanly outside the prose lane (prose stays clipped inside AssistantMessageTimelineRow).
+          className={cn(
+            "chat-content-lane",
+            item.kind !== "html-render" &&
+              !(
+                item.kind === "message" &&
+                item.message.role === "assistant" &&
+                (sharedState.inlineQuestions?.byMessageId.get(item.message.id)?.length ?? 0) > 0
+              ) &&
+              "overflow-x-clip",
+          )}
           data-timeline-root="true"
         >
           <AudioPreviewUnmountContext value={onAudioUnmount}>
@@ -1967,12 +2029,18 @@ const ConversationTimeline = memo(function ConversationTimeline({
             // Scopes the find ::highlight rules in index.css to a timeline that is searching.
             data-thread-find-highlights={findActive ? "" : undefined}
           >
-            {(onCiteAssistantText || onAskAssistantTextInSideChat || readFromHere) &&
+            {/* bottega: Include inline-question ask action in the assistant selection toolbar. */}
+            {(onAskAssistantTextInline ||
+              onCiteAssistantText ||
+              onAskAssistantTextInSideChat ||
+              readFromHere) &&
             citationThreadRef ? (
               <AssistantSelectionToolbar
                 isWorking={isWorking}
                 viewport={timelineViewportElement}
                 threadRef={citationThreadRef}
+                // bottega: Forward inline-question ask handler from ChatView.
+                {...(onAskAssistantTextInline ? { onAskInline: onAskAssistantTextInline } : {})}
                 {...(onCiteAssistantText ? { onCite: onCiteAssistantText } : {})}
                 {...(getShortcutContext ? { getShortcutContext } : {})}
                 {...(onAskAssistantTextInSideChat
@@ -2027,6 +2095,18 @@ const ConversationTimeline = memo(function ConversationTimeline({
               ListHeaderComponent={listHeader}
               ListFooterComponent={timelineListFooter}
             />
+            {/* bottega: Non-invasive CSS Custom Highlights and click-to-open for Inline Questions. */}
+            {inlineQuestions && citationThreadRef ? (
+              <InlineQuestionHighlights
+                viewport={timelineViewportElement}
+                environmentId={citationThreadRef.environmentId}
+                threadId={citationThreadRef.threadId}
+                questions={inlineQuestions.questions}
+                activeQuestionId={inlineQuestions.activeQuestionId}
+                onOpenQuestion={inlineQuestions.onOpenQuestion}
+                onOrphanedChange={inlineQuestions.onOrphanedChange}
+              />
+            ) : null}
             {timelineScrollNode ? (
               <TimelineMinimap
                 key={listIdentityKey}
@@ -2039,6 +2119,26 @@ const ConversationTimeline = memo(function ConversationTimeline({
                 stripMap={minimapStripMap}
                 // bottega: Pass user timestamp format for single-turn minimap previews.
                 timestampFormat={timestampFormat}
+                // bottega: Single-column inline-question badges, clustering, and jump-to-open.
+                inlineQuestions={
+                  inlineQuestions
+                    ? {
+                        turns: inlineQuestions.turns,
+                        questions: inlineQuestions.questions,
+                        activeQuestionId: inlineQuestions.activeQuestionId,
+                        onOpenQuestion: (question, turnItem) =>
+                          openInlineQuestionFromMinimap({
+                            question,
+                            turnItem,
+                            viewport: timelineViewportElement,
+                            threadRef: citationThreadRef ?? null,
+                            scrollToMinimapRow,
+                            historyControls,
+                            onOpenQuestion: inlineQuestions.onOpenQuestion,
+                          }),
+                      }
+                    : undefined
+                }
                 onSelect={(item) => scrollToMinimapRow(item.rowIndex)}
               />
             ) : null}

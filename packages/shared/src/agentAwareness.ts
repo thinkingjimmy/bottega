@@ -37,7 +37,11 @@ export interface SubagentRequestAwareness {
  * updates must keep these, or the parent's "Input needed" never appears or never clears.
  */
 export const turnItemCanChangeUserWait = (item: { readonly type: string }) =>
-  item.type === "secret_request" || item.type === "link_request" || item.type === "user_message";
+  item.type === "secret_request" ||
+  item.type === "link_request" ||
+  // bottega: Keep in-chat template install approval cards driving user-wait awareness.
+  item.type === "template_install_request" ||
+  item.type === "user_message";
 
 /**
  * A link card still asks the user after the run that posted it ends. So does a background agent

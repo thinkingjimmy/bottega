@@ -477,8 +477,8 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
         render={
           <Button
             ref={triggerRef}
-            variant={props.compactTrigger ? "ghost-muted" : "default"}
-            size={props.compactTrigger ? "icon-xs" : "sm-pill"}
+            variant={props.compactTrigger ? "ghost-muted" : "outline"}
+            size={props.compactTrigger ? "icon-xs" : "compact"}
             className="[-webkit-app-region:no-drag]"
             data-multi-column-add-button=""
             aria-label={gt`Add card`}

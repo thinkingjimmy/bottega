@@ -41,7 +41,7 @@ export const en = {
   },
   designNotes: {
     metaDescription:
-      "Compare Bottega with T3 Code on model selection and images, and with Codex on finding past messages in long threads.",
+      "Compare Bottega with T3 Code on model selection, prompt stash, and images, and with Codex on finding past messages in long threads.",
     introduction: "Side-by-side looks at the choices behind how Bottega feels to use.",
     hero: {
       line1Before: "Everyday",
@@ -73,6 +73,39 @@ export const en = {
         "The slider changes color as I adjust reasoning effort. When I choose Fast, streaks of light cross the slider. On Ultrafast, they speed up.",
       description:
         "The white line traces a zigzag in T3 Code. In Bottega, it runs straight down from provider to model, reasoning effort, and speed.",
+    },
+    promptStash: {
+      title: "Keep the stash button inside the composer",
+      intro:
+        "I really like prompt stash. When I am halfway through a prompt and want to ask something else first, pressing ⌘S (Ctrl+S on Windows and Linux) sets the draft aside and clears the box. Later, I click Stash or press ⌘S in an empty composer to bring it back.",
+      rationale:
+        "Still, I did not think T3 Code’s layout was good enough: the tab sticking out above the composer feels too loud and gets in the way. Looking at data ownership, stashed prompts belong to the composer itself, so I moved the Stash button inside the input box. To keep it even quieter, the button disappears as soon as I start typing.",
+      caption:
+        "Open Stash or type in both boxes to compare. T3 Code leaves the tab perched on top; Bottega keeps it inside and hides it the moment you type. Press ⌘S (Ctrl+S on Windows and Linux) to stash what you typed.",
+      demo: {
+        placeholder: "Ask anything…",
+        t3InputLabel: "T3 Code composer",
+        bottegaInputLabel: "Bottega composer",
+        stash: "Stash",
+        openStash: "Stashed prompts: {count}. Open stash.",
+        closeStash: "Close stash",
+        stashedPrompts: "Stashed prompts",
+        restorePrompt: "Restore stashed prompt: {prompt}",
+        deletePrompt: "Delete stashed prompt",
+        sendPrompt: "Send",
+        reset: "Reset",
+        justNow: "just now",
+        samples: [
+          {
+            text: "Draft the changelog for this week’s shortcut and composer updates",
+            time: "3m ago",
+          },
+          {
+            text: "Check whether the mobile footer squeezes controls on narrow screens",
+            time: "18m ago",
+          },
+        ],
+      },
     },
     imageStack: {
       title: "Two images in one message",
@@ -791,6 +824,7 @@ export const en = {
           "Installed App releases: when you open an install link, install an official allowlisted App, or click Check for updates, Bottega queries the GitHub Releases API and downloads the verified static release archive from GitHub. These requests never run in the background and carry no browsing history, project names, accounts, or local paths.",
           "Model lists and prices: public files from the providers and from GitHub.",
           "Link icons: for a link to a public website, the app asks Google's icon service for the icon, with the name of that website. Local and private addresses are never sent.",
+          "Official template marketplace: when you open Space → Templates with an empty cache, view uncached template icons or previews from a cached catalog, click Refresh, preview, install, or update an official template, or when an agent requests an official template in chat (Bottega downloads the package from GitHub to inspect metadata and run static safety checks before showing the approval card, even if you later decline), Bottega fetches read-only template files from GitHub (openartifactsai/open-artifacts-templates). Install counting is disabled, open-artifacts.ai is never contacted, and your materials are sent only to the AI provider you chose when you create with a template.",
           "Agent feedback: when you ask an agent to report a problem with Bottega, it shows you the report in a card. From the card you open it as a new GitHub issue and submit it yourself, under your GitHub account. The report holds no message text, and others can read the issue. You can turn this off in Settings.",
           "Maps: a map view in Base asks OpenFreeMap for the area on the screen.",
           "Trace export: only to an address that you enter yourself in Settings.",

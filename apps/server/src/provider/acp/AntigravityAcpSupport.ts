@@ -39,6 +39,8 @@ import {
 } from "@t3tools/provider-acp/server/clientPolicy";
 import { imageMimeTypeFromBytes } from "@t3tools/shared/image";
 import { T3_MCP_TOOL_NAMES } from "@t3tools/shared/t3McpToolPresentation";
+// bottega: Identify the read-only inline-question history tool in Antigravity permission checks.
+import { BOTTEGA_INLINE_QUESTION_TOOLS } from "@t3tools/contracts/bottega";
 import packageJson from "../../../package.json" with { type: "json" };
 import { TOOL_CALL, TOOL_SEARCH } from "../../mcp/McpToolExposure.ts";
 import { ANTIGRAVITY_PLUGIN_MANIFEST_PATHS } from "../Drivers/AntigravitySkills.ts";
@@ -277,10 +279,38 @@ function isAntigravityT3McpRequest(request: EffectAcpSchema.RequestPermissionReq
   return tool !== undefined && isAntigravityT3McpTool(tool, rawInput);
 }
 
+// bottega: In read-only inline-question runs, allow strictly `bottega_inline_question_history` and deny all other MCP calls.
+function isAntigravityInlineQuestionHistoryRequest(
+  request: EffectAcpSchema.RequestPermissionRequest,
+): boolean {
+  const title = request.toolCall.title?.trim() ?? "";
+  const rawInput = unknownRecord(request.toolCall.rawInput);
+  const proxiedTool = ANTIGRAVITY_PROXIED_MCP_TITLE.exec(title)?.groups?.tool;
+  if (proxiedTool !== undefined) {
+    return (
+      rawInput?.ServerName === "t3-code" &&
+      rawInput.ToolName === BOTTEGA_INLINE_QUESTION_TOOLS.history &&
+      proxiedTool === BOTTEGA_INLINE_QUESTION_TOOLS.history
+    );
+  }
+  if (typeof rawInput?.CommandLine === "string") return false;
+  const tool = ANTIGRAVITY_T3_MCP_TITLE.exec(title)?.groups?.tool;
+  return tool === BOTTEGA_INLINE_QUESTION_TOOLS.history;
+}
+
 export function antigravityPermissionDisposition(
   policy: AcpRuntimePolicy,
   request: EffectAcpSchema.RequestPermissionRequest,
 ) {
+  // bottega: Dual-layer read-only inline-question sessions permit only read/search/think tools plus `bottega_inline_question_history`.
+  if (
+    policy.runtimeMode === "approval-required" &&
+    policy.approvalPolicy === "never" &&
+    unknownRecord(policy.sandboxPolicy)?.type === "readOnly" &&
+    isAntigravityInlineQuestionHistoryRequest(request)
+  ) {
+    return "allow";
+  }
   const disposition = acpPermissionDisposition(policy, request);
   if (disposition === "deny") return "deny";
   // Bottega authorizes its own MCP server, so Auto and Auto-accept edits run it unasked, as Claude does.

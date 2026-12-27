@@ -88,6 +88,8 @@ const INTERACTIVE_REQUEST_TYPES: ReadonlySet<OrchestrationV2TurnItem["type"]> = 
   "handoff_request",
   // bottega: Keep project move proposal cards treated as interactive pauses in turn folding.
   "project_move_request",
+  // bottega: Keep template install request cards treated as interactive pauses in turn folding.
+  "template_install_request",
 ]);
 
 /** How a non-reply turn item counts between two replies. Anything unlisted is work. */

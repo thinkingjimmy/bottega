@@ -91,7 +91,7 @@ export function MultiColumnGroupHeaderPill({ groupContext }: MultiColumnGroupHea
             type="button"
             data-multi-column-group-header-pill=""
             aria-label={gt`Group actions for ${{ name: group.name }}`}
-            className="mb-2.5 flex h-7 max-w-60 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-border/75 bg-background/85 px-2.5 text-xs font-medium text-foreground shadow-xs/5 transition-colors hover:border-border hover:bg-background data-popup-open:border-border data-popup-open:bg-background focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none [-webkit-app-region:no-drag]"
+            className="mb-2.5 flex h-7 max-w-60 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-transparent bg-transparent px-1.5 text-sm font-semibold tracking-tight text-foreground transition-colors hover:bg-foreground/[0.06] data-popup-open:bg-foreground/[0.08] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none [-webkit-app-region:no-drag]"
           />
         }
       >

@@ -1,7 +1,7 @@
 /**
  * [INPUT]: The patched CLI, shared type catalog and theme, server home, available PDF renderers, and feedback authorizer.
  * [OUTPUT]: The owned daemon's authenticated loopback endpoint and a shutdown handle.
- * [POS]: Starts the daemon in Bottega's personal mode with the supported bundled types.
+ * [POS]: Starts the daemon in Bottega's personal mode with the supported bundled types and managed official template marketplace.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -59,7 +59,16 @@ export async function startDaemon(
         NodePath.join(home, "settings.json"),
         JSON.stringify({
           typeRoots: { user: disabled, project: disabled, extra: [] },
-          allowedMarketplaces: [],
+          allowedMarketplaces: ["openartifactsai/open-artifacts-templates#main"],
+          marketplaces: {
+            "open-artifacts": {
+              source: {
+                source: "github",
+                repo: "openartifactsai/open-artifacts-templates",
+                ref: "main",
+              },
+            },
+          },
           homeWorkspace: home,
           artifactsDir: ".bottega/artifacts",
           wake: { fallback: "inbox" },
@@ -125,6 +134,7 @@ export async function startDaemon(
         OPEN_ARTIFACT_BOTTEGA_TOOLBAR_HOVER: themeColorPair("toolbarControlHover"),
         OPEN_ARTIFACT_BOTTEGA_MUTED_ICON: themeColorPair("iconMuted"),
         OPEN_ARTIFACT_HOME: home,
+        OPEN_ARTIFACTS_INSTALLED_TYPES: NodePath.join(home, "installed-types"),
         OPEN_ARTIFACT_BOTTEGA_SPACE_ARTIFACTS_DIR: NodePath.join(
           NodePath.dirname(home),
           "space-artifacts",

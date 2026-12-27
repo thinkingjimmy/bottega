@@ -55,6 +55,8 @@ export interface EnvironmentThreadState {
   readonly history: ThreadHistoryMeta;
   /** The last server sequence `data` reflects, so readers can tell a write has landed without searching paged-out history. */
   readonly sequence: number;
+  // bottega: Event log identity paired with `sequence` so inline questions can freeze the exact main-thread version.
+  readonly eventLogId?: string | undefined;
 }
 
 export const EMPTY_ENVIRONMENT_THREAD_STATE: EnvironmentThreadState = {

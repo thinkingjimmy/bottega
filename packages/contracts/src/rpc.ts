@@ -653,6 +653,18 @@ export const WS_METHODS = {
   openArtifactsSetToolbar: "openArtifacts.setToolbar",
   openArtifactsResolveChat: "openArtifacts.resolveChat",
   openArtifactsSubscribe: "openArtifacts.subscribe",
+  // bottega: Open Artifact official templates marketplace, lifecycle, submission, and in-chat install requests.
+  openArtifactsTemplatesCatalog: "openArtifacts.templates.catalog",
+  openArtifactsTemplatesInstalled: "openArtifacts.templates.installed",
+  openArtifactsTemplatesImage: "openArtifacts.templates.image",
+  openArtifactsTemplatesPreviewInstall: "openArtifacts.templates.previewInstall",
+  openArtifactsTemplatesInstall: "openArtifacts.templates.install",
+  openArtifactsTemplatesPreviewUpdate: "openArtifacts.templates.previewUpdate",
+  openArtifactsTemplatesApplyUpdate: "openArtifacts.templates.applyUpdate",
+  openArtifactsTemplatesUninstall: "openArtifacts.templates.uninstall",
+  openArtifactsTemplatesSubmit: "openArtifacts.templates.submit",
+  openArtifactsTemplatesSubmissionStatus: "openArtifacts.templates.submissionStatus",
+  openArtifactsTemplatesAnswerInstallRequest: "openArtifacts.templates.answerInstallRequest",
   // bottega: Space folders and optional folder default Design System management.
   spaceFoldersList: "spaceFolders.list",
   spaceFoldersCreate: "spaceFolders.create",
@@ -677,6 +689,18 @@ export const WS_METHODS = {
   actionsListForScope: "bottega.actions.listForScope",
   actionsExecute: "bottega.actions.execute",
   actionsSubscribe: "bottega.actions.subscribe",
+  // bottega: Inline Questions RPCs and live event stream.
+  inlineQuestionGetDriverReadiness: "bottega.inlineQuestion.getDriverReadiness",
+  inlineQuestionListSummary: "bottega.inlineQuestion.listSummary",
+  inlineQuestionGetDetail: "bottega.inlineQuestion.getDetail",
+  inlineQuestionAsk: "bottega.inlineQuestion.ask",
+  inlineQuestionCancel: "bottega.inlineQuestion.cancel",
+  inlineQuestionRetry: "bottega.inlineQuestion.retry",
+  inlineQuestionMarkRead: "bottega.inlineQuestion.markRead",
+  inlineQuestionSetResolved: "bottega.inlineQuestion.setResolved",
+  inlineQuestionDelete: "bottega.inlineQuestion.delete",
+  inlineQuestionPromoteToSideChat: "bottega.inlineQuestion.promoteToSideChat",
+  inlineQuestionSubscribe: "bottega.inlineQuestion.subscribe",
   appsList: "apps.list",
   appsGet: "apps.get",
   appsPin: "apps.pin",
@@ -2490,6 +2514,82 @@ const WsOpenArtifactsSubscribeRpc = Rpc.make(WS_METHODS.openArtifactsSubscribe, 
   stream: true,
 });
 
+// bottega: Open Artifact official templates marketplace, lifecycle, submission, and install request RPCs.
+const openArtifactTemplatesRpcError = Schema.Union([
+  Apps.OpenArtifactTemplateError,
+  EnvironmentAuthorizationError,
+]);
+const WsOpenArtifactsTemplatesCatalogRpc = Rpc.make(WS_METHODS.openArtifactsTemplatesCatalog, {
+  payload: Apps.OpenArtifactTemplatesCatalogInput,
+  success: Apps.OpenArtifactTemplatesCatalogResult,
+  error: openArtifactTemplatesRpcError,
+});
+const WsOpenArtifactsTemplatesInstalledRpc = Rpc.make(WS_METHODS.openArtifactsTemplatesInstalled, {
+  payload: Apps.OpenArtifactTemplatesInstalledInput,
+  success: Apps.OpenArtifactTemplatesInstalledResult,
+  error: openArtifactTemplatesRpcError,
+});
+const WsOpenArtifactsTemplatesImageRpc = Rpc.make(WS_METHODS.openArtifactsTemplatesImage, {
+  payload: Apps.OpenArtifactTemplatesImageInput,
+  success: Apps.OpenArtifactTemplatesImageResult,
+  error: openArtifactTemplatesRpcError,
+});
+const WsOpenArtifactsTemplatesPreviewInstallRpc = Rpc.make(
+  WS_METHODS.openArtifactsTemplatesPreviewInstall,
+  {
+    payload: Apps.OpenArtifactTemplatesPreviewInstallInput,
+    success: Apps.OpenArtifactTemplatesPreviewInstallResult,
+    error: openArtifactTemplatesRpcError,
+  },
+);
+const WsOpenArtifactsTemplatesInstallRpc = Rpc.make(WS_METHODS.openArtifactsTemplatesInstall, {
+  payload: Apps.OpenArtifactTemplatesInstallInput,
+  success: Apps.OpenArtifactTemplatesInstallResult,
+  error: openArtifactTemplatesRpcError,
+});
+const WsOpenArtifactsTemplatesPreviewUpdateRpc = Rpc.make(
+  WS_METHODS.openArtifactsTemplatesPreviewUpdate,
+  {
+    payload: Apps.OpenArtifactTemplatesPreviewUpdateInput,
+    success: Apps.OpenArtifactTemplatesPreviewUpdateResult,
+    error: openArtifactTemplatesRpcError,
+  },
+);
+const WsOpenArtifactsTemplatesApplyUpdateRpc = Rpc.make(
+  WS_METHODS.openArtifactsTemplatesApplyUpdate,
+  {
+    payload: Apps.OpenArtifactTemplatesApplyUpdateInput,
+    success: Apps.OpenArtifactTemplatesApplyUpdateResult,
+    error: openArtifactTemplatesRpcError,
+  },
+);
+const WsOpenArtifactsTemplatesUninstallRpc = Rpc.make(WS_METHODS.openArtifactsTemplatesUninstall, {
+  payload: Apps.OpenArtifactTemplatesUninstallInput,
+  success: Apps.OpenArtifactTemplatesUninstallResult,
+  error: openArtifactTemplatesRpcError,
+});
+const WsOpenArtifactsTemplatesSubmitRpc = Rpc.make(WS_METHODS.openArtifactsTemplatesSubmit, {
+  payload: Apps.OpenArtifactTemplateSubmitInput,
+  success: Apps.OpenArtifactTemplateSubmitResult,
+  error: openArtifactTemplatesRpcError,
+});
+const WsOpenArtifactsTemplatesSubmissionStatusRpc = Rpc.make(
+  WS_METHODS.openArtifactsTemplatesSubmissionStatus,
+  {
+    payload: Apps.OpenArtifactTemplateSubmissionStatusInput,
+    success: Apps.OpenArtifactTemplateSubmissionStatus,
+    error: openArtifactTemplatesRpcError,
+  },
+);
+const WsOpenArtifactsTemplatesAnswerInstallRequestRpc = Rpc.make(
+  WS_METHODS.openArtifactsTemplatesAnswerInstallRequest,
+  {
+    payload: Apps.OpenArtifactTemplateAnswerInstallRequestInput,
+    success: Apps.OpenArtifactTemplateAnswerInstallRequestResult,
+    error: openArtifactTemplatesRpcError,
+  },
+);
+
 // bottega: Space folders and default Design System RPCs.
 const spaceFoldersRpcError = Schema.Union([Apps.SpaceFolderError, EnvironmentAuthorizationError]);
 const WsSpaceFoldersListRpc = Rpc.make(WS_METHODS.spaceFoldersList, {
@@ -2618,6 +2718,71 @@ const WsActionsSubscribeRpc = Rpc.make(WS_METHODS.actionsSubscribe, {
   payload: Apps.BottegaActionScopeInput,
   success: Apps.BottegaActionStreamEvent,
   error: bottegaActionsRpcError,
+  stream: true,
+});
+
+// bottega: Inline Questions RPCs and live per-thread stream subscription.
+const bottegaInlineQuestionRpcError = Schema.Union([
+  Apps.InlineQuestionRpcError,
+  EnvironmentAuthorizationError,
+]);
+const WsInlineQuestionGetDriverReadinessRpc = Rpc.make(
+  WS_METHODS.inlineQuestionGetDriverReadiness,
+  {
+    payload: Apps.InlineQuestionGetDriverReadinessInput,
+    success: Apps.InlineQuestionGetDriverReadinessResult,
+    error: bottegaInlineQuestionRpcError,
+  },
+);
+const WsInlineQuestionListSummaryRpc = Rpc.make(WS_METHODS.inlineQuestionListSummary, {
+  payload: Apps.InlineQuestionListSummaryInput,
+  success: Apps.InlineQuestionListSummaryResult,
+  error: bottegaInlineQuestionRpcError,
+});
+const WsInlineQuestionGetDetailRpc = Rpc.make(WS_METHODS.inlineQuestionGetDetail, {
+  payload: Apps.InlineQuestionGetDetailInput,
+  success: Apps.InlineQuestionGetDetailResult,
+  error: bottegaInlineQuestionRpcError,
+});
+const WsInlineQuestionAskRpc = Rpc.make(WS_METHODS.inlineQuestionAsk, {
+  payload: Apps.InlineQuestionAskInput,
+  success: Apps.InlineQuestionAskResult,
+  error: bottegaInlineQuestionRpcError,
+});
+const WsInlineQuestionCancelRpc = Rpc.make(WS_METHODS.inlineQuestionCancel, {
+  payload: Apps.InlineQuestionCancelInput,
+  success: Apps.InlineQuestionCancelResult,
+  error: bottegaInlineQuestionRpcError,
+});
+const WsInlineQuestionRetryRpc = Rpc.make(WS_METHODS.inlineQuestionRetry, {
+  payload: Apps.InlineQuestionRetryInput,
+  success: Apps.InlineQuestionRetryResult,
+  error: bottegaInlineQuestionRpcError,
+});
+const WsInlineQuestionMarkReadRpc = Rpc.make(WS_METHODS.inlineQuestionMarkRead, {
+  payload: Apps.InlineQuestionMarkReadInput,
+  success: Apps.InlineQuestionMarkReadResult,
+  error: bottegaInlineQuestionRpcError,
+});
+const WsInlineQuestionSetResolvedRpc = Rpc.make(WS_METHODS.inlineQuestionSetResolved, {
+  payload: Apps.InlineQuestionSetResolvedInput,
+  success: Apps.InlineQuestionSetResolvedResult,
+  error: bottegaInlineQuestionRpcError,
+});
+const WsInlineQuestionDeleteRpc = Rpc.make(WS_METHODS.inlineQuestionDelete, {
+  payload: Apps.InlineQuestionDeleteInput,
+  success: Apps.InlineQuestionDeleteResult,
+  error: bottegaInlineQuestionRpcError,
+});
+const WsInlineQuestionPromoteToSideChatRpc = Rpc.make(WS_METHODS.inlineQuestionPromoteToSideChat, {
+  payload: Apps.InlineQuestionPromoteToSideChatInput,
+  success: Apps.InlineQuestionPromoteToSideChatResult,
+  error: bottegaInlineQuestionRpcError,
+});
+const WsInlineQuestionSubscribeRpc = Rpc.make(WS_METHODS.inlineQuestionSubscribe, {
+  payload: Apps.InlineQuestionSubscribeInput,
+  success: Apps.InlineQuestionStreamEvent,
+  error: bottegaInlineQuestionRpcError,
   stream: true,
 });
 
@@ -3818,6 +3983,18 @@ export const WsRpcGroup = RpcGroup.make(
   WsOpenArtifactsSetToolbarRpc,
   WsOpenArtifactsResolveChatRpc,
   WsOpenArtifactsSubscribeRpc,
+  // bottega: Register Open Artifact templates marketplace, lifecycle, submission, and install request RPCs.
+  WsOpenArtifactsTemplatesCatalogRpc,
+  WsOpenArtifactsTemplatesInstalledRpc,
+  WsOpenArtifactsTemplatesImageRpc,
+  WsOpenArtifactsTemplatesPreviewInstallRpc,
+  WsOpenArtifactsTemplatesInstallRpc,
+  WsOpenArtifactsTemplatesPreviewUpdateRpc,
+  WsOpenArtifactsTemplatesApplyUpdateRpc,
+  WsOpenArtifactsTemplatesUninstallRpc,
+  WsOpenArtifactsTemplatesSubmitRpc,
+  WsOpenArtifactsTemplatesSubmissionStatusRpc,
+  WsOpenArtifactsTemplatesAnswerInstallRequestRpc,
   // bottega: Register the Space folders methods and change stream.
   WsSpaceFoldersListRpc,
   WsSpaceFoldersCreateRpc,
@@ -3842,6 +4019,18 @@ export const WsRpcGroup = RpcGroup.make(
   WsActionsListForScopeRpc,
   WsActionsExecuteRpc,
   WsActionsSubscribeRpc,
+  // bottega: Register Inline Questions RPCs and live event stream.
+  WsInlineQuestionGetDriverReadinessRpc,
+  WsInlineQuestionListSummaryRpc,
+  WsInlineQuestionGetDetailRpc,
+  WsInlineQuestionAskRpc,
+  WsInlineQuestionCancelRpc,
+  WsInlineQuestionRetryRpc,
+  WsInlineQuestionMarkReadRpc,
+  WsInlineQuestionSetResolvedRpc,
+  WsInlineQuestionDeleteRpc,
+  WsInlineQuestionPromoteToSideChatRpc,
+  WsInlineQuestionSubscribeRpc,
   WsAppsListRpc,
   WsAppsGetRpc,
   WsAppsPinRpc,

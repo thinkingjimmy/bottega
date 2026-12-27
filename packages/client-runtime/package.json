@@ -77,6 +77,10 @@
       "types": "./src/bottega/messagePullRequestCard.ts",
       "default": "./src/bottega/messagePullRequestCard.ts"
     },
+    "./bottega/open-artifact-template-form": {
+      "types": "./src/bottega/openArtifactTemplateForm.ts",
+      "default": "./src/bottega/openArtifactTemplateForm.ts"
+    },
     "./bottega/scheduled-task-bound-model": {
       "types": "./src/bottega/scheduledTaskBoundModel.ts",
       "default": "./src/bottega/scheduledTaskBoundModel.ts"
@@ -392,6 +396,10 @@
     "./secret-request": {
       "types": "./src/secretRequest.ts",
       "default": "./src/secretRequest.ts"
+    },
+    "./template-install-request": {
+      "types": "./src/template-install-request.ts",
+      "default": "./src/template-install-request.ts"
     },
     "./feedback-request": {
       "types": "./src/feedbackRequest.ts",

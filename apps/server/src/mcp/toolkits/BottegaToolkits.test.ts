@@ -27,6 +27,7 @@ import { SpaceFolderService } from "../../bottega/spaceFolders/SpaceFolderServic
 import { ThreadGeneratedMedia } from "../../bottega/threadGeneratedMedia.ts";
 import { UiReviewService } from "../../bottega/uiReview/UiReviewService.ts";
 import { OpenArtifact } from "../../openArtifact/Adapter.ts";
+import { TemplateInstallRequests } from "../../openArtifact/TemplateInstallRequests.ts";
 import { ThreadManagementService } from "../../orchestration-v2/ThreadManagementService.ts";
 import { ProjectService } from "../../project/ProjectService.ts";
 import { ProjectDb } from "../../projectDb/ProjectDb.ts";
@@ -205,6 +206,16 @@ const layer = Layer.mergeAll(
         listReadablePersonalDraftDesignSystems: () => Effect.succeed([]),
         isArtifactAuthorizedForThread: () => Effect.succeed(true),
         isDesignSystemInfoAuthorizedForThread: () => Effect.succeed(true),
+      }),
+      Layer.mock(TemplateInstallRequests)({
+        requestInstall: ({ entryKey }) =>
+          Effect.succeed({
+            status: "installed" as const,
+            id: entryKey.split("@")[0]!,
+            version: "2.7.0",
+            base: "docs" as const,
+            type_url: `open-artifact://type/${entryKey.split("@")[0]!}`,
+          }),
       }),
       Layer.mock(SpaceFolderService)({
         list: () =>
@@ -449,7 +460,29 @@ const cases = [
     name: artifact.artifact,
     valid: { action: "quickstart", type_url: "open-artifact://type/design" },
     result: { owner: thread.id, tool: "Artifact" },
-    invalid: { action: "quickstart", type_url: "open-artifact://type/unknown" },
+    invalid: { action: "quickstart", type_url: "open-artifact://type/INVALID_UPPER!" },
+  },
+  {
+    name: artifact.artifact,
+    valid: { action: "quickstart", type_url: "open-artifact://type/podcast-digest" },
+    result: { owner: thread.id, tool: "Artifact" },
+    invalid: { action: "install_template" },
+  },
+  {
+    name: artifact.artifact,
+    valid: {
+      action: "install_template",
+      entry: "podcast-digest@open-artifacts",
+      reason: "Install official podcast digest template",
+    },
+    result: {
+      status: "installed",
+      id: "podcast-digest",
+      version: "2.7.0",
+      base: "docs",
+      type_url: "open-artifact://type/podcast-digest",
+    },
+    invalid: { action: "uninstall", id: "podcast-digest" },
   },
   {
     name: artifact.artifact,

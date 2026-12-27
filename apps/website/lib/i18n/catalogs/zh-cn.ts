@@ -41,7 +41,7 @@ export const zhCN = {
   },
   designNotes: {
     metaDescription:
-      "对比 Bottega 和 T3 Code 的模型选择与图片叠放，以及 Bottega 和 Codex 在长对话里按天折叠找回提问的设计取舍。",
+      "对比 Bottega 和 T3 Code 的模型选择、提示词暂存与图片叠放，以及 Bottega 和 Codex 在长对话里按天折叠找回提问的设计取舍。",
     introduction: "对照真实界面，记录 Bottega 每个顺手交互背后的取舍。",
     hero: {
       line1Before: "每天都用的",
@@ -73,6 +73,39 @@ export const zhCN = {
         "我还给推理滑杆加了点动效。拖动滑块，颜色跟着推理强度变。选「快速」，滑杆里亮起几道流光。切到「极速」，连光都跑得更快了。",
       description:
         "白线标出视线路径。在 T3 Code 里，视线从左向右，再折回左下方。在 Bottega 里，视线从上往下，依次经过服务商、模型、推理强度和速度。",
+    },
+    promptStash: {
+      title: "把暂存按钮收进输入框",
+      intro:
+        "我很喜欢暂存功能。提示词写到一半，突然想先问别的，按 ⌘S（Windows / Linux 用 Ctrl+S）就能把当前内容暂存起来并清空输入框；等忙完回来，点一下「暂存」，或在空输入框里再按一次 ⌘S，就能取回接着写。",
+      rationale:
+        "但我觉得 T3 Code 的设计不够好：暂存标签直接挂在输入框外头，提醒太强，写东西时一直顶在上面有点打扰。从数据归属来看，暂存的内容本来就属于输入框，所以我把暂存按钮放进了输入框里。同时为了减少打扰，开始输入内容后，这个暂存按钮也会消失。",
+      caption:
+        "点开「暂存」看看列表，或直接在两边输入框里打字试试。T3 Code 顶部的标签一直挂在外面；Bottega 的按钮收在框内，一有输入就消失。写完按 ⌘S（Windows / Linux 用 Ctrl+S）还能再暂存回去。",
+      demo: {
+        placeholder: "随便问点什么…",
+        t3InputLabel: "T3 Code 输入框",
+        bottegaInputLabel: "Bottega 输入框",
+        stash: "暂存",
+        openStash: "已暂存 {count} 条提示词，打开暂存列表",
+        closeStash: "关闭暂存",
+        stashedPrompts: "暂存的提示词",
+        restorePrompt: "恢复暂存提示词：{prompt}",
+        deletePrompt: "删除暂存的提示词",
+        sendPrompt: "发送",
+        reset: "重置示例",
+        justNow: "刚刚",
+        samples: [
+          {
+            text: "整理一下这周改动的更新日志，重点标出快捷键变化",
+            time: "3 分钟前",
+          },
+          {
+            text: "检查移动端在窄屏下会不会挤压底部按钮",
+            time: "18 分钟前",
+          },
+        ],
+      },
     },
     imageStack: {
       title: "一条消息，两张图",
@@ -739,6 +772,7 @@ export const zhCN = {
           "已安装 App 的发行包：当你打开安装链接、安装官方白名单 App 或手动点击「检查更新」时，Bottega 会查询 GitHub Releases API 并从 GitHub 下载已校验的静态安装包。这类请求默认不在后台轮询，不携带浏览记录、项目名、账号或本机路径。",
           "模型列表和价格：来自各提供方和 GitHub 的公开文件。",
           "链接图标：对话里出现公开网站的链接时，应用向 Google 的图标服务请求图标，带上该网站的域名。本机和内网地址不会发送。",
+          "官方模板市场：当你首次打开「创作空间 → 模板」（本地无缓存）、查看缓存列表中尚未缓存的模板图标或预览图、点击刷新、预览/安装/更新官方模板，或对话中的 agent 发起官方模板安装请求时（Bottega 会在展示确认卡前先从 GitHub 拉取模板包做静态安全扫描，即使随后拒绝也会产生此次只读拉取），Bottega 仅从 GitHub（openartifactsai/open-artifacts-templates）读取公开模板文件。安装计数已关闭，不会请求 open-artifacts.ai；使用模板创作时，你的材料与附件仅发送给你选定的 AI 服务商。",
           "Agent 反馈：你让 agent 报告 Bottega 的问题时，它会先在一张卡片里把报告给你看。你从卡片把它作为新的 GitHub issue 打开，并用自己的 GitHub 账号提交。报告不包含对话内容，其他人可以看到这个 issue。你可以在设置里关闭这个功能。",
           "地图：Base 的地图视图向 OpenFreeMap 请求屏幕上的区域。",
           "追踪导出：只发送到你自己在设置里填写的地址。",

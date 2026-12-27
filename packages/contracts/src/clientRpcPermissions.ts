@@ -94,6 +94,14 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.openArtifactsActivate]: AuthPreviewOperateScope,
   [WS_METHODS.openArtifactsSetToolbar]: AuthPreviewOperateScope,
   [WS_METHODS.openArtifactsResolveChat]: AuthOrchestrationOperateScope,
+  // bottega: Open Artifact template staging, installation, updates, uninstallation, submission, and card answers require operate scope.
+  [WS_METHODS.openArtifactsTemplatesPreviewInstall]: AuthOrchestrationOperateScope,
+  [WS_METHODS.openArtifactsTemplatesInstall]: AuthOrchestrationOperateScope,
+  [WS_METHODS.openArtifactsTemplatesPreviewUpdate]: AuthOrchestrationOperateScope,
+  [WS_METHODS.openArtifactsTemplatesApplyUpdate]: AuthOrchestrationOperateScope,
+  [WS_METHODS.openArtifactsTemplatesUninstall]: AuthOrchestrationOperateScope,
+  [WS_METHODS.openArtifactsTemplatesSubmit]: AuthOrchestrationOperateScope,
+  [WS_METHODS.openArtifactsTemplatesAnswerInstallRequest]: AuthOrchestrationOperateScope,
   // bottega: Space folder mutations follow the host's operate grant.
   [WS_METHODS.spaceFoldersCreate]: AuthOrchestrationOperateScope,
   [WS_METHODS.spaceFoldersUpdate]: AuthOrchestrationOperateScope,

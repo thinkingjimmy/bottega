@@ -181,7 +181,7 @@ function SidebarSpaceEntry({ path, dismiss }: { path: string; dismiss: () => voi
             <AppSidebarMenuItem added={added} toggle={() => setAdded(false)} />
           </AppActionsMenu>
         }
-        isActive={path === "/apps/space"}
+        isActive={path === "/apps/space" || path.startsWith("/apps/space/templates")}
         onClick={dismiss}
         render={<Link to="/apps/space" activeOptions={{ exact: true }} />}
       >

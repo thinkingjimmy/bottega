@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Ordered message images, their timeline row and a gallery action.
- * [OUTPUT]: A stack that unfolds at a fixed image size beside its disclosure.
+ * [OUTPUT]: A stack with rounded borders that follow each crop as the images unfold.
  * [POS]: Shared by the web and desktop conversation views.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -117,10 +117,13 @@ export function MessageImageStack({
     const behind = index > 0 && layer;
     // A closed row has zero height. Its photo is centered on the cover, with the excess cropped.
     const y = behind ? `calc(-0.5 * var(--cover-height, 0px) - ${gap / 2}px)` : "0px";
-    const cropY = behind
-      ? `max(0px, 50% - var(--cover-height, 0px) * ${behind.height / 2})`
-      : "0px";
-    const cropX = behind ? `max(0px, 100% - var(--cover-width, 0px) * ${behind.width})` : "0px";
+    // The ring follows the visible crop so the clip never cuts off its corners.
+    let crop = "0px";
+    if (behind && !expanded) {
+      const vertical = `max(0px, 50% - var(--cover-height, 0px) * ${behind.height / 2})`;
+      const left = `max(0px, 100% - var(--cover-width, 0px) * ${behind.width})`;
+      crop = `${vertical} 0px ${vertical} ${left}`;
+    }
     return (
       <button
         key={image.id}
@@ -133,7 +136,7 @@ export function MessageImageStack({
         disabled={!canPreview || !image.previewUrl}
         onClick={() => onPreview(image.id)}
         className={cn(
-          "relative flex min-w-0 max-w-64 origin-right items-center justify-end overflow-hidden rounded-lg bg-muted enabled:cursor-zoom-in after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-black/10 after:ring-inset motion-reduce:transition-none dark:after:ring-white/15",
+          "relative flex min-w-0 max-w-64 origin-right items-center justify-end overflow-hidden rounded-lg bg-muted enabled:cursor-zoom-in motion-reduce:transition-none",
           layer && "transition-[transform,clip-path]",
           !canPreview && "pointer-events-none",
         )}
@@ -144,11 +147,7 @@ export function MessageImageStack({
             transform: expanded
               ? "none"
               : `translate(${layer.offset - inset}px, ${y}) rotate(${layer.angle}deg)`,
-            clipPath: behind
-              ? expanded
-                ? "inset(0 round var(--radius-lg))"
-                : `inset(${cropY} 0 ${cropY} ${cropX} round var(--radius-lg))`
-              : undefined,
+            clipPath: behind ? `inset(${crop} round var(--radius-lg))` : undefined,
           }
         }
       >
@@ -172,6 +171,11 @@ export function MessageImageStack({
             {expanded && image.name}
           </span>
         )}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute rounded-[inherit] ring-1 ring-black/10 transition-[inset] ring-inset motion-reduce:transition-none dark:ring-white/15"
+          style={{ ...timing, inset: crop }}
+        />
       </button>
     );
   };

@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Localized design details, site navigation, hero showcase, and picker, image, and thread comparisons.
+ * [INPUT]: Localized design details, site navigation, hero showcase, and picker, prompt stash, image, and thread comparisons.
  * [OUTPUT]: Provides metadata and category-filterable 50/50 feature comparisons for every website locale.
  * [POS]: Server-rendered content shared by the English and localized design notes routes.
  * [PROTOCOL]: Update this header when making changes.
@@ -12,6 +12,7 @@ import { getCatalog, type Locale } from "@/lib/i18n";
 import { DesignNotesShowcase, type DesignNoteSlot } from "../design-notes/design-notes-showcase";
 import { ImageStackComparison } from "../design-notes/image-stack-comparison";
 import { ModelPickerComparison } from "../design-notes/model-picker-comparison";
+import { PromptStashComparison } from "../design-notes/prompt-stash-comparison";
 import { ThreadDirectoryComparison } from "../design-notes/thread-directory-comparison";
 import { featuresFor } from "../features/catalog";
 import { SiteFooter } from "../site-footer";
@@ -32,8 +33,16 @@ export function designNotesMetadata(locale: Locale) {
 export function DesignNotesPageView({ locale }: { locale: Locale }) {
   const page = designNotesMetadata(locale);
   const { catalog, logicalPath } = page;
-  const { hero, introduction, categories, modelPicker, controls, imageStack, threadDirectory } =
-    catalog.designNotes;
+  const {
+    hero,
+    introduction,
+    categories,
+    modelPicker,
+    promptStash,
+    controls,
+    imageStack,
+    threadDirectory,
+  } = catalog.designNotes;
   const days = directoryDays(locale, catalog.designNotes);
   const wednesday = days[1];
   const wednesdayTurns = threadDirectory.demo.turns.replace(
@@ -48,6 +57,15 @@ export function DesignNotesPageView({ locale }: { locale: Locale }) {
         <p>{modelPicker.rationale}</p>
         <ModelPickerComparison description={modelPicker.description} controls={controls} />
         <p className="design-note-caption">{modelPicker.motion}</p>
+      </section>
+    ),
+    "prompt-stash": (
+      <section className="design-note" id="prompt-stash" aria-labelledby="prompt-stash-heading">
+        <h2 id="prompt-stash-heading">{promptStash.title}</h2>
+        <p>{promptStash.intro}</p>
+        <p>{promptStash.rationale}</p>
+        <PromptStashComparison key={locale} copy={promptStash.demo} />
+        <p className="design-note-caption">{promptStash.caption}</p>
       </section>
     ),
     "image-stack": (

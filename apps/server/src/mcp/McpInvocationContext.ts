@@ -1,5 +1,7 @@
 import type { AuthMcpClientAccess } from "@t3tools/contracts/auth";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+// bottega: Type inline question execution credentials against their frozen entry and allowlist.
+import type { InlineQuestionEntryId } from "@t3tools/contracts/bottega";
 import type {
   OrchestrationV2LinkedSender,
   OrchestrationV2ThreadReference,
@@ -36,6 +38,14 @@ export interface McpThreadCaller {
   readonly providerInstanceId: ProviderInstanceId;
   /** A delegated child task; its parent owns the work it hands back. */
   readonly subagent?: boolean;
+}
+
+// bottega: Scopes an ephemeral per-entry inline question credential to one frozen snapshot and explicit tool allowlist.
+export interface McpInlineQuestionScope {
+  readonly mainThreadId: ThreadId;
+  readonly entryId: InlineQuestionEntryId;
+  readonly snapshotEventSequence: number;
+  readonly allowedToolNames: ReadonlySet<string>;
 }
 
 export interface McpClientCaller {
@@ -185,6 +195,8 @@ export interface McpInvocationScope {
   readonly forge?: boolean;
   /** Set from `t3-tool-exposure` when an ACP client defers optional Bottega MCP tools. */
   readonly toolExposure?: McpToolExposureMode | undefined;
+  // bottega: Present only on ephemeral per-entry inline question credentials.
+  readonly inlineQuestion?: McpInlineQuestionScope | undefined;
 }
 
 /** The thread whose agent is calling: one here, or a linked environment's calling through its link. */
@@ -242,6 +254,13 @@ export const hiddenFromOutsideClients = (): boolean => {
 // bottega: Top-level thread-only guard hiding tools from outside MCP clients and subagents.
 export const hiddenFromOutsideClientsAndSubagents = (): boolean =>
   hiddenFromOutsideClients() && hiddenFromSubagents();
+
+// bottega: EnabledWhen guard exposing inline-question-only read tools solely to inline question credentials.
+export const onlyForInlineQuestions = (): boolean => {
+  const fiber = Fiber.getCurrent();
+  const scope = fiber && Context.getOrUndefined(fiber.context, McpInvocationContext);
+  return scope?.inlineQuestion !== undefined;
+};
 
 /** `hiddenFromOutsideClients`, and hidden from a thread whose provider cannot hold for background work. */
 export const hiddenWithoutBackgroundWait = (): boolean => {

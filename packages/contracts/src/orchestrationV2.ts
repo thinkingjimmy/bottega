@@ -17,6 +17,8 @@ import {
 } from "./bottega.ts";
 // bottega: Share project move proposal statuses and IDs for agent proposal cards.
 import { ProjectMoveId, ProjectMoveProposalStatus } from "./bottegaProjectMove.ts";
+// bottega: Share Open Artifact template install request status for in-chat approval cards.
+import { OpenArtifactTemplateInstallRequestStatus } from "./bottegaOpenArtifactTemplates.ts";
 import { maxBaseTableNameLength } from "./baseRoutes.ts";
 import { withRecordIdTable } from "./orchestrationV2IdTable.ts";
 import { withCompactShellWire } from "./orchestrationV2ShellWire.ts";
@@ -284,6 +286,8 @@ export const OrchestrationV2AppThreadLineage = Schema.Struct({
   sideChatContextThreadId: Schema.optional(ThreadId),
   /** An agent step of a workflow run, which the thread's `workflowRun` names. */
   workflowStep: Schema.optional(Schema.Boolean),
+  // bottega: Ephemeral read-only hidden branch created for an inline question run; never listed or searched.
+  inlineQuestion: Schema.optional(Schema.Boolean),
 });
 export type OrchestrationV2AppThreadLineage = typeof OrchestrationV2AppThreadLineage.Type;
 
@@ -297,7 +301,9 @@ export const sideChatContextThreadId = (lineage: OrchestrationV2AppThreadLineage
 export const isListedThreadLineage = (lineage: OrchestrationV2AppThreadLineage): boolean =>
   lineage.relationshipToParent !== "subagent" &&
   lineage.sideChat !== true &&
-  lineage.workflowStep !== true;
+  lineage.workflowStep !== true &&
+  // bottega: Exclude ephemeral inline-question branches from every thread list, awareness view, and search.
+  lineage.inlineQuestion !== true;
 
 export const OrchestrationV2ContextTransferType = Schema.Literals([
   "fork",
@@ -2298,6 +2304,24 @@ const OrchestrationV2ProjectMoveRequestFields = {
   failure: Schema.optional(Schema.String),
 } as const;
 
+// bottega: In-chat approval/log card for installing a compatible official Open Artifact template.
+const OrchestrationV2TemplateInstallRequestFields = {
+  type: Schema.Literal("template_install_request"),
+  entryKey: TrimmedNonEmptyString,
+  slug: TrimmedNonEmptyString,
+  name: TrimmedNonEmptyString,
+  version: TrimmedNonEmptyString,
+  base: OpenArtifactTypeIdSchema,
+  repo: TrimmedNonEmptyString,
+  hostLabel: Schema.String,
+  reason: Schema.String,
+  safetySummary: Schema.String,
+  sha256: Schema.optional(Schema.String),
+  installStatus: OpenArtifactTemplateInstallRequestStatus,
+  installedVersion: Schema.optional(Schema.String),
+  error: Schema.optional(Schema.String),
+} as const;
+
 /**
  * A report the user asked the agent to send to the Bottega team, shown for approval. Send stores and
  * sends exactly `preview`, with `conversationTrace` as its trace if the user included the
@@ -2556,6 +2580,11 @@ function turnItemSchema<T extends Schema.DateTimeUtc | Schema.DateTimeUtcFromStr
     Schema.Struct({
       ...base,
       ...OrchestrationV2ProjectMoveRequestFields,
+    }),
+    // bottega: In-chat card asking the user to approve installing an official Open Artifact template.
+    Schema.Struct({
+      ...base,
+      ...OrchestrationV2TemplateInstallRequestFields,
     }),
     Schema.Struct({
       ...base,
@@ -4620,6 +4649,28 @@ const OrchestrationV2InternalCommand = Schema.Union([
     acceptedStripGit: Schema.optional(Schema.Boolean),
     moveId: Schema.optional(ProjectMoveId),
     failure: Schema.optional(Schema.String),
+  }),
+  // bottega: Internal so only server-side TemplateInstallRequests records or settles template install cards.
+  Schema.Struct({
+    type: Schema.Literal("template_install_request.record"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    runId: RunId,
+    nodeId: NodeId,
+    turnItemId: TurnItemId,
+    entryKey: TrimmedNonEmptyString,
+    slug: TrimmedNonEmptyString,
+    name: TrimmedNonEmptyString,
+    version: TrimmedNonEmptyString,
+    base: OpenArtifactTypeIdSchema,
+    repo: TrimmedNonEmptyString,
+    hostLabel: Schema.String,
+    reason: Schema.String,
+    safetySummary: Schema.String,
+    sha256: Schema.optional(Schema.String),
+    installStatus: OpenArtifactTemplateInstallRequestStatus,
+    installedVersion: Schema.optional(Schema.String),
+    error: Schema.optional(Schema.String),
   }),
   /**
    * Records or updates a link an agent asked the user to make. Internal so no

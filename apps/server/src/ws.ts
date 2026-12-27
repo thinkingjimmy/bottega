@@ -22,6 +22,9 @@ import { makeProjectMoveWsHandlers } from "./bottega/projectMove/wsHandlers.ts";
 // bottega: Keep In-Place Action Cards WS dispatchers out of inherited ws.ts.
 import { ActionService } from "./bottega/actions/ActionService.ts";
 import { makeActionWsHandlers } from "./bottega/actions/wsHandlers.ts";
+// bottega: Inline Questions domain service and WS RPC handlers.
+import { InlineQuestionService } from "./bottega/inlineQuestions/InlineQuestionService.ts";
+import { makeInlineQuestionWsHandlers } from "./bottega/inlineQuestions/inlineQuestionWsHandlers.ts";
 import { ProjectMoveCoordinator } from "./bottega/projectMove/ProjectMoveCoordinator.ts";
 import {
   filterDurableActiveProjectShells,
@@ -33,6 +36,9 @@ import { readInlineHtmlAttachment } from "./bottega/inlineHtmlRender.ts";
 // bottega: Protect direct LAN sessions from blocked compression workers.
 import { isDirectLanRpc } from "./bottega/lanRpc.ts";
 import { OpenArtifact } from "./openArtifact/Adapter.ts";
+// bottega: Share Open Artifact template catalog/submission and in-chat approval services with WS handlers.
+import { OpenArtifactTemplates } from "./openArtifact/Templates.ts";
+import { TemplateInstallRequests } from "./openArtifact/TemplateInstallRequests.ts";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- A synchronous digest inside the pure provider mapping.
 import * as NodeCrypto from "node:crypto";
 import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
@@ -1373,6 +1379,21 @@ export const TerminalWsRpcGroup = pickServerWsRpcGroup(TERMINAL_WS_RPC_TAGS);
 const AppDataWsRpcGroup = pickServerWsRpcGroup(APP_DATA_WS_RPC_TAGS);
 // bottega: Keep Stage 3 installed external App RPCs in their own handler group.
 const InstalledAppsWsRpcGroup = pickServerWsRpcGroup(INSTALLED_APPS_WS_RPC_TAGS);
+// bottega: Extract Inline Questions RPCs into their own group to stay below TypeScript's instantiation depth limit.
+const INLINE_QUESTION_WS_RPC_TAGS = [
+  WS_METHODS.inlineQuestionGetDriverReadiness,
+  WS_METHODS.inlineQuestionListSummary,
+  WS_METHODS.inlineQuestionGetDetail,
+  WS_METHODS.inlineQuestionAsk,
+  WS_METHODS.inlineQuestionCancel,
+  WS_METHODS.inlineQuestionRetry,
+  WS_METHODS.inlineQuestionMarkRead,
+  WS_METHODS.inlineQuestionSetResolved,
+  WS_METHODS.inlineQuestionDelete,
+  WS_METHODS.inlineQuestionPromoteToSideChat,
+  WS_METHODS.inlineQuestionSubscribe,
+] as const;
+const InlineQuestionWsRpcGroup = pickServerWsRpcGroup(INLINE_QUESTION_WS_RPC_TAGS);
 
 const EXTRACTED_WS_RPC_TAGS = new Set<string>([
   ...SERVER_CONFIG_WS_RPC_TAGS,
@@ -1384,6 +1405,8 @@ const EXTRACTED_WS_RPC_TAGS = new Set<string>([
   ...TERMINAL_WS_RPC_TAGS,
   ...APP_DATA_WS_RPC_TAGS,
   ...INSTALLED_APPS_WS_RPC_TAGS,
+  // bottega: Include inline-question RPC group in extracted WS RPC tags.
+  ...INLINE_QUESTION_WS_RPC_TAGS,
 ]);
 type ExtractedWsRpcTag =
   | (typeof SERVER_CONFIG_WS_RPC_TAGS)[number]
@@ -1394,7 +1417,9 @@ type ExtractedWsRpcTag =
   | (typeof VCS_STATUS_AND_WORKSPACE_WS_RPC_TAGS)[number]
   | (typeof TERMINAL_WS_RPC_TAGS)[number]
   | (typeof APP_DATA_WS_RPC_TAGS)[number]
-  | (typeof INSTALLED_APPS_WS_RPC_TAGS)[number];
+  | (typeof INSTALLED_APPS_WS_RPC_TAGS)[number]
+  // bottega: Include inline-question RPC tags in extracted WS RPC union.
+  | (typeof INLINE_QUESTION_WS_RPC_TAGS)[number];
 type RemainingWsRpc = Exclude<ServerWsRpc, { readonly _tag: ExtractedWsRpcTag }>;
 
 // RpcGroup.toLayer derives each handler's requirements by scanning every RPC in
@@ -1407,6 +1432,8 @@ const SPLIT_WS_RPC_PREFIXES = [
   "issueTrackers",
   "provider",
   "orchestration",
+  // bottega: Keep OtherWsRpcGroup below TypeScript's instantiation depth limit after adding template RPCs.
+  "openArtifacts",
 ] as const;
 type SplitWsRpc = Extract<
   RemainingWsRpc,
@@ -3348,6 +3375,9 @@ const layerWsRpc = (
   directFileAttachments?: ExecutionEnvironmentCapabilities["fileAttachments"],
   // bottega: The route passes the server-owned adapter into the socket layer.
   artifacts?: OpenArtifact["Service"],
+  // bottega: Optional Open Artifact template services shared across all WebSocket sessions.
+  templates?: OpenArtifactTemplates["Service"],
+  templateInstallRequests?: TemplateInstallRequests["Service"],
   // bottega: Optional project move services shared across all WebSocket sessions.
   projectMoveCoordinator?: ProjectMoveCoordinator["Service"],
   projectMoveReceiver?: ProjectMoveReceiver["Service"],
@@ -3357,6 +3387,8 @@ const layerWsRpc = (
   appData?: AppDataService["Service"],
   // bottega: Optional InstalledAppService shared across all WebSocket sessions.
   installedApps?: InstalledAppService["Service"],
+  // bottega: Optional Inline Questions service shared across all WebSocket sessions.
+  inlineQuestionService?: InlineQuestionService["Service"],
 ) =>
   Layer.mergeAll(
     layerServerConfigWsRpc({
@@ -3376,6 +3408,12 @@ const layerWsRpc = (
     layerAppDataWsRpc(appData),
     // bottega: Mount Stage 3 installed external App RPC handlers in their own group.
     layerInstalledAppsWsRpc(installedApps),
+    // bottega: Register Inline Questions handlers in their own RPC sub-layer.
+    InlineQuestionWsRpcGroup.toLayer(
+      Effect.succeed(
+        InlineQuestionWsRpcGroup.of(makeInlineQuestionWsHandlers({ inlineQuestionService })),
+      ),
+    ),
     Layer.effectContext(
       Effect.gen(function* () {
         const currentSessionId = currentSession.sessionId;
@@ -4628,6 +4666,9 @@ const layerWsRpc = (
             projectDb,
             apps,
             artifacts,
+            // bottega: Pass Open Artifact template catalog/submission and in-chat approval services to Space WS handlers.
+            templates,
+            templateInstallRequests,
             spaceFolders,
             projectStore,
             knownWorkspaces,
@@ -5323,6 +5364,11 @@ export const layer = Layer.unwrap(
     const appAgent = yield* AppAgent;
     // bottega: Preserve the server-scoped daemon for this WebSocket route.
     const artifacts = Option.getOrUndefined(yield* Effect.serviceOption(OpenArtifact));
+    // bottega: Share Open Artifact template catalog/submission and in-chat approval services across sockets.
+    const templates = Option.getOrUndefined(yield* Effect.serviceOption(OpenArtifactTemplates));
+    const templateInstallRequests = Option.getOrUndefined(
+      yield* Effect.serviceOption(TemplateInstallRequests),
+    );
     // bottega: Share project move services across sockets without requiring them in minimal ws tests.
     const projectMoveCoordinator = Option.getOrUndefined(
       yield* Effect.serviceOption(ProjectMoveCoordinator),
@@ -5336,6 +5382,10 @@ export const layer = Layer.unwrap(
     const appData = Option.getOrUndefined(yield* Effect.serviceOption(AppDataService));
     // bottega: Share InstalledAppService across sockets without requiring it in minimal ws tests.
     const installedApps = Option.getOrUndefined(yield* Effect.serviceOption(InstalledAppService));
+    // bottega: Share InlineQuestionService across sockets without requiring it in minimal ws tests.
+    const inlineQuestionService = Option.getOrUndefined(
+      yield* Effect.serviceOption(InlineQuestionService),
+    );
     const peerLinks = yield* PeerLinks.PeerLinks;
     const peerLinkRequests = yield* PeerLinkRequests.PeerLinkRequests;
     const peerThreadRelay = yield* PeerThreadRelay.PeerThreadRelay;
@@ -5357,11 +5407,15 @@ export const layer = Layer.unwrap(
                   connection.directFileAttachments,
                   // bottega: Reopening a Design uses the same runtime as an agent-created preview.
                   artifacts,
+                  // bottega: Share Open Artifact template and in-chat approval services with WS RPC handlers.
+                  templates,
+                  templateInstallRequests,
                   projectMoveCoordinator,
                   projectMoveReceiver,
                   actionService,
                   appData,
                   installedApps,
+                  inlineQuestionService,
                 ),
               ),
             ).pipe(

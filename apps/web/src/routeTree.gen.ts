@@ -61,6 +61,7 @@ import { Route as ChatDraftDraftIdRouteImport } from './routes/_chat.draft.$draf
 import { Route as ChatAppsSpaceRouteImport } from './routes/_chat.apps_.space'
 import { Route as ChatAppsBaseRouteImport } from './routes/_chat.apps_.base'
 import { Route as ChatEnvironmentIdThreadIdRouteImport } from './routes/_chat.$environmentId.$threadId'
+import { Route as ChatAppsSpaceTemplatesRouteImport } from './routes/_chat.apps_.space_.templates'
 import { Route as ChatAppsInstalledInstallationIdRouteImport } from './routes/_chat.apps_.installed.$installationId'
 import { Route as ChatAppsInstallPackageIdRouteImport } from './routes/_chat.apps_.install.$packageId'
 import { Route as ChatAppsCatalogEntryRouteImport } from './routes/_chat.apps_.catalog.$entry'
@@ -336,6 +337,11 @@ const ChatEnvironmentIdThreadIdRoute =
     path: '/$environmentId/$threadId',
     getParentRoute: () => ChatRoute,
   } as any)
+const ChatAppsSpaceTemplatesRoute = ChatAppsSpaceTemplatesRouteImport.update({
+  id: '/apps_/space_/templates',
+  path: '/apps/space/templates',
+  getParentRoute: () => ChatRoute,
+} as any)
 const ChatAppsInstalledInstallationIdRoute =
   ChatAppsInstalledInstallationIdRouteImport.update({
     id: '/apps_/installed/$installationId',
@@ -446,6 +452,7 @@ export interface FileRoutesByFullPath {
   '/apps/catalog/$entry': typeof ChatAppsCatalogEntryRoute
   '/apps/install/$packageId': typeof ChatAppsInstallPackageIdRoute
   '/apps/installed/$installationId': typeof ChatAppsInstalledInstallationIdRoute
+  '/apps/space/templates': typeof ChatAppsSpaceTemplatesRoute
   '/apps/catalog/issues/settings': typeof ChatAppsCatalogIssuesSettingsRoute
   '/apps/catalog/pull-requests/settings': typeof ChatAppsCatalogPullRequestsSettingsRoute
   '/apps/space/artifact/$artifactId': typeof ChatAppsSpaceArtifactArtifactIdRoute
@@ -508,6 +515,7 @@ export interface FileRoutesByTo {
   '/apps/catalog/$entry': typeof ChatAppsCatalogEntryRoute
   '/apps/install/$packageId': typeof ChatAppsInstallPackageIdRoute
   '/apps/installed/$installationId': typeof ChatAppsInstalledInstallationIdRoute
+  '/apps/space/templates': typeof ChatAppsSpaceTemplatesRoute
   '/apps/catalog/issues/settings': typeof ChatAppsCatalogIssuesSettingsRoute
   '/apps/catalog/pull-requests/settings': typeof ChatAppsCatalogPullRequestsSettingsRoute
   '/apps/space/artifact/$artifactId': typeof ChatAppsSpaceArtifactArtifactIdRoute
@@ -572,6 +580,7 @@ export interface FileRoutesById {
   '/_chat/apps_/catalog/$entry': typeof ChatAppsCatalogEntryRoute
   '/_chat/apps_/install/$packageId': typeof ChatAppsInstallPackageIdRoute
   '/_chat/apps_/installed/$installationId': typeof ChatAppsInstalledInstallationIdRoute
+  '/_chat/apps_/space_/templates': typeof ChatAppsSpaceTemplatesRoute
   '/_chat/apps_/catalog/issues/settings': typeof ChatAppsCatalogIssuesSettingsRoute
   '/_chat/apps_/catalog/pull-requests/settings': typeof ChatAppsCatalogPullRequestsSettingsRoute
   '/_chat/apps_/space_/artifact/$artifactId': typeof ChatAppsSpaceArtifactArtifactIdRoute
@@ -636,6 +645,7 @@ export interface FileRouteTypes {
     | '/apps/catalog/$entry'
     | '/apps/install/$packageId'
     | '/apps/installed/$installationId'
+    | '/apps/space/templates'
     | '/apps/catalog/issues/settings'
     | '/apps/catalog/pull-requests/settings'
     | '/apps/space/artifact/$artifactId'
@@ -698,6 +708,7 @@ export interface FileRouteTypes {
     | '/apps/catalog/$entry'
     | '/apps/install/$packageId'
     | '/apps/installed/$installationId'
+    | '/apps/space/templates'
     | '/apps/catalog/issues/settings'
     | '/apps/catalog/pull-requests/settings'
     | '/apps/space/artifact/$artifactId'
@@ -761,6 +772,7 @@ export interface FileRouteTypes {
     | '/_chat/apps_/catalog/$entry'
     | '/_chat/apps_/install/$packageId'
     | '/_chat/apps_/installed/$installationId'
+    | '/_chat/apps_/space_/templates'
     | '/_chat/apps_/catalog/issues/settings'
     | '/_chat/apps_/catalog/pull-requests/settings'
     | '/_chat/apps_/space_/artifact/$artifactId'
@@ -1147,6 +1159,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatEnvironmentIdThreadIdRouteImport
       parentRoute: typeof ChatRoute
     }
+    '/_chat/apps_/space_/templates': {
+      id: '/_chat/apps_/space_/templates'
+      path: '/apps/space/templates'
+      fullPath: '/apps/space/templates'
+      preLoaderRoute: typeof ChatAppsSpaceTemplatesRouteImport
+      parentRoute: typeof ChatRoute
+    }
     '/_chat/apps_/installed/$installationId': {
       id: '/_chat/apps_/installed/$installationId'
       path: '/apps/installed/$installationId'
@@ -1299,6 +1318,7 @@ interface ChatRouteChildren {
   ChatAppsCatalogEntryRoute: typeof ChatAppsCatalogEntryRoute
   ChatAppsInstallPackageIdRoute: typeof ChatAppsInstallPackageIdRoute
   ChatAppsInstalledInstallationIdRoute: typeof ChatAppsInstalledInstallationIdRoute
+  ChatAppsSpaceTemplatesRoute: typeof ChatAppsSpaceTemplatesRoute
   ChatAppsCatalogIssuesSettingsRoute: typeof ChatAppsCatalogIssuesSettingsRoute
   ChatAppsCatalogPullRequestsSettingsRoute: typeof ChatAppsCatalogPullRequestsSettingsRoute
   ChatAppsSpaceArtifactArtifactIdRoute: typeof ChatAppsSpaceArtifactArtifactIdRoute
@@ -1324,6 +1344,7 @@ const ChatRouteChildren: ChatRouteChildren = {
   ChatAppsCatalogEntryRoute: ChatAppsCatalogEntryRoute,
   ChatAppsInstallPackageIdRoute: ChatAppsInstallPackageIdRoute,
   ChatAppsInstalledInstallationIdRoute: ChatAppsInstalledInstallationIdRoute,
+  ChatAppsSpaceTemplatesRoute: ChatAppsSpaceTemplatesRoute,
   ChatAppsCatalogIssuesSettingsRoute: ChatAppsCatalogIssuesSettingsRoute,
   ChatAppsCatalogPullRequestsSettingsRoute:
     ChatAppsCatalogPullRequestsSettingsRoute,

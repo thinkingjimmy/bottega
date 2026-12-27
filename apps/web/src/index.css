@@ -938,6 +938,36 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
       transparent
     );
   }
+  /* bottega: Scoped CSS Custom Highlight rules for Inline Questions (zero restyle cost when absent). */
+  [data-inline-question-highlights]::highlight(bottega-iq-read),
+  [data-inline-question-highlights] ::highlight(bottega-iq-read) {
+    background-color: color-mix(in oklab, var(--info) 6%, transparent);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--info) 38%, transparent);
+    text-decoration-thickness: 1.5px;
+  }
+  [data-inline-question-highlights]::highlight(bottega-iq-generating),
+  [data-inline-question-highlights] ::highlight(bottega-iq-generating) {
+    background-color: color-mix(in oklab, var(--info) 10%, transparent);
+    text-decoration: underline;
+    text-decoration-style: dotted;
+    text-decoration-color: color-mix(in oklab, var(--info) 74%, transparent);
+    text-decoration-thickness: 1.5px;
+  }
+  [data-inline-question-highlights]::highlight(bottega-iq-unread),
+  [data-inline-question-highlights] ::highlight(bottega-iq-unread) {
+    background-color: color-mix(in oklab, var(--info) 16%, transparent);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--info) 86%, transparent);
+    text-decoration-thickness: 1.5px;
+  }
+  [data-inline-question-highlights]::highlight(bottega-iq-active),
+  [data-inline-question-highlights] ::highlight(bottega-iq-active) {
+    background-color: color-mix(in oklab, var(--info) 24%, transparent);
+    text-decoration: underline;
+    text-decoration-color: var(--info);
+    text-decoration-thickness: 2px;
+  }
   :root {
     /* Keep the original T3 Code artwork palettes as the defaults. Built-in
        themes override them with their own pigments in the components layer. */

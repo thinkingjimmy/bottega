@@ -20,7 +20,11 @@ import {
   type AppSummary,
   type BottegaDesignOptions,
   type InstalledAppSummary,
+  type InstalledTemplateRecord,
   type OpenArtifactSummary,
+  type OpenArtifactTemplateSubmissionStatus,
+  type OpenArtifactTemplateSubmitInput,
+  type OpenArtifactTemplateSubmitResult,
   type ProjectDbExecResult,
   type ProjectDbQueryResult,
   type ProjectDbTablesResult,
@@ -119,6 +123,12 @@ export interface SpaceFoldersCatalogState {
   readonly isPending: boolean;
 }
 
+export interface SpaceInstalledTemplatesCatalogState {
+  readonly byEnvironment: ReadonlyMap<EnvironmentId, ReadonlyArray<InstalledTemplateRecord>>;
+  readonly readyEnvironmentIds: ReadonlySet<EnvironmentId>;
+  readonly isPending: boolean;
+}
+
 const EMPTY_BASE_CATALOG_STATE: SpaceBaseCatalogState = {
   catalogs: [],
   byEnvironment: new Map(),
@@ -154,6 +164,12 @@ const EMPTY_FOLDERS_CATALOG_STATE: SpaceFoldersCatalogState = {
   byEnvironment: new Map(),
   pendingEnvironmentIds: new Set(),
   failedEnvironmentIds: new Set(),
+  isPending: false,
+};
+
+const EMPTY_INSTALLED_TEMPLATES_CATALOG_STATE: SpaceInstalledTemplatesCatalogState = {
+  byEnvironment: new Map(),
+  readyEnvironmentIds: new Set(),
   isPending: false,
 };
 
@@ -418,6 +434,72 @@ export const spaceFoldersCatalogAtom = Atom.make((get): SpaceFoldersCatalogState
     isPending,
   };
 }).pipe(Atom.keepAlive, Atom.withLabel("mobile:space:folders-catalog"));
+
+/**
+ * Reactive read-only catalog of installed Open Artifact templates across connected environments.
+ * Uses `openArtifacts.templates.installed` strictly locally (0 external network requests).
+ */
+export const spaceInstalledTemplatesCatalogAtom = Atom.make(
+  (get): SpaceInstalledTemplatesCatalogState => {
+    const previous = Option.getOrElse(
+      get.self<SpaceInstalledTemplatesCatalogState>(),
+      () => EMPTY_INSTALLED_TEMPLATES_CATALOG_STATE,
+    );
+    const envIds = collectSpaceEnvironmentIds(get);
+    if (envIds.length === 0) return EMPTY_INSTALLED_TEMPLATES_CATALOG_STATE;
+
+    const byEnvironment = new Map<EnvironmentId, ReadonlyArray<InstalledTemplateRecord>>();
+    const readyEnvironmentIds = new Set<EnvironmentId>();
+    let isPending = false;
+
+    for (const environmentId of envIds) {
+      if (!canReadEnvironment(get, environmentId)) continue;
+      const result = get(mobileApps.openArtifactTemplatesInstalled({ environmentId, input: {} }));
+      if (result.waiting || AsyncResult.isInitial(result)) {
+        isPending = true;
+      } else {
+        readyEnvironmentIds.add(environmentId);
+      }
+      const templates =
+        AsyncResult.getOrElse(result, () => null)?.templates ??
+        previous.byEnvironment.get(environmentId) ??
+        null;
+      if (templates) {
+        byEnvironment.set(environmentId, templates);
+      } else if (AsyncResult.isFailure(result)) {
+        byEnvironment.set(environmentId, []);
+      }
+    }
+
+    return { byEnvironment, readyEnvironmentIds, isPending };
+  },
+).pipe(Atom.keepAlive, Atom.withLabel("mobile:space:installed-templates-catalog"));
+
+export function refreshInstalledTemplates(environmentId: EnvironmentId) {
+  appAtomRegistry.refresh(mobileApps.openArtifactTemplatesInstalled({ environmentId, input: {} }));
+}
+
+export async function submitSpaceTemplate(input: {
+  readonly environmentId: EnvironmentId;
+  readonly payload: OpenArtifactTemplateSubmitInput;
+}): Promise<OpenArtifactTemplateSubmitResult> {
+  const result = await runAppCommand(appAtomRegistry, mobileApps.submitOpenArtifactTemplate, {
+    environmentId: input.environmentId,
+    input: input.payload,
+  });
+  refreshArtifactCatalog(input.environmentId);
+  return result;
+}
+
+export async function fetchSpaceTemplateSubmissionStatus(input: {
+  readonly environmentId: EnvironmentId;
+  readonly submissionId: string;
+}): Promise<OpenArtifactTemplateSubmissionStatus> {
+  return runAppCommand(appAtomRegistry, mobileApps.getOpenArtifactTemplateSubmissionStatus, {
+    environmentId: input.environmentId,
+    input: { submissionId: input.submissionId },
+  });
+}
 
 function classifyRpcFailure(error: unknown): {
   readonly reason: "unsupported" | "failed";

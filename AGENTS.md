@@ -34,7 +34,7 @@ Keep a working connection until its replacement verifies the same computer, auth
 - A capability that a user triggers is a service method that MCP tools and scheduled tasks can reach. Wire changes go in `packages/contracts`.
 - A bug fix starts with a failing test. Use the `bottega-testing` skill before you write or review a test.
 - Before you change text that a model reads (agent instructions, MCP tool descriptions, generated titles), read [evals/README.md](evals/README.md).
-- Read the matching document in `docs/internals/` before you change an area, and [SECURITY.md](SECURITY.md) before you change authentication or triage a security report.
+- Read the matching document in `docs/internals/` before you change an area, [DESIGN.md](DESIGN.md) before you design or change product or website UI, and [SECURITY.md](SECURITY.md) before you change authentication or triage a security report.
 - Choose the smallest model that makes the correct behavior unsurprising. Fight scope creep.
 
 ## Upstream sync

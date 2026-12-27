@@ -153,6 +153,7 @@ function makeGroupContext(
     onOpenGroupThread: vi.fn(),
     onSettleGroupThread: vi.fn(),
     onReopenGroupThread: vi.fn(),
+    onRemoveGroupThread: vi.fn(),
     onAddFilesForThread: vi.fn(),
     onAddDiffForThread: vi.fn(),
     onAddTerminalForThread: vi.fn(),
@@ -210,21 +211,26 @@ describe("MultiColumnTopShelf group mode", () => {
       surfaceIds: ["browser:tab-1"],
       container: false,
     };
+    const onRestoreCard = vi.fn();
+    const onCloseCard = vi.fn();
     const renderShelf = (
       ctx: MultiColumnGroupContext | undefined,
       width = 960,
       cards = [minimizedMemberCard, minimizedBrowserCard],
+      onRestoreThread?: () => void,
+      previewSessions: Record<string, never> | Record<string, unknown> = {},
     ) => (
       <div className="h-11" style={{ width }}>
         <MultiColumnTopShelf
           threadRef={scopeThreadRef(ENV_LOCAL, focusedThread.id)}
           deck={makeDeckWithMinimized(cards)}
           threadTitle="Design review"
-          previewSessions={{}}
+          onRestoreThread={onRestoreThread}
+          previewSessions={previewSessions as never}
           desktopByTabId={{}}
           terminalLabelsById={new Map()}
-          onRestoreCard={vi.fn()}
-          onCloseCard={vi.fn()}
+          onRestoreCard={onRestoreCard}
+          onCloseCard={onCloseCard}
           groupContext={ctx}
         />
       </div>
@@ -238,9 +244,18 @@ describe("MultiColumnTopShelf group mode", () => {
     expect(
       document.querySelector(`[data-multi-column-minimized-chip="thread:${memberThread.id}"]`),
     ).toBeNull();
-    expect(
-      document.querySelector('[data-multi-column-minimized-chip="browser:tab-1"]'),
-    ).not.toBeNull();
+    const browserChip = document.querySelector<HTMLElement>(
+      '[data-multi-column-minimized-chip="browser:tab-1"]',
+    );
+    expect(browserChip).not.toBeNull();
+
+    // Right-clicking a minimized tool chip opens its context menu with Restore and Close.
+    browserChip!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    await expect
+      .element(page.getByRole("menuitem", { name: "Restore", exact: true }))
+      .toBeVisible();
+    await userEvent.click(page.getByRole("menuitem", { name: "Close", exact: true }));
+    expect(onCloseCard).toHaveBeenCalledWith(minimizedBrowserCard);
 
     // Open group management menu -> New thread submenu -> pick second destination.
     const pillButton = screen.getByRole("button", { name: "Group actions for Checkout Redesign" });
@@ -297,6 +312,49 @@ describe("MultiColumnTopShelf group mode", () => {
     await userEvent.click(page.getByRole("menuitem", { name: "Wake group" }));
     expect(onWakeGroup).toHaveBeenCalledTimes(1);
 
+    // Three long single-bucket thread chips in a crowded group shelf shrink instead of overflowing past the dock.
+    const crowdedAttention = makeThread("t-crowd-1", {
+      title: "Approve production database migration rollout",
+      hasPendingApprovals: true,
+    });
+    const crowdedWorking = makeThread("t-crowd-2", {
+      title: "Streaming verification across browser suites",
+      runtime: makeRuntime("running"),
+    });
+    const crowdedOther = makeThread("t-crowd-3", {
+      title: "Refactor multi-column top shelf layout tokens",
+    });
+    await screen.rerender(
+      renderShelf(
+        {
+          ...groupContext,
+          members: [focusedThread, crowdedAttention, crowdedWorking, crowdedOther],
+        },
+        480,
+      ),
+    );
+    const groupShelf = document.querySelector<HTMLElement>("[data-multi-column-top-shelf]")!;
+    const groupLeft = document.querySelector<HTMLElement>("[data-multi-column-group-shelf-left]")!;
+    const groupAddSpacer = document.querySelector<HTMLElement>("[data-multi-column-add-spacer]")!;
+    expect(groupLeft.getBoundingClientRect().right).toBeLessThanOrEqual(
+      groupAddSpacer.getBoundingClientRect().left + 1,
+    );
+    expect(groupShelf.scrollWidth).toBeLessThanOrEqual(groupShelf.clientWidth + 1);
+
+    // Minimized main conversation chip in single-thread mode exposes the same read-only glass preview.
+    const onRestoreMain = vi.fn();
+    await screen.rerender(renderShelf(undefined, 640, [minimizedBrowserCard], onRestoreMain));
+    const restoreMainButton = screen.getByRole("button", { name: "Restore Design review" });
+    await userEvent.hover(restoreMainButton);
+    await vi.waitFor(() => {
+      const preview = document.querySelector('[data-multi-column-shelf-preview="thread"]');
+      expect(preview).not.toBeNull();
+      expect(preview?.textContent).toContain("Design review");
+      expect(preview?.querySelectorAll("button").length).toBe(0);
+    });
+    await userEvent.click(restoreMainButton);
+    expect(onRestoreMain).toHaveBeenCalledTimes(1);
+
     // Minimizing a new card into a crowded shelf should bring its restore button into view.
     await screen.rerender(renderShelf(undefined, 360, [minimizedMemberCard]));
     await screen.rerender(renderShelf(undefined, 360));
@@ -309,11 +367,36 @@ describe("MultiColumnTopShelf group mode", () => {
     expect(last.getBoundingClientRect().right).toBeLessThanOrEqual(
       dock.getBoundingClientRect().right + 1,
     );
-    // The oldest card stays reachable by scrolling back.
+    // The oldest card stays reachable by scrolling back, and title/preview updates on existing
+    // chips do not force a user-scrolled shelf back to the last minimized card.
     const first = dock.querySelector(
       `[data-multi-column-minimized-chip="thread:${memberThread.id}"]`,
     )!;
     first.scrollIntoView({ inline: "start" });
+    expect(first.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+      dock.getBoundingClientRect().left - 1,
+    );
+    await screen.rerender(
+      renderShelf(undefined, 360, [minimizedMemberCard, minimizedBrowserCard], undefined, {
+        "tab-1": {
+          tabId: "tab-1",
+          mode: "web",
+          navStatus: {
+            kind: "ready",
+            url: "https://example.com/updated",
+            title: "Updated preview",
+            faviconUrl: null,
+          },
+          viewport: { width: 1280, height: 800, deviceScaleFactor: 1 },
+          loading: false,
+          canGoBack: false,
+          canGoForward: false,
+          recording: { state: "idle" },
+          owner: null,
+        },
+      }),
+    );
+    expect(last.textContent).toContain("example.com");
     expect(first.getBoundingClientRect().left).toBeGreaterThanOrEqual(
       dock.getBoundingClientRect().left - 1,
     );
@@ -344,6 +427,7 @@ describe("MultiColumnTopShelf group mode", () => {
     const onOpenGroupThread = vi.fn();
     const onSettleGroupThread = vi.fn();
     const onReopenGroupThread = vi.fn();
+    const onRemoveGroupThread = vi.fn();
 
     const groupContext = makeGroupContext({
       members: [visibleMember, otherSettled, workingB, otherActive, approvalThread, workingA],
@@ -351,6 +435,7 @@ describe("MultiColumnTopShelf group mode", () => {
       onOpenGroupThread,
       onSettleGroupThread,
       onReopenGroupThread,
+      onRemoveGroupThread,
     });
 
     await using screen = await render(<MultiColumnGroupStatusChips groupContext={groupContext} />);
@@ -365,9 +450,60 @@ describe("MultiColumnTopShelf group mode", () => {
       ["other", "aggregate"],
     ]);
 
-    // Single attention chip opens directly in 1 click.
-    await userEvent.click(screen.getByRole("button", { name: "Approve schema" }));
+    // Hovering a single thread chip opens a pure read-only preview popup with no action buttons.
+    const approvalButton = screen.getByRole("button", { name: "Approve schema" });
+    await userEvent.hover(approvalButton);
+    await vi.waitFor(() => {
+      const preview = document.querySelector('[data-multi-column-shelf-preview="thread"]');
+      expect(preview).not.toBeNull();
+      expect(preview?.textContent).toContain("Approve schema");
+      expect(preview?.querySelectorAll("button").length).toBe(0);
+    });
+
+    // Single attention chip opens directly in 1 click, settles via its left-slot swap button,
+    // and exposes Open / Settle / Remove from group on right-click.
+    await userEvent.click(approvalButton);
     expect(onOpenGroupThread).toHaveBeenCalledWith(approvalThread);
+
+    await userEvent.click(screen.getByRole("button", { name: "Settle Approve schema" }));
+    expect(onSettleGroupThread).toHaveBeenCalledWith(approvalThread);
+
+    const approvalChip = document.querySelector<HTMLElement>(
+      '[data-multi-column-group-chip="attention"]',
+    )!;
+    approvalChip.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    await expect.element(page.getByRole("menuitem", { name: "Open", exact: true })).toBeVisible();
+    await userEvent.click(page.getByRole("menuitem", { name: "Remove from group", exact: true }));
+    expect(onRemoveGroupThread).toHaveBeenCalledWith(approvalThread);
+
+    // Replacing a single bucket's member while its context menu is open closes the stale menu.
+    approvalChip.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    await expect
+      .element(page.getByRole("menuitem", { name: "Remove from group", exact: true }))
+      .toBeVisible();
+    const replacementApproval = makeThread("t-approval-2", {
+      title: "Approve deploy",
+      hasPendingApprovals: true,
+    });
+    await screen.rerender(
+      <MultiColumnGroupStatusChips
+        groupContext={{
+          ...groupContext,
+          members: [
+            visibleMember,
+            otherSettled,
+            workingB,
+            otherActive,
+            replacementApproval,
+            workingA,
+          ],
+        }}
+      />,
+    );
+    await vi.waitFor(() => {
+      expect(document.querySelector('[data-slot="menu-popup"]')).toBeNull();
+    });
+    await screen.rerender(<MultiColumnGroupStatusChips groupContext={groupContext} />);
 
     // Aggregate working chip opens popover -> quick settle action.
     await userEvent.click(screen.getByRole("button", { name: "Working (2)" }));

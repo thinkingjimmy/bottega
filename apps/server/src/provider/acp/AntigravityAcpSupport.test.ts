@@ -247,6 +247,71 @@ describe("Antigravity Auto", () => {
       }
     },
   );
+
+  // bottega: Dual-layer read-only inline-question policy permits only bottega_inline_question_history and denies every other MCP/write/execute call.
+  it("allows only bottega_inline_question_history in read-only inline-question policy and denies all other calls", () => {
+    const readOnlyInlinePolicy = {
+      runtimeMode: "approval-required" as const,
+      approvalPolicy: "never",
+      sandboxPolicy: { type: "readOnly" },
+      cwd: "/workspace",
+    };
+    const makeReq = (
+      title: string,
+      kind: EffectAcpSchema.ToolKind,
+      rawInput?: Record<string, unknown>,
+    ): EffectAcpSchema.RequestPermissionRequest => ({
+      sessionId: "session-iq-1",
+      toolCall: { toolCallId: "call-iq-1", title, kind, rawInput },
+      options: [{ optionId: "allow", name: "Allow", kind: "allow_once" }],
+    });
+
+    // Allowed: direct and proxied calls strictly to bottega_inline_question_history, plus native reads.
+    expect(
+      antigravityPermissionDisposition(
+        readOnlyInlinePolicy,
+        makeReq("Run mcp_t3-code_bottega_inline_question_history?", "other", { mode: "search" }),
+      ),
+    ).toBe("allow");
+    expect(
+      antigravityPermissionDisposition(
+        readOnlyInlinePolicy,
+        makeReq("MCP Tool bottega_inline_question_history", "other", {
+          ServerName: "t3-code",
+          ToolName: "bottega_inline_question_history",
+          Arguments: { mode: "search", query: "export" },
+        }),
+      ),
+    ).toBe("allow");
+    expect(
+      antigravityPermissionDisposition(readOnlyInlinePolicy, makeReq("Read file", "read")),
+    ).toBe("allow");
+
+    // Denied: all other Bottega MCPs, tool_call/tool_search proxies, third-party MCPs, writes, and shell commands.
+    for (const denied of [
+      makeReq("Run mcp_t3-code_t3_thread_list?", "other"),
+      makeReq("Run mcp_t3-code_tool_call?", "other", {
+        name: "bottega_inline_question_history",
+        arguments: {},
+      }),
+      makeReq("Run mcp_t3-code_tool_search?", "other"),
+      makeReq("MCP Tool delegate_task", "other", {
+        ServerName: "t3-code",
+        ToolName: "delegate_task",
+      }),
+      makeReq("MCP Tool bottega_inline_question_history", "other", {
+        ServerName: "other-server",
+        ToolName: "bottega_inline_question_history",
+      }),
+      makeReq("Run mcp_t3-code_bottega_inline_question_history", "execute", {
+        CommandLine: "rm -rf /",
+      }),
+      makeReq("Write file", "edit", { path: "/workspace/a.ts" }),
+      makeReq("Run shell", "execute", { CommandLine: "touch /workspace/x" }),
+    ]) {
+      expect(antigravityPermissionDisposition(readOnlyInlinePolicy, denied)).toBe("deny");
+    }
+  });
 });
 
 describe("applyAntigravityAcpModelSelection", () => {

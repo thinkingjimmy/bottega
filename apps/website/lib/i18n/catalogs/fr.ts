@@ -42,7 +42,7 @@ export const fr = {
   },
   designNotes: {
     metaDescription:
-      "Comparez Bottega et T3 Code pour les modèles et les images, puis Bottega et Codex pour retrouver un message dans un long fil.",
+      "Comparez Bottega et T3 Code pour les modèles, la réserve et les images, puis Bottega et Codex pour retrouver un message dans un long fil.",
     introduction:
       "Des comparaisons côte à côte pour montrer les choix derrière chaque détail de Bottega.",
     hero: {
@@ -75,6 +75,39 @@ export const fr = {
         "Le curseur change de couleur quand je règle l’effort de raisonnement. En mode rapide, des traits de lumière le traversent. En mode ultrarapide, ils accélèrent.",
       description:
         "La ligne blanche suit le regard. Elle zigzague dans T3 Code. Dans Bottega, elle descend du fournisseur au modèle, puis au raisonnement et à la vitesse.",
+    },
+    promptStash: {
+      title: "Garder la réserve dans la zone de saisie",
+      intro:
+        "J’aime beaucoup la fonction de réserve. Si une autre question me vient au milieu d’un prompt, ⌘S (Ctrl+S sous Windows et Linux) met le brouillon de côté et vide la zone de saisie. Plus tard, il suffit de cliquer sur Réserve ou de presser ⌘S dans une zone vide pour le reprendre.",
+      rationale:
+        "En revanche, je trouve la mise en page de T3 Code trop voyante : l’onglet posé au-dessus de la zone de saisie attire trop l’attention et finit par déranger. Comme ces brouillons appartiennent à la zone de saisie, j’ai placé le bouton Réserve à l’intérieur. Et pour éviter toute distraction, il disparaît dès que je commence à taper.",
+      caption:
+        "Ouvrez Réserve ou tapez dans les deux zones pour comparer. Dans T3 Code, l’onglet reste collé au-dessus ; dans Bottega, le bouton s’efface dès la saisie. Pressez ⌘S (Ctrl+S sous Windows et Linux) pour mettre votre texte de côté.",
+      demo: {
+        placeholder: "Posez votre question…",
+        t3InputLabel: "Zone de saisie T3 Code",
+        bottegaInputLabel: "Zone de saisie Bottega",
+        stash: "Réserve",
+        openStash: "Prompts mis de côté : {count}. Ouvrir la réserve.",
+        closeStash: "Fermer la réserve",
+        stashedPrompts: "Prompts mis de côté",
+        restorePrompt: "Restaurer le prompt mis de côté : {prompt}",
+        deletePrompt: "Supprimer le prompt mis de côté",
+        sendPrompt: "Envoyer",
+        reset: "Réinitialiser",
+        justNow: "à l’instant",
+        samples: [
+          {
+            text: "Rédiger le journal des changements de cette semaine sur les raccourcis",
+            time: "il y a 3 min",
+          },
+          {
+            text: "Vérifier si la barre mobile compresse les boutons sur les petits écrans",
+            time: "il y a 18 min",
+          },
+        ],
+      },
     },
     imageStack: {
       title: "Deux images dans un même message",
@@ -799,6 +832,7 @@ export const fr = {
           "Versions des Apps installées : lorsque vous ouvrez un lien d’installation, installez une App officielle autorisée ou vérifiez manuellement les mises à jour, Bottega interroge l’API GitHub Releases et télécharge l’archive statique vérifiée depuis GitHub. Ces requêtes ne s’exécutent jamais en arrière-plan et ne contiennent ni historique de navigation, ni noms de projets, ni compte, ni chemins locaux.",
           "Listes de modèles et tarifs : des fichiers publics des fournisseurs et de GitHub.",
           "Icônes de liens : pour un lien vers un site public, l’application demande l’icône au service d’icônes de Google, avec le nom de ce site. Les adresses locales et privées ne sont jamais envoyées.",
+          "Catalogue officiel de modèles : lorsque vous ouvrez Espace → Modèles avec un cache vide, affichez des icônes ou aperçus non encore mis en cache, cliquez sur Actualiser, prévisualisez, installez ou mettez à jour un modèle officiel, ou lorsqu’un agent demande l’installation d’un modèle dans le chat (Bottega télécharge le paquet depuis GitHub pour effectuer l’analyse de sécurité statique avant d’afficher la carte de confirmation, même si vous refusez ensuite), Bottega récupère des fichiers de modèle en lecture seule depuis GitHub (openartifactsai/open-artifacts-templates). Le comptage d’installations est désactivé, open-artifacts.ai n’est jamais contacté et vos contenus ne sont envoyés qu’au fournisseur d’IA que vous choisissez lors de la création.",
           "Retours des agents : quand vous demandez à un agent de signaler un problème avec Bottega, il vous montre le rapport dans une carte. Depuis la carte, vous l’ouvrez comme une nouvelle issue GitHub et vous l’envoyez vous-même, avec votre compte GitHub. Le rapport ne contient aucun texte de message, et d’autres personnes peuvent lire l’issue. Vous pouvez désactiver cette fonction dans les réglages.",
           "Cartes : une vue carte dans Base demande à OpenFreeMap la zone affichée à l’écran.",
           "Export de traces : uniquement vers une adresse que vous saisissez vous-même dans les réglages.",

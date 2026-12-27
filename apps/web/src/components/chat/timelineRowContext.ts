@@ -15,11 +15,15 @@ import type { ProviderApprovalDecision } from "@t3tools/contracts/providerPolicy
 import type { WorktreeSetupSnapshot } from "@t3tools/contracts/worktreeSetup";
 import {
   type EnvironmentId,
+  type MessageId,
   type RunAttemptId,
   type RunId,
   ThreadId,
   type TurnItemId,
 } from "@t3tools/contracts/baseSchemas";
+// bottega: Inline question summaries for per-message Notion edge pills.
+import type { InlineQuestionAnchorSummary, InlineQuestionId } from "@t3tools/contracts/bottega";
+import type { InlineQuestionAnchorRect } from "~/bottega/inlineQuestions/useInlineQuestions";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -118,6 +122,17 @@ export interface TimelineRowSharedState {
   onRetryWorkspacePreparation: ((runId: RunId) => void) | null;
   onWorktreeSetupWorkLocally: (() => void) | null;
   onOpenWorktreeSetupTerminal: ((terminalId: string) => void) | null;
+  // bottega: Inline question anchors grouped by assistant message for per-paragraph Notion edge pills.
+  inlineQuestions?:
+    | {
+        readonly byMessageId: ReadonlyMap<MessageId, ReadonlyArray<InlineQuestionAnchorSummary>>;
+        readonly activeQuestionId: InlineQuestionId | null;
+        readonly onOpenQuestion: (
+          questionId: InlineQuestionId,
+          anchorRect: InlineQuestionAnchorRect,
+        ) => void;
+      }
+    | undefined;
   workGroupViewState: WorkGroupViewState;
 }
 

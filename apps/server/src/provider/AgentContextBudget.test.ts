@@ -21,6 +21,8 @@ import { ThreadHandoff } from "../peer/handoff/ThreadHandoff.ts";
 import { ProjectMoveCoordinator } from "../bottega/projectMove/ProjectMoveCoordinator.ts";
 // bottega: Mock ActionService for the deferred in-place action registration tool budget check.
 import { ActionService } from "../bottega/actions/ActionService.ts";
+// bottega: Mock InlineQuestionSnapshot for inline-question-only read tool registration.
+import { InlineQuestionSnapshot } from "../bottega/inlineQuestions/InlineQuestionSnapshot.ts";
 import * as McpSchema from "effect/ai/McpSchema";
 import * as McpServer from "effect/ai/McpServer";
 
@@ -42,6 +44,7 @@ import { baseInstructions } from "../mcp/toolkits/base/tools.ts";
 import { ProjectDb } from "../projectDb/ProjectDb.ts";
 // bottega: Catalog measurement does not start a daemon.
 import { OpenArtifact } from "../openArtifact/Adapter.ts";
+import { TemplateInstallRequests } from "../openArtifact/TemplateInstallRequests.ts";
 import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
 import { PreviewAutomationBroker } from "../mcp/PreviewAutomationBroker.ts";
 import {
@@ -131,6 +134,7 @@ const toolHandlerServices = Layer.mergeAll(
   Layer.mock(AppCheck)({}),
   // bottega: Design definitions are available without their runtime.
   Layer.mock(OpenArtifact)({}),
+  Layer.mock(TemplateInstallRequests)({}),
   // bottega: UI review tool registration does not run a build.
   Layer.mock(UiReviewService)({}),
   // bottega: Space folders tool registration does not access SQLite.
@@ -166,6 +170,8 @@ const toolHandlerServices = Layer.mergeAll(
   Layer.mock(ProjectMoveCoordinator)({}),
   // bottega: Provide ActionService for ActionsToolkit registration.
   Layer.mock(ActionService)({}),
+  // bottega: Provide InlineQuestionSnapshot for InlineQuestionsToolkit registration.
+  Layer.mock(InlineQuestionSnapshot)({}),
   Layer.mock(ThreadManagementService)({}),
   Layer.mock(ThreadSearch)({}),
   Layer.mock(VcsStatusBroadcaster)({}),
@@ -243,7 +249,9 @@ it.effect("agent context matches the committed budget", () =>
               const enabledWhen = Context.getOrUndefined(annotations, McpSchema.EnabledWhen);
               return (
                 enabledWhen !== McpInvocationContext.hiddenFromThreads &&
-                enabledWhen !== McpInvocationContext.linkedCallersOnly
+                enabledWhen !== McpInvocationContext.linkedCallersOnly &&
+                // bottega: Inline-question-only read tools are never advertised to ordinary threads.
+                enabledWhen !== McpInvocationContext.onlyForInlineQuestions
               );
             })
             .map(({ tool }) => ({

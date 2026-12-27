@@ -326,6 +326,11 @@ export function useThreadOutline(ref: ScopedThreadRef | null): EnvironmentThread
   );
 }
 
+// bottega: Expose the live thread state atom so inline questions read (eventLogId, sequence, raw Markdown) atomically at send time.
+export function getThreadStateAtom(ref: ScopedThreadRef) {
+  return environmentThreadDetails.stateAtom(ref);
+}
+
 const nullSelections = new WeakMap<object, Atom.Atom<unknown>>();
 
 function nullSelectionAtom<S, A>(select: (value: S) => A, empty: S): Atom.Atom<A> {

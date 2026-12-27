@@ -50,6 +50,7 @@ export interface MultiColumnGroupContext {
   readonly onOpenGroupThread: (thread: EnvironmentThreadShell) => void;
   readonly onSettleGroupThread: (thread: EnvironmentThreadShell) => void;
   readonly onReopenGroupThread: (thread: EnvironmentThreadShell) => void;
+  readonly onRemoveGroupThread?: ((thread: EnvironmentThreadShell) => void) | undefined;
   readonly onAddFilesForThread: (ref: ScopedThreadRef) => void;
   readonly onAddDiffForThread: (ref: ScopedThreadRef) => void;
   readonly onAddTerminalForThread: (ref: ScopedThreadRef) => void;

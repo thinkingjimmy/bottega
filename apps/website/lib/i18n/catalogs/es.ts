@@ -42,7 +42,7 @@ export const es = {
   },
   designNotes: {
     metaDescription:
-      "Compara Bottega y T3 Code al elegir modelos y ver imágenes, y Bottega y Codex al buscar mensajes en conversaciones largas.",
+      "Compara Bottega y T3 Code al elegir modelos, usar el stash y ver imágenes, y Bottega y Codex al buscar mensajes en conversaciones largas.",
     introduction:
       "Comparativas cara a cara que muestran las decisiones detrás de cada detalle de Bottega.",
     hero: {
@@ -75,6 +75,39 @@ export const es = {
         "El control deslizante cambia de color al ajustar el esfuerzo de razonamiento. Con la opción rápida, unas líneas de luz recorren la barra. Con la ultrarrápida, la luz también se acelera.",
       description:
         "La línea blanca muestra el recorrido de la mirada. En T3 Code va en zigzag. En Bottega baja del proveedor al modelo, al esfuerzo de razonamiento y a la velocidad.",
+    },
+    promptStash: {
+      title: "El botón de stash, dentro del cuadro de mensaje",
+      intro:
+        "Me gusta mucho la función de stash. Si voy por la mitad de un prompt y quiero preguntar otra cosa antes, pulso ⌘S (Ctrl+S en Windows y Linux) para apartar el borrador y vaciar el cuadro. Después hago clic en Stash, o vuelvo a pulsar ⌘S con el cuadro vacío, para recuperarlo.",
+      rationale:
+        "Pero el diseño de T3 Code no me convencía: la pestaña que sobresale por encima del cuadro llama demasiado la atención y distrae al escribir. Pensándolo por pertenencia de los datos, los borradores guardados son parte del propio cuadro de mensaje, así que metí el botón de Stash dentro. Y para molestar aún menos, desaparece en cuanto empiezo a escribir.",
+      caption:
+        "Abre Stash o escribe en ambos cuadros para comparar. En T3 Code la pestaña sigue arriba; en Bottega el botón vive dentro y se oculta al escribir. Pulsa ⌘S (Ctrl+S en Windows y Linux) para guardar lo que escribas.",
+      demo: {
+        placeholder: "Pregunta lo que quieras…",
+        t3InputLabel: "Cuadro de mensaje de T3 Code",
+        bottegaInputLabel: "Cuadro de mensaje de Bottega",
+        stash: "Stash",
+        openStash: "Prompts en el stash: {count}. Abrir stash.",
+        closeStash: "Cerrar stash",
+        stashedPrompts: "Prompts en el stash",
+        restorePrompt: "Restaurar prompt del stash: {prompt}",
+        deletePrompt: "Eliminar el prompt del stash",
+        sendPrompt: "Enviar",
+        reset: "Restablecer",
+        justNow: "ahora",
+        samples: [
+          {
+            text: "Redactar el registro de cambios de esta semana sobre los atajos",
+            time: "hace 3 min",
+          },
+          {
+            text: "Comprobar si la barra inferior móvil aprieta los botones en pantallas estrechas",
+            time: "hace 18 min",
+          },
+        ],
+      },
     },
     imageStack: {
       title: "Dos imágenes en un mensaje",
@@ -799,6 +832,7 @@ export const es = {
           "Versiones de Apps instaladas: cuando abres un enlace de instalación, instalas una App de la lista oficial autorizada o compruebas actualizaciones manualmente, Bottega consulta la API de GitHub Releases y descarga el paquete estático verificado desde GitHub. Estas solicitudes nunca se ejecutan en segundo plano y no envían historial de navegación, nombres de proyectos, cuentas ni rutas locales.",
           "Listas de modelos y precios: archivos públicos de los proveedores y de GitHub.",
           "Iconos de enlaces: para un enlace a un sitio web público, la aplicación pide el icono al servicio de iconos de Google, con el nombre de ese sitio. Las direcciones locales y privadas nunca se envían.",
+          "Mercado oficial de plantillas: al abrir Espacio → Plantillas sin caché local, ver iconos o vistas previas aún no almacenados en caché, pulsar Actualizar, previsualizar, instalar o actualizar una plantilla oficial, o cuando un agente solicita instalar una plantilla en el chat (Bottega descarga el paquete desde GitHub para ejecutar la verificación de seguridad estática antes de mostrar la tarjeta de confirmación, incluso si luego la rechazas), Bottega obtiene archivos de plantilla de solo lectura desde GitHub (openartifactsai/open-artifacts-templates). El recuento de instalaciones está desactivado, nunca se contacta a open-artifacts.ai y tus materiales solo se envían al proveedor de IA que elijas al crear con una plantilla.",
           "Comentarios de los agentes: cuando pides a un agente que informe de un problema con Bottega, te muestra el informe en una tarjeta. Desde la tarjeta lo abres como una nueva issue de GitHub y lo envías tú, con tu cuenta de GitHub. El informe no contiene texto de los mensajes, y otras personas pueden leer la issue. Puedes desactivar esta función en Ajustes.",
           "Mapas: una vista de mapa en Base pide a OpenFreeMap la zona que está en pantalla.",
           "Exportación de trazas: solo a una dirección que tú mismo introduces en Ajustes.",

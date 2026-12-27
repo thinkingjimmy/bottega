@@ -368,6 +368,21 @@ export function createAppRpc<R, E>(
       };
     });
   });
+  const openArtifactTemplatesTrigger = Atom.family((environmentId: EnvironmentId) => {
+    const changes = openArtifactChanges({ environmentId, input: {} });
+    let templatesVersion = 0;
+    let lastEventId: string | undefined;
+    return Atom.make((get) => {
+      const change = AsyncResult.getOrElse(get(changes), () => null);
+      if (change?.reason === "templates" && change.eventId !== lastEventId) {
+        lastEventId = change.eventId;
+        templatesVersion += 1;
+      } else if (change?.reason === "templates" && change.eventId === undefined) {
+        templatesVersion += 1;
+      }
+      return templatesVersion;
+    });
+  });
   const openArtifactList = createEnvironmentRpcQueryAtomFamily(runtime, {
     label: "bottega:open-artifacts:list",
     tag: WS_METHODS.openArtifactsList,
@@ -411,6 +426,61 @@ export function createAppRpc<R, E>(
   const resolveOpenArtifactChat = createEnvironmentRpcCommand(runtime, {
     label: "bottega:open-artifacts:resolve-chat",
     tag: WS_METHODS.openArtifactsResolveChat,
+  });
+  const openArtifactTemplatesInstalled = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "bottega:open-artifacts:templates:installed",
+    tag: WS_METHODS.openArtifactsTemplatesInstalled,
+    refreshTrigger: ({ environmentId }) => openArtifactTemplatesTrigger(environmentId),
+  });
+  const openArtifactTemplatesCatalog = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "bottega:open-artifacts:templates:catalog",
+    tag: WS_METHODS.openArtifactsTemplatesCatalog,
+    refreshTrigger: ({ environmentId }) => openArtifactTemplatesTrigger(environmentId),
+  });
+  const fetchOpenArtifactTemplatesCatalog = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:open-artifacts:templates:fetch-catalog",
+    tag: WS_METHODS.openArtifactsTemplatesCatalog,
+  });
+  const fetchOpenArtifactTemplateImage = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:open-artifacts:templates:image",
+    tag: WS_METHODS.openArtifactsTemplatesImage,
+  });
+  const previewOpenArtifactTemplateInstall = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:open-artifacts:templates:preview-install",
+    tag: WS_METHODS.openArtifactsTemplatesPreviewInstall,
+  });
+  const installOpenArtifactTemplate = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:open-artifacts:templates:install",
+    tag: WS_METHODS.openArtifactsTemplatesInstall,
+  });
+  const previewOpenArtifactTemplateUpdate = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:open-artifacts:templates:preview-update",
+    tag: WS_METHODS.openArtifactsTemplatesPreviewUpdate,
+  });
+  const applyOpenArtifactTemplateUpdate = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:open-artifacts:templates:apply-update",
+    tag: WS_METHODS.openArtifactsTemplatesApplyUpdate,
+  });
+  const uninstallOpenArtifactTemplate = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:open-artifacts:templates:uninstall",
+    tag: WS_METHODS.openArtifactsTemplatesUninstall,
+  });
+  const submitOpenArtifactTemplate = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:open-artifacts:templates:submit",
+    tag: WS_METHODS.openArtifactsTemplatesSubmit,
+  });
+  const getOpenArtifactTemplateSubmissionStatus = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:open-artifacts:templates:submission-status",
+    tag: WS_METHODS.openArtifactsTemplatesSubmissionStatus,
+  });
+  const answerOpenArtifactTemplateInstallRequest = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:open-artifacts:templates:answer-install-request",
+    tag: WS_METHODS.openArtifactsTemplatesAnswerInstallRequest,
+    concurrency: {
+      mode: "singleFlight",
+      key: ({ environmentId, input }) =>
+        JSON.stringify([environmentId, input.threadId, input.turnItemId]),
+    },
   });
   const put = createEnvironmentRpcCommand(runtime, {
     label: "bottega:apps:put-file",
@@ -540,6 +610,18 @@ export function createAppRpc<R, E>(
     installedAppsRollback,
     installedAppsPin,
     installedAppsUninstall,
+    openArtifactTemplatesInstalled,
+    openArtifactTemplatesCatalog,
+    fetchOpenArtifactTemplatesCatalog,
+    fetchOpenArtifactTemplateImage,
+    previewOpenArtifactTemplateInstall,
+    installOpenArtifactTemplate,
+    previewOpenArtifactTemplateUpdate,
+    applyOpenArtifactTemplateUpdate,
+    uninstallOpenArtifactTemplate,
+    submitOpenArtifactTemplate,
+    getOpenArtifactTemplateSubmissionStatus,
+    answerOpenArtifactTemplateInstallRequest,
     bridgeRpc: {
       reportAppError,
       query,

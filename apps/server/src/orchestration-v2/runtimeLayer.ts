@@ -71,6 +71,8 @@ import * as ThreadForkService from "./ThreadForkService.ts";
 import * as TurnItemPositionStore from "./TurnItemPositionStore.ts";
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
 import * as SecretRequests from "../secrets/SecretRequests.ts";
+// bottega: Register in-chat official Open Artifact template install requests alongside SecretRequests.
+import * as TemplateInstallRequests from "../openArtifact/TemplateInstallRequests.ts";
 import * as FeedbackStore from "../feedback/FeedbackStore.ts";
 import * as WorkspaceFolders from "../workspace/WorkspaceFolders.ts";
 import * as AgentSourceControlEnvironment from "../sourceControl/AgentSourceControlEnvironment.ts";
@@ -323,6 +325,10 @@ const layerWorkflowsProvided = WorkflowRuntime.layer.pipe(
 const layerSecretRequestsProvided = SecretRequests.layer.pipe(
   Layer.provide(layerThreadManagementProvided),
 );
+// bottega: In-chat Open Artifact template install approval cards share the orchestration layer with SecretRequests.
+const layerTemplateInstallRequestsProvided = TemplateInstallRequests.layer.pipe(
+  Layer.provide(Layer.merge(layerThreadManagementProvided, layerEventSink)),
+);
 // Cards are shown from /mcp and answered over WebSocket; one instance serializes both.
 const layerFeedbackStoreProvided = FeedbackStore.layer.pipe(
   Layer.provide(layerThreadManagementProvided),
@@ -334,6 +340,8 @@ const layerScheduledTaskProvided = ScheduledTaskService.layer.pipe(
       layerThreadManagementProvided,
       layerManagedProjectFoldersProvided,
       layerSecretRequestsProvided,
+      // bottega: Expose TemplateInstallRequests for WS answerInstallRequest and MCP controlled install.
+      layerTemplateInstallRequestsProvided,
       ProcessRunner.layer,
     ),
   ),
@@ -456,6 +464,8 @@ export const layerProduction = Layer.mergeAll(
   layerWorkflowsProvided,
   layerThreadWorkspaceServiceProvided,
   layerSecretRequestsProvided,
+  // bottega: Expose TemplateInstallRequests for WS answerInstallRequest and MCP controlled install.
+  layerTemplateInstallRequestsProvided,
   layerFeedbackStoreProvided,
   GuestShareService.layer.pipe(Layer.provide(layerOrchestratorProvided)),
   UsageLimitRecoveryWorker.layer.pipe(

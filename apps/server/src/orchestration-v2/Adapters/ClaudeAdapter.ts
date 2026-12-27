@@ -142,7 +142,8 @@ import {
   type ThreadId,
 } from "@t3tools/contracts/baseSchemas";
 // bottega: The read-only database tools are allowed in Claude plan sessions.
-import { BOTTEGA_BASE_TOOLS } from "@t3tools/contracts/bottega";
+// bottega: Import Base and Inline Questions tool names for Claude read-only allowlists.
+import { BOTTEGA_BASE_TOOLS, BOTTEGA_INLINE_QUESTION_TOOLS } from "@t3tools/contracts/bottega";
 import {
   type ChatAttachment,
   PROVIDER_SEND_TURN_MAX_FILE_BYTES,
@@ -1328,6 +1329,8 @@ export interface ClaudeAgentSdkLoggedQueryOptions {
   readonly hasCanUseTool?: true;
   readonly hasEnvironment?: true;
   readonly hasMcpServers?: true;
+  // bottega: Record strict single-server MCP config isolation for inline-question sessions.
+  readonly strictMcpConfig?: true;
 }
 
 export type ClaudeAgentSdkProtocolLogEvent =
@@ -1482,6 +1485,8 @@ export function loggedClaudeQueryOptions(
     ...(options.canUseTool === undefined ? {} : { hasCanUseTool: true }),
     ...(options.env === undefined ? {} : { hasEnvironment: true }),
     ...(options.mcpServers === undefined ? {} : { hasMcpServers: true }),
+    // bottega: Log strict MCP config isolation when active on inline-question queries.
+    ...(options.strictMcpConfig === true ? { strictMcpConfig: true } : {}),
   };
 }
 
@@ -3069,6 +3074,8 @@ export function makeClaudeQueryOptions(input: {
   readonly sdkSettings?: string | ClaudeSdkSettings;
   readonly environment?: NodeJS.ProcessEnv;
   readonly mcpServers?: ClaudeQueryOptions["mcpServers"];
+  // bottega: Restrict Claude strictly to the passed `mcpServers` map for inline-question runs.
+  readonly strictMcpConfig?: boolean;
   readonly agentFeedback?: AgentFeedbackMode;
   /** The thread's Bottega MCP session holds the `preview` capability. */
   readonly browserToolsAvailable?: boolean;
@@ -3123,10 +3130,16 @@ export function makeClaudeQueryOptions(input: {
   if (requestThinkingSummaries && extraArgs["thinking-display"] === undefined) {
     extraArgs["thinking-display"] = "summarized";
   }
+  // bottega: Strip user `--mcp-config` and `--plugin-dir` launch args during strict single-server inline-question runs.
+  if (input.strictMcpConfig === true) {
+    delete extraArgs["mcp-config"];
+  }
   const pluginDirectories =
-    input.settings === undefined ? [] : claudeLaunchArgPluginDirectories(input.settings.launchArgs);
+    input.strictMcpConfig === true || input.settings === undefined
+      ? []
+      : claudeLaunchArgPluginDirectories(input.settings.launchArgs);
   // A bare --plugin-dir still reaches Claude, which reports the missing path.
-  if (launchArgPluginDir === null) extraArgs["plugin-dir"] = null;
+  if (input.strictMcpConfig !== true && launchArgPluginDir === null) extraArgs["plugin-dir"] = null;
   const threadIdentity: ClaudeAgentSdkThreadIdentity = input.resume
     ? { resume: input.nativeThreadId }
     : { sessionId: input.nativeThreadId };
@@ -3195,11 +3208,14 @@ export function makeClaudeQueryOptions(input: {
     // Bottega names threads; a supplied title skips Claude's redundant naming request.
     ...(input.title === undefined ? {} : { title: input.title }),
     tools: claudeAgentSdkQueryToolsForSdk(selectedTools),
+    // bottega: Strict single-server inline-question sessions never allow user launchArgs to escalate permissionMode.
     permissionMode:
-      (launchArgPermissionMode as PermissionMode | null | undefined) ??
-      (launchArgSkipPermissions === null || launchArgSkipPermissions === "true"
-        ? "bypassPermissions"
-        : (input.permissionMode ?? "default")),
+      input.strictMcpConfig === true
+        ? (input.permissionMode ?? "default")
+        : ((launchArgPermissionMode as PermissionMode | null | undefined) ??
+          (launchArgSkipPermissions === null || launchArgSkipPermissions === "true"
+            ? "bypassPermissions"
+            : (input.permissionMode ?? "default"))),
     includePartialMessages: true,
     promptSuggestions: input.promptSuggestions === true,
     ...(compiledSelection.effort === undefined
@@ -3239,6 +3255,8 @@ export function makeClaudeQueryOptions(input: {
       : {}),
     ...(environment === undefined ? {} : { env: environment }),
     ...(input.mcpServers === undefined ? {} : { mcpServers: input.mcpServers }),
+    // bottega: Pass `--strict-mcp-config` when enforcing single-server inline-question MCP isolation.
+    ...(input.strictMcpConfig === true ? { strictMcpConfig: true } : {}),
     systemPrompt: {
       type: "preset" as const,
       preset: "claude_code" as const,
@@ -3373,6 +3391,11 @@ export const CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS: ReadonlyArray<string> = [
   "mcp__bottega__t3_submit_output",
 ];
 
+// bottega: Inline-question runs get a dedicated single-tool allowlist so Claude never pre-approves live thread or workspace reads.
+export const CLAUDE_INLINE_QUESTION_T3_MCP_ALLOWED_TOOLS: ReadonlyArray<string> = [
+  `mcp__bottega__${BOTTEGA_INLINE_QUESTION_TOOLS.history}`,
+];
+
 // The name this adapter registers Bottega's MCP server under, and so the one Claude gives for it.
 const CLAUDE_T3_MCP_SERVER = "bottega";
 
@@ -3389,6 +3412,8 @@ export function claudeMcpQueryOverrides(input: {
 }): {
   readonly allowedTools?: ReadonlyArray<string>;
   readonly mcpServers?: ClaudeQueryOptions["mcpServers"];
+  // bottega: Ignore project `.mcp.json`, user settings, and plugin MCP servers on inline-question runs.
+  readonly strictMcpConfig?: boolean;
   readonly sdkSettings?: ClaudeSdkSettings;
 } {
   const session = input.mcpSession;
@@ -3396,15 +3421,19 @@ export function claudeMcpQueryOverrides(input: {
     return input.allowedTools === undefined ? {} : { allowedTools: input.allowedTools };
   }
   const tools = session.tools ?? McpProviderSession.EMPTY_MCP_PROVIDER_SESSION_TOOLS;
-  const mcpAllowedTools = input.readOnlySandbox
-    ? CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS
-    : [CLAUDE_T3_MCP_TOOL_WILDCARD];
+  // bottega: Restrict inline-question sessions strictly to Bottega's single frozen-history server & tool.
+  const isInlineQuestion = session.inlineQuestionEntryId !== undefined;
+  const mcpAllowedTools = isInlineQuestion
+    ? CLAUDE_INLINE_QUESTION_T3_MCP_ALLOWED_TOOLS
+    : input.readOnlySandbox
+      ? CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS
+      : [CLAUDE_T3_MCP_TOOL_WILDCARD];
   // The user's servers are not pre-approved: full access already skips the
   // prompt, so an allow rule would only bypass the modes that ask to approve.
   return {
     allowedTools: Array.from(new Set([...(input.allowedTools ?? []), ...mcpAllowedTools])),
     mcpServers: {
-      ...claudeUserMcpServers(tools.servers),
+      ...(isInlineQuestion ? {} : claudeUserMcpServers(tools.servers)),
       [CLAUDE_T3_MCP_SERVER]: {
         type: "http",
         url: session.endpoint,
@@ -3414,6 +3443,7 @@ export function claudeMcpQueryOverrides(input: {
         timeout: CLAUDE_T3_MCP_TOOL_TIMEOUT_MS,
       },
     },
+    ...(isInlineQuestion ? { strictMcpConfig: true } : {}),
     ...claudeToolSwitchSettings(tools),
   };
 }
@@ -3719,6 +3749,10 @@ const claudeTurnCursor = (turn: OrchestrationV2ProviderTurn): string | null => {
     ? ref.nativeId
     : null;
 };
+
+// bottega: Expose explicit non-synthetic Claude fork cursor check so inline questions never fall back to an unlocked tail fork.
+export const hasExplicitClaudeForkCursor = (turn: OrchestrationV2ProviderTurn): boolean =>
+  claudeTurnCursor(turn) !== null;
 
 const isTerminalProviderTurn = (turn: OrchestrationV2ProviderTurn): boolean =>
   turn.status === "completed" ||
@@ -4711,6 +4745,8 @@ export function claudeEffectiveQueryPolicyKey(
   mcpOverrides: {
     readonly allowedTools?: ReadonlyArray<string>;
     readonly mcpServers?: ClaudeQueryOptions["mcpServers"];
+    // bottega: Include strictMcpConfig in effective query policy identity so strict sessions never reuse normal queries.
+    readonly strictMcpConfig?: boolean;
     readonly sdkSettings?: ClaudeSdkSettings;
     /** Identifies the workspace variables: a process keeps the ones it started with. */
     readonly environmentKey?: string;
@@ -4728,6 +4764,8 @@ export function claudeEffectiveQueryPolicyKey(
         : { allowedTools: mcpOverrides.allowedTools }),
     }),
     mcpServers: mcpOverrides.mcpServers,
+    // bottega: Separate strict single-server inline-question queries from ordinary live queries.
+    ...(mcpOverrides.strictMcpConfig === true ? { strictMcpConfig: true } : {}),
     // Skill switches load at process start, so a change reopens the query.
     sdkSettings: mcpOverrides.sdkSettings,
   });
@@ -17063,6 +17101,8 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             ...(mcpOverrides.mcpServers === undefined
               ? {}
               : { mcpServers: mcpOverrides.mcpServers }),
+            // bottega: Forward strict single-server MCP config isolation for inline-question sessions.
+            ...(mcpOverrides.strictMcpConfig === true ? { strictMcpConfig: true } : {}),
             browserToolsAvailable: mcpSession?.capabilities?.has("preview") === true,
             deviceToolsAvailable: mcpSession?.capabilities?.has("device") === true,
             homeWidgetsAvailable: Option.exists(

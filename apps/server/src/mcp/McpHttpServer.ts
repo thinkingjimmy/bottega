@@ -124,6 +124,9 @@ import * as ProjectMoveHandlers from "./toolkits/projectMove/handlers.ts";
 // bottega: Deferred in-place action card registration tool for top-level thread agents.
 import { ActionsToolkit } from "./toolkits/actions/tools.ts";
 import * as ActionsHandlers from "./toolkits/actions/handlers.ts";
+// bottega: Read-only frozen history lookup tool exclusively for inline question sessions.
+import { InlineQuestionsToolkit } from "./toolkits/inlineQuestions/tools.ts";
+import * as InlineQuestionsHandlers from "./toolkits/inlineQuestions/handlers.ts";
 import * as McpSessionRegistry from "./McpSessionRegistry.ts";
 import * as PreviewAutomationBroker from "./PreviewAutomationBroker.ts";
 import * as OrchestratorHandlers from "./toolkits/orchestrator/handlers.ts";
@@ -500,8 +503,11 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
       return linkedEnvironmentsOff;
     }
     const origin = Option.getOrUndefined(Option.map(requestUrl(request), (url) => url.origin));
+    // bottega: Inline question sessions never use forge tools, so skip forge CLI probing.
     const forge =
-      limited.thread === undefined ? undefined : yield* lookupForge(limited.thread.threadId);
+      limited.thread === undefined || limited.inlineQuestion !== undefined
+        ? undefined
+        : yield* lookupForge(limited.thread.threadId);
     const toolExposure = parseMcpToolExposureMode(request.headers[MCP_TOOL_EXPOSURE_HEADER]);
     return {
       ...limited,
@@ -1599,6 +1605,8 @@ export const layerTools = Layer.mergeAll(
   toolkitRegistration(ProjectMoveToolkit, ProjectMoveHandlers.layer),
   // bottega: Register deferred in-place action card registration tool.
   toolkitRegistration(ActionsToolkit, ActionsHandlers.layer),
+  // bottega: Register read-only frozen history lookup tool exclusively for inline question credentials.
+  servedToolkitRegistration(InlineQuestionsToolkit, InlineQuestionsHandlers.layer),
 );
 
 const enabledWhenFallbackClient = {
@@ -1697,6 +1705,14 @@ const registerToolCall = Effect.fn("McpHttpServer.registerToolCall")(function* (
           return Effect.fail(
             new McpSchema.InvalidParams({
               message: "tool_call requires an active Bottega thread session.",
+            }),
+          );
+        }
+        // bottega: Inline question sessions cannot bypass their explicit allowlist via tool_call.
+        if (invocation.inlineQuestion !== undefined) {
+          return Effect.fail(
+            new McpSchema.InvalidParams({
+              message: "Inline question sessions cannot invoke tools via tool_call.",
             }),
           );
         }
@@ -1810,8 +1826,16 @@ const layerDeferredListing = McpServer.visibility(
     const exposure = yield* McpToolExposure.McpToolExposure;
     // Untraced: it runs once per tool on every list request.
     return Effect.fnUntraced(function* ({ method, target, headers }: McpServer.MiddlewareOptions) {
-      if (method !== "tools/list") return true;
       const scope = yield* Effect.serviceOption(McpInvocationContext.McpInvocationContext);
+      // bottega: Enforce the explicit per-entry allowlist for inline questions ahead of deferred/direct listing rules.
+      const inlineQuestion = Option.getOrUndefined(scope)?.inlineQuestion;
+      if (inlineQuestion !== undefined) {
+        if (method === "tools/list" || method === "tools/call") {
+          return inlineQuestion.allowedToolNames.has(target);
+        }
+        return false;
+      }
+      if (method !== "tools/list") return true;
       const providerSessionId = Option.getOrUndefined(scope)?.thread?.providerSessionId;
       if (
         providerSessionId !== undefined &&

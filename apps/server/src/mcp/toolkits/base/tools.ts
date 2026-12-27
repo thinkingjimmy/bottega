@@ -49,7 +49,10 @@ export const baseInstructions =
 function instructionsForRequest(): string | undefined {
   const fiber = Fiber.getCurrent();
   const scope = fiber && Context.getOrUndefined(fiber.context, McpInvocationContext);
-  return scope?.thread !== undefined ? baseInstructions : undefined;
+  // bottega: Inline question sessions cannot access Base tools, so omit Base MCP instructions.
+  return scope?.thread !== undefined && scope.inlineQuestion === undefined
+    ? baseInstructions
+    : undefined;
 }
 
 interface InitializeLifecycle {

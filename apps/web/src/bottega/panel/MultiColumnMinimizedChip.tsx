@@ -1,19 +1,19 @@
 /**
  * [INPUT]: A minimized MultiColumnCard, preview state, and restore/close callbacks.
- * [OUTPUT]: A unified pill-style one-click restore chip matching thread status pills, with hover/right-click More menu for Close.
+ * [OUTPUT]: Scheme A ghost-to-surface restore chip with whole-chip hover left-icon close swap, pure Chrome preview card, and right-click context menu.
  * [POS]: Lives inside MultiColumnTopShelf in the unified left-to-right shelf queue.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
-import { useGT, useMessages } from "gt-react";
-import { EllipsisIcon, XIcon } from "lucide-react";
+import { T, useGT, useMessages } from "gt-react";
+import { ArrowUpRightIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
-import { Button } from "~/components/ui/button";
-import { Menu, MenuItem, MenuPopup, MenuTrigger } from "~/components/ui/menu";
-import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
+import { Menu, MenuItem, MenuPopup, MenuSeparator } from "~/components/ui/menu";
+import { Tooltip, TooltipTrigger } from "~/components/ui/tooltip";
+import { useStableCallback } from "~/hooks/useStableCallback";
 import { cn } from "~/lib/utils";
 import type { DesktopPreviewOverlay } from "~/previewStateStore";
 import { textDirection } from "~/textDirection";
@@ -23,6 +23,11 @@ import {
   type MultiColumnCard,
   type MultiColumnDeck,
 } from "./multiColumnDeck.logic";
+import {
+  MULTI_COLUMN_SHELF_CHIP_BASE_CLASS,
+  MultiColumnShelfSwapIconButton,
+  ShelfCardPreviewPopup,
+} from "./MultiColumnShelfPreviewCard";
 import {
   resolveCardDisplay,
   useCardArtifactInfo,
@@ -54,8 +59,14 @@ export function MultiColumnMinimizedChip(props: {
     props.previewSessions,
     messages,
   );
+  const [chipEl, setChipEl] = useState<HTMLDivElement | null>(null);
   const [faviconFailedUrl, setFaviconFailedUrl] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [actionHovered, setActionHovered] = useState(false);
+  const attachChipRef = useStableCallback((node: HTMLDivElement | null) => {
+    setChipEl(node);
+    revealShelfChip(node);
+  });
 
   const display = resolveCardDisplay({
     card: props.card,
@@ -67,6 +78,10 @@ export function MultiColumnMinimizedChip(props: {
     resolve: messages,
   });
 
+  const snapshot =
+    props.card.surface.kind === "preview" && props.card.surface.resourceId
+      ? props.previewSessions[props.card.surface.resourceId]
+      : undefined;
   const quota = canRevealMultiColumnCard(props.deck, props.card.category);
   const restoreBlocked = !quota.allowed;
   const Icon = display.icon;
@@ -78,14 +93,10 @@ export function MultiColumnMinimizedChip(props: {
     props.card.category === "browser" ? (display.previewHost ?? display.title) : display.title;
   const fullLabel = `${display.typeLabel} / ${display.title}`;
   const restoreLabel = gt`Restore ${{ title: fullLabel }}`;
-  const tooltipLabel =
-    restoreBlocked && quota.limit !== null
-      ? gt`${{ title: fullLabel }}: Limit reached (${{ count: quota.visibleCount }}/${{ limit: quota.limit }}). Minimize or close one first.`
-      : restoreLabel;
 
   return (
     <div
-      ref={revealShelfChip}
+      ref={attachChipRef}
       data-multi-column-minimized-chip={props.card.id}
       data-menu-open={menuOpen ? "true" : undefined}
       onContextMenu={(event) => {
@@ -93,33 +104,22 @@ export function MultiColumnMinimizedChip(props: {
         setMenuOpen(true);
       }}
       className={cn(
-        "group/chip relative flex h-7 max-w-44 shrink-0 scroll-mx-1.5 items-center overflow-hidden rounded-full border border-border/75 bg-background/90 text-xs font-medium text-foreground shadow-xs/5 transition-colors [-webkit-app-region:no-drag]",
-        restoreBlocked ? "opacity-60" : "hover:border-border hover:bg-background",
+        "group/chip relative max-w-44 shrink-0 scroll-mx-1.5 overflow-hidden bg-transparent text-muted-foreground",
+        MULTI_COLUMN_SHELF_CHIP_BASE_CLASS,
+        restoreBlocked
+          ? "opacity-60 hover:bg-background/70"
+          : "hover:border-border/75 hover:bg-background hover:text-foreground hover:shadow-xs/5 data-[menu-open=true]:border-border data-[menu-open=true]:bg-background data-[menu-open=true]:text-foreground data-[menu-open=true]:shadow-xs/5",
       )}
     >
-      <SharedTooltipTrigger
-        label={tooltipLabel}
-        side="bottom"
-        disabled={menuOpen}
-        render={
-          <button
-            type="button"
-            disabled={restoreBlocked}
-            onClick={() => {
-              if (!restoreBlocked) props.onRestore(props.card);
-            }}
-            aria-label={restoreLabel}
-            className={cn(
-              "flex h-full min-w-0 items-center gap-1.5 rounded-l-full py-0 pr-1 pl-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-              restoreBlocked ? "cursor-not-allowed" : "cursor-pointer",
-            )}
-          />
-        }
+      <MultiColumnShelfSwapIconButton
+        actionTone="close"
+        actionLabel={gt`Close ${{ title: fullLabel }}`}
+        tooltipLabel={gt`Close`}
+        tooltipDisabled={menuOpen}
+        onAction={() => props.onClose(props.card)}
+        onActionHoverChange={setActionHovered}
       >
-        <span
-          aria-hidden
-          className="relative inline-flex size-3.5 shrink-0 items-center justify-center text-muted-foreground"
-        >
+        <span className="relative inline-flex size-3.5 shrink-0 items-center justify-center text-muted-foreground">
           {showFavicon ? (
             <img
               src={display.previewFaviconUrl!}
@@ -140,40 +140,63 @@ export function MultiColumnMinimizedChip(props: {
             />
           ) : null}
         </span>
-        <span className="min-w-0 truncate" dir={textDirection(chipText)}>
-          {chipText}
-        </span>
-      </SharedTooltipTrigger>
+      </MultiColumnShelfSwapIconButton>
 
-      <div
-        className={cn(
-          "mr-1 flex shrink-0 items-center transition-opacity",
-          menuOpen
-            ? "opacity-100"
-            : "opacity-35 group-hover/chip:opacity-100 group-focus-within/chip:opacity-100",
-        )}
-      >
-        <Menu open={menuOpen} onOpenChange={setMenuOpen}>
-          <MenuTrigger
-            aria-label={gt`More actions for ${{ label: fullLabel }}`}
-            render={
-              <Button
-                variant="ghost-muted"
-                size="icon-xs-pill"
-                onClick={(event) => event.stopPropagation()}
-              />
-            }
+      <Tooltip disabled={menuOpen || actionHovered}>
+        <TooltipTrigger
+          render={
+            <span
+              className={cn(
+                "flex h-full min-w-0 flex-1 items-center",
+                restoreBlocked && "cursor-not-allowed",
+              )}
+            />
+          }
+        >
+          <button
+            type="button"
+            disabled={restoreBlocked}
+            onClick={() => {
+              if (!restoreBlocked) props.onRestore(props.card);
+            }}
+            aria-label={restoreLabel}
+            className={cn(
+              "flex h-full min-w-0 flex-1 items-center py-0 pr-2.5 pl-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              restoreBlocked ? "pointer-events-none" : "cursor-pointer",
+            )}
           >
-            <EllipsisIcon className="size-3" />
-          </MenuTrigger>
-          <MenuPopup align="end" side="bottom" sideOffset={6}>
-            <MenuItem onClick={() => props.onClose(props.card)}>
-              <XIcon />
-              <span>{gt`Close`}</span>
-            </MenuItem>
-          </MenuPopup>
-        </Menu>
-      </div>
+            <span className="min-w-0 truncate" dir={textDirection(chipText)}>
+              {chipText}
+            </span>
+          </button>
+        </TooltipTrigger>
+        <ShelfCardPreviewPopup
+          card={props.card}
+          display={display}
+          snapshot={snapshot}
+          quota={quota}
+          anchor={chipEl}
+        />
+      </Tooltip>
+
+      <Menu open={menuOpen} onOpenChange={setMenuOpen}>
+        <MenuPopup anchor={chipEl} align="start" side="bottom" sideOffset={6} className="min-w-36">
+          <MenuItem
+            disabled={restoreBlocked}
+            onClick={() => {
+              if (!restoreBlocked) props.onRestore(props.card);
+            }}
+          >
+            <ArrowUpRightIcon />
+            <T>Restore</T>
+          </MenuItem>
+          <MenuSeparator />
+          <MenuItem onClick={() => props.onClose(props.card)}>
+            <XIcon />
+            <T>Close</T>
+          </MenuItem>
+        </MenuPopup>
+      </Menu>
     </div>
   );
 }
