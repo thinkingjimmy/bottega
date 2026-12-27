@@ -1303,6 +1303,7 @@
   "0bafdf01b3799538": "Committa",
   "0bb229440fb631b5": "Ny uppgift",
   "0bb31efa69b62247": "Visa miljö",
+  "0bb8cbc47525a5d6": "Sök eller klistra in en emoji",
   "0bb9f236205a2fd7": ["Kunde inte hämta miljöns länkbevis: ", ["detail"]],
   "0bbd6d5274c50a2d": ["Visa alla ", ["count"], " modeller"],
   "0bc98b9d13adf5ff": "Du kan ändra detta senare under Agentleverantörer.",
@@ -1935,6 +1936,7 @@
   "12d674360d35e41c": "Förhandsvisning: sök på sidan",
   "12e0b17270235916": "Öppna ett projekt för att söka i dess filer.",
   "12e3af154119250d": "Ange projektsökväg (t.ex. ~/projects/my-app)",
+  "12e60a73fb110baf": "Ikoner",
   "12ebc88b678d7a97": "Det går inte att bläddra bland ärenden för den här värden än.",
   "12f9d264060c664a": "I meddelanden",
   "130e51beb6cf5aad": "Länka en miljö",
@@ -2266,6 +2268,7 @@
   "15c3b256f6b4c65f": "Släpp .json-filer från Bottega eller VS Code",
   "15c880499b66f931": "raket",
   "15c8e14b1337829f": "Kontrollera igen",
+  "15c9faac8f019d5c": "Inga matchande emojis.",
   "15cf1e5f6faf65ee": "Ingen röst matchar.",
   "15cf3d003cde7ed7": [
     {
@@ -2614,6 +2617,7 @@
   ],
   "18b71ad624469523": "Återställ var subagenter och sidochattar öppnas till standard",
   "18c4c0ec6803e392": "Avancerat",
+  "18c9735659c9d738": "Välj gruppikon",
   "18cdcfdb859e8bde": "Redan nedladdad någon annanstans? Klistra in sökvägen till modellfilen eller mappen",
   "18d166056c1ab6ff": "Sluta dela",
   "18d65196ac0dc972": "Android SDK är installerat, men ingen Android-enhet hittades. Anslut en telefon med USB-felsökning påslagen, eller skapa en virtuell enhet i Android Studio → Device Manager.",
@@ -6956,6 +6960,7 @@
   "41489e7d485c3042": "Senaste 30 dagarna",
   "414c9ade40857df8": "Nummer",
   "414d7c745e8f1b98": "Replay misslyckades",
+  "414e357f8c37995d": "Klistra in valfri emoji här för att använda den.",
   "414e3f6e0e5b0df9": "Tom",
   "4150fabf1c2ab1e0": "dess kontroller",
   "4151c479194b4590": "Automatisk pull som standard",
@@ -7896,6 +7901,7 @@
   "497204e7b2dfae2d": ["Installerad i ", ["path"], ". Öppna en ny terminal för att använda den."],
   "497919553714c876": "Agenttoken",
   "497969cde318496d": "Läser in datorns åtkomstinställningar",
+  "497b9a6299a5a12d": "Använd monogramikon",
   "497c9e51db9e4bce": "Bara utkast",
   "497cf1a8e970447e": ["Från dig ", ["elapsed"]],
   "497d24b440a0a956": "Fäll ut enheten",
@@ -8448,7 +8454,6 @@
   "4edb4b5da168c9b7": "Från trådens projekt",
   "4ee4305040332225": "testa röst tal modell transkribering igenkänning",
   "4ee5dc198fa1142b": "Ställ in förhandsvisningswebbläsarens utseende",
-  "4ee6b4e9f9d6e111": "Ändra gruppens namn, ikon och färg.",
   "4ee71c4ab1009b4e": "Bottega installerar en egen kopia av Codex och loggar sedan in via webbläsaren.",
   "4ee96a892dc0c0d9": "Öppnar webbappen, ingen installation behövs",
   "4eee0e126aaba815": "Stäng aviseringen Väckt",
@@ -15557,6 +15562,7 @@
   "9079cb6102d596dd": "Den webbläsarprofilen finns inte längre.",
   "907b5ce7da231235": "Ogiltiga binärdata i RTF.",
   "908211dc25baaa25": "Försök igen. Om det fortsätter att misslyckas, kopiera diagnostiken.",
+  "908656813038aaad": "Ta bort ikon",
   "9086c514bf648d6b": [
     [
       "count",
@@ -17696,6 +17702,7 @@
       }
     ]
   ],
+  "a5a842f30df467ed": "Sök eller klistra in en emoji...",
   "a5b31f20efe79cad": "Den andra datorn verifierar fortfarande de överförda filerna. Kontrollera igen om en stund.",
   "a5c1aee697204304": "Skapad",
   "a5c2ee56974e4d81": ["Till mig den ", ["date"]],
@@ -18205,6 +18212,7 @@
   "aa043d5d3cbc027c": "Använd föreslagen prompt",
   "aa0675d23935cd93": "Pull requests är inte tillgängliga för det här projektet.",
   "aa0c68302867f8aa": "Leverantören togs bort, men dess installerade filer finns kvar",
+  "aa0df4eab06f5182": "Bokstäver",
   "aa1023c0da042671": "Systemfärdighet",
   "aa136a6a72e0aa8b": ["Nya försök med leverantören stoppades (", ["progress"], ")"],
   "aa18b8da1f090fd6": "Ser bra ut",
@@ -20528,6 +20536,7 @@
   "bed514eecd80caa8": "Högerpanel: ny",
   "bed764f3d7060bcc": "Innan cachen går ut",
   "bed78531c2555646": "Försök uppdatera stacken igen",
+  "bed8fc4e444864d2": "Sök ikoner...",
   "bed9563787e512f6": [
     [
       "status",
@@ -20824,6 +20833,7 @@
   ],
   "c21ed74734e70117": ["Visa ", ["provider"], " i Användning"],
   "c2214771bde36125": "Länkade en dator",
+  "c2280e0d8f6e6131": "Använd inklistrad emoji",
   "c234d189cb320d47": "Aldrig körd",
   "c2352604af55e610": "Pausa vid batteridrift",
   "c23bff417172c50d": [
@@ -24431,6 +24441,7 @@
     },
     " att lägga till en API-nyckel."
   ],
+  "e321d312eb7386a8": "Använd",
   "e3230774d0710d81": [
     [
       "count",
