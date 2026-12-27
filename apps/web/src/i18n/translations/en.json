@@ -1042,6 +1042,7 @@
   "09b131a81b2a523b": "Couldn’t start signing in with OpenRouter. Try again.",
   "09b2f1e5ca7be60b": "Move to second line",
   "09b4a36d585552d2": "Update the capture helper",
+  "09b603e9c6dbd0ee": "Follow up…",
   "09ba343962484e0f": "Endpoint the pairing QR code and URL use",
   "09bd0b7845d159b5": [
     [
@@ -1318,6 +1319,7 @@
     "."
   ],
   "0bd1b8f50cb4b363": "Star on GitHub",
+  "0be3f42a804be9ab": "Open inline question",
   "0be6b2546df12f66": "Stop",
   "0be86227fb4a7c00": [["model"], " (Unavailable)"],
   "0beaafddbbdc15ea": "The provider failed its startup checks.",
@@ -1626,6 +1628,7 @@
   "0f1a9d9ead44bb4a": "Account verified",
   "0f1b6a056664b5d9": "Unable to open path",
   "0f1b9c191a09242e": "Record ten seconds and play it back. The audio stays on this device.",
+  "0f2498ac1eb38d19": "Queued…",
   "0f2d3267c005ee86": "reason",
   "0f2f621b14cb9594": "Expanded",
   "0f31682a17c49180": [["used"], "% used"],
@@ -2425,6 +2428,7 @@
   "1730e3c7a7836c63": "Checking whether this computer turns remote control on timed out.",
   "1731ac538131a5ed": "Custom directory",
   "173661b658bcef5b": ["Sign in to ", ["agent"]],
+  "17378027b9fb3885": "Turn",
   "173850a5699262fc": "Preview: Reset Zoom",
   "1739c231b22644c5": "This file is not UTF-8 text. Open it in another app to view its contents.",
   "173bb3a942561a0e": "New session",
@@ -3002,6 +3006,7 @@
   "1d299a360bcea728": ["Click to queue, ", ["modifier"], "-click or ", ["shortcut"], " to steer"],
   "1d33877ef8ea3559": "Retry loading API key",
   "1d39176684bf17b3": "Couldn't insert skill instructions. Choose a complete, readable local skill file.",
+  "1d4189d95cbe7d06": "Hide underline",
   "1d45e88138b4a837": "Update ready to download",
   "1d487dc5b3bc2704": ["Enable ", ["name"]],
   "1d5611cd739be5bb": "Unable to open the terminal context menu",
@@ -3839,6 +3844,7 @@
   "257dd12afa7a13d4": ["Reopen #", ["number"]],
   "257edec5a125ff6e": "Provider error",
   "257f2edb4e1d924d": "Switch on",
+  "2593f9e9934508c2": "Ask",
   "259ccca266c6f64c": [["tokens"], " until auto-compact. Consider compacting before long tasks."],
   "259d771279b2e103": "Preview menu",
   "259ecde6f0782070": "Sort issues",
@@ -4859,6 +4865,16 @@
   "2f74dfe54d8347e3": "Full access skips approvals, but an ask rule in the agent's own settings matches this action, so it still asks. Remove or narrow that rule to stop these prompts.",
   "2f758efde71f2a91": ["Manage ", ["dictionary"]],
   "2f7b5572591cd41e": "Clear cache",
+  "2f7b717bb0c178f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " unread inline question"],
+        "other": [["count"], " unread inline questions"]
+      }
+    ]
+  ],
   "2f7cc468e7ae06d8": ["Changed ", ["fileName"]],
   "2f83677044ff3a39": ["Queued for ", ["pool"]],
   "2f9542c477979901": "Unable to change the browser tab",
@@ -5281,6 +5297,7 @@
   "33d049d4935616a6": "Context menu",
   "33d18dda74f6d7b3": "Cancel stack auto-merge",
   "33d71d438cef9b32": "Switch back",
+  "33db9717f03232b4": "Unread",
   "33de3826e1268c6a": "Press your shortcut. Esc cancels.",
   "33e46d95a6e43975": "I’ve quit it",
   "33e5bc3860f0adaf": "Writer model not saved",
@@ -5405,6 +5422,7 @@
   "34866ffe6c166212": "Turn off",
   "348af08b0abfeedd": "Add a project",
   "348cf43ef42f8ae2": "Check that this device is signed in to the same Bottega Connect account as the host.",
+  "348d87aa154902ce": "Move to side chat",
   "3497974d8ff00c73": "Run the sign-in command. It opens your browser, and Bottega checks again when it finishes.",
   "34a2e814d1437969": "Mic blocked",
   "34a4998e4c2bc901": ["Option ", ["position"], " has a choice without a value."],
@@ -6409,6 +6427,7 @@
   "3cef7762c22f5fb1": "Dismiss until provider status changes",
   "3cf5edff32d8b019": "Dismiss usage limits",
   "3cf7575d1c442aa4": "Connecting / Update required",
+  "3cf829455f2b444f": "Selection is too long to ask",
   "3cfa4620b84de811": "Client not supported",
   "3cfff9baf0809826": "Guest request",
   "3d000b56e95f3150": "Release control",
@@ -7046,6 +7065,7 @@
   "426e688beafeafb5": "Ask for a secret",
   "426f839dd0edd25a": "Review link…",
   "42724cfd1ea261fc": "This tab is open in the Bottega desktop app.",
+  "42738c8cc5f0673b": "Confirm delete",
   "4273d02029fb65eb": "Resize browser viewport from right edge",
   "42753134eeeb6c33": "Reclaim freed database space",
   "42765186ac32bfb7": "Open logs folder",
@@ -8136,6 +8156,16 @@
   "4bf3d831ca39ec14": "Hardware",
   "4bf700ad94c0c486": "I've added the shortcut",
   "4bfa5e884d46125d": "eyes",
+  "4bfedff028304b38": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " inline question"],
+        "other": [["count"], " inline questions"]
+      }
+    ]
+  ],
   "4c021f76b1e2d51b": [
     [
       "count",
@@ -10184,6 +10214,7 @@
   "6095e59daf8ac2d6": "Linked",
   "6098c24bf1ab71d1": "Could not load issue trackers",
   "609cb65aa4b24ee9": "Failed to copy text to the clipboard.",
+  "60a772b09a2ca2dd": [["unreadCount"], " unread · ", ["totalCount"], " total"],
   "60abb7032bfcfda5": "Open in desktop app",
   "60b223a4ed49fb07": "This machine's key changed. Refresh and compare the code again.",
   "60b52721140587c8": "Reset color scheme to default",
@@ -13702,6 +13733,7 @@
   "7e478f4c3717ea92": ["Too many copies of \"", ["label"], "\"."],
   "7e4d1ce9725c2327": "Track a repository or folder anywhere on this project's machine.",
   "7e4e1afab3c7eacd": "Run hermes mcp login bottega.",
+  "7e4fff8d85297d31": "Source moved",
   "7e54983ce1c17e0d": "Secret. Click to make it plain text that stays visible.",
   "7e59fcb08a09e02e": ["Linked environments is off on ", ["via"]],
   "7e711a0ac38e9d8c": "Refresh provider status",
@@ -15119,6 +15151,7 @@
   "8c7ad7f810c97e18": "Unavailable",
   "8c80d344438840fa": "Yellow",
   "8c82b755603a9f0b": "How to run Codex",
+  "8c835ccf344621a1": "Add to main chat",
   "8c857b432292a196": ["Renew ", ["plan"], " · ", ["price"]],
   "8c876bf61f962449": "Show a predicted next message in the empty composer after a turn, for providers that support it. Tab uses it on web and desktop, Space on mobile. Each is an extra cached request on your plan. Open threads may need a restart to pick up a change.",
   "8c92f29a2b29adb5": "Uncommitted changes",
@@ -15177,6 +15210,7 @@
   "8d4a851d370639e4": "Blue & orange",
   "8d4ad465f5060837": "Open the plans again to get a new one.",
   "8d4e9fe160369a13": "Studio Mac",
+  "8d50251bf310b02f": "Inline questions",
   "8d52a0a93893dd39": "Preview limited: this Word document has too much section markup.",
   "8d565e4ae2a09706": "Link and move",
   "8d57196a7854d2e7": "Relay mobile device registration timed out.",
@@ -16376,6 +16410,7 @@
   "9a0ac34f1d8f0881": "Sketch",
   "9a0dec0467a9d35e": ["Could not connect to ", ["target"], "."],
   "9a17753b519411c1": "You confirm the link on t3.chat.",
+  "9a1b0508067edd46": "Show underline",
   "9a1b6df1fa615c7d": "Saved words",
   "9a1eb94d851125ba": "Could not sign out.",
   "9a2772060dcbd67b": [
@@ -17958,6 +17993,7 @@
   "a8f05727e4d69325": "Copied trace ID",
   "a8f1086a51ee475d": "Remove variable",
   "a8f30f631e2b010e": "Waiting to sync with its environment",
+  "a8f4a3f17c3699d5": "Could not complete inline question action.",
   "a8fad08ceff4e04f": "Disabled tasks stay saved but do not run.",
   "a901983e4e48c1a4": ["Source control action '", ["action"], "' failed during execution."],
   "a907c8bc300025c5": "Red",
@@ -19627,6 +19663,7 @@
   "b7ea7dfbb8ca647c": "Su",
   "b7fc3c8b11777d62": ["Open ", ["name"]],
   "b7febfcb374a6d78": "More",
+  "b80031f424cd0a24": "Ask about this excerpt…",
   "b80079f025b79057": [
     "This ",
     ["build"],
@@ -19719,6 +19756,7 @@
   "b89d7e6572690055": "Open a surface",
   "b8a4f85c2d1fe38e": ["Could not load scheduled tasks: ", ["environments"]],
   "b8a547298ca974a4": "Find a machine",
+  "b8b2928709d3dc98": [["totalCount"], " read"],
   "b8b564f4038a8c82": [["days"], "d ", ["hours"], "h"],
   "b8ba763621bcdd70": "The server's browser loaded this page but is not drawing it. Try reloading, or open the page in a browser on this computer.",
   "b8ba96d6ea8437bd": [
@@ -20805,6 +20843,7 @@
   "c36d8cc2ca5c87b3": "Provider update failed",
   "c372405c9b02c6d2": ["It's removed from: ", ["environments"]],
   "c378c8beacc25fb8": ["Could not configure environment relay access: ", ["detail"]],
+  "c37a54e5729cf5e0": "Could not send inline question.",
   "c37f52d84a975050": "Compact",
   "c3808951215a00c1": "Could not update Bottega Connect",
   "c38a2b82dbc18e94": "Show models",
@@ -21499,6 +21538,7 @@
   "c92657bb7f2293ff": "Needs approval",
   "c92c71007261fb79": "Review submitted",
   "c92ee2b4eb62994b": ["This app downloaded nothing, not ", ["version"], " or newer."],
+  "c934da5324458f35": "Thinking…",
   "c935146ed628e321": "This preview exceeds the size limit. Changes shown are incomplete.",
   "c93553a31cf568c7": ["yesterday at ", ["time"]],
   "c93735cce1552446": "Could not copy full path",
@@ -21596,6 +21636,7 @@
   "c9fdb65e43b1029c": "Voice",
   "ca00706bc15b0946": ["Remote control is off on ", ["environment"]],
   "ca04162de1fbce83": "Refresh telemetry snapshot",
+  "ca04f66c00c21ce6": "The conversation is still synchronizing. Try again or cite in the main chat.",
   "ca076b96fd7c5815": [["policy"], " Nightly builds are not available."],
   "ca1046fdbb1aecbe": ["Signed in to ", ["provider"]],
   "ca12aec1c4a4dc0d": ["Cloned ", ["name"]],
@@ -24526,6 +24567,7 @@
     " manages Bottega updates. Only stable releases can be installed."
   ],
   "e5f031ff95e3684a": "Points to the device being used",
+  "e5f066b5fd3870d9": ["Show ", ["count"], " inline questions on this paragraph"],
   "e5f0a740f34abf81": "open run",
   "e5fcab747adf049d": "Ready for review immediately",
   "e5fd2e5bc474f6f6": "No linked items available.",
@@ -25459,6 +25501,7 @@
   "edd595dc3d8f92ce": "That code did not work. Check it and try again.",
   "edde0b7e8a04b15b": "Loading commits...",
   "ede60430012b40b4": ["CPU peak ", ["percent"], "%"],
+  "ede71c50b07b88fb": "Cite in main chat",
   "edf6969e56e3b571": "Failed to disconnect.",
   "edfb4e1dda239c75": [
     "This session can view ",
@@ -26165,6 +26208,7 @@
     ", go to Settings → Connect, and turn on remote control."
   ],
   "f4b1dbf0f214c2f8": "Message copied",
+  "f4b4382d0d1f08b1": "Inline question",
   "f4b48e0340de7571": "Top models",
   "f4baf8deafbb227d": "Skipped",
   "f4c0c48b4025fd85": [
@@ -26615,6 +26659,7 @@
   "f9c66e42006b8ced": "speech transcription polish clean provider prompt post-processing",
   "f9c7065f2fcf5c40": "Enable network access",
   "f9caec72d5132aad": "Use",
+  "f9cd217463707480": "Ask an inline question",
   "f9d267be945341da": ["Could not link ", ["target"], " back to ", ["source"]],
   "f9d4b16d9aeff229": "Waiting for another upgrade",
   "f9d5107e259fc26a": "No authors found",

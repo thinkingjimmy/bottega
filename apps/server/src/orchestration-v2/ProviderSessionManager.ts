@@ -83,6 +83,10 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as ServerConfig from "../config.ts";
 import { withQuarantinedAgentTools } from "../bottega/projectMove/sharedConfigQuarantine.ts";
 import { threadPullRequestsOf } from "../sourceControl/threadPullRequests.ts";
+// bottega: Delegate inline-question MCP preparation and isolation to Bottega's helper module.
+import { prepareInlineQuestionMcpSession } from "../bottega/inlineQuestions/mcpIsolation.ts";
+import * as AgentMcpServers from "../mcp/AgentMcpServers.ts";
+import type { McpInlineQuestionScope } from "../mcp/McpInvocationContext.ts";
 import * as McpSessionRegistry from "../mcp/McpSessionRegistry.ts";
 import * as AgentPullRequestEnds from "./AgentPullRequestEnds.ts";
 import * as EffectOutbox from "./EffectOutbox.ts";
@@ -303,6 +307,8 @@ export interface ProviderSessionManagerV2Shape {
     readonly initialNativeThreadId?: string;
     readonly requireExistingSession?: boolean;
     readonly initialProviderItemIdentityVersion?: 2;
+    // bottega: Binds an inline question run to an ephemeral read-only MCP credential with third-party MCPs quarantined.
+    readonly inlineQuestion?: McpInlineQuestionScope | undefined;
   }) => Effect.Effect<
     ProviderAdapter.ProviderAdapterSessionRuntime,
     ProviderSessionManagerV2Error,
@@ -569,6 +575,8 @@ export const layerWithOptions = (
       const prepareTextCache = yield* DocumentText.makeAttachmentTextPreparer();
       const mcpSessionRegistry = yield* McpSessionRegistry.McpSessionRegistry;
       const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
+      // bottega: Optional read-only scan of agent-native third-party MCPs for inline question quarantine.
+      const agentMcpServers = yield* Effect.serviceOption(AgentMcpServers.AgentMcpServers);
       const agentPullRequestEnds = yield* AgentPullRequestEnds.AgentPullRequestEnds;
       /** Unreadable settings must preserve explicit browser-access opt-outs. */
       const serverSettings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
@@ -925,10 +933,28 @@ export const layerWithOptions = (
       const prepareMcpSession = (
         threadId: ThreadId,
         providerInstanceId: ProviderInstanceId,
+        inlineQuestion?: McpInlineQuestionScope,
       ): Effect.Effect<PreparedMcpCredential> =>
         mcpPrepareLock.withLock(
           threadId,
           Effect.gen(function* () {
+            // bottega: Delegate ephemeral inline-question MCP isolation and credential lifecycle to Bottega's module.
+            if (inlineQuestion !== undefined) {
+              return yield* prepareInlineQuestionMcpSession({
+                threadId,
+                providerInstanceId,
+                inlineQuestion,
+                readConfiguredTools: (mainThreadId) =>
+                  agentAccessSettings(mainThreadId).pipe(Effect.map(({ tools }) => tools)),
+                agentMcpServers,
+                buildTools: agentTools,
+                mcpSessionRegistry,
+                mcpSessions,
+                forgetGatewayThread: (id) =>
+                  Option.isSome(mcpGateway) ? mcpGateway.value.forgetThread(id) : Effect.void,
+                reserveCredential: reserveMcpCredential,
+              });
+            }
             // Live providers build MCP clients once; reuse credentials across workspace handoffs.
             const {
               mcpProject,
@@ -959,7 +985,8 @@ export const layerWithOptions = (
               Effect.orElseSucceed(() => false),
             );
             const existing = yield* mcpSessions.read(threadId);
-            if (existing !== undefined) {
+            // bottega: Never let an ordinary thread reuse an inline-question scoped credential.
+            if (existing !== undefined && existing.inlineQuestionEntryId === undefined) {
               // Reserve before async validation so release cannot revoke between validation and reservation.
               reserveMcpCredential(threadId, existing.providerSessionId);
               const rawToken = existing.authorizationHeader.replace(/^Bearer\s+/, "");
@@ -2527,6 +2554,8 @@ export const layerWithOptions = (
         readonly providerSessionId: ProviderSessionId;
         readonly threadId: ThreadId;
         readonly providerInstanceId: ProviderInstanceId;
+        // bottega: Carry per-entry inline-question scope so shared sessions mint isolated credentials.
+        readonly inlineQuestion?: McpInlineQuestionScope | undefined;
       }) =>
         Effect.suspend(() => {
           let attachedTo: ProviderAdapter.ProviderAdapterSessionRuntime | undefined;
@@ -2551,9 +2580,16 @@ export const layerWithOptions = (
               ),
               Effect.uninterruptible,
             );
-            if (attached !== undefined) {
-              yield* cancelIdleFiber(attached.idleFiber);
-              const prepared = yield* prepareMcpSession(input.threadId, input.providerInstanceId);
+            // bottega: Inline questions always issue a fresh per-entry credential even if the thread stayed attached on a shared session.
+            if (attached !== undefined || input.inlineQuestion !== undefined) {
+              if (attached !== undefined) {
+                yield* cancelIdleFiber(attached.idleFiber);
+              }
+              const prepared = yield* prepareMcpSession(
+                input.threadId,
+                input.providerInstanceId,
+                input.inlineQuestion,
+              );
               preparedForCleanup = prepared;
               if (prepared.mcpCredentialId !== undefined) {
                 const mcpCredentialId = prepared.mcpCredentialId;
@@ -2574,17 +2610,19 @@ export const layerWithOptions = (
                   yield* mcpGateway.value.revokeCredential(mcpCredentialId);
                 }
               }
-              const entry = (yield* Ref.get(sessions)).get(sessionKey(input.providerSessionId));
-              if (entry !== undefined) {
-                yield* withActivityError(
-                  input.providerSessionId,
-                  writeProviderSessionEvents({
-                    runtime: entry.runtime,
-                    threadIds: [input.threadId],
-                    type: "provider-session.attached",
-                    payload: entry.runtime.providerSession,
-                  }),
-                );
+              if (attached !== undefined) {
+                const entry = (yield* Ref.get(sessions)).get(sessionKey(input.providerSessionId));
+                if (entry !== undefined) {
+                  yield* withActivityError(
+                    input.providerSessionId,
+                    writeProviderSessionEvents({
+                      runtime: entry.runtime,
+                      threadIds: [input.threadId],
+                      type: "provider-session.attached",
+                      payload: entry.runtime.providerSession,
+                    }),
+                  );
+                }
               }
             }
           }).pipe(
@@ -4198,6 +4236,9 @@ export const layerWithOptions = (
                   providerSessionId: input.providerSessionId,
                   threadId: input.threadId,
                   providerInstanceId: existing.runtime.instanceId,
+                  ...(input.inlineQuestion === undefined
+                    ? {}
+                    : { inlineQuestion: input.inlineQuestion }),
                 });
                 yield* touchActivity(input.providerSessionId);
                 const live = (yield* Ref.get(sessions)).get(key);
@@ -4213,6 +4254,7 @@ export const layerWithOptions = (
               const prepared = yield* prepareMcpSession(
                 input.threadId,
                 input.modelSelection.instanceId,
+                input.inlineQuestion,
               );
               const mcpCredentialId = prepared.mcpCredentialId;
               let reservationDropped = mcpCredentialId === undefined;

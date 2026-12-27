@@ -74,8 +74,19 @@ export const layer: Layer.Layer<
       const context = yield* projections.getCheckpointCaptureContext(input.threadId, input, {
         preservedCheckpoints: "baselines",
       });
-      const { run, rootNode, scope, providerThread, preservedCheckpointOrdinals, sideChat } =
-        context;
+      const {
+        run,
+        rootNode,
+        scope,
+        providerThread,
+        preservedCheckpointOrdinals,
+        sideChat,
+        inlineQuestion,
+      } = context;
+      // bottega: Read-only inline question branches never mutate files and skip checkpoint capture entirely.
+      if (inlineQuestion) {
+        return;
+      }
       // Runs settle before capture; `waiting` is a run persisted before captures ran after settling.
       const settled =
         run?.status === "completed" ||

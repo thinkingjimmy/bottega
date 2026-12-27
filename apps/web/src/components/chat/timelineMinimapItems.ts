@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { MessageId } from "@t3tools/contracts/baseSchemas";
 import {
   assistantCitationsToPlainText,
   collectAssistantCitations,
@@ -30,11 +31,22 @@ export interface TimelineMinimapItem {
   readonly createdAt: string;
   readonly userText: string | null;
   readonly assistantText: string | null;
+  // bottega: Carry each turn's assistant message IDs and optional run ordinal so inline question summaries match exact turns.
+  readonly assistantMessageIds?: ReadonlyArray<MessageId> | undefined;
+  readonly runOrdinal?: number | undefined;
 }
 
 export function deriveTimelineMinimapItems(
   rows: ReadonlyArray<MessagesTimelineRow>,
+  // bottega: Optional run metadata so each minimap item carries its true absolute runOrdinal across paginated windows.
+  runs?: ReadonlyArray<{ readonly userMessageId: MessageId; readonly ordinal: number }>,
 ): TimelineMinimapItem[] {
+  const runOrdinalByUserMessageId = new Map<MessageId, number>();
+  if (runs !== undefined) {
+    for (const run of runs) {
+      runOrdinalByUserMessageId.set(run.userMessageId, run.ordinal);
+    }
+  }
   const items: TimelineMinimapItem[] = [];
   for (let index = 0; index < rows.length; index += 1) {
     const row = rows[index];
@@ -42,12 +54,16 @@ export function deriveTimelineMinimapItems(
       continue;
     }
 
+    const runOrdinal = runOrdinalByUserMessageId.get(row.message.id);
     items.push({
       id: row.id,
       rowIndex: index,
       createdAt: row.message.createdAt,
       userText: isAttachmentOnlyBootstrapPrompt(row.message.text) ? "" : row.message.text,
       assistantText: resolveFinalAssistantTextForTurn(rows, index),
+      // bottega: Collect assistant message IDs and absolute run ordinal for inline-question minimap alignment.
+      assistantMessageIds: resolveAssistantMessageIdsForTurn(rows, index),
+      ...(runOrdinal === undefined ? {} : { runOrdinal }),
     });
   }
   return items;
@@ -106,6 +122,27 @@ function resolveFinalAssistantTextForTurn(
     }
   }
   return finalAssistantText;
+}
+
+// bottega: Collect all assistant message IDs within a user turn for inline-question minimap lookup.
+function resolveAssistantMessageIdsForTurn(
+  rows: ReadonlyArray<MessagesTimelineRow>,
+  userRowIndex: number,
+): ReadonlyArray<MessageId> {
+  const ids: Array<MessageId> = [];
+  for (let index = userRowIndex + 1; index < rows.length; index += 1) {
+    const row = rows[index];
+    if (row?.kind !== "message") {
+      continue;
+    }
+    if (row.message.role === "user") {
+      break;
+    }
+    if (row.message.role === "assistant") {
+      ids.push(row.message.id);
+    }
+  }
+  return ids;
 }
 
 // Elements whose children run together; every other element is separated by a space.

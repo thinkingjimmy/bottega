@@ -1,5 +1,6 @@
 import { useGT } from "gt-react";
-import { MessagesSquareIcon, QuoteIcon, Volume2Icon } from "lucide-react";
+// bottega: Icon for the inline-question "Ask" selection action.
+import { MessageSquarePlusIcon, MessagesSquareIcon, QuoteIcon, Volume2Icon } from "lucide-react";
 import { Button } from "../ui/button";
 import { use, type ComponentPropsWithRef, type MouseEventHandler, type Ref } from "react";
 import { HiddenThreadContext } from "./backgroundThread";
@@ -11,6 +12,8 @@ export function AssistantSelectionMenu({
   onKeyUp,
   citeButtonRef,
   tooLong,
+  // bottega: Optional inline-question action shown only when the active thread's driver supports read-only inline questions.
+  onAskInline,
   onCite,
   onAskInSideChat,
   onRead,
@@ -18,6 +21,8 @@ export function AssistantSelectionMenu({
 }: Pick<ComponentPropsWithRef<"div">, "ref" | "className" | "onBlur" | "onKeyUp"> & {
   citeButtonRef?: Ref<HTMLButtonElement>;
   tooLong: boolean;
+  // bottega: Triggered when the user clicks "Ask" to start or reopen an inline question on the selected excerpt.
+  onAskInline?: MouseEventHandler<HTMLButtonElement> | undefined;
   onCite: MouseEventHandler<HTMLButtonElement> | undefined;
   onAskInSideChat: (() => void) | undefined;
   onRead?: (() => void) | undefined;
@@ -43,6 +48,20 @@ export function AssistantSelectionMenu({
         }
       }}
     >
+      {/* bottega: Primary inline-question action placed before Cite when supported by the thread's driver. */}
+      {onAskInline ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          disabled={tooLong}
+          aria-label={tooLong ? gt`Selection is too long to ask` : gt`Ask an inline question`}
+          onClick={onAskInline}
+        >
+          <MessageSquarePlusIcon aria-hidden="true" />
+          {gt({ context: "verb, button that opens an inline question on selected text" })`Ask`}
+        </Button>
+      ) : null}
       {onCite ? (
         <Button
           ref={citeButtonRef}

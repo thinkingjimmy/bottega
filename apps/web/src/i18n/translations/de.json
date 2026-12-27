@@ -1038,6 +1038,7 @@
   "09b131a81b2a523b": "Die Anmeldung bei OpenRouter konnte nicht gestartet werden. Versuche es erneut.",
   "09b2f1e5ca7be60b": "In Zeile 2 verschieben",
   "09b4a36d585552d2": "Aufnahme-Hilfsprogramm aktualisieren",
+  "09b603e9c6dbd0ee": "Nachfragen…",
   "09ba343962484e0f": "Endpunkt, den QR-Code und URL der Kopplung verwenden",
   "09bd0b7845d159b5": [
     [
@@ -1327,6 +1328,7 @@
     "."
   ],
   "0bd1b8f50cb4b363": "Stern auf GitHub",
+  "0be3f42a804be9ab": "Inline-Frage öffnen",
   "0be6b2546df12f66": "Stoppen",
   "0be86227fb4a7c00": [["model"], " (nicht verfügbar)"],
   "0beaafddbbdc15ea": "Der Anbieter hat seine Startprüfungen nicht bestanden.",
@@ -1641,6 +1643,7 @@
   "0f1a9d9ead44bb4a": "Konto bestätigt",
   "0f1b6a056664b5d9": "Pfad kann nicht geöffnet werden",
   "0f1b9c191a09242e": "Zehn Sekunden aufnehmen und abspielen. Der Ton bleibt auf diesem Gerät.",
+  "0f2498ac1eb38d19": "In der Warteschlange…",
   "0f2d3267c005ee86": "begründen",
   "0f2f621b14cb9594": "Ausgeklappt",
   "0f31682a17c49180": [["used"], " % genutzt"],
@@ -2452,6 +2455,7 @@
   "1730e3c7a7836c63": "Die Prüfung, ob dieser Computer die Fernsteuerung aktiviert, hat zu lange gedauert.",
   "1731ac538131a5ed": "Benutzerdefiniertes Verzeichnis",
   "173661b658bcef5b": ["Bei ", ["agent"], " anmelden"],
+  "17378027b9fb3885": "Runde",
   "173850a5699262fc": "Vorschau: Zoom zurücksetzen",
   "1739c231b22644c5": "Diese Datei ist kein UTF-8-Text. Öffne sie in einer anderen App, um ihren Inhalt anzuzeigen.",
   "173bb3a942561a0e": "Neue Sitzung",
@@ -3043,6 +3047,7 @@
   ],
   "1d33877ef8ea3559": "Laden des API-Schlüssels wiederholen",
   "1d39176684bf17b3": "Die Skill-Anweisungen konnten nicht eingefügt werden. Wähle eine vollständige, lesbare lokale Skill-Datei.",
+  "1d4189d95cbe7d06": "Unterstreichung ausblenden",
   "1d45e88138b4a837": "Update bereit zum Herunterladen",
   "1d487dc5b3bc2704": [["name"], " aktivieren"],
   "1d5611cd739be5bb": "Kontextmenü des Terminals kann nicht geöffnet werden",
@@ -3880,6 +3885,7 @@
   "257dd12afa7a13d4": ["#", ["number"], " wieder öffnen"],
   "257edec5a125ff6e": "Anbieterfehler",
   "257f2edb4e1d924d": "Einschalten",
+  "2593f9e9934508c2": "Fragen",
   "259ccca266c6f64c": [
     "Noch ",
     ["tokens"],
@@ -4920,6 +4926,16 @@
   "2f74dfe54d8347e3": "Vollzugriff überspringt Genehmigungen, aber eine Nachfrageregel in den Einstellungen des Agenten trifft auf diese Aktion zu, daher fragt er trotzdem. Entferne diese Regel oder schränke sie ein, um diese Nachfragen zu beenden.",
   "2f758efde71f2a91": [["dictionary"], " verwalten"],
   "2f7b5572591cd41e": "Cache leeren",
+  "2f7b717bb0c178f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ungelesene Inline-Frage"],
+        "other": [["count"], " ungelesene Inline-Fragen"]
+      }
+    ]
+  ],
   "2f7cc468e7ae06d8": [["fileName"], " geändert"],
   "2f83677044ff3a39": ["Wartet auf ", ["pool"]],
   "2f9542c477979901": "Browser-Tab kann nicht gewechselt werden",
@@ -5341,6 +5357,7 @@
   "33d049d4935616a6": "Kontextmenü",
   "33d18dda74f6d7b3": "Auto-Merge für Stack abbrechen",
   "33d71d438cef9b32": "Zurückwechseln",
+  "33db9717f03232b4": "Ungelesen",
   "33de3826e1268c6a": "Drücke dein Tastenkürzel. Esc bricht ab.",
   "33e46d95a6e43975": "Ich habe es beendet",
   "33e5bc3860f0adaf": "Schreibmodell nicht gespeichert",
@@ -5470,6 +5487,7 @@
   "34866ffe6c166212": "Deaktivieren",
   "348af08b0abfeedd": "Projekt hinzufügen",
   "348cf43ef42f8ae2": "Prüfe, ob dieses Gerät beim selben Bottega-Connect-Konto angemeldet ist wie der Host.",
+  "348d87aa154902ce": "In Nebenchat verschieben",
   "3497974d8ff00c73": "Führe den Anmeldebefehl aus. Er öffnet deinen Browser, und Bottega prüft erneut, sobald er fertig ist.",
   "34a2e814d1437969": "Mikrofon blockiert",
   "34a4998e4c2bc901": ["Option ", ["position"], " hat eine Auswahl ohne Wert."],
@@ -6487,6 +6505,7 @@
   "3cef7762c22f5fb1": "Ausblenden, bis sich der Anbieterstatus ändert",
   "3cf5edff32d8b019": "Nutzungslimits ausblenden",
   "3cf7575d1c442aa4": "Verbindung wird hergestellt / Update erforderlich",
+  "3cf829455f2b444f": "Auswahl ist zu lang für eine Frage",
   "3cfa4620b84de811": "Client nicht unterstützt",
   "3cfff9baf0809826": "Gastanfrage",
   "3d000b56e95f3150": "Steuerung abgeben",
@@ -7164,6 +7183,7 @@
   "426e688beafeafb5": "Nach einem Geheimnis fragen",
   "426f839dd0edd25a": "Verknüpfung prüfen…",
   "42724cfd1ea261fc": "Dieser Tab ist in der Bottega-Desktop-App geöffnet.",
+  "42738c8cc5f0673b": "Löschen bestätigen",
   "4273d02029fb65eb": "Browser-Viewport am rechten Rand skalieren",
   "42753134eeeb6c33": "Freigegebenen Datenbankspeicher zurückgewinnen",
   "42765186ac32bfb7": "Log-Ordner öffnen",
@@ -8269,6 +8289,16 @@
   "4bf3d831ca39ec14": "Hardware",
   "4bf700ad94c0c486": "Ich habe das Tastenkürzel hinzugefügt",
   "4bfa5e884d46125d": "Augen",
+  "4bfedff028304b38": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Inline-Frage"],
+        "other": [["count"], " Inline-Fragen"]
+      }
+    ]
+  ],
   "4c021f76b1e2d51b": [
     [
       "count",
@@ -10363,6 +10393,7 @@
   "6095e59daf8ac2d6": "Verknüpft",
   "6098c24bf1ab71d1": "Issue-Tracker konnten nicht geladen werden",
   "609cb65aa4b24ee9": "Der Text konnte nicht in die Zwischenablage kopiert werden.",
+  "60a772b09a2ca2dd": [["unreadCount"], " ungelesen · ", ["totalCount"], " gesamt"],
   "60abb7032bfcfda5": "In der Desktop-App öffnen",
   "60b223a4ed49fb07": "Der Schlüssel dieses Rechners hat sich geändert. Aktualisiere und vergleiche den Code erneut.",
   "60b52721140587c8": "Farbschema auf Standard zurücksetzen",
@@ -13926,6 +13957,7 @@
   "7e478f4c3717ea92": ["Zu viele Kopien von „", ["label"], "“."],
   "7e4d1ce9725c2327": "Verfolge ein Repository oder einen Ordner an beliebiger Stelle auf dem Rechner dieses Projekts.",
   "7e4e1afab3c7eacd": "Führe hermes mcp login bottega aus.",
+  "7e4fff8d85297d31": "Quelle verschoben",
   "7e54983ce1c17e0d": "Geheimnis. Klicke, um es in Klartext umzuwandeln, der sichtbar bleibt.",
   "7e59fcb08a09e02e": ["Verknüpfte Umgebungen ist auf ", ["via"], " deaktiviert"],
   "7e711a0ac38e9d8c": "Anbieterstatus aktualisieren",
@@ -15362,6 +15394,7 @@
   "8c7ad7f810c97e18": "Nicht verfügbar",
   "8c80d344438840fa": "Gelb",
   "8c82b755603a9f0b": "Wie Codex ausgeführt wird",
+  "8c835ccf344621a1": "Zum Hauptchat hinzufügen",
   "8c857b432292a196": [["plan"], " verlängern · ", ["price"]],
   "8c876bf61f962449": "Nach einer Runde eine vorhergesagte nächste Nachricht im leeren Eingabefeld anzeigen, sofern der Anbieter das unterstützt. Im Web und auf dem Desktop übernimmt Tab sie, auf Mobilgeräten die Leertaste. Jede ist eine zusätzliche gecachte Anfrage in deinem Tarif. Offene Threads übernehmen eine Änderung eventuell erst nach einem Neustart.",
   "8c92f29a2b29adb5": "Nicht committete Änderungen",
@@ -15420,6 +15453,7 @@
   "8d4a851d370639e4": "Blau & Orange",
   "8d4ad465f5060837": "Öffnen Sie die Tarife erneut, um einen neuen zu erhalten.",
   "8d4e9fe160369a13": "Studio-Mac",
+  "8d50251bf310b02f": "Inline-Fragen",
   "8d52a0a93893dd39": "Vorschau eingeschränkt: Dieses Word-Dokument hat zu viel Abschnitts-Markup.",
   "8d565e4ae2a09706": "Verknüpfen und verschieben",
   "8d57196a7854d2e7": "Zeitüberschreitung bei der Registrierung des Mobilgeräts beim Relay.",
@@ -16641,6 +16675,7 @@
   "9a0ac34f1d8f0881": "Skizze",
   "9a0dec0467a9d35e": ["Verbindung zu ", ["target"], " konnte nicht hergestellt werden."],
   "9a17753b519411c1": "Du bestätigst die Verknüpfung auf t3.chat.",
+  "9a1b0508067edd46": "Unterstreichung anzeigen",
   "9a1b6df1fa615c7d": "Gespeicherte Einträge",
   "9a1eb94d851125ba": "Die Abmeldung ist fehlgeschlagen.",
   "9a2772060dcbd67b": [
@@ -18244,6 +18279,7 @@
   "a8f05727e4d69325": "Trace-ID kopiert",
   "a8f1086a51ee475d": "Variable entfernen",
   "a8f30f631e2b010e": "Wartet auf die Synchronisierung mit seiner Umgebung",
+  "a8f4a3f17c3699d5": "Inline-Fragen-Aktion konnte nicht abgeschlossen werden.",
   "a8fad08ceff4e04f": "Deaktivierte Aufgaben bleiben gespeichert, werden aber nicht ausgeführt.",
   "a901983e4e48c1a4": [
     "Die Versionskontrollaktion „",
@@ -19953,6 +19989,7 @@
   "b7ea7dfbb8ca647c": "So",
   "b7fc3c8b11777d62": [["name"], " öffnen"],
   "b7febfcb374a6d78": "Mehr",
+  "b80031f424cd0a24": "Zu diesem Ausschnitt fragen…",
   "b80079f025b79057": [
     "Dieser ",
     ["build"],
@@ -20052,6 +20089,7 @@
   "b89d7e6572690055": "Eine Ansicht öffnen",
   "b8a4f85c2d1fe38e": ["Geplante Aufgaben konnten nicht geladen werden: ", ["environments"]],
   "b8a547298ca974a4": "Rechner finden",
+  "b8b2928709d3dc98": [["totalCount"], " gelesen"],
   "b8b564f4038a8c82": [["days"], " T. ", ["hours"], " Std."],
   "b8ba763621bcdd70": "Der Browser des Servers hat diese Seite geladen, zeichnet sie aber nicht. Lade sie neu oder öffne die Seite in einem Browser auf diesem Computer.",
   "b8ba96d6ea8437bd": [
@@ -21173,6 +21211,7 @@
   "c36d8cc2ca5c87b3": "Anbieter-Update fehlgeschlagen",
   "c372405c9b02c6d2": ["Er wird entfernt von: ", ["environments"]],
   "c378c8beacc25fb8": ["Relay-Zugriff der Umgebung konnte nicht konfiguriert werden: ", ["detail"]],
+  "c37a54e5729cf5e0": "Inline-Frage konnte nicht gesendet werden.",
   "c37f52d84a975050": "Kompakt",
   "c3808951215a00c1": "Bottega Connect konnte nicht aktualisiert werden",
   "c38a2b82dbc18e94": "Modelle anzeigen",
@@ -21867,6 +21906,7 @@
   "c92657bb7f2293ff": "Genehmigung nötig",
   "c92c71007261fb79": "Review abgeschickt",
   "c92ee2b4eb62994b": ["Diese App hat nichts heruntergeladen, weder ", ["version"], " noch neuer."],
+  "c934da5324458f35": "Denkt nach…",
   "c935146ed628e321": "Diese Vorschau überschreitet das Größenlimit. Die angezeigten Änderungen sind unvollständig.",
   "c93553a31cf568c7": ["gestern um ", ["time"]],
   "c93735cce1552446": "Vollständiger Pfad konnte nicht kopiert werden",
@@ -21967,6 +22007,7 @@
   "c9fdb65e43b1029c": "Spracheingabe",
   "ca00706bc15b0946": ["Auf ", ["environment"], " ist die Fernsteuerung deaktiviert"],
   "ca04162de1fbce83": "Telemetrie-Snapshot aktualisieren",
+  "ca04f66c00c21ce6": "Die Unterhaltung wird noch synchronisiert. Versuche es erneut oder zitiere im Hauptchat.",
   "ca076b96fd7c5815": [["policy"], " Nightly-Builds sind nicht verfügbar."],
   "ca1046fdbb1aecbe": ["Bei ", ["provider"], " angemeldet"],
   "ca12aec1c4a4dc0d": [["name"], " geklont"],
@@ -24945,6 +24986,7 @@
     " verwaltet die Updates von Bottega. Nur stabile Versionen können installiert werden."
   ],
   "e5f031ff95e3684a": "Points to the device being used",
+  "e5f066b5fd3870d9": [["count"], " Inline-Fragen zu diesem Absatz anzeigen"],
   "e5f0a740f34abf81": "Lauf öffnen",
   "e5fcab747adf049d": "Sofort bereit für Review",
   "e5fd2e5bc474f6f6": "Keine verknüpften Elemente verfügbar.",
@@ -25862,6 +25904,7 @@
   "edd595dc3d8f92ce": "That code did not work. Check it and try again.",
   "edde0b7e8a04b15b": "Commits werden geladen...",
   "ede60430012b40b4": ["CPU-Spitze ", ["percent"], " %"],
+  "ede71c50b07b88fb": "Im Hauptchat zitieren",
   "edf6969e56e3b571": "Trennen fehlgeschlagen.",
   "edfb4e1dda239c75": [
     "Diese Sitzung kann die Anbieter von ",
@@ -26581,6 +26624,7 @@
     ", gehen Sie zu Einstellungen → Connect und aktivieren Sie die Fernsteuerung."
   ],
   "f4b1dbf0f214c2f8": "Nachricht kopiert",
+  "f4b4382d0d1f08b1": "Inline-Frage",
   "f4b48e0340de7571": "Top-Modelle",
   "f4baf8deafbb227d": "Übersprungen",
   "f4c0c48b4025fd85": [
@@ -27049,6 +27093,7 @@
   "f9c66e42006b8ced": "sprache transkription aufpolieren bereinigen anbieter prompt nachbearbeitung",
   "f9c7065f2fcf5c40": "Netzwerkzugriff aktivieren",
   "f9caec72d5132aad": "Einlösen",
+  "f9cd217463707480": "Inline-Frage stellen",
   "f9d267be945341da": [["target"], " konnte nicht zurück mit ", ["source"], " verknüpft werden"],
   "f9d4b16d9aeff229": "Wartet auf ein anderes Update",
   "f9d5107e259fc26a": "Keine Autoren gefunden",

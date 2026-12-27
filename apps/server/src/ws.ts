@@ -22,6 +22,9 @@ import { makeProjectMoveWsHandlers } from "./bottega/projectMove/wsHandlers.ts";
 // bottega: Keep In-Place Action Cards WS dispatchers out of inherited ws.ts.
 import { ActionService } from "./bottega/actions/ActionService.ts";
 import { makeActionWsHandlers } from "./bottega/actions/wsHandlers.ts";
+// bottega: Inline Questions domain service and WS RPC handlers.
+import { InlineQuestionService } from "./bottega/inlineQuestions/InlineQuestionService.ts";
+import { makeInlineQuestionWsHandlers } from "./bottega/inlineQuestions/inlineQuestionWsHandlers.ts";
 import { ProjectMoveCoordinator } from "./bottega/projectMove/ProjectMoveCoordinator.ts";
 import {
   filterDurableActiveProjectShells,
@@ -1358,6 +1361,22 @@ const TERMINAL_WS_RPC_TAGS = [
 ] as const;
 export const TerminalWsRpcGroup = pickServerWsRpcGroup(TERMINAL_WS_RPC_TAGS);
 
+// bottega: Extract Inline Questions RPCs into their own group to stay below TypeScript's instantiation depth limit.
+const INLINE_QUESTION_WS_RPC_TAGS = [
+  WS_METHODS.inlineQuestionGetDriverReadiness,
+  WS_METHODS.inlineQuestionListSummary,
+  WS_METHODS.inlineQuestionGetDetail,
+  WS_METHODS.inlineQuestionAsk,
+  WS_METHODS.inlineQuestionCancel,
+  WS_METHODS.inlineQuestionRetry,
+  WS_METHODS.inlineQuestionMarkRead,
+  WS_METHODS.inlineQuestionSetResolved,
+  WS_METHODS.inlineQuestionDelete,
+  WS_METHODS.inlineQuestionPromoteToSideChat,
+  WS_METHODS.inlineQuestionSubscribe,
+] as const;
+const InlineQuestionWsRpcGroup = pickServerWsRpcGroup(INLINE_QUESTION_WS_RPC_TAGS);
+
 const EXTRACTED_WS_RPC_TAGS = new Set<string>([
   ...SERVER_CONFIG_WS_RPC_TAGS,
   ...SERVER_LIFECYCLE_TELEMETRY_WS_RPC_TAGS,
@@ -1366,6 +1385,8 @@ const EXTRACTED_WS_RPC_TAGS = new Set<string>([
   ...ORCHESTRATION_DISPATCH_WS_RPC_TAGS,
   ...VCS_STATUS_AND_WORKSPACE_WS_RPC_TAGS,
   ...TERMINAL_WS_RPC_TAGS,
+  // bottega: Include inline-question RPC group in extracted WS RPC tags.
+  ...INLINE_QUESTION_WS_RPC_TAGS,
 ]);
 type ExtractedWsRpcTag =
   | (typeof SERVER_CONFIG_WS_RPC_TAGS)[number]
@@ -1374,7 +1395,9 @@ type ExtractedWsRpcTag =
   | (typeof ORCHESTRATION_READ_WS_RPC_TAGS)[number]
   | (typeof ORCHESTRATION_DISPATCH_WS_RPC_TAGS)[number]
   | (typeof VCS_STATUS_AND_WORKSPACE_WS_RPC_TAGS)[number]
-  | (typeof TERMINAL_WS_RPC_TAGS)[number];
+  | (typeof TERMINAL_WS_RPC_TAGS)[number]
+  // bottega: Include inline-question RPC tags in extracted WS RPC union.
+  | (typeof INLINE_QUESTION_WS_RPC_TAGS)[number];
 type RemainingWsRpc = Exclude<ServerWsRpc, { readonly _tag: ExtractedWsRpcTag }>;
 
 // RpcGroup.toLayer derives each handler's requirements by scanning every RPC in
@@ -3318,6 +3341,8 @@ const layerWsRpc = (
   projectMoveReceiver?: ProjectMoveReceiver["Service"],
   // bottega: Optional In-Place Action Cards service shared across all WebSocket sessions.
   actionService?: ActionService["Service"],
+  // bottega: Optional Inline Questions service shared across all WebSocket sessions.
+  inlineQuestionService?: InlineQuestionService["Service"],
 ) =>
   Layer.mergeAll(
     layerServerConfigWsRpc({
@@ -3333,6 +3358,12 @@ const layerWsRpc = (
     }),
     layerVcsStatusAndWorkspaceWsRpc,
     layerTerminalWsRpc,
+    // bottega: Register Inline Questions handlers in their own RPC sub-layer.
+    InlineQuestionWsRpcGroup.toLayer(
+      Effect.succeed(
+        InlineQuestionWsRpcGroup.of(makeInlineQuestionWsHandlers({ inlineQuestionService })),
+      ),
+    ),
     Layer.effectContext(
       Effect.gen(function* () {
         const currentSessionId = currentSession.sessionId;
@@ -5289,6 +5320,10 @@ export const layer = Layer.unwrap(
     );
     // bottega: Share ActionService across sockets without requiring it in minimal ws tests.
     const actionService = Option.getOrUndefined(yield* Effect.serviceOption(ActionService));
+    // bottega: Share InlineQuestionService across sockets without requiring it in minimal ws tests.
+    const inlineQuestionService = Option.getOrUndefined(
+      yield* Effect.serviceOption(InlineQuestionService),
+    );
     const peerLinks = yield* PeerLinks.PeerLinks;
     const peerLinkRequests = yield* PeerLinkRequests.PeerLinkRequests;
     const peerThreadRelay = yield* PeerThreadRelay.PeerThreadRelay;
@@ -5313,6 +5348,7 @@ export const layer = Layer.unwrap(
                   projectMoveCoordinator,
                   projectMoveReceiver,
                   actionService,
+                  inlineQuestionService,
                 ),
               ),
             ).pipe(

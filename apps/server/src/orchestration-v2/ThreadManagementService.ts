@@ -1078,7 +1078,10 @@ const make = Effect.gen(function* () {
           threads
             .filter((thread) =>
               input.includeSubagents
-                ? thread.lineage.sideChat !== true && thread.lineage.workflowStep !== true
+                ? // bottega: Exclude ephemeral inline question branches even when subagents are included.
+                  thread.lineage.sideChat !== true &&
+                  thread.lineage.workflowStep !== true &&
+                  thread.lineage.inlineQuestion !== true
                 : isListedThreadLineage(thread.lineage) && !isDelegatedAppThread(thread),
             )
             .toSorted(

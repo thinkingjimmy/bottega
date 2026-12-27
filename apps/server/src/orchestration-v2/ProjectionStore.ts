@@ -568,6 +568,8 @@ export interface ProjectionCheckpointCaptureContext {
   readonly preservedCheckpointOrdinals: ReadonlyArray<number>;
   /** Side chats share their parent's worktree and never snapshot it. */
   readonly sideChat: boolean;
+  // bottega: Ephemeral read-only inline question threads never capture checkpoints.
+  readonly inlineQuestion: boolean;
   /** What resolves the tracked folders the thread reaches. */
   readonly thread: Pick<OrchestrationV2AppThread, "projectId" | "worktreePath"> | undefined;
   /** Every repository scope the thread has recorded so far. */
@@ -1984,6 +1986,8 @@ const shellIndexLineage = (row: {
   readonly root_thread_id: string;
   readonly side_chat: number | null;
   readonly workflow_step: number | null;
+  // bottega: Carry ephemeral inline-question lineage marker through shell index projections.
+  readonly inline_question?: number | null;
 }): OrchestrationV2ThreadShell["lineage"] => ({
   parentThreadId: row.parent_thread_id === null ? null : ThreadId.make(row.parent_thread_id),
   relationshipToParent:
@@ -1993,6 +1997,10 @@ const shellIndexLineage = (row: {
   rootThreadId: ThreadId.make(row.root_thread_id),
   ...(row.side_chat === null ? {} : { sideChat: row.side_chat === 1 }),
   ...(row.workflow_step === null ? {} : { workflowStep: row.workflow_step === 1 }),
+  // bottega: Preserve inlineQuestion flag so callers filtering via isListedThreadLineage exclude it.
+  ...(row.inline_question === null || row.inline_question === undefined
+    ? {}
+    : { inlineQuestion: row.inline_question === 1 }),
 });
 
 const encodeIdList = Schema.encodeSync(Schema.fromJsonString(Schema.Array(Schema.String)));
@@ -9822,10 +9830,13 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           Effect.gen(function* () {
             const threadRows = yield* sql<{
               readonly side_chat: number | null;
+              // bottega: Identify ephemeral inline question threads so checkpoint capture skips them.
+              readonly inline_question: number | null;
               readonly project_id: ProjectId;
               readonly worktree_path: string | null;
             }>`
           SELECT json_extract(payload_json, '$.lineage.sideChat') AS side_chat,
+            json_extract(payload_json, '$.lineage.inlineQuestion') AS inline_question,
             json_extract(payload_json, '$.projectId') AS project_id,
             json_extract(payload_json, '$.worktreePath') AS worktree_path
           FROM orchestration_v2_projection_threads WHERE thread_id = ${threadId} LIMIT 1`;
@@ -9892,6 +9903,8 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                   : yield* decodeProviderThreadPayload(providerRows[0].payload_json),
               preservedCheckpointOrdinals: preservedRows.map(({ ordinal }) => ordinal),
               sideChat: threadRows[0].side_chat === 1,
+              // bottega: Signal read-only inline question threads to skip checkpoint capture.
+              inlineQuestion: threadRows[0].inline_question === 1,
               thread: {
                 projectId: threadRows[0].project_id,
                 worktreePath: threadRows[0].worktree_path,
@@ -13554,6 +13567,12 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
               LIMIT 1
             ) AND blocked.status = 'failed'
             WHERE t.deleted_at IS NULL${
+              threadId === undefined && threadIds === undefined
+                ? sql`
+                    -- bottega: Never expose ephemeral inline question branches in bulk shell snapshots.
+                    AND ${indexedField("$.lineage.inlineQuestion")} IS NOT 1`
+                : sql``
+            }${
               listedOnly
                 ? sql` AND ${indexedField("$.lineage.relationshipToParent")} IS NOT 'subagent'
                     AND ${indexedField("$.lineage.sideChat")} IS NOT 1`
@@ -14588,6 +14607,8 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
       AND ${indexedField("$.lineage.relationshipToParent")} IS NOT 'subagent'
       AND ${indexedField("$.lineage.sideChat")} IS NOT 1
       AND ${indexedField("$.lineage.workflowStep")} IS NOT 1
+      -- bottega: Exclude ephemeral inline question branches via the covering active shell index.
+      AND ${indexedField("$.lineage.inlineQuestion")} IS NOT 1
     `;
 
     const getAgentAwarenessSnapshot = Effect.fn("ProjectionStore.getAgentAwarenessSnapshot")(
@@ -14613,6 +14634,8 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                   INDEXED BY orchestration_v2_projection_threads_active_shell_idx
                 WHERE t.deleted_at IS NULL
                   AND t.archived_at IS NULL
+                  -- bottega: Ephemeral inline question branches never surface in agent awareness or unread badges.
+                  AND ${indexedField("$.lineage.inlineQuestion")} IS NOT 1
                   AND (
                     (
                       (
@@ -14828,6 +14851,8 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
         readonly root_thread_id: string;
         readonly side_chat: number | null;
         readonly workflow_step: number | null;
+        // bottega: Project inlineQuestion marker so shell index consumers exclude hidden inline question threads.
+        readonly inline_question: number | null;
         readonly delegated_from_environment_id: string | null;
         readonly delegated_from_thread_id: string | null;
         readonly delegated_from_title: string | null;
@@ -14849,6 +14874,8 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           ${indexedField("$.lineage.rootThreadId")} AS root_thread_id,
           ${indexedField("$.lineage.sideChat")} AS side_chat,
           ${indexedField("$.lineage.workflowStep")} AS workflow_step,
+          -- bottega: Read inlineQuestion marker from the covering active shell index without parsing payloads.
+          ${indexedField("$.lineage.inlineQuestion")} AS inline_question,
           ${indexedField("$.delegatedFrom.environmentId")} AS delegated_from_environment_id,
           ${indexedField("$.delegatedFrom.threadId")} AS delegated_from_thread_id,
           ${indexedField("$.delegatedFrom.title")} AS delegated_from_title,
@@ -14880,6 +14907,8 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           INDEXED BY orchestration_v2_projection_threads_active_shell_idx
         WHERE t.deleted_at IS NULL
           AND t.archived_at IS NULL
+          -- bottega: Exclude ephemeral inline question branches via the covering active shell index.
+          AND ${indexedField("$.lineage.inlineQuestion")} IS NOT 1
         ORDER BY t.updated_at ASC, t.thread_id ASC
       `;
       return rows.map((row): ActiveShellIndexEntry => ({
@@ -14935,6 +14964,8 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           WHERE t.deleted_at IS NULL AND t.archived_at IS NULL
             AND ${indexedField("$.lineage.sideChat")} IS NOT 1
             AND ${indexedField("$.lineage.workflowStep")} IS NOT 1
+            -- bottega: Exclude ephemeral inline question branches from paged active thread lists via covering index.
+            AND ${indexedField("$.lineage.inlineQuestion")} IS NOT 1
             ${projectFilter}
         ), page AS MATERIALIZED (
           SELECT updated_at FROM active ORDER BY updated_at DESC LIMIT ${limit} OFFSET ${cursor}
@@ -14979,6 +15010,8 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
         readonly root_thread_id: string;
         readonly side_chat: number | null;
         readonly workflow_step: number | null;
+        // bottega: Project inlineQuestion marker so shell index consumers exclude hidden inline question threads.
+        readonly inline_question: number | null;
         readonly delegated_from_environment_id: string | null;
         readonly delegated_from_thread_id: string | null;
         readonly delegated_from_title: string | null;
@@ -14996,6 +15029,8 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           json_extract(t.payload_json, '$.lineage.rootThreadId') AS root_thread_id,
           json_extract(t.payload_json, '$.lineage.sideChat') AS side_chat,
           json_extract(t.payload_json, '$.lineage.workflowStep') AS workflow_step,
+          -- bottega: Preserve inlineQuestion marker for ThreadManagementService filtering.
+          json_extract(t.payload_json, '$.lineage.inlineQuestion') AS inline_question,
           json_extract(t.payload_json, '$.delegatedFrom.environmentId') AS delegated_from_environment_id,
           json_extract(t.payload_json, '$.delegatedFrom.threadId') AS delegated_from_thread_id,
           json_extract(t.payload_json, '$.delegatedFrom.title') AS delegated_from_title,
@@ -15103,6 +15138,8 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           AND ${field("$.lineage.relationshipToParent")} IS NOT 'subagent'
           AND ${field("$.lineage.sideChat")} IS NOT 1
           AND ${field("$.lineage.workflowStep")} IS NOT 1
+          -- bottega: Exclude ephemeral inline question branches from older settled thread paging via covering index.
+          AND ${field("$.lineage.inlineQuestion")} IS NOT 1
           AND ${field("$.settledOverride")} = 'settled'
           ${projectIds === undefined ? sql`` : sql`AND t.project_id IN ${sql.in(projectIds)}`}
       `;
@@ -15171,6 +15208,8 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                 json_extract(t.payload_json, '$.lineage.relationshipToParent') AS relationship_to_parent
               FROM orchestration_v2_projection_threads t
               WHERE t.deleted_at IS NULL
+                -- bottega: Read-only inline question branches never mutate files and must not block main-thread rollback.
+                AND json_extract(t.payload_json, '$.lineage.inlineQuestion') IS NOT 1
               ORDER BY t.archived_at IS NOT NULL, t.updated_at ASC, t.thread_id ASC
             `;
             const peerIds = rows

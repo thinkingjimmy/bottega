@@ -56,6 +56,7 @@ let declare: <P, A, E, R>(
   handle: (params: P) => Effect.Effect<A, E, R>,
   remote: RemoteCheck<P> | undefined,
   forwarded?: Forwarded<P, A, E, R>,
+  inlineQuestionOnly?: boolean,
 ) => Declaration<(params: P) => Effect.Effect<A, E, R>>;
 
 /**
@@ -77,6 +78,8 @@ type Forwarded<P, A, E, R> = (
 let forwardedOf: <Handler>(
   declaration: Declaration<Handler>,
 ) => Forwarded<never, unknown, unknown, unknown> | undefined;
+// bottega: Marks declarations exclusively reachable by inline question credentials.
+let inlineQuestionOnlyOf: <Handler>(declaration: Declaration<Handler>) => boolean;
 
 type CheckedHandlerOf<D> = D extends Declaration<infer Handler> ? Handler : never;
 
@@ -95,28 +98,33 @@ export class Declaration<out Handler> {
   readonly #handle: Handler;
   readonly #remote: RemoteCheck<never> | undefined;
   readonly #forwarded: Forwarded<never, unknown, unknown, unknown> | undefined;
+  readonly #inlineQuestionOnly: boolean;
   private constructor(
     token: typeof builtHere,
     handle: Handler,
     remote: RemoteCheck<never> | undefined,
     forwarded: Forwarded<never, unknown, unknown, unknown> | undefined,
+    inlineQuestionOnly: boolean,
   ) {
     refuseOutsideConstruction(token);
     this.#handle = handle;
     this.#remote = remote;
     this.#forwarded = forwarded;
+    this.#inlineQuestionOnly = inlineQuestionOnly;
   }
   static {
-    declare = (handle, remote, forwarded) =>
+    declare = (handle, remote, forwarded, inlineQuestionOnly = false) =>
       new Declaration(
         builtHere,
         handle,
         remote,
         forwarded as Forwarded<never, unknown, unknown, unknown> | undefined,
+        inlineQuestionOnly,
       );
     checkedHandler = Struct.lambda<CheckedHandler>((declaration) => declaration.#handle);
     remoteCheckOf = (declaration) => declaration.#remote;
     forwardedOf = (declaration) => declaration.#forwarded;
+    inlineQuestionOnlyOf = (declaration) => declaration.#inlineQuestionOnly;
   }
 }
 
@@ -184,6 +192,32 @@ export const readsHistory = <P, A, E, R>(handle: (params: P) => Effect.Effect<A,
 
 export const readsAsCaller = <P, A, E, R>(handle: (params: P) => Effect.Effect<A, E, R>) =>
   declare((params: P) => requireThreadCaller.pipe(Effect.flatMap(() => handle(params))), undefined);
+
+// bottega: Declares a read-only tool reachable only by inline question credentials allowlisting `toolName`.
+export const readsInlineQuestionHistory = <P, A, E, R>(
+  toolName: string,
+  handle: (
+    params: P,
+    inlineQuestion: McpInvocationContext.McpInlineQuestionScope,
+  ) => Effect.Effect<A, E, R>,
+) =>
+  declare(
+    (params: P) =>
+      Effect.gen(function* () {
+        const scope = yield* McpInvocationContext.McpInvocationContext;
+        const inlineQuestion = scope.inlineQuestion;
+        if (inlineQuestion === undefined || !inlineQuestion.allowedToolNames.has(toolName)) {
+          return yield* new OrchestratorMcpFailure({
+            code: "capability_denied",
+            message: `${toolName} is only available to inline question sessions.`,
+          });
+        }
+        return yield* handle(params, inlineQuestion);
+      }),
+    undefined,
+    undefined,
+    true,
+  );
 
 export const actsAsCaller = <P, A, E, R>(
   handle: (params: P, activeRunId: RunId | null) => Effect.Effect<A, E, R>,
@@ -475,7 +509,15 @@ const THREAD_ONLY = new Set<unknown>([
   // bottega: Allow thread-only tools that are additionally hidden from subagents.
   McpInvocationContext.hiddenFromOutsideClientsAndSubagents,
   McpInvocationContext.hiddenWithoutBackgroundWait,
+  // bottega: Allow inline-question-only read tools whose EnabledWhen restricts discovery to inline questions.
+  McpInvocationContext.onlyForInlineQuestions,
 ]);
+
+// bottega: Server-side refusal returned if an inline question credential attempts any non-allowlisted tool.
+const inlineQuestionToolDenied = new OrchestratorMcpFailure({
+  code: "capability_denied",
+  message: "Inline question sessions may only call read-only inline question history tools.",
+});
 
 /**
  * Every tool that takes a linked environment runs there the same way: its
@@ -494,6 +536,17 @@ const routed = Effect.fn("McpToolAccess.routed")(function* <Tools extends Record
   for (const [name, declaration] of Object.entries<Declaration<unknown>>(declarations)) {
     const tool = toolkit.tools[name];
     if (tool === undefined) continue;
+    const inlineQuestionOnly = inlineQuestionOnlyOf(declaration);
+    // bottega: Enforce that inline-question-only declarations hide themselves from ordinary threads and clients.
+    if (
+      inlineQuestionOnly &&
+      Context.getOrUndefined(tool.annotations, McpSchema.EnabledWhen) !==
+        McpInvocationContext.onlyForInlineQuestions
+    ) {
+      return yield* Effect.die(
+        `${name} is an inline-question-only tool, so it must annotate EnabledWhen with onlyForInlineQuestions.`,
+      );
+    }
     const remote = remoteCheckOf(declaration);
     if (
       remote === undefined &&
@@ -502,31 +555,47 @@ const routed = Effect.fn("McpToolAccess.routed")(function* <Tools extends Record
       return yield* Effect.die(
         `${name} acts as its calling thread, so outside clients must not be offered it.`,
       );
-    if (!takesLinkedEnvironment(tool)) continue;
-    const forwarded = forwardedOf(declaration) as
-      | Forwarded<object, unknown, Tool.Failure<Tools[keyof Tools]>, never>
-      | undefined;
-    if (remote === undefined)
-      return yield* Effect.die(
-        `${name} takes a linked environment, but it acts as its calling thread, which is here.`,
-      );
-    const here = handlers[name] as (
-      params: object,
-    ) => Effect.Effect<unknown, Tool.Failure<Tools[keyof Tools]>>;
-    handlers[name] = ({ environmentId, ...params }: { readonly environmentId?: EnvironmentId }) =>
-      Effect.gen(function* () {
-        const scope = yield* McpInvocationContext.McpInvocationContext;
-        const target = PeerForwarding.remoteTarget(scope, environmentId);
-        if (target === undefined) return yield* here(params);
-        if (scope.linkedEnvironments === false) return yield* PeerForwarding.linkedEnvironmentsOff;
-        yield* (remote as RemoteCheck<typeof params>)(params);
-        if (Option.isNone(forwarding)) return yield* linksUnavailable;
-        const result = yield* forwarding.value.call(scope, tool, target, {
-          ...params,
-          environmentId,
+    if (takesLinkedEnvironment(tool)) {
+      const forwarded = forwardedOf(declaration) as
+        | Forwarded<object, unknown, Tool.Failure<Tools[keyof Tools]>, never>
+        | undefined;
+      if (remote === undefined)
+        return yield* Effect.die(
+          `${name} takes a linked environment, but it acts as its calling thread, which is here.`,
+        );
+      const here = handlers[name] as (
+        params: object,
+      ) => Effect.Effect<unknown, Tool.Failure<Tools[keyof Tools]>>;
+      handlers[name] = ({ environmentId, ...params }: { readonly environmentId?: EnvironmentId }) =>
+        Effect.gen(function* () {
+          const scope = yield* McpInvocationContext.McpInvocationContext;
+          const target = PeerForwarding.remoteTarget(scope, environmentId);
+          if (target === undefined) return yield* here(params);
+          if (scope.linkedEnvironments === false)
+            return yield* PeerForwarding.linkedEnvironmentsOff;
+          yield* (remote as RemoteCheck<typeof params>)(params);
+          if (Option.isNone(forwarding)) return yield* linksUnavailable;
+          const result = yield* forwarding.value.call(scope, tool, target, {
+            ...params,
+            environmentId,
+          });
+          return forwarded === undefined ? result : yield* forwarded(params, target, result);
         });
-        return forwarded === undefined ? result : yield* forwarded(params, target, result);
-      });
+    }
+    // bottega: Block inline question credentials from reaching any standard tool or peer-forwarding path.
+    if (!inlineQuestionOnly) {
+      const guarded = handlers[name] as (
+        params: object,
+      ) => Effect.Effect<unknown, Tool.Failure<Tools[keyof Tools]>>;
+      handlers[name] = (params: object) =>
+        Effect.serviceOption(McpInvocationContext.McpInvocationContext).pipe(
+          Effect.flatMap((scope) =>
+            Option.isSome(scope) && scope.value.inlineQuestion !== undefined
+              ? Effect.fail(inlineQuestionToolDenied as Tool.Failure<Tools[keyof Tools]>)
+              : guarded(params),
+          ),
+        );
+    }
   }
   return handlers as Toolkit.HandlersFrom<Tools>;
 });

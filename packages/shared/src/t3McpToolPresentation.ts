@@ -1,5 +1,9 @@
-// bottega: Identify project database tools across MCP-capable providers.
-import { BOTTEGA_APP_TOOLS, BOTTEGA_BASE_TOOLS } from "@t3tools/contracts/bottega";
+// bottega: Identify project database, App, and inline question tools across MCP-capable providers.
+import {
+  BOTTEGA_APP_TOOLS,
+  BOTTEGA_BASE_TOOLS,
+  BOTTEGA_INLINE_QUESTION_TOOLS,
+} from "@t3tools/contracts/bottega";
 
 export type T3McpToolLogo = "t3-code";
 
@@ -161,6 +165,11 @@ const T3_MCP_TOOL_DEFINITIONS = {
   // bottega: Present Base attachment ingestion and atomic writeback calls alongside other Base tools.
   [BOTTEGA_BASE_TOOLS.attachFile]: baseTool,
   [BOTTEGA_BASE_TOOLS.updateAttachments]: baseTool,
+  // bottega: Register inline question frozen-history tool in T3_MCP_TOOL_NAMES for ACP/provider recognition.
+  [BOTTEGA_INLINE_QUESTION_TOOLS.history]: tool(
+    ["Read", "Reading", "Read", "frozen conversation history"],
+    "thread-read",
+  ),
   link_pull_request: tool(
     ["Link", "Linking", "Linked", "a pull request"],
     "link-pr",

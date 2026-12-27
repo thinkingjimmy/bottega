@@ -264,6 +264,12 @@ import * as ProjectMoveReceiver from "./bottega/projectMove/ProjectMoveReceiver.
 import * as ProjectMoveCoordinator from "./bottega/projectMove/ProjectMoveCoordinator.ts";
 // bottega: Unified In-Place Action Cards registry, live resolver, and execution engine.
 import * as ActionService from "./bottega/actions/ActionService.ts";
+// bottega: Inline Questions persistence store, snapshot engine, runner, and facade service.
+import * as InlineQuestionStore from "./bottega/inlineQuestions/InlineQuestionStore.ts";
+import * as InlineQuestionSnapshot from "./bottega/inlineQuestions/InlineQuestionSnapshot.ts";
+import * as InlineQuestionRunner from "./bottega/inlineQuestions/InlineQuestionRunner.ts";
+import * as InlineQuestionService from "./bottega/inlineQuestions/InlineQuestionService.ts";
+import * as CommandPolicy from "./orchestration-v2/CommandPolicy.ts";
 import * as ProjectMovePeerHttp from "./bottega/projectMove/peerHttp.ts";
 import * as CloudLink from "./cloud/CloudLink.ts";
 import * as HostEnrollment from "./cloud/HostEnrollment.ts";
@@ -1165,6 +1171,13 @@ const layerMakeRoutes = Layer.mergeAll(
         ProjectMoveCoordinator.layer,
         // bottega: Unified In-Place Action Cards service shared by WS RPC, MCP, and lifecycle hooks.
         ActionService.layer,
+        // bottega: Shared inline question persistence, snapshot engine, runner, and facade service for MCP and WS routes.
+        InlineQuestionService.layer.pipe(
+          Layer.provideMerge(InlineQuestionRunner.layer.pipe(Layer.provide(CommandPolicy.layer))),
+          Layer.provideMerge(InlineQuestionSnapshot.layer),
+          Layer.provideMerge(InlineQuestionStore.layer),
+          Layer.provide(ProjectionStoreV2.layer),
+        ),
       ).pipe(Layer.provideMerge(HandoffGit.layer)),
     ),
     // Share the service so HTTP/WS clients single-flight reads and invalidate each other's cached patches.

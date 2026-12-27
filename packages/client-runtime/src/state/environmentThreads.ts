@@ -445,8 +445,14 @@ export const makeEnvironmentThreadState = Effect.fn("EnvironmentThreadState.make
   const initialSequence =
     retained?.sequence ??
     Option.match(cached, { onNone: () => 0, onSome: (snapshot) => snapshot.snapshotSequence });
+  // Read and written with `lastSequence`: the server checks the two together on a resume.
+  let eventLogId = retained ? retained.eventLogId : Option.getOrUndefined(cached)?.eventLogId;
   const initialState: EnvironmentThreadState = retained
-    ? cachedThreadState(retained.state)
+    ? {
+        ...cachedThreadState(retained.state),
+        // bottega: Keep the paired eventLogId on thread state for inline-question version freezing.
+        ...(eventLogId === undefined ? {} : { eventLogId }),
+      }
     : {
         data: cachedThread,
         status: statusWithoutLiveData(cachedThread),
@@ -456,13 +462,13 @@ export const makeEnvironmentThreadState = Effect.fn("EnvironmentThreadState.make
           onSome: historyMetaFromSnapshot,
         }),
         sequence: initialSequence,
+        // bottega: Carry cached eventLogId on initial thread state.
+        ...(eventLogId === undefined ? {} : { eventLogId }),
       };
   const state = yield* SubscriptionRef.make(initialState);
   const canLoadHistory = Option.isSome(httpClient) && Option.isSome(historyController);
   const acceptsBoundedSocketSnapshots = yield* Ref.make(canLoadHistory);
   const lastSequence = yield* SubscriptionRef.make(initialSequence);
-  // Read and written with `lastSequence`: the server checks the two together on a resume.
-  let eventLogId = retained ? retained.eventLogId : Option.getOrUndefined(cached)?.eventLogId;
   let committed: ThreadResumeSnapshot = {
     state: initialState,
     sequence: initialSequence,
@@ -676,6 +682,8 @@ export const makeEnvironmentThreadState = Effect.fn("EnvironmentThreadState.make
         error,
         history,
         sequence,
+        // bottega: Keep eventLogId synchronized alongside sequence on every thread projection update.
+        ...(eventLogId === undefined ? {} : { eventLogId }),
       };
     });
     // Active projections can update many times per second and retain large tool
@@ -1139,14 +1147,21 @@ export const makeEnvironmentThreadState = Effect.fn("EnvironmentThreadState.make
   ) {
     if (item.kind === "synchronized") {
       yield* Ref.set(awaitingCompletion, false);
-      yield* SubscriptionRef.updateSome(state, (current) =>
-        Option.isSome(current.data) &&
-        current.status !== "deleted" &&
-        current.status !== "live" &&
-        Option.isNone(current.error)
-          ? Option.some({ ...current, status: "live" as const })
-          : Option.none(),
-      );
+      yield* SubscriptionRef.updateSome(state, (current) => {
+        const shouldBecomeLive =
+          Option.isSome(current.data) &&
+          current.status !== "deleted" &&
+          current.status !== "live" &&
+          Option.isNone(current.error);
+        // bottega: Publish updated eventLogId when a synchronized marker refreshes it.
+        const eventLogChanged = eventLogId !== undefined && current.eventLogId !== eventLogId;
+        if (!shouldBecomeLive && !eventLogChanged) return Option.none();
+        return Option.some({
+          ...current,
+          ...(shouldBecomeLive ? { status: "live" as const } : {}),
+          ...(eventLogId === undefined ? {} : { eventLogId }),
+        });
+      });
       return;
     }
 
