@@ -74,6 +74,7 @@ export function BlogHubPageView({
     description: post.description,
     date: post.date,
     category: post.category,
+    author: post.author,
     pinned: post.pinned,
     readingTime: post.readingTime,
     cover: post.cover,
