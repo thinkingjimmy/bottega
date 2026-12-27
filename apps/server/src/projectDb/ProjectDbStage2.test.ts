@@ -965,4 +965,103 @@ describe("ProjectDb Stage 2 worker primitives", () => {
         }).pipe(Effect.provide(serviceLayer));
       }),
   );
+
+  it("matches preview and apply when timeColumn differs from lastSeenColumn and handles tables named ev_stats/surviving (F6, F28)", async () => {
+    await withTempWorker({ timeZone: "UTC" }, async ({ conn }) => {
+      await conn.call(
+        "migrate",
+        {
+          migration: {
+            name: "init_cte_collision_and_distinct_time",
+            sql: `
+              CREATE TABLE surviving (
+                id INTEGER PRIMARY KEY,
+                created_at TEXT NOT NULL,
+                last_seen_at TEXT NOT NULL
+              );
+              CREATE TABLE ev_stats (
+                event_id TEXT PRIMARY KEY,
+                parent_id INTEGER NOT NULL REFERENCES surviving(id) ON DELETE CASCADE,
+                seen_at TEXT NOT NULL
+              );
+            `,
+            source: "app:test-app",
+            tables: [
+              { name: "surviving", description: "Parents" },
+              { name: "ev_stats", description: "Events" },
+            ],
+          },
+        },
+        defaultTimeLimits.migrate,
+      );
+
+      // Row 1 has newer created_at (timeColumn) and 1 event; Row 2 has older created_at, newer event timestamp, and 3 events.
+      // Apply orders by timeColumn (created_at DESC), keeping Row 1 and deleting Row 2 (3 events).
+      await conn.call(
+        "transaction",
+        {
+          steps: [
+            {
+              sql: "INSERT INTO surviving (id, created_at, last_seen_at) VALUES (1, '2026-12-25T12:00:00.000Z', '2026-12-25T08:00:00.000Z')",
+            },
+            {
+              sql: "INSERT INTO surviving (id, created_at, last_seen_at) VALUES (2, '2026-12-25T10:00:00.000Z', '2026-12-25T13:00:00.000Z')",
+            },
+            {
+              sql: "INSERT INTO ev_stats (event_id, parent_id, seen_at) VALUES ('e1-1', 1, '2026-12-25T08:00:00.000Z')",
+            },
+            {
+              sql: "INSERT INTO ev_stats (event_id, parent_id, seen_at) VALUES ('e2-1', 2, '2026-12-25T11:00:00.000Z')",
+            },
+            {
+              sql: "INSERT INTO ev_stats (event_id, parent_id, seen_at) VALUES ('e2-2', 2, '2026-12-25T12:00:00.000Z')",
+            },
+            {
+              sql: "INSERT INTO ev_stats (event_id, parent_id, seen_at) VALUES ('e2-3', 2, '2026-12-25T13:00:00.000Z')",
+            },
+          ],
+        },
+        defaultTimeLimits.exec,
+      );
+
+      const policy: ProjectDbRetentionPolicy = {
+        table: "surviving",
+        keyColumn: "id",
+        timeColumn: "created_at",
+        eventsTable: "ev_stats",
+        eventsKeyColumn: "parent_id",
+        eventsTimeColumn: "seen_at",
+        summaryColumns: {
+          lastSeenColumn: "last_seen_at",
+        },
+        timeZone: "UTC",
+        keepDays: 7,
+        maxRows: 1,
+      };
+      const nowMs = Date.parse("2026-12-25T14:00:00.000Z");
+      const preview = await conn.call(
+        "previewRetentionPolicy",
+        { policy, nowMs },
+        defaultTimeLimits.query,
+      );
+      expect(preview.rowsToDelete).toBe(1);
+      expect(preview.eventRowsToDelete).toBe(3);
+
+      const applied = await conn.call(
+        "applyRetentionPolicy",
+        {
+          options: {
+            expectedDataVersion: preview.dataVersion,
+            expectedDayKey: preview.dayKey,
+            policy,
+          },
+          nowMs,
+        },
+        defaultTimeLimits.migrate,
+      );
+      expect(applied.status).toBe("applied");
+      expect(applied.rowsDeleted).toBe(preview.rowsToDelete);
+      expect(applied.eventRowsDeleted).toBe(preview.eventRowsToDelete);
+    });
+  });
 });

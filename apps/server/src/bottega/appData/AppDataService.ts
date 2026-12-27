@@ -216,10 +216,6 @@ export class AppDataService extends Context.Service<
     readonly queryForProject: (
       input: AppDataQueryInput & { readonly projectId: ProjectId },
     ) => Effect.Effect<ProjectDbQueryResult, ProjectDbError>;
-    readonly recordSchemaVersion: (
-      dataId: AppDataId,
-      schemaVersion: number,
-    ) => Effect.Effect<number, ProjectDbError>;
     readonly enforceRetentionSweep: () => Effect.Effect<number, ProjectDbError>;
     readonly subscribe: (
       input: AppDataSubscribeInput,
@@ -253,6 +249,7 @@ export const make = Effect.fn("AppDataService.make")(function* (
   const dataChanges = yield* PubSub.unbounded<AppDataChanged>();
   const libraryChanges = yield* PubSub.unbounded<AppDataLibraryChanged>();
   let dataChangeRevision = 0;
+  let libraryChangeRevision = 0;
 
   yield* Effect.addFinalizer(() => Effect.promise(() => workers.closeAll()));
 
@@ -357,6 +354,7 @@ export const make = Effect.fn("AppDataService.make")(function* (
     PubSub.publish(libraryChanges, {
       reason,
       dataId,
+      revision: ++libraryChangeRevision,
       at: new Date(nowMs()).toISOString(),
     }).pipe(Effect.asVoid);
 
@@ -689,13 +687,8 @@ export const make = Effect.fn("AppDataService.make")(function* (
       for (const step of steps) {
         yield* checkSize(step.sql, step.params);
       }
-      const readsData =
-        readOnly === true ||
-        steps.some(
-          (step) =>
-            step.readOnly === true || /^\s*(?:SELECT|WITH|EXPLAIN|VALUES)\b/i.test(step.sql),
-        );
-      return yield* withDataset(dataId, { enforceBeforeRead: readsData }, (connection) =>
+      // Enforce due retention before any transaction because DML steps such as INSERT ... SELECT can read rows.
+      return yield* withDataset(dataId, { enforceBeforeRead: true }, (connection) =>
         Effect.gen(function* () {
           const { tables, ...result } = yield* Effect.tryPromise({
             try: () =>
@@ -976,47 +969,59 @@ export const make = Effect.fn("AppDataService.make")(function* (
     listGrantedForProject: Effect.fn("AppDataService.listGrantedForProject")(function* (
       projectId: ProjectId,
     ) {
-      const rows = yield* sql<AppDataGrantRow & AppDataRow>`
-        SELECT g.data_id, g.project_id, g.allowed_tables_json, g.granted_at, g.revoked_at,
-               d.app_id, d.name, d.description, d.time_zone, d.quota_bytes, d.schema_version,
-               d.status, d.created_at, d.updated_at, d.deleted_at
+      const candidateRows = yield* sql<{ readonly data_id: string }>`
+        SELECT g.data_id
         FROM bottega_app_data_grants g
         JOIN bottega_app_data d ON d.data_id = g.data_id
         WHERE g.project_id = ${projectId} AND g.revoked_at IS NULL AND d.status = 'active'
         ORDER BY d.updated_at DESC, d.data_id ASC
       `.pipe(Effect.mapError(dbError));
       const results: ProjectGrantedDatasetSummary[] = [];
-      for (const row of rows) {
-        const grantedKeys = new Set(decodeAllowedTables(row.allowed_tables_json).map(nameKey));
-        if (grantedKeys.size === 0) continue;
-        const summary = yield* withDataset(
-          AppDataId.make(row.data_id),
+      for (const candidate of candidateRows) {
+        // Re-check the grant inside the dataset lock so a concurrent revocation cannot leak table metadata or row counts.
+        const entry = yield* withDataset(
+          AppDataId.make(candidate.data_id),
           { enforceBeforeRead: true },
-          (connection, activeRow) => buildSummaryLocked(activeRow, connection),
+          (connection, activeRow) =>
+            Effect.gen(function* () {
+              const grantRows = yield* sql<AppDataGrantRow>`
+                SELECT data_id, project_id, allowed_tables_json, granted_at, revoked_at
+                FROM bottega_app_data_grants
+                WHERE data_id = ${activeRow.data_id} AND project_id = ${projectId} AND revoked_at IS NULL
+                LIMIT 1
+              `.pipe(Effect.mapError(dbError));
+              const grant = grantRows[0];
+              if (!grant) return null;
+              const grantedKeys = new Set(
+                decodeAllowedTables(grant.allowed_tables_json).map(nameKey),
+              );
+              if (grantedKeys.size === 0) return null;
+              const summary = yield* buildSummaryLocked(activeRow, connection);
+              const allowedTables = summary.tables
+                .filter((table) => !table.hidden && grantedKeys.has(nameKey(table.name)))
+                .map((table) => ({
+                  name: table.name,
+                  description: table.description,
+                  rowCount: table.rowCount,
+                }));
+              if (allowedTables.length === 0) return null;
+              return {
+                dataId: summary.dataId,
+                appId: summary.appId,
+                name: summary.name,
+                description: summary.description,
+                timeZone: summary.timeZone,
+                allowedTables,
+                grantedAt: grant.granted_at,
+              } satisfies ProjectGrantedDatasetSummary;
+            }),
         ).pipe(
           Effect.catchIf(
             (error) => error.code === "data_deleted",
             () => Effect.succeed(null),
           ),
         );
-        if (!summary) continue;
-        const allowedTables = summary.tables
-          .filter((table) => !table.hidden && grantedKeys.has(nameKey(table.name)))
-          .map((table) => ({
-            name: table.name,
-            description: table.description,
-            rowCount: table.rowCount,
-          }));
-        if (allowedTables.length === 0) continue;
-        results.push({
-          dataId: summary.dataId,
-          appId: summary.appId,
-          name: summary.name,
-          description: summary.description,
-          timeZone: summary.timeZone,
-          allowedTables,
-          grantedAt: row.granted_at,
-        });
+        if (entry) results.push(entry);
       }
       return results;
     }),
@@ -1065,28 +1070,6 @@ export const make = Effect.fn("AppDataService.make")(function* (
               ),
             catch: dbError,
           });
-        }),
-      );
-    }),
-
-    recordSchemaVersion: Effect.fn("AppDataService.recordSchemaVersion")(function* (
-      dataId: AppDataId,
-      schemaVersion: number,
-    ) {
-      return yield* lock.withLock(
-        dataId,
-        Effect.gen(function* () {
-          const row = yield* requireActiveRow(dataId);
-          const nextFloor = Math.max(Number(row.schema_version ?? 0), schemaVersion);
-          if (nextFloor > Number(row.schema_version ?? 0)) {
-            const nowIso = new Date(nowMs()).toISOString();
-            yield* sql`
-              UPDATE bottega_app_data
-              SET schema_version = ${nextFloor}, updated_at = ${nowIso}
-              WHERE data_id = ${dataId} AND status = 'active'
-            `.pipe(Effect.mapError(dbError));
-          }
-          return nextFloor;
         }),
       );
     }),

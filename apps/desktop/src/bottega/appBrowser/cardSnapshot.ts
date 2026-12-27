@@ -172,7 +172,8 @@ function isEditableOrHiddenElement(element: Element): boolean {
     if (
       style.display === "none" ||
       style.visibility === "hidden" ||
-      style.visibility === "collapse"
+      style.visibility === "collapse" ||
+      style.getPropertyValue("content-visibility").trim().toLowerCase() === "hidden"
     )
       return true;
   }
@@ -180,11 +181,19 @@ function isEditableOrHiddenElement(element: Element): boolean {
   if (view && typeof view.getComputedStyle === "function") {
     try {
       const computed = view.getComputedStyle(element);
+      const contentVisibility = (
+        computed.getPropertyValue("content-visibility") ||
+        (computed as CSSStyleDeclaration & { contentVisibility?: string }).contentVisibility ||
+        ""
+      )
+        .trim()
+        .toLowerCase();
       if (
         computed.display === "none" ||
         computed.visibility === "hidden" ||
         computed.visibility === "collapse" ||
-        computed.opacity === "0"
+        computed.opacity === "0" ||
+        contentVisibility === "hidden"
       ) {
         return true;
       }

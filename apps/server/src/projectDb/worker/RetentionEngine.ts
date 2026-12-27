@@ -438,31 +438,34 @@ export function makeRetentionEngine({ policy, failures: { fail } }: RetentionEng
           ? Number(
               (
                 db
-                  .prepare(`SELECT COUNT(*) AS c FROM ${qEvTable} WHERE ${qEvTime} < ?`)
+                  .prepare(`SELECT COUNT(*) AS c FROM main.${qEvTable} WHERE ${qEvTime} < ?`)
                   .get(cutoffUtc) as { c?: number } | undefined
               )?.c ?? 0,
             )
           : 0;
 
       // Mirror executeCleanupInTx using SQLite's native column affinity and ordering so preview and apply always match.
+      // executeCleanupInTx only overwrites timeColumn when evDeleted > 0 AND lastSeenColumn is the same column as timeColumn.
       const evStatsWhere = cutoffUtc !== null ? `WHERE ${qEvTime} >= ?` : "";
-      const effectiveTimeExpr =
-        cutoffUtc !== null && resolved.events.lastSeenColumn
-          ? `COALESCE(s.max_t, p.${qTime})`
-          : `p.${qTime}`;
+      const updatesTimeColumn =
+        cutoffUtc !== null &&
+        expiredEventCount > 0 &&
+        resolved.events.lastSeenColumn !== undefined &&
+        policy.nameKey(resolved.events.lastSeenColumn) === policy.nameKey(resolved.timeColumn);
+      const effectiveTimeExpr = updatesTimeColumn ? `COALESCE(s.max_t, p.${qTime})` : `p.${qTime}`;
       const ctePrefix = `
-        WITH ev_stats AS (
+        WITH __bottega_ret_ev_stats AS (
           SELECT ${qEvKey} AS k, COUNT(*) AS cnt, MAX(${qEvTime}) AS max_t
-          FROM ${qEvTable}
+          FROM main.${qEvTable}
           ${evStatsWhere}
           GROUP BY ${qEvKey}
         ),
-        surviving AS (
+        __bottega_ret_surviving AS (
           SELECT p.${qKey} AS k,
                  ${effectiveTimeExpr} AS eff_t,
                  COALESCE(s.cnt, 0) AS ev_cnt
-          FROM ${qTable} p
-          LEFT JOIN ev_stats s ON s.k = p.${qKey}
+          FROM main.${qTable} p
+          LEFT JOIN __bottega_ret_ev_stats s ON s.k = p.${qKey}
           ${cutoffUtc !== null ? "WHERE COALESCE(s.cnt, 0) > 0" : ""}
         )
       `;
@@ -476,8 +479,8 @@ export function makeRetentionEngine({ policy, failures: { fail } }: RetentionEng
                   .prepare(
                     `${ctePrefix}
                      SELECT COUNT(*) AS c
-                     FROM ${qTable} p
-                     LEFT JOIN ev_stats s ON s.k = p.${qKey}
+                     FROM main.${qTable} p
+                     LEFT JOIN __bottega_ret_ev_stats s ON s.k = p.${qKey}
                      WHERE COALESCE(s.cnt, 0) = 0`,
                   )
                   .get(...cteParams) as { c?: number } | undefined
@@ -494,7 +497,7 @@ export function makeRetentionEngine({ policy, failures: { fail } }: RetentionEng
              SELECT COUNT(*) AS p_cnt, COALESCE(SUM(ev_cnt), 0) AS ev_cnt
              FROM (
                SELECT ev_cnt
-               FROM surviving
+               FROM __bottega_ret_surviving
                ORDER BY eff_t DESC, k ASC
                LIMIT -1 OFFSET ?
              )`,

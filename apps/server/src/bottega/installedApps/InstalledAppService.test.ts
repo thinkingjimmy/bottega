@@ -709,12 +709,48 @@ describe("InstalledAppService", () => {
             expectedSha256: preview2.sha256,
             expectedInstallationId: inst3.installationId,
             expectedSnapshotId: inst3.snapshotId,
+            expectedDataId: preservedDataId,
             createNewData: true,
           });
           assert.notStrictEqual(repaired.dataId, preservedDataId);
           assert.strictEqual(repaired.dataUnavailable, undefined);
+          // F13: Unexpired grant issued for the deleted dataset MUST stay invalid even after replacement!
+          assert.isUndefined(yield* installed.resolveAssetGrant(mountBeforeDelete));
           const repairedMount = repaired.entryUrl.split("/").find((seg) => seg.startsWith("~"))!;
           assert.isDefined(yield* installed.resolveAssetGrant(repairedMount));
+
+          // F15: Stale first-install confirmation (expectNotInstalled: true) fails when already installed.
+          const staleFirstInstall = yield* Effect.flip(
+            installed.install({
+              packageId: "x-reader",
+              version: "2.0.0",
+              expectedSha256: preview2.sha256,
+              expectNotInstalled: true,
+            }),
+          );
+          assert.strictEqual(staleFirstInstall.code, "installation_changed");
+
+          // F27: Corrupting an existing snapshot file on disk triggers atomic verification & repair on reinstall.
+          const corruptEntryPath = NodePath.join(
+            tempRoot,
+            "installed-apps",
+            repaired.installationId,
+            repaired.snapshotId,
+            "index.html",
+          );
+          yield* Effect.promise(() => NodeFSP.writeFile(corruptEntryPath, "CORRUPTED"));
+          yield* installed.install({
+            packageId: "x-reader",
+            version: "2.0.0",
+            expectedSha256: preview2.sha256,
+            expectedInstallationId: repaired.installationId,
+            expectedSnapshotId: repaired.snapshotId,
+            expectedDataId: repaired.dataId,
+          });
+          const restoredHtml = yield* Effect.promise(() =>
+            NodeFSP.readFile(corruptEntryPath, "utf8"),
+          );
+          assert.include(restoredHtml, "<h1>v2</h1>");
         }).pipe(
           Effect.provide(env.layer),
           Effect.ensuring(

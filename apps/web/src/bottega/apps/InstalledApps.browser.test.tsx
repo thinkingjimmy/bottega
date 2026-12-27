@@ -25,7 +25,6 @@ import { expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { environmentCatalog } from "~/connection/catalog";
 import { render } from "../../../test/render";
-import { resolveEmbedOrigin } from "./appNavigation";
 import {
   InstalledAppInstallPage,
   type InstalledAppInstallBackend,
@@ -241,6 +240,7 @@ it("updates while preserving existing dataset, binds expected snapshot, requires
       expectedSha256: SHA_V2,
       expectedInstallationId: INST_ID,
       expectedSnapshotId: SNAP_ID,
+      expectedDataId: DATA_ID,
     },
   ]);
 
@@ -287,21 +287,9 @@ it("updates while preserving existing dataset, binds expected snapshot, requires
   expect(repairCalls[0]).toMatchObject({
     expectedInstallationId: INST_ID,
     expectedSnapshotId: SNAP_ID,
+    expectedDataId: DATA_ID,
     createNewData: true,
   });
-});
-
-it("omits custom desktop protocol origins from embedOrigin (F1)", () => {
-  expect(resolveEmbedOrigin({ protocol: "bottega:", origin: "bottega://app" })).toBeUndefined();
-  expect(
-    resolveEmbedOrigin({ protocol: "bottega-dev:", origin: "bottega-dev://app" }),
-  ).toBeUndefined();
-  expect(resolveEmbedOrigin({ protocol: "https:", origin: "https://bottega.example" })).toBe(
-    "https://bottega.example",
-  );
-  expect(resolveEmbedOrigin({ protocol: "http:", origin: "http://127.0.0.1:5173" })).toBe(
-    "http://127.0.0.1:5173",
-  );
 });
 
 it("never mounts an external package iframe on non-Desktop clients and renders built-in Space view", async () => {

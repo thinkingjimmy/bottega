@@ -62,13 +62,21 @@ export function parseSafeExternalUrl(value: unknown): string | null {
 
 export type AppDataTableSchema = ProjectDbTablesResult[number];
 
+const SHADOWED_ROWID_NAMES = new Set(["rowid", "_rowid_", "oid"]);
+
+function hasShadowedRowIdColumn(table: AppDataTableSchema): boolean {
+  return table.columns.some((column) => SHADOWED_ROWID_NAMES.has(column.name.toLowerCase()));
+}
+
 export function buildAppDataSelectSql(
   table: AppDataTableSchema,
   preferredOrderColumn?: string | null,
 ): string {
   const pkColumns = table.columns.filter((column) => column.primaryKey);
-  const selectExpr =
-    pkColumns.length > 0 ? "*" : `rowid AS ${quoteSqlIdent(SYNTHETIC_ROWID_COLUMN)}, *`;
+  const canUseImplicitRowId = pkColumns.length === 0 && !hasShadowedRowIdColumn(table);
+  const selectExpr = canUseImplicitRowId
+    ? `rowid AS ${quoteSqlIdent(SYNTHETIC_ROWID_COLUMN)}, *`
+    : "*";
   const hasPreferred =
     typeof preferredOrderColumn === "string" &&
     table.columns.some((column) => column.name === preferredOrderColumn);
@@ -76,7 +84,9 @@ export function buildAppDataSelectSql(
     ? ` ORDER BY ${quoteSqlIdent(preferredOrderColumn)} DESC`
     : pkColumns.length > 0
       ? ` ORDER BY ${quoteSqlIdent(pkColumns[0]!.name)} DESC`
-      : " ORDER BY rowid DESC";
+      : canUseImplicitRowId
+        ? " ORDER BY rowid DESC"
+        : "";
   return `SELECT ${selectExpr} FROM ${quoteSqlIdent(table.name)}${orderClause}`;
 }
 
@@ -94,13 +104,8 @@ export function buildRowDeleteStatement(
     for (const column of pkColumns) {
       if (!Object.hasOwn(row, column.name)) return null;
       const value = row[column.name];
-      if (value === null || value === undefined) {
-        conditions.push(`${quoteSqlIdent(column.name)} IS NULL`);
-      } else if (
-        typeof value === "string" ||
-        typeof value === "number" ||
-        typeof value === "boolean"
-      ) {
+      // SQLite allows duplicate NULL values in ordinary PRIMARY KEY columns; require non-null keys for unambiguous single-row deletes.
+      if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
         conditions.push(`${quoteSqlIdent(column.name)} = ?`);
         params.push(value);
       } else {
@@ -113,6 +118,7 @@ export function buildRowDeleteStatement(
     };
   }
 
+  if (hasShadowedRowIdColumn(table)) return null;
   const rowid = row[SYNTHETIC_ROWID_COLUMN];
   if (typeof rowid === "number" || typeof rowid === "string") {
     return {

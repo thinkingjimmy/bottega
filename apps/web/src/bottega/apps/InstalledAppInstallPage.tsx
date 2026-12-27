@@ -49,8 +49,10 @@ export interface InstalledAppInstallBackend {
     readonly packageId: InstalledAppPackageId;
     readonly version?: InstalledAppVersion | undefined;
     readonly expectedSha256: InstalledAppPreviewResult["sha256"];
+    readonly expectNotInstalled?: boolean | undefined;
     readonly expectedInstallationId?: InstalledAppId | undefined;
     readonly expectedSnapshotId?: InstalledAppSnapshotId | undefined;
+    readonly expectedDataId?: AppDataId | undefined;
     readonly dataId?: AppDataId | undefined;
     readonly createNewData?: boolean | undefined;
   }) => Promise<InstalledAppDetail>;
@@ -123,8 +125,10 @@ export function InstalledAppInstallPage({
       packageId: pkg,
       version: ver,
       expectedSha256,
+      expectNotInstalled,
       expectedInstallationId,
       expectedSnapshotId,
+      expectedDataId,
       dataId,
       createNewData,
     }) => {
@@ -135,8 +139,10 @@ export function InstalledAppInstallPage({
           packageId: pkg,
           ...(ver ? { version: ver } : {}),
           expectedSha256,
+          ...(expectNotInstalled ? { expectNotInstalled: true } : {}),
           ...(expectedInstallationId ? { expectedInstallationId } : {}),
           ...(expectedSnapshotId ? { expectedSnapshotId } : {}),
+          ...(expectedDataId ? { expectedDataId } : {}),
           ...(dataId ? { dataId } : {}),
           ...(createNewData !== undefined ? { createNewData } : {}),
           ...(embedOrigin === undefined ? {} : { embedOrigin }),
@@ -212,8 +218,9 @@ export function InstalledAppInstallPage({
           ? {
               expectedInstallationId: preview.alreadyInstalled.installationId,
               expectedSnapshotId: preview.alreadyInstalled.snapshotId,
+              expectedDataId: preview.alreadyInstalled.dataId,
             }
-          : {}),
+          : { expectNotInstalled: true }),
         ...(needsDataSelection && activeDataChoice !== "new"
           ? { dataId: activeDataChoice, createNewData: false }
           : needsDataSelection

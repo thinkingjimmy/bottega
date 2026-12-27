@@ -237,12 +237,18 @@ export function createAppRpc<R, E>(
   const appDataLibraryTrigger = Atom.family((environmentId: EnvironmentId) => {
     const changes = appDataLibraryChanges({ environmentId, input: {} });
     let revision = 0;
-    let lastAt: string | undefined;
+    let lastEventKey: string | undefined;
     return Atom.make((get) => {
       const event = AsyncResult.getOrElse(get(changes), () => null);
-      if (event && event.at !== lastAt) {
-        lastAt = event.at;
-        revision += 1;
+      if (event) {
+        const eventKey =
+          event.revision !== undefined
+            ? `r:${event.revision}`
+            : `t:${event.at}:${event.reason}:${event.dataId}`;
+        if (eventKey !== lastEventKey) {
+          lastEventKey = eventKey;
+          revision += 1;
+        }
       }
       return revision;
     });

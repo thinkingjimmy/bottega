@@ -12,6 +12,7 @@ import * as NodePath from "node:path";
 import {
   APP_ASSET_GRANT_TTL_MS,
   APP_INSTALLED_ASSET_ROUTE_PREFIX,
+  AppDataId,
   AppManifest,
   AppRelativePath,
   InstalledAppChanged,
@@ -34,7 +35,7 @@ import {
   InstalledAppUninstallInput,
   InstalledAppUninstallResult,
   appBrowserObserveFingerprint,
-  type AppDataId,
+  type AppDataSummary,
 } from "@t3tools/contracts/bottega";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import * as Cache from "effect/Cache";
@@ -71,6 +72,7 @@ const encodeManifestJson = Schema.encodeSync(AppManifestJson);
 const InstalledAssetGrant = Schema.Struct({
   installationId: InstalledAppId,
   snapshotId: InstalledAppSnapshotId,
+  dataId: AppDataId,
   embedOrigin: Schema.optionalKey(Schema.String),
   expiresAt: Schema.Number,
 });
@@ -250,10 +252,26 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
     PubSub.publishUnsafe(changes, { ...event, at: nowIso() });
   };
 
-  const getActiveDataset = Effect.fn("InstalledAppService.getActiveDataset")(function* (
+  type BoundDatasetStatus =
+    | { readonly status: "active"; readonly dataset: AppDataSummary }
+    | { readonly status: "deleted" };
+
+  // Distinguish confirmed dataset deletion/absence from transient database/worker errors (F26).
+  const inspectBoundDataset = Effect.fn("InstalledAppService.inspectBoundDataset")(function* (
     dataId: AppDataId,
-  ) {
-    return yield* appData.get({ dataId }).pipe(Effect.orElseSucceed(() => null));
+  ): Effect.fn.Return<BoundDatasetStatus, InstalledAppError> {
+    return yield* appData.get({ dataId }).pipe(
+      Effect.map((dataset): BoundDatasetStatus => ({ status: "active", dataset })),
+      Effect.catchIf(
+        (error) =>
+          error.code === "data_deleted" ||
+          (error.code === "invalid_request" && error.message === "App dataset not found."),
+        () => Effect.succeed<BoundDatasetStatus>({ status: "deleted" }),
+      ),
+      Effect.mapError((cause) =>
+        mapError(cause, "Could not verify this App's Space dataset right now. Try again."),
+      ),
+    );
   });
 
   // Invalidate cached asset grants and notify clients immediately whenever a bound dataset is deleted from Space.
@@ -332,6 +350,7 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
     const grant: typeof InstalledAssetGrant.Type = {
       installationId: row.installation_id as InstalledAppId,
       snapshotId: row.active_snapshot_id as InstalledAppSnapshotId,
+      dataId: row.data_id as AppDataId,
       ...(embedOrigin === undefined ? {} : { embedOrigin }),
       expiresAt,
     };
@@ -340,6 +359,7 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
       if (
         previous?.installationId === grant.installationId &&
         previous.snapshotId === grant.snapshotId &&
+        previous.dataId === grant.dataId &&
         previous.embedOrigin === grant.embedOrigin
       ) {
         yield* Cache.set(assetMounts, renewAssetMount, grant);
@@ -353,10 +373,10 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
     const mount = `~${payload}.${signature}`;
     const entry = manifest.entry.split("/").map(encodeURIComponent).join("/");
     const basePrefix = `${APP_INSTALLED_ASSET_ROUTE_PREFIX}/${encodeURIComponent(row.installation_id)}/${encodeURIComponent(row.active_snapshot_id)}/${mount}`;
-    const activeDataset = yield* getActiveDataset(row.data_id as AppDataId);
+    const datasetState = yield* inspectBoundDataset(row.data_id as AppDataId);
 
     return {
-      ...rowToSummary(row, activeDataset === null),
+      ...rowToSummary(row, datasetState.status === "deleted"),
       manifest,
       entryUrl: `${basePrefix}/${entry}`,
       fileUrlPrefix: `${basePrefix}/`,
@@ -373,8 +393,8 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
     `.pipe(Effect.mapError((cause) => mapError(cause)));
     const apps: InstalledAppSummary[] = [];
     for (const row of rows) {
-      const activeDataset = yield* getActiveDataset(row.data_id as AppDataId);
-      apps.push(rowToSummary(row, activeDataset === null));
+      const datasetState = yield* inspectBoundDataset(row.data_id as AppDataId);
+      apps.push(rowToSummary(row, datasetState.status === "deleted"));
     }
     return { apps } satisfies InstalledAppListResult;
   });
@@ -405,8 +425,8 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
       catch: (cause) => mapError(cause, "Could not inspect the official App release."),
     });
     const existing = yield* getRowByPackage(entry.packageId);
-    const existingDataset = existing
-      ? yield* getActiveDataset(existing.data_id as AppDataId)
+    const existingDatasetState = existing
+      ? yield* inspectBoundDataset(existing.data_id as AppDataId)
       : null;
     // AppDataService.list returns ONLY active datasets (never tombstoned deleted dataIds).
     const activeDatasets = yield* appData.list({ appId: entry.packageId }).pipe(
@@ -419,7 +439,9 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
           updatedAt: dataset.updatedAt,
         })),
       ),
-      Effect.orElseSucceed(() => []),
+      Effect.mapError((cause) =>
+        mapError(cause, "Could not load Space datasets for this App. Try again."),
+      ),
     );
     const clientCompatible = compareSemver(clientVersion, release.minClientVersion) >= 0;
 
@@ -460,7 +482,7 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
                 release.observeFingerprint !== null &&
                 existing.observe_fingerprint !== release.observeFingerprint,
               dataId: existing.data_id as AppDataId,
-              ...(existingDataset === null ? { dataUnavailable: true } : {}),
+              ...(existingDatasetState?.status === "deleted" ? { dataUnavailable: true } : {}),
             },
           }
         : {}),
@@ -518,6 +540,13 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
         }
 
         const existing = yield* getRowByPackage(entry.packageId);
+        if (input.expectNotInstalled === true && existing !== undefined) {
+          return yield* new InstalledAppError({
+            code: "installation_changed",
+            message:
+              "This App was already installed in another window while you were confirming. Review the current installation first.",
+          });
+        }
         if (input.expectedInstallationId !== undefined) {
           if (!existing || existing.installation_id !== input.expectedInstallationId) {
             return yield* new InstalledAppError({
@@ -536,11 +565,20 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
                 "This App's active version changed while you were confirming. Review the current release before updating.",
             });
           }
+          if (input.expectedDataId !== undefined && existing.data_id !== input.expectedDataId) {
+            return yield* new InstalledAppError({
+              code: "installation_changed",
+              message:
+                "This App's dataset binding changed while you were confirming. Review the current state before continuing.",
+            });
+          }
         }
 
-        const existingDataset = existing
-          ? yield* getActiveDataset(existing.data_id as AppDataId)
+        const existingDatasetState = existing
+          ? yield* inspectBoundDataset(existing.data_id as AppDataId)
           : null;
+        const existingDataset =
+          existingDatasetState?.status === "active" ? existingDatasetState.dataset : null;
         let schemaFloor = 0;
         if (existing) {
           const existingSnapshots = yield* getSnapshotsForInstallation(existing.installation_id);
@@ -563,18 +601,14 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
               "This App's Space dataset was deleted. Choose an active dataset to reconnect or create a new empty dataset.",
           });
         } else if (input.dataId && !input.createNewData) {
-          const candidate = yield* appData.get({ dataId: input.dataId }).pipe(
-            Effect.mapError(
-              (error) =>
-                new InstalledAppError({
-                  code: "data_unavailable",
-                  message:
-                    error.code === "data_deleted"
-                      ? "That dataset was permanently deleted and cannot be reconnected."
-                      : "The selected dataset could not be found.",
-                }),
-            ),
-          );
+          const candidateState = yield* inspectBoundDataset(input.dataId);
+          if (candidateState.status === "deleted") {
+            return yield* new InstalledAppError({
+              code: "data_unavailable",
+              message: "That dataset was permanently deleted and cannot be reconnected.",
+            });
+          }
+          const candidate = candidateState.dataset;
           if (candidate.appId !== entry.packageId) {
             return yield* new InstalledAppError({
               code: "data_unavailable",
@@ -600,14 +634,39 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
         const snapshotId =
           `snap_${release.version.replace(/[^a-zA-Z0-9_-]/g, "_")}_${verified.sha256.slice(0, 12)}` as InstalledAppSnapshotId;
 
-        // 1. Stage verified files FIRST; reuse existing immutable snapshot directories untouched.
+        // 1. Verify every file of any existing snapshot before reusing; atomically repair incomplete/corrupt directories (F16, F27).
         const installDir = NodePath.join(rootDir, installationId);
         const snapshotDir = NodePath.join(installDir, snapshotId);
-        const entryFilePath = NodePath.join(snapshotDir, ...verified.manifest.entry.split("/"));
         const existingSnapshotReady = yield* Effect.tryPromise({
           try: async () => {
-            const stat = await NodeFSP.lstat(entryFilePath);
-            return stat.isFile() && !stat.isSymbolicLink();
+            const rootStat = await NodeFSP.lstat(snapshotDir);
+            if (!rootStat.isDirectory() || rootStat.isSymbolicLink()) return false;
+            const diskFiles = new Set<string>();
+            const walk = async (dir: string, prefix: string): Promise<boolean> => {
+              const entries = await NodeFSP.readdir(dir, { withFileTypes: true });
+              for (const dirent of entries) {
+                if (dirent.isSymbolicLink()) return false;
+                const rel = prefix ? `${prefix}/${dirent.name}` : dirent.name;
+                const full = NodePath.join(dir, dirent.name);
+                if (dirent.isDirectory()) {
+                  if (!(await walk(full, rel))) return false;
+                } else if (dirent.isFile()) {
+                  diskFiles.add(rel);
+                } else {
+                  return false;
+                }
+              }
+              return true;
+            };
+            if (!(await walk(snapshotDir, ""))) return false;
+            if (diskFiles.size !== verified.files.size) return false;
+            for (const [relativePath, expectedBytes] of verified.files) {
+              if (!diskFiles.has(relativePath)) return false;
+              const full = NodePath.join(snapshotDir, ...relativePath.split("/"));
+              const actualBytes = await NodeFSP.readFile(full);
+              if (!Buffer.from(actualBytes).equals(expectedBytes)) return false;
+            }
+            return true;
           },
           catch: () => mapError(null),
         }).pipe(Effect.orElseSucceed(() => false));
@@ -618,6 +677,11 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
             installDir,
             `.staging-${NodeCrypto.randomBytes(6).toString("hex")}`,
           );
+          const staleDir = NodePath.join(
+            installDir,
+            `.stale-${NodeCrypto.randomBytes(6).toString("hex")}`,
+          );
+          let movedExistingToStale = false;
           yield* Effect.tryPromise({
             try: async () => {
               await NodeFSP.mkdir(stagingDir, { recursive: true });
@@ -626,22 +690,39 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
                 await NodeFSP.mkdir(NodePath.dirname(target), { recursive: true });
                 await NodeFSP.writeFile(target, content);
               }
+              const hadExisting = await NodeFSP.lstat(snapshotDir).then(
+                () => true,
+                () => false,
+              );
+              if (hadExisting) {
+                await NodeFSP.rename(snapshotDir, staleDir);
+                movedExistingToStale = true;
+              }
               await NodeFSP.rename(stagingDir, snapshotDir);
+              if (movedExistingToStale) {
+                await NodeFSP.rm(staleDir, { recursive: true, force: true }).catch(() => {});
+              }
             },
             catch: (cause) =>
               mapError(cause, "Could not activate the verified App snapshot on disk."),
           }).pipe(
             Effect.tapError(() =>
-              Effect.promise(() => NodeFSP.rm(stagingDir, { recursive: true, force: true })).pipe(
-                Effect.ignore,
-              ),
+              Effect.promise(async () => {
+                await NodeFSP.rm(stagingDir, { recursive: true, force: true }).catch(() => {});
+                if (movedExistingToStale) {
+                  await NodeFSP.rename(staleDir, snapshotDir).catch(() => {});
+                }
+              }).pipe(Effect.ignore),
             ),
           );
-          createdSnapshotDir = true;
+          createdSnapshotDir = !movedExistingToStale;
         }
 
         let createdDataId: AppDataId | null = null;
+        let committed = false;
         const cleanupCreatedResources = Effect.gen(function* () {
+          // Never delete committed resources on post-commit errors such as detail building or signing (F16).
+          if (committed) return;
           if (createdSnapshotDir) {
             yield* Effect.promise(() =>
               NodeFSP.rm(snapshotDir, { recursive: true, force: true }),
@@ -652,7 +733,7 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
           }
         });
 
-        return yield* Effect.gen(function* () {
+        const committedDataId = yield* Effect.gen(function* () {
           let dataId: AppDataId;
           if (needsNewDataset) {
             const created = yield* appData
@@ -685,9 +766,35 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
               ? appBrowserObserveFingerprint(verified.manifest.browser)
               : null);
 
+          // Atomically commit installation state, snapshot metadata, and dataset schema floor in one transaction (F14).
           yield* sql
             .withTransaction(
               Effect.gen(function* () {
+                const activeDataRows = yield* sql<{ readonly schema_version: number }>`
+                  SELECT schema_version FROM bottega_app_data
+                  WHERE data_id = ${dataId} AND status = 'active'
+                  LIMIT 1
+                `;
+                if (activeDataRows.length === 0) {
+                  return yield* new InstalledAppError({
+                    code: "data_unavailable",
+                    message: "The target Space dataset is no longer active.",
+                  });
+                }
+                const currentFloor = Number(activeDataRows[0]?.schema_version ?? 0);
+                if (verified.schemaVersion < currentFloor) {
+                  return yield* new InstalledAppError({
+                    code: "schema_incompatible",
+                    message:
+                      "This package version uses an older incompatible database schema and cannot open this dataset.",
+                  });
+                }
+                const nextFloor = Math.max(currentFloor, verified.schemaVersion);
+                yield* sql`
+                  UPDATE bottega_app_data
+                  SET schema_version = ${nextFloor}, updated_at = ${now}
+                  WHERE data_id = ${dataId} AND status = 'active'
+                `;
                 if (existing) {
                   yield* sql`
                     UPDATE bottega_installed_apps
@@ -740,25 +847,28 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
             .pipe(
               Effect.mapError((cause) => mapError(cause, "Could not record installed App state.")),
             );
-
-          yield* appData
-            .recordSchemaVersion(dataId, verified.schemaVersion)
-            .pipe(Effect.mapError((cause) => mapError(cause, "Could not record schema floor.")));
-
-          const updatedRow = yield* getRowById(installationId);
-          if (!updatedRow) {
-            return yield* new InstalledAppError({
-              code: "install_failed",
-              message: "Installed App record disappeared after commit.",
-            });
-          }
-          emitChange({
-            kind: existing ? "updated" : "installed",
-            installationId,
-            packageId: entry.packageId as InstalledAppPackageId,
-          });
-          return yield* buildDetail(updatedRow, input.embedOrigin);
+          committed = true;
+          return dataId;
         }).pipe(Effect.tapError(() => cleanupCreatedResources));
+
+        // Invalidate cached asset grants whenever dataset binding changed.
+        if (existing && existing.data_id !== committedDataId) {
+          yield* Cache.invalidateAll(assetMounts);
+        }
+
+        const updatedRow = yield* getRowById(installationId);
+        if (!updatedRow) {
+          return yield* new InstalledAppError({
+            code: "install_failed",
+            message: "Installed App record disappeared after commit.",
+          });
+        }
+        emitChange({
+          kind: existing ? "updated" : "installed",
+          installationId,
+          packageId: entry.packageId as InstalledAppPackageId,
+        });
+        return yield* buildDetail(updatedRow, input.embedOrigin);
       }),
     );
   });
@@ -798,14 +908,15 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
             message: "This installed App could not be found.",
           });
         }
-        const activeDataset = yield* getActiveDataset(existing.data_id as AppDataId);
-        if (!activeDataset) {
+        const datasetState = yield* inspectBoundDataset(existing.data_id as AppDataId);
+        if (datasetState.status === "deleted") {
           return yield* new InstalledAppError({
             code: "data_unavailable",
             message:
               "This App's Space dataset was deleted. Reconnect or create a replacement dataset before switching versions.",
           });
         }
+        const activeDataset = datasetState.dataset;
         const snapshots = yield* getSnapshotsForInstallation(input.installationId);
         const target = snapshots.find((snap) => snap.snapshot_id === input.snapshotId);
         const active = snapshots.find((snap) => snap.snapshot_id === existing.active_snapshot_id);
@@ -971,16 +1082,20 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
   ) {
     const grant = yield* readSignedGrant(mount);
     if (!grant) return undefined;
-    // Immediately invalidate grants when the App has been uninstalled or its bound Space dataset was deleted.
+    // Immediately invalidate grants when uninstalled, dataset deleted, or installation bound to a different dataset (F13).
     const activeRow = yield* getRowById(grant.installationId);
-    if (!activeRow) return undefined;
-    const activeDataset = yield* getActiveDataset(activeRow.data_id as AppDataId);
-    if (!activeDataset) return undefined;
+    if (!activeRow || activeRow.data_id !== grant.dataId) return undefined;
+    const datasetState = yield* inspectBoundDataset(activeRow.data_id as AppDataId).pipe(
+      Effect.orElseSucceed(() => ({ status: "deleted" as const })),
+    );
+    if (datasetState.status !== "active") return undefined;
     const now = yield* Clock.currentTimeMillis;
     if (grant.expiresAt > now) return { ...grant, assetsOnly: false };
     if (includeRenewedAssets) {
       const cached = Option.getOrUndefined(yield* Cache.getOption(assetMounts, mount));
-      if (cached && cached.expiresAt > now) return { ...cached, assetsOnly: true };
+      if (cached && cached.dataId === activeRow.data_id && cached.expiresAt > now) {
+        return { ...cached, assetsOnly: true };
+      }
     }
     return undefined;
   });

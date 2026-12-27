@@ -60,6 +60,7 @@ interface TablesState {
   readonly key: string;
   readonly datasetKey: string;
   readonly tables: ProjectDbTablesResult;
+  readonly ok: boolean;
 }
 
 interface RowsState {
@@ -111,7 +112,8 @@ export function SpaceAppDataRouteScreen({ route }: StaticScreenProps<SpaceAppDat
     ? JSON.stringify([environmentId, dataId, changeKey, refreshTick])
     : null;
   const tablesForDataset = tablesState?.datasetKey === datasetKey ? tablesState : null;
-  const tablesSynced = tablesLoadKey !== null && tablesForDataset?.key === tablesLoadKey;
+  const tablesSynced =
+    tablesLoadKey !== null && tablesForDataset?.key === tablesLoadKey && tablesForDataset.ok;
   const tables = tablesLoadKey !== null ? (tablesForDataset?.tables ?? []) : [];
   const tablesLoading = tablesLoadKey !== null && tablesForDataset === null;
 
@@ -122,12 +124,13 @@ export function SpaceAppDataRouteScreen({ route }: StaticScreenProps<SpaceAppDat
     void loadSpaceAppDataTables(environmentId, dataId).then((response) => {
       if (cancelled) return;
       if (response.ok) {
-        setTablesState({ key: tablesLoadKey, datasetKey, tables: response.value });
+        setTablesState({ key: tablesLoadKey, datasetKey, tables: response.value, ok: true });
       } else {
         setTablesState((prev) => ({
           key: tablesLoadKey,
           datasetKey,
           tables: prev?.datasetKey === datasetKey ? prev.tables : [],
+          ok: false,
         }));
       }
     });
@@ -168,7 +171,11 @@ export function SpaceAppDataRouteScreen({ route }: StaticScreenProps<SpaceAppDat
     rowsState.tableName === activeTableName
       ? rowsState
       : null;
-  const rowsSynced = rowsLoadKey !== null && rowsForActiveTable?.key === rowsLoadKey;
+  const rowsSynced =
+    rowsLoadKey !== null &&
+    rowsForActiveTable?.key === rowsLoadKey &&
+    rowsForActiveTable.error === null &&
+    rowsForActiveTable.result !== null;
   const rowsResult = rowsForActiveTable?.result ?? null;
   const rowsError = rowsSynced ? (rowsForActiveTable?.error ?? null) : null;
   const rowsLoading = rowsLoadKey !== null && !rowsSynced;
@@ -243,6 +250,7 @@ export function SpaceAppDataRouteScreen({ route }: StaticScreenProps<SpaceAppDat
           dataId,
           sql: statement.sql,
           params: statement.params,
+          expectedChanges: 1,
         }).then((response) => {
           setMutating(false);
           if (!response.ok) {
@@ -251,6 +259,9 @@ export function SpaceAppDataRouteScreen({ route }: StaticScreenProps<SpaceAppDat
               response.message ?? gt`Please check the host connection and try again.`,
             );
             return;
+          }
+          if (allRows.length <= 1 && pageOffset > 0) {
+            setPageOffset((prev) => Math.max(0, prev - MOBILE_PAGE_SIZE));
           }
           setRefreshTick((tick) => tick + 1);
         });
@@ -427,76 +438,79 @@ export function SpaceAppDataRouteScreen({ route }: StaticScreenProps<SpaceAppDat
                 <AppActivityIndicator />
                 <AppText className="text-xs text-foreground-muted">{gt`Loading rows…`}</AppText>
               </View>
-            ) : filteredRows.length === 0 ? (
-              <View className="items-center rounded-2xl border border-border bg-surface px-4 py-10">
-                <AppText className="text-xs text-foreground-muted">
-                  {queryText.trim()
-                    ? gt`No rows match your filter.`
-                    : gt`No rows in this table yet.`}
-                </AppText>
-              </View>
             ) : (
               <View className="gap-2.5">
-                {filteredRows.map((row, rowIndex) => {
-                  const canDeleteRow =
-                    canMutateActiveRows && buildMobileRowDeleteStatement(activeTable, row) !== null;
-                  return (
-                    <View
-                      key={`${activeTable.name}:${pageOffset + rowIndex}`}
-                      className="gap-2 rounded-2xl border border-border bg-surface p-3.5"
-                    >
-                      {displayColumns.map((column) => {
-                        const value = row[column];
-                        const safeUrl = parseSafeMobileExternalUrl(value);
-                        return (
-                          <View key={column} className="gap-0.5">
-                            <AppText className="text-[11px] font-t3-medium text-foreground-muted">
-                              {column}
-                            </AppText>
-                            {value === null || value === undefined ? (
-                              <AppText className="text-xs text-foreground-muted">-</AppText>
-                            ) : safeUrl ? (
-                              <Pressable
-                                accessibilityRole="link"
-                                onPress={() => void Linking.openURL(safeUrl)}
-                                className="active:opacity-70"
-                              >
-                                <AppText
-                                  numberOfLines={2}
-                                  className="text-xs text-accent underline"
+                {filteredRows.length === 0 ? (
+                  <View className="items-center rounded-2xl border border-border bg-surface px-4 py-10">
+                    <AppText className="text-xs text-foreground-muted">
+                      {queryText.trim()
+                        ? gt`No rows match your filter.`
+                        : gt`No rows in this table yet.`}
+                    </AppText>
+                  </View>
+                ) : (
+                  filteredRows.map((row, rowIndex) => {
+                    const canDeleteRow =
+                      canMutateActiveRows &&
+                      buildMobileRowDeleteStatement(activeTable, row) !== null;
+                    return (
+                      <View
+                        key={`${activeTable.name}:${pageOffset + rowIndex}`}
+                        className="gap-2 rounded-2xl border border-border bg-surface p-3.5"
+                      >
+                        {displayColumns.map((column) => {
+                          const value = row[column];
+                          const safeUrl = parseSafeMobileExternalUrl(value);
+                          return (
+                            <View key={column} className="gap-0.5">
+                              <AppText className="text-[11px] font-t3-medium text-foreground-muted">
+                                {column}
+                              </AppText>
+                              {value === null || value === undefined ? (
+                                <AppText className="text-xs text-foreground-muted">-</AppText>
+                              ) : safeUrl ? (
+                                <Pressable
+                                  accessibilityRole="link"
+                                  onPress={() => void Linking.openURL(safeUrl)}
+                                  className="active:opacity-70"
                                 >
-                                  {safeUrl}
+                                  <AppText
+                                    numberOfLines={2}
+                                    className="text-xs text-accent underline"
+                                  >
+                                    {safeUrl}
+                                  </AppText>
+                                </Pressable>
+                              ) : isMobileIsoUtcTimestamp(value) ? (
+                                <AppText className="text-xs text-foreground">
+                                  {formatMobileAppDataTimestamp(value, summary.timeZone)}
                                 </AppText>
-                              </Pressable>
-                            ) : isMobileIsoUtcTimestamp(value) ? (
-                              <AppText className="text-xs text-foreground">
-                                {formatMobileAppDataTimestamp(value, summary.timeZone)}
+                              ) : (
+                                <AppText numberOfLines={4} className="text-xs text-foreground">
+                                  {String(value)}
+                                </AppText>
+                              )}
+                            </View>
+                          );
+                        })}
+                        {canDeleteRow ? (
+                          <View className="flex-row justify-end border-t border-border pt-2">
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={gt`Delete row`}
+                              onPress={() => confirmDeleteRow(row)}
+                              className="active:opacity-70"
+                            >
+                              <AppText className="text-xs font-t3-medium text-danger">
+                                {gt`Delete row`}
                               </AppText>
-                            ) : (
-                              <AppText numberOfLines={4} className="text-xs text-foreground">
-                                {String(value)}
-                              </AppText>
-                            )}
+                            </Pressable>
                           </View>
-                        );
-                      })}
-                      {canDeleteRow ? (
-                        <View className="flex-row justify-end border-t border-border pt-2">
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={gt`Delete row`}
-                            onPress={() => confirmDeleteRow(row)}
-                            className="active:opacity-70"
-                          >
-                            <AppText className="text-xs font-t3-medium text-danger">
-                              {gt`Delete row`}
-                            </AppText>
-                          </Pressable>
-                        </View>
-                      ) : null}
-                    </View>
-                  );
-                })}
+                        ) : null}
+                      </View>
+                    );
+                  })
+                )}
 
                 {pageOffset > 0 || rowsResult?.hasMore ? (
                   <View className="flex-row items-center justify-between pt-1">

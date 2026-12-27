@@ -92,18 +92,26 @@ export function AppDataGrantsDialog({
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [selectedProjectId, setSelectedProjectId] = useState<string>("");
-  const [selectedTables, setSelectedTables] = useState<ReadonlyArray<string>>(() => [
-    ...visibleTableNames,
-  ]);
+  const [tableOverrides, setTableOverrides] = useState<{
+    readonly projectId: string;
+    readonly tables: ReadonlyArray<string>;
+  } | null>(null);
 
   const effectiveProjectId = selectedProjectId || envProjects[0]?.id || "";
-  const effectiveTables = selectedTables.filter((name) => visibleTableNames.includes(name));
+  const existingGrantForProject = grants.find((grant) => grant.projectId === effectiveProjectId);
+  const activeSelection =
+    tableOverrides?.projectId === effectiveProjectId
+      ? tableOverrides.tables
+      : (existingGrantForProject?.allowedTables ?? []);
+  const effectiveTables = activeSelection.filter((name) => visibleTableNames.includes(name));
   const error = actionError ?? loadError;
 
   function toggleTable(tableName: string) {
-    setSelectedTables((prev) =>
-      prev.includes(tableName) ? prev.filter((name) => name !== tableName) : [...prev, tableName],
-    );
+    if (!effectiveProjectId) return;
+    const next = effectiveTables.includes(tableName)
+      ? effectiveTables.filter((name) => name !== tableName)
+      : [...effectiveTables, tableName];
+    setTableOverrides({ projectId: effectiveProjectId, tables: next });
   }
 
   async function handleGrant() {
@@ -125,6 +133,7 @@ export function AppDataGrantsDialog({
         });
         registry.refresh(liveGrantsAtom);
       }
+      setTableOverrides(null);
       toastManager.add({
         type: "success",
         title: gt`Updated read-only access for ${projectNameById.get(effectiveProjectId as ProjectId) ?? effectiveProjectId}`,
@@ -155,6 +164,7 @@ export function AppDataGrantsDialog({
         });
         registry.refresh(liveGrantsAtom);
       }
+      setTableOverrides(null);
       toastManager.add({
         type: "info",
         title: gt`Revoked access for ${projectNameById.get(projectId) ?? projectId}`,
@@ -254,7 +264,10 @@ export function AppDataGrantsDialog({
                     </span>
                     <select
                       value={effectiveProjectId}
-                      onChange={(event) => setSelectedProjectId(event.target.value)}
+                      onChange={(event) => {
+                        setSelectedProjectId(event.target.value);
+                        setTableOverrides(null);
+                      }}
                       className="h-8 w-full rounded-md border border-input bg-background px-2.5 text-xs text-foreground outline-none focus-visible:border-ring"
                     >
                       {envProjects.map((project) => (

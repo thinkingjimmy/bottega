@@ -168,6 +168,12 @@ export function parseSafeMobileExternalUrl(value: unknown): string | null {
 
 export type MobileAppDataTableSchema = ProjectDbTablesResult[number];
 
+const SHADOWED_ROWID_NAMES = new Set(["rowid", "_rowid_", "oid"]);
+
+function hasShadowedMobileRowIdColumn(table: MobileAppDataTableSchema): boolean {
+  return table.columns.some((column) => SHADOWED_ROWID_NAMES.has(column.name.toLowerCase()));
+}
+
 export function selectVisibleAppDataTables(
   tables: ProjectDbTablesResult,
 ): readonly MobileAppDataTableSchema[] {
@@ -179,10 +185,10 @@ export function buildMobileAppDataSelectSql(
   preferredOrderColumn?: string | null,
 ): string {
   const pkColumns = table.columns.filter((column) => column.primaryKey);
-  const selectExpr =
-    pkColumns.length > 0
-      ? "*"
-      : `rowid AS ${quoteMobileSqlIdent(MOBILE_SYNTHETIC_ROWID_COLUMN)}, *`;
+  const canUseImplicitRowId = pkColumns.length === 0 && !hasShadowedMobileRowIdColumn(table);
+  const selectExpr = canUseImplicitRowId
+    ? `rowid AS ${quoteMobileSqlIdent(MOBILE_SYNTHETIC_ROWID_COLUMN)}, *`
+    : "*";
   const hasPreferred =
     typeof preferredOrderColumn === "string" &&
     table.columns.some((column) => column.name === preferredOrderColumn);
@@ -190,7 +196,9 @@ export function buildMobileAppDataSelectSql(
     ? ` ORDER BY ${quoteMobileSqlIdent(preferredOrderColumn)} DESC`
     : pkColumns.length > 0
       ? ` ORDER BY ${quoteMobileSqlIdent(pkColumns[0]!.name)} DESC`
-      : " ORDER BY rowid DESC";
+      : canUseImplicitRowId
+        ? " ORDER BY rowid DESC"
+        : "";
   return `SELECT ${selectExpr} FROM ${quoteMobileSqlIdent(table.name)}${orderClause}`;
 }
 
@@ -208,13 +216,8 @@ export function buildMobileRowDeleteStatement(
     for (const column of pkColumns) {
       if (!Object.hasOwn(row, column.name)) return null;
       const value = row[column.name];
-      if (value === null || value === undefined) {
-        conditions.push(`${quoteMobileSqlIdent(column.name)} IS NULL`);
-      } else if (
-        typeof value === "string" ||
-        typeof value === "number" ||
-        typeof value === "boolean"
-      ) {
+      // SQLite permits duplicate NULL values in ordinary PRIMARY KEY columns; require non-null keys to guarantee single-row deletion.
+      if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
         conditions.push(`${quoteMobileSqlIdent(column.name)} = ?`);
         params.push(value);
       } else {
@@ -226,6 +229,7 @@ export function buildMobileRowDeleteStatement(
       params,
     };
   }
+  if (hasShadowedMobileRowIdColumn(table)) return null;
   const rowid = row[MOBILE_SYNTHETIC_ROWID_COLUMN];
   if (typeof rowid === "number" || typeof rowid === "string") {
     return {

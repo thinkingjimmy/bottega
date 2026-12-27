@@ -58,7 +58,8 @@ import { readThreadShells } from "../../state/entities";
 import { useEnvironmentQuery } from "../../state/query";
 import { primaryEnvironmentIdAtom } from "../../state/primaryEnvironment";
 import { appPanelRouteKey, useAppPanelRoutes } from "./routes/appPanelRoutes";
-import { appSidebarPin } from "./appNavigation.logic";
+import { appSidebarPin, resolveEmbedOrigin } from "./appNavigation.logic";
+export { resolveEmbedOrigin };
 import { appDetail, appList, pinApp, runAppCommand } from "./appRpc";
 import { appWindowPath } from "./routes/appWindowPath";
 import { AppOptions, type AppOption } from "./authoring/AppOptions";
@@ -94,17 +95,6 @@ export function useAppSidebarToggle(app: AppSummary, environmentId: EnvironmentI
     added,
     toggle,
   };
-}
-
-export function resolveEmbedOrigin(
-  location: Pick<Location, "protocol" | "origin"> | undefined = typeof window !== "undefined"
-    ? window.location
-    : undefined,
-): string | undefined {
-  if (!location) return undefined;
-  return location.protocol === "http:" || location.protocol === "https:"
-    ? location.origin
-    : undefined;
 }
 
 export function useAppDetail(app: AppRef, environmentId: EnvironmentId | null) {

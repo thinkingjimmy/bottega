@@ -109,6 +109,7 @@ export interface SpaceAppDataBackend extends AppDataRetentionCommands {
       readonly dataId: AppDataId;
       readonly sql: string;
       readonly params: ReadonlyArray<string | number | boolean | null>;
+      readonly expectedChanges?: number | undefined;
       readonly source: "user";
     },
   ) => Promise<ProjectDbExecResult>;
@@ -120,6 +121,7 @@ interface TablesLoadState {
   readonly key: string;
   readonly datasetKey: string;
   readonly tables: ProjectDbTablesResult;
+  readonly ok: boolean;
 }
 
 interface RowsLoadState {
@@ -251,7 +253,8 @@ export function SpaceAppDataPageView({
       ? JSON.stringify([environmentId, dataId, changeKey, refreshTick])
       : null;
   const tablesForDataset = tablesState?.datasetKey === datasetKey ? tablesState : null;
-  const tablesSynced = tablesLoadKey !== null && tablesForDataset?.key === tablesLoadKey;
+  const tablesSynced =
+    tablesLoadKey !== null && tablesForDataset?.key === tablesLoadKey && tablesForDataset.ok;
   const tables = tablesLoadKey !== null ? (tablesForDataset?.tables ?? []) : [];
   const tablesLoading = tablesLoadKey !== null && tablesForDataset === null;
 
@@ -268,7 +271,7 @@ export function SpaceAppDataPageView({
     void pending.then(
       (result) => {
         if (cancelled) return;
-        setTablesState({ key: tablesLoadKey, datasetKey, tables: result });
+        setTablesState({ key: tablesLoadKey, datasetKey, tables: result, ok: true });
       },
       () => {
         if (cancelled) return;
@@ -276,6 +279,7 @@ export function SpaceAppDataPageView({
           key: tablesLoadKey,
           datasetKey,
           tables: prev?.datasetKey === datasetKey ? prev.tables : [],
+          ok: false,
         }));
       },
     );
@@ -314,7 +318,11 @@ export function SpaceAppDataPageView({
     rowsState.tableName === activeTableName
       ? rowsState
       : null;
-  const rowsSynced = rowsLoadKey !== null && rowsForActiveTable?.key === rowsLoadKey;
+  const rowsSynced =
+    rowsLoadKey !== null &&
+    rowsForActiveTable?.key === rowsLoadKey &&
+    rowsForActiveTable.error === null &&
+    rowsForActiveTable.result !== null;
   const rowsResult = rowsForActiveTable?.result ?? null;
   const rowsError = rowsSynced ? (rowsForActiveTable?.error ?? null) : null;
   const rowsLoading = rowsLoadKey !== null && !rowsSynced;
@@ -399,12 +407,16 @@ export function SpaceAppDataPageView({
         dataId,
         sql: statement.sql,
         params: statement.params,
+        expectedChanges: 1,
         source: "user" as const,
       };
       if (backend) {
         await backend.execSql(environmentId, payload);
       } else {
         await runAppCommand(registry, appDataExec, { environmentId, input: payload });
+      }
+      if (allRows.length <= 1 && pageOffset > 0) {
+        setPageOffset((prev) => Math.max(0, prev - PAGE_SIZE));
       }
       setRefreshTick((tick) => tick + 1);
     } catch (cause) {
@@ -686,12 +698,36 @@ export function SpaceAppDataPageView({
                   <T>Loading rows…</T>
                 </div>
               ) : filteredRows.length === 0 ? (
-                <div className="py-16 text-center text-xs text-muted-foreground">
-                  {normalizedSearch ? (
-                    <T>No rows match your filter.</T>
-                  ) : (
-                    <T>No rows in this table yet.</T>
-                  )}
+                <div className="flex flex-col gap-3">
+                  <div className="py-16 text-center text-xs text-muted-foreground">
+                    {normalizedSearch ? (
+                      <T>No rows match your filter.</T>
+                    ) : (
+                      <T>No rows in this table yet.</T>
+                    )}
+                  </div>
+                  {pageOffset > 0 || rowsResult?.hasMore ? (
+                    <div className="flex items-center justify-end gap-1.5 text-xs text-muted-foreground">
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        disabled={pageOffset === 0 || rowsLoading}
+                        onClick={() => setPageOffset((prev) => Math.max(0, prev - PAGE_SIZE))}
+                      >
+                        <T>Previous</T>
+                      </Button>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        disabled={!rowsResult?.hasMore || rowsLoading}
+                        onClick={() => setPageOffset((prev) => prev + PAGE_SIZE)}
+                      >
+                        <T>Next</T>
+                      </Button>
+                    </div>
+                  ) : null}
                 </div>
               ) : (
                 <div className="flex flex-col gap-3">

@@ -286,7 +286,7 @@ it("clears stale rows and disables delete when switching tables while the second
   };
 
   const registry = AtomRegistry.make();
-  const screen = await render(
+  await using screen = await render(
     <RegistryContext.Provider value={registry}>
       <ToastProvider>
         <SidebarProvider>
@@ -296,59 +296,56 @@ it("clears stale rows and disables delete when switching tables while the second
     </RegistryContext.Provider>,
   );
 
-  try {
-    await expect.element(page.getByText("History row v1")).toBeVisible();
+  await expect.element(page.getByText("History row v1")).toBeVisible();
 
-    // F19: Two consecutive writes to the same table with incrementing revisions trigger fresh queries both times.
-    registry.set(
-      changeAtom,
-      AsyncResult.success({
-        dataId,
-        tables: ["history_items"],
-        schemaChanged: false,
-        revision: 1,
-        source: "app",
-        at: "2026-12-27T08:01:00.000Z",
-      }),
-    );
-    await expect.element(page.getByText("History row v2")).toBeVisible();
+  // F19: Two consecutive writes to the same table with incrementing revisions trigger fresh queries both times.
+  registry.set(
+    changeAtom,
+    AsyncResult.success({
+      dataId,
+      tables: ["history_items"],
+      schemaChanged: false,
+      revision: 1,
+      source: "app",
+      at: "2026-12-27T08:01:00.000Z",
+    }),
+  );
+  await expect.element(page.getByText("History row v2")).toBeVisible();
 
-    registry.set(
-      changeAtom,
-      AsyncResult.success({
-        dataId,
-        tables: ["history_items"],
-        schemaChanged: false,
-        revision: 2,
-        source: "app",
-        at: "2026-12-27T08:01:00.000Z",
-      }),
-    );
-    await expect.element(page.getByText("History row v3")).toBeVisible();
+  registry.set(
+    changeAtom,
+    AsyncResult.success({
+      dataId,
+      tables: ["history_items"],
+      schemaChanged: false,
+      revision: 2,
+      source: "app",
+      at: "2026-12-27T08:01:00.000Z",
+    }),
+  );
+  await expect.element(page.getByText("History row v3")).toBeVisible();
 
-    // F4: Switch to saved_notes while its query remains unresolved -> old history_items rows disappear & Clear data is disabled.
-    await userEvent.click(page.getByRole("tab", { name: /saved_notes/i }));
-    await expect.element(page.getByText("Loading rows…")).toBeVisible();
-    expect(document.body.textContent).not.toContain("History row v3");
-    expect(screen.container.querySelectorAll('button[aria-label="Delete row"]').length).toBe(0);
-    await expect.element(page.getByRole("button", { name: "Clear data" })).toBeDisabled();
+  // F4: Switch to saved_notes while its query remains unresolved -> old history_items rows disappear & Clear data is disabled.
+  await userEvent.click(page.getByRole("tab", { name: /saved_notes/i }));
+  await expect.element(page.getByText("Loading rows…")).toBeVisible();
+  expect(document.body.textContent).not.toContain("History row v3");
+  expect(screen.container.querySelectorAll('button[aria-label="Delete row"]').length).toBe(0);
+  await expect.element(page.getByRole("button", { name: "Clear data" })).toBeDisabled();
 
-    // Once saved_notes resolves, its row renders and Delete row targets saved_notes (never history_items).
-    pendingSecondTable.resolve({
-      rows: [{ id: 1, title: "Saved note row" }],
-      hasMore: false,
-    });
-    await expect.element(page.getByText("Saved note row")).toBeVisible();
-    await userEvent.click(page.getByRole("button", { name: "Delete row" }).first());
-    expect(execSql).toHaveBeenCalledWith(
-      envId,
-      expect.objectContaining({
-        dataId,
-        sql: 'DELETE FROM "saved_notes" WHERE "id" = ?',
-        params: [1],
-      }),
-    );
-  } finally {
-    await screen.unmount();
-  }
+  // Once saved_notes resolves, its row renders and Delete row targets saved_notes (never history_items).
+  pendingSecondTable.resolve({
+    rows: [{ id: 1, title: "Saved note row" }],
+    hasMore: false,
+  });
+  await expect.element(page.getByText("Saved note row")).toBeVisible();
+  await userEvent.click(page.getByRole("button", { name: "Delete row" }).first());
+  expect(execSql).toHaveBeenCalledWith(
+    envId,
+    expect.objectContaining({
+      dataId,
+      sql: 'DELETE FROM "saved_notes" WHERE "id" = ?',
+      params: [1],
+      expectedChanges: 1,
+    }),
+  );
 });

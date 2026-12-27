@@ -141,6 +141,7 @@ it("excludes stylesheet-hidden descendants and drops cards inside hidden or cont
     .css-none { display: none; }
     .css-invisible { visibility: hidden; }
     .css-zero { opacity: 0; }
+    .css-cv-hidden { content-visibility: hidden; }
   `;
   document.head.append(style);
   const host = document.createElement("div");
@@ -151,6 +152,8 @@ it("excludes stylesheet-hidden descendants and drops cards inside hidden or cont
       <span class="css-none">Hidden via display none class</span>
       <span class="css-invisible">Hidden via visibility class</span>
       <span class="css-zero">Hidden via opacity class</span>
+      <span class="css-cv-hidden">Hidden via content-visibility class</span>
+      <span style="content-visibility: hidden">Hidden via inline content-visibility</span>
     </article>
     <div class="css-none">
       <article data-testid="card" id="card-in-hidden-ancestor">
@@ -173,6 +176,8 @@ it("excludes stylesheet-hidden descendants and drops cards inside hidden or cont
     expect(serialized).not.toContain("Hidden via display none class");
     expect(serialized).not.toContain("Hidden via visibility class");
     expect(serialized).not.toContain("Hidden via opacity class");
+    expect(serialized).not.toContain("Hidden via content-visibility class");
+    expect(serialized).not.toContain("Hidden via inline content-visibility");
 
     const hiddenAncestorSnap = projectCardSnapshot(
       host.querySelector("#card-in-hidden-ancestor")!,

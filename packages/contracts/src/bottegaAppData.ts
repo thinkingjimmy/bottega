@@ -482,6 +482,7 @@ export type AppDataDeleteResult = typeof AppDataDeleteResult.Type;
 export const AppDataLibraryChanged = Schema.Struct({
   reason: Schema.Literals(["created", "updated", "deleted"]),
   dataId: AppDataId,
+  revision: Schema.optionalKey(NonNegativeInt),
   at: IsoDateTime,
 });
 export type AppDataLibraryChanged = typeof AppDataLibraryChanged.Type;

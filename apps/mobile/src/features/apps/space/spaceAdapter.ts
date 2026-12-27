@@ -499,12 +499,19 @@ export async function execSpaceAppDataSql(
     readonly dataId: AppDataId;
     readonly sql: string;
     readonly params: ReadonlyArray<string | number | boolean | null>;
+    readonly expectedChanges?: number | undefined;
   },
 ): Promise<SpaceAdapterActionResult<ProjectDbExecResult>> {
   try {
     const result = await runAppCommand(appAtomRegistry, mobileApps.appDataExec, {
       environmentId,
-      input: { ...input, source: "user" },
+      input: {
+        dataId: input.dataId,
+        sql: input.sql,
+        params: input.params,
+        ...(input.expectedChanges !== undefined ? { expectedChanges: input.expectedChanges } : {}),
+        source: "user",
+      },
     });
     refreshAppDataCatalog(environmentId);
     return { ok: true, value: result };

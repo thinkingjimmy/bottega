@@ -187,5 +187,28 @@ describe("mobileAppData.logic", () => {
       { post_id: "2", url: "https://x.com/b/2" },
     ];
     expect(filterMobileAppDataRows(rows, ["post_id", "url"], "b/2")).toEqual([rows[1]]);
+
+    // F25: Refuse ambiguous deletions when PK value is NULL or when a user column shadows SQLite's implicit rowid.
+    expect(buildMobileRowDeleteStatement(table, { post_id: null, url: "https://x.com/a/1" })).toBe(
+      null,
+    );
+    const shadowedTable: ProjectDbTablesResult[number] = {
+      name: "logs",
+      description: "",
+      hidden: false,
+      rowCount: 2,
+      columns: [
+        { name: "rowid", type: "TEXT", notNull: false, primaryKey: false },
+        { name: "body", type: "TEXT", notNull: false, primaryKey: false },
+      ],
+    };
+    expect(buildMobileAppDataSelectSql(shadowedTable)).toBe('SELECT * FROM "logs"');
+    expect(
+      buildMobileRowDeleteStatement(shadowedTable, {
+        __bottega_rowid: 1,
+        rowid: "dup",
+        body: "x",
+      }),
+    ).toBeNull();
   });
 });
