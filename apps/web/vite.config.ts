@@ -167,6 +167,9 @@ const browserTestProject = {
       "pdfjs-dist",
       "sql.js",
       "tiff",
+      // bottega: BottegaThreadGroupEditor imports Base UI tabs and emoji-regex lazily.
+      "@base-ui/react/tabs",
+      "@t3tools/client-runtime > emoji-regex",
     ],
   },
   test: {

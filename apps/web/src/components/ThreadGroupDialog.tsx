@@ -42,8 +42,10 @@ import {
 import { Input } from "./ui/input";
 import { ThreadGroupIcon } from "./ProjectFavicon";
 
-// The full Lucide set loads only when a group is edited.
-const GroupIconEditor = lazy(() => import("./ThreadGroupIconEditor"));
+// bottega: Show member count beside the Edit group title instead of a duplicate preview row.
+import { BottegaThreadGroupCount } from "../bottega/panel/BottegaThreadGroupCount";
+// bottega: Use Bottega's compact inline identity row + popover icon editor.
+const GroupIconEditor = lazy(() => import("../bottega/panel/BottegaThreadGroupEditor"));
 
 type Thread = EnvironmentThreadShell;
 type Request =
@@ -281,7 +283,8 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
     >
       <DialogPopup
         className={
-          request.kind === "rename" && showGroupAppearance ? "sm:w-[34rem]" : "sm:max-w-md"
+          // bottega: Keep the Edit group dialog compact; the icon picker opens in an anchored popover.
+          request.kind === "rename" && showGroupAppearance ? "sm:max-w-md sm:w-104" : "sm:max-w-md"
         }
       >
         <form
@@ -293,31 +296,34 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
         >
           <DialogHeader>
             <DialogTitle>
-              <span className="flex items-center gap-2">
-                <ListTreeIcon className="size-4" />
-                {title}
+              {/* bottega: Show member count beside the Edit group title instead of a duplicate preview row. */}
+              <span className="flex items-baseline gap-2">
+                <span className="flex items-center gap-2">
+                  <ListTreeIcon className="size-4" />
+                  {title}
+                </span>
+                {request.kind === "rename" && showGroupAppearance ? (
+                  <BottegaThreadGroupCount count={memberCount} />
+                ) : null}
               </span>
             </DialogTitle>
+            {/* bottega: Omit the edit-group subtitle so the compact dialog starts straight on the identity row. */}
             {removing ? (
               <DialogDescription>
                 <T>Threads stay in their current lists.</T>
-              </DialogDescription>
-            ) : request.kind === "rename" && showGroupAppearance ? (
-              <DialogDescription>
-                <T>Change the group's name, icon, and color.</T>
               </DialogDescription>
             ) : null}
           </DialogHeader>
           <DialogPanel>
             {request.kind === "rename" && showGroupAppearance ? (
-              <Suspense fallback={<div className="h-[34rem]" />}>
+              /* bottega: BottegaThreadGroupEditor renders a single compact row without the legacy preview count prop. */
+              <Suspense fallback={<div className="h-9.5" />}>
                 <GroupIconEditor
                   name={name}
                   onNameChange={setName}
                   fallbackName={request.group.name}
                   icon={icon}
                   onIconChange={setIcon}
-                  count={memberCount}
                 />
               </Suspense>
             ) : removing ? null : (

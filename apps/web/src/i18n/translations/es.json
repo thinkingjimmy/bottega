@@ -1316,6 +1316,7 @@
   "0bafdf01b3799538": "Hacer commit",
   "0bb229440fb631b5": "Nueva tarea",
   "0bb31efa69b62247": "Ver entorno",
+  "0bb8cbc47525a5d6": "Buscar o pegar un emoji",
   "0bb9f236205a2fd7": ["No se pudo obtener la prueba de vinculación del entorno: ", ["detail"]],
   "0bbd6d5274c50a2d": ["Mostrar los ", ["count"], " modelos"],
   "0bc98b9d13adf5ff": "Puedes cambiarlo más tarde en Proveedores de agentes.",
@@ -1949,6 +1950,7 @@
   "12d674360d35e41c": "Vista previa: buscar en la página",
   "12e0b17270235916": "Abre un proyecto para buscar en sus archivos.",
   "12e3af154119250d": "Introduce la ruta del proyecto (p. ej., ~/projects/my-app)",
+  "12e60a73fb110baf": "Iconos",
   "12ebc88b678d7a97": "Todavía no se pueden explorar las issues de este host.",
   "12f9d264060c664a": "En los mensajes",
   "130e51beb6cf5aad": "Vincular un entorno",
@@ -2279,6 +2281,7 @@
   "15c3b256f6b4c65f": "Suelta archivos .json de Bottega o VS Code",
   "15c880499b66f931": "cohete",
   "15c8e14b1337829f": "Volver a comprobar",
+  "15c9faac8f019d5c": "No hay emojis coincidentes.",
   "15cf1e5f6faf65ee": "Ninguna voz coincide.",
   "15cf3d003cde7ed7": [
     {
@@ -2631,6 +2634,7 @@
   ],
   "18b71ad624469523": "Restablecer dónde se abren los subagentes y chats laterales al valor predeterminado",
   "18c4c0ec6803e392": "Avanzado",
+  "18c9735659c9d738": "Elegir icono del grupo",
   "18cdcfdb859e8bde": "¿Ya lo descargaste en otro sitio? Pega la ruta del archivo o la carpeta del modelo",
   "18d166056c1ab6ff": "Dejar de compartir",
   "18d65196ac0dc972": "El SDK de Android está instalado, pero no se encontró ningún dispositivo Android. Conecta un teléfono con la depuración USB activada o crea un dispositivo virtual en Android Studio → Device Manager.",
@@ -7002,6 +7006,7 @@
   "41489e7d485c3042": "Últimos 30 días",
   "414c9ade40857df8": "Número",
   "414d7c745e8f1b98": "Falló el replay",
+  "414e357f8c37995d": "Pega cualquier emoji aquí para usarlo.",
   "414e3f6e0e5b0df9": "Vacío",
   "4150fabf1c2ab1e0": "sus controles",
   "4151c479194b4590": "Pull automático predeterminado",
@@ -7949,6 +7954,7 @@
   "497204e7b2dfae2d": ["Instalado en ", ["path"], ". Abre una terminal nueva para usarlo."],
   "497919553714c876": "Token de agente",
   "497969cde318496d": "Cargando los ajustes de acceso de este ordenador",
+  "497b9a6299a5a12d": "Usar icono de monograma",
   "497c9e51db9e4bce": "Solo borradores",
   "497cf1a8e970447e": ["De tu yo de ", ["elapsed"]],
   "497d24b440a0a956": "Desplegar dispositivo",
@@ -8497,7 +8503,6 @@
   "4edb4b5da168c9b7": "Del proyecto del hilo",
   "4ee4305040332225": "probar voz habla modelo transcripción reconocimiento",
   "4ee5dc198fa1142b": "Configurar la apariencia del navegador de vista previa",
-  "4ee6b4e9f9d6e111": "Cambia el nombre, el icono y el color del grupo.",
   "4ee71c4ab1009b4e": "Bottega instala su propia copia de Codex y luego inicia sesión con tu navegador.",
   "4ee96a892dc0c0d9": "Abre la app alojada, sin instalar nada",
   "4eee0e126aaba815": "Descartar notificación de reactivación",
@@ -15668,6 +15673,7 @@
   "9079cb6102d596dd": "Ese perfil del navegador ya no existe.",
   "907b5ce7da231235": "Datos binarios de texto enriquecido no válidos.",
   "908211dc25baaa25": "Vuelve a intentarlo. Si sigue fallando, copia el diagnóstico.",
+  "908656813038aaad": "Quitar icono",
   "9086c514bf648d6b": [
     [
       "count",
@@ -17812,6 +17818,7 @@
       }
     ]
   ],
+  "a5a842f30df467ed": "Buscar o pegar un emoji...",
   "a5b31f20efe79cad": "El otro ordenador sigue verificando los archivos transferidos. Vuelve a comprobarlo en un momento.",
   "a5c1aee697204304": "Fecha de creación",
   "a5c2ee56974e4d81": ["Para mi yo del ", ["date"]],
@@ -18343,6 +18350,7 @@
   "aa043d5d3cbc027c": "Usar el prompt sugerido",
   "aa0675d23935cd93": "Las pull requests no están disponibles para este proyecto.",
   "aa0c68302867f8aa": "Proveedor quitado, pero quedan sus archivos instalados",
+  "aa0df4eab06f5182": "Letras",
   "aa1023c0da042671": "Skill del sistema",
   "aa136a6a72e0aa8b": ["Se detuvieron los reintentos con el proveedor (", ["progress"], ")"],
   "aa18b8da1f090fd6": "Todo bien",
@@ -20672,6 +20680,7 @@
   "bed514eecd80caa8": "Panel derecho: nuevo",
   "bed764f3d7060bcc": "Antes de caducar la caché",
   "bed78531c2555646": "Reintentar la actualización de la pila",
+  "bed8fc4e444864d2": "Buscar iconos...",
   "bed9563787e512f6": [
     [
       "status",
@@ -20973,6 +20982,7 @@
   ],
   "c21ed74734e70117": ["Mostrar ", ["provider"], " en Uso"],
   "c2214771bde36125": "Se vinculó una máquina",
+  "c2280e0d8f6e6131": "Usar el emoji pegado",
   "c234d189cb320d47": "Nunca ejecutada",
   "c2352604af55e610": "Pausar con batería",
   "c23bff417172c50d": [
@@ -24570,6 +24580,7 @@
     },
     " que añada una clave de API."
   ],
+  "e321d312eb7386a8": "Aplicar",
   "e3230774d0710d81": [
     [
       "count",

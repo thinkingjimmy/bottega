@@ -89,6 +89,14 @@
       "types": "./src/bottega/snoozeTimeline.ts",
       "default": "./src/bottega/snoozeTimeline.ts"
     },
+    "./bottega/mobile-thread-group-editor": {
+      "types": "./src/bottega/mobileThreadGroupEditor.ts",
+      "default": "./src/bottega/mobileThreadGroupEditor.ts"
+    },
+    "./bottega/thread-group-editor-state": {
+      "types": "./src/bottega/threadGroupEditorState.ts",
+      "default": "./src/bottega/threadGroupEditorState.ts"
+    },
     "./bottega/steady-shell-always-on": {
       "types": "./src/bottega/steadyShellAlwaysOn.ts",
       "default": "./src/bottega/steadyShellAlwaysOn.ts"

@@ -1,4 +1,9 @@
-import { groupDraft, threadGroupEdits } from "@t3tools/client-runtime/thread-group-editor";
+// bottega: Use Bottega's decoupled icon editor state machine so tab switches never overwrite icons.
+import {
+  buildMobileThreadGroupEdits,
+  createMobileThreadGroupEditorDraft,
+  type MobileThreadGroupEditorDraft,
+} from "@t3tools/client-runtime/bottega/mobile-thread-group-editor";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
@@ -138,12 +143,14 @@ export function addThreadToNewGroup(input: Thread, m: M) {
   });
 }
 
-export function threadGroupDraft(group: ThreadGroup) {
-  return groupDraft(group, liveThreads());
+export function threadGroupDraft(group: ThreadGroup): MobileThreadGroupEditorDraft {
+  // bottega: Decouple browse tab from selected icon.
+  return createMobileThreadGroupEditorDraft(group, liveThreads());
 }
 
-export function editThreadGroup(draft: ReturnType<typeof threadGroupDraft>, m: M) {
-  const changes = threadGroupEdits(draft, liveThreads());
+export function editThreadGroup(draft: MobileThreadGroupEditorDraft, m: M) {
+  // bottega: Build edits from the decoupled icon state.
+  const changes = buildMobileThreadGroupEdits(draft, liveThreads());
   const targets = changes.map(({ thread }) => thread);
   if (targets.length === 0 || !canChange(targets, m)) return;
   void setThreadGroups(changes);
