@@ -102,6 +102,7 @@ export type BaseChromeCapabilities = {
   setHeader?: true | undefined;
   togglePin?: true | undefined;
   openInNewWindow?: true | undefined;
+  closeCard?: true | undefined;
   setDock?: true | undefined;
   setSearch?: true | undefined;
   setMenu?: true | undefined;

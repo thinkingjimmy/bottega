@@ -17,7 +17,7 @@ import {
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { expect, it, vi } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "../../../test/render";
 import { AppPanelSurfaces } from "./AppPage";
 import { appSurface } from "./appFixtures.ts";
@@ -34,6 +34,7 @@ const mockState = vi.hoisted(() => ({
   lastBaseFrameProps: null as null | {
     readonly pin?: BasePinState | undefined;
     readonly headerInsets?: BaseHeaderInsets | undefined;
+    readonly onCloseCard?: (() => Promise<void> | void) | undefined;
     readonly onOpenProjectFile?:
       | ((request: { relativePath: string }) => Promise<string> | string)
       | undefined;
@@ -88,6 +89,7 @@ vi.mock("./AppFrame", () => ({
     app: { appId: string };
     pin?: BasePinState | undefined;
     headerInsets?: BaseHeaderInsets | undefined;
+    onCloseCard?: (() => Promise<void> | void) | undefined;
     onOpenProjectFile?:
       | ((request: { relativePath: string }) => Promise<string> | string)
       | undefined;
@@ -96,6 +98,7 @@ vi.mock("./AppFrame", () => ({
       mockState.lastBaseFrameProps = {
         pin: props.pin,
         headerInsets: props.headerInsets,
+        onCloseCard: props.onCloseCard,
         onOpenProjectFile: props.onOpenProjectFile,
       };
     }
@@ -135,12 +138,24 @@ vi.mock("./AppProblem", () => ({
   AppPanelTabProblem: () => null,
   appReloadKey: () => "reload-key",
 }));
-vi.mock("./appNavigation", async () => {
+vi.mock("./appNavigation", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./appNavigation")>();
   const { appDetailFixture } = await import("./appFixtures.ts");
   return {
-    AppMenu: () => null,
-    AppPanelTabMenu: () => <button type="button" data-testid="app-tab-menu-btn" />,
-    AppPanelTabExtras: ({ children }: { children: unknown }) => children,
+    ...actual,
+    AppPanelTabMenu: (props: {
+      app: { appId: string; projectId: ProjectId };
+      threadRef: typeof threadRef;
+      onClose?: (() => void) | undefined;
+    }) => (
+      <actual.AppMenu
+        app={appDetailFixture(props.app)}
+        environmentId={props.threadRef.environmentId}
+        beside={false}
+        compact
+        onClose={props.onClose}
+      />
+    ),
     useAppDetail: (app: { appId: string }) => ({
       target: null,
       detail: { data: appDetailFixture(app) },
@@ -613,11 +628,14 @@ it("merges Base's Multi-column header with measured insets, keeps host menu when
     expect(twoColInsets?.left ?? 0).toBeGreaterThanOrEqual(34);
     expect(twoColInsets?.right ?? 0).toBeGreaterThanOrEqual(56);
 
-    // Clearing the table route (empty DB / last table deleted) restores the host App menu.
+    // Clearing the table route (empty DB / last table deleted) restores the host App menu with a real Close item.
     useAppPanelRoutes.getState().report(routeKey, "");
     await vi.waitFor(() => {
       expect(card.querySelector("[data-app-tab-menu]")).not.toBeNull();
     });
+    await userEvent.click(screen.getByRole("button", { name: "App options for bottega.base" }));
+    await expect.element(page.getByRole("menuitem", { name: "Close" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
     useAppPanelRoutes.getState().report(routeKey, baseTableRoute("pinned_table"));
     await vi.waitFor(() => {
       expect(card.querySelector("[data-app-tab-menu]")).toBeNull();
@@ -635,10 +653,11 @@ it("merges Base's Multi-column header with measured insets, keeps host menu when
     });
     observer.observe(screen.container, { childList: true, subtree: true });
 
-    // Opening a 3rd column keeps the unified `[⋯] [×]` right inset stable without detaching the iframe.
+    // Opening a 3rd column keeps the unified `[⤒] [⤢]` right inset stable without detaching the iframe.
     useRightPanelStore.getState().open(threadRef, "diff");
     await vi.waitFor(() => {
-      expect(card.querySelector("[data-multi-column-card-more]")).not.toBeNull();
+      expect(card.querySelector("[data-multi-column-maximize-card]")).not.toBeNull();
+      expect(card.querySelector("[data-multi-column-card-more]")).toBeNull();
       expect(mockState.readBaseFrameProps()?.headerInsets?.right).toBe(twoColInsets?.right);
     });
     expect(iframeDetached).toBe(false);
@@ -650,9 +669,86 @@ it("merges Base's Multi-column header with measured insets, keeps host menu when
       expect(card.querySelector('[data-multi-column-merged-header="base"]')).toBeNull();
       expect(card.querySelector("[data-app-tab-menu]")).not.toBeNull();
       expect(mockState.readBaseFrameProps()?.headerInsets).toEqual({ left: 0, right: 0 });
+      // Keep onCloseCard provided across compact/wide transitions so retained Base frames preserve closeCard capability.
+      expect(mockState.readBaseFrameProps()?.onCloseCard).toBeDefined();
     });
     expect(iframeDetached).toBe(false);
     observer.disconnect();
+  } finally {
+    useAppPanelRoutes.setState({ routes: {} });
+    __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
+  }
+});
+
+it("retains Base closeCard capability when opened first in compact sheet and widened into a merged card", async () => {
+  const baseCardSurface = {
+    ...surface(BOTTEGA_BASE_APP_ID),
+    route: baseTableRoute("roadmap_tasks"),
+  };
+  mockState.resetBaseFrameProps();
+  useAppPanelRoutes.setState({ routes: {} });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    desktopWorkspaceLayout: "multi-column",
+    topTabBarEnabled: false,
+  });
+  useRightPanelStore.setState({
+    byThreadKey: {
+      [`${threadRef.environmentId}:${threadRef.threadId}`]: {
+        isOpen: true,
+        activeSurfaceId: baseCardSurface.id,
+        surfaces: [baseCardSurface],
+      },
+    },
+    threadPanelVisibilityByThreadKey: {},
+    terminalObservationsByThreadKey: {},
+    userActionRevisionByThreadKey: {},
+    closeRevisionByThreadKey: {},
+  });
+
+  try {
+    await using screen = await render(<ResponsiveAppHarness compactSheet />);
+    const iframe = screen.container.querySelector<HTMLIFrameElement>(
+      'iframe[data-app-id="bottega.base"]',
+    )!;
+    expect(iframe).not.toBeNull();
+    // Negotiated at mount even when starting in compact sheet mode.
+    expect(mockState.readBaseFrameProps()?.onCloseCard).toBeDefined();
+    expect(mockState.readBaseFrameProps()?.headerInsets).toEqual({ left: 0, right: 0 });
+
+    // Widening activates merged header insets without detaching the iframe, and invoking onCloseCard closes the card.
+    await screen.rerender(<ResponsiveAppHarness compactSheet={false} />);
+    await vi.waitFor(() => {
+      expect(mockState.readBaseFrameProps()?.headerInsets?.right ?? 0).toBeGreaterThan(0);
+    });
+    expect(screen.container.contains(iframe)).toBe(true);
+    await mockState.readBaseFrameProps()?.onCloseCard?.();
+    await vi.waitFor(() => {
+      expect(
+        selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, threadRef).surfaces,
+      ).toHaveLength(0);
+    });
+
+    // Reopening Base without a confirmed live table route exposes Close in the real fallback App menu.
+    useRightPanelStore.getState().openApp(threadRef, {
+      projectId: ProjectId.make("project-1"),
+      appId: BOTTEGA_BASE_APP_ID,
+      name: BOTTEGA_BASE_APP_ID,
+    });
+    await vi.waitFor(() => {
+      expect(
+        screen.container.querySelector(
+          '[data-multi-column-merged-header="base"] [data-app-tab-menu]',
+        ),
+      ).not.toBeNull();
+    });
+    await userEvent.click(screen.getByRole("button", { name: "App options for bottega.base" }));
+    await userEvent.click(page.getByRole("menuitem", { name: "Close" }));
+    await vi.waitFor(() => {
+      expect(
+        selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, threadRef).surfaces,
+      ).toHaveLength(0);
+    });
   } finally {
     useAppPanelRoutes.setState({ routes: {} });
     __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);

@@ -251,6 +251,7 @@ export const fr = {
   addToSidebar: "Ajouter à la barre latérale",
   removeFromSidebar: "Retirer de la barre latérale",
   openInNewWindow: "Ouvrir dans une nouvelle fenêtre",
+  closeTable: "Fermer la table",
   selectedRowsCount: "{{count}} lignes sélectionnées",
   selectedRowsCount_one: "{{count}} ligne sélectionnée",
   selectRowsHint: "Sélectionnez des lignes à supprimer",

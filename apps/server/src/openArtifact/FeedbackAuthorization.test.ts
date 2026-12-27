@@ -642,6 +642,10 @@ it.live(
             insetLeft: 30,
             insetRight: 60,
             toolbarHeight: 40,
+            labels: {
+              ...spaceToolbarFixture.labels,
+              closeCard: "Close preview",
+            },
           },
         });
         expect(yield* Effect.promise(readThreadToolbarDom)).toEqual({
@@ -652,6 +656,26 @@ it.live(
           hasSpaceBack: false,
           hasSpaceMore: false,
         });
+        const threadModeAttr = yield* Effect.promise(() =>
+          threadPage.evaluate(
+            'document.querySelector("header[data-bottega-toolbar]")?.getAttribute("data-bottega-toolbar-mode") ?? null',
+          ),
+        );
+        expect(threadModeAttr).toBe("thread");
+
+        // Owning session receives card_close with its tabId and sessionId.
+        const actionsBeforeCardClose = toolbarActionCalls.length;
+        yield* Effect.promise(() =>
+          threadPage.evaluate('window.__bottegaSpaceToolbarAction?.("card_close")'),
+        );
+        expect(toolbarActionCalls.slice(actionsBeforeCardClose)).toEqual([
+          {
+            artifactId: artifact,
+            tabId: "tab-thread-1",
+            action: "card_close",
+            sessionId: "session-a",
+          },
+        ]);
 
         // A non-controlling session cannot overwrite or clear the controlling session's thread toolbar.
         const foreignSet = yield* authorization
@@ -702,6 +726,11 @@ it.live(
           hasSpaceBack: false,
           hasSpaceMore: false,
         });
+        const actionsAfterRelease = toolbarActionCalls.length;
+        yield* Effect.promise(() =>
+          threadPage.evaluate('window.__bottegaSpaceToolbarAction?.("card_close")'),
+        );
+        expect(toolbarActionCalls.length).toBe(actionsAfterRelease);
         const delayedAfterRelease = yield* authorization
           .setSpaceToolbar({
             artifactId: artifactIdTyped,

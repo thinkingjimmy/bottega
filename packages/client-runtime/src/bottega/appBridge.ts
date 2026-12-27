@@ -231,6 +231,7 @@ export type AppBridgeOptions = {
   onSearch?: ((state: BaseSearchState) => void) | undefined;
   onTogglePin?: (() => Promise<void> | void) | undefined;
   onOpenInNewWindow?: (() => Promise<void> | void) | undefined;
+  onCloseCard?: (() => Promise<void> | void) | undefined;
   onOpenProjectFile?:
     | ((
         request: AppProjectFileOpenRequest,
@@ -262,6 +263,7 @@ export function createAppBridge(input: AppBridgeOptions) {
             ...(input.onSearch ? { setSearch: true } : {}),
             ...(input.onTogglePin ? { togglePin: true } : {}),
             ...(input.onOpenInNewWindow ? { openInNewWindow: true } : {}),
+            ...(input.onCloseCard ? { closeCard: true } : {}),
             ...(searchProjectFilesEnabled ? { searchProjectFiles: true } : {}),
           }
         : {};
@@ -621,6 +623,12 @@ export function createAppBridge(input: AppBridgeOptions) {
         if (appId !== BOTTEGA_BASE_APP_ID || !input.onOpenInNewWindow)
           throw failed("method_not_found", "Opening in a new window is available in Base.");
         await input.onOpenInNewWindow();
+        return {};
+      }
+      case "ui.closeCard": {
+        if (appId !== BOTTEGA_BASE_APP_ID || !input.onCloseCard)
+          throw failed("method_not_found", "Closing the card is available in Base.");
+        await input.onCloseCard();
         return {};
       }
       case "ui.openProjectFile": {

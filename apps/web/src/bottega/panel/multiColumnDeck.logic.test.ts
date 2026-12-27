@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Synthetic RightPanelSurface arrays, preview snapshots, minimized IDs, and client settings.
- * [OUTPUT]: Unit tests for multi-column card derivation, container collapsing, quotas, reordering, and mutually exclusive layout resolution.
+ * [OUTPUT]: Checks card derivation, container grouping, quotas and reordering around shelved cards.
  * [POS]: Unit test suite beside apps/web/src/bottega/panel/multiColumnDeck.logic.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -13,11 +13,12 @@ import {
 } from "@t3tools/contracts/settings";
 import { describe, expect, it } from "vite-plus/test";
 
-import type { RightPanelSurface } from "~/rightPanelStore";
+import type { RightPanelSurface, ThreadRightPanelState } from "~/rightPanelStore";
 
 import {
   canRevealMultiColumnCard,
   deriveMultiColumnDeck,
+  explicitUserRevealedColumnId,
   reorderMultiColumnColumnIds,
   surfaceIdsInColumnOrder,
   resolveAddMenuState,
@@ -273,6 +274,15 @@ describe("multiColumnDeck.logic", () => {
       "browser:web-1",
       "diff",
     ]);
+
+    // Moving two visible cards around a shelved Files card keeps its original slot.
+    const reordered = reorderMultiColumnColumnIds(
+      ["chat", "browser:web-1", "diff"],
+      "diff",
+      "browser:web-1",
+      columns,
+    );
+    expect(reordered).toEqual(["chat", "diff", "container:files", "browser:web-1"]);
   });
 
   it("exposes all cards, keeps inactive Apps mounted, and disables quotas in compact sheet mode", () => {
@@ -363,5 +373,145 @@ describe("multiColumnDeck.logic", () => {
       "chat",
     ]);
     expect(reorderMultiColumnColumnIds(["chat", "diff"], "chat", "chat")).toBeNull();
+  });
+
+  it("distinguishes explicit user reveals from background arrivals, closes, minimizes, and metadata edits", () => {
+    const diffSurface: RightPanelSurface = { id: "diff", kind: "diff" };
+    const fileSurface: RightPanelSurface = {
+      id: "file:src/a.ts",
+      kind: "file",
+      relativePath: "src/a.ts",
+      revealLine: null,
+      revealRequestId: 1,
+    };
+    const deviceSurface: RightPanelSurface = {
+      id: "device:h1:d1",
+      kind: "device",
+      target: { hostId: "h1", deviceId: "d1", platform: "ios", name: "iPhone" },
+      title: "iPhone",
+    };
+    const baseOpen: ThreadRightPanelState = {
+      isOpen: true,
+      activeSurfaceId: "diff",
+      surfaces: [diffSurface],
+    };
+
+    // Explicit open/reopen/file reveal returns the target card ID.
+    expect(
+      explicitUserRevealedColumnId({
+        prevUserActionRevision: 0,
+        nextUserActionRevision: 1,
+        prevCloseRevision: 0,
+        nextCloseRevision: 0,
+        prevPanel: baseOpen,
+        nextPanel: {
+          isOpen: true,
+          activeSurfaceId: "file:src/a.ts",
+          surfaces: [diffSurface, fileSurface],
+        },
+      }),
+    ).toBe("container:files");
+
+    // Re-opening/focusing an already-active surface still returns its card ID (e.g. Diff hidden behind maximized Chat).
+    expect(
+      explicitUserRevealedColumnId({
+        prevUserActionRevision: 1,
+        nextUserActionRevision: 2,
+        prevCloseRevision: 0,
+        nextCloseRevision: 0,
+        prevPanel: baseOpen,
+        nextPanel: { ...baseOpen },
+        columnIdForCard: (cardId) => `group-tool:env%3Aa:${cardId}`,
+      }),
+    ).toBe("group-tool:env%3Aa:diff");
+
+    // Automatic/background arrival (userActionRevision unchanged) returns null.
+    expect(
+      explicitUserRevealedColumnId({
+        prevUserActionRevision: 1,
+        nextUserActionRevision: 1,
+        prevCloseRevision: 0,
+        nextCloseRevision: 0,
+        prevPanel: baseOpen,
+        nextPanel: {
+          isOpen: true,
+          activeSurfaceId: "file:src/a.ts",
+          surfaces: [diffSurface, fileSurface],
+        },
+      }),
+    ).toBeNull();
+
+    // markUserAction (same panel reference) returns null.
+    expect(
+      explicitUserRevealedColumnId({
+        prevUserActionRevision: 1,
+        nextUserActionRevision: 2,
+        prevCloseRevision: 0,
+        nextCloseRevision: 0,
+        prevPanel: baseOpen,
+        nextPanel: baseOpen,
+      }),
+    ).toBeNull();
+
+    // Explicit close action (closeRevision incremented) returns null.
+    expect(
+      explicitUserRevealedColumnId({
+        prevUserActionRevision: 1,
+        nextUserActionRevision: 2,
+        prevCloseRevision: 0,
+        nextCloseRevision: 1,
+        prevPanel: {
+          isOpen: true,
+          activeSurfaceId: "file:src/a.ts",
+          surfaces: [diffSurface, fileSurface],
+        },
+        nextPanel: baseOpen,
+      }),
+    ).toBeNull();
+
+    // minimizeSurfaces (same surfaces reference, minimized set grew) returns null.
+    expect(
+      explicitUserRevealedColumnId({
+        prevUserActionRevision: 1,
+        nextUserActionRevision: 2,
+        prevCloseRevision: 0,
+        nextCloseRevision: 0,
+        prevPanel: baseOpen,
+        nextPanel: { ...baseOpen, activeSurfaceId: null, minimizedSurfaceIds: ["diff"] },
+      }),
+    ).toBeNull();
+
+    // Quota-blocked open (minimized set grew while activeSurfaceId stayed unchanged) returns null.
+    expect(
+      explicitUserRevealedColumnId({
+        prevUserActionRevision: 1,
+        nextUserActionRevision: 2,
+        prevCloseRevision: 0,
+        nextCloseRevision: 0,
+        prevPanel: baseOpen,
+        nextPanel: {
+          isOpen: true,
+          activeSurfaceId: "diff",
+          surfaces: [diffSurface, { id: "browser:web-3", kind: "preview", resourceId: "web-3" }],
+          minimizedSurfaceIds: ["browser:web-3"],
+        },
+      }),
+    ).toBeNull();
+
+    // In-place renameDevice returns null.
+    expect(
+      explicitUserRevealedColumnId({
+        prevUserActionRevision: 1,
+        nextUserActionRevision: 2,
+        prevCloseRevision: 0,
+        nextCloseRevision: 0,
+        prevPanel: { isOpen: true, activeSurfaceId: "device:h1:d1", surfaces: [deviceSurface] },
+        nextPanel: {
+          isOpen: true,
+          activeSurfaceId: "device:h1:d1",
+          surfaces: [{ ...deviceSurface, title: "Work iPhone" }],
+        },
+      }),
+    ).toBeNull();
   });
 });

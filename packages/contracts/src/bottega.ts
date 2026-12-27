@@ -1957,6 +1957,7 @@ export const SpaceArtifactToolbarLabelsSchema = Schema.Struct({
   moveToFolder: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(80))),
   rename: Schema.String.check(Schema.isMaxLength(80)),
   delete: Schema.String.check(Schema.isMaxLength(80)),
+  closeCard: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(80))),
 });
 export type SpaceArtifactToolbarLabels = typeof SpaceArtifactToolbarLabelsSchema.Type;
 
@@ -1984,6 +1985,7 @@ export const SpaceArtifactToolbarActionSchema = Schema.Literals([
   "space_move_to_folder",
   "space_rename",
   "space_delete",
+  "card_close",
 ]);
 export type SpaceArtifactToolbarAction = typeof SpaceArtifactToolbarActionSchema.Type;
 
@@ -2045,6 +2047,7 @@ export const OpenArtifactChanged = Schema.Struct({
     "space_move_to_folder",
     "space_rename",
     "space_delete",
+    "card_close",
     "space_toolbar_ready",
     "space_toolbar_error",
   ]),

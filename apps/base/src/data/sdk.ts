@@ -168,6 +168,7 @@ type Sdk = {
     setSearch?(state: BaseSearchState): Promise<void>;
     togglePin?(): Promise<void>;
     openInNewWindow?(): Promise<void>;
+    closeCard?(): Promise<void>;
     openProjectFile?(input: { path: string }): Promise<{ status: OpenProjectFileStatus }>;
     searchProjectFiles?(input?: {
       query: string;

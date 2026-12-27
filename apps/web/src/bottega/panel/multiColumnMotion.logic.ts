@@ -197,7 +197,7 @@ export function planMultiColumnLayoutTransition(
       survivingIndices.push(index);
     } else {
       startColumnWidthsPx[index] = 0;
-      if (id !== MULTI_COLUMN_CHAT_COLUMN_ID) enteringCardIds.push(id);
+      if (id !== MULTI_COLUMN_CHAT_COLUMN_ID || prev.shelfActive) enteringCardIds.push(id);
     }
   }
 

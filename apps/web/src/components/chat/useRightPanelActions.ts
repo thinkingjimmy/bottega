@@ -74,6 +74,10 @@ interface RightPanelActionsInput {
   readonly rightPanelOpen: boolean;
   // bottega: Scope Diff and Browser toggles per card when Labs Multi-column layout is active.
   readonly multiColumnActive?: boolean;
+  // bottega: Reveal cards hidden behind another maximized column instead of minimizing them on toggle.
+  readonly multiColumnMaximizedColumnId?: string | null | undefined;
+  // bottega: Opening an all-shelved workspace selects the last tool in the compact sheet.
+  readonly restoreSheetCard?: (() => void) | undefined;
   readonly canMaximizeRightPanel: boolean;
   readonly rightPanelMaximized: boolean;
   readonly supportsPullRequests: boolean;
@@ -117,6 +121,9 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     rightPanelOpen,
     // bottega: Keep Diff, Browser, and maximize shortcuts scoped for Labs Multi-column layout.
     multiColumnActive = false,
+    multiColumnMaximizedColumnId = null,
+    // bottega: Restore a shelved card on demand in compact mode.
+    restoreSheetCard,
     canMaximizeRightPanel,
     rightPanelMaximized,
     supportsPullRequests,
@@ -142,7 +149,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     if (!diffAvailable && !diffOpen && !retainsToolCallDiff) return false;
     // bottega: Toggle only the Diff card in Multi-column mode instead of closing unrelated cards.
     if (multiColumnActive) {
-      toggleMultiColumnDiff(activeThreadRef, onDiffPanelOpen);
+      toggleMultiColumnDiff(activeThreadRef, onDiffPanelOpen, multiColumnMaximizedColumnId);
       return;
     }
     if (diffOpen) return close(activeThreadRef);
@@ -250,6 +257,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
         previewState: readThreadPreviewState(activeThreadRef),
         canOperatePreview,
         createBrowserSurface,
+        maximizedColumnId: multiColumnMaximizedColumnId,
       });
       return;
     }
@@ -305,6 +313,8 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   const activateRightPanelSurfaceStable = useStableCallback(activateRightPanelSurface);
   const toggleRightPanel = () => {
     if (!activeThreadRef) return;
+    // bottega: A retained shelf can have no visible sheet even when the panel store is open.
+    if (restoreSheetCard) return restoreSheetCard();
     if (rightPanelOpen) {
       closePreviewPanel();
       return;

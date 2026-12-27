@@ -259,6 +259,11 @@ export function BaseApp() {
                   ? () => void sdk.ui.openInNewWindow!().catch(() => undefined)
                   : undefined
               }
+              onCloseCard={
+                mergedCardHeader && sdk.ui.closeCard
+                  ? () => void sdk.ui.closeCard!().catch(() => undefined)
+                  : undefined
+              }
               onBackToTables={() => setTarget({})}
               revision={catalog.revision}
               refresh={catalog.refresh}

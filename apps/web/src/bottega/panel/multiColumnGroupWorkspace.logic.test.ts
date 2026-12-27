@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Synthetic EnvironmentThreadShell members, group layouts, tool keys, and projects.
- * [OUTPUT]: Unit tests for group-level stable layout persistence, manual-merge initial state, 4-column Agent auto-open rule, independent column visibility, maximize resolution, single-thread settle, dissolution cleanup, and checkout target deduplication.
+ * [OUTPUT]: Checks group layout, reversible shelf positions, automatic opening, settlement and checkout targets.
  * [POS]: Unit test suite beside apps/web/src/bottega/panel/multiColumnGroupWorkspace.logic.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -144,6 +144,11 @@ describe("multiColumnGroupWorkspace.logic", () => {
     const returned = reconcileMultiColumnGroupLayout({ ...input, existingLayout: hidden });
     expect(returned.visibleColumnKeys).toEqual([column(b), column(c)]);
     expect(returned.weightsByColumnKey[column(a)]).toBe(0.7);
+    const oneLeft = planHideColumnFromGroupLayout(returned, column(b))!;
+    const firstBack = planOpenGroupThreadInLayout(oneLeft, ref(a)).layout;
+    const restored = planOpenGroupThreadInLayout(firstBack, ref(b)).layout;
+    expect(restored.visibleColumnKeys).toEqual(stored.visibleColumnKeys);
+    expect(restored.weightsByColumnKey).toEqual(stored.weightsByColumnKey);
     resetMultiColumnGroupWeights("g", [column(c)]);
     expect(getMultiColumnGroupLayoutSnapshot("g")?.weightsByColumnKey).toEqual({
       [column(a)]: 0.7,
@@ -151,6 +156,26 @@ describe("multiColumnGroupWorkspace.logic", () => {
     expect(
       planHideColumnFromGroupLayout(planHideColumnFromGroupLayout(hidden, column(c))!, column(b)),
     ).toBeNull();
+  });
+  it("keeps a shelved tool in its slot but gives a newly opened tool a new slot", () => {
+    const files = groupToolColumnKey(ref(a), "container:files");
+    const withFiles = reconcileMultiColumnGroupLayout({
+      ...input,
+      existingLayout: initial,
+      visibleToolKeys: [files],
+    });
+    const moved = planReorderGroupLayoutColumns(withFiles, files, column(b))!;
+    const hidden = reconcileMultiColumnGroupLayout({
+      ...input,
+      existingLayout: moved,
+      retainedToolKeys: [files],
+    });
+    expect(hidden.visibleColumnKeys).toEqual(initial.visibleColumnKeys);
+    const restore = (existingLayout: typeof initial) =>
+      reconcileMultiColumnGroupLayout({ ...input, existingLayout, visibleToolKeys: [files] });
+    expect(restore(hidden).visibleColumnKeys).toEqual(moved.visibleColumnKeys);
+    const closed = reconcileMultiColumnGroupLayout({ ...input, existingLayout: hidden });
+    expect(restore(closed).visibleColumnKeys).toEqual(withFiles.visibleColumnKeys);
   });
   it("auto-opens new live agent work within the limit and does not reopen hidden members", () => {
     const first = reconcileMultiColumnGroupLayout({ ...input, members: [a] });

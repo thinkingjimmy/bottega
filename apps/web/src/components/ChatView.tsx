@@ -1466,7 +1466,6 @@ export default function ChatView(props: ChatViewProps) {
   const previewPanelOpen = activeRightPanelSurface?.kind === "preview" && browserAvailable;
   // bottega: Keep activePreviewState for Multi-column preview cards.
   const activePreviewState = useThreadPreviewState(activeThreadRef);
-  const rightPanelOpen = rightPanelState.isOpen;
   // bottega: Resolve Labs Multi-column workspace state and sync effective card-layout quotas.
   const multiColumn = useMultiColumnWorkspace({
     embedded,
@@ -1476,6 +1475,8 @@ export default function ChatView(props: ChatViewProps) {
     rightPanelState,
     previewSessions: activePreviewState.sessions,
   });
+  // bottega: An all-shelved workspace has no open sheet when the window narrows.
+  const rightPanelOpen = rightPanelState.isOpen && !multiColumn.restoreSheetCard;
   // bottega: Electron draws the browser outside the thread, so it needs the thread's visibility.
   const hiddenThread = use(HiddenThreadContext);
   const rightPanelVisible = rightPanelOpen && !hiddenThread;
@@ -3142,6 +3143,9 @@ export default function ChatView(props: ChatViewProps) {
     rightPanelOpen,
     // bottega: Keep Diff and Browser toggles scoped per card while Multi-column cards are active.
     multiColumnActive: multiColumn.cardsActive,
+    multiColumnMaximizedColumnId: multiColumn.maximizedColumnId,
+    // bottega: Only an explicit panel toggle can bring back a shelved tool in a narrow window.
+    restoreSheetCard: multiColumn.restoreSheetCard,
     canMaximizeRightPanel,
     rightPanelMaximized,
     supportsPullRequests,

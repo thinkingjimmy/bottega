@@ -233,6 +233,7 @@ export function GroupWorkspace({
   const memberKeys = new Set(members.map(groupMemberKey));
   const owners = new Map<string, ScopedThreadRef>();
   const visibleToolKeys: string[] = [];
+  const retainedToolKeys: string[] = [];
   const minimizedCardIds: string[] = [];
   const needed = new Set<string>();
   for (const [index, ref] of refs.entries()) {
@@ -250,6 +251,7 @@ export function GroupWorkspace({
       columnIdForCard: (cardId) => groupToolColumnKey(ref, cardId),
     });
     if (deck.allCards.length) needed.add(id);
+    for (const card of deck.allCards) retainedToolKeys.push(card.id);
     for (const card of deck.visibleCards) {
       visibleToolKeys.push(card.id);
       owners.set(card.id, ref);
@@ -263,6 +265,7 @@ export function GroupWorkspace({
     existingLayout: previous,
     members,
     visibleToolKeys,
+    retainedToolKeys,
     sidebarExpanded,
     live,
   });
@@ -273,8 +276,15 @@ export function GroupWorkspace({
     removing && orderedColumnIds.length > 1
       ? orderedColumnIds.filter((id) => id !== removing)
       : orderedColumnIds;
+  const requestedRef = request ? parseScopedThreadKey(request.key) : null;
+  const requestedColumnId = requestedRef ? groupThreadColumnKey(requestedRef) : null;
   const { maximizedColumnId, renderedColumnIds, toggleMaximizeColumn, clearMaximize } =
-    useColumnMaximize(groupId, previewColumns);
+    useColumnMaximize(groupId, previewColumns, undefined, {
+      watchThreadKeys: [...memberKeys],
+      groupMode: true,
+      requestToken: request ?? null,
+      requestColumnId: requestedColumnId,
+    });
   const { reserved, columnIds } = useColumnDropLayout(null, groupId, renderedColumnIds);
   const [focused, setFocused] = useState(() =>
     initialFocus ? groupThreadColumnKey(initialFocus) : null,

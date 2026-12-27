@@ -140,6 +140,7 @@ export interface MultiColumnAddMenuProps {
   readonly onAddDevice: () => void;
   readonly onAddSubagents?: (() => void) | undefined;
   readonly onAddSideChat?: (() => void) | undefined;
+  readonly onBeforeAdd?: (() => void) | undefined;
   readonly onRestoreCard: (card: MultiColumnCard) => void;
   readonly onFocusCard: (card: MultiColumnCard) => void;
   readonly groupContext?: MultiColumnGroupContext | undefined;
@@ -360,6 +361,7 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
     key: profile.id,
     name: profile.name,
     onSelect: () => {
+      props.onBeforeAdd?.();
       props.onAddBrowserInProfile(profile.id);
       setOpen(false);
     },
@@ -371,6 +373,7 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
     } else if (status.state === "visible" && status.card) {
       props.onFocusCard(status.card);
     } else {
+      props.onBeforeAdd?.();
       onAddNew();
     }
     setOpen(false);
@@ -402,6 +405,7 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
     (artifact.environmentId === props.threadRef.environmentId && artifact.sourceThreadId !== null);
 
   const openAggregatedArtifact = (artifact: MultiColumnGroupArtifactEntry) => {
+    props.onBeforeAdd?.();
     if (artifact.itemId !== undefined) {
       void openArtifact(artifact.itemId);
       return;
@@ -430,6 +434,7 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
   };
 
   const openGroupPullRequest = (entry: MultiColumnGroupPullRequestEntry) => {
+    props.onBeforeAdd?.();
     useRightPanelStore.getState().openPullRequest(props.threadRef, {
       ...(entry.environmentId === props.threadRef.environmentId
         ? {}
@@ -495,6 +500,7 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
               props.sideChatDisabledReason ?? gt`Side chats start after the first message.`
             }
             onClick={() => {
+              props.onBeforeAdd?.();
               props.onAddSideChat?.();
               setOpen(false);
             }}
@@ -593,6 +599,7 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
                       ? event.nativeEvent.pointerType
                       : undefined;
                   if (pointerType === "touch") return;
+                  props.onBeforeAdd?.();
                   props.onAddBrowser();
                   setOpen(false);
                 }}
@@ -613,6 +620,7 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
               disabled={!browserEnabled}
               disabledReason={browserDisabledReason}
               onClick={() => {
+                props.onBeforeAdd?.();
                 props.onAddBrowser();
                 setOpen(false);
               }}
@@ -637,6 +645,7 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
               onOpenChange={setAppSubmenuOpen}
               triggerRef={appSubmenuTriggerRef}
               onSelect={() => {
+                props.onBeforeAdd?.();
                 setAppSubmenuOpen(false);
                 setOpen(false);
               }}
@@ -675,6 +684,7 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
               )
             }
             onSelectTarget={(ref) => {
+              props.onBeforeAdd?.();
               props.groupContext?.onAddFilesForThread(ref);
               setOpen(false);
             }}
@@ -698,6 +708,7 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
               )
             }
             onSelectTarget={(ref) => {
+              props.onBeforeAdd?.();
               props.groupContext?.onAddDiffForThread(ref);
               setOpen(false);
             }}
@@ -722,6 +733,7 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
               )
             }
             onSelectTarget={(ref) => {
+              props.onBeforeAdd?.();
               props.groupContext?.onAddTerminalForThread(ref);
               setOpen(false);
             }}
@@ -733,6 +745,7 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
             disabled={!deviceEnabled}
             disabledReason={deviceDisabledReason}
             onClick={() => {
+              props.onBeforeAdd?.();
               props.onAddDevice();
               setOpen(false);
             }}
@@ -813,6 +826,7 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
         ) : isVisiblePanelLauncherAction("pull-request") && props.pullRequestAvailable ? (
           <MenuItem
             onClick={() => {
+              props.onBeforeAdd?.();
               props.onAddPullRequest();
               setOpen(false);
             }}
@@ -838,8 +852,10 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
               ) {
                 props.onFocusCard(addState.pullRequests.card);
               } else if (props.pullRequestsAvailable) {
+                props.onBeforeAdd?.();
                 props.onAddPullRequests();
               } else {
+                props.onBeforeAdd?.();
                 useRightPanelStore.getState().open(props.threadRef, "pull-requests");
               }
               setOpen(false);

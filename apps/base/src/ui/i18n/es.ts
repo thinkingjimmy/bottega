@@ -251,6 +251,7 @@ export const es = {
   addToSidebar: "Añadir a la barra lateral",
   removeFromSidebar: "Quitar de la barra lateral",
   openInNewWindow: "Abrir en una ventana nueva",
+  closeTable: "Cerrar tabla",
   selectedRowsCount: "{{count}} filas seleccionadas",
   selectedRowsCount_one: "{{count}} fila seleccionada",
   selectRowsHint: "Selecciona filas para eliminar",

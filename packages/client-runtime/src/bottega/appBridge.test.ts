@@ -111,6 +111,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     const routes: string[] = [];
     let pinToggles = 0;
     let windowOpens = 0;
+    let cardCloses = 0;
     const bridge = createAppBridge({
       rpc,
       registry,
@@ -145,6 +146,9 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
       onOpenInNewWindow: () => {
         windowOpens += 1;
       },
+      onCloseCard: () => {
+        cardCloses += 1;
+      },
     });
     using _bridge = { [Symbol.dispose]: () => bridge.close() };
     let pending: ((response: unknown) => void) | undefined;
@@ -171,6 +175,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
                 setSearch: true,
                 togglePin: true,
                 openInNewWindow: true,
+                closeCard: true,
               },
             }
           : { appId },
@@ -297,6 +302,9 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     expect(await call("ui.openInNewWindow", {})).toMatchObject(
       appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
     );
+    expect(await call("ui.closeCard", {})).toMatchObject(
+      appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
+    );
     expect(await call("ui.routeChanged", { route: BASE_TABLE_LIST_ROUTE })).toMatchObject(
       appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "invalid_request" } },
     );
@@ -361,6 +369,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     );
     expect(pinToggles).toBe(appId === BOTTEGA_BASE_APP_ID ? 1 : 0);
     expect(windowOpens).toBe(appId === BOTTEGA_BASE_APP_ID ? 1 : 0);
+    expect(cardCloses).toBe(appId === BOTTEGA_BASE_APP_ID ? 1 : 0);
     bridge.updateContext({
       route: "",
       routeRevision: 0,

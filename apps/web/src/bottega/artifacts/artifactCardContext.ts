@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Host Multi-column card overlay insets and server-control reporter for embedded Open Artifact cards.
+ * [INPUT]: Host Multi-column card overlay insets, server-control reporter, and close callback for embedded Open Artifact cards.
  * [OUTPUT]: MultiColumnArtifactHeaderInsets, MultiColumnArtifactCardContextValue, and MultiColumnArtifactCardContext.
  * [POS]: Connects MultiColumnCardDeck's merged Open Artifact header overlay to PreviewView without unmounting the preview surface.
  * [PROTOCOL]: Update this header when making changes.
@@ -16,6 +16,7 @@ export interface MultiColumnArtifactHeaderInsets {
 export interface MultiColumnArtifactCardContextValue {
   readonly insets: MultiColumnArtifactHeaderInsets;
   readonly onServerControlChange?: ((tabId: string, controlled: boolean) => void) | undefined;
+  readonly onCloseCard?: (() => void) | undefined;
 }
 
 export const MultiColumnArtifactCardContext =

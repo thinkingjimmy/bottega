@@ -89,6 +89,7 @@ export function Workbench({
   pin,
   onTogglePin,
   onOpenInNewWindow,
+  onCloseCard,
   onBackToTables,
   revision,
   refresh,
@@ -113,6 +114,7 @@ export function Workbench({
   pin?: BasePinState | undefined;
   onTogglePin?: (() => void) | undefined;
   onOpenInNewWindow?: (() => void) | undefined;
+  onCloseCard?: (() => void) | undefined;
   onBackToTables?: (() => void) | undefined;
   switcher: ReactNode;
   changeStructure: (action: StructureAction, column?: string) => void;
@@ -724,6 +726,7 @@ export function Workbench({
                 hostPin: pin,
                 onTogglePin,
                 onOpenInNewWindow,
+                onCloseCard,
               }
             : {})}
         />

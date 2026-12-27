@@ -3,7 +3,10 @@ import { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 // bottega: Exercise Multi-column direct reveal quota enforcement, sticky container fallback, and preview toggle.
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { toggleMultiColumnPreview } from "./bottega/panel/multiColumnActions.logic";
+import {
+  toggleMultiColumnDiff,
+  toggleMultiColumnPreview,
+} from "./bottega/panel/multiColumnActions.logic";
 import { registerMultiColumnQuotaHost } from "./bottega/panel/multiColumnStore.logic";
 import { collectOwnedPanelTerminalIds } from "./bottega/panel/multiColumnTargetSurface";
 import { readThreadPreviewState } from "./previewStateStore";
@@ -1234,6 +1237,36 @@ describe("rightPanelStore", () => {
       expect(createSpy).not.toHaveBeenCalled();
       expect(state().isOpen).toBe(true);
       expect(state().surfaces.map((surface) => surface.id)).toEqual(["browser:web-solo"]);
+
+      // Toggling Diff or Browser while hidden behind another maximized column reveals it instead of minimizing it.
+      useRightPanelStore.getState().open(refA, "diff");
+      const openDiffSpy = vi.fn();
+      toggleMultiColumnDiff(refA, openDiffSpy, "chat");
+      expect(openDiffSpy).toHaveBeenCalledTimes(1);
+      expect(state().minimizedSurfaceIds).toBeUndefined();
+      expect(state().activeSurfaceId).toBe("diff");
+      // When Diff itself is maximized, toggling Diff minimizes it.
+      toggleMultiColumnDiff(refA, openDiffSpy, "diff");
+      expect(state().minimizedSurfaceIds).toEqual(["diff"]);
+
+      toggleMultiColumnPreview({
+        threadRef: refA,
+        previewState: readThreadPreviewState(refA),
+        canOperatePreview: true,
+        createBrowserSurface: createSpy,
+        maximizedColumnId: "chat",
+      });
+      expect(state().activeSurfaceId).toBe("browser:web-solo");
+      expect(state().minimizedSurfaceIds).toEqual(["diff"]);
+      // When that Browser itself is maximized, toggling Preview minimizes it.
+      toggleMultiColumnPreview({
+        threadRef: refA,
+        previewState: readThreadPreviewState(refA),
+        canOperatePreview: true,
+        createBrowserSurface: createSpy,
+        maximizedColumnId: "browser:web-solo",
+      });
+      expect(state().minimizedSurfaceIds).toEqual(["diff", "browser:web-solo"]);
     } finally {
       unregisterQuotaHost();
     }

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Three grouped conversations from two projects in the multi-column workspace.
- * [OUTPUT]: Checks project identity and the thread targeted by the details button and shortcut.
+ * [OUTPUT]: Checks project identity, details focus and card geometry after a trip to the shelf.
  * [POS]: Regression scenario for thread headers and focus changes within a group.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -97,8 +97,16 @@ test(
     await browser.keyboard.press("ControlOrMeta+Shift+B");
     await expect(details(design.threadId)).toBeHidden();
 
+    const original = await notesCard.boundingBox();
+    await browser.locator(`${column(notes.threadId)} [data-multi-column-hide-card]`).tap();
+    await browser.locator('[data-multi-column-group-chip-mode="single"]').tap();
+    await expect(notesCard).toBeVisible();
+    await app.screenshot("group-restored-card");
+    await expect.poll(() => notesCard.boundingBox()).toEqual(original);
+
     const copyCard = browser.locator(column(copy.threadId));
-    await copyCard.getByRole("button", "More actions for Page copy").tap();
+    await copyCard.getByRole("button", "Thread actions for Page copy").tap();
+    await screen.getByRole("menuitem", "Organize").tap();
     await screen.getByRole("menuitem", "Remove from group").tap();
     await expect(copyCard).toBeHidden();
     await expect(notesCard).toBeVisible();

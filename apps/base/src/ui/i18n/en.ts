@@ -246,6 +246,7 @@ export const en = {
   addToSidebar: "Add to sidebar",
   removeFromSidebar: "Remove from sidebar",
   openInNewWindow: "Open in new window",
+  closeTable: "Close table",
   selectedRowsCount: "{{count}} rows selected",
   selectedRowsCount_one: "{{count}} row selected",
   selectRowsHint: "Select rows to delete",

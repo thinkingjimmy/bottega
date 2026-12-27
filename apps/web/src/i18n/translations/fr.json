@@ -1348,7 +1348,6 @@
   "0beaafddbbdc15ea": "Le fournisseur a échoué à ses vérifications de démarrage.",
   "0bfd940ca0057c26": "défiler",
   "0bfeccb3889fefd7": "Commenter",
-  "0c03164f7ad43ad4": "Réduire",
   "0c034466ee848dbd": "Aucun patch disponible pour cette sélection.",
   "0c09a0edd1762e4d": "Non signalé",
   "0c109a1384b0701b": "Continuer avec Google",
@@ -2481,6 +2480,7 @@
   "1751980789931c79": "Afficher le texte extrait",
   "1751d18a38fa7550": "Impossible de se connecter à cet appareil",
   "1764defd1d3b1deb": "Appareil",
+  "176f8619593ef94a": ["Maximize ", ["title"]],
   "17705d2a5c2f4986": "actualiser disponibilité versions état d’authentification modèles sondes en arrière-plan secondes désactivé",
   "1772cf06f647b1bf": "L’enregistrement vocal a été interrompu.",
   "1774ab1bf4f8947d": "Largeur de panneau partagée",
@@ -5785,6 +5785,7 @@
       }
     ]
   ],
+  "37605ee2a2542fdc": ["Card actions for ", ["label"]],
   "376c1a919cb09310": "Charger plus de fichiers",
   "376ea36e2bc8b32e": "Nouveau code",
   "3771eea5f0948aef": "Tous",
@@ -9370,6 +9371,7 @@
   "559c03ba240f117f": "Le serveur de cet ordinateur n’est pas encore connecté",
   "55ae05e6ccee9daa": "Enregistrer la clé",
   "55b3d573e44ed675": "Tentative d’association de pull requests",
+  "55b58c3068cb5f93": "Already filling workspace",
   "55b936e3014e16c8": "Ouvrir le diff",
   "55be5bf2ac6ed38e": [["first"], " et ", ["second"]],
   "55c39062c69ac536": "Les pull requests démarrent avec cette méthode. Dernière sélection reprend votre choix le plus récent sur cet appareil.",
@@ -11002,6 +11004,7 @@
   ],
   "65ffeb57c792abf4": "Lignée et discussions annexes",
   "66029954dc3532cb": "Serveurs MCP",
+  "6604f117073fcc46": "Close preview",
   "660cc8dae49b790d": "Impossible d’envoyer le message en file d’attente",
   "660d62a2c17be79f": "Thème",
   "6614c00a9291c96a": "Le nettoyage n’a pas encore été exécuté.",
@@ -21409,6 +21412,7 @@
   "c4e024a0269050de": ["Supprimer la discussion annexe « ", ["title"], " » ?"],
   "c4e936e6f0030294": "La fenêtre la plus contrainte est presque vide jusqu'à sa réinitialisation.",
   "c4ef799443971ddd": "Mouvements",
+  "c4f1cb2253fa2df1": [["action"], " (", ["title"], ")"],
   "c4f2e7b1283ce298": "Impossible d’importer la session ACP",
   "c4f2f68bb89729d4": ["Connectez-vous avec ", ["account"]],
   "c4f871c42df1df5a": "Si Bottega ne se rouvre pas après le redémarrage, ouvrez-le à nouveau.",
@@ -24568,7 +24572,6 @@
       }
     ]
   ],
-  "e1eb46306b55286d": "Masquer du canevas",
   "e1ee7933d7e81c9e": "Rapport d’erreur",
   "e1f48e1e3fde408a": "Le dessin n'a pas pu être enregistré. Réessayez ou annulez.",
   "e1f54944fff26b54": "Réinstallez-la comme vous l’aviez installée, ou définissez le chemin du binaire ci-dessous. Puis vérifiez à nouveau.",
@@ -24768,6 +24771,17 @@
   "e3888422854bcb2c": "This device can view projects and send tasks to this computer.",
   "e38f5bfa11caa024": "Les agents d’ici pourront alors lancer des fils, leur écrire et les attendre sur chaque machine choisie. Chacune apparaît dans Partage et accès → Appareils connectés sur cette machine, où on peut la retirer.",
   "e395a22746810e5d": "Cette connexion OpenRouter a expiré. Reconnectez-vous.",
+  "e3968fc117cb0d87": [
+    "Return to ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " column"],
+        "other": [["count"], " columns"]
+      }
+    ]
+  ],
   "e39a57514be028e9": "Consulter",
   "e39e295ef3422539": "Adresses",
   "e3a45cb8f4591ace": "Inclure le texte de l’app",
@@ -26062,6 +26076,7 @@
   "eee6765d32d88043": "Paiement non confirmé",
   "eee9bfd3ff6b850d": "Impossible de désactiver le contrôle à distance de cet ordinateur.",
   "eee9cceb562f819c": "Impossible de modifier ce paramètre.",
+  "eeef0c3d91175c74": "Minimize to top bar",
   "eeefe1e9227bbfae": "Cette connexion a besoin d’une autorisation d’écriture sur la gestion de versions et d’ajout de projets.",
   "ef01f3dbff322a51": ["Trier et filtrer les modèles : ", ["sort"], ", téléchargés uniquement"],
   "ef0e6fc93fbefb08": ["Ajouter ", ["name"], " au projet"],

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Side chats with saved artifacts and grouped conversations in a multi-column workspace.
- * [OUTPUT]: Checks artifact cards and links, ownership, and thread details when another column is hidden.
+ * [OUTPUT]: Checks artifact cards and links, shelf state across window sizes, ownership and thread details.
  * [POS]: Browser coverage for embedded conversations in ChatView.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -226,6 +226,9 @@ it("keeps side chat and opened artifact side by side in Multi-column layout and 
   const pane = screen.getByTestId("side-thread-pane");
   const link = pane.getByText("earlier design", { exact: true });
   await expect.element(link).toBeVisible();
+  // bottega: A side chat can stay on the canvas on its own.
+  const hideMain = screen.getByRole("button", { name: "Hide conversation" });
+  await expect.element(hideMain).toBeVisible();
   expect(serializeRenderedMarkdownFragment(link.element().parentElement!)).toContain(
     `[earlier design](open-artifact://artifact/${artifact.openArtifactId})`,
   );
@@ -287,6 +290,11 @@ it("keeps side chat and opened artifact side by side in Multi-column layout and 
   expect(Math.abs(chatColumnRect.top - shelfRect.bottom)).toBeLessThanOrEqual(1);
   expect(Math.abs(chatColumnRect.left - insetRect.left)).toBeLessThanOrEqual(1);
 
+  // bottega: The pointer and focus are in the side chat. Other cards still show their `[⤒] [⤢]` controls.
+  const mainZoom = chatHeader!.querySelector("[data-multi-column-maximize-card]");
+  expect(mainZoom?.checkVisibility({ opacityProperty: true })).toBe(true);
+  expect(hideMain.element().checkVisibility({ opacityProperty: true })).toBe(true);
+
   await userEvent.click(threadDetailsButton!);
   await vi.waitFor(() => {
     expect(document.querySelector("[data-thread-details-card]")).not.toBeNull();
@@ -322,20 +330,14 @@ it("keeps side chat and opened artifact side by side in Multi-column layout and 
   expect(getComputedStyle(embeddedChatColumn!).borderTopWidth).toBe("0px");
   expect(getComputedStyle(embeddedChatColumn!).borderRadius).toBe("0px");
 
-  // All multi-column cards share the unified `[⋯] [×]` right-corner window controls (Minimize inside More, Close inline).
-  expect(
-    document.querySelector(
-      `[data-multi-column-card="thread:${side.id}"] button[aria-label^="Minimize"]`,
-    ),
-  ).toBeNull();
-  expect(
-    document.querySelector(`[data-multi-column-card-more="thread:${side.id}"]`),
-  ).not.toBeNull();
-  expect(
-    document.querySelector(
-      `[data-multi-column-card="thread:${side.id}"] button[aria-label^="Close"]`,
-    ),
-  ).not.toBeNull();
+  // bottega: Hiding the main conversation leaves both tools visible and independently usable.
+  const restoreMain = screen.getByRole("button", { name: `Restore ${parent.title}` });
+  await expect.element(restoreMain).not.toBeInTheDocument();
+  await userEvent.click(hideMain);
+  await expect.element(restoreMain).toBeVisible();
+  await expect.element(link).toBeVisible();
+  expect(chatColumn!.hidden).toBe(true);
+  expect(document.querySelector(artifactCardSelector)).not.toBeNull();
 
   // Without preview availability or server control (e.g. read-only/unavailable client), Open Artifact keeps its separate host header instead of overlaying unpadded content.
   const artifactCard = document.querySelector<HTMLElement>(artifactCardSelector);
@@ -344,29 +346,41 @@ it("keeps side chat and opened artifact side by side in Multi-column layout and 
   expect(artifactCard!.querySelector("[data-multi-column-drag-handle]")).not.toBeNull();
   expect(artifactCard!.querySelector("[data-multi-column-card-title]")).not.toBeNull();
 
-  // Minimize the side-chat artifact via its More menu -> chip resolves its title and remaining card keeps unified `[⋯] [×]` controls.
-  const artifactMoreBtn = document.querySelector<HTMLButtonElement>(
-    `[data-multi-column-card-more="browser:${preview.tabId}"]`,
-  );
-  expect(artifactMoreBtn).not.toBeNull();
-  await userEvent.click(artifactMoreBtn!);
-  await userEvent.click(page.getByRole("menuitem", { name: "Minimize" }));
+  // bottega: One click sends the artifact to the shelf without bringing the main chat back.
+  const artifactZoomBtn = artifactCard!.querySelector("[data-multi-column-maximize-card]");
+  const artifactHideBtn = screen.getByRole("button", { name: /Hide Artifact/ });
+  expect(artifactZoomBtn?.checkVisibility({ opacityProperty: true })).toBe(true);
+  expect(artifactHideBtn.element().checkVisibility({ opacityProperty: true })).toBe(true);
+  await userEvent.click(artifactHideBtn);
 
+  // Sole remaining card (side chat) is natural full width: NOT maximized, no bogus "Return to 1 column", drag handle hidden.
   await vi.waitFor(() => {
     const chip = document.querySelector<HTMLElement>(
       `[data-multi-column-minimized-chip="browser:${preview.tabId}"]`,
     );
     expect(chip).not.toBeNull();
     expect(chip?.textContent).toContain(artifact.title);
+    const sideZoomBtn = document.querySelector<HTMLButtonElement>(
+      `[data-multi-column-maximize-card="thread:${side.id}"]`,
+    );
+    expect(sideZoomBtn).not.toBeNull();
+    expect(sideZoomBtn?.disabled).toBe(true);
+    expect(sideZoomBtn?.getAttribute("data-return-columns")).toBeNull();
     expect(
-      document.querySelector(`[data-multi-column-card-more="thread:${side.id}"]`),
-    ).not.toBeNull();
+      document.querySelector(`[data-multi-column-drag-handle="thread:${side.id}"]`),
+    ).toBeNull();
     expect(
       document.querySelector(
-        `[data-multi-column-card="thread:${side.id}"] button[aria-label^="Close"]`,
+        `[data-multi-column-card="thread:${side.id}"] button[aria-label^="Hide"]`,
       ),
     ).not.toBeNull();
   });
+
+  // bottega: The main title restores just that conversation, leaving the artifact minimized.
+  await userEvent.click(restoreMain);
+  await expect.element(hideMain).toBeVisible();
+  await expect.element(link).toBeVisible();
+  expect(document.querySelector(artifactCardSelector)).toBeNull();
 
   // + Add keeps the same DOM element and viewport position across active multi-column and idle single-column states,
   // and minimized chips in the top shelf stay cleanly to its left.
@@ -410,19 +424,19 @@ it("keeps side chat and opened artifact side by side in Multi-column layout and 
   expect(Math.abs(reopenedAddRect.top - idleAddRect.top)).toBeLessThanOrEqual(0.5);
   expect(Math.abs(reopenedAddRect.bottom - idleAddRect.bottom)).toBeLessThanOrEqual(0.5);
 
-  // At 12px root font size, the fixed titlebar controls wrapper must stay above the rightmost card's header buttons.
+  // bottega: At 12px root font size, the fixed titlebar controls wrapper must stay above the rightmost card's header buttons.
   const prevRootFontSize = document.documentElement.style.fontSize;
   try {
     document.documentElement.style.fontSize = "12px";
-    const closeCardBtn = document.querySelector<HTMLButtonElement>(
-      `[data-multi-column-card="thread:${side.id}"] button[aria-label^="Close"]`,
+    const hideCardBtn = document.querySelector<HTMLButtonElement>(
+      `[data-multi-column-card="thread:${side.id}"] button[aria-label^="Hide"]`,
     )!;
-    const closeRect = closeCardBtn.getBoundingClientRect();
+    const hideRect = hideCardBtn.getBoundingClientRect();
     const topEdgeHit = document.elementFromPoint(
-      closeRect.left + closeRect.width / 2,
-      closeRect.top + 1,
+      hideRect.left + hideRect.width / 2,
+      hideRect.top + 1,
     );
-    expect(topEdgeHit === closeCardBtn || closeCardBtn.contains(topEdgeHit)).toBe(true);
+    expect(topEdgeHit === hideCardBtn || hideCardBtn.contains(topEdgeHit)).toBe(true);
   } finally {
     document.documentElement.style.fontSize = prevRootFontSize;
   }
@@ -433,6 +447,79 @@ it("keeps side chat and opened artifact side by side in Multi-column layout and 
     expect(document.querySelector('[data-preview-panel-mode="sheet"]')).not.toBeNull(),
   );
   await expect.element(screen.getByRole("button", { name: "Add to chat" })).toBeVisible();
+});
+
+// bottega: The shelf restores the same draft and the last tool can never leave a blank workspace.
+it("hides the main conversation beside a single artifact and restores its draft", async () => {
+  await page.viewport(1440, 900);
+  const { side: thread, artifact, preview } = createSideChatArtifactFixture("checkout");
+  using _environment = installFakeEnvironment([{ ...thread, items: [...thread.items, artifact] }]);
+  using _openPreview = answerRpc(WS_METHODS.previewOpen, () =>
+    Effect.succeed({ ...preview, threadId: thread.id }),
+  );
+  using _closePreview = answerRpc(WS_METHODS.previewClose, () => Effect.void);
+  resetPanelAndSettings({ desktopWorkspaceLayout: "multi-column", topTabBarEnabled: false });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  using _focus = { [Symbol.dispose]: startWorkspaceFocus(router) };
+  // AppRoot owns the real router directly.
+  await using screen = await render(<AppRoot router={router} />, { router: false });
+  await userEvent.click(screen.getByRole("button", { name: `Open artifact ${artifact.title}` }));
+  const maximize = screen.getByRole("button", { name: /Maximize Artifact/ });
+  await expect.element(maximize).toBeVisible();
+  const editor = screen.getByTestId("composer-editor");
+  await userEvent.click(editor);
+  await userEvent.keyboard("Check the totals");
+
+  const hide = screen.getByRole("button", { name: "Hide conversation" });
+  const restore = screen.getByRole("button", { name: `Restore ${thread.title}` });
+  await userEvent.click(hide);
+  await expect.element(editor).not.toBeVisible();
+  await expect.element(restore).toBeVisible();
+  // Sole remaining artifact is natural full width, not maximized.
+  await expect.element(maximize).toBeDisabled();
+  const sheet = screen.getByRole("dialog", { name: "Workspace panel" });
+  await page.viewport(950, 900);
+  await expect.element(sheet).toBeVisible();
+  await page.viewport(1440, 900);
+  await expect.element(maximize).toBeVisible();
+  await expect.element(restore).toBeVisible();
+  restore.element().focus();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(editor).toHaveFocus();
+  await expect.element(editor).toHaveTextContent("Check the totals");
+  await expect.element(restore).not.toBeInTheDocument();
+
+  await userEvent.click(maximize);
+  await expect.element(screen.getByRole("button", { name: /Return to 2 columns/ })).toBeVisible();
+  await userEvent.click(restore);
+  await expect.element(editor).toHaveFocus();
+  await expect.element(maximize).toBeVisible();
+
+  await userEvent.click(hide);
+  await userEvent.click(screen.getByRole("button", { name: /Hide Artifact/ }));
+  await expect.element(editor).toBeVisible();
+  await expect.element(editor).toHaveTextContent("Check the totals");
+  await expect.element(hide).toBeDisabled();
+  // Narrowing the window must not open a tool the user just put away.
+  const restoreArtifact = screen.getByRole("button", { name: /Restore Artifact/ });
+  await expect.element(restoreArtifact).toBeVisible();
+  await page.viewport(950, 900);
+  await expect.element(restoreArtifact).not.toBeInTheDocument();
+  await expect.element(sheet).not.toBeInTheDocument();
+  await userEvent.keyboard("{ControlOrMeta>}{Alt>}b{/Alt}{/ControlOrMeta}");
+  await expect.element(sheet).toBeVisible();
+  await page.viewport(1440, 900);
+  const cardMenu = screen.getByRole("button", { name: /Card actions for Artifact/ });
+  await expect.element(cardMenu).toBeVisible();
+  await userEvent.click(hide);
+  await userEvent.click(cardMenu);
+  await userEvent.click(page.getByRole("menuitem", { name: "Close", exact: true }));
+  await expect.element(editor).toBeVisible();
+  await expect.element(cardMenu).not.toBeInTheDocument();
+  await expect.element(hide).not.toBeInTheDocument();
 });
 
 // bottega: An old settled member may be available only through its on-demand family.

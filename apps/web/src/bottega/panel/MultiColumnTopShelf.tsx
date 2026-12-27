@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Active thread title, optional MultiColumnGroupContext, minimized MultiColumnCards, artifact thumbnails, and card restore/close callbacks.
- * [OUTPUT]: Full-width top shelf sitting directly on the sidebar canvas, showing either the single-thread pill or the two-zone group header pill + 3-bucket status chips on the left and minimized tool chips on the right.
- * [POS]: Sits flush above the multi-column cards so group status chips and minimized tool chips have generous horizontal space beside the stationary top-right + Add button.
+ * [INPUT]: Active thread title and restore action, optional group context, minimized tools and card actions.
+ * [OUTPUT]: Full-width top shelf sitting directly on the sidebar canvas, showing a unified left-to-right queue of thread and minimized tool chips beside the stationary top-right + Add button.
+ * [POS]: Sits flush above the multi-column cards so thread chips and minimized tool chips flow together in one unified order with open drag space before + Add.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -9,6 +9,7 @@ import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
+import { useGT } from "gt-react";
 import { MessageSquareIcon } from "lucide-react";
 
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
@@ -24,15 +25,16 @@ import { MultiColumnGroupHeaderPill } from "./MultiColumnGroupHeaderPill";
 import { MultiColumnGroupStatusChips } from "./MultiColumnGroupStatusChips";
 import type { MultiColumnGroupContext } from "./multiColumnGroupTypes";
 import { MultiColumnMinimizedChip } from "./MultiColumnMinimizedChip";
+import { MULTI_COLUMN_CHAT_COLUMN_ID } from "./multiColumnResize.logic";
 
 export function MultiColumnTopShelf(props: {
   readonly threadRef: ScopedThreadRef;
   readonly deck: MultiColumnDeck;
   readonly threadTitle: string;
+  readonly onRestoreThread?: (() => void) | undefined;
   readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
   readonly desktopByTabId: Readonly<Record<string, DesktopPreviewOverlay>>;
   readonly terminalLabelsById: ReadonlyMap<string, string>;
-  readonly artifactThumbnailByArtifactId: ReadonlyMap<string, string>;
   readonly onRestoreCard: (card: MultiColumnCard) => void;
   readonly onCloseCard: (card: MultiColumnCard) => void;
   readonly groupContext?: MultiColumnGroupContext | undefined;
@@ -56,7 +58,6 @@ export function MultiColumnTopShelf(props: {
           previewSessions={props.previewSessions}
           desktopByTabId={props.desktopByTabId}
           terminalLabelsById={props.terminalLabelsById}
-          artifactThumbnailByArtifactId={props.artifactThumbnailByArtifactId}
           onRestore={props.onRestoreCard}
           onClose={props.onCloseCard}
         />
@@ -69,6 +70,7 @@ export function MultiColumnTopShelf(props: {
     <MultiColumnShelfFrame
       groupContext={props.groupContext}
       threadTitle={props.threadTitle}
+      onRestoreThread={props.onRestoreThread}
       className={props.className}
     >
       {chips}
@@ -82,16 +84,22 @@ export function MultiColumnShelfFrame({
 }: {
   readonly groupContext?: MultiColumnGroupContext | undefined;
   readonly threadTitle?: string | undefined;
+  readonly onRestoreThread?: (() => void) | undefined;
   readonly className?: string | undefined;
   readonly children?: ReactNode;
   readonly dockRef?: (node: HTMLDivElement | null) => void;
 }) {
+  const gt = useGT();
+  const title = props.threadTitle ?? "";
+  const label = props.onRestoreThread ? gt`Restore ${{ title }}` : title;
+  const pillClass =
+    "mb-1 flex h-7 max-w-60 shrink-0 items-center gap-1.5 rounded-full border border-border/75 bg-background/90 px-2.5 text-xs font-medium text-foreground shadow-xs/5 [-webkit-app-region:no-drag]";
   return (
     <div
       data-multi-column-top-shelf=""
       data-multi-column-top-shelf-mode={props.groupContext ? "group" : "single"}
       className={cn(
-        "flex h-full min-h-0 shrink-0 items-end gap-2 bg-transparent pl-0 pr-(--workspace-controls-right) motion-safe:[[data-sidebar-motion=true]_&]:transition-[padding-left] [[data-sidebar-motion=true]_&]:duration-(--sidebar-motion-duration) [[data-sidebar-motion=true]_&]:ease-(--sidebar-motion-easing) [[data-multi-column-shelf-entering=true]_&]:overflow-hidden",
+        "flex h-full min-h-0 shrink-0 items-end gap-1.5 bg-transparent pl-0 pr-(--workspace-controls-right) motion-safe:[[data-sidebar-motion=true]_&]:transition-[padding-left] [[data-sidebar-motion=true]_&]:duration-(--sidebar-motion-duration) [[data-sidebar-motion=true]_&]:ease-(--sidebar-motion-easing) [[data-multi-column-shelf-entering=true]_&]:overflow-hidden",
         isElectron && "drag-region",
         COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
         props.className,
@@ -107,21 +115,34 @@ export function MultiColumnShelfFrame({
         </div>
       ) : (
         <SharedTooltipTrigger
-          label={props.threadTitle ?? ""}
+          label={label}
           side="bottom"
           render={
-            <div className="mb-1 flex h-7 max-w-60 shrink-0 items-center gap-1.5 rounded-full border border-border/75 bg-background/85 px-3 text-xs font-medium text-foreground shadow-xs/5 [-webkit-app-region:no-drag]">
-              <MessageSquareIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-              <span className="min-w-0 truncate" dir={textDirection(props.threadTitle ?? "")}>
-                {props.threadTitle}
-              </span>
-            </div>
+            props.onRestoreThread ? (
+              <button
+                type="button"
+                data-multi-column-minimized-chip={MULTI_COLUMN_CHAT_COLUMN_ID}
+                aria-label={label}
+                onClick={props.onRestoreThread}
+                className={cn(
+                  pillClass,
+                  "cursor-pointer transition-colors hover:border-border hover:bg-background focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none",
+                )}
+              />
+            ) : (
+              <div className={pillClass} />
+            )
           }
-        />
+        >
+          <MessageSquareIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 truncate" dir={textDirection(title)}>
+            {title}
+          </span>
+        </SharedTooltipTrigger>
       )}
 
       <div
-        className="flex h-full min-w-0 flex-1 items-end justify-end gap-2.5 overflow-x-auto px-1.5 pt-1.5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex h-full min-w-0 flex-1 items-end justify-start gap-1.5 overflow-x-auto px-0.5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         data-multi-column-minimized-dock=""
         ref={dockRef}
       >

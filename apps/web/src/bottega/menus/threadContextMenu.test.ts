@@ -226,4 +226,24 @@ describe("formatBottegaThreadContextMenu", () => {
     const more = formatted.find((item) => item.id === "more");
     expect(more?.children?.find((child) => child.id === "regenerate-title")?.detail).toBe("⇧⌘R");
   });
+
+  it("moves Settle to a separated bottom section above Archive/Delete and hides Snooze for grouped multi-column headers", () => {
+    const formatted = formatBottegaThreadContextMenu(
+      buildThreadActionMenuItems({ ...baseState, grouped: true }),
+      mSource,
+      { settleAtBottom: true, hideSnooze: true },
+    );
+    const ids = formatted.map((item) => item.id);
+    expect(ids).not.toContain("snooze");
+    expect(ids).not.toContain("unsnooze");
+    const settleIndex = ids.indexOf("settle");
+    const archiveIndex = ids.indexOf("archive");
+    const deleteIndex = ids.indexOf("delete");
+    expect(settleIndex).toBeGreaterThan(1);
+    expect(settleIndex).toBeLessThan(archiveIndex);
+    expect(archiveIndex).toBeLessThan(deleteIndex);
+    expect(formatted[settleIndex]?.quickAction).toBeUndefined();
+    expect(formatted[settleIndex]?.separatorBefore).toBe(true);
+    expect(formatted[archiveIndex]?.separatorBefore).toBe(true);
+  });
 });

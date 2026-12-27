@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Right-panel surfaces, minimized surface IDs, per-container child selections, preview snapshots, group-mode metadata, and thread metadata.
- * [OUTPUT]: Pure multi-column card deck derivation (including persistent group shelf), container-card grouping, shared add/restore quotas, retained App tracking, and unified column/surface reorder mapping.
+ * [OUTPUT]: Card and sheet visibility, container grouping, quotas, explicit user-reveal column detection, and column order including shelved cards.
  * [POS]: Owns the state projection and quota rules for the Labs Multi-column workspace layout.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,7 +8,7 @@
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 
-import type { RightPanelSurface } from "~/rightPanelStore";
+import type { RightPanelSurface, ThreadRightPanelState } from "~/rightPanelStore";
 
 export type MultiColumnCardCategory =
   | "chat"
@@ -120,6 +120,110 @@ function isArtifactPreviewSurface(
   return previewSessions[surface.resourceId]?.artifactItemId !== undefined;
 }
 
+function multiColumnCardIdForSurface(surface: RightPanelSurface): string {
+  switch (surface.kind) {
+    case "files":
+    case "file":
+      return "container:files";
+    case "diff":
+      return "diff";
+    case "terminal":
+      return "container:terminal";
+    case "subagents":
+      return "subagents";
+    case "pull-requests":
+    case "pull-request":
+      return "container:pull-requests";
+    case "issue":
+      return "container:issues";
+    case "preview":
+    case "thread":
+    case "linked-thread":
+    case "app":
+    case "device":
+    case "workflow-run":
+      return surface.id;
+  }
+}
+
+/**
+ * Returns the column ID targeted by an explicit user open, restore, or focus transition in
+ * `rightPanelStore`, or `null` for background/automatic arrivals, closes, minimizes, quota-blocked
+ * opens, and in-place metadata edits.
+ */
+export function explicitUserRevealedColumnId(input: {
+  readonly prevUserActionRevision: number;
+  readonly nextUserActionRevision: number;
+  readonly prevCloseRevision: number;
+  readonly nextCloseRevision: number;
+  readonly prevPanel: ThreadRightPanelState | undefined;
+  readonly nextPanel: ThreadRightPanelState | undefined;
+  readonly isSurfaceVisible?: ((surface: RightPanelSurface) => boolean) | undefined;
+  readonly columnIdForCard?: ((cardId: string) => string) | undefined;
+}): string | null {
+  const {
+    prevUserActionRevision,
+    nextUserActionRevision,
+    prevCloseRevision,
+    nextCloseRevision,
+    prevPanel,
+    nextPanel,
+    isSurfaceVisible,
+    columnIdForCard,
+  } = input;
+  if (nextUserActionRevision === prevUserActionRevision) return null;
+  if (nextCloseRevision !== prevCloseRevision) return null;
+  if (!nextPanel || nextPanel === prevPanel || !nextPanel.isOpen) return null;
+
+  const prevMinimized = new Set(prevPanel?.minimizedSurfaceIds ?? []);
+  const nextMinimized = new Set(nextPanel.minimizedSurfaceIds ?? []);
+  if (
+    prevPanel &&
+    nextPanel.surfaces === prevPanel.surfaces &&
+    nextMinimized.size > prevMinimized.size
+  ) {
+    return null;
+  }
+  if (
+    prevPanel &&
+    nextMinimized.size > prevMinimized.size &&
+    nextPanel.activeSurfaceId === prevPanel.activeSurfaceId
+  ) {
+    return null;
+  }
+  if (
+    prevPanel &&
+    prevPanel.isOpen &&
+    nextPanel.activeSurfaceId === prevPanel.activeSurfaceId &&
+    nextMinimized.size === prevMinimized.size &&
+    nextPanel.surfaces.length === prevPanel.surfaces.length &&
+    nextPanel.surfaces.some(
+      (surface, index) =>
+        surface.kind === "device" &&
+        prevPanel.surfaces[index]?.kind === "device" &&
+        surface.id === prevPanel.surfaces[index].id &&
+        surface.title !== prevPanel.surfaces[index].title,
+    )
+  ) {
+    return null;
+  }
+
+  const activeSurface =
+    nextPanel.activeSurfaceId !== null
+      ? nextPanel.surfaces.find((surface) => surface.id === nextPanel.activeSurfaceId)
+      : undefined;
+  if (
+    !activeSurface ||
+    nextMinimized.has(activeSurface.id) ||
+    (isSurfaceVisible && !isSurfaceVisible(activeSurface))
+  ) {
+    return null;
+  }
+
+  const cardId = multiColumnCardIdForSurface(activeSurface);
+  return columnIdForCard ? columnIdForCard(cardId) : cardId;
+}
+
 function classifyMultiColumnSurface(
   surface: RightPanelSurface,
   previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>,
@@ -129,25 +233,26 @@ function classifyMultiColumnSurface(
   readonly category: MultiColumnCardCategory;
   readonly container: boolean;
 } {
+  const cardId = multiColumnCardIdForSurface(surface);
   switch (surface.kind) {
     case "files":
     case "file":
-      return { cardId: "container:files", category: "files", container: true };
+      return { cardId, category: "files", container: true };
     case "diff":
-      return { cardId: "diff", category: "diff", container: true };
+      return { cardId, category: "diff", container: true };
     case "terminal":
-      return { cardId: "container:terminal", category: "terminal", container: true };
+      return { cardId, category: "terminal", container: true };
     case "subagents":
-      return { cardId: "subagents", category: "subagents", container: true };
+      return { cardId, category: "subagents", container: true };
     case "pull-requests":
     case "pull-request":
-      return { cardId: "container:pull-requests", category: "pull-requests", container: true };
+      return { cardId, category: "pull-requests", container: true };
     case "issue":
-      return { cardId: "container:issues", category: "issues", container: true };
+      return { cardId, category: "issues", container: true };
     case "preview": {
       const artifact = isArtifactPreviewSurface(surface, previewSessions);
       return {
-        cardId: surface.id,
+        cardId,
         category: artifact ? "artifact" : "browser",
         container: false,
       };
@@ -155,19 +260,19 @@ function classifyMultiColumnSurface(
     case "thread": {
       const isSideChat = sideChatThreadIds ? sideChatThreadIds.has(surface.threadId) : true;
       return {
-        cardId: surface.id,
+        cardId,
         category: isSideChat ? "chat" : "subagent",
         container: false,
       };
     }
     case "linked-thread":
-      return { cardId: surface.id, category: "chat", container: false };
+      return { cardId, category: "chat", container: false };
     case "app":
-      return { cardId: surface.id, category: "app", container: false };
+      return { cardId, category: "app", container: false };
     case "device":
-      return { cardId: surface.id, category: "device", container: false };
+      return { cardId, category: "device", container: false };
     case "workflow-run":
-      return { cardId: surface.id, category: "workflow-run", container: false };
+      return { cardId, category: "workflow-run", container: false };
   }
 }
 
@@ -286,11 +391,12 @@ export function deriveMultiColumnDeck(input: {
   const retainedCount = openCards.length + allMinimizedCards.length;
 
   if (compactSheet) {
+    // The sheet lists every retained tab, but resizing is not a request to restore one.
     const activeSheetCard =
-      allCards.find(
+      openCards.find(
         (card) => activeSurfaceId !== null && card.surfaceIds.includes(activeSurfaceId),
       ) ??
-      allCards.at(-1) ??
+      openCards.at(-1) ??
       null;
     const sheetMountedCards: MultiColumnMountedCard[] = [];
     for (const card of allCards) {
@@ -418,29 +524,30 @@ export function resolveAddMenuState(
 }
 
 /**
- * Derives the new flat rightPanelStore surface order directly from the projected visible card order,
+ * Derives the new flat rightPanelStore surface order directly from the projected card order,
  * preventing overshoot when container surfaces are interleaved across the underlying list.
  */
 export function surfaceIdsInColumnOrder(
   surfaces: readonly RightPanelSurface[],
-  visibleCards: readonly MultiColumnCard[],
+  cards: readonly MultiColumnCard[],
   columnIds: readonly string[],
 ) {
-  const byId = new Map(visibleCards.map((card) => [card.id, card.surfaceIds]));
-  const orderedVisibleIds = columnIds.flatMap((id) => byId.get(id) ?? []);
-  const seen = new Set(orderedVisibleIds);
+  const byId = new Map(cards.map((card) => [card.id, card.surfaceIds]));
+  const orderedIds = columnIds.flatMap((id) => byId.get(id) ?? []);
+  const seen = new Set(orderedIds);
   const remainingIds = surfaces
     .filter((surface) => !seen.has(surface.id))
     .map((surface) => surface.id);
 
-  return [...orderedVisibleIds, ...remainingIds];
+  return [...orderedIds, ...remainingIds];
 }
 
-/** Moves one column to another column’s position. */
+/** Move visible columns without filling slots reserved for cards on the shelf. */
 export function reorderMultiColumnColumnIds(
   orderedColumnIds: ReadonlyArray<string>,
   sourceColumnId: string,
   targetColumnId: string,
+  allColumnIds: readonly string[] = orderedColumnIds,
 ): readonly string[] | null {
   if (sourceColumnId === targetColumnId) return null;
   const fromIndex = orderedColumnIds.indexOf(sourceColumnId);
@@ -450,7 +557,10 @@ export function reorderMultiColumnColumnIds(
   const [moved] = next.splice(fromIndex, 1);
   if (!moved) return null;
   next.splice(toIndex, 0, moved);
-  return next;
+  if (allColumnIds.length === next.length) return next;
+  const visible = new Set(next);
+  let index = 0;
+  return allColumnIds.map((id) => (visible.has(id) ? next[index++]! : id));
 }
 
 export function previewHostLabel(url: string): string | null {

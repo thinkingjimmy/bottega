@@ -51,7 +51,7 @@ import { AppProblemIndicator, appReloadKey } from "./AppProblem";
 import type { AppOpenProjectFileStatus, AppProjectFileOpenRequest, AppSurface } from "./appBridge";
 import { AppMenu, useAppDetail, useAppSidebarToggle } from "./appNavigation";
 import type { WarmPanelAppEntry } from "./appPanelKeepAlive.logic";
-import { MultiColumnBaseCardContext } from "./baseCardContext";
+import { MultiColumnBaseCardCloseContext, MultiColumnBaseCardContext } from "./baseCardContext";
 import { appPanelRouteKey, useAppPanelRoutes } from "./routes/appPanelRoutes";
 import { appWindowPath } from "./routes/appWindowPath";
 import { appErrors, getAppAccess, runAppCommand } from "./appRpc";
@@ -326,12 +326,14 @@ function LoadedAppView({
   sidebar,
   headerInsets,
   onOpenInNewWindow,
+  onCloseCard,
   activeRoute: controlledActiveRoute,
   onActiveRoute,
 }: LoadedAppViewProps & {
   sidebar?: ReturnType<typeof useAppSidebarToggle> | undefined;
   headerInsets?: BaseHeaderInsets | undefined;
   onOpenInNewWindow?: (() => void) | undefined;
+  onCloseCard?: (() => void) | undefined;
   activeRoute?: string | undefined;
   onActiveRoute?: ((route: string) => void) | undefined;
 }) {
@@ -528,6 +530,7 @@ function LoadedAppView({
       onHeader={isBasePage ? setBaseHeader : undefined}
       onTogglePin={isBase && sidebar ? sidebar.toggle : undefined}
       onOpenInNewWindow={onOpenInNewWindow}
+      onCloseCard={onCloseCard}
       onOpenProjectFile={handleOpenProjectFile}
       onStatusChange={(status) => {
         if (status === "ready") {
@@ -732,6 +735,7 @@ function LoadedPageView(props: LoadedAppViewProps) {
 
 function LoadedBasePanelView(props: LoadedAppViewProps) {
   const headerInsets = useContext(MultiColumnBaseCardContext) ?? ZERO_BASE_HEADER_INSETS;
+  const onCloseCard = useContext(MultiColumnBaseCardCloseContext) ?? undefined;
   const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
   const reportedRoute = useAppPanelRoutes((state) =>
     props.routeKey ? state.routes[props.routeKey] : undefined,
@@ -755,6 +759,7 @@ function LoadedBasePanelView(props: LoadedAppViewProps) {
       sidebar={sidebar}
       headerInsets={headerInsets}
       onOpenInNewWindow={openInNewWindow}
+      onCloseCard={onCloseCard}
     />
   );
 }

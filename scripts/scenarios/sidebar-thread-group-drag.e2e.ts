@@ -285,7 +285,11 @@ test(
 
     await drag(notes, column(copy), "create");
     await browser.locator(grip(notes)).waitFor();
-    await browser.locator(`[data-multi-column-card-more$=":${copy.threadId}"]`).click();
+    await browser
+      .locator(column(copy))
+      .getByRole("button", "Thread actions for Landing page copy")
+      .tap();
+    await screen.getByRole("menuitem", "Organize", { exact: true }).tap();
     await screen.getByRole("menuitem", "Remove from group", { exact: true }).tap();
     await expectDissolved(notes);
 
@@ -302,7 +306,6 @@ test(
     await browser.mouse.up();
     await expect(browser.locator("[data-column-drag]")).toBeHidden();
     expect((await center(file)).x).toBeLessThan((await center(column(notes))).x);
-    await browser.locator('[data-multi-column-card-more="chat"]').click();
     await browser.locator('[data-multi-column-maximize-card="chat"]').click();
     await expect(browser.locator(file)).toBeHidden();
     await drag(copy, column(notes), "create");
