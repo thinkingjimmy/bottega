@@ -15,6 +15,7 @@ import {
   type InstalledTemplateRecord,
   type MarketplaceTemplateEntry,
   type OpenArtifactTemplateI18n,
+  type OpenArtifactTemplateIncompatibilityReasonCode,
   type OpenArtifactTemplateInputField,
   type OpenArtifactTemplateMode,
   type OpenArtifactTemplateSubmissionStatus,
@@ -438,8 +439,11 @@ function parseUpdateChanges(raw: unknown): OpenArtifactTemplateUpdateChanges | n
   const capabilitiesRemoved = caps ? asStringArray(caps.removed) : [];
   const networkAdded = net ? asStringArray(net.added) : [];
   const networkRemoved = net ? asStringArray(net.removed) : [];
-  const skillChanged = Boolean(obj.skill);
-  const manifestChanged = Boolean(obj.manifest || obj.promptLine || obj.inputs || obj.templates);
+  const skillObj = asRecord(obj.skill);
+  const skillChanged = skillObj ? skillObj.changed === true : Boolean(obj.skill);
+  const manifestChanged = Boolean(
+    obj.manifest || obj.promptLine || obj.inputs || obj.templates || obj.base,
+  );
   const summary: string[] = [];
   if (skillChanged) summary.push("Instructions updated");
   if (manifestChanged) summary.push("Options or template metadata updated");
@@ -455,6 +459,37 @@ function parseUpdateChanges(raw: unknown): OpenArtifactTemplateUpdateChanges | n
     manifestChanged,
     summary,
   };
+}
+
+function normalizeDaemonReasonCode(raw: unknown): OpenArtifactTemplateIncompatibilityReasonCode {
+  switch (raw) {
+    case "non_official_source":
+    case "non_relative_ref":
+    case "unsupported_base":
+    case "multiple_bases":
+    case "declares_network":
+    case "declares_capabilities":
+    case "not_a_template":
+    case "has_custom_entry":
+    case "package_contains_script_file":
+    case "starter_contains_script_or_external_resource":
+    case "invalid_manifest":
+      return raw;
+    case "non_relative_marketplace_source":
+      return "non_relative_ref";
+    case "non_template_package":
+      return "not_a_template";
+    case "unsupported_template_base":
+      return "unsupported_base";
+    case "template_has_custom_entry":
+      return "has_custom_entry";
+    case "template_declares_network":
+      return "declares_network";
+    case "template_declares_capabilities":
+      return "declares_capabilities";
+    default:
+      return "invalid_manifest";
+  }
 }
 
 function fallbackDigest(input: {
@@ -475,13 +510,25 @@ function daemonErrorToTemplateError(
   fallbackMessage: string,
 ): OpenArtifactTemplateError {
   let parsedMessage = fallbackMessage;
+  let parsed: Record<string, unknown> | null = null;
   try {
-    const parsed = asRecord(JSON.parse(bodyText));
+    parsed = asRecord(JSON.parse(bodyText));
     if (parsed && typeof parsed.message === "string" && parsed.message.trim().length > 0) {
       parsedMessage = parsed.message.trim();
     }
   } catch {
     // Keep fallback message.
+  }
+  if (parsed?.code === "template_incompatible") {
+    const current = asRecord(parsed.current);
+    return new OpenArtifactTemplateError({
+      code: "incompatible",
+      reasonCode: normalizeDaemonReasonCode(parsed.reasonCode ?? current?.reasonCode),
+      message:
+        asNonEmptyString(parsed.reasonMessage) ??
+        asNonEmptyString(current?.reasonMessage) ??
+        parsedMessage,
+    });
   }
   if (status === 404) {
     return new OpenArtifactTemplateError({ code: "not_found", message: parsedMessage });
@@ -528,6 +575,7 @@ const make = Effect.gen(function* () {
       readonly searchParams?: Readonly<Record<string, string | undefined>>;
       readonly body?: unknown;
       readonly timeout?: "15 seconds" | "60 seconds";
+      readonly allowIncompatible422?: boolean;
     },
   ) {
     const daemon = yield* getDaemon();
@@ -573,6 +621,13 @@ const make = Effect.gen(function* () {
       return { status: 204 as const, json: null, daemon };
     }
     const text = yield* response.text.pipe(Effect.orElseSucceed(() => ""));
+    if (response.status === 422 && options?.allowIncompatible422 && text.trim().length > 0) {
+      const parsed422 = yield* decodeJsonUnknown(text).pipe(Effect.orElseSucceed(() => null));
+      const record422 = asRecord(parsed422);
+      if (record422?.code === "template_incompatible") {
+        return { status: 422 as const, json: record422, daemon };
+      }
+    }
     if (response.status < 200 || response.status >= 300) {
       return yield* daemonErrorToTemplateError(
         response.status,
@@ -794,6 +849,7 @@ const make = Effect.gen(function* () {
       return {
         entries: [],
         cachedAt: null,
+        fetchError: null,
         sourceLabel: OFFICIAL_MARKETPLACE_SOURCE_LABEL,
         repo: OFFICIAL_MARKETPLACE_REPO,
       };
@@ -801,6 +857,7 @@ const make = Effect.gen(function* () {
 
     let daemonEntries: Record<string, unknown>[] = [];
     let daemonCachedAt: string | null = null;
+    let daemonFetchError: string | null = null;
 
     if (fetchMode !== "cache_only" || cacheOnDisk.exists) {
       const response = yield* daemonJson("marketplaces.entries", {
@@ -814,10 +871,14 @@ const make = Effect.gen(function* () {
       });
       const parsed = asRecord(response.json);
       if (parsed) {
+        const marketplaceView = asRecord(parsed.marketplace);
         daemonCachedAt =
           asNonEmptyString(parsed.cachedAt) ??
-          asNonEmptyString(asRecord(parsed.marketplace)?.readAt) ??
-          asNonEmptyString(asRecord(parsed.marketplace)?.fetchedAt);
+          asNonEmptyString(marketplaceView?.readAt) ??
+          asNonEmptyString(marketplaceView?.fetchedAt);
+        if (fetchMode !== "cache_only") {
+          daemonFetchError = asNonEmptyString(marketplaceView?.error);
+        }
         if (Array.isArray(parsed.entries)) {
           daemonEntries = parsed.entries.filter(
             (entry): entry is Record<string, unknown> => asRecord(entry) !== null,
@@ -995,6 +1056,7 @@ const make = Effect.gen(function* () {
     return {
       entries,
       cachedAt: daemonCachedAt ?? cacheOnDisk.cachedAt,
+      fetchError: daemonFetchError,
       sourceLabel: OFFICIAL_MARKETPLACE_SOURCE_LABEL,
       repo: OFFICIAL_MARKETPLACE_REPO,
     };
@@ -1054,10 +1116,11 @@ const make = Effect.gen(function* () {
       });
     }
 
-    const { json, daemon } = yield* daemonJson("types.preview", {
+    const { status, json, daemon } = yield* daemonJson("types.preview", {
       method: "POST",
       body: { entry: input.entryKey },
       timeout: "60 seconds",
+      allowIncompatible422: true,
     });
     const preview = asRecord(json);
     if (!preview) {
@@ -1065,6 +1128,32 @@ const make = Effect.gen(function* () {
         code: "unavailable",
         message: "Open Artifact daemon returned an invalid preview response.",
       });
+    }
+
+    if (status === 422) {
+      const current = asRecord(preview.current);
+      const bases = normalizeBases(current?.base);
+      const base = bases.length === 1 && isOpenArtifactTypeId(bases[0]!) ? bases[0]! : null;
+      return {
+        allowed: false,
+        reasonCode: normalizeDaemonReasonCode(preview.reasonCode ?? current?.reasonCode),
+        reasonMessage:
+          asNonEmptyString(preview.reasonMessage) ??
+          asNonEmptyString(current?.reasonMessage) ??
+          asNonEmptyString(preview.message) ??
+          "This template does not meet Bottega's pure-template safety requirements.",
+        id: asNonEmptyString(current?.id) ?? input.entryKey.split("@")[0]!,
+        uid: asNonEmptyString(current?.uid) ?? "",
+        name: asNonEmptyString(current?.name) ?? input.entryKey.split("@")[0]!,
+        version: asNonEmptyString(current?.version) ?? "0.0.0",
+        digest: asNonEmptyString(current?.digest) ?? "",
+        base,
+        bases,
+        source: input.entryKey,
+        starterFiles: [],
+        skillSummary: null,
+        warnings: [],
+      };
     }
 
     const id = asNonEmptyString(preview.id) ?? input.entryKey.split("@")[0]!;
@@ -1190,10 +1279,11 @@ const make = Effect.gen(function* () {
       });
     }
 
-    const { json, daemon } = yield* daemonJson("types.update", {
+    const { status, json, daemon } = yield* daemonJson("types.update", {
       method: "POST",
       body: { id: input.id },
       timeout: "60 seconds",
+      allowIncompatible422: true,
     });
     const preview = asRecord(json);
     if (!preview) {
@@ -1201,6 +1291,33 @@ const make = Effect.gen(function* () {
         code: "unavailable",
         message: "Open Artifact daemon returned an invalid update preview.",
       });
+    }
+
+    if (status === 422) {
+      const currentMeta = asRecord(preview.current);
+      const bases = normalizeBases(currentMeta?.base);
+      const base = bases.length === 1 && isOpenArtifactTypeId(bases[0]!) ? bases[0]! : current.base;
+      return {
+        allowed: false,
+        reasonCode: normalizeDaemonReasonCode(preview.reasonCode ?? currentMeta?.reasonCode),
+        reasonMessage:
+          asNonEmptyString(preview.reasonMessage) ??
+          asNonEmptyString(currentMeta?.reasonMessage) ??
+          asNonEmptyString(preview.message) ??
+          "This update does not meet Bottega's pure-template safety requirements.",
+        upToDate: false,
+        id: current.id,
+        uid: asNonEmptyString(currentMeta?.uid) ?? current.uid,
+        name: asNonEmptyString(currentMeta?.name) ?? current.name,
+        fromVersion: current.version,
+        toVersion: asNonEmptyString(currentMeta?.version) ?? current.version,
+        fromDigest: current.digest,
+        toDigest: asNonEmptyString(currentMeta?.digest) ?? current.digest,
+        base,
+        starterFiles: [],
+        changes: null,
+        warnings: [],
+      };
     }
 
     const toVersion = asNonEmptyString(preview.version) ?? current.version;

@@ -214,6 +214,7 @@ export type OpenArtifactTemplatesCatalogInput = typeof OpenArtifactTemplatesCata
 export const OpenArtifactTemplatesCatalogResult = Schema.Struct({
   entries: Schema.Array(MarketplaceTemplateEntry),
   cachedAt: Schema.NullOr(Schema.String),
+  fetchError: Schema.NullOr(Schema.String),
   sourceLabel: Schema.String,
   repo: Schema.String,
 });
