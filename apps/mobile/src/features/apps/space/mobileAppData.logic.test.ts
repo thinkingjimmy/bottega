@@ -210,5 +210,22 @@ describe("mobileAppData.logic", () => {
         body: "x",
       }),
     ).toBeNull();
+    const syntheticAliasTable: ProjectDbTablesResult[number] = {
+      name: "alias_logs",
+      description: "",
+      hidden: false,
+      rowCount: 2,
+      columns: [
+        { name: "__bottega_rowid", type: "INTEGER", notNull: false, primaryKey: false },
+        { name: "body", type: "TEXT", notNull: false, primaryKey: false },
+      ],
+    };
+    expect(buildMobileAppDataSelectSql(syntheticAliasTable)).toBe('SELECT * FROM "alias_logs"');
+    expect(
+      buildMobileRowDeleteStatement(syntheticAliasTable, {
+        __bottega_rowid: 1,
+        body: "x",
+      }),
+    ).toBeNull();
   });
 });

@@ -171,14 +171,12 @@ export function SpaceAppDataRouteScreen({ route }: StaticScreenProps<SpaceAppDat
     rowsState.tableName === activeTableName
       ? rowsState
       : null;
+  const rowsSettled = rowsLoadKey !== null && rowsForActiveTable?.key === rowsLoadKey;
   const rowsSynced =
-    rowsLoadKey !== null &&
-    rowsForActiveTable?.key === rowsLoadKey &&
-    rowsForActiveTable.error === null &&
-    rowsForActiveTable.result !== null;
+    rowsSettled && rowsForActiveTable.error === null && rowsForActiveTable.result !== null;
   const rowsResult = rowsForActiveTable?.result ?? null;
-  const rowsError = rowsSynced ? (rowsForActiveTable?.error ?? null) : null;
-  const rowsLoading = rowsLoadKey !== null && !rowsSynced;
+  const rowsError = rowsSettled ? (rowsForActiveTable?.error ?? null) : null;
+  const rowsLoading = rowsLoadKey !== null && !rowsSettled;
   const canMutateActiveRows = canWrite && tablesSynced && rowsSynced && !mutating;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Queries the active visible table when selection, pagination, or live data changes.

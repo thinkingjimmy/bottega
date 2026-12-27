@@ -318,14 +318,12 @@ export function SpaceAppDataPageView({
     rowsState.tableName === activeTableName
       ? rowsState
       : null;
+  const rowsSettled = rowsLoadKey !== null && rowsForActiveTable?.key === rowsLoadKey;
   const rowsSynced =
-    rowsLoadKey !== null &&
-    rowsForActiveTable?.key === rowsLoadKey &&
-    rowsForActiveTable.error === null &&
-    rowsForActiveTable.result !== null;
+    rowsSettled && rowsForActiveTable.error === null && rowsForActiveTable.result !== null;
   const rowsResult = rowsForActiveTable?.result ?? null;
-  const rowsError = rowsSynced ? (rowsForActiveTable?.error ?? null) : null;
-  const rowsLoading = rowsLoadKey !== null && !rowsSynced;
+  const rowsError = rowsSettled ? (rowsForActiveTable?.error ?? null) : null;
+  const rowsLoading = rowsLoadKey !== null && !rowsSettled;
   const canMutateActiveRows = canWrite && tablesSynced && rowsSynced;
   const fallbackRowsError = gt`Could not load rows for this table.`;
 

@@ -168,7 +168,7 @@ export function parseSafeMobileExternalUrl(value: unknown): string | null {
 
 export type MobileAppDataTableSchema = ProjectDbTablesResult[number];
 
-const SHADOWED_ROWID_NAMES = new Set(["rowid", "_rowid_", "oid"]);
+const SHADOWED_ROWID_NAMES = new Set(["rowid", "_rowid_", "oid", MOBILE_SYNTHETIC_ROWID_COLUMN]);
 
 function hasShadowedMobileRowIdColumn(table: MobileAppDataTableSchema): boolean {
   return table.columns.some((column) => SHADOWED_ROWID_NAMES.has(column.name.toLowerCase()));

@@ -459,50 +459,61 @@ export const make = Effect.fn("ProjectDb.make")(function* (
     yield* Effect.suspend(() =>
       Effect.gen(function* () {
         const targets = new Map<string, ProjectId>();
+        for (const [root, projectId] of knownRetentionProjects.entries()) {
+          targets.set(root, projectId);
+        }
         for (const [root, entry] of connections.entries()) {
           targets.set(root, entry.projectId);
         }
-        for (const [root, projectId] of knownRetentionProjects.entries()) {
-          if (!targets.has(root)) targets.set(root, projectId);
-        }
+        // Prefer the current project catalog mapping so re-added projects at the same root replace stale IDs (F7).
         if (listProjects) {
           const listed = yield* listProjects().pipe(Effect.orElseSucceed(() => []));
           for (const project of listed) {
-            if (!targets.has(project.workspaceRoot)) {
-              targets.set(project.workspaceRoot, project.id);
+            targets.set(project.workspaceRoot, project.id);
+            if (knownRetentionProjects.has(project.workspaceRoot)) {
+              knownRetentionProjects.set(project.workspaceRoot, project.id);
             }
           }
         }
         yield* Effect.forEach(
           [...targets.entries()],
           ([root, projectId]) =>
-            Effect.gen(function* () {
-              if (projectMoveFence?.isFenced(projectId) === true) return;
-              const live = connections.get(root);
-              if (live && !live.connection.isDiscarded()) {
-                yield* lock.withLock(
-                  root,
-                  Effect.gen(function* () {
-                    const current = connections.get(root);
-                    if (!current || current.connection.isDiscarded()) return;
-                    yield* enforceDueRetentionLocked(projectId, root, current.connection, true);
-                  }),
+            // Wrap the entire sweep (including stat and worker acquisition) in guardWrite so a concurrent move cannot race (F33).
+            guardWrite(
+              projectId,
+              Effect.gen(function* () {
+                const live = connections.get(root);
+                if (live && live.projectId === projectId && !live.connection.isDiscarded()) {
+                  yield* lock.withLock(
+                    root,
+                    Effect.gen(function* () {
+                      const current = connections.get(root);
+                      if (
+                        !current ||
+                        current.projectId !== projectId ||
+                        current.connection.isDiscarded()
+                      ) {
+                        return;
+                      }
+                      yield* enforceDueRetentionLocked(projectId, root, current.connection, true);
+                    }),
+                  );
+                  return;
+                }
+                // Only sweep closed projects whose SQLite database file already exists on disk.
+                const dbFile = NodePath.join(projectDataDirectory(root), "data.db");
+                const hasDb = yield* Effect.promise(() =>
+                  NodeFSP.stat(dbFile).then(
+                    (stat) => stat.isFile(),
+                    () => false,
+                  ),
                 );
-                return;
-              }
-              // Only sweep closed projects whose SQLite database file already exists on disk.
-              const dbFile = NodePath.join(projectDataDirectory(root), "data.db");
-              const hasDb = yield* Effect.promise(() =>
-                NodeFSP.stat(dbFile).then(
-                  (stat) => stat.isFile(),
-                  () => false,
-                ),
-              );
-              if (!hasDb) return;
-              yield* withProject(projectId, (connection, activeRoot) =>
-                enforceDueRetentionLocked(projectId, activeRoot, connection, true),
-              );
-            }).pipe(Effect.ignore),
+                if (!hasDb) return;
+                yield* withProject(projectId, (connection, activeRoot) =>
+                  enforceDueRetentionLocked(projectId, activeRoot, connection, true),
+                );
+              }),
+            ).pipe(Effect.ignore),
           { discard: true },
         );
       }),

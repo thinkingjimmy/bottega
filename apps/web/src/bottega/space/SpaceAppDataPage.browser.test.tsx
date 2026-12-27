@@ -349,3 +349,47 @@ it("clears stale rows and disables delete when switching tables while the second
     }),
   );
 });
+
+it("displays query errors immediately instead of spinning forever while keeping mutations disabled (F34)", async () => {
+  const backend: SpaceAppDataBackend = {
+    summaryAtom: Atom.make<AsyncResult.AsyncResult<AppDataSummary, unknown>>(
+      AsyncResult.success(baseSummary),
+    ),
+    changeAtom: Atom.make<AsyncResult.AsyncResult<AppDataChanged, unknown>>(AsyncResult.initial()),
+    canWrite: true,
+    canDeleteDataset: true,
+    loadTables: async () => tablesResponse,
+    queryRows: async () => {
+      throw new Error("Simulated SQLite read failure");
+    },
+    execSql: async () => ({ changes: 0, lastInsertRowid: 0 }),
+    previewRetentionPolicy: async () => ({
+      rowsToDelete: 0,
+      eventRowsToDelete: 0,
+      dataVersion: 5,
+      dayKey: "2026-12-27",
+      cutoffUtc: null,
+    }),
+    applyRetentionPolicy: async () => ({
+      status: "applied",
+      rowsDeleted: 0,
+      eventRowsDeleted: 0,
+      dataVersion: 6,
+      dayKey: "2026-12-27",
+      cutoffUtc: null,
+    }),
+    deleteDataset: async () => {},
+    onBack: () => {},
+  };
+
+  await using _screen = await render(
+    <ToastProvider>
+      <SidebarProvider>
+        <SpaceAppDataPageView dataId={dataId} environmentId={envId} backend={backend} />
+      </SidebarProvider>
+    </ToastProvider>,
+  );
+
+  await expect.element(page.getByRole("alert")).toHaveTextContent("Simulated SQLite read failure");
+  await expect.element(page.getByRole("button", { name: "Clear data" })).toBeDisabled();
+});

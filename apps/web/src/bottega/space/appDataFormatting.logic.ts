@@ -62,7 +62,7 @@ export function parseSafeExternalUrl(value: unknown): string | null {
 
 export type AppDataTableSchema = ProjectDbTablesResult[number];
 
-const SHADOWED_ROWID_NAMES = new Set(["rowid", "_rowid_", "oid"]);
+const SHADOWED_ROWID_NAMES = new Set(["rowid", "_rowid_", "oid", SYNTHETIC_ROWID_COLUMN]);
 
 function hasShadowedRowIdColumn(table: AppDataTableSchema): boolean {
   return table.columns.some((column) => SHADOWED_ROWID_NAMES.has(column.name.toLowerCase()));
