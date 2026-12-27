@@ -94,7 +94,7 @@ function withIdleOnlyClientPings(
     readonly pingTimeout: Duration.Duration;
     // bottega: Opt in to retrying an unanswered idle ping inside short probe windows (Desktop/Web).
     readonly retryUnansweredPing?: boolean;
-    readonly onPingTimeout: () => void;
+    readonly onPingTimeout: (silence: Duration.Duration) => void;
     readonly pingCohort: PingCohort;
   },
 ): Socket.Socket {
@@ -104,9 +104,8 @@ function withIdleOnlyClientPings(
     return socket;
   }
   const intervalNanos = Duration.toNanosUnsafe(options.pingInterval);
-  const timeoutNanos = Duration.toNanosUnsafe(options.pingTimeout);
   // A delayed first tick still needs time for a reply, but a longer idle interval
-  // must not extend the 15s silence deadline by another full interval after sleep.
+  // must not extend the silence deadline by another full interval after sleep.
   const probeReplyWindowNanos = minBigInt(intervalNanos, MAX_PING_REPLY_GRACE_NANOS);
   // Sockets that just received a frame stay quiet while other idle sockets share the burst.
   const minCoalescedIdleNanos = minBigInt(intervalNanos / 4n, MIN_COALESCED_PING_IDLE_NANOS);
@@ -117,6 +116,8 @@ function withIdleOnlyClientPings(
       type PullResult = Effect.Success<typeof reader.pull>;
       type PullError = Effect.Error<typeof reader.pull>;
       let lastInboundNanos = clock.monotonicTimeNanosUnsafe();
+      // Until a socket delivers its first frame, a longer timeout would only hold up the next route.
+      let silenceLimit = Duration.min(options.pingTimeout, Duration.fromInputUnsafe(PING_TIMEOUT));
       let firstPingSentNanos: bigint | undefined;
       let lastPingSentNanos: bigint | undefined;
       let closed = false;
@@ -201,6 +202,7 @@ function withIdleOnlyClientPings(
           }
           if (closed) return;
           lastInboundNanos = clock.monotonicTimeNanosUnsafe();
+          silenceLimit = options.pingTimeout;
           firstPingSentNanos = undefined;
           lastPingSentNanos = undefined;
           if (consumerWaiter !== undefined) {
@@ -225,13 +227,13 @@ function withIdleOnlyClientPings(
           coalescedPingRequested = false;
           if (firstPingSentNanos !== undefined) {
             const timeoutAt = maxBigInt(
-              lastInboundNanos + timeoutNanos,
+              lastInboundNanos + Duration.toNanosUnsafe(silenceLimit),
               firstPingSentNanos + probeReplyWindowNanos,
             );
             if (now >= timeoutAt) {
               closed = true;
               readyBatch = undefined;
-              options.onPingTimeout();
+              options.onPingTimeout(silenceLimit);
               failPull(
                 Effect.fail(
                   new Socket.SocketError({
@@ -339,6 +341,8 @@ export interface RpcSessionOptions {
   readonly providerStatusDeltas?: boolean;
   readonly modelCapabilityProfiles?: boolean;
   readonly pingInterval?: Duration.Input;
+  /** Silence that drops the socket once a ping went unanswered. Defaults to `PING_TIMEOUT`. */
+  readonly pingTimeout?: Duration.Input;
   // bottega: Opt in to retrying an unanswered idle ping inside short probe windows (Desktop/Web).
   readonly retryUnansweredPing?: boolean;
   readonly onInitialConfig?: () => void;
@@ -347,7 +351,7 @@ export interface RpcSessionOptions {
 export type ServerConfigSubscriptionDefaults = Omit<
   RpcSessionOptions,
   // bottega: Keep retryUnansweredPing out of wire serverConfig subscription defaults.
-  "pingInterval" | "retryUnansweredPing" | "onInitialConfig"
+  "pingInterval" | "pingTimeout" | "retryUnansweredPing" | "onInitialConfig"
 >;
 
 /** Config subscription options the connection's sessions were opened with. */
@@ -423,8 +427,6 @@ function serverConfigReplayEvents(
 }
 
 const isSocketErrorReason = Schema.is(Socket.SocketErrorReason);
-const PING_TIMEOUT_DURATION = Duration.fromInputUnsafe(PING_TIMEOUT);
-const PING_TIMEOUT_SECONDS = Duration.toSeconds(PING_TIMEOUT);
 
 function mapSessionRpcError(
   error: InitialConfigError | ProbeError | ServerConfigSubscriptionError | ConnectionAttemptError,
@@ -520,6 +522,7 @@ export const make = Effect.fn("RpcSessionFactory.make")(function* (
     options.pingInterval === undefined
       ? DEFAULT_PING_INTERVAL
       : Duration.fromInputUnsafe(options.pingInterval);
+  const pingTimeout = Duration.fromInputUnsafe(options.pingTimeout ?? PING_TIMEOUT);
   const pingCohort: PingCohort = new Set();
   const withoutDeltaOptions = (
     input: ServerConfigSubscriptionInput,
@@ -555,7 +558,7 @@ export const make = Effect.fn("RpcSessionFactory.make")(function* (
 
     const connected = yield* Deferred.make<void>();
     const disconnected = yield* Deferred.make<never, ConnectionTransientError>();
-    let pingTimedOut = false;
+    let pingTimedOutAfter: Duration.Duration | undefined;
     const socketFailure = () =>
       new ConnectionTransientErrorClass({
         reason: "transport",
@@ -567,9 +570,9 @@ export const make = Effect.fn("RpcSessionFactory.make")(function* (
               msg`${{ host: connection.label }} could not establish a WebSocket connection.`,
               ...(via === "relay" ? [NETWORK_BLOCKING_HINT] : []),
             )
-          : pingTimedOut
+          : pingTimedOutAfter
             ? translatableDetail(
-                msg`${{ host: connection.label }} stopped responding for ${{ seconds: String(PING_TIMEOUT_SECONDS) }}s.`,
+                msg`${{ host: connection.label }} stopped responding for ${{ seconds: String(Duration.toSeconds(pingTimedOutAfter)) }}s.`,
                 UNRESPONSIVE_HOST_HINT,
               )
             : translatableDetail(msg`${{ host: connection.label }} disconnected.`)),
@@ -610,11 +613,11 @@ export const make = Effect.fn("RpcSessionFactory.make")(function* (
         const socket = joinSocketFrameParts(yield* Effect.service(Socket.Socket));
         return withIdleOnlyClientPings(socket, clock, {
           pingInterval,
-          pingTimeout: PING_TIMEOUT_DURATION,
+          pingTimeout,
           // bottega: Forward opt-in active ping retry for Desktop/Web without changing mobile keepalive cadence.
           ...(options.retryUnansweredPing === true ? { retryUnansweredPing: true } : {}),
-          onPingTimeout: () => {
-            pingTimedOut = true;
+          onPingTimeout: (silence) => {
+            pingTimedOutAfter = silence;
           },
           pingCohort,
         });
