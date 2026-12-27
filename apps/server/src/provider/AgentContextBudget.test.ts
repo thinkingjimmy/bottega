@@ -39,6 +39,7 @@ import { McpSignIn } from "../mcpApps/McpSignIn.ts";
 import { TaskFolders } from "../workspace/TaskFolders.ts";
 import { WorkspaceFolders } from "../workspace/WorkspaceFolders.ts";
 import * as McpHttpServer from "../mcp/McpHttpServer.ts";
+import { LaunchNotices } from "../mcp/LaunchNotices.ts";
 // bottega: Measure the standing instructions as well as the tool declarations.
 import { baseInstructions } from "../mcp/toolkits/base/tools.ts";
 import { ProjectDb } from "../projectDb/ProjectDb.ts";
@@ -150,6 +151,7 @@ const toolHandlerServices = Layer.mergeAll(
   Layer.mock(PullRequestService)({ pollsChecks: () => false }),
   Layer.mock(GitManager)({}),
   Layer.mock(RemoteDelegation)({}),
+  Layer.mock(LaunchNotices)({}),
   Layer.mock(ScheduledTaskService)({}),
   Layer.mock(SecretRequests)({}),
   Layer.mock(FeedbackStore)({}),
