@@ -402,6 +402,28 @@ it("retains reordered drafts through hiding, maximizing, reopening and removing 
     await expect.element(column(a)).not.toBeVisible();
     await userEvent.click(column(b).getByRole("button", { name: "Maximize Bravo" }));
     await expect.element(column(c)).not.toBeVisible();
+    // Background arrival on a group member keeps Bravo maximized.
+    const store = useRightPanelStore.getState();
+    store.openProactive(
+      ref(b),
+      { kind: "subagents", key: "sub-group-1" },
+      store.getUserActionRevision(ref(b)),
+    );
+    await expect.element(column(c)).not.toBeVisible();
+    // Explicit tool open outside + Add clears group maximization so the new card is visible.
+    store.openFile(ref(b), "src/group.ts");
+    await expect.element(column(c)).toBeVisible();
+    await expect.element(screen.getByText("Surface: file:src/group.ts")).toBeVisible();
+    store.closeSurface(ref(b), "subagents");
+    store.closeSurface(ref(b), "file:src/group.ts");
+    // Explicit sidebar selection of another group member clears maximization.
+    await userEvent.click(column(b).getByRole("button", { name: "Maximize Bravo" }));
+    await expect.element(column(c)).not.toBeVisible();
+    requestGroupMember(GROUP_ONE.id, scopedThreadKey(ref(c)));
+    await expect.element(column(c)).toBeVisible();
+    // Re-maximize Bravo and restore shelved Alpha via top shelf.
+    await userEvent.click(column(b).getByRole("button", { name: "Maximize Bravo" }));
+    await expect.element(column(c)).not.toBeVisible();
     await userEvent.click(page.getByRole("button", { name: a.title, exact: true }));
     await expect.element(draft).toBeVisible();
     await expect.element(draft).toHaveValue("Review the launch");

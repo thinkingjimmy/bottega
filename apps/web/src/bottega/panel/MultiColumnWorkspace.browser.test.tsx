@@ -31,11 +31,14 @@ import {
 } from "./multiColumnResize.logic";
 import {
   MULTI_COLUMN_CHAT_COLUMN_CLASS,
+  MultiColumnChatColumn,
+  MultiColumnChatHeaderTrailing,
   MultiColumnHeaderAddTrigger,
   MultiColumnWorkspaceShell,
   useMultiColumnWorkspace,
   type MultiColumnAddActionProps,
 } from "./MultiColumnWorkspaceShell";
+import { toggleMultiColumnDiff } from "./multiColumnActions.logic";
 
 const ENV_ID = EnvironmentId.make("env-local");
 const THREAD_ID = ThreadId.make("thread-main");
@@ -86,10 +89,12 @@ function TestMultiColumnHarness({
   previewSessions,
   compactSheet = false,
   threadRef = THREAD_REF,
+  withChatControls = false,
 }: {
   readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
   readonly compactSheet?: boolean;
   readonly threadRef?: typeof THREAD_REF;
+  readonly withChatControls?: boolean;
 }) {
   const rightPanelState = useRightPanelStore((state) =>
     selectThreadRightPanelState(state.byThreadKey, threadRef),
@@ -190,12 +195,28 @@ function TestMultiColumnHarness({
             />
           </WorkspaceTitlebarControls>
         ) : null}
-        <div data-chat-column className={`flex flex-1 flex-col ${MULTI_COLUMN_CHAT_COLUMN_CLASS}`}>
-          <header className="flex h-10 items-center justify-between border-b px-3">
-            <span>Main chat</span>
-          </header>
-          <div className="flex-1 p-3">Main conversation body</div>
-        </div>
+        {withChatControls ? (
+          <MultiColumnChatColumn
+            data-chat-column=""
+            className={`flex flex-1 flex-col ${MULTI_COLUMN_CHAT_COLUMN_CLASS}`}
+          >
+            <header className="flex h-10 items-center justify-between border-b px-3">
+              <span>Main chat</span>
+              <MultiColumnChatHeaderTrailing />
+            </header>
+            <div className="flex-1 p-3">Main conversation body</div>
+          </MultiColumnChatColumn>
+        ) : (
+          <div
+            data-chat-column
+            className={`flex flex-1 flex-col ${MULTI_COLUMN_CHAT_COLUMN_CLASS}`}
+          >
+            <header className="flex h-10 items-center justify-between border-b px-3">
+              <span>Main chat</span>
+            </header>
+            <div className="flex-1 p-3">Main conversation body</div>
+          </div>
+        )}
       </MultiColumnWorkspaceShell>
     </div>
   );
@@ -923,7 +944,12 @@ describe("MultiColumnWorkspaceShell", () => {
     });
 
     // Background arrival while maximized keeps Diff maximized and updates the return column count.
-    useRightPanelStore.getState().openTerminal(THREAD_REF, "term-1");
+    const store = useRightPanelStore.getState();
+    store.openProactive(
+      THREAD_REF,
+      { kind: "subagents", key: "sub-bg-1" },
+      store.getUserActionRevision(THREAD_REF),
+    );
     await vi.waitFor(() => {
       const returnBtn = document.querySelector<HTMLButtonElement>(
         '[data-multi-column-maximize-card="diff"]',
@@ -931,6 +957,14 @@ describe("MultiColumnWorkspaceShell", () => {
       expect(returnBtn.getAttribute("data-return-columns")).toBe("4");
       expect(returnBtn.textContent).toContain("Return to 4 columns");
     });
+
+    // markUserAction (e.g. dismissing a chat overlay) does not clear maximization.
+    store.markUserAction(THREAD_REF);
+    expect(
+      document
+        .querySelector('[data-multi-column-maximize-card="diff"]')
+        ?.getAttribute("data-return-columns"),
+    ).toBe("4");
 
     // Clicking "Return to 4 columns" restores all columns and drag handles.
     await userEvent.click(
@@ -945,8 +979,57 @@ describe("MultiColumnWorkspaceShell", () => {
       expect(document.querySelector('[data-multi-column-drag-handle="diff"]')).not.toBeNull();
     });
 
-    // Explicit user addition via + Add clears maximization so the newly added card is visible.
-    useRightPanelStore.getState().closeSurface(THREAD_REF, "files");
+    // Explicit user opens outside + Add (diff.toggle, openFile) clear maximization while in-card file opens keep Files maximized.
+    store.closeSurface(THREAD_REF, "subagents");
+    store.closeSurface(THREAD_REF, "diff");
+    await screen.rerender(<TestMultiColumnHarness previewSessions={{}} withChatControls />);
+    const chatZoom = document.querySelector<HTMLButtonElement>(
+      '[data-multi-column-maximize-card="chat"]',
+    )!;
+    await userEvent.click(chatZoom);
+    await vi.waitFor(() => {
+      expect(
+        document
+          .querySelector('[data-multi-column-maximize-card="chat"]')
+          ?.getAttribute("data-return-columns"),
+      ).toBe("2");
+    });
+
+    // Opening Diff via toggleMultiColumnDiff clears Chat maximization so Diff is visible.
+    toggleMultiColumnDiff(THREAD_REF, undefined, "chat");
+    await vi.waitFor(() => {
+      expect(
+        document
+          .querySelector('[data-multi-column-maximize-card="chat"]')
+          ?.getAttribute("data-return-columns"),
+      ).toBeNull();
+      expect(document.querySelector('[data-multi-column-card="diff"]')).not.toBeNull();
+    });
+
+    // Toggling Diff while Chat is maximized and Diff is open behind it reveals Diff instead of minimizing it.
+    await userEvent.click(
+      document.querySelector<HTMLButtonElement>('[data-multi-column-maximize-card="chat"]')!,
+    );
+    await vi.waitFor(() => {
+      expect(
+        document
+          .querySelector('[data-multi-column-maximize-card="chat"]')
+          ?.getAttribute("data-return-columns"),
+      ).toBe("3");
+    });
+    toggleMultiColumnDiff(THREAD_REF, undefined, "chat");
+    await vi.waitFor(() => {
+      expect(
+        document
+          .querySelector('[data-multi-column-maximize-card="chat"]')
+          ?.getAttribute("data-return-columns"),
+      ).toBeNull();
+      expect(document.querySelector('[data-multi-column-card="diff"]')).not.toBeNull();
+      expect(document.querySelector('[data-multi-column-minimized-chip="diff"]')).toBeNull();
+    });
+
+    // Opening a file via openFile while Diff is maximized clears Diff maximization and reveals Files.
+    store.closeSurface(THREAD_REF, "files");
     await userEvent.click(
       document.querySelector<HTMLButtonElement>('[data-multi-column-maximize-card="diff"]')!,
     );
@@ -955,7 +1038,63 @@ describe("MultiColumnWorkspaceShell", () => {
         document
           .querySelector('[data-multi-column-maximize-card="diff"]')
           ?.getAttribute("data-return-columns"),
+      ).toBe("2");
+    });
+    store.openFile(THREAD_REF, "src/app.ts");
+    await vi.waitFor(() => {
+      expect(
+        document
+          .querySelector('[data-multi-column-maximize-card="diff"]')
+          ?.getAttribute("data-return-columns"),
+      ).toBeNull();
+      expect(document.querySelector('[data-multi-column-card="container:files"]')).not.toBeNull();
+    });
+
+    // Opening another file inside a maximized Files card keeps Files maximized.
+    await userEvent.click(
+      document.querySelector<HTMLButtonElement>(
+        '[data-multi-column-maximize-card="container:files"]',
+      )!,
+    );
+    await vi.waitFor(() => {
+      expect(
+        document
+          .querySelector('[data-multi-column-maximize-card="container:files"]')
+          ?.getAttribute("data-return-columns"),
       ).toBe("3");
+    });
+    store.openFile(THREAD_REF, "src/other.ts");
+    await expect.element(screen.getByText("Surface: file:src/other.ts")).toBeVisible();
+    expect(
+      document
+        .querySelector('[data-multi-column-maximize-card="container:files"]')
+        ?.getAttribute("data-return-columns"),
+    ).toBe("3");
+    await userEvent.click(
+      document.querySelector<HTMLButtonElement>(
+        '[data-multi-column-maximize-card="container:files"]',
+      )!,
+    );
+    await vi.waitFor(() => {
+      expect(
+        document
+          .querySelector('[data-multi-column-maximize-card="container:files"]')
+          ?.getAttribute("data-return-columns"),
+      ).toBeNull();
+    });
+
+    // Explicit user addition via + Add clears maximization so the newly added card is visible.
+    store.closeSurface(THREAD_REF, "file:src/app.ts");
+    store.closeSurface(THREAD_REF, "file:src/other.ts");
+    await userEvent.click(
+      document.querySelector<HTMLButtonElement>('[data-multi-column-maximize-card="diff"]')!,
+    );
+    await vi.waitFor(() => {
+      expect(
+        document
+          .querySelector('[data-multi-column-maximize-card="diff"]')
+          ?.getAttribute("data-return-columns"),
+      ).toBe("2");
     });
     await userEvent.click(screen.getByRole("button", { name: "Add card" }));
     await userEvent.click(page.getByRole("menuitem", { name: "Files" }));
@@ -969,7 +1108,7 @@ describe("MultiColumnWorkspaceShell", () => {
     });
 
     // Adding a card via the compact sheet while maximized clears maximization once widened back.
-    useRightPanelStore.getState().closeSurface(THREAD_REF, "files");
+    store.closeSurface(THREAD_REF, "files");
     await userEvent.click(
       document.querySelector<HTMLButtonElement>('[data-multi-column-maximize-card="diff"]')!,
     );
@@ -978,7 +1117,7 @@ describe("MultiColumnWorkspaceShell", () => {
         document
           .querySelector('[data-multi-column-maximize-card="diff"]')
           ?.getAttribute("data-return-columns"),
-      ).toBe("3");
+      ).toBe("2");
     });
     await screen.rerender(<TestMultiColumnHarness previewSessions={{}} compactSheet />);
     await userEvent.click(screen.getByRole("button", { name: "Add card" }));

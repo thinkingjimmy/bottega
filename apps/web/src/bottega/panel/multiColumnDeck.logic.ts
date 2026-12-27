@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Right-panel surfaces, minimized surface IDs, per-container child selections, preview snapshots, group-mode metadata, and thread metadata.
- * [OUTPUT]: Card and sheet visibility, container grouping, quotas and column order including shelved cards.
+ * [OUTPUT]: Card and sheet visibility, container grouping, quotas, explicit user-reveal column detection, and column order including shelved cards.
  * [POS]: Owns the state projection and quota rules for the Labs Multi-column workspace layout.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,7 +8,7 @@
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 
-import type { RightPanelSurface } from "~/rightPanelStore";
+import type { RightPanelSurface, ThreadRightPanelState } from "~/rightPanelStore";
 
 export type MultiColumnCardCategory =
   | "chat"
@@ -120,6 +120,110 @@ function isArtifactPreviewSurface(
   return previewSessions[surface.resourceId]?.artifactItemId !== undefined;
 }
 
+function multiColumnCardIdForSurface(surface: RightPanelSurface): string {
+  switch (surface.kind) {
+    case "files":
+    case "file":
+      return "container:files";
+    case "diff":
+      return "diff";
+    case "terminal":
+      return "container:terminal";
+    case "subagents":
+      return "subagents";
+    case "pull-requests":
+    case "pull-request":
+      return "container:pull-requests";
+    case "issue":
+      return "container:issues";
+    case "preview":
+    case "thread":
+    case "linked-thread":
+    case "app":
+    case "device":
+    case "workflow-run":
+      return surface.id;
+  }
+}
+
+/**
+ * Returns the column ID targeted by an explicit user open, restore, or focus transition in
+ * `rightPanelStore`, or `null` for background/automatic arrivals, closes, minimizes, quota-blocked
+ * opens, and in-place metadata edits.
+ */
+export function explicitUserRevealedColumnId(input: {
+  readonly prevUserActionRevision: number;
+  readonly nextUserActionRevision: number;
+  readonly prevCloseRevision: number;
+  readonly nextCloseRevision: number;
+  readonly prevPanel: ThreadRightPanelState | undefined;
+  readonly nextPanel: ThreadRightPanelState | undefined;
+  readonly isSurfaceVisible?: ((surface: RightPanelSurface) => boolean) | undefined;
+  readonly columnIdForCard?: ((cardId: string) => string) | undefined;
+}): string | null {
+  const {
+    prevUserActionRevision,
+    nextUserActionRevision,
+    prevCloseRevision,
+    nextCloseRevision,
+    prevPanel,
+    nextPanel,
+    isSurfaceVisible,
+    columnIdForCard,
+  } = input;
+  if (nextUserActionRevision === prevUserActionRevision) return null;
+  if (nextCloseRevision !== prevCloseRevision) return null;
+  if (!nextPanel || nextPanel === prevPanel || !nextPanel.isOpen) return null;
+
+  const prevMinimized = new Set(prevPanel?.minimizedSurfaceIds ?? []);
+  const nextMinimized = new Set(nextPanel.minimizedSurfaceIds ?? []);
+  if (
+    prevPanel &&
+    nextPanel.surfaces === prevPanel.surfaces &&
+    nextMinimized.size > prevMinimized.size
+  ) {
+    return null;
+  }
+  if (
+    prevPanel &&
+    nextMinimized.size > prevMinimized.size &&
+    nextPanel.activeSurfaceId === prevPanel.activeSurfaceId
+  ) {
+    return null;
+  }
+  if (
+    prevPanel &&
+    prevPanel.isOpen &&
+    nextPanel.activeSurfaceId === prevPanel.activeSurfaceId &&
+    nextMinimized.size === prevMinimized.size &&
+    nextPanel.surfaces.length === prevPanel.surfaces.length &&
+    nextPanel.surfaces.some(
+      (surface, index) =>
+        surface.kind === "device" &&
+        prevPanel.surfaces[index]?.kind === "device" &&
+        surface.id === prevPanel.surfaces[index].id &&
+        surface.title !== prevPanel.surfaces[index].title,
+    )
+  ) {
+    return null;
+  }
+
+  const activeSurface =
+    nextPanel.activeSurfaceId !== null
+      ? nextPanel.surfaces.find((surface) => surface.id === nextPanel.activeSurfaceId)
+      : undefined;
+  if (
+    !activeSurface ||
+    nextMinimized.has(activeSurface.id) ||
+    (isSurfaceVisible && !isSurfaceVisible(activeSurface))
+  ) {
+    return null;
+  }
+
+  const cardId = multiColumnCardIdForSurface(activeSurface);
+  return columnIdForCard ? columnIdForCard(cardId) : cardId;
+}
+
 function classifyMultiColumnSurface(
   surface: RightPanelSurface,
   previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>,
@@ -129,25 +233,26 @@ function classifyMultiColumnSurface(
   readonly category: MultiColumnCardCategory;
   readonly container: boolean;
 } {
+  const cardId = multiColumnCardIdForSurface(surface);
   switch (surface.kind) {
     case "files":
     case "file":
-      return { cardId: "container:files", category: "files", container: true };
+      return { cardId, category: "files", container: true };
     case "diff":
-      return { cardId: "diff", category: "diff", container: true };
+      return { cardId, category: "diff", container: true };
     case "terminal":
-      return { cardId: "container:terminal", category: "terminal", container: true };
+      return { cardId, category: "terminal", container: true };
     case "subagents":
-      return { cardId: "subagents", category: "subagents", container: true };
+      return { cardId, category: "subagents", container: true };
     case "pull-requests":
     case "pull-request":
-      return { cardId: "container:pull-requests", category: "pull-requests", container: true };
+      return { cardId, category: "pull-requests", container: true };
     case "issue":
-      return { cardId: "container:issues", category: "issues", container: true };
+      return { cardId, category: "issues", container: true };
     case "preview": {
       const artifact = isArtifactPreviewSurface(surface, previewSessions);
       return {
-        cardId: surface.id,
+        cardId,
         category: artifact ? "artifact" : "browser",
         container: false,
       };
@@ -155,19 +260,19 @@ function classifyMultiColumnSurface(
     case "thread": {
       const isSideChat = sideChatThreadIds ? sideChatThreadIds.has(surface.threadId) : true;
       return {
-        cardId: surface.id,
+        cardId,
         category: isSideChat ? "chat" : "subagent",
         container: false,
       };
     }
     case "linked-thread":
-      return { cardId: surface.id, category: "chat", container: false };
+      return { cardId, category: "chat", container: false };
     case "app":
-      return { cardId: surface.id, category: "app", container: false };
+      return { cardId, category: "app", container: false };
     case "device":
-      return { cardId: surface.id, category: "device", container: false };
+      return { cardId, category: "device", container: false };
     case "workflow-run":
-      return { cardId: surface.id, category: "workflow-run", container: false };
+      return { cardId, category: "workflow-run", container: false };
   }
 }
 

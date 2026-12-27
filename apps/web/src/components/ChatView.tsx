@@ -3143,6 +3143,7 @@ export default function ChatView(props: ChatViewProps) {
     rightPanelOpen,
     // bottega: Keep Diff and Browser toggles scoped per card while Multi-column cards are active.
     multiColumnActive: multiColumn.cardsActive,
+    multiColumnMaximizedColumnId: multiColumn.maximizedColumnId,
     // bottega: Only an explicit panel toggle can bring back a shelved tool in a narrow window.
     restoreSheetCard: multiColumn.restoreSheetCard,
     canMaximizeRightPanel,

@@ -276,8 +276,15 @@ export function GroupWorkspace({
     removing && orderedColumnIds.length > 1
       ? orderedColumnIds.filter((id) => id !== removing)
       : orderedColumnIds;
+  const requestedRef = request ? parseScopedThreadKey(request.key) : null;
+  const requestedColumnId = requestedRef ? groupThreadColumnKey(requestedRef) : null;
   const { maximizedColumnId, renderedColumnIds, toggleMaximizeColumn, clearMaximize } =
-    useColumnMaximize(groupId, previewColumns);
+    useColumnMaximize(groupId, previewColumns, undefined, {
+      watchThreadKeys: [...memberKeys],
+      groupMode: true,
+      requestToken: request ?? null,
+      requestColumnId: requestedColumnId,
+    });
   const { reserved, columnIds } = useColumnDropLayout(null, groupId, renderedColumnIds);
   const [focused, setFocused] = useState(() =>
     initialFocus ? groupThreadColumnKey(initialFocus) : null,

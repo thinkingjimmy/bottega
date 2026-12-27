@@ -284,9 +284,13 @@ function groupToolPrefix(ownerKey: string) {
   return `group-tool:${encodeURIComponent(ownerKey)}:`;
 }
 
+export function groupToolColumnKeyForThreadKey(threadKey: string, cardId: string): string {
+  return groupToolPrefix(threadKey) + cardId;
+}
+
 /** Tool operations stay in their real thread's panel store. Only their positions belong to the group. */
 export function groupToolColumnKey(ref: ScopedThreadRef, cardId: string): string {
-  return groupToolPrefix(scopedThreadKey(ref)) + cardId;
+  return groupToolColumnKeyForThreadKey(scopedThreadKey(ref), cardId);
 }
 
 function memberCreatedAtMs(member: EnvironmentThreadShell) {

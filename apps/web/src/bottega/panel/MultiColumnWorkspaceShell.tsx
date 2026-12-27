@@ -8,7 +8,11 @@
 import { DndContext, useDraggable, type DraggableAttributes } from "@dnd-kit/core";
 import { useCombinedRefs } from "@dnd-kit/utilities";
 import { useAtomValue } from "@effect/atom-react";
-import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import {
+  parseScopedThreadKey,
+  scopedThreadKey,
+  scopeThreadRef,
+} from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
@@ -66,6 +70,7 @@ import {
   canRevealMultiColumnCard,
   deriveMultiColumnDeck,
   EMPTY_MULTI_COLUMN_DECK,
+  explicitUserRevealedColumnId,
   reorderMultiColumnColumnIds,
   surfaceIdsInColumnOrder,
   type MultiColumnCard,
@@ -75,6 +80,7 @@ import {
 import { GroupMemberContext, type GroupMember } from "./GroupMemberContext";
 import {
   groupToolColumnKey,
+  groupToolColumnKeyForThreadKey,
   focusedGroupColumn,
   type MultiColumnGroupWorkspaceContext,
 } from "./multiColumnGroupWorkspace.logic";
@@ -634,7 +640,9 @@ export function useMultiColumnWorkspace(input: {
     );
   const columnId = member?.columnId ?? MULTI_COLUMN_CHAT_COLUMN_ID;
   const { maximizedColumnId, renderedColumnIds, toggleMaximizeColumn, clearMaximize } =
-    useColumnMaximize(threadKey, orderedColumnIds, member);
+    useColumnMaximize(threadKey, orderedColumnIds, member, {
+      watchThreadKeys: threadKey ? [threadKey] : undefined,
+    });
   const restoreChat = () => {
     clearMaximize();
     setShelvedThread(null);
@@ -693,17 +701,78 @@ export function useColumnMaximize(
   scope: string | null,
   ids: readonly string[],
   member?: GroupMember | null,
+  options?: {
+    readonly watchThreadKeys?: readonly string[] | undefined;
+    readonly groupMode?: boolean | undefined;
+    readonly requestToken?: object | null | undefined;
+    readonly requestColumnId?: string | null | undefined;
+  },
 ) {
   const [maximized, setMaximized] = useState<{
     scope: string | null;
     id: string;
+    requestToken: object | null;
   } | null>(null);
+  const requestToken = options?.requestToken ?? null;
+  const requestColumnId = options?.requestColumnId ?? null;
+  const clearedByRequest =
+    maximized !== null &&
+    requestToken !== null &&
+    requestToken !== maximized.requestToken &&
+    requestColumnId !== null &&
+    requestColumnId !== maximized.id;
   const keep =
-    maximized && scope === maximized.scope && ids.length > 1 && ids.includes(maximized.id);
+    maximized !== null &&
+    scope === maximized.scope &&
+    ids.length > 1 &&
+    ids.includes(maximized.id) &&
+    !clearedByRequest;
   if (maximized && !keep) setMaximized(null);
   const maximizedColumnId = keep ? maximized.id : null;
+  const activeMaximizedId = member ? null : maximizedColumnId;
+  const groupMode = options?.groupMode ?? false;
+  const watchKey = options?.watchThreadKeys?.join("\0") ?? "";
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears maximization on explicit user panel opens targeting another card while preserving it for background arrivals and in-card actions
+  useLayoutEffect(() => {
+    if (!activeMaximizedId || !watchKey) return;
+    const watchedKeys = watchKey.split("\0");
+    const watchedKeySet = new Set(watchedKeys);
+    return useRightPanelStore.subscribe((next, prev) => {
+      if (next.userActionRevisionByThreadKey === prev.userActionRevisionByThreadKey) return;
+      for (const threadKey of watchedKeys) {
+        const ownerEnv = groupMode ? parseScopedThreadKey(threadKey)?.environmentId : undefined;
+        const targetColumnId = explicitUserRevealedColumnId({
+          prevUserActionRevision: prev.userActionRevisionByThreadKey[threadKey] ?? 0,
+          nextUserActionRevision: next.userActionRevisionByThreadKey[threadKey] ?? 0,
+          prevCloseRevision: prev.closeRevisionByThreadKey[threadKey] ?? 0,
+          nextCloseRevision: next.closeRevisionByThreadKey[threadKey] ?? 0,
+          prevPanel: prev.byThreadKey[threadKey],
+          nextPanel: next.byThreadKey[threadKey],
+          isSurfaceVisible: (surface) =>
+            isVisiblePanel(surface.kind) &&
+            !(
+              groupMode &&
+              ownerEnv !== undefined &&
+              surface.kind === "thread" &&
+              watchedKeySet.has(
+                scopedThreadKey(
+                  scopeThreadRef(surface.environmentId ?? ownerEnv, surface.threadId),
+                ),
+              )
+            ),
+          columnIdForCard: groupMode
+            ? (cardId) => groupToolColumnKeyForThreadKey(threadKey, cardId)
+            : undefined,
+        });
+        if (targetColumnId !== null && targetColumnId !== activeMaximizedId) {
+          setMaximized(null);
+          return;
+        }
+      }
+    });
+  }, [activeMaximizedId, watchKey, groupMode]);
   const toggleMaximizeColumn = (id: string) =>
-    setMaximized(maximizedColumnId === id || ids.length < 2 ? null : { scope, id });
+    setMaximized(maximizedColumnId === id || ids.length < 2 ? null : { scope, id, requestToken });
   return (
     member ?? {
       maximizedColumnId,
