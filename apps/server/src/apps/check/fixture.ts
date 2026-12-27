@@ -21,6 +21,8 @@ import {
   ProjectDbMigrateOptions,
   ProjectDbQueryOptions,
   ProjectDbUpdateRowOptions,
+  UNSUPPORTED_APP_BROWSER_CAPABILITIES,
+  isStrictSandboxAppManifest,
   type AppCheckResult,
   type AppCheckStep,
   type AppManifest,
@@ -305,6 +307,25 @@ async function makeFixture(input: {
       }
       case "agent.run":
         return { result: { threadId: "preview-task" } };
+      case "browser.getState":
+        return {
+          result: {
+            viewOpen: false,
+            detailOpen: false,
+            panelOpen: false,
+            canGoBack: false,
+            canGoForward: false,
+            status: "unavailable",
+            capabilities: UNSUPPORTED_APP_BROWSER_CAPABILITIES,
+          },
+        };
+      case "browser.open":
+      case "browser.observe.start":
+      case "browser.observe.stop":
+      case "browser.openDetail":
+      case "browser.closeDetail":
+      case "browser.close":
+        throw appError("Browser capabilities are unavailable during App checks.", "UNSUPPORTED");
       case "app.error": {
         findings.push(runtimeFinding(report(params), empty));
         return { result: {} };
@@ -359,8 +380,16 @@ async function makeFixture(input: {
       if (!filename) return;
       if (!isRuntime && path === manifest.entry) {
         const html = injectRuntime(await NodeFSP.readFile(filename, "utf8"), tags);
+        const strict = isStrictSandboxAppManifest(manifest);
         return response(html, "text/html; charset=utf-8", {
-          "content-security-policy": appPolicy(url.origin, undefined, false),
+          "content-security-policy": appPolicy(
+            url.origin,
+            undefined,
+            false,
+            [],
+            false,
+            strict ? { strictNoExternalScripts: true, assetPrefix: appPath } : undefined,
+          ),
         });
       }
       return response(await NodeFSP.readFile(filename), mime(filename));
@@ -379,6 +408,7 @@ async function makeFixture(input: {
         surface: "page",
         route: "",
         canWrite: true,
+        browser: UNSUPPORTED_APP_BROWSER_CAPABILITIES,
         entryUrl: new URL(entry, origin).href,
         fileUrlPrefix: origin + filesPrefix,
         // oxlint-disable-next-line effecttsgo/global-date -- Sync browser fixture context provides a wall-clock grant expiry for sdk.files.accessExpiresAt.

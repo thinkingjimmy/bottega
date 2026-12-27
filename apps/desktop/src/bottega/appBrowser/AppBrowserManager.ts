@@ -1,0 +1,844 @@
+/**
+ * [INPUT]: Electron WebContents/BrowserWindow instances, shared BrowserSession partitions, and validated AppBrowserManifest declarations.
+ * [OUTPUT]: Isolated App-owned Browser View session manager (primary + non-observable detail webviews), generation-gated sanitized snapshot forwarding, and shared-profile OAuth sign-in helper window.
+ * [POS]: Separate from PreviewManager tabs; never registers virtual threads or exposes App webviews to preview_* automation tools.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import {
+  APP_BROWSER_MAX_SNAPSHOT_BYTES,
+  matchBrowserPathTemplate,
+  normalizeBrowserPathname,
+  type AppBrowserManifest,
+  type AppBrowserObserveEvent,
+  type AppBrowserResetReason,
+} from "@t3tools/contracts/bottega";
+import type {
+  DesktopAppBrowserExternalLinkEvent,
+  DesktopAppBrowserNavState,
+} from "@t3tools/contracts/ipc";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import { BrowserWindow, ipcMain, webContents, type IpcMainEvent, type WebContents } from "electron";
+import {
+  DESKTOP_APP_BROWSER_EXTERNAL_LINK_CHANNEL,
+  DESKTOP_APP_BROWSER_NAV_STATE_CHANNEL,
+  DESKTOP_APP_BROWSER_OBSERVE_EVENT_CHANNEL,
+  DESKTOP_APP_BROWSER_SIGN_IN_CLOSED_CHANNEL,
+} from "../../ipc/channels.ts";
+import {
+  APP_BROWSER_OBSERVE_CONFIG_CHANNEL,
+  APP_BROWSER_OBSERVE_EVENT_CHANNEL,
+} from "../../preview/GuestProtocol.ts";
+import type { AppBrowserPreloadObserveConfig } from "./AppBrowserPreload.ts";
+
+const TEXT_ENCODER = new TextEncoder();
+
+export interface AppBrowserWebContentsLike {
+  readonly id: number;
+  isDestroyed(): boolean;
+  getURL(): string;
+  isLoadingMainFrame(): boolean;
+  readonly navigationHistory: {
+    canGoBack(): boolean;
+    canGoForward(): boolean;
+    goBack(): void;
+    goForward(): void;
+  };
+  loadURL(url: string): Promise<void>;
+  reload(): void;
+  send(channel: string, ...args: unknown[]): void;
+  setAudioMuted?(muted: boolean): void;
+  setWindowOpenHandler(
+    handler: (details: { readonly url: string }) => { readonly action: "deny" },
+  ): void;
+  on(event: string, listener: (...args: unknown[]) => void): unknown;
+  once(event: string, listener: (...args: unknown[]) => void): unknown;
+  removeListener?(event: string, listener: (...args: unknown[]) => void): unknown;
+}
+
+export interface AppBrowserWindowLike {
+  isDestroyed(): boolean;
+  isFocused(): boolean;
+  isVisible(): boolean;
+  isMinimized(): boolean;
+  on(event: string, listener: (...args: unknown[]) => void): unknown;
+  removeListener?(event: string, listener: (...args: unknown[]) => void): unknown;
+}
+
+export interface AppBrowserObserveFlags {
+  readonly granted: boolean;
+  readonly paused: boolean;
+  readonly panelOpen: boolean;
+  readonly hostOnline: boolean;
+  readonly subscribed: boolean;
+}
+
+interface BoundGuest {
+  readonly webContentsId: number;
+  readonly contents: AppBrowserWebContentsLike;
+  readonly disposeListeners: () => void;
+}
+
+interface AppBrowserSessionRecord {
+  readonly sessionId: string;
+  readonly ownerWebContentsId: number;
+  readonly ownerContents: AppBrowserWebContentsLike;
+  readonly environmentId: string;
+  readonly profileId: string | undefined;
+  readonly incognito: boolean;
+  readonly manifest: AppBrowserManifest;
+  readonly allowedObservePaths: ReadonlySet<string>;
+  readonly maxSnapshotBytes: number;
+  generation: number;
+  lastDeliveredSeq: number;
+  observeFlags: AppBrowserObserveFlags;
+  observeGateOpen: boolean;
+  windowFocused: boolean;
+  primary: BoundGuest | null;
+  detail: BoundGuest | null;
+  signInWindow: BrowserWindow | null;
+  readonly disposeWindowListeners: () => void;
+}
+
+export interface AppBrowserManagerDeps {
+  readonly resolveWebContents: (id: number) => AppBrowserWebContentsLike | undefined;
+  readonly resolveWindowFromWebContents: (
+    contents: AppBrowserWebContentsLike,
+  ) => AppBrowserWindowLike | null;
+  readonly openOAuthWindow?: (input: {
+    readonly partition: string;
+    readonly url: string;
+    readonly onClosed: () => void;
+  }) => BrowserWindow | null;
+  readonly attachGuestIpc?: (listener: (senderId: number, payload: unknown) => void) => () => void;
+}
+
+function parseSafeHttpUrl(rawUrl: string): URL | null {
+  const parsed = URL.parse(rawUrl);
+  if (!parsed) return null;
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+  return parsed;
+}
+
+function isUrlInObserveScope(
+  rawUrl: string,
+  origin: string,
+  allowedPaths: ReadonlySet<string>,
+): boolean {
+  if (allowedPaths.size === 0) return false;
+  const parsed = URL.parse(rawUrl);
+  if (!parsed || parsed.origin !== origin) return false;
+  const canonical = normalizeBrowserPathname(parsed.pathname);
+  return canonical !== null && allowedPaths.has(canonical);
+}
+
+function isAllowedDetailUrl(rawUrl: string, manifest: AppBrowserManifest): boolean {
+  const detailPaths = manifest.detailPaths;
+  if (!detailPaths || detailPaths.length === 0) return false;
+  const parsed = URL.parse(rawUrl);
+  if (!parsed || parsed.origin !== manifest.origin) return false;
+  const canonical = normalizeBrowserPathname(parsed.pathname);
+  if (!canonical) return false;
+  return detailPaths.some((template) => matchBrowserPathTemplate(template, canonical));
+}
+
+function isValidObserveEventPayload(value: unknown): value is AppBrowserObserveEvent {
+  if (typeof value !== "object" || value === null) return false;
+  const record = value as Record<string, unknown>;
+  const kind = record["kind"];
+  if (
+    typeof record["generation"] !== "number" ||
+    !Number.isSafeInteger(record["generation"]) ||
+    typeof record["seq"] !== "number" ||
+    !Number.isSafeInteger(record["seq"]) ||
+    record["seq"] <= 0
+  ) {
+    return false;
+  }
+  if (kind === "reset") {
+    return typeof record["reason"] === "string";
+  }
+  if (kind !== "enter" && kind !== "update" && kind !== "leave") return false;
+  return (
+    typeof record["itemKey"] === "string" &&
+    record["itemKey"].length > 0 &&
+    record["itemKey"].length <= 128 &&
+    typeof record["visibleHeight"] === "number" &&
+    Number.isFinite(record["visibleHeight"]) &&
+    typeof record["itemHeight"] === "number" &&
+    Number.isFinite(record["itemHeight"]) &&
+    typeof record["viewportHeight"] === "number" &&
+    Number.isFinite(record["viewportHeight"]) &&
+    typeof record["bodyTruncated"] === "boolean" &&
+    typeof record["structuralTruncated"] === "boolean"
+  );
+}
+
+export interface AppBrowserManagerService {
+  readonly createSession: (input: {
+    readonly sessionId: string;
+    readonly ownerWebContentsId: number;
+    readonly environmentId: string;
+    readonly profileId: string | undefined;
+    readonly incognito: boolean;
+    readonly manifest: AppBrowserManifest;
+  }) => boolean;
+  readonly registerWebview: (input: {
+    readonly sessionId: string;
+    readonly ownerWebContentsId: number;
+    readonly role: "primary" | "detail";
+    readonly webContentsId: number;
+  }) => boolean;
+  readonly setObserveState: (input: {
+    readonly sessionId: string;
+    readonly ownerWebContentsId: number;
+    readonly flags: AppBrowserObserveFlags;
+  }) => { readonly generation: number; readonly active: boolean };
+  readonly navigate: (input: {
+    readonly sessionId: string;
+    readonly ownerWebContentsId: number;
+    readonly role: "primary" | "detail";
+    readonly url: string;
+  }) => Promise<boolean>;
+  readonly goBack: (input: {
+    readonly sessionId: string;
+    readonly ownerWebContentsId: number;
+    readonly role: "primary" | "detail";
+  }) => void;
+  readonly goForward: (input: {
+    readonly sessionId: string;
+    readonly ownerWebContentsId: number;
+    readonly role: "primary" | "detail";
+  }) => void;
+  readonly reload: (input: {
+    readonly sessionId: string;
+    readonly ownerWebContentsId: number;
+    readonly role: "primary" | "detail";
+  }) => void;
+  readonly closeDetail: (sessionId: string, ownerWebContentsId: number) => void;
+  readonly closeSession: (sessionId: string, ownerWebContentsId?: number) => void;
+  readonly closeOwnerSessions: (ownerWebContentsId: number) => void;
+  readonly openSignInWindow: (input: {
+    readonly sessionId: string;
+    readonly ownerWebContentsId: number;
+    readonly partition: string;
+    readonly url: string;
+  }) => boolean;
+  readonly handleGuestObserveEvent: (senderId: number, payload: unknown) => boolean;
+  readonly dispose: () => void;
+}
+
+export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowserManagerService {
+  const sessions = new Map<string, AppBrowserSessionRecord>();
+  const primaryGuestToSession = new Map<number, string>();
+  const detailGuestToSession = new Map<number, string>();
+  const watchedOwners = new Set<number>();
+
+  const sendToOwner = (session: AppBrowserSessionRecord, channel: string, payload: unknown) => {
+    if (session.ownerContents.isDestroyed()) return;
+    session.ownerContents.send(channel, payload);
+  };
+
+  const pushPreloadConfig = (
+    guest: AppBrowserWebContentsLike | null | undefined,
+    config: AppBrowserPreloadObserveConfig,
+  ) => {
+    if (!guest || guest.isDestroyed()) return;
+    guest.send(APP_BROWSER_OBSERVE_CONFIG_CHANNEL, config);
+  };
+
+  const emitHostReset = (session: AppBrowserSessionRecord, reason: AppBrowserResetReason) => {
+    const event: AppBrowserObserveEvent = {
+      kind: "reset",
+      generation: session.generation,
+      seq: ++session.lastDeliveredSeq,
+      reason,
+    };
+    sendToOwner(session, DESKTOP_APP_BROWSER_OBSERVE_EVENT_CHANNEL, {
+      sessionId: session.sessionId,
+      event,
+    });
+  };
+
+  const emitNavState = (
+    session: AppBrowserSessionRecord,
+    role: "primary" | "detail",
+    guest: AppBrowserWebContentsLike,
+  ) => {
+    if (guest.isDestroyed()) return;
+    const url = guest.getURL();
+    const parsed = URL.parse(url);
+    const state: DesktopAppBrowserNavState = {
+      sessionId: session.sessionId,
+      role,
+      url,
+      hostname: parsed?.hostname ?? "",
+      canGoBack: guest.navigationHistory.canGoBack(),
+      canGoForward: guest.navigationHistory.canGoForward(),
+      isLoading: guest.isLoadingMainFrame(),
+      inObserveScope:
+        role === "primary" &&
+        !session.incognito &&
+        Boolean(session.manifest.observe) &&
+        isUrlInObserveScope(url, session.manifest.origin, session.allowedObservePaths),
+      windowFocused: session.windowFocused,
+    };
+    sendToOwner(session, DESKTOP_APP_BROWSER_NAV_STATE_CHANNEL, state);
+  };
+
+  const closeGateAndReset = (
+    session: AppBrowserSessionRecord,
+    reason: AppBrowserResetReason,
+    emitResetEvent = true,
+  ) => {
+    const wasOpen = session.observeGateOpen;
+    session.observeGateOpen = false;
+    session.generation += 1;
+    session.lastDeliveredSeq = 0;
+    pushPreloadConfig(session.primary?.contents, {
+      active: false,
+      generation: session.generation,
+    });
+    if (wasOpen && emitResetEvent) {
+      emitHostReset(session, reason);
+    }
+  };
+
+  const shouldObserveNow = (session: AppBrowserSessionRecord): boolean => {
+    if (session.incognito || !session.manifest.observe) return false;
+    if (!session.primary || session.primary.contents.isDestroyed()) return false;
+    if (!session.windowFocused) return false;
+    const { granted, paused, panelOpen, hostOnline, subscribed } = session.observeFlags;
+    if (!granted || paused || panelOpen || !hostOnline || !subscribed) return false;
+    return isUrlInObserveScope(
+      session.primary.contents.getURL(),
+      session.manifest.origin,
+      session.allowedObservePaths,
+    );
+  };
+
+  const resolveDisableReason = (session: AppBrowserSessionRecord): AppBrowserResetReason => {
+    if (!session.observeFlags.granted) return "revoked";
+    if (session.observeFlags.paused) return "paused";
+    if (session.observeFlags.panelOpen) return "panel_open";
+    if (!session.observeFlags.hostOnline) return "offline";
+    if (!session.windowFocused) return "background";
+    return "out_of_scope";
+  };
+
+  const reconcileObservation = (
+    session: AppBrowserSessionRecord,
+    explicitResetReason?: AppBrowserResetReason,
+  ) => {
+    // Detail webview MUST ALWAYS remain non-observable.
+    if (session.detail) {
+      pushPreloadConfig(session.detail.contents, { active: false, generation: 0 });
+    }
+    const desired = shouldObserveNow(session);
+    if (!desired) {
+      if (session.observeGateOpen) {
+        closeGateAndReset(session, explicitResetReason ?? resolveDisableReason(session), true);
+      } else {
+        pushPreloadConfig(session.primary?.contents, {
+          active: false,
+          generation: session.generation,
+        });
+      }
+      return;
+    }
+    if (!session.observeGateOpen) {
+      session.generation += 1;
+      session.lastDeliveredSeq = 0;
+      session.observeGateOpen = true;
+    }
+    pushPreloadConfig(session.primary?.contents, {
+      active: true,
+      generation: session.generation,
+      origin: session.manifest.origin,
+      observe: session.manifest.observe,
+    });
+  };
+
+  const detachGuest = (session: AppBrowserSessionRecord, role: "primary" | "detail") => {
+    const bound = role === "primary" ? session.primary : session.detail;
+    if (!bound) return;
+    if (role === "primary") {
+      closeGateAndReset(session, "closed", true);
+      primaryGuestToSession.delete(bound.webContentsId);
+      session.primary = null;
+    } else {
+      detailGuestToSession.delete(bound.webContentsId);
+      session.detail = null;
+    }
+    bound.disposeListeners();
+  };
+
+  const closeSessionInternal = (sessionId: string) => {
+    const session = sessions.get(sessionId);
+    if (!session) return;
+    detachGuest(session, "primary");
+    detachGuest(session, "detail");
+    if (session.signInWindow && !session.signInWindow.isDestroyed()) {
+      session.signInWindow.close();
+    }
+    session.signInWindow = null;
+    session.disposeWindowListeners();
+    sessions.delete(sessionId);
+  };
+
+  const closeOwnerSessions = (ownerWebContentsId: number) => {
+    for (const [sessionId, session] of sessions) {
+      if (session.ownerWebContentsId === ownerWebContentsId) {
+        closeSessionInternal(sessionId);
+      }
+    }
+  };
+
+  const ensureOwnerCleanup = (ownerContents: AppBrowserWebContentsLike) => {
+    if (watchedOwners.has(ownerContents.id)) return;
+    watchedOwners.add(ownerContents.id);
+    const ownerId = ownerContents.id;
+    ownerContents.once("destroyed", () => {
+      watchedOwners.delete(ownerId);
+      closeOwnerSessions(ownerId);
+    });
+    ownerContents.on("did-start-navigation", (_event, _url, isInPlace, isMainFrame) => {
+      if (isMainFrame === true && isInPlace !== true) {
+        closeOwnerSessions(ownerId);
+      }
+    });
+  };
+
+  const bindGuest = (
+    session: AppBrowserSessionRecord,
+    role: "primary" | "detail",
+    guest: AppBrowserWebContentsLike,
+  ) => {
+    const existing = role === "primary" ? session.primary : session.detail;
+    if (existing?.webContentsId === guest.id) {
+      if (role === "primary") {
+        reconcileObservation(session);
+      } else {
+        pushPreloadConfig(guest, { active: false, generation: 0 });
+      }
+      emitNavState(session, role, guest);
+      return;
+    }
+    detachGuest(session, role);
+    if (role === "primary") {
+      primaryGuestToSession.set(guest.id, session.sessionId);
+    } else {
+      detailGuestToSession.set(guest.id, session.sessionId);
+    }
+    // App Browser webviews are user-controlled, never muted by PreviewManager.
+    guest.setAudioMuted?.(false);
+
+    // Always disable observation on detail webviews, and start primary closed until reconciled.
+    pushPreloadConfig(guest, {
+      active: false,
+      generation: role === "primary" ? session.generation : 0,
+    });
+
+    guest.setWindowOpenHandler(({ url }) => {
+      const safe = parseSafeHttpUrl(url);
+      if (safe) {
+        const payload: DesktopAppBrowserExternalLinkEvent = {
+          sessionId: session.sessionId,
+          url: safe.href,
+          hostname: safe.hostname,
+        };
+        sendToOwner(session, DESKTOP_APP_BROWSER_EXTERNAL_LINK_CHANNEL, payload);
+      }
+      return { action: "deny" };
+    });
+
+    const onStartNav = () => {
+      if (role === "primary" && session.observeGateOpen) {
+        closeGateAndReset(session, "navigation", true);
+      }
+      emitNavState(session, role, guest);
+    };
+    const onDidNavigate = () => {
+      if (role === "primary") {
+        // Every navigation bumps generation so stale in-flight events from the prior route are dropped.
+        closeGateAndReset(session, "navigation", true);
+        reconcileObservation(session, "navigation");
+      } else {
+        pushPreloadConfig(guest, { active: false, generation: 0 });
+      }
+      emitNavState(session, role, guest);
+    };
+    const onLoadingChange = () => emitNavState(session, role, guest);
+    const onDomReady = () => {
+      if (role === "primary") {
+        reconcileObservation(session);
+      } else {
+        pushPreloadConfig(guest, { active: false, generation: 0 });
+      }
+      emitNavState(session, role, guest);
+    };
+    const onDestroyed = () => {
+      if (role === "primary" && session.primary?.webContentsId === guest.id) {
+        closeGateAndReset(session, "reloaded", true);
+        primaryGuestToSession.delete(guest.id);
+        session.primary = null;
+      } else if (role === "detail" && session.detail?.webContentsId === guest.id) {
+        detailGuestToSession.delete(guest.id);
+        session.detail = null;
+      }
+    };
+
+    guest.on("did-start-navigation", onStartNav);
+    guest.on("did-navigate", onDidNavigate);
+    guest.on("did-navigate-in-page", onDidNavigate);
+    guest.on("did-start-loading", onLoadingChange);
+    guest.on("did-stop-loading", onLoadingChange);
+    guest.on("dom-ready", onDomReady);
+    guest.once("destroyed", onDestroyed);
+    guest.on("render-process-gone", onDestroyed);
+
+    const bound: BoundGuest = {
+      webContentsId: guest.id,
+      contents: guest,
+      disposeListeners: () => {
+        if (guest.isDestroyed()) return;
+        guest.removeListener?.("did-start-navigation", onStartNav);
+        guest.removeListener?.("did-navigate", onDidNavigate);
+        guest.removeListener?.("did-navigate-in-page", onDidNavigate);
+        guest.removeListener?.("did-start-loading", onLoadingChange);
+        guest.removeListener?.("did-stop-loading", onLoadingChange);
+        guest.removeListener?.("dom-ready", onDomReady);
+        guest.removeListener?.("render-process-gone", onDestroyed);
+      },
+    };
+    if (role === "primary") {
+      session.primary = bound;
+      reconcileObservation(session);
+    } else {
+      session.detail = bound;
+    }
+    emitNavState(session, role, guest);
+  };
+
+  const handleGuestObserveEvent = (senderId: number, payload: unknown): boolean => {
+    const sessionId = primaryGuestToSession.get(senderId);
+    if (!sessionId) return false;
+    const session = sessions.get(sessionId);
+    if (!session || !session.observeGateOpen) return false;
+    if (!session.primary || session.primary.webContentsId !== senderId) return false;
+    if (session.primary.contents.isDestroyed() || session.ownerContents.isDestroyed()) return false;
+    if (!isValidObserveEventPayload(payload)) return false;
+
+    // Drop stale-generation or non-monotonic events immediately.
+    if (payload.generation !== session.generation) return false;
+    if (payload.seq <= session.lastDeliveredSeq) return false;
+
+    // Verify guest URL origin and canonical path on main-process side too.
+    if (
+      payload.kind !== "reset" &&
+      !isUrlInObserveScope(
+        session.primary.contents.getURL(),
+        session.manifest.origin,
+        session.allowedObservePaths,
+      )
+    ) {
+      return false;
+    }
+
+    // Fail-closed: never forward a structurally truncated snapshot or an oversized payload.
+    if (payload.kind !== "reset" && payload.structuralTruncated) return false;
+    if (TEXT_ENCODER.encode(JSON.stringify(payload)).byteLength > session.maxSnapshotBytes) {
+      return false;
+    }
+
+    session.lastDeliveredSeq = payload.seq;
+    sendToOwner(session, DESKTOP_APP_BROWSER_OBSERVE_EVENT_CHANNEL, {
+      sessionId: session.sessionId,
+      event: payload,
+    });
+    return true;
+  };
+
+  const detachGuestIpc = deps.attachGuestIpc?.(handleGuestObserveEvent);
+
+  const getOwnedSession = (sessionId: string, ownerWebContentsId: number) => {
+    const session = sessions.get(sessionId);
+    if (!session || session.ownerWebContentsId !== ownerWebContentsId) return undefined;
+    return session;
+  };
+
+  return {
+    createSession({
+      sessionId,
+      ownerWebContentsId,
+      environmentId,
+      profileId,
+      incognito,
+      manifest,
+    }) {
+      const ownerContents = deps.resolveWebContents(ownerWebContentsId);
+      if (!ownerContents || ownerContents.isDestroyed()) return false;
+      closeSessionInternal(sessionId);
+      ensureOwnerCleanup(ownerContents);
+
+      const allowedObservePaths = new Set<string>();
+      for (const path of manifest.observe?.paths ?? []) {
+        const normalized = normalizeBrowserPathname(path);
+        if (normalized) allowedObservePaths.add(normalized);
+      }
+
+      const ownerWindow = deps.resolveWindowFromWebContents(ownerContents);
+      const isFocusedNow = () =>
+        ownerWindow
+          ? !ownerWindow.isDestroyed() &&
+            ownerWindow.isFocused() &&
+            ownerWindow.isVisible() &&
+            !ownerWindow.isMinimized()
+          : true;
+
+      const onBlurOrHide = () => {
+        const current = sessions.get(sessionId);
+        if (!current) return;
+        current.windowFocused = false;
+        reconcileObservation(current, "background");
+        if (current.primary) {
+          emitNavState(current, "primary", current.primary.contents);
+        }
+      };
+      const onFocusOrShow = () => {
+        const current = sessions.get(sessionId);
+        if (!current) return;
+        current.windowFocused = isFocusedNow();
+        reconcileObservation(current);
+        if (current.primary) {
+          emitNavState(current, "primary", current.primary.contents);
+        }
+      };
+
+      if (ownerWindow && !ownerWindow.isDestroyed()) {
+        ownerWindow.on("blur", onBlurOrHide);
+        ownerWindow.on("hide", onBlurOrHide);
+        ownerWindow.on("minimize", onBlurOrHide);
+        ownerWindow.on("focus", onFocusOrShow);
+        ownerWindow.on("show", onFocusOrShow);
+        ownerWindow.on("restore", onFocusOrShow);
+      }
+
+      sessions.set(sessionId, {
+        sessionId,
+        ownerWebContentsId,
+        ownerContents,
+        environmentId,
+        profileId,
+        incognito,
+        manifest,
+        allowedObservePaths,
+        maxSnapshotBytes: Math.min(
+          APP_BROWSER_MAX_SNAPSHOT_BYTES,
+          manifest.observe?.maxSnapshotBytes ?? APP_BROWSER_MAX_SNAPSHOT_BYTES,
+        ),
+        generation: 1,
+        lastDeliveredSeq: 0,
+        observeFlags: {
+          granted: false,
+          paused: false,
+          panelOpen: false,
+          hostOnline: true,
+          subscribed: false,
+        },
+        observeGateOpen: false,
+        windowFocused: isFocusedNow(),
+        primary: null,
+        detail: null,
+        signInWindow: null,
+        disposeWindowListeners: () => {
+          if (!ownerWindow || ownerWindow.isDestroyed()) return;
+          ownerWindow.removeListener?.("blur", onBlurOrHide);
+          ownerWindow.removeListener?.("hide", onBlurOrHide);
+          ownerWindow.removeListener?.("minimize", onBlurOrHide);
+          ownerWindow.removeListener?.("focus", onFocusOrShow);
+          ownerWindow.removeListener?.("show", onFocusOrShow);
+          ownerWindow.removeListener?.("restore", onFocusOrShow);
+        },
+      });
+      return true;
+    },
+
+    registerWebview({ sessionId, ownerWebContentsId, role, webContentsId }) {
+      const session = getOwnedSession(sessionId, ownerWebContentsId);
+      if (!session) return false;
+      const guest = deps.resolveWebContents(webContentsId);
+      if (!guest || guest.isDestroyed()) return false;
+      bindGuest(session, role, guest);
+      return true;
+    },
+
+    setObserveState({ sessionId, ownerWebContentsId, flags }) {
+      const session = getOwnedSession(sessionId, ownerWebContentsId);
+      if (!session) return { generation: 0, active: false };
+      session.observeFlags = flags;
+      reconcileObservation(session);
+      return { generation: session.generation, active: session.observeGateOpen };
+    },
+
+    async navigate({ sessionId, ownerWebContentsId, role, url }) {
+      const session = getOwnedSession(sessionId, ownerWebContentsId);
+      if (!session) return false;
+      const guest = role === "primary" ? session.primary?.contents : session.detail?.contents;
+      if (!guest || guest.isDestroyed()) return false;
+      if (role === "detail") {
+        if (!isAllowedDetailUrl(url, session.manifest)) return false;
+      } else {
+        const parsed = URL.parse(url);
+        if (!parsed || parsed.origin !== session.manifest.origin) return false;
+      }
+      await guest.loadURL(url);
+      return true;
+    },
+
+    goBack({ sessionId, ownerWebContentsId, role }) {
+      const session = getOwnedSession(sessionId, ownerWebContentsId);
+      const guest = role === "primary" ? session?.primary?.contents : session?.detail?.contents;
+      if (guest && !guest.isDestroyed() && guest.navigationHistory.canGoBack()) {
+        guest.navigationHistory.goBack();
+      }
+    },
+
+    goForward({ sessionId, ownerWebContentsId, role }) {
+      const session = getOwnedSession(sessionId, ownerWebContentsId);
+      const guest = role === "primary" ? session?.primary?.contents : session?.detail?.contents;
+      if (guest && !guest.isDestroyed() && guest.navigationHistory.canGoForward()) {
+        guest.navigationHistory.goForward();
+      }
+    },
+
+    reload({ sessionId, ownerWebContentsId, role }) {
+      const session = getOwnedSession(sessionId, ownerWebContentsId);
+      const guest = role === "primary" ? session?.primary?.contents : session?.detail?.contents;
+      if (guest && !guest.isDestroyed()) guest.reload();
+    },
+
+    closeDetail(sessionId, ownerWebContentsId) {
+      const session = getOwnedSession(sessionId, ownerWebContentsId);
+      if (!session) return;
+      detachGuest(session, "detail");
+    },
+
+    closeSession(sessionId, ownerWebContentsId) {
+      const session = sessions.get(sessionId);
+      if (!session) return;
+      if (ownerWebContentsId !== undefined && session.ownerWebContentsId !== ownerWebContentsId) {
+        return;
+      }
+      closeSessionInternal(sessionId);
+    },
+
+    closeOwnerSessions,
+
+    openSignInWindow({ sessionId, ownerWebContentsId, partition, url }) {
+      const session = getOwnedSession(sessionId, ownerWebContentsId);
+      if (!session) return false;
+      const parsed = URL.parse(url);
+      if (!parsed || parsed.protocol !== "https:" || parsed.origin !== session.manifest.origin) {
+        return false;
+      }
+      if (session.signInWindow && !session.signInWindow.isDestroyed()) {
+        session.signInWindow.focus();
+        return true;
+      }
+      const onClosed = () => {
+        const current = sessions.get(sessionId);
+        if (!current) return;
+        current.signInWindow = null;
+        sendToOwner(current, DESKTOP_APP_BROWSER_SIGN_IN_CLOSED_CHANNEL, { sessionId });
+      };
+      const popup = deps.openOAuthWindow
+        ? deps.openOAuthWindow({ partition, url: parsed.href, onClosed })
+        : openSharedProfileSignInWindow({ partition, url: parsed.href, onClosed });
+      session.signInWindow = popup;
+      return popup !== null;
+    },
+
+    handleGuestObserveEvent,
+
+    dispose() {
+      detachGuestIpc?.();
+      for (const sessionId of Array.from(sessions.keys())) {
+        closeSessionInternal(sessionId);
+      }
+    },
+  };
+}
+
+function openSharedProfileSignInWindow(input: {
+  readonly partition: string;
+  readonly url: string;
+  readonly onClosed: () => void;
+}): BrowserWindow {
+  const popup = new BrowserWindow({
+    width: 980,
+    height: 760,
+    autoHideMenuBar: true,
+    webPreferences: {
+      partition: input.partition,
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      nodeIntegrationInSubFrames: false,
+    },
+  });
+  // Allow HTTPS OAuth provider popups (e.g. Google/Apple) inside the exact same shared browser profile partition.
+  popup.webContents.setWindowOpenHandler(({ url }) => {
+    const parsed = URL.parse(url);
+    if (!parsed || parsed.protocol !== "https:") return { action: "deny" };
+    return {
+      action: "allow",
+      overrideBrowserWindowOptions: {
+        width: 560,
+        height: 680,
+        autoHideMenuBar: true,
+        webPreferences: {
+          partition: input.partition,
+          sandbox: true,
+          contextIsolation: true,
+          nodeIntegration: false,
+          nodeIntegrationInSubFrames: false,
+        },
+      },
+    };
+  });
+  popup.once("closed", input.onClosed);
+  void popup.loadURL(input.url);
+  return popup;
+}
+
+export class AppBrowserManager extends Context.Service<
+  AppBrowserManager,
+  AppBrowserManagerService
+>()("@t3tools/desktop/bottega/appBrowser/AppBrowserManager") {}
+
+export const layer = Layer.effect(
+  AppBrowserManager,
+  Effect.acquireRelease(
+    Effect.sync(() =>
+      createAppBrowserManager({
+        resolveWebContents: (id) =>
+          webContents.fromId(id) as unknown as AppBrowserWebContentsLike | undefined,
+        resolveWindowFromWebContents: (contents) =>
+          (BrowserWindow.fromWebContents(
+            contents as unknown as WebContents,
+          ) as unknown as AppBrowserWindowLike | null) ?? null,
+        attachGuestIpc: (listener) => {
+          const handler = (event: IpcMainEvent, payload: unknown) => {
+            listener(event.sender.id, payload);
+          };
+          ipcMain.on(APP_BROWSER_OBSERVE_EVENT_CHANNEL, handler);
+          return () => ipcMain.removeListener(APP_BROWSER_OBSERVE_EVENT_CHANNEL, handler);
+        },
+      }),
+    ),
+    (manager) => Effect.sync(() => manager.dispose()),
+  ),
+);

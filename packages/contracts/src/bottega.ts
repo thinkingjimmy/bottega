@@ -31,6 +31,7 @@ import {
 } from "./baseSchemas.ts";
 import { ModelSelection } from "./modelSelection.ts";
 import type { OrchestrationV2AppThread, OrchestrationV2ThreadShell } from "./orchestrationV2.ts";
+import { AppBrowserErrorCode, AppBrowserManifest } from "./bottegaAppBrowser.ts";
 import { OPEN_ARTIFACT_TYPE_IDS } from "./openArtifactTypes.ts";
 import {
   PREVIEW_URL_MAX_LENGTH,
@@ -47,6 +48,7 @@ export * from "./bottegaPeerLink.ts";
 export * from "./bottegaProjectMove.ts";
 export * from "./bottegaSidebar.ts";
 export * from "./bottegaActionCards.ts";
+export * from "./bottegaAppBrowser.ts";
 export * from "./bottegaDeviceNotices.ts";
 export * from "./projectFilePath.ts";
 
@@ -1176,6 +1178,7 @@ export const AppManifest = Schema.Struct({
   ),
   sdk: Schema.Literal(APP_RUNTIME_VERSION),
   network: Schema.optionalKey(Schema.Array(AppNetworkOrigin).check(Schema.isMaxLength(20))),
+  browser: Schema.optionalKey(AppBrowserManifest),
 });
 export type AppManifest = typeof AppManifest.Type;
 
@@ -1587,6 +1590,7 @@ export type AppSearchProjectFilesResult = typeof AppSearchProjectFilesResult.Typ
 
 export const BottegaErrorCode = Schema.Union([
   ProjectDbErrorCode,
+  AppBrowserErrorCode,
   Schema.Literals([
     "agent_unavailable",
     "agent_timeout",

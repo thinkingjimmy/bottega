@@ -47,6 +47,7 @@ import {
 import { INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS } from "../panel/insetPanelFrame";
 import type { SpaceRouteSearch } from "../space/spaceReturnLocation";
 import { AppFrame } from "./AppFrame";
+import { AppBrowserShell } from "./browser/AppBrowserShell";
 import { AppProblemIndicator, appReloadKey } from "./AppProblem";
 import type { AppOpenProjectFileStatus, AppProjectFileOpenRequest, AppSurface } from "./appBridge";
 import { AppMenu, useAppDetail, useAppSidebarToggle } from "./appNavigation";
@@ -514,7 +515,9 @@ function LoadedAppView({
     setActiveRoute(nextRoute);
     onRoute?.(nextRoute);
   };
-  const appFrame = (
+  const renderAppFrame = (
+    browserProps?: Pick<Parameters<typeof AppFrame>[0], "browserBridge" | "browserBridgeHandleRef">,
+  ) => (
     <AppFrame
       app={current}
       environmentId={environmentId}
@@ -532,6 +535,8 @@ function LoadedAppView({
       onOpenInNewWindow={onOpenInNewWindow}
       onCloseCard={onCloseCard}
       onOpenProjectFile={handleOpenProjectFile}
+      browserBridge={browserProps?.browserBridge}
+      browserBridgeHandleRef={browserProps?.browserBridgeHandleRef}
       onStatusChange={(status) => {
         if (status === "ready") {
           setFrameFailed(false);
@@ -575,6 +580,14 @@ function LoadedAppView({
       }}
     />
   );
+  const useDesktopBrowserShell = Boolean(
+    surface === "page" &&
+    current.manifest.browser &&
+    isElectron &&
+    typeof window !== "undefined" &&
+    window.desktopBridge?.appBrowser,
+  );
+  const appFrame = useDesktopBrowserShell ? null : renderAppFrame();
   const filePane =
     filePaneOpen && project?.workspaceRoot ? (
       <BaseFilePane
@@ -705,6 +718,16 @@ function LoadedAppView({
           {appFrame}
           {filePane}
         </>
+      ) : useDesktopBrowserShell && current.manifest.browser ? (
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-row">
+          <AppBrowserShell
+            app={current}
+            manifest={current.manifest.browser}
+            environmentId={environmentId}
+            renderAppFrame={renderAppFrame}
+          />
+          {filePane}
+        </div>
       ) : (
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-row">
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">{appFrame}</div>

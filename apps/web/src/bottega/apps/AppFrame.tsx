@@ -10,13 +10,22 @@ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   APP_ASSET_GRANT_TTL_MS,
   BOTTEGA_BASE_APP_ID,
+  isStrictSandboxAppManifest,
   type AppDetail,
   type BaseHeader,
   type BaseHeaderInsets,
   type BasePinState,
 } from "@t3tools/contracts/bottega";
 import { T, useLocale } from "gt-react";
-import { useContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import {
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import { Button } from "../../components/ui/button";
 import { useTheme } from "../../hooks/useTheme";
 import { useEnvironmentHttpBaseUrl } from "../../state/environments";
@@ -25,6 +34,8 @@ import { downloadAppAttachmentInBrowser } from "./appAttachmentDownload.logic";
 import {
   attachAppBridge,
   type AppAccess,
+  type AppBrowserBridgeController,
+  type AppBrowserBridgePushHandle,
   type AppOpenProjectFileStatus,
   type AppProjectFileOpenRequest,
   type AppSurface,
@@ -64,6 +75,8 @@ type FrameProps = {
     | undefined;
   reportRoute?: ((route: string) => void) | undefined;
   onStatusChange?: ((status: AppFrameStatus) => void) | undefined;
+  browserBridge?: AppBrowserBridgeController | undefined;
+  browserBridgeHandleRef?: RefObject<AppBrowserBridgePushHandle | null> | undefined;
   renewAccess: (assetMount?: string) => Promise<AppDetail | undefined>;
   reloadKey: string;
 };
@@ -127,6 +140,8 @@ function AppDocument({
   onOpenProjectFile,
   reportRoute,
   onStatusChange,
+  browserBridge,
+  browserBridgeHandleRef,
   renewAccess,
   reloadKey,
 }: FrameProps & { httpBaseUrl: string }) {
@@ -155,6 +170,13 @@ function AppDocument({
   const [initialAccess] = useState(() => accessUrls(app, httpBaseUrl, session));
   const [document, setDocument] = useState({ src: initialAccess?.entryUrl, revision: 0 });
   const { src, revision } = document;
+  const needsDesktopNetworkGuard = Boolean(
+    isStrictSandboxAppManifest(app.manifest) &&
+    window.desktopBridge?.appBrowser?.registerRestrictedFrame,
+  );
+  const [networkGuardReadySrc, setNetworkGuardReadySrc] = useState<string | undefined>(() =>
+    needsDesktopNetworkGuard ? undefined : src,
+  );
   const [status, setStatus] = useState<AppFrameStatus>(src ? "loading" : "failed");
   const notifyStatus = useEffectEvent((next: AppFrameStatus) => {
     onStatusChange?.(next);
@@ -228,6 +250,44 @@ function AppDocument({
     async (request: AppProjectFileOpenRequest): Promise<AppOpenProjectFileStatus> =>
       (await onOpenProjectFile?.(request)) ?? "unavailable",
   );
+  const handleBrowserCapabilities = useEffectEvent(
+    () =>
+      browserBridge?.capabilities() ?? {
+        view: "unsupported" as const,
+        observe: "unsupported" as const,
+        decorate: "unsupported" as const,
+      },
+  );
+  const handleBrowserGetState = useEffectEvent(
+    () =>
+      browserBridge?.getState() ?? {
+        viewOpen: false,
+        detailOpen: false,
+        panelOpen: false,
+        canGoBack: false,
+        canGoForward: false,
+        status: "unavailable" as const,
+        capabilities: handleBrowserCapabilities(),
+      },
+  );
+  const handleBrowserOpen = useEffectEvent(async () => {
+    if (!browserBridge) throw new Error("Browser view is not available.");
+    return browserBridge.open();
+  });
+  const handleBrowserSetObserveSubscribed = useEffectEvent(async (subscribed: boolean) => {
+    if (!browserBridge) return handleBrowserGetState();
+    return browserBridge.setObserveSubscribed(subscribed);
+  });
+  const handleBrowserOpenDetail = useEffectEvent(async (path: string) => {
+    if (!browserBridge) throw new Error("Browser detail view is not available.");
+    return browserBridge.openDetail(path);
+  });
+  const handleBrowserCloseDetail = useEffectEvent(async () => {
+    await browserBridge?.closeDetail();
+  });
+  const handleBrowserClose = useEffectEvent(async () => {
+    await browserBridge?.close();
+  });
   const mount = useEffectEvent(
     (frame: HTMLIFrameElement, onReady: () => void, signal: AbortSignal) =>
       attachAppBridge({
@@ -258,13 +318,58 @@ function AppDocument({
         canOpenProjectFile,
         canSearchProjectFiles,
         prefetchBaseCatalog: app.appId === BOTTEGA_BASE_APP_ID,
+        ...(browserBridge
+          ? {
+              browser: {
+                capabilities: handleBrowserCapabilities,
+                getState: handleBrowserGetState,
+                open: handleBrowserOpen,
+                setObserveSubscribed: handleBrowserSetObserveSubscribed,
+                openDetail: handleBrowserOpenDetail,
+                closeDetail: handleBrowserCloseDetail,
+                close: handleBrowserClose,
+              },
+            }
+          : {}),
       }),
   );
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Register strict-sandbox App prefixes in Electron's centralized webRequest guard before loading the iframe document.
+  useLayoutEffect(() => {
+    if (!needsDesktopNetworkGuard || !src) return;
+    const appBrowser = window.desktopBridge?.appBrowser;
+    if (!appBrowser) return;
+    const registrationId = `app-frame:${session}:${revision}`;
+    let cancelled = false;
+    void appBrowser.registerRestrictedFrame({ registrationId, frameUrl: src }).then(
+      () => {
+        if (!cancelled) setNetworkGuardReadySrc(src);
+      },
+      () => {
+        if (!cancelled) setStatus("failed");
+      },
+    );
+    return () => {
+      cancelled = true;
+      void appBrowser.unregisterRestrictedFrame(registrationId).catch(() => {});
+    };
+  }, [needsDesktopNetworkGuard, revision, session, src]);
+
+  const effectiveFrameSrc = needsDesktopNetworkGuard
+    ? networkGuardReadySrc === src
+      ? src
+      : undefined
+    : src;
+
+  const publishBrowserBridgeHandle = useEffectEvent((handle: AppBrowserBridgePushHandle | null) => {
+    if (browserBridgeHandleRef) browserBridgeHandleRef.current = handle;
+  });
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Attach the channel before the iframe document executes.
   useLayoutEffect(() => {
     const frame = frameRef.current;
     if (!frame || !document.src) return;
+    if (needsDesktopNetworkGuard && networkGuardReadySrc !== document.src) return;
     const downloads = new AbortController();
     let deadline = window.setTimeout(() => setStatus("failed"), readyTimeout);
     let firstLoad = true;
@@ -293,14 +398,16 @@ function AppDocument({
     };
     frame.addEventListener("load", onLoad);
     bridge.current = connection;
+    publishBrowserBridgeHandle(connection);
     return () => {
       downloads.abort();
       window.clearTimeout(deadline);
       frame.removeEventListener("load", onLoad);
       connection.close();
       bridge.current = undefined;
+      publishBrowserBridgeHandle(null);
     };
-  }, [document]);
+  }, [document, needsDesktopNetworkGuard, networkGuardReadySrc]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Renew the resource grant while the same App document stays mounted.
   useEffect(() => {
@@ -447,7 +554,7 @@ function AppDocument({
           <iframe
             key={revision}
             ref={frameRef}
-            src={src}
+            src={effectiveFrameSrc}
             title={app.name}
             allow="fullscreen"
             allowFullScreen

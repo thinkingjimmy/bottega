@@ -21,11 +21,32 @@
   const pending = new Map();
   const subscriptions = new Map();
   const listeners = new Map();
+  const browserObserveListeners = new Set();
+  const browserStateListeners = new Set();
   const sdkErrors = new WeakSet();
+  const unsupportedBrowser = Object.freeze({
+    view: "unsupported",
+    observe: "unsupported",
+    decorate: "unsupported",
+  });
   let nextId = 0;
   let context;
+  let latestBrowserState;
   let fileUrlPrefix;
   let accessExpiresAt;
+
+  function normalizeBrowserCapabilities(raw) {
+    if (!raw || typeof raw !== "object") return unsupportedBrowser;
+    const valid = (value) =>
+      value === "unsupported" || value === "prompt" || value === "denied" || value === "granted"
+        ? value
+        : "unsupported";
+    return Object.freeze({
+      view: valid(raw.view),
+      observe: valid(raw.observe),
+      decorate: valid(raw.decorate),
+    });
+  }
 
   function setAccess({ entryUrl, fileUrlPrefix: prefix, expiresAt }) {
     const resolvedExpiry =
@@ -147,6 +168,34 @@
       for (const listener of listeners.get("themechange") ?? []) {
         callListener(listener, data.payload.theme);
       }
+    } else if (data.event === "browser.permissions") {
+      const nextBrowser = normalizeBrowserCapabilities(data.payload);
+      if (context) {
+        context = Object.freeze({ ...context, browser: nextBrowser });
+      }
+      for (const listener of listeners.get("browserpermissionschange") ?? []) {
+        callListener(listener, nextBrowser);
+      }
+    } else if (data.event === "browser.state") {
+      latestBrowserState = data.payload;
+      if (
+        data.payload &&
+        typeof data.payload === "object" &&
+        data.payload.capabilities &&
+        context
+      ) {
+        context = Object.freeze({
+          ...context,
+          browser: normalizeBrowserCapabilities(data.payload.capabilities),
+        });
+      }
+      for (const listener of browserStateListeners) {
+        callListener(listener, data.payload);
+      }
+    } else if (data.event === "browser.observe") {
+      for (const listener of browserObserveListeners) {
+        callListener(listener, data.payload);
+      }
     } else {
       const { event, payload } = data;
       if (event === "navigate" && typeof payload === "string") {
@@ -253,12 +302,17 @@
   let ui = makeUi(currentCapabilities);
 
   const ready = send("init", { sdk: version, assetMount }).then(
-    ({ entryUrl, fileUrlPrefix, expiresAt, capabilities, ...initial }) => {
+    ({ entryUrl, fileUrlPrefix, expiresAt, capabilities, browser, ...initial }) => {
       setAccess({ entryUrl, fileUrlPrefix, expiresAt });
       currentCapabilities =
         capabilities && typeof capabilities === "object" ? { ...capabilities } : {};
       ui = makeUi(currentCapabilities);
-      context = { route: "", canWrite: false, ...initial };
+      context = {
+        route: "",
+        canWrite: false,
+        browser: normalizeBrowserCapabilities(browser),
+        ...initial,
+      };
       setTheme(initial.theme);
       return context;
     },
@@ -362,6 +416,72 @@
     },
     ai: Object.freeze({ call: (name, input) => request("ai.call", { name, input }) }),
     agent: Object.freeze({ run: (input) => request("agent.run", input) }),
+    browser: Object.freeze({
+      open: async () => {
+        const state = await request("browser.open", {});
+        latestBrowserState = state;
+        return state;
+      },
+      observe(listener) {
+        if (typeof listener !== "function") {
+          throw recordFailure(
+            "browser.observe",
+            undefined,
+            new BottegaError("invalid_request", "Provide a listener for browser observation."),
+          );
+        }
+        const wasEmpty = browserObserveListeners.size === 0;
+        browserObserveListeners.add(listener);
+        if (wasEmpty) {
+          void request("browser.observe.start", {}).catch(() => {});
+        }
+        return () => {
+          if (browserObserveListeners.delete(listener) && browserObserveListeners.size === 0) {
+            void request("browser.observe.stop", {}).catch(() => {});
+          }
+        };
+      },
+      onStateChange(listener) {
+        if (typeof listener !== "function") {
+          throw recordFailure(
+            "browser.onStateChange",
+            undefined,
+            new BottegaError("invalid_request", "Provide a listener for browser state changes."),
+          );
+        }
+        browserStateListeners.add(listener);
+        if (latestBrowserState !== undefined) {
+          const snapshot = latestBrowserState;
+          void Promise.resolve().then(() => {
+            if (browserStateListeners.has(listener)) callListener(listener, snapshot);
+          });
+        } else {
+          void request("browser.getState", {})
+            .then((state) => {
+              latestBrowserState = state;
+              if (browserStateListeners.has(listener)) callListener(listener, state);
+            })
+            .catch(() => {});
+        }
+        return () => {
+          browserStateListeners.delete(listener);
+        };
+      },
+      openDetail(path) {
+        if (typeof path !== "string" || path.length === 0) {
+          return Promise.reject(
+            recordFailure(
+              "browser.openDetail",
+              undefined,
+              new BottegaError("invalid_request", "Provide a detail path to open."),
+            ),
+          );
+        }
+        return request("browser.openDetail", { path });
+      },
+      closeDetail: () => request("browser.closeDetail", {}),
+      close: () => request("browser.close", {}),
+    }),
     assets: Object.freeze({
       async renew() {
         await request("assets.renew", {});
@@ -420,6 +540,7 @@
           "bottominsetchange",
           "headerinsetschange",
           "capabilitieschange",
+          "browserpermissionschange",
         ].includes(event) ||
         typeof listener !== "function"
       ) {

@@ -701,6 +701,7 @@
   "06488e13efb35ebc": "Lokalizacja worktree",
   "064952735a6b1186": "Odstęp",
   "064af21492c230de": "Nie udało się wysłać odpowiedzi. Spróbuj ponownie.",
+  "06505a35a712feb6": "Ostatnio oglądane",
   "0652b727552bc684": "Nieprzezroczystość szkła",
   "065d4e8c98bf7fd1": "Przeinstaluj pomocnika",
   "066001599b487d19": ["Skopiuj wiadomość i otwórz ", ["app"]],
@@ -2201,6 +2202,7 @@
   "147a0479fc259192": "/path/to/avds lub ~/android-avds",
   "1482213d4e81a5b6": ["Aktualizacja ", ["provider"], " nie powiodła się"],
   "1486685f8451aff4": "Stan hosta",
+  "148964d902e5825c": "Wstrzymaj zapisywanie",
   "14971f92754134f4": "Wyłącz zawijanie wierszy",
   "149785cd9258595d": "Zaktualizuj serwer Bottega tego środowiska, aby korzystać z czatów bocznych.",
   "14986f11a9551b0d": [
@@ -2604,6 +2606,7 @@
   "174c61f6995c288c": "Brak elementów",
   "1751980789931c79": "Pokaż wyodrębniony tekst",
   "1751d18a38fa7550": "Nie udało się połączyć z tym urządzeniem",
+  "1756959b6b79f1f1": "Wznów zapisywanie",
   "1764defd1d3b1deb": "Urządzenie",
   "176f8619593ef94a": ["Maximize ", ["title"]],
   "17705d2a5c2f4986": "odśwież dostępność wersje stan uwierzytelniania modele sondy w tle sekundy wyłączone",
@@ -3052,6 +3055,7 @@
   "1b8f492d69c748bf": "Nie udało się otworzyć w przeglądarce plików",
   "1b97c33e42a717f1": "Środowisko szkicu jest niedostępne do czyszczenia transkrypcji.",
   "1ba73c78066f8f9d": "Inne",
+  "1ba7d4cf40e2ac6f": "Wstrzymano (host offline)",
   "1ba8526e25ddf11d": "Podaj ścieżkę repozytorium i naciśnij Enter, aby ją wyszukać.",
   "1baa22111971cf0c": "Z projektu wątku",
   "1bac9f2b328d0f1a": [
@@ -3449,6 +3453,19 @@
   "1f3c5326013a2ef9": "Godziny",
   "1f404c456e5b2a0b": "Pusty profil",
   "1f45af9042672b0d": "Nie udało się odczytać planu.",
+  "1f4c13d8031725f9": [
+    "Używa lokalnego profilu przeglądarki „",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "” dla ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ". Istniejące sesje logowania są współdzielone; wylogowanie wpływa na inne strony w tym samym profilu."
+  ],
   "1f4cbbe2dbf718ea": "Połącz środowisko, aby zobaczyć jego uruchomienia workflowów.",
   "1f4dc1494d57db1f": "Sign in to Bottega Connect before unlinking Bottega account.",
   "1f52ac7bf9eba697": "Dodaj model niestandardowy",
@@ -4881,6 +4898,13 @@
   "2d1a5f9429b12bf0": "Ukryj wersje robocze",
   "2d1dde7291f55d13": "Częstotliwość klatek nagrywania w przeglądarce",
   "2d1f6668f713dca9": "Dodaj działanie",
+  "2d2214bda68b1708": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " jest zamknięte"
+  ],
   "2d2774cfb87d6171": [
     [
       "count",
@@ -6341,6 +6365,7 @@
   "39616a09efe97827": "Standardowe",
   "3964633b4932f1f8": "Użyj obu klawiszy Shift albo nagraj inny skrót.",
   "3964e5faca46bdad": "A proxy app such as Clash, a VPN, a firewall, or a DNS filter on this device can block the tunnel.",
+  "39725f2bf100bd43": "Tylko przeglądaj",
   "39727ba5f67a4a40": ["Wątek na ", ["label"]],
   "3972e190f347696f": "Adres URL relay musi być bezwzględnym, bezpiecznym originem HTTPS.",
   "3979310f441ddd5c": "Każdy",
@@ -6601,6 +6626,7 @@
   "3b27f87b265de32a": "Odrzuć oczekujący załącznik",
   "3b2d9ef9d4799c03": "Otwieranie wątków",
   "3b375069485d4d42": "Otwórz Połącz",
+  "3b38393adf7aa2b6": "Włącz zapisywanie",
   "3b3d5a4cae609bff": "Nie można teraz wczytać innych urządzeń",
   "3b4e21681f58e79f": "Opcje SSH",
   "3b533ffe8f8e843e": "Cofnięto",
@@ -7340,6 +7366,7 @@
   "40d1fbb1d4441fae": "pasek adresu duckduckgo google bing brave kagi ecosia własny url",
   "40dd065b753f5977": "Działa monitor",
   "40e1974e273b1144": ["Umiejętność ", ["label"]],
+  "40e87b26054f143d": "Zamknij panel",
   "40f2237f3d34185f": "Logowanie odrzucone",
   "40fb3e84f3a54aca": [
     "Wiersz ",
@@ -7444,6 +7471,17 @@
   "41f3328940bf1211": ["Konto ", ["initials"]],
   "41f365a84e96f8ec": "Wczytywanie hostów…",
   "41f80cd5e5ee9ff2": "Dalej",
+  "41fc224befe52883": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " chce otworzyć ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "41fc7348cf720a15": "Ponowne łączenie...",
   "41fced39ff944767": "Zalogowano przez ChatGPT.",
   "41fe38af8bdc565f": "Podlinkowany prompt gotowy",
@@ -7827,6 +7865,7 @@
   "44dfefcb4f24688d": ["Strona ", ["page"], " z ", ["count"]],
   "44e40b43398e40b2": "Ładowanie przeglądu…",
   "44e71e90eca5da2f": "Nie udało się uzyskać dostępu do mikrofonu.",
+  "44ec99fd2c8848cb": "Bez zapisywania",
   "44ef16f15cee8fc2": "Folder projektu",
   "44ef83b3044fe629": "Nie udało się zaktualizować grupy wątku",
   "44efb3045fac788d": "Anuluj pobieranie",
@@ -8323,6 +8362,7 @@
     ]
   ],
   "48b511289e51ad01": "W tym linku parowania brakuje hosta backendu lub tokena.",
+  "48b52b569d4c3826": "Wróć do listy",
   "48b6684ebd5e0190": "Dostępne po skonfigurowaniu worktree wątku.",
   "48bc18e9f974edac": "Clipboard API jest niedostępne podczas kopiowania ścieżki pliku.",
   "48beca36dbecf6fa": "Nie udało się rozpocząć powiązania",
@@ -9907,6 +9947,14 @@
     ", ponieważ nie wybrano żadnego środowiska."
   ],
   "564d9e9e3de4ea8d": "Nie udało się odczytać stanu konfiguracji Codex. Połącz ponownie i spróbuj jeszcze raz.",
+  "565048b1ca7bec1d": [
+    "Strona nie została załadowana. Otwórz ją, gdy zechcesz przeglądać ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
   "56530cce23d87a06": "Ikona środowiska",
   "5654e658c8e6145e": "Ważne",
   "565e362437d7ca22": "Powiąż zgłoszenie",
@@ -9965,6 +10013,7 @@
   "56f4cf580fe3fccc": "Wyższa dokładność z dłuższym budżetem przetwarzania referencyjnego dla wybranych języków.",
   "5703a3b19899551e": "Jeszcze niegotowe. Dokończ krok powyżej.",
   "5703fb82746790ad": "Nie udało się załadować logowania Bottega Connect.",
+  "5707059e309c1754": "Nie zapisywane na tej stronie",
   "570979af44ad1b2d": "Wiadomość użytkownika",
   "570cc7f3230efa0a": "Największe",
   "570fc00b92df0235": "Pchnąć w tę łódź jeża lub ośm skrzyń fig.",
@@ -10758,6 +10807,7 @@
   "5f452876d6f22e93": "Nie udało się utworzyć dowodu DPoP tokena relay.",
   "5f4980dd0a7a9aaf": "Push na domyślny ref?",
   "5f4b5c713e83e97f": "Uruchomione terminale",
+  "5f5090d3c7de2e43": "Cofnij dostęp do strony",
   "5f51a8d065816bd0": "Znajdowanie pull requesta...",
   "5f5669d347691db4": "Wyczyść CSS",
   "5f56e603cfa1d39e": "Wiele hostów pasuje do tego celu SSH. Wybierz środowisko, aby edytować jego hosty.",
@@ -11143,6 +11193,7 @@
   ],
   "62ded9fcbceb5b7b": [["name"], " (gość)"],
   "62e1962509984dfc": "Pozwól swoim innym urządzeniom łączyć się z Bottega przez sieć. Sparuj urządzenia, aby nadać im dostęp. Bottega uruchomi się ponownie.",
+  "62e599f32cd2b35b": "Zapisywanie",
   "62e73a0258ffec13": "Szukaj języków",
   "62ed9af1f3e53073": "Zapisz i kontynuuj",
   "62f00defec23cc38": "Kontynuuj w tle",
@@ -11865,6 +11916,7 @@
   "68a76cecbc1e0b6d": "Dodaj zmienną",
   "68adbf70a881158a": "Dynamiczne natywne liczniki dla serwera, dostawców, terminali, procesów aplikacji komputerowej i samego monitora.",
   "68b22e747355ffc4": ["Klonowanie ", ["name"]],
+  "68b2b278805aeb93": "Zaloguj się we wbudowanej przeglądarce",
   "68bb32ab48496f98": [
     "Najpierw pozwól powyżej urządzeniu ",
     ["device"],
@@ -13040,6 +13092,7 @@
   "70f2226cebb3a0b0": "Przywróć domyślne instrukcje nazywania gałęzi",
   "710b4429b8e77959": "Jesteś offline",
   "71161303bb545023": "Narzut monitora",
+  "711a6f37903959ba": "Otwórz stronę",
   "712008dc3d24f18f": "Ten wątek nie ma jeszcze worktree repozytoriów.",
   "712489f7d888b1d7": "Dźwięk przechwytywania",
   "7137f6f0bd5b92f5": ["za ", ["minutes"], " min"],
@@ -13522,6 +13575,7 @@
     " jest tą bramą."
   ],
   "74f5809cf881d8cd": "Tylko pole, w którym piszesz prompty. Czcionka mono sprawdza się tu dobrze.",
+  "74f7229f6f386cdd": "Zezwól i zapisuj",
   "750227240b6e79d2": [["target"], " (Offline)"],
   "751a7c7e9d81ed38": "Utwórz zgłoszenie",
   "751d043b5e759aca": "Bottega uruchomi ponownie lokalny backend z włączonym Tailscale Serve i poprosi Tailscale o proxyfikację ruchu HTTPS do tego backendu.",
@@ -14797,6 +14851,7 @@
   "7f4b166614d1fe7c": "Przywróć domyślną szerokość czatu",
   "7f4f2ba57d3d1c76": "Podaj port z zakresu od 1 do 65535.",
   "7f5185486aa8e9e7": "Powierzchnia",
+  "7f5346790f858a38": "Dalej",
   "7f5a37821edc1814": "Dozwolone",
   "7f5db54c4b687546": "To rozszerzenie nie zawiera motywów kolorystycznych.",
   "7f6d34983e89a91c": "Usuń działanie",
@@ -15069,6 +15124,7 @@
   "81f6e90eef5f263d": ["Nie udało się uzyskać połączenia ze środowiskiem: ", ["detail"]],
   "8203f2f0724e25c3": "Skomentuj zaznaczony tekst",
   "822380c2ff0a8309": ["Usunąć klucz ", ["company"], "?"],
+  "822715dd6e08d18a": "Otwórz stronę",
   "822ad2526e8f464c": "Rozpocznij dyktowanie",
   "822b2e379e3b5146": "Wysoki",
   "8235cb84aab88fdf": "Następny rozdział",
@@ -15307,6 +15363,7 @@
   "847e680908469878": "Brak commitów na tej gałęzi.",
   "8487387b78449803": ["Bottega Connect nie jest włączone na ", ["host"]],
   "848822d3afa775b2": "Zmniejsz rozmiar czytania",
+  "8489233fa28a1924": "Cofnij uprawnienie do zapisywania",
   "848ac6f8fd47636e": ["Upewnij się, że ", ["host"], " nie śpi i że działa na nim Bottega."],
   "848e3a957d60d93d": "Nadaj hostowi etykietę.",
   "849be05c37ee95a4": "Przeciąganie folderów wymaga aplikacji desktopowej",
@@ -16158,6 +16215,7 @@
   "8be9d7f3874364ef": "Ponów logowanie",
   "8bea51fa3b1f895e": "Resetuj",
   "8bf1ca24166bd111": ["Dzierżawa urządzenia została zakończona: ", ["reason"]],
+  "8bf2ce13361fcf09": "Strony logowania, wiadomości, formularze, pola haseł, okna dialogowe i inne strony pozostają wykluczone. Możesz wstrzymać lub cofnąć zapisywanie w dowolnym momencie.",
   "8bffb377e2a6a7de": "jego wersja nie jest już zarejestrowana",
   "8c02abf264b9f963": [
     "Zaktualizowano ",
@@ -16769,6 +16827,14 @@
   "92c8d5032c9246f6": "Zostaw puste, aby zachować zapisany klucz.",
   "92d06a062c5b5236": "Dodaj środowisko",
   "92d17671e6a4dff8": "Odtwórz podgląd",
+  "92d7dc33100003c5": [
+    "Otwórz ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " we wbudowanej przeglądarce"
+  ],
   "92dc35c84197a455": "Kolor akcentu",
   "92dd69c6408f806f": "Gotowe",
   "92e0c20d16914811": "Etykiety",
@@ -16807,6 +16873,7 @@
   "93518930036bf744": "Wątek sforkowany",
   "9351ec05dcc79e9f": "Aktualizowanie kodu parowania…",
   "93578cfe5d20a3bc": "Wyślij do",
+  "935c3deea8e2fbdc": "Ładowanie przeglądarki…",
   "93669c27085bcbad": "Użyj opcji Skonfiguruj w inny sposób.",
   "9368ba432b822921": "Nie udało się skonfigurować rozszerzenia",
   "936b24e87270b744": "Nightly",
@@ -18284,6 +18351,7 @@
   "a0d101eb315155fe": "Wskazówka: spróbuj ponownie. Jeśli nadal się nie udaje, przyczyną może być rozjazd zegara; sprawdź, czy automatyczna data i godzina są włączone na obu urządzeniach.",
   "a0d114f22fb60d48": "Nie zapisano katalogu emulatora Androida",
   "a0d235e2e38f9a13": "Ręcznie",
+  "a0d978b4eb6c5d53": "Nie zapisywane na tej stronie",
   "a0da7e68aa8cfc79": [
     [
       "status",
@@ -20011,6 +20079,19 @@
   "aefb897336d83a00": "Użyj tych reguł dla tego projektu.",
   "aefee9de33b20e49": "Szukaj motywów w Open VSX",
   "af036929f69c9eca": ["Powiązane: ", ["environments"]],
+  "af05272774176113": [
+    "Gdy zapisywanie jest włączone, ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " może odczytywać widoczne karty na ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
   "af08214326726066": "Wył.",
   "af0d814337053bf2": "Nowe urządzenia łączące się przez Twoje konto czekają tutaj na Twoje zatwierdzenie.",
   "af1338993ac5a905": ["Przenieś „", ["project"], "” · Przenoszenie na ", ["target"]],
@@ -21113,6 +21194,7 @@
       }
     ]
   ],
+  "b811396acb3ddc43": "Incognito · Bez zapisywania",
   "b811b5f23bd8c714": ["Uprawnienia dla ", ["label"], " uległy zmianie"],
   "b8133cbddabf812f": "Wystawianie i cofanie poświadczeń dla innych klientów.",
   "b81daff902d87761": "Poprzednie pytanie",
@@ -22515,6 +22597,14 @@
   "c43a1d0bec90b47a": "Otwiera się w Bottega, jeśli jesteś połączony z komputerem, na którym działa.",
   "c44384bc2871dca0": "Odrzucaj żądania bez prawidłowego podpisu HMAC-SHA256 treści.",
   "c4477849dc0359c1": "Dziedziczone ze środowiska",
+  "c44a84203e116f4f": [
+    "Zapisywanie jest niedostępne w profilu incognito. Nadal możesz przeglądać ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " bez zapisywania."
+  ],
   "c45417b5b91e847d": [
     [
       "count",
@@ -28050,6 +28140,13 @@
     ["provider"],
     ", który nie jest tutaj skonfigurowany, więc użyto Twojego domyślnego modelu."
   ],
+  "f34c3db0cbef5687": [
+    "Link zewnętrzny: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "f3534942199be85d": "To teraz Twój ciemny motyw.",
   "f354033bb8083076": "Use this computer from any device.",
   "f354124cf85736d0": "Bardziej dokładny",
@@ -29058,6 +29155,7 @@
   "fd84b9005becf313": "Ten katalog ZIP64 jest za duży lub uszkodzony.",
   "fd84d6dcf86af841": "Dodaj do agenta",
   "fd863349018b1913": "Wersja robocza niedostępna",
+  "fd88273db87c6667": "Tylko przeglądaj",
   "fd895c390f33d87d": "Przenieś ten wątek",
   "fd8b65583efe3369": "Odłącz Bottega także w ustawieniach ChatGPT.",
   "fd8cd77752d4afdb": "Dodatkowe argumenty dla claude.",

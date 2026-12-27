@@ -18,7 +18,12 @@ import type {
 } from "./browserImport.ts";
 import { AuthAccessTokenResult, AuthSessionState } from "./auth.ts";
 // bottega: Space Open Artifact toolbar config and actions shared with Electron main process.
-import { SpaceArtifactToolbarConfigSchema, type SpaceArtifactToolbarAction } from "./bottega.ts";
+import {
+  SpaceArtifactToolbarConfigSchema,
+  type AppBrowserManifest,
+  type AppBrowserObserveEvent,
+  type SpaceArtifactToolbarAction,
+} from "./bottega.ts";
 import { AdvertisedEndpoint } from "./remoteAccess.ts";
 import { ExecutionEnvironmentDescriptor } from "./environment.ts";
 import { type ClientSettings, type QuitConfirmationMode, SnapShotShortcut } from "./settings.ts";
@@ -1407,6 +1412,8 @@ export interface DesktopBridge {
     onRequest: (listener: (request: DesktopAppActivationRequest) => void) => () => void;
   };
   preview: DesktopPreviewBridge;
+  // bottega: Isolated App Browser View, sanitized snapshot observer, and centralized frame network guard.
+  appBrowser?: DesktopAppBrowserBridge;
   /** On-device dictation through macOS 26 SpeechAnalyzer; absent in older desktop builds. */
   appleSpeech?: {
     supportedLocales: () => Promise<readonly string[]>;
@@ -1607,6 +1614,100 @@ export interface DesktopPreviewBridge {
   onPointerEvent: (listener: (event: DesktopPreviewPointerEvent) => void) => () => void;
   onOpenLink: (listener: (event: DesktopPreviewOpenLinkEvent) => void) => () => void;
   onFindResult: (listener: (event: DesktopPreviewFindResultEvent) => void) => () => void;
+}
+
+export interface DesktopAppBrowserWebviewConfig {
+  readonly partition: string;
+  readonly webPreferences: string;
+  readonly preloadUrl: string | null;
+  readonly incognito: boolean;
+}
+
+export interface DesktopAppBrowserNavState {
+  readonly sessionId: string;
+  readonly role: "primary" | "detail";
+  readonly url: string;
+  readonly hostname: string;
+  readonly canGoBack: boolean;
+  readonly canGoForward: boolean;
+  readonly isLoading: boolean;
+  readonly inObserveScope: boolean;
+  readonly windowFocused?: boolean | undefined;
+}
+
+export interface DesktopAppBrowserExternalLinkEvent {
+  readonly sessionId: string;
+  readonly url: string;
+  readonly hostname: string;
+}
+
+export interface DesktopAppBrowserSignInClosedEvent {
+  readonly sessionId: string;
+}
+
+export interface DesktopAppBrowserBridge {
+  registerRestrictedFrame: (input: {
+    readonly registrationId: string;
+    readonly frameUrl: string;
+  }) => Promise<boolean>;
+  unregisterRestrictedFrame: (registrationId: string) => Promise<void>;
+  getConfig: (input: {
+    readonly environmentId: EnvironmentId;
+    readonly profileId?: string | undefined;
+  }) => Promise<DesktopAppBrowserWebviewConfig>;
+  createSession: (input: {
+    readonly sessionId: string;
+    readonly environmentId: EnvironmentId;
+    readonly profileId?: string | undefined;
+    readonly manifest: AppBrowserManifest;
+  }) => Promise<void>;
+  registerWebview: (input: {
+    readonly sessionId: string;
+    readonly role: "primary" | "detail";
+    readonly webContentsId: number;
+  }) => Promise<void>;
+  setObserveState: (input: {
+    readonly sessionId: string;
+    readonly granted: boolean;
+    readonly paused: boolean;
+    readonly panelOpen: boolean;
+    readonly hostOnline: boolean;
+    readonly subscribed: boolean;
+  }) => Promise<{ readonly generation: number; readonly active: boolean }>;
+  navigate: (input: {
+    readonly sessionId: string;
+    readonly role: "primary" | "detail";
+    readonly url: string;
+  }) => Promise<void>;
+  goBack: (input: {
+    readonly sessionId: string;
+    readonly role: "primary" | "detail";
+  }) => Promise<void>;
+  goForward: (input: {
+    readonly sessionId: string;
+    readonly role: "primary" | "detail";
+  }) => Promise<void>;
+  reload: (input: {
+    readonly sessionId: string;
+    readonly role: "primary" | "detail";
+  }) => Promise<void>;
+  closeDetail: (sessionId: string) => Promise<void>;
+  closeSession: (sessionId: string) => Promise<void>;
+  openSignInWindow: (input: {
+    readonly sessionId: string;
+    readonly environmentId: EnvironmentId;
+    readonly profileId?: string | undefined;
+    readonly url: string;
+  }) => Promise<void>;
+  onObserveEvent: (
+    listener: (payload: {
+      readonly sessionId: string;
+      readonly event: AppBrowserObserveEvent;
+    }) => void,
+  ) => () => void;
+  onNavStateChange: (listener: (state: DesktopAppBrowserNavState) => void) => () => void;
+  onExternalLink: (listener: (event: DesktopAppBrowserExternalLinkEvent) => void) => () => void;
+  onSignInClosed: (listener: (event: DesktopAppBrowserSignInClosedEvent) => void) => () => void;
 }
 
 export type ConfirmDialogVariant = "default" | "destructive";

@@ -17,6 +17,7 @@ import {
   AppFileId,
   AppRef,
   AppRelativePath,
+  isStrictSandboxAppManifest,
 } from "@t3tools/contracts/bottega";
 import { bottegaDesktopScheme } from "@t3tools/shared/bottega/brand";
 import * as Clock from "effect/Clock";
@@ -76,12 +77,20 @@ function grantCacheControl(expiresAt: number, nowMs: number): string {
   return remainingSeconds > 0 ? `private, max-age=${remainingSeconds}, immutable` : "no-store";
 }
 
+export interface AppPolicyOptions {
+  /** Remove external script CDNs (`esm.sh`, `cdn.jsdelivr.net`) and confine static script/style origins. */
+  readonly strictNoExternalScripts?: boolean | undefined;
+  /** Optional same-origin path prefix (e.g. `/api/apps/<project>/<app>/`) for strict script/style confinement. */
+  readonly assetPrefix?: string | undefined;
+}
+
 export function appPolicy(
   origin: string,
   embedOrigin: string | undefined,
   builtIn: boolean,
   network: readonly string[] = [],
   downloads = false,
+  options?: AppPolicyOptions,
 ) {
   const ancestors = [
     "'self'",
@@ -89,16 +98,33 @@ export function appPolicy(
     `${bottegaDesktopScheme(true)}://app`,
   ];
   if (embedOrigin !== undefined && embedOrigin !== origin) ancestors.push(embedOrigin);
+  const strict = !builtIn && options?.strictNoExternalScripts === true;
+  const normalizedAssetPrefix =
+    options?.assetPrefix && options.assetPrefix.startsWith("/")
+      ? options.assetPrefix.endsWith("/")
+        ? options.assetPrefix
+        : `${options.assetPrefix}/`
+      : "/api/apps/";
+  const appAssetOrigin = `${origin}${strict ? normalizedAssetPrefix : "/api/apps/"}`;
   const allowed = builtIn ? network : [];
   const connections = builtIn ? ["blob:", ...allowed] : ["'none'"];
   const images = ["data:", "blob:", `${origin}/api/`, ...allowed];
+  const scriptSources = strict
+    ? ["'unsafe-inline'", `${origin}/api/app-runtime/`, appAssetOrigin]
+    : [
+        "'unsafe-inline'",
+        `${origin}/api/app-runtime/`,
+        `${origin}/api/apps/`,
+        "https://esm.sh",
+        "https://cdn.jsdelivr.net",
+      ];
   return [
     downloads
       ? "sandbox allow-scripts allow-forms allow-downloads"
       : "sandbox allow-scripts allow-forms",
     "default-src 'none'",
-    `script-src 'unsafe-inline' ${origin}/api/app-runtime/ ${origin}/api/apps/ https://esm.sh https://cdn.jsdelivr.net`,
-    `style-src 'unsafe-inline' ${origin}/api/app-runtime/ ${origin}/api/apps/`,
+    `script-src ${scriptSources.join(" ")}`,
+    `style-src 'unsafe-inline' ${origin}/api/app-runtime/ ${appAssetOrigin}`,
     `img-src ${images.join(" ")}`,
     `media-src blob: ${origin}/api/`,
     `font-src ${origin}/api/app-runtime/`,
@@ -210,12 +236,15 @@ const published = (
       const asset = yield* registry.file(ref, path, grant?.snapshotId);
       if (!asset) return notFound;
       if (grant?.assetsOnly && asset.isEntry) return unauthorized;
+      const strictSandbox = !asset.builtIn && isStrictSandboxAppManifest(asset.manifest);
+      const appScopePrefix = `${APP_ASSET_ROUTE_PREFIX}/${encodeURIComponent(ref.projectId)}/${encodeURIComponent(ref.appId)}/`;
       const csp = appPolicy(
         url.value.origin,
         grant?.embedOrigin,
         asset.builtIn,
         asset.manifest.network,
         appId === BOTTEGA_BASE_APP_ID,
+        strictSandbox ? { strictNoExternalScripts: true, assetPrefix: appScopePrefix } : undefined,
       );
       const { staticDir } = yield* ServerConfig;
       if (asset.isEntry) {

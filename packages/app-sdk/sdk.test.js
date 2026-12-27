@@ -192,7 +192,13 @@ it("initializes a session and round-trips database, UI, AI, and agent requests",
     },
   });
   const { sdk } = host;
-  expect(await sdk.init()).toEqual({ route: "", canWrite: false, theme: "dark", locale: "en" });
+  expect(await sdk.init()).toEqual({
+    route: "",
+    canWrite: false,
+    theme: "dark",
+    locale: "en",
+    browser: { view: "unsupported", observe: "unsupported", decorate: "unsupported" },
+  });
   expect(host.handshake).toMatchObject({
     targetOrigin: origin,
     message: {
@@ -318,6 +324,7 @@ it("delivers changes only to current subscribers and updates the context", async
     locale: "zh-CN",
     canWrite: true,
     theme: "light",
+    browser: { view: "unsupported", observe: "unsupported", decorate: "unsupported" },
   });
   expect(host.document.documentElement.dataset.theme).toBe("light");
 
@@ -454,7 +461,13 @@ it.each([false, true])(
     expect(sdk.ui.openProjectFile).toBeUndefined();
     expect(sdk.ui.searchProjectFiles).toBeUndefined();
     const initial = await sdk.init();
-    expect(initial).toEqual({ route: "", canWrite: false, theme: "dark", locale: "en" });
+    expect(initial).toEqual({
+      route: "",
+      canWrite: false,
+      theme: "dark",
+      locale: "en",
+      browser: { view: "unsupported", observe: "unsupported", decorate: "unsupported" },
+    });
     await sdk.ui.setHeader({ title: "Expenses", subtitle: "2 rows", narrow: true });
     expect(host.calls.at(-1)).toMatchObject({
       method: "ui.setHeader",
@@ -604,3 +617,77 @@ it.each([false, true])(
     expect(capabilityUpdates).toHaveLength(2);
   },
 );
+
+it("exposes browser capabilities, observation subscriptions, state updates, and detail lifecycle", async () => {
+  const state = {
+    viewOpen: true,
+    detailOpen: false,
+    panelOpen: false,
+    canGoBack: false,
+    canGoForward: false,
+    status: "active",
+    capabilities: { view: "granted", observe: "granted", decorate: "unsupported" },
+  };
+  using host = setup({
+    results: {
+      "browser.open": () => state,
+      "browser.getState": () => state,
+      "browser.observe.start": () => state,
+      "browser.observe.stop": () => ({}),
+      "browser.openDetail": () => ({}),
+      "browser.closeDetail": () => ({}),
+      "browser.close": () => ({}),
+    },
+  });
+  const { sdk } = host;
+  const ctx = await sdk.init();
+  expect(ctx.browser).toEqual({
+    view: "unsupported",
+    observe: "unsupported",
+    decorate: "unsupported",
+  });
+
+  const permUpdates = [];
+  sdk.on("browserpermissionschange", (next) => permUpdates.push(next));
+  host.event("browser.permissions", state.capabilities);
+  await host.flushEvents();
+  expect(sdk.context.browser).toEqual(state.capabilities);
+  expect(permUpdates).toEqual([state.capabilities]);
+
+  expect(await sdk.browser.open()).toEqual(state);
+
+  const states = [];
+  const stopState = sdk.browser.onStateChange((next) => states.push(next));
+  host.event("browser.state", { ...state, panelOpen: true, status: "paused" });
+  await host.flushEvents();
+  expect(states.at(-1)).toMatchObject({ panelOpen: true, status: "paused" });
+  stopState();
+
+  const observed = [];
+  const stopObserve = sdk.browser.observe((event) => observed.push(event));
+  await sdk.browser.openDetail("/alice/item/1");
+  host.event("browser.observe", {
+    kind: "enter",
+    generation: 2,
+    seq: 1,
+    itemKey: "g2-c1",
+    visibleHeight: 150,
+    itemHeight: 200,
+    viewportHeight: 800,
+    bodyTruncated: false,
+    structuralTruncated: false,
+    snapshot: { tag: "article", path: "/alice/item/1" },
+  });
+  await host.flushEvents();
+  expect(observed).toHaveLength(1);
+  expect(observed[0]).toMatchObject({ kind: "enter", itemKey: "g2-c1" });
+  stopObserve();
+
+  await sdk.browser.closeDetail();
+  await sdk.browser.close();
+  expect(host.calls.map(({ method }) => method)).toContain("browser.observe.start");
+  expect(host.calls.map(({ method }) => method)).toContain("browser.observe.stop");
+  expect(host.calls.map(({ method }) => method)).toContain("browser.openDetail");
+  expect(host.calls.map(({ method }) => method)).toContain("browser.closeDetail");
+  expect(host.calls.map(({ method }) => method)).toContain("browser.close");
+});

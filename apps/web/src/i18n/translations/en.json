@@ -658,6 +658,7 @@
   "06488e13efb35ebc": "Worktree location",
   "064952735a6b1186": "Spacer",
   "064af21492c230de": "Could not send your answer. Try again.",
+  "06505a35a712feb6": "Recently viewed",
   "0652b727552bc684": "Glass opacity",
   "065d4e8c98bf7fd1": "Reinstall helper",
   "066001599b487d19": ["Copy message and open ", ["app"]],
@@ -2062,6 +2063,7 @@
   "147a0479fc259192": "/path/to/avds or ~/android-avds",
   "1482213d4e81a5b6": [["provider"], " update failed"],
   "1486685f8451aff4": "Host state",
+  "148964d902e5825c": "Pause recording",
   "14971f92754134f4": "Disable line wrapping",
   "149785cd9258595d": "Update this environment's Bottega server to use side chats.",
   "14986f11a9551b0d": [
@@ -2443,6 +2445,7 @@
   "174c61f6995c288c": "No items",
   "1751980789931c79": "Show extracted text",
   "1751d18a38fa7550": "Could not connect to this device",
+  "1756959b6b79f1f1": "Resume recording",
   "1764defd1d3b1deb": "Device",
   "176f8619593ef94a": ["Maximize ", ["title"]],
   "17705d2a5c2f4986": "refresh availability versions auth state models background probes seconds off",
@@ -2850,6 +2853,7 @@
   "1b8f492d69c748bf": "Could not open in file viewer",
   "1b97c33e42a717f1": "The draft's environment is unavailable for transcript cleanup.",
   "1ba73c78066f8f9d": "Other",
+  "1ba7d4cf40e2ac6f": "Paused (host offline)",
   "1ba8526e25ddf11d": "Enter a repository path and press Enter to look it up.",
   "1baa22111971cf0c": "From the thread's project",
   "1bac9f2b328d0f1a": [
@@ -3225,6 +3229,20 @@
   "1f3c5326013a2ef9": "Hours",
   "1f404c456e5b2a0b": "Blank profile",
   "1f45af9042672b0d": "Could not read your plan.",
+  "1f4c13d8031725f9": [
+    "Uses your local “",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "” browser profile for",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ". Existing logins are shared; signing out affects other pages using the same profile."
+  ],
   "1f4cbbe2dbf718ea": "Connect an environment to see its workflow runs.",
   "1f4dc1494d57db1f": "Sign in to Bottega Connect before unlinking Bottega account.",
   "1f52ac7bf9eba697": "Add custom model",
@@ -4572,6 +4590,13 @@
   "2d1a5f9429b12bf0": "Hide drafts",
   "2d1dde7291f55d13": "Browser recording frame rate",
   "2d1f6668f713dca9": "Add Action",
+  "2d2214bda68b1708": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " is closed"
+  ],
   "2d2774cfb87d6171": [
     [
       "count",
@@ -5960,6 +5985,7 @@
   "39616a09efe97827": "Standard",
   "3964633b4932f1f8": "Use both Shift keys, or record a different shortcut.",
   "3964e5faca46bdad": "A proxy app such as Clash, a VPN, a firewall, or a DNS filter on this device can block the tunnel.",
+  "39725f2bf100bd43": "Browse only",
   "39727ba5f67a4a40": ["Thread on ", ["label"]],
   "3972e190f347696f": "Relay URL must be a secure absolute HTTPS origin.",
   "3979310f441ddd5c": "Anyone",
@@ -6200,6 +6226,7 @@
   "3b27f87b265de32a": "Discard a pending attachment",
   "3b2d9ef9d4799c03": "Opening threads",
   "3b375069485d4d42": "Open Connect",
+  "3b38393adf7aa2b6": "Enable recording",
   "3b3d5a4cae609bff": "Can't load your other devices right now",
   "3b4e21681f58e79f": "SSH options",
   "3b533ffe8f8e843e": "Reverted",
@@ -6879,6 +6906,7 @@
   "40d1fbb1d4441fae": "address bar duckduckgo google bing brave kagi ecosia custom url",
   "40dd065b753f5977": "Running a monitor",
   "40e1974e273b1144": ["Skill ", ["label"]],
+  "40e87b26054f143d": "Close panel",
   "40f2237f3d34185f": "Sign-in refused",
   "40fb3e84f3a54aca": [
     "Line ",
@@ -6983,6 +7011,17 @@
   "41f3328940bf1211": ["Account ", ["initials"]],
   "41f365a84e96f8ec": "Loading hosts…",
   "41f80cd5e5ee9ff2": "Next",
+  "41fc224befe52883": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " wants to open ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "41fc7348cf720a15": "Reconnecting...",
   "41fced39ff944767": "Signed in with ChatGPT.",
   "41fe38af8bdc565f": "Linked prompt ready",
@@ -7321,6 +7360,7 @@
   "44dfefcb4f24688d": ["Page ", ["page"], " of ", ["count"]],
   "44e40b43398e40b2": "Loading reviews…",
   "44e71e90eca5da2f": "Could not access the microphone.",
+  "44ec99fd2c8848cb": "Not recording",
   "44ef16f15cee8fc2": "Project folder",
   "44ef83b3044fe629": "Failed to update the thread group",
   "44efb3045fac788d": "Cancel download",
@@ -7781,6 +7821,7 @@
     ]
   ],
   "48b511289e51ad01": "This pairing link is missing its backend host or token.",
+  "48b52b569d4c3826": "Back to list",
   "48b6684ebd5e0190": "Available once the thread's worktree is set up.",
   "48bc18e9f974edac": "Clipboard API is unavailable while copying file path.",
   "48beca36dbecf6fa": "Could not start linking",
@@ -9239,6 +9280,15 @@
   "5646c41fc4410bc4": "Not connected: message not sent",
   "5649bccf3f4872ad": ["Cannot open ", ["targetPath"], " because no environment is selected."],
   "564d9e9e3de4ea8d": "Could not read Codex setup status. Reconnect and try again.",
+  "565048b1ca7bec1d": [
+    "The site was not loaded. Open it whenever you want to browse",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
   "56530cce23d87a06": "Environment icon",
   "5654e658c8e6145e": "Important",
   "565e362437d7ca22": "Link an issue",
@@ -9297,6 +9347,7 @@
   "56f4cf580fe3fccc": "Higher accuracy with a longer reference processing budget for your selected languages.",
   "5703a3b19899551e": "Not ready yet. Finish the step above.",
   "5703fb82746790ad": "The Bottega Connect sign-in did not load.",
+  "5707059e309c1754": "Not recorded on this page",
   "570979af44ad1b2d": "User message",
   "570cc7f3230efa0a": "Largest shown",
   "570fc00b92df0235": "The quick brown fox jumps over the lazy dog.",
@@ -10056,6 +10107,7 @@
   "5f452876d6f22e93": "Could not create relay token DPoP proof.",
   "5f4980dd0a7a9aaf": "Push to default ref?",
   "5f4b5c713e83e97f": "Running terminals",
+  "5f5090d3c7de2e43": "Revoke site access",
   "5f51a8d065816bd0": "Finding pull request...",
   "5f5669d347691db4": "Clear CSS",
   "5f56e603cfa1d39e": "Multiple hosts match this SSH destination. Select the environment to edit its hosts.",
@@ -10412,6 +10464,7 @@
   ],
   "62ded9fcbceb5b7b": [["name"], " (guest)"],
   "62e1962509984dfc": "Let your other devices connect to Bottega over the network. Pair devices to give them access. Bottega will restart.",
+  "62e599f32cd2b35b": "Recording",
   "62e73a0258ffec13": "Search languages",
   "62ed9af1f3e53073": "Save and continue",
   "62f00defec23cc38": "Continue in background",
@@ -11083,6 +11136,7 @@
   "68a76cecbc1e0b6d": "Add variable",
   "68adbf70a881158a": "Live native counters for the server, providers, terminals, desktop processes, and the monitor itself.",
   "68b22e747355ffc4": ["Cloning ", ["name"]],
+  "68b2b278805aeb93": "Sign in in built-in browser",
   "68bb32ab48496f98": ["Allow ", ["device"], " to use this computer above first."],
   "68bbd009a6d1b2d9": "Stopped",
   "68be0490e24fc785": "Approve workflows to run",
@@ -12149,6 +12203,7 @@
   "70f2226cebb3a0b0": "Reset branch naming instructions to default",
   "710b4429b8e77959": "You are offline",
   "71161303bb545023": "Monitor overhead",
+  "711a6f37903959ba": "Open site",
   "712008dc3d24f18f": "This thread has no repository worktrees yet.",
   "712489f7d888b1d7": "Capture sound",
   "7137f6f0bd5b92f5": ["in ", ["minutes"], "m"],
@@ -12599,6 +12654,7 @@
     " is this gateway."
   ],
   "74f5809cf881d8cd": "Only the box you write prompts in. Mono works well here.",
+  "74f7229f6f386cdd": "Allow and record",
   "750227240b6e79d2": [["target"], " (Offline)"],
   "751a7c7e9d81ed38": "File an issue",
   "751d043b5e759aca": "Bottega will restart the local backend with Tailscale Serve enabled and ask Tailscale to proxy HTTPS traffic to this backend.",
@@ -13789,6 +13845,7 @@
   "7f4b166614d1fe7c": "Reset chat width to default",
   "7f4f2ba57d3d1c76": "Enter a port from 1 to 65535.",
   "7f5185486aa8e9e7": "Surface",
+  "7f5346790f858a38": "Forward",
   "7f5a37821edc1814": "Allowed",
   "7f5db54c4b687546": "That extension does not contain color themes.",
   "7f6d34983e89a91c": "Delete action",
@@ -14046,6 +14103,7 @@
   "81f6e90eef5f263d": ["Could not reach the environment: ", ["detail"]],
   "8203f2f0724e25c3": "Comment on selected text",
   "822380c2ff0a8309": ["Remove the ", ["company"], " key?"],
+  "822715dd6e08d18a": "Open page",
   "822ad2526e8f464c": "Start dictating",
   "822b2e379e3b5146": "High",
   "8235cb84aab88fdf": "Next chapter",
@@ -14270,6 +14328,7 @@
   "847e680908469878": "No commits on this branch.",
   "8487387b78449803": ["Bottega Connect is not turned on for ", ["host"]],
   "848822d3afa775b2": "Decrease reading size",
+  "8489233fa28a1924": "Revoke recording permission",
   "848ac6f8fd47636e": ["Make sure ", ["host"], " is awake and Bottega is running on it."],
   "848e3a957d60d93d": "Give the host a label.",
   "849be05c37ee95a4": "Dropping folders needs the desktop app",
@@ -15066,6 +15125,7 @@
   "8be9d7f3874364ef": "Retry sign-in",
   "8bea51fa3b1f895e": "Reset",
   "8bf1ca24166bd111": ["Device lease ended: ", ["reason"]],
+  "8bf2ce13361fcf09": "Login pages, messages, forms, password inputs, dialogs, and other pages stay excluded. You can pause or revoke recording at any time.",
   "8bffb377e2a6a7de": "its version is no longer registered",
   "8c02abf264b9f963": [
     "Updated ",
@@ -15650,6 +15710,14 @@
   "92c8d5032c9246f6": "Leave blank to keep the saved key.",
   "92d06a062c5b5236": "Add Environment",
   "92d17671e6a4dff8": "Play preview",
+  "92d7dc33100003c5": [
+    "Open ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " in the built-in browser"
+  ],
   "92dc35c84197a455": "Accent color",
   "92dd69c6408f806f": "Settle",
   "92e0c20d16914811": "Labels",
@@ -15688,6 +15756,7 @@
   "93518930036bf744": "Thread forked",
   "9351ec05dcc79e9f": "Updating pairing code…",
   "93578cfe5d20a3bc": "Send to",
+  "935c3deea8e2fbdc": "Loading browser…",
   "93669c27085bcbad": "Use Set up another way.",
   "9368ba432b822921": "Couldn't set up the extension",
   "936b24e87270b744": "Nightly",
@@ -17061,6 +17130,7 @@
   "a0d101eb315155fe": "Hint: Try again. If it still fails, clock skew may be the cause; check that automatic date and time is enabled on both devices.",
   "a0d114f22fb60d48": "Android emulator directory not saved",
   "a0d235e2e38f9a13": "Manual",
+  "a0d978b4eb6c5d53": "Not recorded on this page",
   "a0da7e68aa8cfc79": [
     [
       "status",
@@ -18642,6 +18712,20 @@
   "aefb897336d83a00": "Use these rules for this project.",
   "aefee9de33b20e49": "Search Open VSX themes",
   "af036929f69c9eca": ["Linked: ", ["environments"]],
+  "af05272774176113": [
+    "When recording is enabled, ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " can read visible cards on",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
   "af08214326726066": "Off",
   "af0d814337053bf2": "New devices that connect through your account wait for your approval here.",
   "af1338993ac5a905": ["Move \"", ["project"], "\" · Moving to ", ["target"]],
@@ -19646,6 +19730,7 @@
       }
     ]
   ],
+  "b811396acb3ddc43": "Incognito · Not recording",
   "b811b5f23bd8c714": ["Permissions have changed for ", ["label"]],
   "b8133cbddabf812f": "Issue and revoke credentials for other clients.",
   "b81daff902d87761": "Previous question",
@@ -20888,6 +20973,15 @@
   "c43a1d0bec90b47a": "It opens in Bottega if you're connected to the machine it runs on.",
   "c44384bc2871dca0": "Reject requests without a valid HMAC-SHA256 signature of the body.",
   "c4477849dc0359c1": "Inherited from environment",
+  "c44a84203e116f4f": [
+    "Recording is unavailable in an incognito browser profile. You can still browse",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " without recording."
+  ],
   "c45417b5b91e847d": [
     [
       "count",
@@ -26019,6 +26113,13 @@
     ["provider"],
     ", which is not set up here, so your default model is used."
   ],
+  "f34c3db0cbef5687": [
+    "External link: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "f3534942199be85d": "It’s now your dark theme.",
   "f354033bb8083076": "Use this computer from any device.",
   "f354124cf85736d0": "More accurate",
@@ -26972,6 +27073,7 @@
   "fd84b9005becf313": "This ZIP64 directory is too large or damaged.",
   "fd84d6dcf86af841": "Add to agent",
   "fd863349018b1913": "Draft unavailable",
+  "fd88273db87c6667": "Browse only",
   "fd895c390f33d87d": "Move this thread",
   "fd8b65583efe3369": "Disconnect Bottega in ChatGPT's settings too.",
   "fd8cd77752d4afdb": "Extra arguments for claude.",

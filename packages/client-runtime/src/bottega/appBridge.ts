@@ -14,6 +14,7 @@ import {
   AppAgentStarted,
   AppAiCall,
   AppAttachmentDownloadInput,
+  AppBrowserOpenDetailInput,
   AppMigrationWarningInput,
   AppSearchProjectFilesInput,
   BaseDockPayload,
@@ -23,11 +24,17 @@ import {
   BASE_TABLE_LIST_ROUTE,
   maxBaseRouteLength,
   BOTTEGA_BASE_APP_ID,
+  UNSUPPORTED_APP_BROWSER_CAPABILITIES,
   baseTableFromRoute,
+  matchBrowserPathTemplate,
+  normalizeBrowserPathname,
   parseProjectFilePath,
   type AppAccess,
   type AppAttachmentDownloadResult,
   type AppAttachmentDownloadStatus,
+  type AppBrowserCapabilities,
+  type AppBrowserObserveEvent,
+  type AppBrowserState,
   type AppCallSummary,
   type AppOpenProjectFileResult,
   type AppOpenProjectFileStatus,
@@ -100,7 +107,24 @@ type AppChannel = {
   recentCalls: ReadonlyArray<AppCallSummary>;
   context: AppContextUpdates;
   openProjectFileSeq: number;
+  browserSubscribed: boolean;
 };
+
+export interface AppBrowserBridgeController {
+  readonly capabilities: () => AppBrowserCapabilities;
+  readonly getState: () => AppBrowserState;
+  readonly open: () => Promise<AppBrowserState>;
+  readonly setObserveSubscribed: (subscribed: boolean) => Promise<AppBrowserState>;
+  readonly openDetail: (path: string) => Promise<void>;
+  readonly closeDetail: () => Promise<void>;
+  readonly close: () => Promise<void>;
+}
+
+export interface AppBrowserBridgePushHandle {
+  readonly pushBrowserCapabilities: (capabilities: AppBrowserCapabilities) => void;
+  readonly pushBrowserState: (state: AppBrowserState) => void;
+  readonly pushBrowserObserveEvent: (event: AppBrowserObserveEvent) => void;
+}
 
 const isEnvironmentAuthorizationError = Schema.is(EnvironmentAuthorizationError);
 const queryParams = Schema.decodeUnknownSync(ProjectDbQueryOptions);
@@ -136,6 +160,7 @@ const shareCsvParams = Schema.decodeUnknownSync(
   }),
 );
 const downloadAttachmentParams = Schema.decodeUnknownSync(AppAttachmentDownloadInput);
+const openDetailParams = Schema.decodeUnknownSync(AppBrowserOpenDetailInput);
 const searchProjectFilesParams = Schema.decodeUnknownSync(
   Schema.Struct({
     query: AppSearchProjectFilesInput.fields.query,
@@ -240,6 +265,7 @@ export type AppBridgeOptions = {
   canOpenProjectFile?: boolean | undefined;
   canSearchProjectFiles?: boolean | undefined;
   prefetchBaseCatalog?: boolean | undefined;
+  browser?: AppBrowserBridgeController | undefined;
 };
 
 export function createAppBridge(input: AppBridgeOptions) {
@@ -379,6 +405,10 @@ export function createAppBridge(input: AppBridgeOptions) {
   function closeChannel() {
     const previous = channel;
     channel = undefined;
+    if (previous?.browserSubscribed) {
+      previous.browserSubscribed = false;
+      void input.browser?.setObserveSubscribed(false).catch(() => {});
+    }
     previous?.port.close();
     for (const unsubscribe of previous?.subscriptions.values() ?? []) unsubscribe();
     for (const dispose of previous?.tasks ?? []) dispose();
@@ -700,6 +730,76 @@ export function createAppBridge(input: AppBridgeOptions) {
           return { entries: [], truncated: false } satisfies AppSearchProjectFilesResult;
         }
       }
+      case "browser.getState": {
+        if (!input.browser) {
+          return {
+            viewOpen: false,
+            detailOpen: false,
+            panelOpen: false,
+            canGoBack: false,
+            canGoForward: false,
+            status: "unavailable",
+            capabilities: UNSUPPORTED_APP_BROWSER_CAPABILITIES,
+          } satisfies AppBrowserState;
+        }
+        return input.browser.getState();
+      }
+      case "browser.open": {
+        if (!input.browser) {
+          throw failed("UNSUPPORTED", "Browser view is not available on this surface.");
+        }
+        return input.browser.open();
+      }
+      case "browser.observe.start": {
+        if (!input.browser) {
+          throw failed("UNSUPPORTED", "Browser observation is not available on this surface.");
+        }
+        active.browserSubscribed = true;
+        try {
+          return await input.browser.setObserveSubscribed(true);
+        } catch (cause) {
+          active.browserSubscribed = false;
+          throw cause;
+        }
+      }
+      case "browser.observe.stop": {
+        active.browserSubscribed = false;
+        if (input.browser) {
+          await input.browser.setObserveSubscribed(false);
+        }
+        return {};
+      }
+      case "browser.openDetail": {
+        if (!input.browser) {
+          throw failed("UNSUPPORTED", "Browser detail view is not available on this surface.");
+        }
+        const { path } = openDetailParams(params);
+        const canonical = normalizeBrowserPathname(path);
+        const detailPaths = app.manifest.browser?.detailPaths ?? [];
+        if (
+          !canonical ||
+          !detailPaths.some((template) => matchBrowserPathTemplate(template, canonical))
+        ) {
+          throw failed("OUT_OF_SCOPE", "This path is outside the App's declared detail paths.");
+        }
+        await input.browser.openDetail(canonical);
+        return {};
+      }
+      case "browser.closeDetail": {
+        if (!input.browser) {
+          throw failed("UNSUPPORTED", "Browser detail view is not available on this surface.");
+        }
+        await input.browser.closeDetail();
+        return {};
+      }
+      case "browser.close": {
+        if (!input.browser) {
+          throw failed("UNSUPPORTED", "Browser view is not available on this surface.");
+        }
+        active.browserSubscribed = false;
+        await input.browser.close();
+        return {};
+      }
       default:
         throw failed("method_not_found", "The App host does not support this method.");
     }
@@ -788,6 +888,7 @@ export function createAppBridge(input: AppBridgeOptions) {
       recentCalls: [],
       context: { ...context, routeRevision },
       openProjectFileSeq: 0,
+      browserSubscribed: false,
     };
     channel = active;
     generation++;
@@ -802,6 +903,9 @@ export function createAppBridge(input: AppBridgeOptions) {
         appId,
         projectId,
         ...context,
+        browser: input.browser
+          ? input.browser.capabilities()
+          : UNSUPPORTED_APP_BROWSER_CAPABILITIES,
         ...input.access(),
         ...(capabilities ? { capabilities } : {}),
       },
@@ -952,6 +1056,31 @@ export function createAppBridge(input: AppBridgeOptions) {
         type: "event",
         event: "themechange",
         payload: { theme },
+      });
+    },
+    pushBrowserCapabilities(capabilities: AppBrowserCapabilities) {
+      channel?.port.send({
+        bottega: 1,
+        type: "event",
+        event: "browser.permissions",
+        payload: capabilities,
+      });
+    },
+    pushBrowserState(state: AppBrowserState) {
+      channel?.port.send({
+        bottega: 1,
+        type: "event",
+        event: "browser.state",
+        payload: state,
+      });
+    },
+    pushBrowserObserveEvent(event: AppBrowserObserveEvent) {
+      if (!channel?.browserSubscribed) return;
+      channel.port.send({
+        bottega: 1,
+        type: "event",
+        event: "browser.observe",
+        payload: event,
       });
     },
     close() {

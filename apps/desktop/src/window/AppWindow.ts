@@ -10,6 +10,8 @@ import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Schema from "effect/Schema";
 import type { DesktopIpcInvokeEvent } from "../ipc/DesktopIpc.ts";
 import {
+  APP_FRAME_GUARD_REGISTER_CHANNEL,
+  APP_FRAME_GUARD_UNREGISTER_CHANNEL,
   GET_APP_BRANDING_CHANNEL,
   GET_APP_WINDOW_CONNECTION_CATALOG_CHANNEL,
   GET_CLIENT_SETTINGS_CHANNEL,
@@ -24,6 +26,8 @@ import {
 } from "../ipc/channels.ts";
 
 const bootstrapChannels = new Set<string>([
+  APP_FRAME_GUARD_REGISTER_CHANNEL,
+  APP_FRAME_GUARD_UNREGISTER_CHANNEL,
   GET_APP_BRANDING_CHANNEL,
   GET_CLIENT_SETTINGS_CHANNEL,
   GET_HOST_ENVIRONMENT_ID_CHANNEL,

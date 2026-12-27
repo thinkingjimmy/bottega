@@ -79,6 +79,9 @@ import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import * as MacPermissions from "../permissions/MacPermissions.ts";
 import * as LoopbackTunnel from "../preview/LoopbackTunnel.ts";
+// bottega: Stub isolated App Browser services in DesktopApp startup tests.
+import * as AppBrowserManager from "../bottega/appBrowser/AppBrowserManager.ts";
+import * as AppFrameNetworkGuard from "../bottega/appBrowser/AppFrameNetworkGuard.ts";
 import * as PreviewManager from "../preview/Manager.ts";
 import * as AppleSpeech from "../speech/AppleSpeech.ts";
 
@@ -251,6 +254,15 @@ const runStubbedDesktop = (stub: StubbedDesktop) =>
           Layer.mock(MacPermissions.MacPermissions, {}),
           Layer.mock(AppleSpeech.AppleSpeech, {}),
           Layer.mock(LoopbackTunnel.LoopbackTunnel, {}),
+          // bottega: Provide inert App Browser services for DesktopApp startup tests.
+          AppFrameNetworkGuard.layer,
+          Layer.succeed(
+            AppBrowserManager.AppBrowserManager,
+            AppBrowserManager.createAppBrowserManager({
+              resolveWebContents: () => undefined,
+              resolveWindowFromWebContents: () => null,
+            }),
+          ),
           Layer.mock(PreviewManager.PreviewManager, {
             isBrowserPartition: () => {
               throw new Error("unexpected browser partition lookup");

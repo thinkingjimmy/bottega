@@ -95,6 +95,29 @@ it("applies media-src CSP isolation and serves attachments with Range, HEAD, .fl
     "media-src blob: https://host.example/api/; ",
   );
 
+  const strictPolicy = AppAssets.appPolicy("https://host.example", undefined, false, [], false, {
+    strictNoExternalScripts: true,
+    assetPrefix: "/api/apps/proj-1/reader/",
+  });
+  const strictDirectives = new Map(
+    strictPolicy.split("; ").map((entry) => {
+      const space = entry.indexOf(" ");
+      return [entry.slice(0, space), entry.slice(space + 1)];
+    }),
+  );
+  expect(strictDirectives.get("script-src")).toBe(
+    "'unsafe-inline' https://host.example/api/app-runtime/ https://host.example/api/apps/proj-1/reader/",
+  );
+  expect(strictDirectives.get("script-src")).not.toContain("esm.sh");
+  expect(strictDirectives.get("script-src")).not.toContain("jsdelivr");
+  expect(strictDirectives.get("style-src")).toBe(
+    "'unsafe-inline' https://host.example/api/app-runtime/ https://host.example/api/apps/proj-1/reader/",
+  );
+  expect(strictDirectives.get("connect-src")).toBe("'none'");
+  expect(strictDirectives.get("img-src")).toBe("data: blob: https://host.example/api/");
+  expect(strictDirectives.get("form-action")).toBe("'none'");
+  expect(strictDirectives.get("base-uri")).toBe("'none'");
+
   await using temp = await NodeFSP.mkdtempDisposable(NodePath.join(NodeOS.tmpdir(), "app-media-"));
   const payload = new TextEncoder().encode("0123456789");
   const { id: flacId } = await putAttachment(temp.path, {

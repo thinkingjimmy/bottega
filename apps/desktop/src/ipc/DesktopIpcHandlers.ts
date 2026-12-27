@@ -95,6 +95,8 @@ import {
   setSnapShotShortcutSuppressed,
 } from "./methods/snapShot.ts";
 import * as PreviewIpc from "./methods/preview.ts";
+// bottega: Isolated App Browser View and centralized frame network guard IPC handlers.
+import * as AppBrowserIpc from "./methods/appBrowser.ts";
 import * as AppActivationIpc from "./methods/appActivation.ts";
 import * as WebLinksIpc from "./methods/webLinks.ts";
 // bottega: Resolve the desktop OAuth return page URL.
@@ -225,4 +227,11 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handle(PreviewIpc.importBrowserCookies);
   // bottega: Resolve the desktop OAuth return page URL.
   yield* ipc.handle(resolveDesktopAuthReturnUrl);
+  // bottega: Install App frame network guard and App Browser View IPC handlers.
+  for (const appBrowserMethod of AppBrowserIpc.methods) {
+    yield* ipc.handle<
+      Effect.Error<ReturnType<(typeof AppBrowserIpc.methods)[number]["handler"]>>,
+      Effect.Services<ReturnType<(typeof AppBrowserIpc.methods)[number]["handler"]>>
+    >(appBrowserMethod);
+  }
 });

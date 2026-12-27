@@ -352,3 +352,176 @@ it("downloads attachments through a parent Blob fetch with single 401 renewal an
   ]);
   expect(frameLoadsAfterInit).toBe(0);
 });
+
+it("degrades browser methods to UNSUPPORTED without a host controller and enforces detailPaths scope", async () => {
+  await using screen = await render(<iframe title="App document" sandbox="allow-scripts" />);
+  const frame = screen.container.querySelector("iframe")!;
+  const registry = AtomRegistry.make();
+  using _registry = { [Symbol.dispose]: () => registry.dispose() };
+
+  const browserApp: AppDetail = {
+    projectId: ProjectId.make("reader-project"),
+    projectName: "Personal",
+    appId: "reader",
+    name: "Reader",
+    description: "Read feed",
+    icon: "globe",
+    pinned: false,
+    builtIn: false,
+    version: 1,
+    snapshotId: "0001-a",
+    accessExpiresAt: 4_102_444_800_000,
+    runtimeVersion: "1",
+    entryUrl: "/app",
+    fileUrlPrefix: "/files/",
+    manifest: {
+      id: "reader",
+      name: "Reader",
+      description: "Read feed",
+      version: 1,
+      entry: "index.html",
+      tables: [],
+      sdk: "1",
+      browser: {
+        origin: "https://reader.example",
+        startPath: "/feed",
+        detailPaths: ["/{handle}/item/{digits}"],
+      },
+    },
+  };
+  const access = {
+    entryUrl: "https://host.example/app",
+    fileUrlPrefix: "https://host.example/files/",
+    expiresAt: 4_102_444_800_000,
+  };
+
+  // Non-desktop / no browser controller -> init reports unsupported and browser.open rejects UNSUPPORTED.
+  const unsupportedBridge = attachAppBridge({
+    frame,
+    session: "test-session",
+    registry,
+    environmentId: EnvironmentId.make("test"),
+    app: browserApp,
+    context: () => ({
+      route: "",
+      routeRevision: 0,
+      locale: "en",
+      canWrite: true,
+      theme: "light",
+      surface: "page",
+    }),
+    access: () => access,
+    renewAccess: async () => access,
+    onReady: () => {},
+    onTask: () => {},
+  });
+  using _unsupported = { [Symbol.dispose]: () => unsupportedBridge.close() };
+  using doc1 = loadDocument(frame, 30);
+  const { local: local1 } = await doc1.promise;
+  using _local1 = { [Symbol.dispose]: () => local1.close() };
+  expect(await nextResponse(local1)).toMatchObject({
+    id: 30,
+    result: {
+      browser: { view: "unsupported", observe: "unsupported", decorate: "unsupported" },
+    },
+  });
+  const openRes = nextResponse(local1);
+  local1.postMessage(
+    { bottega: 1, type: "request", id: 31, method: "browser.open", params: {} },
+    [],
+  );
+  expect(await openRes).toMatchObject({ id: 31, error: { code: "UNSUPPORTED" } });
+  unsupportedBridge.close();
+
+  // With browser controller -> rejects out-of-scope detail path before invoking host openDetail.
+  const openDetail = vi.fn(async () => {});
+  const grantedBridge = attachAppBridge({
+    frame,
+    session: "test-session",
+    registry,
+    environmentId: EnvironmentId.make("test"),
+    app: browserApp,
+    context: () => ({
+      route: "",
+      routeRevision: 0,
+      locale: "en",
+      canWrite: true,
+      theme: "light",
+      surface: "page",
+    }),
+    access: () => access,
+    renewAccess: async () => access,
+    onReady: () => {},
+    onTask: () => {},
+    browser: {
+      capabilities: () => ({ view: "granted", observe: "granted", decorate: "unsupported" }),
+      getState: () => ({
+        viewOpen: true,
+        detailOpen: false,
+        panelOpen: false,
+        canGoBack: false,
+        canGoForward: false,
+        status: "active",
+        capabilities: { view: "granted", observe: "granted", decorate: "unsupported" },
+      }),
+      open: async () => ({
+        viewOpen: true,
+        detailOpen: false,
+        panelOpen: false,
+        canGoBack: false,
+        canGoForward: false,
+        status: "active",
+        capabilities: { view: "granted", observe: "granted", decorate: "unsupported" },
+      }),
+      setObserveSubscribed: async () => ({
+        viewOpen: true,
+        detailOpen: false,
+        panelOpen: false,
+        canGoBack: false,
+        canGoForward: false,
+        status: "active",
+        capabilities: { view: "granted", observe: "granted", decorate: "unsupported" },
+      }),
+      openDetail,
+      closeDetail: async () => {},
+      close: async () => {},
+    },
+  });
+  using _granted = { [Symbol.dispose]: () => grantedBridge.close() };
+  using doc2 = loadDocument(frame, 40);
+  const { local: local2 } = await doc2.promise;
+  using _local2 = { [Symbol.dispose]: () => local2.close() };
+  expect(await nextResponse(local2)).toMatchObject({
+    id: 40,
+    result: {
+      browser: { view: "granted", observe: "granted", decorate: "unsupported" },
+    },
+  });
+  const badDetail = nextResponse(local2);
+  local2.postMessage(
+    {
+      bottega: 1,
+      type: "request",
+      id: 41,
+      method: "browser.openDetail",
+      params: { path: "/messages/99" },
+    },
+    [],
+  );
+  expect(await badDetail).toMatchObject({ id: 41, error: { code: "OUT_OF_SCOPE" } });
+  expect(openDetail).not.toHaveBeenCalled();
+
+  const okDetail = nextResponse(local2);
+  local2.postMessage(
+    {
+      bottega: 1,
+      type: "request",
+      id: 42,
+      method: "browser.openDetail",
+      params: { path: "/alice/item/42" },
+    },
+    [],
+  );
+  expect(await okDetail).toMatchObject({ id: 42, result: {} });
+  expect(openDetail).toHaveBeenCalledWith("/alice/item/42");
+});

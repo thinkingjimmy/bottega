@@ -18,6 +18,8 @@ import { bridgeRpc } from "./appRpc";
 
 export type {
   AppAccess,
+  AppBrowserBridgeController,
+  AppBrowserBridgePushHandle,
   AppOpenProjectFileStatus,
   AppProjectFileOpenRequest,
   AppSurface,

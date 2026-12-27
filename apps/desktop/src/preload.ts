@@ -1,4 +1,7 @@
 import type {
+  DesktopAppBrowserExternalLinkEvent,
+  DesktopAppBrowserNavState,
+  DesktopAppBrowserSignInClosedEvent,
   DesktopBridge,
   DesktopPreviewAnnotationVoiceEvent,
   DesktopPreviewFindResultEvent,
@@ -669,6 +672,78 @@ contextBridge.exposeInMainWorld("desktopBridge", {
       ipcRenderer.on(IpcChannels.PREVIEW_FIND_RESULT_CHANNEL, wrappedListener);
       return () =>
         ipcRenderer.removeListener(IpcChannels.PREVIEW_FIND_RESULT_CHANNEL, wrappedListener);
+    },
+  },
+  // bottega: Isolated App Browser View, sanitized snapshot observer, and centralized frame network guard.
+  appBrowser: {
+    registerRestrictedFrame: (input) =>
+      ipcRenderer.invoke(IpcChannels.APP_FRAME_GUARD_REGISTER_CHANNEL, input),
+    unregisterRestrictedFrame: (registrationId) =>
+      ipcRenderer.invoke(IpcChannels.APP_FRAME_GUARD_UNREGISTER_CHANNEL, { registrationId }),
+    getConfig: (input) => ipcRenderer.invoke(IpcChannels.APP_BROWSER_GET_CONFIG_CHANNEL, input),
+    createSession: (input) =>
+      ipcRenderer.invoke(IpcChannels.APP_BROWSER_CREATE_SESSION_CHANNEL, input),
+    registerWebview: (input) =>
+      ipcRenderer.invoke(IpcChannels.APP_BROWSER_REGISTER_WEBVIEW_CHANNEL, input),
+    setObserveState: (input) =>
+      ipcRenderer.invoke(IpcChannels.APP_BROWSER_SET_OBSERVE_STATE_CHANNEL, input),
+    navigate: (input) => ipcRenderer.invoke(IpcChannels.APP_BROWSER_NAVIGATE_CHANNEL, input),
+    goBack: (input) => ipcRenderer.invoke(IpcChannels.APP_BROWSER_GO_BACK_CHANNEL, input),
+    goForward: (input) => ipcRenderer.invoke(IpcChannels.APP_BROWSER_GO_FORWARD_CHANNEL, input),
+    reload: (input) => ipcRenderer.invoke(IpcChannels.APP_BROWSER_RELOAD_CHANNEL, input),
+    closeDetail: (sessionId) =>
+      ipcRenderer.invoke(IpcChannels.APP_BROWSER_CLOSE_DETAIL_CHANNEL, { sessionId }),
+    closeSession: (sessionId) =>
+      ipcRenderer.invoke(IpcChannels.APP_BROWSER_CLOSE_SESSION_CHANNEL, { sessionId }),
+    openSignInWindow: (input) =>
+      ipcRenderer.invoke(IpcChannels.APP_BROWSER_OPEN_SIGN_IN_WINDOW_CHANNEL, input),
+    onObserveEvent: (listener) => {
+      const wrappedListener = (_event: Electron.IpcRendererEvent, payload: unknown) => {
+        if (typeof payload !== "object" || payload === null) return;
+        listener(payload as Parameters<typeof listener>[0]);
+      };
+      ipcRenderer.on(IpcChannels.DESKTOP_APP_BROWSER_OBSERVE_EVENT_CHANNEL, wrappedListener);
+      return () =>
+        ipcRenderer.removeListener(
+          IpcChannels.DESKTOP_APP_BROWSER_OBSERVE_EVENT_CHANNEL,
+          wrappedListener,
+        );
+    },
+    onNavStateChange: (listener) => {
+      const wrappedListener = (_event: Electron.IpcRendererEvent, state: unknown) => {
+        if (typeof state !== "object" || state === null) return;
+        listener(state as DesktopAppBrowserNavState);
+      };
+      ipcRenderer.on(IpcChannels.DESKTOP_APP_BROWSER_NAV_STATE_CHANNEL, wrappedListener);
+      return () =>
+        ipcRenderer.removeListener(
+          IpcChannels.DESKTOP_APP_BROWSER_NAV_STATE_CHANNEL,
+          wrappedListener,
+        );
+    },
+    onExternalLink: (listener) => {
+      const wrappedListener = (_event: Electron.IpcRendererEvent, linkEvent: unknown) => {
+        if (typeof linkEvent !== "object" || linkEvent === null) return;
+        listener(linkEvent as DesktopAppBrowserExternalLinkEvent);
+      };
+      ipcRenderer.on(IpcChannels.DESKTOP_APP_BROWSER_EXTERNAL_LINK_CHANNEL, wrappedListener);
+      return () =>
+        ipcRenderer.removeListener(
+          IpcChannels.DESKTOP_APP_BROWSER_EXTERNAL_LINK_CHANNEL,
+          wrappedListener,
+        );
+    },
+    onSignInClosed: (listener) => {
+      const wrappedListener = (_event: Electron.IpcRendererEvent, closedEvent: unknown) => {
+        if (typeof closedEvent !== "object" || closedEvent === null) return;
+        listener(closedEvent as DesktopAppBrowserSignInClosedEvent);
+      };
+      ipcRenderer.on(IpcChannels.DESKTOP_APP_BROWSER_SIGN_IN_CLOSED_CHANNEL, wrappedListener);
+      return () =>
+        ipcRenderer.removeListener(
+          IpcChannels.DESKTOP_APP_BROWSER_SIGN_IN_CLOSED_CHANNEL,
+          wrappedListener,
+        );
     },
   },
 } satisfies DesktopBridge);

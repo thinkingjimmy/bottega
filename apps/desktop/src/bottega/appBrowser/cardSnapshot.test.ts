@@ -1,0 +1,136 @@
+/**
+ * [INPUT]: Synthetic card DOM fixtures representing multi-layout feed cards, excluded/editable subtrees, and oversized inputs.
+ * [OUTPUT]: Unit tests verifying nodeMarkers tag projection, `<br>` and short `img[alt]`, path normalization, stripping of raw ids/secrets, and fail-closed 32 KiB truncation.
+ * [POS]: DOM unit tests for apps/desktop/src/bottega/appBrowser/cardSnapshot.ts.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { expect, it } from "vite-plus/test";
+import {
+  projectCardSnapshot,
+  snapshotCardIdentitySignature,
+  type CardSnapshotProjectorConfig,
+} from "./cardSnapshot.ts";
+
+const config: CardSnapshotProjectorConfig = {
+  origin: "https://reader.example",
+  allowedLinks: ["/{handle}/item/{digits}"],
+  exclude: ["[role=dialog]", "form", "[data-testid=sponsored]"],
+  nodeMarkers: [
+    { tag: "author", attr: "id", suffix: "-author" },
+    { tag: "text", attr: "id", suffix: "-text" },
+    { tag: "time", attr: "id", suffix: "-time" },
+    { tag: "promoted", attr: "id", suffix: "-promoted" },
+  ],
+  maxSnapshotBytes: 32_768,
+};
+
+function makeCard(html: string): Element {
+  const wrapper = document.createElement("div");
+  wrapper.innerHTML = html.trim();
+  const root = wrapper.firstElementChild;
+  if (!root) throw new Error("Expected root element");
+  return root;
+}
+
+it("projects classic cards with <br>, short img[alt], normalized paths, and strips secrets and query strings", () => {
+  const card = makeCard(`
+    <article data-testid="card" id="secret-raw-id" class="styled" style="color:red">
+      <a href="/alice/item/12345?tracking=1#frag"><time datetime="2026-12-25T10:00:00.000Z"></time></a>
+      <a href="https://evil.example/alice/item/99999">external</a>
+      <div data-testid="body">Line 1<br>Line 2<img alt="🔥" src="https://cdn.example/emoji.svg"><img alt="very long image description over sixteen chars" src="https://cdn.example/photo.jpg"></div>
+      <div role="link">
+        <a href="/bob/item/67890?ref=quote">quote</a>
+        <div data-testid="body">Quoted line</div>
+      </div>
+      <input type="password" value="hunter2">
+      <div contenteditable="true">Draft secret</div>
+      <div aria-hidden="true">Hidden text</div>
+      <form><button>Submit</button></form>
+    </article>
+  `);
+
+  const projected = projectCardSnapshot(card, config);
+  expect(projected.bodyTruncated).toBe(false);
+  expect(projected.structuralTruncated).toBe(false);
+  expect(projected.snapshot).not.toBeNull();
+
+  const serialized = JSON.stringify(projected.snapshot);
+  expect(serialized).toContain("/alice/item/12345");
+  expect(serialized).toContain("/bob/item/67890");
+  expect(serialized).toContain('"tag":"br"');
+  expect(serialized).toContain('"alt":"🔥"');
+  expect(serialized).not.toContain("very long image description");
+  expect(serialized).not.toContain("cdn.example");
+  expect(serialized).not.toContain("tracking=1");
+  expect(serialized).not.toContain("evil.example");
+  expect(serialized).not.toContain("secret-raw-id");
+  expect(serialized).not.toContain("hunter2");
+  expect(serialized).not.toContain("Draft secret");
+  expect(serialized).not.toContain("Hidden text");
+  expect(serialized).not.toContain("Submit");
+  expect(snapshotCardIdentitySignature(projected.snapshot!)).toBe(
+    "links:/alice/item/12345|/bob/item/67890",
+  );
+});
+
+it("projects modern data-href cards with nodeMarkers tags without leaking raw ids", () => {
+  const normal = makeCard(`
+    <div role="article" data-href="/carol/item/55555?src=feed">
+      <div id="card-1-author"><span>Carol</span></div>
+      <span id="card-1-time">2h</span>
+      <div id="card-1-text">Hello world</div>
+    </div>
+  `);
+  const promoted = makeCard(`
+    <div role="article" data-href="/carol/item/55555">
+      <div id="card-2-author"><span>Carol</span></div>
+      <span id="card-2-promoted">2h</span>
+      <div id="card-2-text">Hello world</div>
+    </div>
+  `);
+
+  const normalSnap = projectCardSnapshot(normal, config);
+  const promotedSnap = projectCardSnapshot(promoted, config);
+
+  expect(normalSnap.snapshot?.path).toBe("/carol/item/55555");
+  expect(snapshotCardIdentitySignature(normalSnap.snapshot!)).toBe("root:/carol/item/55555");
+  expect(JSON.stringify(normalSnap.snapshot)).toContain('"tags":["time"]');
+  expect(JSON.stringify(normalSnap.snapshot)).not.toContain("card-1-");
+  expect(JSON.stringify(promotedSnap.snapshot)).toContain('"tags":["promoted"]');
+  expect(JSON.stringify(promotedSnap.snapshot)).not.toContain("card-2-");
+});
+
+it("trims oversized body text with bodyTruncated=true while preserving structural identity", () => {
+  const hugeBody = "字".repeat(15_000);
+  const card = makeCard(`
+    <div role="article" data-href="/dave/item/77777">
+      <div id="x-author">Dave</div>
+      <span id="x-time">1m</span>
+      <div id="x-text">${hugeBody}</div>
+    </div>
+  `);
+
+  const projected = projectCardSnapshot(card, config);
+  expect(projected.bodyTruncated).toBe(true);
+  expect(projected.structuralTruncated).toBe(false);
+  expect(projected.snapshot?.path).toBe("/dave/item/77777");
+  expect(projected.bytes).toBeLessThanOrEqual(32_768);
+});
+
+it("drops structurally oversized cards fail-closed", () => {
+  const repeated = Array.from(
+    { length: 1_600 },
+    (_, i) => `<span data-testid="n${i}">x</span>`,
+  ).join("");
+  const card = makeCard(`
+    <article data-testid="card">
+      <a href="/eve/item/88888"><time datetime="2026-12-25T10:00:00Z"></time></a>
+      <div>${repeated}</div>
+    </article>
+  `);
+
+  const projected = projectCardSnapshot(card, config);
+  expect(projected.structuralTruncated).toBe(true);
+  expect(projected.snapshot).toBeNull();
+});

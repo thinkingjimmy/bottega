@@ -143,19 +143,20 @@ T3 已经实现了这三种情况（`<repo>/apps/server/src/project/ManagedProje
 }
 ```
 
-| 字段                   | 必填 | 规则                                                                                               |
-| ---------------------- | ---- | -------------------------------------------------------------------------------------------------- |
-| `version`              | 是   | 固定为 `1`                                                                                         |
-| `id`                   | 是   | 与所在目录名相同                                                                                   |
-| `name`                 | 是   | 1 到 40 个字符                                                                                     |
-| `description`          | 是   | 一句话，最多 200 个字符                                                                            |
-| `icon`                 | 否   | 图标库 lucide 的图标名。默认 `app-window`                                                          |
-| `entry`                | 是   | 相对路径，必须在 App 目录内                                                                        |
-| `tables`               | 是   | App 使用的表名。可以为空数组。用于提示和 Base 的归类，不用于权限                                   |
-| `agent.permissionMode` | 否   | `supervised`（默认）或 `auto-accept-edits`。不允许 `full-access`                                   |
-| `ai.functions`         | 否   | App 可以调用的 AI 函数，最多 20 个。见第 11.1 节                                                   |
-| `sdk`                  | 是   | SDK 的主版本号                                                                                     |
-| `network`              | 否   | 允许页面请求的外部 origin 的数组。只有内置 App 可以使用。Agent 生成的 App 带有这个字段时，校验失败 |
+| 字段                   | 必填 | 规则                                                                                                                                                                                                                                                                                                                                                                                           |
+| ---------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`              | 是   | 固定为 `1`                                                                                                                                                                                                                                                                                                                                                                                     |
+| `id`                   | 是   | 与所在目录名相同                                                                                                                                                                                                                                                                                                                                                                               |
+| `name`                 | 是   | 1 到 40 个字符                                                                                                                                                                                                                                                                                                                                                                                 |
+| `description`          | 是   | 一句话，最多 200 个字符                                                                                                                                                                                                                                                                                                                                                                        |
+| `icon`                 | 否   | 图标库 lucide 的图标名。默认 `app-window`                                                                                                                                                                                                                                                                                                                                                      |
+| `entry`                | 是   | 相对路径，必须在 App 目录内                                                                                                                                                                                                                                                                                                                                                                    |
+| `tables`               | 是   | App 使用的表名。可以为空数组。用于提示和 Base 的归类，不用于权限                                                                                                                                                                                                                                                                                                                               |
+| `agent.permissionMode` | 否   | `supervised`（默认）或 `auto-accept-edits`。不允许 `full-access`                                                                                                                                                                                                                                                                                                                               |
+| `ai.functions`         | 否   | App 可以调用的 AI 函数，最多 20 个。见第 11.1 节                                                                                                                                                                                                                                                                                                                                               |
+| `sdk`                  | 是   | SDK 的主版本号                                                                                                                                                                                                                                                                                                                                                                                 |
+| `network`              | 否   | 允许页面请求的外部 origin 的数组。只有内置 App 可以使用。Agent 生成的 App 带有这个字段时，校验失败                                                                                                                                                                                                                                                                                             |
+| `browser`              | 否   | App 浏览器视图与受限卡片快照观察声明：`origin`（精确 HTTPS 源）、`startPath`、可选 `detailPaths`、`panelTitle` 及 `observe`（`paths`、`scope`、`items`、`exclude`、`allowedLinks`、`nodeMarkers`、`maxSnapshotBytes` ≤ 32768）。声明 `browser.observe` 的 App 强制启用无外链脚本的严格 CSP（移除 `esm.sh` 与 `cdn.jsdelivr.net`）及桌面端集中 `webRequest` 与前缀级 `will-frame-navigate` 守卫 |
 
 内置 App 的 `id` 以 `bottega.` 开头，例如 `bottega.base`。这个前缀对 agent 生成的 App 是保留的。
 
@@ -353,6 +354,11 @@ interface Bottega {
     surface: "page" | "panel" | "window" | "widget"; // 第 6.6 节
     route: string; // 第 6.7 节。没有指定时是 ""
     canWrite: boolean; // 当前环境会话是否有项目数据库与文件的写权限
+    browser: {
+      view: "unsupported" | "prompt" | "denied" | "granted";
+      observe: "unsupported" | "prompt" | "denied" | "granted";
+      decorate: "unsupported" | "prompt" | "denied" | "granted"; // 第 1 期固定返回 "unsupported"
+    };
   };
 
   db: {
@@ -443,6 +449,15 @@ interface Bottega {
   agent: {
     // Opens a thread for work that needs tools. The user watches and approves in that thread.
     run(input: { prompt: string; title?: string }): Promise<{ threadId: string }>;
+  };
+
+  browser: {
+    open(): Promise<AppBrowserState>;
+    observe(listener: (event: AppBrowserObserveEvent) => void): () => void;
+    onStateChange(listener: (state: AppBrowserState) => void): () => void;
+    openDetail(path: string): Promise<void>;
+    closeDetail(): Promise<void>;
+    close(): Promise<void>;
   };
 
   ui: {
@@ -551,7 +566,15 @@ type ErrorCode =
   | "schema_mismatch" // agent 的结果不符合 schema
   | "too_large"
   | "host_unavailable" // 与主机的连接断开
-  | "method_not_found";
+  | "method_not_found"
+  | "UNSUPPORTED"
+  | "NOT_GRANTED"
+  | "OUT_OF_SCOPE"
+  | "READ_ONLY"
+  | "OFFLINE"
+  | "CONFLICT"
+  | "DAY_CHANGED"
+  | "SESSION_ENDED";
 ```
 
 ## 6. 桥协议
