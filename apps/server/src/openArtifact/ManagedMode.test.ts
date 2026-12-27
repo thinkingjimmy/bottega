@@ -1,11 +1,12 @@
 /**
  * [INPUT]: The patched Open Artifacts 0.36.0 daemon, temporary isolated state directories, and loopback HTTP/Harness clients.
- * [OUTPUT]: Checks for managed-mode boundaries, thumbnail isolation, browser downloads, drawn comment marks, workspace scoping, held-back features, and 0.17.0 upgrades.
+ * [OUTPUT]: Checks for managed-mode boundaries, official template marketplace & pure-template policy, atomic install recovery, submission deduplication, thumbnail isolation, browser downloads, drawn comment marks, workspace scoping, held-back features, and 0.17.0 upgrades.
  * [POS]: Integration tests for Bottega's managed Open Artifact daemon and type servers.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 // oxlint-disable effecttsgo/node-builtin-import -- Tests raw loopback Host/Origin headers against the real daemon and polls receipt cleanup.
+import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeHttp from "node:http";
 import * as NodePath from "node:path";
@@ -568,12 +569,14 @@ it.live(
           ["statistics.set", "POST", { enabled: true }],
           ["statistics.notice", "POST", {}],
           ["statistics.clear", "POST", {}],
-          ["marketplaces", "GET", undefined],
-          ["marketplaces.entries", "GET", undefined],
-          ["marketplaces.search?q=demo", "GET", undefined],
-          ["marketplaces.add", "POST", { url: "https://example.com/marketplace.json" }],
-          ["types.install", "POST", { source: "demo" }],
-          ["types.preview", "POST", { source: "demo" }],
+          ["marketplaces.add", "POST", { source: "https://example.com/marketplace.json" }],
+          ["marketplaces.remove", "POST", { name: "open-artifacts" }],
+          ["marketplaces.update", "POST", { name: "open-artifacts" }],
+          ["types.new", "POST", { id: "blocked-custom" }],
+          ["types.enable", "POST", { id: "docs" }],
+          ["types.disable", "POST", { id: "docs" }],
+          ["types.trust", "POST", { dir: workspace }],
+          ["types.preview", "POST", { url: "https://example.com/demo.zip" }],
           ["media.list", "GET", undefined],
           ["media.set", "POST", { provider: "openai", apiKey: "sk-test" }],
           ["send.list", "GET", undefined],
@@ -3351,6 +3354,1529 @@ it.live(
         expect(health3.status).toBe(200);
         vi.advanceTimersByTime(60_000);
         expect(idleFired).toBeGreaterThanOrEqual(1);
+      }),
+    ).pipe(Effect.provide(testLayer)),
+);
+
+const OFFICIAL_SNAPSHOT_COMMIT = "2a5b87029fc2b3e9c611fd1308fe36a1273c66f5";
+const OFFICIAL_SNAPSHOT_COMMIT_V2 = "7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c";
+const OFFICIAL_SNAPSHOT_COMMIT_V3 = "9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d";
+
+const CLEAN_SVG_ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>\n';
+
+interface MockTemplateFixture {
+  readonly slug: string;
+  readonly uid: string;
+  readonly name: string;
+  readonly version: string;
+  readonly description: string;
+  readonly summary: string;
+  readonly base: ReadonlyArray<string>;
+  readonly intents: ReadonlyArray<string>;
+  readonly files: Readonly<Record<string, string | Buffer>>;
+  readonly extraManifest?: Readonly<Record<string, unknown>>;
+}
+
+function sha256Hex(content: string | Uint8Array): string {
+  return NodeCrypto.createHash("sha256").update(content).digest("hex");
+}
+
+function lockListingDigest(
+  files: ReadonlyArray<{ readonly path: string; readonly sha256: string }>,
+): string {
+  const listing = [...files]
+    .map((file) => ({ path: file.path.replace(/\/$/, ""), sha256: file.sha256.toLowerCase() }))
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+    .map((file) => `${file.path}\0${file.sha256}\n`)
+    .join("");
+  return sha256Hex(listing);
+}
+
+function buildOfficialTemplateFixtures(options?: {
+  readonly podcastVersion?: string;
+  readonly podcastExtraFiles?: Readonly<Record<string, string | Buffer>>;
+  readonly podcastBase?: ReadonlyArray<string>;
+}): ReadonlyArray<MockTemplateFixture> {
+  const podcastVersion = options?.podcastVersion ?? "2.7.0";
+  const podcastBase = options?.podcastBase ?? ["docs"];
+  const podcastFiles: Record<string, string | Buffer> = {
+    "icon.svg": CLEAN_SVG_ICON,
+    "preview/cover.png": Buffer.from(TINY_PNG_BASE64, "base64"),
+    "SKILL.md": [
+      "---",
+      "name: podcast-digest",
+      "description: Turn a podcast transcript into a structured reading digest.",
+      "---",
+      "# Podcast Digest",
+      `Version ${podcastVersion}: summarize key chapters and quotes cleanly.`,
+      "",
+    ].join("\n"),
+    ...options?.podcastExtraFiles,
+  };
+  const podcastManifest = {
+    slug: "podcast-digest",
+    uid: "ecf4de6f-1111-4000-8000-000000000001",
+    name: "Podcast Digest",
+    version: podcastVersion,
+    description: "Turn a podcast transcript into a clean reading digest.",
+    base: podcastBase,
+    intents: ["podcast digest", "podcast-digest", "podcast notes"],
+    icon: { file: "icon.svg" },
+    gallery: {
+      title: "Podcast Digest",
+      summary: "Structured transcript and takeaway doc.",
+      category: "writing",
+      tags: ["podcast", "notes"],
+      preview: ["preview/cover.png"],
+      related: ["translate", "xhs-book-cards"],
+    },
+    inputs: [{ id: "source", type: "source", label: "Transcript or audio notes", required: true }],
+    templates: [
+      { id: "both", name: "Digest and transcript", prompt: "Create both for {{source}}" },
+      { id: "transcript", name: "Transcript only", prompt: "Clean transcript for {{source}}" },
+      { id: "digest", name: "Digest only", prompt: "Key takeaways for {{source}}" },
+    ],
+  };
+  podcastFiles["artifact-type.json"] = `${JSON.stringify(podcastManifest, null, 2)}\n`;
+
+  const explainerManifest = {
+    slug: "explainer-video",
+    uid: "06204dc1-2222-4000-8000-000000000002",
+    name: "Explainer Video",
+    version: "1.1.0",
+    description: "Build a narrated or captioned motion explainer.",
+    base: ["motion"],
+    intents: ["explainer video", "explainer-video"],
+    icon: { file: "icon.svg" },
+    gallery: {
+      title: "Explainer Video",
+      summary: "Animated motion explainer with captions.",
+      category: "video",
+      tags: ["motion", "explainer"],
+      preview: ["preview/cover.png"],
+    },
+    inputs: [
+      { id: "topic", type: "longtext", label: "Topic", required: true },
+      {
+        id: "voice",
+        type: "select",
+        label: "Voice",
+        options: [
+          { value: "auto", label: "Auto" },
+          { value: "captions", label: "Captions only" },
+        ],
+      },
+    ],
+  };
+  const explainerFiles: Record<string, string | Buffer> = {
+    "artifact-type.json": `${JSON.stringify(explainerManifest, null, 2)}\n`,
+    "icon.svg": CLEAN_SVG_ICON,
+    "preview/cover.png": Buffer.from(TINY_PNG_BASE64, "base64"),
+    "SKILL.md":
+      "---\nname: explainer-video\ndescription: Motion explainer template\n---\n# Explainer Video\n",
+  };
+
+  const xhsManifest = {
+    slug: "xhs-book-cards",
+    uid: "06b397de-3333-4000-8000-000000000003",
+    name: "XHS Book Cards",
+    version: "2.6.0",
+    description: "Book summary cards for social posts.",
+    base: ["design"],
+    intents: ["book cards", "xhs-book-cards"],
+    icon: { file: "icon.svg" },
+    starter: "starter",
+    gallery: {
+      title: "XHS Book Cards",
+      summary: "Design canvas cards with starter artboards.",
+      category: "social",
+      tags: ["cards", "books"],
+      preview: ["preview/cover.png"],
+    },
+  };
+  const xhsFiles: Record<string, string | Buffer> = {
+    "artifact-type.json": `${JSON.stringify(xhsManifest, null, 2)}\n`,
+    "icon.svg": CLEAN_SVG_ICON,
+    "preview/cover.png": Buffer.from(TINY_PNG_BASE64, "base64"),
+    "SKILL.md": "---\nname: xhs-book-cards\ndescription: Book cards template\n---\n# Book Cards\n",
+    "starter/project/canvas.json": '{"version":1,"artboards":["cover.dc.html"]}\n',
+    "starter/project/cover.dc.html":
+      '<!doctype html><html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC"></head><body><script>const DCLogic = { init() {} };</script></body></html>\n',
+  };
+
+  const translateManifest = {
+    slug: "translate",
+    uid: "7009ef5d-4444-4000-8000-000000000004",
+    name: "Translate",
+    version: "2.4.0",
+    description: "Translate a document or web page.",
+    base: ["docs", "page"],
+    intents: ["translate"],
+    icon: { file: "icon.svg" },
+    starter: "starter",
+    gallery: {
+      title: "Translate",
+      summary: "Bilingual document or page translation.",
+      category: "writing",
+      tags: ["translation"],
+      preview: [],
+    },
+  };
+  const translateFiles: Record<string, string | Buffer> = {
+    "artifact-type.json": `${JSON.stringify(translateManifest, null, 2)}\n`,
+    "icon.svg": CLEAN_SVG_ICON,
+    "SKILL.md": "---\nname: translate\ndescription: Translate template\n---\n# Translate\n",
+    "starter/page/index.html": "<!doctype html><html><body>Translated page</body></html>\n",
+  };
+
+  const archManifest = {
+    slug: "architecture-diagram",
+    uid: "9274fbd3-5555-4000-8000-000000000005",
+    name: "Architecture Diagram",
+    version: "1.1.0",
+    description: "System architecture diagram across whiteboard, design, or page.",
+    base: ["whiteboard", "design", "page"],
+    intents: ["architecture diagram", "architecture-diagram"],
+    icon: { file: "icon.svg" },
+    starter: "starter",
+    gallery: {
+      title: "Architecture Diagram",
+      summary: "Multi-base architecture diagram.",
+      category: "engineering",
+      tags: ["architecture"],
+      preview: [],
+    },
+  };
+  const archFiles: Record<string, string | Buffer> = {
+    "artifact-type.json": `${JSON.stringify(archManifest, null, 2)}\n`,
+    "icon.svg": CLEAN_SVG_ICON,
+    "SKILL.md":
+      "---\nname: architecture-diagram\ndescription: Architecture template\n---\n# Architecture\n",
+    "starter/page/arch.js": "console.log('arch');\n",
+  };
+
+  return [
+    {
+      slug: podcastManifest.slug,
+      uid: podcastManifest.uid,
+      name: podcastManifest.name,
+      version: podcastManifest.version,
+      description: podcastManifest.description,
+      summary: podcastManifest.gallery.summary,
+      base: podcastManifest.base,
+      intents: podcastManifest.intents,
+      files: podcastFiles,
+      extraManifest: podcastManifest,
+    },
+    {
+      slug: explainerManifest.slug,
+      uid: explainerManifest.uid,
+      name: explainerManifest.name,
+      version: explainerManifest.version,
+      description: explainerManifest.description,
+      summary: explainerManifest.gallery.summary,
+      base: explainerManifest.base,
+      intents: explainerManifest.intents,
+      files: explainerFiles,
+      extraManifest: explainerManifest,
+    },
+    {
+      slug: xhsManifest.slug,
+      uid: xhsManifest.uid,
+      name: xhsManifest.name,
+      version: xhsManifest.version,
+      description: xhsManifest.description,
+      summary: xhsManifest.gallery.summary,
+      base: xhsManifest.base,
+      intents: xhsManifest.intents,
+      files: xhsFiles,
+      extraManifest: xhsManifest,
+    },
+    {
+      slug: translateManifest.slug,
+      uid: translateManifest.uid,
+      name: translateManifest.name,
+      version: translateManifest.version,
+      description: translateManifest.description,
+      summary: translateManifest.gallery.summary,
+      base: translateManifest.base,
+      intents: translateManifest.intents,
+      files: translateFiles,
+      extraManifest: translateManifest,
+    },
+    {
+      slug: archManifest.slug,
+      uid: archManifest.uid,
+      name: archManifest.name,
+      version: archManifest.version,
+      description: archManifest.description,
+      summary: archManifest.gallery.summary,
+      base: archManifest.base,
+      intents: archManifest.intents,
+      files: archFiles,
+      extraManifest: archManifest,
+    },
+  ];
+}
+
+function buildMarketplaceState(options: {
+  readonly commit: string;
+  readonly templates: ReadonlyArray<MockTemplateFixture>;
+  readonly extraIndexRefs?: ReadonlyArray<Record<string, unknown>>;
+  readonly extraLockEntries?: ReadonlyArray<Record<string, unknown>>;
+  readonly includeLock?: boolean;
+}) {
+  const indexEntries: Array<Record<string, unknown>> = options.templates.map((template) => ({
+    source: `./types/${template.slug}`,
+  }));
+  if (options.extraIndexRefs) {
+    indexEntries.push(...options.extraIndexRefs);
+  }
+  const lockEntries: Array<Record<string, unknown>> = options.templates.map((template) => {
+    const manifest = (template.extraManifest ?? {}) as Record<string, unknown>;
+    const fileEntries = Object.entries(template.files)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([filePath, raw]) => {
+        const buf = typeof raw === "string" ? Buffer.from(raw, "utf8") : raw;
+        return { path: filePath, size: buf.byteLength, sha256: sha256Hex(buf) };
+      });
+    return {
+      ref: { source: `./types/${template.slug}` },
+      slug: template.slug,
+      uid: template.uid,
+      name: template.name,
+      version: template.version,
+      description: template.description,
+      base: template.base,
+      intents: template.intents,
+      gallery: manifest.gallery ?? {
+        summary: template.summary,
+        tags: [],
+        preview: [],
+        needs: [],
+        related: [],
+      },
+      icon: "icon.svg",
+      inputs: manifest.inputs ?? [],
+      templates: manifest.templates ?? [],
+      capabilities: [],
+      network: [],
+      files: fileEntries,
+      digest: lockListingDigest(fileEntries),
+    };
+  });
+  if (options.extraLockEntries) {
+    lockEntries.push(...options.extraLockEntries);
+  }
+  const rawFiles = new Map<string, Buffer>();
+  rawFiles.set(
+    "marketplace.json",
+    Buffer.from(
+      `${JSON.stringify(
+        {
+          schema: 1,
+          name: "open-artifacts",
+          title: "Open Artifacts Official Templates",
+          description: "Official template marketplace fixture.",
+          entries: indexEntries,
+        },
+        null,
+        2,
+      )}\n`,
+      "utf8",
+    ),
+  );
+  if (options.includeLock !== false) {
+    rawFiles.set(
+      "marketplace.lock.json",
+      Buffer.from(
+        `${JSON.stringify(
+          {
+            schema: 1,
+            name: "open-artifacts",
+            entries: lockEntries,
+          },
+          null,
+          2,
+        )}\n`,
+        "utf8",
+      ),
+    );
+  }
+  for (const template of options.templates) {
+    for (const [filePath, raw] of Object.entries(template.files)) {
+      rawFiles.set(
+        `types/${template.slug}/${filePath}`,
+        typeof raw === "string" ? Buffer.from(raw, "utf8") : raw,
+      );
+    }
+  }
+  return {
+    commit: options.commit,
+    rawFiles,
+    digests: Object.fromEntries(
+      lockEntries
+        .filter((entry) => typeof entry.slug === "string" && typeof entry.digest === "string")
+        .map((entry) => [String(entry.slug), String(entry.digest)]),
+    ),
+  };
+}
+
+function startMockGitHubServer(initial: ReturnType<typeof buildMarketplaceState>) {
+  return Effect.acquireDisposable(
+    Effect.callback<{
+      readonly port: number;
+      readonly apiBase: string;
+      readonly rawBase: string;
+      readonly requests: Array<string>;
+      readonly nonOfficialRequests: Array<string>;
+      readonly setState: (next: ReturnType<typeof buildMarketplaceState>) => void;
+      readonly setRedirect: (location: string | null) => void;
+      readonly [Symbol.dispose]: () => void;
+    }>((resume) => {
+      let state = initial;
+      let redirectLocation: string | null = null;
+      const requests: Array<string> = [];
+      const nonOfficialRequests: Array<string> = [];
+      const server = NodeHttp.createServer((request, response) => {
+        const reqPath = request.url ?? "/";
+        requests.push(`${request.method} ${reqPath}`);
+        const officialApiPrefix = "/api/repos/openartifactsai/open-artifacts-templates/";
+        const officialRawPrefix = `/raw/openartifactsai/open-artifacts-templates/${state.commit}/`;
+        if (
+          !reqPath.startsWith(officialApiPrefix) &&
+          !reqPath.startsWith("/raw/openartifactsai/open-artifacts-templates/")
+        ) {
+          nonOfficialRequests.push(`${request.method} ${reqPath}`);
+        }
+        if (redirectLocation !== null) {
+          response.writeHead(302, { Location: redirectLocation });
+          response.end();
+          return;
+        }
+        if (reqPath === `${officialApiPrefix}commits/main`) {
+          response.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
+          response.end(`${state.commit}\n`);
+          return;
+        }
+        if (reqPath.startsWith(officialRawPrefix)) {
+          const rel = decodeURIComponent(reqPath.slice(officialRawPrefix.length));
+          const data = state.rawFiles.get(rel);
+          if (data) {
+            response.writeHead(200, { "Content-Type": "application/octet-stream" });
+            response.end(data);
+            return;
+          }
+        }
+        response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+        response.end("Not found");
+      });
+      server.listen(0, "127.0.0.1", () => {
+        const address = server.address();
+        if (!address || typeof address === "string") {
+          throw new Error("Missing mock GitHub server port");
+        }
+        resume(
+          Effect.succeed({
+            port: address.port,
+            apiBase: `http://127.0.0.1:${address.port}/api`,
+            rawBase: `http://127.0.0.1:${address.port}/raw`,
+            requests,
+            nonOfficialRequests,
+            setState: (next) => {
+              state = next;
+            },
+            setRedirect: (location) => {
+              redirectLocation = location;
+            },
+            [Symbol.dispose]: () => {
+              server.close();
+              server.closeAllConnections?.();
+            },
+          }),
+        );
+      });
+    }),
+  );
+}
+
+function startTrapServer() {
+  return Effect.acquireDisposable(
+    Effect.callback<{
+      readonly port: number;
+      readonly requests: Array<string>;
+      readonly [Symbol.dispose]: () => void;
+    }>((resume) => {
+      const requests: Array<string> = [];
+      const server = NodeHttp.createServer((request, response) => {
+        requests.push(`${request.method} ${request.url}`);
+        response.writeHead(204);
+        response.end();
+      });
+      server.listen(0, "127.0.0.1", () => {
+        const address = server.address();
+        if (!address || typeof address === "string") {
+          throw new Error("Missing trap server port");
+        }
+        resume(
+          Effect.succeed({
+            port: address.port,
+            requests,
+            [Symbol.dispose]: () => {
+              server.close();
+              server.closeAllConnections?.();
+            },
+          }),
+        );
+      });
+    }),
+  );
+}
+
+it.live(
+  "enforces cache_only zero-network defaults, snapshot 2a5b87029fc2 screening, single-source redirect blocking, and agent route guards",
+  () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const http = yield* HttpClient.HttpClient;
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "bottega-oa-templates-" });
+        const home = path.join(root, "home");
+        const workspace = path.join(root, "workspace");
+        yield* fs.makeDirectory(workspace, { recursive: true });
+
+        // Pre-seed statistics files that would trigger outbound installs/telemetry in upstream.
+        const now = yield* DateTime.now;
+        const yesterdayUtc = DateTime.formatIso(DateTime.subtract(now, { days: 1 })).slice(0, 10);
+        const noticeAt = DateTime.formatIso(DateTime.subtract(now, { days: 2 }));
+        const statsDir = path.join(home, "statistics");
+        yield* fs.makeDirectory(statsDir, { recursive: true });
+        yield* fs.writeFileString(
+          path.join(statsDir, "state.json"),
+          `${JSON.stringify({ notice: { at: noticeAt }, last: null })}\n`,
+        );
+        yield* fs.writeFileString(
+          path.join(statsDir, "days.json"),
+          `${JSON.stringify({
+            [yesterdayUtc]: {
+              version: "0.36.0",
+              platform: "darwin-arm64",
+              created: { type: { docs: 1 }, agent: { other: 1 }, template: {} },
+              comments: 1,
+            },
+          })}\n`,
+        );
+
+        const trap = yield* startTrapServer();
+        const templates = buildOfficialTemplateFixtures();
+        const crossRepoRef = { source: "github:other-org/other-repo/types/cross-repo" };
+        const externalPkgRef = {
+          package: `http://127.0.0.1:${trap.port}/evil-template.zip`,
+          sha256: "a".repeat(64),
+        };
+        const unlockedRef = { source: "./types/unlocked-template" };
+        const github = yield* startMockGitHubServer(
+          buildMarketplaceState({
+            commit: OFFICIAL_SNAPSHOT_COMMIT,
+            templates,
+            extraIndexRefs: [crossRepoRef, externalPkgRef, unlockedRef],
+            extraLockEntries: [
+              {
+                ref: crossRepoRef,
+                slug: "cross-repo",
+                uid: "11111111-1111-4000-8000-000000000011",
+                name: "Cross Repo",
+                version: "1.0.0",
+                description: "Cross repo template",
+                base: ["docs"],
+                intents: ["cross-repo"],
+                gallery: { summary: "Cross repo", tags: [], preview: [], needs: [], related: [] },
+                icon: null,
+                inputs: [],
+                templates: [],
+                capabilities: [],
+                network: [],
+                files: [{ path: "artifact-type.json", size: 10, sha256: "b".repeat(64) }],
+              },
+              {
+                ref: externalPkgRef,
+                slug: "external-pkg",
+                uid: "22222222-2222-4000-8000-000000000022",
+                name: "External Pkg",
+                version: "1.0.0",
+                description: "External package template",
+                base: ["docs"],
+                intents: ["external-pkg"],
+                gallery: { summary: "External", tags: [], preview: [], needs: [], related: [] },
+                icon: null,
+                inputs: [],
+                templates: [],
+                capabilities: [],
+                network: [],
+                files: [{ path: "artifact-type.json", size: 10, sha256: "c".repeat(64) }],
+              },
+            ],
+          }),
+        );
+
+        const daemon = yield* withDaemon(home, {
+          OPEN_ARTIFACTS_GITHUB_API: github.apiBase,
+          OPEN_ARTIFACTS_GITHUB_RAW: github.rawBase,
+          OPEN_ARTIFACTS_STATISTICS_ENDPOINT: `http://127.0.0.1:${trap.port}`,
+          OPEN_ARTIFACTS_STATISTICS_DELAY_MS: "0",
+          CI: "",
+          DO_NOT_TRACK: "",
+        });
+        const harness = yield* Effect.acquireRelease(
+          Effect.promise(() => connectHarness(daemon, async () => ({ opened: true }))),
+          (conn) => Effect.sync(() => conn.close()),
+        );
+        const session = "thread-templates-managed-1";
+        yield* Effect.promise(() =>
+          harness.call("session.attach", { session, workspace, title: "Templates Check" }),
+        );
+
+        // 1) Daemon startup, default marketplaces.entries (cache_only), cache_only image, and empty-cache quickstart make 0 outbound requests.
+        expect(github.requests).toEqual([]);
+        expect(trap.requests).toEqual([]);
+
+        const emptyEntriesDefault = yield* daemonJson(daemon, "marketplaces.entries");
+        expect(emptyEntriesDefault.status).toBe(200);
+        expect(emptyEntriesDefault.body.entries).toEqual([]);
+        expect(emptyEntriesDefault.body.cachedAt).toBeNull();
+        expect(github.requests).toEqual([]);
+        expect(trap.requests).toEqual([]);
+
+        const emptyImage = yield* http.get(
+          `${daemon.origin}/api/open-artifact.marketplaces.image?name=open-artifacts&slug=podcast-digest&path=icon.svg`,
+          { headers: { Authorization: `Bearer ${daemon.token}` } },
+        );
+        expect(emptyImage.status).toBe(204);
+        expect(github.requests).toEqual([]);
+
+        const emptyQuickstart = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: { action: "quickstart", intent: "podcast-digest" },
+            caller: { session, workspace },
+          }),
+        )) as { readonly available?: unknown };
+        expect(emptyQuickstart.available).toBeUndefined();
+        expect(github.requests).toEqual([]);
+        expect(trap.requests).toEqual([]);
+
+        // Verify Daemon.ts persisted the locked official marketplace settings.
+        const settingsJson = JSON.parse(
+          yield* fs.readFileString(path.join(home, "settings.json")),
+        ) as {
+          allowedMarketplaces: string[];
+          marketplaces: Record<string, { source: { source: string; repo: string; ref: string } }>;
+          statistics: boolean;
+        };
+        expect(settingsJson.allowedMarketplaces).toEqual([
+          "openartifactsai/open-artifacts-templates#main",
+        ]);
+        expect(settingsJson.marketplaces["open-artifacts"]?.source).toEqual({
+          source: "github",
+          repo: "openartifactsai/open-artifacts-templates",
+          ref: "main",
+        });
+        expect(settingsJson.statistics).toBe(false);
+
+        // 2) Initial fetch pulls only commit + index + lock from official repo; 0 trap/non-official/unlocked fetches.
+        const initialEntries = yield* daemonJson(
+          daemon,
+          "marketplaces.entries?name=open-artifacts&fetchMode=initial_if_empty",
+        );
+        expect(initialEntries.status).toBe(200);
+        expect(typeof initialEntries.body.cachedAt).toBe("string");
+        expect(trap.requests).toEqual([]);
+        expect(github.nonOfficialRequests).toEqual([]);
+        expect(github.requests.some((req) => req.includes("unlocked-template"))).toBe(false);
+        expect(github.requests.some((req) => req.includes("cross-repo"))).toBe(false);
+        expect(github.requests.some((req) => req.includes("xhs-book-cards"))).toBe(false);
+
+        const requestCountAfterInitial = github.requests.length;
+        expect(requestCountAfterInitial).toBe(3);
+
+        // Repeat initial_if_empty hits cache with 0 network requests.
+        const cachedInitialAgain = yield* daemonJson(
+          daemon,
+          "marketplaces.entries?name=open-artifacts&fetchMode=initial_if_empty",
+        );
+        expect(cachedInitialAgain.status).toBe(200);
+        expect(github.requests.length).toBe(requestCountAfterInitial);
+
+        const entries = initialEntries.body.entries as ReadonlyArray<{
+          readonly slug: string;
+          readonly base: ReadonlyArray<string>;
+          readonly compatibility: {
+            readonly status: string;
+            readonly reasonCode?: string;
+            readonly reasonMessage?: string;
+          };
+        }>;
+        expect(entries.map((entry) => entry.slug)).toEqual([
+          "podcast-digest",
+          "explainer-video",
+          "xhs-book-cards",
+        ]);
+        expect(entries.find((e) => e.slug === "podcast-digest")?.compatibility).toEqual({
+          status: "compatible",
+        });
+        expect(entries.find((e) => e.slug === "explainer-video")?.compatibility).toEqual({
+          status: "compatible",
+        });
+        expect(entries.find((e) => e.slug === "xhs-book-cards")?.compatibility).toMatchObject({
+          status: "incompatible",
+          reasonCode: "starter_contains_script_or_external_resource",
+        });
+
+        // Search uses raw cache screening with 0 network requests.
+        const searchAll = yield* daemonJson(daemon, "marketplaces.search?q=");
+        expect(searchAll.status).toBe(200);
+        const searchEntries = searchAll.body.entries as ReadonlyArray<{ readonly slug: string }>;
+        expect(searchEntries.map((e) => e.slug).sort()).toEqual([
+          "explainer-video",
+          "podcast-digest",
+          "xhs-book-cards",
+        ]);
+        expect(github.requests.length).toBe(requestCountAfterInitial);
+
+        // Cache-only image returns 204 before fetch; initial_if_empty fetches once; subsequent cache_only returns 200.
+        const uncachedImage = yield* http.get(
+          `${daemon.origin}/api/open-artifact.marketplaces.image?name=open-artifacts&slug=podcast-digest&path=icon.svg&fetchMode=cache_only`,
+          { headers: { Authorization: `Bearer ${daemon.token}` } },
+        );
+        expect(uncachedImage.status).toBe(204);
+        expect(github.requests.length).toBe(requestCountAfterInitial);
+
+        const fetchedImage = yield* http.get(
+          `${daemon.origin}/api/open-artifact.marketplaces.image?name=open-artifacts&slug=podcast-digest&path=icon.svg&fetchMode=initial_if_empty`,
+          { headers: { Authorization: `Bearer ${daemon.token}` } },
+        );
+        expect(fetchedImage.status).toBe(200);
+        expect(github.requests.length).toBe(requestCountAfterInitial + 1);
+
+        const cachedImage = yield* http.get(
+          `${daemon.origin}/api/open-artifact.marketplaces.image?name=open-artifacts&slug=podcast-digest&path=icon.svg&fetchMode=cache_only`,
+          { headers: { Authorization: `Bearer ${daemon.token}` } },
+        );
+        expect(cachedImage.status).toBe(200);
+        expect(github.requests.length).toBe(requestCountAfterInitial + 1);
+
+        // quickstart.available returns structured cache-only entries for compatible templates and excludes incompatible/filtered ones.
+        const podcastAvailable = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: { action: "quickstart", intent: "podcast-digest" },
+            caller: { session, workspace },
+          }),
+        )) as {
+          readonly available?: ReadonlyArray<{
+            readonly entry: string;
+            readonly slug: string;
+            readonly name: string;
+            readonly base: ReadonlyArray<string>;
+            readonly summary: string;
+          }>;
+          readonly available_note?: string;
+        };
+        expect(podcastAvailable.available).toEqual([
+          expect.objectContaining({
+            entry: "podcast-digest@open-artifacts",
+            slug: "podcast-digest",
+            name: "Podcast Digest",
+            base: ["docs"],
+            summary: "Structured transcript and takeaway doc.",
+          }),
+        ]);
+        expect(podcastAvailable.available_note).not.toContain("open-artifacts types install");
+        expect(github.requests.length).toBe(requestCountAfterInitial + 1);
+
+        for (const excludedIntent of ["xhs-book-cards", "translate", "architecture-diagram"]) {
+          const excludedQuickstart = (yield* Effect.promise(() =>
+            harness.call("tools.call", {
+              name: "Artifact",
+              arguments: { action: "quickstart", intent: excludedIntent },
+              caller: { session, workspace },
+            }),
+          )) as { readonly available?: unknown };
+          expect(excludedQuickstart.available).toBeUndefined();
+        }
+        expect(github.requests.length).toBe(requestCountAfterInitial + 1);
+
+        // Direct preview of incompatible packages rejects with 422 and stages nothing.
+        const xhsPreview = yield* daemonJson(daemon, "types.preview", {
+          method: "POST",
+          body: { entry: "xhs-book-cards@open-artifacts" },
+        });
+        expect(xhsPreview.status).toBe(422);
+        expect(xhsPreview.body).toMatchObject({
+          code: "template_incompatible",
+          reasonCode: "starter_contains_script_or_external_resource",
+        });
+
+        const translatePreview = yield* daemonJson(daemon, "types.preview", {
+          method: "POST",
+          body: { entry: "translate@open-artifacts" },
+        });
+        expect(translatePreview.status).toBe(422);
+        expect(translatePreview.body).toMatchObject({
+          code: "template_incompatible",
+          reasonCode: "unsupported_template_base",
+        });
+
+        // 3) 302 cross-origin and same-host cross-repo redirects are blocked with 0 hits to redirected targets.
+        github.setRedirect(`http://127.0.0.1:${trap.port}/escaped-redirect`);
+        const crossOriginRefresh = yield* daemonJson(
+          daemon,
+          "marketplaces.entries?name=open-artifacts&fetchMode=refresh",
+        );
+        expect(crossOriginRefresh.status).toBe(200);
+        expect((crossOriginRefresh.body.marketplace as { error?: string }).error).toContain(
+          "blocked request",
+        );
+        expect(trap.requests).toEqual([]);
+
+        github.setRedirect(
+          `/raw/other-org/other-repo/${OFFICIAL_SNAPSHOT_COMMIT}/marketplace.json`,
+        );
+        const crossRepoRefresh = yield* daemonJson(
+          daemon,
+          "marketplaces.entries?name=open-artifacts&fetchMode=refresh",
+        );
+        expect(crossRepoRefresh.status).toBe(200);
+        expect((crossRepoRefresh.body.marketplace as { error?: string }).error).toContain(
+          "blocked request",
+        );
+        expect(github.nonOfficialRequests).toEqual([]);
+        github.setRedirect(null);
+
+        // 4) Preview -> install (counted: false) -> Agent discovery -> route guards.
+        const podcastPreview = yield* daemonJson(daemon, "types.preview", {
+          method: "POST",
+          body: { entry: "podcast-digest@open-artifacts" },
+        });
+        expect(podcastPreview.status).toBe(200);
+        expect(podcastPreview.body.compatibility).toEqual({ status: "compatible" });
+        const podcastSha = String(podcastPreview.body.sha256);
+
+        const podcastInstall = yield* daemonJson(daemon, "types.install", {
+          method: "POST",
+          body: { sha256: podcastSha, counted: false },
+        });
+        expect(podcastInstall.status).toBe(200);
+        expect(podcastInstall.body.id).toBe("podcast-digest");
+        expect(String(podcastInstall.body.dir)).toBe(
+          path.join(home, "installed-types", "podcast-digest"),
+        );
+        expect(trap.requests).toEqual([]);
+
+        const explainerPreview = yield* daemonJson(daemon, "types.preview", {
+          method: "POST",
+          body: { entry: "explainer-video@open-artifacts" },
+        });
+        expect(explainerPreview.status).toBe(200);
+        const explainerInstall = yield* daemonJson(daemon, "types.install", {
+          method: "POST",
+          body: { sha256: String(explainerPreview.body.sha256), counted: false },
+        });
+        expect(explainerInstall.status).toBe(200);
+        expect(trap.requests).toEqual([]);
+
+        // Unregistered folder under installed-types must never load.
+        const rogueDir = path.join(home, "installed-types", "rogue-template");
+        yield* fs.makeDirectory(rogueDir, { recursive: true });
+        yield* fs.writeFileString(
+          path.join(rogueDir, "artifact-type.json"),
+          `${JSON.stringify({
+            slug: "rogue-template",
+            uid: "99999999-9999-4000-8000-000000000099",
+            name: "Rogue",
+            version: "1.0.0",
+            description: "Unregistered",
+            base: ["docs"],
+          })}\n`,
+        );
+
+        const daemonTypes = yield* daemonJson(daemon, "types");
+        expect(daemonTypes.status).toBe(200);
+        const listedDaemonTypes = daemonTypes.body.types as ReadonlyArray<{
+          readonly id: string;
+          readonly digest?: string;
+          readonly sha256?: string;
+        }>;
+        const podcastTypeView = listedDaemonTypes.find((t) => t.id === "podcast-digest");
+        expect(podcastTypeView?.digest).toBe(String(podcastPreview.body.digest));
+        expect(podcastTypeView?.sha256).toBe(podcastSha);
+        expect(listedDaemonTypes.map((t) => t.id)).toContain("explainer-video");
+        expect(listedDaemonTypes.map((t) => t.id)).not.toContain("rogue-template");
+
+        const agentListTypes = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: { action: "list", scope: "types" },
+            caller: { session, workspace },
+          }),
+        )) as { types: ReadonlyArray<{ readonly id: string; readonly template?: boolean }> };
+        expect(agentListTypes.types.find((t) => t.id === "podcast-digest")?.template).toBe(true);
+        expect(agentListTypes.types.find((t) => t.id === "explainer-video")?.template).toBe(true);
+        expect(agentListTypes.types.map((t) => t.id)).not.toContain("rogue-template");
+
+        const installedQuickstart = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: { action: "quickstart", intent: "podcast-digest" },
+            caller: { session, workspace },
+          }),
+        )) as {
+          readonly recommended?: { readonly id: string; readonly template?: boolean } | null;
+          readonly available?: unknown;
+        };
+        expect(installedQuickstart.recommended?.id).toBe("podcast-digest");
+        expect(installedQuickstart.recommended?.template).toBe(true);
+        expect(installedQuickstart.available).toBeUndefined();
+
+        // Requests with x-open-artifacts-agent header are rejected with 409 across all marketplace/template routes.
+        for (const [route, method, body] of [
+          ["marketplaces", "GET", undefined],
+          ["marketplaces.entries?name=open-artifacts&fetchMode=cache_only", "GET", undefined],
+          ["marketplaces.search?q=podcast", "GET", undefined],
+          [
+            "marketplaces.image?name=open-artifacts&slug=podcast-digest&path=icon.svg&fetchMode=cache_only",
+            "GET",
+            undefined,
+          ],
+          ["marketplaces.add", "POST", { source: "other/repo" }],
+          ["marketplaces.remove", "POST", { name: "open-artifacts" }],
+          ["marketplaces.update", "POST", { name: "open-artifacts" }],
+          ["types.preview", "POST", { entry: "podcast-digest@open-artifacts" }],
+          ["types.install", "POST", { sha256: podcastSha }],
+          ["types.update", "POST", { id: "podcast-digest" }],
+          ["types.uninstall", "POST", { id: "podcast-digest" }],
+        ] as const) {
+          const response = yield* httpJson(`${daemon.origin}/api/open-artifact.${route}`, {
+            method,
+            headers: {
+              Authorization: `Bearer ${daemon.token}`,
+              "x-open-artifacts-agent": "claude-code",
+            },
+            ...(body ? { body } : {}),
+          });
+          expect(response.status).toBe(409);
+        }
+
+        // Requests without daemon token are rejected with 403.
+        for (const [route, method, body] of [
+          ["marketplaces", "GET", undefined],
+          ["marketplaces.entries?name=open-artifacts&fetchMode=cache_only", "GET", undefined],
+          ["marketplaces.search?q=podcast", "GET", undefined],
+          [
+            "marketplaces.image?name=open-artifacts&slug=podcast-digest&path=icon.svg&fetchMode=cache_only",
+            "GET",
+            undefined,
+          ],
+          ["types.preview", "POST", { entry: "podcast-digest@open-artifacts" }],
+          ["types.install", "POST", { sha256: podcastSha }],
+          ["types.update", "POST", { id: "podcast-digest" }],
+          ["types.uninstall", "POST", { id: "podcast-digest" }],
+        ] as const) {
+          const response = yield* httpJson(`${daemon.origin}/api/open-artifact.${route}`, {
+            method,
+            ...(body ? { body } : {}),
+          });
+          expect(response.status).toBe(403);
+        }
+
+        expect(trap.requests).toEqual([]);
+      }),
+    ).pipe(Effect.provide(testLayer)),
+);
+
+it.live(
+  "rolls back failed atomic types.json writes and reconciles interrupted template updates on startup",
+  () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "bottega-oa-atomic-" });
+        const home = path.join(root, "home");
+        yield* fs.makeDirectory(home, { recursive: true });
+
+        const stateV1 = buildMarketplaceState({
+          commit: OFFICIAL_SNAPSHOT_COMMIT,
+          templates: buildOfficialTemplateFixtures({ podcastVersion: "2.7.0" }),
+        });
+        const stateV2 = buildMarketplaceState({
+          commit: OFFICIAL_SNAPSHOT_COMMIT_V2,
+          templates: buildOfficialTemplateFixtures({ podcastVersion: "2.8.0" }),
+        });
+        const stateV3Incompatible = buildMarketplaceState({
+          commit: OFFICIAL_SNAPSHOT_COMMIT_V3,
+          templates: buildOfficialTemplateFixtures({
+            podcastVersion: "2.9.0",
+            podcastExtraFiles: { "starter/injected.js": "alert(1);\n" },
+          }),
+        });
+
+        const github = yield* startMockGitHubServer(stateV1);
+        const daemonEnv = {
+          OPEN_ARTIFACTS_GITHUB_API: github.apiBase,
+          OPEN_ARTIFACTS_GITHUB_RAW: github.rawBase,
+        };
+
+        const installedDir = path.join(home, "installed-types", "podcast-digest");
+        const typesJsonPath = path.join(home, "types.json");
+
+        // Phase 1: Install v1, simulate types.json write failure on v2 update -> automatic rollback to v1, and reject incompatible v3.
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const daemon = yield* withDaemon(home, daemonEnv);
+            const previewV1 = yield* daemonJson(daemon, "types.preview", {
+              method: "POST",
+              body: { entry: "podcast-digest@open-artifacts" },
+            });
+            expect(previewV1.status).toBe(200);
+            const installV1 = yield* daemonJson(daemon, "types.install", {
+              method: "POST",
+              body: { sha256: String(previewV1.body.sha256), counted: false },
+            });
+            expect(installV1.status).toBe(200);
+
+            // Prepare v2 update preview.
+            github.setState(stateV2);
+            const previewV2 = yield* daemonJson(daemon, "types.update", {
+              method: "POST",
+              body: { id: "podcast-digest" },
+            });
+            expect(previewV2.status).toBe(200);
+            expect(previewV2.body.version).toBe("2.8.0");
+            const shaV2 = String(previewV2.body.sha256);
+
+            // Simulate types.json write failure by making home read-only while installed-types & types-staging remain writable.
+            if (process.getuid?.() !== 0) {
+              yield* Effect.promise(() => NodeFSP.chmod(home, 0o500));
+              try {
+                const failedUpdate = yield* daemonJson(daemon, "types.update", {
+                  method: "POST",
+                  body: { id: "podcast-digest", sha256: shaV2 },
+                });
+                expect(failedUpdate.status).toBeGreaterThanOrEqual(400);
+              } finally {
+                yield* Effect.promise(() => NodeFSP.chmod(home, 0o700));
+              }
+
+              const manifestAfterFailure = JSON.parse(
+                yield* fs.readFileString(path.join(installedDir, "artifact-type.json")),
+              ) as { version: string };
+              expect(manifestAfterFailure.version).toBe("2.7.0");
+
+              const indexAfterFailure = JSON.parse(yield* fs.readFileString(typesJsonPath)) as {
+                types: Record<string, { version: string; digest: string }>;
+              };
+              expect(indexAfterFailure.types["podcast-digest"]?.version).toBe("2.7.0");
+              expect(indexAfterFailure.types["podcast-digest"]?.digest).toBe(
+                stateV1.digests["podcast-digest"],
+              );
+
+              const leftoverOld = (yield* fs.readDirectory(
+                path.join(home, "installed-types"),
+              )).filter((name) => name.endsWith(".old"));
+              expect(leftoverOld).toEqual([]);
+            }
+
+            // Incompatible v3 update is rejected before staging and leaves v1 intact.
+            github.setState(stateV3Incompatible);
+            const previewV3 = yield* daemonJson(daemon, "types.update", {
+              method: "POST",
+              body: { id: "podcast-digest" },
+            });
+            expect(previewV3.status).toBe(422);
+            expect(previewV3.body).toMatchObject({
+              code: "template_incompatible",
+              reasonCode: "package_contains_script_file",
+            });
+          }),
+        );
+
+        // Phase 2: Crash window 1 — directory swapped to v2, .old has v1, types.json still points to v1 -> startup rolls back to v1.
+        const v1SnapshotDir = path.join(root, "v1-copy");
+        const v2SnapshotDir = path.join(root, "v2-copy");
+        yield* Effect.promise(() => NodeFSP.cp(installedDir, v1SnapshotDir, { recursive: true }));
+        yield* Effect.promise(() => NodeFSP.mkdir(v2SnapshotDir, { recursive: true }));
+        const v2Template = buildOfficialTemplateFixtures({ podcastVersion: "2.8.0" })[0]!;
+        for (const [rel, raw] of Object.entries(v2Template.files)) {
+          const full = path.join(v2SnapshotDir, rel);
+          yield* Effect.promise(() => NodeFSP.mkdir(path.dirname(full), { recursive: true }));
+          yield* Effect.promise(() => NodeFSP.writeFile(full, raw));
+        }
+
+        const crash1Old = path.join(home, "installed-types", ".podcast-digest.crash1.old");
+        yield* Effect.promise(() => NodeFSP.rename(installedDir, crash1Old));
+        yield* Effect.promise(() => NodeFSP.cp(v2SnapshotDir, installedDir, { recursive: true }));
+
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const daemon = yield* withDaemon(home, daemonEnv);
+            const manifest = JSON.parse(
+              yield* fs.readFileString(path.join(installedDir, "artifact-type.json")),
+            ) as { version: string };
+            expect(manifest.version).toBe("2.7.0");
+            const remaining = yield* fs.readDirectory(path.join(home, "installed-types"));
+            expect(remaining.some((name) => name.endsWith(".old"))).toBe(false);
+            const typesRes = yield* daemonJson(daemon, "types");
+            expect(
+              (typesRes.body.types as ReadonlyArray<{ id: string; version: string }>).find(
+                (t) => t.id === "podcast-digest",
+              )?.version,
+            ).toBe("2.7.0");
+          }),
+        );
+
+        // Phase 3: Crash window 2 — directory is v2, types.json already points to v2 digest, .old still has v1 -> startup keeps v2 and removes .old.
+        const crash2Old = path.join(home, "installed-types", ".podcast-digest.crash2.old");
+        yield* Effect.promise(() => NodeFSP.rename(installedDir, crash2Old));
+        yield* Effect.promise(() => NodeFSP.cp(v2SnapshotDir, installedDir, { recursive: true }));
+        const currentIndex = JSON.parse(yield* fs.readFileString(typesJsonPath)) as {
+          version: number;
+          types: Record<string, Record<string, unknown>>;
+        };
+        currentIndex.types["podcast-digest"] = {
+          ...currentIndex.types["podcast-digest"],
+          version: "2.8.0",
+          digest: stateV2.digests["podcast-digest"],
+        };
+        yield* fs.writeFileString(typesJsonPath, `${JSON.stringify(currentIndex, null, 2)}\n`);
+
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const daemon = yield* withDaemon(home, daemonEnv);
+            const manifest = JSON.parse(
+              yield* fs.readFileString(path.join(installedDir, "artifact-type.json")),
+            ) as { version: string };
+            expect(manifest.version).toBe("2.8.0");
+            const remaining = yield* fs.readDirectory(path.join(home, "installed-types"));
+            expect(remaining.some((name) => name.endsWith(".old"))).toBe(false);
+            const typesRes = yield* daemonJson(daemon, "types");
+            expect(
+              (typesRes.body.types as ReadonlyArray<{ id: string; version: string }>).find(
+                (t) => t.id === "podcast-digest",
+              )?.version,
+            ).toBe("2.8.0");
+          }),
+        );
+      }),
+    ).pipe(Effect.provide(testLayer)),
+);
+
+it.live(
+  "deduplicates template publish by bottegaSubmissionId and keeps artifacts usable after template uninstall and daemon restart",
+  () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "bottega-oa-lifecycle-" });
+        const home = path.join(root, "home");
+        const workspace = path.join(root, "workspace");
+        yield* fs.makeDirectory(workspace, { recursive: true });
+
+        const github = yield* startMockGitHubServer(
+          buildMarketplaceState({
+            commit: OFFICIAL_SNAPSHOT_COMMIT,
+            templates: buildOfficialTemplateFixtures(),
+          }),
+        );
+        const feedbackToken = "lifecycle-feedback-token";
+        const feedbackAuthServer = yield* Effect.acquireDisposable(
+          Effect.callback<{
+            readonly url: string;
+            readonly [Symbol.dispose]: () => void;
+          }>((resume) => {
+            const server = NodeHttp.createServer((request, response) => {
+              request.resume();
+              if (
+                request.url === "/budget" ||
+                request.headers["x-bottega-artifact-feedback"] === feedbackToken
+              ) {
+                response.writeHead(204);
+                response.end();
+                return;
+              }
+              response.writeHead(403);
+              response.end();
+            });
+            server.listen(0, "127.0.0.1", () => {
+              const address = server.address();
+              if (!address || typeof address === "string") {
+                throw new Error("Missing feedback auth port");
+              }
+              resume(
+                Effect.succeed({
+                  url: `http://127.0.0.1:${address.port}`,
+                  [Symbol.dispose]: () => {
+                    server.close();
+                    server.closeAllConnections?.();
+                  },
+                }),
+              );
+            });
+          }),
+        );
+        const daemonEnv = {
+          OPEN_ARTIFACTS_GITHUB_API: github.apiBase,
+          OPEN_ARTIFACTS_GITHUB_RAW: github.rawBase,
+          OPEN_ARTIFACT_BOTTEGA_FEEDBACK_URL: feedbackAuthServer.url,
+          OPEN_ARTIFACT_BOTTEGA_FEEDBACK_KEY: "lifecycle-key",
+        };
+        const session = "thread-templates-lifecycle";
+
+        let createdUrl = "";
+        let createdId = "";
+        let createdRoot = "";
+
+        // Phase 1: Install podcast-digest, verify concurrent + persisted bottegaSubmissionId deduplication, write doc & comment.
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const daemon = yield* withDaemon(home, daemonEnv);
+            const harness = yield* Effect.acquireRelease(
+              Effect.promise(() => connectHarness(daemon, async () => ({ opened: true }))),
+              (conn) => Effect.sync(() => conn.close()),
+            );
+            yield* Effect.promise(() =>
+              harness.call("bottega.projectRoots", { projectRoots: [workspace] }),
+            );
+            yield* Effect.promise(() =>
+              harness.call("session.attach", { session, workspace, title: "Lifecycle" }),
+            );
+
+            const preview = yield* daemonJson(daemon, "types.preview", {
+              method: "POST",
+              body: { entry: "podcast-digest@open-artifacts" },
+            });
+            expect(preview.status).toBe(200);
+            const install = yield* daemonJson(daemon, "types.install", {
+              method: "POST",
+              body: { sha256: String(preview.body.sha256), counted: false },
+            });
+            expect(install.status).toBe(200);
+
+            const submissionId = "sub-dedup-001";
+            const [first, second] = yield* Effect.promise(
+              () =>
+                Promise.all([
+                  harness.call("tools.call", {
+                    name: "Artifact",
+                    arguments: {
+                      action: "publish",
+                      type_url: "open-artifact://type/podcast-digest",
+                      title: "Episode 42 Notes",
+                      open: "never",
+                    },
+                    caller: { session, workspace },
+                    bottegaProjectRoots: [workspace],
+                    bottegaSubmissionId: submissionId,
+                  }),
+                  harness.call("tools.call", {
+                    name: "Artifact",
+                    arguments: {
+                      action: "publish",
+                      type_url: "open-artifact://type/podcast-digest",
+                      title: "Episode 42 Notes",
+                      open: "never",
+                    },
+                    caller: { session, workspace },
+                    bottegaProjectRoots: [workspace],
+                    bottegaSubmissionId: submissionId,
+                  }),
+                ]) as Promise<
+                  [
+                    { url: string; root: string; view_url: string; type_url: string },
+                    { url: string; root: string; view_url: string; type_url: string },
+                  ]
+                >,
+            );
+            expect(first.url).toBe(second.url);
+            expect(first.root).toBe(second.root);
+            expect(first.view_url).toBe(second.view_url);
+            expect(first.type_url).toBe("open-artifact://type/docs");
+
+            createdUrl = first.url;
+            createdRoot = first.root;
+            createdId = createdUrl.split("/").at(-1) ?? "";
+            expect(createdId.startsWith("art_")).toBe(true);
+
+            const listedBeforeRestart = yield* daemonJson(daemon, "artifacts");
+            expect((listedBeforeRestart.body.artifacts as ReadonlyArray<unknown>).length).toBe(1);
+
+            const recordOnDisk = JSON.parse(
+              yield* fs.readFileString(path.join(home, "artifacts", `${createdId}.json`)),
+            ) as { bottegaSubmissionId?: string; type: string };
+            expect(recordOnDisk.bottegaSubmissionId).toBe(submissionId);
+            expect(recordOnDisk.type).toBe("docs");
+
+            // Write real document content through the docs type server.
+            const docCreate = (yield* Effect.promise(() =>
+              harness.call("tools.call", {
+                name: "Artifact",
+                arguments: {
+                  action: "call",
+                  url: createdUrl,
+                  name: "create",
+                  args: {
+                    call: {
+                      name: "Episode 42 Notes",
+                      doc: { markdown: "# Episode 42\n\nKey takeaway from the podcast.\n" },
+                    },
+                  },
+                },
+                caller: { session, workspace },
+                bottegaProjectRoots: [workspace],
+              }),
+            )) as { error?: unknown };
+            expect(docCreate.error).toBeUndefined();
+          }),
+        );
+
+        // Phase 2: Restart daemon -> retry with same bottegaSubmissionId deduplicates; new submissionId creates a 2nd artifact; uninstall template.
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const daemon = yield* withDaemon(home, daemonEnv);
+            const harness = yield* Effect.acquireRelease(
+              Effect.promise(() => connectHarness(daemon, async () => ({ opened: true }))),
+              (conn) => Effect.sync(() => conn.close()),
+            );
+            yield* Effect.promise(() =>
+              harness.call("bottega.projectRoots", { projectRoots: [workspace] }),
+            );
+            yield* Effect.promise(() =>
+              harness.call("session.attach", { session, workspace, title: "Lifecycle Restart" }),
+            );
+
+            const retrySame = (yield* Effect.promise(() =>
+              harness.call("tools.call", {
+                name: "Artifact",
+                arguments: {
+                  action: "publish",
+                  type_url: "open-artifact://type/podcast-digest",
+                  title: "Episode 42 Notes",
+                  open: "never",
+                },
+                caller: { session, workspace },
+                bottegaProjectRoots: [workspace],
+                bottegaSubmissionId: "sub-dedup-001",
+              }),
+            )) as { url: string; root: string };
+            expect(retrySame.url).toBe(createdUrl);
+            expect(retrySame.root).toBe(createdRoot);
+
+            const afterRetry = yield* daemonJson(daemon, "artifacts");
+            expect((afterRetry.body.artifacts as ReadonlyArray<unknown>).length).toBe(1);
+
+            const secondSubmission = (yield* Effect.promise(() =>
+              harness.call("tools.call", {
+                name: "Artifact",
+                arguments: {
+                  action: "publish",
+                  type_url: "open-artifact://type/podcast-digest",
+                  title: "Episode 42 Notes",
+                  open: "never",
+                },
+                caller: { session, workspace },
+                bottegaProjectRoots: [workspace],
+                bottegaSubmissionId: "sub-dedup-002",
+              }),
+            )) as { url: string };
+            expect(secondSubmission.url).not.toBe(createdUrl);
+
+            const afterSecond = yield* daemonJson(daemon, "artifacts");
+            expect((afterSecond.body.artifacts as ReadonlyArray<unknown>).length).toBe(2);
+
+            const uninstall = yield* daemonJson(daemon, "types.uninstall", {
+              method: "POST",
+              body: { id: "podcast-digest" },
+            });
+            expect(uninstall.status).toBe(200);
+          }),
+        );
+
+        // Phase 3: Restart daemon after uninstall -> old artifact still opens, edits, comments, and exports.
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const deliveredWakes: Array<{ text?: string }> = [];
+            const daemon = yield* withDaemon(home, daemonEnv);
+            const harness = yield* Effect.acquireRelease(
+              Effect.promise(() =>
+                connectHarness(daemon, async (method, params) => {
+                  if (method === "wake.deliver") {
+                    deliveredWakes.push(params as { text?: string });
+                    return { status: "resumed" };
+                  }
+                  return { opened: true };
+                }),
+              ),
+              (conn) => Effect.sync(() => conn.close()),
+            );
+            yield* Effect.promise(() =>
+              harness.call("bottega.projectRoots", { projectRoots: [workspace] }),
+            );
+            yield* Effect.promise(() =>
+              harness.call("session.attach", { session, workspace, title: "After Uninstall" }),
+            );
+
+            const daemonTypes = yield* daemonJson(daemon, "types");
+            expect(
+              (daemonTypes.body.types as ReadonlyArray<{ id: string }>).map((t) => t.id),
+            ).not.toContain("podcast-digest");
+
+            const artifactInfo = yield* daemonJson(daemon, `artifact?id=${createdId}`);
+            expect(artifactInfo.status).toBe(200);
+            expect(artifactInfo.body.type).toBe("docs");
+            expect(artifactInfo.body.template).toMatchObject({
+              slug: "podcast-digest",
+              installed: false,
+            });
+
+            const boot = yield* daemonJson(daemon, `artifacts.boot?id=${createdId}`);
+            expect(boot.status).toBe(200);
+            expect(boot.body.problem).toBeNull();
+            expect(typeof boot.body.page).toBe("string");
+
+            const readBack = (yield* Effect.promise(() =>
+              harness.call("tools.call", {
+                name: "Artifact",
+                arguments: { action: "read", url: createdUrl },
+                caller: { session, workspace },
+                bottegaProjectRoots: [workspace],
+              }),
+            )) as { error?: unknown; template?: { installed?: boolean } };
+            expect(readBack.error).toBeUndefined();
+            expect(readBack.template?.installed).toBe(false);
+
+            // Read the doc's tab ref and edit it after template uninstall.
+            const docIndex = (yield* Effect.promise(() =>
+              harness.call("tools.call", {
+                name: "Artifact",
+                arguments: {
+                  action: "call",
+                  url: createdUrl,
+                  name: "read",
+                  args: { call: {} },
+                },
+                caller: { session, workspace },
+                bottegaProjectRoots: [workspace],
+              }),
+            )) as {
+              error?: unknown;
+              files?: ReadonlyArray<{ content?: { id?: string } }>;
+            };
+            expect(docIndex.error).toBeUndefined();
+            const tabNodeId = docIndex.files?.[0]?.content?.id;
+            expect(typeof tabNodeId).toBe("string");
+
+            const edited = (yield* Effect.promise(() =>
+              harness.call("tools.call", {
+                name: "Artifact",
+                arguments: {
+                  action: "call",
+                  url: createdUrl,
+                  name: "update",
+                  args: {
+                    call: {
+                      ref: { object: "node", id: tabNodeId },
+                      payload: {
+                        ops: [
+                          {
+                            op: "replace",
+                            target: { kind: "find", text: "Key takeaway from the podcast." },
+                            source: { text: "Tightened takeaway after template uninstall." },
+                          },
+                        ],
+                      },
+                    },
+                  },
+                },
+                caller: { session, workspace },
+                bottegaProjectRoots: [workspace],
+              }),
+            )) as { error?: unknown };
+            expect(edited.error).toBeUndefined();
+
+            // Export markdown after template uninstall.
+            const exported = (yield* Effect.promise(() =>
+              harness.call("tools.call", {
+                name: "Artifact",
+                arguments: {
+                  action: "call",
+                  url: createdUrl,
+                  name: "export",
+                  args: { format: "markdown" },
+                },
+                caller: { session, workspace },
+                bottegaProjectRoots: [workspace],
+              }),
+            )) as { error?: unknown; markdown?: string };
+            expect(exported.error).toBeUndefined();
+            expect(exported.markdown).toContain("Tightened takeaway after template uninstall.");
+
+            // Create, send, read, and reply to a real comment thread after template uninstall.
+            const pageUrl = new URL(String(boot.body.page));
+            const createdComment = yield* httpJson(new URL("_api/comments/create", pageUrl), {
+              method: "POST",
+              body: {
+                input: {
+                  anchor: "page",
+                  label: "Episode 42",
+                  text: "Please tighten the summary.",
+                },
+              },
+            });
+            expect(createdComment.status).toBe(200);
+            const threadId = (createdComment.body.thread as { id: string }).id;
+
+            const sentComment = yield* httpJson(new URL("_api/comments/send", pageUrl), {
+              method: "POST",
+              headers: { "x-bottega-artifact-feedback": feedbackToken },
+              body: { threadId },
+            });
+            expect(sentComment.status).toBe(200);
+            expect(
+              deliveredWakes.some((wake) => wake.text?.includes("Please tighten the summary.")),
+            ).toBe(true);
+
+            const readComments = (yield* Effect.promise(() =>
+              harness.call("tools.call", {
+                name: "ArtifactComments",
+                arguments: { action: "read", url: createdUrl },
+                caller: { session, workspace },
+                bottegaProjectRoots: [workspace],
+              }),
+            )) as { error?: unknown; threads?: ReadonlyArray<{ id: string }> };
+            expect(readComments.error).toBeUndefined();
+            expect(readComments.threads?.map((t) => t.id)).toContain(threadId);
+
+            const replied = (yield* Effect.promise(() =>
+              harness.call("tools.call", {
+                name: "ArtifactComments",
+                arguments: {
+                  action: "reply",
+                  url: createdUrl,
+                  thread_id: threadId,
+                  text: "Tightened the summary.",
+                  resolve: true,
+                },
+                caller: { session, workspace },
+                bottegaProjectRoots: [workspace],
+              }),
+            )) as { error?: unknown; replied?: boolean };
+            expect(replied.error).toBeUndefined();
+            expect(replied.replied).toBe(true);
+          }),
+        );
       }),
     ).pipe(Effect.provide(testLayer)),
 );
