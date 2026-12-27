@@ -801,14 +801,6 @@
   ],
   "0802d64f4f238b65": "Use as setas para mover este item: esquerda e direita na mesma linha, para cima e para baixo para outra linha.",
   "080ef65b235039f8": "Token de pareamento inválido. Verifique o token e tente novamente.",
-  "081c181c3fb475c2": [
-    ["title"],
-    ": limite atingido (",
-    ["count"],
-    "/",
-    ["limit"],
-    "). Minimize ou feche um primeiro."
-  ],
   "08247dd39b0c85ff": "Responsável",
   "08313078e159e90b": "Selecionar ref",
   "0832a03c4dc5eac4": "Thread criada",
@@ -10484,6 +10476,7 @@
   ],
   "621fe63f7fb5f2d8": "Se vazio, usa o nome do host",
   "62297bf6e823e548": ["Atualizar ", ["name"], " em ", ["machine"]],
+  "622a159ad0eabdcb": "Em execução",
   "623482ca8f86ccef": "Não foi possível acessar ou ler o arquivo. Ele pode não existir ou estar inacessível.",
   "6235ffd3f9e6e53e": "A API da área de transferência não está disponível ao copiar o plano.",
   "623ede11df14bf5a": ["Concluída ", ["time"]],
@@ -18162,6 +18155,13 @@
   "a8a79aa2f38c0d46": "Segmento",
   "a8a98015e8b21e26": "Pesquisar pull requests",
   "a8a9cf4dbacb6fa0": ["Sobre ", ["name"]],
+  "a8b38c8142bb0d2c": [
+    "Limite atingido (",
+    ["count"],
+    "/",
+    ["limit"],
+    "). Minimize ou feche um primeiro."
+  ],
   "a8b4dd002a1ff797": [
     [
       "started",
@@ -19148,6 +19148,7 @@
     " chegará em breve."
   ],
   "b1343b62b1b140cc": "Não é possível acessar este site",
+  "b14dcf1254d0ace1": "Remover do grupo",
   "b14f3ea04823081f": "agora mesmo",
   "b14f48b2a3dd0f3c": "O host recusou esta ação. Abra os detalhes e tente novamente.",
   "b1525f79c18d56b4": "Descartar alteração do modelo",

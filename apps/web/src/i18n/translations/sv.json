@@ -798,14 +798,6 @@
   ],
   "0802d64f4f238b65": "Flytta objektet med piltangenterna: vänster och höger inom raden, upp och ner till en annan rad.",
   "080ef65b235039f8": "Ogiltig parkopplingstoken. Kontrollera token och försök igen.",
-  "081c181c3fb475c2": [
-    ["title"],
-    ": gränsen har nåtts (",
-    ["count"],
-    "/",
-    ["limit"],
-    "). Minimera eller stäng ett först."
-  ],
   "08247dd39b0c85ff": "Tilldelad",
   "08313078e159e90b": "Välj ref",
   "0832a03c4dc5eac4": "Skapade tråd",
@@ -10425,6 +10417,7 @@
   ],
   "621fe63f7fb5f2d8": "Använder värdnamnet om fältet är tomt",
   "62297bf6e823e548": ["Uppdatera ", ["name"], " på ", ["machine"]],
+  "622a159ad0eabdcb": "Körs",
   "623482ca8f86ccef": "Det gick inte att komma åt eller läsa filen. Den kan saknas eller vara otillgänglig.",
   "6235ffd3f9e6e53e": "Urklipps-API:t är inte tillgängligt vid kopiering av planen.",
   "623ede11df14bf5a": ["Klar ", ["time"]],
@@ -18030,6 +18023,13 @@
   "a8a79aa2f38c0d46": "Segment",
   "a8a98015e8b21e26": "Sök pull requests",
   "a8a9cf4dbacb6fa0": ["Om ", ["name"]],
+  "a8b38c8142bb0d2c": [
+    "Gränsen har nåtts (",
+    ["count"],
+    "/",
+    ["limit"],
+    "). Minimera eller stäng ett först."
+  ],
   "a8b4dd002a1ff797": [
     [
       "started",
@@ -19004,6 +19004,7 @@
     " kommer snart."
   ],
   "b1343b62b1b140cc": "Den här webbplatsen kan inte nås",
+  "b14dcf1254d0ace1": "Ta bort från grupp",
   "b14f3ea04823081f": "nyss",
   "b14f48b2a3dd0f3c": "Värden avvisade åtgärden. Öppna detaljer och försök igen.",
   "b1525f79c18d56b4": "Ignorera modelländring",

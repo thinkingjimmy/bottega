@@ -807,14 +807,6 @@
   ],
   "0802d64f4f238b65": "Use the arrow keys to move this item: left and right within its line, up and down to another line.",
   "080ef65b235039f8": "Invalid pairing token. Check the token and try again.",
-  "081c181c3fb475c2": [
-    ["title"],
-    ": Limit reached (",
-    ["count"],
-    "/",
-    ["limit"],
-    "). Minimize or close one first."
-  ],
   "08247dd39b0c85ff": "Assignee",
   "08313078e159e90b": "Select ref",
   "0832a03c4dc5eac4": "Created thread",
@@ -10352,6 +10344,7 @@
   ],
   "621fe63f7fb5f2d8": "If empty, uses the host name",
   "62297bf6e823e548": ["Upgrade ", ["name"], " on ", ["machine"]],
+  "622a159ad0eabdcb": "Running",
   "623482ca8f86ccef": "The file could not be accessed or read. It may be missing or inaccessible.",
   "6235ffd3f9e6e53e": "Clipboard API is unavailable while copying plan.",
   "623ede11df14bf5a": ["Settled ", ["time"]],
@@ -17921,6 +17914,13 @@
   "a8a79aa2f38c0d46": "Segment",
   "a8a98015e8b21e26": "Search pull requests",
   "a8a9cf4dbacb6fa0": ["About ", ["name"]],
+  "a8b38c8142bb0d2c": [
+    "Limit reached (",
+    ["count"],
+    "/",
+    ["limit"],
+    "). Minimize or close one first."
+  ],
   "a8b4dd002a1ff797": [
     [
       "started",
@@ -18888,6 +18888,7 @@
     " is coming soon."
   ],
   "b1343b62b1b140cc": "This site can’t be reached",
+  "b14dcf1254d0ace1": "Remove from group",
   "b14f3ea04823081f": "just now",
   "b14f48b2a3dd0f3c": "The host refused this action. Open details and try again.",
   "b1525f79c18d56b4": "Discard model change",

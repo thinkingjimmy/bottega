@@ -317,15 +317,12 @@ describe("MultiColumnWorkspaceShell", () => {
     await userEvent.click(restoreWeb1!);
     await expect.element(screen.getByText("Surface: browser:web-1")).toBeVisible();
 
-    // A minimized surface can be closed from the shelf without bringing it back first.
+    // A minimized surface can be closed directly from the shelf without bringing it back first.
     await userEvent.click(screen.getByRole("button", { name: /Hide Browser.*Bottega/ }));
     await expect
       .element(screen.getByRole("button", { name: /Restore Browser.*Bottega/ }))
       .toBeVisible();
-    await userEvent.click(
-      screen.getByRole("button", { name: /More actions for Browser.*Bottega/ }),
-    );
-    await userEvent.click(page.getByRole("menuitem", { name: "Close", exact: true }));
+    await userEvent.click(screen.getByRole("button", { name: /Close Browser.*Bottega/ }));
     await expect
       .element(screen.getByRole("button", { name: /Restore Browser.*Bottega/ }))
       .not.toBeInTheDocument();

@@ -807,14 +807,6 @@
   ],
   "0802d64f4f238b65": "Utilisez les flèches pour déplacer cet élément : gauche et droite dans sa ligne, haut et bas vers une autre ligne.",
   "080ef65b235039f8": "Jeton d’appairage non valide. Vérifiez le jeton et réessayez.",
-  "081c181c3fb475c2": [
-    ["title"],
-    " : limite atteinte (",
-    ["count"],
-    "/",
-    ["limit"],
-    "). Réduisez-en ou fermez-en une d’abord."
-  ],
   "08247dd39b0c85ff": "Assigné",
   "08313078e159e90b": "Sélectionner une ref",
   "0832a03c4dc5eac4": "Fil créé",
@@ -10557,6 +10549,7 @@
   ],
   "621fe63f7fb5f2d8": "Nom d’hôte utilisé si vide",
   "62297bf6e823e548": ["Mettre à jour ", ["name"], " sur ", ["machine"]],
+  "622a159ad0eabdcb": "En cours",
   "623482ca8f86ccef": "Impossible d’accéder au fichier ou de le lire. Il est peut-être absent ou inaccessible.",
   "6235ffd3f9e6e53e": "L’API Presse-papiers n’est pas disponible pour copier le plan.",
   "623ede11df14bf5a": ["Clos ", ["time"]],
@@ -18244,6 +18237,13 @@
   "a8a79aa2f38c0d46": "Segment",
   "a8a98015e8b21e26": "Rechercher des pull requests",
   "a8a9cf4dbacb6fa0": ["À propos de ", ["name"]],
+  "a8b38c8142bb0d2c": [
+    "Limite atteinte (",
+    ["count"],
+    "/",
+    ["limit"],
+    "). Réduisez-en ou fermez-en une d’abord."
+  ],
   "a8b4dd002a1ff797": [
     [
       "started",
@@ -19245,6 +19245,7 @@
     " arrive bientôt."
   ],
   "b1343b62b1b140cc": "Ce site est inaccessible",
+  "b14dcf1254d0ace1": "Retirer du groupe",
   "b14f3ea04823081f": "à l’instant",
   "b14f48b2a3dd0f3c": "L'hôte a refusé cette action. Ouvrez les détails et réessayez.",
   "b1525f79c18d56b4": "Annuler la modification du modèle",

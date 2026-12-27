@@ -856,14 +856,6 @@
   ],
   "0802d64f4f238b65": "Użyj strzałek, aby przenieść ten element: w lewo i w prawo w obrębie linii, w górę i w dół do innej linii.",
   "080ef65b235039f8": "Nieprawidłowy token parowania. Sprawdź token i spróbuj ponownie.",
-  "081c181c3fb475c2": [
-    ["title"],
-    ": osiągnięto limit (",
-    ["count"],
-    "/",
-    ["limit"],
-    "). Najpierw zminimalizuj lub zamknij jedną z nich."
-  ],
   "08247dd39b0c85ff": "Przypisany",
   "08313078e159e90b": "Wybierz referencję",
   "0832a03c4dc5eac4": "Utworzono wątek",
@@ -11081,6 +11073,7 @@
   ],
   "621fe63f7fb5f2d8": "Jeśli puste, używana jest nazwa hosta",
   "62297bf6e823e548": ["Upgrade ", ["name"], " on ", ["machine"]],
+  "622a159ad0eabdcb": "Uruchomione",
   "623482ca8f86ccef": "Nie udało się uzyskać dostępu do pliku lub go odczytać. Może on nie istnieć lub być niedostępny.",
   "6235ffd3f9e6e53e": "Clipboard API jest niedostępne podczas kopiowania planu.",
   "623ede11df14bf5a": ["Dokończone ", ["time"]],
@@ -19221,6 +19214,13 @@
   "a8a79aa2f38c0d46": "Segment",
   "a8a98015e8b21e26": "Szukaj pull requestów",
   "a8a9cf4dbacb6fa0": ["O ", ["name"]],
+  "a8b38c8142bb0d2c": [
+    "Osiągnięto limit (",
+    ["count"],
+    "/",
+    ["limit"],
+    "). Najpierw zminimalizuj lub zamknij jedną z nich."
+  ],
   "a8b4dd002a1ff797": [
     [
       "started",
@@ -20283,6 +20283,7 @@
     " pojawi się wkrótce."
   ],
   "b1343b62b1b140cc": "Nie można połączyć się z tą witryną",
+  "b14dcf1254d0ace1": "Usuń z grupy",
   "b14f3ea04823081f": "właśnie teraz",
   "b14f48b2a3dd0f3c": "Host odrzucił tę akcję. Otwórz szczegóły i spróbuj ponownie.",
   "b1525f79c18d56b4": "Odrzuć zmianę modelu",
