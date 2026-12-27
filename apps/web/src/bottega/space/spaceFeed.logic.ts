@@ -7,11 +7,7 @@
 
 import type { SpaceProject } from "./spaceProjectCatalog";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type {
-  AppSummary,
-  OpenArtifactId,
-  OpenArtifactTypeId,
-} from "@t3tools/contracts/bottega";
+import type { AppSummary, OpenArtifactId, OpenArtifactTypeId } from "@t3tools/contracts/bottega";
 
 export type SpaceSortId = "opened" | "updated" | "created" | "name";
 export type SpaceTypeFilter = "all" | "base" | OpenArtifactTypeId;

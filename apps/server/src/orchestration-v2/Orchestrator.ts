@@ -42,8 +42,8 @@ import {
 } from "../bottega/projectMove/proposalTransition.ts";
 // bottega: Delegate template install request card transitions and dismissal to Bottega's openArtifact module.
 import {
+  executeTemplateInstallRequestRecord,
   planDismissPendingTemplateInstallRequests,
-  planTemplateInstallRequestRecordTransition,
 } from "../openArtifact/templateInstallTransition.ts";
 import { threadPullRequestsOf } from "../sourceControl/threadPullRequests.ts";
 import {
@@ -13807,62 +13807,51 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
   });
 
   // bottega: Delegate template install approval card transitions to Bottega's templateInstallTransition module.
-  const dispatchTemplateInstallRequestRecord = Effect.fn(
-    "orchestrationV2.dispatch.templateInstallRequestRecord",
-  )(function* (
+  const dispatchTemplateInstallRequestRecord = (
     command: Extract<
       OrchestrationV2InternalCommand,
       { readonly type: "template_install_request.record" }
     >,
     events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
-  ) {
-    const projection = yield* projectionStore
-      .getRunCardRecords(
-        command.threadId,
-        command.runId,
-        command.nodeId,
-        "template_install_request",
-      )
-      .pipe(
-        Effect.mapError(
-          (cause) => new OrchestratorProjectionError({ threadId: command.threadId, cause }),
-        ),
-      );
-    const now = yield* DateTime.now;
-    const ordinal = yield* nextTurnItemOrdinal(projection);
-    const plan = planTemplateInstallRequestRecordTransition({
+  ) =>
+    executeTemplateInstallRequestRecord({
       command,
-      runs: projection.runs,
-      turnItems: projection.turnItems,
-      resolveProviderTurnId: (run) => providerTurnForRun(projection, run)?.id ?? null,
-      nextOrdinal: () => ordinal,
-      now,
-    });
-    if (plan.kind === "reject") {
-      return yield* new OrchestratorDispatchError({
-        commandId: command.commandId,
-        commandType: command.type,
-        cause: plan.reason,
-      });
-    }
-    if (plan.kind === "emit") {
-      if (plan.unsnooze && projection.thread.snoozedUntil != null) {
-        yield* emit(
+      loadProjection: () =>
+        projectionStore
+          .getRunCardRecords(
+            command.threadId,
+            command.runId,
+            command.nodeId,
+            "template_install_request",
+          )
+          .pipe(
+            Effect.mapError(
+              (cause) => new OrchestratorProjectionError({ threadId: command.threadId, cause }),
+            ),
+          ),
+      nextOrdinal: (projection) => nextTurnItemOrdinal(projection),
+      resolveProviderTurnId: (projection, run) => providerTurnForRun(projection, run)?.id ?? null,
+      resumeSnooze: (thread, now) =>
+        SnoozeLetter.resume(thread, now, projectionStore).pipe(mapDispatchError(command)),
+      emitUnsnoozed: (payload, occurredAt, providerInstanceId) =>
+        emit(
           events,
           command,
         )({
           type: "thread.unsnoozed",
           threadId: command.threadId,
-          providerInstanceId: projection.thread.providerInstanceId,
-          occurredAt: now,
-          payload: yield* SnoozeLetter.resume(projection.thread, now, projectionStore).pipe(
-            mapDispatchError(command),
-          ),
-        });
-      }
-      yield* emit(events, command)(plan.event);
-    }
-  });
+          providerInstanceId,
+          occurredAt,
+          payload,
+        }),
+      emitTurnItem: (event) => emit(events, command)(event),
+      makeRejectError: (cause) =>
+        new OrchestratorDispatchError({
+          commandId: command.commandId,
+          commandType: command.type,
+          cause,
+        }),
+    });
 
   /**
    * Records or updates the card for a link an agent asked the user to make.

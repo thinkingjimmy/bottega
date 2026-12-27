@@ -122,6 +122,8 @@ export interface SpaceTemplatesTestSnapshot {
     EnvironmentId,
     ReadonlyArray<InstalledTemplateRecord>
   >;
+  readonly latestChangeEventIdByEnvironmentId?: ReadonlyMap<EnvironmentId, string>;
+  readonly refreshInstalled?: (environmentId: EnvironmentId) => void;
   readonly onNavigate?: (target: {
     readonly to: string;
     readonly params?: Readonly<Record<string, string>>;
@@ -193,6 +195,7 @@ interface TemplateCatalogOverlayState {
       string,
       {
         readonly catalog: OpenArtifactTemplatesCatalogResult | null;
+        readonly baseQueryCatalog: OpenArtifactTemplatesCatalogResult | null;
         readonly refreshing: boolean;
       }
     >
@@ -202,10 +205,12 @@ interface TemplateCatalogOverlayState {
   readonly setCatalogResult: (
     environmentId: EnvironmentId,
     catalog: OpenArtifactTemplatesCatalogResult,
+    baseQueryCatalog: OpenArtifactTemplatesCatalogResult | null,
   ) => void;
   readonly setCatalogError: (
     environmentId: EnvironmentId,
     fallbackCatalog: OpenArtifactTemplatesCatalogResult | null,
+    baseQueryCatalog: OpenArtifactTemplatesCatalogResult | null,
     errorMessage: string,
   ) => void;
   readonly setIconDataUrl: (key: string, dataUrl: string | null) => void;
@@ -221,21 +226,23 @@ export const useTemplateCatalogOverlayStore = create<TemplateCatalogOverlayState
         ...state.byEnvironmentId,
         [environmentId]: {
           catalog: state.byEnvironmentId[environmentId]?.catalog ?? null,
+          baseQueryCatalog: state.byEnvironmentId[environmentId]?.baseQueryCatalog ?? null,
           refreshing,
         },
       },
     })),
-  setCatalogResult: (environmentId, catalog) =>
+  setCatalogResult: (environmentId, catalog, baseQueryCatalog) =>
     set((state) => ({
       byEnvironmentId: {
         ...state.byEnvironmentId,
         [environmentId]: {
           catalog,
+          baseQueryCatalog,
           refreshing: false,
         },
       },
     })),
-  setCatalogError: (environmentId, fallbackCatalog, errorMessage) =>
+  setCatalogError: (environmentId, fallbackCatalog, baseQueryCatalog, errorMessage) =>
     set((state) => {
       const existing = state.byEnvironmentId[environmentId]?.catalog ?? fallbackCatalog;
       return {
@@ -249,6 +256,7 @@ export const useTemplateCatalogOverlayStore = create<TemplateCatalogOverlayState
               sourceLabel: existing?.sourceLabel ?? "",
               repo: existing?.repo ?? "openartifactsai/open-artifacts-templates",
             },
+            baseQueryCatalog,
             refreshing: false,
           },
         },
@@ -382,16 +390,22 @@ export function useSpaceTemplatesCatalog() {
     ? new Map(world.environments.map((env) => [env.environmentId, env.machineKind]))
     : machinesLive;
 
+  const queryCatalogByEnv = new Map<EnvironmentId, OpenArtifactTemplatesCatalogResult | null>();
+
   const hosts: HostCatalogSnapshot[] = environmentIds.map((environmentId, index) => {
     if (world) {
       const envMeta = world.environments.find((env) => env.environmentId === environmentId);
       const queryCatalog = world.catalogByEnvironmentId.get(environmentId) ?? null;
+      queryCatalogByEnv.set(environmentId, queryCatalog);
       const overlay = overlays[environmentId];
-      const effectiveCatalog =
-        overlay?.catalog &&
-        (overlay.catalog.cachedAt !== null || overlay.catalog.fetchError !== null)
-          ? overlay.catalog
-          : (queryCatalog ?? overlay?.catalog ?? null);
+      // Retire a manual overlay as soon as an authoritative live catalog snapshot supersedes it.
+      const overlayFresh =
+        overlay?.catalog != null &&
+        (overlay.catalog.cachedAt !== null || overlay.catalog.fetchError !== null) &&
+        (queryCatalog === null || queryCatalog === overlay.baseQueryCatalog);
+      const effectiveCatalog = overlayFresh
+        ? overlay.catalog
+        : (queryCatalog ?? overlay?.catalog ?? null);
       return {
         environmentId,
         environmentLabel: envMeta?.label ?? environmentId,
@@ -407,11 +421,15 @@ export function useSpaceTemplatesCatalog() {
     const catalogResult = catalogResults[index];
     const installedResult = installedResults[index];
     const queryCatalog = catalogResult ? AsyncResult.getOrElse(catalogResult, () => null) : null;
+    queryCatalogByEnv.set(environmentId, queryCatalog);
     const overlay = overlays[environmentId];
-    const effectiveCatalog =
-      overlay?.catalog && (overlay.catalog.cachedAt !== null || overlay.catalog.fetchError !== null)
-        ? overlay.catalog
-        : (queryCatalog ?? overlay?.catalog ?? null);
+    const overlayFresh =
+      overlay?.catalog != null &&
+      (overlay.catalog.cachedAt !== null || overlay.catalog.fetchError !== null) &&
+      (queryCatalog === null || queryCatalog === overlay.baseQueryCatalog);
+    const effectiveCatalog = overlayFresh
+      ? overlay.catalog
+      : (queryCatalog ?? overlay?.catalog ?? null);
     const installedLoaded = installedResult !== undefined && AsyncResult.isSuccess(installedResult);
     const installed = installedLoaded ? installedResult.value.templates : EMPTY_INSTALLED;
 
@@ -436,6 +454,7 @@ export function useSpaceTemplatesCatalog() {
     await Promise.all(
       targetEnvironmentIds.map(async (environmentId) => {
         const currentHost = hosts.find((host) => host.environmentId === environmentId);
+        const baseQueryCatalog = queryCatalogByEnv.get(environmentId) ?? null;
         setRefreshing(environmentId, true);
         try {
           const result = world?.fetchCatalog
@@ -444,13 +463,13 @@ export function useSpaceTemplatesCatalog() {
                 environmentId,
                 input: { fetchMode },
               });
-          setCatalogResult(environmentId, result);
+          setCatalogResult(environmentId, result, baseQueryCatalog);
         } catch (cause) {
           const message =
             cause instanceof Error && cause.message.trim().length > 0
               ? cause.message.trim()
               : "Could not reach the official template marketplace.";
-          setCatalogError(environmentId, currentHost?.catalog ?? null, message);
+          setCatalogError(environmentId, currentHost?.catalog ?? null, baseQueryCatalog, message);
         }
       }),
     );
@@ -503,6 +522,16 @@ export function useTemplateLifecycleCommands() {
       world?.uninstall
         ? world.uninstall(args)
         : runAppCommand(registry, uninstallOpenArtifactTemplate, args),
+    refreshInstalled: (environmentId: EnvironmentId) => {
+      if (world) {
+        world.refreshInstalled?.(environmentId);
+        return;
+      }
+      registry.refresh(openArtifactTemplatesInstalled({ environmentId, input: {} }));
+      registry.refresh(
+        openArtifactTemplatesCatalog({ environmentId, input: { fetchMode: "cache_only" } }),
+      );
+    },
   };
 }
 
@@ -571,8 +600,11 @@ export function useTemplateSubmissionEnvironment(
         true)
     : liveProgressConnected;
 
-  const latestChangeEventId =
-    !world && AsyncResult.isSuccess(liveProgressChanges)
+  const latestChangeEventId = world
+    ? activeProgressEnvId !== null
+      ? (world.latestChangeEventIdByEnvironmentId?.get(activeProgressEnvId) ?? null)
+      : null
+    : AsyncResult.isSuccess(liveProgressChanges)
       ? ((liveProgressChanges.value as { readonly eventId?: string } | null)?.eventId ?? "changed")
       : null;
 
@@ -601,9 +633,11 @@ export function useTemplateSubmissionEnvironment(
         ? world.getSubmissionStatus(args)
         : runAppCommand(registry, getOpenArtifactTemplateSubmissionStatus, args),
     refreshInstalled: (environmentId: EnvironmentId) => {
-      if (!world) {
-        registry.refresh(openArtifactTemplatesInstalled({ environmentId, input: {} }));
+      if (world) {
+        world.refreshInstalled?.(environmentId);
+        return;
       }
+      registry.refresh(openArtifactTemplatesInstalled({ environmentId, input: {} }));
     },
   };
 }

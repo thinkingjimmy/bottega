@@ -323,9 +323,18 @@ export function TemplateUpdateDialog({
       });
       onUpdated(result.installed);
     } catch (cause) {
+      // Re-read authoritative installed state so ambiguous failures never falsely assume unchanged version.
+      commands.refreshInstalled(target.environmentId);
       const parsed = extractTemplateError(cause);
+      const definitelyUnchanged =
+        parsed.code === "incompatible" ||
+        parsed.code === "invalid_request" ||
+        parsed.code === "not_found";
       setApplyError(
-        parsed.message ?? gt`Could not apply this update. Your previous version is unchanged.`,
+        parsed.message ??
+          (definitelyUnchanged
+            ? gt`Could not apply this update. Your previous version is unchanged.`
+            : gt`Could not confirm whether this update completed. Refreshing installed templates on ${{ host: target.environmentLabel }}.`),
       );
       setApplying(false);
     }

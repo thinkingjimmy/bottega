@@ -82,7 +82,11 @@ const UNINSTALLED_NOTES = {
 type WaiterResolution =
   | { readonly status: "installed"; readonly version: string }
   | { readonly status: "declined" }
-  | { readonly status: "cancelled"; readonly inRun: boolean }
+  | {
+      readonly status: "cancelled";
+      readonly inRun: boolean;
+      readonly cardAlreadyClosed: boolean;
+    }
   | { readonly status: "failed"; readonly error: string };
 
 export class TemplateInstallRequests extends Context.Service<
@@ -138,25 +142,13 @@ const make = Effect.gen(function* () {
     return NodeOS.hostname() || "this computer";
   });
 
-  const requestInstall: TemplateInstallRequests["Service"]["requestInstall"] = Effect.fn(
-    "TemplateInstallRequests.requestInstall",
-  )(function* (input) {
-    const entryKey = input.entryKey.trim();
-    if (!isOfficialMarketplaceEntryKey(entryKey)) {
-      return yield* new OpenArtifactTemplateError({
-        code: "incompatible",
-        reasonCode: "non_official_source",
-        message: `Only official templates (<slug>@open-artifacts) can be installed. Received "${entryKey}".`,
-      });
-    }
-
-    const slug = entryKey.slice(0, entryKey.indexOf("@"));
-    const runtime = yield* requireRuntime();
-
-    const shell = yield* threadManagement.getThreadShell(input.threadId).pipe(
+  const loadActiveRunAndPermissions = Effect.fn(
+    "TemplateInstallRequests.loadActiveRunAndPermissions",
+  )(function* (threadId: ThreadId) {
+    const shell = yield* threadManagement.getThreadShell(threadId).pipe(
       Effect.tapError((cause) =>
         Effect.logWarning("Could not load conversation state for template install request.", {
-          threadId: input.threadId,
+          threadId,
           cause,
         }),
       ),
@@ -181,10 +173,10 @@ const make = Effect.gen(function* () {
       });
     }
 
-    const records = yield* threadManagement.getThreadRecords(input.threadId, ["runs"]).pipe(
+    const records = yield* threadManagement.getThreadRecords(threadId, ["runs"]).pipe(
       Effect.tapError((cause) =>
         Effect.logWarning("Could not inspect active run for template install request.", {
-          threadId: input.threadId,
+          threadId,
           cause,
         }),
       ),
@@ -211,6 +203,26 @@ const make = Effect.gen(function* () {
         message: "An active run is required to request template installation.",
       });
     }
+
+    return { shell, activeRun, rootNodeId: activeRun.rootNodeId };
+  });
+
+  const requestInstall: TemplateInstallRequests["Service"]["requestInstall"] = Effect.fn(
+    "TemplateInstallRequests.requestInstall",
+  )(function* (input) {
+    const entryKey = input.entryKey.trim();
+    if (!isOfficialMarketplaceEntryKey(entryKey)) {
+      return yield* new OpenArtifactTemplateError({
+        code: "incompatible",
+        reasonCode: "non_official_source",
+        message: `Only official templates (<slug>@open-artifacts) can be installed. Received "${entryKey}".`,
+      });
+    }
+
+    const slug = entryKey.slice(0, entryKey.indexOf("@"));
+    const runtime = yield* requireRuntime();
+
+    const initialState = yield* loadActiveRunAndPermissions(input.threadId);
 
     // Already installed and verified on disk: continue immediately with zero network.
     const alreadyInstalled = yield* runtime
@@ -239,6 +251,19 @@ const make = Effect.gen(function* () {
       });
     }
 
+    // Recheck active run, root node, and current permissions immediately after network preview
+    // so a stopped run or narrowed permission mode never triggers stale auto-installation.
+    const currentState = yield* loadActiveRunAndPermissions(input.threadId);
+    if (
+      currentState.activeRun.id !== initialState.activeRun.id ||
+      currentState.rootNodeId !== initialState.rootNodeId
+    ) {
+      return yield* new OpenArtifactTemplateError({
+        code: "agent_stopped",
+        message: "The active run changed before template installation could proceed.",
+      });
+    }
+
     const verifiedBase = preview.base;
     const verifiedSha256 = preview.sha256;
     const hostLabel = yield* resolveHostLabel();
@@ -246,8 +271,9 @@ const make = Effect.gen(function* () {
       input.reason?.trim() ||
       `Install official template "${preview.name}" to create this artifact.`;
 
-    const runId = activeRun.id;
-    const nodeId = activeRun.rootNodeId;
+    const runId = currentState.activeRun.id;
+    const nodeId = currentState.rootNodeId;
+    const shell = currentState.shell;
     const requestKey = `${runId}:${input.clientRequestId?.trim() || `${entryKey}:${verifiedSha256}`}`;
     const turnItemId = TurnItemId.make(
       `turn-item:template-install:${stableHash(input.threadId)}:${stableHash(requestKey)}`,
@@ -369,7 +395,11 @@ const make = Effect.gen(function* () {
                 error: currentCard.error ?? "Installation failed.",
               });
             }
-            return Option.some<WaiterResolution>({ status: "cancelled", inRun: false });
+            return Option.some<WaiterResolution>({
+              status: "cancelled",
+              inRun: false,
+              cardAlreadyClosed: true,
+            });
           }
 
           // Watch Orchestration V2 event stream for external dismissal (steer / interrupt / run end)
@@ -408,14 +438,22 @@ const make = Effect.gen(function* () {
                       currentRun !== undefined &&
                       !ThreadManagementService.isTerminalRunStatus(currentRun.status) &&
                       currentRun.rootNodeId === nodeId;
-                    yield* Deferred.succeed(waiter, { status: "cancelled", inRun });
+                    yield* Deferred.succeed(waiter, {
+                      status: "cancelled",
+                      inRun,
+                      cardAlreadyClosed: true,
+                    });
                   }
                 } else if (
                   event.type === "run.updated" &&
                   event.payload.id === runId &&
                   ThreadManagementService.isTerminalRunStatus(event.payload.status)
                 ) {
-                  yield* Deferred.succeed(waiter, { status: "cancelled", inRun: false });
+                  yield* Deferred.succeed(waiter, {
+                    status: "cancelled",
+                    inRun: false,
+                    cardAlreadyClosed: false,
+                  });
                 }
               }),
             ),
@@ -437,7 +475,11 @@ const make = Effect.gen(function* () {
           waiters.delete(turnItemId);
         }).pipe(
           Effect.andThen(
-            Exit.isSuccess(exit) && Option.isSome(exit.value) ? Effect.void : closeCard,
+            Exit.isSuccess(exit) &&
+              Option.isSome(exit.value) &&
+              !(exit.value.value.status === "cancelled" && !exit.value.value.cardAlreadyClosed)
+              ? Effect.void
+              : closeCard,
           ),
         ),
     );

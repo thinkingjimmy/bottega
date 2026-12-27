@@ -23,14 +23,14 @@ import { useGT, useMessages } from "gt-react-native";
 import { useRef, useState } from "react";
 import { Pressable, View, type ColorValue } from "react-native";
 
-import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
-import { AppText as Text } from "../../components/ui/AppText";
-import { Button } from "../../components/ui/Button";
-import * as Dialog from "../../components/ui/Dialog";
-import { useEnvironmentScope } from "../../state/session";
-import { useAtomCommand } from "../../state/use-atom-command";
-import { mobileApps } from "../apps/mobileApps";
-import { useSpaceLabels } from "../apps/space/SpaceLabels";
+import { SymbolView, type AppSymbolName } from "../../../components/ui/AppSymbol";
+import { AppText as Text } from "../../../components/ui/AppText";
+import { Button } from "../../../components/ui/Button";
+import * as Dialog from "../../../components/ui/Dialog";
+import { useEnvironmentScope } from "../../../state/session";
+import { useAtomCommand } from "../../../state/use-atom-command";
+import { mobileApps } from "../mobileApps";
+import { useSpaceLabels } from "./SpaceLabels";
 import {
   formatTemplateInstallSafetyDetails,
   resolveTemplateInstallRequestPresentation,

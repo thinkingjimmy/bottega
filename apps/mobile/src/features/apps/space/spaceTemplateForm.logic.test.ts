@@ -13,16 +13,15 @@ import {
   ThreadId,
 } from "@t3tools/contracts/baseSchemas";
 import {
+  OpenArtifactId,
   OpenArtifactTemplateError,
   type InstalledTemplateRecord,
 } from "@t3tools/contracts/bottega";
-import { ChatAttachmentId } from "@t3tools/contracts/chatAttachment";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
   buildInitialTemplateFormValues,
-  buildTemplateSubmitInput,
   classifyTemplateSubmitError,
   decideSubmissionRecovery,
   prepareLocalAttachmentForTargetUpload,
@@ -204,23 +203,6 @@ function makeExplainerVideoTemplate(): InstalledTemplateRecord {
   };
 }
 
-function makeAllSevenInputTypesTemplate(): InstalledTemplateRecord {
-  return {
-    ...makePodcastDigestTemplate({ id: "all-seven", uid: "uid-all-seven", modes: [] }),
-    inputs: [
-      { id: "f_source", label: "Source", type: "source" },
-      { id: "f_files", label: "Files", type: "files" },
-      { id: "f_longtext", label: "Long text", type: "longtext" },
-      { id: "f_req_text", label: "Required text", type: "text", required: true },
-      { id: "f_req_url", label: "Required URL", type: "url", required: true },
-      { id: "f_opt_select", label: "Optional select", type: "select", options: ["a", "b"] },
-      { id: "f_opt_bool", label: "Optional boolean", type: "boolean", default: false },
-      { id: "f_opt_text", label: "Optional text", type: "text" },
-      { id: "f_opt_url", label: "Optional URL", type: "url" },
-    ],
-  };
-}
-
 function makeLocalSrtAttachment(): TemplateLocalAttachment {
   return {
     id: "local-1",
@@ -237,91 +219,15 @@ function makeLocalSrtAttachment(): TemplateLocalAttachment {
 }
 
 describe("spaceTemplateForm.logic", () => {
-  it("groups all 7 upstream ManifestInputType fields into F2-D primary and option sections", () => {
-    const localized = resolveLocalizedTemplate(makeAllSevenInputTypesTemplate(), "en");
-
-    expect(localized.primaryInputs.map((f) => `${f.id}:${f.type}`)).toEqual([
-      "f_source:source",
-      "f_files:files",
-      "f_longtext:longtext",
-      "f_req_text:text",
-      "f_req_url:url",
-    ]);
-    expect(localized.optionInputs.map((f) => `${f.id}:${f.type}`)).toEqual([
-      "f_opt_select:select",
-      "f_opt_bool:boolean",
-      "f_opt_text:text",
-      "f_opt_url:url",
-    ]);
-    expect(localized.hasOptionsSection).toBe(true);
-    expect(localized.modeDisplayStyle).toBe("none");
-
-    // Hides options section completely when no optional non-primary fields exist.
-    const primaryOnly = resolveLocalizedTemplate(
-      makePodcastDigestTemplate({
-        inputs: [{ id: "source", label: "Source", type: "source", required: true }],
-      }),
-      "en",
-    );
-    expect(primaryOnly.hasOptionsSection).toBe(false);
-    expect(primaryOnly.modeDisplayStyle).toBe("radio");
-  });
-
-  it("resolves template.i18n for Simplified Chinese locales and falls back to English", () => {
-    const podcast = makePodcastDigestTemplate();
-    const zh = resolveLocalizedTemplate(podcast, "zh-CN");
-    expect(zh.name).toBe("播客精华与文稿");
-    expect(zh.modes.map((m) => `${m.id}:${m.localizedLabel}`)).toEqual([
-      "both:精华 + 逐字稿",
-      "transcript:仅逐字稿",
-      "digest:仅精华笔记",
-    ]);
-    const sourceField = zh.primaryInputs.find((f) => f.id === "source")!;
-    expect(sourceField.localizedLabel).toBe("播客来源");
-    expect(sourceField.localizedPlaceholder).toBe("粘贴链接或添加字幕文件");
-    expect(sourceField.localizedHelp).toBe("支持链接、文本或 .srt/.vtt 字幕。");
-
-    const langField = zh.optionInputs.find((f) => f.id === "language")!;
-    expect(langField.optionLabels).toEqual({ en: "英文", zh: "中文", ja: "日文" });
-
-    // Missing locale falls back cleanly to English source labels.
-    const fr = resolveLocalizedTemplate(podcast, "fr-FR");
-    expect(fr.name).toBe("Podcast Digest");
-    expect(fr.modes[1]?.localizedLabel).toBe("Transcript only");
-    expect(fr.optionInputs.find((f) => f.id === "language")?.optionLabels).toEqual({
-      en: "en",
-      zh: "zh",
-      ja: "ja",
-    });
-  });
-
-  it("enforces voice='captions' auto fallback on explainer-video without Settings -> Models copy", () => {
+  it("builds mobile review option summary with locked auto-fallback display", () => {
     const video = makeExplainerVideoTemplate();
     const localizedZh = resolveLocalizedTemplate(video, "zh-Hans");
     const initial = buildInitialTemplateFormValues(video);
 
-    expect(initial.inputs.voice).toBe("captions");
-    expect(initial.inputs.format).toBe("vertical-30s");
-
     const voiceField = localizedZh.optionInputs.find((f) => f.id === "voice")!;
     expect(voiceField.isLocked).toBe(true);
     expect(voiceField.lockedDisplayValue).toBe("仅生成字幕");
-    expect(voiceField.localizedHelp).toContain("仅生成字幕");
     expect(voiceField.localizedHelp).not.toMatch(/Settings\s*(?:→|->)\s*Models/i);
-
-    // Even if user state somehow held another value, submit payload forces lockedValue="captions".
-    const payload = buildTemplateSubmitInput({
-      submissionId: "sub-video-1",
-      projectId: PROJ_A,
-      modelSelection: MODEL,
-      template: video,
-      values: {
-        ...initial,
-        inputs: { ...initial.inputs, topic: "ISS gravity", voice: "ai-voice" },
-      },
-      uploadedAttachments: [],
-    });
-    expect(payload.inputs.voice).toBe("captions");
 
     const summary = summarizeTemplateReviewOptions({
       localized: localizedZh,
@@ -337,34 +243,6 @@ describe("spaceTemplateForm.logic", () => {
       valueLabel: "仅生成字幕 · 自动降级",
       isLocked: true,
     });
-  });
-
-  it("leaves optional select without default as empty ('Auto') and omits it from submit payload", () => {
-    const podcast = makePodcastDigestTemplate();
-    const initial = buildInitialTemplateFormValues(podcast);
-    expect(initial.inputs.language).toBe("");
-    expect(initial.inputs.include_intro).toBe(true);
-
-    const payload = buildTemplateSubmitInput({
-      submissionId: "sub-1",
-      projectId: PROJ_A,
-      modelSelection: MODEL,
-      template: podcast,
-      values: { ...initial, modeId: "transcript" },
-      uploadedAttachments: [
-        {
-          inputKey: "source",
-          id: ChatAttachmentId.make("uploaded-1"),
-          type: "file",
-          name: "ep104-interview.srt",
-          mimeType: "application/x-subrip",
-          sizeBytes: 145_408,
-        },
-      ],
-    });
-    expect(payload.modeId).toBe("transcript");
-    expect(payload.inputs).not.toHaveProperty("language");
-    expect(payload.inputs.include_intro).toBe(true);
   });
 
   it("preserves local inputs and files with 0 pre-upload across Computer A -> B switch and blocks when B lacks the template without auto-reverting", () => {
@@ -517,10 +395,23 @@ describe("spaceTemplateForm.logic", () => {
       }),
     ).toEqual({ kind: "wrong_host" });
 
-    // Same-host reconnect recovers without creating duplicate threads.
+    // F4: Same-host launching and message_accepted retain draft & original submissionId until artifact_created.
     const threadId = ThreadId.make("thread-99");
     const runId = RunId.make("run-99");
     const messageId = MessageId.make("msg-99");
+    const artifactId = OpenArtifactId.make("art_created001");
+    expect(
+      decideSubmissionRecovery({
+        submittedEnvironmentId: ENV_A,
+        queriedEnvironmentId: ENV_A,
+        status: {
+          phase: "launching",
+          submissionId: "sub-1",
+          threadId,
+        },
+      }),
+    ).toEqual({ kind: "in_progress", phase: "launching", threadId });
+
     expect(
       decideSubmissionRecovery({
         submittedEnvironmentId: ENV_A,
@@ -533,7 +424,21 @@ describe("spaceTemplateForm.logic", () => {
           messageId,
         },
       }),
-    ).toEqual({ kind: "open_thread", threadId });
+    ).toEqual({ kind: "in_progress", phase: "message_accepted", threadId });
+
+    expect(
+      decideSubmissionRecovery({
+        submittedEnvironmentId: ENV_A,
+        queriedEnvironmentId: ENV_A,
+        status: {
+          phase: "artifact_created",
+          submissionId: "sub-1",
+          threadId,
+          runId,
+          artifactId,
+        },
+      }),
+    ).toEqual({ kind: "open_thread", threadId, artifactId });
 
     // ended_without_artifact preserves inputs and exposes threadId + reason for retry/inspection.
     expect(

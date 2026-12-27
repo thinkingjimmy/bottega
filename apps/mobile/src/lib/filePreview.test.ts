@@ -404,7 +404,7 @@ vi.mock("../features/threads/thread-handoff-row", () => ({ ThreadModelSwitchNote
 vi.mock("../features/threads/ThreadGuestShareBar", () => ({ useThreadGuestShare: () => null }));
 vi.mock("../features/threads/SecretRequestCard", () => ({}));
 // bottega: TemplateInstallRequestCard imports mobileApps, which reaches expo-crypto outside jsdom.
-vi.mock("../features/threads/TemplateInstallRequestCard", () => ({
+vi.mock("../features/apps/space/TemplateInstallRequestCard", () => ({
   TemplateInstallRequestCard: () => null,
 }));
 vi.mock("../features/threads/LinkRequestCard", () => ({ LinkRequestCard: () => null }));

@@ -208,8 +208,8 @@ export function SpaceTemplatesPage({
               ) : null}
             </div>
 
-            {/* Single-row toolbar: E3 underline computer tabs (hidden on single computer) + Filter popover */}
-            {hasCatalogData ? (
+            {/* Single-row toolbar: E3 underline computer tabs (always visible when multiple computers exist) + Filter popover */}
+            {multiHost || hasCatalogData ? (
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-1">
                 {multiHost ? (
                   <div
@@ -260,14 +260,16 @@ export function SpaceTemplatesPage({
                   <span className="text-xs text-muted-foreground">{aggregate.repo}</span>
                 )}
 
-                <div className="ms-auto flex shrink-0 items-center gap-2 pb-1">
-                  <SpaceTemplatesFilterMenu
-                    filters={filters}
-                    activeFilterCount={activeFilterCount}
-                    onFiltersChange={setFilters}
-                    onClearFilters={() => setFilters(DEFAULT_TEMPLATE_MARKETPLACE_FILTERS)}
-                  />
-                </div>
+                {hasCatalogData ? (
+                  <div className="ms-auto flex shrink-0 items-center gap-2 pb-1">
+                    <SpaceTemplatesFilterMenu
+                      filters={filters}
+                      activeFilterCount={activeFilterCount}
+                      onFiltersChange={setFilters}
+                      onClearFilters={() => setFilters(DEFAULT_TEMPLATE_MARKETPLACE_FILTERS)}
+                    />
+                  </div>
+                ) : null}
               </div>
             ) : null}
 
@@ -477,10 +479,6 @@ export function SpaceTemplatesPage({
           initialEnvironmentId={useTarget.environmentId}
           template={useTarget.template}
           onClose={() => setUseTarget(null)}
-          onNavigateToInstall={(environmentId, slug) => {
-            setSelectedEnvTab(environmentId);
-            setSelectedSlug(slug);
-          }}
         />
       ) : null}
     </SidebarInset>

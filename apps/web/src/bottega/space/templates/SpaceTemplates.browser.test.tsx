@@ -30,11 +30,11 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "../../../../test/render";
-import { TemplateInstallRequestCard } from "~/components/chat/TemplateInstallRequestCard";
 import { SidebarProvider } from "~/components/ui/sidebar";
 import { ToastProvider } from "~/components/ui/toast";
 import { SpaceCreateMenu } from "../SpaceCreateMenu";
 import { SpaceTemplatesPage } from "./SpaceTemplatesPage";
+import { TemplateInstallRequestCard } from "./TemplateInstallRequestCard";
 import { TemplateUseDialog } from "./TemplateUseDialog";
 import {
   SpaceTemplatesTestContext,
@@ -489,7 +489,21 @@ it("keeps files at 0-byte local hold before confirm and handles all 4 TemplateUs
       sizeBytes: 18,
     },
   ]);
-  const onNavigateToInstall = vi.fn();
+  const previewInstall = vi.fn().mockResolvedValue({
+    allowed: true,
+    sha256: "a".repeat(64),
+    id: "podcast-digest",
+    uid: PODCAST_INSTALLED.uid,
+    name: PODCAST_INSTALLED.name,
+    version: "2.8.0",
+    digest: "digest-280",
+    base: "docs",
+    bases: ["docs"],
+    source: "podcast-digest@open-artifacts",
+    starterFiles: [],
+    skillSummary: null,
+    warnings: [],
+  });
   const onNavigate = vi.fn();
   const onClose = vi.fn();
 
@@ -534,17 +548,35 @@ it("keeps files at 0-byte local hold before confirm and handles all 4 TemplateUs
     }),
   );
 
-  const { world } = createTestWorld({
+  const PODCAST_V280: InstalledTemplateRecord = {
+    ...PODCAST_INSTALLED,
+    version: "2.8.0",
+    digest: "digest-280",
+  };
+  let refreshWorldRef: ((patch: Partial<SpaceTemplatesTestSnapshot>) => void) | null = null;
+  const { world, update } = createTestWorld({
     installedByEnvironmentId: new Map([
       [ENV_MACBOOK, [PODCAST_INSTALLED]],
       [ENV_MINI, []],
     ]),
+    previewInstall,
+    refreshInstalled: (environmentId) => {
+      if (environmentId === ENV_MACBOOK) {
+        refreshWorldRef?.({
+          installedByEnvironmentId: new Map([
+            [ENV_MACBOOK, [PODCAST_V280]],
+            [ENV_MINI, []],
+          ]),
+        });
+      }
+    },
     onNavigate,
     submit,
     getSubmissionStatus,
   });
+  refreshWorldRef = update;
 
-  await using screen = await render(
+  await using _screen = await render(
     <SpaceTemplatesTestContext value={world}>
       <ToastProvider>
         <TemplateUseDialog
@@ -552,7 +584,6 @@ it("keeps files at 0-byte local hold before confirm and handles all 4 TemplateUs
           initialProjectId={PROJ_MACBOOK}
           template={PODCAST_INSTALLED}
           onClose={onClose}
-          onNavigateToInstall={onNavigateToInstall}
           uploadFiles={uploadFiles}
         />
       </ToastProvider>
@@ -575,7 +606,7 @@ it("keeps files at 0-byte local hold before confirm and handles all 4 TemplateUs
   await expect.element(page.getByText("episode104.srt")).toBeVisible();
   expect(uploadFiles).not.toHaveBeenCalled();
 
-  // Recovery State 1: switch destination to Mac mini (not installed) -> blocks without auto-switching
+  // Recovery State 1 (F7): switch destination to Mac mini (not installed) -> Install opens inline without destroying draft
   await page.getByRole("combobox", { name: "Target computer and project" }).click();
   await page.getByRole("option", { name: "studio-ops" }).click();
   expect(uploadFiles).not.toHaveBeenCalled();
@@ -583,37 +614,28 @@ it("keeps files at 0-byte local hold before confirm and handles all 4 TemplateUs
   await page.getByRole("button", { name: "Next: Review" }).click();
   expect(document.querySelector('[data-template-recovery="not_installed"]')).not.toBeNull();
   await page.getByRole("button", { name: "Install on Mac mini" }).click();
-  expect(onNavigateToInstall).toHaveBeenCalledWith(ENV_MINI, "podcast-digest");
+  expect(previewInstall).toHaveBeenCalledWith({
+    environmentId: ENV_MINI,
+    input: { entryKey: "podcast-digest@open-artifacts" },
+  });
+  expect(onClose).not.toHaveBeenCalled();
+  // Cancel inline install dialog -> returns to review with local file still intact
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect.element(page.getByText("episode104.srt")).toBeVisible();
 
-  // Reopen cleanly on MacBook Pro to verify States 2, 3, and 4 + upload only on Confirm
-  onClose.mockReset();
-  uploadFiles.mockClear();
-
-  await screen.rerender(
-    <SpaceTemplatesTestContext value={world}>
-      <ToastProvider>
-        <TemplateUseDialog
-          key="attempt-2"
-          initialEnvironmentId={ENV_MACBOOK}
-          initialProjectId={PROJ_MACBOOK}
-          template={PODCAST_INSTALLED}
-          onClose={onClose}
-          uploadFiles={uploadFiles}
-        />
-      </ToastProvider>
-    </SpaceTemplatesTestContext>,
-  );
-
-  const fileInput2 = document.querySelector<HTMLInputElement>('input[type="file"]');
-  await userEvent.upload(fileInput2!, srtFile);
+  // Switch back to MacBook Pro to verify States 2, 3, and 4 + upload only on Confirm
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("combobox", { name: "Target computer and project" }).click();
+  await page.getByRole("option", { name: "podcast-notes" }).click();
   await page.getByRole("button", { name: "Next: Review" }).click();
   expect(uploadFiles).not.toHaveBeenCalled();
 
-  // Recovery State 2: template_digest_changed triggers upload on confirm, then prompts re-confirm
+  // Recovery State 2 (F6): template_digest_changed refreshes full InstalledTemplateRecord before confirming
   await page.getByRole("button", { name: "Confirm & create" }).click();
   expect(uploadFiles).toHaveBeenCalledTimes(1);
   expect(uploadFiles).toHaveBeenCalledWith(expect.objectContaining({ environmentId: ENV_MACBOOK }));
   await expect.element(page.getByText("Template updated on this computer")).toBeVisible();
+  await expect.element(page.getByText("v2.8.0")).toBeVisible();
 
   // Recovery State 4: ended_without_artifact preserves local file & allows Retry with saved inputs
   await page.getByRole("button", { name: "Confirm & create" }).click();
@@ -640,6 +662,137 @@ it("keeps files at 0-byte local hold before confirm and handles all 4 TemplateUs
       params: { artifactId: "art_0123456789ab" },
     }),
   );
+});
+
+it("keeps bound destination on disconnect without falling back to another computer and avoids unbounded status poll loops", async () => {
+  await page.viewport(1440, 900);
+  const uploadFiles = vi.fn().mockResolvedValue([
+    {
+      inputKey: "source",
+      id: ChatAttachmentId.make("att-macbook-1"),
+      type: "file",
+      name: "episode104.srt",
+      mimeType: "text/plain",
+      sizeBytes: 18,
+    },
+  ]);
+  const submit = vi.fn().mockRejectedValue(new Error("WebSocket disconnected"));
+  const getSubmissionStatus = vi.fn().mockResolvedValue({
+    phase: "not_found" as const,
+    submissionId: "any",
+  });
+
+  const { world, update } = createTestWorld({
+    installedByEnvironmentId: new Map([
+      [ENV_MACBOOK, [PODCAST_INSTALLED]],
+      [ENV_MINI, [PODCAST_INSTALLED]],
+    ]),
+    latestChangeEventIdByEnvironmentId: new Map([[ENV_MACBOOK, "evt-existing-1"]]),
+    submit,
+    getSubmissionStatus,
+  });
+
+  await using _screen = await render(
+    <SpaceTemplatesTestContext value={world}>
+      <ToastProvider>
+        <TemplateUseDialog
+          initialEnvironmentId={ENV_MACBOOK}
+          initialProjectId={PROJ_MACBOOK}
+          template={PODCAST_INSTALLED}
+          onClose={vi.fn()}
+          uploadFiles={uploadFiles}
+        />
+      </ToastProvider>
+    </SpaceTemplatesTestContext>,
+  );
+
+  const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]');
+  await userEvent.upload(
+    fileInput!,
+    new File(["1\n00:00:01 Hi"], "episode104.srt", { type: "text/plain" }),
+  );
+  await page.getByRole("button", { name: "Next: Review" }).click();
+  await page.getByRole("button", { name: "Confirm & create" }).click();
+
+  // F5: Existing prior library event ID must NOT trigger an immediate unbounded poll loop.
+  expect(getSubmissionStatus).not.toHaveBeenCalled();
+
+  // F1: MacBook Pro disconnects while Mac mini stays connected -> destination stays bound to MacBook Pro,
+  // Retry is disabled, and files are NEVER uploaded or sent to Mac mini.
+  update({
+    environments: [
+      {
+        environmentId: ENV_MACBOOK,
+        label: "MacBook Pro",
+        machineKind: "laptop",
+        writable: true,
+        connected: false,
+      },
+      {
+        environmentId: ENV_MINI,
+        label: "Mac mini",
+        machineKind: "desktop",
+        writable: true,
+        connected: true,
+      },
+    ],
+  });
+
+  await expect.element(page.getByText(/Waiting for MacBook Pro to reconnect/)).toBeVisible();
+  await expect
+    .element(page.getByRole("button", { name: "Retry with same request" }))
+    .toBeDisabled();
+  expect(uploadFiles).toHaveBeenCalledTimes(1);
+  expect(uploadFiles).not.toHaveBeenCalledWith(
+    expect.objectContaining({ environmentId: ENV_MINI }),
+  );
+  expect(submit).toHaveBeenCalledTimes(1);
+  expect(submit).not.toHaveBeenCalledWith(expect.objectContaining({ environmentId: ENV_MINI }));
+});
+
+it("keeps E3 computer tabs visible when switching to a computer with an empty catalog", async () => {
+  await page.viewport(1440, 900);
+  const { world } = createTestWorld({
+    catalogByEnvironmentId: new Map([
+      [
+        ENV_MACBOOK,
+        {
+          entries: [PODCAST_ENTRY],
+          cachedAt: "2026-12-26T10:00:00.000Z",
+          fetchError: null,
+          sourceLabel: "github:openartifactsai/open-artifacts-templates",
+          repo: "openartifactsai/open-artifacts-templates",
+        },
+      ],
+      [
+        ENV_MINI,
+        {
+          entries: [],
+          cachedAt: null,
+          fetchError: null,
+          sourceLabel: "github:openartifactsai/open-artifacts-templates",
+          repo: "openartifactsai/open-artifacts-templates",
+        },
+      ],
+    ]),
+  });
+
+  await using _screen = await render(
+    <SpaceTemplatesTestContext value={world}>
+      <SidebarProvider>
+        <ToastProvider>
+          <SpaceTemplatesPage />
+        </ToastProvider>
+      </SidebarProvider>
+    </SpaceTemplatesTestContext>,
+  );
+
+  // Switch to Mac mini (empty cache) -> tabs MUST stay visible so user can switch back to MacBook Pro.
+  await page.getByRole("button", { name: "Mac mini" }).click();
+  expect(document.querySelector('[data-templates-state="empty_first_entry"]')).not.toBeNull();
+  expect(document.querySelector("[data-templates-host-tabs]")).not.toBeNull();
+  await page.getByRole("button", { name: "MacBook Pro" }).click();
+  await expect.element(page.getByText("Podcast Digest")).toBeVisible();
 });
 
 it("renders TemplateInstallRequestCard in pending state and collapses resolved states to WorkLogRow", async () => {

@@ -106,7 +106,7 @@ import { FeedbackRequestCard } from "./FeedbackRequestCard";
 import { HandoffRequestCard } from "./HandoffRequestCard";
 import { SecretRequestCard } from "./SecretRequestCard";
 // bottega: Render in-chat official Open Artifact template install request cards.
-import { TemplateInstallRequestCard } from "./TemplateInstallRequestCard";
+import { TemplateInstallRequestCard } from "../apps/space/TemplateInstallRequestCard";
 import { PullRequestGlyph } from "../pull-requests/pullRequestGlyphs";
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import {

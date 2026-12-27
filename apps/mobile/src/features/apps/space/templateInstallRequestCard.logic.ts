@@ -12,7 +12,7 @@ import {
 } from "@t3tools/client-runtime/template-install-request";
 import { mSource, msg, type M } from "gt-react-native";
 
-import type { AppSymbolName } from "../../components/ui/AppSymbol";
+import type { AppSymbolName } from "../../../components/ui/AppSymbol";
 
 export type TemplateInstallRequestCollapsedPresentation = {
   readonly kind: "collapsed";

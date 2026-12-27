@@ -31,12 +31,12 @@ import {
 import { useId, useRef, useState } from "react";
 import { SPACE_TYPE_META, SpaceTypeIcon } from "~/bottega/space/spaceTypes";
 import { useTemplateInstallRequestAnswerCommand } from "~/bottega/space/templates/useSpaceTemplates";
+import { WorkLogRow } from "~/components/chat/WorkLog";
+import { Button } from "~/components/ui/button";
+import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
+import { Spinner } from "~/components/ui/spinner";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
-import { Button } from "../ui/button";
-import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
-import { Spinner } from "../ui/spinner";
-import { WorkLogRow } from "./WorkLog";
 
 export function TemplateInstallRequestCard(props: {
   readonly environmentId: EnvironmentId;

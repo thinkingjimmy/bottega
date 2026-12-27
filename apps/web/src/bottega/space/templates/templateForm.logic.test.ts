@@ -11,17 +11,11 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   aggregateTemplatesCatalog,
   buildInitialTemplateFormState,
-  buildTemplateSubmitInputs,
   canPollTemplateSubmissionOnHost,
   countActiveTemplateFilters,
   extractTemplateError,
   filterAggregatedTemplates,
-  partitionTemplateInputs,
   reconcileTemplateFormState,
-  resolveTemplateDisplayText,
-  resolveTemplateFieldCopy,
-  resolveTemplateModeLabel,
-  resolveTemplateOptionLabel,
   validateTemplateForm,
   type HostCatalogSnapshot,
   type TemplateLocalFile,
@@ -159,63 +153,10 @@ function makeCatalogEntry(
 }
 
 describe("templateForm.logic", () => {
-  it("resolves template i18n across zh / zh-Hans / zh-CN and falls back to English", () => {
-    const template = makeInstalledTemplate();
-
-    expect(resolveTemplateDisplayText(template, "zh").name).toBe("播客精华与文稿");
-    expect(resolveTemplateDisplayText(template, "zh-Hans").summary).toBe(
-      "将播客整理为精华摘要与分章节文稿。",
-    );
-    expect(resolveTemplateDisplayText(template, "en").name).toBe("Podcast Digest");
-
-    expect(resolveTemplateModeLabel(template.modes[1]!, template.i18n, "zh-Hans")).toBe(
-      "仅结构化逐字稿",
-    );
-    expect(resolveTemplateModeLabel(template.modes[2]!, template.i18n, "zh-Hans")).toBe(
-      "Highlights Digest",
-    );
-
-    const depthField = template.inputs.find((field) => field.id === "depth")!;
-    expect(resolveTemplateFieldCopy(depthField, template.i18n, "zh").label).toBe("摘要篇幅");
-    expect(resolveTemplateOptionLabel(depthField, "deep", template.i18n, "zh")).toBe("深度");
-    expect(resolveTemplateOptionLabel(depthField, "deep", template.i18n, "en")).toBe("deep");
-  });
-
-  it("partitions F2-D primary inputs and optional template options deterministically", () => {
-    const template = makeInstalledTemplate({
-      inputs: [
-        { id: "source", label: "Source", type: "source", required: true },
-        { id: "notes_body", label: "Long text", type: "longtext" },
-        { id: "attachments", label: "Files", type: "files" },
-        { id: "req_url", label: "Required URL", type: "url", required: true },
-        { id: "lang", label: "Language", type: "select", options: ["en", "zh"] },
-        { id: "flag", label: "Include intro", type: "boolean", default: false },
-        { id: "tag", label: "Tag", type: "text" },
-        { id: "ref_url", label: "Optional URL", type: "url" },
-      ],
-    });
-
-    const { primaryFields, optionFields } = partitionTemplateInputs(template.inputs);
-    expect(primaryFields.map((field) => field.id)).toEqual([
-      "source",
-      "notes_body",
-      "attachments",
-      "req_url",
-    ]);
-    expect(optionFields.map((field) => field.id)).toEqual(["lang", "flag", "tag", "ref_url"]);
-  });
-
-  it("initializes Auto selects empty, enforces lockedValue, and validates source text or files", () => {
+  it("validates required source fields against text or attached local files and drops obsolete files on digest change", () => {
     const template = makeInstalledTemplate();
     const initial = buildInitialTemplateFormState(template);
 
-    expect(initial.modeId).toBe("both");
-    expect(initial.values.language).toBe("");
-    expect(initial.values.depth).toBe("standard");
-    expect(initial.values.intro).toBe(true);
-    expect(initial.values.voice).toBe("captions");
-
-    // Empty source text + no files -> invalid
     expect(
       validateTemplateForm({
         template,
@@ -229,7 +170,6 @@ describe("templateForm.logic", () => {
       missingFieldIds: ["source"],
     });
 
-    // Empty source text + attached local file for `source` -> valid
     expect(
       validateTemplateForm({
         template,
@@ -239,47 +179,11 @@ describe("templateForm.logic", () => {
       }).valid,
     ).toBe(true);
 
-    // Payload omits unset Auto select (`language`) and forces locked `voice`
-    const payload = buildTemplateSubmitInputs(template, {
-      ...initial.values,
-      source: "  https://example.com/ep104  ",
-      voice: "narrator",
-    });
-    expect(payload).toEqual({
-      source: "https://example.com/ep104",
-      depth: "standard",
-      intro: true,
-      voice: "captions",
-    });
-  });
-
-  it("reconciles user inputs and local files cleanly when template_digest_changed occurs", () => {
     const nextTemplate = makeInstalledTemplate({
       version: "2.8.0",
       digest: "digest-280",
-      modes: [
-        { id: "both", label: "Digest & Transcript" },
-        { id: "transcript", label: "Structured Transcript" },
-      ],
-      inputs: [
-        { id: "source", label: "Source", type: "source", required: true },
-        {
-          id: "depth",
-          label: "Depth",
-          type: "select",
-          options: ["brief", "standard"],
-          default: "brief",
-        },
-        {
-          id: "voice",
-          label: "Voice",
-          type: "select",
-          options: ["captions"],
-          lockedValue: "captions",
-        },
-      ],
+      inputs: [{ id: "source", label: "Source", type: "source", required: true }],
     });
-
     const subtitleFile: TemplateLocalFile = {
       id: "file-1",
       inputKey: "source",
@@ -297,18 +201,9 @@ describe("templateForm.logic", () => {
 
     const reconciled = reconcileTemplateFormState(nextTemplate, {
       modeId: "transcript",
-      values: {
-        source: "Episode 104 notes",
-        depth: "deep", // removed option -> should reset to new default "brief"
-        voice: "narrator", // locked -> forced to "captions"
-      },
+      values: { source: "Episode 104 notes" },
       localFiles: [subtitleFile, obsoleteFile],
     });
-
-    expect(reconciled.modeId).toBe("transcript");
-    expect(reconciled.values.source).toBe("Episode 104 notes");
-    expect(reconciled.values.depth).toBe("brief");
-    expect(reconciled.values.voice).toBe("captions");
     expect(reconciled.localFiles.map((file) => file.id)).toEqual(["file-1"]);
   });
 

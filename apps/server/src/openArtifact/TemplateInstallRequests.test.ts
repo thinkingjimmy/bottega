@@ -30,6 +30,7 @@ import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/provi
 import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as DateTime from "effect/DateTime";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
@@ -150,6 +151,7 @@ const withInstallService = <A, E>(
   body: (ctx: {
     readonly service: TemplateInstallRequests.TemplateInstallRequests["Service"];
     readonly threads: ThreadManagementService.ThreadManagementService["Service"];
+    readonly projections: ProjectionStore.ProjectionStoreV2["Service"];
     readonly eventSink: EventSink.EventSinkV2["Service"];
     readonly outbox: EffectOutbox.EffectOutboxV2["Service"];
     readonly installedShas: string[];
@@ -158,6 +160,10 @@ const withInstallService = <A, E>(
   options: {
     readonly runtimeMode?: RuntimeMode;
     readonly previewResult?: OpenArtifactTemplatesPreviewInstallResult;
+    readonly onPreviewInstall?: () => Effect.Effect<
+      OpenArtifactTemplatesPreviewInstallResult,
+      OpenArtifactTemplateError
+    >;
     readonly openSession?: boolean;
   } = {},
 ) =>
@@ -210,8 +216,11 @@ const withInstallService = <A, E>(
             isInstalled && id === installedPodcastRecord.id ? installedPodcastRecord : null,
           ),
         previewInstall: ({ entryKey }) =>
-          Effect.sync(() => {
+          Effect.gen(function* () {
             previewedEntries.push(entryKey);
+            if (options.onPreviewInstall) {
+              return yield* options.onPreviewInstall();
+            }
             return options.previewResult ?? compatiblePreview;
           }),
         install: ({ sha256 }) =>
@@ -393,7 +402,15 @@ const withInstallService = <A, E>(
         },
       });
 
-      return yield* body({ service, threads, eventSink, outbox, installedShas, previewedEntries });
+      return yield* body({
+        service,
+        threads,
+        projections,
+        eventSink,
+        outbox,
+        installedShas,
+        previewedEntries,
+      });
     }).pipe(Effect.provide(layerAll));
   }).pipe(Effect.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)));
 
@@ -699,5 +716,147 @@ it.effect(
           expect(turnItems).toHaveLength(0);
         }),
       { runtimeMode: "full-access", previewResult: incompatibleXhsPreview },
+    ),
+);
+
+it.effect(
+  "rechecks permissions after previewInstall so narrowing from full-access to approval-required requires approval instead of auto-installing",
+  () =>
+    Effect.gen(function* () {
+      const previewStarted = yield* Deferred.make<void>();
+      const releasePreview = yield* Deferred.make<void>();
+
+      yield* withInstallService(
+        ({ service, threads, projections, eventSink, installedShas }) =>
+          Effect.gen(function* () {
+            const startSeq = yield* eventSink.latestSequence();
+            const pendingCardFiber = yield* eventSink
+              .stream({ threadId, afterSequence: startSeq })
+              .pipe(
+                Stream.filterMap(({ event }) =>
+                  event.type === "turn-item.updated" &&
+                  event.payload.type === "template_install_request" &&
+                  event.payload.installStatus === "pending"
+                    ? Result.succeed(event.payload)
+                    : Result.failVoid,
+                ),
+                Stream.runHead,
+                Effect.forkChild({ startImmediately: true }),
+              );
+
+            const requestFiber = yield* service
+              .requestInstall({
+                threadId,
+                entryKey: "podcast-digest@open-artifacts",
+              })
+              .pipe(Effect.forkChild({ startImmediately: true }));
+
+            yield* Deferred.await(previewStarted);
+            // Narrow runtimeMode while network preview is in flight.
+            const projection = yield* threads.getThreadProjection(threadId).pipe(Effect.orDie);
+            yield* projections.apply({
+              id: EventId.make("evt-narrow-runtime-mode"),
+              type: "thread.runtime-mode-updated",
+              threadId,
+              occurredAt: now,
+              payload: {
+                ...projection.thread,
+                runtimeMode: "approval-required",
+                updatedAt: now,
+              },
+            });
+            yield* Deferred.succeed(releasePreview, undefined);
+
+            const pendingCard = Option.getOrThrow(yield* Fiber.join(pendingCardFiber));
+            expect(pendingCard.installStatus).toBe("pending");
+            expect(installedShas).toEqual([]);
+
+            yield* service.answer({
+              threadId,
+              turnItemId: pendingCard.id,
+              decision: "decline",
+            });
+            const outcome = yield* Fiber.join(requestFiber);
+            expect(outcome.status).toBe("declined");
+            expect(installedShas).toEqual([]);
+          }),
+        {
+          runtimeMode: "full-access",
+          onPreviewInstall: () =>
+            Deferred.succeed(previewStarted, undefined).pipe(
+              Effect.andThen(Deferred.await(releasePreview)),
+              Effect.as(compatiblePreview),
+            ),
+        },
+      );
+    }),
+);
+
+it.effect(
+  "persists cancelled card status when the run ends terminally without an explicit steer or interrupt",
+  () =>
+    withInstallService(({ service, threads, eventSink, installedShas }) =>
+      Effect.gen(function* () {
+        const startSeq = yield* eventSink.latestSequence();
+        const pendingCardFiber = yield* eventSink
+          .stream({ threadId, afterSequence: startSeq })
+          .pipe(
+            Stream.filterMap(({ event }) =>
+              event.type === "turn-item.updated" &&
+              event.payload.type === "template_install_request" &&
+              event.payload.installStatus === "pending"
+                ? Result.succeed(event.payload)
+                : Result.failVoid,
+            ),
+            Stream.runHead,
+            Effect.forkChild({ startImmediately: true }),
+          );
+
+        const requestFiber = yield* service
+          .requestInstall({
+            threadId,
+            entryKey: "podcast-digest@open-artifacts",
+          })
+          .pipe(Effect.forkChild({ startImmediately: true }));
+
+        const pendingCard = Option.getOrThrow(yield* Fiber.join(pendingCardFiber));
+
+        const { runs } = yield* threads
+          .getThreadRecords(threadId, ["runs"], { runIds: [runId] })
+          .pipe(Effect.orDie);
+        yield* eventSink
+          .write({
+            events: [
+              {
+                id: EventId.make("evt-provider-run-failed"),
+                type: "run.updated",
+                threadId,
+                runId,
+                occurredAt: now,
+                payload: {
+                  ...runs[0]!,
+                  status: "failed",
+                  completedAt: now,
+                },
+              },
+            ],
+          })
+          .pipe(Effect.orDie);
+
+        const outcome = yield* Fiber.join(requestFiber);
+        expect(outcome.status).toBe("cancelled");
+        expect(installedShas).toEqual([]);
+
+        const { turnItems } = yield* threads
+          .getThreadRecords(threadId, ["turnItems"], {
+            turnItemTypes: ["template_install_request"],
+            messageRoles: [],
+          })
+          .pipe(Effect.orDie);
+        const closed = turnItems.find((item) => item.id === pendingCard.id);
+        expect(closed?.type === "template_install_request" && closed.installStatus).toBe(
+          "cancelled",
+        );
+      }),
     ),
 );

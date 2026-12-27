@@ -4469,6 +4469,81 @@ it.live(
             ).toBe("2.8.0");
           }),
         );
+
+        // Phase 4 (F13): Interrupted first install (folder moved into place + .txn.json, types.json not written)
+        // rolls back cleanly on startup so reinstallation succeeds without conflict, while an unmanaged folder
+        // without a transaction marker is never touched.
+        const explainerDir = path.join(home, "installed-types", "explainer-video");
+        const unmanagedDir = path.join(home, "installed-types", "unmanaged-user-folder");
+        const explainerFixture = buildOfficialTemplateFixtures()[1]!;
+        yield* Effect.promise(() => NodeFSP.mkdir(explainerDir, { recursive: true }));
+        for (const [rel, raw] of Object.entries(explainerFixture.files)) {
+          const full = path.join(explainerDir, rel);
+          yield* Effect.promise(() => NodeFSP.mkdir(path.dirname(full), { recursive: true }));
+          yield* Effect.promise(() => NodeFSP.writeFile(full, raw));
+        }
+        yield* Effect.promise(() =>
+          NodeFSP.writeFile(
+            path.join(home, "installed-types", ".explainer-video.txn.json"),
+            JSON.stringify({
+              op: "install",
+              id: "explainer-video",
+              uid: explainerFixture.uid,
+              version: explainerFixture.version,
+              digest: stateV1.digests["explainer-video"],
+              aside: null,
+            }),
+          ),
+        );
+        yield* Effect.promise(() => NodeFSP.mkdir(unmanagedDir, { recursive: true }));
+        yield* Effect.promise(() =>
+          NodeFSP.writeFile(path.join(unmanagedDir, "keep.txt"), "do not delete"),
+        );
+
+        // Phase 5 (F13): Interrupted uninstall (types.json removed podcast-digest + .txn.json present,
+        // folder still on disk) completes removal on startup.
+        const uninstallIndex = JSON.parse(yield* fs.readFileString(typesJsonPath)) as {
+          version: number;
+          types: Record<string, Record<string, unknown>>;
+        };
+        delete uninstallIndex.types["podcast-digest"];
+        yield* fs.writeFileString(typesJsonPath, `${JSON.stringify(uninstallIndex, null, 2)}\n`);
+        yield* Effect.promise(() =>
+          NodeFSP.writeFile(
+            path.join(home, "installed-types", ".podcast-digest.txn.json"),
+            JSON.stringify({ version: 1, op: "uninstall", id: "podcast-digest" }),
+          ),
+        );
+
+        github.setState(stateV1);
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const daemon = yield* withDaemon(home, daemonEnv);
+            // Interrupted first install rolled back -> folder gone & reinstalling succeeds without conflict.
+            expect(yield* fs.exists(explainerDir)).toBe(false);
+            // Interrupted uninstall completed -> folder gone.
+            expect(yield* fs.exists(installedDir)).toBe(false);
+            // Unmanaged folder untouched.
+            expect(yield* fs.exists(path.join(unmanagedDir, "keep.txt"))).toBe(true);
+
+            const refreshed = yield* daemonJson(
+              daemon,
+              "marketplaces.entries?name=open-artifacts&fetchMode=refresh",
+            );
+            expect(refreshed.status).toBe(200);
+
+            const prevExplainer = yield* daemonJson(daemon, "types.preview", {
+              method: "POST",
+              body: { entry: "explainer-video@open-artifacts" },
+            });
+            expect(prevExplainer.status).toBe(200);
+            const commitExplainer = yield* daemonJson(daemon, "types.install", {
+              method: "POST",
+              body: { sha256: String(prevExplainer.body.sha256), counted: false },
+            });
+            expect(commitExplainer.status).toBe(200);
+          }),
+        );
       }),
     ).pipe(Effect.provide(testLayer)),
 );

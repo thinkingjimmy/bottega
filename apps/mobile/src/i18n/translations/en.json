@@ -2567,6 +2567,7 @@
   "29d8b88c443dab1f": "Recently updated",
   "29da24ca262f08fb": "Preview",
   "29dd981bf838aad1": "Only if the client has one",
+  "29ea157cab39a2a6": "Starting conversation and sending template inputs…",
   "29f0824614831f53": "Overview",
   "29fa31bd188ad7e9": "Could not restore table",
   "2a10055efb49728d": "Design system",
@@ -7115,6 +7116,7 @@
   "7489306a36fff015": "Connect this environment to manage it.",
   "748a0d26f36336fd": "Make a data report",
   "749971a0806cfceb": "No reset credits banked",
+  "749e3bf4cad5de02": "Message accepted. Waiting for artifact creation…",
   "74af4f04a85b01e1": [
     [
       "count",
@@ -9937,7 +9939,6 @@
   "9bbecec926c3b695": "Retry",
   "9bc76e2b0ed0d8cf": "Site template",
   "9bcd8d13791184f6": "This computer is running an older version of Bottega and can’t connect right now. Open Bottega on that computer to update.",
-  "9bd061773b9d0848": "Creation is already starting",
   "9bd3a944bac22f40": "Fuchsia",
   "9be4e622660e62f6": [
     [
@@ -10927,6 +10928,7 @@
   "aa9a4fcd17ffd3c9": "New file has no newline at end of file.",
   "aa9d6b9fc5e5238a": "Linked issues",
   "aaa8d2ef5b9ce1ab": "Save video",
+  "aaaf4b12deddf424": "Your inputs and local files stay here until the artifact is created so you can recover cleanly if the run stops early.",
   "aab252b6f21fd9e3": "Edit",
   "aabca63ff16b7016": [["count"], " banked · expires in ", ["expires"]],
   "aad5a5d9845ece1b": ["Settle ", ["title"]],

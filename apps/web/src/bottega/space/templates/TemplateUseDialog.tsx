@@ -12,9 +12,12 @@ import type {
   InstalledTemplateRecord,
   OpenArtifactTemplateAttachmentRef,
   OpenArtifactTemplateInputField,
+  OpenArtifactTemplateSubmitInput,
 } from "@t3tools/contracts/bottega";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { createModelSelection } from "@t3tools/shared/model";
+import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
+import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT, useLocale, useMessages } from "gt-react";
 import {
@@ -61,11 +64,11 @@ import { getCustomModelOptionsByInstance } from "~/modelSelection";
 import {
   NO_PROVIDER_MODEL_SELECTION,
   providerInstanceEntriesFor,
-  resolveDefaultProviderModelSelection,
   resolveProjectDefaultProviderModelSelection,
 } from "~/providerInstances";
 import { rememberOpenArtifactSeed } from "../spaceArtifactSummaryCache.logic";
 import { TemplateIcon } from "./TemplateIcon";
+import { TemplateInstallDialog } from "./TemplateLifecycleDialogs";
 import { createTemplateLocalFile, uploadTemplateLocalFiles } from "./templateAttachmentUpload";
 import {
   buildInitialTemplateFormState,
@@ -93,6 +96,7 @@ interface DestinationOption {
   readonly value: string;
   readonly environmentId: EnvironmentId;
   readonly environmentLabel: string;
+  readonly connected: boolean;
   readonly projectId: ProjectId;
   readonly projectLabel: string;
   readonly workspaceRoot: string;
@@ -110,6 +114,8 @@ type SubmissionRecoveryState =
       readonly kind: "digest_changed";
       readonly fromVersion: string;
       readonly toVersion: string;
+      readonly awaitingRefresh: boolean;
+      readonly expectedDigest: string | null;
     }
   | {
       readonly kind: "in_progress";
@@ -130,12 +136,13 @@ function destinationKey(environmentId: EnvironmentId, projectId: ProjectId): str
   return `${environmentId}:${projectId}`;
 }
 
+const RECONNECT_BACKOFF_MS = [1_500, 3_000, 6_000] as const;
+
 export interface TemplateUseDialogProps {
   readonly initialEnvironmentId: EnvironmentId;
   readonly initialProjectId?: ProjectId | null | undefined;
   readonly template: InstalledTemplateRecord;
   readonly onClose: () => void;
-  readonly onNavigateToInstall?: (environmentId: EnvironmentId, templateSlug: string) => void;
   readonly uploadFiles?: typeof uploadTemplateLocalFiles | undefined;
 }
 
@@ -144,7 +151,6 @@ export function TemplateUseDialog({
   initialProjectId = null,
   template: initialTemplate,
   onClose,
-  onNavigateToInstall,
   uploadFiles = uploadTemplateLocalFiles,
 }: TemplateUseDialogProps) {
   const gt = useGT();
@@ -177,16 +183,17 @@ export function TemplateUseDialog({
     onNavigateOverride,
   } = submissionEnv;
 
-  const connectedWritableHosts = environments
-    .filter((env) => env.connected && env.writable)
+  const writableHosts = environments
+    .filter((env) => env.writable)
     .toSorted(
       (a, b) =>
         Number(b.environmentId === initialEnvironmentId) -
         Number(a.environmentId === initialEnvironmentId),
     );
-  const multiHost = connectedWritableHosts.length > 1;
+  const connectedWritableHosts = writableHosts.filter((env) => env.connected);
+  const multiHost = writableHosts.length > 1;
 
-  const destinationOptions: DestinationOption[] = connectedWritableHosts.flatMap((host) => {
+  const allDestinationOptions: DestinationOption[] = writableHosts.flatMap((host) => {
     const hostProjects = projects
       .filter((project) => project.environmentId === host.environmentId)
       .toSorted((a, b) => Number(Boolean(a.isScratch)) - Number(Boolean(b.isScratch)));
@@ -194,6 +201,7 @@ export function TemplateUseDialog({
       value: destinationKey(host.environmentId, project.id),
       environmentId: host.environmentId,
       environmentLabel: host.label,
+      connected: host.connected,
       projectId: project.id,
       projectLabel: project.isScratch ? gt`Uncategorized` : project.title,
       workspaceRoot: project.workspaceRoot,
@@ -201,20 +209,25 @@ export function TemplateUseDialog({
       isScratch: Boolean(project.isScratch),
     }));
   });
+  const destinationOptions = allDestinationOptions.filter((opt) => opt.connected);
 
-  const selectedDestination =
-    destinationOptions.find((opt) => opt.value === selectedDestinationKey) ??
-    destinationOptions.find((opt) => opt.environmentId === initialEnvironmentId) ??
-    destinationOptions[0] ??
-    null;
+  // Never silently fall back to another computer when an explicitly chosen (or initial) computer disconnects.
+  const selectedDestination = selectedDestinationKey
+    ? (allDestinationOptions.find((opt) => opt.value === selectedDestinationKey) ?? null)
+    : (allDestinationOptions.find((opt) => opt.environmentId === initialEnvironmentId) ??
+      destinationOptions[0] ??
+      null);
   const targetEnvironmentId = selectedDestination?.environmentId ?? initialEnvironmentId;
+  const targetEnvironmentMeta = environments.find(
+    (env) => env.environmentId === targetEnvironmentId,
+  );
+  const targetHostConnected = targetEnvironmentMeta?.connected ?? false;
   const targetEnvironmentLabel =
-    selectedDestination?.environmentLabel ??
-    environments.find((env) => env.environmentId === targetEnvironmentId)?.label ??
-    targetEnvironmentId;
+    selectedDestination?.environmentLabel ?? targetEnvironmentMeta?.label ?? targetEnvironmentId;
 
   const [activeTemplate, setActiveTemplate] = useState<InstalledTemplateRecord>(initialTemplate);
   const [step, setStep] = useState<UseDialogStep>("form");
+  const [installDialogOpen, setInstallDialogOpen] = useState(false);
 
   const initialForm = useState(() => buildInitialTemplateFormState(initialTemplate))[0];
   const [modeId, setModeId] = useState<string | null>(initialForm.modeId);
@@ -228,15 +241,22 @@ export function TemplateUseDialog({
   const [inlineError, setInlineError] = useState<string | null>(null);
   const [checkingStatus, setCheckingStatus] = useState(false);
 
-  // Tracks the active submission bound to the original target computer for two-stage recovery.
+  // Tracks the active submission bound strictly to the reviewed destination and payload snapshot.
   const activeSubmissionRef = useRef<{
     readonly submissionId: string;
     readonly environmentId: EnvironmentId;
+    readonly projectId: ProjectId;
+    readonly payload: OpenArtifactTemplateSubmitInput;
     readonly attachments: ReadonlyArray<OpenArtifactTemplateAttachmentRef>;
     readonly filesSignature: string;
   } | null>(null);
-  const rejectedDigestsRef = useRef<Set<string>>(new Set());
+  const [rejectedDigests, setRejectedDigests] = useState<ReadonlySet<string>>(() => new Set());
   const abortUploadRef = useRef<AbortController | null>(null);
+  const inFlightPollRef = useRef(false);
+  const trackedSubmissionIdRef = useRef<string | null>(null);
+  const lastCheckedChangeEventIdRef = useRef<string | null>(latestChangeEventId);
+  const prevProgressConnectedRef = useRef<boolean>(activeProgressConnected);
+  const reconnectRetryCountRef = useRef(0);
 
   const targetProviders = resolveProvidersForCwd(
     targetProvidersRaw,
@@ -248,17 +268,35 @@ export function TemplateUseDialog({
     selectedDestination?.projectId ?? null,
   );
 
+  const resolvedProjectSettings = selectedDestination
+    ? resolveProjectSettings(targetSettings, selectedDestination.projectId, {
+        defaultModelSelection: selectedDestination.defaultModelSelection,
+      }).settings
+    : null;
+  const preferredDefault = resolvedProjectSettings?.defaultModelSelection ?? null;
+  const enabledPreferred =
+    preferredDefault &&
+    instanceEntries.some(
+      (entry) => entry.instanceId === preferredDefault.instanceId && entry.enabled,
+    )
+      ? preferredDefault
+      : null;
   const projectDefaultModel =
-    resolveDefaultProviderModelSelection(
-      targetProviders,
-      selectedDestination?.defaultModelSelection ?? null,
-    ) ??
+    enabledPreferred ??
     resolveProjectDefaultProviderModelSelection(
       targetProviders,
       targetSettings,
       selectedDestination?.projectId ?? null,
     );
-  const fallbackModel = resolveDefaultProviderModelSelection(targetProviders, projectDefaultModel);
+  const [selectionNow] = useState(() => Date.now());
+  const fallbackModel = resolveNewThreadModelSelection({
+    defaultSelection: projectDefaultModel,
+    fallbackSelection: targetSettings.fallbackModelSelection,
+    providers: targetProviders,
+    settings: targetSettings,
+    projectId: selectedDestination?.projectId ?? null,
+    now: selectionNow,
+  }).selection;
   const explicitSelection = explicitModelByEnv[targetEnvironmentId] ?? null;
   const resolvedModelSelection: ModelSelection | null =
     explicitSelection &&
@@ -342,6 +380,7 @@ export function TemplateUseDialog({
 
   const pollSubmissionStatus = useEffectEvent(
     (environmentId: EnvironmentId, submissionId: string): Promise<void> => {
+      if (inFlightPollRef.current) return Promise.resolve();
       const bound = activeSubmissionRef.current;
       if (
         !canPollTemplateSubmissionOnHost(
@@ -351,6 +390,7 @@ export function TemplateUseDialog({
       ) {
         return Promise.resolve();
       }
+      inFlightPollRef.current = true;
       return submissionEnv
         .getSubmissionStatus({
           environmentId,
@@ -373,6 +413,7 @@ export function TemplateUseDialog({
             return;
           }
           if (status.phase === "launching" || status.phase === "message_accepted") {
+            reconnectRetryCountRef.current = 0;
             setRecovery({
               kind: "in_progress",
               phase: status.phase,
@@ -406,32 +447,135 @@ export function TemplateUseDialog({
                 }
               : prev,
           );
+        })
+        .finally(() => {
+          inFlightPollRef.current = false;
         });
     },
   );
 
   function handleCheckStatusClick(environmentId: EnvironmentId, submissionId: string) {
+    reconnectRetryCountRef.current = 0;
     setCheckingStatus(true);
     void pollSubmissionStatus(environmentId, submissionId).finally(() => setCheckingStatus(false));
   }
 
-  // Re-check submission status when the original host emits a library change or reconnects.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reconciles in-flight template submission upon reconnect or OpenArtifact library broadcast
+  const inProgressEnvId = recovery.kind === "in_progress" ? recovery.environmentId : null;
+  const inProgressSubmissionId = recovery.kind === "in_progress" ? recovery.submissionId : null;
+  const inProgressPhase = recovery.kind === "in_progress" ? recovery.phase : null;
+
+  // Re-check submission status strictly on new library change events, reconnect transitions,
+  // or bounded backoff retries while reconnecting (serialized to avoid RPC loops).
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reconciles in-flight template submission upon reconnect or new OpenArtifact library broadcast
   useEffect(() => {
-    if (recovery.kind !== "in_progress") return;
-    if (!activeProgressConnected) return;
-    if (latestChangeEventId === null && recovery.phase !== "reconnecting") return;
-    void pollSubmissionStatus(recovery.environmentId, recovery.submissionId);
-  }, [activeProgressConnected, latestChangeEventId, recovery]);
+    if (!inProgressEnvId || !inProgressSubmissionId) {
+      trackedSubmissionIdRef.current = null;
+      reconnectRetryCountRef.current = 0;
+      prevProgressConnectedRef.current = activeProgressConnected;
+      lastCheckedChangeEventIdRef.current = latestChangeEventId;
+      return;
+    }
+
+    // Capture baseline connection and prior library event when tracking a new submission
+    // so pre-existing events never trigger an immediate spurious poll.
+    if (trackedSubmissionIdRef.current !== inProgressSubmissionId) {
+      trackedSubmissionIdRef.current = inProgressSubmissionId;
+      prevProgressConnectedRef.current = activeProgressConnected;
+      lastCheckedChangeEventIdRef.current = latestChangeEventId;
+      reconnectRetryCountRef.current = 0;
+      return;
+    }
+
+    const prevConnected = prevProgressConnectedRef.current;
+    const prevEventId = lastCheckedChangeEventIdRef.current;
+    prevProgressConnectedRef.current = activeProgressConnected;
+    lastCheckedChangeEventIdRef.current = latestChangeEventId;
+
+    if (!activeProgressConnected) {
+      return;
+    }
+
+    const justReconnected = !prevConnected && activeProgressConnected;
+    const hasNewEvent = latestChangeEventId !== null && latestChangeEventId !== prevEventId;
+    if (justReconnected || hasNewEvent) {
+      reconnectRetryCountRef.current = 0;
+      void pollSubmissionStatus(inProgressEnvId, inProgressSubmissionId);
+      return;
+    }
+
+    if (
+      inProgressPhase === "reconnecting" &&
+      reconnectRetryCountRef.current < RECONNECT_BACKOFF_MS.length
+    ) {
+      const delayMs = RECONNECT_BACKOFF_MS[reconnectRetryCountRef.current] ?? 6_000;
+      const timer = setTimeout(() => {
+        reconnectRetryCountRef.current += 1;
+        void pollSubmissionStatus(inProgressEnvId, inProgressSubmissionId);
+      }, delayMs);
+      return () => clearTimeout(timer);
+    }
+  }, [
+    activeProgressConnected,
+    inProgressEnvId,
+    inProgressPhase,
+    inProgressSubmissionId,
+    latestChangeEventId,
+  ]);
+
+  const awaitingDigestRefresh = recovery.kind === "digest_changed" && recovery.awaitingRefresh;
+  const expectedRefreshedDigest =
+    recovery.kind === "digest_changed" ? recovery.expectedDigest : null;
+
+  // Complete digest recovery strictly after the full refreshed InstalledTemplateRecord arrives,
+  // reconciling inputs & attachments and returning to the form if new required fields need attention.
+  const readyRefreshedTemplate =
+    awaitingDigestRefresh &&
+    liveTargetTemplate !== null &&
+    liveTargetTemplate.digest !== activeTemplate.digest &&
+    !rejectedDigests.has(liveTargetTemplate.digest) &&
+    (expectedRefreshedDigest === null || liveTargetTemplate.digest === expectedRefreshedDigest)
+      ? liveTargetTemplate
+      : null;
+
+  if (readyRefreshedTemplate !== null) {
+    const reconciled = reconcileTemplateFormState(readyRefreshedTemplate, {
+      modeId,
+      values,
+      localFiles,
+    });
+    const reconciledValidation = validateTemplateForm({
+      template: readyRefreshedTemplate,
+      modeId: reconciled.modeId,
+      values: reconciled.values,
+      localFiles: reconciled.localFiles,
+    });
+    setActiveTemplate(readyRefreshedTemplate);
+    setModeId(reconciled.modeId);
+    setValues(reconciled.values);
+    setLocalFiles(reconciled.localFiles);
+    setRecovery((prev) =>
+      prev.kind === "digest_changed"
+        ? {
+            ...prev,
+            toVersion: readyRefreshedTemplate.version,
+            awaitingRefresh: false,
+            expectedDigest: null,
+          }
+        : prev,
+    );
+    if (!reconciledValidation.valid) {
+      setStep("form");
+    }
+  }
 
   function handleDestinationChange(nextKey: string | null) {
     if (!nextKey) return;
     setSelectedDestinationKey(nextKey);
+    activeSubmissionRef.current = null;
     setInlineError(null);
-    // Preserve all in-memory form inputs and local files; never upload on switch.
-    if (recovery.kind === "not_installed" || recovery.kind === "digest_changed") {
-      setRecovery({ kind: "idle" });
-    }
+    // Preserve all in-memory form inputs and local files; require fresh review before sending elsewhere.
+    setRecovery({ kind: "idle" });
+    setStep("form");
   }
 
   function handleAddFiles(inputKey: string, fileList: FileList | null) {
@@ -446,7 +590,14 @@ export function TemplateUseDialog({
   }
 
   function handleNextReview() {
-    if (!validation.valid || !selectedDestination || !resolvedModelSelection) return;
+    if (
+      !validation.valid ||
+      !selectedDestination ||
+      !targetHostConnected ||
+      !resolvedModelSelection
+    ) {
+      return;
+    }
     setInlineError(null);
     if (targetTemplateKnownMissing) {
       setRecovery({ kind: "not_installed" });
@@ -457,6 +608,12 @@ export function TemplateUseDialog({
         values,
         localFiles,
       });
+      const reconciledValidation = validateTemplateForm({
+        template: liveTargetTemplate,
+        modeId: reconciled.modeId,
+        values: reconciled.values,
+        localFiles: reconciled.localFiles,
+      });
       setActiveTemplate(liveTargetTemplate);
       setModeId(reconciled.modeId);
       setValues(reconciled.values);
@@ -465,7 +622,13 @@ export function TemplateUseDialog({
         kind: "digest_changed",
         fromVersion: prevVersion,
         toVersion: liveTargetTemplate.version,
+        awaitingRefresh: false,
+        expectedDigest: null,
       });
+      if (!reconciledValidation.valid) {
+        setStep("form");
+        return;
+      }
     } else {
       setRecovery({ kind: "idle" });
     }
@@ -473,22 +636,149 @@ export function TemplateUseDialog({
   }
 
   function handleGoInstallOnTarget() {
-    onClose();
-    if (onNavigateToInstall) {
-      onNavigateToInstall(targetEnvironmentId, activeTemplate.id);
-      return;
-    }
-    void navigate({
-      to: "/apps/space/templates",
-      search: {
-        environmentId: targetEnvironmentId,
-        template: activeTemplate.id,
-      },
-    });
+    // Keep the form dialog mounted so all user inputs and local files stay intact across install or cancel.
+    setInstallDialogOpen(true);
   }
 
-  async function handleConfirmCreate(options?: { readonly reuseSubmissionId?: string }) {
-    if (!selectedDestination || !resolvedModelSelection) return;
+  async function dispatchBoundSubmission(
+    environmentId: EnvironmentId,
+    payload: OpenArtifactTemplateSubmitInput,
+    templateForSubmit: InstalledTemplateRecord,
+  ) {
+    setRecovery({
+      kind: "in_progress",
+      phase: "launching",
+      submissionId: payload.submissionId,
+      environmentId,
+      threadId: null,
+      message: null,
+    });
+
+    try {
+      const result = await submissionEnv.submit({
+        environmentId,
+        input: payload,
+      });
+
+      if (result.phase === "artifact_created") {
+        activeSubmissionRef.current = null;
+        navigateToArtifactOrThread(environmentId, result.threadId, result.artifactId);
+        return;
+      }
+      if (result.phase === "ended_without_artifact") {
+        activeSubmissionRef.current = null;
+        setRecovery({
+          kind: "ended_without_artifact",
+          environmentId,
+          threadId: result.threadId,
+          reason: result.reason,
+        });
+        return;
+      }
+      setRecovery({
+        kind: "in_progress",
+        phase: result.phase,
+        submissionId: payload.submissionId,
+        environmentId,
+        threadId: result.threadId,
+        message: null,
+      });
+    } catch (cause) {
+      const parsed = extractTemplateError(cause);
+      if (parsed.code === "template_not_installed") {
+        activeSubmissionRef.current = null;
+        setRecovery({ kind: "not_installed" });
+        return;
+      }
+      if (parsed.code === "template_digest_changed") {
+        activeSubmissionRef.current = null;
+        const nextRejected = new Set(rejectedDigests);
+        nextRejected.add(templateForSubmit.digest);
+        setRejectedDigests(nextRejected);
+        submissionEnv.refreshInstalled(environmentId);
+        const fromVersion = activeTemplate.version;
+        const nextRecord =
+          liveTargetTemplate !== null &&
+          liveTargetTemplate.digest !== activeTemplate.digest &&
+          !nextRejected.has(liveTargetTemplate.digest) &&
+          (!parsed.currentDigest || liveTargetTemplate.digest === parsed.currentDigest)
+            ? liveTargetTemplate
+            : null;
+        if (nextRecord !== null) {
+          const reconciled = reconcileTemplateFormState(nextRecord, {
+            modeId,
+            values,
+            localFiles,
+          });
+          const reconciledValidation = validateTemplateForm({
+            template: nextRecord,
+            modeId: reconciled.modeId,
+            values: reconciled.values,
+            localFiles: reconciled.localFiles,
+          });
+          setActiveTemplate(nextRecord);
+          setModeId(reconciled.modeId);
+          setValues(reconciled.values);
+          setLocalFiles(reconciled.localFiles);
+          setRecovery({
+            kind: "digest_changed",
+            fromVersion,
+            toVersion: nextRecord.version,
+            awaitingRefresh: false,
+            expectedDigest: null,
+          });
+          if (!reconciledValidation.valid) {
+            setStep("form");
+          }
+          return;
+        }
+        // Wait for the full refreshed InstalledTemplateRecord before allowing confirmation.
+        setRecovery({
+          kind: "digest_changed",
+          fromVersion,
+          toVersion: parsed.currentVersion ?? fromVersion,
+          awaitingRefresh: true,
+          expectedDigest: parsed.currentDigest ?? null,
+        });
+        return;
+      }
+      if (parsed.code === "invalid_request" || parsed.code === "conflict") {
+        activeSubmissionRef.current = null;
+        setRecovery({ kind: "idle" });
+        setInlineError(parsed.message ?? gt`Could not start creating from this template.`);
+        return;
+      }
+      // Transient transport/reconnect drop after dispatch: recover with the same submissionId.
+      setRecovery({
+        kind: "in_progress",
+        phase: "reconnecting",
+        submissionId: payload.submissionId,
+        environmentId,
+        threadId: null,
+        message:
+          parsed.message ??
+          gt`Connection interrupted. Check status to resume without creating a duplicate thread.`,
+      });
+    }
+  }
+
+  async function handleRetryBoundSubmission() {
+    const bound = activeSubmissionRef.current;
+    if (!bound || !activeProgressConnected) return;
+    setInlineError(null);
+    await dispatchBoundSubmission(bound.environmentId, bound.payload, activeTemplate);
+  }
+
+  async function handleConfirmCreate() {
+    if (
+      !selectedDestination ||
+      !targetHostConnected ||
+      !resolvedModelSelection ||
+      !validation.valid ||
+      awaitingDigestRefresh
+    ) {
+      return;
+    }
     setInlineError(null);
 
     // Case 1: Target computer does not have this template installed — never auto-switch computer.
@@ -501,13 +791,19 @@ export function TemplateUseDialog({
     if (
       liveTargetTemplate !== null &&
       liveTargetTemplate.digest !== activeTemplate.digest &&
-      !rejectedDigestsRef.current.has(liveTargetTemplate.digest)
+      !rejectedDigests.has(liveTargetTemplate.digest)
     ) {
       const prevVersion = activeTemplate.version;
       const reconciled = reconcileTemplateFormState(liveTargetTemplate, {
         modeId,
         values,
         localFiles,
+      });
+      const reconciledValidation = validateTemplateForm({
+        template: liveTargetTemplate,
+        modeId: reconciled.modeId,
+        values: reconciled.values,
+        localFiles: reconciled.localFiles,
       });
       setActiveTemplate(liveTargetTemplate);
       setModeId(reconciled.modeId);
@@ -518,7 +814,12 @@ export function TemplateUseDialog({
         kind: "digest_changed",
         fromVersion: prevVersion,
         toVersion: liveTargetTemplate.version,
+        awaitingRefresh: false,
+        expectedDigest: null,
       });
+      if (!reconciledValidation.valid) {
+        setStep("form");
+      }
       return;
     }
 
@@ -536,6 +837,7 @@ export function TemplateUseDialog({
     if (
       existingBound &&
       existingBound.environmentId === targetEnvironmentId &&
+      existingBound.projectId === selectedDestination.projectId &&
       existingBound.filesSignature === filesSignature &&
       existingBound.attachments.length === localFiles.length
     ) {
@@ -566,128 +868,36 @@ export function TemplateUseDialog({
     }
 
     const submissionId =
-      options?.reuseSubmissionId ??
-      (existingBound && existingBound.environmentId === targetEnvironmentId
+      existingBound &&
+      existingBound.environmentId === targetEnvironmentId &&
+      existingBound.projectId === selectedDestination.projectId
         ? existingBound.submissionId
-        : randomUUID());
+        : randomUUID();
+
+    const payload: OpenArtifactTemplateSubmitInput = {
+      submissionId,
+      projectId: selectedDestination.projectId,
+      modelSelection: resolvedModelSelection,
+      templateId: templateForSubmit.id,
+      templateUid: templateForSubmit.uid,
+      templateVersion: templateForSubmit.version,
+      templateDigest: templateForSubmit.digest,
+      modeId,
+      inputs: buildTemplateSubmitInputs(templateForSubmit, values),
+      userNotes: userNotes.trim(),
+      attachments: [...uploadedAttachments],
+    };
 
     activeSubmissionRef.current = {
       submissionId,
       environmentId: targetEnvironmentId,
+      projectId: selectedDestination.projectId,
+      payload,
       attachments: uploadedAttachments,
       filesSignature,
     };
 
-    setRecovery({
-      kind: "in_progress",
-      phase: "launching",
-      submissionId,
-      environmentId: targetEnvironmentId,
-      threadId: null,
-      message: null,
-    });
-
-    try {
-      const result = await submissionEnv.submit({
-        environmentId: targetEnvironmentId,
-        input: {
-          submissionId,
-          projectId: selectedDestination.projectId,
-          modelSelection: resolvedModelSelection,
-          templateId: templateForSubmit.id,
-          templateUid: templateForSubmit.uid,
-          templateVersion: templateForSubmit.version,
-          templateDigest: templateForSubmit.digest,
-          modeId,
-          inputs: buildTemplateSubmitInputs(templateForSubmit, values),
-          userNotes: userNotes.trim(),
-          attachments: [...uploadedAttachments],
-        },
-      });
-
-      if (result.phase === "artifact_created") {
-        activeSubmissionRef.current = null;
-        navigateToArtifactOrThread(targetEnvironmentId, result.threadId, result.artifactId);
-        return;
-      }
-      if (result.phase === "ended_without_artifact") {
-        activeSubmissionRef.current = null;
-        setRecovery({
-          kind: "ended_without_artifact",
-          environmentId: targetEnvironmentId,
-          threadId: result.threadId,
-          reason: result.reason,
-        });
-        return;
-      }
-      setRecovery({
-        kind: "in_progress",
-        phase: result.phase,
-        submissionId,
-        environmentId: targetEnvironmentId,
-        threadId: result.threadId,
-        message: null,
-      });
-    } catch (cause) {
-      const parsed = extractTemplateError(cause);
-      if (parsed.code === "template_not_installed") {
-        activeSubmissionRef.current = null;
-        setRecovery({ kind: "not_installed" });
-        return;
-      }
-      if (parsed.code === "template_digest_changed") {
-        activeSubmissionRef.current = null;
-        rejectedDigestsRef.current.add(templateForSubmit.digest);
-        submissionEnv.refreshInstalled(targetEnvironmentId);
-        const fromVersion = activeTemplate.version;
-        const nextRecord =
-          liveTargetTemplate !== null &&
-          liveTargetTemplate.digest !== activeTemplate.digest &&
-          !rejectedDigestsRef.current.has(liveTargetTemplate.digest)
-            ? liveTargetTemplate
-            : null;
-        if (nextRecord !== null) {
-          const reconciled = reconcileTemplateFormState(nextRecord, {
-            modeId,
-            values,
-            localFiles,
-          });
-          setActiveTemplate(nextRecord);
-          setModeId(reconciled.modeId);
-          setValues(reconciled.values);
-          setLocalFiles(reconciled.localFiles);
-        } else if (parsed.currentDigest) {
-          setActiveTemplate((prev) => ({
-            ...prev,
-            version: parsed.currentVersion ?? prev.version,
-            digest: parsed.currentDigest!,
-          }));
-        }
-        setRecovery({
-          kind: "digest_changed",
-          fromVersion,
-          toVersion: parsed.currentVersion ?? nextRecord?.version ?? fromVersion,
-        });
-        return;
-      }
-      if (parsed.code === "invalid_request" || parsed.code === "conflict") {
-        activeSubmissionRef.current = null;
-        setRecovery({ kind: "idle" });
-        setInlineError(parsed.message ?? gt`Could not start creating from this template.`);
-        return;
-      }
-      // Transient transport/reconnect drop after dispatch: recover with the same submissionId.
-      setRecovery({
-        kind: "in_progress",
-        phase: "reconnecting",
-        submissionId,
-        environmentId: targetEnvironmentId,
-        threadId: null,
-        message:
-          parsed.message ??
-          gt`Connection interrupted. Check status to resume without creating a duplicate thread.`,
-      });
-    }
+    await dispatchBoundSubmission(targetEnvironmentId, payload, templateForSubmit);
   }
 
   function handleRetryAfterEnded() {
@@ -698,7 +908,11 @@ export function TemplateUseDialog({
   }
 
   const canProceedToReview =
-    validation.valid && selectedDestination !== null && resolvedModelSelection !== null && !isBusy;
+    validation.valid &&
+    selectedDestination !== null &&
+    targetHostConnected &&
+    resolvedModelSelection !== null &&
+    !isBusy;
 
   const destinationTriggerLabel = selectedDestination
     ? multiHost
@@ -752,6 +966,32 @@ export function TemplateUseDialog({
         <DialogPanel>
           {step === "form" ? (
             <div className="flex flex-col gap-5">
+              {!targetHostConnected ? (
+                <div
+                  role="alert"
+                  data-template-host-disconnected=""
+                  className="flex items-start gap-2 rounded-lg bg-warning/8 p-3 text-xs text-warning-foreground dark:bg-warning/16"
+                >
+                  <AlertTriangleIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+                  <p className="min-w-0 leading-relaxed">
+                    {gt`${{ host: targetEnvironmentLabel }} is currently offline. Reconnect to send there, or select another connected computer below.`}
+                  </p>
+                </div>
+              ) : null}
+
+              {recovery.kind === "digest_changed" && !recovery.awaitingRefresh ? (
+                <div
+                  role="status"
+                  data-template-recovery="digest_changed"
+                  className="flex items-start gap-2.5 rounded-lg bg-warning/8 p-3 text-xs text-warning-foreground dark:bg-warning/16"
+                >
+                  <AlertTriangleIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+                  <p className="min-w-0 leading-relaxed">
+                    {gt`Template updated from v${{ from: recovery.fromVersion }} to v${{ to: recovery.toVersion }}. Review the updated fields below before continuing.`}
+                  </p>
+                </div>
+              ) : null}
+
               {/* Primary input section (full width) */}
               {activeTemplate.modes.length > 0 ? (
                 <TemplateModePicker
@@ -866,13 +1106,19 @@ export function TemplateUseDialog({
                   data-template-recovery="digest_changed"
                   className="flex items-start gap-2.5 rounded-lg bg-warning/8 p-3.5 text-warning-foreground dark:bg-warning/16"
                 >
-                  <AlertTriangleIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+                  {recovery.awaitingRefresh ? (
+                    <Spinner className="mt-0.5 shrink-0" />
+                  ) : (
+                    <AlertTriangleIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+                  )}
                   <div className="min-w-0 space-y-1">
                     <p className="text-sm font-medium">
                       <T>Template updated on this computer</T>
                     </p>
                     <p className="text-xs leading-relaxed opacity-90">
-                      {gt`Refreshed from v${{ from: recovery.fromVersion }} to v${{ to: recovery.toVersion }}. Your inputs and local files were kept; review the details below and confirm again.`}
+                      {recovery.awaitingRefresh
+                        ? gt`Loading the latest template options (v${{ to: recovery.toVersion }}) before confirmation…`
+                        : gt`Refreshed from v${{ from: recovery.fromVersion }} to v${{ to: recovery.toVersion }}. Your inputs and local files were kept; review the details below and confirm again.`}
                     </p>
                   </div>
                 </div>
@@ -898,12 +1144,20 @@ export function TemplateUseDialog({
                   {recovery.message ? (
                     <p className="text-xs leading-relaxed opacity-90">{recovery.message}</p>
                   ) : null}
+                  {!activeProgressConnected ? (
+                    <p
+                      data-template-recovery-offline=""
+                      className="text-xs leading-relaxed opacity-90"
+                    >
+                      {gt`Waiting for ${{ host: targetEnvironmentLabel }} to reconnect. Go back to explicitly choose another computer and review again.`}
+                    </p>
+                  ) : null}
                   <div className="flex flex-wrap items-center gap-2">
                     <Button
                       type="button"
                       size="sm"
                       variant="outline"
-                      disabled={checkingStatus}
+                      disabled={checkingStatus || !activeProgressConnected}
                       onClick={() =>
                         handleCheckStatusClick(recovery.environmentId, recovery.submissionId)
                       }
@@ -918,9 +1172,8 @@ export function TemplateUseDialog({
                       <Button
                         type="button"
                         size="sm"
-                        onClick={() =>
-                          void handleConfirmCreate({ reuseSubmissionId: recovery.submissionId })
-                        }
+                        disabled={!activeProgressConnected}
+                        onClick={() => void handleRetryBoundSubmission()}
                       >
                         <T>Retry with same request</T>
                       </Button>
@@ -1203,10 +1456,17 @@ export function TemplateUseDialog({
               recovery.kind !== "ended_without_artifact" ? (
                 <Button
                   type="button"
-                  disabled={isBusy || !selectedDestination || !resolvedModelSelection}
+                  disabled={
+                    isBusy ||
+                    awaitingDigestRefresh ||
+                    !validation.valid ||
+                    !selectedDestination ||
+                    !targetHostConnected ||
+                    !resolvedModelSelection
+                  }
                   onClick={() => void handleConfirmCreate()}
                 >
-                  {recovery.kind === "uploading" ? <Spinner /> : null}
+                  {recovery.kind === "uploading" || awaitingDigestRefresh ? <Spinner /> : null}
                   <T>Confirm & create</T>
                 </Button>
               ) : null}
@@ -1214,6 +1474,46 @@ export function TemplateUseDialog({
           )}
         </DialogFooter>
       </DialogPopup>
+
+      {installDialogOpen ? (
+        <TemplateInstallDialog
+          target={{
+            kind: "install",
+            environmentId: targetEnvironmentId,
+            environmentLabel: targetEnvironmentLabel,
+            entryKey: `${activeTemplate.id}@open-artifacts`,
+            displayName: displayText.name,
+            version: activeTemplate.version,
+            base: activeTemplate.base,
+            repo: "openartifactsai/open-artifacts-templates",
+          }}
+          onClose={() => setInstallDialogOpen(false)}
+          onInstalled={(installedRecord) => {
+            setInstallDialogOpen(false);
+            submissionEnv.refreshInstalled(targetEnvironmentId);
+            const reconciled = reconcileTemplateFormState(installedRecord, {
+              modeId,
+              values,
+              localFiles,
+            });
+            const reconciledValidation = validateTemplateForm({
+              template: installedRecord,
+              modeId: reconciled.modeId,
+              values: reconciled.values,
+              localFiles: reconciled.localFiles,
+            });
+            setActiveTemplate(installedRecord);
+            setModeId(reconciled.modeId);
+            setValues(reconciled.values);
+            setLocalFiles(reconciled.localFiles);
+            activeSubmissionRef.current = null;
+            setRecovery({ kind: "idle" });
+            if (!reconciledValidation.valid) {
+              setStep("form");
+            }
+          }}
+        />
+      ) : null}
     </Dialog>
   );
 }

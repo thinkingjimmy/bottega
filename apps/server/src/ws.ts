@@ -4593,6 +4593,7 @@ const layerWsRpc = (
             projectDb,
             apps,
             artifacts,
+            // bottega: Pass Open Artifact template catalog/submission and in-chat approval services to Space WS handlers.
             templates,
             templateInstallRequests,
             spaceFolders,
@@ -5325,6 +5326,7 @@ export const layer = Layer.unwrap(
                   connection.directFileAttachments,
                   // bottega: Reopening a Design uses the same runtime as an agent-created preview.
                   artifacts,
+                  // bottega: Share Open Artifact template and in-chat approval services with WS RPC handlers.
                   templates,
                   templateInstallRequests,
                   projectMoveCoordinator,

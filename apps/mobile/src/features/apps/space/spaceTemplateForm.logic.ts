@@ -5,13 +5,18 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import {
+  buildInitialTemplateInputState,
+  buildNormalizedTemplateSubmitInputs,
+  isPrimaryTemplateInput,
+  reconcileTemplateInputState,
+  resolveTemplateI18nLocale,
+} from "@t3tools/client-runtime/bottega/open-artifact-template-form";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type {
   InstalledTemplateRecord,
   OpenArtifactTemplateAttachmentRef,
   OpenArtifactTemplateErrorCode,
-  OpenArtifactTemplateI18n,
-  OpenArtifactTemplateI18nLocale,
   OpenArtifactTemplateInputField,
   OpenArtifactTemplateMode,
   OpenArtifactTemplateSubmissionStatus,
@@ -114,8 +119,12 @@ export type TemplateSubmitErrorKind =
 
 export type TemplateSubmissionRecoveryAction =
   | { readonly kind: "wrong_host" }
-  | { readonly kind: "open_thread"; readonly threadId: ThreadId; readonly artifactId?: string }
-  | { readonly kind: "still_launching"; readonly threadId: ThreadId }
+  | { readonly kind: "open_thread"; readonly threadId: ThreadId; readonly artifactId: string }
+  | {
+      readonly kind: "in_progress";
+      readonly phase: "launching" | "message_accepted";
+      readonly threadId: ThreadId;
+    }
   | {
       readonly kind: "ended_without_artifact";
       readonly threadId: ThreadId;
@@ -131,63 +140,6 @@ export interface TemplateCrossHostDraftState {
   readonly localAttachments: readonly TemplateLocalAttachment[];
   readonly submissionId: string;
   readonly submittedEnvironmentId: EnvironmentId | null;
-}
-
-const TRADITIONAL_ZH_SUBTAGS = new Set(["zh-hant", "zh-tw", "zh-hk", "zh-mo"]);
-
-function normalizeLocaleTag(locale: string | null | undefined): string {
-  return (locale ?? "").trim().replaceAll("_", "-").toLowerCase();
-}
-
-/**
- * Resolves the closest locale block from an installed template's `i18n` table.
- * Handles Simplified/Traditional Chinese aliases and base-language fallbacks cleanly.
- */
-export function resolveTemplateI18nLocale(
-  i18n: OpenArtifactTemplateI18n | undefined,
-  locale: string | null | undefined,
-): OpenArtifactTemplateI18nLocale | null {
-  if (!i18n) return null;
-  const normalized = normalizeLocaleTag(locale);
-  if (normalized.length === 0) return null;
-
-  const entriesByKey = new Map<string, OpenArtifactTemplateI18nLocale>();
-  for (const [key, value] of Object.entries(i18n)) {
-    entriesByKey.set(normalizeLocaleTag(key), value);
-  }
-
-  const candidates: string[] = [normalized];
-  if (normalized === "zh" || normalized.startsWith("zh-")) {
-    if (TRADITIONAL_ZH_SUBTAGS.has(normalized) || normalized.includes("-hant")) {
-      candidates.push("zh-hant", "zh-tw", "zh-hk", "zh");
-    } else {
-      candidates.push("zh-hans", "zh-cn", "zh");
-    }
-  } else {
-    const baseLang = normalized.split("-")[0];
-    if (baseLang && baseLang !== normalized) {
-      candidates.push(baseLang);
-    }
-  }
-
-  for (const candidate of candidates) {
-    const matched = entriesByKey.get(candidate);
-    if (matched) return matched;
-  }
-  return null;
-}
-
-/**
- * Classifies whether a manifest input belongs in the full-width primary input section
- * or the flat Settings-style Template options block (F2-D).
- */
-export function isPrimaryTemplateInput(field: OpenArtifactTemplateInputField): boolean {
-  return (
-    field.required === true ||
-    field.type === "source" ||
-    field.type === "files" ||
-    field.type === "longtext"
-  );
 }
 
 /**
@@ -264,37 +216,14 @@ export function resolveLocalizedTemplate(
   };
 }
 
-function defaultValueForField(field: OpenArtifactTemplateInputField): string | boolean {
-  if (field.lockedValue !== undefined) {
-    return field.lockedValue;
-  }
-  if (field.type === "boolean") {
-    return typeof field.default === "boolean" ? field.default : false;
-  }
-  if (field.type === "select") {
-    if (
-      typeof field.default === "string" &&
-      (field.options === undefined || field.options.includes(field.default))
-    ) {
-      return field.default;
-    }
-    // Empty string represents "Auto" for optional selects with no default.
-    return "";
-  }
-  return typeof field.default === "string" ? field.default : "";
-}
-
 /** Builds clean initial form values for an installed template, honoring defaults and locked values. */
 export function buildInitialTemplateFormValues(
   template: InstalledTemplateRecord,
 ): TemplateFormValues {
-  const inputs: Record<string, string | boolean> = {};
-  for (const field of template.inputs) {
-    inputs[field.id] = defaultValueForField(field);
-  }
+  const initial = buildInitialTemplateInputState(template);
   return {
-    modeId: template.modes[0]?.id ?? null,
-    inputs,
+    modeId: initial.modeId,
+    inputs: initial.inputs,
     userNotes: "",
   };
 }
@@ -307,42 +236,13 @@ export function reconcileTemplateFormValues(
   nextTemplate: InstalledTemplateRecord,
   previous: TemplateFormValues,
 ): TemplateFormValues {
-  const nextModeId =
-    nextTemplate.modes.length === 0
-      ? null
-      : previous.modeId !== null && nextTemplate.modes.some((mode) => mode.id === previous.modeId)
-        ? previous.modeId
-        : (nextTemplate.modes[0]?.id ?? null);
-
-  const nextInputs: Record<string, string | boolean> = {};
-  for (const field of nextTemplate.inputs) {
-    if (field.lockedValue !== undefined) {
-      nextInputs[field.id] = field.lockedValue;
-      continue;
-    }
-    const prevValue = previous.inputs[field.id];
-    if (field.type === "boolean") {
-      nextInputs[field.id] =
-        typeof prevValue === "boolean" ? prevValue : defaultValueForField(field);
-      continue;
-    }
-    if (field.type === "select") {
-      if (
-        typeof prevValue === "string" &&
-        (prevValue === "" || field.options === undefined || field.options.includes(prevValue))
-      ) {
-        nextInputs[field.id] = prevValue;
-      } else {
-        nextInputs[field.id] = defaultValueForField(field);
-      }
-      continue;
-    }
-    nextInputs[field.id] = typeof prevValue === "string" ? prevValue : defaultValueForField(field);
-  }
-
+  const reconciled = reconcileTemplateInputState(nextTemplate, {
+    modeId: previous.modeId,
+    inputs: previous.inputs,
+  });
   return {
-    modeId: nextModeId,
-    inputs: nextInputs,
+    modeId: reconciled.modeId,
+    inputs: reconciled.inputs,
     userNotes: previous.userNotes,
   };
 }
@@ -534,27 +434,7 @@ export function buildTemplateSubmitInput(input: {
   readonly values: TemplateFormValues;
   readonly uploadedAttachments: readonly OpenArtifactTemplateAttachmentRef[];
 }): OpenArtifactTemplateSubmitInput {
-  const inputs: Record<string, string | boolean> = {};
-
-  for (const field of input.template.inputs) {
-    if (field.lockedValue !== undefined) {
-      inputs[field.id] = field.lockedValue;
-      continue;
-    }
-    const value = input.values.inputs[field.id];
-    if (field.type === "boolean") {
-      if (typeof value === "boolean") {
-        inputs[field.id] = value;
-      }
-      continue;
-    }
-    if (typeof value === "string") {
-      const trimmed = value.trim();
-      if (trimmed.length > 0) {
-        inputs[field.id] = trimmed;
-      }
-    }
-  }
+  const inputs = buildNormalizedTemplateSubmitInputs(input.template, input.values.inputs);
 
   return {
     submissionId: input.submissionId,
@@ -659,12 +539,14 @@ export function decideSubmissionRecovery(input: {
       };
     case "message_accepted":
       return {
-        kind: "open_thread",
+        kind: "in_progress",
+        phase: "message_accepted",
         threadId: input.status.threadId,
       };
     case "launching":
       return {
-        kind: "still_launching",
+        kind: "in_progress",
+        phase: "launching",
         threadId: input.status.threadId,
       };
     case "ended_without_artifact":

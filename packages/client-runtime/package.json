@@ -77,6 +77,10 @@
       "types": "./src/bottega/messagePullRequestCard.ts",
       "default": "./src/bottega/messagePullRequestCard.ts"
     },
+    "./bottega/open-artifact-template-form": {
+      "types": "./src/bottega/openArtifactTemplateForm.ts",
+      "default": "./src/bottega/openArtifactTemplateForm.ts"
+    },
     "./bottega/scheduled-task-bound-model": {
       "types": "./src/bottega/scheduledTaskBoundModel.ts",
       "default": "./src/bottega/scheduledTaskBoundModel.ts"

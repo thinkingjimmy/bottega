@@ -13,7 +13,8 @@ import type {
   OrchestrationV2TurnItemStatus,
 } from "@t3tools/contracts/orchestrationV2";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type * as DateTime from "effect/DateTime";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
 
 export type TemplateInstallRequestRecordCommand = Extract<
   OrchestrationV2InternalCommand,
@@ -61,7 +62,7 @@ function turnItemStatusForInstallStatus(
   }
 }
 
-export function planTemplateInstallRequestRecordTransition(input: {
+function planTemplateInstallRequestRecordTransition(input: {
   readonly command: TemplateInstallRequestRecordCommand;
   readonly runs: ReadonlyArray<OrchestrationV2Run>;
   readonly turnItems: ReadonlyArray<OrchestrationV2TurnItem>;
@@ -155,6 +156,67 @@ export function planTemplateInstallRequestRecordTransition(input: {
     },
   };
 }
+
+export const executeTemplateInstallRequestRecord = Effect.fn(
+  "templateInstallTransition.executeTemplateInstallRequestRecord",
+)(function* <
+  TProjection extends {
+    readonly thread: {
+      readonly providerInstanceId: ProviderInstanceId;
+      readonly snoozedUntil?: DateTime.Utc | null | undefined;
+    };
+    readonly runs: ReadonlyArray<OrchestrationV2Run>;
+    readonly turnItems: ReadonlyArray<OrchestrationV2TurnItem>;
+  },
+  TDispatchError,
+  TProjError,
+  TRet,
+>(input: {
+  readonly command: TemplateInstallRequestRecordCommand;
+  readonly loadProjection: () => Effect.Effect<TProjection, TProjError>;
+  readonly nextOrdinal: (
+    projection: TProjection,
+  ) => Effect.Effect<number, TProjError | TDispatchError>;
+  readonly resolveProviderTurnId: (
+    projection: TProjection,
+    run: OrchestrationV2Run,
+  ) => ProviderTurnId | null;
+  readonly resumeSnooze: (
+    thread: TProjection["thread"],
+    now: DateTime.Utc,
+  ) => Effect.Effect<TRet, TDispatchError>;
+  readonly emitUnsnoozed: (
+    payload: TRet,
+    now: DateTime.Utc,
+    providerInstanceId: ProviderInstanceId,
+  ) => Effect.Effect<unknown, TDispatchError>;
+  readonly emitTurnItem: (
+    event: PlannedTemplateInstallTurnItemEvent,
+  ) => Effect.Effect<unknown, TDispatchError>;
+  readonly makeRejectError: (reason: string) => TDispatchError;
+}) {
+  const projection = yield* input.loadProjection();
+  const now = yield* DateTime.now;
+  const ordinal = yield* input.nextOrdinal(projection);
+  const plan = planTemplateInstallRequestRecordTransition({
+    command: input.command,
+    runs: projection.runs,
+    turnItems: projection.turnItems,
+    resolveProviderTurnId: (run) => input.resolveProviderTurnId(projection, run),
+    nextOrdinal: () => ordinal,
+    now,
+  });
+  if (plan.kind === "reject") {
+    return yield* Effect.fail(input.makeRejectError(plan.reason));
+  }
+  if (plan.kind === "emit") {
+    if (plan.unsnooze && projection.thread.snoozedUntil != null) {
+      const payload = yield* input.resumeSnooze(projection.thread, now);
+      yield* input.emitUnsnoozed(payload, now, projection.thread.providerInstanceId);
+    }
+    yield* input.emitTurnItem(plan.event);
+  }
+});
 
 export function planDismissPendingTemplateInstallRequests(input: {
   readonly threadId: ThreadId;

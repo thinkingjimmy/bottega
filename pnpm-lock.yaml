@@ -441,7 +441,7 @@ patchedDependencies:
   '@legendapp/list@3.7.3': c4bf72fc2117c7357839807722ed379370cdd91dffd4edaa6b836236597d83ae
   '@microsoft/copilot-sdk@2.0.16': 574004af7bf5ac3f41b5f6fec93d45c670e6415c02dcbbb0e31fb6a80e8288bc
   '@muse-code/sdk@1.4.6': e77dbb28105a39fad317279d9f89343903dcdd4e7048dfc6733338cdb9c234f9
-  '@openartifactsai/cli@0.36.0': e87b09814974713b9058da588951d48c7ac815d2bed46b17ddee2c06651fc9b4
+  '@openartifactsai/cli@0.36.0': ecf95a5804a4e5354f0b0700d1b2b329ee97472847977f26e64b56e60b36c51c
   '@pierre/diffs@1.7.0-beta.4': de70f830697dfce7d14f7c53990bcb3c490925e16a717ccd219335c33b427b5d
   '@react-native-menu/menu@2.0.0': 6872ba71b9847c5a0210b1b896923dadc3860faedfe28d9f062bcedfe786ef1d
   '@react-native/normalize-colors@0.88.1': 0c038b393348a4a113ca2e152d982c76f09f0cf5e46b19383c6232032b1e0928
@@ -1016,7 +1016,7 @@ importers:
         version: 1.4.6(patch_hash=e77dbb28105a39fad317279d9f89343903dcdd4e7048dfc6733338cdb9c234f9)(@types/node@24.12.4)
       '@openartifactsai/cli':
         specifier: 0.36.0
-        version: 0.36.0(patch_hash=e87b09814974713b9058da588951d48c7ac815d2bed46b17ddee2c06651fc9b4)
+        version: 0.36.0(patch_hash=ecf95a5804a4e5354f0b0700d1b2b329ee97472847977f26e64b56e60b36c51c)
       '@t3tools/issue-tracker-jira':
         specifier: workspace:*
         version: link:../../packages/issue-tracker-jira
@@ -18798,7 +18798,7 @@ snapshots:
   '@noxcturnal/noxcturnal-win32-x64-msvc@0.1.14':
     optional: true
 
-  '@openartifactsai/cli@0.36.0(patch_hash=e87b09814974713b9058da588951d48c7ac815d2bed46b17ddee2c06651fc9b4)': {}
+  '@openartifactsai/cli@0.36.0(patch_hash=ecf95a5804a4e5354f0b0700d1b2b329ee97472847977f26e64b56e60b36c51c)': {}
 
   '@opencode-ai/sdk@1.15.13':
     dependencies:

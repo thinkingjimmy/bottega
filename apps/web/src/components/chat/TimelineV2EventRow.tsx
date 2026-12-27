@@ -16,7 +16,7 @@ import { LinkRequestCard } from "./LinkRequestCard";
 import { ProjectMoveProposalCard } from "~/bottega/projectMove/ProjectMoveProposalCard";
 import { SecretRequestCard } from "./SecretRequestCard";
 // bottega: Render in-chat official template install request cards inline in the chat timeline.
-import { TemplateInstallRequestCard } from "./TemplateInstallRequestCard";
+import { TemplateInstallRequestCard } from "~/bottega/space/templates/TemplateInstallRequestCard";
 import { TimelineRowCtx, type TimelineRow } from "./timelineRowContext";
 
 export function V2EventTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "event" }> }) {

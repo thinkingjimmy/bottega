@@ -5,13 +5,20 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import {
+  buildInitialTemplateInputState,
+  buildNormalizedTemplateSubmitInputs,
+  isPrimaryTemplateInput,
+  reconcileTemplateInputState,
+  resolveTemplateI18nLocale,
+  type TemplateInputValueMap,
+} from "@t3tools/client-runtime/bottega/open-artifact-template-form";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
   InstalledTemplateRecord,
   MarketplaceTemplateEntry,
   OpenArtifactTemplateErrorCode,
   OpenArtifactTemplateI18n,
-  OpenArtifactTemplateI18nLocale,
   OpenArtifactTemplateInputField,
   OpenArtifactTemplateMode,
   OpenArtifactTemplatesCatalogResult,
@@ -28,7 +35,7 @@ export interface TemplateLocalFile {
   readonly type: "image" | "file";
 }
 
-export type TemplateFormValues = Readonly<Record<string, string | boolean>>;
+export type TemplateFormValues = TemplateInputValueMap;
 
 export type TemplateMarketplaceStatusFilter = "all" | "installed" | "updates";
 export type TemplateMarketplaceTypeFilter = "all" | OpenArtifactTypeId;
@@ -94,49 +101,6 @@ export interface TemplatesCatalogAggregate {
   readonly repo: string;
   readonly sourceLabel: string;
   readonly refreshing: boolean;
-}
-
-/**
- * Matches the current UI locale against a template manifest's `i18n` map,
- * bridging Simplified Chinese tags (`zh`, `zh-Hans`, `zh-CN`) and base language prefixes.
- */
-function resolveTemplateI18nLocale(
-  i18n: OpenArtifactTemplateI18n | undefined,
-  locale: string,
-): OpenArtifactTemplateI18nLocale | null {
-  if (!i18n) return null;
-  const entries = Object.entries(i18n);
-  if (entries.length === 0) return null;
-
-  const byLower = new Map(entries.map(([key, value]) => [key.toLowerCase(), value] as const));
-  const normalized = locale.trim().toLowerCase().replaceAll("_", "-");
-  if (!normalized) return null;
-
-  const exact = byLower.get(normalized);
-  if (exact) return exact;
-
-  if (normalized.startsWith("zh")) {
-    const isTraditional =
-      normalized.includes("hant") || normalized.endsWith("-tw") || normalized.endsWith("-hk");
-    const candidates = isTraditional
-      ? ["zh-hant", "zh-tw", "zh-hk", "zh"]
-      : ["zh-hans", "zh-cn", "zh", "zh-sg"];
-    for (const candidate of candidates) {
-      const hit = byLower.get(candidate);
-      if (hit) return hit;
-    }
-  }
-
-  const base = normalized.split("-")[0];
-  if (base) {
-    const baseHit = byLower.get(base);
-    if (baseHit) return baseHit;
-    for (const [key, value] of byLower) {
-      if (key.startsWith(`${base}-`)) return value;
-    }
-  }
-
-  return null;
 }
 
 export function resolveTemplateDisplayText(
@@ -212,20 +176,13 @@ export function partitionTemplateInputs(inputs: ReadonlyArray<OpenArtifactTempla
 } {
   const primaryFields: OpenArtifactTemplateInputField[] = [];
   const optionFields: OpenArtifactTemplateInputField[] = [];
-
   for (const field of inputs) {
-    if (
-      field.type === "source" ||
-      field.type === "files" ||
-      field.type === "longtext" ||
-      field.required === true
-    ) {
+    if (isPrimaryTemplateInput(field)) {
       primaryFields.push(field);
     } else {
       optionFields.push(field);
     }
   }
-
   return { primaryFields, optionFields };
 }
 
@@ -233,31 +190,8 @@ export function buildInitialTemplateFormState(template: InstalledTemplateRecord)
   readonly modeId: string | null;
   readonly values: TemplateFormValues;
 } {
-  const modeId = template.modes[0]?.id ?? null;
-  const values: Record<string, string | boolean> = {};
-
-  for (const field of template.inputs) {
-    if (field.lockedValue !== undefined) {
-      values[field.id] = field.lockedValue;
-      continue;
-    }
-    if (field.type === "boolean") {
-      values[field.id] = typeof field.default === "boolean" ? field.default : false;
-      continue;
-    }
-    if (field.type === "select") {
-      // Unset default stays empty so the UI displays "Auto" instead of guessing an option.
-      values[field.id] =
-        typeof field.default === "string" &&
-        (!field.options || field.options.includes(field.default))
-          ? field.default
-          : "";
-      continue;
-    }
-    values[field.id] = typeof field.default === "string" ? field.default : "";
-  }
-
-  return { modeId, values };
+  const initial = buildInitialTemplateInputState(template);
+  return { modeId: initial.modeId, values: initial.inputs };
 }
 
 /**
@@ -276,47 +210,14 @@ export function reconcileTemplateFormState(
   readonly values: TemplateFormValues;
   readonly localFiles: ReadonlyArray<TemplateLocalFile>;
 } {
-  const initial = buildInitialTemplateFormState(nextTemplate);
-  const modeId =
-    nextTemplate.modes.length === 0
-      ? null
-      : previous.modeId !== null && nextTemplate.modes.some((mode) => mode.id === previous.modeId)
-        ? previous.modeId
-        : initial.modeId;
-
-  const merged: Record<string, string | boolean> = { ...initial.values };
-  const validFileKeys = new Set<string>();
-
-  for (const field of nextTemplate.inputs) {
-    if (field.type === "source" || field.type === "files") {
-      validFileKeys.add(field.id);
-    }
-    if (field.lockedValue !== undefined) {
-      merged[field.id] = field.lockedValue;
-      continue;
-    }
-    const prevVal = Object.hasOwn(previous.values, field.id)
-      ? previous.values[field.id]
-      : undefined;
-    if (prevVal === undefined) continue;
-
-    if (field.type === "boolean") {
-      if (typeof prevVal === "boolean") merged[field.id] = prevVal;
-      continue;
-    }
-    if (typeof prevVal !== "string") continue;
-
-    if (field.type === "select") {
-      if (prevVal === "" || !field.options || field.options.includes(prevVal)) {
-        merged[field.id] = prevVal;
-      }
-      continue;
-    }
-    merged[field.id] = prevVal;
-  }
-
-  const localFiles = previous.localFiles.filter((file) => validFileKeys.has(file.inputKey));
-  return { modeId, values: merged, localFiles };
+  const reconciled = reconcileTemplateInputState(nextTemplate, {
+    modeId: previous.modeId,
+    inputs: previous.values,
+  });
+  const localFiles = previous.localFiles.filter((file) =>
+    reconciled.validFileInputKeys.has(file.inputKey),
+  );
+  return { modeId: reconciled.modeId, values: reconciled.inputs, localFiles };
 }
 
 export interface TemplateFormValidationResult {
@@ -383,25 +284,7 @@ export function buildTemplateSubmitInputs(
   template: InstalledTemplateRecord,
   values: TemplateFormValues,
 ): Record<string, string | boolean> {
-  const out: Record<string, string | boolean> = {};
-  for (const field of template.inputs) {
-    if (field.lockedValue !== undefined) {
-      out[field.id] = field.lockedValue;
-      continue;
-    }
-    const val = Object.hasOwn(values, field.id) ? values[field.id] : undefined;
-    if (field.type === "boolean") {
-      if (typeof val === "boolean") out[field.id] = val;
-      continue;
-    }
-    if (typeof val === "string") {
-      const trimmed = val.trim();
-      if (trimmed.length > 0) {
-        out[field.id] = trimmed;
-      }
-    }
-  }
-  return out;
+  return buildNormalizedTemplateSubmitInputs(template, values);
 }
 
 export function extractTemplateError(cause: unknown): {

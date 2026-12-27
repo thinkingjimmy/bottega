@@ -1082,6 +1082,11 @@
     " locally."
   ],
   "09e409a914e00842": "Filter",
+  "09eba1041c9a4b8e": [
+    "Could not confirm whether this update completed. Refreshing installed templates on ",
+    ["host"],
+    "."
+  ],
   "09f14bc819313528": [
     "From ",
     {
@@ -5093,6 +5098,11 @@
   "313bb1736e32b1e5": "Subfolders",
   "313c62a577f61b1f": "This TIFF has too much image data.",
   "3142a6397a47397d": "Choose a machine",
+  "314c3c518e74cacd": [
+    "Waiting for ",
+    ["host"],
+    " to reconnect. Go back to explicitly choose another computer and review again."
+  ],
   "314c87d544d027f4": ["The file could not be fetched (HTTP ", ["status"], ")."],
   "314f73e9224b0f02": "Optional. Resolved separately on each environment.",
   "3150b2e497cb9c40": [["computer"], " could not finish signing out."],
@@ -12199,6 +12209,10 @@
   "70b6c86afbdf0aad": "Open this URL in the in-app preview when this action runs.",
   "70b8c36ffa9244b8": "diff ignore spaces edits default",
   "70bdebaa3d291d3b": "Thread unavailable",
+  "70daeecc11e9de68": [
+    ["host"],
+    " is currently offline. Reconnect to send there, or select another connected computer below."
+  ],
   "70e007bc58648755": "Cancelled",
   "70e0e9dd62d303d5": [
     [
@@ -15551,6 +15565,13 @@
       }
     ]
   ],
+  "9086dd7154d0b7f2": [
+    "Template updated from v",
+    ["from"],
+    " to v",
+    ["to"],
+    ". Review the updated fields below before continuing."
+  ],
   "908cb49cd4195300": "It may have been removed. The selected text is still saved in your citation.",
   "909d75a87db4ea85": "Days",
   "909ecbe2bc11a886": "Could not post the comment",
@@ -17987,6 +18008,7 @@
     " in the prompt; only what it names reaches the agent."
   ],
   "a88409ec4e4a99a3": "The font could not be loaded.",
+  "a8891be84a8b3cba": ["Loading the latest template options (v", ["to"], ") before confirmation…"],
   "a88943ccb14c32ef": ["Approve ", ["device"]],
   "a88a5f313dac798f": "Saved",
   "a88b5d1676f9a308": "Still connecting",

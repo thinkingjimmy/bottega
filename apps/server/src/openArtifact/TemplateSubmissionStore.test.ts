@@ -105,6 +105,12 @@ const withSubmissionHarness = <A, E>(
     readonly eventSink: EventSink.EventSinkV2["Service"];
     readonly openStore: (options?: {
       readonly getInstalled?: (id: string) => InstalledTemplateRecord | null;
+      readonly resolveProjectRuntimeMode?: (
+        projectId: ProjectId,
+      ) => Effect.Effect<"approval-required" | "full-access", OpenArtifactTemplateError>;
+      readonly findArtifactIdBySubmissionId?: (
+        submissionId: string,
+      ) => Effect.Effect<typeof OpenArtifactId.Type | null, OpenArtifactTemplateError>;
       readonly testHooks?: TemplateSubmissionTestHooks;
     }) => Effect.Effect<TemplateSubmissionStore, never>;
   }) => Effect.Effect<A, E>,
@@ -161,6 +167,12 @@ const withSubmissionHarness = <A, E>(
 
       const openStore = (options?: {
         readonly getInstalled?: (id: string) => InstalledTemplateRecord | null;
+        readonly resolveProjectRuntimeMode?: (
+          projectId: ProjectId,
+        ) => Effect.Effect<"approval-required" | "full-access", OpenArtifactTemplateError>;
+        readonly findArtifactIdBySubmissionId?: (
+          submissionId: string,
+        ) => Effect.Effect<typeof OpenArtifactId.Type | null, OpenArtifactTemplateError>;
         readonly testHooks?: TemplateSubmissionTestHooks;
       }) =>
         makeTemplateSubmissionStore({
@@ -173,6 +185,12 @@ const withSubmissionHarness = <A, E>(
                   ? currentTemplate
                   : null,
             ),
+          ...(options?.resolveProjectRuntimeMode
+            ? { resolveProjectRuntimeMode: options.resolveProjectRuntimeMode }
+            : {}),
+          ...(options?.findArtifactIdBySubmissionId
+            ? { findArtifactIdBySubmissionId: options.findArtifactIdBySubmissionId }
+            : {}),
           testHooks: options?.testHooks,
         }).pipe(
           Effect.provideService(ServerConfig.ServerConfig, serverConfig),
@@ -516,6 +534,111 @@ it.effect(
           submissionId: "sub-ended-no-artifact",
           threadId: endedSub.threadId,
           runId: endedSub.runId,
+        });
+      }),
+    ),
+);
+
+it.effect(
+  "honors project approval-required runtimeMode, rolls back failed ledger writes, and recovers daemon-persisted artifacts before declaring ended_without_artifact",
+  () =>
+    withSubmissionHarness(({ projectId, ledgerPath, threads, eventSink, openStore }) =>
+      Effect.gen(function* () {
+        // F2: Omitting runtimeMode resolves project permission settings rather than defaulting to full-access.
+        const approvalStore = yield* openStore({
+          resolveProjectRuntimeMode: () => Effect.succeed("approval-required"),
+        });
+        const approvalSubmitted = yield* approvalStore.submit(
+          makeSubmitInput(projectId, { submissionId: "sub-approval-project" }),
+        );
+        expect(approvalSubmitted.phase).toBe("message_accepted");
+        if (approvalSubmitted.phase !== "message_accepted") return;
+        const approvalProjection = yield* threads
+          .getThreadProjection(approvalSubmitted.threadId)
+          .pipe(Effect.orDie);
+        expect(approvalProjection.thread.runtimeMode).toBe("approval-required");
+
+        // F11: A failure INSIDE atomic ledger write must not leave the record in memory;
+        // retrying on the same store instance must still persist to disk.
+        let failFirstWrite = true;
+        let persistedWrites = 0;
+        const writeFailStore = yield* openStore({
+          testHooks: {
+            onLedgerWrite: async (filePath, snapshot) => {
+              if (failFirstWrite) {
+                failFirstWrite = false;
+                throw new Error("simulated ENOSPC during rename");
+              }
+              persistedWrites += 1;
+              NodeFS.mkdirSync(NodePath.dirname(filePath), { recursive: true });
+              NodeFS.writeFileSync(
+                filePath,
+                JSON.stringify({ version: 1, records: [...snapshot.values()] }, null, 2),
+                "utf8",
+              );
+            },
+          },
+        });
+        const writeFailInput = makeSubmitInput(projectId, { submissionId: "sub-write-fail" });
+        const writeErr = yield* writeFailStore.submit(writeFailInput).pipe(Effect.flip);
+        expect(writeErr.code).toBe("unavailable");
+        expect(yield* writeFailStore.getStatus("sub-write-fail")).toEqual({
+          phase: "not_found",
+          submissionId: "sub-write-fail",
+        });
+        const afterRetry = yield* writeFailStore.submit(writeFailInput);
+        expect(afterRetry.phase).toBe("message_accepted");
+        expect(persistedWrites).toBeGreaterThanOrEqual(1);
+        expect(NodeFS.readFileSync(ledgerPath, "utf8")).toContain("sub-write-fail");
+
+        // F3: If the daemon persisted an artifact with bottegaSubmissionId and the publish reply was lost
+        // before the ledger recorded artifactId, status & retry recover artifact_created instead of ended_without_artifact.
+        const lostReplyArtifactId = OpenArtifactId.make("art_lostreply0001");
+        let daemonPersistedArtifact: typeof OpenArtifactId.Type | null = null;
+        const recoveryStore = yield* openStore({
+          findArtifactIdBySubmissionId: (submissionId) =>
+            Effect.succeed(submissionId === "sub-lost-reply" ? daemonPersistedArtifact : null),
+        });
+        const lostReplyInput = makeSubmitInput(projectId, { submissionId: "sub-lost-reply" });
+        const lostSub = yield* recoveryStore.submit(lostReplyInput);
+        expect(lostSub.phase).toBe("message_accepted");
+        if (lostSub.phase !== "message_accepted") return;
+
+        // Simulate daemon creating artifact on disk and run finishing without recordArtifactCreated ever running.
+        daemonPersistedArtifact = lostReplyArtifactId;
+        const { runs } = yield* threads
+          .getThreadRecords(lostSub.threadId, ["runs"], { runIds: [lostSub.runId] })
+          .pipe(Effect.orDie);
+        const now = yield* DateTime.now;
+        yield* eventSink
+          .write({
+            events: [
+              {
+                id: EventId.make("evt-lost-reply-run-completed"),
+                type: "run.updated",
+                threadId: lostSub.threadId,
+                runId: lostSub.runId,
+                occurredAt: now,
+                payload: { ...runs[0]!, status: "completed", completedAt: now },
+              },
+            ],
+          })
+          .pipe(Effect.orDie);
+
+        expect(yield* recoveryStore.getStatus("sub-lost-reply")).toEqual({
+          phase: "artifact_created",
+          submissionId: "sub-lost-reply",
+          threadId: lostSub.threadId,
+          runId: lostSub.runId,
+          artifactId: lostReplyArtifactId,
+        });
+        // Re-submitting with same submissionId returns artifact_created without launching a duplicate run.
+        expect(yield* recoveryStore.submit(lostReplyInput)).toEqual({
+          phase: "artifact_created",
+          submissionId: "sub-lost-reply",
+          threadId: lostSub.threadId,
+          runId: lostSub.runId,
+          artifactId: lostReplyArtifactId,
         });
       }),
     ),

@@ -17,6 +17,7 @@ import { ChatAttachmentId } from "@t3tools/contracts/chatAttachment";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { ServerConfig } from "@t3tools/contracts/server";
 import { imageMimeType } from "@t3tools/shared/image";
+import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -292,9 +293,11 @@ function SpaceUseTemplateSheetBody(
   const [pendingRecovery, setPendingRecovery] = useState<PendingRecoveryState | null>(null);
   const [endedWithoutArtifact, setEndedWithoutArtifact] =
     useState<EndedWithoutArtifactState | null>(null);
-  const [launchingThread, setLaunchingThread] = useState<{
+  const [inProgressSubmission, setInProgressSubmission] = useState<{
     readonly environmentId: EnvironmentId;
+    readonly submissionId: string;
     readonly threadId: ThreadId;
+    readonly phase: "launching" | "message_accepted";
   } | null>(null);
 
   const inFlightRef = useRef(false);
@@ -375,6 +378,21 @@ function SpaceUseTemplateSheetBody(
   );
   const providerGroups = groupByProvider(modelOptions);
 
+  const resolvedProjectDefault =
+    selectedProject && targetServerConfig
+      ? resolveProjectSettings(targetServerConfig.settings, selectedProject.projectId).settings
+          .defaultModelSelection
+      : null;
+  const projectDefaultSelection =
+    resolvedProjectDefault &&
+    !isModelSelectionUnavailable(
+      targetServerConfig,
+      resolvedProjectDefault,
+      selectedProject?.projectId ?? null,
+    )
+      ? resolvedProjectDefault
+      : null;
+
   const effectiveModelSelection = resolveNewTaskModelSelection({
     draftSelection:
       draft.modelSelection &&
@@ -385,7 +403,7 @@ function SpaceUseTemplateSheetBody(
       )
         ? draft.modelSelection
         : null,
-    projectDefaultSelection: null,
+    projectDefaultSelection,
     stickySelection: null,
     modelOptions,
   });
@@ -469,7 +487,7 @@ function SpaceUseTemplateSheetBody(
     setSubmitError(null);
     setDigestNotice(null);
     setEndedWithoutArtifact(null);
-    setLaunchingThread(null);
+    setInProgressSubmission(null);
     const nextInstalled =
       installedCatalog.byEnvironment
         .get(nextProject.environmentId)
@@ -609,17 +627,21 @@ function SpaceUseTemplateSheetBody(
     switch (decision.kind) {
       case "open_thread":
         setPendingRecovery(null);
+        setInProgressSubmission(null);
         openCreatedThread(recovery.environmentId, decision.threadId);
         return;
-      case "still_launching":
+      case "in_progress":
         setPendingRecovery(null);
-        setLaunchingThread({
+        setInProgressSubmission({
           environmentId: recovery.environmentId,
+          submissionId: recovery.submissionId,
           threadId: decision.threadId,
+          phase: decision.phase,
         });
         return;
       case "ended_without_artifact":
         setPendingRecovery(null);
+        setInProgressSubmission(null);
         setEndedWithoutArtifact({
           environmentId: recovery.environmentId,
           threadId: decision.threadId,
@@ -633,6 +655,7 @@ function SpaceUseTemplateSheetBody(
         return;
       case "safe_to_retry":
         setPendingRecovery(null);
+        setInProgressSubmission(null);
         setDraft((current) => ({ ...current, submittedEnvironmentId: null }));
         setSubmitError(
           gt`The previous request did not reach the host. Tap Confirm & create to try again.`,
@@ -733,7 +756,7 @@ function SpaceUseTemplateSheetBody(
     setSubmitting(true);
     setSubmitError(null);
     setEndedWithoutArtifact(null);
-    setLaunchingThread(null);
+    setInProgressSubmission(null);
 
     const targetEnvId = selectedProject.environmentId;
     const activeSubmissionId = draft.submissionId;
@@ -779,17 +802,27 @@ function SpaceUseTemplateSheetBody(
 
     if (outcome.ok) {
       const result = outcome.result;
-      if (
-        result.phase === "message_accepted" ||
-        result.phase === "artifact_created" ||
-        result.phase === "launching"
-      ) {
+      if (result.phase === "artifact_created") {
         setPendingRecovery(null);
+        setInProgressSubmission(null);
         openCreatedThread(targetEnvId, result.threadId);
+        return;
+      }
+      if (result.phase === "launching" || result.phase === "message_accepted") {
+        // Retain draft, local files, and original submissionId until artifact_created so recovery stays intact
+        // if the run ends without publishing an artifact.
+        setPendingRecovery(null);
+        setInProgressSubmission({
+          environmentId: targetEnvId,
+          submissionId: activeSubmissionId,
+          threadId: result.threadId,
+          phase: result.phase,
+        });
         return;
       }
 
       // ended_without_artifact: preserve all inputs and attachments so the user can retry or inspect.
+      setInProgressSubmission(null);
       setEndedWithoutArtifact({
         environmentId: targetEnvId,
         threadId: result.threadId,
@@ -1345,19 +1378,51 @@ function SpaceUseTemplateSheetBody(
         </View>
       ) : null}
 
-      {launchingThread ? (
-        <View className="gap-2 rounded-2xl border border-border bg-card p-3.5">
-          <AppText className="text-sm font-t3-semibold text-foreground">
-            {gt`Creation is already starting`}
+      {inProgressSubmission ? (
+        <View
+          testID="template-in-progress-banner"
+          className="gap-2.5 rounded-2xl border border-border bg-card p-3.5"
+        >
+          <View className="flex-row items-center gap-2">
+            <AppActivityIndicator size="small" />
+            <AppText className="min-w-0 flex-1 text-sm font-t3-semibold text-foreground">
+              {inProgressSubmission.phase === "launching"
+                ? gt`Starting conversation and sending template inputs…`
+                : gt`Message accepted. Waiting for artifact creation…`}
+            </AppText>
+          </View>
+          <AppText className="text-xs leading-5 text-foreground-muted">
+            {gt`Your inputs and local files stay here until the artifact is created so you can recover cleanly if the run stops early.`}
           </AppText>
-          <Button
-            label={gt`Open conversation`}
-            tone="primary"
-            size="compact"
-            onPress={() =>
-              openCreatedThread(launchingThread.environmentId, launchingThread.threadId)
-            }
-          />
+          <View className="flex-row flex-wrap gap-2">
+            <Button
+              label={gt`Check status`}
+              tone="secondary"
+              size="compact"
+              loading={checkingStatus}
+              disabled={checkingStatus || submitting}
+              onPress={() =>
+                void handleCheckRecoveryStatus({
+                  environmentId: inProgressSubmission.environmentId,
+                  submissionId: inProgressSubmission.submissionId,
+                  message: "",
+                })
+              }
+            />
+            {inProgressSubmission.phase === "message_accepted" ? (
+              <Button
+                label={gt`Open conversation`}
+                tone="text"
+                size="compact"
+                onPress={() =>
+                  openCreatedThread(
+                    inProgressSubmission.environmentId,
+                    inProgressSubmission.threadId,
+                  )
+                }
+              />
+            ) : null}
+          </View>
         </View>
       ) : null}
 
@@ -1649,7 +1714,8 @@ function SpaceUseTemplateSheetBody(
       effectiveModelSelection !== null &&
       !modelUnavailable &&
       !submitting &&
-      !checkingStatus;
+      !checkingStatus &&
+      inProgressSubmission === null;
 
     const toolbar = (
       <View className="flex-1 flex-row items-center justify-between gap-2.5">

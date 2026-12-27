@@ -10,6 +10,7 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import {
+  OpenArtifactId,
   OpenArtifactTemplateError,
   isOpenArtifactTypeId,
   type InstalledTemplateRecord,
@@ -43,6 +44,8 @@ import {
   OPEN_ARTIFACT_TEMPLATE_INPUT_TYPES,
   type OpenArtifactTemplateInputType,
 } from "@t3tools/contracts/bottega";
+import { DEFAULT_RUNTIME_MODE } from "@t3tools/contracts/providerPolicy";
+import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -53,9 +56,11 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpBody from "effect/http/HttpBody";
 import * as HttpClient from "effect/http/HttpClient";
 import * as ServerConfig from "../config.ts";
+import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import * as ThreadLaunch from "../orchestration-v2/ThreadLaunchService.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import * as DocumentText from "../provider/DocumentText.ts";
+import { ServerSettingsService } from "../serverSettings.ts";
 import { OpenArtifact } from "./Adapter.ts";
 import { TemplateInstallRequests } from "./TemplateInstallRequests.ts";
 import {
@@ -552,6 +557,32 @@ function daemonErrorToTemplateError(
   return new OpenArtifactTemplateError({ code: "unavailable", message: parsedMessage });
 }
 
+async function findArtifactIdOnDisk(
+  artifactsDir: string,
+  submissionId: string,
+): Promise<typeof OpenArtifactId.Type | null> {
+  let names: string[];
+  try {
+    names = await NodeFSP.readdir(artifactsDir);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException | null)?.code === "ENOENT") return null;
+    throw error;
+  }
+  for (const name of names) {
+    if (!name.endsWith(".json")) continue;
+    try {
+      const raw = await NodeFSP.readFile(NodePath.join(artifactsDir, name), "utf8");
+      const parsed = asRecord(JSON.parse(raw));
+      if (parsed?.bottegaSubmissionId !== submissionId) continue;
+      const id = asNonEmptyString(parsed.id) ?? name.slice(0, -".json".length);
+      if (id) return OpenArtifactId.make(id);
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
 const make = Effect.gen(function* () {
   const config = yield* ServerConfig.ServerConfig;
   const http = yield* HttpClient.HttpClient;
@@ -563,6 +594,10 @@ const make = Effect.gen(function* () {
   const installRequests = Option.getOrUndefined(
     yield* Effect.serviceOption(TemplateInstallRequests),
   );
+  const projectStore = Option.getOrUndefined(
+    yield* Effect.serviceOption(ProjectStore.ProjectStoreV2),
+  );
+  const settingsService = Option.getOrUndefined(yield* Effect.serviceOption(ServerSettingsService));
 
   // Phase 1 hosts without configured voiceover generation always report "none".
   const voiceoverCapability: OpenArtifactTemplateVoiceoverCapability = "none";
@@ -1442,9 +1477,65 @@ const make = Effect.gen(function* () {
     return { uninstalledId: input.id };
   });
 
+  const resolveProjectRuntimeMode = Effect.fn("OpenArtifactTemplates.resolveProjectRuntimeMode")(
+    function* (projectId: OpenArtifactTemplateSubmitInput["projectId"]) {
+      if (!settingsService) {
+        return DEFAULT_RUNTIME_MODE;
+      }
+      const hostSettings = yield* settingsService.getSettings.pipe(
+        Effect.tapError((cause) =>
+          Effect.logWarning("Could not read project permission settings.", { projectId, cause }),
+        ),
+        Effect.mapError(
+          () =>
+            new OpenArtifactTemplateError({
+              code: "unavailable",
+              message: "Could not read project permission settings.",
+            }),
+        ),
+      );
+      const project = projectStore
+        ? Option.getOrUndefined(
+            yield* projectStore.get(projectId).pipe(
+              Effect.tapError((cause) =>
+                Effect.logWarning("Could not read project settings.", { projectId, cause }),
+              ),
+              Effect.mapError(
+                () =>
+                  new OpenArtifactTemplateError({
+                    code: "unavailable",
+                    message: "Could not read project settings.",
+                  }),
+              ),
+            ),
+          )
+        : undefined;
+      return (
+        resolveProjectSettings(hostSettings, projectId, project).settings.defaultRuntimeMode ??
+        DEFAULT_RUNTIME_MODE
+      );
+    },
+  );
+
+  const findArtifactIdBySubmissionId = Effect.fn(
+    "OpenArtifactTemplates.findArtifactIdBySubmissionId",
+  )(function* (submissionId: string) {
+    const artifactsDir = NodePath.join(config.baseDir, "open-artifact", "artifacts");
+    return yield* Effect.tryPromise({
+      try: () => findArtifactIdOnDisk(artifactsDir, submissionId),
+      catch: () =>
+        new OpenArtifactTemplateError({
+          code: "unavailable",
+          message: "Could not inspect persisted Open Artifact records.",
+        }),
+    });
+  });
+
   const submissions = yield* makeTemplateSubmissionStore({
     filePath: NodePath.join(config.baseDir, "open-artifact", "template-submissions.json"),
     getInstalledTemplate: getInstalledById,
+    resolveProjectRuntimeMode,
+    findArtifactIdBySubmissionId,
   }).pipe(
     Effect.provideService(ServerConfig.ServerConfig, config),
     Effect.provideService(FileSystem.FileSystem, fileSystem),
