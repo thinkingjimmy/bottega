@@ -13117,6 +13117,9 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           const isWakeTurnStart = isClaudeTurnStartMessage(message);
           const isBlockedCall =
             message.type === "system" && message.subtype === "permission_denied";
+          // A plugin can run /compact between turns.
+          const isCompactBoundary =
+            message.type === "system" && message.subtype === "compact_boundary";
           const isWakeEvidence =
             isPendingTaskNotification ||
             isPendingSubagentNotification ||
@@ -13128,6 +13131,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             message.type === "user" ||
             message.type === "result" ||
             message.type === "rate_limit_event" ||
+            isCompactBoundary ||
             isBlockedCall;
           if (!isWakeEvidence) {
             return;
@@ -13145,6 +13149,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             (isClaudeRootTurnFrame(message) ||
               message.type === "result" ||
               message.type === "rate_limit_event" ||
+              isCompactBoundary ||
               isBlockedCall)
           ) {
             if (isClaudeEmptyTaskNotificationSuccess(message)) {
