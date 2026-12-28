@@ -64,8 +64,6 @@ import { useSavedEnvironmentLabels } from "../../state/use-remote-environment-re
 // bottega: Use the same computer subtitle in the sidebar as on Home.
 import { threadRowEnvironmentLabel } from "../apps/workspace/threadRowEnvironmentLabel";
 import { useThreadList, useThreadListSnoozePresets } from "./useThreadList";
-// bottega: Share the phone list's usage display.
-import { SidebarUsageFooter } from "../apps/workspace/SidebarUsageFooter";
 import { useSidebarRowThreadKey } from "./useSidebarRowThreadKey";
 import { ThreadJumpHintBadge } from "../keyboard/ThreadJumpHintBadge";
 import { useThreadJumpShortcuts } from "../keyboard/threadKeyboardShortcuts";
@@ -1096,8 +1094,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             <SwipeableScrollGateProvider enabled={swipeEnabled}>
               <GestureDetector gesture={sidebarScrollGesture}>
                 <AnimatedLegendList
-                  // bottega: Show device-local usage controls at the end of the sidebar.
-                  ListFooterComponent={SidebarUsageFooter}
                   ref={listRef}
                   // bottega: Keep vertical overscroll enabled so short fallback iOS sidebar lists can pull down into Pinned.
                   renderScrollComponent={renderIosPinnedSidebarScrollView}
@@ -1185,8 +1181,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
                 <GestureDetector gesture={sidebarScrollGesture}>
                   {/* oxlint-disable-next-line t3code/require-registered-list-scroll -- The Android sidebar has no native header to register with. */}
                   <AnimatedLegendList
-                    // bottega: Show device-local usage controls at the end of the sidebar.
-                    ListFooterComponent={SidebarUsageFooter}
                     ref={listRef}
                     itemLayoutAnimation={THREAD_LIST_ROW_LAYOUT}
                     data={listItems}
