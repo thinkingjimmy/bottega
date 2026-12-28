@@ -1,141 +1,231 @@
 /**
- * [INPUT]: Uses site colors and markup for the shared footer, language/theme preferences, changelog, and special thanks page.
- * [OUTPUT]: Styles the footer, upward language menu, theme toggle, changelog entries, and special thanks cards.
+ * [INPUT]: Uses Atelier Tactile site tokens and markup for the shared D1 vellum closing download band, footer, language/theme preferences, changelog, and special thanks page.
+ * [OUTPUT]: Styles the full-bleed D1 vellum download band, open gallery footer, upward language menu, theme toggle, changelog entries, and special thanks cards.
  * [POS]: Presentation for site preferences, editorial pages, and the page tail.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-/* ── 页面底部下载区块 ──────────────────────────────────────────
- * 全宽墨黑收束带：左侧高对比大标题与主下载按钮，右侧保留暗色点阵天空呼吸空间。
+/* ── 页面底部下载区块：D1 浅纸网格 + 悬浮 Agent 图标扇面 ────────
+ * 全宽浅暖纸面与柔和天光雾效承接各页末尾，居中呈现 5 枚雕塑图标扇面、
+ * 展示大标题与主次物理键帽按钮；外层不裁切，确保平台下拉菜单自由溢出。
  * ────────────────────────────────────────────────────────── */
 .download-band {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   isolation: isolate;
+  margin-inline: calc(50% - 50vw);
   border-block-start: 1px solid var(--line);
-  background: #0a0a0a;
-  color: #fafafa;
+  background:
+    radial-gradient(
+      64% 68% at 50% 0%,
+      rgba(231, 240, 250, 0.78) 0%,
+      rgba(243, 247, 252, 0.28) 54%,
+      rgba(247, 247, 246, 0) 90%
+    ),
+    var(--surface);
+  color: var(--ink);
 }
 
-.download-band-sky {
-  z-index: -2;
+[data-theme="dark"] .download-band {
+  background:
+    radial-gradient(
+      64% 68% at 50% 0%,
+      rgba(92, 149, 255, 0.16) 0%,
+      rgba(27, 37, 53, 0.34) 54%,
+      rgba(33, 33, 37, 0) 90%
+    ),
+    var(--surface);
 }
 
-.download-band-sky canvas {
-  background: #0a0a0a;
-}
-
-.download-band-sky[data-painted] {
-  opacity: 0.85;
-}
-
-.download-band-sky::after {
-  display: none;
-}
-
-.download-band-veil {
+.download-band-dots {
   position: absolute;
   inset: 0;
   z-index: -1;
+  overflow: hidden;
   pointer-events: none;
-  background: linear-gradient(
-    98deg,
-    rgba(10, 10, 10, 0.96) 0%,
-    rgba(10, 10, 10, 0.86) 44%,
-    rgba(10, 10, 10, 0.28) 100%
-  );
+  background: radial-gradient(var(--drafting-dot) 0.9px, transparent 1.1px) center / 16px 16px;
+  -webkit-mask-image: radial-gradient(76% 86% at 50% 42%, #000000 18%, transparent 86%);
+  mask-image: radial-gradient(76% 86% at 50% 42%, #000000 18%, transparent 86%);
 }
 
 .download-band-inner {
+  width: min(var(--site-max), 100% - 2 * var(--site-margin));
+  margin-inline: auto;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 80px var(--edge) 76px;
+}
+
+.download-band-fan {
+  display: flex;
+  align-items: center;
   justify-content: center;
-  align-items: flex-start;
-  padding: 76px var(--edge) 80px;
+  gap: 10px;
+  margin-bottom: 28px;
 }
 
-.download-band-eyebrow {
-  margin-bottom: 14px;
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.52);
+.download-band-tile {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 6px 16px -6px rgba(16, 20, 28, 0.28);
+  flex: none;
 }
 
-.download-band h2 {
-  max-width: 16ch;
-  font-size: clamp(34px, 3.8vw, 50px);
-  font-weight: 540;
-  line-height: 1.07;
-  letter-spacing: -0.038em;
-  color: #fafafa;
+[data-theme="dark"] .download-band-tile {
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 10px 22px -8px rgba(0, 0, 0, 0.72);
+}
+
+.download-band-tile--codex {
+  background: linear-gradient(180deg, #2b2b31 0%, #151518 100%);
+  transform: rotate(-8deg) translateY(6px);
+}
+
+.download-band-tile--claude {
+  background: linear-gradient(180deg, #e18466 0%, #c86444 100%);
+  transform: rotate(-3.5deg) translateY(1px);
+}
+
+.download-band-tile--kimi {
+  background: linear-gradient(180deg, #2790ff 0%, #006be6 100%);
+  transform: rotate(3.5deg) translateY(1px);
+}
+
+.download-band-tile--opencode {
+  background: linear-gradient(180deg, #3c3c44 0%, #202026 100%);
+  transform: rotate(8deg) translateY(6px);
+}
+
+.download-band-app-tile {
+  width: 56px;
+  height: 56px;
+  border-radius: 15px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 2px solid #ffffff;
+  box-shadow:
+    0 0 0 1px rgba(22, 22, 24, 0.1),
+    0 10px 26px -10px rgba(16, 20, 28, 0.34);
+  transform: translateY(-4px);
+  flex: none;
+}
+
+[data-theme="dark"] .download-band-app-tile {
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 14px 30px -10px rgba(0, 0, 0, 0.78);
+}
+
+.download-band-app-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.download-band-title {
+  margin: 0;
+  max-width: 18ch;
+  font-family: var(--font-display);
+  font-size: clamp(32px, 3.6vw, 50px);
+  font-weight: 450;
+  line-height: 1.08;
+  letter-spacing: -0.032em;
+  color: var(--ink);
   text-wrap: balance;
+}
+
+.download-band-title:lang(zh),
+.download-band-title:lang(ja) {
+  max-width: 20ch;
+  font-size: clamp(28px, 3vw, 44px);
+  font-weight: 500;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
 }
 
 .download-band-description {
   max-width: 52ch;
-  margin-top: 18px;
-  color: rgba(255, 255, 255, 0.68);
-  font-size: 16px;
-  line-height: 1.65;
-  text-wrap: pretty;
+  margin-top: 16px;
+  color: var(--ink-2);
+  font-size: 17px;
+  line-height: 1.58;
+  text-wrap: balance;
 }
 
 .download-band-actions {
   display: flex;
   align-items: center;
+  justify-content: center;
   flex-wrap: wrap;
-  gap: 12px 20px;
-  margin-top: 32px;
+  gap: 12px;
+  margin-top: 30px;
 }
 
 .download-band .download {
-  --download-face: #f2f2f4;
-  --download-text: #161618;
-  background-image: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.96) 0%,
-    rgba(255, 255, 255, 0.62) 48%,
-    rgba(255, 255, 255, 0.14) 74%,
-    rgba(0, 0, 0, 0.08) 100%
-  );
-  box-shadow:
-    inset 0 1.25px 0 rgba(255, 255, 255, 0.94),
-    inset 0 -1.5px 0 rgba(0, 0, 0, 0.18),
-    0 0 0 1px rgba(0, 0, 0, 0.65),
-    0 2px 6px rgba(0, 0, 0, 0.45),
-    0 12px 26px -10px rgba(0, 0, 0, 0.72);
+  --site-control-radius: 12px;
   z-index: 20;
 }
 
 .download-band-github {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-block-size: 46px;
-  padding: 0 4px;
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 14.5px;
-  font-weight: 500;
-  transition: color 140ms ease;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: 48px;
+  padding: 0 20px;
+  border-radius: 12px;
+  background-color: var(--surface-keycap);
+  background-image: var(--keycap-light-face);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 520;
+  letter-spacing: -0.012em;
+  box-shadow: var(--shadow-keycap-light);
+  white-space: nowrap;
+  transition:
+    transform 140ms var(--ease-spring),
+    box-shadow 160ms ease;
 }
 
 .download-band-github:hover {
-  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.download-band-github:active {
+  transform: translateY(1px) scale(0.985);
 }
 
 .download-band-github:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.5);
+  outline: 2px solid var(--cobalt);
   outline-offset: 2px;
-  border-radius: 6px;
 }
 
 .download-band-github svg:last-child {
-  transition: transform 140ms ease;
+  transition: transform 140ms var(--ease-spring);
 }
 
 .download-band-github:hover svg:last-child {
   transform: translate(1.5px, -1.5px);
+}
+
+.download-band-meta {
+  margin-top: 18px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-3);
 }
 
 /* ── 架构化多栏页脚 ──────────────────────────────────────────────
@@ -764,7 +854,24 @@
     padding: 8px 0 64px;
   }
   .download-band-inner {
-    padding: 52px var(--edge) 56px;
+    padding: 56px var(--edge) 60px;
+  }
+  .download-band-fan {
+    gap: 8px;
+    margin-bottom: 22px;
+  }
+  .download-band-tile {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+  }
+  .download-band-app-tile {
+    width: 50px;
+    height: 50px;
+    border-radius: 13px;
+  }
+  .download-band-description {
+    font-size: 15.5px;
   }
   .footer-grid {
     grid-template-columns: 1fr;

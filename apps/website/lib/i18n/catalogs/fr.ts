@@ -222,7 +222,7 @@ export const fr = {
     title: "Démarrez avec vos Agents habituels.",
     description:
       "Téléchargement gratuit pour Mac Apple Silicon. Vos abonnements actuels, vos fichiers locaux et zéro télémétrie.",
-    note: "Cœur MIT · macOS Apple Silicon",
+    note: "Cœur MIT · Mac Apple Silicon · Zéro télémétrie",
     github: "Voir sur GitHub",
   },
   footer: {
@@ -625,11 +625,28 @@ export const fr = {
       },
     },
     trust: {
-      title: ["Open source. Fichiers locaux.", "Zéro télémétrie."],
-      lede: "Le code propre à Bottega est sous licence MIT, sans analytique, suivi ni rapport de plantage. Vos fichiers restent dans le dossier de votre choix, chaque Agent se connecte avec votre propre compte, et Bottega Connect achemine le trafic entre vos appareils via un tunnel sans stockage centralisé de vos chats ni de vos fichiers.",
+      title: ["Open source.", "Fichiers locaux.", "Zéro télémétrie."],
+      lede: "Le code propre à Bottega est sous licence MIT, sans analytique, suivi ni rapport de plantage. Chaque Agent se connecte directement avec votre propre compte.",
       github: "Voir sur GitHub",
+      points: [
+        {
+          title: "Cœur sous licence MIT.",
+          body: "Inspectez chaque fichier, vérifiez les dépendances, ou forkez et compilez votre propre version bureau.",
+        },
+        {
+          title: "Votre dossier local.",
+          body: "Chats, Projets, Base, Apps et Skills restent sous forme de fichiers lisibles sur votre ordinateur.",
+        },
+        {
+          title: "Zéro télémétrie.",
+          body: "Aucune analytique, aucun suivi ni rapport de plantage. Les journaux restent locaux sauf export volontaire.",
+        },
+      ],
       showcase: {
-        ariaLabel: "Code open source et tunnel sans stockage",
+        ariaLabel: "Vérification open source et zéro télémétrie",
+        cardTitle: "Auditer et compiler les sources",
+        copyCommands: "Copier les commandes",
+        copied: "Copié",
         steps: {
           source: {
             title: "Open source, zéro télémétrie",

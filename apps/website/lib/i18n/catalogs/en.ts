@@ -217,7 +217,7 @@ export const en = {
     title: "Start with the Agents you already use.",
     description:
       "Free to download for Apple silicon Mac. Keep your own subscriptions, local files, and zero telemetry.",
-    note: "MIT core · macOS Apple Silicon",
+    note: "MIT Core · Apple silicon Mac · Zero telemetry",
     github: "View on GitHub",
   },
   footer: {
@@ -621,11 +621,28 @@ export const en = {
       },
     },
     trust: {
-      title: ["Open source. Local files.", "Zero telemetry."],
-      lede: "Bottega’s own code is MIT-licensed with no analytics, tracking, or crash reporting. Your files stay in a folder you choose, every Agent signs in directly with your own account, and Bottega Connect forwards traffic between your devices through a tunnel without centrally storing your chats or project files.",
+      title: ["Open source.", "Local files.", "Zero telemetry."],
+      lede: "Bottega’s own code is MIT-licensed with no analytics, tracking, or crash reporting. Every Agent signs in directly with your own account.",
       github: "View on GitHub",
+      points: [
+        {
+          title: "MIT-licensed core.",
+          body: "Inspect every file, verify dependencies, or fork and build your own desktop release.",
+        },
+        {
+          title: "Your local folder.",
+          body: "Chats, Projects, Base, Apps, and Skills stay as readable files on your computer.",
+        },
+        {
+          title: "Zero telemetry.",
+          body: "No analytics, tracking, or crash reporting. Logs stay local unless you export them yourself.",
+        },
+      ],
       showcase: {
-        ariaLabel: "Open source and tunnel-only privacy",
+        ariaLabel: "Open source and zero-telemetry verification",
+        cardTitle: "Inspect & build from source",
+        copyCommands: "Copy commands",
+        copied: "Copied",
         steps: {
           source: {
             title: "Open source. Zero telemetry.",

@@ -147,7 +147,6 @@ h3 {
 
 .page-intro,
 #faq,
-.download-band,
 .site-footer {
   /* Extend the rule past the page frame without widening the scroll area. */
   border-image: linear-gradient(var(--line), var(--line)) 1 / 1 / 0 100vmax;

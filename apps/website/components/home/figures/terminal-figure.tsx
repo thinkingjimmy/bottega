@@ -1,11 +1,19 @@
 /**
- * [INPUT]: Uses the localized open-source terminal copy (the step outputs)
- * [OUTPUT]: Exports TerminalFigure — fork, read the license, install, check for tracking packages and build Bottega, in a terminal card drawn as a product window
- * [POS]: Step 01 figure inside TrustShowcase; the license and no-telemetry claims checked in the same window that builds your own version
+ * [INPUT]: Uses the localized open-source terminal copy (the step outputs).
+ * [OUTPUT]: Exports TERMINAL_COMMANDS and TerminalFigure — fork, read the license, install, check for tracking packages, and build Bottega in a crisp product terminal window.
+ * [POS]: Verification terminal rendered inside TrustTerminalCard in TrustSection.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import type { SiteCatalog } from "@/lib/i18n";
+
+export const TERMINAL_COMMANDS = [
+  "gh repo fork thinkingjimmy/bottega --clone",
+  "cd bottega && head -1 LICENSE",
+  "pnpm install",
+  "pnpm why posthog-js @sentry/browser mixpanel-browser",
+  "vp run dist:desktop:dmg",
+] as const;
 
 export function TerminalFigure({
   copy,
@@ -14,20 +22,17 @@ export function TerminalFigure({
 }) {
   // Each output sums up what the command shows; `pnpm why` prints nothing when no package matches.
   const steps = [
-    { command: "gh repo fork thinkingjimmy/bottega --clone", mark: "✓", output: copy.cloned },
-    { command: "cd bottega && head -1 LICENSE", mark: "", output: "MIT License" },
-    { command: "pnpm install", mark: "✓", output: copy.installed },
-    {
-      command: "pnpm why posthog-js @sentry/browser mixpanel-browser",
-      mark: "✓",
-      output: copy.noTracking,
-    },
-    { command: "vp run dist:desktop:dmg", mark: "→", output: "release/" },
-  ];
+    { command: TERMINAL_COMMANDS[0], mark: "✓", output: copy.cloned, tone: "ok-mark" },
+    { command: TERMINAL_COMMANDS[1], mark: "", output: "MIT License", tone: "license" },
+    { command: TERMINAL_COMMANDS[2], mark: "✓", output: copy.installed, tone: "ok-mark" },
+    { command: TERMINAL_COMMANDS[3], mark: "✓", output: copy.noTracking, tone: "ok" },
+    { command: TERMINAL_COMMANDS[4], mark: "→", output: "release/", tone: "final" },
+  ] as const;
+
   return (
     <div className="terminal">
       <div className="terminal-titlebar">
-        <span className="terminal-dots">
+        <span className="terminal-dots" aria-hidden="true">
           <i />
           <i />
           <i />
@@ -36,17 +41,14 @@ export function TerminalFigure({
         <span />
       </div>
       <div className="terminal-body mono">
-        {steps.map(({ command, mark, output }, at) => (
+        {steps.map(({ command, mark, output, tone }) => (
           <div key={command} style={{ display: "contents" }}>
             <div className="terminal-line">
               <span className="terminal-prompt">$</span>
               <code>{command}</code>
             </div>
-            <div
-              className="terminal-line terminal-output"
-              data-final={at === steps.length - 1 || undefined}
-            >
-              <span>{mark}</span>
+            <div className="terminal-line terminal-output" data-tone={tone}>
+              <span className="terminal-mark">{mark}</span>
               <code>{output}</code>
             </div>
           </div>

@@ -1,73 +1,266 @@
 /**
- * [INPUT]: Uses --ground, --card, --line, --line-2, the --ink scale, --green, --app-accent, --app-sidebar, --app-shadow, and the mono stack from ../tokens.css, shared header CTA grammar from ./sections.css, and the .wf-* accordion grammar from ./workflow-showcase.css.
- * [OUTPUT]: Styles TrustSection's 2-step open-source & Connect tunnel showcase, the floating verification terminal, and the minimal 3-node Connect tunnel pass-through flow.
- * [POS]: Home-only presentation for components/home/trust-section.tsx and components/home/trust/trust-showcase.tsx.
+ * [INPUT]: Uses Atelier Tactile tokens (--ground, --surface, --card, --line, --line-2, --ink, --ink-2, --ink-3, --green, --cobalt, --action-primary, --on-action-primary, --keycap-dark-face, --shadow-keycap-dark, --app-bg, --app-sidebar, --app-accent, --app-shadow, --font-display, --font-sans, --font-mono, --ease-spring).
+ * [OUTPUT]: Styles the homepage Atelier Tactile pure open-source 44/56 split (TrustSection + TrustTerminalCard + TerminalFigure) and preserves RelayFlowPanel styles reused by RemoteControlFeatureArticle.
+ * [POS]: Presentation for components/home/trust-section.tsx, components/home/trust/trust-terminal-card.tsx, components/home/figures/terminal-figure.tsx, and RelayFlowPanel in features/remote-control/.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-.trust-body {
+/* ── Homepage Section 4: Pure Open Source 44/56 Split ──────────────────────── */
+.home-section.home-section--trust {
+  padding: clamp(24px, 2.4vw, 34px) 0 clamp(60px, 5.4vw, 76px);
+  border-block-start: 0;
+}
+
+.trust-wrap {
+  width: 100%;
+  padding-inline: clamp(14px, 2.75dvw, 44px);
+}
+
+.trust-split {
+  display: grid;
+  grid-template-columns: minmax(0, 504fr) minmax(0, 680fr);
+  gap: clamp(32px, 4vw, 56px);
+  align-items: center;
+}
+
+.trust-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.trust-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.95rem, 1.25rem + 2.05vw, 2.75rem);
+  font-weight: 450;
+  line-height: 1.11;
+  letter-spacing: -0.032em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.trust-title:lang(zh),
+.trust-title:lang(ja) {
+  font-size: clamp(1.75rem, 1.05rem + 1.9vw, 2.45rem);
+  font-weight: 500;
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  line-break: strict;
+}
+
+.trust-lede {
+  margin: 18px 0 0;
+  max-width: 44ch;
+  font-size: 15.5px;
+  line-height: 1.62;
+  letter-spacing: -0.008em;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.trust-points {
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  width: 100%;
+  max-width: 472px;
+}
+
+.trust-point {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 11px;
+  align-items: start;
+  font-size: 14.5px;
+  line-height: 1.56;
+  color: var(--ink-2);
+}
+
+.trust-point-ico {
+  display: inline-grid;
+  place-items: center;
+  margin-top: 2px;
+  color: var(--green);
+}
+
+.trust-point strong {
+  font-weight: 560;
+  color: var(--ink);
+}
+
+.trust-gh-cta {
+  margin-top: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  background-color: var(--action-primary);
+  background-image: var(--keycap-dark-face);
+  color: var(--on-action-primary);
+  font-size: 14.5px;
+  font-weight: 500;
+  letter-spacing: -0.014em;
+  box-shadow: var(--shadow-keycap-dark);
+  white-space: nowrap;
+  transition:
+    transform 140ms var(--ease-spring),
+    box-shadow 160ms ease;
+}
+
+.trust-gh-cta:hover {
+  transform: translateY(-1px);
+}
+
+.trust-gh-cta:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+.trust-gh-cta:focus-visible {
+  outline: 2px solid var(--cobalt);
+  outline-offset: 2px;
+}
+
+.trust-gh-cta svg:last-child {
+  transition: transform 140ms var(--ease-spring);
+}
+
+.trust-gh-cta:hover svg:last-child {
+  transform: translate(1.5px, -1.5px);
+}
+
+/* Right 56%: Porcelain Architectural Card + Real Verification Terminal */
+.trust-card {
+  --trust-card-bg: #f8f8f7;
+  --trust-card-border: rgba(22, 22, 24, 0.08);
+  --trust-copy-bg: #ffffff;
+  --trust-copy-hover: #f4f4f5;
+  --trust-copy-border: rgba(22, 22, 24, 0.11);
+  --trust-term-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94), 0 0 0 1px rgba(20, 24, 34, 0.08),
+    0 4px 10px rgba(16, 24, 40, 0.04), 0 16px 34px -16px rgba(16, 24, 40, 0.14);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 22px 24px 20px;
+  border: 1px solid var(--trust-card-border);
+  border-radius: 22px;
+  background: var(--trust-card-bg);
+  overflow: hidden;
+}
+
+[data-theme="dark"] .trust-card {
+  --trust-card-bg: #212125;
+  --trust-card-border: rgba(255, 255, 255, 0.09);
+  --trust-copy-bg: #2b2b31;
+  --trust-copy-hover: #34343c;
+  --trust-copy-border: rgba(255, 255, 255, 0.12);
+  --trust-term-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 0 0 1px rgba(255, 255, 255, 0.09),
+    0 6px 14px rgba(0, 0, 0, 0.36), 0 22px 44px -18px rgba(0, 0, 0, 0.72);
+}
+
+.trust-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 12px;
 }
 
-.trust-note {
+.trust-card-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  font-weight: 560;
+  line-height: 1.3;
+  letter-spacing: -0.016em;
+  color: var(--ink);
+}
+
+.trust-copy-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--trust-copy-border);
+  border-radius: 8px;
+  background: var(--trust-copy-bg);
+  color: var(--ink-2);
   font-size: 12.5px;
-  line-height: 1.6;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease;
+}
+
+.trust-copy-btn:hover {
+  background: var(--trust-copy-hover);
+  color: var(--ink);
+}
+
+.trust-copy-btn[data-copied] {
+  border-color: color-mix(in srgb, var(--green) 42%, transparent);
+  color: var(--green);
+}
+
+.trust-copy-btn:focus-visible {
+  outline: 2px solid var(--cobalt);
+  outline-offset: 2px;
+}
+
+.trust-license-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.52;
   color: var(--ink-3);
   text-wrap: pretty;
 }
 
-.trust-stage {
-  display: grid;
-  grid-template: 1fr / 1fr;
-  place-items: center;
-  padding: 36px;
-}
-
-.trust-panel {
-  grid-area: 1 / 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-width: 0;
-}
-
-.trust-panel:not([data-active]) {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-/* ── Step 01: Open-source & zero-telemetry terminal window ─────────────────────── */
+/* ── Open-source & zero-telemetry terminal window ──────────────────────────── */
 .terminal {
   width: 100%;
-  max-width: 720px;
   overflow: hidden;
-  border-radius: 14px;
-  background: var(--card);
+  border-radius: 13px;
+  background: var(--app-bg);
   color: var(--ink);
-  box-shadow: var(--app-shadow);
+  box-shadow: var(--trust-term-shadow, var(--app-shadow));
 }
 
 .terminal-titlebar {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  height: 42px;
-  padding: 0 16px;
+  height: 36px;
+  padding: 0 14px;
   border-bottom: 1px solid var(--line);
   background: var(--app-sidebar);
 }
 
 .terminal-dots {
   display: flex;
-  gap: 7px;
+  gap: 6px;
 }
 
 .terminal-dots i {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   border-radius: 9999px;
+  display: block;
 }
 
 .terminal-dots i:nth-child(1) {
@@ -84,7 +277,7 @@
 
 .terminal-title {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11.5px;
   line-height: 1;
   color: var(--ink-3);
 }
@@ -92,16 +285,16 @@
 .terminal-body {
   display: flex;
   flex-direction: column;
-  gap: 11px;
-  padding: 24px 28px 28px;
-  font-size: 13.5px;
-  line-height: 1.55;
+  gap: 7.5px;
+  padding: 18px 20px 20px;
+  font-size: 12.5px;
+  line-height: 1.52;
   font-variant-ligatures: none;
 }
 
 .terminal-line {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
+  grid-template-columns: 15px minmax(0, 1fr);
   gap: 8px;
 }
 
@@ -114,26 +307,44 @@
 
 .terminal-prompt {
   color: var(--green);
+  font-weight: 600;
 }
 
 .terminal-output {
   color: var(--ink-3);
 }
 
-.terminal-output[data-final] code {
+.terminal-output[data-tone="ok-mark"] .terminal-mark,
+.terminal-output[data-tone="ok"] .terminal-mark,
+.terminal-output[data-tone="final"] .terminal-mark {
+  color: var(--green);
+  font-weight: 500;
+}
+
+.terminal-output[data-tone="ok"] code {
+  color: var(--green);
+  font-weight: 500;
+}
+
+.terminal-output[data-tone="license"] code {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.terminal-output[data-tone="final"] code {
   font-weight: 600;
   color: var(--ink);
 }
 
 .terminal-cursor {
   display: inline-block;
-  width: 8px;
-  height: 15px;
+  width: 7px;
+  height: 13px;
   vertical-align: -2px;
   background: var(--green);
 }
 
-/* ── Step 02: Minimal 3-node Connect tunnel pass-through flow ──────────────────── */
+/* ── Minimal 3-node Connect tunnel pass-through flow (reused by /features/remote-control/) ── */
 .trust-relay {
   display: flex;
   flex-direction: column;
@@ -234,7 +445,6 @@
   color: var(--ink-2);
 }
 
-/* Bidirectional animated pass-through conduits */
 .trust-conduit {
   display: flex;
   flex-direction: column;
@@ -283,19 +493,23 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .trust-panel[data-active] .trust-packet--fwd-1 {
+  .trust-panel[data-active] .trust-packet--fwd-1,
+  .rcf-relay-card .trust-packet--fwd-1 {
     animation: trust-packet-right 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite backwards;
   }
 
-  .trust-panel[data-active] .trust-packet--fwd-2 {
+  .trust-panel[data-active] .trust-packet--fwd-2,
+  .rcf-relay-card .trust-packet--fwd-2 {
     animation: trust-packet-right 2.4s cubic-bezier(0.22, 1, 0.36, 1) 0.55s infinite backwards;
   }
 
-  .trust-panel[data-active] .trust-packet--ret-2 {
+  .trust-panel[data-active] .trust-packet--ret-2,
+  .rcf-relay-card .trust-packet--ret-2 {
     animation: trust-packet-left 2.4s cubic-bezier(0.22, 1, 0.36, 1) 1.2s infinite backwards;
   }
 
-  .trust-panel[data-active] .trust-packet--ret-1 {
+  .trust-panel[data-active] .trust-packet--ret-1,
+  .rcf-relay-card .trust-packet--ret-1 {
     animation: trust-packet-left 2.4s cubic-bezier(0.22, 1, 0.36, 1) 1.75s infinite backwards;
   }
 }
@@ -372,12 +586,8 @@
   text-wrap: balance;
 }
 
-/* ── Responsive ────────────────────────────────────────────────────────────────── */
+/* ── Responsive ────────────────────────────────────────────────────────────── */
 @media (max-width: 1220px) {
-  .trust-stage {
-    padding: 28px 24px;
-  }
-
   .trust-relay-grid {
     --trust-conduit: 44px;
   }
@@ -387,14 +597,15 @@
   }
 }
 
-@media (max-width: 1024px) {
-  .trust-body {
-    min-height: 164px;
+@media (max-width: 1080px) {
+  .trust-split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
   }
 
-  .trust-stage {
-    min-height: 0;
-    padding: 28px 20px;
+  .trust-lede,
+  .trust-points {
+    max-width: 60ch;
   }
 
   .trust-relay-grid {
@@ -403,8 +614,20 @@
 }
 
 @media (max-width: 760px) {
-  .trust-body {
-    min-height: 192px;
+  .home-section.home-section--trust {
+    padding: 16px 0 56px;
+  }
+
+  .trust-card {
+    padding: 18px 16px 16px;
+    border-radius: 18px;
+    gap: 14px;
+  }
+
+  .terminal-body {
+    gap: 7px;
+    padding: 14px 14px 16px;
+    font-size: 11.8px;
   }
 
   .trust-relay-grid {
@@ -460,51 +683,31 @@
 }
 
 @media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
-  .trust-panel[data-active] .trust-packet--fwd-1 {
+  .trust-panel[data-active] .trust-packet--fwd-1,
+  .rcf-relay-card .trust-packet--fwd-1 {
     animation: trust-packet-down 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite backwards;
   }
 
-  .trust-panel[data-active] .trust-packet--fwd-2 {
+  .trust-panel[data-active] .trust-packet--fwd-2,
+  .rcf-relay-card .trust-packet--fwd-2 {
     animation: trust-packet-down 2.4s cubic-bezier(0.22, 1, 0.36, 1) 0.55s infinite backwards;
   }
 
-  .trust-panel[data-active] .trust-packet--ret-2 {
+  .trust-panel[data-active] .trust-packet--ret-2,
+  .rcf-relay-card .trust-packet--ret-2 {
     animation: trust-packet-up 2.4s cubic-bezier(0.22, 1, 0.36, 1) 1.2s infinite backwards;
   }
 
-  .trust-panel[data-active] .trust-packet--ret-1 {
+  .trust-panel[data-active] .trust-packet--ret-1,
+  .rcf-relay-card .trust-packet--ret-1 {
     animation: trust-packet-up 2.4s cubic-bezier(0.22, 1, 0.36, 1) 1.75s infinite backwards;
   }
 }
 
-@media (max-width: 640px) {
-  .trust-split .wf-item[data-active] .wf-step-title {
-    font-size: 15px;
-  }
-
-  .trust-body {
-    min-height: 220px;
-  }
-
-  .trust-stage {
-    padding: 20px 14px;
-  }
-
-  .terminal-body {
-    gap: 9px;
-    padding: 18px 18px 20px;
-    font-size: 12.5px;
-  }
-}
-
-@media (max-width: 480px) {
-  .trust-body {
-    min-height: 256px;
-  }
-}
-
-@media (max-width: 390px) {
-  .trust-body {
-    min-height: 280px;
+@media (prefers-reduced-motion: reduce) {
+  .trust-gh-cta,
+  .trust-gh-cta svg:last-child,
+  .trust-copy-btn {
+    transition: none;
   }
 }

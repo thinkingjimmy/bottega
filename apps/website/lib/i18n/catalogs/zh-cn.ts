@@ -186,7 +186,7 @@ export const zhCN = {
   downloadSection: {
     title: "用你已有的 Agent，立刻开始。",
     description: "Apple 芯片 Mac 免费下载。沿用已有订阅，文件留在本地，绝无遥测。",
-    note: "核心代码 MIT · macOS Apple 芯片",
+    note: "核心代码 MIT · Apple 芯片 Mac · 零遥测",
     github: "在 GitHub 查看",
   },
   footer: {
@@ -575,11 +575,28 @@ export const zhCN = {
       },
     },
     trust: {
-      title: ["代码开源，数据留在本机，", "不收集任何使用信息。"],
-      lede: "Bottega 自研代码以 MIT 协议开源，不含统计、埋点或崩溃上报。项目文件保存在你指定的本地文件夹，Agent 直接用你的官方账号登录；使用 Bottega Connect 远程连接时，设备间通信经由隧道实时转发，不对对话和项目文件做中心化存储。",
+      title: ["代码开源，", "数据留在本机，", "不收集任何使用信息。"],
+      lede: "Bottega 自研代码以 MIT 协议开源，不含统计、埋点或崩溃上报。每个 Agent 都直接使用你自己的官方账号登录。",
       github: "在 GitHub 查看",
+      points: [
+        {
+          title: "MIT 开源核心。",
+          body: "每一行代码和依赖都可自由审阅，也可以随时 Fork 并自行编译桌面端安装包。",
+        },
+        {
+          title: "保存在你的本地文件夹。",
+          body: "对话、项目、Base、App 与 Skills 均以可读文件留在本机，备份只需复制文件夹。",
+        },
+        {
+          title: "零遥测与追踪。",
+          body: "不含分析、追踪或崩溃上报；除非你主动导出，运行日志只会留在本地。",
+        },
+      ],
       showcase: {
-        ariaLabel: "开源透明与隧道转发边界",
+        ariaLabel: "开源源码与零遥测校验",
+        cardTitle: "审阅源码并自行构建",
+        copyCommands: "复制命令",
+        copied: "已复制",
         steps: {
           source: {
             title: "MIT 开源，绝无遥测",

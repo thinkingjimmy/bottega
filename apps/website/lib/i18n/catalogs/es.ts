@@ -222,7 +222,7 @@ export const es = {
     title: "Empieza con los Agentes que ya usas.",
     description:
       "Descarga gratuita para Mac con chip de Apple. Conserva tus suscripciones y archivos locales, sin telemetría.",
-    note: "Núcleo MIT · macOS Apple Silicon",
+    note: "Núcleo MIT · Mac Apple Silicon · Cero telemetría",
     github: "Ver en GitHub",
   },
   footer: {
@@ -625,11 +625,28 @@ export const es = {
       },
     },
     trust: {
-      title: ["Código abierto. Archivos locales.", "Cero telemetría."],
-      lede: "El código propio de Bottega tiene licencia MIT, sin analítica, seguimiento ni envío de fallos. Tus archivos se guardan en la carpeta que elijas, cada Agente inicia sesión con tu propia cuenta y Bottega Connect reenvía el tráfico entre tus dispositivos por un túnel sin almacenar de forma centralizada tus chats ni archivos.",
+      title: ["Código abierto.", "Archivos locales.", "Cero telemetría."],
+      lede: "El código propio de Bottega tiene licencia MIT, sin analítica, seguimiento ni envío de fallos. Cada Agente inicia sesión directamente con tu propia cuenta.",
       github: "Ver en GitHub",
+      points: [
+        {
+          title: "Núcleo con licencia MIT.",
+          body: "Inspecciona cada archivo, verifica las dependencias o haz fork y compila tu propia versión de escritorio.",
+        },
+        {
+          title: "Tu carpeta local.",
+          body: "Chats, Proyectos, Base, Apps y Skills se guardan como archivos legibles en tu ordenador.",
+        },
+        {
+          title: "Cero telemetría.",
+          body: "Sin analítica, seguimiento ni informes de fallos. Los registros permanecen locales salvo que los exportes.",
+        },
+      ],
       showcase: {
-        ariaLabel: "Código abierto y túnel sin almacenamiento",
+        ariaLabel: "Verificación de código abierto y cero telemetría",
+        cardTitle: "Auditar y compilar el código",
+        copyCommands: "Copiar comandos",
+        copied: "Copiado",
         steps: {
           source: {
             title: "Código abierto, cero telemetría",

@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Uses localized SiteCatalog copy, one Locale and localizedPath, next/link, the repository issues URL, Reveal, and the Stroke/D primitives
- * [OUTPUT]: Exports the localized FaqSection — a heading column beside the questions, each a native disclosure with the first one open; an answer about plans ends with a link to the pricing page
- * [POS]: Last home section, where "Release your own version" used to close the page; the open-source argument now lives in the Trust section
+ * [INPUT]: Uses localized SiteCatalog copy, one Locale and localizedPath, next/link, the repository issues URL, Reveal, and the Stroke/D primitives.
+ * [OUTPUT]: Exports the localized FaqSection — an Atelier Tactile 2-column split (372px editorial heading rail + native single-open disclosures with soft rounded open-state cards and pricing link).
+ * [POS]: Last homepage content section before DownloadSection, aligned on the 1240px editorial axis.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -13,38 +13,64 @@ import { Reveal } from "../reveal";
 
 export function FaqSection({ locale, catalog }: { locale: Locale; catalog: SiteCatalog }) {
   const copy = catalog.home.faq;
+
   return (
-    <section className="home-section" id="faq">
+    <section className="home-section home-section--faq" id="faq" aria-labelledby="faq-title">
       <Reveal>
-        <div className="faq">
-          <div className="faq-intro">
-            <h2 className="home-title">{copy.title}</h2>
-            <p className="faq-lede">
-              {copy.lede}{" "}
-              <a href={`${REPO}/issues`} rel="noreferrer" target="_blank">
-                {copy.issues}
+        <div className="faq-wrap">
+          <div className="faq-divider" aria-hidden="true" />
+          <div className="faq">
+            <div className="faq-intro">
+              <h2 className="faq-title" id="faq-title">
+                {copy.title}
+              </h2>
+              <p className="faq-lede">{copy.lede}</p>
+              <a className="faq-gh-link" href={`${REPO}/issues`} rel="noreferrer" target="_blank">
+                <span>{copy.issues}</span>
+                <Stroke d={D.arrowUpRight} size={13} width={2} />
               </a>
-            </p>
-          </div>
-          {/* 原生 details：不要脚本就能开合、键盘与读屏天然可用；第一问默认展开，这一节一眼就有答案。 */}
-          <div className="faq-list">
-            {copy.items.map((item, at) => (
-              <details className="faq-item" key={item.question} open={at === 0}>
-                <summary>
-                  <span>{item.question}</span>
-                  <Stroke d={D.plus} size={18} width={1.8} />
-                </summary>
-                <p>
-                  {item.answer}
-                  {"pricingLinkLabel" in item ? (
-                    <>
-                      {" "}
-                      <Link href={localizedPath(locale, "/pricing/")}>{item.pricingLinkLabel}</Link>
-                    </>
-                  ) : null}
-                </p>
-              </details>
-            ))}
+            </div>
+
+            {/* 原生 details + 同名互斥组：零脚本即可单开合、键盘与读屏天然可用；第一问默认展开。 */}
+            <div className="faq-list">
+              {copy.items.map((item, at) => (
+                <details
+                  className="faq-item"
+                  name="bottega-home-faq"
+                  key={item.question}
+                  open={at === 0}
+                >
+                  <summary>
+                    <span>{item.question}</span>
+                    <span className="faq-toggle-icon" aria-hidden="true">
+                      <svg
+                        width="17"
+                        height="17"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.85"
+                        strokeLinecap="round"
+                      >
+                        <path d="M5 12h14" />
+                        <path className="faq-toggle-v" d="M12 5v14" />
+                      </svg>
+                    </span>
+                  </summary>
+                  <p>
+                    {item.answer}
+                    {"pricingLinkLabel" in item ? (
+                      <>
+                        {" "}
+                        <Link href={localizedPath(locale, "/pricing/")}>
+                          {item.pricingLinkLabel}
+                        </Link>
+                      </>
+                    ) : null}
+                  </p>
+                </details>
+              ))}
+            </div>
           </div>
         </div>
       </Reveal>
