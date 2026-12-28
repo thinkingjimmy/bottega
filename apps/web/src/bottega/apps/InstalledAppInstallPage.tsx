@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Public packageId, optional exact version, primary/target environmentId, and optional injectable backend for browser tests.
- * [OUTPUT]: Bottega-rendered Install Confirmation screen displaying verified allowlist repo, publisher, version, site scope, isolated dataset binding, and explicit Install/Update/Cancel actions.
+ * [OUTPUT]: Bottega-rendered Install Confirmation screen displaying the release repository, publisher, version, site scope, isolated dataset binding, and explicit Install/Update/Cancel actions.
  * [POS]: Native confirmation screen opened by `bottega://apps/install/<pkg>` deep links or pasted links in Apps; never auto-installs or pre-grants web observation.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -26,7 +26,6 @@ import {
   GlobeIcon,
   PackageIcon,
   RefreshCwIcon,
-  ShieldCheckIcon,
 } from "lucide-react";
 import { useContext, useEffect, useEffectEvent, useState } from "react";
 import { Button } from "~/components/ui/button";
@@ -37,6 +36,7 @@ import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { DirectoryLayout } from "../directory/AppDirectory";
 import { resolveEmbedOrigin } from "./appNavigation";
 import { installedAppsInstall, installedAppsPreviewInstall, runAppCommand } from "./appRpc";
+import { useAppReleaseError } from "./useAppReleaseError";
 
 export interface InstalledAppInstallBackend {
   readonly previewInstall: (input: {
@@ -72,18 +72,6 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-function errorMessage(cause: unknown, fallback: string): string {
-  if (
-    cause &&
-    typeof cause === "object" &&
-    "message" in cause &&
-    typeof cause.message === "string"
-  ) {
-    return cause.message;
-  }
-  return fallback;
-}
-
 export function InstalledAppInstallPage({
   packageId,
   version,
@@ -98,6 +86,7 @@ export function InstalledAppInstallPage({
   readonly isDesktop?: boolean | undefined;
 }) {
   const gt = useGT();
+  const errorMessage = useAppReleaseError();
   const navigate = useNavigate();
   const registry = useContext(RegistryContext);
   const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
@@ -168,7 +157,7 @@ export function InstalledAppInstallPage({
       (preview) => ({ ok: true as const, preview }),
       (cause) => ({
         ok: false as const,
-        error: errorMessage(cause, gt`Could not verify this App release.`),
+        error: errorMessage(cause, gt`Could not load this App release.`),
       }),
     ),
   );
@@ -274,7 +263,7 @@ export function InstalledAppInstallPage({
           className="flex items-center gap-3 rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground"
         >
           <Spinner className="size-4" />
-          <T>Verifying official release metadata and checksum…</T>
+          <T>Loading App details…</T>
         </div>
       ) : previewError || !preview ? (
         <div
@@ -286,11 +275,10 @@ export function InstalledAppInstallPage({
             <AlertTriangleIcon className="mt-0.5 size-5 shrink-0 text-destructive" />
             <div className="space-y-1">
               <h2 className="text-base font-medium">
-                <T>Could not verify this App</T>
+                <T>Could not load this App</T>
               </h2>
               <p className="text-sm text-muted-foreground">
-                {previewError ??
-                  gt`This package could not be verified against Bottega's official allowlist.`}
+                {previewError ?? gt`Could not load this App release.`}
               </p>
             </div>
           </div>
@@ -314,12 +302,6 @@ export function InstalledAppInstallPage({
                   <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">
                     v{preview.version}
                   </span>
-                  {preview.immutable ? (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs text-foreground">
-                      <ShieldCheckIcon className="size-3.5 text-success-foreground" />
-                      <T>Official allowlist</T>
-                    </span>
-                  ) : null}
                 </div>
                 <p className="text-sm text-muted-foreground">{preview.description}</p>
               </div>

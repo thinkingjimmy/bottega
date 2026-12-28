@@ -1861,10 +1861,12 @@
   ],
   "118c1c3478dc67f9": "Den här EPUB-filen saknar läsbara kapitel eller bildsidor.",
   "118c91c9bd1d0bd3": "Insamlingstid",
+  "118f9c0bd0f8be2a": "Den här versionen är inte tillgänglig. Klistra in länken till kodarkivet för att prova den senaste versionen.",
   "11935d5dd5e3ca4f": "Den installerade versionen har begränsat stöd.",
   "11940688ec3a7047": "Anslut",
   "11abf926b7c35e41": "Senare",
   "11ac2059c450348e": "Du kan klistra in den när nedladdningen är klar.",
+  "11b6c42eaa89f3d3": "Appaketet är ogiltigt eller har ändrats. Kontrollera versionen och försök igen.",
   "11c0cd6577972f59": [
     [
       "status",
@@ -7147,6 +7149,7 @@
     ["directLimit"],
     " GB."
   ],
+  "41c9389856ed7e98": "Klistra in en installationslänk för Bottega eller GitHub-länken till en officiell app. Du kan granska appen innan du installerar den.",
   "41c978af6006ea19": "Fler agenter i ACP Registry",
   "41d0b1af4ffb4911": [
     "Ange lösenordet eller verifieringskoden som krävs av",
@@ -9035,6 +9038,7 @@
   "5211c9a084b5167e": "Öka intervall för Git fetch",
   "521642b9445bb6f1": "Visa länkade objekt",
   "52174c81d384c1b8": "Det gick inte att öppna webbläsaren",
+  "522599aa8cfb06e0": "Läser in appinformation…",
   "5225ad17156cd5c7": "Inmatningen kopplades från, återansluter…",
   "5225dbce031c356d": "Kunde inte lista ACP-sessioner",
   "5227373022ff608b": [
@@ -10640,6 +10644,7 @@
   "62069efb63b86588": "Skrivgenomströmning",
   "620720c79310b6cc": "Kopiera grennamn",
   "620a345458e0b649": "Inställningar för pull requests",
+  "620eec3045985334": "Det gick inte att läsa in den här appversionen.",
   "621044c6c9ef8a5c": "Your organization turned off cross-device connections",
   "62111f83eab9de94": ["Fjärrmiljöns slutpunkt returnerade ett ogiltigt svar från ", ["url"], "."],
   "6211869de9f3fca2": "… kolumner",
@@ -12718,6 +12723,7 @@
       }
     ]
   ],
+  "73147b8989f5fdd7": "Använd en installationslänk för Bottega eller en länk till ett officiellt kodarkiv eller en officiell version på GitHub.",
   "731eb6db78ec1eeb": "Kör varje begäran",
   "732147fca729ea83": "Skapa uppgift",
   "732a89aba392f0e2": "Reläet beviljade oväntade omfång för DPoP-åtkomsttoken.",
@@ -13353,7 +13359,6 @@
   "78b926809086135f": "Tar bort…",
   "78b96e6088c4cb45": "Ta bort från grupp",
   "78c2fb198de6b9b1": "Navigering",
-  "78c4d2928472862d": "Klistra in en officiell installationslänk för Bottega. Du får granska källkodsförråd, version och behörigheter innan något installeras.",
   "78c6bb19f173296b": "More agents' usage",
   "78c7ab410041fdc3": "Du stoppade det här svaret",
   "78d84dfb70888176": "Miljöbegäran misslyckades.",
@@ -13943,6 +13948,7 @@
   "7d0ec1fcdf687fe3": "Klicka för att dölja e-postadressen",
   "7d15dc75ec276b91": "Läser dina agenters konfigurationer …",
   "7d160729d1afcd58": "Länka pull request",
+  "7d18d5192bd4aadb": "Det gick inte att läsa in appen",
   "7d1e0ed3a3316d2c": "Söker filer i arbetsytan…",
   "7d1f17efbba3b58c": [["device"], " får"],
   "7d1f28fb3358e45d": "Visar konfetti när du markerar en tråd som klar med knappen i sidofältet.",
@@ -13985,7 +13991,6 @@
       }
     ]
   ],
-  "7d7024e65c2c59bd": "Officiell tillåten lista",
   "7d76f922ff9ae0bd": ["Servern ", ["label"]],
   "7d79f3ae32610465": [
     {
@@ -18878,7 +18883,6 @@
   "acf07d4d8c48df9a": "Inget du har valt går förlorat",
   "acfb227822f3b73b": "Det här kortkommandot är redan konfigurerat.",
   "acfb3ebc24cd3ebd": "Kunde inte kontrollera Bottega Connect.",
-  "ad00027c39b654c1": "Ange en officiell installationslänk för Bottega (till exempel https://www.getbottega.app/apps/install/x-reader/ eller bottega://apps/install/x-reader).",
   "ad034b5017a756fd": [["machine"], " misslyckades"],
   "ad085812d3867208": [["includes"], " Det börjar gälla när du betalar. Slutdatumet ändras inte."],
   "ad0aa38ee9fe8b32": "Välj hur Dev- och Nightly-miljöer identifieras.",
@@ -19455,7 +19459,6 @@
   "b194c0c461e28712": ["Feedback skickad till OpenAI.\n\nTråd-ID: `", ["feedbackId"], "`"],
   "b19901e1d2109681": "Tas bort när du loggar ut från Bottega Connect eller byter konto.",
   "b19ac44963e16b20": "Låt en annan dator styra",
-  "b19dee2e381d910b": "Kunde inte verifiera den här apputgåvan.",
   "b19f9af942f3faa2": "Ange eller välj en annan lokal mapp för Android AVD:er.",
   "b1aa1415f4b1aef4": "Läs väntande frågor",
   "b1aab7dd48680521": ["Slå ihop med ”", ["label"], "”"],
@@ -21390,7 +21393,6 @@
   "c37f52d84a975050": "Kompakt",
   "c3808951215a00c1": "Kunde inte uppdatera Bottega Connect",
   "c38a2b82dbc18e94": "Visa modeller",
-  "c38c7f4d1145d8c2": "Verifierar officiell utgåvemetadata och kontrollsumma…",
   "c38ec1ad5100c82e": "Manuell uppdatering krävs",
   "c39262527ef4b7a0": "Agentöverlämning och delegering",
   "c39d3d15fe08b066": "Körningen listar det inte längre.",
@@ -23874,6 +23876,7 @@
   "d8cccf2fed3a4a43": "Körningsgränser",
   "d8ce4e449b5ca83a": "Device name",
   "d8cebdb087f63fa9": [["_gt_1"], " är redan uppdaterad (v", ["_gt_2"], ")"],
+  "d8d110d4836147ee": "Det gick inte att nå GitHub Releases. Kontrollera anslutningen och försök igen.",
   "d8db23c37e3b4683": "Återställ plats för worktrees till standard",
   "d8deff1d467f95c8": "Cloud & remote devices",
   "d8e7674da43f3186": "Ärvt från repots t3.json",
@@ -26078,7 +26081,6 @@
   ],
   "ecfa30f61a8ca42f": "Dina enheter kan använda den här datorn. När den har stängts av kan du bara slå på den igen på den datorn.",
   "ed0208352abc7ead": "Använd teckensnitt",
-  "ed042251c6dd6af0": "Kunde inte verifiera den här appen",
   "ed11c79aa6b8865d": "Visning av ansträngning",
   "ed16b7112186fcee": "Hittade i dina agenter",
   "ed21071d64e5b294": "bekräfta",
@@ -27924,7 +27926,6 @@
   ],
   "ff5390ce987074ee": "Miljön är inte ansluten.",
   "ff56417bdb195448": ["Miljö: ", ["environment"]],
-  "ff5a9e1841192969": "Det här paketet kunde inte verifieras mot Bottegas officiella tillåtna lista.",
   "ff5c6d38a6e7c625": "Base · 32 poster",
   "ff5f1c260e87ecde": "Kontrollera att backenden kan nås från den här webbläsaren, stöder CORS för webbaserade klienter och betjänas via HTTPS när den här sidan öppnas via HTTPS.",
   "ff69810de5340bfb": "klar",

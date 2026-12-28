@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Install links from the Bottega website (`https://www.getbottega.app/apps/install/<pkg>/`), desktop protocol URLs (`bottega://apps/install/<pkg>`), or pasted user input.
- * [OUTPUT]: Strict parsers (`parseAppInstallLink`, `parseAppInstallDeepLink`, `appInstallAppPath`, `appInstallDeepLinkAppPath`) and canonical builders (`buildAppInstallDeepLink`, `buildAppInstallWebUrl`).
+ * [INPUT]: Official Bottega install links and GitHub repository or release links pasted into Apps.
+ * [OUTPUT]: Package and version selections, Bottega handoff routes, and canonical install links.
  * [POS]: Shared install-link contract between apps/desktop, apps/web, and apps/website; allows only a public package slug and an optional exact version while rejecting URLs, paths, commands, and grant params.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -13,6 +13,7 @@ const VERSION_RE = /^v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]{1,32})?)$/u;
 const APP_SCHEME_RE = new RegExp(`^${BOTTEGA_URL_SCHEME}(?:-[a-z]+)?:$`, "u");
 const WEBSITE_HOSTS = new Set(["www.getbottega.app", "getbottega.app"]);
 const LOCALE_PREFIXES = new Set(["zh-CN", "ja", "fr", "es"]);
+export const X_APP_SOURCE = { packageId: "x-reader", repo: "thinkingjimmy/bottega-x" } as const;
 
 export interface AppInstallLinkTarget {
   readonly packageId: string;
@@ -67,7 +68,7 @@ export function parseAppInstallDeepLink(raw: string): AppInstallLinkTarget | nul
  * Parse an official website install link (`https://[www.]getbottega.app[/<locale>]/apps/install/<packageId>/[?version=<semver>]`)
  * or a `bottega://apps/install/<packageId>` deep link.
  */
-export function parseAppInstallLink(raw: string): AppInstallLinkTarget | null {
+function parseAppInstallHandoff(raw: string): AppInstallLinkTarget | null {
   const fromDeepLink = parseAppInstallDeepLink(raw);
   if (fromDeepLink) return fromDeepLink;
 
@@ -93,6 +94,27 @@ export function parseAppInstallLink(raw: string): AppInstallLinkTarget | null {
     : { packageId };
 }
 
+/** GitHub links are only install requests when pasted into the install dialog. */
+export function parseAppInstallLink(raw: string): AppInstallLinkTarget | null {
+  const value = raw.trim();
+  const link = /^(?:github\.com|(?:www\.)?getbottega\.app)\//iu.test(value)
+    ? `https://${value}`
+    : value;
+  if (link.length > 512) return null;
+  const url = parseUrl(link);
+  if (url?.origin !== "https://github.com") return parseAppInstallHandoff(link);
+  if (url.username || url.password || url.search || url.hash) return null;
+  const path = url.pathname.slice(1).replace(/\/$/u, "");
+  const [owner, repo, ...rest] = path.split("/");
+  if (`${owner}/${repo}`.toLowerCase() !== X_APP_SOURCE.repo) return null;
+  const { packageId } = X_APP_SOURCE;
+  const suffix = rest.join("/");
+  if (!suffix || suffix === "releases" || suffix === "releases/latest") return { packageId };
+  if (rest.length !== 3 || rest[0] !== "releases" || rest[1] !== "tag") return null;
+  const version = normalizeAppInstallVersion(rest[2]);
+  return version ? { packageId, version } : null;
+}
+
 function formatInternalInstallPath(target: AppInstallLinkTarget): string {
   const base = `/apps/install/${encodeURIComponent(target.packageId)}`;
   if (!target.version) return base;
@@ -108,7 +130,7 @@ export function appInstallDeepLinkAppPath(value: string): string | null {
 
 /** Map either a `bottega://` or official `https://www.getbottega.app/apps/install/...` link to the confirmation route. */
 export function appInstallAppPath(value: string): string | null {
-  const target = parseAppInstallLink(value);
+  const target = parseAppInstallHandoff(value);
   return target ? formatInternalInstallPath(target) : null;
 }
 

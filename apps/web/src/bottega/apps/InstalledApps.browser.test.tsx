@@ -1,6 +1,6 @@
 /**
  * [INPUT]: InstalledAppInstallPage, InstalledAppPage, and InstalledAppsSection with injectable test backends.
- * [OUTPUT]: Browser tests verifying install confirmation UX, update re-consent, paste-link validation, D-40 non-desktop zero-iframe enforcement, and uninstall dialog flow.
+ * [OUTPUT]: Browser tests for GitHub links, install consent, update direction, the non-desktop Space view, and uninstall.
  * [POS]: Browser test coverage for Stage 3 installable App UI and cross-client sandbox boundary.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -21,8 +21,9 @@ import type {
 } from "@t3tools/contracts/bottega";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import { expect, it } from "vite-plus/test";
+import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
+import { toastManager } from "~/components/ui/toast";
 import { environmentCatalog } from "~/connection/catalog";
 import { render } from "../../../test/render";
 import {
@@ -46,17 +47,14 @@ const SAMPLE_PREVIEW: InstalledAppPreviewResult = {
   icon: "globe",
   publisher: "Bottega Official (thinkingjimmy)",
   repo: "thinkingjimmy/bottega-x",
-  repoId: 990001001,
   repoUrl: "https://github.com/thinkingjimmy/bottega-x",
   version: "1.0.0" as InstalledAppVersion,
   releaseTag: "v1.0.0",
   releaseUrl: "https://github.com/thinkingjimmy/bottega-x/releases/tag/v1.0.0",
   releaseNotes: "Initial X reading history release.",
-  assetId: 1001,
   assetName: "x-reader-v1.0.0.zip",
   assetSize: 42_000,
   sha256: SHA_V1,
-  immutable: true,
   minClientVersion: "0.1.0",
   clientCompatible: true,
   browserOrigin: "https://x.com",
@@ -292,19 +290,33 @@ it("updates while preserving existing dataset, binds expected snapshot, requires
   });
 });
 
-it("never mounts an external package iframe on non-Desktop clients and renders built-in Space view", async () => {
+it("shows Space on non-desktop clients and skips older releases when checking for updates", async () => {
   let uninstalled = false;
+  using toast = vi.spyOn(toastManager, "add");
+  const openUpdate = vi.fn();
   const backend: InstalledAppPageBackend = {
     detailAtom: Atom.make(AsyncResult.success(SAMPLE_DETAIL)),
     pin: async () => {},
-    checkUpdate: async () => SAMPLE_PREVIEW,
+    checkUpdate: async () => ({
+      ...SAMPLE_PREVIEW,
+      version: "0.9.0" as InstalledAppVersion,
+      alreadyInstalled: {
+        installationId: INST_ID,
+        snapshotId: SNAP_ID,
+        version: SAMPLE_DETAIL.version,
+        dataId: DATA_ID,
+        isSameVersion: false,
+        isDowngrade: true,
+        observeScopeChanged: false,
+      },
+    }),
     rollback: async () => {},
     uninstall: async () => {
       uninstalled = true;
       return { preservedDataId: DATA_ID };
     },
     renewAccess: async () => SAMPLE_DETAIL,
-    onOpenUpdateConfirmation: () => {},
+    onOpenUpdateConfirmation: openUpdate,
     onUninstalled: () => {},
   };
 
@@ -323,6 +335,11 @@ it("never mounts an external package iframe on non-Desktop clients and renders b
   await expect.element(screen.getByText(/built-in Space viewer/i)).toBeVisible();
   // D-40 hard check: zero external package iframes mounted on Web/Mobile.
   expect(document.querySelectorAll("iframe").length).toBe(0);
+
+  await userEvent.click(screen.getByRole("button", { name: "App actions" }));
+  await userEvent.click(screen.getByRole("menuitem", { name: "Check for updates" }));
+  await expect.poll(() => toast.mock.calls.at(-1)?.[0].type).toBe("info");
+  expect(openUpdate).not.toHaveBeenCalled();
 
   // Open actions menu and confirm uninstall dialog explains Space data is preserved.
   await userEvent.click(screen.getByRole("button", { name: "App actions" }));
@@ -348,4 +365,7 @@ it("rejects unsafe pasted links and accepts official install links in the Apps d
   await userEvent.fill(input, "bottega://apps/install/x-reader?auto=1");
   await userEvent.click(screen.getByRole("button", { name: "Review install" }));
   await expect.element(screen.getByRole("alert")).toBeVisible();
+  await userEvent.fill(input, "https://github.com/thinkingjimmy/bottega-x");
+  await userEvent.click(screen.getByRole("button", { name: "Review install" }));
+  await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument();
 });

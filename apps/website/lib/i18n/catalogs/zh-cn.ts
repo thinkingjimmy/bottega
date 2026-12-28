@@ -769,7 +769,7 @@ export const zhCN = {
           "你选的 AI：你的消息和代码会发给你安装并选择的 agent 的提供方，适用该提供方自己的条款。",
           "Agent 安装器与登录：当你点击安装 Claude Code、Codex 或 Antigravity CLI 时，Bottega 会在所选电脑上运行对应厂商的官方安装脚本（claude.ai、chatgpt.com 或 antigravity.google）。你输入的登录码或 API 密钥只会通过当前连接发送给该电脑上的 CLI（使用 Bottega Connect 时会经由 Bottega 中继转发），Bottega 从不存储或记录。",
           "更新：应用向 GitHub 查询最新版本，带上自己的版本号和平台。",
-          "已安装 App 的发行包：当你打开安装链接、安装官方白名单 App 或手动点击「检查更新」时，Bottega 会查询 GitHub Releases API 并从 GitHub 下载已校验的静态安装包。这类请求默认不在后台轮询，不携带浏览记录、项目名、账号或本机路径。",
+          "打开 App 安装链接或手动检查更新时，Bottega 会从官方 GitHub 仓库读取版本信息。你确认后，Bottega 才会下载并校验安装包。这些请求不会在后台自动发起，也不包含浏览记录、项目名称、账号或本机路径。",
           "模型列表和价格：来自各提供方和 GitHub 的公开文件。",
           "链接图标：对话里出现公开网站的链接时，应用向 Google 的图标服务请求图标，带上该网站的域名。本机和内网地址不会发送。",
           "官方模板市场：当你首次打开「创作空间 → 模板」（本地无缓存）、查看缓存列表中尚未缓存的模板图标或预览图、点击刷新、预览/安装/更新官方模板，或对话中的 agent 发起官方模板安装请求时（Bottega 会在展示确认卡前先从 GitHub 拉取模板包做静态安全扫描，即使随后拒绝也会产生此次只读拉取），Bottega 仅从 GitHub（openartifactsai/open-artifacts-templates）读取公开模板文件。安装计数已关闭，不会请求 open-artifacts.ai；使用模板创作时，你的材料与附件仅发送给你选定的 AI 服务商。",

@@ -1871,10 +1871,12 @@
   ],
   "118c1c3478dc67f9": "Este EPUB não tem capítulos nem páginas de imagem legíveis.",
   "118c91c9bd1d0bd3": "Tempo de coleta",
+  "118f9c0bd0f8be2a": "Esta versão não está disponível. Cole o link do repositório para tentar a versão mais recente.",
   "11935d5dd5e3ca4f": "A versão instalada tem suporte limitado.",
   "11940688ec3a7047": "Conectar",
   "11abf926b7c35e41": "Mais tarde",
   "11ac2059c450348e": "Você poderá colá-lo quando o download terminar.",
+  "11b6c42eaa89f3d3": "O pacote do App é inválido ou foi alterado. Confira a versão e tente novamente.",
   "11c0cd6577972f59": [
     [
       "status",
@@ -7186,6 +7188,7 @@
     ["directLimit"],
     " GB."
   ],
+  "41c9389856ed7e98": "Cole um link de instalação do Bottega ou o link do GitHub de um App oficial. Você pode conferir os detalhes antes de instalar.",
   "41c978af6006ea19": "Mais agentes no ACP Registry",
   "41d0b1af4ffb4911": [
     "Informe a senha ou o código de verificação exigido por",
@@ -9075,6 +9078,7 @@
   "5211c9a084b5167e": "Aumentar o intervalo de fetch do Git",
   "521642b9445bb6f1": "Mostrar itens vinculados",
   "52174c81d384c1b8": "Não foi possível abrir o navegador",
+  "522599aa8cfb06e0": "Carregando detalhes do App…",
   "5225ad17156cd5c7": "Entrada desconectada, reconectando…",
   "5225dbce031c356d": "Não foi possível listar as sessões ACP",
   "5227373022ff608b": [
@@ -10709,6 +10713,7 @@
   "62069efb63b86588": "Taxa de gravação",
   "620720c79310b6cc": "Copiar nome do branch",
   "620a345458e0b649": "Configurações de pull requests",
+  "620eec3045985334": "Não foi possível carregar esta versão do App.",
   "621044c6c9ef8a5c": "Your organization turned off cross-device connections",
   "62111f83eab9de94": [
     "O endpoint do ambiente remoto retornou uma resposta inválida de ",
@@ -12813,6 +12818,7 @@
       }
     ]
   ],
+  "73147b8989f5fdd7": "Use um link de instalação do Bottega ou o link do repositório ou da versão de um App oficial no GitHub.",
   "731eb6db78ec1eeb": "Executar toda requisição",
   "732147fca729ea83": "Criar tarefa",
   "732a89aba392f0e2": "O relay concedeu escopos inesperados ao token de acesso DPoP.",
@@ -13453,7 +13459,6 @@
   "78b926809086135f": "Excluindo…",
   "78b96e6088c4cb45": "Remover do grupo",
   "78c2fb198de6b9b1": "Navegação",
-  "78c4d2928472862d": "Cole um link oficial de instalação do Bottega. Você revisará o repositório verificado, a versão e as permissões antes de instalar qualquer coisa.",
   "78c6bb19f173296b": "More agents' usage",
   "78c7ab410041fdc3": "Você parou esta resposta",
   "78d84dfb70888176": "A solicitação ao ambiente falhou.",
@@ -14041,6 +14046,7 @@
   "7d0ec1fcdf687fe3": "Clique para ocultar o e-mail",
   "7d15dc75ec276b91": "Lendo as configurações dos seus agentes…",
   "7d160729d1afcd58": "Vincular pull request",
+  "7d18d5192bd4aadb": "Não foi possível carregar este App",
   "7d1e0ed3a3316d2c": "Pesquisando arquivos do workspace…",
   "7d1f17efbba3b58c": [["device"], " receberá"],
   "7d1f28fb3358e45d": "Mostra confete ao concluir uma thread pelo botão da barra lateral.",
@@ -14083,7 +14089,6 @@
       }
     ]
   ],
-  "7d7024e65c2c59bd": "Lista oficial permitida",
   "7d76f922ff9ae0bd": ["servidor ", ["label"]],
   "7d79f3ae32610465": [
     {
@@ -19059,7 +19064,6 @@
   "acf07d4d8c48df9a": "Nada do que você escolheu se perde",
   "acfb227822f3b73b": "Este atalho já está configurado.",
   "acfb3ebc24cd3ebd": "Não foi possível verificar o Bottega Connect.",
-  "ad00027c39b654c1": "Insira um link oficial de instalação do Bottega (por exemplo, https://www.getbottega.app/apps/install/x-reader/ ou bottega://apps/install/x-reader).",
   "ad034b5017a756fd": [["machine"], " falhou"],
   "ad085812d3867208": [["includes"], " Começa quando você paga. A data de validade não muda."],
   "ad0aa38ee9fe8b32": "Escolha como os ambientes Dev e Nightly são identificados.",
@@ -19617,7 +19621,6 @@
   "b194c0c461e28712": ["Feedback enviado para a OpenAI.\n\nID da thread: `", ["feedbackId"], "`"],
   "b19901e1d2109681": "Removido quando você sai do Bottega Connect ou troca de conta.",
   "b19ac44963e16b20": "Outro computador controla",
-  "b19dee2e381d910b": "Não foi possível verificar esta versão do App.",
   "b19f9af942f3faa2": "Digite ou escolha outra pasta local para AVDs do Android.",
   "b1aa1415f4b1aef4": "Ler perguntas pendentes",
   "b1aab7dd48680521": ["Mesclar em “", ["label"], "”"],
@@ -21562,7 +21565,6 @@
   "c37f52d84a975050": "Compacto",
   "c3808951215a00c1": "Não foi possível atualizar o Bottega Connect",
   "c38a2b82dbc18e94": "Mostrar modelos",
-  "c38c7f4d1145d8c2": "Verificando metadados e checksum da versão oficial…",
   "c38ec1ad5100c82e": "Atualização manual necessária",
   "c39262527ef4b7a0": "Transferência e delegação de agentes",
   "c39d3d15fe08b066": "Esta execução não o lista mais.",
@@ -24056,6 +24058,7 @@
   "d8cccf2fed3a4a43": "Limites de execução",
   "d8ce4e449b5ca83a": "Device name",
   "d8cebdb087f63fa9": [["_gt_1"], " já está atualizado (v", ["_gt_2"], ")"],
+  "d8d110d4836147ee": "Não foi possível acessar o GitHub Releases. Verifique a conexão e tente novamente.",
   "d8db23c37e3b4683": "Redefinir o local dos worktrees para o padrão",
   "d8deff1d467f95c8": "Cloud & remote devices",
   "d8e7674da43f3186": "Herdado do t3.json do repositório",
@@ -26272,7 +26275,6 @@
   ],
   "ecfa30f61a8ca42f": "Seus dispositivos podem usar este computador. Depois de desativado, você só poderá reativá-lo naquele computador.",
   "ed0208352abc7ead": "Aplicar fonte",
-  "ed042251c6dd6af0": "Não foi possível verificar este App",
   "ed11c79aa6b8865d": "Exibição do esforço",
   "ed16b7112186fcee": "Encontrados nos seus agentes",
   "ed21071d64e5b294": "confirmar",
@@ -28131,7 +28133,6 @@
   ],
   "ff5390ce987074ee": "O ambiente não está conectado.",
   "ff56417bdb195448": ["Ambiente: ", ["environment"]],
-  "ff5a9e1841192969": "Este pacote não pôde ser verificado na lista oficial permitida do Bottega.",
   "ff5c6d38a6e7c625": "Base · 32 registros",
   "ff5f1c260e87ecde": "Verifique se o backend está acessível a partir deste navegador, se permite CORS para clientes hospedados e se é servido por HTTPS quando esta página é aberta via HTTPS.",
   "ff69810de5340bfb": "concluído",

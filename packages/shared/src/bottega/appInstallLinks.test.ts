@@ -1,6 +1,6 @@
 /**
  * [INPUT]: appInstallLinks parsers and builders.
- * [OUTPUT]: Unit tests proving install links accept only public package IDs + optional exact versions and reject arbitrary URLs, paths, commands, and grant params.
+ * [OUTPUT]: Explicit paste targets, normal link navigation, version selection, and invalid link cases.
  * [POS]: Contract tests for Stage 3 install link safety.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -44,11 +44,31 @@ describe("appInstallLinks", () => {
     ).toBe("/apps/install/x-reader?version=2.0.0");
   });
 
+  it("accepts X repository and release URLs only when pasted into the installer", () => {
+    const repo = "github.com/thinkingjimmy/bottega-x";
+    for (const url of [repo, `https://${repo}/`, `https://${repo}/releases/latest`]) {
+      expect(parseAppInstallLink(url)).toEqual({ packageId: "x-reader" });
+      expect(appInstallAppPath(url)).toBeNull();
+    }
+    const tag = `https://${repo}/releases/tag/v1.2.3`;
+    expect(parseAppInstallLink(tag)).toEqual({ packageId: "x-reader", version: "1.2.3" });
+    expect(appInstallAppPath(tag)).toBeNull();
+    expect(parseAppInstallLink("getbottega.app/apps/install/x-reader/")).toEqual({
+      packageId: "x-reader",
+    });
+  });
+
   it("rejects arbitrary hosts, unknown query params, commands, permissions, and path traversal", () => {
     const rejected = [
       "https://evil.example/apps/install/x-reader/",
       "http://www.getbottega.app/apps/install/x-reader/",
       "https://github.com/thinkingjimmy/bottega-x/releases/download/v1.0.0/x.zip",
+      "https://github.com/another-owner/bottega-x",
+      "https://github.com/thinkingjimmy/bottega-x?auto=1",
+      "https://github.com/thinkingjimmy/bottega-x/releases/tag/main",
+      "https://github.com/thinkingjimmy/bottega-x/tree/main",
+      "https://github.com.evil.example/thinkingjimmy/bottega-x",
+      "http://github.com/thinkingjimmy/bottega-x",
       "bottega://apps/install/x-reader?url=https://evil.example/a.zip",
       "bottega://apps/install/x-reader?auto=1",
       "bottega://apps/install/x-reader?grant=observe",

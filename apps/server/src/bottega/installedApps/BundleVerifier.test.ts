@@ -1,5 +1,5 @@
 /**
- * [INPUT]: BundleVerifier, OfficialAppAllowlist, and adversarial ZIP fixtures.
+ * [INPUT]: BundleVerifier, default X package bounds, and adversarial ZIP fixtures.
  * [OUTPUT]: Security tests verifying strict static checks, traversal/symlink/duplicate/zip-bomb rejection, manifest bounds, and external script/CDN rejection.
  * [POS]: Unit test suite for Stage 3 release package verification.
  * [PROTOCOL]: Update this header when making changes.
@@ -8,16 +8,10 @@
 import { describe, expect, it } from "vite-plus/test";
 import { InstalledAppError } from "@t3tools/contracts/bottega";
 import { sha256Hex, verifyInstalledAppArchive } from "./BundleVerifier.ts";
-import {
-  DEFAULT_OFFICIAL_APP_ALLOWLIST,
-  type OfficialAppAllowlistEntry,
-} from "./OfficialAppAllowlist.ts";
+import { DEFAULT_OFFICIAL_APP_ALLOWLIST } from "./OfficialAppAllowlist.ts";
 import { buildTestZip } from "./testZipHelper.ts";
 
-const X_ALLOWLIST_ENTRY: OfficialAppAllowlistEntry = {
-  ...DEFAULT_OFFICIAL_APP_ALLOWLIST[0]!,
-  expectedRepoId: 990001001,
-};
+const X_ALLOWLIST_ENTRY = DEFAULT_OFFICIAL_APP_ALLOWLIST[0]!;
 
 function makeValidManifest(overrides: Record<string, unknown> = {}) {
   return {

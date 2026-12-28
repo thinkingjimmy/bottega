@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Host SqlClient (migration 015), AppDataService, AssetSigner, ServerConfig, OfficialAppAllowlist, GitHubReleaseFetcher, and BundleVerifier.
+ * [INPUT]: Host SqlClient, AppDataService, AssetSigner, ServerConfig, App sources, public release files, and BundleVerifier.
  * [OUTPUT]: InstalledAppService managing Phase 1 allowlisted external App preview, SHA-256 + static-verified atomic installation, updates, rollback, pinning, uninstall (preserving Space data & retention), and signed asset serving.
  * [POS]: Host lifecycle authority for installable external Apps under `<stateDir>/installed-apps/` and `/api/installed-apps/`.
  * [PROTOCOL]: Update this header when making changes.
@@ -451,22 +451,19 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
       description: entry.description,
       icon: entry.icon,
       publisher: entry.publisher,
-      repo: release.repo,
-      repoId: release.repoId,
+      repo: entry.repo,
       repoUrl: release.repoUrl,
       version: release.version as InstalledAppPreviewResult["version"],
       releaseTag: release.releaseTag,
       releaseUrl: release.releaseUrl,
       releaseNotes: release.releaseNotes,
-      assetId: release.assetId,
       assetName: release.assetName,
       assetSize: release.assetSize,
       sha256: release.sha256 as InstalledAppPreviewResult["sha256"],
-      immutable: release.immutable,
       minClientVersion: release.minClientVersion,
       clientCompatible,
-      browserOrigin: release.browserOrigin,
-      observePaths: [...release.observePaths],
+      browserOrigin: entry.allowedBrowserOrigin,
+      observePaths: [...entry.allowedObservePaths],
       datasetLabel: entry.defaultDatasetName,
       ...(existing
         ? {
@@ -802,8 +799,8 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
                         description = ${verified.manifest.description},
                         icon = ${verified.manifest.icon ?? entry.icon},
                         publisher = ${entry.publisher},
-                        repo = ${release.repo},
-                        repo_id = ${release.repoId},
+                        repo = ${entry.repo},
+                        repo_id = ${entry.repoId},
                         active_snapshot_id = ${snapshotId},
                         active_version = ${release.version},
                         active_release_tag = ${release.releaseTag},
@@ -825,7 +822,7 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
                     ) VALUES (
                       ${installationId}, ${entry.packageId}, ${verified.manifest.name},
                       ${verified.manifest.description}, ${verified.manifest.icon ?? entry.icon},
-                      ${entry.publisher}, ${release.repo}, ${release.repoId},
+                      ${entry.publisher}, ${entry.repo}, ${entry.repoId},
                       ${snapshotId}, ${release.version}, ${release.releaseTag}, ${verified.sha256},
                       ${dataId}, 0, ${browserOrigin}, ${observeFingerprint}, ${manifestJson},
                       ${now}, ${now}
