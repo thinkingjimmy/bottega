@@ -286,7 +286,7 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
       view.document.removeEventListener("pointerdown", onPointerDown, true);
       view.removeEventListener("keydown", onKeyDown, true);
     };
-  }, [view]);
+  }, [composerFormRef, view]);
 
   // bottega: Keep the menu frame fixed and update the scrollbar as previews change height.
   return (
