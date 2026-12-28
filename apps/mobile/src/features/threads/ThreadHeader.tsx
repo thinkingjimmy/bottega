@@ -30,6 +30,8 @@ import { useNowAfter } from "../../lib/clock";
 import { useThreadListActions } from "../home/useThreadListActions";
 // bottega: The header and the list share the snooze sheet.
 import { useMobileSnooze } from "../apps/workspace/MobileSnoozeSheet";
+// bottega: Support bottom-right stacked Snooze / Settle pills during compact swipe-back.
+import { ThreadSwipeBackTriage } from "../apps/workspace/ThreadSwipeBackTriage";
 import { threadTitleActions, threadTitleDeadline } from "./threadList";
 import { useThreadListNow } from "./use-thread-list-now";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -421,14 +423,18 @@ export function ThreadHeader(props: ThreadHeaderProps) {
         />
       ) : null}
       {inspectorControl.launcherSheet}
-      {/* bottega: A group header handles its own recipients. */}
-      {groupHeader.active
-        ? groupHeader.snoozeSheet
-        : thread &&
-          snooze.sheet({
-            presets: serverConfig?.settings.snoozePresets,
-            onSnooze: (time, note) => void triage.snoozeThread(thread, time, note),
-          })}
+      {/* bottega: Offer swipe-back triage pills on compact Home->Thread navigation and host the snooze sheet. */}
+      <ThreadSwipeBackTriage
+        compact={!layout.usesSplitView && !props.onReturnToThread}
+        thread={props.draft ? undefined : thread}
+        menu={menu}
+        group={groupHeader.swipeBackTriage}
+        groupSnoozeSheet={groupHeader.snoozeSheet}
+        snooze={snooze}
+        snoozePresets={serverConfig?.settings.snoozePresets}
+        triage={triage}
+        onReturnHome={goBack}
+      />
     </>
   );
 }

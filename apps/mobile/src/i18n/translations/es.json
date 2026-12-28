@@ -2930,6 +2930,7 @@
       }
     ]
   ],
+  "2ee727c3bd88de96": "Suelta para posponer",
   "2eeff7454753db0f": "Comentarios sobre el artefacto enviados",
   "2ef0a0cae25e2ffd": "Cola en pausa",
   "2efc3a752cd1f1d3": [
@@ -6163,6 +6164,7 @@
   "64b1023f84cd0e93": "Últimos 30 días",
   "64b5f9dbcd78713d": "Resolver este hilo",
   "64b7380f4187297c": "El motor de reconocimiento de voz está ocupado.",
+  "64cf1862aa62c45f": "Suelta para reabrir",
   "64d07c90396d11ae": "No se pudo añadir el equipo.",
   "64e950d19d0040cd": "No se pudo renderizar el diagrama.",
   "64f1aeaf473ec492": "No hay modelos coincidentes",
@@ -12723,6 +12725,7 @@
     ]
   ],
   "c484a6192b725afd": "Aprobaciones, preguntas y fallos. Los turnos terminados no avisan.",
+  "c485b57a4540a34d": "Suelta para reactivar",
   "c487d01b5d9e8bf4": ["Subiendo ", ["name"], ", ", ["percent"], "%"],
   "c48d0a86cc82958b": "La vista previa del archivo supera el límite de tamaño. Los recuentos incluyen todos los cambios.",
   "c4955b010c0c6a0a": "Disconnected",
@@ -14169,6 +14172,7 @@
   "da213f610a6cea88": "Enviar",
   "da240aea90636e95": "No se pudo comprobar",
   "da26d922c7e1895b": ["Forzar detención de ", ["name"]],
+  "da3deea88d182871": "Suelta para completar",
   "da416e6391e24b47": "Del ACP Registry, como devin.",
   "da4525efcb069c29": [
     [
