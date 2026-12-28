@@ -110,7 +110,6 @@ import {
   type IncomingPeerLinkSessionsByHost,
 } from "./connectDelegation.logic";
 import { ConnectDeviceDetailPanel } from "./ConnectDeviceDetailPanel";
-import { DeviceNoticeHistory } from "./DeviceNotices";
 import { ConnectDevicesHeader, ConnectDeviceStage, type ConnectViewMode } from "./ConnectDeviceMap";
 import { ConnectMoreSettings } from "./ConnectMoreSettings";
 import { ConnectControllerOnlyRow } from "./ConnectControllerOnlyRow";
@@ -1245,7 +1244,6 @@ function ConnectSettingsPageContent() {
   if (!loading && stage === "signed-out") {
     return (
       <SettingsPageContainer header={<div />} className="gap-0 py-0">
-        <DeviceNoticeHistory />
         <ConnectSignedOutView linkHost={!controllerOnly && !account.hostDenial} />
       </SettingsPageContainer>
     );
@@ -1330,7 +1328,6 @@ function ConnectSettingsPageContent() {
           </Button>
         </section>
       ) : null}
-      <DeviceNoticeHistory />
       {loading ? (
         <ConnectLoadingSkeleton />
       ) : stage === "no-devices" ? (
