@@ -1147,14 +1147,17 @@ export const make = Effect.gen(function* () {
     return yield* Effect.forEach(activeShells, enrichShell, { concurrency: 16 });
   });
 
-  const listRows = projects
-    .list()
-    .pipe(
-      Effect.mapError((cause) => new ProjectOperationError({ operation: "list-projects", cause })),
-    );
+  const listRows = (options?: Parameters<typeof projects.list>[0]) =>
+    projects
+      .list(options)
+      .pipe(
+        Effect.mapError(
+          (cause) => new ProjectOperationError({ operation: "list-projects", cause }),
+        ),
+      );
 
   const snapshot = Effect.gen(function* () {
-    const allRows = yield* listRows;
+    const allRows = yield* listRows();
     // bottega: Hide moved-out projects from active project snapshots without deleting historical threads.
     const rows =
       projectMoveFence === undefined
@@ -1169,12 +1172,18 @@ export const make = Effect.gen(function* () {
 
   const listPage: ProjectService["Service"]["listPage"] = Effect.fn("ProjectService.listPage")(
     function* ({ cursor, limit }) {
-      const rows = (yield* listRows).filter(
-        (project) =>
-          project.deletedAt === null && projectMoveFence?.isMovedOut(project.projectId) !== true,
-      );
+      // bottega: Keep SQL pagination when no projects are moved out; filter moved-out projects otherwise.
+      const rows =
+        projectMoveFence === undefined || projectMoveFence.listMovedOut().length === 0
+          ? yield* listRows({ page: { cursor, limit: limit + 1 } })
+          : (yield* listRows())
+              .filter(
+                (project) =>
+                  project.deletedAt === null && !projectMoveFence.isMovedOut(project.projectId),
+              )
+              .slice(cursor, cursor + limit + 1);
       const projects = yield* Effect.forEach(
-        rows.slice(cursor, cursor + limit),
+        rows.slice(0, limit),
         (row) =>
           // A catalog lookup needs repository identities. Refreshing every project's folders
           // here competes with turn startup for the same filesystem workers.
@@ -1190,7 +1199,7 @@ export const make = Effect.gen(function* () {
           ),
         { concurrency: 8 },
       );
-      return { projects, nextCursor: cursor + limit < rows.length ? cursor + limit : null };
+      return { projects, nextCursor: rows.length > limit ? cursor + limit : null };
     },
   );
 
