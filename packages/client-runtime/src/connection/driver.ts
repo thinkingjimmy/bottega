@@ -14,6 +14,7 @@ import type { ConnectionCatalogEntry, ConnectionRoute } from "./catalog.ts";
 import type {
   ConnectionAttemptError,
   ConnectionAttemptStage,
+  ConnectionTarget,
   PreparedConnection,
 } from "./model.ts";
 // bottega: Keep a private, typed record of each route in this dial.
@@ -56,6 +57,7 @@ import * as Connectivity from "./connectivity.ts";
 export type ConnectionDriverProgress =
   | {
       readonly stage: "preparing";
+      readonly target?: ConnectionTarget;
     }
   | {
       readonly stage: Exclude<ConnectionAttemptStage, "preparing">;
@@ -118,6 +120,8 @@ export interface ConnectionConnectOptions {
   readonly onRouteResults?: (results: ReadonlyArray<ConnectionRouteResult>) => void;
   /** Cooled-down routes attempted only after every non-cooled route fails. */
   readonly cooledDownRouteIds?: ReadonlySet<string>;
+  /** SSH routes whose preparation used up the last setup go last, even after cooled-down routes. */
+  readonly stalledSshRouteIds?: ReadonlySet<string>;
   /** Zero-based retry offset rotating silent fallback attempts so no silent route starves. */
   readonly silentRouteOffset?: number;
   /** Remembered route that keeps its own head start ahead of same-kind peers. */
@@ -390,21 +394,18 @@ export const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")
     return undefined;
   });
 
-  const cooledIds = options?.cooledDownRouteIds;
-  const tiers: ReadonlyArray<ReadonlyArray<ConnectionRoute>> =
-    cooledIds === undefined || cooledIds.size === 0 || allRoutes.length <= 1
-      ? [allRoutes]
-      : (() => {
-          const ready = allRoutes.filter(
-            (route) => !cooledIds.has(connectionRouteId(route.target)),
-          );
-          const cooled = allRoutes.filter((route) =>
-            cooledIds.has(connectionRouteId(route.target)),
-          );
-          return ready.length === 0 || cooled.length === 0 ? [allRoutes] : [ready, cooled];
-        })();
+  const ready: Array<ConnectionRoute> = [];
+  const cooled: Array<ConnectionRoute> = [];
+  const stalled: Array<ConnectionRoute> = [];
+  for (const route of allRoutes) {
+    const id = connectionRouteId(route.target);
+    if (options?.stalledSshRouteIds?.has(id)) stalled.push(route);
+    else if (options?.cooledDownRouteIds?.has(id)) cooled.push(route);
+    else ready.push(route);
+  }
 
-  for (const tier of tiers) {
+  for (const tier of [ready, cooled, stalled]) {
+    if (tier.length === 0) continue;
     // bottega: An interrupted round is never counted as a complete failure.
     const connected = yield* tryTier(tier).pipe(Effect.tapError(() => Effect.sync(round.publish)));
     if (connected !== undefined) {
@@ -584,8 +585,11 @@ export const make = Effect.gen(function* () {
       (route) => checkRoute(entry, route),
       // bottega: Keep failure provenance even when later routes fail at different stages.
       Effect.fnUntraced(function* (route, stage) {
-        yield* reportProgress({ stage: "preparing" });
-        let prepared = yield* resolver.prepare(routeEntry(entry, route));
+        yield* reportProgress({ stage: "preparing", target: route.target });
+        // A failed route must not be blamed for time the next route's check spends.
+        let prepared = yield* resolver
+          .prepare(routeEntry(entry, route))
+          .pipe(Effect.tapError(() => reportProgress({ stage: "preparing" })));
         const directBearerToken =
           prepared.socketHeaders !== undefined && prepared.httpAuthorization?._tag === "Bearer"
             ? prepared.httpAuthorization.token

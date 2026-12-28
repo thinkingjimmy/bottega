@@ -228,6 +228,18 @@ type Replacement = Fiber.Fiber<
   TracedAttemptFailure
 >;
 
+class EstablishmentProgress {
+  synchronizedRoutes = 0;
+  preparingTarget: ConnectionTarget | undefined;
+
+  readonly record = (progress: ConnectionDriver.ConnectionDriverProgress) =>
+    Effect.sync(() => {
+      this.preparingTarget = progress.stage === "preparing" ? progress.target : undefined;
+      // bottega: Count the synchronization budget once opening starts, since driver.ts waits for awaitOpen before reporting synchronizing.
+      if (progress.stage === "opening") this.synchronizedRoutes += 1;
+    });
+}
+
 type EstablishmentEvent =
   | {
       readonly _tag: "Completed";
@@ -942,25 +954,25 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     );
   });
 
+  const stalledSshRouteIds = new Set<string>();
   const establishConnection = Effect.fnUntraced(function* (
     attempt: number,
     nextGeneration: number,
     lastFailure: ConnectionAttemptError | null,
-    synchronizedRoutes: Ref.Ref<number>,
+    setup: EstablishmentProgress,
   ) {
     // Only the first attempt after a session leads with its route; retries use the saved order.
     const plan = yield* planFrom(yield* Ref.getAndSet(lastRouteId, Option.none()));
     return yield* driver.connect(
       plan.entry,
       (progress) =>
-        // bottega: Count the synchronization budget once opening starts, since driver.ts waits for awaitOpen before reporting synchronizing.
-        (progress.stage === "opening"
-          ? Ref.update(synchronizedRoutes, (count) => count + 1)
-          : Effect.void
-        ).pipe(Effect.andThen(reportProgress(attempt, nextGeneration, lastFailure, progress))),
+        setup
+          .record(progress)
+          .pipe(Effect.andThen(reportProgress(attempt, nextGeneration, lastFailure, progress))),
       // bottega: Only this attempt may publish a completed route round.
       {
         ...plan.options,
+        stalledSshRouteIds,
         silentRouteOffset: Math.max(0, attempt - 1),
         onRouteResults: recovery.reporter(),
       },
@@ -1069,10 +1081,10 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     nextGeneration: number,
     lastFailure: ConnectionAttemptError | null,
     pendingRetry: Option.Option<PendingRetryTrace>,
-    synchronizedRoutes: Ref.Ref<number>,
+    setup: EstablishmentProgress,
   ) =>
     traceEstablishment(
-      establishConnection(attempt, nextGeneration, lastFailure, synchronizedRoutes),
+      establishConnection(attempt, nextGeneration, lastFailure, setup),
       attempt,
       nextGeneration,
       pendingRetry,
@@ -1089,7 +1101,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
   let replacementReady = false;
   // Counted apart from the attempt that adopts the replacement, so that attempt
   // still gives a route that reached synchronizing its snapshot budget.
-  const replacementSynchronizedRoutes = yield* Ref.make(0);
+  let replacementProgress = new EstablishmentProgress();
   // Progress is not published, so the live session stays the one on screen.
   const connectBeside = Effect.fnUntraced(function* (
     lease: ConnectedLease,
@@ -1113,7 +1125,10 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       Effect.onError((cause) => Scope.close(scope, Exit.failCause(cause))),
     );
   });
-  const connectReplacement = Effect.fnUntraced(function* (lease: ConnectedLease) {
+  const connectReplacement = Effect.fnUntraced(function* (
+    lease: ConnectedLease,
+    setup: EstablishmentProgress,
+  ) {
     // bottega: Skip pre-replacement LAN host checks when the device has moved to cellular.
     if (!(yield* isPreparedHostSkippedByConnectivity(lease.prepared, Option.some(connectivity)))) {
       yield* Effect.raceAll(
@@ -1126,11 +1141,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       ).pipe(Effect.ignore, Effect.timeoutOption(RESUME_HOST_CHECK_LIMIT));
     }
     const plan = yield* planFrom(Option.some(connectionRouteId(lease.prepared.target)));
-    return yield* connectBeside(lease, plan.entry, plan.options, (progress) =>
-      progress.stage === "synchronizing"
-        ? Ref.update(replacementSynchronizedRoutes, (count) => count + 1)
-        : Effect.void,
-    );
+    return yield* connectBeside(lease, plan.entry, plan.options, setup.record);
   });
   // Uninterruptible: an interrupt between taking the fiber and closing its
   // scope would leave a connected session that nothing owns.
@@ -1543,15 +1554,14 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
           // A better route connected meanwhile and takes over instead.
           if (replacement !== undefined) continue;
           // bottega: Coordinate resume replacement with any active make-before-break better-route upgrade.
-          const startResume = Ref.set(replacementSynchronizedRoutes, 0).pipe(
-            Effect.andThen(
-              connectReplacement(lease).pipe(
-                Effect.forkIn(supervisorScope),
-                Effect.tap((fiber) => Effect.sync(() => (replacement = fiber))),
-                Effect.asVoid,
-              ),
-            ),
-          );
+          const startResume = Effect.suspend(() => {
+            replacementProgress = new EstablishmentProgress();
+            return connectReplacement(lease, replacementProgress).pipe(
+              Effect.forkIn(supervisorScope),
+              Effect.tap((fiber) => Effect.sync(() => (replacement = fiber))),
+              Effect.asVoid,
+            );
+          });
           yield* activeBetterRouteUpgrade
             ? activeBetterRouteUpgrade.requestResumeReplacement(startResume)
             : startResume;
@@ -1668,8 +1678,8 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
         );
       }
     }
-    const synchronizedRoutes =
-      adopting !== undefined ? replacementSynchronizedRoutes : yield* Ref.make(0);
+    const setupProgress =
+      adopting !== undefined ? replacementProgress : new EstablishmentProgress();
     const establishment = yield* Effect.raceAllFirst([
       Effect.exit(
         adopting !== undefined
@@ -1679,7 +1689,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
               nextGeneration,
               lastFailure,
               pendingRetry,
-              synchronizedRoutes,
+              setupProgress,
             ),
       ).pipe(
         Effect.map((exit): EstablishmentEvent => ({
@@ -1710,7 +1720,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
         let spent = 0n;
         while (true) {
           if (pausesWhilePreparing) yield* preparing(false);
-          const synchronized = BigInt(yield* Ref.get(synchronizedRoutes));
+          const synchronized = BigInt(setupProgress.synchronizedRoutes);
           const remaining =
             setup + synchronized * Duration.toNanosUnsafe(synchronizationTimeout) - spent;
           if (remaining <= 0n) {
@@ -1723,6 +1733,19 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
         }
       }),
     ]);
+
+    // A stalled SSH setup can consume the whole budget on every retry. Give
+    // the other routes a turn, then restore saved order if they fail too.
+    const preparing = setupProgress.preparingTarget;
+    const stalledId =
+      establishment._tag === "TimedOut" && preparing?._tag === "SshConnectionTarget"
+        ? connectionRouteId(preparing)
+        : undefined;
+    if (stalledId !== undefined && !stalledSshRouteIds.has(stalledId)) {
+      stalledSshRouteIds.add(stalledId);
+    } else {
+      stalledSshRouteIds.clear();
+    }
 
     if (establishment._tag === "Interrupted") {
       return {
@@ -1960,6 +1983,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     let latestFailure: ConnectionAttemptError | null = null;
     let pendingRetry = Option.none<PendingRetryTrace>();
     const resetRetryLadder = () => {
+      stalledSshRouteIds.clear();
       failureCount = 0;
       backoffFailures = 0;
       retryAfterWake = false;
