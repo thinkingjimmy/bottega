@@ -289,6 +289,7 @@
     ],
     ". Wyłączony pozostaje zalogowany."
   ],
+  "024e0a22652c800b": "Szczegóły wątku",
   "024ec064a9f0b185": "Przewodnik",
   "02519d77642e3522": "3 komputery",
   "0252b24c45880c93": "Nie udało się zarejestrować Live Activity w relay.",
@@ -891,6 +892,7 @@
   ],
   "08570ee0982df89d": "Parowanie...",
   "085aec0fdfd19427": "Commity i pull requesty",
+  "085d473c87fd58c5": "Urządzenie zamknięte",
   "086390aaf8ac8864": "Pokazuj umiejętności w menu slash",
   "0868ef671189f03c": "Niepowodzenie",
   "086b6cef06dbbd41": "Te tytuły już pasują do swoich wątków.",
@@ -6963,6 +6965,7 @@
   "3ccf33ce346dd1f4": "Nowa tabela Base",
   "3cd02de4e4cc8443": "Dodaj do ulubionych",
   "3cd3193f5c545013": "Podsumowanie",
+  "3cd86aeda77d99e3": "Zminimalizuj do górnego paska",
   "3cdc82d6554f7846": "Kontynuuj",
   "3ce0179b0a9e5c69": "Brak dostępnych dostawców",
   "3ce1cc488235b668": [
@@ -8113,6 +8116,7 @@
       }
     ]
   ],
+  "459aa56761df7cc5": "Brak zamkniętych kart",
   "459affc39b412105": "Ujednolicony pasek narzędzi",
   "459bdd06ca72b5c2": "Brak dostępnych modeli dla tego dostawcy.",
   "45a0bc211c695e67": "Host Simlock nie został zapisany wszędzie",
@@ -11245,6 +11249,7 @@
   "6138c85625cbc814": "Ten skoroszyt ma brakujący arkusz.",
   "613ad09677b05c45": "Ustawienie dla całego środowiska. Wybierz Wszystkie projekty, aby je zmienić.",
   "613ae4d89c5c78fe": "Token GitHub",
+  "613c45bd72e28170": ["Zamknięte karty (", ["count"], ")"],
   "613eaeb9848690c9": "caffeinate uśpienie zapobiegaj nie usypiaj zasilanie laptop pokrywa blokuj",
   "61441afa6ae2c9e4": "Włącz",
   "61483e3bf1a85123": "Etykieta tekstowa",
@@ -14984,6 +14989,7 @@
   "7dd58ad67a6de5ba": "brak",
   "7ddf4a6c388df5f9": "Pojedynczy",
   "7de1163e87f29054": "Relay przekroczyło limit czasu podczas kontaktu z punktem końcowym środowiska.",
+  "7de6cc7b1fe0d9e6": "Wątki",
   "7de8abc5df9004cc": "Zakończ uruchomienie w tym forku przed scaleniem z powrotem",
   "7de8d5a77f28b27d": "Zdalne: włączone",
   "7de91e99c8908488": "Otwórz Ustawienia -> Kontrola wersji i zgłoszenia, aby skonfigurować tego dostawcę.",
@@ -15353,6 +15359,7 @@
   "819b8358f449c6c2": "Wysokość wiersza",
   "819c3ca502415a0b": "Lokalne środowisko jest wyłączone.",
   "81a0a9e28d128393": "Proces terminala uruchomiony",
+  "81a8067b4922e7f8": "Akcje karty",
   "81aa2bb9640b50c5": "Logowanie Bottega Connect nie zostało wczytane. Sprawdź połączenie, a następnie spróbuj ponownie.",
   "81aa5ee351bbfbef": [
     [
@@ -15730,6 +15737,7 @@
   "85196e76954c228d": "Scal tylko wersję zdalną",
   "851cfdd5c0526192": "Zresetuj szablony pull requestów do domyślnych",
   "851e344cd1d660bb": "Wyłącz zawijanie wierszy",
+  "8528386e78afd46f": "Więcej narzędzi",
   "853f8ef3cf7eddc8": "Wejście",
   "85474a0da7454f91": "Użyj pliku ustawień skrótów Twojego pulpitu. Niestandardowy parametr --config albo NIRI_CONFIG może zmienić jego położenie.",
   "854877f0d9daa54e": ["Wyświetl źródło projektu: ", ["name"]],
@@ -15997,6 +16005,7 @@
   "879ba17e4841fdc9": "Najwolniejsze spany",
   "87a02e918f260b79": "Nie udało się otworzyć linku dostawcy.",
   "87a3348166130447": ["Zapisać ", ["names"], " z ", ["server"], "?"],
+  "87a73dd05e64806b": "Przeglądarka zamknięta",
   "87a8aa2d2ec7fee1": [
     [
       "count",
@@ -16191,6 +16200,7 @@
       }
     ]
   ],
+  "88cfbc015b5fd1d2": "Podgląd zamknięty",
   "88d8ce135f11e28b": "Zainstaluj Antigravity w ustawieniach dostawcy przed wysłaniem.",
   "88e1a60a5763ae49": "naciśnij",
   "88e63f144acff25e": "Zatrzymaj czytanie",
@@ -17577,6 +17587,7 @@
   "962a7e8880b61bed": "Projekt",
   "962bf2f402f20973": "Ładowanie bieżącego modelu powiązanego wątku…",
   "962f37a526531b9b": "Nie udało się zapisać motywu.",
+  "962ffe4057ec4b1a": "Narzędzia i wyniki",
   "96388ceceabd5de6": "Uruchom Przestrzeń",
   "96395d3d2ab935a5": "Lokalny klient przekaźnika gotowy",
   "963b4ce2bc568961": ["Przełącz widoczność konta kontroli wersji: ", ["account"]],
@@ -20608,6 +20619,7 @@
   "afdcf9a76edcdcff": [["additions"], " dodanych, ", ["deletions"], " usuniętych"],
   "afdd4f7405c2b82b": [["size"], " MB"],
   "afde69808103c234": "Zmaksymalizuj",
+  "afdf5b78e1c57335": "Zakończone wątki",
   "afe1cc07ca4f38b9": "Ponów wczytywanie modeli",
   "afe99176d9110617": "Forkuj z tej odpowiedzi",
   "afeb64b247fd2852": "Utwórz i sklonuj",
@@ -26472,6 +26484,7 @@
   "e074b845dd506894": "Sprawdź połączenie z internetem na tym urządzeniu.",
   "e075244ca816ebf6": "Zapisz działanie",
   "e07af20313f28479": "Ta aplikacja",
+  "e07e3c2f4b32e10f": "Nie udało się ponownie otworzyć karty",
   "e0817800dcff657b": "Wczytywanie powiązanych środowisk…",
   "e0857d251127a9c5": "Anulowano zapis obrazu",
   "e08b80d1dd34d864": "Nie udało się wczytać refów.",
@@ -29396,7 +29409,6 @@
   "fa8fc2599c4baea4": ["Odrzucono ", ["program"]],
   "fa9368e0f4d4d87a": "Zbiór danych aplikacji",
   "fa9ae82cd3823ae7": "Otwórz stronę logowania ponownie",
-  "fa9c85e51c3cf8d6": ["Dokończone wątki (", ["count"], ")"],
   "faa1b39d65f7cb62": "Sekret…",
   "faa445c38ffaeb3f": "Zamknij informację o opinii",
   "faa750474945192c": [

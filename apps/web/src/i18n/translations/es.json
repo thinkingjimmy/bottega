@@ -277,6 +277,7 @@
     ],
     ". El que desactivas sigue con la sesión iniciada."
   ],
+  "024e0a22652c800b": "Detalles del hilo",
   "024ec064a9f0b185": "Guía",
   "02519d77642e3522": "3 ordenadores",
   "0252b24c45880c93": "No se pudo registrar la Actividad en directo en el relay.",
@@ -836,6 +837,7 @@
   ],
   "08570ee0982df89d": "Emparejando...",
   "085aec0fdfd19427": "Commits y pull requests",
+  "085d473c87fd58c5": "Dispositivo cerrado",
   "086390aaf8ac8864": "Mostrar skills en el menú de barra",
   "0868ef671189f03c": "Falló",
   "086b6cef06dbbd41": "Esos títulos ya encajan con sus hilos.",
@@ -6615,6 +6617,7 @@
   "3ccf33ce346dd1f4": "Nueva tabla de Base",
   "3cd02de4e4cc8443": "Añadir a favoritos",
   "3cd3193f5c545013": "Resumen",
+  "3cd86aeda77d99e3": "Minimizar a la barra superior",
   "3cdc82d6554f7846": "Continuar",
   "3ce0179b0a9e5c69": "No hay proveedores disponibles",
   "3ce1cc488235b668": [
@@ -7690,6 +7693,7 @@
       }
     ]
   ],
+  "459aa56761df7cc5": "No hay tarjetas cerradas",
   "459affc39b412105": "Barra de herramientas unificada",
   "459bdd06ca72b5c2": "No hay modelos disponibles para este proveedor.",
   "45a0bc211c695e67": "El host de Simlock no se guardó en todos los entornos",
@@ -10647,6 +10651,7 @@
   "6138c85625cbc814": "A este libro le falta una hoja.",
   "613ad09677b05c45": "Ajuste de todo el entorno. Selecciona Todos los proyectos para cambiarlo.",
   "613ae4d89c5c78fe": "Token de GitHub",
+  "613c45bd72e28170": ["Tarjetas cerradas (", ["count"], ")"],
   "613eaeb9848690c9": "caffeinate reposo evitar mantener activo energía portátil tapa inhibir",
   "61441afa6ae2c9e4": "Activar",
   "61483e3bf1a85123": "Etiqueta de texto",
@@ -14158,6 +14163,7 @@
   "7dd58ad67a6de5ba": "nadie",
   "7ddf4a6c388df5f9": "Individual",
   "7de1163e87f29054": "Se agotó el tiempo de espera del relay al contactar con el endpoint del entorno.",
+  "7de6cc7b1fe0d9e6": "Hilos",
   "7de8abc5df9004cc": "Completa una ejecución en esta bifurcación antes de fusionarla de vuelta",
   "7de8d5a77f28b27d": "Remoto activado",
   "7de91e99c8908488": "Abre Ajustes -> Control de versiones e issues para configurar este proveedor.",
@@ -14506,6 +14512,7 @@
   "819b8358f449c6c2": "Altura de fila",
   "819c3ca502415a0b": "El entorno local está desactivado.",
   "81a0a9e28d128393": "Proceso de terminal en ejecución",
+  "81a8067b4922e7f8": "Acciones de tarjeta",
   "81aa2bb9640b50c5": "No se cargó el inicio de sesión de Bottega Connect. Comprueba tu conexión y vuelve a intentarlo.",
   "81aa5ee351bbfbef": [
     [
@@ -14863,6 +14870,7 @@
   "85196e76954c228d": "Fusionar solo la versión remota",
   "851cfdd5c0526192": "Restablecer las plantillas de pull request al valor predeterminado",
   "851e344cd1d660bb": "Desactivar ajuste de línea",
+  "8528386e78afd46f": "Más herramientas",
   "853f8ef3cf7eddc8": "Respuesta",
   "85474a0da7454f91": "Usa el archivo de ajustes de atajos de tu escritorio. Un --config personalizado o NIRI_CONFIG puede cambiar su ubicación.",
   "854877f0d9daa54e": ["Ver el código fuente del proyecto ", ["name"]],
@@ -15108,6 +15116,7 @@
   "879ba17e4841fdc9": "Spans más lentos",
   "87a02e918f260b79": "No se pudo abrir el enlace del proveedor.",
   "87a3348166130447": ["¿Guardar ", ["names"], " desde ", ["server"], "?"],
+  "87a73dd05e64806b": "Navegador cerrado",
   "87a8aa2d2ec7fee1": [
     [
       "count",
@@ -15290,6 +15299,7 @@
       }
     ]
   ],
+  "88cfbc015b5fd1d2": "Vista previa cerrada",
   "88d8ce135f11e28b": "Instala Antigravity en los ajustes del proveedor antes de enviar.",
   "88e1a60a5763ae49": "pulsar",
   "88e63f144acff25e": "Dejar de leer",
@@ -16608,6 +16618,7 @@
   "962a7e8880b61bed": "Proyecto",
   "962bf2f402f20973": "Cargando el modelo actual del hilo vinculado…",
   "962f37a526531b9b": "No se pudo guardar el tema.",
+  "962ffe4057ec4b1a": "Herramientas y resultados",
   "96388ceceabd5de6": "Iniciar Espacio",
   "96395d3d2ab935a5": "Asistente local de retransmisión listo",
   "963b4ce2bc568961": ["Alternar visibilidad de la cuenta de control de versiones: ", ["account"]],
@@ -19445,6 +19456,7 @@
   "afdcf9a76edcdcff": [["additions"], " adiciones, ", ["deletions"], " eliminaciones"],
   "afdd4f7405c2b82b": [["size"], " MB"],
   "afde69808103c234": "Maximizar",
+  "afdf5b78e1c57335": "Hilos resueltos",
   "afe1cc07ca4f38b9": "Reintentar la carga de modelos",
   "afe99176d9110617": "Bifurcar desde esta respuesta",
   "afeb64b247fd2852": "Crear y clonar",
@@ -24835,6 +24847,7 @@
   "e074b845dd506894": "Comprueba la conexión a internet de este dispositivo.",
   "e075244ca816ebf6": "Guardar acción",
   "e07af20313f28479": "Esta app",
+  "e07e3c2f4b32e10f": "No se pudo volver a abrir la tarjeta",
   "e0817800dcff657b": "Cargando entornos vinculados…",
   "e0857d251127a9c5": "Escritura de imagen cancelada",
   "e08b80d1dd34d864": "No se pudieron cargar las refs.",
@@ -27647,7 +27660,6 @@
   "fa8fc2599c4baea4": ["Se rechazó ", ["program"]],
   "fa9368e0f4d4d87a": "Conjunto de datos de App",
   "fa9ae82cd3823ae7": "Volver a abrir página de inicio de sesión",
-  "fa9c85e51c3cf8d6": ["Hilos resueltos (", ["count"], ")"],
   "faa1b39d65f7cb62": "Secreto…",
   "faa445c38ffaeb3f": "Descartar aviso de comentarios",
   "faa750474945192c": [

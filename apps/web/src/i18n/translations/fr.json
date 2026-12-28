@@ -281,6 +281,7 @@
     ],
     ". Celui que vous désactivez reste connecté."
   ],
+  "024e0a22652c800b": "Détails du fil",
   "024ec064a9f0b185": "Guide",
   "02519d77642e3522": "3 ordinateurs",
   "0252b24c45880c93": "Impossible d’inscrire la Live Activity auprès du relais.",
@@ -842,6 +843,7 @@
   ],
   "08570ee0982df89d": "Appairage...",
   "085aec0fdfd19427": "Commits et pull requests",
+  "085d473c87fd58c5": "Appareil fermé",
   "086390aaf8ac8864": "Afficher les skills dans le menu slash",
   "0868ef671189f03c": "Échec",
   "086b6cef06dbbd41": "Ces titres conviennent déjà à leurs fils.",
@@ -6648,6 +6650,7 @@
   "3ccf33ce346dd1f4": "Nouvelle table Base",
   "3cd02de4e4cc8443": "Ajouter aux favoris",
   "3cd3193f5c545013": "Résumé",
+  "3cd86aeda77d99e3": "Réduire dans la barre supérieure",
   "3cdc82d6554f7846": "Continuer",
   "3ce0179b0a9e5c69": "Aucun fournisseur disponible",
   "3ce1cc488235b668": [
@@ -7727,6 +7730,7 @@
       }
     ]
   ],
+  "459aa56761df7cc5": "Aucune carte fermée",
   "459affc39b412105": "Barre d’outils unifiée",
   "459bdd06ca72b5c2": "Aucun modèle n’est disponible pour ce fournisseur.",
   "45a0bc211c695e67": "Hôte Simlock non enregistré partout",
@@ -10711,6 +10715,7 @@
   "6138c85625cbc814": "Il manque une feuille dans ce classeur.",
   "613ad09677b05c45": "Paramètre propre à l’environnement. Sélectionnez Tous les projets pour le modifier.",
   "613ae4d89c5c78fe": "Jeton GitHub",
+  "613c45bd72e28170": ["Cartes fermées (", ["count"], ")"],
   "613eaeb9848690c9": "caffeinate veille empêcher rester éveillé alimentation portable capot inhiber",
   "61441afa6ae2c9e4": "Activer",
   "61483e3bf1a85123": "Étiquette de texte",
@@ -14228,6 +14233,7 @@
   "7dd58ad67a6de5ba": "personne",
   "7ddf4a6c388df5f9": "Unique",
   "7de1163e87f29054": "Le relais a expiré en contactant le point de terminaison de l’environnement.",
+  "7de6cc7b1fe0d9e6": "Fils",
   "7de8abc5df9004cc": "Terminez une exécution dans ce fork avant de le fusionner en retour",
   "7de8d5a77f28b27d": "Distant : activé",
   "7de91e99c8908488": "Ouvrez Paramètres -> Gestion de versions et tickets pour configurer ce fournisseur.",
@@ -14578,6 +14584,7 @@
   "819b8358f449c6c2": "Hauteur des lignes",
   "819c3ca502415a0b": "L’environnement local est désactivé.",
   "81a0a9e28d128393": "Processus du terminal en cours",
+  "81a8067b4922e7f8": "Actions de la carte",
   "81aa2bb9640b50c5": "La connexion Bottega Connect ne s’est pas chargée. Vérifiez votre connexion, puis réessayez.",
   "81aa5ee351bbfbef": [
     [
@@ -14934,6 +14941,7 @@
   "85196e76954c228d": "Fusionner la version distante seule",
   "851cfdd5c0526192": "Réinitialiser les modèles de pull request à la valeur par défaut",
   "851e344cd1d660bb": "Désactiver le retour à la ligne",
+  "8528386e78afd46f": "Plus d’outils",
   "853f8ef3cf7eddc8": "Réponse",
   "85474a0da7454f91": "Utilisez le fichier de paramètres des raccourcis de votre bureau. Un --config personnalisé ou NIRI_CONFIG peut changer son emplacement.",
   "854877f0d9daa54e": ["Voir la source du projet ", ["name"]],
@@ -15181,6 +15189,7 @@
   "879ba17e4841fdc9": "Spans les plus lents",
   "87a02e918f260b79": "Impossible d’ouvrir le lien du fournisseur.",
   "87a3348166130447": ["Enregistrer ", ["names"], " depuis ", ["server"], " ?"],
+  "87a73dd05e64806b": "Navigateur fermé",
   "87a8aa2d2ec7fee1": [
     [
       "count",
@@ -15363,6 +15372,7 @@
       }
     ]
   ],
+  "88cfbc015b5fd1d2": "Aperçu fermé",
   "88d8ce135f11e28b": "Installez Antigravity dans les paramètres des fournisseurs avant d’envoyer.",
   "88e1a60a5763ae49": "appuyer",
   "88e63f144acff25e": "Arrêter la lecture",
@@ -16699,6 +16709,7 @@
   "962a7e8880b61bed": "Projet",
   "962bf2f402f20973": "Chargement du modèle actuel du fil lié…",
   "962f37a526531b9b": "Impossible d’enregistrer le thème.",
+  "962ffe4057ec4b1a": "Outils et résultats",
   "96388ceceabd5de6": "Lancer Espace",
   "96395d3d2ab935a5": "Assistant de relais local prêt",
   "963b4ce2bc568961": ["Afficher ou masquer le compte de gestion de versions: ", ["account"]],
@@ -19546,6 +19557,7 @@
   "afdcf9a76edcdcff": [["additions"], " ajouts, ", ["deletions"], " suppressions"],
   "afdd4f7405c2b82b": [["size"], " Mo"],
   "afde69808103c234": "Agrandir",
+  "afdf5b78e1c57335": "Fils terminés",
   "afe1cc07ca4f38b9": "Réessayer de charger les modèles",
   "afe99176d9110617": "Créer un fork depuis cette réponse",
   "afeb64b247fd2852": "Créer et cloner",
@@ -24970,6 +24982,7 @@
   "e074b845dd506894": "Vérifiez la connexion Internet de cet appareil.",
   "e075244ca816ebf6": "Enregistrer l’action",
   "e07af20313f28479": "Cette app",
+  "e07e3c2f4b32e10f": "Impossible de rouvrir la carte",
   "e0817800dcff657b": "Chargement des environnements associés…",
   "e0857d251127a9c5": "Écriture de l’image annulée",
   "e08b80d1dd34d864": "Échec du chargement des refs.",
@@ -27801,7 +27814,6 @@
   "fa8fc2599c4baea4": [["program"], " refusé"],
   "fa9368e0f4d4d87a": "Jeu de données d'App",
   "fa9ae82cd3823ae7": "Rouvrir la page de connexion",
-  "fa9c85e51c3cf8d6": ["Fils clos (", ["count"], ")"],
   "faa1b39d65f7cb62": "Secret…",
   "faa445c38ffaeb3f": "Ignorer l’avis de commentaires",
   "faa750474945192c": [

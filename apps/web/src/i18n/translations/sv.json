@@ -273,6 +273,7 @@
     ],
     ". Den du stänger av förblir inloggad."
   ],
+  "024e0a22652c800b": "Tråddetaljer",
   "024ec064a9f0b185": "Guide",
   "02519d77642e3522": "3 datorer",
   "0252b24c45880c93": "Kunde inte registrera liveaktivitet hos reläet.",
@@ -833,6 +834,7 @@
   ],
   "08570ee0982df89d": "Parkopplar...",
   "085aec0fdfd19427": "Commits och pull requests",
+  "085d473c87fd58c5": "Enhet stängd",
   "086390aaf8ac8864": "Visa färdigheter i snedstrecksmenyn",
   "0868ef671189f03c": "Misslyckades",
   "086b6cef06dbbd41": "De titlarna passar redan sina trådar.",
@@ -6578,6 +6580,7 @@
   "3ccf33ce346dd1f4": "Ny Base-tabell",
   "3cd02de4e4cc8443": "Lägg till i favoriter",
   "3cd3193f5c545013": "Sammanfattning",
+  "3cd86aeda77d99e3": "Minimera till övre fältet",
   "3cdc82d6554f7846": "Fortsätt",
   "3ce0179b0a9e5c69": "Inga leverantörer tillgängliga",
   "3ce1cc488235b668": [
@@ -7633,6 +7636,7 @@
       }
     ]
   ],
+  "459aa56761df7cc5": "Inga stängda kort",
   "459affc39b412105": "Enhetligt verktygsfält",
   "459bdd06ca72b5c2": "Inga modeller är tillgängliga för den här leverantören.",
   "45a0bc211c695e67": "Simlock-värden sparades inte överallt",
@@ -10569,6 +10573,7 @@
   "6138c85625cbc814": "Den här arbetsboken saknar ett blad.",
   "613ad09677b05c45": "Inställning för hela miljön. Välj Alla projekt för att ändra den.",
   "613ae4d89c5c78fe": "GitHub-token",
+  "613c45bd72e28170": ["Stängda kort (", ["count"], ")"],
   "613eaeb9848690c9": "caffeinate viloläge förhindra håll vaken ström laptop lock förhindra",
   "61441afa6ae2c9e4": "Slå på",
   "61483e3bf1a85123": "Textetikett",
@@ -14055,6 +14060,7 @@
   "7dd58ad67a6de5ba": "ingen",
   "7ddf4a6c388df5f9": "Enkel",
   "7de1163e87f29054": "Reläet fick timeout när det kontaktade miljöns slutpunkt.",
+  "7de6cc7b1fe0d9e6": "Trådar",
   "7de8abc5df9004cc": "Slutför en körning i den här forken innan du mergar tillbaka den",
   "7de8d5a77f28b27d": "Fjärrstyrning på",
   "7de91e99c8908488": "Öppna Inställningar -> Versionshantering och ärenden för att konfigurera den här leverantören.",
@@ -14393,6 +14399,7 @@
   "819b8358f449c6c2": "Radhöjd",
   "819c3ca502415a0b": "Den lokala miljön är inaktiverad.",
   "81a0a9e28d128393": "Terminalprocess körs",
+  "81a8067b4922e7f8": "Kortåtgärder",
   "81aa2bb9640b50c5": "Bottega Connect-inloggningen lästes inte in. Kontrollera anslutningen och försök igen.",
   "81aa5ee351bbfbef": [
     [
@@ -14746,6 +14753,7 @@
   "85196e76954c228d": "Slå bara ihop fjärrversionen",
   "851cfdd5c0526192": "Återställ mallar för pull requests till standard",
   "851e344cd1d660bb": "Inaktivera radbrytning",
+  "8528386e78afd46f": "Fler verktyg",
   "853f8ef3cf7eddc8": "Indata",
   "85474a0da7454f91": "Använd skrivbordsmiljöns inställningsfil för kortkommandon. En anpassad --config eller NIRI_CONFIG kan ändra dess plats.",
   "854877f0d9daa54e": ["Visa projektkällan för ", ["name"]],
@@ -14993,6 +15001,7 @@
   "879ba17e4841fdc9": "Långsammaste spann",
   "87a02e918f260b79": "Kunde inte öppna leverantörslänken.",
   "87a3348166130447": ["Spara ", ["names"], " från ", ["server"], "?"],
+  "87a73dd05e64806b": "Webbläsare stängd",
   "87a8aa2d2ec7fee1": [
     [
       "count",
@@ -15175,6 +15184,7 @@
       }
     ]
   ],
+  "88cfbc015b5fd1d2": "Förhandsvisning stängd",
   "88d8ce135f11e28b": "Installera Antigravity i leverantörsinställningarna innan du skickar.",
   "88e1a60a5763ae49": "tryck",
   "88e63f144acff25e": "Sluta läsa upp",
@@ -16485,6 +16495,7 @@
   "962a7e8880b61bed": "Projekt",
   "962bf2f402f20973": "Läser in den länkade trådens aktuella modell…",
   "962f37a526531b9b": "Kunde inte spara temat.",
+  "962ffe4057ec4b1a": "Verktyg och resultat",
   "96388ceceabd5de6": "Starta Space",
   "96395d3d2ab935a5": "Lokal relähjälpare klar",
   "963b4ce2bc568961": ["Växla synlighet för versionshanteringskonton: ", ["account"]],
@@ -19295,6 +19306,7 @@
   "afdcf9a76edcdcff": [["additions"], " tillägg, ", ["deletions"], " borttagningar"],
   "afdd4f7405c2b82b": [["size"], " MB"],
   "afde69808103c234": "Maximera",
+  "afdf5b78e1c57335": "Avslutade trådar",
   "afe1cc07ca4f38b9": "Försök läsa in modellerna igen",
   "afe99176d9110617": "Forka från det här svaret",
   "afeb64b247fd2852": "Skapa och klona",
@@ -24678,6 +24690,7 @@
   "e074b845dd506894": "Kontrollera den här enhetens internetanslutning.",
   "e075244ca816ebf6": "Spara åtgärd",
   "e07af20313f28479": "Den här appen",
+  "e07e3c2f4b32e10f": "Kunde inte öppna kortet igen",
   "e0817800dcff657b": "Läser in länkade miljöer…",
   "e0857d251127a9c5": "Bildskrivning avbruten",
   "e08b80d1dd34d864": "Det gick inte att läsa in refs.",
@@ -27459,7 +27472,6 @@
   "fa8fc2599c4baea4": ["Avböjde ", ["program"]],
   "fa9368e0f4d4d87a": "App-dataset",
   "fa9ae82cd3823ae7": "Öppna inloggningssidan igen",
-  "fa9c85e51c3cf8d6": ["Klara trådar (", ["count"], ")"],
   "faa1b39d65f7cb62": "Hemlighet…",
   "faa445c38ffaeb3f": "Stäng feedbackmeddelandet",
   "faa750474945192c": [

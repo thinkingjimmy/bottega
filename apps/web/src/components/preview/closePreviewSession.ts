@@ -21,6 +21,8 @@ interface ClosePreviewSessionInput<E> {
   readonly snapshot: PreviewSessionSnapshot | null;
   readonly tabId: string;
   readonly threadRef: ScopedThreadRef;
+  // bottega: Preserve the panel host thread when a fork or group member closes an inherited preview.
+  readonly panelHostThreadRef?: ScopedThreadRef | undefined;
 }
 
 export async function closePreviewSession<E>(
@@ -49,6 +51,8 @@ export async function closePreviewSession<E>(
     useClosedViewStore.getState().remember({
       kind: "browser",
       threadRef: input.threadRef,
+      // bottega: Record the panel host alongside the preview owner so forks can see and reopen inherited artifacts.
+      ...(input.panelHostThreadRef ? { panelHostThreadRef: input.panelHostThreadRef } : {}),
       snapshot: input.snapshot,
     });
   }

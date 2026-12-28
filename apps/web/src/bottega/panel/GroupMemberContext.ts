@@ -23,5 +23,6 @@ export interface GroupMember extends ReturnType<typeof useGroupWorkspaceActions>
   readonly toggleMaximizeColumn: (id: string) => void;
   readonly clearMaximize: () => void;
   readonly hideColumn: (id: string) => void;
+  readonly closeColumn: (id: string) => void;
 }
 export const GroupMemberContext = createContext<GroupMember | null>(null);

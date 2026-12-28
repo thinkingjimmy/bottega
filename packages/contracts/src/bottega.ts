@@ -2105,6 +2105,9 @@ export const SpaceArtifactToolbarLabelsSchema = Schema.Struct({
 });
 export type SpaceArtifactToolbarLabels = typeof SpaceArtifactToolbarLabelsSchema.Type;
 
+export const SpaceArtifactToolbarHeaderStageSchema = Schema.Literals(["full", "mid", "narrow"]);
+export type SpaceArtifactToolbarHeaderStage = typeof SpaceArtifactToolbarHeaderStageSchema.Type;
+
 export const SpaceArtifactToolbarConfigSchema = Schema.Struct({
   showBack: Schema.Boolean,
   showMore: Schema.Boolean,
@@ -2119,6 +2122,7 @@ export const SpaceArtifactToolbarConfigSchema = Schema.Struct({
       Schema.Number.check(Schema.isGreaterThanOrEqualTo(32), Schema.isLessThanOrEqualTo(80)),
     ),
   ),
+  headerStage: Schema.optionalKey(SpaceArtifactToolbarHeaderStageSchema),
   labels: SpaceArtifactToolbarLabelsSchema,
 });
 export type SpaceArtifactToolbarConfig = typeof SpaceArtifactToolbarConfigSchema.Type;

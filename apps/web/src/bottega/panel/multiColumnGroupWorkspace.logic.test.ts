@@ -21,6 +21,8 @@ import {
   groupToolColumnKey,
   groupMemberKey,
   focusedGroupColumn,
+  planCloseColumnFromGroupLayout,
+  planCloseGroupThreadInLayout,
   planHideColumnFromGroupLayout,
   planOpenGroupThreadInLayout,
   planReorderGroupLayoutColumns,
@@ -52,6 +54,15 @@ function makeMember(id: string, overrides: MemberTestOverrides = {}): Environmen
     runtimeMode: "full-access",
     interactionMode: "default",
     session: null,
+    runtime: null,
+    latestRun: null,
+    hasPendingApprovals: false,
+    hasPendingUserInput: false,
+    pendingSubagentRequest: null,
+    pendingGuestMessageCount: 0,
+    hasActionableProposedPlan: false,
+    pendingBackgroundTasks: [],
+    settledOverride: null,
     createdAt: "2026-12-21T01:00:00.000Z",
     archivedAt: null,
     updatedAt: "2026-12-21T01:00:00.000Z",
@@ -324,5 +335,80 @@ describe("multiColumnGroupWorkspace.logic", () => {
       },
     ]);
     expect(refSameWt.threadId).toBe("t-same-wt");
+  });
+
+  it("closes group thread columns without settling, reopens cleanly, and auto-surfaces closed threads needing attention", () => {
+    const t1 = makeMember("t-1", { createdAt: "2026-12-21T01:00:00.000Z" });
+    const t2 = makeMember("t-2", { createdAt: "2026-12-21T02:00:00.000Z" });
+    const t3 = makeMember("t-3", { createdAt: "2026-12-21T03:00:00.000Z" });
+    const ref1 = scopeThreadRef(t1.environmentId, t1.id);
+    const ref2 = scopeThreadRef(t2.environmentId, t2.id);
+    const ref3 = scopeThreadRef(t3.environmentId, t3.id);
+    const key1 = groupMemberKey(t1);
+    const key2 = groupMemberKey(t2);
+    const key3 = groupMemberKey(t3);
+    const col1 = groupThreadColumnKey(ref1);
+    const col2 = groupThreadColumnKey(ref2);
+    const col3 = groupThreadColumnKey(ref3);
+
+    const initialLayout = reconcileMultiColumnGroupLayout({
+      existingLayout: null,
+      members: [t1, t2, t3],
+      visibleToolKeys: [],
+      sidebarExpanded: true,
+      live: true,
+    });
+    expect(initialLayout.visibleColumnKeys).toEqual([col1, col2, col3]);
+
+    // Closing an open thread column records its memberKey in closedMemberKeys
+    // and keeps the remaining visible columns without settling t2.
+    const afterCloseCol = planCloseColumnFromGroupLayout(initialLayout, col2);
+    expect(afterCloseCol).not.toBeNull();
+    expect(afterCloseCol!.visibleColumnKeys).toEqual([col1, col3]);
+    expect(afterCloseCol!.closedMemberKeys).toEqual([key2]);
+
+    // Minimize t3 to the top shelf, then close it from the shelf into closedMemberKeys.
+    const afterHideT3 = planHideColumnFromGroupLayout(afterCloseCol!, col3)!;
+    expect(afterHideT3.visibleColumnKeys).toEqual([col1]);
+    expect(afterHideT3.closedMemberKeys).toEqual([key2]);
+
+    const afterCloseShelf = planCloseGroupThreadInLayout(afterHideT3, ref3);
+    expect(afterCloseShelf).not.toBeNull();
+    expect(afterCloseShelf!.closedMemberKeys).toEqual([key3, key2]);
+
+    // Cannot close the last visible column on the canvas.
+    expect(planCloseColumnFromGroupLayout(afterCloseShelf!, col1)).toBeNull();
+
+    // Auto-surface: if t2 later enters an attention/working state, reconcile removes it
+    // from closedMemberKeys while keeping still-idle closed thread t3 closed.
+    const t2NeedsAttention = makeMember("t-2", {
+      createdAt: "2026-12-21T02:00:00.000Z",
+      hasPendingApprovals: true,
+    });
+    const reconciled = reconcileMultiColumnGroupLayout({
+      existingLayout: afterCloseShelf!,
+      members: [t1, t2NeedsAttention, t3],
+      visibleToolKeys: [],
+      sidebarExpanded: true,
+      live: true,
+    });
+    expect(reconciled.closedMemberKeys).toEqual([key3]);
+
+    // Reopening closed thread t3 clears closedMemberKeys and puts it back on canvas.
+    const reopened = planOpenGroupThreadInLayout(reconciled, ref3);
+    expect(reopened.alreadyVisible).toBe(false);
+    expect(reopened.layout.visibleColumnKeys).toContain(col3);
+    expect(reopened.layout.closedMemberKeys).toEqual([]);
+
+    // Settling a closed thread removes it from closedMemberKeys so it only lives in Settled.
+    const reclosed = planCloseGroupThreadInLayout(reopened.layout, ref3)!;
+    expect(reclosed.closedMemberKeys).toEqual([key3]);
+    const settled = planSettleGroupThreadInLayout({
+      layout: reclosed,
+      settledThreadRef: ref3,
+      members: [t1, t2NeedsAttention, t3],
+    });
+    expect(settled.nextLayout.closedMemberKeys).toEqual([]);
+    expect(key1).toBeTruthy();
   });
 });

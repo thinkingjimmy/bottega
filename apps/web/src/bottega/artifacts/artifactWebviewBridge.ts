@@ -12,6 +12,7 @@ import {
   type OpenArtifactThreadState,
   type SpaceArtifactToolbarAction,
   type SpaceArtifactToolbarConfig,
+  type SpaceArtifactToolbarHeaderStage,
 } from "@t3tools/contracts/bottega";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type {
@@ -105,6 +106,8 @@ function useThreadArtifactToolbarConfig(
 function buildThreadArtifactToolbarConfig(
   insets: MultiColumnArtifactHeaderInsets,
   closeCardLabel?: string,
+  moreToolsLabel?: string,
+  headerStage?: SpaceArtifactToolbarHeaderStage,
 ): SpaceArtifactToolbarConfig {
   return {
     showBack: false,
@@ -113,8 +116,10 @@ function buildThreadArtifactToolbarConfig(
     insetLeft: insets.insetLeft,
     insetRight: insets.insetRight,
     toolbarHeight: insets.toolbarHeight,
+    ...(headerStage ? { headerStage } : {}),
     labels: {
       ...EMPTY_THREAD_ARTIFACT_TOOLBAR_LABELS,
+      ...(moreToolsLabel ? { more: moreToolsLabel } : {}),
       ...(closeCardLabel ? { closeCard: closeCardLabel } : {}),
     },
   };
@@ -289,6 +294,7 @@ export function useMultiColumnArtifactToolbarSync({
   const onServerControlChange = cardContext?.onServerControlChange;
   const onCloseCard = cardContext?.onCloseCard;
   const closeCardLabel = onCloseCard ? gt`Close preview` : undefined;
+  const moreToolsLabel = gt`More tools`;
   const handleCardClose = useEffectEvent(() => {
     onCloseCard?.();
   });
@@ -356,6 +362,7 @@ export function useMultiColumnArtifactToolbarSync({
   const insetLeft = canMerge ? cardContext.insets.insetLeft : null;
   const insetRight = canMerge ? cardContext.insets.insetRight : null;
   const toolbarHeight = canMerge ? cardContext.insets.toolbarHeight : null;
+  const headerStage = canMerge ? cardContext.headerStage : undefined;
 
   const pushedDesktopTabRef = useRef<string | null>(null);
   const serverReconcilerRef = useRef<ServerToolbarReconcilerState | null>(null);
@@ -364,7 +371,12 @@ export function useMultiColumnArtifactToolbarSync({
   useEffect(() => {
     const config =
       insetLeft !== null && insetRight !== null && toolbarHeight !== null
-        ? buildThreadArtifactToolbarConfig({ insetLeft, insetRight, toolbarHeight }, closeCardLabel)
+        ? buildThreadArtifactToolbarConfig(
+            { insetLeft, insetRight, toolbarHeight },
+            closeCardLabel,
+            moreToolsLabel,
+            headerStage,
+          )
         : null;
     if (runtime !== "desktop" || !runtimeTabId) {
       if (pushedDesktopTabRef.current) {
@@ -384,7 +396,16 @@ export function useMultiColumnArtifactToolbarSync({
       setThreadArtifactToolbarConfig(runtimeTabId, null);
       pushedDesktopTabRef.current = null;
     }
-  }, [closeCardLabel, insetLeft, insetRight, runtime, runtimeTabId, toolbarHeight]);
+  }, [
+    closeCardLabel,
+    headerStage,
+    insetLeft,
+    insetRight,
+    moreToolsLabel,
+    runtime,
+    runtimeTabId,
+    toolbarHeight,
+  ]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Resets Desktop thread artifact merged-header insets if the card unmounts while the webview stays hosted.
   useEffect(() => {
@@ -412,7 +433,12 @@ export function useMultiColumnArtifactToolbarSync({
     state.environmentId = threadRef.environmentId;
     const config =
       insetLeft !== null && insetRight !== null && toolbarHeight !== null
-        ? buildThreadArtifactToolbarConfig({ insetLeft, insetRight, toolbarHeight }, closeCardLabel)
+        ? buildThreadArtifactToolbarConfig(
+            { insetLeft, insetRight, toolbarHeight },
+            closeCardLabel,
+            moreToolsLabel,
+            headerStage,
+          )
         : null;
     if (!canControlServerToolbar) {
       state.desired = null;
@@ -445,8 +471,10 @@ export function useMultiColumnArtifactToolbarSync({
     artifactId,
     canControlServerToolbar,
     closeCardLabel,
+    headerStage,
     insetLeft,
     insetRight,
+    moreToolsLabel,
     registry,
     runtime,
     serverControlGeneration,

@@ -27,7 +27,6 @@ export interface MultiColumnGroupChipMember {
   readonly status: ThreadListStatus;
   readonly unread: boolean;
   readonly goal: boolean;
-  readonly settled: boolean;
 }
 
 export interface MultiColumnGroupChipBucketGroup {
@@ -37,11 +36,7 @@ export interface MultiColumnGroupChipBucketGroup {
   readonly singleItem: MultiColumnGroupChipMember | null;
   /** Most urgent member in the bucket, used for the aggregate chip icon and tone. */
   readonly leadItem: MultiColumnGroupChipMember;
-  /** Active off-canvas members in this bucket (always ordered before settled history). */
-  readonly activeItems: readonly MultiColumnGroupChipMember[];
-  /** Settled history members in this bucket (populated only in the `other` bucket). */
-  readonly settledItems: readonly MultiColumnGroupChipMember[];
-  /** All members in display order (`activeItems` followed by `settledItems`). */
+  /** Active off-canvas members in priority order. */
   readonly items: readonly MultiColumnGroupChipMember[];
   readonly totalCount: number;
 }
@@ -49,7 +44,17 @@ export interface MultiColumnGroupChipBucketGroup {
 export interface DeriveMultiColumnGroupChipsInput {
   readonly members: readonly EnvironmentThreadShell[];
   readonly visibleThreadKeys: ReadonlySet<string>;
+  readonly closedThreadKeys?: ReadonlySet<string> | undefined;
   readonly localLastVisitedAtById: Readonly<Record<string, string>>;
+}
+
+export interface MultiColumnClosedGroupThreads {
+  readonly closedActiveThreads: readonly EnvironmentThreadShell[];
+  readonly settledThreads: readonly {
+    readonly thread: EnvironmentThreadShell;
+    readonly threadKey: string;
+    readonly isVisible: boolean;
+  }[];
 }
 
 const BUCKET_ORDER: readonly MultiColumnGroupChipBucket[] = ["attention", "working", "other"];
@@ -74,6 +79,16 @@ function classifyActiveBucket(status: ThreadListStatus): MultiColumnGroupChipBuc
   return "other";
 }
 
+export function shouldAutoSurfaceClosedGroupMember(
+  member: EnvironmentThreadShell,
+  localLastVisitedAt?: string,
+): boolean {
+  if (member.settledOverride === "settled" || member.archivedAt != null || member.deletedAt != null)
+    return false;
+  const lastVisitedAt = resolveThreadLastVisitedAt(member.lastVisitedAt, localLastVisitedAt);
+  return classifyActiveBucket(resolveThreadListRowStatus({ ...member, lastVisitedAt })) !== "other";
+}
+
 function activeItemPriority(item: MultiColumnGroupChipMember): number {
   if (item.bucket === "attention") {
     return ATTENTION_RANK[item.status] ?? 99;
@@ -95,50 +110,37 @@ function settledTimestampMs(thread: EnvironmentThreadShell): number {
 function buildBucketGroup(
   bucket: MultiColumnGroupChipBucket,
   activeEntries: readonly { readonly item: MultiColumnGroupChipMember; readonly order: number }[],
-  settledEntries: readonly { readonly item: MultiColumnGroupChipMember; readonly order: number }[],
 ): MultiColumnGroupChipBucketGroup | null {
-  if (activeEntries.length === 0 && settledEntries.length === 0) return null;
+  if (activeEntries.length === 0) return null;
 
-  const activeItems = [...activeEntries]
+  const items = [...activeEntries]
     .sort((left, right) => {
       const rankDelta = activeItemPriority(left.item) - activeItemPriority(right.item);
       return rankDelta !== 0 ? rankDelta : left.order - right.order;
     })
     .map((entry) => entry.item);
 
-  const settledItems = [...settledEntries]
-    .sort((left, right) => {
-      const timeDelta =
-        settledTimestampMs(right.item.thread) - settledTimestampMs(left.item.thread);
-      return timeDelta !== 0 ? timeDelta : left.order - right.order;
-    })
-    .map((entry) => entry.item);
-
-  const items = [...activeItems, ...settledItems];
-  const mode: "single" | "aggregate" =
-    activeItems.length === 1 && settledItems.length === 0 ? "single" : "aggregate";
+  const mode: "single" | "aggregate" = items.length === 1 ? "single" : "aggregate";
 
   return {
     bucket,
     mode,
-    singleItem: mode === "single" ? activeItems[0]! : null,
+    singleItem: mode === "single" ? items[0]! : null,
     leadItem: items[0]!,
-    activeItems,
-    settledItems,
     items,
     totalCount: items.length,
   };
 }
 
 /**
- * Classifies off-canvas group members into at most 3 ordered status buckets (`attention`,
- * `working`, `other`), switching each bucket between single-chip direct open and collapsed
- * aggregate popover based on item count and settled history presence.
+ * Classifies active off-canvas group members into up to 3 ordered buckets (`attention`, `working`,
+ * `other`), excluding settled and closed idle threads while auto-surfacing closed active work.
  */
 export function deriveMultiColumnGroupChipBuckets(
   input: DeriveMultiColumnGroupChipsInput,
 ): readonly MultiColumnGroupChipBucketGroup[] {
   const seenKeys = new Set<string>();
+  const closedKeys = input.closedThreadKeys;
   const activeByBucket: Record<
     MultiColumnGroupChipBucket,
     Array<{ readonly item: MultiColumnGroupChipMember; readonly order: number }>
@@ -147,8 +149,6 @@ export function deriveMultiColumnGroupChipBuckets(
     working: [],
     other: [],
   };
-  const settledOther: Array<{ readonly item: MultiColumnGroupChipMember; readonly order: number }> =
-    [];
 
   input.members.forEach((member, order) => {
     if (member.archivedAt != null || member.deletedAt != null) return;
@@ -156,26 +156,9 @@ export function deriveMultiColumnGroupChipBuckets(
     if (seenKeys.has(threadKey)) return;
     seenKeys.add(threadKey);
     if (input.visibleThreadKeys.has(threadKey)) return;
+    if (member.settledOverride === "settled") return;
 
     const title = member.title.trim();
-    const settled = member.settledOverride === "settled";
-    if (settled) {
-      settledOther.push({
-        order,
-        item: {
-          thread: member,
-          threadKey,
-          title,
-          bucket: "other",
-          status: "ready",
-          unread: false,
-          goal: false,
-          settled: true,
-        },
-      });
-      return;
-    }
-
     const lastVisitedAt = resolveThreadLastVisitedAt(
       member.lastVisitedAt,
       input.localLastVisitedAtById[threadKey],
@@ -184,6 +167,9 @@ export function deriveMultiColumnGroupChipBuckets(
     const status = resolveThreadListRowStatus(row);
     const unread = status === "ready" && hasUnseenCompletion(row);
     const bucket = classifyActiveBucket(status);
+
+    // Explicitly closed idle threads belong in the top-right Closed dropdown unless they need attention or are running.
+    if (bucket === "other" && closedKeys?.has(threadKey)) return;
 
     activeByBucket[bucket].push({
       order,
@@ -195,23 +181,73 @@ export function deriveMultiColumnGroupChipBuckets(
         status,
         unread,
         goal: member.goal?.status === "active",
-        settled: false,
       },
     });
   });
 
   const groups: MultiColumnGroupChipBucketGroup[] = [];
   for (const bucket of BUCKET_ORDER) {
-    const group = buildBucketGroup(
-      bucket,
-      activeByBucket[bucket],
-      bucket === "other" ? settledOther : [],
-    );
+    const group = buildBucketGroup(bucket, activeByBucket[bucket]);
     if (group !== null) {
       groups.push(group);
     }
   }
   return groups;
+}
+
+/**
+ * Derives the Thread entries shown inside the top-right Closed dropdown for a group:
+ * - `closedActiveThreads`: unsettled threads explicitly closed from the workspace (MRU order, excluding those surfaced back to top shelf for attention/working).
+ * - `settledThreads`: settled threads in the group (most recently settled first).
+ */
+export function deriveMultiColumnClosedGroupThreads(input: {
+  readonly members: readonly EnvironmentThreadShell[];
+  readonly visibleThreadKeys: ReadonlySet<string>;
+  readonly closedMemberKeys: readonly string[];
+  readonly localLastVisitedAtById: Readonly<Record<string, string>>;
+}): MultiColumnClosedGroupThreads {
+  const byKey = new Map<string, EnvironmentThreadShell>();
+  const settledEntries: Array<{
+    readonly thread: EnvironmentThreadShell;
+    readonly threadKey: string;
+    readonly isVisible: boolean;
+    readonly order: number;
+  }> = [];
+
+  input.members.forEach((member, order) => {
+    if (member.archivedAt != null || member.deletedAt != null) return;
+    const threadKey = scopedThreadKey(scopeThreadRef(member.environmentId, member.id));
+    if (byKey.has(threadKey)) return;
+    byKey.set(threadKey, member);
+    if (member.settledOverride === "settled") {
+      settledEntries.push({
+        thread: member,
+        threadKey,
+        isVisible: input.visibleThreadKeys.has(threadKey),
+        order,
+      });
+    }
+  });
+
+  const closedActiveThreads: EnvironmentThreadShell[] = [];
+  const seenClosed = new Set<string>();
+  for (const key of input.closedMemberKeys) {
+    if (seenClosed.has(key) || input.visibleThreadKeys.has(key)) continue;
+    seenClosed.add(key);
+    const member = byKey.get(key);
+    if (!member || member.settledOverride === "settled") continue;
+    if (shouldAutoSurfaceClosedGroupMember(member, input.localLastVisitedAtById[key])) continue;
+    closedActiveThreads.push(member);
+  }
+
+  const settledThreads = settledEntries
+    .toSorted((left, right) => {
+      const timeDelta = settledTimestampMs(right.thread) - settledTimestampMs(left.thread);
+      return timeDelta !== 0 ? timeDelta : left.order - right.order;
+    })
+    .map(({ thread, threadKey, isVisible }) => ({ thread, threadKey, isVisible }));
+
+  return { closedActiveThreads, settledThreads };
 }
 
 /**
