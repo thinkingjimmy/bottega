@@ -1173,9 +1173,10 @@ describe("DesktopUpdates", () => {
   // regression: #20103 Squirrel.Mac renamed the app on a channel switch and could not relaunch it
   it.effect("keeps the installed macOS app name when installing an update", () => {
     const harness = makeHarness();
-    const statePath = `/tmp/t3-desktop-updates-home-${process.pid}/Library/Caches/com.t3tools.t3code.ShipIt/ShipItState.plist`;
+    // bottega: DesktopEnvironment uses Bottega's appUserModelId for ShipIt cache paths.
+    const statePath = `/tmp/t3-desktop-updates-home-${process.pid}/Library/Caches/app.getbottega.desktop.ShipIt/ShipItState.plist`;
     const staged = {
-      targetBundleURL: "file:///Applications/T3%20Code%20(Nightly).app/",
+      targetBundleURL: "file:///Applications/Bottega%20Code%20(Nightly).app/",
       launchAfterInstallation: false,
     };
     harness.files.set(statePath, JSON.stringify({ ...staged, useUpdateBundleName: true }));

@@ -142,7 +142,9 @@ function makeFakeBrowserWindow() {
     loadURL: vi.fn<(url: string) => Promise<void>>(() => Promise.resolve()),
     maximize: vi.fn(),
     // bottega: Setup temporarily owns the size and resizing controls.
-    setBounds: vi.fn((bounds: Electron.Rectangle) => window.getBounds.mockReturnValue(bounds)),
+    setBounds: vi.fn((bounds: Partial<Electron.Rectangle>) => {
+      window.getBounds.mockReturnValue({ ...window.getBounds(), ...bounds });
+    }),
     setResizable: vi.fn(),
     setMaximizable: vi.fn(),
     setFullScreenable: vi.fn(),

@@ -70,6 +70,8 @@ it("opens a picture tapped in the middle on touch screens instead of removing it
       canOperateThread
       onCopySnapshot={async () => {}}
       onSaveImageEdit={async () => null}
+      // bottega: ComposerAttachmentMediaRow also accepts onEditSketch for editable sketches.
+      onEditSketch={() => {}}
       onExpandImage={() => {}}
       onFileOpen={() => {}}
       onRemoveImage={() => {}}

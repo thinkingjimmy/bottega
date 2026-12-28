@@ -458,6 +458,7 @@ describe("buildNewThreadInProjectItems grouped checkout search", () => {
     ]);
 
     const moveItems = buildNewThreadInProjectItems({
+      searchScope: "project",
       entries: [primary, release].map((targetProject) => ({
         group: { displayName: targetProject.title, pinned: false },
         targetProject,
@@ -481,6 +482,7 @@ describe("buildNewThreadInProjectItems grouped checkout search", () => {
     expect(moveMatches).toEqual([`new-thread-in:${LOCAL_ENVIRONMENT_ID}:${release.id}`]);
 
     const newThreadItems = buildNewThreadInProjectItems({
+      searchScope: "group",
       entries: [
         {
           group: { displayName: "repo", pinned: false },

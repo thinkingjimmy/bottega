@@ -45,10 +45,11 @@ describe("workspace mutation navigation", () => {
       getState: () => ({ key: "root", index: 0, routes: [{ key: "home", name: "Home" }] }) as never,
     } satisfies RootStackNavigation;
     threadSelectionDeferral.hold(true);
-    openSettings(navigation, "SettingsThreadRows");
+    // bottega: SettingsThreadRows is hidden in Bottega; verify deferral with a live Settings route.
+    openSettings(navigation, "SettingsAppearance");
     expect(opened).toEqual([]);
     threadSelectionDeferral.hold(false);
     await Promise.resolve();
-    expect(opened).toEqual(["SettingsThreadRows"]);
+    expect(opened).toEqual(["SettingsAppearance"]);
   });
 });
