@@ -36,8 +36,17 @@ import {
   TerminalIcon,
   UserRoundIcon,
 } from "~/bottega/icons";
+import { LegendList } from "@legendapp/list/react";
 import { msg, useGT, useMessages, type Msg } from "gt-react";
-import { memo, useEffect, useEffectEvent, useLayoutEffect, useRef, type RefObject } from "react";
+import {
+  memo,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 
 import { type ComposerSlashCommand, type ComposerTriggerKind } from "../../composer-logic";
 import { cn } from "~/lib/utils";
@@ -124,6 +133,9 @@ export type ComposerCommandItem =
       modelSearchText: string;
     };
 
+// Mounting every row only gets slow well past this; below it, plain rows cost less than a list.
+const MAX_PLAIN_ROWS = 50;
+
 export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
   listId: string;
   composerFormRef: RefObject<HTMLFormElement | null>;
@@ -147,6 +159,7 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
   const gt = useGT();
   const m = useMessages();
   const listRef = useRef<HTMLDivElement>(null);
+  const [scrollElement, setScrollElement] = useState<HTMLElement | null>(null);
   const pointerHighlightedItemIdRef = useRef<string | null>(null);
 
   const { onHighlightedItemChange } = props;
@@ -155,18 +168,11 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
     onHighlightedItemChange(itemId);
   };
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the highlighted menu item's DOM node into view
-  useLayoutEffect(() => {
+  const onRowHighlighted = (itemId: string, row: HTMLElement) => {
     const pointerHighlightedItemId = pointerHighlightedItemIdRef.current;
     pointerHighlightedItemIdRef.current = null;
-    if (!props.activeItemId || !listRef.current) return;
-    const el = listRef.current.querySelector<HTMLElement>(
-      `[data-composer-item-id="${CSS.escape(props.activeItemId)}"]`,
-    );
-    if (pointerHighlightedItemId !== props.activeItemId) {
-      el?.scrollIntoView({ block: "nearest" });
-    }
-  }, [props.activeItemId]);
+    if (pointerHighlightedItemId !== itemId) row.scrollIntoView({ block: "nearest" });
+  };
 
   const onOutsidePointerDown = useEffectEvent((event: PointerEvent) => {
     const path = event.composedPath();
@@ -201,6 +207,33 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
       trailingMeta={options?.trailingMeta}
       resolvedTheme={props.resolvedTheme}
       isActive={props.activeItemId === item.id}
+      onHighlighted={onRowHighlighted}
+      onPointerHighlight={onPointerHighlight}
+      onSelect={props.onSelect}
+    />
+  );
+
+  // bottega: Virtualize large flat suggestion lists while ComposerTriggerMenu owns drill-down views.
+  const virtualized = props.triggerMenu === null && props.items.length > MAX_PLAIN_ROWS;
+  const pinnedIndices = () =>
+    [
+      // aria-activedescendant names the highlighted row even when it is scrolled away.
+      props.items.findIndex((item) => item.id === props.activeItemId),
+      // Badges make skill rows taller. One measured skill row gives the list the height of the rest.
+      props.items.findIndex((item) => item.type === "skill"),
+    ].filter((index) => index >= 0);
+  const renderRow = ({ item, index }: { item: ComposerCommandItem; index: number }) => (
+    <ComposerCommandMenuItem
+      key={item.id}
+      index={index}
+      itemCount={props.items.length}
+      optionId={composerSuggestionOptionId(props.listId, item.id)}
+      item={item}
+      triggerKind={props.triggerKind}
+      triggerQuery={props.triggerQuery}
+      resolvedTheme={props.resolvedTheme}
+      isActive={props.activeItemId === item.id}
+      onHighlighted={onRowHighlighted}
       onPointerHighlight={onPointerHighlight}
       onSelect={props.onSelect}
     />
@@ -210,6 +243,7 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
     <Command
       autoHighlight={false}
       mode="none"
+      virtualized={virtualized}
       onItemHighlighted={(highlightedValue, { reason }) => {
         const itemId = typeof highlightedValue === "string" ? highlightedValue : null;
         if (reason === "pointer" && itemId !== null && itemId !== props.activeItemId) {
@@ -293,7 +327,31 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
               className="min-h-0"
               scrollAreaClassName="max-h-72"
             >
-              <CommandGroup>{props.items.map((item) => renderItem(item))}</CommandGroup>
+              <CommandGroup
+                ref={
+                  virtualized
+                    ? (node) =>
+                        setScrollElement(
+                          node?.closest<HTMLElement>('[data-slot="scroll-area-viewport"]') ?? null,
+                        )
+                    : undefined
+                }
+              >
+                {virtualized ? (
+                  <LegendList<ComposerCommandItem>
+                    scrollElement={scrollElement}
+                    data={props.items}
+                    keyExtractor={(item) => item.id}
+                    renderItem={renderRow}
+                    extraData={renderRow}
+                    getItemType={(item) => (item.type === "skill" ? "skill" : "other")}
+                    estimatedItemSize={28}
+                    alwaysRender={{ indices: pinnedIndices() }}
+                  />
+                ) : (
+                  props.items.map((item, index) => renderRow({ item, index }))
+                )}
+              </CommandGroup>
             </CommandList>
           ) : (
             <div className="px-5 py-3.5">
@@ -320,6 +378,8 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
 });
 
 const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
+  index?: number;
+  itemCount?: number;
   optionId: string;
   item: ComposerCommandItem;
   triggerKind: ComposerTriggerKind | null;
@@ -327,6 +387,7 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
   trailingMeta?: string | undefined;
   resolvedTheme: "light" | "dark";
   isActive: boolean;
+  onHighlighted: (itemId: string, row: HTMLElement) => void;
   onPointerHighlight: (itemId: string | null) => void;
   onSelect: (item: ComposerCommandItem) => void;
 }) {
@@ -338,6 +399,15 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
     props.triggerKind === "slash-command" && props.item.type === "skill" ? props.item.skill : null;
   const pullRequestPresentation =
     props.item.type === "pull-request" ? resolvePullRequestState(props.item.pullRequest, m) : null;
+  const rowRef = useRef<HTMLDivElement>(null);
+  const onHighlighted = useEffectEvent(props.onHighlighted);
+  // The list can mount and highlight a far row in one commit, and only then measure and place it.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the highlighted row's DOM node into view
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    if (props.isActive && row) queueMicrotask(() => onHighlighted(props.item.id, row));
+  }, [props.isActive, props.item.id]);
+
   const descriptionRef = useRef<HTMLSpanElement>(null);
   const slashMenu = props.triggerKind === "slash-command";
   const showBtwAlias =
@@ -348,7 +418,12 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
 
   const option = (
     <CommandItem
+      ref={rowRef}
       render={<TooltipTrigger render={<div id={props.optionId} />} />}
+      {...(props.index !== undefined
+        ? { index: props.index, "aria-posinset": props.index + 1 }
+        : {})}
+      {...(props.itemCount !== undefined ? { "aria-setsize": props.itemCount } : {})}
       aria-selected={props.isActive}
       value={props.item.id}
       data-composer-item-id={props.item.id}
