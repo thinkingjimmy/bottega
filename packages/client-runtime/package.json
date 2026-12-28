@@ -165,6 +165,10 @@
       "types": "./src/projectEntryPath.ts",
       "default": "./src/projectEntryPath.ts"
     },
+    "./process-signal": {
+      "types": "./src/processSignal.ts",
+      "default": "./src/processSignal.ts"
+    },
     "./workspace-basename-lookup": {
       "types": "./src/workspaceBasenameLookup.ts",
       "default": "./src/workspaceBasenameLookup.ts"
