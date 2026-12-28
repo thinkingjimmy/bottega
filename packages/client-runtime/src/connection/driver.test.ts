@@ -293,6 +293,22 @@ describe("ConnectionDriver", () => {
         }
       }),
     );
+
+    it.effect("carries its time when the pairing of the computer was not tried", () =>
+      Effect.gen(function* () {
+        yield* TestClock.setTime(1_000);
+        const error = yield* ConnectionDriver.connectOverRoutes(
+          { ...planRefusal, enabled: true, alternateRoutes: [lanRoute(false)] },
+          (route) =>
+            Effect.succeed(route.target === planRefusal.target ? ("answered" as const) : "silent"),
+          () => Effect.fail(planRefusal.failure),
+          "saved",
+          undefined,
+          (route) => Effect.succeed(route.target !== planRefusal.target),
+        ).pipe(Effect.scoped, Effect.flip);
+        expect(error).toMatchObject({ failureCause: "remote_control_paused", refusedAt: 1_000 });
+      }),
+    );
   });
 
   // bottega: Verify cellular LAN skip in ConnectionDriver.checkRoute across iOS (responsive) and Android (saved).

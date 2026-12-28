@@ -189,7 +189,13 @@ function ConfiguredMobileConnectRouteScreen() {
   const hasPausedComputer = listedComputers.some(
     (computer) => computer.status === "remoteControlPaused",
   );
-  const pausedDetail = useRemoteControlPausedDetail(hasPausedComputer);
+  // A paused computer with a pairing of its own reads offline here, and also waits for a listing.
+  const pausedDetail = useRemoteControlPausedDetail(
+    hasPausedComputer ||
+      listedComputers.some(
+        (computer) => !computer.online && computer.managedIssue === "remoteControlPaused",
+      ),
+  );
 
   const selectedComputer = selectedEnvironmentId
     ? (listedComputers.find((item) => item.environmentId === selectedEnvironmentId) ?? null)
@@ -768,10 +774,12 @@ function MobileComputerTreeCard({
             // A pause is the answer about the computer; an earlier refusal adds nothing to it.
             const isRefused = computer.connectRefusal != null && !isPaused;
             const statusText =
-              connectionRecoveryText(
-                computer.environment?.connection.lastKnown ?? computer.environment?.connection,
-                messages,
-              ) ??
+              (isPaused
+                ? null
+                : connectionRecoveryText(
+                    computer.environment?.connection.lastKnown ?? computer.environment?.connection,
+                    messages,
+                  )) ??
               (computer.status === "online"
                 ? gt`Online · Ready`
                 : computer.status === "reconnecting"

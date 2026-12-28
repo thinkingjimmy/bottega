@@ -13,7 +13,6 @@ import type { ConnectionAttemptError } from "../connection/model.ts";
 import * as EnvironmentRegistry from "../connection/registry.ts";
 import * as EnvironmentSupervisor from "../connection/supervisor.ts";
 import * as RelayEnvironmentDiscovery from "../relay/discovery.ts";
-import { isRelayOnlyConnection } from "./connectCompatibility.ts";
 import { environmentListingOf, isPauseLifted } from "./environmentAvailability.ts";
 
 const supervisorStateChanges = Stream.unwrap(
@@ -39,7 +38,7 @@ export const retryUnpausedEnvironments = Effect.fn("bottega.retryUnpausedEnviron
       if (!listing.listed) return;
       const saved = yield* SubscriptionRef.get(registry.entries);
       for (const [environmentId, entry] of saved) {
-        if (!entry.enabled || !isRelayOnlyConnection(entry)) continue;
+        if (!entry.enabled) continue;
         const state = yield* registry
           .state(environmentId)
           .pipe(Effect.catchTags({ EnvironmentNotRegisteredError: () => Effect.undefined }));
@@ -62,9 +61,7 @@ export const retryUnpausedEnvironments = Effect.fn("bottega.retryUnpausedEnviron
     // later one has to follow, so a connection that becomes blocked starts a look too.
     // A changed entry gets a new supervisor, so its state is followed from the start again.
     const connectionsBecomeBlocked = SubscriptionRef.changes(registry.entries).pipe(
-      Stream.map((saved) =>
-        [...saved].filter(([, entry]) => entry.enabled && isRelayOnlyConnection(entry)),
-      ),
+      Stream.map((saved) => [...saved].filter(([, entry]) => entry.enabled)),
       Stream.changesWith(
         (previous, current) =>
           previous.length === current.length &&

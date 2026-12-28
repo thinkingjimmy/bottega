@@ -36,7 +36,7 @@ import { issueRemoteWebSocketTicket } from "../authorization/remote.ts";
 import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
 // bottega: A route walk spends the HTTPS renewal budget only once per authorization.
 import { withSocketRenewal } from "../bottega/connectSocketRenewal.ts";
-import { ConnectRenewalRound } from "../bottega/connectTokenCache.ts";
+import { withConnectRenewalRound } from "../bottega/connectTokenCache.ts";
 import * as RpcSession from "../rpc/session.ts";
 import { fetchRemoteEnvironmentDescriptor } from "../environment/descriptor.ts";
 // bottega: Skip unreachable LAN route probes, host checks, and fallback dials on cellular transport, and retain explicit Connect refusals across mixed-route failures.
@@ -579,7 +579,6 @@ export const make = Effect.gen(function* () {
       "connection.route.count": connectionRoutes(entry).length,
     });
     yield* reportProgress({ stage: "preparing" });
-    // bottega: Share failed HTTPS attempts across all tiers of this walk only.
     return yield* connectOverRoutes(
       entry,
       (route) => checkRoute(entry, route),
@@ -648,7 +647,10 @@ export const make = Effect.gen(function* () {
       // bottega: Re-check live transport before falling back to a silent LAN route.
       (route) => isRouteDialSkippedByConnectivity(entry, route, connectivity),
       routeCheckHeadStartMs,
-    ).pipe(Effect.provideService(ConnectRenewalRound, new Map()));
+    ).pipe(
+      // bottega: Share failed HTTPS attempts, and ask the relay once when a pause ended the session.
+      withConnectRenewalRound,
+    );
   });
 
   const preflight = (entry: ConnectionCatalogEntry, route: ConnectionRoute) =>

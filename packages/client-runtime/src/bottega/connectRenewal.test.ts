@@ -107,6 +107,18 @@ const rejectedConnect = (reason: "signed_out" | "disconnected") =>
     { status: 401 },
   );
 
+const revokedSession = () =>
+  Response.json(
+    {
+      _tag: "EnvironmentAuthInvalidError",
+      code: "auth_invalid",
+      reason: "invalid_credential",
+      credentialFailureReason: "session_revoked",
+      traceId: "ended",
+    },
+    { status: 401 },
+  );
+
 const learned = (endpoint = directEndpoint) => {
   const profile = new BearerConnectionProfile({
     ...endpoint,
@@ -498,6 +510,40 @@ describe("Connect LAN renewal", () => {
         expect(yield* Ref.get(harness.bootstrapCalls)).toBe(1);
         expect((yield* Ref.get(harness.tokens)).size).toBe(0);
       }).pipe(Effect.provide(harness.layer));
+    }),
+  );
+
+  // A pause of remote control ends the sessions and keeps the trust in the device.
+  it.effect.each([
+    { after: "remote control is back", again: false },
+    { after: "the host refuses the new session too", again: true },
+  ])("asks the relay once when the host ended the saved session: $after", ({ again }) =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness({
+        ...checkedHost,
+        responses: [
+          checkedToken("initial"),
+          revokedSession(),
+          again ? revokedSession() : checkedToken("resumed"),
+        ],
+      });
+      yield* Effect.gen(function* () {
+        const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+        yield* remote.authorizeDpop(connectRequest);
+        yield* TestClock.adjust("59 minutes");
+        const { driver } = yield* makeDriver();
+        const connecting = driver.connect(learned(), () => Effect.void);
+        if (again) {
+          expect((yield* Effect.flip(connecting)).failureCause).toBe("session_revoked");
+          // An HTTP request never goes around the refusal.
+          const http = yield* remote.authorizeDpopHttp(lanRequest).pipe(Effect.flip);
+          expect(http.failureCause).toBe("session_revoked");
+        } else {
+          const { prepared } = yield* connecting;
+          expect(prepared.httpAuthorization).toMatchObject({ accessToken: "resumed" });
+        }
+        expect(yield* Ref.get(harness.bootstrapCalls)).toBe(2);
+      }).pipe(Effect.scoped, Effect.provide(harness.layer));
     }),
   );
 

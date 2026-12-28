@@ -12,6 +12,7 @@ import type { ConnectionConnectOptions, RouteCheck } from "../connection/driver.
 import type { ConnectionAttemptError } from "../connection/model.ts";
 import { connectionRouteKind, signsInThroughConnect } from "../connection/routes.ts";
 import type { ConnectionRouteResult } from "./connectionRecovery.ts";
+import { stampPauseRefusal } from "./remoteControlPause.ts";
 
 type Stage = ConnectionRouteResult["stage"];
 
@@ -104,7 +105,8 @@ export function makeRouteRound(report: ConnectionConnectOptions["onRouteResults"
           error.failureCause === "remote_control_paused" ||
           error.failureCause === "tunnel_not_enabled")
       )
-        refused = error;
+        refused =
+          error.failureCause === "remote_control_paused" ? yield* stampPauseRefusal(error) : error;
       const matched =
         results.get(route)?.target === "matched" ||
         stage === "synchronizing" ||
