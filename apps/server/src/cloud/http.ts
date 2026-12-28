@@ -51,6 +51,7 @@ const relayFailure = (error: RelayRequestError) => {
       return Effect.fail(new EnvironmentHttpConflictError({ message }));
     case "forbidden":
       return Effect.fail(new EnvironmentHttpForbiddenError({ message }));
+    case "link_removed":
     case "rejected":
       return Effect.fail(new EnvironmentHttpBadRequestError({ message }));
     case "unavailable":

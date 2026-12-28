@@ -525,6 +525,7 @@ export const layerHealthApi = HttpApiBuilder.group(
   }),
 );
 
+/** The revoked link's tunnel, or false when that link is gone. */
 const revokeEnvironmentLinkRecord = Effect.fn("relay.api.client.revokeEnvironmentLinkRecord")(
   function* (input: {
     readonly userId: string;
@@ -532,25 +533,32 @@ const revokeEnvironmentLinkRecord = Effect.fn("relay.api.client.revokeEnvironmen
     readonly environmentPublicKey: string;
     // bottega: guard delayed sign-outs against a later login.
     readonly expectedCreator?: string;
+    readonly linkedAt: string;
   }) {
     const transactions = yield* RelayDb.RelayTransactions;
     const links = yield* EnvironmentLinks.EnvironmentLinks;
     const credentials = yield* EnvironmentCredentials.EnvironmentCredentials;
+    const managedEndpointProvider = yield* ManagedEndpointProvider.ManagedEndpointProvider;
     return yield* transactions.withTransaction(
       Effect.gen(function* () {
-        const revoked = yield* links.revokeForUser({
-          // bottega: the conditional update also gates credential removal.
-          ...(input.expectedCreator && { expectedCreator: input.expectedCreator }),
-          userId: input.userId,
-          environmentId: input.environmentId,
-        });
-        if (revoked) {
-          yield* credentials.revokeForEnvironmentPublicKey({
+        if (
+          !(yield* links.revokeForUser({
+            // bottega: the conditional update also gates credential removal.
+            ...(input.expectedCreator && { expectedCreator: input.expectedCreator }),
+            userId: input.userId,
             environmentId: input.environmentId,
-            environmentPublicKey: input.environmentPublicKey,
-          });
+            linkedAt: input.linkedAt,
+          }))
+        ) {
+          return false;
         }
-        return revoked;
+        yield* credentials.revokeForEnvironmentPublicKey({
+          environmentId: input.environmentId,
+          environmentPublicKey: input.environmentPublicKey,
+        });
+        // With the revocation, because a restarting host can renew the link with a new tunnel up
+        // to then. After it, a renewal removes its own.
+        return { tunnel: yield* managedEndpointProvider.prepareDeprovision(input) };
       }),
     );
   },
@@ -561,32 +569,29 @@ export const unlinkEnvironmentRecord = Effect.fn("relay.api.client.unlinkEnviron
     readonly userId: string;
     readonly environmentId: string;
     readonly managedEndpointNamespace?: string | undefined;
-    readonly forceDisconnect?: boolean;
     // bottega: set only for a login-scoped removal.
     readonly expectedCreator?: string;
+    /** The link the user saw. One made since then stays. */
+    readonly linkedAt?: string | undefined;
   }) {
     const links = yield* EnvironmentLinks.EnvironmentLinks;
     const managedEndpointProvider = yield* ManagedEndpointProvider.ManagedEndpointProvider;
-    const deprovisionTarget = yield* managedEndpointProvider.prepareDeprovision({
-      userId: input.userId,
-      environmentId: input.environmentId,
-    });
-    const link = yield* links.getForUser({
-      userId: input.userId,
-      environmentId: input.environmentId,
-    });
-    const unlinked =
-      link === null
-        ? false
-        : yield* revokeEnvironmentLinkRecord({
-            // bottega: do not tear down a different login's tunnel.
-            ...(input.expectedCreator && { expectedCreator: input.expectedCreator }),
-            userId: input.userId,
-            environmentId: link.environmentId,
-            environmentPublicKey: link.environmentPublicKey,
-          });
-    // bottega: a concurrent link won the conditional write.
-    if (input.expectedCreator && link && !unlinked) return false;
+    const key = { userId: input.userId, environmentId: input.environmentId };
+    let deprovisionTarget = yield* managedEndpointProvider.prepareDeprovision(key);
+    const link = yield* links.getForUser(key);
+    // Also with no link: one being made right now already has its tunnel.
+    if (input.linkedAt !== undefined && link?.linkedAt !== input.linkedAt) return false;
+    if (link !== null) {
+      const revoked = yield* revokeEnvironmentLinkRecord({
+        // bottega: do not tear down a different login's tunnel.
+        ...(input.expectedCreator && { expectedCreator: input.expectedCreator }),
+        ...link,
+        userId: input.userId,
+      });
+      // Unlinked or linked again since it was read, by a request that owns its tunnel now.
+      if (revoked === false) return false;
+      deprovisionTarget = revoked.tunnel;
+    }
     // Cleared before teardown, which can fail: a later link under another key shares this inbox.
     const endpointKey =
       deprovisionTarget && input.managedEndpointNamespace
@@ -607,25 +612,25 @@ export const unlinkEnvironmentRecord = Effect.fn("relay.api.client.unlinkEnviron
       );
     }
     // Deprovision after revocation commits; retry even if already revoked to finish failed Cloudflare cleanup.
-    const forceDisconnect = input.forceDisconnect === true;
+    // Forced: an online host keeps its connector up, and Cloudflare refuses to delete its tunnel.
     const deprovisioned = yield* managedEndpointProvider.deprovision({
-      userId: input.userId,
-      environmentId: input.environmentId,
+      ...key,
       target: deprovisionTarget,
-      forceDisconnect,
+      forceDisconnect: true,
     });
-    if (!deprovisioned) {
-      const key = { userId: input.userId, environmentId: input.environmentId };
+    const tunnelId = deprovisionTarget?.tunnelId;
+    if (!deprovisioned && tunnelId) {
       const retryTarget = yield* managedEndpointProvider.prepareDeprovision(key);
-      if (retryTarget !== null && (yield* links.getForUser(key)) === null) {
+      // A new tunnel belongs to a link being made right now, which is not saved yet.
+      if (retryTarget?.tunnelId === tunnelId && (yield* links.getForUser(key)) === null) {
         yield* managedEndpointProvider.deprovision({
           ...key,
           target: retryTarget,
-          forceDisconnect,
+          forceDisconnect: true,
         });
       }
     }
-    return unlinked;
+    return link !== null;
   },
 );
 
@@ -1353,12 +1358,13 @@ export const layerClientApi = HttpApiBuilder.group(
       .handle(
         "unlinkEnvironment",
         Effect.fn("relay.api.client.unlinkEnvironment")(function* (args) {
-          const { params } = args;
+          const { params, query } = args;
           const { userId } = yield* RelayClientPrincipal;
           const unlinked = yield* unlinkEnvironmentRecord({
             userId,
             environmentId: params.environmentId,
             managedEndpointNamespace: config.managedEndpointNamespace,
+            linkedAt: query.linkedAt,
           }).pipe(
             Effect.catchTags({
               SqlError: () => relayInternalErrorResponse("internal_error"),

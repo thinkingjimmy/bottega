@@ -19,6 +19,7 @@ export class RelayRequestError extends Schema.TaggedError<RelayRequestError>()(
       "unauthorized",
       "remote_control_off",
       "forbidden",
+      "link_removed",
       "rejected",
       "unavailable",
     ]),
@@ -96,7 +97,10 @@ function recoveryHint(error: RelayProtectedError): string {
       return "Run `bottega connect login` to check this machine's authorization. If the stored credential was revoked, sign out with `bottega connect logout`, then run `bottega connect` again. Restart Bottega after signing in.";
     case "RelayEnvironmentLinkProofInvalidError":
       if (error.reason === "environment_key_mismatch") {
-        return "Bottega Connect already has this environment linked with a different key. Unlink it in Bottega Connect, then restart Bottega on this machine.";
+        return "Bottega Connect already has this environment linked with a different key. Unlink it in Bottega Connect, run `bottega connect link`, then restart Bottega on this machine.";
+      }
+      if (error.reason === "link_removed") {
+        return "This machine is no longer on the signed-in Bottega Connect account. To add it back, run `bottega connect link`, then restart Bottega.";
       }
       return "Check this machine's date and time, update Bottega, then restart it.";
     case "RelayEnvironmentLinkProofExpiredError":
@@ -152,6 +156,13 @@ export const filterRelayResponse = Effect.fn("cloud.filter_relay_response")(func
           ? { tunnelLimit: decoded.value.limit }
           : {}),
     });
+  }
+  if (
+    Option.isSome(decoded) &&
+    decoded.value._tag === "RelayEnvironmentLinkProofInvalidError" &&
+    decoded.value.reason === "link_removed"
+  ) {
+    return yield* new RelayRequestError({ rejection: "link_removed", description });
   }
   if (
     response.status >= 400 &&

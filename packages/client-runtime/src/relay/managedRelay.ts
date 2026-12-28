@@ -489,9 +489,11 @@ export class ManagedRelayClient extends Context.Service<
       readonly clerkToken: string;
       readonly payload: RelayEnvironmentLinkRequest;
     }) => Effect.Effect<RelayEnvironmentLinkResponse, ManagedRelayClientError>;
+    /** With `linkedAt`, `ok` is false when that link is gone. One made since then stays. */
     readonly unlinkEnvironment: (input: {
       readonly clerkToken: string;
       readonly environmentId: RelayClientEnvironmentRecord["environmentId"];
+      readonly linkedAt?: string;
     }) => Effect.Effect<RelayOkResponse, ManagedRelayClientError>;
     // bottega: remote control can be turned off from another device of the account.
     readonly turnOffEnvironmentRemoteControl: (input: {
@@ -1095,6 +1097,7 @@ export const make = Effect.fn("ManagedRelayClient.make")(function* (
         .unlinkEnvironment({
           headers: bearerHeaders(input.clerkToken),
           params: { environmentId: input.environmentId },
+          query: input.linkedAt === undefined ? {} : { linkedAt: input.linkedAt },
         })
         .pipe(
           Effect.mapError(relayRequestError("unlink relay environment")),

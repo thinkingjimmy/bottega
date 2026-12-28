@@ -415,6 +415,12 @@ export const RelayEnvironmentLinkRequest = Schema.Struct({
         "The pending swap this computer prepared. Only read when managedTunnelsEnabled is true.",
     }),
   ),
+  renewOnly: Schema.optional(
+    Schema.Boolean.annotate({
+      description:
+        "Set by a host that links itself again on restart. The relay refuses when the account no longer has the link, so a restart cannot undo a removal.",
+    }),
+  ),
 }).annotate({ description: "Links an authenticated cloud user to a Bottega environment." });
 export type RelayEnvironmentLinkRequest = typeof RelayEnvironmentLinkRequest.Type;
 
@@ -440,6 +446,7 @@ export const RelayEnvironmentLinkProofInvalidReason = Schema.Literals([
   "origin_not_allowed",
   "endpoint_not_secure",
   "environment_key_mismatch",
+  "link_removed",
 ]);
 export type RelayEnvironmentLinkProofInvalidReason =
   typeof RelayEnvironmentLinkProofInvalidReason.Type;
@@ -1013,6 +1020,15 @@ export const RelayEnvironmentUnlinkParams = Schema.Struct({
 });
 export type RelayEnvironmentUnlinkParams = typeof RelayEnvironmentUnlinkParams.Type;
 
+export const RelayEnvironmentUnlinkQuery = Schema.Struct({
+  linkedAt: Schema.optionalKey(
+    TrimmedNonEmptyString.annotate({
+      description:
+        "The `linkedAt` the user saw. A link made since then stays, and the response is `ok: false`.",
+    }),
+  ),
+});
+
 export const RelayEnvironmentConnectResponse = Schema.Struct({
   environmentId: EnvironmentId,
   endpoint: RelayManagedEndpoint,
@@ -1360,6 +1376,7 @@ const RelayClientGroup = HttpApiGroup.make("client")
     HttpApiEndpoint.delete("unlinkEnvironment", "/v1/client/environment-links/:environmentId", {
       headers: RelayBearerRequestHeaders,
       params: RelayEnvironmentUnlinkParams,
+      query: RelayEnvironmentUnlinkQuery,
       success: RelayOkResponse,
       error: RelayAuthAndInternalErrors,
     }).annotate(OpenApi.Summary, "Unlink an environment"),

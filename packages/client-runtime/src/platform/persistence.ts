@@ -53,10 +53,13 @@ export class ConnectionPersistenceError extends Schema.TaggedError<ConnectionPer
 export class ConnectionTargetStore extends Context.Service<
   ConnectionTargetStore,
   {
+    /** As stored now, with what other tabs saved. */
     readonly list: Effect.Effect<ReadonlyArray<ConnectionTarget>, ConnectionPersistenceError>;
     readonly listDisabled: Effect.Effect<ReadonlyArray<EnvironmentId>, ConnectionPersistenceError>;
     /** Environments removed on this device and not registered again since. */
     readonly listRemoved: Effect.Effect<ReadonlyArray<EnvironmentId>, ConnectionPersistenceError>;
+    /** Environments dropped with `connectOnly` and not registered again since. */
+    readonly listUnlisted: Effect.Effect<ReadonlyArray<EnvironmentId>, ConnectionPersistenceError>;
     readonly listLastConnectedRoutes: Effect.Effect<
       ReadonlyMap<EnvironmentId, string>,
       ConnectionPersistenceError
@@ -82,13 +85,19 @@ export class ConnectionRegistrationStore extends Context.Service<
       environmentId: EnvironmentId,
       routes: ReadonlyArray<PersistedConnectionTarget>,
     ) => Effect.Effect<void, ConnectionPersistenceError>;
+    /**
+     * `connectOnly` drops just the T3 Connect routes. It is decided on the stored routes, so one
+     * that another tab saved stays. Without any left it is recorded in `listUnlisted` instead.
+     */
     readonly remove: (
       environmentId: EnvironmentId,
+      options?: { readonly connectOnly?: boolean },
     ) => Effect.Effect<void, ConnectionPersistenceError>;
     readonly setEnabled: (
       environmentId: EnvironmentId,
       enabled: boolean,
     ) => Effect.Effect<void, ConnectionPersistenceError>;
+    /** Empties `listRemoved` and `listUnlisted`. */
     readonly forgetRemoved: Effect.Effect<void, ConnectionPersistenceError>;
     readonly setLastConnectedRoute: (
       environmentId: EnvironmentId,
