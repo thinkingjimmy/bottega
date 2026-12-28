@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Effect Schema, shared Bottega primitives, AppManifest, and AppDataId.
- * [OUTPUT]: Shared schemas and RPC payload/result contracts for installable external Apps (`installedApps.*`), official allowlist preview, version rollback, and uninstall lifecycle.
+ * [OUTPUT]: Shared schemas and RPC payload/result contracts for installable external Apps (`installedApps.*`), public release preview, version rollback, and uninstall lifecycle.
  * [POS]: Shared wire contract between server InstalledAppService, AppAssets, client-runtime, and desktop/web clients.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -50,10 +50,7 @@ const InstalledAppEmbedOrigin = bounded(1, 512).check(
 export const InstalledAppErrorCode = Schema.Literals([
   "not_in_allowlist",
   "invalid_link",
-  "repo_mismatch",
-  "release_not_immutable",
   "release_not_found",
-  "asset_not_found",
   "checksum_mismatch",
   "bundle_invalid",
   "client_version_too_old",
@@ -115,17 +112,14 @@ export const InstalledAppPreviewResult = Schema.Struct({
   icon: Schema.String,
   publisher: TrimmedNonEmptyString,
   repo: TrimmedNonEmptyString,
-  repoId: NonNegativeInt,
   repoUrl: TrimmedNonEmptyString,
   version: InstalledAppVersion,
   releaseTag: TrimmedNonEmptyString,
   releaseUrl: TrimmedNonEmptyString,
   releaseNotes: Schema.String,
-  assetId: NonNegativeInt,
   assetName: TrimmedNonEmptyString,
   assetSize: NonNegativeInt,
   sha256: InstalledAppSha256,
-  immutable: Schema.Boolean,
   minClientVersion: TrimmedNonEmptyString,
   clientCompatible: Schema.Boolean,
   browserOrigin: Schema.NullOr(Schema.String),

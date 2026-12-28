@@ -829,7 +829,7 @@ export const fr = {
           "L’IA que vous avez choisie : vos messages et votre code vont au fournisseur de l’agent que vous avez installé et sélectionné. Les conditions de ce fournisseur s’appliquent.",
           "Installateurs et connexion d’agents : lorsque vous cliquez sur Installer pour Claude Code, Codex ou Antigravity CLI, Bottega exécute le script d’installation officiel de ce fournisseur (claude.ai, chatgpt.com ou antigravity.google) sur l’ordinateur sélectionné. Tout code de connexion ou clé API saisi est envoyé au CLI de cet ordinateur via votre connexion active (en passant par le relais Bottega lorsque vous utilisez Bottega Connect) et n’est jamais stocké ni journalisé par Bottega.",
           "Mises à jour : l’application demande à GitHub la dernière version, avec sa propre version et sa plateforme.",
-          "Versions des Apps installées : lorsque vous ouvrez un lien d’installation, installez une App officielle autorisée ou vérifiez manuellement les mises à jour, Bottega interroge l’API GitHub Releases et télécharge l’archive statique vérifiée depuis GitHub. Ces requêtes ne s’exécutent jamais en arrière-plan et ne contiennent ni historique de navigation, ni noms de projets, ni compte, ni chemins locaux.",
+          "Lorsque vous ouvrez un lien d’installation d’une App ou vérifiez les mises à jour, Bottega consulte les informations de version dans le dépôt GitHub officiel. Après votre confirmation, Bottega télécharge le paquet et le vérifie. Ces requêtes ne s’exécutent jamais en arrière-plan et ne contiennent ni historique de navigation, ni noms de projets, ni comptes, ni chemins locaux.",
           "Listes de modèles et tarifs : des fichiers publics des fournisseurs et de GitHub.",
           "Icônes de liens : pour un lien vers un site public, l’application demande l’icône au service d’icônes de Google, avec le nom de ce site. Les adresses locales et privées ne sont jamais envoyées.",
           "Catalogue officiel de modèles : lorsque vous ouvrez Espace → Modèles avec un cache vide, affichez des icônes ou aperçus non encore mis en cache, cliquez sur Actualiser, prévisualisez, installez ou mettez à jour un modèle officiel, ou lorsqu’un agent demande l’installation d’un modèle dans le chat (Bottega télécharge le paquet depuis GitHub pour effectuer l’analyse de sécurité statique avant d’afficher la carte de confirmation, même si vous refusez ensuite), Bottega récupère des fichiers de modèle en lecture seule depuis GitHub (openartifactsai/open-artifacts-templates). Le comptage d’installations est désactivé, open-artifacts.ai n’est jamais contacté et vos contenus ne sont envoyés qu’au fournisseur d’IA que vous choisissez lors de la création.",
@@ -1027,7 +1027,7 @@ export const fr = {
     copyLink: "Copier le lien d’installation",
     copiedLink: "Lien copié",
     verificationNote:
-      "Ce lien n’installe rien automatiquement et n’accorde aucune autorisation web. Bottega vérifie indépendamment la liste officielle et l’empreinte SHA-256 avant votre confirmation.",
+      "Ce lien n’accorde aucun accès aux sites web. Après votre confirmation, Bottega télécharge l’App et ne l’installe que si son empreinte SHA-256 correspond à celle affichée.",
     fallbackCopy:
       "Vous n’avez pas encore Bottega Desktop ou vous consultez cette page sur mobile ? Copiez le lien et collez-le dans Apps → Installer depuis un lien.",
     downloadBottega: "Télécharger Bottega",

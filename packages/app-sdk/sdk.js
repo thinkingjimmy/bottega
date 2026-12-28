@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The sandboxed App document, its original asset mount, and its authenticated Web or native host channel.
- * [OUTPUT]: window.bottega with database access, attachment URLs/expiry, unified downloads, project file opening/search, resource renewal, context, and native Base exports.
+ * [OUTPUT]: window.bottega with normalized database requests, attachments, downloads, file access, resource renewal, context, and native Base exports.
  * [POS]: Standalone browser script injected before App code.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -392,9 +392,11 @@
       migrate: (input) => request("db.migrate", input),
       migrationWarnings: (input) => request("db.migrationWarnings", input),
       tables: () => request("db.tables", {}),
-      setTableVisibility: (table, hidden) => request("db.setTableVisibility", { table, hidden }),
+      setTableVisibility: (table, hidden) =>
+        request("db.setTableVisibility", typeof table === "string" ? { table, hidden } : table),
       getMetadata: () => request("db.getMetadata", {}),
-      previewRetentionPolicy: (policy) => request("db.previewRetentionPolicy", { policy }),
+      previewRetentionPolicy: (input) =>
+        request("db.previewRetentionPolicy", { policy: input?.policy ?? input }),
       applyRetentionPolicy: (input) => request("db.applyRetentionPolicy", input),
       subscribe(tables, listener) {
         if (

@@ -829,7 +829,7 @@ export const es = {
           "La IA que elegiste: tus mensajes y tu código van al proveedor del agente que instalaste y seleccionaste. Se aplican las condiciones de ese proveedor.",
           "Instaladores e inicio de sesión de agentes: cuando haces clic en Instalar para Claude Code, Codex o Antigravity CLI, Bottega ejecuta el instalador oficial de ese proveedor (claude.ai, chatgpt.com o antigravity.google) en el ordenador seleccionado. Cualquier código de inicio de sesión o clave API que introduzcas se envía a la CLI de ese ordenador a través de tu conexión activa (pasando por el relay de Bottega si usas Bottega Connect) y Bottega nunca lo guarda ni lo registra.",
           "Actualizaciones: la aplicación pregunta a GitHub por la última versión, con su propia versión y plataforma.",
-          "Versiones de Apps instaladas: cuando abres un enlace de instalación, instalas una App de la lista oficial autorizada o compruebas actualizaciones manualmente, Bottega consulta la API de GitHub Releases y descarga el paquete estático verificado desde GitHub. Estas solicitudes nunca se ejecutan en segundo plano y no envían historial de navegación, nombres de proyectos, cuentas ni rutas locales.",
+          "Cuando abres un enlace de instalación de una App o buscas actualizaciones, Bottega consulta la versión en el repositorio oficial de GitHub. Tras tu confirmación, descarga el paquete y lo verifica. Estas solicitudes nunca se ejecutan en segundo plano ni incluyen historial de navegación, nombres de proyectos, cuentas ni rutas locales.",
           "Listas de modelos y precios: archivos públicos de los proveedores y de GitHub.",
           "Iconos de enlaces: para un enlace a un sitio web público, la aplicación pide el icono al servicio de iconos de Google, con el nombre de ese sitio. Las direcciones locales y privadas nunca se envían.",
           "Mercado oficial de plantillas: al abrir Espacio → Plantillas sin caché local, ver iconos o vistas previas aún no almacenados en caché, pulsar Actualizar, previsualizar, instalar o actualizar una plantilla oficial, o cuando un agente solicita instalar una plantilla en el chat (Bottega descarga el paquete desde GitHub para ejecutar la verificación de seguridad estática antes de mostrar la tarjeta de confirmación, incluso si luego la rechazas), Bottega obtiene archivos de plantilla de solo lectura desde GitHub (openartifactsai/open-artifacts-templates). El recuento de instalaciones está desactivado, nunca se contacta a open-artifacts.ai y tus materiales solo se envían al proveedor de IA que elijas al crear con una plantilla.",
@@ -1021,13 +1021,13 @@ export const es = {
     metaDescription: "Abre Bottega Desktop para revisar e instalar una App oficial.",
     title: "Abrir en Bottega para instalar",
     description:
-      "Bottega Desktop mostrará una pantalla de confirmación para revisar el repositorio verificado, la versión, el alcance web y el almacenamiento aislado antes de instalar.",
+      "Bottega Desktop mostrará una pantalla de confirmación para revisar el repositorio de origen, la versión, el alcance web y el almacenamiento aislado antes de instalar.",
     versionLabel: "Versión solicitada: v{version}",
     openBottega: "Abrir Bottega",
     copyLink: "Copiar enlace de instalación",
     copiedLink: "Enlace copiado",
     verificationNote:
-      "Este enlace no instala nada automáticamente ni concede permisos web. Bottega verifica de forma independiente la lista oficial y el resumen SHA-256 antes de pedir tu confirmación.",
+      "Abrir este enlace no concede acceso a sitios web. Tras tu confirmación, Bottega descarga la App y solo la instala si su suma de verificación SHA-256 coincide con la que se muestra.",
     fallbackCopy:
       "¿Aún no tienes Bottega Desktop o estás en el móvil? Copia el enlace y pégalo en Apps → Instalar desde un enlace cuando abras Bottega.",
     downloadBottega: "Descargar Bottega",

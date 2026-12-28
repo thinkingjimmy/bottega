@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The standalone App SDK and an isolated host that speaks its MessagePort protocol.
- * [OUTPUT]: Checks initialization, public methods, subscription cleanup, failures, and attachment renewal.
+ * [OUTPUT]: Checks initialization, database request forms, subscription cleanup, failures, and attachment renewal.
  * [POS]: Unit tests for sdk.js on web and native transports.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -758,6 +758,7 @@ it("round-trips transaction, table visibility, metadata, and retention policy db
     hidden: true,
     dataVersion: 4,
   });
+  await sdk.db.setTableVisibility({ table: "helper", hidden: false });
   expect(await sdk.db.getMetadata()).toEqual(metadataResult);
   const policy = {
     table: "items",
@@ -766,6 +767,7 @@ it("round-trips transaction, table visibility, metadata, and retention policy db
     maxRows: 1000,
   };
   expect(await sdk.db.previewRetentionPolicy(policy)).toEqual(previewResult);
+  await sdk.db.previewRetentionPolicy({ policy });
   expect(
     await sdk.db.applyRetentionPolicy({
       policy,
@@ -788,7 +790,9 @@ it("round-trips transaction, table visibility, metadata, and retention policy db
       },
     ],
     ["db.setTableVisibility", { table: "helper", hidden: true }],
+    ["db.setTableVisibility", { table: "helper", hidden: false }],
     ["db.getMetadata", {}],
+    ["db.previewRetentionPolicy", { policy }],
     ["db.previewRetentionPolicy", { policy }],
     [
       "db.applyRetentionPolicy",

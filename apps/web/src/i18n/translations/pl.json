@@ -1984,10 +1984,12 @@
   ],
   "118c1c3478dc67f9": "Ten plik EPUB nie zawiera czytelnych rozdziałów ani stron z obrazami.",
   "118c91c9bd1d0bd3": "Czas zbierania",
+  "118f9c0bd0f8be2a": "Ta wersja jest niedostępna. Wklej link do repozytorium, aby wypróbować najnowszą wersję.",
   "11935d5dd5e3ca4f": "Zainstalowana wersja ma ograniczoną obsługę.",
   "11940688ec3a7047": "Połącz",
   "11abf926b7c35e41": "Później",
   "11ac2059c450348e": "Możesz go wkleić po zakończeniu pobierania.",
+  "11b6c42eaa89f3d3": "Pakiet aplikacji jest nieprawidłowy lub się zmienił. Sprawdź wersję i spróbuj ponownie.",
   "11c0cd6577972f59": [
     [
       "status",
@@ -7463,6 +7465,7 @@
     ]
   ],
   "4082cde5252183e6": "Osiągalny pod",
+  "4086916fe22d74f2": "Stan instalacji się zmienił. Sprawdź szczegóły aplikacji i spróbuj ponownie.",
   "4088b8d2029e575b": "Awaria mikrofonu",
   "408c4ecef68c639d": "Wszystkie commity",
   "408eaed07ca3b7a9": "Sketch canvas",
@@ -7579,6 +7582,7 @@
     ["directLimit"],
     " GB."
   ],
+  "41c9389856ed7e98": "Wklej link instalacyjny Bottega lub link do oficjalnej aplikacji na GitHubie. Przed instalacją możesz sprawdzić szczegóły.",
   "41c978af6006ea19": "Więcej agentów w rejestrze ACP",
   "41d0b1af4ffb4911": [
     "Wpisz hasło lub kod weryfikacyjny wymagany przez",
@@ -9614,6 +9618,7 @@
   "5211c9a084b5167e": "Zwiększ interwał pobierania Gita",
   "521642b9445bb6f1": "Pokaż powiązane elementy",
   "52174c81d384c1b8": "Nie można otworzyć przeglądarki",
+  "522599aa8cfb06e0": "Wczytywanie szczegółów aplikacji…",
   "5225ad17156cd5c7": "Wejście rozłączone, ponowne łączenie…",
   "5225dbce031c356d": "Nie udało się wyświetlić listy sesji ACP",
   "5227373022ff608b": [
@@ -11322,6 +11327,7 @@
   "62069efb63b86588": "Przepustowość zapisu",
   "620720c79310b6cc": "Skopiuj nazwę gałęzi",
   "620a345458e0b649": "Pull request settings",
+  "620eec3045985334": "Nie udało się wczytać tej wersji aplikacji.",
   "621044c6c9ef8a5c": "Your organization turned off cross-device connections",
   "62111f83eab9de94": [
     "Zdalny punkt końcowy środowiska zwrócił nieprawidłową odpowiedź z ",
@@ -13574,6 +13580,7 @@
       }
     ]
   ],
+  "73147b8989f5fdd7": "Użyj linku instalacyjnego Bottega lub linku do repozytorium lub wydania oficjalnej aplikacji na GitHubie.",
   "731eb6db78ec1eeb": "Uruchamiaj każde żądanie",
   "732147fca729ea83": "Utwórz zadanie",
   "732a89aba392f0e2": "Relay przyznało nieoczekiwane zakresy tokena dostępu DPoP.",
@@ -13964,6 +13971,7 @@
   "764b9b9c1633148c": "Resetuj automatyczne pokazywanie pływającego podglądu do wartości domyślnej",
   "764c7366643304d9": "Nie udało się odłożyć tego promptu",
   "764dfb165791b02e": "Aktualizowanie…",
+  "764e7fa4c9a74a9b": "Nowsza wersja jest już zainstalowana.",
   "76533165ad41b82e": ["Nie można jeszcze zapisać w: ", ["environments"]],
   "7654e172ff3b2511": "Nie udało się usunąć skrótu klawiszowego",
   "765a5bd90b0d110e": "Usunięty profil",
@@ -14240,7 +14248,6 @@
   "78b926809086135f": "Usuwanie…",
   "78b96e6088c4cb45": "Usuń z grupy",
   "78c2fb198de6b9b1": "Nawigacja",
-  "78c4d2928472862d": "Wklej oficjalny link instalacyjny Bottega. Przed instalacją sprawdzisz zweryfikowane repozytorium, wersję i uprawnienia.",
   "78c6bb19f173296b": "More agents' usage",
   "78c7ab410041fdc3": "Zatrzymałeś tę odpowiedź",
   "78d84dfb70888176": "Żądanie środowiska nie powiodło się.",
@@ -14870,6 +14877,7 @@
   "7d0ec1fcdf687fe3": "Kliknij, aby ukryć e-mail",
   "7d15dc75ec276b91": "Odczytywanie konfiguracji agentów…",
   "7d160729d1afcd58": "Powiąż pull request",
+  "7d18d5192bd4aadb": "Nie udało się wczytać aplikacji",
   "7d1e0ed3a3316d2c": "Przeszukiwanie plików obszaru roboczego…",
   "7d1f17efbba3b58c": [["device"], " otrzyma"],
   "7d1f28fb3358e45d": "Show confetti when you settle a thread with the sidebar button.",
@@ -14914,7 +14922,6 @@
       }
     ]
   ],
-  "7d7024e65c2c59bd": "Oficjalna lista dozwolonych",
   "7d76f922ff9ae0bd": ["Serwer ", ["label"]],
   "7d79f3ae32610465": [
     {
@@ -17292,6 +17299,7 @@
   ],
   "94b464736e552420": ["Ścieżka filtra ", ["number"]],
   "94b4ea200e1ff962": ["Włączone · ", ["address"], ". Zmiana uruchomi Bottega ponownie."],
+  "94b7a022c2d79ab0": "Zaktualizuj Bottega, aby zainstalować tę aplikację.",
   "94bad292dda970dc": "Ponów nieudane zapisy",
   "94bf1f38fc8b649e": [["host"], " nie potwierdził wiadomości w ciągu 60 sekund."],
   "94c6908fba9b107a": "Zapisano. Uruchom serwer ponownie, aby zastosować.",
@@ -20148,7 +20156,6 @@
   "acf07d4d8c48df9a": "Nothing you chose is lost",
   "acfb227822f3b73b": "Ten skrót jest już skonfigurowany.",
   "acfb3ebc24cd3ebd": "Nie udało się sprawdzić Bottega Connect.",
-  "ad00027c39b654c1": "Wprowadź oficjalny link instalacyjny Bottega (np. https://www.getbottega.app/apps/install/x-reader/ lub bottega://apps/install/x-reader).",
   "ad034b5017a756fd": ["Niepowodzenie: ", ["machine"]],
   "ad085812d3867208": [
     ["includes"],
@@ -20774,7 +20781,6 @@
   "b194c0c461e28712": ["Opinia wysłana do OpenAI.\n\nIdentyfikator wątku: `", ["feedbackId"], "`"],
   "b19901e1d2109681": "Removed when you sign out of Bottega Connect or switch accounts.",
   "b19ac44963e16b20": "Pozwól innemu komputerowi sterować",
-  "b19dee2e381d910b": "Nie udało się zweryfikować tego wydania aplikacji.",
   "b19f9af942f3faa2": "Wpisz lub wybierz inny lokalny folder dla Android AVD.",
   "b1aa1415f4b1aef4": "Przeczytaj oczekujące pytania",
   "b1aab7dd48680521": ["Scal z „", ["label"], "”"],
@@ -22906,7 +22912,6 @@
   "c37f52d84a975050": "Kompakt",
   "c3808951215a00c1": "Nie udało się zaktualizować Bottega Connect",
   "c38a2b82dbc18e94": "Pokaż modele",
-  "c38c7f4d1145d8c2": "Weryfikowanie oficjalnych metadanych wydania i sumy kontrolnej…",
   "c38ec1ad5100c82e": "Wymagana ręczna aktualizacja",
   "c39262527ef4b7a0": "Przekazywanie i delegowanie agentów",
   "c39d3d15fe08b066": "To uruchomienie już go nie listuje.",
@@ -25610,6 +25615,7 @@
   "d8cccf2fed3a4a43": "Runtime limits",
   "d8ce4e449b5ca83a": "Device name",
   "d8cebdb087f63fa9": [["_gt_1"], " jest już w najnowszej wersji (v", ["_gt_2"], ")"],
+  "d8d110d4836147ee": "Nie udało się połączyć z GitHub Releases. Sprawdź połączenie i spróbuj ponownie.",
   "d8db23c37e3b4683": "Zresetuj lokalizację worktree do domyślnej",
   "d8deff1d467f95c8": "Cloud & remote devices",
   "d8e7674da43f3186": "Dziedziczone z pliku t3.json repozytorium",
@@ -26851,6 +26857,7 @@
   "e3c66e03f487e479": "Skopiuj adres URL",
   "e3c934558953f8ae": "Udostępnianie i dostęp",
   "e3c9ceb7fbf1f7e7": "Punkt końcowy metryk",
+  "e3d1ee4ef85dc798": "Aby otworzyć te dane, wybierz nowszą wersję aplikacji.",
   "e3d6dc96e9aef388": ["Pozwól agentom na ", ["device"], " korzystać z tego komputera"],
   "e3da19d858256181": "Nie można zidentyfikować tego wiersza do usunięcia.",
   "e3da1d6d6694b748": "Grupuj według repozytorium",
@@ -27419,6 +27426,7 @@
   "e92cc2a7387f69a1": ["Łączenie z ", ["label"], "…"],
   "e92e5e418cebaf3e": "Opcje różnic",
   "e939b82d11ab1f54": "Także w tym przystanku",
+  "e93a1edde5ecee66": "Ten zbiór danych jest niedostępny. Wybierz inny lub utwórz nowy.",
   "e93aad3e46a96eaa": "Po 2 minutach",
   "e93f78005207c7b9": [
     [
@@ -27940,7 +27948,6 @@
   ],
   "ecfa30f61a8ca42f": "Twoje urządzenia mogą korzystać z tego komputera. Po wyłączeniu włączysz je ponownie tylko na tamtym komputerze.",
   "ed0208352abc7ead": "Apply font",
-  "ed042251c6dd6af0": "Nie udało się zweryfikować tej aplikacji",
   "ed11c79aa6b8865d": "Wyświetlanie poziomu rozumowania",
   "ed16b7112186fcee": "Znalezione u Twoich agentów",
   "ed21071d64e5b294": "zatwierdź",
@@ -29910,7 +29917,6 @@
   ],
   "ff5390ce987074ee": "Środowisko nie jest połączone.",
   "ff56417bdb195448": ["Środowisko: ", ["environment"]],
-  "ff5a9e1841192969": "Nie udało się zweryfikować tego pakietu na oficjalnej liście dozwolonych Bottega.",
   "ff5c6d38a6e7c625": "Base · 32 rekordy",
   "ff5f1c260e87ecde": "Sprawdź, czy backend jest osiągalny z tej przeglądarki, obsługuje CORS dla klientów hostowanych i jest serwowany po HTTPS, gdy ta strona jest otwierana z HTTPS.",
   "ff69810de5340bfb": "gotowe",

@@ -1,13 +1,13 @@
 /**
  * [INPUT]: Connected primary environment installed Apps list and paste-link dialog state.
- * [OUTPUT]: The Installed Apps section for AppDirectory with cards and an "Install from link" modal accepting official website or bottega:// install links.
+ * [OUTPUT]: The Installed Apps section for AppDirectory with cards and a paste dialog for Bottega and official GitHub links.
  * [POS]: Placed below the built-in Dev section in /apps so users can open installed Apps or paste an install link directly without browser deep-link redirects.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { InstalledAppSummary } from "@t3tools/contracts/bottega";
-import { parseAppInstallLink } from "@t3tools/shared/bottega/appInstallLinks";
+import { parseAppInstallLink, X_APP_SOURCE } from "@t3tools/shared/bottega/appInstallLinks";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { AppWindowIcon, GlobeIcon, Link2Icon, PlusIcon } from "lucide-react";
@@ -50,7 +50,7 @@ export function InstalledAppsSection({
     const parsed = parseAppInstallLink(rawLink);
     if (!parsed) {
       setLinkError(
-        gt`Enter an official Bottega install link (for example, https://www.getbottega.app/apps/install/x-reader/ or bottega://apps/install/x-reader).`,
+        gt`Use a Bottega install link or an official GitHub repository or release link.`,
       );
       return;
     }
@@ -143,8 +143,8 @@ export function InstalledAppsSection({
               </DialogTitle>
               <DialogDescription>
                 <T>
-                  Paste an official Bottega install link. You will review the verified repository,
-                  version, and permissions before anything is installed.
+                  Paste a Bottega install link or an official App’s GitHub link. You can review the
+                  App before installing.
                 </T>
               </DialogDescription>
             </DialogHeader>
@@ -164,7 +164,7 @@ export function InstalledAppsSection({
                     setRawLink(event.target.value);
                     if (linkError) setLinkError(null);
                   }}
-                  placeholder="https://www.getbottega.app/apps/install/x-reader/"
+                  placeholder={`https://github.com/${X_APP_SOURCE.repo}`}
                   autoFocus
                 />
                 {linkError ? (

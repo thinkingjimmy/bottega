@@ -1889,10 +1889,12 @@
   ],
   "118c1c3478dc67f9": "Cet EPUB ne contient aucun chapitre ni aucune page illustrée lisible.",
   "118c91c9bd1d0bd3": "Durée de collecte",
+  "118f9c0bd0f8be2a": "Cette version est indisponible. Collez le lien du dépôt pour essayer la dernière version.",
   "11935d5dd5e3ca4f": "La version installée est partiellement prise en charge.",
   "11940688ec3a7047": "Connexion",
   "11abf926b7c35e41": "Plus tard",
   "11ac2059c450348e": "Vous pourrez le coller une fois le téléchargement terminé.",
+  "11b6c42eaa89f3d3": "Le paquet de l’App est invalide ou a changé. Vérifiez la version et réessayez.",
   "11c0cd6577972f59": [
     [
       "status",
@@ -7116,6 +7118,7 @@
     ]
   ],
   "4082cde5252183e6": "Joignable à",
+  "4086916fe22d74f2": "L’installation a changé. Vérifiez les détails de l’App et réessayez.",
   "4088b8d2029e575b": "Échec du micro",
   "408c4ecef68c639d": "Tous les commits",
   "408eaed07ca3b7a9": "Zone de dessin",
@@ -7232,6 +7235,7 @@
     ["directLimit"],
     " Go."
   ],
+  "41c9389856ed7e98": "Collez un lien d’installation Bottega ou le lien GitHub d’une App officielle. Vous pourrez consulter les détails avant l’installation.",
   "41c978af6006ea19": "Plus d’agents dans l’ACP Registry",
   "41d0b1af4ffb4911": [
     "Saisissez le mot de passe ou le code de vérification demandé par",
@@ -9149,6 +9153,7 @@
   "5211c9a084b5167e": "Augmenter l’intervalle de fetch Git",
   "521642b9445bb6f1": "Afficher les éléments associés",
   "52174c81d384c1b8": "Impossible d’ouvrir le navigateur",
+  "522599aa8cfb06e0": "Chargement des détails de l’App…",
   "5225ad17156cd5c7": "Saisie déconnectée, reconnexion…",
   "5225dbce031c356d": "Impossible de lister les sessions ACP",
   "5227373022ff608b": [
@@ -10782,6 +10787,7 @@
   "62069efb63b86588": "Débit d’écriture",
   "620720c79310b6cc": "Copier le nom de la branche",
   "620a345458e0b649": "Paramètres des pull requests",
+  "620eec3045985334": "Impossible de charger cette version de l’App.",
   "621044c6c9ef8a5c": "Your organization turned off cross-device connections",
   "62111f83eab9de94": [
     "Le point de terminaison distant de l’environnement a renvoyé une réponse non valide depuis ",
@@ -12883,6 +12889,7 @@
       }
     ]
   ],
+  "73147b8989f5fdd7": "Utilisez un lien d’installation Bottega ou le lien GitHub du dépôt ou d’une version d’une App officielle.",
   "731eb6db78ec1eeb": "Exécuter chaque requête",
   "732147fca729ea83": "Créer la tâche",
   "732a89aba392f0e2": "Le relais a accordé des portées inattendues au jeton d’accès DPoP.",
@@ -13260,6 +13267,7 @@
   "764b9b9c1633148c": "Réinitialiser l’affichage automatique de l’aperçu flottant à la valeur par défaut",
   "764c7366643304d9": "Impossible de mettre ce prompt de côté",
   "764dfb165791b02e": "Mise à jour…",
+  "764e7fa4c9a74a9b": "Une version plus récente est déjà installée.",
   "76533165ad41b82e": ["Enregistrement impossible pour l’instant sur : ", ["environments"]],
   "7654e172ff3b2511": "Impossible de supprimer le raccourci clavier",
   "765a5bd90b0d110e": "Profil supprimé",
@@ -13527,7 +13535,6 @@
   "78b926809086135f": "Suppression…",
   "78b96e6088c4cb45": "Retirer du groupe",
   "78c2fb198de6b9b1": "Navigation",
-  "78c4d2928472862d": "Collez un lien d’installation officiel Bottega. Vous pourrez vérifier le dépôt, la version et les autorisations avant toute installation.",
   "78c6bb19f173296b": "More agents' usage",
   "78c7ab410041fdc3": "Vous avez arrêté cette réponse",
   "78d84dfb70888176": "La requête à l’environnement a échoué.",
@@ -14116,6 +14123,7 @@
   "7d0ec1fcdf687fe3": "Cliquez pour masquer l’adresse e-mail",
   "7d15dc75ec276b91": "Lecture des configurations de vos agents…",
   "7d160729d1afcd58": "Associer une pull request",
+  "7d18d5192bd4aadb": "Impossible de charger cette App",
   "7d1e0ed3a3316d2c": "Recherche des fichiers de l’espace de travail…",
   "7d1f17efbba3b58c": [["device"], " recevra"],
   "7d1f28fb3358e45d": "Affiche des confettis lorsque vous clôturez un fil avec le bouton de la barre latérale.",
@@ -14158,7 +14166,6 @@
       }
     ]
   ],
-  "7d7024e65c2c59bd": "Liste officielle autorisée",
   "7d76f922ff9ae0bd": ["serveur ", ["label"]],
   "7d79f3ae32610465": [
     {
@@ -16454,6 +16461,7 @@
   ],
   "94b464736e552420": ["Chemin du filtre ", ["number"]],
   "94b4ea200e1ff962": ["Activé · ", ["address"], ". Le modifier redémarre Bottega."],
+  "94b7a022c2d79ab0": "Mettez Bottega à jour pour installer cette App.",
   "94bad292dda970dc": "Relancer les enregistrements échoués",
   "94bf1f38fc8b649e": [["host"], " n’a pas confirmé le message dans les 60 secondes."],
   "94c6908fba9b107a": "Enregistré. Redémarrez le serveur pour appliquer.",
@@ -19135,7 +19143,6 @@
   "acf07d4d8c48df9a": "Vos choix sont conservés",
   "acfb227822f3b73b": "Ce raccourci est déjà configuré.",
   "acfb3ebc24cd3ebd": "Impossible de vérifier Bottega Connect.",
-  "ad00027c39b654c1": "Saisissez un lien d’installation officiel Bottega (par exemple https://www.getbottega.app/apps/install/x-reader/ ou bottega://apps/install/x-reader).",
   "ad034b5017a756fd": ["Échec sur ", ["machine"]],
   "ad085812d3867208": [
     ["includes"],
@@ -19714,7 +19721,6 @@
   "b194c0c461e28712": ["Commentaires envoyés à OpenAI.\n\nID du fil : `", ["feedbackId"], "`"],
   "b19901e1d2109681": "Supprimé lorsque vous vous déconnectez de Bottega Connect ou changez de compte.",
   "b19ac44963e16b20": "Laisser un autre ordinateur contrôler",
-  "b19dee2e381d910b": "Impossible de vérifier cette version de l’App.",
   "b19f9af942f3faa2": "Saisissez ou choisissez un autre dossier local pour les AVD Android.",
   "b1aa1415f4b1aef4": "Lire les questions en attente",
   "b1aab7dd48680521": ["Fusionner dans « ", ["label"], " »"],
@@ -21671,7 +21677,6 @@
   "c37f52d84a975050": "Compacter",
   "c3808951215a00c1": "Impossible de mettre à jour Bottega Connect",
   "c38a2b82dbc18e94": "Afficher les modèles",
-  "c38c7f4d1145d8c2": "Vérification des métadonnées officielles et de la somme de contrôle…",
   "c38ec1ad5100c82e": "Mise à jour manuelle requise",
   "c39262527ef4b7a0": "Transfert et délégation d’agents",
   "c39d3d15fe08b066": "Cette exécution ne le mentionne plus.",
@@ -24162,6 +24167,7 @@
   "d8cccf2fed3a4a43": "Limites d’exécution",
   "d8ce4e449b5ca83a": "Device name",
   "d8cebdb087f63fa9": [["_gt_1"], " est déjà à jour (v", ["_gt_2"], ")"],
+  "d8d110d4836147ee": "Impossible de joindre GitHub Releases. Vérifiez la connexion et réessayez.",
   "d8db23c37e3b4683": "Réinitialiser l’emplacement des worktrees à la valeur par défaut",
   "d8deff1d467f95c8": "Cloud & remote devices",
   "d8e7674da43f3186": "Hérité du t3.json du dépôt",
@@ -25341,6 +25347,7 @@
   "e3c66e03f487e479": "Copier l’URL",
   "e3c934558953f8ae": "Partage et accès",
   "e3c9ceb7fbf1f7e7": "Point de terminaison des métriques",
+  "e3d1ee4ef85dc798": "Choisissez une version plus récente de l’App pour ouvrir ces données.",
   "e3d6dc96e9aef388": ["Autoriser les agents sur ", ["device"], " à utiliser cet ordinateur"],
   "e3da19d858256181": "Impossible d'identifier cette ligne pour la supprimer.",
   "e3da1d6d6694b748": "Regrouper par dépôt",
@@ -25897,6 +25904,7 @@
   "e92cc2a7387f69a1": ["Connexion à ", ["label"], "…"],
   "e92e5e418cebaf3e": "Options du diff",
   "e939b82d11ab1f54": "Aussi dans cette étape",
+  "e93a1edde5ecee66": "Ce jeu de données est indisponible. Choisissez-en un autre ou créez-en un.",
   "e93aad3e46a96eaa": "Après 2 minutes",
   "e93f78005207c7b9": [
     [
@@ -26394,7 +26402,6 @@
   ],
   "ecfa30f61a8ca42f": "Vos appareils peuvent utiliser cet ordinateur. Une fois désactivé, vous ne pourrez le réactiver que sur l'autre ordinateur.",
   "ed0208352abc7ead": "Appliquer la police",
-  "ed042251c6dd6af0": "Impossible de vérifier cette App",
   "ed11c79aa6b8865d": "Affichage de l’effort",
   "ed16b7112186fcee": "Trouvés dans vos agents",
   "ed21071d64e5b294": "confirmer",
@@ -28261,7 +28268,6 @@
   ],
   "ff5390ce987074ee": "L’environnement n’est pas connecté.",
   "ff56417bdb195448": ["Environnement : ", ["environment"]],
-  "ff5a9e1841192969": "Ce paquet n’a pas pu être vérifié dans la liste officielle autorisée de Bottega.",
   "ff5c6d38a6e7c625": "Base · 32 entrées",
   "ff5f1c260e87ecde": "Vérifiez que le backend est joignable depuis ce navigateur, qu’il prend en charge CORS pour les clients hébergés et qu’il est servi en HTTPS si cette page est ouverte en HTTPS.",
   "ff69810de5340bfb": "terminé",

@@ -821,7 +821,7 @@ export const en = {
           "The AI you chose: your messages and code go to the provider of the agent that you installed and selected. That provider's own terms apply.",
           "Agent installers and sign-in: when you click Install for Claude Code, Codex, or Antigravity CLI, Bottega runs that vendor's official install script (claude.ai, chatgpt.com, or antigravity.google) on the selected computer. Any sign-in code or API key you enter is sent to that computer's CLI over your active connection (through the Bottega relay when connected via Bottega Connect) and is never stored or logged by Bottega.",
           "Updates: the app asks GitHub for the latest version, with its own version and platform.",
-          "Installed App releases: when you open an install link, install an official allowlisted App, or click Check for updates, Bottega queries the GitHub Releases API and downloads the verified static release archive from GitHub. These requests never run in the background and carry no browsing history, project names, accounts, or local paths.",
+          "When you open an App install link or check for updates, Bottega reads version information from the official GitHub repository. After you confirm, it downloads and checks the package. These requests never run in the background and include no browsing history, project names, accounts, or local paths.",
           "Model lists and prices: public files from the providers and from GitHub.",
           "Link icons: for a link to a public website, the app asks Google's icon service for the icon, with the name of that website. Local and private addresses are never sent.",
           "Official template marketplace: when you open Space → Templates with an empty cache, view uncached template icons or previews from a cached catalog, click Refresh, preview, install, or update an official template, or when an agent requests an official template in chat (Bottega downloads the package from GitHub to inspect metadata and run static safety checks before showing the approval card, even if you later decline), Bottega fetches read-only template files from GitHub (openartifactsai/open-artifacts-templates). Install counting is disabled, open-artifacts.ai is never contacted, and your materials are sent only to the AI provider you chose when you create with a template.",
@@ -1013,13 +1013,13 @@ export const en = {
     metaDescription: "Open Bottega Desktop to review and install an official App.",
     title: "Open in Bottega to install",
     description:
-      "Bottega Desktop will open a confirmation screen where you can inspect the verified repository, version, site scope, and isolated data storage before installing.",
+      "Bottega Desktop will open a confirmation screen where you can review the source repository, version, site scope, and isolated data storage before installing.",
     versionLabel: "Requested version: v{version}",
     openBottega: "Open Bottega",
     copyLink: "Copy install link",
     copiedLink: "Copied link",
     verificationNote:
-      "This link does not install anything automatically or grant website permissions. Bottega independently checks the official allowlist and SHA-256 digest before asking you to confirm.",
+      "Opening this link grants no website access. After you confirm, Bottega downloads the App and installs it only if its SHA-256 checksum matches the one shown.",
     fallbackCopy:
       "Don't have Bottega Desktop yet, or viewing this on mobile? Copy the link and paste it in Apps -> Install from link once Bottega is open.",
     downloadBottega: "Download Bottega",

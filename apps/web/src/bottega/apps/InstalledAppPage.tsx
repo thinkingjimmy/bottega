@@ -1,6 +1,6 @@
 /**
  * [INPUT]: InstalledAppId, environmentId, and live installedApps.get query state.
- * [OUTPUT]: Desktop host runner (AppBrowserShell + AppFrame with host-bound isolated appData dbTarget) and Non-Desktop safe built-in Space dataset view (never executing external package code on Web/Mobile), plus pin, update check, rollback, and uninstall controls.
+ * [OUTPUT]: Desktop App runner, built-in Space viewer on other clients, update checks, explicit rollback, pinning, and uninstall.
  * [POS]: Mounted at /apps/installed/:installationId. Enforces D-40 cross-client sandbox boundary.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -60,6 +60,7 @@ import {
   installedAppsUninstall,
   runAppCommand,
 } from "./appRpc";
+import { useAppReleaseError } from "./useAppReleaseError";
 
 const IDLE_DETAIL = Atom.make<AsyncResult.AsyncResult<InstalledAppDetail, unknown>>(
   AsyncResult.initial(),
@@ -116,6 +117,7 @@ export function InstalledAppPage({
   readonly isDesktop?: boolean | undefined;
 }) {
   const gt = useGT();
+  const errorMessage = useAppReleaseError();
   const navigate = useNavigate();
   const registry = useContext(RegistryContext);
   const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
@@ -251,7 +253,7 @@ export function InstalledAppPage({
     setBusy(true);
     try {
       const preview = await api.checkUpdate();
-      if (preview.alreadyInstalled?.isSameVersion) {
+      if (preview.alreadyInstalled?.isSameVersion || preview.alreadyInstalled?.isDowngrade) {
         toastManager.add({
           type: "info",
           title: gt`${detail.name} is already up to date (v${detail.version})`,
@@ -263,13 +265,7 @@ export function InstalledAppPage({
       toastManager.add({
         type: "error",
         title: gt`Could not check for updates`,
-        description:
-          cause &&
-          typeof cause === "object" &&
-          "message" in cause &&
-          typeof cause.message === "string"
-            ? cause.message
-            : undefined,
+        description: errorMessage(cause, gt`Could not load this App release.`),
       });
     }
     setBusy(false);
@@ -296,13 +292,7 @@ export function InstalledAppPage({
       toastManager.add({
         type: "error",
         title: gt`Could not roll back version`,
-        description:
-          cause &&
-          typeof cause === "object" &&
-          "message" in cause &&
-          typeof cause.message === "string"
-            ? cause.message
-            : undefined,
+        description: errorMessage(cause, gt`Could not load this App release.`),
       });
     }
     setBusy(false);

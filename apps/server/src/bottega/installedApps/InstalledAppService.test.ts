@@ -1,6 +1,6 @@
 /**
  * [INPUT]: InstalledAppService, AppDataService, GitHubReleaseFetcher, AssetSigner, host SQLite migrations, and test ZIP bundles.
- * [OUTPUT]: End-to-end server tests for allowlist enforcement, immutable release & repo ID checks, atomic install/update/rollback, uninstall preserving Space data/hidden tables/retention, and reinstall refusal of tombstoned datasets.
+ * [OUTPUT]: End-to-end server tests for direct release downloads, package and version checks, atomic install/update/rollback, uninstall preserving Space data/hidden tables/retention, and reinstall refusal of tombstoned datasets.
  * [POS]: Integration test suite for Stage 3 InstalledAppService lifecycle.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -10,7 +10,7 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
-import { assert, describe, it } from "@effect/vitest";
+import { assert, describe, expect, it } from "@effect/vitest";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -24,19 +24,8 @@ import {
   make as makeInstalledAppService,
   type InstalledAppServiceOptions,
 } from "./InstalledAppService.ts";
-import {
-  DEFAULT_OFFICIAL_APP_ALLOWLIST,
-  type OfficialAppAllowlistEntry,
-} from "./OfficialAppAllowlist.ts";
+import { DEFAULT_OFFICIAL_APP_ALLOWLIST } from "./OfficialAppAllowlist.ts";
 import { buildTestZip } from "./testZipHelper.ts";
-
-const TEST_REPO_ID = 990001001;
-const TEST_ALLOWLIST: readonly OfficialAppAllowlistEntry[] = [
-  {
-    ...DEFAULT_OFFICIAL_APP_ALLOWLIST[0]!,
-    expectedRepoId: TEST_REPO_ID,
-  },
-];
 
 function makeReleaseBundle(options: {
   readonly version: string;
@@ -82,100 +71,34 @@ function makeReleaseBundle(options: {
 }
 
 interface MockReleaseState {
-  repoId: number;
   latestVersion: string;
-  releases: Map<
-    string,
-    {
-      version: string;
-      zip: Buffer;
-      sha256: string;
-      immutable: boolean;
-      draft?: boolean;
-      prerelease?: boolean;
-      minClientVersion?: string;
-      schemaVersion?: number;
-      releaseNotes?: string;
-    }
-  >;
+  releases: Map<string, ReturnType<typeof makeReleaseBundle>>;
 }
 
 function createMockGitHubFetch(state: MockReleaseState): typeof fetch {
-  return (async (input: Parameters<typeof fetch>[0]) => {
-    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-    if (url === "https://api.github.com/repos/thinkingjimmy/bottega-x") {
-      return new Response(
-        JSON.stringify({
-          id: state.repoId,
-          name: "bottega-x",
-          full_name: "thinkingjimmy/bottega-x",
-          html_url: "https://github.com/thinkingjimmy/bottega-x",
-          owner: { login: "thinkingjimmy" },
-        }),
-        { status: 200, headers: { "content-type": "application/json" } },
-      );
-    }
-    const latestMatch =
-      url === "https://api.github.com/repos/thinkingjimmy/bottega-x/releases/latest";
-    const tagMatch = /\/releases\/tags\/v([^/]+)$/.exec(url);
-    if (latestMatch || tagMatch) {
-      const targetVersion = latestMatch ? state.latestVersion : tagMatch![1]!;
-      const rel = state.releases.get(targetVersion);
-      if (!rel) return new Response("Not Found", { status: 404 });
-      return new Response(
-        JSON.stringify({
-          tag_name: `v${rel.version}`,
-          html_url: `https://github.com/thinkingjimmy/bottega-x/releases/tag/v${rel.version}`,
-          body: rel.releaseNotes ?? `Release ${rel.version}`,
-          draft: rel.draft ?? false,
-          prerelease: rel.prerelease ?? false,
-          immutable: rel.immutable,
-          assets: [
-            {
-              id: 1001,
-              name: `x-reader-v${rel.version}.zip`,
-              size: rel.zip.byteLength,
-              url: `https://api.github.com/repos/thinkingjimmy/bottega-x/releases/assets/${rel.version}`,
-              digest: `sha256:${rel.sha256}`,
-            },
-            {
-              id: 1002,
-              name: "checksums.json",
-              size: 128,
-              url: `https://api.github.com/repos/thinkingjimmy/bottega-x/releases/assets/checksums-${rel.version}`,
-            },
-          ],
-        }),
-        { status: 200, headers: { "content-type": "application/json" } },
-      );
-    }
-    const checksumMatch = /\/releases\/assets\/checksums-([^/]+)$/.exec(url);
-    if (checksumMatch) {
-      const rel = state.releases.get(checksumMatch[1]!);
-      if (!rel) return new Response("Not Found", { status: 404 });
-      return new Response(
-        JSON.stringify({
-          sha256: rel.sha256,
-          minClientVersion: rel.minClientVersion ?? "0.1.0",
-          schemaVersion: rel.schemaVersion ?? 1,
-        }),
-        { status: 200, headers: { "content-type": "application/json" } },
-      );
-    }
-    const assetMatch = /\/releases\/assets\/([^/]+)$/.exec(url);
-    if (assetMatch) {
-      const rel = state.releases.get(assetMatch[1]!);
-      if (!rel) return new Response("Not Found", { status: 404 });
-      return new Response(new Uint8Array(rel.zip), {
-        status: 200,
-        headers: {
-          "content-type": "application/zip",
-          "content-length": String(rel.zip.byteLength),
-        },
+  return async (input) => {
+    const url = String(input);
+    const base = "https://github.com/thinkingjimmy/bottega-x/releases/";
+    const latest = url === base + "latest/download/checksums.json";
+    const version = latest ? state.latestVersion : url.slice(base.length).split("/")[1]?.slice(1);
+    const release = version ? state.releases.get(version) : undefined;
+    if (!release) return new Response(null, { status: 404 });
+    const assetName = `x-reader-v${version}.zip`;
+    if (latest || url === base + `download/v${version}/checksums.json`) {
+      return Response.json({
+        packageId: "x-reader",
+        version,
+        assetName,
+        assetSize: release.zip.length,
+        sha256: release.sha256,
+        minClientVersion: release.manifest.minClientVersion,
       });
     }
-    return new Response("Not Found", { status: 404 });
-  }) as typeof fetch;
+    if (url === base + `download/v${version}/${assetName}`) {
+      return new Response(new Uint8Array(release.zip));
+    }
+    return new Response(null, { status: 404 });
+  };
 }
 
 function makeTestEnv(
@@ -211,7 +134,6 @@ function makeTestEnv(
     InstalledAppService,
     makeInstalledAppService({
       rootDir: NodePath.join(tempRoot, "installed-apps"),
-      allowlist: overrides.allowlist ?? TEST_ALLOWLIST,
       releaseFetcher: createGitHubReleaseFetcher({ fetchImpl: createMockGitHubFetch(state) }),
       clientVersion: overrides.clientVersion ?? "0.2.0",
       nowMs: () => clockMs,
@@ -227,61 +149,99 @@ function makeTestEnv(
 }
 
 describe("InstalledAppService", () => {
-  it.effect(
-    "blocks non-allowlisted packages, repo ID mismatch, mutable releases, and SHA drift",
-    () =>
-      Effect.gen(function* () {
-        const tempRoot = yield* Effect.promise(() =>
-          NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "bottega-inst-sec-")),
+  it("uses the public release files when GitHub API quota is exhausted and pins the previewed version", async () => {
+    const entry = DEFAULT_OFFICIAL_APP_ALLOWLIST[0]!;
+    const root = `https://github.com/${entry.repo}/releases`;
+    const bundle = makeReleaseBundle({ version: "1.2.3" });
+    const checksums = {
+      packageId: entry.packageId,
+      version: "1.2.3",
+      assetName: "x-reader-v1.2.3.zip",
+      assetSize: bundle.zip.length,
+      sha256: bundle.sha256,
+      minClientVersion: "0.1.0",
+    };
+    const calls: string[] = [];
+    let location = `${root}/download/v1.2.3/checksums.json`;
+    const fetcher = createGitHubReleaseFetcher({
+      fetchImpl: async (input) => {
+        const url = String(input);
+        calls.push(url);
+        if (url === `${root}/latest/download/checksums.json`)
+          return Response.redirect(location, 302);
+        if (url === `${root}/download/v1.2.3/checksums.json`) return Response.json(checksums);
+        if (url === `${root}/download/v1.2.3/${checksums.assetName}`) {
+          return new Response(new Uint8Array(bundle.zip));
+        }
+        return new Response(null, { status: 403, headers: { "x-ratelimit-remaining": "0" } });
+      },
+    });
+    const preview = await fetcher.fetchRelease(entry);
+    location = `${root}/download/v1.2.4/checksums.json`;
+    const pinned = await fetcher.fetchRelease(entry, preview.version);
+    const zip = await fetcher.downloadAsset(pinned, entry.maxArchiveBytes);
+    expect(sha256Hex(zip)).toBe(preview.sha256);
+    expect(calls.every((url) => url.startsWith(root))).toBe(true);
+    location = "https://example.org/checksums.json";
+    await expect(fetcher.fetchRelease(entry)).rejects.toMatchObject({ code: "network_error" });
+    expect(calls).not.toContain(location);
+
+    checksums.version = "1.2.4";
+    checksums.assetName = "x-reader-v1.2.4.zip";
+    await expect(fetcher.fetchRelease(entry, "1.2.3")).rejects.toMatchObject({
+      code: "bundle_invalid",
+    });
+  });
+
+  it.effect("rejects unknown Apps and changed archives without creating an installation", () =>
+    Effect.gen(function* () {
+      const tempRoot = yield* Effect.promise(() =>
+        NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "bottega-inst-sec-")),
+      );
+      const v1 = makeReleaseBundle({ version: "1.0.0" });
+      const state: MockReleaseState = {
+        latestVersion: "1.0.0",
+        releases: new Map([["1.0.0", v1]]),
+      };
+      const env = makeTestEnv(tempRoot, state);
+
+      yield* Effect.gen(function* () {
+        yield* runMigrations();
+        const installed = yield* InstalledAppService;
+
+        const badPkg = yield* Effect.flip(installed.previewInstall({ packageId: "random-repo" }));
+        assert.strictEqual(badPkg.code, "not_in_allowlist");
+
+        const preview = yield* installed.previewInstall({ packageId: "x-reader" });
+        const swapped = makeReleaseBundle({ version: preview.version, bodyLabel: "other" });
+        state.releases.set(preview.version, { ...swapped, sha256: preview.sha256 });
+        const corrupt = yield* Effect.flip(
+          installed.install({
+            packageId: "x-reader",
+            version: preview.version,
+            expectedSha256: preview.sha256,
+          }),
         );
-        const v1 = makeReleaseBundle({ version: "1.0.0" });
-        const state: MockReleaseState = {
-          repoId: TEST_REPO_ID,
-          latestVersion: "1.0.0",
-          releases: new Map([
-            ["1.0.0", { version: "1.0.0", zip: v1.zip, sha256: v1.sha256, immutable: true }],
-          ]),
-        };
-        const env = makeTestEnv(tempRoot, state);
+        assert.strictEqual(corrupt.code, "checksum_mismatch");
 
-        yield* Effect.gen(function* () {
-          yield* runMigrations();
-          const installed = yield* InstalledAppService;
-
-          // 1. Arbitrary package not in allowlist
-          const badPkg = yield* Effect.flip(installed.previewInstall({ packageId: "random-repo" }));
-          assert.strictEqual(badPkg.code, "not_in_allowlist");
-
-          // 2. Repo numeric ID mismatch
-          state.repoId = 123456;
-          const badRepo = yield* Effect.flip(installed.previewInstall({ packageId: "x-reader" }));
-          assert.strictEqual(badRepo.code, "repo_mismatch");
-          state.repoId = TEST_REPO_ID;
-
-          // 3. Mutable / non-immutable release rejected
-          state.releases.get("1.0.0")!.immutable = false;
-          const badImmutable = yield* Effect.flip(
-            installed.previewInstall({ packageId: "x-reader" }),
-          );
-          assert.strictEqual(badImmutable.code, "release_not_immutable");
-          state.releases.get("1.0.0")!.immutable = true;
-
-          // 4. SHA drift between preview and confirm rejected without creating cards
-          const drift = yield* Effect.flip(
-            installed.install({
-              packageId: "x-reader",
-              expectedSha256: "f".repeat(64),
-            }),
-          );
-          assert.strictEqual(drift.code, "checksum_mismatch");
-          assert.deepStrictEqual((yield* installed.list()).apps, []);
-        }).pipe(
-          Effect.provide(env.layer),
-          Effect.ensuring(
-            Effect.promise(() => NodeFSP.rm(tempRoot, { recursive: true, force: true })),
-          ),
+        // The manifest changes but the archive still matches the digest the user approved.
+        state.releases.set(preview.version, { ...v1, sha256: swapped.sha256 });
+        const drift = yield* Effect.flip(
+          installed.install({
+            packageId: "x-reader",
+            version: preview.version,
+            expectedSha256: preview.sha256,
+          }),
         );
-      }),
+        assert.strictEqual(drift.code, "checksum_mismatch");
+        assert.deepStrictEqual((yield* installed.list()).apps, []);
+      }).pipe(
+        Effect.provide(env.layer),
+        Effect.ensuring(
+          Effect.promise(() => NodeFSP.rm(tempRoot, { recursive: true, force: true })),
+        ),
+      );
+    }),
   );
 
   it.effect(
@@ -295,39 +255,11 @@ describe("InstalledAppService", () => {
         const v2 = makeReleaseBundle({ version: "1.1.0", schemaVersion: 1, bodyLabel: "v2" });
         const v3 = makeReleaseBundle({ version: "2.0.0", schemaVersion: 2, bodyLabel: "v3" });
         const state: MockReleaseState = {
-          repoId: TEST_REPO_ID,
           latestVersion: "1.0.0",
           releases: new Map([
-            [
-              "1.0.0",
-              {
-                version: "1.0.0",
-                zip: v1.zip,
-                sha256: v1.sha256,
-                immutable: true,
-                schemaVersion: 1,
-              },
-            ],
-            [
-              "1.1.0",
-              {
-                version: "1.1.0",
-                zip: v2.zip,
-                sha256: v2.sha256,
-                immutable: true,
-                schemaVersion: 1,
-              },
-            ],
-            [
-              "2.0.0",
-              {
-                version: "2.0.0",
-                zip: v3.zip,
-                sha256: v3.sha256,
-                immutable: true,
-                schemaVersion: 2,
-              },
-            ],
+            ["1.0.0", v1],
+            ["1.1.0", v2],
+            ["2.0.0", v3],
           ]),
         };
         const env = makeTestEnv(tempRoot, state);
@@ -340,7 +272,6 @@ describe("InstalledAppService", () => {
           // Preview v1 does not install or create datasets
           const preview1 = yield* installed.previewInstall({ packageId: "x-reader" });
           assert.strictEqual(preview1.version, "1.0.0");
-          assert.strictEqual(preview1.immutable, true);
           assert.strictEqual(preview1.browserOrigin, "https://x.com");
           assert.deepStrictEqual((yield* appData.list()).datasets, []);
 
@@ -566,29 +497,10 @@ describe("InstalledAppService", () => {
         const v1 = makeReleaseBundle({ version: "1.0.0", schemaVersion: 1, bodyLabel: "v1" });
         const v2 = makeReleaseBundle({ version: "2.0.0", schemaVersion: 2, bodyLabel: "v2" });
         const state: MockReleaseState = {
-          repoId: TEST_REPO_ID,
           latestVersion: "1.0.0",
           releases: new Map([
-            [
-              "1.0.0",
-              {
-                version: "1.0.0",
-                zip: v1.zip,
-                sha256: v1.sha256,
-                immutable: true,
-                schemaVersion: 1,
-              },
-            ],
-            [
-              "2.0.0",
-              {
-                version: "2.0.0",
-                zip: v2.zip,
-                sha256: v2.sha256,
-                immutable: true,
-                schemaVersion: 2,
-              },
-            ],
+            ["1.0.0", v1],
+            ["2.0.0", v2],
           ]),
         };
         const env = makeTestEnv(tempRoot, state);
