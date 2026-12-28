@@ -2,7 +2,6 @@ import { T, useGT, Var } from "gt-react-native";
 import { Pressable } from "react-native";
 import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import type { EnvironmentListIssue } from "@t3tools/client-runtime/bottega/environment-availability";
-import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
 import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
 import { SymbolView } from "../../components/ui/AppSymbol";
@@ -13,7 +12,9 @@ import { chooseEnvironmentAccessibilityLabel } from "../apps/connect/remoteContr
 
 export function DraftEnvironmentControl(props: {
   readonly label: string;
-  readonly connectionState: EnvironmentConnectionPhase;
+  readonly connected: boolean;
+  /** False while the opened app connects, which is not worth a mark yet. */
+  readonly showsOffline: boolean;
   readonly machineKind: EnvironmentMachineKind;
   readonly disabled: boolean;
   readonly onChooseEnvironment: () => void;
@@ -21,14 +22,14 @@ export function DraftEnvironmentControl(props: {
   readonly availability?: EnvironmentListIssue | undefined;
 }) {
   const gt = useGT();
-  const disconnected = props.connectionState !== "connected";
   return (
     <Pressable
       accessibilityRole="button"
       // bottega: One shared call keeps the three readings in the Bottega helper.
       accessibilityLabel={chooseEnvironmentAccessibilityLabel(gt, {
         label: props.label,
-        connected: !disconnected,
+        connected: props.connected,
+        showsOffline: props.showsOffline,
         availability: props.availability,
       })}
       disabled={props.disabled}
@@ -46,7 +47,7 @@ export function DraftEnvironmentControl(props: {
         </T>
       </Text>
       <SymbolView name="chevron.right" size={11} tintColorClassName="accent-icon-muted" />
-      {disconnected ? <ConnectionStatusDot state="error" pulse={false} size={6} /> : null}
+      {props.showsOffline ? <ConnectionStatusDot state="error" pulse={false} size={6} /> : null}
     </Pressable>
   );
 }

@@ -26,6 +26,7 @@ import { useNativeColumnLayoutMetrics } from "../../native/native-layout-metrics
 import { useWorkspaceState } from "../../state/workspace";
 import { useProjects } from "../../state/entities";
 import { environmentPresentations } from "../../state/presentation";
+import { appReturningAtom } from "../../state/threads";
 import { PullRequestListRow } from "./PullRequestListRow";
 import {
   PullRequestListFilters,
@@ -181,6 +182,8 @@ export function PullRequestsScreen(
         environment.connectionState === "connected",
     ),
   );
+  const reconnecting =
+    useAtomValue(appReturningAtom) && targets.length > 0 && connectedTargets.length === 0;
   // The header names the projects that refused the search, so an empty list is not "No results".
   const searchFailed =
     query !== "" &&
@@ -431,7 +434,7 @@ export function PullRequestsScreen(
           ) : undefined
         }
         ListEmptyComponent={
-          result.isPending && connectedTargets.length > 0 ? (
+          reconnecting || (result.isPending && connectedTargets.length > 0) ? (
             <View className="items-center py-12">
               <AppActivityIndicator colorClassName="accent-icon" />
             </View>

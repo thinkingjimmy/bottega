@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { useAtomValue } from "@effect/atom-react";
 import { useMessages } from "gt-react-native";
 
+import { useAppForeground } from "../../lib/appState";
 import { useDeadlinePassed } from "../../lib/clock";
 import { quietThreadSyncAtom } from "../../state/threads";
 import { useWorkspaceState } from "../../state/workspace";
@@ -32,8 +33,9 @@ export function WorkspaceConnectionStatusProvider(props: { readonly children: Re
   // bottega: Background syncing surfaces via the top push banner rather than the navbar title.
   const quietSync = useAtomValue(quietThreadSyncAtom);
   const presentation = workspaceConnectionStatusPresentation(state, m, false, quietSync);
-  const hasStatus = presentation !== null;
-  // When the current status run began; a gap in the status restarts the delay.
+  const hasStatus = useAppForeground() && presentation !== null;
+  // When the current status run began; a gap in the status restarts the delay, and so does
+  // opening the app, whose connections may have been down since it was closed.
   const [statusSince, setStatusSince] = useState(() => (hasStatus ? Date.now() : null));
   if (hasStatus !== (statusSince !== null)) {
     // oxlint-disable-next-line react/purity -- Reads the clock only in the render-phase adjustment that runs when the status appears.
