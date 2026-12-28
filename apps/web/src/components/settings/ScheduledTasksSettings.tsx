@@ -158,6 +158,7 @@ import {
   scheduleFromDraft,
   scheduleLabel,
   weekdayShortLabel,
+  rebaseTaskDraft,
   taskToDraft,
   unbindDraftFromThread,
   type DraftState,
@@ -241,7 +242,6 @@ const EMPTY_DRAFT: DraftState = {
   weekdays: new Set([1, 2, 3, 4, 5]),
   projectId: "",
   threadId: "",
-  savedThreadId: "",
   threadMode: "new_thread",
   sendMode: "queue",
   workspaceMode: "worktree",
@@ -1756,22 +1756,31 @@ function ScheduledTaskEditorForm({
   );
   const managedPolicy = useManagedPolicy(environmentId);
   const webhookDenial = managedCapabilityDenial(managedPolicy, "webhookTasks", messages);
-  const [draft, setDraft] = useState<DraftState>(() =>
-    task
+  const [session, setSession] = useState(() => {
+    const opened: DraftState = task
       ? taskToDraft(task)
       : {
           ...EMPTY_DRAFT,
           ...template,
           projectId: defaultScheduledTaskProjectId(scopedProjects, scope),
-        },
-  );
+        };
+    return { task, base: opened, draft: opened };
+  });
+  const { base, draft } = session;
+  const setDraft = (update: (current: DraftState) => DraftState) =>
+    setSession((current) => ({ ...current, draft: update(current.draft) }));
+  // Only a loaded list counts: while disconnected `liveTask` is the task as it was when opened.
+  const updatedTask = tasksQuery.data?.tasks.find((entry) => entry.id === draft.editingId);
+  if (updatedTask && updatedTask !== session.task) {
+    setSession({ task: updatedTask, ...rebaseTaskDraft(session, updatedTask) });
+  }
   // Pinned first. The chosen project stays listed after it is archived.
   const projects = scopedProjects
     .filter(
       (project) =>
         project.archivedAt == null ||
         project.id === draft.projectId ||
-        project.id === task?.projectId,
+        project.id === session.task?.projectId,
     )
     .sort((left, right) => Number(right.pinnedAt != null) - Number(left.pinnedAt != null));
   const submissionPending = useRef(false);
@@ -1876,7 +1885,7 @@ function ScheduledTaskEditorForm({
       return;
     }
     const sendWebhookSettings = cannotInheritWebhookSettings(
-      task?.schedule.type,
+      base.scheduleMode === "webhook" ? "webhook" : undefined,
       liveTask?.schedule.type,
     );
     if (
@@ -1941,10 +1950,11 @@ function ScheduledTaskEditorForm({
       schedule,
       projectId: selectedProjectId as ProjectId,
       threadId: draft.threadId ? (draft.threadId as ThreadId) : null,
-      ...(draft.threadId === "" && draft.savedThreadId !== "" ? { unbindThread: true } : {}),
+      // A thread bound elsewhere during the edit is not the user's to drop.
+      ...(draft.threadId === "" && base.threadId !== "" ? { unbindThread: true } : {}),
       ...(offersThreadModes ? { threadMode: draft.threadMode } : {}),
       // Only an edited mode is sent, so a stale form keeps a mode changed elsewhere.
-      ...(draft.sendMode === (task?.sendMode ?? "queue") ? {} : { sendMode: draft.sendMode }),
+      ...(draft.sendMode === (liveTask?.sendMode ?? "queue") ? {} : { sendMode: draft.sendMode }),
       workspaceStrategy,
       modelSelection: selection,
       // bottega: Sync bound thread's model only when explicitly modified in this editor session.
@@ -2153,7 +2163,7 @@ function ScheduledTaskEditorForm({
                   const nextProjectId = projectId ?? "";
                   // bottega: Clear pending bound model overrides when project changes may rebind/unbind the thread.
                   if (nextProjectId !== selectedProjectId) setBoundModelOverride(null);
-                  setDraft((current) => changeDraftProject(current, nextProjectId, task));
+                  setDraft((current) => changeDraftProject(current, nextProjectId, session.task));
                 }}
               >
                 <SelectTrigger size="sm" id="scheduled-task-project">
@@ -2286,8 +2296,8 @@ function ScheduledTaskEditorForm({
           </Field>
 
           <div className="space-y-3">
-            {task?.schedule.type === "interval" &&
-            task.schedule.everyMs < MIN_SCHEDULED_TASK_INTERVAL_MS ? (
+            {session.task?.schedule.type === "interval" &&
+            session.task.schedule.everyMs < MIN_SCHEDULED_TASK_INTERVAL_MS ? (
               <p className="text-sm text-muted-foreground" role="status">
                 <T>
                   This task uses a legacy interval below one minute. Saving updates it to at least
