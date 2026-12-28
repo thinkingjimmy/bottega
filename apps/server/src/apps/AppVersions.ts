@@ -46,13 +46,14 @@ const functionSchemas = new Map<string, ValidateFunction>();
 export const versionRoot = (root: string) => appDirectory(root, [".bottega", "app-versions"]);
 const appVersionDirectory = (root: string, appId: string) => appDirectory(root, versionPath(appId));
 
-async function readManifest(directory: string, appId: string) {
+async function readManifest(directory: string, appId: string): Promise<AppManifest> {
+  let manifest: AppManifest;
   try {
     const filename = await appFile(directory, manifestFilename);
     if (!filename || (await NodeFSP.stat(filename)).size > 64 * 1024) throw new Error();
     const value: unknown = JSON.parse(await NodeFSP.readFile(filename, "utf8"));
     if (typeof value !== "object" || value === null || "network" in value) throw new Error();
-    const manifest = normalizeProjectManifest(decodeManifest(value));
+    manifest = normalizeProjectManifest(decodeManifest(value));
     if (
       manifest.id !== appId ||
       manifest.id.startsWith("bottega.") ||
@@ -62,10 +63,18 @@ async function readManifest(directory: string, appId: string) {
     ) {
       throw new Error();
     }
-    return manifest;
   } catch {
     throw appError("Check the App manifest and its HTML entry file.");
   }
+  // Only desktop and web host the file consent flow and workspace bridge.
+  // Apply the same restriction when loading an existing snapshot or a new draft.
+  if (!manifest.projectFiles) return manifest;
+  const supportedClients =
+    manifest.supportedClients?.filter((client) => client !== "mobile") ??
+    (["desktop", "web"] as const);
+  if (!supportedClients.length)
+    throw appError("Apps using project files must support desktop or web.", "unsupported_client");
+  return { ...manifest, supportedClients };
 }
 
 export function compileFunctionSchema(

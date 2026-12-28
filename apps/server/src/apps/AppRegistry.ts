@@ -449,7 +449,7 @@ const make = Effect.gen(function* () {
     }
     const expiresAt = appAssetGrantExpiresAt(yield* Clock.currentTimeMillis);
     const restriction = yield* clients.restrict(
-      app.manifest.supportedClients ?? (state ? ["desktop", "web", "mobile"] : undefined),
+      app.manifest.supportedClients,
       input.embedOrigin,
       activationId,
     );

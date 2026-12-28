@@ -77,6 +77,24 @@ it("publishes the working folder into a switched snapshot that serves its files"
   expect(record).toEqual({ version: 1, publishedAt, sourceThreadId: null });
 });
 
+it("limits published file Apps to supported clients without widening an explicit list", async () => {
+  await using files = new AsyncDisposableStack();
+  const { root, working } = await makeWorkspace(files);
+  const publish = async (supportedClients: string[], projectFiles?: { read: string[] }) => {
+    await NodeFSP.writeFile(
+      NodePath.join(working, "app.json"),
+      JSON.stringify({ ...manifest, supportedClients, projectFiles }),
+    );
+    await publishVersion(root, manifest.id, publishedAt);
+    return (await readCurrent(root, manifest.id))?.manifest.supportedClients;
+  };
+  expect(await publish(["mobile"])).toEqual(["mobile"]);
+  expect(await publish(["web", "mobile"], { read: ["."] })).toEqual(["web"]);
+  await expect(publish(["mobile"], { read: ["."] })).rejects.toMatchObject({
+    code: "unsupported_client",
+  });
+});
+
 it("keeps five snapshots and drops the oldest when the sixth is published", async () => {
   await using files = new AsyncDisposableStack();
   const { root, working } = await makeWorkspace(files);

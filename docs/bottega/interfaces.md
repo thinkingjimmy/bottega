@@ -108,7 +108,7 @@ T3 已经实现了这三种情况（`<repo>/apps/server/src/project/ManagedProje
 
 ## 3. App 清单（app.json）
 
-可选的 `supportedClients` 只接受 `desktop`、`web`、`mobile` 组成的非空、无重复数组。省略时保留原有运行范围。项目型安装包必须声明，当前宿主只支持桌面。实际可用端取声明与来源、宿主能力的交集。布局、设备名称、页面传参和项目权限不决定客户端类型。
+可选的 `supportedClients` 只接受 `desktop`、`web`、`mobile` 组成的非空、无重复数组。省略时保留原有运行范围。声明 `projectFiles` 的自建 App 仅支持桌面和 Web，省略 `supportedClients` 时默认支持这两端。显式声明只保留其中受支持的端，仅声明手机时无法发布。项目型安装包必须声明，当前宿主只支持桌面。实际可用端取声明与来源、宿主能力的交集。布局、设备名称、页面传参和项目权限不决定客户端类型。
 
 ```json
 {

@@ -298,6 +298,11 @@ it.effect(
           AuthAdministrativeClientScopes,
           AuthSessionId.make("other"),
         );
+        const mobile = yield* registry.connectClient(
+          Effect.succeed("mobile"),
+          AuthAdministrativeClientScopes,
+          AuthSessionId.make("mobile"),
+        );
         const methods = [
           WS_METHODS.appsGetProjectFileAccess,
           WS_METHODS.appsSetProjectFileAccess,
@@ -339,6 +344,10 @@ it.effect(
         const read = files[WS_METHODS.appsWorkspaceRead];
         yield* setup(["."]);
         yield* registry.publish(ref);
+        const mobileCatalog = yield* registry
+          .list({ projectId })
+          .pipe(Effect.provideService(CurrentAppClient, mobile));
+        expect(mobileCatalog.some((entry) => entry.appId === ref.appId)).toBe(false);
         const initial = yield* access();
         expect(initial.prompt).toBe("first");
         expect(initial.version.grantRevision).toBeNull();
@@ -352,7 +361,13 @@ it.effect(
           { concurrency: 2 },
         );
         expect(answers.map((a) => a.status).sort()).toEqual(["ok", "stale_grant"]);
+        // A desktop grant cannot make a file App runnable on a mobile session.
+        const blocked = yield* registry
+          .get(ref)
+          .pipe(Effect.provideService(CurrentAppClient, mobile), Effect.flip);
+        expect(blocked.code).toBe("unsupported_client");
         const detail = yield* get();
+        expect(detail.supportedClients).toEqual(["desktop", "web"]);
         const mount = detail.entryUrl.split("/").find((s) => s.startsWith("~"))!;
         expect(detail.manifest.projectFiles?.read).toEqual(["."]);
         const { version } = yield* access();
