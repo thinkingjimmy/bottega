@@ -184,4 +184,137 @@ describe("device notices", () => {
     expect(store.getSnapshot().pending).toHaveLength(0);
     expect(store.getSnapshot().history).toHaveLength(1);
   });
+
+  describe("with this client's own memory", () => {
+    // Older hosts, unverified logins and later managers have no receipt at the relay.
+    const unavailable = async ({ eventId }: ConnectNoticeRequest) => reply(eventId, "unavailable");
+    const makeClient = () => {
+      let saved: string | null = null;
+      return () => {
+        const store = createDeviceNotices();
+        store.persist({ read: () => saved, write: (value) => (saved = value) });
+        return store;
+      };
+    };
+    const announced = (store: ReturnType<typeof createDeviceNotices>) =>
+      store.getSnapshot().pending.map((group) => group.entries[0]?.eventId);
+    const known = device("known", 500, "mini");
+
+    it("announces only what is new since the first look, until it is dismissed", async () => {
+      const start = makeClient();
+      const first = start();
+      await first.observe(host([known]), unavailable);
+      expect(announced(first)).toEqual([]);
+      expect(first.getSnapshot().history).toHaveLength(1);
+
+      // The clock of a computer can be equal or go back: only the login itself decides.
+      const arrival = device("new", 400);
+      await first.observe(host([known, arrival]), unavailable);
+      expect(announced(first)).toEqual(["new"]);
+      const unread = start();
+      await unread.observe(host([known, arrival]), unavailable);
+      expect(announced(unread)).toEqual(["new"]);
+      await unread.read(unread.getSnapshot().pending[0]!);
+
+      const restarted = start();
+      await restarted.observe(host([known, arrival]), unavailable);
+      expect(announced(restarted)).toEqual([]);
+      await restarted.observe(host([known, device("again", 400, "phone", "next")]), unavailable);
+      expect(announced(restarted)).toEqual(["again"]);
+    });
+
+    it("does not announce a known login when an update of its computer gives it an event", async () => {
+      const start = makeClient();
+      const { notice: _, ...before } = known;
+      await start().observe(host([before]), unavailable);
+      const updated = start();
+      const event = { ...known.notice!, eventId: "after-update", occurredAt: 9_000 };
+      await updated.observe(host([{ ...known, notice: event }]), unavailable);
+      expect(announced(updated)).toEqual([]);
+    });
+
+    it("shows a recognized arrival once, and still warns when it is no longer recognized", async () => {
+      const start = makeClient();
+      const first = start();
+      await first.observe(host([]), unavailable);
+      const recognized = async () => reply("new", "recognized");
+      await first.observe(host([device("new")]), recognized);
+      first.hide(first.getSnapshot().pending[0]!);
+      const restarted = start();
+      await restarted.observe(host([device("new")]), recognized);
+      expect(announced(restarted)).toEqual([]);
+      await restarted.observe(host([device("new")]), unavailable);
+      expect(announced(restarted)).toEqual(["new"]);
+    });
+
+    it("announces a login that was replaced and came back", async () => {
+      const start = makeClient();
+      await start().observe(host([known]), unavailable);
+      const back = { ...known.notice!, eventId: "back", reauthorized: true };
+      const later = start();
+      await later.observe(host([{ ...known, notice: back }]), unavailable);
+      expect(announced(later)).toEqual(["back"]);
+    });
+
+    it("keeps a confirmed device away after a restart", async () => {
+      const start = makeClient();
+      const first = start();
+      await first.observe(host([]), inspect);
+      await first.observe(host([device("new")]), inspect);
+      expect(await first.confirm(first.getSnapshot().history[0]!)).toBe(true);
+      const restarted = start();
+      await restarted.observe(host([device("new")]), unavailable);
+      expect(announced(restarted)).toEqual([]);
+    });
+
+    it("keeps what another window dismissed when its own snapshot is older", async () => {
+      const start = makeClient();
+      const [first, second] = [start(), start()];
+      await first.observe(host([]), unavailable);
+      await second.observe(host([]), unavailable);
+      await first.observe(host([device("new")]), unavailable);
+      await first.read(first.getSnapshot().pending[0]!);
+      await second.observe(host([]), unavailable);
+      await second.observe(host([device("new")]), unavailable);
+      expect(announced(second)).toEqual([]);
+    });
+
+    it("forgets a login that its computer dropped while this client was closed", async () => {
+      let saved: string | null = null;
+      const start = () => {
+        const store = createDeviceNotices();
+        store.persist({ read: () => saved, write: (value) => (saved = value) });
+        return store;
+      };
+      await start().observe(host([known]), unavailable);
+      expect(saved).toContain("mini");
+      await start().observe(host([]), unavailable);
+      expect(saved).not.toContain("mini");
+    });
+
+    it("hides nothing that arrived while the storage was locked", async () => {
+      let locked = true;
+      let saved: string | null = null;
+      const start = () => {
+        const store = createDeviceNotices();
+        store.persist({
+          read: () => {
+            if (locked) throw new Error("locked");
+            return saved;
+          },
+          write: (value) => (saved = value),
+        });
+        return store;
+      };
+      const store = start();
+      await store.observe(host([]), unavailable);
+      await store.observe(host([known]), unavailable);
+      locked = false;
+      await store.observe(host([known]), unavailable);
+      expect(announced(store)).toEqual(["known"]);
+      const restarted = start();
+      await restarted.observe(host([known]), unavailable);
+      expect(announced(restarted)).toEqual(["known"]);
+    });
+  });
 });

@@ -25,6 +25,12 @@ import { authEnvironment } from "~/state/auth";
 import { useEnvironmentQuery } from "~/state/query";
 import { useAtomCommand } from "~/state/use-atom-command";
 
+const STORAGE_KEY = "bottega.connect.device-notices";
+deviceNotices.persist({
+  read: () => localStorage.getItem(STORAGE_KEY),
+  write: (value) => localStorage.setItem(STORAGE_KEY, value),
+});
+
 export function DeviceNoticeWatcher({
   environmentId,
   label,

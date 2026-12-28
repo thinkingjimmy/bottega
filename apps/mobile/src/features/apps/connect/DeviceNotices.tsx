@@ -12,6 +12,7 @@ import {
 } from "@t3tools/client-runtime/connect-device-notices";
 import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import * as SecureStore from "expo-secure-store";
 import { msg, useMessages } from "gt-react-native";
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 import { View } from "react-native";
@@ -27,6 +28,15 @@ import { useAtomCommand } from "../../../state/use-atom-command";
 import { SettingsSection } from "../../settings/components/SettingsSection";
 import { TopPushBanner, TopPushOverlayHost } from "../notifications/TopPushBanner";
 import { useTopNoticeSlot } from "../notifications/topNoticeSlot";
+
+const STORAGE_KEY = "bottega.connect.device-notices";
+deviceNotices.persist({
+  read: () => SecureStore.getItem(STORAGE_KEY),
+  write: (value) =>
+    SecureStore.setItem(STORAGE_KEY, value, {
+      keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+    }),
+});
 
 export function DeviceNoticeWatcher({
   environmentId,

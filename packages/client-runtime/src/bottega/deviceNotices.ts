@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Host access snapshots, this client's key and an authenticated notice command.
+ * [INPUT]: Host access snapshots, this client's key, its own storage and an authenticated notice command.
  * [OUTPUT]: Current device history, persistent warnings and grouped, recognized arrivals.
  * [POS]: Both clients share the exact-event rules. Names and addresses never identify events.
  * [PROTOCOL]: Update this header when making changes.
@@ -13,6 +13,8 @@ import {
 } from "@t3tools/contracts/bottega";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as DateTime from "effect/DateTime";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import { msg, type M } from "gt-i18n";
 
 type Sync = (request: ConnectNoticeRequest) => Promise<ConnectNoticeResult | null>;
@@ -42,7 +44,32 @@ export interface DeviceNoticeGroup {
   readonly entries: readonly DeviceNoticeEntry[];
 }
 
+/** This client's own memory of what it showed. A relay receipt is not always possible. */
+interface NoticeStorage {
+  readonly read: () => string | null;
+  readonly write: (value: string) => void;
+}
+
+// Per computer, the logins that are not news. "light" covers only a recognized arrival.
+const NoticeMemory = Schema.Record(
+  Schema.String,
+  Schema.Record(Schema.String, Schema.Literals(["seen", "light"])),
+);
+type NoticeMemory = typeof NoticeMemory.Type;
+const decodeMemory = Schema.decodeUnknownOption(Schema.fromJsonString(NoticeMemory));
+
+// The same login keeps this when its computer gives it an event, or verifies it, after an update.
+// A new sign-in, a renewed trust and a login that was replaced and came back do not.
+const loginOf = ({ proofKeyThumbprint, client, approvedAt, notice }: AuthConnectDevice) =>
+  JSON.stringify([
+    proofKeyThumbprint,
+    client?.signInId,
+    approvedAt.epochMilliseconds,
+    notice?.reauthorized ? notice.eventId : null,
+  ]);
+
 interface RecordState {
+  readonly login: string;
   readonly entry: DeviceNoticeEntry;
   readonly sync: Sync | null;
   readonly read: boolean;
@@ -84,6 +111,36 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
   // Local dismissals survive a transport change. Never mark a remote event read on a timer.
   const dismissed = new Map<string, { expires: number; lightOnly: boolean; confirmed?: true }>();
   let snapshot: Snapshot = { pending: [], history: [] };
+  let storage: NoticeStorage | undefined;
+  let memory: NoticeMemory = {};
+  const looked = new Map<EnvironmentId, ReadonlySet<string>>();
+
+  /** Undefined when the storage cannot be read, as on a phone that is still locked. */
+  function recall(): NoticeMemory | undefined {
+    if (!storage) return undefined;
+    try {
+      return Option.getOrElse(decodeMemory(storage.read()), () => ({}));
+    } catch {
+      return undefined;
+    }
+  }
+  function remember(
+    id: EnvironmentId,
+    change: (known: NoticeMemory[string]) => NoticeMemory[string],
+  ) {
+    // Another window of this client can have written since.
+    const saved = recall();
+    const known = { ...memory[id] };
+    for (const [login, value] of Object.entries(saved?.[id] ?? {}))
+      if (known[login] !== "seen") known[login] = value;
+    memory = { ...memory, ...saved, [id]: change(known) };
+    if (!saved || JSON.stringify(saved) === JSON.stringify(memory)) return;
+    try {
+      storage?.write(JSON.stringify(memory));
+    } catch {
+      // The warning shows again after a restart.
+    }
+  }
 
   function publish() {
     const now = DateTime.nowUnsafe().epochMilliseconds;
@@ -92,7 +149,9 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
       .flat()
       .sort((a, b) => b.entry.occurredAt - a.entry.occurredAt);
     const groups = new Map<string, DeviceNoticeEntry[]>();
-    for (const { entry, read } of records) {
+    for (const { entry, read, login } of records) {
+      const known = memory[entry.environmentId]?.[login];
+      if (known === "seen" || (known === "light" && entry.lightGroup)) continue;
       const hidden = dismissed.get(entry.key);
       if (read || (hidden && (!hidden.lightOnly || entry.lightGroup))) continue;
       const key = entry.lightGroup ?? entry.key;
@@ -114,6 +173,23 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
     const { environmentId, ownKey } = host;
     const version = Symbol();
     versions.set(environmentId, version);
+    // The logins a computer already has when this client first sees it are history, not news. A
+    // storage that was locked at the first look starts no history later.
+    const logins = new Set(host.devices.map(loginOf));
+    const before = looked.get(environmentId);
+    const saved = recall();
+    const isFirst = before === undefined && saved !== undefined && !saved[environmentId];
+    looked.set(environmentId, logins);
+    remember(environmentId, (known) =>
+      isFirst
+        ? Object.fromEntries([...logins].map((login) => [login, "seen"]))
+        : // Later in a run, another window can know a login that this snapshot does not have yet.
+          Object.fromEntries(
+            Object.entries(known).filter(
+              ([login]) => logins.has(login) || (before !== undefined && !before.has(login)),
+            ),
+          ),
+    );
     const devices = host.devices.filter(
       (d) => d.proofKeyThumbprint !== ownKey && !d.notice?.approved,
     );
@@ -155,6 +231,7 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
           result?.status === "recognized" ||
           dismissed.get(key)?.confirmed === true;
         return {
+          login: loginOf(device),
           entry: {
             key,
             environmentId,
@@ -190,7 +267,15 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
 
   function hide(group: DeviceNoticeGroup, lightOnly = true) {
     const expires = DateTime.nowUnsafe().epochMilliseconds + CONNECT_NOTICE_LIFETIME_MS;
-    for (const entry of group.entries) dismissed.set(entry.key, { expires, lightOnly });
+    for (const entry of group.entries) {
+      dismissed.set(entry.key, { expires, lightOnly });
+      const login = current(entry)?.login;
+      if (login)
+        remember(entry.environmentId, (known) => ({
+          ...known,
+          [login]: lightOnly && known[login] !== "seen" ? "light" : "seen",
+        }));
+    }
     publish();
   }
 
@@ -232,11 +317,16 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
       lightOnly: false,
       confirmed: true,
     });
+    remember(entry.environmentId, (known) => ({ ...known, [row.login]: "seen" }));
     publish();
     return true;
   }
 
   return {
+    /** Set once by the platform, before the first snapshot. */
+    persist(next: NoticeStorage) {
+      storage = next;
+    },
     observe,
     remove,
     read,
