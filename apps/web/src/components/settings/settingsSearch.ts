@@ -1049,6 +1049,7 @@ export const SETTINGS_SEARCH_ITEMS = [
     title: msg("Language"),
     to: "/settings/general",
     searchTerms: [
+      msg("Display"),
       msg(
         "locale translation english deutsch german español spanish français french português portuguese brasil brazilian chinese 中文 japanese 日本語 korean 한국어 russian русский swedish svenska sprache idioma langue 语言 言語 언어 язык",
       ),
@@ -1059,13 +1060,14 @@ export const SETTINGS_SEARCH_ITEMS = [
     id: "usage-limits-show-used",
     title: msg("Show usage consumed"),
     to: "/settings/general",
-    searchTerms: [msg("usage limits bars direction used remaining quota percent")],
+    searchTerms: [msg("Display"), msg("usage limits bars direction used remaining quota percent")],
   },
   {
     id: "time-format",
     title: msg("Time format"),
     to: "/settings/general",
     searchTerms: [
+      msg("Display"),
       msg("timestamp clock locale system browser os 12 hour 24 hour"),
       msg("System default"),
       msg("12-hour"),
@@ -1077,7 +1079,7 @@ export const SETTINGS_SEARCH_ITEMS = [
     title: msg("Response streaming"),
     to: "/settings/threads",
     scope: "project-defaults",
-    searchTerms: [msg("output token paragraph buffered wait turn legacy")],
+    searchTerms: [msg("Text generation"), msg("output token paragraph buffered wait turn legacy")],
   },
   {
     id: "hide-whitespace-changes",
@@ -1111,7 +1113,7 @@ export const SETTINGS_SEARCH_ITEMS = [
     id: "skills-in-slash-menu",
     title: msg("Show skills in slash menu"),
     to: "/settings/chat",
-    searchTerms: [msg("command menu dollar $ slash /")],
+    searchTerms: [msg("Composer"), msg("command menu dollar $ slash /")],
   },
   {
     id: "composer-rich-text",
@@ -1163,6 +1165,7 @@ export const SETTINGS_SEARCH_ITEMS = [
     title: msg("Provider update checks"),
     to: "/settings/maintenance",
     searchTerms: [
+      msg("Updates"),
       msg(
         "installed cli versions newer available codex claude cursor grok fx kiro opencode copilot",
       ),
@@ -1175,6 +1178,7 @@ export const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/maintenance",
     scope: "project-defaults",
     searchTerms: [
+      msg("Updates"),
       msg(
         "resume running active interrupted work restart reboot machine crash desktop update automatically",
       ),
@@ -1289,6 +1293,7 @@ export const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/threads",
     scope: "environment-defaults",
     searchTerms: [
+      msg("Text generation"),
       msg(
         "tab complete autocomplete completion predict next prompt message claude codex ghost text",
       ),
@@ -1299,7 +1304,10 @@ export const SETTINGS_SEARCH_ITEMS = [
     title: msg("Thread title instructions"),
     to: "/settings/threads",
     scope: "project-defaults",
-    searchTerms: [msg("generated thread titles prompt custom style naming rename regenerate")],
+    searchTerms: [
+      msg("Text generation"),
+      msg("generated thread titles prompt custom style naming rename regenerate"),
+    ],
   },
   {
     id: "app-version",

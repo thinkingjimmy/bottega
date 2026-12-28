@@ -1170,6 +1170,33 @@ describe("DesktopUpdates", () => {
       }),
   );
 
+  // regression: #20103 Squirrel.Mac renamed the app on a channel switch and could not relaunch it
+  it.effect("keeps the installed macOS app name when installing an update", () => {
+    const harness = makeHarness();
+    // bottega: DesktopEnvironment uses Bottega's appUserModelId for ShipIt cache paths.
+    const statePath = `/tmp/t3-desktop-updates-home-${process.pid}/Library/Caches/app.getbottega.desktop.ShipIt/ShipItState.plist`;
+    const staged = {
+      targetBundleURL: "file:///Applications/Bottega%20Code%20(Nightly).app/",
+      launchAfterInstallation: false,
+    };
+    harness.files.set(statePath, JSON.stringify({ ...staged, useUpdateBundleName: true }));
+
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        harness.emit("update-downloaded", { version: "1.2.4" });
+        yield* flushCallbacks;
+        yield* updates.install;
+        assert.equal(harness.quitAndInstalls(), 1);
+        assert.deepEqual(JSON.parse(harness.files.get(statePath) ?? ""), {
+          ...staged,
+          useUpdateBundleName: false,
+        });
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
   it.effect("keeps windows and restarts backends when quitAndInstall fails", () => {
     const harness = makeHarness({
       quitAndInstall: Effect.fail(
@@ -1192,6 +1219,10 @@ describe("DesktopUpdates", () => {
 
         const result = yield* updates.install;
         assert.isTrue(result.accepted);
+        assert.equal(
+          result.state.message,
+          "Electron updater failed to quit and install the update on channel latest (silent: true, force run after: true). Error: installer refused",
+        );
         assert.isFalse(yield* Ref.get(desktopState.quitting));
         assert.deepEqual(harness.installSteps, [
           "closeSshTunnels",
@@ -1260,7 +1291,12 @@ describe("DesktopUpdates", () => {
         const recovered = yield* Stream.runHead(changes).pipe(Effect.forkChild);
         yield* flushCallbacks;
         harness.emit("error", new Error("native installer refused"));
-        assert.equal(Option.getOrThrow(yield* Fiber.join(recovered)).errorContext, "install");
+        const failed = Option.getOrThrow(yield* Fiber.join(recovered));
+        assert.equal(failed.errorContext, "install");
+        assert.equal(
+          failed.message,
+          "Desktop updater install operation reported an error. Error: native installer refused",
+        );
 
         assert.deepEqual(starts, [wsl.id]);
         assert.isFalse((yield* primary.snapshot).desiredRunning);

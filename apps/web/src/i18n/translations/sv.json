@@ -23824,7 +23824,6 @@
     ]
   ],
   "d7acad5dde4c1d1b": "Söker efter en API-nyckel…",
-  "d7aedaf2fd73c419": "Standardmodell för nya trådar, vald automatiskt. Projekt kan åsidosätta den.",
   "d7b3a54919b1e460": "Inga parkopplingslänkar eller klientsessioner.",
   "d7b4952ef93ee5dd": [
     [
@@ -24724,8 +24723,8 @@
       "count",
       "plural",
       {
-        "one": ["Varje minut"],
-        "other": ["Var ", ["count"], ":e minut"]
+        "one": "Varje minut",
+        "other": ["Med ", ["count"], " minuters mellanrum"]
       }
     ]
   ],
@@ -26555,8 +26554,8 @@
       "count",
       "plural",
       {
-        "one": ["Varje sekund"],
-        "other": ["Var ", ["count"], ":e sekund"]
+        "one": "Varje sekund",
+        "other": ["Med ", ["count"], " sekunders mellanrum"]
       }
     ]
   ],
@@ -27084,6 +27083,7 @@
   "f6386ab1adfc0f0a": "Sök i aktuell tråd",
   "f63f7adfba08c279": "Kunde inte öppna Systeminställningar",
   "f63fb71a692af97e": "Filinnehåll",
+  "f644a73f0a47810d": "Nya trådar använder modellen från den aktuella tråden eller ditt senaste val. Annars används modellen som visas här. Projekt kan åsidosätta inställningen.",
   "f6457c64a3cc42bc": "agenter cli codex claude cursor grok fx kiro opencode github copilot antigravity google logga in logga ut installera prenumeration instanser autentisering api-nyckel modeller konfiguration binär sökväg konfigurationskatalog codex_home skugghem slutpunkt argument miljövariabler visningsnamn accentfärg anpassad favorit dold automatisk komprimering inbyggda sessioner importera återuppta",
   "f648b3c86eb818f5": "Överföringen slutfördes inte på den andra datorn och avbröts säkert.",
   "f64edbc1f7a8bab3": "Svävande enhetsförhandsvisning",

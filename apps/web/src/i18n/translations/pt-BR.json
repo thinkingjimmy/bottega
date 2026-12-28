@@ -24012,7 +24012,6 @@
     ]
   ],
   "d7acad5dde4c1d1b": "Verificando se há uma chave de API…",
-  "d7aedaf2fd73c419": "Modelo padrão para novas threads, selecionado automaticamente. Os projetos podem substituí-lo.",
   "d7b3a54919b1e460": "Nenhum link de pareamento ou sessão de cliente.",
   "d7b4952ef93ee5dd": [
     [
@@ -27295,6 +27294,7 @@
   "f6386ab1adfc0f0a": "Localizar na thread atual",
   "f63f7adfba08c279": "Não foi possível abrir os Ajustes do Sistema",
   "f63fb71a692af97e": "Conteúdo do arquivo",
+  "f644a73f0a47810d": "Novas threads usam o modelo da thread atual ou sua última escolha. Se nenhum estiver disponível, usam o modelo exibido aqui. Os projetos podem substituir essa configuração.",
   "f6457c64a3cc42bc": "agentes cli codex claude cursor grok fx kiro opencode github copilot antigravity google entrar sair instalar assinatura instâncias autenticação chave de api modelos configuração caminho do binário diretório de configuração codex_home shadow home endpoint argumentos variáveis de ambiente nome de exibição cor de destaque personalizado favorito oculto compactação automática sessões nativas importar retomar",
   "f648b3c86eb818f5": "A transferência não foi concluída no outro computador e foi cancelada com segurança.",
   "f64edbc1f7a8bab3": "Pré-visualização flutuante do dispositivo",

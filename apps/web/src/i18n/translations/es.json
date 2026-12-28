@@ -23992,7 +23992,6 @@
     ]
   ],
   "d7acad5dde4c1d1b": "Buscando una clave de API…",
-  "d7aedaf2fd73c419": "Modelo predeterminado para los nuevos hilos, seleccionado automáticamente. Los proyectos pueden anularlo.",
   "d7b3a54919b1e460": "No hay enlaces de emparejamiento ni sesiones de clientes.",
   "d7b4952ef93ee5dd": [
     [
@@ -27271,6 +27270,7 @@
   "f6386ab1adfc0f0a": "Buscar en el hilo actual",
   "f63f7adfba08c279": "No se pudo abrir Ajustes del Sistema",
   "f63fb71a692af97e": "Contenido del archivo",
+  "f644a73f0a47810d": "Los nuevos hilos usan el modelo del hilo actual o tu última elección. Si no hay ninguno, usan el modelo que se muestra aquí. Los proyectos pueden cambiar este ajuste.",
   "f6457c64a3cc42bc": "agentes cli codex claude cursor grok fx kiro opencode github copilot antigravity google iniciar sesión cerrar sesión instalar suscripción instancias autenticación clave de api modelos configuración binario ruta directorio de configuración codex_home shadow home endpoint argumentos variables de entorno nombre visible color de acento personalizado favorito oculto compactación automática sesiones nativas importar reanudar",
   "f648b3c86eb818f5": "La transferencia no se completó en el otro ordenador y se canceló de forma segura.",
   "f64edbc1f7a8bab3": "Vista previa flotante del dispositivo",
