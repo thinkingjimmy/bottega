@@ -1188,6 +1188,192 @@ it.live(
         });
         expect(dragRegions.at(-1)).not.toBeNull();
 
+        // Thread merged-header adaptive stages: full (440px with padded insets), mid (320px with
+        // CSS-hidden controls excluded and keyboard menu navigation), and narrow (240px hiding both).
+        yield* Effect.promise(async () => {
+          await spacePage.evaluate(`(() => {
+            const h = document.querySelector("header[data-bottega-toolbar]");
+            const right = h.querySelector(".right");
+            right.innerHTML = "";
+            const addBtn = (label, cssHidden = false) => {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.setAttribute("aria-label", label);
+              btn.textContent = label;
+              if (cssHidden) btn.style.display = "none";
+              right.appendChild(btn);
+            };
+            addBtn("History");
+            addBtn("Refresh");
+            const hiddenWrap = document.createElement("span");
+            hiddenWrap.style.display = "none";
+            const shareBtn = document.createElement("button");
+            shareBtn.type = "button";
+            shareBtn.setAttribute("aria-label", "Share");
+            shareBtn.textContent = "Share";
+            hiddenWrap.appendChild(shareBtn);
+            right.appendChild(hiddenWrap);
+            addBtn("Export", true);
+            h.style.width = "440px";
+          })()`);
+          await spacePage.evaluate(
+            buildSpaceArtifactToolbarUpdateScript({
+              ...spaceToolbarFixture,
+              showBack: false,
+              showMore: false,
+              insetLeft: 32,
+              insetRight: 96,
+              headerStage: "full",
+              labels: {
+                ...spaceToolbarFixture.labels,
+                more: "More tools",
+                closeCard: "Close preview",
+              },
+            }),
+          );
+        });
+        const fullStageState = yield* Effect.promise(
+          () =>
+            spacePage.evaluate(
+              `({
+                rightDisplay: getComputedStyle(document.querySelector("[data-bottega-thread-right-group]")).display,
+                moreDisplay: getComputedStyle(document.querySelector("[data-bottega-thread-tools-more-wrap]")).display,
+              })`,
+            ) as Promise<{ rightDisplay: string; moreDisplay: string }>,
+        );
+        expect(fullStageState.rightDisplay).not.toBe("none");
+        expect(fullStageState.moreDisplay).toBe("none");
+
+        yield* Effect.promise(async () => {
+          await spacePage.evaluate(`(() => {
+            document.querySelector("header[data-bottega-toolbar]").style.width = "320px";
+          })()`);
+          await spacePage.evaluate(
+            buildSpaceArtifactToolbarUpdateScript({
+              ...spaceToolbarFixture,
+              showBack: false,
+              showMore: false,
+              insetLeft: 32,
+              insetRight: 96,
+              headerStage: "mid",
+              labels: {
+                ...spaceToolbarFixture.labels,
+                more: "More tools",
+                closeCard: "Close preview",
+              },
+            }),
+          );
+        });
+        const midStageState = yield* Effect.promise(async () => {
+          const trigger = spacePage.locator("[data-bottega-thread-tools-more]");
+          await trigger.focus();
+          await spacePage.keyboard.press("Enter");
+          const opened = (await spacePage.evaluate(
+            `(() => {
+              const items = Array.from(document.querySelectorAll('[data-bottega-thread-tools-menu] button[role="menuitem"]'));
+              return {
+                rightDisplay: getComputedStyle(document.querySelector("[data-bottega-thread-right-group]")).display,
+                moreDisplay: getComputedStyle(document.querySelector("[data-bottega-thread-tools-more-wrap]")).display,
+                labels: items.map((el) => el.textContent),
+                focusedLabel: document.activeElement?.textContent ?? null,
+              };
+            })()`,
+          )) as {
+            rightDisplay: string;
+            moreDisplay: string;
+            labels: string[];
+            focusedLabel: string | null;
+          };
+          await spacePage.keyboard.press("ArrowDown");
+          const afterDown = (await spacePage.evaluate(
+            `document.activeElement?.textContent ?? null`,
+          )) as string | null;
+          await spacePage.keyboard.press("Escape");
+          const afterEscape = (await spacePage.evaluate(
+            `({
+              menuHidden: document.querySelector("[data-bottega-thread-tools-menu]").hidden,
+              focusedTrigger: document.activeElement === document.querySelector("[data-bottega-thread-tools-more]"),
+            })`,
+          )) as { menuHidden: boolean; focusedTrigger: boolean };
+          return { ...opened, afterDown, afterEscape };
+        });
+        expect(midStageState).toEqual({
+          rightDisplay: "none",
+          moreDisplay: "flex",
+          labels: ["History", "Refresh"],
+          focusedLabel: "History",
+          afterDown: "Refresh",
+          afterEscape: { menuHidden: true, focusedTrigger: true },
+        });
+
+        yield* Effect.promise(async () => {
+          await spacePage.evaluate(`(() => {
+            document.querySelector("header[data-bottega-toolbar]").style.width = "240px";
+          })()`);
+          await spacePage.evaluate(
+            buildSpaceArtifactToolbarUpdateScript({
+              ...spaceToolbarFixture,
+              showBack: false,
+              showMore: false,
+              insetLeft: 32,
+              insetRight: 64,
+              headerStage: "narrow",
+              labels: {
+                ...spaceToolbarFixture.labels,
+                more: "More tools",
+                closeCard: "Close preview",
+              },
+            }),
+          );
+        });
+        const narrowStageState = yield* Effect.promise(
+          () =>
+            spacePage.evaluate(
+              `({
+                rightDisplay: getComputedStyle(document.querySelector("[data-bottega-thread-right-group]")).display,
+                moreDisplay: getComputedStyle(document.querySelector("[data-bottega-thread-tools-more-wrap]")).display,
+              })`,
+            ) as Promise<{ rightDisplay: string; moreDisplay: string }>,
+        );
+        expect(narrowStageState).toEqual({
+          rightDisplay: "none",
+          moreDisplay: "none",
+        });
+
+        // A guest that hides its entire right group must not expose those buttons through overflow at mid width.
+        yield* Effect.promise(async () => {
+          await spacePage.evaluate(`(() => {
+            const h = document.querySelector("header[data-bottega-toolbar]");
+            h.style.width = "320px";
+            h.querySelector(".right").style.display = "none";
+          })()`);
+          await spacePage.evaluate(
+            buildSpaceArtifactToolbarUpdateScript({
+              ...spaceToolbarFixture,
+              showBack: false,
+              showMore: false,
+              insetLeft: 32,
+              insetRight: 96,
+              headerStage: "mid",
+              labels: {
+                ...spaceToolbarFixture.labels,
+                more: "More tools",
+                closeCard: "Close preview",
+              },
+            }),
+          );
+        });
+        const guestHiddenGroupState = yield* Effect.promise(
+          () =>
+            spacePage.evaluate(
+              `({
+                overflowAttr: document.querySelector("header[data-bottega-toolbar]").getAttribute("data-bottega-thread-tools-overflow"),
+                moreHidden: document.querySelector("[data-bottega-thread-tools-more-wrap]").hidden,
+              })`,
+            ) as Promise<{ overflowAttr: string | null; moreHidden: boolean }>,
+        );
+        expect(guestHiddenGroupState).toEqual({ overflowAttr: null, moreHidden: true });
+
         // Clearing the toolbar from the server owner hides Back and More without removing React children.
         yield* Effect.promise(async () => {
           await spacePage.evaluate(buildSpaceArtifactToolbarUpdateScript(null));

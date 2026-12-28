@@ -57,6 +57,7 @@ function setup() {
   const sent: ThreadManagement.ThreadManagementSendInput[] = [];
   const recorded: OrchestrationV2DomainEvent[] = [];
   const opened: PreviewOpenInput[] = [];
+  const revealed: Array<{ readonly threadId: string; readonly tabId: string }> = [];
   const sessions: PreviewSessionSnapshot[] = [];
   const cardId = TurnItemId.make(
     "artifact-2f3d0f7847c6a6ad5d0dde1b2bbf10334e462bb5579f40ad94e8c77c2f8b69fe",
@@ -71,6 +72,8 @@ function setup() {
   let cardPresent = true;
   let cardType: OpenArtifactTypeId | undefined;
   let groupsByThreadId = new Map<ThreadId, { readonly id: string; readonly name: string }>();
+  const sideChatParentByThreadId = new Map<ThreadId, ThreadId>();
+  const settledThreads = new Set<ThreadId>();
   const services = Layer.mergeAll(
     Layer.mock(ThreadManagement.ThreadManagementService)({
       getThreadShell: (threadId) =>
@@ -80,10 +83,13 @@ function setup() {
           activeRunId,
           latestRunId,
           archivedAt: threadId === owner ? archivedAt : null,
-          settledAt: threadId === owner ? settledAt : null,
-          settledOverride: threadId === owner ? settledOverride : null,
+          settledAt: threadId === owner ? settledAt : settledThreads.has(threadId) ? when : null,
+          settledOverride:
+            threadId === owner ? settledOverride : settledThreads.has(threadId) ? "settled" : null,
           deletedAt,
-          lineage: { sideChat: false, parentThreadId: null },
+          lineage: sideChatParentByThreadId.has(threadId)
+            ? { sideChat: true, parentThreadId: sideChatParentByThreadId.get(threadId)! }
+            : { sideChat: false, parentThreadId: null },
           ...(groupsByThreadId.has(threadId) ? { group: groupsByThreadId.get(threadId) } : {}),
         } as OrchestrationV2ThreadShell),
       hasAcceptedMessageDispatch: ({ threadId, commandId }) =>
@@ -157,6 +163,10 @@ function setup() {
           sessions.push(session);
           return session;
         }),
+      requestReveal: ({ threadId, tabId }) =>
+        Effect.sync(() => {
+          revealed.push({ threadId, tabId });
+        }),
     }),
   );
   return {
@@ -164,6 +174,7 @@ function setup() {
     sent,
     recorded,
     opened,
+    revealed,
     cardId,
     card: (present: boolean, type?: OpenArtifactTypeId) => {
       cardPresent = present;
@@ -192,6 +203,13 @@ function setup() {
     ) => {
       if (group === null) groupsByThreadId.delete(threadId);
       else groupsByThreadId.set(threadId, group);
+    },
+    setSideChatParent: (threadId: ThreadId, parentId: ThreadId) => {
+      sideChatParentByThreadId.set(threadId, parentId);
+    },
+    setThreadSettled: (threadId: ThreadId, settled: boolean) => {
+      if (settled) settledThreads.add(threadId);
+      else settledThreads.delete(threadId);
     },
   };
 }
@@ -333,6 +351,78 @@ it.effect(
         `${origin}/a/${id}`,
         `http://127.0.0.1:9456/a/${id}`,
       ]);
+    }).pipe(Effect.provide(fixture.services));
+  },
+);
+
+it.effect(
+  "reuses an active artifact preview in the same panel across parent and side chat without reusing a settled source tab",
+  () => {
+    const fixture = setup();
+    const sideChat = ThreadId.make("artifact-side-chat");
+    const settledPeer = ThreadId.make("artifact-settled-peer");
+    fixture.setSideChatParent(sideChat, owner);
+    fixture.setGroup(owner, { id: "grp-1", name: "Shared" });
+    fixture.setGroup(settledPeer, { id: "grp-1", name: "Shared" });
+    const origin = "http://127.0.0.1:9010";
+    const verify = () => Effect.succeed("design" as const);
+    return Effect.gen(function* () {
+      const host = yield* ThreadArtifacts.make();
+      fixture.card(false);
+
+      // Parent opens the artifact, then its side chat opens the same artifact into the same panel.
+      expect(
+        yield* host.onOpen(
+          origin,
+          { session: owner, url, view_url: `${origin}/a/${id}`, title: "Shared UI" },
+          verify,
+        ),
+      ).toEqual({ opened: true });
+      expect(
+        yield* host.onOpen(
+          origin,
+          { session: sideChat, url, view_url: `${origin}/a/${id}`, title: "Shared UI" },
+          verify,
+        ),
+      ).toEqual({ opened: true });
+      expect(fixture.opened).toHaveLength(1);
+      expect(fixture.revealed).toEqual([{ threadId: owner, tabId: "artifact-tab-1" }]);
+
+      // If a tab in the same panel is bound to a settled peer, neither an active caller nor a second settled peer reuses it.
+      const peerArtifactId = "art_settled987654";
+      const secondSettledPeer = ThreadId.make("artifact-settled-peer-2");
+      fixture.setGroup(secondSettledPeer, { id: "grp-1", name: "Shared" });
+      fixture.setThreadSettled(settledPeer, true);
+      fixture.setThreadSettled(secondSettledPeer, true);
+      const settledTab = yield* host.openCard(
+        origin,
+        {
+          threadId: owner,
+          artifactThreadId: settledPeer,
+          artifactItemId: artifactReferenceItemId(peerArtifactId),
+        },
+        verify,
+      );
+      const secondSettledTab = yield* host.openCard(
+        origin,
+        {
+          threadId: owner,
+          artifactThreadId: secondSettledPeer,
+          artifactItemId: artifactReferenceItemId(peerArtifactId),
+        },
+        verify,
+      );
+      expect(secondSettledTab.tabId).not.toBe(settledTab.tabId);
+      const activeTab = yield* host.openCard(
+        origin,
+        {
+          threadId: owner,
+          artifactItemId: artifactReferenceItemId(peerArtifactId),
+        },
+        verify,
+      );
+      expect(activeTab.tabId).not.toBe(settledTab.tabId);
+      expect(activeTab.tabId).not.toBe(secondSettledTab.tabId);
     }).pipe(Effect.provide(fixture.services));
   },
 );

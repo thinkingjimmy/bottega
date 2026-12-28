@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Mounted timeline viewport, thread identity, active `InlineQuestionAnchorSummary` records, `resolveAssistantCitationRange`, and CSS Custom Highlight API.
- * [OUTPUT]: `InlineQuestionHighlights` non-invasive highlight controller (CSS Custom Highlights for active/unread/generating/read states, click-to-open hit testing, and orphaned anchor detection) plus `locateInlineQuestionAnchorRect` DOM helper.
+ * [OUTPUT]: `InlineQuestionHighlights` non-invasive highlight controller (CSS Custom Highlights for active/unread/generating/read states, click-to-open hit testing, and orphaned anchor detection) plus draft selection and anchor lookup helpers.
  * [POS]: Renders inline prose underlines over `ChatMarkdown` without mutating DOM nodes or disrupting selection/copy.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,7 +11,7 @@ import { useEffect } from "react";
 
 import { resolveAssistantCitationRange } from "~/lib/assistantTextSelection";
 
-import { type InlineQuestionAnchorRect, measureDomRangeRect } from "./useInlineQuestions";
+import { type InlineQuestionAnchorRect, measureDomRangeRect } from "./inlineQuestionPlacement";
 
 const HIGHLIGHT_NAMES = {
   read: "bottega-iq-read",
@@ -129,6 +129,7 @@ export function locateInlineQuestionAnchorRect(input: {
     rect:
       box.width > 0 || box.height > 0
         ? {
+            viewport,
             top: box.top,
             bottom: Math.min(box.bottom, box.top + 32),
             left: box.left,
@@ -194,6 +195,24 @@ function setOwnerHighlightRanges(
     owners.set(ownerId, rangesByTier);
   }
   syncDocumentHighlights(doc);
+}
+
+/** Keep the selected excerpt visible while focus is in the draft, even before the first question. */
+export function highlightInlineQuestionDraft(range: Range) {
+  const source = range.startContainer.parentElement?.closest("[data-assistant-citation-source]");
+  if (!source) return;
+  const owner = Symbol("inline-question-draft");
+  source.setAttribute("data-inline-question-highlights", "");
+  setOwnerHighlightRanges(source.ownerDocument, owner, {
+    read: [],
+    generating: [],
+    unread: [],
+    active: [range],
+  });
+  return () => {
+    setOwnerHighlightRanges(source.ownerDocument, owner, null);
+    source.removeAttribute("data-inline-question-highlights");
+  };
 }
 
 export function InlineQuestionHighlights({

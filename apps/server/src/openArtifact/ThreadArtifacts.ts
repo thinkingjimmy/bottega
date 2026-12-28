@@ -163,6 +163,19 @@ export const make = Effect.fn("ThreadArtifacts.make")(function* (
   const preview = yield* PreviewManager.PreviewManager;
   const openGate = yield* Semaphore.make(1);
 
+  const isThreadActive = Effect.fn("ThreadArtifacts.isThreadActive")(function* (
+    threadId: ThreadId,
+  ) {
+    const shell = yield* threads.getThreadShell(threadId);
+    return (
+      shell !== null &&
+      shell.deletedAt === null &&
+      shell.archivedAt === null &&
+      shell.settledAt === null &&
+      shell.settledOverride !== "settled"
+    );
+  });
+
   const show = Effect.fn("ThreadArtifacts.show")(function* (
     input: PreviewOpenInput & { readonly artifactItemId: TurnItemId },
     url: string,
@@ -172,15 +185,29 @@ export const make = Effect.fn("ThreadArtifacts.make")(function* (
     const runtime = input.runtime ?? "server";
     // A link can open before the card arrives. Both have already resolved to a verified address.
     const sourceThreadId = input.artifactThreadId ?? input.threadId;
-    const existing = sessions.find(
+    const baseUrl = url.split("#", 1)[0];
+    const matchingSessions = sessions.filter(
       (session) =>
         session.runtime === runtime &&
         session.artifactItemId !== undefined &&
-        (session.artifactThreadId ?? session.threadId) === sourceThreadId &&
         "url" in session.navStatus &&
         // Editors use the hash for the user's current page. Preserve it when focusing the tab.
-        session.navStatus.url.split("#", 1)[0] === url.split("#", 1)[0],
+        session.navStatus.url.split("#", 1)[0] === baseUrl,
     );
+    let existing = matchingSessions.find(
+      (session) => (session.artifactThreadId ?? session.threadId) === sourceThreadId,
+    );
+    if (!existing && matchingSessions.length > 0) {
+      // Reuse an existing tab for the same artifact across different sources in this panel
+      // only when that tab's bound source thread is still active.
+      for (const candidate of matchingSessions) {
+        const candidateSourceId = ThreadId.make(candidate.artifactThreadId ?? candidate.threadId);
+        if (yield* isThreadActive(candidateSourceId)) {
+          existing = candidate;
+          break;
+        }
+      }
+    }
     if (existing) {
       if (reveal)
         yield* preview.requestReveal({

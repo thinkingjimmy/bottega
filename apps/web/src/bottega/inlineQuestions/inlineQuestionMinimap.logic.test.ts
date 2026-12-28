@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Pure minimap clustering helpers (`inlineQuestionMinimap.logic.ts`) and overlay placement math (`computeInlineQuestionOverlayPlacement`).
- * [OUTPUT]: Unit tests verifying V-4 / T-6 invariants: single-turn exception, `completedCount`-aware generating-only vs read states, 8 px / 35-turn daily / 100-turn (2.42 px) / 160-turn (1.51 px) fixed-point clustering (`minPitch = 14 px`), `0.00 px` hitbox overlap, viewing-period lock with `< 14 px` new-arrival absorption, and Scheme B overlay non-covering flip & card clamping.
+ * [OUTPUT]: Tests for minimap visibility, status, marker clustering, and overlay placement as a draft grows inside a chat card.
  * [POS]: Web logic unit test suite for Bottega Inline Questions minimap & placement (PR 3).
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -28,7 +28,7 @@ import {
   shouldShowTimelineMinimapWithInlineQuestions,
   UNLOADED_EARLIER_IQ_MARKER_ID,
 } from "./inlineQuestionMinimap.logic";
-import { computeInlineQuestionOverlayPlacement } from "./InlineQuestionOverlay";
+import { computeInlineQuestionOverlayPlacement } from "./inlineQuestionPlacement";
 
 function makeItems(count: number, createdAtFor?: (index: number) => string): TimelineMinimapItem[] {
   return Array.from({ length: count }, (_, index) => ({
@@ -321,6 +321,17 @@ describe("inlineQuestionMinimap.logic", () => {
     expect(placedBelow.placement).toBe("below");
     expect(placedBelow.top).toBeGreaterThanOrEqual(128);
 
+    // Only the empty draft fits below. Opening above leaves space to type without switching sides.
+    const nearBottom = {
+      anchorRect: { top: 400, bottom: 420, left: 80, right: 240 },
+      bounds: { top: 0, bottom: 600, left: 0, right: 800 },
+      overlayWidth: 380,
+    };
+    const empty = computeInlineQuestionOverlayPlacement({ ...nearBottom, overlayHeight: 106 });
+    const filled = computeInlineQuestionOverlayPlacement({ ...nearBottom, overlayHeight: 178 });
+    expect(empty.placement).toBe("above");
+    expect(filled.top + 178).toBe(empty.top + 106);
+
     // Near bottom of a narrow multi-column card (left=400..820, top=0..500):
     const placedAbove = computeInlineQuestionOverlayPlacement({
       anchorRect: { top: 410, bottom: 430, left: 680, right: 790 },
@@ -332,6 +343,69 @@ describe("inlineQuestionMinimap.logic", () => {
     expect(placedAbove.top + 220).toBeLessThanOrEqual(410 - 8 + 1);
     expect(placedAbove.left).toBeGreaterThanOrEqual(412);
     expect(placedAbove.left + 380).toBeLessThanOrEqual(820 - 12);
+  });
+
+  it("uses only the current card's gutter, otherwise aligns the conversation to the comment button", () => {
+    const input = {
+      anchorRect: { top: 125, bottom: 145, left: 604, right: 640 },
+      overlayWidth: 380,
+      overlayHeight: 210,
+      mode: "question",
+      fromEdge: true,
+      bounds: { top: 30, bottom: 700, left: 180, right: 1040 },
+    } as const;
+    expect(computeInlineQuestionOverlayPlacement(input)).toMatchObject({
+      placement: "right",
+      left: 648,
+      top: 125,
+    });
+    const tight = { ...input, bounds: { ...input.bounds, right: 1039 } };
+    expect(computeInlineQuestionOverlayPlacement(tight)).toMatchObject({
+      placement: "below",
+      left: 260,
+      top: 153,
+    });
+    expect(computeInlineQuestionOverlayPlacement({ ...input, fromEdge: false })).toMatchObject({
+      placement: "below",
+      left: 604,
+    });
+    // A tall composer cannot fit above or below a centered button in a short card.
+    const short = computeInlineQuestionOverlayPlacement({
+      ...input,
+      bounds: { top: 0, bottom: 420, left: 248, right: 660 },
+      anchorRect: { ...input.anchorRect, top: 200, bottom: 220 },
+      overlayHeight: 300,
+    });
+    expect(short.left + short.width).toBeLessThan(input.anchorRect.left);
+    expect(short.left).toBeGreaterThanOrEqual(248);
+
+    // A narrow card has no space on either side, but the history can scroll below the button.
+    const narrow = computeInlineQuestionOverlayPlacement({
+      ...input,
+      bounds: { top: 0, bottom: 550, left: 0, right: 340 },
+      anchorRect: { top: 265, bottom: 285, left: 286, right: 322 },
+      overlayWidth: 316,
+      overlayHeight: 300,
+    });
+    expect(narrow.top).toBeGreaterThan(285);
+    expect(narrow.top + narrow.maxHeight).toBeLessThanOrEqual(550);
+  });
+
+  it("keeps the same side when an existing conversation loads and grows", () => {
+    const input = {
+      anchorRect: { top: 370, bottom: 390, left: 544, right: 580 },
+      overlayWidth: 380,
+      bounds: { top: 0, bottom: 720, left: 100, right: 650 },
+      mode: "question",
+      fromEdge: true,
+    } as const;
+    for (const overlayHeight of [90, 240, 460]) {
+      expect(computeInlineQuestionOverlayPlacement({ ...input, overlayHeight })).toMatchObject({
+        placement: "below",
+        top: 398,
+        maxHeight: 310,
+      });
+    }
   });
 
   it("never maps an unloaded turn-1 question onto the first loaded row of a paginated turn-41 timeline (F14)", () => {

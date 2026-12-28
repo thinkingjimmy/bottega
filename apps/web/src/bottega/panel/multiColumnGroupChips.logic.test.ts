@@ -13,6 +13,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { MultiColumnCard } from "./multiColumnDeck.logic";
 import {
+  deriveMultiColumnClosedGroupThreads,
   deriveMultiColumnGroupChipBuckets,
   filterNonGroupMinimizedCards,
 } from "./multiColumnGroupChips.logic";
@@ -198,12 +199,8 @@ describe("multiColumnGroupChips.logic", () => {
     expect(workingBucket?.items.map((item) => item.thread.id)).toEqual([working.id, preparing.id]);
 
     expect(otherBucket?.mode).toBe("aggregate");
-    expect(otherBucket?.activeItems.map((item) => item.thread.id)).toEqual([
-      unreadDone.id,
-      idle.id,
-    ]);
-    expect(otherBucket?.activeItems[0]?.unread).toBe(true);
-    expect(otherBucket?.settledItems).toEqual([]);
+    expect(otherBucket?.items.map((item) => item.thread.id)).toEqual([unreadDone.id, idle.id]);
+    expect(otherBucket?.items[0]?.unread).toBe(true);
   });
 
   it("uses single-display mode for a lone active member and collapses to aggregate when >= 2 or settled history is present", () => {
@@ -243,8 +240,7 @@ describe("multiColumnGroupChips.logic", () => {
       settledAt: "2026-12-20T05:00:00.000Z",
     });
 
-    // Adding settled history to `other` forces aggregate mode even with 1 active member,
-    // keeps active items before settled items, and never puts settled threads in attention.
+    // Settled threads stay out of the active top-shelf chips; they live in the Closed dropdown.
     const mixedOther = deriveMultiColumnGroupChipBuckets({
       members: [settledOlder, loneOther, settledNewer],
       visibleThreadKeys: new Set(),
@@ -252,30 +248,40 @@ describe("multiColumnGroupChips.logic", () => {
     });
     expect(mixedOther).toHaveLength(1);
     expect(mixedOther[0]?.bucket).toBe("other");
-    expect(mixedOther[0]?.mode).toBe("aggregate");
-    expect(mixedOther[0]?.singleItem).toBeNull();
-    expect(mixedOther[0]?.activeItems.map((item) => item.thread.id)).toEqual([loneOther.id]);
-    expect(mixedOther[0]?.settledItems.map((item) => item.thread.id)).toEqual([
-      settledNewer.id,
-      settledOlder.id,
-    ]);
-    expect(mixedOther[0]?.items.map((item) => item.thread.id)).toEqual([
-      loneOther.id,
-      settledNewer.id,
-      settledOlder.id,
-    ]);
+    expect(mixedOther[0]?.mode).toBe("single");
+    expect(mixedOther[0]?.singleItem?.thread.id).toBe(loneOther.id);
+    expect(mixedOther[0]?.items.map((item) => item.thread.id)).toEqual([loneOther.id]);
 
-    // A lone settled thread with 0 active threads still stays in aggregate mode.
     const settledOnly = deriveMultiColumnGroupChipBuckets({
       members: [settledNewer],
       visibleThreadKeys: new Set(),
       localLastVisitedAtById: {},
     });
-    expect(settledOnly).toHaveLength(1);
-    expect(settledOnly[0]?.bucket).toBe("other");
-    expect(settledOnly[0]?.mode).toBe("aggregate");
-    expect(settledOnly[0]?.activeItems).toEqual([]);
-    expect(settledOnly[0]?.settledItems.map((item) => item.thread.id)).toEqual([settledNewer.id]);
+    expect(settledOnly).toEqual([]);
+
+    // Explicitly closed idle threads leave the top shelf, while closed attention/working threads resurface.
+    const loneOtherKey = scopedThreadKey(scopeThreadRef(ENV_LOCAL, loneOther.id));
+    const approvalKey = scopedThreadKey(scopeThreadRef(ENV_LOCAL, loneApproval.id));
+    const workingKey = scopedThreadKey(scopeThreadRef(ENV_LOCAL, loneWorking.id));
+    const withClosed = deriveMultiColumnGroupChipBuckets({
+      members: [loneApproval, loneWorking, loneOther, settledOlder, settledNewer],
+      visibleThreadKeys: new Set(),
+      closedThreadKeys: new Set([loneOtherKey, approvalKey, workingKey]),
+      localLastVisitedAtById: {},
+    });
+    expect(withClosed.map((bucket) => bucket.bucket)).toEqual(["attention", "working"]);
+
+    const closedDropdown = deriveMultiColumnClosedGroupThreads({
+      members: [loneApproval, loneWorking, loneOther, settledOlder, settledNewer],
+      visibleThreadKeys: new Set(),
+      closedMemberKeys: [loneOtherKey, approvalKey],
+      localLastVisitedAtById: {},
+    });
+    expect(closedDropdown.closedActiveThreads.map((thread) => thread.id)).toEqual([loneOther.id]);
+    expect(closedDropdown.settledThreads.map((entry) => entry.thread.id)).toEqual([
+      settledNewer.id,
+      settledOlder.id,
+    ]);
   });
 
   it("uses localLastVisitedAtById for legacy servers without lastVisitedAt and prefers server visits when present", () => {

@@ -277,6 +277,7 @@
     ],
     ". El que desactivas sigue con la sesión iniciada."
   ],
+  "024e0a22652c800b": "Detalles del hilo",
   "024ec064a9f0b185": "Guía",
   "02519d77642e3522": "3 ordenadores",
   "0252b24c45880c93": "No se pudo registrar la Actividad en directo en el relay.",
@@ -836,6 +837,7 @@
   ],
   "08570ee0982df89d": "Emparejando...",
   "085aec0fdfd19427": "Commits y pull requests",
+  "085d473c87fd58c5": "Dispositivo cerrado",
   "086390aaf8ac8864": "Mostrar skills en el menú de barra",
   "0868ef671189f03c": "Falló",
   "086b6cef06dbbd41": "Esos títulos ya encajan con sus hilos.",
@@ -1152,6 +1154,7 @@
     " y vuelve a comprobar."
   ],
   "0a3e1d8a05d8e7be": "Vuelve a conectar esta máquina para actualizarla",
+  "0a44bbce315d63a3": "No se pudo responder",
   "0a492183a4c7bb3d": "Sin precio",
   "0a4bbc41d13b74eb": "Obtener código",
   "0a4cf0287cf73528": "Cerrar stash",
@@ -3209,6 +3212,7 @@
   "1e6116e85bb1f518": "Ver la versión en GitHub",
   "1e665270ce85b8a5": "Iniciar desde el remoto",
   "1e69f6a7c7aabdb9": "Buscando usuarios...",
+  "1e6e257cd664087e": "Explica esta frase",
   "1e78f90eb7614283": [
     [
       "status",
@@ -4418,6 +4422,7 @@
   "2a1bb6d6e945a5e9": "Copiar detalles",
   "2a1ec0dca9cd50a0": "Transcripción",
   "2a23a170ace9ef11": ["Instalar plantilla oficial · ", ["name"]],
+  "2a264d52801f861d": "Se agotó el tiempo de respuesta",
   "2a2a42b92a143046": "Este host de dispositivos ya no existe.",
   "2a2f509dc02395c0": "Hacer clic en el navegador de vista previa",
   "2a2fa55f8a6965af": "Objetivo",
@@ -6084,6 +6089,7 @@
   "390ef0d79b238cff": "Consultar las pull requests vinculadas",
   "391039d1a7a1a337": "Una decisión de accesibilidad",
   "3910d7460bbb090c": "Comprobando tu Codex CLI...",
+  "3913f5c94de5acf4": "Se interrumpió la respuesta",
   "39195783757e5b70": [
     {
       "c": "No se pudo leer el hilo “",
@@ -6613,6 +6619,7 @@
   "3ccf33ce346dd1f4": "Nueva tabla de Base",
   "3cd02de4e4cc8443": "Añadir a favoritos",
   "3cd3193f5c545013": "Resumen",
+  "3cd86aeda77d99e3": "Minimizar a la barra superior",
   "3cdc82d6554f7846": "Continuar",
   "3ce0179b0a9e5c69": "No hay proveedores disponibles",
   "3ce1cc488235b668": [
@@ -7688,6 +7695,7 @@
       }
     ]
   ],
+  "459aa56761df7cc5": "No hay tarjetas cerradas",
   "459affc39b412105": "Barra de herramientas unificada",
   "459bdd06ca72b5c2": "No hay modelos disponibles para este proveedor.",
   "45a0bc211c695e67": "El host de Simlock no se guardó en todos los entornos",
@@ -10352,6 +10360,7 @@
   "5e082ee6394012c0": "No se puede arrastrar el archivo",
   "5e0da5abb10c02b6": "Apagado",
   "5e11277c0af743da": "Pega aquí una URL de emparejamiento completa para rellenar ambos campos automáticamente.",
+  "5e11aef088ec4eef": "¿Qué te gustaría saber?",
   "5e1345a5470b935d": "No puedes comprobar secretos en este entorno",
   "5e169fb3b957638c": "Ámbito de proyectos",
   "5e187b57c02408b8": "Issues asignadas a mí",
@@ -10475,6 +10484,7 @@
   ],
   "5f92fd5ae0997594": "Leer las transferencias de hilos",
   "5f9328ee267bd6f3": "Próximo reintento",
+  "5f942a9dab4d6b6e": "Acorta la pregunta o elimina la cita.",
   "5f99025eb98f010d": "Compactar",
   "5fa8c0a0aa63ccbb": "Este archivo contiene demasiadas entradas comprimidas para previsualizarlo.",
   "5fa8f1eec56e4cc5": ["¿Hacer push y crear ", ["shortLabel"], " desde la rama predeterminada?"],
@@ -10653,6 +10663,7 @@
   "6138c85625cbc814": "A este libro le falta una hoja.",
   "613ad09677b05c45": "Ajuste de todo el entorno. Selecciona Todos los proyectos para cambiarlo.",
   "613ae4d89c5c78fe": "Token de GitHub",
+  "613c45bd72e28170": ["Tarjetas cerradas (", ["count"], ")"],
   "613eaeb9848690c9": "caffeinate reposo evitar mantener activo energía portátil tapa inhibir",
   "61441afa6ae2c9e4": "Activar",
   "61483e3bf1a85123": "Etiqueta de texto",
@@ -14164,6 +14175,7 @@
   "7dd58ad67a6de5ba": "nadie",
   "7ddf4a6c388df5f9": "Individual",
   "7de1163e87f29054": "Se agotó el tiempo de espera del relay al contactar con el endpoint del entorno.",
+  "7de6cc7b1fe0d9e6": "Hilos",
   "7de8abc5df9004cc": "Completa una ejecución en esta bifurcación antes de fusionarla de vuelta",
   "7de8d5a77f28b27d": "Remoto activado",
   "7de91e99c8908488": "Abre Ajustes -> Control de versiones e issues para configurar este proveedor.",
@@ -14286,6 +14298,7 @@
   "7f293b2001d3c37d": "Navegador",
   "7f2b2636c421ddf9": ["Usar ", ["label"], " para el modo claro, activo"],
   "7f312331e19e4fea": "La transcripción en directo dejó de responder.",
+  "7f3a970f93ed5bc8": "Dilo de otra forma",
   "7f412041c11e45e0": "Plantillas oficiales",
   "7f44e2f331919f16": "Esta orientación TIFF no es compatible.",
   "7f4aa5f6eee7e85e": "Guardar y activar",
@@ -14511,6 +14524,7 @@
   "819b8358f449c6c2": "Altura de fila",
   "819c3ca502415a0b": "El entorno local está desactivado.",
   "81a0a9e28d128393": "Proceso de terminal en ejecución",
+  "81a8067b4922e7f8": "Acciones de tarjeta",
   "81aa2bb9640b50c5": "No se cargó el inicio de sesión de Bottega Connect. Comprueba tu conexión y vuelve a intentarlo.",
   "81aa5ee351bbfbef": [
     [
@@ -14868,6 +14882,7 @@
   "85196e76954c228d": "Fusionar solo la versión remota",
   "851cfdd5c0526192": "Restablecer las plantillas de pull request al valor predeterminado",
   "851e344cd1d660bb": "Desactivar ajuste de línea",
+  "8528386e78afd46f": "Más herramientas",
   "853f8ef3cf7eddc8": "Respuesta",
   "85474a0da7454f91": "Usa el archivo de ajustes de atajos de tu escritorio. Un --config personalizado o NIRI_CONFIG puede cambiar su ubicación.",
   "854877f0d9daa54e": ["Ver el código fuente del proyecto ", ["name"]],
@@ -15113,6 +15128,7 @@
   "879ba17e4841fdc9": "Spans más lentos",
   "87a02e918f260b79": "No se pudo abrir el enlace del proveedor.",
   "87a3348166130447": ["¿Guardar ", ["names"], " desde ", ["server"], "?"],
+  "87a73dd05e64806b": "Navegador cerrado",
   "87a8aa2d2ec7fee1": [
     [
       "count",
@@ -15295,6 +15311,7 @@
       }
     ]
   ],
+  "88cfbc015b5fd1d2": "Vista previa cerrada",
   "88d8ce135f11e28b": "Instala Antigravity en los ajustes del proveedor antes de enviar.",
   "88e1a60a5763ae49": "pulsar",
   "88e63f144acff25e": "Dejar de leer",
@@ -16614,6 +16631,7 @@
   "962a7e8880b61bed": "Proyecto",
   "962bf2f402f20973": "Cargando el modelo actual del hilo vinculado…",
   "962f37a526531b9b": "No se pudo guardar el tema.",
+  "962ffe4057ec4b1a": "Herramientas y resultados",
   "96388ceceabd5de6": "Iniciar Espacio",
   "96395d3d2ab935a5": "Asistente local de retransmisión listo",
   "963b4ce2bc568961": ["Alternar visibilidad de la cuenta de control de versiones: ", ["account"]],
@@ -19451,6 +19469,7 @@
   "afdcf9a76edcdcff": [["additions"], " adiciones, ", ["deletions"], " eliminaciones"],
   "afdd4f7405c2b82b": [["size"], " MB"],
   "afde69808103c234": "Maximizar",
+  "afdf5b78e1c57335": "Hilos resueltos",
   "afe1cc07ca4f38b9": "Reintentar la carga de modelos",
   "afe99176d9110617": "Bifurcar desde esta respuesta",
   "afeb64b247fd2852": "Crear y clonar",
@@ -21371,6 +21390,7 @@
   ],
   "c1146da2a8d51049": "Introduce la clave de gestión.",
   "c11edf3b18611877": "Coste por hora y proveedor",
+  "c12208f0fcf0c111": "Pon un ejemplo",
   "c1239f4991e5cfc4": "Enlace del issue copiado",
   "c12888742e7bd0ce": "Se ha hecho push a este archivo desde que lo marcaste como visto.",
   "c12d7e8b5a746d3f": "Nombre del paquete que iniciar",
@@ -24240,6 +24260,7 @@
   ],
   "da6b32170d640ab8": "Modelo predeterminado para los nuevos hilos. Los proyectos pueden anularlo.",
   "da6bce4c454f4d87": ["La actualización a Bottega ", ["version"], " se aplicó."],
+  "da70be5b73efdb04": "Se detuvo la respuesta",
   "da71f3e542e592d1": "Preparando la lectura",
   "da72e95677ffa38b": "Conecta un entorno para importar proyectos.",
   "da775c6c76a38780": [
@@ -24849,6 +24870,7 @@
   "e074b845dd506894": "Comprueba la conexión a internet de este dispositivo.",
   "e075244ca816ebf6": "Guardar acción",
   "e07af20313f28479": "Esta app",
+  "e07e3c2f4b32e10f": "No se pudo volver a abrir la tarjeta",
   "e0817800dcff657b": "Cargando entornos vinculados…",
   "e0857d251127a9c5": "Escritura de imagen cancelada",
   "e08b80d1dd34d864": "No se pudieron cargar las refs.",
@@ -27661,7 +27683,6 @@
   "fa8fc2599c4baea4": ["Se rechazó ", ["program"]],
   "fa9368e0f4d4d87a": "Conjunto de datos de App",
   "fa9ae82cd3823ae7": "Volver a abrir página de inicio de sesión",
-  "fa9c85e51c3cf8d6": ["Hilos resueltos (", ["count"], ")"],
   "faa1b39d65f7cb62": "Secreto…",
   "faa445c38ffaeb3f": "Descartar aviso de comentarios",
   "faa750474945192c": [

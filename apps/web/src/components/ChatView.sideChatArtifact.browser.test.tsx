@@ -512,13 +512,12 @@ it("hides the main conversation beside a single artifact and restores its draft"
   await userEvent.keyboard("{ControlOrMeta>}{Alt>}b{/Alt}{/ControlOrMeta}");
   await expect.element(sheet).toBeVisible();
   await page.viewport(1440, 900);
-  const cardMenu = screen.getByRole("button", { name: /Card actions for Artifact/ });
-  await expect.element(cardMenu).toBeVisible();
+  const closeArtifact = screen.getByRole("button", { name: /Close Artifact/ });
+  await expect.element(closeArtifact).toBeVisible();
   await userEvent.click(hide);
-  await userEvent.click(cardMenu);
-  await userEvent.click(page.getByRole("menuitem", { name: "Close", exact: true }));
+  await userEvent.click(closeArtifact);
   await expect.element(editor).toBeVisible();
-  await expect.element(cardMenu).not.toBeInTheDocument();
+  await expect.element(closeArtifact).not.toBeInTheDocument();
   await expect.element(hide).not.toBeInTheDocument();
 });
 

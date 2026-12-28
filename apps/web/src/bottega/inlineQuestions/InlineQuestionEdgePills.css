@@ -1,0 +1,19 @@
+/**
+ * [INPUT]: A virtualized message row with an inline question in its right gutter.
+ * [OUTPUT]: Room to paint and click the comment icon outside the prose column.
+ * [POS]: Inline question exception to the timeline virtualizer's paint containment.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+/* The virtualizer sets contain: content on the row's parent. Keep its layout containment. */
+.messages-timeline-scroll :has(> .messages-timeline-row-frame [data-inline-question-gutter]) {
+  overflow-clip-margin: 64px;
+}
+
+/* Keep full line widths. Only wrap the empty marker slot if the last line is also full. */
+[data-inline-question-tail]::after {
+  content: "";
+  display: inline-block;
+  width: 48px;
+  height: 0;
+}

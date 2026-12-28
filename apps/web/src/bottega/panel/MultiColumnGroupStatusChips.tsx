@@ -10,8 +10,8 @@ import {
   ArrowUpRightIcon,
   CircleCheckIcon,
   MessageSquareIcon,
-  Undo2Icon,
   UngroupIcon,
+  XIcon,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -70,9 +70,6 @@ function chipToneClassName(bucket: MultiColumnGroupChipBucketGroup): string {
 
 function MemberStatusGlyph({ item }: { readonly item: MultiColumnGroupChipMember }) {
   const gt = useGT();
-  if (item.settled) {
-    return <CircleCheckIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />;
-  }
   if (item.status === "working" || item.status === "preparing") {
     return (
       <span className="inline-flex shrink-0 text-info-foreground">
@@ -115,49 +112,38 @@ function AggregateBucketLeadGlyph({
   if (bucket.bucket === "attention") {
     return <MemberStatusGlyph item={bucket.leadItem} />;
   }
-  if (bucket.activeItems.length === 0) {
-    return <CircleCheckIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />;
-  }
   return <MessageSquareIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />;
 }
 
 function GroupChipPopoverRow({
   item,
-  canSettle,
+  canClose,
   onOpen,
-  onSettle,
-  onReopen,
+  onClose,
 }: {
   readonly item: MultiColumnGroupChipMember;
-  readonly canSettle: boolean;
+  readonly canClose: boolean;
   readonly onOpen: () => void;
-  readonly onSettle: () => void;
-  readonly onReopen: () => void;
+  readonly onClose: () => void;
 }) {
   const gt = useGT();
   const displayTitle = item.title || gt`New thread`;
-  const presentation = item.settled
-    ? null
-    : resolveThreadStatusPresentation(gt, {
-        status: item.status,
-        goal: item.goal,
-        woke: false,
-        unread: item.unread,
-      });
+  const presentation = resolveThreadStatusPresentation(gt, {
+    status: item.status,
+    goal: item.goal,
+    woke: false,
+    unread: item.unread,
+  });
 
   return (
     <div
       data-multi-column-group-chip-row={item.thread.id}
-      data-group-chip-settled={item.settled ? "true" : "false"}
       className="group/chip-row flex items-center gap-1 rounded-md pr-1 hover:bg-accent/70"
     >
       <button
         type="button"
         onClick={onOpen}
-        className={cn(
-          "flex min-h-7 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-          item.settled ? "text-muted-foreground" : "text-foreground",
-        )}
+        className="flex min-h-7 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-left text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         <MemberStatusGlyph item={item} />
         <span className="min-w-0 flex-1 truncate" dir={textDirection(displayTitle)}>
@@ -175,32 +161,18 @@ function GroupChipPopoverRow({
         ) : null}
       </button>
 
-      {canSettle ? (
-        item.settled ? (
-          <button
-            type="button"
-            aria-label={gt`Reopen ${{ title: displayTitle }}`}
-            onClick={(event) => {
-              event.stopPropagation();
-              onReopen();
-            }}
-            className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none"
-          >
-            <Undo2Icon aria-hidden className="size-3.5" />
-          </button>
-        ) : (
-          <button
-            type="button"
-            aria-label={gt`Settle ${{ title: displayTitle }}`}
-            onClick={(event) => {
-              event.stopPropagation();
-              onSettle();
-            }}
-            className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground opacity-70 transition-opacity hover:bg-background hover:text-foreground hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none"
-          >
-            <CircleCheckIcon aria-hidden className="size-3.5" />
-          </button>
-        )
+      {canClose ? (
+        <button
+          type="button"
+          aria-label={gt`Close ${{ title: displayTitle }}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            onClose();
+          }}
+          className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground opacity-70 transition-opacity hover:bg-destructive/12 hover:text-destructive-foreground hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <XIcon aria-hidden className="size-3.5" />
+        </button>
       ) : null}
     </div>
   );
@@ -222,6 +194,8 @@ function SingleGroupChip({
 
   const displayTitle = item.title || gt`New thread`;
   const registerRef = threadShelfChipRef(bucket);
+  // Attention and working threads must stay surfaced on the top shelf; only idle (`other`) chips close into Closed.
+  const canClose = bucket.bucket === "other" && groupContext.onCloseGroupThread !== undefined;
   const canRemove = groupContext.canEdit && groupContext.onRemoveGroupThread !== undefined;
 
   return (
@@ -243,13 +217,13 @@ function SingleGroupChip({
         chipToneClassName(bucket),
       )}
     >
-      {groupContext.canSettle ? (
+      {canClose ? (
         <MultiColumnShelfSwapIconButton
-          actionTone="settle"
-          actionLabel={gt`Settle ${{ title: displayTitle }}`}
-          tooltipLabel={gt`Settle`}
+          actionTone="close"
+          actionLabel={gt`Close ${{ title: displayTitle }}`}
+          tooltipLabel={gt`Close`}
           tooltipDisabled={menuOpen}
-          onAction={() => groupContext.onSettleGroupThread(item.thread)}
+          onAction={() => groupContext.onCloseGroupThread?.(item.thread)}
           onActionHoverChange={setActionHovered}
         >
           <MemberStatusGlyph item={item} />
@@ -290,7 +264,13 @@ function SingleGroupChip({
             <ArrowUpRightIcon />
             <T>Open</T>
           </MenuItem>
-          {groupContext.canSettle || canRemove ? <MenuSeparator /> : null}
+          {canClose || groupContext.canSettle || canRemove ? <MenuSeparator /> : null}
+          {canClose ? (
+            <MenuItem onClick={() => groupContext.onCloseGroupThread?.(item.thread)}>
+              <XIcon />
+              <T>Close</T>
+            </MenuItem>
+          ) : null}
           {groupContext.canSettle ? (
             <MenuItem onClick={() => groupContext.onSettleGroupThread(item.thread)}>
               <CircleCheckIcon />
@@ -324,9 +304,7 @@ function AggregateGroupChip({
       ? gt`Needs attention (${{ count: bucket.totalCount }})`
       : bucket.bucket === "working"
         ? gt`Working (${{ count: bucket.totalCount }})`
-        : bucket.activeItems.length === 0
-          ? gt`Settled threads (${{ count: bucket.totalCount }})`
-          : gt`Other threads (${{ count: bucket.totalCount }})`;
+        : gt`Other threads (${{ count: bucket.totalCount }})`;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -370,100 +348,37 @@ function AggregateGroupChip({
         data-multi-column-group-chip-popover={bucket.bucket}
       >
         <div className="flex flex-col gap-1">
-          {bucket.bucket !== "other" ? (
-            <>
-              <div className="flex items-center justify-between px-2 py-1 text-2xs font-medium text-muted-foreground">
-                <span>
-                  {bucket.bucket === "attention" ? <T>Needs attention</T> : <T>Working</T>}
-                </span>
-                <span className="tabular-nums">{bucket.activeItems.length}</span>
-              </div>
-              <div className="flex flex-col gap-0.5" data-group-chip-section="active">
-                {bucket.activeItems.map((item) => (
-                  <GroupChipPopoverRow
-                    key={item.threadKey}
-                    item={item}
-                    canSettle={groupContext.canSettle}
-                    onOpen={() => {
-                      groupContext.onOpenGroupThread(item.thread);
-                      setOpen(false);
-                    }}
-                    onSettle={() => {
-                      groupContext.onSettleGroupThread(item.thread);
-                      if (bucket.totalCount <= 1) setOpen(false);
-                    }}
-                    onReopen={() => {
-                      groupContext.onReopenGroupThread(item.thread);
-                    }}
-                  />
-                ))}
-              </div>
-            </>
-          ) : (
-            <>
-              {bucket.activeItems.length > 0 ? (
-                <div className="flex flex-col gap-0.5" data-group-chip-section="active">
-                  <div className="flex items-center justify-between px-2 py-1 text-2xs font-medium text-muted-foreground">
-                    <span>
-                      {bucket.settledItems.length > 0 ? <T>Active</T> : <T>Other threads</T>}
-                    </span>
-                    <span className="tabular-nums">{bucket.activeItems.length}</span>
-                  </div>
-                  {bucket.activeItems.map((item) => (
-                    <GroupChipPopoverRow
-                      key={item.threadKey}
-                      item={item}
-                      canSettle={groupContext.canSettle}
-                      onOpen={() => {
-                        groupContext.onOpenGroupThread(item.thread);
-                        setOpen(false);
-                      }}
-                      onSettle={() => {
-                        groupContext.onSettleGroupThread(item.thread);
-                        if (bucket.totalCount <= 1) setOpen(false);
-                      }}
-                      onReopen={() => {
-                        groupContext.onReopenGroupThread(item.thread);
-                      }}
-                    />
-                  ))}
-                </div>
-              ) : null}
-
-              {bucket.activeItems.length > 0 && bucket.settledItems.length > 0 ? (
-                <div role="separator" className="mx-1 my-1 h-px bg-border/75" />
-              ) : null}
-
-              {bucket.settledItems.length > 0 ? (
-                <div className="flex flex-col gap-0.5" data-group-chip-section="settled">
-                  <div className="flex items-center justify-between px-2 py-1 text-2xs font-medium text-muted-foreground">
-                    <span>
-                      <T>Settled</T>
-                    </span>
-                    <span className="tabular-nums">{bucket.settledItems.length}</span>
-                  </div>
-                  {bucket.settledItems.map((item) => (
-                    <GroupChipPopoverRow
-                      key={item.threadKey}
-                      item={item}
-                      canSettle={groupContext.canSettle}
-                      onOpen={() => {
-                        groupContext.onOpenGroupThread(item.thread);
-                        setOpen(false);
-                      }}
-                      onSettle={() => {
-                        groupContext.onSettleGroupThread(item.thread);
-                      }}
-                      onReopen={() => {
-                        groupContext.onReopenGroupThread(item.thread);
-                        if (bucket.totalCount <= 1) setOpen(false);
-                      }}
-                    />
-                  ))}
-                </div>
-              ) : null}
-            </>
-          )}
+          <div className="flex items-center justify-between px-2 py-1 text-2xs font-medium text-muted-foreground">
+            <span>
+              {bucket.bucket === "attention" ? (
+                <T>Needs attention</T>
+              ) : bucket.bucket === "working" ? (
+                <T>Working</T>
+              ) : (
+                <T>Other threads</T>
+              )}
+            </span>
+            <span className="tabular-nums">{bucket.items.length}</span>
+          </div>
+          <div className="flex flex-col gap-0.5" data-group-chip-section="active">
+            {bucket.items.map((item) => (
+              <GroupChipPopoverRow
+                key={item.threadKey}
+                item={item}
+                canClose={
+                  bucket.bucket === "other" && groupContext.onCloseGroupThread !== undefined
+                }
+                onOpen={() => {
+                  groupContext.onOpenGroupThread(item.thread);
+                  setOpen(false);
+                }}
+                onClose={() => {
+                  groupContext.onCloseGroupThread?.(item.thread);
+                  if (bucket.totalCount <= 1) setOpen(false);
+                }}
+              />
+            ))}
+          </div>
         </div>
       </PopoverPopup>
     </Popover>
@@ -472,9 +387,13 @@ function AggregateGroupChip({
 
 export function MultiColumnGroupStatusChips({ groupContext }: MultiColumnGroupStatusChipsProps) {
   const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
+  const closedThreadKeys = groupContext.closedMemberKeys
+    ? new Set(groupContext.closedMemberKeys)
+    : undefined;
   const buckets = deriveMultiColumnGroupChipBuckets({
     members: groupContext.members,
     visibleThreadKeys: groupContext.visibleThreadKeys,
+    closedThreadKeys,
     localLastVisitedAtById,
   });
 

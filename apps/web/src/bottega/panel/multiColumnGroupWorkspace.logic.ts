@@ -21,6 +21,7 @@ import * as Schema from "effect/Schema";
 import { getLocalStorageItem, setLocalStorageItem } from "~/hooks/useLocalStorage";
 
 import { reorderMultiColumnColumnIds } from "./multiColumnDeck.logic";
+import { shouldAutoSurfaceClosedGroupMember } from "./multiColumnGroupChips.logic";
 import type {
   MultiColumnGroupCheckoutTarget,
   MultiColumnGroupChipBucket,
@@ -52,6 +53,8 @@ export interface MultiColumnGroupLayoutRecord {
   readonly knownMemberKeys: readonly string[];
   /** Scoped thread keys that were unsettled when last observed, to detect external settle transitions. */
   readonly activeMemberKeys: readonly string[];
+  /** Scoped thread keys explicitly closed from the group workspace without settling (MRU first). */
+  readonly closedMemberKeys?: readonly string[];
   readonly updatedAt: number;
 }
 
@@ -63,6 +66,7 @@ const PersistedGroupLayoutSchema = Schema.Struct({
   weightsByColumnKey: Schema.Record(Schema.String, Schema.Finite),
   knownMemberKeys: Schema.Array(Schema.String),
   activeMemberKeys: Schema.optional(Schema.Array(Schema.String)),
+  closedMemberKeys: Schema.optional(Schema.Array(Schema.String)),
   updatedAt: Schema.Finite,
 });
 
@@ -125,6 +129,7 @@ function decodeLayoutRecord(raw: PersistedGroupLayout): MultiColumnGroupLayoutRe
     weightsByColumnKey: sanitizeWeights(raw.weightsByColumnKey),
     knownMemberKeys: [...new Set(raw.knownMemberKeys)],
     activeMemberKeys: [...new Set(raw.activeMemberKeys ?? [])],
+    closedMemberKeys: [...new Set(raw.closedMemberKeys ?? [])],
     updatedAt: raw.updatedAt,
   };
 }
@@ -192,6 +197,7 @@ export function setMultiColumnGroupLayout(
     weightsByColumnKey: sanitizeWeights(record.weightsByColumnKey),
     knownMemberKeys: [...new Set(record.knownMemberKeys)],
     activeMemberKeys: [...new Set(record.activeMemberKeys)],
+    closedMemberKeys: [...new Set(record.closedMemberKeys ?? [])],
   };
   const groupIds = Object.keys(next);
   while (groupIds.length > MAX_STORED_GROUPS) {
@@ -324,6 +330,7 @@ export function reconcileMultiColumnGroupLayout(input: {
   readonly members: readonly EnvironmentThreadShell[];
   readonly visibleToolKeys: readonly string[];
   readonly retainedToolKeys?: readonly string[];
+  readonly localLastVisitedAtById?: Readonly<Record<string, string>> | undefined;
   readonly sidebarExpanded: boolean;
   readonly live: boolean;
   /** A direct link can reveal a specific conversation once, without changing its role. */
@@ -388,6 +395,14 @@ export function reconcileMultiColumnGroupLayout(input: {
     visible.add(column(owner ?? candidates[0]));
   }
   const { visibleColumnKeys, shelvedColumns } = projectGroupColumns(previous, visible, retain);
+  // Closed-but-unsettled threads auto-resurface to the top shelf when they need attention or start running.
+  const closedMemberKeys = (previous?.closedMemberKeys ?? []).filter((key) => {
+    if (!active.has(key)) return false;
+    if (visible.has(column(key))) return false;
+    const member = byKey.get(key);
+    if (!member) return false;
+    return !shouldAutoSurfaceClosedGroupMember(member, input.localLastVisitedAtById?.[key]);
+  });
   if (
     previous &&
     sameStringArray(previous.visibleColumnKeys, visibleColumnKeys) &&
@@ -398,6 +413,7 @@ export function reconcileMultiColumnGroupLayout(input: {
     ) &&
     sameStringArray(previous.knownMemberKeys, knownMemberKeys) &&
     sameStringArray(previous.activeMemberKeys, activeMemberKeys) &&
+    sameStringArray(previous.closedMemberKeys ?? [], closedMemberKeys) &&
     sameWeights(previous.weightsByColumnKey, weights)
   )
     return previous;
@@ -407,6 +423,7 @@ export function reconcileMultiColumnGroupLayout(input: {
     weightsByColumnKey: weights,
     knownMemberKeys,
     activeMemberKeys,
+    closedMemberKeys,
     updatedAt: input.now ?? Date.now(),
   };
 }
@@ -425,6 +442,9 @@ export function groupLayoutForEdit(
     ),
     knownMemberKeys: [...new Set([...saved.knownMemberKeys, ...current.knownMemberKeys])],
     activeMemberKeys: [...new Set([...saved.activeMemberKeys, ...current.activeMemberKeys])],
+    closedMemberKeys: [
+      ...new Set([...(saved.closedMemberKeys ?? []), ...(current.closedMemberKeys ?? [])]),
+    ],
     weightsByColumnKey: { ...saved.weightsByColumnKey, ...current.weightsByColumnKey },
   };
 }
@@ -457,6 +477,7 @@ export function planOpenGroupThreadInLayout(
       knownMemberKeys: layout.knownMemberKeys.includes(scopedKey)
         ? layout.knownMemberKeys
         : [...layout.knownMemberKeys, scopedKey],
+      closedMemberKeys: (layout.closedMemberKeys ?? []).filter((key) => key !== scopedKey),
       updatedAt: now,
     },
     alreadyVisible: false,
@@ -464,7 +485,7 @@ export function planOpenGroupThreadInLayout(
 }
 
 /**
- * Hides a visible column (conversation or tool) from the canvas without settling/deleting it.
+ * Hides a visible column (conversation or tool) to the top shelf without closing or settling it.
  * Enforces the safety floor: refuses hiding when only 1 card remains visible.
  */
 export function planHideColumnFromGroupLayout(
@@ -476,9 +497,61 @@ export function planHideColumnFromGroupLayout(
   if (!layout.visibleColumnKeys.includes(canonicalKey)) return null;
   const nextVisible = new Set(layout.visibleColumnKeys);
   nextVisible.delete(canonicalKey);
+  const scopedKey = scopedKeyFromGroupThreadColumnKey(canonicalKey);
   return {
     ...layout,
     ...projectGroupColumns(layout, nextVisible),
+    closedMemberKeys: scopedKey
+      ? (layout.closedMemberKeys ?? []).filter((key) => key !== scopedKey)
+      : (layout.closedMemberKeys ?? []),
+    updatedAt: now,
+  };
+}
+
+/**
+ * Closes a visible group conversation card from the workspace into the Closed dropdown without
+ * settling the underlying thread. Enforces the safety floor when only 1 card remains visible.
+ */
+export function planCloseColumnFromGroupLayout(
+  layout: MultiColumnGroupLayoutRecord,
+  canonicalKey: string,
+  now = Date.now(),
+): MultiColumnGroupLayoutRecord | null {
+  if (layout.visibleColumnKeys.length <= 1) return null;
+  if (!layout.visibleColumnKeys.includes(canonicalKey)) return null;
+  const nextVisible = new Set(layout.visibleColumnKeys);
+  nextVisible.delete(canonicalKey);
+  const scopedKey = scopedKeyFromGroupThreadColumnKey(canonicalKey);
+  const existingClosed = layout.closedMemberKeys ?? [];
+  const nextClosed = scopedKey
+    ? [scopedKey, ...existingClosed.filter((key) => key !== scopedKey)]
+    : existingClosed;
+  return {
+    ...layout,
+    ...projectGroupColumns(layout, nextVisible),
+    closedMemberKeys: nextClosed,
+    updatedAt: now,
+  };
+}
+
+/**
+ * Closes a group conversation (either on-canvas when >= 2 columns are visible, or already minimized
+ * on the top shelf) into the Closed dropdown without settling the thread.
+ */
+export function planCloseGroupThreadInLayout(
+  layout: MultiColumnGroupLayoutRecord,
+  threadRef: ScopedThreadRef,
+  now = Date.now(),
+): MultiColumnGroupLayoutRecord | null {
+  const canonicalKey = groupThreadColumnKey(threadRef);
+  if (layout.visibleColumnKeys.includes(canonicalKey)) {
+    return planCloseColumnFromGroupLayout(layout, canonicalKey, now);
+  }
+  const scopedKey = scopedThreadKey(threadRef);
+  const existingClosed = layout.closedMemberKeys ?? [];
+  return {
+    ...layout,
+    closedMemberKeys: [scopedKey, ...existingClosed.filter((key) => key !== scopedKey)],
     updatedAt: now,
   };
 }
@@ -552,6 +625,7 @@ export function planSettleGroupThreadInLayout(input: {
       ...layout,
       ...projectGroupColumns(layout, new Set(nextVisible)),
       activeMemberKeys: layout.activeMemberKeys.filter((key) => key !== settledScopedKey),
+      closedMemberKeys: (layout.closedMemberKeys ?? []).filter((key) => key !== settledScopedKey),
       updatedAt: now,
     },
     isLastActiveThread,

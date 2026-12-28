@@ -278,6 +278,7 @@
     ],
     " eingeschaltet sein. Der ausgeschaltete bleibt angemeldet."
   ],
+  "024e0a22652c800b": "Thread-Details",
   "024ec064a9f0b185": "Leitfaden",
   "02519d77642e3522": "3 Computer",
   "0252b24c45880c93": "Die Live-Aktivität konnte nicht beim Relay registriert werden.",
@@ -843,6 +844,7 @@
   ],
   "08570ee0982df89d": "Wird gekoppelt...",
   "085aec0fdfd19427": "Commits & Pull Requests",
+  "085d473c87fd58c5": "Gerät geschlossen",
   "086390aaf8ac8864": "Skills im Slash-Menü anzeigen",
   "0868ef671189f03c": "Fehlgeschlagen",
   "086b6cef06dbbd41": "Diese Titel passen bereits zu ihren Threads.",
@@ -1156,6 +1158,7 @@
     " an und prüfe dann erneut."
   ],
   "0a3e1d8a05d8e7be": "Verbinde diesen Rechner neu, um ihn zu aktualisieren",
+  "0a44bbce315d63a3": "Antwort fehlgeschlagen",
   "0a492183a4c7bb3d": "Ohne Preis",
   "0a4bbc41d13b74eb": "Code abrufen",
   "0a4cf0287cf73528": "Ablage schließen",
@@ -3217,6 +3220,7 @@
   "1e6116e85bb1f518": "Release auf GitHub ansehen",
   "1e665270ce85b8a5": "Vom Remote starten",
   "1e69f6a7c7aabdb9": "Personen werden gesucht...",
+  "1e6e257cd664087e": "Diesen Satz erklären",
   "1e78f90eb7614283": [
     [
       "status",
@@ -4434,6 +4438,7 @@
   "2a1bb6d6e945a5e9": "Details kopieren",
   "2a1ec0dca9cd50a0": "Transkript",
   "2a23a170ace9ef11": ["Offizielle Vorlage installieren · ", ["name"]],
+  "2a264d52801f861d": "Zeitüberschreitung bei der Antwort",
   "2a2a42b92a143046": "Dieser Geräte-Host existiert nicht mehr.",
   "2a2f509dc02395c0": "Im Vorschaubrowser klicken",
   "2a2fa55f8a6965af": "Zielvorgabe",
@@ -6100,6 +6105,7 @@
   "390ef0d79b238cff": "Verknüpfte Pull Requests prüfen",
   "391039d1a7a1a337": "Eine Barrierefreiheitsentscheidung",
   "3910d7460bbb090c": "Deine Codex-CLI wird geprüft...",
+  "3913f5c94de5acf4": "Antwort unterbrochen",
   "39195783757e5b70": [
     {
       "c": "Thread „",
@@ -6625,6 +6631,7 @@
   "3ccf33ce346dd1f4": "Neue Base-Tabelle",
   "3cd02de4e4cc8443": "Zu Favoriten hinzufügen",
   "3cd3193f5c545013": "Übersicht",
+  "3cd86aeda77d99e3": "In obere Leiste minimieren",
   "3cdc82d6554f7846": "Weiter",
   "3ce0179b0a9e5c69": "Keine Anbieter verfügbar",
   "3ce1cc488235b668": [
@@ -7719,6 +7726,7 @@
       }
     ]
   ],
+  "459aa56761df7cc5": "Keine geschlossenen Karten",
   "459affc39b412105": "Einheitliche Werkzeugleiste",
   "459bdd06ca72b5c2": "Für diesen Anbieter sind keine Modelle verfügbar.",
   "45a0bc211c695e67": "Simlock-Host nicht überall gespeichert",
@@ -10393,6 +10401,7 @@
   "5e082ee6394012c0": "Datei kann nicht gezogen werden",
   "5e0da5abb10c02b6": "Ausgeschaltet",
   "5e11277c0af743da": "Füge hier eine vollständige Kopplungs-URL ein, um beide Felder automatisch auszufüllen.",
+  "5e11aef088ec4eef": "Was möchtest du wissen?",
   "5e1345a5470b935d": "Du kannst in dieser Umgebung keine Geheimnisse prüfen",
   "5e169fb3b957638c": "Projektbereich",
   "5e187b57c02408b8": "Mir zugewiesene Issues",
@@ -10514,6 +10523,7 @@
   ],
   "5f92fd5ae0997594": "Thread-Übertragungen lesen",
   "5f9328ee267bd6f3": "Nächster Versuch",
+  "5f942a9dab4d6b6e": "Kürze deine Frage oder entferne das Zitat.",
   "5f99025eb98f010d": "Komprimieren",
   "5fa8c0a0aa63ccbb": "Diese Datei enthält zu viele Archiveinträge für die Vorschau.",
   "5fa8f1eec56e4cc5": ["Pushen & ", ["shortLabel"], " aus dem Standard-Branch erstellen?"],
@@ -10692,6 +10702,7 @@
   "6138c85625cbc814": "In dieser Arbeitsmappe fehlt eine Tabelle.",
   "613ad09677b05c45": "Umgebungsweite Einstellung. Wähle „Alle Projekte“, um sie zu ändern.",
   "613ae4d89c5c78fe": "GitHub-Token",
+  "613c45bd72e28170": ["Geschlossene Karten (", ["count"], ")"],
   "613eaeb9848690c9": "caffeinate ruhezustand verhindern wach bleiben energie laptop deckel inhibit",
   "61441afa6ae2c9e4": "Einschalten",
   "61483e3bf1a85123": "Textbeschriftung",
@@ -14207,6 +14218,7 @@
   "7dd58ad67a6de5ba": "niemand",
   "7ddf4a6c388df5f9": "Einzeln",
   "7de1163e87f29054": "Zeitüberschreitung des Relays beim Kontaktieren des Endpunkts der Umgebung.",
+  "7de6cc7b1fe0d9e6": "Threads",
   "7de8abc5df9004cc": "Schließe einen Lauf in diesem Fork ab, bevor du ihn zurückführst",
   "7de8d5a77f28b27d": "Fernsteuerung an",
   "7de91e99c8908488": "Öffne Einstellungen -> Versionskontrolle & Issues, um diesen Anbieter zu konfigurieren.",
@@ -14328,6 +14340,7 @@
   "7f293b2001d3c37d": "Browser",
   "7f2b2636c421ddf9": [["label"], " für hellen Modus verwenden, aktuell aktiv"],
   "7f312331e19e4fea": "Die Live-Transkription reagiert nicht mehr.",
+  "7f3a970f93ed5bc8": "Umformulieren",
   "7f412041c11e45e0": "Offizielle Vorlagen",
   "7f44e2f331919f16": "Diese TIFF-Ausrichtung wird nicht unterstützt.",
   "7f4aa5f6eee7e85e": "Speichern und aktivieren",
@@ -14550,6 +14563,7 @@
   "819b8358f449c6c2": "Zeilenhöhe",
   "819c3ca502415a0b": "Die lokale Umgebung ist deaktiviert.",
   "81a0a9e28d128393": "Terminal-Prozess läuft",
+  "81a8067b4922e7f8": "Kartenaktionen",
   "81aa2bb9640b50c5": "Die Bottega-Connect-Anmeldung wurde nicht geladen. Prüfe deine Verbindung und versuche es erneut.",
   "81aa5ee351bbfbef": [
     [
@@ -14905,6 +14919,7 @@
   "85196e76954c228d": "Nur Remote-Stand mergen",
   "851cfdd5c0526192": "Pull-Request-Vorlagen auf Standard zurücksetzen",
   "851e344cd1d660bb": "Zeilenumbruch deaktivieren",
+  "8528386e78afd46f": "Weitere Werkzeuge",
   "853f8ef3cf7eddc8": "Eingabe",
   "85474a0da7454f91": "Verwende die Tastenkürzel-Einstellungsdatei deines Desktops. Ein eigenes --config oder NIRI_CONFIG kann ihren Ort ändern.",
   "854877f0d9daa54e": ["Projektquelle für ", ["name"], " anzeigen"],
@@ -15154,6 +15169,7 @@
   "879ba17e4841fdc9": "Langsamste Spans",
   "87a02e918f260b79": "Der Anbieter-Link konnte nicht geöffnet werden.",
   "87a3348166130447": [["names"], " von ", ["server"], " speichern?"],
+  "87a73dd05e64806b": "Browser geschlossen",
   "87a8aa2d2ec7fee1": [
     [
       "count",
@@ -15332,6 +15348,7 @@
       }
     ]
   ],
+  "88cfbc015b5fd1d2": "Vorschau geschlossen",
   "88d8ce135f11e28b": "Installiere Antigravity in den Anbietereinstellungen, bevor du sendest.",
   "88e1a60a5763ae49": "drücken",
   "88e63f144acff25e": "Vorlesen beenden",
@@ -16667,6 +16684,7 @@
   "962a7e8880b61bed": "Projekt",
   "962bf2f402f20973": "Aktuelles Modell des verknüpften Threads wird geladen…",
   "962f37a526531b9b": "Das Design konnte nicht gespeichert werden.",
+  "962ffe4057ec4b1a": "Werkzeuge & Ergebnisse",
   "96388ceceabd5de6": "Space starten",
   "96395d3d2ab935a5": "Lokales Relay-Hilfsprogramm bereit",
   "963b4ce2bc568961": ["Sichtbarkeit des Versionskontrollkontos umschalten: ", ["account"]],
@@ -19527,6 +19545,7 @@
   "afdcf9a76edcdcff": [["additions"], " Hinzufügungen, ", ["deletions"], " Löschungen"],
   "afdd4f7405c2b82b": [["size"], " MB"],
   "afde69808103c234": "Maximieren",
+  "afdf5b78e1c57335": "Erledigte Threads",
   "afe1cc07ca4f38b9": "Laden der Modelle wiederholen",
   "afe99176d9110617": "Ab dieser Antwort forken",
   "afeb64b247fd2852": "Erstellen & klonen",
@@ -21455,6 +21474,7 @@
   ],
   "c1146da2a8d51049": "Gib den Verwaltungsschlüssel ein.",
   "c11edf3b18611877": "Kosten pro Stunde nach Anbieter",
+  "c12208f0fcf0c111": "Ein Beispiel geben",
   "c1239f4991e5cfc4": "Issue-Link kopiert",
   "c12888742e7bd0ce": "Auf diese Datei wurde gepusht, seit du sie als angesehen markiert hast.",
   "c12d7e8b5a746d3f": "Zu startender Paketname",
@@ -24331,6 +24351,7 @@
   ],
   "da6b32170d640ab8": "Standardmodell für neue Threads. Projekte können es überschreiben.",
   "da6bce4c454f4d87": ["Das Update auf Bottega ", ["version"], " wurde übernommen."],
+  "da70be5b73efdb04": "Antwort gestoppt",
   "da71f3e542e592d1": "Vorlesen wird vorbereitet",
   "da72e95677ffa38b": "Verbinde eine Umgebung, um Projekte zu importieren.",
   "da775c6c76a38780": [
@@ -24947,6 +24968,7 @@
   "e074b845dd506894": "Prüfe die Internetverbindung dieses Geräts.",
   "e075244ca816ebf6": "Aktion speichern",
   "e07af20313f28479": "Diese App",
+  "e07e3c2f4b32e10f": "Karte konnte nicht erneut geöffnet werden",
   "e0817800dcff657b": "Verknüpfte Umgebungen werden geladen…",
   "e0857d251127a9c5": "Bild-Rückschreiben abgebrochen",
   "e08b80d1dd34d864": "Refs konnten nicht geladen werden.",
@@ -27753,7 +27775,6 @@
   "fa8fc2599c4baea4": [["program"], " abgelehnt"],
   "fa9368e0f4d4d87a": "App-Datensatz",
   "fa9ae82cd3823ae7": "Anmeldeseite erneut öffnen",
-  "fa9c85e51c3cf8d6": ["Erledigte Threads (", ["count"], ")"],
   "faa1b39d65f7cb62": "Secret…",
   "faa445c38ffaeb3f": "Feedback-Hinweis schließen",
   "faa750474945192c": [

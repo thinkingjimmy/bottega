@@ -238,14 +238,12 @@ function BaseTableMoveDialogHost({
   );
 }
 
-export function AppMenu({
+function useAppMenuParts({
   app,
   environmentId,
   route,
   beside = true,
   windowed = false,
-  compact = false,
-  align = "end",
   onClose,
 }: {
   app: AppSummary;
@@ -253,10 +251,11 @@ export function AppMenu({
   route?: string | undefined;
   beside?: boolean;
   windowed?: boolean;
-  compact?: boolean;
-  align?: ComponentProps<typeof MenuPopup>["align"];
   onClose?: (() => void) | undefined;
-}) {
+}): {
+  readonly items: ReactNode;
+  readonly dialogs: ReactNode;
+} {
   const gt = useGT();
   const router = useRouter();
   const newThread = useNewThreadHandler();
@@ -297,75 +296,78 @@ export function AppMenu({
       });
   }
 
-  return (
+  const items = (
     <>
-      <AppActionsMenu name={app.name} compact={compact} align={align}>
-        {!app.builtIn ? (
-          <>
-            <MenuItem disabled={!edit.available} onClick={edit.edit}>
-              <PencilIcon />
-              <T>Edit app</T>
-            </MenuItem>
-            <MenuItem onClick={() => setOption("versions")}>
-              <HistoryIcon />
-              <T>Versions</T>
-            </MenuItem>
-            <MenuItem onClick={() => setOption("settings")}>
-              <SettingsIcon />
-              <T>App settings</T>
-            </MenuItem>
-          </>
-        ) : null}
-        {sidebar.visible ? <AppSidebarMenuItem {...sidebar} /> : null}
-        {canMoveBaseTable ? (
-          <MenuItem onClick={() => setMoveOpen(true)}>
-            <FolderInputIcon />
-            <T>Move to folder…</T>
+      {!app.builtIn ? (
+        <>
+          <MenuItem disabled={!edit.available} onClick={edit.edit}>
+            <PencilIcon />
+            <T>Edit app</T>
           </MenuItem>
-        ) : null}
-        {beside ? (
-          <MenuItem
-            onClick={() =>
-              void openBeside().catch(() =>
-                toastManager.add({
-                  type: "error",
-                  title: gt`Could not open the app beside a chat.`,
-                }),
-              )
-            }
-          >
-            <PanelRightOpenIcon />
-            <T>Open beside chat</T>
+          <MenuItem onClick={() => setOption("versions")}>
+            <HistoryIcon />
+            <T>Versions</T>
           </MenuItem>
-        ) : null}
-        {windowed ? null : (
-          <MenuItem
-            onClick={() => {
-              window.open(
-                appWindowPath(
-                  app,
-                  environmentId === primaryEnvironmentId ? undefined : environmentId,
-                  route,
-                ),
-                "_blank",
-                "popup,noopener,width=900,height=720",
-              );
-            }}
-          >
-            <ExternalLinkIcon />
-            <T>Open in new window</T>
+          <MenuItem onClick={() => setOption("settings")}>
+            <SettingsIcon />
+            <T>App settings</T>
           </MenuItem>
-        )}
-        {onClose ? (
-          <>
-            <MenuSeparator />
-            <MenuItem onClick={onClose}>
-              <XIcon />
-              <T>Close</T>
-            </MenuItem>
-          </>
-        ) : null}
-      </AppActionsMenu>
+        </>
+      ) : null}
+      {sidebar.visible ? <AppSidebarMenuItem {...sidebar} /> : null}
+      {canMoveBaseTable ? (
+        <MenuItem onClick={() => setMoveOpen(true)}>
+          <FolderInputIcon />
+          <T>Move to folder…</T>
+        </MenuItem>
+      ) : null}
+      {beside ? (
+        <MenuItem
+          onClick={() =>
+            void openBeside().catch(() =>
+              toastManager.add({
+                type: "error",
+                title: gt`Could not open the app beside a chat.`,
+              }),
+            )
+          }
+        >
+          <PanelRightOpenIcon />
+          <T>Open beside chat</T>
+        </MenuItem>
+      ) : null}
+      {windowed ? null : (
+        <MenuItem
+          onClick={() => {
+            window.open(
+              appWindowPath(
+                app,
+                environmentId === primaryEnvironmentId ? undefined : environmentId,
+                route,
+              ),
+              "_blank",
+              "popup,noopener,width=900,height=720",
+            );
+          }}
+        >
+          <ExternalLinkIcon />
+          <T>Open in new window</T>
+        </MenuItem>
+      )}
+      {onClose ? (
+        <>
+          <MenuSeparator />
+          <MenuItem onClick={onClose}>
+            <XIcon />
+            <T>Close</T>
+          </MenuItem>
+        </>
+      ) : null}
+    </>
+  );
+
+  const dialogs = (
+    <>
       <AppOptions
         app={app}
         environmentId={environmentId}
@@ -382,6 +384,71 @@ export function AppMenu({
       ) : null}
     </>
   );
+
+  return { items, dialogs };
+}
+
+interface AppMenuHostParts {
+  readonly menuButton: ReactNode;
+  readonly menuItems: ReactNode;
+}
+
+export function AppMenu({
+  app,
+  environmentId,
+  route,
+  beside = true,
+  windowed = false,
+  compact = false,
+  align = "end",
+  onClose,
+  renderHost,
+}: {
+  app: AppSummary;
+  environmentId: EnvironmentId;
+  route?: string | undefined;
+  beside?: boolean;
+  windowed?: boolean;
+  compact?: boolean;
+  align?: ComponentProps<typeof MenuPopup>["align"];
+  onClose?: (() => void) | undefined;
+  renderHost?: ((parts: AppMenuHostParts) => ReactNode) | undefined;
+}) {
+  const { items, dialogs } = useAppMenuParts({
+    app,
+    environmentId,
+    route,
+    beside,
+    windowed,
+    onClose,
+  });
+
+  if (renderHost) {
+    return (
+      <>
+        {renderHost({
+          menuButton: (
+            <span data-app-tab-menu className="ml-0.5 flex shrink-0">
+              <AppActionsMenu name={app.name} compact={compact} align={align}>
+                {items}
+              </AppActionsMenu>
+            </span>
+          ),
+          menuItems: items,
+        })}
+        {dialogs}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <AppActionsMenu name={app.name} compact={compact} align={align}>
+        {items}
+      </AppActionsMenu>
+      {dialogs}
+    </>
+  );
 }
 
 export function AppPanelTabMenu({
@@ -389,17 +456,20 @@ export function AppPanelTabMenu({
   surfaceId,
   threadRef,
   onClose,
+  renderHost,
 }: {
   app: AppRef & { route?: string | undefined };
   surfaceId: string;
   threadRef: ScopedThreadRef;
   onClose?: (() => void) | undefined;
+  renderHost?: ((parts: AppMenuHostParts) => ReactNode) | undefined;
 }) {
   const { detail } = useAppDetail(app, threadRef.environmentId);
   const route = useAppPanelRoutes(
     (state) => state.routes[appPanelRouteKey(scopedThreadKey(threadRef), surfaceId)],
   );
-  if (!detail.data) return null;
+  if (!detail.data)
+    return renderHost ? <>{renderHost({ menuButton: null, menuItems: null })}</> : null;
   return (
     <AppMenu
       app={detail.data}
@@ -408,6 +478,7 @@ export function AppPanelTabMenu({
       beside={false}
       compact
       onClose={onClose}
+      renderHost={renderHost}
     />
   );
 }

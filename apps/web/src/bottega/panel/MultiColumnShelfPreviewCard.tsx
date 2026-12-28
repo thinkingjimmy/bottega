@@ -182,8 +182,6 @@ export function ShelfBucketPreviewPopup(props: {
       <T>Needs attention</T>
     ) : bucket.bucket === "working" ? (
       <T>Working</T>
-    ) : bucket.activeItems.length === 0 ? (
-      <T>Settled</T>
     ) : (
       <T>Other threads</T>
     );
@@ -210,10 +208,7 @@ export function ShelfBucketPreviewPopup(props: {
             return (
               <div
                 key={item.threadKey}
-                className={cn(
-                  "flex min-w-0 items-center gap-1.5 text-xs",
-                  item.settled ? "text-muted-foreground" : "text-foreground",
-                )}
+                className="flex min-w-0 items-center gap-1.5 text-xs text-foreground"
               >
                 {props.renderGlyph(item)}
                 <span className="min-w-0 flex-1 truncate" dir={textDirection(title)}>

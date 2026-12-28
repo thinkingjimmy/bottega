@@ -53,6 +53,7 @@ export function reconcileTargetedPreviews(
 
 export interface MultiColumnQuotaHost {
   readonly getPreviewSessions: () => Readonly<Record<string, PreviewSessionSnapshot>>;
+  readonly getSuppressedSurfaceIds?: (proposedPanel: ThreadRightPanelState) => ReadonlySet<string>;
 }
 
 const MULTI_COLUMN_STORE_QUOTA_LIMITS: Readonly<Record<string, number>> = {
@@ -299,6 +300,9 @@ function enforceMultiColumnQuotaOnReveal(
   }
 
   const previewSessions = host.getPreviewSessions();
+  const suppressedSet = host.getSuppressedSurfaceIds?.(
+    withOptionalMinimizedIds(next, prunedMinimized),
+  );
   const prevMinimizedSet = new Set<string>(current.minimizedSurfaceIds ?? []);
   const prevSurfaceIds = new Set<string>(current.surfaces.map((surface) => surface.id));
   const minimizedSet = new Set<string>(prunedMinimized);
@@ -307,7 +311,7 @@ function enforceMultiColumnQuotaOnReveal(
   const newlyRevealedByCategory = new Map<string, string[]>();
 
   for (const surface of next.surfaces) {
-    if (minimizedSet.has(surface.id)) continue;
+    if (minimizedSet.has(surface.id) || suppressedSet?.has(surface.id)) continue;
     const category = quotaCategoryForSurface(surface, previewSessions);
     if (!category) continue;
     const wasAlreadyOpen = prevSurfaceIds.has(surface.id) && !prevMinimizedSet.has(surface.id);

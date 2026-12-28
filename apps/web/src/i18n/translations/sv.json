@@ -273,6 +273,7 @@
     ],
     ". Den du stänger av förblir inloggad."
   ],
+  "024e0a22652c800b": "Tråddetaljer",
   "024ec064a9f0b185": "Guide",
   "02519d77642e3522": "3 datorer",
   "0252b24c45880c93": "Kunde inte registrera liveaktivitet hos reläet.",
@@ -833,6 +834,7 @@
   ],
   "08570ee0982df89d": "Parkopplar...",
   "085aec0fdfd19427": "Commits och pull requests",
+  "085d473c87fd58c5": "Enhet stängd",
   "086390aaf8ac8864": "Visa färdigheter i snedstrecksmenyn",
   "0868ef671189f03c": "Misslyckades",
   "086b6cef06dbbd41": "De titlarna passar redan sina trådar.",
@@ -1145,6 +1147,7 @@
     " och kontrollera sedan igen."
   ],
   "0a3e1d8a05d8e7be": "Återanslut den här datorn för att uppdatera",
+  "0a44bbce315d63a3": "Det gick inte att svara",
   "0a492183a4c7bb3d": "Utan pris",
   "0a4bbc41d13b74eb": "Hämta kod",
   "0a4cf0287cf73528": "Stäng undanlagda promptar",
@@ -3196,6 +3199,7 @@
   "1e6116e85bb1f518": "Visa versionen på GitHub",
   "1e665270ce85b8a5": "Starta från fjärrgrenen",
   "1e69f6a7c7aabdb9": "Söker användare...",
+  "1e6e257cd664087e": "Förklara den här meningen",
   "1e78f90eb7614283": [
     [
       "status",
@@ -4403,6 +4407,7 @@
   "2a1bb6d6e945a5e9": "Kopiera detaljer",
   "2a1ec0dca9cd50a0": "Transkript",
   "2a23a170ace9ef11": ["Installera officiell mall · ", ["name"]],
+  "2a264d52801f861d": "Tidsgränsen för svaret har gått ut",
   "2a2a42b92a143046": "Enhetsvärden finns inte längre.",
   "2a2f509dc02395c0": "Klicka i förhandsvisningswebbläsaren",
   "2a2fa55f8a6965af": "Målbeskrivning",
@@ -6056,6 +6061,7 @@
   "390ef0d79b238cff": "Kontrollera länkade pull requests",
   "391039d1a7a1a337": "Ett tillgänglighetsbeslut",
   "3910d7460bbb090c": "Kontrollerar ditt Codex CLI...",
+  "3913f5c94de5acf4": "Svaret avbröts",
   "39195783757e5b70": [
     {
       "c": "Kunde inte läsa tråden ”",
@@ -6576,6 +6582,7 @@
   "3ccf33ce346dd1f4": "Ny Base-tabell",
   "3cd02de4e4cc8443": "Lägg till i favoriter",
   "3cd3193f5c545013": "Sammanfattning",
+  "3cd86aeda77d99e3": "Minimera till övre fältet",
   "3cdc82d6554f7846": "Fortsätt",
   "3ce0179b0a9e5c69": "Inga leverantörer tillgängliga",
   "3ce1cc488235b668": [
@@ -7631,6 +7638,7 @@
       }
     ]
   ],
+  "459aa56761df7cc5": "Inga stängda kort",
   "459affc39b412105": "Enhetligt verktygsfält",
   "459bdd06ca72b5c2": "Inga modeller är tillgängliga för den här leverantören.",
   "45a0bc211c695e67": "Simlock-värden sparades inte överallt",
@@ -10274,6 +10282,7 @@
   "5e082ee6394012c0": "Det gick inte att dra filen",
   "5e0da5abb10c02b6": "Avstängd",
   "5e11277c0af743da": "Klistra in en fullständig parkopplings-URL här för att fylla i båda fälten automatiskt.",
+  "5e11aef088ec4eef": "Vad vill du veta?",
   "5e1345a5470b935d": "Du kan inte kontrollera hemligheter i den här miljön",
   "5e169fb3b957638c": "Projektomfång",
   "5e187b57c02408b8": "Ärenden tilldelade till mig",
@@ -10397,6 +10406,7 @@
   ],
   "5f92fd5ae0997594": "Läs trådöverföringar",
   "5f9328ee267bd6f3": "Nästa försök",
+  "5f942a9dab4d6b6e": "Korta ner frågan eller ta bort citatet.",
   "5f99025eb98f010d": "Komprimera",
   "5fa8c0a0aa63ccbb": "Den här filen innehåller för många arkivposter för att förhandsvisas.",
   "5fa8f1eec56e4cc5": ["Pusha och skapa ", ["shortLabel"], " från standardgrenen?"],
@@ -10575,6 +10585,7 @@
   "6138c85625cbc814": "Den här arbetsboken saknar ett blad.",
   "613ad09677b05c45": "Inställning för hela miljön. Välj Alla projekt för att ändra den.",
   "613ae4d89c5c78fe": "GitHub-token",
+  "613c45bd72e28170": ["Stängda kort (", ["count"], ")"],
   "613eaeb9848690c9": "caffeinate viloläge förhindra håll vaken ström laptop lock förhindra",
   "61441afa6ae2c9e4": "Slå på",
   "61483e3bf1a85123": "Textetikett",
@@ -14061,6 +14072,7 @@
   "7dd58ad67a6de5ba": "ingen",
   "7ddf4a6c388df5f9": "Enkel",
   "7de1163e87f29054": "Reläet fick timeout när det kontaktade miljöns slutpunkt.",
+  "7de6cc7b1fe0d9e6": "Trådar",
   "7de8abc5df9004cc": "Slutför en körning i den här forken innan du mergar tillbaka den",
   "7de8d5a77f28b27d": "Fjärrstyrning på",
   "7de91e99c8908488": "Öppna Inställningar -> Versionshantering och ärenden för att konfigurera den här leverantören.",
@@ -14183,6 +14195,7 @@
   "7f293b2001d3c37d": "Webbläsare",
   "7f2b2636c421ddf9": ["Använd ", ["label"], " i ljust läge, aktivt nu"],
   "7f312331e19e4fea": "Livetranskriberingen slutade svara.",
+  "7f3a970f93ed5bc8": "Formulera om",
   "7f412041c11e45e0": "Officiella mallar",
   "7f44e2f331919f16": "Den här TIFF-orienteringen stöds inte.",
   "7f4aa5f6eee7e85e": "Spara och aktivera",
@@ -14398,6 +14411,7 @@
   "819b8358f449c6c2": "Radhöjd",
   "819c3ca502415a0b": "Den lokala miljön är inaktiverad.",
   "81a0a9e28d128393": "Terminalprocess körs",
+  "81a8067b4922e7f8": "Kortåtgärder",
   "81aa2bb9640b50c5": "Bottega Connect-inloggningen lästes inte in. Kontrollera anslutningen och försök igen.",
   "81aa5ee351bbfbef": [
     [
@@ -14751,6 +14765,7 @@
   "85196e76954c228d": "Slå bara ihop fjärrversionen",
   "851cfdd5c0526192": "Återställ mallar för pull requests till standard",
   "851e344cd1d660bb": "Inaktivera radbrytning",
+  "8528386e78afd46f": "Fler verktyg",
   "853f8ef3cf7eddc8": "Indata",
   "85474a0da7454f91": "Använd skrivbordsmiljöns inställningsfil för kortkommandon. En anpassad --config eller NIRI_CONFIG kan ändra dess plats.",
   "854877f0d9daa54e": ["Visa projektkällan för ", ["name"]],
@@ -14998,6 +15013,7 @@
   "879ba17e4841fdc9": "Långsammaste spann",
   "87a02e918f260b79": "Kunde inte öppna leverantörslänken.",
   "87a3348166130447": ["Spara ", ["names"], " från ", ["server"], "?"],
+  "87a73dd05e64806b": "Webbläsare stängd",
   "87a8aa2d2ec7fee1": [
     [
       "count",
@@ -15180,6 +15196,7 @@
       }
     ]
   ],
+  "88cfbc015b5fd1d2": "Förhandsvisning stängd",
   "88d8ce135f11e28b": "Installera Antigravity i leverantörsinställningarna innan du skickar.",
   "88e1a60a5763ae49": "tryck",
   "88e63f144acff25e": "Sluta läsa upp",
@@ -16491,6 +16508,7 @@
   "962a7e8880b61bed": "Projekt",
   "962bf2f402f20973": "Läser in den länkade trådens aktuella modell…",
   "962f37a526531b9b": "Kunde inte spara temat.",
+  "962ffe4057ec4b1a": "Verktyg och resultat",
   "96388ceceabd5de6": "Starta Space",
   "96395d3d2ab935a5": "Lokal relähjälpare klar",
   "963b4ce2bc568961": ["Växla synlighet för versionshanteringskonton: ", ["account"]],
@@ -19301,6 +19319,7 @@
   "afdcf9a76edcdcff": [["additions"], " tillägg, ", ["deletions"], " borttagningar"],
   "afdd4f7405c2b82b": [["size"], " MB"],
   "afde69808103c234": "Maximera",
+  "afdf5b78e1c57335": "Avslutade trådar",
   "afe1cc07ca4f38b9": "Försök läsa in modellerna igen",
   "afe99176d9110617": "Forka från det här svaret",
   "afeb64b247fd2852": "Skapa och klona",
@@ -21205,6 +21224,7 @@
   ],
   "c1146da2a8d51049": "Ange hanteringsnyckeln.",
   "c11edf3b18611877": "Kostnad per timme per leverantör",
+  "c12208f0fcf0c111": "Ge ett exempel",
   "c1239f4991e5cfc4": "Ärendelänk kopierad",
   "c12888742e7bd0ce": "Den här filen har fått nya pushar sedan du markerade den som visad.",
   "c12d7e8b5a746d3f": "Paketnamn att starta",
@@ -24079,6 +24099,7 @@
   ],
   "da6b32170d640ab8": "Standardmodell för nya trådar. Projekt kan åsidosätta den.",
   "da6bce4c454f4d87": ["Uppdateringen till Bottega ", ["version"], " genomfördes."],
+  "da70be5b73efdb04": "Svaret stoppades",
   "da71f3e542e592d1": "Förbereder uppläsning",
   "da72e95677ffa38b": "Anslut en miljö för att importera projekt.",
   "da775c6c76a38780": [
@@ -24692,6 +24713,7 @@
   "e074b845dd506894": "Kontrollera den här enhetens internetanslutning.",
   "e075244ca816ebf6": "Spara åtgärd",
   "e07af20313f28479": "Den här appen",
+  "e07e3c2f4b32e10f": "Kunde inte öppna kortet igen",
   "e0817800dcff657b": "Läser in länkade miljöer…",
   "e0857d251127a9c5": "Bildskrivning avbruten",
   "e08b80d1dd34d864": "Det gick inte att läsa in refs.",
@@ -27473,7 +27495,6 @@
   "fa8fc2599c4baea4": ["Avböjde ", ["program"]],
   "fa9368e0f4d4d87a": "App-dataset",
   "fa9ae82cd3823ae7": "Öppna inloggningssidan igen",
-  "fa9c85e51c3cf8d6": ["Klara trådar (", ["count"], ")"],
   "faa1b39d65f7cb62": "Hemlighet…",
   "faa445c38ffaeb3f": "Stäng feedbackmeddelandet",
   "faa750474945192c": [
