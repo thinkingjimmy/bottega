@@ -260,8 +260,8 @@ function InlineQuestionOverlayPod({
                 side="top"
                 align="end"
                 width="sm"
-                tooltipStyle
-                className="max-h-48 overflow-y-auto whitespace-pre-wrap wrap-anywhere"
+                padding="compact"
+                className="max-h-48 whitespace-pre-wrap wrap-anywhere"
               >
                 {entry.errorMessage}
               </PopoverPopup>
@@ -523,7 +523,6 @@ function InlineQuestionOverlayPod({
           <textarea
             ref={inputRef}
             rows={1}
-            maxLength={16_000}
             value={draftText}
             onChange={(event) => setDraftText(event.target.value)}
             onKeyDown={handleKeyDown}

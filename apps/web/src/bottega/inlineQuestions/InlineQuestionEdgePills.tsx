@@ -265,19 +265,8 @@ export function InlineQuestionEdgePills({
   }
 
   const openAnchorForQuestion = (question: InlineQuestionAnchorSummary, trigger: HTMLElement) => {
-    const container = containerRef.current;
-    const source = container?.querySelector<HTMLElement>("[data-assistant-citation-source]");
-    const range =
-      source &&
-      resolveAssistantCitationRange(source, {
-        text: question.anchorText,
-        start: question.anchorStart,
-        end: question.anchorEnd,
-        prefix: question.anchorPrefix,
-        suffix: question.anchorSuffix,
-      });
     const { top, bottom, left, right } = trigger.getBoundingClientRect();
-    onOpenQuestion(question.id, { top, bottom, left, right, trigger, ...(range ? { range } : {}) });
+    onOpenQuestion(question.id, { top, bottom, left, right, trigger });
   };
 
   return (
