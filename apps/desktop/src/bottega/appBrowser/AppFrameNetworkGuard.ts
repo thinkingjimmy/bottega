@@ -5,7 +5,11 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { APP_ASSET_ROUTE_PREFIX, APP_FILE_ROUTE_PREFIX } from "@t3tools/contracts/bottega";
+import {
+  APP_ASSET_ROUTE_PREFIX,
+  APP_FILE_ROUTE_PREFIX,
+  APP_RUNTIME_VERSION,
+} from "@t3tools/contracts/bottega";
 import * as Context from "effect/Context";
 import * as Layer from "effect/Layer";
 import type { Session } from "electron";
@@ -15,6 +19,8 @@ export interface RestrictedFrameRegistration {
   readonly registrationId: string;
   readonly ownerWebContentsId: number;
   readonly framePrefix: string;
+  readonly desktopChannel?: string | undefined;
+  readonly mount?: string | undefined;
   readonly allowedRequestPrefixes: readonly string[];
 }
 
@@ -107,6 +113,7 @@ export interface AppFrameNetworkGuardService {
     readonly ownerWebContentsId: number;
     readonly registrationId: string;
     readonly frameUrl: string;
+    readonly desktopChannel?: string | undefined;
     readonly extraAllowedPrefixes?: readonly string[] | undefined;
   }) => boolean;
   readonly unregisterFrame: (registrationId: string) => void;
@@ -114,8 +121,57 @@ export interface AppFrameNetworkGuardService {
   readonly activeRegistrationCount: () => number;
 }
 
+const dispatchers = new WeakMap<object, SessionDispatcher>();
+
+/** Reuse the main session's one before-send listener. Never forward a channel
+ * supplied by a page, or follow it across a redirect to a different mount. */
+export function desktopAppHeaders(
+  session: object,
+  details: {
+    readonly webContentsId?: number | undefined;
+    readonly frame?: { readonly url: string; readonly parent: unknown } | null | undefined;
+    readonly requestHeaders: Record<string, string>;
+    readonly url: string;
+    readonly resourceType: string;
+  },
+) {
+  let sanitized: Record<string, string> | undefined;
+  for (const key of Object.keys(details.requestHeaders)) {
+    if (key.toLowerCase() === "x-bottega-app-channel") {
+      sanitized ??= { ...details.requestHeaders };
+      delete sanitized[key];
+    }
+  }
+  const dispatcher = dispatchers.get(session);
+  const target = URL.parse(details.url);
+  if (!dispatcher || !target || !details.webContentsId || details.resourceType === "mainFrame")
+    return sanitized;
+  const url = target.origin + target.pathname;
+  for (const registration of dispatcher.registrations.values()) {
+    const { framePrefix, mount, desktopChannel, ownerWebContentsId } = registration;
+    if (!mount || !desktopChannel || details.webContentsId !== ownerWebContentsId) continue;
+    const doc = framePrefix + mount + "/";
+    if (details.resourceType === "subFrame") {
+      if (!url.startsWith(doc)) continue;
+    } else {
+      const source = details.frame?.url && URL.parse(details.frame.url);
+      if (!source || !(source.origin + source.pathname).startsWith(doc)) continue;
+    }
+    const runtime = target.origin + "/api/app-runtime/" + APP_RUNTIME_VERSION + "/";
+    if (
+      !registration.allowedRequestPrefixes.some((prefix) =>
+        url.startsWith(
+          (prefix === target.origin + "/api/app-runtime/" ? runtime : prefix) + mount + "/",
+        ),
+      )
+    )
+      continue;
+    return { ...(sanitized ?? details.requestHeaders), "X-Bottega-App-Channel": desktopChannel };
+  }
+  return sanitized;
+}
+
 export function createAppFrameNetworkGuard(): AppFrameNetworkGuardService {
-  const dispatchers = new WeakMap<object, SessionDispatcher>();
   const registrationSession = new Map<string, SessionDispatcher>();
 
   const ensureDispatcher = (session: WebRequestSessionLike): SessionDispatcher => {
@@ -133,10 +189,19 @@ export function createAppFrameNetworkGuard(): AppFrameNetworkGuardService {
   };
 
   return {
-    registerFrame({ session, ownerWebContentsId, registrationId, frameUrl, extraAllowedPrefixes }) {
+    registerFrame({
+      session,
+      ownerWebContentsId,
+      registrationId,
+      frameUrl,
+      extraAllowedPrefixes,
+      desktopChannel,
+    }) {
       const scope = normalizeScopeUrl(frameUrl);
       const defaults = buildDefaultAllowedRequestPrefixes(frameUrl);
       if (!scope || !defaults) return false;
+      const mount = new URL(frameUrl).pathname.slice(scope.scopePath.length).split("/")[0];
+      if (desktopChannel && !mount?.startsWith("~")) return false;
       const previous = registrationSession.get(registrationId);
       if (previous) {
         previous.registrations.delete(registrationId);
@@ -158,6 +223,8 @@ export function createAppFrameNetworkGuard(): AppFrameNetworkGuardService {
         registrationId,
         ownerWebContentsId,
         framePrefix: scope.fullPrefix,
+        desktopChannel,
+        mount,
         allowedRequestPrefixes,
       });
       registrationSession.set(registrationId, dispatcher);

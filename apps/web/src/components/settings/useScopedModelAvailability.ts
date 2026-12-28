@@ -35,7 +35,11 @@ import {
 import type { ScopedSettingsTarget } from "./scopedSettings";
 import { useSettingsScope } from "./SettingsScopeContext";
 
-type ModelSettingKey = Extract<keyof ServerSettings, `${string}ModelSelection`>;
+// bottega: Legacy App preferences are read-only, so only writable settings can be checked here.
+type ModelSettingKey = Extract<
+  keyof ServerSettingsPatch & keyof ServerSettings,
+  `${string}ModelSelection`
+>;
 
 const isModelSettingKey = (key: string): key is ModelSettingKey => key.endsWith("ModelSelection");
 

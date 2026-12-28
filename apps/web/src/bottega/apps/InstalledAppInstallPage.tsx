@@ -9,6 +9,7 @@ import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
   AppDataId,
+  InstalledProjectSummary,
   InstalledAppDetail,
   InstalledAppId,
   InstalledAppPackageId,
@@ -35,10 +36,22 @@ import { isElectron } from "~/env";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { DirectoryLayout } from "../directory/AppDirectory";
 import { resolveEmbedOrigin } from "./appNavigation";
-import { installedAppsInstall, installedAppsPreviewInstall, runAppCommand } from "./appRpc";
+import { InstalledProjectManager } from "./InstalledProjectManager";
+import {
+  installedAppsChangeProject,
+  installedAppsInstall,
+  installedAppsPreviewInstall,
+  runAppCommand,
+} from "./appRpc";
 import { useAppReleaseError } from "./useAppReleaseError";
 
 export interface InstalledAppInstallBackend {
+  readonly installProject?: (
+    input: Extract<
+      import("@t3tools/contracts/bottega").InstalledProjectChange,
+      { action: "install" }
+    >,
+  ) => Promise<InstalledProjectSummary | undefined>;
   readonly previewInstall: (input: {
     readonly environmentId: EnvironmentId;
     readonly packageId: InstalledAppPackageId;
@@ -98,12 +111,22 @@ export function InstalledAppInstallPage({
     readonly key: string;
     readonly value: "new" | AppDataId;
   } | null>(null);
+  const [managed, setManaged] = useState<{ key: string; app: InstalledProjectSummary }>();
   const [installing, setInstalling] = useState(false);
   const [installError, setInstallError] = useState<string | null>(null);
 
   const requestKey = `${resolvedEnvironmentId ?? "none"}:${packageId}:${version ?? "latest"}:${refreshNonce}`;
 
   const defaultBackend: InstalledAppInstallBackend = {
+    installProject: async (input) =>
+      resolvedEnvironmentId
+        ? (
+            await runAppCommand(registry, installedAppsChangeProject, {
+              environmentId: resolvedEnvironmentId,
+              input,
+            })
+          ).installation
+        : undefined,
     previewInstall: ({ environmentId: envId, packageId: pkg, version: ver }) =>
       runAppCommand(registry, installedAppsPreviewInstall, {
         environmentId: envId,
@@ -183,6 +206,15 @@ export function InstalledAppInstallPage({
   const preview = loadState?.key === requestKey ? loadState.preview : null;
   const previewError = loadState?.key === requestKey ? loadState.error : null;
   const current = preview?.alreadyInstalled;
+  const installedProject = preview?.projectInstall;
+  const manageProject =
+    installedProject &&
+    (installedProject.isDowngrade || installedProject.version === preview?.version);
+  const newer = current?.isDowngrade
+    ? current
+    : installedProject?.isDowngrade
+      ? installedProject
+      : undefined;
   const openCurrent = current?.isDowngrade || (current?.isSameVersion && !current.dataUnavailable);
 
   const needsDataSelection = Boolean(
@@ -200,6 +232,25 @@ export function InstalledAppInstallPage({
     setInstalling(true);
     setInstallError(null);
     try {
+      if (preview.kind === "project") {
+        const result = await api.installProject?.({
+          action: "install",
+          packageId: preview.packageId,
+          version: manageProject ? installedProject.version : preview.version,
+          expectedSha256: manageProject ? installedProject.sha256 : preview.sha256,
+          ...(preview.projectInstall
+            ? {
+                previous: {
+                  installationId: preview.projectInstall.installationId,
+                  snapshotId: preview.projectInstall.snapshotId,
+                },
+              }
+            : {}),
+        });
+        if (result) setManaged({ key: requestKey, app: result });
+        setInstalling(false);
+        return;
+      }
       const detail = await api.install({
         environmentId: resolvedEnvironmentId,
         packageId: preview.packageId,
@@ -259,6 +310,13 @@ export function InstalledAppInstallPage({
         <div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
           <T>Connect to a Bottega computer before installing Apps.</T>
         </div>
+      ) : managed?.key === requestKey ? (
+        <InstalledProjectManager
+          app={managed.app}
+          environmentId={resolvedEnvironmentId}
+          initiallyOpen={!managed.app.bindings.length}
+          onChange={(app) => (app ? setManaged({ key: requestKey, app }) : api.onCancel())}
+        />
       ) : loading ? (
         <div
           role="status"
@@ -305,7 +363,13 @@ export function InstalledAppInstallPage({
                     v{preview.version}
                   </span>
                 </div>
-                <p className="text-sm text-muted-foreground">{preview.description}</p>
+                <p className="text-sm text-muted-foreground">
+                  {preview.packageId === "zhuanxie" ? (
+                    <T>Write and review lessons in a project.</T>
+                  ) : (
+                    preview.description
+                  )}
+                </p>
               </div>
             </div>
 
@@ -365,123 +429,133 @@ export function InstalledAppInstallPage({
             </dl>
           </div>
 
-          {/* Site access & isolated storage summary */}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-border bg-card p-5">
-              <div className="flex items-center gap-2 text-sm font-medium">
-                <GlobeIcon className="size-4 text-muted-foreground" />
-                <T>Site access</T>
-              </div>
-              {preview.browserOrigin ? (
-                <div className="mt-2 space-y-1.5 text-xs text-muted-foreground">
-                  <p>
-                    <T>
-                      Can open <Var>{preview.browserOrigin}</Var> inside Bottega Desktop.
-                    </T>
-                  </p>
-                  {preview.observePaths.length > 0 ? (
+          {preview.kind === "project" ? (
+            <div className="space-y-1 rounded-xl border border-border bg-card p-5">
+              <p className="text-sm font-medium">
+                <T>Desktop only</T>
+              </p>
+              <p className="text-xs text-muted-foreground">
+                <T>After installation, choose a project and review access.</T>
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="rounded-xl border border-border bg-card p-5">
+                <div className="flex items-center gap-2 text-sm font-medium">
+                  <GlobeIcon className="size-4 text-muted-foreground" />
+                  <T>Site access</T>
+                </div>
+                {preview.browserOrigin ? (
+                  <div className="mt-2 space-y-1.5 text-xs text-muted-foreground">
                     <p>
                       <T>
-                        Reading history observation is limited to{" "}
-                        <Var>{preview.observePaths.join(", ")}</Var> and stays off until you allow
-                        it when opening the App.
+                        Can open <Var>{preview.browserOrigin}</Var> inside Bottega Desktop.
                       </T>
                     </p>
-                  ) : null}
-                </div>
-              ) : (
-                <p className="mt-2 text-xs text-muted-foreground">
-                  <T>This App does not request website access.</T>
-                </p>
-              )}
-            </div>
-
-            <div className="rounded-xl border border-border bg-card p-5">
-              <div className="flex items-center gap-2 text-sm font-medium">
-                <DatabaseIcon className="size-4 text-muted-foreground" />
-                <T>Isolated data</T>
+                    {preview.observePaths.length > 0 ? (
+                      <p>
+                        <T>
+                          Reading history observation is limited to{" "}
+                          <Var>{preview.observePaths.join(", ")}</Var> and stays off until you allow
+                          it when opening the App.
+                        </T>
+                      </p>
+                    ) : null}
+                  </div>
+                ) : (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    <T>This App does not request website access.</T>
+                  </p>
+                )}
               </div>
-              <p className="mt-2 text-xs text-muted-foreground">
-                <T>
-                  Stores data in its own isolated Space dataset (<Var>{preview.datasetLabel}</Var>)
-                  with no project access, no terminal access, and no background AI calls.
-                </T>
-              </p>
-              {openCurrent ? null : current?.dataUnavailable ? (
-                <p
-                  role="alert"
-                  data-install-data-unavailable=""
-                  className="mt-2 rounded-md border border-destructive/40 bg-destructive/5 px-2.5 py-2 text-xs text-destructive"
-                >
+
+              <div className="rounded-xl border border-border bg-card p-5">
+                <div className="flex items-center gap-2 text-sm font-medium">
+                  <DatabaseIcon className="size-4 text-muted-foreground" />
+                  <T>Isolated data</T>
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">
                   <T>
-                    This App's previous dataset was deleted. Choose an existing dataset to reconnect
-                    or create a new empty dataset before continuing.
+                    Stores data in its own isolated Space dataset (<Var>{preview.datasetLabel}</Var>
+                    ) with no project access, no terminal access, and no background AI calls.
                   </T>
                 </p>
-              ) : current ? (
-                <p
-                  data-install-preserves-dataset=""
-                  className="mt-2 text-xs font-medium text-foreground"
-                >
-                  <T>
-                    Your existing dataset (<Var>{current.dataId}</Var>) will be kept across this
-                    update.
-                  </T>
-                </p>
-              ) : null}
-              {needsDataSelection &&
-              (preview.existingDataCandidates.length > 0 ||
-                preview.alreadyInstalled?.dataUnavailable) ? (
-                <fieldset className="mt-3 space-y-2 border-t border-border/70 pt-3">
-                  <legend className="text-xs font-medium text-foreground">
-                    <T>Choose data storage</T>
-                  </legend>
-                  {preview.existingDataCandidates.map((candidate) => (
-                    <label
-                      key={candidate.dataId}
-                      className="flex cursor-pointer items-start gap-2 rounded-md border border-border/70 p-2 text-xs"
-                    >
+                {openCurrent ? null : current?.dataUnavailable ? (
+                  <p
+                    role="alert"
+                    data-install-data-unavailable=""
+                    className="mt-2 rounded-md border border-destructive/40 bg-destructive/5 px-2.5 py-2 text-xs text-destructive"
+                  >
+                    <T>
+                      This App's previous dataset was deleted. Choose an existing dataset to
+                      reconnect or create a new empty dataset before continuing.
+                    </T>
+                  </p>
+                ) : current ? (
+                  <p
+                    data-install-preserves-dataset=""
+                    className="mt-2 text-xs font-medium text-foreground"
+                  >
+                    <T>
+                      Your existing dataset (<Var>{current.dataId}</Var>) will be kept across this
+                      update.
+                    </T>
+                  </p>
+                ) : null}
+                {needsDataSelection &&
+                (preview.existingDataCandidates.length > 0 ||
+                  preview.alreadyInstalled?.dataUnavailable) ? (
+                  <fieldset className="mt-3 space-y-2 border-t border-border/70 pt-3">
+                    <legend className="text-xs font-medium text-foreground">
+                      <T>Choose data storage</T>
+                    </legend>
+                    {preview.existingDataCandidates.map((candidate) => (
+                      <label
+                        key={candidate.dataId}
+                        className="flex cursor-pointer items-start gap-2 rounded-md border border-border/70 p-2 text-xs"
+                      >
+                        <input
+                          type="radio"
+                          name="install-data-choice"
+                          value={candidate.dataId}
+                          checked={activeDataChoice === candidate.dataId}
+                          onChange={() =>
+                            setSelectedDataChoice({ key: requestKey, value: candidate.dataId })
+                          }
+                          className="mt-0.5"
+                        />
+                        <span className="min-w-0">
+                          <span className="block font-medium text-foreground">
+                            <T>
+                              Reconnect existing dataset: <Var>{candidate.name}</Var>
+                            </T>
+                          </span>
+                          <span className="block text-muted-foreground">
+                            {candidate.timeZone} · {candidate.dataId}
+                          </span>
+                        </span>
+                      </label>
+                    ))}
+                    <label className="flex cursor-pointer items-start gap-2 rounded-md border border-border/70 p-2 text-xs">
                       <input
                         type="radio"
                         name="install-data-choice"
-                        value={candidate.dataId}
-                        checked={activeDataChoice === candidate.dataId}
-                        onChange={() =>
-                          setSelectedDataChoice({ key: requestKey, value: candidate.dataId })
-                        }
+                        value="new"
+                        checked={activeDataChoice === "new"}
+                        onChange={() => setSelectedDataChoice({ key: requestKey, value: "new" })}
                         className="mt-0.5"
                       />
-                      <span className="min-w-0">
-                        <span className="block font-medium text-foreground">
-                          <T>
-                            Reconnect existing dataset: <Var>{candidate.name}</Var>
-                          </T>
-                        </span>
-                        <span className="block text-muted-foreground">
-                          {candidate.timeZone} · {candidate.dataId}
-                        </span>
+                      <span className="font-medium text-foreground">
+                        <T>Create a new empty dataset</T>
                       </span>
                     </label>
-                  ))}
-                  <label className="flex cursor-pointer items-start gap-2 rounded-md border border-border/70 p-2 text-xs">
-                    <input
-                      type="radio"
-                      name="install-data-choice"
-                      value="new"
-                      checked={activeDataChoice === "new"}
-                      onChange={() => setSelectedDataChoice({ key: requestKey, value: "new" })}
-                      className="mt-0.5"
-                    />
-                    <span className="font-medium text-foreground">
-                      <T>Create a new empty dataset</T>
-                    </span>
-                  </label>
-                </fieldset>
-              ) : null}
+                  </fieldset>
+                ) : null}
+              </div>
             </div>
-          </div>
+          )}
 
-          {!isDesktop ? (
+          {!isDesktop && preview.kind !== "project" ? (
             <div
               role="note"
               className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground"
@@ -505,10 +579,16 @@ export function InstalledAppInstallPage({
             </div>
           ) : null}
 
-          {current?.isDowngrade ? (
+          {installedProject?.version === preview.version &&
+          installedProject.sha256 !== preview.sha256 ? (
+            <p role="alert" className="text-sm text-destructive">
+              <T>This release has a different checksum. Your installed copy will be kept.</T>
+            </p>
+          ) : null}
+          {newer ? (
             <p role="status" className="flex items-center gap-2 text-sm">
               <span className="rounded bg-muted px-2 py-0.5 font-mono text-xs">
-                v{current.version}
+                v{newer.version}
               </span>
               <T>A newer version is already installed.</T>
             </p>
@@ -557,11 +637,23 @@ export function InstalledAppInstallPage({
               <Button
                 type="button"
                 data-install-confirm=""
-                disabled={installing || !preview.clientCompatible}
+                disabled={
+                  installing ||
+                  (!manageProject && !preview.clientCompatible) ||
+                  (preview.kind === "project" && !isDesktop)
+                }
                 onClick={() => void handleConfirmInstall()}
               >
                 {installing ? <Spinner className="size-4" /> : null}
-                {preview.alreadyInstalled?.dataUnavailable ? (
+                {preview.kind === "project" ? (
+                  manageProject ? (
+                    <T>Manage projects</T>
+                  ) : preview.projectInstall ? (
+                    <T>Update</T>
+                  ) : (
+                    <T>Install</T>
+                  )
+                ) : preview.alreadyInstalled?.dataUnavailable ? (
                   <T>Reconnect dataset</T>
                 ) : preview.alreadyInstalled ? (
                   <T>Update</T>

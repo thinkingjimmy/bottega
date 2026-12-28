@@ -50,8 +50,6 @@ import {
 import { getTextGenerationModelOptionsByInstance } from "../../modelSelection";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { ProviderModelPicker } from "../chat/ProviderModelPicker";
-// bottega: Text generation settings also show the App-specific host default.
-import { GlobalAppAiSetting } from "~/bottega/apps/authoring/AppAiModelChoice";
 import { Button } from "../ui/button";
 import { RefreshIcon } from "../ui/refresh-icon";
 import { toastManager } from "../ui/toast";
@@ -128,7 +126,6 @@ export function TextGeneratorsSettings({
           ) : null
         }
       >
-        <GlobalAppAiSetting environmentId={environmentId} readOnly={readOnly} />
         {generators.length === 0 ? <SettingsRow title={gt`No text generators yet`} /> : null}
         {generators.map(([id, config]) => {
           const name = textGeneratorDisplayName(config, messages);

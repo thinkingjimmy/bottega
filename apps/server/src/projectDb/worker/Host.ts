@@ -6,6 +6,13 @@
  */
 
 // oxlint-disable effecttsgo/node-builtin-import -- The subprocess has no Effect runtime and loads the Node built-ins itself.
+import {
+  inspectProjectTables,
+  type ProjectAppSchema,
+  type ProjectAppStorage,
+} from "./ProjectAppTables.ts";
+import { projectRecords, recordPolicy, type ProjectRecordScope } from "./ProjectRecords.ts";
+import type { ProjectRecordsResult } from "@t3tools/contracts/bottega";
 import type * as NodeCrypto from "node:crypto";
 import type * as NodeFS from "node:fs";
 import type * as NodeOS from "node:os";
@@ -77,6 +84,19 @@ export interface Files {
 }
 
 export interface Operations {
+  readonly appRecords: {
+    readonly input: ProjectRecordScope;
+    readonly output: ReturnType<typeof projectRecords>;
+  };
+  readonly appRecordsReadOnly: {
+    readonly input: { directory: string; scope: ProjectRecordScope };
+    readonly output: ProjectRecordsResult;
+  };
+  readonly appStorage: { readonly input: ProjectAppSchema; readonly output: ProjectAppStorage };
+  readonly appStorageReadOnly: {
+    readonly input: { directory: string; schema: ProjectAppSchema };
+    readonly output: ProjectAppStorage;
+  };
   readonly open: {
     readonly input:
       | string
@@ -143,6 +163,14 @@ export interface Operations {
     readonly output: BaseCatalog;
   };
   readonly tables: { readonly input: null; readonly output: ProjectDbTablesResult };
+  readonly metadataReadOnly: {
+    readonly input: { readonly directory: string };
+    readonly output: ProjectDbMetadataResult;
+  };
+  readonly transactionReadOnly: {
+    readonly input: { readonly directory: string; readonly request: TransactionInput };
+    readonly output: TransactionResult;
+  };
   readonly tablesReadOnly: {
     readonly input: { readonly directory: string };
     readonly output: ProjectDbTablesResult;
@@ -167,7 +195,11 @@ export interface Operations {
 }
 
 type Request = {
-  readonly [Op in keyof Operations]: { readonly op: Op; readonly input: Operations[Op]["input"] };
+  readonly [Op in keyof Operations]: {
+    readonly caller?: "app" | "host" | "agent";
+    readonly op: Op;
+    readonly input: Operations[Op]["input"];
+  };
 }[keyof Operations];
 
 export type ToWorker =
@@ -185,6 +217,9 @@ export type FromWorker =
   | { readonly type: "commitFinished" };
 
 interface Parts {
+  readonly recordPolicy: typeof recordPolicy;
+  readonly projectRecords: typeof projectRecords;
+  readonly inspectProjectTables: typeof inspectProjectTables;
   readonly nameKey: typeof nameKey;
   readonly makeSqlPolicy: typeof makeSqlPolicy;
   readonly makeRetentionEngine: typeof makeRetentionEngine;
@@ -246,6 +281,21 @@ function serve(require: NodeJS.Require, parts: Parts): void {
       try {
         const sourceFilename = path.join(directory, "data.db");
         const copiedFilename = path.join(tempDir, "data.db");
+        // The workspace lock excludes host writes. Detect other writers or a
+        // checkpoint changing the file set while the private snapshot is copied.
+        const signature = () =>
+          ["", "-wal", "-journal"]
+            .map((suffix) => {
+              const stat = fs.lstatSync(sourceFilename + suffix, {
+                throwIfNoEntry: false,
+                bigint: true,
+              });
+              if (!stat) return null;
+              if (!stat.isFile()) throw new Error("Invalid project database file.");
+              return [stat.dev, stat.ino, stat.size, stat.ctimeNs, stat.mtimeNs].join("/");
+            })
+            .join("|");
+        const before = signature();
         fs.copyFileSync(sourceFilename, copiedFilename);
         for (const suffix of ["-wal", "-journal"]) {
           const sidecar = sourceFilename + suffix;
@@ -253,6 +303,11 @@ function serve(require: NodeJS.Require, parts: Parts): void {
             fs.copyFileSync(sidecar, copiedFilename + suffix);
           }
         }
+        if (signature() !== before)
+          throw failures.fail(
+            "db_error",
+            "The project database changed during the read. Try again.",
+          );
         return {
           filename: copiedFilename,
           cleanup() {
@@ -289,9 +344,16 @@ function serve(require: NodeJS.Require, parts: Parts): void {
     open,
     queryReadOnly,
     tablesReadOnly,
+    appRecordsReadOnly,
+    appStorageReadOnly,
+    metadataReadOnly,
+    transactionReadOnly,
     vacuumSnapshotReadOnly,
     verifyAttachmentTargetReadOnly,
   } = parts.makeConnection({
+    projectRecords: parts.projectRecords,
+    recordPolicy: parts.recordPolicy,
+    inspectProjectTables: parts.inspectProjectTables,
     path,
     sqlite,
     pathToFileURL: url.pathToFileURL,
@@ -316,9 +378,17 @@ function serve(require: NodeJS.Require, parts: Parts): void {
   let connection: Connection | undefined;
 
   const run = async (request: Request): Promise<unknown> => {
+    policy.setCaller(request.caller ?? "agent");
+    if (request.op === "appRecordsReadOnly")
+      return appRecordsReadOnly(request.input.directory, request.input.scope);
+    if (request.op === "appStorageReadOnly")
+      return appStorageReadOnly(request.input.directory, request.input.schema);
     if (request.op === "queryReadOnly") {
       return queryReadOnly(request.input.directory, request.input.request);
     }
+    if (request.op === "metadataReadOnly") return metadataReadOnly(request.input.directory);
+    if (request.op === "transactionReadOnly")
+      return transactionReadOnly(request.input.directory, request.input.request);
     if (request.op === "tablesReadOnly") {
       return tablesReadOnly(request.input.directory);
     }
@@ -353,7 +423,12 @@ function serve(require: NodeJS.Require, parts: Parts): void {
     const active = connection;
     if (active === undefined) throw failures.fail("db_error", "The database is not open.");
     active.assertPresent();
+    policy.readOwners(active.writer);
     switch (request.op) {
+      case "appRecords":
+        return active.appRecords(request.input);
+      case "appStorage":
+        return active.appStorage(request.input);
       case "check":
         return null;
       case "query":
@@ -457,6 +532,9 @@ export function runConnectionWorker(): void {
     makeSqlPolicy,
     makeRetentionEngine,
     makeConnection,
+    projectRecords,
+    recordPolicy,
+    inspectProjectTables,
     makeMigrator,
   });
 }
@@ -466,6 +544,9 @@ export const workerSource = `"use strict";
   nameKey: ${nameKey.toString()},
   makeSqlPolicy: ${makeSqlPolicy.toString()},
   makeRetentionEngine: ${makeRetentionEngine.toString()},
+  recordPolicy: ${recordPolicy.toString()},
+  projectRecords: ${projectRecords.toString()},
+  inspectProjectTables: ${inspectProjectTables.toString()},
   makeConnection: ${makeConnection.toString()},
   makeMigrator: ${makeMigrator.toString()},
 });`;

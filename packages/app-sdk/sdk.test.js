@@ -38,7 +38,7 @@ class FileReaderFixture {
   }
 }
 
-function setup({ native = false, capabilities, results = {} } = {}) {
+function setup({ native = false, capabilities, aiConfigurations, results = {} } = {}) {
   const channel = new NodeWorkerThreads.MessageChannel();
   const host = channel.port2;
   const calls = [];
@@ -96,6 +96,7 @@ function setup({ native = false, capabilities, results = {} } = {}) {
               expiresAt: initialExpiresAt,
               theme: "dark",
               locale: "en",
+              ...(aiConfigurations ? { aiConfigurations } : {}),
               ...(capabilities ? { capabilities } : {}),
             },
           },
@@ -107,6 +108,9 @@ function setup({ native = false, capabilities, results = {} } = {}) {
   try {
     NodeVM.runInNewContext(source, {
       Blob,
+      TextEncoder,
+      atob,
+      btoa,
       URL,
       window,
       document,
@@ -803,4 +807,169 @@ it("round-trips transaction, table visibility, metadata, and retention policy db
       },
     ],
   ]);
+});
+const all = [{ directory: ".", effect: "include" }];
+const limits = [
+  {
+    operation: "writeText",
+    directory: "content/zh",
+    direct: false,
+    extensions: [".mdx"],
+    maxBytes: 1048576,
+  },
+  {
+    operation: "createBlob",
+    directory: "public/images/websites",
+    direct: true,
+    extensions: [".png"],
+    maxBytes: 6291456,
+  },
+];
+it("applies the effective project directory and operation independently from Base write access", async () => {
+  using host = setup({
+    results: {
+      "workspace.writeText": () => ({ status: "conflict" }),
+      "workspace.list": () => ({ status: "ok", entries: [], nextCursor: null }),
+    },
+  });
+  const { workspace } = host.sdk;
+  await host.sdk.init();
+  const updates = [];
+  const off = host.sdk.on("workspacepermissionschange", (next) => updates.push(next));
+  const path = "content/zh/course/one.mdx";
+  const attempt = () => workspace.writeText({ path, expectedRevision: "before", text: "保存" });
+  expect(await attempt()).toEqual({ status: "permission_denied" });
+  host.event("workspacepermissionschange", { read: all, write: all, writeLimits: limits });
+  await host.flushEvents();
+  expect(await attempt()).toEqual({ status: "conflict" });
+  expect(await workspace.list({ path: "." })).toMatchObject({ status: "ok" });
+  expect(workspace.canWrite({ operation: "writeText", path: "settings.json" })).toBe(false);
+  expect(
+    workspace.canWrite({ operation: "createBlob", path: "public/images/websites/icon.png" }),
+  ).toBe(true);
+  expect(
+    workspace.canWrite({ operation: "createBlob", path: "public/images/websites/nested/icon.png" }),
+  ).toBe(false);
+  host.event("workspacepermissionschange", {
+    read: all,
+    write: [...all, { effect: "exclude", directory: "public" }],
+    writeLimits: limits,
+  });
+  await host.flushEvents();
+  expect(
+    workspace.canWrite({ operation: "createBlob", path: "public/images/websites/icon.png" }),
+  ).toBe(false);
+  expect(workspace.canWrite({ operation: "writeText", path })).toBe(true);
+  host.event("workspacepermissionschange", { read: all, write: [], writeLimits: limits });
+  await host.flushEvents();
+  expect(await attempt()).toEqual({ status: "permission_denied" });
+  expect(updates).toHaveLength(3);
+  expect(updates.at(-1)).toEqual(host.sdk.context.workspace);
+  off();
+  expect(host.calls.map((c) => c.method)).toEqual(["workspace.writeText", "workspace.list"]);
+});
+it("moves 25 MiB in acknowledged 192 KiB chunks, never across the port as one Blob", async () => {
+  const size = 25 * 1024 * 1024;
+  const path = "sample.png";
+  const mime = "image/png";
+  const input = Buffer.alloc(size, 76);
+  input[size - 1] = 11;
+  let sent = 0;
+  const chunk = (offset) => {
+    const next = Math.min(size, offset + 192 * 1024);
+    return {
+      status: "ok",
+      size,
+      transferId: "download",
+      offset: next,
+      done: next === size,
+      mime,
+      data: input.subarray(offset, next).toString("base64"),
+    };
+  };
+  using host = setup({
+    results: {
+      "workspace.readBlob": () => chunk(0),
+      "workspace.readChunk": ({ offset }) => chunk(offset),
+      "workspace.createBlob": () => ({ status: "ok", transferId: "upload", offset: 0 }),
+      "workspace.writeChunk": ({ offset, data }) => {
+        expect(offset).toBe(sent);
+        expect(data.length).toBeLessThanOrEqual(256 * 1024);
+        const part = Buffer.from(data, "base64");
+        sent += part.length;
+        expect(part.equals(input.subarray(offset, sent))).toBe(true);
+        return { status: "ok", transferId: "upload", offset: sent };
+      },
+      "workspace.finishBlob": () => ({ status: "ok", size: sent, path }),
+    },
+  });
+  await host.sdk.init();
+  host.event("workspacepermissionschange", {
+    read: all,
+    write: all,
+    writeLimits: [
+      {
+        operation: "createBlob",
+        directory: ".",
+        direct: false,
+        extensions: [".png"],
+        maxBytes: size,
+      },
+    ],
+  });
+  await host.flushEvents();
+  const result = await host.sdk.workspace.readBlob({ path });
+  expect(result.blob.type).toBe(mime);
+  expect(await host.sdk.workspace.createBlob({ path, blob: result.blob })).toEqual({
+    status: "ok",
+    size,
+    path,
+  });
+  expect(host.calls[134].params).toEqual({ size, path, mime });
+});
+
+it("waits outside the request timer and discards a queued App call after a model change", async () => {
+  const started = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  let sent = 0;
+  using host = setup({
+    aiConfigurations: { review: "first" },
+    results: {
+      "ai.call": () => {
+        if (++sent === 2) started.resolve();
+        return release.promise;
+      },
+    },
+  });
+  const { sdk } = host;
+  await sdk.init();
+  expect(sdk.ai.configuration("review")).toBe("first");
+  const batch = [1, 2, 3].map((id) => sdk.ai.call("review", { id }));
+  await started.promise;
+  expect(sent).toBe(2);
+  expect(
+    host.calls.filter((c) => c.method === "ai.call").map((c) => c.params.configuration),
+  ).toEqual(["first", "first"]);
+  host.event("aiconfigurationchange", { review: "second" });
+  await host.flushEvents();
+  release.resolve({ result: { status: "selection_changed" } });
+  expect(await Promise.all(batch)).toEqual([
+    { result: { status: "selection_changed" } },
+    { result: { status: "selection_changed" } },
+    { status: "selection_changed" },
+  ]);
+  expect(sent).toBe(2);
+  expect(sdk.ai.configuration("review")).toBe("second");
+  expect(host.calls.some((c) => c.method === "app.error")).toBe(false);
+});
+it("resolves unavailable and stale AI selections without reporting an App fault", async () => {
+  using host = setup({
+    aiConfigurations: { off: null, review: "version" },
+    results: { "ai.call": () => ({ status: "stale_grant" }) },
+  });
+  expect(await host.sdk.ai.call("off")).toEqual({ status: "agent_unavailable" });
+  const result = await host.sdk.ai.call("review");
+  expect(result).toEqual({ status: "stale_grant" });
+  expect(result.result).toBeUndefined();
+  expect(host.calls.map((c) => c.method)).toEqual(["ai.call"]);
 });

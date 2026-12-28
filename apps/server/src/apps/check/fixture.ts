@@ -9,6 +9,7 @@
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import {
+  ProjectRecordRequest,
   APP_ASSET_GRANT_TTL_MS,
   APP_FILE_LIMIT,
   APP_RUNTIME_VERSION,
@@ -41,6 +42,8 @@ import { mediaMimeByFilename, sniffMediaType } from "../../bottega/mediaSniff.ts
 import { withAppCheckPage } from "../../htmlRender/headlessChrome.ts";
 import { defaultTimeLimits, type ConnectionWorker } from "../../projectDb/ConnectionWorker.ts";
 import { appPolicy, injectRuntime, runtimeTags } from "../AppAssets.ts";
+import type { OfficialAppAllowlistEntry } from "../../bottega/installedApps/OfficialAppAllowlist.ts";
+import { makeCheckWorkspace } from "./workspace.ts";
 import { readAttachment } from "../AppFiles.ts";
 import { appError, appFile } from "../AppPaths.ts";
 import { compileFunctionSchema, validateAppAiInput } from "../AppVersions.ts";
@@ -52,6 +55,7 @@ import {
   type CheckFinding,
 } from "./report.ts";
 
+const decodeRecord = Schema.decodeUnknownSync(ProjectRecordRequest, { onExcessProperty: "error" });
 const query = Schema.decodeUnknownSync(ProjectDbQueryOptions);
 const write = Schema.decodeUnknownSync(
   Schema.Struct({
@@ -135,7 +139,7 @@ const hostScript = String.raw`function (entry, rpcPath, context, session) {
           } else if (request.method === "db.unsubscribe") {
             subscriptions.delete(request.params.subscriptionId);
           } else if (
-            request.method === "db.exec" ||
+            request.method === "db.records" || request.method === "db.exec" ||
             request.method === "db.updateRow" ||
             request.method === "db.migrate"
           ) {
@@ -230,17 +234,22 @@ function sampleAiOutput(fn: ReturnType<typeof validateAppAiInput>) {
   );
 }
 
-async function makeFixture(input: {
-  readonly ref: AppRef;
-  readonly draft: string;
-  readonly workspace: string;
-  readonly staticDir?: string | undefined;
-  readonly manifest: AppManifest;
-  readonly connection: ConnectionWorker;
-  readonly empty: boolean;
-  readonly findings: CheckFinding[];
-}) {
+async function makeFixture(
+  input: {
+    readonly ref: AppRef;
+    readonly draft: string;
+    readonly workspace: string;
+    readonly staticDir?: string | undefined;
+    readonly manifest: AppManifest;
+    readonly connection: ConnectionWorker;
+    readonly empty: boolean;
+    readonly findings: CheckFinding[];
+    readonly installed?: OfficialAppAllowlistEntry;
+  },
+  files?: Effect.Success<ReturnType<typeof makeCheckWorkspace>>,
+) {
   const { ref, draft, workspace, manifest, connection, staticDir, empty, findings } = input;
+  const inputPolicy = input.installed?.project;
   const session = NodeCrypto.randomUUID();
   const rpcPath = "/check/" + NodeCrypto.randomUUID();
   const filesPrefix = "/api/check-files/";
@@ -252,6 +261,37 @@ async function makeFixture(input: {
   const onRequest = async (request: unknown) => {
     if (!Predicate.isObject(request)) throw appError("Invalid SDK request.");
     const { method, params } = request;
+    if (typeof method === "string" && method.startsWith("workspace.")) {
+      return {
+        result: files ? await files.dispatch(method, params) : { status: "permission_denied" },
+      };
+    }
+    if (input.installed) {
+      const policy = input.installed.project;
+      if (!policy || !files) throw appError("Missing package policy.");
+      if (method === "db.records") {
+        const operation = decodeRecord(params);
+        const writing = operation.operation === "put" || operation.operation === "delete";
+        if (writing && !files.context.write.length) throw appError("Read-only check.");
+        const result = await connection.call(
+          "appRecords",
+          {
+            schema: { ...policy, packageId: input.installed.packageId },
+            read: files.context.read,
+            write: files.context.write,
+            request: operation,
+          },
+          defaultTimeLimits.exec,
+        );
+        return { result, changedTables: writing ? [operation.table] : [] };
+      }
+      if (
+        !["app.error", "db.subscribe", "db.unsubscribe", "assets.renew", "ai.call"].includes(
+          String(method),
+        )
+      )
+        throw appError("Unavailable in an installed project App.");
+    }
     switch (method) {
       case "db.query":
         return { result: await connection.call("query", query(params), defaultTimeLimits.query) };
@@ -347,6 +387,10 @@ async function makeFixture(input: {
       case "ai.call": {
         const { name, input } = aiInput(params);
         const fn = validateAppAiInput(manifest, name, input ?? {});
+        if (inputPolicy && (fn.access !== "none" || !inputPolicy.functions.includes(name)))
+          return { result: { status: "permission_denied" } };
+        if (!Predicate.isObject(params) || params.configuration !== "check-" + name)
+          return { result: { status: "selection_changed" } };
         return { result: { result: sampleAiOutput(fn) } };
       }
       case "agent.run":
@@ -411,7 +455,7 @@ async function makeFixture(input: {
         if (!isFileId(id)) return;
         const bytes = uploaded.get(id);
         if (bytes) return response(bytes, mime(id));
-        if (empty) return;
+        if (empty || input.installed) return;
         const filename = await readAttachment(workspace, id);
         if (filename) return response(await NodeFSP.readFile(filename), mime(id));
         return;
@@ -451,7 +495,16 @@ async function makeFixture(input: {
         theme: "light",
         surface: "page",
         route: "",
-        canWrite: true,
+        canWrite: input.installed ? !!files?.context.write.length : true,
+        ...(input.installed ? { storage: "memory" } : {}),
+        ...(files ? { workspace: files.context } : {}),
+        ...(manifest.ai
+          ? {
+              aiConfigurations: Object.fromEntries(
+                manifest.ai.functions.map((fn) => [fn.name, "check-" + fn.name]),
+              ),
+            }
+          : {}),
         browser: UNSUPPORTED_APP_BROWSER_CAPABILITIES,
         entryUrl: new URL(entry, origin).href,
         fileUrlPrefix: origin + filesPrefix,
@@ -508,8 +561,13 @@ export const runCheckPass = Effect.fn("AppCheck.runPass")(function* (
     readonly steps: readonly AppCheckStep[];
   },
 ) {
+  const files = yield* makeCheckWorkspace(
+    input.manifest,
+    input.empty,
+    input.installed ? (input.installed.project?.writeLimits ?? []) : undefined,
+  );
   const fixture = yield* Effect.tryPromise({
-    try: () => makeFixture(input),
+    try: () => makeFixture(input, files),
     catch: () => appError("Could not prepare the App check page."),
   });
   return yield* withAppCheckPage(

@@ -14,6 +14,19 @@ import { assert, describe, expect, it } from "@effect/vitest";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as ServerConfig from "../../config.ts";
+import * as EnvironmentAuth from "../../auth/EnvironmentAuth.ts";
+import { layer as registryLayer } from "../../apps/AppRegistry.ts";
+import * as NodePlatformCrypto from "@effect/platform-node/NodeCrypto";
+import * as ServerEnvironment from "../../environment/ServerEnvironment.ts";
+import * as SqlitePersistence from "../../persistence/Sqlite.ts";
+import * as ManagedPolicy from "../../policy/ManagedPolicy.ts";
+import * as ServerSecretStore from "../../auth/ServerSecretStore.ts";
+import * as AppAssets from "../../apps/AppAssets.ts";
+import * as Fiber from "effect/Fiber";
+import * as Stream from "effect/Stream";
 import * as AssetSigner from "../../assets/AssetSigner.ts";
 import { runMigrations } from "../../persistence/Migrations.ts";
 import { make as makeAppDataService, AppDataService } from "../appData/AppDataService.ts";
@@ -24,9 +37,26 @@ import {
   make as makeInstalledAppService,
   type InstalledAppServiceOptions,
 } from "./InstalledAppService.ts";
-import { DEFAULT_OFFICIAL_APP_ALLOWLIST } from "./OfficialAppAllowlist.ts";
+import * as SqlClient from "effect/sql/SqlClient";
+import * as Schema from "effect/Schema";
+import {
+  InstalledAppPreviewResult,
+  InstalledProjectChangeResult,
+  InstalledProjectPage,
+} from "@t3tools/contracts/bottega";
+import { AuthSessionId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { AuthAdministrativeClientScopes } from "@t3tools/contracts/auth";
+import { WorkspaceFiles, workspaceFilesLayer } from "../../apps/WorkspaceFiles.ts";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
+import { CurrentAppClient } from "../../apps/AppClients.ts";
+import { ProjectDb, make as makeProjectDb } from "../../projectDb/ProjectDb.ts";
+import { ProjectStoreV2, layer as projectStoreLayer } from "../../orchestration-v2/ProjectStore.ts";
+import { DEFAULT_OFFICIAL_APP_ALLOWLIST, WRITE_APP_ENTRY } from "./OfficialAppAllowlist.ts";
 import { buildTestZip } from "./testZipHelper.ts";
 
+const encodePreview = Schema.encodeSync(InstalledAppPreviewResult);
+const encodeProjectChange = Schema.encodeSync(InstalledProjectChangeResult);
+const encodeProjectPage = Schema.encodeSync(InstalledProjectPage);
 function makeReleaseBundle(options: {
   readonly version: string;
   readonly schemaVersion?: number;
@@ -130,6 +160,14 @@ function makeTestEnv(
           signature,
       ),
   });
+  const store = projectStoreLayer.pipe(Layer.provide(sqliteLayer));
+  const projectDbLayer = Layer.effect(
+    ProjectDb,
+    Effect.gen(function* () {
+      const projects = yield* ProjectStoreV2;
+      return yield* makeProjectDb((id) => projects.get(id).pipe(Effect.orDie));
+    }),
+  ).pipe(Layer.provide(store));
   const installedLayer = Layer.effect(
     InstalledAppService,
     makeInstalledAppService({
@@ -139,9 +177,23 @@ function makeTestEnv(
       nowMs: () => clockMs,
       ...overrides,
     }),
-  ).pipe(Layer.provide(Layer.mergeAll(sqliteLayer, appDataLayer, testSignerLayer)));
+  ).pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        sqliteLayer,
+        appDataLayer,
+        testSignerLayer,
+        store,
+        projectDbLayer,
+        workspaceFilesLayer,
+      ),
+    ),
+  );
   return {
-    layer: Layer.mergeAll(sqliteLayer, appDataLayer, installedLayer),
+    layer: Layer.mergeAll(sqliteLayer, appDataLayer, installedLayer, workspaceFilesLayer),
+    registry: registryLayer.pipe(
+      Layer.provide(Layer.mergeAll(testSignerLayer, store, projectDbLayer)),
+    ),
     advanceMs: (ms: number) => {
       clockMs += ms;
     },
@@ -149,6 +201,497 @@ function makeTestEnv(
 }
 
 describe("InstalledAppService", () => {
+  it.live("installs one project bundle, isolates approvals and renews activation on rollback", () =>
+    Effect.gen(function* () {
+      const tmp = yield* Effect.acquireRelease(
+        Effect.promise(() => NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "project-install-"))),
+        (path) => Effect.promise(() => NodeFSP.rm(path, { recursive: true, force: true })),
+      );
+      const a = ProjectId.make("a"),
+        b = ProjectId.make("b");
+      const roots = new Map([
+        [a, NodePath.join(tmp, "a")],
+        [b, NodePath.join(tmp, "b")],
+      ]);
+      for (const root of roots.values()) yield* Effect.promise(() => NodeFSP.mkdir(root));
+      const entry = {
+        ...WRITE_APP_ENTRY,
+        packageId: "notebook",
+        project: {
+          ownerSource: "test:notes",
+          writeLimits: [
+            {
+              operation: "writeText" as const,
+              directory: ".",
+              direct: false,
+              extensions: [".md"],
+              maxBytes: 1024 * 1024,
+            },
+            {
+              operation: "createBlob" as const,
+              directory: ".",
+              direct: false,
+              extensions: [".png"],
+              maxBytes: 1024 * 1024,
+            },
+          ],
+          functions: [],
+          tables: [
+            {
+              name: "notes",
+              primaryKey: "path",
+              columns: [{ name: "path", type: "TEXT" as const, nullable: false }],
+            },
+          ],
+        },
+      };
+      const zip = (version: string) =>
+        buildTestZip([
+          {
+            name: "app.json",
+            content: JSON.stringify({
+              version: 1,
+              id: "notebook",
+              name: "Notes",
+              description: "Notes",
+              entry: "index.html",
+              tables: ["notes"],
+              sdk: "1",
+              schemaVersion: 1,
+              supportedClients: ["desktop"],
+              projectFiles: { read: ["."], write: [version === "1.0.0" ? "notes" : "."] },
+            }),
+          },
+          {
+            name: "base-schema.json",
+            content: JSON.stringify({ version: 1, tables: entry.project.tables }),
+          },
+          { name: "index.html", content: "<p>Notes</p>" },
+        ]);
+      const env = makeTestEnv(
+        tmp,
+        { latestVersion: "1.0.0", releases: new Map() },
+        {
+          allowlist: [entry],
+          releaseFetcher: {
+            fetchRelease: async (_entry, version = "1.0.0") => ({
+              version,
+              sha256: sha256Hex(zip(version)),
+              assetName: "notes.zip",
+              assetSize: zip(version).length,
+              repoUrl: "https://example.org",
+              releaseTag: "v" + version,
+              releaseUrl: "https://example.org",
+              releaseNotes: "",
+              minClientVersion: "0.1.0",
+              observeFingerprint: null,
+            }),
+            downloadAsset: async (release) => zip(release.version),
+          },
+        },
+      );
+      yield* Effect.gen(function* () {
+        yield* runMigrations();
+        const sql = yield* SqlClient.SqlClient;
+        for (const [projectId, root] of roots) {
+          yield* sql`INSERT INTO projection_projects(project_id,title,workspace_root,scripts_json,created_at,updated_at)
+              VALUES(${projectId},${String(projectId)},${root},'[]','2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z')`;
+        }
+        const apps = yield* InstalledAppService;
+        const data = yield* AppDataService;
+        const desktop = yield* apps.connectClient(
+          Effect.succeed("desktop"),
+          AuthAdministrativeClientScopes,
+          AuthSessionId.make("desktop-session"),
+        );
+        const web = yield* apps.connectClient(
+          Effect.succeed("web"),
+          AuthAdministrativeClientScopes,
+          AuthSessionId.make("web-session"),
+        );
+        const asWeb = Effect.provideService(CurrentAppClient, web);
+        const packageId = entry.packageId;
+        const change = apps.changeProject;
+        yield* Effect.gen(function* () {
+          const preview = yield* apps.previewInstall({ packageId });
+          expect(encodePreview(preview).kind).toBe("project");
+          const install = {
+            action: "install" as const,
+            packageId,
+            version: preview.version,
+            expectedSha256: preview.sha256,
+          };
+          expect((yield* change(install).pipe(asWeb, Effect.flip)).code).toBe("unsupported_client");
+          const orphan = NodePath.join(
+            tmp,
+            "installed-apps",
+            "project",
+            "inst_" + "a".repeat(24),
+            "b".repeat(24),
+          );
+          yield* Effect.promise(async () => {
+            await NodeFSP.mkdir(orphan, { recursive: true });
+            await NodeFSP.writeFile(NodePath.join(orphan, ".installing"), "");
+            await NodeFSP.writeFile(NodePath.join(orphan, "archive.zip"), "partial");
+          });
+          const first = encodeProjectChange(yield* change(install)).installation!;
+          expect(yield* Effect.promise(() => NodeFSP.readdir(NodePath.dirname(orphan)))).toEqual(
+            [],
+          );
+          expect(first.bindings).toEqual([]);
+          expect((yield* data.list()).datasets).toEqual([]);
+          expect((yield* apps.list().pipe(asWeb)).projectApps).toBeUndefined();
+          const { installationId, snapshotId } = first;
+          const ref = { installationId, snapshotId };
+          const prepare = (projectId: ProjectId) =>
+            change({ action: "prepare", ...ref, projectId });
+          const abandoned = encodeProjectChange(yield* prepare(a)).pending!;
+          yield* change({ action: "cancel", ...ref, ticket: abandoned.ticket });
+          expect(
+            (yield* Effect.flip(
+              change({ action: "confirm", ...ref, ticket: abandoned.ticket, decision: "allow" }),
+            )).code,
+          ).toBe("installation_changed");
+          const ticketA = encodeProjectChange(yield* prepare(a)).pending!.ticket;
+          const ticketB = (yield* prepare(b)).pending!.ticket;
+          // Reviewing the same release cannot invalidate another project's pending approval.
+          expect((yield* change(install)).installationId).toBe(first.installationId);
+          expect((yield* apps.list()).projectApps?.[0]?.bindings).toEqual([]);
+          const confirm = {
+            action: "confirm" as const,
+            ...ref,
+            ticket: ticketA,
+            decision: "allow" as const,
+          };
+          yield* change(confirm);
+          expect((yield* Effect.flip(change(confirm))).code).toBe("installation_changed");
+          const bound = (yield* change({ ...confirm, ticket: ticketB, decision: "view" }))
+            .installation!;
+          expect(bound.bindings.find((item) => item.projectId === a)?.canWrite).toBe(true);
+          expect(bound.bindings.find((item) => item.projectId === b)?.canWrite).toBe(false);
+          const link = bound.bindings.find((item) => item.projectId === a)!;
+          const open = {
+            ...ref,
+            projectId: a,
+            bindingId: link.bindingId,
+            activationId: link.activationId,
+          };
+          expect((yield* apps.openProject(open).pipe(asWeb, Effect.flip)).code).toBe(
+            "unsupported_client",
+          );
+          const page = yield* apps.openProject(open);
+          expect(encodeProjectPage(page).storage).toBe("memory");
+          const mount = page.entryUrl.split("/").find((segment) => segment.startsWith("~"))!;
+          const http = HttpRouter.toWebHandler(
+            AppAssets.layer.pipe(
+              Layer.provide(Layer.succeed(InstalledAppService, apps)),
+              Layer.provide(env.registry),
+              Layer.provide(
+                EnvironmentAuth.layer.pipe(
+                  Layer.provide(ManagedPolicy.layerTest()),
+                  Layer.provide(SqlitePersistence.layerMemory),
+                  Layer.provide(ServerSecretStore.layer),
+                  Layer.provide(ServerEnvironment.layerIdentity),
+                ),
+              ),
+              Layer.provide(NodePlatformCrypto.layer),
+              Layer.provideMerge(ServerConfig.layerTest(tmp, { prefix: "test-assets-" })),
+              Layer.provideMerge(NodeHttpServer.layerHttpServices),
+            ),
+            { disableLogger: true },
+          );
+          yield* Effect.addFinalizer(() => Effect.promise(() => http.dispose()));
+          const asset = (path: string, authorized = true) =>
+            Effect.promise(() =>
+              http.handler(
+                new Request("https://test.example" + path, {
+                  headers: authorized ? { "X-Bottega-App-Channel": page.desktopChannel! } : {},
+                }),
+              ),
+            );
+          expect((yield* asset(page.entryUrl, false)).status).toBe(401);
+          const html = yield* asset(page.entryUrl);
+          expect(html.status).toBe(200);
+          expect(html.headers.get("cache-control")).toContain("no-store");
+          expect(html.headers.get("content-security-policy")).toContain(
+            "frame-ancestors bottega://app",
+          );
+          const runtimePath = "/api/app-runtime/1/" + mount + "/sdk.js";
+          expect(yield* Effect.promise(() => html.text())).toContain(runtimePath);
+          const sdk = yield* asset(runtimePath);
+          expect(sdk.status).toBe(200);
+          expect(sdk.headers.get("cache-control")).toContain("no-store");
+          expect(yield* Effect.promise(() => sdk.text())).toContain("db.records");
+          expect(yield* apps.resolveAssetGrant(mount)).toBeUndefined();
+          expect(page.desktopChannel).toHaveLength(43);
+          expect(page.entryUrl).not.toContain(page.desktopChannel);
+          expect(
+            yield* apps.resolveAssetGrant(
+              mount,
+              false,
+              Effect.succeed("channel:" + page.desktopChannel),
+            ),
+          ).toBeDefined();
+          expect(
+            yield* apps.resolveAssetGrant(mount, false, Effect.succeed("channel:wrong")),
+          ).toBeUndefined();
+          expect(
+            yield* apps.resolveAssetGrant(mount, false, Effect.succeed(web.sessionId)),
+          ).toBeUndefined();
+          const grant = yield* apps.resolveAssetGrant(
+            mount,
+            false,
+            Effect.succeed(desktop.sessionId),
+          );
+          expect(grant?.restriction?.ancestor).toBe("bottega://app");
+          expect(yield* apps.file(installationId, snapshotId, "index.html")).toBeUndefined();
+          expect((yield* apps.file(installationId, snapshotId, "index.html", grant))?.isEntry).toBe(
+            true,
+          );
+          const request = {
+            table: "notes",
+            operation: "put" as const,
+            args: { key: "notes/a.md", expectedRevision: null, values: {} },
+          };
+          const second = bound.bindings.find((item) => item.projectId === b)!;
+          const view = {
+            ...ref,
+            projectId: b,
+            bindingId: second.bindingId,
+            activationId: second.activationId,
+          };
+          expect((yield* apps.openProject(view)).canWrite).toBe(false);
+          const workspace = yield* WorkspaceFiles;
+          const files = workspace.handlers(desktop, (target) =>
+            target.kind === "installedProject"
+              ? apps.workspaceAuthority(target)
+              : Effect.fail({ status: "permission_denied" }),
+          );
+          const fileRef = (target: typeof open) => ({
+            kind: "installedProject" as const,
+            projectId: target.projectId,
+            installationId,
+            bindingId: target.bindingId,
+          });
+          const access = files[WS_METHODS.appsGetProjectFileAccess];
+          const readFile = files[WS_METHODS.appsWorkspaceRead],
+            write = files[WS_METHODS.appsWorkspaceWrite];
+          const path = "notes/demo.md";
+          const docs = [];
+          for (const target of [open, view]) {
+            const root = roots.get(target.projectId)!;
+            yield* Effect.promise(async () => {
+              await NodeFSP.mkdir(NodePath.join(root, "notes"));
+              await NodeFSP.writeFile(NodePath.join(root, path), target.projectId);
+            });
+            const ref = fileRef(target);
+            const response = yield* access(ref);
+            if (response.status !== "ok") throw new Error(response.status);
+            const doc = { ref, version: response.access.version };
+            const loaded = yield* readFile({ ...doc, request: { operation: "readText", path } });
+            if (!("text" in loaded)) throw new Error(loaded.status);
+            expect(loaded.text).toBe(target.projectId);
+            docs.push(doc);
+            const saved = yield* write({
+              ...doc,
+              request: {
+                operation: "writeText",
+                path,
+                expectedRevision: loaded.revision,
+                text: "only a",
+              },
+            });
+            expect(saved.status).toBe(target === open ? "ok" : "permission_denied");
+            expect(
+              yield* Effect.promise(() => NodeFSP.readFile(NodePath.join(root, path), "utf8")),
+            ).toBe(target === open ? "only a" : "b");
+          }
+          const docA = docs[0]!;
+          expect(
+            (yield* readFile({
+              ...docA,
+              ref: { ...docA.ref, projectId: b },
+              request: { operation: "readText", path },
+            })).status,
+          ).toBe("stale_snapshot");
+          const update = files[WS_METHODS.appsSetProjectFileAccess];
+          const restricted = yield* update({ ...docA, decision: "view_only" });
+          if (restricted.status !== "ok") throw new Error(restricted.status);
+          expect(restricted.access.version.activationId).toBe(link.activationId);
+          expect(
+            (yield* readFile({ ...docA, request: { operation: "readText", path } })).status,
+          ).toBe("stale_grant");
+          expect((yield* update({ ...docA, decision: "allow_writes" })).status).toBe("stale_grant");
+          expect(
+            (yield* update({
+              ...docA,
+              version: restricted.access.version,
+              decision: "allow_writes",
+            })).status,
+          ).toBe("ok");
+          expect((yield* apps.records({ ref: view, request }).pipe(Effect.flip)).code).toBe(
+            "unsupported_client",
+          );
+          expect((yield* apps.records({ ref: open, request }).pipe(asWeb, Effect.flip)).code).toBe(
+            "unsupported_client",
+          );
+          expect(
+            (yield* apps.records({
+              ref: open,
+              request: { table: "notes", operation: "page", args: {} },
+            })).storage,
+          ).toBe("memory");
+          const firstEvent = yield* apps
+            .recordsSubscribe({ ref: open, tables: [] })
+            .pipe(Stream.runHead, Effect.forkChild({ startImmediately: true }));
+          expect((yield* apps.openProject(open)).storage).toBe("memory");
+          const saved = yield* apps.records({ ref: open, request });
+          expect(yield* Fiber.join(firstEvent)).toMatchObject({
+            value: { tables: ["notes"], schemaChanged: true },
+          });
+          const lastEvent = yield* apps
+            .recordsSubscribe({ ref: open, tables: ["notes"] })
+            .pipe(Stream.runHead, Effect.forkChild({ startImmediately: true }));
+          expect(saved.records[0]?.key).toBe("notes/a.md");
+          expect((yield* apps.records({ ref: open, request }).pipe(Effect.flip)).code).toBe(
+            "conflict",
+          );
+          expect((yield* apps.openProject(open)).storage).toBe("project");
+          const next = {
+            ...install,
+            version: "1.1.0-beta.10",
+            previous: ref,
+            expectedSha256: sha256Hex(zip("1.1.0-beta.10")),
+          };
+          yield* sql`UPDATE bottega_project_snapshots SET schema_version=2 WHERE snapshot_id=${snapshotId}`;
+          expect((yield* Effect.flip(change(next))).code).toBe("schema_incompatible");
+          expect((yield* apps.list()).projectApps?.[0]?.snapshotId).toBe(snapshotId);
+          yield* sql`UPDATE bottega_project_snapshots SET schema_version=1 WHERE snapshot_id=${snapshotId}`;
+          const updated = (yield* change(next)).installation!;
+          const older = yield* apps.previewInstall({ packageId, version: "1.1.0-beta.2" });
+          expect(older.projectInstall?.isDowngrade).toBe(true);
+          expect((yield* Fiber.join(lastEvent))._tag).toBe("None");
+          expect((yield* asset(runtimePath)).status).toBe(401);
+          expect((yield* asset(page.entryUrl)).status).toBe(401);
+          expect(updated.bindings.find((item) => item.projectId === b)).toMatchObject({
+            canWrite: false,
+            pendingWrite: [],
+          });
+          const updating = updated.bindings.find((item) => item.projectId === a)!;
+          expect(
+            (yield* Effect.flip(
+              apps.openProject({
+                ...open,
+                snapshotId: updated.snapshotId,
+                activationId: updating.activationId,
+              }),
+            )).code,
+          ).toBe("installation_changed");
+          expect(
+            yield* apps.resolveAssetGrant(mount, false, Effect.succeed(desktop.sessionId)),
+          ).toBeUndefined();
+          const nextRef = { installationId, snapshotId: updated.snapshotId };
+          const ticket = (yield* change({ action: "prepare", projectId: a, ...nextRef })).pending!;
+          expect(ticket.write).toEqual([
+            { directory: ".", effect: "include" },
+            { directory: "notes", effect: "exclude" },
+          ]);
+          expect(ticket.currentWrite).toEqual([{ directory: "notes", effect: "include" }]);
+          const kept = (yield* change({
+            ...confirm,
+            ...nextRef,
+            ticket: ticket.ticket,
+            decision: "decline",
+          })).installation!;
+          expect(kept.bindings.find((item) => item.projectId === a)).toMatchObject({
+            canWrite: true,
+            pendingWrite: [],
+          });
+          const restored = (yield* change({
+            ...nextRef,
+            action: "rollback",
+            targetSnapshotId: snapshotId,
+          })).installation!;
+          expect(restored.bindings.find((item) => item.projectId === b)).toMatchObject({
+            canWrite: false,
+            pendingWrite: [],
+          });
+          expect(restored.bindings[0]?.activationId).not.toBe(bound.bindings[0]?.activationId);
+          expect(
+            yield* apps.resolveAssetGrant(mount, false, Effect.succeed(desktop.sessionId)),
+          ).toBeUndefined();
+          expect((yield* Effect.flip(apps.openProject(open))).code).toBe("installation_changed");
+          expect((yield* apps.records({ ref: open, request }).pipe(Effect.flip)).code).toBe(
+            "installation_changed",
+          );
+          const old = restored.bindings.find((item) => item.projectId === a)!;
+          expect(
+            (yield* readFile({ ...docA, request: { operation: "readText", path } })).status,
+          ).toBe("stale_snapshot");
+          const active = { ...open, activationId: old.activationId };
+          const read = { table: "notes", operation: "get" as const, args: { key: "notes/a.md" } };
+          expect(yield* apps.records({ ref: active, request: read })).toEqual(saved);
+          const current = yield* access(docA.ref);
+          if (current.status !== "ok") throw new Error(current.status);
+          const upload = yield* write({
+            ref: docA.ref,
+            version: current.access.version,
+            request: {
+              operation: "createBlob",
+              path: "notes/image.png",
+              size: 8,
+              mime: "image/png",
+            },
+          });
+          expect(upload.status).toBe("ok");
+          const staging = () =>
+            Effect.promise(() => NodeFSP.readdir(NodePath.join(roots.get(a)!, ".bottega/files")));
+          expect(yield* staging()).toHaveLength(1);
+          const after = (yield* change({ ...ref, action: "unbind", bindingId: old.bindingId }))
+            .installation!;
+          expect(after.bindings.map((item) => item.projectId)).toEqual([b]);
+          expect(yield* staging()).toEqual([]);
+          expect((yield* access(docA.ref)).status).toBe("stale_snapshot");
+          expect((yield* access(docs[1]!.ref)).status).toBe("ok");
+          expect((yield* apps.records({ ref: active, request: read }).pipe(Effect.flip)).code).toBe(
+            "installation_changed",
+          );
+          const stale = (yield* prepare(a)).pending!;
+          const fresh = (yield* prepare(a)).pending!;
+          const again = (yield* change({
+            ...confirm,
+            ticket: fresh.ticket,
+          })).installation!.bindings.find((item) => item.projectId === a)!;
+          expect(again.bindingId).not.toBe(old.bindingId);
+          expect(
+            yield* apps.records({
+              ref: { ...open, bindingId: again.bindingId, activationId: again.activationId },
+              request: read,
+            }),
+          ).toEqual(saved);
+          yield* change({ ...ref, action: "unbind", bindingId: again.bindingId });
+          expect((yield* Effect.flip(change({ ...confirm, ticket: stale.ticket }))).code).toBe(
+            "installation_changed",
+          );
+          const pending = (yield* prepare(a)).pending!;
+          const moved = NodePath.join(tmp, "moved");
+          yield* Effect.promise(() => NodeFSP.mkdir(moved));
+          yield* sql`UPDATE projection_projects SET workspace_root=${moved} WHERE project_id=${a}`;
+          expect((yield* Effect.flip(change({ ...confirm, ticket: pending.ticket }))).code).toBe(
+            "installation_changed",
+          );
+          yield* change({ ...ref, action: "uninstall" });
+          expect((yield* apps.list()).projectApps).toBeUndefined();
+          expect(yield* Effect.promise(() => NodeFSP.readdir(NodePath.join(tmp, "a")))).toContain(
+            ".bottega",
+          );
+          expect(yield* Effect.promise(() => NodeFSP.readdir(NodePath.join(tmp, "b")))).toEqual([
+            "notes",
+          ]);
+        }).pipe(Effect.provideService(CurrentAppClient, desktop));
+      }).pipe(Effect.provide(env.layer));
+    }).pipe(Effect.scoped),
+  );
   it("uses the public release files when GitHub API quota is exhausted and pins the previewed version", async () => {
     const entry = DEFAULT_OFFICIAL_APP_ALLOWLIST[0]!;
     const root = `https://github.com/${entry.repo}/releases`;
@@ -211,6 +754,10 @@ describe("InstalledAppService", () => {
 
         const badPkg = yield* Effect.flip(installed.previewInstall({ packageId: "random-repo" }));
         assert.strictEqual(badPkg.code, "not_in_allowlist");
+        const desktopOnly = yield* Effect.flip(
+          installed.previewInstall({ packageId: "zhuanxie", version: "0.2.1" }),
+        );
+        assert.strictEqual(desktopOnly.code, "unsupported_client");
 
         const preview = yield* installed.previewInstall({ packageId: "x-reader" });
         const swapped = makeReleaseBundle({ version: preview.version, bodyLabel: "other" });

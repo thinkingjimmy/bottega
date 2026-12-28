@@ -1,3 +1,5 @@
+// bottega: Share Electron’s single header listener with authenticated App frames.
+import { desktopAppHeaders } from "../bottega/appBrowser/AppFrameNetworkGuard.ts";
 import * as NetAddress from "effect/net/NetAddress";
 import * as Result from "effect/Result";
 import type * as Electron from "electron";
@@ -119,7 +121,13 @@ export function installMainWindowRemoteRequestHeaderPolicy(
   session.webRequest.onBeforeSendHeaders(
     { urls: REMOTE_REQUEST_URL_PATTERNS },
     (details, callback) => {
-      const requestHeaders = stripDesktopOriginHeaders(policy, details);
+      // bottega: Only attach mount credentials to the matching registered frame.
+      const stripped = stripDesktopOriginHeaders(policy, details);
+      const requestHeaders =
+        desktopAppHeaders(session, {
+          ...details,
+          requestHeaders: stripped ?? details.requestHeaders,
+        }) ?? stripped;
       callback(requestHeaders === undefined ? {} : { requestHeaders });
     },
   );

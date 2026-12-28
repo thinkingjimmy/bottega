@@ -56,11 +56,13 @@ import {
   type MobileAppDocumentEvent,
   type MobileAppDocumentStatus,
 } from "./AppWebView.logic";
+import { usePublishedAppAi } from "./usePublishedAppAi";
 import { APP_ACCESS_REFRESH_LEAD_MS, mobileApps } from "./mobileApps";
 import { isMobileAppWriteAllowed } from "./projectMove/mobileProjectMove.logic";
 import { useIsMobileProjectWriteLockedByMove } from "./projectMove/mobileProjectMoveStore";
 
 export function AppWebView(props: {
+  readonly visibleForAi?: boolean;
   readonly app: AppDetail;
   readonly environmentId: EnvironmentId;
   readonly origin: string;
@@ -175,6 +177,7 @@ export function AppWebView(props: {
 
 function AppDocument({
   app,
+  visibleForAi = false,
   environmentId,
   origin,
   route = "",
@@ -210,7 +213,9 @@ function AppDocument({
   );
   const writeLockedByMove = useIsMobileProjectWriteLockedByMove(environmentId, app.projectId);
   const canOpenProjectFile = Boolean(onOpenProjectFile && canReadProjectFiles);
+  const ai = usePublishedAppAi(environmentId, app, visibleForAi);
   const context = {
+    aiHost: ai.host,
     surface: "page" as const,
     route,
     routeRevision: 0,
@@ -504,6 +509,7 @@ function AppDocument({
   }
   return (
     <View className="flex-1 bg-screen">
+      {ai.notice}
       <WebView
         ref={(view) => {
           webView.current = view;

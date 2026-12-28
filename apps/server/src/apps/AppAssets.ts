@@ -84,6 +84,7 @@ function grantCacheControl(expiresAt: number, nowMs: number): string {
 }
 
 export interface AppPolicyOptions {
+  readonly ancestor?: string | undefined;
   /** Remove external script CDNs (`esm.sh`, `cdn.jsdelivr.net`) and confine static script/style origins. */
   readonly strictNoExternalScripts?: boolean | undefined;
   /** Optional same-origin path prefix (e.g. `/api/apps/<project>/<app>/`) for strict script/style confinement. */
@@ -138,7 +139,7 @@ export function appPolicy(
     ...(builtIn ? ["worker-src blob:"] : []),
     "base-uri 'none'",
     "form-action 'none'",
-    `frame-ancestors ${ancestors.join(" ")}`,
+    `frame-ancestors ${options?.ancestor ?? ancestors.join(" ")}`,
   ].join("; ");
 }
 
@@ -204,6 +205,22 @@ const responseFile = Effect.fn("AppAssets.responseFile")(function* (
 // the same route option that http.ts gives the upstream signed URL routes.
 const GRANT_URL_ROUTE_OPTIONS = { redactedParams: ["*"] };
 
+// A grant URL alone never authenticates an HTTP request for a restricted App.
+// Authenticate lazily so ordinary legacy signed assets retain their existing behavior.
+const assetSession = (
+  auth: EnvironmentAuth.EnvironmentAuth["Service"],
+  request: HttpServerRequest.HttpServerRequest,
+) =>
+  request.headers["x-bottega-app-channel"]
+    ? Effect.succeed("channel:" + request.headers["x-bottega-app-channel"])
+    : Effect.suspend(() => auth.authenticateHttpRequest(request)).pipe(
+        Effect.match({
+          onFailure: () => undefined,
+          onSuccess: (session) =>
+            session.scopes.includes(AuthOrchestrationReadScope) ? session.sessionId : undefined,
+        }),
+      );
+
 const canReadAppAssets = (
   auth: EnvironmentAuth.EnvironmentAuth["Service"],
   request: HttpServerRequest.HttpServerRequest,
@@ -231,7 +248,9 @@ const published = (
       if (!isAppRef(ref)) return notFound;
       const mount = segments[0]?.startsWith("~") ? segments.shift() : undefined;
       const grant =
-        mount === undefined ? undefined : yield* registry.resolveAssetGrant(mount, true);
+        mount === undefined
+          ? undefined
+          : yield* registry.resolveAssetGrant(mount, true, assetSession(auth, request));
       if (mount === undefined) {
         if (!(yield* canReadAppAssets(auth, request))) return unauthorized;
       } else if (grant?.projectId !== projectId || grant?.appId !== appId) {
@@ -241,6 +260,8 @@ const published = (
       if (!isRelative(path)) return notFound;
       const asset = yield* registry.file(ref, path, grant?.snapshotId);
       if (!asset) return notFound;
+      if ((asset.manifest.supportedClients || asset.manifest.projectFiles) && !grant?.restriction)
+        return unauthorized;
       if (grant?.assetsOnly && asset.isEntry) return unauthorized;
       const strictSandbox = !asset.builtIn && isStrictSandboxAppManifest(asset.manifest);
       const appScopePrefix = `${APP_ASSET_ROUTE_PREFIX}/${encodeURIComponent(ref.projectId)}/${encodeURIComponent(ref.appId)}/`;
@@ -250,7 +271,11 @@ const published = (
         asset.builtIn,
         asset.manifest.network,
         appId === BOTTEGA_BASE_APP_ID,
-        strictSandbox ? { strictNoExternalScripts: true, assetPrefix: appScopePrefix } : undefined,
+        {
+          strictNoExternalScripts: strictSandbox,
+          assetPrefix: appScopePrefix,
+          ancestor: grant?.restriction?.ancestor,
+        },
       );
       const { staticDir } = yield* ServerConfig;
       if (asset.isEntry) {
@@ -285,9 +310,11 @@ const published = (
       const immutableSnapshotAsset =
         grant !== undefined &&
         (!asset.builtIn || staticDir !== undefined || CONTENT_HASHED_ASSET_PATTERN.test(path));
-      const cacheControl = immutableSnapshotAsset
-        ? grantCacheControl(grant.expiresAt, yield* Clock.currentTimeMillis)
-        : "private, no-cache";
+      const cacheControl = grant?.restriction
+        ? "no-store"
+        : immutableSnapshotAsset
+          ? grantCacheControl(grant.expiresAt, yield* Clock.currentTimeMillis)
+          : "private, no-cache";
       const response = yield* responseFile(asset.filename, {
         ...baseResourceHeaders,
         "cache-control": cacheControl,
@@ -332,7 +359,9 @@ const installed = (
       if (!isInstalledAppId(installationId) || !isInstalledSnapshotId(snapshotId)) return notFound;
       const mount = segments[0]?.startsWith("~") ? segments.shift() : undefined;
       const grant =
-        mount === undefined ? undefined : yield* installedApps.resolveAssetGrant(mount, true);
+        mount === undefined
+          ? undefined
+          : yield* installedApps.resolveAssetGrant(mount, true, assetSession(auth, request));
       if (mount === undefined) {
         if (!(yield* canReadAppAssets(auth, request))) return unauthorized;
       } else if (grant?.installationId !== installationId || grant?.snapshotId !== snapshotId) {
@@ -340,13 +369,16 @@ const installed = (
       }
       const path = segments.join("/");
       if (!isRelative(path)) return notFound;
-      const asset = yield* installedApps.file(installationId, snapshotId, path);
+      const asset = yield* installedApps.file(installationId, snapshotId, path, grant);
       if (!asset) return notFound;
+      if ((asset.manifest.supportedClients || asset.manifest.projectFiles) && !grant?.restriction)
+        return unauthorized;
       if (grant?.assetsOnly && asset.isEntry) return unauthorized;
       // Installed external Apps ALWAYS enforce strict no-CDN CSP scoped to the active snapshot prefix.
       const snapshotScopePrefix = `${APP_INSTALLED_ASSET_ROUTE_PREFIX}/${encodeURIComponent(installationId)}/${encodeURIComponent(snapshotId)}/`;
       const csp = appPolicy(url.value.origin, grant?.embedOrigin, false, [], false, {
         strictNoExternalScripts: true,
+        ancestor: grant?.restriction?.ancestor,
         assetPrefix: snapshotScopePrefix,
       });
       const { staticDir } = yield* ServerConfig;
@@ -378,8 +410,9 @@ const installed = (
           "content-security-policy": csp,
         });
       }
-      const cacheControl =
-        grant !== undefined
+      const cacheControl = grant?.restriction
+        ? "no-store"
+        : grant !== undefined
           ? grantCacheControl(grant.expiresAt, yield* Clock.currentTimeMillis)
           : "private, no-cache";
       const response = yield* responseFile(asset.filename, {
@@ -408,11 +441,11 @@ const runtime = (
       if (Option.isNone(url)) return notFound;
       const segments = pathParts(url.value, runtimePrefix);
       const mount = segments[0]?.startsWith("~") ? segments.shift() : undefined;
-      let grant: { readonly expiresAt: number } | undefined;
+      let grant: { readonly expiresAt: number; readonly restriction?: unknown } | undefined;
       if (mount !== undefined) {
-        grant = yield* registry.resolveAssetGrant(mount, true);
+        grant = yield* registry.resolveAssetGrant(mount, true, assetSession(auth, request));
         if (!grant && installedApps) {
-          grant = yield* installedApps.resolveAssetGrant(mount, true);
+          grant = yield* installedApps.resolveAssetGrant(mount, true, assetSession(auth, request));
         }
       }
       if (mount === undefined) {
@@ -442,8 +475,9 @@ const runtime = (
         catch: mapAppError,
       });
       if (!filename) return notFound;
-      const runtimeCacheControl =
-        staticDir && current
+      const runtimeCacheControl = grant?.restriction
+        ? "no-store"
+        : staticDir && current
           ? grant !== undefined
             ? grantCacheControl(grant.expiresAt, yield* Clock.currentTimeMillis)
             : "private, max-age=31536000, immutable"
@@ -506,7 +540,10 @@ const attachments = (
     const [projectId, ...segments] = pathParts(url.value, APP_FILE_ROUTE_PREFIX);
     if (!isProjectId(projectId)) return notFound;
     const mount = segments[0]?.startsWith("~") ? segments.shift() : undefined;
-    const grant = mount === undefined ? undefined : yield* registry.resolveAssetGrant(mount);
+    const grant =
+      mount === undefined
+        ? undefined
+        : yield* registry.resolveAssetGrant(mount, false, assetSession(auth, request));
     if (mount === undefined) {
       if (!(yield* canReadAppAssets(auth, request))) return unauthorized;
     } else if (grant?.projectId !== projectId) {
@@ -528,7 +565,7 @@ const attachments = (
       Option.getOrElse(Mime.getType(filename), () => "application/octet-stream");
     const inline = !download && /^(?:image|audio|video)\//.test(detectedType);
     const attachmentCacheControl =
-      grant !== undefined && inline
+      grant !== undefined && !grant.restriction && inline
         ? grantCacheControl(grant.expiresAt, yield* Clock.currentTimeMillis)
         : "no-store";
     const headers: Record<string, string> = {

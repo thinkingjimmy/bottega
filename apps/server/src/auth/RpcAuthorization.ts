@@ -220,6 +220,18 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.projectsEnsureScratch]: AuthOrchestrationOperateScope,
   [WS_METHODS.projectsCreateNew]: AuthOrchestrationOperateScope,
   // bottega: Read-only sessions may inspect and subscribe, while writes require operate.
+  // bottega: Authorize and classify App-specific Base calls independently.
+  [WS_METHODS.appDbQuery]: AuthOrchestrationReadScope,
+  [WS_METHODS.appDbExec]: AuthOrchestrationOperateScope,
+  [WS_METHODS.appDbTransaction]: AuthOrchestrationOperateScope,
+  [WS_METHODS.appDbUpdateRow]: AuthOrchestrationOperateScope,
+  [WS_METHODS.appDbMigrate]: AuthOrchestrationOperateScope,
+  [WS_METHODS.appDbTables]: AuthOrchestrationReadScope,
+  [WS_METHODS.appDbSetTableVisibility]: AuthOrchestrationOperateScope,
+  [WS_METHODS.appDbGetMetadata]: AuthOrchestrationReadScope,
+  [WS_METHODS.appDbPreviewRetentionPolicy]: AuthOrchestrationReadScope,
+  [WS_METHODS.appDbApplyRetentionPolicy]: AuthOrchestrationOperateScope,
+  [WS_METHODS.appDbSubscribe]: AuthOrchestrationReadScope,
   [WS_METHODS.projectDbQuery]: AuthOrchestrationReadScope,
   [WS_METHODS.projectDbExec]: AuthOrchestrationOperateScope,
   [WS_METHODS.projectDbTransaction]: AuthOrchestrationOperateScope,
@@ -256,6 +268,12 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.appDataSubscribe]: AuthOrchestrationReadScope,
   [WS_METHODS.appDataSubscribeLibrary]: AuthOrchestrationReadScope,
   // bottega: Installed external App package operations follow read and operate scopes.
+  // bottega: Project installation changes.
+  // bottega: Authorize and classify App-specific Base calls independently.
+  [WS_METHODS.installedAppsRecords]: AuthFilesystemReadScope,
+  [WS_METHODS.installedAppsRecordsSubscribe]: AuthFilesystemReadScope,
+  [WS_METHODS.installedAppsOpenProject]: AuthFilesystemReadScope,
+  [WS_METHODS.installedAppsChangeProject]: AuthOrchestrationOperateScope,
   [WS_METHODS.installedAppsList]: AuthOrchestrationReadScope,
   [WS_METHODS.installedAppsGet]: AuthOrchestrationReadScope,
   [WS_METHODS.installedAppsPreviewInstall]: AuthOrchestrationReadScope,
@@ -327,9 +345,16 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.inlineQuestionPromoteToSideChat]: AuthOrchestrationOperateScope,
   [WS_METHODS.inlineQuestionSubscribe]: AuthOrchestrationReadScope,
   [WS_METHODS.appsList]: AuthOrchestrationReadScope,
+  // bottega: Grant management and App file access require file scopes.
+  [WS_METHODS.appsGetProjectFileAccess]: AuthFilesystemReadScope,
+  [WS_METHODS.appsSetProjectFileAccess]: AuthFilesystemWriteScope,
+  [WS_METHODS.appsWorkspaceRead]: AuthFilesystemReadScope,
+  [WS_METHODS.appsWorkspaceWrite]: AuthFilesystemWriteScope,
   [WS_METHODS.appsGet]: AuthOrchestrationReadScope,
   [WS_METHODS.appsVersions]: AuthOrchestrationReadScope,
   [WS_METHODS.appsMigrationWarnings]: AuthOrchestrationReadScope,
+  // bottega: Preflight uses the same scope as structured generation.
+  [WS_METHODS.appsResolveAiSelections]: AuthOrchestrationOperateScope,
   [WS_METHODS.appsGetSettings]: AuthOrchestrationReadScope,
   [WS_METHODS.appsAiLog]: AuthOrchestrationReadScope,
   [WS_METHODS.appsSubscribe]: AuthOrchestrationReadScope,

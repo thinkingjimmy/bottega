@@ -44,7 +44,10 @@ describe("appInstallLinks", () => {
     ).toBe("/apps/install/x-reader?version=2.0.0");
   });
 
-  it("accepts X repository and release URLs only when pasted into the installer", () => {
+  it("accepts official repository and release URLs only when pasted into the installer", () => {
+    expect(
+      parseAppInstallLink("github.com/thinkingjimmy/bottega-write/releases/tag/v0.2.1"),
+    ).toEqual({ packageId: "zhuanxie", version: "0.2.1" });
     const repo = "github.com/thinkingjimmy/bottega-x";
     for (const url of [repo, `https://${repo}/`, `https://${repo}/releases/latest`]) {
       expect(parseAppInstallLink(url)).toEqual({ packageId: "x-reader" });
@@ -60,6 +63,7 @@ describe("appInstallLinks", () => {
 
   it("rejects arbitrary hosts, unknown query params, commands, permissions, and path traversal", () => {
     const rejected = [
+      "https://www.getbottega.app/apps/install/zhuanxie/?project=demo",
       "https://evil.example/apps/install/x-reader/",
       "http://www.getbottega.app/apps/install/x-reader/",
       "https://github.com/thinkingjimmy/bottega-x/releases/download/v1.0.0/x.zip",

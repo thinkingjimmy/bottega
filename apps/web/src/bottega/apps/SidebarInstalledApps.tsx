@@ -6,10 +6,12 @@
  */
 
 import { RegistryContext } from "@effect/atom-react";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { AppWindowIcon, GlobeIcon } from "lucide-react";
 import { useContext } from "react";
-import { SidebarMenuItem } from "~/components/ui/sidebar";
+import { isElectron } from "~/env";
+import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
+import { SidebarMenuItem, useSidebarMobile } from "~/components/ui/sidebar";
 import { AppActionsMenu, AppSidebarMenuItem, SidebarAppRow } from "./appNavigation";
 import { installedAppsPin, runAppCommand } from "./appRpc";
 import { useInstalledAppsCatalog } from "./useInstalledAppsCatalog";
@@ -22,13 +24,28 @@ export function SidebarInstalledApps({
   readonly dismiss: () => void;
 }) {
   const registry = useContext(RegistryContext);
-  const { entries, primaryEnvironmentId } = useInstalledAppsCatalog();
+  const { entries, primaryEnvironmentId, projectEntries } = useInstalledAppsCatalog();
   const pinnedEntries = entries.filter((entry) => entry.app.pinned);
 
-  if (pinnedEntries.length === 0) return null;
+  const projects = projectEntries.flatMap(({ app, environmentId }) =>
+    app.bindings.filter((b) => b.canRead).map((binding) => ({ binding, app, environmentId })),
+  );
+  if (pinnedEntries.length === 0 && !projects.length) return null;
 
   return (
     <>
+      {isElectron
+        ? projects.map(({ app, environmentId, binding }) => (
+            <SidebarMenuItem key={JSON.stringify([environmentId, binding.bindingId])}>
+              <ProjectAppLink
+                installationId={app.installationId}
+                environmentId={environmentId}
+                bindingId={binding.bindingId}
+                label={app.name + " · " + binding.projectName}
+              />
+            </SidebarMenuItem>
+          ))
+        : null}
       {pinnedEntries.map(({ environmentId, environmentLabel, app }) => {
         const hrefPath = `/apps/installed/${app.installationId}`;
         const Icon = app.icon === "globe" ? GlobeIcon : AppWindowIcon;
@@ -69,6 +86,85 @@ export function SidebarInstalledApps({
           </SidebarMenuItem>
         );
       })}
+    </>
+  );
+}
+
+type Entry = ReturnType<typeof useInstalledAppsCatalog>["projectEntries"][number];
+function ProjectAppLink({
+  installationId,
+  environmentId,
+  bindingId,
+  label,
+}: {
+  installationId: string;
+  environmentId: Entry["environmentId"];
+  bindingId: string;
+  label: string;
+}) {
+  const active = useLocation({
+    select: ({ pathname, search }) =>
+      pathname === "/apps/installed/" + installationId &&
+      search.environmentId === environmentId &&
+      search.bindingId === bindingId,
+  });
+  const { isMobile, setOpenMobile } = useSidebarMobile();
+  return (
+    <SidebarAppRow
+      actions={null}
+      isActive={active}
+      onClick={() => {
+        if (isMobile) setOpenMobile(false);
+      }}
+      render={
+        <Link
+          to="/apps/installed/$installationId"
+          params={{ installationId }}
+          search={{ environmentId, bindingId }}
+          activeOptions={{ exact: true }}
+        />
+      }
+    >
+      <AppWindowIcon />
+      <span className="truncate" dir="auto">
+        {label}
+      </span>
+    </SidebarAppRow>
+  );
+}
+
+export function ProjectFolderApps({ group }: { readonly group: SidebarProjectSnapshot }) {
+  const { projectEntries } = useInstalledAppsCatalog();
+  return (
+    <>
+      {projectEntries.flatMap(({ app, environmentId }) =>
+        app.bindings.flatMap((binding) => {
+          if (
+            !binding.canRead ||
+            !group.memberProjectRefs.some(
+              (r) => r.environmentId === environmentId && r.projectId === binding.projectId,
+            )
+          )
+            return [];
+          return [
+            <SidebarMenuItem
+              key={JSON.stringify([environmentId, binding.bindingId])}
+              className="ms-4"
+            >
+              <ProjectAppLink
+                environmentId={environmentId}
+                installationId={app.installationId}
+                bindingId={binding.bindingId}
+                label={
+                  group.memberProjectRefs.length > 1
+                    ? app.name + " · " + binding.projectName
+                    : app.name
+                }
+              />
+            </SidebarMenuItem>,
+          ];
+        }),
+      )}
     </>
   );
 }

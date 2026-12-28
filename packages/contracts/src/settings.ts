@@ -55,6 +55,8 @@ import {
   DEFAULT_TEXT_GENERATION_REASONING_EFFORT,
   ProviderOptionSelections,
 } from "./model.ts";
+// bottega: Legacy App selections belong to the self-published source only.
+import { migrateAppOverrides } from "./bottegaAppSources.ts";
 import { ModelSelection } from "./modelSelection.ts";
 import { ProjectScript, type ProjectMutation } from "./project.ts";
 import { DEFAULT_RUNTIME_MODE, RuntimeMode } from "./providerPolicy.ts";
@@ -1856,11 +1858,15 @@ export const ServerSettings = Schema.Struct({
       }),
     ),
   ),
-  // bottega: App AI selection is a host preference and is independent of App manifests.
+  // bottega: Retain the saved default for existing self-published Apps.
   appAiModelSelection: Schema.NullOr(ModelSelection).pipe(
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
   appAiModelOverrides: Schema.Record(Schema.String, ModelSelection).pipe(
+    Schema.decodeTo(
+      Schema.toType(Schema.Record(Schema.String, ModelSelection)),
+      SchemaTransformation.transform({ decode: migrateAppOverrides, encode: migrateAppOverrides }),
+    ),
     Schema.withDecodingDefault(Effect.succeed({})),
   ),
   threadTitleInstructions: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
@@ -2604,7 +2610,6 @@ export const ServerSettingsPatch = Schema.Struct({
   ghqCloneLayout: Schema.optionalKey(Schema.Boolean),
   textGenerationModelSelection: Schema.optionalKey(ModelSelectionPatch),
   // bottega: A null value removes an individual App's override.
-  appAiModelSelection: Schema.optionalKey(Schema.NullOr(ModelSelection)),
   appAiModelOverrides: Schema.optionalKey(
     Schema.Record(Schema.String, Schema.NullOr(ModelSelection)),
   ),

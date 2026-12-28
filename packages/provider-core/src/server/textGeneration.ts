@@ -125,6 +125,9 @@ export interface TranscriptionPostProcessingResult {
 
 // bottega: Only drivers with a text-generation runner implement this operation.
 export interface StructuredGenerationInput {
+  // bottega: App calls must revalidate the account immediately before dispatch.
+  readonly strictModel?: boolean | undefined;
+  readonly beforeSend?: Effect.Effect<boolean> | undefined;
   readonly cwd: string;
   readonly prompt: string;
   readonly modelSelection: ModelSelection;

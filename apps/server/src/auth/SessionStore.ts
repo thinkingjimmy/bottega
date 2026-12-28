@@ -452,6 +452,8 @@ export class SessionStore extends Context.Service<
       input: {
         readonly proofKeyThumbprint: string;
         readonly ttl: Duration.Duration;
+        // bottega: Bind only after proof and renewal checks.
+        readonly clientSurface?: AuthClientMetadata["surface"];
         readonly renewalWindow: Duration.Duration;
         readonly consumeProof: Effect.Effect<
           void,
@@ -587,6 +589,8 @@ function toClientMetadata(record: {
   readonly os: string | null;
   readonly browser: string | null;
   // bottega: Propagate persisted peer-link environmentId into AuthClientMetadata.
+  // bottega: Read surface from the authenticated row.
+  readonly surface?: AuthClientMetadata["surface"];
   readonly environmentId?: AuthClientMetadata["environmentId"] | null;
   // bottega: Propagate the persisted peer-link identity into AuthClientMetadata.
   readonly peerLink?: boolean | null;
@@ -601,6 +605,8 @@ function toClientMetadata(record: {
     ...(record.os ? { os: record.os } : {}),
     ...(record.browser ? { browser: record.browser } : {}),
     // bottega: Expose persisted peer-link environmentId on AuthClientMetadata.
+    // bottega: Propagate it to authenticated HTTP and WS clients.
+    ...(record.surface ? { surface: record.surface } : {}),
     ...(record.environmentId ? { environmentId: record.environmentId } : {}),
     // bottega: Expose the persisted peer-link identity on AuthClientMetadata.
     ...(record.peerLink ? { peerLink: true } : {}),
@@ -840,6 +846,8 @@ const make = Effect.gen(function* () {
         scopes: claims.scopes,
         method: claims.method,
         client: {
+          // bottega: Persist the surface on new sessions.
+          ...(client.surface ? { surface: client.surface } : {}),
           label: client.label ?? null,
           ipAddress: client.ipAddress ?? null,
           userAgent: client.userAgent ?? null,
@@ -1178,6 +1186,8 @@ const make = Effect.gen(function* () {
       const extended = yield* authSessions
         .extend({
           sessionId: claims.sid,
+          // bottega: A successful renewal may upgrade an old session in place.
+          ...(input.clientSurface ? { clientSurface: input.clientSurface } : {}),
           expiresAt: DateTime.add(now, { milliseconds: Duration.toMillis(input.renewalWindow) }),
           now,
         })
@@ -1211,7 +1221,8 @@ const make = Effect.gen(function* () {
         token: renewedToken,
         ...(check ? { check } : {}),
         method: claims.method,
-        client: toClientMetadata(row.value.client),
+        // bottega: The post-renewal row includes the newly bound surface.
+        client: Option.isSome(session) ? session.value.client : toClientMetadata(row.value.client),
         expiresAt,
         scopes: row.value.scopes,
         proofKeyThumbprint: input.proofKeyThumbprint,

@@ -193,7 +193,7 @@ const make = Effect.gen(function* () {
           empty,
           steps,
           findings,
-        }).pipe(Effect.provideContext(browserServices));
+        }).pipe(Effect.scoped, Effect.provideContext(browserServices));
       }).pipe(
         Effect.scoped,
         Effect.catch((error) => {

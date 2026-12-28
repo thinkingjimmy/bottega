@@ -30,11 +30,14 @@ const registerRestrictedFrame = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.APP_FRAME_GUARD_REGISTER_CHANNEL,
   payload: Schema.Struct({
     registrationId: SessionIdSchema,
+    desktopChannel: Schema.optionalKey(
+      Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_-]{43}$/u)),
+    ),
     frameUrl: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(4_096)),
   }),
   result: Schema.Boolean,
   handler: Effect.fn("desktop.ipc.appBrowser.registerRestrictedFrame")(function* (
-    { registrationId, frameUrl },
+    { registrationId, frameUrl, desktopChannel },
     event,
   ) {
     if (!event) return false;
@@ -59,6 +62,7 @@ const registerRestrictedFrame = DesktopIpc.makeIpcMethod({
       ownerWebContentsId: sender.id,
       registrationId,
       frameUrl,
+      desktopChannel,
     });
   }),
 });

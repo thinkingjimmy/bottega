@@ -214,6 +214,9 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
     operation,
     cwd,
     prompt,
+    // bottega: Keep structured App calls bound to the rendered selection.
+    strictModel,
+    beforeSend,
     outputSchema: outputSchemaJson,
     modelSelection,
     investigate,
@@ -244,6 +247,9 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
       toJsonSchemaObject(outputSchemaJson),
       "Failed to encode structured output schema.",
     );
+    // bottega: Refuse alias substitution for a confirmed App model.
+    if (strictModel && resolvedModelSelection.model !== modelSelection.model)
+      return yield* new TextGenerationError({ operation, detail: "selection_changed" });
     const caps = getClaudeCatalogModelCapabilities(catalog, resolvedModelSelection.model);
     const descriptors = getProviderOptionDescriptors({
       caps,
@@ -391,6 +397,9 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
         forceKillAfter: "1 second",
       });
 
+      // bottega: No prompt leaves this process until the host confirms the binding.
+      if (beforeSend && !(yield* beforeSend))
+        return yield* new TextGenerationError({ operation, detail: "selection_changed" });
       const child = yield* commandSpawner
         .spawn(command)
         .pipe(
@@ -424,7 +433,10 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
       runClaudeCommand(true, withImages).pipe(
         Effect.filterOrElse(
           (result) =>
-            result.exitCode === 0 || !result.stderr.includes(NO_SESSION_PERSISTENCE_REJECTED),
+            // bottega: Never retry a strict App call with a different persistence policy.
+            strictModel === true ||
+            result.exitCode === 0 ||
+            !result.stderr.includes(NO_SESSION_PERSISTENCE_REJECTED),
           () => runClaudeCommand(false, withImages),
         ),
       );

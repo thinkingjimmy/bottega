@@ -8,7 +8,7 @@
 import { BOTTEGA_BASE_TOOLS } from "@t3tools/contracts/bottega";
 import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import * as Effect from "effect/Effect";
-import { ProjectDb } from "../../../projectDb/ProjectDb.ts";
+import { ProjectDb, ProjectDbCaller } from "../../../projectDb/ProjectDb.ts";
 import { AppRegistry } from "../../../apps/AppRegistry.ts";
 import { ThreadGeneratedMedia } from "../../../bottega/threadGeneratedMedia.ts";
 import { ProviderInstanceRegistry } from "../../../provider/ProviderInstanceRegistry.ts";
@@ -39,20 +39,22 @@ const targetProject = Effect.fn("BaseToolkit.targetProject")(function* (write: b
   };
 });
 
+// Attribute foreground and deferred operations independently of page-controlled change metadata.
+const asAgent = Effect.provideService(ProjectDbCaller, "agent");
 export const layer = McpToolAccess.toLayer(BaseToolkit, {
   [BOTTEGA_BASE_TOOLS.listTables]: McpToolAccess.readsAsCaller(() =>
     Effect.gen(function* () {
       const { projectId } = yield* targetProject(false);
       const db = yield* ProjectDb;
       return { tables: yield* db.tables({ projectId }) };
-    }),
+    }).pipe(asAgent),
   ),
   [BOTTEGA_BASE_TOOLS.query]: McpToolAccess.readsAsCaller((input) =>
     Effect.gen(function* () {
       const { projectId } = yield* targetProject(false);
       const db = yield* ProjectDb;
       return yield* db.query({ ...input, projectId, withRecord: true });
-    }),
+    }).pipe(asAgent),
   ),
   [BOTTEGA_BASE_TOOLS.exec]: McpToolAccess.actsAsCaller((input) =>
     Effect.gen(function* () {
@@ -82,7 +84,7 @@ export const layer = McpToolAccess.toLayer(BaseToolkit, {
         source: "agent",
         withRecord: true,
       });
-    }),
+    }).pipe(asAgent),
   ),
   [BOTTEGA_BASE_TOOLS.attachFile]: McpToolAccess.actsAsCaller((input) =>
     Effect.gen(function* () {
@@ -123,7 +125,7 @@ export const layer = McpToolAccess.toLayer(BaseToolkit, {
         ...(input.name === undefined ? {} : { name: input.name }),
         ...(worktreePath === undefined ? {} : { worktreePath }),
       });
-    }),
+    }).pipe(asAgent),
   ),
   [BOTTEGA_BASE_TOOLS.updateAttachments]: McpToolAccess.actsAsCaller((input, activeRunId) =>
     Effect.gen(function* () {
@@ -176,7 +178,7 @@ export const layer = McpToolAccess.toLayer(BaseToolkit, {
       }
       const db = yield* ProjectDb;
       return yield* db.updateAttachments({ ...input, projectId, source: "agent" });
-    }),
+    }).pipe(asAgent),
   ),
   [BOTTEGA_BASE_TOOLS.createTable]: McpToolAccess.actsAsCaller((input) =>
     Effect.gen(function* () {
@@ -184,7 +186,7 @@ export const layer = McpToolAccess.toLayer(BaseToolkit, {
       const db = yield* ProjectDb;
       const { id } = yield* db.createTable({ ...input, ...target });
       return { migrationId: id };
-    }),
+    }).pipe(asAgent),
   ),
   [BOTTEGA_BASE_TOOLS.migrate]: McpToolAccess.actsAsCaller((input) =>
     Effect.gen(function* () {
@@ -194,6 +196,6 @@ export const layer = McpToolAccess.toLayer(BaseToolkit, {
       const apps = yield* AppRegistry;
       const warnings = yield* apps.migrationWarnings(target.projectId, destructive ?? []);
       return { migrationId: id, warnings };
-    }),
+    }).pipe(asAgent),
   ),
 });

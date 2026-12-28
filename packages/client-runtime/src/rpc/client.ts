@@ -100,6 +100,9 @@ export type EnvironmentSubscriptionRpcTag =
   | typeof WS_METHODS.promptStashSubscribe
   // bottega: Space, App, isolated appData, project move, and in-place action card feeds stay open while mounted.
   | typeof WS_METHODS.appsSubscribe
+  // bottega: Keep project App streams out of the unary RPC client.
+  | typeof WS_METHODS.appDbSubscribe
+  | typeof WS_METHODS.installedAppsRecordsSubscribe
   | typeof WS_METHODS.projectDbSubscribe
   | typeof WS_METHODS.appDataSubscribe
   | typeof WS_METHODS.appDataSubscribeLibrary

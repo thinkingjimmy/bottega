@@ -11,6 +11,7 @@ import {
   AuthEnvironmentMaintainScope,
   // bottega: App project file RPCs require filesystem read scope.
   AuthFilesystemReadScope,
+  AuthFilesystemWriteScope,
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
   AuthPreviewOperateScope,
@@ -111,11 +112,18 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.appsRemove]: AuthOrchestrationOperateScope,
   [WS_METHODS.appsPublish]: AuthOrchestrationOperateScope,
   [WS_METHODS.appsRestore]: AuthOrchestrationOperateScope,
+  // bottega: Preflight uses the same scope as structured generation.
+  [WS_METHODS.appsResolveAiSelections]: AuthOrchestrationOperateScope,
   [WS_METHODS.appsAiCall]: AuthOrchestrationOperateScope,
   [WS_METHODS.appsAgentRun]: AuthOrchestrationOperateScope,
   [WS_METHODS.appsSetSettings]: AuthOrchestrationOperateScope,
   [WS_METHODS.appsClearErrors]: AuthOrchestrationOperateScope,
   // bottega: Opening or searching project files from Apps requires filesystem read access.
+  // bottega: Project App file grants and versioned workspace operations.
+  [WS_METHODS.appsGetProjectFileAccess]: AuthFilesystemReadScope,
+  [WS_METHODS.appsSetProjectFileAccess]: AuthFilesystemWriteScope,
+  [WS_METHODS.appsWorkspaceRead]: AuthFilesystemReadScope,
+  [WS_METHODS.appsWorkspaceWrite]: AuthFilesystemWriteScope,
   [WS_METHODS.appsResolveProjectFile]: AuthFilesystemReadScope,
   [WS_METHODS.appsSearchProjectFiles]: AuthFilesystemReadScope,
   [WS_METHODS.filesPut]: AuthOrchestrationOperateScope,

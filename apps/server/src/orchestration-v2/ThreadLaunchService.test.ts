@@ -1058,6 +1058,11 @@ it.effect("refuses an App's third running conversation until one of them ends", 
 
       const ended = running[0]!;
       const projection = yield* threads.getThreadProjection(ended);
+      // bottega: A restored App task must still count against the original source only.
+      const persisted = (yield* threads.getShellSnapshot({ projectId })).threads.find(
+        (t) => t.id === ended,
+      );
+      assert.equal(persisted?.origin?.sourceKey, '["v2","project","project:launch-test","ledger"]');
       yield* threads.dispatch({
         type: "run.interrupt",
         commandId: CommandId.make("command:app-task:interrupt"),

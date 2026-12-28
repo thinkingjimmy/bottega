@@ -8,6 +8,7 @@
 import { expect, it, vi } from "vite-plus/test";
 import {
   createAppFrameNetworkGuard,
+  desktopAppHeaders,
   type WebRequestDetailsLike,
   type WebRequestSessionLike,
 } from "./AppFrameNetworkGuard.ts";
@@ -120,4 +121,33 @@ it("refuses to register non-App URLs", () => {
   ).toBe(false);
   expect(onBeforeRequest).not.toHaveBeenCalled();
   expect(guard.activeRegistrationCount()).toBe(0);
+});
+
+it("sends a mount channel only to its registered desktop frame and runtime", () => {
+  const guard = createAppFrameNetworkGuard();
+  const { session } = makeFakeSession();
+  const frameUrl = "https://work.example/api/installed-apps/inst/snap/~grant.sig/index.html";
+  const frame = { url: frameUrl, parent: {} };
+  const channel = "x".repeat(43);
+  expect(
+    guard.registerFrame({
+      session,
+      registrationId: "test-doc",
+      ownerWebContentsId: 7,
+      frameUrl,
+      desktopChannel: channel,
+    }),
+  ).toBe(true);
+  const headers = (url: string, webContentsId = 7, resourceType = "script") =>
+    desktopAppHeaders(session, { url, frame, webContentsId, resourceType, requestHeaders: {} });
+  expect(headers(frameUrl, 7, "subFrame")?.["X-Bottega-App-Channel"]).toBe(channel);
+  expect(
+    headers("https://work.example/api/app-runtime/1/~grant.sig/sdk.js")?.["X-Bottega-App-Channel"],
+  ).toBe(channel);
+  expect(headers(frameUrl, 8)).toBeUndefined();
+  expect(headers(frameUrl.replace("~grant", "~another"))).toBeUndefined();
+  expect(headers(frameUrl.replace("work.example", "other.example"))).toBeUndefined();
+  expect(headers("https://work.example/api/session")).toBeUndefined();
+  guard.unregisterOwner(7);
+  expect(headers(frameUrl)).toBeUndefined();
 });

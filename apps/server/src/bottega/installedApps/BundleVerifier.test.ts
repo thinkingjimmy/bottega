@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { InstalledAppError } from "@t3tools/contracts/bottega";
 import { sha256Hex, verifyInstalledAppArchive } from "./BundleVerifier.ts";
-import { DEFAULT_OFFICIAL_APP_ALLOWLIST } from "./OfficialAppAllowlist.ts";
+import { DEFAULT_OFFICIAL_APP_ALLOWLIST, WRITE_APP_ENTRY } from "./OfficialAppAllowlist.ts";
 import { buildTestZip } from "./testZipHelper.ts";
 
 const X_ALLOWLIST_ENTRY = DEFAULT_OFFICIAL_APP_ALLOWLIST[0]!;
@@ -82,6 +82,80 @@ async function expectBundleFailure(
 }
 
 describe("BundleVerifier", () => {
+  it("checks the actual project ZIP against its own table, client, function and script policy", async () => {
+    const policy = WRITE_APP_ENTRY.project!;
+    const check = (
+      overrides: Record<string, unknown> = {},
+      code = "export const note='eval()'; // new Function()",
+      tables: unknown = policy.tables,
+      html = '<script type="module" src="./note.js"></script>',
+    ) =>
+      verifyInstalledAppArchive({
+        allowlistEntry: WRITE_APP_ENTRY,
+        archiveBytes: buildTestZip([
+          {
+            name: "app.json",
+            content: JSON.stringify(
+              makeValidManifest({
+                id: "zhuanxie",
+                tables: policy.tables.map((t) => t.name),
+                browser: undefined,
+                projectFiles: { read: ["."], write: ["content/zh"] },
+                supportedClients: ["desktop"],
+                ...overrides,
+              }),
+            ),
+          },
+          { name: "base-schema.json", content: JSON.stringify({ version: 1, tables }) },
+          { name: "index.html", content: html },
+          { name: "note.js", content: code, deflate: true },
+        ]),
+      });
+    expect((await check()).manifest.supportedClients).toEqual(["desktop"]);
+    for (const supportedClients of [
+      undefined,
+      [],
+      ["desktop", "desktop"],
+      ["web"],
+      ["desktop", "cli"],
+      "desktop",
+    ]) {
+      await expect(check({ supportedClients })).rejects.toMatchObject({ code: "bundle_invalid" });
+    }
+    for (const projectFiles of [
+      { read: [".", "../"] },
+      { read: ["notes"], write: ["notes2"] },
+      { read: [".ENV.local"] },
+    ]) {
+      await expect(check({ projectFiles })).rejects.toMatchObject({ code: "bundle_invalid" });
+    }
+    await expect(check({ browser: makeValidManifest().browser })).rejects.toMatchObject({
+      code: "bundle_invalid",
+    });
+    await expect(check({}, undefined, policy.tables.slice(1))).rejects.toMatchObject({
+      code: "bundle_invalid",
+    });
+    const fn = {
+      name: "proofread",
+      description: "Check text",
+      prompt: "Check",
+      input: { type: "object" },
+      output: { type: "object" },
+      access: "none",
+    };
+    expect((await check({ ai: { functions: [fn] } })).manifest.ai?.functions).toHaveLength(1);
+    for (const access of [undefined, "read-project"]) {
+      await expect(check({ ai: { functions: [{ ...fn, access }] } })).rejects.toMatchObject({
+        code: "bundle_invalid",
+      });
+    }
+    for (const code of ["eval('')", "new Function('')", "Function('')", "let ="]) {
+      await expect(check({}, code)).rejects.toMatchObject({ code: "bundle_invalid" });
+    }
+    await expect(
+      check({}, undefined, undefined, '<button onclick="eval()"></button>'),
+    ).rejects.toMatchObject({ code: "bundle_invalid" });
+  });
   it("accepts a clean self-contained x-reader bundle and computes its SHA-256 and fingerprint", async () => {
     const zip = makeValidZip();
     const expectedSha256 = sha256Hex(zip);

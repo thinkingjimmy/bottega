@@ -21,6 +21,8 @@ import {
 } from "@t3tools/contracts/bottega";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
+import * as Stream from "effect/Stream";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -32,11 +34,387 @@ import {
   make as makeSpaceFolderService,
 } from "../bottega/spaceFolders/SpaceFolderService.ts";
 import Migration0005 from "../persistence/bottega/005_SpaceFolders.ts";
+import { WRITE_APP_ENTRY } from "../bottega/installedApps/OfficialAppAllowlist.ts";
 import { makeConnectionWorkers } from "./ConnectionWorker.ts";
-import { make as makeProjectDb, ProjectDb } from "./ProjectDb.ts";
+import { make as makeProjectDb, ProjectDb, ProjectReadMode, ProjectDbCaller } from "./ProjectDb.ts";
 import { fixture, projectId, secondId } from "./ProjectDb.process-fixture.ts";
 import { readBaseIndex } from "./tableIndex/BaseTableIndex.ts";
 
+const inspect = Effect.provideService(ProjectReadMode, "inspect");
+
+it("inspects an empty project and registers the first change without creating a database", async () => {
+  await using db = await fixture();
+  const empty = await db.run((service) =>
+    Effect.gen(function* () {
+      const tables = yield* service.tables({ projectId });
+      const result = yield* service.query({ projectId, sql: "SELECT * FROM expenses" });
+      const metadata = yield* service.getMetadata({ projectId });
+      const tx = yield* service.transaction({
+        projectId,
+        source: "agent",
+        readOnly: true,
+        steps: [{ sql: "SELECT * FROM expenses" }],
+      });
+      return { tables, result, metadata, tx };
+    }).pipe(inspect),
+  );
+  expect(empty).toMatchObject({
+    tables: [],
+    result: { rows: [], hasMore: false },
+    metadata: { sizeBytes: 0 },
+    tx: { results: [{ rows: [], changes: 0 }] },
+  });
+  expect(await NodeFSP.readdir(db.root)).toEqual([]);
+  const event = await db.run((service) =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const sub = yield* Stream.runHead(
+          service.subscribe({ projectId, tables: ["expenses"] }),
+        ).pipe(inspect, Effect.forkChild({ startImmediately: true }));
+        expect(yield* Effect.promise(() => NodeFSP.readdir(db.root))).toEqual([]);
+        yield* service.createTable({
+          projectId,
+          name: "expenses",
+          description: "Expenses",
+          sql: "CREATE TABLE expenses(amount INTEGER)",
+        });
+        return Option.getOrThrow(yield* Fiber.join(sub));
+      }),
+    ),
+  );
+  expect(event.tables).toContain("expenses");
+});
+
+it("reads a warm database and a cold copy without creating auxiliary files", async () => {
+  await using db = await fixture();
+  await db.create();
+  await db.exec("INSERT INTO expenses (amount) VALUES (42)");
+  const read = () =>
+    db.run((service) =>
+      Effect.gen(function* () {
+        const sql = "SELECT amount FROM expenses";
+        const tables = yield* service.tables({ projectId });
+        const result = yield* service.query({ projectId, sql });
+        const metadata = yield* service.getMetadata({ projectId });
+        const tx = yield* service.transaction({
+          projectId,
+          source: "agent",
+          readOnly: true,
+          steps: [{ sql }],
+        });
+        return { tables, result, metadata, tx };
+      }).pipe(inspect),
+    );
+  const warm = await read();
+  expect(warm).toMatchObject({
+    tables: [{ name: "expenses" }],
+    result: { rows: [{ amount: 42 }] },
+    tx: { results: [{ rows: [{ amount: 42 }], changes: 0 }] },
+  });
+  await db.restart();
+  const names = await NodeFSP.readdir(db.folder);
+  const before = await NodeFSP.readFile(db.filename);
+  expect(await read()).toEqual(warm);
+  expect(await NodeFSP.readdir(db.folder)).toEqual(names);
+  expect(await NodeFSP.readFile(db.filename)).toEqual(before);
+});
+
+it("reports a corrupt cold database instead of treating it as an empty project", async () => {
+  await using db = await fixture();
+  await NodeFSP.mkdir(db.folder);
+  await NodeFSP.writeFile(db.filename, "not a database");
+  await expect(
+    db.run((service) => service.tables({ projectId }).pipe(inspect)),
+  ).rejects.toMatchObject({ code: "db_error" });
+  expect(await NodeFSP.readdir(db.folder)).toEqual(["data.db"]);
+});
+it("verifies a project App owner on a cold legacy database without migrating or taking over its tables", async () => {
+  await using db = await fixture();
+  const spec = {
+    ownerSource: "test:notes",
+    packageId: "notebook",
+    tables: [
+      {
+        name: "notes",
+        primaryKey: "path",
+        columns: [{ name: "path", type: "TEXT" as const, nullable: false }],
+      },
+    ],
+  };
+  const inspectStorage = () => db.run((service) => service.inspectAppStorage(projectId, spec));
+  expect(await inspectStorage()).toBe("memory");
+  expect(await NodeFSP.readdir(db.root)).toEqual([]);
+  await NodeFSP.mkdir(db.folder);
+  using writer = new NodeSqlite.DatabaseSync(db.filename);
+  writer.exec(`
+    CREATE TABLE _bottega_tables (name TEXT PRIMARY KEY,table_id TEXT);
+    CREATE TABLE _bottega_trashed_tables (original_name TEXT,trashed_name TEXT);
+    CREATE TABLE expenses(amount INTEGER);
+  `);
+  const bytes = await NodeFSP.readFile(db.filename);
+  expect(await inspectStorage()).toBe("memory");
+  expect(await NodeFSP.readFile(db.filename)).toEqual(bytes);
+  writer.exec(`
+    CREATE TABLE app_notebook__notes(path TEXT NOT NULL PRIMARY KEY);
+    INSERT INTO _bottega_tables VALUES ('app_notebook__notes','row-1');
+  `);
+  expect(await inspectStorage()).toBe("conflict");
+  const conflictBytes = await NodeFSP.readFile(db.filename);
+  const permitted = [{ directory: ".", effect: "include" as const }];
+  await expect(
+    db.run((service) =>
+      service.appRecords(projectId, {
+        schema: spec,
+        read: permitted,
+        write: permitted,
+        request: {
+          operation: "put",
+          table: "notes",
+          args: { key: "a.md", expectedRevision: null, values: {} },
+        },
+      }),
+    ),
+  ).rejects.toMatchObject({ code: "reserved_table" });
+  expect(await NodeFSP.readFile(db.filename)).toEqual(conflictBytes);
+  expect(await NodeFSP.readdir(db.folder)).toEqual(["data.db"]);
+  writer.exec(`ALTER TABLE _bottega_tables ADD COLUMN owner_source TEXT;
+    ALTER TABLE _bottega_trashed_tables ADD COLUMN owner_source TEXT;
+    UPDATE _bottega_tables SET owner_source='test:other';`);
+  expect(await inspectStorage()).toBe("conflict");
+  writer.exec("UPDATE _bottega_tables SET owner_source='test:notes'");
+  expect(await inspectStorage()).toBe("project");
+  writer.exec("INSERT INTO _bottega_trashed_tables VALUES('APP_NOTEBOOK__notes','trash_1',NULL)");
+  expect(await inspectStorage()).toBe("conflict");
+  writer.exec(
+    "DELETE FROM _bottega_trashed_tables; ALTER TABLE app_notebook__notes ADD COLUMN other TEXT",
+  );
+  expect(await inspectStorage()).toBe("conflict");
+  expect(await NodeFSP.readdir(db.folder)).toEqual(["data.db"]);
+});
+it("prepares owned tables on the first allowed write and filters every subsequent caller", async () => {
+  await using db = await fixture();
+  const schema = {
+    ownerSource: "test:notes",
+    packageId: "notebook",
+    tables: [
+      {
+        name: "notes",
+        primaryKey: "path",
+        columns: [
+          { name: "path", type: "TEXT" as const, nullable: false },
+          { name: "body", type: "TEXT" as const, nullable: false },
+        ],
+      },
+    ],
+  };
+  const rootRules = [{ directory: "notes", effect: "include" as const }];
+  const input = { schema, read: rootRules, write: rootRules };
+  const key = "notes/one.md",
+    table = "notes";
+  const get = { table, operation: "get" as const, args: { key } };
+  const put = {
+    table,
+    operation: "put" as const,
+    args: { key, values: { body: "First" }, expectedRevision: null },
+  };
+  const run = (request: import("@t3tools/contracts/bottega").ProjectRecordRequest, scope = input) =>
+    db.run((service) => service.appRecords(projectId, { ...scope, request }));
+  expect(await run(get)).toEqual({ storage: "memory", records: [] });
+  expect(await NodeFSP.readdir(db.root)).toEqual([]);
+  await expect(run(put, { ...input, write: [] })).rejects.toMatchObject({ code: "reserved_table" });
+  expect(await NodeFSP.readdir(db.root)).toEqual([]);
+  await expect(run({ ...put, args: { ...put.args, key: "outside/a.md" } })).rejects.toMatchObject({
+    code: "reserved_table",
+  });
+  await expect(run({ ...put, args: { ...put.args, values: { body: 123 } } })).rejects.toMatchObject(
+    { code: "invalid_request" },
+  );
+  expect(await NodeFSP.readdir(db.root)).toEqual([]);
+  const saved = await run(put);
+  expect(saved.records[0]?.values).toMatchObject({ body: "First" });
+  expect(await run(get)).toEqual(saved);
+  await expect(run(put)).rejects.toMatchObject({ code: "conflict" });
+  const page = { operation: "page" as const, table, args: {} };
+  expect(
+    (await run(page, { ...input, read: [{ directory: "other", effect: "include" }] })).records,
+  ).toEqual([]);
+  expect((await db.query("SELECT body FROM app_notebook__notes")).rows).toEqual([
+    { body: "First" },
+  ]);
+  const published = Effect.provideService(ProjectDbCaller, "app");
+  await expect(
+    db.run((s) =>
+      s.query({ projectId, sql: "SELECT body FROM app_notebook__notes" }).pipe(published),
+    ),
+  ).rejects.toMatchObject({ code: "reserved_table" });
+  await expect(
+    db.run((s) => s.query({ projectId, sql: "SELECT name FROM sqlite_schema" }).pipe(published)),
+  ).rejects.toMatchObject({ code: "reserved_table" });
+  expect(await db.run((s) => s.tables({ projectId }).pipe(published))).toEqual([]);
+  await expect(db.exec("DELETE FROM app_notebook__notes")).rejects.toMatchObject({
+    code: "reserved_table",
+  });
+  const tableId = (await db.tables()).find((t) => t.name === "app_notebook__notes")!.tableId!;
+  const target = {
+    projectId,
+    table: "app_notebook__notes",
+    tableId,
+    recordRevision: "0:1",
+    key: [{ column: "path", storage: "text" as const, value: key }],
+    column: "body",
+  };
+  await expect(db.run((service) => service.verifyAttachmentTarget(target))).rejects.toMatchObject({
+    code: "reserved_table",
+  });
+  await expect(
+    db.run((service) =>
+      service.updateAttachments({ ...target, source: "app", operationId: "first", remove: [] }),
+    ),
+  ).rejects.toMatchObject({ code: "reserved_table" });
+  await expect(
+    db.run((service) => service.trashTable({ projectId, name: target.table })),
+  ).rejects.toMatchObject({ code: "reserved_table" });
+  await expect(db.migrate("remove_notes", "DROP TABLE app_notebook__notes")).rejects.toThrow();
+  await db.create();
+  await expect(
+    db.run((s) =>
+      s.transaction({
+        projectId,
+        source: "user",
+        steps: [
+          { sql: "INSERT INTO expenses(amount) VALUES(5)" },
+          { sql: "DELETE FROM app_notebook__notes" },
+        ],
+      }),
+    ),
+  ).rejects.toThrow();
+  expect((await db.query("SELECT * FROM expenses")).rows).toEqual([]);
+  await db.restart();
+  await expect(db.run((service) => service.verifyAttachmentTarget(target))).rejects.toMatchObject({
+    code: "reserved_table",
+  });
+  await expect(
+    db.run((service) =>
+      service
+        .query({ projectId, sql: "SELECT * FROM app_notebook__notes" })
+        .pipe(inspect, published),
+    ),
+  ).rejects.toMatchObject({ code: "reserved_table" });
+  expect(
+    (await db.run((service) => service.tables({ projectId }).pipe(inspect, published))).map(
+      (t) => t.name,
+    ),
+  ).toEqual(["expenses"]);
+  expect(await run(get)).toEqual(saved);
+  await run({
+    table,
+    operation: "delete",
+    args: { key, expectedRevision: saved.records[0]!.revision },
+  });
+  expect((await run(get)).records).toEqual([]);
+});
+it("revalidates article dependencies, rotates draft revisions and exposes only committed logical data", async () => {
+  await using db = await fixture();
+  const { packageId, project } = WRITE_APP_ENTRY;
+  const schema = {
+    ownerSource: project!.ownerSource,
+    packageId,
+    tables: project!.tables,
+    recordPaths: project!.recordPaths,
+  };
+  const access = [{ directory: "content/zh", effect: "include" as const }];
+  const run = (request: import("@t3tools/contracts/bottega").ProjectRecordRequest, read = access) =>
+    db.run((service) => service.appRecords(projectId, { schema, request, read, write: access }));
+  const key = "content/zh/notes/a.mdx";
+  const table = "zhuanxie_drafts";
+  const values = { text: "Hello", base_revision: "one", eol: "lf", updated_at: "today" };
+  const put = { table, operation: "put" as const, args: { key, values, expectedRevision: null } };
+  const first = (await run(put)).records[0]!;
+  const second = (await run({ ...put, args: { ...put.args, expectedRevision: first.revision } }))
+    .records[0]!;
+  expect(second.values.draft_rev).not.toBe(first.values.draft_rev);
+  await expect(
+    run({ ...put, args: { ...put.args, expectedRevision: first.revision } }),
+  ).rejects.toMatchObject({ code: "conflict" });
+  const review = {
+    table: "zhuanxie_reviews",
+    operation: "put" as const,
+    args: {
+      key: "request1",
+      expectedRevision: null,
+      values: {
+        lesson_path: key,
+        base_revision: "one",
+        task_kind: "internal_links",
+        selection_hash: "1",
+        input_hash: "2",
+        fn_version: "1",
+        status: "pending",
+        payload_json: JSON.stringify({ links: ["content/zh/其他课/第二章.mdx"] }),
+        updated_at: "today",
+      },
+    },
+  };
+  const prefs = {
+    table: "zhuanxie_prefs",
+    operation: "put" as const,
+    args: {
+      key: "default",
+      expectedRevision: null,
+      values: {
+        last_lesson: "content/zh/其他课/第二章.mdx",
+        split_ratio: 0.5,
+        nav_open: 1,
+        rail_open: 0,
+      },
+    },
+  };
+  await run(prefs);
+  const narrower = [{ directory: "content/zh/notes", effect: "include" as const }];
+  const filtered = (
+    await run({ table: prefs.table, operation: "get", args: { key: "default" } }, narrower)
+  ).records[0]!;
+  expect(filtered.values).toMatchObject({ last_lesson: null, split_ratio: 0.5 });
+  expect(
+    (
+      await run(
+        {
+          ...prefs,
+          args: {
+            ...prefs.args,
+            expectedRevision: filtered.revision,
+            values: { ...prefs.args.values, last_lesson: key },
+          },
+        },
+        narrower,
+      )
+    ).records[0]?.values.last_lesson,
+  ).toBe(key);
+  const pending = (await run(review)).records[0]!;
+  expect(
+    (
+      await run({ table: review.table, operation: "page", args: {} }, [
+        { directory: "content/zh/notes", effect: "include" },
+      ])
+    ).records,
+  ).toEqual([]);
+  await expect(
+    run({
+      ...review,
+      args: {
+        ...review.args,
+        expectedRevision: pending.revision,
+        values: { ...review.args.values, base_revision: "two" },
+      },
+    }),
+  ).rejects.toMatchObject({ code: "conflict" });
+  expect((await db.tables()).map((t) => t.name)).toEqual([
+    "app_zhuanxie__drafts",
+    "app_zhuanxie__lesson_index",
+    "app_zhuanxie__prefs",
+    "app_zhuanxie__reviews",
+  ]);
+});
 const decodeUpdateAttachmentsResult = Schema.decodeSync(ProjectDbUpdateAttachmentsResult);
 const decodeUpdateRowInput = Schema.decodeSync(ProjectDbUpdateRowInput);
 const decodeUpdateAttachmentsInput = Schema.decodeSync(ProjectDbUpdateAttachmentsInput);

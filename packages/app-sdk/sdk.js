@@ -204,6 +204,10 @@
         context = Object.freeze({ ...context, locale: payload });
       } else if (event === "permissionschange" && typeof payload === "boolean") {
         context = Object.freeze({ ...context, canWrite: payload });
+      } else if (event === "aiconfigurationchange") {
+        context = Object.freeze({ ...context, aiConfigurations: payload });
+      } else if (event === "workspacepermissionschange") {
+        context = Object.freeze({ ...context, workspace: payload });
       } else if (event === "pinchange" && payload && typeof payload === "object") {
         context = Object.freeze({ ...context, pin: payload });
       } else if (event === "bottominsetchange" && typeof payload === "number") {
@@ -328,6 +332,35 @@
     }
   }
 
+  // Capture a function's version before waiting for a free slot. The request timeout starts only on dispatch.
+  let aiInFlight = 0;
+  const waitingAi = [];
+  function configurationFor(name) {
+    return context?.aiConfigurations && Object.hasOwn(context.aiConfigurations, name)
+      ? context.aiConfigurations[name]
+      : undefined;
+  }
+  async function callAi(name, input) {
+    if (!context) await ready;
+    const configuration = configurationFor(name);
+    if (configuration === null) return { status: "agent_unavailable" };
+    const data = typeof structuredClone === "function" ? structuredClone(input) : input;
+    if (aiInFlight >= 2) await new Promise((resolve) => waitingAi.push(resolve));
+    else aiInFlight++;
+    try {
+      if (configurationFor(name) !== configuration) return { status: "selection_changed" };
+      return await request("ai.call", {
+        name,
+        input: data,
+        ...(configuration === undefined ? {} : { configuration }),
+      });
+    } finally {
+      const next = waitingAi.shift();
+      if (next) next();
+      else aiInFlight--;
+    }
+  }
+
   function fileUrl(id) {
     if (!/^[0-9a-f]{64}\.[a-z0-9]{1,12}$/.test(id)) {
       throw recordFailure(
@@ -368,13 +401,161 @@
     report("console", error ?? args.map((arg) => describe(arg).message).join(" "));
   };
 
+  // bottega: Keep the host's document identity out of the public workspace API.
+  const chunkBytes = 192 * 1024;
+  const maxBlobBytes = 25 * 1024 * 1024;
+  function inScope(rules, directory) {
+    let allowed = false;
+    for (const rule of rules) {
+      if (
+        rule.directory === "." ||
+        directory === rule.directory ||
+        directory.startsWith(rule.directory + "/")
+      ) {
+        allowed = rule.effect === "include";
+      }
+    }
+    return allowed;
+  }
+
+  function workspaceFailure(operation, path, size = 0) {
+    const access = context?.workspace;
+    if (!access) return { status: "permission_denied" };
+    const listing = operation === "list";
+    if (
+      typeof path !== "string" ||
+      (!(listing && path === ".") &&
+        (path.startsWith("~") ||
+          path.split("/").some((name) => {
+            const key = name.normalize("NFKC").toLowerCase();
+            return (
+              !key ||
+              /[. ]$/u.test(key) ||
+              /[\\/:*?"<>|\p{Cc}]/u.test(key) ||
+              [".git", "git~1", ".bottega"].includes(key) ||
+              key.startsWith(".env")
+            );
+          })))
+    )
+      return { status: "permission_denied" };
+    const directory = listing ? path : path.slice(0, Math.max(0, path.lastIndexOf("/"))) || ".";
+    if (!inScope(access.read, directory)) return { status: "permission_denied" };
+    if (operation !== "createBlob" && operation !== "writeText") return;
+    if (!inScope(access.write, directory)) return { status: "permission_denied" };
+    const limits = access.writeLimits.filter(
+      (limit) =>
+        limit.operation === operation &&
+        (limit.directory === directory ||
+          (!limit.direct &&
+            (limit.directory === "." || directory.startsWith(limit.directory + "/")))) &&
+        (!limit.extensions.length ||
+          limit.extensions.some((ext) => path.toLowerCase().endsWith(ext))),
+    );
+    if (!limits.length) return { status: "permission_denied" };
+    if (!limits.some((limit) => size <= limit.maxBytes)) return { status: "too_large" };
+  }
+
+  async function fileRequest(operation, input) {
+    await ready;
+    const size = operation === "writeText" ? new TextEncoder().encode(input.text).length : 0;
+    return (
+      workspaceFailure(operation, input.path, size) ?? request("workspace." + operation, input)
+    );
+  }
+
+  async function readBlob({ path }) {
+    let part = await fileRequest("readBlob", { path });
+    if (part.status !== "ok") return part;
+    const { transferId, size, mime } = part;
+    const parts = [];
+    let offset = 0;
+    let complete = false;
+    try {
+      if (size > maxBlobBytes) return { status: "too_large" };
+      while (part.status === "ok") {
+        if (
+          part.transferId !== transferId ||
+          part.size !== size ||
+          part.mime !== mime ||
+          part.data.length > (chunkBytes / 3) * 4
+        )
+          return { status: "conflict" };
+        const raw = atob(part.data);
+        if (
+          (!raw.length && !part.done) ||
+          offset + raw.length !== part.offset ||
+          part.offset > size ||
+          part.done !== (part.offset === size)
+        )
+          return { status: "conflict" };
+        const bytes = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+        parts.push(bytes);
+        offset = part.offset;
+        if (part.done) {
+          complete = true;
+          return { status: "ok", blob: new Blob(parts, { type: mime }), size };
+        }
+        part = await request("workspace.readChunk", { transferId, offset });
+      }
+      return part;
+    } finally {
+      if (!complete) void request("workspace.cancel", { transferId }).catch(() => {});
+    }
+  }
+
+  async function createBlob({ path, blob }) {
+    await ready;
+    const { size, type: mime } = blob;
+    const failure = workspaceFailure("createBlob", path, size);
+    if (failure) return failure;
+    if (!mime || !size) return { status: "unsupported_format" };
+    if (size > maxBlobBytes) return { status: "too_large" };
+    const start = await request("workspace.createBlob", { path, size, mime });
+    if (start.status !== "ok") return start;
+    const { transferId } = start;
+    let offset = 0;
+    let complete = false;
+    try {
+      if (start.offset !== 0) return { status: "conflict" };
+      while (offset < size) {
+        const bytes = new Uint8Array(await blob.slice(offset, offset + chunkBytes).arrayBuffer());
+        let raw = "";
+        for (let i = 0; i < bytes.length; i += 8192)
+          raw += String.fromCharCode(...bytes.subarray(i, i + 8192));
+        const ack = await request("workspace.writeChunk", { transferId, offset, data: btoa(raw) });
+        if (ack.status !== "ok") return ack;
+        if (!bytes.length || ack.transferId !== transferId || ack.offset !== offset + bytes.length)
+          return { status: "conflict" };
+        offset = ack.offset;
+      }
+      const result = await request("workspace.finishBlob", { transferId, offset });
+      complete = result.status === "ok";
+      return result;
+    } finally {
+      if (!complete) void request("workspace.cancel", { transferId }).catch(() => {});
+    }
+  }
+
   window.bottega = Object.freeze({
+    workspace: Object.freeze({
+      canWrite: ({ operation, path, size }) =>
+        (operation === "writeText" || operation === "createBlob") &&
+        !workspaceFailure(operation, path, size),
+      list: (input) => fileRequest("list", input),
+      readText: (input) => fileRequest("readText", input),
+      writeText: (input) => fileRequest("writeText", input),
+      readBlob,
+      createBlob,
+    }),
     version,
     get context() {
       return context;
     },
     init: () => ready.catch((cause) => Promise.reject(recordFailure("init", undefined, cause))),
     db: Object.freeze({
+      // bottega: Host-validated records for project installations.
+      records: (options) => request("db.records", options),
       query: (sql, params, page) =>
         request("db.query", { ...page, sql, ...(params === undefined ? {} : { params }) }),
       exec: (sql, params, options) =>
@@ -425,7 +606,7 @@
     get ui() {
       return ui;
     },
-    ai: Object.freeze({ call: (name, input) => request("ai.call", { name, input }) }),
+    ai: Object.freeze({ call: callAi, configuration: configurationFor }),
     agent: Object.freeze({ run: (input) => request("agent.run", input) }),
     browser: Object.freeze({
       open: async () => {
@@ -540,6 +721,8 @@
           "navigate",
           "localechange",
           "permissionschange",
+          "workspacepermissionschange",
+          "aiconfigurationchange",
           "fileaccesschange",
           "agentdone",
           "openmenu",

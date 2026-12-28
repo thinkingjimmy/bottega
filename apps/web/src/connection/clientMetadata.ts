@@ -79,6 +79,8 @@ export function clientPresentationMetadata(input: {
     return {
       // oxlint-disable-next-line t3code/no-untranslated-copy -- client label stored on the server
       label: "Bottega Desktop",
+      // bottega: Only the native bridge identifies the desktop client.
+      surface: "desktop",
       deviceType: "desktop",
       os: clientOsFromElectronPlatform(input.desktopBridge.getClientPlatform()),
       ...(input.appVersion === "0.0.0" ? {} : { appVersion: input.appVersion }),
@@ -88,6 +90,8 @@ export function clientPresentationMetadata(input: {
   return {
     // oxlint-disable-next-line t3code/no-untranslated-copy -- client label stored on the server
     label: "Bottega Web",
+    // bottega: A desktop browser is still Web.
+    surface: "web",
     deviceType: browserDeviceType(input.identity),
     os: browserClientOs(input.identity),
     webDeployment: input.hosted ? "hosted" : "server",

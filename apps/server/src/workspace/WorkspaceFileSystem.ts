@@ -27,7 +27,12 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Schema from "effect/Schema";
-import * as Semaphore from "effect/Semaphore";
+// bottega: Workspace commits and read permits are shared with project Apps.
+import {
+  WorkspaceFileLock,
+  workspaceFileLockLayer,
+  makeWorkspaceFileLock,
+} from "../apps/WorkspaceFileLock.ts";
 
 import { makeIsServerInternalPath } from "../auth/serverInternalPaths.ts";
 import * as KnownWorkspaces from "./KnownWorkspaces.ts";
@@ -39,10 +44,6 @@ import { toHostDrivePath } from "./hostDrivePath.ts";
 const PROJECT_READ_FILE_MAX_BYTES = 1024 * 1024;
 // A file that was opened below the read limit can grow past it while somebody types.
 const SAVE_COMPARE_MAX_BYTES = 8 * PROJECT_READ_FILE_MAX_BYTES;
-// Reading a file whose bytes never arrive (macOS evicted it to iCloud and the sync is stalled) holds a
-// libuv pool thread until the OS answers; no timeout or interruption frees it. Two lanes leave half of
-// the default four-thread pool to the rest of the server.
-const FILE_READ_LANES = 2;
 const FILE_READ_TIMEOUT = "10 seconds";
 const decodeBase64 = Schema.decodeUnknownSync(Schema.Uint8ArrayFromBase64);
 
@@ -283,7 +284,10 @@ export const make = Effect.gen(function* () {
       Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
     );
 
-  const readLanes = yield* Semaphore.make(FILE_READ_LANES);
+  // bottega: Direct make callers in tests have no enclosing server layer.
+  const { readLanes, writeLocks } = yield* Effect.serviceOption(WorkspaceFileLock).pipe(
+    Effect.flatMap(Option.match({ onSome: Effect.succeed, onNone: () => makeWorkspaceFileLock })),
+  );
 
   // The read runs detached, so one the caller stopped waiting for keeps its lane until the OS call returns.
   const inReadLane = <A, E>(read: Effect.Effect<A, E>) =>
@@ -827,7 +831,7 @@ export const make = Effect.gen(function* () {
   // One at a time per file: two saves made from the same text must not both replace it. Hard links
   // are one file under several paths, so those saves also take turns on the inode. The path lock
   // always comes first, so the two cannot deadlock.
-  const writeLocks = yield* KeyedLock.make<string>();
+  // bottega: App writes reject hard links. The extra inode lock is only needed here.
   const inodeLocks = yield* KeyedLock.make<string>();
   const saveTarget = Effect.fn("WorkspaceFileSystem.saveTarget")(function* (
     input: ProjectWriteFileInput,
@@ -862,4 +866,7 @@ export const make = Effect.gen(function* () {
   return WorkspaceFileSystem.of({ getMetadata, readFile, writeFile });
 });
 
-export const layer = Layer.effect(WorkspaceFileSystem, make);
+// bottega: Share this memoized layer with AppRegistry.
+export const layer = Layer.effect(WorkspaceFileSystem, make).pipe(
+  Layer.provide(workspaceFileLockLayer),
+);

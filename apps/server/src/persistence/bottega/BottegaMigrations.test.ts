@@ -539,6 +539,9 @@ describe("Bottega migrations", () => {
         yield* sql`SELECT migration_id, created_at, name FROM ${sql(BOTTEGA_LEDGER)} WHERE migration_id = 1`,
         [{ migration_id: 1, created_at: "2026-11-21 08:00:00", name: "AppAiCalls" }],
       );
+      assert.deepStrictEqual(yield* sql`SELECT source_kind, source_key FROM bottega_app_ai_calls`, [
+        { source_kind: "project", source_key: JSON.stringify(["v2", "project", "project", "app"]) },
+      ]);
       assert.deepStrictEqual(yield* sql`SELECT name FROM bottega_app_ai_calls`, [
         { name: "summarize" },
       ]);

@@ -174,6 +174,66 @@ function navigationInProgram(program: Program, inlineHandler: boolean): boolean 
   return references.some(({ global, scope }) => !scope.binds(global));
 }
 
+/** A strict release must parse every executable asset, including lazy chunks. */
+export function installedScriptIssue(
+  source: string,
+  mode?: ScriptSourceType,
+  handler = false,
+): string | undefined {
+  let program: Program;
+  try {
+    program = parse(source, {
+      ecmaVersion: "latest",
+      sourceType: mode ?? "module",
+      locations: true,
+      allowReturnOutsideFunction: handler,
+    });
+  } catch (cause) {
+    if (mode === undefined && cause instanceof SyntaxError)
+      return installedScriptIssue(source, "script");
+    return "invalid JavaScript";
+  }
+  if (navigationInProgram(program, handler)) return "document navigation";
+  const pending: AnyNode[] = [program];
+  while (pending.length) {
+    const node = pending.pop()!;
+    if (node.type === "CallExpression" || node.type === "NewExpression") {
+      const target = node.callee;
+      const name =
+        target.type === "Identifier"
+          ? target.name
+          : target.type === "MemberExpression"
+            ? propertyName(target)
+            : undefined;
+      if (name === "eval" || name === "Function")
+        return `dynamic execution (${name}) at ${node.loc?.start.line}:${node.loc?.start.column}`;
+    }
+    if (
+      node.type === "Identifier" &&
+      [
+        "localStorage",
+        "sessionStorage",
+        "indexedDB",
+        "XMLHttpRequest",
+        "WebSocket",
+        "EventSource",
+      ].includes(node.name)
+    )
+      return "persistent storage or network access";
+    if (
+      node.type === "CallExpression" &&
+      node.callee.type === "Identifier" &&
+      node.callee.name === "fetch"
+    )
+      return "network access";
+    for (const child of Object.values(node)) {
+      if (Array.isArray(child)) {
+        for (const item of child) if (isNode(item)) pending.push(item);
+      } else if (isNode(child)) pending.push(child);
+    }
+  }
+}
+
 function javascriptNavigates(
   source: string,
   sourceType?: ScriptSourceType,
@@ -195,7 +255,7 @@ function javascriptNavigates(
   return navigationInProgram(program, inlineHandler);
 }
 
-function htmlScriptType(
+export function htmlScriptType(
   type: string | undefined,
   language: string | undefined,
 ): ScriptSourceType | undefined {

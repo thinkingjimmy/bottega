@@ -153,6 +153,7 @@ export function makeConnectionWorkers(
       input: Operations[Op]["input"],
       limit: number,
       onRecovered?: (migration: CommittedMigration) => void,
+      caller: "app" | "host" | "agent" = "agent",
     ): Promise<Operations[Op]["output"]> {
       if (discarded) return Promise.reject(dbError("The project database process stopped."));
       return new Promise((resolve, reject) => {
@@ -192,7 +193,7 @@ export function makeConnectionWorkers(
           onRecovered,
         };
         // The operation and its corresponding input are paired by the caller.
-        send({ op, input } as ToWorker);
+        send({ op, input, caller } as ToWorker);
       });
     }
 
@@ -231,10 +232,11 @@ export function makeConnectionWorkers(
     directory: string,
     request: Operations["queryReadOnly"]["input"]["request"],
     limit: number,
+    caller: "host" | "app" | "agent" = "agent",
   ): Promise<Operations["queryReadOnly"]["output"]> {
     const worker = spawnWorker();
     try {
-      return await worker.call("queryReadOnly", { directory, request }, limit);
+      return await worker.call("queryReadOnly", { directory, request }, limit, undefined, caller);
     } finally {
       await worker.shutdownGracefully();
     }
@@ -243,10 +245,31 @@ export function makeConnectionWorkers(
   async function tablesReadOnly(
     directory: string,
     limit: number,
+    caller: "host" | "app" | "agent" = "agent",
   ): Promise<Operations["tablesReadOnly"]["output"]> {
     const worker = spawnWorker();
     try {
-      return await worker.call("tablesReadOnly", { directory }, limit);
+      return await worker.call("tablesReadOnly", { directory }, limit, undefined, caller);
+    } finally {
+      await worker.shutdownGracefully();
+    }
+  }
+
+  async function inspect<
+    Op extends
+      | "appRecordsReadOnly"
+      | "metadataReadOnly"
+      | "transactionReadOnly"
+      | "appStorageReadOnly",
+  >(
+    op: Op,
+    input: Operations[Op]["input"],
+    limit: number,
+    caller: "host" | "app" | "agent" = "agent",
+  ): Promise<Operations[Op]["output"]> {
+    const worker = spawnWorker();
+    try {
+      return await worker.call(op, input, limit, undefined, caller);
     } finally {
       await worker.shutdownGracefully();
     }
@@ -269,10 +292,17 @@ export function makeConnectionWorkers(
     directory: string,
     request: Operations["verifyAttachmentTargetReadOnly"]["input"]["request"],
     limit: number,
+    caller: "host" | "app" | "agent" = "agent",
   ): Promise<Operations["verifyAttachmentTargetReadOnly"]["output"]> {
     const worker = spawnWorker();
     try {
-      return await worker.call("verifyAttachmentTargetReadOnly", { directory, request }, limit);
+      return await worker.call(
+        "verifyAttachmentTargetReadOnly",
+        { directory, request },
+        limit,
+        undefined,
+        caller,
+      );
     } finally {
       await worker.shutdownGracefully();
     }
@@ -282,6 +312,7 @@ export function makeConnectionWorkers(
     open,
     queryReadOnly,
     tablesReadOnly,
+    inspect,
     vacuumSnapshotReadOnly,
     verifyAttachmentTargetReadOnly,
     closeAll: () => Promise.all([...connections].map((connection) => connection.close())),

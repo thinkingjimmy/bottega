@@ -80,6 +80,7 @@ export function makeMigrator({
   path,
   sqlite,
   policy: {
+    ownedName,
     isInternal,
     isReserved,
     isBaseMetadata,
@@ -421,7 +422,7 @@ export function makeMigrator({
   ): string[] {
     const added = after.filter(({ name }) => origins.get(name) !== name);
     const removed = before.filter(({ name }) => origins.get(name) !== name);
-    if (added.some(({ name }) => isReserved(name))) {
+    if (added.some(({ name }) => isReserved(name) || ownedName(name))) {
       throw fail("reserved_table", "Bottega manages that table name.");
     }
 
@@ -511,7 +512,7 @@ export function makeMigrator({
     for (const entry of migration.metadata.tables ?? []) {
       if (!entry.fields || entry.fields.length === 0) continue;
       const key = nameKey(entry.name);
-      if (key.startsWith("_base_") || isReserved(entry.name)) {
+      if (key.startsWith("_base_") || isReserved(entry.name) || ownedName(entry.name)) {
         throw fail("invalid_request", "Field metadata cannot be set on Base metadata tables.");
       }
       const targetTable = afterByKey.get(key);

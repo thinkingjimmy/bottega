@@ -1614,6 +1614,8 @@ export interface DesktopAppBrowserBridge {
   registerRestrictedFrame: (input: {
     readonly registrationId: string;
     readonly frameUrl: string;
+    // bottega: Only the host registers a desktop-only mounted resource channel.
+    readonly desktopChannel?: string | undefined;
   }) => Promise<boolean>;
   unregisterRestrictedFrame: (registrationId: string) => Promise<void>;
   getConfig: (input: {
