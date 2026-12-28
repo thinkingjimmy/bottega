@@ -14592,8 +14592,8 @@
       "count",
       "plural",
       {
-        "one": ["Varje minut"],
-        "other": ["Var ", ["count"], ":e minut"]
+        "one": "Varje minut",
+        "other": ["Med ", ["count"], " minuters mellanrum"]
       }
     ]
   ],
@@ -15560,8 +15560,8 @@
       "count",
       "plural",
       {
-        "one": ["Varje sekund"],
-        "other": ["Var ", ["count"], ":e sekund"]
+        "one": "Varje sekund",
+        "other": ["Med ", ["count"], " sekunders mellanrum"]
       }
     ]
   ],

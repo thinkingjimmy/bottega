@@ -24979,7 +24979,7 @@
       "count",
       "plural",
       {
-        "one": ["Jede Minute"],
+        "one": "Jede Minute",
         "other": ["Alle ", ["count"], " Minuten"]
       }
     ]
@@ -26818,7 +26818,7 @@
       "count",
       "plural",
       {
-        "one": ["Jede Sekunde"],
+        "one": "Jede Sekunde",
         "other": ["Alle ", ["count"], " Sekunden"]
       }
     ]
