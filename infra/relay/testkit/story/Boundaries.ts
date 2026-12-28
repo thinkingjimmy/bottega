@@ -66,6 +66,7 @@ import * as Upstream from "../../src/hooks/upstream.ts";
 import * as CloudMintSigner from "../../src/auth/CloudMintSigner.ts";
 import { refreshDeliveryProof } from "../../src/hooks/deliveryProof.ts";
 import * as RelayRuntime from "../../src/runtime.ts";
+import * as SharedCache from "../../src/SharedCache.ts";
 import * as PGliteRelayDb from "../PGliteRelayDb.ts";
 // bottega: see makeFakeExternalHttp.
 import * as BillingService from "./BillingService.ts";
@@ -923,6 +924,7 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
   // bottega: what billing keeps for the life of a Worker instance.
   Billing.__resetBillingInstanceStateForTest();
   PlanRequests.__resetPushGateForTest();
+  HostRequests.__resetActiveAddressesForTest();
   ApnsProviderTokens.__resetApnsProviderTokenCacheForTest();
 
   const boundaryCalls: Array<string> = [];
@@ -1055,9 +1057,23 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
     ),
   );
 
+  const sharedEntries = new Map<string, { readonly value: string; readonly expiresAt: number }>();
+  const layerSharedCache = Layer.succeed(SharedCache.SharedCache, {
+    get: Effect.fnUntraced(function* (key) {
+      const entry = sharedEntries.get(key);
+      return entry && entry.expiresAt > (yield* Clock.currentTimeMillis) ? entry.value : undefined;
+    }),
+    put: Effect.fnUntraced(function* (key, value, ttlSeconds) {
+      const expiresAt = (yield* Clock.currentTimeMillis) + ttlSeconds * 1_000;
+      sharedEntries.set(key, { value, expiresAt });
+    }),
+  });
+
   const layerRuntime = RelayRuntime.layerRelayRuntime.pipe(
     Layer.provideMerge(cloudflare.layer.pipe(Layer.provide(CloudflareApiPause.layer))),
-    Layer.provideMerge(Layer.mergeAll(hookInbox.layer, layerAccountEmails, layerQueues)),
+    Layer.provideMerge(
+      Layer.mergeAll(hookInbox.layer, layerAccountEmails, layerQueues, layerSharedCache),
+    ),
     Layer.provideMerge(identity.layer),
     Layer.provideMerge(http.layer),
     Layer.provideMerge(pglite.layer),

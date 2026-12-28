@@ -55,6 +55,7 @@ import {
 // bottega: remote-control cleanups ride the tunnel release queue.
 import * as RemoteControlCleanupQueue from "./bottega/remoteControlCleanupQueue.ts";
 import * as RelayRuntime from "./runtime.ts";
+import * as SharedCache from "./SharedCache.ts";
 import { ManagedEndpointZone, RelayApiZone, RelayDeploymentConfig } from "./zone.ts";
 
 const ApnsDeliveryJobSigningSecret = Alchemy.makeRandom("ApnsDeliveryJobSigningSecret", {
@@ -396,6 +397,7 @@ export const layer = Api.make(
           layerTunnelReleaseQueueSender,
           // bottega: remote-control cleanups ride the release queue.
           layerRemoteControlCleanupQueueSender,
+          SharedCache.layerCloudflare(relayPublicOrigin),
         ),
       ),
       Layer.provideMerge(
