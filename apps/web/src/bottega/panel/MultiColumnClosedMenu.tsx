@@ -55,6 +55,7 @@ import { textDirection } from "~/textDirection";
 import { useUiStateStore } from "~/uiStateStore";
 
 import {
+  closedArtifactEntryIdsInScope,
   closedArtifactIdentityKey,
   deriveMultiColumnClosedNonThreadItems,
   useMultiColumnClosedTerminalStore,
@@ -323,7 +324,14 @@ export function MultiColumnClosedMenu({
         entry.threadRef,
       );
       if (result._tag === "Success") {
-        useClosedViewStore.getState().remove(entry.id);
+        const closedStore = useClosedViewStore.getState();
+        for (const id of closedArtifactEntryIdsInScope({
+          closedViews: closedStore.entries,
+          scopeThreadKeys,
+          entry,
+        })) {
+          closedStore.remove(id);
+        }
       } else {
         toastManager.add({
           type: "error",
