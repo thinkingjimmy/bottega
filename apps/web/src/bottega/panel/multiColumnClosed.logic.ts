@@ -230,6 +230,47 @@ export function closedArtifactIdentityKey(
     : `${environmentId}:url:${url}`;
 }
 
+export function closedArtifactEntryIdsInScope(input: {
+  readonly closedViews: readonly ClosedViewEntry[];
+  readonly scopeThreadKeys: ReadonlySet<string>;
+  readonly entry: ClosedViewEntry;
+}): readonly string[] {
+  const { closedViews, scopeThreadKeys, entry } = input;
+  if (
+    entry.kind !== "browser" ||
+    entry.snapshot.artifactItemId === undefined ||
+    !("url" in entry.snapshot.navStatus)
+  ) {
+    return [entry.id];
+  }
+  const targetKey = closedArtifactIdentityKey(
+    entry.threadRef.environmentId,
+    entry.snapshot.navStatus.url,
+  );
+  const ids: string[] = [entry.id];
+  for (const candidate of closedViews) {
+    if (candidate.id === entry.id) continue;
+    if (
+      candidate.kind !== "browser" ||
+      candidate.snapshot.artifactItemId === undefined ||
+      !("url" in candidate.snapshot.navStatus)
+    ) {
+      continue;
+    }
+    const hostKey = scopedThreadKey(candidate.panelHostThreadRef ?? candidate.threadRef);
+    if (!scopeThreadKeys.has(hostKey)) continue;
+    if (
+      closedArtifactIdentityKey(
+        candidate.threadRef.environmentId,
+        candidate.snapshot.navStatus.url,
+      ) === targetKey
+    ) {
+      ids.push(candidate.id);
+    }
+  }
+  return ids;
+}
+
 export function deriveMultiColumnClosedNonThreadItems(input: {
   readonly closedViews: readonly ClosedViewEntry[];
   readonly closedTerminals: readonly ClosedTerminalEntry[];
@@ -294,8 +335,8 @@ export function deriveMultiColumnClosedNonThreadItems(input: {
 
     const dedupeKey =
       entry.kind === "browser"
-        ? classified.artifactId !== null
-          ? `artifact:${hostKey}:${entry.threadRef.environmentId}:${classified.artifactId}`
+        ? entry.snapshot.artifactItemId !== undefined && "url" in entry.snapshot.navStatus
+          ? `artifact:${closedArtifactIdentityKey(entry.threadRef.environmentId, entry.snapshot.navStatus.url)}`
           : `browser:${hostKey}:${"url" in entry.snapshot.navStatus ? entry.snapshot.navStatus.url : entry.snapshot.tabId}`
         : `surface:${ownerKey}:${entry.surface.id}`;
     if (seenKeys.has(dedupeKey)) continue;

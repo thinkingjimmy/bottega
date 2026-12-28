@@ -15,6 +15,7 @@ import type { ThreadRightPanelState } from "~/rightPanelStore";
 
 import {
   __resetMultiColumnClosedTerminalStoreForTests,
+  closedArtifactEntryIdsInScope,
   closedArtifactIdentityKey,
   deriveMultiColumnClosedNonThreadItems,
   useMultiColumnClosedTerminalStore,
@@ -226,5 +227,68 @@ describe("multiColumnClosed.logic", () => {
       ]),
     });
     expect(filteredWhenOpenElsewhere).toEqual([]);
+  });
+
+  it("deduplicates the same artifact closed by multiple group members and collects all in-scope duplicate ids for reopen cleanup", () => {
+    const scopeKeys = new Set([scopedThreadKey(THREAD_A), scopedThreadKey(THREAD_B)]);
+    const sharedUrl = "http://127.0.0.1:4321/a/art_shared123456";
+    const closedByB: ClosedViewEntry = {
+      id: "c-shared-b",
+      kind: "browser",
+      threadRef: THREAD_B,
+      snapshot: makeSnapshot("tab-shared-b", {
+        url: sharedUrl,
+        title: "Shared Canvas",
+        artifactItemId: "item-shared-b",
+      }),
+    };
+    const closedByA: ClosedViewEntry = {
+      id: "c-shared-a",
+      kind: "browser",
+      threadRef: THREAD_A,
+      snapshot: makeSnapshot("tab-shared-a", {
+        url: `${sharedUrl}#page-2`,
+        title: "Shared Canvas",
+        artifactItemId: "item-shared-a",
+      }),
+    };
+    const closedOutsideGroup: ClosedViewEntry = {
+      id: "c-shared-other",
+      kind: "browser",
+      threadRef: THREAD_OTHER,
+      snapshot: makeSnapshot("tab-shared-other", {
+        url: sharedUrl,
+        title: "Shared Canvas",
+        artifactItemId: "item-shared-other",
+      }),
+    };
+    const differentArtifact: ClosedViewEntry = {
+      id: "c-other-art",
+      kind: "browser",
+      threadRef: THREAD_A,
+      snapshot: makeSnapshot("tab-other-art", {
+        url: "http://127.0.0.1:4321/a/art_different1234",
+        title: "Other Canvas",
+        artifactItemId: "item-other-art",
+      }),
+    };
+
+    const closedViews = [closedByB, closedByA, closedOutsideGroup, differentArtifact];
+    const items = deriveMultiColumnClosedNonThreadItems({
+      closedViews,
+      closedTerminals: [],
+      scopeThreadKeys: scopeKeys,
+      groupMemberThreadKeys: scopeKeys,
+      panelsByThreadKey: {},
+    });
+
+    expect(items.map((item) => item.id)).toEqual(["view:c-shared-b", "view:c-other-art"]);
+    expect(
+      closedArtifactEntryIdsInScope({
+        closedViews,
+        scopeThreadKeys: scopeKeys,
+        entry: closedByB,
+      }),
+    ).toEqual(["c-shared-b", "c-shared-a"]);
   });
 });
