@@ -368,7 +368,7 @@ function AppContent() {
                     onStateChange={handleNavigationStateChange}
                   />
                   {/* bottega: Keep sign-in review available from any screen. */}
-                  <DeviceNoticeBanner onView={() => linkToAppPath("/settings/environments")} />
+                  <DeviceNoticeBanner />
                   <Dialog.Host />
                   <ThreadArrangementHost />
                   <AccountSheetHost />

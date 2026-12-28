@@ -69,7 +69,6 @@ import { SETTINGS_NESTED_RADIUS } from "../settings/iosSettingsStyle";
 import { ListRowSeparator } from "../settings/ListRowSeparator";
 import { MobileConnectComputerSheet } from "./MobileConnectComputerSheet";
 import { MobileConnectMoreSettings } from "./MobileConnectMoreSettings";
-import { DeviceNoticeHistory } from "./DeviceNotices";
 import { MobileConnectTrialNotice } from "./MobileConnectTrialNotice";
 import { useRemoteControlPausedDetail } from "./RemoteControlPausedDetail";
 import {
@@ -102,9 +101,8 @@ export function MobileConnectRouteScreen() {
           contentInsetAdjustmentBehavior="automatic"
           showsVerticalScrollIndicator={false}
           className="flex-1"
-          contentContainerClassName="gap-6 px-5 pt-4"
+          contentContainerClassName="px-5 pt-4"
         >
-          <DeviceNoticeHistory />
           <SettingsSection>
             <View className="p-4">
               <Text textRole="body" className="font-t3-medium text-foreground">
@@ -438,7 +436,6 @@ function ConfiguredMobileConnectRouteScreen() {
             </View>
           </SettingsSection>
         ) : null}
-        <DeviceNoticeHistory />
         {!optimisticSignedIn && (!isLoaded || !isSignedIn) ? (
           <SettingsSection>
             <View className="gap-4 p-4">

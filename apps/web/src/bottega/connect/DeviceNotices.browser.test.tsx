@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Two hosts, the real toast manager and a simulated manager command.
- * [OUTPUT]: Dismissing one warning cannot lose the next or confirm either sign-in.
+ * [OUTPUT]: Only the selected warning opens for review. Dismissing or viewing it never confirms a device.
  * [POS]: Exercises the desktop and browser UI with the shared notice store.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -12,12 +12,12 @@ import * as DateTime from "effect/DateTime";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { expect, it } from "vite-plus/test";
-import { page } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 
 import { act, render } from "../../../test/render";
 import { ToastProvider } from "~/components/ui/toast";
 import "~/index.css";
-import { DeviceNoticeToast, DeviceNoticeHistory } from "./DeviceNotices";
+import { DeviceNoticeToast } from "./DeviceNotices";
 
 import { environmentSession } from "~/state/session";
 
@@ -32,6 +32,9 @@ it("keeps the next warning actionable after a dismissal and separates review fro
     localStorage.clear();
   });
   const actions: string[] = [];
+  const firstAttempt = Promise.withResolvers<null>();
+  const secondAttempt = Promise.withResolvers<null>();
+  const failures = [firstAttempt, secondAttempt];
   await act(async () => {
     for (const environmentId of [studio, office]) {
       // The first look at a computer only remembers what it has.
@@ -63,6 +66,8 @@ it("keeps the next warning actionable after a dismissal and separates review fro
         },
         async ({ eventId, action }) => {
           if (action !== "inspect") actions.push(`${environmentId} ${action}`);
+          const failure = action === "confirm" && failures.shift();
+          if (failure) return failure.promise;
           return { eventId, status: action === "inspect" ? "unread" : "read", canConfirm: true };
         },
       );
@@ -83,23 +88,18 @@ it("keeps the next warning actionable after a dismissal and separates review fro
   const registry = AtomRegistry.make({
     initialValues: [
       [
-        environmentSession.sessionStateAtom(office),
-        AsyncResult.success(AUTH_SESSION),
-        { skipInitialRun: true },
-      ],
-      [
         environmentSession.sessionStateAtom(studio),
-        AsyncResult.success({ ...AUTH_SESSION, scopes: [] }),
+        AsyncResult.success(AUTH_SESSION),
         { skipInitialRun: true },
       ],
     ],
   });
   cleanup.defer(() => registry.dispose());
+  cleanup.defer(registry.mount(environmentSession.sessionStateAtom(studio)));
   await using screen = await render(
     <RegistryContext.Provider value={registry}>
       <ToastProvider>
         <DeviceNoticeToast />
-        <DeviceNoticeHistory />
       </ToastProvider>
     </RegistryContext.Provider>,
   );
@@ -114,13 +114,25 @@ it("keeps the next warning actionable after a dismissal and separates review fro
   await expect
     .element(page.getByRole("heading", { name: "New device signed in to Office" }))
     .not.toBeInTheDocument();
+  const location = screen.router?.state.location.href;
+  await page.getByRole("button", { name: "This is my device" }).click();
   await page.getByRole("button", { name: "View devices" }).click();
-  expect(actions).toEqual(["Office read", "Studio read"]);
-  await expect.poll(() => screen.router?.state.location.hash).toBe("device-sign-ins");
-  await screen.getByRole("button", { name: "This is my device" }).first().click();
-  expect(actions).toEqual(["Office read", "Studio read", "Office confirm"]);
-  await expect.element(screen.getByRole("status")).toHaveTextContent("Device confirmed");
-  await screen.getByRole("button", { name: "Disconnect" }).click();
-  await screen.getByRole("button", { name: "Cancel" }).click();
-  await expect.element(screen.getByRole("status")).toHaveTextContent("Device confirmed");
+  expect(actions).toEqual(["Office read", "Studio confirm", "Studio read"]);
+  const review = page.getByRole("dialog", { name: "Devices" });
+  await expect.element(review.getByText("Phone signed in to Studio")).toBeVisible();
+  await expect.element(review.getByText("Phone signed in to Office")).not.toBeInTheDocument();
+  expect(screen.router?.state.location.href).toBe(location);
+  const confirm = review.getByRole("button", { name: "This is my device" });
+  for (const attempt of [firstAttempt, secondAttempt]) {
+    await userEvent.keyboard("{Escape}");
+    attempt.resolve(null);
+    await expect.element(confirm).toBeEnabled();
+    await confirm.click();
+  }
+  await expect.element(review.getByRole("status")).toHaveTextContent("Device confirmed");
+  await review.getByRole("button", { name: "Disconnect" }).click();
+  await review.getByRole("button", { name: "Cancel" }).click();
+  await expect.element(review.getByRole("status")).toHaveTextContent("Device confirmed");
+  await review.getByRole("button", { name: "Close" }).click();
+  await expect.element(review).not.toBeInTheDocument();
 });

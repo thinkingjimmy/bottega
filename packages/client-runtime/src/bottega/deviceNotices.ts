@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Host access snapshots, this client's key, its own storage and an authenticated notice command.
- * [OUTPUT]: Current device history, persistent warnings and grouped, recognized arrivals.
+ * [OUTPUT]: Pending sign-in notices and the live entries from the notice opened for review.
  * [POS]: Both clients share the exact-event rules. Names and addresses never identify events.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -44,6 +44,10 @@ export interface DeviceNoticeGroup {
   readonly entries: readonly DeviceNoticeEntry[];
 }
 
+export interface DeviceNoticeReview extends DeviceNoticeEntry {
+  readonly busy: "confirm" | "disconnect" | undefined;
+}
+
 /** This client's own memory of what it showed. A relay receipt is not always possible. */
 interface NoticeStorage {
   readonly read: () => string | null;
@@ -76,7 +80,7 @@ interface RecordState {
 }
 interface Snapshot {
   readonly pending: readonly DeviceNoticeGroup[];
-  readonly history: readonly DeviceNoticeEntry[];
+  readonly review: readonly DeviceNoticeReview[];
 }
 
 export function deviceNoticeText(entry: DeviceNoticeEntry, m: M, locale: string | undefined) {
@@ -108,9 +112,10 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
   const hosts = new Map<EnvironmentId, ReadonlyArray<RecordState>>();
   const versions = new Map<EnvironmentId, symbol>();
   const confirmations = new Map<string, Promise<boolean>>();
+  const disconnecting = new Set<string>();
   // Local dismissals survive a transport change. Never mark a remote event read on a timer.
   const dismissed = new Map<string, { expires: number; lightOnly: boolean; confirmed?: true }>();
-  let snapshot: Snapshot = { pending: [], history: [] };
+  let snapshot: Snapshot = { pending: [], review: [] };
   let storage: NoticeStorage | undefined;
   let memory: NoticeMemory = {};
   const looked = new Map<EnvironmentId, ReadonlySet<string>>();
@@ -142,7 +147,7 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
     }
   }
 
-  function publish() {
+  function publish(review: readonly DeviceNoticeEntry[] = snapshot.review) {
     const now = DateTime.nowUnsafe().epochMilliseconds;
     for (const [key, { expires }] of dismissed) if (expires <= now) dismissed.delete(key);
     const records = [...hosts.values()]
@@ -165,7 +170,20 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
       entries,
     }));
     pending.sort((a, b) => Number(a.light) - Number(b.light));
-    snapshot = { pending, history: records.map((record) => record.entry) };
+    // Follow changes to the selected events, never a later login on the same device.
+    snapshot = {
+      pending,
+      review: review.flatMap((entry) => {
+        const row = current(entry);
+        if (!row) return [];
+        const busy = confirmations.has(entry.key)
+          ? "confirm"
+          : disconnecting.has(entry.key)
+            ? "disconnect"
+            : undefined;
+        return { ...row.entry, busy };
+      }),
+    };
     for (const listener of listeners) listener();
   }
 
@@ -265,8 +283,9 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
     if (hosts.delete(environmentId)) publish();
   }
 
-  function hide(group: DeviceNoticeGroup, lightOnly = true) {
+  function dismiss(group: DeviceNoticeGroup, reason: "timeout" | "dismiss" | "review") {
     const expires = DateTime.nowUnsafe().epochMilliseconds + CONNECT_NOTICE_LIFETIME_MS;
+    const lightOnly = reason === "timeout";
     for (const entry of group.entries) {
       dismissed.set(entry.key, { expires, lightOnly });
       const login = current(entry)?.login;
@@ -276,15 +295,15 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
           [login]: lightOnly && known[login] !== "seen" ? "light" : "seen",
         }));
     }
-    publish();
+    publish(reason === "review" ? group.entries : snapshot.review);
   }
 
   function current(entry: DeviceNoticeEntry) {
     return hosts.get(entry.environmentId)?.find((row) => row.entry.key === entry.key);
   }
 
-  async function read(group: DeviceNoticeGroup) {
-    hide(group, false);
+  async function read(group: DeviceNoticeGroup, intent: "dismiss" | "review" = "dismiss") {
+    dismiss(group, intent);
     await Promise.all(
       group.entries.map(async (entry) => {
         const row = current(entry);
@@ -318,7 +337,6 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
       confirmed: true,
     });
     remember(entry.environmentId, (known) => ({ ...known, [row.login]: "seen" }));
-    publish();
     return true;
   }
 
@@ -330,12 +348,32 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
     observe,
     remove,
     read,
-    hide,
+    hide: (group: DeviceNoticeGroup) => dismiss(group, "timeout"),
+    // Keep the only retry path open while a request is in flight.
+    closeReview() {
+      if (!snapshot.review.some((entry) => entry.busy)) publish([]);
+    },
+    async disconnect(entry: DeviceNoticeReview, run: () => Promise<void>) {
+      if (!snapshot.review.some((item) => item.key === entry.key && !item.busy)) return;
+      disconnecting.add(entry.key);
+      publish();
+      try {
+        await run();
+      } finally {
+        disconnecting.delete(entry.key);
+        publish();
+      }
+    },
     confirm(entry: DeviceNoticeEntry) {
       const active = confirmations.get(entry.key);
       if (active) return active;
-      const result = confirmOnce(entry).finally(() => confirmations.delete(entry.key));
+      if (disconnecting.has(entry.key)) return Promise.resolve(false);
+      const result = confirmOnce(entry).finally(() => {
+        confirmations.delete(entry.key);
+        publish();
+      });
       confirmations.set(entry.key, result);
+      publish();
       return result;
     },
     getSnapshot: () => snapshot,
