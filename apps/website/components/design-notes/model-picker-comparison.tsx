@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Localized playback labels, four synchronized picker clips, site appearance, and motion preferences.
- * [OUTPUT]: Plays the comparison once in view and supports manual play, pause, resume, and replay.
+ * [OUTPUT]: Plays the comparison once in view and keeps the same playback position in the enlarged view.
  * [POS]: Client interaction inside the server-rendered model picker design note.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -14,12 +14,17 @@ import { D, Stroke } from "../icons";
 type Playback = "waiting" | "playing" | "paused" | "ended" | "unavailable";
 
 export function ModelPickerComparison({
-  description,
+  copy,
   controls,
 }: {
-  description: string;
+  copy: SiteCatalog["designNotes"]["modelPicker"];
   controls: SiteCatalog["designNotes"]["controls"];
 }) {
+  const frame = useRef<HTMLDivElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(0);
   const movie = useRef<HTMLVideoElement>(null);
   const position = useRef(0);
   const [source, setSource] = useState<string>();
@@ -28,12 +33,12 @@ export function ModelPickerComparison({
   const [hasPlayed, setHasPlayed] = useState(false);
 
   useEffect(() => {
-    const video = movie.current!;
     const root = document.documentElement;
     const compact = matchMedia("(max-width: 780px)");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
     function selectClip() {
+      const video = movie.current!;
       const theme = root.dataset.theme === "dark" ? "dark" : "light";
       const next = `/design-notes/model-picker-${theme}${compact.matches ? "-mobile" : ""}.mp4`;
       if (video.getAttribute("src") === next) return;
@@ -60,7 +65,7 @@ export function ModelPickerComparison({
       : new IntersectionObserver(
           ([entry]) => {
             inView = entry.isIntersecting;
-            // A stacked comparison can be taller than the phone's viewport.
+            // Observe the visible panel, not the full height of the portrait clip.
             const height = Math.min(entry.boundingClientRect.height, window.innerHeight);
             ready = inView && entry.intersectionRect.height >= height * 0.75;
             syncVisibility();
@@ -69,7 +74,7 @@ export function ModelPickerComparison({
         );
     const appearance = new MutationObserver(selectClip);
     appearance.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-    observer?.observe(video);
+    observer?.observe(frame.current!);
     compact.addEventListener("change", selectClip);
     reduced.addEventListener("change", respectMotion);
     document.addEventListener("visibilitychange", syncVisibility);
@@ -98,7 +103,7 @@ export function ModelPickerComparison({
       active = false;
       video.pause();
     };
-  }, [source, visible, playback]);
+  }, [source, visible, playback, expanded]);
 
   const ended = playback === "ended";
   const playing = playback === "playing";
@@ -112,50 +117,128 @@ export function ModelPickerComparison({
     setPlayback(playing ? "paused" : "playing");
   }
 
+  function setViewerOpen(open: boolean) {
+    const video = movie.current!;
+    if (video.readyState >= HTMLMediaElement.HAVE_METADATA) position.current = video.currentTime;
+    setExpanded(open);
+    if (open) dialog.current!.showModal();
+  }
+
+  const player = (
+    <video
+      ref={movie}
+      src={source}
+      muted
+      playsInline
+      preload={hasPlayed || expanded ? "auto" : "none"}
+      aria-hidden="true"
+      data-visible={hasPlayed && playback !== "unavailable"}
+      onLoadedMetadata={({ currentTarget }) => {
+        setDuration(currentTarget.duration);
+        if (position.current) {
+          currentTarget.currentTime = Math.min(position.current, currentTarget.duration);
+          position.current = 0;
+        }
+        setTime(currentTarget.currentTime);
+      }}
+      onTimeUpdate={
+        expanded ? ({ currentTarget }) => setTime(currentTarget.currentTime) : undefined
+      }
+      onPlaying={() => setHasPlayed(true)}
+      onSeeked={() => setHasPlayed(true)}
+      onEnded={() => setPlayback("ended")}
+      onError={() => setPlayback("unavailable")}
+    />
+  );
+  const icon = (
+    <Stroke d={ended ? D.rotateCcw : playing ? "M8 5v14M16 5v14" : D.play} size={16} width={1.75} />
+  );
+
   return (
-    <figure className="picker-comparison" aria-label={description}>
-      <figcaption>
-        <span>T3 Code</span>
-        <span>Bottega</span>
-      </figcaption>
-      <div className="picker-media">
-        <video
-          ref={movie}
-          src={source}
-          muted
-          playsInline
-          preload={hasPlayed ? "auto" : "none"}
-          aria-hidden="true"
-          data-visible={hasPlayed && playback !== "unavailable"}
-          onLoadedMetadata={({ currentTarget }) => {
-            if (position.current) {
-              currentTarget.currentTime = Math.min(position.current, currentTarget.duration);
-              position.current = 0;
-            }
-          }}
-          onPlaying={() => setHasPlayed(true)}
-          onEnded={() => setPlayback("ended")}
-          onError={() => setPlayback("unavailable")}
-        />
+    <figure className="picker-comparison" aria-label={copy.description}>
+      <div className="picker-media" ref={frame}>
+        {!expanded && player}
+        {source && playback !== "unavailable" && (
+          <>
+            <button
+              className="picker-control"
+              type="button"
+              aria-label={controls[action]}
+              data-playback={playback}
+              onClick={togglePlayback}
+            >
+              <span>{icon}</span>
+            </button>
+            <button
+              type="button"
+              className="picker-enlarge"
+              aria-label={controls.enlarge}
+              aria-haspopup="dialog"
+              onClick={() => setViewerOpen(true)}
+            >
+              <Stroke d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6" width={1.8} />
+            </button>
+          </>
+        )}
       </div>
-      {source && playback !== "unavailable" && (
-        <button
-          className="picker-control"
-          type="button"
-          aria-label={controls[action]}
-          data-playback={playback}
-          onClick={togglePlayback}
-        >
-          <span>
-            <Stroke
-              d={ended ? D.rotateCcw : playing ? "M8 5v14M16 5v14" : D.play}
-              size={15}
-              width={1.75}
-            />
-            {ended && <span>{controls.replay}</span>}
+      <dialog
+        className="picker-viewer"
+        ref={dialog}
+        aria-label={copy.label}
+        onClose={() => setViewerOpen(false)}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close();
+        }}
+      >
+        <div className="picker-title">
+          {copy.label}
+          <button type="button" aria-label={controls.close} onClick={() => dialog.current!.close()}>
+            <Stroke d={D.x} size={20} />
+          </button>
+        </div>
+        <div className="picker-labels">
+          <span>T3 Code</span>
+          <span>Bottega</span>
+        </div>
+        <div className="picker-media">
+          {expanded && player}
+          <button
+            type="button"
+            className="picker-control"
+            onClick={togglePlayback}
+            aria-hidden="true"
+            tabIndex={-1}
+          />
+        </div>
+        <div className="picker-toolbar">
+          <button type="button" aria-label={controls[action]} onClick={togglePlayback}>
+            {icon}
+          </button>
+          <input
+            type="range"
+            aria-label={controls.seek}
+            min={0}
+            max={duration}
+            step="any"
+            value={time}
+            aria-valuetext={formatTime(time)}
+            onChange={(event) => {
+              const value = event.currentTarget.valueAsNumber;
+              movie.current!.currentTime = value;
+              setTime(value);
+              if (ended) setPlayback("paused");
+            }}
+          />
+          <span className="mono">
+            {formatTime(time)} / {formatTime(duration)}
           </span>
-        </button>
-      )}
+        </div>
+      </dialog>
     </figure>
   );
+}
+
+function formatTime(seconds: number) {
+  const rounded = Math.round(seconds);
+  return `${Math.floor(rounded / 60)}:${String(rounded % 60).padStart(2, "0")}`;
 }

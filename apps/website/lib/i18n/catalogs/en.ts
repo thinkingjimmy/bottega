@@ -66,22 +66,22 @@ export const en = {
       reading: "Threads & reading",
     },
     modelPicker: {
-      title: "Three settings, one column",
+      label: "Model picker",
+      title: "Three settings, one column.",
       rationale:
-        "In T3 Code, I look right to set reasoning effort, then back to the left to choose a speed. In Bottega, I put the model, effort, and speed in one column so I can go straight down the list.",
-      motion:
-        "The slider changes color as I adjust reasoning effort. When I choose Fast, streaks of light cross the slider. On Ultrafast, they speed up.",
+        "In T3 Code, you move right to set the effort and back left to pick a speed. In Bottega, you go straight down.",
+      original: "Zigzag path",
+      bottega: "Straight down",
       description:
         "The white line traces a zigzag in T3 Code. In Bottega, it runs straight down from provider to model, reasoning effort, and speed.",
     },
     promptStash: {
-      title: "Keep the stash button inside the composer",
-      intro:
-        "I really like prompt stash. When I am halfway through a prompt and want to ask something else first, pressing ⌘S (Ctrl+S on Windows and Linux) sets the draft aside and clears the box. Later, I click Stash or press ⌘S in an empty composer to bring it back.",
+      label: "Prompt stash",
+      title: "Set a draft aside.",
       rationale:
-        "Still, I did not think T3 Code’s layout was good enough: the tab sticking out above the composer feels too loud and gets in the way. Looking at data ownership, stashed prompts belong to the composer itself, so I moved the Stash button inside the input box. To keep it even quieter, the button disappears as soon as I start typing.",
-      caption:
-        "Open Stash or type in both boxes to compare. T3 Code leaves the tab perched on top; Bottega keeps it inside and hides it the moment you type. Press ⌘S (Ctrl+S on Windows and Linux) to stash what you typed.",
+        "Ask a quick question without losing your draft. In Bottega, Stash sits inside the composer and hides as you type.",
+      original: "Always visible",
+      bottega: "Hides as you type",
       demo: {
         placeholder: "Ask anything…",
         t3InputLabel: "T3 Code composer",
@@ -108,11 +108,12 @@ export const en = {
       },
     },
     imageStack: {
-      title: "Two images in one message",
+      label: "Image stack",
+      title: "See the whole cover.",
       rationale:
-        "T3 Code shows both covers side by side, cutting off part of the compass. I stacked them in Bottega so the whole first cover sits just above my question.",
-      caption:
-        "Try the first cover. T3 Code opens a preview. Bottega opens the stack so you can choose which cover to preview.",
+        "The collage cuts off part of the compass. Bottega stacks the covers so the first one stays in full view.",
+      original: "Cropped pair",
+      bottega: "Full image",
       demo: {
         question: "Which cover fits this post better?",
         tools: "Drawing tools and a compass",
@@ -128,12 +129,10 @@ export const en = {
       },
     },
     threadDirectory: {
-      title: "Eight days in, how do I find Wednesday’s question?",
+      label: "Thread directory",
+      title: "Find a reply by day.",
       rationale:
-        "I remember picking a cover on Wednesday. I don’t remember which turn it was. In Codex, each turn adds a mark to the index. In Bottega, each past day gets one mark, and today’s questions still get one each.",
-      caption:
-        "Hover over a mark to preview a question, then click the question to jump back to it.",
-      touchCaption: "Tap a mark to preview, then tap a question to jump back to it.",
+        "Picked a cover on Wednesday? Open that day to find the reply. Today’s questions still get a mark each.",
       demo: {
         marks: "{count} marks",
         turns: "{count} turns",
@@ -188,6 +187,9 @@ export const en = {
       pause: "Pause the comparison",
       resume: "Resume the comparison",
       replay: "Replay",
+      enlarge: "Enlarge the comparison",
+      close: "Close comparison",
+      seek: "Playback position",
     },
     teaser: {
       topic: "Desktop · Model picker",

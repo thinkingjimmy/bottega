@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Localized composer labels, sample stashed prompts, and shared icons.
  * [OUTPUT]: Interactive side-by-side comparison of T3 Code's external shoulder tab and Bottega's inline auto-hiding Stash button.
- * [POS]: Interactive example in the prompt stash section of Design Details.
+ * [POS]: The two switchable composer panels in the prompt stash design note.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -226,9 +226,8 @@ export function PromptStashComparison({ copy }: { copy: DemoCopy }) {
   const showBottegaBadge = bottega.entries.length > 0 && bottega.draft.length === 0;
 
   return (
-    <div className="stash-comparison" data-markdown-ignore="true">
-      <figure>
-        <figcaption>T3 Code</figcaption>
+    <div className="stash-comparison">
+      <figure data-side="original" aria-label="T3 Code">
         <div className="stash-stage">
           <div
             className="stash-shell"
@@ -347,8 +346,7 @@ export function PromptStashComparison({ copy }: { copy: DemoCopy }) {
         </div>
       </figure>
 
-      <figure>
-        <figcaption>Bottega</figcaption>
+      <figure data-side="bottega" aria-label="Bottega">
         <div className="stash-stage">
           <div
             className="stash-shell"

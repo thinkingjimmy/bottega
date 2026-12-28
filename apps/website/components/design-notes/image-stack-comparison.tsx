@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Localized labels and the same cover illustrations as the thread directory.
  * [OUTPUT]: Compares a collage and a folding stack in HTML with a shared dialog named for the selected image.
- * [POS]: Interactive example in the image section of Design Details.
+ * [POS]: The two switchable cover panels in the image stack design note.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -63,9 +63,8 @@ export function ImageStackComparison({ copy }: { copy: DemoCopy }) {
   }
 
   return (
-    <div className="image-comparison" data-markdown-ignore="true">
-      <figure>
-        <figcaption>T3 Code</figcaption>
+    <div className="image-comparison">
+      <figure data-side="original" aria-label="T3 Code">
         <div className="image-message">
           <div className="image-collage">
             {thumbnail(0)}
@@ -74,8 +73,7 @@ export function ImageStackComparison({ copy }: { copy: DemoCopy }) {
           <div className="image-question">{copy.question}</div>
         </div>
       </figure>
-      <figure>
-        <figcaption>Bottega</figcaption>
+      <figure data-side="bottega" aria-label="Bottega">
         <div className="image-message">
           <div className="image-stack" data-expanded={expanded} ref={stack}>
             <button

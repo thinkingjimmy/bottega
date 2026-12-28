@@ -68,22 +68,22 @@ export const es = {
       reading: "Hilos y lectura",
     },
     modelPicker: {
-      title: "Tres ajustes en una sola columna",
+      label: "Selector de modelos",
+      title: "Tres ajustes en una columna.",
       rationale:
-        "En T3 Code, miro a la derecha para ajustar el razonamiento y vuelvo a la izquierda para elegir la velocidad. En Bottega, puse el modelo, el razonamiento y la velocidad en una columna para recorrerla de arriba abajo.",
-      motion:
-        "El control deslizante cambia de color al ajustar el esfuerzo de razonamiento. Con la opción rápida, unas líneas de luz recorren la barra. Con la ultrarrápida, la luz también se acelera.",
+        "En T3 Code, vas a la derecha para ajustar el esfuerzo de razonamiento y vuelves a la izquierda para elegir la velocidad. En Bottega, solo tienes que bajar.",
+      original: "En zigzag",
+      bottega: "En línea recta",
       description:
         "La línea blanca muestra el recorrido de la mirada. En T3 Code va en zigzag. En Bottega baja del proveedor al modelo, al esfuerzo de razonamiento y a la velocidad.",
     },
     promptStash: {
-      title: "El botón de stash, dentro del cuadro de mensaje",
-      intro:
-        "Me gusta mucho la función de stash. Si voy por la mitad de un prompt y quiero preguntar otra cosa antes, pulso ⌘S (Ctrl+S en Windows y Linux) para apartar el borrador y vaciar el cuadro. Después hago clic en Stash, o vuelvo a pulsar ⌘S con el cuadro vacío, para recuperarlo.",
+      label: "Reserva de prompts",
+      title: "Deja un borrador para después.",
       rationale:
-        "Pero el diseño de T3 Code no me convencía: la pestaña que sobresale por encima del cuadro llama demasiado la atención y distrae al escribir. Pensándolo por pertenencia de los datos, los borradores guardados son parte del propio cuadro de mensaje, así que metí el botón de Stash dentro. Y para molestar aún menos, desaparece en cuanto empiezo a escribir.",
-      caption:
-        "Abre Stash o escribe en ambos cuadros para comparar. En T3 Code la pestaña sigue arriba; en Bottega el botón vive dentro y se oculta al escribir. Pulsa ⌘S (Ctrl+S en Windows y Linux) para guardar lo que escribas.",
+        "Haz una pregunta sin perder el borrador. En Bottega, el botón Stash está dentro del cuadro de texto y se oculta cuando escribes.",
+      original: "Siempre visible",
+      bottega: "Se oculta al escribir",
       demo: {
         placeholder: "Pregunta lo que quieras…",
         t3InputLabel: "Cuadro de mensaje de T3 Code",
@@ -110,11 +110,12 @@ export const es = {
       },
     },
     imageStack: {
-      title: "Dos imágenes en un mensaje",
+      label: "Pila de imágenes",
+      title: "Mira la portada completa.",
       rationale:
-        "T3 Code muestra las dos portadas una al lado de la otra y recorta parte del compás. En Bottega las apilé para ver la primera entera justo encima de mi pregunta.",
-      caption:
-        "Pulsa la primera portada. T3 Code abre la vista previa. Bottega despliega las dos para que elijas cuál ampliar.",
+        "Al colocar las portadas una junto a otra, se recorta parte del compás. Bottega las apila para mostrar la primera entera.",
+      original: "Par recortado",
+      bottega: "Imagen completa",
       demo: {
         question: "¿Qué portada elegirías para el artículo?",
         tools: "Instrumentos de dibujo y compás",
@@ -130,12 +131,10 @@ export const es = {
       },
     },
     threadDirectory: {
-      title: "Después de ocho días de chat, ¿dónde está mi pregunta del miércoles?",
+      label: "Índice del hilo",
+      title: "Busca la respuesta por día.",
       rationale:
-        "Recuerdo que elegí la portada el miércoles, pero no en qué turno. En Codex, cada turno añade una raya al índice. En Bottega, cada día anterior ocupa una sola raya y las preguntas de hoy conservan una cada una.",
-      caption:
-        "Pasa el cursor sobre una raya para ver las preguntas y haz clic en una para volver a ese turno.",
-      touchCaption: "Toca una raya y luego una pregunta para volver a ese turno.",
+        "¿Elegiste una portada el miércoles? Abre ese día para encontrar la respuesta. Las preguntas de hoy conservan una marca cada una.",
       demo: {
         marks: "{count} rayas",
         turns: "{count} turnos",
@@ -193,6 +192,9 @@ export const es = {
       pause: "Pausar la comparación",
       resume: "Continuar la comparación",
       replay: "Repetir",
+      enlarge: "Ampliar la comparación",
+      close: "Cerrar la comparación",
+      seek: "Posición de reproducción",
     },
     teaser: {
       topic: "Escritorio · Selección de modelo",

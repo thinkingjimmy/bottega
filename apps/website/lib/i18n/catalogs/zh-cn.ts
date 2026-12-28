@@ -66,22 +66,22 @@ export const zhCN = {
       reading: "对话与阅读",
     },
     modelPicker: {
-      title: "选模型、调推理强度、设速度，一列就够了",
+      label: "模型选择",
+      title: "三项设置，排成一列",
       rationale:
-        "在 T3 Code 里，我选完模型得往右看，调完推理强度又要折回左下角选速度。在 Bottega 里，我把这三项排成一列，顺着往下选就行。",
-      motion:
-        "我还给推理滑杆加了点动效。拖动滑块，颜色跟着推理强度变。选「快速」，滑杆里亮起几道流光。切到「极速」，连光都跑得更快了。",
+        "在 T3 Code 里，选完模型要往右调推理强度，再回到左边选速度。在 Bottega 里，顺着一列往下选就行。",
+      original: "左右折返",
+      bottega: "从上到下",
       description:
         "白线标出视线路径。在 T3 Code 里，视线从左向右，再折回左下方。在 Bottega 里，视线从上往下，依次经过服务商、模型、推理强度和速度。",
     },
     promptStash: {
-      title: "把暂存按钮收进输入框",
-      intro:
-        "我很喜欢暂存功能。提示词写到一半，突然想先问别的，按 ⌘S（Windows / Linux 用 Ctrl+S）就能把当前内容暂存起来并清空输入框；等忙完回来，点一下「暂存」，或在空输入框里再按一次 ⌘S，就能取回接着写。",
+      label: "提示词暂存",
+      title: "先把草稿放一放",
       rationale:
-        "但我觉得 T3 Code 的设计不够好：暂存标签直接挂在输入框外头，提醒太强，写东西时一直顶在上面有点打扰。从数据归属来看，暂存的内容本来就属于输入框，所以我把暂存按钮放进了输入框里。同时为了减少打扰，开始输入内容后，这个暂存按钮也会消失。",
-      caption:
-        "点开「暂存」看看列表，或直接在两边输入框里打字试试。T3 Code 顶部的标签一直挂在外面；Bottega 的按钮收在框内，一有输入就消失。写完按 ⌘S（Windows / Linux 用 Ctrl+S）还能再暂存回去。",
+        "写到一半，想先问点别的？把草稿暂存起来。Bottega 把「暂存」放进输入框，一打字就自动隐藏。",
+      original: "始终显示",
+      bottega: "输入时隐藏",
       demo: {
         placeholder: "随便问点什么…",
         t3InputLabel: "T3 Code 输入框",
@@ -108,10 +108,11 @@ export const zhCN = {
       },
     },
     imageStack: {
-      title: "一条消息，两张图",
-      rationale:
-        "在 T3 Code 里，我能并排看两张封面，但第一张右边的圆规看不全。在 Bottega 里，我把图叠起来，第一张能看全，下面就是我的问题。",
-      caption: "点第一张试试。T3 Code 直接预览，Bottega 先展开。再点任一张预览，看完收起，接着读。",
+      label: "图片叠放",
+      title: "看清整张封面",
+      rationale: "两张图并排，右边的圆规就被裁掉了一部分。Bottega 把封面叠起来，第一张能完整显示。",
+      original: "并排裁切",
+      bottega: "完整显示",
       demo: {
         question: "这篇文章用哪张做封面？",
         tools: "绘图工具和圆规",
@@ -127,11 +128,9 @@ export const zhCN = {
       },
     },
     threadDirectory: {
-      title: "聊了八天，怎么找回周三那句话？",
-      rationale:
-        "我记得周三聊过封面，却不记得是第几轮。在 Codex 的目录里，每轮对话占一条短线，聊久了就难找。Bottega 把过去的提问按天收起，今天的仍然逐条显示。",
-      caption: "把鼠标移到短线上预览两边目录，点问题可直接回到对话。",
-      touchCaption: "点短线预览两边目录，点问题可直接回到对话。",
+      label: "对话目录",
+      title: "按日期找回回复",
+      rationale: "记得周三选过封面？打开周三的目录，就能找到那条回复。今天的提问仍然逐条显示。",
       demo: {
         marks: "{count} 条短线",
         turns: "{count} 轮对话",
@@ -159,6 +158,9 @@ export const zhCN = {
       pause: "暂停模型选择演示",
       resume: "继续播放模型选择演示",
       replay: "重播",
+      enlarge: "放大对比",
+      close: "关闭对比",
+      seek: "播放进度",
     },
     teaser: {
       topic: "桌面端 · 模型选择",

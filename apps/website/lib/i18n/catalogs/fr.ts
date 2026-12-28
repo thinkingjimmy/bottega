@@ -68,22 +68,22 @@ export const fr = {
       reading: "Fils et lecture",
     },
     modelPicker: {
-      title: "Trois réglages dans une seule colonne",
+      label: "Sélecteur de modèle",
+      title: "Trois réglages dans une colonne.",
       rationale:
-        "Dans T3 Code, je regarde à droite pour régler le raisonnement, puis à gauche pour choisir la vitesse. Dans Bottega, j’ai aligné le modèle, le raisonnement et la vitesse de haut en bas.",
-      motion:
-        "Le curseur change de couleur quand je règle l’effort de raisonnement. En mode rapide, des traits de lumière le traversent. En mode ultrarapide, ils accélèrent.",
+        "Dans T3 Code, vous allez à droite pour régler l’effort de raisonnement, puis à gauche pour choisir la vitesse. Dans Bottega, il suffit de descendre.",
+      original: "En zigzag",
+      bottega: "De haut en bas",
       description:
         "La ligne blanche suit le regard. Elle zigzague dans T3 Code. Dans Bottega, elle descend du fournisseur au modèle, puis au raisonnement et à la vitesse.",
     },
     promptStash: {
-      title: "Garder la réserve dans la zone de saisie",
-      intro:
-        "J’aime beaucoup la fonction de réserve. Si une autre question me vient au milieu d’un prompt, ⌘S (Ctrl+S sous Windows et Linux) met le brouillon de côté et vide la zone de saisie. Plus tard, il suffit de cliquer sur Réserve ou de presser ⌘S dans une zone vide pour le reprendre.",
+      label: "Réserve de prompts",
+      title: "Gardez votre brouillon de côté.",
       rationale:
-        "En revanche, je trouve la mise en page de T3 Code trop voyante : l’onglet posé au-dessus de la zone de saisie attire trop l’attention et finit par déranger. Comme ces brouillons appartiennent à la zone de saisie, j’ai placé le bouton Réserve à l’intérieur. Et pour éviter toute distraction, il disparaît dès que je commence à taper.",
-      caption:
-        "Ouvrez Réserve ou tapez dans les deux zones pour comparer. Dans T3 Code, l’onglet reste collé au-dessus ; dans Bottega, le bouton s’efface dès la saisie. Pressez ⌘S (Ctrl+S sous Windows et Linux) pour mettre votre texte de côté.",
+        "Posez une question sans perdre votre brouillon. Dans Bottega, le bouton Réserve se trouve dans la zone de saisie et se masque dès que vous écrivez.",
+      original: "Toujours visible",
+      bottega: "Masqué à la saisie",
       demo: {
         placeholder: "Posez votre question…",
         t3InputLabel: "Zone de saisie T3 Code",
@@ -110,11 +110,12 @@ export const fr = {
       },
     },
     imageStack: {
-      title: "Deux images dans un même message",
+      label: "Pile d’images",
+      title: "Voyez la couverture en entier.",
       rationale:
-        "T3 Code affiche les couvertures côte à côte et coupe une partie du compas. Dans Bottega, je les ai superposées pour voir la première en entier, juste au-dessus de ma question.",
-      caption:
-        "Sélectionnez la première couverture. T3 Code ouvre l’aperçu. Bottega déplie la pile pour vous laisser choisir l’image à agrandir.",
+        "La mosaïque coupe une partie du compas. Bottega superpose les couvertures pour afficher la première en entier.",
+      original: "Images recadrées",
+      bottega: "Image entière",
       demo: {
         question: "Quelle couverture pour cet article ?",
         tools: "Instruments de dessin et compas",
@@ -130,12 +131,10 @@ export const fr = {
       },
     },
     threadDirectory: {
-      title: "Après huit jours de discussion, où est ma question de mercredi ?",
+      label: "Sommaire du fil",
+      title: "Retrouvez une réponse par date.",
       rationale:
-        "Je me souviens d’avoir choisi la couverture mercredi, mais à quel moment de la discussion ? Dans Codex, chaque échange ajoute un trait au sommaire. Dans Bottega, un trait suffit par jour passé. Les questions du jour gardent chacune leur trait.",
-      caption:
-        "Survolez un trait pour voir les questions, puis cliquez sur une question pour retrouver l’échange.",
-      touchCaption: "Touchez un trait, puis une question pour retrouver l’échange.",
+        "Vous avez choisi une couverture mercredi ? Ouvrez cette journée pour retrouver la réponse. Chaque question du jour garde son propre repère.",
       demo: {
         marks: "{count} traits",
         turns: "{count} échanges",
@@ -193,6 +192,9 @@ export const fr = {
       pause: "Mettre la comparaison en pause",
       resume: "Reprendre la comparaison",
       replay: "Revoir",
+      enlarge: "Agrandir la comparaison",
+      close: "Fermer la comparaison",
+      seek: "Position de lecture",
     },
     teaser: {
       topic: "Ordinateur · Choix du modèle",

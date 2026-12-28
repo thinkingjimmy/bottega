@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Three dated sets of questions, the shared cover illustrations, and localized labels.
+ * [INPUT]: A shared snapshot of the dated questions, the shared cover illustrations, and localized labels.
  * [OUTPUT]: Linked flat (13-mark) and daily (5-mark) thread indexes with hover previews and jump targets.
  * [POS]: Interactive comparison after the image stack on Design Details.
  * [PROTOCOL]: Update this header when making changes.
@@ -17,12 +17,7 @@ import {
   type MouseEvent,
 } from "react";
 import { flushSync } from "react-dom";
-import {
-  directorySnapshot,
-  type DirectoryDay,
-  type DirectoryMark,
-  type DirectoryTurn,
-} from "@/lib/design-notes";
+import type { DirectoryMark, DirectoryTurn, directorySnapshot } from "@/lib/design-notes";
 import type { SiteCatalog } from "@/lib/i18n";
 import { D, Stroke } from "../icons";
 import styles from "./thread-directory-comparison.module.css";
@@ -34,9 +29,15 @@ function countLabel(template: string, count: number) {
   return template.replace("{count}", String(count));
 }
 
-export function ThreadDirectoryComparison({ days, copy }: { days: DirectoryDay[]; copy: Copy }) {
+export function ThreadDirectoryComparison({
+  snapshot,
+  copy,
+}: {
+  snapshot: ReturnType<typeof directorySnapshot>;
+  copy: Copy;
+}) {
   const [selection, setSelection] = useState<Selection | null>(null);
-  const { flat, daily, highlight } = directorySnapshot(days);
+  const { flat, daily, highlight } = snapshot;
 
   function choose(turn: DirectoryTurn, reading = false) {
     setSelection({ turn, reading });
@@ -50,11 +51,9 @@ export function ThreadDirectoryComparison({ days, copy }: { days: DirectoryDay[]
   };
 
   return (
-    <div className="directory-comparison" data-markdown-ignore="true">
-      <div className={styles.columns}>
-        <DirectoryPanel {...shared} product="Codex" marks={flat} />
-        <DirectoryPanel {...shared} product="Bottega" marks={daily} />
-      </div>
+    <div className={styles.columns}>
+      <DirectoryPanel {...shared} product="Codex" marks={flat} />
+      <DirectoryPanel {...shared} product="Bottega" marks={daily} />
     </div>
   );
 }
@@ -118,11 +117,12 @@ function DirectoryPanel({
   return (
     <figure
       className={daily ? styles.daily : styles.flat}
+      data-side={daily ? "bottega" : "original"}
+      aria-label={product}
       onKeyDown={(event) => {
         if (event.key === "Escape") back();
       }}
     >
-      <figcaption id={"directory-" + product}>{product}</figcaption>
       <div className={styles.body}>
         <span className={styles.countBadge}>{countLabel(copy.marks, marks.length)}</span>
         <div className={styles.stage}>
@@ -130,7 +130,7 @@ function DirectoryPanel({
             ref={rail}
             className={styles.rail}
             role="group"
-            aria-labelledby={"directory-" + product}
+            aria-label={product}
             onKeyDown={move}
           >
             {marks.map((mark, index) => {

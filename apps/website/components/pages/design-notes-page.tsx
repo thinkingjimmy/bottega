@@ -1,20 +1,27 @@
 /**
- * [INPUT]: Localized design details, site navigation, hero showcase, and picker, prompt stash, image, and thread comparisons.
- * [OUTPUT]: Provides metadata and category-filterable 50/50 feature comparisons for every website locale.
+ * [INPUT]: Localized design details, the homepage sky and DownloadSection, hero showcase, and picker, prompt stash, image, and thread comparisons.
+ * [OUTPUT]: Provides metadata and numbered comparisons with a mobile product switcher for every website locale.
  * [POS]: Server-rendered content shared by the English and localized design notes routes.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import "@/app/styles/pages/design-notes.css";
-import type { ReactNode } from "react";
-import { DESIGN_NOTE_ITEMS, directoryDays, type DesignNoteId } from "@/lib/design-notes";
+import Image from "next/image";
+import {
+  DESIGN_NOTE_ITEMS,
+  directoryDays,
+  directorySnapshot,
+  type DesignNoteId,
+} from "@/lib/design-notes";
 import { getCatalog, type Locale } from "@/lib/i18n";
 import { DesignNotesShowcase, type DesignNoteSlot } from "../design-notes/design-notes-showcase";
 import { ImageStackComparison } from "../design-notes/image-stack-comparison";
 import { ModelPickerComparison } from "../design-notes/model-picker-comparison";
 import { PromptStashComparison } from "../design-notes/prompt-stash-comparison";
 import { ThreadDirectoryComparison } from "../design-notes/thread-directory-comparison";
+import { DownloadSection } from "../download-section";
 import { featuresFor } from "../features/catalog";
+import { AgentLogo, T3CodeMark } from "../icons";
 import { SiteFooter } from "../site-footer";
 import { SiteHeader } from "../site-header";
 import { PageStructuredData } from "./structured-data";
@@ -50,56 +57,65 @@ export function DesignNotesPageView({ locale }: { locale: Locale }) {
     String(wednesday.turns.length),
   );
 
-  const sections: Record<DesignNoteId, ReactNode> = {
-    "model-picker": (
-      <section className="design-note" id="model-picker" aria-labelledby="model-picker-heading">
-        <h2 id="model-picker-heading">{modelPicker.title}</h2>
-        <p>{modelPicker.rationale}</p>
-        <ModelPickerComparison description={modelPicker.description} controls={controls} />
-        <p className="design-note-caption">{modelPicker.motion}</p>
-      </section>
-    ),
-    "prompt-stash": (
-      <section className="design-note" id="prompt-stash" aria-labelledby="prompt-stash-heading">
-        <h2 id="prompt-stash-heading">{promptStash.title}</h2>
-        <p>{promptStash.intro}</p>
-        <p>{promptStash.rationale}</p>
-        <PromptStashComparison key={locale} copy={promptStash.demo} />
-        <p className="design-note-caption">{promptStash.caption}</p>
-      </section>
-    ),
-    "image-stack": (
-      <section className="design-note" id="image-stack" aria-labelledby="image-stack-heading">
-        <h2 id="image-stack-heading">{imageStack.title}</h2>
-        <p>{imageStack.rationale}</p>
-        <ImageStackComparison copy={imageStack.demo} />
-        <p className="design-note-caption">{imageStack.caption}</p>
-      </section>
-    ),
-    "thread-directory": (
-      <section
-        className="design-note"
-        id="thread-directory"
-        aria-labelledby="thread-directory-heading"
-      >
-        <h2 id="thread-directory-heading">{threadDirectory.title}</h2>
-        <p>{threadDirectory.rationale}</p>
-        <ThreadDirectoryComparison key={locale} days={days} copy={threadDirectory.demo} />
-        <p className="design-note-caption" data-markdown-ignore="true">
-          <span className="directory-pointer">{threadDirectory.caption}</span>
-          <span className="directory-touch">{threadDirectory.touchCaption}</span>
-        </p>
-      </section>
-    ),
+  const snapshot = directorySnapshot(days);
+  const marks = (count: number) => threadDirectory.demo.marks.replace("{count}", String(count));
+  const sections = {
+    "model-picker": {
+      copy: modelPicker,
+      demo: <ModelPickerComparison copy={modelPicker} controls={controls} />,
+    },
+    "prompt-stash": {
+      copy: promptStash,
+      demo: <PromptStashComparison key={locale} copy={promptStash.demo} />,
+    },
+    "image-stack": {
+      copy: imageStack,
+      demo: <ImageStackComparison copy={imageStack.demo} />,
+    },
+    "thread-directory": {
+      copy: {
+        ...threadDirectory,
+        original: marks(snapshot.flat.length),
+        bottega: marks(snapshot.daily.length),
+      },
+      demo: (
+        <ThreadDirectoryComparison key={locale} snapshot={snapshot} copy={threadDirectory.demo} />
+      ),
+    },
   };
 
-  const notes: DesignNoteSlot[] = DESIGN_NOTE_ITEMS.map((item) => ({
-    ...item,
-    content: sections[item.id],
-  }));
+  const notes: DesignNoteSlot[] = DESIGN_NOTE_ITEMS.map((item, index) => {
+    const { id } = item;
+    const { copy, demo } = sections[id];
+    const heading = `${id}-heading`;
+    return {
+      ...item,
+      content: (
+        <section className="design-note" id={id} aria-labelledby={heading}>
+          <div className="design-note-intro">
+            <div className="design-note-label">
+              <span className="mono">{String(index + 1).padStart(2, "0")}</span>
+              {copy.label}
+            </div>
+            <h2 id={heading}>{copy.title}</h2>
+            <p>{copy.rationale}</p>
+          </div>
+          <div
+            className="design-comparison"
+            role="group"
+            aria-labelledby={heading}
+            data-markdown-ignore="true"
+          >
+            <ComparisonLabels id={id} original={copy.original} bottega={copy.bottega} />
+            <div className="design-demo">{demo}</div>
+          </div>
+        </section>
+      ),
+    };
+  });
 
   return (
-    <div className="content">
+    <>
       <PageStructuredData {...page} />
       <SiteHeader
         locale={locale}
@@ -107,19 +123,68 @@ export function DesignNotesPageView({ locale }: { locale: Locale }) {
         features={featuresFor(catalog)}
         currentPath={logicalPath}
       />
-      <main className="design-notes">
-        <DesignNotesShowcase
-          copy={{
-            hero,
-            introduction,
-            categories,
-            directoryDate: wednesday.weekdayDate,
-            directoryTurns: wednesdayTurns,
-          }}
-          notes={notes}
-        />
+      <main>
+        <div id="top" className="site-hero">
+          <div className="hero-atelier-sky" aria-hidden="true" />
+          <DesignNotesShowcase
+            copy={{
+              hero,
+              introduction,
+              categories,
+              directoryDate: wednesday.weekdayDate,
+              directoryTurns: wednesdayTurns,
+            }}
+            notes={notes}
+          />
+        </div>
+        <div className="content">
+          <DownloadSection catalog={catalog} />
+        </div>
       </main>
-      <SiteFooter locale={locale} logicalPath={logicalPath} catalog={catalog} />
-    </div>
+      <div className="content">
+        <SiteFooter locale={locale} logicalPath={logicalPath} catalog={catalog} />
+      </div>
+    </>
+  );
+}
+
+function ComparisonLabels({
+  id,
+  original,
+  bottega,
+}: {
+  id: DesignNoteId;
+  original: string;
+  bottega: string;
+}) {
+  const codex = id === "thread-directory";
+  return (
+    <>
+      <input
+        className="design-choice"
+        type="radio"
+        id={`${id}-original`}
+        name={id}
+        value="original"
+      />
+      <label className="design-product" htmlFor={`${id}-original`}>
+        {codex ? <AgentLogo backend="codex" size={18} /> : <T3CodeMark />}
+        {codex ? "Codex" : "T3 Code"}
+        <span>{original}</span>
+      </label>
+      <input
+        className="design-choice"
+        type="radio"
+        id={`${id}-bottega`}
+        name={id}
+        value="bottega"
+        defaultChecked
+      />
+      <label className="design-product" htmlFor={`${id}-bottega`}>
+        <Image src="/mark.png" alt="" width={18} height={18} />
+        Bottega
+        <span>{bottega}</span>
+      </label>
+    </>
   );
 }
