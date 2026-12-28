@@ -240,6 +240,7 @@ export const en = {
       thanks: "Special Thanks",
       github: "GitHub",
       issues: "Issues",
+      status: "Service status",
       download: "Download",
     },
   },

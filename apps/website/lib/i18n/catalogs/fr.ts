@@ -245,6 +245,7 @@ export const fr = {
       thanks: "Remerciements",
       github: "GitHub",
       issues: "Issues",
+      status: "État des services",
       download: "Télécharger",
     },
   },

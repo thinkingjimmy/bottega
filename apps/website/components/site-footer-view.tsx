@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Uses pre-resolved footer/feature/compare labels, locale and logical path, next/link, icons, horizontal wordmark, language/theme controls, and public release and support links.
+ * [INPUT]: Uses pre-resolved footer/feature/compare labels, locale and logical path, next/link, icons, horizontal wordmark, language/theme controls, and public release, support and status links.
  * [OUTPUT]: Exports SiteFooterView and SiteFooterCopy for server and client website pages without pulling full translation catalogs into client bundles.
  * [POS]: Pure presentation layer backing SiteFooter across all marketing and utility routes.
  * [PROTOCOL]: Update this header when making changes.
@@ -18,6 +18,8 @@ import { ThemeToggle } from "./theme";
 
 const COPYRIGHT = "Bottega © 2026. All rights reserved.";
 const DEVELOPER_X_HANDLE = "@thinkingjimmy";
+
+const STATUS_URL = "https://status.getbottega.app";
 
 type FooterLink = { label: string; href: string; external?: boolean };
 
@@ -74,6 +76,8 @@ export function SiteFooterView({
         { label: "llms.txt", href: "/llms.txt" },
         { label: copy.footer.links.github, href: REPO, external: true },
         { label: copy.footer.links.issues, href: `${REPO}/issues`, external: true },
+        // The status page has the same languages and its own way back, so it opens in place.
+        { label: copy.footer.links.status, href: `${STATUS_URL}/${locale}/` },
       ],
     },
   ];
