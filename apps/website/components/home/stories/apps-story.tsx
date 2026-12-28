@@ -42,7 +42,6 @@ export function AppsStory({
       eyebrow={copy.eyebrow}
       title={copy.title}
       body={copy.body}
-      slug="apps"
       locale={locale}
       readMore={readMore}
       figureFirst

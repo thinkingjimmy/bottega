@@ -24,12 +24,12 @@ test("defines English as the only unprefixed locale", () => {
 
 test("adds and replaces non-English prefixes while preserving query and hash", () => {
   assert.equal(
-    stripLocale("/fr/features/apps/?mode=full#install"),
-    "/features/apps/?mode=full#install",
+    stripLocale("/fr/features/remote-control/?mode=full#install"),
+    "/features/remote-control/?mode=full#install",
   );
   assert.equal(
-    localizedPath("ja", "/fr/features/apps/?mode=full#install"),
-    "/ja/features/apps/?mode=full#install",
+    localizedPath("ja", "/fr/features/remote-control/?mode=full#install"),
+    "/ja/features/remote-control/?mode=full#install",
   );
   assert.equal(localizedPath("zh-CN", "/en/changelog/"), "/zh-CN/changelog/");
 });
@@ -37,8 +37,8 @@ test("adds and replaces non-English prefixes while preserving query and hash", (
 test("maps English to the logical path without a locale prefix", () => {
   assert.equal(localizedPath("en", "/"), "/");
   assert.equal(
-    localizedPath("en", "/fr/features/apps/?mode=full#install"),
-    "/features/apps/?mode=full#install",
+    localizedPath("en", "/fr/features/remote-control/?mode=full#install"),
+    "/features/remote-control/?mode=full#install",
   );
   assert.equal(stripLocale("/%E0%A4%A/"), "/%E0%A4%A/");
 });

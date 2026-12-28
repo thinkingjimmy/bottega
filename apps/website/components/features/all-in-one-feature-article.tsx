@@ -88,8 +88,6 @@ export function AllInOneFeatureArticle({
           const link =
             spec.kind === "workflow" && spec.stepId === "review" ? (
               <FeatureLink slug="review-ui" locale={locale} label={article.reviewUiLink} />
-            ) : spec.kind === "workflow" && spec.stepId === "data" ? (
-              <FeatureLink slug="base" locale={locale} label={article.baseLink} />
             ) : null;
 
           const stage =

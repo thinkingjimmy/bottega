@@ -35,9 +35,6 @@ const FEATURE_LAST_MODIFIED: Record<FeatureSlug, string> = {
   "why-all-in-one": "2026-12-20",
   "remote-control": "2026-12-22",
   "review-ui": "2026-12-20",
-  apps: "2026-12-20",
-  customizable: "2026-12-20",
-  base: "2026-12-22",
 };
 
 function extractIsoDate(text: string, label: string): string {

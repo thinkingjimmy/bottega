@@ -6,7 +6,7 @@
  */
 
 import { FeaturePageView } from "@/components/pages/feature-page";
-import { FEATURE_SLUGS, featureBySlug, featureOpenGraphImage } from "@/components/features/catalog";
+import { FEATURE_SLUGS, featureBySlug } from "@/components/features/catalog";
 import { getCatalog } from "@/lib/i18n";
 import { buildMetadata } from "@/lib/i18n/metadata";
 
@@ -25,7 +25,6 @@ export async function generateMetadata({ params }: Props) {
     title: catalog.features[feature.slug].metaTitle,
     description: catalog.features[feature.slug].metaDescription,
     catalog,
-    image: featureOpenGraphImage(feature),
   });
 }
 

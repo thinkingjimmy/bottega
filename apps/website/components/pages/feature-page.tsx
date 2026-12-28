@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Uses locale/slug, localized feature copy, routes/features.css, page structured data, DemoData, landing showcase articles, Base figures, DownloadSection, and site chrome.
+ * [INPUT]: Uses locale/slug, localized feature copy, routes/features.css, page structured data, DemoData, landing showcase articles, DownloadSection, and site chrome.
  * [OUTPUT]: Exports FeaturePageView rendering homepage-style static landing pages with closing DownloadSection for all localized feature routes.
- * [POS]: Locale-neutral feature landing page composition with All-in-one, Remote Control, Review UI, and document branches.
+ * [POS]: Locale-neutral feature landing page composition with All-in-one, Remote Control, and Review UI branches.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -11,8 +11,6 @@ import { createDemoData } from "@/lib/agents";
 import { getCatalog, type Locale } from "@/lib/i18n";
 import { DownloadSection } from "../download-section";
 import { AllInOneFeatureArticle } from "../features/all-in-one-feature-article";
-import { baseSectionFigures } from "../features/base-feature-visuals";
-import { DocumentFeatureArticle } from "../features/document-feature-article";
 import { RemoteControlFeatureArticle } from "../features/remote-control-feature-article";
 import { ReviewUiFeatureArticle } from "../features/review-ui-feature-article";
 import { featureBySlug, featuresFor } from "../features/catalog";
@@ -47,15 +45,8 @@ export function FeaturePageView({ locale, slug }: { locale: Locale; slug: string
           demo={demo}
           locale={locale}
         />
-      ) : feature.layout === "review-ui" ? (
-        <ReviewUiFeatureArticle feature={feature} catalog={catalog} demo={demo} locale={locale} />
       ) : (
-        <DocumentFeatureArticle
-          feature={feature}
-          breadcrumb={catalog.features.breadcrumb}
-          download={catalog.download}
-          figures={feature.slug === "base" ? baseSectionFigures(demo) : undefined}
-        />
+        <ReviewUiFeatureArticle feature={feature} catalog={catalog} demo={demo} locale={locale} />
       )}
       <DownloadSection catalog={catalog} />
       <SiteFooter locale={locale} logicalPath={logicalPath} catalog={catalog} />

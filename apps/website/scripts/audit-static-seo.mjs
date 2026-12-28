@@ -565,13 +565,13 @@ assert.ok(
   blogHubMarkdown.includes(`# ${blogHubH1}`),
   `blog hub Markdown must preserve exported H1 (# ${blogHubH1}) inside <main><header>`,
 );
-const baseFeatureMarkdown = htmlToMarkdown(
-  read("features/base/index.html"),
-  absoluteUrl("/features/base/"),
+const allInOneFeatureMarkdown = htmlToMarkdown(
+  read("features/why-all-in-one/index.html"),
+  absoluteUrl("/features/why-all-in-one/"),
 );
 assert.ok(
-  !baseFeatureMarkdown.includes("Didi, airport run"),
-  "Base feature Markdown must exclude simulated ledger rows while keeping prose and captions",
+  !allInOneFeatureMarkdown.includes("Weekend Atlas"),
+  "All-in-one feature Markdown must exclude simulated product demonstrations while keeping prose",
 );
 
 const preview = readFileSync(fileFor(SOCIAL_IMAGE.url));
