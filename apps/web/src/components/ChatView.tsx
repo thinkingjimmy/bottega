@@ -2738,7 +2738,13 @@ export default function ChatView(props: ChatViewProps) {
     threadRef: activeThreadRef,
     terminalLabelsById: activeTerminalLabelsById,
   });
-  const closeRightPanelSurfaceStable = closeRightPanelSurface;
+  // bottega: Route merged Multi-column group artifacts through one group-wide close path.
+  const closeRightPanelSurfaceStable = useStableCallback(
+    (surface: Parameters<typeof closeRightPanelSurface>[0]) => {
+      if (multiColumn.closeSurface(surface)) return;
+      closeRightPanelSurface(surface);
+    },
+  );
   const persistThreadSettingsForNextTurn = async (input: {
     threadId: ThreadId;
     createdAt: string;
@@ -3622,7 +3628,8 @@ export default function ChatView(props: ChatViewProps) {
   const turnNavigationRef = useRef<TimelineTurnNavigation>(null);
   const closeActiveRightPanelSurfaceStable = useStableCallback(() => {
     if (rightPanelTabsRef.current?.closeSelectedTabs()) return;
-    if (activeRightPanelSurface) closeRightPanelSurface(activeRightPanelSurface);
+    // bottega: Resolve shortcut close through the projected Multi-column card and canonical group artifact.
+    multiColumn.closeActiveShortcut(activeRightPanelSurface, closeRightPanelSurface);
   });
 
   const findStepRef = useChatShortcuts({
@@ -3645,7 +3652,8 @@ export default function ChatView(props: ChatViewProps) {
       ...rightPanelShortcuts,
       ...threadLifecycleShortcuts,
       "rightPanel.close": ({ event }) => {
-        if (!activeRightPanelSurface) return false;
+        // bottega: Check projected Multi-column card / canonical duplicate target before handling Cmd+W.
+        if (!multiColumn.hasClosableShortcutTarget(activeRightPanelSurface)) return false;
         if (!event.repeat) closeActiveRightPanelSurfaceStable();
       },
       "thread.copyReference": ({ event }) => {
@@ -4412,7 +4420,8 @@ export default function ChatView(props: ChatViewProps) {
         filesHead,
         getShortcutContext: getShortcutContextStable,
         onSendAnnotation: sendPreviewAnnotationStable,
-        onCloseSurface: closeRightPanelSurface,
+        // bottega: Close duplicate sibling previews when a surface closes a merged Multi-column group artifact.
+        onCloseSurface: closeRightPanelSurfaceStable,
         sideChatParentPanel,
         // bottega: Forward active Multi-column group members so Linked items aggregates PRs across the group.
         groupMembers: multiColumn.groupContext?.members,
