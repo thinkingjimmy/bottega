@@ -433,6 +433,7 @@
   "03f150efa96ec728": "Zu Windows wechseln",
   "03fcf0b6e6f0edd9": ["Verschoben nach ", ["target"]],
   "0402a1eb52686023": "Durchlauf fehlgeschlagen",
+  "0408f69f10dfe816": "Dieser Rechner konnte die neueste Version nicht abfragen. Möglicherweise gibt es eine neuere.",
   "040f1a995e264cab": "Browser-Viewport an der unteren rechten Ecke skalieren",
   "0419a86dcbff1088": "beta popout ablösen schwebend eigenständig thread fenster",
   "041b79d69a47936f": "Mit einer eingereihten Nachricht umlenken",
@@ -5573,6 +5574,7 @@
   "343cfa2b7b1a3e40": "Drücke Shift+Escape, um die Browserseite zu verlassen.",
   "34451a5ac32cc390": "Terminal konnte nicht geleert werden",
   "3446540566683f55": "Eine Person erwähnen",
+  "344b046f45cf423f": "Hintergrund-Updates einklappen",
   "34534efadd0488e4": "Snapshot fehlgeschlagen",
   "3453c4f772b5e8e7": "Fehlgeschlagen",
   "34592a8c83a457e2": "Bereit",
@@ -10268,6 +10270,16 @@
   "5c4e7c23312b0d86": "Ziel-Thread",
   "5c60dc3521d44e3a": "Projekte, Unterhaltungen und Terminalausgaben ansehen.",
   "5c6a6009aedbf1d0": "Alles auswählen",
+  "5c77c39ac18de9b7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, ", ["count"], " Datei zu ändern"],
+        "other": ["Versucht, ", ["count"], " Dateien zu ändern"]
+      }
+    ]
+  ],
   "5c78d121fdf9e908": "Kopple diesen Client erneut mit der Berechtigung, Terminal-Befehle auszuführen.",
   "5c79467a48def53e": "kann erst weitergehen, wenn ihre Workflow-Version wieder registriert ist",
   "5c7aa1b11352491e": "Datensatz gelöscht",
@@ -12815,6 +12827,7 @@
     ]
   ],
   "728196a992e71c49": "Dieses Projekt überall entfernen",
+  "7281db75fc850ed0": "Gastlink Freigabe beenden widerrufen Zugriff entziehen",
   "7287d28a4bf28db4": "Wähle weniger als 200.000 Zellen zum Kopieren aus.",
   "728bf6edd6312270": [["host"], " startet iOS-Simulatoren in der Cloud mit Expo Simulators."],
   "728c07da35340d07": "Erledigt aufheben",
@@ -13202,6 +13215,7 @@
   "75a44bdd14d5f8f2": "Kommentieren",
   "75aebd806f505fd2": "Das Modell konnte nicht heruntergeladen werden",
   "75b4b9cc0aa20214": "Fortschritt ansehen",
+  "75b83f2e72610e07": ["Zuletzt bekannte Host-Version ", ["version"]],
   "75b9361eaba00ded": "GitHub-Token verwenden",
   "75c450c2fa57ab13": "Dieses Open-VSX-Design hat keine lesbare Prüfsumme.",
   "75c9bfc379dc7215": "Nicht gecachte Eingabe",
@@ -14246,6 +14260,7 @@
   ],
   "7e061a21f32d4640": "Agent",
   "7e09fc7d5ec8c2b1": "Durchschnitt",
+  "7e11663d5385e332": "Geteilte Threads",
   "7e128bf076790e29": "Die automatischen Standards unterscheiden sich. Wähle eine Umgebung oder ein gemeinsames Modell, um den Aufwand zu bearbeiten.",
   "7e14b6a1f36f1991": "Texte für die Versionskontrolle",
   "7e162f5e585f704e": "Thread: Stoppen",
@@ -14915,6 +14930,7 @@
   "84fa83b8efce4497": ["Von ", ["environment"], " übernommen"],
   "84fc63fcbcce915e": "Tailscale HTTPS deaktivieren?",
   "850b4e5668e109ac": "Device icon",
+  "850ba6fd38377f70": "Freigabe konnte nicht beendet werden",
   "851047236f2ca6d3": "Für dieses Modell gibt es bereits eine Zeile. Bearbeite seine Preise dort.",
   "85196e76954c228d": "Nur Remote-Stand mergen",
   "851cfdd5c0526192": "Pull-Request-Vorlagen auf Standard zurücksetzen",
@@ -15800,11 +15816,22 @@
   "8d52a0a93893dd39": "Vorschau eingeschränkt: Dieses Word-Dokument hat zu viel Abschnitts-Markup.",
   "8d565e4ae2a09706": "Verknüpfen und verschieben",
   "8d57196a7854d2e7": "Zeitüberschreitung bei der Registrierung des Mobilgeräts beim Relay.",
+  "8d57cc63381c466a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, ", ["count"], " Befehl auszuführen"],
+        "other": ["Versucht, ", ["count"], " Befehle auszuführen"]
+      }
+    ]
+  ],
   "8d5c3b5a2bc779fd": "Agenten-Delegierung konnte nicht deaktiviert werden",
   "8d5cae422ef84b98": "Zurück zum Hauptfenster, um den Browser anzuzeigen",
   "8d60a0a27c146cab": "Leerlauf",
   "8d6121f852cb7856": "Eingereihte Nachrichten auflisten",
   "8d64869059ad6f90": "Gastlinks",
+  "8d657deca274c0d6": "Klappt kurze Updates von Subagenten und zu Pull Requests ein, sobald eine neuere Antwort sie ersetzt. Klappe die Arbeitszeit auf, um sie wieder zu sehen.",
   "8d6ee489ac091221": "Bis zu 8 Aliasse pro Eintrag.",
   "8d71d280ab32e12a": "Editor: Favoriten öffnen",
   "8d739f39efade9eb": ["Kopieren fehlgeschlagen. Gib stattdessen ", ["command"], " ein."],
@@ -20316,6 +20343,7 @@
   "b68af0dcf56ec1c2": [["count"], " fehlgeschlagen"],
   "b68c128c03decf4d": "Diese Anfrage konnte gerade nicht abgeschlossen werden. Versuche es gleich noch einmal.",
   "b69219430257ae7e": "Warte auf generiertes Bild",
+  "b69a52f49e86a2bd": ["Anbieter-Updates konnten nicht geprüft werden: ", ["machines"]],
   "b69b7d542a6b90d3": "Laden des Diffs wiederholen",
   "b6a1413775d8b651": "Die CLI startet nicht. Eine benötigte Datei fehlt.",
   "b6a29fff7c7c0808": "Niemand",
@@ -20365,6 +20393,7 @@
   "b75105bef8f564a4": "Die ersten 1.024 Spalten werden angezeigt. Quelltext und Speichern behalten alle Spalten.",
   "b751a2090c6d9411": "Läuft vor jedem geplanten Lauf. Der Agent startet nur, wenn es mit 0 endet.",
   "b752d257b98e76e8": "Git-Repository",
+  "b75cd15ebeeef2b5": "Zuletzt bekannte Host-Version",
   "b760b67a19021b58": "beta mehrspaltig thread gruppen projektübergreifend projektordner primär oben bereich seitenleiste platzierung",
   "b764659e41b91f22": "Der abgelegte Thread kann nicht gelesen werden",
   "b7670144df114730": [
@@ -23721,6 +23750,7 @@
   "d5b3aa8dfac0544b": "Füge deinem Tastenkürzel einen Buchstaben, eine Ziffer oder eine Funktionstaste hinzu.",
   "d5b4e63a37c269b0": "Browser-URL konnte nicht kopiert werden",
   "d5bb0dc2473a1317": "Nimmt bereits auf",
+  "d5bb83c5a9dc2b6a": "beta einklappen ausblenden Subagent Review Pull Request beobachten Status Antworten Chat",
   "d5bd9f385954e282": [
     [
       "count",
@@ -27588,6 +27618,7 @@
       "v": "v"
     }
   ],
+  "f8f6f073d678ce29": "Checkpoint übersprungen: über 256 MB neue Daten in einem Projektordner. Seine Änderungen aus diesem Turn können nicht als Diff angezeigt werden, und beim Zurückspulen wird er möglicherweise nicht wiederhergestellt. Füge große Build- oder Cache-Ordner zu .gitignore hinzu, damit wieder Checkpoints gespeichert werden.",
   "f8f9cc21ecccf3a0": "Das Radieren konnte nicht abgeschlossen werden. Versuche es erneut.",
   "f8fb53241aca51c6": [["kind"], ", ", ["label"]],
   "f901e7bef13c4a37": [

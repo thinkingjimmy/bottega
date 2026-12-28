@@ -265,6 +265,7 @@
   "03ec711b0bd99f32": "Auf GitHub öffnen",
   "040125bbae5057f0": "Kein Repository",
   "0402a1eb52686023": "Durchlauf fehlgeschlagen",
+  "0408f69f10dfe816": "Dieser Rechner konnte die neueste Version nicht abfragen. Möglicherweise gibt es eine neuere.",
   "0412f6f83f185579": "Klone",
   "041b79d69a47936f": "Mit einer eingereihten Nachricht umlenken",
   "0423fedc1a75d222": [
@@ -3256,6 +3257,7 @@
   "343254bd9478dcea": "Keine Fragen dieser Art warten auf dich.",
   "343aa0458a2824cf": "Optionen für Artefaktvorschau",
   "3446540566683f55": "Eine Person erwähnen",
+  "344b046f45cf423f": "Hintergrund-Updates einklappen",
   "344f18b7e0c9de55": "mikrofonreihenfolge",
   "346e42415ac6d374": "Frühere Ausgabe nicht angezeigt",
   "3474255b839aed49": ["Das Update auf Bottega ", ["version"], " wurde zurückgerollt."],
@@ -4012,6 +4014,7 @@
   ],
   "3ee11581d8862b41": "Tage wählen",
   "3ee966dd3c55a8f6": "Werden bei jedem Start dieses Anbieters gesetzt, zum Beispiel ein API-Schlüssel oder eine Basis-URL.",
+  "3ef224a6d1edb064": "Es konnte nicht nach Updates gesucht werden",
   "3ef2f40a87c9dfca": "Archivierte Threads",
   "3ef5c308620f2dd2": [
     {
@@ -5744,6 +5747,16 @@
   "5c596848e31e0797": "Standards für automatisches Erledigen anwenden",
   "5c6885854008746e": "Verschieben wiederholen",
   "5c695697e33fc35b": [["scope"], " · Fernsteuerung deaktiviert"],
+  "5c77c39ac18de9b7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, ", ["count"], " Datei zu ändern"],
+        "other": ["Versucht, ", ["count"], " Dateien zu ändern"]
+      }
+    ]
+  ],
   "5c802d0f6003a635": "Die Seite konnte nicht geöffnet werden:",
   "5c8950f0d328c8dd": "Stattdessen getan",
   "5c8bb123352e3c35": "Datei wird geladen...",
@@ -7334,6 +7347,7 @@
   "75a44bdd14d5f8f2": "Kommentieren",
   "75ae5b22718a4133": "umgebungen verwalten",
   "75aebd806f505fd2": "Das Modell konnte nicht heruntergeladen werden",
+  "75b83f2e72610e07": ["Zuletzt bekannte Host-Version ", ["version"]],
   "75b9361eaba00ded": "GitHub-Token verwenden",
   "75c450c2fa57ab13": "Dieses Open-VSX-Design hat keine lesbare Prüfsumme.",
   "75c9bfc379dc7215": "Nicht gecachte Eingabe",
@@ -7906,6 +7920,7 @@
     ["environment"],
     " entfernen?"
   ],
+  "7e11663d5385e332": "Geteilte Threads",
   "7e1351b99dc87a64": "Runde",
   "7e1628e78b2e4870": "Optionen",
   "7e1af7e45a4afe12": "Code kopieren",
@@ -8959,8 +8974,19 @@
   ],
   "8d545d54c0a9e950": "Die Befehle, Bearbeitungen und Suchen ausblenden, die Agenten ausführen. „Erfolgreiche ausblenden“ behält Fehler. „Zen“ zeigt nur endgültige Antworten. Genehmigungen, Fragen und Fehler werden immer angezeigt.",
   "8d57196a7854d2e7": "Zeitüberschreitung bei der Registrierung des Mobilgeräts beim Relay.",
+  "8d57cc63381c466a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, ", ["count"], " Befehl auszuführen"],
+        "other": ["Versucht, ", ["count"], " Befehle auszuführen"]
+      }
+    ]
+  ],
   "8d5c3b5a2bc779fd": "Agenten-Delegierung konnte nicht deaktiviert werden",
   "8d6121f852cb7856": "Eingereihte Nachrichten auflisten",
+  "8d657deca274c0d6": "Klappt kurze Updates von Subagenten und zu Pull Requests ein, sobald eine neuere Antwort sie ersetzt. Klappe die Arbeitszeit auf, um sie wieder zu sehen.",
   "8d666f2c01cecc2c": ["Ein Projekt kann bis zu ", ["max"], " Ordner umfassen."],
   "8d7d4c2cb1e435e6": ["Anbieter wird erneut versucht (", ["progress"], ")"],
   "8d8b53f61fcb4f53": [
@@ -11855,6 +11881,7 @@
   "b6817d920f8ce6e6": "Der Thread wurde geöffnet, aber dein Kommentar konnte nicht zugestellt werden. Bitte sende ihn erneut.",
   "b68af0dcf56ec1c2": [["count"], " fehlgeschlagen"],
   "b69219430257ae7e": "Warte auf generiertes Bild",
+  "b69a52f49e86a2bd": ["Anbieter-Updates konnten nicht geprüft werden: ", ["machines"]],
   "b6b3beb705eea636": "Richte deine Kamera auf den Kopplungs-QR-Code auf deinem Computer.",
   "b6bcd5a674924f68": "Pull Requests",
   "b6ce3d3b43671157": "Konto",
@@ -11876,6 +11903,7 @@
   "b752d257b98e76e8": "Git-Repository",
   "b7593803ebac3aeb": "Nach Autor filtern",
   "b75ae5933cbf7748": "Stile",
+  "b75cd15ebeeef2b5": "Zuletzt bekannte Host-Version",
   "b7670144df114730": [
     "Installiere die GitCafe CLI mit ",
     ["install"],
@@ -16236,6 +16264,7 @@
   ],
   "f8df23da823ee450": "Der Nachweis für die Umgebungsverknüpfung konnte nicht abgerufen werden.",
   "f8f2d030df0575d0": "Skript im Vorschaubrowser auswerten",
+  "f8f6f073d678ce29": "Checkpoint übersprungen: über 256 MB neue Daten in einem Projektordner. Seine Änderungen aus diesem Turn können nicht als Diff angezeigt werden, und beim Zurückspulen wird er möglicherweise nicht wiederhergestellt. Füge große Build- oder Cache-Ordner zu .gitignore hinzu, damit wieder Checkpoints gespeichert werden.",
   "f8f9cc21ecccf3a0": "Das Radieren konnte nicht abgeschlossen werden. Versuche es erneut.",
   "f901e7bef13c4a37": [
     [

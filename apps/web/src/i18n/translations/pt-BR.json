@@ -427,6 +427,7 @@
   "03f150efa96ec728": "Mudar para o Windows",
   "03fcf0b6e6f0edd9": ["Movido para ", ["target"]],
   "0402a1eb52686023": "Falha no turno",
+  "0408f69f10dfe816": "Esta máquina não conseguiu consultar a versão mais recente. Pode haver uma mais nova.",
   "040f1a995e264cab": "Redimensionar a viewport do navegador pelo canto inferior direito",
   "0419a86dcbff1088": "beta popout destacar flutuante independente thread janela",
   "041b79d69a47936f": "Direcionar com uma mensagem na fila",
@@ -5555,6 +5556,7 @@
   "343cfa2b7b1a3e40": "Pressione Shift+Escape para sair da página do navegador.",
   "34451a5ac32cc390": "Falha ao limpar o terminal",
   "3446540566683f55": "Mencionar um usuário",
+  "344b046f45cf423f": "Recolher atualizações em segundo plano",
   "34534efadd0488e4": "Falha no snapshot",
   "3453c4f772b5e8e7": "Falhou",
   "34592a8c83a457e2": "Em espera",
@@ -10210,6 +10212,16 @@
   "5c4e7c23312b0d86": "Thread de destino",
   "5c60dc3521d44e3a": "Ver projetos, conversas e a saída do terminal.",
   "5c6a6009aedbf1d0": "Selecionar tudo",
+  "5c77c39ac18de9b7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou alterar ", ["count"], " arquivo"],
+        "other": ["Tentou alterar ", ["count"], " arquivos"]
+      }
+    ]
+  ],
   "5c78d121fdf9e908": "Pareie este cliente novamente com permissão para executar comandos no terminal.",
   "5c79467a48def53e": "não pode continuar até que a versão do workflow seja registrada novamente",
   "5c7aa1b11352491e": "Conjunto de dados excluído",
@@ -12767,6 +12779,7 @@
     ]
   ],
   "728196a992e71c49": "Remover este projeto de todos os lugares",
+  "7281db75fc850ed0": "link de convidado parar de compartilhar revogar encerrar acesso",
   "7287d28a4bf28db4": "Selecione menos de 200.000 células para copiar.",
   "728bf6edd6312270": [["host"], " inicia iOS Simulators na nuvem com o Expo Simulators."],
   "728c07da35340d07": "Reabrir",
@@ -13156,6 +13169,7 @@
   "75a44bdd14d5f8f2": "Comentar",
   "75aebd806f505fd2": "Não foi possível baixar o modelo",
   "75b4b9cc0aa20214": "Ver progresso",
+  "75b83f2e72610e07": ["Última versão conhecida do host: ", ["version"]],
   "75b9361eaba00ded": "Usar token do GitHub",
   "75c450c2fa57ab13": "Esse tema do Open VSX não tem um checksum legível.",
   "75c9bfc379dc7215": "Entrada sem cache",
@@ -14198,6 +14212,7 @@
   ],
   "7e061a21f32d4640": "Agente",
   "7e09fc7d5ec8c2b1": "Média",
+  "7e11663d5385e332": "Threads compartilhadas",
   "7e128bf076790e29": "Os padrões automáticos diferem. Selecione um ambiente ou escolha um modelo compartilhado para editar o esforço.",
   "7e14b6a1f36f1991": "Redação para controle de versão",
   "7e162f5e585f704e": "Thread: parar",
@@ -14874,6 +14889,7 @@
   "84fa83b8efce4497": ["Herdado de ", ["environment"]],
   "84fc63fcbcce915e": "Desativar o Tailscale HTTPS?",
   "850b4e5668e109ac": "Device icon",
+  "850ba6fd38377f70": "Não foi possível parar de compartilhar",
   "851047236f2ca6d3": "Este modelo já tem uma linha. Edite os preços dele lá.",
   "85196e76954c228d": "Mesclar só a versão remota",
   "851cfdd5c0526192": "Redefinir os modelos de pull request para o padrão",
@@ -15761,11 +15777,22 @@
   "8d52a0a93893dd39": "Pré-visualização limitada: este documento do Word tem marcação de seção demais.",
   "8d565e4ae2a09706": "Vincular e mover",
   "8d57196a7854d2e7": "O registro de dispositivo móvel no relay atingiu o tempo limite.",
+  "8d57cc63381c466a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou executar ", ["count"], " comando"],
+        "other": ["Tentou executar ", ["count"], " comandos"]
+      }
+    ]
+  ],
   "8d5c3b5a2bc779fd": "Não foi possível desativar a delegação de agentes",
   "8d5cae422ef84b98": "Voltar para a janela principal para ver o navegador",
   "8d60a0a27c146cab": "Ocioso",
   "8d6121f852cb7856": "Listar mensagens na fila",
   "8d64869059ad6f90": "Links de convidado",
+  "8d657deca274c0d6": "Recolhe atualizações curtas de subagentes e pull requests quando uma resposta mais recente as substitui. Expanda o tempo de trabalho para vê-las de novo.",
   "8d6ee489ac091221": "Até 8 aliases por entrada.",
   "8d71d280ab32e12a": "Editor: abrir favorito",
   "8d739f39efade9eb": ["Não foi possível copiar. Digite ", ["command"], "."],
@@ -20255,6 +20282,7 @@
   "b68af0dcf56ec1c2": [["count"], " com falha"],
   "b68c128c03decf4d": "Não foi possível concluir esta solicitação agora. Tente novamente em instantes.",
   "b69219430257ae7e": "Aguardando imagem gerada",
+  "b69a52f49e86a2bd": ["Não foi possível verificar atualizações dos provedores: ", ["machines"]],
   "b69b7d542a6b90d3": "Tentar carregar o diff novamente",
   "b6a1413775d8b651": "A CLI não consegue iniciar. Falta um arquivo necessário.",
   "b6a29fff7c7c0808": "Ninguém",
@@ -20304,6 +20332,7 @@
   "b75105bef8f564a4": "Mostrando as primeiras 1.024 colunas. O código-fonte e o arquivo salvo mantêm todas as colunas.",
   "b751a2090c6d9411": "Executa antes de cada execução agendada. O agente só começa se o script terminar com 0.",
   "b752d257b98e76e8": "Repositório Git",
+  "b75cd15ebeeef2b5": "Última versão conhecida do host",
   "b760b67a19021b58": "beta multicolunas grupos threads entre projetos pastas projeto principal seção superior barra lateral posicionamento",
   "b764659e41b91f22": "Não foi possível ler a thread solta",
   "b7670144df114730": [
@@ -23659,6 +23688,7 @@
   "d5b3aa8dfac0544b": "Adicione uma letra, um número ou uma tecla de função ao seu atalho.",
   "d5b4e63a37c269b0": "Falha ao copiar a URL do navegador",
   "d5bb0dc2473a1317": "Já está gravando",
+  "d5bb83c5a9dc2b6a": "beta recolher ocultar subagente revisão pull request acompanhar status respostas chat",
   "d5bd9f385954e282": [
     [
       "count",
@@ -27523,6 +27553,7 @@
       "v": "v"
     }
   ],
+  "f8f6f073d678ce29": "Checkpoint ignorado: mais de 256 MB de dados novos em uma pasta do projeto. As alterações dela neste turno não podem ser exibidas como diff, e voltar a conversa pode não restaurá-la. Para voltar a salvar checkpoints, adicione pastas grandes de build ou cache ao .gitignore.",
   "f8f9cc21ecccf3a0": "Não foi possível concluir o apagamento. Tente novamente.",
   "f8fb53241aca51c6": [["kind"], ", ", ["label"]],
   "f901e7bef13c4a37": [

@@ -6069,7 +6069,7 @@ function isClaudeConversationNotFoundResult(message: SDKMessage): boolean {
   );
 }
 
-/** What Claude is doing by its own frames, before T3 holds any back or replays them. */
+/** What Claude is doing by its own frames, before Bottega holds any back or replays them. */
 interface ClaudeReplyProgress {
   inTurn: boolean;
   /** A task's notice that no request has carried yet, or that the open turn started with. */
@@ -6621,7 +6621,7 @@ interface ActiveClaudeTurnContext {
   // Claude may settle a turn with a result that echoes only a steer's uuid.
   readonly steerUuids: Set<string>;
   readonly steerBackgroundMoves: Map<string, Deferred.Deferred<void>>;
-  /** Calls T3 asked Claude to move for a steer; the agent was waiting on their results. */
+  /** Calls Bottega asked Claude to move for a steer; the agent was waiting on their results. */
   readonly movedForSteer: Set<string>;
   // Top-level tool uses without a result yet, in arrival order, keyed to their assistant message id.
   readonly unresolvedToolUseBatches: Map<string, string>;
@@ -7110,7 +7110,7 @@ const CLAUDE_BOOKKEEPING_TOOL_NAMES = new Set([
   "TodoWrite",
   "ToolSearch",
   "SendUserMessage",
-  `mcp__t3-code__${SEND_TO_USER_TOOL_NAME}`,
+  `mcp__bottega__${SEND_TO_USER_TOOL_NAME}`,
 ]);
 // A forked skill's or stopped agent's notification summary only repeats its title.
 function claudeNotificationResult(
@@ -15323,7 +15323,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             const toolName = findToolCall(context, toolResult.tool_use_id)?.toolName ?? "";
             if (
               batch !== undefined &&
-              // T3 declines a plan it captured to end the turn, but the plan is what the turn was for.
+              // Bottega declines a plan it captured to end the turn, but the plan is what the turn was for.
               (capturedPlanToolUseIds.delete(toolResult.tool_use_id) ||
                 !isClaudeToolResultError(toolResult)) &&
               !CLAUDE_BOOKKEEPING_TOOL_NAMES.has(toolName)

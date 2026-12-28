@@ -428,6 +428,7 @@
   "03f150efa96ec728": "Cambiar a Windows",
   "03fcf0b6e6f0edd9": ["Movido a ", ["target"]],
   "0402a1eb52686023": "Turno fallido",
+  "0408f69f10dfe816": "Esta máquina no pudo consultar la última versión. Puede que haya una más reciente.",
   "040f1a995e264cab": "Cambiar el tamaño del viewport desde la esquina inferior derecha",
   "0419a86dcbff1088": "beta popout emergente separar flotante independiente hilo ventana",
   "041b79d69a47936f": "Redirigir con un mensaje en cola",
@@ -5554,6 +5555,7 @@
   "343cfa2b7b1a3e40": "Pulsa Shift+Escape para salir de la página del navegador.",
   "34451a5ac32cc390": "No se pudo borrar la terminal",
   "3446540566683f55": "Mencionar a un usuario",
+  "344b046f45cf423f": "Contraer actualizaciones en segundo plano",
   "34534efadd0488e4": "Falló la instantánea",
   "3453c4f772b5e8e7": "Fallida",
   "34592a8c83a457e2": "En espera",
@@ -10225,6 +10227,16 @@
   "5c4e7c23312b0d86": "Hilo de destino",
   "5c60dc3521d44e3a": "Ver proyectos, conversaciones y la salida del terminal.",
   "5c6a6009aedbf1d0": "Seleccionar todo",
+  "5c77c39ac18de9b7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Se intentó cambiar ", ["count"], " archivo"],
+        "other": ["Se intentó cambiar ", ["count"], " archivos"]
+      }
+    ]
+  ],
   "5c78d121fdf9e908": "Vuelve a emparejar este cliente con permiso para ejecutar comandos de terminal.",
   "5c79467a48def53e": "no puede continuar hasta que su versión del flujo de trabajo vuelva a registrarse",
   "5c7aa1b11352491e": "Conjunto de datos eliminado",
@@ -12766,6 +12778,7 @@
     ]
   ],
   "728196a992e71c49": "Quitar este proyecto en todas partes",
+  "7281db75fc850ed0": "enlace de invitado dejar de compartir revocar quitar acceso",
   "7287d28a4bf28db4": "Selecciona menos de 200 000 celdas para copiar.",
   "728bf6edd6312270": [["host"], " inicia simuladores de iOS en la nube con Expo Simulators."],
   "728c07da35340d07": "Quitar de resueltos",
@@ -13157,6 +13170,7 @@
   "75a44bdd14d5f8f2": "Comentar",
   "75aebd806f505fd2": "No se pudo descargar el modelo",
   "75b4b9cc0aa20214": "Ver progreso",
+  "75b83f2e72610e07": ["Última versión conocida del host: ", ["version"]],
   "75b9361eaba00ded": "Usar token de GitHub",
   "75c450c2fa57ab13": "Ese tema de Open VSX no tiene una suma de comprobación legible.",
   "75c9bfc379dc7215": "Entrada sin caché",
@@ -14203,6 +14217,7 @@
   ],
   "7e061a21f32d4640": "Agente",
   "7e09fc7d5ec8c2b1": "Media",
+  "7e11663d5385e332": "Hilos compartidos",
   "7e128bf076790e29": "Los valores automáticos difieren. Selecciona un entorno o elige un modelo compartido para editar el esfuerzo.",
   "7e14b6a1f36f1991": "Redacción para el control de versiones",
   "7e162f5e585f704e": "Hilo: detener",
@@ -14878,6 +14893,7 @@
   "84fa83b8efce4497": ["Heredado de ", ["environment"]],
   "84fc63fcbcce915e": "¿Desactivar HTTPS de Tailscale?",
   "850b4e5668e109ac": "Device icon",
+  "850ba6fd38377f70": "No se pudo dejar de compartir",
   "851047236f2ca6d3": "Este modelo ya tiene una fila. Edita sus precios allí.",
   "85196e76954c228d": "Fusionar solo la versión remota",
   "851cfdd5c0526192": "Restablecer las plantillas de pull request al valor predeterminado",
@@ -15754,11 +15770,22 @@
   "8d52a0a93893dd39": "Vista previa limitada: este documento de Word tiene demasiado marcado de secciones.",
   "8d565e4ae2a09706": "Vincular y mover",
   "8d57196a7854d2e7": "Se agotó el tiempo del registro del dispositivo móvil en el relay.",
+  "8d57cc63381c466a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Se intentó ejecutar ", ["count"], " comando"],
+        "other": ["Se intentó ejecutar ", ["count"], " comandos"]
+      }
+    ]
+  ],
   "8d5c3b5a2bc779fd": "No se pudo desactivar la delegación de agentes",
   "8d5cae422ef84b98": "Volver a la ventana principal para ver el navegador",
   "8d60a0a27c146cab": "Inactivo",
   "8d6121f852cb7856": "Listar mensajes en cola",
   "8d64869059ad6f90": "Enlaces de invitado",
+  "8d657deca274c0d6": "Contrae las actualizaciones breves de subagentes y pull requests cuando una respuesta más reciente las reemplaza. Expande el tiempo de trabajo para volver a verlas.",
   "8d6ee489ac091221": "Hasta 8 alias por entrada.",
   "8d71d280ab32e12a": "Editor: abrir favorito",
   "8d739f39efade9eb": ["No se pudo copiar. Escribe ", ["command"], " en su lugar."],
@@ -20248,6 +20275,10 @@
   "b68af0dcf56ec1c2": [["count"], " fallidos"],
   "b68c128c03decf4d": "No se pudo completar esta solicitud ahora mismo. Inténtalo de nuevo en un momento.",
   "b69219430257ae7e": "Esperando imagen generada",
+  "b69a52f49e86a2bd": [
+    "No se pudieron comprobar las actualizaciones de proveedores: ",
+    ["machines"]
+  ],
   "b69b7d542a6b90d3": "Reintentar la carga del diff",
   "b6a1413775d8b651": "Su CLI no se puede iniciar. Falta un archivo que necesita.",
   "b6a29fff7c7c0808": "Nadie",
@@ -20297,6 +20328,7 @@
   "b75105bef8f564a4": "Se muestran las primeras 1024 columnas. El código fuente y Guardar conservan todas las columnas.",
   "b751a2090c6d9411": "Se ejecuta antes de cada ejecución programada. El agente solo empieza si termina con 0.",
   "b752d257b98e76e8": "Repositorio Git",
+  "b75cd15ebeeef2b5": "Última versión conocida del host",
   "b760b67a19021b58": "beta multicolumna grupos hilos entre proyectos carpetas proyecto principal sección superior barra lateral ubicación",
   "b764659e41b91f22": "No se puede leer el hilo soltado",
   "b7670144df114730": [
@@ -23637,6 +23669,7 @@
   "d5b3aa8dfac0544b": "Añade una letra, un número o una tecla de función a tu atajo.",
   "d5b4e63a37c269b0": "No se pudo copiar la URL del navegador",
   "d5bb0dc2473a1317": "Ya se está grabando",
+  "d5bb83c5a9dc2b6a": "beta contraer ocultar subagente revisión pull request seguimiento estado respuestas chat",
   "d5bd9f385954e282": [
     [
       "count",
@@ -27496,6 +27529,7 @@
       "v": "v"
     }
   ],
+  "f8f6f073d678ce29": "Punto de control omitido: más de 256 MB de datos nuevos en una carpeta del proyecto. Sus cambios de este turno no se pueden mostrar como diff y es posible que no se restaure al volver atrás. Para volver a guardar puntos de control, añade a .gitignore las carpetas grandes de compilación o caché.",
   "f8f9cc21ecccf3a0": "No se pudo terminar de borrar. Inténtalo de nuevo.",
   "f8fb53241aca51c6": [["kind"], ", ", ["label"]],
   "f901e7bef13c4a37": [

@@ -468,6 +468,7 @@
   "03f150efa96ec728": "Przełącz na Windows",
   "03fcf0b6e6f0edd9": ["Przeniesiono na ", ["target"]],
   "0402a1eb52686023": "Turn failed",
+  "0408f69f10dfe816": "Ta maszyna nie mogła sprawdzić najnowszej wersji. Może być dostępna nowsza.",
   "040f1a995e264cab": "Zmiana rozmiaru viewportu przeglądarki z prawego dolnego rogu",
   "0419a86dcbff1088": "beta popout odłącz pływające osobne wątek okno",
   "041b79d69a47936f": "Steruj wiadomością w kolejce",
@@ -5852,6 +5853,7 @@
   "343cfa2b7b1a3e40": "Naciśnij Shift+Escape, aby opuścić stronę przeglądarki.",
   "34451a5ac32cc390": "Nie udało się wyczyścić terminala",
   "3446540566683f55": "Wspomnij użytkownika",
+  "344b046f45cf423f": "Zwijaj aktualizacje w tle",
   "34534efadd0488e4": "Migawka nie powiodła się",
   "3453c4f772b5e8e7": "Nieudane",
   "34592a8c83a457e2": "Gotowość",
@@ -10803,6 +10805,18 @@
   "5c4e7c23312b0d86": "Wątek docelowy",
   "5c60dc3521d44e3a": "View projects, conversations, and terminal output.",
   "5c6a6009aedbf1d0": "Zaznacz wszystko",
+  "5c77c39ac18de9b7": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Próbowano zmienić ", ["count"], " pliki"],
+        "many": ["Próbowano zmienić ", ["count"], " plików"],
+        "one": ["Próbowano zmienić ", ["count"], " plik"],
+        "other": ["Próbowano zmienić ", ["count"], " plików"]
+      }
+    ]
+  ],
   "5c78d121fdf9e908": "Sparuj tego klienta ponownie z uprawnieniem do uruchamiania poleceń terminala.",
   "5c79467a48def53e": "nie może kontynuować, dopóki jego wersja workflowu nie zostanie ponownie zarejestrowana",
   "5c7aa1b11352491e": "Zestaw danych został usunięty",
@@ -13516,6 +13530,7 @@
     ]
   ],
   "728196a992e71c49": "Usuń ten projekt wszędzie",
+  "7281db75fc850ed0": "link gościa przestań udostępniać cofnij zakończ dostęp",
   "7287d28a4bf28db4": "Zaznacz mniej niż 200 000 komórek, aby skopiować.",
   "728bf6edd6312270": [["host"], " uruchamia symulatory iOS w chmurze za pomocą Expo Simulators."],
   "728c07da35340d07": "Cofnij dokończenie",
@@ -13928,6 +13943,7 @@
   "75a44bdd14d5f8f2": "Komentarz",
   "75aebd806f505fd2": "Nie udało się pobrać modelu",
   "75b4b9cc0aa20214": "Zobacz postęp",
+  "75b83f2e72610e07": ["Ostatnia znana wersja hosta: ", ["version"]],
   "75b9361eaba00ded": "Użyj tokena GitHub",
   "75c450c2fa57ab13": "Ten motyw Open VSX nie ma czytelnej sumy kontrolnej.",
   "75c9bfc379dc7215": "Wejście bez cache",
@@ -15036,6 +15052,7 @@
   ],
   "7e061a21f32d4640": "Agent",
   "7e09fc7d5ec8c2b1": "Średnia",
+  "7e11663d5385e332": "Udostępnione wątki",
   "7e128bf076790e29": "Automatyczne domyślne się różnią. Wybierz jedno środowisko albo wspólny model, aby edytować wysiłek.",
   "7e14b6a1f36f1991": "Source control writing",
   "7e162f5e585f704e": "Wątek: Zatrzymaj",
@@ -15747,6 +15764,7 @@
   "84fa83b8efce4497": ["Dziedziczone z ", ["environment"]],
   "84fc63fcbcce915e": "Wyłączyć Tailscale HTTPS?",
   "850b4e5668e109ac": "Device icon",
+  "850ba6fd38377f70": "Nie udało się przestać udostępniać",
   "851047236f2ca6d3": "Ten model ma już wiersz. Edytuj jego ceny tam.",
   "85196e76954c228d": "Scal tylko wersję zdalną",
   "851cfdd5c0526192": "Zresetuj szablony pull requestów do domyślnych",
@@ -16675,11 +16693,24 @@
   "8d52a0a93893dd39": "Podgląd ograniczony: ten dokument programu Word ma zbyt dużo znaczników sekcji.",
   "8d565e4ae2a09706": "Powiąż i przenieś",
   "8d57196a7854d2e7": "Rejestracja urządzenia mobilnego w relay przekroczyła limit czasu.",
+  "8d57cc63381c466a": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Próbowano wykonać ", ["count"], " polecenia"],
+        "many": ["Próbowano wykonać ", ["count"], " poleceń"],
+        "one": ["Próbowano wykonać ", ["count"], " polecenie"],
+        "other": ["Próbowano wykonać ", ["count"], " poleceń"]
+      }
+    ]
+  ],
   "8d5c3b5a2bc779fd": "Nie udało się wyłączyć delegowania agentów",
   "8d5cae422ef84b98": "Wróć do głównego okna, aby zobaczyć przeglądarkę",
   "8d60a0a27c146cab": "Bezczynny",
   "8d6121f852cb7856": "Wyświetl listę wiadomości w kolejce",
   "8d64869059ad6f90": "Linki dla gości",
+  "8d657deca274c0d6": "Zwija krótkie aktualizacje subagentów i pull requestów, gdy zastąpi je nowsza odpowiedź. Rozwiń czas pracy, aby zobaczyć je ponownie.",
   "8d6ee489ac091221": "Up to 8 aliases per word.",
   "8d71d280ab32e12a": "Edytor: Otwórz ulubiony",
   "8d739f39efade9eb": ["Nie udało się skopiować. Wpisz zamiast tego ", ["command"], "."],
@@ -21476,6 +21507,7 @@
   "b68af0dcf56ec1c2": [["count"], " nieudanych"],
   "b68c128c03decf4d": "Nie udało się teraz ukończyć tego żądania. Spróbuj ponownie za chwilę.",
   "b69219430257ae7e": "Oczekiwanie na wygenerowany obraz",
+  "b69a52f49e86a2bd": ["Nie udało się sprawdzić aktualizacji dostawców: ", ["machines"]],
   "b69b7d542a6b90d3": "Ponów wczytywanie różnic",
   "b6a1413775d8b651": "Its CLI can’t start. A file it needs is missing.",
   "b6a29fff7c7c0808": "Brak",
@@ -21525,6 +21557,7 @@
   "b75105bef8f564a4": "Wyświetlanie pierwszych 1024 kolumn. Opcje Źródło i Zapisz zachowują każdą kolumnę.",
   "b751a2090c6d9411": "Uruchamia się przed każdym zaplanowanym uruchomieniem. Agent startuje tylko, gdy skrypt zakończy się kodem 0.",
   "b752d257b98e76e8": "Repozytorium gita",
+  "b75cd15ebeeef2b5": "Ostatnia znana wersja hosta",
   "b760b67a19021b58": "beta wielokolumnowy grupy wątków między projektami foldery główny projekt górna sekcja panel boczny położenie",
   "b764659e41b91f22": "Nie udało się odczytać upuszczonego wątku",
   "b7670144df114730": [
@@ -25204,6 +25237,7 @@
   "d5b3aa8dfac0544b": "Dodaj do skrótu literę, cyfrę lub klawisz funkcyjny.",
   "d5b4e63a37c269b0": "Nie udało się skopiować URL przeglądarki",
   "d5bb0dc2473a1317": "Już trwa nagrywanie",
+  "d5bb83c5a9dc2b6a": "beta zwiń ukryj subagent recenzja pull request obserwowanie status odpowiedzi czat",
   "d5bd9f385954e282": [
     [
       "count",
@@ -29243,6 +29277,7 @@
       "v": "v"
     }
   ],
+  "f8f6f073d678ce29": "Pominięto checkpoint: ponad 256 MB nowych danych w folderze projektu. Jego zmian z tej tury nie można wyświetlić jako diff, a cofnięcie może go nie przywrócić. Aby znów zapisywać checkpointy, dodaj duże foldery kompilacji lub pamięci podręcznej do .gitignore.",
   "f8f9cc21ecccf3a0": "Could not finish erasing. Try again.",
   "f8fb53241aca51c6": [["kind"], ", ", ["label"]],
   "f901e7bef13c4a37": [

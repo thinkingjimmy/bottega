@@ -2161,11 +2161,11 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
         return `${asks ? "asks" : "done"}: ${[...notices.values()].join(", ")}`;
       });
 
-      const send = "mcp__t3-code__send_to_user";
+      const send = "mcp__bottega__send_to_user";
       for (const [next, expected] of [
         // Telling the user about the block is not a way past it.
         [call(send, { message: "Blocked." }), "asks: warning"],
-        // T3 declines every plan Claude presents, but a plan it captured is a result.
+        // Bottega declines every plan Claude presents, but a plan it captured is a result.
         [call("ExitPlanMode", { plan: "# Plan" }, true), "done: info"],
         [call("ExitPlanMode", {}, true), "asks: warning"],
       ] as const) {

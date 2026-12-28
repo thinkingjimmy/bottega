@@ -265,6 +265,7 @@
   "03ec711b0bd99f32": "Öppna på GitHub",
   "040125bbae5057f0": "Inte ett repo",
   "0402a1eb52686023": "Omgången misslyckades",
+  "0408f69f10dfe816": "Den här datorn kunde inte slå upp den senaste versionen. Det kan finnas en nyare.",
   "0412f6f83f185579": "Kloner",
   "041b79d69a47936f": "Styr om med ett köat meddelande",
   "0423fedc1a75d222": [
@@ -3236,6 +3237,7 @@
   "343254bd9478dcea": "Inga frågor av den här typen väntar på dig.",
   "343aa0458a2824cf": "Alternativ för artefaktförhandsgranskning",
   "3446540566683f55": "Nämn en användare",
+  "344b046f45cf423f": "Fäll ihop bakgrundsuppdateringar",
   "344f18b7e0c9de55": "mikrofonordning",
   "346e42415ac6d374": "Tidigare utdata visas inte",
   "3474255b839aed49": ["Uppdateringen till Bottega ", ["version"], " återställdes."],
@@ -3960,6 +3962,7 @@
   ],
   "3ee11581d8862b41": "Välj dagar",
   "3ee966dd3c55a8f6": "Ställs in varje gång leverantören startar, till exempel en API-nyckel eller en bas-URL.",
+  "3ef224a6d1edb064": "Kunde inte söka efter uppdateringar",
   "3ef2f40a87c9dfca": "Arkiverade trådar",
   "3ef5c308620f2dd2": [
     {
@@ -5673,6 +5676,16 @@
   "5c596848e31e0797": "Tillämpa standardvärden för automatisk markering som klar",
   "5c6885854008746e": "Försök flytta igen",
   "5c695697e33fc35b": [["scope"], " · Fjärrstyrning av"],
+  "5c77c39ac18de9b7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte ändra ", ["count"], " fil"],
+        "other": ["Försökte ändra ", ["count"], " filer"]
+      }
+    ]
+  ],
   "5c802d0f6003a635": "Det gick inte att öppna sidan:",
   "5c8950f0d328c8dd": "Gjorde i stället",
   "5c8bb123352e3c35": "Läser in filen...",
@@ -7245,6 +7258,7 @@
   "75a44bdd14d5f8f2": "Kommentera",
   "75ae5b22718a4133": "hantera miljöer",
   "75aebd806f505fd2": "Kunde inte ladda ned modellen",
+  "75b83f2e72610e07": ["Senast kända värdversion ", ["version"]],
   "75b9361eaba00ded": "Använd GitHub-token",
   "75c450c2fa57ab13": "Open VSX-temat har ingen läsbar kontrollsumma.",
   "75c9bfc379dc7215": "Ej cachad indata",
@@ -7813,6 +7827,7 @@
     ["environment"],
     "?"
   ],
+  "7e11663d5385e332": "Delade trådar",
   "7e1351b99dc87a64": "Omgång",
   "7e1628e78b2e4870": "Alternativ",
   "7e1af7e45a4afe12": "Kopiera kod",
@@ -8867,8 +8882,19 @@
   ],
   "8d545d54c0a9e950": "Dölj kommandon, redigeringar och sökningar som agenter kör. Dölj lyckade behåller misslyckanden. Zen visar bara slutliga svar. Godkännanden, frågor och fel visas alltid.",
   "8d57196a7854d2e7": "Tidsgränsen nåddes vid registrering av mobil enhet hos reläet.",
+  "8d57cc63381c466a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte köra ", ["count"], " kommando"],
+        "other": ["Försökte köra ", ["count"], " kommandon"]
+      }
+    ]
+  ],
   "8d5c3b5a2bc779fd": "Kunde inte stänga av agentdelegering",
   "8d6121f852cb7856": "Lista köade meddelanden",
+  "8d657deca274c0d6": "Fäller ihop korta uppdateringar från subagenter och pull requests när ett nyare svar ersätter dem. Fäll ut arbetstiden för att se dem igen.",
   "8d666f2c01cecc2c": ["Ett projekt kan omfatta upp till ", ["max"], " mappar."],
   "8d7d4c2cb1e435e6": ["Försöker igen med leverantören (", ["progress"], ")"],
   "8d8b53f61fcb4f53": [
@@ -11749,6 +11775,7 @@
   "b6817d920f8ce6e6": "Konversationen öppnades, men din kommentar kunde inte levereras. Skicka den igen.",
   "b68af0dcf56ec1c2": [["count"], " misslyckades"],
   "b69219430257ae7e": "Väntar på genererad bild",
+  "b69a52f49e86a2bd": ["Kunde inte söka efter leverantörsuppdateringar: ", ["machines"]],
   "b6b3beb705eea636": "Rikta kameran mot QR-koden för parkoppling på datorn.",
   "b6bcd5a674924f68": "Pull requests",
   "b6ce3d3b43671157": "Konto",
@@ -11770,6 +11797,7 @@
   "b752d257b98e76e8": "Git-repo",
   "b7593803ebac3aeb": "Filtrera efter författare",
   "b75ae5933cbf7748": "Stilar",
+  "b75cd15ebeeef2b5": "Senast kända värdversion",
   "b7670144df114730": [
     "Installera GitCafe CLI med ",
     ["install"],
@@ -16034,6 +16062,7 @@
   ],
   "f8df23da823ee450": "Kunde inte hämta bevis för miljölänken.",
   "f8f2d030df0575d0": "Kör skript i förhandsvisningswebbläsaren",
+  "f8f6f073d678ce29": "Kontrollpunkten hoppades över: mer än 256 MB nya data i en projektmapp. Mappens ändringar under den här turen kan inte visas som diff, och den kanske inte återställs vid tillbakaspolning. Lägg till stora bygg- eller cachemappar i .gitignore för att spara kontrollpunkter igen.",
   "f8f9cc21ecccf3a0": "Det gick inte att slutföra raderingen. Försök igen.",
   "f901e7bef13c4a37": [
     [

@@ -262,6 +262,7 @@
   "03ec711b0bd99f32": "Open on GitHub",
   "040125bbae5057f0": "Not a repo",
   "0402a1eb52686023": "Turn failed",
+  "0408f69f10dfe816": "This machine could not look up the latest version. A newer one may be out.",
   "0412f6f83f185579": "Clones",
   "041b79d69a47936f": "Steer with a queued message",
   "0423fedc1a75d222": [
@@ -3214,6 +3215,7 @@
   "343254bd9478dcea": "No questions of this kind wait on you.",
   "343aa0458a2824cf": "Artifact preview options",
   "3446540566683f55": "Mention a user",
+  "344b046f45cf423f": "Fold background updates",
   "344f18b7e0c9de55": "microphone order",
   "346e42415ac6d374": "Earlier output not shown",
   "3474255b839aed49": ["The Bottega ", ["version"], " update rolled-back."],
@@ -3938,6 +3940,7 @@
   ],
   "3ee11581d8862b41": "Choose days",
   "3ee966dd3c55a8f6": "Set each time this provider starts, for example an API key or a base URL.",
+  "3ef224a6d1edb064": "Could not check for updates",
   "3ef2f40a87c9dfca": "Archived threads",
   "3ef5c308620f2dd2": [
     {
@@ -5642,6 +5645,16 @@
   "5c596848e31e0797": "Apply auto-settle defaults",
   "5c6885854008746e": "Retry move",
   "5c695697e33fc35b": [["scope"], " · Remote control off"],
+  "5c77c39ac18de9b7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to change ", ["count"], " file"],
+        "other": ["Tried to change ", ["count"], " files"]
+      }
+    ]
+  ],
   "5c802d0f6003a635": "Could not open the page:",
   "5c8950f0d328c8dd": "Did instead",
   "5c8bb123352e3c35": "Loading file...",
@@ -7213,6 +7226,7 @@
   "75a44bdd14d5f8f2": "Comment",
   "75ae5b22718a4133": "manage environments",
   "75aebd806f505fd2": "Could not download the model",
+  "75b83f2e72610e07": ["Last known host version ", ["version"]],
   "75b9361eaba00ded": "Use GitHub token",
   "75c450c2fa57ab13": "That Open VSX theme has no readable checksum.",
   "75c9bfc379dc7215": "Uncached input",
@@ -7773,6 +7787,7 @@
     ["environment"],
     "?"
   ],
+  "7e11663d5385e332": "Shared threads",
   "7e1351b99dc87a64": "Turn",
   "7e1628e78b2e4870": "Options",
   "7e1af7e45a4afe12": "Copy code",
@@ -8823,8 +8838,19 @@
   ],
   "8d545d54c0a9e950": "Hide the commands, edits, and searches agents run. Hide successful keeps failures. Zen shows only final answers. Approvals, questions, and errors always show.",
   "8d57196a7854d2e7": "Relay mobile device registration timed out.",
+  "8d57cc63381c466a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to run ", ["count"], " command"],
+        "other": ["Tried to run ", ["count"], " commands"]
+      }
+    ]
+  ],
   "8d5c3b5a2bc779fd": "Could not turn off agent delegation",
   "8d6121f852cb7856": "List queued messages",
+  "8d657deca274c0d6": "Fold short subagent and pull request updates once a newer reply replaces them. Expand the work duration to see them again.",
   "8d666f2c01cecc2c": ["A project can cover up to ", ["max"], " folders."],
   "8d7d4c2cb1e435e6": ["Retrying provider (", ["progress"], ")"],
   "8d8b53f61fcb4f53": [
@@ -11687,6 +11713,7 @@
   "b6817d920f8ce6e6": "The conversation opened, but your comment could not be delivered. Please send it again.",
   "b68af0dcf56ec1c2": [["count"], " failed"],
   "b69219430257ae7e": "Waiting for generated image",
+  "b69a52f49e86a2bd": ["Could not check for provider updates: ", ["machines"]],
   "b6b3beb705eea636": "Point your camera at the pairing QR code on your computer.",
   "b6bcd5a674924f68": "Pull requests",
   "b6ce3d3b43671157": "Account",
@@ -11708,6 +11735,7 @@
   "b752d257b98e76e8": "Git repository",
   "b7593803ebac3aeb": "Filter by author",
   "b75ae5933cbf7748": "Styles",
+  "b75cd15ebeeef2b5": "Last known host version",
   "b7670144df114730": [
     "Install the GitCafe CLI with ",
     ["install"],
@@ -15933,6 +15961,7 @@
   ],
   "f8df23da823ee450": "Could not obtain environment link proof.",
   "f8f2d030df0575d0": "Evaluate script in the preview browser",
+  "f8f6f073d678ce29": "Checkpoint skipped: over 256 MB of new data in a project folder. Its changes in this turn can't be shown as a diff, and a rewind may not restore it. To save checkpoints again, add large build or cache folders to .gitignore.",
   "f8f9cc21ecccf3a0": "Could not finish erasing. Try again.",
   "f901e7bef13c4a37": [
     [

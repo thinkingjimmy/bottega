@@ -268,6 +268,7 @@
   "03ec711b0bd99f32": "Abrir no GitHub",
   "040125bbae5057f0": "Não é um repositório",
   "0402a1eb52686023": "Falha no turno",
+  "0408f69f10dfe816": "Esta máquina não conseguiu consultar a versão mais recente. Pode haver uma mais nova.",
   "0412f6f83f185579": "Clones",
   "041b79d69a47936f": "Direcionar com uma mensagem na fila",
   "0423fedc1a75d222": [
@@ -3254,6 +3255,7 @@
   "343254bd9478dcea": "Nenhuma pergunta desse tipo aguarda você.",
   "343aa0458a2824cf": "Opções de pré-visualização do artefato",
   "3446540566683f55": "Mencionar um usuário",
+  "344b046f45cf423f": "Recolher atualizações em segundo plano",
   "344f18b7e0c9de55": "ordem dos microfones",
   "346e42415ac6d374": "Saída anterior não mostrada",
   "3474255b839aed49": ["A atualização Bottega ", ["version"], " foi revertida."],
@@ -3986,6 +3988,7 @@
   ],
   "3ee11581d8862b41": "Escolher dias",
   "3ee966dd3c55a8f6": "Definidas sempre que este provedor é iniciado, por exemplo, uma chave de API ou uma URL base.",
+  "3ef224a6d1edb064": "Não foi possível verificar atualizações",
   "3ef2f40a87c9dfca": "Threads arquivadas",
   "3ef5c308620f2dd2": [
     {
@@ -5712,6 +5715,16 @@
   "5c596848e31e0797": "Aplicar padrões de conclusão automática",
   "5c6885854008746e": "Tentar mover novamente",
   "5c695697e33fc35b": [["scope"], " · Controle remoto desativado"],
+  "5c77c39ac18de9b7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou alterar ", ["count"], " arquivo"],
+        "other": ["Tentou alterar ", ["count"], " arquivos"]
+      }
+    ]
+  ],
   "5c802d0f6003a635": "Não foi possível abrir a página:",
   "5c8950f0d328c8dd": "Alternativa utilizada",
   "5c8bb123352e3c35": "Carregando arquivo...",
@@ -7293,6 +7306,7 @@
   "75a44bdd14d5f8f2": "Comentar",
   "75ae5b22718a4133": "gerenciar ambientes",
   "75aebd806f505fd2": "Não foi possível baixar o modelo",
+  "75b83f2e72610e07": ["Última versão conhecida do host: ", ["version"]],
   "75b9361eaba00ded": "Usar token do GitHub",
   "75c450c2fa57ab13": "Esse tema do Open VSX não tem um checksum legível.",
   "75c9bfc379dc7215": "Entrada sem cache",
@@ -7855,6 +7869,7 @@
   "7dfe676a6cb0b4da": "reordenar",
   "7e01c6d3a2e1ad75": [["action"], "?"],
   "7e02bc8a12ead5e1": ["Remover o runtime baixado do ", ["provider"], " de ", ["environment"], "?"],
+  "7e11663d5385e332": "Threads compartilhadas",
   "7e1351b99dc87a64": "Turno",
   "7e1628e78b2e4870": "Opções",
   "7e1af7e45a4afe12": "Copiar código",
@@ -8919,8 +8934,19 @@
   ],
   "8d545d54c0a9e950": "Oculta os comandos, edições e pesquisas que os agentes executam. \"Ocultar bem-sucedidas\" mantém as falhas. Zen mostra só as respostas finais. Aprovações, perguntas e erros sempre aparecem.",
   "8d57196a7854d2e7": "O registro de dispositivo móvel no relay atingiu o tempo limite.",
+  "8d57cc63381c466a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou executar ", ["count"], " comando"],
+        "other": ["Tentou executar ", ["count"], " comandos"]
+      }
+    ]
+  ],
   "8d5c3b5a2bc779fd": "Não foi possível desativar a delegação de agentes",
   "8d6121f852cb7856": "Listar mensagens na fila",
+  "8d657deca274c0d6": "Recolhe atualizações curtas de subagentes e pull requests quando uma resposta mais recente as substitui. Expanda o tempo de trabalho para vê-las de novo.",
   "8d666f2c01cecc2c": ["Um projeto pode abranger até ", ["max"], " pastas."],
   "8d7d4c2cb1e435e6": ["Tentando o provedor novamente (", ["progress"], ")"],
   "8d8b53f61fcb4f53": [
@@ -11824,6 +11850,7 @@
   "b6817d920f8ce6e6": "A conversa foi aberta, mas seu comentário não pôde ser entregue. Envie-o novamente.",
   "b68af0dcf56ec1c2": [["count"], " com falha"],
   "b69219430257ae7e": "Aguardando imagem gerada",
+  "b69a52f49e86a2bd": ["Não foi possível verificar atualizações dos provedores: ", ["machines"]],
   "b6b3beb705eea636": "Aponte a câmera para o código QR de pareamento no computador.",
   "b6bcd5a674924f68": "Pull requests",
   "b6ce3d3b43671157": "Conta",
@@ -11845,6 +11872,7 @@
   "b752d257b98e76e8": "Repositório Git",
   "b7593803ebac3aeb": "Filtrar por autor",
   "b75ae5933cbf7748": "Estilos",
+  "b75cd15ebeeef2b5": "Última versão conhecida do host",
   "b7670144df114730": [
     "Instale a CLI do GitCafe com ",
     ["install"],
@@ -16171,6 +16199,7 @@
   ],
   "f8df23da823ee450": "Não foi possível obter a prova de vínculo do ambiente.",
   "f8f2d030df0575d0": "Avaliar um script no navegador de pré-visualização",
+  "f8f6f073d678ce29": "Checkpoint ignorado: mais de 256 MB de dados novos em uma pasta do projeto. As alterações dela neste turno não podem ser exibidas como diff, e voltar a conversa pode não restaurá-la. Para voltar a salvar checkpoints, adicione pastas grandes de build ou cache ao .gitignore.",
   "f8f9cc21ecccf3a0": "Não foi possível concluir o apagamento. Tente novamente.",
   "f901e7bef13c4a37": [
     [

@@ -263,6 +263,7 @@
   "03ec711b0bd99f32": "Abrir en GitHub",
   "040125bbae5057f0": "No es un repositorio",
   "0402a1eb52686023": "Turno fallido",
+  "0408f69f10dfe816": "Esta máquina no pudo consultar la última versión. Puede que haya una más reciente.",
   "0412f6f83f185579": "Clones",
   "041b79d69a47936f": "Redirigir con un mensaje en cola",
   "0423fedc1a75d222": [
@@ -3251,6 +3252,7 @@
   "343254bd9478dcea": "No hay preguntas de este tipo esperándote.",
   "343aa0458a2824cf": "Opciones de vista previa del artefacto",
   "3446540566683f55": "Mencionar a un usuario",
+  "344b046f45cf423f": "Contraer actualizaciones en segundo plano",
   "344f18b7e0c9de55": "orden de micrófonos",
   "346e42415ac6d374": "No se muestra la salida anterior",
   "3474255b839aed49": ["La actualización a Bottega ", ["version"], " se revirtió."],
@@ -3983,6 +3985,7 @@
   ],
   "3ee11581d8862b41": "Elegir días",
   "3ee966dd3c55a8f6": "Se definen cada vez que se inicia este proveedor; por ejemplo, una clave de API o una URL base.",
+  "3ef224a6d1edb064": "No se pudo buscar actualizaciones",
   "3ef2f40a87c9dfca": "Hilos archivados",
   "3ef5c308620f2dd2": [
     "Queda un ",
@@ -5718,6 +5721,16 @@
   "5c596848e31e0797": "Aplicar los valores predeterminados de resolución automática",
   "5c6885854008746e": "Reintentar movimiento",
   "5c695697e33fc35b": [["scope"], " · Control remoto desactivado"],
+  "5c77c39ac18de9b7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Se intentó cambiar ", ["count"], " archivo"],
+        "other": ["Se intentó cambiar ", ["count"], " archivos"]
+      }
+    ]
+  ],
   "5c802d0f6003a635": "No se pudo abrir la página:",
   "5c8950f0d328c8dd": "Alternativa utilizada",
   "5c8bb123352e3c35": "Cargando archivo...",
@@ -7307,6 +7320,7 @@
   "75a44bdd14d5f8f2": "Comentar",
   "75ae5b22718a4133": "gestionar entornos",
   "75aebd806f505fd2": "No se pudo descargar el modelo",
+  "75b83f2e72610e07": ["Última versión conocida del host: ", ["version"]],
   "75b9361eaba00ded": "Usar token de GitHub",
   "75c450c2fa57ab13": "Ese tema de Open VSX no tiene una suma de comprobación legible.",
   "75c9bfc379dc7215": "Entrada sin caché",
@@ -7875,6 +7889,7 @@
     ["environment"],
     "?"
   ],
+  "7e11663d5385e332": "Hilos compartidos",
   "7e1351b99dc87a64": "Turno",
   "7e1628e78b2e4870": "Opciones",
   "7e1af7e45a4afe12": "Copiar código",
@@ -8939,8 +8954,19 @@
   ],
   "8d545d54c0a9e950": "Oculta los comandos, ediciones y búsquedas que ejecutan los agentes. Ocultar las correctas mantiene los fallos. Zen solo muestra las respuestas finales. Las aprobaciones, preguntas y errores siempre se muestran.",
   "8d57196a7854d2e7": "Se agotó el tiempo del registro del dispositivo móvil en el relay.",
+  "8d57cc63381c466a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Se intentó ejecutar ", ["count"], " comando"],
+        "other": ["Se intentó ejecutar ", ["count"], " comandos"]
+      }
+    ]
+  ],
   "8d5c3b5a2bc779fd": "No se pudo desactivar la delegación de agentes",
   "8d6121f852cb7856": "Listar mensajes en cola",
+  "8d657deca274c0d6": "Contrae las actualizaciones breves de subagentes y pull requests cuando una respuesta más reciente las reemplaza. Expande el tiempo de trabajo para volver a verlas.",
   "8d666f2c01cecc2c": ["Un proyecto puede abarcar hasta ", ["max"], " carpetas."],
   "8d7d4c2cb1e435e6": ["Reintentando con el proveedor (", ["progress"], ")"],
   "8d8b53f61fcb4f53": [
@@ -11848,6 +11874,10 @@
   "b6817d920f8ce6e6": "Se abrió la conversación, pero tu comentario no pudo entregarse. Intenta enviarlo de nuevo.",
   "b68af0dcf56ec1c2": [["count"], " fallidos"],
   "b69219430257ae7e": "Esperando imagen generada",
+  "b69a52f49e86a2bd": [
+    "No se pudieron comprobar las actualizaciones de proveedores: ",
+    ["machines"]
+  ],
   "b6b3beb705eea636": "Apunta la cámara al código QR de vinculación que aparece en tu equipo.",
   "b6bcd5a674924f68": "Pull requests",
   "b6ce3d3b43671157": "Cuenta",
@@ -11869,6 +11899,7 @@
   "b752d257b98e76e8": "Repositorio Git",
   "b7593803ebac3aeb": "Filtrar por autor",
   "b75ae5933cbf7748": "Estilos",
+  "b75cd15ebeeef2b5": "Última versión conocida del host",
   "b7670144df114730": [
     "Instala la CLI de GitCafe con ",
     ["install"],
@@ -16197,6 +16228,7 @@
   ],
   "f8df23da823ee450": "No se pudo obtener la prueba de vinculación del entorno.",
   "f8f2d030df0575d0": "Evaluar un script en el navegador de vista previa",
+  "f8f6f073d678ce29": "Punto de control omitido: más de 256 MB de datos nuevos en una carpeta del proyecto. Sus cambios de este turno no se pueden mostrar como diff y es posible que no se restaure al volver atrás. Para volver a guardar puntos de control, añade a .gitignore las carpetas grandes de compilación o caché.",
   "f8f9cc21ecccf3a0": "No se pudo terminar de borrar. Inténtalo de nuevo.",
   "f901e7bef13c4a37": [
     [

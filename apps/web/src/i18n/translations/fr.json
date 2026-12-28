@@ -433,6 +433,7 @@
   "03f150efa96ec728": "Passer à Windows",
   "03fcf0b6e6f0edd9": ["Déplacé vers ", ["target"]],
   "0402a1eb52686023": "Échec du tour",
+  "0408f69f10dfe816": "Cette machine n’a pas pu rechercher la dernière version. Une version plus récente existe peut-être.",
   "040f1a995e264cab": "Redimensionner la fenêtre d’affichage depuis le coin inférieur droit",
   "0419a86dcbff1088": "beta popout détacher flottante indépendante fil fenêtre",
   "041b79d69a47936f": "Réorienter avec un message en file d’attente",
@@ -5581,6 +5582,7 @@
   "343cfa2b7b1a3e40": "Appuyez sur Shift+Escape pour quitter la page du navigateur.",
   "34451a5ac32cc390": "Échec de l’effacement du terminal",
   "3446540566683f55": "Mentionner un utilisateur",
+  "344b046f45cf423f": "Replier les mises à jour en arrière-plan",
   "34534efadd0488e4": "Échec de l’instantané",
   "3453c4f772b5e8e7": "En échec",
   "34592a8c83a457e2": "En attente",
@@ -10289,6 +10291,16 @@
   "5c4e7c23312b0d86": "Fil de destination",
   "5c60dc3521d44e3a": "Afficher les projets, les conversations et la sortie du terminal.",
   "5c6a6009aedbf1d0": "Tout sélectionner",
+  "5c77c39ac18de9b7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative de modification de ", ["count"], " fichier"],
+        "other": ["Tentative de modification de ", ["count"], " fichiers"]
+      }
+    ]
+  ],
   "5c78d121fdf9e908": "Appairez à nouveau ce client avec l’autorisation d’exécuter des commandes dans le terminal.",
   "5c79467a48def53e": "ne peut pas continuer tant que sa version du workflow n’est pas de nouveau enregistrée",
   "5c7aa1b11352491e": "Ensemble de données supprimé",
@@ -12834,6 +12846,7 @@
     ]
   ],
   "728196a992e71c49": "Supprimer ce projet partout",
+  "7281db75fc850ed0": "lien invité arrêter le partage révoquer retirer l'accès",
   "7287d28a4bf28db4": "Sélectionnez moins de 200 000 cellules à copier.",
   "728bf6edd6312270": [
     ["host"],
@@ -13226,6 +13239,7 @@
   "75a44bdd14d5f8f2": "Commenter",
   "75aebd806f505fd2": "Impossible de télécharger le modèle",
   "75b4b9cc0aa20214": "Voir la progression",
+  "75b83f2e72610e07": ["Dernière version connue de l’hôte : ", ["version"]],
   "75b9361eaba00ded": "Utiliser un jeton GitHub",
   "75c450c2fa57ab13": "Ce thème Open VSX n’a pas de somme de contrôle lisible.",
   "75c9bfc379dc7215": "Entrée hors cache",
@@ -14273,6 +14287,7 @@
   ],
   "7e061a21f32d4640": "Agent",
   "7e09fc7d5ec8c2b1": "Moyenne",
+  "7e11663d5385e332": "Fils partagés",
   "7e128bf076790e29": "Les valeurs automatiques diffèrent. Sélectionnez un environnement ou choisissez un modèle commun pour modifier l’effort.",
   "7e14b6a1f36f1991": "Rédaction pour la gestion de versions",
   "7e162f5e585f704e": "Fil : arrêter",
@@ -14949,6 +14964,7 @@
   "84fa83b8efce4497": ["Hérité de ", ["environment"]],
   "84fc63fcbcce915e": "Désactiver Tailscale HTTPS ?",
   "850b4e5668e109ac": "Device icon",
+  "850ba6fd38377f70": "Impossible d’arrêter le partage",
   "851047236f2ca6d3": "Ce modèle a déjà une ligne. Modifiez ses prix à cet endroit.",
   "85196e76954c228d": "Fusionner la version distante seule",
   "851cfdd5c0526192": "Réinitialiser les modèles de pull request à la valeur par défaut",
@@ -15838,11 +15854,22 @@
   "8d52a0a93893dd39": "Aperçu limité : ce document Word contient trop de balisage de section.",
   "8d565e4ae2a09706": "Lier et déplacer",
   "8d57196a7854d2e7": "Délai dépassé pour l’inscription de l’appareil mobile auprès du relais.",
+  "8d57cc63381c466a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative d’exécution de ", ["count"], " commande"],
+        "other": ["Tentative d’exécution de ", ["count"], " commandes"]
+      }
+    ]
+  ],
   "8d5c3b5a2bc779fd": "Impossible de désactiver la délégation d’agents",
   "8d5cae422ef84b98": "Revenir à la fenêtre principale pour voir le navigateur",
   "8d60a0a27c146cab": "Inactif",
   "8d6121f852cb7856": "Lister les messages en file d’attente",
   "8d64869059ad6f90": "Liens invités",
+  "8d657deca274c0d6": "Replie les courtes mises à jour des sous-agents et des pull requests dès qu’une réponse plus récente les remplace. Déplie la durée de travail pour les revoir.",
   "8d6ee489ac091221": "Jusqu’à 8 alias par entrée.",
   "8d71d280ab32e12a": "Éditeur : ouvrir le favori",
   "8d739f39efade9eb": ["Copie impossible. Saisissez plutôt ", ["command"], "."],
@@ -20355,6 +20382,7 @@
   "b68af0dcf56ec1c2": [["count"], " en échec"],
   "b68c128c03decf4d": "Impossible de traiter cette demande pour le moment. Réessayez dans un instant.",
   "b69219430257ae7e": "En attente de l’image générée",
+  "b69a52f49e86a2bd": ["Impossible de vérifier les mises à jour des fournisseurs : ", ["machines"]],
   "b69b7d542a6b90d3": "Réessayer de charger le diff",
   "b6a1413775d8b651": "Sa CLI ne peut pas démarrer. Il manque un fichier nécessaire.",
   "b6a29fff7c7c0808": "Personne",
@@ -20404,6 +20432,7 @@
   "b75105bef8f564a4": "Affichage des 1 024 premières colonnes. Source et Enregistrer conservent toutes les colonnes.",
   "b751a2090c6d9411": "S'exécute avant chaque exécution planifiée. L'agent ne démarre que si le script se termine avec 0.",
   "b752d257b98e76e8": "Dépôt Git",
+  "b75cd15ebeeef2b5": "Dernière version connue de l’hôte",
   "b760b67a19021b58": "bêta multi colonnes groupes fils multi projets dossiers projet principal section haut barre latérale placement",
   "b764659e41b91f22": "Impossible de lire le fil déposé",
   "b7670144df114730": [
@@ -23771,6 +23800,7 @@
   "d5b3aa8dfac0544b": "Ajoutez une lettre, un chiffre ou une touche de fonction à votre raccourci.",
   "d5b4e63a37c269b0": "Impossible de copier l'URL du navigateur",
   "d5bb0dc2473a1317": "Enregistrement déjà en cours",
+  "d5bb83c5a9dc2b6a": "bêta replier masquer sous-agent revue pull request suivi statut réponses chat",
   "d5bd9f385954e282": [
     [
       "count",
@@ -27662,6 +27692,7 @@
       "v": "v"
     }
   ],
+  "f8f6f073d678ce29": "Point de contrôle ignoré : plus de 256 Mo de nouvelles données dans un dossier du projet. Ses modifications pendant ce tour ne peuvent pas être affichées sous forme de diff, et un retour en arrière pourrait ne pas le restaurer. Pour enregistrer à nouveau des points de contrôle, ajoutez les gros dossiers de build ou de cache à .gitignore.",
   "f8f9cc21ecccf3a0": "Impossible de terminer l’effacement. Réessayez.",
   "f8fb53241aca51c6": [["kind"], ", ", ["label"]],
   "f901e7bef13c4a37": [

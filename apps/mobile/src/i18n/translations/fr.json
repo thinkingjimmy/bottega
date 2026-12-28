@@ -269,6 +269,7 @@
   "03ec711b0bd99f32": "Ouvrir sur GitHub",
   "040125bbae5057f0": "Pas un dépôt",
   "0402a1eb52686023": "Échec du tour",
+  "0408f69f10dfe816": "Cette machine n’a pas pu rechercher la dernière version. Une version plus récente existe peut-être.",
   "0412f6f83f185579": "Clones",
   "041b79d69a47936f": "Réorienter avec un message en file d’attente",
   "0423fedc1a75d222": [
@@ -3266,6 +3267,7 @@
   "343254bd9478dcea": "Aucune question de ce type ne vous attend.",
   "343aa0458a2824cf": "Options de l’aperçu de l’artefact",
   "3446540566683f55": "Mentionner un utilisateur",
+  "344b046f45cf423f": "Replier les mises à jour en arrière-plan",
   "344f18b7e0c9de55": "ordre des microphones",
   "346e42415ac6d374": "Sortie antérieure non affichée",
   "3474255b839aed49": ["La mise à jour Bottega ", ["version"], " a été annulée."],
@@ -4002,6 +4004,7 @@
   ],
   "3ee11581d8862b41": "Choisir les jours",
   "3ee966dd3c55a8f6": "Définies à chaque démarrage de ce fournisseur, par exemple une clé d’API ou une URL de base.",
+  "3ef224a6d1edb064": "Impossible de rechercher des mises à jour",
   "3ef2f40a87c9dfca": "Fils archivés",
   "3ef5c308620f2dd2": [
     {
@@ -5740,6 +5743,16 @@
   "5c596848e31e0797": "Appliquer les valeurs par défaut de clôture automatique",
   "5c6885854008746e": "Réessayer le déplacement",
   "5c695697e33fc35b": [["scope"], " · Contrôle à distance désactivé"],
+  "5c77c39ac18de9b7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative de modification de ", ["count"], " fichier"],
+        "other": ["Tentative de modification de ", ["count"], " fichiers"]
+      }
+    ]
+  ],
   "5c802d0f6003a635": "Impossible d’ouvrir la page :",
   "5c8950f0d328c8dd": "Solution de repli",
   "5c8bb123352e3c35": "Chargement du fichier...",
@@ -7335,6 +7348,7 @@
   "75a44bdd14d5f8f2": "Commenter",
   "75ae5b22718a4133": "gérer les environnements",
   "75aebd806f505fd2": "Impossible de télécharger le modèle",
+  "75b83f2e72610e07": ["Dernière version connue de l’hôte : ", ["version"]],
   "75b9361eaba00ded": "Utiliser un jeton GitHub",
   "75c450c2fa57ab13": "Ce thème Open VSX n’a pas de somme de contrôle lisible.",
   "75c9bfc379dc7215": "Entrée hors cache",
@@ -7907,6 +7921,7 @@
     ["environment"],
     " ?"
   ],
+  "7e11663d5385e332": "Fils partagés",
   "7e1351b99dc87a64": "Tour",
   "7e1628e78b2e4870": "Options",
   "7e1af7e45a4afe12": "Copier le code",
@@ -8974,8 +8989,19 @@
   ],
   "8d545d54c0a9e950": "Masque les commandes, modifications et recherches lancées par les agents. Masquer les réussis garde les échecs. Zen n’affiche que les réponses finales. Les approbations, questions et erreurs s’affichent toujours.",
   "8d57196a7854d2e7": "Délai dépassé pour l’inscription de l’appareil mobile auprès du relais.",
+  "8d57cc63381c466a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative d’exécution de ", ["count"], " commande"],
+        "other": ["Tentative d’exécution de ", ["count"], " commandes"]
+      }
+    ]
+  ],
   "8d5c3b5a2bc779fd": "Impossible de désactiver la délégation d’agents",
   "8d6121f852cb7856": "Lister les messages en file d’attente",
+  "8d657deca274c0d6": "Replie les courtes mises à jour des sous-agents et des pull requests dès qu’une réponse plus récente les remplace. Déplie la durée de travail pour les revoir.",
   "8d666f2c01cecc2c": ["Un projet peut couvrir jusqu’à ", ["max"], " dossiers."],
   "8d7d4c2cb1e435e6": ["Nouvelle tentative auprès du fournisseur (", ["progress"], ")"],
   "8d8b53f61fcb4f53": [
@@ -11874,6 +11900,7 @@
   "b6817d920f8ce6e6": "La conversation s’est ouverte, mais votre commentaire n’a pas pu être transmis. Veuillez le renvoyer.",
   "b68af0dcf56ec1c2": [["count"], " en échec"],
   "b69219430257ae7e": "En attente de l’image générée",
+  "b69a52f49e86a2bd": ["Impossible de vérifier les mises à jour des fournisseurs : ", ["machines"]],
   "b6b3beb705eea636": "Pointez la caméra vers le code QR d’association affiché sur votre ordinateur.",
   "b6bcd5a674924f68": "Pull requests",
   "b6ce3d3b43671157": "Compte",
@@ -11895,6 +11922,7 @@
   "b752d257b98e76e8": "Dépôt Git",
   "b7593803ebac3aeb": "Filtrer par auteur",
   "b75ae5933cbf7748": "Styles",
+  "b75cd15ebeeef2b5": "Dernière version connue de l’hôte",
   "b7670144df114730": [
     "Installez la CLI GitCafe avec ",
     ["install"],
@@ -16251,6 +16279,7 @@
   ],
   "f8df23da823ee450": "Impossible d’obtenir la preuve d’association de l’environnement.",
   "f8f2d030df0575d0": "Évaluer un script dans le navigateur d’aperçu",
+  "f8f6f073d678ce29": "Point de contrôle ignoré : plus de 256 Mo de nouvelles données dans un dossier du projet. Ses modifications pendant ce tour ne peuvent pas être affichées sous forme de diff, et un retour en arrière pourrait ne pas le restaurer. Pour enregistrer à nouveau des points de contrôle, ajoutez les gros dossiers de build ou de cache à .gitignore.",
   "f8f9cc21ecccf3a0": "Impossible de terminer l’effacement. Réessayez.",
   "f901e7bef13c4a37": [
     [

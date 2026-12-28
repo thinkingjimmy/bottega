@@ -424,6 +424,7 @@
   "03f150efa96ec728": "Byt till Windows",
   "03fcf0b6e6f0edd9": ["Flyttad till ", ["target"]],
   "0402a1eb52686023": "Omgången misslyckades",
+  "0408f69f10dfe816": "Den här datorn kunde inte slå upp den senaste versionen. Det kan finnas en nyare.",
   "040f1a995e264cab": "Ändra storlek på webbläsarens visningsyta från nedre högra hörnet",
   "0419a86dcbff1088": "beta popout lossa flytande fristående tråd fönster",
   "041b79d69a47936f": "Styr om med ett köat meddelande",
@@ -5535,6 +5536,7 @@
   "343cfa2b7b1a3e40": "Tryck på Shift+Escape för att lämna webbsidan.",
   "34451a5ac32cc390": "Det gick inte att rensa terminalen",
   "3446540566683f55": "Nämn en användare",
+  "344b046f45cf423f": "Fäll ihop bakgrundsuppdateringar",
   "34534efadd0488e4": "Ögonblicksbilden misslyckades",
   "3453c4f772b5e8e7": "Misslyckad",
   "34592a8c83a457e2": "Reserv",
@@ -10150,6 +10152,16 @@
   "5c4e7c23312b0d86": "Måltråd",
   "5c60dc3521d44e3a": "Visa projekt, konversationer och terminalutdata.",
   "5c6a6009aedbf1d0": "Markera allt",
+  "5c77c39ac18de9b7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte ändra ", ["count"], " fil"],
+        "other": ["Försökte ändra ", ["count"], " filer"]
+      }
+    ]
+  ],
   "5c78d121fdf9e908": "Parkoppla den här klienten igen med behörighet att köra terminalkommandon.",
   "5c79467a48def53e": "kan inte fortsätta förrän dess arbetsflödesversion registreras igen",
   "5c7aa1b11352491e": "Datamängd raderad",
@@ -12672,6 +12684,7 @@
     ]
   ],
   "728196a992e71c49": "Ta bort projektet överallt",
+  "7281db75fc850ed0": "gästlänk sluta dela återkalla avsluta åtkomst",
   "7287d28a4bf28db4": "Markera färre än 200 000 celler för att kopiera.",
   "728bf6edd6312270": [["host"], " startar iOS-simulatorer i molnet med Expo Simulators."],
   "728c07da35340d07": "Markera som ej klar",
@@ -13058,6 +13071,7 @@
   "75a44bdd14d5f8f2": "Kommentera",
   "75aebd806f505fd2": "Kunde inte ladda ned modellen",
   "75b4b9cc0aa20214": "Visa förlopp",
+  "75b83f2e72610e07": ["Senast kända värdversion ", ["version"]],
   "75b9361eaba00ded": "Använd GitHub-token",
   "75c450c2fa57ab13": "Open VSX-temat har ingen läsbar kontrollsumma.",
   "75c9bfc379dc7215": "Ej cachad indata",
@@ -14100,6 +14114,7 @@
   ],
   "7e061a21f32d4640": "Agent",
   "7e09fc7d5ec8c2b1": "Genomsnitt",
+  "7e11663d5385e332": "Delade trådar",
   "7e128bf076790e29": "De automatiska standardvärdena skiljer sig åt. Välj en miljö eller en gemensam modell för att redigera ansträngning.",
   "7e14b6a1f36f1991": "Text för versionshantering",
   "7e162f5e585f704e": "Tråd: stoppa",
@@ -14761,6 +14776,7 @@
   "84fa83b8efce4497": ["Ärvt från ", ["environment"]],
   "84fc63fcbcce915e": "Inaktivera Tailscale HTTPS?",
   "850b4e5668e109ac": "Device icon",
+  "850ba6fd38377f70": "Kunde inte sluta dela",
   "851047236f2ca6d3": "Modellen har redan en rad. Redigera dess priser där.",
   "85196e76954c228d": "Slå bara ihop fjärrversionen",
   "851cfdd5c0526192": "Återställ mallar för pull requests till standard",
@@ -15637,11 +15653,22 @@
   "8d52a0a93893dd39": "Begränsad förhandsvisning: det här Word-dokumentet har för mycket avsnittsmarkering.",
   "8d565e4ae2a09706": "Länka och flytta",
   "8d57196a7854d2e7": "Tidsgränsen nåddes vid registrering av mobil enhet hos reläet.",
+  "8d57cc63381c466a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte köra ", ["count"], " kommando"],
+        "other": ["Försökte köra ", ["count"], " kommandon"]
+      }
+    ]
+  ],
   "8d5c3b5a2bc779fd": "Kunde inte stänga av agentdelegering",
   "8d5cae422ef84b98": "Återgå till huvudfönstret för att visa webbläsaren",
   "8d60a0a27c146cab": "Inaktiv",
   "8d6121f852cb7856": "Lista köade meddelanden",
   "8d64869059ad6f90": "Gästlänkar",
+  "8d657deca274c0d6": "Fäller ihop korta uppdateringar från subagenter och pull requests när ett nyare svar ersätter dem. Fäll ut arbetstiden för att se dem igen.",
   "8d6ee489ac091221": "Upp till 8 alias per post.",
   "8d71d280ab32e12a": "Redigerare: öppna favorit",
   "8d739f39efade9eb": ["Kunde inte kopiera. Skriv ", ["command"], " i stället."],
@@ -20088,6 +20115,7 @@
   "b68af0dcf56ec1c2": [["count"], " misslyckades"],
   "b68c128c03decf4d": "Det gick inte att slutföra begäran just nu. Försök igen om en stund.",
   "b69219430257ae7e": "Väntar på genererad bild",
+  "b69a52f49e86a2bd": ["Kunde inte söka efter leverantörsuppdateringar: ", ["machines"]],
   "b69b7d542a6b90d3": "Försök läsa in diffen igen",
   "b6a1413775d8b651": "Dess CLI kan inte starta. En fil som behövs saknas.",
   "b6a29fff7c7c0808": "Ingen",
@@ -20139,6 +20167,7 @@
   "b75105bef8f564a4": "Visar de första 1 024 kolumnerna. Källa och Spara behåller alla kolumner.",
   "b751a2090c6d9411": "Körs före varje schemalagd körning. Agenten startar bara om skriptet avslutas med 0.",
   "b752d257b98e76e8": "Git-repo",
+  "b75cd15ebeeef2b5": "Senast kända värdversion",
   "b760b67a19021b58": "beta flera kolumner trådgrupper projektövergripande projektmappar primär övre sektion sidofält placering",
   "b764659e41b91f22": "Det gick inte att läsa den släppta tråden",
   "b7670144df114730": [
@@ -23474,6 +23503,7 @@
   "d5b3aa8dfac0544b": "Lägg till en bokstav, siffra eller funktionstangent i ditt kortkommando.",
   "d5b4e63a37c269b0": "Kunde inte kopiera webbläsarens URL",
   "d5bb0dc2473a1317": "Spelar redan in",
+  "d5bb83c5a9dc2b6a": "beta fäll ihop dölj subagent granskning pull request bevaka status svar chatt",
   "d5bd9f385954e282": [
     [
       "count",
@@ -27308,6 +27338,7 @@
       "v": "v"
     }
   ],
+  "f8f6f073d678ce29": "Kontrollpunkten hoppades över: mer än 256 MB nya data i en projektmapp. Mappens ändringar under den här turen kan inte visas som diff, och den kanske inte återställs vid tillbakaspolning. Lägg till stora bygg- eller cachemappar i .gitignore för att spara kontrollpunkter igen.",
   "f8f9cc21ecccf3a0": "Det gick inte att slutföra raderingen. Försök igen.",
   "f8fb53241aca51c6": [["kind"], ", ", ["label"]],
   "f901e7bef13c4a37": [

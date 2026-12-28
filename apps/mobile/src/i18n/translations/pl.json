@@ -272,6 +272,7 @@
   "03ec711b0bd99f32": "Open on GitHub",
   "040125bbae5057f0": "Nie jest repo",
   "0402a1eb52686023": "Turn failed",
+  "0408f69f10dfe816": "Ta maszyna nie mogła sprawdzić najnowszej wersji. Może być dostępna nowsza.",
   "0412f6f83f185579": "Klony",
   "041b79d69a47936f": "Steruj wiadomością w kolejce",
   "0423fedc1a75d222": [
@@ -3376,6 +3377,7 @@
   "343254bd9478dcea": "Żadne pytania tego rodzaju nie czekają na Ciebie.",
   "343aa0458a2824cf": "Opcje podglądu artefaktu",
   "3446540566683f55": "Wspomnij użytkownika",
+  "344b046f45cf423f": "Zwijaj aktualizacje w tle",
   "344f18b7e0c9de55": "kolejność mikrofonów",
   "346e42415ac6d374": "Wcześniejsze wyjście niewyświetlone",
   "3474255b839aed49": ["The Bottega ", ["version"], " update rolled-back."],
@@ -4143,6 +4145,7 @@
   ],
   "3ee11581d8862b41": "Wybierz dni",
   "3ee966dd3c55a8f6": "Ustawiane przy każdym uruchomieniu tego dostawcy, na przykład klucz API lub bazowy adres URL.",
+  "3ef224a6d1edb064": "Nie udało się sprawdzić aktualizacji",
   "3ef2f40a87c9dfca": "Zarchiwizowane wątki",
   "3ef5c308620f2dd2": [
     {
@@ -5962,6 +5965,18 @@
   "5c596848e31e0797": "Zastosuj domyślne automatyczne dokańczanie",
   "5c6885854008746e": "Ponów przenoszenie",
   "5c695697e33fc35b": [["scope"], " · Zdalne sterowanie wyłączone"],
+  "5c77c39ac18de9b7": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Próbowano zmienić ", ["count"], " pliki"],
+        "many": ["Próbowano zmienić ", ["count"], " plików"],
+        "one": ["Próbowano zmienić ", ["count"], " plik"],
+        "other": ["Próbowano zmienić ", ["count"], " plików"]
+      }
+    ]
+  ],
   "5c802d0f6003a635": "Nie udało się otworzyć strony:",
   "5c8950f0d328c8dd": "Zrobił zamiast tego",
   "5c8bb123352e3c35": "Wczytywanie pliku...",
@@ -7680,6 +7695,7 @@
   "75a44bdd14d5f8f2": "Komentarz",
   "75ae5b22718a4133": "zarządzaj środowiskami",
   "75aebd806f505fd2": "Nie udało się pobrać modelu",
+  "75b83f2e72610e07": ["Ostatnia znana wersja hosta: ", ["version"]],
   "75b9361eaba00ded": "Użyj tokena GitHub",
   "75c450c2fa57ab13": "Ten motyw Open VSX nie ma czytelnej sumy kontrolnej.",
   "75c9bfc379dc7215": "Wejście bez cache",
@@ -8296,6 +8312,7 @@
   "7dfe676a6cb0b4da": "zmień kolejność",
   "7e01c6d3a2e1ad75": [["action"], "?"],
   "7e02bc8a12ead5e1": ["Usunąć pobrane środowisko ", ["provider"], " z ", ["environment"], "?"],
+  "7e11663d5385e332": "Udostępnione wątki",
   "7e1351b99dc87a64": "Tura",
   "7e1628e78b2e4870": "Opcje",
   "7e1af7e45a4afe12": "Skopiuj kod",
@@ -9436,8 +9453,21 @@
   ],
   "8d545d54c0a9e950": "Ukrywa polecenia, edycje i wyszukiwania uruchamiane przez agentów. Ukryj udane zachowuje niepowodzenia. Zen pokazuje tylko końcowe odpowiedzi. Zatwierdzenia, pytania i błędy są zawsze widoczne.",
   "8d57196a7854d2e7": "Przekroczono limit czasu rejestracji urządzenia mobilnego w relayu.",
+  "8d57cc63381c466a": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Próbowano wykonać ", ["count"], " polecenia"],
+        "many": ["Próbowano wykonać ", ["count"], " poleceń"],
+        "one": ["Próbowano wykonać ", ["count"], " polecenie"],
+        "other": ["Próbowano wykonać ", ["count"], " poleceń"]
+      }
+    ]
+  ],
   "8d5c3b5a2bc779fd": "Nie udało się wyłączyć delegowania agentów",
   "8d6121f852cb7856": "Wyświetl listę wiadomości w kolejce",
+  "8d657deca274c0d6": "Zwija krótkie aktualizacje subagentów i pull requestów, gdy zastąpi je nowsza odpowiedź. Rozwiń czas pracy, aby zobaczyć je ponownie.",
   "8d666f2c01cecc2c": ["Projekt może obejmować do ", ["max"], " folderów."],
   "8d7d4c2cb1e435e6": ["Ponawianie dostawcy (", ["progress"], ")"],
   "8d8b53f61fcb4f53": [
@@ -12607,6 +12637,7 @@
   "b6817d920f8ce6e6": "Rozmowa została otwarta, ale nie udało się dostarczyć Twojego komentarza. Wyślij go ponownie.",
   "b68af0dcf56ec1c2": [["count"], " nieudane"],
   "b69219430257ae7e": "Oczekiwanie na wygenerowany obraz",
+  "b69a52f49e86a2bd": ["Nie udało się sprawdzić aktualizacji dostawców: ", ["machines"]],
   "b6b3beb705eea636": "Point your camera at the pairing QR code on your computer.",
   "b6bcd5a674924f68": "Pull requesty",
   "b6ce3d3b43671157": "Konto",
@@ -12628,6 +12659,7 @@
   "b752d257b98e76e8": "Repozytorium Git",
   "b7593803ebac3aeb": "Filtruj według autora",
   "b75ae5933cbf7748": "Style",
+  "b75cd15ebeeef2b5": "Ostatnia znana wersja hosta",
   "b7670144df114730": [
     "Zainstaluj GitCafe CLI poleceniem ",
     ["install"],
@@ -17301,6 +17333,7 @@
   ],
   "f8df23da823ee450": "Nie udało się uzyskać dowodu połączenia środowiska.",
   "f8f2d030df0575d0": "Wykonaj skrypt w przeglądarce podglądu",
+  "f8f6f073d678ce29": "Pominięto checkpoint: ponad 256 MB nowych danych w folderze projektu. Jego zmian z tej tury nie można wyświetlić jako diff, a cofnięcie może go nie przywrócić. Aby znów zapisywać checkpointy, dodaj duże foldery kompilacji lub pamięci podręcznej do .gitignore.",
   "f8f9cc21ecccf3a0": "Could not finish erasing. Try again.",
   "f901e7bef13c4a37": [
     [
