@@ -953,7 +953,8 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     return yield* driver.connect(
       plan.entry,
       (progress) =>
-        (progress.stage === "synchronizing"
+        // bottega: Count the synchronization budget once opening starts, since driver.ts waits for awaitOpen before reporting synchronizing.
+        (progress.stage === "opening"
           ? Ref.update(synchronizedRoutes, (count) => count + 1)
           : Effect.void
         ).pipe(Effect.andThen(reportProgress(attempt, nextGeneration, lastFailure, progress))),

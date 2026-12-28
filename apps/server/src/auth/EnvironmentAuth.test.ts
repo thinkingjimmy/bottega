@@ -309,10 +309,12 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
     );
 
     it.effect(
-      "spreads T3 Connect lifetimes over devices, and keeps a device's newest login last",
+      "spreads Bottega Connect lifetimes over devices, and keeps a device's newest login last",
       () =>
         Effect.gen(function* () {
           const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
+          // bottega: Connect sign-in requires remote control to be enabled on this computer.
+          yield* linkComputerWithRemoteControlOn(yield* ServerSecretStore.ServerSecretStore);
           const lifetime = ({ thumbprint: proofKeyThumbprint }: ReturnType<typeof makeDpopKey>) =>
             serverAuth.issueConnectCredential({ proofKeyThumbprint, requireApproval: false }).pipe(
               Effect.flatMap(({ credential }) =>

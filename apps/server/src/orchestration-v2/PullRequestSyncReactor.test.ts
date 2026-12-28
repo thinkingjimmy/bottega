@@ -957,7 +957,7 @@ describe("PullRequestSyncReactor", () => {
       const linkUrl = (number: number) => `http://127.0.0.1:3000/owner/repository/pulls/${number}`;
       const subpathUrl = "http://127.0.0.1:3000/gitea/owner/repository/pulls/6";
       const linkedThread = (id: string, number: number) =>
-        makeSyncThread(id, {
+        makeThread(id, {
           pullRequests: [makeLink(number, null, { host: "127.0.0.1:3000", url: linkUrl(number) })],
         });
       const fixture = yield* makeHarness({

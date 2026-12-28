@@ -133,8 +133,15 @@ function extractErrorFromFailure(
 
 function measureAnchorRect(sourceAnchor?: AssistantCitationSourceAnchor): InlineQuestionAnchorRect {
   if (sourceAnchor !== undefined) {
-    const measured = measureDomRangeRect(sourceAnchor.range);
-    if (measured !== null) return measured;
+    if (sourceAnchor.range instanceof Range) {
+      const measured = measureDomRangeRect(sourceAnchor.range);
+      if (measured !== null) return measured;
+    } else {
+      const box = sourceAnchor.range.getBoundingClientRect();
+      if (box.width || box.height) {
+        return { top: box.top, bottom: box.bottom, left: box.left, right: box.right };
+      }
+    }
   }
   return {
     top: 160,

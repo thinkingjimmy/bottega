@@ -134,7 +134,7 @@ const RENEWABLE_ACCESS_TOKEN_TTL = Duration.hours(1);
 const RENEWABLE_SESSION_WINDOW = Duration.days(30);
 const PAIRING_LINK_SUBJECT = "one-time-token";
 
-// T3 Connect logins last 50 to 60 minutes, so apps that signed in together do not all ask the relay
+// Bottega Connect logins last 50 to 60 minutes, so apps that signed in together do not all ask the relay
 // for new ones together. Fixed per device, never random per login: a device can hold two logins, and
 // the app and `SessionStore.awaitInvalidation` rely on the newest ending last. If an older one
 // outlived it, the app would not renew and the host would close the socket.
@@ -1417,11 +1417,13 @@ export const make = Effect.gen(function* () {
                   ...(input?.proofKeyThumbprint
                     ? {
                         proofKeyThumbprint: input.proofKeyThumbprint,
-                        ttl: renewable
-                          ? RENEWABLE_ACCESS_TOKEN_TTL
-                          : grant.subject === CLOUD_CONNECT_SUBJECT
+                        // bottega: Connect DPoP sessions are renewable too, so apply Connect's per-device TTL before RENEWABLE_ACCESS_TOKEN_TTL.
+                        ttl:
+                          grant.subject === CLOUD_CONNECT_SUBJECT
                             ? connectSessionTtl(input.proofKeyThumbprint)
-                            : Duration.hours(1),
+                            : renewable
+                              ? RENEWABLE_ACCESS_TOKEN_TTL
+                              : Duration.hours(1),
                       }
                     : {}),
                   ...(renewable ? { renewalWindow: RENEWABLE_SESSION_WINDOW } : {}),
