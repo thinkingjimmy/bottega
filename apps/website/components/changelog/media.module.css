@@ -1,0 +1,198 @@
+/**
+ * [INPUT]: Shared website tokens and release image markup.
+ * [OUTPUT]: Responsive thumbnails, animation controls and the image viewer.
+ * [POS]: Route-local styles for the website Changelog.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.iconKey {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 10px;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  color: var(--ink-3);
+}
+.iconKey:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.shot {
+  margin: 15px 0 8px;
+  position: relative;
+  width: 100%;
+}
+.expandShot {
+  display: block;
+  width: 100%;
+  cursor: zoom-in;
+  border-radius: 12px;
+  position: relative;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 3px 12px -6px #12172217;
+  transition: box-shadow 150ms ease;
+}
+.expandShot:hover {
+  box-shadow:
+    0 0 0 1px var(--line-2),
+    0 8px 18px -6px #12172226;
+}
+.inlineShot {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  border-radius: inherit;
+  background: white;
+}
+.inlineShot[data-crop="picker"] {
+  aspect-ratio: 360 / 448;
+}
+.inlineShot[data-crop="picker"] :is(img, canvas) {
+  width: 133.333%;
+  max-width: none;
+  height: auto;
+  position: absolute;
+  left: -16.667%;
+  top: -8.26%;
+}
+.inlineShot[data-crop="post"] {
+  aspect-ratio: 368/252;
+}
+.inlineShot[data-crop="post"] :is(img, canvas) {
+  position: absolute;
+  inset-inline-start: 0;
+  top: -53.175%;
+  height: auto;
+}
+
+.shot:has(> .iconKey) {
+  margin-bottom: 44px;
+}
+.shot > .iconKey {
+  position: absolute;
+  right: 0;
+  bottom: -46px;
+}
+.expandShot img,
+.pictureInner img,
+.shot canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.shot canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.shot img:has(+ canvas) {
+  opacity: 0;
+}
+.enlarge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--surface-glass);
+  color: var(--ink-2);
+  box-shadow: 0 0 0 1px var(--line);
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+.expandShot:is(:hover, :focus-visible) .enlarge {
+  opacity: 1;
+}
+
+.pictureDialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  border: 0;
+  border-radius: 18px;
+  padding: 12px;
+  background: var(--surface-2);
+  color: var(--ink);
+  width: fit-content;
+  min-width: min(336px, 100% - 32px);
+  max-width: min(1160px, 100% - 32px);
+  max-height: calc(100% - 48px);
+  overflow-y: auto;
+  box-shadow: var(--shadow-window);
+}
+.pictureDialog::backdrop {
+  background: rgba(16, 18, 23, 0.55);
+  backdrop-filter: blur(8px);
+}
+.pictureHead {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: -5px -5px 7px 8px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.picturePan {
+  overflow: auto;
+  max-width: 100%;
+  overscroll-behavior: contain;
+  max-height: calc(100dvh - 212px);
+  background: white;
+  border-radius: 9px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.pictureHead > span {
+  margin-inline-end: auto;
+}
+.pictureInner {
+  display: block;
+  position: relative;
+  margin: auto;
+  cursor: zoom-in;
+  max-width: 100%;
+}
+.pictureInner[data-zoom="true"] {
+  max-width: none;
+  cursor: zoom-out;
+}
+.pictureInner:not([data-zoom="true"]) img {
+  max-height: calc(100dvh - 212px);
+  object-fit: contain;
+}
+.pictureInner canvas {
+  height: 100%;
+  object-fit: contain;
+}
+
+.pictureDialog p {
+  padding: 14px 8px 4px;
+  max-width: 72ch;
+  line-height: 1.5;
+  font-size: 14px;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+@media (max-width: 760px) {
+  .pictureDialog {
+    max-width: calc(100% - 20px);
+  }
+  .pictureDialog p {
+    font-size: 13px;
+  }
+}
+
+@media (scripting: none) {
+  .shot > .iconKey,
+  .enlarge {
+    display: none;
+  }
+  .expandShot {
+    pointer-events: none;
+  }
+}

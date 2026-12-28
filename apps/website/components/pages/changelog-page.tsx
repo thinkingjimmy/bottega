@@ -1,12 +1,17 @@
 /**
- * [INPUT]: Uses one Locale, its SiteCatalog, page structured data, Changelog lists and release-context paragraphs, and shared site chrome
- * [OUTPUT]: Exports ChangelogPageView with unchanged milestone lists, safe release-context prose and static page/breadcrumb JSON-LD for all five locales
- * [POS]: Locale-neutral milestone page composition
+ * [INPUT]: Reads localized Markdown milestones and their editorial labels at export time.
+ * [OUTPUT]: Composes the Changelog with static release bodies, shared site chrome and structured data.
+ * [POS]: Server component shared by the English and localized Changelog routes.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { getCatalog, type Locale } from "@/lib/i18n";
-import { readEntries, renderInline } from "@/lib/changelog";
+import { getCatalog, type Locale, type SiteCatalog } from "@/lib/i18n";
+import { readEntries, renderInline, type Entry } from "@/lib/changelog";
+import { releaseDates } from "@/lib/release-calendar";
+import { ReleaseLog } from "../changelog/release-log";
+import { ReleaseImage } from "../changelog/release-image";
+import styles from "../changelog/changelog.module.css";
+import { DownloadButton } from "../download";
 import { SiteFooter } from "../site-footer";
 import { SiteHeader } from "../site-header";
 import { featuresFor } from "../features/catalog";
@@ -17,7 +22,7 @@ function Inline({ text }: { text: string }) {
     part.kind === "strong" ? (
       <strong key={index}>{part.value}</strong>
     ) : part.kind === "code" ? (
-      <code key={index} className="mono" style={{ fontSize: "0.92em" }}>
+      <code key={index} className="mono">
         {part.value}
       </code>
     ) : (
@@ -26,86 +31,103 @@ function Inline({ text }: { text: string }) {
   );
 }
 
-export function ChangelogPageView({ locale }: { locale: Locale }) {
-  const catalog = getCatalog(locale);
-  const entries = readEntries(locale);
-  const features = featuresFor(catalog);
+type Copy = SiteCatalog["changelog"];
+
+function preview(index: number) {
+  if (index < 4) return;
+  return index < 6 ? "desktop" : "more";
+}
+
+function ReleaseBody({ entry, copy, latest }: { entry: Entry; copy: Copy; latest: boolean }) {
+  const sections: Record<string, Record<number, string>> = copy.sections;
+  const labels = sections[entry.title] ?? {};
+  // The headings mark the first bullet in each section, without duplicating the Markdown.
+  const starts = entry.items.flatMap((_, i) => (i === 0 || labels[i] ? [i] : []));
 
   return (
-    <div className="content">
+    <>
+      {starts.map((start, section) => (
+        <div className={styles.part} key={start} data-preview={latest ? preview(start) : undefined}>
+          {labels[start] && <h3>{labels[start]}</h3>}
+          <ul className={styles.points}>
+            {entry.items.slice(start, starts[section + 1]).map((item, i) => (
+              <li
+                key={item.text}
+                data-preview={latest ? preview(start + i) : undefined}
+                data-index={latest ? start + i : undefined}
+                tabIndex={latest && (start + i === 4 || start + i === 6) ? -1 : undefined}
+              >
+                <div className={styles.changeText}>
+                  <Inline text={item.text} />
+                </div>
+                {item.images.map((image) => (
+                  <ReleaseImage
+                    key={image.src}
+                    image={image}
+                    version={entry.title}
+                    copy={copy.image}
+                  />
+                ))}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      {entry.paragraphs.map((text, i) => (
+        <p key={i}>
+          <Inline text={text} />
+        </p>
+      ))}
+    </>
+  );
+}
+
+export function ChangelogPageView({ locale }: { locale: Locale }) {
+  const catalog = getCatalog(locale);
+  const copy = catalog.changelog;
+  const entries = readEntries(locale);
+  const features = featuresFor(catalog);
+  const summaries: Record<string, string> = copy.summaries;
+  const dates = new Intl.DateTimeFormat(locale, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  const releases = entries.map((entry, i) => ({
+    version: entry.title,
+    date: entry.date,
+    dateLabel: dates.format(Date.parse(entry.date)),
+    title:
+      summaries[entry.title] ??
+      renderInline(entry.items[0]?.text ?? entry.paragraphs[0])
+        .map((part) => part.value)
+        .join(""),
+    count: entry.items.length,
+    body: <ReleaseBody entry={entry} copy={copy} latest={i === 0} />,
+  }));
+  return (
+    <>
       <PageStructuredData
         locale={locale}
         logicalPath="/changelog/"
         catalog={catalog}
-        title={catalog.changelog.metaTitle}
-        description={catalog.changelog.metaDescription}
+        title={copy.metaTitle}
+        description={copy.metaDescription}
       />
       <SiteHeader locale={locale} catalog={catalog} features={features} currentPath="/changelog/" />
-      <main>
-        <section className="section" style={{ paddingTop: 96 }}>
-          <div className="wrap">
-            <p className="mono eyebrow">{catalog.changelog.eyebrow}</p>
-            <h1 style={{ fontSize: 56, lineHeight: 1.03, maxWidth: "18ch", marginBottom: 22 }}>
-              {catalog.changelog.title}
-            </h1>
-            <p style={{ fontSize: 18, lineHeight: 1.62, color: "var(--ink-2)" }}>
-              {catalog.changelog.introduction}
-            </p>
-            <div style={{ marginTop: 56 }}>
-              {entries.map((entry) => (
-                <article className="entry" key={`${entry.date}-${entry.title}`}>
-                  <div>
-                    <p className="mono" style={{ fontSize: 13, color: "var(--ink-3)" }}>
-                      {entry.date}
-                    </p>
-                  </div>
-                  <div>
-                    <h2 style={{ fontSize: 22, lineHeight: 1.3, marginBottom: 16 }}>
-                      {entry.title}
-                    </h2>
-                    <ul>
-                      {entry.items.map((item) => (
-                        <li key={item.text}>
-                          <Inline text={item.text} />
-                          {item.images.map((image) => (
-                            <figure className="entry-figure" key={image.src}>
-                              {/* Plain img: the file is static and already sized, no optimizer needed. */}
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={image.src}
-                                alt={image.alt}
-                                width={image.width}
-                                height={image.height}
-                                loading="lazy"
-                                decoding="async"
-                              />
-                            </figure>
-                          ))}
-                        </li>
-                      ))}
-                    </ul>
-                    {entry.paragraphs.map((paragraph, index) => (
-                      <p
-                        key={index}
-                        style={{
-                          marginTop: 16,
-                          marginBottom: 0,
-                          fontSize: 15.5,
-                          lineHeight: 1.62,
-                          color: "var(--ink-2)",
-                        }}
-                      >
-                        <Inline text={paragraph} />
-                      </p>
-                    ))}
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
+      <main className={`site-hero ${styles.page}`}>
+        <div className="hero-atelier-sky" aria-hidden="true" />
+        <ReleaseLog
+          releases={releases}
+          dates={releaseDates(releases, locale)}
+          locale={locale}
+          copy={copy}
+          today={new Date().toISOString().slice(0, 10)}
+          download={<DownloadButton copy={catalog.download} variant="release" />}
+        />
       </main>
       <SiteFooter locale={locale} logicalPath="/changelog/" catalog={catalog} />
-    </div>
+    </>
   );
 }

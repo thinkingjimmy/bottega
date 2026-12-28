@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Uses the site tokens and the download control's platform and release markup.
  * [OUTPUT]: Styles the text-only header link, split hero control, and start-aligned menu.
- * [POS]: Shared download styles for the site header and hero introduction.
+ * [POS]: Shared download styles for the site header, hero introduction, and latest release.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -80,6 +80,19 @@
   padding-block: 8px;
   text-align: start;
   white-space: normal;
+}
+
+.download-short {
+  display: none;
+}
+
+@media (max-width: 538px) {
+  .download-action:has(.download-short) > span:first-of-type {
+    display: none;
+  }
+  .download-action .download-short {
+    display: inline;
+  }
 }
 
 .download--hero .download-action > svg {

@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Uses nullable release assets, the current release URL, localized download copy, Disclosure, and platform marks
- * [OUTPUT]: Exports a compact header link and a hero menu with installer and release links.
- * [POS]: Shared platform-aware download actions for the header and homepage introduction.
+ * [OUTPUT]: Exports a compact header link and a hero or release menu with installer and release links.
+ * [POS]: Shared platform-aware download actions for the header, homepage introduction, and latest release.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -23,13 +23,13 @@ export function DownloadButton({
   variant,
 }: {
   copy: SiteCatalog["download"];
-  variant: "nav" | "hero";
+  variant: "nav" | "hero" | "release";
 }) {
-  const showPlatforms = variant === "hero";
+  const showPlatforms = variant !== "nav";
 
   return (
     <div
-      className={`download download--${variant}`}
+      className={`download download--${showPlatforms ? "hero" : "nav"}`}
       data-hover-group={showPlatforms ? "" : undefined}
     >
       {PLATFORMS.map((platform) => {
@@ -40,11 +40,14 @@ export function DownloadButton({
             className="download-action"
             data-for={platform}
             href={url ?? RELEASE_URL}
-            aria-label={!showPlatforms && url ? copy.action[platform] : undefined}
+            aria-label={variant !== "hero" && url ? copy.action[platform] : undefined}
             key={platform}
           >
             {showPlatforms && url ? <Glyph d={MARK[platform]} size={15} /> : null}
             <span>{label}</span>
+            {variant === "release" && url ? (
+              <span className="download-short">{copy.short}</span>
+            ) : null}
           </a>
         );
       })}

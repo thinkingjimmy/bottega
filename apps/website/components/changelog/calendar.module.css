@@ -1,0 +1,340 @@
+/**
+ * [INPUT]: Shared website tokens and release calendar markup.
+ * [OUTPUT]: Monday-first activity grid, date tooltips and a two-row mobile layout.
+ * [POS]: Route-local styles for the website Changelog.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.tone {
+  display: block;
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 21%;
+  background: var(--day-off);
+  box-shadow: inset 0 0 0 1px rgb(15 23 42 / 4%);
+  transition:
+    box-shadow 0.12s ease,
+    scale 0.14s var(--ease-spring);
+}
+.tone[data-level="1"] {
+  background: var(--day-one);
+}
+.tone[data-level="2"] {
+  background: var(--day-two);
+}
+.tone[data-level="3"] {
+  background: var(--day-more);
+}
+.activityChart {
+  margin: clamp(26px, 2.9vw, 42px) 0 0;
+  --day-off: color-mix(in srgb, var(--ink-3) 21%, var(--ground));
+  --day-one: color-mix(in srgb, var(--cobalt) 53%, var(--ground));
+  --day-two: var(--cobalt);
+  --day-more: var(--cobalt-ink);
+  --future: color-mix(in srgb, var(--ink-3) 5%, var(--ground));
+  --future-stroke: color-mix(in srgb, var(--ink-3) 10%, var(--ground));
+  --axis: 40px;
+  --gutter: 4px;
+  --month-line: 17px;
+  --month-gap: 8px;
+  color: var(--ink-3);
+  font: 430 13px/1.25 var(--font-sans);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+:global([data-theme="dark"]) .activityChart {
+  --day-off: color-mix(in srgb, var(--ink-3) 32%, var(--ground));
+  --day-one: color-mix(in srgb, var(--cobalt) 61%, var(--ground));
+  --future: color-mix(in srgb, var(--ink-3) 7%, var(--ground));
+  --future-stroke: color-mix(in srgb, var(--ink-3) 14%, var(--ground));
+}
+.calendarRows {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 26fr) minmax(0, 27fr);
+  margin: 0 calc(var(--gutter) / -2) 0 calc(var(--axis) - var(--gutter) / 2);
+}
+.weekNames {
+  display: grid;
+  position: absolute;
+  inset: calc(var(--month-line) + var(--month-gap)) auto 0 calc(var(--gutter) / 2 - var(--axis));
+  grid-template-rows: repeat(7, 1fr);
+  align-items: center;
+  font-size: 12px;
+}
+.weekNames span:nth-child(2) {
+  grid-row: 3;
+}
+.weekNames span:nth-child(3) {
+  grid-row: 5;
+}
+.halfYear {
+  --weeks: 26;
+  min-width: 0;
+}
+.halfYear + .halfYear {
+  --weeks: 27;
+}
+.monthLine,
+.weekGrid {
+  display: grid;
+  grid-template-columns: repeat(var(--weeks), minmax(0, 1fr));
+}
+.monthLine {
+  height: var(--month-line);
+  margin-bottom: var(--month-gap);
+  font-size: 13px;
+  line-height: var(--month-line);
+  letter-spacing: -0.01em;
+}
+.monthTick {
+  white-space: nowrap;
+  padding-inline-start: calc(var(--gutter) / 2);
+}
+.weekGrid {
+  grid-template-rows: repeat(7, auto);
+  grid-auto-flow: column;
+}
+.heatDay {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1;
+}
+.tileButton {
+  display: grid;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  place-items: center;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  min-width: 0;
+  border-radius: 3px;
+  text-decoration: none;
+  padding: 0;
+  line-height: 1;
+  outline: none;
+}
+.heatDay .tone {
+  display: grid;
+  place-items: center;
+  width: calc(100% - var(--gutter));
+  min-width: 0;
+  border-radius: 20%;
+  box-shadow: inset 0 0 0 1px rgb(15 23 42 / 4%);
+  transition:
+    box-shadow 0.12s ease,
+    scale 0.12s var(--ease-spring);
+}
+.tileButton .tone svg {
+  width: 76%;
+  height: auto;
+  stroke-width: 2.3;
+  color: var(--ink-2);
+}
+.heatDay:hover .tileButton .tone,
+.tileButton:focus-visible .tone,
+.tileButton[aria-pressed="true"] .tone {
+  box-shadow:
+    0 0 0 1px var(--ground),
+    0 0 0 2.2px var(--cobalt-ink);
+  scale: 1.03;
+  z-index: 1;
+}
+[data-future] .tone {
+  background: var(--future);
+  box-shadow: inset 0 0 0 1px var(--future-stroke);
+}
+@media (hover: hover) {
+  .heatDay:hover > .tone {
+    box-shadow: inset 0 0 0 1px var(--ink-3);
+  }
+}
+.chartTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 0;
+}
+.chartHeading {
+  font: 450 13px/1.3 var(--font-sans);
+  color: var(--ink-2);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.activityScale {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.legendName {
+  margin-inline-end: 1px;
+}
+.keyPair .tone {
+  width: 12px;
+}
+.keyPair {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.heatTip {
+  position: absolute;
+  z-index: 4;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  translate: -50% 0;
+  pointer-events: none;
+  background: var(--ink);
+  color: var(--ground);
+  box-shadow: var(--shadow-plate);
+  padding: 9px 12px;
+  white-space: nowrap;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 500;
+  text-align: center;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(3px);
+  transition:
+    opacity 0.14s ease,
+    transform 0.14s ease;
+}
+.heatDay[data-edge="end"] .heatTip {
+  left: auto;
+  right: 0;
+  translate: none;
+}
+.heatDay[data-edge="start"] .heatTip {
+  left: 0;
+  translate: none;
+}
+.tipVersions {
+  font: 440 11.5px/1.35 var(--font-mono);
+  opacity: 0.82;
+}
+.heatDay:has(:focus-visible) .heatTip {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+}
+@media (hover: hover) {
+  .heatDay:hover .heatTip {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 1019px) {
+  .activityChart {
+    --gutter: 3px;
+    --axis: 36px;
+    --month-gap: 6px;
+    --month-line: 15px;
+  }
+  .monthLine,
+  .chartHeading,
+  .activityScale,
+  .weekNames {
+    font-size: 12px;
+  }
+  .activityScale {
+    gap: 11px;
+  }
+  .keyPair .tone {
+    width: 10px;
+  }
+  .heatTip {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+}
+@media (max-width: 760px) {
+  .activityChart {
+    margin-top: 25px;
+    --axis: 0px;
+    --gutter: 2.4px;
+  }
+  .weekNames {
+    display: none;
+  }
+  .chartTop {
+    margin-top: 11px;
+  }
+  .chartHeading,
+  .activityScale,
+  .monthLine {
+    font-size: 11.5px;
+  }
+  .activityScale {
+    gap: 9px;
+  }
+  .keyPair {
+    gap: 4px;
+  }
+  .keyPair .tone {
+    width: 10px;
+  }
+}
+@media (max-width: 610px) {
+  .calendarRows {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 13px;
+  }
+  .halfYear:nth-child(2) {
+    width: calc(100% * 26 / 27);
+  }
+  .monthLine {
+    margin-bottom: 5px;
+  }
+  .legendName {
+    display: none;
+  }
+  .chartTop {
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .keyPair .tone {
+    width: 9px;
+  }
+}
+@media (max-width: 379px) {
+  .activityChart {
+    --gutter: 2px;
+  }
+  .chartHeading,
+  .activityScale,
+  .monthLine {
+    font-size: 11px;
+  }
+  .activityScale {
+    gap: 7px;
+  }
+}
+@media (max-width: 340px) {
+  .keyPair {
+    gap: 3px;
+  }
+  .activityScale {
+    gap: 5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heatTip,
+  .heatDay .tone {
+    transition: none;
+  }
+}
