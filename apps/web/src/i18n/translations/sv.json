@@ -1145,6 +1145,7 @@
     " och kontrollera sedan igen."
   ],
   "0a3e1d8a05d8e7be": "Återanslut den här datorn för att uppdatera",
+  "0a44bbce315d63a3": "Det gick inte att svara",
   "0a492183a4c7bb3d": "Utan pris",
   "0a4bbc41d13b74eb": "Hämta kod",
   "0a4cf0287cf73528": "Stäng undanlagda promptar",
@@ -3195,6 +3196,7 @@
   "1e6116e85bb1f518": "Visa versionen på GitHub",
   "1e665270ce85b8a5": "Starta från fjärrgrenen",
   "1e69f6a7c7aabdb9": "Söker användare...",
+  "1e6e257cd664087e": "Förklara den här meningen",
   "1e78f90eb7614283": [
     [
       "status",
@@ -4401,6 +4403,7 @@
   "2a1bb6d6e945a5e9": "Kopiera detaljer",
   "2a1ec0dca9cd50a0": "Transkript",
   "2a23a170ace9ef11": ["Installera officiell mall · ", ["name"]],
+  "2a264d52801f861d": "Tidsgränsen för svaret har gått ut",
   "2a2a42b92a143046": "Enhetsvärden finns inte längre.",
   "2a2f509dc02395c0": "Klicka i förhandsvisningswebbläsaren",
   "2a2fa55f8a6965af": "Målbeskrivning",
@@ -6054,6 +6057,7 @@
   "390ef0d79b238cff": "Kontrollera länkade pull requests",
   "391039d1a7a1a337": "Ett tillgänglighetsbeslut",
   "3910d7460bbb090c": "Kontrollerar ditt Codex CLI...",
+  "3913f5c94de5acf4": "Svaret avbröts",
   "39195783757e5b70": [
     {
       "c": "Kunde inte läsa tråden ”",
@@ -10262,6 +10266,7 @@
   "5e082ee6394012c0": "Det gick inte att dra filen",
   "5e0da5abb10c02b6": "Avstängd",
   "5e11277c0af743da": "Klistra in en fullständig parkopplings-URL här för att fylla i båda fälten automatiskt.",
+  "5e11aef088ec4eef": "Vad vill du veta?",
   "5e1345a5470b935d": "Du kan inte kontrollera hemligheter i den här miljön",
   "5e169fb3b957638c": "Projektomfång",
   "5e187b57c02408b8": "Ärenden tilldelade till mig",
@@ -10385,6 +10390,7 @@
   ],
   "5f92fd5ae0997594": "Läs trådöverföringar",
   "5f9328ee267bd6f3": "Nästa försök",
+  "5f942a9dab4d6b6e": "Korta ner frågan eller ta bort citatet.",
   "5f99025eb98f010d": "Komprimera",
   "5fa8c0a0aa63ccbb": "Den här filen innehåller för många arkivposter för att förhandsvisas.",
   "5fa8f1eec56e4cc5": ["Pusha och skapa ", ["shortLabel"], " från standardgrenen?"],
@@ -14171,6 +14177,7 @@
   "7f293b2001d3c37d": "Webbläsare",
   "7f2b2636c421ddf9": ["Använd ", ["label"], " i ljust läge, aktivt nu"],
   "7f312331e19e4fea": "Livetranskriberingen slutade svara.",
+  "7f3a970f93ed5bc8": "Formulera om",
   "7f412041c11e45e0": "Officiella mallar",
   "7f44e2f331919f16": "Den här TIFF-orienteringen stöds inte.",
   "7f4aa5f6eee7e85e": "Spara och aktivera",
@@ -21182,6 +21189,7 @@
   ],
   "c1146da2a8d51049": "Ange hanteringsnyckeln.",
   "c11edf3b18611877": "Kostnad per timme per leverantör",
+  "c12208f0fcf0c111": "Ge ett exempel",
   "c1239f4991e5cfc4": "Ärendelänk kopierad",
   "c12888742e7bd0ce": "Den här filen har fått nya pushar sedan du markerade den som visad.",
   "c12d7e8b5a746d3f": "Paketnamn att starta",
@@ -24056,6 +24064,7 @@
   ],
   "da6b32170d640ab8": "Standardmodell för nya trådar. Projekt kan åsidosätta den.",
   "da6bce4c454f4d87": ["Uppdateringen till Bottega ", ["version"], " genomfördes."],
+  "da70be5b73efdb04": "Svaret stoppades",
   "da71f3e542e592d1": "Förbereder uppläsning",
   "da72e95677ffa38b": "Anslut en miljö för att importera projekt.",
   "da775c6c76a38780": [

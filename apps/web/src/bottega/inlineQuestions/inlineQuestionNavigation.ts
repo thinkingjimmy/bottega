@@ -81,8 +81,9 @@ export function openInlineQuestionFromMinimap(input: OpenInlineQuestionFromMinim
     const box = viewport?.getBoundingClientRect();
     onOpenQuestion(
       question.id,
-      box
+      box && viewport
         ? {
+            viewport,
             top: box.top + 120,
             bottom: box.top + 144,
             left: box.left + 80,

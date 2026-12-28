@@ -1156,6 +1156,7 @@
     " an und prüfe dann erneut."
   ],
   "0a3e1d8a05d8e7be": "Verbinde diesen Rechner neu, um ihn zu aktualisieren",
+  "0a44bbce315d63a3": "Antwort fehlgeschlagen",
   "0a492183a4c7bb3d": "Ohne Preis",
   "0a4bbc41d13b74eb": "Code abrufen",
   "0a4cf0287cf73528": "Ablage schließen",
@@ -3216,6 +3217,7 @@
   "1e6116e85bb1f518": "Release auf GitHub ansehen",
   "1e665270ce85b8a5": "Vom Remote starten",
   "1e69f6a7c7aabdb9": "Personen werden gesucht...",
+  "1e6e257cd664087e": "Diesen Satz erklären",
   "1e78f90eb7614283": [
     [
       "status",
@@ -4432,6 +4434,7 @@
   "2a1bb6d6e945a5e9": "Details kopieren",
   "2a1ec0dca9cd50a0": "Transkript",
   "2a23a170ace9ef11": ["Offizielle Vorlage installieren · ", ["name"]],
+  "2a264d52801f861d": "Zeitüberschreitung bei der Antwort",
   "2a2a42b92a143046": "Dieser Geräte-Host existiert nicht mehr.",
   "2a2f509dc02395c0": "Im Vorschaubrowser klicken",
   "2a2fa55f8a6965af": "Zielvorgabe",
@@ -6098,6 +6101,7 @@
   "390ef0d79b238cff": "Verknüpfte Pull Requests prüfen",
   "391039d1a7a1a337": "Eine Barrierefreiheitsentscheidung",
   "3910d7460bbb090c": "Deine Codex-CLI wird geprüft...",
+  "3913f5c94de5acf4": "Antwort unterbrochen",
   "39195783757e5b70": [
     {
       "c": "Thread „",
@@ -10381,6 +10385,7 @@
   "5e082ee6394012c0": "Datei kann nicht gezogen werden",
   "5e0da5abb10c02b6": "Ausgeschaltet",
   "5e11277c0af743da": "Füge hier eine vollständige Kopplungs-URL ein, um beide Felder automatisch auszufüllen.",
+  "5e11aef088ec4eef": "Was möchtest du wissen?",
   "5e1345a5470b935d": "Du kannst in dieser Umgebung keine Geheimnisse prüfen",
   "5e169fb3b957638c": "Projektbereich",
   "5e187b57c02408b8": "Mir zugewiesene Issues",
@@ -10502,6 +10507,7 @@
   ],
   "5f92fd5ae0997594": "Thread-Übertragungen lesen",
   "5f9328ee267bd6f3": "Nächster Versuch",
+  "5f942a9dab4d6b6e": "Kürze deine Frage oder entferne das Zitat.",
   "5f99025eb98f010d": "Komprimieren",
   "5fa8c0a0aa63ccbb": "Diese Datei enthält zu viele Archiveinträge für die Vorschau.",
   "5fa8f1eec56e4cc5": ["Pushen & ", ["shortLabel"], " aus dem Standard-Branch erstellen?"],
@@ -14316,6 +14322,7 @@
   "7f293b2001d3c37d": "Browser",
   "7f2b2636c421ddf9": [["label"], " für hellen Modus verwenden, aktuell aktiv"],
   "7f312331e19e4fea": "Die Live-Transkription reagiert nicht mehr.",
+  "7f3a970f93ed5bc8": "Umformulieren",
   "7f412041c11e45e0": "Offizielle Vorlagen",
   "7f44e2f331919f16": "Diese TIFF-Ausrichtung wird nicht unterstützt.",
   "7f4aa5f6eee7e85e": "Speichern und aktivieren",
@@ -21426,6 +21433,7 @@
   ],
   "c1146da2a8d51049": "Gib den Verwaltungsschlüssel ein.",
   "c11edf3b18611877": "Kosten pro Stunde nach Anbieter",
+  "c12208f0fcf0c111": "Ein Beispiel geben",
   "c1239f4991e5cfc4": "Issue-Link kopiert",
   "c12888742e7bd0ce": "Auf diese Datei wurde gepusht, seit du sie als angesehen markiert hast.",
   "c12d7e8b5a746d3f": "Zu startender Paketname",
@@ -24302,6 +24310,7 @@
   ],
   "da6b32170d640ab8": "Standardmodell für neue Threads. Projekte können es überschreiben.",
   "da6bce4c454f4d87": ["Das Update auf Bottega ", ["version"], " wurde übernommen."],
+  "da70be5b73efdb04": "Antwort gestoppt",
   "da71f3e542e592d1": "Vorlesen wird vorbereitet",
   "da72e95677ffa38b": "Verbinde eine Umgebung, um Projekte zu importieren.",
   "da775c6c76a38780": [

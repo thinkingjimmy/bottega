@@ -1152,6 +1152,7 @@
   "0a3bd9db09d2ee46": "Use your shortcut from another app",
   "0a3dcfed964cb87c": ["Sign in from a terminal on ", ["environment"], ", then check again."],
   "0a3e1d8a05d8e7be": "Reconnect this machine to update",
+  "0a44bbce315d63a3": "Reply failed",
   "0a492183a4c7bb3d": "Unpriced",
   "0a4bbc41d13b74eb": "Get code",
   "0a4cf0287cf73528": "Close stash",
@@ -3175,6 +3176,7 @@
   "1e6116e85bb1f518": "View release on GitHub",
   "1e665270ce85b8a5": "Start from remote",
   "1e69f6a7c7aabdb9": "Searching users...",
+  "1e6e257cd664087e": "Explain this sentence",
   "1e78f90eb7614283": [
     [
       "status",
@@ -4372,6 +4374,7 @@
   "2a1bb6d6e945a5e9": "Copy details",
   "2a1ec0dca9cd50a0": "Transcript",
   "2a23a170ace9ef11": ["Install official template · ", ["name"]],
+  "2a264d52801f861d": "Reply timed out",
   "2a2a42b92a143046": "This device host no longer exists.",
   "2a2f509dc02395c0": "Click in the preview browser",
   "2a2fa55f8a6965af": "Goal objective",
@@ -6021,6 +6024,7 @@
   "390ef0d79b238cff": "Check linked pull requests",
   "391039d1a7a1a337": "An accessibility call",
   "3910d7460bbb090c": "Checking your Codex CLI...",
+  "3913f5c94de5acf4": "Reply interrupted",
   "39195783757e5b70": [
     {
       "t": "span",
@@ -10190,6 +10194,7 @@
   "5e082ee6394012c0": "Unable to drag file",
   "5e0da5abb10c02b6": "Switched off",
   "5e11277c0af743da": "Paste a full pairing URL here to fill both fields automatically.",
+  "5e11aef088ec4eef": "What would you like to know?",
   "5e1345a5470b935d": "You cannot check secrets on this environment",
   "5e169fb3b957638c": "Project scope",
   "5e187b57c02408b8": "Issues Assigned to Me",
@@ -10313,6 +10318,7 @@
   ],
   "5f92fd5ae0997594": "Read thread transfers",
   "5f9328ee267bd6f3": "Next retry",
+  "5f942a9dab4d6b6e": "Shorten your question or remove the quote.",
   "5f99025eb98f010d": "Compact",
   "5fa8c0a0aa63ccbb": "This file contains too many archive entries to preview.",
   "5fa8f1eec56e4cc5": ["Push & create ", ["shortLabel"], " from default branch?"],
@@ -14082,6 +14088,7 @@
   "7f293b2001d3c37d": "Browser",
   "7f2b2636c421ddf9": ["Use ", ["label"], " for light mode, currently active"],
   "7f312331e19e4fea": "Live transcription stopped responding.",
+  "7f3a970f93ed5bc8": "Rephrase this",
   "7f412041c11e45e0": "Official templates",
   "7f44e2f331919f16": "This TIFF orientation is not supported.",
   "7f4aa5f6eee7e85e": "Save and enable",
@@ -21045,6 +21052,7 @@
   ],
   "c1146da2a8d51049": "Enter the management key.",
   "c11edf3b18611877": "Hourly cost by provider",
+  "c12208f0fcf0c111": "Give an example",
   "c1239f4991e5cfc4": "Issue link copied",
   "c12888742e7bd0ce": "This file has been pushed to since you marked it viewed.",
   "c12d7e8b5a746d3f": "Package name to launch",
@@ -23906,6 +23914,7 @@
   ],
   "da6b32170d640ab8": "Default model for new threads. Projects can override it.",
   "da6bce4c454f4d87": ["The Bottega ", ["version"], " update committed."],
+  "da70be5b73efdb04": "Reply stopped",
   "da71f3e542e592d1": "Preparing to read",
   "da72e95677ffa38b": "Connect an environment to import projects.",
   "da775c6c76a38780": [

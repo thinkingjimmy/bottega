@@ -8,22 +8,28 @@
 import type { InlineQuestionAnchorSummary, InlineQuestionId } from "@t3tools/contracts/bottega";
 import { useGT } from "gt-react";
 import { MessageSquareIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Popover, PopoverClose, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import { resolveAssistantCitationRange } from "~/lib/assistantTextSelection";
 import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 
-import { type InlineQuestionAnchorRect, measureDomRangeRect } from "./useInlineQuestions";
+import { type InlineQuestionAnchorRect, inlineQuestionRightEdge } from "./inlineQuestionPlacement";
+
+import "./InlineQuestionEdgePills.css";
 
 const PILL_MIN_PITCH_PX = 26;
 const PILL_OUTSIDE_GUTTER_MIN_PX = 48;
+const PILL_HEIGHT = 20;
 const PARAGRAPH_BLOCK_SELECTOR = "p, li, blockquote, pre, h1, h2, h3, h4, h5, h6, td, th";
 
 function measureAvailableRightGutter(container: HTMLElement): number {
   const containerBox = container.getBoundingClientRect();
-  let boundaryRight = container.ownerDocument.defaultView?.innerWidth ?? containerBox.right;
+  let boundaryRight = inlineQuestionRightEdge(
+    container,
+    container.ownerDocument.defaultView?.innerWidth ?? containerBox.right,
+  );
   for (
     let el = container.parentElement;
     el && el !== container.ownerDocument.body;
@@ -31,6 +37,8 @@ function measureAvailableRightGutter(container: HTMLElement): number {
   ) {
     const cs = getComputedStyle(el);
     if (
+      (!CSS.supports("overflow-clip-margin", "64px") && /paint|strict|content/.test(cs.contain)) ||
+      el.hasAttribute("data-assistant-citation-viewport") ||
       cs.overflowX === "hidden" ||
       cs.overflowX === "auto" ||
       cs.overflowX === "scroll" ||
@@ -40,6 +48,17 @@ function measureAvailableRightGutter(container: HTMLElement): number {
     }
   }
   return boundaryRight - containerBox.right;
+}
+
+function overlapsProse(block: HTMLElement, top: number, right: number): boolean {
+  const text = block.ownerDocument.createRange();
+  text.selectNodeContents(block);
+  return Array.from(text.getClientRects()).some(
+    (line) =>
+      line.right > right - PILL_OUTSIDE_GUTTER_MIN_PX &&
+      line.bottom > top &&
+      line.top < top + PILL_HEIGHT,
+  );
 }
 
 interface EdgePillGroup {
@@ -92,6 +111,7 @@ export function InlineQuestionEdgePills({
   ) => void;
 }) {
   const gt = useGT();
+  const listTrigger = useRef<HTMLElement | null>(null);
   const [groups, setGroups] = useState<ReadonlyArray<EdgePillGroup>>([]);
   const [placeOutside, setPlaceOutside] = useState(false);
 
@@ -103,6 +123,7 @@ export function InlineQuestionEdgePills({
 
     const view = container.ownerDocument.defaultView;
     let rafHandle: number | null = null;
+    let tails = new Set<HTMLElement>();
 
     const recompute = () => {
       rafHandle = null;
@@ -151,15 +172,40 @@ export function InlineQuestionEdgePills({
         }
       }
 
+      const outside = measureAvailableRightGutter(container) >= PILL_OUTSIDE_GUTTER_MIN_PX;
+      // Leave crowded lines intact. The slot at the end contains no selectable characters.
+      const crowded = new Set<HTMLElement>();
+      if (!outside) {
+        for (const [block, entry] of groupedByBlock) {
+          if (overlapsProse(block, containerBox.top + entry.rawTop, containerBox.right))
+            crowded.add(block);
+        }
+      }
+      for (const block of tails) {
+        if (!crowded.has(block)) block.removeAttribute("data-inline-question-tail");
+      }
+      for (const block of crowded) {
+        if (!tails.has(block)) block.setAttribute("data-inline-question-tail", "");
+      }
+      tails = crowded;
+
       const rawGroups: Array<EdgePillGroup> = [];
       let blockIdx = 0;
-      for (const [, entry] of groupedByBlock) {
+      for (const [block, entry] of groupedByBlock) {
+        let top = entry.rawTop;
+        if (crowded.has(block)) {
+          const lineHeight = Number.parseFloat(getComputedStyle(block).lineHeight) || PILL_HEIGHT;
+          top =
+            block.getBoundingClientRect().bottom -
+            containerBox.top -
+            (lineHeight + PILL_HEIGHT) / 2;
+        }
         const sortedQuestions = entry.questions.toSorted(
           (left, right) => left.anchorStart - right.anchorStart,
         );
         rawGroups.push({
           key: `block:${blockIdx++}:${sortedQuestions.map((q) => q.id).join(",")}`,
-          top: entry.rawTop,
+          top,
           questions: sortedQuestions,
           unreadCount: sortedQuestions.reduce((sum, q) => sum + q.unreadCount, 0),
           activeGeneratingCount: sortedQuestions.reduce(
@@ -185,7 +231,7 @@ export function InlineQuestionEdgePills({
         });
       }
 
-      setPlaceOutside(measureAvailableRightGutter(container) >= PILL_OUTSIDE_GUTTER_MIN_PX);
+      setPlaceOutside(outside);
       setGroups(resolveEdgePillVerticalPositions(rawGroups));
     };
 
@@ -196,13 +242,18 @@ export function InlineQuestionEdgePills({
 
     recompute();
 
-    const stopObservingResize = observeResize(container, schedule);
+    const viewport = container.closest("[data-assistant-citation-viewport]");
+    const stopObservingResize = observeResize(
+      viewport ? [container, viewport] : container,
+      schedule,
+    );
     const mutationObserver = new MutationObserver(schedule);
     mutationObserver.observe(container, { childList: true, subtree: true, characterData: true });
     view?.addEventListener("resize", schedule);
 
     return () => {
       if (rafHandle !== null && view) view.cancelAnimationFrame(rafHandle);
+      for (const block of tails) block.removeAttribute("data-inline-question-tail");
       stopObservingResize();
       mutationObserver.disconnect();
       view?.removeEventListener("resize", schedule);
@@ -213,46 +264,27 @@ export function InlineQuestionEdgePills({
     return null;
   }
 
-  const openAnchorForQuestion = (
-    question: InlineQuestionAnchorSummary,
-    fallbackButton: HTMLElement | null,
-  ) => {
+  const openAnchorForQuestion = (question: InlineQuestionAnchorSummary, trigger: HTMLElement) => {
     const container = containerRef.current;
     const source = container?.querySelector<HTMLElement>("[data-assistant-citation-source]");
-    if (source) {
-      const range = resolveAssistantCitationRange(source, {
+    const range =
+      source &&
+      resolveAssistantCitationRange(source, {
         text: question.anchorText,
         start: question.anchorStart,
         end: question.anchorEnd,
         prefix: question.anchorPrefix,
         suffix: question.anchorSuffix,
       });
-      if (range !== null) {
-        const measured = measureDomRangeRect(range);
-        if (measured !== null) {
-          onOpenQuestion(question.id, measured);
-          return;
-        }
-      }
-    }
-    const fallbackBox = fallbackButton?.getBoundingClientRect();
-    onOpenQuestion(
-      question.id,
-      fallbackBox
-        ? {
-            top: fallbackBox.top,
-            bottom: fallbackBox.bottom,
-            left: fallbackBox.left,
-            right: fallbackBox.right,
-          }
-        : { top: 160, bottom: 184, left: 240, right: 480 },
-    );
+    const { top, bottom, left, right } = trigger.getBoundingClientRect();
+    onOpenQuestion(question.id, { top, bottom, left, right, trigger, ...(range ? { range } : {}) });
   };
 
   return (
     <div
       data-bottega-non-citation="true"
       data-testid="inline-question-edge-pills"
+      data-inline-question-gutter={placeOutside ? "" : undefined}
       className="pointer-events-none absolute inset-y-0 right-0 z-10 w-0"
     >
       {groups.map((group) => {
@@ -260,10 +292,10 @@ export function InlineQuestionEdgePills({
         const isUnread = group.unreadCount > 0;
         const isGenerating = group.activeGeneratingCount > 0 && group.completedCount === 0;
         const pillClassName = cn(
-          "pointer-events-auto absolute inline-flex h-5 cursor-pointer items-center gap-1 rounded-full px-1.5 text-2xs font-medium tabular-nums transition-all select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+          "pointer-events-auto absolute inline-flex h-5 cursor-pointer items-center gap-1 rounded-md px-1.5 text-2xs font-medium tabular-nums transition-colors select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
           placeOutside ? "left-3" : "right-0 shadow-xs ring-1 ring-border/50",
           group.hasActive
-            ? "bg-info text-white shadow-xs"
+            ? "bg-info/14 text-info-foreground"
             : isUnread
               ? placeOutside
                 ? "bg-info/14 text-info-foreground hover:bg-info/22"
@@ -274,7 +306,7 @@ export function InlineQuestionEdgePills({
                   : "bg-background/95 text-info-foreground/80 hover:bg-muted"
                 : placeOutside
                   ? cn(
-                      "bg-muted/85 text-muted-foreground hover:bg-muted hover:text-foreground",
+                      "text-muted-foreground hover:bg-muted hover:text-foreground",
                       group.allResolved && "opacity-50 hover:opacity-100",
                     )
                   : cn(
@@ -312,14 +344,20 @@ export function InlineQuestionEdgePills({
                 openAnchorForQuestion(single, event.currentTarget);
               }}
             >
-              <MessageSquareIcon className="size-2.5 shrink-0" aria-hidden="true" />
+              <MessageSquareIcon className="size-3 shrink-0" aria-hidden="true" />
               <span>{count}</span>
             </button>
           );
         }
 
         return (
-          <Popover key={group.key}>
+          <Popover
+            key={group.key}
+            onOpenChange={(open, details) => {
+              if (open && details.trigger instanceof HTMLElement)
+                listTrigger.current = details.trigger;
+            }}
+          >
             <PopoverTrigger
               render={
                 <button
@@ -339,12 +377,12 @@ export function InlineQuestionEdgePills({
                   className={pillClassName}
                   onClick={(event) => event.stopPropagation()}
                 >
-                  <MessageSquareIcon className="size-2.5 shrink-0" aria-hidden="true" />
+                  <MessageSquareIcon className="size-3 shrink-0" aria-hidden="true" />
                   <span>{count}</span>
                 </button>
               }
             />
-            <PopoverPopup align="end" padding="compact" side="bottom" sideOffset={6} width="sm">
+            <PopoverPopup align="end" padding="compact" side="bottom" sideOffset={8} width="sm">
               <ul className="flex max-h-60 flex-col gap-0.5 overflow-y-auto">
                 {group.questions.map((question) => {
                   const qUnread = question.unreadCount > 0;
@@ -353,8 +391,9 @@ export function InlineQuestionEdgePills({
                   return (
                     <li key={question.id}>
                       <PopoverClose
-                        onClick={(event) => {
-                          openAnchorForQuestion(question, event.currentTarget as HTMLElement);
+                        onClick={() => {
+                          if (listTrigger.current)
+                            openAnchorForQuestion(question, listTrigger.current);
                         }}
                         render={
                           <button
