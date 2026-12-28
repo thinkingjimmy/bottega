@@ -57,12 +57,15 @@ function makePreferencesState(
 }
 
 describe("mobile preferences state", () => {
-  // bottega: A layout switch must survive the storage decoder and retain folder disclosures.
+  // bottega: Restore the sidebar layout without carrying forward the removed usage footer.
   it.effect("restores the sidebar layout and collapsed projects after a reload", () => {
-    let stored: StoredPreferencesJson | null = null;
+    let stored: StoredPreferencesJson = {
+      payload: JSON.stringify({ sidebarUsageStyle: "button" }),
+      updatedAt: 1,
+    };
     const storage = Layer.merge(
       Layer.mock(MobileDatabase)({
-        loadPreferencesJson: Effect.sync(() => Option.fromNullishOr(stored)),
+        loadPreferencesJson: Effect.sync(() => Option.some(stored)),
         savePreferencesJson: (payload, updatedAt) =>
           Effect.sync(() => {
             stored = { payload, updatedAt };
@@ -75,7 +78,7 @@ describe("mobile preferences state", () => {
     );
     return Effect.gen(function* () {
       const store = yield* MobilePreferences.MobilePreferencesStore;
-      // bottega: Local profiles, sorting and usage controls survive a cold restart.
+      // bottega: Local profiles and sorting survive a cold restart.
       const folders = {
         boringSidebarEnabled: true,
         collapsedProjectGroups: ["project:orchard"],
@@ -84,7 +87,6 @@ describe("mobile preferences state", () => {
           folders: { top: ["title", "time"], bottom: ["environment:compact"] },
           customInbox: { top: ["title", "branch"] },
         },
-        sidebarUsageStyle: "button",
         sidebarProjectSortOrder: "created_at",
       } as const;
       yield* store.savePatch(folders);

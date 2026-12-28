@@ -298,15 +298,6 @@ export function SidebarSettingsScreen() {
               </View>
             </Menu>
           </Setting>
-          <Segments
-            title={gt`Footer usage display`}
-            choices={[
-              gt({ context: "sidebar footer usage display mode" })`Button`,
-              gt({ context: "sidebar footer usage display mode" })`Rings`,
-            ]}
-            second={preferences.sidebarUsageStyle !== "button"}
-            onChange={(rings) => void save({ sidebarUsageStyle: rings ? "rings" : "button" })}
-          />
         </View>
       </Content>
     </SettingsScreen>
