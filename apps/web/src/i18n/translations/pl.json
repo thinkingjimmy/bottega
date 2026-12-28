@@ -1209,6 +1209,7 @@
     ", a potem sprawdź ponownie."
   ],
   "0a3e1d8a05d8e7be": "Połącz ponownie ten komputer, aby zaktualizować",
+  "0a44bbce315d63a3": "Nie udało się odpowiedzieć",
   "0a492183a4c7bb3d": "Bez ceny",
   "0a4bbc41d13b74eb": "Pobierz kod",
   "0a4cf0287cf73528": "Zamknij schowek",
@@ -3393,6 +3394,7 @@
   "1e6116e85bb1f518": "Zobacz wydanie na GitHubie",
   "1e665270ce85b8a5": "Zaczynaj od zdalnego",
   "1e69f6a7c7aabdb9": "Przeszukiwanie użytkowników...",
+  "1e6e257cd664087e": "Wyjaśnij to zdanie",
   "1e78f90eb7614283": [
     [
       "status",
@@ -4670,6 +4672,7 @@
   "2a1bb6d6e945a5e9": "Copy details",
   "2a1ec0dca9cd50a0": "Transkrypt",
   "2a23a170ace9ef11": ["Zainstaluj oficjalny szablon · ", ["name"]],
+  "2a264d52801f861d": "Upłynął czas oczekiwania na odpowiedź",
   "2a2a42b92a143046": "Ten host urządzenia już nie istnieje.",
   "2a2f509dc02395c0": "Kliknij w przeglądarce podglądu",
   "2a2fa55f8a6965af": "Cel",
@@ -6407,6 +6410,7 @@
   "390ef0d79b238cff": "Sprawdź powiązane pull requesty",
   "391039d1a7a1a337": "Decyzja dotycząca dostępności",
   "3910d7460bbb090c": "Sprawdzanie Twojego Codex CLI...",
+  "3913f5c94de5acf4": "Przerwano odpowiedź",
   "39195783757e5b70": [
     {
       "c": "Nie udało się odczytać wątku “",
@@ -10913,6 +10917,7 @@
   "5e082ee6394012c0": "Nie można przeciągnąć pliku",
   "5e0da5abb10c02b6": "Wyłączony",
   "5e11277c0af743da": "Wklej tutaj pełny adres URL parowania, aby wypełnić oba pola automatycznie.",
+  "5e11aef088ec4eef": "Co chcesz wiedzieć?",
   "5e1345a5470b935d": "Nie możesz sprawdzać sekretów w tym środowisku",
   "5e169fb3b957638c": "Zakres projektów",
   "5e187b57c02408b8": "Zgłoszenia przypisane do mnie",
@@ -11040,6 +11045,7 @@
   ],
   "5f92fd5ae0997594": "Przeczytaj transfery wątków",
   "5f9328ee267bd6f3": "Następna próba",
+  "5f942a9dab4d6b6e": "Skróć pytanie lub usuń cytat.",
   "5f99025eb98f010d": "Skompaktuj",
   "5fa8c0a0aa63ccbb": "Ten plik zawiera zbyt dużo wpisów archiwum do podglądu.",
   "5fa8f1eec56e4cc5": ["Push i utworzenie ", ["shortLabel"], " z domyślnej gałęzi?"],
@@ -15117,6 +15123,7 @@
   "7f293b2001d3c37d": "Przeglądarka",
   "7f2b2636c421ddf9": ["Użyj ", ["label"], " w trybie jasnym, obecnie aktywne"],
   "7f312331e19e4fea": "Transkrypcja na żywo przestała odpowiadać.",
+  "7f3a970f93ed5bc8": "Ujmij to inaczej",
   "7f412041c11e45e0": "Oficjalne szablony",
   "7f44e2f331919f16": "Ta orientacja TIFF nie jest obsługiwana.",
   "7f4aa5f6eee7e85e": "Zapisz i włącz",
@@ -22679,6 +22686,7 @@
   ],
   "c1146da2a8d51049": "Wpisz klucz zarządzania.",
   "c11edf3b18611877": "Koszt godzinowy według dostawcy",
+  "c12208f0fcf0c111": "Podaj przykład",
   "c1239f4991e5cfc4": "Skopiowano link zgłoszenia",
   "c12888742e7bd0ce": "Do tego pliku ktoś wykonał push od momentu oznaczenia jako przeglągnięty.",
   "c12d7e8b5a746d3f": "Nazwa pakietu do uruchomienia",
@@ -25792,6 +25800,7 @@
   ],
   "da6b32170d640ab8": "Domyślny model nowych wątków. Projekty mogą go nadpisać.",
   "da6bce4c454f4d87": ["The Bottega ", ["version"], " update committed."],
+  "da70be5b73efdb04": "Zatrzymano odpowiedź",
   "da71f3e542e592d1": "Przygotowywanie do czytania",
   "da72e95677ffa38b": "Połącz środowisko, aby importować projekty.",
   "da775c6c76a38780": [

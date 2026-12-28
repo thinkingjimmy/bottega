@@ -60,12 +60,9 @@ import {
   type ThreadInlineQuestionState,
 } from "./inlineQuestionStore.logic";
 
-export interface InlineQuestionAnchorRect {
-  readonly top: number;
-  readonly bottom: number;
-  readonly left: number;
-  readonly right: number;
-}
+import { type InlineQuestionAnchorRect, measureDomRangeRect } from "./inlineQuestionPlacement";
+
+export type { InlineQuestionAnchorRect } from "./inlineQuestionPlacement";
 
 export type ActiveInlineQuestionOverlay =
   | {
@@ -132,32 +129,6 @@ function extractErrorFromFailure(
     message: fallbackMessage,
     canFallbackToCite: false,
   };
-}
-
-export function measureDomRangeRect(range: Range): InlineQuestionAnchorRect | null {
-  const rects = Array.from(range.getClientRects()).filter(
-    (rect) => rect.width > 0 || rect.height > 0,
-  );
-  if (rects.length > 0) {
-    const first = rects[0]!;
-    const last = rects[rects.length - 1]!;
-    return {
-      top: first.top,
-      bottom: last.bottom,
-      left: Math.min(first.left, last.left),
-      right: Math.max(first.right, last.right),
-    };
-  }
-  const bounding = range.getBoundingClientRect();
-  if (bounding.width > 0 || bounding.height > 0) {
-    return {
-      top: bounding.top,
-      bottom: bounding.bottom,
-      left: bounding.left,
-      right: bounding.right,
-    };
-  }
-  return null;
 }
 
 function measureAnchorRect(sourceAnchor?: AssistantCitationSourceAnchor): InlineQuestionAnchorRect {
@@ -472,6 +443,15 @@ export function useInlineQuestions(input: {
     fallbackCitation?: AssistantCitation,
   ) => {
     const requestScopeKey = scopeKey;
+    if (
+      anchorRect.trigger &&
+      overlay?.mode === "question" &&
+      overlay.questionId === questionId &&
+      overlay.anchorRect.trigger === anchorRect.trigger
+    ) {
+      closeOverlay();
+      return;
+    }
     const existingAnchor = state.questionsById[questionId];
     const resolvedFallback =
       fallbackCitation ??
@@ -679,16 +659,7 @@ export function useInlineQuestions(input: {
       (base) => ({
         ...base,
         threadState: applyAskResponse(base.threadState, result),
-        overlay: isFirstAsk
-          ? null
-          : {
-              mode: "question",
-              questionId: result.question.id,
-              anchorRect: overlay.anchorRect,
-              ...(overlay.fallbackCitation === undefined
-                ? {}
-                : { fallbackCitation: overlay.fallbackCitation }),
-            },
+        overlay: isFirstAsk && base.overlay === overlay ? null : base.overlay,
       }),
       requestScopeKey,
     );

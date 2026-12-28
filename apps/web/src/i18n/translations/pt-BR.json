@@ -1144,6 +1144,7 @@
   "0a3bd9db09d2ee46": "Use seu atalho a partir de outro app",
   "0a3dcfed964cb87c": ["Entre por um terminal em ", ["environment"], " e verifique de novo."],
   "0a3e1d8a05d8e7be": "Reconecte esta máquina para atualizar",
+  "0a44bbce315d63a3": "Falha ao responder",
   "0a492183a4c7bb3d": "Sem preço",
   "0a4bbc41d13b74eb": "Obter código",
   "0a4cf0287cf73528": "Fechar guardados",
@@ -3208,6 +3209,7 @@
   "1e6116e85bb1f518": "Ver versão no GitHub",
   "1e665270ce85b8a5": "Iniciar a partir do remoto",
   "1e69f6a7c7aabdb9": "Pesquisando usuários...",
+  "1e6e257cd664087e": "Explique esta frase",
   "1e78f90eb7614283": [
     [
       "status",
@@ -4420,6 +4422,7 @@
   "2a1bb6d6e945a5e9": "Copiar detalhes",
   "2a1ec0dca9cd50a0": "Transcrição",
   "2a23a170ace9ef11": ["Instalar template oficial · ", ["name"]],
+  "2a264d52801f861d": "Tempo de resposta esgotado",
   "2a2a42b92a143046": "Este host de dispositivos não existe mais.",
   "2a2f509dc02395c0": "Clicar no navegador de pré-visualização",
   "2a2fa55f8a6965af": "Objetivo",
@@ -6079,6 +6082,7 @@
   "390ef0d79b238cff": "Verificar os pull requests vinculados",
   "391039d1a7a1a337": "Uma decisão de acessibilidade",
   "3910d7460bbb090c": "Verificando seu Codex CLI...",
+  "3913f5c94de5acf4": "Resposta interrompida",
   "39195783757e5b70": [
     {
       "c": "Falha ao ler a thread “",
@@ -10331,6 +10335,7 @@
   "5e082ee6394012c0": "Não foi possível arrastar o arquivo",
   "5e0da5abb10c02b6": "Desligado",
   "5e11277c0af743da": "Cole uma URL de pareamento completa aqui para preencher os dois campos automaticamente.",
+  "5e11aef088ec4eef": "O que você quer saber?",
   "5e1345a5470b935d": "Você não pode verificar segredos neste ambiente",
   "5e169fb3b957638c": "Escopo de projeto",
   "5e187b57c02408b8": "Issues atribuídas a mim",
@@ -10454,6 +10459,7 @@
   ],
   "5f92fd5ae0997594": "Ler transferências de threads",
   "5f9328ee267bd6f3": "Próxima tentativa",
+  "5f942a9dab4d6b6e": "Encurte a pergunta ou remova a citação.",
   "5f99025eb98f010d": "Compactar",
   "5fa8c0a0aa63ccbb": "Este arquivo contém entradas compactadas demais para pré-visualizar.",
   "5fa8f1eec56e4cc5": ["Fazer push e criar ", ["shortLabel"], " a partir do branch padrão?"],
@@ -14269,6 +14275,7 @@
   "7f293b2001d3c37d": "Navegador",
   "7f2b2636c421ddf9": ["Usar ", ["label"], " no modo claro, ativo no momento"],
   "7f312331e19e4fea": "A transcrição ao vivo parou de responder.",
+  "7f3a970f93ed5bc8": "Diga de outra forma",
   "7f412041c11e45e0": "Templates oficiais",
   "7f44e2f331919f16": "Esta orientação de TIFF não é suportada.",
   "7f4aa5f6eee7e85e": "Salvar e ativar",
@@ -21353,6 +21360,7 @@
   ],
   "c1146da2a8d51049": "Digite a chave de gerenciamento.",
   "c11edf3b18611877": "Custo por hora, por provedor",
+  "c12208f0fcf0c111": "Dê um exemplo",
   "c1239f4991e5cfc4": "Link da issue copiado",
   "c12888742e7bd0ce": "Houve push neste arquivo desde que você o marcou como visto.",
   "c12d7e8b5a746d3f": "Nome do pacote a iniciar",
@@ -24237,6 +24245,7 @@
   ],
   "da6b32170d640ab8": "Modelo padrão para novas threads. Os projetos podem substituí-lo.",
   "da6bce4c454f4d87": ["A atualização Bottega ", ["version"], " foi aplicada."],
+  "da70be5b73efdb04": "Resposta parada",
   "da71f3e542e592d1": "Preparando a leitura",
   "da72e95677ffa38b": "Conecte um ambiente para importar projetos.",
   "da775c6c76a38780": [

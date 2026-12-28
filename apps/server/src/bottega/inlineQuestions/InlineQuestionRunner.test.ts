@@ -624,7 +624,10 @@ describe("InlineQuestionRunner", () => {
                           providerThreadId: turnInput.providerThread.id,
                           providerTurnId: pTurnId,
                           runOrdinal: 1 as never,
-                          status: "completed",
+                          status:
+                            turnInput.threadId === ThreadId.make("inline-question:iqe:interrupted")
+                              ? "interrupted"
+                              : "completed",
                           failure: null,
                           threadDisposition: "reusable",
                         });
@@ -818,6 +821,35 @@ describe("InlineQuestionRunner", () => {
           const resolvedAfterFinish = yield* mcpRegistry.resolve(capturedMcpTokens[0]!);
           assert.isUndefined(resolvedAfterFinish);
           assert.equal(BOTTEGA_INLINE_QUESTION_TOOLS.history, "bottega_inline_question_history");
+
+          // Provider interruptions should be distinct from a reader pressing Stop, including on reopen.
+          const interrupted = InlineQuestionEntryId.make("iqe:interrupted");
+          yield* iqStore.createFollowUpEntry({
+            mainThreadId,
+            questionId,
+            entryId: interrupted,
+            clientRequestId: "req-interrupted",
+            userText: "What happens if the writer stops?",
+            visiblePriorEntryIds: [entryId],
+            snapshot: snap.frozenFields,
+            now: NOW_ISO,
+          });
+          const interruptions: string[] = [];
+          yield* runner.runEntry({
+            mainThreadId,
+            entryId: interrupted,
+            callbacks: {
+              onStatus: (event) =>
+                Effect.sync(() => {
+                  if (event.errorCode) interruptions.push(event.errorCode);
+                }),
+              onDelta: () => Effect.void,
+            },
+          });
+          const stopped = yield* iqStore.getEntry({ mainThreadId, entryId: interrupted });
+          assert.equal(stopped.status, "cancelled");
+          assert.equal(stopped.errorCode, "interrupted");
+          assert.deepEqual(interruptions, ["interrupted"]);
 
           // F8: Interrupting a running entry after rollback has persisted `failed(snapshot_unavailable)`
           // must preserve that invalidated terminal state rather than overwriting it with `cancelled`.
