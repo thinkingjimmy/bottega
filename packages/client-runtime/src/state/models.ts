@@ -232,6 +232,8 @@ export interface EnvironmentThreadShell {
   readonly origin?: NonNullable<OrchestrationV2ThreadShell["origin"]>;
   /** A move to a linked environment: waiting, under way, done, or failed. */
   readonly handoff: NonNullable<OrchestrationV2ThreadShell["handoff"]> | null;
+  /** The thread in a linked environment that this one continues, if it was moved here. */
+  readonly movedFrom?: OrchestrationV2ThreadShell["movedFrom"];
   /** The workflow run this thread is an agent step of, if it is one. */
   readonly workflowRun: OrchestrationV2ThreadShell["workflowRun"] | null;
   readonly activeProviderThreadId: OrchestrationV2ThreadShell["activeProviderThreadId"];
@@ -431,6 +433,7 @@ export function presentThreadShell(
     // bottega: Expose App ownership to the client thread lists.
     ...(thread.origin ? { origin: thread.origin } : {}),
     handoff: thread.handoff ?? null,
+    movedFrom: thread.movedFrom,
     workflowRun: thread.workflowRun ?? null,
     activeProviderThreadId: thread.activeProviderThreadId,
     latestRun,
