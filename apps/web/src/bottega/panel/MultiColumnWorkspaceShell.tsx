@@ -7,7 +7,7 @@
 
 import { DndContext, useDraggable, type DraggableAttributes } from "@dnd-kit/core";
 import { useCombinedRefs } from "@dnd-kit/utilities";
-import { useAtomValue } from "@effect/atom-react";
+import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import {
   parseScopedThreadKey,
   scopedThreadKey,
@@ -48,6 +48,7 @@ import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 import { requestWorkspaceFocus } from "~/lib/workspaceFocus";
 import {
+  previewStateAtom,
   readActivePreviewSessions,
   setActivePreviewTab,
   type DesktopPreviewOverlay,
@@ -163,6 +164,12 @@ export interface MultiColumnWorkspaceState {
 
   readonly toggleMaximizeColumn: (columnId: string) => void;
   readonly clearMaximize: () => void;
+  readonly closeSurface: (surface: RightPanelSurface) => boolean;
+  readonly hasClosableShortcutTarget: (rawActiveSurface: RightPanelSurface | null) => boolean;
+  readonly closeActiveShortcut: (
+    rawActiveSurface: RightPanelSurface | null,
+    fallbackClose: (surface: RightPanelSurface) => void,
+  ) => boolean;
 }
 
 export interface MultiColumnWorkspaceShellProps {
@@ -571,6 +578,8 @@ export function visibleToolSurfaces(
   );
 }
 
+const EMPTY_SUPPRESSED_SURFACE_IDS: ReadonlySet<string> = new Set();
+
 export function useMultiColumnWorkspace(input: {
   readonly embedded: boolean;
   readonly poppedOut: boolean;
@@ -596,10 +605,14 @@ export function useMultiColumnWorkspace(input: {
   const context = use(GroupMemberContext);
   const member = cardsActive ? context : null;
   const groupMode = member !== null;
-  const surfaces =
+  const rawSurfaces =
     selected && input.threadRef
       ? visibleToolSurfaces(input.threadRef, input.rightPanelState.surfaces, member?.memberKeys)
       : EMPTY_SURFACES;
+  const surfaces =
+    member && member.suppressedSurfaceIds.size > 0
+      ? rawSurfaces.filter((surface) => !member.suppressedSurfaceIds.has(surface.id))
+      : rawSurfaces;
   const mergedPreviewSessions = useMergedGroupPreviewSessions(
     input.threadRef,
     surfaces,
@@ -662,17 +675,72 @@ export function useMultiColumnWorkspace(input: {
     setChatOffCanvas(null);
     requestWorkspaceFocus({ area: `composer:${threadKey}` });
   };
+  const registry = use(RegistryContext);
+  const resolveSuppressedRef = useRef<GroupMember["resolveSuppressedSurfaceIds"] | null>(
+    member?.resolveSuppressedSurfaceIds ?? null,
+  );
+  const previewSessionsRef =
+    useRef<Readonly<Record<string, PreviewSessionSnapshot>>>(mergedPreviewSessions);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the quota host synced with live group suppression and merged preview sessions
+  useLayoutEffect(() => {
+    resolveSuppressedRef.current = member?.resolveSuppressedSurfaceIds ?? null;
+    previewSessionsRef.current = mergedPreviewSessions;
+    if (cardsActive && environmentId !== null && threadId !== null) {
+      useRightPanelStore
+        .getState()
+        .reconcileMultiColumnQuotas(scopeThreadRef(environmentId, threadId));
+    }
+  }, [
+    cardsActive,
+    environmentId,
+    threadId,
+    member?.resolveSuppressedSurfaceIds,
+    mergedPreviewSessions,
+  ]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this thread's active card host with rightPanelStore so quotas apply only while the card layout is actually active
   useLayoutEffect(() => {
     if (!cardsActive || environmentId === null || threadId === null) return;
-    const ref = scopeThreadRef(environmentId, threadId);
-    const key = scopedThreadKey(ref);
+    const hostRef = scopeThreadRef(environmentId, threadId);
+    const key = scopedThreadKey(hostRef);
     const unregister = registerMultiColumnQuotaHost(key, {
-      getPreviewSessions: () => readActivePreviewSessions()[key]?.sessions ?? {},
+      getPreviewSessions: () => ({
+        ...readActivePreviewSessions()[key]?.sessions,
+        ...previewSessionsRef.current,
+        ...registry.get(previewStateAtom(key)).sessions,
+      }),
+      getSuppressedSurfaceIds: (proposedPanel) =>
+        resolveSuppressedRef.current
+          ? resolveSuppressedRef.current(key, proposedPanel)
+          : EMPTY_SUPPRESSED_SURFACE_IDS,
     });
-    useRightPanelStore.getState().reconcileMultiColumnQuotas(ref);
+    useRightPanelStore.getState().reconcileMultiColumnQuotas(hostRef);
     return unregister;
-  }, [cardsActive, environmentId, threadId]);
+  }, [cardsActive, environmentId, threadId, registry]);
+
+  const closeSurface = (surface: RightPanelSurface): boolean =>
+    member && ref ? member.closeGroupSurface(ref, surface.id) : false;
+
+  const resolveShortcutTarget = (
+    rawActiveSurface: RightPanelSurface | null,
+  ): RightPanelSurface | null => {
+    if (!cardsActive) return rawActiveSurface;
+    if (
+      member &&
+      ref &&
+      rawActiveSurface &&
+      member.isVisibleDuplicateSurface(ref, rawActiveSurface.id)
+    ) {
+      return rawActiveSurface;
+    }
+    const targetCard =
+      (rawActiveSurface
+        ? deck.visibleCards.find((card) => card.surfaceIds.includes(rawActiveSurface.id))
+        : undefined) ?? deck.visibleCards.at(-1);
+    if (!targetCard) return null;
+    return rawActiveSurface && targetCard.surfaces.some((s) => s.id === rawActiveSurface.id)
+      ? rawActiveSurface
+      : targetCard.surface;
+  };
 
   return {
     selected,
@@ -716,6 +784,16 @@ export function useMultiColumnWorkspace(input: {
     restoreChat,
     toggleMaximizeColumn,
     clearMaximize,
+    closeSurface,
+    hasClosableShortcutTarget: (rawActiveSurface) =>
+      resolveShortcutTarget(rawActiveSurface) !== null,
+    closeActiveShortcut: (rawActiveSurface, fallbackClose) => {
+      const target = resolveShortcutTarget(rawActiveSurface);
+      if (!target) return false;
+      if (closeSurface(target)) return true;
+      fallbackClose(target);
+      return true;
+    },
   };
 }
 
@@ -1053,7 +1131,11 @@ function MultiColumnWorkspaceDeckSlot(props: {
       }}
       onCloseSingleSurface={props.onCloseSurface}
       onMinimizeCard={(card) => {
-        useRightPanelStore.getState().minimizeSurfaces(props.threadRef, card.surfaceIds);
+        if (props.workspace.member) {
+          props.workspace.member.minimizeGroupCard(props.threadRef, card);
+        } else {
+          useRightPanelStore.getState().minimizeSurfaces(props.threadRef, card.surfaceIds);
+        }
       }}
       onCloseCard={props.onCloseCard}
       onToggleMaximizeCard={props.workspace.toggleMaximizeColumn}
@@ -1243,8 +1325,12 @@ export function MultiColumnWorkspaceShell({
   });
 
   const closeCard = (card: MultiColumnCard) => {
-    if (card.surfaces.length === 1) onCloseSurface(card.surface);
-    else onCloseSelectedSurfaces(card.surfaces);
+    if (card.surfaces.length === 1) {
+      if (workspace.closeSurface(card.surface)) return;
+      onCloseSurface(card.surface);
+    } else {
+      onCloseSelectedSurfaces(card.surfaces);
+    }
   };
 
   const stageContent = (
