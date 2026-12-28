@@ -4,6 +4,24 @@
 
 This file records product milestones, not internal implementation iterations. Dates describe when each capability reached its first coherent product form.
 
+## 2026-12-29 — v0.2.11
+
+- On desktop, install an App that uses project files once and choose which projects it can access.
+- Review which files the App wants to read or change and choose whether to allow viewing only.
+- Unlink a project at any time and keep its files and saved drafts.
+- To install Bottega’s X reader on desktop, paste its GitHub repository or release link into Apps → Install from link.
+- On your phone, swipe back from a conversation toward Home, then slide your finger down to Snooze or Settle and release.
+- Swipe straight back to return Home without changing the conversation.
+- The mobile conversation list now has more room, with Usage available in Settings.
+- In Multi-column, you can close a conversation card without marking the conversation as settled.
+- Use the Closed menu to reopen conversations, tools and previews.
+- Editing a queued message keeps the terminal output, review comments and preview annotations you added.
+- On desktop and web, the view stays in place when you send a message in a long conversation.
+- On desktop and web, Find now searches every page of a PDF opened from chat.
+- Bottega Connect reconnects trusted devices when remote control resumes, without an app restart.
+- After you dismiss a new sign-in alert, it stays dismissed when you reopen Bottega.
+- Opening Software updates on desktop checks for a newer version even if you’ve already downloaded an update.
+
 ## 2026-12-27 — v0.2.10
 
 - In supported conversations on desktop and web, select part of a reply and choose Ask to see an explanation next to it.

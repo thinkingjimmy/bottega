@@ -2,6 +2,24 @@
 
 Este archivo registra hitos del producto, no iteraciones internas de implementación.
 
+## 2026-12-29 — v0.2.11
+
+- En el ordenador, instala una aplicación de proyecto una sola vez y elige con qué proyectos puede trabajar.
+- Revisa qué archivos quiere leer o modificar la aplicación y decide si quieres permitir solo la lectura.
+- Puedes desvincular un proyecto en cualquier momento sin perder sus archivos ni los borradores guardados.
+- Para instalar el lector de X de Bottega en el ordenador, pega el enlace al repositorio o a una versión de GitHub en Aplicaciones → Instalar desde enlace.
+- En el móvil, al deslizar para volver al inicio desde una conversación, curva el gesto hacia abajo y suelta sobre Posponer o Resolver.
+- Desliza en línea recta para volver al inicio sin cambiar el estado de la conversación.
+- En el móvil, la lista de conversaciones tiene más espacio y puedes consultar el uso en Ajustes.
+- En Multicolumna, puedes cerrar la tarjeta de una conversación sin marcarla como resuelta.
+- Usa el menú de tarjetas cerradas para volver a abrir conversaciones, herramientas y vistas previas.
+- Al editar un mensaje en cola, se conservan la salida del terminal, los comentarios de revisión y las anotaciones de la vista previa que añadiste.
+- Al enviar un mensaje en una conversación larga en el ordenador o en la web, la vista ya no salta al principio.
+- En el ordenador y en la web, puedes buscar en todas las páginas de un PDF abierto desde el chat.
+- Cuando se reanuda el control remoto, Bottega Connect vuelve a conectar los dispositivos de confianza sin que tengas que reiniciar la aplicación.
+- Si descartas una alerta de inicio de sesión, no volverás a verla al abrir Bottega.
+- Al abrir Actualizaciones de software en el ordenador, Bottega busca una versión más reciente aunque ya hayas descargado una actualización.
+
 ## 2026-12-27 — v0.2.10
 
 - En el ordenador y en la web, si tu proveedor lo permite, selecciona un fragmento de una respuesta y pulsa Preguntar para ver la explicación junto al texto.

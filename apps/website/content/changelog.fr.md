@@ -2,6 +2,24 @@
 
 Ce fichier consigne les jalons du produit, pas les itérations internes d’implémentation.
 
+## 2026-12-29 — v0.2.11
+
+- Sur ordinateur, installez une application de projet une seule fois et choisissez les projets auxquels elle peut accéder.
+- Vérifiez quels fichiers l’application souhaite lire ou modifier et choisissez si vous voulez limiter l’accès à la lecture.
+- Vous pouvez dissocier un projet à tout moment sans perdre ses fichiers ni ses brouillons enregistrés.
+- Pour installer le lecteur X de Bottega sur ordinateur, collez le lien du dépôt GitHub ou d’une version dans Applications → Installer depuis un lien.
+- Sur téléphone, balayez l’écran pour revenir à l’accueil depuis une conversation, puis glissez vers le bas et relâchez sur Reporter ou Clore.
+- Balayez horizontalement pour revenir à l’accueil sans changer l’état de la conversation.
+- Sur mobile, la liste des conversations a plus de place et vous pouvez consulter votre utilisation dans les paramètres.
+- En mode multi-colonnes, vous pouvez fermer la carte d’une conversation sans clore celle-ci.
+- Utilisez le menu des cartes fermées pour rouvrir des conversations, des outils et des aperçus.
+- Quand vous modifiez un message en attente, il conserve les sorties du terminal, les commentaires de relecture et les annotations d’aperçu que vous avez ajoutés.
+- Sur ordinateur et sur le web, l’envoi d’un message dans une longue conversation ne vous ramène plus au début.
+- Sur ordinateur et sur le web, la recherche porte sur toutes les pages d’un PDF ouvert depuis le chat.
+- À la reprise du contrôle à distance, Bottega Connect reconnecte les appareils de confiance sans que vous ayez à redémarrer l’application.
+- Quand vous fermez une alerte de connexion, elle ne réapparaît plus à la réouverture de Bottega.
+- Sur ordinateur, Bottega recherche une version plus récente à l’ouverture de « Mises à jour logicielles », même si vous avez déjà téléchargé une mise à jour.
+
 ## 2026-12-27 — v0.2.10
 
 - Sur ordinateur et sur le web, si votre fournisseur le permet, sélectionnez un passage d’une réponse et choisissez Demander pour obtenir une explication à côté du texte.
