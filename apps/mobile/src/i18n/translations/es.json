@@ -2138,6 +2138,7 @@
   "2218eeffd86ecfd6": ["Mixto · sí en ", ["count"], " de ", ["total"]],
   "222f13f4adfb81ed": ["Continúa como ", ["email"], " en OpenAI."],
   "222febaf80bd2401": "Desactualizado",
+  "2241e48a05295b69": [["changeRequest"], " #", ["number"], " ya se había cerrado"],
   "22476fd61860fc61": "Pregunta lo que quieras…",
   "22476fd7e2407d46": "Autor",
   "22519b96546a6019": "Configura o reemplaza Bottega Connect, incluido el emisor de confianza de credenciales de emparejamiento.",
@@ -4533,6 +4534,16 @@
   ],
   "477da4673de3dc5d": "Demasiados elementos de contexto",
   "47918b4364fd4f57": "Terminal",
+  "47941cb21442b684": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["No se siguió ", ["count"], " pull request"],
+        "other": ["No se siguieron ", ["count"], " pull requests"]
+      }
+    ]
+  ],
   "4794fd5ae2302a97": ["Siempre permitidas: ", ["count"]],
   "479890264f91101c": "Quita parte del contexto del borrador de este hilo y vuelve a intentarlo.",
   "47aa325158f38dbc": [
@@ -8592,6 +8603,7 @@
   "88f5cba93a760f4f": "Clave de API (opcional)",
   "88fd7892a67d9bac": "Abre este mensaje en el cuadro de mensaje para editarlo",
   "8903c3c58a4c1352": "ID de la opción",
+  "89070b90c828c15d": [["changeRequest"], " #", ["number"], " ya se había fusionado"],
   "890d9af4a3637219": [
     "Esta app no tiene ninguna dirección de ",
     {
@@ -12431,6 +12443,16 @@
   "c0c0088eed04bdaa": "Mantiene las solicitudes al control de versiones en este entorno.",
   "c0c720add533e30c": "Actualizando…",
   "c0ccdf04ac123a4d": "Listar issues",
+  "c0d96bfefa386713": [
+    [
+      "watching",
+      "plural",
+      {
+        "one": ["Siguiendo ", ["watching"], " pull request, ", ["unwatched"], " sin seguir"],
+        "other": ["Siguiendo ", ["watching"], " pull requests, ", ["unwatched"], " sin seguir"]
+      }
+    ]
+  ],
   "c0e0c3e806a445a0": "otro ordenador",
   "c0f95819f7b40c4a": "El relay rechazó la solicitud autenticada.",
   "c103e3e2d8d4312c": "No hay opciones personalizadas. El cuadro de mensaje usa las opciones predeterminadas del proveedor.",

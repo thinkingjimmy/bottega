@@ -3056,6 +3056,7 @@
   "1cc3606699b32265": "Kunde inte skapa auktoriseringsbeviset för miljöbegäran.",
   "1ccb63be368ad475": [["environment"], " har nu ytterligare ett sätt att ansluta."],
   "1cd07ed99a80c170": "Skrivande av commits och pull requests",
+  "1cd8d919f66783f2": "Negera villkor",
   "1cd9f4b9279781b9": "Kunde inte kopiera MCP-URL:en till urklipp.",
   "1ce8ed8a85af072d": [["used"], " % använt · ", ["timeLeft"], " % av fönstret kvar"],
   "1cf82eac83527dee": "Batterisparläge",
@@ -3563,6 +3564,7 @@
     },
     " läser den och lagrar nyckeln."
   ],
+  "2241e48a05295b69": [["changeRequest"], " #", ["number"], " redan stängd"],
   "224e9839195b63b2": "Återkalla",
   "22519b96546a6019": "Konfigurera eller ersätt Bottega Connect, inklusive dess betrodda utfärdare av parkopplingsuppgifter.",
   "2251f0d3881496b8": "Ändra kortkommando för ögonblicksbild",
@@ -7902,6 +7904,16 @@
     ]
   ],
   "479399190a553894": "Organisation",
+  "47941cb21442b684": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Bevakade inte ", ["count"], " pull request"],
+        "other": ["Bevakade inte ", ["count"], " pull requests"]
+      }
+    ]
+  ],
   "4794fd5ae2302a97": ["Alltid tillåtna: ", ["count"]],
   "479fd7841e2bcf7c": [["field"], " krävs."],
   "47a41c3c97c525ea": "Skrivskyddad · verifierar",
@@ -15186,6 +15198,7 @@
   "8904dda80dae0627": "Det gick inte att öppna appen bredvid en chatt.",
   "89052811c1c99cf6": "inaktiv",
   "890633db902ad836": "Bifoga släppta filer igen eller ta bort dem innan du lägger undan",
+  "89070b90c828c15d": [["changeRequest"], " #", ["number"], " redan mergad"],
   "890b662798f00182": "Inga utdata.",
   "890cdce94f210444": [
     [
@@ -21149,6 +21162,16 @@
   "c0c61fa8c91af55f": "Slutför inloggningen…",
   "c0c720add533e30c": "Uppdaterar…",
   "c0ccdf04ac123a4d": "Lista ärenden",
+  "c0d96bfefa386713": [
+    [
+      "watching",
+      "plural",
+      {
+        "one": ["Bevakar ", ["watching"], " pull request, ", ["unwatched"], " bevakas inte"],
+        "other": ["Bevakar ", ["watching"], " pull requests, ", ["unwatched"], " bevakas inte"]
+      }
+    ]
+  ],
   "c0da2587fc795ced": "Förhandsvisa media",
   "c0dcfa827c8c6fc1": "Den här notebooken är tom.",
   "c0dd594f77194e0b": "Vill du återställa den här versionen? Appens nuvarande utkast ersätts.",

@@ -710,6 +710,18 @@ const boxToolkitLayer = (thread: BoxThread, options?: BoxOptions) => {
             const shell = id === null ? null : yield* shellOf(id);
             return shell === null ? snapshot : { ...snapshot, threads: [shell] };
           }),
+        // bottega: Keep readShellSnapshot aligned with getShellSnapshot for mocked launched threads.
+        readShellSnapshot: (input) =>
+          Effect.gen(function* () {
+            const decode = yield* base.readShellSnapshot(input);
+            const id = yield* Ref.get(thread.launched);
+            const shell = id === null ? null : yield* shellOf(id);
+            return decode.pipe(
+              Effect.map((snapshot) =>
+                shell === null ? snapshot : { ...snapshot, threads: [shell] },
+              ),
+            );
+          }),
         getThreadShell: (threadId) =>
           there(mocked.getThreadShell(threadId), (real) => real.getThreadShell(threadId)),
         getProjectThreadRecords: (input, kinds, options) =>

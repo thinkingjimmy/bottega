@@ -280,11 +280,13 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
         }).pipe(Effect.provide(layerEnvironmentAuth())),
     );
 
-    it.effect("lists each T3 Connect client under the name it sent", () =>
+    it.effect("lists each Bottega Connect client under the name it sent", () =>
       Effect.gen(function* () {
         const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
+        // bottega: Connect sign-ins require remote control to be enabled on this host.
+        yield* linkComputerWithRemoteControlOn(yield* ServerSecretStore.ServerSecretStore);
         const admin = yield* serverAuth.issueSession({ label: "Owner" });
-        const names = ["T3 Code Desktop", "T3 Code Web"];
+        const names = ["Bottega Desktop", "Bottega Web"];
         for (const label of names) {
           const { thumbprint: proofKeyThumbprint } = makeDpopKey();
           const { credential } = yield* serverAuth.issueConnectCredential({

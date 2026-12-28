@@ -2131,6 +2131,7 @@
   "2218eeffd86ecfd6": ["Blandat · på för ", ["count"], " av ", ["total"]],
   "222f13f4adfb81ed": ["Fortsätt som ", ["email"], " hos OpenAI."],
   "222febaf80bd2401": "Inaktuell",
+  "2241e48a05295b69": [["changeRequest"], " #", ["number"], " redan stängd"],
   "22476fd61860fc61": "Fråga vad som helst…",
   "22476fd7e2407d46": "Författare",
   "22519b96546a6019": "Konfigurera eller ersätt Bottega Connect, inklusive dess betrodda utfärdare av parkopplingsuppgifter.",
@@ -4501,6 +4502,16 @@
   ],
   "477da4673de3dc5d": "För många kontextobjekt",
   "47918b4364fd4f57": "Terminal",
+  "47941cb21442b684": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Bevakade inte ", ["count"], " pull request"],
+        "other": ["Bevakade inte ", ["count"], " pull requests"]
+      }
+    ]
+  ],
   "4794fd5ae2302a97": ["Alltid tillåtna: ", ["count"]],
   "479890264f91101c": "Ta bort viss kontext från trådens utkast och försök sedan igen.",
   "47aa325158f38dbc": [
@@ -8520,6 +8531,7 @@
   "88f5cba93a760f4f": "API-nyckel (valfritt)",
   "88fd7892a67d9bac": "Öppnar meddelandet i inmatningsfältet för redigering",
   "8903c3c58a4c1352": "Alternativ-id",
+  "89070b90c828c15d": [["changeRequest"], " #", ["number"], " redan mergad"],
   "890d9af4a3637219": [
     "Den här appen har ingen adress till ",
     {
@@ -12330,6 +12342,16 @@
   "c0c0088eed04bdaa": "Behåll versionshanteringsbegäranden i den här miljön.",
   "c0c720add533e30c": "Uppdaterar…",
   "c0ccdf04ac123a4d": "Lista ärenden",
+  "c0d96bfefa386713": [
+    [
+      "watching",
+      "plural",
+      {
+        "one": ["Bevakar ", ["watching"], " pull request, ", ["unwatched"], " bevakas inte"],
+        "other": ["Bevakar ", ["watching"], " pull requests, ", ["unwatched"], " bevakas inte"]
+      }
+    ]
+  ],
   "c0e0c3e806a445a0": "en annan dator",
   "c0f95819f7b40c4a": "Reläet avvisade den autentiserade begäran.",
   "c103e3e2d8d4312c": "Inga anpassade alternativ. Inmatningsfältet använder leverantörens standardalternativ.",

@@ -237,7 +237,11 @@ describe("DesktopPreReadyPlatform", () => {
         const entryPath = writeFileSyncMock.mock.calls.find(([path]) =>
           path.endsWith(".desktop"),
         )?.[0];
-        assert.equal(entryPath, "/home/alice/.local/share/applications/com.t3tools.T3Code.desktop");
+        // bottega: Linux desktop entries use Bottega's application ID.
+        assert.equal(
+          entryPath,
+          "/home/alice/.local/share/applications/app.getbottega.desktop.desktop",
+        );
       }),
     ).pipe(Effect.ensuring(Effect.sync(() => vi.unstubAllEnvs())));
   });

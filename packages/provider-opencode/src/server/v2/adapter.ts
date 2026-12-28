@@ -187,7 +187,7 @@ interface ActiveTurn {
       readonly name: string;
       input: Record<string, unknown>;
       canBackground?: boolean;
-      /** T3 asked OpenCode to move this call for a steer; the agent was waiting on it. */
+      /** Bottega asked OpenCode to move this call for a steer; the agent was waiting on it. */
       movedForSteer?: boolean;
     }
   >;

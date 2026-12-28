@@ -3094,6 +3094,7 @@
   "1cc3606699b32265": "Impossible de créer la preuve d’autorisation de la requête vers l’environnement.",
   "1ccb63be368ad475": [["environment"], " dispose maintenant d’un autre moyen de connexion."],
   "1cd07ed99a80c170": "Rédaction des commits et des pull requests",
+  "1cd8d919f66783f2": "Inverser la condition",
   "1cd9f4b9279781b9": "Impossible de copier l’URL MCP dans le presse-papiers.",
   "1ce8ed8a85af072d": [["used"], " % utilisé · ", ["timeLeft"], " % de la fenêtre restant"],
   "1cf82eac83527dee": "Économie de batterie",
@@ -3605,6 +3606,7 @@
     },
     " le consulte et stocke la clé."
   ],
+  "2241e48a05295b69": [["changeRequest"], " #", ["number"], " déjà fermée"],
   "224e9839195b63b2": "Révoquer",
   "22519b96546a6019": "Configurer ou remplacer Bottega Connect, y compris son émetteur de confiance d’identifiants d’appairage.",
   "2251f0d3881496b8": "Changer le raccourci de capture",
@@ -7998,6 +8000,16 @@
     ]
   ],
   "479399190a553894": "Organisation",
+  "47941cb21442b684": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " pull request non surveillée"],
+        "other": [["count"], " pull requests non surveillées"]
+      }
+    ]
+  ],
   "4794fd5ae2302a97": ["Toujours autorisés : ", ["count"]],
   "479fd7841e2bcf7c": [["field"], " est requise."],
   "47a41c3c97c525ea": "Lecture seule · vérification",
@@ -15374,6 +15386,7 @@
   "8904dda80dae0627": "Impossible d’ouvrir l’application à côté d’une conversation.",
   "89052811c1c99cf6": "inactif",
   "890633db902ad836": "Joignez à nouveau les fichiers retirés ou supprimez-les avant de mettre de côté",
+  "89070b90c828c15d": [["changeRequest"], " #", ["number"], " déjà fusionnée"],
   "890b662798f00182": "Aucune sortie.",
   "890cdce94f210444": [
     [
@@ -21426,6 +21439,28 @@
   "c0c61fa8c91af55f": "Finalisation de la connexion…",
   "c0c720add533e30c": "Mise à jour…",
   "c0ccdf04ac123a4d": "Lister les tickets",
+  "c0d96bfefa386713": [
+    [
+      "watching",
+      "plural",
+      {
+        "one": [
+          "Surveillance de ",
+          ["watching"],
+          " pull request, ",
+          ["unwatched"],
+          " non surveillée(s)"
+        ],
+        "other": [
+          "Surveillance de ",
+          ["watching"],
+          " pull requests, ",
+          ["unwatched"],
+          " non surveillée(s)"
+        ]
+      }
+    ]
+  ],
   "c0da2587fc795ced": "Aperçu du média",
   "c0dcfa827c8c6fc1": "Ce notebook est vide.",
   "c0dd594f77194e0b": "Restaurer cette version ? Le brouillon actuel de l’application sera remplacé.",

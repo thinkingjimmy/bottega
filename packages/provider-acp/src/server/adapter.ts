@@ -2823,7 +2823,7 @@ const unwrapLoadedUserText = (
   return shown.length > recovered.length && uncut.text.startsWith(shown, start) ? shown : recovered;
 };
 
-/** Attachments split the user's text into runs; T3's envelope and runtime block each sit in one. */
+/** Attachments split the user's text into runs; Bottega's envelope and runtime block each sit in one. */
 const unwrapLoadedUserMessage = (text: string, uncut: UncutUserText | undefined): string => {
   if (uncut === undefined) return stripT3PromptInstructions(text);
   const { parts } = uncut;

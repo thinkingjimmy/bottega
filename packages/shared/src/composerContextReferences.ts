@@ -416,7 +416,7 @@ function kindDisplayName(kind: ComposerContextKind): string {
 
 const WORD_JOINER = "\u2060";
 
-// Codex and T3 read `$name` anywhere in a prompt as a skill invocation, quoted or not.
+// Codex and Bottega read `$name` anywhere in a prompt as a skill invocation, quoted or not.
 function separateSkillSigils(quoted: string): string {
   return quoted.replace(/\p{Sc}/gu, `$&${WORD_JOINER}`);
 }

@@ -3069,6 +3069,7 @@
   "1cc3606699b32265": "No se pudo crear la prueba de autorización de la solicitud al entorno.",
   "1ccb63be368ad475": [["environment"], " tiene ahora otra forma de conectarse."],
   "1cd07ed99a80c170": "Redacción de commits y pull requests",
+  "1cd8d919f66783f2": "Negar condición",
   "1cd9f4b9279781b9": "No se pudo copiar la URL de MCP al portapapeles.",
   "1ce8ed8a85af072d": [["used"], " % usado · queda un ", ["timeLeft"], "% de la ventana"],
   "1cf82eac83527dee": "Ahorro de batería",
@@ -3582,6 +3583,7 @@
     },
     " los consulta y guarda la clave."
   ],
+  "2241e48a05295b69": [["changeRequest"], " #", ["number"], " ya se había cerrado"],
   "224e9839195b63b2": "Revocar",
   "22519b96546a6019": "Configura o reemplaza Bottega Connect, incluido el emisor de confianza de credenciales de emparejamiento.",
   "2251f0d3881496b8": "Cambiar atajo de captura",
@@ -7961,6 +7963,16 @@
     ]
   ],
   "479399190a553894": "Organización",
+  "47941cb21442b684": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["No se siguió ", ["count"], " pull request"],
+        "other": ["No se siguieron ", ["count"], " pull requests"]
+      }
+    ]
+  ],
   "4794fd5ae2302a97": ["Siempre permitidas: ", ["count"]],
   "479fd7841e2bcf7c": [["field"], " es obligatoria."],
   "47a41c3c97c525ea": "Solo lectura · verificando",
@@ -15301,6 +15313,7 @@
   "8904dda80dae0627": "No se pudo abrir la aplicación junto a un chat.",
   "89052811c1c99cf6": "inactivo",
   "890633db902ad836": "Vuelve a adjuntar los archivos soltados o quítalos antes de guardarlo en el stash",
+  "89070b90c828c15d": [["changeRequest"], " #", ["number"], " ya se había fusionado"],
   "890b662798f00182": "Sin salida.",
   "890cdce94f210444": [
     [
@@ -21315,6 +21328,16 @@
   "c0c61fa8c91af55f": "Terminando el inicio de sesión…",
   "c0c720add533e30c": "Actualizando…",
   "c0ccdf04ac123a4d": "Listar issues",
+  "c0d96bfefa386713": [
+    [
+      "watching",
+      "plural",
+      {
+        "one": ["Siguiendo ", ["watching"], " pull request, ", ["unwatched"], " sin seguir"],
+        "other": ["Siguiendo ", ["watching"], " pull requests, ", ["unwatched"], " sin seguir"]
+      }
+    ]
+  ],
   "c0da2587fc795ced": "Vista previa del contenido",
   "c0dcfa827c8c6fc1": "Este notebook está vacío.",
   "c0dd594f77194e0b": "¿Restaurar esta versión? Se sustituirá el borrador actual de la app.",

@@ -3250,6 +3250,7 @@
   "1cc3606699b32265": "Nie udało się utworzyć dowodu autoryzacji żądania środowiska.",
   "1ccb63be368ad475": ["Środowisko ", ["environment"], " ma teraz inny sposób połączenia."],
   "1cd07ed99a80c170": "Pisanie commitów i pull requestów",
+  "1cd8d919f66783f2": "Zaneguj warunek",
   "1cd9f4b9279781b9": "Nie udało się skopiować adresu URL MCP do schowka.",
   "1ce8ed8a85af072d": ["Wykorzystano ", ["used"], "% · okna zostało ", ["timeLeft"], "%"],
   "1cf82eac83527dee": "Oszczędzanie baterii",
@@ -3776,6 +3777,7 @@
     },
     " odczytuje go i przechowuje klucz."
   ],
+  "2241e48a05295b69": [["changeRequest"], " #", ["number"], " – już zamknięto"],
   "224e9839195b63b2": "Cofnij",
   "22519b96546a6019": "Konfigurowanie lub zastępowanie Bottega Connect, w tym zaufanego wystawcy poświadczeń parowania.",
   "2251f0d3881496b8": "Zmień skrót snapshotu",
@@ -8400,6 +8402,18 @@
     ]
   ],
   "479399190a553894": "Organizacja",
+  "47941cb21442b684": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Nie obserwowano ", ["count"], " pull requesta"],
+        "few": ["Nie obserwowano ", ["count"], " pull requestów"],
+        "many": ["Nie obserwowano ", ["count"], " pull requestów"],
+        "other": ["Nie obserwowano ", ["count"], " pull requestów"]
+      }
+    ]
+  ],
   "4794fd5ae2302a97": ["Zawsze dozwolone: ", ["count"]],
   "479fd7841e2bcf7c": [["field"], " jest wymagane."],
   "47a41c3c97c525ea": "Tylko do odczytu · weryfikacja",
@@ -16202,6 +16216,7 @@
   "8904dda80dae0627": "Could not open the app beside a chat.",
   "89052811c1c99cf6": "bezczynne",
   "890633db902ad836": "Załącz ponownie upuszczone pliki albo usuń je przed odłożeniem",
+  "89070b90c828c15d": [["changeRequest"], " #", ["number"], " – już scalono"],
   "890b662798f00182": "Brak wyjścia.",
   "890cdce94f210444": [
     [
@@ -22646,6 +22661,18 @@
   "c0c61fa8c91af55f": "Kończenie logowania…",
   "c0c720add533e30c": "Aktualizowanie…",
   "c0ccdf04ac123a4d": "Wyświetl listę zgłoszeń",
+  "c0d96bfefa386713": [
+    [
+      "watching",
+      "plural",
+      {
+        "one": ["Obserwowano ", ["watching"], " pull request, nie obserwowano ", ["unwatched"]],
+        "few": ["Obserwowano ", ["watching"], " pull requesty, nie obserwowano ", ["unwatched"]],
+        "many": ["Obserwowano ", ["watching"], " pull requestów, nie obserwowano ", ["unwatched"]],
+        "other": ["Obserwowano ", ["watching"], " pull requestów, nie obserwowano ", ["unwatched"]]
+      }
+    ]
+  ],
   "c0da2587fc795ced": "Podejrzyj multimedia",
   "c0dcfa827c8c6fc1": "Ten notatnik jest pusty.",
   "c0dd594f77194e0b": "Restore this version? It will replace the app's current draft.",

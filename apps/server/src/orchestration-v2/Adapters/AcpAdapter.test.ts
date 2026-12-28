@@ -3386,7 +3386,7 @@ describe("AcpAdapter", () => {
         assert.deepEqual(yield* replayed([imageOnlyEnvelope, image, runtimeBlock], whole), [
           imageLabel,
         ]);
-        // Only a trailing runtime block is T3's: a quoted one before more content stays.
+        // Only a trailing runtime block is Bottega's: a quoted one before more content stays.
         assert.deepEqual(yield* replayed([quotedRuntime, image, question], whole), [
           [quotedRuntime, imageLabel, question].join(separator),
         ]);
@@ -3411,7 +3411,7 @@ describe("AcpAdapter", () => {
       assert.deepEqual(yield* replayed([quoted]), [quoted.slice(0, 65_536)]);
 
       // Conversations from before the request went first still replay instructions-first.
-      const instructionsFirst = `<t3_code_instructions>\n${t3AcpInstructions(state)}\n</t3_code_instructions>\n\n<user_request>\n${prompt}\n</user_request>`;
+      const instructionsFirst = `<bottega_instructions>\n${t3AcpInstructions(state)}\n</bottega_instructions>\n\n<user_request>\n${prompt}\n</user_request>`;
       assert.deepEqual(yield* replayed([instructionsFirst, runtimeBlock]), [
         prompt.slice(0, 65_536),
       ]);

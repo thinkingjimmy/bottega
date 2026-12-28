@@ -3077,6 +3077,7 @@
   "1cc3606699b32265": "Der Autorisierungsnachweis für die Anfrage an die Umgebung konnte nicht erstellt werden.",
   "1ccb63be368ad475": [["environment"], " hat jetzt eine weitere Verbindungsmöglichkeit."],
   "1cd07ed99a80c170": "Commit- und Pull-Request-Texte",
+  "1cd8d919f66783f2": "Bedingung negieren",
   "1cd9f4b9279781b9": "Die MCP-URL konnte nicht in die Zwischenablage kopiert werden.",
   "1ce8ed8a85af072d": [["used"], " % verbraucht · ", ["timeLeft"], " % des Zeitfensters übrig"],
   "1cf82eac83527dee": "Energiesparen",
@@ -3588,6 +3589,7 @@
     },
     " ruft ihn ab und speichert den Schlüssel."
   ],
+  "2241e48a05295b69": [["changeRequest"], " #", ["number"], " bereits geschlossen"],
   "224e9839195b63b2": "Widerrufen",
   "22519b96546a6019": "Bottega Connect einrichten oder ersetzen, einschließlich der vertrauenswürdigen Stelle, die Kopplungsdaten ausstellt.",
   "2251f0d3881496b8": "Snapshot-Tastenkürzel ändern",
@@ -7992,6 +7994,16 @@
     ]
   ],
   "479399190a553894": "Organisation",
+  "47941cb21442b684": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Pull Request nicht beobachtet"],
+        "other": [["count"], " Pull Requests nicht beobachtet"]
+      }
+    ]
+  ],
   "4794fd5ae2302a97": [["count"], " immer erlaubt"],
   "479fd7841e2bcf7c": [["field"], " ist erforderlich."],
   "47a41c3c97c525ea": "Schreibgeschützt · Prüfung läuft",
@@ -15338,6 +15350,7 @@
   "8904dda80dae0627": "Die App konnte nicht neben einem Chat geöffnet werden.",
   "89052811c1c99cf6": "inaktiv",
   "890633db902ad836": "Hänge abgelegte Dateien erneut an oder entferne sie, bevor du ablegst",
+  "89070b90c828c15d": [["changeRequest"], " #", ["number"], " bereits gemergt"],
   "890b662798f00182": "Keine Ausgabe.",
   "890cdce94f210444": [
     [
@@ -21393,6 +21406,22 @@
   "c0c61fa8c91af55f": "Anmeldung wird abgeschlossen…",
   "c0c720add533e30c": "Wird aktualisiert…",
   "c0ccdf04ac123a4d": "Issues auflisten",
+  "c0d96bfefa386713": [
+    [
+      "watching",
+      "plural",
+      {
+        "one": ["Beobachtet ", ["watching"], " Pull Request, ", ["unwatched"], " nicht beobachtet"],
+        "other": [
+          "Beobachtet ",
+          ["watching"],
+          " Pull Requests, ",
+          ["unwatched"],
+          " nicht beobachtet"
+        ]
+      }
+    ]
+  ],
   "c0da2587fc795ced": "Medienvorschau",
   "c0dcfa827c8c6fc1": "Dieses Notebook ist leer.",
   "c0dd594f77194e0b": "Diese Version wiederherstellen? Der aktuelle Entwurf der App wird ersetzt.",

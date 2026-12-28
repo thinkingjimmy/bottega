@@ -2212,6 +2212,7 @@
   "2218eeffd86ecfd6": ["Mieszane · wł. w ", ["count"], " z ", ["total"]],
   "222f13f4adfb81ed": ["Kontynuuj jako ", ["email"], " na OpenAI."],
   "222febaf80bd2401": "Nieaktualne",
+  "2241e48a05295b69": [["changeRequest"], " #", ["number"], " – już zamknięto"],
   "22476fd61860fc61": "Zapytaj o cokolwiek…",
   "22476fd7e2407d46": "Autor",
   "22519b96546a6019": "Konfigurowanie lub zastępowanie Bottega Connect, włącznie z jego zaufanym wystawcą poświadczeń parowania.",
@@ -4731,6 +4732,18 @@
   ],
   "477da4673de3dc5d": "Za dużo elementów kontekstu",
   "47918b4364fd4f57": "Terminal",
+  "47941cb21442b684": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Nie obserwowano ", ["count"], " pull requesta"],
+        "few": ["Nie obserwowano ", ["count"], " pull requestów"],
+        "many": ["Nie obserwowano ", ["count"], " pull requestów"],
+        "other": ["Nie obserwowano ", ["count"], " pull requestów"]
+      }
+    ]
+  ],
   "4794fd5ae2302a97": ["Zawsze dozwolone: ", ["count"]],
   "479890264f91101c": "Usuń trochę kontekstu ze szkicu tego wątku, a następnie spróbuj ponownie.",
   "47aa325158f38dbc": [
@@ -9064,6 +9077,7 @@
   "88f5cba93a760f4f": "Klucz API (opcjonalnie)",
   "88fd7892a67d9bac": "Otwiera tę wiadomość w composerze do edycji",
   "8903c3c58a4c1352": "Identyfikator opcji",
+  "89070b90c828c15d": [["changeRequest"], " #", ["number"], " – już scalono"],
   "890d9af4a3637219": [
     "Ta aplikacja nie ma adresu dla ",
     {
@@ -13212,6 +13226,18 @@
   "c0c0088eed04bdaa": "Zachowuj żądania kontroli wersji na tym środowisku.",
   "c0c720add533e30c": "Aktualizowanie…",
   "c0ccdf04ac123a4d": "Wyświetl listę zgłoszeń",
+  "c0d96bfefa386713": [
+    [
+      "watching",
+      "plural",
+      {
+        "one": ["Obserwowano ", ["watching"], " pull request, nie obserwowano ", ["unwatched"]],
+        "few": ["Obserwowano ", ["watching"], " pull requesty, nie obserwowano ", ["unwatched"]],
+        "many": ["Obserwowano ", ["watching"], " pull requestów, nie obserwowano ", ["unwatched"]],
+        "other": ["Obserwowano ", ["watching"], " pull requestów, nie obserwowano ", ["unwatched"]]
+      }
+    ]
+  ],
   "c0e0c3e806a445a0": "inny komputer",
   "c0f95819f7b40c4a": "Relay odrzucił uwierzytelnione żądanie.",
   "c103e3e2d8d4312c": "Brak niestandardowych opcji. Composer używa domyślnych opcji dostawcy.",

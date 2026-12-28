@@ -2280,14 +2280,14 @@ it.layer(
 
   it.effect.each([
     {
-      name: "drops the npm prefix of the nvm Node that started T3",
+      name: "drops the npm prefix of the nvm Node that started Bottega",
       platform: "linux" as const,
       execPath: "/home/user/.nvm/versions/node/v22/bin/node",
       prefix: "/home/user/.nvm/versions/node/v22",
       kept: false,
     },
     {
-      name: "drops the npm prefix of the Homebrew Node that started T3",
+      name: "drops the npm prefix of the Homebrew Node that started Bottega",
       platform: "darwin" as const,
       execPath: "/opt/homebrew/Cellar/node/26.15.1_2/bin/node",
       prefix: "/opt/homebrew",

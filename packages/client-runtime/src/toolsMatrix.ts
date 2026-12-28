@@ -1030,7 +1030,7 @@ export const toolRemovalClearsRow = (row: ToolRow, removed: ReadonlyArray<ToolCe
     // The server drops the failures of a config that's removed, but not an agent's own.
     if (failures.some(({ definedBy }) => definedBy === "agent")) return false;
     if (project !== undefined || environment.settings === null) return true;
-    // `agentNamesOff` leaves out a name for as long as T3 has a server by it.
+    // `agentNamesOff` leaves out a name for as long as Bottega has a server by it.
     const { [row.name]: _removed, ...mcpServers } = environment.settings.mcpServers;
     return !isAgentMcpServerOff({ ...environment.settings, mcpServers }, row.name);
   });
