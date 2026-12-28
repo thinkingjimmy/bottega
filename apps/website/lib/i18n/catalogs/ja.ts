@@ -223,6 +223,7 @@ export const ja = {
       thanks: "特別感謝",
       github: "GitHub",
       issues: "Issues",
+      status: "サービス状況",
       download: "ダウンロード",
     },
   },

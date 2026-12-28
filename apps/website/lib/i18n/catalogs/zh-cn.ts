@@ -209,6 +209,7 @@ export const zhCN = {
       thanks: "特别感谢",
       github: "GitHub",
       issues: "问题",
+      status: "服务状态",
       download: "下载",
     },
   },
