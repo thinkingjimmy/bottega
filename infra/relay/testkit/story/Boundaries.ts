@@ -977,6 +977,8 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
   const apnsJobs: Array<unknown> = [];
   const fcmJobs: Array<unknown> = [];
   const tunnelReleaseJobs: Array<unknown> = [];
+  // bottega: track retry attempts out-of-band so Bottega stories keep inspecting raw queued jobs.
+  const tunnelReleaseAttempts = new WeakMap<object, number>();
   // bottega: the fake records each cleanup's delivery delay so a story can assert it.
   const cleanupJobDelays: Array<number | undefined> = [];
   let cleanupEnqueueFails = false;
@@ -1159,22 +1161,30 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
     return { processed: batch.length, acked, retried };
   });
 
-  /** Runs queued tunnel releases through the real consumer; retried jobs go back on the queue. */
+  /** Runs queued tunnel releases through the real consumer; retried jobs go back until they run out. */
   const drainTunnelReleaseQueue = Effect.fn("RelayStory.drainTunnelReleaseQueue")(function* () {
     const batch = tunnelReleaseJobs.splice(0, tunnelReleaseJobs.length);
     let retried = 0;
     const nowDate = DateTime.toDateUtc(yield* DateTime.now);
-    const messages: Array<Cloudflare.Queues.Message<unknown>> = batch.map((body, idx) => ({
-      id: `tunnel-release-msg-${idx + 1}`,
-      timestamp: nowDate,
-      body,
-      attempts: 1,
-      ack: () => {},
-      retry: () => {
-        retried++;
-        tunnelReleaseJobs.push(body);
-      },
-    }));
+    const messages: Array<Cloudflare.Queues.Message<unknown>> = batch.map((body, idx) => {
+      const attempts =
+        typeof body === "object" && body !== null ? (tunnelReleaseAttempts.get(body) ?? 1) : 1;
+      return {
+        id: `tunnel-release-msg-${idx + 1}`,
+        timestamp: nowDate,
+        body,
+        attempts,
+        ack: () => {},
+        retry: () => {
+          if (attempts > ManagedEndpointReleaseQueue.RELEASE_MAX_RETRIES) return;
+          retried++;
+          if (typeof body === "object" && body !== null) {
+            tunnelReleaseAttempts.set(body, attempts + 1);
+          }
+          tunnelReleaseJobs.push(body);
+        },
+      };
+    });
     const result = yield* run(
       ManagedEndpointReleaseQueue.processBatch(Stream.fromIterable(messages)),
     );
