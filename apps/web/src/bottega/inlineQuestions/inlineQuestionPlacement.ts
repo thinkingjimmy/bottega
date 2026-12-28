@@ -67,7 +67,10 @@ export function computeInlineQuestionOverlayPlacement(input: {
     Math.min(fromEdge ? anchor.right - overlayWidth : anchor.left, maxLeft),
   );
   const down = below >= reserved || below >= above;
-  const maxHeight = Math.min(limit, Math.max(reserved, down ? below : above));
+  const space = down ? below : above;
+  // Keep the button clickable when the composer and a scrollable reply fit together.
+  const minimum = fromEdge ? 240 : reserved;
+  const maxHeight = Math.min(limit, space >= minimum ? space : reserved);
   const height = Math.min(overlayHeight, maxHeight);
   const top = down ? anchor.bottom + GAP : anchor.top - GAP - height;
   return {
@@ -142,7 +145,7 @@ export function trackInlineQuestionPlacement(
     node.style.width = placed.width + "px";
     node.style.left = placed.left + "px";
     node.style.top = placed.top + "px";
-    node.style.maxHeight = placed.maxHeight + "px";
+    node.style.setProperty("--inline-question-height", placed.maxHeight + "px");
     node.dataset.placement = placed.placement;
   };
 

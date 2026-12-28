@@ -378,6 +378,17 @@ describe("inlineQuestionMinimap.logic", () => {
     });
     expect(short.left + short.width).toBeLessThan(input.anchorRect.left);
     expect(short.left).toBeGreaterThanOrEqual(248);
+
+    // A narrow card has no space on either side, but the history can scroll below the button.
+    const narrow = computeInlineQuestionOverlayPlacement({
+      ...input,
+      bounds: { top: 0, bottom: 550, left: 0, right: 340 },
+      anchorRect: { top: 265, bottom: 285, left: 286, right: 322 },
+      overlayWidth: 316,
+      overlayHeight: 300,
+    });
+    expect(narrow.top).toBeGreaterThan(285);
+    expect(narrow.top + narrow.maxHeight).toBeLessThanOrEqual(550);
   });
 
   it("keeps the same side when an existing conversation loads and grows", () => {
