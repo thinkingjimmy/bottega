@@ -627,6 +627,9 @@ it.effect("hands web and app links to the renderer and leaves other links alone"
       assert.strictEqual(open("bottega://apps/install/x-reader"), 1);
       assert.strictEqual(open("bottega://apps/install/x-reader?version=1.0.0"), 1);
       assert.strictEqual(open("bottega://apps/install/x-reader?auto=1"), 0);
+      // bottega: Project installation links carry no project or grant.
+      assert.strictEqual(open("bottega://apps/install/zhuanxie"), 1);
+      assert.strictEqual(open("bottega://apps/install/zhuanxie?projectId=notes"), 0);
       assert.strictEqual(open("bottega://pair"), 0);
       assert.strictEqual(open("mailto:hello@example.com"), 0);
       assert.strictEqual(open("bottega://somewhere-else"), 0);
@@ -639,6 +642,8 @@ it.effect("hands web and app links to the renderer and leaves other links alone"
         pairLink,
         "bottega://apps/install/x-reader",
         "bottega://apps/install/x-reader?version=1.0.0",
+        // bottega: The project picker comes after installation.
+        "bottega://apps/install/zhuanxie",
       ]);
     }).pipe(
       Effect.provide(layerDesktopClerk(true, [], "darwin", undefined, undefined, listeners)),

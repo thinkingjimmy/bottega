@@ -6,7 +6,7 @@
  */
 
 import * as Schema from "effect/Schema";
-import { IsoDateTime, NonNegativeInt, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { ProjectId, IsoDateTime, NonNegativeInt, TrimmedNonEmptyString } from "./baseSchemas.ts";
 import { AppDataId } from "./bottegaAppData.ts";
 
 const bounded = (minimum: number, maximum: number) =>
@@ -48,6 +48,7 @@ const InstalledAppEmbedOrigin = bounded(1, 512).check(
 );
 
 export const InstalledAppErrorCode = Schema.Literals([
+  "unsupported_client",
   "not_in_allowlist",
   "invalid_link",
   "release_not_found",
@@ -56,6 +57,7 @@ export const InstalledAppErrorCode = Schema.Literals([
   "client_version_too_old",
   "schema_incompatible",
   "data_unavailable",
+  "conflict",
   "installation_changed",
   "not_found",
   "network_error",
@@ -106,6 +108,16 @@ export const InstalledAppAlreadyInstalledInfo = Schema.Struct({
 export type InstalledAppAlreadyInstalledInfo = typeof InstalledAppAlreadyInstalledInfo.Type;
 
 export const InstalledAppPreviewResult = Schema.Struct({
+  kind: Schema.optionalKey(Schema.Literals(["dataset", "project"])),
+  projectInstall: Schema.optionalKey(
+    Schema.Struct({
+      installationId: InstalledAppId,
+      snapshotId: InstalledAppSnapshotId,
+      version: InstalledAppVersion,
+      sha256: InstalledAppSha256,
+      isDowngrade: Schema.Boolean,
+    }),
+  ),
   packageId: InstalledAppPackageId,
   displayName: TrimmedNonEmptyString,
   description: Schema.String,
@@ -124,10 +136,22 @@ export const InstalledAppPreviewResult = Schema.Struct({
   clientCompatible: Schema.Boolean,
   browserOrigin: Schema.NullOr(Schema.String),
   observePaths: Schema.Array(Schema.String),
-  datasetLabel: TrimmedNonEmptyString,
+  datasetLabel: Schema.optionalKey(TrimmedNonEmptyString),
   alreadyInstalled: Schema.optionalKey(InstalledAppAlreadyInstalledInfo),
   existingDataCandidates: Schema.Array(InstalledAppDatasetCandidate),
-});
+}).check(
+  Schema.makeFilter(
+    (preview) =>
+      preview.kind === "project"
+        ? preview.datasetLabel === undefined &&
+          preview.alreadyInstalled === undefined &&
+          preview.existingDataCandidates.length === 0 &&
+          preview.browserOrigin === null &&
+          preview.observePaths.length === 0
+        : preview.datasetLabel !== undefined && preview.projectInstall === undefined,
+    { expected: "a project preview or a labeled dataset preview" },
+  ),
+);
 export type InstalledAppPreviewResult = typeof InstalledAppPreviewResult.Type;
 
 export const InstalledAppSummary = Schema.Struct({
@@ -151,7 +175,164 @@ export const InstalledAppSummary = Schema.Struct({
 });
 export type InstalledAppSummary = typeof InstalledAppSummary.Type;
 
+export const ProjectDirectoryRule = Schema.Struct({
+  directory: bounded(1, 512),
+  effect: Schema.Literals(["include", "exclude"]),
+});
+export type ProjectDirectoryRule = typeof ProjectDirectoryRule.Type;
+const RecordKey = bounded(1, 1024);
+const Revision = bounded(1, 128);
+const RecordValues = Schema.Record(
+  Schema.String,
+  Schema.NullOr(Schema.Union([Schema.Number, Schema.String])),
+);
+const RecordTable = bounded(1, 80);
+export const ProjectRecordRequest = Schema.Union([
+  Schema.Struct({
+    table: RecordTable,
+    operation: Schema.Literal("get"),
+    args: Schema.Struct({ key: RecordKey }),
+  }),
+  Schema.Struct({
+    table: RecordTable,
+    operation: Schema.Literal("page"),
+    args: Schema.Struct({
+      after: Schema.optionalKey(RecordKey),
+      limit: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 }))),
+    }),
+  }),
+  Schema.Struct({
+    table: RecordTable,
+    operation: Schema.Literal("put"),
+    args: Schema.Struct({
+      key: RecordKey,
+      expectedRevision: Schema.NullOr(Revision),
+      values: RecordValues,
+    }),
+  }),
+  Schema.Struct({
+    table: RecordTable,
+    operation: Schema.Literal("delete"),
+    args: Schema.Struct({ key: RecordKey, expectedRevision: Revision }),
+  }),
+]);
+export type ProjectRecordRequest = typeof ProjectRecordRequest.Type;
+export const ProjectRecordsResult = Schema.Struct({
+  storage: Schema.Literals(["memory", "project"]),
+  records: Schema.Array(
+    Schema.Struct({ key: RecordKey, revision: Revision, values: RecordValues }),
+  ),
+  hasMore: Schema.optionalKey(Schema.Boolean),
+});
+export type ProjectRecordsResult = typeof ProjectRecordsResult.Type;
+const ProjectBindingId = bounded(8, 128);
+const ProjectInstallRef = { installationId: InstalledAppId, snapshotId: InstalledAppSnapshotId };
+export const ProjectWriteLimit = Schema.Struct({
+  operation: Schema.Literals(["writeText", "createBlob"]),
+  directory: bounded(1, 4096),
+  direct: Schema.Boolean,
+  extensions: Schema.Array(Schema.String),
+  maxBytes: NonNegativeInt,
+});
+export type ProjectWriteLimit = typeof ProjectWriteLimit.Type;
+export const InstalledProjectSummary = Schema.Struct({
+  kind: Schema.Literal("project"),
+  repo: Schema.optionalKey(Schema.String),
+  canManage: Schema.Boolean,
+  ...ProjectInstallRef,
+  packageId: InstalledAppPackageId,
+  name: TrimmedNonEmptyString,
+  version: InstalledAppVersion,
+  sha256: InstalledAppSha256,
+  supportedClients: Schema.Tuple([Schema.Literal("desktop")]),
+  snapshots: Schema.Array(
+    Schema.Struct({ snapshotId: InstalledAppSnapshotId, version: InstalledAppVersion }),
+  ),
+  bindings: Schema.Array(
+    Schema.Struct({
+      bindingId: ProjectBindingId,
+      projectId: ProjectId,
+      projectName: Schema.String,
+      activationId: ProjectBindingId,
+      canRead: Schema.Boolean,
+      canWrite: Schema.Boolean,
+      pendingRead: Schema.Array(ProjectDirectoryRule),
+      pendingWrite: Schema.Array(ProjectDirectoryRule),
+    }),
+  ),
+});
+export type InstalledProjectSummary = typeof InstalledProjectSummary.Type;
+export const InstalledProjectOpen = Schema.Struct({
+  ...ProjectInstallRef,
+  bindingId: ProjectBindingId,
+  projectId: ProjectId,
+  activationId: ProjectBindingId,
+  embedOrigin: Schema.optionalKey(InstalledAppEmbedOrigin),
+  renewAssetMount: Schema.optionalKey(bounded(1, 2000)),
+});
+export type InstalledProjectOpen = typeof InstalledProjectOpen.Type;
+export const ProjectRecordsInput = Schema.Struct({
+  ref: InstalledProjectOpen,
+  request: ProjectRecordRequest,
+});
+export type ProjectRecordsInput = typeof ProjectRecordsInput.Type;
+export const ProjectRecordsSubscribe = Schema.Struct({
+  ref: InstalledProjectOpen,
+  tables: Schema.Array(RecordTable),
+});
+export type ProjectRecordsSubscribe = typeof ProjectRecordsSubscribe.Type;
+export const InstalledProjectChange = Schema.Union([
+  Schema.Struct({
+    action: Schema.Literal("install"),
+    packageId: InstalledAppPackageId,
+    version: InstalledAppVersion,
+    expectedSha256: InstalledAppSha256,
+    previous: Schema.optionalKey(Schema.Struct(ProjectInstallRef)),
+  }),
+  Schema.Struct({ action: Schema.Literal("prepare"), ...ProjectInstallRef, projectId: ProjectId }),
+  Schema.Struct({
+    action: Schema.Literal("cancel"),
+    ...ProjectInstallRef,
+    ticket: ProjectBindingId,
+  }),
+  Schema.Struct({
+    action: Schema.Literal("confirm"),
+    ...ProjectInstallRef,
+    ticket: ProjectBindingId,
+    decision: Schema.Literals(["allow", "view", "decline"]),
+  }),
+  Schema.Struct({
+    action: Schema.Literal("unbind"),
+    ...ProjectInstallRef,
+    bindingId: ProjectBindingId,
+  }),
+  Schema.Struct({
+    action: Schema.Literal("rollback"),
+    ...ProjectInstallRef,
+    targetSnapshotId: InstalledAppSnapshotId,
+  }),
+  Schema.Struct({ action: Schema.Literal("uninstall"), ...ProjectInstallRef }),
+]);
+export type InstalledProjectChange = typeof InstalledProjectChange.Type;
+export const InstalledProjectChangeResult = Schema.Struct({
+  installationId: InstalledAppId,
+  installation: Schema.optionalKey(InstalledProjectSummary),
+  pending: Schema.optionalKey(
+    Schema.Struct({
+      ticket: ProjectBindingId,
+      projectId: ProjectId,
+      projectName: Schema.String,
+      read: Schema.Array(ProjectDirectoryRule),
+      write: Schema.Array(ProjectDirectoryRule),
+      writeLimits: Schema.optionalKey(Schema.Array(ProjectWriteLimit)),
+      currentRead: Schema.Array(ProjectDirectoryRule),
+      currentWrite: Schema.Array(ProjectDirectoryRule),
+    }),
+  ),
+});
+export type InstalledProjectChangeResult = typeof InstalledProjectChangeResult.Type;
 export const InstalledAppListResult = Schema.Struct({
+  projectApps: Schema.optionalKey(Schema.Array(InstalledProjectSummary)),
   apps: Schema.Array(InstalledAppSummary),
 });
 export type InstalledAppListResult = typeof InstalledAppListResult.Type;

@@ -219,7 +219,13 @@ export const AuthClientMetadataDeviceType = Schema.Literals([
 ]);
 export type AuthClientMetadataDeviceType = typeof AuthClientMetadataDeviceType.Type;
 
+// bottega: The UI used to open an App is independent of hardware and window size.
+export const AppClientSurface = Schema.Literals(["desktop", "web", "mobile"]);
+export type AppClientSurface = typeof AppClientSurface.Type;
+
 export const AuthClientPresentationMetadata = Schema.Struct({
+  // bottega: Sent by the host client at token exchange.
+  surface: Schema.optionalKey(AppClientSurface),
   label: Schema.optionalKey(TrimmedNonEmptyString),
   deviceType: Schema.optionalKey(AuthClientMetadataDeviceType),
   os: Schema.optionalKey(TrimmedNonEmptyString),
@@ -241,6 +247,8 @@ export const AuthTokenExchangeRequest = Schema.Struct({
   requested_token_type: Schema.Literal(AuthAccessTokenType),
   scope: Schema.optionalKey(TrimmedNonEmptyString),
   client_label: Schema.optionalKey(TrimmedNonEmptyString),
+  // bottega: Bind the client on the authenticated exchange, never on an App RPC.
+  client_surface: Schema.optionalKey(AppClientSurface),
   client_device_type: Schema.optionalKey(AuthClientMetadataDeviceType),
   client_os: Schema.optionalKey(TrimmedNonEmptyString),
   // bottega: Correlate incoming computer sessions with outgoing account computers.
@@ -372,6 +380,8 @@ export function connectDeviceVerificationCode(proofKeyThumbprint: string): strin
 }
 
 export const AuthClientMetadata = Schema.Struct({
+  // bottega: The session's persisted UI kind.
+  surface: Schema.optionalKey(AppClientSurface),
   label: Schema.optionalKey(TrimmedNonEmptyString),
   ipAddress: Schema.optionalKey(TrimmedNonEmptyString),
   userAgent: Schema.optionalKey(TrimmedNonEmptyString),

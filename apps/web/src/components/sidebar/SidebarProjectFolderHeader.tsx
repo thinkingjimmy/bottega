@@ -4,6 +4,9 @@
  * [POS]: Renders project folders and their actions in the grouped sidebar.
  * [PROTOCOL]: Update this header when making changes.
  */
+// bottega: Render desktop project installations under their matching folder.
+import { ProjectFolderApps } from "~/bottega/apps/SidebarInstalledApps";
+import { isElectron } from "~/env";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
@@ -101,7 +104,7 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
         })),
       )
     : null;
-  return (
+  const header = (
     <li
       data-testid="sidebar-project-folder"
       className="group/project-folder relative mt-2 list-none first:mt-0"
@@ -231,5 +234,14 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
         </Tooltip>
       </span>
     </li>
+  );
+  // bottega: Both the grouped and multi-column sidebar use this folder header.
+  return isElectron && !collapsed ? (
+    <>
+      {header}
+      <ProjectFolderApps group={group} />
+    </>
+  ) : (
+    header
   );
 });

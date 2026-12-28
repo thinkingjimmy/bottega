@@ -84,6 +84,7 @@ function toFrameAppDetail(detail: InstalledAppDetail): AppDetail {
     manifest: detail.manifest,
     version: detail.snapshots.length,
     snapshotId: detail.snapshotId,
+    ...(detail.desktopChannel ? { desktopChannel: detail.desktopChannel } : {}),
     accessExpiresAt: detail.accessExpiresAt,
     entryUrl: detail.entryUrl,
     fileUrlPrefix: detail.fileUrlPrefix,

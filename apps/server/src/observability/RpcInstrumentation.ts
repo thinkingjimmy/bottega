@@ -234,6 +234,18 @@ const RPC_AGGREGATES = {
   [WS_METHODS.projectsEnsureScratch]: "orchestration",
   [WS_METHODS.projectsCreateNew]: "orchestration",
   // bottega: Count database calls without recording their SQL or parameters.
+  // bottega: Authorize and classify App-specific Base calls independently.
+  [WS_METHODS.appDbQuery]: "projectDb",
+  [WS_METHODS.appDbExec]: "projectDb",
+  [WS_METHODS.appDbTransaction]: "projectDb",
+  [WS_METHODS.appDbUpdateRow]: "projectDb",
+  [WS_METHODS.appDbMigrate]: "projectDb",
+  [WS_METHODS.appDbTables]: "projectDb",
+  [WS_METHODS.appDbSetTableVisibility]: "projectDb",
+  [WS_METHODS.appDbGetMetadata]: "projectDb",
+  [WS_METHODS.appDbPreviewRetentionPolicy]: "projectDb",
+  [WS_METHODS.appDbApplyRetentionPolicy]: "projectDb",
+  [WS_METHODS.appDbSubscribe]: "projectDb",
   [WS_METHODS.projectDbQuery]: "projectDb",
   // bottega: Group composer stash calls without exposing prompt content.
   [WS_METHODS.promptStashSave]: "promptStash",
@@ -274,6 +286,12 @@ const RPC_AGGREGATES = {
   [WS_METHODS.appDataSubscribe]: "appData",
   [WS_METHODS.appDataSubscribeLibrary]: "appData",
   // bottega: Group installed external App RPCs separately without logging URLs or user content.
+  // bottega: Project installation changes.
+  // bottega: Authorize and classify App-specific Base calls independently.
+  [WS_METHODS.installedAppsRecords]: "installedApps",
+  [WS_METHODS.installedAppsRecordsSubscribe]: "installedApps",
+  [WS_METHODS.installedAppsOpenProject]: "installedApps",
+  [WS_METHODS.installedAppsChangeProject]: "installedApps",
   [WS_METHODS.installedAppsList]: "installedApps",
   [WS_METHODS.installedAppsGet]: "installedApps",
   [WS_METHODS.installedAppsPreviewInstall]: "installedApps",
@@ -330,6 +348,11 @@ const RPC_AGGREGATES = {
   [WS_METHODS.projectMoveDeclineProposal]: "projectMove",
   // bottega: Group App runtime traffic separately from project database traffic.
   [WS_METHODS.appsList]: "apps",
+  // bottega: Grant management and App file access require file scopes.
+  [WS_METHODS.appsGetProjectFileAccess]: "apps",
+  [WS_METHODS.appsSetProjectFileAccess]: "apps",
+  [WS_METHODS.appsWorkspaceRead]: "apps",
+  [WS_METHODS.appsWorkspaceWrite]: "apps",
   [WS_METHODS.appsGet]: "apps",
   [WS_METHODS.appsPin]: "apps",
   [WS_METHODS.appsRemove]: "apps",
@@ -337,6 +360,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.appsVersions]: "apps",
   // bottega: Report App task, AI and version operations without logging their inputs.
   [WS_METHODS.appsRestore]: "apps",
+  // bottega: Preflight uses the same scope as structured generation.
+  [WS_METHODS.appsResolveAiSelections]: "apps",
   [WS_METHODS.appsAiCall]: "apps",
   [WS_METHODS.appsAgentRun]: "apps",
   [WS_METHODS.appsGetSettings]: "apps",

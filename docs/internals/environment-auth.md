@@ -27,6 +27,23 @@ model. DPoP binds a token to a client's proof key; an invalid proof must fail
 rather than fall back to bearer authentication. The OAuth token-exchange
 vocabulary gives these grants a familiar meaning.
 
+<!-- bottega: Document the source and limits of App client selection. -->
+
+The optional `client_surface` in a token exchange selects the App clients a
+session can use. A browser cookie is always Web. A successful local desktop
+bootstrap selects desktop. A paired or Connect client may declare its surface
+after the device proof and grant checks pass. Renewal can fill a missing
+surface once on the existing session. A conflicting value fails renewal.
+The declaration relies on the authorized client and supplies no hardware
+attestation. A missing surface leaves other scopes intact and cannot open a
+restricted App.
+
+Restricted App mounts carry an opaque reference to a live socket. The host
+authenticates each HTTP request, matches the issuing session and checks its
+current expiry, revocation status and surface before serving resources.
+Opening and renewing a project mount also depend on the active binding and
+snapshot. A disconnected socket cannot renew an old mount.
+
 A device that exchanges a plain pairing link with a DPoP proof gets a one-hour
 token on a session that renews: presenting the token, even expired, with a
 proof from the same key moves the session's expiry 30 days out and returns a

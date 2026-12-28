@@ -1,7 +1,7 @@
 # 接口规范
 
 > L3 | Parent: [Bottega](../../README.md)
-> 状态: 开发依据。修改任何接口前先修改本文件。
+> 状态: 开发依据。修改任何接口前先修改本文件。项目型安装的实现进度见 §17。
 > [PROTOCOL]: Update this header when making changes.
 
 本文件规定所有新增模块之间的契约。代码中的标识符、文件名、错误码使用英文，并与本文件一致。
@@ -68,7 +68,7 @@ Browser 预览的控制权通过预览串流连接传递。桌面原生预览可
 
 规则：
 
-- 产品只写 `<project>/.bottega/`。不修改项目里的其他文件。
+- 产品自己的文件放在 `<project>/.bottega/`。产品不主动修改用户的文件。App 只在用户操作时，在清单声明并且用户同意过的范围内写入。详见[项目 App 文件](#项目-app-文件)。
 - 项目位于 Git 工作树内时，产品沿用已生效的仓库规则，或把 `.bottega/` 加入所属仓库的本地 `info/exclude`。创建目录、首次打开数据库或在应用内启用 Git 时，使用 Git 检查仓库规则和索引。检查排除用户级规则；遇到 macOS 未安装 Xcode Command Line Tools 的 Apple Git 桩退出码 `1` 时归类为校验失败，不误报 `.bottega/` 未被忽略。遇到冲突时，产品会提示用户修正规则。`.gitignore` 仍由用户管理。
 - 添加已有文件夹时，如果该文件夹只读，仍可打开项目。数据库会在有写入权限后首次使用时初始化。
 - `appId` 的格式：`^[a-z][a-z0-9-]{1,39}$`。
@@ -107,6 +107,8 @@ T3 已经实现了这三种情况（`<repo>/apps/server/src/project/ManagedProje
 - 不属于项目的对话使用"个人"数据库。它的文件仍然写在自己的 scratch 文件夹里。
 
 ## 3. App 清单（app.json）
+
+可选的 `supportedClients` 只接受 `desktop`、`web`、`mobile` 组成的非空、无重复数组。省略时保留原有运行范围。项目型安装包必须声明，当前宿主只支持桌面。实际可用端取声明与来源、宿主能力的交集。布局、设备名称、页面传参和项目权限不决定客户端类型。
 
 ```json
 {
@@ -216,6 +218,8 @@ type AppVersion = {
 - 服务端在启动时加载内置 App。它按顺序查找三个位置：静态文件目录下的 `built-in-apps/`、服务端打包文件旁边的 `client/built-in-apps/`（桌面开发版使用打包后的服务端，并且没有静态文件目录）、源码里的 `apps/base/dist`。三处都没有，或者构建产物不完整或无效时（缺少 `app.json`、清单无法读取或校验失败、清单的 `id` 不符、入口文件缺失），服务端跳过该 App，记录一条包含 App `id` 和原因的警告，其余功能照常启动。
 
 ## 4. 项目数据库
+
+项目型安装的目标契约要求宿主按 `base-schema.json` 建立，逻辑名映射到固定的物理表和持久的来源标识。项目授权与表归属分别校验。只读查询、预取和订阅不创建库、目录、元数据或表。无表时保留内存状态，遇到同名无主表或归属冲突不能接管。自建 App 只访问普通表，普通对话的 Base 工具按既有权限只读查询专属表，宿主负责结构和任务结果回填。
 
 ### 4.1 文件与连接
 
@@ -350,9 +354,11 @@ type ProjectDbChanged = {
   3. 原子保留策略（`db.previewRetentionPolicy` / `db.applyRetentionPolicy`）：基于 DST 安全的 IANA 时区日历天边界与行数上限计算并清理；应用时校验 `expectedDataVersion` 与 `expectedDayKey`，不匹配返回 `status: "conflict"` 或 `"day_changed"` 而不删数据；支持通过 `cutoffSync` 同步状态表阈值并在清理墓碑前推进水印；宿主在每次读取前及每 15 分钟自动执行到期清理，即使 App 暂停或卸载也保持生效。
   4. 表可见性与元数据（`db.setTableVisibility` / `db.getMetadata`）：查询当前 `dataVersion`、`timeZone`、`hiddenTables`、`retentionPolicy`、`sizeBytes` 和 `quotaBytes`。
   5. 单库配额与表级只读白名单：超过 `quotaBytes`（`appData` 默认 256 MiB）的非删除写入拒绝返回 `quota_exceeded`，绝不静默删旧数据；跨项目只读查询支持服务端 `SQLITE_READ` `allowedTables` 白名单。
-- **宿主绑定数据库目标（`AppDbTarget`）**：`appBridge` 支持 `{ kind: "project", projectId }` 与 `{ kind: "appData", environmentId, dataId }` 两种目标，始终由宿主绑定，忽略 App 传入的任何 `projectId` 或 `dataId`；收到 `deleted: true` 或 `data_deleted` 后立即失效并拒绝后续数据库调用。
+- **宿主绑定数据库目标（`AppDbTarget`）** 由宿主选择项目 Base（`project`）、独立数据集（`appData`）或已授权项目关联（`installedProject`）。页面不能指定其他项目或数据集。独立数据集收到 `deleted: true` 或 `data_deleted` 后失效。项目型安装包只开放[受限记录接口](#项目-app-数据通道)，解绑或换版后旧页面需重新打开。
 
 ## 5. SDK
+
+项目安装包使用 `db.records` 接受逻辑表、操作和结构化参数。项目文件沿用第 2 节的边界。主机提供了[项目文件 RPC](#项目-app-文件)，页面 SDK 已接入 `workspace.list/readText/writeText/readBlob/createBlob`。宿主逐次验证项目、快照、启用标记、当前许可及写入上限。已授予的查看权限不允许持久化。接口尚未接入时拒绝操作，不回落到任意 SQL 或附件接口。
 
 SDK 是注入到每个 App 页面的脚本。它提供 `window.bottega`。
 
@@ -367,7 +373,8 @@ interface Bottega {
     theme: "light" | "dark";
     surface: "page" | "panel" | "window" | "widget"; // 第 6.6 节
     route: string; // 第 6.7 节。没有指定时是 ""
-    canWrite: boolean; // 当前环境会话是否有项目数据库与文件的写权限
+    canWrite: boolean; // 当前数据库可写。文件权限另查 workspace。
+    workspace?: Pick<ProjectFileAccess, "read" | "write" | "writeLimits" | "reason">;
     browser: {
       view: "unsupported" | "prompt" | "denied" | "granted";
       observe: "unsupported" | "prompt" | "denied" | "granted";
@@ -566,6 +573,46 @@ interface Bottega {
     renew(): Promise<void>;
   };
 
+  workspace: {
+    canWrite(input: {
+      operation: "writeText" | "createBlob";
+      path: string;
+      size?: number;
+    }): boolean;
+    list(input: {
+      path: string;
+      cursor?: string;
+      limit?: number;
+    }): Promise<
+      WorkspaceFailure | { status: "ok"; entries: WorkspaceEntry[]; nextCursor: string | null }
+    >;
+    readText(input: { path: string }): Promise<
+      | WorkspaceFailure
+      | {
+          status: "ok";
+          text: string;
+          eol: "lf" | "crlf" | "cr" | "mixed" | "none";
+          revision: string;
+          size: number;
+          mtimeMs: number;
+        }
+    >;
+    writeText(input: {
+      path: string;
+      text: string;
+      expectedRevision: string;
+    }): Promise<
+      WorkspaceFailure | { status: "ok"; revision: string; size: number; mtimeMs: number }
+    >;
+    readBlob(input: {
+      path: string;
+    }): Promise<WorkspaceFailure | { status: "ok"; blob: Blob; size: number }>;
+    createBlob(input: {
+      path: string;
+      blob: Blob;
+    }): Promise<WorkspaceFailure | { status: "ok"; path: string; size: number }>;
+  };
+
   files: {
     put(
       file: Blob,
@@ -579,6 +626,10 @@ interface Bottega {
   on(event: "navigate", listener: (route: string) => void): () => void; // 第 6.7 节
   on(event: "localechange", listener: (locale: string) => void): () => void;
   on(event: "permissionschange", listener: (canWrite: boolean) => void): () => void;
+  on(
+    event: "workspacepermissionschange",
+    listener: (access: Bottega["context"]["workspace"]) => void,
+  ): () => void;
   on(event: "fileaccesschange", listener: () => void): () => void;
   on(
     event: "agentdone",
@@ -655,6 +706,8 @@ type ErrorCode =
 
 ## 6. 桥协议
 
+宿主从当前文档绑定调用身份。自建项目 App、项目型安装、独立数据集和宿主管理使用各自的入口。安装版的项目、安装、关联和启用标记均取自主机，不能由页面拼装。换版、解除或会话失效时停用旧桥和监听，丢弃过期回执。
+
 App 页面与宿主之间使用 `window.postMessage`。所有消息是可结构化克隆的对象。
 
 ### 6.1 信封
@@ -689,7 +742,7 @@ type BridgeMessage =
 | `db.applyRetentionPolicy`   | App → 宿主  | `{ expectedDataVersion, expectedDayKey, policy }`                        | `{ status, rowsDeleted, eventRowsDeleted, dataVersion, dayKey, cutoffUtc }`                                                       |
 | `db.subscribe`              | App → 宿主  | `{ subscriptionId, tables }`                                             | `{}`                                                                                                                              |
 | `db.unsubscribe`            | App → 宿主  | `{ subscriptionId }`                                                     | `{}`                                                                                                                              |
-| `ai.call`                   | App → 宿主  | `{ name, input }`                                                        | `{ result }`                                                                                                                      |
+| `ai.call`                   | App → 宿主  | `{ name, input, configuration }`                                         | `{ result } 或 { status }`                                                                                                        |
 | `agent.run`                 | App → 宿主  | `{ prompt, title }`                                                      | `{ threadId }`                                                                                                                    |
 | `app.error`                 | App → 宿主  | `AppErrorReport`（第 6.5 节）                                            | `{}`                                                                                                                              |
 | `files.put`                 | App → 宿主  | `{ name, bytes }`                                                        | `{ id, url, type?, size? }`                                                                                                       |
@@ -797,6 +850,8 @@ Base 通过 `ui.routeChanged` 报告当前表和视图。整页的 `route` 查�
 
 ## 7. App 页面的安全
 
+受限 App 按已认证的客户端判断。浏览器会话为 Web，本机桌面启动授权为桌面。Connect 在 `POST /oauth/token` 的交换或续期中声明 `client_surface`，通过已有校验后只补空值。此声明信任已授权客户端，不提供远程设备证明。未知类型不能打开受限 App。不支持的端不能获得项目数据、入口或挂载。HTTP 访问受限资源必须持有主机核准的当前挂载，嵌入策略仅允许实际批准的父来源。
+
 | 项目             | 规则                                                                                                                                                     |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | iframe           | `sandbox="allow-scripts allow-forms"`，`allow="fullscreen"`。不加 `allow-same-origin`                                                                    |
@@ -868,6 +923,8 @@ App 静态文件和运行时文件需要读取权限。宿主在注入 SDK、样
 
 ## 8. 服务端 RPC
 
+安装生命周期按主机和包串行处理。项目型安装允许零个关联。宿主先选项目并准备关联，用户在原生界面确认后才能启用。每次确认校验当前会话和项目根身份。重绑产生新的关联标识，换版或恢复轮换启用标记。文件授权、模型设置与任务按来源和项目隔离。任务接口接入后，新任务的 `AppThreadOrigin.sourceKey` 由服务端生成，旧任务只归入原自建来源。
+
 新增的方法加在 `<repo>/packages/contracts/src/rpc.ts` 的 `WS_METHODS`，处理函数加在 `<repo>/apps/server/src/ws.ts`。类型定义放在新文件 `<repo>/packages/contracts/src/bottega.ts`。
 
 | 方法名                                    | 输入                                                                    | 输出                                 | 说明                                                                    |
@@ -885,11 +942,12 @@ App 静态文件和运行时文件需要读取权限。宿主在注入 SDK、样
 | `apps.publish`                            | `{ projectId, appId }`                                                  | `{ version }`                        | 第 3.1 节的发布步骤。不运行检查                                         |
 | `apps.versions`                           | `{ projectId, appId }`                                                  | `AppVersion[]`                       | 从新到旧                                                                |
 | `apps.restore`                            | `{ projectId, appId, snapshotId }`                                      | `{}`                                 | 第 3.1 节的恢复步骤                                                     |
-| `apps.aiCall`                             | `{ projectId, appId, name, input }`                                     | `{ result }`                         | 第 11.1 节                                                              |
-| `apps.agentRun`                           | `{ projectId, appId, prompt, title }`                                   | `{ threadId }`                       | 第 11.2 节                                                              |
-| `apps.getSettings`                        | `{ projectId, appId }`                                                  | `AppSettings`                        | 第 11.3 节                                                              |
-| `apps.setSettings`                        | `{ projectId, appId, settings }`                                        | `{}`                                 | 第 11.3 节                                                              |
-| `apps.aiLog`                              | `{ projectId, appId }`                                                  | 最近 50 次 AI 调用的记录             | 第 11.1 节                                                              |
+| `apps.resolveAiSelections`                | `{ ref, version }` 或自建 App 设置的 `AppRef`                           | 可用选项和各档实际目标               | 仅宿主，不发送正文                                                      |
+| `apps.aiCall`                             | `{ ref, version, expectedSelection, name, input }`                      | `{ result }` 或 `{ status }`         | 第 11.3 节                                                              |
+| `apps.agentRun`                           | `{ projectId, appId, document?, prompt, title }`                        | `{ threadId }`                       | 第 11.2 节                                                              |
+| `apps.getSettings`                        | `AppAiTarget`                                                           | `AppSettings`                        | 第 11.3 节                                                              |
+| `apps.setSettings`                        | `{ ...AppAiTarget, settings }`                                          | `{}`                                 | 第 11.3 节                                                              |
+| `apps.aiLog`                              | `AppAiTarget`                                                           | 最近 50 次 AI 调用的记录             | 第 11.1 节                                                              |
 | `apps.reportError`                        | `{ projectId, appId, version?, report, recentCalls? }`                  | `{}`                                 | 第 6.5 节。`recentCalls` 最多 20 条。带版本时忽略旧页面的记录           |
 | `apps.errors`                             | `{ projectId, appId }`                                                  | `{ errors, recentCalls }`            | 第 6.5 节                                                               |
 | `apps.clearErrors`                        | `{ projectId, appId }`                                                  | `{}`                                 | "忽略"按钮                                                              |
@@ -920,7 +978,8 @@ type AppDetail = AppSummary & {
   entryUrl: string; // 已签名的 App 入口地址
   fileUrlPrefix: string; // 同一项目的已签名附件地址前缀
   accessExpiresAt: number; // 签名地址到期的 Unix 毫秒时间
-  snapshotId: string; // 当前快照的标识。客户端在它变化时重新加载 App
+  snapshotId: string; // 当前快照的标识
+  activationId?: string; // 新宿主签发。即使恢复到相同快照也会变化，旧文档不能沿用
   version: number; // 当前版本的显示编号。内置 App 为 0
   runtimeVersion: string;
 };
@@ -1080,6 +1139,8 @@ Web、桌面和移动端构建使用 `T3CODE_CLERK_JWT_TEMPLATE=@session` 时，
 `bottega_app_check` 检查 App 能否使用，不只检查能否打开。
 
 它运行两次：一次用只有表结构、没有数据的数据库副本，一次用带数据的副本。两次都使用内存中的副本，所以检查不会修改真实数据。检查使用 T3 已有的无头浏览器（`<repo>/apps/server/src/htmlRender/headlessChrome.ts`）。
+
+声明 `projectFiles` 时，两轮各建一个合成项目目录，空库轮只读，交互轮按有效许可写入临时文件。检查仅提供模拟的 AI 和任务结果。独立安装包在发行前可用 `checkProjectArchive` 执行同样的检查，先核验本地 ZIP，使用临时记录库，不查询真实项目。运行时安装器仍只做静态检查。
 
 `steps` 是 agent 给出的操作，最多 10 步，在带数据的那一次里执行：
 
@@ -1394,7 +1455,7 @@ App 使用 AI 有两种方式。它们解决不同的问题，不能互相代替
 
 `apps.aiCall` 的步骤：
 
-1. 在清单里找到 `name`。找不到返回 `invalid_request`。
+1. 在当前来源清单里查找函数，未声明时返回 `permission_denied`。
 2. 按 `input` 校验输入。不符合返回 `invalid_request`。App 检查使用同样的输入校验。
 3. 按输入的字段名替换模板，包括中文和连字符。替换后超过 100 KB 返回 `too_large`。
 4. 按第 11.3 节确定 agent 和模型。没有可用的返回 `agent_unavailable`。
@@ -1406,11 +1467,11 @@ App 使用 AI 有两种方式。它们解决不同的问题，不能互相代替
 
 Codex 调用前会核对并关闭已启用的 MCP 服务。无法核对时返回 `agent_unavailable`。
 
-调用记录：服务端为每个 App 保留最近 50 次调用，包含函数名、时间、耗时、状态、agent 和模型。不保存输入和输出的内容。它显示在 App 的设置里。
+调用记录：服务端为每个 App 保留最近 50 次调用，包含函数名、时间、耗时、状态、agent 和模型。不保存输入和输出的内容。记录只供宿主查询，设置页仅展示模型与项目访问选项。
 
 实现方式：T3 的每个 provider 已经有文本生成通道（`<repo>/packages/provider-core/src/server/textGeneration.ts`），用于对话标题、提交信息等六种固定的操作。它内部的执行器接受任意的提示词和输出结构（`textGenerationOperations.ts` 的 `Runner`）。Bottega 增加第七种操作 `generateStructured`，直接把提示词和输出结构交给执行器。用 `fromRunner` 构建的 provider 自动得到它。这是对继承文件的修改，范围限于这一个接口和 `fromRunner` 里的一个方法。
 
-有文本生成通道的 provider：Claude、Codex、OpenCode、Cursor、Pi、Grok、Antigravity。通过 ACP Registry 接入的 agent（例如 Kimi、Devin）没有这个通道，不能用于 AI 调用。
+当前 Codex 和 Claude 支持 App 结构化生成所需的精确模型核验和发送前检查。其他驱动接入两项检查后才能开放。
 
 ### 11.2 Agent 任务
 
@@ -1418,7 +1479,7 @@ Codex 调用前会核对并关闭已启用的 MCP 服务。无法核对时返回
 
 1. 读取 App 的清单，得到 `permissionMode`。
 2. 在该项目里创建一个对话。标题是 `title`，或 `<App 名>: <prompt 的前 40 个字符>`。对话带标记 `origin: { kind: "app", appId }`。
-3. 优先使用项目默认 agent 和模型。项目未指定时继承主机默认值。默认 provider 在项目中停用、不可用或设置为自动时，沿用新对话的选模规则。也支持通过 ACP 接入的 agent。
+3. 优先使用当前来源的显式选择。自动模式沿用新对话的项目、主机和额度备用规则。各阶段都排除独立文本 API、ACP 和项目禁用的账号。
 4. 发送 `prompt`，立即返回 `{ threadId }`。不等待这一轮结束。
 5. 客户端在 App 旁边打开这个对话。用户在对话里查看过程并审批。
 6. 这一轮结束时，宿主向 App 发送 `agentdone` 事件。App 用 `db.subscribe` 得到数据的变化。
@@ -1427,31 +1488,14 @@ Codex 调用前会核对并关闭已启用的 MCP 服务。无法核对时返回
 
 带 `origin.kind = "app"` 的对话默认折叠在侧栏中对应主机的 App 下面。
 
-### 11.3 App 的 AI 设置
+### 11.3 App 的 AI 设置与执行
 
-```ts
-type AppSettings = {
-  // null 表示跟随全局设置
-  aiModelSelection: ModelSelection | null;
-};
-```
+宿主按项目和来源保存一份 `aiModelSelection`，同时供结构化调用和工具任务使用。空值表示自动。显式选择固定 Agent 实例、模型和有效选项。自动结构化调用优先全局文本选择。遇到独立 API 时只从当前项目可用的 Agent 选择，调用前在沙箱外显示实际账号和模型。自动任务继承新对话的默认和额度备用规则。ACP 和独立文本 API 均不可选。
 
-`ModelSelection` 是 T3 已有的类型（provider 实例加模型）。
-
-AI 调用使用的 agent 和模型按这个顺序确定：
-
-1. 该 App 的 `aiModelSelection`。
-2. 全局设置"App 的 AI 调用"（服务端设置 `appAiModelSelection`）。
-3. T3 已有的全局设置 `textGenerationModelSelection`。
-
-界面：
-
-- 全局设置里增加一项"App 的 AI 调用"。
-- 每个 App 的设置里有一项"AI 调用使用的 agent"，可以覆盖全局设置，并列出该 App 声明的 AI 函数和调用记录。
-- 两处的选择列表只包含有文本生成通道的 provider 实例。通过 ACP 接入的 agent 不出现在列表里。
-- 没有任何可用的 provider 时，设置里显示说明，`ai.call` 返回 `agent_unavailable`。
-
-这些设置保存在主机的服务端设置里，不写入 `app.json`。原因：`app.json` 由 agent 编写并且可以分发；使用哪个 agent 是这台主机上的用户的选择。
+- 主机用 `apps.resolveAiSelections({ref, version})` 查询清单所需的目标和选项。返回给页面的只有每个函数的不透明配置版本。桥在可见提示渲染后绑定 `expectedSelection`，排队时固定版本。调用前再次核验文档、许可、账号和精确模型。安装版仅接受用户触发的清单函数，禁止启动对话。
+- `ai.call` 成功返回 `{result}`。停发时正常返回 `{status}`，状态包括 `selection_changed`、`agent_unavailable`、`stale_snapshot`、`stale_grant` 和 `permission_denied`。不自动重试，不写入失败缓存。
+- 版本化来源键为 `["v2","project",projectId,appId]` 或 `["v2","installedProject",projectId,appId,ownerSource,installationId,bindingId]`。设置、任务来源、队列、缓存和最多 50 条不含正文的调用记录按此隔离。旧键、旧记录及没有来源键的任务只归自建来源。解除关联时清除该关联的设置和记录。
+- 选择器复用输入框组件。只有驱动能执行的模型选项才显示，托管 Codex 不提供速度。用户的 App 设置不会改动全局或项目的默认模型。
 
 ## 12. Skill 注入
 
@@ -1640,21 +1684,68 @@ daemon 在确认发送前保存回执。主待发送目录不可写时，daemon 
 
 文件：`<repo>/packages/contracts/src/bottegaInstalledApps.ts`、`<repo>/packages/shared/src/bottega/appInstallLinks.ts`、`<repo>/apps/server/src/persistence/bottega/016_InstalledApps.ts`、`<repo>/apps/server/src/bottega/installedApps/`、`<repo>/apps/web/src/bottega/apps/InstalledApp*.tsx`。
 
+安装方式由主机登记的来源决定。独立数据集型沿用 X 的 `dataId`、Space 和浏览器能力。项目型只有一份安装，不创建数据集。仅在项目授权后才能打开项目页面。项目型的包体上限为 5 MiB，解压上限 16 MiB，最多 128 个文件、4 张业务表和 4 个无工具函数。脚本须可解析，禁止动态执行。安装不等于项目授权。解除和卸载保留项目文件与已写入的数据。
+
+**项目型安装的当前边界**（2026-12-28）
+
+- 主机迁移 `018_AppClientSurface` 和 `019_ProjectAppInstalls` 分别保存会话端和项目型安装。旧 X 的 `data_id` 仍为必填。项目型预览返回 `kind: "project"`，省略 `datasetLabel`，已安装版本通过 `projectInstall` 返回。`installedApps.list` 中的 `projectApps` 只在有符合条件的项目型安装时返回。
+- `installedApps.changeProject` 支持 `install`、`prepare`、`confirm`、`unbind`、`rollback` 和 `uninstall`。需要桌面会话及项目和管理权限。`prepare` 只返回当前与新增范围、目标项目和五分钟内有效的一次性确认票据。断开原连接、切换版本、移动项目或改变授权后不能复用票据。
+- `confirm` 的 `allow` 同意本次展示的申请，`view` 仅用于首次关联。首次 `decline` 不建立关联，升级时 `decline` 保留原范围。目录规则按路径段匹配，子目录例外优先。`view` 在升级和恢复后都不提示新增写入。关联只保存在主机库。
+- `installedApps.openProject` 核对项目、安装、快照、关联及启用标记，检查项目表归属。返回 `canWrite` 和 `storage`（`memory` 或 `project`）。同名无主表、其他来源、结构不符或回收站冲突返回 `schema_incompatible`。项目库不可读返回 `data_unavailable`。探测不会创建项目库或补列。
+- 声明端限制的资源必须同时有签名挂载和匹配原会话的 HTTP 认证，返回 `no-store`。签发连接断开或会话撤销后失效。桌面由宿主通过已认证的 WS 取得当前挂载专用的 `desktopChannel`，仅在匹配的 Electron 窗口、来源、路径与挂载上附加 `X-Bottega-App-Channel`。服务端同时检查原连接和会话。此字段不进入 URL、SDK、持久化或日志。浏览器使用同会话认证。缺少认证时停止加载。
+- 桌面端可在「从链接安装」中粘贴「撰写」的 GitHub 版本链接。只有预发布包时须使用带版本号的链接。主机按 `zhuanxie` 登记的目录、操作和函数限制权限。用户选择项目并授权后才能打开正文。校对等操作在 App 内返回结果。
+
+### 项目 App 文件
+
+- `projectFiles` 声明可读目录和可选的可写目录。逐项校验后才折叠根范围 `.`。自建 App 用已发布项目和 App 标识，项目安装包用项目、安装和关联标识。内置 App、独立数据集、未授权或未发布的版本没有这条通道。文件能力启用严格脚本策略。
+- 宿主调用 `apps.getProjectFileAccess` 和 `apps.setProjectFileAccess`，传入上述来源，修改时附上 `{snapshotId,activationId,grantRevision}` 和决定。许可只保存在主机。发布和恢复换启用标记，单独改变许可只换修订号。修改按当前版本比较，新增范围可单独拒绝。读取和写入都受当前设备、项目和来源限制。
+- `apps.workspaceRead` 和 `apps.workspaceWrite` 由宿主附加来源与版本。支持目录分页、获取完整 UTF-8 文本及版本、按版本保存已有文本、分块读取文件和分块新建图片。冲突、撤权、超限、过期等返回业务状态。正文含 BOM 不超过 1 MiB。二进制上限 25 MiB，每次请求只传一块，原始块上限 192 KiB。项目安装包另受内置操作和目录上限约束。
+- 工作区文件面板和 App 共用两条磁盘读取通道及同一真实路径写锁。上传只在受管目录暂存，完成时独占发布。App 只在用户操作时在清单声明且用户同意的范围内写入。项目文件没有自动备份，恢复 App 版本不会撤销文件修改。
+
+- 页面用 `workspace.list({path,cursor?,limit?})`、`readText({path})`、`writeText({path,text,expectedRevision})`、`readBlob({path})` 和 `createBlob({path,blob})`。SDK 在消息通道两端分块，传输属于当前文档。宿主只投影 `context.workspace.{read,write,writeLimits,reason}`，变更用 `workspacepermissionschange`。单独的 `context.canWrite` 不授予文件权限。
+- 摘要的 `hasProjectFiles` 供宿主在获取页面前检查权限。设备无读取权或关联失效时卸载。仅许可变化更新现有文档，启用标记变更时暂停旧桥，作者取回输入后手动重开。设置和确认只通过原生界面操作。检查器用独立合成工作区，不保留授权。
+
+主机契约定义在 `packages/contracts/src/bottegaWorkspace.ts`，经 `bottega.ts` 导出。查询许可传 `ref`，修改传 `{ ref, version, decision }`，成功返回 `{ status: "ok", access }`。自建 App 的首次写入决定使用空的 `grantRevision`。安装包首次许可由 `installedApps` 的关联确认建立。主机迁移 020 将自建 App 的许可和启用记录分表保存，在已有安装关联上补充获批操作的上限。已关联的安装包没有已知写入上限时需要重新确认写入。
+
+用户拒绝更大的写入范围后，主机单独保存用户确认过的限制和仍然生效的限制。`allow_writes` 恢复原来获批的范围。设置页在「未允许」中列出拒绝的目录和 `declinedWriteLimits`，只有明确选择允许列出的全部变更时才发送 `allow_all_writes`。切换只读状态不会扩大原有授权。
+
+保存已有正文时，主机保留文件所有者、所属组和普通权限位。当前只在 Linux 和 macOS 上替换能够检查权限的普通文件。文件带有额外访问控制列表或无法保留原权限时，保存停止，原文件保持不变。
+
+文件操作传 `{ref, version, request}`。页面不能指定身份或回答授权。读接口要求 `filesystem:read`，写接口还要求 `filesystem:write` 和可管理项目的会话。服务会再次确认授权与项目状态。
+
+| RPC                   | `request.operation`                      | 参数与成功结果                                                                                                                                                                                              |
+| --------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps.workspaceRead`  | `list`                                   | 传 `path` 和可选的 `cursor`、`limit`。默认检查 100 项，最多 200 项。返回直接子项 `entries` 和 `nextCursor`，即使空页也要读到游标为空                                                                        |
+| `apps.workspaceRead`  | `readText`                               | 按 `path` 返回 `text`、`revision`、`size`、`mtimeMs` 和 `eol`。换行标记为 `lf`、`crlf`、`cr`、`none` 或只读的 `mixed`                                                                                       |
+| `apps.workspaceWrite` | `writeText`                              | 传 `path`、`text`、`expectedRevision`。只更新已有文件，保留原有单个 BOM。在同一目录写完并同步临时文件，复核授权和文件身份后再替换原文件。按原始字节计算修订。相同目标按成功处理。返回新修订、大小和修改时间 |
+| `apps.workspaceRead`  | `readBlob`、`readChunk`                  | 首次传 `path`，后续传上次返回的 `transferId` 和下一字节的 `offset`。返回 `data`、`size`、`mime`、`offset`、`transferId` 和 `done`。最后一块通过复核后才能交付                                               |
+| `apps.workspaceWrite` | `createBlob`、`writeChunk`、`finishBlob` | 先传 `path`、`size`、`mime`，每块传 `transferId`、`offset`、Base64 的 `data`，按已确认偏移继续。最后传 `transferId` 和总长度对应的 `offset`，成功返回 `path` 和 `size`                                      |
+| `apps.workspaceRead`  | `cancel`                                 | 两个方向都能用 `transferId` 取消本连接的传输，返回 `cancelled`                                                                                                                                              |
+
+传输空闲 60 秒失效，每会话 2 个、主机 8 个。取消、断连、授权或版本改变时清理暂存。多块下载结束前再读取一次源文件核对完整摘要。新建图片时拒绝重名、跨文件系统发布和无法验证继承权限的目标。
+
+### 项目 App 数据通道
+
+- 自建页面沿用 SDK 的 `db.*`。宿主通过 `appDb.query`、`appDb.exec`、`appDb.transaction`、`appDb.updateRow`、`appDb.migrate`、`appDb.tables`、`appDb.setTableVisibility`、`appDb.getMetadata`、`appDb.previewRetentionPolicy`、`appDb.applyRetentionPolicy` 和 `appDb.subscribe` 发送 `{ document, request }`。服务端核对 `document` 的 `projectId`、`appId`、`snapshotId` 与签名挂载 `mount`，拒绝跨项目或已失效的请求。宿主 Base 保留管理接口。普通对话的 Base 工具只能读取专属表。调用方由服务端指定，页面自报的来源只作变更显示。
+- 项目安装包经 `installedApps.records` 访问逻辑表。SDK 的 `db.records({table,operation,args})` 支持 `get`、`page`、`put` 和 `delete`。单条操作使用 `key`，写入还需 `expectedRevision`（插入为 null）和完整 `values`，删除需要当前修订。分页按键排序，`after` 为上一页最后一个可见键。返回 `storage` 和带 `key`、`revision`、`values` 的 `records`。只有首次获准插入时才在事务内创建表、登记 `owner_source` 和版本。查询和订阅不创建目录。草稿修订由宿主生成，更新或删除遇到 `conflict` 时保留本地输入，重新读取后再由用户决定。
+- `installedApps.recordsSubscribe` 接收宿主提供的 `ref` 与逻辑表列表。空列表表示本包全部可见表。成功提交后只推送关联可见的逻辑名，回滚不通知。首次建表前就能订阅。授权、项目根及版本在每次返回数据前复核。
+- `/apps/installed/$installationId` 接受宿主导航的 `environmentId` 与 `bindingId`，打开前从当前连接重取授权，缺少有效关联时停止执行。安装链接仍不能指定项目或关联。
+
 ### 17.1 安装链接与深层链接隔离
 
 - 官网安装链接和 `<scheme>://apps/install/<packageId>[?version=<semver>]` 只传递包标识和可选版本号。
-- 「从链接安装」也接受 `github.com/thinkingjimmy/bottega-x`、仓库的 Releases 页面和 `/releases/tag/v<version>`。粘贴框把链接转换成包标识和可选版本，不把原始网址交给服务器。其他地方点击 GitHub 链接仍打开网页。
+- 「从链接安装」也识别 `github.com/thinkingjimmy/bottega-x`、`github.com/thinkingjimmy/bottega-write`、仓库的 Releases 页面和 `/releases/tag/v<version>`。粘贴框把链接转换成包标识和可选版本，不把原始网址交给服务器。其他地方点击 GitHub 链接仍打开网页。
 - 桌面端在 `DesktopClerk.ts` 中通过独立分支接收安装链接并路由到 `/apps/install/$packageId`（由 Bottega 自行绘制安装确认页，不信任网页文本，绝不静默安装或预授网页观察权限）。
 
 ### 17.2 官方白名单直连校验与静态包硬检查
 
 - MVP 信任内置的官方仓库路径。`OfficialAppAllowlist.ts` 定义每个包的来源和权限上限。仓库数字 ID 只用于本地安装记录。客户端不查询 GitHub REST API，也不验证远端的仓库数字 ID、不可变发布状态或独立签名。
 - 当用户打开安装链接或手动检查更新时，`GitHubReleaseFetcher.ts` 从官方仓库的最新发布或指定版本读取 `checksums.json`。用户确认后按预览版本下载 `<packageId>-v<version>.zip`，核对文件长度和预览时的 SHA-256。所有下载地址均由宿主构造。
-- `BundleVerifier.ts` 在写入磁盘前对压缩包执行硬检查：限制压缩体积、流式解压总字节数（防 zip bomb）与文件数；拒绝路径穿越、绝对路径、隐藏目录（`.git`/`.bottega`）、Unix 符号链接、大小写折叠重名、未知清单能力、`ai`/`agent`/`network` 字段及任何外链脚本/CDN/样式引用（`esm.sh`、`cdn.jsdelivr.net`、`<meta http-equiv="refresh">`、外链 `import`、`@import`/`url(http...)`）。
+- `BundleVerifier.ts` 在写入磁盘前对压缩包执行硬检查：限制压缩体积、流式解压总字节数（防 zip bomb）与文件数；拒绝路径穿越、绝对路径、隐藏目录（`.git`/`.bottega`）、Unix 符号链接、大小写折叠重名、未知清单能力、独立数据集的 `ai`、项目型的 `browser`、两类包的 `agent`/`network` 字段及任何外链脚本/CDN/样式引用（`esm.sh`、`cdn.jsdelivr.net`、`<meta http-equiv="refresh">`、外链 `import`、`@import`/`url(http...)`）。
 
 ### 17.3 全端沙箱边界与卸载/重装生命周期
 
 - 已安装 App 资产经由 `/api/installed-apps/<installationId>/<snapshotId>/~<grant>/<path>` 提供（同时支持 `/api/app-runtime/*` 的同凭证校验），始终应用 `strictNoExternalScripts: true` 与当前快照前缀限定的 CSP（移除 `esm.sh`/`cdn.jsdelivr.net`、`connect-src 'none'`），并在桌面端通过 `AppFrameNavigation.ts` 与集中 `AppFrameNetworkGuard` 拦截导航逃逸与外联请求。
-- 数据库流量经由宿主绑定 `dbTarget: { kind: "appData", environmentId, dataId }` 写入独立隔离库，`appBridge` 显式阻断 `ai.call`、`agent.run`、`files.put` 与项目文件接口。
-- 非桌面端（Web / 移动端）按 D-40 约束**不执行外部安装包前端代码**，访问 `/apps/installed/$installationId` 时直接渲染内置 Space 数据集视图（`SpaceAppDataPage`）。
+- 独立数据集的数据库流量经由宿主绑定 `dbTarget: { kind: "appData", environmentId, dataId }` 写入独立隔离库，`appBridge` 显式阻断 `ai.call`、`agent.run`、`files.put` 与项目文件接口。
+- 非桌面端（Web / 移动端）按 D-40 约束**不执行外部安装包前端代码**，项目型不加载页面或项目数据，独立数据集访问 `/apps/installed/$installationId` 时直接渲染内置 Space 数据集视图（`SpaceAppDataPage`）。
 - 卸载删除本地快照并立即吊销全部资产签名凭证，但**保留** Space 中的隔离数据库、库内隐藏表标记、数据源时区与自动保留策略；重装时可重新关联同一包标识下仍为 `active` 的隔离数据集，严禁接管已通过 `appData.delete` 永久墓碑化（`deleted`）或属于其他包的 `dataId`。

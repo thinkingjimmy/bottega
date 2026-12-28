@@ -1,3 +1,5 @@
+// bottega: Isolated App checks own the child frame lifecycle.
+import { checkFrameTarget } from "../apps/check/FrameTargets.ts";
 import { graphemePrefix } from "@t3tools/shared/graphemes";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { HTML_RENDER_COLUMN_WIDTH } from "@t3tools/shared/htmlRender";
@@ -204,7 +206,10 @@ const Measured = Schema.Struct({ result: Schema.Struct({ value: Schema.Finite })
 // Effect's spawner names the signal that ended a child only in its error message.
 const EXIT_SIGNAL = /signal: '(SIG[A-Z0-9]+)'/;
 
+// bottega: Chromium may isolate a sandboxed App in a separate renderer target.
 interface PageEvents {
+  // bottega: Chromium may move the checked iframe to a child target.
+  frameSession?: string;
   readonly mainFrameId: string;
   body: Uint8Array | undefined;
   loaded: Deferred.Deferred<void, BrowserFailure> | undefined;
@@ -342,7 +347,10 @@ const launchBrowser = Effect.fnUntraced(function* (input: {
     const sessionId = message?.sessionId;
     const page = sessionId === undefined ? undefined : pages.get(sessionId);
     if (sessionId === undefined || !page || !message?.method) return yield* Effect.void;
-    if (message.method === "Page.loadEventFired") {
+    // bottega: Start interception before letting the checked frame request its SDK.
+    if (page.serve && (yield* checkFrameTarget(message.method, message.params, page, pages, post)))
+      return;
+    if (message.method === "Page.loadEventFired" && sessionId !== page.frameSession) {
       return yield* page.loaded ? Deferred.succeed(page.loaded, undefined) : Effect.void;
     }
     if (message.method === "Fetch.requestPaused") {
@@ -519,6 +527,19 @@ const launchBrowser = Effect.fnUntraced(function* (input: {
       ...(serve ? { serve } : {}),
     };
     pages.set(sessionId, events);
+    // bottega: An out-of-process check frame has its own Fetch and Runtime domains.
+    if (serve)
+      yield* send(
+        "Target.setAutoAttach",
+        {
+          autoAttach: true,
+          waitForDebuggerOnStart: true,
+          flatten: true,
+          filter: [{ type: "iframe" }, { exclude: true }],
+        },
+        Ignored,
+        sessionId,
+      );
     yield* send("Page.enable", {}, Ignored, sessionId);
     yield* send("Runtime.enable", {}, Ignored, sessionId);
     yield* send("Log.enable", {}, Ignored, sessionId);
@@ -637,10 +658,13 @@ const launchBrowser = Effect.fnUntraced(function* (input: {
     );
 
     // bottega: Keep App check evaluation in the fixture host or an isolated world.
-    const evaluate = Effect.fnUntraced(function* (expression: string, contextId?: number) {
+    const evaluate = Effect.fnUntraced(function* (
+      expression: string,
+      context?: { sessionId: string; contextId: number },
+    ) {
       const data = yield* send(
         "Runtime.evaluate",
-        { expression, contextId, awaitPromise: true, returnByValue: true },
+        { expression, contextId: context?.contextId, awaitPromise: true, returnByValue: true },
         Schema.Struct({
           result: RemoteObject,
           exceptionDetails: Schema.optional(
@@ -650,7 +674,7 @@ const launchBrowser = Effect.fnUntraced(function* (input: {
             }),
           ),
         }),
-        sessionId,
+        context?.sessionId ?? sessionId,
       );
       if (data.exceptionDetails) {
         return yield* new HtmlRenderBrowserError({
@@ -660,11 +684,13 @@ const launchBrowser = Effect.fnUntraced(function* (input: {
       return data.result.value;
     });
     const frameContext = Effect.fnUntraced(function* () {
+      const frameSession = events.frameSession;
       const tree = yield* send(
         "Page.getFrameTree",
         {},
         Schema.Struct({
           frameTree: Schema.Struct({
+            frame: Schema.Struct({ id: Schema.String, url: Schema.String }),
             childFrames: Schema.optional(
               Schema.Array(
                 Schema.Struct({ frame: Schema.Struct({ id: Schema.String, url: Schema.String }) }),
@@ -672,9 +698,9 @@ const launchBrowser = Effect.fnUntraced(function* (input: {
             ),
           }),
         }),
-        sessionId,
+        frameSession ?? sessionId,
       );
-      const frame = tree.frameTree.childFrames?.[0]?.frame;
+      const frame = frameSession ? tree.frameTree.frame : tree.frameTree.childFrames?.[0]?.frame;
       if (
         !frame ||
         new URL(frame.url).origin !== PAGE_ORIGIN ||
@@ -689,9 +715,9 @@ const launchBrowser = Effect.fnUntraced(function* (input: {
           worldName: "bottega-app-check",
         },
         Schema.Struct({ executionContextId: Schema.Number }),
-        sessionId,
+        frameSession ?? sessionId,
       );
-      return isolated.executionContextId;
+      return { sessionId: frameSession ?? sessionId, contextId: isolated.executionContextId };
     });
     const dispatchKey = (event: Record<string, unknown>) =>
       send("Input.dispatchKeyEvent", event, Ignored, sessionId);

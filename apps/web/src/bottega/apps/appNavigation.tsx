@@ -60,6 +60,10 @@ import { primaryEnvironmentIdAtom } from "../../state/primaryEnvironment";
 import { appPanelRouteKey, useAppPanelRoutes } from "./routes/appPanelRoutes";
 import { appSidebarPin, resolveEmbedOrigin } from "./appNavigation.logic";
 export { resolveEmbedOrigin };
+import { FileTabBadge } from "./WorkspaceAccess";
+import { isElectron } from "~/env";
+import { useInstalledAppsCatalog } from "./useInstalledAppsCatalog";
+import { installedProjectKey, parseInstalledProjectKey } from "./routes/installedProject";
 import { appDetail, appList, pinApp, runAppCommand } from "./appRpc";
 import { appWindowPath } from "./routes/appWindowPath";
 import { AppOptions, type AppOption } from "./authoring/AppOptions";
@@ -98,6 +102,7 @@ export function useAppSidebarToggle(app: AppSummary, environmentId: EnvironmentI
 }
 
 export function useAppDetail(app: AppRef, environmentId: EnvironmentId | null) {
+  if (parseInstalledProjectKey(app.appId)) environmentId = null;
   const embedOrigin = resolveEmbedOrigin();
   const target = environmentId
     ? {
@@ -109,7 +114,17 @@ export function useAppDetail(app: AppRef, environmentId: EnvironmentId | null) {
         },
       }
     : null;
-  return { target, detail: useEnvironmentQuery(target ? appDetail(target) : null) };
+  const catalog = useEnvironmentQuery(
+    environmentId && app.appId !== BOTTEGA_BASE_APP_ID
+      ? appList({ environmentId, input: { projectId: app.projectId } })
+      : null,
+  );
+  const summary = catalog.data?.find((item) => item.appId === app.appId);
+  return {
+    target,
+    summary,
+    detail: useEnvironmentQuery(target && !summary?.hasProjectFiles ? appDetail(target) : null),
+  };
 }
 
 export function SidebarAppRow({
@@ -238,37 +253,14 @@ function BaseTableMoveDialogHost({
   );
 }
 
-function useAppMenuParts({
-  app,
-  environmentId,
-  route,
-  beside = true,
-  windowed = false,
-  onClose,
-}: {
-  app: AppSummary;
-  environmentId: EnvironmentId;
-  route?: string | undefined;
-  beside?: boolean;
-  windowed?: boolean;
-  onClose?: (() => void) | undefined;
-}): {
-  readonly items: ReactNode;
-  readonly dialogs: ReactNode;
-} {
-  const gt = useGT();
+export function useOpenAppBeside(
+  app: Pick<AppSummary, "projectId" | "name" | "appId">,
+  environmentId: EnvironmentId,
+  route?: string,
+) {
   const router = useRouter();
   const newThread = useNewThreadHandler();
-  const sidebar = useAppSidebarToggle(app, environmentId, route);
-  const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
-  const edit = useEditApp(app, environmentId);
-  const [option, setOption] = useState<AppOption | null>(null);
-  const [moveOpen, setMoveOpen] = useState(false);
-  const baseTable =
-    app.appId === BOTTEGA_BASE_APP_ID && route ? baseTableFromRoute(route) : undefined;
-  const canMoveBaseTable = Boolean(baseTable && sidebar.available);
-
-  async function openBeside() {
+  return async function openBeside() {
     const latest = readThreadShells()
       .filter(
         (thread) =>
@@ -294,7 +286,37 @@ function useAppMenuParts({
         ...app,
         ...(route ? { route } : {}),
       });
-  }
+  };
+}
+
+function useAppMenuParts({
+  app,
+  environmentId,
+  route,
+  beside = true,
+  windowed = false,
+  onClose,
+}: {
+  app: AppSummary;
+  environmentId: EnvironmentId;
+  route?: string | undefined;
+  beside?: boolean;
+  windowed?: boolean;
+  onClose?: (() => void) | undefined;
+}): {
+  readonly items: ReactNode;
+  readonly dialogs: ReactNode;
+} {
+  const gt = useGT();
+  const openBeside = useOpenAppBeside(app, environmentId, route);
+  const sidebar = useAppSidebarToggle(app, environmentId, route);
+  const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
+  const edit = useEditApp(app, environmentId);
+  const [option, setOption] = useState<AppOption | null>(null);
+  const [moveOpen, setMoveOpen] = useState(false);
+  const baseTable =
+    app.appId === BOTTEGA_BASE_APP_ID && route ? baseTableFromRoute(route) : undefined;
+  const canMoveBaseTable = Boolean(baseTable && sidebar.available);
 
   const items = (
     <>
@@ -464,22 +486,30 @@ export function AppPanelTabMenu({
   onClose?: (() => void) | undefined;
   renderHost?: ((parts: AppMenuHostParts) => ReactNode) | undefined;
 }) {
-  const { detail } = useAppDetail(app, threadRef.environmentId);
+  const { detail, summary } = useAppDetail(app, threadRef.environmentId);
   const route = useAppPanelRoutes(
     (state) => state.routes[appPanelRouteKey(scopedThreadKey(threadRef), surfaceId)],
   );
-  if (!detail.data)
-    return renderHost ? <>{renderHost({ menuButton: null, menuItems: null })}</> : null;
+  const entry = detail.data ?? summary;
+  if (!entry) return renderHost ? <>{renderHost({ menuButton: null, menuItems: null })}</> : null;
   return (
-    <AppMenu
-      app={detail.data}
-      environmentId={threadRef.environmentId}
-      route={route ?? app.route}
-      beside={false}
-      compact
-      onClose={onClose}
-      renderHost={renderHost}
-    />
+    <>
+      {entry.hasProjectFiles ? (
+        <FileTabBadge
+          owner={{ kind: "project", projectId: app.projectId, appId: app.appId }}
+          environmentId={threadRef.environmentId}
+        />
+      ) : null}
+      <AppMenu
+        app={entry}
+        environmentId={threadRef.environmentId}
+        route={route ?? app.route}
+        beside={false}
+        compact
+        onClose={onClose}
+        renderHost={renderHost}
+      />
+    </>
   );
 }
 
@@ -513,13 +543,30 @@ export function usePanelApps(target: AppPanelTarget | undefined) {
         })
       : null,
   );
+  const { projectEntries } = useInstalledAppsCatalog();
+  const linked =
+    !isElectron || !target
+      ? []
+      : projectEntries.flatMap(({ app, environmentId }) =>
+          environmentId !== target.threadRef.environmentId
+            ? []
+            : app.bindings
+                .filter(
+                  (b) => b.projectId === target.projectId && b.canRead && !b.pendingRead.length,
+                )
+                .map((b) => ({
+                  projectId: b.projectId,
+                  appId: installedProjectKey(app.installationId, b.bindingId),
+                  name: app.name,
+                })),
+        );
   // Base leads the list, so the picker is usable before the project has an App of its own.
   const published = (query.data ?? []).toSorted(
     (a, b) => Number(b.appId === BOTTEGA_BASE_APP_ID) - Number(a.appId === BOTTEGA_BASE_APP_ID),
   );
   return {
-    published,
-    available: published.length > 0,
+    published: [...published, ...linked],
+    available: published.length > 0 || linked.length > 0,
     isPending: query.isPending,
   };
 }

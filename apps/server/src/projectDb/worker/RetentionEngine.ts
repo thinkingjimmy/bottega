@@ -213,7 +213,12 @@ export function makeRetentionEngine({ policy, failures: { fail } }: RetentionEng
 
   function resolveUserTable(db: NodeSqlite.DatabaseSync, tableName: string): string {
     const trimmed = tableName.trim();
-    if (!trimmed || policy.isReserved(trimmed) || policy.isInternal(trimmed)) {
+    if (
+      !trimmed ||
+      policy.ownedName(trimmed) ||
+      policy.isReserved(trimmed) ||
+      policy.isInternal(trimmed)
+    ) {
       throw fail("reserved_table", `Table "${tableName}" cannot be targeted.`);
     }
     const row = db

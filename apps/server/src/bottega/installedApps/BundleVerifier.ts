@@ -7,10 +7,12 @@
 
 // oxlint-disable effecttsgo/node-builtin-import -- Verifies release archive bytes and hashes in memory on the host server.
 import * as NodeCrypto from "node:crypto";
+import * as NodeUtil from "node:util";
 import * as NodePath from "node:path";
 import {
   APP_RUNTIME_VERSION,
   AppManifest,
+  normalizeProjectManifest,
   AppRelativePath,
   InstalledAppError,
   appBrowserObserveFingerprint,
@@ -19,6 +21,14 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as parse5 from "parse5";
 import * as yauzl from "yauzl";
+import { compileFunctionSchema } from "../../apps/AppVersions.ts";
+import {
+  htmlScriptType,
+  inspectHtmlExternalResources,
+  inspectHtmlNavigation,
+  installedScriptIssue,
+  scriptHasExternalResources,
+} from "../../apps/check/navigation.ts";
 import type { OfficialAppAllowlistEntry } from "./OfficialAppAllowlist.ts";
 
 const isRelativePath = Schema.is(AppRelativePath);
@@ -34,7 +44,7 @@ const ALLOWED_MANIFEST_TOP_KEYS = new Set([
   "entry",
   "tables",
   "sdk",
-  "browser",
+  "supportedClients",
   "minClientVersion",
   "schemaVersion",
 ]);
@@ -89,23 +99,6 @@ function failBundle(message: string): InstalledAppError {
 
 export function sha256Hex(bytes: Uint8Array): string {
   return NodeCrypto.createHash("sha256").update(bytes).digest("hex");
-}
-
-/** Compare two semver strings (`major.minor.patch`); returns negative if a < b, 0 if equal, positive if a > b. */
-export function compareSemver(a: string, b: string): number {
-  const ma = SEMVER_RE.exec(a);
-  const mb = SEMVER_RE.exec(b);
-  if (!ma || !mb) return a.localeCompare(b);
-  for (let i = 1; i <= 3; i++) {
-    const diff = Number(ma[i]) - Number(mb[i]);
-    if (diff !== 0) return diff;
-  }
-  const preA = a.includes("-") ? a.slice(a.indexOf("-") + 1) : "";
-  const preB = b.includes("-") ? b.slice(b.indexOf("-") + 1) : "";
-  if (preA === preB) return 0;
-  if (preA === "") return 1;
-  if (preB === "") return -1;
-  return preA.localeCompare(preB);
 }
 
 function validateZipEntryPath(rawNameBuffer: Buffer): {
@@ -408,6 +401,91 @@ function readZipArchive(
   });
 }
 
+function checkProjectBundle(
+  manifest: AppManifest,
+  entry: OfficialAppAllowlistEntry,
+  files: ReadonlyMap<string, Buffer>,
+) {
+  const policy = entry.project!;
+  const schema = files.get("base-schema.json");
+  if (
+    !manifest.supportedClients?.includes("desktop") ||
+    !manifest.projectFiles ||
+    !schema ||
+    schema.length > 65536 ||
+    policy.tables.length > 4 ||
+    policy.tables.some((t) => t.columns.length > 32) ||
+    new Set(manifest.tables).size !== manifest.tables.length ||
+    manifest.tables.length !== policy.tables.length ||
+    policy.tables.some((t) => !manifest.tables.includes(t.name))
+  ) {
+    throw failBundle("Invalid project App capabilities or missing table definitions.");
+  }
+  try {
+    if (
+      !NodeUtil.isDeepStrictEqual(JSON.parse(schema.toString("utf8")), {
+        version: 1,
+        tables: policy.tables,
+      })
+    ) {
+      throw failBundle("Unexpected project table structure.");
+    }
+    const functions = manifest.ai?.functions ?? [];
+    if (functions.length > 4) throw failBundle("Too many App functions.");
+    for (const fn of functions) {
+      if (fn.access !== "none" || !policy.functions.includes(fn.name))
+        throw failBundle("Unsupported App function or access.");
+      compileFunctionSchema(fn.input);
+      compileFunctionSchema(fn.output);
+    }
+    for (const [path, bytes] of files) {
+      if (!/\.(?:m?js|html?)$/iu.test(path)) continue;
+      const source = bytes.toString("utf8");
+      const check = (issue: string | undefined) => {
+        if (issue) throw failBundle(`${path}: ${issue}`);
+      };
+      if (/\.m?js$/iu.test(path)) {
+        check(installedScriptIssue(source, /\.mjs$/iu.test(path) ? "module" : undefined));
+        if (scriptHasExternalResources(source, path, undefined))
+          throw failBundle(`${path}: external resource`);
+        continue;
+      }
+      const nav = inspectHtmlNavigation(source, path);
+      if (nav.navigates || inspectHtmlExternalResources(source))
+        throw failBundle(`${path}: external navigation or resource`);
+      const nodes: parse5.DefaultTreeAdapterTypes.Node[] = [parse5.parse(source)];
+      while (nodes.length) {
+        const item = nodes.pop()!;
+        if ("childNodes" in item) nodes.push(...item.childNodes);
+        if ("content" in item) nodes.push(item.content);
+        if (!parse5.defaultTreeAdapter.isElementNode(item)) continue;
+        for (const attr of item.attrs)
+          if (/^on[a-z]+$/iu.test(attr.name))
+            check(installedScriptIssue(attr.value, "script", true));
+        if (item.tagName !== "script") continue;
+        const attr = (key: string) => item.attrs.find((a) => a.name === key)?.value;
+        const mode = htmlScriptType(attr("type"), attr("language"));
+        if (mode && !attr("src"))
+          check(
+            installedScriptIssue(
+              item.childNodes.find(parse5.defaultTreeAdapter.isTextNode)?.value ?? "",
+              mode,
+            ),
+          );
+      }
+      for (const script of nav.scripts) {
+        const content = files.get(script.path);
+        if (!content || !/\.m?js$/iu.test(script.path)) throw failBundle(`${path}: missing script`);
+        check(installedScriptIssue(content.toString("utf8"), script.sourceType));
+      }
+    }
+  } catch (cause) {
+    throw isInstalledAppError(cause)
+      ? cause
+      : failBundle("Invalid project App script, function or table schema.");
+  }
+}
+
 function parseAndValidateManifest(
   rawJson: Buffer,
   entry: OfficialAppAllowlistEntry,
@@ -429,7 +507,10 @@ function parseAndValidateManifest(
   }
   const record = parsed as Record<string, unknown>;
   for (const key of Object.keys(record)) {
-    if (!ALLOWED_MANIFEST_TOP_KEYS.has(key)) {
+    if (
+      !ALLOWED_MANIFEST_TOP_KEYS.has(key) &&
+      !(entry.project ? key === "ai" || key === "projectFiles" : key === "browser")
+    ) {
       throw failBundle(`Unsupported or disallowed manifest capability in app.json: "${key}".`);
     }
   }
@@ -469,7 +550,7 @@ function parseAndValidateManifest(
   if (Option.isNone(decoded)) {
     throw failBundle("app.json failed manifest schema validation.");
   }
-  const manifest = decoded.value;
+  const manifest = normalizeProjectManifest(decoded.value);
 
   if (manifest.id !== entry.packageId) {
     throw failBundle(
@@ -482,7 +563,12 @@ function parseAndValidateManifest(
   if (manifest.network && manifest.network.length > 0) {
     throw failBundle("Installed external Apps may not declare external network origins.");
   }
-  if (manifest.ai || manifest.agent) {
+  if (entry.project) {
+    if (record.schemaVersion !== 1 || !/\.html?$/iu.test(manifest.entry))
+      throw failBundle("Unsupported project App schema or entry.");
+    checkProjectBundle(manifest, entry, files);
+  }
+  if ((!entry.project && manifest.ai) || manifest.agent) {
     throw failBundle("Installed external Apps may not declare AI or Agent capabilities.");
   }
 

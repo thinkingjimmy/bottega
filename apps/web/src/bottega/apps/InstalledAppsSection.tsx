@@ -24,6 +24,7 @@ import {
   DialogTitle,
 } from "~/components/ui/dialog";
 import { Input } from "~/components/ui/input";
+import { InstalledProjectManager } from "./InstalledProjectManager";
 import { useInstalledAppsCatalog, type ScopedInstalledAppSummary } from "./useInstalledAppsCatalog";
 
 export function InstalledAppsSection({
@@ -33,7 +34,11 @@ export function InstalledAppsSection({
 }) {
   const gt = useGT();
   const navigate = useNavigate();
-  const { entries: catalogEntries, primaryEnvironmentId } = useInstalledAppsCatalog();
+  const {
+    entries: catalogEntries,
+    projectEntries,
+    primaryEnvironmentId,
+  } = useInstalledAppsCatalog();
   const entries: readonly ScopedInstalledAppSummary[] = appsOverride
     ? appsOverride.map((app) => ({
         environmentId: (primaryEnvironmentId ?? "primary") as EnvironmentId,
@@ -85,6 +90,13 @@ export function InstalledAppsSection({
         </Button>
       </div>
 
+      {projectEntries.map(({ app, environmentId }) => (
+        <InstalledProjectManager
+          key={JSON.stringify([environmentId, app.installationId, app.snapshotId])}
+          app={app}
+          environmentId={environmentId}
+        />
+      ))}
       {entries.length > 0 ? (
         <ul className="grid gap-2 sm:grid-cols-2">
           {entries.map(({ environmentId, environmentLabel, app }) => (
@@ -126,7 +138,7 @@ export function InstalledAppsSection({
             </li>
           ))}
         </ul>
-      ) : (
+      ) : projectEntries.length ? null : (
         <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-border/80 bg-card/40 px-4 py-3 text-xs text-muted-foreground">
           <span>
             <T>No installed Apps yet. Paste an official install link to review and install.</T>

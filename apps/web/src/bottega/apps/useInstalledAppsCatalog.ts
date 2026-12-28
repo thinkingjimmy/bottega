@@ -8,7 +8,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { InstalledAppSummary } from "@t3tools/contracts/bottega";
+import type { InstalledAppSummary, InstalledProjectSummary } from "@t3tools/contracts/bottega";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { environmentAtomList, environmentIdsKey } from "~/state/environmentAtomList";
 import { useConnectedEnvironmentIds, useEnvironments } from "~/state/environments";
@@ -28,6 +28,10 @@ const listedInstalledApps = environmentAtomList("bottega:apps:installed-list", (
 );
 
 export function useInstalledAppsCatalog(): {
+  readonly projectEntries: readonly {
+    environmentId: EnvironmentId;
+    app: InstalledProjectSummary;
+  }[];
   readonly entries: readonly ScopedInstalledAppSummary[];
   readonly primaryEnvironmentId: EnvironmentId | null;
   readonly multiEnvironment: boolean;
@@ -46,11 +50,14 @@ export function useInstalledAppsCatalog(): {
   const multiEnvironment = environments.length > 1;
 
   const entries: ScopedInstalledAppSummary[] = [];
+  const projectEntries: Array<{ environmentId: EnvironmentId; app: InstalledProjectSummary }> = [];
   for (let index = 0; index < environments.length; index += 1) {
     const environmentId = environments[index]!;
     const result = results[index]!;
     const data = AsyncResult.getOrElse(result, () => ({ apps: [] }));
     const environmentLabel = multiEnvironment ? labels.get(environmentId) : undefined;
+    if ("projectApps" in data)
+      for (const app of data.projectApps ?? []) projectEntries.push({ app, environmentId });
     for (const app of data.apps) {
       entries.push({
         environmentId,
@@ -62,6 +69,7 @@ export function useInstalledAppsCatalog(): {
 
   return {
     entries,
+    projectEntries,
     primaryEnvironmentId,
     multiEnvironment,
   };

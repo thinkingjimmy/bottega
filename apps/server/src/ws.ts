@@ -365,6 +365,10 @@ import {
   makeInstalledAppsWsHandlers,
 } from "./bottega/installedApps/InstalledAppWsHandlers.ts";
 // bottega: App RPC handlers share one host registry.
+// bottega: App clients inherit the active authenticated connection.
+import { connectAppClient, CurrentAppClient } from "./apps/AppClients.ts";
+// bottega: Keep native Base authority out of the embedded App bridge.
+import { nativeBase, makeAppDbHandlers, projectDbForSession } from "./apps/AppDbHandlers.ts";
 import { AppRegistry } from "./apps/AppRegistry.ts";
 import { AppAi } from "./apps/ai/AppAi.ts";
 import { AppAgent } from "./apps/ai/AppAgent.ts";
@@ -1457,6 +1461,8 @@ const SPLIT_WS_RPC_PREFIXES = [
   "orchestration",
   // bottega: Keep OtherWsRpcGroup below TypeScript's instantiation depth limit after adding template RPCs.
   "openArtifacts",
+  // bottega: Balance handler groups after adding the workspace RPCs.
+  "apps",
 ] as const;
 type SplitWsRpc = Extract<
   RemainingWsRpc,
@@ -3383,18 +3389,35 @@ export const layerTerminalWsRpc = TerminalWsRpcGroup.toLayer(
 );
 
 // bottega: Dedicated handler layer for Stage 2 ProjectDb primitives and isolated appData RPCs.
-const layerAppDataWsRpc = (appData: AppDataService["Service"] | undefined) =>
+const layerAppDataWsRpc = (
+  appData: AppDataService["Service"] | undefined,
+  session: EnvironmentAuth.AuthenticatedSession,
+) =>
   AppDataWsRpcGroup.toLayer(
     Effect.gen(function* () {
       const projectDb = yield* ProjectDb;
-      return AppDataWsRpcGroup.of(makeAppDataWsHandlers({ projectDb, appData }));
+      return AppDataWsRpcGroup.of(
+        makeAppDataWsHandlers({
+          projectDb: nativeBase(projectDbForSession(projectDb, session)),
+          appData,
+        }),
+      );
     }),
   );
 
 // bottega: Dedicated handler layer for Stage 3 installed external App package RPCs.
-const layerInstalledAppsWsRpc = (installedApps: InstalledAppService["Service"] | undefined) =>
+const layerInstalledAppsWsRpc = (
+  installedApps: InstalledAppService["Service"] | undefined,
+  session: EnvironmentAuth.AuthenticatedSession,
+) =>
   InstalledAppsWsRpcGroup.toLayer(
-    Effect.succeed(InstalledAppsWsRpcGroup.of(makeInstalledAppsWsHandlers(installedApps))),
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      const client = installedApps
+        ? yield* connectAppClient(installedApps, sql, session)
+        : undefined;
+      return InstalledAppsWsRpcGroup.of(makeInstalledAppsWsHandlers(installedApps, client));
+    }),
   );
 
 const layerWsRpc = (
@@ -3436,9 +3459,9 @@ const layerWsRpc = (
     layerVcsStatusAndWorkspaceWsRpc,
     layerTerminalWsRpc,
     // bottega: Mount Stage 2 ProjectDb & isolated appData RPC handlers in their own group.
-    layerAppDataWsRpc(appData),
+    layerAppDataWsRpc(appData, currentSession),
     // bottega: Mount Stage 3 installed external App RPC handlers in their own group.
-    layerInstalledAppsWsRpc(installedApps),
+    layerInstalledAppsWsRpc(installedApps, currentSession),
     // bottega: Register Inline Questions handlers in their own RPC sub-layer.
     InlineQuestionWsRpcGroup.toLayer(
       Effect.succeed(
@@ -3469,12 +3492,18 @@ const layerWsRpc = (
           yield* Effect.serviceOption(GitVcsDriver.GitVcsDriver),
         );
         // bottega: Share project connections with the Base toolkit.
-        const projectDb = yield* ProjectDb;
+        const sessionDb = projectDbForSession(yield* ProjectDb, currentSession);
+        const projectDb = nativeBase(sessionDb);
         // bottega: Save and take from the shared host stash.
         const promptStash = yield* PromptStash.PromptStash;
         // bottega: Serve Space folder CRUD, memberships, and default Design System resolution.
         const spaceFolders = yield* SpaceFolderService;
         const apps = yield* AppRegistry;
+        // bottega: Release restricted App mounts when this socket closes.
+        const appClient = yield* connectAppClient(apps, sql, currentSession);
+        const withAppClient = Effect.provideService(CurrentAppClient, appClient);
+        // bottega: Bind both project file sources to this authenticated connection.
+        const workspaceHandlers = yield* apps.connectWorkspace(appClient, installedApps);
         const appAi = yield* AppAi;
         const appAgent = yield* AppAgent;
         const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
@@ -4697,6 +4726,9 @@ const layerWsRpc = (
           [WS_METHODS.promptStashTake]: promptStash.take,
           [WS_METHODS.promptStashSubscribe]: promptStash.subscribe,
           // bottega: Dispatch project database requests without coupling them to a client.
+          ...makeAppDbHandlers(apps, sessionDb, appClient),
+          // bottega: Scoped project file access and bounded transfers.
+          ...workspaceHandlers,
           [WS_METHODS.projectDbQuery]: projectDb.query,
           [WS_METHODS.projectDbExec]: projectDb.exec,
           [WS_METHODS.projectDbUpdateRow]: projectDb.updateRow,
@@ -4739,20 +4771,25 @@ const layerWsRpc = (
               scopes: currentSession.scopes,
             },
           }),
-          [WS_METHODS.appsList]: apps.list,
-          [WS_METHODS.appsGet]: apps.get,
+          // bottega: Use the authenticated App caller.
+          [WS_METHODS.appsList]: (input) => apps.list(input).pipe(withAppClient),
+          [WS_METHODS.appsGet]: (input) => apps.get(input).pipe(withAppClient),
           [WS_METHODS.appsPin]: apps.pin,
           [WS_METHODS.appsRemove]: apps.remove,
           [WS_METHODS.appsPublish]: apps.publish,
           [WS_METHODS.appsVersions]: apps.versions,
           [WS_METHODS.appsRestore]: apps.restore,
-          [WS_METHODS.appsAiCall]: appAi.call,
-          [WS_METHODS.appsAgentRun]: appAgent.run,
-          [WS_METHODS.appsGetSettings]: appAi.getSettings,
-          [WS_METHODS.appsSetSettings]: appAi.setSettings,
-          [WS_METHODS.appsAiLog]: appAi.log,
+          // bottega: Use the authenticated App caller.
+          // bottega: Resolve targets without sending input to a model.
+          [WS_METHODS.appsResolveAiSelections]: (input) => appAi.resolve(input).pipe(withAppClient),
+          [WS_METHODS.appsAiCall]: (input) => appAi.call(input).pipe(withAppClient),
+          [WS_METHODS.appsAgentRun]: (input) => appAgent.run(input).pipe(withAppClient),
+          [WS_METHODS.appsGetSettings]: (input) => appAi.getSettings(input).pipe(withAppClient),
+          [WS_METHODS.appsSetSettings]: (input) => appAi.setSettings(input).pipe(withAppClient),
+          [WS_METHODS.appsAiLog]: (input) => appAi.log(input).pipe(withAppClient),
           [WS_METHODS.appsSubscribe]: apps.subscribe,
-          [WS_METHODS.appsReportError]: apps.reportError,
+          // bottega: Use the authenticated App caller.
+          [WS_METHODS.appsReportError]: (input) => apps.reportError(input).pipe(withAppClient),
           [WS_METHODS.appsErrors]: apps.errors,
           [WS_METHODS.appsMigrationWarnings]: apps.previewMigration,
           [WS_METHODS.appsClearErrors]: apps.clearErrors,
@@ -4761,7 +4798,8 @@ const layerWsRpc = (
             projectStore,
             workspaceEntries,
           }),
-          [WS_METHODS.filesPut]: apps.putFile,
+          // bottega: Use the authenticated App caller.
+          [WS_METHODS.filesPut]: (input) => apps.putFile(input).pipe(withAppClient),
           [WS_METHODS.projectsCreateNew]: (input) =>
             managedFolders
               .createNamedProject(input)

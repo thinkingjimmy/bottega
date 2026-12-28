@@ -10,11 +10,18 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import type { ThreadId } from "@t3tools/contracts/baseSchemas";
-import { AppCreate, AppManifest, AppRelativePath, AppVersion } from "@t3tools/contracts/bottega";
+import {
+  normalizeProjectManifest,
+  AppCreate,
+  AppManifest,
+  AppRelativePath,
+  AppVersion,
+} from "@t3tools/contracts/bottega";
 import { Ajv, type ValidateFunction } from "ajv";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import * as Schema from "effect/Schema";
 import { lock } from "proper-lockfile";
+import { stamp } from "./WorkspaceDisk.ts";
 import { appDirectory, appError, appFile, statIfPresent } from "./AppPaths.ts";
 
 const manifestFilename = "app.json";
@@ -45,7 +52,7 @@ async function readManifest(directory: string, appId: string) {
     if (!filename || (await NodeFSP.stat(filename)).size > 64 * 1024) throw new Error();
     const value: unknown = JSON.parse(await NodeFSP.readFile(filename, "utf8"));
     if (typeof value !== "object" || value === null || "network" in value) throw new Error();
-    const manifest = decodeManifest(value);
+    const manifest = normalizeProjectManifest(decodeManifest(value));
     if (
       manifest.id !== appId ||
       manifest.id.startsWith("bottega.") ||
@@ -169,6 +176,14 @@ async function readVersion(directory: string, label: string, current: string | u
 export async function readCurrent(root: string, appId: string) {
   const versions = await appVersionDirectory(root, appId);
   if (versions === undefined) return;
+  const pointerFile = NodePath.join(versions, "current");
+  const before = await NodeFSP.lstat(pointerFile, { bigint: true }).catch(
+    (error: NodeJS.ErrnoException) => {
+      if (error.code !== "ENOENT") throw error;
+    },
+  );
+  if (!before) return;
+  const pointer = stamp(before);
   const label = await readPointer(versions);
   if (label === undefined) return;
   const directory = await appDirectory(versions, [label]);
@@ -176,7 +191,16 @@ export async function readCurrent(root: string, appId: string) {
   const version = await readVersion(directory, label, label);
   const manifest = await readManifest(directory, appId);
   const pinned = (await statIfPresent(NodePath.join(versions, "unpinned"))) === undefined;
-  return { directory, version: version.version, snapshotId: version.snapshotId, manifest, pinned };
+  if (stamp(await NodeFSP.lstat(pointerFile, { bigint: true })) !== pointer)
+    throw appError("The published version changed.");
+  return {
+    pointer,
+    directory,
+    version: version.version,
+    snapshotId: version.snapshotId,
+    manifest,
+    pinned,
+  };
 }
 
 export async function listVersions(root: string, appId: string) {

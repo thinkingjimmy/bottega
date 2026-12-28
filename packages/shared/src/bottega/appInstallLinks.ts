@@ -13,6 +13,10 @@ const VERSION_RE = /^v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]{1,32})?)$/u;
 const APP_SCHEME_RE = new RegExp(`^${BOTTEGA_URL_SCHEME}(?:-[a-z]+)?:$`, "u");
 const WEBSITE_HOSTS = new Set(["www.getbottega.app", "getbottega.app"]);
 const LOCALE_PREFIXES = new Set(["zh-CN", "ja", "fr", "es"]);
+export const WRITE_APP_SOURCE = {
+  packageId: "zhuanxie",
+  repo: "thinkingjimmy/bottega-write",
+} as const;
 export const X_APP_SOURCE = { packageId: "x-reader", repo: "thinkingjimmy/bottega-x" } as const;
 
 export interface AppInstallLinkTarget {
@@ -106,8 +110,11 @@ export function parseAppInstallLink(raw: string): AppInstallLinkTarget | null {
   if (url.username || url.password || url.search || url.hash) return null;
   const path = url.pathname.slice(1).replace(/\/$/u, "");
   const [owner, repo, ...rest] = path.split("/");
-  if (`${owner}/${repo}`.toLowerCase() !== X_APP_SOURCE.repo) return null;
-  const { packageId } = X_APP_SOURCE;
+  const source = [X_APP_SOURCE, WRITE_APP_SOURCE].find(
+    (item) => item.repo === `${owner}/${repo}`.toLowerCase(),
+  );
+  if (!source) return null;
+  const { packageId } = source;
   const suffix = rest.join("/");
   if (!suffix || suffix === "releases" || suffix === "releases/latest") return { packageId };
   if (rest.length !== 3 || rest[0] !== "releases" || rest[1] !== "tag") return null;

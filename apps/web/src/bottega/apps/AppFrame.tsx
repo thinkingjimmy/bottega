@@ -31,6 +31,7 @@ import { Button } from "../../components/ui/button";
 import { isElectron } from "../../env";
 import { useTheme } from "../../hooks/useTheme";
 import { useEnvironmentHttpBaseUrl } from "../../state/environments";
+import { useAppAiHost, aiDocument } from "./AppAiAccess";
 import { bridgeRpc } from "./appRpc";
 import { downloadAppAttachmentInBrowser } from "./appAttachmentDownload.logic";
 import {
@@ -53,6 +54,7 @@ const grantRefreshInterval = APP_ASSET_GRANT_TTL_MS - grantRefreshLeadTime;
 const grantRetryInterval = 30_000;
 const readyTimeout = 12_000;
 
+import type { WorkspaceFrame } from "./WorkspaceAccess";
 export type AppFrameStatus = "loading" | "ready" | "failed" | "navigated";
 
 type FrameProps = {
@@ -80,13 +82,19 @@ type FrameProps = {
   onStatusChange?: ((status: AppFrameStatus) => void) | undefined;
   browserBridge?: AppBrowserBridgeController | undefined;
   browserBridgeHandleRef?: RefObject<AppBrowserBridgePushHandle | null> | undefined;
+  workspace?: WorkspaceFrame | undefined;
   dbTarget?: AppDbTarget | undefined;
   renewAccess: (assetMount?: string) => Promise<AppDetail | undefined>;
   reloadKey: string;
 };
 
 export function AppFrame(props: FrameProps) {
-  const httpBaseUrl = useEnvironmentHttpBaseUrl(props.environmentId);
+  const address = useEnvironmentHttpBaseUrl(props.environmentId);
+  // A document is bound to its original mount. WorkspaceGate preserves the paused
+  // editor across a route change until the user chooses to reopen it.
+  const [lastAddress, setLastAddress] = useState(address);
+  if (address && !lastAddress) setLastAddress(address);
+  const httpBaseUrl = props.workspace ? (lastAddress ?? address) : address;
   const { app, environmentId, surface, dbTarget } = props;
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col" data-app-surface={surface}>
@@ -97,10 +105,18 @@ export function AppFrame(props: FrameProps) {
             app.projectId,
             app.appId,
             app.snapshotId,
+            app.activationId,
             httpBaseUrl,
-            dbTarget?.kind === "appData"
-              ? ["appData", dbTarget.environmentId, dbTarget.dataId]
-              : ["project", dbTarget?.projectId ?? app.projectId],
+            dbTarget?.kind === "installedProject"
+              ? [
+                  "installedProject",
+                  dbTarget.ref.bindingId,
+                  dbTarget.ref.activationId,
+                  dbTarget.ref.installationId,
+                ]
+              : dbTarget?.kind === "appData"
+                ? ["appData", dbTarget.environmentId, dbTarget.dataId]
+                : ["project", dbTarget?.projectId ?? app.projectId],
           ])}
           {...props}
           httpBaseUrl={httpBaseUrl}
@@ -150,6 +166,7 @@ function AppDocument({
   browserBridge,
   browserBridgeHandleRef,
   dbTarget,
+  workspace,
   renewAccess,
   reloadKey,
 }: FrameProps & { httpBaseUrl: string }) {
@@ -171,12 +188,25 @@ function AppDocument({
   );
   const canOpenProjectFile = Boolean(onOpenProjectFile && canReadProjectFiles);
   const writeLockedByMove = useIsProjectWriteLockedByMove(environmentId, app.projectId);
+  const fileAccess =
+    workspace?.access && writeLockedByMove
+      ? { ...workspace.access, write: [], reason: "read_only" as const }
+      : workspace?.access;
   const canWrite =
-    dbTarget?.kind === "appData"
-      ? canWriteRows && canMigrate
-      : canWriteRows && canMigrate && canUpload && !writeLockedByMove;
+    !workspace?.paused &&
+    (dbTarget?.kind === "installedProject"
+      ? (workspace ? workspace.access.write.length > 0 : dbTarget.canWrite) && !writeLockedByMove
+      : dbTarget?.kind === "appData"
+        ? canWriteRows && canMigrate
+        : canWriteRows && canMigrate && canUpload && !writeLockedByMove);
   const { resolvedTheme: theme } = useTheme();
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const ai = useAppAiHost(
+    environmentId,
+    aiDocument(app, dbTarget, fileAccess),
+    active && !workspace?.paused,
+    frameRef,
+  );
   const bridge = useRef<ReturnType<typeof attachAppBridge> | undefined>(undefined);
   const [session] = useState(() =>
     Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) =>
@@ -184,12 +214,18 @@ function AppDocument({
     ).join(""),
   );
   const [initialAccess] = useState(() => accessUrls(app, httpBaseUrl, session));
-  const [document, setDocument] = useState({ src: initialAccess?.entryUrl, revision: 0 });
+  const [document, setDocument] = useState({
+    src: initialAccess?.entryUrl,
+    revision: 0,
+    channel: app.desktopChannel,
+  });
+  const latestChannel = useRef(app.desktopChannel);
   const { src, revision } = document;
   const needsDesktopNetworkGuard = Boolean(
-    isStrictSandboxAppManifest(app.manifest, {
-      installed: app.entryUrl.includes(`${APP_INSTALLED_ASSET_ROUTE_PREFIX}/`),
-    }) &&
+    (app.desktopChannel ||
+      isStrictSandboxAppManifest(app.manifest, {
+        installed: app.entryUrl.includes(`${APP_INSTALLED_ASSET_ROUTE_PREFIX}/`),
+      })) &&
     (isElectron || typeof window.desktopBridge !== "undefined"),
   );
   const missingDesktopNetworkGuard =
@@ -225,9 +261,21 @@ function AppDocument({
     return renew({
       readMount: documentMount,
       request: (assetMount) =>
-        renewAccess(assetMount).then(
-          (detail) => detail && accessUrls(detail, httpBaseUrl, session),
-        ),
+        renewAccess(assetMount)
+          .then((detail) => {
+            if (
+              !detail ||
+              detail.projectId !== app.projectId ||
+              detail.appId !== app.appId ||
+              detail.snapshotId !== app.snapshotId ||
+              detail.activationId !== app.activationId ||
+              workspace?.paused
+            )
+              return;
+            latestChannel.current = detail.desktopChannel;
+            return accessUrls(detail, httpBaseUrl, session);
+          })
+          .finally(workspace?.recheck),
       apply: (next) => {
         access.current = next;
         const now = Date.now();
@@ -244,7 +292,11 @@ function AppDocument({
     const next = await refreshAccess();
     if (!next) return;
     setStatus("loading");
-    setDocument((previous) => ({ src: next.entryUrl, revision: previous.revision + 1 }));
+    setDocument((previous) => ({
+      src: next.entryUrl,
+      revision: previous.revision + 1,
+      channel: latestChannel.current,
+    }));
   }
   useAppReloadRequest(reloadKey, () => void retry());
 
@@ -255,6 +307,9 @@ function AppDocument({
     route,
     routeRevision,
     canWrite,
+    aiHost: ai.host,
+    workspace: fileAccess,
+    paused: workspace?.paused,
     ...(pin ? { pin } : {}),
     ...(headerInsets ? { headerInsets } : {}),
   }));
@@ -321,6 +376,7 @@ function AppDocument({
         environmentId,
         app,
         context: readContext,
+        onAccessInvalidated: workspace?.recheck,
         access: () => access.current,
         renewAccess: refreshInEffect,
         onReady,
@@ -366,24 +422,30 @@ function AppDocument({
     if (!appBrowser?.registerRestrictedFrame) return;
     const registrationId = `app-frame:${session}:${revision}`;
     let cancelled = false;
-    void appBrowser.registerRestrictedFrame({ registrationId, frameUrl: src }).then(
-      (registered) => {
-        if (cancelled) return;
-        if (registered === true) {
-          setNetworkGuardReadyKey(guardKey);
-        } else {
-          setStatus("failed");
-        }
-      },
-      () => {
-        if (!cancelled) setStatus("failed");
-      },
-    );
+    void appBrowser
+      .registerRestrictedFrame({
+        registrationId,
+        frameUrl: src,
+        ...(document.channel ? { desktopChannel: document.channel } : {}),
+      })
+      .then(
+        (registered) => {
+          if (cancelled) return;
+          if (registered === true) {
+            setNetworkGuardReadyKey(guardKey);
+          } else {
+            setStatus("failed");
+          }
+        },
+        () => {
+          if (!cancelled) setStatus("failed");
+        },
+      );
     return () => {
       cancelled = true;
       void appBrowser.unregisterRestrictedFrame(registrationId).catch(() => {});
     };
-  }, [guardKey, needsDesktopNetworkGuard, revision, session, src]);
+  }, [guardKey, needsDesktopNetworkGuard, revision, session, src, document.channel]);
 
   const effectiveFrameSrc = needsDesktopNetworkGuard
     ? networkGuardReadyKey === guardKey
@@ -470,12 +532,20 @@ function AppDocument({
     };
   }, [initialAccess]);
 
+  const wasPaused = useRef(workspace?.paused);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Renew the original mount only after the host has revalidated the resumed session.
+  useEffect(() => {
+    const resumed = wasPaused.current && !workspace?.paused;
+    wasPaused.current = workspace?.paused;
+    if (resumed) void refreshInEffect();
+  }, [workspace?.paused]);
   const wasActive = useRef(active);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Immediately renew a near-expiry grant when a parked App becomes active again (e.g. after system sleep or throttled hidden timers).
   useEffect(() => {
     const reactivated = active && !wasActive.current;
     wasActive.current = active;
     if (!reactivated) return;
+    workspace?.recheck();
     const current = access.current;
     if (
       current &&
@@ -484,7 +554,7 @@ function AppDocument({
     ) {
       void refreshInEffect();
     }
-  }, [active]);
+  }, [active, workspace]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Push the host theme into the isolated App document.
   useEffect(() => {
@@ -506,12 +576,15 @@ function AppDocument({
   const headerInsetHeight = headerInsets?.height;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Keep the sandbox's context current without reloading the document.
-  useEffect(() => {
+  useLayoutEffect(() => {
     bridge.current?.updateContext({
       route,
       routeRevision,
       locale,
       canWrite,
+      aiHost: ai.host,
+      workspace: fileAccess,
+      paused: workspace?.paused,
       ...(pinCanToggle !== undefined && pinPinned !== undefined
         ? { pin: { canToggle: pinCanToggle, pinned: pinPinned } }
         : {}),
@@ -530,6 +603,9 @@ function AppDocument({
     routeRevision,
     locale,
     canWrite,
+    workspace,
+    ai.host,
+    fileAccess,
     pinCanToggle,
     pinPinned,
     headerInsetLeft,
@@ -556,6 +632,7 @@ function AppDocument({
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row">
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+        {ai.notice}
         {effectiveStatus !== "ready" ? (
           <div className="absolute inset-0 z-10 grid place-content-center gap-3 bg-background p-6 text-center text-sm">
             {effectiveStatus === "loading" ? (

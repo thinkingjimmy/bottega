@@ -596,6 +596,18 @@ export const WS_METHODS = {
   promptStashTake: "promptStash.take",
   promptStashSubscribe: "promptStash.subscribe",
   // bottega: The project database is available through the same authenticated transport.
+  // bottega: Route App calls by server-verified document.
+  appDbQuery: "appDb.query",
+  appDbExec: "appDb.exec",
+  appDbTransaction: "appDb.transaction",
+  appDbUpdateRow: "appDb.updateRow",
+  appDbMigrate: "appDb.migrate",
+  appDbTables: "appDb.tables",
+  appDbSetTableVisibility: "appDb.setTableVisibility",
+  appDbGetMetadata: "appDb.getMetadata",
+  appDbPreviewRetentionPolicy: "appDb.previewRetentionPolicy",
+  appDbApplyRetentionPolicy: "appDb.applyRetentionPolicy",
+  appDbSubscribe: "appDb.subscribe",
   projectDbQuery: "projectDb.query",
   projectDbExec: "projectDb.exec",
   projectDbTransaction: "projectDb.transaction",
@@ -632,6 +644,11 @@ export const WS_METHODS = {
   appDataSubscribe: "appData.subscribe",
   appDataSubscribeLibrary: "appData.subscribeLibrary",
   // bottega: Official allowlist installed external App packages (projectless).
+  // bottega: Project installations have no dataset binding.
+  installedAppsRecords: "installedApps.records",
+  installedAppsRecordsSubscribe: "installedApps.recordsSubscribe",
+  installedAppsOpenProject: "installedApps.openProject",
+  installedAppsChangeProject: "installedApps.changeProject",
   installedAppsList: "installedApps.list",
   installedAppsGet: "installedApps.get",
   installedAppsPreviewInstall: "installedApps.previewInstall",
@@ -703,12 +720,18 @@ export const WS_METHODS = {
   inlineQuestionPromoteToSideChat: "bottega.inlineQuestion.promoteToSideChat",
   inlineQuestionSubscribe: "bottega.inlineQuestion.subscribe",
   appsList: "apps.list",
+  // bottega: Project App file grants and versioned workspace operations.
+  appsGetProjectFileAccess: "apps.getProjectFileAccess",
+  appsSetProjectFileAccess: "apps.setProjectFileAccess",
+  appsWorkspaceRead: "apps.workspaceRead",
+  appsWorkspaceWrite: "apps.workspaceWrite",
   appsGet: "apps.get",
   appsPin: "apps.pin",
   appsRemove: "apps.remove",
   appsPublish: "apps.publish",
   appsVersions: "apps.versions",
   appsRestore: "apps.restore",
+  appsResolveAiSelections: "apps.resolveAiSelections",
   appsAiCall: "apps.aiCall",
   appsAgentRun: "apps.agentRun",
   appsGetSettings: "apps.getSettings",
@@ -2101,6 +2124,27 @@ const WsAppsListRpc = Rpc.make(WS_METHODS.appsList, {
   success: Schema.Array(Apps.AppSummary),
   error: appRpcError,
 });
+// bottega: Project App file grants and versioned workspace operations.
+const WsAppsGetProjectFileAccessRpc = Rpc.make(WS_METHODS.appsGetProjectFileAccess, {
+  payload: Apps.ProjectFileRef,
+  success: Apps.ProjectFileAccessResult,
+  error: appRpcError,
+});
+const WsAppsSetProjectFileAccessRpc = Rpc.make(WS_METHODS.appsSetProjectFileAccess, {
+  payload: Apps.ProjectFileGrant,
+  success: Apps.ProjectFileAccessResult,
+  error: appRpcError,
+});
+const WsAppsWorkspaceReadRpc = Rpc.make(WS_METHODS.appsWorkspaceRead, {
+  payload: Apps.WorkspaceRead,
+  success: Apps.WorkspaceReadResult,
+  error: appRpcError,
+});
+const WsAppsWorkspaceWriteRpc = Rpc.make(WS_METHODS.appsWorkspaceWrite, {
+  payload: Apps.WorkspaceWrite,
+  success: Apps.WorkspaceWriteResult,
+  error: appRpcError,
+});
 const WsAppsGetRpc = Rpc.make(WS_METHODS.appsGet, {
   payload: Apps.AppGetInput,
   success: Apps.AppDetail,
@@ -2133,6 +2177,11 @@ const WsAppsRestoreRpc = Rpc.make(WS_METHODS.appsRestore, {
   error: appRpcError,
 });
 // bottega: App integrations use the same authenticated transport as the database bridge.
+const WsAppsResolveAiSelectionsRpc = Rpc.make(WS_METHODS.appsResolveAiSelections, {
+  payload: Apps.AppAiTarget,
+  success: Apps.AppAiSelections,
+  error: appRpcError,
+});
 const WsAppsAiCallRpc = Rpc.make(WS_METHODS.appsAiCall, {
   payload: Apps.AppAiCall,
   success: Apps.AppAiResult,
@@ -2144,7 +2193,7 @@ const WsAppsAgentRunRpc = Rpc.make(WS_METHODS.appsAgentRun, {
   error: appRpcError,
 });
 const WsAppsGetSettingsRpc = Rpc.make(WS_METHODS.appsGetSettings, {
-  payload: Apps.AppRef,
+  payload: Apps.AppAiTarget,
   success: Apps.AppAiSettings,
   error: appRpcError,
 });
@@ -2154,7 +2203,7 @@ const WsAppsSetSettingsRpc = Rpc.make(WS_METHODS.appsSetSettings, {
   error: appRpcError,
 });
 const WsAppsAiLogRpc = Rpc.make(WS_METHODS.appsAiLog, {
-  payload: Apps.AppRef,
+  payload: Apps.AppAiTarget,
   success: Schema.Array(Apps.AppAiLogEntry),
   error: appRpcError,
 });
@@ -2226,6 +2275,72 @@ const promptStashRpcs = [
 ] as const;
 
 const projectDbRpcError = Schema.Union([ProjectDbError, EnvironmentAuthorizationError]);
+// bottega: Published Apps have no direct host Base authority.
+const WsAppDbQueryRpc = Rpc.make(WS_METHODS.appDbQuery, {
+  payload: Schema.Struct({ document: Apps.AppDbDocument, request: ProjectDbQueryInput }),
+  success: ProjectDbQueryResult,
+  error: projectDbRpcError,
+});
+const WsAppDbExecRpc = Rpc.make(WS_METHODS.appDbExec, {
+  payload: Schema.Struct({ document: Apps.AppDbDocument, request: ProjectDbExecInput }),
+  success: ProjectDbExecResult,
+  error: projectDbRpcError,
+});
+const WsAppDbTransactionRpc = Rpc.make(WS_METHODS.appDbTransaction, {
+  payload: Schema.Struct({ document: Apps.AppDbDocument, request: Apps.ProjectDbTransactionInput }),
+  success: Apps.ProjectDbTransactionResult,
+  error: projectDbRpcError,
+});
+const WsAppDbUpdateRowRpc = Rpc.make(WS_METHODS.appDbUpdateRow, {
+  payload: Schema.Struct({ document: Apps.AppDbDocument, request: ProjectDbUpdateRowInput }),
+  success: ProjectDbUpdateRowResult,
+  error: projectDbRpcError,
+});
+const WsAppDbMigrateRpc = Rpc.make(WS_METHODS.appDbMigrate, {
+  payload: Schema.Struct({ document: Apps.AppDbDocument, request: ProjectDbMigrateInput }),
+  success: ProjectDbMigrateResult,
+  error: projectDbRpcError,
+});
+const WsAppDbTablesRpc = Rpc.make(WS_METHODS.appDbTables, {
+  payload: Schema.Struct({ document: Apps.AppDbDocument, request: ProjectDbTablesInput }),
+  success: ProjectDbTablesResult,
+  error: projectDbRpcError,
+});
+const WsAppDbSetTableVisibilityRpc = Rpc.make(WS_METHODS.appDbSetTableVisibility, {
+  payload: Schema.Struct({
+    document: Apps.AppDbDocument,
+    request: Apps.ProjectDbSetTableVisibilityInput,
+  }),
+  success: Apps.ProjectDbTableVisibilityResult,
+  error: projectDbRpcError,
+});
+const WsAppDbGetMetadataRpc = Rpc.make(WS_METHODS.appDbGetMetadata, {
+  payload: Schema.Struct({ document: Apps.AppDbDocument, request: Apps.ProjectDbGetMetadataInput }),
+  success: Apps.ProjectDbMetadataResult,
+  error: projectDbRpcError,
+});
+const WsAppDbPreviewRetentionPolicyRpc = Rpc.make(WS_METHODS.appDbPreviewRetentionPolicy, {
+  payload: Schema.Struct({
+    document: Apps.AppDbDocument,
+    request: Apps.ProjectDbPreviewRetentionInput,
+  }),
+  success: Apps.ProjectDbPreviewRetentionResult,
+  error: projectDbRpcError,
+});
+const WsAppDbApplyRetentionPolicyRpc = Rpc.make(WS_METHODS.appDbApplyRetentionPolicy, {
+  payload: Schema.Struct({
+    document: Apps.AppDbDocument,
+    request: Apps.ProjectDbApplyRetentionInput,
+  }),
+  success: Apps.ProjectDbApplyRetentionResult,
+  error: projectDbRpcError,
+});
+const WsAppDbSubscribeRpc = Rpc.make(WS_METHODS.appDbSubscribe, {
+  payload: Schema.Struct({ document: Apps.AppDbDocument, request: ProjectDbSubscribeInput }),
+  success: ProjectDbChanged,
+  error: projectDbRpcError,
+  stream: true,
+});
 const WsProjectDbQueryRpc = Rpc.make(WS_METHODS.projectDbQuery, {
   payload: ProjectDbQueryInput,
   success: ProjectDbQueryResult,
@@ -2405,6 +2520,28 @@ const WsAppDataSubscribeLibraryRpc = Rpc.make(WS_METHODS.appDataSubscribeLibrary
 
 // bottega: Installed external App package RPCs (official allowlist direct verification).
 const installedAppsRpcError = Schema.Union([Apps.InstalledAppError, EnvironmentAuthorizationError]);
+// bottega: Only the authenticated host may change project installations.
+const WsInstalledAppsRecordsRpc = Rpc.make(WS_METHODS.installedAppsRecords, {
+  payload: Apps.ProjectRecordsInput,
+  success: Apps.ProjectRecordsResult,
+  error: installedAppsRpcError,
+});
+const WsInstalledAppsRecordsSubscribeRpc = Rpc.make(WS_METHODS.installedAppsRecordsSubscribe, {
+  payload: Apps.ProjectRecordsSubscribe,
+  success: ProjectDbChanged,
+  error: installedAppsRpcError,
+  stream: true,
+});
+const WsInstalledAppsOpenProjectRpc = Rpc.make(WS_METHODS.installedAppsOpenProject, {
+  payload: Apps.InstalledProjectOpen,
+  success: Apps.InstalledProjectPage,
+  error: installedAppsRpcError,
+});
+const WsInstalledAppsChangeProjectRpc = Rpc.make(WS_METHODS.installedAppsChangeProject, {
+  payload: Apps.InstalledProjectChange,
+  success: Apps.InstalledProjectChangeResult,
+  error: installedAppsRpcError,
+});
 const WsInstalledAppsListRpc = Rpc.make(WS_METHODS.installedAppsList, {
   payload: Schema.Struct({}),
   success: Apps.InstalledAppListResult,
@@ -3973,6 +4110,11 @@ export const WsRpcGroup = RpcGroup.make(
   WsInstalledAppsListRpc,
   WsInstalledAppsGetRpc,
   WsInstalledAppsPreviewInstallRpc,
+  // bottega: Separate project approvals from Space setup.
+  WsInstalledAppsRecordsRpc,
+  WsInstalledAppsRecordsSubscribeRpc,
+  WsInstalledAppsOpenProjectRpc,
+  WsInstalledAppsChangeProjectRpc,
   WsInstalledAppsInstallRpc,
   WsInstalledAppsCheckUpdateRpc,
   WsInstalledAppsRollbackRpc,
@@ -4041,12 +4183,30 @@ export const WsRpcGroup = RpcGroup.make(
   WsInlineQuestionPromoteToSideChatRpc,
   WsInlineQuestionSubscribeRpc,
   WsAppsListRpc,
+  // bottega: Document-scoped Base operations.
+  WsAppDbQueryRpc,
+  WsAppDbExecRpc,
+  WsAppDbTransactionRpc,
+  WsAppDbUpdateRowRpc,
+  WsAppDbMigrateRpc,
+  WsAppDbTablesRpc,
+  WsAppDbSetTableVisibilityRpc,
+  WsAppDbGetMetadataRpc,
+  WsAppDbPreviewRetentionPolicyRpc,
+  WsAppDbApplyRetentionPolicyRpc,
+  WsAppDbSubscribeRpc,
+  // bottega: Project App file grants and versioned workspace operations.
+  WsAppsGetProjectFileAccessRpc,
+  WsAppsSetProjectFileAccessRpc,
+  WsAppsWorkspaceReadRpc,
+  WsAppsWorkspaceWriteRpc,
   WsAppsGetRpc,
   WsAppsPinRpc,
   WsAppsRemoveRpc,
   WsAppsPublishRpc,
   WsAppsVersionsRpc,
   WsAppsRestoreRpc,
+  WsAppsResolveAiSelectionsRpc,
   WsAppsAiCallRpc,
   WsAppsAgentRunRpc,
   WsAppsGetSettingsRpc,

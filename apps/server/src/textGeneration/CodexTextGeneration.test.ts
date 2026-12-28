@@ -189,6 +189,57 @@ function withFakeCodexEnv<A, E, R>(
 }
 
 it.layer(layerCodexTextGenerationTest)("CodexTextGeneration", (it) => {
+  // bottega: An App request must never silently change model or send after selection changes.
+  it.effect("stops an App before a family fallback or a revoked dispatch", () =>
+    withFakeCodexEnv(
+      {
+        output: '{"ok":true}',
+        models: ["gpt-6-astra"],
+      },
+      (runner) =>
+        Effect.gen(function* () {
+          for (const model of ["gpt-6-luna", "gpt-6-astra"]) {
+            const response = yield* runner.generateStructured!({
+              cwd: process.cwd(),
+              prompt: "sample",
+              access: "none",
+              modelSelection: createModelSelection(ProviderInstanceId.make("codex"), model),
+              strictModel: true,
+              beforeSend: Effect.succeed(model !== "gpt-6-astra"),
+              outputSchema: Schema.Struct({ ok: Schema.Boolean }),
+            }).pipe(Effect.result);
+            expect(response._tag === "Failure" && response.failure.detail).toBe(
+              "selection_changed",
+            );
+          }
+        }),
+    ),
+  );
+  // bottega: Check the real CLI boundary with a local process that records no prompts.
+  it.effect.each(["default", "priority"])(
+    "preserves the confirmed App speed %s and effort",
+    (tier) =>
+      withFakeCodexEnv(
+        {
+          output: '{"ok":true}',
+          models: ["exact"],
+          requireArg: '--config service_tier="' + tier + '"',
+        },
+        (runner) =>
+          runner.generateStructured!({
+            cwd: process.cwd(),
+            prompt: "synthetic",
+            access: "none",
+            strictModel: true,
+            beforeSend: Effect.succeed(true),
+            modelSelection: createModelSelection(ProviderInstanceId.make("codex"), "exact", [
+              { id: "serviceTier", value: tier },
+              { id: "reasoningEffort", value: "high" },
+            ]),
+            outputSchema: Schema.Struct({ ok: Schema.Boolean }),
+          }).pipe(Effect.map((result) => expect(result).toEqual({ ok: true }))),
+      ),
+  );
   it.effect("kills a stalled exec CLI when its request is interrupted", () =>
     Effect.gen(function* () {
       const probe = yield* makeProcessProbe;

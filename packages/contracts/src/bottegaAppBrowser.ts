@@ -303,10 +303,10 @@ export type AppBrowserManifest = typeof AppBrowserManifest.Type;
 
 /** True for Apps that require strict no-CDN CSP, frame confinement, and centralized webRequest filtering. */
 export function isStrictSandboxAppManifest(
-  manifest: { readonly browser?: AppBrowserManifest | undefined },
+  manifest: { readonly browser?: AppBrowserManifest | undefined; readonly projectFiles?: unknown },
   options?: { readonly installed?: boolean | undefined },
 ): boolean {
-  return Boolean(options?.installed || manifest.browser?.observe);
+  return Boolean(options?.installed || manifest.browser?.observe || manifest.projectFiles);
 }
 
 /** Deterministic fingerprint of an App's browser origin and observation scope for permission binding. */

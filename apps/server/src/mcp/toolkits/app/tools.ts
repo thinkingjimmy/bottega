@@ -46,7 +46,7 @@ export const AppToolkit = Toolkit.make(
   Tool.make(BOTTEGA_APP_TOOLS.check, {
     ...shared,
     description:
-      "Check the App with empty and populated data, run its main steps, and capture screenshots.",
+      "Check the App with empty and populated database copies, run its main steps, and capture screenshots. Project files are synthetic and read-only in the first pass. Steps can change disposable copies in the second pass.",
     parameters: Schema.Struct({
       ...id.fields,
       steps: Schema.optionalKey(Schema.Array(AppCheckStep).check(Schema.isMaxLength(10))),

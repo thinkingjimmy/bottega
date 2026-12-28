@@ -12,12 +12,13 @@ import {
   useNavigation,
   type StaticScreenProps,
 } from "@react-navigation/native";
-import { appAiModelOptions } from "@t3tools/client-runtime/bottega/app-rpc";
+import { usePublishedSelections } from "./usePublishedAppAi";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { AuthFilesystemReadScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   AppRef,
+  AppRuntimeError,
   BASE_TABLE_LIST_ROUTE,
   BOTTEGA_BASE_APP_ID,
   baseTableFromRoute,
@@ -35,6 +36,7 @@ import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { baseTargetFromRoute } from "@t3tools/contracts/baseRoutes";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import * as Schema from "effect/Schema";
+import * as Cause from "effect/Cause";
 import { useGT, useMessages } from "gt-react-native";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Platform, View } from "react-native";
@@ -54,7 +56,7 @@ import { useNativeLayoutMetrics } from "../../native/native-layout-metrics";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { useEnvironmentServerConfig, useProject, useThreadShells } from "../../state/entities";
 import { fileRoutePathSegments } from "../files/filePath";
-import { useEnvironmentQuery } from "../../state/query";
+import { ENVIRONMENT_REQUEST_INTERRUPTED, useEnvironmentQuery } from "../../state/query";
 import { useEnvironmentScope, usePreparedConnection } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
 import {
@@ -739,6 +741,7 @@ function AppPage({
     app && origin && documentKey !== null ? (
       <AppWebView
         key={documentKey}
+        visibleForAi={isFocused && !settingsOpen}
         app={app}
         environmentId={environmentId}
         origin={origin}
@@ -1255,6 +1258,8 @@ function AppActions({
   );
 }
 
+const isAppRuntimeError = Schema.is(AppRuntimeError);
+
 function AppSettings({
   environmentId,
   app,
@@ -1266,16 +1271,25 @@ function AppSettings({
 }) {
   const gt = useGT();
   const target = { environmentId, input: { projectId: app.projectId, appId: app.appId } };
-  const settings = useEnvironmentQuery(mobileApps.appAiSettings(target));
+  const messages = useMessages();
+  const settings = usePublishedSelections(environmentId, app, true);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const canSave =
     useAtomValue(mobileApps.saveAppAiSettings.permissionAtom(environmentId)) && allowWrite;
   const save = useAtomCommand(mobileApps.saveAppAiSettings);
   const [choosing, setChoosing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const providers = useEnvironmentServerConfig(environmentId)?.providers ?? [];
-  const options = appAiModelOptions(providers);
+  const result = settings.resolved?.result;
+  const options = (result?.choices ?? []).map(({ instanceId, model }) => {
+    const provider = settings.providers.find((p) => p.instanceId === instanceId);
+    return {
+      selection: { instanceId, model },
+      label: provider?.models.find((m) => m.slug === model)?.name ?? model,
+      group: provider?.displayName ?? provider?.driver ?? instanceId,
+    };
+  });
   const functions = app.manifest.ai?.functions ?? [];
-  const selection = settings.data?.aiModelSelection ?? null;
+  const selection = result?.aiModelSelection ?? null;
   const selected = options.find(
     (option) =>
       selection !== null &&
@@ -1291,11 +1305,21 @@ function AppSettings({
 
   function update(aiModelSelection: ModelSelection | null) {
     setSaving(true);
+    setSaveError(null);
     void save({ environmentId, input: { ...target.input, settings: { aiModelSelection } } })
       .then((result) => {
         if (result._tag === "Success") {
           settings.refresh();
           setChoosing(false);
+        } else {
+          const error = Cause.squash(result.cause);
+          setSaveError(
+            Cause.hasInterruptsOnly(result.cause)
+              ? messages(ENVIRONMENT_REQUEST_INTERRUPTED)
+              : isAppRuntimeError(error) && error.code === "agent_unavailable"
+                ? gt`Unavailable model`
+                : gt`Could not save changes`,
+          );
         }
       })
       .finally(() => setSaving(false));
@@ -1305,14 +1329,15 @@ function AppSettings({
     <ScreenScrollView contentInsetAdjustmentBehavior="never" contentContainerClassName="gap-5 p-4">
       <View className="gap-2">
         <AppText className="font-t3-semibold text-foreground">{gt`Agent for AI calls`}</AppText>
-        {settings.error ? <AppText className="text-foreground">{settings.error}</AppText> : null}
+        {saveError ? <AppText className="text-foreground">{saveError}</AppText> : null}
+        {settings.failed ? <Button label={gt`Try again`} onPress={settings.refresh} /> : null}
         <Button
           label={modelLabel}
           loading={settings.isPending || saving}
-          disabled={!canSave || !settings.data || (!options.length && !selection)}
+          disabled={!canSave || !result || (!options.length && !selection)}
           onPress={() => setChoosing(!choosing)}
         />
-        {!options.length ? (
+        {result && !options.length ? (
           <AppText className="text-foreground-muted">
             {gt`No available providers support app AI calls.`}
           </AppText>

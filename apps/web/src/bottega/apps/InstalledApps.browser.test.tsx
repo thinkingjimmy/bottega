@@ -1,6 +1,6 @@
 /**
  * [INPUT]: InstalledAppInstallPage, InstalledAppPage, and InstalledAppsSection with injectable test backends.
- * [OUTPUT]: Browser tests for GitHub links, install consent, update direction, the non-desktop Space view, and uninstall.
+ * [OUTPUT]: Browser tests for project switching, GitHub links, install consent, update direction, the non-desktop Space view, and uninstall.
  * [POS]: Browser test coverage for Stage 3 installable App UI and cross-client sandbox boundary.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,7 +8,7 @@
 import "~/index.css";
 
 import { RegistryProvider } from "@effect/atom-react";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ProjectId, type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
   AppDataId,
   InstalledAppDetail,
@@ -31,6 +31,8 @@ import {
   type InstalledAppInstallBackend,
 } from "./InstalledAppInstallPage";
 import { InstalledAppPage, type InstalledAppPageBackend } from "./InstalledAppPage";
+import { InstalledProjectManager } from "./InstalledProjectManager";
+import { InstalledProjectPage } from "./InstalledProjectPage";
 import { InstalledAppsSection } from "./InstalledAppsSection";
 
 const ENV_ID = "env-local" as EnvironmentId;
@@ -154,6 +156,151 @@ function withEmptyCatalog(children: React.ReactNode) {
   );
 }
 
+it.each([false, true])(
+  "selects projects on the installed version (older link: %s)",
+  async (older) => {
+    const requests: string[] = [];
+    const backend: InstalledAppInstallBackend = {
+      previewInstall: async () => {
+        const { datasetLabel: _, ...release } = SAMPLE_PREVIEW;
+        return {
+          ...release,
+          kind: "project",
+          packageId: "notebook",
+          displayName: "Notes",
+          browserOrigin: null,
+          observePaths: [],
+          ...(older
+            ? {
+                projectInstall: {
+                  installationId: INST_ID,
+                  snapshotId: SNAP_ID,
+                  version: "2.0.0" as InstalledAppVersion,
+                  sha256: SHA_V2,
+                  isDowngrade: true,
+                },
+              }
+            : {}),
+        };
+      },
+      install: async () => {
+        throw new Error("unexpected dataset install");
+      },
+      installProject: async (input) => {
+        requests.push(input.expectedSha256, input.version);
+        return {
+          kind: "project",
+          canManage: true,
+          packageId: "notebook",
+          name: "Notes",
+          installationId: INST_ID,
+          snapshotId: SNAP_ID,
+          version: input.version,
+          sha256: input.expectedSha256,
+          bindings: [],
+          snapshots: [],
+          supportedClients: ["desktop"],
+        };
+      },
+      onOpenInstalled: () => {},
+      onCancel: () => {},
+    };
+    await using screen = await render(
+      withEmptyCatalog(
+        <InstalledAppInstallPage
+          packageId="notebook"
+          environmentId={ENV_ID}
+          backend={backend}
+          isDesktop
+        />,
+      ),
+      { router: "/apps/install/notebook" },
+    );
+    await expect.element(screen.getByText("Desktop only")).toBeVisible();
+    await expect.element(screen.getByText("Isolated data")).not.toBeInTheDocument();
+    expect(requests).toEqual([]);
+    await userEvent.click(
+      screen.getByRole("button", { name: older ? "Manage projects" : "Install", exact: true }),
+    );
+    await expect.element(screen.getByText("Choose a project")).toBeVisible();
+    expect(requests).toEqual(older ? [SHA_V2, "2.0.0"] : [SHA_V1, SAMPLE_PREVIEW.version]);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await expect.element(screen.getByRole("button", { name: "Choose a project" })).toBeVisible();
+  },
+);
+
+it("opens only an approved binding and keeps the other project behind its review", async () => {
+  const base = {
+    bindingId: "binding-1",
+    activationId: "active-1",
+    projectId: ProjectId.make("project-1"),
+    projectName: "First project",
+    canRead: true,
+    canWrite: false,
+    pendingRead: [],
+    pendingWrite: [],
+  };
+  await using screen = await render(
+    withEmptyCatalog(
+      <InstalledProjectManager
+        selectionOnly
+        environmentId={ENV_ID}
+        app={{
+          kind: "project",
+          canManage: true,
+          packageId: "notebook",
+          name: "Notes",
+          installationId: INST_ID,
+          snapshotId: SNAP_ID,
+          version: SAMPLE_DETAIL.version,
+          sha256: SHA_V1,
+          supportedClients: ["desktop"],
+          snapshots: [],
+          bindings: [
+            base,
+            {
+              ...base,
+              bindingId: "binding-2",
+              projectId: ProjectId.make("project-2"),
+              projectName: "Second project",
+              pendingWrite: [{ directory: "notes", effect: "include" }],
+            },
+          ],
+        }}
+      />,
+    ),
+  );
+  await expect.element(screen.getByText("View only")).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "Review access" })).toBeVisible();
+  const link = screen.getByRole("link", { name: "Open", exact: true });
+  await expect.element(link).toBeVisible();
+  const target = new URL(link.element().getAttribute("href")!, window.location.origin);
+  expect(target.pathname).toBe("/apps/installed/" + INST_ID);
+  expect(target.searchParams.get("environmentId")).toBe(ENV_ID);
+  expect(target.searchParams.get("bindingId")).toBe("binding-1");
+  expect(target.searchParams.has("projectId")).toBe(false);
+  await expect.element(screen.getByRole("button", { name: "Uninstall" })).not.toBeInTheDocument();
+  await expect
+    .element(screen.getByRole("button", { name: "Unlink" }).first())
+    .not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Link another project" }));
+  await expect.element(screen.getByRole("button", { name: "Add project" })).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  await expect.element(link).toBeVisible();
+});
+it("does not mount installed project code from a desktop history link on Web", async () => {
+  await using screen = await render(
+    withEmptyCatalog(
+      <InstalledProjectPage
+        environmentId={ENV_ID}
+        installationId={INST_ID}
+        bindingId="binding-1"
+      />,
+    ),
+  );
+  await expect.element(screen.getByText("Desktop only")).toBeVisible();
+  expect(document.querySelector("iframe")).toBeNull();
+});
 it("installs only after confirmation and opens the installed App for an older link", async () => {
   const installedCalls: Array<{ expectedSha256: string; dataId?: string }> = [];
   const opened: string[] = [];

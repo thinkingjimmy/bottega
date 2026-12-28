@@ -160,6 +160,8 @@ export const clientSessionLabel = (client: AuthClientMetadata | undefined): stri
     "Bottega client");
 
 export interface AuthenticatedSession {
+  // bottega: App availability is checked against the issuing session.
+  readonly clientSurface?: AuthClientMetadata["surface"];
   readonly sessionId: AuthSessionId;
   readonly subject: string;
   readonly method: ServerAuthSessionMethod;
@@ -588,6 +590,8 @@ export class EnvironmentAuth extends Context.Service<
       requestMetadata: AuthClientMetadata,
       input?: {
         readonly proofKeyThumbprint?: string;
+        // bottega: Captured during verified token exchange.
+        readonly clientSurface?: AuthClientMetadata["surface"];
         // bottega: Post-grant Connect peer access and superseded sign-out cleanup policy.
         readonly connectPeerPolicy?: ConnectPeerExchangePolicy;
         readonly consumeProof?: Effect.Effect<
@@ -609,6 +613,8 @@ export class EnvironmentAuth extends Context.Service<
       // bottega: Enforce Connect peer policy on direct Connect token renewal.
       options?: {
         readonly connectPeerPolicy?: ConnectPeerExchangePolicy;
+        // bottega: Upgrade an unclassified device session at renewal.
+        readonly clientSurface?: AuthClientMetadata["surface"];
         readonly secureTransport?: boolean;
       },
     ) => Effect.Effect<
@@ -984,6 +990,8 @@ export const make = Effect.gen(function* () {
         sessionId: session.sessionId,
         subject: session.subject,
         method: session.method,
+        // bottega: Only the authenticated session supplies App availability.
+        clientSurface: session.client.surface,
         scopes: session.scopes,
         ...(session.proofKeyThumbprint ? { proofKeyThumbprint: session.proofKeyThumbprint } : {}),
         ...(session.expiresAt ? { expiresAt: session.expiresAt } : {}),
@@ -1165,6 +1173,8 @@ export const make = Effect.gen(function* () {
             : {}),
           client: {
             ...requestMetadata,
+            // bottega: A browser cookie always belongs to Web.
+            surface: "web",
             ...(grant.label ? { label: grant.label } : {}),
           },
         })
@@ -1297,6 +1307,8 @@ export const make = Effect.gen(function* () {
         .renew(accessToken, {
           proofKeyThumbprint,
           ttl: RENEWABLE_ACCESS_TOKEN_TTL,
+          // bottega: The existing renew transaction also binds a missing surface.
+          clientSurface: options?.clientSurface,
           renewalWindow: RENEWABLE_SESSION_WINDOW,
           consumeProof,
           // bottega: Reject a denied login even when the device has since logged in again.
@@ -1439,6 +1451,16 @@ export const make = Effect.gen(function* () {
                   client: {
                     // bottega: Keep the verified login on each Connect session.
                     ...grant.login.client,
+                    // bottega: Local desktop grants are host-issued. Only a paired device
+                    // with a verified proof key may declare its surface remotely.
+                    ...(grant.method === "desktop-bootstrap"
+                      ? { surface: "desktop" as const }
+                      : input?.proofKeyThumbprint &&
+                          input.clientSurface &&
+                          (grant.subject === CLOUD_CONNECT_SUBJECT ||
+                            grant.subject === PAIRING_LINK_SUBJECT)
+                        ? { surface: input.clientSurface }
+                        : {}),
                     // A pairing link's label may be a name someone chose. Bottega Connect's is fixed.
                     ...(grant.label &&
                     !(grant.subject === CLOUD_CONNECT_SUBJECT && grant.login.client.label)
@@ -1939,6 +1961,8 @@ export const make = Effect.gen(function* () {
             sessionId: session.sessionId,
             subject: session.subject,
             method: session.method,
+            // bottega: Match HTTP on ticket-based sockets.
+            clientSurface: session.client.surface,
             scopes: session.scopes,
             ...(session.proofKeyThumbprint
               ? { proofKeyThumbprint: session.proofKeyThumbprint }

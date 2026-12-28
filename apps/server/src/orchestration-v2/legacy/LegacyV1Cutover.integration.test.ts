@@ -1045,7 +1045,8 @@ describe("orchestration v2 legacy v1 cutover", () => {
         ]);
         assert.equal(firstBoot.migration41Name, "ThreadSummaryTimeline");
 
-        assert.notInclude(firstBoot.authSessionColumnNames, "client_surface");
+        // bottega: Host migration 018 repairs only this column, leaving upstream history intact.
+        assert.include(firstBoot.authSessionColumnNames, "client_surface");
         assert.notInclude(firstBoot.authSessionColumnNames, "client_app_version");
 
         // Full row contents of the legacy recovery tables survive migration

@@ -17,6 +17,8 @@ export function useAppReleaseError() {
   return (cause: unknown, fallback: string) => {
     if (isInstalledAppError(cause)) {
       switch (cause.code) {
+        case "unsupported_client":
+          return gt`Open this App in Bottega Desktop.`;
         case "not_in_allowlist":
         case "invalid_link":
           return gt`Use a Bottega install link or an official GitHub repository or release link.`;

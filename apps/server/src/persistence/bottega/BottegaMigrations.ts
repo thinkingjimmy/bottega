@@ -25,6 +25,10 @@ import Migration0013 from "./013_SignOutDelegation.ts";
 import Migration0014 from "./014_InlineQuestions.ts";
 import Migration0015 from "./015_AppData.ts";
 import Migration0016 from "./016_InstalledApps.ts";
+import Migration0021 from "./021_AppAiSources.ts";
+import Migration0020 from "./020_WorkspaceGrants.ts";
+import Migration0019 from "./019_ProjectAppInstalls.ts";
+import Migration0018 from "./018_AppClientSurface.ts";
 import Migration0017 from "./017_AppDataSchemaFloor.ts";
 import { hasLateUpstreamMigrations, runLateUpstreamMigrations } from "./lateUpstreamMigrations.ts";
 
@@ -51,6 +55,10 @@ const entries = [
   [15, "AppData", Migration0015],
   [16, "InstalledApps", Migration0016],
   [17, "AppDataSchemaFloor", Migration0017],
+  [18, "AppClientSurface", Migration0018],
+  [19, "ProjectAppInstalls", Migration0019],
+  [20, "WorkspaceGrants", Migration0020],
+  [21, "AppAiSources", Migration0021],
 ] as const;
 
 export const bottegaMigrationManifest = entries.map(([id, name]) => [id, name] as const);

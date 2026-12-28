@@ -6,6 +6,16 @@
  */
 
 // oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date -- Manages atomic snapshot directories under stateDir/installed-apps and signed grant URLs.
+import { workspaceFilesLayer } from "../../apps/WorkspaceFiles.ts";
+import { makeProjectInstalls } from "./ProjectInstalls.ts";
+import {
+  CurrentAppClient,
+  currentAppSurface,
+  effectiveClients,
+  makeAppClients,
+  RestrictedMount,
+  supportsClient,
+} from "../../apps/AppClients.ts";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
@@ -15,6 +25,14 @@ import {
   AppDataId,
   AppManifest,
   AppRelativePath,
+  InstalledProjectOpen,
+  type InstalledProjectPage,
+  type ProjectRecordsInput,
+  type ProjectRecordsResult,
+  type ProjectRecordsSubscribe,
+  type ProjectDbChanged,
+  type InstalledProjectChange,
+  type InstalledProjectChangeResult,
   InstalledAppChanged,
   InstalledAppCheckUpdateInput,
   InstalledAppDetail,
@@ -49,12 +67,14 @@ import * as PubSub from "effect/PubSub";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as SqlClient from "effect/sql/SqlClient";
+import packageJson from "../../../package.json" with { type: "json" };
 import * as AssetSigner from "../../assets/AssetSigner.ts";
 import { base64UrlDecodeUtf8, base64UrlEncode } from "../../auth/utils.ts";
 import { ServerConfig } from "../../config.ts";
 import { appAssetGrantExpiresAt } from "../../apps/AppRegistry.ts";
 import { AppDataService } from "../appData/AppDataService.ts";
-import { compareSemver, verifyInstalledAppArchive } from "./BundleVerifier.ts";
+import { compareSemverVersions as compareSemver } from "@t3tools/shared/semver";
+import { verifyInstalledAppArchive } from "./BundleVerifier.ts";
 import { createGitHubReleaseFetcher, type OfficialReleaseFetcher } from "./GitHubReleaseFetcher.ts";
 import {
   DEFAULT_OFFICIAL_APP_ALLOWLIST,
@@ -62,7 +82,6 @@ import {
   type OfficialAppAllowlistEntry,
 } from "./OfficialAppAllowlist.ts";
 
-const DEFAULT_CLIENT_VERSION = "0.1.1";
 const isInstalledAppError = Schema.is(InstalledAppError);
 const isRelativePath = Schema.is(AppRelativePath);
 const AppManifestJson = Schema.fromJsonString(AppManifest);
@@ -70,9 +89,11 @@ const decodeManifestJson = Schema.decodeSync(AppManifestJson);
 const encodeManifestJson = Schema.encodeSync(AppManifestJson);
 
 const InstalledAssetGrant = Schema.Struct({
+  restriction: Schema.optionalKey(RestrictedMount),
   installationId: InstalledAppId,
   snapshotId: InstalledAppSnapshotId,
-  dataId: AppDataId,
+  dataId: Schema.optionalKey(AppDataId),
+  project: Schema.optionalKey(InstalledProjectOpen),
   embedOrigin: Schema.optionalKey(Schema.String),
   expiresAt: Schema.Number,
 });
@@ -184,6 +205,23 @@ function snapshotRowToSummary(
 export class InstalledAppService extends Context.Service<
   InstalledAppService,
   {
+    readonly authorizeProject: Effect.Success<ReturnType<typeof makeProjectInstalls>>["authorize"];
+    readonly workspaceAuthority: Effect.Success<
+      ReturnType<typeof makeProjectInstalls>
+    >["workspaceAuthority"];
+    readonly connectClient: ReturnType<typeof makeAppClients>["connect"];
+    readonly records: (
+      input: ProjectRecordsInput,
+    ) => Effect.Effect<ProjectRecordsResult, InstalledAppError>;
+    readonly recordsSubscribe: (
+      input: ProjectRecordsSubscribe,
+    ) => Stream.Stream<ProjectDbChanged, InstalledAppError>;
+    readonly openProject: (
+      input: InstalledProjectOpen,
+    ) => Effect.Effect<InstalledProjectPage, InstalledAppError>;
+    readonly changeProject: (
+      input: InstalledProjectChange,
+    ) => Effect.Effect<InstalledProjectChangeResult, InstalledAppError>;
     readonly list: () => Effect.Effect<InstalledAppListResult, InstalledAppError>;
     readonly get: (
       input: InstalledAppGetInput,
@@ -209,6 +247,7 @@ export class InstalledAppService extends Context.Service<
     readonly resolveAssetGrant: (
       mount: string,
       includeRenewedAssets?: boolean,
+      session?: Effect.Effect<string | undefined>,
     ) => Effect.Effect<
       (typeof InstalledAssetGrant.Type & { readonly assetsOnly: boolean }) | undefined,
       InstalledAppError
@@ -217,6 +256,7 @@ export class InstalledAppService extends Context.Service<
       installationId: InstalledAppId,
       snapshotId: InstalledAppSnapshotId,
       relativePath: string,
+      grant?: typeof InstalledAssetGrant.Type,
     ) => Effect.Effect<InstalledAppResolvedAsset | undefined, InstalledAppError>;
     readonly subscribe: () => Stream.Stream<InstalledAppChanged, InstalledAppError>;
   }
@@ -234,9 +274,9 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
     (Option.isSome(serverConfig)
       ? NodePath.join(serverConfig.value.stateDir, "installed-apps")
       : NodePath.join(process.cwd(), ".bottega-installed-apps"));
+  const clientVersion = options.clientVersion ?? packageJson.version;
   const allowlist = options.allowlist ?? DEFAULT_OFFICIAL_APP_ALLOWLIST;
   const releaseFetcher = options.releaseFetcher ?? createGitHubReleaseFetcher();
-  const clientVersion = options.clientVersion ?? DEFAULT_CLIENT_VERSION;
   const nowIso = () => new Date(options.nowMs ? options.nowMs() : Date.now()).toISOString();
 
   const lock = yield* KeyedLock.make<string>();
@@ -251,6 +291,30 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
   const emitChange = (event: Omit<InstalledAppChanged, "at">) => {
     PubSub.publishUnsafe(changes, { ...event, at: nowIso() });
   };
+
+  const clients = makeAppClients(Option.getOrUndefined(serverConfig)?.devUrl);
+  const projectApps = yield* makeProjectInstalls({
+    rootDir,
+    clientVersion,
+    allowlist,
+    releaseFetcher,
+    emit: emitChange,
+    events: Stream.fromPubSub(changes),
+  });
+  const unsupported = () =>
+    new InstalledAppError({
+      code: "unsupported_client",
+      message: "Open this App in a supported client.",
+    });
+  const checkDatasetClient = Effect.fn("InstalledAppService.checkDatasetClient")(function* (
+    manifest: AppManifest,
+    origin?: string,
+  ) {
+    const allowed = effectiveClients(manifest.supportedClients, "dataset");
+    if (!allowed) return;
+    if (!supportsClient(allowed, yield* currentAppSurface)) return yield* unsupported();
+    yield* clients.restrict(allowed, origin, "preview").pipe(Effect.mapError(unsupported));
+  });
 
   type BoundDatasetStatus =
     | { readonly status: "active"; readonly dataset: AppDataSummary }
@@ -347,7 +411,15 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
     const manifest = decodeManifestJson(row.manifest_json);
     const snapshots = yield* getSnapshotsForInstallation(row.installation_id);
     const expiresAt = appAssetGrantExpiresAt(yield* Clock.currentTimeMillis);
+    const restriction = yield* clients
+      .restrict(
+        effectiveClients(manifest.supportedClients, "dataset"),
+        embedOrigin,
+        row.active_snapshot_id,
+      )
+      .pipe(Effect.mapError(unsupported));
     const grant: typeof InstalledAssetGrant.Type = {
+      ...(restriction ? { restriction } : {}),
       installationId: row.installation_id as InstalledAppId,
       snapshotId: row.active_snapshot_id as InstalledAppSnapshotId,
       dataId: row.data_id as AppDataId,
@@ -359,6 +431,7 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
       if (
         previous?.installationId === grant.installationId &&
         previous.snapshotId === grant.snapshotId &&
+        previous.restriction?.connection === restriction?.connection &&
         previous.dataId === grant.dataId &&
         previous.embedOrigin === grant.embedOrigin
       ) {
@@ -380,10 +453,53 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
       manifest,
       entryUrl: `${basePrefix}/${entry}`,
       fileUrlPrefix: `${basePrefix}/`,
+      ...clients.channel(restriction, mount),
       accessExpiresAt: expiresAt,
       observeFingerprint: row.observe_fingerprint,
       snapshots: snapshots.map((snap) => snapshotRowToSummary(snap, row.active_snapshot_id)),
     } satisfies InstalledAppDetail;
+  });
+
+  const openProject = Effect.fn("InstalledAppService.openProject")(function* (
+    input: InstalledProjectOpen,
+  ) {
+    const client = yield* CurrentAppClient;
+    if (!client?.canRead || (yield* currentAppSurface) !== "desktop") return yield* unsupported();
+    const { manifest, storage, canWrite } = yield* projectApps.inspectStorage(input);
+    const restriction = yield* clients
+      .restrict(["desktop"], input.embedOrigin, input.activationId)
+      .pipe(Effect.mapError(unsupported));
+    if (!restriction) return yield* unsupported();
+    const { installationId, snapshotId, activationId, bindingId, projectId } = input;
+    const ref = { installationId, snapshotId, activationId, bindingId, projectId };
+    const expiresAt = appAssetGrantExpiresAt(yield* Clock.currentTimeMillis);
+    const grant = { installationId, snapshotId, restriction, project: ref, expiresAt };
+    if (input.renewAssetMount) {
+      const previous = yield* readSignedGrant(input.renewAssetMount);
+      if (
+        previous?.restriction?.connection === restriction.connection &&
+        previous.project?.bindingId === bindingId &&
+        previous.project.activationId === activationId &&
+        previous.snapshotId === snapshotId
+      ) {
+        yield* Cache.set(assetMounts, input.renewAssetMount, grant);
+      }
+    }
+    const payload = base64UrlEncode(yield* encodeGrant(grant).pipe(Effect.mapError(mapError)));
+    const signature = yield* signer
+      .sign(installedAssetPayload(payload))
+      .pipe(Effect.mapError(mapError));
+    const entry = manifest.entry.split("/").map(encodeURIComponent).join("/");
+    const mount = "~" + payload + "." + signature;
+    return {
+      ...ref,
+      manifest,
+      storage,
+      canWrite,
+      ...clients.channel(restriction, mount),
+      accessExpiresAt: expiresAt,
+      entryUrl: `${APP_INSTALLED_ASSET_ROUTE_PREFIX}/${installationId}/${snapshotId}/${mount}/${entry}`,
+    } satisfies InstalledProjectPage;
   });
 
   const list = Effect.fn("InstalledAppService.list")(function* () {
@@ -393,10 +509,20 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
     `.pipe(Effect.mapError((cause) => mapError(cause)));
     const apps: InstalledAppSummary[] = [];
     for (const row of rows) {
+      const declared = decodeManifestJson(row.manifest_json).supportedClients;
+      if (
+        declared &&
+        !supportsClient(effectiveClients(declared, "dataset"), yield* currentAppSurface)
+      )
+        continue;
       const datasetState = yield* inspectBoundDataset(row.data_id as AppDataId);
       apps.push(rowToSummary(row, datasetState.status === "deleted"));
     }
-    return { apps } satisfies InstalledAppListResult;
+    const projectEntries = yield* projectApps.list();
+    return {
+      apps,
+      ...(projectEntries.length ? { projectApps: projectEntries } : {}),
+    } satisfies InstalledAppListResult;
   });
 
   const get = Effect.fn("InstalledAppService.get")(function* (input: InstalledAppGetInput) {
@@ -420,10 +546,41 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
         message: `Package "${input.packageId}" is not in Bottega's audited official App allowlist.`,
       });
     }
+    if (entry.project && (yield* currentAppSurface) !== "desktop") return yield* unsupported();
     const release = yield* Effect.tryPromise({
       try: () => releaseFetcher.fetchRelease(entry, input.version),
       catch: (cause) => mapError(cause, "Could not inspect the official App release."),
     });
+    if (entry.project) {
+      const previous = (yield* projectApps.list()).find(
+        (item) => item.packageId === entry.packageId,
+      );
+      return {
+        kind: "project" as const,
+        packageId: entry.packageId,
+        displayName: entry.displayName,
+        description: entry.description,
+        icon: entry.icon,
+        publisher: entry.publisher,
+        repo: entry.repo,
+        ...release,
+        clientCompatible: compareSemver(clientVersion, release.minClientVersion) >= 0,
+        browserOrigin: null,
+        observePaths: [],
+        existingDataCandidates: [],
+        ...(previous
+          ? {
+              projectInstall: {
+                installationId: previous.installationId,
+                snapshotId: previous.snapshotId,
+                version: previous.version,
+                sha256: previous.sha256,
+                isDowngrade: compareSemver(release.version, previous.version) < 0,
+              },
+            }
+          : {}),
+      } satisfies InstalledAppPreviewResult;
+    }
     const existing = yield* getRowByPackage(entry.packageId);
     const existingDatasetState = existing
       ? yield* inspectBoundDataset(existing.data_id as AppDataId)
@@ -498,6 +655,11 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
       });
     }
 
+    if (entry.project)
+      return yield* new InstalledAppError({
+        code: "invalid_link",
+        message: "This App requires the project installation flow.",
+      });
     return yield* lock.withLock(
       `pkg:${entry.packageId}`,
       Effect.gen(function* () {
@@ -536,6 +698,7 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
           });
         }
 
+        yield* checkDatasetClient(verified.manifest, input.embedOrigin);
         const existing = yield* getRowByPackage(entry.packageId);
         if (input.expectNotInstalled === true && existing !== undefined) {
           return yield* new InstalledAppError({
@@ -936,6 +1099,7 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
         }
         const snapshotDir = NodePath.join(rootDir, existing.installation_id, target.snapshot_id);
         const targetManifest = decodeManifestJson(target.manifest_json);
+        yield* checkDatasetClient(targetManifest, input.embedOrigin);
         const entryFile = NodePath.join(snapshotDir, ...targetManifest.entry.split("/"));
         const existsOnDisk = yield* Effect.tryPromise({
           try: async () => {
@@ -1076,12 +1240,43 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
   const resolveAssetGrant = Effect.fn("InstalledAppService.resolveAssetGrant")(function* (
     mount: string,
     includeRenewedAssets = false,
+    session: Effect.Effect<string | undefined> = Effect.undefined,
   ) {
     const grant = yield* readSignedGrant(mount);
     if (!grant) return undefined;
+    if (grant.project) {
+      if (
+        grant.dataId ||
+        !grant.restriction ||
+        grant.restriction.clientSurface !== "desktop" ||
+        grant.restriction.activationId !== grant.project.activationId ||
+        grant.installationId !== grant.project.installationId ||
+        grant.snapshotId !== grant.project.snapshotId ||
+        !(yield* clients.authorizeRequest(grant.restriction, session, mount))
+      )
+        return;
+      if (Option.isNone(yield* projectApps.authorize(grant.project).pipe(Effect.option))) return;
+      const now = yield* Clock.currentTimeMillis;
+      if (grant.expiresAt > now) return { ...grant, assetsOnly: false };
+      if (includeRenewedAssets) {
+        const renewed = Option.getOrUndefined(yield* Cache.getOption(assetMounts, mount));
+        if (renewed && renewed.expiresAt > now) return { ...renewed, assetsOnly: true };
+      }
+      return;
+    }
     // Immediately invalidate grants when uninstalled, dataset deleted, or installation bound to a different dataset (F13).
     const activeRow = yield* getRowById(grant.installationId);
     if (!activeRow || activeRow.data_id !== grant.dataId) return undefined;
+    const declared = decodeManifestJson(activeRow.manifest_json).supportedClients;
+    if (declared || grant.restriction) {
+      if (
+        !grant.restriction ||
+        !declared?.includes(grant.restriction.clientSurface) ||
+        activeRow.active_snapshot_id !== grant.snapshotId ||
+        !(yield* clients.authorizeRequest(grant.restriction, session, mount))
+      )
+        return undefined;
+    }
     const datasetState = yield* inspectBoundDataset(activeRow.data_id as AppDataId).pipe(
       Effect.orElseSucceed(() => ({ status: "deleted" as const })),
     );
@@ -1101,15 +1296,32 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
     installationId: InstalledAppId,
     snapshotId: InstalledAppSnapshotId,
     relativePath: string,
+    grant?: typeof InstalledAssetGrant.Type,
   ) {
     if (!isRelativePath(relativePath)) return undefined;
-    const activeRow = yield* getRowById(installationId);
-    if (!activeRow) return undefined;
-    const snapshots = yield* getSnapshotsForInstallation(installationId);
-    const snap = snapshots.find((item) => item.snapshot_id === snapshotId);
-    if (!snap) return undefined;
-    const manifest = decodeManifestJson(snap.manifest_json);
-    const snapshotRoot = NodePath.resolve(rootDir, installationId, snapshotId);
+    let manifest: AppManifest;
+    let snapshotRoot: string;
+    if (grant?.project) {
+      if (
+        installationId !== grant.project.installationId ||
+        snapshotId !== grant.project.snapshotId ||
+        !grant.restriction ||
+        !(yield* clients.active(grant.restriction))
+      )
+        return;
+      const authorized = yield* projectApps.authorize(grant.project);
+      manifest = authorized.manifest;
+      snapshotRoot = authorized.root;
+    } else {
+      const activeRow = yield* getRowById(installationId);
+      if (!activeRow) return;
+      const snapshots = yield* getSnapshotsForInstallation(installationId);
+      const snap = snapshots.find((item) => item.snapshot_id === snapshotId);
+      if (!snap) return;
+      manifest = decodeManifestJson(snap.manifest_json);
+      if (manifest.supportedClients && !grant?.restriction) return;
+      snapshotRoot = NodePath.resolve(rootDir, installationId, snapshotId);
+    }
     const candidate = NodePath.resolve(snapshotRoot, ...relativePath.split("/"));
     if (candidate !== snapshotRoot && !candidate.startsWith(snapshotRoot + NodePath.sep)) {
       return undefined;
@@ -1133,6 +1345,13 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
   });
 
   return InstalledAppService.of({
+    openProject,
+    connectClient: clients.connect,
+    authorizeProject: projectApps.authorize,
+    workspaceAuthority: projectApps.workspaceAuthority,
+    changeProject: projectApps.change,
+    records: projectApps.records,
+    recordsSubscribe: projectApps.recordsSubscribe,
     list,
     get,
     previewInstall,
@@ -1147,4 +1366,6 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
   });
 });
 
-export const layer = Layer.effect(InstalledAppService, make());
+export const layer = Layer.effect(InstalledAppService, make()).pipe(
+  Layer.provide(workspaceFilesLayer),
+);

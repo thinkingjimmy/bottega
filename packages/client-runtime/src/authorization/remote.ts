@@ -31,6 +31,8 @@ const clientMetadataTokenExchangeFields = (
 ) => {
   const displayOs = clientMetadata?.os;
   return {
+    // bottega: Include the same surface on first exchange and renewal.
+    ...(clientMetadata?.surface ? { client_surface: clientMetadata.surface } : {}),
     ...(clientMetadata?.label ? { client_label: clientMetadata.label } : {}),
     ...(clientMetadata?.deviceType ? { client_device_type: clientMetadata.deviceType } : {}),
     ...(displayOs && displayOs !== "unknown" && displayOs !== "other"

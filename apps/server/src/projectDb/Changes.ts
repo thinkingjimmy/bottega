@@ -26,6 +26,54 @@ export const make = Effect.fn("ProjectDb.changes")((onUnwatched: Unwatched = () 
   Effect.sync(() => {
     const subscribers = new Map<ProjectId, Set<Notify>>();
 
+    const watch = Effect.fn("ProjectDb.watch")(function* ({
+      projectId,
+      tables,
+    }: ProjectDbSubscribeInput) {
+      const watched = new Set(tables.map(nameKey));
+      const pending = new Map<ProjectDbChanged["source"], PendingChange>();
+      const ready = yield* Queue.sliding<void>(1);
+      const notify: Notify = ({ tables, source, schemaChanged, at }) => {
+        if (watched.size > 0 && !tables.some((table) => watched.has(nameKey(table)))) return;
+        const next = pending.get(source) ?? { tables: new Set(), schemaChanged: false, at };
+        for (const table of tables) next.tables.add(table);
+        next.schemaChanged ||= schemaChanged;
+        next.at = at;
+        pending.delete(source);
+        pending.set(source, next);
+        Queue.offerUnsafe(ready, undefined);
+      };
+      yield* Effect.acquireRelease(
+        Effect.sync(() => {
+          const group = subscribers.get(projectId) ?? new Set<Notify>();
+          group.add(notify);
+          subscribers.set(projectId, group);
+          return group;
+        }),
+        (group) =>
+          Effect.suspend(() => {
+            group.delete(notify);
+            if (group.size > 0) return Effect.void;
+            subscribers.delete(projectId);
+            return onUnwatched(projectId);
+          }),
+      );
+      return Stream.fromIterableEffectRepeat(
+        Queue.take(ready).pipe(
+          Effect.map(() => {
+            const events = Array.from(pending, ([source, change]): ProjectDbChanged => ({
+              projectId,
+              source,
+              tables: [...change.tables].sort(),
+              schemaChanged: change.schemaChanged,
+              at: change.at,
+            }));
+            pending.clear();
+            return events;
+          }),
+        ),
+      );
+    });
     return {
       isWatched: (projectId: ProjectId) => subscribers.has(projectId),
       publish: (change: Omit<ProjectDbChanged, "at">) =>
@@ -35,54 +83,8 @@ export const make = Effect.fn("ProjectDb.changes")((onUnwatched: Unwatched = () 
             for (const notify of subscribers.get(change.projectId) ?? []) notify(event);
           }),
         ),
-      subscribe: ({ projectId, tables }: ProjectDbSubscribeInput) =>
-        Stream.unwrap(
-          Effect.gen(function* () {
-            const watched = new Set(tables.map(nameKey));
-            const pending = new Map<ProjectDbChanged["source"], PendingChange>();
-            const ready = yield* Queue.sliding<void>(1);
-            const notify: Notify = ({ tables, source, schemaChanged, at }) => {
-              if (watched.size > 0 && !tables.some((table) => watched.has(nameKey(table)))) return;
-              const next = pending.get(source) ?? { tables: new Set(), schemaChanged: false, at };
-              for (const table of tables) next.tables.add(table);
-              next.schemaChanged ||= schemaChanged;
-              next.at = at;
-              pending.delete(source);
-              pending.set(source, next);
-              Queue.offerUnsafe(ready, undefined);
-            };
-            yield* Effect.acquireRelease(
-              Effect.sync(() => {
-                const group = subscribers.get(projectId) ?? new Set<Notify>();
-                group.add(notify);
-                subscribers.set(projectId, group);
-                return group;
-              }),
-              (group) =>
-                Effect.suspend(() => {
-                  group.delete(notify);
-                  if (group.size > 0) return Effect.void;
-                  subscribers.delete(projectId);
-                  return onUnwatched(projectId);
-                }),
-            );
-            return Stream.fromIterableEffectRepeat(
-              Queue.take(ready).pipe(
-                Effect.map(() => {
-                  const events = Array.from(pending, ([source, change]): ProjectDbChanged => ({
-                    projectId,
-                    source,
-                    tables: [...change.tables].sort(),
-                    schemaChanged: change.schemaChanged,
-                    at: change.at,
-                  }));
-                  pending.clear();
-                  return events;
-                }),
-              ),
-            );
-          }),
-        ),
+      watch,
+      subscribe: (input: ProjectDbSubscribeInput) => Stream.unwrap(watch(input)),
     };
   }),
 );

@@ -6,6 +6,11 @@
  */
 
 // oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date -- Native SQLite opens the database and records timestamps in a subprocess without an Effect clock.
+import type {
+  inspectProjectTables,
+  ProjectAppSchema,
+  ProjectAppStorage,
+} from "./ProjectAppTables.ts";
 import type * as NodePath from "node:path";
 import type * as NodeSqlite from "node:sqlite";
 import type * as NodeURL from "node:url";
@@ -43,7 +48,12 @@ import type {
 } from "./RetentionEngine.ts";
 import type { SqlPolicy } from "./SqlPolicy.ts";
 
+import type { projectRecords, recordPolicy, ProjectRecordScope } from "./ProjectRecords.ts";
+import type { ProjectRecordsResult } from "@t3tools/contracts/bottega";
 interface ConnectionParts {
+  readonly recordPolicy: typeof recordPolicy;
+  readonly projectRecords: typeof projectRecords;
+  readonly inspectProjectTables: typeof inspectProjectTables;
   readonly path: typeof NodePath;
   readonly sqlite: typeof NodeSqlite;
   readonly pathToFileURL: typeof NodeURL.pathToFileURL;
@@ -58,6 +68,8 @@ interface ConnectionParts {
 export type QueryInput = Omit<ProjectDbQueryInput, "projectId"> & {
   /** Server-side table-level read-only whitelist enforced in SQLITE_READ authorizer. */
   readonly allowedTables?: ReadonlyArray<string> | undefined;
+  /** Set by the server when an uninitialized project has no rows yet. */
+  readonly emptyIfMissing?: boolean;
 };
 export type ExecInput = Omit<ProjectDbExecInput, "projectId" | "source">;
 export interface ExecResult extends ProjectDbExecResult {
@@ -128,6 +140,9 @@ export interface VacuumSnapshotResult {
 
 // Host.ts sends this function to the worker as source text. Use only its parameters and globals.
 export function makeConnection({
+  projectRecords,
+  recordPolicy,
+  inspectProjectTables,
   path,
   sqlite,
   pathToFileURL,
@@ -716,6 +731,9 @@ export function makeConnection({
   }
 
   function query(db: NodeSqlite.DatabaseSync, input: QueryInput): ProjectDbQueryResult {
+    policy.readOwners(db);
+    if ([input.withRecordIdentity, input.withTableVersion].some((t) => t && policy.hidden(t)))
+      throw fail("reserved_table", "That table is unavailable to this App.");
     const { limit = 100, offset = 0 } = input;
     if (
       !Number.isSafeInteger(limit) ||
@@ -1154,6 +1172,7 @@ export function makeConnection({
     const statement = policy.singleStatement(input.sql);
     const params = policy.bindings(input.params);
     const { guard } = input;
+    if (guard) policy.assertWritable(guard.table);
     try {
       const result = await policy.inTransaction(db, true, () => {
         const txSchemaVersion = onLockAcquired();
@@ -1512,6 +1531,7 @@ export function makeConnection({
     onCommitted: (schemaVersion: number) => void,
     maxBytes: number | null = null,
   ): Promise<UpdateRowResult> {
+    policy.assertWritable(input.table);
     if (input.columns.length === 0) {
       throw fail("invalid_request", "Specify at least one column to update.");
     }
@@ -1793,6 +1813,7 @@ export function makeConnection({
     onCommitted: (schemaVersion: number) => void,
     maxBytes: number | null = null,
   ): Promise<UpdateAttachmentsResult> {
+    policy.assertWritable(input.table);
     const operationId = input.operationId.trim();
     if (!operationId) {
       throw fail("invalid_request", "Provide a non-empty operationId.");
@@ -2083,6 +2104,8 @@ export function makeConnection({
     db: NodeSqlite.DatabaseSync,
     input: VerifyAttachmentTargetInput,
   ): VerifyAttachmentTargetResult {
+    policy.readOwners(db);
+    policy.assertWritable(input.table);
     if (input.key.length === 0) {
       return {
         ok: false,
@@ -2341,6 +2364,7 @@ export function makeConnection({
     const requested = input.name.trim();
     if (
       !requested ||
+      policy.ownedName(requested) ||
       policy.isReserved(requested) ||
       policy.isInternal(requested) ||
       policy.nameKey(requested).startsWith("_base_")
@@ -2452,6 +2476,7 @@ export function makeConnection({
         .prepare("SELECT * FROM _bottega_trashed_tables WHERE id = ?")
         .get(trashId) as
         | {
+            owner_source?: string | null;
             original_name: string;
             trashed_name: string;
             description: string;
@@ -2465,6 +2490,13 @@ export function makeConnection({
         | undefined;
       if (!entry) {
         throw fail("invalid_request", "Nothing to restore.");
+      }
+      if (
+        entry.owner_source != null ||
+        policy.ownedName(entry.original_name) ||
+        policy.ownedName(entry.trashed_name)
+      ) {
+        throw fail("reserved_table", "Bottega manages that table.");
       }
       const trashedExists = db
         .prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = ?")
@@ -2512,6 +2544,7 @@ export function makeConnection({
   }
 
   function listTables(db: NodeSqlite.DatabaseSync): ProjectDbTablesResult {
+    policy.readOwners(db);
     const hasVisibility =
       db
         .prepare(
@@ -2536,7 +2569,7 @@ export function makeConnection({
     const readColumns = readTableColumns(db);
     return entries.flatMap(({ name, description, group_label, table_id, strict }) => {
       const table = String(name);
-      if (policy.isReserved(table) || policy.isInternal(table)) return [];
+      if (policy.hidden(table) || policy.isReserved(table) || policy.isInternal(table)) return [];
       const { fields: tableColumns, rowIdAlias } = readColumns(table);
       const isHidden = hiddenSet.has(policy.nameKey(table));
       return [
@@ -2636,13 +2669,14 @@ export function makeConnection({
     options?: {
       readonly immutableWhenClean?: boolean;
       readonly isolateSidecarReads?: boolean;
+      readonly isolate?: boolean;
     },
   ): { readonly db: NodeSqlite.DatabaseSync; readonly close: () => void } | null {
     const filename = path.join(directory, "data.db");
     const unavailable = () => fail("db_error", "The project database files could not be accessed.");
-    if (!files.statIfPresent(directory)?.isDirectory()) {
-      return null;
-    }
+    const folder = files.statIfPresent(directory);
+    if (!folder) return null;
+    if (!folder.isDirectory()) throw unavailable();
     const dbStat = files.statIfPresent(filename);
     if (dbStat === undefined) {
       return null;
@@ -2658,7 +2692,8 @@ export function makeConnection({
     }
     // When a WAL/journal exists on a cold fenced database, copy into a private temp dir so SQLite
     // never creates `-shm` or modifies sidecar files inside the fenced workspace directory.
-    if (hasSidecar && options?.isolateSidecarReads === true && files.copyDatabaseForReadOnly) {
+    if (options?.isolate || (hasSidecar && options?.isolateSidecarReads === true)) {
+      if (!files.copyDatabaseForReadOnly) throw unavailable();
       const isolated = files.copyDatabaseForReadOnly(directory);
       try {
         const db = new sqlite.DatabaseSync(isolated.filename, { readOnly: true });
@@ -2695,11 +2730,9 @@ export function makeConnection({
     directory: string,
     input: QueryInput,
   ): Promise<ProjectDbQueryResult> {
-    const opened = openReadOnlyDatabase(directory, {
-      immutableWhenClean: true,
-      isolateSidecarReads: true,
-    });
+    const opened = openReadOnlyDatabase(directory, { isolate: true });
     if (opened === null) {
+      if (input.emptyIfMissing) return { rows: [], hasMore: false };
       throw fail("invalid_request", "The project database does not exist.");
     }
     const source = opened.db;
@@ -2729,10 +2762,7 @@ export function makeConnection({
   }
 
   async function tablesReadOnly(directory: string): Promise<ProjectDbTablesResult> {
-    const opened = openReadOnlyDatabase(directory, {
-      immutableWhenClean: true,
-      isolateSidecarReads: true,
-    });
+    const opened = openReadOnlyDatabase(directory, { isolate: true });
     if (opened === null) {
       return [];
     }
@@ -2751,6 +2781,95 @@ export function makeConnection({
         if (!hasCatalog) return [];
         return listTables(source);
       });
+    } finally {
+      opened.close();
+    }
+  }
+
+  function records(db: NodeSqlite.DatabaseSync, scope: ProjectRecordScope) {
+    return projectRecords(
+      db,
+      scope,
+      recordPolicy(scope),
+      policy,
+      fail,
+      inspectProjectTables,
+      newConnectionId,
+      sha256,
+      retention,
+    );
+  }
+  async function appRecordsReadOnly(
+    directory: string,
+    scope: ProjectRecordScope,
+  ): Promise<ProjectRecordsResult> {
+    if (scope.request.operation !== "get" && scope.request.operation !== "page")
+      throw fail("reserved_table", "Read only.");
+    const opened = openReadOnlyDatabase(directory, { isolate: true });
+    if (!opened) return { storage: "memory", records: [] };
+    try {
+      opened.db.exec("PRAGMA trusted_schema=OFF");
+      return await policy.retryBusy(() => records(opened.db, scope));
+    } finally {
+      opened.close();
+    }
+  }
+
+  async function appStorageReadOnly(
+    directory: string,
+    schema: ProjectAppSchema,
+  ): Promise<ProjectAppStorage> {
+    const opened = openReadOnlyDatabase(directory, { isolate: true });
+    if (!opened) return "memory";
+    try {
+      opened.db.exec("PRAGMA trusted_schema=OFF");
+      return await policy.retryBusy(() => inspectProjectTables(opened.db, schema, policy.nameKey));
+    } finally {
+      opened.close();
+    }
+  }
+
+  async function metadataReadOnly(directory: string): Promise<ProjectDbMetadataResult> {
+    const opened = openReadOnlyDatabase(directory, { isolate: true });
+    if (!opened)
+      return {
+        dataVersion: 0,
+        timeZone: "UTC",
+        hiddenTables: [],
+        retentionPolicy: null,
+        sizeBytes: 0,
+        quotaBytes: null,
+      };
+    try {
+      opened.db.exec("PRAGMA trusted_schema=OFF");
+      return await policy.retryBusy(() => retention.readMetadata(opened.db, null));
+    } finally {
+      opened.close();
+    }
+  }
+
+  async function transactionReadOnly(
+    directory: string,
+    input: TransactionInput,
+  ): Promise<TransactionResult> {
+    if (input.readOnly !== true)
+      throw fail("invalid_request", "A read-only transaction is required.");
+    const opened = openReadOnlyDatabase(directory, { isolate: true });
+    if (!opened)
+      return {
+        results: input.steps.map(() => ({ rows: [], changes: 0 })),
+        tables: [],
+        stoppedAt: null,
+        dataVersion: 0,
+      };
+    try {
+      opened.db.exec("PRAGMA trusted_schema=OFF");
+      return await runTransaction(
+        opened.db,
+        input,
+        () => -1,
+        () => {},
+      );
     } finally {
       opened.close();
     }
@@ -2956,6 +3075,29 @@ export function makeConnection({
             retention.bumpDataVersion(writer, new Date().toISOString());
           }
         },
+        appRecords: (scope: ProjectRecordScope) =>
+          run(async () => {
+            const writing =
+              scope.request.operation === "put" || scope.request.operation === "delete";
+            if (!writing)
+              return policy.inTransaction(readConnection, false, () =>
+                records(readConnection, scope),
+              );
+            const result = await policy.inTransaction(writer, true, () => {
+              const saved = records(writer, scope);
+              checkQuotaInTx(writer, quotaBytes, false);
+              return saved;
+            });
+            resetRevisionTriggerSync();
+            if (result.committed) recordWrites(result.committed.tables);
+            return result;
+          }),
+        appStorage: (schema: ProjectAppSchema) =>
+          run(() =>
+            policy.inTransaction(readConnection, false, () =>
+              inspectProjectTables(readConnection, schema, policy.nameKey),
+            ),
+          ),
         query: (input: QueryInput) =>
           run(() => {
             // Obtain the version first so a racing external commit can only invalidate the read.
@@ -2982,7 +3124,7 @@ export function makeConnection({
         transaction: (input: TransactionInput) =>
           run(async () => {
             const result = await runTransaction(
-              writer,
+              input.readOnly ? readConnection : writer,
               input,
               ensureRevisionTriggersSyncedInTx,
               markRevisionTriggersSynced,
@@ -3103,6 +3245,10 @@ export function makeConnection({
     open,
     queryReadOnly,
     tablesReadOnly,
+    appRecordsReadOnly,
+    appStorageReadOnly,
+    metadataReadOnly,
+    transactionReadOnly,
     vacuumSnapshotReadOnly,
     verifyAttachmentTargetReadOnly,
   };

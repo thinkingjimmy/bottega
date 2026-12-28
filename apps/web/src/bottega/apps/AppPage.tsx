@@ -46,6 +46,9 @@ import {
 } from "../base/baseChatStore.logic";
 import { INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS } from "../panel/insetPanelFrame";
 import type { SpaceRouteSearch } from "../space/spaceReturnLocation";
+import { ViewOnly, WorkspaceGate, type WorkspaceFrame } from "./WorkspaceAccess";
+import { InstalledProjectSurface } from "./InstalledProjectPage";
+import { parseInstalledProjectKey } from "./routes/installedProject";
 import { AppFrame } from "./AppFrame";
 import { AppBrowserShell } from "./browser/AppBrowserShell";
 import { AppProblemIndicator, appReloadKey } from "./AppProblem";
@@ -161,6 +164,7 @@ function AppPageHeader({
   onBaseBack,
   onBaseMore,
   forceShow = false,
+  viewOnly,
   fromSpace = false,
   spaceReturnSearch,
 }: {
@@ -175,6 +179,7 @@ function AppPageHeader({
   onBaseBack?: (() => void) | undefined;
   onBaseMore?: (() => void) | undefined;
   forceShow?: boolean;
+  viewOnly?: boolean;
   fromSpace?: boolean | undefined;
   spaceReturnSearch?: SpaceRouteSearch | undefined;
 }) {
@@ -277,6 +282,7 @@ function AppPageHeader({
         {isBase ? <T>Space</T> : <T>App details</T>}
       </Link>
       <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{app.name}</h1>
+      {viewOnly ? <ViewOnly /> : null}
       <ProjectMoveHeaderStatusPill environmentId={environmentId} projectId={app.projectId} />
       <AppProblemIndicator
         app={app}
@@ -295,6 +301,7 @@ function AppPageHeader({
 }
 
 type LoadedAppViewProps = {
+  workspace?: WorkspaceFrame | undefined;
   current: AppDetail;
   target: ReturnType<typeof useAppDetail>["target"];
   refreshDetail: () => void;
@@ -312,6 +319,7 @@ type LoadedAppViewProps = {
 
 function LoadedAppView({
   current,
+  workspace,
   target,
   refreshDetail,
   environmentId,
@@ -519,6 +527,7 @@ function LoadedAppView({
     browserProps?: Pick<Parameters<typeof AppFrame>[0], "browserBridge" | "browserBridgeHandleRef">,
   ) => (
     <AppFrame
+      workspace={workspace}
       app={current}
       environmentId={environmentId}
       surface={surface}
@@ -638,6 +647,7 @@ function LoadedAppView({
           visitedTableList={visitedTableList}
           onBaseBack={() => setBackSignal((count) => count + 1)}
           onBaseMore={() => setOpenMenuSignal((count) => count + 1)}
+          viewOnly={workspace?.access.write.length === 0}
           forceShow={frameFailed}
           fromSpace={fromSpace}
           spaceReturnSearch={spaceReturnSearch}
@@ -647,6 +657,7 @@ function LoadedAppView({
         <div className="flex min-w-0 items-center gap-2 border-b border-border px-3 py-1.5">
           <AppWindow className="size-4 shrink-0 text-muted-foreground" />
           <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{current.name}</h2>
+          {workspace?.access.write.length === 0 ? <ViewOnly /> : null}
           <AppProblemIndicator
             app={current}
             environmentId={environmentId}
@@ -881,7 +892,21 @@ function AppDetailFreshGate({
   return <LoadedAppView {...loadedProps} />;
 }
 
-export function AppView({
+export function AppView(props: Parameters<typeof ProjectAppView>[0]) {
+  const installed = parseInstalledProjectKey(props.app.appId);
+  if (installed)
+    return (
+      <InstalledProjectSurface
+        {...installed}
+        projectId={props.app.projectId}
+        environmentId={props.environmentId ?? undefined}
+        surface={props.surface}
+        active={props.active ?? true}
+      />
+    );
+  return <ProjectAppView {...props} />;
+}
+function ProjectAppView({
   app,
   environmentId,
   surface,
@@ -908,7 +933,8 @@ export function AppView({
   spaceReturnSearch?: SpaceRouteSearch | undefined;
   cardEmbedded?: boolean;
 }) {
-  const { target, detail } = useAppDetail(app, environmentId);
+  const registry = useContext(RegistryContext);
+  const { target, detail, summary } = useAppDetail(app, environmentId);
   const movedOutNotice = useProjectMovedOutNotice(environmentId, app.projectId);
   if (movedOutNotice && environmentId) {
     const staleTableName =
@@ -962,6 +988,43 @@ export function AppView({
       </div>
     </div>
   );
+  const fileApp = summary?.hasProjectFiles
+    ? summary
+    : detail.data?.manifest.projectFiles
+      ? detail.data
+      : undefined;
+  if (fileApp && environmentId && target) {
+    return (
+      <WorkspaceGate
+        key={JSON.stringify([environmentId, app.projectId, app.appId])}
+        environmentId={environmentId}
+        owner={{ kind: "project", projectId: app.projectId, appId: app.appId }}
+        projectName={fileApp.projectName}
+        name={fileApp.name}
+        load={async () => ({ detail: await runAppCommand(registry, getAppAccess, target) })}
+      >
+        {({ detail: current }, workspace) => {
+          const props = {
+            target,
+            current,
+            workspace,
+            refreshDetail: detail.refresh,
+            environmentId,
+            surface,
+            threadRef,
+            active,
+            route,
+            routeRevision,
+            routeKey,
+            onRoute,
+            fromSpace,
+            spaceReturnSearch,
+          };
+          return surface === "page" ? <LoadedPageView {...props} /> : <LoadedAppView {...props} />;
+        }}
+      </WorkspaceGate>
+    );
+  }
   if (detail.error || !detail.data || !environmentId) {
     return pendingView;
   }

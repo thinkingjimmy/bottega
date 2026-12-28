@@ -848,6 +848,7 @@
     "?"
   ],
   "087376405e811a92": "Den nya versionen innehåller skript eller externa resurser som inte är tillåtna.",
+  "0873c92c97f73f56": "Koppla från",
   "087a6522627d7159": "Tillgängligt för Git-repon.",
   "087a8b438583ce99": "Tänker",
   "087be4f220cd9c0d": "Aktiverar…",
@@ -1196,6 +1197,7 @@
   "0ab0a23e9ef2d537": "Misslyckat kommando",
   "0abafcfd0be61495": "Tillgängliga fält",
   "0ac46648469c172c": [["used"], " / ", ["total"], " använt (", ["percent"], "%)"],
+  "0acb657c8e49396b": "Endast indata",
   "0acdabe0cc54abe7": "Följ systemet",
   "0ad343123a7c449b": "Urklipps-API:t är inte tillgängligt vid kopiering av inloggningslänken för leverantören.",
   "0ae5631a48a3f69f": [
@@ -1851,7 +1853,6 @@
   "115c69de3202f664": "Öppna",
   "115e0df4e8da2704": "Tilldelade",
   "1164eadb66b5d232": "Väntande MagicDNS-slutpunkt",
-  "1168d0b54232a485": "Misslyckades",
   "116978c1acb7c03c": "Kodens teckensnitt",
   "1171bb4843770e1c": "Copy address for other AI apps",
   "1172f362d3063199": ["Ge denna URL till en molnbaserad agent, till exempel ChatGPT: ", ["url"]],
@@ -2110,6 +2111,7 @@
   "1482213d4e81a5b6": ["Uppdateringen av ", ["provider"], " misslyckades"],
   "1486685f8451aff4": "Värdens tillstånd",
   "148964d902e5825c": "Pausa registrering",
+  "1495805f2fd83f46": "Hantera projekt",
   "14971f92754134f4": "Inaktivera radbrytning",
   "149785cd9258595d": "Uppdatera den här miljöns Bottega-server för att använda sidochattar.",
   "14986f11a9551b0d": [
@@ -2327,6 +2329,7 @@
   "15eb78d09462585e": "En genomgång av diffen och vad som är värt att läsa noga.",
   "15ee2183bb2ad0dc": "Andra datorer på ditt konto",
   "15ee8bc75c1646fe": "Välj en pull request först",
+  "15faa4baa6e49919": "Ingen åtkomst",
   "15fba5b93c66aa3f": "Det gick inte att leverera din väntande kommentar. Skicka den igen.",
   "15ff0de995d2f414": "Inga anpassade priser eller mappningar. Lägg till en rad för att ange en.",
   "16001dc86b606203": "Vad som hände",
@@ -2542,6 +2545,7 @@
   "1813954669ddaa0c": "Ange hur breda meddelanden och inmatningsfältet kan bli på stora skärmar.",
   "1815b62081d354ef": "Installera tillägget",
   "181c55b9cc91f9b9": "Hoppa över komprimering och skicka det här meddelandet",
+  "182049c015041be2": "Öppna igen",
   "1825d45f50c34b71": "Nå den här datorn även utanför ditt wifi",
   "182751b6ee839a4a": [
     "besvarad",
@@ -2675,6 +2679,7 @@
   "18d968335ebca0e2": "Öppna GNOME Extensions och slå på tillägg, och kontrollera sedan igen.",
   "18f26fa9b4f77e2a": "Det gick inte att komma åt arbetsytans mapp.",
   "18f2e641fd76d5ef": [["device"], " vill styra den här datorn"],
+  "18fb779424037e89": "Skapa nya bilder",
   "19002185afc9bed1": "Publicerar repo",
   "19074843c7d134dc": "Ingen transkription än.",
   "19154fe68193a617": "mcp app claude cursor chatgpt",
@@ -3089,6 +3094,7 @@
   "1d45e88138b4a837": "Uppdatering redo att laddas ned",
   "1d487dc5b3bc2704": ["Aktivera ", ["name"]],
   "1d5611cd739be5bb": "Det gick inte att öppna terminalens snabbmeny",
+  "1d56ca39bd72b3cf": "Hela projektmappen",
   "1d63e5b10e0ca61e": "Kontext och användning kritiska",
   "1d662c488afb63b5": [
     [
@@ -3194,7 +3200,6 @@
   "1e3375e17e0b0704": "Krävs",
   "1e38c29b9949110c": "Versionsinformation",
   "1e3cfab852f4e9e7": "Kapitel",
-  "1e45dc94ca9ab0a7": "Det gick inte att läsa appens AI-inställningar.",
   "1e4799a24780496c": "Kopiera promptlänk",
   "1e4cf3ff5b623253": [["pending"], " av ", ["total"], " körs"],
   "1e6116e85bb1f518": "Visa versionen på GitHub",
@@ -3757,6 +3762,7 @@
   ],
   "2389b59a41f0e0ba": ["Installerad v", ["version"]],
   "238e97d628be7d44": "Fullständig",
+  "23938d842587282d": "Kontrollera åtkomsten igen",
   "23a019c5631983d3": "Den uppladdade filen har gått ut.",
   "23a70d7d417cc53c": "Slutför eller avbryt den pågående sammanslagningen eller rebasen först",
   "23a9c15713cc081c": "Minimerad",
@@ -4470,7 +4476,6 @@
     " är inte tillgängligt för det valda målet. Välj dess ägande omfång för att fortsätta."
   ],
   "2ae162803828606a": "Status",
-  "2ae963b71201af54": "Den här appen har inga AI-funktioner.",
   "2aed9f73e41e16ca": ["laddar ned ", ["percent"], " %"],
   "2af2ae942fefe0ec": "Öka kontrast",
   "2af9803f8d97f2e2": "Ihopfällda",
@@ -4770,6 +4775,7 @@
   ],
   "2d5c2ae988aab0e2": "Temafilen är ogiltig.",
   "2d6107cb78382d08": "Arbetsflöden",
+  "2d63eb8f314967e8": "Skriv och granska lektioner i ett projekt.",
   "2d65ecab1d4b2e9e": "Ljudförhandsvisning",
   "2d6ab186583e49a7": "i kö, näst på tur",
   "2d72420ac8793d3f": [
@@ -5211,6 +5217,7 @@
   "313bb1736e32b1e5": "Undermappar",
   "313c62a577f61b1f": "Den här TIFF-filen har för mycket bilddata.",
   "3142a6397a47397d": "Välj en dator",
+  "314aa22a5aeeb388": "Det gick inte att öppna versionen. Kontrollera behörigheterna eller uppdatera Bottega.",
   "314c3c518e74cacd": [
     "Väntar på att ",
     ["host"],
@@ -5399,6 +5406,7 @@
       }
     ]
   ],
+  "3305f24e61acd282": "Hantera åtkomst på en enhet med fullständig behörighet.",
   "33097b99f6ffff3b": "Filen är inte tillgänglig på den här datorn.",
   "3309a41a16389eaa": "Protokoll",
   "330a7924408d8b10": ["Uppdaterad ", ["date"]],
@@ -5831,6 +5839,7 @@
   "370ab0d10ab2b0a8": ["Laddar ned ", ["downloaded"], " av ", ["total"], " MB."],
   "3711f35d0ee40449": "Hämtar fortfarande bifogad kontext till det här meddelandet.",
   "371d90deafc56de4": [["label"], "-konto för ", ["repository"], " på ", ["host"]],
+  "371e2a1efa6f32d3": "Appen har ändrats. Kopiera osparad text innan du öppnar den igen.",
   "371e4a822142132d": "Räknar användningshistoriken och kontrollerar gränser med Go-nyckeln.",
   "37217296b2d03faf": "Flytta till projekt…",
   "372cde75448ab688": "Automatisk merge (merge)",
@@ -6878,7 +6887,6 @@
   "3f046b9e4db36b46": "Godkänn ändringar automatiskt, fråga före andra åtgärder.",
   "3f07d0c3cefc603e": "Bottega Connect är på. Nåbarheten har inte kontrollerats än.",
   "3f0916d8b927f5ff": ["Öppna kontroller: ", ["summary"]],
-  "3f094268f527c993": "Deklarerade funktioner",
   "3f14c9a413fb5094": "Korta ned markeringen",
   "3f1877579ffd92cf": "Modellväljare: föregående leverantör",
   "3f2254956e8df58c": "Visa Mermaid-källa",
@@ -8055,6 +8063,7 @@
   "48ccf4190b671dc7": ["Återställs ", ["time"]],
   "48ce6c77a1a4c1a7": ["Kunde inte uppdatera servern ", ["environment"]],
   "48d07cf868d5d835": "Inspelningen avbröts",
+  "48d400dd5a12b1a6": "Begärd åtkomst",
   "48d82f4386068679": "Pull requests i det här projektet börjar med den här metoden.",
   "48dbf3495c1f4fb6": [
     [
@@ -8567,6 +8576,7 @@
   "4d836caee93982be": "Välj den dator du behåller",
   "4d8e39af5dac3ee2": "Alla språk",
   "4d8fc9313e363b2d": "Öppna en tråd i ett eget fönster från titelmenyn eller högerklicksmenyn.",
+  "4d9f5052751c4724": "Projektfiler och sparade utkast behålls.",
   "4d9fd9a664938601": "Etikettera och sammanfatta ärenden som öppnats sedan i går.",
   "4da923a8a4e1a3ee": "Merga nu",
   "4da9ab93c5161448": "Pausa inspelningen",
@@ -8644,7 +8654,6 @@
       "t": "code"
     }
   ],
-  "4e71de1c5ccd032a": "Använd den globala inställningen",
   "4e752184f4bee2e1": "Bläddra bland officiella mallar…",
   "4e75e24839ff0af8": ["Ta bort ", ["name"], " från projektet"],
   "4e7ae2fa84e3341d": "Sidecar",
@@ -8779,6 +8788,7 @@
   "4fa3e805b41f6eef": "Gränser som din egen slutpunkt rapporterar som JSON",
   "4fa923fdbe2e528a": "Kontrollera konto",
   "4fb23f60717d69d3": "Okrypterad HTTP",
+  "4fb6ae4387545689": "Behåll nuvarande åtkomst",
   "4fb6d432e2ccd043": "Stäng enhetsverktygsfältet",
   "4fb8f22ba6bb3b31": "Sökningen misslyckades",
   "4fc09b0b8e318d50": ["Konflikter med ", ["baseBranch"]],
@@ -9045,6 +9055,7 @@
       }
     ]
   ],
+  "51dfed3022560b38": "När länken tas bort försvinner läsåtkomsten och appens post i projektet. Filer och utkast finns kvar.",
   "51e0f242bd644054": "Expanderad videoförhandsvisning",
   "51e2d140bb35b65c": "Frånkopplad lokalt, men Bottega Connect bekräftade inte att miljön togs bort",
   "51e50209a91e6b17": "Skapa Base-tabeller och 8 artefakttyper i ett arbetsutrymme, filtrerat efter projekt och typ.",
@@ -9183,6 +9194,7 @@
   ],
   "52fa19a23a846096": "Bottega läser det här från varje agent, i hela systemet. Välj vilka agenter du tillåter.",
   "52fe31800606ec22": "Lägg till på en annan dator",
+  "53092121ca7de57b": "Endast visning",
   "530b136a993dd25b": "Kunde inte ta bort backenden",
   "5310e4732b9b10c4": [
     "Uppdaterade den här appen och ",
@@ -9807,6 +9819,7 @@
   "59328be299fd24dc": [["error"], " Spara den eller öppna den i en annan app."],
   "5933fca88a9e6e44": "Kontext",
   "59380ed34b3c571f": "Rensning av rösttranskriptioner",
+  "59385ce23e40de80": "Ta bort länken till projektet?",
   "5939640a1b139c05": [
     [
       "count",
@@ -10280,6 +10293,7 @@
   "5ddb7a524b64a923": "Omgångsdiffar är inte tillgängliga eftersom projektet inte är ett git-repo.",
   "5ddd22b70b76ed3e": "Öppna i sidopanelen",
   "5ddfcfbf50681002": "Gren och worktree",
+  "5de0a3f6bece855c": "Den här versionen kräver nya läsbehörigheter.",
   "5de3367a5070f933": "Det här dokumentet innehåller ogiltig XML eller XML som inte stöds.",
   "5de5b5e2925cbf52": "Begränsad till ett repo, projekt eller en arbetsyta. Skapa den i Bitbucket-inställningarna för det objektet.",
   "5def23dcc6fabb92": "Återställ föregående version",
@@ -10386,6 +10400,7 @@
   "5f26a635669705d3": "Bottega-verktyg",
   "5f3517413a3bb854": "Rubrik för ny tråd…",
   "5f35cdb6701a255d": "Automatisk",
+  "5f3bbc8b75574185": "Tillåt alla angivna ändringar",
   "5f452876d6f22e93": "Kunde inte skapa DPoP-bevis för relätoken.",
   "5f4980dd0a7a9aaf": "Pusha till standard-ref?",
   "5f4b5c713e83e97f": "Terminaler som körs",
@@ -10537,6 +10552,7 @@
   "6088a58ddd9117da": "Stäng varning",
   "6095e59daf8ac2d6": "Länkad",
   "6098c24bf1ab71d1": "Kunde inte läsa in ärendehanterare",
+  "609b0c937dd32aa1": "Välj ett projekt och granska behörigheterna efter installationen.",
   "609cb65aa4b24ee9": "Kunde inte kopiera text till urklipp.",
   "60a772b09a2ca2dd": [["unreadCount"], " olästa · ", ["totalCount"], " totalt"],
   "60abb7032bfcfda5": "Öppna i skrivbordsappen",
@@ -11208,6 +11224,7 @@
   "66832a3226e84f55": ["En annan leverantör använder redan ID:t ", ["id"], ". Välj ett annat."],
   "668fb6a958fc31ba": "Ta bort utfyllnadsord",
   "66900542779613c5": ["”", ["font"], "” är inte ett teckensnitt med fast bredd"],
+  "66947fcd2795c078": "Nuvarande åtkomst",
   "6695b76e97426e7a": "Det här flyttar tråden från dina fästa trådar.",
   "669c523c18fcea29": [
     [
@@ -14172,7 +14189,6 @@
     ]
   ],
   "7f07dbeb56cf7789": ["Kunde inte kontrollera projekten igen. ", ["error"]],
-  "7f156159ccc1fb03": "Standardmodell för appens AI",
   "7f15a7f06acb9bb7": [
     [
       "count",
@@ -14775,6 +14791,7 @@
   "84fa7d3765db7e84": "Inga trådar än",
   "84fa83b8efce4497": ["Ärvt från ", ["environment"]],
   "84fc63fcbcce915e": "Inaktivera Tailscale HTTPS?",
+  "84ff7ace7a36252d": "Tillåt ytterligare läsåtkomst",
   "850b4e5668e109ac": "Device icon",
   "850ba6fd38377f70": "Kunde inte sluta dela",
   "851047236f2ca6d3": "Modellen har redan en rad. Redigera dess priser där.",
@@ -14968,6 +14985,7 @@
   "8721fa7a02392088": "Nästa söndag",
   "872ff6a35b52bd14": [["start"], " till ", ["end"]],
   "8731715f1dd2fde8": "Frånkopplat HEAD",
+  "8733767b6232c4d3": "Inte tillåtet",
   "8738fbeb3a1cf5db": [
     [
       "count",
@@ -15186,6 +15204,7 @@
   "889dc706634b035f": "Det gick inte att läsa in mappen.",
   "88a050751d858e0e": "Körde kommando",
   "88a0640fe7a05a52": "De här modellerna gäller hela miljön. Välj Alla projekt för att ändra dem.",
+  "88abf93962a93562": "Den här utgåvan har en annan kontrollsumma. Den installerade kopian behålls.",
   "88ad54f49f451283": "Keep incoming automation events for up to 24 hours and deliver them once this computer is back online.",
   "88c59ca95fba46bd": [
     "\"",
@@ -16499,6 +16518,7 @@
   "95f6e6eb39eb739a": "Leveransen har inte bekräftats. Det ursprungliga meddelandet kan fortfarande komma fram.",
   "95fcf13ff18f4fd5": "Modellväljaren är inaktiverad",
   "95fdc73f6ac30759": "Fjärråtkomst är redan konfigurerad. Ändra nätverksexponeringen där servern startas.",
+  "95fdfcbd3653ccfd": "Endast på dator",
   "9601411b66e0e2a4": "Återkalla alla andra klienter?",
   "96015c13fbd392b4": "Godkänn behörighetsfrågan för kortkommandot för att fortsätta.",
   "96049c45cbd5f0e5": "Kunde inte läsa in tidigare omgångar. Försök igen.",
@@ -16513,6 +16533,7 @@
     ]
   ],
   "960a48b69a7e401e": "Kunde inte läsa in WSL-backendens status.",
+  "960bddd19627b579": "Det gick inte att uppdatera appen.",
   "96134ae75e3f865b": [
     [
       "status",
@@ -16613,6 +16634,7 @@
   "971b21465081ce11": "Skickar när det är klart",
   "97338960aeefa5d8": "Rensning av worktrees",
   "9734646e5b74dc5a": "Parkopplingskoden nekades",
+  "973660eca841a752": "Återanslut för att kontrollera projektåtkomsten.",
   "973682dea38b30bc": "Öppna Integritet och säkerhet → Full skivåtkomst manuellt.",
   "973b668999e33451": "Pull requests som agenten öppnar från den här tråden hamnar här. Länka en själv från en URL eller ett nummer.",
   "973ddef4f49f2163": "Enhet",
@@ -16764,6 +16786,7 @@
   ],
   "989a6088ad746efc": "Webbläsarens lagring avvisade raderingen, så prompten kan dyka upp igen efter en omladdning.",
   "98ab3de98919a4ea": ["Kunde inte verifiera ", ["provider"], ". ", ["detail"]],
+  "98ab48a6bd51810d": "Det gick inte att uppdatera appen.",
   "98afc858aabb8604": "Körs när en tråds worktree tas bort",
   "98b28d934fd1a647": "Mapp",
   "98bf1d8f67015315": "Kunde inte kopiera spårnings-id",
@@ -16846,6 +16869,7 @@
   "997dc025bc1296b3": [["duplicates"], " redan sparade · ", ["available"], " kan läggas till"],
   "99858026f977832b": "Validerar parkopplingslänken och förbereder din session.",
   "99890da181660409": "Servern startades om innan omgången var klar.",
+  "998a69e8f0cd61b9": "Läsa och skriva",
   "99910f405516c793": [
     [
       "status",
@@ -16910,7 +16934,6 @@
     ["error"]
   ],
   "9a3de52550c8798e": "Det gick inte att skicka meddelandena.",
-  "9a427e40d22ced70": "Agent för AI-anrop",
   "9a471246c0b75e69": "Subagenter",
   "9a4b206f464e2a69": "Sök på sidan",
   "9a4d11b95b014f0e": ["Väntar ", ["delay"], " s före nytt försök."],
@@ -17033,6 +17056,7 @@
   "9bf7e48e6694d2cf": ["Se till att ", ["host"], " är vaken och online."],
   "9c010b165435c01c": "Kunde inte kopiera det misslyckade meddelandet till urklipp.",
   "9c015d3d034316cb": "Använd piltangenterna för att justera det fokuserade värdet. Håll ned Shift för större steg. Använd Home och End för minsta och högsta värde. Tryck Tab för att växla mellan mättnad och ljusstyrka.",
+  "9c026c064a4ce91f": "Återställa föregående version?",
   "9c02cb24883723b8": "Ny",
   "9c0640662d7ea39f": [["plan"], ", till ", ["date"]],
   "9c07b8ab9aceaa47": "Appens tidigare datamängd har raderats. Välj en befintlig datamängd att återansluta eller skapa en ny tom innan du fortsätter.",
@@ -17445,7 +17469,6 @@
   "9f4e5e6db89b184e": "Din Space-data och dina lagringsregler behölls.",
   "9f574222c0dc9b59": "Fäst grupp",
   "9f57a1daf0a75a15": "Sessionshistorik och inloggning",
-  "9f58b01fec98bc67": "Historik för AI-anrop",
   "9f601fccc54bd2e1": "Starta",
   "9f69134e21a5865e": "Välj en miljö för att se användning.",
   "9f6c523d5c8281ea": "Pågår",
@@ -17454,6 +17477,7 @@
   "9f7c800f44d9f94c": "Fortsätt utan projekt",
   "9f7fb2408b2b8d4c": "Kunde inte starta röstinspelningen.",
   "9f8126ae246984b2": "Agentsessionen startas om",
+  "9f8b1f9dade39721": "Ändra befintliga textfiler",
   "9f8cb9c969a72070": "Kopiera ögonblicksbild",
   "9f90d63bcad3e2a7": "Hantera",
   "9f9206f26dace16d": "Hittas fortfarande inte på den här datorn",
@@ -17749,6 +17773,7 @@
   "a2351e890e06560d": "Filen är binär och kan inte visas som text.",
   "a2387337845d97a8": "Det går inte att öppna redigeraren.",
   "a23adc330fb9a3a3": "Visa mindre",
+  "a23bb9d1ed7102c9": "Den här enheten får inte läsa projektfiler.",
   "a243612ac78996e2": "Den webbläsaren går inte längre att importera från.",
   "a2443e01cb5501bc": "Det gick inte att markera tråden som ej klar",
   "a246ca71ed45239b": "Uppdatera ärende",
@@ -18234,6 +18259,7 @@
   "a70a730797ff0829": "Open VSX-tillägget har inget läsbart manifest.",
   "a7108441ddd489bd": "Den här arbetsboken innehåller inkonsekventa cellrader.",
   "a7176246592abe76": "Endast visning",
+  "a7194ab1b21b04c8": "Välj ett projekt",
   "a71c45ce1d413375": "Använder SSE, som Bottega inte stöder.",
   "a71dbfe78544267d": ["Ta bort ", ["title"]],
   "a723a1d6aaf921e4": "Rensningsmodellen sparades inte",
@@ -18657,6 +18683,7 @@
   "aa136a6a72e0aa8b": ["Nya försök med leverantören stoppades (", ["progress"], ")"],
   "aa18b8da1f090fd6": "Ser bra ut",
   "aa1b8a90a7b8453e": "Fånga fönstret du använder.",
+  "aa1f9b5a6cb1cfb9": "Det gick inte att spara appens modell.",
   "aa2bccb8210fafaa": "Anslutningen fick timeout",
   "aa2eaad62af67d7b": "Det läggs ändå till när det är klart.",
   "aa30e856573729b0": "Kodblock, diffar, förhandsvisningar av filer och terminalen.",
@@ -18889,7 +18916,6 @@
       }
     ]
   ],
-  "ac9c185e4b9f354e": "Inga tillgängliga leverantörer stöder AI-anrop från appar.",
   "aca49af80df5d1da": ["Behörigheter: ", ["mode"], ". ", ["description"]],
   "aca4c889e5db3cb9": [
     [
@@ -18977,6 +19003,7 @@
   "ad480c858a398334": "Körs på den här datorn.",
   "ad4c0dc7cb149010": "Starta om och stäng av",
   "ad503706e1739f5f": "Återställ borttagning av agentkrediter till standard",
+  "ad52eaf70915831f": "Öppna appen i Bottega på datorn.",
   "ad54b42fb39e5444": "flytta mellan kontroller",
   "ad619d52847bf4fb": "Basgrenen har ändrats. Uppdatera och bekräfta innan du slår samman.",
   "ad6392ce4488c5dc": "Använd befintligt CLI",
@@ -19809,6 +19836,7 @@
     ]
   ],
   "b3dcbad77c8c6e9d": "Inga Bottega Connect-miljöer",
+  "b3e58fde2849d6db": "Behörigheterna har ändrats. Granska den senaste begäran.",
   "b3ecd2fef85e360b": ["Dölj ", ["label"], "-konton"],
   "b3ed76a98fa8e927": [
     [
@@ -20102,6 +20130,7 @@
       }
     ]
   ],
+  "b66d2a96965ebf51": "Välj en tillgänglig agent i appinställningarna för att använda AI.",
   "b66d68c080ce9070": "Avbryt installationen",
   "b670515a6294dd80": "Visa nästa steg när listan är tom.",
   "b676c03278242d7b": "Det gick inte att konfigurera Tailscale HTTPS.",
@@ -20506,6 +20535,7 @@
   "ba8e8fdf3b1af88d": [["label"], ": ", ["description"], " Det går inte att ångra."],
   "ba96aa0a018ba351": "Släpp mappar för att lägga till projekt",
   "ba9a139e028c8a9c": "Visa tabell",
+  "ba9c903660e0e2be": "Välj ett annat projekt",
   "ba9fd08b4b063516": [
     ["providers"],
     " kunde inte uppdateras. Se leverantörsinställningarna för mer information."
@@ -21029,6 +21059,7 @@
   "bec1d463bc3831c5": "devices computers phone map list add device rename disconnect",
   "bec2ae5558e973aa": "från en annan dator",
   "bec5248765691978": "Datorer",
+  "bec53e134f4869f0": "Granska åtkomst",
   "becf3e34a74397c7": "Kunde inte kontrollera medlemskap i stacken",
   "bed514eecd80caa8": "Högerpanel: ny",
   "bed764f3d7060bcc": "Innan cachen går ut",
@@ -21619,6 +21650,7 @@
   "c4955b010c0c6a0a": "Frånkopplad",
   "c4974782e5c2b1d0": "Granskare läses in",
   "c49793ad30124210": "Maximera panelen",
+  "c4984cd8b784115d": "Endast filer direkt i mappen",
   "c49a17fe2c9e1346": "Avfärda meddelandet",
   "c49b9856256d0529": "Tråden misslyckades",
   "c4a5007af7ea4eb1": "Fråga",
@@ -22674,6 +22706,7 @@
   "cdf83c4264ef2b11": "Kunde inte tolka den här filen.",
   "ce00692a2d8e4fd6": "Inbyggd processövervakare",
   "ce02217e83bceb77": "Den här skivavbilden är skadad.",
+  "ce05def25b8d1016": "Koppla ett annat projekt",
   "ce090394867122c2": "Lämna utan att spara? Dina ändringar i filen går förlorade.",
   "ce0aeaa2e95f8368": "Slår ihop…",
   "ce0cbeabf2f6e711": "Inget undanlagt än.",
@@ -22998,6 +23031,7 @@
   "d04a21c084ed59ec": "Senaste felen",
   "d04a63546665c529": "Bottega kunde inte stoppa en körande simulator. Hjälp mig att felsöka och åtgärda felet nedan:",
   "d04e26fd9c37bad3": "Agentverktygen är redo.",
+  "d0529579219e0061": "Tillåt endast visning",
   "d05b9862a47ea56a": [["model"], " använder ett fast språk."],
   "d0615e8d78797816": ["Kunde inte skapa ", ["label"], "-repot"],
   "d06916c7f844b313": [
@@ -23590,6 +23624,7 @@
   "d63c0bde4186681f": "Ange hur snabbt paneler öppnas och stängs.",
   "d63f5cf5fed19b5b": "typografi typsnitt familj storlek system sans",
   "d64269d2c1506700": "Dölj den här serverns trådar. Slå på den igen under Miljöer.",
+  "d643c8a0be0d7174": "Agentmodell",
   "d6494eca8dfe4e45": ["Modell-ID:n får vara högst ", ["max"], " tecken."],
   "d6495ef4abb39b50": "Visa användningsgränser för agenter",
   "d64990ce096df08c": "Tomma rader",
@@ -23924,6 +23959,7 @@
     ]
   ],
   "d888e308d64709c6": "Öppna den överordnade agenten i en länkad miljö",
+  "d897f90a568309aa": "Projektfiler",
   "d898082a9245a9ad": "Välj ditt kortkommando",
   "d8a431a88ca81214": "Skriv ett brev",
   "d8a8a0cad598b743": "Installera Bottega på telefonen och logga in på Bottega Connect för att få push-aviseringar och liveaktiviteter.",
@@ -24630,6 +24666,7 @@
   ],
   "df77510d5955ec76": "Dölj anteckning",
   "df7ef2aa0b99739a": "Fortsätt med e-post",
+  "df81603a021d9106": "Det gick inte att kontrollera behörigheterna. Uppdatera Bottega på den anslutna datorn och försök igen.",
   "df82478034ae69c6": "Redigera citatkommentar",
   "df8a2415aeec1605": "Kunde inte kopiera engångskoden.",
   "df94c015517e1027": "Konfigurera en agent",
@@ -25326,6 +25363,7 @@
   "e6555a3c44282e13": ["Länkade ", ["target"], " · ", ["access"]],
   "e656320ba55dca04": "Terminal",
   "e659068c7ee0070c": ["Läser in ", ["name"]],
+  "e668911c6e8af6a6": "Välj en tillgänglig agent eller återställ till automatiskt val.",
   "e66ec0ee0c0d48bf": "Installera Git på servern, lägg till valfria värdintegrationer eller autentiseringsuppgifter som din arbetsyta behöver och sök sedan igen.",
   "e6724ed783ed298b": [
     "Öppna i webbläsarpanelen. ",
@@ -25486,6 +25524,25 @@
   "e7be88c655bf3905": ["Kopian på ", ["source"], " blir skrivskyddad."],
   "e7c030ee935e6eff": "Kopiera promptlänk med repo och modell",
   "e7c6cc381ebae7f4": ["Redo att uppdatera till ", ["version"]],
+  "e7c99b783b782384": [
+    "AI-anrop kommer att använda ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " ·",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    "."
+  ],
   "e7ce28b2a641cb6e": "Kunde inte nå den andra datorn just nu.",
   "e7daed778fd4247a": [["label"], ": visa ", ["scopes"]],
   "e7de4d2221b810ec": "Mobil",
@@ -25611,7 +25668,6 @@
   "e8ec36d97b6a2e29": "Den här delade policyn styr bakgrundsarbete som Git-uppdateringar och kontroller av leverantörshälsa när deras individuella intervall har löpt ut.",
   "e8ec4ed1bb30bb41": "Kan skriva engelsk text från tal på ett annat språk. Slå på Översätt till engelska för att använda det.",
   "e8f34134e0717d84": "Öppna profil",
-  "e8f4e446e5a5fb28": "Använd inställningen för textgenerering",
   "e8f4e957f9f64340": [
     [
       "count",
@@ -26038,7 +26094,6 @@
   "ec64197f38b8217c": "Klar",
   "ec673a27667357eb": ["Det gick inte att läsa temabiblioteket från ", ["storageKey"], "."],
   "ec69f8d97868d1c4": "Temainformation från Open VSX är inte tillgänglig.",
-  "ec7ef2788e80342c": "Välj agent och modell för AI-funktionerna i dina appar.",
   "ec84381209552a7a": ["Tunneln för ", ["host"], " är offline"],
   "ec8cd2e1f02440f1": [
     ["host"],
@@ -26134,7 +26189,6 @@
   "ece7c08d198323df": "Fråga om det här stoppet",
   "ece7c59acc26a52f": "Löser deltan",
   "eced1f84abab0149": "Den här pull requesten ingår inte längre i en stack.",
-  "ecee192e79173cef": "Apparnas AI-anrop",
   "ecf4983633bcc649": "Undanlagda bilder bifogades inte",
   "ecf6d25bd856417f": "Miljön ansluten",
   "ecf70861f67aaf40": [
@@ -26305,7 +26359,6 @@
   "ee4d104c54e60bd3": "Agenter",
   "ee4e0ab2332a0cc5": "Skapa terminaler och skicka indata till skal som körs.",
   "ee5117f2a534e3bf": "Animation",
-  "ee541c63bd476844": "Inga anrop ännu.",
   "ee5965c6551e270b": "Gå till aktuell plats",
   "ee5ae0984a30bebf": "Tidsgränsen nåddes när datorbegäranden lästes in.",
   "ee5d3169444bf0f9": "Det gick inte att ta bort projektet",
@@ -27035,6 +27088,7 @@
   "f5996685d66aaec7": "Använd samma konto som på den här datorn. Redan inloggad? Öppna Inställningar → Miljöer → +.",
   "f59c4eab59b5c8dd": "Lägg till en MCP-server",
   "f5a0c182c20e25c2": "automatisk uppdatering programuppdateringar cli bakgrund inaktiv",
+  "f5a7d88c2101abfb": "Tillåt ändringar i projektfiler",
   "f5ab5f07f6647836": ["Anslutningsprofilen ", ["connectionId"], " är inte tillgänglig."],
   "f5abe37d221769d7": "Ny grupp…",
   "f5b66c481aa3e4df": "Redigera",
@@ -27961,6 +28015,7 @@
   "fec209115d4b4c5c": "Äldsta först",
   "fecb7bf0b77494e1": "Uppdatering blockerad av säkerhetskontroll",
   "fecee82bdd64ccc9": "Tillägget refererar till för många temafiler.",
+  "fed2ba950bfd59e7": "Ytterligare åtkomst",
   "fedb5397301d3392": "Fyll panelen",
   "fee9027871b7bb68": "Bottegas inbyggda Codex",
   "fef2638aa5e797f4": "Visa hela felet",

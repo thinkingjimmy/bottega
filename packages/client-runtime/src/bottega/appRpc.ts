@@ -1,6 +1,6 @@
 /**
  * [INPUT]: An environment connection runtime, its project catalog, App RPC schemas, and permission grants.
- * [OUTPUT]: App queries, refreshed Space cover grants, typed commands, database subscriptions, and eligible models for App AI.
+ * [OUTPUT]: App queries, refreshed Space cover grants, typed commands, database subscriptions, and host-resolved App AI selections.
  * [POS]: Shared App state for Web and mobile pages and bridges.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,18 +8,11 @@
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   APP_ASSET_GRANT_TTL_MS,
-  BottegaAppAiDrivers,
   type AppChanged,
   type AppDetail,
   type AppRef,
 } from "@t3tools/contracts/bottega";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { WS_METHODS } from "@t3tools/contracts/rpc";
-import {
-  isProviderAvailable,
-  isProviderTextGenerationCapable,
-  type ServerProvider,
-} from "@t3tools/contracts/server";
 import {
   type AtomCommand,
   createEnvironmentRpcCommand,
@@ -39,30 +32,6 @@ export function isAppDetailGrantExpired(
   nowMs: number,
 ): boolean {
   return detail.accessExpiresAt > 0 && detail.accessExpiresAt <= nowMs;
-}
-
-export function appAiModelOptions(providers: ReadonlyArray<ServerProvider>) {
-  return providers
-    .filter(
-      (provider) =>
-        BottegaAppAiDrivers.has(provider.driver) &&
-        provider.enabled &&
-        isProviderTextGenerationCapable(provider) &&
-        isProviderAvailable(provider) &&
-        provider.status !== "error",
-    )
-    .flatMap((provider) =>
-      provider.models
-        .filter((model) => model.supportsTextGeneration !== false)
-        .map((model) => ({
-          selection: {
-            instanceId: provider.instanceId,
-            model: model.slug,
-          } satisfies ModelSelection,
-          label: model.name ?? model.slug,
-          group: provider.displayName ?? provider.driver,
-        })),
-    );
 }
 
 export function createAppRpc<R, E>(
@@ -157,6 +126,10 @@ export function createAppRpc<R, E>(
     label: "bottega:apps:restore",
     tag: WS_METHODS.appsRestore,
   });
+  const resolveAiSelections = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:apps:resolve-ai-selections",
+    tag: WS_METHODS.appsResolveAiSelections,
+  });
   const appAiSettings = createEnvironmentRpcQueryAtomFamily(runtime, {
     label: "bottega:apps:settings",
     tag: WS_METHODS.appsGetSettings,
@@ -183,6 +156,77 @@ export function createAppRpc<R, E>(
   const reportAppError = createEnvironmentRpcCommand(runtime, {
     label: "bottega:apps:report-error",
     tag: WS_METHODS.appsReportError,
+  });
+  // bottega: Use distinct cache keys and methods for documents, installations and the native Base.
+  const appDbQuery = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:apps:document-query",
+    tag: WS_METHODS.appDbQuery,
+  });
+  const appDbExec = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:apps:document-exec",
+    tag: WS_METHODS.appDbExec,
+  });
+  const appDbTransaction = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:apps:document-transaction",
+    tag: WS_METHODS.appDbTransaction,
+  });
+  const appDbUpdateRow = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:apps:document-updaterow",
+    tag: WS_METHODS.appDbUpdateRow,
+  });
+  const appDbMigrate = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:apps:document-migrate",
+    tag: WS_METHODS.appDbMigrate,
+  });
+  const appDbTables = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:apps:document-tables",
+    tag: WS_METHODS.appDbTables,
+  });
+  const appDbSetTableVisibility = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:apps:document-settablevisibility",
+    tag: WS_METHODS.appDbSetTableVisibility,
+  });
+  const appDbGetMetadata = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:apps:document-getmetadata",
+    tag: WS_METHODS.appDbGetMetadata,
+  });
+  const appDbPreviewRetentionPolicy = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:apps:document-previewretentionpolicy",
+    tag: WS_METHODS.appDbPreviewRetentionPolicy,
+  });
+  const appDbApplyRetentionPolicy = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:apps:document-applyretentionpolicy",
+    tag: WS_METHODS.appDbApplyRetentionPolicy,
+  });
+  const appDbChanges = createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+    label: "bottega:apps:document-changes",
+    tag: WS_METHODS.appDbSubscribe,
+    idleTtlMs: 0,
+  });
+  const getProjectFileAccess = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:apps:file-access",
+    tag: WS_METHODS.appsGetProjectFileAccess,
+  });
+  const setProjectFileAccess = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:apps:file-consent",
+    tag: WS_METHODS.appsSetProjectFileAccess,
+  });
+  const workspaceRead = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:apps:workspace-read",
+    tag: WS_METHODS.appsWorkspaceRead,
+  });
+  const workspaceWrite = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:apps:workspace-write",
+    tag: WS_METHODS.appsWorkspaceWrite,
+  });
+  const installedRecords = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:installed-apps:records",
+    tag: WS_METHODS.installedAppsRecords,
+  });
+  const installedRecordChanges = createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+    label: "bottega:installed-apps:record-changes",
+    tag: WS_METHODS.installedAppsRecordsSubscribe,
+    idleTtlMs: 0,
   });
   const query = createEnvironmentRpcCommand(runtime, {
     label: "bottega:apps:query",
@@ -538,6 +582,14 @@ export function createAppRpc<R, E>(
     label: "bottega:installed-apps:preview-install",
     tag: WS_METHODS.installedAppsPreviewInstall,
   });
+  const installedAppsOpenProject = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:installed-apps:open-project",
+    tag: WS_METHODS.installedAppsOpenProject,
+  });
+  const installedAppsChangeProject = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:installed-apps:project",
+    tag: WS_METHODS.installedAppsChangeProject,
+  });
   const installedAppsInstall = createEnvironmentRpcCommand(runtime, {
     label: "bottega:installed-apps:install",
     tag: WS_METHODS.installedAppsInstall,
@@ -562,12 +614,17 @@ export function createAppRpc<R, E>(
   return {
     appList,
     appDetail,
+    appChanges,
+    installedAppsChanges,
+    getProjectFileAccess,
+    setProjectFileAccess,
     getAppAccess,
     appErrors,
     pinApp,
     clearAppErrors,
     appVersions,
     restoreApp,
+    resolveAiSelections,
     appAiSettings,
     saveAppAiSettings,
     appAiLog,
@@ -605,6 +662,8 @@ export function createAppRpc<R, E>(
     installedAppsGet,
     installedAppsGetAccess,
     installedAppsPreviewInstall,
+    installedAppsOpenProject,
+    installedAppsChangeProject,
     installedAppsInstall,
     installedAppsCheckUpdate,
     installedAppsRollback,
@@ -623,6 +682,21 @@ export function createAppRpc<R, E>(
     getOpenArtifactTemplateSubmissionStatus,
     answerOpenArtifactTemplateInstallRequest,
     bridgeRpc: {
+      workspaceRead,
+      workspaceWrite,
+      installedRecords,
+      installedRecordChanges,
+      appDbChanges,
+      appDbQuery,
+      appDbExec,
+      appDbTransaction,
+      appDbUpdateRow,
+      appDbMigrate,
+      appDbTables,
+      appDbSetTableVisibility,
+      appDbGetMetadata,
+      appDbPreviewRetentionPolicy,
+      appDbApplyRetentionPolicy,
       reportAppError,
       query,
       exec,

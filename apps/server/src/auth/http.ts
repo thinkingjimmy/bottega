@@ -450,6 +450,8 @@ export const layer = HttpApiBuilder.group(
                 proof.consume,
                 // bottega: Enforce Connect sign-out/disconnect rules on direct token renewal.
                 {
+                  // bottega: A bound renewal can fill in a missing client type.
+                  clientSurface: args.payload.client_surface,
                   secureTransport: secureConnectTransport(request),
                   connectPeerPolicy: connectPeerExchangePolicy(serverSettings, {
                     proofKeyThumbprint: proof.thumbprint,
@@ -484,6 +486,8 @@ export const layer = HttpApiBuilder.group(
                 ...(proof
                   ? { proofKeyThumbprint: proof.thumbprint, consumeProof: proof.consume }
                   : {}),
+                // bottega: The exchange service decides whether the grant can declare a type.
+                clientSurface: args.payload.client_surface,
                 // bottega: Delegate Connect sign-out/disconnect checks and superseded-rule cleanup to Bottega's module.
                 connectPeerPolicy: connectPeerExchangePolicy(serverSettings, {
                   proofKeyThumbprint: proof?.thumbprint,
