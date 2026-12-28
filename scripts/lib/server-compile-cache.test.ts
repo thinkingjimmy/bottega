@@ -167,13 +167,13 @@ it.each(["app"])(
     const root = NodeFS.realpathSync(
       NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-cache-engine-")),
     );
+    const env = {
+      ...process.env,
+      NODE_DEBUG_NATIVE: "COMPILE_CACHE",
+      NODE_COMPILE_CACHE: undefined,
+      NODE_DISABLE_COMPILE_CACHE: undefined,
+    };
     const run = (code: string) => {
-      const env = {
-        ...process.env,
-        NODE_DEBUG_NATIVE: "COMPILE_CACHE",
-        NODE_COMPILE_CACHE: undefined,
-        NODE_DISABLE_COMPILE_CACHE: undefined,
-      };
       const result = spawnSync(process.execPath, ["--input-type=module", "-e", code], {
         env,
         encoding: "utf8",

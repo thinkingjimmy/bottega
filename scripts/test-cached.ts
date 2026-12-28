@@ -73,6 +73,9 @@ const env = {
     run,
     files,
     groupSize,
+    // The server sequencer returns each shard heaviest first. Start one wave
+    // before task keys and alphabetical grouping lose that information.
+    startFirst: values.shard ? files.slice(0, concurrency) : [],
     uncached: values.uncached.map((file) => NodePath.relative(root, NodePath.resolve(file))),
   }),
 };

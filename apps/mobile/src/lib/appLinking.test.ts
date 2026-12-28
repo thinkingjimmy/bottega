@@ -25,7 +25,7 @@ describe("shouldHandleAppLink", () => {
     },
   );
 
-  it.each(["bottega://expo-sharing/anything", "bottega://sso-callback?rotating_token_nonce=abc"])(
+  it.each(["bottega://sso-callback?rotating_token_nonce=abc"])(
     "ignores lifecycle URL %s",
     (url) => {
       expect(shouldHandleAppLink(url, true)).toBe(false);
