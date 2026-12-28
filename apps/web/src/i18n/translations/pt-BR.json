@@ -7072,6 +7072,7 @@
     ]
   ],
   "4082cde5252183e6": "Acessível em",
+  "4086916fe22d74f2": "A instalação mudou. Confira os detalhes do app e tente novamente.",
   "4088b8d2029e575b": "Falha no microfone",
   "408c4ecef68c639d": "Todos os commits",
   "408eaed07ca3b7a9": "Tela de desenho",
@@ -13196,6 +13197,7 @@
   "764b9b9c1633148c": "Redefinir \"Mostrar pré-visualização flutuante automaticamente\" para o padrão",
   "764c7366643304d9": "Não foi possível guardar este prompt",
   "764dfb165791b02e": "Atualizando…",
+  "764e7fa4c9a74a9b": "Uma versão mais recente já está instalada.",
   "76533165ad41b82e": ["Ainda não é possível salvar em: ", ["environments"]],
   "7654e172ff3b2511": "Não foi possível remover o atalho de teclado",
   "765a5bd90b0d110e": "Perfil removido",
@@ -16374,6 +16376,7 @@
   ],
   "94b464736e552420": ["Caminho do filtro ", ["number"]],
   "94b4ea200e1ff962": ["Ativado · ", ["address"], ". Alterar reinicia o Bottega."],
+  "94b7a022c2d79ab0": "Atualize o Bottega para instalar este app.",
   "94bad292dda970dc": "Tentar novamente os salvamentos que falharam",
   "94bf1f38fc8b649e": [["host"], " não confirmou a mensagem em 60 segundos."],
   "94c6908fba9b107a": "Salvo. Reinicie o servidor para aplicar.",
@@ -25230,6 +25233,7 @@
   "e3c66e03f487e479": "Copiar URL",
   "e3c934558953f8ae": "Compartilhamento e acesso",
   "e3c9ceb7fbf1f7e7": "Endpoint de métricas",
+  "e3d1ee4ef85dc798": "Escolha uma versão mais recente do app para abrir estes dados.",
   "e3d6dc96e9aef388": ["Permitir que agentes em ", ["device"], " usem este computador"],
   "e3da19d858256181": "Não foi possível identificar esta linha para excluir.",
   "e3da1d6d6694b748": "Agrupar por repositório",
@@ -25782,6 +25786,7 @@
   "e92cc2a7387f69a1": ["Conectando a ", ["label"], "…"],
   "e92e5e418cebaf3e": "Opções do diff",
   "e939b82d11ab1f54": "Também nesta parada",
+  "e93a1edde5ecee66": "Este conjunto de dados está indisponível. Escolha outro ou crie um novo.",
   "e93aad3e46a96eaa": "Após 2 minutos",
   "e93f78005207c7b9": [
     [

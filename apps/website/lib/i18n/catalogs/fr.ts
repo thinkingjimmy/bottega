@@ -1027,7 +1027,7 @@ export const fr = {
     copyLink: "Copier le lien d’installation",
     copiedLink: "Lien copié",
     verificationNote:
-      "Ce lien n’installe rien automatiquement et n’accorde aucune autorisation web. Bottega vérifie indépendamment la liste officielle et l’empreinte SHA-256 avant votre confirmation.",
+      "Ce lien n’accorde aucun accès aux sites web. Après votre confirmation, Bottega télécharge l’App et ne l’installe que si son empreinte SHA-256 correspond à celle affichée.",
     fallbackCopy:
       "Vous n’avez pas encore Bottega Desktop ou vous consultez cette page sur mobile ? Copiez le lien et collez-le dans Apps → Installer depuis un lien.",
     downloadBottega: "Télécharger Bottega",

@@ -224,11 +224,13 @@ describe("InstalledAppService", () => {
         );
         assert.strictEqual(corrupt.code, "checksum_mismatch");
 
-        // A release changed after the user reviewed it.
+        // The manifest changes but the archive still matches the digest the user approved.
+        state.releases.set(preview.version, { ...v1, sha256: swapped.sha256 });
         const drift = yield* Effect.flip(
           installed.install({
             packageId: "x-reader",
-            expectedSha256: "f".repeat(64),
+            version: preview.version,
+            expectedSha256: preview.sha256,
           }),
         );
         assert.strictEqual(drift.code, "checksum_mismatch");

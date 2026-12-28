@@ -1021,13 +1021,13 @@ export const es = {
     metaDescription: "Abre Bottega Desktop para revisar e instalar una App oficial.",
     title: "Abrir en Bottega para instalar",
     description:
-      "Bottega Desktop mostrará una pantalla de confirmación para revisar el repositorio verificado, la versión, el alcance web y el almacenamiento aislado antes de instalar.",
+      "Bottega Desktop mostrará una pantalla de confirmación para revisar el repositorio de origen, la versión, el alcance web y el almacenamiento aislado antes de instalar.",
     versionLabel: "Versión solicitada: v{version}",
     openBottega: "Abrir Bottega",
     copyLink: "Copiar enlace de instalación",
     copiedLink: "Enlace copiado",
     verificationNote:
-      "Este enlace no instala nada automáticamente ni concede permisos web. Bottega verifica de forma independiente la lista oficial y el resumen SHA-256 antes de pedir tu confirmación.",
+      "Abrir este enlace no concede acceso a sitios web. Tras tu confirmación, Bottega descarga la App y solo la instala si su suma de verificación SHA-256 coincide con la que se muestra.",
     fallbackCopy:
       "¿Aún no tienes Bottega Desktop o estás en el móvil? Copia el enlace y pégalo en Apps → Instalar desde un enlace cuando abras Bottega.",
     downloadBottega: "Descargar Bottega",

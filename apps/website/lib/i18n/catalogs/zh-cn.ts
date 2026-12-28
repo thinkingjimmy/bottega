@@ -965,7 +965,7 @@ export const zhCN = {
     copyLink: "复制安装链接",
     copiedLink: "已复制链接",
     verificationNote:
-      "此链接不会静默安装或授予网页权限。Bottega 会在你确认前独立核验官方白名单与 SHA-256 摘要。",
+      "打开链接不会授予网站访问权限。你确认后，Bottega 会下载安装包，核对文件的 SHA-256 校验值，匹配后才会安装。",
     fallbackCopy:
       "尚未安装 Bottega 桌面端，或正在手机上浏览？请复制链接，稍后在桌面端「应用 → 从链接安装」中粘贴。",
     downloadBottega: "下载 Bottega",

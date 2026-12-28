@@ -6997,6 +6997,7 @@
     ]
   ],
   "4082cde5252183e6": "Reachable at",
+  "4086916fe22d74f2": "The installation changed. Review the App details and try again.",
   "4088b8d2029e575b": "Mic failed",
   "408c4ecef68c639d": "All commits",
   "408eaed07ca3b7a9": "Sketch canvas",
@@ -13013,6 +13014,7 @@
   "764b9b9c1633148c": "Reset auto-show floating preview to default",
   "764c7366643304d9": "Could not stash this prompt",
   "764dfb165791b02e": "Updating…",
+  "764e7fa4c9a74a9b": "A newer version is already installed.",
   "76533165ad41b82e": ["Can't save yet on: ", ["environments"]],
   "7654e172ff3b2511": "Unable to remove keybinding",
   "765a5bd90b0d110e": "Removed profile",
@@ -16145,6 +16147,7 @@
   ],
   "94b464736e552420": ["Filter ", ["number"], " path"],
   "94b4ea200e1ff962": ["On · ", ["address"], ". Changing it restarts Bottega."],
+  "94b7a022c2d79ab0": "Update Bottega to install this App.",
   "94bad292dda970dc": "Retry failed saves",
   "94bf1f38fc8b649e": [["host"], " did not confirm the message within 60 seconds."],
   "94c6908fba9b107a": "Saved. Restart the server to apply.",
@@ -24881,6 +24884,7 @@
   "e3c66e03f487e479": "Copy URL",
   "e3c934558953f8ae": "Sharing & access",
   "e3c9ceb7fbf1f7e7": "Metrics endpoint",
+  "e3d1ee4ef85dc798": "Choose a newer version of the App to open this data.",
   "e3d6dc96e9aef388": ["Let agents on ", ["device"], " use this computer"],
   "e3da19d858256181": "Could not identify this row to delete.",
   "e3da1d6d6694b748": "Group by repository",
@@ -25426,6 +25430,7 @@
   "e92cc2a7387f69a1": ["Connecting to ", ["label"], "…"],
   "e92e5e418cebaf3e": "Diff options",
   "e939b82d11ab1f54": "Also in this stop",
+  "e93a1edde5ecee66": "This dataset is unavailable. Choose another one or create a new one.",
   "e93aad3e46a96eaa": "After 2 minutes",
   "e93f78005207c7b9": [
     [

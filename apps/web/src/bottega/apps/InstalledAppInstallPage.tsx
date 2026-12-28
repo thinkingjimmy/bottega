@@ -182,9 +182,11 @@ export function InstalledAppInstallPage({
   const loading = Boolean(resolvedEnvironmentId) && loadState?.key !== requestKey;
   const preview = loadState?.key === requestKey ? loadState.preview : null;
   const previewError = loadState?.key === requestKey ? loadState.error : null;
+  const current = preview?.alreadyInstalled;
+  const openCurrent = current?.isDowngrade || (current?.isSameVersion && !current.dataUnavailable);
 
   const needsDataSelection = Boolean(
-    preview && (!preview.alreadyInstalled || preview.alreadyInstalled.dataUnavailable),
+    preview && !openCurrent && (!current || current.dataUnavailable),
   );
   const defaultDataChoice: "new" | AppDataId =
     needsDataSelection && preview && preview.existingDataCandidates.length > 0
@@ -194,7 +196,7 @@ export function InstalledAppInstallPage({
     selectedDataChoice?.key === requestKey ? selectedDataChoice.value : defaultDataChoice;
 
   async function handleConfirmInstall() {
-    if (!resolvedEnvironmentId || !preview || installing) return;
+    if (!resolvedEnvironmentId || !preview || openCurrent || installing) return;
     setInstalling(true);
     setInstallError(null);
     try {
@@ -405,7 +407,7 @@ export function InstalledAppInstallPage({
                   with no project access, no terminal access, and no background AI calls.
                 </T>
               </p>
-              {preview.alreadyInstalled?.dataUnavailable ? (
+              {openCurrent ? null : current?.dataUnavailable ? (
                 <p
                   role="alert"
                   data-install-data-unavailable=""
@@ -416,14 +418,14 @@ export function InstalledAppInstallPage({
                     or create a new empty dataset before continuing.
                   </T>
                 </p>
-              ) : preview.alreadyInstalled ? (
+              ) : current ? (
                 <p
                   data-install-preserves-dataset=""
                   className="mt-2 text-xs font-medium text-foreground"
                 >
                   <T>
-                    Your existing dataset (<Var>{preview.alreadyInstalled.dataId}</Var>) will be
-                    kept across this update.
+                    Your existing dataset (<Var>{current.dataId}</Var>) will be kept across this
+                    update.
                   </T>
                 </p>
               ) : null}
@@ -503,7 +505,14 @@ export function InstalledAppInstallPage({
             </div>
           ) : null}
 
-          {preview.alreadyInstalled?.observeScopeChanged ? (
+          {current?.isDowngrade ? (
+            <p role="status" className="flex items-center gap-2 text-sm">
+              <span className="rounded bg-muted px-2 py-0.5 font-mono text-xs">
+                v{current.version}
+              </span>
+              <T>A newer version is already installed.</T>
+            </p>
+          ) : current?.observeScopeChanged ? (
             <div
               role="note"
               className="rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-xs text-foreground"
@@ -535,17 +544,11 @@ export function InstalledAppInstallPage({
               <T>Cancel</T>
             </Button>
 
-            {preview.alreadyInstalled?.isSameVersion &&
-            !preview.alreadyInstalled.dataUnavailable ? (
+            {current && openCurrent ? (
               <Button
                 type="button"
                 data-install-open-existing=""
-                onClick={() =>
-                  api.onOpenInstalled(
-                    preview.alreadyInstalled!.installationId,
-                    resolvedEnvironmentId,
-                  )
-                }
+                onClick={() => api.onOpenInstalled(current.installationId, resolvedEnvironmentId)}
               >
                 <CheckCircle2Icon className="size-4" />
                 <T>Open</T>

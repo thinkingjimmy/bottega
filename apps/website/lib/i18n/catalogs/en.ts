@@ -1013,13 +1013,13 @@ export const en = {
     metaDescription: "Open Bottega Desktop to review and install an official App.",
     title: "Open in Bottega to install",
     description:
-      "Bottega Desktop will open a confirmation screen where you can inspect the verified repository, version, site scope, and isolated data storage before installing.",
+      "Bottega Desktop will open a confirmation screen where you can review the source repository, version, site scope, and isolated data storage before installing.",
     versionLabel: "Requested version: v{version}",
     openBottega: "Open Bottega",
     copyLink: "Copy install link",
     copiedLink: "Copied link",
     verificationNote:
-      "This link does not install anything automatically or grant website permissions. Bottega independently checks the official allowlist and SHA-256 digest before asking you to confirm.",
+      "Opening this link grants no website access. After you confirm, Bottega downloads the App and installs it only if its SHA-256 checksum matches the one shown.",
     fallbackCopy:
       "Don't have Bottega Desktop yet, or viewing this on mobile? Copy the link and paste it in Apps -> Install from link once Bottega is open.",
     downloadBottega: "Download Bottega",

@@ -7465,6 +7465,7 @@
     ]
   ],
   "4082cde5252183e6": "Osiągalny pod",
+  "4086916fe22d74f2": "Stan instalacji się zmienił. Sprawdź szczegóły aplikacji i spróbuj ponownie.",
   "4088b8d2029e575b": "Awaria mikrofonu",
   "408c4ecef68c639d": "Wszystkie commity",
   "408eaed07ca3b7a9": "Sketch canvas",
@@ -13970,6 +13971,7 @@
   "764b9b9c1633148c": "Resetuj automatyczne pokazywanie pływającego podglądu do wartości domyślnej",
   "764c7366643304d9": "Nie udało się odłożyć tego promptu",
   "764dfb165791b02e": "Aktualizowanie…",
+  "764e7fa4c9a74a9b": "Nowsza wersja jest już zainstalowana.",
   "76533165ad41b82e": ["Nie można jeszcze zapisać w: ", ["environments"]],
   "7654e172ff3b2511": "Nie udało się usunąć skrótu klawiszowego",
   "765a5bd90b0d110e": "Usunięty profil",
@@ -17297,6 +17299,7 @@
   ],
   "94b464736e552420": ["Ścieżka filtra ", ["number"]],
   "94b4ea200e1ff962": ["Włączone · ", ["address"], ". Zmiana uruchomi Bottega ponownie."],
+  "94b7a022c2d79ab0": "Zaktualizuj Bottega, aby zainstalować tę aplikację.",
   "94bad292dda970dc": "Ponów nieudane zapisy",
   "94bf1f38fc8b649e": [["host"], " nie potwierdził wiadomości w ciągu 60 sekund."],
   "94c6908fba9b107a": "Zapisano. Uruchom serwer ponownie, aby zastosować.",
@@ -26854,6 +26857,7 @@
   "e3c66e03f487e479": "Skopiuj adres URL",
   "e3c934558953f8ae": "Udostępnianie i dostęp",
   "e3c9ceb7fbf1f7e7": "Punkt końcowy metryk",
+  "e3d1ee4ef85dc798": "Aby otworzyć te dane, wybierz nowszą wersję aplikacji.",
   "e3d6dc96e9aef388": ["Pozwól agentom na ", ["device"], " korzystać z tego komputera"],
   "e3da19d858256181": "Nie można zidentyfikować tego wiersza do usunięcia.",
   "e3da1d6d6694b748": "Grupuj według repozytorium",
@@ -27422,6 +27426,7 @@
   "e92cc2a7387f69a1": ["Łączenie z ", ["label"], "…"],
   "e92e5e418cebaf3e": "Opcje różnic",
   "e939b82d11ab1f54": "Także w tym przystanku",
+  "e93a1edde5ecee66": "Ten zbiór danych jest niedostępny. Wybierz inny lub utwórz nowy.",
   "e93aad3e46a96eaa": "Po 2 minutach",
   "e93f78005207c7b9": [
     [

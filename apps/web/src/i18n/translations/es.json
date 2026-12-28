@@ -7085,6 +7085,7 @@
     ]
   ],
   "4082cde5252183e6": "Accesible en",
+  "4086916fe22d74f2": "La instalación ha cambiado. Revisa los detalles de la App e inténtalo de nuevo.",
   "4088b8d2029e575b": "Falló el micrófono",
   "408c4ecef68c639d": "Todos los commits",
   "408eaed07ca3b7a9": "Lienzo de dibujo",
@@ -13197,6 +13198,7 @@
   "764b9b9c1633148c": "Restablecer mostrar automáticamente la vista previa flotante al valor predeterminado",
   "764c7366643304d9": "No se pudo guardar este prompt en el stash",
   "764dfb165791b02e": "Actualizando…",
+  "764e7fa4c9a74a9b": "Ya tienes instalada una versión más reciente.",
   "76533165ad41b82e": ["Aún no se puede guardar en: ", ["environments"]],
   "7654e172ff3b2511": "No se pudo quitar el atajo de teclado",
   "765a5bd90b0d110e": "Perfil eliminado",
@@ -16368,6 +16370,7 @@
   ],
   "94b464736e552420": ["Ruta del filtro ", ["number"]],
   "94b4ea200e1ff962": ["Activado · ", ["address"], ". Cambiarlo reinicia Bottega."],
+  "94b7a022c2d79ab0": "Actualiza Bottega para instalar esta App.",
   "94bad292dda970dc": "Reintentar los guardados fallidos",
   "94bf1f38fc8b649e": [["host"], " no confirmó el mensaje en 60 segundos."],
   "94c6908fba9b107a": "Guardado. Reinicia el servidor para aplicarlo.",
@@ -25209,6 +25212,7 @@
   "e3c66e03f487e479": "Copiar URL",
   "e3c934558953f8ae": "Compartir y acceso",
   "e3c9ceb7fbf1f7e7": "Endpoint de métricas",
+  "e3d1ee4ef85dc798": "Elige una versión más reciente de la App para abrir estos datos.",
   "e3d6dc96e9aef388": ["Permitir que los agentes en ", ["device"], " usen esta computadora"],
   "e3da19d858256181": "No se pudo identificar esta fila para eliminarla.",
   "e3da1d6d6694b748": "Agrupar por repositorio",
@@ -25761,6 +25765,7 @@
   "e92cc2a7387f69a1": ["Conectando con ", ["label"], "…"],
   "e92e5e418cebaf3e": "Opciones del diff",
   "e939b82d11ab1f54": "También en esta parada",
+  "e93a1edde5ecee66": "Este conjunto de datos no está disponible. Elige otro o crea uno nuevo.",
   "e93aad3e46a96eaa": "Tras 2 minutos",
   "e93f78005207c7b9": [
     [

@@ -292,13 +292,7 @@ export function InstalledAppPage({
       toastManager.add({
         type: "error",
         title: gt`Could not roll back version`,
-        description:
-          cause &&
-          typeof cause === "object" &&
-          "message" in cause &&
-          typeof cause.message === "string"
-            ? cause.message
-            : undefined,
+        description: errorMessage(cause, gt`Could not load this App release.`),
       });
     }
     setBusy(false);

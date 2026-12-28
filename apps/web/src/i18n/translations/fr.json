@@ -7118,6 +7118,7 @@
     ]
   ],
   "4082cde5252183e6": "Joignable à",
+  "4086916fe22d74f2": "L’installation a changé. Vérifiez les détails de l’App et réessayez.",
   "4088b8d2029e575b": "Échec du micro",
   "408c4ecef68c639d": "Tous les commits",
   "408eaed07ca3b7a9": "Zone de dessin",
@@ -13266,6 +13267,7 @@
   "764b9b9c1633148c": "Réinitialiser l’affichage automatique de l’aperçu flottant à la valeur par défaut",
   "764c7366643304d9": "Impossible de mettre ce prompt de côté",
   "764dfb165791b02e": "Mise à jour…",
+  "764e7fa4c9a74a9b": "Une version plus récente est déjà installée.",
   "76533165ad41b82e": ["Enregistrement impossible pour l’instant sur : ", ["environments"]],
   "7654e172ff3b2511": "Impossible de supprimer le raccourci clavier",
   "765a5bd90b0d110e": "Profil supprimé",
@@ -16459,6 +16461,7 @@
   ],
   "94b464736e552420": ["Chemin du filtre ", ["number"]],
   "94b4ea200e1ff962": ["Activé · ", ["address"], ". Le modifier redémarre Bottega."],
+  "94b7a022c2d79ab0": "Mettez Bottega à jour pour installer cette App.",
   "94bad292dda970dc": "Relancer les enregistrements échoués",
   "94bf1f38fc8b649e": [["host"], " n’a pas confirmé le message dans les 60 secondes."],
   "94c6908fba9b107a": "Enregistré. Redémarrez le serveur pour appliquer.",
@@ -25344,6 +25347,7 @@
   "e3c66e03f487e479": "Copier l’URL",
   "e3c934558953f8ae": "Partage et accès",
   "e3c9ceb7fbf1f7e7": "Point de terminaison des métriques",
+  "e3d1ee4ef85dc798": "Choisissez une version plus récente de l’App pour ouvrir ces données.",
   "e3d6dc96e9aef388": ["Autoriser les agents sur ", ["device"], " à utiliser cet ordinateur"],
   "e3da19d858256181": "Impossible d'identifier cette ligne pour la supprimer.",
   "e3da1d6d6694b748": "Regrouper par dépôt",
@@ -25900,6 +25904,7 @@
   "e92cc2a7387f69a1": ["Connexion à ", ["label"], "…"],
   "e92e5e418cebaf3e": "Options du diff",
   "e939b82d11ab1f54": "Aussi dans cette étape",
+  "e93a1edde5ecee66": "Ce jeu de données est indisponible. Choisissez-en un autre ou créez-en un.",
   "e93aad3e46a96eaa": "Après 2 minutes",
   "e93f78005207c7b9": [
     [

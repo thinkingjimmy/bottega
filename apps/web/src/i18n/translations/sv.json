@@ -7033,6 +7033,7 @@
     ]
   ],
   "4082cde5252183e6": "Nås på",
+  "4086916fe22d74f2": "Installationen har ändrats. Kontrollera appens uppgifter och försök igen.",
   "4088b8d2029e575b": "Mikrofonfel",
   "408c4ecef68c639d": "Alla commits",
   "408eaed07ca3b7a9": "Rityta",
@@ -13095,6 +13096,7 @@
   "764b9b9c1633148c": "Återställ automatisk visning av flytande förhandsvisning till standard",
   "764c7366643304d9": "Kunde inte lägga undan den här prompten",
   "764dfb165791b02e": "Uppdaterar…",
+  "764e7fa4c9a74a9b": "En nyare version är redan installerad.",
   "76533165ad41b82e": ["Kan inte spara än på: ", ["environments"]],
   "7654e172ff3b2511": "Det gick inte att ta bort kortkommandot",
   "765a5bd90b0d110e": "Profilen togs bort",
@@ -16245,6 +16247,7 @@
   ],
   "94b464736e552420": ["Sökväg för filter ", ["number"]],
   "94b4ea200e1ff962": ["På · ", ["address"], ". En ändring startar om Bottega."],
+  "94b7a022c2d79ab0": "Uppdatera Bottega för att installera den här appen.",
   "94bad292dda970dc": "Försök spara misslyckade igen",
   "94bf1f38fc8b649e": [["host"], " bekräftade inte meddelandet inom 60 sekunder."],
   "94c6908fba9b107a": "Sparat. Starta om servern för att tillämpa.",
@@ -25048,6 +25051,7 @@
   "e3c66e03f487e479": "Kopiera URL",
   "e3c934558953f8ae": "Delning och åtkomst",
   "e3c9ceb7fbf1f7e7": "Slutpunkt för mätvärden",
+  "e3d1ee4ef85dc798": "Välj en nyare version av appen för att öppna dessa data.",
   "e3d6dc96e9aef388": ["Låt agenter på ", ["device"], " använda den här datorn"],
   "e3da19d858256181": "Kunde inte identifiera denna rad för radering.",
   "e3da1d6d6694b748": "Gruppera efter repo",
@@ -25593,6 +25597,7 @@
   "e92cc2a7387f69a1": ["Ansluter till ", ["label"], "…"],
   "e92e5e418cebaf3e": "Diff-alternativ",
   "e939b82d11ab1f54": "Även i det här stoppet",
+  "e93a1edde5ecee66": "Den här datamängden är inte tillgänglig. Välj en annan eller skapa en ny.",
   "e93aad3e46a96eaa": "Efter 2 minuter",
   "e93f78005207c7b9": [
     [

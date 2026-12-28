@@ -7115,6 +7115,7 @@
     ]
   ],
   "4082cde5252183e6": "Erreichbar unter",
+  "4086916fe22d74f2": "Die Installation hat sich geändert. Prüfe die App-Details und versuche es erneut.",
   "4088b8d2029e575b": "Mikrofon fehlgeschlagen",
   "408c4ecef68c639d": "Alle Commits",
   "408eaed07ca3b7a9": "Zeichenfläche",
@@ -13243,6 +13244,7 @@
   "764b9b9c1633148c": "Schwebende Vorschau automatisch anzeigen auf Standard zurücksetzen",
   "764c7366643304d9": "Dieser Prompt konnte nicht abgelegt werden",
   "764dfb165791b02e": "Wird aktualisiert…",
+  "764e7fa4c9a74a9b": "Eine neuere Version ist bereits installiert.",
   "76533165ad41b82e": ["Speichern noch nicht möglich auf: ", ["environments"]],
   "7654e172ff3b2511": "Tastenkürzel konnte nicht entfernt werden",
   "765a5bd90b0d110e": "Profil entfernt",
@@ -16419,6 +16421,7 @@
   ],
   "94b464736e552420": ["Pfad von Filter ", ["number"]],
   "94b4ea200e1ff962": ["An · ", ["address"], ". Eine Änderung startet Bottega neu."],
+  "94b7a022c2d79ab0": "Aktualisiere Bottega, um diese App zu installieren.",
   "94bad292dda970dc": "Fehlgeschlagenes Speichern wiederholen",
   "94bf1f38fc8b649e": [["host"], " hat die Nachricht nicht innerhalb von 60 Sekunden bestätigt."],
   "94c6908fba9b107a": "Gespeichert. Starte den Server neu, um es anzuwenden.",
@@ -25307,6 +25310,7 @@
   "e3c66e03f487e479": "URL kopieren",
   "e3c934558953f8ae": "Freigabe & Zugriff",
   "e3c9ceb7fbf1f7e7": "Metriken-Endpunkt",
+  "e3d1ee4ef85dc798": "Wähle eine neuere Version der App, um diese Daten zu öffnen.",
   "e3d6dc96e9aef388": ["Agenten auf ", ["device"], " dürfen diesen Computer verwenden"],
   "e3da19d858256181": "Diese Zeile konnte zum Löschen nicht identifiziert werden.",
   "e3da1d6d6694b748": "Nach Repository gruppieren",
@@ -25855,6 +25859,7 @@
   "e92cc2a7387f69a1": ["Verbindung mit ", ["label"], " wird hergestellt…"],
   "e92e5e418cebaf3e": "Diff-Optionen",
   "e939b82d11ab1f54": "Auch in diesem Halt",
+  "e93a1edde5ecee66": "Dieser Datensatz ist nicht verfügbar. Wähle einen anderen oder erstelle einen neuen.",
   "e93aad3e46a96eaa": "Nach 2 Minuten",
   "e93f78005207c7b9": [
     [

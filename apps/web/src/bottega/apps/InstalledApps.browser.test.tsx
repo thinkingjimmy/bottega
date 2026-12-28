@@ -129,6 +129,22 @@ const SAMPLE_DETAIL: InstalledAppDetail = {
   ],
 };
 
+const OLDER_RELEASE: InstalledAppPreviewResult = {
+  ...SAMPLE_PREVIEW,
+  version: "0.9.0" as InstalledAppVersion,
+  releaseTag: "v0.9.0",
+  assetName: "x-reader-v0.9.0.zip",
+  alreadyInstalled: {
+    installationId: INST_ID,
+    snapshotId: SNAP_ID,
+    version: SAMPLE_DETAIL.version,
+    dataId: DATA_ID,
+    isSameVersion: false,
+    isDowngrade: true,
+    observeScopeChanged: true,
+  },
+};
+
 function withEmptyCatalog(children: React.ReactNode) {
   const catalog = { isReady: true, entries: new Map() };
   return (
@@ -138,11 +154,12 @@ function withEmptyCatalog(children: React.ReactNode) {
   );
 }
 
-it("displays verified release metadata and only installs when the user clicks Install and open", async () => {
+it("installs only after confirmation and opens the installed App for an older link", async () => {
   const installedCalls: Array<{ expectedSha256: string; dataId?: string }> = [];
   const opened: string[] = [];
   const backend: InstalledAppInstallBackend = {
-    previewInstall: async () => SAMPLE_PREVIEW,
+    previewInstall: async ({ version }) =>
+      version === OLDER_RELEASE.version ? OLDER_RELEASE : SAMPLE_PREVIEW,
     install: async (input) => {
       installedCalls.push({
         expectedSha256: input.expectedSha256,
@@ -156,17 +173,17 @@ it("displays verified release metadata and only installs when the user clicks In
     onCancel: () => {},
   };
 
-  await using screen = await render(
+  const confirmation = (version?: InstalledAppVersion) =>
     withEmptyCatalog(
       <InstalledAppInstallPage
-        packageId={"x-reader" as InstalledAppPackageId}
+        packageId={SAMPLE_PREVIEW.packageId}
+        version={version}
         environmentId={ENV_ID}
         backend={backend}
         isDesktop
       />,
-    ),
-    { router: "/apps/install/x-reader" },
-  );
+    );
+  await using screen = await render(confirmation(), { router: "/apps/install/x-reader" });
 
   await expect.element(screen.getByText("thinkingjimmy/bottega-x")).toBeVisible();
   await expect.element(screen.getByText("Bottega Official (thinkingjimmy)")).toBeVisible();
@@ -174,9 +191,13 @@ it("displays verified release metadata and only installs when the user clicks In
   expect(installedCalls).toHaveLength(0);
 
   await userEvent.click(screen.getByRole("button", { name: "Install and open" }));
-  await expect.poll(() => opened.length).toBe(1);
+  await vi.waitFor(() => expect(opened).toEqual([INST_ID]));
   expect(installedCalls).toEqual([{ expectedSha256: SHA_V1, dataId: DATA_ID }]);
-  expect(opened).toEqual([INST_ID]);
+
+  await screen.rerender(confirmation(OLDER_RELEASE.version));
+  await userEvent.click(screen.getByRole("button", { name: "Open", exact: true }));
+  expect(opened).toEqual([INST_ID, INST_ID]);
+  expect(installedCalls).toHaveLength(1);
 });
 
 it("updates while preserving existing dataset, binds expected snapshot, requires renewed consent, and handles deleted dataset replacement (F13, F15, F23)", async () => {
@@ -229,7 +250,7 @@ it("updates while preserving existing dataset, binds expected snapshot, requires
     .element(screen.getByText(/changes the App's declared browser observation scope/i))
     .toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Update" }));
-  await expect.poll(() => opened.length).toBe(1);
+  await vi.waitFor(() => expect(opened).toHaveLength(1));
   expect(updateCalls).toEqual([
     {
       environmentId: ENV_ID,
@@ -281,7 +302,7 @@ it("updates while preserving existing dataset, binds expected snapshot, requires
 
   await expect.element(repairScreen.getByText(/previous dataset was deleted/i)).toBeVisible();
   await userEvent.click(repairScreen.getByRole("button", { name: "Reconnect dataset" }));
-  await expect.poll(() => repairCalls.length).toBe(1);
+  await vi.waitFor(() => expect(repairCalls).toHaveLength(1));
   expect(repairCalls[0]).toMatchObject({
     expectedInstallationId: INST_ID,
     expectedSnapshotId: SNAP_ID,
@@ -292,24 +313,11 @@ it("updates while preserving existing dataset, binds expected snapshot, requires
 
 it("shows Space on non-desktop clients and skips older releases when checking for updates", async () => {
   let uninstalled = false;
-  using toast = vi.spyOn(toastManager, "add");
   const openUpdate = vi.fn();
   const backend: InstalledAppPageBackend = {
     detailAtom: Atom.make(AsyncResult.success(SAMPLE_DETAIL)),
     pin: async () => {},
-    checkUpdate: async () => ({
-      ...SAMPLE_PREVIEW,
-      version: "0.9.0" as InstalledAppVersion,
-      alreadyInstalled: {
-        installationId: INST_ID,
-        snapshotId: SNAP_ID,
-        version: SAMPLE_DETAIL.version,
-        dataId: DATA_ID,
-        isSameVersion: false,
-        isDowngrade: true,
-        observeScopeChanged: false,
-      },
-    }),
+    checkUpdate: async () => OLDER_RELEASE,
     rollback: async () => {},
     uninstall: async () => {
       uninstalled = true;
@@ -336,9 +344,10 @@ it("shows Space on non-desktop clients and skips older releases when checking fo
   // D-40 hard check: zero external package iframes mounted on Web/Mobile.
   expect(document.querySelectorAll("iframe").length).toBe(0);
 
+  using toast = vi.spyOn(toastManager, "add");
   await userEvent.click(screen.getByRole("button", { name: "App actions" }));
   await userEvent.click(screen.getByRole("menuitem", { name: "Check for updates" }));
-  await expect.poll(() => toast.mock.calls.at(-1)?.[0].type).toBe("info");
+  await vi.waitFor(() => expect(toast.mock.calls.at(-1)?.[0].type).toBe("info"));
   expect(openUpdate).not.toHaveBeenCalled();
 
   // Open actions menu and confirm uninstall dialog explains Space data is preserved.
@@ -352,7 +361,7 @@ it("shows Space on non-desktop clients and skips older releases when checking fo
     )
     .toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Uninstall" }));
-  await expect.poll(() => uninstalled).toBe(true);
+  await vi.waitFor(() => expect(uninstalled).toBe(true));
 });
 
 it("rejects unsafe pasted links and accepts official install links in the Apps directory", async () => {
