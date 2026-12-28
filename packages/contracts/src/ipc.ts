@@ -1391,7 +1391,8 @@ export interface DesktopBridge {
     channel: DesktopUpdateChannel,
     minimumVersion?: string,
   ) => Promise<DesktopUpdateState>;
-  checkForUpdate: () => Promise<DesktopUpdateCheckResult>;
+  // bottega: Allow open-time refreshes to look quietly without reserving the updater against installs.
+  checkForUpdate: (options?: { readonly quiet?: boolean }) => Promise<DesktopUpdateCheckResult>;
   downloadUpdate: () => Promise<DesktopUpdateActionResult>;
   /** With a version, installs only that downloaded build. */
   installUpdate: (expectedVersion?: string) => Promise<DesktopUpdateActionResult>;

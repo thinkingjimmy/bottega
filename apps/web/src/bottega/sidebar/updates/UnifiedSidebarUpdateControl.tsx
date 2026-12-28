@@ -73,7 +73,7 @@ import { environmentIdsKey } from "~/state/environmentAtomList";
 import { useEnvironmentProviders } from "~/state/environments";
 import { usePrimaryManagedPolicy } from "~/state/managedPolicy";
 import { environmentUpdateStatesAtom } from "~/state/server";
-import { checkForDesktopUpdate } from "./checkForDesktopUpdate";
+import { checkForDesktopUpdate, refreshDesktopUpdateOnOpen } from "./checkForDesktopUpdate";
 import {
   clearBatchUpdateSuccess,
   clearServerUpdateOutcome,
@@ -655,6 +655,7 @@ export function UnifiedSidebarUpdateControl({
   const handleOpenSoftwareUpdates = () => {
     setPopoverMode("closed");
     setUpdatesOpen(true);
+    refreshDesktopUpdateOnOpen(window.desktopBridge, state);
   };
 
   const handleOpenProviderAutoUpdate = (environmentId: EnvironmentId) => {
@@ -677,11 +678,7 @@ export function UnifiedSidebarUpdateControl({
     }
 
     if (updates.available) {
-      setPopoverMode("closed");
-      setUpdatesOpen(true);
-      if (bridge && action === "none" && canCheckForUpdate(state)) {
-        void bridge.checkForUpdate().catch(() => undefined);
-      }
+      handleOpenSoftwareUpdates();
       return;
     }
 

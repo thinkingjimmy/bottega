@@ -1,6 +1,6 @@
 /**
- * [INPUT]: The retained update download and a fresh check through the ordinary update checks.
- * [OUTPUT]: `makeInstallRecheck`: the local user's install, which looks for a newer release before it installs a download made before one, and `checkPending` — true while that look runs, so an updater "error" event of it is not read as the install's.
+ * [INPUT]: The retained update download and the shared quiet look from `updateCheckFeedback`.
+ * [OUTPUT]: `makeInstallRecheck`: the local user's install, which looks for a newer release before it installs a download made before one.
  * [POS]: A machine can hold a download of a build that a newer release already replaces (a pulled, broken one). Installing it must not skip the check.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -9,7 +9,6 @@ import { desktopUpdateChannelOf } from "@t3tools/shared/cliRelease";
 import { compareSemverVersions } from "@t3tools/shared/semver";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import * as Fiber from "effect/Fiber";
 import * as Ref from "effect/Ref";
 import type * as Scope from "effect/Scope";
 
@@ -24,16 +23,13 @@ interface RecheckInstallResult {
 export function makeInstallRecheck(input: {
   readonly updateStateRef: Ref.Ref<DesktopUpdateState>;
   readonly scope: Scope.Scope;
-  /** The quiet look of makeUpdateChecks: it joins a running request and publishes nothing. */
+  /** The quiet look of makeUpdateChecks: forks in scope, shares active looks, and publishes nothing. */
   readonly look: (allowDowngrade: boolean) => Effect.Effect<boolean, never, never>;
   readonly installRetained: (
     expectedVersion?: string,
   ) => Effect.Effect<RecheckInstallResult, never, never>;
   readonly downloadAvailable: (minimumVersion: string) => Effect.Effect<unknown, never, never>;
 }) {
-  // True while the look runs. Plain state: the updater's "error" listener is synchronous.
-  let pending = false;
-
   const installLocal = Effect.fn("desktop.updates.installLocal")(function* (
     expectedVersion?: string,
   ) {
@@ -48,22 +44,10 @@ export function makeInstallRecheck(input: {
       return yield* input.installRetained(expectedVersion);
     }
 
-    // "held" joins a poll or a manual check that runs, without needing the reservation — ten
-    // seconds at most. Never interrupted: Electron's request cannot be cancelled, so a look
-    // that outlives the wait finishes on its own. The downgrade rule is the explicit
-    // download's: a build of another track may be offered one.
-    const look = input
-      .look(retained.channel !== desktopUpdateChannelOf(retained.currentVersion))
-      .pipe(
-        Effect.ensuring(
-          Effect.sync(() => {
-            pending = false;
-          }),
-        ),
-      );
-    pending = true;
-    const check = yield* Effect.forkIn(look, input.scope);
-    yield* Fiber.join(check).pipe(
+    // "held" joins an active quiet look or runs alongside a poll/manual check without reserving
+    // the updater — ten seconds at most. The underlying request runs in scope so timing out here
+    // never cancels Electron's request or blocks installing the retained download.
+    yield* input.look(retained.channel !== desktopUpdateChannelOf(retained.currentVersion)).pipe(
       Effect.timeoutOrElse({ duration: RECHECK_TIMEOUT, orElse: () => Effect.void }),
       Effect.catchCause(() => Effect.void),
     );
@@ -99,5 +83,5 @@ export function makeInstallRecheck(input: {
     };
   });
 
-  return { installLocal, checkPending: () => pending };
+  return { installLocal };
 }

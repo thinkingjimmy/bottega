@@ -9,8 +9,11 @@ import { scopedIdleCompaction } from "@t3tools/client-runtime/provider-advanced"
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { AgentFeedbackSetting } from "~/bottega/feedback/AgentFeedbackSetting";
 import { TextGenerationModelSetting } from "~/bottega/settings/TextGenerationModelSetting";
-// bottega: Share feedback for manual checks with the update center.
-import { checkForDesktopUpdate } from "~/bottega/sidebar/updates/checkForDesktopUpdate";
+// bottega: Share manual check feedback and silent offer refresh with the update center.
+import {
+  checkForDesktopUpdate,
+  useRefreshOfferedDesktopUpdate,
+} from "~/bottega/sidebar/updates/checkForDesktopUpdate";
 
 import { useAtomValue } from "@effect/atom-react";
 import { NotificationSettings } from "./NotificationSettings";
@@ -182,6 +185,8 @@ function AboutVersionSection() {
   const updatesDenial = hasDesktopBridge
     ? managedUpdatesDenial(primaryPolicy, messages)
     : undefined;
+  // bottega: Quietly refresh a stale offer on entry when it hides the Check for Updates button.
+  useRefreshOfferedDesktopUpdate(updateState, updatesDenial !== undefined);
   const nightlyDeniedBy =
     hasDesktopBridge && primaryPolicy?.limits?.updates?.allowNightly === false
       ? primaryPolicy.organization
