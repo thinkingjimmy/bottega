@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Uses localized SiteCatalog and DemoData, next/link, localizedPath, shared icons, Reveal, and RemoteAgentsShowcase.
- * [OUTPUT]: Exports AgentsSection with the right-aligned /features/remote-control/ CTA button and the 4-step remote control & multi-Agent showcase.
- * [POS]: Second homepage section after WorkflowSection, matching its 368px split accordion axis and header CTA grammar.
+ * [INPUT]: Uses localized SiteCatalog and DemoData, next/link, localizedPath, shared icons, Reveal, and LazyRemoteAgentsBento.
+ * [OUTPUT]: Exports AgentsSection rendering the Atelier Tactile Bento layout with the clean open-gallery header, right-aligned /features/remote-control/ dark keycap CTA, unified 3-scene Remote Control theater, Obsidian 16-plan keycap anchor, and frameless Multi-Agent handoff reel.
+ * [POS]: Second homepage section after WorkflowSection, sharing its open-gallery horizontal rail and Atelier display typography.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -11,7 +11,7 @@ import type { SiteCatalog } from "@/lib/i18n";
 import { localizedPath, type Locale } from "@/lib/i18n/locale";
 import { D, Stroke } from "../icons";
 import { Reveal } from "../reveal";
-import { LazyRemoteAgentsShowcase } from "./lazy-showcases";
+import { LazyRemoteAgentsBento } from "./lazy-showcases";
 
 export function AgentsSection({
   demo,
@@ -26,34 +26,34 @@ export function AgentsSection({
   const phoneTime = catalog.home.hero.phoneTime;
 
   return (
-    <section className="home-section home-section--table-end" id="agents">
+    <section className="home-section home-section--agents" id="agents">
       <Reveal>
-        <div className="home-section-head">
-          <div className="home-section-intro">
-            <h2 className="home-title">
+        <div className="rab-wrap">
+          <div className="rab-head">
+            <h2 className="rab-title">
               {copy.title[0]}
               <br />
               {copy.title[1]}
             </h2>
-            <p className="home-lede">{copy.lede}</p>
+            <div className="rab-subrow">
+              <p className="rab-lede">{copy.lede}</p>
+              <div className="rab-cta-slot">
+                <Link className="wfa-cta" href={localizedPath(locale, "/features/remote-control/")}>
+                  <span>{copy.featureCta}</span>
+                  <Stroke d={D.arrowRight} size={14} width={2} />
+                </Link>
+              </div>
+            </div>
           </div>
 
-          <Link
-            className="home-section-cta"
-            href={localizedPath(locale, "/features/remote-control/")}
-          >
-            <span>{copy.featureCta}</span>
-            <Stroke d={D.arrowRight} size={14} width={1.9} />
-          </Link>
+          <LazyRemoteAgentsBento
+            copy={copy.showcase}
+            workflowCopy={catalog.home.workflow.showcase}
+            demo={demo}
+            locale={locale}
+            phoneTime={phoneTime}
+          />
         </div>
-
-        <LazyRemoteAgentsShowcase
-          copy={copy.showcase}
-          workflowCopy={catalog.home.workflow.showcase}
-          demo={demo}
-          locale={locale}
-          phoneTime={phoneTime}
-        />
       </Reveal>
     </section>
   );

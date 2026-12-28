@@ -533,7 +533,7 @@ export const fr = {
         "Pilotez votre ordinateur depuis votre téléphone.",
         "Avec les Agents que vous payez déjà.",
       ],
-      lede: "Lancez des tâches, suivez l’avancement en direct et approuvez les modifications depuis votre téléphone. Chaque Agent tourne localement sur votre ordinateur via vos propres CLI et abonnements, et vos fichiers restent sur votre machine.",
+      lede: "Lancez des tâches, suivez l’avancement en direct et approuvez les modifications depuis votre téléphone. Chaque Agent tourne localement sur votre ordinateur avec les abonnements que vous payez déjà, et vos fichiers restent sur votre machine.",
       featureCta: "Découvrir le contrôle à distance",
       showcase: {
         ariaLabel: "Contrôle à distance et multi-Agents",
@@ -598,6 +598,29 @@ export const fr = {
           commentSynced: "Synchronisée sur Mac",
           commentText: "Ajouter un indice de relance hors ligne en haut",
           pcCommentSource: "Note Canvas mobile · Saved",
+        },
+        bento: {
+          remoteTitle: "Pilotez votre ordinateur au téléphone.",
+          remoteDescription:
+            "Approuvez des commandes, commentez Canvas et testez vos simulateurs loin du bureau. Bottega Connect relaie le trafic sans stockage centralisé de vos chats ni fichiers.",
+          scenesAriaLabel: "Scènes de contrôle à distance",
+          scenes: {
+            approval: {
+              title: "Approuver les commandes",
+              description: "Valider l’exécution et suivre les fichiers sur Mac",
+            },
+            canvas: {
+              title: "Revue Canvas",
+              description: "Épingler des notes sur les écrans depuis mobile",
+            },
+            device: {
+              title: "Simulateur tactile",
+              description: "Piloter les simulateurs iOS et Android en direct",
+            },
+          },
+          plansSubtitle:
+            "Utilisez les abonnements IA que vous payez déjà, sans jamais payer deux fois.",
+          plansGridLabel: "16 offres IA prises en charge",
         },
       },
     },

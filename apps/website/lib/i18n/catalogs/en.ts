@@ -529,7 +529,7 @@ export const en = {
         "Prompt from your phone. Run on your computer.",
         "With the Agents you already pay for.",
       ],
-      lede: "Kick off tasks, follow live progress, and approve changes right from your phone. Every Agent runs locally on your computer through your own CLI logins and subscriptions, and your project files stay on your machine.",
+      lede: "Kick off tasks, follow live progress, and approve changes right from your phone. Every Agent runs locally on your computer with the subscriptions you already pay for, and your project files stay on your machine.",
       featureCta: "Explore Remote Control",
       showcase: {
         ariaLabel: "Remote control and multi-Agent capabilities",
@@ -594,6 +594,29 @@ export const en = {
           commentSynced: "Synced to Mac",
           commentText: "Add an offline retry hint at the top",
           pcCommentSource: "Mobile Canvas note · Saved",
+        },
+        bento: {
+          remoteTitle: "Remote control from your phone.",
+          remoteDescription:
+            "Approve runs, review Canvas, and tap live simulators away from your desk. Bottega Connect relays traffic without centrally storing your chats or files.",
+          scenesAriaLabel: "Remote control scenes",
+          scenes: {
+            approval: {
+              title: "Approve commands",
+              description: "Allow local runs & follow live edits on Mac",
+            },
+            canvas: {
+              title: "Canvas review",
+              description: "Pin comments on desktop boards from mobile",
+            },
+            device: {
+              title: "Simulator touch",
+              description: "Control live iOS & Android simulators",
+            },
+          },
+          plansSubtitle:
+            "Use the AI subscriptions you already pay for—plug them right in without paying twice.",
+          plansGridLabel: "16 supported AI plans",
         },
       },
     },

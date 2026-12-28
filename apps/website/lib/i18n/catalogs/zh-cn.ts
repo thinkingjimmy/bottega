@@ -485,7 +485,7 @@ export const zhCN = {
     },
     agents: {
       title: ["用手机遥控电脑干活，", "继续用你已有的 Agent 和订阅。"],
-      lede: "人在外面也能用手机给电脑上的 Agent 派活、看进度、批准修改。背后直接连你电脑里已登录的 Codex、Claude Code、Kimi Code 等官方 CLI，不用另买订阅，项目文件也始终留在你的电脑里。",
+      lede: "人在外面也能用手机给电脑上的 Agent 派活、看进度、批准修改。直接接入你已有的 AI 订阅，不用另买套餐，项目文件也始终留在你的电脑里。",
       featureCta: "了解远程控制",
       showcase: {
         ariaLabel: "远程控制与多 Agent 能力",
@@ -549,6 +549,28 @@ export const zhCN = {
           commentSynced: "已同步到电脑",
           commentText: "顶部补一行离线重试提示",
           pcCommentSource: "手机画布批注 · Saved",
+        },
+        bento: {
+          remoteTitle: "用手机遥控你的电脑",
+          remoteDescription:
+            "离开工位也能审批运行、批注 Canvas 画布、触控调试真机模拟器。Bottega Connect 仅转发传输，不集中存储你的对话或文件。",
+          scenesAriaLabel: "远程控制场景",
+          scenes: {
+            approval: {
+              title: "批准本机命令",
+              description: "手机放行运行，实时看 Mac 文件改动",
+            },
+            canvas: {
+              title: "Canvas 画布看评",
+              description: "手机查看电脑画板并同步留批注",
+            },
+            device: {
+              title: "真机模拟器触控",
+              description: "直接触控电脑上的 iOS 与 Android 模拟器",
+            },
+          },
+          plansSubtitle: "直接沿用你已经付费的 AI 订阅，接进来就能用，不用重复花钱。",
+          plansGridLabel: "支持 16 种主流 AI 方案",
         },
       },
     },

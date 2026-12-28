@@ -2,7 +2,7 @@
 
 /**
  * [INPUT]: Dynamically imports below-the-fold homepage interactive showcases inside a Client Component boundary with SSR preserved.
- * [OUTPUT]: Exports LazyWorkflowAtelierShowcase, LazyWorkflowShowcase, LazyRemoteAgentsShowcase, and LazyTrustShowcase as code-split client chunks while keeping server-rendered HTML intact.
+ * [OUTPUT]: Exports LazyWorkflowAtelierShowcase, LazyWorkflowShowcase, LazyRemoteAgentsBento, LazyRemoteAgentsShowcase, and LazyTrustShowcase as code-split client chunks while keeping server-rendered HTML intact.
  * [POS]: Client lazy boundary used by WorkflowSection, AgentsSection, and TrustSection on the homepage.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -15,6 +15,10 @@ export const LazyWorkflowAtelierShowcase = dynamic(() =>
 
 export const LazyWorkflowShowcase = dynamic(() =>
   import("./workflow/workflow-showcase").then((mod) => mod.WorkflowShowcase),
+);
+
+export const LazyRemoteAgentsBento = dynamic(() =>
+  import("./remote-agents/remote-agents-bento").then((mod) => mod.RemoteAgentsBento),
 );
 
 export const LazyRemoteAgentsShowcase = dynamic(() =>

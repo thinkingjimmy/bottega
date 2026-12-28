@@ -533,7 +533,7 @@ export const es = {
         "Da órdenes desde tu teléfono. Ejecuta en tu ordenador.",
         "Con los Agentes que ya pagas.",
       ],
-      lede: "Inicia tareas, sigue el avance en directo y aprueba cambios desde tu teléfono. Cada Agente se ejecuta en local en tu ordenador con tus propias CLI y suscripciones, y los archivos del proyecto permanecen siempre en tu equipo.",
+      lede: "Inicia tareas, sigue el avance en directo y aprueba cambios desde tu teléfono. Cada Agente se ejecuta en local en tu ordenador con las suscripciones que ya pagas, y los archivos del proyecto permanecen siempre en tu equipo.",
       featureCta: "Explorar Control remoto",
       showcase: {
         ariaLabel: "Control remoto y capacidades multi-Agente",
@@ -598,6 +598,29 @@ export const es = {
           commentSynced: "Sincronizada en Mac",
           commentText: "Añadir aviso de reintento sin conexión arriba",
           pcCommentSource: "Nota Canvas móvil · Saved",
+        },
+        bento: {
+          remoteTitle: "Controla tu ordenador desde el móvil.",
+          remoteDescription:
+            "Aprueba ejecuciones, revisa Canvas y toca simuladores en vivo lejos de tu escritorio. Bottega Connect retransmite el tráfico sin almacenar tus chats ni archivos.",
+          scenesAriaLabel: "Escenas de control remoto",
+          scenes: {
+            approval: {
+              title: "Aprobar comandos",
+              description: "Permitir ejecuciones y ver cambios en tu Mac",
+            },
+            canvas: {
+              title: "Revisión de Canvas",
+              description: "Dejar notas en tus pantallas desde el móvil",
+            },
+            device: {
+              title: "Control de simulador",
+              description: "Manejar simuladores iOS y Android en vivo",
+            },
+          },
+          plansSubtitle:
+            "Usa las suscripciones de IA que ya pagas: conéctalas directamente sin pagar dos veces.",
+          plansGridLabel: "16 planes de IA compatibles",
         },
       },
     },

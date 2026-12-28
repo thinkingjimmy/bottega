@@ -507,7 +507,7 @@ export const ja = {
     },
     agents: {
       title: ["スマホからパソコンへ指示を出し、", "いつもの Agent とプランで動かす。"],
-      lede: "外出先からでもスマホでタスクを依頼し、進捗を確認し、変更を承認できます。裏側ではパソコンにログイン済みの Codex、Claude Code、Kimi Code などの公式 CLI をそのまま呼び出すため、追加契約は不要でファイルも手元に残ります。",
+      lede: "外出先からでもスマホでタスクを依頼し、進捗を確認し、変更を承認できます。すでにお持ちの AI サブスクリプションをそのまま使え、プロジェクトファイルも手元のパソコンに残ります。",
       featureCta: "リモート操作を詳しく見る",
       showcase: {
         ariaLabel: "リモート操作とマルチ Agent 機能",
@@ -572,6 +572,29 @@ export const ja = {
           commentSynced: "Mac に同期済み",
           commentText: "上部にオフライン再試行ヒントを追加",
           pcCommentSource: "スマホの Canvas コメント · Saved",
+        },
+        bento: {
+          remoteTitle: "スマホでパソコンを遠隔操作",
+          remoteDescription:
+            "席を離れていても実行の承認、Canvas の確認、シミュレーターの操作ができます。Bottega Connect は通信を転送するだけで、会話やファイルを中央保存しません。",
+          scenesAriaLabel: "リモート操作のシーン",
+          scenes: {
+            approval: {
+              title: "コマンドを承認",
+              description: "ローカル実行を許可し Mac の変更を確認",
+            },
+            canvas: {
+              title: "Canvas をレビュー",
+              description: "PC のボードをスマホで確認してコメント",
+            },
+            device: {
+              title: "シミュレーター操作",
+              description: "iOS / Android シミュレーターを直接タッチ",
+            },
+          },
+          plansSubtitle:
+            "すでに契約している AI プランをそのまま接続。二重に支払う必要はありません。",
+          plansGridLabel: "対応する 16 の AI プラン",
         },
       },
     },

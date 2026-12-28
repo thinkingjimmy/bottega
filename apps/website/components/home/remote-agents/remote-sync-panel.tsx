@@ -2,8 +2,8 @@
 
 /**
  * [INPUT]: Uses React state/timers, next/image, DemoData, localized SiteCatalog agents and workflow showcase copy, shared icons, StageScaler, and WorkflowStepWindow.
- * [OUTPUT]: Exports REMOTE_SYNC_CYCLE_MS, RemoteSyncAct, and RemoteSyncPanel (animated 2-act desktop+mobile sync reel with unscaled touch-friendly act switcher).
- * [POS]: Step 02 visual panel rendered inside RemoteAgentsShowcase in components/home/remote-agents/remote-agents-showcase.tsx.
+ * [OUTPUT]: Exports REMOTE_SYNC_CYCLE_MS, REMOTE_SYNC_CANVAS_MS, REMOTE_SYNC_DEVICE_MS, RemoteSyncAct, and RemoteSyncPanel (animated 2-act desktop+mobile sync reel supporting standalone or controlled single-act playback).
+ * [POS]: Canvas review and Simulator touch visual panel rendered inside RemoteAgentsBento and RemoteAgentsShowcase.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -45,6 +45,14 @@ const PHASE_SCHEDULE: readonly (readonly [SyncPhase, number])[] = [
 ];
 
 export const REMOTE_SYNC_CYCLE_MS = PHASE_SCHEDULE.reduce((sum, [, ms]) => sum + ms, 0);
+export const REMOTE_SYNC_CANVAS_MS = PHASE_SCHEDULE.filter(([p]) => p.startsWith("c-")).reduce(
+  (sum, [, ms]) => sum + ms,
+  0,
+);
+export const REMOTE_SYNC_DEVICE_MS = PHASE_SCHEDULE.filter(([p]) => p.startsWith("d-")).reduce(
+  (sum, [, ms]) => sum + ms,
+  0,
+);
 
 const CANVAS_TITLE = "Weekend Atlas";
 const DEVICE_TITLE = "iPhone 18 Pro";
@@ -62,6 +70,8 @@ export function RemoteSyncPanel({
   play,
   reducedMotion,
   loop,
+  controlledAct,
+  hideActPill = false,
   onInteract,
   onActChange,
 }: {
@@ -72,12 +82,15 @@ export function RemoteSyncPanel({
   play: boolean;
   reducedMotion: boolean;
   loop: boolean;
+  controlledAct?: RemoteSyncAct;
+  hideActPill?: boolean;
   onInteract?: () => void;
   onActChange?: (act: RemoteSyncAct) => void;
 }) {
-  const [phase, setPhase] = useState<SyncPhase>("c-view");
-  const [reducedAct, setReducedAct] = useState<RemoteSyncAct>("canvas");
-  const phaseRef = useRef<SyncPhase>("c-view");
+  const initialPhase: SyncPhase = controlledAct === "device" ? "d-view" : "c-view";
+  const [phase, setPhase] = useState<SyncPhase>(initialPhase);
+  const [reducedAct, setReducedAct] = useState<RemoteSyncAct>(controlledAct ?? "canvas");
+  const phaseRef = useRef<SyncPhase>(initialPhase);
   const loopRef = useRef(loop);
   const cycleEndedRef = useRef(false);
   const startFromRef = useRef<((startPhase: SyncPhase) => void) | null>(null);
@@ -86,13 +99,18 @@ export function RemoteSyncPanel({
     loopRef.current = loop;
     if (loop && cycleEndedRef.current) {
       cycleEndedRef.current = false;
-      startFromRef.current?.("c-view");
+      startFromRef.current?.(controlledAct === "device" ? "d-view" : "c-view");
     }
-  }, [loop]);
+  }, [loop, controlledAct]);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Drives the 2-act Canvas + Device mobile sync animation while the stage is visible.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Drives the 2-act (or controlled single-act) Canvas + Device mobile sync animation while the stage is visible.
   useEffect(() => {
     if (!play || reducedMotion) return;
+
+    const activeSchedule = controlledAct
+      ? PHASE_SCHEDULE.filter(([candidate]) => actForPhase(candidate) === controlledAct)
+      : PHASE_SCHEDULE;
+    const firstPhase: SyncPhase = activeSchedule[0]?.[0] ?? "c-view";
 
     let cancelled = false;
     let timers: number[] = [];
@@ -107,14 +125,12 @@ export function RemoteSyncPanel({
       cycleEndedRef.current = false;
       clearTimers();
 
-      const startIndex = Math.max(
-        0,
-        PHASE_SCHEDULE.findIndex(([candidate]) => candidate === startPhase),
-      );
+      const rawIndex = activeSchedule.findIndex(([candidate]) => candidate === startPhase);
+      const startIndex = rawIndex >= 0 ? rawIndex : 0;
       let offset = 0;
 
-      for (let i = startIndex; i < PHASE_SCHEDULE.length; i++) {
-        const entry = PHASE_SCHEDULE[i];
+      for (let i = startIndex; i < activeSchedule.length; i++) {
+        const entry = activeSchedule[i];
         if (!entry) continue;
         const [nextPhase, duration] = entry;
         const phaseAt = offset;
@@ -133,7 +149,7 @@ export function RemoteSyncPanel({
         window.setTimeout(() => {
           if (cancelled) return;
           if (loopRef.current) {
-            runFrom("c-view");
+            runFrom(firstPhase);
           } else {
             cycleEndedRef.current = true;
           }
@@ -142,7 +158,9 @@ export function RemoteSyncPanel({
     };
 
     startFromRef.current = runFrom;
-    runFrom(phaseRef.current);
+    const startAt = controlledAct ? firstPhase : phaseRef.current;
+    phaseRef.current = startAt;
+    runFrom(startAt);
 
     return () => {
       cancelled = true;
@@ -150,14 +168,18 @@ export function RemoteSyncPanel({
       startFromRef.current = null;
       clearTimers();
     };
-  }, [play, reducedMotion]);
+  }, [play, reducedMotion, controlledAct]);
 
+  const effectiveReducedAct = controlledAct ?? reducedAct;
+  const fallbackPhase: SyncPhase = controlledAct === "device" ? "d-view" : "c-view";
+  const matchedPhase: SyncPhase =
+    controlledAct && actForPhase(phase) !== controlledAct ? fallbackPhase : phase;
   const currentPhase: SyncPhase = reducedMotion
-    ? reducedAct === "canvas"
+    ? effectiveReducedAct === "canvas"
       ? "c-comment"
       : "d-sync"
-    : phase;
-  const currentAct = actForPhase(currentPhase);
+    : matchedPhase;
+  const currentAct = controlledAct ?? actForPhase(currentPhase);
 
   useEffect(() => {
     onActChange?.(currentAct);
@@ -396,26 +418,28 @@ export function RemoteSyncPanel({
         </div>
       </StageScaler>
 
-      <div className="ra-sync-act-pill">
-        <button
-          type="button"
-          className="ra-sync-act-btn"
-          aria-pressed={isCanvas}
-          onClick={() => jumpToAct("canvas")}
-        >
-          <span className="ra-sync-act-dot" aria-hidden="true" />
-          <span>{copy.canvasTab}</span>
-        </button>
-        <button
-          type="button"
-          className="ra-sync-act-btn"
-          aria-pressed={!isCanvas}
-          onClick={() => jumpToAct("device")}
-        >
-          <span className="ra-sync-act-dot" aria-hidden="true" />
-          <span>{copy.deviceTab}</span>
-        </button>
-      </div>
+      {hideActPill ? null : (
+        <div className="ra-sync-act-pill">
+          <button
+            type="button"
+            className="ra-sync-act-btn"
+            aria-pressed={isCanvas}
+            onClick={() => jumpToAct("canvas")}
+          >
+            <span className="ra-sync-act-dot" aria-hidden="true" />
+            <span>{copy.canvasTab}</span>
+          </button>
+          <button
+            type="button"
+            className="ra-sync-act-btn"
+            aria-pressed={!isCanvas}
+            onClick={() => jumpToAct("device")}
+          >
+            <span className="ra-sync-act-dot" aria-hidden="true" />
+            <span>{copy.deviceTab}</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }
