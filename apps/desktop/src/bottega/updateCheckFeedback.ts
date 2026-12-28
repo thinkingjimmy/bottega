@@ -1,13 +1,15 @@
 /**
- * [INPUT]: A desktop update check runner, current update state, quiet-look guard, pending-switch predicate, and updater service scope.
- * [OUTPUT]: Automatic and explicit checks that can share an active request, deduplicated quiet looks (`look` / `quietCheck`) that never reserve the updater, `lookPending`, and a reference-counted `allowDowngrade` guard.
- * [POS]: Keeps polls quiet until retry and keeps open-time or install looks from blocking installs, leaking `allowDowngrade`, or publishing spurious errors.
+ * [INPUT]: A desktop update check runner, current update state, active update action ref, pending-switch predicate, and updater service scope.
+ * [OUTPUT]: Automatic and explicit checks that can share an active request, deduplicated quiet looks (`look` / `quietCheck`) that never reserve the updater against installs, channel-change coordination (`tryStartChannelChange`), `lookPending`, and a reference-counted `allowDowngrade` guard.
+ * [POS]: Keeps polls quiet until retry and keeps open-time or install looks from blocking installs, racing channel switches, leaking `allowDowngrade`, or publishing spurious errors.
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { DesktopUpdateState } from "@t3tools/contracts/ipc";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
+import * as Option from "effect/Option";
+import * as Ref from "effect/Ref";
 import type * as Scope from "effect/Scope";
 
 export interface UpdateCheckFeedback {
@@ -17,6 +19,16 @@ export interface UpdateCheckFeedback {
     publish: Effect.Effect<void>,
   ) => Effect.Effect<void>;
 }
+
+type UpdateAction = "check" | "download" | "install" | "install-recovery" | "channel";
+
+type LookEntry = { readonly allowDowngrade: boolean; readonly done: Deferred.Deferred<boolean> };
+
+type LookStep =
+  | { readonly _tag: "skip" }
+  | { readonly _tag: "join"; readonly done: Deferred.Deferred<boolean> }
+  | { readonly _tag: "wait"; readonly done: Deferred.Deferred<boolean> }
+  | { readonly _tag: "start"; readonly entry: LookEntry };
 
 const immediate: UpdateCheckFeedback = { showFailure: true, onStart: (_, publish) => publish };
 
@@ -50,14 +62,12 @@ export function makeUpdateChecks(
     feedback: UpdateCheckFeedback,
   ) => Effect.Effect<boolean>,
   currentState: Effect.Effect<DesktopUpdateState>,
-  canQuietLook: Effect.Effect<boolean>,
+  activeUpdateActionRef: Ref.Ref<Option.Option<UpdateAction>>,
   switchPending: Effect.Effect<boolean>,
   scope: Scope.Scope,
 ) {
   let join: Effect.Effect<boolean> | undefined;
-  let activeLook:
-    | { readonly allowDowngrade: boolean; readonly done: Deferred.Deferred<boolean> }
-    | undefined;
+  let activeLook: LookEntry | undefined;
   const clear = Effect.sync(() => {
     join = undefined;
   });
@@ -95,51 +105,90 @@ export function makeUpdateChecks(
 
   // Quiet looks (install rechecks and open-time refreshes) publish neither "checking" nor check
   // errors and never reserve the updater, so a hung look cannot block installing a retained download.
-  // Concurrent looks share one forked request in `scope` when their effective downgrade policy
-  // matches, because Electron's request cannot cancel.
+  // Claiming `activeLook` inside `Ref.modify(activeUpdateActionRef, ...)` keeps looks and channel
+  // changes mutually exclusive without putting a reservation on `activeUpdateActionRef`.
   const look = Effect.fn("desktop.updates.look")(function* (
     allowDowngrade: boolean,
     reason = "install",
-    canStart: Effect.Effect<boolean> = Effect.succeed(true),
+    allowAction: (active: Option.Option<UpdateAction>) => boolean = (active) =>
+      Option.isNone(active) || active.value === "check",
   ) {
     while (true) {
-      if (!(yield* canStart)) return false;
       const effectiveAllowDowngrade = allowDowngrade || (yield* switchPending);
-      if (activeLook !== undefined) {
-        if (activeLook.allowDowngrade === effectiveAllowDowngrade) {
-          return yield* Deferred.await(activeLook.done);
-        }
-        if (!effectiveAllowDowngrade) return false;
-        yield* Deferred.await(activeLook.done);
+      const step = yield* Effect.uninterruptibleMask((restore) =>
+        Ref.modify(
+          activeUpdateActionRef,
+          (activeAction): readonly [LookStep, Option.Option<UpdateAction>] => {
+            if (!allowAction(activeAction)) {
+              return [{ _tag: "skip" }, activeAction];
+            }
+            if (activeLook !== undefined) {
+              if (activeLook.allowDowngrade === effectiveAllowDowngrade) {
+                return [{ _tag: "join", done: activeLook.done }, activeAction];
+              }
+              if (!effectiveAllowDowngrade) {
+                return [{ _tag: "skip" }, activeAction];
+              }
+              return [{ _tag: "wait", done: activeLook.done }, activeAction];
+            }
+            const done = Deferred.makeUnsafe<boolean>();
+            const entry = { allowDowngrade: effectiveAllowDowngrade, done };
+            activeLook = entry;
+            return [{ _tag: "start", entry }, activeAction];
+          },
+        ).pipe(
+          Effect.tap((outcome) =>
+            outcome._tag === "start"
+              ? restore(
+                  run(reason, "held", effectiveAllowDowngrade, {
+                    showFailure: false,
+                    onStart: () => Effect.void,
+                  }),
+                ).pipe(
+                  Effect.onExit((exit) =>
+                    Effect.sync(() => {
+                      if (activeLook === outcome.entry) activeLook = undefined;
+                      Deferred.doneUnsafe(
+                        outcome.entry.done,
+                        Effect.succeed(Exit.isSuccess(exit) ? exit.value : false),
+                      );
+                    }),
+                  ),
+                  Effect.forkIn(scope),
+                )
+              : Effect.void,
+          ),
+        ),
+      );
+      if (step._tag === "skip") return false;
+      if (step._tag === "join") return yield* Deferred.await(step.done);
+      if (step._tag === "wait") {
+        yield* Deferred.await(step.done);
         continue;
       }
-      const done = Deferred.makeUnsafe<boolean>();
-      const entry = { allowDowngrade: effectiveAllowDowngrade, done };
-      activeLook = entry;
-      yield* run(reason, "held", effectiveAllowDowngrade, {
-        showFailure: false,
-        onStart: () => Effect.void,
-      }).pipe(
-        Effect.onExit((exit) =>
-          Effect.sync(() => {
-            if (activeLook === entry) activeLook = undefined;
-            Deferred.doneUnsafe(done, Effect.succeed(Exit.isSuccess(exit) ? exit.value : false));
-          }),
-        ),
-        Effect.forkIn(scope),
-      );
-      return yield* Deferred.await(done);
+      return yield* Deferred.await(step.entry.done);
     }
   });
 
   const quietCheck = (reason: string, allowDowngrade: boolean): Effect.Effect<boolean> =>
-    look(allowDowngrade, reason, canQuietLook);
+    look(allowDowngrade, reason, Option.isNone);
+
+  // Channel switches wait out an in-flight quiet look just like a reserved check so old-channel
+  // events cannot arrive after `setChannel` switches the shared updater track.
+  const tryStartChannelChange = Ref.modify(activeUpdateActionRef, (activeAction) =>
+    Option.isSome(activeAction)
+      ? ([activeAction, activeAction] as const)
+      : activeLook !== undefined
+        ? ([Option.some<UpdateAction>("check"), activeAction] as const)
+        : ([Option.none<UpdateAction>(), Option.some<UpdateAction>("channel")] as const),
+  );
 
   return {
     poll,
     checkForUpdates,
     look,
     quietCheck,
+    tryStartChannelChange,
     lookPending: () => activeLook !== undefined,
   };
 }

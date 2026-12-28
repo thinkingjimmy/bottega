@@ -611,12 +611,6 @@ export const make = Effect.gen(function* () {
       Option.isSome(activeAction) ? [false, activeAction] : [true, Option.some(action)],
     );
 
-  const tryStartChannelChange = Ref.modify(activeUpdateActionRef, (activeAction) =>
-    Option.isSome(activeAction)
-      ? [activeAction, activeAction]
-      : [Option.none<UpdateAction>(), Option.some<UpdateAction>("channel")],
-  );
-
   const finishUpdateAction = (action: UpdateAction): Effect.Effect<void> =>
     Ref.modify(activeUpdateActionRef, (activeAction) => {
       const finished = Option.isSome(activeAction) && activeAction.value === action;
@@ -1304,19 +1298,21 @@ export const make = Effect.gen(function* () {
     };
   });
 
-  // bottega: The manual check button stays enabled during a silent poll, and quiet looks never reserve the updater.
-  const { poll, checkForUpdates, look, quietCheck, lookPending } = makeUpdateChecks(
-    runCheck,
-    Ref.get(updateStateRef),
-    activeUpdateAction.pipe(Effect.map(Option.isNone)),
-    Effect.all([Ref.get(updateStateRef), Ref.get(releaseFloorRef)]).pipe(
-      Effect.map(
-        ([state, floor]) =>
-          state.channel !== desktopUpdateChannelOf(environment.appVersion) && Option.isSome(floor),
+  // bottega: Keep manual checks responsive during silent polls, keep quiet looks non-reserving against installs, and coordinate them with channel switches.
+  const { poll, checkForUpdates, look, quietCheck, tryStartChannelChange, lookPending } =
+    makeUpdateChecks(
+      runCheck,
+      Ref.get(updateStateRef),
+      activeUpdateActionRef,
+      Effect.all([Ref.get(updateStateRef), Ref.get(releaseFloorRef)]).pipe(
+        Effect.map(
+          ([state, floor]) =>
+            state.channel !== desktopUpdateChannelOf(environment.appVersion) &&
+            Option.isSome(floor),
+        ),
       ),
-    ),
-    serviceScope,
-  );
+      serviceScope,
+    );
 
   // bottega: Installing a retained download first checks whether a newer release replaced it.
   const { installLocal } = makeInstallRecheck({

@@ -1288,6 +1288,126 @@ describe("DesktopUpdates", () => {
     ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
   });
 
+  it.effect("waits out an in-flight quiet refresh before switching update channels", () =>
+    Effect.gen(function* () {
+      const gates: Array<{
+        readonly started: Deferred.Deferred<void>;
+        readonly release: Deferred.Deferred<void>;
+        readonly onRelease: () => void;
+      }> = [];
+      const harness = makeHarness({
+        beforeSetUpdateChannel: Effect.void,
+        checkForUpdates: Effect.suspend(() => {
+          const next = gates.shift();
+          return next
+            ? Deferred.succeed(next.started, undefined).pipe(
+                Effect.andThen(Deferred.await(next.release)),
+                Effect.andThen(Effect.sync(next.onRelease)),
+              )
+            : Effect.void;
+        }),
+      });
+
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          const updates = yield* DesktopUpdates.DesktopUpdates;
+          yield* updates.configure;
+          harness.emit("update-available", { version: "1.2.4" });
+          yield* flushCallbacks;
+
+          const quietGate = {
+            started: yield* Deferred.make<void>(),
+            release: yield* Deferred.make<void>(),
+            onRelease: () => harness.emit("update-available", { version: "1.2.4" }),
+          };
+          const channelGate = {
+            started: yield* Deferred.make<void>(),
+            release: yield* Deferred.make<void>(),
+            onRelease: () =>
+              harness.emit("update-available", { version: "1.2.4-nightly.20261027.1" }),
+          };
+          gates.push(quietGate, channelGate);
+
+          const refresh = yield* updates.check("web-ui", { quiet: true }).pipe(Effect.forkChild);
+          yield* Deferred.await(quietGate.started);
+          const switching = yield* updates
+            .setChannel("nightly", { minimumVersion: "1.2.4-nightly.20261027.1" })
+            .pipe(Effect.forkChild);
+          yield* flushCallbacks;
+
+          // The channel stays unchanged until the old-track quiet refresh finishes.
+          assert.equal(harness.checkCount(), 1);
+          assert.equal((yield* updates.getState).channel, "latest");
+
+          yield* Deferred.succeed(quietGate.release, undefined);
+          yield* Fiber.join(refresh);
+          yield* TestClock.adjust("1 second");
+          yield* Deferred.await(channelGate.started);
+
+          assert.equal(harness.checkCount(), 2);
+          assert.equal((yield* updates.getState).channel, "nightly");
+          // Quiet refreshes arriving while the channel switch runs are skipped.
+          assert.isFalse((yield* updates.check("web-ui", { quiet: true })).checked);
+          assert.equal(harness.checkCount(), 2);
+
+          yield* Deferred.succeed(channelGate.release, undefined);
+          const switched = yield* Fiber.join(switching);
+          assert.equal(switched.channel, "nightly");
+          assert.equal(switched.status, "available");
+          assert.equal(switched.availableVersion, "1.2.4-nightly.20261027.1");
+        }),
+      ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+
+      // An unanswered quiet refresh refuses a channel switch after the retry window without
+      // mutating the track, while still keeping local installs bounded to 10 seconds.
+      let hangChecks = false;
+      const hungHarness = makeHarness({
+        beforeSetUpdateChannel: Effect.void,
+        checkForUpdates: Effect.suspend(() => (hangChecks ? Effect.never : Effect.void)),
+      });
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          const updates = yield* DesktopUpdates.DesktopUpdates;
+          yield* updates.configure;
+          // Let the startup poll finish before arming the hung quiet refresh so the 30-second
+          // channel-switch wait does not overlap the 15-second startup poller.
+          yield* TestClock.adjust("15 seconds");
+          hangChecks = true;
+          hungHarness.emit("update-downloaded", {
+            version: "1.2.4",
+            downloadedFile: "/cache/update",
+          });
+          yield* flushCallbacks;
+
+          const checksBefore = hungHarness.checkCount();
+          yield* updates.check("web-ui", { quiet: true }).pipe(Effect.forkChild);
+          yield* flushCallbacks;
+
+          const switching = yield* updates
+            .setChannel("nightly")
+            .pipe(Effect.flip, Effect.forkChild);
+          yield* flushCallbacks;
+          yield* TestClock.adjust("30 seconds");
+          const error = yield* Fiber.join(switching);
+          assert.equal(error._tag, "DesktopUpdateActionInProgressError");
+          if (error._tag === "DesktopUpdateActionInProgressError") {
+            assert.equal(error.action, "check");
+          }
+          assert.equal((yield* updates.getState).channel, "latest");
+          assert.equal(hungHarness.checkCount(), checksBefore + 1);
+
+          const install = yield* updates.installLocal("1.2.4").pipe(Effect.forkChild);
+          yield* flushCallbacks;
+          yield* TestClock.adjust("10 seconds");
+          const installed = yield* Fiber.join(install);
+          assert.isTrue(installed.accepted);
+          assert.equal(hungHarness.quitAndInstalls(), 1);
+          assert.equal(hungHarness.checkCount(), checksBefore + 1);
+        }),
+      ).pipe(Effect.provide(Layer.merge(TestClock.layer(), hungHarness.layer)));
+    }),
+  );
+
   it.effect("offers older releases only to checks that leave the running build's track", () => {
     const harness = makeHarness({ beforeSetUpdateChannel: Effect.void });
 
