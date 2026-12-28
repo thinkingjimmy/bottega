@@ -17,7 +17,7 @@ import {
   type RtfDecoder,
   type RtfParagraph,
 } from "@t3tools/shared/rtf";
-import { rtfDropDownChoices } from "@t3tools/shared/rtfFormField";
+import { rtfFormFieldChoices } from "@t3tools/shared/rtfFormField";
 import { notebookOutputGroups } from "@t3tools/shared/notebookOutput";
 import { terminalOutputPlainText } from "@t3tools/shared/terminalOutput";
 import { decodeHTMLAttribute } from "entities";
@@ -1100,8 +1100,8 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
   // A MACROBUTTON field's text follows this header; (?![ \r\n]) keeps a failed match linear.
   const macroButtonHeader =
     /^ *MACROBUTTON +[^\s\\{}]+ [ \r\n]*(?![ \r\n])(?=(?:[^\\{}]|\\[^])*\}\})/;
-  const dropDownChoice = rtfDropDownChoices(source);
-  let shownEntry: number | undefined;
+  const formFieldChoice = rtfFormFieldChoices(source);
+  let shownChoice: ReturnType<typeof formFieldChoice>;
   const unicodeBody = (start: number) => {
     let depth = 0;
     rtfToken.lastIndex = start;
@@ -1240,11 +1240,11 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
           state.skip = false;
           i += button[0].length;
         } else if (field && !hidden(field)) {
-          shownEntry = dropDownChoice(i);
-          const glyph = rtfSymbolField(source, i);
+          shownChoice = formFieldChoice(i);
+          const glyph = typeof shownChoice === "string" ? shownChoice : rtfSymbolField(source, i);
           if (glyph) emit(glyph, false);
         }
-      } else if (word === "ffl" && i === shownEntry) {
+      } else if (word === "ffl" && i === shownChoice) {
         // A drop-down form field with no cached result shows the entry its instruction picks.
         decodeBytes();
         state.skip = false;
