@@ -38,6 +38,7 @@ import "~/index.css";
 import { InlineQuestionEdgePills } from "./InlineQuestionEdgePills";
 import { InlineQuestionHighlights } from "./InlineQuestionHighlights";
 import { InlineQuestionOverlay } from "./InlineQuestionOverlay";
+import type { ActiveInlineQuestionOverlay, InlineQuestionAnchorRect } from "./useInlineQuestions";
 
 const ENV_ID = EnvironmentId.make("env:browser-iq");
 const THREAD_ID = ThreadId.make("thread:browser-iq");
@@ -131,18 +132,20 @@ describe("InlineQuestions browser interactions", () => {
       unreadCount: NonNegativeInt.make(0),
     });
 
-    const onOpenQuestion = vi.fn();
     const orphanedReports: Array<ReadonlyArray<string>> = [];
 
     function Harness() {
       const [viewportEl, setViewportEl] = useState<HTMLDivElement | null>(null);
       const rowRef = useRef<HTMLDivElement>(null);
+      const [overlay, setOverlay] = useState<ActiveInlineQuestionOverlay | null>(null);
+      const onOpenQuestion = (questionId: InlineQuestionId, anchorRect: InlineQuestionAnchorRect) =>
+        setOverlay({ mode: "question", questionId, anchorRect });
       return (
         <div
           ref={setViewportEl}
           data-assistant-citation-viewport="true"
           className="relative p-8"
-          style={{ width: "640px", height: "320px" }}
+          style={{ width: "480px", height: "560px" }}
         >
           <InlineQuestionHighlights
             viewport={viewportEl}
@@ -165,11 +168,22 @@ describe("InlineQuestions browser interactions", () => {
               data-assistant-citation-environment={ENV_ID}
               data-assistant-citation-thread={THREAD_ID}
             >
-              <p>
-                <strong>Free</strong> export works. Paid export works.
+              <p className="font-mono text-sm leading-6 break-all">
+                <strong>Free</strong> export works. Paid export works.{" More details.".repeat(60)}
               </p>
             </div>
           </div>
+          <InlineQuestionOverlay
+            {...callbacks}
+            overlay={overlay}
+            detail={
+              overlay?.mode === "question" && overlay.questionId === q2.id
+                ? { question: q2, entries: [makeEntry(q2)] }
+                : null
+            }
+            submitting={false}
+            submitError={null}
+          />
         </div>
       );
     }
@@ -186,10 +200,13 @@ describe("InlineQuestions browser interactions", () => {
     await userEvent.click(pills);
     await expect.element(page.getByText("Paid")).toBeVisible();
     await userEvent.click(page.getByText("Paid"));
-    expect(onOpenQuestion).toHaveBeenCalledWith(
-      q2.id,
-      expect.objectContaining({ trigger: pills.element() }),
-    );
+    const dialog = page.getByTestId("inline-question-overlay");
+    await expect.element(dialog.getByRole("log")).toBeVisible();
+    // The paragraph button can be many lines below the selected words.
+    const marker = pills.element().getBoundingClientRect();
+    expect(dialog.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(marker.top);
+    await userEvent.click(pills);
+    await expect.element(pills).toHaveAttribute("aria-expanded", "true");
   });
 
   it("keeps the comment target clear of text at the end of a crowded line", async () => {
@@ -248,7 +265,11 @@ describe("InlineQuestions browser interactions", () => {
     const composer = dialog.getByRole("textbox");
     const example = dialog.getByRole("button", { name: "Give an example" });
     await expect.element(example).toBeVisible();
-    await composer.fill("Custom");
+    await composer.fill("x".repeat(16_001));
+    expect((composer.element() as HTMLTextAreaElement).value.length).toBe(16_001);
+    await expect.element(dialog.getByRole("button", { name: "Send" })).toBeDisabled();
+    await userEvent.keyboard("{Enter}");
+    expect(onSubmit).not.toHaveBeenCalled();
     await expect.element(example).not.toBeInTheDocument();
     await composer.fill("");
     await userEvent.click(example);
@@ -257,13 +278,16 @@ describe("InlineQuestions browser interactions", () => {
   });
 
   it("keeps the latest failure by the input and older turns in the conversation", async () => {
+    const { innerWidth, innerHeight } = window;
+    await using _viewport = { [Symbol.asyncDispose]: () => page.viewport(innerWidth, innerHeight) };
+    await page.viewport(560, 420);
     const question = makeAnchor("iq:failed");
     const onRetryEntry = vi.fn(async () => {});
     const latest = {
       ...makeEntry(question),
       status: "failed" as const,
       errorCode: "timed_out",
-      errorMessage: "Provider timed out",
+      errorMessage: "Provider timed out\n".repeat(40),
       assistantText: "Partial reply",
     };
     await using _screen = await render(
@@ -274,7 +298,7 @@ describe("InlineQuestions browser interactions", () => {
           overlay={{
             mode: "question",
             questionId: question.id,
-            anchorRect: { top: 55, bottom: 80, left: 70, right: 130 },
+            anchorRect: { top: 200, bottom: 220, left: 70, right: 130 },
           }}
           detail={{
             question,
@@ -299,12 +323,23 @@ describe("InlineQuestions browser interactions", () => {
     await expect.element(dialog.getByText("Partial reply")).toBeVisible();
     expect(dialog.element().textContent).toContain("Reply interrupted");
     const input = dialog.getByRole("textbox");
-    await input.fill("What happens next?");
+    const draft = "One\nTwo\nThree\nWhat happens next?";
+    await input.fill(draft);
+    await expect.element(dialog.getByRole("log")).toBeVisible();
+    expect(dialog.element().scrollHeight).toBe(dialog.element().clientHeight);
     await userEvent.click(notice.getByRole("button", { name: "Retry" }));
-    await expect.element(input).toHaveValue("What happens next?");
+    await expect.element(input).toHaveValue(draft);
     expect(onRetryEntry).toHaveBeenCalledWith(latest.id);
     await userEvent.click(notice.getByRole("button", { name: "Show details" }));
-    await expect.element(page.getByText("Provider timed out")).toBeVisible();
+    const details = page.getByText("Provider timed out", { exact: false });
+    await expect.element(details).toBeVisible();
+    const viewport = details.element().closest<HTMLElement>('[data-slot="popover-viewport"]')!;
+    await vi.waitFor(() => {
+      viewport.scrollTop = viewport.scrollHeight;
+      expect(viewport.scrollTop + viewport.clientHeight).toBeGreaterThanOrEqual(
+        viewport.scrollHeight - 1,
+      );
+    });
     await userEvent.keyboard("{Escape}");
     await expect.element(dialog).toBeVisible();
     await userEvent.click(notice.getByRole("button", { name: "Dismiss warning" }));

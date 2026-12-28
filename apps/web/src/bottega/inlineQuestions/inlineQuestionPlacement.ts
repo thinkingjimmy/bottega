@@ -43,25 +43,37 @@ export function computeInlineQuestionOverlayPlacement(input: {
 
   // Choose the side before history arrives. A growing draft or streaming reply must not flip it.
   const reserved = Math.min(input.mode === "question" ? 300 : MIN_HEIGHT, limit);
+  const below = bottom - anchor.bottom - GAP;
+  const above = anchor.top - GAP - minTop;
   const beside = anchor.right + GAP;
-  if (fromEdge && beside >= minLeft && beside <= maxLeft) {
+  const fitsRight = beside >= minLeft && beside <= maxLeft;
+  // In a short card, give the conversation room without covering its toggle.
+  const before = Math.min(anchor.left - GAP, bounds.right - MARGIN);
+  const leftWidth = Math.min(overlayWidth, before - minLeft);
+  const useLeft = Math.max(above, below) < reserved && leftWidth >= 280;
+  if (fromEdge && (fitsRight || useLeft)) {
     const top = Math.max(minTop, Math.min(anchor.top, bottom - reserved));
-    return { placement: "right", left: beside, top, maxHeight: Math.min(limit, bottom - top) };
+    return {
+      placement: fitsRight ? "right" : "left",
+      left: fitsRight ? beside : before - leftWidth,
+      width: fitsRight ? overlayWidth : leftWidth,
+      top,
+      maxHeight: Math.min(limit, bottom - top),
+    };
   }
 
   const left = Math.max(
     minLeft,
     Math.min(fromEdge ? anchor.right - overlayWidth : anchor.left, maxLeft),
   );
-  const below = bottom - anchor.bottom - GAP;
-  const above = anchor.top - GAP - minTop;
   const down = below >= reserved || below >= above;
-  const maxHeight = Math.min(limit, Math.max(MIN_HEIGHT, down ? below : above));
+  const maxHeight = Math.min(limit, Math.max(reserved, down ? below : above));
   const height = Math.min(overlayHeight, maxHeight);
   const top = down ? anchor.bottom + GAP : anchor.top - GAP - height;
   return {
     placement: down ? "below" : "above",
     left,
+    width: overlayWidth,
     top: Math.max(minTop, Math.min(top, bottom - height)),
     maxHeight,
   };
@@ -115,18 +127,10 @@ export function trackInlineQuestionPlacement(
     if (composerBox?.height && composerBox.top - bounds.top > MIN_HEIGHT + 2 * MARGIN) {
       bounds.bottom = Math.min(bounds.bottom, composerBox.top);
     }
-    const excerpt = range && measureDomRangeRect(range);
-    const button = trigger?.isConnected ? trigger.getBoundingClientRect() : null;
-    const anchorRect = button
-      ? {
-          left: button.left,
-          right: button.right,
-          top: Math.min(button.top, excerpt?.top ?? button.top),
-          bottom: Math.max(button.bottom, excerpt?.bottom ?? button.bottom),
-        }
-      : (excerpt ?? anchor);
+    const anchorRect = trigger?.isConnected
+      ? trigger.getBoundingClientRect()
+      : ((range && measureDomRangeRect(range)) ?? anchor);
     const overlayWidth = Math.max(0, Math.min(WIDTH, bounds.right - bounds.left - MARGIN * 2));
-    node.style.width = overlayWidth + "px";
     const placed = computeInlineQuestionOverlayPlacement({
       anchorRect,
       mode,
@@ -135,6 +139,7 @@ export function trackInlineQuestionPlacement(
       overlayHeight: node.offsetHeight,
       bounds,
     });
+    node.style.width = placed.width + "px";
     node.style.left = placed.left + "px";
     node.style.top = placed.top + "px";
     node.style.maxHeight = placed.maxHeight + "px";

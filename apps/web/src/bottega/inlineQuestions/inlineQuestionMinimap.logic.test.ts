@@ -369,6 +369,15 @@ describe("inlineQuestionMinimap.logic", () => {
       placement: "below",
       left: 604,
     });
+    // A tall composer cannot fit above or below a centered button in a short card.
+    const short = computeInlineQuestionOverlayPlacement({
+      ...input,
+      bounds: { top: 0, bottom: 420, left: 248, right: 660 },
+      anchorRect: { ...input.anchorRect, top: 200, bottom: 220 },
+      overlayHeight: 300,
+    });
+    expect(short.left + short.width).toBeLessThan(input.anchorRect.left);
+    expect(short.left).toBeGreaterThanOrEqual(248);
   });
 
   it("keeps the same side when an existing conversation loads and grows", () => {
