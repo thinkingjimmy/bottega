@@ -924,7 +924,7 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
   // bottega: what billing keeps for the life of a Worker instance.
   Billing.__resetBillingInstanceStateForTest();
   PlanRequests.__resetPushGateForTest();
-  HostRequests.__resetActiveAddressesForTest();
+  HostRequests.__resetActiveRequestsForTest();
   ApnsProviderTokens.__resetApnsProviderTokenCacheForTest();
 
   const boundaryCalls: Array<string> = [];
