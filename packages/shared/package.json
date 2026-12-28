@@ -875,6 +875,10 @@
       "types": "./src/codexArtifactTemplatesCopy.ts",
       "import": "./src/codexArtifactTemplatesCopy.ts"
     },
+    "./codexArtifactTemplatesMarkdown": {
+      "types": "./src/codexArtifactTemplatesMarkdown.ts",
+      "import": "./src/codexArtifactTemplatesMarkdown.ts"
+    },
     "./toolActivityCopy": {
       "types": "./src/toolActivityCopy.ts",
       "import": "./src/toolActivityCopy.ts"
