@@ -111,7 +111,12 @@ export async function reopenClosedView(
         : { colorScheme: view.snapshot.colorScheme }),
     });
     if (result._tag === "Failure") return false;
-    panels.openBrowser(ref, result.value.tabId);
+    // bottega: Reopen inherited or cross-thread previews back into their closing panel host while preserving owner threadRef.
+    if (view.panelHostThreadRef) {
+      panels.openBrowser(view.panelHostThreadRef, result.value.tabId, ref);
+    } else {
+      panels.openBrowser(ref, result.value.tabId);
+    }
     return true;
   }
   const surface = view.surface;

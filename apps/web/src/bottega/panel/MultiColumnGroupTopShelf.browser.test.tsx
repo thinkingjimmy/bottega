@@ -16,10 +16,13 @@ import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
+import { useClosedViewStore } from "~/closedViewStore";
 import { finishCustomSnooze, useCustomSnoozeRequest } from "~/components/customSnoozeDialogStore";
 import { useUiStateStore } from "~/uiStateStore";
 import { render } from "../../../test/render";
 
+import { MultiColumnClosedMenu } from "./MultiColumnClosedMenu";
+import { useMultiColumnClosedTerminalStore } from "./multiColumnClosed.logic";
 import {
   EMPTY_MULTI_COLUMN_DECK,
   type MultiColumnCard,
@@ -121,6 +124,7 @@ function makeGroupContext(
     group: TEST_GROUP,
     members: [focusedThread],
     visibleThreadKeys: new Set([scopedThreadKey(scopeThreadRef(ENV_LOCAL, focusedThread.id))]),
+    closedMemberKeys: [],
     focusedThreadRef: scopeThreadRef(ENV_LOCAL, focusedThread.id),
     canEdit: true,
     canPin: true,
@@ -151,6 +155,7 @@ function makeGroupContext(
     onWakeGroup: vi.fn(),
     onEditGroup: vi.fn(),
     onOpenGroupThread: vi.fn(),
+    onCloseGroupThread: vi.fn(),
     onSettleGroupThread: vi.fn(),
     onReopenGroupThread: vi.fn(),
     onRemoveGroupThread: vi.fn(),
@@ -402,8 +407,11 @@ describe("MultiColumnTopShelf group mode", () => {
     );
   });
 
-  it("renders single-display direct chips and aggregate popovers with active/settled sections", async () => {
+  it("renders purified active status chips, routes hover X to close, and exposes settled and closed cards in MultiColumnClosedMenu", async () => {
     setup();
+    useClosedViewStore.setState({ entries: [] });
+    useMultiColumnClosedTerminalStore.setState({ terminals: [] });
+
     const visibleMember = makeThread("t-main", { title: "Design review" });
     const approvalThread = makeThread("t-approval", {
       title: "Approve schema",
@@ -418,6 +426,7 @@ describe("MultiColumnTopShelf group mode", () => {
       runtime: makeRuntime("preparing"),
     });
     const otherActive = makeThread("t-other-active", { title: "Release checklist" });
+    const closedIdle = makeThread("t-closed-idle", { title: "Archived notes" });
     const otherSettled = makeThread("t-other-settled", {
       title: "Initial RFC",
       settledOverride: "settled",
@@ -425,14 +434,26 @@ describe("MultiColumnTopShelf group mode", () => {
     });
 
     const onOpenGroupThread = vi.fn();
+    const onCloseGroupThread = vi.fn();
     const onSettleGroupThread = vi.fn();
     const onReopenGroupThread = vi.fn();
     const onRemoveGroupThread = vi.fn();
 
+    const closedKey = scopedThreadKey(scopeThreadRef(ENV_LOCAL, closedIdle.id));
     const groupContext = makeGroupContext({
-      members: [visibleMember, otherSettled, workingB, otherActive, approvalThread, workingA],
+      members: [
+        visibleMember,
+        otherSettled,
+        workingB,
+        otherActive,
+        closedIdle,
+        approvalThread,
+        workingA,
+      ],
       visibleThreadKeys: new Set([scopedThreadKey(scopeThreadRef(ENV_LOCAL, visibleMember.id))]),
+      closedMemberKeys: [closedKey],
       onOpenGroupThread,
+      onCloseGroupThread,
       onSettleGroupThread,
       onReopenGroupThread,
       onRemoveGroupThread,
@@ -440,14 +461,15 @@ describe("MultiColumnTopShelf group mode", () => {
 
     await using screen = await render(<MultiColumnGroupStatusChips groupContext={groupContext} />);
 
-    // Verify strict 3-bucket order and single vs aggregate modes.
+    // Verify strict 3-bucket order: settled and closed-idle threads stay out of the top shelf,
+    // so the other bucket has only the 1 active off-canvas thread (single mode).
     const chips = [...document.querySelectorAll<HTMLElement>("[data-multi-column-group-chip]")];
     expect(
       chips.map((el) => [el.dataset.multiColumnGroupChip, el.dataset.multiColumnGroupChipMode]),
     ).toEqual([
       ["attention", "single"],
       ["working", "aggregate"],
-      ["other", "aggregate"],
+      ["other", "single"],
     ]);
 
     // Hovering a single thread chip opens a pure read-only preview popup with no action buttons.
@@ -460,19 +482,21 @@ describe("MultiColumnTopShelf group mode", () => {
       expect(preview?.querySelectorAll("button").length).toBe(0);
     });
 
-    // Single attention chip opens directly in 1 click, settles via its left-slot swap button,
+    // Single attention chip opens directly in 1 click, suppresses no-op Close (must stay surfaced),
     // and exposes Open / Settle / Remove from group on right-click.
     await userEvent.click(approvalButton);
     expect(onOpenGroupThread).toHaveBeenCalledWith(approvalThread);
-
-    await userEvent.click(screen.getByRole("button", { name: "Settle Approve schema" }));
-    expect(onSettleGroupThread).toHaveBeenCalledWith(approvalThread);
+    expect(document.querySelector('button[aria-label="Close Approve schema"]')).toBeNull();
 
     const approvalChip = document.querySelector<HTMLElement>(
       '[data-multi-column-group-chip="attention"]',
     )!;
     approvalChip.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
     await expect.element(page.getByRole("menuitem", { name: "Open", exact: true })).toBeVisible();
+    await userEvent.click(page.getByRole("menuitem", { name: "Settle", exact: true }));
+    expect(onSettleGroupThread).toHaveBeenCalledWith(approvalThread);
+
+    approvalChip.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
     await userEvent.click(page.getByRole("menuitem", { name: "Remove from group", exact: true }));
     expect(onRemoveGroupThread).toHaveBeenCalledWith(approvalThread);
 
@@ -494,6 +518,7 @@ describe("MultiColumnTopShelf group mode", () => {
             otherSettled,
             workingB,
             otherActive,
+            closedIdle,
             replacementApproval,
             workingA,
           ],
@@ -505,31 +530,55 @@ describe("MultiColumnTopShelf group mode", () => {
     });
     await screen.rerender(<MultiColumnGroupStatusChips groupContext={groupContext} />);
 
-    // Aggregate working chip opens popover -> quick settle action.
+    // Aggregate working chip opens popover without a no-op Close button on running rows.
     await userEvent.click(screen.getByRole("button", { name: "Working (2)" }));
     await expect.element(page.getByText("Build server")).toBeVisible();
     await expect.element(page.getByText("Prepare sandbox")).toBeVisible();
-    await userEvent.click(page.getByRole("button", { name: "Settle Build server" }));
-    expect(onSettleGroupThread).toHaveBeenCalledWith(workingA);
+    expect(document.querySelector('button[aria-label="Close Build server"]')).toBeNull();
+    await userEvent.keyboard("{Escape}");
 
-    // Aggregate other chip opens popover with Active section before Settled section.
-    await userEvent.click(screen.getByRole("button", { name: "Other threads (2)" }));
-    const popover = document.querySelector('[data-multi-column-group-chip-popover="other"]');
-    expect(popover).not.toBeNull();
-    const sections = [...popover!.querySelectorAll<HTMLElement>("[data-group-chip-section]")].map(
-      (node) => node.dataset.groupChipSection,
+    // Single idle `other` chip opens directly and exposes quick Close (×) via its left-slot swap.
+    await userEvent.click(screen.getByRole("button", { name: "Release checklist" }));
+    expect(onOpenGroupThread).toHaveBeenCalledWith(otherActive);
+    await userEvent.click(screen.getByRole("button", { name: "Close Release checklist" }));
+    expect(onCloseGroupThread).toHaveBeenCalledWith(otherActive);
+
+    // Closed & settled threads plus closed non-thread tools live in MultiColumnClosedMenu.
+    const mainRef = scopeThreadRef(ENV_LOCAL, visibleMember.id);
+    useClosedViewStore.getState().remember({
+      kind: "panel-tab",
+      threadRef: mainRef,
+      surface: { id: "files", kind: "files" },
+    });
+    await screen.rerender(
+      <MultiColumnClosedMenu
+        threadRef={mainRef}
+        groupContext={groupContext}
+        previewSessions={{}}
+      />,
     );
-    expect(sections).toEqual(["active", "settled"]);
 
-    // Reopen button on settled history row invokes onReopenGroupThread.
+    const closedTrigger = document.querySelector<HTMLButtonElement>(
+      "[data-multi-column-closed-trigger]",
+    )!;
+    expect(closedTrigger).not.toBeNull();
+    expect(closedTrigger.textContent).toContain("3");
+    await userEvent.click(closedTrigger);
+
+    const closedPopover = document.querySelector("[data-multi-column-closed-popover]");
+    expect(closedPopover).not.toBeNull();
+    const closedSections = [
+      ...closedPopover!.querySelectorAll<HTMLElement>("[data-multi-column-closed-section]"),
+    ].map((node) => node.dataset.multiColumnClosedSection);
+    expect(closedSections).toEqual(["threads", "settled", "tools"]);
+
+    // Clicking a closed thread opens it back onto the canvas.
+    await userEvent.click(page.getByRole("button", { name: /Archived notes/i }));
+    expect(onOpenGroupThread).toHaveBeenCalledWith(closedIdle);
+
+    // Reopen popover and click unsettle/reopen on the settled thread.
+    await userEvent.click(closedTrigger);
     await userEvent.click(page.getByRole("button", { name: "Reopen Initial RFC" }));
     expect(onReopenGroupThread).toHaveBeenCalledWith(otherSettled);
-
-    // Clicking active row opens thread and closes popover.
-    await userEvent.click(page.getByRole("button", { name: "Release checklist" }));
-    expect(onOpenGroupThread).toHaveBeenCalledWith(otherActive);
-    await vi.waitFor(() => {
-      expect(document.querySelector('[data-multi-column-group-chip-popover="other"]')).toBeNull();
-    });
   });
 });

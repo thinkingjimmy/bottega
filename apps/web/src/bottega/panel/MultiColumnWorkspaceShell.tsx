@@ -18,13 +18,15 @@ import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
 import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import { resolveDesktopWorkspaceLayout } from "@t3tools/contracts/settings";
+import { getTerminalLabel } from "@t3tools/shared/terminalLabelsCopy";
 import * as Atom from "effect/reactivity/Atom";
 import * as Schema from "effect/Schema";
-import { T, useGT } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
 import { GripVerticalIcon, PanelRightOpenIcon } from "lucide-react";
 import {
   createContext,
   use,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -58,6 +60,8 @@ import {
 import { environmentThreadShells } from "~/state/threads";
 import { MultiColumnCardHeaderMenuContext } from "./useMultiColumnChatHeaderMenu";
 import { MultiColumnAddMenu, type MultiColumnAddMenuProps } from "./MultiColumnAddMenu";
+import { MultiColumnClosedMenu } from "./MultiColumnClosedMenu";
+import { useMultiColumnClosedTerminalStore } from "./multiColumnClosed.logic";
 import { type WarmPanelAppEntry } from "../apps/appPanelKeepAlive.logic";
 import { MultiColumnThreadActions } from "./MultiColumnThreadHeader";
 import { useColumnDrag } from "./ThreadGroupDrag";
@@ -149,9 +153,11 @@ export interface MultiColumnWorkspaceState {
   readonly saveChatPosition: (order: readonly string[]) => void;
   /** Currently rendered column IDs (1 item when a card is maximized, otherwise `orderedColumnIds`). */
   readonly renderedColumnIds: readonly string[];
-  /** A conversation can be on the shelf or covered by a maximized tool. */
+  /** A conversation can be on the shelf, closed into Closed, or covered by a maximized tool. */
   readonly chatHidden: boolean;
+  readonly chatClosed: boolean;
   readonly hideChat: (() => void) | null;
+  readonly closeChat: (() => void) | null;
   readonly restoreChat: () => void;
   readonly maximizedColumnId: string | null;
 
@@ -227,6 +233,7 @@ interface MultiColumnChatColumnContextValue {
   readonly onFocus: () => void;
   readonly onToggleMaximize: () => void;
   readonly onHide: (() => void) | null;
+  readonly onClose: (() => void) | null;
 }
 
 const MultiColumnChatColumnContext = createContext<MultiColumnChatColumnContextValue | null>(null);
@@ -392,6 +399,7 @@ export function MultiColumnChatHeaderTrailing(props: { readonly children?: React
       isMaximized={column.isMaximized}
       onToggleMaximize={column.onToggleMaximize}
       onHide={column.onHide}
+      onClose={column.onClose}
     >
       {props.children}
     </MultiColumnThreadActions>
@@ -617,12 +625,18 @@ export function useMultiColumnWorkspace(input: {
     BeforeChatSchema,
   );
   const visibleTools = new Set(deck.visibleCards.map((card) => card.id));
-  // Shelving the conversation leaves other cards in place. Bring it back if the last tool leaves.
-  const [shelvedThread, setShelvedThread] = useState<string | null>(null);
-  const keepShelved =
-    selected && !member && deck.openCards.length > 0 && shelvedThread === threadKey;
-  if (shelvedThread !== null && !keepShelved) setShelvedThread(null);
-  const shelved = cardsActive && visibleTools.size > 0 && shelvedThread !== null && keepShelved;
+  // Shelving or closing the conversation leaves other cards in place. Bring it back if the last tool leaves.
+  const [chatOffCanvas, setChatOffCanvas] = useState<{
+    readonly threadKey: string;
+    readonly mode: "minimized" | "closed";
+  } | null>(null);
+  const keepOffCanvas =
+    selected && !member && deck.openCards.length > 0 && chatOffCanvas?.threadKey === threadKey;
+  if (chatOffCanvas !== null && !keepOffCanvas) setChatOffCanvas(null);
+  const activeOffCanvasMode =
+    cardsActive && visibleTools.size > 0 && keepOffCanvas ? chatOffCanvas.mode : null;
+  const shelved = activeOffCanvasMode !== null;
+  const chatClosed = activeOffCanvasMode === "closed";
   const lastShelved =
     input.compactSheet && deck.openCards.length === 0 ? deck.allMinimizedCards.at(-1) : undefined;
   const ref = input.threadRef;
@@ -645,7 +659,7 @@ export function useMultiColumnWorkspace(input: {
     });
   const restoreChat = () => {
     clearMaximize();
-    setShelvedThread(null);
+    setChatOffCanvas(null);
     requestWorkspaceFocus({ area: `composer:${threadKey}` });
   };
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this thread's active card host with rightPanelStore so quotas apply only while the card layout is actually active
@@ -684,11 +698,19 @@ export function useMultiColumnWorkspace(input: {
     renderedColumnIds,
     maximizedColumnId,
     chatHidden: cardsActive && !renderedColumnIds.includes(columnId),
+    chatClosed,
     hideChat:
-      visibleTools.size > 0
+      visibleTools.size > 0 && threadKey !== null
         ? () => {
             clearMaximize();
-            setShelvedThread(threadKey);
+            setChatOffCanvas({ threadKey, mode: "minimized" });
+          }
+        : null,
+    closeChat:
+      visibleTools.size > 0 && threadKey !== null
+        ? () => {
+            clearMaximize();
+            setChatOffCanvas({ threadKey, mode: "closed" });
           }
         : null,
     restoreChat,
@@ -790,11 +812,33 @@ export function MultiColumnHeaderAddTrigger(props: {
   readonly addActions: MultiColumnAddActionProps;
 }) {
   const gt = useGT();
+  const [triggerEl, setTriggerEl] = useState<HTMLDivElement | null>(null);
   const threadRef = props.workspace.threadRef;
-  if (!props.workspace.cardsActive || threadRef === null) return null;
+  const active = props.workspace.cardsActive && threadRef !== null;
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- mirrors the pinned right controls (+ Add & Closed) footprint into --multi-column-add-width on the owning canvas
+  useLayoutEffect(() => {
+    if (!active || !triggerEl) return;
+    const canvas = triggerEl.closest<HTMLElement>("[data-multi-column-canvas]");
+    if (!canvas) return;
+    const syncWidth = () => {
+      const width = Math.ceil(triggerEl.getBoundingClientRect().width);
+      if (width > 0) {
+        canvas.style.setProperty("--multi-column-add-width", `${width}px`);
+      }
+    };
+    syncWidth();
+    const stop = observeResize(triggerEl, syncWidth);
+    return () => {
+      stop();
+    };
+  }, [active, triggerEl]);
+
+  if (!active || threadRef === null) return null;
   const deck = props.workspace.deck;
   return (
     <div
+      ref={setTriggerEl}
       data-multi-column-header-trigger=""
       className="flex shrink-0 items-center gap-1.5 [-webkit-app-region:no-drag]"
     >
@@ -812,6 +856,24 @@ export function MultiColumnHeaderAddTrigger(props: {
           </span>
         </Button>
       ) : null}
+      <MultiColumnClosedMenu
+        threadRef={threadRef}
+        groupContext={props.workspace.groupContext ?? undefined}
+        closedMainThread={
+          props.workspace.chatClosed && !props.workspace.groupMode
+            ? { threadRef, onReopen: props.workspace.restoreChat }
+            : undefined
+        }
+        previewSessions={props.workspace.previewSessions}
+        onBeforeReopen={props.workspace.clearMaximize}
+        onReopenTerminal={(targetThreadRef) => {
+          if (props.workspace.groupContext) {
+            props.workspace.groupContext.onAddTerminalForThread(targetThreadRef);
+          } else {
+            props.addActions.onAddTerminal();
+          }
+        }}
+      />
       <MultiColumnAddMenu
         {...props.addActions}
         threadRef={threadRef}
@@ -1012,6 +1074,7 @@ function MultiColumnWorkspaceDeckSlot(props: {
 function chatColumnContext(input: {
   readonly member: GroupMember | null;
   readonly hideChat?: (() => void) | null;
+  readonly closeChat?: (() => void) | null;
   readonly threadTitle: string;
   readonly cardsActive: boolean;
   readonly shelfActive: boolean;
@@ -1042,6 +1105,7 @@ function chatColumnContext(input: {
     onFocus: () => input.focus(columnId),
     onToggleMaximize: () => input.toggleMaximize(columnId),
     onHide: member ? () => member.hideColumn(columnId) : (input.hideChat ?? null),
+    onClose: member ? () => member.closeColumn(columnId) : (input.closeChat ?? null),
   };
 }
 
@@ -1105,8 +1169,30 @@ export function MultiColumnWorkspaceShell({
 }: MultiColumnWorkspaceShellProps) {
   const threadRef = workspace.threadRef;
   const threadKey = threadRef ? scopedThreadKey(threadRef) : null;
+  const messages = useMessages();
   const [layoutRevision, setLayoutRevision] = useState(0);
   const [focusedColumnId, setFocusedColumnId] = useState<string>(MULTI_COLUMN_CHAT_COLUMN_ID);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Records closed terminal surfaces for this thread after confirmation so they appear in the Multi-column Closed dropdown.
+  useEffect(() => {
+    if (!workspace.cardsActive || threadKey === null) return;
+    return useRightPanelStore.subscribe((next, previous) => {
+      if (next.closeRevisionByThreadKey[threadKey] === previous.closeRevisionByThreadKey[threadKey])
+        return;
+      const before = previous.byThreadKey[threadKey]?.surfaces ?? [];
+      const after = next.byThreadKey[threadKey]?.surfaces ?? [];
+      for (const surface of before) {
+        if (surface.kind !== "terminal") continue;
+        if (after.some((entry) => entry.id === surface.id)) continue;
+        const ownerRef = surface.targetThreadRef ?? parseScopedThreadKey(threadKey);
+        if (!ownerRef) continue;
+        const label =
+          terminalLabelsById.get(surface.activeTerminalId) ??
+          getTerminalLabel(surface.activeTerminalId, messages);
+        useMultiColumnClosedTerminalStore.getState().rememberTerminal(ownerRef, label);
+      }
+    });
+  }, [messages, terminalLabelsById, threadKey, workspace.cardsActive]);
   const perThreadWeightsById = useSyncExternalStore(
     subscribeMultiColumnWeights,
     () => getMultiColumnWeightsSnapshot(threadKey),
@@ -1144,6 +1230,7 @@ export function MultiColumnWorkspaceShell({
   const chatColumnContextValue = chatColumnContext({
     member,
     hideChat: workspace.hideChat,
+    closeChat: workspace.closeChat,
     threadTitle,
     cardsActive: workspace.cardsActive,
     shelfActive: workspace.shelfActive,
@@ -1211,7 +1298,11 @@ export function MultiColumnWorkspaceShell({
         desktopByTabId={desktopByTabId}
         terminalLabelsById={terminalLabelsById}
         onClearMaximize={workspace.clearMaximize}
-        onRestoreThread={workspace.chatHidden && !member ? workspace.restoreChat : undefined}
+        onRestoreThread={
+          workspace.chatHidden && !workspace.chatClosed && !member
+            ? workspace.restoreChat
+            : undefined
+        }
         onCloseCard={closeCard}
         className="col-span-full row-start-1 -mr-1 [[data-sidebar-state=collapsed]:not([data-sidebar-drag-state=expanded])_&]:-ml-1 [[data-sidebar-drag-state=collapsed]_&]:-ml-1"
       />
@@ -1337,23 +1428,11 @@ export function MultiColumnCanvas(props: {
       props.orderedColumnIds ? { ids: props.orderedColumnIds, weights: weightsById } : undefined,
     );
   }, [reserved, props.orderedColumnIds, weightsById, slotBounds]);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- mirrors the pinned + Add trigger width into a CSS variable so the top shelf reserves its exact footprint without overlapping minimized chips
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears the pinned right controls footprint when multi-column mode exits (active measurement lives on MultiColumnHeaderAddTrigger)
   useLayoutEffect(() => {
     const shell = shellRef.current;
-    if (!shell || !props.cardsActive || threadKey === null) {
-      shell?.style.removeProperty("--multi-column-add-width");
-      return;
-    }
-    const addButton = shell.querySelector<HTMLElement>("[data-multi-column-add-button]");
-    if (!addButton) return;
-    const syncWidth = () => {
-      const width = Math.ceil(addButton.getBoundingClientRect().width);
-      if (width > 0) {
-        shell.style.setProperty("--multi-column-add-width", `${width}px`);
-      }
-    };
-    syncWidth();
-    return observeResize(addButton, syncWidth);
+    if (!shell || (props.cardsActive && threadKey !== null)) return;
+    shell.style.removeProperty("--multi-column-add-width");
   }, [shellRef, threadKey, props.cardsActive]);
 
   const attachShellRef = (node: HTMLDivElement | null) => {

@@ -88,6 +88,7 @@ export function MultiColumnTopShelf(props: {
 
 export function MultiColumnShelfFrame({
   dockRef,
+  trailingControls,
   ...props
 }: {
   readonly threadRef?: ScopedThreadRef | undefined;
@@ -96,6 +97,7 @@ export function MultiColumnShelfFrame({
   readonly onRestoreThread?: (() => void) | undefined;
   readonly className?: string | undefined;
   readonly children?: ReactNode;
+  readonly trailingControls?: ReactNode;
   readonly dockRef?: (node: HTMLDivElement | null) => void;
 }) {
   const gt = useGT();
@@ -208,13 +210,19 @@ export function MultiColumnShelfFrame({
         {props.children}
       </div>
 
-      {/* Reserve the exact footprint (and Electron no-drag region) of the pinned top-right + Add trigger. */}
-      <div
-        aria-hidden
-        data-multi-column-add-spacer=""
-        className="mr-px h-full shrink-0 [-webkit-app-region:no-drag]"
-        style={{ width: "var(--multi-column-add-width, 4.25rem)" }}
-      />
+      {trailingControls ? (
+        <div className="mb-2.5 flex shrink-0 items-center gap-1.5 [-webkit-app-region:no-drag]">
+          {trailingControls}
+        </div>
+      ) : (
+        /* Reserve the exact footprint (and Electron no-drag region) of the pinned top-right + Add trigger. */
+        <div
+          aria-hidden
+          data-multi-column-add-spacer=""
+          className="mr-px h-full shrink-0 [-webkit-app-region:no-drag]"
+          style={{ width: "var(--multi-column-add-width, 4.25rem)" }}
+        />
+      )}
     </div>
   );
 }

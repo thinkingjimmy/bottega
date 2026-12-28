@@ -30,6 +30,8 @@ export interface MultiColumnGroupContext {
   readonly members: readonly EnvironmentThreadShell[];
   /** Scoped thread keys currently visible on the multi-column canvas. */
   readonly visibleThreadKeys: ReadonlySet<string>;
+  /** Scoped thread keys explicitly closed from the group workspace without settling (MRU first). */
+  readonly closedMemberKeys?: readonly string[] | undefined;
   readonly focusedThreadRef: ScopedThreadRef;
   readonly canEdit: boolean;
   readonly canPin: boolean;
@@ -48,6 +50,7 @@ export interface MultiColumnGroupContext {
   readonly onWakeGroup: () => void;
   readonly onEditGroup: (action: "rename" | "dissolve") => void;
   readonly onOpenGroupThread: (thread: EnvironmentThreadShell) => void;
+  readonly onCloseGroupThread?: ((thread: EnvironmentThreadShell) => void) | undefined;
   readonly onSettleGroupThread: (thread: EnvironmentThreadShell) => void;
   readonly onReopenGroupThread: (thread: EnvironmentThreadShell) => void;
   readonly onRemoveGroupThread?: ((thread: EnvironmentThreadShell) => void) | undefined;

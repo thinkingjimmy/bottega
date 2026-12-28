@@ -274,6 +274,7 @@
     ],
     " can be on. The one you turn off stays signed in."
   ],
+  "024e0a22652c800b": "Thread details",
   "024ec064a9f0b185": "Guide",
   "02519d77642e3522": "3 computers",
   "0252b24c45880c93": "Could not register relay live activity.",
@@ -842,6 +843,7 @@
   ],
   "08570ee0982df89d": "Pairing...",
   "085aec0fdfd19427": "Commits & pull requests",
+  "085d473c87fd58c5": "Device closed",
   "086390aaf8ac8864": "Show skills in slash menu",
   "0868ef671189f03c": "Failed",
   "086b6cef06dbbd41": "Those titles already fit their threads.",
@@ -6540,6 +6542,7 @@
   "3ccf33ce346dd1f4": "New Base table",
   "3cd02de4e4cc8443": "Add to favorites",
   "3cd3193f5c545013": "Summary",
+  "3cd86aeda77d99e3": "Minimize to top bar",
   "3cdc82d6554f7846": "Continue",
   "3ce0179b0a9e5c69": "No providers available",
   "3ce1cc488235b668": [
@@ -7582,6 +7585,7 @@
       }
     ]
   ],
+  "459aa56761df7cc5": "No closed cards",
   "459affc39b412105": "Unified toolbar",
   "459bdd06ca72b5c2": "No models are available for this provider.",
   "45a0bc211c695e67": "Simlock host not saved everywhere",
@@ -10491,6 +10495,7 @@
   "6138c85625cbc814": "This workbook has a missing worksheet.",
   "613ad09677b05c45": "Environment-wide setting. Select All projects to change it.",
   "613ae4d89c5c78fe": "GitHub token",
+  "613c45bd72e28170": ["Closed cards (", ["count"], ")"],
   "613eaeb9848690c9": "caffeinate sleep prevent stay awake power laptop lid inhibit",
   "61441afa6ae2c9e4": "Turn on",
   "61483e3bf1a85123": "Text label",
@@ -13960,6 +13965,7 @@
   "7dd58ad67a6de5ba": "none",
   "7ddf4a6c388df5f9": "Single",
   "7de1163e87f29054": "Relay timed out while contacting the environment endpoint.",
+  "7de6cc7b1fe0d9e6": "Threads",
   "7de8abc5df9004cc": "Complete a run in this fork before merging it back",
   "7de8d5a77f28b27d": "Remote control on",
   "7de91e99c8908488": "Open Settings -> Source control & issues to configure this provider.",
@@ -14302,6 +14308,7 @@
   "819b8358f449c6c2": "Row height",
   "819c3ca502415a0b": "The local environment is disabled.",
   "81a0a9e28d128393": "Terminal process running",
+  "81a8067b4922e7f8": "Card actions",
   "81aa2bb9640b50c5": "Bottega Connect sign-in did not load. Check your connection, then try again.",
   "81aa5ee351bbfbef": [
     [
@@ -14648,6 +14655,7 @@
   "85196e76954c228d": "Merge remote only",
   "851cfdd5c0526192": "Reset pull request templates to default",
   "851e344cd1d660bb": "Disable line wrap",
+  "8528386e78afd46f": "More tools",
   "853f8ef3cf7eddc8": "Input",
   "85474a0da7454f91": "Use your desktop's shortcut settings file. A custom --config or NIRI_CONFIG can change its location.",
   "854877f0d9daa54e": ["View project source for ", ["name"]],
@@ -14895,6 +14903,7 @@
   "879ba17e4841fdc9": "Slowest Spans",
   "87a02e918f260b79": "Could not open the provider link.",
   "87a3348166130447": ["Save ", ["names"], " from ", ["server"], "?"],
+  "87a73dd05e64806b": "Browser closed",
   "87a8aa2d2ec7fee1": [
     [
       "count",
@@ -15077,6 +15086,7 @@
       }
     ]
   ],
+  "88cfbc015b5fd1d2": "Preview closed",
   "88d8ce135f11e28b": "Install Antigravity in provider settings before sending.",
   "88e1a60a5763ae49": "press",
   "88e63f144acff25e": "Stop reading",
@@ -16378,6 +16388,7 @@
   "962a7e8880b61bed": "Project",
   "962bf2f402f20973": "Loading the bound thread's current model…",
   "962f37a526531b9b": "Could not save the theme.",
+  "962ffe4057ec4b1a": "Tools & outputs",
   "96388ceceabd5de6": "Launch Space",
   "96395d3d2ab935a5": "Local relay helper ready",
   "963b4ce2bc568961": ["Toggle source control account visibility: ", ["account"]],
@@ -19178,6 +19189,7 @@
   "afdcf9a76edcdcff": [["additions"], " additions, ", ["deletions"], " deletions"],
   "afdd4f7405c2b82b": [["size"], " MB"],
   "afde69808103c234": "Maximize",
+  "afdf5b78e1c57335": "Settled threads",
   "afe1cc07ca4f38b9": "Retry loading models",
   "afe99176d9110617": "Fork from this response",
   "afeb64b247fd2852": "Create & Clone",
@@ -24512,6 +24524,7 @@
   "e074b845dd506894": "Check this device's internet connection.",
   "e075244ca816ebf6": "Save action",
   "e07af20313f28479": "This app",
+  "e07e3c2f4b32e10f": "Could not reopen card",
   "e0817800dcff657b": "Loading linked environments…",
   "e0857d251127a9c5": "Image writeback cancelled",
   "e08b80d1dd34d864": "Failed to load refs.",
@@ -27281,7 +27294,6 @@
   "fa8fc2599c4baea4": ["Declined ", ["program"]],
   "fa9368e0f4d4d87a": "App dataset",
   "fa9ae82cd3823ae7": "Reopen sign-in page",
-  "fa9c85e51c3cf8d6": ["Settled threads (", ["count"], ")"],
   "faa1b39d65f7cb62": "Secret…",
   "faa445c38ffaeb3f": "Dismiss feedback notice",
   "faa750474945192c": [

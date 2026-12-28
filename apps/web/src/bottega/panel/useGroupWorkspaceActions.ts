@@ -53,6 +53,7 @@ import {
   buildMultiColumnGroupCheckoutTargets,
   getMultiColumnGroupLayoutSnapshot,
   parseGroupThreadColumnKey,
+  planCloseGroupThreadInLayout,
   planSettleGroupThreadInLayout,
   setMultiColumnGroupLayout,
   type MultiColumnGroupWorkspaceContext,
@@ -152,6 +153,14 @@ export function useGroupWorkspaceActions(input: {
     });
   };
 
+  const closeCardThread = (targetRef: ScopedThreadRef) => {
+    const currentLayout = getMultiColumnGroupLayoutSnapshot(groupId) ?? layout;
+    const next = planCloseGroupThreadInLayout(currentLayout, targetRef);
+    if (!next) return;
+    clearMaximize();
+    setMultiColumnGroupLayout(groupId, next);
+  };
+
   const removeCardThreadFromGroup = (targetRef: ScopedThreadRef) => {
     const member =
       groupMembers.find(
@@ -223,6 +232,7 @@ export function useGroupWorkspaceActions(input: {
     group: activeGroup,
     members: groupMembers,
     visibleThreadKeys,
+    closedMemberKeys: layout.closedMemberKeys ?? [],
     focusedThreadRef,
     canEdit,
     canPin,
@@ -309,6 +319,9 @@ export function useGroupWorkspaceActions(input: {
     onOpenGroupThread: (thread: EnvironmentThreadShell) => {
       openGroupThreadByRef(scopeThreadRef(thread.environmentId, thread.id));
     },
+    onCloseGroupThread: (thread: EnvironmentThreadShell) => {
+      closeCardThread(scopeThreadRef(thread.environmentId, thread.id));
+    },
     onSettleGroupThread: (thread: EnvironmentThreadShell) => {
       settleCardThread(scopeThreadRef(thread.environmentId, thread.id));
     },
@@ -332,5 +345,11 @@ export function useGroupWorkspaceActions(input: {
       tools.onAddTerminalForThread(target);
     },
   };
-  return { groupContext, settleCardThread, reopenCardThread, removeCardThreadFromGroup };
+  return {
+    groupContext,
+    closeCardThread,
+    settleCardThread,
+    reopenCardThread,
+    removeCardThreadFromGroup,
+  };
 }

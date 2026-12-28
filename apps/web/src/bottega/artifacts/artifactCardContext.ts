@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { SpaceArtifactToolbarHeaderStage } from "@t3tools/contracts/bottega";
 import { createContext } from "react";
 
 export interface MultiColumnArtifactHeaderInsets {
@@ -15,6 +16,7 @@ export interface MultiColumnArtifactHeaderInsets {
 
 export interface MultiColumnArtifactCardContextValue {
   readonly insets: MultiColumnArtifactHeaderInsets;
+  readonly headerStage?: SpaceArtifactToolbarHeaderStage | undefined;
   readonly onServerControlChange?: ((tabId: string, controlled: boolean) => void) | undefined;
   readonly onCloseCard?: (() => void) | undefined;
 }

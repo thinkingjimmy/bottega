@@ -87,6 +87,8 @@ export function useRightPanelSurfaceClose(input: {
           snapshot: readThreadPreviewState(previewRef).sessions[surface.resourceId] ?? null,
           tabId: surface.resourceId,
           threadRef: previewRef,
+          // bottega: Preserve the closing panel host when closing an inherited or cross-thread preview.
+          panelHostThreadRef: surface.targetThreadRef ? ref : undefined,
         });
       }
     }

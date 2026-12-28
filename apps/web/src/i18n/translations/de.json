@@ -278,6 +278,7 @@
     ],
     " eingeschaltet sein. Der ausgeschaltete bleibt angemeldet."
   ],
+  "024e0a22652c800b": "Thread-Details",
   "024ec064a9f0b185": "Leitfaden",
   "02519d77642e3522": "3 Computer",
   "0252b24c45880c93": "Die Live-Aktivität konnte nicht beim Relay registriert werden.",
@@ -843,6 +844,7 @@
   ],
   "08570ee0982df89d": "Wird gekoppelt...",
   "085aec0fdfd19427": "Commits & Pull Requests",
+  "085d473c87fd58c5": "Gerät geschlossen",
   "086390aaf8ac8864": "Skills im Slash-Menü anzeigen",
   "0868ef671189f03c": "Fehlgeschlagen",
   "086b6cef06dbbd41": "Diese Titel passen bereits zu ihren Threads.",
@@ -6623,6 +6625,7 @@
   "3ccf33ce346dd1f4": "Neue Base-Tabelle",
   "3cd02de4e4cc8443": "Zu Favoriten hinzufügen",
   "3cd3193f5c545013": "Übersicht",
+  "3cd86aeda77d99e3": "In obere Leiste minimieren",
   "3cdc82d6554f7846": "Weiter",
   "3ce0179b0a9e5c69": "Keine Anbieter verfügbar",
   "3ce1cc488235b668": [
@@ -7717,6 +7720,7 @@
       }
     ]
   ],
+  "459aa56761df7cc5": "Keine geschlossenen Karten",
   "459affc39b412105": "Einheitliche Werkzeugleiste",
   "459bdd06ca72b5c2": "Für diesen Anbieter sind keine Modelle verfügbar.",
   "45a0bc211c695e67": "Simlock-Host nicht überall gespeichert",
@@ -10680,6 +10684,7 @@
   "6138c85625cbc814": "In dieser Arbeitsmappe fehlt eine Tabelle.",
   "613ad09677b05c45": "Umgebungsweite Einstellung. Wähle „Alle Projekte“, um sie zu ändern.",
   "613ae4d89c5c78fe": "GitHub-Token",
+  "613c45bd72e28170": ["Geschlossene Karten (", ["count"], ")"],
   "613eaeb9848690c9": "caffeinate ruhezustand verhindern wach bleiben energie laptop deckel inhibit",
   "61441afa6ae2c9e4": "Einschalten",
   "61483e3bf1a85123": "Textbeschriftung",
@@ -14195,6 +14200,7 @@
   "7dd58ad67a6de5ba": "niemand",
   "7ddf4a6c388df5f9": "Einzeln",
   "7de1163e87f29054": "Zeitüberschreitung des Relays beim Kontaktieren des Endpunkts der Umgebung.",
+  "7de6cc7b1fe0d9e6": "Threads",
   "7de8abc5df9004cc": "Schließe einen Lauf in diesem Fork ab, bevor du ihn zurückführst",
   "7de8d5a77f28b27d": "Fernsteuerung an",
   "7de91e99c8908488": "Öffne Einstellungen -> Versionskontrolle & Issues, um diesen Anbieter zu konfigurieren.",
@@ -14538,6 +14544,7 @@
   "819b8358f449c6c2": "Zeilenhöhe",
   "819c3ca502415a0b": "Die lokale Umgebung ist deaktiviert.",
   "81a0a9e28d128393": "Terminal-Prozess läuft",
+  "81a8067b4922e7f8": "Kartenaktionen",
   "81aa2bb9640b50c5": "Die Bottega-Connect-Anmeldung wurde nicht geladen. Prüfe deine Verbindung und versuche es erneut.",
   "81aa5ee351bbfbef": [
     [
@@ -14893,6 +14900,7 @@
   "85196e76954c228d": "Nur Remote-Stand mergen",
   "851cfdd5c0526192": "Pull-Request-Vorlagen auf Standard zurücksetzen",
   "851e344cd1d660bb": "Zeilenumbruch deaktivieren",
+  "8528386e78afd46f": "Weitere Werkzeuge",
   "853f8ef3cf7eddc8": "Eingabe",
   "85474a0da7454f91": "Verwende die Tastenkürzel-Einstellungsdatei deines Desktops. Ein eigenes --config oder NIRI_CONFIG kann ihren Ort ändern.",
   "854877f0d9daa54e": ["Projektquelle für ", ["name"], " anzeigen"],
@@ -15142,6 +15150,7 @@
   "879ba17e4841fdc9": "Langsamste Spans",
   "87a02e918f260b79": "Der Anbieter-Link konnte nicht geöffnet werden.",
   "87a3348166130447": [["names"], " von ", ["server"], " speichern?"],
+  "87a73dd05e64806b": "Browser geschlossen",
   "87a8aa2d2ec7fee1": [
     [
       "count",
@@ -15320,6 +15329,7 @@
       }
     ]
   ],
+  "88cfbc015b5fd1d2": "Vorschau geschlossen",
   "88d8ce135f11e28b": "Installiere Antigravity in den Anbietereinstellungen, bevor du sendest.",
   "88e1a60a5763ae49": "drücken",
   "88e63f144acff25e": "Vorlesen beenden",
@@ -16654,6 +16664,7 @@
   "962a7e8880b61bed": "Projekt",
   "962bf2f402f20973": "Aktuelles Modell des verknüpften Threads wird geladen…",
   "962f37a526531b9b": "Das Design konnte nicht gespeichert werden.",
+  "962ffe4057ec4b1a": "Werkzeuge & Ergebnisse",
   "96388ceceabd5de6": "Space starten",
   "96395d3d2ab935a5": "Lokales Relay-Hilfsprogramm bereit",
   "963b4ce2bc568961": ["Sichtbarkeit des Versionskontrollkontos umschalten: ", ["account"]],
@@ -19514,6 +19525,7 @@
   "afdcf9a76edcdcff": [["additions"], " Hinzufügungen, ", ["deletions"], " Löschungen"],
   "afdd4f7405c2b82b": [["size"], " MB"],
   "afde69808103c234": "Maximieren",
+  "afdf5b78e1c57335": "Erledigte Threads",
   "afe1cc07ca4f38b9": "Laden der Modelle wiederholen",
   "afe99176d9110617": "Ab dieser Antwort forken",
   "afeb64b247fd2852": "Erstellen & klonen",
@@ -24918,6 +24930,7 @@
   "e074b845dd506894": "Prüfe die Internetverbindung dieses Geräts.",
   "e075244ca816ebf6": "Aktion speichern",
   "e07af20313f28479": "Diese App",
+  "e07e3c2f4b32e10f": "Karte konnte nicht erneut geöffnet werden",
   "e0817800dcff657b": "Verknüpfte Umgebungen werden geladen…",
   "e0857d251127a9c5": "Bild-Rückschreiben abgebrochen",
   "e08b80d1dd34d864": "Refs konnten nicht geladen werden.",
@@ -27724,7 +27737,6 @@
   "fa8fc2599c4baea4": [["program"], " abgelehnt"],
   "fa9368e0f4d4d87a": "App-Datensatz",
   "fa9ae82cd3823ae7": "Anmeldeseite erneut öffnen",
-  "fa9c85e51c3cf8d6": ["Erledigte Threads (", ["count"], ")"],
   "faa1b39d65f7cb62": "Secret…",
   "faa445c38ffaeb3f": "Feedback-Hinweis schließen",
   "faa750474945192c": [

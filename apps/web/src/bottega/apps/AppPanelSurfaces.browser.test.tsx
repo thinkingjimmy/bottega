@@ -147,6 +147,12 @@ vi.mock("./appNavigation", async (importOriginal) => {
       app: { appId: string; projectId: ProjectId };
       threadRef: typeof threadRef;
       onClose?: (() => void) | undefined;
+      renderHost?:
+        | ((parts: {
+            readonly menuButton: import("react").ReactNode;
+            readonly menuItems: import("react").ReactNode;
+          }) => import("react").ReactNode)
+        | undefined;
     }) => (
       <actual.AppMenu
         app={appDetailFixture(props.app)}
@@ -154,6 +160,7 @@ vi.mock("./appNavigation", async (importOriginal) => {
         beside={false}
         compact
         onClose={props.onClose}
+        renderHost={props.renderHost}
       />
     ),
     useAppDetail: (app: { appId: string }) => ({
@@ -578,6 +585,7 @@ it("preserves a live App iframe document and in-memory draft across wide cards a
 
 // bottega: Keep Base's merged Multi-column header, live measured insets, empty-table host menu fallback, and iframe DOM identity stable across transitions.
 it("merges Base's Multi-column header with measured insets, keeps host menu when no table is active, and never detaches the iframe", async () => {
+  await page.viewport(1280, 800);
   const baseCardSurface = {
     ...surface(BOTTEGA_BASE_APP_ID),
     route: baseTableRoute("roadmap_tasks"),
@@ -636,6 +644,23 @@ it("merges Base's Multi-column header with measured insets, keeps host menu when
     await userEvent.click(screen.getByRole("button", { name: "App options for bottega.base" }));
     await expect.element(page.getByRole("menuitem", { name: "Close" })).toBeVisible();
     await userEvent.keyboard("{Escape}");
+
+    // At narrow card width (< 280px), Base without a table folds App options into the single card overflow menu.
+    await page.viewport(520, 800);
+    await vi.waitFor(() => {
+      expect(card.getAttribute("data-multi-column-header-stage")).toBe("narrow");
+      expect(card.querySelector("[data-multi-column-card-more]")).not.toBeNull();
+      expect(card.querySelector("[data-app-tab-menu]")).toBeNull();
+    });
+    await userEvent.click(card.querySelector<HTMLButtonElement>("[data-multi-column-card-more]")!);
+    await expect.element(page.getByRole("menuitem", { name: "Open in new window" })).toBeVisible();
+    await expect.element(page.getByRole("menuitem", { name: "Close" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await page.viewport(1280, 800);
+    await vi.waitFor(() => {
+      expect(card.getAttribute("data-multi-column-header-stage")).toBe("full");
+    });
+
     useAppPanelRoutes.getState().report(routeKey, baseTableRoute("pinned_table"));
     await vi.waitFor(() => {
       expect(card.querySelector("[data-app-tab-menu]")).toBeNull();
@@ -681,6 +706,7 @@ it("merges Base's Multi-column header with measured insets, keeps host menu when
 });
 
 it("retains Base closeCard capability when opened first in compact sheet and widened into a merged card", async () => {
+  await page.viewport(1280, 800);
   const baseCardSurface = {
     ...surface(BOTTEGA_BASE_APP_ID),
     route: baseTableRoute("roadmap_tasks"),

@@ -34,6 +34,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
 import { WorkspaceTitlebarControls } from "~/components/chat/PanelLayoutControls";
+import { useClosedViewStore } from "~/closedViewStore";
 import { SidebarProvider } from "~/components/ui/sidebar";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import {
@@ -65,6 +66,7 @@ import {
   getMultiColumnGroupLayoutSnapshot,
 } from "./multiColumnGroupWorkspace.logic";
 import { __resetMultiColumnWeightsStoreForTests } from "./multiColumnResize.logic";
+import { __resetMultiColumnClosedTerminalStoreForTests } from "./multiColumnClosed.logic";
 import {
   MULTI_COLUMN_CHAT_COLUMN_CLASS,
   MULTI_COLUMN_CHAT_HEADER_CLASS,
@@ -208,6 +210,8 @@ function createGroupTestRegistry(threads: readonly EnvironmentThreadShell[]) {
 function resetStores() {
   __resetMultiColumnGroupLayoutsForTests();
   __resetMultiColumnWeightsStoreForTests();
+  __resetMultiColumnClosedTerminalStoreForTests();
+  useClosedViewStore.setState({ entries: [] });
   useRightPanelStore.setState({
     byThreadKey: {},
     threadPanelVisibilityByThreadKey: {},
@@ -680,6 +684,87 @@ it("keeps the group usable when a focused conversation is in a separate window",
     useThreadPopoutStore.setState({ popouts: [] });
     await expect.element(column(a).getByTestId("draft")).toBeVisible();
     expect(visible()).toEqual([id(a), id(b)]);
+  } finally {
+    useThreadPopoutStore.setState({ popouts: [] });
+    registry.dispose();
+  }
+});
+
+it("closes a group conversation via header × into the Closed dropdown without settling and reopens it on click", async () => {
+  await page.viewport(1800, 900);
+  resetStores();
+  const registry = createGroupTestRegistry([a, b]);
+  try {
+    await using _screen = await render(<View registry={registry} members={[a, b]} />);
+    expect(visible()).toEqual([id(a), id(b)]);
+
+    // Close Bravo via its header Close (×) button.
+    await userEvent.click(column(b).getByRole("button", { name: "Close Bravo" }));
+    await vi.waitFor(() => {
+      expect(visible()).toEqual([id(a)]);
+      expect(document.querySelector("[data-multi-column-closed-trigger]")).not.toBeNull();
+    });
+    // Bravo is NOT shown as a minimized top-shelf chip while idle and closed.
+    expect(document.querySelector('[data-multi-column-group-chip="other"]')).toBeNull();
+
+    // Sole remaining Alpha card disables Close (×) and Hide (−) as the safety floor.
+    expect(
+      document.querySelector<HTMLButtonElement>(`[data-multi-column-close-card="${id(a)}"]`)
+        ?.disabled,
+    ).toBe(true);
+    expect(
+      document.querySelector<HTMLButtonElement>(`[data-multi-column-hide-card="${id(a)}"]`)
+        ?.disabled,
+    ).toBe(true);
+
+    // Reopen Bravo from the top-right Closed dropdown under Threads.
+    await userEvent.click(
+      document.querySelector<HTMLButtonElement>("[data-multi-column-closed-trigger]")!,
+    );
+    await expect.element(page.getByRole("button", { name: "Bravo" })).toBeVisible();
+    await userEvent.click(page.getByRole("button", { name: "Bravo" }));
+    await vi.waitFor(() => {
+      expect(visible()).toEqual([id(a), id(b)]);
+      expect(document.querySelector("[data-multi-column-closed-trigger]")).toBeNull();
+    });
+
+    // Minimizing Bravo to the top shelf and closing its idle chip moves it from top shelf into Closed.
+    await userEvent.click(column(b).getByRole("button", { name: "Hide Bravo" }));
+    await vi.waitFor(() => {
+      expect(document.querySelector('[data-multi-column-group-chip="other"]')).not.toBeNull();
+    });
+    await userEvent.click(
+      document.querySelector<HTMLButtonElement>(
+        '[data-multi-column-group-chip="other"] [data-multi-column-chip-action="close"]',
+      )!,
+    );
+    await vi.waitFor(() => {
+      expect(document.querySelector('[data-multi-column-group-chip="other"]')).toBeNull();
+      expect(document.querySelector("[data-multi-column-closed-trigger]")).not.toBeNull();
+    });
+
+    // Reopen Bravo, pop Alpha out, then close Bravo -> shelf still exposes Closed even with only GroupWindowColumn visible.
+    await userEvent.click(
+      document.querySelector<HTMLButtonElement>("[data-multi-column-closed-trigger]")!,
+    );
+    await userEvent.click(page.getByRole("button", { name: "Bravo" }));
+    await vi.waitFor(() => {
+      expect(visible()).toEqual([id(a), id(b)]);
+    });
+    const popout = { key: scopedThreadKey(ref(a)), threadRef: ref(a) } as ThreadPopout;
+    useThreadPopoutStore.setState({ popouts: [popout] });
+    await userEvent.click(column(b).getByRole("button", { name: "Close Bravo" }));
+    await vi.waitFor(() => {
+      expect(visible()).toEqual([id(a)]);
+      expect(document.querySelector("[data-multi-column-closed-trigger]")).not.toBeNull();
+    });
+    await userEvent.click(
+      document.querySelector<HTMLButtonElement>("[data-multi-column-closed-trigger]")!,
+    );
+    await userEvent.click(page.getByRole("button", { name: "Bravo" }));
+    await vi.waitFor(() => {
+      expect(visible()).toEqual([id(a), id(b)]);
+    });
   } finally {
     useThreadPopoutStore.setState({ popouts: [] });
     registry.dispose();

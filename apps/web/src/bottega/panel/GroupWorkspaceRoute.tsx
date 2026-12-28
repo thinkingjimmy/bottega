@@ -41,8 +41,10 @@ import { Button } from "~/components/ui/button";
 import { Empty, EmptyTitle, EmptyHeader } from "~/components/ui/empty";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { buildThreadRouteParams } from "~/threadRoutes";
+import { useUiStateStore } from "~/uiStateStore";
 import { GroupMemberContext } from "./GroupMemberContext";
 import { focusGroupMember, useRequestedMember, useGroupFocusTarget } from "./groupWorkspaceFocus";
+import { MultiColumnClosedMenu } from "./MultiColumnClosedMenu";
 import { deriveMultiColumnDeck } from "./multiColumnDeck.logic";
 import {
   getMultiColumnGroupLayoutSnapshot,
@@ -50,6 +52,7 @@ import {
   groupLayoutForEdit,
   groupThreadColumnKey,
   groupToolColumnKey,
+  planCloseColumnFromGroupLayout,
   planHideColumnFromGroupLayout,
   planOpenGroupThreadInLayout,
   planReorderGroupLayoutColumns,
@@ -219,6 +222,7 @@ export function GroupWorkspace({
 }) {
   const groupId = group.id;
   const sidebarExpanded = useOptionalSidebarVisibility() ?? true;
+  const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
   const previous = useSyncExternalStore(
     subscribeMultiColumnGroupLayouts,
     () => getMultiColumnGroupLayoutSnapshot(groupId),
@@ -266,6 +270,7 @@ export function GroupWorkspace({
     members,
     visibleToolKeys,
     retainedToolKeys,
+    localLastVisitedAtById,
     sidebarExpanded,
     live,
   });
@@ -346,6 +351,15 @@ export function GroupWorkspace({
     clearMaximize();
     setMultiColumnGroupLayout(groupId, next);
   };
+  const closeColumn = (id: string) => {
+    if (orderedColumnIds.length <= 1) return;
+    const next = planCloseColumnFromGroupLayout(editableLayout, id);
+    if (!next) return;
+    if (request && request.key === scopedThreadKey(owners.get(id)!))
+      focusGroupMember(groupId, focusedKey);
+    clearMaximize();
+    setMultiColumnGroupLayout(groupId, next);
+  };
 
   // Keep visited chats mounted for drafts and scroll position without loading every group member.
   const [mounted, setMounted] = useState<ReadonlySet<string>>(() => new Set());
@@ -374,6 +388,17 @@ export function GroupWorkspace({
         <MultiColumnShelfFrame
           groupContext={actions.groupContext}
           dockRef={setDock}
+          trailingControls={
+            interactive.length === 0 ? (
+              <MultiColumnClosedMenu
+                threadRef={focusedThreadRef}
+                groupContext={actions.groupContext}
+                previewSessions={{}}
+                onBeforeReopen={clearMaximize}
+                onReopenTerminal={actions.groupContext.onAddTerminalForThread}
+              />
+            ) : undefined
+          }
           className="col-span-full row-start-1 -mr-1 [[data-sidebar-state=collapsed]:not([data-sidebar-drag-state=expanded])_&]:-ml-1 [[data-sidebar-drag-state=collapsed]_&]:-ml-1"
         />
       }
@@ -397,6 +422,7 @@ export function GroupWorkspace({
           dock,
           focus: setFocused,
           hideColumn,
+          closeColumn,
           clearMaximize,
           toggleMaximizeColumn,
         };

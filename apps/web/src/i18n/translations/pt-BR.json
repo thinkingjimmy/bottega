@@ -279,6 +279,7 @@
     ],
     ". O que você desativar permanece conectado."
   ],
+  "024e0a22652c800b": "Detalhes do tópico",
   "024ec064a9f0b185": "Guia",
   "02519d77642e3522": "3 computadores",
   "0252b24c45880c93": "Não foi possível registrar a Live Activity no relay.",
@@ -836,6 +837,7 @@
   ],
   "08570ee0982df89d": "Pareando...",
   "085aec0fdfd19427": "Commits e pull requests",
+  "085d473c87fd58c5": "Dispositivo fechado",
   "086390aaf8ac8864": "Mostrar skills no menu de barra",
   "0868ef671189f03c": "Falhou",
   "086b6cef06dbbd41": "Esses títulos já combinam com as threads.",
@@ -6604,6 +6606,7 @@
   "3ccf33ce346dd1f4": "Nova tabela Base",
   "3cd02de4e4cc8443": "Adicionar aos favoritos",
   "3cd3193f5c545013": "Resumo",
+  "3cd86aeda77d99e3": "Minimizar para a barra superior",
   "3cdc82d6554f7846": "Continuar",
   "3ce0179b0a9e5c69": "Nenhum provedor disponível",
   "3ce1cc488235b668": [
@@ -7665,6 +7668,7 @@
       }
     ]
   ],
+  "459aa56761df7cc5": "Nenhum cartão fechado",
   "459affc39b412105": "Barra de ferramentas unificada",
   "459bdd06ca72b5c2": "Nenhum modelo disponível para este provedor.",
   "45a0bc211c695e67": "Host Simlock não salvo em todos os ambientes",
@@ -10632,6 +10636,7 @@
   "6138c85625cbc814": "Falta uma planilha nesta pasta de trabalho.",
   "613ad09677b05c45": "Configuração do ambiente inteiro. Selecione Todos os projetos para alterá-la.",
   "613ae4d89c5c78fe": "Token do GitHub",
+  "613c45bd72e28170": ["Cartões fechados (", ["count"], ")"],
   "613eaeb9848690c9": "caffeinate repouso impedir manter acordado energia notebook tampa inibir",
   "61441afa6ae2c9e4": "Ativar",
   "61483e3bf1a85123": "Rótulo de texto",
@@ -14147,6 +14152,7 @@
   "7dd58ad67a6de5ba": "ninguém",
   "7ddf4a6c388df5f9": "Único",
   "7de1163e87f29054": "O relay atingiu o tempo limite ao contatar o endpoint do ambiente.",
+  "7de6cc7b1fe0d9e6": "Tópicos",
   "7de8abc5df9004cc": "Conclua uma execução neste fork antes de mesclá-lo de volta",
   "7de8d5a77f28b27d": "Remoto ativado",
   "7de91e99c8908488": "Abra Configurações -> Controle de versão e issues para configurar este provedor.",
@@ -14493,6 +14499,7 @@
   "819b8358f449c6c2": "Altura da linha",
   "819c3ca502415a0b": "O ambiente local está desativado.",
   "81a0a9e28d128393": "Processo do terminal em execução",
+  "81a8067b4922e7f8": "Ações do cartão",
   "81aa2bb9640b50c5": "O login do Bottega Connect não carregou. Verifique sua conexão e tente novamente.",
   "81aa5ee351bbfbef": [
     [
@@ -14852,6 +14859,7 @@
   "85196e76954c228d": "Mesclar só a versão remota",
   "851cfdd5c0526192": "Redefinir os modelos de pull request para o padrão",
   "851e344cd1d660bb": "Desativar quebra de linha",
+  "8528386e78afd46f": "Mais ferramentas",
   "853f8ef3cf7eddc8": "Resposta",
   "85474a0da7454f91": "Use o arquivo de configuração de atalhos do seu desktop. Um --config personalizado ou NIRI_CONFIG pode mudar o local dele.",
   "854877f0d9daa54e": ["Ver o código-fonte do projeto ", ["name"]],
@@ -15099,6 +15107,7 @@
   "879ba17e4841fdc9": "Spans mais lentos",
   "87a02e918f260b79": "Não foi possível abrir o link do provedor.",
   "87a3348166130447": ["Salvar ", ["names"], " de ", ["server"], "?"],
+  "87a73dd05e64806b": "Navegador fechado",
   "87a8aa2d2ec7fee1": [
     [
       "count",
@@ -15290,6 +15299,7 @@
       }
     ]
   ],
+  "88cfbc015b5fd1d2": "Pré-visualização fechada",
   "88d8ce135f11e28b": "Instale o Antigravity nas configurações de provedores antes de enviar.",
   "88e1a60a5763ae49": "pressionar",
   "88e63f144acff25e": "Parar leitura",
@@ -16607,6 +16617,7 @@
   "962a7e8880b61bed": "Projeto",
   "962bf2f402f20973": "Carregando o modelo atual da thread vinculada…",
   "962f37a526531b9b": "Não foi possível salvar o tema.",
+  "962ffe4057ec4b1a": "Ferramentas e resultados",
   "96388ceceabd5de6": "Iniciar Espaço",
   "96395d3d2ab935a5": "Assistente local de relay pronto",
   "963b4ce2bc568961": ["Alternar visibilidade da conta de controle de versão: ", ["account"]],
@@ -19446,6 +19457,7 @@
   "afdcf9a76edcdcff": [["additions"], " adições, ", ["deletions"], " remoções"],
   "afdd4f7405c2b82b": [["size"], " MB"],
   "afde69808103c234": "Maximizar",
+  "afdf5b78e1c57335": "Tópicos concluídos",
   "afe1cc07ca4f38b9": "Tentar carregar os modelos novamente",
   "afe99176d9110617": "Criar fork a partir desta resposta",
   "afeb64b247fd2852": "Criar e clonar",
@@ -24851,6 +24863,7 @@
   "e074b845dd506894": "Verifique a conexão com a internet deste dispositivo.",
   "e075244ca816ebf6": "Salvar ação",
   "e07af20313f28479": "Este app",
+  "e07e3c2f4b32e10f": "Não foi possível reabrir o cartão",
   "e0817800dcff657b": "Carregando ambientes vinculados…",
   "e0857d251127a9c5": "Gravação da imagem cancelada",
   "e08b80d1dd34d864": "Falha ao carregar as refs.",
@@ -27659,7 +27672,6 @@
   "fa8fc2599c4baea4": [["program"], " recusado"],
   "fa9368e0f4d4d87a": "Conjunto de dados do App",
   "fa9ae82cd3823ae7": "Reabrir página de login",
-  "fa9c85e51c3cf8d6": ["Tópicos concluídos (", ["count"], ")"],
   "faa1b39d65f7cb62": "Segredo…",
   "faa445c38ffaeb3f": "Dispensar aviso de feedback",
   "faa750474945192c": [
