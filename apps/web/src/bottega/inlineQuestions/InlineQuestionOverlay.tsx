@@ -340,7 +340,7 @@ function InlineQuestionOverlayPod({
       role="dialog"
       aria-label={gt`Inline question`}
       data-testid="inline-question-overlay"
-      className="fixed z-50 flex flex-col overflow-hidden rounded-xl bg-popover text-popover-foreground shadow-lg ring-1 ring-border/80"
+      className="fixed z-50 flex max-h-(--inline-question-height) flex-col overflow-hidden rounded-xl bg-popover text-popover-foreground shadow-lg ring-1 ring-border/80"
     >
       {!first ? (
         <div className="flex shrink-0 items-center gap-0.5 border-b border-border/60 px-2 py-1.5 text-muted-foreground">
@@ -529,7 +529,15 @@ function InlineQuestionOverlayPod({
             aria-label={first ? gt`Ask about this excerpt…` : prompt}
             placeholder={prompt}
             readOnly={submitting}
-            className="field-sizing-content max-h-24 min-h-6 min-w-0 flex-1 resize-none self-center overflow-y-auto overscroll-contain bg-transparent text-sm leading-6 wrap-anywhere text-foreground placeholder:text-muted-foreground focus:outline-none pointer-coarse:text-base"
+            className={cn(
+              "field-sizing-content max-h-24 min-h-6 min-w-0 flex-1 resize-none self-center overflow-y-auto overscroll-contain bg-transparent text-sm leading-6 wrap-anywhere text-foreground placeholder:text-muted-foreground focus:outline-none pointer-coarse:text-base",
+              // Leave the last line of the answer and its actions visible above the composer.
+              !first &&
+                (composerNotice || reply) &&
+                (composerNotice && reply
+                  ? "max-h-[clamp(1.5rem,var(--inline-question-height)_-_13rem,6rem)]"
+                  : "max-h-[clamp(3rem,var(--inline-question-height)_-_11rem,6rem)]"),
+            )}
           />
           <button
             type="button"
