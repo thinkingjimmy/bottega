@@ -11,6 +11,7 @@ export const ja = {
   basePost: "投稿",
   baseOriginal: "元の投稿",
   viewCount: "閲覧回数",
+  askBaseFailed: "選択範囲を追加できません。テーブルを更新するか、選択する行を減らしてください。",
   askBase: "エージェントに質問",
   personalView: "個人用ビュー",
   saveViewChanges: "ビューを更新",

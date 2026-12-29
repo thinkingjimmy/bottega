@@ -11,6 +11,7 @@ export const zh_cn = {
   basePost: "帖子",
   baseOriginal: "原帖",
   viewCount: "浏览次数",
+  askBaseFailed: "无法添加这组数据。请刷新表格或减少选中的行数。",
   askBase: "询问 Agent",
   personalView: "个人视图",
   saveViewChanges: "更新视图",

@@ -11,6 +11,7 @@ export const en = {
   basePost: "Post",
   baseOriginal: "Original post",
   viewCount: "Views",
+  askBaseFailed: "Could not add this selection. Refresh the table or select fewer rows.",
   askBase: "Ask agent",
   personalView: "Personal view",
   saveViewChanges: "Update view",

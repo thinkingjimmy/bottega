@@ -82,7 +82,12 @@ export function rowProjection(table: BaseTable) {
         const key = parts.length && parts.every(({ value }) => value !== null) ? parts : null;
         const recordRevision =
           key !== null && hasAlignedRevisions ? recordIdentity.rowRevisions[index] : undefined;
+        const baseRecord =
+          recordRevision && recordIdentity?.records?.length === values.length
+            ? recordIdentity.records[index]
+            : undefined;
         return {
+          ...(baseRecord ? { baseRecord } : {}),
           id: key === null ? `row:${offset + index}` : JSON.stringify(key),
           values: cells,
           key,

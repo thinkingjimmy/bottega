@@ -11,6 +11,7 @@ export const es = {
   basePost: "Publicación",
   baseOriginal: "Publicación original",
   viewCount: "Vistas",
+  askBaseFailed: "No se pudo añadir la selección. Actualiza la tabla o selecciona menos filas.",
   askBase: "Preguntar al agente",
   personalView: "Vista personal",
   saveViewChanges: "Actualizar vista",
