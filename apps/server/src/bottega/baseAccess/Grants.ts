@@ -74,6 +74,7 @@ export type Summary = {
   source: BaseSourceRef;
   tableId: string;
   table: string;
+  xTable?: true;
   label: string;
   timeZone: string;
   query: BaseQuery;
@@ -246,12 +247,13 @@ export const makeGrants = Effect.fn("BaseAccess.grants")(function* (
       source: preview.scope.source,
       tableId: preview.scope.tableId,
       table: preview.table,
+      ...(preview.xTable ? { xTable: true as const } : {}),
       label: preview.label,
       timeZone: preview.timeZone,
       ...(preview.current.records ? { selected: true } : {}),
       ...(!once ? { question: { taskId: d.caller.taskId, query: preview.current.query } } : {}),
       query: (once ? preview.current : preview.persistent).query,
-      name: preview.table === "x_history" ? "X" : preview.table,
+      name: preview.xTable && preview.table === "x_history" ? "X" : preview.table,
     };
     if (row.grant_id) {
       const [grant] =
@@ -365,10 +367,9 @@ export const makeGrants = Effect.fn("BaseAccess.grants")(function* (
         : {
             source: preview.scope.source,
             tableId: preview.scope.tableId,
-            query:
-              cmd.query.fields || cmd.query.aggregate
-                ? cmd.query
-                : { ...cmd.query, fields: ceiling.query.fields ?? [] },
+            query: cmd.query.fields
+              ? cmd.query
+              : { ...cmd.query, fields: ceiling.query.fields ?? [] },
           };
     if (
       scope.source.sourceId !== preview.scope.source.sourceId ||
@@ -429,6 +430,7 @@ export const makeGrants = Effect.fn("BaseAccess.grants")(function* (
         tableId: scope.tableId,
         label: preview.label,
         table: preview.table,
+        ...(preview.xTable ? { xTable: true as const } : {}),
         timeZone: preview.timeZone,
         query: plan.days?.length
           ? { ...scope.query, date: { start: plan.days[0]!.day, end: plan.days.at(-1)!.day } }

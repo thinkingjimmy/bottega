@@ -259,24 +259,32 @@ export function managementStatus(result: AsyncResult.AsyncResult<AppDataSummary 
 export function appDataManagement(open: (environmentId: EnvironmentId) => Promise<BaseEndpoint>) {
   const send = async <T>(environmentId: EnvironmentId, cmd: BaseClientCommand) =>
     (await open(environmentId)).call<T>(cmd);
+  type Read = Extract<BaseClientCommand, { op: "manageRead" }>;
+  const transient = ({ code }: BaseProblem) => code === "offline" || code === "unavailable";
+  const read = <T>(id: EnvironmentId, cmd: Read) =>
+    Effect.tryPromise({
+      try: () => send<T>(id, cmd),
+      catch: (error) => (isBaseProblem(error) ? error : new BaseProblem({ code: "offline" })),
+    });
+  // An unchanged summary cannot trigger another table or row read.
+  const load = <T>(id: EnvironmentId, cmd: Read, signal: AbortSignal) =>
+    Effect.runPromise(
+      read<T>(id, cmd).pipe(
+        Effect.retry({ while: transient, times: 3, schedule: Schedule.spaced("5 seconds") }),
+      ),
+      { signal },
+    );
   const summaries = Atom.family((environmentId: EnvironmentId) =>
     Atom.family((dataId: AppDataId) =>
       Atom.make(
         Stream.fromEffect(
-          Effect.tryPromise({
-            try: () =>
-              send<AppDataSummary>(environmentId, {
-                op: "manageRead",
-                action: "summary",
-                input: { dataId },
-              }),
-            catch: (error) => (isBaseProblem(error) ? error : new BaseProblem({ code: "offline" })),
+          read<AppDataSummary>(environmentId, {
+            op: "manageRead",
+            action: "summary",
+            input: { dataId },
           }).pipe(
             // Emit a gap so recovery is visible even if the data version has not changed.
-            Effect.catchIf(
-              ({ code }) => code === "offline" || code === "unavailable",
-              () => Effect.succeed(null),
-            ),
+            Effect.catchIf(transient, () => Effect.succeed(null)),
           ),
         ).pipe(
           Stream.repeat(Schedule.spaced("5 seconds")),
@@ -297,10 +305,14 @@ export function appDataManagement(open: (environmentId: EnvironmentId) => Promis
   return {
     summaryAtom: (environmentId: EnvironmentId, dataId: AppDataId) =>
       summaries(environmentId)(dataId),
-    loadTables: (id: EnvironmentId, dataId: AppDataId) =>
-      send<ProjectDbTablesResult>(id, { op: "manageRead", action: "tables", input: { dataId } }),
-    queryRows: (id: EnvironmentId, input: ManagementInput<"query">) =>
-      send<ProjectDbQueryResult>(id, { op: "manageRead", action: "query", input }),
+    loadTables: (id: EnvironmentId, dataId: AppDataId, signal: AbortSignal) =>
+      load<ProjectDbTablesResult>(
+        id,
+        { op: "manageRead", action: "tables", input: { dataId } },
+        signal,
+      ),
+    queryRows: (id: EnvironmentId, input: ManagementInput<"query">, signal: AbortSignal) =>
+      load<ProjectDbQueryResult>(id, { op: "manageRead", action: "query", input }, signal),
     execSql: (id: EnvironmentId, input: ManagementInput<"exec">) =>
       send<ProjectDbExecResult>(id, { op: "manageWrite", action: "exec", input }),
     previewRetentionPolicy: (id: EnvironmentId, input: ManagementInput<"preview">) =>

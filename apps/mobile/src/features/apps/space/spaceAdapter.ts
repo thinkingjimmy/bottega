@@ -545,9 +545,10 @@ export const management = appDataManagement(mobileBaseClient);
 export async function loadSpaceAppDataTables(
   environmentId: EnvironmentId,
   dataId: AppDataId,
+  signal: AbortSignal,
 ): Promise<SpaceAdapterActionResult<ProjectDbTablesResult>> {
   try {
-    const tables = await management.loadTables(environmentId, dataId);
+    const tables = await management.loadTables(environmentId, dataId, signal);
     return { ok: true, value: tables };
   } catch (error) {
     return { ok: false, ...classifyRpcFailure(error) };
@@ -563,9 +564,10 @@ export async function querySpaceAppDataRows(
     readonly limit: number;
     readonly offset: number;
   },
+  signal: AbortSignal,
 ): Promise<SpaceAdapterActionResult<ProjectDbQueryResult>> {
   try {
-    const result = await management.queryRows(environmentId, input);
+    const result = await management.queryRows(environmentId, input, signal);
     return { ok: true, value: result };
   } catch (error) {
     return { ok: false, ...classifyRpcFailure(error) };

@@ -91,6 +91,7 @@ export interface SpaceAppDataBackend extends AppDataRetentionCommands {
   readonly loadTables: (
     environmentId: EnvironmentId,
     dataId: AppDataId,
+    signal: AbortSignal,
   ) => Promise<ProjectDbTablesResult>;
   readonly queryRows: (
     environmentId: EnvironmentId,
@@ -101,6 +102,7 @@ export interface SpaceAppDataBackend extends AppDataRetentionCommands {
       readonly limit: number;
       readonly offset: number;
     },
+    signal: AbortSignal,
   ) => Promise<ProjectDbQueryResult>;
   readonly execSql: (
     environmentId: EnvironmentId,
@@ -290,20 +292,21 @@ export function SpaceAppDataPageView({
   const tablesSynced =
     tablesLoadKey !== null && tablesForDataset?.key === tablesLoadKey && tablesForDataset.ok;
   const tables = tablesLoadKey !== null ? (tablesForDataset?.tables ?? []) : [];
-  const tablesLoading = tablesLoadKey !== null && tablesForDataset === null;
+  const tableReadFailed = tablesForDataset?.ok === false && tablesForDataset.key === tablesLoadKey;
+  const tablesLoading = tablesLoadKey !== null && !tablesForDataset?.ok && !tableReadFailed;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Reload table schemas whenever the dataset changes or a live subscription event arrives.
   useEffect(() => {
     if (!environmentId || !tablesLoadKey) return;
-    let cancelled = false;
-    const pending = (backend ?? management).loadTables(environmentId, dataId);
+    const controller = new AbortController();
+    const pending = (backend ?? management).loadTables(environmentId, dataId, controller.signal);
     void pending.then(
       (result) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setTablesState({ key: tablesLoadKey, datasetKey, tables: result, ok: true });
       },
       () => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setTablesState((prev) => ({
           key: tablesLoadKey,
           datasetKey,
@@ -313,7 +316,7 @@ export function SpaceAppDataPageView({
       },
     );
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [backend, dataId, datasetKey, environmentId, tablesLoadKey]);
 
@@ -362,7 +365,7 @@ export function SpaceAppDataPageView({
     if (!environmentId || !selectSql || !activeTableName || !rowsLoadKey) {
       return;
     }
-    let cancelled = false;
+    const controller = new AbortController();
     const payload = {
       dataId,
       sql: selectSql,
@@ -370,10 +373,10 @@ export function SpaceAppDataPageView({
       limit: PAGE_SIZE,
       offset: pageOffset,
     };
-    const pending = (backend ?? management).queryRows(environmentId, payload);
+    const pending = (backend ?? management).queryRows(environmentId, payload, controller.signal);
     void pending.then(
       (result) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setRowsState({
           key: rowsLoadKey,
           datasetKey,
@@ -383,7 +386,7 @@ export function SpaceAppDataPageView({
         });
       },
       (cause) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setRowsState({
           key: rowsLoadKey,
           datasetKey,
@@ -394,7 +397,7 @@ export function SpaceAppDataPageView({
       },
     );
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [
     activeTableName,
@@ -691,6 +694,21 @@ export function SpaceAppDataPageView({
                   <Spinner size="sm" />
                   <T>Loading tables…</T>
                 </div>
+              ) : tableReadFailed || rowsError ? (
+                <div className="flex flex-col items-center gap-3 py-12 text-center text-xs">
+                  <p role="alert" className="text-destructive-foreground">
+                    {tableReadFailed
+                      ? gt`Could not verify access. Try again when connected.`
+                      : rowsError}
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setRefreshTick((tick) => tick + 1)}
+                  >
+                    <T>Try again</T>
+                  </Button>
+                </div>
               ) : !activeTable ? (
                 <section className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 py-16 text-center">
                   <span className="grid size-9 place-items-center rounded-md bg-muted text-muted-foreground">
@@ -703,10 +721,6 @@ export function SpaceAppDataPageView({
                     <T>Records saved by the App will appear here.</T>
                   </p>
                 </section>
-              ) : rowsError ? (
-                <p role="alert" className="py-12 text-center text-xs text-destructive-foreground">
-                  {rowsError}
-                </p>
               ) : rowsLoading && !rowsResult ? (
                 <div className="flex items-center justify-center gap-2 py-16 text-xs text-muted-foreground">
                   <Spinner size="sm" />

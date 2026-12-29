@@ -4,6 +4,7 @@
  * [POS]: Shared by interactive views, approvals, unattended requests and write previews.
  * [PROTOCOL]: Update this header when making changes.
  */
+import * as NodeUtil from "node:util";
 import {
   BASE_X_SUMMARY_FIELDS,
   calendarDayKeyForInstant,
@@ -21,10 +22,10 @@ import type {
 import { AccessError } from "./BaseAccessStore.ts";
 
 const xSummary: readonly string[] = BASE_X_SUMMARY_FIELDS;
+const same = NodeUtil.isDeepStrictEqual;
 const reject = (): never => {
   throw new AccessError({ code: "review" });
 };
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 export function dateBuckets(
   date: BaseQuery["date"],
@@ -67,26 +68,32 @@ export function supportsMeasure({ distinct, aggregate }: BaseQuery): boolean {
   return !distinct || !aggregate.field || distinct === aggregate.field;
 }
 
-export function resolvePlan(
-  catalog: Pick<SourceResult, "timeZone" | "keepDays">,
-  table: Table,
-  query: BaseQuery,
-  asked: number,
-  now: number,
-  records?: readonly BaseRecordKey[],
-  viewer = false,
-): SourcePlan {
+// The recipient compares the same result shape the source approves and executes.
+export function normalizeQuery(query: BaseQuery, events: boolean, defaults: readonly string[]) {
   if (!supportsMeasure(query)) return reject();
   // X already joins one row per post. This common intent never exposes the internal key.
-  if (table.events && (query.distinct === "post" || query.distinct === "post_id")) {
+  if (events && (query.distinct === "post" || query.distinct === "post_id")) {
     const { distinct: _, ...deduplicated } = query;
     query = deduplicated.aggregate?.field
       ? { ...deduplicated, aggregate: { group: deduplicated.aggregate.group, fn: "count" } }
       : deduplicated;
   }
-  const aggregate = query.aggregate;
+  const fields = query.aggregate && !query.search ? [] : (query.fields ?? defaults);
+  return { ...query, fields };
+}
+
+export function resolvePlan(
+  catalog: Pick<SourceResult, "timeZone" | "keepDays">,
+  table: Table,
+  request: BaseQuery,
+  asked: number,
+  now: number,
+  records?: readonly BaseRecordKey[],
+  viewer = false,
+): SourcePlan {
   const defaults = table.events && !viewer ? xSummary : table.fields.map((f) => f.name);
-  const fields = aggregate && !query.search ? [] : (query.fields ?? defaults);
+  const query = normalizeQuery(request, table.events, defaults);
+  const { fields, aggregate } = query;
   const refs = new Set([
     ...fields,
     ...(query.sort ?? []).map((s) => s.field),
@@ -117,7 +124,7 @@ export function resolvePlan(
     tableId: table.id,
     tableVersion: table.version,
     fields: versions,
-    query: { ...query, fields },
+    query,
     ...(records ? { records } : {}),
     ...(days ? { days } : {}),
   };

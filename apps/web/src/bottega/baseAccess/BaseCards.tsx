@@ -34,6 +34,7 @@ import {
   describeBasePeriod,
   identifySelection,
   listBaseCards,
+  distinguishBaseSources,
   matchingSources,
   reconcileWrite,
   resolveReview,
@@ -239,10 +240,13 @@ function Pending({ card, mini, refresh }: Props) {
       active = false;
     };
   }, [machines, card]);
-  const matches =
+  const kinds = { appData: gt`App`, project: gt`Project` };
+  const matches = distinguishBaseSources(
     manual && !card.selectionId && !card.binding
       ? candidates
-      : matchingSources(card, candidates, selection);
+      : matchingSources(card, candidates, selection),
+    kinds,
+  );
   const chosen =
     matches.find((c) => c.id === choice) ??
     (!manual && matches.length === 1 ? matches[0] : undefined);
@@ -321,24 +325,29 @@ function Pending({ card, mini, refresh }: Props) {
       </p>
       {"query" in card.intent ? <p>{card.intent.purpose}</p> : null}
       {card.choices.length > 0 && !card.binding ? (
-        card.choices.map((c) => (
+        distinguishBaseSources(card.choices, kinds).map((c) => (
           <Button
             disabled={!canOperate || busy}
             key={c.bindingId}
+            className="w-full justify-start text-start"
             variant="outline"
-            size="sm"
+            size="sm-multiline"
             onClick={() =>
               void run(() => mini.call({ op: "choose", ...current(card), bindingId: c.bindingId }))
             }
           >
-            {[
-              environments.find((e) => e.environmentId === c.pro)?.label,
-              c.label,
-              c.table === "x_history" ? gt`Posts` : c.table,
-              c.covered ? gt`Existing access` : gt`Review access`,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+            <span className="min-w-0 text-sm wrap-anywhere">
+              {[
+                environments.find((e) => e.environmentId === c.pro)?.label,
+                c.label,
+                c.xTable && c.table === "x_history" ? gt`Posts` : c.table,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              <span className="block text-xs text-muted-foreground">
+                {c.covered ? gt`Existing access` : gt`Review access`}
+              </span>
+            </span>
           </Button>
         ))
       ) : (
@@ -561,7 +570,7 @@ function Card({ card, mini, refresh }: Props) {
           <DatabaseIcon />
           {[
             binding.label,
-            binding.table === "x_history" ? gt`Posts` : binding.table,
+            binding.xTable && binding.table === "x_history" ? gt`Posts` : binding.table,
             environments.find((m) => m.environmentId === binding.pro)?.label,
             typeof binding.query.date === "object" ? binding.query.date.start : null,
             binding.timeZone,

@@ -385,6 +385,13 @@ export type BaseCatalog = {
   readonly snapshot: string;
   readonly keepDays: number | null;
 };
+// Only the source can mark a verified X history table as event-backed.
+export function isXBaseCatalog(catalog: BaseCatalog) {
+  return (
+    catalog.source.target.kind === "appData" &&
+    catalog.tables.some((t) => t.events && t.name === "x_history")
+  );
+}
 export type BaseValues = Readonly<Record<string, typeof BaseCell.Type>>;
 export type BasePage = {
   snapshot: string;
@@ -448,6 +455,7 @@ export type BaseApprovalCard = {
     tableId: string;
     label: string;
     table: string;
+    xTable?: true;
     grantId?: string;
     query: BaseQuery;
     records?: readonly BaseRecordKey[];
@@ -455,8 +463,10 @@ export type BaseApprovalCard = {
   choices: readonly {
     bindingId: string;
     pro: string;
+    target: BaseTarget;
     label: string;
     table: string;
+    xTable?: true;
     covered: boolean;
   }[];
 };

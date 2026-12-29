@@ -379,6 +379,7 @@ it("clears stale rows and disables delete when switching tables while the second
 });
 
 it("displays query errors immediately instead of spinning forever while keeping mutations disabled (F34)", async () => {
+  let connected = false;
   const backend: SpaceAppDataBackend = {
     summaryAtom: Atom.make<AsyncResult.AsyncResult<AppDataSummary, unknown>>(
       AsyncResult.success(baseSummary),
@@ -388,7 +389,8 @@ it("displays query errors immediately instead of spinning forever while keeping 
     canDeleteDataset: true,
     loadTables: async () => tablesResponse,
     queryRows: async () => {
-      throw new Error("Simulated SQLite read failure");
+      if (!connected) throw new Error("Simulated SQLite read failure");
+      return rowsResponse;
     },
     execSql: async () => ({ changes: 0, lastInsertRowid: 0 }),
     previewRetentionPolicy: async () => ({
@@ -424,4 +426,7 @@ it("displays query errors immediately instead of spinning forever while keeping 
 
   await expect.element(page.getByRole("alert")).toHaveTextContent("Simulated SQLite read failure");
   await expect.element(page.getByRole("button", { name: "Clear data" })).toBeDisabled();
+  connected = true;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect.element(page.getByText("First saved entry")).toBeVisible();
 });
