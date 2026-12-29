@@ -1288,7 +1288,8 @@
     },
     "./composer-editor/list-paste": "./src/composerEditor/listPaste.ts",
     "./hex-color": "./src/hexColor.ts",
-    "./withheld-diff-file": "./src/withheldDiffFile.ts"
+    "./withheld-diff-file": "./src/withheldDiffFile.ts",
+    "./state/same-data": "./src/state/sameData.ts"
   },
   "scripts": {
     "test": "vp test run",
