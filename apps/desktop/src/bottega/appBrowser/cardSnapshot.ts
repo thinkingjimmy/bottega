@@ -304,6 +304,7 @@ export function projectCardSnapshot(
   >();
   let avatars = 0;
   let media = 0;
+  let hasPoster = false;
 
   function walk(node: Node, isRoot: boolean, depth: number): MutableSanitizedNode | null {
     if (walkOverflow) return null;
@@ -329,7 +330,7 @@ export function projectCardSnapshot(
     if (isEditableOrHiddenElement(element)) return null;
     if (!isRoot && exclude.length > 0 && matchesAnyExclude(element, exclude)) return null;
 
-    walkedNodes++;
+    if (!poster) walkedNodes++;
     if (walkedNodes > MAX_WALK_NODES) {
       walkOverflow = true;
       return null;
@@ -353,6 +354,7 @@ export function projectCardSnapshot(
     }
     // A poster is an image. Never walk or expose the video, its URL, or its sources.
     if (poster) {
+      hasPoster = true;
       out.tag = "img";
       return out;
     }
@@ -425,6 +427,10 @@ export function projectCardSnapshot(
   }
 
   let bytes = utf8Bytes(tree);
+  if (hasPoster && bytes > treeBudget) {
+    // A synthetic poster node must never displace a post that fits without it.
+    return projectCardSnapshot(rootElement, { ...config, readThumbnail: undefined });
+  }
   if (bytes <= treeBudget) {
     // Images use spare space only. Do not lose text or structural markers to a preview.
     const available = treeBudget - bytes - images.size * 64;

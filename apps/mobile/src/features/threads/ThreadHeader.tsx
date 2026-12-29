@@ -49,6 +49,8 @@ import {
 } from "../layout/AdaptiveWorkspaceLayout";
 // bottega: Present thread details and coordinate the compact surface launcher from Bottega's workspace module.
 import { ThreadDetailsSheet } from "../apps/workspace/thread-details/ThreadDetailsSheet";
+// bottega: Keep a non-gesture path to the feed directory in the existing title menu.
+import { useThreadDirectoryMenu } from "../apps/workspace/ThreadDirectoryMenu";
 import {
   useThreadHeaderInspectorControl,
   type ThreadHeaderInspectorLauncher,
@@ -301,13 +303,16 @@ export function ThreadHeader(props: ThreadHeaderProps) {
         }
       : undefined;
 
+  // bottega: A grouped title still navigates the currently displayed conversation.
+  const menuItems = useThreadDirectoryMenu(groupHeader.active ? groupHeader.titleMenu : titleMenu);
   const header = (
     <AppBar
       // bottega: Show the group name as the primary title and the active thread as subtitle for grouped threads.
       title={groupHeader.active ? groupHeader.title : props.title}
       // bottega: Account for an open inline inspector column when sizing the iOS title menu.
       titleMenu={{
-        items: groupHeader.active ? groupHeader.titleMenu : titleMenu,
+        // bottega: Include the directory only when there are turns to navigate.
+        items: menuItems,
         paneWidth: resolveIosThreadHeaderPaneWidth({
           contentPaneWidth: panes.contentPaneWidth,
           auxiliaryPaneVisible: panes.auxiliaryPaneVisible,

@@ -92,7 +92,7 @@ export function TimelineNotice({
           <div className="flex min-h-7 min-w-0 items-center">{summary}</div>
         )}
         {action || timestamp ? (
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2 text-xs">
             {action}
             {timestamp}
           </div>

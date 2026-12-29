@@ -137,6 +137,7 @@
   "01df4954e6f6ed98": "Cada clave de deduplicación debe contener un marcador de solicitud válido. La ventana de agrupación debe ser de segundos enteros entre 10 y 3600, o quedar en blanco.",
   "01e9eeba94f16e47": [["reason"], " Aún puedes usar el navegador transmitido para esta pestaña."],
   "01f591cca48d38b4": "Actualizar el editor a la nueva API",
+  "01f74650a365feb8": "Mensaje anterior",
   "01f95f4096720dc9": "Actualiza el host de Bottega",
   "01fbee32560fd36f": "quitó una etiqueta",
   "02027ad7d7538f29": "p. ej., Rediseño web",
@@ -1700,6 +1701,7 @@
     ]
   ],
   "1c8314590c75ac20": [["count"], " creaciones"],
+  "1c8812cfe0ac14b6": "Mensaje siguiente",
   "1c9728051a13dc73": "Online · Ready",
   "1c9e3260a1638d53": ["El próximo envío compacta primero ", ["tokens"], " tokens del historial"],
   "1ca703499cf01b7f": ["Escritorio (", ["device"], ")"],
@@ -7410,6 +7412,7 @@
   "76a4114404a71d1e": "Alguien",
   "76a590ec14e574b9": "No se pudo abrir la documentación del proveedor.",
   "76b225988ff58437": "Se elimina cuando cierras sesión en Bottega Connect o cambias de cuenta.",
+  "76b4d9e76a6bc61d": "Índice de la conversación",
   "76bdfbdfd413871c": "Te necesita",
   "76d0678dd81c7248": [
     [
@@ -12124,6 +12127,7 @@
   "b9c75a1af7e185ed": "Extra",
   "b9c862d60252ffbd": "Actualizar Codex",
   "b9cf50b7e7b1bc54": "Copiando contexto…",
+  "b9ecb75eabafa4e8": "Volver a la posición anterior",
   "b9fb4dd2332ebacd": "La edición está bloqueada temporalmente mientras se cancela la transferencia.",
   "b9ffb3415df4bee6": "Aprueba en un dispositivo que pueda gestionar estos datos.",
   "ba013365eeb16a3c": "Abre una carpeta o clona un repositorio",

@@ -249,6 +249,7 @@ export function createAppBrowserPreloadController(deps: {
       scopeRoot = null;
     }
 
+    const viewportWidth = win.innerWidth || doc.documentElement?.clientWidth || 0;
     const viewportHeight = Math.max(
       0,
       Math.round(win.innerHeight || doc.documentElement?.clientHeight || 0),
@@ -264,6 +265,7 @@ export function createAppBrowserPreloadController(deps: {
       const cards = collectTopLevelCards(scopeRoot, obs);
       for (const element of cards) {
         const rect = element.getBoundingClientRect();
+        if (Math.min(viewportWidth, rect.right) <= Math.max(0, rect.left)) continue;
         const itemHeight = Math.max(0, Math.round(rect.height));
         if (itemHeight <= 0) continue;
         const visibleTop = Math.max(0, rect.top);

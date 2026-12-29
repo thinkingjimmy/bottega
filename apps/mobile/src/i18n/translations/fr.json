@@ -144,6 +144,7 @@
     " Tu peux toujours utiliser le navigateur diffusé pour cet onglet."
   ],
   "01f591cca48d38b4": "Passer l’éditeur à la nouvelle API",
+  "01f74650a365feb8": "Message précédent",
   "01f95f4096720dc9": "Mettre à jour l’hôte Bottega",
   "01fbee32560fd36f": "a retiré un libellé",
   "02027ad7d7538f29": "ex. Refonte du site",
@@ -1717,6 +1718,7 @@
     ]
   ],
   "1c8314590c75ac20": [["count"], " créations"],
+  "1c8812cfe0ac14b6": "Message suivant",
   "1c9728051a13dc73": "Online · Ready",
   "1c9e3260a1638d53": ["Le prochain envoi compacte d’abord ", ["tokens"], " tokens d’historique"],
   "1ca703499cf01b7f": ["Ordinateur (", ["device"], ")"],
@@ -7438,6 +7440,7 @@
   "76a4114404a71d1e": "Quelqu’un",
   "76a590ec14e574b9": "Impossible d’ouvrir la documentation du fournisseur.",
   "76b225988ff58437": "Supprimé lorsque vous vous déconnectez de Bottega Connect ou changez de compte.",
+  "76b4d9e76a6bc61d": "Sommaire de la discussion",
   "76bdfbdfd413871c": "Action requise",
   "76d0678dd81c7248": [
     [
@@ -12147,6 +12150,7 @@
   "b9c75a1af7e185ed": "Extra",
   "b9c862d60252ffbd": "Mettre à jour Codex",
   "b9cf50b7e7b1bc54": "Copie du contexte…",
+  "b9ecb75eabafa4e8": "Revenir à la position précédente",
   "b9fb4dd2332ebacd": "La modification est temporairement verrouillée pendant l’annulation du transfert.",
   "b9ffb3415df4bee6": "Approuvez sur un appareil autorisé à gérer ces données.",
   "ba013365eeb16a3c": "Ouvrir un dossier ou cloner un dépôt",

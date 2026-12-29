@@ -161,7 +161,7 @@ it("walks Cancel -> Reopen -> Allow and record, keeps the App mounted while coll
   function StubFrame({ bridge }: { readonly bridge: AppBrowserBridgeController }) {
     capturedBridge = bridge;
     return (
-      <div data-testid="stub-app-frame" tabIndex={0}>
+      <div data-testid="stub-app-frame" className="relative z-10 flex-1" tabIndex={0}>
         App body
       </div>
     );
@@ -171,7 +171,7 @@ it("walks Cancel -> Reopen -> Allow and record, keeps the App mounted while coll
     <div style={{ width: 1200, height: 800, display: "flex" }}>
       <AppBrowserShell
         app={appDetail}
-        manifest={manifest}
+        manifest={{ ...manifest, panelHeader: "app" }}
         environmentId={EnvironmentId.make("env-1")}
         hostOnline
         renderAppFrame={({ browserBridge, browserBridgeHandleRef }) => {
@@ -246,10 +246,13 @@ it("walks Cancel -> Reopen -> Allow and record, keeps the App mounted while coll
   });
 
   // Clicking inside panel grants a one-time detail interaction token -> opens non-observable detail overlay.
-  await userEvent.click(screen.getByTestId("stub-app-frame"));
-  await act(async () => {
-    await capturedBridge!.openDetail("/alice/item/42");
-  });
+  async function openDetail() {
+    await userEvent.click(screen.getByTestId("stub-app-frame"));
+    await act(async () => {
+      await capturedBridge!.openDetail("/alice/item/42");
+    });
+  }
+  await openDetail();
   expect(screen.container.querySelector("[data-app-browser-detail-overlay]")).not.toBeNull();
   expect(screen.container.querySelector('[data-app-browser-webview="detail"]')).not.toBeNull();
 
@@ -260,7 +263,19 @@ it("walks Cancel -> Reopen -> Allow and record, keeps the App mounted while coll
     emit({ sessionId, event: { kind: "opened", path: "/alice/item/42", account: "demo" } });
   expect(delivered).not.toHaveBeenCalled();
 
+  // The host controls stay reachable while detail covers the feed.
+  await userEvent.click(screen.getByRole("button", { name: "Close panel" }));
+  await vi.waitFor(() => {
+    expect(capturedBridge!.getState()).toMatchObject({ panelOpen: false, status: "paused" });
+  });
+  await userEvent.click(screen.getByRole("button", { name: "Back to list" }));
+  await vi.waitFor(() => {
+    expect(capturedBridge!.getState()).toMatchObject({ detailOpen: false, status: "active" });
+  });
+
   // Esc closes detail first, then closes panel on second Esc.
+  await userEvent.click(screen.getByRole("button", { name: "Toggle right panel" }));
+  await openDetail();
   await userEvent.keyboard("{Escape}");
   await vi.waitFor(() => {
     expect(screen.container.querySelector("[data-app-browser-detail-overlay]")).toBeNull();

@@ -11,6 +11,8 @@ import { NativeBaseSources } from "../apps/baseAccess/NativeBaseCards";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 // bottega: Place private receipts beside their replies in the native feed.
 import { useMobileSnoozeTimeline } from "../apps/workspace/useMobileSnoozeTimeline";
+// bottega: Browse prompts from the feed edge without a permanent control.
+import { DirectoryHighlight, ThreadDirectory } from "../apps/workspace/ThreadDirectory";
 import { htmlRenderCitation } from "@t3tools/client-runtime/html-render-citation";
 import { useAtomValue } from "@effect/atom-react";
 import {
@@ -3140,6 +3142,8 @@ function renderFeedEntry(
               }}
             >
               {presentation.attribution === "guest" ? <GuestBubbleTint /> : null}
+              {/* bottega: Mark the directory destination without changing bubble dimensions. */}
+              <DirectoryHighlight rowId={entry.id} />
               {foldRowId !== null ? (
                 <AgentMessageFoldHeader
                   environmentId={senderRef?.environmentId ?? props.environmentId}
@@ -5835,8 +5839,22 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
         {/* In a split, rows only re-wrap in the render that hands the list its new width. A native
             column resize would re-wrap them first, and the list would place the taller or shorter
             rows at their old offsets until their measurements came back. */}
-        <View
-          className="flex-1"
+        {/* bottega: Let the feed own normal touches and the directory own a deliberate left pull. */}
+        <ThreadDirectory
+          enabled={focused && !settling && props.contentPresentation.kind === "ready"}
+          rows={groupedFeed}
+          listRef={listRef}
+          headerSize={headerSizeRef}
+          openingId={workflowOpening?.messageId}
+          history={props.historyControls}
+          formatTime={formatMessageTime}
+          width={viewportWidth}
+          height={viewportHeight}
+          top={anchorTopInset}
+          nativeInset={contentTopInsetOffset}
+          right={contentRightInset}
+          bottom={bottomContentInset}
+          keyboardOffset={props.keyboardOffset}
           style={splitLayout && viewportWidth > 0 ? { width: viewportWidth } : undefined}
         >
           {/* oxlint-disable-next-line t3code/require-registered-list-scroll -- ThreadFeedScrollView is passed through the iOS-only spread below; the prop rejects undefined. */}
@@ -6004,7 +6022,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
               paddingRight: contentHorizontalPadding + contentRightInset,
             }}
           />
-        </View>
+        </ThreadDirectory>
         {/* bottega: A delivered letter is content in an otherwise empty conversation. */}
         {presentedFeed.length === 0 &&
         !statusOnly &&

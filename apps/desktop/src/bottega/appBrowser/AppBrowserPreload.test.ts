@@ -24,18 +24,13 @@ const observeManifest: AppBrowserObserveManifest = {
   maxSnapshotBytes: 32_768,
 };
 
-function stubRect(element: Element, rect: { top: number; height: number; width?: number }) {
-  vi.spyOn(element, "getBoundingClientRect").mockReturnValue({
-    x: 0,
-    y: rect.top,
-    top: rect.top,
-    left: 0,
-    width: rect.width ?? 600,
-    height: rect.height,
-    right: rect.width ?? 600,
-    bottom: rect.top + rect.height,
-    toJSON: () => ({}),
-  } as DOMRect);
+function stubRect(
+  element: Element,
+  rect: { top: number; height: number; width?: number; left?: number },
+) {
+  vi.spyOn(element, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(rect.left ?? 0, rect.top, rect.width ?? 600, rect.height),
+  );
 }
 
 afterEach(() => {
@@ -206,6 +201,11 @@ it("loads previews only for visible cards and cancels requests when observation 
     },
   });
   expect(request).not.toHaveBeenCalled();
+  for (const left of [-600, window.innerWidth]) {
+    stubRect(card, { top: 100, height: 200, left });
+    controller.scanNow();
+    expect(request).not.toHaveBeenCalled();
+  }
   stubRect(card, { top: 100, height: 200 });
   controller.scanNow();
   controller.scanNow();

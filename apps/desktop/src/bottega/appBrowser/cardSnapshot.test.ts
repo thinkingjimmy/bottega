@@ -245,4 +245,14 @@ it("projects only declared thumbnails and keeps image addresses and video source
   expect(small.structuralTruncated).toBe(false);
   expect(JSON.stringify(small.snapshot)).toContain("/alice/item/42");
   expect(small.bytes).toBeLessThanOrEqual(768);
+
+  const full = makeCard(`<article><a href="/alice/item/42">Post</a>
+    ${"<span></span>".repeat(40)}
+    <video poster="https://media.example/posters/1.jpg"></video>
+  </article>`);
+  const plain = projectCardSnapshot(full, config);
+  expect(plain.snapshot?.children?.[0]?.path).toBe("/alice/item/42");
+  expect(projectCardSnapshot(full, { ...options, maxSnapshotBytes: plain.bytes + 512 })).toEqual(
+    plain,
+  );
 });
