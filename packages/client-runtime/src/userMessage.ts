@@ -47,6 +47,8 @@ export const IDLE_COMPACTION_TITLES = {
 } satisfies Record<OrchestrationV2IdleCompaction, string>;
 
 const LEGACY_AUTOMATION_PREFIX = /^\[Triggered by schedule task: [^\r\n]+\]\r?\n\r?\n/;
+/** A message that moved here with its thread; see `importedMessageEvents` on the server. */
+const MOVED_MESSAGE_ID = /^thread:import:[0-9a-f]+:\d+$/;
 const LEGACY_AUTOMATION_MESSAGE_ID = /^scheduled-task-message:(.+):\d+:(?:scheduled|manual)$/;
 
 // bottega: Untitled cards still identify which type the preview opens.
@@ -318,7 +320,10 @@ export function resolveUserMessagePresentation(
     return {
       text: message.text,
       attribution: "automation",
-      scheduledTaskId: message.scheduledTaskId,
+      // The task stayed on the other machine, so there is none here to look up or open.
+      scheduledTaskId: MOVED_MESSAGE_ID.test(message.id ?? "")
+        ? undefined
+        : message.scheduledTaskId,
     };
   }
   // bottega: Keep authored notes and clipboard text separate from the receipt's agent context.
