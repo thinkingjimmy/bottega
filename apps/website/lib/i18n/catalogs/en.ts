@@ -663,16 +663,6 @@ export const en = {
           installed: "Dependencies installed",
           noTracking: "No analytics or tracking packages",
         },
-        relayPanel: {
-          phoneTitle: "Your phone",
-          phoneSub: "Prompt · Approve",
-          relayTitle: "Connect tunnel",
-          relayStatus: "Forwards traffic only",
-          relaySub: "No chat or file storage",
-          computerTitle: "Your computer",
-          computerSub: "Runs & saves locally",
-          caption: "Your chats and project files stay on your computer—never stored centrally.",
-        },
       },
     },
     apps: {
@@ -1169,89 +1159,73 @@ export const en = {
         "Sign in with your Bottega account to reach your computer from phone or web—approve commands, view synced Canvas and Device previews, and keep files local.",
       label: "Remote Control",
       menuCopy: "Check in from your phone or tablet while your Mac works.",
-      title:
-        "Step away from your desk and keep local tasks moving from your phone or another computer.",
-      deck: "Sign in to the same Bottega account and your devices link automatically. Dispatch tasks, approve local commands, and follow threads and PR progress on the go—still backed by the Agent CLIs and files on your own machine.",
-      rows: {
-        bridge: {
-          title: "Dispatch tasks and approve commands without returning to your desk",
-          body: "Working with AI often means waiting minutes while your machine runs, then tapping once to approve. Grab coffee, commute, or lean back on the couch—open your phone to send prompts, approve local commands, and watch live diffs and test results.",
-        },
-        canvas: {
-          title: "Your desktop Canvas, viewable and ready on mobile too",
-          body: "Design reviews don’t have to wait until you’re back at your desk. Multi-screen Canvas boards open on your computer stay live-synced to your phone with single-board focus, touch zoom, and quick board switching—matching your desktop Canvas experience.",
-          mobileSubtitle: "Saved · Board 3 / 3",
-        },
-        device: {
-          title: "Touch and test live desktop simulators right from your phone",
-          body: "iOS and Android simulators running on your computer aren’t tied to your monitor anymore. Mobile adapts the live simulator view for touch with a floating control bar for Home, app switcher, stream reload, iOS rotation, Android back, and quick switching across running simulators.",
-        },
-        relay: {
-          title: "Connect forwards in real time while files stay on your computer",
-          body: "Remote access never requires uploading your repository or chat history to cloud storage. Bottega Connect protects traffic in transit and forwards straight to your machine without centralized storage—preferring direct LAN links when on the same network, and working offline locally when Connect is off.",
-        },
-      },
-      faq: {
-        title: "Frequently asked questions about Remote Control",
-        subtitle: "Every answer is already open—no expanding accordions one by one.",
-        filterLabel: "Filter FAQ by topic",
-        allTab: "All",
-        groups: [
-          {
-            id: "connection",
-            title: "Connection & devices",
-            items: [
-              {
-                question: "Do I need a public IP, port forwarding, or a self-hosted VPN?",
-                answer:
-                  "No. Sign in with the same Bottega account on your computer and phone to link automatically. Devices on the same LAN connect directly first, and seamlessly switch to the Connect tunnel when you step out onto 5G or café Wi-Fi.",
-              },
-              {
-                question:
-                  "What else can I do from a phone or tablet besides chat and command approvals?",
-                answer:
-                  "Send voice notes, reorder queued prompts, review and merge PR cards inline, view and edit Base tables, inspect synced Canvas boards, touch live desktop simulators, and preview your computer’s localhost web apps through a secure loopback tunnel.",
-              },
-            ],
-          },
-          {
-            id: "security",
-            title: "Security & privacy",
-            items: [
-              {
-                question: "Does the relay store my code or chat history?",
-                answer:
-                  "No. Conversations, source code, and project files stay on your own computer. Bottega Connect protects traffic in transit and only forwards in real time without centralized storage, and the product ships with zero telemetry.",
-              },
-              {
-                question: "How are new devices checked, and what if I lose my phone?",
-                answer:
-                  "Each device holds its own DPoP identity key, and you can enable local approval for every first-time device connection in Settings. If your phone is lost, sign it out from a connected computer to revoke its Connect session on reachable, writable same-account hosts—check any incomplete sign-out notice and retry once the affected host is reachable and writable, and revoke any separate manual pairing sessions on the host itself.",
-              },
-            ],
-          },
-          {
-            id: "plans",
-            title: "Trial & plans",
-            items: [
-              {
-                question: "Do I have to pay to use Bottega locally on my own computer?",
-                answer:
-                  "No. Local use—every Agent, App, Base view, and editor—is free forever. Remote control of your computer from a phone or another device through Bottega Connect needs either the free trial or a plan, on every network including home Wi-Fi.",
-              },
-              {
-                question: "How many computers does a plan cover, and does it renew by itself?",
-                answer:
-                  "A plan sets how many computers can have remote control on: 1 with Basic, 3 with Pro. Phones, tablets, and computers that only control other computers are not counted. The free trial lasts 7 days on up to 3 computers and needs no card. A plan is a one-time purchase, valid for one year from the moment of payment, and it does not renew by itself.",
-              },
-            ],
-          },
-        ],
-        contactTitle: "Want the full plan details and prices?",
-        contactDescription:
-          "See what Free, Basic, and Pro include and the pricing FAQ, or write to us anytime.",
-        contactCta: "View pricing plans",
-      },
+      title: "Try Remote Control with the June review slides",
+      headline: ["Catch your", "train.", "Finish the", "deck."],
+      deck: "Your Agent drafted tomorrow’s slides on your office Mac.",
+      connect: "Use Bottega Connect to review them and ask for edits from your phone.",
+      mobileDeck:
+        "Use Bottega Connect to review slides on your Mac and ask for edits from your phone.",
+      choose: "Choose a device",
+      phone: "Phone",
+      foldable: "Foldable",
+      fold: "Fold",
+      unfold: "Unfold",
+      rotate: "Rotate iPad",
+      skip: "Skip",
+      slides: "June review",
+      open: "Open the June review slides",
+      expand: "Expand slides",
+      restore: "Restore workspace",
+      close: "Close slides",
+      previous: "Previous slide",
+      next: "Next slide",
+      thumbnails: "Slide thumbnails",
+      cover: ["June", "in review"],
+      growth: "Growth team",
+      report: "Monthly report",
+      signups: "June signups",
+      gain: "25% vs. May",
+      priorities: "July priorities",
+      list: [
+        "Shorten the signup form.",
+        "Test the new welcome email.",
+        "Talk to five new customers.",
+      ],
+      tasks: [
+        "Launch notes",
+        "Onboarding",
+        "Signup analysis",
+        "Email test",
+        "Retention",
+        "Growth review",
+      ],
+      request: "Make slides for tomorrow’s growth review.",
+      created: "Created an Artifact",
+      summary: "June had 1,280 signups. May had 1,024.",
+      edit: "Add the % change vs. May.",
+      send: "Send request to add the change since May",
+      updating: "Updating slide 2…",
+      updated: "Slide 2 now shows 25% growth.",
+      search: "Search",
+      space: "Space",
+      projects: "Projects",
+      ask: "Ask Agent",
+      away: ["Leave your desk.", "Keep working."],
+      awayCopy:
+        "Use your phone to start tasks on your Mac. Bottega notifies you as each one finishes.",
+      date: "Monday, June 30",
+      ago: "{count}m ago",
+      privacy: "Your files stay on your Mac.",
+      local:
+        "Even when you ask for changes from your phone, your Agent edits the original deck on your Mac. Your slides and chats are saved there.",
+      relay:
+        "Bottega Connect links your devices directly when it can. If they need a relay, it forwards data in real time without saving your files or chats.",
+      disclosure: "What the relay can see",
+      transport:
+        "Traffic is encrypted in transit. The relay provider can read what it forwards. End-to-end encryption isn’t available yet.",
+      provider:
+        "Your chosen AI provider receives what your Agent sends. Remote Control keeps the task on your Mac. Delegating it to another computer requires separate permission.",
+      policy: "Read the privacy policy",
     },
     "review-ui": {
       metaTitle: "Review UI — Interactive Offline UI Journey Sign-off",

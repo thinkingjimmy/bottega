@@ -667,17 +667,6 @@ export const es = {
           installed: "Dependencias instaladas",
           noTracking: "Sin paquetes de analítica ni seguimiento",
         },
-        relayPanel: {
-          phoneTitle: "Tu móvil",
-          phoneSub: "Enviar · Aprobar",
-          relayTitle: "Túnel Connect",
-          relayStatus: "Solo reenvío",
-          relaySub: "Sin guardar chats ni archivos",
-          computerTitle: "Tu ordenador",
-          computerSub: "Ejecución y guardado local",
-          caption:
-            "Tus chats y archivos de proyecto se quedan en tu ordenador, sin almacenamiento centralizado.",
-        },
       },
     },
     apps: {
@@ -1177,89 +1166,72 @@ export const es = {
         "Inicia sesión con tu cuenta de Bottega para conectar equipo y móvil: aprueba comandos, consulta Canvas sincronizado y mantén archivos en local.",
       label: "Control remoto",
       menuCopy: "Sigue el progreso de tu Mac desde el móvil o la tableta.",
-      title:
-        "Aléjate del escritorio y sigue avanzando tareas locales desde el móvil u otro ordenador.",
-      deck: "Inicia sesión con la misma cuenta de Bottega y tus dispositivos se enlazan solos. Envía tareas, aprueba comandos locales y sigue hilos y PR fuera del escritorio — siempre ejecutándose sobre tus CLI de Agente y archivos locales.",
-      rows: {
-        bridge: {
-          title: "Envía tareas y aprueba comandos sin volver al escritorio",
-          body: "Trabajar con IA suele ser esperar unos minutos mientras tu equipo ejecuta y tocar una vez para confirmar. Mientras tomas café, vas en transporte o descansas en el sofá, abre el móvil para enviar tareas, aprobar comandos locales y ver diffs y pruebas en vivo.",
-        },
-        canvas: {
-          title: "El lienzo Canvas de tu equipo, listo y sincronizado en el móvil",
-          body: "Las revisiones de diseño no tienen que esperar a que regreses al escritorio. Los tableros Canvas abiertos en tu ordenador se sincronizan en tiempo real con el móvil con foco en una pantalla, zoom táctil y cambio rápido entre vistas — con la misma experiencia que en PC.",
-          mobileSubtitle: "Saved · Pantalla 3 / 3",
-        },
-        device: {
-          title: "Toca y prueba los simuladores de tu equipo directo desde el móvil",
-          body: "Los simuladores de iOS y Android que corren en tu ordenador ya no quedan atados al monitor. La vista móvil adapta el simulador en vivo al control táctil con una barra flotante para inicio, selector de apps, recarga de señal, rotación en iOS, botón atrás en Android y cambio rápido entre simuladores activos.",
-        },
-        relay: {
-          title: "Connect solo reenvía en tiempo real; tus archivos siguen en tu equipo",
-          body: "Activar el control remoto nunca exige subir tu repositorio ni tus conversaciones a la nube. Bottega Connect protege el tráfico en tránsito y reenvía directo a tu ordenador sin almacenamiento centralizado; prioriza conexión directa en LAN y funciona 100 % en local al desactivar Connect.",
-        },
-      },
-      faq: {
-        title: "Preguntas frecuentes sobre Control remoto",
-        subtitle: "Todas las respuestas ya están abiertas; no hace falta desplegarlas una por una.",
-        filterLabel: "Filtrar preguntas frecuentes por tema",
-        allTab: "Todas",
-        groups: [
-          {
-            id: "connection",
-            title: "Conexión y dispositivos",
-            items: [
-              {
-                question: "¿Necesito IP pública, abrir puertos o montar una VPN propia?",
-                answer:
-                  "No. Inicia sesión con la misma cuenta de Bottega en tu ordenador y en el móvil para enlazarlos automáticamente. Si comparten red local priorizan conexión directa y pasan sin cortes al túnel de Connect al cambiar a 5G o Wi-Fi externo.",
-              },
-              {
-                question:
-                  "¿Qué más puedo hacer desde el móvil o tablet además de chatear y aprobar comandos?",
-                answer:
-                  "Enviar notas de voz, reordenar mensajes en cola, revisar y fusionar PR desde la tarjeta del chat, consultar y editar tablas de Base, explorar tableros Canvas, tocar simuladores del escritorio y previsualizar tu localhost mediante un túnel seguro.",
-              },
-            ],
-          },
-          {
-            id: "security",
-            title: "Seguridad y privacidad",
-            items: [
-              {
-                question: "¿El relé almacena mi código o historial de chat?",
-                answer:
-                  "No. Las conversaciones, el código y los archivos del proyecto permanecen siempre en tu ordenador. Bottega Connect protege las comunicaciones en tránsito y solo reenvía en tiempo real sin almacenamiento centralizado, con cero telemetría.",
-              },
-              {
-                question: "¿Cómo se controla un dispositivo nuevo y qué pasa si pierdo el móvil?",
-                answer:
-                  "Cada dispositivo guarda su propia clave DPoP y puedes activar la aprobación local en el equipo para cada nueva conexión desde Ajustes. Si pierdes el móvil, cierra su sesión desde un ordenador conectado para revocar su acceso Connect en los hosts accesibles y con permiso de escritura de la misma cuenta; revisa cualquier aviso de cierre incompleto para reintentarlo cuando el host afectado vuelva a estar accesible y editable, y revoca aparte cualquier emparejamiento manual en el propio host.",
-              },
-            ],
-          },
-          {
-            id: "plans",
-            title: "Prueba y planes",
-            items: [
-              {
-                question: "¿Tengo que pagar para usar Bottega en local en mi ordenador?",
-                answer:
-                  "No. El uso local —todos los Agentes, Apps, vistas de Base y editores— es gratis para siempre. El control remoto de tu ordenador desde un móvil u otro dispositivo, mediante Bottega Connect, necesita la prueba gratuita o un plan, en cualquier red, incluido el Wi-Fi de casa.",
-              },
-              {
-                question: "¿Cuántos ordenadores cubre un plan y se renueva solo?",
-                answer:
-                  "Un plan fija cuántos ordenadores pueden tener el control remoto activado: 1 con Basic y 3 con Pro. Los móviles, las tablets y los ordenadores que solo controlan a otros no cuentan. La prueba gratuita dura 7 días, en hasta 3 ordenadores, sin tarjeta. Un plan es una compra única, válida durante un año desde el momento del pago, y no se renueva por sí solo.",
-              },
-            ],
-          },
-        ],
-        contactTitle: "¿Quieres ver el detalle de los planes y los precios?",
-        contactDescription:
-          "Consulta qué incluyen Free, Basic y Pro y las preguntas frecuentes sobre precios, o escríbenos cuando quieras.",
-        contactCta: "Ver planes y precios",
-      },
+      title: "Prueba el control remoto con el informe de junio",
+      headline: ["Sube al", "tren.", "Termina tu", "presentación."],
+      deck: "Tu Agente ha preparado las diapositivas de mañana en el Mac de la oficina.",
+      connect: "Con Bottega Connect, revísalas y pide cambios desde el móvil.",
+      mobileDeck:
+        "Con Bottega Connect, revisa las diapositivas del Mac y pide cambios desde el móvil.",
+      choose: "Elige un dispositivo",
+      phone: "Móvil",
+      foldable: "Plegable",
+      fold: "Plegar",
+      unfold: "Desplegar",
+      rotate: "Girar iPad",
+      skip: "Omitir",
+      slides: "Informe de junio",
+      open: "Abrir las diapositivas de junio",
+      expand: "Ampliar diapositivas",
+      restore: "Restaurar el espacio de trabajo",
+      close: "Cerrar diapositivas",
+      previous: "Diapositiva anterior",
+      next: "Diapositiva siguiente",
+      thumbnails: "Miniaturas de diapositivas",
+      cover: ["Informe", "de junio"],
+      growth: "Equipo de crecimiento",
+      report: "Informe mensual",
+      signups: "Altas en junio",
+      gain: "25 % más",
+      priorities: "Prioridades de julio",
+      list: [
+        "Acortar el formulario.",
+        "Probar el correo de bienvenida.",
+        "Hablar con cinco clientes.",
+      ],
+      tasks: [
+        "Lanzamiento",
+        "Bienvenida",
+        "Análisis de altas",
+        "Prueba de correo",
+        "Retención",
+        "Crecimiento",
+      ],
+      request: "Prepara las diapositivas para la reunión de mañana.",
+      created: "Artifact creado",
+      summary: "Hubo 1280 altas en junio y 1024 en mayo.",
+      edit: "Añade el aumento en % respecto a mayo.",
+      send: "Enviar solicitud de cambio",
+      updating: "Actualizando…",
+      updated: "La diapositiva 2 ya indica un aumento del 25 %.",
+      search: "Buscar",
+      space: "Espacio",
+      projects: "Proyectos",
+      ask: "Preguntar",
+      away: ["Sal de la oficina.", "Sigue trabajando."],
+      awayCopy: "Inicia tareas en tu Mac desde el móvil. Bottega te avisa cuando termina cada una.",
+      date: "Lunes, 30 de junio",
+      ago: "Hace {count} min",
+      privacy: "Tus archivos se quedan en tu Mac.",
+      local:
+        "Aunque pidas cambios desde el móvil, tu Agente edita el original en tu Mac. Allí se guardan las diapositivas y los chats.",
+      relay:
+        "Bottega Connect enlaza tus dispositivos directamente cuando es posible. Si hace falta un servidor de retransmisión, envía los datos en tiempo real sin guardar archivos ni chats.",
+      disclosure: "Qué puede ver el servidor",
+      transport:
+        "El tráfico se cifra en tránsito. El proveedor de retransmisión puede leer lo que envía. El cifrado de extremo a extremo aún no está disponible.",
+      provider:
+        "El proveedor de IA elegido recibe lo que envía tu Agente. La tarea se ejecuta en tu Mac. Para delegarla en otro ordenador se necesita un permiso aparte.",
+      policy: "Leer la política de privacidad",
     },
     "review-ui": {
       metaTitle: "Review UI — Mapa interactivo sin conexión para validar UI",

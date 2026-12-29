@@ -667,17 +667,6 @@ export const fr = {
           installed: "Dépendances installées",
           noTracking: "Aucun paquet d’analyse ni de suivi",
         },
-        relayPanel: {
-          phoneTitle: "Votre téléphone",
-          phoneSub: "Prompts · Validations",
-          relayTitle: "Tunnel Connect",
-          relayStatus: "Transfert seul",
-          relaySub: "Aucun chat ni fichier stocké",
-          computerTitle: "Votre ordinateur",
-          computerSub: "Exécution et stockage locaux",
-          caption:
-            "Vos chats et fichiers de projet restent sur votre ordinateur, sans stockage centralisé.",
-        },
       },
     },
     apps: {
@@ -1177,91 +1166,74 @@ export const fr = {
         "Connectez-vous au même compte Bottega pour relier PC et mobile : approuvez les commandes, consultez Canvas et gardez vos fichiers en local.",
       label: "Contrôle à distance",
       menuCopy: "Suivez le travail du Mac depuis votre téléphone ou tablette.",
-      title:
-        "Quittez votre bureau et faites avancer vos tâches locales depuis votre téléphone ou un autre ordinateur.",
-      deck: "Connectez-vous au même compte Bottega pour relier automatiquement vos appareils. Lancez une tâche, approuvez une commande locale et suivez vos fils et PR en déplacement — toujours sur vos CLI d’Agent et fichiers locaux.",
-      rows: {
-        bridge: {
-          title: "Lancez des tâches et approuvez les commandes sans revenir au bureau",
-          body: "Travailler avec l’IA consiste souvent à laisser la machine tourner quelques minutes puis à cliquer une fois pour valider. Dans le train ou sur le canapé, ouvrez votre téléphone pour envoyer des instructions, approuver une commande et lire les diffs et tests en direct.",
-        },
-        canvas: {
-          title: "Votre Canvas de bureau, synchronisé et prêt sur mobile",
-          body: "Inutile d’attendre de rentrer au bureau pour valider une maquette. Les écrans Canvas ouverts sur votre ordinateur se synchronisent en direct sur mobile avec vue centrée, zoom tactile et changement rapide d’écran — avec la même cohérence que sur bureau.",
-          mobileSubtitle: "Saved · Écran 3 / 3",
-        },
-        device: {
-          title: "Touchez et testez les simulateurs du bureau directement sur téléphone",
-          body: "Les simulateurs iOS et Android lancés sur votre ordinateur ne sont plus coincés devant votre écran. La vue mobile adapte le flux en direct au tactile avec une barre flottante : accueil, sélecteur d’apps, rechargement du flux, rotation sur iOS, retour sur Android et bascule rapide entre simulateurs actifs.",
-        },
-        relay: {
-          title: "Connect relaie en temps réel, vos fichiers restent sur votre ordinateur",
-          body: "Le contrôle à distance n’exige jamais d’envoyer votre dépôt ou votre historique dans le cloud. Bottega Connect protège le trafic en transit et relaie directement vers votre machine sans stockage centralisé, privilégie le réseau local direct et reste 100 % local lorsque Connect est coupé.",
-        },
-      },
-      faq: {
-        title: "Questions fréquentes sur le contrôle à distance",
-        subtitle: "Toutes les réponses sont déjà ouvertes — inutile de déplier chaque question.",
-        filterLabel: "Filtrer la FAQ par thème",
-        allTab: "Tout",
-        groups: [
-          {
-            id: "connection",
-            title: "Connexion et appareils",
-            items: [
-              {
-                question: "Faut-il configurer une IP publique, une redirection de port ou un VPN ?",
-                answer:
-                  "Non. Connectez-vous au même compte Bottega sur votre ordinateur et votre téléphone pour les relier automatiquement. Sur le même réseau local, la connexion directe est privilégiée, puis bascule sans coupure vers le tunnel Connect en 5G ou sur le Wi-Fi d’un café.",
-              },
-              {
-                question:
-                  "Que peut-on faire d’autre sur téléphone ou tablette en plus du chat et des validations ?",
-                answer:
-                  "Envoyer des notes vocales, réorganiser les messages en file d’attente, relire et fusionner les PR directement dans le fil, consulter et éditer vos tables Base, parcourir Canvas, manipuler les simulateurs du bureau et prévisualiser votre localhost via un tunnel sécurisé.",
-              },
-            ],
-          },
-          {
-            id: "security",
-            title: "Sécurité et confidentialité",
-            items: [
-              {
-                question: "Le relais stocke-t-il mon code ou mon historique de conversation ?",
-                answer:
-                  "Non. Vos conversations, votre code et vos fichiers de projet restent sur votre ordinateur. Bottega Connect protège les communications en transit et relaie uniquement en temps réel sans stockage centralisé, avec zéro télémétrie.",
-              },
-              {
-                question:
-                  "Comment contrôler un nouvel appareil et que faire si je perds mon téléphone ?",
-                answer:
-                  "Chaque appareil dispose de sa propre clé DPoP et vous pouvez activer l’approbation locale lors de la première connexion dans les réglages. En cas de perte, déconnectez l’appareil depuis un ordinateur connecté pour révoquer sa session Connect sur les hôtes joignables et modifiables du même compte : vérifiez tout avis de déconnexion incomplète pour réessayer dès que l’hôte concerné est de nouveau joignable et modifiable, et révoquez séparément toute session d’appairage manuel sur l’hôte concerné.",
-              },
-            ],
-          },
-          {
-            id: "plans",
-            title: "Essai et formules",
-            items: [
-              {
-                question: "Dois-je payer pour utiliser Bottega en local sur mon ordinateur ?",
-                answer:
-                  "Non. L’usage local — tous les Agents, Apps, vues Base et éditeurs — est gratuit pour toujours. Le contrôle à distance de votre ordinateur depuis un téléphone ou un autre appareil, via Bottega Connect, nécessite l’essai gratuit ou une formule, sur tous les réseaux, y compris le Wi-Fi de la maison.",
-              },
-              {
-                question:
-                  "Combien d’ordinateurs une formule couvre-t-elle, et se renouvelle-t-elle toute seule ?",
-                answer:
-                  "Une formule fixe le nombre d’ordinateurs qui peuvent avoir le contrôle à distance activé : 1 avec Basic, 3 avec Pro. Les téléphones, les tablettes et les ordinateurs qui servent seulement à en contrôler d’autres ne sont pas comptés. L’essai gratuit dure 7 jours, pour 3 ordinateurs au maximum, sans carte. Une formule est un achat unique, valable un an à compter du moment du paiement, et elle ne se renouvelle pas d’elle-même.",
-              },
-            ],
-          },
-        ],
-        contactTitle: "Envie de voir le détail des formules et les tarifs ?",
-        contactDescription:
-          "Consultez ce que comprennent Free, Basic et Pro ainsi que la FAQ des tarifs, ou écrivez-nous à tout moment.",
-        contactCta: "Voir les tarifs",
-      },
+      title: "Essayez le contrôle à distance avec le bilan de juin",
+      headline: ["Prenez le", "train.", "Finissez vos", "diapos."],
+      deck: "Votre Agent a préparé les diapos de demain sur le Mac du bureau.",
+      connect:
+        "Avec Bottega Connect, relisez-les et demandez des modifications sur votre téléphone.",
+      mobileDeck:
+        "Avec Bottega Connect, relisez les diapos du Mac et demandez des modifications sur votre téléphone.",
+      choose: "Choisir un appareil",
+      phone: "Téléphone",
+      foldable: "Pliable",
+      fold: "Plier",
+      unfold: "Déplier",
+      rotate: "Pivoter l’iPad",
+      skip: "Passer",
+      slides: "Bilan de juin",
+      open: "Ouvrir les diapositives de juin",
+      expand: "Agrandir les diapos",
+      restore: "Revenir à l’espace de travail",
+      close: "Fermer les diapos",
+      previous: "Diapositive précédente",
+      next: "Diapositive suivante",
+      thumbnails: "Miniatures des diapositives",
+      cover: ["Bilan", "de juin"],
+      growth: "Équipe croissance",
+      report: "Rapport mensuel",
+      signups: "Inscriptions en juin",
+      gain: "25 % de plus",
+      priorities: "Priorités de juillet",
+      list: [
+        "Simplifier l’inscription.",
+        "Tester le courriel de bienvenue.",
+        "Interroger cinq clients.",
+      ],
+      tasks: [
+        "Lancement",
+        "Accueil",
+        "Inscriptions",
+        "Test d’e-mail",
+        "Fidélisation",
+        "Croissance",
+      ],
+      request: "Prépare les diapos pour la réunion de demain.",
+      created: "Artifact créé",
+      summary: "1 280 inscriptions en juin, contre 1 024 en mai.",
+      edit: "Ajoute la hausse en % par rapport à mai.",
+      send: "Envoyer la demande de modification",
+      updating: "Mise à jour en cours…",
+      updated: "La diapo 2 indique une hausse de 25 %.",
+      search: "Rechercher",
+      space: "Espace",
+      projects: "Projets",
+      ask: "Demander",
+      away: ["Quittez le bureau.", "Gardez la main."],
+      awayCopy:
+        "Lancez des tâches sur votre Mac depuis votre téléphone. Bottega vous prévient dès que chacune se termine.",
+      date: "Lundi 30 juin",
+      ago: "Il y a {count} min",
+      privacy: "Vos fichiers restent sur votre Mac.",
+      local:
+        "Quand vous demandez des modifications sur votre téléphone, votre Agent édite l’original sur votre Mac. Vos diapos et vos conversations y sont enregistrées.",
+      relay:
+        "Bottega Connect relie vos appareils directement quand c’est possible. Si un relais est nécessaire, il transmet les données en temps réel sans enregistrer vos fichiers ni vos conversations.",
+      disclosure: "Ce que le relais peut voir",
+      transport:
+        "Le trafic est chiffré en transit. Le fournisseur du relais peut lire ce qu’il transmet. Le chiffrement de bout en bout n’est pas encore disponible.",
+      provider:
+        "Le fournisseur d’IA choisi reçoit ce que votre Agent envoie. Les tâches restent sur votre Mac. Leur délégation à un autre ordinateur demande une autorisation distincte.",
+      policy: "Lire la politique de confidentialité",
     },
     "review-ui": {
       metaTitle: "Review UI — Carte de validation UI hors ligne",

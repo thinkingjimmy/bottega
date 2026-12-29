@@ -39,12 +39,7 @@ export function FeaturePageView({ locale, slug }: { locale: Locale; slug: string
       {feature.layout === "all-in-one" ? (
         <AllInOneFeatureArticle feature={feature} catalog={catalog} demo={demo} locale={locale} />
       ) : feature.layout === "remote-control" ? (
-        <RemoteControlFeatureArticle
-          feature={feature}
-          catalog={catalog}
-          demo={demo}
-          locale={locale}
-        />
+        <RemoteControlFeatureArticle catalog={catalog} locale={locale} />
       ) : (
         <ReviewUiFeatureArticle feature={feature} catalog={catalog} demo={demo} locale={locale} />
       )}

@@ -617,16 +617,6 @@ export const zhCN = {
           installed: "依赖已安装",
           noTracking: "没有分析或跟踪相关的依赖",
         },
-        relayPanel: {
-          phoneTitle: "你的手机",
-          phoneSub: "发指令 · 批命令",
-          relayTitle: "Connect 隧道",
-          relayStatus: "仅实时转发",
-          relaySub: "不存对话 · 不存文件",
-          computerTitle: "你的电脑",
-          computerSub: "运行与本地落盘",
-          caption: "对话和项目文件留在你的电脑，不做中心化存储",
-        },
       },
     },
     apps: {
@@ -1112,87 +1102,57 @@ export const zhCN = {
         "登录同一个 Bottega 账号即可自动互联。用手机派活、批准本机命令、双端同步查看 Canvas 画布与真机模拟器，文件与执行始终留在本机。",
       label: "远程控制",
       menuCopy: "让 Mac 继续工作，随时用手机或平板查看进度。",
-      title: "离开工位，用手机和另一台电脑继续推进本机任务。",
-      deck: "登录同一个 Bottega 账号即可自动互联。出门在外用手机派活、批准本机命令、同步看对话与 PR 进展，背后依然运行在你电脑已登录的 Agent CLI 与本地文件上。",
-      rows: {
-        bridge: {
-          title: "手机派活与命令审批，不等回到桌前",
-          body: "和 AI 干活，大半时间是电脑埋头跑几分钟、等你点一下确认。倒杯水、通勤路上或靠在沙发上，打开手机就能发任务、批准本机命令、看实时文件改动与单测结果。",
-        },
-        canvas: {
-          title: "电脑上的 Canvas 画布，手机上同样能看能评",
-          body: "设计方案不用等到回到工位再拍板。PC 端打开的 Canvas 多屏画布会实时同步到手机，并专门针对移动端做了单屏聚焦、手势缩放与底部切换适配，手机上的浏览与交互体验和 PC 保持一致。",
-          mobileSubtitle: "Saved · 画板 3 / 3",
-        },
-        device: {
-          title: "电脑跑着的真机模拟器，手机上直接触控调试",
-          body: "电脑里启动的 iOS 与 Android 模拟器不再只能守着显示器测。手机端专门适配了远程设备画面与悬浮控制栏，可直接触控操作，并支持返回主屏、多任务切换、刷新画面、iOS 旋转、Android 返回以及多台模拟器快速切换。",
-        },
-        relay: {
-          title: "Connect 仅做实时转发，文件始终留在本机",
-          body: "开启远程连接不需要把代码库或聊天记录上传云端托管。Bottega Connect 保护传输通信并经由隧道直达你的电脑，不对对话和项目文件做中心化存储；同局域网下自动优先直连，关闭 Connect 仍可纯本地运行。",
-        },
-      },
-      faq: {
-        title: "关于远程控制的常见问题",
-        subtitle: "全部答案直接展开，不用逐条点开查看。",
-        filterLabel: "按主题查看 FAQ",
-        allTab: "全部",
-        groups: [
-          {
-            id: "connection",
-            title: "连接与设备",
-            items: [
-              {
-                question: "需要配置公网 IP、端口映射或自建 VPN 吗？",
-                answer:
-                  "不需要。在电脑和手机上登录同一个 Bottega 账号即可自动组网。两台设备同处一个局域网时优先直连本机，出门切到 5G 或咖啡馆 Wi-Fi 时自动无感切到 Connect 隧道。",
-              },
-              {
-                question: "除了发消息和批命令，手机和平板还能做什么？",
-                answer:
-                  "支持发送语音笔记与排队消息调序；还可以在聊天卡片里直接审阅并合并 PR、查看和编辑 Base 表格、同步浏览 Canvas 画布与触控电脑运行的模拟器，以及通过安全回环隧道远程预览本机 localhost 网页。",
-              },
-            ],
-          },
-          {
-            id: "security",
-            title: "安全与隐私",
-            items: [
-              {
-                question: "中继会存储我的代码或聊天记录吗？",
-                answer:
-                  "不会。对话、代码和项目文件始终保存在你自己的电脑本地。Bottega Connect 保护传输中的通信、仅做实时转发，不对对话和项目文件做中心化存储；产品本身零遥测。",
-              },
-              {
-                question: "新设备连接怎么把关？手机遗失怎么办？",
-                answer:
-                  "每台设备持有独立 DPoP 身份密钥，可在设置里开启「新设备首次连接需本机审批」。手机遗失时，可在已联网的电脑上登出该设备以撤销其 Connect 会话及在线同账号主机权限；若有离线或不可写主机未完成撤销，请留意页面提示并在主机恢复在线后重试，独立手动配对会话也需在对应主机上单独撤销。",
-              },
-            ],
-          },
-          {
-            id: "plans",
-            title: "试用与方案",
-            items: [
-              {
-                question: "在自己的电脑上本地使用 Bottega 需要付费吗？",
-                answer:
-                  "不需要。本地使用永久免费，包括全部 Agent、App、Base 视图和编辑器。通过 Bottega Connect 用手机或其他设备远程控制你的电脑，需要免费试用或方案，在任何网络下都一样，包括家里的 Wi-Fi。",
-              },
-              {
-                question: "一个方案包含几台电脑？会自动续费吗？",
-                answer:
-                  "方案决定几台电脑可以打开远程控制：Basic 1 台，Pro 3 台。手机、平板和只用来控制其他电脑的电脑不计入。免费试用 7 天，最多 3 台电脑，不用绑卡。方案买一次，有效期一年，从付款那一刻起算，不会自动续费。",
-              },
-            ],
-          },
-        ],
-        contactTitle: "想了解完整的方案内容和价格？",
-        contactDescription:
-          "查看 Free、Basic 和 Pro 各包含什么，以及定价常见问题，也可以随时写信给我们。",
-        contactCta: "查看定价方案",
-      },
+      title: "用 6 月回顾演示文稿体验远程控制",
+      headline: ["赶上", "末班车。", "改完", "演示稿。"],
+      deck: "Agent 已经在办公室的 Mac 上起草了明天的演示稿。",
+      connect: "通过 Bottega Connect，你可以在手机上查看幻灯片，随时让 Agent 修改。",
+      mobileDeck: "用 Bottega Connect 在手机上查看 Mac 里的演示稿，随时让 Agent 修改。",
+      choose: "选择设备",
+      phone: "手机",
+      foldable: "折叠屏",
+      fold: "折叠",
+      unfold: "展开",
+      rotate: "旋转 iPad",
+      skip: "跳过",
+      slides: "6 月回顾",
+      open: "打开 6 月回顾演示稿",
+      expand: "放大幻灯片",
+      restore: "还原工作区",
+      close: "关闭幻灯片",
+      previous: "上一张",
+      next: "下一张",
+      thumbnails: "幻灯片缩略图",
+      cover: ["6 月", "回顾"],
+      growth: "增长团队",
+      report: "月报",
+      signups: "6 月注册量",
+      gain: "比 5 月多 25%",
+      priorities: "7 月重点",
+      list: ["精简注册表单。", "测试新的欢迎邮件。", "访谈五名新客户。"],
+      tasks: ["发布说明", "新手引导", "注册分析", "邮件测试", "留存分析", "增长回顾"],
+      request: "为明天的增长复盘做一份演示稿。",
+      created: "已创建作品",
+      summary: "6 月有 1,280 人注册，5 月有 1,024 人。",
+      edit: "加上比 5 月增长的百分比。",
+      send: "发送请求，添加比 5 月增长的百分比",
+      updating: "正在修改第 2 张…",
+      updated: "第 2 张已标出 25% 的增幅。",
+      search: "搜索",
+      space: "空间",
+      projects: "项目",
+      ask: "询问 Agent",
+      away: ["离开工位，", "工作继续。"],
+      awayCopy: "用手机给 Mac 下达任务。每完成一项，Bottega 都会通知你。",
+      date: "6 月 30 日 星期一",
+      ago: "{count} 分钟前",
+      privacy: "文件始终留在你的 Mac 上。",
+      local: "即使用手机提出修改，Agent 处理的也是 Mac 上的原稿。演示稿和对话都保存在这台 Mac 上。",
+      relay: "Bottega Connect 会优先让设备直连。需要中继时，中继只实时转发数据，不保存文件或对话。",
+      disclosure: "中继能看到什么",
+      transport: "传输过程经过加密。中继服务商可以读取转发的内容，目前尚不支持端到端加密。",
+      provider:
+        "你选择的 AI 服务商会收到 Agent 发送的内容。远程控制时任务仍在这台 Mac 上运行。委派给另一台电脑需要另行授权。",
+      policy: "阅读隐私政策",
     },
     "review-ui": {
       metaTitle: "Review UI — 真实界面交互式离线验收地图",
