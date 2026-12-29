@@ -290,13 +290,22 @@ it("suspends on the first returning recipient, then revokes at the source after 
   connections.set("mini", endpoint("mini", "other", calls));
   await syncRevocations(storage(device), "mini", open);
   expect(calls).toHaveLength(0);
+  connections.set("mini", { ...mini, call: async <T>() => ({ suspended: false }) as T });
+  await syncRevocations(storage(device), "mini", open);
+  expect(await pendingRevocations(storage(device), pro)).toEqual(["g"]);
   connections.set("mini", mini);
   await syncRevocations(storage(device), "mini", open);
+  expect(await pendingRevocations(storage(device), pro)).toEqual(["g"]);
   expect(calls).toEqual([{ op: "suspend", grantId: "g", version: 1, pro: "pro" }]);
   connections.clear();
   connections.set("pro", pro);
   await syncRevocations(storage(device), "pro", open);
   expect(calls.at(-1)).toEqual({ op: "revoke", grantId: "g", version: 1 });
+  expect(await pendingRevocations(storage(device), pro)).toEqual([]);
+  // The source owns the delivery outbox, even if the recipient has been removed.
+  expect(
+    await revokeGrant(storage(device), pro, { ...grant, grantId: "next" }, undefined, open),
+  ).toBe("revoked");
   expect(await pendingRevocations(storage(device), pro)).toEqual([]);
 });
 

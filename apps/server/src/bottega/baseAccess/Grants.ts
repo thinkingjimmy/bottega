@@ -465,6 +465,46 @@ export const makeGrants = Effect.fn("BaseAccess.grants")(function* (
     yield* sql`UPDATE bottega_base_bindings SET suspended=1 WHERE pro=${pro} AND grant_id=${grantId}
           AND version=${version} AND channel_id=${channelId}`;
   }, sql.withTransaction);
+  const suspend = Effect.fn("BaseAccess.suspend")(function* (
+    session: AuthenticatedSession,
+    profile: string,
+    pro: string,
+    grantId: string,
+    version: number,
+  ) {
+    // Each approval issues a new grant at version 1. Only revocation increments it.
+    if (version !== 1) return { suspended: false };
+    const [bound] = yield* sql<{
+      channel_id: string;
+      owner: string | null;
+      operator: string | null;
+    }>`
+      SELECT b.channel_id,json_extract(r.attempt,'$.miniProfile') AS owner,json_extract(c.trust,'$.operator') AS operator
+      FROM bottega_base_bindings b JOIN bottega_base_channels c ON c.channel_id=b.channel_id AND c.peer_id=b.pro AND c.direction='out'
+      LEFT JOIN bottega_base_requests r ON r.attempt_id=b.channel_id
+      WHERE b.pro=${pro} AND b.grant_id=${grantId} AND b.version=${version}`;
+    if (bound) {
+      // A decision without a profile can only be paused by the original operator or signed source.
+      if (bound.owner ? bound.owner !== profile : bound.operator !== session.sessionId)
+        return { suspended: false };
+      yield* retire(pro, bound.channel_id, grantId, version);
+      return { suspended: true };
+    }
+    // The source assigns the grant ID. Until its receipt arrives, the recipient
+    // knows only the pending decision and must not retire an unrelated channel.
+    const [pending] = yield* sql<{ owner: string | null; retired: number }>`
+      SELECT json_extract(r.attempt,'$.miniProfile') AS owner,
+        coalesce(json_extract(c.trust,'$.retired.grant')=${grantId} AND json_extract(c.trust,'$.retired.version')=${version},0) AS retired
+      FROM bottega_base_channels c JOIN bottega_base_requests r ON r.attempt_id=c.channel_id
+      WHERE c.peer_id=${pro} AND c.direction='out'
+        AND (owner=${profile} OR (owner IS NULL AND json_extract(c.trust,'$.operator')=${session.sessionId}))
+        AND ((r.state='confirming' AND c.state='prepared') OR retired)
+      ORDER BY retired DESC, owner IS NOT NULL DESC LIMIT 1`;
+    if (!pending) return { suspended: false };
+    if (pending.retired) return { suspended: true };
+    yield* sql`INSERT OR IGNORE INTO bottega_base_suspensions VALUES(${pro},${grantId},${version},${pending.owner ?? ""})`;
+    return { suspended: true };
+  }, sql.withTransaction);
   const accept = Effect.fn("BaseAccess.accept")(function* (d: Decision, result: Receipt) {
     if (result.state === "aborted") {
       yield* store.release(d.requestId, d.attemptId, true);
@@ -474,7 +514,10 @@ export const makeGrants = Effect.fn("BaseAccess.grants")(function* (
     const [retirement] =
       yield* sql`SELECT 1 FROM bottega_base_channels WHERE peer_id=${d.pro.id} AND direction='out' AND channel_id=${d.attemptId}
       AND json_extract(trust,'$.retired.grant')=${result.grantId} AND json_extract(trust,'$.retired.version')=1`;
-    if (result.state === "retired" || retirement) {
+    const [suspension] = yield* sql`DELETE FROM bottega_base_suspensions
+      WHERE pro=${d.pro.id} AND grant_id=${result.grantId} AND version=1 AND profile=${d.miniProfile ?? ""}
+      RETURNING grant_id`;
+    if (result.state === "retired" || retirement || suspension) {
       yield* retire(d.pro.id, d.attemptId, result.grantId, 1);
       yield* sql`UPDATE bottega_base_requests SET state='denied',version=version+1,updated=${now}
         WHERE request_id=${d.requestId} AND attempt_id=${d.attemptId} AND state='confirming'`;
@@ -490,7 +533,7 @@ export const makeGrants = Effect.fn("BaseAccess.grants")(function* (
     yield* sql`INSERT INTO bottega_base_bindings(binding_id,pro,grant_id,project_id,generation,task_id,scheduled,version,summary,expires,channel_id)
       VALUES(${bindingId},${d.pro.id},${result.grantId},${d.caller.projectId},${d.caller.generation},${d.duration === "once" ? d.caller.taskId : null},
         ${+d.scheduled},1,${encode(result.summary)},${result.expires},${d.attemptId})`;
-    yield* sql`UPDATE bottega_base_channels SET state='active',trust=json_remove(trust,'$.operator') WHERE peer_id=${d.pro.id} AND channel_id=${d.attemptId} AND direction='out'`;
+    yield* sql`UPDATE bottega_base_channels SET state='active',trust=CASE WHEN ${d.miniProfile ?? null} IS NULL THEN trust ELSE json_remove(trust,'$.operator') END WHERE peer_id=${d.pro.id} AND channel_id=${d.attemptId} AND direction='out'`;
     yield* sql`UPDATE bottega_base_outbox SET delivered=${now} WHERE event_id=${d.attemptId}`;
     const [task] =
       yield* sql<Task>`SELECT * FROM bottega_base_tasks WHERE task_id=${saved.task_id}`;
@@ -511,6 +554,7 @@ export const makeGrants = Effect.fn("BaseAccess.grants")(function* (
     grantFor,
     query,
     revoke,
+    suspend,
     retire,
     close,
     bindings,

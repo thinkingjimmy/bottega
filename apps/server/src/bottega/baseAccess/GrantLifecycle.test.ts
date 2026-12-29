@@ -124,6 +124,7 @@ const setup = Effect.gen(function* () {
     scheduled = false,
     selectionId?: string,
     longTerm?: BaseQuery,
+    miniProfile?: string,
   ) {
     const row = yield* store.create(task, { source: "expenses", purpose: "Budget", query });
     const args = {
@@ -138,6 +139,7 @@ const setup = Effect.gen(function* () {
       attemptId: SecureRandom.uuidV4Unsafe(),
       caller,
       mini: mini.identity,
+      ...(miniProfile ? { miniProfile } : {}),
       pro: pro.identity,
       routes: [],
       scopeDigest: preview.digest,
@@ -581,6 +583,92 @@ it.live(
       expect((yield* grants.settle(mini.identity, cmd)).state).toBe("aborted");
       expect((yield* store.request(d.requestId)).state).toBe("pending");
       expect(yield* store.sql`SELECT * FROM bottega_base_grants`).toHaveLength(0);
+    }).pipe(Effect.provide(services)),
+);
+
+it.live(
+  "persists a client suspension before the lost activation receipt without waiting for the source",
+  () =>
+    Effect.gen(function* () {
+      const { prepare, mini, grants, store, host, session, sources } = yield* setup;
+      const service = yield* host;
+      const { profile } = (yield* service.client(session, { op: "connect" })) as {
+        profile: string;
+      };
+      const { d, cmd } = yield* prepare({}, "project", false, undefined, undefined, profile);
+      const receipt = yield* grants.settle(mini.identity, cmd);
+      if (receipt.state !== "committed") return yield* Effect.die("Missing grant");
+      const pause = { op: "suspend" as const, pro: d.pro.id, grantId: receipt.grantId, version: 1 };
+      expect(yield* service.client(session, pause)).toEqual({ suspended: true });
+      expect(yield* service.client(session, pause)).toEqual({ suspended: true });
+      expect((yield* grants.settle(mini.identity, { ...cmd, op: "resolveAttempt" })).state).toBe(
+        "committed",
+      );
+      const recovered = yield* makeGrants(mini.identity, sources);
+      expect(yield* recovered.accept(d, receipt)).toEqual({ state: "denied" });
+      expect(yield* service.client(session, pause)).toEqual({ suspended: true });
+      expect(yield* recovered.accept(d, receipt)).toEqual({ state: "denied" });
+      expect(yield* service.client(session, pause)).toEqual({ suspended: true });
+      expect(yield* store.sql`SELECT 1 FROM bottega_base_suspensions`).toHaveLength(0);
+      expect((yield* store.request(d.requestId)).state).toBe("denied");
+      expect(yield* store.sql`SELECT 1 FROM bottega_base_bindings WHERE suspended=0`).toHaveLength(
+        0,
+      );
+      expect(yield* store.sql`SELECT 1 FROM bottega_base_outbox WHERE kind='resume'`).toHaveLength(
+        0,
+      );
+    }).pipe(Effect.provide(services)),
+);
+
+it.live("isolates client suspensions by recipient profile, source and grant version", () =>
+  Effect.gen(function* () {
+    const { prepare, mini, grants, host, task, session, sessions } = yield* setup;
+    const service = yield* host;
+    const { profile } = (yield* service.client(session, { op: "connect" })) as { profile: string };
+    const other = {
+      ...session,
+      sessionId: (yield* sessions.issue({ subject: "other" })).sessionId,
+      subject: "other",
+    };
+    const { d, cmd } = yield* prepare({}, "project", false, undefined, undefined, profile);
+    const receipt = yield* grants.settle(mini.identity, cmd);
+    if (receipt.state !== "committed") return yield* Effect.die("Missing grant");
+    const pause = { op: "suspend" as const, pro: d.pro.id, grantId: receipt.grantId, version: 1 };
+    expect(yield* service.client(other, pause)).toEqual({ suspended: false });
+    expect(yield* service.client(session, { ...pause, version: 2 })).toEqual({ suspended: false });
+    expect(yield* service.client(session, { ...pause, pro: "another" })).toEqual({
+      suspended: false,
+    });
+    expect(yield* grants.accept(d, receipt)).toEqual({ state: "approved" });
+    expect(yield* service.client(other, pause)).toEqual({ suspended: false });
+    expect(yield* service.client(session, { ...pause, version: 2 })).toEqual({ suspended: false });
+    expect(yield* grants.bindings(task)).toHaveLength(1);
+    expect(yield* service.client(session, pause)).toEqual({ suspended: true });
+    expect(yield* grants.bindings(task)).toHaveLength(0);
+  }).pipe(Effect.provide(services)),
+);
+
+it.live(
+  "prevents a different session from suspending a legacy binding without a verified recipient profile",
+  () =>
+    Effect.gen(function* () {
+      const { grant, host, session, sessions, grants, task, pro } = yield* setup;
+      const approved = yield* grant({});
+      const service = yield* host;
+      const pause = {
+        op: "suspend" as const,
+        pro: pro.identity.id,
+        grantId: approved.read.grantId,
+        version: 1,
+      };
+      const other = yield* sessions.issue({ subject: "other" });
+      expect(
+        yield* service.client({ ...session, sessionId: other.sessionId, subject: "other" }, pause),
+      ).toEqual({ suspended: false });
+      expect(yield* grants.bindings(task)).toHaveLength(1);
+      const [binding] = yield* grants.bindings(task);
+      yield* grants.retire(pause.pro, binding!.channel_id, pause.grantId, pause.version);
+      expect(yield* grants.bindings(task)).toHaveLength(0);
     }).pipe(Effect.provide(services)),
 );
 

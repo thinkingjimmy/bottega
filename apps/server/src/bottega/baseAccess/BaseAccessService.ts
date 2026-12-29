@@ -965,8 +965,13 @@ const make = Effect.gen(function* () {
       case "revoke":
         return yield* grants.revoke(cmd.grantId, cmd.version);
       case "suspend":
-        yield* sql`UPDATE bottega_base_bindings SET suspended=1 WHERE pro=${cmd.pro} AND grant_id=${cmd.grantId} AND version=${cmd.version}`;
-        return { suspended: true };
+        return yield* grants.suspend(
+          session,
+          yield* writes.profile(session),
+          cmd.pro,
+          cmd.grantId,
+          cmd.version,
+        );
       default:
         return yield* fail("unsupported");
     }
