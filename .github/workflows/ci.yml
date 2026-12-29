@@ -128,23 +128,39 @@ jobs:
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        timeout-minutes: 3
-        with:
+      # bottega: A checkout normally takes about 15 seconds, but now and then the download of the
+      # files stalls without an error. Stop it after a minute and try once more.
+      - &checkout
+        id: checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        timeout-minutes: 1
+        continue-on-error: true
+        with: &checkout_options
           sparse-checkout: |
             /*
             !/.repos/
             !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
           sparse-checkout-cone-mode: false
+      - &checkout_again
+        name: Check out again after a failed checkout
+        if: steps.checkout.outcome != 'success'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        timeout-minutes: 3
+        with: *checkout_options
       - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
         timeout-minutes: 3
         with:
           node-version-file: package.json
           cache: false
           run-install: false
-      - name: Install workspace dependencies
-        timeout-minutes: 5
-        run: vp install --frozen-lockfile || vp install --frozen-lockfile
+      # bottega: No Linux job builds the mobile app, so skip the download of its native markdown
+      # sources, which can stall. An install normally takes about 45 seconds.
+      - &install
+        name: Install workspace dependencies
+        timeout-minutes: 6
+        run: |
+          sed -i '/^  "react-native-enriched-markdown@file:/s/: true$/: false/' pnpm-workspace.yaml
+          timeout -k 10 150 vp install --frozen-lockfile || vp install --frozen-lockfile
       - timeout-minutes: 5
         run: pnpm run typecheck
       - timeout-minutes: 3
@@ -184,23 +200,15 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.changes.outputs.workspace_suites || '[]') }}
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        timeout-minutes: 3
-        with:
-          sparse-checkout: |
-            /*
-            !/.repos/
-            !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
-          sparse-checkout-cone-mode: false
+      - *checkout
+      - *checkout_again
       - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
         timeout-minutes: 3
         with:
           node-version-file: package.json
           cache: false
           run-install: false
-      - name: Install workspace dependencies
-        timeout-minutes: 5
-        run: vp install --frozen-lockfile || vp install --frozen-lockfile
+      - *install
       - name: Setup Chromium
         if: matrix.browser_batches
         timeout-minutes: 4
@@ -264,13 +272,8 @@ jobs:
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          sparse-checkout: |
-            /*
-            !/.repos/
-            !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
-          sparse-checkout-cone-mode: false
+      - *checkout
+      - *checkout_again
       - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
         timeout-minutes: 3
         with:
@@ -298,27 +301,19 @@ jobs:
       # bottega: The shards carry equal loads, and each runs three test files side by side:
       # about half the time of one file at a time. The server config keeps one file at a time
       # for local runs. If a test fails here only under load, fix the test or take
-      # --fileParallelism out again. Five shards end before the longest client suite does.
+      # --fileParallelism out again.
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        timeout-minutes: 3
-        with:
-          sparse-checkout: |
-            /*
-            !/.repos/
-            !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
-          sparse-checkout-cone-mode: false
+      - *checkout
+      - *checkout_again
       - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
         timeout-minutes: 3
         with:
           node-version-file: package.json
           cache: false
           run-install: false
-      - name: Install workspace dependencies
-        timeout-minutes: 5
-        run: vp install --frozen-lockfile || vp install --frozen-lockfile
+      - *install
       - name: Setup Chromium
         timeout-minutes: 4
         uses: ./.github/actions/setup-chromium
@@ -335,24 +330,15 @@ jobs:
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        timeout-minutes: 3
-        with:
-          sparse-checkout: |
-            /*
-            !/.repos/
-            !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
-          sparse-checkout-cone-mode: false
+      - *checkout
+      - *checkout_again
       - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
         timeout-minutes: 3
         with:
           node-version-file: package.json
           cache: false
           run-install: false
-      - id: dependencies
-        name: Install workspace dependencies
-        timeout-minutes: 5
-        run: vp install --frozen-lockfile || vp install --frozen-lockfile
+      - *install
       - timeout-minutes: 4
         run: pnpm --dir apps/desktop run ensure:electron
       - timeout-minutes: 2
