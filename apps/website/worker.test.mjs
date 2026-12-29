@@ -228,6 +228,7 @@ test("public HTML preserves ASSETS browser revalidation while /auth/desktop/ sta
   );
   assert.equal(callback.status, 200);
   assert.equal(callback.headers.get("cache-control"), "private, no-store");
+  assert.equal(callback.headers.get("referrer-policy"), "no-referrer");
 
   const authRedirect = await worker.fetch(
     new Request("https://www.getbottega.app/auth/desktop?code=secret"),
@@ -239,6 +240,7 @@ test("public HTML preserves ASSETS browser revalidation while /auth/desktop/ sta
     "https://www.getbottega.app/auth/desktop/?code=secret",
   );
   assert.equal(authRedirect.headers.get("cache-control"), "private, no-store");
+  assert.equal(authRedirect.headers.get("referrer-policy"), "no-referrer");
 
   const notFound = createAssetsStub({
     status: 404,

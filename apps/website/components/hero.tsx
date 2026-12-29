@@ -2,7 +2,7 @@
 
 /**
  * [INPUT]: Uses browser observers, localized hero copy, HeroWord, HeroDevices, server-rendered CTA actions, product windows, and dynamically loaded AppStudioWindow.
- * [OUTPUT]: Exports HeroSky, Hero, and HeroShowcase composing the Atelier Tactile homepage hero with inline interactive code/product objects and live All-in-one / Anywhere preview.
+ * [OUTPUT]: Exports HeroShowcase composing the Atelier Tactile homepage hero with inline interactive code/product objects and live All-in-one / Anywhere preview.
  * [POS]: Owns homepage hero interactivity, synchronizing headline micro-objects with the desktop Canvas and mobile Connect stage.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,7 +11,6 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { HeroDevices, HeroWord } from "./hero-objects";
 import { D, Stroke } from "./icons";
-import { OnboardingSky } from "./onboarding-sky";
 import { ProductPhone } from "./window/product-phone";
 import { ProductWindow } from "./window/product-window";
 import type { App, ArtifactBoard, DemoData, DemoSurface } from "@/lib/agents";
@@ -24,10 +23,6 @@ const AppStudioWindow = dynamic(
 
 // Let the Apps card's press cue finish before opening the App window.
 const APP_LEAD_OPEN = 1150;
-
-export function HeroSky() {
-  return <OnboardingSky appearance="auto" />;
-}
 
 function splitCodeWord(line: string, codeWord: string): [string, string, string] {
   const index = line.indexOf(codeWord);
@@ -303,8 +298,4 @@ export function HeroShowcase({
       </div>
     </>
   );
-}
-
-export function Hero({ demo, copy }: { demo: DemoData; copy: SiteCatalog["home"]["hero"] }) {
-  return <HeroShowcase demo={demo} copy={copy} actions={null} />;
 }

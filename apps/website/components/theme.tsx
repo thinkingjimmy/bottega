@@ -48,57 +48,35 @@ export function ThemeRuntime() {
 
 export function ThemeToggle({ copy }: { copy: SiteCatalog["theme"] }) {
   const [mode, setMode] = useState<ThemeMode>("auto");
-  const [system, setSystem] = useState<Theme>("light");
 
   useEffect(() => {
-    const query = window.matchMedia(QUERY);
-    const sync = () => setSystem(systemTheme(query));
-
     setMode(readMode(document.documentElement.dataset.themeMode));
-    sync();
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
   }, []);
 
-  function select(target: Theme) {
-    applyTheme(target, system);
+  function select(target: ThemeMode) {
+    applyTheme(target, systemTheme(window.matchMedia(QUERY)));
     try {
       localStorage.setItem(KEY, target);
     } catch {
-      /* Storage is optional; the current document still receives the requested mode. */
+      /* Storage is optional. The current document still receives the requested mode. */
     }
     setMode(target);
   }
 
-  const appearance = mode === "auto" ? system : mode;
-  const labels = { ...copy, auto: copy.auto.replace("{system}", copy[system]) };
-  const next: Theme = appearance === "dark" ? "light" : "dark";
-  const groupLabel = copy.toggle.replace("{current}", labels[mode]).replace("{next}", labels[next]);
-
   return (
-    <div
-      className="site-theme-segmented"
-      role="group"
-      aria-label={groupLabel}
-      data-mode={mode}
-      data-appearance={appearance}
-    >
-      <button
-        type="button"
-        className={appearance === "light" ? "site-theme-option is-active" : "site-theme-option"}
-        aria-pressed={appearance === "light"}
-        onClick={() => select("light")}
-      >
-        {copy.light}
-      </button>
-      <button
-        type="button"
-        className={appearance === "dark" ? "site-theme-option is-active" : "site-theme-option"}
-        aria-pressed={appearance === "dark"}
-        onClick={() => select("dark")}
-      >
-        {copy.dark}
-      </button>
+    <div className="site-theme-segmented" role="group" aria-label={copy.label}>
+      {(["auto", "light", "dark"] as const).map((option) => (
+        <button
+          key={option}
+          type="button"
+          value={option}
+          className={mode === option ? "site-theme-option is-active" : "site-theme-option"}
+          aria-pressed={mode === option}
+          onClick={() => select(option)}
+        >
+          {copy[option]}
+        </button>
+      ))}
     </div>
   );
 }

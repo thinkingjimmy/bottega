@@ -8,17 +8,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { HeroWord, HeroDevices } from "../../hero-objects";
 import { D, Stroke } from "../../icons";
-import {
-  Sidebar,
-  Screen,
-  Composer,
-  Prompt,
-  Logo,
-  screens,
-  useGuide,
-  ToolIcon,
-  FileLink,
-} from "./workspace";
+import { Sidebar, Screen, Composer, Prompt, Logo, useGuide, ToolIcon, FileLink } from "./workspace";
 
 export function AtlasHero({
   deck,
@@ -36,6 +26,7 @@ export function AtlasHero({
   showDevelopment: (tab: number) => void;
 }) {
   const { copy } = useGuide();
+  const { screens } = copy.ui;
   const [selected, pick] = useState(1);
   const [play, setPlay] = useState(false);
   const [zoom, setZoom] = useState(false);
@@ -124,7 +115,7 @@ export function AtlasHero({
           <div className="at-pane at-chat">
             <div className="at-bar">
               <Logo />
-              Weekend Atlas <span>/</span> Save a trail
+              Weekend Atlas <span>/</span> {copy.ui.threads[2]}
               <a href="#plan" onClick={showBrief} className="at-last" aria-label={copy.planning[0]}>
                 <Stroke d={D.fileText} />
               </a>
@@ -140,7 +131,7 @@ export function AtlasHero({
                 aria-expanded={history}
                 onClick={() => setHistory(!history)}
               >
-                Worked for 6m 12s <Stroke d={history ? D.chevronDown : D.chevronRight} size={13} />
+                {copy.ui.worked} <Stroke d={history ? D.chevronDown : D.chevronRight} size={13} />
               </button>
               {history && (
                 <p>
@@ -150,7 +141,8 @@ export function AtlasHero({
                 </p>
               )}
               <a href="#develop" className="at-change" onClick={() => showDevelopment(1)}>
-                <ToolIcon tool="changes" />2 files changed <span>+8</span>
+                <ToolIcon tool="changes" />
+                {copy.ui.filesChanged} <span>+8</span>
                 <em>−2</em>
                 <Stroke d={D.arrowUpRight} size={13} />
               </a>
@@ -162,7 +154,7 @@ export function AtlasHero({
                   setPlay(false);
                 }}
               >
-                Weekend Atlas · App screens
+                Weekend Atlas · {copy.ui.appScreens}
               </FileLink>
               <p>I connected the bookmark to offline storage.</p>
               <ul>
@@ -183,9 +175,8 @@ export function AtlasHero({
               </ul>
               <p>
                 <a className="at-link" href="#develop" onClick={() => showDevelopment(0)}>
-                  Try the bookmark
-                </a>{" "}
-                in the simulator.
+                  {copy.ui.tryBookmark}
+                </a>
               </p>
             </div>
             <Composer onClick={() => document.getElementById("design")?.scrollIntoView()} />
@@ -194,19 +185,27 @@ export function AtlasHero({
             <div className="at-hero-editor">
               <div className="at-hero-tab">
                 <span>
-                  <Stroke d={D.layoutTemplate} size={13} /> Weekend Atlas · App screens
+                  <Stroke d={D.layoutTemplate} size={13} /> Weekend Atlas · {copy.ui.appScreens}
                 </span>
                 <Stroke d={D.plus} size={13} />
-                <button type="button" aria-label="Zoom canvas" onClick={() => setZoom(!zoom)}>
+                <button
+                  type="button"
+                  aria-label={copy.ui.zoomCanvas}
+                  onClick={() => setZoom(!zoom)}
+                >
                   <Stroke d={D.maximize} size={13} />
                 </button>
-                <button type="button" aria-label="Close canvas" onClick={() => setOpen(false)}>
+                <button
+                  type="button"
+                  aria-label={copy.ui.closeCanvas}
+                  onClick={() => setOpen(false)}
+                >
                   <Stroke d={D.panelRight} size={15} />
                 </button>
               </div>
               <div className="at-pane">
                 <div className="at-bar">
-                  <strong>Weekend Atlas · App screens</strong>
+                  <strong>Weekend Atlas · {copy.ui.appScreens}</strong>
                   <Stroke d={D.chevronDown} size={10} />
                   <span className="at-last">
                     <Stroke d={D.history} size={13} />
@@ -214,11 +213,11 @@ export function AtlasHero({
                   </span>
                   <a href="#design" className="at-ask">
                     <Stroke d={D.message} size={15} />
-                    Ask Agent
+                    {copy.ui.ask}
                   </a>
                   <button
                     type="button"
-                    aria-label="Reset canvas"
+                    aria-label={copy.ui.resetCanvas}
                     onClick={() => {
                       pick(1);
                       setZoom(false);
@@ -275,8 +274,7 @@ export function AtlasHero({
                       className="at-palette"
                       onClick={() => pick((selected + 1) % 3)}
                     >
-                      {["Open Pine Loop", "Save trail", "Start again"][selected]}{" "}
-                      <Stroke d={D.arrowRight} size={14} />
+                      {copy.ui.next[selected]} <Stroke d={D.arrowRight} size={14} />
                     </button>
                   ) : (
                     <a className="at-palette" href="#design">
@@ -285,7 +283,7 @@ export function AtlasHero({
                       <Stroke d={D.type} />
                       <Stroke d={D.hash} />
                       <Stroke d={D.stickyNote} />
-                      Ask Agent
+                      {copy.ui.ask}
                     </a>
                   )}
                 </div>

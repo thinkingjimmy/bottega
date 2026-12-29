@@ -12,7 +12,6 @@ import { FileLink, Logo, Pane, Prompt, Screen, Workspace, useGuide } from "./wor
 
 const path =
   "M86 287C118 210 166 236 186 167S274 144 347 98 441 46 471 57 532 109 491 129 415 159 396 224 282 260 253 307";
-const shots = ["Open on Pine Loop", "Trace the route", "Show the saved trail"];
 const clamp = (value: number) => Math.max(0, Math.min(value, 1));
 
 export function Launch() {
@@ -24,7 +23,7 @@ export function Launch() {
   const [ending, setEnding] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const scene = time < 1.5 ? 0 : time < 5.5 ? 1 : 2;
-  const label = playing ? "Pause film" : time === 8 ? "Replay film" : "Play film";
+  const label = playing ? copy.ui.pause : time === 8 ? copy.ui.replay : copy.ui.play;
   const toggle = () => {
     if (time === 8) setTime(0);
     play(!playing);
@@ -54,8 +53,8 @@ export function Launch() {
     if (time >= 8) play(false);
   }, [time]);
   const example = {
-    prompt: "Change the ending to “" + (ending ? "Ready to walk." : "Saved offline.") + "”",
-    reply: "I changed the title on the last shot.",
+    prompt: copy.ui.filmExample[0].replace("{title}", copy.ui.ending[ending ? 1 : 0]),
+    reply: copy.ui.filmExample[1],
     apply: () => {
       setEnding(!ending);
       seek(6.5);
@@ -64,7 +63,7 @@ export function Launch() {
   return (
     <Workspace
       step={4}
-      title="Launch video"
+      title={copy.ui.threads[4]}
       example={example}
       chat={
         <>
@@ -75,7 +74,7 @@ export function Launch() {
             I cut the film into three scenes. It opens on Pine Loop and ends on your Saved screen.
           </p>
           <FileLink tool="motion" onClick={() => jump(0)}>
-            Pine Loop · Launch film
+            Pine Loop · {copy.ui.threads[4]}
           </FileLink>
           <div className="at-shots">
             {[0, 2, 6].map((t, i) => (
@@ -83,7 +82,7 @@ export function Launch() {
                 <small data-anchor={i === (scene === 2 ? 0 : 2) ? "timestamp" : undefined}>
                   0:0{t}
                 </small>
-                <span>{shots[i]}</span>
+                <span>{copy.ui.shots[i]}</span>
               </button>
             ))}
           </div>
@@ -97,7 +96,7 @@ export function Launch() {
         </>
       }
     >
-      <Pane tool="motion" title="Pine Loop · Launch film" example={example}>
+      <Pane tool="motion" title={"Pine Loop · " + copy.ui.threads[4]} example={example}>
         <div className="at-movie" ref={ref}>
           <button
             className="at-frame"
@@ -124,11 +123,7 @@ export function Launch() {
             </span>
             <span className="at-end-scene" style={{ opacity: clamp((time - 5.3) / 0.4) }}>
               <Screen index={2} />
-              <strong>
-                {ending ? "Saved" : "Ready"}
-                <br />
-                {ending ? "offline." : "to walk."}
-              </strong>
+              <strong>{copy.ui.ending[ending ? 0 : 1]}</strong>
             </span>
             <span className="at-first-scene" style={{ opacity: clamp((1.62 - time) / 0.4) }}>
               <strong>Pine Loop</strong>
@@ -144,26 +139,26 @@ export function Launch() {
           </button>
         </div>
         <div className="at-transport">
-          <button type="button" aria-label="Go to start" onClick={() => seek(0)}>
+          <button type="button" aria-label={copy.ui.start} onClick={() => seek(0)}>
             Ⅰ◁
           </button>
-          <button type="button" aria-label={playing ? "Pause" : "Play"} onClick={toggle}>
+          <button type="button" aria-label={label} onClick={toggle}>
             <Stroke d={playing ? D.pause : D.play} size={14} />
           </button>
-          <button type="button" aria-label="Go to end" onClick={() => seek(8)}>
+          <button type="button" aria-label={copy.ui.end} onClick={() => seek(8)}>
             ▷Ⅰ
           </button>
           <span>0:0{Math.floor(time)} / 0:08</span>
           <button
             type="button"
-            aria-label="Playback speed"
+            aria-label={copy.ui.speed}
             onClick={() => setSpeed(speed === 2 ? 1 : speed + 0.5)}
           >
             {speed}×
           </button>
           <button
             type="button"
-            aria-label="Repeat film"
+            aria-label={copy.ui.repeat}
             aria-pressed={repeat}
             onClick={() => loop(!repeat)}
           >
@@ -181,11 +176,11 @@ export function Launch() {
               max="8"
               step=".01"
               value={time}
-              aria-label="Playhead"
+              aria-label={copy.ui.playhead}
               onChange={(e) => seek(+e.target.value)}
             />
           </div>
-          {["Pine Loop", "Route", "Saved"].map((name, i) => (
+          {["Pine Loop", copy.ui.screens[1], copy.ui.screens[2]].map((name, i) => (
             <button
               type="button"
               key={name}
@@ -193,9 +188,7 @@ export function Launch() {
               onClick={() => seek([0, 1.5, 5.5][i])}
             >
               <span>{name}</span>
-              <b>
-                {["Pine Loop", "5.8 km · 2 h", ending ? "Saved offline." : "Ready to walk."][i]}
-              </b>
+              <b>{["Pine Loop", "5.8 km · 2 h", copy.ui.ending[ending ? 0 : 1]][i]}</b>
             </button>
           ))}
           <i style={{ left: time * 12.5 + "%" }} />

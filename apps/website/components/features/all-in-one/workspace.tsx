@@ -25,13 +25,6 @@ export function useGuide() {
   return guide;
 }
 export const stops = ["plan", "design", "develop", "analyze", "launch"] as const;
-const threads = [
-  "Offline maps",
-  "Design the app",
-  "Save a trail",
-  "Storage estimates",
-  "Launch video",
-];
 const ages = ["2m", "18m", "3h", "1d", "2d"];
 export const tools = [
   "docs",
@@ -69,12 +62,13 @@ export function ToolIcon({ tool, size = 15 }: { tool: Tool; size?: number }) {
 export function Logo({ size = 15 }: { size?: number }) {
   return <Image width={size} height={size} src="/weekend-atlas-icon.svg" alt="" unoptimized />;
 }
-export const screens = ["Explore", "Trail", "Saved"];
+const screens = ["explore", "trail", "saved"];
 export function Screen({ index, hero = false }: { index: number; hero?: boolean }) {
+  const { copy } = useGuide();
   return (
     <Image
-      alt={screens[index]}
-      src={"/app-screens/" + screens[index].toLowerCase() + ".webp"}
+      alt={copy.ui.screens[index]}
+      src={"/app-screens/" + screens[index] + ".webp"}
       width={390}
       height={844}
       loading={hero ? "eager" : "lazy"}
@@ -83,7 +77,7 @@ export function Screen({ index, hero = false }: { index: number; hero?: boolean 
   );
 }
 export function Sidebar({ current }: { current: number }) {
-  const { chrome, footer } = useGuide();
+  const { chrome, footer, copy } = useGuide();
   return (
     <aside className="win-sidebar">
       <div className="traffic" aria-hidden="true">
@@ -95,7 +89,7 @@ export function Sidebar({ current }: { current: number }) {
         </span>
       </div>
       <ProductSidebar chrome={chrome} footerCopy={footer} interactiveFooter>
-        {threads.map((thread, i) => (
+        {copy.ui.threads.map((thread, i) => (
           <a
             href={"#" + stops[i]}
             key={thread}
@@ -223,6 +217,7 @@ export function Workspace({
   children: ReactNode;
   tab?: number;
 }) {
+  const { copy } = useGuide();
   const [chatOpen, showChat] = useState<boolean>();
   const [expanded, expand] = useState("");
   const [lastTab, setLastTab] = useState(tab);
@@ -279,7 +274,7 @@ export function Workspace({
                 expand("");
                 showChat(!chatRef.current?.offsetWidth);
               }}
-              title="Toggle chat"
+              title={copy.ui.toggleChat}
               className="at-thread"
             >
               <Stroke d={D.message} size={14} />
@@ -289,21 +284,21 @@ export function Workspace({
               type="button"
               onClick={() => ask(example)}
               className="at-add"
-              title="Try an example"
+              title={copy.ui.tryExample}
             >
               <Stroke d={D.plus} size={14} />
-              <span>Add</span>
+              <span>{copy.ui.add}</span>
             </button>
           </div>
           <div className="at-panels">
             <div className="at-pane at-chat" ref={chatRef}>
               <div className="at-bar">
                 <Logo />
-                {step === 3 ? title : threads[step]}
+                {step === 3 ? title : copy.ui.threads[step]}
                 <button
                   type="button"
                   className="at-last"
-                  aria-label="Hide chat"
+                  aria-label={copy.ui.hideChat}
                   onClick={() => {
                     showChat(false);
                     showDraft(undefined);
@@ -323,9 +318,9 @@ export function Workspace({
               </div>
               {draft && (
                 <div className="at-example">
-                  Example{" "}
+                  {copy.ui.example}{" "}
                   <button
-                    aria-label="Cancel example"
+                    aria-label={copy.ui.cancelExample}
                     type="button"
                     onClick={() => showDraft(undefined)}
                   >
@@ -356,6 +351,7 @@ export function Pane({
   controls?: ReactNode;
   children: ReactNode;
 }) {
+  const { copy } = useGuide();
   const bench = use(WorkspaceContext)!;
   const expanded = bench.expanded === tool;
   return (
@@ -377,7 +373,7 @@ export function Pane({
             </span>
             <button type="button" className="at-ask" onClick={() => bench.ask(example)}>
               <Stroke d={D.message} size={15} />
-              Ask Agent
+              {copy.ui.ask}
             </button>
           </>
         )}
@@ -385,7 +381,7 @@ export function Pane({
         <button
           className="at-expand"
           type="button"
-          aria-label={(expanded ? "Collapse " : "Expand ") + title}
+          aria-label={(expanded ? copy.ui.collapse : copy.ui.expand).replace("{name}", title)}
           onClick={() => bench.expand(expanded ? "" : tool)}
         >
           <Stroke d={expanded ? D.minimize : D.maximize} size={14} />

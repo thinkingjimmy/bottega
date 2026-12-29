@@ -17,7 +17,7 @@ function Filter({
   choose,
   target,
 }: {
-  values: string[];
+  values: readonly string[];
   index: number;
   choose: (i: number) => void;
   target: string;
@@ -66,13 +66,8 @@ function Storage({
   return (
     <div className="at-report">
       <div className="at-report-title">
-        Offline storage
-        <Filter
-          values={["All files", "No photos"]}
-          index={+lean}
-          choose={(i) => filter(!!i)}
-          target="photos"
-        />
+        {copy.ui.reportFiles[0]}
+        <Filter values={copy.ui.files} index={+lean} choose={(i) => filter(!!i)} target="photos" />
       </div>
       <div className="at-summary">
         <p>
@@ -84,7 +79,8 @@ function Storage({
       </div>
       <div className="at-bars">
         <div>
-          Trail<span>Download size</span>MB
+          {copy.ui.screens[1]}
+          <span>{copy.ui.reportFiles[1]}</span>MB
         </div>
         {trails.map((name, i) => (
           <button type="button" key={name} aria-pressed={selected === i} onClick={() => select(i)}>
@@ -100,9 +96,10 @@ function Storage({
         ))}
       </div>
       <div className="at-key">
-        <span>Map</span>
-        <span>Elevation</span>
-        <span>Photos</span>┊{limit} MB
+        {copy.ui.parts.map((part) => (
+          <span key={part}>{part}</span>
+        ))}
+        ┊{limit} MB
       </div>
       <div className="at-breakdown">
         <span>
@@ -111,15 +108,15 @@ function Storage({
         </span>
         {values[selected].map((v, i) => (
           <span key={i}>
-            {["Map", "Elevation", "Photos"][i]}
+            {copy.ui.parts[i]}
             <b>{v.toFixed(1)} MB</b>
           </span>
         ))}
       </div>
       <Insight>
-        {over
-          ? over + " of 5 trails exceed the " + limit + " MB cellular limit."
-          : "All five trails fit within the " + limit + " MB limit."}
+        {(over ? copy.ui.over : copy.ui.within)
+          .replace("{count}", String(over))
+          .replace("{limit}", String(limit))}
       </Insight>
     </div>
   );
@@ -146,7 +143,7 @@ function Sheet({ rows, limit, change, reset }: Data & { change: Update; reset: (
   return (
     <div className="at-sheet">
       <div className="at-ribbon">
-        <button type="button" onClick={reset} aria-label="Reset estimates">
+        <button type="button" onClick={reset} aria-label={copy.ui.resetEstimates}>
           <Stroke d={D.rotateCcw} size={14} />
         </button>
         123 <Stroke d={D.chevronDown} size={11} /> General　<b>B</b> <i>I</i> <u>U</u>　
@@ -180,7 +177,7 @@ function Sheet({ rows, limit, change, reset }: Data & { change: Update; reset: (
           </tr>
           <tr>
             <th>1</th>
-            {["Trail", "Map", "Elev.", "Photos", "Total MB"].map((c) => (
+            {[copy.ui.screens[1], ...copy.ui.parts, "Σ MB"].map((c) => (
               <td key={c}>{c}</td>
             ))}
           </tr>
@@ -195,9 +192,7 @@ function Sheet({ rows, limit, change, reset }: Data & { change: Update; reset: (
                 return (
                   <td key={id} data-cell={cell === id}>
                     <input
-                      aria-label={
-                        id + " " + trails[i] + " " + ["map", "elevation", "photos"][j] + " MB"
-                      }
+                      aria-label={id + " " + trails[i] + " " + copy.ui.parts[j] + " MB"}
                       data-anchor={id === "D2" ? "photo" : undefined}
                       inputMode="decimal"
                       value={cell === id && draft !== undefined ? draft : n.toFixed(1)}
@@ -269,8 +264,12 @@ function TimeReport({
   return (
     <div className="at-report">
       <div className="at-report-title">
-        Time to save
-        <select value={trail} aria-label="Trail" onChange={(e) => select(Number(e.target.value))}>
+        {copy.ui.reportFiles[2]}
+        <select
+          value={trail}
+          aria-label={copy.ui.screens[1]}
+          onChange={(e) => select(Number(e.target.value))}
+        >
           {trails.map((name, i) => (
             <option key={name} value={i}>
               {name}
@@ -280,10 +279,12 @@ function TimeReport({
       </div>
       <div className="at-times">
         <span>
-          With photos<b>{duration(full, speed)}</b>
+          {copy.ui.withPhotos}
+          <b>{duration(full, speed)}</b>
         </span>
         <span>
-          Without photos<b>{duration(base, speed)}</b>
+          {copy.ui.files[1]}
+          <b>{duration(base, speed)}</b>
         </span>
       </div>
       <div className="at-graph">
@@ -328,7 +329,7 @@ function TimeReport({
         </Hint>
       </div>
       <label className="at-slider">
-        Connection speed <b>{speed} Mbps</b>
+        {copy.ui.connection} <b>{speed} Mbps</b>
         <input
           type="range"
           min="1"
@@ -338,21 +339,18 @@ function TimeReport({
           onChange={(e) => change(Number(e.target.value))}
         />
       </label>
-      <Insight>
-        Skipping photos saves about {duration(rows[trail][2], speed)} at this speed.
-      </Insight>
+      <Insight>{copy.ui.noPhotosTime.replace("{time}", duration(rows[trail][2], speed))}</Insight>
     </div>
   );
 }
 
-const networks = ["All", "Wi-Fi", "Cellular"];
 function Funnel({ network, choose }: { network: number; choose: (i: number) => void }) {
   const { copy } = useGuide();
   const [band, select] = useState<number>();
   const data = sessions[network],
     current = band ?? biggestDrop(data);
   const rate = (n: number) => Math.round((n / data[0]) * 1000) / 10 + "%";
-  const actions = ["opened a trail", "tapped Save", "started the download", "saved the trail"];
+  const { networks, funnel } = copy.ui;
   function change(n: number) {
     choose(n);
     select(undefined);
@@ -360,7 +358,7 @@ function Funnel({ network, choose }: { network: number; choose: (i: number) => v
   return (
     <div className="at-report">
       <div className="at-report-title">
-        Trail saves
+        {copy.ui.reportFiles[3]}
         <Filter target="network" index={network} choose={change} values={networks} />
       </div>
       <div className="at-summary">
@@ -387,28 +385,22 @@ function Funnel({ network, choose }: { network: number; choose: (i: number) => v
                 <small>{rate(n)}</small>
               </b>
             </span>
-            {["Opened trail", "Tapped save", "Downloading", "Saved"][i]}
+            {funnel[i]}
           </button>
         ))}
       </div>
       <small>Example data　·　14 days　·　{networks[network]}</small>
       <Insight>
         {current
-          ? data[current - 1] -
-            data[current] +
-            " sessions ended after hikers " +
-            actions[current - 1] +
-            " and before they " +
-            actions[current] +
-            "."
-          : data[0] + " sample sessions began with a trail view."}
+          ? copy.ui.drop
+              .replace("{count}", String(data[current - 1] - data[current]))
+              .replace("{from}", funnel[current - 1])
+              .replace("{to}", funnel[current])
+          : copy.ui.initial.replace("{count}", String(data[0]))}
       </Insight>
     </div>
   );
 }
-
-const names = ["Download sizes", "Storage model", "Slow connections", "Unfinished saves"];
-const titles = ["Download report", "Trail sizes", "Download time", "Save funnel"];
 
 export function Analyze({
   limit,
@@ -422,6 +414,8 @@ export function Analyze({
   choose: (v: number) => void;
 }) {
   const { copy } = useGuide();
+  const names = copy.reports;
+  const titles = copy.ui.reportFiles;
   const [lean, filter] = useState(false);
   const [speed, setSpeed] = useState(2);
   const [trail, pick] = useState(0);
@@ -442,11 +436,10 @@ export function Analyze({
           " MB limit. The dashed line marks the limit from your brief."
         : "All five trails fit within the " + limit + " MB limit in your brief.",
       tip: "Compare the full downloads with the maps and elevation profiles alone.",
-      link: "Edit the size estimates",
       to: 1,
       example: {
-        prompt: "Show me the totals without photos.",
-        reply: "The report now counts just maps and elevation data.",
+        prompt: copy.ui.sizeExample[0],
+        reply: copy.ui.sizeExample[1],
         apply: () => filter(true),
       },
       view: <Storage rows={rows} limit={limit} lean={lean} filter={filter} />,
@@ -456,11 +449,10 @@ export function Analyze({
       answer:
         "Each row adds up the map, elevation profile and photos for one trail. Edit a cell to update the reports.",
       tip: "Try 4 MB in D2. Pine Loop currently takes " + total(rows[0]).toFixed(1) + " MB.",
-      link: "Compare the new totals",
       to: 0,
       example: {
-        prompt: "Reduce the Pine Loop photos to 4 MB.",
-        reply: "I updated D2. The total includes that change.",
+        prompt: copy.ui.sheetExample[0],
+        reply: copy.ui.sheetExample[1],
         apply: () => change(0, 2, 4),
       },
       view: <Sheet rows={rows} limit={limit} change={change} reset={() => setRows(initialRows)} />,
@@ -470,11 +462,10 @@ export function Analyze({
       answer:
         "I used the sizes in the sheet to estimate how long each trail takes to save, with and without photos.",
       tip: "Choose a trail, then move the speed slider. The estimate assumes a steady connection.",
-      link: "Edit file sizes",
       to: 1,
       example: {
-        prompt: "Show Pine Loop at 1 Mbps.",
-        reply: "The two lines compare the same trail with and without photos.",
+        prompt: copy.ui.speedExample[0],
+        reply: copy.ui.speedExample[1],
         apply: () => {
           pick(0);
           setSpeed(1);
@@ -487,11 +478,10 @@ export function Analyze({
       answer:
         "I split the sample sessions by connection. Compare Wi-Fi and cellular to see where the biggest drop happens.",
       tip: "Select a step to see how many sessions ended just before it.",
-      link: "Check download times",
       to: 2,
       example: {
-        prompt: "Compare just the cellular sessions.",
-        reply: "The chart now shows cellular sessions only.",
+        prompt: copy.ui.networkExample[0],
+        reply: copy.ui.networkExample[1],
         apply: () => compare(2),
       },
       view: <Funnel network={network} choose={compare} />,
@@ -508,7 +498,7 @@ export function Analyze({
         label={copy.steps[3]}
       />
       <div className="at-carousel">
-        {reports.map(({ question, answer, tip, link, to, example, view }, i) => {
+        {reports.map(({ question, answer, tip, to, example, view }, i) => {
           const tool = i === 1 ? "sheets" : "data";
           const offset = (i - tab + 4) % 4;
           return (
@@ -525,7 +515,7 @@ export function Analyze({
                       <FileLink tool={tool}>{titles[i]}</FileLink>
                       <p>{tip}</p>
                       <button type="button" className="at-link" onClick={() => choose(to)}>
-                        {link} ↗
+                        {copy.ui.reportLinks[i]} ↗
                       </button>
                     </>
                   }

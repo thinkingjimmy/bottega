@@ -16,7 +16,7 @@ import { Develop } from "./all-in-one/develop";
 import { initialRows, total } from "@/lib/weekend-atlas";
 import { AtlasHero } from "./all-in-one/hero";
 import { Launch } from "./all-in-one/launch";
-import { Plan, defaultSentence } from "./all-in-one/plan";
+import { Plan } from "./all-in-one/plan";
 import { Trail, Section } from "./all-in-one/trail";
 import { Guide, type TourCopy } from "./all-in-one/workspace";
 
@@ -34,7 +34,7 @@ export function AllInOneFeatureArticle({
   download: SiteCatalog["download"];
 }) {
   const [limit, setLimit] = useState(30);
-  const [sentence, edit] = useState(defaultSentence);
+  const [sentence, edit] = useState(copy.ui.defaultRule);
   const [color, paint] = useState(0);
   const [rows, setRows] = useState(initialRows);
   const [plan, setPlan] = useState(0);

@@ -19,16 +19,10 @@ import { BottegaMarkIcon } from "../bottega-mark";
 import { DesktopHandoff, OpenBottegaLink } from "../desktop-handoff";
 import { D, Stroke } from "../icons";
 
-const NARROW = "(max-width: 640px)";
-function subscribe(onChange: () => void) {
-  const media = window.matchMedia(NARROW);
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
-}
+const subscribe = () => () => {};
 
-function isPhoneLayout() {
+function isMobileDevice() {
   return (
-    window.matchMedia(NARROW).matches ||
     /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
   );
@@ -45,7 +39,7 @@ export function AppInstallHandoff({
   copy: SiteCatalog["appInstall"];
   downloadHref: string;
 }) {
-  const mobile = useSyncExternalStore(subscribe, isPhoneLayout, () => null);
+  const mobile = useSyncExternalStore(subscribe, isMobileDevice, () => null);
   const search = mobile === null ? "" : window.location.search;
   const version = readInstallVersionParam(search);
   const deepLink = buildWebsiteAppInstallDeepLink(packageId, search);
@@ -53,21 +47,19 @@ export function AppInstallHandoff({
   const [launch, setLaunch] = useState<"ready" | "opening" | "attempted">("ready");
 
   useEffect(() => {
-    if (launch === "attempted") return;
+    if (mobile !== false || launch === "attempted") return;
     if (launch === "opening") {
       const help = window.setTimeout(() => setLaunch("attempted"), 1200);
       return () => window.clearTimeout(help);
     }
 
     // Only on arrival. An early click cancels the timer, and resizing never schedules a launch.
-    if (isPhoneLayout()) return;
     const attempt = window.setTimeout(() => {
-      if (isPhoneLayout()) return;
       setLaunch("opening");
-      window.location.assign(buildWebsiteAppInstallDeepLink(packageId, window.location.search));
+      window.location.assign(deepLink);
     }, 150);
     return () => window.clearTimeout(attempt);
-  }, [launch, packageId]);
+  }, [launch, mobile, deepLink]);
 
   return (
     <DesktopHandoff className="handoff-install" pending={mobile === null}>

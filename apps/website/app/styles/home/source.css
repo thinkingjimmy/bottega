@@ -223,6 +223,23 @@
   outline-offset: 2px;
 }
 
+.trust-manual {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.trust-manual textarea {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--trust-copy-border);
+  border-radius: 8px;
+  color: inherit;
+  background: var(--trust-copy-bg);
+  white-space: pre;
+  resize: vertical;
+}
+
 .trust-license-note {
   margin: 0;
   font-size: 12px;

@@ -8,7 +8,7 @@
 const root = document.documentElement;
 const system = matchMedia("(prefers-color-scheme: dark)");
 const key = "bottega-theme";
-let choice;
+let choice = "auto";
 try {
   const stored = localStorage.getItem(key);
   if (stored === "light" || stored === "dark") choice = stored;
@@ -17,10 +17,10 @@ try {
 }
 
 function applyTheme() {
-  const theme = choice ?? (system.matches ? "dark" : "light");
+  const theme = choice === "auto" ? (system.matches ? "dark" : "light") : choice;
   root.dataset.theme = theme;
   for (const button of document.querySelectorAll(".site-theme-option")) {
-    const active = button.value === theme;
+    const active = button.value === choice;
     button.classList.toggle("is-active", active);
     button.setAttribute("aria-pressed", String(active));
   }
@@ -32,10 +32,7 @@ system.addEventListener("change", applyTheme);
 
 function preferences() {
   const group = document.querySelector(".site-theme-segmented");
-  const [light, dark] = group.querySelectorAll("button");
-  light.value = "light";
-  dark.value = "dark";
-  for (const button of [light, dark]) {
+  for (const button of group.querySelectorAll("button")) {
     button.addEventListener("click", () => {
       choice = button.value;
       applyTheme();

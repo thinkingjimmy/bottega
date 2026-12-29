@@ -15,6 +15,7 @@ import { TERMINAL_COMMANDS, TerminalFigure } from "../figures/terminal-figure";
 type TrustShowcaseCopy = SiteCatalog["home"]["trust"]["showcase"];
 
 const COPY_RESET_MS = 1800;
+const commands = TERMINAL_COMMANDS.join("\n");
 
 async function copyText(text: string): Promise<boolean> {
   try {
@@ -32,17 +33,20 @@ async function copyText(text: string): Promise<boolean> {
     textarea.style.position = "fixed";
     textarea.style.opacity = "0";
     document.body.appendChild(textarea);
-    textarea.select();
-    const ok = document.execCommand("copy");
-    textarea.remove();
-    return ok;
+    try {
+      textarea.select();
+      return document.execCommand("copy");
+    } finally {
+      textarea.remove();
+    }
   } catch {
     return false;
   }
 }
 
 export function TrustTerminalCard({ copy }: { copy: TrustShowcaseCopy }) {
-  const [copied, setCopied] = useState(false);
+  const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
+  const copied = state === "copied";
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
@@ -52,10 +56,10 @@ export function TrustTerminalCard({ copy }: { copy: TrustShowcaseCopy }) {
   }, []);
 
   const handleCopy = async () => {
-    await copyText(TERMINAL_COMMANDS.join("\n"));
+    const ok = await copyText(commands);
     if (timerRef.current) clearTimeout(timerRef.current);
-    setCopied(true);
-    timerRef.current = setTimeout(() => setCopied(false), COPY_RESET_MS);
+    setState(ok ? "copied" : "manual");
+    if (ok) timerRef.current = setTimeout(() => setState("idle"), COPY_RESET_MS);
   };
 
   return (
@@ -73,6 +77,19 @@ export function TrustTerminalCard({ copy }: { copy: TrustShowcaseCopy }) {
         </button>
       </div>
 
+      {state === "manual" && (
+        <label className="trust-manual">
+          {copy.copyManually}
+          <textarea
+            className="mono"
+            readOnly
+            rows={TERMINAL_COMMANDS.length}
+            value={commands}
+            onFocus={(event) => event.currentTarget.select()}
+            autoFocus
+          />
+        </label>
+      )}
       <TerminalFigure copy={copy.terminal} />
 
       <p className="trust-license-note">{copy.steps.source.note}</p>

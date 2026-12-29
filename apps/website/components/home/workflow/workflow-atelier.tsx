@@ -301,17 +301,15 @@ export function WorkflowAtelierShowcase({
     return () => clearInterval(id);
   }, [running, stepNext]);
 
-  const pickStage = (stageIndex: number) => {
-    setAutoStopped(true);
-    goStage(stageIndex);
-    if (typeof window !== "undefined" && window.innerWidth <= 1120) {
-      tabRefs.current[stageIndex]?.scrollIntoView({
-        behavior: reducedMotion ? "auto" : "smooth",
-        block: "nearest",
-        inline: "nearest",
-      });
-    }
-  };
+  useEffect(() => {
+    const rail = railRef.current;
+    const tab = tabRefs.current[active];
+    if (!rail || !tab || rail.scrollWidth <= rail.clientWidth) return;
+    const bounds = rail.getBoundingClientRect();
+    const { left, right } = tab.getBoundingClientRect();
+    const delta = Math.min(0, left - bounds.left) + Math.max(0, right - bounds.right);
+    if (delta) rail.scrollBy({ left: delta, behavior: reducedMotion ? "instant" : "smooth" });
+  }, [active, reducedMotion]);
 
   const handleSlideClick = (slot: TrackSlot) => {
     setAutoStopped(true);
@@ -356,7 +354,7 @@ export function WorkflowAtelierShowcase({
     } else {
       goStage(nextIndex);
     }
-    tabRefs.current[nextIndex]?.focus();
+    tabRefs.current[nextIndex]?.focus({ preventScroll: true });
   };
 
   const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
@@ -471,7 +469,10 @@ export function WorkflowAtelierShowcase({
                 aria-controls={stageId}
                 tabIndex={isActive ? 0 : -1}
                 data-active={isActive || undefined}
-                onClick={() => pickStage(index)}
+                onClick={() => {
+                  setAutoStopped(true);
+                  goStage(index);
+                }}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
               >
                 <Stroke d={RAIL_ICONS[step.id]} size={14} width={1.9} />

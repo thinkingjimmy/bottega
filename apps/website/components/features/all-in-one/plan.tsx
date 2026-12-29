@@ -10,9 +10,6 @@ import { D, Stroke } from "../../icons";
 import { Hint } from "./annotation";
 import { FileLink, Logo, Pane, Prompt, Tabs, Workspace, useGuide } from "./workspace";
 
-export const defaultSentence =
-  "Keep the map and elevation visible. Let hikers retry without leaving the trail.";
-
 export function Plan({
   tab,
   choose,
@@ -37,13 +34,13 @@ export function Plan({
   const input = useRef<HTMLInputElement>(null);
   const trial = Math.ceil(size / 5) * 5;
   const docs = {
-    prompt: "Set the cellular warning to 25 MB.",
-    reply: "I updated the brief and the warning line in the download report.",
+    prompt: copy.ui.ruleExample[0],
+    reply: copy.ui.ruleExample[1],
     apply: () => setLimit(25),
   };
   const board = {
-    prompt: "Retry automatically when the connection returns.",
-    reply: "The flow now resumes paused downloads as soon as the device reconnects.",
+    prompt: copy.ui.retryExample[0],
+    reply: copy.ui.retryExample[1],
     apply: () => setRetry(true),
   };
   const toggle = () => setRetry(!retry);
@@ -59,7 +56,7 @@ export function Plan({
       />
       <Workspace
         step={0}
-        title="Offline requirements"
+        title={copy.ui.requirements}
         tab={tab}
         example={tab ? board : docs}
         chat={
@@ -72,16 +69,16 @@ export function Plan({
               trail.
             </p>
             <FileLink tool="docs" onClick={() => choose(0)}>
-              Offline requirements
+              {copy.ui.requirements}
             </FileLink>
             <FileLink tool="board" onClick={() => choose(1)}>
-              Save flow
+              {copy.ui.flow}
             </FileLink>
             <p>Edit the limit in the brief or change the retry step on the board.</p>
           </>
         }
       >
-        <Pane tool="docs" title="Offline requirements" example={docs}>
+        <Pane tool="docs" title={copy.ui.requirements} example={docs}>
           <div className="at-ribbon">
             Requirements <Stroke d={D.chevronDown} size={11} />
             <strong>T</strong>
@@ -123,7 +120,7 @@ export function Plan({
                     <input
                       ref={input}
                       data-anchor="limit"
-                      aria-label="Cellular limit in MB"
+                      aria-label={copy.ui.cellLimit}
                       inputMode="numeric"
                       maxLength={4}
                       value={raw ?? limit}
@@ -160,19 +157,23 @@ export function Plan({
                 .replace("{trial}", String(trial))}
             </Hint>
             <h4>
-              If the connection drops{" "}
-              <button type="button" title="Restore draft" onClick={() => edit(defaultSentence)}>
+              {copy.ui.offline}{" "}
+              <button
+                type="button"
+                title={copy.ui.restore}
+                onClick={() => edit(copy.ui.defaultRule)}
+              >
                 <Stroke d={D.rotateCcw} size={14} />
               </button>
             </h4>
             <textarea
-              aria-label="If the connection drops"
+              aria-label={copy.ui.offline}
               value={sentence}
               rows={3}
               onChange={(e) => edit(e.target.value)}
             />
             <h4>Before release</h4>
-            {["Open Pine Loop in airplane mode", "Resume a paused download"].map((label) => (
+            {copy.ui.checks.map((label) => (
               <label key={label}>
                 <input type="checkbox" />
                 {label}
@@ -180,7 +181,7 @@ export function Plan({
             ))}
           </div>
         </Pane>
-        <Pane tool="board" title="Save flow" example={board}>
+        <Pane tool="board" title={copy.ui.flow} example={board}>
           <div className="at-board at-canvas">
             <div className="at-palette" aria-hidden="true">
               {[
@@ -209,18 +210,18 @@ export function Plan({
                 <path d="M287 211H190V128l-4 6m4-6 4 6" strokeDasharray="4 3" />
               </svg>
               <span>Pine Loop</span>
-              <span>Save trail</span>
+              <span>{copy.ui.next[1]}</span>
               <span>Online?</span>
-              <span>Saved</span>
+              <span>{copy.ui.screens[2]}</span>
               <em>Yes</em>
               <em>No</em>
               <em>Retry</em>
               <button type="button" data-anchor="retry" onClick={toggle} aria-pressed={retry}>
                 <Stroke d={D.rotateCcw} size={13} />
-                {retry ? "Auto retry" : "Tap to retry"}
+                {copy.ui.retryMode[retry ? 1 : 0]}
               </button>
-              <small>{retry ? "Resume when online." : "Pause the download."}</small>
-              <textarea aria-label="Sticky note" defaultValue="Keep the last saved map." />
+              <small>{copy.ui.retryResult[retry ? 1 : 0]}</small>
+              <textarea aria-label={copy.ui.stickyNote} defaultValue={copy.ui.keepMap} />
             </div>
             <Hint target="retry" title={copy.retry[retry ? 1 : 0]} onClick={toggle}>
               {copy.retry[retry ? 3 : 2]}
@@ -230,7 +231,7 @@ export function Plan({
               <span>
                 <button
                   type="button"
-                  aria-label="Zoom out"
+                  aria-label={copy.ui.zoomOut}
                   onClick={() => scale(Math.max(70, zoom - 10))}
                 >
                   −
@@ -240,7 +241,7 @@ export function Plan({
                 </button>
                 <button
                   type="button"
-                  aria-label="Zoom in"
+                  aria-label={copy.ui.zoomIn}
                   onClick={() => scale(Math.min(110, zoom + 10))}
                 >
                   +

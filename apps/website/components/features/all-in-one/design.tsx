@@ -8,27 +8,18 @@
 import { useState } from "react";
 import { D, Stroke } from "../../icons";
 import { Hint } from "./annotation";
-import {
-  FileLink,
-  Logo,
-  Pane,
-  Prompt,
-  Screen,
-  screens,
-  Tabs,
-  Workspace,
-  useGuide,
-} from "./workspace";
+import { FileLink, Logo, Pane, Prompt, Screen, Tabs, Workspace, useGuide } from "./workspace";
 
 export const colors = ["#1F3A2C", "#26616B", "#A84124"];
 const names = ["Pine", "Creek", "Clay"];
 export function Design({ color, paint }: { color: number; paint: (i: number) => void }) {
   const { copy } = useGuide();
+  const { screens } = copy.ui;
   const [tab, choose] = useState(0);
   const [screen, pick] = useState(1);
   const [playing, play] = useState(false);
   const [zoomed, zoom] = useState(false);
-  const [notes, setNotes] = useState(["", "Keep the map visible during a retry.", ""]);
+  const [notes, setNotes] = useState(["", copy.ui.comment, ""]);
   const [comment, write] = useState<string>();
   const begin = () => {
     pick(0);
@@ -39,8 +30,8 @@ export function Design({ color, paint }: { color: number; paint: (i: number) => 
   const edit = () => write(notes[screen]);
   const prototype = {
     tab: 0,
-    prompt: "Zoom in on the Saved screen.",
-    reply: "Saved is in focus. You can pin a note on it.",
+    prompt: copy.ui.screenExample[0],
+    reply: copy.ui.screenExample[1],
     apply: () => {
       choose(0);
       pick(2);
@@ -51,8 +42,8 @@ export function Design({ color, paint }: { color: number; paint: (i: number) => 
   };
   const styles = {
     tab: 1,
-    prompt: "Use Creek as the primary color.",
-    reply: "I applied Creek to the buttons and the last shot of the video.",
+    prompt: copy.ui.colorExample[0],
+    reply: copy.ui.colorExample[1],
     apply: () => {
       choose(1);
       paint(1);
@@ -69,7 +60,7 @@ export function Design({ color, paint }: { color: number; paint: (i: number) => 
       />
       <Workspace
         step={1}
-        title="Design the save flow"
+        title={copy.ui.threads[1]}
         tab={tab}
         example={tab ? styles : prototype}
         chat={
@@ -77,20 +68,24 @@ export function Design({ color, paint }: { color: number; paint: (i: number) => 
             <Prompt>Can you show how to save a trail before leaving home?</Prompt>
             <p>Open Pine Loop in Explore and tap the bookmark. It’s now in Saved.</p>
             <FileLink tool="design" onClick={() => choose(0)}>
-              App screens
+              {copy.ui.appScreens}
             </FileLink>
             <FileLink tool="styles" onClick={() => choose(1)}>
-              Trail styles
+              {copy.ui.trailStyles}
             </FileLink>
             <p>Pin a note to any of the three screens or change the primary color.</p>
           </>
         }
       >
-        <Pane title="App screens" example={prototype} tool="design">
+        <Pane title={copy.ui.appScreens} example={prototype} tool="design">
           <div className="at-canvas">
             {playing ? (
               <div className="at-player">
-                <button type="button" aria-label="Close prototype" onClick={() => play(false)}>
+                <button
+                  type="button"
+                  aria-label={copy.ui.closePrototype}
+                  onClick={() => play(false)}
+                >
                   <Stroke d={D.x} />
                 </button>
                 <button type="button" onClick={next}>
@@ -100,8 +95,7 @@ export function Design({ color, paint }: { color: number; paint: (i: number) => 
                   <small>0{screen + 1} / 03</small>
                   <h3>{screens[screen]}</h3>
                   <button type="button" onClick={next}>
-                    {["Open Pine Loop", "Save trail", "Start again"][screen]}{" "}
-                    <Stroke d={D.arrowRight} size={15} />
+                    {copy.ui.next[screen]} <Stroke d={D.arrowRight} size={15} />
                   </button>
                 </div>
               </div>
@@ -115,7 +109,7 @@ export function Design({ color, paint }: { color: number; paint: (i: number) => 
                   <span>
                     <button type="button" data-anchor="play" onClick={begin}>
                       <Stroke d={D.play} size={13} />
-                      Play
+                      {copy.ui.play}
                     </button>
                     <button type="button" onClick={() => zoom(!zoomed)}>
                       {zoomed ? "85%" : "50%"} <Stroke d={D.chevronDown} size={11} />
@@ -149,7 +143,7 @@ export function Design({ color, paint }: { color: number; paint: (i: number) => 
                   <button
                     type="button"
                     className="at-palette"
-                    aria-label="Edit comment"
+                    aria-label={copy.ui.editComment}
                     onClick={edit}
                   >
                     {[D.mousePointer, D.hand, D.type, D.hash, D.stickyNote, D.pencilLine].map(
@@ -160,7 +154,7 @@ export function Design({ color, paint }: { color: number; paint: (i: number) => 
                   </button>
                   <button type="button" className="at-comment" onClick={edit}>
                     <Stroke d={D.messageCircle} size={15} />
-                    <span>{notes[screen] || "Add comment"}</span>
+                    <span>{notes[screen] || copy.ui.addComment}</span>
                   </button>
                 </div>
                 {comment !== undefined && (
@@ -179,20 +173,20 @@ export function Design({ color, paint }: { color: number; paint: (i: number) => 
                     }}
                   >
                     <label>
-                      {screens[screen]} · Note 1
+                      {screens[screen]} · {copy.ui.note} 1
                       <textarea autoFocus value={comment} onChange={(e) => write(e.target.value)} />
                     </label>
                     <button type="button" onClick={() => write(undefined)}>
-                      Cancel
+                      {copy.ui.cancel}
                     </button>
-                    <button type="submit">Save note</button>
+                    <button type="submit">{copy.ui.saveNote}</button>
                   </form>
                 )}
               </>
             )}
           </div>
         </Pane>
-        <Pane title="Trail styles" example={styles} tool="styles">
+        <Pane title={copy.ui.trailStyles} example={styles} tool="styles">
           <div className="at-styles">
             <h3>
               <Logo size={23} />

@@ -48,12 +48,12 @@ function Changes({
   const reveal = () => fold([false, true]);
   return (
     <Pane
-      title="Changes"
+      title={copy.tools[4]}
       tool="changes"
       controls={
         <button
           type="button"
-          title="Show file list"
+          title={copy.ui.fileList}
           aria-pressed={tree}
           onClick={() => toggle(!tree)}
         >
@@ -63,7 +63,7 @@ function Changes({
     >
       <div className="at-diff">
         <div className="at-branch">
-          <Stroke d={D.gitFork} size={14} /> feat/offline-maps <small>2 files</small>
+          <Stroke d={D.gitFork} size={14} /> feat/offline-maps <small>{copy.ui.filesChanged}</small>
           <span>+8</span>
           <em>−2</em>
         </div>
@@ -146,7 +146,7 @@ function Simulator({ limit, size }: { limit: number; size: number }) {
       tool="simulator"
       title="iPhone 18 Pro"
       controls={
-        <button type="button" aria-label="Reset simulator" onClick={reset}>
+        <button type="button" aria-label={copy.ui.resetSimulator} onClick={reset}>
           <Stroke d={D.rotateCcw} size={14} />
         </button>
       }
@@ -167,21 +167,23 @@ function Simulator({ limit, size }: { limit: number; size: number }) {
               data-anchor="bookmark"
               type="button"
               disabled={step !== 0}
-              aria-label="Save Pine Loop"
+              aria-label={copy.ui.saveTrail}
               onClick={save}
             />
             {step === 1 && (
-              <div className="at-warning" role="group" aria-label="Use cellular data?">
+              <div className="at-warning" role="group" aria-label={copy.ui.useCellular}>
                 <div>
-                  <strong>Use cellular data?</strong>
+                  <strong>{copy.ui.useCellular}</strong>
                   <p>
-                    Pine Loop needs {size.toFixed(1)} MB. Your limit is {limit} MB.
+                    {copy.ui.dataWarning
+                      .replace("{size}", size.toFixed(1))
+                      .replace("{limit}", String(limit))}
                   </p>
                   <button type="button" onClick={reset}>
-                    Cancel
+                    {copy.ui.cancel}
                   </button>
                   <button type="button" onClick={save}>
-                    Download
+                    {copy.ui.download}
                   </button>
                 </div>
               </div>
@@ -209,15 +211,17 @@ function Simulator({ limit, size }: { limit: number; size: number }) {
           <>
             <button type="button" className="at-link" onClick={save}>
               <Stroke d={D.bookmark} size={14} />
-              Save Pine Loop
+              {copy.ui.saveTrail}
             </button>
             {size.toFixed(1)} MB
           </>
         ) : (
           <>
-            {step === 1 ? "Over the " + limit + " MB limit" : "Saved for offline use"}
+            {step === 1
+              ? copy.ui.overLimit.replace("{limit}", String(limit))
+              : copy.ui.savedOffline}
             <button type="button" className="at-link" onClick={reset}>
-              {step === 1 ? "Cancel" : "Try again"}
+              {step === 1 ? copy.ui.cancel : copy.save[2]}
             </button>
           </>
         )}
@@ -257,12 +261,12 @@ export function Develop({
         choose={choose}
       />
       <Workspace
-        title="Save a trail"
+        title={copy.ui.threads[2]}
         step={2}
         tab={tab}
         example={{
-          prompt: "Show me where the download limit is checked.",
-          reply: "The shouldAsk function checks the file size against the limit in Docs.",
+          prompt: copy.ui.limitExample[0],
+          reply: copy.ui.limitExample[1],
           apply: () => focusFile(0),
         }}
         chat={
@@ -287,7 +291,7 @@ export function Develop({
             <p>
               The bookmark now saves the map and opens Saved. The download prompt uses the limit in{" "}
               <a className="at-link" href="#plan" onClick={showBrief}>
-                your brief
+                {copy.ui.requirements}
               </a>
               .
             </p>
