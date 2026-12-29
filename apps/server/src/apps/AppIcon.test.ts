@@ -9,6 +9,7 @@
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
+import { packSketchPng } from "@t3tools/shared/bottega/sketch";
 import { expect, it } from "vite-plus/test";
 import { readAppIcon } from "./AppIcon.ts";
 
@@ -40,7 +41,7 @@ it("rejects malformed, truncated, oversized and non-square App icons", async () 
   for (const bytes of [
     Buffer.from("not a png"),
     pixel.subarray(0, -1),
-    Buffer.alloc(24 * 1024 + 1),
+    packSketchPng(pixel, Buffer.alloc(24 * 1024)),
     tooLarge,
     rectangle,
   ]) {
