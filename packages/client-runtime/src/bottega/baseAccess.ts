@@ -28,8 +28,45 @@ import {
   type BaseWritePreview,
 } from "@t3tools/contracts/bottega";
 import * as Schema from "effect/Schema";
+import { scopedProjectKey } from "../environment/scoped.ts";
+import type { EnvironmentProject, EnvironmentThreadShell } from "../state/models.ts";
+import { sortThreads, type ThreadSortInput } from "../state/threadSort.ts";
 import { rememberBaseDraft } from "./baseDrafts.ts";
 export { baseSelectionLabel, baseDraftWarning, inspectBaseDraft } from "./baseDrafts.ts";
+
+type Conversation = Pick<
+  EnvironmentThreadShell,
+  "id" | "title" | "environmentId" | "projectId" | "archivedAt"
+> &
+  ThreadSortInput;
+
+export function baseConversationChoices(
+  threads: readonly Conversation[],
+  projects: readonly Pick<EnvironmentProject, "id" | "environmentId" | "title" | "isScratch">[],
+  environments: readonly { environmentId: string; label: string }[],
+  search: string,
+  labels: { noProject: string; newThread: string },
+) {
+  const names = new Map(
+    projects.map((p) => [
+      scopedProjectKey({ environmentId: p.environmentId, projectId: p.id }),
+      p.isScratch ? labels.noProject : p.title,
+    ]),
+  );
+  const hosts = new Map(environments.map((e) => [e.environmentId, e.label]));
+  const term = search.trim().toLocaleLowerCase();
+  const choices = [];
+  for (const thread of threads) {
+    if (thread.archivedAt) continue;
+    const project = names.get(scopedProjectKey(thread));
+    const host = hosts.get(thread.environmentId);
+    const title = thread.title || labels.newThread;
+    if (term && ![title, project, host].some((s) => s?.toLocaleLowerCase().includes(term)))
+      continue;
+    choices.push({ ...thread, title, project, host });
+  }
+  return sortThreads(choices, "updated_at");
+}
 
 function isPostSummary(query: BaseQuery) {
   return (

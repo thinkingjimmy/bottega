@@ -5,14 +5,16 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { useNavigate } from "@tanstack/react-router";
-import type { SavedBaseSelection } from "@t3tools/client-runtime/bottega/base-access";
+import {
+  baseConversationChoices,
+  type SavedBaseSelection,
+} from "@t3tools/client-runtime/bottega/base-access";
 import { T, useGT } from "gt-react";
 import { useState } from "react";
-import { sortThreads } from "@t3tools/client-runtime/state/thread-sort";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
 import { Dialog, DialogPopup, DialogTitle } from "~/components/ui/dialog";
-import { useQuietThreadShells } from "~/state/entities";
+import { useProjects, useQuietThreadShells } from "~/state/entities";
 import { useEnvironments } from "~/state/environments";
 import { attachSelection } from "./client";
 import { selectedRowCount } from "./ScopeText";
@@ -32,11 +34,11 @@ export function BaseConversations({
   const { environments: machines } = useEnvironments();
   const shells = useQuietThreadShells();
   const [search, setSearch] = useState("");
-  const term = search.trim().toLocaleLowerCase();
-  const threads = sortThreads(
-    shells.filter((t) => !t.archivedAt && (!term || t.title.toLocaleLowerCase().includes(term))),
-    "updated_at",
-  );
+  const projects = useProjects();
+  const threads = baseConversationChoices(shells, projects, machines, search, {
+    newThread: gt`New thread`,
+    noProject: gt`No project`,
+  });
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const table = catalog.tables.find((t) => t.id === tableId);
@@ -66,9 +68,8 @@ export function BaseConversations({
       await navigate({ to: "/$environmentId/$threadId", params: { environmentId, threadId } });
     } catch {
       setFailed(true);
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   };
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-xl flex-col gap-2 p-4">
@@ -90,15 +91,18 @@ export function BaseConversations({
       <div className="flex min-h-0 flex-col gap-1 overflow-y-auto">
         {threads.map((thread) => (
           <Button
-            key={thread.environmentId + thread.id}
+            key={thread.environmentId + ":" + thread.id}
             variant="ghost"
-            className="shrink-0 justify-start"
+            size="multiline"
+            className="justify-start text-start"
             disabled={busy}
             onClick={() => void add(thread)}
           >
-            <span className="truncate">{thread.title || gt`New thread`}</span>
-            <span className="ms-auto text-xs text-muted-foreground">
-              {machines.find((m) => m.environmentId === thread.environmentId)?.label}
+            <span className="min-w-0">
+              <span className="block truncate">{thread.title}</span>
+              <span className="block break-words text-xs text-muted-foreground">
+                {[thread.project, thread.host].filter(Boolean).join(" · ")}
+              </span>
             </span>
           </Button>
         ))}

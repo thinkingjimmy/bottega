@@ -15,7 +15,7 @@ import {
 import { connectBase } from "./baseClient.ts";
 import { vi } from "vite-plus/test";
 import { expect, it } from "@effect/vitest";
-import { ThreadId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId, ThreadId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { AuthAccessWriteScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import {
   AppDataId,
@@ -25,6 +25,7 @@ import {
   type BaseGrantInfo,
 } from "@t3tools/contracts/bottega";
 import {
+  baseConversationChoices,
   completedBaseSources,
   baseSelectionLabel,
   describeBaseQuery,
@@ -42,6 +43,45 @@ import {
   revokeGrant,
   syncRevocations,
 } from "./baseManagement.ts";
+it("distinguishes same-title conversations by project on the correct host and searches the displayed names", () => {
+  const a = EnvironmentId.make("a"),
+    b = EnvironmentId.make("b");
+  const projectId = ProjectId.make("shared");
+  const base = {
+    title: "New thread",
+    projectId,
+    archivedAt: null,
+    createdAt: "2026-01-01T00:00:00Z",
+    updatedAt: "2026-01-02T00:00:00Z",
+  };
+  const threads = [
+    { ...base, environmentId: a, id: ThreadId.make("first") },
+    { ...base, environmentId: b, id: ThreadId.make("second"), updatedAt: "2026-01-03T00:00:00Z" },
+    { ...base, environmentId: a, id: ThreadId.make("archived"), archivedAt: base.updatedAt },
+  ];
+  const list = (search: string) =>
+    baseConversationChoices(
+      threads,
+      [
+        { environmentId: a, id: projectId, title: "Book Club" },
+        { environmentId: b, id: projectId, title: "Private scratch name", isScratch: true },
+      ],
+      [
+        { environmentId: a, label: "Studio" },
+        { environmentId: b, label: "Laptop" },
+      ],
+      search,
+      { noProject: "No project", newThread: "New thread" },
+    );
+  expect(list("new")).toMatchObject([
+    { id: "second", project: "No project", host: "Laptop" },
+    { id: "first", project: "Book Club", host: "Studio" },
+  ]);
+  expect(list("  bOoK cLuB ")).toMatchObject([{ id: "first" }]);
+  expect(list("Laptop")).toMatchObject([{ id: "second" }]);
+  expect(list("private scratch")).toEqual([]);
+});
+
 const storage = (map = new Map<string, string>()): DeviceStore => ({
   read: async (key) => map.get(key) ?? null,
   write: async (key, value) => {

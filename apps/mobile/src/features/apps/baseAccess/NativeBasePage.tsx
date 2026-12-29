@@ -11,6 +11,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { useNavigation } from "@react-navigation/native";
 import {
   BaseProblem,
+  baseConversationChoices,
   baseDocumentKey,
   isBaseProblem,
   frameReply,
@@ -38,7 +39,6 @@ import type {
 import { table } from "@t3tools/mobile-base";
 import { useGT, useLocale } from "gt-react-native";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import { sortThreads } from "@t3tools/client-runtime/state/thread-sort";
 import { LegendList } from "@legendapp/list/react-native";
 import { NativeScrollView } from "../../../native/NativeScrollViewMarker";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
@@ -47,7 +47,7 @@ import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { AppText } from "../../../components/ui/AppText";
 import { useBarOverlap } from "../../../components/ui/useBarInset";
 import { scopedThreadKey } from "../../../lib/scopedEntities";
-import { useThreadShells } from "../../../state/entities";
+import { useProjects, useThreadShells } from "../../../state/entities";
 import { useEnvironments } from "../../../state/environments";
 import { useHardwareBack } from "../../../lib/backHandler";
 import { useEnvironmentScope } from "../../../state/session";
@@ -457,14 +457,16 @@ export function BaseConversations({
   const navigation = useNavigation();
   const shells = useThreadShells();
   const [search, setSearch] = useState("");
-  const threads = useMemo(() => {
-    const term = search.trim().toLocaleLowerCase();
-    return sortThreads(
-      shells.filter((t) => !t.archivedAt && (!term || t.title.toLocaleLowerCase().includes(term))),
-      "updated_at",
-    );
-  }, [shells, search]);
   const { environments } = useEnvironments();
+  const projects = useProjects();
+  const threads = useMemo(
+    () =>
+      baseConversationChoices(shells, projects, environments, search, {
+        newThread: gt`New thread`,
+        noProject: gt`No project`,
+      }),
+    [shells, projects, environments, search, gt],
+  );
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const table = catalog.tables.find((t) => t.id === tableId);
@@ -478,6 +480,7 @@ export function BaseConversations({
   ]
     .filter(Boolean)
     .join(" · ");
+  const chip = selected ? name + " · " + selected : undefined;
   const attach = async (host: EnvironmentId, threadId: ThreadId) => {
     setBusy(true);
     setFailed(false);
@@ -490,7 +493,7 @@ export function BaseConversations({
         selectionId,
         label,
         endpoint,
-        selected ? name + " · " + selected : undefined,
+        chip,
       );
       appendComposerDraftText(scopedThreadKey(host, threadId), ref + " ");
       close();
@@ -499,9 +502,8 @@ export function BaseConversations({
       );
     } catch {
       setFailed(true);
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   };
   return (
     <View className="flex-1 gap-2 px-4 pt-2">
@@ -527,12 +529,7 @@ export function BaseConversations({
         renderItem={({ item: t }) => (
           <BaseAction
             disabled={busy}
-            label={[
-              t.title || gt`New thread`,
-              environments.find((e) => e.environmentId === t.environmentId)?.label,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+            label={[t.title, t.project, t.host].filter(Boolean).join(" · ")}
             onPress={() => void attach(t.environmentId, t.id)}
           />
         )}
