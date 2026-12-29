@@ -612,33 +612,24 @@ export function HomeScreen(props: HomeScreenProps) {
     if (swipeEnabled) activateVisibleRows(threadListItems);
   }, [activateVisibleRows, swipeEnabled, threadListItems]);
 
-  // bottega: Track list index so first-section headers omit top whitespace gap.
-  const renderItem = ({
-    item,
-    index,
-  }: {
-    readonly item: ThreadListListItem;
-    readonly index: number;
-  }) => {
+  const renderItem = ({ item }: { readonly item: ThreadListListItem }) => {
     // Pending rows place their own hint, below the section divider they may start with.
     const jumpHint = item.type === "pending" ? undefined : jumpHintByKey?.get(item.key);
     // Always a fragment, so the hint coming and going never remounts the row under it.
     return (
       <>
-        {renderRow(item, index)}
+        {renderRow(item)}
         {jumpHint ? <ThreadJumpHintBadge label={jumpHint} /> : null}
       </>
     );
   };
-  const renderRow = (item: ThreadListListItem, index: number) => {
-    // bottega: Omit top section spacing on the very first list header.
-    const first = index === 0;
+  const renderRow = (item: ThreadListListItem) => {
     // bottega: Collapsible Pinned and static Inbox section headers for Route C.
     if (item.type === "pinned-shelf") {
       return (
         <ThreadListPinnedShelfHeader
           pane={sidebarSurface ? "sidebar" : "screen"}
-          first={first}
+          topBreak={item.topBreak}
           count={item.count}
           disabled={item.disabled}
           expanded={item.expanded}
@@ -648,7 +639,10 @@ export function HomeScreen(props: HomeScreenProps) {
     }
     if (item.type === "inbox-shelf") {
       return (
-        <ThreadListInboxShelfHeader pane={sidebarSurface ? "sidebar" : "screen"} first={first} />
+        <ThreadListInboxShelfHeader
+          pane={sidebarSurface ? "sidebar" : "screen"}
+          topBreak={item.topBreak}
+        />
       );
     }
     // bottega: Folder headers and their children share the virtualized thread list.
@@ -657,7 +651,6 @@ export function HomeScreen(props: HomeScreenProps) {
         <ProjectFolderRow
           folder={item}
           pane={sidebarSurface ? "sidebar" : "screen"}
-          first={first}
           targetProject={projectFolderHeader.resolveTargetProject(item.scope)}
           onNewThreadInProject={projectFolderHeader.onNewThreadInProject}
         />
@@ -690,6 +683,8 @@ export function HomeScreen(props: HomeScreenProps) {
           // bottega: Pass host availability into pending/draft rows.
           environmentAvailability={environmentAvailabilityById.get(item.pendingTask.environmentId)}
           showPendingDivider={item.showPendingDivider}
+          // bottega: Forward proximity-aware section break to the Unsent divider.
+          pendingTopBreak={item.pendingTopBreak}
           jumpHint={jumpHintByKey?.get(item.key)}
           showTrailingDivider={item.showTrailingDivider}
           onSelectPendingTask={props.onSelectPendingTask}
@@ -794,10 +789,10 @@ export function HomeScreen(props: HomeScreenProps) {
     }
     if (item.type === "working-shelf") {
       return (
-        // bottega: Pass the pane role so sidebar shelf headers align with sidebar rows.
+        // bottega: Pass the pane role and proximity topBreak so shelf headers align with rows.
         <ThreadListWorkingShelfHeader
           pane={sidebarSurface ? "sidebar" : "screen"}
-          first={first}
+          topBreak={item.topBreak}
           count={item.count}
           disabled={item.disabled}
           expanded={item.expanded}
@@ -807,10 +802,10 @@ export function HomeScreen(props: HomeScreenProps) {
     }
     if (item.type === "snoozed-shelf") {
       return (
-        // bottega: Pass the pane role so sidebar shelf headers align with sidebar rows.
+        // bottega: Pass the pane role and proximity topBreak so shelf headers align with rows.
         <ThreadListSnoozedShelfHeader
           pane={sidebarSurface ? "sidebar" : "screen"}
-          first={first}
+          topBreak={item.topBreak}
           count={item.count}
           disabled={item.disabled}
           expanded={item.expanded}
@@ -820,10 +815,10 @@ export function HomeScreen(props: HomeScreenProps) {
     }
     if (item.type === "settled-shelf") {
       return (
-        // bottega: Pass the pane role so sidebar shelf headers align with sidebar rows.
+        // bottega: Pass the pane role and proximity topBreak so shelf headers align with rows.
         <ThreadListSettledShelfHeader
           pane={sidebarSurface ? "sidebar" : "screen"}
-          first={first}
+          topBreak={item.topBreak}
           count={item.count}
           disabled={item.disabled}
           expanded={item.expanded}
