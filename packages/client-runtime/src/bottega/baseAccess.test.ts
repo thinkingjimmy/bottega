@@ -329,6 +329,9 @@ it("shows the full approved aggregate and filters without presenting them as det
     sum: "Sum",
   };
   expect(
+    describeBaseQuery({ fields: ["title"], sort: [{ field: "amount", desc: true }] }, labels),
+  ).toContain("amount ↓");
+  expect(
     describeBaseQuery(
       {
         fields: ["merchant", "memo"],

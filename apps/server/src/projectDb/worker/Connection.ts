@@ -209,6 +209,13 @@ export function makeConnection({
       table_epoch INTEGER NOT NULL DEFAULT 0
     ) WITHOUT ROWID;
 
+    CREATE TABLE IF NOT EXISTS _bottega_field_identity (
+      table_id TEXT NOT NULL,
+      column_name TEXT NOT NULL,
+      generation INTEGER NOT NULL,
+      PRIMARY KEY (table_id, column_name)
+    ) WITHOUT ROWID;
+
     CREATE TABLE IF NOT EXISTS _bottega_row_revisions (
       table_id TEXT NOT NULL,
       key_json TEXT NOT NULL,

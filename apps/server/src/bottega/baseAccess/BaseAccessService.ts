@@ -55,6 +55,8 @@ import {
   type RequestRow,
   type Task,
 } from "./BaseAccessStore.ts";
+import { coversQuery, dateBuckets } from "./scope.ts";
+import type { Binding, Summary } from "./Grants.ts";
 import { baseOrigins, basePrincipal, baseRoute, makeTransport } from "./BaseAccessTransport.ts";
 import { makeSources, digest } from "./BaseSource.ts";
 import { makeWrites } from "./BaseWrites.ts";
@@ -245,8 +247,7 @@ const make = Effect.gen(function* () {
       if (pin.identity.fingerprint !== peer.fingerprint) return yield* fail("denied");
       let result: unknown;
       if (control.op === "retire") {
-        yield* sql`UPDATE bottega_base_bindings SET suspended=1 WHERE pro=${peer.id} AND grant_id=${control.grantId}
-          AND version=${control.version} AND channel_id=${control.channel}`;
+        yield* grants.retire(peer.id, control.channel, control.grantId, control.version);
         result = { retired: true };
       } else if (control.op === "collect") result = yield* returnPath.wait(control.channel);
       else result = yield* returnPath.answer(control.channel, control.id, control.packet);
@@ -410,13 +411,34 @@ const make = Effect.gen(function* () {
   const match = Effect.fn("BaseAccess.match")(function* (task: Task, intent: BaseIntent) {
     const available = yield* grants.bindings(task);
     if (task.selection_id) return available.filter((b) => b.binding_id === task.selection_binding);
-    return available.filter((b) => {
-      if (intent.bindingId) return b.binding_id === intent.bindingId;
-      const meta = parse<{ name: string; label: string; table: string }>(b.summary);
-      return [meta.name, meta.label, meta.table].some(
-        (s) => s.toLowerCase() === intent.source.toLowerCase(),
-      );
-    });
+    if (intent.bindingId) return available.filter((b) => b.binding_id === intent.bindingId);
+    const matches = new Map<string, Binding>();
+    for (const b of available) {
+      const meta = parse<Summary>(b.summary);
+      if (
+        ![meta.name, meta.label, meta.table].some(
+          (s) => s.toLowerCase() === intent.source.toLowerCase(),
+        )
+      )
+        continue;
+      const key = encode([b.pro, meta.source.sourceId, meta.source.generation, meta.tableId]);
+      if (matches.has(key) || meta.selected) continue;
+      const ceiling = meta.question?.taskId === task.task_id ? meta.question.query : meta.query;
+      const query = {
+        ...intent.query,
+        fields:
+          intent.query.fields ??
+          (intent.query.aggregate && !intent.query.search ? [] : (ceiling.fields ?? [])),
+      };
+      const days = (q: typeof ceiling) =>
+        dateBuckets(q.date, task.asked, task.asked, meta.timeZone, null);
+      const covered = yield* Effect.try({
+        try: () => coversQuery(ceiling, query, days(ceiling), days(query)),
+        catch: () => new AccessError({ code: "review" }),
+      });
+      if (covered) matches.set(key, b);
+    }
+    return [...matches.values()];
   });
   const request = Effect.fn("BaseAccess.requestRead")(function* (task: Task, intent: BaseIntent) {
     const candidates = yield* match(task, intent);
@@ -948,7 +970,7 @@ const make = Effect.gen(function* () {
           channel: event.channel_id,
         };
         if (pin.identity.id === self.id) {
-          yield* sql`UPDATE bottega_base_bindings SET suspended=1 WHERE pro=${event.mini} AND channel_id=${event.channel_id} AND grant_id=${event.grant_id}`;
+          yield* grants.retire(event.mini, body.channel, body.grantId, body.version);
         } else {
           let receipt: unknown;
           for (const route of pin.routes) {

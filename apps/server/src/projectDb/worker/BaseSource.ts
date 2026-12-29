@@ -147,6 +147,12 @@ export function accessBase(
     const tableVersion = hash(
       JSON.stringify([instance, external, id, row.table_epoch, x ? ["x-v1", timeZone] : null]),
     );
+    const retired = new Map(
+      db
+        .prepare("SELECT column_name, generation FROM _bottega_field_identity WHERE table_id = ?")
+        .all(id)
+        .map((r) => [String(r.column_name), Number(r.generation)]),
+    );
     const fields: Field[] = [];
     const permitted = input.permissions?.find((p) => p.table === name)?.fields;
     const columns = db
@@ -167,7 +173,17 @@ export function accessBase(
         automatic,
         writable: !x && (!input.app || !!permitted?.includes(field)),
         required: !!(column.notnull || column.pk) && column.dflt_value === null && !automatic,
-        id: hash(JSON.stringify([tableVersion, field, type, meta?.kind, meta?.options, column.pk])),
+        id: hash(
+          JSON.stringify([
+            tableVersion,
+            field,
+            type,
+            meta?.kind,
+            meta?.options,
+            column.pk,
+            ...(retired.has(field) ? [retired.get(field)] : []),
+          ]),
+        ),
       });
     }
     if (x) {

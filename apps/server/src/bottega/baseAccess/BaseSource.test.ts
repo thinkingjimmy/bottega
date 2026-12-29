@@ -120,6 +120,65 @@ it("filters before paging, binds revisions and refuses inferred detail or a diff
   await expect(db.query("SELECT * FROM _bottega_base_write_ops")).rejects.toThrow();
 });
 
+it("retires only the replaced field through a managed migration, even after reopen", async () => {
+  await using db = await fixture();
+  const tables = [{ name: "books", description: "Books" }];
+  await db.migrate(
+    "books",
+    "CREATE TABLE books(id INTEGER PRIMARY KEY, title TEXT, notes TEXT)",
+    tables,
+  );
+  const read = (args: Partial<SourceInput>) =>
+    db.run((s) => s.accessBase(projectId, { ...base, action: "catalog", ...args }));
+  const catalog = await read({});
+  const table = catalog.tables[0]!;
+  const initial = (field: string) => resolvePlan(catalog, table, { fields: [field] }, now, now);
+  await db.migrate(
+    "replace_notes",
+    "ALTER TABLE books DROP COLUMN notes; ALTER TABLE books ADD COLUMN notes TEXT",
+    tables,
+  );
+  const current = (await read({})).tables[0]!;
+  expect(current.fields[2]!.id).not.toEqual(table.fields[2]!.id);
+  expect(current.fields[1]!.id).toEqual(table.fields[1]!.id);
+  await expect(read({ action: "query", plan: initial("notes") })).rejects.toThrow();
+  expect((await read({ action: "query", plan: initial("title") })).rows).toEqual([]);
+  await db.restart();
+  expect((await read({})).tables[0]!.fields).toEqual(current.fields);
+});
+
+it("limits dependencies to the exact approved predicate and ordering", async () => {
+  await using db = await fixture();
+  await db.migrate(
+    "init",
+    "CREATE TABLE expenses(id INTEGER PRIMARY KEY, title TEXT, amount INTEGER)",
+    [{ name: "expenses", description: "Expenses" }],
+  );
+  const catalog = await db.run((s) => s.accessBase(projectId, { ...base, action: "catalog" }));
+  const fixed = {
+    fields: ["title"],
+    filters: [{ field: "amount", op: "gt" as const, value: 0 }],
+    sort: [{ field: "amount", desc: true }],
+  };
+  const plan = (q: Parameters<typeof resolvePlan>[2]) =>
+    resolvePlan(catalog, catalog.tables[0]!, q, now, now);
+  const grant = plan(fixed);
+  expect(covers(grant, grant)).toBe(true);
+  expect(
+    covers(
+      grant,
+      plan({ ...fixed, filters: [...fixed.filters, { field: "amount", op: "gt", value: 7 }] }),
+    ),
+  ).toBe(false);
+  expect(covers(grant, plan({ ...fixed, sort: [{ field: "amount", desc: false }] }))).toBe(false);
+  expect(
+    covers(
+      grant,
+      plan({ ...fixed, filters: [...fixed.filters, { field: "title", op: "eq", value: "Book" }] }),
+    ),
+  ).toBe(true);
+});
+
 it("records one atomic batch across a restart, rolls back conflicts and invalidates stale previews", async () => {
   await using db = await fixture();
   await db.create();

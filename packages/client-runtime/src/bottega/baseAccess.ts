@@ -70,6 +70,7 @@ export function describeBaseQuery(
     query.dateField,
     query.search,
     query.filters?.map((f) => [f.field, f.op, String(f.value)].join(" ")).join(", "),
+    query.sort?.map(({ field, desc }) => field + (desc ? " ↓" : " ↑")).join(", "),
     query.distinct,
     ...(aggregate
       ? [

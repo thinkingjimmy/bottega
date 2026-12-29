@@ -114,10 +114,12 @@ const setup = Effect.gen(function* () {
     duration: "once" | "project",
     scheduled = false,
     selectionId?: string,
+    longTerm?: BaseQuery,
   ) {
     const row = yield* store.create(task, { source: "expenses", purpose: "Budget", query });
     const args = {
       scope: { ...scope, query },
+      ...(longTerm ? { longTerm } : {}),
       asked: now,
       ...(selectionId ? { selectionId } : {}),
     };
@@ -242,6 +244,38 @@ const setup = Effect.gen(function* () {
     caller,
   };
 });
+
+it.live("keeps the question ceiling when the same task makes a new request", () =>
+  Effect.gen(function* () {
+    const { prepare, grants, mini, caller, database } = yield* setup;
+    yield* Effect.promise(() =>
+      database.exec("INSERT INTO expenses VALUES(1,'Books',4),(2,'Travel',8)"),
+    );
+    const query = { fields: ["amount"] };
+    const { cmd } = yield* prepare(
+      { ...query, filters: [{ field: "category", op: "eq", value: "Books" }] },
+      "project",
+      false,
+      undefined,
+      query,
+    );
+    const receipt = yield* grants.settle(mini.identity, cmd);
+    if (receipt.state !== "committed") return yield* Effect.die("Grant missing");
+    const read = {
+      op: "query" as const,
+      version: 1,
+      caller,
+      grantId: receipt.grantId,
+      query,
+      requestId: "second",
+    };
+    expect(yield* Effect.flip(grants.query(mini.identity, read))).toMatchObject({ code: "review" });
+    expect(
+      (yield* grants.query(mini.identity, { ...read, caller: { ...caller, taskId: "follow-up" } }))
+        .rows,
+    ).toHaveLength(2);
+  }).pipe(Effect.provide(services)),
+);
 
 it.live(
   "delivers only the approved aggregates, rechecks revocation and binds to the project generation",
@@ -398,6 +432,24 @@ it.live(
       expect((yield* store.request(d.requestId)).state).toBe("pending");
       expect(yield* store.sql`SELECT * FROM bottega_base_grants`).toHaveLength(0);
     }).pipe(Effect.provide(services)),
+);
+
+it.live("keeps a revocation delivered before the lost activation receipt", () =>
+  Effect.gen(function* () {
+    const { prepare, mini, grants, store } = yield* setup;
+    const { d, cmd } = yield* prepare({ fields: ["amount"] }, "project");
+    const receipt = yield* grants.settle(mini.identity, cmd);
+    if (receipt.state !== "committed") return yield* Effect.die("Missing grant");
+    yield* grants.revoke(receipt.grantId, 1);
+    const resolution = yield* grants.settle(mini.identity, { ...cmd, op: "resolveAttempt" });
+    expect(resolution.state).toBe("retired");
+    yield* grants.retire(d.pro.id, d.attemptId, receipt.grantId, 1);
+    yield* grants.retire(d.pro.id, d.attemptId, receipt.grantId, 1);
+    yield* grants.accept(d, receipt);
+    expect((yield* store.request(d.requestId)).state).toBe("denied");
+    expect(yield* store.sql`SELECT 1 FROM bottega_base_bindings WHERE suspended=0`).toHaveLength(0);
+    expect(yield* store.sql`SELECT 1 FROM bottega_base_outbox WHERE kind='resume'`).toHaveLength(0);
+  }).pipe(Effect.provide(services)),
 );
 
 it.live("does not clear read tokens or acknowledge revocation for a different grant version", () =>
@@ -627,6 +679,7 @@ it.live(
       const { host, store, grant, input } = yield* setup;
       const service = yield* host;
       yield* grant({ fields: ["amount"] }, "project", true);
+      const sameTable = yield* grant({ fields: ["category"] }, "project", true);
       const scheduled = {
         ...input,
         origin: "scheduled" as const,
@@ -636,7 +689,11 @@ it.live(
       const ref = yield* store.begin(scheduled);
       const task = yield* store.resolve({ ...scheduled, ref: ref! }, false);
       const intent = { source: "expenses", purpose: "Total", query: { fields: ["amount"] } };
-      expect((yield* service.request(task, intent)).status).toBe("approved");
+      const matched = yield* service.request(task, intent);
+      expect(matched.status).toBe("approved");
+      expect((yield* store.request(matched.requestId)).binding_id).not.toBe(
+        (yield* store.request(sameTable.read.requestId)).binding_id,
+      );
       expect(
         yield* Effect.flip(service.request(task, { ...intent, source: "private" })),
       ).toMatchObject({ code: "missing" });
