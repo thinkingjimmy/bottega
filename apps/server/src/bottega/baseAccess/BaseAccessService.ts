@@ -55,7 +55,7 @@ import {
   type RequestRow,
   type Task,
 } from "./BaseAccessStore.ts";
-import { coversQuery, dateBuckets } from "./scope.ts";
+import { coversQuery, dateBuckets, supportsMeasure } from "./scope.ts";
 import type { Binding, Summary } from "./Grants.ts";
 import { baseOrigins, basePrincipal, baseRoute, makeTransport } from "./BaseAccessTransport.ts";
 import { makeSources, digest } from "./BaseSource.ts";
@@ -449,6 +449,7 @@ const make = Effect.gen(function* () {
     return [...matches.values()];
   });
   const request = Effect.fn("BaseAccess.requestRead")(function* (task: Task, intent: BaseIntent) {
+    if (!supportsMeasure(intent.query)) return yield* fail("invalid");
     const candidates = yield* match(task, intent);
     if (task.origin === "scheduled" && candidates.length !== 1)
       return yield* fail(candidates.length ? "ambiguous" : "missing");
