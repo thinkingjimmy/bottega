@@ -1232,7 +1232,12 @@ it.live("chooses among sources before checking coverage and never combines two g
     const choices = (yield* list()).choices;
     expect(choices).toHaveLength(2);
     expect(choices).toContainEqual(
-      expect.objectContaining({ bindingId: amount, pro: pro.identity.id, covered: true }),
+      expect.objectContaining({
+        bindingId: amount,
+        pro: pro.identity.id,
+        covered: true,
+        target: { kind: "project", projectId },
+      }),
     );
     expect(choices).toContainEqual(
       expect.objectContaining({ bindingId: "other", pro: "second", covered: false }),
@@ -1261,6 +1266,26 @@ it.live("chooses among sources before checking coverage and never combines two g
     expect(
       yield* store.sql`SELECT 1 FROM bottega_base_outbox WHERE event_id LIKE ${"base-resume:" + second.requestId + ":%"}`,
     ).toHaveLength(1);
+
+    // A record-only grant identifies a source, but cannot answer a table-wide question.
+    yield* store.sql`UPDATE bottega_base_bindings SET summary=json_set(summary,'$.selected',json('true')) WHERE binding_id='other'`;
+    const broad = { ...intent, query: { fields: ["amount"], search: "Travel" } };
+    const ambiguous = yield* service.request(task, broad);
+    expect(ambiguous.status).toBe("pending");
+    const cards = (yield* service.client(session, {
+      op: "requests",
+      threadId: thread,
+    })) as import("@t3tools/contracts/bottega").BaseApprovalCard[];
+    expect(cards.find((c) => c.requestId === ambiguous.requestId)?.choices).toContainEqual(
+      expect.objectContaining({ bindingId: "other", covered: false }),
+    );
+    yield* store.sql`UPDATE bottega_base_bindings SET suspended=1 WHERE binding_id<>'other'`;
+    const only = yield* service.request(task, {
+      ...intent,
+      query: { fields: ["category"], search: "Books" },
+    });
+    expect(only.status).toBe("pending");
+    expect((yield* store.request(only.requestId)).binding_id).toBe("other");
   }).pipe(Effect.provide(services)),
 );
 
@@ -1310,6 +1335,47 @@ it.live("uses one covering grant for an opaque selection even when the question 
       rows: query.fields![0] === "amount" ? [{ amount: 9 }] : [{ category: "Travel" }],
     });
     expect((yield* store.request(requestId)).binding_id).toBe(second.binding_id);
+  }).pipe(Effect.provide(services)),
+);
+
+it.live("reuses an approved distinct count for an interactive request and a schedule", () =>
+  Effect.gen(function* () {
+    const { host, store, grant, input, task } = yield* setup;
+    const service = yield* host;
+    const query: BaseQuery = {
+      fields: ["amount"],
+      distinct: "category",
+      aggregate: { group: "amount", fn: "count", field: "category" },
+    };
+    const approved = yield* grant(query, "project", true);
+    const intent = { source: "Ledger", purpose: "Count categories", query };
+    const next = yield* service.request(task, intent);
+    expect(next.status).toBe("approved");
+    expect((yield* approved.query({ requestId: next.requestId })).rows).toEqual([]);
+    const alarm = { ...input, origin: "scheduled" as const, runId: "alarm", messageId: "alarm" };
+    const ref = yield* store.begin(alarm);
+    const scheduled = yield* store.resolve({ ...alarm, ref: ref! }, false);
+    expect((yield* service.request(scheduled, intent)).status).toBe("approved");
+    expect(
+      yield* Effect.flip(
+        service.request(scheduled, {
+          ...intent,
+          query: { ...query, search: "Travel" },
+        }),
+      ),
+    ).toMatchObject({ code: "missing" });
+
+    // The source already groups event-backed history by post, hiding post_id from recipients.
+    yield* store.sql`UPDATE bottega_base_bindings SET summary=json_set(summary,
+      '$.table','x_history','$.name','X','$.xTable',json('true'),
+      '$.query',json('{"fields":[],"aggregate":{"group":"handle","fn":"count"}}'))`;
+    const posts: BaseQuery = {
+      distinct: "post_id",
+      aggregate: { group: "handle", fn: "count", field: "post_id" },
+    };
+    expect(
+      (yield* service.request(scheduled, { ...intent, source: "X", query: posts })).status,
+    ).toBe("approved");
   }).pipe(Effect.provide(services)),
 );
 

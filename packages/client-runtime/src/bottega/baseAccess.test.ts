@@ -34,6 +34,7 @@ import {
   describeBaseQuery,
   describeBasePeriod,
   referenceSelection,
+  distinguishBaseSources,
   matchingSources,
   resolveReview,
   makeBaseBridge,
@@ -174,6 +175,55 @@ it("resumes management with an unchanged dataset after a disconnect and stops on
     expect(managementStatus(await poll())).toBe("missing");
   } finally {
     registry.dispose();
+    vi.useRealTimers();
+  }
+});
+it("retries interrupted table and row reads only while the management view is active", async () => {
+  vi.useFakeTimers();
+  try {
+    const host = EnvironmentId.make("pro");
+    const dataId = source.target.dataId;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let failure: string | null = "offline";
+    const management = appDataManagement(async () => ({
+      ...endpoint(host, "reader", []),
+      call: async <T>(cmd: BaseClientCommand) => {
+        if (failure) throw new BaseProblem({ code: failure });
+        if (cmd.op !== "manageRead") throw new Error("Unexpected mutation");
+        return (
+          cmd.action === "tables" ? [{ name: "Books" }] : { rows: [{ title: "Ferns" }] }
+        ) as T;
+      },
+    }));
+    const tables = () => management.loadTables(host, dataId, signal);
+    const rows = () =>
+      management.queryRows(
+        host,
+        { dataId, sql: "SELECT title FROM Books", params: [], limit: 1, offset: 0 },
+        signal,
+      );
+    const reads = Promise.all([tables(), rows()]).catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(0);
+    failure = null;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await reads).toEqual([[{ name: "Books" }], { rows: [{ title: "Ferns" }] }]);
+    failure = "denied";
+    await expect(tables()).rejects.toMatchObject({ code: "denied" });
+    failure = "unavailable";
+    const exhausted = tables().catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(await exhausted).toMatchObject({ code: "unavailable" });
+    const abandoned = rows().then(
+      () => "read",
+      () => "cancelled",
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    controller.abort();
+    failure = null;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await abandoned).toBe("cancelled");
+  } finally {
     vi.useRealTimers();
   }
 });
@@ -567,6 +617,21 @@ it("never preselects another dataset with the same table or a replacement genera
     id: "copy",
     target: { ...source.target, dataId: AppDataId.make("appdata_copy") },
   };
+  const project = {
+    ...candidate,
+    id: "project",
+    target: { kind: "project" as const, projectId: ProjectId.make("library") },
+  };
+  const labels = { appData: "App", project: "Project" };
+  const options = [copy, candidate, project];
+  const tables = [candidate, { ...candidate, name: "Authors", id: "authors" }];
+  expect(distinguishBaseSources(tables, labels)).toEqual(tables);
+  const named = distinguishBaseSources(options, labels);
+  expect(new Set(named.map((c) => c.label)).size).toBe(3);
+  expect(named[0]?.label).toContain("App");
+  expect(named[2]?.label).toContain("Project");
+  expect(distinguishBaseSources(options.toReversed(), labels)).toEqual(named.toReversed());
+  expect(matchingSources(card, named)).toEqual([named[1]]);
   expect(matchingSources(card, [copy, candidate])).toEqual([candidate]);
   expect(
     matchingSources({ ...card, selectionId: "selected" }, [copy, candidate], {
@@ -581,7 +646,14 @@ it("never preselects another dataset with the same table or a replacement genera
         ...card,
         binding: null,
         choices: [
-          { pro: "pro", label: "Library", table: "Books", bindingId: "one", covered: false },
+          {
+            pro: "pro",
+            label: "Library",
+            table: "Books",
+            bindingId: "one",
+            target: source.target,
+            covered: false,
+          },
         ],
       },
       [candidate],

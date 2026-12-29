@@ -55,7 +55,7 @@ import {
   type RequestRow,
   type Task,
 } from "./BaseAccessStore.ts";
-import { coversQuery, dateBuckets, supportsMeasure } from "./scope.ts";
+import { coversQuery, dateBuckets, normalizeQuery, supportsMeasure } from "./scope.ts";
 import type { Binding, Summary } from "./Grants.ts";
 import { baseOrigins, basePrincipal, baseRoute, makeTransport } from "./BaseAccessTransport.ts";
 import { makeSources, digest } from "./BaseSource.ts";
@@ -435,13 +435,11 @@ const make = Effect.gen(function* () {
     for (const group of groups.values()) {
       const original = selected
         ? group.find(({ binding }) => binding.binding_id === selected)
-        : group.find(
-            ({ meta }) =>
-              !meta.selected &&
-              // Older bindings assigned the X alias by table name alone.
-              [meta.label, meta.table, ...(meta.xTable ? [meta.name] : [])].some(
-                (s) => s.toLowerCase() === intent.source.toLowerCase(),
-              ),
+        : group.find(({ meta }) =>
+            // Older bindings assigned the X alias by table name alone.
+            [meta.label, meta.table, ...(meta.xTable ? [meta.name] : [])].some(
+              (s) => s.toLowerCase() === intent.source.toLowerCase(),
+            ),
           );
       if (!original) continue;
       let choice = original;
@@ -450,12 +448,11 @@ const make = Effect.gen(function* () {
         const { meta, binding } = entry;
         if (meta.selected || binding.expires !== null) continue;
         const ceiling = meta.question?.taskId === task.task_id ? meta.question.query : meta.query;
-        const query = {
-          ...intent.query,
-          fields:
-            intent.query.fields ??
-            (intent.query.aggregate && !intent.query.search ? [] : (ceiling.fields ?? [])),
-        };
+        const query = normalizeQuery(
+          intent.query,
+          meta.xTable === true && meta.table === "x_history",
+          ceiling.fields ?? [],
+        );
         const days = (q: typeof ceiling) =>
           dateBuckets(q.date, task.asked, task.asked, meta.timeZone, null);
         if (
@@ -473,6 +470,7 @@ const make = Effect.gen(function* () {
       matches.push({
         bindingId: binding.binding_id,
         pro: binding.pro,
+        target: meta.source.target,
         label: meta.label,
         table: meta.table,
         ...(meta.xTable ? { xTable: true as const } : {}),

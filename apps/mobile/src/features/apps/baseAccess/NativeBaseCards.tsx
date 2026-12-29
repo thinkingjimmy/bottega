@@ -16,6 +16,7 @@ import {
   identifySelection,
   completedBaseSources,
   listBaseCards,
+  distinguishBaseSources,
   matchingSources,
   reconcileWrite,
   resolveReview,
@@ -206,10 +207,13 @@ function Request(props: Props & Runner) {
       active = false;
     };
   }, [machines, card]);
-  const matches =
+  const kinds = { appData: gt`App`, project: gt`Project` };
+  const matches = distinguishBaseSources(
     manual && !card.selectionId && !card.binding
       ? sources
-      : matchingSources(card, sources, selection);
+      : matchingSources(card, sources, selection),
+    kinds,
+  );
   const selected =
     matches.find((m) => m.id === choice) ??
     (!manual && matches.length === 1 ? matches[0] : undefined);
@@ -266,7 +270,7 @@ function Request(props: Props & Runner) {
       <AppText className="text-xs text-foreground-muted">{gt`Expires ${{ time: new Date(card.expires).toLocaleString() }}`}</AppText>
       <AppText className="text-xs text-foreground-muted">{gt`The model will receive the results. They may stay in this conversation.`}</AppText>
       {card.choices.length > 0 && !card.binding ? (
-        card.choices.map((c) => (
+        distinguishBaseSources(card.choices, kinds).map((c) => (
           <BaseAction
             key={c.bindingId}
             disabled={busy || !canOperate}

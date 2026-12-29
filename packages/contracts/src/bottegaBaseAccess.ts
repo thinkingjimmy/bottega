@@ -463,6 +463,7 @@ export type BaseApprovalCard = {
   choices: readonly {
     bindingId: string;
     pro: string;
+    target: BaseTarget;
     label: string;
     table: string;
     xTable?: true;

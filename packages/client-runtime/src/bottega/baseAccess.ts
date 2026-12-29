@@ -468,6 +468,43 @@ export type BaseCandidate = {
   tableId?: string;
   name: string;
 };
+
+type NamedSource = Pick<BaseCandidate, "label" | "target"> &
+  ({ environmentId: string } | { pro: string });
+
+export function distinguishBaseSources<T extends NamedSource>(
+  sources: readonly T[],
+  kinds: Record<NamedSource["target"]["kind"], string>,
+): readonly T[] {
+  if (sources.length < 2) return sources;
+  const names = new Map<string, Set<string>>();
+  const choices = sources.map((item) => {
+    const { label, target } = item;
+    const device = "pro" in item ? item.pro : item.environmentId;
+    const id = target.kind === "project" ? target.projectId : target.dataId;
+    const typed = `${kinds[target.kind]} · ${label}`;
+    const short = `${typed} · #${id.slice(-6)}`;
+    // Different tables in one dataset already show their own table names.
+    const key = JSON.stringify([device, target.kind, id]);
+    for (const name of [label, typed, short]) {
+      const targets = names.get(name) ?? new Set<string>();
+      targets.add(key);
+      names.set(name, targets);
+    }
+    return { item, typed, short, id, device };
+  });
+  return choices.map(({ item, typed, short, id, device }) => {
+    if (names.get(item.label)?.size === 1) return item;
+    const label =
+      names.get(typed)?.size === 1
+        ? typed
+        : names.get(short)?.size === 1
+          ? short
+          : `${typed} · #${device}/${id}`;
+    return { ...item, label };
+  });
+}
+
 export function completedBaseSources<T extends Pick<BaseApprovalCard, "state" | "messageId">>(
   cards: readonly T[],
   messageId: string,

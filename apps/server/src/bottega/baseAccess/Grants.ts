@@ -367,10 +367,9 @@ export const makeGrants = Effect.fn("BaseAccess.grants")(function* (
         : {
             source: preview.scope.source,
             tableId: preview.scope.tableId,
-            query:
-              cmd.query.fields || cmd.query.aggregate
-                ? cmd.query
-                : { ...cmd.query, fields: ceiling.query.fields ?? [] },
+            query: cmd.query.fields
+              ? cmd.query
+              : { ...cmd.query, fields: ceiling.query.fields ?? [] },
           };
     if (
       scope.source.sourceId !== preview.scope.source.sourceId ||

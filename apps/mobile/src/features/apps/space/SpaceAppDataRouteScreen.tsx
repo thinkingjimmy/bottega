@@ -33,7 +33,7 @@ import { useHardwareBack } from "../../../lib/backHandler";
 import { useEnvironmentSessionId } from "../../../state/session";
 import { useSelectWorkspaceTab } from "../../layout/workspace/useSelectWorkspaceTab";
 import { MobileRetention } from "./MobileRetention";
-import { NativeBasePage } from "../baseAccess/NativeBasePage";
+import { BaseAction, NativeBasePage } from "../baseAccess/NativeBasePage";
 import { mobileApps } from "../mobileApps";
 import { SettingsAppBar } from "../settings/SettingsAppBar";
 import {
@@ -178,14 +178,15 @@ function ManageAppData({
   const tablesSynced =
     tablesLoadKey !== null && tablesForDataset?.key === tablesLoadKey && tablesForDataset.ok;
   const tables = tablesLoadKey !== null ? (tablesForDataset?.tables ?? []) : [];
-  const tablesLoading = tablesLoadKey !== null && tablesForDataset === null;
+  const tableReadFailed = tablesForDataset?.ok === false && tablesForDataset.key === tablesLoadKey;
+  const tablesLoading = tablesLoadKey !== null && !tablesForDataset?.ok && !tableReadFailed;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Loads visible table schemas from the host when opening or receiving change events.
   useEffect(() => {
     if (!tablesLoadKey) return;
-    let cancelled = false;
-    void loadSpaceAppDataTables(environmentId, dataId).then((response) => {
-      if (cancelled) return;
+    const controller = new AbortController();
+    void loadSpaceAppDataTables(environmentId, dataId, controller.signal).then((response) => {
+      if (controller.signal.aborted) return;
       if (response.ok) {
         setTablesState({ key: tablesLoadKey, datasetKey, tables: response.value, ok: true });
       } else {
@@ -198,7 +199,7 @@ function ManageAppData({
       }
     });
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [dataId, datasetKey, environmentId, tablesLoadKey]);
 
@@ -245,15 +246,19 @@ function ManageAppData({
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Queries the active visible table when selection, pagination, or live data changes.
   useEffect(() => {
     if (!rowsLoadKey || !selectSql || !activeTableName) return;
-    let cancelled = false;
-    void querySpaceAppDataRows(environmentId, {
-      dataId,
-      sql: selectSql,
-      params: [],
-      limit: MOBILE_PAGE_SIZE,
-      offset: pageOffset,
-    }).then((response) => {
-      if (cancelled) return;
+    const controller = new AbortController();
+    void querySpaceAppDataRows(
+      environmentId,
+      {
+        dataId,
+        sql: selectSql,
+        params: [],
+        limit: MOBILE_PAGE_SIZE,
+        offset: pageOffset,
+      },
+      controller.signal,
+    ).then((response) => {
+      if (controller.signal.aborted) return;
       if (response.ok) {
         setRowsState({
           key: rowsLoadKey,
@@ -273,7 +278,7 @@ function ManageAppData({
       }
     });
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [activeTableName, dataId, datasetKey, environmentId, gt, pageOffset, rowsLoadKey, selectSql]);
 
@@ -537,6 +542,18 @@ function ManageAppData({
                 <AppActivityIndicator />
                 <AppText className="text-xs text-foreground-muted">{gt`Loading tables…`}</AppText>
               </View>
+            ) : tableReadFailed || rowsError ? (
+              <View className="gap-3 rounded-2xl border border-border bg-surface px-4 py-6">
+                <AppText className="text-center text-xs text-danger-foreground">
+                  {tableReadFailed
+                    ? gt`Could not verify access. Try again when connected.`
+                    : rowsError}
+                </AppText>
+                <BaseAction
+                  label={gt`Try again`}
+                  onPress={() => setRefreshTick((tick) => tick + 1)}
+                />
+              </View>
             ) : !activeTable ? (
               <View className="items-center gap-1.5 rounded-2xl border border-border bg-surface px-4 py-10">
                 <AppText className="text-sm font-t3-semibold text-foreground">
@@ -544,12 +561,6 @@ function ManageAppData({
                 </AppText>
                 <AppText className="text-center text-xs text-foreground-muted">
                   {gt`Records saved by the App will appear here.`}
-                </AppText>
-              </View>
-            ) : rowsError ? (
-              <View className="rounded-2xl border border-border bg-surface px-4 py-6">
-                <AppText className="text-center text-xs text-danger-foreground">
-                  {rowsError}
                 </AppText>
               </View>
             ) : rowsLoading && !rowsResult ? (
