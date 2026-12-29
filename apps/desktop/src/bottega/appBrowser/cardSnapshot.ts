@@ -1,7 +1,7 @@
 /**
  * [INPUT]: A DOM card root Element and the validated AppBrowserObserveManifest config.
- * [OUTPUT]: A sanitized, bounded AppBrowserSanitizedNode snapshot with nodeMarkers tags, canonical paths, `<br>` and short `img[alt]`, and fail-closed 32 KiB truncation.
- * [POS]: Pure DOM projector shared by the isolated guest preload observer and jsdom unit tests (zero external runtime imports).
+ * [OUTPUT]: A sanitized card with canonical paths, text, markers and optional thumbnails inside the 32 KiB limit.
+ * [POS]: DOM projector shared by the isolated guest preload observer and jsdom tests.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -9,7 +9,9 @@ import type {
   AppBrowserNodeMarker,
   AppBrowserObserveManifest,
   AppBrowserSanitizedNode,
+  AppBrowserThumbnail,
 } from "@t3tools/contracts/bottega";
+import { cardImageSource, type createCardThumbnailCache } from "./cardThumbnails.ts";
 
 const ALLOWED_TAGS = new Set([
   "article",
@@ -70,6 +72,8 @@ export interface CardSnapshotProjectorConfig {
   readonly exclude?: readonly string[] | undefined;
   readonly nodeMarkers?: readonly AppBrowserNodeMarker[] | undefined;
   readonly maxSnapshotBytes?: number | undefined;
+  readonly thumbnails?: AppBrowserObserveManifest["thumbnails"];
+  readonly readThumbnail?: ReturnType<typeof createCardThumbnailCache>["read"] | undefined;
 }
 
 export interface ProjectedCardSnapshot {
@@ -244,6 +248,7 @@ interface MutableSanitizedNode {
   ariaLabel?: string;
   dateTime?: string;
   alt?: string;
+  thumbnail?: AppBrowserThumbnail;
   path?: string;
   tags?: string[];
   children?: MutableSanitizedNode[];
@@ -293,6 +298,13 @@ export function projectCardSnapshot(
 
   let walkedNodes = 0;
   let walkOverflow = false;
+  const images = new Map<
+    string,
+    { node: MutableSanitizedNode; kind: AppBrowserThumbnail["kind"] }
+  >();
+  let avatars = 0;
+  let media = 0;
+  let hasPoster = false;
 
   function walk(node: Node, isRoot: boolean, depth: number): MutableSanitizedNode | null {
     if (walkOverflow) return null;
@@ -313,11 +325,12 @@ export function projectCardSnapshot(
     if (node.nodeType !== 1) return null;
     const element = node as Element;
     const tag = element.tagName.toLowerCase();
-    if (FORBIDDEN_TAGS.has(tag)) return null;
+    const poster = tag === "video" && config.thumbnails && config.readThumbnail;
+    if (FORBIDDEN_TAGS.has(tag) && !poster) return null;
     if (isEditableOrHiddenElement(element)) return null;
     if (!isRoot && exclude.length > 0 && matchesAnyExclude(element, exclude)) return null;
 
-    walkedNodes++;
+    if (!poster) walkedNodes++;
     if (walkedNodes > MAX_WALK_NODES) {
       walkOverflow = true;
       return null;
@@ -325,6 +338,26 @@ export function projectCardSnapshot(
 
     const emitTag = ALLOWED_TAGS.has(tag) ? tag : "span";
     const out: MutableSanitizedNode = { tag: emitTag };
+    if (config.thumbnails && config.readThumbnail) {
+      const source = cardImageSource(element, config.thumbnails);
+      if (
+        source &&
+        !images.has(source.url) &&
+        (source.kind === "avatar" ? avatars < 1 : media < 4)
+      ) {
+        images.set(source.url, { node: out, kind: source.kind });
+        if (source.kind === "avatar") avatars++;
+        else media++;
+      } else if (poster) {
+        return null;
+      }
+    }
+    // A poster is an image. Never walk or expose the video, its URL, or its sources.
+    if (poster) {
+      hasPoster = true;
+      out.tag = "img";
+      return out;
+    }
 
     const role = element.getAttribute("role")?.trim();
     if (role) out.role = role.slice(0, 64);
@@ -394,7 +427,26 @@ export function projectCardSnapshot(
   }
 
   let bytes = utf8Bytes(tree);
+  if (hasPoster && bytes > treeBudget) {
+    // A synthetic poster node must never displace a post that fits without it.
+    return projectCardSnapshot(rootElement, { ...config, readThumbnail: undefined });
+  }
   if (bytes <= treeBudget) {
+    // Images use spare space only. Do not lose text or structural markers to a preview.
+    const available = treeBudget - bytes - images.size * 64;
+    const avatarBudget = Math.min(3072, Math.floor(available / 1024) * 1024);
+    const perImage = (available - avatars * avatarBudget) / Math.max(1, media);
+    const mediaBudget = Math.min(18_432, Math.floor(perImage / 1024) * 1024);
+    for (const [url, { node, kind }] of images) {
+      const budget = kind === "avatar" ? avatarBudget : mediaBudget;
+      const dataUrl = budget >= 1024 ? config.readThumbnail?.(url, kind, budget) : undefined;
+      const thumbnail = dataUrl && dataUrl.length <= budget ? { kind, dataUrl } : { kind };
+      const size = utf8Bytes(thumbnail) + ',"thumbnail":'.length;
+      if (bytes + size <= treeBudget) {
+        node.thumbnail = thumbnail;
+        bytes += size;
+      }
+    }
     return { snapshot: tree, bodyTruncated: false, structuralTruncated: false, bytes };
   }
 
@@ -454,6 +506,7 @@ export function configFromObserveManifest(
     allowedLinks: observe.allowedLinks,
     exclude: observe.exclude,
     nodeMarkers: observe.nodeMarkers,
+    thumbnails: observe.thumbnails,
     maxSnapshotBytes: observe.maxSnapshotBytes,
   };
 }

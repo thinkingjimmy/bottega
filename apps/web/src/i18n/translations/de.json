@@ -5323,6 +5323,12 @@
   "31e1de387cb2bfdf": "Automatisierung konnte nicht ausgeführt werden",
   "31e5f73dbc12baa1": "Dieses Dokument hat zu viel Inhalt für die Vorschau.",
   "31effb8eda96d61c": "Verwaltungsschlüssel",
+  "31f3ea55b4b56786": [
+    "Die App kann auch Vorschaubilder von Bildern und Videos von",
+    " ",
+    { "i": 1, "v": "v" },
+    " speichern."
+  ],
   "31f9b9adac633168": "Kein Reset-Guthaben mehr.",
   "320889a026aa8c2a": ["Worktree von ", ["name"], " wird hinzugefügt..."],
   "320abbac2c297ca3": "Netzwerkzugriff aktivieren?",

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Published AppDetail declaring `manifest.browser`, desktop `appBrowser` bridge, shared browser profile settings, and the mounted AppFrame.
- * [OUTPUT]: Desktop full-page Browser View host with trusted toolbar, shared-profile `<webview>`, non-observable detail overlay, host consent gate, and collapsible kept-mounted App panel.
+ * [OUTPUT]: Desktop Browser View with host consent, a non-observable detail view and an always accessible host panel close button.
  * [POS]: Desktop full-page layout adapter rendered by AppPage when `manifest.browser` is declared.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -182,13 +182,14 @@ export function AppBrowserShell({
   const viewOpen = grant.view === "granted" && sessionReady;
   const inObserveScope = primaryNav?.inObserveScope ?? false;
   const windowFocused = primaryNav?.windowFocused ?? true;
+  const observationPaused = paused || detailUrl !== null;
   const status = deriveAppBrowserStatus({
     supported: hasDesktopAppBrowser,
     viewOpen,
     observeDeclared: Boolean(manifest.observe),
     observeGranted: capabilities.observe === "granted",
     incognito,
-    paused,
+    paused: observationPaused,
     panelOpen,
     hostOnline: effectiveHostOnline,
     inObserveScope,
@@ -279,7 +280,7 @@ export function AppBrowserShell({
       .setObserveState({
         sessionId,
         granted: capabilities.observe === "granted",
-        paused,
+        paused: observationPaused,
         panelOpen,
         hostOnline: effectiveHostOnline,
         subscribed,
@@ -288,8 +289,8 @@ export function AppBrowserShell({
   }, [
     capabilities.observe,
     effectiveHostOnline,
+    observationPaused,
     panelOpen,
-    paused,
     sessionEpoch,
     sessionId,
     sessionReady,
@@ -529,6 +530,7 @@ export function AppBrowserShell({
   const detailHostname =
     detailNav?.hostname || (detailUrl ? URL.parse(detailUrl)?.hostname : "") || verifiedHostname;
   const splitPanel = shellWidth >= SPLIT_PANEL_MIN_WIDTH;
+  const appHeader = manifest.panelHeader === "app";
   const panelTitle = manifest.panelTitle ?? gt`Recently viewed`;
 
   const statusBadgeText = (() => {
@@ -536,7 +538,7 @@ export function AppBrowserShell({
     if (incognito) return gt`Incognito · Not recording`;
     if (capabilities.observe !== "granted") return gt`Not recording`;
     if (!effectiveHostOnline) return gt`Paused (host offline)`;
-    if (paused || panelOpen || !windowFocused || !subscribed) return gt`Paused`;
+    if (observationPaused || panelOpen || !windowFocused || !subscribed) return gt`Paused`;
     if (!inObserveScope) return gt`Not recorded on this page`;
     return gt`Recording`;
   })();
@@ -875,23 +877,30 @@ export function AppBrowserShell({
           "flex min-h-0 flex-col bg-background",
           !panelOpen &&
             "pointer-events-none invisible fixed -left-[9999px] top-0 h-px w-px overflow-hidden",
-          panelOpen && splitPanel && "w-[380px] shrink-0 border-l border-border/70",
+          panelOpen && splitPanel && "relative shrink-0 border-l border-border/70",
+          panelOpen && splitPanel && (appHeader ? "w-[440px]" : "w-[380px]"),
           panelOpen && !splitPanel && "absolute inset-0 z-30",
         )}
       >
-        <div className="flex h-10 shrink-0 items-center justify-between border-b border-border/70 px-3">
-          <span className="truncate text-xs font-medium">{panelTitle}</span>
+        <div
+          className={
+            appHeader
+              ? "absolute top-0 right-4 z-10 flex h-[53px] items-center"
+              : "flex h-10 shrink-0 items-center justify-between border-b border-border/70 px-3"
+          }
+        >
+          {!appHeader && <span className="truncate text-xs font-medium">{panelTitle}</span>}
           <Button
             type="button"
-            size="icon-xs"
+            size={appHeader ? "icon-lg" : "icon-xs"}
             variant="ghost"
             aria-label={gt`Close panel`}
             onClick={closePanel}
           >
-            <XIcon className="size-3.5" />
+            <XIcon className={appHeader ? "size-5" : "size-3.5"} />
           </Button>
         </div>
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="isolate flex min-h-0 min-w-0 flex-1 flex-col">
           {renderAppFrame({ browserBridge, browserBridgeHandleRef: bridgeHandleRef })}
         </div>
       </div>

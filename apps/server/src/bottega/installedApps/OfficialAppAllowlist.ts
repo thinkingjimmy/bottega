@@ -27,6 +27,7 @@ export interface OfficialAppAllowlistEntry {
   readonly repoId: number | null;
   readonly allowedBrowserOrigin: string | null;
   readonly allowedObservePaths: readonly string[];
+  readonly allowedThumbnailOrigin?: string;
   readonly maxArchiveBytes: number;
   readonly maxUncompressedBytes: number;
   readonly maxFiles: number;
@@ -125,6 +126,7 @@ export const DEFAULT_OFFICIAL_APP_ALLOWLIST: readonly OfficialAppAllowlistEntry[
     repoId: 1513544478,
     allowedBrowserOrigin: "https://x.com",
     allowedObservePaths: ["/home"],
+    allowedThumbnailOrigin: "https://pbs.twimg.com",
     maxArchiveBytes: 5 * 1024 * 1024,
     maxUncompressedBytes: 16 * 1024 * 1024,
     maxFiles: 128,

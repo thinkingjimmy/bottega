@@ -5336,6 +5336,12 @@
   "31e1de387cb2bfdf": "Impossible d’exécuter l’automatisation",
   "31e5f73dbc12baa1": "Ce document a trop de contenu pour l’aperçu.",
   "31effb8eda96d61c": "Clé de gestion",
+  "31f3ea55b4b56786": [
+    "L’application peut aussi enregistrer des miniatures des images et des vidéos provenant de",
+    " ",
+    { "i": 1, "v": "v" },
+    "."
+  ],
   "31f9b9adac633168": "Plus aucun crédit de réinitialisation.",
   "320889a026aa8c2a": ["Ajout d’un worktree de ", ["name"], "..."],
   "320abbac2c297ca3": "Activer l’accès réseau ?",

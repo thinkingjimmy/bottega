@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Main-process observe config objects and the guest webview's DOM/viewport state.
- * [OUTPUT]: Pure DOM sanitized card snapshot observer controller (zero Electron runtime imports).
+ * [OUTPUT]: Visible card snapshots, with thumbnail work scoped to active observation.
  * [POS]: Used by AppBrowserPreload in the isolated guest preload and directly tested in jsdom without mocks.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -16,6 +16,7 @@ import {
   projectCardSnapshot,
   snapshotCardIdentitySignature,
 } from "./cardSnapshot.ts";
+import { createCardThumbnailCache } from "./cardThumbnails.ts";
 
 export interface AppBrowserPreloadObserveConfig {
   readonly active: boolean;
@@ -102,11 +103,14 @@ export function createAppBrowserPreloadController(deps: {
   let mutationObserver: MutationObserver | null = null;
   let rafId: number | null = null;
   let listenersAttached = false;
+  let thumbnails: ReturnType<typeof createCardThumbnailCache> | undefined;
 
   const nextSeq = () => ++seq;
   const nextItemKey = (generation: number) => `g${generation}-c${++nextItemCounter}`;
 
   const emitReset = (generation: number, reason: AppBrowserResetReason) => {
+    thumbnails?.dispose();
+    thumbnails = undefined;
     tracked.clear();
     sendEvent({
       kind: "reset",
@@ -245,17 +249,23 @@ export function createAppBrowserPreloadController(deps: {
       scopeRoot = null;
     }
 
+    const viewportWidth = win.innerWidth || doc.documentElement?.clientWidth || 0;
     const viewportHeight = Math.max(
       0,
       Math.round(win.innerHeight || doc.documentElement?.clientHeight || 0),
     );
     const currentVisible = new Set<Element>();
-    const projectorConfig = configFromObserveManifest(obs.origin, obs.observe);
+    if (obs.observe.thumbnails) thumbnails ??= createCardThumbnailCache(scheduleScan);
+    const projectorConfig = {
+      ...configFromObserveManifest(obs.origin, obs.observe),
+      readThumbnail: thumbnails?.read,
+    };
 
     if (scopeRoot && viewportHeight > 0) {
       const cards = collectTopLevelCards(scopeRoot, obs);
       for (const element of cards) {
         const rect = element.getBoundingClientRect();
+        if (Math.min(viewportWidth, rect.right) <= Math.max(0, rect.left)) continue;
         const itemHeight = Math.max(0, Math.round(rect.height));
         if (itemHeight <= 0) continue;
         const visibleTop = Math.max(0, rect.top);
@@ -384,6 +394,8 @@ export function createAppBrowserPreloadController(deps: {
   };
 
   const stop = () => {
+    thumbnails?.dispose();
+    thumbnails = undefined;
     active = null;
     pausedReason = null;
     tracked.clear();
