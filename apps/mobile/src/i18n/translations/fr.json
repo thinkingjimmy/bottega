@@ -2945,7 +2945,6 @@
       }
     ]
   ],
-  "2ee727c3bd88de96": "Relâcher pour reporter",
   "2eeff7454753db0f": "Retour sur l’artefact envoyé",
   "2ef0a0cae25e2ffd": "File d’attente en pause",
   "2efc3a752cd1f1d3": [
@@ -6184,7 +6183,6 @@
   "64b1023f84cd0e93": "30 derniers jours",
   "64b5f9dbcd78713d": "Clore ce fil",
   "64b7380f4187297c": "Le moteur de reconnaissance vocale est occupé.",
-  "64cf1862aa62c45f": "Relâcher pour rouvrir",
   "64d07c90396d11ae": "Impossible d'ajouter la machine.",
   "64e950d19d0040cd": "Impossible d’afficher le diagramme.",
   "64f1aeaf473ec492": "Aucun modèle correspondant",
@@ -12757,7 +12755,6 @@
     ]
   ],
   "c484a6192b725afd": "Approbations, questions et échecs. Les tours terminés restent silencieux.",
-  "c485b57a4540a34d": "Relâcher pour réveiller",
   "c487d01b5d9e8bf4": ["Envoi de ", ["name"], ", ", ["percent"], " %"],
   "c48d0a86cc82958b": "L’aperçu du fichier dépasse la limite de taille. Les compteurs incluent toutes les modifications.",
   "c4955b010c0c6a0a": "Disconnected",
@@ -14207,7 +14204,6 @@
   "da213f610a6cea88": "Envoyer",
   "da240aea90636e95": "Vérification impossible",
   "da26d922c7e1895b": ["Forcer l’arrêt de ", ["name"]],
-  "da3deea88d182871": "Relâcher pour terminer",
   "da416e6391e24b47": "Depuis l’ACP Registry, par exemple devin.",
   "da4525efcb069c29": [
     [
