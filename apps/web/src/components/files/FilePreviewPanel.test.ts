@@ -573,6 +573,19 @@ describe("document preview contents", () => {
                   },
                 },
                 { data: { "text/plain": "x**2", "text/latex": "$x^{2}$" } },
+                {
+                  data: {
+                    "text/plain": "<IPython.core.display.JSON object>",
+                    "application/json": { rows: ["a", "b"] },
+                  },
+                },
+                {
+                  data: {
+                    "text/plain": "<IPython.core.display.JSON object>",
+                    "application/json": "a".repeat(256_001),
+                  },
+                },
+                { output_type: "display_data", data: { "application/json": ["a", "b"] } },
                 { data: { "text/plain": "", "text/markdown": "**ready**" } },
                 {
                   data: {
@@ -633,6 +646,9 @@ describe("document preview contents", () => {
             { kind: "text", text: "$\\displaystyle x^2$" },
             { kind: "text", text: "$y$" },
             { kind: "text", text: "x**2" },
+            { kind: "text", text: '{"rows":["a","b"]}' },
+            { kind: "text", text: "<IPython.core.display.JSON object>" },
+            { kind: "text", text: '["a","b"]' },
             { kind: "text", text: "**ready**" },
             { kind: "text", text: "ANSI fallback" },
             { kind: "text", text: "Status: Done\n" },
