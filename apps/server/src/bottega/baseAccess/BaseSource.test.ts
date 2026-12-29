@@ -34,6 +34,32 @@ it("uses the source calendar, including both DST boundaries", () => {
   }
 });
 
+it("lets a table without a primary key return a bounded result but never invents record identities", async () => {
+  await using db = await fixture();
+  await db.migrate("no_key", "CREATE TABLE notes(topic TEXT NOT NULL)", [
+    { name: "notes", description: "Notes" },
+  ]);
+  await db.exec("INSERT INTO notes VALUES ('Lake'), ('Rain')");
+  const read = (args: Partial<SourceInput>) =>
+    db.run((s) => s.accessBase(projectId, { ...base, action: "query", ...args }));
+  const catalog = await read({ action: "catalog" });
+  const table = catalog.tables[0]!;
+  const plan = resolvePlan(catalog, table, {}, now, now);
+  expect((await read({ plan })).keys).toEqual([null, null]);
+  await expect(read({ plan, limit: 1 })).rejects.toThrow();
+  expect(() => resolvePlan(catalog, table, {}, now, now, [{ key: "1", revision: 0 }])).toThrow();
+  const aggregate = resolvePlan(
+    catalog,
+    table,
+    { aggregate: { group: "topic", fn: "count" } },
+    now,
+    now,
+  );
+  const response = await read({ plan: aggregate });
+  expect(response.rows).toHaveLength(2);
+  expect(response.keys).toEqual([]);
+});
+
 it("filters before paging, binds revisions and refuses inferred detail or a different aggregate", async () => {
   await using db = await fixture();
   await db.migrate(
@@ -221,6 +247,25 @@ it.effect(
       expect(() =>
         resolvePlan(catalog, table, { date: "today", distinct: "view_count" }, now, now),
       ).toThrow();
+      const before = yield* app.get({ dataId });
+      expect(table.editable).toBe(false);
+      expect(table.fields.some((field) => field.writable)).toBe(false);
+      expect(
+        yield* Effect.isFailure(
+          access({
+            action: "commit",
+            plan,
+            batch: {
+              kind: "insert",
+              operationId: "x-write",
+              digest: "intent",
+              snapshot: catalog.snapshot,
+              expires: Number.MAX_SAFE_INTEGER,
+              changes: [{ values: { post_id: "C", body: "Must not be written" } }],
+            },
+          }),
+        ),
+      ).toBe(true);
       const result = yield* access({ plan });
       expect(result.rows.map((r) => r.body)).toEqual(["B", "A"]);
       expect(result.rows[0]).not.toHaveProperty("view_count");
@@ -251,6 +296,12 @@ it.effect(
           ]);
         });
       yield* check(2);
+      const after = yield* app.get({ dataId });
+      expect(after.dataVersion).toBe(before.dataVersion);
+      expect(after.sizeBytes).toBe(before.sizeBytes);
+      expect((yield* access({ plan: authors })).keys).toEqual([]);
+      const shorter = resolvePlan(catalog, table, { ...authors.query, date: "last7" }, now, now);
+      expect(covers(authors, shorter)).toBe(false);
       yield* add("C", ["2026-12-30T04:51:00.000Z"]);
       yield* check(3);
       yield* app.exec({ dataId, source: "app", sql: "DELETE FROM x_history WHERE post_id='C'" });
