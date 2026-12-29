@@ -53,6 +53,7 @@ Every design has a light and a dark version.
   - `24px–30px`: full-page hero or onboarding title only
 - **Weight**: `400` text, `500` controls and labels, `600` titles. No `700`.
 - **Icons**: Lucide outline, stroke `1.75`, `16px` in controls (`14px` compact, `18px` touch), `fg-muted` unless the icon is the content.
+- Use the shared `AppIcon` component for App identities in lists, navigation, and headers. Reserve the same square for local artwork and its fallback so labels stay put while images load.
 
 ## Spacing, Radii & Elevation
 

@@ -10,8 +10,8 @@ import { Link, Navigate } from "@tanstack/react-router";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { BOTTEGA_BASE_APP_ID, type AppSummary } from "@t3tools/contracts/bottega";
 import { T } from "gt-react";
-import { AppWindow } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { AppIcon } from "../apps/AppIcon";
 import { Button, type ButtonSize } from "~/components/ui/button";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { useEnvironmentQuery } from "~/state/query";
@@ -25,19 +25,17 @@ import { SpaceAppListing } from "./space/SpaceAppListing";
 import { useDirectorySidebarEntry, type DevEntry } from "./directorySettings";
 
 function Intro({
-  icon: Icon,
+  icon,
   title,
   description,
 }: {
-  icon: typeof AppWindow;
+  icon: string;
   title: ReactNode;
   description: ReactNode;
 }) {
   return (
     <div className="flex items-start gap-4">
-      <span className="grid size-12 shrink-0 place-items-center rounded-xl border border-border bg-card">
-        <Icon className="size-5" />
-      </span>
+      <AppIcon icon={icon} size="detail" />
       <div className="min-w-0">
         <h1 className="break-words text-xl font-semibold">{title}</h1>
         <p className="mt-1 max-w-xl text-sm text-muted-foreground">{description}</p>
@@ -115,7 +113,7 @@ function PublishedActions({
   const [option, setOption] = useState<AppOption | null>(null);
   return (
     <>
-      <Intro icon={AppWindow} title={app.name} description={app.description} />
+      <Intro icon={app.icon} title={app.name} description={app.description} />
       <div className="space-y-3 rounded-lg border border-border p-3">
         <p className="text-sm text-muted-foreground">{app.projectName}</p>
         <div className="flex flex-wrap items-center gap-2">

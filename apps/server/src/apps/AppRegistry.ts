@@ -44,6 +44,7 @@ import * as PubSub from "effect/PubSub";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as SqlClient from "effect/sql/SqlClient";
+import { readAppIcon } from "./AppIcon.ts";
 import { publishedWorkspace } from "./PublishedWorkspace.ts";
 import { denied, stale, describe, type WorkspaceAuthority } from "./WorkspacePermissions.ts";
 import type { InstalledAppService } from "../bottega/installedApps/InstalledAppService.ts";
@@ -101,8 +102,8 @@ const assetPayload = (encoded: string) => `bottega-app-assets.v2.${encoded}`;
 type PublishedApp = NonNullable<Awaited<ReturnType<typeof Versions.readCurrent>>>;
 type RegisteredApp = PublishedApp | (BuiltIn.BuiltInApp & { pinned: boolean });
 
-function toSummary(project: ProjectRow, app: RegisteredApp): AppSummary {
-  const { id: appId, name, description, icon = "app-window" } = app.manifest;
+async function toSummary(project: ProjectRow, app: RegisteredApp): Promise<AppSummary> {
+  const { id: appId, name, description, icon } = app.manifest;
   return {
     projectId: project.projectId,
     ...(app.manifest.supportedClients ? { supportedClients: app.manifest.supportedClients } : {}),
@@ -110,7 +111,7 @@ function toSummary(project: ProjectRow, app: RegisteredApp): AppSummary {
     appId,
     name,
     description,
-    icon,
+    icon: await readAppIcon(app.directory, icon),
     pinned: app.pinned,
     ...(app.manifest.projectFiles ? { hasProjectFiles: true } : {}),
     builtIn: "builtIn" in app,
@@ -274,14 +275,14 @@ const make = Effect.gen(function* () {
               pinnedTables.flatMap((table) => (table.tableId ? [[table.name, table.tableId]] : [])),
             );
             apps.push({
-              ...toSummary(project, { ...app, pinned }),
+              ...(await toSummary(project, { ...app, pinned })),
               baseTablePins: pinnedTables.map((table) => table.name),
               ...(Object.keys(baseTablePinIds).length > 0 ? { baseTablePinIds } : {}),
               ...(baseCatalog && index ? { baseTables: index } : {}),
             });
           } else {
             const pinned = await BuiltIn.builtInPinned(root, app.manifest.id).catch(() => false);
-            apps.push(toSummary(project, { ...app, pinned }));
+            apps.push(await toSummary(project, { ...app, pinned }));
           }
         }
         if (!versions) {
@@ -294,7 +295,7 @@ const make = Effect.gen(function* () {
             continue;
           targets.set(NodePath.join(versions, entry.name), { name: "current", appId: entry.name });
           const app = await Versions.readCurrent(root, entry.name).catch(() => undefined);
-          if (app !== undefined) apps.push(toSummary(project, app));
+          if (app !== undefined) apps.push(await toSummary(project, app));
         }
         observe(project, targets);
         return apps.sort((a, b) => a.name.localeCompare(b.name) || a.appId.localeCompare(b.appId));
@@ -500,7 +501,7 @@ const make = Effect.gen(function* () {
         )
       : undefined;
     return {
-      ...toSummary(project, app),
+      ...(yield* io(() => toSummary(project, app))),
       ...(baseTablePins !== undefined ? { baseTablePins } : {}),
       ...(baseTablePinIds && Object.keys(baseTablePinIds).length > 0 ? { baseTablePinIds } : {}),
       ...(baseTables !== undefined ? { baseTables } : {}),

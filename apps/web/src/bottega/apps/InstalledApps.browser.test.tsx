@@ -53,7 +53,7 @@ const SAMPLE_PREVIEW: InstalledAppPreviewResult = {
   packageId: "x-reader" as InstalledAppPackageId,
   displayName: "X",
   description: "Browse X with searchable local reading history.",
-  icon: "globe",
+  icon: "brand-x",
   publisher: "Bottega Official (thinkingjimmy)",
   repo: "thinkingjimmy/bottega-x",
   repoUrl: "https://github.com/thinkingjimmy/bottega-x",
@@ -85,7 +85,7 @@ const SAMPLE_DETAIL: InstalledAppDetail = {
   packageId: "x-reader" as InstalledAppPackageId,
   name: "X",
   description: "Browse X with searchable local reading history.",
-  icon: "globe",
+  icon: SAMPLE_PREVIEW.icon,
   publisher: "Bottega Official (thinkingjimmy)",
   repo: "thinkingjimmy/bottega-x",
   version: "1.0.0" as InstalledAppVersion,
@@ -544,6 +544,9 @@ it("installs only after confirmation and opens the installed App for an older li
   await expect.element(screen.getByText("thinkingjimmy/bottega-x")).toBeVisible();
   await expect.element(screen.getByText("Bottega Official (thinkingjimmy)")).toBeVisible();
   await expect.element(screen.getByText(SHA_V1)).toBeVisible();
+  await screen.container
+    .querySelector<HTMLImageElement>("[data-install-confirmation] img")!
+    .decode();
   expect(installedCalls).toHaveLength(0);
 
   await userEvent.click(screen.getByRole("button", { name: "Install and open" }));
@@ -718,6 +721,31 @@ it("shows Space on non-desktop clients and skips older releases when checking fo
     .toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Uninstall" }));
   await vi.waitFor(() => expect(uninstalled).toBe(true));
+});
+
+it("uses local artwork in the Apps directory and never loads an external icon", async () => {
+  const directory = (icon: string) =>
+    withEmptyCatalog(
+      <InstalledAppsSection
+        appsOverride={[{ environmentId: ENV_ID, app: { ...SAMPLE_DETAIL, icon } }]}
+      />,
+    );
+  await using screen = await render(directory(SAMPLE_DETAIL.icon), { router: "/apps" });
+  const card = screen
+    .getByRole("listitem")
+    .filter({ has: screen.getByRole("link", { name: "Open X" }) });
+  await expect.element(card).toBeVisible();
+  const image = card.element().querySelector("img")!;
+  const icon = image.parentElement!;
+  await image.decode();
+  expect(image.alt).toBe("");
+  expect(
+    new URL(image.src).protocol === "data:" || new URL(image.src).origin === location.origin,
+  ).toBe(true);
+
+  await screen.rerender(directory("https://example.com/icon.png"));
+  expect(card.element().querySelector("img")).toBeNull();
+  expect(icon.querySelector("svg")).not.toBeNull();
 });
 
 it("keeps the remote computer when opening an App or its available Space data without a primary", async () => {

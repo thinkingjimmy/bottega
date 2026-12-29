@@ -7,6 +7,7 @@
 
 // oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date -- Manages atomic snapshot directories under stateDir/installed-apps and signed grant URLs.
 import { workspaceFilesLayer } from "../../apps/WorkspaceFiles.ts";
+import { readAppIcon } from "../../apps/AppIcon.ts";
 import { makeProjectInstalls } from "./ProjectInstalls.ts";
 import {
   CurrentAppClient,
@@ -163,13 +164,17 @@ function mapError(
   });
 }
 
-function rowToSummary(row: InstalledAppRow, dataUnavailable = false): InstalledAppSummary {
+function rowToSummary(
+  row: InstalledAppRow,
+  icon: string,
+  dataUnavailable: boolean,
+): InstalledAppSummary {
   return {
     installationId: row.installation_id as InstalledAppId,
     packageId: row.package_id as InstalledAppSummary["packageId"],
     name: row.name,
     description: row.description,
-    icon: row.icon,
+    icon,
     publisher: row.publisher,
     repo: row.repo,
     version: row.active_version as InstalledAppSummary["version"],
@@ -276,6 +281,21 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
       : NodePath.join(process.cwd(), ".bottega-installed-apps"));
   const clientVersion = options.clientVersion ?? packageJson.version;
   const allowlist = options.allowlist ?? DEFAULT_OFFICIAL_APP_ALLOWLIST;
+  const summary = Effect.fn("InstalledAppService.summary")(function* (
+    row: InstalledAppRow,
+    manifest: AppManifest,
+    dataUnavailable: boolean,
+  ) {
+    const entry = findOfficialAppAllowlistEntry(row.package_id, allowlist);
+    const icon = yield* Effect.promise(() =>
+      readAppIcon(
+        NodePath.join(rootDir, row.installation_id, row.active_snapshot_id),
+        manifest.icon === entry?.placeholderIcon ? undefined : manifest.icon,
+        entry?.icon,
+      ),
+    );
+    return rowToSummary(row, icon, dataUnavailable);
+  });
   const releaseFetcher = options.releaseFetcher ?? createGitHubReleaseFetcher();
   const nowIso = () => new Date(options.nowMs ? options.nowMs() : Date.now()).toISOString();
 
@@ -449,7 +469,7 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
     const datasetState = yield* inspectBoundDataset(row.data_id as AppDataId);
 
     return {
-      ...rowToSummary(row, datasetState.status === "deleted"),
+      ...(yield* summary(row, manifest, datasetState.status === "deleted")),
       manifest,
       entryUrl: `${basePrefix}/${entry}`,
       fileUrlPrefix: `${basePrefix}/`,
@@ -509,14 +529,15 @@ export const make = Effect.fn("InstalledAppService.make")(function* (
     `.pipe(Effect.mapError((cause) => mapError(cause)));
     const apps: InstalledAppSummary[] = [];
     for (const row of rows) {
-      const declared = decodeManifestJson(row.manifest_json).supportedClients;
+      const manifest = decodeManifestJson(row.manifest_json);
+      const declared = manifest.supportedClients;
       if (
         declared &&
         !supportsClient(effectiveClients(declared, "dataset"), yield* currentAppSurface)
       )
         continue;
       const datasetState = yield* inspectBoundDataset(row.data_id as AppDataId);
-      apps.push(rowToSummary(row, datasetState.status === "deleted"));
+      apps.push(yield* summary(row, manifest, datasetState.status === "deleted"));
     }
     const projectEntries = yield* projectApps.list();
     return {

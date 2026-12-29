@@ -237,6 +237,7 @@ export const ProjectWriteLimit = Schema.Struct({
 export type ProjectWriteLimit = typeof ProjectWriteLimit.Type;
 export const InstalledProjectSummary = Schema.Struct({
   kind: Schema.Literal("project"),
+  icon: Schema.optionalKey(Schema.String),
   repo: Schema.optionalKey(Schema.String),
   canManage: Schema.Boolean,
   ...ProjectInstallRef,

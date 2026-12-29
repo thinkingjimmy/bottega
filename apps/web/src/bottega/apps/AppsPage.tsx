@@ -19,7 +19,8 @@ import {
 import { Link, useLocation } from "@tanstack/react-router";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { T, useGT } from "gt-react";
-import { AppWindowIcon, PencilIcon, TrashIcon, PaletteIcon } from "~/bottega/icons";
+import { AppIcon } from "./AppIcon";
+import { PencilIcon, TrashIcon, PaletteIcon } from "~/bottega/icons";
 import { useContext, useState } from "react";
 import { MenuItem } from "../../components/ui/menu";
 import {
@@ -422,7 +423,7 @@ function SidebarEnvironmentApps({
             />
           }
         >
-          <AppWindowIcon />
+          <AppIcon icon={app.icon} />
           <span>{app.name}</span>
         </SidebarAppRow>
         {tasks ? (

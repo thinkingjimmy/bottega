@@ -1357,7 +1357,12 @@ export const AppManifest = Schema.Struct({
   id: AppId,
   name: bounded(1, 40),
   description: bounded(0, 200),
-  icon: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9-]*$/))),
+  icon: Schema.optionalKey(
+    Schema.Union([
+      Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9-]*$/)),
+      AppRelativePath.check(Schema.isPattern(/\.png$/)),
+    ]),
+  ),
   entry: AppRelativePath,
   tables: Schema.Array(Schema.String),
   agent: Schema.optionalKey(

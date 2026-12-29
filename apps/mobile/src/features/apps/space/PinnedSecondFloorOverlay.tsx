@@ -37,6 +37,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { AppIcon } from "../AppIcon";
 import { CompactBrandTitle } from "../../../components/CompactBrandTitle";
 import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicator";
 import { SymbolView } from "../../../components/ui/AppSymbol";
@@ -915,6 +916,8 @@ function PinnedBentoCard(props: {
         <View style={[styles.cardIconBox, { backgroundColor: PINNED_ICON_COLORS[card.tone] }]}>
           {opening ? (
             <AppActivityIndicator size="small" color="#fff" />
+          ) : card.appIcon ? (
+            <AppIcon icon={card.appIcon} size="pinned" />
           ) : (
             <SymbolView name={card.icon} size={21} tintColor="#ffffff" type="monochrome" />
           )}

@@ -21,6 +21,8 @@ export interface OfficialAppAllowlistEntry {
   readonly displayName: string;
   readonly description: string;
   readonly icon: string;
+  /** Replace this placeholder in releases that predate the catalog artwork. */
+  readonly placeholderIcon?: string;
   readonly publisher: string;
   readonly repo: string;
   /** Local metadata for installation records. Public downloads do not report repository IDs. */
@@ -121,7 +123,8 @@ export const DEFAULT_OFFICIAL_APP_ALLOWLIST: readonly OfficialAppAllowlistEntry[
     ...X_APP_SOURCE,
     displayName: "X",
     description: "Browse X with searchable local reading history.",
-    icon: "globe",
+    icon: "brand-x",
+    placeholderIcon: "globe",
     publisher: "Bottega Official (thinkingjimmy)",
     repoId: 1513544478,
     allowedBrowserOrigin: "https://x.com",

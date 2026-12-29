@@ -30,6 +30,7 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import { useContext, useState } from "react";
+import { AppIcon } from "./AppIcon";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import {
   AlertDialog,
@@ -427,6 +428,7 @@ export function InstalledAppPage({
             <ChevronLeftIcon className="size-4" />
             <T>Apps</T>
           </Link>
+          <AppIcon icon={detail.icon} />
           <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{detail.name}</h1>
           <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-2xs text-muted-foreground">
             v{detail.version}
@@ -486,6 +488,7 @@ export function InstalledAppPage({
             <ChevronLeftIcon className="size-4" />
             <T>Apps</T>
           </Link>
+          <AppIcon icon={detail.icon} />
           <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{detail.name}</h1>
           <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-2xs text-muted-foreground">
             v{detail.version}
@@ -558,6 +561,7 @@ export function InstalledAppPage({
           <ChevronLeftIcon className="size-4" />
           <T>Apps</T>
         </Link>
+        <AppIcon icon={detail.icon} />
         <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{detail.name}</h1>
         <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-2xs text-muted-foreground">
           v{detail.version}

@@ -162,6 +162,7 @@ describe("buildPinnedFloorCards", () => {
           makeApp({
             appId: "budget",
             name: "Budget",
+            icon: "notebook-pen",
             projectId: projFinance,
             projectName: "finance",
             pinned: true,
@@ -205,6 +206,7 @@ describe("buildPinnedFloorCards", () => {
       kindLabel: "App",
       tone: "purple",
       icon: "macwindow",
+      appIcon: "notebook-pen",
     });
     expect(cards[2]).toMatchObject({
       title: "Tasks",

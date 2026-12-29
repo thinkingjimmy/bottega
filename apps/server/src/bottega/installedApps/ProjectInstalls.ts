@@ -7,6 +7,7 @@
 // oxlint-disable effecttsgo/node-builtin-import -- Snapshot storage and workspace identity use native file metadata.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
+import { readAppIcon } from "../../apps/AppIcon.ts";
 import { cleanupAppAi } from "../../apps/ai/AppAiCleanup.ts";
 import * as NodePath from "node:path";
 import type { ProjectId } from "@t3tools/contracts/baseSchemas";
@@ -249,6 +250,13 @@ export const makeProjectInstalls = Effect.fn("ProjectInstalls.make")(function* (
       installationId: row.installation_id,
       packageId: row.package_id,
       name: manifest.name,
+      icon: yield* Effect.promise(() =>
+        readAppIcon(
+          NodePath.join(directory, row.installation_id, row.snapshot_id, "files"),
+          manifest.icon,
+          source(row)?.icon,
+        ),
+      ),
       snapshotId: row.snapshot_id,
       version: row.version,
       sha256: row.sha256,
