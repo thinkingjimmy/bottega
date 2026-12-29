@@ -395,6 +395,83 @@ function Access({ loaded, onStale }: { loaded: Loaded; onStale: () => void }) {
     </ScrollView>
   );
 }
+export function BaseConversations({
+  endpoint,
+  catalog,
+  tableId,
+  selectionId,
+  count,
+  close,
+}: {
+  endpoint: BaseEndpoint;
+  catalog: BaseCatalog;
+  tableId: string;
+  selectionId: string;
+  count: number;
+  close: () => void;
+}) {
+  const gt = useGT();
+  const navigation = useNavigation();
+  const threads = useThreadShells();
+  const { environments } = useEnvironments();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const table = catalog.tables.find((t) => t.id === tableId);
+  const label = [
+    table?.events ? gt`Posts` : table?.name,
+    catalog.label,
+    environments.find((m) => m.environmentId === catalog.source.environmentId)?.label,
+    count ? resolveBaseDockSelectionLabel(count, gt) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const attach = async (host: EnvironmentId, threadId: ThreadId) => {
+    setBusy(true);
+    setFailed(false);
+    try {
+      const ref = await referenceSelection(
+        await mobileBaseClient(host),
+        threadId,
+        catalog.source,
+        tableId,
+        selectionId,
+        label,
+        endpoint,
+      );
+      appendComposerDraftText(scopedThreadKey(host, threadId), ref + " ");
+      close();
+      navigation.dispatch(
+        selectWorkspaceDetail({ name: "Thread", params: { environmentId: host, threadId } }),
+      );
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <ScrollView contentContainerClassName="gap-2 p-4">
+      <AppText className="text-sm text-muted">{label}</AppText>
+      {failed ? <AppText>{gt`Could not verify access. Try again when connected.`}</AppText> : null}
+      {threads.map((t) => (
+        <BaseAction
+          key={scopedThreadKey(t.environmentId, t.id)}
+          disabled={busy}
+          label={[
+            t.title || gt`New thread`,
+            environments.find((e) => e.environmentId === t.environmentId)?.label,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+          onPress={() => void attach(t.environmentId, t.id)}
+        />
+      ))}
+      {!threads.length ? (
+        <AppText>{gt`Start a conversation to add a Base selection.`}</AppText>
+      ) : null}
+    </ScrollView>
+  );
+}
 export function NativeBasePage(props: Props) {
   const session = useEnvironmentSessionId(props.environmentId);
   return (
@@ -425,8 +502,6 @@ function Page({
   const top = useBarOverlap();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
-  const threads = useThreadShells();
-  const { environments } = useEnvironments();
   const [count, setCount] = useState(0);
   const [selection, setSelection] = useState("");
   const [permissions, showPermissions] = useState(!!initialPermissions);
@@ -470,30 +545,6 @@ function Page({
       current = false;
     };
   }, [attempt, environmentId, dataId, projectId, choice, result]);
-  const attach = async (host: EnvironmentId, threadId: ThreadId) => {
-    if (!loaded?.tableId) return;
-    const ref = await referenceSelection(
-      await mobileBaseClient(host),
-      threadId,
-      loaded.catalog.source,
-      loaded.tableId,
-      selection,
-      [
-        title,
-        loaded.catalog.label,
-        environments.find((m) => m.environmentId === environmentId)?.label,
-        count ? resolveBaseDockSelectionLabel(count, gt) : null,
-      ]
-        .filter(Boolean)
-        .join(" · "),
-      loaded.endpoint,
-    );
-    appendComposerDraftText(scopedThreadKey(host, threadId), ref + " ");
-    setSelection("");
-    navigation.dispatch(
-      selectWorkspaceDetail({ name: "Thread", params: { environmentId: host, threadId } }),
-    );
-  };
   const back = () => {
     if (selection) setSelection("");
     else if (initialPermissions) navigation.goBack();
@@ -545,24 +596,15 @@ function Page({
       {loaded && permissions ? (
         <Access loaded={loaded} onStale={() => retry((v) => ({ key: v.key + 1, code: "" }))} />
       ) : null}
-      {selection ? (
-        <ScrollView contentContainerClassName="gap-2 p-4">
-          {threads.map((t) => (
-            <BaseAction
-              key={scopedThreadKey(t.environmentId, t.id)}
-              label={[
-                t.title || gt`New thread`,
-                environments.find((e) => e.environmentId === t.environmentId)?.label,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-              onPress={() => void attach(t.environmentId, t.id).catch(() => setError("offline"))}
-            />
-          ))}
-          {!threads.length ? (
-            <AppText>{gt`Start a conversation to add a Base selection.`}</AppText>
-          ) : null}
-        </ScrollView>
+      {selection && loaded?.tableId ? (
+        <BaseConversations
+          endpoint={loaded.endpoint}
+          catalog={loaded.catalog}
+          tableId={loaded.tableId}
+          selectionId={selection}
+          count={count}
+          close={() => setSelection("")}
+        />
       ) : null}
       {loaded?.tableId ? (
         <View className="flex-1" style={selection || permissions ? { display: "none" } : undefined}>
