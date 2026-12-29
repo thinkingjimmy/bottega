@@ -59,7 +59,10 @@ import { SettingsAppBar } from "../settings/SettingsAppBar";
 import type { SpaceAppDataRouteParams } from "../space/SpaceAppDataRouteScreen";
 import { deviceViews, mobileBaseClient } from "./BaseKeyHost";
 
-type Props = SpaceAppDataRouteParams & { manage: () => void };
+type Props = SpaceAppDataRouteParams & {
+  initialChoice: string | undefined;
+  manage: (selected: string | undefined) => void;
+};
 type Loaded = { endpoint: BaseEndpoint; catalog: BaseCatalog; tableId?: string | undefined };
 const localOrigin = "https://table.localhost/";
 const source = { html: table, baseUrl: localOrigin };
@@ -552,6 +555,7 @@ export function NativeBasePage({
   tableId,
   title,
   result,
+  initialChoice,
   manage,
 }: Props) {
   const gt = useGT();
@@ -562,7 +566,7 @@ export function NativeBasePage({
   const [selection, setSelection] = useState("");
   const [permissions, showPermissions] = useState(!!initialPermissions);
   const [loaded, setLoaded] = useState<Loaded>();
-  const [choice, choose] = useState(tableId);
+  const [choice, choose] = useState(tableId ?? initialChoice);
   const [code, setCode] = useState("");
   const [attempt, retry] = useState(0);
   const submitted = useRef<{ attempt: number; code: string } | null>(null);
@@ -701,7 +705,9 @@ export function NativeBasePage({
           {loaded && canManage ? (
             <BaseAction label={gt`Access`} onPress={() => showPermissions(true)} />
           ) : null}
-          {dataId && canClean ? <BaseAction label={gt`Manage data`} onPress={manage} /> : null}
+          {dataId && canClean ? (
+            <BaseAction label={gt`Manage data`} onPress={() => manage(choice ?? loaded?.tableId)} />
+          ) : null}
         </View>
       ) : null}
     </View>
