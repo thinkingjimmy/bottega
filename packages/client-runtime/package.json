@@ -1285,7 +1285,8 @@
     "./signed-number": {
       "types": "./src/signedNumber.ts",
       "default": "./src/signedNumber.ts"
-    }
+    },
+    "./composer-editor/list-paste": "./src/composerEditor/listPaste.ts"
   },
   "scripts": {
     "test": "vp test run",
