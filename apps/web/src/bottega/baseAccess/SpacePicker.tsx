@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The current composer, its connected computers and Space's visible tables.
- * [OUTPUT]: One opaque Base reference from the attachment menu or an in-window drag.
+ * [OUTPUT]: Composer picker state and insertion of a Base reference from the menu or local drag.
  * [POS]: Resolves the source on this client without including its data in the chat draft.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -74,10 +74,16 @@ const pick = async (thread: ScopedThreadRef, item: BaseCandidate) => {
   ]);
   return pickBaseTable(mini, thread.threadId, pro, item);
 };
-export function useTableDrop(thread: ScopedThreadRef, insert: Insert) {
+export function useSpacePicker(
+  thread: ScopedThreadRef,
+  enabled: boolean,
+  insertReferences: (refs: readonly ComposerContextReference[]) => boolean,
+) {
   const gt = useGT();
-  return (event: DragEvent) => {
-    if (!drag || !event.dataTransfer.types.includes(mime)) return false;
+  const [show, setShow] = useState(false);
+  const insert = (ref: ComposerContextReference) => insertReferences([ref]);
+  const drop = (event: DragEvent) => {
+    if (!enabled || !drag || !event.dataTransfer.types.includes(mime)) return false;
     event.preventDefault();
     event.stopPropagation();
     if (event.type === "drop" && event.dataTransfer.getData(mime) === drag.id) {
@@ -88,8 +94,16 @@ export function useTableDrop(thread: ScopedThreadRef, insert: Insert) {
     }
     return true;
   };
+  return {
+    open: enabled ? () => setShow(true) : undefined,
+    drop,
+    picker:
+      enabled && show ? (
+        <SpacePicker thread={thread} insert={insert} close={() => setShow(false)} />
+      ) : null,
+  };
 }
-export function SpacePicker({
+function SpacePicker({
   thread,
   insert,
   close,

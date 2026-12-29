@@ -1,5 +1,5 @@
 // bottega: Show a local selection label without publishing its source before consent.
-import { baseSelectionLabel } from "@t3tools/client-runtime/bottega/base-access";
+import { BaseSelectionChip } from "~/bottega/baseAccess/BaseSelectionChip";
 import ChatMarkdown from "./ChatMarkdown";
 import type { MarkdownExtensions } from "~/markdown/wordsHast";
 import {
@@ -719,19 +719,7 @@ export function ComposerContextReferenceChip(props: {
 }): ReactElement {
   const records = use(ComposerContextRecordsContext);
   // bottega: The server resolves Base references from this conversation, never from the label.
-  if (props.kind === "base-selection")
-    return (
-      <span className="inline-flex max-w-full items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium">
-        <span className="truncate" aria-label={baseSelectionLabel(props.contextId)}>
-          {baseSelectionLabel(props.contextId)}
-        </span>
-        {props.onRemove ? (
-          <button type="button" onClick={props.onRemove}>
-            ×
-          </button>
-        ) : null}
-      </span>
-    );
+  if (props.kind === "base-selection") return <BaseSelectionChip {...props} />;
   return composerContextPresentationRegistry.render(props.kind, records.get(props.contextId), {
     label: props.label,
     onRemove: props.onRemove,
