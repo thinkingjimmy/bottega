@@ -239,7 +239,7 @@ const setup = Effect.gen(function* () {
       inspectConnector: Effect.succeed(null),
     } as unknown as CloudManagedEndpointRuntime["Service"]),
     Effect.provideService(ManagedProjectFolders, {
-      isScratchProject: () => Effect.succeed(false),
+      isScratchProject: (id: ProjectId) => Effect.succeed(id === "scratch"),
     } as unknown as ManagedProjectFolders["Service"]),
   );
   return {
@@ -1058,6 +1058,48 @@ it.live("refreshes only a still-live recipient reference on its original thread"
     ).toHaveLength(1);
     yield* store.sql`UPDATE bottega_base_references SET expires=0`;
     expect(yield* Effect.isFailure(service.client(session, cmd))).toBe(true);
+  }).pipe(Effect.provide(services)),
+);
+
+it.live("shows suspended local grants for review and keeps scratch access task-only", () =>
+  Effect.gen(function* () {
+    const { host, store, session } = yield* setup;
+    const service = yield* host;
+    const apps = yield* AppData.AppDataService;
+    const { dataId } = yield* apps.create({ appId: "books", name: "Books", timeZone: "UTC" });
+    yield* apps.migrate({
+      dataId,
+      source: "app:books",
+      name: "books",
+      tables: [{ name: "books", description: "Books" }],
+      sql: "CREATE TABLE books(id INTEGER PRIMARY KEY,title TEXT)",
+    });
+    yield* store.sql`INSERT INTO projection_projects(project_id,title,workspace_root,scripts_json,created_at,updated_at) VALUES ('scratch','Drafts','/drafts','[]','t','t')`;
+    yield* store.sql`INSERT INTO bottega_base_legacy_grants VALUES (${dataId},'reading','["books"]','old'),(${dataId},'scratch','["books"]','old')`;
+    const catalog = (yield* service.client(session, {
+      op: "describe",
+      target: { kind: "appData", dataId },
+    })) as import("@t3tools/contracts/bottega").BaseCatalog;
+    const tableId = catalog.tables[0]!.id;
+    const result = yield* service.client(session, {
+      op: "grants",
+      source: catalog.source,
+      tableId,
+      review: true,
+    });
+    expect(result).toMatchObject({
+      rows: [],
+      legacy: expect.arrayContaining([
+        { table: "books", tableId, projectId: "reading", title: "Reading", scratch: false },
+        { table: "books", tableId, projectId: "scratch", title: "Drafts", scratch: true },
+      ]),
+    });
+    expect(
+      yield* Effect.isFailure(
+        service.client(session, { op: "setup", projectId: ProjectId.make("scratch"), query: {} }),
+      ),
+    ).toBe(true);
+    expect(yield* store.sql`SELECT 1 FROM bottega_base_grants`).toHaveLength(0);
   }).pipe(Effect.provide(services)),
 );
 

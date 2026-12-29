@@ -904,7 +904,7 @@ const make = Effect.gen(function* () {
         return { state: "approved" };
       }
       case "grants": {
-        yield* sources.verify(cmd.source);
+        const catalog = yield* sources.verify(cmd.source);
         const rows = yield* sql<{
           scope: string;
           grantId: string;
@@ -915,7 +915,7 @@ const make = Effect.gen(function* () {
           scheduled: number;
         }>`SELECT grant_id AS grantId,version,mini,project_id AS projectId,scope,expires,scheduled,task_id AS taskId,table_id AS tableId FROM bottega_base_grants
           WHERE source_id=${cmd.source.sourceId} AND revoked IS NULL AND (expires IS NULL OR expires>${now}) AND (${cmd.tableId ?? null} IS NULL OR table_id=${cmd.tableId ?? null})`;
-        return rows.map(({ scope: savedScope, ...r }) => {
+        const active = rows.map(({ scope: savedScope, ...r }) => {
           const { preview, miniProfile } = parse<{
             preview: import("./BaseSource.ts").Preview;
             miniProfile?: string;
@@ -932,6 +932,35 @@ const make = Effect.gen(function* () {
             ...(preview.scope.records ? { selectionCount: preview.scope.records.length } : {}),
           };
         });
+        if (!cmd.review) return active;
+        const legacy: import("@t3tools/contracts/bottega").BasePermissions["legacy"] = [];
+        if (cmd.source.target.kind === "appData") {
+          // Old names are suggestions for a fresh review, never proof of table identity.
+          const saved = yield* sql<{ projectId: ProjectId; title: string; name: string }>`
+            SELECT DISTINCT p.project_id AS projectId,p.title,t.value AS name
+            FROM bottega_base_legacy_grants l JOIN projection_projects p USING(project_id)
+            JOIN json_each(CASE WHEN json_valid(l.allowed_tables_json) THEN l.allowed_tables_json ELSE '[]' END) t
+            WHERE p.deleted_at IS NULL AND l.data_id=${cmd.source.target.dataId} AND t.type='text' ORDER BY title,name`;
+          for (const entry of saved) {
+            const table = catalog.tables.find(
+              (t) => t.name === entry.name && (!cmd.tableId || cmd.tableId === t.id),
+            );
+            if (!table) continue;
+            const [reviewed] =
+              yield* sql`SELECT 1 FROM bottega_base_grants WHERE source_id=${cmd.source.sourceId} AND table_id=${table.id}
+              AND mini=${self.id} AND project_id=${entry.projectId} AND task_id IS NULL LIMIT 1`;
+            if (reviewed) continue;
+            const scratch = yield* folders.isScratchProject(entry.projectId);
+            legacy.push({
+              projectId: entry.projectId,
+              title: entry.title,
+              tableId: table.id,
+              table: table.name,
+              scratch,
+            });
+          }
+        }
+        return { rows: active, legacy };
       }
       case "revoke":
         return yield* grants.revoke(cmd.grantId, cmd.version);

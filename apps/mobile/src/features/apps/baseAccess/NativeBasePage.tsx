@@ -29,7 +29,12 @@ import {
   type Destination,
 } from "@t3tools/client-runtime/bottega/base-management";
 import { EnvironmentId, type ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { AppDataId, BaseCatalog, BaseGrantInfo } from "@t3tools/contracts/bottega";
+import type {
+  AppDataId,
+  BaseCatalog,
+  BasePermissions,
+  BaseGrantInfo,
+} from "@t3tools/contracts/bottega";
 import { table } from "@t3tools/mobile-base";
 import { useGT, useLocale } from "gt-react-native";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
@@ -191,7 +196,7 @@ function Table({
 function Access({ loaded, onStale }: { loaded: Loaded; onStale: () => void }) {
   const gt = useGT();
   const { environments } = useEnvironments();
-  const [access, setGrants] = useState<{ key: string; rows: BaseGrantInfo[] }>();
+  const [access, setGrants] = useState<{ key: string } & BasePermissions>();
   const [error, setError] = useState(false);
   const [rev, refresh] = useState(0);
   const [all, setAll] = useState(false);
@@ -206,9 +211,11 @@ function Access({ loaded, onStale }: { loaded: Loaded; onStale: () => void }) {
   const [history, setHistory] = useState(false);
   const [code, setCode] = useState("");
   const hosts = JSON.stringify(environments.map((m) => [m.environmentId, m.label]));
-  const table = catalog.tables.find((t) => t.id === tableId);
+  const [reviewId, setReviewId] = useState<string>();
+  const table = catalog.tables.find((t) => t.id === (all && reviewId ? reviewId : tableId));
   const grantKey = JSON.stringify([catalog.source.sourceId, tableId, all, rev]);
   const grants = access?.key === grantKey ? access.rows : undefined;
+  const legacy = access?.key === grantKey ? access.legacy : [];
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Resolve eligible recipients and pending revocations on the connected hosts.
   useEffect(() => {
     let alive = true;
@@ -290,15 +297,16 @@ function Access({ loaded, onStale }: { loaded: Loaded; onStale: () => void }) {
   useEffect(() => {
     let alive = true;
     void endpoint
-      .call<BaseGrantInfo[]>({
+      .call<BasePermissions>({
         op: "grants",
+        review: true,
         source: catalog.source,
         ...(!tableId || all ? {} : { tableId }),
       })
       .then(
         (rows) => {
           if (alive) {
-            setGrants({ key: grantKey, rows });
+            setGrants({ key: grantKey, ...rows });
             setError(false);
           }
         },
@@ -317,6 +325,35 @@ function Access({ loaded, onStale }: { loaded: Loaded; onStale: () => void }) {
       ) : null}
       {notice ? <AppText>{notice}</AppText> : null}
       {!grants?.length && grants ? <AppText>{gt`No active permissions`}</AppText> : null}
+      {legacy.map((item) => {
+        const destination = choices.find(
+          (d) => d.mini.identity.id === endpoint.identity.id && d.projectId === item.projectId,
+        );
+        return (
+          <View key={item.projectId + ":" + item.tableId} className="gap-2">
+            <AppText className="font-t3-medium">
+              {item.scratch ? gt`No project` : item.title} · {item.table}
+            </AppText>
+            <AppText className="text-sm text-foreground-muted">
+              {item.scratch
+                ? gt`Previous access is paused. In “No project”, approve each question separately.`
+                : gt`Previous access is paused. Review the current fields to allow access again.`}
+            </AppText>
+            {!item.scratch && destination ? (
+              <BaseAction
+                label={gt`Review access`}
+                disabled={busy}
+                onPress={() => {
+                  setReviewId(item.tableId);
+                  choose(destinationKey(destination));
+                  schedule(false);
+                  setHistory(false);
+                }}
+              />
+            ) : null}
+          </View>
+        );
+      })}
       {grants?.map((g) => (
         <View key={g.grantId} className="gap-2">
           <AppText>
@@ -341,7 +378,9 @@ function Access({ loaded, onStale }: { loaded: Loaded; onStale: () => void }) {
       ))}
       {table && choices.length ? (
         <View className="gap-2">
-          <AppText className="font-t3-medium">{gt`Allow project access`}</AppText>
+          <AppText className="font-t3-medium">
+            {gt`Allow project access`} · {table.name}
+          </AppText>
           {choices.map((c) => (
             <BaseAction
               key={destinationKey(c)}

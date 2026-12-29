@@ -282,6 +282,7 @@ export const BaseClientCommand = Schema.Union([
   Schema.Struct({ op: Schema.Literal("abort"), requestId: id, attemptId: id }),
   Schema.Struct({
     op: Schema.Literal("grants"),
+    review: Schema.optionalKey(Schema.Literal(true)),
     source: BaseSourceRef,
     tableId: Schema.optionalKey(id),
   }),
@@ -451,6 +452,16 @@ export type BaseApprovalCard = {
     records?: readonly BaseRecordKey[];
   } | null;
   choices: readonly { bindingId: string; pro: string; label: string; table: string }[];
+};
+export type BasePermissions = {
+  rows: BaseGrantInfo[];
+  legacy: {
+    projectId: ProjectId;
+    title: string;
+    tableId: string;
+    table: string;
+    scratch: boolean;
+  }[];
 };
 export type BaseGrantInfo = {
   miniProfile?: string;

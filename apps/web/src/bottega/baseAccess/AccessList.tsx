@@ -18,7 +18,12 @@ import {
 import { baseClient, webBaseStore } from "./client";
 import { useEffect, useState } from "react";
 import type { BaseEndpoint } from "@t3tools/client-runtime/bottega/base-access";
-import type { BaseCatalog, BaseGrantInfo, BaseQuery } from "@t3tools/contracts/bottega";
+import type {
+  BaseCatalog,
+  BasePermissions,
+  BaseGrantInfo,
+  BaseQuery,
+} from "@t3tools/contracts/bottega";
 import { T, useGT } from "gt-react";
 import { Button } from "~/components/ui/button";
 import { useEnvironments } from "~/state/environments";
@@ -38,7 +43,7 @@ export function AccessList({
 }) {
   const gt = useGT();
   const [all, setAll] = useState(!tableId);
-  const [access, setGrants] = useState<{ key: string; rows: BaseGrantInfo[] }>();
+  const [access, setGrants] = useState<{ key: string } & BasePermissions>();
   const [error, setError] = useState(false);
   const [code, setCode] = useState("");
   const { environments: machines } = useEnvironments();
@@ -60,6 +65,7 @@ export function AccessList({
   const query: BaseQuery = table?.events ? { date } : {};
   const grantKey = JSON.stringify([catalog.source.sourceId, tableId, all, revision]);
   const grants = access?.key === grantKey ? access.rows : undefined;
+  const legacy = access?.key === grantKey ? access.legacy : [];
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Refresh the receiving projects from the active host connections.
   useEffect(() => {
     let active = true;
@@ -132,15 +138,16 @@ export function AccessList({
       },
     );
     void client
-      .call<BaseGrantInfo[]>({
+      .call<BasePermissions>({
         op: "grants",
+        review: true,
         source: catalog.source,
         ...(all || !tableId ? {} : { tableId }),
       })
       .then(
         (list) => {
           if (current) {
-            setGrants({ key: grantKey, rows: list });
+            setGrants({ key: grantKey, ...list });
             setError(false);
           }
         },
@@ -189,6 +196,42 @@ export function AccessList({
           <T>No active permissions</T>
         </p>
       ) : null}
+      {legacy.map((item) => {
+        const destination = choices.find(
+          (d) => d.mini.identity.id === client.identity.id && d.projectId === item.projectId,
+        );
+        return (
+          <div
+            key={item.projectId + ":" + item.tableId}
+            className="flex items-center justify-between gap-3"
+          >
+            <div>
+              <p className="font-medium">
+                {item.scratch ? gt`No project` : item.title} · {item.table}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {item.scratch
+                  ? gt`Previous access is paused. In “No project”, approve each question separately.`
+                  : gt`Previous access is paused. Review the current fields to allow access again.`}
+              </p>
+            </div>
+            {!item.scratch && destination ? (
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  select(item.tableId);
+                  choose(destinationKey(destination));
+                  schedule(false);
+                  setDate("today");
+                }}
+              >
+                <T>Review access</T>
+              </Button>
+            ) : null}
+          </div>
+        );
+      })}
       {grants?.map((g) => {
         const project = projects.find(
           (p) => p.environmentId === g.mini && p.id === g.projectId,
