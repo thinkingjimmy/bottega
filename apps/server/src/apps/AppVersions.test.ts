@@ -139,6 +139,18 @@ it("skips Finder metadata but rejects a path the assets schema forbids", async (
   await using files = new AsyncDisposableStack();
   const { root, working } = await makeWorkspace(files);
 
+  const setIcon = (icon: string) =>
+    NodeFSP.writeFile(NodePath.join(working, "app.json"), JSON.stringify({ ...manifest, icon }));
+  for (const path of [
+    "../outside.png",
+    "/private.png",
+    "https://example.com/icon.png",
+    "icon.svg",
+  ]) {
+    await setIcon(path);
+    await expect(publishVersion(root, manifest.id, publishedAt)).rejects.toThrow(/manifest/);
+  }
+  await setIcon("assets/icon.png");
   await NodeFSP.writeFile(NodePath.join(working, ".DS_Store"), "finder");
   await publishVersion(root, manifest.id, publishedAt);
   const label = await currentSnapshot(root);

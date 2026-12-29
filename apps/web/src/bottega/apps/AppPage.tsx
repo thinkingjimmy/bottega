@@ -20,7 +20,7 @@ import { isAppDetailGrantExpired } from "@t3tools/client-runtime/bottega/app-rpc
 import { scopedThreadKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
-import { AppWindow, ChevronLeft, Ellipsis, MessageSquareIcon, PanelRightIcon } from "lucide-react";
+import { ChevronLeft, Ellipsis, MessageSquareIcon, PanelRightIcon } from "lucide-react";
 import { useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Button } from "../../components/ui/button";
 import { SidebarInset } from "../../components/ui/sidebar";
@@ -50,6 +50,7 @@ import { ViewOnly, WorkspaceGate, type WorkspaceFrame } from "./WorkspaceAccess"
 import { InstalledProjectSurface } from "./InstalledProjectPage";
 import { parseInstalledProjectKey } from "./routes/installedProject";
 import { AppFrame } from "./AppFrame";
+import { AppIcon } from "./AppIcon";
 import { StandaloneApp, AppPaneToggle } from "./AppPane";
 import { AppBrowserShell } from "./browser/AppBrowserShell";
 import { AppProblemIndicator, appReloadKey } from "./AppProblem";
@@ -287,6 +288,7 @@ function AppPageHeader({
         <ChevronLeft className="size-4" />
         {isBase ? <T>Space</T> : <T>App details</T>}
       </Link>
+      {!isBase && <AppIcon icon={app.icon} />}
       <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{app.name}</h1>
       {viewOnly ? <ViewOnly /> : null}
       <ProjectMoveHeaderStatusPill environmentId={environmentId} projectId={app.projectId} />
@@ -672,7 +674,7 @@ function LoadedAppView({
         ) : null}
         {surface === "window" ? (
           <div className="flex min-w-0 items-center gap-2 border-b border-border px-3 py-1.5">
-            <AppWindow className="size-4 shrink-0 text-muted-foreground" />
+            <AppIcon icon={current.icon} />
             <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{current.name}</h2>
             {workspace?.access.write.length === 0 ? <ViewOnly /> : null}
             <AppProblemIndicator

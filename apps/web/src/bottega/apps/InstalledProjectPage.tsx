@@ -27,6 +27,7 @@ import { SidebarInset } from "~/components/ui/sidebar";
 import { Spinner } from "~/components/ui/spinner";
 import { isElectron } from "~/env";
 import { AppFrame } from "./AppFrame";
+import { AppIcon } from "./AppIcon";
 import { StandaloneApp, AppPaneToggle } from "./AppPane";
 import { resolveEmbedOrigin } from "./appNavigation.logic";
 import {
@@ -239,6 +240,7 @@ function ProjectBinding({
             >
               {surface === "window" ? <title>{detail.name}</title> : null}
               <div className="flex min-w-0 items-center gap-2 border-b px-3 py-1.5 text-sm">
+                <AppIcon icon={app.icon} />
                 <h1 className="truncate font-medium" dir="auto">
                   {detail.name}
                 </h1>

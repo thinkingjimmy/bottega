@@ -7,8 +7,8 @@
 
 import { RegistryContext } from "@effect/atom-react";
 import { Link, useLocation } from "@tanstack/react-router";
-import { AppWindowIcon, GlobeIcon } from "lucide-react";
 import { useContext } from "react";
+import { AppIcon } from "./AppIcon";
 import { isElectron } from "~/env";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 import { SidebarMenuItem, useSidebarMobile } from "~/components/ui/sidebar";
@@ -38,6 +38,7 @@ export function SidebarInstalledApps({
         ? projects.map(({ app, environmentId, binding }) => (
             <SidebarMenuItem key={JSON.stringify([environmentId, binding.bindingId])}>
               <ProjectAppLink
+                icon={app.icon}
                 installationId={app.installationId}
                 environmentId={environmentId}
                 bindingId={binding.bindingId}
@@ -48,7 +49,6 @@ export function SidebarInstalledApps({
         : null}
       {pinnedEntries.map(({ environmentId, environmentLabel, app }) => {
         const hrefPath = `/apps/installed/${app.installationId}`;
-        const Icon = app.icon === "globe" ? GlobeIcon : AppWindowIcon;
         return (
           <SidebarMenuItem key={`${environmentId}:${app.installationId}`}>
             <SidebarAppRow
@@ -80,7 +80,7 @@ export function SidebarInstalledApps({
                 />
               }
             >
-              <Icon />
+              <AppIcon icon={app.icon} />
               <span>{environmentLabel ? `${app.name} (${environmentLabel})` : app.name}</span>
             </SidebarAppRow>
           </SidebarMenuItem>
@@ -92,11 +92,13 @@ export function SidebarInstalledApps({
 
 type Entry = ReturnType<typeof useInstalledAppsCatalog>["projectEntries"][number];
 function ProjectAppLink({
+  icon,
   installationId,
   environmentId,
   bindingId,
   label,
 }: {
+  icon: string | undefined;
   installationId: string;
   environmentId: Entry["environmentId"];
   bindingId: string;
@@ -125,7 +127,7 @@ function ProjectAppLink({
         />
       }
     >
-      <AppWindowIcon />
+      <AppIcon icon={icon} />
       <span className="truncate" dir="auto">
         {label}
       </span>
@@ -153,6 +155,7 @@ export function ProjectFolderApps({ group }: { readonly group: SidebarProjectSna
             >
               <ProjectAppLink
                 environmentId={environmentId}
+                icon={app.icon}
                 installationId={app.installationId}
                 bindingId={binding.bindingId}
                 label={

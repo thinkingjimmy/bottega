@@ -49,6 +49,7 @@ import { isElectron } from "~/env";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { SpaceAppDataPage } from "../space/SpaceAppDataPage";
 import { AppFrame } from "./AppFrame";
+import { AppIcon } from "./AppIcon";
 import { StandaloneApp, AppPaneToggle } from "./AppPane";
 import { resolveEmbedOrigin } from "./appNavigation";
 import { AppBrowserShell } from "./browser/AppBrowserShell";
@@ -428,6 +429,7 @@ export function InstalledAppPage({
             <ChevronLeftIcon className="size-4" />
             <T>Apps</T>
           </Link>
+          <AppIcon icon={detail.icon} />
           <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{detail.name}</h1>
           <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-2xs text-muted-foreground">
             v{detail.version}
@@ -487,6 +489,7 @@ export function InstalledAppPage({
             <ChevronLeftIcon className="size-4" />
             <T>Apps</T>
           </Link>
+          <AppIcon icon={detail.icon} />
           <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{detail.name}</h1>
           <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-2xs text-muted-foreground">
             v{detail.version}
@@ -567,6 +570,7 @@ export function InstalledAppPage({
             <ChevronLeftIcon className="size-4" />
             <T>Apps</T>
           </Link>
+          <AppIcon icon={detail.icon} />
           <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{detail.name}</h1>
           <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-2xs text-muted-foreground">
             v{detail.version}

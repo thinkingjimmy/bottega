@@ -17,6 +17,7 @@ import { useGT } from "gt-react-native";
 import { createContext, use, useState, type ReactNode } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AppIcon } from "./AppIcon";
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { AppText } from "../../components/ui/AppText";
@@ -310,6 +311,7 @@ function ProjectApps({
               <AppRow
                 key={app.appId}
                 testID={`bottega-app-${id}-${app.appId}`}
+                icon={app.icon}
                 label={app.name}
                 pinned
                 onPress={() => open(app.appId, undefined, { appName: app.name })}
@@ -336,6 +338,7 @@ function ProjectApps({
                     <AppRow
                       key={app.appId}
                       testID={`bottega-catalog-${id}-${app.appId}`}
+                      icon={app.icon}
                       label={app.name}
                       onPress={() => {
                         setCatalogOpen(false);
@@ -353,6 +356,7 @@ function ProjectApps({
 }
 
 function AppRow({
+  icon,
   label,
   builtIn,
   pinned,
@@ -361,6 +365,7 @@ function AppRow({
 }: {
   readonly testID?: string;
   readonly label: string;
+  readonly icon?: string;
   readonly builtIn?: boolean;
   readonly pinned?: boolean;
   readonly onPress: () => void;
@@ -373,11 +378,15 @@ function AppRow({
       onPress={onPress}
       className="min-h-12 flex-row items-center gap-3 rounded-xl bg-subtle px-3 active:opacity-70"
     >
-      <SymbolView
-        name={builtIn ? "square.grid.2x2" : "doc.text"}
-        size={18}
-        tintColorClassName="accent-icon"
-      />
+      {icon ? (
+        <AppIcon icon={icon} size="small" />
+      ) : (
+        <SymbolView
+          name={builtIn ? "square.grid.2x2" : "doc.text"}
+          size={18}
+          tintColorClassName="accent-icon"
+        />
+      )}
       <AppText className="flex-1 font-t3-medium text-foreground">{label}</AppText>
       {pinned ? <SymbolView name="pin" size={13} tintColorClassName="accent-icon" /> : null}
       <SymbolView name="chevron.right" size={13} tintColorClassName="accent-foreground-muted" />

@@ -63,13 +63,14 @@ function makeReleaseBundle(options: {
   readonly minClientVersion?: string;
   readonly markerTag?: string;
   readonly bodyLabel?: string;
+  readonly png?: Buffer;
 }) {
   const manifest = {
     version: 1,
     id: "x-reader",
     name: "X",
     description: "Browse X with searchable local reading history.",
-    icon: "globe",
+    icon: options.png ? "images/icon.png" : "globe",
     entry: "index.html",
     tables: ["x_history"],
     sdk: "1",
@@ -92,6 +93,7 @@ function makeReleaseBundle(options: {
   };
   const zip = buildTestZip([
     { name: "app.json", content: JSON.stringify(manifest) },
+    ...(options.png ? [{ name: manifest.icon, content: options.png }] : []),
     {
       name: "index.html",
       content: `<!doctype html><html><body><h1>${options.bodyLabel ?? options.version}</h1></body></html>`,
@@ -799,7 +801,11 @@ describe("InstalledAppService", () => {
           NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "bottega-inst-life-")),
         );
         const v1 = makeReleaseBundle({ version: "1.0.0", schemaVersion: 1, bodyLabel: "v1" });
-        const v2 = makeReleaseBundle({ version: "1.1.0", schemaVersion: 1, bodyLabel: "v2" });
+        const png = Buffer.from(
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+          "base64",
+        );
+        const v2 = makeReleaseBundle({ version: "1.1.0", schemaVersion: 1, bodyLabel: "v2", png });
         const v3 = makeReleaseBundle({ version: "2.0.0", schemaVersion: 2, bodyLabel: "v3" });
         const state: MockReleaseState = {
           latestVersion: "1.0.0",
@@ -828,6 +834,8 @@ describe("InstalledAppService", () => {
             expectedSha256: preview1.sha256,
           });
           assert.strictEqual(detail1.version, "1.0.0");
+          assert.strictEqual(preview1.icon, "brand-x");
+          assert.strictEqual(detail1.icon, preview1.icon);
           assert.include(
             detail1.entryUrl,
             `/api/installed-apps/${detail1.installationId}/${detail1.snapshotId}/~`,
@@ -942,6 +950,8 @@ describe("InstalledAppService", () => {
           assert.strictEqual(detail2.pinned, true);
           assert.strictEqual(detail2.version, "1.1.0");
           assert.strictEqual(detail2.snapshots.length, 2);
+          assert.strictEqual(detail2.icon, `data:image/png;base64,${png.toString("base64")}`);
+          assert.strictEqual((yield* installed.list()).apps[0]?.icon, detail2.icon);
 
           // Rollback to v1.0.0 succeeds (same schemaVersion 1)
           const rolledBack = yield* installed.rollback({
@@ -949,6 +959,7 @@ describe("InstalledAppService", () => {
             snapshotId: detail1.snapshotId,
           });
           assert.strictEqual(rolledBack.version, "1.0.0");
+          assert.strictEqual(rolledBack.icon, preview1.icon);
 
           // Upgrade to v2.0.0 (schemaVersion 2), then rollback to schemaVersion 1 is blocked
           state.latestVersion = "2.0.0";

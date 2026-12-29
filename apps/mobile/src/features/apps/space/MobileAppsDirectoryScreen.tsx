@@ -12,6 +12,7 @@ import { useGT } from "gt-react-native";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { AppIcon } from "../AppIcon";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText } from "../../../components/ui/AppText";
 import { ScreenScrollView } from "../../../components/ui/ScreenScrollView";
@@ -143,14 +144,7 @@ export function MobileAppsDirectoryScreen() {
                       : "min-h-[58px] flex-row items-center gap-3 px-3.5 py-3 active:bg-subtle"
                   }
                 >
-                  <View className="size-[34px] shrink-0 items-center justify-center rounded-[9px] bg-subtle">
-                    <SymbolView
-                      name="macwindow"
-                      size={17}
-                      tintColorClassName="accent-icon"
-                      type="monochrome"
-                    />
-                  </View>
+                  <AppIcon icon={app.icon} />
                   <View className="min-w-0 flex-1 gap-0.5">
                     <AppText numberOfLines={1} className="text-sm font-t3-semibold text-foreground">
                       {app.name}
@@ -194,14 +188,7 @@ export function MobileAppsDirectoryScreen() {
                       : "min-h-[58px] flex-row items-center gap-3 px-3.5 py-3 active:bg-subtle"
                   }
                 >
-                  <View className="size-[34px] shrink-0 items-center justify-center rounded-[9px] bg-subtle">
-                    <SymbolView
-                      name={entry.app.icon === "globe" ? "globe" : "macwindow"}
-                      size={17}
-                      tintColorClassName="accent-icon"
-                      type="monochrome"
-                    />
-                  </View>
+                  <AppIcon icon={entry.app.icon} />
                   <View className="min-w-0 flex-1 gap-0.5">
                     <View className="flex-row items-center gap-1.5">
                       <AppText

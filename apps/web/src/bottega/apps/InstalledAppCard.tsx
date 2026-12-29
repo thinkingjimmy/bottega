@@ -7,26 +7,21 @@
 import type { InstalledAppSummary, InstalledProjectSummary } from "@t3tools/contracts/bottega";
 import { WRITE_APP_SOURCE, X_APP_SOURCE } from "@t3tools/shared/bottega/appInstallLinks";
 import { T, useGT } from "gt-react";
-import { AppWindowIcon, GlobeIcon, LaptopIcon, MonitorIcon, NotebookPenIcon } from "lucide-react";
+import { LaptopIcon, MonitorIcon, NotebookPenIcon } from "lucide-react";
 import { Children, type ReactNode } from "react";
 import { MenuGroup, MenuGroupLabel, MenuSeparator } from "~/components/ui/menu";
 import { Tooltip, TooltipTrigger, TooltipPopup } from "~/components/ui/tooltip";
 import { AppListingIcon } from "../directory/AppListing";
+import { AppIcon } from "./AppIcon";
 import { AppActionsMenu } from "./AppActionsMenu";
 
 type Installed = InstalledAppSummary | InstalledProjectSummary;
 
 export function InstalledAppIcon({ app }: { app: Installed }) {
-  const write = app.packageId === WRITE_APP_SOURCE.packageId;
-  return (
-    <AppListingIcon
-      size="sm"
-      icon={
-        write ? NotebookPenIcon : "icon" in app && app.icon === "globe" ? GlobeIcon : AppWindowIcon
-      }
-      tone={write ? "border-[#2d579d] bg-[#315eaa]" : "border-neutral-700 bg-neutral-800"}
-    />
-  );
+  if (app.packageId === WRITE_APP_SOURCE.packageId && (!app.icon || app.icon === "notebook-pen")) {
+    return <AppListingIcon size="sm" icon={NotebookPenIcon} tone="border-[#2d579d] bg-[#315eaa]" />;
+  }
+  return <AppIcon icon={app.icon} size="card" />;
 }
 
 function AppDescription({ app }: { app: Installed }) {
