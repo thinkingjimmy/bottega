@@ -119,6 +119,7 @@ describe("add project shared logic", () => {
       ],
       ["https://git.cafe/pingdotgg/t3code/issues/3", "https://git.cafe/pingdotgg/t3code"],
       ["https://codeberg.org/owner/repo/releases", "https://codeberg.org/owner/repo"],
+      ["https://codeberg.org/owner/repo/forks", "https://codeberg.org/owner/repo"],
       [
         "https://codeberg.org/owner/repo/issues/?state=closed#top",
         "https://codeberg.org/owner/repo",
