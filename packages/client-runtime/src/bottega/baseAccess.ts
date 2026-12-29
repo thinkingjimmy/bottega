@@ -39,7 +39,10 @@ function isPostSummary(query: BaseQuery) {
 export function describeBasePeriod({
   timeZone,
   current,
-}: Pick<BaseScopePreview, "timeZone" | "current">) {
+}: {
+  timeZone: string;
+  current: Pick<BaseScopePreview["current"], "days" | "query">;
+}) {
   // The query description already contains fixed dates.
   const { days, query } = current;
   if (!days?.length || typeof query.date === "object") return timeZone;
@@ -222,6 +225,20 @@ function personalKey(profile: string, scope: Pick<BaseViewScope, "source" | "tab
     tableId,
   ]);
 }
+// A renewed asset URL or a row change does not replace the document. A different
+// reader, source, or table definition must start a new, isolated view.
+export function baseDocumentKey(endpoint: BaseEndpoint, catalog: BaseCatalog, tableId: string) {
+  const table = catalog.tables.find((t) => t.id === tableId);
+  if (!table) throw new BaseProblem({ code: "stale" });
+  return JSON.stringify([
+    endpoint.profile,
+    endpoint.identity.fingerprint,
+    catalog.source,
+    catalog.timeZone,
+    table,
+  ]);
+}
+
 const decodePersonalViews = Schema.decodeUnknownSync(Schema.Array(PersonalBaseView));
 const decodeFrame = Schema.decodeUnknownSync(BaseFrameCommand);
 export function makeBaseBridge(options: {

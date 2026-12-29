@@ -296,6 +296,7 @@ export type BaseCatalog = {
 };
 export type BaseValues = Readonly<Record<string, typeof BaseCell.Type>>;
 export type BasePage = {
+  snapshot: string;
   rows: readonly BaseValues[];
   keys: readonly (BaseRecordKey | null)[];
   complete: boolean;
@@ -374,10 +375,17 @@ export type BaseGrantInfo = {
   scope: BaseQuery;
   scheduled: number;
 };
+type BasePreviewPlan = {
+  tableId: string;
+  tableVersion: string;
+  fields: Readonly<Record<string, string>>;
+  query: BaseQuery;
+  days?: readonly { day: string; available: boolean }[];
+};
 export type BaseScopePreview = {
   scope: BaseViewScope;
-  current: { query: BaseQuery; days?: readonly { day: string; available: boolean }[] };
-  persistent: { query: BaseQuery };
+  current: BasePreviewPlan;
+  persistent: BasePreviewPlan;
   timeZone: string;
   digest: string;
 };

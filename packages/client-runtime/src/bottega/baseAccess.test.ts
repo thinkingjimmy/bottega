@@ -16,8 +16,10 @@ import { connectBase } from "./baseClient.ts";
 import { vi } from "vite-plus/test";
 import { expect, it } from "@effect/vitest";
 import { ThreadId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { AuthAccessWriteScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import {
   AppDataId,
+  BASE_X_SUMMARY_FIELDS,
   type BaseCatalog,
   type BaseClientCommand,
   type BaseGrantInfo,
@@ -32,7 +34,12 @@ import {
 } from "./baseAccess.ts";
 import { refreshBaseDraft } from "./baseDrafts.ts";
 import * as Effect from "effect/Effect";
-import { pendingRevocations, revokeGrant, syncRevocations } from "./baseManagement.ts";
+import {
+  authorizeProject,
+  pendingRevocations,
+  revokeGrant,
+  syncRevocations,
+} from "./baseManagement.ts";
 const storage = (map = new Map<string, string>()): DeviceStore => ({
   read: async (key) => map.get(key) ?? null,
   write: async (key, value) => {
@@ -68,6 +75,94 @@ const catalog: BaseCatalog = {
     { id: tableId, version: "edition", name: "Books", events: false, editable: false, fields: [] },
   ],
 };
+function managementGrant(displayed: readonly string[], events = false) {
+  const calls: BaseClientCommand[] = [];
+  const mini = { ...endpoint("mini", "reader", calls), scopes: [AuthOrchestrationOperateScope] };
+  const pro = { ...endpoint("pro", "owner", calls), scopes: [AuthAccessWriteScope] };
+  const fields = displayed.map((name) => ({
+    name,
+    label: name,
+    id: name + "-id",
+    key: 0,
+    type: "TEXT",
+    required: false,
+    automatic: false,
+    writable: false,
+  }));
+  const table = { ...catalog.tables[0]!, fields, events };
+  const live = {
+    tableId,
+    tableVersion: table.version,
+    fields: Object.fromEntries(fields.map((f) => [f.name, f.id])),
+  };
+  mini.call = pro.call = async <T>(cmd: BaseClientCommand) => {
+    calls.push(cmd);
+    switch (cmd.op) {
+      case "setup":
+        return { requestId: "grant", version: 1, caller: { asked: 1 } } as T;
+      case "preview": {
+        const resolve = (query: typeof cmd.scope.query) => {
+          const names = query.fields ?? (events ? BASE_X_SUMMARY_FIELDS : Object.keys(live.fields));
+          return {
+            ...live,
+            fields: Object.fromEntries(names.map((name) => [name, live.fields[name]])),
+            query: { ...query, fields: names },
+          };
+        };
+        return {
+          scope: cmd.scope,
+          current: resolve(cmd.scope.query),
+          persistent: resolve(cmd.longTerm ?? cmd.scope.query),
+          digest: "preview",
+          timeZone: "UTC",
+        } as T;
+      }
+      case "start":
+        return { attemptId: "one", mini: mini.identity, pro: pro.identity } as T;
+      case "prepare":
+      case "confirm":
+        return { state: "approved" } as T;
+      default:
+        throw new Error(cmd.op);
+    }
+  };
+  const grant = () =>
+    authorizeProject(
+      pro,
+      { mini, projectId: ProjectId.make("reading"), title: "Book Club", label: "Studio" },
+      { ...catalog, tables: [table] },
+      tableId,
+      events ? { date: "today" } : {},
+      false,
+    );
+  return { grant, live, calls };
+}
+
+it.each(["added column", "replaced column", "new table generation"])(
+  "refuses a management grant before starting a decision after a %s",
+  async (change) => {
+    const { grant, live, calls } = managementGrant(["title"]);
+    if (change === "added column") live.fields.notes = "notes-id";
+    if (change === "replaced column") live.fields.title = "new-id";
+    if (change === "new table generation") live.tableVersion = "new-edition";
+    await expect(grant()).rejects.toMatchObject({ code: "stale" });
+    expect(calls.map((c) => c.op)).toEqual(["setup", "preview"]);
+  },
+);
+
+it("approves the displayed fields once and limits X to its summary fields", async () => {
+  for (const events of [false, true]) {
+    const fields = events ? BASE_X_SUMMARY_FIELDS : ["title"];
+    const { grant, calls } = managementGrant(events ? [...fields, "view_count"] : fields, events);
+    await grant();
+    expect(calls.map((c) => c.op)).toEqual(["setup", "preview", "start", "prepare", "confirm"]);
+    expect(calls.find((c) => c.op === "prepare")).toMatchObject({
+      scope: { query: { fields } },
+      longTerm: { fields, ...(events ? { date: "today" } : {}) },
+    });
+  }
+});
+
 const view = {
   version: 1,
   id: "chart",

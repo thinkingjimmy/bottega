@@ -8,7 +8,9 @@ import { ScopeText } from "./ScopeText";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   authorizeProject,
+  destinationKey,
   destinations,
+  needsGrantRefresh,
   pendingRevocations,
   revokeGrant,
   type Destination,
@@ -27,10 +29,12 @@ export function AccessList({
   client,
   catalog,
   tableId,
+  onStale,
 }: {
   client: BaseEndpoint;
   catalog: BaseCatalog;
   tableId?: string | undefined;
+  onStale: () => void;
 }) {
   const gt = useGT();
   const [all, setAll] = useState(!tableId);
@@ -46,14 +50,13 @@ export function AccessList({
   const [scheduled, schedule] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [stale, setStale] = useState<BaseCatalog>();
   const [pending, setPending] = useState<string[]>([]);
   const [selected, select] = useState(tableId ?? catalog.tables[0]?.id ?? "");
   const table = catalog.tables.find((t) => t.id === selected);
   const target = catalog.source.target;
   const sourceHosts = JSON.stringify(machines.map((m) => [m.environmentId, m.label]));
-  const recipient = choices.find(
-    (p) => JSON.stringify([p.mini.identity.id, p.projectId]) === choice,
-  );
+  const recipient = choices.find((p) => destinationKey(p) === choice);
   const query: BaseQuery = table?.events ? { date } : {};
   const grantKey = JSON.stringify([catalog.source.sourceId, tableId, all, revision]);
   const grants = access?.key === grantKey ? access.rows : undefined;
@@ -88,8 +91,12 @@ export function AccessList({
     try {
       await fn();
       setRevision((v) => v + 1);
-    } catch {
-      setError(true);
+    } catch (e) {
+      if (needsGrantRefresh(e)) {
+        setStale(catalog);
+        setNotice(gt`The table changed. Review the fields before granting access.`);
+        onStale();
+      } else setError(true);
     }
     setBusy(false);
   };
@@ -206,34 +213,35 @@ export function AccessList({
           </div>
         );
       })}
+      {choices.length && catalog.tables.length && all ? (
+        <select
+          aria-label={gt`Table`}
+          className="rounded-md bg-muted p-2"
+          value={table?.id ?? ""}
+          onChange={(e) => select(e.target.value)}
+        >
+          {!table ? <option value="" disabled>{gt`Table`}</option> : null}
+          {catalog.tables.map((t) => (
+            <option value={t.id} key={t.id}>
+              {t.events ? gt`Posts` : t.name}
+            </option>
+          ))}
+        </select>
+      ) : null}
       {choices.length && table ? (
         <div className="flex flex-col gap-2 border-t pt-3">
           <h3 className="font-medium">
             <T>Allow project access</T>
           </h3>
-          {all ? (
-            <select
-              aria-label={gt`Table`}
-              className="rounded-md bg-muted p-2"
-              value={selected}
-              onChange={(e) => select(e.target.value)}
-            >
-              {catalog.tables.map((t) => (
-                <option value={t.id} key={t.id}>
-                  {t.events ? gt`Posts` : t.name}
-                </option>
-              ))}
-            </select>
-          ) : null}
           <select
             aria-label={gt`Project`}
             className="rounded-md bg-muted p-2"
-            value={choice}
+            value={recipient ? choice : ""}
             onChange={(e) => choose(e.target.value)}
           >
             <option value="">{gt`Choose a project`}</option>
             {choices.map((p) => {
-              const key = JSON.stringify([p.mini.identity.id, p.projectId]);
+              const key = destinationKey(p);
               return (
                 <option key={key} value={key}>
                   {p.label} · {p.title}
@@ -269,7 +277,10 @@ export function AccessList({
             />
             <T>Include current and future scheduled tasks</T>
           </label>
-          <Button disabled={!recipient || busy} onClick={() => void run(allow)}>
+          <Button
+            disabled={!recipient || busy || stale === catalog}
+            onClick={() => void run(allow)}
+          >
             <T>Always allow this project</T>
           </Button>
         </div>

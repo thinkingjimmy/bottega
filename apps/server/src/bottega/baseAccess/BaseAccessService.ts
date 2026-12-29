@@ -74,12 +74,14 @@ const decodePacket = Schema.decodeUnknownEffect(
 const isAccessError = Schema.is(AccessError);
 const fail = (code: AccessError["code"]) => new AccessError({ code });
 const isProjectError = Schema.is(ProjectDbError);
-const errorCode = (e: unknown): AccessError["code"] =>
-  isAccessError(e)
-    ? e.code
-    : isProjectError(e) && e.code === "base_upgrade_required"
-      ? "update_x"
-      : "unavailable";
+const errorCode = (e: unknown): AccessError["code"] => {
+  if (isAccessError(e)) return e.code;
+  if (isProjectError(e)) {
+    if (e.code === "base_upgrade_required") return "update_x";
+    if (e.code === "base_cursor_invalid") return "cursor_invalid";
+  }
+  return "unavailable";
+};
 
 export function baseAnswer(
   result: Effect.Success<ReturnType<Effect.Success<ReturnType<typeof makeGrants>>["query"]>>,
@@ -703,13 +705,7 @@ const make = Effect.gen(function* () {
         return yield* sources.describe(cmd.target);
       case "view": {
         const { plan } = yield* sources.plan(cmd.scope, now, true);
-        const result = yield* sources.query(cmd.scope.source, plan, cmd.cursor, cmd.limit);
-        return {
-          rows: result.rows,
-          keys: result.keys,
-          complete: result.complete,
-          ...(result.cursor ? { cursor: result.cursor } : {}),
-        };
+        return yield* sources.query(cmd.scope.source, plan, cmd.cursor, cmd.limit);
       }
       case "selection":
         return yield* sources.save(cmd.scope, session.sessionId);

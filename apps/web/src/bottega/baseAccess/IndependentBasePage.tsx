@@ -8,16 +8,10 @@ import { selectedRowCount } from "./ScopeText";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigate } from "@tanstack/react-router";
-import {
-  BaseProblem,
-  isBaseProblem,
-  frameReply,
-  makeBaseBridge,
-  type BaseEndpoint,
-} from "@t3tools/client-runtime/bottega/base-access";
+import { frameReply, makeBaseBridge } from "@t3tools/client-runtime/bottega/base-access";
 import { AuthAccessWriteScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { AppDataId, BaseCatalog, BaseQuery, BaseViewScope } from "@t3tools/contracts/bottega";
+import type { AppDataId, BaseViewScope } from "@t3tools/contracts/bottega";
 import { T, useGT, useLocale } from "gt-react";
 import { ChevronLeftIcon, DatabaseIcon, ShieldCheckIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -29,7 +23,7 @@ import { useTheme } from "~/hooks/useTheme";
 import { useQuietThreadShells } from "~/state/entities";
 import { useEnvironmentHttpBaseUrl, useEnvironments } from "~/state/environments";
 import { useEnvironmentScope, useEnvironmentSessionId } from "~/state/session";
-import { resolveEmbedOrigin } from "../apps/appNavigation.logic";
+import { useBaseDocument } from "./useBaseDocument";
 import { appDataChanges } from "../apps/appRpc";
 import { AccessList } from "./AccessList";
 import { attachSelection, baseClient, webBaseStore } from "./client";
@@ -44,14 +38,6 @@ type Props = {
   onBack: () => void;
   manage: () => void;
 };
-type Loaded = {
-  records?: BaseViewScope["records"];
-  endpoint: BaseEndpoint;
-  catalog: BaseCatalog;
-  entry?: string;
-  tableId?: string;
-  query?: BaseQuery;
-};
 export function IndependentBasePage(props: Props) {
   const session = useEnvironmentSessionId(props.environmentId);
   return (
@@ -63,6 +49,7 @@ export function IndependentBasePage(props: Props) {
         props.dataId,
         props.tableId,
         props.reference,
+        props.result,
       ])}
       {...props}
     />
@@ -90,83 +77,28 @@ function SessionPage({
   const threads = useQuietThreadShells();
 
   const [choice, select] = useState(tableId);
-  const [loaded, setLoaded] = useState<Loaded>();
-  const [error, setError] = useState("");
+  const { loaded, error, setError, reload } = useBaseDocument({
+    host,
+    environmentId,
+    dataId,
+    projectId,
+    choice,
+    reference,
+    opened,
+    connect: baseClient,
+  });
   const [code, setCode] = useState("");
-  const [attempt, retry] = useState({ id: 0, code: "" });
   const [permissions, setPermissions] = useState(!!initialPermissions);
-  const [count, setCount] = useState(0);
-  const [selection, setSelection] = useState("");
+  const [picked, setPicked] = useState<{
+    document: NonNullable<typeof loaded>["document"];
+    id: string;
+    count: number;
+  }>();
+  const selection = picked?.document === loaded?.document ? picked?.id : undefined;
   const frame = useRef<HTMLIFrameElement>(null);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Renew the signed frame URL for the current source and session.
-  useEffect(() => {
-    if (!host) return;
-    let current = true;
-    let renewal: ReturnType<typeof setTimeout> | undefined;
-    const load = async () => {
-      const client = await baseClient(environmentId, attempt.code || undefined);
-      const catalog = await client.call<BaseCatalog>({
-        op: "describe",
-        target: projectId ? { kind: "project", projectId } : { kind: "appData", dataId: dataId! },
-      });
-      const target = choice ?? (catalog.tables.length === 1 ? catalog.tables[0]!.id : undefined);
-      if (!current) return;
-      if (!target) {
-        setLoaded({ endpoint: client, catalog });
-        setError("");
-        return;
-      }
-      if (!catalog.tables.some((t) => t.id === target)) throw new BaseProblem({ code: "stale" });
-      const embedOrigin = resolveEmbedOrigin();
-      const mount = await client.call<{ entryUrl: string; expiresAt: number }>({
-        op: "openBaseView",
-        source: catalog.source,
-        tableId: target,
-        ...(embedOrigin ? { embedOrigin } : {}),
-      });
-      if (!current) return;
-      const result =
-        opened ??
-        (reference
-          ? (JSON.parse(
-              sessionStorage.getItem("base-result:" + reference) ?? "null",
-            ) as BaseViewScope | null)
-          : null);
-      if (
-        (opened || reference) &&
-        (!result ||
-          result.source.sourceId !== catalog.source.sourceId ||
-          result.source.generation !== catalog.source.generation ||
-          result.tableId !== target)
-      )
-        throw new BaseProblem({ code: "stale" });
-      setLoaded({
-        endpoint: client,
-        catalog,
-        tableId: target,
-        entry: new URL(mount.entryUrl, host).href,
-        ...(result ? { query: result.query, records: result.records } : {}),
-      });
-      setError("");
-      renewal = setTimeout(
-        () => retry((v) => ({ id: v.id + 1, code: "" })),
-        Math.max(1000, mount.expiresAt - Date.now() - 5000),
-      );
-    };
-    void load().catch((e) => {
-      if (current) {
-        setError(isBaseProblem(e) ? e.code : "unavailable");
-        setLoaded(undefined);
-      }
-    });
-    return () => {
-      current = false;
-      clearTimeout(renewal);
-    };
-  }, [host, environmentId, attempt, dataId, projectId, choice, reference, opened]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Attach the message bridge only to the current sandboxed frame.
   useEffect(() => {
-    if (!loaded?.tableId || !loaded.entry) return;
+    if (!loaded?.tableId || !loaded.document) return;
     const bridge = makeBaseBridge({
       endpoint: loaded.endpoint,
       catalog: loaded.catalog,
@@ -176,10 +108,7 @@ function SessionPage({
       theme,
       query: loaded.query,
       records: loaded.records,
-      ask: async (id, n) => {
-        setCount(n);
-        setSelection(id);
-      },
+      ask: async (id, count) => setPicked({ document: loaded.document, id, count }),
     });
     const receive = (event: MessageEvent) => {
       const source = frame.current?.contentWindow;
@@ -189,12 +118,13 @@ function SessionPage({
       });
     };
     window.addEventListener("message", receive);
+    frame.current?.contentWindow?.postMessage({ type: "base-view:refresh" }, "*");
     return () => window.removeEventListener("message", receive);
   }, [loaded, locale, theme]);
 
   const table = loaded?.catalog.tables.find((t) => t.id === loaded.tableId);
   const goBack = () => {
-    if (selection) setSelection("");
+    if (selection) setPicked(undefined);
     else if (initialPermissions) onBack();
     else if (permissions) setPermissions(false);
     else if (choice && !tableId && loaded && loaded.catalog.tables.length > 1) select(undefined);
@@ -242,7 +172,7 @@ function SessionPage({
           ) : (
             <T>Base could not connect. Check the computer and try again.</T>
           )}
-          <Button variant="outline" onClick={() => retry((v) => ({ id: v.id + 1, code }))}>
+          <Button variant="outline" onClick={() => reload(code)}>
             <T>Try again</T>
           </Button>
         </div>
@@ -252,7 +182,13 @@ function SessionPage({
         </p>
       ) : null}
       {loaded && permissions ? (
-        <AccessList client={loaded.endpoint} catalog={loaded.catalog} tableId={loaded.tableId} />
+        <AccessList
+          key={loaded.catalog.source.sourceId}
+          client={loaded.endpoint}
+          catalog={loaded.catalog}
+          tableId={loaded.tableId}
+          onStale={reload}
+        />
       ) : null}
       {loaded && !permissions && selection ? (
         <div className="mx-auto flex w-full max-w-xl flex-col gap-2 overflow-auto p-4">
@@ -275,7 +211,7 @@ function SessionPage({
                     table?.events ? gt`Posts` : table?.name,
                     loaded.catalog.label,
                     machines.find((m) => m.environmentId === environmentId)?.label,
-                    count ? selectedRowCount(count, gt) : null,
+                    picked?.count ? selectedRowCount(picked.count, gt) : null,
                   ]
                     .filter(Boolean)
                     .join(" · "),
@@ -304,17 +240,18 @@ function SessionPage({
         </div>
       ) : null}
       {dataId ? <DataRefresh environmentId={environmentId} dataId={dataId} frame={frame} /> : null}
-      {host && loaded?.entry ? (
+      {host && loaded?.document ? (
         <iframe
+          key={loaded.document.key}
           ref={frame}
           title={gt`Base`}
-          src={loaded.entry}
+          src={loaded.document.entry}
           sandbox="allow-scripts"
           referrerPolicy="no-referrer"
           className={selection || permissions ? "hidden" : "min-h-0 w-full flex-1 border-0"}
         />
       ) : null}
-      {loaded && !loaded.entry && !permissions ? (
+      {loaded && !loaded.document && !permissions ? (
         <div className="mx-auto flex w-full max-w-xl flex-col gap-2 p-4">
           {loaded.catalog.tables.map((t) => (
             <Button

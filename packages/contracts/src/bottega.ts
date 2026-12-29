@@ -1224,6 +1224,7 @@ export type ProjectDbChanged = typeof ProjectDbChanged.Type;
 
 const ProjectDbErrorCode = Schema.Literals([
   "base_upgrade_required",
+  "base_cursor_invalid",
   "invalid_request",
   "sql_not_allowed",
   "multiple_statements",

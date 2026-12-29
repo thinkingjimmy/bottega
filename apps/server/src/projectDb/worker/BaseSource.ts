@@ -359,7 +359,7 @@ export function accessBase(
   const digest = hash(JSON.stringify(plan));
   const offset = input.cursor?.offset ?? 0;
   if (input.cursor && (input.cursor.version !== snapshot || input.cursor.digest !== digest))
-    return refuse("Restart this query. The data changed.");
+    throw fail("base_cursor_invalid", "Restart this query. The data changed.");
   const limit = Math.min(Math.max(1, input.limit ?? 100), 500);
   let statement: string;
   if (aggregate) {

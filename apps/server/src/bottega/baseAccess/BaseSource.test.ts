@@ -111,7 +111,9 @@ it("filters before paging, binds revisions and refuses inferred detail or a diff
   await db.exec("DELETE FROM expenses WHERE id=2");
   await db.exec("INSERT INTO expenses VALUES(2,9,'a')");
   expect((await read({ plan: selected })).rows).toEqual([]);
-  await expect(read({ plan, cursor: page.cursor! })).rejects.toThrow();
+  await expect(read({ plan, cursor: page.cursor! })).rejects.toMatchObject({
+    code: "base_cursor_invalid",
+  });
   await expect(
     read({ plan: { ...plan, query: { ...plan.query, sort: [{ field: "id", desc: true }] } } }),
   ).rejects.toThrow();

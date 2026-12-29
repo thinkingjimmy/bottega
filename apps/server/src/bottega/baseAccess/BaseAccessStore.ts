@@ -33,6 +33,7 @@ export class AccessError extends Schema.TaggedError<AccessError>()("BaseAccessEr
     "expired",
     "read_only",
     "stale",
+    "cursor_invalid",
     "unknown",
     "too_large",
   ]),

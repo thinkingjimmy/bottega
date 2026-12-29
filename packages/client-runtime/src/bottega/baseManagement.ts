@@ -6,6 +6,7 @@
  */
 import { AuthAccessWriteScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import { BASE_X_SUMMARY_FIELDS } from "@t3tools/contracts/bottega";
 import type {
   BaseApprovalCard,
   BaseCatalog,
@@ -15,6 +16,7 @@ import type {
 } from "@t3tools/contracts/bottega";
 import {
   BaseProblem,
+  isBaseProblem,
   editDeviceValue,
   decideAccess,
   type BaseEndpoint,
@@ -26,6 +28,12 @@ export type Destination = {
   title: string;
   label: string;
 };
+export function destinationKey({ mini, projectId }: Destination) {
+  return JSON.stringify([mini.identity.id, mini.identity.fingerprint, mini.profile, projectId]);
+}
+export function needsGrantRefresh(error: unknown) {
+  return isBaseProblem(error) && (error.code === "stale" || error.code === "review");
+}
 export async function destinations(
   endpoints: readonly { label: string; open: () => Promise<BaseEndpoint> }[],
 ) {
@@ -46,7 +54,7 @@ export async function authorizeProject(
   destination: Destination,
   catalog: BaseCatalog,
   tableId: string,
-  query: BaseQuery,
+  range: Pick<BaseQuery, "date">,
   scheduled: boolean,
 ) {
   const { mini, projectId } = destination;
@@ -59,14 +67,38 @@ export async function authorizeProject(
       target.projectId === projectId)
   )
     throw new BaseProblem({ code: "denied" });
+  const table = catalog.tables.find((t) => t.id === tableId);
+  if (!table || catalog.source.environmentId !== pro.identity.id)
+    throw new BaseProblem({ code: "stale" });
+  const columns = new Map(table.fields.map((f) => [f.name, f.id]));
+  const fields = table.events ? BASE_X_SUMMARY_FIELDS : [...columns.keys()];
+  if (!fields.length || fields.some((name) => !columns.has(name)))
+    throw new BaseProblem({ code: "stale" });
+  const period = table.events ? { date: range.date ?? "today" } : {};
+  const query = { ...period, fields };
   const card = await mini.call<
     Pick<BaseApprovalCard, "requestId" | "caller" | "version" | "selectionId">
   >({ op: "setup", projectId, query });
   const preview = await pro.call<BaseScopePreview>({
     op: "preview",
     scope: { source: catalog.source, tableId, query },
+    // Compare the source's current defaults with the displayed list. Only an exact
+    // match may proceed to prepare, which sends both field lists explicitly.
+    longTerm: period,
     asked: card.caller.asked,
   });
+  for (const plan of [preview.current, preview.persistent]) {
+    if (
+      plan.tableId !== tableId ||
+      plan.tableVersion !== table.version ||
+      Object.keys(plan.fields).length !== fields.length ||
+      plan.query.fields?.length !== fields.length ||
+      fields.some(
+        (name) => !plan.query.fields?.includes(name) || plan.fields[name] !== columns.get(name),
+      )
+    )
+      throw new BaseProblem({ code: "stale" });
+  }
   const receipt = await decideAccess(mini, pro, card, preview, "project", scheduled);
   if (receipt.state !== "approved") throw new BaseProblem({ code: "unavailable" });
 }

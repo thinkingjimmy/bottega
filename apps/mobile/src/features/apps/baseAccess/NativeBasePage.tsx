@@ -11,6 +11,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { useNavigation } from "@react-navigation/native";
 import {
   BaseProblem,
+  baseDocumentKey,
   isBaseProblem,
   frameReply,
   makeBaseBridge,
@@ -20,7 +21,9 @@ import {
 import { AuthAccessWriteScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import {
   authorizeProject,
+  destinationKey,
   destinations,
+  needsGrantRefresh,
   pendingRevocations,
   revokeGrant,
   type Destination,
@@ -185,7 +188,7 @@ function Table({
   );
 }
 
-function Access({ loaded }: { loaded: Loaded }) {
+function Access({ loaded, onStale }: { loaded: Loaded; onStale: () => void }) {
   const gt = useGT();
   const { environments } = useEnvironments();
   const [access, setGrants] = useState<{ key: string; rows: BaseGrantInfo[] }>();
@@ -194,7 +197,9 @@ function Access({ loaded }: { loaded: Loaded }) {
   const [all, setAll] = useState(false);
   const { endpoint, catalog, tableId } = loaded;
   const [choices, setChoices] = useState<Destination[]>([]);
-  const [recipient, choose] = useState<Destination>();
+  const [choice, choose] = useState("");
+  const recipient = choices.find((p) => destinationKey(p) === choice);
+  const [stale, setStale] = useState<BaseCatalog>();
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [scheduled, schedule] = useState(false);
@@ -245,8 +250,12 @@ function Access({ loaded }: { loaded: Loaded }) {
     try {
       await work();
       refresh((n) => n + 1);
-    } catch {
-      setError(true);
+    } catch (e) {
+      if (needsGrantRefresh(e)) {
+        setStale(catalog);
+        setNotice(gt`The table changed. Review the fields before granting access.`);
+        onStale();
+      } else setError(true);
     }
     setBusy(false);
   };
@@ -273,7 +282,7 @@ function Access({ loaded }: { loaded: Loaded }) {
       table.events ? { date: history ? "all" : "today" } : {},
       scheduled,
     );
-    choose(undefined);
+    choose("");
     schedule(false);
     setNotice(gt`Project access granted`);
   };
@@ -335,9 +344,9 @@ function Access({ loaded }: { loaded: Loaded }) {
           <AppText className="font-t3-medium">{gt`Allow project access`}</AppText>
           {choices.map((c) => (
             <BaseAction
-              key={c.mini.identity.id + c.projectId}
+              key={destinationKey(c)}
               label={(c === recipient ? "✓ " : "") + c.label + " · " + c.title}
-              onPress={() => choose(c)}
+              onPress={() => choose(destinationKey(c))}
             />
           ))}
           {recipient ? (
@@ -363,7 +372,7 @@ function Access({ loaded }: { loaded: Loaded }) {
               />
               <BaseAction
                 label={gt`Always allow this project`}
-                disabled={busy}
+                disabled={busy || stale === catalog}
                 onPress={() => void run(allow)}
               />
             </>
@@ -396,6 +405,7 @@ export function NativeBasePage(props: Props) {
         props.projectId,
         props.dataId,
         props.tableId,
+        props.result,
       ])}
       {...props}
     />
@@ -450,7 +460,11 @@ function Page({
       }
     };
     void open().catch((e) => {
-      if (current) setError(isBaseProblem(e) ? e.code : "offline");
+      if (current) {
+        setLoaded(undefined);
+        setSelection("");
+        setError(isBaseProblem(e) ? e.code : "offline");
+      }
     });
     return () => {
       current = false;
@@ -528,7 +542,9 @@ function Page({
         </View>
       ) : null}
       {!loaded && !error ? <AppText className="p-4">{gt`Opening Base…`}</AppText> : null}
-      {loaded && permissions ? <Access loaded={loaded} /> : null}
+      {loaded && permissions ? (
+        <Access loaded={loaded} onStale={() => retry((v) => ({ key: v.key + 1, code: "" }))} />
+      ) : null}
       {selection ? (
         <ScrollView contentContainerClassName="gap-2 p-4">
           {threads.map((t) => (
@@ -551,6 +567,7 @@ function Page({
       {loaded?.tableId ? (
         <View className="flex-1" style={selection || permissions ? { display: "none" } : undefined}>
           <Table
+            key={baseDocumentKey(loaded.endpoint, loaded.catalog, loaded.tableId)}
             loaded={loaded}
             result={result}
             ask={(id, n) => {
