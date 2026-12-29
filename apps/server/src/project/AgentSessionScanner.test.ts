@@ -657,7 +657,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
       }),
     );
 
-    it.effect("excludes home, tmp, and Bottega data dir until home is added as a project", () =>
+    it.effect("excludes home, tmp, and T3 data dir until home is added as a project", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
         const claudeHomePath = yield* makeTempDir("t3code-claude-home-");
@@ -713,7 +713,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const codexHomePath = yield* makeTempDir("t3code-codex-home-");
         const fileSystem = yield* FileSystem.FileSystem;
 
-        const worktreeCwd = path.join(claudeHomePath, ".bottega", "worktrees", "t3code", "wt-1");
+        const worktreeCwd = path.join(claudeHomePath, ".t3", "worktrees", "t3code", "wt-1");
         yield* fileSystem.makeDirectory(worktreeCwd, { recursive: true });
         yield* writeTranscript({
           filePath: path.join(claudeHomePath, "projects", "-slug", "a.jsonl"),
@@ -925,14 +925,14 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
       "imports a whitespace-ending worktree apart from its trimmed sibling",
       () =>
         Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
+          const fileSystem = yield* FileSystem.FileSystem;
           const path = yield* Path.Path;
           const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
           yield* TestClock.setTime(nowMs);
           const claudeHomePath = yield* makeTempDir("t3code-claude-home-");
           const codexHomePath = yield* makeTempDir("t3code-codex-home-");
           // bottega: Resolve macOS /var -> /private/var symlinks so git worktree roots match repo.
-          const repo = yield* fs.realPath(yield* makeTempDir("t3code-workspace-repo-"));
+          const repo = yield* fileSystem.realPath(yield* makeTempDir("t3code-workspace-repo-"));
           const worktree = path.join(repo, ".claude", "worktrees", "feature");
           yield* Effect.sync(() => {
             const git = (...args: string[]) =>
