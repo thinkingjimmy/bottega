@@ -4,7 +4,7 @@
  * [POS]: Shared by the desktop, web and native send paths. References convey no authority.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { BaseViewScope } from "@t3tools/contracts/bottega";
+import { BASE_REFERENCE_LABEL, type BaseViewScope } from "@t3tools/contracts/bottega";
 import { msg } from "gt-i18n";
 import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
@@ -12,12 +12,15 @@ import * as Effect from "effect/Effect";
 import type { BaseEndpoint } from "./baseAccess.ts";
 
 type Draft = { threadId: ThreadId; selectionId: string; pro: BaseEndpoint; mini: BaseEndpoint };
-const selections = new Map<string, { label: string; draft?: Draft }>();
+const selections = new Map<string, { label: string; chip: string; draft: Draft }>();
 
-export const baseSelectionLabel = (ref: string) => selections.get(ref)?.label ?? "Base";
-export function rememberBaseDraft(ref: string, label: string, draft: Draft) {
+export function baseSelectionLabel(ref: string, format: "chip" | "detail" = "chip") {
+  const saved = selections.get(ref);
+  return (format === "detail" ? saved?.label : saved?.chip) ?? BASE_REFERENCE_LABEL;
+}
+export function rememberBaseDraft(ref: string, label: string, draft: Draft, chip = label) {
   if (selections.size >= 128) selections.delete(selections.keys().next().value!);
-  selections.set(ref, { label, draft });
+  selections.set(ref, { label, chip, draft });
 }
 
 export async function inspectBaseDraft(ref: string) {

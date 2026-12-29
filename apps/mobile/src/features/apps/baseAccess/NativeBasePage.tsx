@@ -468,11 +468,13 @@ export function BaseConversations({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const table = catalog.tables.find((t) => t.id === tableId);
+  const name = table?.events ? gt`Posts` : (table?.name ?? catalog.label);
+  const selected = count ? resolveBaseDockSelectionLabel(count, gt) : null;
   const label = [
-    table?.events ? gt`Posts` : table?.name,
+    name,
     catalog.label,
     environments.find((m) => m.environmentId === catalog.source.environmentId)?.label,
-    count ? resolveBaseDockSelectionLabel(count, gt) : null,
+    selected,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -488,6 +490,7 @@ export function BaseConversations({
         selectionId,
         label,
         endpoint,
+        selected ? name + " · " + selected : undefined,
       );
       appendComposerDraftText(scopedThreadKey(host, threadId), ref + " ");
       close();

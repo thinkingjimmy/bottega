@@ -26,6 +26,7 @@ import {
 } from "@t3tools/contracts/bottega";
 import {
   completedBaseSources,
+  baseSelectionLabel,
   describeBaseQuery,
   describeBasePeriod,
   referenceSelection,
@@ -394,8 +395,11 @@ it.effect("renews only a selection present in the original outgoing draft", () =
     };
     const thread = ThreadId.make("draft-thread");
     const link = yield* Effect.promise(() =>
-      referenceSelection(mini, thread, source, tableId, "chosen", "My books", pro),
+      referenceSelection(mini, thread, source, tableId, "chosen", "My books", pro, "Books · 2"),
     );
+    expect(baseSelectionLabel("base_test")).toBe("Books · 2");
+    expect(baseSelectionLabel("base_test", "detail")).toBe("My books");
+    expect(link).not.toContain("Books · 2");
     yield* refreshBaseDraft(thread, "No selection");
     expect(yield* Effect.isFailure(refreshBaseDraft(ThreadId.make("another"), link))).toBe(true);
     expect(yield* Effect.isFailure(refreshBaseDraft(thread, link + " " + link))).toBe(true);

@@ -46,7 +46,7 @@ export function BaseDraftSheet({
         contentContainerClassName="gap-4 px-4 pb-6"
         contentInsetAdjustmentBehavior="automatic"
       >
-        <AppText className="text-foreground">{baseSelectionLabel(contextId)}</AppText>
+        <AppText className="text-foreground">{baseSelectionLabel(contextId, "detail")}</AppText>
         {scope && scope !== "offline" ? (
           <ScopeText {...scope} />
         ) : (

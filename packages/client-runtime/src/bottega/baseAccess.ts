@@ -543,6 +543,7 @@ export async function attachBaseSelection(
   selectionId: string,
   label: string,
   pro: BaseEndpoint,
+  chip?: string,
 ) {
   const bindings = await mini.call<
     { bindingId: string; source: BaseViewScope["source"]; tableId: string }[]
@@ -560,7 +561,7 @@ export async function attachBaseSelection(
     threadId,
     ...(matching.length === 1 ? { bindingId: matching[0]!.bindingId } : {}),
   });
-  rememberBaseDraft(ref, label, { threadId, selectionId, pro, mini });
+  rememberBaseDraft(ref, label, { threadId, selectionId, pro, mini }, chip);
   return {
     kind: "base-selection" as const,
     contextId: ComposerContextId.make(ref),
