@@ -124,6 +124,7 @@ import {
   threadCanStartHandoff,
 } from "@t3tools/client-runtime/state/peerLinks";
 import {
+  canSettleSnoozedThread,
   threadListShowMoreAccessibilityLabel,
   resolveThreadListSnoozeGateExpiryMs,
   threadHasUnseenCompletion,
@@ -1559,7 +1560,16 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       return layoutThreadListRowMenuActions(
         {
           nested,
-          direct: [...direct, localized(SNOOZED_MENU_ACTIONS[0]!)],
+          direct: [
+            ...direct,
+            localized(SNOOZED_MENU_ACTIONS[0]!),
+            ...(canSettleSnoozedThread({
+              settledOverride: thread.settledOverride,
+              settlementSupported: props.settlementSupported,
+            })
+              ? [localized(CARD_MENU_ACTIONS[0]!)]
+              : []),
+          ],
           reorder: [],
           pin: [],
           secondary: [
@@ -1651,6 +1661,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     m,
     swipeActions.secondary,
     thread.branch,
+    thread.settledOverride,
     titleMenuItems,
     variant,
   ]);
