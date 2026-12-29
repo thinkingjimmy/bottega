@@ -5560,6 +5560,7 @@
     ]
   ],
   "340fc68974240080": "Eigene Akzentfarbe als Hex-Wert",
+  "3413968f32a12a5b": "So lösen",
   "3417652ae271a7c3": "Standard",
   "342fce3f0f370020": [
     "#",
@@ -6013,6 +6014,7 @@
   "383ec0d25615ca90": ["Verwende eine 1Password-Referenz wie ", ["example"], "."],
   "383fb443fa6bb964": "Diese Umgebung veröffentlicht Agentenaktivität an deine mobilen Clients.",
   "38464907477fad26": "Restart and switch",
+  "3848257626610aae": "Sie funktionieren in Clash, Surge und Shadowrocket. In anderen Apps diese vier Domains direkt verbinden.",
   "384b3b4e3537cfde": [
     [
       "count",
@@ -8078,6 +8080,7 @@
   "47ceb9578c6420dc": "Automatisches Erledigen konnte nicht aktualisiert werden",
   "47d25f8df74c1741": "Pausiert / bleibt hier:",
   "47d3ba1a39016131": "Zugriff erhält",
+  "47d3bcaaaba0abc9": "Verbindung ist instabil",
   "47d48991411b7be7": "Aktuelle Sitzung behalten",
   "47d6ece51d3ebbb2": "Abmelden vom ACP-Agenten fehlgeschlagen",
   "47d7e9df6c3317f4": "Pull-Request-Pfad",
@@ -9336,6 +9339,7 @@
   ],
   "52fa19a23a846096": "Bottega liest das systemweit von jedem Agenten. Wähle, welche Agenten du erlaubst.",
   "52fe31800606ec22": "Zu einem anderen Rechner hinzufügen",
+  "5304e0929f91a3b8": "Bottega nicht über den Proxy leiten",
   "53092121ca7de57b": "Nur ansehen",
   "530b136a993dd25b": "Backend konnte nicht entfernt werden",
   "5310e4732b9b10c4": [
@@ -9585,6 +9589,20 @@
     ]
   ],
   "54c272bc72f4387d": "Die Seite konnte nicht geöffnet werden.",
+  "54c3379a2a284668": [
+    "Verbindung zu ",
+    ["computer"],
+    " ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Mal"],
+        "other": [["count"], " Mal"]
+      }
+    ],
+    " unterbrochen. Möglicherweise liegt es am Proxy."
+  ],
   "54c7a415088f5c81": "Thread-Titel",
   "54c8274338c255ec": "Versionskontrolle ändern",
   "54cb3102eb65bb64": "Webhook-URL konnte nicht rotiert werden",
@@ -11345,6 +11363,7 @@
   "663df6ba60de573b": "Dokumentation öffnen",
   "663f4b255cfd45d7": "Erledigt",
   "66466e3e705b50e2": "Vorschau: Aktualisieren",
+  "664cee5f3edb7d2e": "Die Proxy-Regeln konnten nicht in die Zwischenablage kopiert werden.",
   "664e063ad59d3538": "Spracheinstellungen",
   "6654edf7c3238f59": "Zuletzt ausgewählt",
   "6655640e377adfe6": "Diese Vorschau überschreitet das Größenlimit. Die angezeigten Änderungen sind unvollständig. Die Summen enthalten alle Änderungen.",
@@ -11644,6 +11663,14 @@
     ]
   ],
   "6926af8ef81aa40a": "Desktop",
+  "692c4446c9aca51a": [
+    "Wenn auch ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " einen Proxy nutzt, dort ebenfalls hinzufügen. Wenn es nicht besser wird, die Regeln entfernen."
+  ],
   "693b52d94887fcc3": "Für die Spracheingabe ist Mikrofonzugriff erforderlich. Erlaube den Zugriff in den Browser- oder Systemeinstellungen und versuche es erneut.",
   "693e114c9f789723": "Das Design konnte nicht erstellt werden.",
   "693e7e95fa5c8b8a": "Installierte Designs konnten nicht gelesen werden.",
@@ -23390,6 +23417,7 @@
   "d0cb6c38a4897276": "Diese Datei ist zu groß für die vollständige Anzeige. Die Zahlen umfassen alle Änderungen.",
   "d0ce484f794ecea0": ["Alle ", ["count"]],
   "d0de6edac3c5ea25": "Dateien auswählen",
+  "d0e48e02acb54bd8": "Wenn der Proxy hängt, verliert auch Bottega die Verbindung. Füge diese Regeln ganz oben in deiner Proxy-App hinzu.",
   "d0e96f3fe761fab8": "Eigener API-Endpunkt",
   "d0eb90f0a42166b7": "Nicht erlauben",
   "d0f59e3bd18a620a": "Wann ein inaktiver Claude-Thread über 200.000 Tokens komprimiert wird: nach deiner Rückkehr, kurz bevor sein Prompt-Cache abläuft, oder nie. Jeder Claude-Anbieter kann das überschreiben.",
@@ -24922,6 +24950,7 @@
   "dea79845757b440c": "Die Verknüpfung der Relay-Umgebung konnte nicht aufgehoben werden.",
   "dea79f0b74adaf77": "Gestoppt",
   "deac3ea8d60804a3": "Deaktivieren",
+  "deb4c6fe3987763f": "Die Zwischenablage ist nicht verfügbar. Die Proxy-Regeln können nicht kopiert werden.",
   "deb572d6e83f3818": "Bearbeitete versionierte Dateien",
   "deb8ed2903a131cd": "Argument hinzufügen",
   "deba65f5e2f62288": [

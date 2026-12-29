@@ -5541,6 +5541,7 @@
     ]
   ],
   "340fc68974240080": "Color de acento hexadecimal personalizado",
+  "3413968f32a12a5b": "Cómo solucionarlo",
   "3417652ae271a7c3": "Estándar",
   "342fce3f0f370020": [
     "#",
@@ -5996,6 +5997,7 @@
   "383ec0d25615ca90": ["Usa una referencia de 1Password como ", ["example"], "."],
   "383fb443fa6bb964": "Este entorno publica la actividad de los agentes en tus clientes móviles.",
   "38464907477fad26": "Restart and switch",
+  "3848257626610aae": "Funcionan en Clash, Surge y Shadowrocket. En otras apps, conecta estos cuatro dominios directamente.",
   "384b3b4e3537cfde": [
     [
       "count",
@@ -8047,6 +8049,7 @@
   "47ceb9578c6420dc": "No se pudo actualizar la resolución automática",
   "47d25f8df74c1741": "Se pausa / permanece:",
   "47d3ba1a39016131": "El acceso se concede a",
+  "47d3bcaaaba0abc9": "Conexión inestable",
   "47d48991411b7be7": "Mantener la sesión actual",
   "47d6ece51d3ebbb2": "No se pudo cerrar sesión en el agente ACP",
   "47d7e9df6c3317f4": "Ruta de navegación de pull requests",
@@ -9288,6 +9291,7 @@
   ],
   "52fa19a23a846096": "Bottega lee esto de cada agente en todo el sistema. Elige qué agentes permitir.",
   "52fe31800606ec22": "Añadir a otra máquina",
+  "5304e0929f91a3b8": "No pasar Bottega por el proxy",
   "53092121ca7de57b": "Solo lectura",
   "530b136a993dd25b": "No se pudo quitar el backend",
   "5310e4732b9b10c4": [
@@ -9543,6 +9547,20 @@
     ]
   ],
   "54c272bc72f4387d": "No se pudo abrir la página.",
+  "54c3379a2a284668": [
+    "Se perdió la conexión con ",
+    ["computer"],
+    " ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " vez"],
+        "other": [["count"], " veces"]
+      }
+    ],
+    ". Puede deberse a tu proxy."
+  ],
   "54c7a415088f5c81": "Título del hilo",
   "54c8274338c255ec": "Cambiar el control de versiones",
   "54cb3102eb65bb64": "No se pudo rotar la URL del webhook",
@@ -11311,6 +11329,7 @@
   "663df6ba60de573b": "Abrir documentación",
   "663f4b255cfd45d7": "Resueltos",
   "66466e3e705b50e2": "Vista previa: actualizar",
+  "664cee5f3edb7d2e": "No se pudieron copiar las reglas del proxy al portapapeles.",
   "664e063ad59d3538": "Ajustes de voz",
   "6654edf7c3238f59": "Última selección",
   "6655640e377adfe6": "Esta vista previa supera el límite de tamaño. Los cambios mostrados están incompletos. Los totales incluyen todos los cambios.",
@@ -11609,6 +11628,14 @@
     ]
   ],
   "6926af8ef81aa40a": "Escritorio",
+  "692c4446c9aca51a": [
+    "Si ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " también usa un proxy, añádelas allí también. Si nada mejora, quítalas."
+  ],
   "693b52d94887fcc3": "La entrada de voz necesita acceso al micrófono. Permite el acceso en los ajustes del navegador o del sistema y vuelve a intentarlo.",
   "693e114c9f789723": "No se pudo crear el tema.",
   "693e7e95fa5c8b8a": "No se pudieron leer los temas instalados.",
@@ -23312,6 +23339,7 @@
   "d0cb6c38a4897276": "Este archivo es demasiado grande para mostrarlo completo. Los recuentos incluyen todos los cambios.",
   "d0ce484f794ecea0": ["Todos ", ["count"]],
   "d0de6edac3c5ea25": "Elegir archivos",
+  "d0e48e02acb54bd8": "Cuando tu proxy se bloquea, Bottega también se desconecta. Añade estas reglas al principio de tu app de proxy.",
   "d0e96f3fe761fab8": "Endpoint de API personalizado",
   "d0eb90f0a42166b7": "No permitir",
   "d0f59e3bd18a620a": "Cuándo compactar un hilo inactivo de Claude con más de 200 000 tokens: al volver, justo antes de que caduque su caché de prompts o nunca. Cada proveedor de Claude puede anularlo.",
@@ -24830,6 +24858,7 @@
   "dea79845757b440c": "No se pudo desvincular el entorno del relay.",
   "dea79f0b74adaf77": "Detenido",
   "deac3ea8d60804a3": "Desactivar",
+  "deb4c6fe3987763f": "El portapapeles no está disponible para copiar las reglas del proxy.",
   "deb572d6e83f3818": "Archivos con seguimiento editados",
   "deb8ed2903a131cd": "Añadir argumento",
   "deba65f5e2f62288": [

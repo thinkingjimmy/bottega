@@ -177,6 +177,8 @@ export const RESTART_AUDIO_SERVICE_CHANNEL = "desktop:restart-audio-service";
 
 export const START_FILE_DRAG_CHANNEL = "desktop:start-file-drag";
 
+// bottega: Tell the hint about an unsteady connection whether a proxy is in use.
+export const USES_NETWORK_PROXY_CHANNEL = "bottega:uses-network-proxy";
 // bottega: Resolve the desktop OAuth return page URL.
 export const RESOLVE_DESKTOP_AUTH_RETURN_URL_CHANNEL = "bottega:resolve-desktop-auth-return-url";
 // bottega: Centralized App frame network guard & isolated App Browser View channels.

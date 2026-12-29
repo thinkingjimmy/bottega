@@ -63,6 +63,8 @@ import { DesktopHostRequestNotice } from "../components/cloud/HostRequests";
 import { ConnectDeviceApprovalCoordinator } from "../components/ConnectDeviceApprovalCoordinator";
 // bottega: A paused computer asks its server to check the plan when the window comes back.
 import { PausedHostPlanCheck } from "../bottega/connect/PausedHostPlanCheck";
+// bottega: After repeated short drops behind a proxy, offer the rules that go around it.
+import { UnsteadyConnectionHint } from "../bottega/connect/UnsteadyConnectionHint";
 // bottega: Show only device-wide connection issues globally.
 import { EnvironmentConnectionToastCoordinator } from "../bottega/toast/EnvironmentConnectionToastCoordinator";
 // bottega: Surface the Apple Silicon Rosetta architecture warning in the bottom-right toast slot.
@@ -278,6 +280,8 @@ function RootRouteBranch() {
       <PausedHostPlanCheck />
       {/* bottega: Keep individual computers’ recovery messages in context. */}
       <EnvironmentConnectionToastCoordinator />
+      {/* bottega: After repeated short drops behind a proxy, offer the rules that go around it. */}
+      {isElectron ? <UnsteadyConnectionHint /> : null}
       {/* bottega: Surface the Apple Silicon Rosetta architecture warning in the bottom-right toast slot. */}
       <DesktopArchitectureToastCoordinator />
       {/* bottega: Surface severe host memory and disk pressure in the bottom-right toast slot. */}
