@@ -504,6 +504,7 @@
   "08b8901d288e71c7": "System tools (deferred)",
   "08c7ad8e62cb1049": [["names"], " reacted with thumbs down emoji"],
   "08cbda46f4044edb": "Not bound",
+  "08d3a0126b505350": "Count",
   "08d58d2e42859f79": "No usage data yet",
   "08dc6433f81bcde3": ["Installing ", ["provider"]],
   "08dda9f2f412fd4b": ["Resets ", ["date"], "."],
@@ -10499,6 +10500,7 @@
     ]
   ],
   "a1c25237e923958d": "vibration",
+  "a1cbe1805b3a4080": "Sum",
   "a1cf50ddc345b7f3": "Search archived threads",
   "a1dbcb6bfbe48af8": ["Could not send feedback to OpenAI.\n\n", ["errorMessage"]],
   "a1dd2ca7b02c0f85": "ACP Registry",

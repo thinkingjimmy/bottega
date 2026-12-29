@@ -21,7 +21,12 @@ import {
   type BaseClientCommand,
   type BaseGrantInfo,
 } from "@t3tools/contracts/bottega";
-import { makeBaseBridge, type BaseEndpoint, type DeviceStore } from "./baseAccess.ts";
+import {
+  describeBaseQuery,
+  makeBaseBridge,
+  type BaseEndpoint,
+  type DeviceStore,
+} from "./baseAccess.ts";
 import { pendingRevocations, revokeGrant, syncRevocations } from "./baseManagement.ts";
 const storage = (map = new Map<string, string>()): DeviceStore => ({
   read: async (key) => map.get(key) ?? null,
@@ -209,4 +214,39 @@ it("stops on an incompatible wire version before asking the user for access", as
   await expect(
     connectBase("pro", true, async () => ({ version: 2 as 1, packet: "unsupported" }), storage()),
   ).rejects.toMatchObject({ code: "unsupported" });
+});
+
+it("shows the full approved aggregate and filters without presenting them as detail access", () => {
+  const labels = {
+    today: "Today",
+    yesterday: "Yesterday",
+    last7: "Last 7 days",
+    last30: "Last 30 days",
+    all: "All dates",
+    day: "Day viewed",
+    posts: "Post summary",
+    count: "Count",
+    sum: "Sum",
+  };
+  expect(
+    describeBaseQuery(
+      {
+        fields: ["merchant", "memo"],
+        date: "last30",
+        dateField: "date",
+        filters: [{ field: "currency", op: "eq", value: "EUR" }],
+        aggregate: { group: "category", fn: "sum", field: "amount" },
+      },
+      labels,
+    ),
+  ).toBe("Last 30 days · date · currency eq EUR · category · Sum · amount");
+  expect(
+    describeBaseQuery(
+      {
+        date: { start: "2026-12-29", end: "2026-12-29" },
+        aggregate: { group: "@viewed", fn: "count" },
+      },
+      labels,
+    ),
+  ).toBe("2026-12-29 · Day viewed · Count");
 });

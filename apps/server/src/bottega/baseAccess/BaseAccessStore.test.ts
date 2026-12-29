@@ -102,3 +102,16 @@ it.effect(
       expect(yield* Effect.isFailure(store.active(task.task_id))).toBe(true);
     }).pipe(memory),
 );
+
+it.effect("keeps the date of a queued question when dispatch crosses midnight", () =>
+  Effect.gen(function* () {
+    const { input, store, sql } = yield* fixture;
+    const time = "2026-12-30T04:59:59.000Z";
+    yield* sql`INSERT INTO orchestration_v2_projection_messages(message_id,thread_id,role,streaming,created_at,updated_at,payload_json)
+      VALUES('queued','thread','user',0,${time},${time},'{}')`;
+    const queued = { ...input, messageId: "queued", asked: Date.parse(time) + 3_000 };
+    const ref = yield* store.begin(queued);
+    const task = yield* store.resolve({ ...queued, ref: ref! }, false);
+    expect(task.asked).toBe(Date.parse(time));
+  }).pipe(memory),
+);

@@ -365,6 +365,7 @@ export type BaseGrantInfo = {
   table: string;
   tableId: string;
   taskId: string | null;
+  selectionCount?: number;
   grantId: string;
   version: number;
   mini: string;

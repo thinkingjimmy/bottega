@@ -66,6 +66,8 @@ import * as Option from "effect/Option";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
+import * as SqlClient from "effect/sql/SqlClient";
+import { makeBaseFileTracker } from "./BaseFileIdentity.ts";
 import { inspectAttachment } from "../apps/AppFiles.ts";
 // bottega: Block ProjectDb writes while a project move is active or completed while keeping reads available.
 import { ProjectMoveFence } from "../bottega/projectMove/ProjectMoveFence.ts";
@@ -324,6 +326,8 @@ export const make = Effect.fn("ProjectDb.make")(function* (
     projectMoveFence: explicitProjectMoveFence,
   }: ProjectDbOptions = {},
 ) {
+  const host = yield* Effect.serviceOption(SqlClient.SqlClient);
+  const trackFile = Option.isSome(host) ? makeBaseFileTracker(host.value) : undefined;
   const spaceFolders =
     explicitSpaceFolders ?? Option.getOrUndefined(yield* Effect.serviceOption(SpaceFolderService));
   const projectMoveFence =
@@ -440,7 +444,8 @@ export const make = Effect.fn("ProjectDb.make")(function* (
           if (beforeOpen) yield* beforeOpen(projectDataDirectory(root));
           const connection = yield* Effect.tryPromise({
             // Opening applies pending migrations, so it has the time limit of a migration.
-            try: async () => workers.open(await ensureProjectFolder(current.value), limits.migrate),
+            try: async () =>
+              workers.open(await ensureProjectFolder(current.value), limits.migrate, trackFile),
             catch: dbError,
           });
           cached = { projectId, connection };

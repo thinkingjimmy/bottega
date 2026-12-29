@@ -4,6 +4,7 @@
  * [POS]: Shared by the App and project Base access menus.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { ScopeText } from "./ScopeText";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   authorizeProject,
@@ -196,11 +197,7 @@ export function AccessList({
                 {all ? g.table + " · " : ""}
                 {g.scheduled ? gt`Scheduled tasks included` + " · " : ""}
                 {g.expires ? new Date(g.expires).toLocaleString() : gt`Always`} ·{" "}
-                {g.scope.fields?.join(", ")}{" "}
-                {typeof g.scope.date === "object"
-                  ? g.scope.date.start + " – " + g.scope.date.end
-                  : g.scope.date}{" "}
-                {g.scope.aggregate?.group}
+                <ScopeText query={g.scope} count={g.selectionCount} />
               </p>
             </div>
             <Button variant="outline" disabled={busy} onClick={() => void run(() => revoke(g))}>

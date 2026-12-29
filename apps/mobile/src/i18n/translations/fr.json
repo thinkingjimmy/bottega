@@ -511,6 +511,7 @@
   "08b8901d288e71c7": "Outils système (différés)",
   "08c7ad8e62cb1049": [["names"], " a réagi avec l’emoji pouce baissé"],
   "08cbda46f4044edb": "Non lié",
+  "08d3a0126b505350": "Nombre",
   "08d58d2e42859f79": "Aucune donnée d’utilisation pour le moment",
   "08dc6433f81bcde3": ["Installation de ", ["provider"]],
   "08dda9f2f412fd4b": ["Réinitialisation le ", ["date"], "."],
@@ -10656,6 +10657,7 @@
     ]
   ],
   "a1c25237e923958d": "vibration",
+  "a1cbe1805b3a4080": "Somme",
   "a1cf50ddc345b7f3": "Rechercher dans les fils archivés",
   "a1dbcb6bfbe48af8": ["Impossible d’envoyer les commentaires à OpenAI.\n\n", ["errorMessage"]],
   "a1dd2ca7b02c0f85": "ACP Registry",

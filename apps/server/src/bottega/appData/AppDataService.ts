@@ -57,6 +57,7 @@ import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as SqlClient from "effect/sql/SqlClient";
+import { makeBaseFileTracker } from "../../projectDb/BaseFileIdentity.ts";
 import { ServerConfig } from "../../config.ts";
 import {
   defaultTimeLimits,
@@ -196,6 +197,7 @@ export const make = Effect.fn("AppDataService.make")(function* (
   const idleLimit = options.idleLimit ?? 5 * 60_000;
   const nowMs = options.nowMs ?? (() => Date.now());
   const workers = options.workers ?? makeConnectionWorkers();
+  const trackFile = makeBaseFileTracker(sql);
   const lock = yield* KeyedLock.make<string>();
   const scope = yield* Effect.scope;
 
@@ -336,6 +338,7 @@ export const make = Effect.fn("AppDataService.make")(function* (
           workers.open(
             { directory: dir, timeZone: row.time_zone, maxBytes: row.quota_bytes },
             limits.migrate,
+            trackFile,
           ),
         catch: dbError,
       });

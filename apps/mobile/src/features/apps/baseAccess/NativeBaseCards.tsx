@@ -12,7 +12,6 @@ import {
   commitWrite,
   decideAccess,
   identifySelection,
-  isPostSummary,
   matchingSources,
   reconcileWrite,
   resolveReview,
@@ -29,11 +28,13 @@ import {
   type BaseWritePreview,
 } from "@t3tools/contracts/bottega";
 import { useGT } from "gt-react-native";
+import { ScopeText } from "./ScopeText";
 import { useEffect, useEffectEvent, useState } from "react";
 import { AppState, ScrollView, Switch, TextInput, View } from "react-native";
 import { AppText } from "../../../components/ui/AppText";
 import { useEnvironments } from "../../../state/environments";
 import { useEnvironmentSessionId } from "../../../state/session";
+import { openSettings } from "../../settings/settings-navigation";
 import { useNativeBaseCandidates } from "./NativeSpacePicker";
 
 import { BaseAction } from "./NativeBasePage";
@@ -42,46 +43,6 @@ import { mobileBaseClient } from "./BaseKeyHost";
 type Props = { mini: BaseEndpoint; card: BaseApprovalCard; refresh: () => void };
 type Runner = { busy: boolean; run: (f: () => Promise<unknown>) => void };
 const version = (c: BaseApprovalCard) => ({ requestId: c.requestId, version: c.version });
-function Scope({ query }: { query: BaseQuery }) {
-  const gt = useGT();
-  const date = query.date;
-  const interval =
-    date === "today"
-      ? gt`Today`
-      : date === "yesterday"
-        ? gt`Yesterday`
-        : date === "last7"
-          ? gt`Last 7 days`
-          : date === "last30"
-            ? gt`Last 30 days`
-            : typeof date === "object"
-              ? date.start + " – " + date.end
-              : gt`All dates`;
-  return (
-    <AppText className="text-xs text-foreground-muted">
-      {[
-        interval,
-        query.dateField,
-        query.search,
-        query.filters?.map((f) => [f.field, f.op, f.value].join(" ")).join(", "),
-        query.distinct,
-        query.aggregate
-          ? [
-              query.aggregate.group === "@viewed" ? gt`Day viewed` : query.aggregate.group,
-              query.aggregate.fn,
-              query.aggregate.field,
-            ]
-              .filter(Boolean)
-              .join(" ")
-          : isPostSummary(query)
-            ? gt`Authors, handles, post text, completeness, quotes, reposts and links`
-            : query.fields?.join(", "),
-      ]
-        .filter(Boolean)
-        .join(" · ")}
-    </AppText>
-  );
-}
 function WriteReview({
   card,
   review,
@@ -206,6 +167,7 @@ function WriteReview({
 }
 function Request(props: Props & Runner) {
   const { mini, card, run, busy } = props;
+  const navigation = useNavigation();
   const gt = useGT();
   const { environments } = useEnvironments();
   const device = (id: string) => environments.find((e) => e.environmentId === id)?.label;
@@ -324,7 +286,15 @@ function Request(props: Props & Runner) {
               ))
             : null}
           {!matches.length ? (
-            <AppText>{gt`Approve on a device that can manage this data.`}</AppText>
+            <>
+              <AppText>{gt`Approve on a device that can manage this data.`}</AppText>
+              {canOperate ? (
+                <BaseAction
+                  label={gt`Connect a computer`}
+                  onPress={() => openSettings(navigation, "SettingsEnvironmentNew")}
+                />
+              ) : null}
+            </>
           ) : null}
           {!card.selectionId && !card.binding && !manual ? (
             <BaseAction label={gt`Choose from Space`} onPress={() => showAll(true)} />
@@ -343,11 +313,11 @@ function Request(props: Props & Runner) {
                   .filter(Boolean)
                   .join(" · ")}
               </AppText>
-              <Scope query={preview.current.query} />
+              <ScopeText query={preview.current.query} />
               {card.binding ? (
                 <>
                   <AppText>{gt`Existing access`}</AppText>
-                  <Scope query={card.binding.query} />
+                  <ScopeText query={card.binding.query} />
                 </>
               ) : null}
               {preview.scope.records ? (
@@ -356,7 +326,7 @@ function Request(props: Props & Runner) {
               {permanent ? (
                 <>
                   <AppText>{gt`Always allow this project`}</AppText>
-                  <Scope query={preview.persistent.query} />
+                  <ScopeText query={preview.persistent.query} />
                   {!preview.scope.records &&
                   !preview.scope.query.aggregate &&
                   preview.scope.query.date ? (

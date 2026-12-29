@@ -85,6 +85,7 @@ export interface Files {
 }
 
 export interface Operations {
+  readonly baseGeneration: { readonly input: null; readonly output: string | null };
   readonly accessBase: { readonly input: SourceInput; readonly output: SourceResult };
   readonly appRecords: {
     readonly input: ProjectRecordScope;
@@ -105,6 +106,7 @@ export interface Operations {
       | {
           readonly directory: string;
           readonly empty?: boolean | undefined;
+          readonly baseGeneration?: string | undefined;
           readonly timeZone?: string | undefined;
           readonly maxBytes?: number | undefined;
         };
@@ -410,7 +412,11 @@ function serve(require: NodeJS.Require, parts: Parts): void {
           : await open(
               input.directory,
               typeof input.empty === "boolean" ? { empty: input.empty } : undefined,
-              { timeZone: input.timeZone, maxBytes: input.maxBytes },
+              {
+                timeZone: input.timeZone,
+                maxBytes: input.maxBytes,
+                baseGeneration: input.baseGeneration,
+              },
             );
       let recoveredTables: ReadonlyArray<string> = [];
       try {
@@ -429,6 +435,8 @@ function serve(require: NodeJS.Require, parts: Parts): void {
     active.assertPresent();
     policy.readOwners(active.writer);
     switch (request.op) {
+      case "baseGeneration":
+        return active.baseGeneration();
       case "accessBase":
         return active.accessBase(request.input);
       case "appRecords":

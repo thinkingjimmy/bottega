@@ -2947,7 +2947,11 @@ export function makeConnection({
   async function open(
     directory: string,
     check?: { readonly empty: boolean },
-    options?: { readonly timeZone?: string | undefined; readonly maxBytes?: number | undefined },
+    options?: {
+      readonly timeZone?: string | undefined;
+      readonly maxBytes?: number | undefined;
+      readonly baseGeneration?: string | undefined;
+    },
   ) {
     const quotaBytes =
       typeof options?.maxBytes === "number" &&
@@ -3042,7 +3046,7 @@ export function makeConnection({
       const dataVersion = writer.prepare("PRAGMA main.data_version");
       const schemaVersion = writer.prepare("PRAGMA main.schema_version");
       let externalVersion = dataVersion.get()?.data_version;
-      let externalToken = "";
+      let externalToken = options?.baseGeneration ?? "";
       let syncedSchemaVersion = -1;
       function ensureRevisionTriggersSyncedInTx() {
         const current = Number(schemaVersion.get()?.schema_version ?? -1);
@@ -3089,6 +3093,10 @@ export function makeConnection({
             checkQuotaInTx(writer, quotaBytes, false);
             retention.bumpDataVersion(writer, new Date().toISOString());
           }
+        },
+        baseGeneration: () => {
+          assertPresent();
+          return externalVersion === dataVersion.get()?.data_version ? externalToken : null;
         },
         accessBase: (input: SourceInput) =>
           run(async () => {

@@ -507,6 +507,7 @@
   "08b8901d288e71c7": "Systemtools (zurückgestellt)",
   "08c7ad8e62cb1049": [["names"], " hat mit „Daumen runter“ reagiert"],
   "08cbda46f4044edb": "Nicht zugeordnet",
+  "08d3a0126b505350": "Anzahl",
   "08d58d2e42859f79": "Noch keine Nutzungsdaten",
   "08dc6433f81bcde3": [["provider"], " wird installiert"],
   "08dda9f2f412fd4b": ["Wird am ", ["date"], " zurückgesetzt."],
@@ -10631,6 +10632,7 @@
     ]
   ],
   "a1c25237e923958d": "Vibration",
+  "a1cbe1805b3a4080": "Summe",
   "a1cf50ddc345b7f3": "Archivierte Threads durchsuchen",
   "a1dbcb6bfbe48af8": ["Feedback konnte nicht an OpenAI gesendet werden.\n\n", ["errorMessage"]],
   "a1dd2ca7b02c0f85": "ACP Registry",

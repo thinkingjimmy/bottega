@@ -102,7 +102,6 @@ export function accessBase(
   const instance = hash(
     JSON.stringify([
       file,
-      external,
       db.prepare("SELECT instance FROM _bottega_base_identity").get()?.instance,
     ]),
   );
@@ -146,7 +145,7 @@ export function accessBase(
       ? db.prepare("SELECT * FROM _base_fields WHERE table_name=?").all(name)
       : [];
     const tableVersion = hash(
-      JSON.stringify([instance, id, row.table_epoch, x ? ["x-v1", timeZone] : null]),
+      JSON.stringify([instance, external, id, row.table_epoch, x ? ["x-v1", timeZone] : null]),
     );
     const fields: Field[] = [];
     const permitted = input.permissions?.find((p) => p.table === name)?.fields;
@@ -278,6 +277,8 @@ export function accessBase(
   const key = stable
     ? `json_array(${keyNames.map((k) => `typeof(${k}),CASE WHEN typeof(${k})='blob' THEN hex(${k}) ELSE ${k} END`).join(",")})`
     : "NULL";
+  // The internal revision trigger uses the raw key. Qualify the public key by the table generation.
+  const recordKey = stable ? `('${table.version}:' || ${key})` : key;
   const revision = stable
     ? `coalesce((SELECT revision FROM _bottega_row_revisions WHERE table_id=${"'" + table.id.replaceAll("'", "''") + "'"} AND key_json=${key}),0)`
     : "0";
@@ -320,7 +321,7 @@ export function accessBase(
     const selection = plan.records
       .map((r) => "(" + bind(r.key) + "," + bind(r.revision) + ")")
       .join(",");
-    where.push(`(${key},${revision}) IN (VALUES ${selection})`);
+    where.push(`(${recordKey},${revision}) IN (VALUES ${selection})`);
   }
   const operators = { eq: "IS", ne: "IS NOT", gt: ">", gte: ">=", lt: "<", lte: "<=" };
   for (const f of query.filters ?? []) {
@@ -373,7 +374,7 @@ export function accessBase(
   } else {
     const projection = selected.map((n, i) => field(n) + " AS c" + i).join(",");
     const rank = distinct ? `,row_number() OVER(PARTITION BY ${distinct}${order}) AS rn` : "";
-    statement = `SELECT ${projection},${key} AS row_key,${revision} AS rev${rank}${from}${order}`;
+    statement = `SELECT ${projection},${recordKey} AS row_key,${revision} AS rev${rank}${from}${order}`;
     if (distinct) statement = "SELECT * FROM (" + statement + ") WHERE rn=1";
   }
   const read = () =>
@@ -477,7 +478,7 @@ export function accessBase(
       touched.add(record.key);
       const result = db
         .prepare(
-          `UPDATE OR ABORT ${physical} AS r SET ${cols.map((n) => q(n) + "=?").join(",")} WHERE ${key}=? AND ${revision}=?`,
+          `UPDATE OR ABORT ${physical} AS r SET ${cols.map((n) => q(n) + "=?").join(",")} WHERE ${recordKey}=? AND ${revision}=?`,
         )
         .run(...values, record.key, record.revision);
       if (result.changes !== 1) return refuse();

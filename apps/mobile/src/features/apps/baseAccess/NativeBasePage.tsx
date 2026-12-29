@@ -4,6 +4,7 @@
  * [POS]: Native trusted host for the independent Base document. It never runs the external App.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { ScopeText } from "./ScopeText";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigation } from "@react-navigation/native";
@@ -320,15 +321,7 @@ function Access({ loaded }: { loaded: Loaded }) {
               .join(" · ")}{" "}
             · {g.expires ? new Date(g.expires).toLocaleString() : gt`Always`}
           </AppText>
-          <AppText>
-            {[
-              g.scope.fields?.join(", "),
-              g.scope.aggregate?.group,
-              typeof g.scope.date === "string" ? g.scope.date : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </AppText>
+          <ScopeText query={g.scope} count={g.selectionCount} />
           <BaseAction
             label={gt`Revoke`}
             disabled={busy}

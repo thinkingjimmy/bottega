@@ -4,6 +4,9 @@
  * [POS]: Exercises the restricted worker protocol through the normal service locks.
  * [PROTOCOL]: Update this header when making changes.
  */
+import * as NodeSqlite from "node:sqlite";
+import * as Option from "effect/Option";
+import { make as makeProject } from "../../projectDb/ProjectDb.ts";
 import { baseAnswer } from "./BaseAccessService.ts";
 import { expect, it } from "@effect/vitest";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
@@ -358,4 +361,65 @@ it.effect("requires an active App declaration for each writable field, including
     ).toBe(true);
     expect((yield* run({ action: "query", plan })).rows).toHaveLength(1);
   }).pipe(Effect.provide([NodeSqliteClient.layer({ filename: ":memory:" }), NodeFileSystem.layer])),
+);
+
+it.live(
+  "preserves managed reopens and rejects replacement rows and schema after an external commit",
+  () =>
+    Effect.gen(function* () {
+      yield* runMigrations();
+      const db = yield* Effect.acquireDisposable(Effect.promise(() => fixture()));
+      const open = () =>
+        makeProject(() => Effect.succeed(Option.fromNullishOr(db.projects.get(projectId))));
+      const plan = yield* Effect.scoped(
+        Effect.gen(function* () {
+          const project = yield* open();
+          yield* project.createTable({
+            projectId,
+            name: "expenses",
+            description: "Expenses",
+            sql: "CREATE TABLE expenses(id INTEGER PRIMARY KEY, amount INTEGER NOT NULL)",
+          });
+          yield* project.exec({
+            projectId,
+            sql: "INSERT INTO expenses VALUES(1, 9)",
+            source: "agent",
+          });
+          const catalog = yield* project.accessBase(projectId, { ...base, action: "catalog" });
+          const scope = resolvePlan(catalog, catalog.tables[0]!, {}, now, now);
+          const page = yield* project.accessBase(projectId, {
+            ...base,
+            action: "query",
+            plan: scope,
+          });
+          return { ...scope, records: [page.keys[0]!] };
+        }),
+      );
+      const reopen = Effect.scoped(
+        Effect.gen(function* () {
+          const project = yield* open();
+          return yield* project.accessBase(projectId, { ...base, action: "query", plan });
+        }),
+      );
+      expect((yield* reopen).rows).toEqual([{ id: 1, amount: 9 }]);
+      {
+        using external = new NodeSqlite.DatabaseSync(db.filename);
+        external.exec("DELETE FROM expenses WHERE id=1; INSERT INTO expenses VALUES (1,99)");
+      }
+      expect(yield* Effect.isFailure(reopen)).toBe(true);
+      const project = yield* open();
+      const fresh = yield* project.accessBase(projectId, { ...base, action: "catalog" });
+      const current = resolvePlan(fresh, fresh.tables[0]!, {}, now, now);
+      const read = (input: typeof current) =>
+        project.accessBase(projectId, { ...base, action: "query", plan: input });
+      expect((yield* read({ ...current, records: plan.records })).rows).toEqual([]);
+      expect((yield* read(current)).rows).toEqual([{ id: 1, amount: 99 }]);
+      {
+        using external = new NodeSqlite.DatabaseSync(db.filename);
+        external.exec(
+          "ALTER TABLE expenses DROP COLUMN amount; ALTER TABLE expenses ADD COLUMN amount INTEGER",
+        );
+      }
+      expect(yield* Effect.isFailure(read(current))).toBe(true);
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
 );

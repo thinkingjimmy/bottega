@@ -505,6 +505,7 @@
   "08b8901d288e71c7": "Herramientas del sistema (diferidas)",
   "08c7ad8e62cb1049": [["names"], " reaccionó con el emoji de pulgar abajo"],
   "08cbda46f4044edb": "Sin vincular",
+  "08d3a0126b505350": "Recuento",
   "08d58d2e42859f79": "Aún no hay datos de uso",
   "08dc6433f81bcde3": ["Instalando ", ["provider"]],
   "08dda9f2f412fd4b": ["Se restablece ", ["date"], "."],
@@ -10625,6 +10626,7 @@
     ]
   ],
   "a1c25237e923958d": "vibración",
+  "a1cbe1805b3a4080": "Suma",
   "a1cf50ddc345b7f3": "Buscar hilos archivados",
   "a1dbcb6bfbe48af8": ["No se pudieron enviar los comentarios a OpenAI.\n\n", ["errorMessage"]],
   "a1dd2ca7b02c0f85": "ACP Registry",

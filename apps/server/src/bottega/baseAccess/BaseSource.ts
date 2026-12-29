@@ -174,6 +174,7 @@ export const makeSources = Effect.fn("BaseAccess.sources")(function* (environmen
       rows,
       keys,
       more,
+      snapshot,
       cursor: next,
     } = yield* run(source.target, {
       action: "query",
@@ -181,7 +182,13 @@ export const makeSources = Effect.fn("BaseAccess.sources")(function* (environmen
       ...(cursor ? { cursor } : {}),
       limit: p.query.aggregate ? 500 : limit,
     });
-    return { rows, keys, complete: !more, ...(next ? { cursor: next } : {}) };
+    return {
+      rows,
+      keys,
+      snapshot,
+      complete: !more && !p.days?.some((d) => !d.available),
+      ...(next ? { cursor: next } : {}),
+    };
   });
   return { run, describe, verify, plan, preview, query, save, selection };
 });

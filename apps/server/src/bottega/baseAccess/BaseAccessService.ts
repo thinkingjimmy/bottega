@@ -8,6 +8,7 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import { parse, encode, authenticate } from "./codec.ts";
 import {
   AuthAccessWriteScope,
+  CLOUD_CONNECT_SUBJECT,
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
 } from "@t3tools/contracts/auth";
@@ -636,10 +637,20 @@ const make = Effect.gen(function* () {
         return { ref };
       }
       case "connect": {
+        const account =
+          session.subject === CLOUD_CONNECT_SUBJECT
+            ? (yield* (yield* sessions.connectChecks).window)?.evidence.account
+            : undefined;
+        if (session.subject === CLOUD_CONNECT_SUBJECT && !account) return yield* fail("denied");
+        // The generic pairing subject alone cannot identify the current user's private store.
+        const owner =
+          account ??
+          session.proofKeyThumbprint ??
+          (session.subject === "one-time-token" ? session.sessionId : session.subject);
         return {
           identity: self,
           protocol: BASE_ACCESS_PROTOCOL,
-          profile: yield* digest([self.id, session.subject]),
+          profile: yield* digest([self.id, session.subject, owner]),
           scopes: session.scopes,
           routes: yield* localRoutes,
         };
@@ -684,7 +695,12 @@ const make = Effect.gen(function* () {
       case "view": {
         const { plan } = yield* sources.plan(cmd.scope, now, true);
         const result = yield* sources.query(cmd.scope.source, plan, cmd.cursor, cmd.limit);
-        return { ...result, complete: result.complete && !plan.days?.some((d) => !d.available) };
+        return {
+          rows: result.rows,
+          keys: result.keys,
+          complete: result.complete,
+          ...(result.cursor ? { cursor: result.cursor } : {}),
+        };
       }
       case "selection":
         return yield* sources.save(cmd.scope, session.sessionId);
@@ -804,12 +820,17 @@ const make = Effect.gen(function* () {
           scheduled: number;
         }>`SELECT grant_id AS grantId,version,mini,project_id AS projectId,scope,expires,scheduled,task_id AS taskId,table_id AS tableId FROM bottega_base_grants
           WHERE source_id=${cmd.source.sourceId} AND revoked IS NULL AND (expires IS NULL OR expires>${now}) AND (${cmd.tableId ?? null} IS NULL OR table_id=${cmd.tableId ?? null})`;
-        return rows.map(({ scope, ...r }) => {
-          const { preview } = parse<{ preview: import("./BaseSource.ts").Preview }>(scope);
+        return rows.map(({ scope: savedScope, ...r }) => {
+          const { preview } = parse<{ preview: import("./BaseSource.ts").Preview }>(savedScope);
+          const days = r.expires ? preview.current.days : undefined;
+          const scope = r.expires ? preview.current.query : preview.persistent.query;
           return {
             ...r,
             table: preview.table,
-            scope: r.expires ? preview.current.query : preview.persistent.query,
+            scope: days?.length
+              ? { ...scope, date: { start: days[0]!.day, end: days.at(-1)!.day } }
+              : scope,
+            ...(preview.scope.records ? { selectionCount: preview.scope.records.length } : {}),
           };
         });
       }
@@ -893,6 +914,7 @@ const make = Effect.gen(function* () {
     yield* sql`DELETE FROM bottega_base_references WHERE expires<=${now}`;
     yield* sql`DELETE FROM bottega_base_selections WHERE expires<=${now}`;
     yield* sql`DELETE FROM bottega_base_read_records WHERE expires<=${now}`;
+    yield* sql`DELETE FROM bottega_base_pages WHERE expires<=${now}`;
     const links = yield* sql<{
       peer_id: string;
       channel_id: string;

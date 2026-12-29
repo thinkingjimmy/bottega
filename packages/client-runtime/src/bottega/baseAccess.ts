@@ -27,11 +27,43 @@ import {
 } from "@t3tools/contracts/bottega";
 import * as Schema from "effect/Schema";
 
-export function isPostSummary(query: BaseQuery) {
+function isPostSummary(query: BaseQuery) {
   return (
     query.fields?.length === BASE_X_SUMMARY_FIELDS.length &&
     BASE_X_SUMMARY_FIELDS.every((name) => query.fields?.includes(name))
   );
+}
+
+export function describeBaseQuery(
+  query: BaseQuery,
+  labels: Record<
+    "today" | "yesterday" | "last7" | "last30" | "all" | "day" | "posts" | "count" | "sum",
+    string
+  >,
+) {
+  const { date, aggregate } = query;
+  const interval =
+    typeof date !== "object"
+      ? labels[date ?? "all"]
+      : date.start === date.end
+        ? date.start
+        : date.start + " – " + date.end;
+  return [
+    interval,
+    query.dateField,
+    query.search,
+    query.filters?.map((f) => [f.field, f.op, String(f.value)].join(" ")).join(", "),
+    query.distinct,
+    ...(aggregate
+      ? [
+          aggregate.group === "@viewed" ? labels.day : aggregate.group,
+          labels[aggregate.fn],
+          aggregate.field,
+        ]
+      : [isPostSummary(query) ? labels.posts : query.fields?.join(", ")]),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 export type BaseEndpoint = {

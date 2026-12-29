@@ -1,0 +1,27 @@
+/**
+ * [INPUT]: The authorized query and optional selection size.
+ * [OUTPUT]: A localized description shared by the approval card and permission list.
+ * [POS]: Displays the operation and field of an aggregate without exposing row data.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+import { describeBaseQuery } from "@t3tools/client-runtime/bottega/base-access";
+import type { BaseQuery } from "@t3tools/contracts/bottega";
+import { useGT } from "gt-react-native";
+import { AppText } from "../../../components/ui/AppText";
+
+export function ScopeText({ query, count }: { query: BaseQuery; count?: number | undefined }) {
+  const gt = useGT();
+  const scope = describeBaseQuery(query, {
+    today: gt`Today`,
+    yesterday: gt`Yesterday`,
+    last7: gt`Last 7 days`,
+    last30: gt`Last 30 days`,
+    all: gt`All dates`,
+    day: gt`Day viewed`,
+    posts: gt`Authors, handles, post text, completeness, quotes, reposts and links`,
+    count: gt`Count`,
+    sum: gt`Sum`,
+  });
+  const text = count ? gt`${{ count }} selected records` + " · " + scope : scope;
+  return <AppText className="text-xs text-foreground-muted">{text}</AppText>;
+}

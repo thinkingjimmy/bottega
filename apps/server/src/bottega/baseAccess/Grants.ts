@@ -24,11 +24,14 @@ import {
   AccessError,
   BaseAccessStore,
   answerMs,
+  dayMs,
   type Decision,
   type Task,
 } from "./BaseAccessStore.ts";
 import { digest, type Command, type Preview, type makeSources } from "./BaseSource.ts";
 import { covers } from "./scope.ts";
+
+const maxAnswerBytes = 8 * 1024 * 1024;
 
 type Sources = Effect.Success<ReturnType<typeof makeSources>>;
 type Trust =
@@ -333,25 +336,48 @@ export const makeGrants = Effect.fn("BaseAccess.grants")(function* (
     const { plan, table } = yield* sources.plan(scope, caller.asked);
     if (!covers(originalQuestion ? preview.current : preview.persistent, plan))
       return yield* new AccessError({ code: "review" });
+    // The worker verifies its snapshot. Only the source knows which cursor it issued to this caller.
+    const stream = yield* digest([grantId, version, cmd.requestId, caller, plan]);
+    if (cmd.cursor) {
+      const boundary = yield* digest([stream, cmd.cursor]);
+      const [issued] = yield* sql`SELECT 1 FROM bottega_base_pages
+        WHERE next_page=${boundary} AND expires>${yield* Clock.currentTimeMillis}`;
+      if (!issued) return yield* denied();
+    }
     const result = yield* sources.query(scope.source, plan, cmd.cursor);
     const token = yield* digest([cmd.grantId, cmd.requestId, caller.taskId]);
     const records = yield* Effect.forEach(result.keys, (key) =>
       key ? digest([token, key]) : Effect.succeed(null),
     );
-    if (!plan.query.aggregate && !plan.query.distinct && table.editable) {
-      const now = yield* Clock.currentTimeMillis;
-      yield* sql.withTransaction(
-        Effect.gen(function* () {
-          yield* sql`DELETE FROM bottega_base_read_records WHERE expires<=${now}`;
-          for (const [i, id] of records.entries()) {
-            if (id)
-              yield* sql`INSERT OR IGNORE INTO bottega_base_read_records VALUES(${id},${grantId},${cmd.requestId},${caller.taskId},
+    const page = yield* digest([stream, cmd.cursor ?? null, result.snapshot]);
+    const next = result.cursor ? yield* digest([stream, result.cursor]) : null;
+    const bytes = Buffer.byteLength(encode([result.rows, records]));
+    yield* exclusive(
+      Effect.gen(function* () {
+        const current = yield* sources.run(scope.source.target, { action: "catalog", plan });
+        if (current.snapshot !== result.snapshot) return yield* new AccessError({ code: "stale" });
+        yield* sql.withTransaction(
+          Effect.gen(function* () {
+            yield* grantFor(peer, caller, grantId, version);
+            const now = yield* Clock.currentTimeMillis;
+            yield* sql`INSERT OR IGNORE INTO bottega_base_pages(page_id,mini,task_id,next_page,bytes,expires)
+            VALUES(${page},${peer.id},${caller.taskId},${next},${bytes},${now + dayMs + answerMs})`;
+            const [total] = yield* sql<{
+              bytes: number;
+            }>`SELECT sum(bytes) AS bytes FROM bottega_base_pages
+            WHERE mini=${peer.id} AND task_id=${caller.taskId}`;
+            if (!total || total.bytes > maxAnswerBytes)
+              return yield* new AccessError({ code: "too_large" });
+            if (plan.query.aggregate || plan.query.distinct || !table.editable) return;
+            for (const [i, id] of records.entries()) {
+              if (id)
+                yield* sql`INSERT OR IGNORE INTO bottega_base_read_records VALUES(${id},${grantId},${cmd.requestId},${caller.taskId},
             ${encode(result.keys[i])},${encode(plan)},${Math.min(now + answerMs, grant.expires ?? Infinity)})`;
-          }
-        }),
-      );
-    }
-    yield* exclusive(grantFor(peer, caller, grantId, version));
+            }
+          }),
+        );
+      }),
+    );
     return {
       rows: result.rows,
       records,

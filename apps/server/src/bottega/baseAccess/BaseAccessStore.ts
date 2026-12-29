@@ -150,7 +150,11 @@ export const makeStore = Effect.gen(function* () {
     yield* end(input.threadId);
     const [original] = yield* sql<{
       body: string;
-    }>`SELECT json_extract(payload_json,'$.text') AS body FROM orchestration_v2_projection_messages WHERE thread_id=${input.threadId} AND message_id=${input.messageId}`;
+      created_at: string;
+    }>`SELECT created_at,json_extract(payload_json,'$.text') AS body FROM orchestration_v2_projection_messages WHERE thread_id=${input.threadId} AND message_id=${input.messageId}`;
+    // A queued message can cross midnight before its provider starts.
+    const asked = original ? Date.parse(original.created_at) : input.asked;
+    if (!Number.isFinite(asked)) return null;
     const refs = collectComposerContextReferences(original?.body ?? "").filter(
       (r) => r.kind === "base-selection",
     );
@@ -165,7 +169,7 @@ export const makeStore = Effect.gen(function* () {
     if (refs.length && !link) return null;
     const [task] = yield* sql<Task>`INSERT OR IGNORE INTO bottega_base_tasks
       (task_id,thread_id,message_id,project_id,generation,origin,asked,scratch,session_id,provider,run_id,epoch,task_ref,state,selection_id,selection_binding)
-      VALUES(${SecureRandom.uuidV4Unsafe()},${input.threadId},${input.messageId},${input.projectId},${generation},${input.origin},${input.asked},1,
+      VALUES(${SecureRandom.uuidV4Unsafe()},${input.threadId},${input.messageId},${input.projectId},${generation},${input.origin},${asked},1,
       ${input.sessionId},${input.provider},${input.runId},1,${ref},'running',${link?.selection_id ?? input.selectionId ?? null},${link?.binding_id ?? null}) RETURNING *`;
     return task?.task_ref ?? null;
   }, sql.withTransaction);

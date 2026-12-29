@@ -522,6 +522,7 @@
   "08b8901d288e71c7": "System tools (deferred)",
   "08c7ad8e62cb1049": [["names"], " zareagował emoji kciuka w dół"],
   "08cbda46f4044edb": "Niepowiązane",
+  "08d3a0126b505350": "Liczba",
   "08d58d2e42859f79": "Brak danych o użyciu",
   "08dc6433f81bcde3": ["Instalowanie ", ["provider"]],
   "08dda9f2f412fd4b": ["Resetuje ", ["date"], "."],
@@ -11297,6 +11298,7 @@
     ]
   ],
   "a1c25237e923958d": "wibracje",
+  "a1cbe1805b3a4080": "Suma",
   "a1cf50ddc345b7f3": "Przeszukaj zarchiwizowane wątki",
   "a1dbcb6bfbe48af8": ["Nie udało się wysłać informacji zwrotnej do OpenAI.\n\n", ["errorMessage"]],
   "a1dd2ca7b02c0f85": "Rejestr ACP",

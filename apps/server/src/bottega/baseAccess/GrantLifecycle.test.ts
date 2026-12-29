@@ -647,3 +647,54 @@ it.live(
       expect((yield* service.request(user, intent)).status).toBe("pending");
     }).pipe(Effect.provide(services)),
 );
+
+it.live("binds each page to its question and grant and charges retries only once", () =>
+  Effect.gen(function* () {
+    const { grant, caller, database, mini, grants, store, sources, pro } = yield* setup;
+    yield* Effect.promise(() =>
+      database.exec(
+        "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<101) INSERT INTO expenses SELECT i,'Books',i FROM n",
+      ),
+    );
+    const approved = yield* grant({ fields: ["amount"] });
+    const first = yield* approved.query();
+    expect(first.complete).toBe(false);
+    expect(first.rows).toHaveLength(100);
+    const cursor = first.cursor!;
+    const command = { ...approved.read, cursor };
+    const reopened = yield* makeGrants(pro.identity, sources);
+    expect((yield* reopened.query(mini.identity, command)).rows).toEqual([{ amount: 101 }]);
+    expect((yield* reopened.query(mini.identity, command)).rows).toEqual([{ amount: 101 }]);
+    for (const altered of [
+      { ...command, cursor: { ...cursor, offset: 1 } },
+      { ...command, requestId: "other" },
+      { ...command, caller: { ...caller, taskId: "followup" } },
+    ])
+      expect(yield* Effect.isFailure(grants.query(mini.identity, altered))).toBe(true);
+    const pages = yield* store.sql`SELECT * FROM bottega_base_pages`;
+    expect(pages).toHaveLength(2);
+    yield* store.sql`UPDATE bottega_base_pages SET bytes=9000000`;
+    expect(yield* Effect.isFailure(approved.query({ requestId: "more" }))).toBe(true);
+    yield* grants.revoke(command.grantId, 1);
+    expect(yield* Effect.isFailure(reopened.query(mini.identity, command))).toBe(true);
+  }).pipe(Effect.provide(services)),
+);
+
+it.live("isolates personal Base profiles by verified device across direct session renewal", () =>
+  Effect.gen(function* () {
+    const { host, session, sessions } = yield* setup;
+    const service = yield* host;
+    const connect = Effect.fn("test.connect")(function* (proofKeyThumbprint: string) {
+      const subject = "one-time-token";
+      const renewed = yield* sessions.issue({ subject, proofKeyThumbprint });
+      const result = yield* service.client(
+        { ...session, sessionId: renewed.sessionId, subject, proofKeyThumbprint },
+        { op: "connect" },
+      );
+      return (result as { profile: string }).profile;
+    });
+    const first = yield* connect("first-profile");
+    expect(yield* connect("first-profile")).toBe(first);
+    expect(yield* connect("other-profile")).not.toBe(first);
+  }).pipe(Effect.provide(services)),
+);

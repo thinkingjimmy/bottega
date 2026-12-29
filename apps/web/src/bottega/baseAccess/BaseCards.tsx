@@ -12,6 +12,15 @@ import { T, useGT } from "gt-react";
 import { EnvironmentId, type ThreadId } from "@t3tools/contracts/baseSchemas";
 import { AuthAccessWriteScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import { BaseDialog } from "./BaseDialog";
+import { ScopeText } from "./ScopeText";
+import { WifiPairingInput } from "../access/WifiSharing";
+import {
+  Dialog,
+  DialogHeader,
+  DialogPanel,
+  DialogPopup,
+  DialogTitle,
+} from "~/components/ui/dialog";
 import {
   type BaseApprovalCard,
   type BaseQuery,
@@ -25,7 +34,6 @@ import {
   commitWrite,
   decideAccess,
   identifySelection,
-  isPostSummary,
   matchingSources,
   reconcileWrite,
   resolveReview,
@@ -43,47 +51,6 @@ type Thread = { environmentId: EnvironmentId; threadId: ThreadId };
 type Props = { card: BaseApprovalCard; mini: BaseEndpoint; refresh: () => void };
 
 const current = (c: BaseApprovalCard) => ({ requestId: c.requestId, version: c.version });
-function ScopeText({ query }: { query: BaseQuery }) {
-  const gt = useGT();
-  const range = query.date;
-  const dates =
-    range === "today"
-      ? gt`Today`
-      : range === "yesterday"
-        ? gt`Yesterday`
-        : range === "last7"
-          ? gt`Last 7 days`
-          : range === "last30"
-            ? gt`Last 30 days`
-            : typeof range === "object"
-              ? range.start + " – " + range.end
-              : gt`All dates`;
-  const filter = query.filters?.map((f) => [f.field, f.op, String(f.value)].join(" ")).join(", ");
-  return (
-    <span className="break-words">
-      {[
-        dates,
-        query.dateField,
-        query.search,
-        filter,
-        query.distinct,
-        query.aggregate
-          ? [
-              query.aggregate.group === "@viewed" ? gt`Day viewed` : query.aggregate.group,
-              query.aggregate.fn,
-              query.aggregate.field,
-            ]
-              .filter(Boolean)
-              .join(" · ")
-          : isPostSummary(query)
-            ? gt`Authors, handles, post text, completeness, quotes, reposts and links`
-            : query.fields?.join(", "),
-      ]
-        .filter(Boolean)
-        .join(" · ")}
-    </span>
-  );
-}
 function ReviewWrite({
   review,
   card,
@@ -245,7 +212,7 @@ function Pending({ card, mini, refresh }: Props) {
   const candidates = useBaseCandidates();
   const { environments } = useEnvironments();
   const connected = useConnectedEnvironmentIds();
-  const navigate = useNavigate();
+  const [connecting, connect] = useState(false);
   const [choice, choose] = useState("");
   const [manual, setManual] = useState(false);
   const [selection, setSelection] = useState<BaseViewScope>();
@@ -522,10 +489,28 @@ function Pending({ card, mini, refresh }: Props) {
           <T>Decline</T>
         </Button>
       ) : null}
-      {!matches.length ? (
-        <Button variant="ghost" size="sm" onClick={() => void navigate({ to: "/apps/space" })}>
-          <T>Space</T>
+      {canOperate && !matches.length && card.choices.length < 2 ? (
+        <Button variant="ghost" size="sm" onClick={() => connect(true)}>
+          {gt`Connect a computer`}
         </Button>
+      ) : null}
+      {connecting ? (
+        <Dialog open onOpenChange={connect}>
+          <DialogPopup>
+            <DialogHeader>
+              <DialogTitle>{gt`Connect a computer`}</DialogTitle>
+            </DialogHeader>
+            <DialogPanel>
+              <WifiPairingInput
+                onConnected={() => {
+                  connect(false);
+                  reload((n) => n + 1);
+                  refresh();
+                }}
+              />
+            </DialogPanel>
+          </DialogPopup>
+        </Dialog>
       ) : null}
       {error && verification === "unsupported" ? (
         <p role="alert">
