@@ -82,9 +82,8 @@ export function MobileRetention({
       });
     } catch {
       Dialog.alert(gt`Retention policy`, gt`Could not preview retention changes.`);
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   };
   if (days === undefined)
     return (
