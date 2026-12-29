@@ -12,7 +12,7 @@ import { Children, type ReactNode } from "react";
 import { MenuGroup, MenuGroupLabel, MenuSeparator } from "~/components/ui/menu";
 import { Tooltip, TooltipTrigger, TooltipPopup } from "~/components/ui/tooltip";
 import { AppListingIcon } from "../directory/AppListing";
-import { AppActionsMenu } from "./appNavigation";
+import { AppActionsMenu } from "./AppActionsMenu";
 
 type Installed = InstalledAppSummary | InstalledProjectSummary;
 
