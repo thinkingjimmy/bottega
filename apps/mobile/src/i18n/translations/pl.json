@@ -142,6 +142,7 @@
   "01df4954e6f6ed98": "Każdy klucz dedupe musi zawierać prawidłowy placeholder żądania. Okno scalania musi być pełnymi sekundami od 10 do 3600 albo puste.",
   "01e9eeba94f16e47": [["reason"], " Nadal możesz używać przesyłanej przeglądarki dla tej karty."],
   "01f591cca48d38b4": "Przenieś edytor na nowe API",
+  "01f74650a365feb8": "Poprzednia wiadomość",
   "01f95f4096720dc9": "Zaktualizuj hosta Bottega",
   "01fbee32560fd36f": "usunął etykietę",
   "02027ad7d7538f29": "np. Redesign strony",
@@ -1734,6 +1735,7 @@
     ]
   ],
   "1c8314590c75ac20": [["count"], " kreacji"],
+  "1c8812cfe0ac14b6": "Następna wiadomość",
   "1c9728051a13dc73": "Online · Ready",
   "1c9e3260a1638d53": [
     "Następne wysłanie zaczyna od skompaktowania ",
@@ -7737,6 +7739,7 @@
   "76a4114404a71d1e": "Ktoś",
   "76a590ec14e574b9": "Nie udało się otworzyć dokumentacji dostawcy.",
   "76b225988ff58437": "Removed when you sign out of Bottega Connect or switch accounts.",
+  "76b4d9e76a6bc61d": "Spis treści wątku",
   "76bdfbdfd413871c": "Wymaga uwagi",
   "76d0678dd81c7248": [
     [
@@ -12820,6 +12823,7 @@
   "b9c75a1af7e185ed": "Bardzo wysoki",
   "b9c862d60252ffbd": "Zaktualizuj Codex",
   "b9cf50b7e7b1bc54": "Kopiowanie kontekstu…",
+  "b9ecb75eabafa4e8": "Wróć do poprzedniego miejsca",
   "b9fb4dd2332ebacd": "Edycja jest tymczasowo zablokowana podczas anulowania transferu.",
   "ba013365eeb16a3c": "Otwórz folder albo sklonuj repozytorium",
   "ba2b444c4aebc6ec": "To połączenie nie może zaktualizować gałęzi wątku.",

@@ -136,6 +136,7 @@
   "01df4954e6f6ed98": "Cada chave de deduplicação deve conter um placeholder de requisição válido. A janela de agrupamento deve ter segundos inteiros de 10 a 3600 ou ficar em branco.",
   "01e9eeba94f16e47": [["reason"], " Você ainda pode usar o navegador transmitido para esta aba."],
   "01f591cca48d38b4": "Atualizar o editor para a nova API",
+  "01f74650a365feb8": "Mensagem anterior",
   "01f95f4096720dc9": "Atualize o host do Bottega",
   "01fbee32560fd36f": "removeu um rótulo",
   "02027ad7d7538f29": "ex.: Redesign do site",
@@ -1694,6 +1695,7 @@
     ]
   ],
   "1c8314590c75ac20": [["count"], " criações"],
+  "1c8812cfe0ac14b6": "Próxima mensagem",
   "1c9728051a13dc73": "Online · Ready",
   "1c9e3260a1638d53": ["O próximo envio compacta ", ["tokens"], " tokens do histórico primeiro"],
   "1ca703499cf01b7f": ["Desktop (", ["device"], ")"],
@@ -7346,6 +7348,7 @@
   "76a4114404a71d1e": "Alguém",
   "76a590ec14e574b9": "Não foi possível abrir a documentação do provedor.",
   "76b225988ff58437": "Removido quando você sai do Bottega Connect ou troca de conta.",
+  "76b4d9e76a6bc61d": "Índice da conversa",
   "76bdfbdfd413871c": "Precisa de você",
   "76d0678dd81c7248": [
     [
@@ -12027,6 +12030,7 @@
   "b9c75a1af7e185ed": "Extra",
   "b9c862d60252ffbd": "Atualizar o Codex",
   "b9cf50b7e7b1bc54": "Copiando contexto…",
+  "b9ecb75eabafa4e8": "Voltar à posição anterior",
   "b9fb4dd2332ebacd": "A edição está temporariamente bloqueada enquanto a transferência é cancelada.",
   "ba013365eeb16a3c": "Abra uma pasta ou clone um repositório",
   "ba2b444c4aebc6ec": "Esta conexão não pode atualizar o branch da thread.",
