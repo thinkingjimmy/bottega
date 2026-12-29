@@ -21,6 +21,7 @@ import {
 } from "@t3tools/contracts/bottega";
 import {
   BaseProblem,
+  isBaseProblem,
   commitWrite,
   decideAccess,
   identifySelection,
@@ -245,6 +246,9 @@ function Pending({ card, mini, refresh }: Props) {
   const [review, setReview] = useState<BaseReview>();
   const [scheduled, schedule] = useState(false);
   const [longTerm, adjust] = useState<BaseQuery>();
+  const [verification, requireCode] = useState<string>();
+  const [code, enter] = useState("");
+  const [revision, reload] = useState(0);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const machines = JSON.stringify([...new Set([mini.identity.id, ...connected])]);
@@ -269,7 +273,7 @@ function Pending({ card, mini, refresh }: Props) {
   const chosen =
     matches.find((c) => c.id === choice) ??
     (!manual && matches.length === 1 ? matches[0] : undefined);
-  const expected = JSON.stringify([chosen?.id, card.requestId, card.version, longTerm]);
+  const expected = JSON.stringify([chosen?.id, card.requestId, card.version, longTerm, revision]);
   const [resolved, setResolved] = useState("");
   const reviewSource = useEffectEvent(async () => {
     if (!chosen) throw new BaseProblem({ code: "stale" });
@@ -289,12 +293,14 @@ function Pending({ card, mini, refresh }: Props) {
       (next) => {
         if (active) {
           setReview(next);
+          requireCode(undefined);
           setResolved(expected);
           setError(false);
         }
       },
-      () => {
+      (e) => {
         if (active) {
+          requireCode(isBaseProblem(e) ? e.code : undefined);
           setReview(undefined);
           setError(true);
         }
@@ -511,7 +517,29 @@ function Pending({ card, mini, refresh }: Props) {
           <T>Space</T>
         </Button>
       ) : null}
-      {error ? (
+      {error && chosen && (verification === "verify" || verification === "changed") ? (
+        <div className="flex flex-col gap-2">
+          {verification === "changed" ? (
+            <T>The computer’s identity changed. Verify it before continuing.</T>
+          ) : null}
+          <T>Enter the device code shown in Base on the other computer.</T>
+          <Input value={code} onChange={(event) => enter(event.target.value)} autoComplete="off" />
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy || !code.trim()}
+            onClick={() =>
+              void run(async () => {
+                await baseClient(EnvironmentId.make(chosen.environmentId), code);
+                enter("");
+                reload((n) => n + 1);
+              })
+            }
+          >
+            <T>Try again</T>
+          </Button>
+        </div>
+      ) : error ? (
         <p role="alert">
           <T>Could not verify access. Try again when connected.</T>
         </p>

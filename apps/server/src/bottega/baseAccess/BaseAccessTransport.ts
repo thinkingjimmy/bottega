@@ -67,6 +67,20 @@ export function baseRoute(origin: string) {
   return new URL(basePath, url.origin);
 }
 
+export function baseOrigins(endpoints: readonly string[], hostname?: string | null) {
+  const direct = new Set<string>();
+  for (const origin of endpoints) {
+    const route = baseRoute(origin);
+    if (route) direct.add(route.origin + "/");
+  }
+  const tunnel =
+    hostname && /^[a-z0-9.-]+$/iu.test(hostname) ? baseRoute(`https://${hostname}/`) : null;
+  if (!tunnel) return [...direct].slice(0, 8);
+  const fallback = tunnel.origin + "/";
+  direct.delete(fallback);
+  return [...[...direct].slice(0, 7), fallback];
+}
+
 export const makeTransport = Effect.fn("BaseAccess.transport")(function* (self: BasePrincipal) {
   const sql = yield* SqlClient.SqlClient;
   const receive = Effect.fn("BaseAccess.receive")(function* (

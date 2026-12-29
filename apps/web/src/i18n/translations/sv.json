@@ -808,7 +808,7 @@
     ]
   ],
   "0802d64f4f238b65": "Flytta objektet med piltangenterna: vänster och höger inom raden, upp och ner till en annan rad.",
-  "08096b14ed390ccb": "All past and future posts",
+  "08096b14ed390ccb": "Alla tidigare och framtida inlägg",
   "080ef65b235039f8": "Ogiltig parkopplingstoken. Kontrollera token och försök igen.",
   "08247dd39b0c85ff": "Tilldelad",
   "08313078e159e90b": "Välj ref",
@@ -957,7 +957,7 @@
     },
     ": Inställningar → Delning och åtkomst → Lägg till enhet → Låt en annan dator styra → Samma wifi, och klistra in den här."
   ],
-  "092f39ad2cc66611": "Choose a conversation",
+  "092f39ad2cc66611": "Välj en konversation",
   "0932e0330e2f409d": "Hanterad reläklient",
   "093c68324c1b1280": "Lägg till profil",
   "0940e342864b9ff4": "Visar spårade ändringar. Ospårade ändringar kunde inte läsas in. Uppdatera för att försöka igen.",
@@ -1553,7 +1553,7 @@
   "0dda9039a78f342b": ["Flytta utan historik till ", ["target"]],
   "0dde92a0e2d0258a": "Senaste",
   "0de065df6e36ae2b": "Dess gränser visas i Användning → Gränser.",
-  "0de1725e6e5341ad": "Table",
+  "0de1725e6e5341ad": "Tabell",
   "0de53300d56102e3": "Behåll båda",
   "0de5bb0237ad2aac": "Importerad",
   "0deb66c028bd202e": [
@@ -1747,7 +1747,7 @@
   ],
   "0ff7a0eced461faa": "Kunde inte generera DPoP-bevisnyckeln.",
   "1000b45bd0874a08": "Försök igen för att hämta in repot.",
-  "1003ae3cb4256f38": "Source unavailable",
+  "1003ae3cb4256f38": "Källan är inte tillgänglig",
   "100d7350d6061c1d": "Zero local RAM",
   "100e50358fc96dc1": "Lokalt kommando",
   "10120b5d944f12a4": ["Kunde inte koda den lokala anslutningskatalogen: ", ["cause"]],
@@ -2739,7 +2739,7 @@
     " pågår redan. Visar endast realtidsförlopp."
   ],
   "195f45e34fcbb18e": "Endast ikon",
-  "19664df1b3a6ccd9": ["Expires ", ["time"]],
+  "19664df1b3a6ccd9": ["Gäller till ", ["time"]],
   "1968340fef77df87": "Löst",
   "196f10d90dcf0729": "Verktyg",
   "1970dd579f8318a4": "Bearbetade token",
@@ -2853,7 +2853,7 @@
     ]
   ],
   "1b2183fa95a0b204": [["provider"], " via ", ["environment"]],
-  "1b2447f299dabafe": "Manage data",
+  "1b2447f299dabafe": "Hantera data",
   "1b2f5a8deec6762f": "simulatorstöd xcode android studio sdk avd körmiljö",
   "1b359f8b9282e4ce": ["Fler åtgärder för ", ["computer"]],
   "1b394c980ee7868d": "Kontrollerar behörigheter…",
@@ -3024,7 +3024,7 @@
   "1c62629150f90c20": "Alla repon som ägaren har",
   "1c6364f171ad0ff0": "Lägger till den här sidochatten i huvudtrådens nästa meddelande.",
   "1c63acc81dd47294": "Manifestet för Open VSX-tillägget är för stort.",
-  "1c66ff446c703b6c": "Choose data source",
+  "1c66ff446c703b6c": "Välj datakälla",
   "1c683ad0ce1116f0": "Tillåtet",
   "1c6f520326e58d50": "Inga installerade appar ännu. Klistra in en officiell installationslänk för att granska och installera.",
   "1c70364624c9ff9d": "Den här ändringen har fler filer än värden rapporterar bockar för i en läsning, så antalet är för lågt och vissa rutor nedan börjar tomma.",
@@ -3451,7 +3451,7 @@
   "2088f1033f6d45d1": "Terminal: ny",
   "208b09bf47d09af2": "Frånkopplat HEAD: checka ut en gren innan du pushar.",
   "2095109f28cf40e5": "Videoförhandsvisning är inte tillgänglig",
-  "2096b2b2f4610221": "No computer has been notified. Reopen Bottega on this device when online.",
+  "2096b2b2f4610221": "Ingen dator har meddelats. Öppna Bottega igen på den här enheten när du är online.",
   "209af684ae725118": "Okänt markörfel i IndexedDB",
   "20a03c4e556e0c8b": "Base-papperskorg & ångra",
   "20a353beb7af6197": "App",
@@ -3548,7 +3548,7 @@
     ],
     " when closing the tab."
   ],
-  "21f6ec3101498bcb": "Choose from Space",
+  "21f6ec3101498bcb": "Välj från Space",
   "21fbd82ecb2862c7": "Abonnemang",
   "21fc565baf4bf0ce": "Ett byte till en annan dator pågår just nu på det här kontot. Försök igen om några minuter.",
   "21ff4feb8f6feec3": "Använd Bottega-skrivbordsappen för automatisk återgång",
@@ -3694,7 +3694,7 @@
     ]
   ],
   "2324770ba91371ac": "Slutpunktens URL",
-  "2324e4384ee67d05": "Could not verify access. Try again when connected.",
+  "2324e4384ee67d05": "Det gick inte att verifiera åtkomsten. Försök igen när du är ansluten.",
   "23272f8283b03525": "Sök modeller...",
   "232dc0f8100109e8": "Bifoga i utkastet",
   "232e5d23fb153493": "Arkivera",
@@ -3778,7 +3778,7 @@
   "23af08cd040b3075": "Visa färdiga stycken",
   "23b1fad21c8fe444": ["Installera för att fortsätta på ", ["host"]],
   "23b31ad724242aba": "Mikrofonbearbetningen misslyckades.",
-  "23b47db1479978c4": "Access permissions",
+  "23b47db1479978c4": "Åtkomstbehörigheter",
   "23b8c1f7de1c0d65": "Öppna terminal",
   "23b8c7adbc51ffc4": "Den här tråden är arkiverad. Avarkivera den för att ändra dess modell.",
   "23b9335e655cc1be": "Avarkivera",
@@ -5395,7 +5395,7 @@
   "32f47785ff4bbcbc": "Nästa lördag",
   "32f47ed89434ad8f": "Design",
   "32f50e2de26da758": "Version",
-  "32f9cbfc65831125": "Entire Base",
+  "32f9cbfc65831125": "Hela Base",
   "32fc030f2962f0cf": "Anslut till den här servern för att söka efter versioner.",
   "32fc3d65c651252d": "Bekräfta åtgärd",
   "3300abccca3cab30": [
@@ -5458,7 +5458,7 @@
   ],
   "33571d2ca388952b": "inga filer",
   "335f16c766b675f9": "Värdarna söktes igenom. Prova färre ord eller sök efter nummer, författare eller gren.",
-  "3361d165e47c7e60": "The model will receive the results. They may stay in this conversation.",
+  "3361d165e47c7e60": "Modellen får resultaten. De kan finnas kvar i konversationen.",
   "336454176dc64618": "Utkast",
   "3368bf13f62b9406": [["provider"], " har lagts till"],
   "336b538d6e55ed78": "Startar om…",
@@ -5471,7 +5471,7 @@
   "339b42e29c635290": "Skapa ett designsystem",
   "339d376d47295c20": "Kontrollerar data och förbereder ögonblicksbild",
   "33a34961292640e4": "Byt konversation",
-  "33a80998906fb4d5": "Search tables",
+  "33a80998906fb4d5": "Sök efter tabeller",
   "33b651a9d12ece4a": "Copy diagnostic ID",
   "33b8b956f481db41": "Kunde inte ladda ned uppdateringen. Kontrollera anslutningen och försök igen.",
   "33c02c55555d380f": "Den här installationen saknar filer som behövs för att starta. Installera om den för att åtgärda problemet.",
@@ -5479,7 +5479,7 @@
   "33cda2b7495397ab": "Bottega skrivbordsapp",
   "33d049d4935616a6": "Snabbmeny",
   "33d18dda74f6d7b3": "Avbryt automatisk merge för stacken",
-  "33d3e8271a4c860d": "Show device code",
+  "33d3e8271a4c860d": "Visa enhetskod",
   "33d71d438cef9b32": "Byt tillbaka",
   "33db9717f03232b4": "Oläst",
   "33de3826e1268c6a": "Tryck på ditt kortkommando. Esc avbryter.",
@@ -5742,7 +5742,7 @@
   "35a275b83e5d5e80": "Granska appens färger",
   "35a2947ad2c83f4d": "Läsa befintlig terminalutdata och status.",
   "35a8914ed3a5e295": "Expo-åtkomsttoken",
-  "35a965249a5dea4d": "Review the latest data before confirming again.",
+  "35a965249a5dea4d": "Granska aktuella data innan du bekräftar igen.",
   "35acdd5b785b9f56": "Rubriker",
   "35ae3cbd471897be": ["Anslutningsprofilen ", ["connectionId"], " är ingen bearer-anslutning."],
   "35b40dd99a4a2512": [
@@ -5773,7 +5773,7 @@
   "35e215c75ee4d42c": "Uppföljningar",
   "35e3215e8ad8e268": ["Ärende ", ["key"], ": ", ["title"]],
   "35ed9ff75aeec07f": "Auto använder miljöns GPU om den har en.",
-  "35f97b5e9f7905a8": "Revocation pending. Reopen Bottega on this device when online.",
+  "35f97b5e9f7905a8": "Återkallelse väntar. Öppna Bottega igen på den här enheten när du är online.",
   "35ff303c3f0d69f5": "Tidsgränsen nåddes vid anslutning till relämiljö.",
   "360366a33f235a20": [
     [
@@ -6373,7 +6373,7 @@
       }
     ]
   ],
-  "3afa90fde1dfe789": "This question",
+  "3afa90fde1dfe789": "Den här frågan",
   "3b020e1cfbe7b7de": "Uppdaterar stacken… Visar sparade data.",
   "3b0722c811ff6f3d": "Inga officiella mallar är tillgängliga just nu.",
   "3b0f1659172107e4": "Alla typer",
@@ -6451,7 +6451,7 @@
   "3b970dd08cd01ad7": "Kunde inte läsa reläets ögonblicksbild av agentaktivitet.",
   "3b9a097053fd120b": "Bas",
   "3b9e74970ae903b3": ["Länka ", ["target"], " till den här miljön"],
-  "3ba410d60a2ff54d": "Existing access",
+  "3ba410d60a2ff54d": "Befintlig åtkomst",
   "3ba884d2d1a3bf41": [
     [
       "count",
@@ -6533,7 +6533,7 @@
   "3c1b7cb5b0ae0669": "Titta noga",
   "3c2aefa4cde218b7": "slutförd",
   "3c2efcf4cb50041b": "Den här PDF-sidan kunde inte renderas.",
-  "3c30f5e23124d1e5": "All dates",
+  "3c30f5e23124d1e5": "Alla datum",
   "3c355b596708d642": "Det här repot har fler etiketter än som listas här. Lägg till resten på värden.",
   "3c36a7c887389a2b": "Det gick inte att ta en skärmbild. Försök igen.",
   "3c37a9724c8e92d4": "Priser och mappningar gäller all tidigare och framtida användning i de miljöer du väljer. Ändringar sparas när du lämnar raden eller trycker på Enter.",
@@ -6856,7 +6856,7 @@
   "3ec2048efef51b7b": "Enhet",
   "3ec25100b0f3be83": "Senaste trådar",
   "3ec8b826fe5d5456": "Expanderad bildförhandsvisning",
-  "3ecbffbadc734d53": "Author, account, saved text, quotes, reposts, links and completeness",
+  "3ecbffbadc734d53": "Författare, konto, sparad text, citat, delningar, länkar och om innehållet är fullständigt",
   "3ecec373c764f512": "Flytta till mapp…",
   "3ed7fdcf0e3fb353": [["host"], " startar Android-emulatorer i molnet med Expo Simulators."],
   "3ed9c97f8d57c3ee": "Tråddetaljer",
@@ -6910,7 +6910,7 @@
   "3f0916d8b927f5ff": ["Öppna kontroller: ", ["summary"]],
   "3f14c9a413fb5094": "Korta ned markeringen",
   "3f1877579ffd92cf": "Modellväljare: föregående leverantör",
-  "3f1e5a7700ef9a01": "This table is read-only.",
+  "3f1e5a7700ef9a01": "Den här tabellen är skrivskyddad.",
   "3f2254956e8df58c": "Visa Mermaid-källa",
   "3f29407b6bbccbd3": [
     "Väntar på pågående sparningar och pausar redigering, uppgifter och auto-pull på ",
@@ -6956,7 +6956,7 @@
       }
     ]
   ],
-  "3f5f889142a6bae8": "Enter the device code shown in Base on the other computer.",
+  "3f5f889142a6bae8": "Ange enhetskoden som visas i Base på den andra datorn.",
   "3f661cf6f276edfa": "Håll ned",
   "3f66bd24d7665636": "Tillägget är inte redo än. Försök igen om en stund.",
   "3f671ca6449aa067": "Återställ tidsformat till standard",
@@ -7659,7 +7659,7 @@
   "4567f447ab644255": "Värden nekade. Kontrollera att du har skrivåtkomst och att basgrenen inte har divergerat på ett sätt som värden inte kan merga.",
   "4573882893fc6858": "Merga tillbaka till källkonversationen",
   "457e3363ea87cb16": "Den här arbetsboken har ogiltiga eller för många blad.",
-  "4580d09f117626c5": "All current and future records in these fields",
+  "4580d09f117626c5": "Alla nuvarande och framtida poster i de här fälten",
   "45811c243d5d7bf8": ["Kunde inte spara VCS-refs: ", ["cause"]],
   "458fa3d4db5c5285": ["Hastighetsgränsen för ", ["providerName"], " har nåtts"],
   "45979dfeb98d7a9e": "Hemskärmswidgetar stöds inte på den här plattformen. Nästa version av Bottega-mobilappen kan lägga till den här widgeten.",
@@ -7994,7 +7994,7 @@
   "481373fbd4042755": "Bara en session som hanterar åtkomst här kan svara på det här.",
   "4817b65d996fd517": "För många förfrågningar om planerna. Försök igen om en minut.",
   "4817dcff4ca87b3a": [["elapsed"], " % använt vid det här laget"],
-  "481c4287ed5320ed": "Yesterday",
+  "481c4287ed5320ed": "I går",
   "482cd6ac9b45665d": [
     ["range"],
     " · ",
@@ -8692,7 +8692,7 @@
   "4e847f9c1811718f": "Tid",
   "4e8cd5d0917d4178": "den här enheten",
   "4e9261fd5a8a796f": ["Inspelning ", ["id"], ": ", ["error"]],
-  "4e95a629e9dbef4b": "This table is no longer available.",
+  "4e95a629e9dbef4b": "Tabellen är inte längre tillgänglig.",
   "4ea34a7a4ea1a5fe": "Försökte kontrollera länkade pull requests",
   "4eb6ec087020ac5a": "Återställ bekräftelse vid lossning till standard",
   "4eb7f15cce666cb4": "Grenen togs bort",
@@ -9243,7 +9243,7 @@
   "5323bc0a3c5da090": "Det gick inte att ta bort backenden.",
   "532757cbfd922eb9": "Bottega kan inte avgöra om du är inloggad.",
   "5330d83faeb09d76": "Återställ färdigheter i snedstrecksmenyn till standard",
-  "533171c2155f4b89": "Preview changes",
+  "533171c2155f4b89": "Förhandsgranska ändringar",
   "5331d5657b1f0a31": "Dess sparade inställningar, inklusive ett eventuellt anpassat kommando, tas bort. Den stängs också av.",
   "5333882d6c788a59": "Temafiler behöver ett colors-objekt.",
   "53360e184cf0a46a": "Skanna med telefonen",
@@ -9288,7 +9288,7 @@
     ["premier"],
     "."
   ],
-  "5393ffe99bfa38c5": "Long-term date range",
+  "5393ffe99bfa38c5": "Datumintervall för varaktig åtkomst",
   "53943fffe1a49f5a": "Släpp ett objekt här för att dölja det.",
   "5394eac7d8f421c8": [
     "Bottega startas om på ",
@@ -9639,7 +9639,7 @@
   "570979af44ad1b2d": "Användarmeddelande",
   "570cc7f3230efa0a": "Största visas",
   "570fc00b92df0235": "Flygande bäckasiner söka hwila på mjuka tuvor.",
-  "571c92d80d59a7c8": "Could not add this table.",
+  "571c92d80d59a7c8": "Det gick inte att lägga till tabellen.",
   "571dc3b42c0c2dfc": "Länka till den här tråden",
   "571efb12978c1c17": ["Kontexten komprimerades efter ", ["age"], " inaktivitet"],
   "571ffaa4bc0b1432": "Ny tråd utan projekt",
@@ -10128,7 +10128,7 @@
   "5b90f817d5648228": "Ditt konto har ingen ledig datorplats",
   "5b94e4df777b5267": ["Länka flera maskiner från ", ["source"]],
   "5b971ee9c0fee782": ["Repon utgår från ", ["branch"], " där den finns"],
-  "5b99780d5c7e153c": "No visible tables",
+  "5b99780d5c7e153c": "Inga synliga tabeller",
   "5b9acf8a434c232e": "Sparad säkert och hålls privat",
   "5baf27d764acc26d": "Kör bara när alla filter matchar. Andra begäranden loggas som filtrerade. Separera värden för ”är en av” med kommatecken; ett värde får inte innehålla kommatecken.",
   "5bbac0e5afeec779": "Aktuell tråd",
@@ -10386,7 +10386,7 @@
   "5ea5491e88429078": "En agent undersöker ett problem i Bottega och hjälper till att skapa ett ärende",
   "5ea59c69eab27009": "Bearbetade token per timme per leverantör",
   "5ea671b718c8311f": ["Fäll ut ", ["name"]],
-  "5eacf4d064ba9c25": "Check the fields and review the latest data.",
+  "5eacf4d064ba9c25": "Kontrollera fälten och granska aktuella data.",
   "5eb790ca0f90e09a": "Tillåt förhandsgranskningstunneln",
   "5eb8c8980296dbfb": "Nästa",
   "5ecf4ad2b003c0c6": "Håll öppen",
@@ -11076,7 +11076,7 @@
   "653d3ea28a5d073d": "Stoppa simulator",
   "653d4c0672c71cf7": "Avbryt körningen",
   "654059c6cbe0581c": ["Välj färg för ", ["label"]],
-  "654401537f457be8": "Other computer",
+  "654401537f457be8": "Annan dator",
   "65532f45ab2a7a6f": [
     "Titel för ",
     [
@@ -11117,7 +11117,7 @@
   "657c5f528413deee": "Behåll agentmedförfattare",
   "658e08b27c9e0eeb": "Senaste körning",
   "658f0fb266dfb29d": "Kunde inte öppna den överordnade tråden",
-  "65947ad9a6cae20d": "Allow once",
+  "65947ad9a6cae20d": "Tillåt en gång",
   "6594b013f63d2a3a": "Visad",
   "6595ad358d877e28": "Filtrera miljöer",
   "659c3e2a86becef7": "Kontrollera länkade ärenden",
@@ -13078,7 +13078,7 @@
   "754cfe546c4ca89f": "Kontomapp",
   "754eed5f716dcb87": "Aktivera skärmfångst för att fortsätta",
   "75564189a4660dd1": "Sök i terminalen",
-  "7557e865e42bcd0c": "Allow project access",
+  "7557e865e42bcd0c": "Ge projektet åtkomst",
   "755c6b1e21a98f04": "Begärde en tabelluppdatering",
   "7564fa8f97d6c805": "Klistra in API-nyckel",
   "756a1dc784ba21da": "Hitta teman med öppen källkod från Open VSX.",
@@ -13382,7 +13382,7 @@
   "7812c7250b6052ed": [["time"], " observerad CPU-tid"],
   "78137087a7b0860d": "Kunde inte lista ACP-leverantörer",
   "7816664d19416de2": ["Merga tillbaka till ", ["parentTitle"]],
-  "78174823d20135e6": "Always allow this project",
+  "78174823d20135e6": "Tillåt alltid det här projektet",
   "7822e30c31cf37a2": [
     [
       "count",
@@ -13888,7 +13888,7 @@
   "7bb6892b74ef851f": "Det gick inte att stänga av fjärrstyrningen för den här datorn:",
   "7bc317de425c6a9a": "Anslut till en Bottega-dator innan du installerar appar.",
   "7bc4713b617218c1": "server",
-  "7bc4fe2b68118455": "Include current and future scheduled tasks",
+  "7bc4fe2b68118455": "Inkludera nuvarande och framtida schemalagda uppgifter",
   "7bd8c69e96c39d0f": "Urklipps-API:t är inte tillgängligt vid kopiering av länken till pull requesten.",
   "7be755d463d8e89c": "Diff-färger",
   "7becdc6f3255bcdb": "Sidofält: växla",
@@ -14223,7 +14223,7 @@
       }
     ]
   ],
-  "7f0422f30794c013": "Partial results",
+  "7f0422f30794c013": "Delresultat",
   "7f07dbeb56cf7789": ["Kunde inte kontrollera projekten igen. ", ["error"]],
   "7f15a7f06acb9bb7": [
     [
@@ -14714,7 +14714,7 @@
       }
     ]
   ],
-  "83b6540278e10787": "Project access granted",
+  "83b6540278e10787": "Projektet har fått åtkomst",
   "83be7aade7ff6360": "Inloggad",
   "83c37cddd0c83e83": "Mikrofonens ingångsnivå",
   "83c414f0c86928ae": "Ditt skrivbord stöder inte automatisk fångst. Du väljer i stället vilket fönster som ska fångas.",
@@ -15600,7 +15600,7 @@
     ]
   ],
   "8c03d310764d4a77": "Klicka för att lägga till på rad 2",
-  "8c0a2518d58a4547": "Scheduled tasks included",
+  "8c0a2518d58a4547": "Schemalagda uppgifter ingår",
   "8c0b1d41a7ce30df": "Aktivera en leverantör i Inställningar",
   "8c1099e71b4c5938": [
     [
@@ -16832,12 +16832,12 @@
   "98c23df0e0b2d81c": "Installation misslyckades",
   "98c3e3f0f7430d74": [["count"], " besvarade i den här sessionen. "],
   "98c9f3d1f5e50064": "Kommentera element, områden och ritningar",
-  "98cb48d61bd2ba59": "Changes saved",
+  "98cb48d61bd2ba59": "Ändringarna har sparats",
   "98d65ed87f9168b5": "Måldator och projekt",
   "98d6a6eacdf5ff2b": "Aktivera Tailscale HTTPS",
   "98d972592024c01a": "Kunde inte öppna länken",
   "98db1f0083009071": "Blixt",
-  "98de97fd730a6d1c": "Base could not connect. Check the computer and try again.",
+  "98de97fd730a6d1c": "Base kunde inte ansluta. Kontrollera datorn och försök igen.",
   "98dfe529fd9613c5": [
     [
       "count",
@@ -16956,7 +16956,7 @@
   "9a1b0508067edd46": "Visa understrykning",
   "9a1b6df1fa615c7d": "Sparade poster",
   "9a1eb94d851125ba": "Det gick inte att logga ut.",
-  "9a2654272f009431": "Confirm changes",
+  "9a2654272f009431": "Bekräfta ändringar",
   "9a2772060dcbd67b": [
     [
       "count",
@@ -16980,7 +16980,7 @@
   "9a4b206f464e2a69": "Sök på sidan",
   "9a4d11b95b014f0e": ["Väntar ", ["delay"], " s före nytt försök."],
   "9a598edc765bd02b": "Projektförval",
-  "9a6748495db6ed40": "Could not add this table.",
+  "9a6748495db6ed40": "Det gick inte att lägga till tabellen.",
   "9a6aa87fd74563cb": "Rekommenderade teckensnitt",
   "9a7160012020a576": "Minne",
   "9a726dafca1759f6": "Svara",
@@ -18636,7 +18636,7 @@
   "a9698336bd4db2c3": ["Åtgärd: ", ["fix"]],
   "a96c3b4de480af4a": ["Ingen agent inställd på ", ["target"]],
   "a96c8598ac960564": "Kasta ändringar",
-  "a96c965691fabc66": "Posts",
+  "a96c965691fabc66": "Inlägg",
   "a96d64f451f486ff": "Kontroller körs",
   "a96f5ab812199261": "Du verkar vara offline.",
   "a9787085b681a2a1": [
@@ -20004,7 +20004,7 @@
     ]
   ],
   "b4c1ea2f33787ddd": "En avvägning att väga",
-  "b4c387f728d083d5": "Only posts viewed today, each day",
+  "b4c387f728d083d5": "Bara inlägg som visats samma dag som frågan ställs",
   "b4c3fbeba12067e8": "Blad",
   "b4ce3aedbbaf7da7": "Modell",
   "b4d09a5699ce4879": [
@@ -20485,7 +20485,7 @@
     ]
   ],
   "b98f498706dbc6e7": [["host"], " slutade svara i ", ["seconds"], " s."],
-  "b991982558c5fe8c": "No active permissions",
+  "b991982558c5fe8c": "Inga aktiva behörigheter",
   "b9931eff4709788c": "Redo att logga in",
   "b9970e402f49bfc4": "Insamlingens hälsa",
   "b99d23b1147d1483": "Ingen auktoriseringstjänst för reläet finns för miljöbegäran.",
@@ -21246,7 +21246,7 @@
   "c069c56a37d2e044": "Ditt nya utkast behölls.",
   "c073826b4a985c97": "Inget matchande kommando.",
   "c07429ef849c64c3": "tidsstämpel klocka språk system webbläsare os 12 timmar 24 timmar",
-  "c0776d9f8721ed01": "The computer’s identity changed. Verify it before continuing.",
+  "c0776d9f8721ed01": "Datorns identitet har ändrats. Verifiera den innan du fortsätter.",
   "c078adba3169f37a": [
     [
       "kind",
@@ -21363,7 +21363,7 @@
   "c13f974f7fad12e5": "Reläklienten är fortfarande inte tillgänglig efter installationen.",
   "c1432981b7df3abf": ["Leverantören för ", ["model"], " är inte tillgänglig."],
   "c143b2b0cd1ef507": ["Öppna ", ["site"], " och logga in"],
-  "c144ee4d8185e0f6": "You can ask for access in a conversation.",
+  "c144ee4d8185e0f6": "Du kan be om åtkomst i en konversation.",
   "c147bd28217fd690": "Server",
   "c14ef1651db95d7f": "Öppna tråd",
   "c14f009d8408ca8c": "Byt till Tailscale eller få fler tunnlar genom att länka ditt Bottega account-abonnemang (förlåt!)",
@@ -21376,7 +21376,7 @@
   "c168c9fffdde7ad8": "Miljön kunde inte auktorisera anslutningen.",
   "c16daa997ef15f38": "Merga",
   "c16e3ddaf8fa5cdd": "Koppla bort datorn",
-  "c16f93694a64e627": "Start a conversation to add a Base selection.",
+  "c16f93694a64e627": "Starta en konversation för att lägga till ett urval från Base.",
   "c1700d02d01e7577": "Sök i ACP Registry",
   "c17360f917b37c6d": "Beställningar och kvitton",
   "c173c8bbc749f2b9": ["Kör skript: ", ["name"]],
@@ -21685,7 +21685,7 @@
   "c473070923d8f3ff": "Uppdaterar förloppet",
   "c4753af3e09f2b90": "Hantera relä",
   "c47dc3908b63dd1e": "Radbryt till två rader",
-  "c47df5333c34dae9": "Revocation pending. Reopen Bottega on this device when online.",
+  "c47df5333c34dae9": "Återkallelse väntar. Öppna Bottega igen på den här enheten när du är online.",
   "c48010c7d9c100a0": [
     [
       "count",
@@ -21822,7 +21822,7 @@
   "c58b93a7d1fc5b54": "Ärende",
   "c58ba8b3cb30b7ea": "Importera projekt och deras trådar",
   "c5999f8f8ca170d9": "Se till att båda datorerna är online och försök igen.",
-  "c5a58b31fb5eec8e": "Keep current filter",
+  "c5a58b31fb5eec8e": "Behåll aktuellt filter",
   "c5a7e552ba583177": [
     [
       "count",
@@ -21993,7 +21993,7 @@
   "c6f9bb1c747cc0f0": "Bryt rader",
   "c6fcc247fc1ddb08": "Återställ förslag på nästa prompt till standard",
   "c6fd2848c9e031cd": ["Licensposten ", ["number"], " är inget objekt."],
-  "c6ffd3d88ef337d3": "Choose column",
+  "c6ffd3d88ef337d3": "Välj kolumn",
   "c70997735272aa6c": "Kopiera token och parkoppla från en annan klient med den här backendens nåbara värd.",
   "c70da95957fbc4d7": "API-token",
   "c711b55bc1500f08": "Styr om",
@@ -22572,7 +22572,7 @@
   "cc1457acec7b403c": "Bottega-server",
   "cc19ede7fb92f4ed": "Bärbar dator",
   "cc1b93a186ef9ecd": "Validerar den körbara filen",
-  "cc226f56964080b0": "Access revoked",
+  "cc226f56964080b0": "Åtkomsten har återkallats",
   "cc274ca68179cb42": "Agenters webbläsaråtkomst",
   "cc2821f0c211601c": "Läser in felgrupper...",
   "cc310b2ec0179edf": "Konfigurera bakgrundsaktivitet",
@@ -23229,7 +23229,7 @@
     ]
   ],
   "d26940b4c84bc412": "Det gick inte att parkoppla direkt",
-  "d26ee98e71166915": "Opening Base…",
+  "d26ee98e71166915": "Öppnar Base…",
   "d270fb0473096c24": "Återställ beteende för kortkommandot Avsluta till standard",
   "d27b1db7f856ec3a": "Den här värden sparar ingen delad uppgift om vilka filer du har läst, så de här bockarna sparas av den här miljön. De följer med dig mellan apparna som är anslutna till den, men värdens eget webbgränssnitt visar dem inte.",
   "d27c0abf15356201": "Den här webbläsaren kan inte rita bilder.",
@@ -24299,7 +24299,7 @@
   "db330a304b3c7a17": "Inte ansluten",
   "db33e42cde6e999b": "Kör en schemalagd uppgift",
   "db435cff553147fd": "Kör versionshanteringsåtgärd",
-  "db43875fd9f87ad5": "Add records",
+  "db43875fd9f87ad5": "Lägg till poster",
   "db4b483af318c526": "Kunde inte lista reläets miljöer.",
   "db4deed9433e0482": "Sidan ber om filer.",
   "db50d2b507e02eee": "Miljöns slutpunkt hittades inte.",
@@ -24664,7 +24664,7 @@
   "decd20812f3b69ee": "Det gick inte att läsa din plan. Försök igen.",
   "ded43a280aed9f20": "Öppna tråd",
   "ded875ce84c22d60": "Token",
-  "deda17296e9ca667": "Access permissions",
+  "deda17296e9ca667": "Åtkomstbehörigheter",
   "dee784c753004b05": "Logga in för att använda den här.",
   "def7416bc6643f10": [
     "Bottega kontrollerar om ",
@@ -25092,7 +25092,7 @@
   "e2c84bd13d20fb30": "Ange ett positivt heltal eller lämna tomt.",
   "e2d0451ba6d5d4b9": ["Temats ”", ["name"], "” måste vara en literal CSS-färg."],
   "e2d530b6975f1016": "Stäng meddelandet om leverantörsuppdatering",
-  "e2dabbda93b28be2": "Use a device with permission to manage this connection.",
+  "e2dabbda93b28be2": "Använd en enhet som får hantera anslutningen.",
   "e2e14387250f9513": "Ge behörighet att läsa användningsgränser",
   "e2e660429c930759": "Kopiera för chattappar",
   "e2e8254c030c566c": "Dolt för agenten",
@@ -25166,7 +25166,7 @@
   "e37895334a325da0": "localhost preview browser tabs phone pages",
   "e383e5fef833243b": "Byt namn på grupp",
   "e3888422854bcb2c": "This device can view projects and send tasks to this computer.",
-  "e38ad6d197daf00f": "Checking decision…",
+  "e38ad6d197daf00f": "Kontrollerar beslutet…",
   "e38f5bfa11caa024": "Agenter här kan sedan starta trådar, skicka meddelanden och vänta på dem på varje dator du väljer. Var och en visas under Delning och åtkomst → Anslutna enheter på den datorn, där den kan tas bort.",
   "e395a22746810e5d": "Den här OpenRouter-inloggningen har gått ut. Logga in igen.",
   "e3968fc117cb0d87": [
@@ -26283,7 +26283,7 @@
   "ed3d33ec5b19a162": ["+", ["percent"], "% om ", ["duration"]],
   "ed3e5bfacce01990": "Granskning avfärdad, före de senaste commitsen",
   "ed41217140d59b44": "Snooza till återställning",
-  "ed4c6743ccc53a30": "This table",
+  "ed4c6743ccc53a30": "Den här tabellen",
   "ed540e076c53684e": "Läs teman",
   "ed54c0ae91cde3e2": "Kunde inte förbereda ändringarna. Se Avancerat för hjälp.",
   "ed563ada609c0b4a": "loggar spår processer resurshistorik fel spans cpu minne",
@@ -26624,7 +26624,7 @@
   "f04a742044ab187f": "Återställ markera som klar automatiskt till standard",
   "f051259e97ee0343": "Blev inte klart",
   "f055c2b82118dc5e": "Försök igen. Om det fortsätter att misslyckas, logga ut från Bottega Connect och logga in igen.",
-  "f0578e109081ffe8": "Access",
+  "f0578e109081ffe8": "Åtkomst",
   "f05dae4f9e2093dd": "sekunder, 10–3600",
   "f05e14274ba999ff": ["Installera ", ["agent"]],
   "f05f9e7ce750bfdf": [
@@ -27540,7 +27540,7 @@
   "f9a96943b2430d2b": "Sök teman...",
   "f9aca37d9d1c0ab4": "Röstinmatningen har inget utkast att spela in i.",
   "f9acaf4dcbd2ad74": "Ta bort villkor",
-  "f9b2b1de6e5fba04": "Allowed",
+  "f9b2b1de6e5fba04": "Tillåtet",
   "f9c66e42006b8ced": "tal transkribering putsa rensa leverantör prompt efterbearbetning",
   "f9c7065f2fcf5c40": "Aktivera nätverksåtkomst",
   "f9caec72d5132aad": "Använd",
@@ -27868,7 +27868,7 @@
   "fcd0d677469f083a": "Kunde inte använda en modell från den sökvägen",
   "fcd14f3717170dae": "Lossa",
   "fcd156036dc2d6e9": "Det gick inte att byta arbetsyta.",
-  "fcd5eac72140d837": "Update records",
+  "fcd5eac72140d837": "Uppdatera poster",
   "fcd608ad734737d9": "Kunde inte uppdatera projektikonen",
   "fcd762a882fce55a": "Inbyggd redigerare",
   "fcd997c4fbc229c5": "Uppdateringskommandot kopierades",
@@ -27934,7 +27934,7 @@
     }
   ],
   "fdadcd70adf04360": "Visa flyttförlopp",
-  "fdb7eb228f1bdf24": "Add from Space",
+  "fdb7eb228f1bdf24": "Lägg till från Space",
   "fdbd1c065b321168": "Kunde inte ta bort miljöns länk till molnet.",
   "fdc822182cb2f080": "Det gick inte att läsa in skrivbordsappens annonserade slutpunkter.",
   "fdc9ee42e9488353": [
@@ -28065,7 +28065,7 @@
       }
     ]
   ],
-  "fe876dc4ea9a85e9": "Approve on a device that can manage this data.",
+  "fe876dc4ea9a85e9": "Godkänn på en enhet som får hantera dessa data.",
   "fe8d46b8e21ab7bc": "Space",
   "fe90c100b4a1d517": "Behåll webhook-begäranden i upp till 24 timmar medan miljön är offline och leverera dem sedan. Av: Bottega Connect vidarebefordrar bara begäranden och lagrar ingenting.",
   "fe966ae4414a9f63": ["Återansluter till ", ["environment"], "…"],
@@ -28090,7 +28090,7 @@
   "ff0d4c73e81f7e0e": "Repot skapades",
   "ff14af278ec777a8": ["Avvisa meddelande från ", ["guestName"]],
   "ff16061e72d7207b": "Återställ standardläge för diff-filer till standard",
-  "ff1c3d9440a51f16": [["count"], " selected records"],
+  "ff1c3d9440a51f16": [["count"], " valda poster"],
   "ff1dd4ea3170126c": "Kunde inte kontrollera om reläklienten är tillgänglig.",
   "ff1fbf2aa1413e0a": ["Lägg till ", ["item"], " på rad 1"],
   "ff20cd8ef9ef937b": "Nedladdningen av filen blev inte klar. Stäng den och försök igen.",

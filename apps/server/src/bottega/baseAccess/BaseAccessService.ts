@@ -41,6 +41,7 @@ import * as Schedule from "effect/Schedule";
 import type { AuthenticatedSession } from "../../auth/EnvironmentAuth.ts";
 import * as Sessions from "../../auth/SessionStore.ts";
 import * as Threads from "../../orchestration-v2/ThreadManagementService.ts";
+import { CloudManagedEndpointRuntime } from "../../cloud/ManagedEndpointRuntime.ts";
 import { DirectEndpoints } from "../../environment/DirectEndpoints.ts";
 import * as Folders from "../../project/ManagedProjectFolders.ts";
 import * as Store from "./BaseAccessStore.ts";
@@ -51,7 +52,7 @@ import {
   type RequestRow,
   type Task,
 } from "./BaseAccessStore.ts";
-import { basePrincipal, baseRoute, makeTransport } from "./BaseAccessTransport.ts";
+import { baseOrigins, basePrincipal, baseRoute, makeTransport } from "./BaseAccessTransport.ts";
 import { makeSources, digest } from "./BaseSource.ts";
 import { makeWrites } from "./BaseWrites.ts";
 import { makeReturnPath } from "./ReturnPath.ts";
@@ -129,11 +130,17 @@ const make = Effect.gen(function* () {
   const grants = yield* makeGrants(self, sources);
   const writes = yield* makeWrites(transport, sources, grants);
   const endpoints = yield* DirectEndpoints;
+  const tunnels = yield* CloudManagedEndpointRuntime;
   const localRoutes = Effect.gen(function* () {
-    return (yield* endpoints.resolveAvailable())
-      .map((e) => e.httpBaseUrl)
-      .filter((r) => !!baseRoute(r))
-      .slice(0, 8);
+    const direct = yield* endpoints.resolveAvailable();
+    const tunnel = yield* tunnels.inspectConnector.pipe(
+      Effect.timeout("1 second"),
+      Effect.orElseSucceed(() => null),
+    );
+    return baseOrigins(
+      direct.map((e) => e.httpBaseUrl),
+      tunnel?.hostname,
+    );
   });
   const returnPath = makeReturnPath();
   const lifetime = yield* Effect.scope;
@@ -314,7 +321,7 @@ const make = Effect.gen(function* () {
     for (const route of routes) {
       const outcome = yield* transport.exchange(peer, route, cmd.op, cmd).pipe(Effect.option);
       if (outcome._tag === "Some") return yield* check(outcome.value);
-      if (cmd.op === "activate") return yield* fail("offline");
+      // Keep the same attempt and challenge on every route. Pro settles it only once.
       if (returnPath.listening(channel)) return yield* useReturnPath;
     }
     return yield* fail("offline");
@@ -328,6 +335,14 @@ const make = Effect.gen(function* () {
       const requestId = id.split(":")[1]!;
       const row = yield* store.request(requestId);
       const approved = row.state === "approved";
+      // A provider can finish reading while the original notification is still queued.
+      if (
+        row.version !== Number(id.split(":")[2]) ||
+        !["approved", "committed", "denied", "cancelled"].includes(row.state)
+      ) {
+        yield* sql`UPDATE bottega_base_outbox SET delivered=${yield* Clock.currentTimeMillis} WHERE event_id=${id}`;
+        continue;
+      }
       if (approved && !(yield* grants.bindings(task)).some((b) => b.binding_id === row.binding_id))
         continue;
       const commandId = CommandId.make(id);
@@ -447,6 +462,19 @@ const make = Effect.gen(function* () {
     );
     if ("waitForApproval" in result) return result;
     if (!("rows" in result)) return yield* fail("invalid");
+    // A response can spend time in transit. Ask the authority again before releasing any rows.
+    if (peer.identity.id !== self.id) {
+      yield* store.active(task.task_id, task.epoch);
+      const verified = yield* send(peer.identity, peer.routes, b.channel_id, {
+        op: "status",
+        ...claim,
+      }).pipe(Effect.option);
+      if (verified._tag === "None" || !("active" in verified.value) || !verified.value.active) {
+        if (task.origin !== "scheduled")
+          yield* sql`UPDATE bottega_base_requests SET state='retry',version=version+1 WHERE request_id=${requestId} AND version=${row.version}`;
+        return yield* fail("unavailable");
+      }
+    }
     yield* store.active(task.task_id, task.epoch);
     yield* grants.channel(b.pro, b.channel_id, "out");
     if (
@@ -457,7 +485,7 @@ const make = Effect.gen(function* () {
       return yield* fail("denied");
     const [delivered] =
       yield* sql`UPDATE bottega_base_requests SET locator=${encode(result.source)},state=${result.complete ? "complete" : "partial"},updated=${yield* Clock.currentTimeMillis}
-      WHERE request_id=${requestId} AND version=${row.version} AND EXISTS(SELECT 1 FROM bottega_base_bindings WHERE binding_id=${b.binding_id} AND suspended=0 AND version=${b.version})
+      WHERE request_id=${requestId} AND version=${row.version} AND EXISTS(SELECT 1 FROM bottega_base_bindings WHERE binding_id=${b.binding_id} AND suspended=0 AND version=${b.version} AND (expires IS NULL OR expires>${yield* Clock.currentTimeMillis}))
       AND EXISTS(SELECT 1 FROM bottega_base_tasks t WHERE t.task_id=${task.task_id} AND t.epoch=${task.epoch} AND t.state='running')
       RETURNING request_id`;
     if (!delivered) return yield* fail("ended");
@@ -795,14 +823,18 @@ const make = Effect.gen(function* () {
       fingerprint: string;
     }>`SELECT fingerprint FROM bottega_base_clients WHERE session_id=${session.sessionId}`;
     if (pin && pin.fingerprint !== peer.fingerprint) return yield* fail("denied");
+    if (cmd.op === "connect" && (cmd.code || (!pin && !session.trustedBaseTransport))) {
+      if (
+        !pairing ||
+        pairing.expires <= (yield* Clock.currentTimeMillis) ||
+        pairing.code !== cmd.code
+      )
+        return yield* fail("denied");
+      pairing = undefined;
+    }
     if (!pin) {
       if (cmd.op !== "connect") return yield* fail("denied");
       const now = yield* Clock.currentTimeMillis;
-      if (!session.trustedBaseTransport) {
-        if (!pairing || pairing.expires <= now || pairing.code !== cmd.code)
-          return yield* fail("denied");
-        pairing = undefined;
-      }
       const [saved] =
         yield* sql`INSERT INTO bottega_base_clients VALUES(${session.sessionId},${peer.fingerprint},${now})
       ON CONFLICT(session_id) DO UPDATE SET registered=excluded.registered WHERE fingerprint=excluded.fingerprint RETURNING fingerprint`;
@@ -926,7 +958,9 @@ const make = Effect.gen(function* () {
         }),
       );
     yield* sql`UPDATE bottega_base_tasks SET state='ended',task_ref=NULL,epoch=epoch+1
-      WHERE (state='waiting' OR (origin='setup' AND state='running')) AND asked+${Store.dayMs}<=${now}`;
+      WHERE (state='waiting' OR (origin='setup' AND state='running')) AND NOT EXISTS(
+        SELECT 1 FROM bottega_base_requests r WHERE r.task_id=bottega_base_tasks.task_id AND r.expires>${now}
+      )`;
     const tasks = yield* sql<{
       ref: string;
     }>`SELECT DISTINCT ref FROM bottega_base_outbox JOIN bottega_base_tasks ON task_id=ref

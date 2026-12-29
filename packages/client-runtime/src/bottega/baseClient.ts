@@ -18,7 +18,13 @@ import {
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { BaseProblem, type BaseEndpoint, type BaseRpc, type DeviceStore } from "./baseAccess.ts";
+import {
+  BaseProblem,
+  editDeviceValue,
+  type BaseEndpoint,
+  type BaseRpc,
+  type DeviceStore,
+} from "./baseAccess.ts";
 const decodeIdentity = Schema.decodeUnknownSync(BasePublicIdentity);
 export async function connectBase(
   id: string,
@@ -34,14 +40,19 @@ export async function connectBase(
     onExcessProperty: "error",
   });
   if (id !== peer.id) throw new BaseProblem({ code: "identity" });
-  if (pin && peer.fingerprint !== pin) throw new BaseProblem({ code: "changed" });
   const [check, secret] = code?.trim().split(/\s+/u) ?? [];
-  if (!pin && !trusted && (!check || check !== peer.fingerprint.slice(0, 12) || !secret))
-    throw new BaseProblem({ code: "verify" });
-  await verifyBaseIdentity(peer, pin ?? peer.fingerprint);
-  const cached = await store.read(key);
-  const privateKeys: BaseKeys = cached ? JSON.parse(cached) : await generateBaseKeys();
-  if (!cached) await store.write(key, JSON.stringify(privateKeys));
+  const changed = !!pin && peer.fingerprint !== pin;
+  const needsCode = changed || (!pin && !trusted);
+  if (needsCode && (!secret || !check || check !== peer.fingerprint.slice(0, 12)))
+    throw new BaseProblem({ code: changed ? "changed" : "verify" });
+  await verifyBaseIdentity(peer, needsCode ? peer.fingerprint : (pin ?? peer.fingerprint));
+  const privateKeys: BaseKeys = await editDeviceValue(store, key, async () => {
+    const cached = await store.read(key);
+    if (cached) return JSON.parse(cached) as BaseKeys;
+    const keys = await generateBaseKeys();
+    await store.write(key, JSON.stringify(keys));
+    return keys;
+  });
   const self = { privateKeys, identity: await identifyBase("client", privateKeys) };
   const call = async <T>(command: BaseClientCommand): Promise<T> => {
     const requestId = SecureRandom.uuidV4Unsafe();
@@ -67,10 +78,16 @@ export async function connectBase(
   };
   const connected = await call<Omit<BaseEndpoint, "call">>({
     op: "connect",
-    ...(secret ? { code: secret } : {}),
+    ...(needsCode && secret ? { code: secret } : {}),
   });
   if (peer.fingerprint !== connected.identity.fingerprint)
     throw new BaseProblem({ code: "changed" });
-  if (!pin) await store.write(key + ":pin", peer.fingerprint);
+  if (!pin || changed)
+    await editDeviceValue(store, key + ":pin", async () => {
+      const current = await store.read(key + ":pin");
+      if (current !== pin && current !== peer.fingerprint)
+        throw new BaseProblem({ code: "changed" });
+      await store.write(key + ":pin", peer.fingerprint);
+    });
   return { ...connected, call };
 }

@@ -141,6 +141,9 @@ export const makeStore = Effect.gen(function* () {
         WHERE thread_id=${input.threadId} AND generation=${generation} AND state<>'ended'
           AND task_id IN (SELECT ref FROM bottega_base_outbox WHERE event_id=${input.messageId} AND kind='resume')
         RETURNING *`;
+      if (wake)
+        yield* sql`UPDATE bottega_base_outbox SET kind='resumed',delivered=coalesce(delivered,${input.asked})
+        WHERE event_id=${input.messageId} AND kind='resume' AND ref=${wake.task_id}`;
       return wake?.task_ref ?? null;
     }
     yield* end(input.threadId);
@@ -308,6 +311,7 @@ export const makeStore = Effect.gen(function* () {
       yield* sql`UPDATE bottega_base_requests SET state='pending',version=version+1,attempt_id=NULL,attempt=NULL,updated=${now}
       WHERE request_id=${id} AND attempt_id=${attemptId} AND state=${aborted ? "confirming" : "preparing"} RETURNING request_id`;
     if (!row) return yield* new AccessError({ code: "conflict" });
+    yield* sql`UPDATE bottega_base_channels SET state='retired' WHERE channel_id=${attemptId} AND direction='out' AND state='prepared'`;
     yield* sql`UPDATE bottega_base_outbox SET delivered=${now} WHERE event_id=${attemptId}`;
   }, sql.withTransaction);
   return {

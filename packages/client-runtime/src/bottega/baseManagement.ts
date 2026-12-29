@@ -13,7 +13,13 @@ import type {
   BaseQuery,
   BaseScopePreview,
 } from "@t3tools/contracts/bottega";
-import { BaseProblem, decideAccess, type BaseEndpoint, type DeviceStore } from "./baseAccess.ts";
+import {
+  BaseProblem,
+  editDeviceValue,
+  decideAccess,
+  type BaseEndpoint,
+  type DeviceStore,
+} from "./baseAccess.ts";
 export type Destination = {
   mini: BaseEndpoint;
   projectId: ProjectId;
@@ -70,23 +76,46 @@ type Revocation = {
   profile: string;
   mini: string;
   miniProfile?: string;
+  suspended?: boolean;
   grantId: string;
   version: number;
 };
 type Open = (id: string) => Promise<BaseEndpoint>;
-const queueKey = (id: string) => "base-revocations:" + id;
-const read = async (store: DeviceStore, id: string): Promise<Revocation[]> =>
-  JSON.parse((await store.read(queueKey(id))) ?? "[]");
-let sequence = Promise.resolve();
-function edit(store: DeviceStore, id: string, update: (rows: Revocation[]) => Revocation[]) {
-  const run = sequence.then(async () =>
-    store.write(queueKey(id), JSON.stringify(update(await read(store, id)))),
+const queueKey = "base-revocations";
+const read = async (store: DeviceStore): Promise<Revocation[]> =>
+  JSON.parse((await store.read(queueKey)) ?? "[]");
+function edit(store: DeviceStore, update: (rows: Revocation[]) => Revocation[]) {
+  return editDeviceValue(store, queueKey, async () =>
+    store.write(queueKey, JSON.stringify(update(await read(store)))),
   );
-  sequence = run.catch(() => {});
-  return run;
+}
+async function suspend(store: DeviceStore, record: Revocation, open: Open) {
+  if (record.suspended) return;
+  const { mini, miniProfile, pro, grantId, version } = record;
+  if (!miniProfile) throw new BaseProblem({ code: "offline" });
+  const endpoint = await open(mini);
+  if (endpoint.profile !== miniProfile || endpoint.identity.id !== mini)
+    throw new BaseProblem({ code: "identity" });
+  const receipt = await endpoint.call<{ suspended: boolean }>({
+    op: "suspend",
+    grantId,
+    version,
+    pro,
+  });
+  if (!receipt.suspended) throw new BaseProblem({ code: "denied" });
+  await edit(store, (items) =>
+    items.map((i) =>
+      i.pro === pro &&
+      i.profile === record.profile &&
+      i.grantId === grantId &&
+      i.version === version
+        ? { ...i, suspended: true }
+        : i,
+    ),
+  );
 }
 async function dispatch(store: DeviceStore, record: Revocation, open: Open) {
-  const { pro, profile, mini, grantId, version, miniProfile } = record;
+  const { pro, profile, grantId, version } = record;
   const [source, recipient] = await Promise.allSettled([
     (async () => {
       const endpoint = await open(pro);
@@ -94,19 +123,17 @@ async function dispatch(store: DeviceStore, record: Revocation, open: Open) {
         throw new BaseProblem({ code: "identity" });
       const receipt = await endpoint.call<{ revoked: boolean }>({ op: "revoke", grantId, version });
       if (!receipt.revoked) throw new BaseProblem({ code: "denied" });
-      await edit(store, pro, (items) =>
+      await edit(store, (items) =>
         items.filter(
-          (i) => i.grantId !== grantId || i.version !== version || i.profile !== profile,
+          (i) =>
+            i.pro !== pro ||
+            i.grantId !== grantId ||
+            i.version !== version ||
+            i.profile !== profile,
         ),
       );
     })(),
-    (async () => {
-      if (!miniProfile) throw new BaseProblem({ code: "offline" });
-      const endpoint = await open(mini);
-      if (endpoint.profile !== miniProfile || endpoint.identity.id !== mini)
-        throw new BaseProblem({ code: "identity" });
-      await endpoint.call({ op: "suspend", grantId, version, pro });
-    })(),
+    suspend(store, record, open),
   ]);
   return source.status === "fulfilled"
     ? "revoked"
@@ -130,25 +157,31 @@ export async function revokeGrant(
     mini: g.mini,
     ...(miniProfile ? { miniProfile } : {}),
   };
-  await edit(store, pro, (items) => [
-    ...items.filter((i) => i.grantId !== g.grantId || i.profile !== endpoint.profile),
+  await edit(store, (items) => [
+    ...items.filter(
+      (i) => i.pro !== pro || i.grantId !== g.grantId || i.profile !== endpoint.profile,
+    ),
     entry,
   ]);
   return dispatch(store, entry, open);
 }
 export async function syncRevocations(store: DeviceStore, environmentId: string, open: Open) {
-  const entries = await read(store, environmentId);
+  const entries = (await read(store)).filter(
+    (e) => e.pro === environmentId || (!e.suspended && e.mini === environmentId),
+  );
   if (!entries.length) return;
   const endpoint = await open(environmentId).catch(() => undefined);
+  if (endpoint?.identity.id !== environmentId) return;
+  const connected: Open = (id) => (id === environmentId ? Promise.resolve(endpoint) : open(id));
   for (const entry of entries) {
-    if (entry.pro !== environmentId || entry.profile !== endpoint?.profile) continue;
-    await dispatch(store, entry, (id) =>
-      id === environmentId ? Promise.resolve(endpoint) : open(id),
-    );
+    if (entry.pro === environmentId && entry.profile === endpoint.profile)
+      await dispatch(store, entry, connected);
+    else if (entry.mini === environmentId && entry.miniProfile === endpoint.profile)
+      await suspend(store, entry, connected).catch(() => {});
   }
 }
 export async function pendingRevocations(store: DeviceStore, endpoint: BaseEndpoint) {
-  return (await read(store, endpoint.identity.id))
-    .filter((r) => r.profile === endpoint.profile)
+  return (await read(store))
+    .filter((r) => r.pro === endpoint.identity.id && r.profile === endpoint.profile)
     .map((r) => r.grantId);
 }

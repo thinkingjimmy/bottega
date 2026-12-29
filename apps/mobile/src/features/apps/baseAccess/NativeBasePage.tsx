@@ -508,13 +508,13 @@ function Page({
       {error ? (
         <View className="gap-3 p-4">
           <AppText>
-            {error === "verify"
+            {error === "verify" || error === "changed"
               ? gt`Enter the device code shown in Base on the other computer.`
               : error === "stale"
                 ? gt`This table is no longer available.`
                 : gt`Could not verify access. Try again when connected.`}
           </AppText>
-          {error === "verify" ? (
+          {error === "verify" || error === "changed" ? (
             <TextInput
               value={code}
               onChangeText={setCode}

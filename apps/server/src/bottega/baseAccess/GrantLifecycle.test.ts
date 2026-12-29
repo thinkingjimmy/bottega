@@ -107,6 +107,7 @@ const setup = Effect.gen(function* () {
   const prepare = Effect.fn("test.prepare")(function* (
     query: BaseQuery,
     duration: "once" | "project",
+    scheduled = false,
   ) {
     const row = yield* store.create(task, { source: "expenses", purpose: "Budget", query });
     const args = { scope: { ...scope, query }, asked: now };
@@ -122,7 +123,7 @@ const setup = Effect.gen(function* () {
       challenge: SecureRandom.uuidV4Unsafe(),
       expires: now + 60_000,
       duration,
-      scheduled: false,
+      scheduled,
     };
     yield* store.decide(row.request_id, 1, d);
     yield* grants.saveChannel(session, d.pro, [], "out", d.attemptId);
@@ -140,8 +141,9 @@ const setup = Effect.gen(function* () {
   const grant = Effect.fn("test.grant")(function* (
     query: BaseQuery,
     duration: "project" | "once" = "project",
+    scheduled = false,
   ) {
-    const { d, cmd } = yield* prepare(query, duration);
+    const { d, cmd } = yield* prepare(query, duration, scheduled);
     const result = yield* grants.settle(mini.identity, cmd);
     expect(result.state).toBe("committed");
     if (result.state !== "committed") return yield* Effect.die("Grant was not created");
@@ -195,6 +197,11 @@ const setup = Effect.gen(function* () {
   return {
     store,
     database,
+    task,
+    input,
+    scope,
+    sources,
+    pro,
     mini,
     session,
     sessions,
@@ -379,4 +386,139 @@ it.live("does not clear read tokens or acknowledge revocation for a different gr
     expect(yield* store.sql`SELECT * FROM bottega_base_read_records`).toHaveLength(0);
     expect(yield* store.sql`SELECT * FROM bottega_base_outbox WHERE kind='revoke'`).toHaveLength(1);
   }).pipe(Effect.provide(services)),
+);
+
+it.live(
+  "rejects a late decision after denial and binds a resumed answer to its new execution",
+  () =>
+    Effect.gen(function* () {
+      const { store, task, input, prepare, grant } = yield* setup;
+      const row = yield* store.create(task, { source: "expenses", purpose: "Budget", query: {} });
+      yield* store.decide(row.request_id, 1, null);
+      expect(yield* Effect.isFailure(prepare({}, "once"))).toBe(true);
+      expect(yield* store.sql`SELECT * FROM bottega_base_channels`).toHaveLength(0);
+      expect(
+        yield* Effect.isFailure(
+          store.create(task, { source: "other", purpose: "Try again", query: {} }),
+        ),
+      ).toBe(true);
+      const [notification] = yield* store.sql<{
+        id: string;
+      }>`SELECT event_id AS id FROM bottega_base_outbox WHERE kind='resume'`;
+      const id = notification!.id;
+      const ref = yield* store.begin({ ...input, runId: "resumed", messageId: id, wake: true });
+      expect(ref).toBeTruthy();
+      expect(yield* Effect.isFailure(store.resolve({ ...input, ref: task.task_ref! }, false))).toBe(
+        true,
+      );
+      const next = yield* store.resolve({ ...input, runId: "resumed", ref: ref! }, false);
+      expect(next.task_id).toBe(task.task_id);
+      expect(next.epoch).toBeGreaterThan(task.epoch);
+      expect(
+        yield* store.begin({ ...input, runId: "duplicate", messageId: id, wake: true }),
+      ).toBeNull();
+      expect(yield* Effect.isFailure(grant({}, "once"))).toBe(true);
+      yield* store.end(thread);
+      expect(
+        yield* store.begin({ ...input, runId: "late", messageId: id!, wake: true }),
+      ).toBeNull();
+    }).pipe(Effect.provide(services)),
+);
+
+it.live(
+  "keeps the approved attempt fixed while another client rejects, chooses again or loses its session",
+  () =>
+    Effect.gen(function* () {
+      const { store, prepare, session, sessions, mini, grants } = yield* setup;
+      const { cmd, d } = yield* prepare({}, "project");
+      expect(yield* Effect.isFailure(store.decide(d.requestId, 1, null))).toBe(true);
+      expect(
+        yield* Effect.isFailure(store.decide(d.requestId, 1, { ...d, attemptId: "other" })),
+      ).toBe(true);
+      expect(yield* Effect.isFailure(store.release(d.requestId, d.attemptId, false))).toBe(true);
+      expect((yield* store.request(d.requestId)).state).toBe("confirming");
+      yield* sessions.revoke(session.sessionId);
+      const refused = yield* grants.settle(mini.identity, cmd);
+      expect(refused.state).toBe("aborted");
+      yield* grants.accept(d, refused);
+      expect((yield* store.request(d.requestId)).state).toBe("pending");
+      expect(yield* store.sql`SELECT * FROM bottega_base_grants`).toHaveLength(0);
+    }).pipe(Effect.provide(services)),
+);
+
+it.live(
+  "does not share one answer with another question, a scratch thread or a scheduled task",
+  () =>
+    Effect.gen(function* () {
+      const { store, task, caller, grant, grants, input } = yield* setup;
+      const once = yield* grant({}, "once");
+      for (const user of [
+        { ...caller, threadId: ThreadId.make("another") },
+        { ...caller, origin: "scheduled" as const },
+        { ...caller, origin: "derived" as const },
+        { ...caller, asked: caller.asked + 1 },
+      ])
+        expect(yield* Effect.isFailure(once.query({ caller: user }))).toBe(true);
+      expect(yield* grants.bindings({ ...task, task_id: "other", scratch: 1 })).toHaveLength(0);
+      const followup = { ...input, runId: "followup", messageId: "followup" };
+      const ref = yield* store.begin(followup);
+      const second = yield* store.resolve({ ...followup, ref: ref! }, true);
+      expect(yield* grants.bindings(second)).toHaveLength(0);
+      expect(yield* Effect.isFailure(store.active(task.task_id))).toBe(true);
+      const row = yield* store.create(second, {
+        source: "expenses",
+        purpose: "Follow up",
+        query: {},
+      });
+      yield* store.sql`UPDATE bottega_base_requests SET expires=0 WHERE request_id=${row.request_id}`;
+      expect(yield* Effect.isFailure(store.decide(row.request_id, 1, null))).toBe(true);
+      expect(yield* store.sql`SELECT * FROM bottega_base_outbox WHERE kind='close'`).toHaveLength(
+        1,
+      );
+    }).pipe(Effect.provide(services)),
+);
+
+it.live(
+  "keeps scoped grants available to explicitly included schedules without exposing new fields",
+  () =>
+    Effect.gen(function* () {
+      const { task, grant, grants, caller, database } = yield* setup;
+      yield* Effect.promise(() => database.exec("INSERT INTO expenses VALUES(1,'Travel',7)"));
+      const allowed = yield* grant({ fields: ["amount"] }, "project", true);
+      const scheduled = { ...caller, taskId: "alarm", origin: "scheduled" as const };
+      expect(
+        yield* grants.bindings({ ...task, task_id: "alarm", origin: "scheduled" }),
+      ).toHaveLength(1);
+      expect(
+        (yield* allowed.query({ caller: scheduled, requestId: "alarm", query: {} })).rows,
+      ).toEqual([{ amount: 7 }]);
+      expect(
+        yield* Effect.isFailure(
+          allowed.query({ caller: scheduled, requestId: "alarm", query: { fields: ["category"] } }),
+        ),
+      ).toBe(true);
+      expect(yield* grants.bindings({ ...task, scratch: 1 })).toHaveLength(0);
+      expect(yield* grants.bindings({ ...task, generation: "other" })).toHaveLength(0);
+    }).pipe(Effect.provide(services)),
+);
+
+it.live(
+  "drops authority after the original session expires, a page times out or a new question replaces it",
+  () =>
+    Effect.gen(function* () {
+      const { store, grant, task, input, prepare } = yield* setup;
+      yield* store.sql`INSERT INTO orchestration_v2_projection_runs(run_id,thread_id,ordinal,provider,status,requested_at,payload_json) VALUES(${input.runId},${thread},1,'test','running','t','{}')`;
+      const read = yield* grant({}, "once");
+      yield* store.sql`UPDATE bottega_base_outbox SET delivered=1 WHERE kind='resume'`;
+      yield* store.sql`UPDATE bottega_base_requests SET state='partial' WHERE request_id=${read.read.requestId}`;
+      yield* store.sql`UPDATE orchestration_v2_projection_runs SET status='completed' WHERE run_id=${input.runId}`;
+      expect((yield* store.active(task.task_id)).state).toBe("waiting");
+      expect(yield* Effect.isFailure(store.resolve({ ...input, ref: task.task_ref! }, false))).toBe(
+        true,
+      );
+      yield* store.sql`UPDATE bottega_base_grants SET expires=0 WHERE grant_id=${read.read.grantId}`;
+      expect(yield* Effect.isFailure(read.query())).toBe(true);
+      yield* store.end(thread);
+      expect(yield* Effect.isFailure(prepare({}, "once"))).toBe(true);
+    }).pipe(Effect.provide(services)),
 );

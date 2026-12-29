@@ -224,15 +224,16 @@ function SessionPage({
       </WorkspacePageHeader>
       {error || !host ? (
         <div className="m-auto flex max-w-md flex-col gap-3 p-6 text-sm">
-          {error === "verify" ? (
+          {error === "verify" || error === "changed" ? (
             <>
+              {error === "changed" ? (
+                <T>The computer’s identity changed. Verify it before continuing.</T>
+              ) : null}
               <T>Enter the device code shown in Base on the other computer.</T>
               <Input value={code} onChange={(e) => setCode(e.target.value)} />
             </>
           ) : error === "stale" ? (
             <T>This table is no longer available.</T>
-          ) : error === "changed" ? (
-            <T>The computer’s identity changed. Verify it before continuing.</T>
           ) : (
             <T>Base could not connect. Check the computer and try again.</T>
           )}

@@ -28,6 +28,8 @@ const database = () =>
     open.onerror = () => reject(open.error);
   });
 export const webBaseStore: DeviceStore = {
+  exclusive: <T>(key: string, work: () => Promise<T>) =>
+    navigator.locks.request("bottega:base:" + key, work),
   async read(key) {
     const db = await database();
     try {

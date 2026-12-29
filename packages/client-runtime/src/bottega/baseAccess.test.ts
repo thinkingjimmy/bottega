@@ -1,0 +1,197 @@
+/**
+ * [INPUT]: Two private device profiles, scoped endpoints and a table with an independent chart.
+ * [OUTPUT]: Tests for local view ownership, bridge capabilities and offline revocation delivery.
+ * [POS]: Verifies behavior shared by native apps and the web client.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+import {
+  generateBaseKeys,
+  identifyBase,
+  sealBase,
+  openBase,
+  parseBaseEnvelope,
+  type BaseIdentity,
+} from "@t3tools/shared/bottega/baseEnvelope";
+import { connectBase } from "./baseClient.ts";
+import { expect, it, vi } from "vite-plus/test";
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
+import {
+  AppDataId,
+  type BaseCatalog,
+  type BaseClientCommand,
+  type BaseGrantInfo,
+} from "@t3tools/contracts/bottega";
+import { makeBaseBridge, type BaseEndpoint, type DeviceStore } from "./baseAccess.ts";
+import { pendingRevocations, revokeGrant, syncRevocations } from "./baseManagement.ts";
+const storage = (map = new Map<string, string>()): DeviceStore => ({
+  read: async (key) => map.get(key) ?? null,
+  write: async (key, value) => {
+    map.set(key, value);
+  },
+});
+function endpoint(id: string, profile: string, calls: BaseClientCommand[]): BaseEndpoint {
+  return {
+    identity: { id } as BaseEndpoint["identity"],
+    profile,
+    scopes: [],
+    routes: [],
+    call: async <T>(cmd: BaseClientCommand) => {
+      calls.push(cmd);
+      return { revoked: true, suspended: true, selectionId: "source-selection" } as T;
+    },
+  };
+}
+const source = {
+  sourceId: "original",
+  generation: 1,
+  environmentId: "pro",
+  target: { kind: "appData" as const, dataId: AppDataId.make("appdata_books") },
+};
+const tableId = "books";
+const catalog: BaseCatalog = {
+  source,
+  label: "Library",
+  snapshot: "v1",
+  timeZone: "UTC",
+  keepDays: null,
+  tables: [
+    { id: tableId, version: "edition", name: "Books", events: false, editable: false, fields: [] },
+  ],
+};
+const view = {
+  version: 1,
+  id: "chart",
+  name: "Daily",
+  columns: { author: "column" },
+  widths: { author: 144 },
+  query: { aggregate: { fn: "count", group: "author" } },
+  chart: "bar",
+};
+it("keeps personal edits local across reopen, deletion, user changes and table replacement", async () => {
+  const device = new Map<string, string>();
+  const calls: BaseClientCommand[] = [];
+  const open = (profile: string, generation = 1) =>
+    makeBaseBridge({
+      endpoint: endpoint("pro", profile, calls),
+      catalog: { ...catalog, source: { ...source, generation } },
+      tableId,
+      store: storage(device),
+      locale: "en",
+      theme: "light",
+      ask: async () => {},
+    });
+  const first = open("reader");
+  await first({ op: "save", view });
+  expect(await open("reader")({ op: "init" })).toMatchObject({ views: [view] });
+  expect(await open("second")({ op: "init" })).toMatchObject({ views: [] });
+  expect(await open("reader", 2)({ op: "init" })).toMatchObject({ views: [] });
+  const next = { ...view, name: "Authors", chart: "pie" };
+  await open("reader")({ op: "save", view: next });
+  expect(await first({ op: "init" })).toMatchObject({ views: [next] });
+  await first({ op: "delete", id: view.id });
+  expect(await open("reader")({ op: "init" })).toMatchObject({ views: [] });
+  await expect(
+    first({ op: "save", view: { ...view, rows: ["not configuration"] } }),
+  ).rejects.toThrow();
+  await expect(first({ op: "page", query: {}, tableId: "other" })).rejects.toThrow();
+  expect(calls).toEqual([]);
+  await first({ op: "ask", query: view.query });
+  expect(calls).toEqual([{ op: "selection", scope: { source, tableId, query: view.query } }]);
+});
+it("serializes edits to the same view list from two open frames", async () => {
+  const shared = storage();
+  const open = () =>
+    makeBaseBridge({
+      endpoint: endpoint("pro", "reader", []),
+      catalog,
+      tableId,
+      store: shared,
+      locale: "en",
+      theme: "light",
+      ask: async () => {},
+    });
+  const two = { ...view, id: "other" };
+  await Promise.all([open()({ op: "save", view }), open()({ op: "save", view: two })]);
+  expect(await open()({ op: "init" })).toMatchObject({ views: [view, two] });
+});
+it("suspends on the first returning recipient, then revokes at the source after a client restart", async () => {
+  const device = new Map<string, string>();
+  const calls: BaseClientCommand[] = [];
+  const pro = endpoint("pro", "profile", calls);
+  const mini = endpoint("mini", "recipient", calls);
+  const grant: BaseGrantInfo = {
+    grantId: "g",
+    version: 1,
+    mini: "mini",
+    projectId: ProjectId.make("reading"),
+    table: "Books",
+    tableId,
+    expires: null,
+    taskId: null,
+    scope: {},
+    scheduled: 0,
+  };
+  const connections = new Map<string, BaseEndpoint>();
+  const open = async (id: string) => {
+    const current = connections.get(id);
+    if (!current) throw new Error("offline");
+    return current;
+  };
+  expect(await revokeGrant(storage(device), pro, grant, mini.profile, open)).toBe("offline");
+  expect(await pendingRevocations(storage(device), pro)).toEqual(["g"]);
+  connections.set("mini", endpoint("mini", "other", calls));
+  await syncRevocations(storage(device), "mini", open);
+  expect(calls).toHaveLength(0);
+  connections.set("mini", mini);
+  await syncRevocations(storage(device), "mini", open);
+  expect(calls).toEqual([{ op: "suspend", grantId: "g", version: 1, pro: "pro" }]);
+  connections.clear();
+  connections.set("pro", pro);
+  await syncRevocations(storage(device), "pro", open);
+  expect(calls.at(-1)).toEqual({ op: "revoke", grantId: "g", version: 1 });
+  expect(await pendingRevocations(storage(device), pro)).toEqual([]);
+});
+
+it("re-pins a changed computer only after live verification with the new device code", async () => {
+  const privateKeys = await generateBaseKeys();
+  const identity = await identifyBase("pro", privateKeys);
+  const device = new Map([["base-client:pro:pin", "old-pin"]]);
+  const store = storage(device);
+  const prefix = identity.fingerprint.slice(0, 12);
+  const rpc = async ({ packet }: { packet: string }) => {
+    if (packet === "identity") return { version: 1 as const, packet: JSON.stringify(identity) };
+    const { peer, body } = JSON.parse(packet) as { peer: BaseIdentity; body: string };
+    const now = vi.getRealSystemTime();
+    const host = { identity, privateKeys };
+    const message = await openBase(host, peer, parseBaseEnvelope(body), {
+      direction: "request",
+      purposes: ["client"],
+      now,
+    });
+    const accepted = (message.data as { code?: string }).code === "device-code";
+    const reply = await sealBase(
+      host,
+      peer,
+      "client",
+      "response",
+      message.requestId,
+      accepted
+        ? { ok: true, value: { identity, routes: [], scopes: [], profile: "profile" } }
+        : { ok: false, error: "denied" },
+      now,
+    );
+    return { version: 1 as const, packet: JSON.stringify(reply) };
+  };
+  await expect(connectBase("pro", true, rpc, store)).rejects.toMatchObject({ code: "changed" });
+  await expect(connectBase("pro", false, rpc, store, "other device-code")).rejects.toMatchObject({
+    code: "changed",
+  });
+  await expect(connectBase("pro", false, rpc, store, prefix + " wrong")).rejects.toMatchObject({
+    code: "denied",
+  });
+  expect(device.get("base-client:pro:pin")).toBe("old-pin");
+  await expect(
+    connectBase("pro", false, rpc, store, prefix + " device-code"),
+  ).resolves.toMatchObject({ identity });
+  expect(device.get("base-client:pro:pin")).toBe(identity.fingerprint);
+});

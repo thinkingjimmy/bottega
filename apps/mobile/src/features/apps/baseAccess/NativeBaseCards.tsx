@@ -394,7 +394,7 @@ function Request(props: Props & Runner) {
           {active && "operation" in card.intent && canOperate ? (
             <WriteReview key={key} {...props} review={active} draft={card.intent} />
           ) : null}
-          {issue === "verify" && selected ? (
+          {(issue === "verify" || issue === "changed") && selected ? (
             <>
               <TextInput
                 className="min-h-11 rounded-xl bg-subtle px-3 text-foreground"

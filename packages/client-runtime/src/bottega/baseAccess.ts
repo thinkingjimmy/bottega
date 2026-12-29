@@ -42,9 +42,22 @@ export class BaseProblem extends Schema.TaggedError<BaseProblem>()("BaseProblem"
 }
 export const isBaseProblem = Schema.is(BaseProblem);
 export type DeviceStore = {
+  exclusive?: <T>(key: string, work: () => Promise<T>) => Promise<T>;
   read: (key: string) => Promise<string | null>;
   write: (key: string, value: string) => Promise<void>;
 };
+// Native screens share one JS runtime. Browser tabs also acquire an origin-wide lock.
+let pendingWrite: Promise<unknown> = Promise.resolve();
+export function editDeviceValue<T>(
+  store: DeviceStore,
+  key: string,
+  work: () => Promise<T>,
+): Promise<T> {
+  if (store.exclusive) return store.exclusive(key, work);
+  const edit = pendingWrite.then(work, work);
+  pendingWrite = edit.catch(() => {});
+  return edit;
+}
 export type BaseRpc = (input: BaseAccessPacket) => Promise<BaseAccessPacket>;
 type Decision = typeof BaseDecision.Type;
 type Receipt = { status: "committed" | "cancelled" | "unknown"; count: number; receipt?: string };
@@ -175,7 +188,6 @@ export function makeBaseBridge(options: {
   const key = personalKey(endpoint.profile, scope);
   const list = async () =>
     decodePersonalViews(JSON.parse((await store.read(key)) ?? "[]"), { onExcessProperty: "error" });
-  let chain = Promise.resolve();
   return async (value: unknown) => {
     const cmd = decodeFrame(value, { onExcessProperty: "error" });
     switch (cmd.op) {
@@ -214,7 +226,7 @@ export function makeBaseBridge(options: {
       }
       case "save":
       case "delete": {
-        const change = chain.then(async () => {
+        return editDeviceValue(store, key, async () => {
           const views = (await list()).filter(
             (v) => v.id !== (cmd.op === "delete" ? cmd.id : cmd.view.id),
           );
@@ -224,11 +236,6 @@ export function makeBaseBridge(options: {
           await store.write(key, JSON.stringify(views));
           return views;
         });
-        chain = change.then(
-          () => {},
-          () => {},
-        );
-        return change;
       }
     }
   };

@@ -90,7 +90,7 @@ export default Effect.gen(function* () {
   yield* sql`UPDATE bottega_app_data_grants SET revoked_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE revoked_at IS NULL`;
 
   yield* sql`CREATE TRIGGER IF NOT EXISTS base_close_previous_question AFTER INSERT ON orchestration_v2_projection_messages
-    WHEN NEW.role='user' AND NOT EXISTS (SELECT 1 FROM bottega_base_outbox WHERE event_id=NEW.message_id AND kind='resume')
+    WHEN NEW.role='user' AND NOT EXISTS (SELECT 1 FROM bottega_base_outbox WHERE event_id=NEW.message_id AND kind IN ('resume','resumed'))
     BEGIN
       UPDATE bottega_base_tasks SET state='ended',task_ref=NULL,epoch=epoch+1
       WHERE thread_id=NEW.thread_id AND message_id<>NEW.message_id AND state<>'ended';
@@ -101,7 +101,7 @@ export default Effect.gen(function* () {
       UPDATE bottega_base_tasks SET task_ref=NULL,epoch=epoch+1,
         state=CASE WHEN NEW.status='completed' AND
           (EXISTS (SELECT 1 FROM bottega_base_requests r WHERE r.task_id=bottega_base_tasks.task_id
-            AND r.state IN ('pending','preparing','confirming','retry','writing'))
+            AND r.state IN ('pending','preparing','confirming','partial','retry','writing'))
            OR EXISTS (SELECT 1 FROM bottega_base_outbox o WHERE o.kind='resume' AND o.ref=bottega_base_tasks.task_id AND o.delivered IS NULL))
           THEN 'waiting' ELSE 'ended' END
       WHERE thread_id=NEW.thread_id AND run_id=NEW.run_id AND state<>'ended';
@@ -115,6 +115,6 @@ export default Effect.gen(function* () {
     WHEN NEW.retired=1 BEGIN
       UPDATE bottega_base_grants SET revoked=unixepoch()*1000,version=version+1 WHERE source_id=NEW.source_id AND revoked IS NULL;
       DELETE FROM bottega_base_selections WHERE source_id=NEW.source_id;
-      UPDATE bottega_base_previews SET state='cancelled' WHERE source_id=NEW.source_id AND state='prepared';
+      UPDATE bottega_base_previews SET state='cancelled' WHERE source_id=NEW.source_id AND state='preview';
     END`;
 });

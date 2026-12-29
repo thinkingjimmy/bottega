@@ -17,7 +17,7 @@ import * as Clock from "effect/Clock";
 import { sealBase } from "@t3tools/shared/bottega/baseEnvelope";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as TestClock from "effect/testing/TestClock";
-import { baseRoute, makeTransport } from "./BaseAccessTransport.ts";
+import { baseOrigins, baseRoute, makeTransport } from "./BaseAccessTransport.ts";
 
 const principal = async (id: string) => {
   const privateKeys = await generateBaseKeys();
@@ -127,4 +127,18 @@ it("does not route cross-device messages to loopback, credentials, arbitrary pat
   ])
     expect(baseRoute(origin)).toBeNull();
   expect(baseRoute("https://example.org")?.pathname).toBe("/api/bottega/base-access/v1");
+});
+
+it("keeps a verified tunnel available alongside direct origins without admitting arbitrary paths", () => {
+  const lan = "http://192.168.1.2:4884/";
+  const tunnel = "https://attached.example.org/";
+  const endpoints = [lan, lan, "http://localhost/", "https://example.org/private"];
+  expect(baseOrigins(endpoints, "attached.example.org")).toEqual([lan, tunnel]);
+  expect(baseOrigins(endpoints, "other.example.org/path")).toEqual([lan]);
+  expect(
+    baseOrigins(
+      Array.from({ length: 12 }, (_, index) => "http://10.0.0." + (index + 1)),
+      "attached.example.org",
+    ),
+  ).toContain(tunnel);
 });
