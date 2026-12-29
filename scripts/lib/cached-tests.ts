@@ -76,6 +76,8 @@ export function matchesTestPath(file: string, filters: Array<string>) {
   );
 }
 
+// The request arrives as a file because Linux caps one environment string at 128 KiB, which the
+// checkout's full test list nearly fills.
 export function cachedTestTasks(
   raw: string | undefined,
   root = NodePath.resolve(import.meta.dirname, "../.."),
