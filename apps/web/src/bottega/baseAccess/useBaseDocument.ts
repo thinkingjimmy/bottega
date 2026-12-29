@@ -4,7 +4,7 @@
  * [POS]: Controls document lifetime independently of the signed URL used to load its assets.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BaseProblem,
   baseDocumentKey,
@@ -42,7 +42,12 @@ export function useBaseDocument({
 }) {
   const [loaded, setLoaded] = useState<Loaded>();
   const [error, setError] = useState("");
-  const [attempt, retry] = useState({ id: 0, code: "" });
+  const [attempt, retry] = useState(0);
+  const submitted = useRef<{ attempt: number; code: string } | null>(null);
+  const reload = (code?: string) => {
+    submitted.current = code ? { attempt: attempt + 1, code } : null;
+    retry(attempt + 1);
+  };
   // A missing host unmounts the sandbox. Its entry URL cannot be used to load
   // another document, even if the same computer later comes back.
   if (!host && loaded) setLoaded(undefined);
@@ -52,7 +57,10 @@ export function useBaseDocument({
     let current = true;
     let renewal: ReturnType<typeof setTimeout> | undefined;
     const load = async () => {
-      const client = await connect(environmentId, attempt.code || undefined);
+      // A device code enrolls the client once, even if the next table load fails.
+      const code = submitted.current?.attempt === attempt ? submitted.current.code : undefined;
+      submitted.current = null;
+      const client = await connect(environmentId, code);
       const catalog = await client.call<BaseCatalog>({
         op: "describe",
         target: projectId ? { kind: "project", projectId } : { kind: "appData", dataId: dataId! },
@@ -91,7 +99,7 @@ export function useBaseDocument({
       }));
       setError("");
       renewal = setTimeout(
-        () => retry((v) => ({ id: v.id + 1, code: "" })),
+        () => retry((v) => v + 1),
         Math.max(1000, mount.expiresAt - Date.now() - 5000),
       );
     };
@@ -107,5 +115,5 @@ export function useBaseDocument({
     };
   }, [host, environmentId, attempt, dataId, projectId, choice, opened, connect]);
 
-  return { loaded, error, reload: (code = "") => retry((v) => ({ id: v.id + 1, code })) };
+  return { loaded, error, reload };
 }

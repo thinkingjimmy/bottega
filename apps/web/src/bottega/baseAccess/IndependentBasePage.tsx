@@ -163,7 +163,13 @@ function SessionPage({
           ) : (
             <T>Base could not connect. Check the computer and try again.</T>
           )}
-          <Button variant="outline" onClick={() => reload(code)}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              reload(code);
+              setCode("");
+            }}
+          >
             <T>Try again</T>
           </Button>
         </div>

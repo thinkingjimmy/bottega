@@ -564,7 +564,8 @@ export function NativeBasePage({
   const [loaded, setLoaded] = useState<Loaded>();
   const [choice, choose] = useState(tableId);
   const [code, setCode] = useState("");
-  const [attempt, retry] = useState({ key: 0, code: "" });
+  const [attempt, retry] = useState(0);
+  const submitted = useRef<{ attempt: number; code: string } | null>(null);
   const [error, setError] = useState("");
   const canManage = useEnvironmentScope(environmentId, AuthAccessWriteScope);
   const canClean = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
@@ -572,7 +573,10 @@ export function NativeBasePage({
   useEffect(() => {
     let current = true;
     const open = async () => {
-      const endpoint = await mobileBaseClient(environmentId, attempt.code || undefined);
+      const verification =
+        submitted.current?.attempt === attempt ? submitted.current.code : undefined;
+      submitted.current = null;
+      const endpoint = await mobileBaseClient(environmentId, verification);
       const catalog = await endpoint.call<BaseCatalog>({
         op: "describe",
         target: projectId ? { kind: "project", projectId } : { kind: "appData", dataId: dataId! },
@@ -587,7 +591,6 @@ export function NativeBasePage({
       if (current) {
         setLoaded({ endpoint, catalog, tableId: selected });
         setError("");
-        setCode("");
       }
     };
     void open().catch((e) => {
@@ -651,13 +654,17 @@ export function NativeBasePage({
           ) : null}
           <BaseAction
             label={gt`Try again`}
-            onPress={() => retry((a) => ({ key: a.key + 1, code }))}
+            onPress={() => {
+              submitted.current = code ? { attempt: attempt + 1, code } : null;
+              setCode("");
+              retry(attempt + 1);
+            }}
           />
         </View>
       ) : null}
       {!loaded && !error ? <AppText className="p-4">{gt`Opening Base…`}</AppText> : null}
       {loaded && permissions ? (
-        <Access loaded={loaded} onStale={() => retry((v) => ({ key: v.key + 1, code: "" }))} />
+        <Access loaded={loaded} onStale={() => retry((v) => v + 1)} />
       ) : null}
       {selection && loaded?.tableId ? (
         <BaseConversations
