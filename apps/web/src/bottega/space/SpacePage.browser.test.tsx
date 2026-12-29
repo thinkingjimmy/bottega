@@ -2103,3 +2103,17 @@ it("opens isolated projectless appData datasets from Space and deletes the whole
     );
   });
 });
+
+it("restores a Space search when returning from a Base table", async () => {
+  setup();
+  {
+    await using screen = await render(<SpaceHarness />);
+    await userEvent.type(screen.getByRole("searchbox"), "expenses");
+    await userEvent.click(screen.getByText("expenses"));
+  }
+  await using screen = await render(<SpaceHarness />);
+  await expect.element(screen.getByRole("searchbox")).toHaveValue("expenses");
+  expect(mocks.navigate).toHaveBeenCalledWith(
+    expect.objectContaining({ to: "/apps/$projectId/$appId" }),
+  );
+});

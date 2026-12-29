@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// bottega: Keep each result with the message that requested it.
+import { NativeBaseSources } from "../apps/baseAccess/NativeBaseCards";
 // bottega: Read aloud waits for product approval.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 // bottega: Place private receipts beside their replies in the native feed.
@@ -3373,6 +3375,8 @@ function renderFeedEntry(
               ) : null}
             </UserMessageFooterRow>
           ) : null}
+          {/* bottega: The same question can have multiple independent sources. */}
+          <NativeBaseSources messageId={message.id} />
         </Animated.View>
       );
     }
@@ -3516,7 +3520,10 @@ function UserMessageContent(props: UserMessageContentProps) {
   const body = splitUserMessageFileQuotes(liveText, props.context?.records);
   const { text, secrets } = linkPastedSecretReferences(
     replaceComposerContextReferences(body.text, (ref) => {
-      const available = props.context?.records.some((record) => record.contextId === ref.contextId);
+      // bottega: Only the server resolves a Base reference. No source metadata is in the message.
+      const available =
+        ref.kind === "base-selection" ||
+        props.context?.records.some((record) => record.contextId === ref.contextId);
       const label = available
         ? displayLabel(ref.label, ref.contextId)
         : gt`${{ label: ref.label }} (unavailable)`;

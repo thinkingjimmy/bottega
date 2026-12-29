@@ -48,9 +48,11 @@ import type {
 } from "./RetentionEngine.ts";
 import type { SqlPolicy } from "./SqlPolicy.ts";
 
+import type { accessBase, SourceInput } from "./BaseSource.ts";
 import type { projectRecords, recordPolicy, ProjectRecordScope } from "./ProjectRecords.ts";
 import type { ProjectRecordsResult } from "@t3tools/contracts/bottega";
 interface ConnectionParts {
+  readonly accessBase: typeof accessBase;
   readonly recordPolicy: typeof recordPolicy;
   readonly projectRecords: typeof projectRecords;
   readonly inspectProjectTables: typeof inspectProjectTables;
@@ -140,6 +142,7 @@ export interface VacuumSnapshotResult {
 
 // Host.ts sends this function to the worker as source text. Use only its parameters and globals.
 export function makeConnection({
+  accessBase,
   projectRecords,
   recordPolicy,
   inspectProjectTables,
@@ -206,6 +209,13 @@ export function makeConnection({
       table_epoch INTEGER NOT NULL DEFAULT 0
     ) WITHOUT ROWID;
 
+    CREATE TABLE IF NOT EXISTS _bottega_field_identity (
+      table_id TEXT NOT NULL,
+      column_name TEXT NOT NULL,
+      generation INTEGER NOT NULL,
+      PRIMARY KEY (table_id, column_name)
+    ) WITHOUT ROWID;
+
     CREATE TABLE IF NOT EXISTS _bottega_row_revisions (
       table_id TEXT NOT NULL,
       key_json TEXT NOT NULL,
@@ -226,6 +236,13 @@ export function makeConnection({
       ON _bottega_attachment_ops (applied_at)
       WHERE result_json IS NOT NULL;
 
+    CREATE TABLE IF NOT EXISTS _bottega_base_identity (
+      id INTEGER PRIMARY KEY CHECK(id=1), instance TEXT NOT NULL
+    );
+    INSERT OR IGNORE INTO _bottega_base_identity VALUES(1,lower(hex(randomblob(16))));
+    CREATE TABLE IF NOT EXISTS _bottega_base_write_ops (
+      operation_id TEXT PRIMARY KEY, digest TEXT NOT NULL, state TEXT NOT NULL, affected INTEGER NOT NULL, applied_at INTEGER NOT NULL
+    ) WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS _bottega_db_meta (
       id           INTEGER PRIMARY KEY CHECK (id = 1),
       data_version INTEGER NOT NULL DEFAULT 1,
@@ -730,7 +747,11 @@ export function makeConnection({
     }
   }
 
-  function query(db: NodeSqlite.DatabaseSync, input: QueryInput): ProjectDbQueryResult {
+  function query(
+    db: NodeSqlite.DatabaseSync,
+    input: QueryInput,
+    generation?: (id: string, epoch: number) => string,
+  ): ProjectDbQueryResult {
     policy.readOwners(db);
     if ([input.withRecordIdentity, input.withTableVersion].some((t) => t && policy.hidden(t)))
       throw fail("reserved_table", "That table is unavailable to this App.");
@@ -878,7 +899,16 @@ export function makeConnection({
                   revMap.set(String(revRow.key_json), Number(revRow.revision));
                 }
               }
+              const prefix = generation?.(target.tableId, target.tableEpoch);
               recordIdentity = {
+                ...(prefix && rowKeyJsons.every((key) => prefix.length + 1 + key.length <= 4096)
+                  ? {
+                      records: rowKeyJsons.map((key) => ({
+                        key: prefix + ":" + key,
+                        revision: revMap.get(key) ?? 0,
+                      })),
+                    }
+                  : {}),
                 tableId: target.tableId,
                 tableEpoch: target.tableEpoch,
                 rowRevisions: rowKeyJsons.map(
@@ -2937,7 +2967,11 @@ export function makeConnection({
   async function open(
     directory: string,
     check?: { readonly empty: boolean },
-    options?: { readonly timeZone?: string | undefined; readonly maxBytes?: number | undefined },
+    options?: {
+      readonly timeZone?: string | undefined;
+      readonly maxBytes?: number | undefined;
+      readonly baseGeneration?: string | undefined;
+    },
   ) {
     const quotaBytes =
       typeof options?.maxBytes === "number" &&
@@ -3021,6 +3055,9 @@ export function makeConnection({
           ensureTableIds(writer);
           if (check) policy.ensureBaseFieldsLabel(writer);
           compactAttachmentOps(writer);
+          writer
+            .prepare("DELETE FROM _bottega_base_write_ops WHERE applied_at < ?")
+            .run(Date.now() - tombstoneRetentionMs);
         }),
       );
       const readConnection = new sqlite.DatabaseSync(database, check ? {} : { readOnly: true });
@@ -3028,6 +3065,8 @@ export function makeConnection({
       await run(() => readConnection.exec(settings));
       const dataVersion = writer.prepare("PRAGMA main.data_version");
       const schemaVersion = writer.prepare("PRAGMA main.schema_version");
+      let externalVersion = dataVersion.get()?.data_version;
+      let externalToken = options?.baseGeneration ?? "";
       let syncedSchemaVersion = -1;
       function ensureRevisionTriggersSyncedInTx() {
         const current = Number(schemaVersion.get()?.schema_version ?? -1);
@@ -3039,6 +3078,29 @@ export function makeConnection({
       }
       function resetRevisionTriggerSync() {
         syncedSchemaVersion = -1;
+      }
+      // The project editor and the permission service must refer to the same row generation.
+      function baseIdentity() {
+        const current = dataVersion.get()?.data_version;
+        if (externalVersion !== current) {
+          externalVersion = current;
+          externalToken = newConnectionId();
+          resetRevisionTriggerSync();
+        }
+        const file = JSON.stringify([directory, identity?.dev, identity?.ino]);
+        const instance = sha256(
+          JSON.stringify([
+            file,
+            writer.prepare("SELECT instance FROM _bottega_base_identity").get()?.instance,
+          ]),
+        );
+        return {
+          instance,
+          generation: (id: string, epoch: number, zone?: string) =>
+            sha256(
+              JSON.stringify([instance, externalToken, id, epoch, zone ? ["x-v1", zone] : null]),
+            ),
+        };
       }
       const written = new Map<string, number>();
       function tableVersion(table: string) {
@@ -3075,6 +3137,39 @@ export function makeConnection({
             retention.bumpDataVersion(writer, new Date().toISOString());
           }
         },
+        baseGeneration: () => {
+          assertPresent();
+          return externalVersion === dataVersion.get()?.data_version ? externalToken : null;
+        },
+        accessBase: (input: SourceInput) =>
+          run(async () => {
+            const writing = input.action === "commit" || input.action === "cancel";
+            const result = await policy.inTransaction(writer, writing, () => {
+              const generation = baseIdentity();
+              if (input.action === "commit") {
+                if (!input.batch || Date.now() >= input.batch.expires)
+                  throw fail("invalid_request", "The write preview expired.");
+                ensureRevisionTriggersSyncedInTx();
+              }
+              const meta = retention.readMetadata(writer, quotaBytes);
+              const out = accessBase(input, {
+                db: writer,
+                policy,
+                ...generation,
+                hash: sha256,
+                fail,
+                version: tableVersion,
+                timeZone: meta.timeZone,
+                retention: meta.retentionPolicy,
+              });
+              if (out.changed) retention.bumpDataVersion(writer, new Date().toISOString());
+              if (writing) checkQuotaInTx(writer, quotaBytes, false);
+              assertPresent();
+              return out;
+            });
+            if (result.changed) recordWrites([result.changed]);
+            return result;
+          }),
         appRecords: (scope: ProjectRecordScope) =>
           run(async () => {
             const writing =
@@ -3105,7 +3200,13 @@ export function makeConnection({
               input.withTableVersion === undefined
                 ? undefined
                 : tableVersion(input.withTableVersion);
-            const result = query(readConnection, input);
+            const result = query(
+              readConnection,
+              input,
+              input.withBaseRecords && input.withRecordIdentity
+                ? baseIdentity().generation
+                : undefined,
+            );
             return version === undefined ? result : { ...result, tableVersion: version };
           }),
         exec: (input: ExecInput) =>

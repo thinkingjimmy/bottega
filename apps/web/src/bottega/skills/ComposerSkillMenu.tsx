@@ -80,6 +80,7 @@ const createSubMenuWidth = "w-[min(16rem,calc(50dvw-1.5rem))] min-w-0";
 export function ComposerSkillMenu({
   prompt,
   onAttach,
+  onSpace,
   onPickFolder,
   onAddSecret,
   onSketch,
@@ -88,6 +89,7 @@ export function ComposerSkillMenu({
 }: {
   prompt: string;
   onSketch?: (() => void) | undefined;
+  onSpace?: (() => void) | undefined;
   onAttach?: (() => void) | undefined;
   onPickFolder?: (() => void) | undefined;
   onAddSecret?: (() => void) | undefined;
@@ -154,6 +156,14 @@ export function ComposerSkillMenu({
           <MenuItem onClick={onAttach}>
             <PaperclipIcon aria-hidden />
             <MenuItemLabel>{gt`Attach files`}</MenuItemLabel>
+          </MenuItem>
+        ) : null}
+        {onSpace ? (
+          <MenuItem onClick={onSpace}>
+            <DatabaseIcon aria-hidden />
+            <MenuItemLabel>
+              <T>Add from Space</T>
+            </MenuItemLabel>
           </MenuItem>
         ) : null}
         {onAddSecret && (

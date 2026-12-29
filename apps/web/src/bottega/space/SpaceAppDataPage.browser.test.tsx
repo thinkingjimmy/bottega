@@ -1,6 +1,6 @@
 /**
  * [INPUT]: SpaceAppDataPageView rendered with injected in-memory backend callbacks and Atom state (zero vi.mock).
- * [OUTPUT]: Verifies hidden tables stay hidden, row deletion by PK, retention conflict re-preview, and whole-dataset deletion via appData.delete.
+ * [OUTPUT]: Verifies hidden tables stay hidden, row deletion by PK, retention conflicts, and whole-dataset deletion from a table.
  * [POS]: Browser coverage for isolated App dataset management in Space.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -52,7 +52,13 @@ const baseSummary: AppDataSummary = {
     maxRows: 5000,
   },
   tables: [
-    { name: "history_items", description: "Main", hidden: false, rowCount: 2 },
+    {
+      tableId: "tbl_history01",
+      name: "history_items",
+      description: "Main",
+      hidden: false,
+      rowCount: 2,
+    },
     { name: "helper_views", description: "Hidden events", hidden: true, rowCount: 10 },
     { name: "helper_state", description: "Hidden state", hidden: true, rowCount: 1 },
   ],
@@ -61,6 +67,7 @@ const baseSummary: AppDataSummary = {
 
 const tablesResponse: ProjectDbTablesResult = [
   {
+    tableId: "tbl_history01",
     name: "history_items",
     description: "Main",
     hidden: false,
@@ -126,15 +133,23 @@ it("hides helper tables, deletes rows by PK, recovers from retention conflict, a
   });
   const deleteDataset = vi.fn(async () => {});
   const onBack = vi.fn();
+  const onBackToSpace = vi.fn();
+  const notes = {
+    tableId: "tbl_notes01",
+    name: "notes",
+    description: "Saved notes",
+    hidden: false,
+    rowCount: 3,
+  };
 
   const backend: SpaceAppDataBackend = {
     summaryAtom: Atom.make<AsyncResult.AsyncResult<AppDataSummary, unknown>>(
-      AsyncResult.success(baseSummary),
+      AsyncResult.success({ ...baseSummary, tables: [...baseSummary.tables, notes] }),
     ),
     changeAtom: Atom.make<AsyncResult.AsyncResult<AppDataChanged, unknown>>(AsyncResult.initial()),
     canWrite: true,
     canDeleteDataset: true,
-    loadTables: async () => tablesResponse,
+    loadTables: async () => [...tablesResponse, { ...notes, columns: [] }],
     queryRows: async () => rowsResponse,
     execSql,
     previewRetentionPolicy: async () => {
@@ -149,20 +164,27 @@ it("hides helper tables, deletes rows by PK, recovers from retention conflict, a
     },
     applyRetentionPolicy,
     deleteDataset,
-    onBack,
   };
 
   await using _screen = await render(
     <ToastProvider>
       <SidebarProvider>
-        <SpaceAppDataPageView dataId={dataId} environmentId={envId} backend={backend} />
+        <SpaceAppDataPageView
+          dataId={dataId}
+          environmentId={envId}
+          initialTableId="tbl_history01"
+          backend={backend}
+          onBack={onBack}
+          onBackToSpace={onBackToSpace}
+        />
       </SidebarProvider>
     </ToastProvider>,
   );
 
-  // Visible table & rows render; hidden helper tables are never rendered.
+  // Management stays on the selected table, even though deletion affects both visible tables.
   await expect.element(page.getByText("First saved entry")).toBeVisible();
   await expect.element(page.getByText("history_items")).toBeVisible();
+  expect(document.body.textContent).not.toContain(notes.name);
   expect(document.body.textContent).not.toContain("helper_views");
   expect(document.body.textContent).not.toContain("helper_state");
 
@@ -199,6 +221,7 @@ it("hides helper tables, deletes rows by PK, recovers from retention conflict, a
 
   // Whole-dataset delete warns about authorized projects and calls deleteDataset (never trashTable).
   await userEvent.click(page.getByRole("button", { name: "Delete dataset" }));
+  await expect.element(page.getByRole("alertdialog").getByText(/^5 rows ·/)).toBeVisible();
   await expect
     .element(page.getByText(/Read access for 2 authorized projects will be revoked/i))
     .toBeVisible();
@@ -207,7 +230,8 @@ it("hides helper tables, deletes rows by PK, recovers from retention conflict, a
   await vi.waitFor(() => {
     expect(deleteDataset).toHaveBeenCalledWith(envId, dataId);
   });
-  expect(onBack).toHaveBeenCalledTimes(1);
+  expect(onBackToSpace).toHaveBeenCalledTimes(1);
+  expect(onBack).not.toHaveBeenCalled();
 });
 
 it("clears stale rows and disables delete when switching tables while the second query is pending, and refreshes on repeated same-table writes (F4, F19)", async () => {
@@ -282,7 +306,6 @@ it("clears stale rows and disables delete when switching tables while the second
       cutoffUtc: null,
     }),
     deleteDataset: async () => {},
-    onBack: () => {},
   };
 
   const registry = AtomRegistry.make();
@@ -290,7 +313,12 @@ it("clears stale rows and disables delete when switching tables while the second
     <RegistryContext.Provider value={registry}>
       <ToastProvider>
         <SidebarProvider>
-          <SpaceAppDataPageView dataId={dataId} environmentId={envId} backend={backend} />
+          <SpaceAppDataPageView
+            dataId={dataId}
+            environmentId={envId}
+            backend={backend}
+            onBack={() => {}}
+          />
         </SidebarProvider>
       </ToastProvider>
     </RegistryContext.Provider>,
@@ -351,6 +379,7 @@ it("clears stale rows and disables delete when switching tables while the second
 });
 
 it("displays query errors immediately instead of spinning forever while keeping mutations disabled (F34)", async () => {
+  let connected = false;
   const backend: SpaceAppDataBackend = {
     summaryAtom: Atom.make<AsyncResult.AsyncResult<AppDataSummary, unknown>>(
       AsyncResult.success(baseSummary),
@@ -360,7 +389,8 @@ it("displays query errors immediately instead of spinning forever while keeping 
     canDeleteDataset: true,
     loadTables: async () => tablesResponse,
     queryRows: async () => {
-      throw new Error("Simulated SQLite read failure");
+      if (!connected) throw new Error("Simulated SQLite read failure");
+      return rowsResponse;
     },
     execSql: async () => ({ changes: 0, lastInsertRowid: 0 }),
     previewRetentionPolicy: async () => ({
@@ -379,17 +409,24 @@ it("displays query errors immediately instead of spinning forever while keeping 
       cutoffUtc: null,
     }),
     deleteDataset: async () => {},
-    onBack: () => {},
   };
 
   await using _screen = await render(
     <ToastProvider>
       <SidebarProvider>
-        <SpaceAppDataPageView dataId={dataId} environmentId={envId} backend={backend} />
+        <SpaceAppDataPageView
+          dataId={dataId}
+          environmentId={envId}
+          backend={backend}
+          onBack={() => {}}
+        />
       </SidebarProvider>
     </ToastProvider>,
   );
 
   await expect.element(page.getByRole("alert")).toHaveTextContent("Simulated SQLite read failure");
   await expect.element(page.getByRole("button", { name: "Clear data" })).toBeDisabled();
+  connected = true;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect.element(page.getByText("First saved entry")).toBeVisible();
 });

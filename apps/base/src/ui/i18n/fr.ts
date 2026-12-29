@@ -6,6 +6,26 @@
  */
 
 export const fr = {
+  baseAuthor: "Auteur",
+  lastViewed: "Dernière consultation",
+  basePost: "Publication",
+  baseOriginal: "Publication d’origine",
+  viewCount: "Consultations",
+  askBaseFailed:
+    "Impossible d’ajouter cette sélection. Actualisez la table ou sélectionnez moins de lignes.",
+  askBase: "Demander à l’agent",
+  personalView: "Vue personnelle",
+  saveViewChanges: "Mettre à jour la vue",
+  viewedDay: "Jour de consultation",
+  dateToday: "Aujourd’hui",
+  dateYesterday: "Hier",
+  dateWeek: "7 derniers jours",
+  dateMonth: "30 derniers jours",
+  dateAll: "Toutes les dates",
+  basePartial: "Résultats partiels",
+  repairView: "Les champs ont changé. Vérifiez cette vue.",
+  baseUnique: "Compter les valeurs distinctes",
+  columnWidth: "Largeur de colonne",
   noGrouping: "Aucun regroupement",
   subtotal: "Sous-total",
   subtotalFor: "Sous-total du groupe {{group}}",

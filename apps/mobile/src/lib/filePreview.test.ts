@@ -198,6 +198,11 @@ vi.mock("../features/apps/pullRequest/MessagePullRequestCards", () => ({
   MessagePullRequestCards: () => null,
 }));
 
+// bottega: Standalone file previews have no Base session or native key store.
+vi.mock("../features/apps/baseAccess/NativeBaseCards", () => ({
+  NativeBaseSources: () => null,
+}));
+
 // bottega: The postcard imports a native SwiftUI picker that jsdom cannot load.
 vi.mock("../features/apps/workspace/MobileSnoozeLetter", () => ({
   MobileSnoozeLetterNotice: () => null,

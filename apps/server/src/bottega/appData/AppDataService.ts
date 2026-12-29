@@ -9,7 +9,6 @@
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
-import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   APP_DATA_DEFAULT_QUOTA_BYTES,
   AppDataId,
@@ -24,18 +23,12 @@ import {
   type AppDataExecInput,
   type AppDataGetInput,
   type AppDataGetMetadataInput,
-  type AppDataGrantProjectInput,
-  type AppDataGrantSummary,
   type AppDataLibraryChanged,
-  type AppDataListGrantsInput,
-  type AppDataListGrantsResult,
   type AppDataListInput,
   type AppDataListResult,
   type AppDataMigrateInput,
   type AppDataPreviewRetentionInput,
   type AppDataQueryInput,
-  type AppDataRevokeProjectInput,
-  type AppDataRevokeProjectResult,
   type AppDataSetTableVisibilityInput,
   type AppDataSubscribeInput,
   type AppDataSummary,
@@ -64,6 +57,7 @@ import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as SqlClient from "effect/sql/SqlClient";
+import { makeBaseFileTracker } from "../../projectDb/BaseFileIdentity.ts";
 import { ServerConfig } from "../../config.ts";
 import {
   defaultTimeLimits,
@@ -87,36 +81,6 @@ interface AppDataRow {
   readonly deleted_at: string | null;
 }
 
-interface AppDataGrantRow {
-  readonly data_id: string;
-  readonly project_id: string;
-  readonly allowed_tables_json: string;
-  readonly granted_at: string;
-  readonly revoked_at: string | null;
-}
-
-export interface ProjectGrantedDatasetSummary {
-  readonly dataId: AppDataId;
-  readonly appId: string;
-  readonly name: string;
-  readonly description: string;
-  readonly timeZone: string;
-  readonly allowedTables: ReadonlyArray<{
-    readonly name: string;
-    readonly description: string;
-    readonly rowCount: number;
-  }>;
-  readonly grantedAt: string;
-}
-
-const AllowedTablesJsonSchema = Schema.fromJsonString(Schema.Array(Schema.String));
-const decodeAllowedTablesOption = Schema.decodeOption(AllowedTablesJsonSchema);
-const encodeAllowedTables = Schema.encodeSync(AllowedTablesJsonSchema);
-const decodeAllowedTables = (raw: string): ReadonlyArray<string> => {
-  const decoded = decodeAllowedTablesOption(raw);
-  return decoded._tag === "Some" ? decoded.value : [];
-};
-
 export interface AppDataServiceOptions {
   readonly rootDir?: string | undefined;
   readonly timeLimits?: Partial<TimeLimits> | undefined;
@@ -126,6 +90,7 @@ export interface AppDataServiceOptions {
   readonly workers?: ReturnType<typeof makeConnectionWorkers> | undefined;
 }
 
+const installedManifest = Schema.decodeUnknownOption(Schema.fromJsonString(AppManifest));
 const isDbError = Schema.is(ProjectDbError);
 const statementLimit = 40 * 1024 * 1024;
 const DEFAULT_RETENTION_SWEEP_MS = 15 * 60_000;
@@ -164,9 +129,18 @@ function detectHostTimeZone(): string {
   return "UTC";
 }
 
+import type { SourceInput, SourceResult } from "../../projectDb/worker/BaseSource.ts";
+import { AppManifest } from "@t3tools/contracts/bottega";
+import * as Option from "effect/Option";
+import { X_APP_SOURCE } from "@t3tools/shared/bottega/appInstallLinks";
+
 export class AppDataService extends Context.Service<
   AppDataService,
   {
+    readonly accessBase: (
+      dataId: AppDataId,
+      input: SourceInput,
+    ) => Effect.Effect<SourceResult, ProjectDbError>;
     readonly create: (input: AppDataCreateInput) => Effect.Effect<AppDataSummary, ProjectDbError>;
     readonly list: (input?: AppDataListInput) => Effect.Effect<AppDataListResult, ProjectDbError>;
     readonly get: (input: AppDataGetInput) => Effect.Effect<AppDataSummary, ProjectDbError>;
@@ -201,21 +175,6 @@ export class AppDataService extends Context.Service<
     readonly applyRetentionPolicy: (
       input: AppDataApplyRetentionInput,
     ) => Effect.Effect<ProjectDbApplyRetentionResult, ProjectDbError>;
-    readonly listGrants: (
-      input: AppDataListGrantsInput,
-    ) => Effect.Effect<AppDataListGrantsResult, ProjectDbError>;
-    readonly grantProject: (
-      input: AppDataGrantProjectInput,
-    ) => Effect.Effect<AppDataGrantSummary, ProjectDbError>;
-    readonly revokeProject: (
-      input: AppDataRevokeProjectInput,
-    ) => Effect.Effect<AppDataRevokeProjectResult, ProjectDbError>;
-    readonly listGrantedForProject: (
-      projectId: ProjectId,
-    ) => Effect.Effect<ReadonlyArray<ProjectGrantedDatasetSummary>, ProjectDbError>;
-    readonly queryForProject: (
-      input: AppDataQueryInput & { readonly projectId: ProjectId },
-    ) => Effect.Effect<ProjectDbQueryResult, ProjectDbError>;
     readonly enforceRetentionSweep: () => Effect.Effect<number, ProjectDbError>;
     readonly subscribe: (
       input: AppDataSubscribeInput,
@@ -238,6 +197,7 @@ export const make = Effect.fn("AppDataService.make")(function* (
   const idleLimit = options.idleLimit ?? 5 * 60_000;
   const nowMs = options.nowMs ?? (() => Date.now());
   const workers = options.workers ?? makeConnectionWorkers();
+  const trackFile = makeBaseFileTracker(sql);
   const lock = yield* KeyedLock.make<string>();
   const scope = yield* Effect.scope;
 
@@ -316,9 +276,9 @@ export const make = Effect.fn("AppDataService.make")(function* (
     dataId: string,
   ) {
     const rows = yield* sql<{ readonly count: number }>`
-      SELECT COUNT(*) AS count
-      FROM bottega_app_data_grants
-      WHERE data_id = ${dataId} AND revoked_at IS NULL
+      SELECT COUNT(DISTINCT json_array(g.mini,g.project_id,g.generation)) AS count
+      FROM bottega_base_grants g JOIN bottega_base_sources s USING(source_id)
+      WHERE s.kind='appData' AND s.target=${dataId} AND s.retired=0 AND g.revoked IS NULL AND g.task_id IS NULL
     `.pipe(Effect.mapError(dbError));
     return Number(rows[0]?.count ?? 0);
   });
@@ -378,6 +338,7 @@ export const make = Effect.fn("AppDataService.make")(function* (
           workers.open(
             { directory: dir, timeZone: row.time_zone, maxBytes: row.quota_bytes },
             limits.migrate,
+            trackFile,
           ),
         catch: dbError,
       });
@@ -432,6 +393,10 @@ export const make = Effect.fn("AppDataService.make")(function* (
     );
   });
 
+  const isInternalTable = (appId: string, name: string) =>
+    /^(_base_|_bottega_|sqlite_)/iu.test(name) ||
+    (appId === X_APP_SOURCE.packageId && name !== "x_history");
+
   const buildSummaryLocked = Effect.fn("AppDataService.buildSummaryLocked")(function* (
     row: AppDataRow,
     connection: ConnectionWorker,
@@ -464,7 +429,7 @@ export const make = Effect.fn("AppDataService.make")(function* (
         name: table.name,
         ...(table.tableId ? { tableId: table.tableId } : {}),
         description: table.description,
-        hidden: table.hidden === true,
+        hidden: table.hidden === true || isInternalTable(row.app_id, table.name),
         rowCount: table.rowCount,
       })),
       authorizedProjectCount,
@@ -507,6 +472,39 @@ export const make = Effect.fn("AppDataService.make")(function* (
   }
 
   return AppDataService.of({
+    accessBase: Effect.fn("AppDataService.accessBase")(function* (dataId, input) {
+      return yield* withDataset(dataId, { enforceBeforeRead: true }, (connection, row) =>
+        Effect.gen(function* () {
+          const x = row.app_id === X_APP_SOURCE.packageId;
+          if (x) {
+            const origins =
+              yield* sql`SELECT 1 FROM bottega_base_app_origins WHERE data_id=${dataId} AND package_id=${X_APP_SOURCE.packageId} AND repo=${X_APP_SOURCE.repo}`.pipe(
+                Effect.mapError(dbError),
+              );
+            if (!origins.length)
+              return yield* new ProjectDbError({
+                code: "invalid_request",
+                message: "Verify this X installation before viewing its data.",
+              });
+          }
+          // Read from the active, verified installation on every access. Uninstall removes the write ceiling.
+          const [installation] = x
+            ? []
+            : yield* sql<{ manifest_json: string }>`SELECT manifest_json FROM bottega_installed_apps
+           WHERE data_id=${dataId} AND package_id=${row.app_id}`.pipe(Effect.mapError(dbError));
+          const manifest = installation
+            ? Option.getOrUndefined(installedManifest(installation.manifest_json))
+            : undefined;
+          const permissions =
+            manifest && manifest.id === row.app_id ? (manifest.baseWrites ?? []) : [];
+          return yield* Effect.tryPromise({
+            try: () =>
+              connection.call("accessBase", { ...input, x, app: true, permissions }, limits.query),
+            catch: dbError,
+          });
+        }),
+      );
+    }),
     create: Effect.fn("AppDataService.create")(function* (input: AppDataCreateInput) {
       const dataId =
         input.dataId ?? AppDataId.make(`appdata_${NodeCrypto.randomBytes(12).toString("hex")}`);
@@ -603,13 +601,9 @@ export const make = Effect.fn("AppDataService.make")(function* (
               Effect.gen(function* () {
                 const activeGrants = yield* sql<{ readonly count: number }>`
                 SELECT COUNT(*) AS count
-                FROM bottega_app_data_grants
-                WHERE data_id = ${dataId} AND revoked_at IS NULL
-              `;
-                yield* sql`
-                UPDATE bottega_app_data_grants
-                SET revoked_at = ${nowIso}
-                WHERE data_id = ${dataId} AND revoked_at IS NULL
+                FROM bottega_base_grants g JOIN bottega_base_sources s USING(source_id)
+                WHERE s.kind='appData' AND s.target=${dataId} AND g.revoked IS NULL
+                  AND (g.expires IS NULL OR g.expires>${nowMs()})
               `;
                 yield* sql`
                 UPDATE bottega_app_data
@@ -766,11 +760,15 @@ export const make = Effect.fn("AppDataService.make")(function* (
     }),
 
     tables: Effect.fn("AppDataService.tables")(function* ({ dataId }: AppDataTablesInput) {
-      return yield* withDataset(dataId, { enforceBeforeRead: true }, (connection) =>
+      return yield* withDataset(dataId, { enforceBeforeRead: true }, (connection, row) =>
         Effect.tryPromise({
           try: () => connection.call("tables", null, limits.tables),
           catch: dbError,
-        }),
+        }).pipe(
+          Effect.map((tables) =>
+            tables.map((t) => (isInternalTable(row.app_id, t.name) ? { ...t, hidden: true } : t)),
+          ),
+        ),
       );
     }),
 
@@ -861,221 +859,7 @@ export const make = Effect.fn("AppDataService.make")(function* (
       );
     }),
 
-    listGrants: Effect.fn("AppDataService.listGrants")(function* ({
-      dataId,
-    }: AppDataListGrantsInput) {
-      yield* requireActiveRow(dataId);
-      const rows = yield* sql<AppDataGrantRow>`
-        SELECT data_id, project_id, allowed_tables_json, granted_at, revoked_at
-        FROM bottega_app_data_grants
-        WHERE data_id = ${dataId} AND revoked_at IS NULL
-        ORDER BY granted_at DESC, project_id ASC
-      `.pipe(Effect.mapError(dbError));
-      return {
-        grants: rows.map((row) => ({
-          dataId: AppDataId.make(row.data_id),
-          projectId: row.project_id as ProjectId,
-          allowedTables: [...decodeAllowedTables(row.allowed_tables_json)],
-          grantedAt: row.granted_at,
-        })),
-      };
-    }),
-
-    grantProject: Effect.fn("AppDataService.grantProject")(function* (
-      input: AppDataGrantProjectInput,
-    ) {
-      return yield* withDataset(input.dataId, { enforceBeforeRead: false }, (connection) =>
-        Effect.gen(function* () {
-          const allTables = yield* Effect.tryPromise({
-            try: () => connection.call("tables", null, limits.tables),
-            catch: dbError,
-          });
-          const byKey = new Map(allTables.map((t) => [nameKey(t.name), t]));
-          const canonicalTables: string[] = [];
-          const seen = new Set<string>();
-          for (const requested of input.allowedTables) {
-            const key = nameKey(requested);
-            if (seen.has(key)) continue;
-            const table = byKey.get(key);
-            if (!table || table.hidden === true) {
-              return yield* new ProjectDbError({
-                code: "invalid_request",
-                message: `Table "${requested}" is not a visible table in this dataset.`,
-              });
-            }
-            seen.add(key);
-            canonicalTables.push(table.name);
-          }
-          if (canonicalTables.length === 0) {
-            return yield* new ProjectDbError({
-              code: "invalid_request",
-              message: "Select at least one visible table to grant read-only access.",
-            });
-          }
-          const nowIso = new Date(nowMs()).toISOString();
-          const encoded = encodeAllowedTables(canonicalTables);
-          yield* sql`
-            INSERT INTO bottega_app_data_grants (data_id, project_id, allowed_tables_json, granted_at, revoked_at)
-            VALUES (${input.dataId}, ${input.projectId}, ${encoded}, ${nowIso}, NULL)
-            ON CONFLICT (data_id, project_id) DO UPDATE SET
-              allowed_tables_json = excluded.allowed_tables_json,
-              granted_at = excluded.granted_at,
-              revoked_at = NULL
-          `.pipe(Effect.mapError(dbError));
-          yield* touchUpdatedAt(input.dataId);
-          yield* publishLibraryChange("updated", input.dataId);
-          return {
-            dataId: input.dataId,
-            projectId: input.projectId,
-            allowedTables: canonicalTables,
-            grantedAt: nowIso,
-          } satisfies AppDataGrantSummary;
-        }),
-      );
-    }),
-
-    revokeProject: Effect.fn("AppDataService.revokeProject")(function* (
-      input: AppDataRevokeProjectInput,
-    ) {
-      return yield* lock.withLock(
-        input.dataId,
-        Effect.gen(function* () {
-          yield* requireActiveRow(input.dataId);
-          const nowIso = new Date(nowMs()).toISOString();
-          const existing = yield* sql<{ readonly count: number }>`
-            SELECT COUNT(*) AS count
-            FROM bottega_app_data_grants
-            WHERE data_id = ${input.dataId} AND project_id = ${input.projectId} AND revoked_at IS NULL
-          `.pipe(Effect.mapError(dbError));
-          const hadGrant = Number(existing[0]?.count ?? 0) > 0;
-          if (hadGrant) {
-            yield* sql`
-              UPDATE bottega_app_data_grants
-              SET revoked_at = ${nowIso}
-              WHERE data_id = ${input.dataId} AND project_id = ${input.projectId} AND revoked_at IS NULL
-            `.pipe(Effect.mapError(dbError));
-            yield* touchUpdatedAt(input.dataId);
-            yield* publishLibraryChange("updated", input.dataId);
-          }
-          return {
-            revoked: hadGrant,
-            dataId: input.dataId,
-            projectId: input.projectId,
-          } satisfies AppDataRevokeProjectResult;
-        }),
-      );
-    }),
-
-    listGrantedForProject: Effect.fn("AppDataService.listGrantedForProject")(function* (
-      projectId: ProjectId,
-    ) {
-      const candidateRows = yield* sql<{ readonly data_id: string }>`
-        SELECT g.data_id
-        FROM bottega_app_data_grants g
-        JOIN bottega_app_data d ON d.data_id = g.data_id
-        WHERE g.project_id = ${projectId} AND g.revoked_at IS NULL AND d.status = 'active'
-        ORDER BY d.updated_at DESC, d.data_id ASC
-      `.pipe(Effect.mapError(dbError));
-      const results: ProjectGrantedDatasetSummary[] = [];
-      for (const candidate of candidateRows) {
-        // Re-check the grant inside the dataset lock so a concurrent revocation cannot leak table metadata or row counts.
-        const entry = yield* withDataset(
-          AppDataId.make(candidate.data_id),
-          { enforceBeforeRead: true },
-          (connection, activeRow) =>
-            Effect.gen(function* () {
-              const grantRows = yield* sql<AppDataGrantRow>`
-                SELECT data_id, project_id, allowed_tables_json, granted_at, revoked_at
-                FROM bottega_app_data_grants
-                WHERE data_id = ${activeRow.data_id} AND project_id = ${projectId} AND revoked_at IS NULL
-                LIMIT 1
-              `.pipe(Effect.mapError(dbError));
-              const grant = grantRows[0];
-              if (!grant) return null;
-              const grantedKeys = new Set(
-                decodeAllowedTables(grant.allowed_tables_json).map(nameKey),
-              );
-              if (grantedKeys.size === 0) return null;
-              const summary = yield* buildSummaryLocked(activeRow, connection);
-              const allowedTables = summary.tables
-                .filter((table) => !table.hidden && grantedKeys.has(nameKey(table.name)))
-                .map((table) => ({
-                  name: table.name,
-                  description: table.description,
-                  rowCount: table.rowCount,
-                }));
-              if (allowedTables.length === 0) return null;
-              return {
-                dataId: summary.dataId,
-                appId: summary.appId,
-                name: summary.name,
-                description: summary.description,
-                timeZone: summary.timeZone,
-                allowedTables,
-                grantedAt: grant.granted_at,
-              } satisfies ProjectGrantedDatasetSummary;
-            }),
-        ).pipe(
-          Effect.catchIf(
-            (error) => error.code === "data_deleted",
-            () => Effect.succeed(null),
-          ),
-        );
-        if (entry) results.push(entry);
-      }
-      return results;
-    }),
-
-    queryForProject: Effect.fn("AppDataService.queryForProject")(function* ({
-      dataId,
-      projectId,
-      ...request
-    }) {
-      yield* checkSize(request.sql, request.params);
-      return yield* withDataset(dataId, { enforceBeforeRead: true }, (connection) =>
-        Effect.gen(function* () {
-          const grantRows = yield* sql<AppDataGrantRow>`
-            SELECT data_id, project_id, allowed_tables_json, granted_at, revoked_at
-            FROM bottega_app_data_grants
-            WHERE data_id = ${dataId} AND project_id = ${projectId} AND revoked_at IS NULL
-            LIMIT 1
-          `.pipe(Effect.mapError(dbError));
-          const grant = grantRows[0];
-          if (!grant) {
-            return yield* new ProjectDbError({
-              code: "reserved_table",
-              message: "This project does not have read-only access to that Space dataset.",
-            });
-          }
-          const grantedKeys = new Set(decodeAllowedTables(grant.allowed_tables_json).map(nameKey));
-          const allTables = yield* Effect.tryPromise({
-            try: () => connection.call("tables", null, limits.tables),
-            catch: dbError,
-          });
-          const effectiveAllowed = allTables
-            .filter((table) => table.hidden !== true && grantedKeys.has(nameKey(table.name)))
-            .map((table) => table.name);
-          if (effectiveAllowed.length === 0) {
-            return yield* new ProjectDbError({
-              code: "reserved_table",
-              message: "No visible tables are currently granted to this project for that dataset.",
-            });
-          }
-          return yield* Effect.tryPromise({
-            try: () =>
-              connection.call(
-                "query",
-                { ...request, allowedTables: effectiveAllowed },
-                limits.query,
-              ),
-            catch: dbError,
-          });
-        }),
-      );
-    }),
-
     enforceRetentionSweep,
-
     subscribe: (input: AppDataSubscribeInput) => {
       const tableKeys = new Set(input.tables.map(nameKey));
       return Stream.unwrap(

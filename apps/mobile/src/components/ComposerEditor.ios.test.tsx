@@ -117,6 +117,8 @@ vi.mock("./ui/Dialog", () => ({ alert: vi.fn() }));
 vi.mock("./ui/AppText", () => ({ AppText: ({ children }: { children?: ReactNode }) => children }));
 vi.mock("./ComposerContextSheet", () => ({ ComposerContextSheet: () => null }));
 vi.mock("./AssistantCitationSheet", () => ({ AssistantCitationSheet: () => null }));
+// bottega: Like the attachment sheets, Base details require a native presentation host.
+vi.mock("../features/apps/baseAccess/BaseDraftSheet", () => ({ BaseDraftSheet: () => null }));
 // bottega: Stub the Design options Bottom Sheet and ./DESIGN.md probe in this isolated iOS editor test.
 vi.mock("../features/apps/composer/DesignOptionsSheet", () => ({ DesignOptionsSheet: () => null }));
 vi.mock("../features/apps/composer/useMobileProjectDesignFile", () => ({

@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { BaseRecordKey, BaseViewScope } from "./bottegaBaseAccess.ts";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 import {
@@ -61,6 +62,7 @@ export * from "./bottegaSidebar.ts";
 export * from "./bottegaActionCards.ts";
 export * from "./bottegaAppBrowser.ts";
 export * from "./bottegaAppData.ts";
+export * from "./bottegaBaseAccess.ts";
 export * from "./bottegaInstalledApps.ts";
 export * from "./bottegaWorkspace.ts";
 export * from "./bottegaAppSources.ts";
@@ -760,6 +762,13 @@ export const AppFileId = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}\.[a
 export const SqlValue = Schema.Union([Schema.String, Schema.Finite, Schema.Null, Schema.Boolean]);
 export const ProjectDbStorageType = Schema.Literals(["null", "integer", "real", "text", "blob"]);
 export type ProjectDbStorageType = typeof ProjectDbStorageType.Type;
+export const ProjectBaseSelection = Schema.Struct({
+  tableId: BaseViewScope.fields.tableId,
+  query: BaseViewScope.fields.query,
+  records: BaseViewScope.fields.records,
+});
+export type ProjectBaseSelection = typeof ProjectBaseSelection.Type;
+
 export const ProjectDbQueryOptions = Schema.Struct({
   sql: Schema.String,
   params: Schema.optionalKey(Schema.Array(SqlValue)),
@@ -771,6 +780,7 @@ export const ProjectDbQueryOptions = Schema.Struct({
 export const ProjectDbQueryInput = Schema.Struct({
   projectId: ProjectId,
   withRecord: Schema.optionalKey(Schema.Boolean),
+  withBaseRecords: Schema.optionalKey(Schema.Boolean),
   ...ProjectDbQueryOptions.fields,
 });
 export type ProjectDbQueryInput = typeof ProjectDbQueryInput.Type;
@@ -798,6 +808,7 @@ export const ProjectDbQueryResult = Schema.Struct({
       tableId: Schema.String,
       tableEpoch: NonNegativeInt,
       rowRevisions: Schema.Array(Schema.String),
+      records: Schema.optionalKey(Schema.Array(BaseRecordKey)),
     }),
   ),
 });
@@ -1222,6 +1233,8 @@ export const ProjectDbChanged = Schema.Struct({
 export type ProjectDbChanged = typeof ProjectDbChanged.Type;
 
 const ProjectDbErrorCode = Schema.Literals([
+  "base_upgrade_required",
+  "base_cursor_invalid",
   "invalid_request",
   "sql_not_allowed",
   "multiple_statements",
@@ -1330,7 +1343,14 @@ export function normalizeProjectManifest(manifest: AppManifest): AppManifest {
   };
 }
 
+export const AppBaseWritePermission = Schema.Struct({
+  table: bounded(1, 128),
+  fields: Schema.Array(bounded(1, 128)).check(Schema.isMinLength(1), Schema.isMaxLength(128)),
+});
 export const AppManifest = Schema.Struct({
+  baseWrites: Schema.optionalKey(
+    Schema.Array(AppBaseWritePermission).check(Schema.isMaxLength(128)),
+  ),
   supportedClients: Schema.optionalKey(AppSupportedClients),
   projectFiles: Schema.optionalKey(AppProjectFiles),
   version: Schema.Literal(1),

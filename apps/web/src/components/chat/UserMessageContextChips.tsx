@@ -403,6 +403,15 @@ const userMessageContextPresentationRegistry = createContextPresentationRegistry
 >({
   requiredKinds: COMPOSER_CONTEXT_KINDS,
   handlers: [
+    // bottega: Scope and values stay on the source until approval.
+    {
+      kind: "base-selection",
+      render: () => (
+        <span className="inline-flex rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium">
+          <T>Base</T>
+        </span>
+      ),
+    },
     // bottega: A sent message keeps the identity of the selected skill.
     {
       kind: "bottega-skill",

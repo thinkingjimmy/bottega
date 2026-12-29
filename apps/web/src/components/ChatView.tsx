@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// bottega: Bind approval and result cards to the active conversation.
+import { BaseCards, BaseProvider } from "../bottega/baseAccess/BaseCards";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
   composerRequiresModifier,
@@ -5317,6 +5319,8 @@ export default function ChatView(props: ChatViewProps) {
                         onOpenThread={onOpenRelatedThreadStable}
                       />
                     )}
+                    {/* bottega: Approval controls never live in model content or remote-control mode. */}
+                    {!showRemoteControlComposerBar && activeThreadRef ? <BaseCards /> : null}
                     <ComposerSurface.Shell
                       contextRow={
                         // bottega: No context row above the remote-control bar either.
@@ -5694,7 +5698,10 @@ export default function ChatView(props: ChatViewProps) {
       checkpoints={serverProjection?.checkpoints}
       checkpointScopes={serverProjection?.checkpointScopes}
     >
-      {content}
+      {/* bottega: Share the active thread's Base requests with its timeline and composer. */}
+      <BaseProvider thread={showRemoteControlComposerBar ? null : activeThreadRef}>
+        {content}
+      </BaseProvider>
     </FileMetadataThreadProvider>
   );
 }

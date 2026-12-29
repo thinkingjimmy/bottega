@@ -36,6 +36,8 @@ import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { subscribeMovedThreadDrafts } from "@t3tools/client-runtime/state/peerLinks";
 import { environmentCatalog } from "./connection/catalog";
 import { AccountSheetHost } from "./features/layout/account-presentation";
+// bottega: Let Base use local Web Crypto without exposing keys to App documents.
+import { BaseKeyHost } from "./features/apps/baseAccess/BaseKeyHost";
 import { CloudAuthProvider } from "./features/cloud/CloudAuthProvider";
 import { prepareNativeShowcaseCapture } from "./features/showcase/nativeShowcaseScene";
 import { installShowcaseCapture } from "./features/showcase/ShowcaseCaptureCoordinator";
@@ -323,6 +325,8 @@ export default function App() {
         <AppearancePreferencesProvider>
           <I18nProvider>
             <AppContent />
+            {/* bottega: The key host starts lazily on first Base access. */}
+            <BaseKeyHost />
           </I18nProvider>
         </AppearancePreferencesProvider>
       </CloudAuthProvider>

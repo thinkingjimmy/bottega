@@ -426,6 +426,8 @@ function formatComposerContextProviderMarker(
   label: string,
   contextId: ComposerContextId,
 ): string {
+  // bottega: Never project a user-provided table label for a protected selection.
+  if (kind === "base-selection") return `[Base selection; ref=${contextId}]`;
   const cleanLabel = label
     .replace(/[\r\n;\]]/g, " ")
     .replace(/\s+/g, " ")
@@ -486,6 +488,9 @@ function formatElementDetails(element: ElementContextDetails): string[] {
 
 export function formatComposerContextProviderPayload(record: KnownComposerContextRecord): string {
   switch (record.kind) {
+    // bottega: Keep source, record and field identities private.
+    case "base-selection":
+      return "Base selection";
     case "image":
     case "file":
       return [
@@ -587,6 +592,8 @@ function formatEnvelopeEntry(
   skill?: ProjectedBottegaSkill,
 ): string {
   const open = `<${CONTEXT_ENTRY_TAG} kind="${escapeAttribute(kind)}" id="${escapeAttribute(contextId)}"`;
+  // bottega: Unknown or legacy payloads cannot inject selection data into provider context.
+  if (kind === "base-selection") return `${open}/>`;
   if (!record) return `${open} unavailable="true"/>`;
   // bottega: Carry trusted skill content and its reference directory to every provider.
   if (record.kind === "bottega-skill") {

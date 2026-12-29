@@ -509,7 +509,9 @@ function parseAndValidateManifest(
   for (const key of Object.keys(record)) {
     if (
       !ALLOWED_MANIFEST_TOP_KEYS.has(key) &&
-      !(entry.project ? key === "ai" || key === "projectFiles" : key === "browser")
+      !(entry.project
+        ? key === "ai" || key === "projectFiles"
+        : key === "browser" || key === "baseWrites")
     ) {
       throw failBundle(`Unsupported or disallowed manifest capability in app.json: "${key}".`);
     }

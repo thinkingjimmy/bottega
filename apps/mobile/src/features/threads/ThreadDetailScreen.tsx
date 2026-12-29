@@ -286,6 +286,9 @@ import {
   useAndroidGlassBackdropHandle,
 } from "../apps/workspace/AndroidLiquidGlass";
 import { useThreadComposerChrome } from "../apps/workspace/useThreadComposerChrome";
+// bottega: Native clients review read and write requests with their own sessions.
+import { baseDraftWarning } from "@t3tools/client-runtime/bottega/base-access";
+import { NativeBaseCards, NativeBaseProvider } from "../apps/baseAccess/NativeBaseCards";
 import { ThreadComposer, type ThreadComposerProps } from "./ThreadComposer";
 import { ComposerPopoverHost } from "./ComposerPopoverHost";
 import { ThreadFeed, type ThreadFeedHistoryControls } from "./ThreadFeed";
@@ -572,12 +575,19 @@ export function ThreadDetailScreen(props: ThreadDetailScreenProps) {
     Record<string, BackgroundWorkStopRequest | undefined>
   >({});
   return (
-    <ThreadDetailBody
-      key={scopedThreadKey(props.environmentId, props.selectedThread.id)}
-      {...props}
-      statusRequests={statusRequests}
-      setStatusRequests={setStatusRequests}
-    />
+    // bottega: Share one session-bound decision stream with the composer and its source messages.
+    <NativeBaseProvider
+      enabled={!props.draftMode}
+      environmentId={props.environmentId}
+      threadId={props.selectedThread.id}
+    >
+      <ThreadDetailBody
+        key={scopedThreadKey(props.environmentId, props.selectedThread.id)}
+        {...props}
+        statusRequests={statusRequests}
+        setStatusRequests={setStatusRequests}
+      />
+    </NativeBaseProvider>
   );
 }
 
@@ -1728,6 +1738,17 @@ function ThreadDetailBody(
   ) => {
     const scope = threadScope.current.signal;
     const targetThreadKey = selectedThreadKey;
+    // bottega: Reject an invalid Base selection before declining approvals or clearing this draft.
+    const draftText =
+      props.composerDraftKey === null ? "" : getComposerDraftSnapshot(props.composerDraftKey).text;
+    if (draftText.includes("base-selection")) {
+      const warning = await baseDraftWarning(props.selectedThread.id, draftText);
+      if (scope.aborted || stillSendable?.() === false) return null;
+      if (warning) {
+        Dialog.alert(messages(warning));
+        return null;
+      }
+    }
     const hasUserMessage =
       selectedThreadFeed !== undefined
         ? selectedThreadFeed.some(
@@ -2457,6 +2478,8 @@ function ThreadDetailBody(
                       <DraftHeroFallbackHeightContext
                         value={draftHeroViewport.onFallbackHeightChange}
                       >
+                        {/* bottega: Keep permission decisions outside editable messages. */}
+                        <NativeBaseCards />
                         <ThreadComposer
                           // bottega: A settled thread offers an explicit way back to the same draft.
                           settled={

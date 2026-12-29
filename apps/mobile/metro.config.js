@@ -41,6 +41,8 @@ config.resolver = {
     "@t3tools/mobile-third-party-licenses": generatedLicenseModuleRoot,
     // bottega: Bundle the same drawing editor into the native clients.
     "@t3tools/mobile-sketch": path.join(__dirname, ".generated", "sketch"),
+    // bottega: Ship both protected Base documents with the application.
+    "@t3tools/mobile-base": path.join(__dirname, ".generated", "base"),
     "@t3tools/mobile-device-stream": generatedDeviceStreamRoot,
     "@t3tools/mobile-preview-stream": generatedPreviewStreamRoot,
   },
@@ -141,6 +143,10 @@ module.exports = Promise.all([
   generateMobileThirdPartyLicenses(),
   prepareStreamScripts(),
   prepareSketch(),
+  // bottega: Generate a local table document and a separate key host.
+  import(pathToFileURL(path.join(__dirname, "scripts", "generate-base-documents.mts")).href).then(
+    (m) => m.generateBaseDocuments(),
+  ),
 ]).then(() =>
   withUniwindConfig(config, {
     cssEntryFile: "./global.css",

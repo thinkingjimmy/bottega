@@ -1,9 +1,10 @@
 /**
  * [INPUT]: A Node HTTP request upgrading to the RPC WebSocket.
- * [OUTPUT]: Whether the peer is connected directly over the LAN.
+ * [OUTPUT]: Direct LAN detection and transport trust for Base enrollment.
  * [POS]: Keeps LAN RPC heartbeats out of the libuv pool shared by deflate and project reads.
  * [PROTOCOL]: Update this header when making changes.
  */
+import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
 import {
   isBenchmarkingAddressHost,
   isLocalLoopbackHost,
@@ -32,5 +33,17 @@ export function isDirectLanRpc(request: HttpServerRequest.HttpServerRequest): bo
     !isTailnetHost(peer) &&
     !isSharedAddressSpaceHost(peer) &&
     !isBenchmarkingAddressHost(peer)
+  );
+}
+
+// Forwarded headers can disqualify a local socket, but cannot establish trust.
+export function isTrustedBaseTransport(request: HttpServerRequest.HttpServerRequest): boolean {
+  const socket = NodeHttpServerRequest.toIncomingMessage(request).socket;
+  return (
+    ("encrypted" in socket && socket.encrypted === true) ||
+    (["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(socket.remoteAddress ?? "") &&
+      !request.headers["x-forwarded-for"] &&
+      !request.headers.forwarded &&
+      !request.headers["cf-connecting-ip"])
   );
 }

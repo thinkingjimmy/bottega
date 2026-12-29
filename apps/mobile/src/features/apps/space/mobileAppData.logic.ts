@@ -5,11 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type {
   AppDataId,
   AppDataSummary,
   AppDataTableSummary,
+  BaseViewScope,
   InstalledAppSummary,
   ProjectDbTablesResult,
 } from "@t3tools/contracts/bottega";
@@ -18,7 +19,22 @@ const ISO_UTC_TIMESTAMP_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?
 
 export const MOBILE_SYNTHETIC_ROWID_COLUMN = "__bottega_rowid";
 
+export type SpaceAppDataRouteParams = (
+  | { dataId: AppDataId; projectId?: never }
+  | { projectId: ProjectId; dataId?: never }
+) & {
+  readonly environmentId: EnvironmentId;
+  readonly initialPermissions?: boolean;
+  readonly tableId?: string | undefined;
+  readonly result?: BaseViewScope;
+  readonly title?: string | undefined;
+  readonly installedAppName?: string | undefined;
+  readonly dataUnavailable?: boolean | undefined;
+};
+
 export interface MobileSpaceAppDataItem {
+  readonly tableId?: string | undefined;
+  readonly datasetName?: string;
   readonly key: string;
   readonly environmentId: EnvironmentId;
   readonly dataId: AppDataId;
@@ -77,6 +93,24 @@ export function mapSpaceAppDataSummary(
     authorizedProjectCount: summary.authorizedProjectCount,
     visibleTables,
   };
+}
+
+export function mobileAppTables(
+  environmentId: EnvironmentId,
+  summary: AppDataSummary,
+): MobileSpaceAppDataItem[] {
+  const dataset = mapSpaceAppDataSummary(environmentId, summary);
+  if (!dataset.visibleTables.length) return [dataset];
+  return dataset.visibleTables.map((table) => ({
+    ...dataset,
+    key: dataset.key + ":" + (table.tableId ?? table.name),
+    tableId: table.tableId,
+    name: table.name,
+    datasetName: summary.name,
+    visibleTableCount: 1,
+    visibleTables: [table],
+    visibleRowCount: table.rowCount,
+  }));
 }
 
 export function sortSpaceAppDataItems(
@@ -176,8 +210,9 @@ function hasShadowedMobileRowIdColumn(table: MobileAppDataTableSchema): boolean 
 
 export function selectVisibleAppDataTables(
   tables: ProjectDbTablesResult,
+  tableId?: string,
 ): readonly MobileAppDataTableSchema[] {
-  return tables.filter((table) => !table.hidden);
+  return tables.filter((table) => !table.hidden && (!tableId || table.tableId === tableId));
 }
 
 export function buildMobileAppDataSelectSql(
@@ -253,4 +288,17 @@ export function filterMobileAppDataRows(
       return value !== null && value !== undefined && String(value).toLowerCase().includes(query);
     }),
   );
+}
+
+export function totalVisibleRows(
+  tables: readonly { hidden?: boolean | undefined; rowCount: number }[],
+) {
+  return tables.reduce((count, table) => (table.hidden ? count : count + table.rowCount), 0);
+}
+
+export function retentionLimit(raw: string) {
+  const text = raw.trim();
+  if (!text) return null;
+  const n = Number(text);
+  return /^\d+$/u.test(text) && Number.isSafeInteger(n) && n > 0 ? n : undefined;
 }

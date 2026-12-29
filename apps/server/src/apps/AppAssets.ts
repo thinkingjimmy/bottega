@@ -39,7 +39,9 @@ import { mediaMimeByFilename } from "../bottega/mediaSniff.ts";
 import { ServerConfig } from "../config.ts";
 import { requestUrl } from "../requestUrl.ts";
 import { AppRegistry } from "./AppRegistry.ts";
-import { mapAppError } from "./AppPaths.ts";
+import { appFile, mapAppError } from "./AppPaths.ts";
+import { loadBuiltInApps } from "./builtIn/assets.ts";
+import { BaseAccessService } from "../bottega/baseAccess/BaseAccessService.ts";
 import { runtimeAsset, runtimeAssetVersion } from "./runtimeAssets.ts";
 import { InstalledAppService } from "../bottega/installedApps/InstalledAppService.ts";
 
@@ -427,7 +429,59 @@ const installed = (
     GRANT_URL_ROUTE_OPTIONS,
   );
 
+const baseView = (service: BaseAccessService["Service"]) =>
+  HttpRouter.add(
+    "GET",
+    "/api/bottega/base-view/*",
+    Effect.gen(function* () {
+      const request = yield* HttpServerRequest.HttpServerRequest;
+      const url = requestUrl(request);
+      if (Option.isNone(url)) return notFound;
+      const [token, ...parts] = pathParts(url.value, "/api/bottega/base-view");
+      if (!token?.startsWith("~base-")) return unauthorized;
+      const grant = yield* service.mount(token);
+      if (!grant) return unauthorized;
+      const relative = parts.join("/");
+      if (!isRelative(relative) || (relative !== "index.html" && !relative.startsWith("assets/")))
+        return notFound;
+      const { staticDir } = yield* ServerConfig;
+      const base = (yield* Effect.tryPromise({
+        try: () => loadBuiltInApps(staticDir),
+        catch: mapAppError,
+      })).apps.get(BOTTEGA_BASE_APP_ID);
+      if (!base) return notFound;
+      const file = yield* Effect.tryPromise({
+        try: () => appFile(base.directory, relative),
+        catch: mapAppError,
+      });
+      if (!file) return notFound;
+      const headers = { ...noStoreHeaders, "access-control-allow-origin": "*" };
+      if (relative !== "index.html") return yield* responseFile(file, headers);
+      const tags = yield* Effect.tryPromise({
+        try: () => runtimeUrl(staticDir, "tokens.css", token),
+        catch: mapAppError,
+      });
+      const html = yield* Effect.tryPromise({
+        try: () => NodeFSP.readFile(file, "utf8"),
+        catch: mapAppError,
+      });
+      const csp = appPolicy(url.value.origin, grant.embedOrigin, false, [], false, {
+        strictNoExternalScripts: true,
+        assetPrefix: "/api/bottega/base-view/" + token + "/",
+      });
+      return HttpServerResponse.text(
+        injectRuntime(html, `<link rel="stylesheet" href="${tags}" />`),
+        {
+          contentType: "text/html; charset=utf-8",
+          headers: { ...entryResourceHeaders, "content-security-policy": csp },
+        },
+      );
+    }),
+    GRANT_URL_ROUTE_OPTIONS,
+  );
+
 const runtime = (
+  base: BaseAccessService["Service"] | undefined,
   registry: AppRegistry["Service"],
   installedApps: InstalledAppService["Service"] | undefined,
   auth: EnvironmentAuth.EnvironmentAuth["Service"],
@@ -443,9 +497,19 @@ const runtime = (
       const mount = segments[0]?.startsWith("~") ? segments.shift() : undefined;
       let grant: { readonly expiresAt: number; readonly restriction?: unknown } | undefined;
       if (mount !== undefined) {
-        grant = yield* registry.resolveAssetGrant(mount, true, assetSession(auth, request));
-        if (!grant && installedApps) {
-          grant = yield* installedApps.resolveAssetGrant(mount, true, assetSession(auth, request));
+        // Signed App grants include a signature separator. Base view tokens do not.
+        if (mount.startsWith("~base-") && !mount.includes(".")) {
+          if (segments.join("/") !== "tokens.css" || !base) return unauthorized;
+          grant = yield* base.mount(mount);
+        } else {
+          grant = yield* registry.resolveAssetGrant(mount, true, assetSession(auth, request));
+          if (!grant && installedApps) {
+            grant = yield* installedApps.resolveAssetGrant(
+              mount,
+              true,
+              assetSession(auth, request),
+            );
+          }
         }
       }
       if (mount === undefined) {
@@ -630,10 +694,12 @@ export const layer = Layer.unwrap(
     const registry = yield* AppRegistry;
     const installedApps = Option.getOrUndefined(yield* Effect.serviceOption(InstalledAppService));
     const auth = yield* EnvironmentAuth.EnvironmentAuth;
+    const base = Option.getOrUndefined(yield* Effect.serviceOption(BaseAccessService));
     return Layer.mergeAll(
+      base ? baseView(base) : Layer.empty,
       published(registry, auth),
       installed(installedApps, auth),
-      runtime(registry, installedApps, auth),
+      runtime(base, registry, installedApps, auth),
       attachments(registry, auth),
     );
   }),

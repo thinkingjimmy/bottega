@@ -6,6 +6,7 @@
  */
 
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { totalVisibleRows, retentionLimit } from "./mobileAppData.logic";
 import {
   AppDataId,
   InstalledAppId,
@@ -25,6 +26,7 @@ import {
   filterMobileAppDataRows,
   formatMobileAppDataBytes,
   mapSpaceAppDataSummary,
+  mobileAppTables,
   parseSafeMobileExternalUrl,
   resolveInstalledAppDatasetRoute,
   selectVisibleAppDataTables,
@@ -162,6 +164,13 @@ describe("mobileAppData.logic", () => {
       },
     ];
 
+    const library = [
+      ...tables,
+      { ...tables[0]!, name: "authors", tableId: "authors", rowCount: 3 },
+    ];
+    expect(selectVisibleAppDataTables(library, "authors").map((t) => t.name)).toEqual(["authors"]);
+    expect(selectVisibleAppDataTables(library, "missing")).toEqual([]);
+    expect(totalVisibleRows(library)).toBe(5);
     const visible = selectVisibleAppDataTables(tables);
     expect(visible.map((table) => table.name)).toEqual(["x_seen_posts"]);
 
@@ -228,4 +237,27 @@ describe("mobileAppData.logic", () => {
       }),
     ).toBeNull();
   });
+});
+
+it("lists each visible table independently and distinguishes identical names on other hosts", () => {
+  const data = makeSummary({
+    tables: [
+      { name: "Books", tableId: "books", hidden: false, rowCount: 5, description: "Books" },
+      { name: "Authors", tableId: "authors", hidden: false, rowCount: 3, description: "Authors" },
+      { name: "_config", hidden: true, rowCount: 2, description: "Internal" },
+    ],
+  });
+  const tables = mobileAppTables(ENV_A, data);
+  expect(tables.map((t) => [t.tableId, t.visibleRowCount])).toEqual([
+    ["books", 5],
+    ["authors", 3],
+  ]);
+  expect(tables[0]?.key).not.toEqual(mobileAppTables(ENV_B, data)[0]?.key);
+});
+
+it("keeps unlimited retention explicit and rejects invalid limits", () => {
+  expect(retentionLimit("")).toBeNull();
+  expect(retentionLimit(" 14 ")).toBe(14);
+  expect(retentionLimit("0")).toBeUndefined();
+  expect(retentionLimit("4.5")).toBeUndefined();
 });
