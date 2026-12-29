@@ -882,12 +882,16 @@ export const en = {
       },
     },
   },
+  notFound: {
+    message: "This page could not be found.",
+    home: "Back home",
+  },
   privacy: {
     metaTitle: "Privacy",
     metaDescription:
       "Bottega does not collect usage data. What stays on your computer, what leaves it, and why.",
     eyebrow: "Privacy",
-    title: "Your work stays yours.",
+    title: "Your work{icon} stays yours.",
     introduction:
       "Bottega does not collect data about how you use it. The code that would send such data is not in the product, so there is nothing to turn off.",
     updated: "Last updated: 2026-12-26",
@@ -970,7 +974,7 @@ export const en = {
     metaDescription:
       "Usage rules, software licenses, billing, no-refund policy, user responsibilities, and disclaimers for Bottega and Bottega Connect.",
     eyebrow: "Terms of Service",
-    title: "Clear rules for using Bottega.",
+    title: "Clear rules{icon} for using Bottega.",
     introduction:
       "These terms govern your use of the Bottega website, desktop, web, and mobile applications, and hosted services such as Bottega Connect. By downloading, accessing, or using Bottega, you agree to these terms.",
     updated: "Last updated: 2026-12-22",

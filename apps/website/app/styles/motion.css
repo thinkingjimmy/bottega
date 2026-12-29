@@ -89,10 +89,6 @@
   .section {
     padding: 88px 0 0;
   }
-  .entry {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
   .footer-row {
     align-items: flex-start;
     flex-direction: column;

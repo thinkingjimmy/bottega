@@ -887,12 +887,16 @@ export const fr = {
       },
     },
   },
+  notFound: {
+    message: "Cette page est introuvable.",
+    home: "Retour à l’accueil",
+  },
   privacy: {
     metaTitle: "Confidentialité",
     metaDescription:
       "Bottega ne collecte pas de données d’utilisation. Ce qui reste sur votre ordinateur, ce qui en sort, et pourquoi.",
     eyebrow: "Confidentialité",
-    title: "Votre travail reste le vôtre.",
+    title: "Votre travail{icon} reste le vôtre.",
     introduction:
       "Bottega ne collecte aucune donnée sur votre utilisation. Le code qui enverrait ces données n’existe pas dans le produit : il n’y a donc rien à désactiver.",
     updated: "Dernière mise à jour : 2026-12-26",
@@ -977,7 +981,7 @@ export const fr = {
     metaDescription:
       "Règles d’utilisation, licences, facturation, politique sans remboursement et responsabilités de Bottega et Bottega Connect.",
     eyebrow: "Conditions d’utilisation",
-    title: "Des règles claires pour utiliser Bottega.",
+    title: "Des règles claires{icon} pour utiliser Bottega.",
     introduction:
       "Les présentes conditions régissent votre utilisation du site Bottega, des applications de bureau, web et mobiles, ainsi que des services hébergés tels que Bottega Connect. En téléchargeant, en accédant à ou en utilisant Bottega, vous acceptez ces conditions.",
     updated: "Dernière mise à jour : 2026-12-22",

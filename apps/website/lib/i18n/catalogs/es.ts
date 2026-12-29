@@ -887,12 +887,16 @@ export const es = {
       },
     },
   },
+  notFound: {
+    message: "No se ha encontrado esta página.",
+    home: "Volver al inicio",
+  },
   privacy: {
     metaTitle: "Privacidad",
     metaDescription:
       "Bottega no recopila datos de uso. Qué se queda en tu ordenador, qué sale de él y por qué.",
     eyebrow: "Privacidad",
-    title: "Tu trabajo sigue siendo tuyo.",
+    title: "Tu trabajo{icon} sigue siendo tuyo.",
     introduction:
       "Bottega no recopila datos sobre cómo lo usas. El código que enviaría esos datos no está en el producto, así que no hay nada que desactivar.",
     updated: "Última actualización: 2026-12-26",
@@ -977,7 +981,7 @@ export const es = {
     metaDescription:
       "Reglas de uso, licencias, facturación, política sin reembolsos y responsabilidades de Bottega y Bottega Connect.",
     eyebrow: "Términos del servicio",
-    title: "Reglas claras para usar Bottega.",
+    title: "Reglas claras{icon} para usar Bottega.",
     introduction:
       "Estos términos regulan el uso del sitio web de Bottega, de sus aplicaciones de escritorio, web y móvil, y de los servicios alojados como Bottega Connect. Al descargar, acceder o usar Bottega, aceptas estos términos.",
     updated: "Última actualización: 2026-12-22",

@@ -1,0 +1,220 @@
+/**
+ * [INPUT]: Uses the legal title's font size and the shared easing token.
+ * [OUTPUT]: Styles the linked folder and signed pages inside the two legal titles.
+ * [POS]: Scalable illustrations specific to the legal page headers.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.insert {
+  display: inline-block;
+  font-size: inherit;
+  line-height: 1;
+  position: relative;
+  vertical-align: middle;
+  transform: translateY(-0.09em);
+  margin-inline: 0.19em 0.02em;
+  outline-offset: 0.08em;
+  border-radius: 0.12em;
+}
+.insert::before {
+  content: "";
+  position: absolute;
+  inset: -6px -2px;
+}
+:is(.folder, .papers),
+.insert i {
+  position: absolute;
+  display: block;
+}
+:is(.folder, .papers) {
+  inset: 0;
+  transition: transform 0.32s var(--ease-spring);
+}
+.insert:active :is(.folder, .papers) {
+  scale: 0.96;
+}
+.insert[data-object="privacy"] {
+  width: 1.04em;
+  height: 0.84em;
+}
+.folder {
+  transform: rotate(-6deg);
+  filter: drop-shadow(0 0.085em 0.085em #1530652b) drop-shadow(0 0.025em 0.02em #18387624);
+}
+.insert:is(:hover, :focus-visible) .folder {
+  transform: rotate(-2deg) translateY(-0.035em);
+}
+.tab {
+  inset: 10% 0 0;
+  border-radius: 0.082em;
+  background: linear-gradient(#428df9, #2466d2 40%, #1249af);
+  box-shadow:
+    inset 0 1px 0 #bbe1ff,
+    0 0 0 0.6px #264c9ec2;
+}
+.tab::before {
+  content: "";
+  position: absolute;
+  width: 54%;
+  height: 26%;
+  left: 0;
+  top: -11%;
+  border-radius: 0.09em 0 0 0;
+  background: linear-gradient(#76b6ff, #4089ee 65%);
+  clip-path: polygon(0 0, 71% 0, 77% 5%, 96% 52%, 100% 100%, 0 100%);
+  box-shadow: inset 0 1px #c3e6ff;
+}
+.folder .sheet {
+  inset: 19% 7% 16%;
+  border-radius: 0.042em;
+  background: linear-gradient(172deg, #fcfdff, #d9dfed);
+  transform: rotate(-4deg);
+  box-shadow: 0 -0.5px 1px #21376345;
+  transition: transform 0.28s var(--ease-spring);
+}
+.folder .sheet + .sheet {
+  inset: 21% 5% 15%;
+  background: white;
+  transform: rotate(3deg);
+}
+.folder .sheet + .sheet::after {
+  content: "";
+  position: absolute;
+  left: 10%;
+  width: 44%;
+  top: 11%;
+  height: 4%;
+  background: #939cad;
+  border-radius: 8px;
+}
+.insert:is(:hover, :focus-visible) .tab + .sheet {
+  transform: translateY(-17%) rotate(-10deg);
+}
+.insert:is(:hover, :focus-visible) .sheet + .sheet {
+  transform: translateY(-9%) rotate(5deg);
+}
+.folder .pocket {
+  inset: 30% -1% -1%;
+  border-radius: 0.065em 0.065em 0.105em 0.105em;
+  background: linear-gradient(180deg, #7db8ff 0%, #5c9ef7 9%, #367fea 50%, #2464dc 93%, #1d52bc);
+  box-shadow:
+    0 -1px 1px #1847a438,
+    inset 0 1.35px 0.5px #b1d8ff,
+    inset 0 -1px 1px #07347857,
+    0 0 0 0.6px #2563dc;
+}
+.clasp {
+  font-size: 1em;
+  left: 50%;
+  top: 55%;
+  width: 0.253em;
+  height: 0.185em;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(white, #e8effb);
+  box-shadow:
+    0 1px 1px #12378380,
+    inset 0 -1px #cbd6e9;
+  border-radius: 0.038em;
+}
+.clasp::before {
+  content: "";
+  position: absolute;
+  left: 17%;
+  right: 17%;
+  border-radius: 0.1em 0.1em 0 0;
+  height: 0.1em;
+  bottom: 88%;
+  border: 0.035em solid white;
+  border-bottom: none;
+}
+.clasp::after {
+  content: "";
+  position: absolute;
+  left: 43%;
+  top: 30%;
+  background: #235abc;
+  width: 15%;
+  height: 38%;
+  border-radius: 12px;
+}
+.insert[data-object="terms"] {
+  width: 0.825em;
+  height: 0.92em;
+  transform: translateY(-0.095em);
+}
+.papers {
+  transform: rotate(6deg);
+  filter: drop-shadow(0 0.065em 0.055em #13182422) drop-shadow(0 0.015em 0.014em #13182414);
+}
+.papers .front,
+.papers .back {
+  inset: 0 0.05em 0 0.046em;
+  background: linear-gradient(147deg, #fff 37%, #f8f8f8, #e7e8eb);
+  border-radius: 0.076em;
+  box-shadow:
+    0 0 0 1px #1c284b2d,
+    inset 0 1px #fff,
+    inset 0 -1px #262a3614;
+}
+.papers .back {
+  transform: rotate(-15deg) translate(-0.055em, 0.014em);
+  background: linear-gradient(#fbfbfa, #e1e1df);
+  transition: transform 0.3s var(--ease-spring);
+}
+.papers .front::before {
+  position: absolute;
+  content: "";
+  background: #333740;
+  left: 16%;
+  top: 18%;
+  width: 37%;
+  height: 0.046em;
+  border-radius: 5px;
+}
+.papers .rules {
+  top: 36%;
+  left: 16%;
+  width: 68%;
+  height: 0.029em;
+  background: #aaadb6;
+  box-shadow:
+    0 0.087em #c5c8ce,
+    0 0.174em #c5c8ce;
+  border-radius: 3px;
+}
+.papers svg {
+  position: absolute;
+  left: 13%;
+  bottom: 8%;
+  width: 67%;
+  color: #225ed6;
+  transform: rotate(-5deg);
+}
+.papers .ribbon {
+  top: -0.024em;
+  right: 18%;
+  width: 17%;
+  height: 32%;
+  border-radius: 0.025em 0.025em 0 0;
+  background: linear-gradient(170deg, #164391 1%, #77adff 11%, #236cee 34%, #1749b2);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 79%, 0 100%);
+}
+.insert:is(:hover, :focus-visible) .papers {
+  transform: rotate(1deg) translateY(-0.04em);
+}
+.insert:is(:hover, :focus-visible) .back {
+  transform: rotate(-19deg) translate(-0.12em, 0.011em);
+}
+
+.insert:is(:lang(ja), :lang(zh)) {
+  margin-inline-end: 0.19em;
+}
+.insert:lang(zh)[data-object="terms"] {
+  margin-inline-end: 0.02em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .insert *,
+  .insert:is(:hover, :focus-visible) * {
+    transition: none;
+  }
+}

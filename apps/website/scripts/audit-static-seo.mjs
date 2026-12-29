@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Uses the completed static export, shared Google Tag constants, canonical site identity, locale paths, blog post/pagination/related resolvers, and the public release snapshot
  * [OUTPUT]: Fails on crawler, metadata/title/description budget, sitemap lastmod parity, crawlable pagination links, analytics scoping (public pages carry the tag; /auth/desktop/ and /purchase/done/ load none, send no referrer, and the latter is not indexed in any locale and exports only its neutral sentence), social image, BreadcrumbList, author E-E-A-T card/avatar, related links/covers, component license, release/download parity, or internal link regressions
- * [POS]: Post-build SEO gate over the actual HTML and assets delivered to crawlers
+ * [POS]: Post-build gate over exported HTML, assets, legal page navigation and 404 recovery
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -499,6 +499,17 @@ for (const [index, url] of locations.entries()) {
   );
 
   const links = tags(html, "a");
+  if (logicalPath === "/privacy-policy/" || logicalPath === "/terms-of-service/") {
+    const ids = new Set(Array.from(html.matchAll(/\sid="([^"]+)"/g), (match) => match[1]));
+    for (const { href } of links) {
+      if (href?.startsWith("#")) {
+        assert.ok(ids.has(href.slice(1)), `${url}: missing jump target ${href}`);
+      }
+    }
+    if (logicalPath === "/terms-of-service/") {
+      assert.ok(ids.has("refunds"), `${url}: Pricing links directly to the refund terms`);
+    }
+  }
   const designNotes =
     logicalPath === "/design-notes/" ? "#top" : localizedPath(locale, "/design-notes/");
   assert.ok(
@@ -583,6 +594,12 @@ assert.equal(
 assert.equal(preview.readUInt32BE(16), SOCIAL_IMAGE.width, "social image: width");
 assert.equal(preview.readUInt32BE(20), SOCIAL_IMAGE.height, "social image: height");
 const notFound = read("404.html");
+const recovery = notFound.match(/<main\b[^>]*>(.*?)<\/main>/s)?.[1] ?? "";
+assert.deepEqual(
+  tags(recovery, "a").map((link) => link.href),
+  ["/"],
+  "404: the only recovery link must lead home from any missing URL",
+);
 assert.ok(
   tags(notFound, "meta").some((tag) => tag.name === "robots" && tag.content.includes("noindex")),
   "404: must not be indexed",

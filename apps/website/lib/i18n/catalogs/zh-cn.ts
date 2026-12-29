@@ -834,11 +834,15 @@ export const zhCN = {
       },
     },
   },
+  notFound: {
+    message: "找不到这个页面。",
+    home: "返回首页",
+  },
   privacy: {
     metaTitle: "隐私",
     metaDescription: "Bottega 不收集使用数据。哪些内容留在你的电脑上，哪些会离开，以及原因。",
     eyebrow: "隐私",
-    title: "你的工作属于你自己。",
+    title: "你的工作{icon}属于你自己。",
     introduction:
       "Bottega 不收集你的使用数据。发送这类数据的代码不在产品里，所以没有需要关闭的开关。",
     updated: "最后更新：2026-12-26",
@@ -917,7 +921,7 @@ export const zhCN = {
     metaDescription:
       "Bottega 与 Bottega Connect 的产品使用规则、软件许可、付费与不支持退款政策、用户违约责任及免责声明。",
     eyebrow: "服务条款",
-    title: "使用 Bottega 的清晰规则。",
+    title: "使用 Bottega{icon} 的清晰规则。",
     introduction:
       "本条款适用于你对 Bottega 网站、桌面端、网页端、移动端应用以及 Bottega Connect 等托管服务的使用。下载、访问或使用 Bottega，即表示你同意遵守本条款。",
     updated: "最后更新：2026-12-22",

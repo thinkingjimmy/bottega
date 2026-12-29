@@ -862,12 +862,16 @@ export const ja = {
       },
     },
   },
+  notFound: {
+    message: "ページが見つかりませんでした。",
+    home: "ホームに戻る",
+  },
   privacy: {
     metaTitle: "プライバシー",
     metaDescription:
       "Bottega は利用データを収集しません。コンピューターに残るもの、外に出るもの、その理由を説明します。",
     eyebrow: "プライバシー",
-    title: "あなたの作業は、あなたのものです。",
+    title: "あなたの作業は、{icon}あなたのものです。",
     introduction:
       "Bottega は利用状況のデータを収集しません。そのようなデータを送信するコードは製品に含まれていないため、オフにする設定もありません。",
     updated: "最終更新：2026-12-26",
@@ -950,7 +954,7 @@ export const ja = {
     metaDescription:
       "Bottega および Bottega Connect の利用ルール、ライセンス、課金・返金不可ポリシー、違反時の責任および免責事項。",
     eyebrow: "利用規約",
-    title: "Bottega を利用するための明確なルール。",
+    title: "Bottega を利用するための{icon}明確なルール。",
     introduction:
       "本規約は、Bottega のウェブサイト、デスクトップ・Web・モバイルアプリ、および Bottega Connect などのホスト型サービスの利用に適用されます。Bottega をダウンロード、アクセス、または利用することで、本規約に同意したものとみなされます。",
     updated: "最終更新：2026-12-22",

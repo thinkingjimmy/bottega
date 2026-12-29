@@ -1,23 +1,28 @@
 /**
- * [INPUT]: Receives a plain legal copy string that may include a Bottega domain email address
- * [OUTPUT]: Exports LegalText, rendering any @getbottega.app email inline as a clickable mailto link
- * [POS]: Shared inline text renderer for TermsPageView and PrivacyPageView across all five locales
+ * [INPUT]: Uses a localized sentence, Bottega email addresses and the public repository.
+ * [OUTPUT]: Links email addresses and the issue tracker in contact instructions.
+ * [POS]: Shared inline text renderer for the legal pages and pricing.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-const BOTTEGA_EMAIL_PATTERN = /([a-z0-9._%+-]+@getbottega\.app)/g;
+import { REPO } from "@/lib/release";
 
 export function LegalText({ text }: { text: string }) {
-  const parts = text.split(BOTTEGA_EMAIL_PATTERN);
-  if (parts.length === 1) return text;
+  if (!text.includes("@getbottega.app")) return text;
 
-  return parts.map((part, index) =>
-    index % 2 === 1 ? (
-      <a className="legal-email-link" href={`mailto:${part}`} key={`${part}-${index}`}>
+  return text.split(/([a-z0-9._%+-]+@getbottega\.app|GitHub)/g).map((part, index) => {
+    if (index % 2 === 0) return part;
+    if (part === "GitHub") {
+      return (
+        <a key={index} href={`${REPO}/issues`}>
+          {part}
+        </a>
+      );
+    }
+    return (
+      <a className="legal-email-link" href={`mailto:${part}`} key={index}>
         {part}
       </a>
-    ) : (
-      part
-    ),
-  );
+    );
+  });
 }

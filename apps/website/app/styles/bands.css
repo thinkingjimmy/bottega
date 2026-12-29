@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Uses Atelier Tactile site tokens and markup for the shared D1 vellum closing download band, footer, language/theme preferences, changelog and legal pages.
- * [OUTPUT]: Styles the full-bleed D1 vellum download band, open gallery footer, upward language menu, theme toggle, changelog entries, and legal pages.
+ * [INPUT]: Uses Atelier Tactile site tokens and markup for the shared D1 vellum closing download band, footer, language/theme preferences and contact links.
+ * [OUTPUT]: Styles the full-bleed D1 vellum download band, open gallery footer, upward language menu, theme toggle and email links.
  * [POS]: Presentation for site preferences, editorial pages, and the page tail.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -551,122 +551,6 @@
   }
 }
 
-/* changelog
- * 日期列保持固定，正文列接管其余空间。Changelog 是逐条扫描的产品记录，
- * 不是长篇阅读栏；在宽屏上主动封顶会留下大片无意义空白，也让短句过早换行。 */
-.entry {
-  display: grid;
-  grid-template-columns: 172px minmax(0, 1fr);
-  gap: 40px;
-  padding: 38px 0;
-  border-top: 1px solid var(--line);
-}
-.entry ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.entry li {
-  position: relative;
-  padding-left: 20px;
-  font-size: 15.5px;
-  line-height: 1.62;
-  color: var(--ink-2);
-}
-.entry li::before {
-  content: "";
-  position: absolute;
-  left: 2px;
-  top: 10px;
-  width: 5px;
-  height: 5px;
-  border-radius: 9999px;
-  background: var(--line-2);
-}
-.entry strong {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-/* 配图跟着它注解的那条走：最多 720 宽，再宽就压过正文栏了。圆角和细线框
-   沿用手法截图的边框 token，只是去掉投影——条目里一行一图，投影太重。 */
-.entry-figure {
-  margin: 12px 0 2px;
-  max-width: 720px;
-}
-.entry-figure img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--card);
-}
-
-.legal-footer {
-  display: grid;
-  grid-template-columns: 172px minmax(0, 1fr);
-  gap: 40px;
-  padding: 8px 0 80px;
-}
-.legal-footer-body {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-.legal-related {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 14px 24px;
-  padding: 18px 22px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--card);
-}
-.legal-related-copy {
-  margin: 0;
-  font-size: 14.5px;
-  line-height: 1.55;
-  color: var(--ink-2);
-}
-.legal-related-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 14px;
-  border-radius: var(--site-control-radius);
-  background: var(--ground);
-  box-shadow: inset 0 0 0 1px var(--line);
-  color: var(--ink);
-  font-size: 13.5px;
-  font-weight: 500;
-  white-space: nowrap;
-  transition:
-    background 140ms ease,
-    box-shadow 140ms ease;
-}
-.legal-related-link:hover {
-  background: var(--ground-2);
-  box-shadow: inset 0 0 0 1px var(--line-2);
-}
-.legal-related-link svg {
-  transition: transform 140ms ease;
-}
-.legal-related-link:hover svg {
-  transform: translateX(2px);
-}
-.legal-updated {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.55;
-  color: var(--ink-3);
-}
 .legal-email-link {
   color: var(--ink);
   text-decoration: underline;
@@ -696,11 +580,6 @@
 }
 
 @media (max-width: 900px) {
-  .legal-footer {
-    grid-template-columns: 1fr;
-    gap: 0;
-    padding: 8px 0 64px;
-  }
   .download-band-inner {
     padding: 56px var(--edge) 60px;
   }
@@ -740,8 +619,6 @@
   .download-band-github svg:last-child,
   .language-trigger svg,
   .language-panel,
-  .legal-related-link,
-  .legal-related-link svg,
   .legal-email-link,
   .footer-contact-link,
   .footer-contact-icon,
