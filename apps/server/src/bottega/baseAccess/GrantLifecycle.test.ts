@@ -99,9 +99,18 @@ const setup = Effect.gen(function* () {
   const catalog = yield* sources.describe({ kind: "project", projectId });
   const scope = { source: catalog.source, tableId: catalog.tables[0]!.id, query: {} };
   const grants = yield* makeGrants(pro.identity, sources);
+  let planMode = false;
   const threads = {
     getThreadShell: (id: ThreadId) =>
-      Effect.succeed(id === thread ? { ...liveThreadShell(id), projectId: recipient } : null),
+      Effect.succeed(
+        id === thread
+          ? {
+              ...liveThreadShell(id),
+              projectId: recipient,
+              ...(planMode ? { interactionMode: "plan" } : {}),
+            }
+          : null,
+      ),
   } as unknown as ThreadManagementService["Service"];
   const writes = yield* makeWrites(yield* makeTransport(pro), sources, grants).pipe(
     Effect.provideService(ThreadManagementService, threads),
@@ -204,6 +213,17 @@ const setup = Effect.gen(function* () {
       operationId,
       digest: preview.digest!,
     });
+    yield* Effect.gen(function* () {
+      const job = yield* writes.collect(session, operationId);
+      if (!job) return;
+      const packet = yield* sender.verify({
+        op: "verifyWrite",
+        operationId,
+        requestId,
+        packet: job.packet,
+      });
+      yield* writes.answer(session, { op: "answerWrite", id: job.id, operationId, packet });
+    }).pipe(Effect.forkScoped);
     return { op: "commit" as const, operationId, proof };
   });
   // This fixture has no ordinary peer, tunnel or folders. The service still uses
@@ -223,6 +243,9 @@ const setup = Effect.gen(function* () {
     } as unknown as ManagedProjectFolders["Service"]),
   );
   return {
+    enterPlan: () => {
+      planMode = true;
+    },
     host,
     store,
     database,
@@ -372,6 +395,79 @@ it.live("refuses oversized UTF-8 proposals before creating a request", () =>
   }).pipe(Effect.provide(services)),
 );
 
+it.live.each(["stop", "plan", "follow-up"])(
+  "checks the recipient again at remote commit after %s",
+  (reason) =>
+    Effect.gen(function* () {
+      const { propose, sign, writes, session, store, enterPlan, database, input } = yield* setup;
+      const add = yield* propose({
+        operation: "insert",
+        target: "expenses",
+        rows: [{ values: { amount: 2, category: "Books" } }],
+      });
+      const preview = yield* writes.preview(session, add);
+      const command = yield* sign(add.requestId, add.version, preview);
+      if (reason === "plan") enterPlan();
+      else if (reason === "stop") yield* store.end(thread);
+      else yield* store.begin({ ...input, messageId: "second", runId: "other" });
+      expect(yield* Effect.isFailure(writes.apply(session, command))).toBe(true);
+      expect(
+        (yield* Effect.promise(() => database.query("SELECT * FROM expenses"))).rows,
+      ).toHaveLength(0);
+    }).pipe(Effect.provide(services)),
+);
+
+it.live("allows only the original profile to recover the receipt after session renewal", () =>
+  Effect.gen(function* () {
+    const { propose, sign, writes, session, sessions, sender, database } = yield* setup;
+    const add = yield* propose({
+      operation: "insert",
+      target: "expenses",
+      rows: [{ values: { amount: 2, category: "Books" } }],
+    });
+    const preview = yield* writes.preview(session, add);
+    const command = yield* sign(add.requestId, add.version, preview);
+    yield* writes.apply(session, command);
+    yield* sessions.revoke(session.sessionId);
+    const renewed = {
+      ...session,
+      sessionId: (yield* sessions.issue({ subject: "owner" })).sessionId,
+    };
+    const status = { op: "writeStatus" as const, operationId: command.operationId };
+    expect(yield* Effect.isFailure(writes.apply(renewed, command))).toBe(true);
+    expect(
+      yield* Effect.isFailure(writes.apply({ ...renewed, proofKeyThumbprint: "other" }, status)),
+    ).toBe(true);
+    const receipt = yield* writes.apply(renewed, status);
+    if (!("receipt" in receipt) || typeof receipt.receipt !== "string")
+      return yield* Effect.die("No receipt");
+    const result = yield* sender.finish({
+      op: "finishWrite",
+      requestId: add.requestId,
+      operationId: command.operationId,
+      receipt: receipt.receipt,
+    });
+    expect(result.status).toBe("committed");
+    expect(
+      (yield* Effect.promise(() => database.query("SELECT * FROM expenses"))).rows,
+    ).toHaveLength(1);
+  }).pipe(Effect.provide(services)),
+);
+
+it.live("bounds the combined size of proposals appended to one card", () =>
+  Effect.gen(function* () {
+    const { host, task } = yield* setup;
+    const service = yield* host;
+    const draft = {
+      operation: "insert" as const,
+      target: "books",
+      rows: Array.from({ length: 24 }, () => ({ values: { title: "書".repeat(4096) } })),
+    };
+    yield* service.propose(task, draft);
+    expect(yield* Effect.flip(service.propose(task, draft))).toMatchObject({ code: "too_large" });
+  }).pipe(Effect.provide(services)),
+);
+
 it.live(
   "adds two mapped records without a read grant, resumes from the receipt, then rejects an outdated update",
   () =>
@@ -398,7 +494,8 @@ it.live(
         op: "writeStatus",
         operationId: commit.operationId,
       });
-      if (!("receipt" in again)) return yield* Effect.die("Missing receipt");
+      if (!("receipt" in again) || typeof again.receipt !== "string")
+        return yield* Effect.die("Missing receipt");
       yield* sender.finish({
         op: "finishWrite",
         requestId: add.requestId,
@@ -441,7 +538,8 @@ it.live(
         op: "cancel",
         operationId: change.operationId,
       });
-      if (!("receipt" in rejected)) return yield* Effect.die("Missing cancellation");
+      if (!("receipt" in rejected) || typeof rejected.receipt !== "string")
+        return yield* Effect.die("Missing cancellation");
       yield* sender.finish({
         op: "finishWrite",
         requestId: update.requestId,

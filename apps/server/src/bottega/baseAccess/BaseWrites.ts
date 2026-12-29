@@ -4,6 +4,8 @@
  * [POS]: No write execution path for providers or ordinary Base read channels.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { CLOUD_CONNECT_SUBJECT } from "@t3tools/contracts/auth";
+import { makeReturnPath } from "./ReturnPath.ts";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import { parse, encode, authenticate } from "./codec.ts";
 import type {
@@ -32,6 +34,7 @@ import { digest, type Command, type makeSources } from "./BaseSource.ts";
 import type { makeGrants } from "./Grants.ts";
 
 type Preview = {
+  profile: string;
   batch: Batch;
   source: BaseSourceRef;
   plan: SourcePlan;
@@ -90,6 +93,19 @@ export const makeWrites = Effect.fn("BaseAccess.writes")(function* (
   const sessions = yield* Sessions.SessionStore;
   const threads = yield* Threads.ThreadManagementService;
   const self = transport.identity;
+  const checks = makeReturnPath();
+  const profile = Effect.fn("BaseAccess.profile")(function* (session: AuthenticatedSession) {
+    const account =
+      session.subject === CLOUD_CONNECT_SUBJECT
+        ? (yield* (yield* sessions.connectChecks).window)?.evidence.account
+        : undefined;
+    if (session.subject === CLOUD_CONNECT_SUBJECT && !account) return yield* refuse();
+    const owner =
+      account ??
+      session.proofKeyThumbprint ??
+      (session.subject === "one-time-token" ? session.sessionId : session.subject);
+    return yield* digest([self.id, session.subject, owner]);
+  });
   const writable = Effect.fn("BaseAccess.writable")(function* (task: Task) {
     const shell = yield* threads.getThreadShell(task.thread_id);
     if (
@@ -183,6 +199,7 @@ export const makeWrites = Effect.fn("BaseAccess.writes")(function* (
     const data = { operationId, expires, changes, snapshot, kind: draft.operation };
     const hash = yield* digest([input, plan, data]);
     const saved: Preview = {
+      profile: yield* profile(session),
       batch: { ...data, digest: hash },
       source: scope.source,
       caller,
@@ -255,19 +272,103 @@ export const makeWrites = Effect.fn("BaseAccess.writes")(function* (
       proof: yield* transport.send(pro, "writeIntent", "request", input.operationId, proof),
     };
   });
+  const channel = (session: AuthenticatedSession, id: string) => encode([session.sessionId, id]);
+  const collect = (session: AuthenticatedSession, id: string) => checks.wait(channel(session, id));
+  const answer = (session: AuthenticatedSession, cmd: Command<"answerWrite">) =>
+    checks.answer(channel(session, cmd.operationId), cmd.id, cmd.packet);
+  const verify = Effect.fn("BaseAccess.checkWrite")(function* (cmd: Command<"verifyWrite">) {
+    const row = yield* store.request(cmd.requestId);
+    if (row.state !== "writing" || !row.attempt || row.attempt_id !== cmd.operationId)
+      return yield* refuse();
+    const proof = parse<Proof>(row.attempt);
+    const challenge = yield* transport.receive(proof.pro, cmd.packet, {
+      direction: "request",
+      purposes: ["writeCheck"],
+    });
+    const valid = yield* Effect.isSuccess(
+      Effect.gen(function* () {
+        const task = yield* store.active(row.task_id);
+        yield* writable(task);
+        const now = yield* Clock.currentTimeMillis;
+        if (
+          proof.expires <= now ||
+          row.expires <= now ||
+          row.version !== proof.version ||
+          challenge.data !== (yield* digest([proof, taskCaller(task, self.id)]))
+        )
+          return yield* refuse();
+      }),
+    );
+    return yield* transport.send(proof.pro, "writeCheck", "response", challenge.requestId, valid);
+  });
   const apply = Effect.fn("BaseAccess.applyWrite")(function* (
     session: AuthenticatedSession,
     input: Command<"commit" | "cancel" | "writeStatus">,
+  ) {
+    let checked: Proof | undefined;
+    if (input.op === "commit") {
+      yield* sessions.verifyActive(session.sessionId);
+      const [row] = yield* sql<{
+        preview: string;
+        state: string;
+      }>`SELECT preview,state FROM bottega_base_previews WHERE operation_id=${input.operationId} AND session_id=${session.sessionId}`;
+      if (!row) return yield* refuse();
+      const { mini, caller, batch } = parse<Preview>(row.preview);
+      if (row.state === "preview" && mini.fingerprint !== self.fingerprint) {
+        const message = yield* transport.receive(mini, input.proof, {
+          direction: "request",
+          purposes: ["writeIntent"],
+          requestId: input.operationId,
+        });
+        checked = message.data as Proof;
+        if (
+          checked.digest !== batch.digest ||
+          checked.operationId !== input.operationId ||
+          checked.expires <= (yield* Clock.currentTimeMillis)
+        )
+          return yield* refuse();
+        // No network while holding the source/grant lock. Re-read state and all fences under the lock below.
+        const accepted = yield* transport.throughSource(
+          mini,
+          "writeCheck",
+          yield* digest([checked, caller]),
+          (packet) => checks.rendezvous(channel(session, input.operationId), packet),
+        );
+        if (accepted !== true) return yield* refuse();
+      }
+    }
+    return yield* execute(session, input, checked);
+  });
+  const execute = Effect.fn("BaseAccess.executeWrite")(function* (
+    session: AuthenticatedSession,
+    input: Command<"commit" | "cancel" | "writeStatus">,
+    checked: Proof | undefined,
   ) {
     const { operationId } = input;
     const [row] = yield* sql<{
       preview: string;
       state: string;
-    }>`SELECT preview,state FROM bottega_base_previews
-      WHERE operation_id=${operationId} AND session_id=${session.sessionId}`;
+      session_id: string;
+    }>`SELECT preview,state,session_id FROM bottega_base_previews
+      WHERE operation_id=${operationId}`;
     if (!row) return yield* refuse();
-    const { batch, source, plan, mini, caller, requestId, version, draftHash, grantId }: Preview =
-      parse(row.preview);
+    const {
+      batch,
+      source,
+      plan,
+      mini,
+      caller,
+      requestId,
+      version,
+      draftHash,
+      grantId,
+      profile: owner,
+    }: Preview = parse(row.preview);
+    if (
+      row.session_id !== session.sessionId &&
+      (input.op === "commit" || !owner || owner !== (yield* profile(session)))
+    )
+      return yield* refuse();
     const now = yield* Clock.currentTimeMillis;
     yield* sessions.verifyActive(session.sessionId);
     yield* sources.verify(source);
@@ -280,12 +381,13 @@ export const makeWrites = Effect.fn("BaseAccess.writes")(function* (
       if (input.op === "commit" && (row.state !== "preview" || batch.expires <= now))
         return yield* refuse("stale");
       if (input.op === "commit") {
-        const message = yield* transport.receive(mini, input.proof, {
-          direction: "request",
-          purposes: ["writeIntent"],
-          requestId: operationId,
-        });
-        const proof = message.data as Proof;
+        const proof =
+          checked ??
+          ((yield* transport.receive(mini, input.proof, {
+            direction: "request",
+            purposes: ["writeIntent"],
+            requestId: operationId,
+          })).data as Proof);
         if (
           proof.taskId !== caller.taskId ||
           proof.requestId !== requestId ||
@@ -367,5 +469,5 @@ export const makeWrites = Effect.fn("BaseAccess.writes")(function* (
     );
     return { status: r.status, count: r.count };
   });
-  return { preview, apply, intent, finish };
+  return { profile, collect, answer, verify, preview, apply, intent, finish };
 });

@@ -162,6 +162,26 @@ export async function decideAccess(
   }
   return mini.call<{ state: string }>({ op: "confirm", ...attempt });
 }
+// The target asks the recipient live. The client carries only opaque, signed packets.
+async function relayWriteCheck(
+  mini: BaseEndpoint,
+  pro: BaseEndpoint,
+  operationId: string,
+  requestId: string,
+) {
+  const job = await pro.call<{ id: string; packet: string } | null>({
+    op: "collectWrite",
+    operationId,
+  });
+  if (!job) return;
+  const packet = await mini.call<string>({
+    op: "verifyWrite",
+    operationId,
+    requestId,
+    packet: job.packet,
+  });
+  await pro.call({ op: "answerWrite", operationId, id: job.id, packet });
+}
 export async function commitWrite(
   mini: BaseEndpoint,
   pro: BaseEndpoint,
@@ -180,6 +200,8 @@ export async function commitWrite(
   });
   let result: Receipt;
   try {
+    if (pro.identity.fingerprint !== mini.identity.fingerprint)
+      void relayWriteCheck(mini, pro, operationId, card.requestId).catch(() => undefined);
     result = await pro.call<Receipt>({ op: "commit", operationId, proof });
   } catch {
     // Check the original operation and seal it before allowing any new confirmation.

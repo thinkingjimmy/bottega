@@ -17,6 +17,7 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 
+export const maxWriteBytes = 450_000;
 export class AccessError extends Schema.TaggedError<AccessError>()("BaseAccessError", {
   code: Schema.Literals([
     "ended",
@@ -214,6 +215,8 @@ export const makeStore = Effect.gen(function* () {
     binding?: string,
   ) {
     const write = "operation" in intent;
+    if (write && Buffer.byteLength(encode(intent)) > maxWriteBytes)
+      return yield* new AccessError({ code: "too_large" });
     const digest = yield* authenticate(() =>
       baseDigest(
         write
@@ -230,7 +233,8 @@ export const makeStore = Effect.gen(function* () {
         if (prior) {
           if (write && prior.state === "pending") {
             const rows = [...(parse(prior.intent) as BaseWriteDraft).rows, ...intent.rows];
-            if (rows.length > 100) return yield* new AccessError({ code: "too_large" });
+            if (rows.length > 100 || Buffer.byteLength(encode({ ...intent, rows })) > maxWriteBytes)
+              return yield* new AccessError({ code: "too_large" });
             yield* sql`UPDATE bottega_base_requests SET intent=${encode({ ...intent, rows })},version=version+1,updated=${now} WHERE request_id=${prior.request_id}`;
             return yield* request(prior.request_id);
           }

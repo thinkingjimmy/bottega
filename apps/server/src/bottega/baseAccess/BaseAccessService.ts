@@ -8,7 +8,6 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import { parse, encode, authenticate } from "./codec.ts";
 import {
   AuthAccessWriteScope,
-  CLOUD_CONNECT_SUBJECT,
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
 } from "@t3tools/contracts/auth";
@@ -50,6 +49,7 @@ import * as Folders from "../../project/ManagedProjectFolders.ts";
 import * as Store from "./BaseAccessStore.ts";
 import {
   AccessError,
+  maxWriteBytes,
   taskCaller,
   type Decision,
   type RequestRow,
@@ -122,6 +122,8 @@ const permissions = (session: AuthenticatedSession, op: BaseClientCommand["op"])
     case "revoke":
     case "suspend":
       return has(AuthAccessWriteScope);
+    case "collectWrite":
+    case "answerWrite":
     case "commit":
     case "writePreview":
     case "cancel":
@@ -537,8 +539,6 @@ const make = Effect.gen(function* () {
     const shell = yield* threads.getThreadShell(task.thread_id);
     if (!shell || shell.interactionMode === "plan" || task.origin !== "user")
       return yield* fail("read_only");
-    // Leave room for mapping, defaults, prior values and transport metadata.
-    if (Buffer.byteLength(encode(draft)) > 450_000) return yield* fail("too_large");
     if (draft.operation === "insert" && (draft.requestId || draft.rows.some((r) => r.record)))
       return yield* fail("invalid");
     if (draft.operation === "update") {
@@ -693,20 +693,10 @@ const make = Effect.gen(function* () {
         return { ref };
       }
       case "connect": {
-        const account =
-          session.subject === CLOUD_CONNECT_SUBJECT
-            ? (yield* (yield* sessions.connectChecks).window)?.evidence.account
-            : undefined;
-        if (session.subject === CLOUD_CONNECT_SUBJECT && !account) return yield* fail("denied");
-        // The generic pairing subject alone cannot identify the current user's private store.
-        const owner =
-          account ??
-          session.proofKeyThumbprint ??
-          (session.subject === "one-time-token" ? session.sessionId : session.subject);
         return {
           identity: self,
           protocol: BASE_ACCESS_PROTOCOL,
-          profile: yield* digest([self.id, session.subject, owner]),
+          profile: yield* writes.profile(session),
           scopes: session.scopes,
           routes: yield* localRoutes,
         };
@@ -743,11 +733,17 @@ const make = Effect.gen(function* () {
         yield* store.active(row.task_id);
         const draft = parse<BaseIntent | BaseWriteDraft>(row.intent);
         if (!("operation" in draft)) return yield* fail("invalid");
-        if (Buffer.byteLength(row.intent) > 450_000) return yield* fail("too_large");
+        if (Buffer.byteLength(row.intent) > maxWriteBytes) return yield* fail("too_large");
         return draft;
       }
       case "writePreview":
         return yield* writes.preview(session, cmd);
+      case "collectWrite":
+        return yield* writes.collect(session, cmd.operationId);
+      case "answerWrite":
+        return yield* writes.answer(session, cmd);
+      case "verifyWrite":
+        return yield* writes.verify(cmd);
       case "writeIntent":
         return yield* writes.intent(cmd);
       case "finishWrite":
