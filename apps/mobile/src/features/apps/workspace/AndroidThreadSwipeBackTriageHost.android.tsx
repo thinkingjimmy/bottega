@@ -174,6 +174,7 @@ function AndroidSwipeBackOrb(props: {
       width,
       height,
       borderRadius: height / 2,
+      elevation: 10 * clamped,
     };
   });
 
@@ -549,7 +550,6 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    elevation: 10,
   },
   labelSlot: {
     position: "absolute",
