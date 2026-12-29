@@ -4,6 +4,7 @@
  * [POS]: Native trusted host for the independent Base document. It never runs the external App.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { resolveBaseDockSelectionLabel } from "../BaseNativeDock.labels";
 import { ScopeText } from "./ScopeText";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useAtomValue } from "@effect/atom-react";
@@ -467,7 +468,7 @@ function Page({
         title,
         loaded.catalog.label,
         environments.find((m) => m.environmentId === environmentId)?.label,
-        count ? gt`${{ count }} selected records` : null,
+        count ? resolveBaseDockSelectionLabel(count, gt) : null,
       ]
         .filter(Boolean)
         .join(" · "),

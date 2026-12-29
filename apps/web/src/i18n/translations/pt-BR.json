@@ -14983,6 +14983,16 @@
   ],
   "857a246a038cdef7": "O projeto não apareceu no app para desktop.",
   "857c2e071f7d14c7": "Parado",
+  "858a562a7eb464d1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " linha selecionada"],
+        "other": [["count"], " linhas selecionadas"]
+      }
+    ]
+  ],
   "858b9ea6cbe49e7a": "Terminal: próximo",
   "8596c2ed86e11334": "Resposta inválida do stream de fala.",
   "85980d8ace94fa98": "Reabrir",
@@ -28311,7 +28321,6 @@
   "ff0d4c73e81f7e0e": "Repositório criado",
   "ff14af278ec777a8": ["Dispensar a mensagem de ", ["guestName"]],
   "ff16061e72d7207b": "Redefinir o estado padrão dos arquivos no diff para o padrão",
-  "ff1c3d9440a51f16": ["Registros selecionados ", ["count"]],
   "ff1dd4ea3170126c": "Não foi possível verificar a disponibilidade do cliente do relay.",
   "ff1fbf2aa1413e0a": ["Adicionar ", ["item"], " à linha 1"],
   "ff20cd8ef9ef937b": "O download do arquivo ficou incompleto. Feche-o e tente novamente.",

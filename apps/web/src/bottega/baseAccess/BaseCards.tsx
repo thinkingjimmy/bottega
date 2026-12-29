@@ -33,6 +33,7 @@ import {
   isBaseProblem,
   commitWrite,
   decideAccess,
+  describeBasePeriod,
   identifySelection,
   matchingSources,
   reconcileWrite,
@@ -374,25 +375,13 @@ function Pending({ card, mini, refresh }: Props) {
           {show && preview ? (
             <div className="space-y-1 text-xs text-muted-foreground">
               <p>
-                <T>This question</T> ·{" "}
-                {[
-                  preview.timeZone,
-                  preview.current.days
-                    ?.map((d) => d.day)
-                    .filter((_, i, a) => i === 0 || i === a.length - 1)
-                    .join(" – "),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}{" "}
-                · <ScopeText query={preview.current.query} />
+                <T>This question</T> · {describeBasePeriod(preview)} ·{" "}
+                <ScopeText query={preview.current.query} count={preview.scope.records?.length} />
               </p>
               {card.binding ? (
                 <p>
                   <T>Existing access</T> · <ScopeText query={card.binding.query} />
                 </p>
-              ) : null}
-              {preview.scope.records ? (
-                <p>{gt`${{ count: preview.scope.records.length }} selected records`}</p>
               ) : null}
               {permanent ? (
                 <>

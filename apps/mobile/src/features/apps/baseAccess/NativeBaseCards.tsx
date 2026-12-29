@@ -11,6 +11,7 @@ import {
   isBaseProblem,
   commitWrite,
   decideAccess,
+  describeBasePeriod,
   identifySelection,
   matchingSources,
   reconcileWrite,
@@ -302,26 +303,14 @@ function Request(props: Props & Runner) {
           {active && preview ? (
             <>
               <AppText>
-                {gt`This question`} ·{" "}
-                {[
-                  preview.timeZone,
-                  preview.current.days
-                    ?.map((d) => d.day)
-                    .filter((_, i, a) => i === 0 || i === a.length - 1)
-                    .join(" – "),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
+                {gt`This question`} · {describeBasePeriod(preview)}
               </AppText>
-              <ScopeText query={preview.current.query} />
+              <ScopeText query={preview.current.query} count={preview.scope.records?.length} />
               {card.binding ? (
                 <>
                   <AppText>{gt`Existing access`}</AppText>
                   <ScopeText query={card.binding.query} />
                 </>
-              ) : null}
-              {preview.scope.records ? (
-                <AppText>{gt`${{ count: preview.scope.records.length }} selected records`}</AppText>
               ) : null}
               {permanent ? (
                 <>

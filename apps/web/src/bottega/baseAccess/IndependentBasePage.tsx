@@ -4,6 +4,7 @@
  * [POS]: The host owns the source and only responds to the active sandbox's window.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { selectedRowCount } from "./ScopeText";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigate } from "@tanstack/react-router";
@@ -274,7 +275,7 @@ function SessionPage({
                     table?.events ? gt`Posts` : table?.name,
                     loaded.catalog.label,
                     machines.find((m) => m.environmentId === environmentId)?.label,
-                    count ? gt`${{ count }} selected records` : null,
+                    count ? selectedRowCount(count, gt) : null,
                   ]
                     .filter(Boolean)
                     .join(" · "),

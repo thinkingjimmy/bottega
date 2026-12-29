@@ -15058,6 +15058,16 @@
   ],
   "857a246a038cdef7": "Le projet n’est pas apparu dans l’app desktop.",
   "857c2e071f7d14c7": "Arrêté",
+  "858a562a7eb464d1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ligne sélectionnée"],
+        "other": [["count"], " lignes sélectionnées"]
+      }
+    ]
+  ],
   "858b9ea6cbe49e7a": "Terminal : suivant",
   "8596c2ed86e11334": "Réponse du flux vocal non valide.",
   "85980d8ace94fa98": "Relancer",
@@ -28447,7 +28457,6 @@
   "ff0d4c73e81f7e0e": "Dépôt créé",
   "ff14af278ec777a8": ["Ignorer le message de ", ["guestName"]],
   "ff16061e72d7207b": "Réinitialiser l’état par défaut des fichiers du diff à la valeur par défaut",
-  "ff1c3d9440a51f16": ["Enregistrements sélectionnés ", ["count"]],
   "ff1dd4ea3170126c": "Impossible de vérifier la disponibilité du client relais.",
   "ff1fbf2aa1413e0a": ["Ajouter ", ["item"], " à la ligne 1"],
   "ff20cd8ef9ef937b": "Le téléchargement du fichier est incomplet. Fermez-le et réessayez.",

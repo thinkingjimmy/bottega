@@ -14870,6 +14870,16 @@
   ],
   "857a246a038cdef7": "Projektet visades inte i skrivbordsappen.",
   "857c2e071f7d14c7": "Stoppad",
+  "858a562a7eb464d1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " rad vald"],
+        "other": [["count"], " rader valda"]
+      }
+    ]
+  ],
   "858b9ea6cbe49e7a": "Terminal: nästa",
   "8596c2ed86e11334": "Ogiltigt svar från talströmmen.",
   "85980d8ace94fa98": "Starta om",
@@ -28098,7 +28108,6 @@
   "ff0d4c73e81f7e0e": "Repot skapades",
   "ff14af278ec777a8": ["Avvisa meddelande från ", ["guestName"]],
   "ff16061e72d7207b": "Återställ standardläge för diff-filer till standard",
-  "ff1c3d9440a51f16": [["count"], " valda poster"],
   "ff1dd4ea3170126c": "Kunde inte kontrollera om reläklienten är tillgänglig.",
   "ff1fbf2aa1413e0a": ["Lägg till ", ["item"], " på rad 1"],
   "ff20cd8ef9ef937b": "Nedladdningen av filen blev inte klar. Stäng den och försök igen.",

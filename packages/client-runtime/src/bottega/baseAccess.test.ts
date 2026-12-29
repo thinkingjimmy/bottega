@@ -24,6 +24,7 @@ import {
 } from "@t3tools/contracts/bottega";
 import {
   describeBaseQuery,
+  describeBasePeriod,
   referenceSelection,
   makeBaseBridge,
   type BaseEndpoint,
@@ -277,3 +278,17 @@ it.effect("renews only a selection present in the original outgoing draft", () =
     expect(link).not.toContain("My books");
   }),
 );
+
+it("adds resolved dates only when the query uses a relative date", () => {
+  const days = [{ day: "2026-12-29", available: true }];
+  const timeZone = "America/New_York";
+  expect(describeBasePeriod({ timeZone, current: { query: { date: "today" }, days } })).toBe(
+    "America/New_York · 2026-12-29",
+  );
+  expect(
+    describeBasePeriod({
+      timeZone,
+      current: { query: { date: { start: "2026-12-29", end: "2026-12-29" } }, days },
+    }),
+  ).toBe(timeZone);
+});

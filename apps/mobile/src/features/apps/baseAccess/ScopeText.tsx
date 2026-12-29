@@ -4,6 +4,7 @@
  * [POS]: Displays the operation and field of an aggregate without exposing row data.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { resolveBaseDockSelectionLabel } from "../BaseNativeDock.labels";
 import { describeBaseQuery } from "@t3tools/client-runtime/bottega/base-access";
 import type { BaseQuery } from "@t3tools/contracts/bottega";
 import { useGT } from "gt-react-native";
@@ -22,6 +23,6 @@ export function ScopeText({ query, count }: { query: BaseQuery; count?: number |
     count: gt`Count`,
     sum: gt`Sum`,
   });
-  const text = count ? gt`${{ count }} selected records` + " · " + scope : scope;
+  const text = count ? resolveBaseDockSelectionLabel(count, gt) + " · " + scope : scope;
   return <AppText className="text-xs text-foreground-muted">{text}</AppText>;
 }

@@ -14779,6 +14779,16 @@
   ],
   "857a246a038cdef7": "The project did not appear in the desktop app.",
   "857c2e071f7d14c7": "Stopped",
+  "858a562a7eb464d1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " row selected"],
+        "other": [["count"], " rows selected"]
+      }
+    ]
+  ],
   "858b9ea6cbe49e7a": "Terminal: Next",
   "8596c2ed86e11334": "Invalid speech stream response.",
   "85980d8ace94fa98": "Relaunch",
@@ -27916,7 +27926,6 @@
   "ff0d4c73e81f7e0e": "Repository created",
   "ff14af278ec777a8": ["Dismiss message from ", ["guestName"]],
   "ff16061e72d7207b": "Reset default diff file state to default",
-  "ff1c3d9440a51f16": [["count"], " selected records"],
   "ff1dd4ea3170126c": "Could not check relay client availability.",
   "ff1fbf2aa1413e0a": ["Add ", ["item"], " to first line"],
   "ff20cd8ef9ef937b": "The file download was incomplete. Close it and try again.",

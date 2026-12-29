@@ -6,7 +6,11 @@
  */
 import { describeBaseQuery } from "@t3tools/client-runtime/bottega/base-access";
 import type { BaseQuery } from "@t3tools/contracts/bottega";
-import { useGT } from "gt-react";
+import { part, plural, useGT } from "gt-react";
+
+export function selectedRowCount(count: number, gt: ReturnType<typeof useGT>) {
+  return gt`${plural({ count }, { one: part`${{ count }} row selected`, other: part`${{ count }} rows selected` })}`;
+}
 
 export function ScopeText({ query, count }: { query: BaseQuery; count?: number | undefined }) {
   const gt = useGT();
@@ -21,6 +25,6 @@ export function ScopeText({ query, count }: { query: BaseQuery; count?: number |
     count: gt`Count`,
     sum: gt`Sum`,
   });
-  const text = count ? gt`${{ count }} selected records` + " · " + scope : scope;
+  const text = count ? selectedRowCount(count, gt) + " · " + scope : scope;
   return <span className="break-words">{text}</span>;
 }

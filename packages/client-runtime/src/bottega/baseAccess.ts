@@ -36,6 +36,18 @@ function isPostSummary(query: BaseQuery) {
   );
 }
 
+export function describeBasePeriod({
+  timeZone,
+  current,
+}: Pick<BaseScopePreview, "timeZone" | "current">) {
+  // The query description already contains fixed dates.
+  const { days, query } = current;
+  if (!days?.length || typeof query.date === "object") return timeZone;
+  const first = days[0]!.day,
+    last = days.at(-1)!.day;
+  return timeZone + " · " + (first === last ? first : first + " – " + last);
+}
+
 export function describeBaseQuery(
   query: BaseQuery,
   labels: Record<

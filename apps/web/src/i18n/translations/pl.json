@@ -15860,6 +15860,16 @@
   ],
   "857a246a038cdef7": "Projekt nie pojawił się w aplikacji desktopowej.",
   "857c2e071f7d14c7": "Zatrzymano",
+  "858a562a7eb464d1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Zaznaczono ", ["count"], " wiersz"],
+        "other": ["Zaznaczono ", ["count"], " wierszy"]
+      }
+    ]
+  ],
   "858b9ea6cbe49e7a": "Terminal: Następny",
   "8596c2ed86e11334": "Nieprawidłowa odpowiedź strumienia mowy.",
   "85980d8ace94fa98": "Uruchom ponownie",
@@ -30088,7 +30098,6 @@
   "ff0d4c73e81f7e0e": "Repozytorium utworzone",
   "ff14af278ec777a8": ["Zamknij wiadomość od ", ["guestName"]],
   "ff16061e72d7207b": "Zresetuj domyślny stan pliku w diffach do domyślnego",
-  "ff1c3d9440a51f16": ["Wybrane rekordy ", ["count"]],
   "ff1dd4ea3170126c": "Nie udało się sprawdzić dostępności klienta relay.",
   "ff1fbf2aa1413e0a": ["Dodaj ", ["item"], " do wiersza 1"],
   "ff20cd8ef9ef937b": "Pobieranie pliku nie zostało ukończone. Zamknij go i spróbuj ponownie.",

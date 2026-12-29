@@ -15023,6 +15023,16 @@
   ],
   "857a246a038cdef7": "Das Projekt ist nicht in der Desktop-App erschienen.",
   "857c2e071f7d14c7": "Gestoppt",
+  "858a562a7eb464d1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Zeile ausgewählt"],
+        "other": [["count"], " Zeilen ausgewählt"]
+      }
+    ]
+  ],
   "858b9ea6cbe49e7a": "Terminal: Nächstes",
   "8596c2ed86e11334": "Ungültige Antwort des Sprachstreams.",
   "85980d8ace94fa98": "Neu starten",
@@ -28380,7 +28390,6 @@
   "ff0d4c73e81f7e0e": "Repository erstellt",
   "ff14af278ec777a8": ["Nachricht von ", ["guestName"], " verwerfen"],
   "ff16061e72d7207b": "Standardzustand von Diff-Dateien auf Standard zurücksetzen",
-  "ff1c3d9440a51f16": ["Ausgewählte Datensätze ", ["count"]],
   "ff1dd4ea3170126c": "Die Verfügbarkeit des Relay-Clients konnte nicht geprüft werden.",
   "ff1fbf2aa1413e0a": [["item"], " in Zeile 1 einfügen"],
   "ff20cd8ef9ef937b": "Der Dateidownload war unvollständig. Schließe die Datei und versuche es erneut.",

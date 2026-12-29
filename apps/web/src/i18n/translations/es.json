@@ -14985,6 +14985,16 @@
   ],
   "857a246a038cdef7": "El proyecto no apareció en la app de escritorio.",
   "857c2e071f7d14c7": "Detenido",
+  "858a562a7eb464d1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " fila seleccionada"],
+        "other": [["count"], " filas seleccionadas"]
+      }
+    ]
+  ],
   "858b9ea6cbe49e7a": "Terminal: siguiente",
   "8596c2ed86e11334": "Respuesta no válida del flujo de voz.",
   "85980d8ace94fa98": "Reiniciar",
@@ -28284,7 +28294,6 @@
   "ff0d4c73e81f7e0e": "Repositorio creado",
   "ff14af278ec777a8": ["Descartar el mensaje de ", ["guestName"]],
   "ff16061e72d7207b": "Restablecer el estado predeterminado de archivos del diff al valor predeterminado",
-  "ff1c3d9440a51f16": ["Registros seleccionados ", ["count"]],
   "ff1dd4ea3170126c": "No se pudo comprobar la disponibilidad del cliente del relay.",
   "ff1fbf2aa1413e0a": ["Añadir ", ["item"], " a la línea 1"],
   "ff20cd8ef9ef937b": "La descarga del archivo quedó incompleta. Ciérralo y vuelve a intentarlo.",
