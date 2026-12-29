@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Isolated App dataset ID, environment ID, live appData subscriptions, and Space return params.
- * [OUTPUT]: Full-page Space viewer and management surface for an isolated appData dataset (visible tables only, row browsing/deletion, retention policy preview/apply, clear rows, and whole-dataset deletion).
+ * [OUTPUT]: Manage visible App tables, clear rows, preview and apply retention, or delete the whole dataset and return to Space.
  * [POS]: Mounted at /apps/space/data/$dataId so projectless App datasets can be inspected and managed without fabricating a project.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -116,7 +116,6 @@ export interface SpaceAppDataBackend extends AppDataRetentionCommands {
     },
   ) => Promise<ProjectDbExecResult>;
   readonly deleteDataset: (environmentId: EnvironmentId, dataId: AppDataId) => Promise<void>;
-  readonly onBack: () => void;
 }
 
 interface TablesLoadState {
@@ -184,6 +183,7 @@ export function SpaceAppDataPage({
       dataId={dataId}
       environmentId={resolvedEnvironmentId}
       onBack={() => setManage(false)}
+      onBackToSpace={back}
       initialTableId={tableId}
     />
   ) : (
@@ -204,12 +204,14 @@ export function SpaceAppDataPageView({
   environmentId,
   backend,
   onBack,
+  onBackToSpace = onBack,
 }: {
   readonly dataId: AppDataId;
   readonly environmentId: EnvironmentId | null;
   readonly initialTableId?: string | undefined;
   readonly backend?: SpaceAppDataBackend | undefined;
-  readonly onBack?: (() => void) | undefined;
+  readonly onBack: () => void;
+  readonly onBackToSpace?: (() => void) | undefined;
 }) {
   const gt = useGT();
   const locale = useLocale();
@@ -314,7 +316,6 @@ export function SpaceAppDataPageView({
   );
   const activeTable =
     visibleTables.find((table) => table.name === selectedTableName) ?? visibleTables[0] ?? null;
-  const visibleRowCount = visibleTables.reduce((sum, table) => sum + table.rowCount, 0);
 
   const preferredOrderColumn =
     summary?.retentionPolicy && activeTable?.name === summary.retentionPolicy.table
@@ -407,14 +408,6 @@ export function SpaceAppDataPageView({
     rowsLoadKey,
     selectSql,
   ]);
-
-  function handleBack() {
-    if (backend) {
-      backend.onBack();
-    } else {
-      onBack?.();
-    }
-  }
 
   async function handleDeleteRow(row: Readonly<Record<string, unknown>>) {
     if (!environmentId || !activeTable || !canMutateActiveRows) return;
@@ -518,9 +511,14 @@ export function SpaceAppDataPageView({
     <SidebarInset>
       <WorkspacePageHeader electron={isElectron}>
         <div className="[-webkit-app-region:no-drag] flex min-w-0 flex-1 items-center gap-2">
-          <Button type="button" size="sm" variant="ghost-muted" onClick={handleBack}>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost-muted"
+            onClick={isNotFound ? onBackToSpace : onBack}
+          >
             <ChevronLeftIcon className="size-4" />
-            <T>Space</T>
+            <T>Back</T>
           </Button>
           <span aria-hidden className="text-muted-foreground/40">
             /
@@ -604,7 +602,7 @@ export function SpaceAppDataPageView({
               <p className="text-xs text-muted-foreground">
                 <T>This App dataset has been deleted or is no longer available.</T>
               </p>
-              <Button type="button" size="sm" variant="outline" onClick={handleBack}>
+              <Button type="button" size="sm" variant="outline" onClick={onBackToSpace}>
                 <T>Back to Space</T>
               </Button>
             </section>
@@ -947,12 +945,15 @@ export function SpaceAppDataPageView({
           environmentId={environmentId}
           dataId={dataId}
           name={summary.name}
-          visibleRowCount={visibleRowCount}
+          visibleRowCount={(tablesSynced ? tables : summary.tables).reduce(
+            (count, table) => (table.hidden ? count : count + table.rowCount),
+            0,
+          )}
           sizeBytes={summary.sizeBytes}
           authorizedProjectCount={summary.authorizedProjectCount}
           onDeleteDataset={backend?.deleteDataset}
           onClose={() => setShowDeleteDialog(false)}
-          onDeleted={handleBack}
+          onDeleted={onBackToSpace}
         />
       ) : null}
     </SidebarInset>
