@@ -90,6 +90,9 @@ export function Workbench({
   onTogglePin,
   onOpenInNewWindow,
   onCloseCard,
+  headerUnfocused = false,
+  headerHoveredByHost = false,
+  onHeaderHover,
   onBackToTables,
   revision,
   refresh,
@@ -115,6 +118,9 @@ export function Workbench({
   onTogglePin?: (() => void) | undefined;
   onOpenInNewWindow?: (() => void) | undefined;
   onCloseCard?: (() => void) | undefined;
+  headerUnfocused?: boolean | undefined;
+  headerHoveredByHost?: boolean | undefined;
+  onHeaderHover?: ((hovered: boolean) => void) | undefined;
   onBackToTables?: (() => void) | undefined;
   switcher: ReactNode;
   changeStructure: (action: StructureAction, column?: string) => void;
@@ -727,6 +733,9 @@ export function Workbench({
                 onTogglePin,
                 onOpenInNewWindow,
                 onCloseCard,
+                headerUnfocused,
+                headerHoveredByHost,
+                onHeaderHover,
               }
             : {})}
         />

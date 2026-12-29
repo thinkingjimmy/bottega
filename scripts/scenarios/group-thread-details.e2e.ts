@@ -63,9 +63,10 @@ test(
     );
     await browser.setViewport({ width: 1900, height: 840 });
     await t3.open(copy, { desktopWorkspaceLayout: "multi-column", topTabBarEnabled: false });
-    await browser.locator('[data-multi-column-group-chip-mode="aggregate"]').tap();
-    await browser.locator(`[data-multi-column-group-chip-row="${notes.threadId}"]`).tap();
-    await browser.locator('[data-multi-column-group-chip-mode="single"]').tap();
+    const shelfChip = (id: string, title: string) =>
+      browser.locator(`[data-multi-column-group-chip-thread$=":${id}"]`).getByRole("button", title);
+    await shelfChip(notes.threadId, "Release notes").tap();
+    await shelfChip(design.threadId, "Design review").tap();
 
     const column = (id: string) =>
       `[data-multi-column-card-category="group-thread"][data-multi-column-card$=":${id}"]`;
@@ -99,7 +100,7 @@ test(
 
     const original = await notesCard.boundingBox();
     await browser.locator(`${column(notes.threadId)} [data-multi-column-hide-card]`).tap();
-    await browser.locator('[data-multi-column-group-chip-mode="single"]').tap();
+    await shelfChip(notes.threadId, "Release notes").tap();
     await expect(notesCard).toBeVisible();
     await app.screenshot("group-restored-card");
     await expect.poll(() => notesCard.boundingBox()).toEqual(original);

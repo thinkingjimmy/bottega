@@ -292,6 +292,12 @@
         ? { openInNewWindow: () => request("ui.openInNewWindow", {}) }
         : {}),
       ...(capabilities?.closeCard ? { closeCard: () => request("ui.closeCard", {}) } : {}),
+      ...(capabilities?.headerHover
+        ? {
+            setHeaderHover: (hovered) =>
+              request("ui.setHeaderHover", { hovered: Boolean(hovered) }),
+          }
+        : {}),
       ...(capabilities?.openProjectFile
         ? { openProjectFile: (input) => request("ui.openProjectFile", input) }
         : {}),

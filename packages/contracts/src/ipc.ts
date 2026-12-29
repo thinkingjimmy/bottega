@@ -1095,12 +1095,16 @@ export interface DesktopPreviewArtifactBridgeEvent {
     | "settled_send_blocked"
     | SpaceArtifactToolbarAction
     | "space_toolbar_drag_region"
+    // bottega: Merged Multi-column Open Artifact header hover bridge.
+    | "thread_header_hover"
     // bottega: Space artifact toolbar readiness and explicit Shell error handoff events.
     | "space_toolbar_ready"
     | "space_toolbar_error";
   readonly artifactId: string | null;
   readonly replayId?: string | undefined;
   readonly dragRegion?: DesktopPreviewSpaceToolbarDragRegion | null | undefined;
+  // bottega: Merged Multi-column Open Artifact header hover bridge.
+  readonly hovered?: boolean | undefined;
 }
 
 export const DesktopPreviewSetZoomFactorInputSchema = Schema.Struct({

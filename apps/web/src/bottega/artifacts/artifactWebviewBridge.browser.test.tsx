@@ -399,10 +399,15 @@ it("syncs merged Multi-column thread artifact insets to Desktop bridge and clear
           insetLeft: 30,
           insetRight: 60,
           toolbarHeight: 40,
+          headerStage: "full",
+          cardFocused: true,
+          cardHeaderHovered: false,
         }),
       }),
     );
   });
+  const initialCall = setArtifactBridge.mock.calls.at(-1)?.[1];
+  expect(initialCall?.spaceToolbar?.labels.closeCard).toBeUndefined();
 
   await screen.rerender(renderHarness({ insetLeft: 30, insetRight: 36, toolbarHeight: 40 }));
 
@@ -515,14 +520,14 @@ it("shows the linked-conversation settled toast when a Desktop active thread tab
     .toBeVisible();
 });
 
-it("scopes Desktop card_close events by runtimeTabId when two environments share a local tab ID", async () => {
-  const envA = EnvironmentId.make("env-card-close-a");
-  const envB = EnvironmentId.make("env-card-close-b");
-  const refA = scopeThreadRef(envA, ThreadId.make("thread-card-close-a"));
-  const refB = scopeThreadRef(envB, ThreadId.make("thread-card-close-b"));
+it("scopes Desktop thread_header_hover events by runtimeTabId across desktop and server runtimes when two environments share a local tab ID", async () => {
+  const envA = EnvironmentId.make("env-header-hover-a");
+  const envB = EnvironmentId.make("env-header-hover-b");
+  const refA = scopeThreadRef(envA, ThreadId.make("thread-header-hover-a"));
+  const refB = scopeThreadRef(envB, ThreadId.make("thread-header-hover-b"));
   const sharedLocalTabId = "tab_1";
-  const runtimeTabIdA = "env-card-close-a:tab_1";
-  const runtimeTabIdB = "env-card-close-b:tab_1";
+  const runtimeTabIdA = "env-header-hover-a:tab_1";
+  const runtimeTabIdB = "env-header-hover-b:tab_1";
   const listeners = new Set<(event: DesktopPreviewArtifactBridgeEvent) => void>();
 
   using _desktopBridge = stubGlobal("desktopBridge", {
@@ -544,7 +549,7 @@ it("scopes Desktop card_close events by runtimeTabId when two environments share
     },
   };
 
-  const makeSnap = (ref: typeof refA) => ({
+  const makeSnap = (ref: typeof refA, runtime: "desktop" | "server") => ({
     threadId: ref.threadId,
     tabId: sharedLocalTabId,
     navStatus: {
@@ -555,19 +560,19 @@ it("scopes Desktop card_close events by runtimeTabId when two environments share
     canGoBack: false,
     canGoForward: false,
     viewport: { _tag: "fill" as const },
-    runtime: "desktop" as const,
+    runtime,
     headless: false,
     reveal: false,
-    artifactItemId: TurnItemId.make("item-card-close"),
+    artifactItemId: TurnItemId.make("item-header-hover"),
     updatedAt: "2026-12-15T00:00:00.000Z",
   });
-  const snapA = makeSnap(refA);
-  const snapB = makeSnap(refB);
+  const snapA = makeSnap(refA, "desktop");
+  const snapB = makeSnap(refB, "server");
   applyPreviewServerSnapshot(refA, snapA);
   applyPreviewServerSnapshot(refB, snapB);
 
-  const onCloseA = vi.fn();
-  const onCloseB = vi.fn();
+  const onHoverA = vi.fn();
+  const onHoverB = vi.fn();
   const insets: MultiColumnArtifactHeaderInsets = {
     insetLeft: 30,
     insetRight: 60,
@@ -577,8 +582,7 @@ it("scopes Desktop card_close events by runtimeTabId when two environments share
   function CardBridgePair(props: {
     readonly threadRef: typeof refA;
     readonly runtimeTabId: string;
-    readonly snapshot: typeof snapA;
-    readonly onCloseCard: () => void;
+    readonly snapshot: typeof snapA | typeof snapB;
   }) {
     const webviewRef = useRef<HTMLDivElement | null>(null);
     useArtifactWebviewBridge({
@@ -603,21 +607,15 @@ it("scopes Desktop card_close events by runtimeTabId when two environments share
 
   await using _screen = await render(
     <RegistryContext.Provider value={appAtomRegistry}>
-      <MultiColumnArtifactCardContext.Provider value={{ insets, onCloseCard: onCloseA }}>
-        <CardBridgePair
-          threadRef={refA}
-          runtimeTabId={runtimeTabIdA}
-          snapshot={snapA}
-          onCloseCard={onCloseA}
-        />
+      <MultiColumnArtifactCardContext.Provider
+        value={{ insets, focused: false, onGuestHeaderHoverChange: onHoverA }}
+      >
+        <CardBridgePair threadRef={refA} runtimeTabId={runtimeTabIdA} snapshot={snapA} />
       </MultiColumnArtifactCardContext.Provider>
-      <MultiColumnArtifactCardContext.Provider value={{ insets, onCloseCard: onCloseB }}>
-        <CardBridgePair
-          threadRef={refB}
-          runtimeTabId={runtimeTabIdB}
-          snapshot={snapB}
-          onCloseCard={onCloseB}
-        />
+      <MultiColumnArtifactCardContext.Provider
+        value={{ insets, focused: false, onGuestHeaderHoverChange: onHoverB }}
+      >
+        <CardBridgePair threadRef={refB} runtimeTabId={runtimeTabIdB} snapshot={snapB} />
       </MultiColumnArtifactCardContext.Provider>
     </RegistryContext.Provider>,
   );
@@ -629,13 +627,27 @@ it("scopes Desktop card_close events by runtimeTabId when two environments share
   for (const listener of listeners) {
     listener({
       tabId: runtimeTabIdA,
-      kind: "card_close",
+      kind: "thread_header_hover",
       artifactId,
+      hovered: true,
     });
   }
 
   await vi.waitFor(() => {
-    expect(onCloseA).toHaveBeenCalledTimes(1);
+    expect(onHoverA).toHaveBeenCalledWith(true);
   });
-  expect(onCloseB).not.toHaveBeenCalled();
+  expect(onHoverB).not.toHaveBeenCalled();
+
+  // Also works for local nativeServerTab cards (snapshot.runtime === "server").
+  for (const listener of listeners) {
+    listener({
+      tabId: runtimeTabIdB,
+      kind: "thread_header_hover",
+      artifactId,
+      hovered: true,
+    });
+  }
+  await vi.waitFor(() => {
+    expect(onHoverB).toHaveBeenCalledWith(true);
+  });
 });

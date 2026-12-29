@@ -305,6 +305,7 @@ export type AppBridgeOptions = {
   onTogglePin?: (() => Promise<void> | void) | undefined;
   onOpenInNewWindow?: (() => Promise<void> | void) | undefined;
   onCloseCard?: (() => Promise<void> | void) | undefined;
+  onHeaderHover?: ((hovered: boolean) => void) | undefined;
   onOpenProjectFile?:
     | ((
         request: AppProjectFileOpenRequest,
@@ -356,6 +357,7 @@ export function createAppBridge(input: AppBridgeOptions) {
             ...(input.onTogglePin ? { togglePin: true } : {}),
             ...(input.onOpenInNewWindow ? { openInNewWindow: true } : {}),
             ...(input.onCloseCard ? { closeCard: true } : {}),
+            ...(input.onHeaderHover ? { headerHover: true } : {}),
             ...(searchProjectFilesEnabled ? { searchProjectFiles: true } : {}),
           }
         : {};
@@ -1100,6 +1102,15 @@ export function createAppBridge(input: AppBridgeOptions) {
         await input.onCloseCard();
         return {};
       }
+      case "ui.setHeaderHover": {
+        if (appId !== BOTTEGA_BASE_APP_ID || !input.onHeaderHover)
+          throw failed("method_not_found", "Header hover updates are available in Base.");
+        const hovered = Boolean(
+          params && typeof params === "object" && "hovered" in params && params.hovered === true,
+        );
+        input.onHeaderHover(hovered);
+        return {};
+      }
       case "ui.openProjectFile": {
         if (dbTarget.kind === "appData" || !input.onOpenProjectFile || !openProjectFileEnabled) {
           throw failed("method_not_found", "Opening project files is unavailable on this surface.");
@@ -1481,7 +1492,9 @@ export function createAppBridge(input: AppBridgeOptions) {
       if (
         next.headerInsets?.left !== context.headerInsets?.left ||
         next.headerInsets?.right !== context.headerInsets?.right ||
-        next.headerInsets?.height !== context.headerInsets?.height
+        next.headerInsets?.height !== context.headerInsets?.height ||
+        next.headerInsets?.focused !== context.headerInsets?.focused ||
+        next.headerInsets?.headerHovered !== context.headerInsets?.headerHovered
       ) {
         const payload: BaseHeaderInsets = next.headerInsets ?? { left: 0, right: 0 };
         port.send({

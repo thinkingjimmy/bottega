@@ -33,6 +33,7 @@ import { AppPanelTabProblem } from "~/bottega/apps/AppProblem";
 import {
   MultiColumnBaseCardCloseContext,
   MultiColumnBaseCardContext,
+  MultiColumnBaseCardHeaderHoverContext,
 } from "~/bottega/apps/baseCardContext";
 import { appPanelRouteKey, useAppPanelRoutes } from "~/bottega/apps/routes/appPanelRoutes";
 import {
@@ -41,7 +42,7 @@ import {
   type MultiColumnArtifactHeaderInsets,
 } from "~/bottega/artifacts/artifactCardContext";
 import {
-  MULTI_COLUMN_UNFOCUSED_HEADER_DIM_CLASS,
+  MULTI_COLUMN_HEADER_DIM_ATTR,
   MultiColumnCardActions,
   useMultiColumnHeaderStage,
 } from "./MultiColumnCardActions";
@@ -238,9 +239,12 @@ function MultiColumnCardFrame(props: {
   const [headerEl, setHeaderEl] = useState<HTMLDivElement | null>(null);
   const [cardSectionEl, setCardSectionEl] = useState<HTMLElement | null>(null);
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
+  const [hostOverlayHovered, setHostOverlayHovered] = useState(false);
+  const [guestHeaderHovered, setGuestHeaderHovered] = useState(false);
   const [narrowReleaseControl, setNarrowReleaseControl] = useState<{
     readonly onRelease: (() => void) | null;
   }>({ onRelease: null });
+  const ownerWindow = useOwnerWindow();
   const fullTitle = `${display.typeLabel} / ${display.title}`;
   const CardIcon = display.icon;
   const parentHiddenThread = use(HiddenThreadContext);
@@ -358,14 +362,44 @@ function MultiColumnCardFrame(props: {
     };
   }, [usesMergedHeader, mergedHeaderEl, mergedLeftEl, mergedRightEl]);
 
+  const isCardFocused = props.focused || props.totalVisibleColumns <= 1;
+  const isStreamedServerArtifact =
+    isMergedArtifactCard && artifactSnapshot?.runtime === "server" && !nativeServerArtifact;
+  const canSyncMergedHover = usesMergedHeader && !effectivelyHidden && !isCardFocused;
+  const effectiveHostOverlayHovered = canSyncMergedHover && hostOverlayHovered;
+  const effectiveGuestHeaderHovered = canSyncMergedHover && guestHeaderHovered;
+  const mergedHeaderHovered = effectiveHostOverlayHovered || effectiveGuestHeaderHovered;
+
+  const handleWindowBlur = useEffectEvent(() => {
+    const activeEl = ownerWindow.document.activeElement;
+    if (ownerWindow.document.hasFocus() && activeEl && cardSectionEl?.contains(activeEl)) {
+      return;
+    }
+    setHostOverlayHovered(false);
+    setGuestHeaderHovered(false);
+  });
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Clears cross-frame merged-header hover when the window loses focus (ignoring focus transfer into the guest iframe) so overlay controls never stay stuck active.
+  useEffect(() => {
+    if (!mergedHeaderHovered) return;
+    ownerWindow.addEventListener("blur", handleWindowBlur);
+    return () => {
+      ownerWindow.removeEventListener("blur", handleWindowBlur);
+    };
+  }, [mergedHeaderHovered, ownerWindow]);
+
   const mergedBaseInsets: BaseHeaderInsets | null = isMergedBaseCard
-    ? measuredHeader
-      ? {
-          left: measuredHeader.left > 0 ? measuredHeader.left + 4 : 0,
-          right: measuredHeader.right + 4,
-          height: measuredHeader.height,
-        }
-      : MERGED_BASE_HEADER_INSETS
+    ? {
+        ...(measuredHeader
+          ? {
+              left: measuredHeader.left > 0 ? measuredHeader.left + 4 : 0,
+              right: measuredHeader.right + 4,
+              height: measuredHeader.height,
+            }
+          : MERGED_BASE_HEADER_INSETS),
+        focused: isCardFocused,
+        headerHovered: effectiveHostOverlayHovered,
+      }
     : null;
   const mergedArtifactInsets: MultiColumnArtifactHeaderInsets = measuredHeader
     ? {
@@ -379,8 +413,13 @@ function MultiColumnCardFrame(props: {
       ? {
           insets: mergedArtifactInsets,
           headerStage,
+          focused: isCardFocused,
+          headerHovered: isStreamedServerArtifact
+            ? mergedHeaderHovered
+            : effectiveHostOverlayHovered,
+          hostHoverOnly: isStreamedServerArtifact,
           onServerControlChange: handleServerControlChange,
-          onCloseCard: () => props.onClose(props.card),
+          onGuestHeaderHoverChange: setGuestHeaderHovered,
         }
       : null;
 
@@ -458,7 +497,7 @@ function MultiColumnCardFrame(props: {
       data-multi-column-card-category={props.card.category}
       data-multi-column-card-active={!effectivelyHidden && props.active ? "true" : "false"}
       data-multi-column-focused={
-        !effectivelyHidden && !props.compactSheet ? (props.focused ? "true" : "false") : undefined
+        !effectivelyHidden && !props.compactSheet ? (isCardFocused ? "true" : "false") : undefined
       }
       data-preview-panel-mode={
         effectivelyHidden ? undefined : props.compactSheet ? "sheet" : "inline"
@@ -481,10 +520,18 @@ function MultiColumnCardFrame(props: {
             }
       }
       onPointerDownCapture={() => {
-        if (!effectivelyHidden && (!props.active || !props.focused)) props.onFocus(props.card);
+        if (!effectivelyHidden && (!props.active || !props.focused)) {
+          setHostOverlayHovered(false);
+          setGuestHeaderHovered(false);
+          props.onFocus(props.card);
+        }
       }}
       onFocusCapture={() => {
-        if (!effectivelyHidden && (!props.active || !props.focused)) props.onFocus(props.card);
+        if (!effectivelyHidden && (!props.active || !props.focused)) {
+          setHostOverlayHovered(false);
+          setGuestHeaderHovered(false);
+          props.onFocus(props.card);
+        }
       }}
       className={
         effectivelyHidden
@@ -495,7 +542,7 @@ function MultiColumnCardFrame(props: {
                 "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border bg-background surface-grain transition-[border-color,box-shadow] duration-150",
                 MULTI_COLUMN_CARD_SUBHEADER_CLASS,
                 SHELF_FLIGHT_CLASS,
-                props.focused ? "border-border shadow-sm/10" : "border-border/80 shadow-sm/5",
+                isCardFocused ? "border-border shadow-sm/10" : "border-border/80 shadow-sm/5",
                 "data-column-drag:pointer-events-none data-column-drag:z-[100] data-column-drag:self-start data-column-drag:shadow-xl! data-column-drag:transition-none!",
               )
       }
@@ -504,6 +551,7 @@ function MultiColumnCardFrame(props: {
         <div
           ref={setHeaderEl}
           data-multi-column-card-header={props.card.id}
+          data-multi-column-header-hovered={contextMenuOpen ? "true" : undefined}
           onDoubleClick={handleHeaderDoubleClick}
           onContextMenu={(event) => {
             event.preventDefault();
@@ -513,15 +561,13 @@ function MultiColumnCardFrame(props: {
         >
           {dragHandle}
 
-          <div className="flex min-w-0 flex-1 items-center gap-1 text-sm">
+          <div
+            {...MULTI_COLUMN_HEADER_DIM_ATTR}
+            className="flex min-w-0 flex-1 items-center gap-1 text-sm"
+          >
             <div
               data-multi-column-card-title={props.card.id}
-              className={cn(
-                "inline-flex h-7 min-w-0 max-w-full items-center gap-1.5 px-1 text-sm transition-colors",
-                props.focused || props.totalVisibleColumns <= 1
-                  ? "font-medium text-foreground"
-                  : "font-normal text-muted-foreground",
-              )}
+              className="inline-flex h-7 min-w-0 max-w-full items-center gap-1.5 px-1 text-sm font-medium text-foreground"
             >
               <CardIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
               <span className="min-w-0 truncate" dir={textDirection(display.title)}>
@@ -557,12 +603,7 @@ function MultiColumnCardFrame(props: {
             </MenuPopup>
           </Menu>
 
-          <div
-            className={cn(
-              "flex shrink-0 items-center gap-0.5",
-              MULTI_COLUMN_UNFOCUSED_HEADER_DIM_CLASS,
-            )}
-          >
+          <div {...MULTI_COLUMN_HEADER_DIM_ATTR} className="flex shrink-0 items-center gap-0.5">
             {appSurface ? (
               <AppPanelTabExtras>
                 <AppPanelTabMenu
@@ -687,6 +728,33 @@ function MultiColumnCardFrame(props: {
 
       <div
         data-multi-column-card-body={props.card.id}
+        onPointerMove={(event) => {
+          if (
+            !isMergedArtifactCard ||
+            artifactSnapshot?.runtime !== "server" ||
+            nativeServerArtifact
+          ) {
+            return;
+          }
+          if (!canSyncMergedHover) {
+            if (guestHeaderHovered) setGuestHeaderHovered(false);
+            return;
+          }
+          const rect = event.currentTarget.getBoundingClientRect();
+          const inTopBand =
+            event.clientY >= rect.top &&
+            event.clientY <= rect.top + mergedArtifactInsets.toolbarHeight;
+          setGuestHeaderHovered((current) => (current === inTopBand ? current : inTopBand));
+        }}
+        onPointerLeave={() => {
+          if (
+            isMergedArtifactCard &&
+            artifactSnapshot?.runtime === "server" &&
+            !nativeServerArtifact
+          ) {
+            setGuestHeaderHovered(false);
+          }
+        }}
         className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
       >
         {!effectivelyHidden && isMergedBaseCard && appSurface ? (
@@ -694,17 +762,27 @@ function MultiColumnCardFrame(props: {
             ref={setMergedHeaderEl}
             data-multi-column-card-header={props.card.id}
             data-multi-column-merged-header="base"
+            data-multi-column-header-hovered={mergedHeaderHovered ? "true" : undefined}
             className="group/card-header pointer-events-none absolute inset-x-0 top-0 z-20 flex h-9.5 items-center justify-between px-2.5"
           >
-            <div ref={setMergedLeftEl} className="pointer-events-auto flex shrink-0 items-center">
+            <div
+              ref={setMergedLeftEl}
+              onPointerEnter={() => {
+                if (canSyncMergedHover) setHostOverlayHovered(true);
+              }}
+              onPointerLeave={() => setHostOverlayHovered(false)}
+              className="pointer-events-auto flex shrink-0 items-center"
+            >
               {dragHandle}
             </div>
             <div
               ref={setMergedRightEl}
-              className={cn(
-                "pointer-events-auto flex shrink-0 items-center gap-0.5",
-                MULTI_COLUMN_UNFOCUSED_HEADER_DIM_CLASS,
-              )}
+              {...MULTI_COLUMN_HEADER_DIM_ATTR}
+              onPointerEnter={() => {
+                if (canSyncMergedHover) setHostOverlayHovered(true);
+              }}
+              onPointerLeave={() => setHostOverlayHovered(false)}
+              className="pointer-events-auto flex shrink-0 items-center gap-0.5"
             >
               <AppPanelTabExtras>
                 <AppPanelTabMenu
@@ -741,17 +819,27 @@ function MultiColumnCardFrame(props: {
             ref={setMergedHeaderEl}
             data-multi-column-card-header={props.card.id}
             data-multi-column-merged-header="artifact"
+            data-multi-column-header-hovered={mergedHeaderHovered ? "true" : undefined}
             className="group/card-header pointer-events-none absolute inset-x-0 top-0 z-[35] flex h-9.5 items-center justify-between px-2.5"
           >
-            <div ref={setMergedLeftEl} className="pointer-events-auto flex shrink-0 items-center">
+            <div
+              ref={setMergedLeftEl}
+              onPointerEnter={() => {
+                if (canSyncMergedHover) setHostOverlayHovered(true);
+              }}
+              onPointerLeave={() => setHostOverlayHovered(false)}
+              className="pointer-events-auto flex shrink-0 items-center"
+            >
               {dragHandle}
             </div>
             <div
               ref={setMergedRightEl}
-              className={cn(
-                "pointer-events-auto flex shrink-0 items-center gap-0.5",
-                MULTI_COLUMN_UNFOCUSED_HEADER_DIM_CLASS,
-              )}
+              {...MULTI_COLUMN_HEADER_DIM_ATTR}
+              onPointerEnter={() => {
+                if (canSyncMergedHover) setHostOverlayHovered(true);
+              }}
+              onPointerLeave={() => setHostOverlayHovered(false)}
+              className="pointer-events-auto flex shrink-0 items-center gap-0.5"
             >
               <div
                 ref={setPreviewMenuTarget}
@@ -775,18 +863,22 @@ function MultiColumnCardFrame(props: {
                 <MultiColumnBaseCardCloseContext.Provider
                   value={isBaseCard ? () => props.onClose(props.card) : null}
                 >
-                  <MultiColumnArtifactCardContext.Provider value={artifactCardContextValue}>
-                    <HiddenThreadContext value={parentHiddenThread || effectivelyHidden}>
-                      {props.renderSurface({
-                        card: props.card,
-                        active: props.active && !effectivelyHidden,
-                        hidden: effectivelyHidden,
-                        parked: props.parked === true,
-                        threadRef: props.threadRef,
-                        layoutVersion: props.layoutVersion,
-                      })}
-                    </HiddenThreadContext>
-                  </MultiColumnArtifactCardContext.Provider>
+                  <MultiColumnBaseCardHeaderHoverContext.Provider
+                    value={isBaseCard ? setGuestHeaderHovered : null}
+                  >
+                    <MultiColumnArtifactCardContext.Provider value={artifactCardContextValue}>
+                      <HiddenThreadContext value={parentHiddenThread || effectivelyHidden}>
+                        {props.renderSurface({
+                          card: props.card,
+                          active: props.active && !effectivelyHidden,
+                          hidden: effectivelyHidden,
+                          parked: props.parked === true,
+                          threadRef: props.threadRef,
+                          layoutVersion: props.layoutVersion,
+                        })}
+                      </HiddenThreadContext>
+                    </MultiColumnArtifactCardContext.Provider>
+                  </MultiColumnBaseCardHeaderHoverContext.Provider>
                 </MultiColumnBaseCardCloseContext.Provider>
               </MultiColumnBaseCardContext.Provider>
             </CardTitleActionTarget.Provider>

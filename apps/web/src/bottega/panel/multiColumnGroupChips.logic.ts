@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Thread group members, visible canvas thread keys, local visit timestamps, and minimized multi-column cards.
- * [OUTPUT]: Pure 3-bucket off-canvas status chip grouping (single vs aggregate), settled history partitioning, and right-dock card filtering.
+ * [OUTPUT]: Flat priority-ordered off-canvas thread chip list, settled/closed history partitioning, and right-dock card filtering.
  * [POS]: Logic layer for MultiColumnGroupStatusChips and MultiColumnTopShelf in group workspace mode.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -27,18 +27,6 @@ export interface MultiColumnGroupChipMember {
   readonly status: ThreadListStatus;
   readonly unread: boolean;
   readonly goal: boolean;
-}
-
-export interface MultiColumnGroupChipBucketGroup {
-  readonly bucket: MultiColumnGroupChipBucket;
-  readonly mode: "single" | "aggregate";
-  /** Present only when `mode === "single"`. */
-  readonly singleItem: MultiColumnGroupChipMember | null;
-  /** Most urgent member in the bucket, used for the aggregate chip icon and tone. */
-  readonly leadItem: MultiColumnGroupChipMember;
-  /** Active off-canvas members in priority order. */
-  readonly items: readonly MultiColumnGroupChipMember[];
-  readonly totalCount: number;
 }
 
 export interface DeriveMultiColumnGroupChipsInput {
@@ -73,9 +61,20 @@ const WORKING_RANK: Partial<Record<ThreadListStatus, number>> = {
   preparing: 1,
 };
 
-function classifyActiveBucket(status: ThreadListStatus): MultiColumnGroupChipBucket {
+function isRunningThreadWait(
+  member: Pick<EnvironmentThreadShell, "runtime" | "blockedOnThreadWait">,
+): boolean {
+  return member.runtime?.status === "running" && member.blockedOnThreadWait === true;
+}
+
+function classifyActiveBucket(
+  status: ThreadListStatus,
+  member: Pick<EnvironmentThreadShell, "runtime" | "blockedOnThreadWait">,
+): MultiColumnGroupChipBucket {
   if (ATTENTION_RANK[status] !== undefined) return "attention";
-  if (WORKING_RANK[status] !== undefined) return "working";
+  if (WORKING_RANK[status] !== undefined || (status === "waiting" && isRunningThreadWait(member))) {
+    return "working";
+  }
   return "other";
 }
 
@@ -86,7 +85,10 @@ export function shouldAutoSurfaceClosedGroupMember(
   if (member.settledOverride === "settled" || member.archivedAt != null || member.deletedAt != null)
     return false;
   const lastVisitedAt = resolveThreadLastVisitedAt(member.lastVisitedAt, localLastVisitedAt);
-  return classifyActiveBucket(resolveThreadListRowStatus({ ...member, lastVisitedAt })) !== "other";
+  return (
+    classifyActiveBucket(resolveThreadListRowStatus({ ...member, lastVisitedAt }), member) !==
+    "other"
+  );
 }
 
 function activeItemPriority(item: MultiColumnGroupChipMember): number {
@@ -94,7 +96,7 @@ function activeItemPriority(item: MultiColumnGroupChipMember): number {
     return ATTENTION_RANK[item.status] ?? 99;
   }
   if (item.bucket === "working") {
-    return WORKING_RANK[item.status] ?? 99;
+    return WORKING_RANK[item.status] ?? (item.status === "waiting" ? 2 : 99);
   }
   if (item.unread) return 0;
   if (item.status === "waiting") return 1;
@@ -107,38 +109,13 @@ function settledTimestampMs(thread: EnvironmentThreadShell): number {
   return Number.isNaN(parsed) ? 0 : parsed;
 }
 
-function buildBucketGroup(
-  bucket: MultiColumnGroupChipBucket,
-  activeEntries: readonly { readonly item: MultiColumnGroupChipMember; readonly order: number }[],
-): MultiColumnGroupChipBucketGroup | null {
-  if (activeEntries.length === 0) return null;
-
-  const items = [...activeEntries]
-    .sort((left, right) => {
-      const rankDelta = activeItemPriority(left.item) - activeItemPriority(right.item);
-      return rankDelta !== 0 ? rankDelta : left.order - right.order;
-    })
-    .map((entry) => entry.item);
-
-  const mode: "single" | "aggregate" = items.length === 1 ? "single" : "aggregate";
-
-  return {
-    bucket,
-    mode,
-    singleItem: mode === "single" ? items[0]! : null,
-    leadItem: items[0]!,
-    items,
-    totalCount: items.length,
-  };
-}
-
 /**
- * Classifies active off-canvas group members into up to 3 ordered buckets (`attention`, `working`,
+ * Returns active off-canvas group members as a flat priority-ordered list (`attention`, `working`,
  * `other`), excluding settled and closed idle threads while auto-surfacing closed active work.
  */
-export function deriveMultiColumnGroupChipBuckets(
+export function deriveMultiColumnGroupShelfChips(
   input: DeriveMultiColumnGroupChipsInput,
-): readonly MultiColumnGroupChipBucketGroup[] {
+): readonly MultiColumnGroupChipMember[] {
   const seenKeys = new Set<string>();
   const closedKeys = input.closedThreadKeys;
   const activeByBucket: Record<
@@ -166,7 +143,7 @@ export function deriveMultiColumnGroupChipBuckets(
     const row = { ...member, lastVisitedAt };
     const status = resolveThreadListRowStatus(row);
     const unread = status === "ready" && hasUnseenCompletion(row);
-    const bucket = classifyActiveBucket(status);
+    const bucket = classifyActiveBucket(status, member);
 
     // Explicitly closed idle threads belong in the top-right Closed dropdown unless they need attention or are running.
     if (bucket === "other" && closedKeys?.has(threadKey)) return;
@@ -185,14 +162,17 @@ export function deriveMultiColumnGroupChipBuckets(
     });
   });
 
-  const groups: MultiColumnGroupChipBucketGroup[] = [];
+  const chips: MultiColumnGroupChipMember[] = [];
   for (const bucket of BUCKET_ORDER) {
-    const group = buildBucketGroup(bucket, activeByBucket[bucket]);
-    if (group !== null) {
-      groups.push(group);
+    const sorted = [...activeByBucket[bucket]].sort((left, right) => {
+      const rankDelta = activeItemPriority(left.item) - activeItemPriority(right.item);
+      return rankDelta !== 0 ? rankDelta : left.order - right.order;
+    });
+    for (const entry of sorted) {
+      chips.push(entry.item);
     }
   }
-  return groups;
+  return chips;
 }
 
 /**
