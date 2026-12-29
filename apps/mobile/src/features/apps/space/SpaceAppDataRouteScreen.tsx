@@ -8,10 +8,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import { managementStatus } from "@t3tools/client-runtime/bottega/base-management";
 import { type StaticScreenProps, useNavigation } from "@react-navigation/native";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type {
   AppDataId,
-  BaseViewScope,
   ProjectDbQueryResult,
   ProjectDbTablesResult,
 } from "@t3tools/contracts/bottega";
@@ -43,6 +41,7 @@ import {
   formatMobileAppDataTimestamp,
   isMobileIsoUtcTimestamp,
   MOBILE_SYNTHETIC_ROWID_COLUMN,
+  type SpaceAppDataRouteParams,
   parseSafeMobileExternalUrl,
   selectVisibleAppDataTables,
   totalVisibleRows,
@@ -57,19 +56,6 @@ import {
 } from "./spaceAdapter";
 
 const MOBILE_PAGE_SIZE = 50;
-
-export type SpaceAppDataRouteParams = (
-  | { dataId: AppDataId; projectId?: never }
-  | { projectId: ProjectId; dataId?: never }
-) & {
-  readonly environmentId: EnvironmentId;
-  readonly initialPermissions?: boolean;
-  readonly tableId?: string | undefined;
-  readonly result?: BaseViewScope;
-  readonly title?: string | undefined;
-  readonly installedAppName?: string | undefined;
-  readonly dataUnavailable?: boolean | undefined;
-};
 
 interface TablesState {
   readonly key: string;

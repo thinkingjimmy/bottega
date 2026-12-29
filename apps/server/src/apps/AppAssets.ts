@@ -497,7 +497,8 @@ const runtime = (
       const mount = segments[0]?.startsWith("~") ? segments.shift() : undefined;
       let grant: { readonly expiresAt: number; readonly restriction?: unknown } | undefined;
       if (mount !== undefined) {
-        if (mount.startsWith("~base-")) {
+        // Signed App grants include a signature separator. Base view tokens do not.
+        if (mount.startsWith("~base-") && !mount.includes(".")) {
           if (segments.join("/") !== "tokens.css" || !base) return unauthorized;
           grant = yield* base.mount(mount);
         } else {
