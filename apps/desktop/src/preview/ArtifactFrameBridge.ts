@@ -120,7 +120,7 @@ function buildDesktopArtifactFrameScript(
     };
     sharedState.config = { mode, artifactId, threadState, spaceToolbar };
     sharedState.shellOrigin = shellOrigin;
-    sharedState.emitHostEvent = (kind, resolvedId, replayId, dragRegion) => {
+    sharedState.emitHostEvent = (kind, resolvedId, replayId, dragRegion, hovered) => {
       try {
         const targetWindow = window.top || window;
         targetWindow.postMessage(
@@ -131,6 +131,7 @@ function buildDesktopArtifactFrameScript(
             artifactId: resolvedId || null,
             ...(replayId ? { replayId } : {}),
             ...(dragRegion !== undefined ? { dragRegion } : {}),
+            ...(typeof hovered === "boolean" ? { hovered } : {}),
           },
           sharedState.shellOrigin,
         );
@@ -224,6 +225,21 @@ function buildDesktopArtifactFrameScript(
         });
       } else {
         spaceToolbarController.setDragRegionListener(null);
+      }
+    }
+    if (spaceToolbarController && typeof spaceToolbarController.setHeaderHoverListener === "function") {
+      if (sharedState.config.mode === "thread") {
+        spaceToolbarController.setHeaderHoverListener((hovered) => {
+          const cfg = sharedState.config;
+          const resolvedId =
+            cfg.artifactId ||
+            (location.pathname.startsWith("/a/")
+              ? location.pathname.slice("/a/".length).split("/")[0] || ""
+              : "");
+          sharedState.emitHostEvent("thread_header_hover", resolvedId, undefined, undefined, hovered);
+        });
+      } else {
+        spaceToolbarController.setHeaderHoverListener(null);
       }
     }
     const syncSpaceToolbar = (configChanged) => {
@@ -524,6 +540,7 @@ function parseBridgeEventPayload(raw: unknown): {
   readonly artifactId: string | null;
   readonly replayId?: string | undefined;
   readonly dragRegion?: DesktopPreviewSpaceToolbarDragRegion | null | undefined;
+  readonly hovered?: boolean | undefined;
 } | null {
   if (typeof raw !== "object" || raw === null) return null;
   const candidate = raw as Record<string, unknown>;
@@ -542,6 +559,7 @@ function parseBridgeEventPayload(raw: unknown): {
     kind !== "space_delete" &&
     kind !== "card_close" &&
     kind !== "space_toolbar_drag_region" &&
+    kind !== "thread_header_hover" &&
     kind !== "space_toolbar_ready" &&
     kind !== "space_toolbar_error"
   ) {
@@ -550,6 +568,15 @@ function parseBridgeEventPayload(raw: unknown): {
   const dragRegion =
     kind === "space_toolbar_drag_region" ? parseDragRegion(candidate.dragRegion) : undefined;
   if (kind === "space_toolbar_drag_region" && dragRegion === undefined) {
+    return null;
+  }
+  const hovered =
+    kind === "thread_header_hover"
+      ? typeof candidate.hovered === "boolean"
+        ? candidate.hovered
+        : undefined
+      : undefined;
+  if (kind === "thread_header_hover" && hovered === undefined) {
     return null;
   }
   const artifactId =
@@ -570,6 +597,7 @@ function parseBridgeEventPayload(raw: unknown): {
     artifactId,
     ...(replayId !== undefined ? { replayId } : {}),
     ...(dragRegion !== undefined ? { dragRegion } : {}),
+    ...(hovered !== undefined ? { hovered } : {}),
   };
 }
 
@@ -616,6 +644,8 @@ export function createDesktopArtifactBridgeController() {
           const toolbar = state.config.mode === "space" ? state.config.spaceToolbar : null;
           if (!toolbar) return;
           if (parsed.kind === "space_back" ? !toolbar.showBack : !toolbar.showMore) return;
+        } else if (parsed.kind === "thread_header_hover") {
+          if (state.config.mode !== "thread") return;
         } else if (
           parsed.kind === "space_toolbar_drag_region" ||
           parsed.kind === "space_toolbar_ready" ||
@@ -638,6 +668,7 @@ export function createDesktopArtifactBridgeController() {
           artifactId: state.config.artifactId ?? parsed.artifactId,
           ...(parsed.replayId !== undefined ? { replayId: parsed.replayId } : {}),
           ...(parsed.dragRegion !== undefined ? { dragRegion: parsed.dragRegion } : {}),
+          ...(parsed.hovered !== undefined ? { hovered: parsed.hovered } : {}),
         };
         host.send(PREVIEW_ARTIFACT_BRIDGE_EVENT_CHANNEL, outbound);
       };

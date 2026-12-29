@@ -13,6 +13,7 @@ import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "~/compone
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
+import "./multiColumnHeader.css";
 import {
   resolveMultiColumnHeaderStage,
   type MultiColumnHeaderStage,
@@ -54,8 +55,7 @@ function WindowRestoreGlyph({ className }: { readonly className?: string | undef
   );
 }
 
-export const MULTI_COLUMN_UNFOCUSED_HEADER_DIM_CLASS =
-  "transition-opacity duration-150 [[data-multi-column-focused=false]_&]:opacity-45 dark:[[data-multi-column-focused=false]_&]:opacity-55 hover:opacity-100 focus-within:opacity-100 group-hover/card-header:opacity-100 group-hover/chat-header:opacity-100 has-[[data-popup-open]]:opacity-100";
+export const MULTI_COLUMN_HEADER_DIM_ATTR = { "data-multi-column-header-dim": "" } as const;
 
 /**
  * Observes a card/header element's untransformed layout width (`offsetWidth`) and derives its

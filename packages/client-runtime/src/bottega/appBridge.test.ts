@@ -409,6 +409,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     let pinToggles = 0;
     let windowOpens = 0;
     let cardCloses = 0;
+    const headerHovers: boolean[] = [];
     const bridge = createAppBridge({
       rpc,
       registry,
@@ -446,6 +447,9 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
       onCloseCard: () => {
         cardCloses += 1;
       },
+      onHeaderHover: (hovered) => {
+        headerHovers.push(hovered);
+      },
     });
     using _bridge = { [Symbol.dispose]: () => bridge.close() };
     let pending: ((response: unknown) => void) | undefined;
@@ -473,6 +477,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
                 togglePin: true,
                 openInNewWindow: true,
                 closeCard: true,
+                headerHover: true,
               },
             }
           : { appId },
@@ -602,6 +607,13 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     expect(await call("ui.closeCard", {})).toMatchObject(
       appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
     );
+    expect(await call("ui.setHeaderHover", { hovered: true })).toMatchObject(
+      appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
+    );
+    expect(await call("ui.setHeaderHover", { hovered: false })).toMatchObject(
+      appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
+    );
+    expect(headerHovers).toEqual(appId === BOTTEGA_BASE_APP_ID ? [true, false] : []);
     expect(await call("ui.routeChanged", { route: BASE_TABLE_LIST_ROUTE })).toMatchObject(
       appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "invalid_request" } },
     );
@@ -672,13 +684,26 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
       routeRevision: 0,
       locale: "en",
       canWrite: true,
-      headerInsets: { left: 36, right: 68, height: 40 },
+      headerInsets: { left: 36, right: 68, height: 40, focused: false, headerHovered: false },
     });
     expect(messages.at(-1)).toEqual({
       bottega: 1,
       type: "event",
       event: "headerinsetschange",
-      payload: { left: 36, right: 68, height: 40 },
+      payload: { left: 36, right: 68, height: 40, focused: false, headerHovered: false },
+    });
+    bridge.updateContext({
+      route: "",
+      routeRevision: 0,
+      locale: "en",
+      canWrite: true,
+      headerInsets: { left: 36, right: 68, height: 40, focused: false, headerHovered: true },
+    });
+    expect(messages.at(-1)).toEqual({
+      bottega: 1,
+      type: "event",
+      event: "headerinsetschange",
+      payload: { left: 36, right: 68, height: 40, focused: false, headerHovered: true },
     });
     bridge.updateContext({
       route: "",

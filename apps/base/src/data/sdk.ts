@@ -169,6 +169,7 @@ type Sdk = {
     togglePin?(): Promise<void>;
     openInNewWindow?(): Promise<void>;
     closeCard?(): Promise<void>;
+    setHeaderHover?(hovered: boolean): Promise<void>;
     openProjectFile?(input: { path: string }): Promise<{ status: OpenProjectFileStatus }>;
     searchProjectFiles?(input?: {
       query: string;

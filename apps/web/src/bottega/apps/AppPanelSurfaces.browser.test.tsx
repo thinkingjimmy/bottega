@@ -18,7 +18,7 @@ import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environ
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import { render } from "../../../test/render";
+import { act, render } from "../../../test/render";
 import { AppPanelSurfaces } from "./AppPage";
 import { appSurface } from "./appFixtures.ts";
 import { appPanelRouteKey, useAppPanelRoutes } from "./routes/appPanelRoutes";
@@ -35,6 +35,7 @@ const mockState = vi.hoisted(() => ({
     readonly pin?: BasePinState | undefined;
     readonly headerInsets?: BaseHeaderInsets | undefined;
     readonly onCloseCard?: (() => Promise<void> | void) | undefined;
+    readonly onHeaderHoverChange?: ((hovered: boolean) => void) | undefined;
     readonly onOpenProjectFile?:
       | ((request: { relativePath: string }) => Promise<string> | string)
       | undefined;
@@ -90,6 +91,7 @@ vi.mock("./AppFrame", () => ({
     pin?: BasePinState | undefined;
     headerInsets?: BaseHeaderInsets | undefined;
     onCloseCard?: (() => Promise<void> | void) | undefined;
+    onHeaderHoverChange?: ((hovered: boolean) => void) | undefined;
     onOpenProjectFile?:
       | ((request: { relativePath: string }) => Promise<string> | string)
       | undefined;
@@ -99,6 +101,7 @@ vi.mock("./AppFrame", () => ({
         pin: props.pin,
         headerInsets: props.headerInsets,
         onCloseCard: props.onCloseCard,
+        onHeaderHoverChange: props.onHeaderHoverChange,
         onOpenProjectFile: props.onOpenProjectFile,
       };
     }
@@ -635,6 +638,57 @@ it("merges Base's Multi-column header with measured insets, keeps host menu when
     expect(twoColInsets?.height).toBe(38);
     expect(twoColInsets?.left ?? 0).toBeGreaterThanOrEqual(34);
     expect(twoColInsets?.right ?? 0).toBeGreaterThanOrEqual(56);
+    expect(twoColInsets?.focused).toBe(false);
+    expect(twoColInsets?.headerHovered).toBe(false);
+
+    // Guest header hover from Base activates the unfocused merged host overlay without focusing the card.
+    const mergedHeader = card.querySelector<HTMLElement>(
+      '[data-multi-column-merged-header="base"]',
+    )!;
+    mockState.readBaseFrameProps()?.onHeaderHoverChange?.(true);
+    await vi.waitFor(() => {
+      expect(mergedHeader.getAttribute("data-multi-column-header-hovered")).toBe("true");
+    });
+
+    // Window blur caused by focus transferring into the Base iframe itself must not clear guest hover,
+    // whereas a true window blur (document loses focus) clears it cleanly.
+    const hasFocusSpy = vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    const activeElementSpy = vi.spyOn(document, "activeElement", "get").mockReturnValue(iframe);
+    try {
+      await act(async () => {
+        window.dispatchEvent(new Event("blur"));
+      });
+      expect(mergedHeader.getAttribute("data-multi-column-header-hovered")).toBe("true");
+      hasFocusSpy.mockReturnValue(false);
+      await act(async () => {
+        window.dispatchEvent(new Event("blur"));
+      });
+      expect(mergedHeader.getAttribute("data-multi-column-header-hovered")).toBeNull();
+    } finally {
+      activeElementSpy.mockRestore();
+      hasFocusSpy.mockRestore();
+    }
+
+    mockState.readBaseFrameProps()?.onHeaderHoverChange?.(true);
+    await vi.waitFor(() => {
+      expect(mergedHeader.getAttribute("data-multi-column-header-hovered")).toBe("true");
+    });
+    mockState.readBaseFrameProps()?.onHeaderHoverChange?.(false);
+    await vi.waitFor(() => {
+      expect(mergedHeader.getAttribute("data-multi-column-header-hovered")).toBeNull();
+    });
+
+    // Host overlay hover forwards headerHovered: true to Base so its merged table bar activates too.
+    await userEvent.hover(card.querySelector<HTMLButtonElement>("[data-multi-column-close-card]")!);
+    await vi.waitFor(() => {
+      expect(mockState.readBaseFrameProps()?.headerInsets?.headerHovered).toBe(true);
+    });
+    await userEvent.unhover(
+      card.querySelector<HTMLButtonElement>("[data-multi-column-close-card]")!,
+    );
+    await vi.waitFor(() => {
+      expect(mockState.readBaseFrameProps()?.headerInsets?.headerHovered).toBe(false);
+    });
 
     // Clearing the table route (empty DB / last table deleted) restores the host App menu with a real Close item.
     useAppPanelRoutes.getState().report(routeKey, "");

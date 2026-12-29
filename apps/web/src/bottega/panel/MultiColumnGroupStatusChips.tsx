@@ -1,10 +1,11 @@
 /**
  * [INPUT]: MultiColumnGroupContext and local thread visit timestamps from useUiStateStore.
- * [OUTPUT]: Off-canvas thread chips with Scheme A rail styling, whole-chip hover settle swap, pure Chrome preview cards, and right-click context actions.
- * [POS]: Lives in the left zone of MultiColumnTopShelf beside MultiColumnGroupHeaderPill.
+ * [OUTPUT]: Flat browser-tab-style off-canvas thread chips with whole-chip hover close swap, middle-click close, hover preview cards, and right-click context actions.
+ * [POS]: Lives inside the unified scrollable rail of MultiColumnTopShelf beside MultiColumnGroupHeaderPill.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { T, useGT } from "gt-react";
 import {
   ArrowUpRightIcon,
@@ -13,44 +14,43 @@ import {
   UngroupIcon,
   XIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 
 import {
   resolveThreadStatusPresentation,
   TopStatusIcon,
 } from "~/components/sidebar/SidebarThreadRow";
 import { Menu, MenuItem, MenuPopup, MenuSeparator } from "~/components/ui/menu";
-import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import { Spinner } from "~/components/ui/spinner";
 import { Tooltip, TooltipTrigger } from "~/components/ui/tooltip";
+import { useStableCallback } from "~/hooks/useStableCallback";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { useUiStateStore } from "~/uiStateStore";
 
 import {
-  deriveMultiColumnGroupChipBuckets,
-  type MultiColumnGroupChipBucketGroup,
+  deriveMultiColumnGroupShelfChips,
   type MultiColumnGroupChipMember,
 } from "./multiColumnGroupChips.logic";
 import type { MultiColumnGroupContext } from "./multiColumnGroupTypes";
-import { threadShelfChipRef } from "./multiColumnShelfMotion";
+import { groupThreadColumnKey } from "./multiColumnGroupWorkspace.logic";
 import {
   MULTI_COLUMN_SHELF_CHIP_BASE_CLASS,
   MultiColumnShelfSwapIconButton,
-  ShelfBucketPreviewPopup,
   ShelfThreadPreviewPopup,
 } from "./MultiColumnShelfPreviewCard";
+import { recordShelfChipRestoreRect } from "./multiColumnShelfMotion";
 
 export interface MultiColumnGroupStatusChipsProps {
   readonly groupContext: MultiColumnGroupContext;
 }
 
-function chipToneClassName(bucket: MultiColumnGroupChipBucketGroup): string {
-  if (bucket.bucket === "working") {
+function chipToneClassName(item: MultiColumnGroupChipMember): string {
+  if (item.bucket === "working") {
     return "bg-info/10 text-foreground hover:border-info-foreground/30 hover:bg-info/15 hover:shadow-xs/5 data-popup-open:border-info-foreground/35 data-popup-open:bg-info/15 data-popup-open:shadow-xs/5";
   }
-  if (bucket.bucket === "attention") {
-    switch (bucket.leadItem.status) {
+  if (item.bucket === "attention") {
+    switch (item.status) {
       case "failed":
         return "bg-error/10 text-foreground hover:border-error-foreground/30 hover:bg-error/15 hover:shadow-xs/5 data-popup-open:border-error-foreground/35 data-popup-open:bg-error/15 data-popup-open:shadow-xs/5";
       case "approval":
@@ -97,95 +97,14 @@ function MemberStatusGlyph({ item }: { readonly item: MultiColumnGroupChipMember
   return <MessageSquareIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />;
 }
 
-function AggregateBucketLeadGlyph({
-  bucket,
-}: {
-  readonly bucket: MultiColumnGroupChipBucketGroup;
-}) {
-  if (bucket.bucket === "working") {
-    return (
-      <span className="inline-flex shrink-0 text-info-foreground">
-        <Spinner size="xs" aria-hidden="true" role={undefined} />
-      </span>
-    );
-  }
-  if (bucket.bucket === "attention") {
-    return <MemberStatusGlyph item={bucket.leadItem} />;
-  }
-  return <MessageSquareIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />;
-}
-
-function GroupChipPopoverRow({
-  item,
-  canClose,
-  onOpen,
-  onClose,
-}: {
-  readonly item: MultiColumnGroupChipMember;
-  readonly canClose: boolean;
-  readonly onOpen: () => void;
-  readonly onClose: () => void;
-}) {
-  const gt = useGT();
-  const displayTitle = item.title || gt`New thread`;
-  const presentation = resolveThreadStatusPresentation(gt, {
-    status: item.status,
-    goal: item.goal,
-    woke: false,
-    unread: item.unread,
-  });
-
-  return (
-    <div
-      data-multi-column-group-chip-row={item.thread.id}
-      className="group/chip-row flex items-center gap-1 rounded-md pr-1 hover:bg-accent/70"
-    >
-      <button
-        type="button"
-        onClick={onOpen}
-        className="flex min-h-7 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-left text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-      >
-        <MemberStatusGlyph item={item} />
-        <span className="min-w-0 flex-1 truncate" dir={textDirection(displayTitle)}>
-          {displayTitle}
-        </span>
-        {presentation ? (
-          <span
-            className={cn(
-              "shrink-0 text-2xs font-medium",
-              presentation.icon === "waiting" ? "text-info-foreground" : presentation.className,
-            )}
-          >
-            {presentation.label}
-          </span>
-        ) : null}
-      </button>
-
-      {canClose ? (
-        <button
-          type="button"
-          aria-label={gt`Close ${{ title: displayTitle }}`}
-          onClick={(event) => {
-            event.stopPropagation();
-            onClose();
-          }}
-          className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground opacity-70 transition-opacity hover:bg-destructive/12 hover:text-destructive-foreground hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none"
-        >
-          <XIcon aria-hidden className="size-3.5" />
-        </button>
-      ) : null}
-    </div>
-  );
-}
-
-function SingleGroupChip({
-  bucket,
+function GroupThreadShelfChip({
   item,
   groupContext,
+  onChipNode,
 }: {
-  readonly bucket: MultiColumnGroupChipBucketGroup;
   readonly item: MultiColumnGroupChipMember;
   readonly groupContext: MultiColumnGroupContext;
+  readonly onChipNode: (threadKey: string, node: HTMLDivElement | null) => void;
 }) {
   const gt = useGT();
   const [chipEl, setChipEl] = useState<HTMLDivElement | null>(null);
@@ -193,28 +112,45 @@ function SingleGroupChip({
   const [actionHovered, setActionHovered] = useState(false);
 
   const displayTitle = item.title || gt`New thread`;
-  const registerRef = threadShelfChipRef(bucket);
+  const threadColumnKey = groupThreadColumnKey(
+    scopeThreadRef(item.thread.environmentId, item.thread.id),
+  );
   // Attention and working threads must stay surfaced on the top shelf; only idle (`other`) chips close into Closed.
-  const canClose = bucket.bucket === "other" && groupContext.onCloseGroupThread !== undefined;
+  const canClose = item.bucket === "other" && groupContext.onCloseGroupThread !== undefined;
   const canRemove = groupContext.canEdit && groupContext.onRemoveGroupThread !== undefined;
+
+  const openThread = () => {
+    recordShelfChipRestoreRect(chipEl);
+    groupContext.onOpenGroupThread(item.thread);
+  };
+
+  const attachChipRef = useStableCallback((node: HTMLDivElement | null) => {
+    setChipEl(node);
+    onChipNode(item.threadKey, node);
+  });
 
   return (
     <div
-      ref={(node) => {
-        setChipEl(node);
-        registerRef(node);
-      }}
-      data-multi-column-group-chip={bucket.bucket}
-      data-multi-column-group-chip-mode="single"
+      ref={attachChipRef}
+      data-multi-column-group-chip={item.bucket}
+      data-multi-column-group-chip-thread={threadColumnKey}
       data-popup-open={menuOpen ? "" : undefined}
+      onMouseDown={(event) => {
+        if (event.button === 1 && canClose) event.preventDefault();
+      }}
+      onAuxClick={(event) => {
+        if (event.button !== 1 || !canClose) return;
+        event.preventDefault();
+        groupContext.onCloseGroupThread?.(item.thread);
+      }}
       onContextMenu={(event) => {
         event.preventDefault();
         setMenuOpen(true);
       }}
       className={cn(
-        "group/chip relative max-w-44 min-w-0 shrink overflow-hidden",
+        "group/chip relative min-w-20 max-w-44 shrink scroll-mx-1.5 overflow-hidden",
         MULTI_COLUMN_SHELF_CHIP_BASE_CLASS,
-        chipToneClassName(bucket),
+        chipToneClassName(item),
       )}
     >
       {canClose ? (
@@ -239,7 +175,7 @@ function SingleGroupChip({
           render={
             <button
               type="button"
-              onClick={() => groupContext.onOpenGroupThread(item.thread)}
+              onClick={openThread}
               className="flex h-full min-w-0 flex-1 cursor-pointer items-center py-0 pr-2.5 pl-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             />
           }
@@ -260,7 +196,7 @@ function SingleGroupChip({
 
       <Menu open={menuOpen} onOpenChange={setMenuOpen}>
         <MenuPopup anchor={chipEl} align="start" side="bottom" sideOffset={6} className="min-w-40">
-          <MenuItem onClick={() => groupContext.onOpenGroupThread(item.thread)}>
+          <MenuItem onClick={openThread}>
             <ArrowUpRightIcon />
             <T>Open</T>
           </MenuItem>
@@ -289,133 +225,57 @@ function SingleGroupChip({
   );
 }
 
-function AggregateGroupChip({
-  bucket,
-  groupContext,
-}: {
-  readonly bucket: MultiColumnGroupChipBucketGroup;
-  readonly groupContext: MultiColumnGroupContext;
-}) {
-  const gt = useGT();
-  const [open, setOpen] = useState(false);
-
-  const chipAriaLabel =
-    bucket.bucket === "attention"
-      ? gt`Needs attention (${{ count: bucket.totalCount }})`
-      : bucket.bucket === "working"
-        ? gt`Working (${{ count: bucket.totalCount }})`
-        : gt`Other threads (${{ count: bucket.totalCount }})`;
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <Tooltip disabled={open}>
-        <TooltipTrigger
-          render={
-            <PopoverTrigger
-              render={
-                <button
-                  type="button"
-                  data-multi-column-group-chip={bucket.bucket}
-                  data-multi-column-group-chip-mode="aggregate"
-                  ref={threadShelfChipRef(bucket)}
-                  aria-label={chipAriaLabel}
-                  className={cn(
-                    "shrink-0 cursor-pointer gap-1.5 px-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none",
-                    MULTI_COLUMN_SHELF_CHIP_BASE_CLASS,
-                    chipToneClassName(bucket),
-                  )}
-                />
-              }
-            >
-              <AggregateBucketLeadGlyph bucket={bucket} />
-              <span className="tabular-nums">{bucket.totalCount}</span>
-            </PopoverTrigger>
-          }
-        />
-        <ShelfBucketPreviewPopup
-          bucket={bucket}
-          renderGlyph={(item) => <MemberStatusGlyph item={item} />}
-        />
-      </Tooltip>
-
-      <PopoverPopup
-        align="start"
-        side="bottom"
-        sideOffset={6}
-        padding="compact"
-        width="sm"
-        className="max-h-80"
-        data-multi-column-group-chip-popover={bucket.bucket}
-      >
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center justify-between px-2 py-1 text-2xs font-medium text-muted-foreground">
-            <span>
-              {bucket.bucket === "attention" ? (
-                <T>Needs attention</T>
-              ) : bucket.bucket === "working" ? (
-                <T>Working</T>
-              ) : (
-                <T>Other threads</T>
-              )}
-            </span>
-            <span className="tabular-nums">{bucket.items.length}</span>
-          </div>
-          <div className="flex flex-col gap-0.5" data-group-chip-section="active">
-            {bucket.items.map((item) => (
-              <GroupChipPopoverRow
-                key={item.threadKey}
-                item={item}
-                canClose={
-                  bucket.bucket === "other" && groupContext.onCloseGroupThread !== undefined
-                }
-                onOpen={() => {
-                  groupContext.onOpenGroupThread(item.thread);
-                  setOpen(false);
-                }}
-                onClose={() => {
-                  groupContext.onCloseGroupThread?.(item.thread);
-                  if (bucket.totalCount <= 1) setOpen(false);
-                }}
-              />
-            ))}
-          </div>
-        </div>
-      </PopoverPopup>
-    </Popover>
-  );
-}
-
 export function MultiColumnGroupStatusChips({ groupContext }: MultiColumnGroupStatusChipsProps) {
   const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
+  const chipNodesRef = useRef<Map<string, HTMLDivElement> | null>(null);
+  const previousShelfRef = useRef<{ groupId: string; signature: string } | null>(null);
+  const handleChipNode = useStableCallback((threadKey: string, node: HTMLDivElement | null) => {
+    const nodes = (chipNodesRef.current ??= new Map());
+    if (node) nodes.set(threadKey, node);
+    else nodes.delete(threadKey);
+  });
+  const revealNewlyShelvedChip = useEffectEvent((groupId: string, signature: string) => {
+    const previous = previousShelfRef.current;
+    previousShelfRef.current = { groupId, signature };
+    if (!previous || previous.groupId !== groupId) return;
+    const prevSet = new Set(previous.signature ? previous.signature.split("\0") : []);
+    const nextKeys = signature ? signature.split("\0") : [];
+    const added = nextKeys.filter((key) => !prevSet.has(key));
+    if (added.length !== 1) return;
+    chipNodesRef.current?.get(added[0]!)?.scrollIntoView({ inline: "nearest", block: "nearest" });
+  });
+
   const closedThreadKeys = groupContext.closedMemberKeys
     ? new Set(groupContext.closedMemberKeys)
     : undefined;
-  const buckets = deriveMultiColumnGroupChipBuckets({
+  const chips = deriveMultiColumnGroupShelfChips({
     members: groupContext.members,
     visibleThreadKeys: groupContext.visibleThreadKeys,
     closedThreadKeys,
     localLastVisitedAtById,
   });
+  const groupId = groupContext.group.id;
+  const chipKeysSignature = chips.map((item) => item.threadKey).join("\0");
 
-  if (buckets.length === 0) return null;
+  // Reveal a single newly minimized thread chip before the canvas measures shelf flight targets,
+  // while keeping initial load, group switches, and bulk updates anchored at the start of the rail.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls a newly shelved chip DOM node into view synchronously before paint/flight measurement
+  useLayoutEffect(() => {
+    revealNewlyShelvedChip(groupId, chipKeysSignature);
+  }, [groupId, chipKeysSignature]);
+
+  if (chips.length === 0) return null;
 
   return (
-    <div
-      data-multi-column-group-status-chips=""
-      className="mb-2.5 flex min-w-0 shrink items-center gap-1.5 [-webkit-app-region:no-drag]"
-    >
-      {buckets.map((bucket) =>
-        bucket.mode === "single" && bucket.singleItem !== null ? (
-          <SingleGroupChip
-            key={`${bucket.bucket}:${bucket.singleItem.threadKey}`}
-            bucket={bucket}
-            item={bucket.singleItem}
-            groupContext={groupContext}
-          />
-        ) : (
-          <AggregateGroupChip key={bucket.bucket} bucket={bucket} groupContext={groupContext} />
-        ),
-      )}
-    </div>
+    <>
+      {chips.map((item) => (
+        <GroupThreadShelfChip
+          key={item.threadKey}
+          item={item}
+          groupContext={groupContext}
+          onChipNode={handleChipNode}
+        />
+      ))}
+    </>
   );
 }

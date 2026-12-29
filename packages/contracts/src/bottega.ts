@@ -2262,6 +2262,9 @@ export const SpaceArtifactToolbarConfigSchema = Schema.Struct({
     ),
   ),
   headerStage: Schema.optionalKey(SpaceArtifactToolbarHeaderStageSchema),
+  cardFocused: Schema.optionalKey(Schema.Boolean),
+  cardHeaderHovered: Schema.optionalKey(Schema.Boolean),
+  cardHostHoverOnly: Schema.optionalKey(Schema.Boolean),
   labels: SpaceArtifactToolbarLabelsSchema,
 });
 export type SpaceArtifactToolbarConfig = typeof SpaceArtifactToolbarConfigSchema.Type;

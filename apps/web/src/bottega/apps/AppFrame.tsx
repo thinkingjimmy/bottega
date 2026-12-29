@@ -73,6 +73,7 @@ type FrameProps = {
   onTogglePin?: (() => Promise<void> | void) | undefined;
   onOpenInNewWindow?: (() => Promise<void> | void) | undefined;
   onCloseCard?: (() => Promise<void> | void) | undefined;
+  onHeaderHoverChange?: ((hovered: boolean) => void) | undefined;
   onOpenProjectFile?:
     | ((
         request: AppProjectFileOpenRequest,
@@ -160,6 +161,7 @@ function AppDocument({
   onTogglePin,
   onOpenInNewWindow,
   onCloseCard,
+  onHeaderHoverChange,
   onOpenProjectFile,
   reportRoute,
   onStatusChange,
@@ -325,6 +327,9 @@ function AppDocument({
   const handleCloseCard = useEffectEvent(async () => {
     await onCloseCard?.();
   });
+  const handleHeaderHover = useEffectEvent((hovered: boolean) => {
+    onHeaderHoverChange?.(hovered);
+  });
   const handleOpenProjectFile = useEffectEvent(
     async (request: AppProjectFileOpenRequest): Promise<AppOpenProjectFileStatus> =>
       (await onOpenProjectFile?.(request)) ?? "unavailable",
@@ -394,6 +399,7 @@ function AppDocument({
         ...(onTogglePin ? { onTogglePin: handleTogglePin } : {}),
         ...(onOpenInNewWindow ? { onOpenInNewWindow: handleOpenInNewWindow } : {}),
         ...(onCloseCard ? { onCloseCard: handleCloseCard } : {}),
+        ...(onHeaderHoverChange ? { onHeaderHover: handleHeaderHover } : {}),
         onOpenProjectFile: handleOpenProjectFile,
         canOpenProjectFile,
         canSearchProjectFiles,
@@ -574,6 +580,8 @@ function AppDocument({
   const headerInsetLeft = headerInsets?.left;
   const headerInsetRight = headerInsets?.right;
   const headerInsetHeight = headerInsets?.height;
+  const headerInsetFocused = headerInsets?.focused;
+  const headerInsetHovered = headerInsets?.headerHovered;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Keep the sandbox's context current without reloading the document.
   useLayoutEffect(() => {
@@ -594,6 +602,8 @@ function AppDocument({
               left: headerInsetLeft,
               right: headerInsetRight,
               ...(headerInsetHeight !== undefined ? { height: headerInsetHeight } : {}),
+              ...(headerInsetFocused !== undefined ? { focused: headerInsetFocused } : {}),
+              ...(headerInsetHovered !== undefined ? { headerHovered: headerInsetHovered } : {}),
             },
           }
         : {}),
@@ -611,6 +621,8 @@ function AppDocument({
     headerInsetLeft,
     headerInsetRight,
     headerInsetHeight,
+    headerInsetFocused,
+    headerInsetHovered,
   ]);
 
   const lastMenuSignal = useRef(openMenuSignal);

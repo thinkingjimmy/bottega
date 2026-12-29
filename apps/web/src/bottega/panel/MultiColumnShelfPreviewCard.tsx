@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Shelf chip metadata (group member threads, aggregate buckets, minimized cards, preview snapshots) and left-slot action callbacks.
+ * [INPUT]: Shelf chip metadata (group member threads, minimized cards, preview snapshots) and left-slot action callbacks.
  * [OUTPUT]: Shared Scheme A chip styling, whole-chip hover left-icon swap button, and pure read-only Chrome-style hover preview cards.
  * [POS]: Shared presentation primitives for MultiColumnTopShelf, MultiColumnGroupStatusChips, and MultiColumnMinimizedChip.
  * [PROTOCOL]: Update this header when making changes.
@@ -19,13 +19,7 @@ import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 
 import type { canRevealMultiColumnCard, MultiColumnCard } from "./multiColumnDeck.logic";
-import type {
-  MultiColumnGroupChipBucketGroup,
-  MultiColumnGroupChipMember,
-} from "./multiColumnGroupChips.logic";
 import type { MultiColumnCardDisplay } from "./multiColumnSurfaceMeta";
-
-const MAX_BUCKET_PREVIEW_ROWS = 5;
 
 export const MULTI_COLUMN_SHELF_CHIP_BASE_CLASS =
   "flex h-7 items-center rounded-lg border border-transparent text-xs font-medium transition-[background-color,border-color,color,box-shadow] [-webkit-app-region:no-drag]";
@@ -164,63 +158,6 @@ export function ShelfThreadPreviewPopup(props: {
             {pullRequestSummary ? (
               <span className="shrink-0 font-mono tabular-nums">{pullRequestSummary}</span>
             ) : null}
-          </div>
-        ) : null}
-      </div>
-    </ThreadHoverCardPopup>
-  );
-}
-
-export function ShelfBucketPreviewPopup(props: {
-  readonly bucket: MultiColumnGroupChipBucketGroup;
-  readonly renderGlyph: (item: MultiColumnGroupChipMember) => ReactNode;
-}) {
-  const gt = useGT();
-  const { bucket } = props;
-  const heading =
-    bucket.bucket === "attention" ? (
-      <T>Needs attention</T>
-    ) : bucket.bucket === "working" ? (
-      <T>Working</T>
-    ) : (
-      <T>Other threads</T>
-    );
-  const visibleItems = bucket.items.slice(0, MAX_BUCKET_PREVIEW_ROWS);
-  const overflowCount = Math.max(0, bucket.items.length - visibleItems.length);
-
-  return (
-    <ThreadHoverCardPopup
-      side="bottom"
-      align="start"
-      sideOffset={6}
-      variant="glass"
-      className="pointer-events-none w-60 max-w-68"
-      data-multi-column-shelf-preview="bucket"
-    >
-      <div className="flex min-w-0 flex-col gap-1.5 px-1 py-1.5">
-        <div className="flex items-center justify-between gap-2 text-2xs font-medium text-muted-foreground">
-          <span>{heading}</span>
-          <span className="tabular-nums">{bucket.totalCount}</span>
-        </div>
-        <div className="flex flex-col gap-1">
-          {visibleItems.map((item) => {
-            const title = item.title || gt`New thread`;
-            return (
-              <div
-                key={item.threadKey}
-                className="flex min-w-0 items-center gap-1.5 text-xs text-foreground"
-              >
-                {props.renderGlyph(item)}
-                <span className="min-w-0 flex-1 truncate" dir={textDirection(title)}>
-                  {title}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-        {overflowCount > 0 ? (
-          <div className="border-t border-border/60 pt-1 text-2xs text-muted-foreground">
-            {gt`+${{ count: overflowCount }} more`}
           </div>
         ) : null}
       </div>

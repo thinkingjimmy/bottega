@@ -55,6 +55,8 @@ export function BaseApp() {
   const mergedCardHeader = Boolean(
     headerInsets && (headerInsets.left > 0 || headerInsets.right > 0),
   );
+  const headerUnfocused = mergedCardHeader && headerInsets?.focused === false;
+  const headerHoveredByHost = headerUnfocused && headerInsets?.headerHovered === true;
   const catalog = useCatalog();
   const tables = useMemo(
     () => (catalog.tables ? localizeTableColumns(catalog.tables, (key) => t(key)) : undefined),
@@ -130,6 +132,24 @@ export function BaseApp() {
       root.style.removeProperty("--bottega-header-height");
     };
   }, [mergedCardHeader, headerInsets]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (headerUnfocused) {
+      root.setAttribute("data-header-unfocused", "true");
+    } else {
+      root.removeAttribute("data-header-unfocused");
+    }
+    if (headerHoveredByHost) {
+      root.setAttribute("data-header-hovered", "true");
+    } else {
+      root.removeAttribute("data-header-hovered");
+    }
+    return () => {
+      root.removeAttribute("data-header-unfocused");
+      root.removeAttribute("data-header-hovered");
+    };
+  }, [headerUnfocused, headerHoveredByHost]);
 
   useEffect(() => {
     const select = sdk.on("navigate", (route) => setTarget(baseTargetFromRoute(route)));
@@ -262,6 +282,13 @@ export function BaseApp() {
               onCloseCard={
                 mergedCardHeader && sdk.ui.closeCard
                   ? () => void sdk.ui.closeCard!().catch(() => undefined)
+                  : undefined
+              }
+              headerUnfocused={headerUnfocused}
+              headerHoveredByHost={headerHoveredByHost}
+              onHeaderHover={
+                mergedCardHeader && sdk.ui.setHeaderHover
+                  ? (hovered) => void sdk.ui.setHeaderHover!(hovered).catch(() => undefined)
                   : undefined
               }
               onBackToTables={() => setTarget({})}
