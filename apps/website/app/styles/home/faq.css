@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Uses Atelier Tactile tokens (--ink, --ink-2, --ink-3, --line, --line-2, --cobalt, --font-display, --ease-spring) from ../tokens.css.
- * [OUTPUT]: Styles the homepage Atelier Tactile 2-column FAQ section (1240px-aligned hairline divider, 372px editorial heading rail, soft rounded open-state cards, plus/minus toggle) while remaining compatible with CompareDetailPageView's .faq-list.
- * [POS]: Shared FAQ presentation imported by app/styles/routes/home.css and app/styles/routes/compare-detail.css.
+ * [OUTPUT]: Styles the homepage Atelier Tactile 2-column FAQ section (1240px-aligned hairline divider, 372px editorial heading rail, soft rounded open-state cards, plus/minus toggle).
+ * [POS]: Homepage FAQ presentation imported by app/styles/routes/home.css.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -92,7 +92,7 @@
   transform: translate(1.5px, -1.5px);
 }
 
-/* ── Shared Accordion List (Homepage + Compare Detail) ─────────────────────── */
+/* ── Homepage Accordion List ─────────────────────── */
 .faq-list {
   --faq-open-bg: #f6f6f5;
 
@@ -179,20 +179,6 @@
   transform: scaleY(0);
 }
 
-/* Direct plus SVG fallback used by CompareDetailPageView */
-.faq-item summary > svg {
-  flex: none;
-  color: var(--ink-3);
-  transition:
-    transform 180ms ease,
-    color 160ms ease;
-}
-
-.faq-item[open] summary > svg {
-  color: var(--ink);
-  transform: rotate(45deg);
-}
-
 .faq-item summary:focus-visible {
   outline: 2px solid var(--cobalt);
   outline-offset: -2px;
@@ -270,7 +256,6 @@
   .faq-item,
   .faq-toggle-icon,
   .faq-toggle-v,
-  .faq-item summary > svg,
   .faq-item p a {
     transition: none;
   }

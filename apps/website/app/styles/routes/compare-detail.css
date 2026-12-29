@@ -1,10 +1,344 @@
 /**
- * [INPUT]: Imports the shared feature layout, comparison table, and FAQ stylesheets in cascade order.
- * [OUTPUT]: Route stylesheet consumed only by components/compare/compare-detail-page.tsx.
- * [POS]: Route-scoped CSS bundle for /compare/[slug]/ pages.
+ * [INPUT]: Shared comparison tokens and styles for the detail page sections.
+ * [OUTPUT]: Product choices, a sticky comparison table and numbered differences.
+ * [POS]: Route stylesheet for /compare/[slug]/ in every language.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-@import "../features.css";
 @import "../compare/compare.css";
-@import "../home/faq.css";
+@import "../compare/letter.css";
+@import "../compare/matrix.css";
+
+.compare-article {
+  display: flex;
+  flex-direction: column;
+  padding-block: clamp(24px, 3vw, 40px) clamp(50px, 5.6vw, 80px);
+}
+
+.compare-back {
+  position: relative;
+  align-self: start;
+  gap: 8px;
+  padding-inline: 13px 16px;
+  min-height: 38px;
+  font-size: 14px;
+  font-weight: 530;
+  line-height: 1.4;
+  letter-spacing: -0.012em;
+}
+
+.compare-back::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+
+.compare-back:hover {
+  transform: translateY(-1px);
+}
+.compare-back:hover svg {
+  transform: translateX(-2.5px);
+}
+.compare-back:active {
+  transform: translateY(1px) scale(0.985);
+}
+.compare-back:last-child {
+  margin-top: 66px;
+}
+
+.compare-article .compare-intro {
+  margin-top: clamp(28px, 2.8vw, 42px);
+}
+
+.compare-article h1 {
+  --icon-size: 0.83em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.29em;
+  font-size: clamp(36px, 4.25vw, 60px);
+}
+
+.compare-article h1 > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22em;
+}
+
+.compare-versus {
+  color: var(--ink-3);
+  font-size: 0.74em;
+  font-weight: 425;
+  letter-spacing: -0.04em;
+}
+
+.compare-article h1 .compare-icon {
+  transform: rotate(6deg);
+}
+.compare-article h1 [data-product="bottega"] {
+  transform: rotate(-6deg);
+}
+.compare-article h1:hover .compare-icon {
+  transform: none;
+}
+
+.compare-meta {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  margin-top: 17px;
+  font-size: 13.5px;
+  line-height: 1.42;
+  letter-spacing: -0.004em;
+  color: var(--ink-3);
+  text-wrap: pretty;
+}
+
+.compare-meta span:first-child {
+  font-variant-numeric: tabular-nums;
+}
+.compare-meta span:first-child::after {
+  content: "·";
+  padding-inline-start: 16px;
+}
+
+.compare-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(48px, 7.2vw, 108px);
+  margin-top: clamp(50px, 5.4vw, 78px);
+}
+
+.compare-choice h2 {
+  font-weight: 475;
+  font-size: clamp(25px, 2.2vw, 31px);
+  line-height: 1.16;
+  letter-spacing: -0.029em;
+  text-wrap: pretty;
+}
+
+.compare-choice button {
+  display: none;
+}
+
+.compare-choice ul,
+.compare-differences ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+}
+
+.compare-choice ul {
+  gap: 17px;
+  margin-top: 22px;
+}
+
+.compare-choice li {
+  display: grid;
+  grid-template-columns: 17px 1fr;
+  gap: 11px;
+  color: var(--ink-2);
+  line-height: 1.56;
+  letter-spacing: -0.008em;
+  text-wrap: pretty;
+}
+
+.compare-choice li svg {
+  margin-top: 4px;
+  color: var(--green);
+}
+
+.compare-matrix,
+.compare-differences {
+  margin-top: clamp(74px, 7.5vw, 108px);
+}
+
+.compare-matrix h2,
+.compare-differences h2 {
+  font-weight: 450;
+  letter-spacing: -0.032em;
+  line-height: 1.15;
+  font-size: clamp(31px, 2.95vw, 42px);
+  text-wrap: pretty;
+}
+
+.compare-differences {
+  display: grid;
+  grid-template-columns: minmax(210px, 0.87fr) minmax(0, 1.95fr);
+  align-items: start;
+  gap: clamp(32px, 4vw, 64px);
+}
+
+.compare-differences ol {
+  gap: 36px;
+}
+
+.compare-differences li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 18px;
+}
+
+.compare-differences .mono {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--cobalt-ink);
+  padding-top: 6px;
+}
+
+.compare-differences h3 {
+  line-height: 1.24;
+  letter-spacing: -0.022em;
+  font-size: clamp(22px, 1.8vw, 26px);
+  font-weight: 480;
+  text-wrap: pretty;
+}
+
+.compare-differences p {
+  color: var(--ink-2);
+  line-height: 1.66;
+  letter-spacing: -0.008em;
+  text-wrap: pretty;
+  margin-top: 10px;
+}
+
+@media (max-width: 940px) {
+  .compare-choices {
+    gap: 40px;
+  }
+  .compare-differences {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+}
+
+@media (max-width: 780px) {
+  .compare-meta {
+    font-size: 13px;
+    gap: 6px;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .compare-meta span:first-child {
+    width: 100%;
+  }
+  .compare-meta span:first-child::after {
+    display: none;
+  }
+
+  /* Keep the date above the letter. On the shorter pages it follows the table. */
+  .compare-article:not(:has(.compare-letter)) .compare-meta {
+    order: 1;
+    margin-top: 24px;
+    justify-content: start;
+    text-align: start;
+    text-wrap: pretty;
+  }
+  .compare-differences,
+  .compare-back:last-child {
+    order: 2;
+  }
+
+  .compare-choices {
+    grid-template-columns: 1fr;
+    gap: 0;
+    margin-top: 23px;
+  }
+  .compare-choice {
+    padding: 21px 0 23px;
+  }
+  .compare-choice + .compare-choice {
+    border-top: 1px solid var(--line);
+  }
+  .compare-choice h2 {
+    font-size: 24px;
+  }
+  .compare-choice ul {
+    gap: 12px;
+    margin-top: 11px;
+  }
+  .compare-choice li {
+    font-size: 15.5px;
+    gap: 9px;
+  }
+  .compare-matrix {
+    margin-top: 40px;
+  }
+}
+
+@media (max-width: 780px) and (scripting: enabled) {
+  .compare-choice h2 > span,
+  .compare-choice[data-expanded="false"] li + li,
+  .compare-choice li:first-child svg {
+    display: none;
+  }
+  .compare-choice li:first-child {
+    display: block;
+  }
+
+  .compare-choice button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 16px;
+    min-height: 44px;
+    margin-block: -8px;
+    letter-spacing: inherit;
+    text-align: start;
+  }
+  .compare-choice button svg {
+    margin-inline-end: 3px;
+    color: var(--ink-2);
+    transition: transform 200ms var(--ease-spring);
+  }
+  .compare-choice button[aria-expanded="true"] svg {
+    transform: rotate(45deg);
+  }
+}
+
+@media (max-width: 640px) {
+  .compare-article {
+    padding-top: 13px;
+  }
+  .compare-back {
+    padding-inline: 12px;
+    font-size: 13.5px;
+  }
+  .compare-article h1 {
+    font-size: clamp(31px, 8.6vw, 42px);
+    gap: 0.24em;
+  }
+  .compare-article h1 > span:last-child {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+  .compare-versus {
+    font-size: 0.8em;
+  }
+  .compare-differences {
+    gap: 22px;
+    margin-top: 64px;
+  }
+  .compare-differences ol {
+    gap: 28px;
+  }
+  .compare-differences li {
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .compare-differences .mono {
+    font-size: 13px;
+    padding-top: 4px;
+  }
+  .compare-differences p {
+    font-size: 15.5px;
+    line-height: 1.57;
+  }
+  .compare-back:last-child {
+    margin-top: 42px;
+  }
+}

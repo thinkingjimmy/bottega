@@ -1,43 +1,46 @@
 /**
- * [INPUT]: Uses Locale, CompareSlug, SiteCatalog, CompareCatalog, FeatureSidebar, DownloadSection, icons, and site chrome
- * [OUTPUT]: Renders a localized comparison with a verdict, optional T3 Code design-experience section, matrix, differences, and FAQ
- * [POS]: Locale-neutral competitor comparison detail page
+ * [INPUT]: Localized product comparisons, shared brand icons, page metadata and site chrome.
+ * [OUTPUT]: Product choices, a responsive table, key differences and the T3 Code thank-you letter.
+ * [POS]: Server composition for every localized /compare/[slug]/ route.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import "@/app/styles/routes/compare-detail.css";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { compareBySlug } from "@/lib/compare";
-import { getCatalog, type Locale } from "@/lib/i18n";
-import { localizedPath } from "@/lib/i18n/locale";
+import { getCatalog, localizedPath, type Locale } from "@/lib/i18n";
 import { DownloadSection } from "../download-section";
 import { featuresFor } from "../features/catalog";
-import { FeatureSidebar } from "../features/feature-sidebar";
 import { D, Stroke } from "../icons";
 import { PageStructuredData } from "../pages/structured-data";
 import { SiteFooter } from "../site-footer";
 import { SiteHeader } from "../site-header";
-import { CompareDesignSection } from "./compare-design-section";
+import { CompareChoice } from "./compare-choice";
+import { ProductIcon } from "./product-icon";
 
 export function CompareDetailPageView({ locale, slug }: { locale: Locale; slug: string }) {
   const match = compareBySlug(locale, slug);
   if (!match) notFound();
 
-  const { slug: compareSlug, entry, catalog: compare } = match;
+  const {
+    slug: compareSlug,
+    entry,
+    catalog: { ui },
+  } = match;
   const siteCatalog = getCatalog(locale);
   const logicalPath = `/compare/${compareSlug}/`;
-  const ui = compare.ui;
-  const sections = [
-    { id: "summary", label: ui.sectionSummary },
-    ...(compareSlug === "t3-code" ? [{ id: "design", label: ui.sectionDesign }] : []),
-    { id: "matrix", label: ui.sectionMatrix },
-    { id: "differences", label: ui.sectionDifferences },
-    { id: "faq", label: ui.sectionFaq },
-  ];
+  const letter = "letter" in entry ? entry.letter : null;
+  const backLink = (
+    <Link className="compare-back" href={localizedPath(locale, "/compare/")}>
+      <Stroke d={D.arrowLeft} size={16} width={1.8} />
+      {ui.allComparisons}
+    </Link>
+  );
 
   return (
-    <div className="content">
+    <div className="content compare-detail">
       <PageStructuredData
         locale={locale}
         logicalPath={logicalPath}
@@ -45,114 +48,137 @@ export function CompareDetailPageView({ locale, slug }: { locale: Locale; slug: 
         title={entry.metaTitle}
         description={entry.metaDescription}
       />
-      <SiteHeader locale={locale} catalog={siteCatalog} features={featuresFor(siteCatalog)} />
-      <div className="feature-layout">
-        <main className="feature-article compare-article">
-          <p className="mono eyebrow">
-            <Link href={localizedPath(locale, "/compare/")}>{ui.breadcrumb}</Link> /{" "}
-            {entry.competitor}
-          </p>
-          <h1>{entry.title}</h1>
-          <p className="feature-deck">{entry.deck}</p>
-          <p className="mono compare-meta">
-            <span>{ui.updated}</span>
-            <span aria-hidden="true">·</span>
-            <span>{ui.methodology}</span>
-          </p>
+      <SiteHeader
+        locale={locale}
+        catalog={siteCatalog}
+        features={featuresFor(siteCatalog)}
+        currentPath={logicalPath}
+      />
+      <main className="site-hero compare-page compare-article">
+        <div className="hero-atelier-sky hero-atelier-dots" aria-hidden="true" />
+        {backLink}
+        <header className="compare-intro">
+          <h1>
+            <span>
+              <ProductIcon product="bottega" />
+              {ui.bottega}
+            </span>{" "}
+            <span className="compare-versus">{ui.versus}</span>{" "}
+            <span>
+              <ProductIcon product={compareSlug} />
+              {entry.competitor}
+            </span>
+          </h1>
+          <p>{entry.deck}</p>
+        </header>
+        <p className="compare-meta">
+          <span>{ui.updated}</span>
+          <span>{ui.methodology}</span>
+        </p>
 
-          <section className="compare-section" id="summary">
-            <h2>{ui.sectionSummary}</h2>
-            <div className="compare-verdict">
-              <div className="compare-verdict-col" data-highlight>
-                <h3>{ui.chooseBottega}</h3>
-                <ul>
-                  {entry.chooseBottega.map((item) => (
-                    <li key={item}>
-                      <Stroke d={D.check} size={15} width={2.2} />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="compare-verdict-col">
-                <h3>{ui.chooseOther.replace("{name}", entry.competitor)}</h3>
-                <ul>
-                  {entry.chooseOther.map((item) => (
-                    <li key={item}>
-                      <Stroke d={D.check} size={15} width={2.2} />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
+        {letter && (
+          <section className="compare-letter" aria-labelledby="t3-greeting">
+            <a
+              className="compare-envelope"
+              href={localizedPath(locale, "/thanks/")}
+              target="_blank"
+              rel="noreferrer"
+              title={siteCatalog.thanks.eyebrow}
+            >
+              <Image
+                src="/thanks/envelope.svg"
+                alt={siteCatalog.thanks.eyebrow}
+                width={76}
+                height={57}
+              />
+            </a>
+            <p id="t3-greeting">{letter.greeting}</p>
+            <p>{letter.body}</p>
+            <p>
+              {letter.closing}
+              <span>Jimmy</span>
+            </p>
           </section>
+        )}
 
-          {compareSlug === "t3-code" && (
-            <CompareDesignSection
-              locale={locale}
-              title={ui.sectionDesign}
-              body={ui.designExperienceBody}
-              ctaLabel={ui.readDesignNotes}
-            />
-          )}
+        <section className="compare-choices" id="summary" aria-label={ui.sectionSummary}>
+          <CompareChoice title={ui.chooseBottega} reasons={entry.chooseBottega} />
+          <CompareChoice
+            title={ui.chooseOther.replace("{name}", entry.competitor)}
+            reasons={entry.chooseOther}
+          />
+        </section>
 
-          <section className="compare-section" id="matrix">
-            <h2>{ui.sectionMatrix}</h2>
-            <div className="compare-table-wrap">
-              <table className="compare-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{ui.dimension}</th>
-                    <th scope="col">{ui.bottega}</th>
-                    <th scope="col">{entry.competitor}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {entry.matrix.map((row) => (
-                    <tr key={row.label}>
-                      <th scope="row">{row.label}</th>
-                      <td className="compare-cell-bottega">{row.bottega}</td>
-                      <td>{row.other}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <section className="compare-section" id="differences">
-            <h2>{ui.sectionDifferences}</h2>
-            <div className="compare-differences">
-              {entry.differences.map((item, index) => (
-                <article className="compare-diff-item" key={item.heading}>
-                  <p className="mono compare-diff-num">0{index + 1}</p>
-                  <div>
-                    <h3>{item.heading}</h3>
-                    <p>{item.body}</p>
-                  </div>
-                </article>
+        <section className="compare-matrix" id="matrix" aria-labelledby="matrix-heading">
+          <h2 id="matrix-heading">{ui.sectionMatrix}</h2>
+          <table aria-label={entry.title}>
+            <thead>
+              <tr>
+                <th scope="col">{ui.dimension}</th>
+                <th scope="col">
+                  <span className="compare-brand">
+                    <ProductIcon product="bottega" />
+                    {ui.bottega}
+                  </span>
+                </th>
+                <th scope="col">
+                  <span className="compare-brand">
+                    <ProductIcon product={compareSlug} />
+                    {entry.competitor}
+                  </span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {entry.matrix.map((row) => (
+                <tr key={row.label}>
+                  <th scope="row">
+                    {"designNote" in row ? (
+                      <a
+                        className="compare-note"
+                        href={localizedPath(locale, "/design-notes/#model-picker")}
+                        target="_blank"
+                        rel="noreferrer"
+                        title={row.designNote}
+                        aria-label={`${row.label} — ${row.designNote}`}
+                      >
+                        <span>{row.label}</span>
+                        <Stroke d={D.arrowUpRight} size={16} width={1.8} />
+                      </a>
+                    ) : (
+                      row.label
+                    )}
+                  </th>
+                  <td>{row.bottega}</td>
+                  <td>{row.other}</td>
+                </tr>
               ))}
-            </div>
-          </section>
+            </tbody>
+          </table>
+        </section>
 
-          <section className="compare-section" id="faq">
-            <h2>{ui.sectionFaq}</h2>
-            <div className="faq-list">
-              {entry.faq.map((item, index) => (
-                <details className="faq-item" key={item.question} open={index === 0}>
-                  <summary>
-                    <span>{item.question}</span>
-                    <Stroke d={D.plus} size={18} width={1.8} />
-                  </summary>
-                  <p>{item.answer}</p>
-                </details>
-              ))}
-            </div>
-          </section>
-        </main>
-        <FeatureSidebar label={ui.onThisPage} sections={sections} />
-      </div>
+        <section
+          className="compare-differences"
+          id="differences"
+          aria-labelledby="differences-heading"
+        >
+          <h2 id="differences-heading">{ui.sectionDifferences}</h2>
+          <ol>
+            {entry.differences.map((item, index) => (
+              <li key={item.heading}>
+                <span className="mono" aria-hidden="true">
+                  0{index + 1}
+                </span>
+                <div>
+                  <h3>{item.heading}</h3>
+                  <p>{item.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+        {backLink}
+      </main>
       <DownloadSection catalog={siteCatalog} />
       <SiteFooter locale={locale} logicalPath={logicalPath} catalog={siteCatalog} />
     </div>

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the English compare baseline and CompareCatalog parity type
- * [OUTPUT]: Exports the Japanese comparison hub and four competitor comparison pages
+ * [OUTPUT]: Exports the Japanese comparison directory, product comparisons and T3 Code letter
  * [POS]: Japanese translation for /ja/compare/ and /ja/compare/[slug]/
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -12,83 +12,24 @@ export const compareJa = {
     metaTitle: "Bottega 比較：T3 Code・Codex・Claude・Cursor",
     metaDescription:
       "Bottega と T3 Code・Codex App・Claude Desktop・Cursor を公平に比較。マルチ Agent 対応、ビジュアルエディター、ローカル Base データ、テレメトリーなしの違いを確認できます。",
-    eyebrow: "比較",
     title: "Bottega と他ツールの比較。",
     introduction:
       "どのツールにも設計上のトレードオフがあります。Bottega が向いている場面と、他のツールが合う場面を率直にまとめました。",
     readComparison: "比較を見る",
-    overviewTitle: "ひと目で比較",
-    overviewColumns: [
-      "ツール",
-      "マルチ Agent",
-      "エディター・Base",
-      "テレメトリー",
-      "オープンソース",
-    ],
-    overviewRows: [
-      {
-        name: "Bottega",
-        multiAgent: "Codex・Claude・Kimi・OpenCode・ACP",
-        editors: "Canvas・文書・スライド・表計算・Base",
-        telemetry: "なし（コード削除済み）",
-        openSource: "コア MIT",
-      },
-      {
-        name: "T3 Code",
-        multiAgent: "複数 CLI 対応ワークスペース",
-        editors: "コードと Diff 中心",
-        telemetry: "分析・トレースあり",
-        openSource: "オープンソース",
-      },
-      {
-        name: "Codex App",
-        multiAgent: "Codex / OpenAI 中心",
-        editors: "コードとスレッド中心",
-        telemetry: "ベンダー管理",
-        openSource: "クローズドソース",
-      },
-      {
-        name: "Claude Desktop",
-        multiAgent: "Claude 中心",
-        editors: "チャットと Artifact プレビュー",
-        telemetry: "ベンダー管理",
-        openSource: "クローズドソース",
-      },
-      {
-        name: "Cursor",
-        multiAgent: "IDE 内蔵モデルルーター",
-        editors: "フルコード IDE",
-        telemetry: "ベンダー管理",
-        openSource: "クローズドソース",
-      },
-    ],
-    ctaTitle: "お持ちのプランのまま Bottega を試す。",
-    ctaBody:
-      "Apple シリコン搭載 Mac 向けにダウンロードし、Codex・Claude Code・Kimi Code・OpenCode をひとつのローカル環境で動かせます。",
+    nextComparison: "次の比較を表示",
   },
   ui: {
-    breadcrumb: "比較",
-    sidebarLabel: "比較",
     allComparisons: "すべての比較",
-    onThisPage: "このページの内容",
     updated: "最終更新：2026-11-29",
     methodology: "公開ドキュメントおよび Bottega の現行リリース機能に基づいています。",
     sectionSummary: "ひと目でわかる結論",
-    sectionDesign: "デザインと操作体験の違い",
-    designExperienceBody:
-      "Bottega と T3 Code は同じエンジンを使っています。2 つのモデル選択画面を比べると、レイアウトによって操作の流れがどう変わるかがわかります。",
-    readDesignNotes: "デザインの工夫を見る",
     sectionMatrix: "機能比較",
     sectionDifferences: "主な違い",
-    sectionFaq: "よくある質問",
     chooseBottega: "Bottega が向いている人",
     chooseOther: "{name} が向いている人",
     dimension: "項目",
     bottega: "Bottega",
-    ctaTitle: "Bottega を試してみませんか？",
-    ctaBody: "お持ちの Agent アカウントやプランをそのまま利用。データはすべてローカルに残ります。",
-    exploreAgents: "Agents を見る",
-    exploreBase: "Base を見る",
+    versus: "vs",
   },
   pages: {
     "t3-code": {
@@ -97,11 +38,16 @@ export const compareJa = {
       metaTitle: "Bottega vs T3 Code：ローカルデータ・編集・プライバシー",
       metaDescription:
         "T3 Code の代替をお探しですか？Bottega と T3 Code を Canvas・文書・スライド・表計算エディター、ローカル Base、プライバシーとテレメトリーで比較します。",
-      tag: "アップストリームフォーク · エディター・Base・テレメトリーなし",
       cardSummary:
         "T3 Code のオープン基盤から派生し、ビジュアルエディター・ローカル Base・テレメトリー完全削除を加えました。",
+      shortSummary: "コード、差分、Markdown プレビュー",
       title: "Bottega vs T3 Code",
-      deck: "Bottega は T3 Code のハードフォークです。マルチ Agent コーディング基盤に、ビジュアルエディター・共有ローカルデータ・テレメトリーなしを加えた違いをまとめました。",
+      deck: "Bottega は T3 Code から独立したフォークです。ビジュアルエディターとローカルデータの共有機能を加え、テレメトリーを取り除きました。",
+      letter: {
+        greeting: "Theo、Julius、そして T3\u00a0Code を支える皆さんへ",
+        body: "T3 Code をオープンソースにしてくださり、ありがとうございます。私が毎日使っているツールを、コードを書かない人にも届けたくて Bottega を作りました。皆さんのおかげで実現できました。",
+        closing: "感謝を込めて",
+      },
       chooseBottega: [
         "テレメトリーを一切望まない（分析・トレース・クラッシュ送信コードをオフではなく削除済み）。",
         "Canvas・文書・スライド・表計算・Base をチャットの隣で使いたい。",
@@ -122,6 +68,12 @@ export const compareJa = {
           label: "マルチ Agent CLI",
           bottega: "Codex・Claude Code・Kimi・OpenCode・ACP など",
           other: "Codex・Claude Code・Cursor・OpenCode など",
+        },
+        {
+          label: "デザインと使い勝手",
+          bottega: "日常の作業向け。モデルと設定項目を縦一列に配置",
+          other: "開発者向け。モデルと設定項目を複数の列に配置",
+          designNote: "デザインの詳細でモデル選択画面を比較",
         },
         {
           label: "チャット横のエディター",
@@ -163,23 +115,6 @@ export const compareJa = {
           body: "独自の UI・エディター・プライバシー保証を維持しながら上流を同期するため、T3 Code の最新コーディング機能は少し遅れて届きます。コード編集のみなら T3 Code も非常に優れた選択肢です。",
         },
       ],
-      faq: [
-        {
-          question: "Bottega は T3 Code をベースにしていますか？",
-          answer:
-            "はい。Bottega は T3 Code のオープンソースフォークです。特別感謝ページで明記し、エンジンの修正や改善を継続的に取り込んでいます。",
-        },
-        {
-          question: "既存の Agent CLI アカウントはそのまま使えますか？",
-          answer:
-            "はい。T3 Code と同じく、ローカルの公式 CLI（Codex、Claude Code、OpenCode など）をご自身のアカウントや API キーで利用できます。",
-        },
-        {
-          question: "既存の T3 Code のデータと競合しますか？",
-          answer:
-            "いいえ。Bottega は専用のデータフォルダー（~/.bottega）を使うため、T3 Code 環境に影響せず試せます。",
-        },
-      ],
     },
     "codex-app": {
       competitor: "Codex App",
@@ -187,9 +122,9 @@ export const compareJa = {
       metaTitle: "Bottega vs Codex App：マルチ Agent 環境",
       metaDescription:
         "Bottega と OpenAI Codex App を比較。公式 Codex CLI をそのまま使いながら、Claude Code・Kimi Code・OpenCode・Canvas・ローカル Base も一緒に使えます。",
-      tag: "マルチ Agent · 公式 Codex CLI + Claude・Kimi・OpenCode",
       cardSummary:
         "お持ちの OpenAI プランで公式 Codex CLI を使いつつ、Claude Code や Kimi・OpenCode へ自由に切り替えられます。",
+      shortSummary: "OpenAI 公式の Codex 連携",
       title: "Bottega vs Codex App",
       deck: "Codex App は OpenAI の Codex 体験に特化しています。Bottega なら公式 Codex CLI をそのまま使いつつ、Claude Code・Kimi Code・OpenCode やビジュアルエディターも並べて使えます。",
       chooseBottega: [
@@ -253,23 +188,6 @@ export const compareJa = {
           body: "会話もファイルも Base もすべて自分のパソコン上のファイルとして保存。Bottega 独自のコードは MIT ライセンスで追跡コードを含みません。",
         },
       ],
-      faq: [
-        {
-          question: "お持ちの OpenAI / Codex プランをそのまま使えますか？",
-          answer:
-            "はい。公式 Codex CLI にサインインするだけで、お持ちのプランをそのまま使えます。追加料金はありません。",
-        },
-        {
-          question: "Codex と Claude Code で同じプロジェクトを扱えますか？",
-          answer:
-            "はい。同じプロジェクトフォルダーと Base データを共有でき、1 つの会話内でタスクの引き継ぎも可能です。",
-        },
-        {
-          question: "Codex の承認モードには対応していますか？",
-          answer:
-            "はい。Codex ネイティブの承認ルールに対応しており、手動確認も自動承認も選べます。",
-        },
-      ],
     },
     "claude-desktop": {
       competitor: "Claude Desktop",
@@ -277,9 +195,9 @@ export const compareJa = {
       metaTitle: "Bottega vs Claude Desktop：開発とローカルデータ",
       metaDescription:
         "開発やローカルデータ管理向けの Claude Desktop 代替を比較。マルチ Agent 対応、ローカルフォルダー保存、編集可能な Canvas/Base、プライバシーの違いを解説。",
-      tag: "ローカル優先 · Claude Code + Codex・Base・スマホ操作",
       cardSummary:
         "ローカルの Claude Code を Codex や OpenCode と並べて使い、会話もデータも自分のフォルダーに保存できます。",
+      shortSummary: "Artifacts とチャット",
       title: "Bottega vs Claude Desktop",
       deck: "Claude Desktop は Anthropic 公式の洗練されたデスクトップアプリです。Bottega は Claude Code を他の Agent と併用しつつ、会話もデータも自分のパソコンに置きたい人のためのワークスペースです。",
       chooseBottega: [
@@ -343,23 +261,6 @@ export const compareJa = {
           body: "お持ちの Claude プランで公式 CLI を直接動かせます。Agent 間で作業を引き継いだり、スマホから操作したりできます。",
         },
       ],
-      faq: [
-        {
-          question: "既存の Claude プランをそのまま使えますか？",
-          answer:
-            "はい。ローカルの公式 Claude Code CLI でサインインすれば、追加料金なしでそのまま使えます。",
-        },
-        {
-          question: "Claude へのメッセージは Bottega のサーバーを通りますか？",
-          answer:
-            "Claude Code はパソコンから Anthropic に直接接続します。Bottega にテレメトリーはありません。Bottega Connect を使う場合は端末間の通信経路が保護されます。エンドツーエンド暗号化は近日公開予定です。",
-        },
-        {
-          question: "Claude が Base に記録したデータを他の Agent から読めますか？",
-          answer:
-            "はい。Base はプロジェクトフォルダー内に保存されるため、別のチャットから Codex や Kimi、OpenCode でも読み書きできます。",
-        },
-      ],
     },
     cursor: {
       competitor: "Cursor",
@@ -367,9 +268,9 @@ export const compareJa = {
       metaTitle: "Bottega vs Cursor：追加契約不要の Agent 作業台",
       metaDescription:
         "Bottega と Cursor を比較。AI コード IDE と、既存の CLI プランで複数 Agent・ビジュアル編集・ローカルデータを操る Agent ファースト環境の違いと併用方法を解説。",
-      tag: "Agent ファースト · 既存 CLI プランを活かすワークスペース",
       cardSummary:
         "Cursor は AI コード IDE。Bottega は複数 Agent の指揮・ビジュアル編集・ローカルデータ管理に特化し、追加契約も不要です。",
+      shortSummary: "多機能な AI コードエディター",
       title: "Bottega vs Cursor",
       deck: "Cursor はコードを直接書くための AI IDE です。Bottega は複数の Agent を並行して指揮し、デザインや文書、データまで扱うためのワークスペースで、両方を併用する開発者も多くいます。",
       chooseBottega: [
@@ -431,23 +332,6 @@ export const compareJa = {
         {
           heading: "コード以外の成果物もその場で編集",
           body: "画面デザイン、仕様書、スライド、Base のデータ管理までチャットの隣で直接編集できるため、IDE で生ファイルを追う手間が減ります。",
-        },
-      ],
-      faq: [
-        {
-          question: "Bottega と Cursor は併用できますか？",
-          answer:
-            "はい。Bottega はローカルのプロジェクトフォルダーを直接扱うため、Bottega で Agent を動かしつつ同じフォルダーを Cursor で開いて手編集できます。",
-        },
-        {
-          question: "Bottega から Cursor の CLI Agent を動かせますか？",
-          answer:
-            "はい。「設定 › プロバイダー」から Cursor を追加し、Codex や Claude Code と同じワークスペースで使えます。",
-        },
-        {
-          question: "Cursor の Tab 補完の代わりになりますか？",
-          answer:
-            "いいえ。Bottega は行単位のコードエディターではなく Agent ワークスペースです。Tab 補完や拡張機能を多用する場合は IDE と併用するのがおすすめです。",
         },
       ],
     },
