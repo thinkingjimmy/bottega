@@ -602,7 +602,7 @@ function LoadedAppView({
     />
   );
   const useDesktopBrowserShell = Boolean(
-    surface !== "panel" &&
+    surface === "page" &&
     current.manifest.browser &&
     isElectron &&
     typeof window !== "undefined" &&

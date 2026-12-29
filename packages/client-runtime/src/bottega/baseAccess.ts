@@ -78,6 +78,11 @@ export function baseTableLabel(
   return isXBaseCatalog(catalog) ? xTableLabel(table, resolve) : table;
 }
 
+// Only the X app can keep removal keys in sync with these lists during deletes and clears.
+export function canManageAppRows(appId: string | undefined, table: string | null) {
+  return appId !== "x-reader" || (table !== "x_likes" && table !== "x_bookmarks");
+}
+
 export function xTableLabel(table: string, resolve: (message: string) => string) {
   switch (table) {
     case "x_history":

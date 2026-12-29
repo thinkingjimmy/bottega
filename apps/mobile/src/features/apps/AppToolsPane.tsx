@@ -194,7 +194,14 @@ export function AppToolsPane({
         {tabs.map((tab) => (
           <View key={tab.id} style={tab.id === selected ? { flex: 1 } : { display: "none" }}>
             {tab.route !== undefined ? (
-              <AppWebView {...frame} route={tab.route} onRoute={() => {}} visibleForAi={false} />
+              <AppWebView
+                key={JSON.stringify([frame.origin, frame.app.snapshotId, tab.route])}
+                {...frame}
+                surface="panel"
+                route={tab.route}
+                onRoute={() => {}}
+                visibleForAi={false}
+              />
             ) : (
               <LocalPreviewScreen
                 embedded

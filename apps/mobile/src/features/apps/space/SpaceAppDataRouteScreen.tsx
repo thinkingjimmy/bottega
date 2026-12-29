@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { xTableLabel } from "@t3tools/client-runtime/bottega/base-access";
+import { canManageAppRows, xTableLabel } from "@t3tools/client-runtime/bottega/base-access";
 import { useAtomValue } from "@effect/atom-react";
 import { managementStatus } from "@t3tools/client-runtime/bottega/base-management";
 import { type StaticScreenProps, useNavigation } from "@react-navigation/native";
@@ -227,7 +227,8 @@ function ManageAppData({
   const rowsResult = rowsForActiveTable?.result ?? null;
   const rowsError = rowsSettled ? (rowsForActiveTable?.error ?? null) : null;
   const rowsLoading = rowsLoadKey !== null && !rowsSettled;
-  const canMutateActiveRows = canWrite && tablesSynced && rowsSynced && !mutating;
+  const canManageRows = canWrite && canManageAppRows(summary?.appId, activeTableName);
+  const canMutateActiveRows = canManageRows && tablesSynced && rowsSynced && !mutating;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Queries the active visible table when selection, pagination, or live data changes.
   useEffect(() => {
@@ -453,7 +454,7 @@ function ManageAppData({
               />
             ) : null}
 
-            {canWrite && activeTable && activeTable.rowCount > 0 ? (
+            {canManageRows && activeTable && activeTable.rowCount > 0 ? (
               <Pressable
                 accessibilityRole="button"
                 disabled={!canMutateActiveRows}

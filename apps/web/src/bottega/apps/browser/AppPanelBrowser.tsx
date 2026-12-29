@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A host-created tab id, browser profile and optional initial web URL.
- * [OUTPUT]: The desktop preview browser with its own tab lifetime and address bar.
+ * [OUTPUT]: A desktop preview guest or sandboxed web tab with independent address history.
  * [POS]: A standalone App panel never creates a conversation or passes the tab to an App.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -12,7 +12,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { acquireDesktopTab } from "~/browser/desktopTabLifetime";
 import { usePreviewWebviewConfig } from "~/browser/previewWebviewConfigState";
 import { PreviewChromeRow } from "~/components/preview/PreviewChromeRow";
-import { previewBridge } from "~/components/preview/previewBridge";
+import { previewBridge as desktopPreview } from "~/components/preview/previewBridge";
 import {
   preventThumbButtonFocus,
   takeThumbButtonNavigation,
@@ -20,6 +20,13 @@ import {
 import { toastManager } from "~/components/ui/toast";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { getClientSettings } from "~/hooks/useSettings";
+import { isAppWindowPath } from "../routes/appWindowPath";
+
+// Independent App windows cannot create webviews or call preview IPC.
+export const appPreviewBridge =
+  typeof window !== "undefined" && isAppWindowPath(window.location.pathname)
+    ? null
+    : desktopPreview;
 
 export function safePanelUrl(raw: string) {
   const url = URL.parse(raw);
@@ -46,10 +53,13 @@ export function AppPanelBrowser({
   onOpen: (url: string, background: boolean) => void;
 }) {
   const gt = useGT();
-  const config = usePreviewWebviewConfig(environmentId, profileId);
   const input = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<DesktopPreviewTabState>();
-  const [address, setAddress] = useState(initialUrl);
+  const [{ entries, index }, setHistory] = useState(() => ({
+    entries: initialUrl ? [initialUrl] : [],
+    index: initialUrl ? 0 : -1,
+  }));
+  const address = entries[index] ?? "";
   const [reload, setReload] = useState(0);
   const changeTitle = useEffectEvent(onTitle);
   const open = useEffectEvent(onOpen);
@@ -59,15 +69,15 @@ export function AppPanelBrowser({
     toastManager.add({ type: "error", title: gt`Could not open this address` });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- The host owns this preview until the tab, not its visibility, ends.
   useEffect(() => {
-    if (!previewBridge) return;
-    const stop = previewBridge.onStateChange((tabId, next) => {
+    if (!appPreviewBridge) return;
+    const stop = appPreviewBridge.onStateChange((tabId, next) => {
       if (tabId !== id) return;
       setState(next);
       const status = next.navStatus;
       if (status.kind !== "Idle")
         changeTitle(status.title || URL.parse(status.url)?.hostname || "");
     });
-    const unsubscribe = previewBridge.onOpenLink((event) => {
+    const unsubscribe = appPreviewBridge.onOpenLink((event) => {
       if (event.tabId === id && safePanelUrl(event.url)) open(event.url, event.background);
     });
     return () => {
@@ -75,11 +85,10 @@ export function AppPanelBrowser({
       unsubscribe();
     };
   }, [id]);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Keep the desktop guest's presentation and keyboard focus in sync.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Focus the address bar when a blank tab becomes active.
   useEffect(() => {
-    if (state?.webContentsId) void previewBridge?.setShown(id, active).catch(() => {});
     if (active && !url) input.current?.focus();
-  }, [active, id, state?.webContentsId, url]);
+  }, [active, url]);
   const attach = useStableCallback((node: HTMLElement) => {
     const lease = acquireDesktopTab(id);
     let disposed = false;
@@ -87,7 +96,7 @@ export function AppPanelBrowser({
       await lease.ready;
       if (disposed) return;
       const guest = node as HTMLElementTagNameMap["webview"];
-      await previewBridge?.registerWebview(id, guest.getWebContentsId());
+      await appPreviewBridge?.registerWebview(id, guest.getWebContentsId());
     };
     const ready = () => {
       void register().catch(reportFailure);
@@ -99,11 +108,20 @@ export function AppPanelBrowser({
       lease.release();
     };
   });
+  // Cross-origin frames expose only addresses submitted through this host.
+  const visit = (position: number) => {
+    const next = entries[position];
+    if (!next) return;
+    setHistory({ entries, index: position });
+    onTitle(new URL(next).hostname);
+  };
   const back = () => {
-    if (state?.canGoBack) void previewBridge?.goBack(id);
+    if (!appPreviewBridge) visit(index - 1);
+    else if (state?.canGoBack) void appPreviewBridge.goBack(id);
   };
   const forward = () => {
-    if (state?.canGoForward) void previewBridge?.goForward(id);
+    if (!appPreviewBridge) visit(index + 1);
+    else if (state?.canGoForward) void appPreviewBridge.goForward(id);
   };
   const submit = (raw: string) => {
     let next: string | null;
@@ -119,9 +137,15 @@ export function AppPanelBrowser({
       reportFailure();
       return;
     }
-    setAddress(next);
-    if (previewBridge) void previewBridge.navigate(id, next).catch(reportFailure);
-    else onTitle(new URL(next).hostname);
+    if (appPreviewBridge) {
+      setHistory({ entries: [next], index: 0 });
+      void appPreviewBridge.navigate(id, next).catch(reportFailure);
+    } else if (next === address) {
+      setReload((n) => n + 1);
+    } else {
+      setHistory({ entries: [...entries.slice(0, index + 1), next], index: index + 1 });
+      onTitle(new URL(next).hostname);
+    }
   };
   return (
     <div
@@ -136,18 +160,21 @@ export function AppPanelBrowser({
         urlInputRef={input}
         loading={nav?.kind === "Loading"}
         loadSucceeded={nav?.kind === "Success"}
-        canGoBack={!!state?.canGoBack}
-        canGoForward={!!state?.canGoForward}
+        canGoBack={appPreviewBridge ? !!state?.canGoBack : index > 0}
+        canGoForward={appPreviewBridge ? !!state?.canGoForward : index + 1 < entries.length}
         refreshDisabled={!url}
         onBack={back}
         onForward={forward}
         onSubmit={submit}
-        onRefresh={() => (previewBridge ? void previewBridge.refresh(id) : setReload((n) => n + 1))}
-        onStopLoading={() => void previewBridge?.stopLoading(id)}
+        onRefresh={() =>
+          appPreviewBridge ? void appPreviewBridge.refresh(id) : setReload((n) => n + 1)
+        }
+        onStopLoading={() => void appPreviewBridge?.stopLoading(id)}
         onOpenInBrowser={
           url && safePanelUrl(url)
             ? () => {
-                if (window.desktopBridge) void window.desktopBridge.openExternal(url);
+                if (appPreviewBridge && window.desktopBridge)
+                  void window.desktopBridge.openExternal(url);
                 else window.open(url, "_blank", "noopener,noreferrer");
               }
             : undefined
@@ -158,29 +185,56 @@ export function AppPanelBrowser({
           <T>Could not open this address</T>
         </p>
       )}
-      {previewBridge
-        ? config && (
-            <webview
-              ref={attach}
-              src={initialUrl || "about:blank"}
-              {...({ allowpopups: "true" } as unknown as { allowpopups?: boolean })}
-              partition={config.partition}
-              webpreferences={config.webPreferences}
-              {...(config.preloadUrl ? { preload: config.preloadUrl } : {})}
-              data-preview-tab={id}
-              className="min-h-0 w-full flex-1 border-0"
-            />
-          )
-        : address && (
-            <iframe
-              key={reload}
-              title={gt`Browser`}
-              sandbox="allow-scripts allow-forms"
-              referrerPolicy="no-referrer"
-              className="min-h-0 flex-1 border-0"
-              src={address}
-            />
-          )}
+      {appPreviewBridge ? (
+        <DesktopGuest
+          id={id}
+          environmentId={environmentId}
+          profileId={profileId}
+          initialUrl={initialUrl}
+          attach={attach}
+        />
+      ) : (
+        address && (
+          <iframe
+            key={reload}
+            title={gt`Browser`}
+            sandbox="allow-scripts allow-forms"
+            referrerPolicy="no-referrer"
+            className="min-h-0 flex-1 border-0"
+            src={address}
+          />
+        )
+      )}
     </div>
+  );
+}
+
+function DesktopGuest({
+  id,
+  environmentId,
+  profileId,
+  initialUrl,
+  attach,
+}: {
+  id: string;
+  environmentId: EnvironmentId;
+  profileId: string;
+  initialUrl: string;
+  attach: (node: HTMLElement) => () => void;
+}) {
+  const config = usePreviewWebviewConfig(environmentId, profileId);
+  return (
+    config && (
+      <webview
+        ref={attach}
+        src={initialUrl || "about:blank"}
+        {...({ allowpopups: "true" } as unknown as { allowpopups?: boolean })}
+        partition={config.partition}
+        webpreferences={config.webPreferences}
+        {...(config.preloadUrl ? { preload: config.preloadUrl } : {})}
+        data-preview-tab={id}
+        className="min-h-0 w-full flex-1 border-0"
+      />
+    )
   );
 }

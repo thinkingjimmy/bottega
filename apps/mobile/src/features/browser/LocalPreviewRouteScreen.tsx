@@ -162,6 +162,7 @@ export function LocalPreviewScreen(props: {
     spaceArtifact: props.spaceArtifact,
     // bottega: Suppress recovery actions while parked.
     parked: props.parked,
+    // bottega: Embedded App tabs share the pane navigation controls.
     inPane,
     canGoBack,
     onBack: back,

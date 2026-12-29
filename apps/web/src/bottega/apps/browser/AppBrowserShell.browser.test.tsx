@@ -15,7 +15,7 @@ import type {
   DesktopAppBrowserNavState,
 } from "@t3tools/contracts/ipc";
 import { expect, it, vi } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 import { act, render } from "../../../../test/render";
 import type { AppBrowserBridgeController } from "../appBridge";
 import { AppBrowserShell } from "./AppBrowserShell";
@@ -286,6 +286,56 @@ it("walks Cancel -> Reopen -> Allow and record, keeps the App mounted while coll
   await vi.waitFor(() => {
     expect(screen.container.querySelector('[data-app-browser-panel="collapsed"]')).not.toBeNull();
   });
+
+  const openFromFeed = async (id: number) =>
+    act(async () => {
+      stub.emitExternal({
+        sessionId,
+        url: "https://reader.example/alice/item/" + id,
+        hostname: "reader.example",
+        detail: true,
+      });
+    });
+  const statusButton = () =>
+    screen.container.querySelector<HTMLButtonElement>("[data-app-browser-status]")!;
+  await userEvent.click(statusButton());
+  await userEvent.click(page.getByRole("menuitem", { name: "Pause recording" }));
+  await openFromFeed(51);
+  await userEvent.click(statusButton());
+  await userEvent.click(page.getByRole("menuitem", { name: "Resume recording" }));
+  for (const emit of stub.observations)
+    emit({ sessionId, event: { kind: "opened", path: "/alice/item/51", account: "demo" } });
+  expect.soft(delivered).not.toHaveBeenCalled();
+  const firstDetail = screen.container.querySelector('[data-app-browser-webview="detail"]');
+  await openFromFeed(52);
+  expect
+    .soft(screen.container.querySelector('[data-app-browser-webview="detail"]'))
+    .toBe(firstDetail);
+  expect.soft(stub.bridge.navigate).toHaveBeenCalledWith({
+    sessionId,
+    role: "detail",
+    url: "https://reader.example/alice/item/52",
+  });
+  const nav = async (id: number) =>
+    act(async () => {
+      stub.emitNav({
+        sessionId,
+        role: "detail",
+        url: "https://reader.example/alice/item/" + id,
+        hostname: "reader.example",
+        canGoBack: id === 52,
+        canGoForward: id === 51,
+        isLoading: false,
+        inObserveScope: false,
+      });
+    });
+  await nav(52);
+  const back = screen.getByRole("button", { name: "Back", exact: true });
+  await userEvent.click(back);
+  expect(stub.bridge.goBack).toHaveBeenCalledWith({ sessionId, role: "detail" });
+  await nav(51);
+  await userEvent.click(back);
+  expect(screen.container.querySelector('[data-app-browser-webview="detail"]')).toBeNull();
 
   // Modified clicks always bypass the preview.
   await act(async () => {

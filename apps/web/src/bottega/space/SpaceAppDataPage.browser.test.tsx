@@ -445,7 +445,7 @@ it.each([
       AsyncResult.success({ ...baseSummary, appId, tables: [...baseSummary.tables, likes] }),
     ),
     changeAtom: Atom.make<AsyncResult.AsyncResult<AppDataChanged, unknown>>(AsyncResult.initial()),
-    canWrite: false,
+    canWrite: true,
     canDeleteDataset: false,
     loadTables: async () => [...tablesResponse, { ...tablesResponse[0]!, ...likes }],
     queryRows: read,
@@ -469,6 +469,9 @@ it.each([
   );
   await expect.element(page.getByText("First saved entry")).toBeVisible();
   await expect.element(page.getByText(title, { exact: true })).toBeVisible();
+  for (const name of ["Delete row", "Clear data"]) {
+    expect(page.getByRole("button", { name }).elements().length > 0).toBe(appId !== "x-reader");
+  }
   expect(read).toHaveBeenCalledWith(
     envId,
     expect.objectContaining({

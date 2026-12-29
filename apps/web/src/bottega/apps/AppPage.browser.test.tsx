@@ -995,3 +995,30 @@ it("keeps standalone panel choices separate and mounts custom routes only once w
   expect(screen.container.querySelector("[data-app-workspace]")).toBeNull();
   expect(toggle()).toBeNull();
 });
+
+it("navigates submitted addresses in a browser tab without desktop access", async () => {
+  const { AppPanelBrowser } = await import("./browser/AppPanelBrowser");
+  await using screen = await render(
+    <AppPanelBrowser
+      id="sample-tab"
+      environmentId={EnvironmentId.make("env-1")}
+      profileId="default"
+      initialUrl="https://first.invalid/"
+      active
+      onTitle={() => {}}
+      onOpen={() => {}}
+    />,
+  );
+  const address = screen.getByRole("textbox", { name: "Search or enter URL" });
+  await userEvent.click(address);
+  await userEvent.fill(address, "https://second.invalid/");
+  await userEvent.keyboard("{Enter}");
+  const current = () => screen.container.querySelector("iframe")?.getAttribute("src");
+  expect(current()).toBe("https://second.invalid/");
+  const back = screen.getByRole("button", { name: "Back", exact: true });
+  expect(back.element()).toBeEnabled();
+  await userEvent.click(back);
+  expect(current()).toBe("https://first.invalid/");
+  await userEvent.click(screen.getByRole("button", { name: "Forward", exact: true }));
+  expect(current()).toBe("https://second.invalid/");
+});

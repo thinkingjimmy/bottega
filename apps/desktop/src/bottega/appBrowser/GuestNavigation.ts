@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { AppBrowserInteraction, AppBrowserManifest } from "@t3tools/contracts/bottega";
-import { normalizeAllowedLink } from "./cardSnapshot.ts";
+import { isEditableOrHiddenElement, normalizeAllowedLink } from "./cardSnapshot.ts";
 
 export const GUEST_NAVIGATION = "bottega:app-browser-navigation";
 export type NavigationConfig = {
@@ -37,12 +37,18 @@ function permalink(card: Element, manifest: AppBrowserManifest) {
   return null;
 }
 function inViewport(el: Element) {
+  const viewport = el.ownerDocument.documentElement;
   const box = el.getBoundingClientRect();
   return (
     box.height > 0 &&
     box.width > 0 &&
-    box.top < el.ownerDocument.documentElement.clientHeight &&
-    box.bottom > 0
+    box.left < viewport.clientWidth &&
+    box.right > 0 &&
+    box.top < viewport.clientHeight &&
+    box.bottom > 0 &&
+    !el.closest('[hidden],[aria-hidden="true"]') &&
+    (el.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) ??
+      !isEditableOrHiddenElement(el))
   );
 }
 
@@ -93,15 +99,21 @@ export function createGuestNavigation(doc: Document, send: (event: Intent | Acti
           subtree: true,
           childList: true,
           attributes: true,
-          attributeFilter: ["href", "data-href"],
+          attributeFilter: detail
+            ? ["href", "data-href", "style", "class", "hidden", "aria-hidden"]
+            : ["href", "data-href"],
         });
+        if (detail) {
+          doc.addEventListener("scroll", check, true);
+          doc.defaultView?.addEventListener("resize", check);
+        }
         check();
       }
       const pending = new Set<() => void>();
       const click = (event: MouseEvent) => {
         if (
           !event.isTrusted ||
-          event.button !== 0 ||
+          event.button !== (event.type === "auxclick" ? 1 : 0) ||
           !event.target ||
           !(event.target instanceof Element) ||
           doc.location.origin !== origin
@@ -109,7 +121,9 @@ export function createGuestNavigation(doc: Document, send: (event: Intent | Acti
           return;
         const target = event.target;
         const link = target.closest("a[href]");
-        const system = event.metaKey || event.ctrlKey;
+        const middle = event.button === 1;
+        if (middle && !link) return;
+        const system = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || middle;
         // Chromium on macOS emits a contextmenu instead of click on a Control-click.
         if (event.type === "contextmenu") {
           const addr = link?.getAttribute("href");
@@ -173,6 +187,7 @@ export function createGuestNavigation(doc: Document, send: (event: Intent | Acti
           event.stopImmediatePropagation();
           return;
         }
+        if (middle && url?.origin === origin) return;
         const ignored = target.closest(
           "button,[role=button],img,video,audio,[role=img]," + privateArea,
         );
@@ -197,9 +212,13 @@ export function createGuestNavigation(doc: Document, send: (event: Intent | Acti
       };
       doc.addEventListener("click", click, true);
       doc.addEventListener("contextmenu", click, true);
+      doc.addEventListener("auxclick", click, true);
       stop = () => {
         doc.removeEventListener("click", click, true);
         doc.removeEventListener("contextmenu", click, true);
+        doc.removeEventListener("auxclick", click, true);
+        doc.removeEventListener("scroll", check, true);
+        doc.defaultView?.removeEventListener("resize", check);
         changes.disconnect();
         for (const cancel of pending) cancel();
       };

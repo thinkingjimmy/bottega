@@ -7,6 +7,7 @@
 
 import type { AppBrowserObserveEvent, AppBrowserObserveManifest } from "@t3tools/contracts/bottega";
 import { afterEach, expect, it, vi } from "vite-plus/test";
+import { createGuestNavigation } from "./GuestNavigation.ts";
 import { createAppBrowserPreloadController } from "./AppBrowserObserver.ts";
 
 const observeManifest: AppBrowserObserveManifest = {
@@ -269,4 +270,48 @@ it("keeps tracked cards and monotonic seq progression when the same active confi
   expect(events[1]).toMatchObject({ kind: "update", generation: 7, seq: 2, visibleHeight: 150 });
 
   controller.stop();
+});
+
+it("confirms a detail only once the requested card is visible on both axes", async () => {
+  window.history.replaceState({}, "", "/alice/item/100");
+  document.body.innerHTML = `<a id="profile" href="/reader"></a><main><div data-testid="feed"><div role="article" data-href="/alice/item/100"></div></div></main>`;
+  const card = document.querySelector<HTMLElement>("[role=article]")!;
+  vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(600);
+  vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(800);
+  stubRect(card, { top: 100, height: 150, left: 800 });
+  const emit = vi.fn();
+  const controller = createGuestNavigation(document, emit);
+  const config = {
+    manifest: {
+      origin: location.origin,
+      startPath: "/feed",
+      observe: {
+        ...observeManifest,
+        interactions: {
+          profileLink: "#profile",
+          like: ".like",
+          unlike: ".unlike",
+          bookmark: ".bookmark",
+          unbookmark: ".unbookmark",
+        },
+      },
+    },
+    recording: true,
+    generation: 1,
+    detail: true,
+  };
+  try {
+    controller.configure(config);
+    const opened = expect.objectContaining({ kind: "opened", path: "/alice/item/100" });
+    expect(emit).not.toHaveBeenCalledWith(opened);
+    card.style.visibility = "hidden";
+    stubRect(card, { top: 100, height: 150 });
+    document.dispatchEvent(new Event("scroll"));
+    await Promise.resolve();
+    expect(emit).not.toHaveBeenCalledWith(opened);
+    card.style.visibility = "visible";
+    await vi.waitFor(() => expect(emit).toHaveBeenCalledWith(opened));
+  } finally {
+    controller.configure({ ...config, recording: false });
+  }
 });

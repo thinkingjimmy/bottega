@@ -226,6 +226,32 @@ export function AppBrowserShell({
     shellRef.current?.focus();
   };
 
+  const canRecordVisit =
+    viewOpen &&
+    contentVisible &&
+    capabilities.observe === "granted" &&
+    !paused &&
+    !incognito &&
+    effectiveHostOnline &&
+    subscribed &&
+    windowFocused;
+  const openPost = async (url: string) => {
+    if (url === (detailNav?.url ?? detailUrl)) return;
+    const ticket = canRecordVisit ? { url, expiresAt: Date.now() + 15000 } : null;
+    pendingOpen.current = ticket;
+    if (!detailUrl) {
+      setDetailUrl(url);
+      return;
+    }
+    // Keep a single guest so Back visits the previous post before returning to the feed.
+    try {
+      await window.desktopBridge?.appBrowser?.navigate({ sessionId, role: "detail", url });
+    } catch (error) {
+      if (pendingOpen.current === ticket) pendingOpen.current = null;
+      throw error;
+    }
+  };
+
   const onLink = useEffectEvent(async (event: DesktopAppBrowserExternalLinkEvent) => {
     if (!viewOpen || !contentVisible) return;
     if (event.closeDetail) {
@@ -235,8 +261,7 @@ export function AppBrowserShell({
     const url = safePanelUrl(event.url);
     if (!url) return;
     if (event.detail && resolveDetailTargetUrl(manifest, new URL(url).pathname) === url) {
-      pendingOpen.current = url === detailUrl ? null : { url, expiresAt: Date.now() + 15000 };
-      setDetailUrl(url);
+      await openPost(url);
       return;
     }
     const target = resolveLinkTarget({
@@ -296,7 +321,7 @@ export function AppBrowserShell({
     });
     const stopExternal = desktop.onExternalLink((event) => {
       if (event.sessionId !== sessionId) return;
-      void onLink(event);
+      void onLink(event).catch(() => {});
     });
     const stopSignIn = desktop.onSignInClosed((event) => {
       if (event.sessionId !== sessionId) return;
@@ -336,15 +361,7 @@ export function AppBrowserShell({
   useEffect(() => {
     const desktop = window.desktopBridge?.appBrowser;
     if (!desktop || !sessionReady || sessionEpoch === 0) return;
-    if (
-      !windowFocused ||
-      !contentVisible ||
-      capabilities.observe !== "granted" ||
-      paused ||
-      !effectiveHostOnline ||
-      !subscribed
-    )
-      pendingOpen.current = null;
+    if (!canRecordVisit) pendingOpen.current = null;
     void desktop
       .setObserveState({
         sessionId,
@@ -359,7 +376,7 @@ export function AppBrowserShell({
     capabilities.observe,
     effectiveHostOnline,
     contentVisible,
-    windowFocused,
+    canRecordVisit,
     viewOpen,
     paused,
     sessionEpoch,
@@ -398,9 +415,7 @@ export function AppBrowserShell({
     }
     setPendingDetailPath(null);
     if (pane.covered) closePanel();
-    pendingOpen.current =
-      targetUrl === detailUrl ? null : { url: targetUrl, expiresAt: Date.now() + 15000 };
-    setDetailUrl(targetUrl);
+    await openPost(targetUrl);
     shellRef.current?.focus();
   };
 
@@ -850,7 +865,6 @@ export function AppBrowserShell({
                       </span>
                     </div>
                     <webview
-                      key={detailUrl}
                       ref={detailWebviewRef}
                       {...({
                         name: `${APP_BROWSER_WEBVIEW_NAME_PREFIX}detail:${sessionId}`,

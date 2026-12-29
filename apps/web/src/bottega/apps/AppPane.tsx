@@ -36,7 +36,7 @@ import { useProject } from "~/state/entities";
 import { BaseFilePane } from "../base/BaseFilePane";
 import type { AppFrame } from "./AppFrame";
 import { usePanelApps } from "./appNavigation";
-import { AppPanelBrowser, safePanelUrl } from "./browser/AppPanelBrowser";
+import { AppPanelBrowser, appPreviewBridge, safePanelUrl } from "./browser/AppPanelBrowser";
 
 const EmbeddedApp = lazy(async () => ({ default: (await import("./AppPage")).AppView }));
 type Tab = { id: string; title: string } & (
@@ -289,7 +289,7 @@ export function AppPaneLayout({
           open &&
           (e.target as Element).closest("[data-app-tools]")
         ) {
-          const browser = window.desktopBridge?.preview;
+          const browser = appPreviewBridge;
           if (e.button === 3) void browser?.goBack(current.id);
           else void browser?.goForward(current.id);
         }
