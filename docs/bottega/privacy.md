@@ -111,6 +111,8 @@ The relay is the hosted service behind Bottega Connect. The maker watches its he
 
 A separate capacity check reads the maker's Cloudflare account and the relay health endpoint. Its Axiom event contains a sample time, tunnel and DNS counts, a DNS quota, downtime in minutes, and the health check result and duration. The check runs as a scheduled Cloudflare Worker in the maker's account. See [Connect capacity census](../operations/relay-observability.md#connect-capacity-census).
 
+The public [status page](../operations/status-page.md) requests the health addresses of the services every minute. It stores only the results of those checks. It sets no cookie, loads nothing from another host, and keeps no record of its visitors.
+
 ## Marketing website
 
 The public marketing website (`www.getbottega.app`, `apps/website`) is outside the product's zero-telemetry restriction. Public marketing pages load Google Analytics (`G-D852HRD2JY`, via Google Tag `googletagmanager.com/gtm.js`) to measure visits and traffic.

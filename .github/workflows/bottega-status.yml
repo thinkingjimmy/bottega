@@ -1,0 +1,47 @@
+# [INPUT]: The status page on main and the Cloudflare deployment credential.
+# [OUTPUT]: The bottega-status Worker on status.getbottega.app, with its schedule of every minute.
+# [POS]: Deploys the status page independently of the relay, so an outage of the relay cannot hold it back.
+# [PROTOCOL]: Update this header when making changes.
+
+name: Bottega status page
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - infra/bottega-status/**
+      - .github/workflows/bottega-status.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bottega-status
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.repository == 'thinkingjimmy/bottega' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /package.json
+            /tsconfig.base.json
+            /tsconfig.effect.json
+            /infra/bottega-status/
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+      - name: Deploy the status page
+        working-directory: infra/bottega-status
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@4.45.0 deploy
