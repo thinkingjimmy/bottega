@@ -8,6 +8,8 @@ import { useNavigate } from "@tanstack/react-router";
 import type { SavedBaseSelection } from "@t3tools/client-runtime/bottega/base-access";
 import { T, useGT } from "gt-react";
 import { useState } from "react";
+import { sortThreads } from "@t3tools/client-runtime/state/thread-sort";
+import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
 import { Dialog, DialogPopup, DialogTitle } from "~/components/ui/dialog";
 import { useQuietThreadShells } from "~/state/entities";
@@ -28,7 +30,13 @@ export function BaseConversations({
   const gt = useGT();
   const navigate = useNavigate();
   const { environments: machines } = useEnvironments();
-  const threads = useQuietThreadShells();
+  const shells = useQuietThreadShells();
+  const [search, setSearch] = useState("");
+  const term = search.trim().toLocaleLowerCase();
+  const threads = sortThreads(
+    shells.filter((t) => !t.archivedAt && (!term || t.title.toLocaleLowerCase().includes(term))),
+    "updated_at",
+  );
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const table = catalog.tables.find((t) => t.id === tableId);
@@ -63,33 +71,45 @@ export function BaseConversations({
     }
   };
   return (
-    <div className="mx-auto flex min-h-0 w-full max-w-xl flex-col gap-2 overflow-auto p-4">
+    <div className="mx-auto flex min-h-0 w-full max-w-xl flex-col gap-2 p-4">
       <h2 className="text-sm font-medium">
         <T>Choose a conversation</T>
       </h2>
       <p className="mb-1 text-xs text-muted-foreground">{label}</p>
+      <Input
+        aria-label={gt`Search threads`}
+        placeholder={gt`Search threads`}
+        value={search}
+        onChange={(event) => setSearch(event.currentTarget.value)}
+      />
       {failed ? (
         <p role="alert" className="text-sm text-destructive">
           <T>Could not verify access. Try again when connected.</T>
         </p>
       ) : null}
-      {threads.map((thread) => (
-        <Button
-          key={thread.environmentId + thread.id}
-          variant="ghost"
-          className="shrink-0 justify-start"
-          disabled={busy}
-          onClick={() => void add(thread)}
-        >
-          <span className="truncate">{thread.title || gt`New thread`}</span>
-          <span className="ms-auto text-xs text-muted-foreground">
-            {machines.find((m) => m.environmentId === thread.environmentId)?.label}
-          </span>
-        </Button>
-      ))}
+      <div className="flex min-h-0 flex-col gap-1 overflow-y-auto">
+        {threads.map((thread) => (
+          <Button
+            key={thread.environmentId + thread.id}
+            variant="ghost"
+            className="shrink-0 justify-start"
+            disabled={busy}
+            onClick={() => void add(thread)}
+          >
+            <span className="truncate">{thread.title || gt`New thread`}</span>
+            <span className="ms-auto text-xs text-muted-foreground">
+              {machines.find((m) => m.environmentId === thread.environmentId)?.label}
+            </span>
+          </Button>
+        ))}
+      </div>
       {!threads.length ? (
         <p>
-          <T>Start a conversation to add a Base selection.</T>
+          {search.trim() ? (
+            <T>No matching threads</T>
+          ) : (
+            <T>Start a conversation to add a Base selection.</T>
+          )}
         </p>
       ) : null}
     </div>

@@ -38,6 +38,9 @@ import type {
 import { table } from "@t3tools/mobile-base";
 import { useGT, useLocale } from "gt-react-native";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { sortThreads } from "@t3tools/client-runtime/state/thread-sort";
+import { LegendList } from "@legendapp/list/react-native";
+import { NativeScrollView } from "../../../native/NativeScrollViewMarker";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
@@ -451,7 +454,15 @@ export function BaseConversations({
 }) {
   const gt = useGT();
   const navigation = useNavigation();
-  const threads = useThreadShells();
+  const shells = useThreadShells();
+  const [search, setSearch] = useState("");
+  const threads = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase();
+    return sortThreads(
+      shells.filter((t) => !t.archivedAt && (!term || t.title.toLocaleLowerCase().includes(term))),
+      "updated_at",
+    );
+  }, [shells, search]);
   const { environments } = useEnvironments();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -489,26 +500,47 @@ export function BaseConversations({
     }
   };
   return (
-    <ScrollView contentContainerClassName="gap-2 p-4">
-      <AppText className="text-sm text-muted">{label}</AppText>
+    <View className="flex-1 gap-2 px-4 pt-2">
+      <AppText className="text-sm text-foreground-muted">{label}</AppText>
+      <TextInput
+        value={search}
+        onChangeText={setSearch}
+        accessibilityLabel={gt`Search threads`}
+        placeholder={gt`Search threads`}
+        autoCorrect={false}
+        className="min-h-11 rounded-xl bg-subtle px-3 text-foreground"
+      />
       {failed ? <AppText>{gt`Could not verify access. Try again when connected.`}</AppText> : null}
-      {threads.map((t) => (
-        <BaseAction
-          key={scopedThreadKey(t.environmentId, t.id)}
-          disabled={busy}
-          label={[
-            t.title || gt`New thread`,
-            environments.find((e) => e.environmentId === t.environmentId)?.label,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-          onPress={() => void attach(t.environmentId, t.id)}
-        />
-      ))}
-      {!threads.length ? (
-        <AppText>{gt`Start a conversation to add a Base selection.`}</AppText>
-      ) : null}
-    </ScrollView>
+      <LegendList
+        style={{ flex: 1 }}
+        recycleItems
+        data={threads}
+        extraData={{ busy, environments, attach }}
+        renderScrollComponent={NativeScrollView}
+        contentContainerStyle={{ gap: 8, paddingBottom: 16 }}
+        keyboardShouldPersistTaps="handled"
+        keyExtractor={(t) => scopedThreadKey(t.environmentId, t.id)}
+        renderItem={({ item: t }) => (
+          <BaseAction
+            disabled={busy}
+            label={[
+              t.title || gt`New thread`,
+              environments.find((e) => e.environmentId === t.environmentId)?.label,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            onPress={() => void attach(t.environmentId, t.id)}
+          />
+        )}
+        ListEmptyComponent={
+          <AppText>
+            {search.trim()
+              ? gt`No matching threads`
+              : gt`Start a conversation to add a Base selection.`}
+          </AppText>
+        }
+      />
+    </View>
   );
 }
 export function NativeBasePage(props: Props) {

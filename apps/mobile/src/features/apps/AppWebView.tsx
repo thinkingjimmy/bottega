@@ -39,7 +39,6 @@ import {
 } from "@t3tools/client-runtime/bottega/base-access";
 import { mobileBaseClient } from "./baseAccess/BaseKeyHost";
 import { BaseConversations } from "./baseAccess/NativeBasePage";
-import { SettingsAppBar } from "./settings/SettingsAppBar";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { AppText } from "../../components/ui/AppText";
@@ -530,10 +529,20 @@ function AppDocument({
       {ai.notice}
       {question ? (
         <Modal visible presentationStyle="pageSheet" onRequestClose={closeQuestion}>
-          <SafeAreaView className="flex-1 bg-screen">
-            <SettingsAppBar title={m(msg("Choose a conversation"))} onBack={closeQuestion} />
-            <BaseConversations {...question} close={closeQuestion} />
-          </SafeAreaView>
+          <View className="flex-1 bg-screen">
+            <SafeAreaView style={{ flex: 1 }}>
+              <View className="flex-row items-center justify-between gap-2 ps-4 pt-1">
+                <AppText
+                  accessibilityRole="header"
+                  className="flex-1 font-t3-semibold text-lg text-foreground"
+                >
+                  {m(msg("Choose a conversation"))}
+                </AppText>
+                <Button tone="text" label={m(msg("Cancel"))} onPress={closeQuestion} />
+              </View>
+              <BaseConversations {...question} close={closeQuestion} />
+            </SafeAreaView>
+          </View>
         </Modal>
       ) : null}
       <WebView
