@@ -5,11 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type {
   AppDataId,
   AppDataSummary,
   AppDataTableSummary,
+  BaseViewScope,
   InstalledAppSummary,
   ProjectDbTablesResult,
 } from "@t3tools/contracts/bottega";
@@ -17,6 +18,19 @@ import type {
 const ISO_UTC_TIMESTAMP_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$/;
 
 export const MOBILE_SYNTHETIC_ROWID_COLUMN = "__bottega_rowid";
+
+export type SpaceAppDataRouteParams = (
+  | { dataId: AppDataId; projectId?: never }
+  | { projectId: ProjectId; dataId?: never }
+) & {
+  readonly environmentId: EnvironmentId;
+  readonly initialPermissions?: boolean;
+  readonly tableId?: string | undefined;
+  readonly result?: BaseViewScope;
+  readonly title?: string | undefined;
+  readonly installedAppName?: string | undefined;
+  readonly dataUnavailable?: boolean | undefined;
+};
 
 export interface MobileSpaceAppDataItem {
   readonly tableId?: string | undefined;

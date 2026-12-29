@@ -57,7 +57,7 @@ import { selectWorkspaceDetail } from "../../layout/workspace/workspace-detail-s
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
 import { mobileApps } from "../mobileApps";
 import { SettingsAppBar } from "../settings/SettingsAppBar";
-import type { SpaceAppDataRouteParams } from "../space/SpaceAppDataRouteScreen";
+import type { SpaceAppDataRouteParams } from "../space/mobileAppData.logic";
 import { deviceViews, mobileBaseClient } from "./BaseKeyHost";
 
 type Props = SpaceAppDataRouteParams & {
