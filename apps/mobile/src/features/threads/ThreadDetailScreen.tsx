@@ -46,12 +46,9 @@ import { ThreadHandoffCard } from "./ThreadHandoffCard";
 // bottega: Close the composer and display a read-only banner while a project is moving or moved out.
 import { useIsMobileProjectWriteLockedByMove } from "../apps/projectMove/mobileProjectMoveStore";
 import { MobileProjectMoveThreadBanner } from "../apps/projectMove/MobileProjectMoveThreadBanner";
-// bottega: Size the draft hero from the actual room above the lifted composer so attachments or text cannot clip it.
-import {
-  resolveDraftHeroBottomInset,
-  resolveDraftHeroViewport,
-} from "../apps/composer/draftHeroViewport.logic";
+// bottega: Coordinate draft hero viewport sizing and compact fallback height outside the inherited screen.
 import { DraftHeroFallbackHeightContext } from "../apps/composer/DraftHeroFallbackSlot";
+import { useDraftHeroViewport } from "../apps/composer/useDraftHeroViewport";
 import { useFocusEffect, useIsFocused, useNavigation } from "@react-navigation/native";
 import { useStableCallback } from "../../lib/useStableCallback";
 import { useAppActive } from "../../lib/appState";
@@ -145,7 +142,6 @@ import {
 } from "react";
 import { useGT, useLocale, useMessages, plural, part } from "gt-react-native";
 
-// bottega: ViewStyle types the animated draft hero bottom style.
 import {
   AppState,
   Keyboard,
@@ -154,7 +150,6 @@ import {
   View,
   type GestureResponderEvent,
   type LayoutChangeEvent,
-  type ViewStyle,
 } from "react-native";
 import {
   KeyboardController,
@@ -769,35 +764,20 @@ function ThreadDetailBody(
   // effects when shown, so each show arms a fresh scope.
   const threadScope = useRef(new AbortController());
   const [composerHeight, setComposerHeight] = useState<number | null>(null);
-  // bottega: Commit inline draft-fallback height alongside composerHeight so visibility checks never race layout updates.
-  const [draftInlineFallbackHeight, setDraftInlineFallbackHeight] = useState(0);
-  const draftInlineFallbackHeightRef = useRef(0);
   // The composer animates its height and reports a layout every frame. The feed follows those
   // frames on the UI thread through measureComposerOverlay; this is only an estimate, so committing
   // each frame would re-render the whole screen for the length of the animation.
   const composerHeightSettle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const liveComposerHeight = useSharedValue(0);
-  const scheduleComposerHeightCommit = (nextComposerHeight?: number) => {
-    if (composerHeightSettle.current !== null) clearTimeout(composerHeightSettle.current);
-    composerHeightSettle.current = setTimeout(() => {
-      composerHeightSettle.current = null;
-      const settledHeight = nextComposerHeight ?? liveComposerHeight.value;
-      if (settledHeight > 0) setComposerHeight(settledHeight);
-      setDraftInlineFallbackHeight(draftInlineFallbackHeightRef.current);
-    }, COMPOSER_HEIGHT_SETTLE_MS);
-  };
   const handleComposerHeightChange = (height: number) => {
     liveComposerHeight.set(height);
     setComposerHeight((current) => current ?? height);
-    scheduleComposerHeightCommit(height);
+    if (composerHeightSettle.current !== null) clearTimeout(composerHeightSettle.current);
+    composerHeightSettle.current = setTimeout(() => {
+      composerHeightSettle.current = null;
+      setComposerHeight(height);
+    }, COMPOSER_HEIGHT_SETTLE_MS);
   };
-  // bottega: Keep conditional inline fallback height in sync with the settled composer height via a stable callback so mounted fallbacks never reset on re-render.
-  const handleDraftInlineFallbackHeightChange = useStableCallback((height: number) => {
-    const normalized = Math.max(0, height);
-    if (draftInlineFallbackHeightRef.current === normalized) return;
-    draftInlineFallbackHeightRef.current = normalized;
-    scheduleComposerHeightCommit();
-  });
   const [anchorMessageId, setAnchorMessageId] = useState<MessageId | null>(null);
   const [isAtEnd, setIsAtEnd] = useState(true);
   const [sendingWithKeyboard, setSendingWithKeyboard] = useState(false);
@@ -1466,33 +1446,23 @@ function ThreadDetailBody(
     );
   };
   const screenAreaHeight = screenHeight ?? windowHeight;
-  // bottega: Measure the actual space above the lifted composer (excluding conditional inline pickers) so attachments or text cannot clip or lock the draft hero hidden.
-  const draftHeroViewport = resolveDraftHeroViewport({
+  const { height: keyboardTranslation, progress: keyboardProgress } =
+    useReanimatedKeyboardAnimation();
+  // bottega: Coordinate draft hero viewport sizing, animated bottom edge, and compact fallback height outside the inherited screen.
+  const draftHeroViewport = useDraftHeroViewport({
+    enabled: Boolean(props.draftMode),
     screenAreaHeight,
     navigationHeaderHeight,
     keyboardHeight: liveKeyboardHeight,
     keyboardStickyEnabled,
     composerKeyboardOffset,
     controlBottomInset: controlInsets.bottom,
-    composerHeight: estimatedOverlayHeight,
-    inlineFallbackHeight: draftInlineFallbackHeight,
-  });
-  const { height: keyboardTranslation, progress: keyboardProgress } =
-    useReanimatedKeyboardAnimation();
-  // bottega: Track animated keyboard lift and live composer height on the UI thread so the draft hero follows transitions without overlap or lag.
-  const draftHeroBottomStyle = useAnimatedStyle<ViewStyle>(() => {
-    const keyboardLift = keyboardStickyEnabled
-      ? Math.max(0, -(keyboardTranslation.value + keyboardProgress.value * composerKeyboardOffset))
-      : 0;
-    const composer =
-      liveComposerHeight.value > 0 ? liveComposerHeight.value : estimatedOverlayHeight;
-    return {
-      bottom: resolveDraftHeroBottomInset({
-        keyboardLift,
-        controlBottomInset: controlInsets.bottom,
-        composerHeight: composer,
-      }),
-    };
+    estimatedOverlayHeight,
+    liveComposerHeight,
+    keyboardTranslation,
+    keyboardProgress,
+    settleMs: COMPOSER_HEIGHT_SETTLE_MS,
+    resetKey: selectedThreadKey,
   });
   // Match KeyboardStickyView's translation so the menu stays below the header as the keyboard moves.
   const commandMenuStyle = useAnimatedStyle(() => {
@@ -2092,7 +2062,7 @@ function ThreadDetailBody(
           {/* bottega: Lock the hero viewport bottom to the animated composer dock edge and pass the shared visibility flag. */}
           {props.draftMode.content(
             navigationHeaderHeight,
-            draftHeroBottomStyle,
+            draftHeroViewport.bottomStyle,
             draftHeroViewport.showsHero,
           )}
         </AndroidBlurTargetView>
@@ -2484,7 +2454,9 @@ function ThreadDetailBody(
                       </View>
                     ) : (
                       // bottega: Provide draft inline fallback height tracking via context so render callbacks never capture refs.
-                      <DraftHeroFallbackHeightContext value={handleDraftInlineFallbackHeightChange}>
+                      <DraftHeroFallbackHeightContext
+                        value={draftHeroViewport.onFallbackHeightChange}
+                      >
                         <ThreadComposer
                           // bottega: A settled thread offers an explicit way back to the same draft.
                           settled={
@@ -2612,7 +2584,11 @@ function ThreadDetailBody(
                           onSendMessage={handleSendMessage}
                           onShowUsageLimits={showUsageLimits}
                           canSwitchProvider={props.canSwitchThreadProvider}
-                          onHeightChange={handleComposerHeightChange}
+                          // bottega: Keep draft hero height settlement synchronized with composer layout updates.
+                          onHeightChange={(height) => {
+                            handleComposerHeightChange(height);
+                            draftHeroViewport.onComposerHeightChange(height);
+                          }}
                           onEditorFocusChange={handleOwnedInputFocusChange}
                         />
                       </DraftHeroFallbackHeightContext>
