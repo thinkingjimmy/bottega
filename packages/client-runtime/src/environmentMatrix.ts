@@ -247,6 +247,9 @@ export interface EnvironmentWriteOutcome<Environment extends WrittenEnvironment>
   readonly saved: ReadonlyArray<Environment>;
   readonly failed: ReadonlyArray<{
     readonly environment: Environment;
+    // bottega: Surface non-interrupted write errors so settings writers suppress alerts on connection drops.
+    /** Absent for a write that was refused or interrupted. */
+    readonly error?: unknown;
     readonly reason: (resolve: M) => string;
     /** Nothing was sent. */
     readonly refused?: true;
@@ -283,6 +286,7 @@ export async function writeToEnvironments<Environment extends WrittenEnvironment
       const error = interrupted ? null : squashAtomCommandFailure(result);
       failed.push({
         environment,
+        ...(interrupted ? {} : { error }),
         reason: (resolve) =>
           interrupted
             ? resolve(msg("The connection dropped before this finished."))

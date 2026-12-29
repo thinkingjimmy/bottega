@@ -261,6 +261,22 @@
       "types": "./src/environmentForm.ts",
       "default": "./src/environmentForm.ts"
     },
+    "./settings-save-queue": {
+      "types": "./src/settingsSaveQueue.ts",
+      "default": "./src/settingsSaveQueue.ts"
+    },
+    "./setting-switch": {
+      "types": "./src/settingSwitch.ts",
+      "default": "./src/settingSwitch.ts"
+    },
+    "./scoped-settings": {
+      "types": "./src/scopedSettings.ts",
+      "default": "./src/scopedSettings.ts"
+    },
+    "./source-control-writing": {
+      "types": "./src/sourceControlWriting.ts",
+      "default": "./src/sourceControlWriting.ts"
+    },
     "./environment-matrix": {
       "types": "./src/environmentMatrix.ts",
       "default": "./src/environmentMatrix.ts"

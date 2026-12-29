@@ -8,6 +8,7 @@ import { createV5StackNavigator as createNativeStackNavigator } from "../../nati
 import { useSheetStackOptions } from "../layout/nested-stacks";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ProviderOptionDescriptor, ProviderOptionSelection } from "@t3tools/contracts/model";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
@@ -309,6 +310,8 @@ type ThreadSettingsSessionProps = {
   readonly strictLockedProviderInstance?: boolean;
   readonly hideRuntimeMode?: boolean;
   readonly providerGroups: ReadonlyArray<ProviderGroup>;
+  /** Leaves out providers the model can't come from, as `providerGroups` already does. */
+  readonly offersProvider?: (provider: ServerProvider) => boolean;
   readonly selectedModel: ModelSelection | null;
   readonly prompt: string;
   readonly onPromptChange: (prompt: string) => void;
@@ -411,11 +414,17 @@ function ThreadSettingsSessionProvider(
     new Map<string, { favorite: boolean; settings: ServerSettings; pending: boolean }>(),
   );
   const [pendingHiddenKeys, setPendingHiddenKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const { offersProvider } = props;
   const providerGroups =
     manageHidden && config
       ? groupByProvider(
           buildModelOptions(
-            serverConfigForCwd(config, props.cwd),
+            serverConfigForCwd(
+              offersProvider
+                ? { ...config, providers: config.providers.filter(offersProvider) }
+                : config,
+              props.cwd,
+            ),
             props.selectedModel,
             props.lockedProviderInstanceId,
             props.projectId,
