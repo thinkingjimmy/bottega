@@ -16,6 +16,7 @@ export interface DirectoryPublishedAppEntry {
   readonly projectId: ProjectId;
   readonly appId: string;
   readonly name: string;
+  readonly icon: string;
   readonly description: string;
   readonly projectName: string;
   readonly pinned: boolean;
@@ -41,6 +42,7 @@ export function collectPublishedDirectoryApps(
         projectId: app.projectId,
         appId: app.appId,
         name: app.name,
+        icon: app.icon,
         description: app.description,
         projectName: app.projectName,
         pinned: app.pinned,

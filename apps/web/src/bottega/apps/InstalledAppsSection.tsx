@@ -10,8 +10,9 @@ import type { InstalledAppSummary } from "@t3tools/contracts/bottega";
 import { parseAppInstallLink, X_APP_SOURCE } from "@t3tools/shared/bottega/appInstallLinks";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
-import { AppWindowIcon, GlobeIcon, Link2Icon, PlusIcon } from "lucide-react";
+import { Link2Icon, PlusIcon } from "lucide-react";
 import { useState } from "react";
+import { AppIcon } from "./AppIcon";
 import { Button } from "~/components/ui/button";
 import {
   Dialog,
@@ -111,13 +112,7 @@ export function InstalledAppsSection({
                 }
                 className="flex h-full min-w-0 items-start gap-3 rounded-lg border border-border bg-card p-3 hover:bg-muted"
               >
-                <span className="grid size-9 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
-                  {app.icon === "globe" ? (
-                    <GlobeIcon className="size-4" />
-                  ) : (
-                    <AppWindowIcon className="size-4" />
-                  )}
-                </span>
+                <AppIcon icon={app.icon} size="card" />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5">
                     <span className="truncate text-sm font-medium">{app.name}</span>

@@ -108,6 +108,7 @@ export interface PinnedFloorCard {
   readonly subtitle: string;
   readonly kindLabel: string;
   readonly icon: AppSymbolName;
+  readonly appIcon?: string;
   readonly tone: PinnedCardTone;
   readonly target: PinnedFloorTarget;
   readonly sortTimestamp: number;
@@ -300,6 +301,7 @@ export function buildPinnedFloorCards(input: {
       }),
       kindLabel: input.labels.app,
       icon: "macwindow",
+      appIcon: app.icon,
       tone: "purple",
       target: {
         kind: "app",

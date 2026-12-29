@@ -29,6 +29,7 @@ import {
   RefreshCwIcon,
 } from "lucide-react";
 import { useContext, useEffect, useEffectEvent, useState } from "react";
+import { AppIcon } from "./AppIcon";
 import { Button } from "~/components/ui/button";
 import { Spinner } from "~/components/ui/spinner";
 import { toastManager } from "~/components/ui/toast";
@@ -355,8 +356,9 @@ export function InstalledAppInstallPage({
       ) : (
         <div data-install-confirmation="" className="space-y-5">
           <div className="rounded-xl border border-border bg-card p-6">
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-1">
+            <div className="flex items-start gap-3 sm:gap-4">
+              <AppIcon icon={preview.icon} size="detail" />
+              <div className="min-w-0 flex-1 space-y-1 break-words">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-lg font-semibold">{preview.displayName}</h2>
                   <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">

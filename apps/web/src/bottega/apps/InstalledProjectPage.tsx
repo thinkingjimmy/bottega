@@ -19,6 +19,7 @@ import {
 } from "@t3tools/contracts/bottega";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { T } from "gt-react";
+import { AppIcon } from "./AppIcon";
 import { InstalledProjectManager } from "./InstalledProjectManager";
 import { ChevronLeftIcon, FolderOpenIcon } from "lucide-react";
 import { useContext, useState } from "react";
@@ -219,6 +220,7 @@ function ProjectBinding({
           <>
             {surface === "window" ? <title>{detail.name}</title> : null}
             <div className="flex min-w-0 items-center gap-2 border-b px-3 py-1.5 text-sm">
+              <AppIcon icon={app.icon} />
               <h1 className="truncate font-medium" dir="auto">
                 {detail.name}
               </h1>

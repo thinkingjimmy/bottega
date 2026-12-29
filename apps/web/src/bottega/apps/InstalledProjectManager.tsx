@@ -14,6 +14,7 @@ import type {
 import { Link } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { useContext, useState } from "react";
+import { AppIcon } from "./AppIcon";
 import { openCommandPalette } from "~/commandPaletteBus";
 import { Button } from "~/components/ui/button";
 import { environmentProjects } from "~/state/projects";
@@ -74,6 +75,7 @@ export function InstalledProjectManager({
   return (
     <div className="space-y-3 rounded-lg border border-border bg-card p-4 text-sm">
       <div className="flex flex-wrap items-center gap-2">
+        <AppIcon icon={app.icon} size="card" />
         <strong dir="auto">{app.name}</strong>
         <span className="font-mono text-xs text-muted-foreground">v{app.version}</span>
         <span className="ms-auto text-xs text-muted-foreground">
