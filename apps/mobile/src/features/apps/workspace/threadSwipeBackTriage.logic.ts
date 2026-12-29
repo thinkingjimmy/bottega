@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Active swipe-back coordinates, screen bounds, safe-area inset, layout direction, navigation state, and thread triage eligibility.
- * [OUTPUT]: Worklet-safe bottom-right stacked pill geometry (upper Snooze, lower primary Settle/Reopen/Wake), hysteresis hit testing, route guards, and release actions.
+ * [OUTPUT]: Worklet-safe bottom-trailing quarter-arc orb placement (70° Snooze, 20° primary Settle/Reopen/Wake), radial hysteresis hit testing, route guards, and release actions.
  * [POS]: Shared state and geometry contract for iOS native interactive-pop triage and Android swipe-back triage.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -13,17 +13,32 @@ export interface SwipeBackTriageActionSpec {
   readonly primary: SwipeBackPrimaryActionId | null;
 }
 
-export interface SwipeBackTriageGeometryInput {
+export interface SwipeBackOrbPoint {
   readonly x: number;
   readonly y: number;
-  readonly startY: number;
-  readonly dx: number;
+}
+
+export interface SwipeBackOrbLayoutInput {
   readonly width: number;
   readonly height: number;
   readonly safeBottom: number;
   readonly isRTL?: boolean;
   readonly hasSnooze: boolean;
   readonly hasPrimary: boolean;
+}
+
+export interface SwipeBackOrbLayout {
+  readonly pivotX: number;
+  readonly pivotY: number;
+  readonly snooze: SwipeBackOrbPoint | null;
+  readonly primary: SwipeBackOrbPoint | null;
+}
+
+export interface SwipeBackTriageGeometryInput extends SwipeBackOrbLayoutInput {
+  readonly x: number;
+  readonly y: number;
+  readonly startY: number;
+  readonly dx: number;
   readonly previousArmed: SwipeBackTriageSlot | null;
 }
 
@@ -35,6 +50,7 @@ export interface SwipeBackTriageEvaluation {
 export type SwipeBackReleaseOutcome =
   | { readonly kind: "none" }
   | { readonly kind: "open-snooze-sheet" }
+  | { readonly kind: "handoff-snooze-to-home" }
   | { readonly kind: "run-primary"; readonly shouldGoBack: boolean };
 
 export interface SwipeBackNavigationRouteLike {
@@ -52,21 +68,26 @@ export interface SwipeBackThreadIdentity {
   readonly threadId: string;
 }
 
-/** Vertical pill metrics shared across iOS native overlay and Android glass pills. */
-export const SWIPE_BACK_PILL_HEIGHT = 50;
-export const SWIPE_BACK_PILL_GAP = 10;
-export const SWIPE_BACK_BOTTOM_OFFSET = 18;
-export const SWIPE_BACK_TRAILING_OFFSET = 16;
+/** Shared circular orb dimensions and tight corner-arc placement metrics (pt/dp). */
+export const SWIPE_BACK_ORB_SIZE = 56;
+export const SWIPE_BACK_ORB_ARMED_HEIGHT = 58;
+export const SWIPE_BACK_RADIAL_RADIUS = 114;
+export const SWIPE_BACK_SINGLE_ORB_RADIUS = 76;
+export const SWIPE_BACK_PIVOT_TRAILING_OFFSET = 8;
+export const SWIPE_BACK_PIVOT_BOTTOM_OFFSET = 16;
 
 const SWIPE_BACK_TRIAGE_REVEAL_START = 20;
 const SWIPE_BACK_TRIAGE_REVEAL_END = 68;
 const ARM_MIN_REVEAL = 0.35;
-const HORIZONTAL_ARM_RATIO = 0.48;
-const HORIZONTAL_DISARM_RATIO = 0.4;
 const VERTICAL_INTENT_THRESHOLD = 24;
-const VERTICAL_DISARM_TOP_PADDING = 28;
-const VERTICAL_DISARM_BOTTOM_PADDING = 24;
-const SLOT_SWITCH_HYSTERESIS = 6;
+const ORB_HIT_RADIUS = 46;
+const ORB_KEEP_RADIUS = 70;
+const ORB_SWITCH_RADIUS = 42;
+
+// Quarter-circle angles measured upward from the bottom edge (0° = bottom edge, 90° = trailing edge).
+const SNOOZE_ARC_RAD = (70 * Math.PI) / 180;
+const PRIMARY_ARC_RAD = (20 * Math.PI) / 180;
+const SINGLE_ARC_RAD = (45 * Math.PI) / 180;
 
 function clamp(value: number, min: number, max: number): number {
   "worklet";
@@ -80,7 +101,53 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/** Evaluates bottom-trailing stacked pills (upper Snooze, lower primary) with arm/switch hysteresis. */
+function hypot2(dx: number, dy: number): number {
+  "worklet";
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+/** Computes the exact centers of active quarter-arc orbs tucked near the bottom-trailing corner. */
+export function computeSwipeBackOrbLayout(input: SwipeBackOrbLayoutInput): SwipeBackOrbLayout {
+  "worklet";
+  const pivotX = input.isRTL
+    ? SWIPE_BACK_PIVOT_TRAILING_OFFSET
+    : input.width - SWIPE_BACK_PIVOT_TRAILING_OFFSET;
+  const pivotY = input.height - Math.max(0, input.safeBottom) - SWIPE_BACK_PIVOT_BOTTOM_OFFSET;
+  const inwardSign = input.isRTL ? 1 : -1;
+
+  const pointAt = (rad: number, radius: number): SwipeBackOrbPoint => ({
+    x: pivotX + inwardSign * radius * Math.cos(rad),
+    y: pivotY - radius * Math.sin(rad),
+  });
+
+  if (input.hasSnooze && input.hasPrimary) {
+    return {
+      pivotX,
+      pivotY,
+      snooze: pointAt(SNOOZE_ARC_RAD, SWIPE_BACK_RADIAL_RADIUS),
+      primary: pointAt(PRIMARY_ARC_RAD, SWIPE_BACK_RADIAL_RADIUS),
+    };
+  }
+  if (input.hasSnooze) {
+    return {
+      pivotX,
+      pivotY,
+      snooze: pointAt(SINGLE_ARC_RAD, SWIPE_BACK_SINGLE_ORB_RADIUS),
+      primary: null,
+    };
+  }
+  if (input.hasPrimary) {
+    return {
+      pivotX,
+      pivotY,
+      snooze: null,
+      primary: pointAt(SINGLE_ARC_RAD, SWIPE_BACK_SINGLE_ORB_RADIUS),
+    };
+  }
+  return { pivotX, pivotY, snooze: null, primary: null };
+}
+
+/** Evaluates radial proximity to the bottom-trailing quarter-arc orbs with sticky lock hysteresis. */
 export function evaluateSwipeBackTriage(
   input: SwipeBackTriageGeometryInput,
 ): SwipeBackTriageEvaluation {
@@ -99,58 +166,48 @@ export function evaluateSwipeBackTriage(
     return { reveal, armed: null };
   }
 
-  // Normalize horizontal coordinate so `progressX` increases toward the trailing edge
-  // (right edge in LTR, left edge in RTL).
-  const progressX = input.isRTL ? width - input.x : input.x;
-  const bottomAnchorY = height - Math.max(0, input.safeBottom) - SWIPE_BACK_BOTTOM_OFFSET;
-
-  const hasBoth = hasSnooze && hasPrimary;
-  const stackHeight = hasBoth
-    ? SWIPE_BACK_PILL_HEIGHT * 2 + SWIPE_BACK_PILL_GAP
-    : SWIPE_BACK_PILL_HEIGHT;
-  const stackTopY = bottomAnchorY - stackHeight;
-  const disarmTopY = stackTopY - VERTICAL_DISARM_TOP_PADDING;
-  const disarmBottomY = bottomAnchorY + VERTICAL_DISARM_BOTTOM_PADDING;
-  const splitY = bottomAnchorY - SWIPE_BACK_PILL_HEIGHT - SWIPE_BACK_PILL_GAP / 2;
-
-  const armMinX = width * HORIZONTAL_ARM_RATIO;
-  const disarmMinX = width * HORIZONTAL_DISARM_RATIO;
+  const layout = computeSwipeBackOrbLayout(input);
+  const dSnooze =
+    layout.snooze !== null
+      ? hypot2(input.x - layout.snooze.x, input.y - layout.snooze.y)
+      : Infinity;
+  const dPrimary =
+    layout.primary !== null
+      ? hypot2(input.x - layout.primary.x, input.y - layout.primary.y)
+      : Infinity;
 
   if (previousArmed === null) {
-    // Require deliberate vertical travel into the visible pill stack so straight horizontal
-    // swipe-backs near the bottom of the screen still return Home untouched.
-    if (
-      progressX < armMinX ||
-      input.y < stackTopY ||
-      input.y > bottomAnchorY ||
-      Math.abs(input.y - input.startY) < VERTICAL_INTENT_THRESHOLD
-    ) {
+    // Require deliberate vertical travel toward the bottom corner so straight horizontal
+    // swipe-backs at any height still return Home untouched.
+    if (Math.abs(input.y - input.startY) < VERTICAL_INTENT_THRESHOLD) {
       return { reveal, armed: null };
     }
-    if (!hasBoth) {
-      return { reveal, armed: hasSnooze ? "snooze" : "primary" };
+    if (dSnooze <= ORB_HIT_RADIUS && dSnooze <= dPrimary) {
+      return { reveal, armed: "snooze" };
     }
-    return { reveal, armed: input.y <= splitY ? "snooze" : "primary" };
-  }
-
-  // Already armed: require leaving the wider hysteresis boundary before disarming.
-  if (progressX < disarmMinX || input.y < disarmTopY || input.y > disarmBottomY) {
+    if (dPrimary <= ORB_HIT_RADIUS) {
+      return { reveal, armed: "primary" };
+    }
     return { reveal, armed: null };
   }
 
-  if (!hasBoth) {
-    const onlySlot: SwipeBackTriageSlot = hasSnooze ? "snooze" : "primary";
-    return { reveal, armed: onlySlot };
-  }
-
-  if (previousArmed === "snooze" && input.y > splitY + SLOT_SWITCH_HYSTERESIS) {
-    return { reveal, armed: "primary" };
-  }
-  if (previousArmed === "primary" && input.y < splitY - SLOT_SWITCH_HYSTERESIS) {
+  if (previousArmed === "snooze") {
+    if (dPrimary <= ORB_SWITCH_RADIUS) {
+      return { reveal, armed: "primary" };
+    }
+    if (dSnooze > ORB_KEEP_RADIUS) {
+      return { reveal, armed: null };
+    }
     return { reveal, armed: "snooze" };
   }
 
-  return { reveal, armed: previousArmed };
+  if (dSnooze <= ORB_SWITCH_RADIUS) {
+    return { reveal, armed: "snooze" };
+  }
+  if (dPrimary > ORB_KEEP_RADIUS) {
+    return { reveal, armed: null };
+  }
+  return { reveal, armed: "primary" };
 }
 
 /** True only when the focused route is a Thread pushed directly on top of Home. */
@@ -184,7 +241,7 @@ export function resolveSwipeBackReleaseOutcome(input: {
   readonly popped: boolean;
 }): SwipeBackReleaseOutcome {
   if (input.armed === "snooze") {
-    return { kind: "open-snooze-sheet" };
+    return input.popped ? { kind: "handoff-snooze-to-home" } : { kind: "open-snooze-sheet" };
   }
   if (input.armed === "primary") {
     return { kind: "run-primary", shouldGoBack: !input.popped };

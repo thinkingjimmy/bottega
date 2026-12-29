@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Synthetic swipe-back finger coordinates, screen bounds, RTL flags, navigation stacks, and thread eligibility inputs.
- * [OUTPUT]: Unit test coverage for bottom-right stacked pill hit zones, hysteresis, RTL mirroring, route guards, eligibility, and release actions.
+ * [OUTPUT]: Unit test coverage for bottom-trailing quarter-arc orb placement, radial hysteresis, RTL mirroring, route guards, and release handoff.
  * [POS]: Verifies pure swipe-back triage rules shared across iOS and Android without rendering native stacks.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,6 +8,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  computeSwipeBackOrbLayout,
   evaluateSwipeBackTriage,
   isFocusedThreadRoute,
   isSwipeBackToHomeRoute,
@@ -20,6 +21,50 @@ const PHONE = {
   height: 844,
   safeBottom: 34,
 };
+
+describe("computeSwipeBackOrbLayout", () => {
+  it("places two orbs along a tight quarter-circle arc near the bottom-trailing corner", () => {
+    const layout = computeSwipeBackOrbLayout({
+      ...PHONE,
+      hasSnooze: true,
+      hasPrimary: true,
+    });
+    expect(layout.snooze).not.toBeNull();
+    expect(layout.primary).not.toBeNull();
+    // Snooze sits upper-right (70°), primary sits lower-bottom-right (20°).
+    expect(layout.snooze!.x).toBeCloseTo(343, 0);
+    expect(layout.snooze!.y).toBeCloseTo(687, 0);
+    expect(layout.primary!.x).toBeCloseTo(275, 0);
+    expect(layout.primary!.y).toBeCloseTo(755, 0);
+    // Centers stay ~96pt apart (> 56pt orb size + 40pt open air).
+    const dist = Math.hypot(
+      layout.snooze!.x - layout.primary!.x,
+      layout.snooze!.y - layout.primary!.y,
+    );
+    expect(dist).toBeGreaterThan(94);
+    expect(dist).toBeLessThan(98);
+  });
+
+  it("tucks a single orb at 45° when snooze is unavailable and mirrors in RTL", () => {
+    const single = computeSwipeBackOrbLayout({
+      ...PHONE,
+      hasSnooze: false,
+      hasPrimary: true,
+    });
+    expect(single.snooze).toBeNull();
+    expect(single.primary!.x).toBeCloseTo(328, 0);
+    expect(single.primary!.y).toBeCloseTo(740, 0);
+
+    const rtl = computeSwipeBackOrbLayout({
+      ...PHONE,
+      isRTL: true,
+      hasSnooze: true,
+      hasPrimary: true,
+    });
+    expect(rtl.snooze!.x).toBeCloseTo(47, 0);
+    expect(rtl.primary!.x).toBeCloseTo(115, 0);
+  });
+});
 
 describe("evaluateSwipeBackTriage", () => {
   it("ramps reveal smoothly and stays neutral during straight horizontal swipes at any height", () => {
@@ -49,13 +94,16 @@ describe("evaluateSwipeBackTriage", () => {
       }).reveal,
     ).toBeCloseTo(0.5, 2);
 
-    // bottomAnchorY = 844 - 34 - 18 = 792; visible pills span y = 682..792.
-    // Straight horizontal swipes across the middle, above/below pills, or even through pill rows
-    // must never trigger triage when there is no deliberate vertical travel into the targets.
-    for (const y of [420, 660, 705, 768, 805]) {
+    // Straight horizontal swipes across middle or even straight through orb rows stay neutral.
+    for (const [x, y] of [
+      [310, 420],
+      [343, 687],
+      [275, 755],
+      [310, 805],
+    ] as const) {
       const result = evaluateSwipeBackTriage({
         ...PHONE,
-        x: 310,
+        x,
         y,
         startY: y,
         dx: 260,
@@ -67,30 +115,27 @@ describe("evaluateSwipeBackTriage", () => {
       expect(result.armed).toBeNull();
     }
 
-    // Even a curved swipe from mid-screen stays neutral if it finishes outside the visible pill bounds.
-    for (const y of [660, 805]) {
-      expect(
-        evaluateSwipeBackTriage({
-          ...PHONE,
-          x: 310,
-          y,
-          startY: 420,
-          dx: 260,
-          hasSnooze: true,
-          hasPrimary: true,
-          previousArmed: null,
-        }).armed,
-      ).toBeNull();
-    }
+    // Even a curved swipe stays neutral when landing in the open gap between the two orbs.
+    expect(
+      evaluateSwipeBackTriage({
+        ...PHONE,
+        x: 309,
+        y: 721,
+        startY: 440,
+        dx: 260,
+        hasSnooze: true,
+        hasPrimary: true,
+        previousArmed: null,
+      }).armed,
+    ).toBeNull();
   });
 
-  it("arms Snooze in the upper bottom-right pill and Settle in the lower bottom-right corner pill", () => {
-    // lower pill (primary): 742..792, gap: 732..742 (splitY = 737), upper pill (snooze): 682..732
+  it("arms upper-right Snooze and lower-bottom-right primary orbs on a curved thumb swipe", () => {
     const snoozeHit = evaluateSwipeBackTriage({
       ...PHONE,
-      x: 310,
-      y: 705,
-      startY: 460,
+      x: 340,
+      y: 690,
+      startY: 440,
       dx: 260,
       hasSnooze: true,
       hasPrimary: true,
@@ -100,9 +145,9 @@ describe("evaluateSwipeBackTriage", () => {
 
     const primaryHit = evaluateSwipeBackTriage({
       ...PHONE,
-      x: 310,
-      y: 768,
-      startY: 460,
+      x: 278,
+      y: 752,
+      startY: 440,
       dx: 260,
       hasSnooze: true,
       hasPrimary: true,
@@ -111,27 +156,28 @@ describe("evaluateSwipeBackTriage", () => {
     expect(primaryHit.armed).toBe("primary");
   });
 
-  it("applies vertical hysteresis across the split boundary and disarm hysteresis when retreating", () => {
-    // splitY = 737, hysteresis = ±6 -> stays "snooze" at y = 741, switches to "primary" at y = 744
+  it("holds sticky lock against liftoff drift and requires entering the other orb to switch", () => {
+    // Armed on Snooze (343, 687): drifting 45pt toward primary (310, 720) still stays locked on Snooze.
     expect(
       evaluateSwipeBackTriage({
         ...PHONE,
-        x: 300,
-        y: 741,
-        startY: 460,
-        dx: 220,
+        x: 310,
+        y: 720,
+        startY: 440,
+        dx: 240,
         hasSnooze: true,
         hasPrimary: true,
         previousArmed: "snooze",
       }).armed,
     ).toBe("snooze");
 
+    // Gliding within switchRadius (42pt) of primary (275, 755) cleanly switches to primary.
     expect(
       evaluateSwipeBackTriage({
         ...PHONE,
-        x: 300,
-        y: 744,
-        startY: 460,
+        x: 285,
+        y: 745,
+        startY: 440,
         dx: 220,
         hasSnooze: true,
         hasPrimary: true,
@@ -139,41 +185,14 @@ describe("evaluateSwipeBackTriage", () => {
       }).armed,
     ).toBe("primary");
 
-    // Retreating slightly left into the hysteresis band (0.40..0.48 of width = 156..187) keeps lock.
+    // Pulling well outside keepRadius (70pt) cleanly disarms back to neutral.
     expect(
       evaluateSwipeBackTriage({
         ...PHONE,
-        x: 170,
-        y: 760,
-        startY: 460,
-        dx: 140,
-        hasSnooze: true,
-        hasPrimary: true,
-        previousArmed: "primary",
-      }).armed,
-    ).toBe("primary");
-
-    // Retreating past disarmMinX (156) or past disarmBottomY (816) cleanly disarms.
-    expect(
-      evaluateSwipeBackTriage({
-        ...PHONE,
-        x: 145,
-        y: 760,
-        startY: 460,
-        dx: 120,
-        hasSnooze: true,
-        hasPrimary: true,
-        previousArmed: "primary",
-      }).armed,
-    ).toBeNull();
-
-    expect(
-      evaluateSwipeBackTriage({
-        ...PHONE,
-        x: 300,
-        y: 822,
-        startY: 460,
-        dx: 220,
+        x: 200,
+        y: 660,
+        startY: 440,
+        dx: 160,
         hasSnooze: true,
         hasPrimary: true,
         previousArmed: "primary",
@@ -181,61 +200,49 @@ describe("evaluateSwipeBackTriage", () => {
     ).toBeNull();
   });
 
-  it("degrades cleanly to a single pill when snooze is unavailable", () => {
-    // Single pill sits at 742..792.
+  it("degrades to a single bottom-right orb when snooze is unavailable and mirrors in RTL", () => {
+    // Single orb sits at (328, 740).
     expect(
       evaluateSwipeBackTriage({
         ...PHONE,
-        x: 310,
-        y: 720,
-        startY: 460,
-        dx: 240,
-        hasSnooze: false,
-        hasPrimary: true,
-        previousArmed: null,
-      }).armed,
-    ).toBeNull();
-
-    expect(
-      evaluateSwipeBackTriage({
-        ...PHONE,
-        x: 310,
-        y: 760,
-        startY: 460,
+        x: 325,
+        y: 742,
+        startY: 440,
         dx: 240,
         hasSnooze: false,
         hasPrimary: true,
         previousArmed: null,
       }).armed,
     ).toBe("primary");
-  });
 
-  it("mirrors the drop zone to the bottom-left in RTL layouts", () => {
-    const rtlHit = evaluateSwipeBackTriage({
-      ...PHONE,
-      x: 70,
-      y: 765,
-      startY: 460,
-      dx: 240,
-      isRTL: true,
-      hasSnooze: true,
-      hasPrimary: true,
-      previousArmed: null,
-    });
-    expect(rtlHit.armed).toBe("primary");
+    // RTL primary orb sits at (115, 755).
+    expect(
+      evaluateSwipeBackTriage({
+        ...PHONE,
+        x: 112,
+        y: 752,
+        startY: 440,
+        dx: 240,
+        isRTL: true,
+        hasSnooze: true,
+        hasPrimary: true,
+        previousArmed: null,
+      }).armed,
+    ).toBe("primary");
 
-    const rtlRightSideMiss = evaluateSwipeBackTriage({
-      ...PHONE,
-      x: 320,
-      y: 765,
-      startY: 460,
-      dx: 240,
-      isRTL: true,
-      hasSnooze: true,
-      hasPrimary: true,
-      previousArmed: null,
-    });
-    expect(rtlRightSideMiss.armed).toBeNull();
+    expect(
+      evaluateSwipeBackTriage({
+        ...PHONE,
+        x: 320,
+        y: 752,
+        startY: 440,
+        dx: 240,
+        isRTL: true,
+        hasSnooze: true,
+        hasPrimary: true,
+        previousArmed: null,
+      }).armed,
+    ).toBeNull();
   });
 });
 
@@ -288,9 +295,12 @@ describe("swipe-back route guards", () => {
 });
 
 describe("resolveSwipeBackReleaseOutcome", () => {
-  it("opens the snooze sheet on snooze release and avoids double-popping on primary release", () => {
+  it("opens on the thread when pop was cancelled and hands off to Home if the pop already committed", () => {
     expect(resolveSwipeBackReleaseOutcome({ armed: "snooze", popped: false })).toEqual({
       kind: "open-snooze-sheet",
+    });
+    expect(resolveSwipeBackReleaseOutcome({ armed: "snooze", popped: true })).toEqual({
+      kind: "handoff-snooze-to-home",
     });
     expect(resolveSwipeBackReleaseOutcome({ armed: "primary", popped: true })).toEqual({
       kind: "run-primary",

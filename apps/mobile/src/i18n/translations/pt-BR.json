@@ -2937,7 +2937,6 @@
       }
     ]
   ],
-  "2ee727c3bd88de96": "Solte para adiar",
   "2eeff7454753db0f": "Feedback sobre o artefato enviado",
   "2ef0a0cae25e2ffd": "Fila pausada",
   "2efc3a752cd1f1d3": [
@@ -6156,7 +6155,6 @@
   "64b1023f84cd0e93": "Últimos 30 dias",
   "64b5f9dbcd78713d": "Concluir esta thread",
   "64b7380f4187297c": "O mecanismo de reconhecimento de fala está ocupado.",
-  "64cf1862aa62c45f": "Solte para reabrir",
   "64d07c90396d11ae": "Não foi possível adicionar a máquina.",
   "64e950d19d0040cd": "Não foi possível renderizar o diagrama.",
   "64f1aeaf473ec492": "Nenhum modelo correspondente",
@@ -12706,7 +12704,6 @@
     ]
   ],
   "c484a6192b725afd": "Aprovações, perguntas e falhas. Turnos concluídos ficam em silêncio.",
-  "c485b57a4540a34d": "Solte para acordar",
   "c487d01b5d9e8bf4": ["Enviando ", ["name"], ", ", ["percent"], "%"],
   "c48d0a86cc82958b": "A pré-visualização do arquivo excede o limite de tamanho. As contagens incluem todas as alterações.",
   "c4955b010c0c6a0a": "Disconnected",
@@ -14156,7 +14153,6 @@
   "da213f610a6cea88": "Enviar",
   "da240aea90636e95": "Não foi possível verificar",
   "da26d922c7e1895b": ["Forçar parada de ", ["name"]],
-  "da3deea88d182871": "Solte para concluir",
   "da416e6391e24b47": "Do ACP Registry, como devin.",
   "da4525efcb069c29": [
     [

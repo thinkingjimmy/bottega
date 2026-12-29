@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Thread screen outlet children, registered ThreadSwipeBackTriageDescriptor, safe-area insets, and appearance theme.
- * [OUTPUT]: Android compact-phone horizontal swipe-back container with bottom-trailing Liquid Glass Snooze / Settle stacked pills.
- * [POS]: Brings the shared swipe-back triage gesture to Android phones inside ThreadScreenHost without touching inherited navigation.
+ * [OUTPUT]: Android compact-phone horizontal swipe-back container with tight bottom-trailing radial Liquid Glass icon orbs and animated Style C inward pill morph.
+ * [POS]: Brings the shared swipe-back radial triage gesture to Android phones inside ThreadScreenHost without touching inherited navigation.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -22,9 +22,11 @@ import Animated, {
   ReduceMotion,
   runOnJS,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   withSpring,
   withTiming,
+  type SharedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -38,11 +40,11 @@ import {
   type AndroidGlassBackdropHandle,
 } from "./AndroidLiquidGlass";
 import {
+  computeSwipeBackOrbLayout,
   evaluateSwipeBackTriage,
-  SWIPE_BACK_BOTTOM_OFFSET,
-  SWIPE_BACK_PILL_GAP,
-  SWIPE_BACK_PILL_HEIGHT,
-  SWIPE_BACK_TRAILING_OFFSET,
+  SWIPE_BACK_ORB_ARMED_HEIGHT,
+  SWIPE_BACK_ORB_SIZE,
+  type SwipeBackOrbPoint,
   type SwipeBackTriageSlot,
 } from "./threadSwipeBackTriage.logic";
 import {
@@ -58,127 +60,215 @@ const PILL_SPRING = {
   reduceMotion: ReduceMotion.System,
 };
 
-function AndroidSwipeBackPill(props: {
+const MORPH_SPRING = {
+  damping: 20,
+  stiffness: 320,
+  mass: 0.72,
+  reduceMotion: ReduceMotion.System,
+};
+
+const LABEL_LEADING_PAD = 18;
+const LABEL_TRAILING_INSET = 48;
+const MIN_EXPANDED_WIDTH = 96;
+const MAX_EXPANDED_WIDTH = 260;
+
+function AndroidSwipeBackOrb(props: {
   readonly isDark: boolean;
   readonly backdrop: AndroidGlassBackdropHandle;
-  readonly maxWidth: number;
+  readonly center: SwipeBackOrbPoint;
+  readonly pivotX: number;
+  readonly pivotY: number;
+  readonly screenWidth: number;
+  readonly reveal: SharedValue<number>;
+  readonly armedCode: SharedValue<number>;
+  readonly slotCode: 1 | 2;
   readonly symbol: AppSymbolName;
   readonly tone: "snooze" | "settle" | "unsettle" | "unsnooze";
-  readonly idleLabel: string;
-  readonly armedLabel: string;
-  readonly armed: boolean;
-  readonly dimmed: boolean;
+  readonly label: string;
   readonly isRTL: boolean;
   readonly reduceMotion: boolean;
 }) {
-  const accentBg = props.isDark ? "#fafafa" : "#171717";
+  const [measuredLabelWidth, setMeasuredLabelWidth] = useState(0);
+
+  const accentBg = props.isDark ? "#fafafa" : "#141416";
   const accentFg = props.isDark ? "#111111" : "#fafafa";
-  const normalFg = props.isDark ? "#fafafa" : "#0a0a0a";
-  const onDarkSurface = props.armed ? !props.isDark : props.isDark;
-  const sky = onDarkSurface ? "#38bdf8" : "#0284c7";
-  const success = onDarkSurface ? "#00d492" : "#007a55";
-  const neutral = onDarkSurface ? "#d9d9d9" : "#404040";
-  const semanticTint =
-    props.tone === "snooze" || props.tone === "unsnooze"
-      ? sky
-      : props.tone === "settle"
-        ? success
-        : neutral;
-  const badgeBg =
-    props.tone === "snooze" || props.tone === "unsnooze"
-      ? onDarkSurface
-        ? props.armed
-          ? "rgba(56, 189, 248, 0.22)"
-          : "rgba(56, 189, 248, 0.18)"
-        : props.armed
-          ? "rgba(2, 132, 199, 0.14)"
-          : "rgba(2, 132, 199, 0.11)"
-      : props.tone === "settle"
-        ? onDarkSurface
-          ? props.armed
-            ? "rgba(0, 212, 146, 0.22)"
-            : "rgba(0, 212, 146, 0.18)"
-          : props.armed
-            ? "rgba(0, 122, 85, 0.14)"
-            : "rgba(0, 122, 85, 0.11)"
-        : onDarkSurface
-          ? "rgba(255, 255, 255, 0.14)"
-          : "rgba(10, 10, 10, 0.08)";
+  const idleSky = props.isDark ? "#38bdf8" : "#0284c7";
+  const armedSky = props.isDark ? "#0284c7" : "#38bdf8";
+  const idleSuccess = props.isDark ? "#00d492" : "#007a55";
+  const armedSuccess = props.isDark ? "#007a55" : "#00d492";
+  const idleNeutral = props.isDark ? "#e4e4e7" : "#3f3f46";
+  const armedNeutral = props.isDark ? "#3f3f46" : "#e4e4e7";
 
-  const shiftX = props.reduceMotion
-    ? 0
-    : props.armed
-      ? props.isRTL
-        ? 6
-        : -6
-      : props.dimmed
-        ? props.isRTL
-          ? -2
-          : 2
-        : 0;
-  const scale = props.reduceMotion ? 1 : props.armed ? 1.06 : props.dimmed ? 0.95 : 1;
+  const idleTint =
+    props.tone === "snooze" || props.tone === "unsnooze"
+      ? idleSky
+      : props.tone === "settle"
+        ? idleSuccess
+        : idleNeutral;
+  const armedTint =
+    props.tone === "snooze" || props.tone === "unsnooze"
+      ? armedSky
+      : props.tone === "settle"
+        ? armedSuccess
+        : armedNeutral;
 
-  const content = (
-    <View style={styles.pillRow}>
-      <View style={[styles.iconBadge, { backgroundColor: badgeBg }]}>
-        <SymbolView name={props.symbol} size={15} tintColor={semanticTint} type="monochrome" />
-      </View>
-      <View style={styles.labelSlot}>
-        {/* Reserve widest label width so switching idle <-> armed causes zero shift. */}
-        <AppText
-          numberOfLines={1}
-          style={[styles.pillLabel, styles.labelMeasure]}
-          accessibilityElementsHidden
-        >
-          {props.armedLabel.length >= props.idleLabel.length ? props.armedLabel : props.idleLabel}
-        </AppText>
-        <AppText
-          numberOfLines={1}
-          style={[
-            styles.pillLabel,
-            styles.labelOverlay,
-            { color: props.armed ? accentFg : normalFg },
-          ]}
-        >
-          {props.armed ? props.armedLabel : props.idleLabel}
-        </AppText>
-      </View>
-    </View>
+  const halfOrb = SWIPE_BACK_ORB_SIZE / 2;
+  // Use logical `end` inset (distance from the trailing screen edge in both LTR and RTL) because
+  // React Native swaps physical `left`/`right` automatically when I18nManager.isRTL is enabled.
+  const trailingInset = props.isRTL
+    ? props.center.x - halfOrb
+    : props.screenWidth - (props.center.x + halfOrb);
+  const maxWidth = Math.min(
+    MAX_EXPANDED_WIDTH,
+    Math.max(MIN_EXPANDED_WIDTH, props.screenWidth - trailingInset - 16),
   );
+  const estimatedTextWidth = measuredLabelWidth > 0 ? measuredLabelWidth : props.label.length * 10;
+  const expandedWidth = Math.min(
+    maxWidth,
+    Math.max(MIN_EXPANDED_WIDTH, estimatedTextWidth + LABEL_LEADING_PAD + LABEL_TRAILING_INSET + 4),
+  );
+  const labelSlotWidth = Math.max(1, expandedWidth - LABEL_LEADING_PAD - LABEL_TRAILING_INSET);
+
+  const offsetX = props.center.x - props.pivotX;
+  const offsetY = props.center.y - props.pivotY;
+  const slotCode = props.slotCode;
+  const isSnooze = props.tone === "snooze";
+  const reduceMotion = props.reduceMotion;
+
+  const armedProgress = useDerivedValue(() => {
+    const target = props.armedCode.value === slotCode ? 1 : 0;
+    return reduceMotion ? target : withSpring(target, MORPH_SPRING);
+  });
+
+  const dimProgress = useDerivedValue(() => {
+    const code = props.armedCode.value;
+    const target = code !== 0 && code !== slotCode ? 1 : 0;
+    return reduceMotion ? target : withSpring(target, MORPH_SPRING);
+  });
+
+  const orbMotionStyle = useAnimatedStyle(() => {
+    const armed = Math.max(0, Math.min(1, armedProgress.value));
+    const dim = Math.max(0, Math.min(1, dimProgress.value));
+    const r = Math.max(props.reveal.value, armed);
+    const progress = 1 - r;
+    const tx = reduceMotion ? 0 : -offsetX * 0.45 * progress;
+    const ty = reduceMotion ? 0 : -offsetY * 0.45 * progress;
+    const scale = reduceMotion ? 1 : (0.58 + 0.42 * r) * (1 - 0.16 * dim);
+    return {
+      opacity: r * (1 - 0.6 * dim),
+      zIndex: armed > 0.1 ? 2 : 1,
+      transform: [{ translateX: tx }, { translateY: ty }, { scale }],
+    };
+  });
+
+  const pillContainerStyle = useAnimatedStyle(() => {
+    const raw = armedProgress.value;
+    const clamped = Math.max(0, Math.min(1, raw));
+    const width = Math.max(
+      SWIPE_BACK_ORB_SIZE,
+      SWIPE_BACK_ORB_SIZE + (expandedWidth - SWIPE_BACK_ORB_SIZE) * raw,
+    );
+    const height =
+      SWIPE_BACK_ORB_SIZE + (SWIPE_BACK_ORB_ARMED_HEIGHT - SWIPE_BACK_ORB_SIZE) * clamped;
+    return {
+      width,
+      height,
+      borderRadius: height / 2,
+    };
+  });
+
+  const glassLayerStyle = useAnimatedStyle(() => ({
+    opacity: 1 - Math.max(0, Math.min(1, armedProgress.value)),
+  }));
+
+  const solidLayerStyle = useAnimatedStyle(() => ({
+    opacity: Math.max(0, Math.min(1, armedProgress.value)),
+  }));
+
+  const labelAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: Math.max(0, Math.min(1, armedProgress.value)),
+  }));
+
+  const idleIconStyle = useAnimatedStyle(() => ({
+    opacity: 1 - Math.max(0, Math.min(1, armedProgress.value)),
+  }));
+
+  const armedIconStyle = useAnimatedStyle(() => ({
+    opacity: Math.max(0, Math.min(1, armedProgress.value)),
+  }));
+
+  const iconMotionStyle = useAnimatedStyle(() => {
+    if (reduceMotion) return {};
+    const p = Math.max(0, Math.min(1, armedProgress.value));
+    const scale = 1 + 0.06 * p;
+    return {
+      transform: isSnooze ? [{ scale }, { rotate: `${-8 * p}deg` }] : [{ scale }],
+    };
+  });
 
   return (
-    <View
+    <Animated.View
       pointerEvents="none"
-      style={{
-        opacity: props.dimmed ? 0.56 : 1,
-        transform: [{ translateX: shiftX }, { scale }],
-      }}
+      style={[
+        styles.orbAnchor,
+        {
+          top: props.center.y - SWIPE_BACK_ORB_ARMED_HEIGHT / 2,
+          end: trailingInset,
+        },
+        orbMotionStyle,
+      ]}
     >
-      {props.armed ? (
-        <View
-          style={[
-            styles.armedPill,
-            {
-              maxWidth: props.maxWidth,
-              backgroundColor: accentBg,
-              shadowColor: "#000000",
-            },
-          ]}
+      {/* Hidden text node measures natural localized label width without clipping to the 56dp idle orb. */}
+      <View pointerEvents="none" style={[styles.measureBox, { width: maxWidth }]}>
+        <AppText
+          numberOfLines={1}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+          onLayout={(event) => {
+            const measured = Math.ceil(event.nativeEvent.layout.width);
+            if (measured > 0 && measured !== measuredLabelWidth) {
+              setMeasuredLabelWidth(measured);
+            }
+          }}
+          style={styles.hiddenLabelMeasure}
         >
-          {content}
-        </View>
-      ) : (
-        <AndroidLiquidGlassCapsule
-          isDark={props.isDark}
-          backdrop={props.backdrop}
-          radius={SWIPE_BACK_PILL_HEIGHT / 2}
-          style={[styles.pillCapsule, { maxWidth: props.maxWidth }]}
-          contentStyle={styles.pillCapsuleContent}
-        >
-          {content}
-        </AndroidLiquidGlassCapsule>
-      )}
-    </View>
+          {props.label}
+        </AppText>
+      </View>
+
+      <Animated.View style={[styles.morphShell, pillContainerStyle]}>
+        <Animated.View style={[styles.glassOrbSlot, glassLayerStyle]}>
+          <AndroidLiquidGlassCapsule
+            isDark={props.isDark}
+            backdrop={props.backdrop}
+            radius={halfOrb}
+            style={styles.orbCapsule}
+            contentStyle={styles.orbCapsuleContent}
+          >
+            <View />
+          </AndroidLiquidGlassCapsule>
+        </Animated.View>
+
+        <Animated.View
+          style={[styles.solidFillLayer, { backgroundColor: accentBg }, solidLayerStyle]}
+        />
+
+        <Animated.View style={[styles.labelSlot, { width: labelSlotWidth }, labelAnimatedStyle]}>
+          <AppText numberOfLines={1} style={[styles.armedLabel, { color: accentFg }]}>
+            {props.label}
+          </AppText>
+        </Animated.View>
+
+        <Animated.View style={[styles.iconSlot, iconMotionStyle]}>
+          <Animated.View style={[styles.iconOverlay, idleIconStyle]}>
+            <SymbolView name={props.symbol} size={22} tintColor={idleTint} type="monochrome" />
+          </Animated.View>
+          <Animated.View style={[styles.iconOverlay, armedIconStyle]}>
+            <SymbolView name={props.symbol} size={22} tintColor={armedTint} type="monochrome" />
+          </Animated.View>
+        </Animated.View>
+      </Animated.View>
+    </Animated.View>
   );
 }
 
@@ -195,7 +285,6 @@ export function AndroidThreadSwipeBackTriageHost(props: { readonly children: Rea
   const blurTargetRef = useRef<ComponentRef<typeof View> | null>(null);
   const backdrop: AndroidGlassBackdropHandle = { backdropId, blurTargetRef };
 
-  const [armedUi, setArmedUi] = useState<SwipeBackTriageSlot | null>(null);
   const [overlayMounted, setOverlayMounted] = useState(false);
 
   const translateX = useSharedValue(0);
@@ -212,31 +301,32 @@ export function AndroidThreadSwipeBackTriageHost(props: { readonly children: Rea
   const hasPrimary = descriptor?.primaryEnabled ?? false;
   const safeBottom = insets.bottom;
   const edgeWidth = Math.max(1, Math.round(width * 0.55));
-  const maxPillWidth = Math.min(280, Math.max(152, width - SWIPE_BACK_TRAILING_OFFSET * 2 - 48));
+  const orbLayout = computeSwipeBackOrbLayout({
+    width,
+    height,
+    safeBottom,
+    isRTL,
+    hasSnooze,
+    hasPrimary,
+  });
 
   const mountOverlayJs = useCallback(() => {
     setOverlayMounted(true);
-    setArmedUi(null);
   }, []);
 
-  const syncArmedJs = useCallback((nextCode: number, prevCode: number) => {
-    const nextSlot: SwipeBackTriageSlot | null =
-      nextCode === 1 ? "snooze" : nextCode === 2 ? "primary" : null;
-    setArmedUi(nextSlot);
-    if (nextCode !== prevCode) {
-      if (nextCode !== 0 && prevCode !== 0) {
-        void Haptics.selectionAsync().catch(() => undefined);
-      } else if (nextCode !== 0) {
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
-      } else {
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
-      }
+  const triggerArmedHapticJs = useCallback((nextCode: number, prevCode: number) => {
+    if (nextCode === prevCode) return;
+    if (nextCode !== 0 && prevCode !== 0) {
+      void Haptics.selectionAsync().catch(() => undefined);
+    } else if (nextCode !== 0) {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
+    } else {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
     }
   }, []);
 
   const handleReleaseJs = useCallback(
     (code: number, shouldNormalBack: boolean) => {
-      setArmedUi(null);
       setOverlayMounted(false);
       const current: ThreadSwipeBackTriageDescriptor | null = store.getSnapshot();
       if (!current) return;
@@ -304,7 +394,7 @@ export function AndroidThreadSwipeBackTriageHost(props: { readonly children: Rea
 
       if (nextCode !== prevCode) {
         armedCode.set(nextCode);
-        runOnJS(syncArmedJs)(nextCode, prevCode);
+        runOnJS(triggerArmedHapticJs)(nextCode, prevCode);
       }
     },
     onDeactivate: (event) => {
@@ -350,17 +440,6 @@ export function AndroidThreadSwipeBackTriageHost(props: { readonly children: Rea
     transform: [{ translateX: reduceMotion ? 0 : translateX.value }],
   }));
 
-  const overlayAnimatedStyle = useAnimatedStyle(() => {
-    const r = reveal.value;
-    const shiftX = reduceMotion ? 0 : (1 - r) * (isRTL ? -24 : 24);
-    const shiftY = reduceMotion ? 0 : (1 - r) * 18;
-    const scale = reduceMotion ? 1 : 0.86 + 0.14 * r;
-    return {
-      opacity: r,
-      transform: [{ translateX: shiftX }, { translateY: shiftY }, { scale }],
-    };
-  });
-
   return (
     <ThreadSwipeBackTriageContext.Provider value={store}>
       <GestureDetector gesture={panGesture}>
@@ -371,50 +450,44 @@ export function AndroidThreadSwipeBackTriageHost(props: { readonly children: Rea
             </Animated.View>
           </AndroidLiquidGlassBackdropHost>
           {overlayMounted && descriptor ? (
-            <Animated.View
-              pointerEvents="none"
-              style={[
-                styles.overlay,
-                {
-                  bottom: insets.bottom + SWIPE_BACK_BOTTOM_OFFSET,
-                  ...(isRTL
-                    ? { left: SWIPE_BACK_TRAILING_OFFSET }
-                    : { right: SWIPE_BACK_TRAILING_OFFSET }),
-                },
-                overlayAnimatedStyle,
-              ]}
-            >
-              {descriptor.snoozeEnabled ? (
-                <AndroidSwipeBackPill
+            <View pointerEvents="none" style={styles.overlayLayer}>
+              {orbLayout.snooze !== null ? (
+                <AndroidSwipeBackOrb
                   isDark={isDark}
                   backdrop={backdrop}
-                  maxWidth={maxPillWidth}
+                  center={orbLayout.snooze}
+                  pivotX={orbLayout.pivotX}
+                  pivotY={orbLayout.pivotY}
+                  screenWidth={width}
+                  reveal={reveal}
+                  armedCode={armedCode}
+                  slotCode={1}
                   symbol="clock"
                   tone="snooze"
-                  idleLabel={descriptor.snoozeLabel}
-                  armedLabel={descriptor.snoozeArmedLabel}
-                  armed={armedUi === "snooze"}
-                  dimmed={armedUi === "primary"}
+                  label={descriptor.snoozeLabel}
                   isRTL={isRTL}
                   reduceMotion={reduceMotion}
                 />
               ) : null}
-              {descriptor.primaryEnabled ? (
-                <AndroidSwipeBackPill
+              {orbLayout.primary !== null ? (
+                <AndroidSwipeBackOrb
                   isDark={isDark}
                   backdrop={backdrop}
-                  maxWidth={maxPillWidth}
+                  center={orbLayout.primary}
+                  pivotX={orbLayout.pivotX}
+                  pivotY={orbLayout.pivotY}
+                  screenWidth={width}
+                  reveal={reveal}
+                  armedCode={armedCode}
+                  slotCode={2}
                   symbol={descriptor.primarySymbol}
                   tone={descriptor.primaryTone}
-                  idleLabel={descriptor.primaryLabel}
-                  armedLabel={descriptor.primaryArmedLabel}
-                  armed={armedUi === "primary"}
-                  dimmed={armedUi === "snooze"}
+                  label={descriptor.primaryLabel}
                   isRTL={isRTL}
                   reduceMotion={reduceMotion}
                 />
               ) : null}
-            </Animated.View>
+            </View>
           ) : null}
         </View>
       </GestureDetector>
@@ -426,55 +499,82 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
-  overlay: {
+  overlayLayer: {
     position: "absolute",
-    alignItems: "flex-end",
-    gap: SWIPE_BACK_PILL_GAP,
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     zIndex: 50,
   },
-  pillCapsule: {
-    minWidth: 152,
-    height: SWIPE_BACK_PILL_HEIGHT,
-  },
-  pillCapsuleContent: {
-    height: SWIPE_BACK_PILL_HEIGHT,
+  orbAnchor: {
+    position: "absolute",
+    height: SWIPE_BACK_ORB_ARMED_HEIGHT,
     justifyContent: "center",
+    alignItems: "flex-end",
   },
-  armedPill: {
-    minWidth: 152,
-    height: SWIPE_BACK_PILL_HEIGHT,
-    borderRadius: SWIPE_BACK_PILL_HEIGHT / 2,
-    justifyContent: "center",
-    elevation: 10,
+  measureBox: {
+    position: "absolute",
+    opacity: 0,
+    alignItems: "flex-start",
   },
-  pillRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 9,
-    paddingLeft: 10,
-    paddingRight: 16,
-  },
-  iconBadge: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  labelSlot: {
-    flexShrink: 1,
-    justifyContent: "center",
-  },
-  pillLabel: {
-    fontSize: 13.5,
+  hiddenLabelMeasure: {
+    fontSize: 15,
     fontWeight: "600",
   },
-  labelMeasure: {
-    opacity: 0,
+  morphShell: {
+    overflow: "hidden",
+    justifyContent: "center",
   },
-  labelOverlay: {
+  glassOrbSlot: {
     position: "absolute",
-    left: 0,
+    end: 0,
+    top: 0,
+    bottom: 0,
+    width: SWIPE_BACK_ORB_SIZE,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  orbCapsule: {
+    width: SWIPE_BACK_ORB_SIZE,
+    height: SWIPE_BACK_ORB_SIZE,
+  },
+  orbCapsuleContent: {
+    width: SWIPE_BACK_ORB_SIZE,
+    height: SWIPE_BACK_ORB_SIZE,
+  },
+  solidFillLayer: {
+    position: "absolute",
+    top: 0,
     right: 0,
+    bottom: 0,
+    left: 0,
+    elevation: 10,
+  },
+  labelSlot: {
+    position: "absolute",
+    end: LABEL_TRAILING_INSET,
+    top: 0,
+    bottom: 0,
+    justifyContent: "center",
+    alignItems: "flex-end",
+  },
+  armedLabel: {
+    fontSize: 15,
+    fontWeight: "600",
+  },
+  iconSlot: {
+    position: "absolute",
+    end: 0,
+    top: 0,
+    bottom: 0,
+    width: SWIPE_BACK_ORB_SIZE,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  iconOverlay: {
+    position: "absolute",
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

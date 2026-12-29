@@ -2893,7 +2893,6 @@
       }
     ]
   ],
-  "2ee727c3bd88de96": "Release to snooze",
   "2eeff7454753db0f": "Sent artifact feedback",
   "2ef0a0cae25e2ffd": "Queue paused",
   "2efc3a752cd1f1d3": [
@@ -6088,7 +6087,6 @@
   "64b1023f84cd0e93": "Past 30 days",
   "64b5f9dbcd78713d": "Settle this thread",
   "64b7380f4187297c": "The speech engine is busy.",
-  "64cf1862aa62c45f": "Release to reopen",
   "64d07c90396d11ae": "Could not add the machine.",
   "64e950d19d0040cd": "The diagram could not be rendered.",
   "64f1aeaf473ec492": "No matching models",
@@ -12539,7 +12537,6 @@
     ]
   ],
   "c484a6192b725afd": "Approvals, questions and failures. Finished turns stay quiet.",
-  "c485b57a4540a34d": "Release to wake",
   "c487d01b5d9e8bf4": ["Uploading ", ["name"], ", ", ["percent"], "%"],
   "c48d0a86cc82958b": "File preview exceeds the size limit. Counts include all changes.",
   "c4955b010c0c6a0a": "Disconnected",
@@ -13975,7 +13972,6 @@
   "da213f610a6cea88": "Send",
   "da240aea90636e95": "Couldn't check",
   "da26d922c7e1895b": ["Force stop ", ["name"]],
-  "da3deea88d182871": "Release to settle",
   "da416e6391e24b47": "From the ACP Registry, such as devin.",
   "da4525efcb069c29": [
     [

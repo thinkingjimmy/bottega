@@ -2915,7 +2915,6 @@
       }
     ]
   ],
-  "2ee727c3bd88de96": "Släpp för att skjuta upp",
   "2eeff7454753db0f": "Skickade feedback om artefakten",
   "2ef0a0cae25e2ffd": "Kön är pausad",
   "2efc3a752cd1f1d3": [
@@ -6110,7 +6109,6 @@
   "64b1023f84cd0e93": "Senaste 30 dagarna",
   "64b5f9dbcd78713d": "Markera den här tråden som klar",
   "64b7380f4187297c": "Taligenkänningen är upptagen.",
-  "64cf1862aa62c45f": "Släpp för att öppna igen",
   "64d07c90396d11ae": "Det gick inte att lägga till datorn.",
   "64e950d19d0040cd": "Diagrammet kunde inte renderas.",
   "64f1aeaf473ec492": "Inga matchande modeller",
@@ -12621,7 +12619,6 @@
     ]
   ],
   "c484a6192b725afd": "Godkännanden, frågor och fel. Avslutade turer förblir tysta.",
-  "c485b57a4540a34d": "Släpp för att väcka",
   "c487d01b5d9e8bf4": ["Laddar upp ", ["name"], ", ", ["percent"], " %"],
   "c48d0a86cc82958b": "Filförhandsvisningen överskrider storleksgränsen. Antalen inkluderar alla ändringar.",
   "c4955b010c0c6a0a": "Disconnected",
@@ -14056,7 +14053,6 @@
   "da213f610a6cea88": "Skicka",
   "da240aea90636e95": "Kunde inte kontrolleras",
   "da26d922c7e1895b": ["Tvångsstoppa ", ["name"]],
-  "da3deea88d182871": "Släpp för att slutföra",
   "da416e6391e24b47": "Från ACP Registry, till exempel devin.",
   "da4525efcb069c29": [
     [
