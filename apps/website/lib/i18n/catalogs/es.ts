@@ -1120,28 +1120,22 @@ export const es = {
     introduction:
       "Bottega se apoya en creadores de código abierto que deciden compartir su trabajo. Estos dos proyectos hacen posible Bottega.",
     visitRepo: "Ver en GitHub",
-    projects: [
-      {
-        id: "t3code",
-        name: "T3 Code",
-        repo: "pingdotgg/t3code",
-        url: "https://github.com/pingdotgg/t3code",
+    projects: {
+      t3code: {
         role: "Base upstream · Licencia MIT",
         summary:
           "Bottega nace como un fork de T3 Code. Su arquitectura de escritorio, web y móvil, su motor de orquestación y su entorno multi-proveedor forman los cimientos de Bottega.",
-        note: "Gracias a Theo, Julius y a todas las personas que contribuyen en T3 Code por crear un espacio rápido y abierto para agentes de código.",
+        contributors: "Theo, Julius",
+        note: "Gracias a {contributors} y a todas las personas que contribuyen en T3 Code por crear un espacio rápido y abierto para agentes de código.",
       },
-      {
-        id: "open-artifact",
-        name: "Open Artifact",
-        repo: "JimLiu/open-artifact",
-        url: "https://github.com/JimLiu/open-artifact",
+      "open-artifact": {
         role: "Editores visuales · Canvas, Docs, Diapositivas y Hojas",
         summary:
           "Open Artifact impulsa los editores integrados de Bottega, permitiendo revisar y editar diseños en Canvas, documentos, presentaciones, hojas de cálculo y sistemas de diseño junto al Chat.",
-        note: "Gracias a JimLiu y al equipo de Open Artifact por crear editores que llevan el trabajo de los Agentes más allá del texto plano.",
+        contributors: "JimLiu",
+        note: "Gracias a {contributors} y al equipo de Open Artifact por crear editores que llevan el trabajo de los Agentes más allá del texto plano.",
       },
-    ],
+    },
     closingTitle: "Y a toda la comunidad de código abierto",
     closingBody:
       "Gracias a los equipos de cada CLI de Agentes, a quienes mantienen nuestras dependencias y a los primeros usuarios que ayudan a mejorar Bottega.",

@@ -1054,30 +1054,24 @@ export const zhCN = {
     metaDescription: "成就 Bottega 的开源项目——特别感谢 T3 Code 与 Open Artifact。",
     eyebrow: "特别感谢",
     title: "心怀感激，携手共建。",
-    introduction: "Bottega 站在公开分享作品的开源建设者肩上。以下两个项目让 Bottega 成为可能。",
+    introduction: "Bottega 站在公开分享作品的开源建设者肩上。\n以下两个项目让 Bottega 成为可能。",
     visitRepo: "访问 GitHub",
-    projects: [
-      {
-        id: "t3code",
-        name: "T3 Code",
-        repo: "pingdotgg/t3code",
-        url: "https://github.com/pingdotgg/t3code",
+    projects: {
+      t3code: {
         role: "上游基础架构 · MIT 许可",
         summary:
           "Bottega 基于 T3 Code 分支演进而来。它的桌面端、网页端与移动端架构、事件溯源编排引擎以及多 Agent 运行时，构成了 Bottega 的根基。",
-        note: "感谢 Theo、Julius 以及所有 T3 Code 贡献者，以开源方式打造了如此轻快出色的编程 Agent 工作台。",
+        contributors: "Theo、Julius",
+        note: "感谢 {contributors} 以及所有 T3 Code 贡献者，以开源方式打造了如此轻快出色的编程 Agent 工作台。",
       },
-      {
-        id: "open-artifact",
-        name: "Open Artifact",
-        repo: "JimLiu/open-artifact",
-        url: "https://github.com/JimLiu/open-artifact",
+      "open-artifact": {
         role: "可视化编辑器 · 画布、文档、PPT 与表格",
         summary:
           "Open Artifact 为 Bottega 提供了丰富的内置编辑器，让你能在对话旁直接预览和编辑 Canvas 画布、文档、PPT、电子表格与设计系统。",
-        note: "感谢 JimLiu 和 Open Artifact 团队打造了这些编辑器，让 Agent 的产出不再局限于纯文本。",
+        contributors: "JimLiu",
+        note: "感谢 {contributors} 和 Open Artifact 团队打造了这些编辑器，让 Agent 的产出不再局限于纯文本。",
       },
-    ],
+    },
     closingTitle: "同样感谢开源社区的每一位伙伴",
     closingBody:
       "感谢各家 Agent CLI 团队、所有开源依赖的维护者，以及提出反馈和建议、推动 Bottega 不断前进的用户。",

@@ -1094,28 +1094,22 @@ export const ja = {
     introduction:
       "Bottega は、ものづくりを公開してくれたオープンソース開発者たちの土台の上に成り立っています。特にこの 2 つのプロジェクトが Bottega を可能にしました。",
     visitRepo: "GitHub で見る",
-    projects: [
-      {
-        id: "t3code",
-        name: "T3 Code",
-        repo: "pingdotgg/t3code",
-        url: "https://github.com/pingdotgg/t3code",
+    projects: {
+      t3code: {
         role: "アップストリーム基盤 · MIT ライセンス",
         summary:
           "Bottega は T3 Code のハードフォークです。デスクトップ・Web・モバイルの基盤、イベントソーシングによるオーケストレーション、マルチプロバイダー実行環境が Bottega の土台になっています。",
-        note: "高速でオープンな Agent ワークスペースを築いてくれた Theo、Julius、そしてすべての T3 Code コントリビューターに感謝します。",
+        contributors: "Theo、Julius",
+        note: "高速でオープンな Agent ワークスペースを築いてくれた {contributors}、そしてすべての T3 Code コントリビューターに感謝します。",
       },
-      {
-        id: "open-artifact",
-        name: "Open Artifact",
-        repo: "JimLiu/open-artifact",
-        url: "https://github.com/JimLiu/open-artifact",
+      "open-artifact": {
         role: "ビジュアルエディター · Canvas・文書・スライド・表計算",
         summary:
           "Open Artifact は Bottega 内のリッチエディターを支えています。Canvas デザイン、文書、スライド、表計算、デザインシステムをチャットの隣で直接編集できます。",
-        note: "Agent の成果をテキストの枠から広げるエディターを作ってくれた JimLiu と Open Artifact チームに感謝します。",
+        contributors: "JimLiu",
+        note: "Agent の成果をテキストの枠から広げるエディターを作ってくれた {contributors} と Open Artifact チームに感謝します。",
       },
-    ],
+    },
     closingTitle: "そしてオープンソースコミュニティへ",
     closingBody:
       "各プロバイダー CLI チーム、すべての OSS メンテナー、そしてフィードバックを届けてくれる初期ユーザーの皆さんに感謝します。",

@@ -1120,28 +1120,22 @@ export const fr = {
     introduction:
       "Bottega repose sur le travail de créateurs open source qui choisissent de partager leur savoir-faire. Ces deux projets rendent Bottega possible.",
     visitRepo: "Voir sur GitHub",
-    projects: [
-      {
-        id: "t3code",
-        name: "T3 Code",
-        repo: "pingdotgg/t3code",
-        url: "https://github.com/pingdotgg/t3code",
+    projects: {
+      t3code: {
         role: "Socle amont · Licence MIT",
         summary:
           "Bottega est un fork de T3 Code. Son architecture bureau, web et mobile, son moteur d’orchestration et son runtime multi-fournisseurs constituent les fondations de Bottega.",
-        note: "Merci à Theo, Julius et à tous les contributeurs de T3 Code d’avoir construit un espace rapide et ouvert pour les agents de code.",
+        contributors: "Theo, Julius",
+        note: "Merci à {contributors} et à tous les contributeurs de T3 Code d’avoir construit un espace rapide et ouvert pour les agents de code.",
       },
-      {
-        id: "open-artifact",
-        name: "Open Artifact",
-        repo: "JimLiu/open-artifact",
-        url: "https://github.com/JimLiu/open-artifact",
+      "open-artifact": {
         role: "Éditeurs visuels · Canvas, Docs, Diapositives et Tableur",
         summary:
           "Open Artifact fournit les éditeurs intégrés de Bottega, permettant de consulter et modifier designs Canvas, documents, diapositives, tableaux et systèmes de design à côté du Chat.",
-        note: "Merci à JimLiu et à l’équipe Open Artifact pour des éditeurs qui font dépasser le simple texte aux créations des Agents.",
+        contributors: "JimLiu",
+        note: "Merci à {contributors} et à l’équipe Open Artifact pour des éditeurs qui font dépasser le simple texte aux créations des Agents.",
       },
-    ],
+    },
     closingTitle: "Et à toute la communauté open source",
     closingBody:
       "Merci aux équipes des CLI d’Agents, aux mainteneurs open source et aux premiers utilisateurs dont les retours font avancer Bottega.",

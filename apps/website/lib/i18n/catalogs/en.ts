@@ -1111,33 +1111,27 @@ export const en = {
     eyebrow: "Special Thanks",
     title: "Built with gratitude.",
     introduction:
-      "Bottega stands on the work of open-source builders who chose to share their craft in public. These two projects make Bottega possible.",
+      "Bottega stands on the work of open‑source builders who chose to share their craft in public. These two projects make Bottega possible.",
     visitRepo: "View on GitHub",
-    projects: [
-      {
-        id: "t3code",
-        name: "T3 Code",
-        repo: "pingdotgg/t3code",
-        url: "https://github.com/pingdotgg/t3code",
+    projects: {
+      t3code: {
         role: "Upstream foundation · MIT License",
         summary:
-          "Bottega is a hard fork of T3 Code. Its desktop, web, and mobile architecture, event-sourced orchestration engine, and multi-provider runtime form the bedrock of Bottega.",
-        note: "Thank you to Theo, Julius, and every T3 Code contributor for building a fast, open workspace for coding agents.",
+          "Bottega is a hard fork of T3 Code. Its desktop, web, and mobile architecture, event‑sourced orchestration engine, and multi‑provider runtime form the bedrock of Bottega.",
+        contributors: "Theo, Julius",
+        note: "Thank you to {contributors}, and every T3 Code contributor for building a fast, open workspace for coding agents.",
       },
-      {
-        id: "open-artifact",
-        name: "Open Artifact",
-        repo: "JimLiu/open-artifact",
-        url: "https://github.com/JimLiu/open-artifact",
+      "open-artifact": {
         role: "Visual editors · Canvas, Docs, Slides & Sheets",
         summary:
           "Open Artifact powers the rich editors inside Bottega—letting you review and edit Canvas designs, Docs, Slides, Sheets, and Design Systems right beside your Chat.",
-        note: "Thank you to JimLiu and the Open Artifact team for crafting editors that bring Agent output beyond plain text.",
+        contributors: "JimLiu",
+        note: "Thank you to {contributors} and the Open Artifact team for crafting editors that bring Agent output beyond plain text.",
       },
-    ],
-    closingTitle: "And to the open-source community",
+    },
+    closingTitle: "And to the open‑source community",
     closingBody:
-      "Thank you to every provider CLI team, open-source maintainer, and early user who files issues and pushes Bottega forward.",
+      "Thank you to every provider CLI team, open‑source maintainer, and early user who files issues and pushes Bottega forward.",
     licensesLink: "View full component licenses on GitHub",
   },
   features: {
