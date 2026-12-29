@@ -1,163 +1,90 @@
 "use client";
 
 /**
- * [INPUT]: Uses AllInOneFeatureRecord, localized SiteCatalog and DemoData, DownloadButton, FeatureLink, shared icons, AgentPlansReel, WorkflowStepStage, StageScaler, RemoteBridgePanel, usePlayWhenSeen, and useReducedMotion.
- * [OUTPUT]: Exports AllInOneFeatureArticle rendering the /features/why-all-in-one/ landing page with a left-aligned hero and 8 vertical rows reusing unmodified homepage/blog interactive stages in the exact homepage split ratio.
- * [POS]: Dedicated All-in-one feature page (replacing the legacy Agents feature page) inside FeaturePageView.
+ * [INPUT]: Localized guide and download labels, example trail sizes and the shared DownloadButton.
+ * [OUTPUT]: Interactive Pine Loop project tour for /features/why-all-in-one/.
+ * [POS]: Connects the five workspaces without persisting demo edits or invoking an Agent.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import Link from "next/link";
-import type { DemoData } from "@/lib/agents";
+import { useState, type CSSProperties } from "react";
 import type { SiteCatalog } from "@/lib/i18n";
-import { localizedPath, type Locale } from "@/lib/i18n/locale";
 import { DownloadButton } from "../download";
-import { AgentPlansReel } from "../home/remote-agents/agent-plans-reel";
-import { RemoteBridgePanel } from "../home/remote-agents/remote-agents-panels";
-import {
-  StageScaler,
-  useReducedMotion,
-  WorkflowStepStage,
-  type WorkflowStepId,
-} from "../home/workflow/workflow-showcase";
-import { D, Stroke } from "../icons";
-import { usePlayWhenSeen } from "../reels/use-play-when-seen";
-import type { AllInOneFeatureRecord } from "./catalog";
-import { FeatureLink } from "./feature-link";
-
-const REMOTE_BRIDGE_NATURAL_HEIGHT = 492;
-
-const STEP_SPECS: readonly (
-  | { index: "01"; kind: "plans" }
-  | { index: "02" | "03" | "04" | "05" | "06" | "07"; kind: "workflow"; stepId: WorkflowStepId }
-  | { index: "08"; kind: "remote" }
-)[] = [
-  { index: "01", kind: "plans" },
-  { index: "02", kind: "workflow", stepId: "docs" },
-  { index: "03", kind: "workflow", stepId: "canvas" },
-  { index: "04", kind: "workflow", stepId: "device" },
-  { index: "05", kind: "workflow", stepId: "review" },
-  { index: "06", kind: "workflow", stepId: "data" },
-  { index: "07", kind: "workflow", stepId: "pr" },
-  { index: "08", kind: "remote" },
-];
+import { Analyze } from "./all-in-one/analyze";
+import { Design, colors } from "./all-in-one/design";
+import { Develop } from "./all-in-one/develop";
+import { initialRows, total } from "@/lib/weekend-atlas";
+import { AtlasHero } from "./all-in-one/hero";
+import { Launch } from "./all-in-one/launch";
+import { Plan, defaultSentence } from "./all-in-one/plan";
+import { Trail, Section } from "./all-in-one/trail";
+import { Guide, type TourCopy } from "./all-in-one/workspace";
 
 export function AllInOneFeatureArticle({
-  feature,
-  catalog,
-  demo,
-  locale,
+  copy,
+  deck,
+  chrome,
+  footer,
+  download,
 }: {
-  feature: AllInOneFeatureRecord;
-  catalog: SiteCatalog;
-  demo: DemoData;
-  locale: Locale;
+  copy: TourCopy;
+  deck: string;
+  chrome: SiteCatalog["demo"]["chrome"];
+  footer: SiteCatalog["demo"]["sidebarFooter"];
+  download: SiteCatalog["download"];
 }) {
-  const article = catalog.features.allInOneArticle;
-  const workflowShowcase = catalog.home.workflow.showcase;
-  const agentsShowcase = catalog.home.agents.showcase;
-  const reducedMotion = useReducedMotion();
-  const { frame: remoteFrame, play: remotePlay } = usePlayWhenSeen();
-
+  const [limit, setLimit] = useState(30);
+  const [sentence, edit] = useState(defaultSentence);
+  const [color, paint] = useState(0);
+  const [rows, setRows] = useState(initialRows);
+  const [plan, setPlan] = useState(0);
+  const [develop, setDevelop] = useState(0);
+  const [report, setReport] = useState(0);
+  const size = total(rows[0]);
+  const showBrief = () => setPlan(0);
   return (
-    <main className="feature-landing aio-landing">
-      <section className="feature-hero" aria-labelledby="feature-hero-title">
-        <div className="wrap feature-hero-intro">
-          <p className="mono eyebrow eyebrow--num">
-            {catalog.features.breadcrumb} / {feature.label}
-          </p>
-          <h1 id="feature-hero-title">
-            {feature.titleLines[0]}
-            <br />
-            {feature.titleLines[1]}
-          </h1>
-          <p className="feature-hero-deck">{feature.deck}</p>
-          <div className="feature-hero-action aio-hero-actions">
-            <DownloadButton copy={catalog.download} variant="hero" />
-            <Link className="aio-hero-blog" href={localizedPath(locale, "/blog/why-all-in-one/")}>
-              <span>{article.blogCta}</span>
-              <Stroke d={D.arrowUpRight} size={14} width={1.9} />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <div className="aio-rows">
-        {STEP_SPECS.map((spec, idx) => {
-          const step = article.steps[idx];
-          const link =
-            spec.kind === "workflow" && spec.stepId === "review" ? (
-              <FeatureLink slug="review-ui" locale={locale} label={article.reviewUiLink} />
-            ) : null;
-
-          const stage =
-            spec.kind === "plans" ? (
-              <div className="wf-stage ra-stage aio-stage-bleed" data-markdown-ignore="true">
-                <div className="ra-handoff-wrap">
-                  <AgentPlansReel
-                    demo={demo}
-                    description={agentsShowcase.plansReelDescription}
-                    replayLabel={agentsShowcase.replayPlans}
-                    reducedMotion={reducedMotion}
-                  />
-                </div>
-              </div>
-            ) : spec.kind === "workflow" ? (
-              <WorkflowStepStage
-                stepId={spec.stepId}
-                copy={workflowShowcase}
-                demo={demo}
-                locale={locale}
-              />
-            ) : (
-              <div
-                className="wf-stage"
-                data-markdown-ignore="true"
-                ref={remoteFrame}
-                role="region"
-                aria-label={agentsShowcase.steps.remote.title}
-              >
-                <StageScaler
-                  naturalHeight={REMOTE_BRIDGE_NATURAL_HEIGHT}
-                  boxClassName="ra-canvas-box"
-                >
-                  <RemoteBridgePanel
-                    copy={agentsShowcase.bridgePanel}
-                    demo={demo}
-                    time={catalog.home.hero.phoneTime}
-                    play={remotePlay}
-                    reducedMotion={reducedMotion}
-                    loop
-                  />
-                </StageScaler>
-              </div>
-            );
-
-          return (
-            <section className="aio-row" id={`step-${spec.index}`} key={spec.index}>
-              <div className="aio-copy">
-                <p className="mono aio-index">{spec.index}</p>
-                <h2>{step.title}</h2>
-                {step.paragraphs.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ))}
-                {step.points.length > 0 ? (
-                  <ul className="feature-checks">
-                    {step.points.map((point) => (
-                      <li key={point}>
-                        <Stroke d={D.check} size={14} width={2.2} />
-                        <span>{point}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                {link}
-              </div>
-              {stage}
-            </section>
-          );
-        })}
-      </div>
-    </main>
+    <Guide value={{ copy, chrome, footer }}>
+      <main className="atlas" id="top" style={{ "--atlas-color": colors[color] } as CSSProperties}>
+        <Trail />
+        <AtlasHero
+          deck={deck}
+          action={<DownloadButton copy={download} variant="hero" />}
+          limit={limit}
+          sentence={sentence}
+          showBrief={showBrief}
+          showDevelopment={setDevelop}
+        />
+        <Section index={0}>
+          <Plan
+            tab={plan}
+            choose={setPlan}
+            limit={limit}
+            setLimit={setLimit}
+            sentence={sentence}
+            edit={edit}
+            size={size}
+          />
+        </Section>
+        <Section index={1}>
+          <Design color={color} paint={paint} />
+        </Section>
+        <Section index={2}>
+          <Develop
+            limit={limit}
+            size={size}
+            tab={develop}
+            choose={setDevelop}
+            showBrief={showBrief}
+            showSheet={() => setReport(1)}
+          />
+        </Section>
+        <Section index={3}>
+          <Analyze limit={limit} rows={rows} setRows={setRows} tab={report} choose={setReport} />
+        </Section>
+        <Section index={4}>
+          <Launch />
+        </Section>
+      </main>
+    </Guide>
   );
 }

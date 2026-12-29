@@ -26,6 +26,7 @@ export function FeaturePageView({ locale, slug }: { locale: Locale; slug: string
   const demo = createDemoData(catalog);
   const logicalPath = `/features/${feature.slug}/`;
 
+  const closing = catalog.features.allInOneArticle.end;
   return (
     <div className="content">
       <PageStructuredData
@@ -37,13 +38,32 @@ export function FeaturePageView({ locale, slug }: { locale: Locale; slug: string
       />
       <SiteHeader locale={locale} catalog={catalog} features={features} currentPath={logicalPath} />
       {feature.layout === "all-in-one" ? (
-        <AllInOneFeatureArticle feature={feature} catalog={catalog} demo={demo} locale={locale} />
+        <AllInOneFeatureArticle
+          copy={catalog.features.allInOneArticle}
+          deck={feature.deck}
+          chrome={catalog.demo.chrome}
+          footer={catalog.demo.sidebarFooter}
+          download={catalog.download}
+        />
       ) : feature.layout === "remote-control" ? (
         <RemoteControlFeatureArticle catalog={catalog} locale={locale} />
       ) : (
         <ReviewUiFeatureArticle feature={feature} catalog={catalog} demo={demo} locale={locale} />
       )}
-      <DownloadSection catalog={catalog} />
+      <DownloadSection
+        catalog={
+          feature.layout === "all-in-one"
+            ? {
+                download: catalog.download,
+                downloadSection: {
+                  ...catalog.downloadSection,
+                  title: closing[0],
+                  description: closing[1],
+                },
+              }
+            : catalog
+        }
+      />
       <SiteFooter locale={locale} logicalPath={logicalPath} catalog={catalog} />
     </div>
   );

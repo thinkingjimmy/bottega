@@ -20,7 +20,6 @@ type FeatureIdentity = {
 export type AllInOneFeatureRecord = FeatureIdentity & {
   slug: "why-all-in-one";
   layout: "all-in-one";
-  titleLines: readonly [string, string];
 };
 
 export type RemoteControlFeatureRecord = FeatureIdentity & {
@@ -50,7 +49,6 @@ export function featuresFor(catalog: SiteCatalog): FeatureRecord[] {
       layout: "all-in-one",
       label: whyAllInOne.label,
       menuCopy: whyAllInOne.menuCopy,
-      titleLines: catalog.home.workflow.title,
       deck: whyAllInOne.deck,
     },
     {

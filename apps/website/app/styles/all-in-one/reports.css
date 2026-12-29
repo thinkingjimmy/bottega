@@ -1,0 +1,667 @@
+/**
+ * [INPUT]: Derived totals, sample data and the platform’s neutral workspace palette.
+ * [OUTPUT]: Four accessible report views, adjacent previews and editable storage model.
+ * [POS]: All-in-one feature styles.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.at-carousel {
+  display: grid;
+  position: relative;
+  --pine: #28604f;
+  --mint: #8abdac;
+  --gold: #d68c3b;
+}
+[data-theme="dark"] .at-carousel {
+  --pine: #78bfa3;
+  --mint: #458373;
+  --gold: #edaf69;
+}
+.at-slide {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-width: 0;
+  transition:
+    transform 0.52s var(--ease-spring),
+    opacity 0.36s;
+  z-index: 1;
+}
+.at-slide[data-offset="0"] {
+  z-index: 2;
+  position: relative;
+}
+.at-slide[data-offset="1"] {
+  transform: translateX(calc(100% + 106px)) scale(0.96);
+  opacity: 0.36;
+}
+.at-slide[data-offset="3"] {
+  transform: translateX(calc(-100% - 106px)) scale(0.96);
+  opacity: 0.36;
+}
+.at-slide[data-offset="2"] {
+  visibility: hidden;
+  opacity: 0;
+  transition: none;
+}
+.at-slide .at-peek {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.at-carousel .at-window {
+  min-height: 696px;
+}
+.at-carousel .win-sidebar {
+  display: none;
+}
+.at-carousel .at-brand {
+  display: flex;
+}
+.at-carousel .at-body {
+  padding-left: 7px;
+}
+.at-carousel .at-chat {
+  flex-basis: 29%;
+}
+.at-report {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 28px 34px;
+  container-type: inline-size;
+  --plot: var(--pine);
+}
+.at-report-title,
+.at-summary,
+.at-insight,
+.at-key,
+.at-breakdown,
+.at-bars > *,
+.at-slider,
+.at-times {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.at-report-title {
+  justify-content: space-between;
+  font-size: 17px;
+  font-weight: 540;
+  letter-spacing: -0.018em;
+  min-height: 39px;
+}
+.at-filter {
+  background: var(--app-accent);
+  display: flex;
+  gap: 2px;
+  border-radius: 10px;
+  padding: 4px;
+}
+.at-filter button,
+.at-report-title select {
+  font-size: 12px;
+  padding: 7px 11px;
+  border-radius: 7px;
+  color: var(--ink-2);
+}
+.at-filter button[aria-pressed="true"],
+.at-report-title select {
+  background: var(--app-bg);
+  color: var(--ink);
+  box-shadow: var(--card);
+  border: none;
+}
+.at-summary {
+  min-height: 107px;
+  justify-content: space-between;
+}
+.at-summary p {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.at-summary strong,
+.at-times b {
+  font-size: clamp(32px, 6cqw, 44px);
+  font-weight: 570;
+  line-height: 1.2;
+  color: var(--ink);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.at-summary p b {
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 570;
+}
+.at-summary .at-hint {
+  margin-right: 9%;
+  width: 46%;
+  --size: 21px;
+  --body: 18px;
+}
+.at-bars {
+  display: flex;
+  flex: 1;
+  min-height: 213px;
+  flex-direction: column;
+}
+.at-bars > * {
+  display: grid;
+  grid-template-columns: 15% minmax(0, 1fr) 49px;
+  text-align: left;
+  font-size: 14px;
+}
+.at-bars > div {
+  font-size: 11px;
+  color: var(--ink-3);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line-2);
+}
+.at-bars > button {
+  flex: 1;
+  min-height: 36px;
+}
+.at-bars > button[aria-pressed="true"],
+.at-bars > button:hover {
+  font-weight: 550;
+  color: var(--cobalt-ink);
+}
+.at-bars > button span {
+  display: flex;
+  position: relative;
+  background: var(--app-sidebar);
+  height: 21px;
+  border-radius: 4px;
+}
+.at-bars i,
+.at-key span::before {
+  display: block;
+  background: var(--pine);
+  box-shadow: inset -1px 0 var(--app-bg);
+  transition: width 0.32s;
+}
+.at-bars i:first-child {
+  border-radius: 4px 0 0 4px;
+}
+.at-bars i:nth-child(2),
+.at-key span:nth-child(2)::before {
+  background: var(--mint);
+}
+.at-bars i:nth-child(3),
+.at-key span:nth-child(3)::before {
+  background: #e3ac67;
+  border-radius: 0 4px 4px 0;
+}
+.at-bars em {
+  position: absolute;
+  top: 50%;
+  height: calc(100% + 28px);
+  transform: translateY(-50%);
+  border-left: 1px dashed var(--ink-3);
+}
+.at-bars b {
+  font-weight: inherit;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.at-key {
+  gap: 19px;
+  margin: 12px 0 18px;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.at-key span::before,
+.at-times span::before {
+  display: inline-block;
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-right: 6px;
+}
+.at-breakdown {
+  padding: 12px 16px;
+  gap: 22px;
+  background: var(--app-sidebar);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.at-breakdown span:first-child {
+  margin-right: auto;
+}
+.at-breakdown b {
+  display: block;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--ink);
+}
+.at-insight {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin-top: 14px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.at-sheet {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.at-sheet .at-ribbon {
+  background: var(--app-bg);
+  gap: 14px;
+  color: var(--ink-2);
+}
+.at-formula {
+  border-bottom: 1px solid var(--line);
+  padding: 7px 15px;
+  font: 12px var(--font-mono);
+}
+.at-formula i {
+  color: var(--ink-3);
+  margin: 0 18px;
+}
+.at-sheet .at-hint {
+  margin: 18px 0 12px 22%;
+  --size: 21px;
+  --body: 18px;
+  max-width: 46%;
+}
+.at-sheet table {
+  cursor: default;
+  border-collapse: collapse;
+  text-align: right;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+  table-layout: fixed;
+}
+.at-sheet :is(th, td) {
+  padding: 0 10px;
+  height: 30px;
+  white-space: nowrap;
+  border: 1px solid var(--line);
+}
+.at-sheet th {
+  font-weight: 450;
+  background: var(--app-sidebar);
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.at-sheet tr > :first-child {
+  width: 6%;
+}
+.at-sheet tr > :nth-child(2) {
+  width: 26%;
+}
+.at-sheet tr td:nth-child(2) {
+  text-align: left;
+}
+.at-sheet thead td {
+  font-weight: 540;
+}
+.at-sheet tbody tr:nth-child(6) {
+  font-weight: 600;
+  background: var(--app-accent);
+}
+.at-sheet td[data-over="true"] {
+  background: #d9973020;
+}
+.at-sheet td[data-cell="true"] {
+  outline: 2px solid var(--cobalt);
+  outline-offset: -2px;
+}
+.at-sheet th[data-focus="true"] {
+  background: var(--cobalt-soft);
+  color: var(--cobalt);
+}
+.at-sheet td:has(input) {
+  padding: 0;
+}
+.at-sheet td input,
+.at-sheet td button {
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  width: 100%;
+  height: 100%;
+}
+.at-sheet td input {
+  padding: 0 10px;
+}
+.at-sheet-footer {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  color: var(--green);
+  padding: 11px 16px;
+  background: var(--app-sidebar);
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.at-times {
+  gap: 7%;
+  margin: 24px 0 38px;
+}
+.at-times span {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.at-times span::before {
+  background: var(--pine);
+  border-radius: 50%;
+}
+.at-times span + span::before {
+  background: var(--gold);
+}
+.at-times b {
+  display: block;
+  margin-top: 4px;
+}
+.at-graph {
+  flex: 1;
+  position: relative;
+  margin: 2px 14px 43px 55px;
+  min-height: 186px;
+  color: var(--ink-3);
+  font: 11px var(--font-mono);
+}
+.at-graph > svg,
+.at-graph > span,
+.at-graph > small,
+.at-graph > div,
+.at-graph > div b,
+.at-graph i {
+  position: absolute;
+}
+.at-graph > svg {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.at-graph > span {
+  width: 100%;
+  text-indent: -55px;
+  line-height: 0;
+  border-top: 1px dashed var(--line-2);
+}
+.at-graph > small {
+  top: calc(100% + 10px);
+  font-size: inherit;
+  transform: translateX(-50%);
+}
+.at-graph > div {
+  top: 0;
+  height: 100%;
+  border-left: 1px dashed var(--ink-3);
+}
+.at-graph > div b {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid var(--app-bg);
+  background: var(--pine);
+  transform: translate(-50%, -50%);
+}
+.at-graph > div b + b {
+  background: var(--gold);
+}
+.at-graph .at-hint {
+  position: absolute;
+  right: 4%;
+  top: 8%;
+  width: 52%;
+  --size: 20px;
+  --body: 18px;
+}
+.at-slider {
+  flex-wrap: wrap;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.at-slider b {
+  margin-left: auto;
+}
+.at-slider input {
+  width: 100%;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--pine);
+}
+.at-funnel {
+  display: flex;
+  align-items: flex-end;
+  gap: 4%;
+  flex: 1;
+  min-height: 180px;
+  margin: 53px 0 25px;
+  background: linear-gradient(var(--line) 1px, transparent 1px) 0 0/100% 25%;
+}
+.at-funnel button {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 9px;
+  align-items: center;
+  height: 100%;
+  font-size: 13px;
+}
+.at-funnel span {
+  position: relative;
+  flex: none;
+  width: 100%;
+  display: block;
+  background: color-mix(in srgb, var(--pine) 32%, var(--app-bg));
+  border-radius: 8px 8px 0 0;
+}
+.at-funnel b {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 7px);
+  width: 100%;
+  font-size: 18px;
+  font-weight: 550;
+}
+.at-funnel small {
+  display: block;
+  color: var(--ink-3);
+  font: 12px var(--font-mono);
+}
+.at-funnel button[aria-pressed="true"] span,
+.at-funnel button:hover span {
+  background: var(--pine);
+}
+.at-report > small {
+  color: var(--ink-3);
+}
+.at-base {
+  width: fit-content;
+  max-width: 94%;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  position: relative;
+  margin: 29px auto 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.at-base svg {
+  color: var(--cobalt);
+  flex: none;
+}
+@media (max-width: 1160px) {
+  .at-report {
+    padding: 20px;
+  }
+  .at-summary .at-hint {
+    --body: 17px;
+    --size: 19px;
+    margin-right: 5%;
+  }
+  .at-summary strong {
+    font-size: 33px;
+  }
+  .at-bars > * {
+    font-size: 12px;
+    grid-template-columns: 88px minmax(0, 1fr) 40px;
+  }
+}
+@media (max-width: 860px) {
+  .at-carousel .at-window {
+    min-height: 0;
+  }
+  .at-slide[data-offset]:not([data-offset="0"]) {
+    display: none;
+  }
+  .at-report,
+  .at-sheet {
+    flex: none;
+    min-height: 580px;
+  }
+  .at-report {
+    padding: 20px 15px;
+  }
+  .at-report-title {
+    font-size: 15px;
+  }
+  .at-filter button {
+    font-size: 11px;
+    padding: 9px;
+  }
+  .at-summary {
+    align-items: start;
+    flex-direction: column-reverse;
+    margin: 24px 0 19px;
+  }
+  .at-summary .at-hint {
+    width: 83%;
+    margin-left: 5%;
+    --size: 19px;
+    --body: 17px;
+  }
+  .at-key {
+    gap: 10px;
+    font-size: 11px;
+    margin-block: 14px;
+  }
+  .at-breakdown {
+    padding: 7px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .at-breakdown span,
+  .at-breakdown b {
+    font-size: 11px;
+  }
+  .at-breakdown span:first-child {
+    display: none;
+  }
+  .at-bars > * {
+    grid-template-columns: 81px minmax(0, 1fr) 36px;
+    gap: 6px;
+  }
+  .at-bars > button span {
+    height: 15px;
+  }
+  .at-insight {
+    font-size: 12px;
+    margin-top: 11px;
+    padding-top: 11px;
+  }
+  .at-sheet table {
+    font-size: 11px;
+  }
+  .at-sheet :is(th, td),
+  .at-sheet td input {
+    padding-inline: 4px;
+    height: 31px;
+  }
+  .at-sheet tr > :nth-child(2) {
+    width: 24%;
+  }
+  .at-sheet .at-hint {
+    margin: 23px 0 18px 7%;
+    max-width: 62%;
+    --body: 17px;
+    --size: 19px;
+  }
+  .at-sheet .at-ribbon {
+    gap: 8px;
+  }
+  .at-sheet-footer {
+    margin-top: 12px;
+  }
+  .at-times {
+    margin: 15px 0 24px;
+  }
+  .at-times b {
+    font-size: 27px;
+  }
+  .at-graph {
+    margin-left: 36px;
+    font-size: 10px;
+  }
+  .at-graph > span {
+    text-indent: -41px;
+  }
+  .at-graph .at-hint {
+    --body: 16px;
+    --size: 18px;
+    width: 62%;
+    right: 5%;
+  }
+  .at-funnel {
+    margin-bottom: 16px;
+    margin-top: 55px;
+  }
+  .at-funnel button {
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .at-funnel b {
+    font-size: 15px;
+  }
+  .at-base {
+    font-size: 13px;
+    align-items: start;
+  }
+}
+@media (max-width: 375px) {
+  .at-report {
+    padding: 16px 10px;
+  }
+  .at-report-title {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .at-filter button {
+    padding: 8px 5px;
+  }
+  .at-key {
+    font-size: 10px;
+    gap: 6px;
+  }
+  .at-sheet table {
+    font-size: 10px;
+  }
+  .at-sheet :is(td, th),
+  .at-sheet td input {
+    padding-inline: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .at-slide,
+  .at-bars i {
+    transition: none;
+  }
+}

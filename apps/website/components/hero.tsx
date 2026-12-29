@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * [INPUT]: Uses browser observers, localized hero copy, server-rendered CTA actions, product windows, and dynamically loaded AppStudioWindow.
+ * [INPUT]: Uses browser observers, localized hero copy, HeroWord, HeroDevices, server-rendered CTA actions, product windows, and dynamically loaded AppStudioWindow.
  * [OUTPUT]: Exports HeroSky, Hero, and HeroShowcase composing the Atelier Tactile homepage hero with inline interactive code/product objects and live All-in-one / Anywhere preview.
  * [POS]: Owns homepage hero interactivity, synchronizing headline micro-objects with the desktop Canvas and mobile Connect stage.
  * [PROTOCOL]: Update this header when making changes.
@@ -9,6 +9,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { HeroDevices, HeroWord } from "./hero-objects";
 import { D, Stroke } from "./icons";
 import { OnboardingSky } from "./onboarding-sky";
 import { ProductPhone } from "./window/product-phone";
@@ -132,25 +133,7 @@ export function HeroShowcase({
         <h1 id="hero-title" className="hero-title">
           <span className="hero-title-line">
             {line1Before ? <span>{line1Before}</span> : null}
-            {codeWord ? (
-              <span className="hero-code-word" data-alt={codeAlt ? "true" : undefined}>
-                <span>{codeWord}</span>
-                <svg
-                  className="hero-code-stroke"
-                  viewBox="0 0 156 18"
-                  fill="none"
-                  preserveAspectRatio="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M2 13.4 C 46 5.0, 108 4.8, 154 9.8"
-                    stroke="currentColor"
-                    strokeWidth="5.2"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </span>
-            ) : null}
+            {codeWord ? <HeroWord word={codeWord} alternate={codeAlt} /> : null}
             <button
               type="button"
               className="hero-code-card"
@@ -253,46 +236,7 @@ export function HeroShowcase({
           <span className="hero-title-line hero-title-line--second">
             <span>{line2Before}</span>
             {latinLine2Space ? " " : null}
-            <button
-              type="button"
-              className="hero-duo-btn"
-              data-mode={isAnywhere ? "anywhere" : "all-in-one"}
-              data-markdown-ignore="true"
-              aria-label={copy.duoWidgetLabel}
-              aria-pressed={isAnywhere}
-              onClick={toggleSurface}
-            >
-              <span className="hero-duo-mac" aria-hidden="true">
-                <span className="hero-duo-mac-head">
-                  <i className="hero-dot hero-dot--red" />
-                  <i className="hero-dot hero-dot--amber" />
-                  <i className="hero-dot hero-dot--green" />
-                </span>
-                <span className="hero-duo-mac-body">
-                  <span className="hero-duo-mac-sidebar">
-                    <i className="hero-duo-line hero-duo-line--strong" />
-                    <i className="hero-duo-line" />
-                    <i className="hero-duo-line" />
-                  </span>
-                  <span className="hero-duo-mac-canvas">
-                    <i className="hero-duo-bar" />
-                    <span className="hero-duo-tiles">
-                      <i className="hero-duo-tile hero-duo-tile--tint" />
-                      <i className="hero-duo-tile" />
-                    </span>
-                  </span>
-                </span>
-              </span>
-              <span className="hero-duo-phone" aria-hidden="true">
-                <span className="hero-duo-phone-screen">
-                  <i className="hero-duo-phone-pill" />
-                  <span className="hero-duo-phone-map">
-                    <i className="hero-duo-phone-route" />
-                  </span>
-                  <i className="hero-duo-phone-foot" />
-                </span>
-              </span>
-            </button>
+            <HeroDevices label={copy.duoWidgetLabel} active={isAnywhere} onClick={toggleSurface} />
             <span>{line2After}</span>
           </span>
         </h1>

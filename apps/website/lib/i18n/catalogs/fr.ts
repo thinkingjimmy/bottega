@@ -1155,10 +1155,10 @@ export const fr = {
     "why-all-in-one": {
       metaTitle: "All-in-one — Espace IA de la spec à la mise en ligne",
       metaDescription:
-        "Connectez vos Agents existants, changez de modèle sans perdre le fil et réunissez specs, design UI, /review-ui, Base et mobile au même endroit.",
+        "Créez une application de randonnée avec votre Agent dans Bottega. Modifiez le cahier des charges, testez le prototype, relisez le code, analysez les données et montez une vidéo.",
       label: "All-in-one",
-      menuCopy: "Changez d’agent sans quitter la conversation.",
-      deck: "Connectez les Agents auxquels vous êtes déjà abonné et réunissez rédaction de specs, design UI, aperçus réels, vérifications avant mise en ligne et contrôle mobile dans une seule application. Tout votre contexte reste au même endroit, sans sauter d’un outil à l’autre.",
+      menuCopy: "Du premier brouillon à la mise en ligne.",
+      deck: "Open Artifact est une suite bureautique à côté de votre conversation.",
     },
     "remote-control": {
       metaTitle: "Contrôle à distance — Pilotez vos Agents depuis mobile",
@@ -1288,81 +1288,122 @@ export const fr = {
       ],
     },
     allInOneArticle: {
-      blogCta: "Lire le blog : Pourquoi Bottega choisit le tout-en-un",
-      reviewUiLink: "Découvrir Review UI",
-      steps: [
-        {
-          title: "Changez de modèle, gardez le fil.",
-          paragraphs: [
-            "Chaque modèle a son point fort : dessinez les écrans avec Claude, passez à Codex pour coder et faites relire par un autre modèle, le tout dans la même conversation sans changer d’application ni casser le contexte.",
-            "Quand un abonnement atteint sa limite glissante en plein travail, basculez aussitôt vers un autre plan que vous payez déjà pour avancer sans attendre la réinitialisation.",
-          ],
-          points: [
-            "Passez le relais selon les forces de chaque modèle dans un seul fil continu",
-            "Poursuivez sans interruption quand un quota est atteint en basculant vers un autre abonnement",
-            "Rentabilisez chacun de vos abonnements au lieu d’en laisser un inutilisé",
-          ],
-        },
-        {
-          title: "Clarifiez la spec avant que l’IA ne commence.",
-          paragraphs: [
-            "Les décisions prises dans une longue conversation se perdent vite, et les déplacer vers un outil externe prive l’IA de la dernière version. Dans Bottega, votre spec vit juste à côté du Chat comme un document éditable : surlignez une phrase pour la commenter et la faire réviser sur-le-champ.",
-            "Le document reste dans votre projet local afin que design, code et tests lisent toujours la version validée. Même si le fil est archivé, rouvrez la spec à tout moment et relancez l’Agent en un clic.",
-          ],
-          points: [],
-        },
-        {
-          title: "Validez le design avant de toucher au code.",
-          paragraphs: [
-            "Décrire une interface uniquement par texte mène presque toujours à tout refaire. Dans Canvas, l’Agent lit directement votre spec pour comparer trois pistes visuelles côte à côte ou dérouler tout un parcours multi-étapes.",
-            "Si votre dépôt contient un DESIGN.md, Canvas suit automatiquement vos propres règles visuelles sans style hors-sujet. Cliquez sur n’importe quel élément pour commenter, figer l’écran, puis laisser l’Agent coder à partir des maquettes approuvées.",
-          ],
-          points: [],
-        },
-        {
-          title: "Voyez le résultat en direct. Corrigez tout de suite.",
-          paragraphs: [
-            "Fini les allers-retours vers Xcode ou Chrome, les captures d’écran annotées à la main et les longs paragraphes pour expliquer quel bouton déborde. Le navigateur intégré et les simulateurs mobiles tournent juste à côté du Chat — y compris iOS et Android côte à côte.",
-            "Un détail cloche ? Cliquez directement sur l’élément réel pour dire à l’Agent quoi ajuster, ou tracez une flèche sur une capture et vérifiez le correctif instantanément.",
-          ],
-          points: [],
-        },
-        {
-          title: "Parcourez chaque recoin avant de publier, pas après.",
-          paragraphs: [
-            "Des tests unitaires verts ne repèrent ni un état vide cassé, ni une reprise hors ligne, ni un bug en mode sombre. Lancez /review-ui pour piloter le vrai navigateur ou simulateur sur tout le parcours et ses branches limites, avec de vraies captures claires et sombres appairées — jamais de faux mode sombre par filtre.",
-            "La vérification s’exécute en lecture seule et enregistre une carte interactive hors ligne avec un rapport de preuves honnête distinguant ce qui est réellement prouvé de ce que l’environnement n’a pas permis de tester.",
-          ],
-          points: [],
-        },
-        {
-          title: "Changez d’Agent quand vous voulez. Vos données restent.",
-          paragraphs: [
-            "Dans la plupart des outils IA, notes structurées et tableaux disparaissent dans l’historique dès que vous changez de modèle. Bottega les stocke localement dans Project Base : consignez des retours avec Claude aujourd’hui, interrogez-les avec Codex demain, puis générez feuilles de calcul et présentations Slides en quelques minutes.",
-            "Toutes vos tables Base, docs, Canvas et présentations sont aussi réunies dans Space avec aperçu pleine page entre projets, stockées en fichiers locaux prêts à être rouverts avec n’importe quel Agent.",
-          ],
-          points: [],
-        },
-        {
-          title: "De l’Issue au merge de la PR, sans quitter Bottega.",
-          paragraphs: [
-            "Fini de copier des liens entre GitHub, Linear, Jira et vos fenêtres de chat. Bottega rassemble les Issues et PR de tous vos projets dans le même espace : filtrez par projet ou statut, ouvrez une Issue pour démarrer un fil lié à l’Agent, ou récupérez une PR dans un worktree Git isolé sans interrompre votre branche en cours.",
-            "Dès que l’Agent ouvre une PR, une carte dépliable apparaît dans le Chat avec l’avancement CI, les commentaires priorisés et les statistiques de diff. Cliquez pour renvoyer un échec ou une remarque à l’Agent, parcourez les changements avec le guide de revue et fusionnez dès que tout est vert.",
-          ],
-          points: [
-            "Suivez les Issues GitHub, GitLab, Linear et Jira entre projets avec fils liés",
-            "Consultez checks et retours dans les cartes PR du Chat, puis corrigez ou fusionnez en un clic",
-            "Inclut guide de changements, diff de code et checkout dans un worktree isolé",
-          ],
-        },
-        {
-          title: "Quittez votre bureau sans mettre votre ordinateur en pause.",
-          paragraphs: [
-            "Travailler avec des Agents consiste souvent à lancer une tâche et valider des étapes pendant que votre machine travaille. Prenez un café ou déplacez-vous sans bloquer l’avancée : lancez des tâches, approuvez des commandes, réordonnez la file ou dictez une note vocale depuis votre téléphone.",
-            "Sur iPad et écrans pliables, examinez PR, tables Base ou aperçus en direct à côté du Chat. Entre un poste fixe et un portable, déplacez le même fil sur l’autre ordinateur avec permissions par sens : vos fichiers et CLI ne quittent jamais vos machines.",
-          ],
-          points: [],
-        },
+      example:
+        " Modifiez les fichiers créés par votre Agent pour Weekend Atlas, une appli de randonnée utilisable hors ligne.",
+      first: "Du premier ",
+      draft: "brouillon",
+      to: "à une ",
+      app: " appli qui marche.",
+      start: "Retour au départ",
+      steps: ["Préparer", "Concevoir", "Développer", "Analyser", "Publier"],
+      titles: [
+        "Et si le réseau coupe ?",
+        "Essayez le parcours.",
+        "Faites fonctionner le signet.",
+        "Accélérez les téléchargements.",
+        "Présentez la nouveauté.",
+      ],
+      plan: [
+        "Dans {docs}, modifiez les règles de téléchargement avec votre Agent comme dans Word.",
+        "Sur le {board}, dessinez le parcours en cas de coupure.",
+      ],
+      design: [
+        "Reliez les écrans dans {design} pour créer un prototype interactif.",
+        "Centralisez les couleurs et les boutons dans {styles}, le guide de style du projet.",
+      ],
+      develop: [
+        "Demandez la sauvegarde hors ligne et vérifiez le code dans {changes}.",
+        "Testez le résultat dans le {simulator}, un téléphone virtuel à côté du chat.",
+      ],
+      analyze: [
+        "Comme dans Excel, calculez la taille de chaque itinéraire dans {sheets}.",
+        "Avec {data}, filtrez et explorez les résultats sous forme de graphiques.",
+      ],
+      launch: [
+        "Demandez un montage dans {motion}, l’éditeur vidéo de Bottega.",
+        "Allez à une scène depuis le chat ou déplacez la tête de lecture pour voir une image.",
+      ],
+      tools: [
+        "Docs",
+        "Tableau blanc",
+        "Design",
+        "Design System",
+        "Modifications",
+        "Simulateur",
+        "Feuilles",
+        "Données",
+        "Motion",
+      ],
+      planning: ["Rédiger le cahier des charges", "Dessiner le parcours"],
+      reports: [
+        "Comparer les tailles",
+        "Revoir les estimations",
+        "Estimer la durée",
+        "Repérer les abandons",
+      ],
+      shortReports: ["Tailles", "Calculs", "Débit", "Abandons"],
+      base: "Base est une base de données où vos Agents partagent le même tableau d’itinéraires.",
+      play: [
+        "Tester le prototype",
+        "Enregistrez Pine Loop et retrouvez-le dans Saved avant d’écrire du code.",
+      ],
+      color: [
+        "Essayer Creek",
+        "Essayer Pine",
+        "La couleur change ici sur les boutons et dans la dernière scène de la vidéo.",
+      ],
+      code: [
+        "Vérifier la règle",
+        "Les ajouts sont en vert. Cette ligne reprend la limite du document.",
+      ],
+      save: [
+        "Tester le simulateur",
+        "Lire l’alerte",
+        "Réessayer",
+        "Touchez le signet pour tester la limite de {limit} Mo du document.",
+        "Avec {size} Mo, le fichier dépasse la limite de {limit} Mo.",
+        "Pine Loop est enregistré. Modifiez la limite et réessayez.",
+      ],
+      limit: [
+        "Modifier le brouillon",
+        "Pine Loop pèse {size} Mo. À {trial} Mo, le simulateur enregistrera sans demander.",
+        "Passez sous {size} Mo pour voir l’alerte du simulateur.",
+      ],
+      retry: [
+        "Reprise automatique",
+        "Reprise manuelle",
+        "Modifiez cette étape pour reprendre dès le retour du réseau.",
+        "Gardez la carte visible et laissez le choix de reprendre.",
+      ],
+      sizes: [
+        "Sans photos",
+        "Avec photos",
+        "Quels parcours restent sous {limit} Mo avec la carte et le dénivelé ?",
+        "Remettez les photos pour voir qui dépasse le seuil.",
+      ],
+      sheet: [
+        "Essayer {size} Mo en D2",
+        "Modifiez la taille des photos. Le total en E2 et le graphique changent ensemble.",
+      ],
+      speed: [
+        "Essayer {rate} Mbit/s",
+        "À {rate} Mbit/s, comptez {time}. Déplacez le curseur pour comparer.",
+      ],
+      network: [
+        "Voir le réseau mobile",
+        "Comparer au Wi-Fi",
+        "À quelle étape les randonneurs abandonnent-ils le plus ?",
+        "Comparez les sauvegardes selon le type de connexion.",
+      ],
+      film: [
+        "Aller à 0:06",
+        "Revenir au début",
+        "Cliquez sur une durée dans le chat. Pine Loop est-il dans Saved ?",
+        "Revenez au début et lancez la vidéo entière.",
+      ],
+      end: [
+        "Que créerez-vous ensuite ?",
+        "Créez un brouillon dans Open Artifact et affinez-le avec votre Agent.",
       ],
     },
   },

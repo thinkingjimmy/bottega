@@ -1,0 +1,65 @@
+<!--
+[INPUT]: Pine Loop map artwork from the All-in-one design.
+[OUTPUT]: Contours, creek and footpath for the second shot.
+[POS]: Background for the animated route in the Motion editor.
+[PROTOCOL]: Update this header when making changes.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 360" preserveAspectRatio="xMidYMid slice"><path d="M0 0H620V360H0Z" fill="#dfead5"></path>
+<path d="M0 113Q82 142 148 78T320 0H0ZM620 111Q508 50 447 178C380 313 212 261 207 360H620Z" fill="#c9dfc3"></path>
+<defs>
+  <path id="c0" d="M-44-45C-15-53 23-71 44-32S91 6 56 36 28 76-19 65-62 55-76 27-73-37-44-45Z" vector-effect="non-scaling-stroke"/>
+</defs>
+<g stroke="#557e57" stroke-width=".85" fill="none" opacity=".36">
+  <use href="#c0" transform="translate(100 8) scale(0.10)"/>
+  <use href="#c0" transform="translate(100 8) scale(0.24)"/>
+  <use href="#c0" transform="translate(100 8) scale(0.38)"/>
+  <use href="#c0" transform="translate(100 8) scale(0.51)"/>
+  <use href="#c0" transform="translate(100 8) scale(0.65)"/>
+  <use href="#c0" transform="translate(100 8) scale(0.79)"/>
+  <use href="#c0" transform="translate(100 8) scale(0.93)"/>
+  <use href="#c0" transform="translate(100 8) scale(1.07)"/>
+  <use href="#c0" transform="translate(100 8) scale(1.21)"/>
+  <use href="#c0" transform="translate(100 8) scale(1.35)"/>
+  <use href="#c0" transform="translate(100 8) scale(1.49)"/>
+  <use href="#c0" transform="translate(100 8) scale(1.63)"/>
+  <use href="#c0" transform="translate(100 8) scale(1.77)"/>
+  <use href="#c0" transform="translate(100 8) scale(1.90)"/>
+  <use href="#c0" transform="translate(100 8) scale(2.04)"/>
+  <use href="#c0" transform="translate(100 8) scale(2.18)"/>
+  <use href="#c0" transform="translate(100 8) scale(2.32)"/>
+  <use href="#c0" transform="translate(100 8) scale(2.46)"/>
+  <use href="#c0" transform="translate(100 8) scale(2.60)"/>
+  <use href="#c0" transform="translate(100 8) scale(2.74)"/>
+  <use href="#c0" transform="translate(500 298) scale(0.11)"/>
+  <use href="#c0" transform="translate(500 298) scale(0.27)"/>
+  <use href="#c0" transform="translate(500 298) scale(0.43)"/>
+  <use href="#c0" transform="translate(500 298) scale(0.59)"/>
+  <use href="#c0" transform="translate(500 298) scale(0.75)"/>
+  <use href="#c0" transform="translate(500 298) scale(0.91)"/>
+  <use href="#c0" transform="translate(500 298) scale(1.07)"/>
+  <use href="#c0" transform="translate(500 298) scale(1.23)"/>
+  <use href="#c0" transform="translate(500 298) scale(1.39)"/>
+  <use href="#c0" transform="translate(500 298) scale(1.55)"/>
+  <use href="#c0" transform="translate(500 298) scale(1.71)"/>
+  <use href="#c0" transform="translate(500 298) scale(1.87)"/>
+  <use href="#c0" transform="translate(500 298) scale(2.03)"/>
+  <use href="#c0" transform="translate(500 298) scale(2.19)"/>
+  <use href="#c0" transform="translate(500 298) scale(2.35)"/>
+  <use href="#c0" transform="translate(500 298) scale(2.51)"/>
+  <use href="#c0" transform="translate(500 298) scale(2.67)"/>
+  <use href="#c0" transform="translate(500 298) scale(2.83)"/>
+  <use href="#c0" transform="translate(500 298) scale(2.99)"/>
+  <use href="#c0" transform="translate(20 360) scale(0.10)"/>
+  <use href="#c0" transform="translate(20 360) scale(0.26)"/>
+  <use href="#c0" transform="translate(20 360) scale(0.41)"/>
+  <use href="#c0" transform="translate(20 360) scale(0.56)"/>
+  <use href="#c0" transform="translate(20 360) scale(0.70)"/>
+  <use href="#c0" transform="translate(20 360) scale(0.85)"/>
+  <use href="#c0" transform="translate(20 360) scale(1.00)"/>
+  <use href="#c0" transform="translate(20 360) scale(1.16)"/>
+  <use href="#c0" transform="translate(20 360) scale(1.30)"/>
+  <use href="#c0" transform="translate(20 360) scale(1.45)"/>
+</g><path d="M402-2C459 89 311 73 349 138S307 169 311 202 261 241 254 277 182 297 177 370" fill="none" stroke="#8ababc" stroke-width="5"></path>
+<path d="M0 273Q57 202 97 221T170 201 273 203T404 160 527 159 629 126" stroke="#fdf9e3" stroke-width="9" fill="none"></path>
+<path d="M0 273Q57 202 97 221T170 201 273 203T404 160 527 159 629 126" stroke="#cab277" stroke-width="1.5" stroke-dasharray="4 4" fill="none"></path>
+</svg>

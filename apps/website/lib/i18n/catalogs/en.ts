@@ -1148,10 +1148,10 @@ export const en = {
     "why-all-in-one": {
       metaTitle: "All-in-one — Multi-Agent Workspace from Spec to Launch",
       metaDescription:
-        "Plug in your existing AI Agent plans, switch models mid-thread, and keep specs, UI design, /review-ui checks, Base data, and mobile control together.",
+        "Design, build, and launch a hiking app in Bottega. Edit a document, test a prototype, review code, analyze downloads, and make a video alongside your Agent.",
       label: "All-in-one",
-      menuCopy: "Switch agents without leaving the conversation.",
-      deck: "Plug in the Agents you already subscribe to, and keep specs, UI design, live previews, pre-launch checks, and mobile control in one app. Your context stays in one place, and you stop jumping between tools.",
+      menuCopy: "Take a project from first draft to launch.",
+      deck: "Open Artifact is like an office suite beside your chat.",
     },
     "remote-control": {
       metaTitle: "Remote Control — Steer Local Agents from Phone",
@@ -1280,81 +1280,122 @@ export const en = {
       ],
     },
     allInOneArticle: {
-      blogCta: "Read the blog: Why Bottega is all-in-one",
-      reviewUiLink: "Explore Review UI",
-      steps: [
-        {
-          title: "Switch models, keep the thread.",
-          paragraphs: [
-            "Every model has its own sweet spot—design screens with Claude, build with Codex, and review with another model, all inside the same thread without switching apps.",
-            "When one subscription hits a rolling limit mid-task, switch straight to another plan you already pay for and keep moving without waiting for a reset.",
-          ],
-          points: [
-            "Relay by strength: design, build, and review in one continuous thread",
-            "Keep moving when one plan hits its cap—switch to another subscription with quota left",
-            "Get full value from every plan instead of leaving one half-unused",
-          ],
-        },
-        {
-          title: "Get the spec clear before AI starts.",
-          paragraphs: [
-            "Decisions made over a long chat get buried fast, and moving them to an external doc app cuts your AI off from the latest edits. In Bottega, your spec sits right beside the Chat as a live document—highlight any line to comment and revise it with your Agent.",
-            "It stays in your local project so design, coding, and testing always read the latest version. Even after a thread is archived, open the doc anytime and click Ask agent to pick up where you left off.",
-          ],
-          points: [],
-        },
-        {
-          title: "Design first, then change code.",
-          paragraphs: [
-            "Describing layouts in plain text almost always leads to rework. On Bottega’s Canvas, your Agent reads your spec directly to compare three visual directions side by side or lay out a full multi-step flow.",
-            "If your repo has a DESIGN.md, Canvas follows your own tokens automatically instead of inventing a clashing style. Click any element to leave visual comments, settle the layout, and let your Agent code directly from the approved screens.",
-          ],
-          points: [],
-        },
-        {
-          title: "See changes live. Fix them right away.",
-          paragraphs: [
-            "No more switching out to Xcode or Chrome, taking a screenshot, and writing a paragraph to explain which button is misaligned. Built-in Browser and phone simulators run right beside your Chat—and you can even open iOS and Android simulators side by side.",
-            "Spot an issue? Click the live element directly to tell your Agent what to change, or draw an arrow right on an image attachment and verify the fix on the spot.",
-          ],
-          points: [],
-        },
-        {
-          title: "Walk every corner before launch, not after.",
-          paragraphs: [
-            "Green unit tests don’t catch broken empty states, offline retries, or dark-mode glitches. Instead of taking an Agent’s word for it, run /review-ui to drive the real browser or simulator through every main path and edge branch, capturing real paired light and dark screenshots—never filter-faked dark mode.",
-            "It runs read-only and saves an offline zoomable journey map with an honest evidence report separating what actually passed from what environment limits left unverified.",
-          ],
-          points: [],
-        },
-        {
-          title: "Switch Agents anytime. Your data stays.",
-          paragraphs: [
-            "In most AI apps, structured notes and tables disappear into chat history the moment you switch models. Bottega saves them in local Project Base tables—log feedback with Claude today, query it with Codex tomorrow, and turn live records and real screenshots into editable Sheets and Slides decks in minutes.",
-            "Every Base table, doc, Canvas, and deck also lives in Space with full-page visual previews across projects, stored as plain local files you can reopen with any Agent anytime.",
-          ],
-          points: [],
-        },
-        {
-          title: "From Issue to merged PR, without leaving Bottega.",
-          paragraphs: [
-            "Stop copying links back and forth between GitHub, Linear, Jira, and chat windows. Bottega brings cross-project Issues and PRs straight into your workspace: filter open work by project or status, open an Issue to launch a linked Agent thread, or check out any PR into an isolated Git worktree without disturbing your active branch.",
-            "Once your Agent opens a PR, an expandable PR card lands directly in Chat with CI check status, prioritized review comments, and diff stats. Click once to send failures or review notes back to the Agent, walk through changes with the review guide, and merge when every check is green.",
-          ],
-          points: [
-            "Track GitHub, GitLab, Linear, and Jira Issues across projects with linked threads",
-            "Inspect checks and review comments in inline Chat PR cards, then fix or merge in one click",
-            "Walk changes with review guides, code diffs, and isolated Git worktree checkout",
-          ],
-        },
-        {
-          title: "Step away without pausing your computer.",
-          paragraphs: [
-            "Working with Agents means kicking off a task and approving steps while your computer does the heavy lifting. Grab coffee or commute without stalling progress: start tasks, approve commands, reorder queued messages, or send voice notes straight from your phone.",
-            "On iPad and foldables, review PRs, Base tables, or live previews side by side with Chat. Working across a home desktop and a laptop? Move the same thread straight onto your other computer with per-direction permissions—your files and CLIs never leave your machines.",
-          ],
-          points: [],
-        },
+      example:
+        " Edit the files your Agent creates for Weekend Atlas, a hiking app that works offline.",
+      first: "From the first ",
+      draft: "draft",
+      to: "to a ",
+      app: " working app.",
+      start: "Back to the start",
+      steps: ["Plan", "Design", "Develop", "Analyze", "Launch"],
+      titles: [
+        "Plan for a lost signal.",
+        "Walk through the app.",
+        "Make the bookmark work.",
+        "Make downloads faster.",
+        "Show hikers what’s new.",
+      ],
+      plan: [
+        "Use {docs} like Microsoft Word to edit the download rules with your Agent.",
+        "On the {board}, sketch what happens when a hiker loses signal.",
+      ],
+      design: [
+        "Link screens in {design} to make a prototype you can tap through.",
+        "Keep colors and buttons in {styles}, your project’s style guide.",
+      ],
+      develop: [
+        "Ask your Agent to build offline saving. Review each edit in {changes}.",
+        "Try it in the {simulator}, a virtual phone right beside your chat.",
+      ],
+      analyze: [
+        "Use {sheets} like Excel to calculate how much space each trail needs.",
+        "{data} turns those numbers into charts you can filter and explore.",
+      ],
+      launch: [
+        "Ask your Agent to cut a launch video in {motion}, Bottega’s video editor.",
+        "Jump to a scene from chat or drag the playhead to check a frame.",
+      ],
+      tools: [
+        "Docs",
+        "Whiteboard",
+        "Design",
+        "Design System",
+        "Changes",
+        "Simulator",
+        "Sheets",
+        "Data",
+        "Motion",
+      ],
+      planning: ["Write the brief", "Map the save flow"],
+      reports: [
+        "Compare downloads",
+        "Adjust storage estimates",
+        "Estimate wait times",
+        "Find drop-offs",
+      ],
+      shortReports: ["Sizes", "Estimates", "Speed", "Drop-offs"],
+      base: "Base is a database where your Agents share the same table of trails.",
+      play: [
+        "Play the prototype",
+        "Save Pine Loop and find it in Saved. You can test the flow before writing any code.",
+      ],
+      color: [
+        "Try Creek",
+        "Try Pine",
+        "Pick a color once. The buttons here and the last scene of your video both change.",
+      ],
+      code: [
+        "Check the new rule",
+        "Your Agent added the lines in green. This one uses the limit you set in Docs.",
+      ],
+      save: [
+        "Try the simulator",
+        "Check the warning",
+        "Try again",
+        "Tap the bookmark to test the {limit} MB rule from Docs.",
+        "The app asks before saving {size} MB because your limit is {limit} MB.",
+        "Pine Loop is in Saved. Change the limit in Docs and try again.",
+      ],
+      limit: [
+        "Edit your Agent’s draft",
+        "Pine Loop is {size} MB. Set the limit to {trial} MB and the simulator will save it without asking.",
+        "Set the limit below {size} MB to see the warning in the simulator.",
+      ],
+      retry: [
+        "Turn on auto retry",
+        "Retry with a tap",
+        "Change this step so the download resumes as soon as the signal returns.",
+        "Let hikers decide when to resume. The last saved map stays on screen.",
+      ],
+      sizes: [
+        "Skip the photos",
+        "Include photos",
+        "See which trails fit under {limit} MB with just the map and elevation profile.",
+        "Put photos back and check which trails cross the dashed line.",
+      ],
+      sheet: [
+        "Try {size} MB in D2",
+        "Change the photo size. The total in E2 and the download chart update together.",
+      ],
+      speed: [
+        "Try {rate} Mbps",
+        "At {rate} Mbps, saving this trail takes {time}. Drag the slider to try other speeds.",
+      ],
+      network: [
+        "Show cellular only",
+        "Compare with Wi-Fi",
+        "Follow hikers from opening a trail to saving it. Which step loses the most people?",
+        "Compare how many hikers finish saving a trail on each connection.",
+      ],
+      film: [
+        "Jump to 0:06",
+        "Back to the start",
+        "Click a timestamp in chat to see that scene. Is Pine Loop in Saved?",
+        "Jump back to the opening shot and press Play to watch the full cut.",
+      ],
+      end: [
+        "What will you make next?",
+        "Create your first draft with Open Artifact and build on it with your Agent.",
       ],
     },
   },
