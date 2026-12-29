@@ -2831,7 +2831,18 @@ export const layer: Layer.Layer<
                   : yield* Effect.exit(input.shouldStartProviderTurn());
               if (Exit.isSuccess(shouldStart) && !shouldStart.value) return null;
               // bottega: Register only after the scheduler confirms ownership.
-              appContext.push(...(yield* baseTurnContext(baseRegistry, baseCredentials, input)));
+              appContext.push(
+                ...(yield* baseTurnContext(baseRegistry, baseCredentials, input).pipe(
+                  Effect.mapError(
+                    (cause) =>
+                      new RunExecutionStartError({
+                        commandId: input.commandId,
+                        runId: input.run.id,
+                        cause,
+                      }),
+                  ),
+                )),
+              );
               const providerThread = yield* loadProviderThread;
               yield* Ref.update(latestProviderThread, (latest) =>
                 latest === input.providerThread ? providerThread : latest,

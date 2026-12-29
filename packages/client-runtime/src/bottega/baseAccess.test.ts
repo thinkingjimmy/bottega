@@ -381,18 +381,33 @@ it.effect("renews only a selection present in the original outgoing draft", () =
     const pro = endpoint("pro", "reader", calls);
     const mini: BaseEndpoint = {
       ...endpoint("mini", "writer", []),
-      call: async <T>(cmd: BaseClientCommand) =>
-        (cmd.op === "bindings" ? [] : { ref: "base_test" }) as T,
+      call: async <T>(cmd: BaseClientCommand) => {
+        if (cmd.op === "renewReference") calls.push(cmd);
+        return (
+          cmd.op === "bindings"
+            ? []
+            : cmd.op === "renewReference"
+              ? { renewed: true }
+              : { ref: "base_test" }
+        ) as T;
+      },
     };
     const thread = ThreadId.make("draft-thread");
     const link = yield* Effect.promise(() =>
       referenceSelection(mini, thread, source, tableId, "chosen", "My books", pro),
     );
     yield* refreshBaseDraft(thread, "No selection");
-    yield* refreshBaseDraft(ThreadId.make("another"), link);
+    expect(yield* Effect.isFailure(refreshBaseDraft(ThreadId.make("another"), link))).toBe(true);
+    expect(yield* Effect.isFailure(refreshBaseDraft(thread, link + " " + link))).toBe(true);
+    expect(
+      yield* Effect.isFailure(refreshBaseDraft(thread, link.replace("base_test", "base_expired"))),
+    ).toBe(true);
     expect(calls).toEqual([]);
     yield* refreshBaseDraft(thread, link);
-    expect(calls).toEqual([{ op: "resolveSelection", selectionId: "chosen" }]);
+    expect(calls).toEqual([
+      { op: "resolveSelection", selectionId: "chosen" },
+      { op: "renewReference", threadId: thread, ref: "base_test", selectionId: "chosen" },
+    ]);
     expect(link).not.toContain("chosen");
     expect(link).not.toContain("My books");
   }),

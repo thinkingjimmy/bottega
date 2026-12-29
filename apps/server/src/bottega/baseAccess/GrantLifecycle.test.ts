@@ -1038,6 +1038,29 @@ it.live("protects management values on the wire and rechecks read and operate sc
   }).pipe(Effect.provide(services)),
 );
 
+it.live("refreshes only a still-live recipient reference on its original thread", () =>
+  Effect.gen(function* () {
+    const { host, session, store } = yield* setup;
+    const service = yield* host;
+    yield* store.sql`INSERT INTO bottega_base_references VALUES('base_ref',${thread},'chosen',NULL,${(yield* Clock.currentTimeMillis) + 60000})`;
+    const cmd = {
+      op: "renewReference" as const,
+      threadId: thread,
+      selectionId: "chosen",
+      ref: "base_ref",
+    };
+    expect(yield* Effect.isFailure(service.client(session, { ...cmd, selectionId: "other" }))).toBe(
+      true,
+    );
+    expect(yield* service.client(session, cmd)).toEqual({ renewed: true });
+    expect(
+      yield* store.sql`SELECT 1 FROM bottega_base_references WHERE expires>${(yield* Clock.currentTimeMillis) + 86000000}`,
+    ).toHaveLength(1);
+    yield* store.sql`UPDATE bottega_base_references SET expires=0`;
+    expect(yield* Effect.isFailure(service.client(session, cmd))).toBe(true);
+  }).pipe(Effect.provide(services)),
+);
+
 it.live("isolates personal Base profiles by verified device across direct session renewal", () =>
   Effect.gen(function* () {
     const { host, session, sessions } = yield* setup;

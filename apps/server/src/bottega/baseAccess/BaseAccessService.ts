@@ -693,6 +693,13 @@ const make = Effect.gen(function* () {
           selectionId: null,
         };
       }
+      case "renewReference": {
+        const [saved] =
+          yield* sql`UPDATE bottega_base_references SET expires=max(expires,${now + 86_400_000})
+          WHERE ref=${cmd.ref} AND thread_id=${cmd.threadId} AND selection_id=${cmd.selectionId} AND expires>${now} RETURNING ref`;
+        if (!saved) return yield* fail("stale");
+        return { renewed: true };
+      }
       case "attach":
       case "bindings": {
         const shell = yield* threads.getThreadShell(cmd.threadId);

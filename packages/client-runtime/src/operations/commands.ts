@@ -1001,6 +1001,18 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
   input: StartThreadTurnInput,
 ) {
   if (input.waitForSession) yield* awaitSession();
+  // bottega: Revalidate queued selections before uploads or dispatch.
+  yield* refreshBaseDraft(input.threadId, input.message.text).pipe(
+    Effect.catch((warning) =>
+      Effect.gen(function* () {
+        const supervisor = yield* EnvironmentSupervisor.EnvironmentSupervisor;
+        return yield* new EnvironmentRpcUnavailableError({
+          environmentId: supervisor.target.environmentId,
+          ...translatableMessage(warning),
+        });
+      }),
+    ),
+  );
   const commandId = yield* allocateCommandId(input);
   const attachments = yield* persistAttachments(
     input.threadId,
@@ -1012,8 +1024,6 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
     input.message.attachments,
     attachments,
   );
-  // bottega: The source renews the immutable selection before the draft leaves this client.
-  yield* refreshBaseDraft(input.threadId, input.message.text);
   const resend = input.resendAfterSocketLoss ?? true;
   input.onSent?.();
   const bootstrap = input.bootstrap?.createThread;

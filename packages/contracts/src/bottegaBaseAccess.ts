@@ -233,6 +233,12 @@ export const BaseClientCommand = Schema.Union([
   }),
   Schema.Struct({ op: Schema.Literal("destinations") }),
   Schema.Struct({ op: Schema.Literal("setup"), projectId: ProjectId, query: BaseQuery }),
+  Schema.Struct({
+    op: Schema.Literal("renewReference"),
+    ref: id,
+    threadId: ThreadId,
+    selectionId: id,
+  }),
   Schema.Struct({ op: Schema.Literal("bindings"), threadId: ThreadId }),
   Schema.Struct({ op: Schema.Literal("connect"), code: Schema.optionalKey(id) }),
   Schema.Struct({ op: Schema.Literal("deviceCode") }),

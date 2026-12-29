@@ -4,6 +4,8 @@
  * [POS]: Coordinates chat submissions and restores drafts after send failures.
  * [PROTOCOL]: Update this header when making changes.
  */
+// bottega: Validate Base references before the draft is cleared or uploads start.
+import { baseDraftWarning } from "@t3tools/client-runtime/bottega/base-access";
 import * as Equal from "effect/Equal";
 import { type M, useMessages, msg } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
@@ -1319,6 +1321,15 @@ export function useComposerSend(input: ComposerSendInput) {
     };
     sendInFlightRef.current = true;
     const sendGeneration = ++composerSendGenerationRef.current;
+    // bottega: Keep an invalid selection editable and report it on the sending thread.
+    if (outgoingMessageText.includes("base-selection")) {
+      const warning = await baseDraftWarning(threadIdForSend, outgoingMessageText);
+      if (warning || draftChangedDuringPreparation()) {
+        sendInFlightRef.current = false;
+        if (warning) setThreadError(threadIdForSend, m(warning));
+        return;
+      }
+    }
     const attachmentCapabilitiesBeforeUpload = readLiveAttachmentCapabilities();
     if (attachmentCapabilitiesBeforeUpload.fileBlockReason !== null) {
       sendInFlightRef.current = false;

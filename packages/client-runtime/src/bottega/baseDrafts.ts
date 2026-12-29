@@ -1,15 +1,16 @@
 /**
  * [INPUT]: A selection kept by its original client and the text about to be sent.
- * [OUTPUT]: A best-effort renewal of the immutable selection on the source.
+ * [OUTPUT]: Validation of the original thread and renewal on the source and recipient.
  * [POS]: Shared by the desktop, web and native send paths. References convey no authority.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { msg } from "gt-i18n";
 import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import * as Effect from "effect/Effect";
 import type { BaseEndpoint } from "./baseAccess.ts";
 
-type Draft = { threadId: ThreadId; selectionId: string; pro: BaseEndpoint };
+type Draft = { threadId: ThreadId; selectionId: string; pro: BaseEndpoint; mini: BaseEndpoint };
 const selections = new Map<string, { label: string; draft?: Draft }>();
 
 export const baseSelectionLabel = (ref: string) => selections.get(ref)?.label ?? "Base";
@@ -18,30 +19,44 @@ export function rememberBaseDraft(ref: string, label: string, draft: Draft) {
   selections.set(ref, { label, draft });
 }
 
-export const refreshBaseDraft = Effect.fn("BaseDraft.refresh")(function (
+const reselect = msg("Remove the Base selection and select it again before sending.");
+const single = msg("Send one Base selection at a time. Remove the extra selections to continue.");
+
+export const refreshBaseDraft = Effect.fn("BaseDraft.refresh")(function* (
   threadId: ThreadId,
   text: string,
 ) {
-  if (!selections.size || !text.includes("base-selection")) return Effect.void;
+  if (!text.includes("base-selection")) return;
   const refs = collectComposerContextReferences(text).filter(
     (ref) => ref.kind === "base-selection",
   );
-  if (refs.length !== 1) return Effect.void;
+  if (!refs.length) return;
+  if (refs.length !== 1) return yield* Effect.fail(single);
   const ref = refs[0]!.contextId;
-  const selection = selections.get(ref);
-  const draft = selection?.draft;
-  if (!draft || draft.threadId !== threadId) return Effect.void;
-  // Restored drafts and offline hosts are checked again when resolving the request.
-  return Effect.tryPromise({
-    try: () => draft.pro.call({ op: "resolveSelection", selectionId: draft.selectionId }),
-    catch: () => "offline" as const,
+  const draft = selections.get(ref)?.draft;
+  if (!draft || draft.threadId !== threadId) return yield* Effect.fail(reselect);
+  const result = yield* Effect.tryPromise({
+    try: async () => {
+      await draft.pro.call({ op: "resolveSelection", selectionId: draft.selectionId });
+      return draft.mini.call<{ renewed: boolean }>({
+        op: "renewReference",
+        threadId,
+        ref,
+        selectionId: draft.selectionId,
+      });
+    },
+    catch: () => reselect,
   }).pipe(
-    Effect.tap(() =>
-      Effect.sync(() => {
-        if (selection.draft === draft) delete selection.draft;
-      }),
-    ),
-    Effect.timeout("2 seconds"),
-    Effect.ignore,
+    Effect.timeout("8 seconds"),
+    Effect.mapError(() => reselect),
   );
+  if (!result?.renewed) return yield* Effect.fail(reselect);
 });
+
+export function baseDraftWarning(threadId: ThreadId, text: string) {
+  return Effect.runPromise(
+    refreshBaseDraft(threadId, text).pipe(
+      Effect.match({ onFailure: (warning) => warning, onSuccess: () => null }),
+    ),
+  );
+}

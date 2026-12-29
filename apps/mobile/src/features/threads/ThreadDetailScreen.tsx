@@ -287,6 +287,7 @@ import {
 } from "../apps/workspace/AndroidLiquidGlass";
 import { useThreadComposerChrome } from "../apps/workspace/useThreadComposerChrome";
 // bottega: Native clients review read and write requests with their own sessions.
+import { baseDraftWarning } from "@t3tools/client-runtime/bottega/base-access";
 import { NativeBaseCards, NativeBaseProvider } from "../apps/baseAccess/NativeBaseCards";
 import { ThreadComposer, type ThreadComposerProps } from "./ThreadComposer";
 import { ComposerPopoverHost } from "./ComposerPopoverHost";
@@ -1737,6 +1738,17 @@ function ThreadDetailBody(
   ) => {
     const scope = threadScope.current.signal;
     const targetThreadKey = selectedThreadKey;
+    // bottega: Reject an invalid Base selection before declining approvals or clearing this draft.
+    const draftText =
+      props.composerDraftKey === null ? "" : getComposerDraftSnapshot(props.composerDraftKey).text;
+    if (draftText.includes("base-selection")) {
+      const warning = await baseDraftWarning(props.selectedThread.id, draftText);
+      if (scope.aborted || stillSendable?.() === false) return null;
+      if (warning) {
+        Dialog.alert(messages(warning));
+        return null;
+      }
+    }
     const hasUserMessage =
       selectedThreadFeed !== undefined
         ? selectedThreadFeed.some(

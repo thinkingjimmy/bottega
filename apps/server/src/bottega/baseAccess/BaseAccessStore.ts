@@ -162,7 +162,7 @@ export const makeStore = Effect.gen(function* () {
     const refs = collectComposerContextReferences(original?.body ?? "").filter(
       (r) => r.kind === "base-selection",
     );
-    if (refs.length > 1) return null;
+    if (refs.length > 1) return yield* new AccessError({ code: "stale" });
     const [link] = refs[0]
       ? yield* sql<{
           selection_id: string;
@@ -170,7 +170,7 @@ export const makeStore = Effect.gen(function* () {
         }>`SELECT selection_id,binding_id FROM bottega_base_references
       WHERE ref=${refs[0].contextId} AND thread_id=${input.threadId} AND expires>${input.asked}`
       : [];
-    if (refs.length && !link) return null;
+    if (refs.length && !link) return yield* new AccessError({ code: "stale" });
     const [task] = yield* sql<Task>`INSERT OR IGNORE INTO bottega_base_tasks
       (task_id,thread_id,message_id,project_id,generation,origin,asked,scratch,session_id,provider,run_id,epoch,task_ref,state,selection_id,selection_binding)
       VALUES(${SecureRandom.uuidV4Unsafe()},${input.threadId},${input.messageId},${input.projectId},${generation},${input.origin},${asked},1,

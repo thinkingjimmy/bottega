@@ -60,5 +60,8 @@ export const baseTurnContext = Effect.fn("BaseAccess.turnContext")(
       },
     ];
   },
-  Effect.orElseSucceed(() => []),
+  Effect.catchIf(
+    (error) => error._tag !== "BaseAccessError" || error.code !== "stale",
+    () => Effect.succeed([]),
+  ),
 );

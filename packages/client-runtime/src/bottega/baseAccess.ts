@@ -29,7 +29,7 @@ import {
 } from "@t3tools/contracts/bottega";
 import * as Schema from "effect/Schema";
 import { rememberBaseDraft } from "./baseDrafts.ts";
-export { baseSelectionLabel } from "./baseDrafts.ts";
+export { baseSelectionLabel, baseDraftWarning } from "./baseDrafts.ts";
 
 function isPostSummary(query: BaseQuery) {
   return (
@@ -560,7 +560,7 @@ export async function attachBaseSelection(
     threadId,
     ...(matching.length === 1 ? { bindingId: matching[0]!.bindingId } : {}),
   });
-  rememberBaseDraft(ref, label, { threadId, selectionId, pro });
+  rememberBaseDraft(ref, label, { threadId, selectionId, pro, mini });
   return {
     kind: "base-selection" as const,
     contextId: ComposerContextId.make(ref),
