@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { BaseRecordKey } from "./bottegaBaseAccess.ts";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 import {
@@ -772,6 +773,7 @@ export const ProjectDbQueryOptions = Schema.Struct({
 export const ProjectDbQueryInput = Schema.Struct({
   projectId: ProjectId,
   withRecord: Schema.optionalKey(Schema.Boolean),
+  withBaseRecords: Schema.optionalKey(Schema.Boolean),
   ...ProjectDbQueryOptions.fields,
 });
 export type ProjectDbQueryInput = typeof ProjectDbQueryInput.Type;
@@ -799,6 +801,7 @@ export const ProjectDbQueryResult = Schema.Struct({
       tableId: Schema.String,
       tableEpoch: NonNegativeInt,
       rowRevisions: Schema.Array(Schema.String),
+      records: Schema.optionalKey(Schema.Array(BaseRecordKey)),
     }),
   ),
 });

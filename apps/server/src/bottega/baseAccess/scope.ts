@@ -87,7 +87,7 @@ export function resolvePlan(
   if (query.distinct) refs.add(query.distinct);
   if (aggregate) {
     if (aggregate.group !== "@viewed") refs.add(aggregate.group);
-    if (aggregate.fn === "sum") refs.add(aggregate.field ?? "");
+    if (aggregate.fn !== "count" || aggregate.field) refs.add(aggregate.field ?? "");
   }
   const versions = Object.fromEntries(
     [...refs].map((name) => {

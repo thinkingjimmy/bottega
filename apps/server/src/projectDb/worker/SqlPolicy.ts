@@ -530,6 +530,7 @@ export function makeSqlPolicy({
     const functions = new Set([
       "count",
       "sum",
+      "avg",
       "max",
       "typeof",
       "hex",

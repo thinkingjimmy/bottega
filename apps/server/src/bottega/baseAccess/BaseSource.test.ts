@@ -60,6 +60,50 @@ it("lets a table without a primary key return a bounded result but never invents
   expect(response.keys).toEqual([]);
 });
 
+it("shares project grid identities and applies the chart's exact measure and empty filter", async () => {
+  await using db = await fixture();
+  await db.migrate(
+    "grid",
+    "CREATE TABLE expenses(topic TEXT, id INTEGER, amount REAL, note TEXT, PRIMARY KEY(id,topic))",
+    [{ name: "expenses", description: "Expenses" }],
+  );
+  await db.exec("INSERT INTO expenses VALUES ('A',1,4,''),('A',2,NULL,NULL),('A',3,7,'misc')");
+  const grid = await db.run((s) =>
+    s.query({
+      projectId,
+      sql: "SELECT * FROM expenses WHERE id = 2",
+      withRecordIdentity: "expenses",
+      withBaseRecords: true,
+    }),
+  );
+  const run = (args: Partial<SourceInput>) =>
+    db.run((s) => s.accessBase(projectId, { ...base, action: "query", ...args }));
+  const catalog = await run({ action: "catalog" });
+  const table = catalog.tables[0]!;
+  const records = grid.recordIdentity?.records;
+  expect(records).toHaveLength(1);
+  const plan = resolvePlan(catalog, table, { fields: ["id"] }, now, now, records);
+  expect((await run({ plan })).rows).toEqual([{ id: 2 }]);
+  await db.exec("INSERT OR REPLACE INTO expenses VALUES ('A',2,NULL,'')");
+  expect((await run({ plan })).rows).toEqual([]);
+  for (const [fn, op, amount] of [
+    ["count", "empty", 1],
+    ["avg", "notEmpty", 7],
+  ] as const) {
+    const chart = resolvePlan(
+      catalog,
+      table,
+      {
+        filters: [{ field: "note", op, value: null }],
+        aggregate: { group: "topic", field: "amount", fn },
+      },
+      now,
+      now,
+    );
+    expect((await run({ plan: chart })).rows).toEqual([{ category: "A", amount }]);
+  }
+});
+
 it("filters before paging, binds revisions and refuses inferred detail or a different aggregate", async () => {
   await using db = await fixture();
   await db.migrate(

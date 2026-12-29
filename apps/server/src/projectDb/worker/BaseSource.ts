@@ -81,8 +81,8 @@ export type SourceResult = {
 type SourceParts = {
   db: NodeSqlite.DatabaseSync;
   policy: SqlPolicy;
-  file: string;
-  external: string;
+  instance: string;
+  generation: (id: string, epoch: number, zone?: string) => string;
   version: (name: string) => string;
   hash: (text: string) => string;
   fail: Failures["fail"];
@@ -93,18 +93,12 @@ type SourceParts = {
 // Host serializes this function into the database process. Keep its runtime dependencies explicit.
 export function accessBase(
   input: SourceInput,
-  { db, policy, file, external, version, hash, fail, timeZone, retention }: SourceParts,
+  { db, policy, instance, generation, version, hash, fail, timeZone, retention }: SourceParts,
 ): SourceResult {
   const refuse = (message = "The Base scope changed. Review it again."): never => {
     throw fail("invalid_request", message);
   };
   const q = policy.quoteIdentifier;
-  const instance = hash(
-    JSON.stringify([
-      file,
-      db.prepare("SELECT instance FROM _bottega_base_identity").get()?.instance,
-    ]),
-  );
   const x = input.x;
   const hasFields = !!db
     .prepare("SELECT 1 FROM main.sqlite_schema WHERE type='table' AND name='_base_fields'")
@@ -144,9 +138,7 @@ export function accessBase(
     const metadata = hasFields
       ? db.prepare("SELECT * FROM _base_fields WHERE table_name=?").all(name)
       : [];
-    const tableVersion = hash(
-      JSON.stringify([instance, external, id, row.table_epoch, x ? ["x-v1", timeZone] : null]),
-    );
+    const tableVersion = generation(id, Number(row.table_epoch), x ? timeZone : undefined);
     const retired = new Map(
       db
         .prepare("SELECT column_name, generation FROM _bottega_field_identity WHERE table_id = ?")
@@ -343,6 +335,8 @@ export function accessBase(
   for (const f of query.filters ?? []) {
     const col = field(f.field);
     if (f.op === "contains") where.push(`instr(lower(${col}),lower(${bind(f.value)}))>0`);
+    else if (f.op === "empty") where.push(`(${col} IS NULL OR ${col} = '')`);
+    else if (f.op === "notEmpty") where.push(`(${col} IS NOT NULL AND ${col} <> '')`);
     else if (f.op === "isNull") where.push(`${col} IS NULL`);
     else if (Object.hasOwn(operators, f.op))
       where.push(`${col} ${operators[f.op]} ${bind(f.value)}`);
@@ -383,9 +377,13 @@ export function accessBase(
     const measure =
       aggregate.fn === "sum"
         ? `sum(${field(aggregate.field ?? "")})`
-        : distinct
-          ? `count(DISTINCT ${distinct})`
-          : "count(*)";
+        : aggregate.fn === "avg"
+          ? `avg(${field(aggregate.field ?? "")})`
+          : aggregate.field
+            ? `count(${field(aggregate.field)})`
+            : distinct
+              ? `count(DISTINCT ${distinct})`
+              : "count(*)";
     statement = `SELECT ${group} AS category,${measure} AS amount${from} GROUP BY 1 ORDER BY ${daily ? "1" : "2 DESC,1"}`;
   } else {
     const projection = selected.map((n, i) => field(n) + " AS c" + i).join(",");
