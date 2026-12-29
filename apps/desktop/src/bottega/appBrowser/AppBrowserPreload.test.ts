@@ -1,6 +1,6 @@
 /**
  * [INPUT]: AppBrowserPreload controller running in jsdom with synthetic cards, modals, input focus, and virtualized DOM node reuse.
- * [OUTPUT]: DOM unit tests verifying dormant default, enter/update/leave geometry, DOM node reuse key rotation, modal/input pause resets, and generation isolation.
+ * [OUTPUT]: DOM unit tests verifying dormant default, enter/update/leave geometry, DOM node reuse key rotation, pause resets, thumbnail cancellation, and generation isolation.
  * [POS]: DOM unit tests for apps/desktop/src/bottega/appBrowser/AppBrowserPreload.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -24,18 +24,13 @@ const observeManifest: AppBrowserObserveManifest = {
   maxSnapshotBytes: 32_768,
 };
 
-function stubRect(element: Element, rect: { top: number; height: number; width?: number }) {
-  vi.spyOn(element, "getBoundingClientRect").mockReturnValue({
-    x: 0,
-    y: rect.top,
-    top: rect.top,
-    left: 0,
-    width: rect.width ?? 600,
-    height: rect.height,
-    right: rect.width ?? 600,
-    bottom: rect.top + rect.height,
-    toJSON: () => ({}),
-  } as DOMRect);
+function stubRect(
+  element: Element,
+  rect: { top: number; height: number; width?: number; left?: number },
+) {
+  vi.spyOn(element, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(rect.left ?? 0, rect.top, rect.width ?? 600, rect.height),
+  );
 }
 
 afterEach(() => {
@@ -167,6 +162,66 @@ it("pauses and emits reset on out-of-scope path, modal dialog, and editable inpu
   expect(events.at(-1)).toMatchObject({ kind: "reset", reason: "out_of_scope" });
 
   controller.stop();
+});
+
+it("loads previews only for visible cards and cancels requests when observation stops", () => {
+  window.history.replaceState({}, "", "/feed");
+  Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
+  document.body.innerHTML = `
+    <main><div data-testid="feed">
+      <article data-testid="card">
+        <a href="/alice/item/101">Post</a>
+        <img src="https://media.example/photos/1">
+      </article>
+    </div></main>
+  `;
+  const request = vi.spyOn(globalThis, "fetch").mockImplementation(
+    (_url, options) =>
+      new Promise((_resolve, reject) => {
+        options?.signal?.addEventListener("abort", () => reject(new Error("Cancelled")));
+      }),
+  );
+  const card = document.querySelector("article")!;
+  stubRect(card, { top: 810, height: 200 });
+  const controller = createAppBrowserPreloadController({
+    win: window,
+    doc: document,
+    sendEvent: () => {},
+  });
+  controller.applyConfig({
+    active: true,
+    generation: 1,
+    origin: window.location.origin,
+    observe: {
+      ...observeManifest,
+      thumbnails: {
+        origin: "https://media.example",
+        paths: [{ prefix: "/photos", kind: "image" }],
+      },
+    },
+  });
+  expect(request).not.toHaveBeenCalled();
+  for (const left of [-600, window.innerWidth]) {
+    stubRect(card, { top: 100, height: 200, left });
+    controller.scanNow();
+    expect(request).not.toHaveBeenCalled();
+  }
+  stubRect(card, { top: 100, height: 200 });
+  controller.scanNow();
+  controller.scanNow();
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(request).toHaveBeenCalledWith(
+    "https://media.example/photos/1",
+    expect.objectContaining({
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      redirect: "error",
+    }),
+  );
+  const signal = request.mock.calls[0]![1]!.signal!;
+  expect(signal.aborted).toBe(false);
+  controller.applyConfig({ active: false, generation: 2 });
+  expect(signal.aborted).toBe(true);
 });
 
 it("keeps tracked cards and monotonic seq progression when the same active config is reapplied (F17)", () => {

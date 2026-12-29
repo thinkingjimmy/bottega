@@ -1,3 +1,5 @@
+// bottega: Show a local selection label without publishing its source before consent.
+import { BaseSelectionChip } from "~/bottega/baseAccess/BaseSelectionChip";
 import ChatMarkdown from "./ChatMarkdown";
 import type { MarkdownExtensions } from "~/markdown/wordsHast";
 import {
@@ -716,6 +718,8 @@ export function ComposerContextReferenceChip(props: {
   label: string;
 }): ReactElement {
   const records = use(ComposerContextRecordsContext);
+  // bottega: The server resolves Base references from this conversation, never from the label.
+  if (props.kind === "base-selection") return <BaseSelectionChip {...props} />;
   return composerContextPresentationRegistry.render(props.kind, records.get(props.contextId), {
     label: props.label,
     onRemove: props.onRemove,

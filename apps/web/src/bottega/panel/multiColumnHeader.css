@@ -1,0 +1,44 @@
+/*
+ * [INPUT]: Focus, hover, focus-within, and popup attributes on Multi-column card headers.
+ * [OUTPUT]: Consistent unfocused header dimming and full-header hover activation across light and dark modes without Tailwind specificity collisions.
+ * [POS]: Shared stylesheet imported by MultiColumnCardActions for conversation, standard tool, and merged Base/Artifact card headers.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+@reference "../../index.css";
+
+[data-multi-column-focused="false"] {
+  --multi-column-header-dim-opacity: 0.45;
+  @variant dark {
+    --multi-column-header-dim-opacity: 0.55;
+  }
+}
+
+[data-multi-column-header-dim],
+[data-multi-column-canvas="true"]
+  > [data-multi-column-focused]
+  [data-chat-header]
+  > :not([data-multi-column-drag-handle]) {
+  transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Unfocused conversation, tool, and merged card headers dim together and restore on hover/focus/popup or cross-frame merged-header hover. */
+[data-multi-column-canvas="true"]
+  > [data-multi-column-focused="false"]
+  [data-chat-header]:not(:hover):not(:focus-within):not(
+    [data-multi-column-header-hovered="true"]
+  ):not(:has([data-popup-open], [aria-expanded="true"]))
+  > :not([data-multi-column-drag-handle]),
+[data-multi-column-focused="false"]
+  [data-multi-column-card-header]:not(:hover):not(:focus-within):not(
+    [data-multi-column-header-hovered="true"]
+  ):not(:has([data-popup-open], [aria-expanded="true"]))
+  [data-multi-column-header-dim] {
+  opacity: var(--multi-column-header-dim-opacity);
+}
+
+/* Cross-frame merged-header hover also brightens the host drag handle identically to group-hover/card-header. */
+[data-multi-column-card-header][data-multi-column-header-hovered="true"]
+  [data-multi-column-drag-handle]:not(:hover) {
+  color: color-mix(in oklab, var(--muted-foreground) 70%, transparent);
+}

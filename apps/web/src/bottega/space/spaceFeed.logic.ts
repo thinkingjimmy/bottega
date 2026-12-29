@@ -64,6 +64,9 @@ export type SpaceItem =
       readonly environmentId: EnvironmentId;
       readonly environmentLabel?: string | undefined;
       readonly dataId: AppDataId;
+      readonly tableId?: string | undefined;
+      readonly tableName?: string | undefined;
+      readonly datasetName?: string;
       readonly appId: string;
       readonly title: string;
       readonly description: string;
@@ -94,7 +97,10 @@ export type SpaceOpenTarget =
       Extract<SpaceItem, { kind: "artifact" }>,
       "kind" | "environmentId" | "artifactId" | "title" | "type" | "pinned"
     >
-  | Pick<Extract<SpaceItem, { kind: "appData" }>, "kind" | "environmentId" | "dataId" | "title">;
+  | Pick<
+      Extract<SpaceItem, { kind: "appData" }>,
+      "kind" | "environmentId" | "dataId" | "title" | "tableId"
+    >;
 
 export interface SpaceFilterState {
   readonly query: string;

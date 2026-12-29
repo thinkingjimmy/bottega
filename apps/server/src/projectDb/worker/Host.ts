@@ -11,6 +11,7 @@ import {
   type ProjectAppSchema,
   type ProjectAppStorage,
 } from "./ProjectAppTables.ts";
+import { accessBase, type SourceInput, type SourceResult } from "./BaseSource.ts";
 import { projectRecords, recordPolicy, type ProjectRecordScope } from "./ProjectRecords.ts";
 import type { ProjectRecordsResult } from "@t3tools/contracts/bottega";
 import type * as NodeCrypto from "node:crypto";
@@ -84,6 +85,8 @@ export interface Files {
 }
 
 export interface Operations {
+  readonly baseGeneration: { readonly input: null; readonly output: string | null };
+  readonly accessBase: { readonly input: SourceInput; readonly output: SourceResult };
   readonly appRecords: {
     readonly input: ProjectRecordScope;
     readonly output: ReturnType<typeof projectRecords>;
@@ -103,6 +106,7 @@ export interface Operations {
       | {
           readonly directory: string;
           readonly empty?: boolean | undefined;
+          readonly baseGeneration?: string | undefined;
           readonly timeZone?: string | undefined;
           readonly maxBytes?: number | undefined;
         };
@@ -217,6 +221,7 @@ export type FromWorker =
   | { readonly type: "commitFinished" };
 
 interface Parts {
+  readonly accessBase: typeof accessBase;
   readonly recordPolicy: typeof recordPolicy;
   readonly projectRecords: typeof projectRecords;
   readonly inspectProjectTables: typeof inspectProjectTables;
@@ -351,6 +356,7 @@ function serve(require: NodeJS.Require, parts: Parts): void {
     vacuumSnapshotReadOnly,
     verifyAttachmentTargetReadOnly,
   } = parts.makeConnection({
+    accessBase: parts.accessBase,
     projectRecords: parts.projectRecords,
     recordPolicy: parts.recordPolicy,
     inspectProjectTables: parts.inspectProjectTables,
@@ -406,7 +412,11 @@ function serve(require: NodeJS.Require, parts: Parts): void {
           : await open(
               input.directory,
               typeof input.empty === "boolean" ? { empty: input.empty } : undefined,
-              { timeZone: input.timeZone, maxBytes: input.maxBytes },
+              {
+                timeZone: input.timeZone,
+                maxBytes: input.maxBytes,
+                baseGeneration: input.baseGeneration,
+              },
             );
       let recoveredTables: ReadonlyArray<string> = [];
       try {
@@ -425,6 +435,10 @@ function serve(require: NodeJS.Require, parts: Parts): void {
     active.assertPresent();
     policy.readOwners(active.writer);
     switch (request.op) {
+      case "baseGeneration":
+        return active.baseGeneration();
+      case "accessBase":
+        return active.accessBase(request.input);
       case "appRecords":
         return active.appRecords(request.input);
       case "appStorage":
@@ -532,6 +546,7 @@ export function runConnectionWorker(): void {
     makeSqlPolicy,
     makeRetentionEngine,
     makeConnection,
+    accessBase,
     projectRecords,
     recordPolicy,
     inspectProjectTables,
@@ -545,6 +560,7 @@ export const workerSource = `"use strict";
   makeSqlPolicy: ${makeSqlPolicy.toString()},
   makeRetentionEngine: ${makeRetentionEngine.toString()},
   recordPolicy: ${recordPolicy.toString()},
+  accessBase: ${accessBase.toString()},
   projectRecords: ${projectRecords.toString()},
   inspectProjectTables: ${inspectProjectTables.toString()},
   makeConnection: ${makeConnection.toString()},

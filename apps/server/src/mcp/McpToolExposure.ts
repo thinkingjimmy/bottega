@@ -2,6 +2,7 @@
 import {
   BOTTEGA_APP_TOOLS,
   BOTTEGA_BASE_TOOLS,
+  BaseAccessTools,
   BOTTEGA_OPEN_ARTIFACT_TOOLS,
 } from "@t3tools/contracts/bottega";
 import type { McpToolExposureMode } from "@t3tools/provider-core/server/mcpSession";
@@ -19,6 +20,8 @@ const DIRECT_TOOLS: ReadonlySet<string> = new Set([
   TOOL_SEARCH,
   // bottega: Agents need database tools before choosing how to store a user's data.
   ...Object.values(BOTTEGA_BASE_TOOLS),
+  // bottega: The task context names these tools directly.
+  ...Object.values(BaseAccessTools),
   // bottega: A skill can name its tools without a discovery round trip.
   ...Object.values(BOTTEGA_OPEN_ARTIFACT_TOOLS),
   // bottega: The selected Create App skill names these tools directly.

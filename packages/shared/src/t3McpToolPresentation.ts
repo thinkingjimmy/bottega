@@ -2,6 +2,8 @@
 import {
   BOTTEGA_APP_TOOLS,
   BOTTEGA_BASE_TOOLS,
+  // bottega: Use the established Base activity presentation.
+  BaseAccessTools,
   BOTTEGA_INLINE_QUESTION_TOOLS,
 } from "@t3tools/contracts/bottega";
 
@@ -157,6 +159,10 @@ const T3_MCP_TOOL_DEFINITIONS = {
     ["Publish", "Publishing", "Published", "an App"],
     "app-publish",
   ),
+  // bottega: No record values appear in a tool title.
+  [BaseAccessTools.request]: baseTool,
+  [BaseAccessTools.read]: baseTool,
+  [BaseAccessTools.propose]: baseTool,
   [BOTTEGA_BASE_TOOLS.listTables]: baseTool,
   [BOTTEGA_BASE_TOOLS.query]: baseTool,
   [BOTTEGA_BASE_TOOLS.exec]: baseTool,

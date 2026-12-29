@@ -7,7 +7,11 @@ const harness = vi.hoisted(() => ({
   Passthrough: ({ children }: { children?: unknown }) => children,
 }));
 
-vi.mock("react-native", () => ({ View: harness.Passthrough }));
+// bottega: ProjectFolderRow renders a hairline section divider via StyleSheet.hairlineWidth.
+vi.mock("react-native", () => ({
+  StyleSheet: { hairlineWidth: 1 },
+  View: harness.Passthrough,
+}));
 vi.mock("expo-image", () => ({
   Image: (props: { source: { uri: string }; style: { opacity?: number }; onLoad: () => void }) => (
     <img

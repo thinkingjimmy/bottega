@@ -638,6 +638,8 @@ export const WS_METHODS = {
   appDataGetMetadata: "appData.getMetadata",
   appDataPreviewRetentionPolicy: "appData.previewRetentionPolicy",
   appDataApplyRetentionPolicy: "appData.applyRetentionPolicy",
+  // bottega: Client data and approvals are encrypted independently of the route.
+  baseAccess: "bottega.baseAccess.v1",
   appDataListGrants: "appData.listGrants",
   appDataGrantProject: "appData.grantProject",
   appDataRevokeProject: "appData.revokeProject",
@@ -2490,6 +2492,12 @@ const WsAppDataApplyRetentionPolicyRpc = Rpc.make(WS_METHODS.appDataApplyRetenti
   success: Apps.ProjectDbApplyRetentionResult,
   error: projectDbRpcError,
 });
+// bottega: All Base client operations share an authenticated envelope.
+const WsBaseAccessRpc = Rpc.make(WS_METHODS.baseAccess, {
+  payload: Apps.BaseAccessPacket,
+  success: Apps.BaseAccessPacket,
+  error: projectDbRpcError,
+});
 const WsAppDataListGrantsRpc = Rpc.make(WS_METHODS.appDataListGrants, {
   payload: Apps.AppDataListGrantsInput,
   success: Apps.AppDataListGrantsResult,
@@ -4101,6 +4109,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsAppDataGetMetadataRpc,
   WsAppDataPreviewRetentionPolicyRpc,
   WsAppDataApplyRetentionPolicyRpc,
+  // bottega: Register the Base access channel.
+  WsBaseAccessRpc,
   WsAppDataListGrantsRpc,
   WsAppDataGrantProjectRpc,
   WsAppDataRevokeProjectRpc,

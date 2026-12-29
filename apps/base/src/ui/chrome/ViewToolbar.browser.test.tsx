@@ -228,6 +228,91 @@ it("merges host sidebar and window actions into TableActionsMenu and applies mer
   await expect.element(page.getByRole("menuitem", { name: "Remove from sidebar" })).toBeVisible();
   await userEvent.click(page.getByRole("menuitem", { name: "Open in new window" }));
   expect(openInNewWindow).toHaveBeenCalledTimes(1);
+
+  // Unfocused Base merged header dims cleanly, delivers the final false when gaining focus,
+  // and never leaves local hover stuck after focus or host-hover handoff.
+  const hoverReports: boolean[] = [];
+  const renderMergedHeader = (headerUnfocused: boolean, headerHoveredByHost: boolean) => (
+    <BaseLocaleProvider>
+      <TooltipProvider>
+        <section className="workbench" data-compact="">
+          <TableHeader
+            table={table}
+            compact
+            switcher={<TableSwitcher tables={[table]} active={table} select={noop} create={noop} />}
+            canWrite
+            writable
+            exporting={false}
+            exportCsv={noop}
+            importCsv={noop}
+            showStats={noop}
+            changeStructure={noop}
+            hostPin={{ canToggle: true, pinned: true }}
+            onTogglePin={togglePin}
+            onOpenInNewWindow={openInNewWindow}
+            headerUnfocused={headerUnfocused}
+            headerHoveredByHost={headerHoveredByHost}
+            onHeaderHover={(hovered) => hoverReports.push(hovered)}
+          />
+          <div data-testid="base-body-sink" style={{ height: "120px" }} />
+        </section>
+      </TooltipProvider>
+    </BaseLocaleProvider>
+  );
+
+  const row = () => container.querySelector<HTMLElement>(".desktop-table-bar .table-header-row")!;
+  const expectRowOpacity = async (expected: number) => {
+    await vi.waitFor(() => {
+      for (const anim of document.getAnimations()) anim.finish();
+      expect(Number.parseFloat(getComputedStyle(row()).opacity)).toBeCloseTo(expected, 2);
+    });
+  };
+
+  try {
+    document.documentElement.setAttribute("data-header-unfocused", "true");
+    await screen.rerender(renderMergedHeader(true, false));
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    await userEvent.hover(screen.getByTestId("base-body-sink"));
+    await expectRowOpacity(0.45);
+
+    // Hover header -> focus card -> move into body -> unfocus card: final false must be reported and row must re-dim.
+    await userEvent.hover(bar);
+    await expectRowOpacity(1);
+    expect(hoverReports).toEqual([true]);
+
+    document.documentElement.removeAttribute("data-header-unfocused");
+    await screen.rerender(renderMergedHeader(false, false));
+    expect(hoverReports).toEqual([true, false]);
+
+    await userEvent.hover(screen.getByTestId("base-body-sink"));
+    document.documentElement.setAttribute("data-header-unfocused", "true");
+    await screen.rerender(renderMergedHeader(true, false));
+    await expectRowOpacity(0.45);
+
+    // Horizontal exit onto host overlay cancelled by headerHoveredByHost must not keep data-local-hover stuck once host hover ends.
+    await userEvent.hover(bar);
+    expect(bar.getAttribute("data-local-hover")).toBe("true");
+    const barRect = bar.getBoundingClientRect();
+    bar.dispatchEvent(
+      new PointerEvent("pointerout", {
+        bubbles: true,
+        clientX: barRect.right + 10,
+        clientY: barRect.top + 10,
+      }),
+    );
+    document.documentElement.setAttribute("data-header-hovered", "true");
+    await screen.rerender(renderMergedHeader(true, true));
+    expect(bar.getAttribute("data-local-hover")).toBeNull();
+    expect(hoverReports.at(-1)).toBe(false);
+
+    await userEvent.hover(screen.getByTestId("base-body-sink"));
+    document.documentElement.removeAttribute("data-header-hovered");
+    await screen.rerender(renderMergedHeader(true, false));
+    await expectRowOpacity(0.45);
+  } finally {
+    document.documentElement.removeAttribute("data-header-unfocused");
+    document.documentElement.removeAttribute("data-header-hovered");
+  }
 });
 
 it("selects rows through mobile Workbench, clears selection across view switches, fits at 320 px, and lets Back dismiss sheets first", async () => {
@@ -1025,7 +1110,12 @@ it("exposes mobile 4-tier row height in fields sheet, gallery sort in mobile doc
       rows: rows as unknown as Row[],
       hasMore: false,
       tableVersion: "v1",
-      recordIdentity: { tableId: "tbl-mob", tableEpoch: 0, rowRevisions: ["0:1"] },
+      recordIdentity: {
+        tableId: "tbl-mob",
+        tableEpoch: 0,
+        rowRevisions: ["0:1"],
+        records: [{ key: "item-1", revision: 1 }],
+      },
     };
   };
   const mockExec = async (sql: string, params: SqlValue[] = []) => {
@@ -1077,6 +1167,18 @@ it("exposes mobile 4-tier row height in fields sheet, gallery sort in mobile doc
       } else {
         delete (sdk.ui as { setDock?: unknown }).setDock;
       }
+    },
+  };
+
+  const questions: unknown[] = [];
+  const previousAskBase = sdk.ui.askBase;
+  sdk.ui.askBase = async (question) => {
+    questions.push(question);
+  };
+  using _restoreAsk = {
+    [Symbol.dispose]() {
+      if (previousAskBase) sdk.ui.askBase = previousAskBase;
+      else delete sdk.ui.askBase;
     },
   };
 
@@ -1159,6 +1261,20 @@ it("exposes mobile 4-tier row height in fields sheet, gallery sort in mobile doc
   await using screen = await render(renderMobile("grid", false), { container });
   await expect.element(screen.getByText(/Line A/)).toBeVisible();
   expect(container.querySelectorAll(".mobile-dock-bar")).toHaveLength(1);
+
+  await userEvent.click(screen.getByRole("button", { name: "Select rows" }));
+  await userEvent.click(screen.getByRole("checkbox", { name: "Select row 1" }));
+  await userEvent.click(screen.getByRole("button", { name: "Ask agent" }));
+  expect(questions).toEqual([
+    {
+      tableId: "tbl-mob",
+      query: { fields: ["title", "media"] },
+      records: [{ key: "item-1", revision: 1 }],
+    },
+  ]);
+  await userEvent.click(screen.getByRole("button", { name: "Clear" }));
+  await userEvent.click(screen.getByRole("button", { name: "Ask agent" }));
+  expect(questions[1]).toEqual({ tableId: "tbl-mob", query: { fields: ["title", "media"] } });
 
   // Mobile fields sheet embeds the 4-button >=44px row-height radiogroup at the top.
   await userEvent.click(screen.getByRole("button", { name: "Fields" }));

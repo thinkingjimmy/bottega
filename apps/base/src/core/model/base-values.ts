@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { BaseRecordKey } from "@t3tools/contracts/bottega";
 import { z } from "zod";
 
 export const columnKind = z.enum([
@@ -76,6 +77,7 @@ export type BaseRow = {
   tableVersion?: string;
   tableId?: string;
   recordRevision?: string;
+  baseRecord?: BaseRecordKey;
 };
 
 export function isBinaryCell(column: BaseColumn, storage: SqlStorage | undefined) {

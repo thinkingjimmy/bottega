@@ -43,6 +43,8 @@ import { useHardwareBack } from "../../../lib/backHandler";
 import { AndroidHomeDockPane } from "../../apps/workspace/AndroidHomeDockPane";
 import { AndroidSpaceDetailPane } from "../../apps/workspace/AndroidSpaceDetailPane.android";
 import { AndroidSpacePane } from "../../apps/workspace/AndroidSpacePane.android";
+// bottega: Present a handed-off swipe-back Snooze sheet on the active Home root across all tabs.
+import { SwipeBackSnoozeFallbackHost } from "../../apps/workspace/SwipeBackSnoozeFallbackHost";
 import {
   ANDROID_HOME_DOCK_CLEARANCE,
   isAndroidHomePrimaryTab,
@@ -209,6 +211,8 @@ function WorkspaceRoot() {
         ) : (
           <AndroidWorkspaceNavigation onNewThread={startNewTask} />
         )}
+        {/* bottega: Present a handed-off swipe-back Snooze sheet on the active Home root across all tabs. */}
+        <SwipeBackSnoozeFallbackHost active={!layout.usesSplitView} />
       </View>
     </WorkspaceTabsContext>
   );

@@ -160,6 +160,8 @@ export const clientSessionLabel = (client: AuthClientMetadata | undefined): stri
     "Bottega client");
 
 export interface AuthenticatedSession {
+  // bottega: Only the accepting socket can vouch for the initial Base key exchange.
+  readonly trustedBaseTransport?: boolean;
   // bottega: App availability is checked against the issuing session.
   readonly clientSurface?: AuthClientMetadata["surface"];
   readonly sessionId: AuthSessionId;

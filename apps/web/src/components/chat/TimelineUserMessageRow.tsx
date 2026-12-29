@@ -4,6 +4,8 @@
  * [POS]: Renders sent prompts and actions in the conversation.
  * [PROTOCOL]: Update this header when making changes.
  */
+// bottega: Anchor approvals and source links to the question they belong to.
+import { BaseStatus, BaseSources } from "../../bottega/baseAccess/BaseCards";
 import { PopoverTrigger } from "../ui/popover";
 // bottega: Ordinary image groups expand inline before opening the gallery.
 import { MessageImageStack } from "~/bottega/MessageImageStack";
@@ -451,6 +453,8 @@ export function UserMessageRow({ row }: { row: Extract<TimelineRow, { kind: "mes
   const item = row.projectedItem?.item;
   const modelSwitch = item?.type === "user_message" ? item.modelSwitch : undefined;
   const note = useModelSwitchNote(ctx.activeThreadEnvironmentId, modelSwitch);
+  // bottega: A server continuation is not a message written by the user.
+  if (row.message.id.startsWith("base-resume:")) return <BaseStatus id={row.message.id} />;
   const specialRow =
     ctx.workflowOpening?.messageId === row.message.id ? (
       <WorkflowOpeningBlock
@@ -484,7 +488,11 @@ export function UserMessageRow({ row }: { row: Extract<TimelineRow, { kind: "mes
       ) : resolveUserMessagePresentation(row.message).attribution === "automation" ? (
         <AutomationMessageRow row={row} note={note} />
       ) : (
-        <UserTimelineRow row={row} note={note} />
+        <>
+          <UserTimelineRow row={row} note={note} />
+          {/* bottega: Show sources used under an existing grant. */}
+          <BaseSources id={row.message.id} />
+        </>
       )}
     </>
   );

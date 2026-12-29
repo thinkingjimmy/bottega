@@ -427,6 +427,7 @@ it.each([false, true])("uploads and renews attachment access (native: %s)", asyn
     expect(sdk.ui.togglePin).toBeUndefined();
     expect(sdk.ui.openInNewWindow).toBeUndefined();
     expect(sdk.ui.closeCard).toBeUndefined();
+    expect(sdk.ui.setHeaderHover).toBeUndefined();
   }
 });
 
@@ -443,6 +444,7 @@ it.each([false, true])(
         togglePin: true,
         openInNewWindow: true,
         closeCard: true,
+        headerHover: true,
         openProjectFile: true,
         searchProjectFiles: true,
       },
@@ -462,6 +464,7 @@ it.each([false, true])(
     expect(sdk.ui.togglePin).toBeUndefined();
     expect(sdk.ui.openInNewWindow).toBeUndefined();
     expect(sdk.ui.closeCard).toBeUndefined();
+    expect(sdk.ui.setHeaderHover).toBeUndefined();
     expect(sdk.ui.openProjectFile).toBeUndefined();
     expect(sdk.ui.searchProjectFiles).toBeUndefined();
     const initial = await sdk.init();
@@ -534,6 +537,11 @@ it.each([false, true])(
     expect(host.calls.at(-1)).toMatchObject({
       method: "ui.closeCard",
       params: {},
+    });
+    await sdk.ui.setHeaderHover(true);
+    expect(host.calls.at(-1)).toMatchObject({
+      method: "ui.setHeaderHover",
+      params: { hovered: true },
     });
     expect(await sdk.ui.openProjectFile({ path: ".agents/skills/demo/SKILL.md" })).toEqual({
       status: "opened",

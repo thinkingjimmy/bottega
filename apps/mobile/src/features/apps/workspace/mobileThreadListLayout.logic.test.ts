@@ -22,7 +22,14 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { PendingNewTask } from "../../../state/use-pending-new-tasks";
 import { makeThreadShellFixture } from "../../../test-fixtures";
-import { buildThreadListItems, buildThreadListListItems } from "../../threads/threadList";
+import {
+  buildThreadListItems,
+  buildThreadListListItems,
+  threadListListItemsAreEqual,
+  type ProjectFolderListItem,
+  type ThreadListListItem,
+} from "../../threads/threadList";
+import { buildHomeProjectScopes } from "../../home/homeThreadList";
 import {
   decorateMobileThreadListItems,
   isMultiLineSidebarLayout,
@@ -424,6 +431,27 @@ describe("decorateMobileThreadListItems (Pinned/Inbox shelves & smart hairlines)
       "draft-2": false,
     });
 
+    // Drafts following Pinned receive a section divider; drafts starting the list do not.
+    expect(multi.filter((i) => i.type === "pending").map((i) => i.pendingTopBreak)).toEqual([
+      "section",
+      undefined,
+    ]);
+    const [leadingDraft] = decorateMobileThreadListItems({
+      items: [base.find((i) => i.type === "pending")!],
+      folderMode: false,
+      searching: false,
+      pinnedShelfExpanded: true,
+      shelfDisabled: false,
+      multiLineTemplate: true,
+      selectedThreadKey: null,
+    });
+    expect(leadingDraft).toMatchObject({ type: "pending", pendingTopBreak: "first" });
+    if (leadingDraft?.type === "pending") {
+      expect(
+        threadListListItemsAreEqual(leadingDraft, { ...leadingDraft, pendingTopBreak: "section" }),
+      ).toBe(false);
+    }
+
     // Minimal 1-line mode suppresses hairlines on consecutive drafts too.
     const minimalWithDrafts = decorateMobileThreadListItems({
       items: base,
@@ -439,5 +467,82 @@ describe("decorateMobileThreadListItems (Pinned/Inbox shelves & smart hairlines)
         .filter((i) => i.type === "pending")
         .every((i) => i.showTrailingDivider === false),
     ).toBe(true);
+  });
+
+  it("assigns proximity-aware topBreak across folders and utility shelves and detects recycled-cell changes", () => {
+    const scopes = buildHomeProjectScopes({
+      environmentId: null,
+      projectGroupingMode: "separate",
+      projects: (["proj-a", "proj-b", "proj-c"] as const).map((id) => ({
+        environmentId: ENV,
+        id: ProjectId.make(id),
+        title: id,
+        workspaceRoot: `/repo/${id}`,
+        repositoryIdentity: null,
+        defaultModelSelection: null,
+        scripts: [],
+        createdAt: NOW,
+        updatedAt: NOW,
+        pinnedAt: null,
+      })),
+    });
+    const folder = (index: number, expanded: boolean): ProjectFolderListItem => ({
+      type: "project-folder",
+      key: `project-folder:${scopes[index]!.key}`,
+      scope: scopes[index]!,
+      hiddenCount: expanded ? 0 : 1,
+      dot: null,
+      expanded,
+    });
+    const threadRow = buildBase().find((i) => i.type === "thread" && !i.item.pinned)!;
+    const decorate = (items: readonly ThreadListListItem[]) =>
+      decorateMobileThreadListItems({
+        items,
+        folderMode: true,
+        searching: false,
+        pinnedShelfExpanded: true,
+        shelfDisabled: false,
+        multiLineTemplate: true,
+        selectedThreadKey: null,
+      });
+
+    const collapsedShelves = decorate([
+      folder(0, true),
+      threadRow,
+      folder(1, false),
+      folder(2, false),
+      { type: "snoozed-shelf", key: "snoozed-shelf", count: 1, expanded: false, disabled: false },
+      { type: "settled-shelf", key: "settled-shelf", count: 1, expanded: false, disabled: false },
+    ]);
+    expect(
+      collapsedShelves
+        .filter((i): i is Extract<typeof i, { readonly topBreak?: string }> => "topBreak" in i)
+        .map((i) => [i.key, i.topBreak]),
+    ).toEqual([
+      [folder(0, true).key, "first"],
+      [folder(1, false).key, "section"],
+      [folder(2, false).key, "compact"],
+      ["snoozed-shelf", "section"],
+      ["settled-shelf", "compact"],
+    ]);
+
+    const expandedSnoozed = decorate([
+      { type: "snoozed-shelf", key: "snoozed-shelf", count: 1, expanded: true, disabled: false },
+      threadRow,
+      { type: "settled-shelf", key: "settled-shelf", count: 1, expanded: false, disabled: false },
+    ]);
+    const settledAfterRows = expandedSnoozed.find((i) => i.type === "settled-shelf")!;
+    expect(settledAfterRows).toMatchObject({ type: "settled-shelf", topBreak: "section" });
+
+    const folderC = collapsedShelves.find(
+      (i): i is ProjectFolderListItem => i.key === folder(2, false).key,
+    )!;
+    expect(threadListListItemsAreEqual(folderC, { ...folderC, topBreak: "section" })).toBe(false);
+    expect(
+      threadListListItemsAreEqual(
+        collapsedShelves.find((i) => i.type === "settled-shelf")!,
+        settledAfterRows,
+      ),
+    ).toBe(false);
   });
 });

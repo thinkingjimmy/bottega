@@ -5,15 +5,19 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { RegistryProvider } from "@effect/atom-react";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { AuthPreviewOperateScope } from "@t3tools/contracts/auth";
 import { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
 import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
-import { useRef } from "react";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import { useContext, useEffect, useRef } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
+import { MultiColumnArtifactCardContext } from "~/bottega/artifacts/artifactCardContext";
 import { BrowserSurfaceSlot } from "~/browser/BrowserSurfaceSlot";
 import { browserSurfaceElementId, useBrowserSurfaceStore } from "~/browser/browserSurfaceStore";
 import { WorkspaceTitlebarControls } from "~/components/chat/PanelLayoutControls";
@@ -24,7 +28,8 @@ import {
   useRightPanelStore,
   type RightPanelSurface,
 } from "~/rightPanelStore";
-import { render } from "../../../test/render";
+import { environmentSession } from "~/state/session";
+import { render, stubGlobal } from "../../../test/render";
 
 import {
   __resetMultiColumnWeightsStoreForTests,
@@ -36,6 +41,7 @@ import {
   MultiColumnChatColumn,
   MultiColumnChatHeaderTrailing,
   MultiColumnHeaderAddTrigger,
+  MultiColumnHeaderLeadingControls,
   MultiColumnWorkspaceShell,
   useMultiColumnWorkspace,
   type MultiColumnAddActionProps,
@@ -87,6 +93,23 @@ function resetState() {
     desktopWorkspaceLayout: "multi-column",
     topTabBarEnabled: false,
   });
+}
+
+function ArtifactCardContextProbe({ tabId }: { readonly tabId: string }) {
+  const ctx = useContext(MultiColumnArtifactCardContext);
+  const onServerControlChange = ctx?.onServerControlChange;
+  useEffect(() => {
+    onServerControlChange?.(tabId, true);
+    return () => onServerControlChange?.(tabId, false);
+  }, [onServerControlChange, tabId]);
+  return (
+    <div
+      data-artifact-context-probe={tabId}
+      data-card-focused={String(ctx?.focused ?? "")}
+      data-card-header-hovered={String(ctx?.headerHovered ?? "")}
+      data-card-host-hover-only={String(ctx?.hostHoverOnly ?? "")}
+    />
+  );
 }
 
 function TestMultiColumnHarness({
@@ -173,12 +196,15 @@ function TestMultiColumnHarness({
             {surface.kind === "preview" &&
               surface.resourceId &&
               previewSessions[surface.resourceId]?.artifactItemId && (
-                <BrowserSurfaceSlot
-                  tabId={surface.resourceId}
-                  visible={!hidden}
-                  layoutVersion={layoutVersion}
-                  className="h-60 w-full"
-                />
+                <>
+                  <ArtifactCardContextProbe tabId={surface.resourceId} />
+                  <BrowserSurfaceSlot
+                    tabId={surface.resourceId}
+                    visible={!hidden}
+                    layoutVersion={layoutVersion}
+                    className="h-60 w-full"
+                  />
+                </>
               )}
           </div>
         )}
@@ -192,11 +218,14 @@ function TestMultiColumnHarness({
             onToggleMaximized={() => {}}
             maximizeShortcutLabel={null}
           >
-            <MultiColumnHeaderAddTrigger
-              workspace={workspace}
-              previewSessions={previewSessions}
-              addActions={addActions}
-            />
+            <div className="flex h-full shrink-0 items-center gap-1.5" data-panel-layout-controls>
+              <MultiColumnHeaderLeadingControls workspace={workspace} addActions={addActions} />
+              <MultiColumnHeaderAddTrigger
+                workspace={workspace}
+                previewSessions={previewSessions}
+                addActions={addActions}
+              />
+            </div>
           </WorkspaceTitlebarControls>
         ) : null}
         {withChatControls ? (
@@ -204,7 +233,10 @@ function TestMultiColumnHarness({
             data-chat-column=""
             className={`flex flex-1 flex-col ${MULTI_COLUMN_CHAT_COLUMN_CLASS}`}
           >
-            <header className="flex h-10 items-center justify-between border-b px-3">
+            <header
+              data-chat-header=""
+              className="group/chat-header flex h-10 items-center justify-between border-b px-3"
+            >
               <span>Main chat</span>
               <MultiColumnChatHeaderTrailing />
             </header>
@@ -684,6 +716,53 @@ describe("MultiColumnWorkspaceShell", () => {
     expect(content.getBoundingClientRect().width).toBe(0);
     expect(useBrowserSurfaceStore.getState().byTabId.document?.visible).toBe(false);
     expect(guest.getAnimations()).toHaveLength(0);
+
+    // Overflow the shelf rail, scroll it, and verify restoring a scrolled chip starts from its scrolled position.
+    const overflowIds = Array.from({ length: 18 }, (_, index) =>
+      ThreadId.make(`overflow-side-${index + 1}`),
+    );
+    for (const sideId of overflowIds) {
+      store.openThread(THREAD_REF, sideId);
+      store.minimizeSurfaces(THREAD_REF, [`thread:${sideId}`]);
+    }
+    const rail = canvas.querySelector<HTMLElement>("[data-multi-column-shelf-rail]")!;
+    const targetSideId = overflowIds[7]!;
+    const targetSideKey = `thread:${targetSideId}`;
+    const targetChip = () =>
+      canvas.querySelector<HTMLElement>(`[data-multi-column-minimized-chip="${targetSideKey}"]`);
+    await vi.waitFor(() => {
+      expect(targetChip()).not.toBeNull();
+      expect(rail.scrollWidth).toBeGreaterThan(rail.clientWidth + 160);
+    });
+    for (const animation of canvas.getAnimations()) animation.finish();
+    rail.scrollLeft = 0;
+    const preScrollRect = targetChip()!.getBoundingClientRect();
+    rail.scrollLeft = 200;
+    const scrolledRect = targetChip()!.getBoundingClientRect();
+    expect(scrolledRect.left).toBeLessThan(preScrollRect.left - 100);
+    await userEvent.click(
+      targetChip()!.querySelector<HTMLButtonElement>("button[aria-label^='Restore ']")!,
+    );
+    await vi.waitFor(() => expect(targetChip()).toBeNull());
+    const restoredSideCard = canvas.querySelector<HTMLElement>(
+      `[data-multi-column-card="${targetSideKey}"]`,
+    )!;
+    const sideFrom = seek(restoredSideCard, 0);
+    expect(sideFrom.left + sideFrom.width / 2).toBeCloseTo(
+      scrolledRect.left + scrolledRect.width / 2,
+      0,
+    );
+    for (const animation of canvas.getAnimations()) animation.finish();
+    store.closeSurfaces(
+      THREAD_REF,
+      overflowIds.map((sideId) => `thread:${sideId}`),
+    );
+    await vi.waitFor(() =>
+      expect(canvas.querySelectorAll("[data-multi-column-minimized-chip]").length).toBe(1),
+    );
+    for (const animation of canvas.getAnimations()) animation.finish();
+    rail.scrollLeft = 0;
+
     const destination = chip()!.getBoundingClientRect();
     store.restoreSurfaces(THREAD_REF, ["browser:document"], "browser:document");
     await vi.waitFor(() => expect(chip()).toBeNull());
@@ -1205,5 +1284,158 @@ describe("MultiColumnWorkspaceShell", () => {
       expect(document.querySelector('[data-multi-column-chat-off-canvas="true"]')).toBeNull();
       expect(document.querySelector("[data-multi-column-closed-trigger]")).toBeNull();
     });
+  });
+
+  it("dims unfocused conversation and tool card headers uniformly and restores active contrast on header hover in light and dark mode", async () => {
+    await page.viewport(1440, 900);
+    resetState();
+    useRightPanelStore.getState().open(THREAD_REF, "diff");
+
+    await using _screen = await render(
+      <TestMultiColumnHarness previewSessions={{}} withChatControls />,
+    );
+
+    const chatColumn = document.querySelector<HTMLElement>("[data-chat-column]")!;
+    const chatHeader = chatColumn.querySelector<HTMLElement>("[data-chat-header]")!;
+    const chatTitle = chatHeader.querySelector<HTMLElement>("span")!;
+    const chatActions = chatHeader.querySelector<HTMLElement>(
+      '[data-multi-column-thread-actions="chat"]',
+    )!;
+    const diffCard = document.querySelector<HTMLElement>('[data-multi-column-card="diff"]')!;
+    const diffHeader = diffCard.querySelector<HTMLElement>(
+      '[data-multi-column-card-header="diff"]',
+    )!;
+    const diffDimRegions = Array.from(
+      diffHeader.querySelectorAll<HTMLElement>("[data-multi-column-header-dim]"),
+    );
+    expect(diffDimRegions).toHaveLength(2);
+
+    // Chat is initially focused; Diff is unfocused and dims both its title group and window controls.
+    expect(chatColumn.getAttribute("data-multi-column-focused")).toBe("true");
+    expect(diffCard.getAttribute("data-multi-column-focused")).toBe("false");
+
+    const expectOpacity = async (el: HTMLElement, expected: number) => {
+      await vi.waitFor(() => {
+        expect(Number.parseFloat(getComputedStyle(el).opacity)).toBeCloseTo(expected, 2);
+      });
+    };
+
+    try {
+      for (const [dark, dimmed] of [
+        [false, 0.45],
+        [true, 0.55],
+      ] as const) {
+        document.documentElement.classList.toggle("dark", dark);
+
+        // Move pointer away from both headers first.
+        await userEvent.hover(document.querySelector('[data-rendered-surface="diff"]')!);
+        await expectOpacity(diffDimRegions[0]!, dimmed);
+        await expectOpacity(diffDimRegions[1]!, dimmed);
+        await expectOpacity(chatTitle, 1);
+        await expectOpacity(chatActions, 1);
+
+        // Hovering the unfocused tool card header activates BOTH title and controls.
+        await userEvent.hover(diffDimRegions[0]!);
+        await expectOpacity(diffDimRegions[0]!, 1);
+        await expectOpacity(diffDimRegions[1]!, 1);
+
+        // Clicking Diff focuses it so Chat becomes unfocused and dims both title and actions.
+        await userEvent.click(document.querySelector('[data-rendered-surface="diff"]')!);
+        await vi.waitFor(() => {
+          expect(diffCard.getAttribute("data-multi-column-focused")).toBe("true");
+          expect(chatColumn.getAttribute("data-multi-column-focused")).toBe("false");
+        });
+        await expectOpacity(chatTitle, dimmed);
+        await expectOpacity(chatActions, dimmed);
+
+        // Hovering the unfocused conversation header activates BOTH title and trailing controls.
+        await userEvent.hover(chatTitle);
+        await expectOpacity(chatTitle, 1);
+        await expectOpacity(chatActions, 1);
+
+        // Refocus Chat before switching theme.
+        await userEvent.click(chatColumn.querySelector(".flex-1")!);
+        await vi.waitFor(() => {
+          expect(chatColumn.getAttribute("data-multi-column-focused")).toBe("true");
+          expect(diffCard.getAttribute("data-multi-column-focused")).toBe("false");
+        });
+      }
+
+      // Streamed server artifact card forwards top-band hover to the guest and explicitly clears it on direct top/side exit.
+      using _desktopBridge = stubGlobal("desktopBridge", { preview: {} });
+      const streamedArtifact = makePreview("art-stream", {
+        artifactItemId: "item-stream",
+        title: "Streamed Deck",
+      });
+      useRightPanelStore.getState().openBrowser(THREAD_REF, "art-stream");
+      await _screen.rerender(
+        <RegistryProvider
+          initialValues={[
+            [
+              environmentSession.sessionStateAtom(ENV_ID),
+              AsyncResult.success({
+                authenticated: true,
+                scopes: [AuthPreviewOperateScope],
+              }) as never,
+              { skipInitialRun: true },
+            ],
+          ]}
+        >
+          <TestMultiColumnHarness
+            previewSessions={{ "art-stream": streamedArtifact }}
+            withChatControls
+          />
+        </RegistryProvider>,
+      );
+      await vi.waitFor(() => {
+        expect(
+          document.querySelector('[data-multi-column-merged-header="artifact"]'),
+        ).not.toBeNull();
+      });
+      // Focus Chat so the streamed artifact card is unfocused.
+      await userEvent.click(document.querySelector<HTMLElement>("[data-chat-column] .flex-1")!);
+      const artifactBody = document.querySelector<HTMLElement>(
+        '[data-multi-column-card-body="browser:art-stream"]',
+      )!;
+      const artifactMergedHeader = document.querySelector<HTMLElement>(
+        '[data-multi-column-merged-header="artifact"]',
+      )!;
+      const probe = document.querySelector<HTMLElement>(
+        '[data-artifact-context-probe="art-stream"]',
+      )!;
+      await vi.waitFor(() => {
+        expect(probe.dataset.cardFocused).toBe("false");
+        expect(probe.dataset.cardHeaderHovered).toBe("false");
+        expect(probe.dataset.cardHostHoverOnly).toBe("true");
+      });
+
+      const bodyRect = artifactBody.getBoundingClientRect();
+      artifactBody.dispatchEvent(
+        new PointerEvent("pointermove", {
+          bubbles: true,
+          clientX: bodyRect.left + 80,
+          clientY: bodyRect.top + 12,
+        }),
+      );
+      await vi.waitFor(() => {
+        expect(artifactMergedHeader.getAttribute("data-multi-column-header-hovered")).toBe("true");
+        expect(probe.dataset.cardHeaderHovered).toBe("true");
+      });
+
+      // Leaving directly upward from the header band clears both host and streamed-guest hover immediately.
+      artifactBody.dispatchEvent(
+        new PointerEvent("pointerout", {
+          bubbles: true,
+          clientX: bodyRect.left + 80,
+          clientY: bodyRect.top - 10,
+        }),
+      );
+      await vi.waitFor(() => {
+        expect(artifactMergedHeader.getAttribute("data-multi-column-header-hovered")).toBeNull();
+        expect(probe.dataset.cardHeaderHovered).toBe("false");
+      });
+    } finally {
+      document.documentElement.classList.remove("dark");
+    }
   });
 });

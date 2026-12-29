@@ -27,6 +27,7 @@ import {
   BaseDockPayload,
   BaseHeaderPayload,
   BaseMenuPayload,
+  ProjectBaseSelection,
   BaseSearchStatePayload,
   BASE_TABLE_LIST_ROUTE,
   maxBaseRouteLength,
@@ -166,6 +167,9 @@ export interface AppBrowserBridgePushHandle {
 
 const isEnvironmentAuthorizationError = Schema.is(EnvironmentAuthorizationError);
 const recordParams = Schema.decodeUnknownSync(ProjectRecordRequest, { onExcessProperty: "error" });
+const baseSelectionParams = Schema.decodeUnknownSync(ProjectBaseSelection, {
+  onExcessProperty: "error",
+});
 const queryParams = Schema.decodeUnknownSync(ProjectDbQueryOptions);
 const execParams = Schema.decodeUnknownSync(ProjectDbExecOptions);
 const transactionParams = Schema.decodeUnknownSync(ProjectDbTransactionOptions);
@@ -300,11 +304,13 @@ export type AppBridgeOptions = {
     | undefined;
   onHeader?: ((header: BaseHeader) => void) | undefined;
   onDock?: ((dock: BaseDock) => void) | undefined;
+  onAskBase?: ((selection: ProjectBaseSelection) => Promise<void>) | undefined;
   onMenu?: ((menu: BaseMenu) => void) | undefined;
   onSearch?: ((state: BaseSearchState) => void) | undefined;
   onTogglePin?: (() => Promise<void> | void) | undefined;
   onOpenInNewWindow?: (() => Promise<void> | void) | undefined;
   onCloseCard?: (() => Promise<void> | void) | undefined;
+  onHeaderHover?: ((hovered: boolean) => void) | undefined;
   onOpenProjectFile?:
     | ((
         request: AppProjectFileOpenRequest,
@@ -345,10 +351,18 @@ export function createAppBridge(input: AppBridgeOptions) {
   let searchProjectFilesEnabled =
     appId === BOTTEGA_BASE_APP_ID && Boolean(input.canSearchProjectFiles);
 
+  const askBase =
+    app.builtIn &&
+    appId === BOTTEGA_BASE_APP_ID &&
+    dbTarget.kind === "project" &&
+    dbTarget.projectId === projectId
+      ? input.onAskBase
+      : undefined;
   function buildCapabilities(): BaseChromeCapabilities {
     const baseCapabilities: BaseChromeCapabilities =
       appId === BOTTEGA_BASE_APP_ID
         ? {
+            ...(askBase ? { askBase: true } : {}),
             ...(input.onHeader ? { setHeader: true } : {}),
             ...(input.onDock ? { setDock: true } : {}),
             ...(input.onMenu ? { setMenu: true } : {}),
@@ -356,6 +370,7 @@ export function createAppBridge(input: AppBridgeOptions) {
             ...(input.onTogglePin ? { togglePin: true } : {}),
             ...(input.onOpenInNewWindow ? { openInNewWindow: true } : {}),
             ...(input.onCloseCard ? { closeCard: true } : {}),
+            ...(input.onHeaderHover ? { headerHover: true } : {}),
             ...(searchProjectFilesEnabled ? { searchProjectFiles: true } : {}),
           }
         : {};
@@ -701,6 +716,7 @@ export function createAppBridge(input: AppBridgeOptions) {
         if (prefetched) return prefetched;
         return projectCall(bridgeRpc.query, bridgeRpc.appDbQuery, {
           ...parsed,
+          ...(askBase && parsed.withRecordIdentity ? { withBaseRecords: true } : {}),
           projectId: dbTarget.projectId,
         });
       }
@@ -1058,6 +1074,13 @@ export function createAppBridge(input: AppBridgeOptions) {
         const retryStatus = await downloadWith(refreshed);
         return { status: retryStatus } satisfies AppAttachmentDownloadResult;
       }
+      case "ui.askBase": {
+        assertDbTargetActive();
+        if (!askBase)
+          throw failed("method_not_found", "Only a project Base can ask about a selection.");
+        await askBase(baseSelectionParams(params));
+        return {};
+      }
       case "ui.setHeader": {
         if (appId !== BOTTEGA_BASE_APP_ID || !input.onHeader)
           throw failed("method_not_found", "Host header updates are available in Base.");
@@ -1098,6 +1121,15 @@ export function createAppBridge(input: AppBridgeOptions) {
         if (appId !== BOTTEGA_BASE_APP_ID || !input.onCloseCard)
           throw failed("method_not_found", "Closing the card is available in Base.");
         await input.onCloseCard();
+        return {};
+      }
+      case "ui.setHeaderHover": {
+        if (appId !== BOTTEGA_BASE_APP_ID || !input.onHeaderHover)
+          throw failed("method_not_found", "Header hover updates are available in Base.");
+        const hovered = Boolean(
+          params && typeof params === "object" && "hovered" in params && params.hovered === true,
+        );
+        input.onHeaderHover(hovered);
         return {};
       }
       case "ui.openProjectFile": {
@@ -1481,7 +1513,9 @@ export function createAppBridge(input: AppBridgeOptions) {
       if (
         next.headerInsets?.left !== context.headerInsets?.left ||
         next.headerInsets?.right !== context.headerInsets?.right ||
-        next.headerInsets?.height !== context.headerInsets?.height
+        next.headerInsets?.height !== context.headerInsets?.height ||
+        next.headerInsets?.focused !== context.headerInsets?.focused ||
+        next.headerInsets?.headerHovered !== context.headerInsets?.headerHovered
       ) {
         const payload: BaseHeaderInsets = next.headerInsets ?? { left: 0, right: 0 };
         port.send({

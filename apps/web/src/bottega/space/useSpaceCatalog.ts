@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { useGT } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import { AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
@@ -66,8 +67,12 @@ export function recordBaseTableOpened(
   recordOpenedKey(BASE_OPENED_STORAGE_KEY, `${environmentId}:${projectId}:${tableName}`);
 }
 
-export function recordAppDataOpened(environmentId: EnvironmentId, dataId: AppDataId) {
-  recordOpenedKey(APP_DATA_OPENED_STORAGE_KEY, `${environmentId}:${dataId}`);
+export function recordAppDataOpened(
+  environmentId: EnvironmentId,
+  dataId: AppDataId,
+  tableId?: string,
+) {
+  recordOpenedKey(APP_DATA_OPENED_STORAGE_KEY, `${environmentId}:${dataId}:${tableId ?? ""}`);
 }
 
 function useReadableEnvironments(): ReadonlyArray<EnvironmentId> {
@@ -124,6 +129,7 @@ export function usePinnedOpenArtifacts(): ReadonlyArray<{
 }
 
 export function useSpaceCatalog() {
+  const gt = useGT();
   const { groups: directoryGroups } = useDirectoryCatalog();
   const artifactGroups = useOpenArtifactGroups();
   const appDataGroups = useAppDataGroups();
@@ -192,34 +198,45 @@ export function useSpaceCatalog() {
     const environmentLabel = multiEnvironment ? envLabels.get(group.environmentId) : undefined;
     for (const dataset of group.datasets) {
       const visibleTables = dataset.tables.filter((table) => !table.hidden);
-      const totalVisibleRows = visibleTables.reduce((sum, table) => sum + table.rowCount, 0);
-      const openedKey = `${group.environmentId}:${dataset.dataId}`;
-      items.push({
-        kind: "appData",
-        id: `appData:${group.environmentId}:${dataset.dataId}`,
-        environmentId: group.environmentId,
-        environmentLabel,
-        dataId: dataset.dataId,
-        appId: dataset.appId,
-        title: dataset.name,
-        description: dataset.description,
-        projectId: null,
-        projectName: null,
-        projectKey: spaceProjectFilterKey(group.environmentId, null),
-        pinned: false,
-        createdAt: dataset.createdAt,
-        updatedAt: dataset.updatedAt,
-        openedAt: appDataOpenedMap[openedKey] ?? null,
-        timeZone: dataset.timeZone,
-        sizeBytes: dataset.sizeBytes,
-        quotaBytes: dataset.quotaBytes,
-        dataVersion: dataset.dataVersion,
-        retentionPolicy: dataset.retentionPolicy,
-        tables: dataset.tables,
-        visibleTables,
-        totalVisibleRows,
-        authorizedProjectCount: dataset.authorizedProjectCount,
-      });
+      for (const table of visibleTables.length ? visibleTables : [undefined]) {
+        const totalVisibleRows = table?.rowCount ?? 0;
+        const openedKey = `${group.environmentId}:${dataset.dataId}:${table?.tableId ?? ""}`;
+        items.push({
+          kind: "appData",
+          id: `appData:${openedKey}`,
+          tableId: table?.tableId,
+          tableName: table?.name,
+          datasetName: dataset.name,
+          environmentId: group.environmentId,
+          environmentLabel,
+          dataId: dataset.dataId,
+          appId: dataset.appId,
+          title: table
+            ? dataset.appId === "x-reader" && table.name === "x_history"
+              ? gt`Posts`
+              : table.name
+            : dataset.name,
+          description: [dataset.name, table?.description ?? dataset.description]
+            .filter(Boolean)
+            .join(" · "),
+          projectId: null,
+          projectName: null,
+          projectKey: spaceProjectFilterKey(group.environmentId, null),
+          pinned: false,
+          createdAt: dataset.createdAt,
+          updatedAt: dataset.updatedAt,
+          openedAt: appDataOpenedMap[openedKey] ?? null,
+          timeZone: dataset.timeZone,
+          sizeBytes: dataset.sizeBytes,
+          quotaBytes: dataset.quotaBytes,
+          dataVersion: dataset.dataVersion,
+          retentionPolicy: dataset.retentionPolicy,
+          tables: dataset.tables,
+          visibleTables: table ? [table] : [],
+          totalVisibleRows,
+          authorizedProjectCount: dataset.authorizedProjectCount,
+        });
+      }
     }
   }
 

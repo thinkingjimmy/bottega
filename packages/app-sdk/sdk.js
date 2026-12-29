@@ -285,6 +285,9 @@
         ? { setHeader: (header) => request("ui.setHeader", header) }
         : {}),
       ...(capabilities?.setDock ? { setDock: (dock) => request("ui.setDock", dock) } : {}),
+      ...(capabilities?.askBase
+        ? { askBase: (selection) => request("ui.askBase", selection) }
+        : {}),
       ...(capabilities?.setMenu ? { setMenu: (menu) => request("ui.setMenu", menu) } : {}),
       ...(capabilities?.setSearch ? { setSearch: (state) => request("ui.setSearch", state) } : {}),
       ...(capabilities?.togglePin ? { togglePin: () => request("ui.togglePin", {}) } : {}),
@@ -292,6 +295,12 @@
         ? { openInNewWindow: () => request("ui.openInNewWindow", {}) }
         : {}),
       ...(capabilities?.closeCard ? { closeCard: () => request("ui.closeCard", {}) } : {}),
+      ...(capabilities?.headerHover
+        ? {
+            setHeaderHover: (hovered) =>
+              request("ui.setHeaderHover", { hovered: Boolean(hovered) }),
+          }
+        : {}),
       ...(capabilities?.openProjectFile
         ? { openProjectFile: (input) => request("ui.openProjectFile", input) }
         : {}),

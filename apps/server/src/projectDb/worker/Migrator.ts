@@ -362,6 +362,16 @@ export function makeMigrator({
         const previous = knownTables.get(altered)?.columns ?? [];
         const next = nextTables.get(altered)?.columns ?? [];
         const removed = previous.filter((field) => !next.includes(field));
+        // Observe each statement. A later ADD can restore the exact previous schema.
+        const origin = origins.get(altered);
+        if (origin !== undefined && removed.length) {
+          const retire = db.prepare(`
+            INSERT INTO _bottega_field_identity (table_id, column_name, generation)
+            SELECT table_id, ?, 1 FROM _bottega_tables WHERE name = ? AND table_id IS NOT NULL
+            ON CONFLICT(table_id, column_name) DO UPDATE SET generation = generation + 1
+          `);
+          for (const field of removed) retire.run(field, origin);
+        }
         const added = next.filter((field) => !previous.includes(field));
         const to = removed.length === 1 && added.length === 1 ? added[0] : undefined;
         reconcileBaseMetadata(

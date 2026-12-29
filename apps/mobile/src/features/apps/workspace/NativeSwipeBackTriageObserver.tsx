@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Swipe-back triage action flags, localized labels, appearance mode, and commit callback.
+ * [INPUT]: Swipe-back triage action flags, localized action verbs, appearance mode, and commit callback.
  * [OUTPUT]: No-op fallback on non-iOS platforms where Android hosts its own pan gesture overlay.
  * [POS]: Platform companion for NativeSwipeBackTriageObserver.ios.tsx.
  * [PROTOCOL]: Update this header when making changes.
@@ -14,10 +14,8 @@ export interface NativeSwipeBackTriageObserverProps {
   readonly enabled: boolean;
   readonly snoozeEnabled: boolean;
   readonly snoozeLabel: string;
-  readonly snoozeArmedLabel: string;
   readonly primaryEnabled: boolean;
   readonly primaryLabel: string;
-  readonly primaryArmedLabel: string;
   readonly primarySymbol: string;
   readonly primaryTone: "settle" | "unsettle" | "unsnooze";
   readonly appearance: "light" | "dark";

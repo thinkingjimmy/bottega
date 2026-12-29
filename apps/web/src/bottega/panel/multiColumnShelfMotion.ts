@@ -4,10 +4,7 @@
  * [POS]: Shared shelf motion inside single-thread and grouped multi-column workspaces.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { animateShelfWebviews } from "./browserSurfaceShelfMotion";
-import type { MultiColumnGroupChipBucketGroup } from "./multiColumnGroupChips.logic";
-import { groupThreadColumnKey } from "./multiColumnGroupWorkspace.logic";
 import {
   MULTI_COLUMN_TRANSITION_EASING,
   type MultiColumnExitGhost,
@@ -18,18 +15,21 @@ export const SHELF_FLIGHT_CLASS =
   "data-shelf-flight:pointer-events-none data-shelf-flight:absolute data-shelf-flight:z-40 data-shelf-flight:origin-center data-shelf-flight:shadow-xl! data-shelf-flight:[grid-area:auto]!";
 export const SHELF_FLIGHT_ID = "multi-column-shelf";
 
-// A chip may represent many conversations. Its label and even its bucket can change on settle.
-const chipMembers = new WeakMap<HTMLElement, MultiColumnGroupChipBucketGroup>();
-
-export function threadShelfChipRef(bucket: MultiColumnGroupChipBucketGroup) {
-  return (node: HTMLElement | null) => {
-    if (node) chipMembers.set(node, bucket);
-  };
-}
-
 interface ShelfTarget {
   readonly chip: HTMLElement;
   readonly rect: DOMRect;
+  readonly rail: HTMLElement | null;
+  readonly railScrollLeft: number;
+}
+
+const pendingRestoreRects = new WeakMap<HTMLElement, DOMRect>();
+
+/** Captures a shelf chip's live viewport rectangle right before restoring it so scrolled rails animate from the visible chip position even if removing the chip clamps scrollLeft. */
+export function recordShelfChipRestoreRect(chip: HTMLElement | null): void {
+  if (!chip) return;
+  const rect = chip.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  pendingRestoreRects.set(chip, rect);
 }
 
 export function measureColumnShelf(canvas: HTMLElement) {
@@ -39,19 +39,10 @@ export function measureColumnShelf(canvas: HTMLElement) {
   )) {
     const rect = chip.getBoundingClientRect();
     if (!rect.width || !rect.height) continue;
-    const toolId = chip.dataset.multiColumnMinimizedChip;
-    if (toolId) {
-      targets.set(toolId, { chip, rect });
-      continue;
-    }
-    const bucket = chipMembers.get(chip);
-    if (!bucket) continue;
-    for (const { thread } of bucket.items) {
-      targets.set(groupThreadColumnKey(scopeThreadRef(thread.environmentId, thread.id)), {
-        chip,
-        rect,
-      });
-    }
+    const id = chip.dataset.multiColumnMinimizedChip ?? chip.dataset.multiColumnGroupChipThread;
+    if (!id) continue;
+    const rail = chip.closest<HTMLElement>("[data-multi-column-shelf-rail]");
+    targets.set(id, { chip, rect, rail, railScrollLeft: rail?.scrollLeft ?? 0 });
   }
   return targets;
 }
@@ -101,7 +92,20 @@ export function animateColumnShelf(input: {
       width: `${full.width}px`,
       height: `${full.height}px`,
     });
-    const { rect, chip } = target;
+    const { chip } = target;
+    let rect = target.rect;
+    if (!exit) {
+      const recordedRect = pendingRestoreRects.get(chip);
+      if (recordedRect) {
+        pendingRestoreRects.delete(chip);
+        rect = recordedRect;
+      } else if (target.rail?.isConnected) {
+        const scrollDelta = target.rail.scrollLeft - target.railScrollLeft;
+        if (scrollDelta !== 0) {
+          rect = new DOMRect(rect.left - scrollDelta, rect.top, rect.width, rect.height);
+        }
+      }
+    }
     const scale = Math.min(rect.width / full.width, rect.height / full.height);
     const dx = rect.left - full.left + (rect.width - full.width) / 2;
     const dy = rect.top - full.top + (rect.height - full.height) / 2;

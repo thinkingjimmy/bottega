@@ -48,6 +48,8 @@ import { useModelMentions } from "../state/model-mentions";
 import { mobilePreferencesAtom } from "../state/preferences";
 import { useOpenThreadLink } from "../features/threads/useOpenThreadLink";
 import { useLinkedEnvironments } from "../state/peerLinks";
+// bottega: Base references resolve on their original host and have no inline context record.
+import { BaseDraftSheet } from "../features/apps/baseAccess/BaseDraftSheet";
 import { ComposerContextSheet } from "./ComposerContextSheet";
 // bottega: Open native Design mode/style Bottom Sheet when tapping an editable Design chip.
 import {
@@ -339,6 +341,11 @@ export function ComposerEditor({
         // bottega: Pass live ./DESIGN.md state so the inline Design chip reflects custom overrides.
         hasProjectDesignFile={hasDesignSkill ? hasProjectDesignFile : undefined}
         onContextPress={(selection) => {
+          // bottega: A Base reference can show its scope before the composer expands.
+          if (collectComposerContextReferences(selection.source)[0]?.kind === "base-selection") {
+            setOpened({ ...selection, original: props.value, generation: readResetGeneration() });
+            return;
+          }
           if (chipsInert) {
             onInertChipPress?.();
             return;
@@ -404,6 +411,14 @@ export function ComposerEditor({
           onChangeDesignOptions={(next) =>
             updateComposerDesignOptions(draftKey, selectedDesignSkill.contextId, next)
           }
+          onClose={() => setOpened(null)}
+          onRemove={removeSelected}
+        />
+      ) : selectedReference?.kind === "base-selection" ? (
+        // bottega: Use the same draft range guard as other context chips on removal.
+        <BaseDraftSheet
+          key={selectedReference.contextId}
+          contextId={selectedReference.contextId}
           onClose={() => setOpened(null)}
           onRemove={removeSelected}
         />

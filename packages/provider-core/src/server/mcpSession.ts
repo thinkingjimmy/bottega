@@ -1,4 +1,5 @@
-import { BOTTEGA_BASE_TOOLS } from "@t3tools/contracts/bottega";
+// bottega: Make protected Base requests available alongside project-local tools.
+import { BaseAccessTools, BOTTEGA_BASE_TOOLS } from "@t3tools/contracts/bottega";
 import type { ResolvedMcpServer, ThreadToolOverrides } from "@t3tools/contracts/agentTools";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { OrchestrationV2AppThread } from "@t3tools/contracts/orchestrationV2";
@@ -19,6 +20,8 @@ export const CODEX_DIRECT_ONLY_T3_TOOLS = [
   "t3_thread_wait",
   "delegate_task",
   ...Object.values(BOTTEGA_BASE_TOOLS),
+  // bottega: Cross-source requests use structured input only.
+  ...Object.values(BaseAccessTools),
 ] as const;
 export const CODEX_DIRECT_ONLY_T3_TOOL_SET: ReadonlySet<string> = new Set(
   CODEX_DIRECT_ONLY_T3_TOOLS,

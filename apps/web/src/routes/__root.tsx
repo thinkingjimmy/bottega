@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// bottega: Resume pending revocations on the original client after a reconnect.
+import { BaseRevocations } from "~/bottega/baseAccess/BaseRevocations";
 import { useBroadcastMode } from "~/hooks/useBroadcastMode";
 import type { ServerLifecycleWelcomePayload } from "@t3tools/contracts/server";
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
@@ -264,6 +266,8 @@ function RootRouteBranch() {
       <GuestShareDialogHost />
       <ThreadHandoffDialogHost />
       {/* bottega: Mount project move dialog, live subscriptions, and non-blocking toasts. */}
+      {/* bottega: Revocations also run when no conversation is active. */}
+      <BaseRevocations />
       <ProjectMoveHost />
       {/* bottega: Mount the unified H1 confirmation dialog host for In-Place Action Cards. */}
       <ActionComposerDialogHost />

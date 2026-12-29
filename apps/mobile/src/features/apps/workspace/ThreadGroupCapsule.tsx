@@ -59,6 +59,7 @@ import { useWorkspaceBackNavigation } from "../../layout/workspace/useAndroidWor
 import { useSelectWorkspaceDetail } from "../../layout/workspace/useSelectWorkspaceDetail";
 import { useMobileSnooze, type SnoozeConfirmContext } from "./MobileSnoozeSheet";
 import { isFocusedThreadRoute, type SwipeBackPrimaryActionId } from "./threadSwipeBackTriage.logic";
+import { publishPendingSwipeBackSnooze } from "./ThreadSwipeBackTriageContext";
 import type { ThreadGroupSwipeBackTriage } from "./ThreadSwipeBackTriage";
 import { ThreadGroupIcon } from "../../threads/ThreadGroupEditSheet";
 import { ThreadInspectorNavigationContext } from "../../threads/thread-inspector-navigation";
@@ -1514,6 +1515,16 @@ export function useThreadGroupHeaderControl(input: {
       canSettleCurrent: headerState.canSettleCurrent,
       canReopenCurrent: headerState.canReopenCurrent,
       openSnoozeForReturn: () => snooze.open({ returnHome: true }),
+      handoffSnoozeToHome: () => {
+        if (headerState.snoozableMembers.length === 0) return;
+        publishPendingSwipeBackSnooze({
+          id: uuidv4(),
+          kind: "group",
+          groupId: headerState.group.id,
+          environmentId: currentThread.environmentId,
+          threadId: currentThread.id,
+        });
+      },
       runPrimaryAction: runGroupSwipeBackPrimary,
     },
   };

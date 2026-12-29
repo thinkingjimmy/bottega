@@ -17,6 +17,18 @@
       "types": "./src/bottega/appBridge.ts",
       "default": "./src/bottega/appBridge.ts"
     },
+    "./bottega/base-client": {
+      "types": "./src/bottega/baseClient.ts",
+      "default": "./src/bottega/baseClient.ts"
+    },
+    "./bottega/base-management": {
+      "types": "./src/bottega/baseManagement.ts",
+      "default": "./src/bottega/baseManagement.ts"
+    },
+    "./bottega/base-access": {
+      "types": "./src/bottega/baseAccess.ts",
+      "default": "./src/bottega/baseAccess.ts"
+    },
     "./bottega/app-rpc": {
       "types": "./src/bottega/appRpc.ts",
       "default": "./src/bottega/appRpc.ts"

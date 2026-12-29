@@ -1201,6 +1201,12 @@ function EditableThreadComposer(props: ThreadComposerProps) {
           >
             <View className="flex-row items-end">
               <ComposerAttachmentButton
+                // bottega: The recipient thread is fixed before opening Space.
+                baseDraft={{
+                  key: composerDraftKey,
+                  environmentId: props.environmentId,
+                  threadId: props.selectedThread.id,
+                }}
                 size={usesLargeControls ? "large" : "regular"}
                 disabled={isEditorLocked}
                 supportsFiles={

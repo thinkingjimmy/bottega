@@ -4,6 +4,8 @@
  * [POS]: Builds and dispatches mutations against the selected host.
  * [PROTOCOL]: Update this header when making changes.
  */
+// bottega: Preserve an attached Base selection across a queued send.
+import { refreshBaseDraft } from "../bottega/baseDrafts.ts";
 import { msg } from "gt-i18n";
 import { translatableMessage } from "../errors/translatable.ts";
 import { remapComposerContextAttachments } from "@t3tools/shared/composerContextReferences";
@@ -999,6 +1001,18 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
   input: StartThreadTurnInput,
 ) {
   if (input.waitForSession) yield* awaitSession();
+  // bottega: Revalidate queued selections before uploads or dispatch.
+  yield* refreshBaseDraft(input.threadId, input.message.text).pipe(
+    Effect.catch((warning) =>
+      Effect.gen(function* () {
+        const supervisor = yield* EnvironmentSupervisor.EnvironmentSupervisor;
+        return yield* new EnvironmentRpcUnavailableError({
+          environmentId: supervisor.target.environmentId,
+          ...translatableMessage(warning),
+        });
+      }),
+    ),
+  );
   const commandId = yield* allocateCommandId(input);
   const attachments = yield* persistAttachments(
     input.threadId,

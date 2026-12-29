@@ -7,7 +7,9 @@
 
 import type { ViewStyle } from "react-native";
 
-export const PROJECT_FOLDER_ICON_SIZE = 18;
+export type MobileSectionTopBreak = "first" | "section" | "compact";
+
+export const PROJECT_FOLDER_ICON_SIZE = 20;
 export const PROJECT_FOLDER_SIDEBAR_ICON_SIZE = 16;
 
 // Phone: 4pt container margin + 12pt content padding = 16pt single left/right axis.
@@ -23,18 +25,28 @@ const SIDEBAR_ROW_MARGIN_VERTICAL = 1.5;
 export const PROJECT_FOLDER_HEADER_STYLE = {
   marginHorizontal: PHONE_ROW_MARGIN,
   paddingHorizontal: PHONE_ROW_PADDING,
-  columnGap: 7,
+  columnGap: 9,
 } satisfies ViewStyle;
 
 export const PROJECT_FOLDER_SIDEBAR_HEADER_STYLE = {
   marginHorizontal: SIDEBAR_ROW_MARGIN,
   paddingHorizontal: SIDEBAR_ROW_PADDING,
-  columnGap: 6.5,
+  columnGap: 7,
 } satisfies ViewStyle;
 
 export const THREAD_LIST_SECTION_INSETS = {
   screen: PHONE_ROW_MARGIN + PHONE_ROW_PADDING,
   sidebar: SIDEBAR_ROW_MARGIN + SIDEBAR_ROW_PADDING,
+} as const;
+
+export const THREAD_LIST_SECTION_ICON_SLOTS = {
+  screen: PROJECT_FOLDER_ICON_SIZE,
+  sidebar: PROJECT_FOLDER_SIDEBAR_ICON_SIZE,
+} as const;
+
+export const THREAD_LIST_SECTION_COLUMN_GAPS = {
+  screen: PROJECT_FOLDER_HEADER_STYLE.columnGap,
+  sidebar: PROJECT_FOLDER_SIDEBAR_HEADER_STYLE.columnGap,
 } as const;
 
 export function getProjectFolderHeaderPaddingStart(sidebarPane: boolean): number {

@@ -68,7 +68,7 @@ export function useMobileSnooze(key: string | null) {
   };
 }
 
-function MobileSnoozeSheet(props: SnoozeOptions & { onClose: () => void }) {
+export function MobileSnoozeSheet(props: SnoozeOptions & { onClose: () => void }) {
   const gt = useGT();
   const m = useMessages();
   const locale = useFormattingLocale();

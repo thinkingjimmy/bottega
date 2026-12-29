@@ -17,6 +17,8 @@ export type BaseHeaderInsets = {
   readonly left: number;
   readonly right: number;
   readonly height?: number | undefined;
+  readonly focused?: boolean | undefined;
+  readonly headerHovered?: boolean | undefined;
 };
 export type BaseDockActionId = "group" | "sort" | "find" | "filter" | "fields" | "select";
 export type BaseDockAction = BaseDockActionId | "add" | "selection-clear" | "selection-delete";
@@ -103,9 +105,11 @@ export type BaseChromeCapabilities = {
   togglePin?: true | undefined;
   openInNewWindow?: true | undefined;
   closeCard?: true | undefined;
+  headerHover?: true | undefined;
   setDock?: true | undefined;
   setSearch?: true | undefined;
   setMenu?: true | undefined;
+  askBase?: true | undefined;
   openProjectFile?: true | undefined;
   searchProjectFiles?: true | undefined;
 };

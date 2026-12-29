@@ -8,6 +8,7 @@
 import { useEffect, useRef } from "react";
 import {
   ChartPie,
+  MessageCircleQuestion,
   Ellipsis,
   Images,
   Kanban,
@@ -79,6 +80,8 @@ export function ViewToolbar({
   editView,
   deleteView,
   addRow,
+  ask,
+  asking,
   onFilter,
   findRecords,
   changeSort,
@@ -99,6 +102,8 @@ export function ViewToolbar({
   editView: () => void;
   deleteView: () => void;
   addRow: () => void;
+  ask?: (() => void) | undefined;
+  asking?: boolean | undefined;
   onFilter: (filter: Filter[]) => void;
   findRecords: () => void;
   changeSort: (column: string) => void;
@@ -224,6 +229,24 @@ export function ViewToolbar({
         }
       >
         {tabs}
+        {ask ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                size={compact && !mobile ? "icon-sm" : "sm"}
+                variant="ghost"
+                aria-label={t("askBase")}
+                onClick={ask}
+                disabled={asking}
+              >
+                <MessageCircleQuestion size={15} aria-hidden />
+                {compact && !mobile ? null : t("askBase")}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t("askBase")}</TooltipContent>
+          </Tooltip>
+        ) : null}
         {mobile ? null : (
           <div className="view-actions">
             {sortable ? (

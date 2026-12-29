@@ -1,7 +1,8 @@
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- Unbundled Node loads the extension as text in dev and tests.
 import * as NodeFS from "node:fs";
 // bottega: The bridge keeps the Base declarations direct even when Pi supports tool search.
-import { BOTTEGA_BASE_TOOLS } from "@t3tools/contracts/bottega";
+// bottega: Make protected Base requests available alongside project-local tools.
+import { BaseAccessTools, BOTTEGA_BASE_TOOLS } from "@t3tools/contracts/bottega";
 import {
   T3_CODE_BROWSER_TOOL_INSTRUCTIONS,
   T3_CODE_ORCHESTRATION_INSTRUCTIONS,
@@ -124,7 +125,8 @@ export const piMcpConfig = {
   SKILL_TRAILING_PUNCTUATION: [...SKILL_TRAILING_PUNCTUATION],
   FILE_CHANGE_TOOLS: PI_FILE_CHANGE_TOOLS,
   // bottega: Database tools are always discoverable.
-  BOTTEGA_BASE_TOOLS: Object.values(BOTTEGA_BASE_TOOLS),
+  // bottega: Expose the task-bound Base tools to Pi.
+  BOTTEGA_BASE_TOOLS: [...Object.values(BOTTEGA_BASE_TOOLS), ...Object.values(BaseAccessTools)],
 };
 
 declare const __T3CODE_PI_MCP_EXTENSION__: string;

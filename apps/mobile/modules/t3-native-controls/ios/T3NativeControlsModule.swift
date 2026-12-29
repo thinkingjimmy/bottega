@@ -69,17 +69,15 @@ public final class T3NativeControlsModule: Module {
       Prop("syncKey") { (view: T3SearchDismissObserverView, value: String) in view.syncKey = value }
     }
 
-    // bottega: Observe UIKit interactive pop gestures to offer bottom-right Snooze / Settle pills on threads.
+    // bottega: Observe UIKit interactive pop gestures to offer bottom-right radial Snooze / Settle orbs on threads.
     View(BottegaSwipeBackTriageObserverView.self) {
       ViewName("SwipeBackTriageObserver")
       Events("onCommit")
       Prop("enabled") { (view: BottegaSwipeBackTriageObserverView, value: Bool) in view.enabled = value }
       Prop("snoozeEnabled") { (view: BottegaSwipeBackTriageObserverView, value: Bool) in view.snoozeEnabled = value }
       Prop("snoozeLabel") { (view: BottegaSwipeBackTriageObserverView, value: String) in view.snoozeLabel = value }
-      Prop("snoozeArmedLabel") { (view: BottegaSwipeBackTriageObserverView, value: String) in view.snoozeArmedLabel = value }
       Prop("primaryEnabled") { (view: BottegaSwipeBackTriageObserverView, value: Bool) in view.primaryEnabled = value }
       Prop("primaryLabel") { (view: BottegaSwipeBackTriageObserverView, value: String) in view.primaryLabel = value }
-      Prop("primaryArmedLabel") { (view: BottegaSwipeBackTriageObserverView, value: String) in view.primaryArmedLabel = value }
       Prop("primarySymbol") { (view: BottegaSwipeBackTriageObserverView, value: String) in view.primarySymbol = value }
       Prop("primaryTone") { (view: BottegaSwipeBackTriageObserverView, value: String) in view.primaryTone = value }
       Prop("appearance") { (view: BottegaSwipeBackTriageObserverView, value: String) in view.appearance = value }

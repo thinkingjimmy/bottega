@@ -99,6 +99,19 @@ it("decodes valid browser manifests, computes stable fingerprints, and flags str
   });
   expect(fp1).not.toBe(fp2);
 
+  const thumbnails = {
+    origin: "https://media.example",
+    paths: [{ prefix: "/photos", kind: "image" }],
+  };
+  const withThumbnails = (origin: string) =>
+    decodeBrowser({
+      ...valid,
+      observe: { ...valid.observe, thumbnails: { ...thumbnails, origin } },
+    });
+  expect(appBrowserObserveFingerprint(withThumbnails(thumbnails.origin))).not.toBe(fp1);
+  expect(() => withThumbnails("https://*.example")).toThrow();
+  expect(() => withThumbnails("http://media.example")).toThrow();
+
   expect(() =>
     decodeBrowser({
       origin: "https://reader.example",

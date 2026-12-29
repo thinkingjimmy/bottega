@@ -45,6 +45,8 @@ const CONTEXT_CHIP_PRESENTATIONS = {
   },
   skill: { accent: "#b261be", icon: "skill" },
   // bottega: Style first-party Bottega skill chips with the skill accent and icon.
+  // bottega: Base references carry no record values.
+  "base-selection": { accent: "#737373", icon: "server" },
   "bottega-skill": { accent: "#b261be", icon: "skill" },
   thread: {
     accent: "#009c96",

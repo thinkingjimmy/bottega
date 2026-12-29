@@ -280,6 +280,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.appDataGetMetadata]: "appData",
   [WS_METHODS.appDataPreviewRetentionPolicy]: "appData",
   [WS_METHODS.appDataApplyRetentionPolicy]: "appData",
+  // bottega: The service checks the combination required by each encrypted action.
+  [WS_METHODS.baseAccess]: "appData",
   [WS_METHODS.appDataListGrants]: "appData",
   [WS_METHODS.appDataGrantProject]: "appData",
   [WS_METHODS.appDataRevokeProject]: "appData",

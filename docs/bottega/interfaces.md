@@ -160,6 +160,10 @@ T3 已经实现了这三种情况（`<repo>/apps/server/src/project/ManagedProje
 | `network`              | 否   | 允许页面请求的外部 origin 的数组。只有内置 App 可以使用。Agent 生成的 App 带有这个字段时，校验失败                                                                                                                                                                                                                                                                                             |
 | `browser`              | 否   | App 浏览器视图与受限卡片快照观察声明：`origin`（精确 HTTPS 源）、`startPath`、可选 `detailPaths`、`panelTitle` 及 `observe`（`paths`、`scope`、`items`、`exclude`、`allowedLinks`、`nodeMarkers`、`maxSnapshotBytes` ≤ 32768）。声明 `browser.observe` 的 App 强制启用无外链脚本的严格 CSP（移除 `esm.sh` 与 `cdn.jsdelivr.net`）及桌面端集中 `webRequest` 与前缀级 `will-frame-navigate` 守卫 |
 
+声明 `browser.panelHeader: "app"` 时，App 自行绘制标题，右上角为宿主的关闭按钮预留 56 × 53 px。分栏时面板宽 440 px，窄窗口时面板占满浏览器区域。
+
+`browser.observe.thumbnails` 可声明一个精确 HTTPS 源和最多 16 个路径前缀，每个前缀指定 `avatar`、`image`、`video` 或 `card`。规则参与授权指纹。获得授权后，桌面端只为可见卡片生成缩略图。节点上的 `thumbnail` 包含 `kind` 和可选的 WebP `dataUrl`。每张卡片最多包含一个头像和四张预览图，正文优先使用快照字节额度。App 不接收原始图片地址和视频源。
+
 内置 App 的 `id` 以 `bottega.` 开头，例如 `bottega.base`。这个前缀对 agent 生成的 App 是保留的。
 
 ### 3.1 工作文件夹与版本

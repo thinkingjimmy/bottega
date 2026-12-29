@@ -357,7 +357,7 @@ it("rejects the restore of a snapshot that retention already dropped", async () 
   expect((await readCurrent(root, manifest.id))?.version).toBe(6);
 });
 
-it("accepts a valid browser manifest with nodeMarkers and rejects unsafe origins, selectors, or snapshot budgets", async () => {
+it("accepts a valid browser manifest with nodeMarkers and rejects thumbnail access, unsafe origins, selectors, or snapshot budgets", async () => {
   await using files = new AsyncDisposableStack();
   const { root, working } = await makeWorkspace(files);
   const withBrowser = {
@@ -395,6 +395,16 @@ it("accepts a valid browser manifest with nodeMarkers and rejects unsafe origins
     {
       ...withBrowser.browser,
       observe: { ...withBrowser.browser.observe, maxSnapshotBytes: 65536 },
+    },
+    {
+      ...withBrowser.browser,
+      observe: {
+        ...withBrowser.browser.observe,
+        thumbnails: {
+          origin: "https://images.example",
+          paths: [{ prefix: "/media", kind: "image" }],
+        },
+      },
     },
   ]) {
     await NodeFSP.writeFile(

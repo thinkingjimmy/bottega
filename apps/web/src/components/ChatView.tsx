@@ -5,13 +5,19 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// bottega: Bind approval and result cards to the active conversation.
+import { BaseCards, BaseProvider } from "../bottega/baseAccess/BaseCards";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
   composerRequiresModifier,
   composerShortcutEmpty,
 } from "@t3tools/client-runtime/composer-shortcut-context";
-// bottega: Align fixed no-drag overlay inside the card header when the top tab bar is active.
-import { TOP_TABS_FIXED_TITLEBAR_CONTROLS_CLASS } from "~/bottega/sidebar/workspaceFrame";
+// bottega: Align fixed no-drag overlay inside the card header when TopTabBar or Multi-column is active.
+import {
+  MULTI_COLUMN_CONTROLS_NO_DRAG_CLASS,
+  multiColumnControlsNoDragProps,
+  TOP_TABS_FIXED_TITLEBAR_CONTROLS_CLASS,
+} from "~/bottega/sidebar/workspaceFrame";
 // bottega: The bar that replaces the composer while the thread's computer is off or paused.
 import { useRemoteControlComposerBar } from "~/bottega/composer/RemoteControlComposerBar";
 // bottega: Labs Multi-column workspace shell, hook, and card framing classes.
@@ -21,6 +27,7 @@ import {
   MULTI_COLUMN_CHAT_COLUMN_CLASS,
   MULTI_COLUMN_CHAT_HEADER_CLASS,
   MultiColumnHeaderAddTrigger,
+  MultiColumnHeaderLeadingControls,
   MultiColumnChatColumn,
   MultiColumnChatHeader,
   MultiColumnChatHeaderLeading,
@@ -4526,9 +4533,15 @@ export default function ChatView(props: ChatViewProps) {
     rightPanelAvailable: activeProject !== null,
     rightPanelOpen,
     rightPanelShortcutLabel: shortcutLabelForCommand(keybindings, "rightPanel.toggle"),
-    // bottega: Replace the third-column toggle button with + Add / Restore while Multi-column cards are active.
+    // bottega: Replace the third-column toggle button with Closed / Thread details / + Add while Multi-column cards are active.
     ...(multiColumn.cardsActive && activeThreadRef
       ? {
+          leadingControl: (
+            <MultiColumnHeaderLeadingControls
+              workspace={multiColumn}
+              addActions={panelLauncherProps}
+            />
+          ),
           rightPanelControlOverride: (
             <MultiColumnHeaderAddTrigger
               workspace={multiColumn}
@@ -4948,11 +4961,13 @@ export default function ChatView(props: ChatViewProps) {
             {isElectron && rightPanelControlsAtRoot && !multiColumn.shelfActive ? (
               <span
                 aria-hidden
-                // bottega: Keep the fixed no-drag overlay sized to the window topbar height (or card topbar under TopTabBar).
+                // bottega: Keep the fixed no-drag overlay aligned to the window topbar height (or card topbar under TopTabBar) and sized to Multi-column's live right controls.
                 className={cn(
                   "pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] h-[var(--workspace-window-topbar-height)] w-28 [-webkit-app-region:no-drag]",
+                  MULTI_COLUMN_CONTROLS_NO_DRAG_CLASS,
                   TOP_TABS_FIXED_TITLEBAR_CONTROLS_CLASS,
                 )}
+                {...multiColumnControlsNoDragProps(multiColumn.cardsActive)}
               />
             ) : null}
             {!rightPanelControlsAtRoot && !rightPanelControlsInPanel && showPanelLayoutControls
@@ -5304,6 +5319,8 @@ export default function ChatView(props: ChatViewProps) {
                         onOpenThread={onOpenRelatedThreadStable}
                       />
                     )}
+                    {/* bottega: Approval controls never live in model content or remote-control mode. */}
+                    {!showRemoteControlComposerBar && activeThreadRef ? <BaseCards /> : null}
                     <ComposerSurface.Shell
                       contextRow={
                         // bottega: No context row above the remote-control bar either.
@@ -5681,7 +5698,10 @@ export default function ChatView(props: ChatViewProps) {
       checkpoints={serverProjection?.checkpoints}
       checkpointScopes={serverProjection?.checkpointScopes}
     >
-      {content}
+      {/* bottega: Share the active thread's Base requests with its timeline and composer. */}
+      <BaseProvider thread={showRemoteControlComposerBar ? null : activeThreadRef}>
+        {content}
+      </BaseProvider>
     </FileMetadataThreadProvider>
   );
 }

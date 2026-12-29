@@ -509,7 +509,9 @@ function parseAndValidateManifest(
   for (const key of Object.keys(record)) {
     if (
       !ALLOWED_MANIFEST_TOP_KEYS.has(key) &&
-      !(entry.project ? key === "ai" || key === "projectFiles" : key === "browser")
+      !(entry.project
+        ? key === "ai" || key === "projectFiles"
+        : key === "browser" || key === "baseWrites")
     ) {
       throw failBundle(`Unsupported or disallowed manifest capability in app.json: "${key}".`);
     }
@@ -582,6 +584,10 @@ function parseAndValidateManifest(
       );
     }
     if (manifest.browser.observe) {
+      const { thumbnails } = manifest.browser.observe;
+      if (thumbnails && thumbnails.origin !== entry.allowedThumbnailOrigin) {
+        throw failBundle(`Thumbnail origin is not allowed for "${entry.packageId}".`);
+      }
       const allowedPaths = new Set(entry.allowedObservePaths);
       for (const path of manifest.browser.observe.paths) {
         if (!allowedPaths.has(path)) {

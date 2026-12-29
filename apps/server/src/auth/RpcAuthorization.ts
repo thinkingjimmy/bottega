@@ -262,6 +262,8 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.appDataGetMetadata]: AuthOrchestrationReadScope,
   [WS_METHODS.appDataPreviewRetentionPolicy]: AuthOrchestrationReadScope,
   [WS_METHODS.appDataApplyRetentionPolicy]: AuthOrchestrationOperateScope,
+  // bottega: The service checks the combination required by each encrypted action.
+  [WS_METHODS.baseAccess]: AuthOrchestrationReadScope,
   [WS_METHODS.appDataListGrants]: AuthOrchestrationReadScope,
   [WS_METHODS.appDataGrantProject]: AuthOrchestrationOperateScope,
   [WS_METHODS.appDataRevokeProject]: AuthOrchestrationOperateScope,

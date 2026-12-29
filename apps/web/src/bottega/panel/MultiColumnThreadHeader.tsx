@@ -14,7 +14,7 @@ import { MenuItem } from "~/components/ui/menu";
 import { Toggle } from "~/components/ui/toggle";
 import { cn } from "~/lib/utils";
 import {
-  MULTI_COLUMN_UNFOCUSED_HEADER_DIM_CLASS,
+  MULTI_COLUMN_HEADER_DIM_ATTR,
   MultiColumnCardActions,
   useMultiColumnHeaderStage,
   WindowMaximizeGlyph,
@@ -88,7 +88,8 @@ export function MultiColumnThreadActions({
       }}
       data-multi-column-thread-actions={columnId}
       data-multi-column-header-stage={stage}
-      className={cn(threadActionsClass, MULTI_COLUMN_UNFOCUSED_HEADER_DIM_CLASS)}
+      {...MULTI_COLUMN_HEADER_DIM_ATTR}
+      className={threadActionsClass}
     >
       {children ? (
         <>

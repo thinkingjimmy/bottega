@@ -207,7 +207,7 @@ export interface MultiColumnWorkspaceShellProps {
  * reordering, hiding, or maximizing cards smoothly updates the same mounted card element without re-wrapping.
  */
 export const MULTI_COLUMN_CHAT_COLUMN_CLASS =
-  "[[data-multi-column-canvas=true]>&]:row-start-2 [[data-multi-column-canvas=true]>&]:[grid-column:var(--multi-column-chat-col,2)] [[data-multi-column-chat-hidden=true]>&]:hidden [[data-multi-column-canvas=true]>&]:overflow-hidden [[data-multi-column-canvas=true]>&]:rounded-xl [[data-multi-column-canvas=true]>&]:border [[data-multi-column-canvas=true]>&]:border-border/80 [[data-multi-column-canvas=true]>&[data-multi-column-focused=true]]:border-border [[data-multi-column-canvas=true]>&[data-multi-column-focused=true]]:shadow-sm/10 [[data-multi-column-canvas=true]>&]:bg-background [[data-multi-column-canvas=true]>&]:surface-grain [[data-multi-column-canvas=true]>&]:shadow-sm/5 [[data-multi-column-canvas=true]>&]:transition-[border-color,box-shadow] [[data-multi-column-canvas=true]>&]:duration-150 [[data-multi-column-canvas=true]>&[data-multi-column-focused=false]_[data-chat-header]_h2]:text-muted-foreground [[data-multi-column-canvas=true]>&[data-multi-column-focused=false]_[data-chat-header]_h2]:font-normal [[data-multi-column-canvas=true]>&_[data-chat-header]_h2]:transition-colors [[data-multi-column-canvas=true]>&_[data-chat-header]_h2]:duration-150";
+  "[[data-multi-column-canvas=true]>&]:row-start-2 [[data-multi-column-canvas=true]>&]:[grid-column:var(--multi-column-chat-col,2)] [[data-multi-column-chat-hidden=true]>&]:hidden [[data-multi-column-canvas=true]>&]:overflow-hidden [[data-multi-column-canvas=true]>&]:rounded-xl [[data-multi-column-canvas=true]>&]:border [[data-multi-column-canvas=true]>&]:border-border/80 [[data-multi-column-canvas=true]>&[data-multi-column-focused=true]]:border-border [[data-multi-column-canvas=true]>&[data-multi-column-focused=true]]:shadow-sm/10 [[data-multi-column-canvas=true]>&]:bg-background [[data-multi-column-canvas=true]>&]:surface-grain [[data-multi-column-canvas=true]>&]:shadow-sm/5 [[data-multi-column-canvas=true]>&]:transition-[border-color,box-shadow] [[data-multi-column-canvas=true]>&]:duration-150";
 
 /**
  * Switches ChatView's header into a compact card header while the Multi-column top shelf owns the
@@ -882,44 +882,16 @@ export function useColumnMaximize(
     }
   );
 }
-export function MultiColumnHeaderAddTrigger(props: {
+export function MultiColumnHeaderLeadingControls(props: {
   readonly workspace: MultiColumnWorkspaceState;
-  readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
-  readonly keybindings?: ResolvedKeybindingsConfig | undefined;
-  readonly getShortcutContext?: (() => ShortcutMatchContext) | undefined;
   readonly addActions: MultiColumnAddActionProps;
 }) {
   const gt = useGT();
-  const [triggerEl, setTriggerEl] = useState<HTMLDivElement | null>(null);
   const threadRef = props.workspace.threadRef;
-  const active = props.workspace.cardsActive && threadRef !== null;
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- mirrors the pinned right controls (+ Add & Closed) footprint into --multi-column-add-width on the owning canvas
-  useLayoutEffect(() => {
-    if (!active || !triggerEl) return;
-    const canvas = triggerEl.closest<HTMLElement>("[data-multi-column-canvas]");
-    if (!canvas) return;
-    const syncWidth = () => {
-      const width = Math.ceil(triggerEl.getBoundingClientRect().width);
-      if (width > 0) {
-        canvas.style.setProperty("--multi-column-add-width", `${width}px`);
-      }
-    };
-    syncWidth();
-    const stop = observeResize(triggerEl, syncWidth);
-    return () => {
-      stop();
-    };
-  }, [active, triggerEl]);
-
-  if (!active || threadRef === null) return null;
+  if (!props.workspace.cardsActive || threadRef === null) return null;
   const deck = props.workspace.deck;
   return (
-    <div
-      ref={setTriggerEl}
-      data-multi-column-header-trigger=""
-      className="flex shrink-0 items-center gap-1.5 [-webkit-app-region:no-drag]"
-    >
+    <>
       {deck.collapsedWithRetained ? (
         <Button
           variant="outline"
@@ -952,6 +924,48 @@ export function MultiColumnHeaderAddTrigger(props: {
           }
         }}
       />
+    </>
+  );
+}
+
+export function MultiColumnHeaderAddTrigger(props: {
+  readonly workspace: MultiColumnWorkspaceState;
+  readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
+  readonly keybindings?: ResolvedKeybindingsConfig | undefined;
+  readonly getShortcutContext?: (() => ShortcutMatchContext) | undefined;
+  readonly addActions: MultiColumnAddActionProps;
+}) {
+  const [triggerEl, setTriggerEl] = useState<HTMLDivElement | null>(null);
+  const threadRef = props.workspace.threadRef;
+  const active = props.workspace.cardsActive && threadRef !== null;
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- mirrors the pinned right controls (Restore, Closed, Thread details & + Add) footprint into --multi-column-add-width on the owning canvas
+  useLayoutEffect(() => {
+    if (!active || !triggerEl) return;
+    const canvas = triggerEl.closest<HTMLElement>("[data-multi-column-canvas]");
+    if (!canvas) return;
+    const measuredEl = triggerEl.closest<HTMLElement>("[data-panel-layout-controls]") ?? triggerEl;
+    const syncWidth = () => {
+      const width = Math.ceil(measuredEl.getBoundingClientRect().width);
+      if (width > 0) {
+        canvas.style.setProperty("--multi-column-add-width", `${width}px`);
+      }
+    };
+    syncWidth();
+    const stop = observeResize(measuredEl, syncWidth);
+    return () => {
+      stop();
+    };
+  }, [active, triggerEl]);
+
+  if (!active || threadRef === null) return null;
+  const deck = props.workspace.deck;
+  return (
+    <div
+      ref={setTriggerEl}
+      data-multi-column-header-trigger=""
+      className="flex shrink-0 items-center gap-1.5 [-webkit-app-region:no-drag]"
+    >
       <MultiColumnAddMenu
         {...props.addActions}
         threadRef={threadRef}
@@ -1179,7 +1193,7 @@ function chatColumnContext(input: {
     visible: orderedIds.includes(columnId),
     hiddenByMaximize: maximizedId !== null && maximizedId !== columnId,
     isMaximized: maximizedId === columnId,
-    isFocused: input.focusedId === columnId,
+    isFocused: input.focusedId === columnId || orderedIds.length <= 1,
     visualOrder: order < 0 ? undefined : order,
     gridColumn: order < 0 ? undefined : multiColumnCardGridColumn(order),
     totalVisibleColumns: orderedIds.length,

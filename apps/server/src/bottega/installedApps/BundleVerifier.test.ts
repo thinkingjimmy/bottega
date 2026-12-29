@@ -37,6 +37,10 @@ function makeValidManifest(overrides: Record<string, unknown> = {}) {
         allowedLinks: ["/{handle}/status/{digits}"],
         nodeMarkers: [{ tag: "promoted", attr: "id", suffix: "-promoted" }],
         maxSnapshotBytes: 32768,
+        thumbnails: {
+          origin: "https://pbs.twimg.com",
+          paths: [{ prefix: "/media", kind: "image" }],
+        },
       },
     },
     ...overrides,
@@ -168,6 +172,7 @@ describe("BundleVerifier", () => {
     expect(verified.manifest.id).toBe("x-reader");
     expect(verified.minClientVersion).toBe("0.1.0");
     expect(verified.schemaVersion).toBe(1);
+    expect(verified.manifest.browser?.observe?.thumbnails?.origin).toBe("https://pbs.twimg.com");
     expect(verified.observeFingerprint).toContain("https://x.com");
     expect(verified.files.has("index.html")).toBe(true);
     expect(verified.files.has("app.js")).toBe(true);
@@ -349,6 +354,16 @@ describe("BundleVerifier", () => {
       }),
       "bundle_invalid",
       /does not match allowlisted origin/i,
+    );
+    const { browser } = makeValidManifest();
+    browser.observe.thumbnails.origin = "https://other.example";
+    await expectBundleFailure(
+      verifyInstalledAppArchive({
+        archiveBytes: makeValidZip({ browser }),
+        allowlistEntry: X_ALLOWLIST_ENTRY,
+      }),
+      "bundle_invalid",
+      /thumbnail origin/i,
     );
     await expectBundleFailure(
       verifyInstalledAppArchive({

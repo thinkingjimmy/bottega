@@ -34,7 +34,7 @@ import { ProjectMoveReceiver } from "./bottega/projectMove/ProjectMoveReceiver.t
 // bottega: Serve small immutable inline HTML renders directly over the compressed RPC socket.
 import { readInlineHtmlAttachment } from "./bottega/inlineHtmlRender.ts";
 // bottega: Protect direct LAN sessions from blocked compression workers.
-import { isDirectLanRpc } from "./bottega/lanRpc.ts";
+import { isDirectLanRpc, isTrustedBaseTransport } from "./bottega/lanRpc.ts";
 import { OpenArtifact } from "./openArtifact/Adapter.ts";
 // bottega: Share Open Artifact template catalog/submission and in-chat approval services with WS handlers.
 import { OpenArtifactTemplates } from "./openArtifact/Templates.ts";
@@ -353,6 +353,8 @@ import { ProjectDb } from "./projectDb/ProjectDb.ts";
 import * as PromptStash from "./bottega/PromptStash.ts";
 // bottega: Space folder hierarchy and default Design System state shared across RPC and MCP.
 import { SpaceFolderService } from "./bottega/spaceFolders/SpaceFolderService.ts";
+// bottega: Pass authenticated sessions to the Base service.
+import { BaseAccessService } from "./bottega/baseAccess/BaseAccessService.ts";
 // bottega: Isolated projectless App dataset containers and Stage 2 DB primitives.
 import { AppDataService } from "./bottega/appData/AppDataService.ts";
 import {
@@ -3398,6 +3400,9 @@ const layerAppDataWsRpc = (
       const projectDb = yield* ProjectDb;
       return AppDataWsRpcGroup.of(
         makeAppDataWsHandlers({
+          // bottega: Isolated test runtimes may not provide cross-source access.
+          session,
+          baseAccess: Option.getOrUndefined(yield* Effect.serviceOption(BaseAccessService)),
           projectDb: nativeBase(projectDbForSession(projectDb, session)),
           appData,
         }),
@@ -5363,7 +5368,8 @@ export const makeWsRoute = <E, R>(
         }),
       );
       const connection: WsConnectionContext = {
-        session,
+        // bottega: Only the transport can establish trust for Base enrollment.
+        session: { ...session, trustedBaseTransport: isTrustedBaseTransport(request) },
         settingsClient: readSettingsClient(url.value),
         directFileAttachments: isDirectRouteRequest(request)
           ? {
@@ -5461,6 +5467,8 @@ export const layer = Layer.unwrap(
     const actionService = Option.getOrUndefined(yield* Effect.serviceOption(ActionService));
     // bottega: Share AppDataService across sockets without requiring it in minimal ws tests.
     const appData = Option.getOrUndefined(yield* Effect.serviceOption(AppDataService));
+    // bottega: Reuse the host instance for all client sockets.
+    const baseAccess = yield* Effect.serviceOption(BaseAccessService);
     // bottega: Share InstalledAppService across sockets without requiring it in minimal ws tests.
     const installedApps = Option.getOrUndefined(yield* Effect.serviceOption(InstalledAppService));
     // bottega: Share InlineQuestionService across sockets without requiring it in minimal ws tests.
@@ -5542,7 +5550,15 @@ export const layer = Layer.unwrap(
                 ),
               ),
               Layer.provide(Layer.succeed(PeerLinks.PeerLinks, peerLinks)),
-              Layer.provide(Layer.succeed(PeerLinkRequests.PeerLinkRequests, peerLinkRequests)),
+              // bottega: Bind the Base service to the socket runtime.
+              Layer.provide(
+                Layer.merge(
+                  Option.isSome(baseAccess)
+                    ? Layer.succeed(BaseAccessService, baseAccess.value)
+                    : Layer.empty,
+                  Layer.succeed(PeerLinkRequests.PeerLinkRequests, peerLinkRequests),
+                ),
+              ),
               Layer.provide(Layer.succeed(PeerThreadRelay.PeerThreadRelay, peerThreadRelay)),
               Layer.provide(Layer.succeed(PeerClientPairing.PeerClientPairing, peerClientPairing)),
               Layer.provide(Layer.succeed(ThreadHandoff.ThreadHandoff, threadHandoff)),

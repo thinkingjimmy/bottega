@@ -56,7 +56,11 @@ import { AppProblemIndicator, appReloadKey } from "./AppProblem";
 import type { AppOpenProjectFileStatus, AppProjectFileOpenRequest, AppSurface } from "./appBridge";
 import { AppMenu, useAppDetail, useAppSidebarToggle } from "./appNavigation";
 import type { WarmPanelAppEntry } from "./appPanelKeepAlive.logic";
-import { MultiColumnBaseCardCloseContext, MultiColumnBaseCardContext } from "./baseCardContext";
+import {
+  MultiColumnBaseCardCloseContext,
+  MultiColumnBaseCardContext,
+  MultiColumnBaseCardHeaderHoverContext,
+} from "./baseCardContext";
 import { appPanelRouteKey, useAppPanelRoutes } from "./routes/appPanelRoutes";
 import { appWindowPath } from "./routes/appWindowPath";
 import { appErrors, getAppAccess, runAppCommand } from "./appRpc";
@@ -338,6 +342,7 @@ function LoadedAppView({
   headerInsets,
   onOpenInNewWindow,
   onCloseCard,
+  onHeaderHoverChange,
   activeRoute: controlledActiveRoute,
   onActiveRoute,
 }: LoadedAppViewProps & {
@@ -345,6 +350,7 @@ function LoadedAppView({
   headerInsets?: BaseHeaderInsets | undefined;
   onOpenInNewWindow?: (() => void) | undefined;
   onCloseCard?: (() => void) | undefined;
+  onHeaderHoverChange?: ((hovered: boolean) => void) | undefined;
   activeRoute?: string | undefined;
   onActiveRoute?: ((route: string) => void) | undefined;
 }) {
@@ -545,6 +551,7 @@ function LoadedAppView({
       onTogglePin={isBase && sidebar ? sidebar.toggle : undefined}
       onOpenInNewWindow={onOpenInNewWindow}
       onCloseCard={onCloseCard}
+      onHeaderHoverChange={onHeaderHoverChange}
       onOpenProjectFile={handleOpenProjectFile}
       browserBridge={browserProps?.browserBridge}
       browserBridgeHandleRef={browserProps?.browserBridgeHandleRef}
@@ -772,6 +779,7 @@ function LoadedPageView(props: LoadedAppViewProps) {
 function LoadedBasePanelView(props: LoadedAppViewProps) {
   const headerInsets = useContext(MultiColumnBaseCardContext) ?? ZERO_BASE_HEADER_INSETS;
   const onCloseCard = useContext(MultiColumnBaseCardCloseContext) ?? undefined;
+  const onHeaderHoverChange = useContext(MultiColumnBaseCardHeaderHoverContext) ?? undefined;
   const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
   const reportedRoute = useAppPanelRoutes((state) =>
     props.routeKey ? state.routes[props.routeKey] : undefined,
@@ -796,6 +804,7 @@ function LoadedBasePanelView(props: LoadedAppViewProps) {
       headerInsets={headerInsets}
       onOpenInNewWindow={openInNewWindow}
       onCloseCard={onCloseCard}
+      onHeaderHoverChange={onHeaderHoverChange}
     />
   );
 }

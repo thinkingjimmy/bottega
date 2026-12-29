@@ -17,6 +17,7 @@ import type {
   BaseSearchResultItem,
   BaseSearchState,
 } from "@t3tools/contracts/baseRoutes";
+import type { BaseRecordKey, ProjectBaseSelection } from "@t3tools/contracts/bottega";
 import type { SqlRow, SqlStorage, SqlValue } from "../core/model/base-values";
 
 export type ColumnInfo = {
@@ -35,6 +36,7 @@ export type RecordIdentity = {
   tableId: string;
   tableEpoch: number;
   rowRevisions: string[];
+  records?: readonly BaseRecordKey[];
 };
 export type TypedKeyPart = {
   column: string;
@@ -164,11 +166,13 @@ type Sdk = {
     shareCsv?(name: string, text: string): Promise<void>;
     setHeader?(header: BaseHeader): Promise<void>;
     setDock?(dock: BaseDock): Promise<void>;
+    askBase?(selection: ProjectBaseSelection): Promise<void>;
     setMenu?(menu: BaseMenu): Promise<void>;
     setSearch?(state: BaseSearchState): Promise<void>;
     togglePin?(): Promise<void>;
     openInNewWindow?(): Promise<void>;
     closeCard?(): Promise<void>;
+    setHeaderHover?(hovered: boolean): Promise<void>;
     openProjectFile?(input: { path: string }): Promise<{ status: OpenProjectFileStatus }>;
     searchProjectFiles?(input?: {
       query: string;

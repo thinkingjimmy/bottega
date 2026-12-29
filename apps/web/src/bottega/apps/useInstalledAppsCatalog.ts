@@ -17,10 +17,10 @@ import { useEnvironmentsWithScope } from "~/state/session";
 import { directoryEnvironmentIds } from "../directory/AppDirectory.logic";
 import { installedAppsList } from "./appRpc";
 
-export interface ScopedInstalledAppSummary {
+export interface ScopedInstalledAppSummary<App = InstalledAppSummary> {
   readonly environmentId: EnvironmentId;
   readonly environmentLabel?: string | undefined;
-  readonly app: InstalledAppSummary;
+  readonly app: App;
 }
 
 const listedInstalledApps = environmentAtomList("bottega:apps:installed-list", (environmentId) =>
@@ -28,10 +28,7 @@ const listedInstalledApps = environmentAtomList("bottega:apps:installed-list", (
 );
 
 export function useInstalledAppsCatalog(): {
-  readonly projectEntries: readonly {
-    environmentId: EnvironmentId;
-    app: InstalledProjectSummary;
-  }[];
+  readonly projectEntries: readonly ScopedInstalledAppSummary<InstalledProjectSummary>[];
   readonly entries: readonly ScopedInstalledAppSummary[];
   readonly primaryEnvironmentId: EnvironmentId | null;
   readonly multiEnvironment: boolean;
@@ -50,20 +47,19 @@ export function useInstalledAppsCatalog(): {
   const multiEnvironment = environments.length > 1;
 
   const entries: ScopedInstalledAppSummary[] = [];
-  const projectEntries: Array<{ environmentId: EnvironmentId; app: InstalledProjectSummary }> = [];
+  const projectEntries: ScopedInstalledAppSummary<InstalledProjectSummary>[] = [];
   for (let index = 0; index < environments.length; index += 1) {
     const environmentId = environments[index]!;
     const result = results[index]!;
     const data = AsyncResult.getOrElse(result, () => ({ apps: [] }));
     const environmentLabel = multiEnvironment ? labels.get(environmentId) : undefined;
-    if ("projectApps" in data)
-      for (const app of data.projectApps ?? []) projectEntries.push({ app, environmentId });
+    if ("projectApps" in data) {
+      for (const app of data.projectApps ?? []) {
+        projectEntries.push({ app, environmentId, environmentLabel });
+      }
+    }
     for (const app of data.apps) {
-      entries.push({
-        environmentId,
-        ...(environmentLabel ? { environmentLabel } : {}),
-        app,
-      });
+      entries.push({ app, environmentId, environmentLabel });
     }
   }
 

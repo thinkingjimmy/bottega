@@ -656,6 +656,15 @@ export function buildMessageContext(input: {
     ),
   );
   const records: ComposerContextRecord[] = [
+    // bottega: Only the host can resolve these thread-bound references.
+    ...collectComposerContextReferences(input.text ?? "")
+      .filter((r) => r.kind === "base-selection")
+      .map((r) => ({
+        version: 1 as const,
+        kind: "base-selection" as const,
+        contextId: r.contextId,
+        label: mSource(msg("Base")),
+      })),
     // bottega: The wire carries the selected IDs and no skill bodies.
     ...composerSkillRecords(
       input.text ?? "",

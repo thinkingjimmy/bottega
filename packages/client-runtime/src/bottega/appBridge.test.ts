@@ -401,6 +401,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     rpc.migrationWarnings.run = () => Effect.succeed(["Expenses depends on balance"]);
     const registry = AtomRegistry.make();
     using _registry = { [Symbol.dispose]: () => registry.dispose() };
+    const questions: unknown[] = [];
     const headers: unknown[] = [];
     const docks: unknown[] = [];
     const menus: unknown[] = [];
@@ -409,6 +410,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     let pinToggles = 0;
     let windowOpens = 0;
     let cardCloses = 0;
+    const headerHovers: boolean[] = [];
     const bridge = createAppBridge({
       rpc,
       registry,
@@ -433,6 +435,9 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
       onReady: () => {},
       onTask: () => {},
       onRoute: (route) => routes.push(route),
+      onAskBase: async (question) => {
+        questions.push(question);
+      },
       onHeader: (header) => headers.push(header),
       onDock: (dock) => docks.push(dock),
       onMenu: (menu) => menus.push(menu),
@@ -445,6 +450,9 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
       },
       onCloseCard: () => {
         cardCloses += 1;
+      },
+      onHeaderHover: (hovered) => {
+        headerHovers.push(hovered);
       },
     });
     using _bridge = { [Symbol.dispose]: () => bridge.close() };
@@ -466,6 +474,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
         appId === BOTTEGA_BASE_APP_ID
           ? {
               capabilities: {
+                askBase: true,
                 setHeader: true,
                 setDock: true,
                 setMenu: true,
@@ -473,6 +482,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
                 togglePin: true,
                 openInNewWindow: true,
                 closeCard: true,
+                headerHover: true,
               },
             }
           : { appId },
@@ -549,6 +559,23 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
         ? { result: ["Expenses depends on balance"] }
         : { error: { code: "invalid_request" } },
     );
+    const selection = {
+      tableId: "expenses",
+      query: { fields: ["balance"] },
+      records: [{ key: "x", revision: 2 }],
+    };
+    expect(await call("ui.askBase", selection)).toMatchObject(
+      appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
+    );
+    if (appId === BOTTEGA_BASE_APP_ID) {
+      expect(
+        await call("ui.askBase", { ...selection, source: { projectId: other } }),
+      ).toMatchObject({ error: { code: "invalid_request" } });
+      expect(await call("ui.askBase", { ...selection, records: [] })).toMatchObject({
+        error: { code: "invalid_request" },
+      });
+    }
+    expect(questions).toEqual(appId === BOTTEGA_BASE_APP_ID ? [selection] : []);
     expect(
       await call("ui.setHeader", { title: "Expenses", subtitle: "2 rows", narrow: true }),
     ).toMatchObject(
@@ -602,6 +629,13 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     expect(await call("ui.closeCard", {})).toMatchObject(
       appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
     );
+    expect(await call("ui.setHeaderHover", { hovered: true })).toMatchObject(
+      appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
+    );
+    expect(await call("ui.setHeaderHover", { hovered: false })).toMatchObject(
+      appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
+    );
+    expect(headerHovers).toEqual(appId === BOTTEGA_BASE_APP_ID ? [true, false] : []);
     expect(await call("ui.routeChanged", { route: BASE_TABLE_LIST_ROUTE })).toMatchObject(
       appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "invalid_request" } },
     );
@@ -672,13 +706,26 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
       routeRevision: 0,
       locale: "en",
       canWrite: true,
-      headerInsets: { left: 36, right: 68, height: 40 },
+      headerInsets: { left: 36, right: 68, height: 40, focused: false, headerHovered: false },
     });
     expect(messages.at(-1)).toEqual({
       bottega: 1,
       type: "event",
       event: "headerinsetschange",
-      payload: { left: 36, right: 68, height: 40 },
+      payload: { left: 36, right: 68, height: 40, focused: false, headerHovered: false },
+    });
+    bridge.updateContext({
+      route: "",
+      routeRevision: 0,
+      locale: "en",
+      canWrite: true,
+      headerInsets: { left: 36, right: 68, height: 40, focused: false, headerHovered: true },
+    });
+    expect(messages.at(-1)).toEqual({
+      bottega: 1,
+      type: "event",
+      event: "headerinsetschange",
+      payload: { left: 36, right: 68, height: 40, focused: false, headerHovered: true },
     });
     bridge.updateContext({
       route: "",

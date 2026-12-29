@@ -7,8 +7,9 @@
 
 import "~/index.css";
 
-import { RegistryProvider } from "@effect/atom-react";
+import { RegistryContext, RegistryProvider } from "@effect/atom-react";
 import { ProjectId, type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ServerConfig } from "@t3tools/contracts/server";
 import type {
   AppDataId,
   InstalledAppDetail,
@@ -18,18 +19,24 @@ import type {
   InstalledAppSha256,
   InstalledAppSnapshotId,
   InstalledAppVersion,
+  InstalledProjectSummary,
 } from "@t3tools/contracts/bottega";
+import * as Effect from "effect/Effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { expect, it, vi } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 import { toastManager } from "~/components/ui/toast";
 import { environmentCatalog } from "~/connection/catalog";
-import { render } from "../../../test/render";
+import { environmentProjects } from "~/state/projects";
+import { serverEnvironment } from "~/state/server";
+import { act, render } from "../../../test/render";
 import {
   InstalledAppInstallPage,
   type InstalledAppInstallBackend,
 } from "./InstalledAppInstallPage";
+import { installedAppsChangeProject } from "./appRpc";
 import { InstalledAppPage, type InstalledAppPageBackend } from "./InstalledAppPage";
 import { InstalledProjectManager } from "./InstalledProjectManager";
 import { InstalledProjectPage } from "./InstalledProjectPage";
@@ -147,6 +154,31 @@ const OLDER_RELEASE: InstalledAppPreviewResult = {
   },
 };
 
+const PROJECT_APP: InstalledProjectSummary = {
+  kind: "project",
+  name: "Notes",
+  packageId: "notebook",
+  canManage: true,
+  installationId: INST_ID,
+  snapshotId: SNAP_ID,
+  sha256: SHA_V1,
+  version: SAMPLE_DETAIL.version,
+  supportedClients: ["desktop"],
+  snapshots: [],
+  bindings: [],
+};
+
+const FIRST_BINDING: InstalledProjectSummary["bindings"][number] = {
+  bindingId: "binding-1",
+  activationId: "active-1",
+  projectId: ProjectId.make("project-1"),
+  projectName: "First project",
+  canRead: true,
+  canWrite: false,
+  pendingRead: [],
+  pendingWrite: [],
+};
+
 function withEmptyCatalog(children: React.ReactNode) {
   const catalog = { isReady: true, entries: new Map() };
   return (
@@ -188,19 +220,7 @@ it.each([false, true])(
       },
       installProject: async (input) => {
         requests.push(input.expectedSha256, input.version);
-        return {
-          kind: "project",
-          canManage: true,
-          packageId: "notebook",
-          name: "Notes",
-          installationId: INST_ID,
-          snapshotId: SNAP_ID,
-          version: input.version,
-          sha256: input.expectedSha256,
-          bindings: [],
-          snapshots: [],
-          supportedClients: ["desktop"],
-        };
+        return { ...PROJECT_APP, version: input.version, sha256: input.expectedSha256 };
       },
       onOpenInstalled: () => {},
       onCancel: () => {},
@@ -222,44 +242,197 @@ it.each([false, true])(
     await userEvent.click(
       screen.getByRole("button", { name: older ? "Manage projects" : "Install", exact: true }),
     );
-    await expect.element(screen.getByText("Choose a project")).toBeVisible();
+    await expect.element(page.getByRole("dialog", { name: "Choose a project" })).toBeVisible();
     expect(requests).toEqual(older ? [SHA_V2, "2.0.0"] : [SHA_V1, SAMPLE_PREVIEW.version]);
-    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await userEvent.click(page.getByRole("button", { name: "Close" }));
     await expect.element(screen.getByRole("button", { name: "Choose a project" })).toBeVisible();
   },
 );
 
-it("opens only an approved binding and keeps the other project behind its review", async () => {
-  const base = {
-    bindingId: "binding-1",
-    activationId: "active-1",
-    projectId: ProjectId.make("project-1"),
-    projectName: "First project",
-    canRead: true,
-    canWrite: false,
-    pendingRead: [],
-    pendingWrite: [],
-  };
-  await using screen = await render(
-    withEmptyCatalog(
-      <InstalledProjectManager
-        selectionOnly
-        environmentId={ENV_ID}
-        app={{
-          kind: "project",
-          canManage: true,
-          packageId: "notebook",
-          name: "Notes",
+it.each(["cancel", "view", "allow"] as const)(
+  "filters eligible projects and handles the user’s access decision after keyboard selection (%s)",
+  async (decision) => {
+    const project = (id: string, title: string) => ({
+      id: ProjectId.make(id),
+      title,
+      environmentId: ENV_ID,
+      workspaceRoot: "/work/" + id,
+      defaultModelSelection: null,
+      scripts: [],
+      createdAt: SAMPLE_DETAIL.installedAt,
+      updatedAt: SAMPLE_DETAIL.updatedAt,
+      archivedAt: null,
+    });
+    const notes = project("notes", "Course notes");
+    const config = serverEnvironment.configValueAtom(ENV_ID);
+    const registry = AtomRegistry.make({
+      initialValues: [
+        Atom.initialValue(config, null, { skipInitialRun: true }),
+        Atom.initialValue(
+          environmentCatalog.catalogValueAtom,
+          { isReady: true, entries: new Map() },
+          { skipInitialRun: true },
+        ),
+        Atom.initialValue(
+          environmentProjects.projectsAtom,
+          [
+            project("scratch", "Temporary"),
+            { ...project("flagged", "Scratch"), isScratch: true as const },
+            { ...project("archive", "Archived"), archivedAt: SAMPLE_DETAIL.updatedAt },
+            { ...project("other", "Remote"), environmentId: "other-host" as EnvironmentId },
+            project("real", "No project"),
+            project("slides", "Course slides"),
+            notes,
+          ],
+          { skipInitialRun: true },
+        ),
+      ],
+    });
+    registry.mount(environmentProjects.projectsAtom);
+    registry.mount(config);
+    registry.mount(environmentCatalog.catalogValueAtom);
+    using change = vi.spyOn(installedAppsChangeProject, "run");
+    change
+      .mockReturnValueOnce(
+        Effect.succeed({
+          installationId: INST_ID,
+          pending: {
+            ticket: "request-1",
+            projectId: notes.id,
+            projectName: notes.title,
+            read: [{ directory: ".", effect: "include" }],
+            write: [{ directory: "lessons", effect: "include" }],
+            writeLimits: [
+              {
+                directory: "lessons",
+                operation: "writeText",
+                direct: false,
+                extensions: [".mdx"],
+                maxBytes: 1048576,
+              },
+            ],
+            currentRead: [],
+            currentWrite: [],
+          },
+        }),
+      )
+      .mockReturnValueOnce(Effect.succeed({ installationId: INST_ID }));
+    await using screen = await render(
+      <RegistryContext.Provider value={registry}>
+        <InstalledProjectManager environmentId={ENV_ID} app={PROJECT_APP} />
+      </RegistryContext.Provider>,
+    );
+    const choose = screen.getByRole("button", { name: "Choose a project" });
+    await userEvent.click(choose);
+    const dialog = page.getByRole("dialog");
+    const search = dialog.getByRole("combobox");
+    await expect.element(search).toHaveFocus();
+    expect(dialog.getByRole("option").elements()).toHaveLength(0);
+    const loadConfig = (scratchWorkspaceRoot: string) =>
+      act(() => {
+        registry.ensureNode(config).setInitialValue({ scratchWorkspaceRoot } as ServerConfig);
+      });
+    await loadConfig("/work/scratch");
+    expect(
+      dialog
+        .getByRole("option")
+        .elements()
+        .map((option) => option.textContent),
+    ).toEqual(["No project", "Course slides", "Course notes"]);
+    await userEvent.fill(search, "none here");
+    await expect.element(dialog.getByText("No matching projects.")).toBeVisible();
+    await userEvent.fill(search, "COURSE");
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await expect.element(dialog.getByText("lessons/", { exact: true })).toBeVisible();
+    await expect.element(dialog.getByText("Read the entire project")).toBeVisible();
+    await expect.element(dialog.getByText(".mdx")).toBeVisible();
+    expect(change.mock.calls.map((call) => call[1])).toEqual([
+      {
+        environmentId: ENV_ID,
+        input: {
+          action: "prepare",
           installationId: INST_ID,
           snapshotId: SNAP_ID,
-          version: SAMPLE_DETAIL.version,
-          sha256: SHA_V1,
-          supportedClients: ["desktop"],
-          snapshots: [],
+          projectId: notes.id,
+        },
+      },
+    ]);
+    if (decision === "cancel") {
+      await loadConfig(notes.workspaceRoot);
+      await expect
+        .element(dialog.getByRole("button", { name: "Allow read and write" }))
+        .not.toBeInTheDocument();
+      await userEvent.keyboard("{Escape}");
+    } else
+      await userEvent.click(
+        dialog.getByRole("button", {
+          name: decision === "view" ? "Allow viewing only" : "Allow read and write",
+        }),
+      );
+    await expect.element(dialog).not.toBeInTheDocument();
+    expect(change.mock.calls[1]?.[1]).toEqual({
+      environmentId: ENV_ID,
+      input: {
+        ...(decision === "cancel" ? { action: "cancel" } : { action: "confirm", decision }),
+        installationId: INST_ID,
+        snapshotId: SNAP_ID,
+        ticket: "request-1",
+      },
+    });
+    await expect.element(choose).toHaveFocus();
+  },
+);
+
+it.each([true, false])(
+  "filters linked projects and leaves read recovery available only to managers (canManage: %s)",
+  async (canManage) => {
+    await using screen = await render(
+      withEmptyCatalog(
+        <InstalledProjectManager
+          environmentId={ENV_ID}
+          app={{
+            ...PROJECT_APP,
+            canManage,
+            bindings: [
+              FIRST_BINDING,
+              {
+                ...FIRST_BINDING,
+                bindingId: "binding-2",
+                projectId: ProjectId.make("second"),
+                projectName: "Second project",
+                canRead: false,
+              },
+            ],
+          }}
+        />,
+      ),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Choose a project" }));
+    const dialog = page.getByRole("dialog");
+    await expect.element(dialog.getByText("First project")).toBeVisible();
+    const search = dialog.getByRole("searchbox");
+    await userEvent.fill(search, "SECOND");
+    await expect.element(dialog.getByText("First project")).not.toBeInTheDocument();
+    await expect.element(dialog.getByText("Second project")).toBeVisible();
+    expect(dialog.getByRole("link", { name: "Open" }).elements()).toHaveLength(canManage ? 1 : 0);
+    await userEvent.fill(search, "First");
+    await expect.element(dialog.getByRole("link", { name: "Open" })).toBeVisible();
+  },
+);
+
+it("opens only an approved binding and keeps the other project behind its review", async () => {
+  await using _screen = await render(
+    withEmptyCatalog(
+      <InstalledProjectManager
+        onClose={() => {}}
+        currentBindingId="binding-1"
+        environmentId={ENV_ID}
+        app={{
+          ...PROJECT_APP,
           bindings: [
-            base,
+            FIRST_BINDING,
             {
-              ...base,
+              ...FIRST_BINDING,
               bindingId: "binding-2",
               projectId: ProjectId.make("project-2"),
               projectName: "Second project",
@@ -269,25 +442,61 @@ it("opens only an approved binding and keeps the other project behind its review
         }}
       />,
     ),
+    { router: "/app-window/project-1/notes" },
   );
-  await expect.element(screen.getByText("View only")).toBeVisible();
-  await expect.element(screen.getByRole("button", { name: "Review access" })).toBeVisible();
-  const link = screen.getByRole("link", { name: "Open", exact: true });
+  await expect.element(page.getByText("View only").first()).toBeVisible();
+  await expect.element(page.getByRole("button", { name: "Review access" })).toBeVisible();
+  const link = page.getByRole("link", { name: "Open", exact: true });
   await expect.element(link).toBeVisible();
   const target = new URL(link.element().getAttribute("href")!, window.location.origin);
   expect(target.pathname).toBe("/apps/installed/" + INST_ID);
   expect(target.searchParams.get("environmentId")).toBe(ENV_ID);
   expect(target.searchParams.get("bindingId")).toBe("binding-1");
   expect(target.searchParams.has("projectId")).toBe(false);
-  await expect.element(screen.getByRole("button", { name: "Uninstall" })).not.toBeInTheDocument();
+  await expect.element(page.getByRole("button", { name: "Uninstall" })).not.toBeInTheDocument();
   await expect
-    .element(screen.getByRole("button", { name: "Unlink" }).first())
+    .element(page.getByRole("button", { name: "Unlink" }).first())
     .not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Link another project" }));
-  await expect.element(screen.getByRole("button", { name: "Add project" })).toBeVisible();
-  await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  await userEvent.click(page.getByRole("button", { name: "Link another project" }));
+  await expect.element(page.getByRole("combobox")).toBeVisible();
+  expect(page.getByRole("button", { name: "Add project" }).elements()).toHaveLength(0);
+  await userEvent.click(page.getByRole("button", { name: "Cancel" }));
   await expect.element(link).toBeVisible();
+
+  using change = vi.spyOn(installedAppsChangeProject, "run");
+  change
+    .mockReturnValueOnce(
+      Effect.succeed({
+        installationId: INST_ID,
+        pending: {
+          ticket: "upgrade-1",
+          projectId: ProjectId.make("project-2"),
+          projectName: "Second project",
+          currentRead: [{ directory: ".", effect: "include" }],
+          currentWrite: [],
+          read: [],
+          write: [{ directory: "notes", effect: "include" }],
+        },
+      }),
+    )
+    .mockReturnValueOnce(Effect.succeed({ installationId: INST_ID }));
+  await userEvent.click(page.getByRole("button", { name: "Review access" }));
+  await expect.element(page.getByText("Current access")).toBeVisible();
+  await expect.element(page.getByText("Additional access")).toBeVisible();
+  await expect
+    .element(page.getByRole("button", { name: "Allow viewing only" }))
+    .not.toBeInTheDocument();
+  await userEvent.click(page.getByRole("button", { name: "Keep current access" }));
+  await expect.element(link).toBeVisible();
+  expect(change.mock.calls[1]?.[1].input).toEqual({
+    action: "confirm",
+    decision: "decline",
+    ticket: "upgrade-1",
+    installationId: INST_ID,
+    snapshotId: SNAP_ID,
+  });
 });
+
 it("does not mount installed project code from a desktop history link on Web", async () => {
   await using screen = await render(
     withEmptyCatalog(
@@ -516,9 +725,15 @@ it("shows Space on non-desktop clients and skips older releases when checking fo
 
 it("uses local artwork in the Apps directory and never loads an external icon", async () => {
   const directory = (icon: string) =>
-    withEmptyCatalog(<InstalledAppsSection appsOverride={[{ ...SAMPLE_DETAIL, icon }]} />);
+    withEmptyCatalog(
+      <InstalledAppsSection
+        appsOverride={[{ environmentId: ENV_ID, app: { ...SAMPLE_DETAIL, icon } }]}
+      />,
+    );
   await using screen = await render(directory(SAMPLE_DETAIL.icon), { router: "/apps" });
-  const card = screen.getByRole("link", { name: /X.*bottega-x/ });
+  const card = screen
+    .getByRole("listitem")
+    .filter({ has: screen.getByRole("link", { name: "Open X" }) });
   await expect.element(card).toBeVisible();
   const image = card.element().querySelector("img")!;
   await image.decode();
@@ -530,6 +745,32 @@ it("uses local artwork in the Apps directory and never loads an external icon", 
   await screen.rerender(directory("https://example.com/icon.png"));
   expect(card.element().querySelector("img")).toBeNull();
   expect(card.element().querySelector("svg")).not.toBeNull();
+});
+
+it("keeps the remote computer when opening an App or its available Space data without a primary", async () => {
+  const directory = (dataUnavailable: boolean) =>
+    withEmptyCatalog(
+      <InstalledAppsSection
+        appsOverride={[{ environmentId: ENV_ID, app: { ...SAMPLE_DETAIL, dataUnavailable } }]}
+      />,
+    );
+  await using screen = await render(directory(true), { router: "/apps" });
+  const open = screen.getByRole("link", { name: "Open X" });
+  expect(open.element().getAttribute("href")).toContain("environmentId=" + ENV_ID);
+  const menu = screen.getByRole("button", { name: "App options for X" });
+  const data = page.getByRole("menuitem", { name: "Open data in Space" });
+  await userEvent.click(menu);
+  await expect.element(page.getByRole("menu")).toBeVisible();
+  expect(data.elements()).toHaveLength(0);
+  await userEvent.keyboard("{Escape}");
+  await screen.rerender(directory(false));
+  await userEvent.click(menu);
+  await userEvent.click(data);
+  await vi.waitFor(() =>
+    expect(screen.router?.state.location.href).toBe(
+      `/apps/space/data/${DATA_ID}?environmentId=${ENV_ID}`,
+    ),
+  );
 });
 
 it("rejects unsafe pasted links and accepts official install links in the Apps directory", async () => {

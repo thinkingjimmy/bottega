@@ -66,6 +66,8 @@ export function makeSqlPolicy({
   const hidden = (name: string) => caller === "app" && ownedName(name);
   const isReserved = (name: string) => nameKey(name).startsWith("_bottega_");
   const unreadableReserved: ReadonlySet<string> = new Set([
+    "_bottega_base_identity",
+    "_bottega_base_write_ops",
     "_bottega_attachment_ops",
     "_bottega_row_revisions",
     "_bottega_guard_watch",
@@ -517,7 +519,53 @@ export function makeSqlPolicy({
     }
   }
 
+  // The compiler can add private key and event columns, but callers can never name their tables.
+  function baseRead<A>(
+    db: NodeSqlite.DatabaseSync,
+    table: string,
+    columns: ReadonlySet<string>,
+    events: boolean,
+    read: () => A,
+  ): A {
+    const functions = new Set([
+      "count",
+      "sum",
+      "avg",
+      "max",
+      "typeof",
+      "hex",
+      "coalesce",
+      "json_array",
+      "lower",
+      "instr",
+      "length",
+      "row_number",
+    ]);
+    db.setAuthorizer((action, first, second, schema, origin) => {
+      if (origin !== null) return sqlite.SQLITE_DENY;
+      if (action === sqlite.SQLITE_SELECT) return sqlite.SQLITE_OK;
+      if (action === sqlite.SQLITE_FUNCTION && second && functions.has(second))
+        return sqlite.SQLITE_OK;
+      if (
+        action === sqlite.SQLITE_READ &&
+        schema === "main" &&
+        second !== null &&
+        ((first === table && (columns.has(second) || second === "")) ||
+          (first === "_bottega_row_revisions" &&
+            ["table_id", "key_json", "revision"].includes(second)) ||
+          (events && first === "x_views" && ["post_id", "seen_at"].includes(second)))
+      )
+        return sqlite.SQLITE_OK;
+      return sqlite.SQLITE_DENY;
+    });
+    try {
+      return read();
+    } finally {
+      db.setAuthorizer(null);
+    }
+  }
   return {
+    baseRead,
     nameKey,
     setCaller,
     readOwners,

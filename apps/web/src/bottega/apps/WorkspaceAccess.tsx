@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Host-owned App identity, active environment and effective directory rules.
- * [OUTPUT]: Native consent, settings, view-only indicators and a version-pinned document gate.
+ * [OUTPUT]: Native consent, shared write limits, settings, view-only indicators and a version-pinned document gate.
  * [POS]: Shared by published project Apps and desktop project installations.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -19,7 +19,7 @@ import type {
 } from "@t3tools/contracts/bottega";
 import { T, useGT } from "gt-react";
 import { AppAiModelChoice } from "./authoring/AppAiModelChoice";
-import { EyeIcon, FolderIcon } from "lucide-react";
+import { EyeIcon, FilePenLineIcon, FolderIcon, ImagePlusIcon } from "lucide-react";
 import { type ReactNode, useState, useContext, useRef, useEffect, useEffectEvent } from "react";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { Button } from "~/components/ui/button";
@@ -108,13 +108,15 @@ export function AccessRules({
 export function WriteLimits({
   limits,
   write,
+  detailed = false,
 }: {
   limits: readonly ProjectWriteLimit[];
   write: readonly ProjectDirectoryRule[];
+  detailed?: boolean;
 }) {
   if (!write.length) return null;
   return (
-    <ul className="space-y-1 text-xs text-muted-foreground">
+    <ul className={detailed ? "space-y-4" : "space-y-1 text-xs text-muted-foreground"}>
       {limits
         .filter((l) =>
           write.some(
@@ -128,14 +130,46 @@ export function WriteLimits({
           ),
         )
         .map((limit) => {
-          const size = limit.maxBytes / 1048576;
+          const key = limit.operation + limit.directory;
+          const text = limit.operation === "writeText";
+          const label = text ? <T>Update existing text files</T> : <T>Create new images</T>;
+          const details = (
+            <>
+              {limit.direct ? (
+                <>
+                  <T>Direct children only</T> ·{" "}
+                </>
+              ) : null}
+              {limit.extensions.length ? (
+                <>
+                  <span dir="ltr">{limit.extensions.join(", ")}</span> ·{" "}
+                </>
+              ) : null}
+              {limit.maxBytes / 1048576} MiB
+            </>
+          );
+          if (detailed) {
+            const Icon = text ? FilePenLineIcon : ImagePlusIcon;
+            return (
+              <li key={key} className="flex items-start gap-3">
+                <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <div className="min-w-0 space-y-0.5">
+                  {label}
+                  <div className="break-all text-xs text-muted-foreground">
+                    {limit.directory === "." ? (
+                      <T>Entire project folder</T>
+                    ) : (
+                      <code dir="ltr">{limit.directory}/</code>
+                    )}
+                  </div>
+                  <p className="wrap-anywhere text-xs text-muted-foreground">{details}</p>
+                </div>
+              </li>
+            );
+          }
           return (
-            <li key={limit.operation + limit.directory} className="break-words">
-              {limit.operation === "writeText" ? (
-                <T>Update existing text files</T>
-              ) : (
-                <T>Create new images</T>
-              )}
+            <li key={key} className="break-words">
+              {label}
               {limit.directory !== "." ? (
                 <>
                   {" "}
@@ -145,20 +179,8 @@ export function WriteLimits({
                   </code>
                 </>
               ) : null}
-              {limit.direct ? (
-                <>
-                  {" "}
-                  · <T>Direct children only</T>
-                </>
-              ) : null}
-              {limit.extensions.length ? (
-                <>
-                  {" "}
-                  · <span dir="ltr">{limit.extensions.join(", ")}</span>
-                </>
-              ) : null}
               {" · "}
-              {size} MiB
+              {details}
             </li>
           );
         })}

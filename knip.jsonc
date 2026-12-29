@@ -140,6 +140,10 @@
       "entry": ["worker.ts"],
       "ignore": ["content/blog/**/*.mdx"],
     },
+    "apps/base": {
+      // bottega: The native Base bundle loads the isolated grid by path.
+      "entry": ["src/independent.tsx!"],
+    },
     "apps/mobile": {
       // bottega: Keep inherited mobile components replaced by Bottega's Agent usage ring and floating side-chat capsule.
       "ignore": [
@@ -152,6 +156,9 @@
         "fingerprint.config.js",
         "plugins/*.cjs",
         "scripts/generate-device-stream.mts",
+        // bottega: Metro builds separate WebViews for the Base grid and its credentials.
+        "scripts/generate-base-documents.mts!",
+        "src/features/apps/baseAccess/base-stream.browser.ts!",
         "src/features/devices/device-stream.browser.ts!",
         "src/features/browser/preview-stream.browser.ts!",
       ],

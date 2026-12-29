@@ -145,6 +145,10 @@ vi.mock("../../apps/space/SpaceScreen", () => ({
 vi.mock("../../apps/workspace/AndroidSpaceDetailPane.android", () => ({
   AndroidSpaceDetailPane: () => createElement("div", { "data-testid": "space-split-preview" }),
 }));
+// bottega: Stub SwipeBackSnoozeFallbackHost when rendering WorkspaceRootScreen.android in jsdom tests.
+vi.mock("../../apps/workspace/SwipeBackSnoozeFallbackHost", () => ({
+  SwipeBackSnoozeFallbackHost: () => null,
+}));
 vi.mock("../../apps/workspace/AndroidHomeDockPane", () => ({
   AndroidHomeDockPane: ({ children }: { children: ReactNode }) => children,
 }));

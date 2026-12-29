@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Projected mobile thread list items, active sidebar row layout, selection state, and pinned disclosure state.
- * [OUTPUT]: Route C zero-leading-icon line layout, group template mode, collapsible Pinned/Inbox section headers, and smart multi-line row hairlines with selected-pill avoidance.
- * [POS]: Centralizes Bottega Route C layout and hairline rules shared across phone Home and iPad split sidebars.
+ * [OUTPUT]: Route C zero-leading-icon line layout, group template mode, collapsible Pinned/Inbox section headers, proximity-aware section top breaks, and smart multi-line row hairlines with selected-pill avoidance.
+ * [POS]: Centralizes Bottega Route C layout, section spacing, and hairline rules shared across phone Home and iPad split sidebars.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -18,11 +18,65 @@ import type {
 
 import { scopedThreadKey } from "../../../lib/scopedEntities";
 import { isSelectedPendingTask } from "./projectFolderRows";
+import type { MobileSectionTopBreak } from "./threadListRowInsets";
 import type { ThreadListListItem } from "../../threads/threadList";
+
+export type { MobileSectionTopBreak };
 
 const VISIBLE_LINES: readonly SidebarRowVisibleLine[] = ["top", "middle", "bottom"];
 
 export type MobileGroupTemplateMode = "minimal" | "compact" | "three-line";
+
+type MobileSectionFamily = "pinned" | "inbox" | "project" | "utility-shelf";
+
+type MobileSectionHeaderItem = Extract<
+  ThreadListListItem,
+  {
+    readonly type:
+      | "pinned-shelf"
+      | "inbox-shelf"
+      | "project-folder"
+      | "working-shelf"
+      | "snoozed-shelf"
+      | "settled-shelf";
+  }
+>;
+
+function sectionFamilyOf(item: ThreadListListItem): MobileSectionFamily | null {
+  switch (item.type) {
+    case "pinned-shelf":
+      return "pinned";
+    case "inbox-shelf":
+      return "inbox";
+    case "project-folder":
+      return "project";
+    case "working-shelf":
+    case "snoozed-shelf":
+    case "settled-shelf":
+      return "utility-shelf";
+    default:
+      return null;
+  }
+}
+
+function isSectionHeaderItem(item: ThreadListListItem): item is MobileSectionHeaderItem {
+  return sectionFamilyOf(item) !== null;
+}
+
+/** Stamps proximity-aware topBreak onto section headers: contiguous siblings get zero dead margin, true section transitions get a divider break. */
+function withSectionTopBreak(
+  previous: ThreadListListItem | undefined,
+  current: ThreadListListItem,
+): ThreadListListItem | null {
+  if (!isSectionHeaderItem(current)) return null;
+  const topBreak: MobileSectionTopBreak =
+    previous === undefined
+      ? "first"
+      : sectionFamilyOf(previous) === sectionFamilyOf(current)
+        ? "compact"
+        : "section";
+  return current.topBreak === topBreak ? current : { ...current, topBreak };
+}
 
 export interface RouteCSidebarLinePlan {
   readonly layout: SidebarRowLayout;
@@ -305,6 +359,9 @@ export function decorateMobileThreadListItems(input: {
   }
 
   return working.map((entry, index) => {
+    const decoratedHeader = withSectionTopBreak(working[index - 1], entry);
+    if (decoratedHeader !== null) return decoratedHeader;
+
     const canHaveDivider =
       entry.type === "thread" ||
       entry.type === "pending" ||
@@ -329,6 +386,20 @@ export function decorateMobileThreadListItems(input: {
       isSelectedListItem(next, input.selectedThreadKey, input.selectedPendingKey);
 
     const showTrailingDivider = currentMulti && nextMulti && !currentSelected && !nextSelected;
+    if (entry.type === "pending") {
+      const pendingTopBreak: MobileSectionTopBreak | undefined = entry.showPendingDivider
+        ? index === 0
+          ? "first"
+          : "section"
+        : undefined;
+      if (
+        entry.showTrailingDivider === showTrailingDivider &&
+        entry.pendingTopBreak === pendingTopBreak
+      ) {
+        return entry;
+      }
+      return { ...entry, showTrailingDivider, pendingTopBreak };
+    }
     if (entry.showTrailingDivider === showTrailingDivider) return entry;
     return { ...entry, showTrailingDivider };
   });

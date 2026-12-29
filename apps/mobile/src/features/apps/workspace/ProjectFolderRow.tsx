@@ -1,6 +1,6 @@
 /**
- * [INPUT]: A project scope with icon sources, hidden count, status dot, expansion state, and optional new-thread target.
- * [OUTPUT]: A Route C single-axis disclosure row (16pt phone / 14pt sidebar) with pure whitespace inter-section separation.
+ * [INPUT]: A project scope with icon sources, hidden count, status dot, expansion state, proximity topBreak, and optional new-thread target.
+ * [OUTPUT]: A lightweight decoupled disclosure row (16pt phone / 14pt sidebar) with inline count + chevron beside the title, contiguous 44px touch targets, and a bare right-edge '+' button.
  * [POS]: Shared project header in mobile thread lists.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -17,6 +17,7 @@ import { RowPressable } from "../../../components/ui/RowPressable";
 import { cn } from "../../../lib/cn";
 import { saveMobilePreferences } from "../../../state/preferences";
 import { useAtomCommand } from "../../../state/use-atom-command";
+import { ThreadSectionDivider } from "./ThreadRowHairline";
 import {
   getProjectFolderHeaderPaddingStart,
   PROJECT_FOLDER_HEADER_STYLE,
@@ -34,23 +35,42 @@ const FOLDER_DOT_CLASS_NAME: Record<ProjectFolderDot, string> = {
 };
 
 const PROJECT_FOLDER_CONTAINER_STYLES = {
-  screen: {
+  screenFull: {
     marginHorizontal: PROJECT_FOLDER_HEADER_STYLE.marginHorizontal,
   } satisfies ViewStyle,
-  sidebar: {
+  // Pull marginEnd to 1pt so a centered 44px '+' button aligns its 14.5pt icon optically to the 16pt right rail.
+  screenWithAction: {
+    marginStart: PROJECT_FOLDER_HEADER_STYLE.marginHorizontal,
+    marginEnd: 1,
+  } satisfies ViewStyle,
+  sidebarFull: {
     marginHorizontal: PROJECT_FOLDER_SIDEBAR_HEADER_STYLE.marginHorizontal,
+  } satisfies ViewStyle,
+  sidebarWithAction: {
+    marginStart: PROJECT_FOLDER_SIDEBAR_HEADER_STYLE.marginHorizontal,
+    marginEnd: 0,
   } satisfies ViewStyle,
 };
 
 const PROJECT_FOLDER_DISCLOSURE_STYLES = {
-  screen: {
+  screenWithAction: {
     paddingStart: getProjectFolderHeaderPaddingStart(false),
-    paddingEnd: 6,
+    paddingEnd: 8,
     columnGap: PROJECT_FOLDER_HEADER_STYLE.columnGap,
   } satisfies ViewStyle,
-  sidebar: {
+  screenFull: {
+    paddingStart: getProjectFolderHeaderPaddingStart(false),
+    paddingEnd: getProjectFolderHeaderPaddingStart(false),
+    columnGap: PROJECT_FOLDER_HEADER_STYLE.columnGap,
+  } satisfies ViewStyle,
+  sidebarWithAction: {
     paddingStart: getProjectFolderHeaderPaddingStart(true),
     paddingEnd: 6,
+    columnGap: PROJECT_FOLDER_SIDEBAR_HEADER_STYLE.columnGap,
+  } satisfies ViewStyle,
+  sidebarFull: {
+    paddingStart: getProjectFolderHeaderPaddingStart(true),
+    paddingEnd: getProjectFolderHeaderPaddingStart(true),
     columnGap: PROJECT_FOLDER_SIDEBAR_HEADER_STYLE.columnGap,
   } satisfies ViewStyle,
 };
@@ -60,13 +80,11 @@ const PRESSED_OPACITY_STYLE = { opacity: 0.6 } satisfies ViewStyle;
 export function ProjectFolderRow({
   folder,
   pane = "screen",
-  first = false,
   targetProject,
   onNewThreadInProject,
 }: {
   readonly folder: ProjectFolderListItem;
   readonly pane?: "screen" | "sidebar";
-  readonly first?: boolean | undefined;
   readonly targetProject?: EnvironmentProject | undefined;
   readonly onNewThreadInProject?: ((project: EnvironmentProject) => void) | undefined;
 }) {
@@ -75,13 +93,23 @@ export function ProjectFolderRow({
   const { scope } = folder;
   const project = scope.representative;
   const sidebarPane = pane === "sidebar";
+  const topBreak = folder.topBreak ?? "first";
+  const hasNewThreadAction = Boolean(targetProject && onNewThreadInProject);
   const iconSize = sidebarPane ? PROJECT_FOLDER_SIDEBAR_ICON_SIZE : PROJECT_FOLDER_ICON_SIZE;
   const disclosureStyle = sidebarPane
-    ? PROJECT_FOLDER_DISCLOSURE_STYLES.sidebar
-    : PROJECT_FOLDER_DISCLOSURE_STYLES.screen;
+    ? hasNewThreadAction
+      ? PROJECT_FOLDER_DISCLOSURE_STYLES.sidebarWithAction
+      : PROJECT_FOLDER_DISCLOSURE_STYLES.sidebarFull
+    : hasNewThreadAction
+      ? PROJECT_FOLDER_DISCLOSURE_STYLES.screenWithAction
+      : PROJECT_FOLDER_DISCLOSURE_STYLES.screenFull;
   const containerStyle = sidebarPane
-    ? PROJECT_FOLDER_CONTAINER_STYLES.sidebar
-    : PROJECT_FOLDER_CONTAINER_STYLES.screen;
+    ? hasNewThreadAction
+      ? PROJECT_FOLDER_CONTAINER_STYLES.sidebarWithAction
+      : PROJECT_FOLDER_CONTAINER_STYLES.sidebarFull
+    : hasNewThreadAction
+      ? PROJECT_FOLDER_CONTAINER_STYLES.screenWithAction
+      : PROJECT_FOLDER_CONTAINER_STYLES.screenFull;
   const foregroundClassName = sidebarPane ? "text-drawer-foreground" : "text-foreground";
   const mutedTextClassName = sidebarPane ? "text-drawer-foreground-muted" : "text-foreground-muted";
   const mutedIconTintClassName = sidebarPane
@@ -114,98 +142,85 @@ export function ProjectFolderRow({
   };
 
   return (
-    <View
-      className={cn("flex-row items-center", first ? "mt-1" : sidebarPane ? "mt-4" : "mt-5")}
-      style={containerStyle}
-    >
-      <RowPressable
-        accessibilityLabel={folderLabel}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: folder.expanded }}
-        accessibilityValue={showHiddenCount ? { text: String(folder.hiddenCount) } : undefined}
-        className={cn(
-          sidebarPane ? "min-h-9 py-1.5" : "min-h-10 py-1.5",
-          "flex-1 flex-row items-center rounded-xl",
-        )}
-        interactionClassName={interactionClassName}
-        style={({ pressed }) =>
-          pressed ? [disclosureStyle, PRESSED_OPACITY_STYLE] : disclosureStyle
-        }
-        onPress={handleToggle}
+    <View>
+      {topBreak === "section" ? <ThreadSectionDivider pane={pane} /> : null}
+      <View
+        className={cn("flex-row items-center", topBreak === "first" && "mt-1")}
+        style={containerStyle}
       >
-        <View className="shrink-0 items-center" style={{ width: iconSize }}>
-          <ProjectFavicon
-            environmentId={project.environmentId}
-            open={folder.expanded}
-            projectTitle={project.title}
-            workspaceRoot={project.workspaceRoot}
-            faviconPath={project.faviconPath}
-            projectIcon={project.projectIcon}
-            fallbackProjects={groupIconFallbacks(scope.projects, project)}
-            size={iconSize}
-          />
-        </View>
-        <AppText
-          textRole={sidebarPane ? "label" : "footnote"}
-          className={cn("min-w-0 flex-1 font-t3-semibold", foregroundClassName)}
-          numberOfLines={1}
-        >
-          {scope.title}
-        </AppText>
-        {folder.dot !== null ? (
-          <View
-            accessibilityElementsHidden
-            importantForAccessibility="no"
-            className={cn("h-1.5 w-1.5 shrink-0 rounded-full", FOLDER_DOT_CLASS_NAME[folder.dot])}
-          />
-        ) : null}
-        {showHiddenCount ? (
-          <AppText
-            textRole={sidebarPane ? "caption" : "label"}
-            className={cn("shrink-0 tabular-nums", mutedTextClassName)}
-          >
-            {folder.hiddenCount}
-          </AppText>
-        ) : null}
-      </RowPressable>
-      {targetProject && onNewThreadInProject ? (
         <RowPressable
-          accessibilityLabel={gt`New thread in ${{ project: scope.title }}`}
+          accessibilityLabel={folderLabel}
           accessibilityRole="button"
-          className={cn(
-            sidebarPane ? "h-9 w-8" : "h-10 w-9",
-            "shrink-0 items-center justify-center rounded-xl",
-          )}
+          accessibilityState={{ expanded: folder.expanded }}
+          accessibilityValue={showHiddenCount ? { text: String(folder.hiddenCount) } : undefined}
+          className="min-h-[44px] min-w-0 flex-1 flex-row items-center rounded-xl py-2"
           interactionClassName={interactionClassName}
-          onPress={() => onNewThreadInProject(targetProject)}
-          style={({ pressed }) => (pressed ? PRESSED_OPACITY_STYLE : undefined)}
+          style={({ pressed }) =>
+            pressed ? [disclosureStyle, PRESSED_OPACITY_STYLE] : disclosureStyle
+          }
+          onPress={handleToggle}
         >
-          <SymbolView
-            name="plus"
-            size={sidebarPane ? 13 : 14}
-            tintColorClassName={mutedIconTintClassName}
-            type="monochrome"
-          />
+          <View className="shrink-0 items-center" style={{ width: iconSize }}>
+            <ProjectFavicon
+              environmentId={project.environmentId}
+              open={folder.expanded}
+              projectTitle={project.title}
+              workspaceRoot={project.workspaceRoot}
+              faviconPath={project.faviconPath}
+              projectIcon={project.projectIcon}
+              fallbackProjects={groupIconFallbacks(scope.projects, project)}
+              size={iconSize}
+            />
+          </View>
+          <AppText
+            textRole={sidebarPane ? "label" : "footnote"}
+            className={cn("min-w-0 shrink font-t3-semibold", foregroundClassName)}
+            numberOfLines={1}
+          >
+            {scope.title}
+          </AppText>
+          {folder.dot !== null ? (
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+              className={cn("h-1.5 w-1.5 shrink-0 rounded-full", FOLDER_DOT_CLASS_NAME[folder.dot])}
+            />
+          ) : null}
+          <View className="shrink-0 flex-row items-center gap-1">
+            {showHiddenCount ? (
+              <AppText
+                textRole={sidebarPane ? "caption" : "label"}
+                className={cn("tabular-nums", mutedTextClassName)}
+              >
+                {folder.hiddenCount}
+              </AppText>
+            ) : null}
+            <SymbolView
+              name={folder.expanded ? "chevron.down" : "chevron.right"}
+              size={sidebarPane ? 10.5 : 11}
+              tintColorClassName={mutedIconTintClassName}
+              type="monochrome"
+            />
+          </View>
         </RowPressable>
-      ) : null}
-      <RowPressable
-        accessibilityElementsHidden
-        importantForAccessibility="no"
-        className={cn(
-          sidebarPane ? "h-9 w-7" : "h-10 w-8",
-          "shrink-0 items-center justify-center rounded-xl",
-        )}
-        interactionClassName={interactionClassName}
-        onPress={handleToggle}
-        style={({ pressed }) => (pressed ? PRESSED_OPACITY_STYLE : undefined)}
-      >
-        <SymbolView
-          name={folder.expanded ? "chevron.down" : "chevron.right"}
-          size={sidebarPane ? 11 : 12}
-          tintColorClassName={mutedIconTintClassName}
-          type="monochrome"
-        />
-      </RowPressable>
+        {targetProject && onNewThreadInProject ? (
+          <RowPressable
+            accessibilityLabel={gt`New thread in ${{ project: scope.title }}`}
+            accessibilityRole="button"
+            className="size-[44px] shrink-0 items-center justify-center rounded-xl"
+            interactionClassName={interactionClassName}
+            onPress={() => onNewThreadInProject(targetProject)}
+            style={({ pressed }) => (pressed ? PRESSED_OPACITY_STYLE : undefined)}
+          >
+            <SymbolView
+              name="plus"
+              size={sidebarPane ? 13 : 14.5}
+              tintColorClassName={mutedIconTintClassName}
+              type="monochrome"
+            />
+          </RowPressable>
+        ) : null}
+      </View>
     </View>
   );
 }

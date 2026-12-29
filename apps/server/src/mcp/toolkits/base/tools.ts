@@ -42,6 +42,7 @@ import { ProviderInstanceRegistry } from "../../../provider/ProviderInstanceRegi
 import { hiddenFromOutsideClients, McpInvocationContext } from "../../McpInvocationContext.ts";
 
 export const baseInstructions =
+  "For Base selections, X history, other Apps or other projects use bottega_base_request with the current taskRef. Never search the project database or system tables for them. " +
   "This project has a built-in SQLite database. When the user asks to record, track, or look up " +
   "structured data (expenses, tasks, logs, contacts), use the bottega_base_* tools. Do not write the " +
   "data to files. Call bottega_base_list_tables first and reuse a table when its description fits.";
