@@ -109,6 +109,7 @@ export type BaseChromeCapabilities = {
   setDock?: true | undefined;
   setSearch?: true | undefined;
   setMenu?: true | undefined;
+  askBase?: true | undefined;
   openProjectFile?: true | undefined;
   searchProjectFiles?: true | undefined;
 };

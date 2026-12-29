@@ -335,6 +335,9 @@ it("shows the full approved aggregate and filters without presenting them as det
     posts: "Post summary",
     count: "Count",
     sum: "Sum",
+    avg: "Average",
+    empty: "is empty",
+    notEmpty: "is not empty",
   };
   expect(
     describeBaseQuery({ fields: ["title"], sort: [{ field: "amount", desc: true }] }, labels),

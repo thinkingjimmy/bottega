@@ -31,6 +31,12 @@ import { Button } from "../../components/ui/button";
 import { isElectron } from "../../env";
 import { useTheme } from "../../hooks/useTheme";
 import { useEnvironmentHttpBaseUrl } from "../../state/environments";
+import {
+  saveProjectSelection,
+  type SavedBaseSelection,
+} from "@t3tools/client-runtime/bottega/base-access";
+import { BaseConversationDialog } from "../baseAccess/BaseConversations";
+import { baseClient } from "../baseAccess/client";
 import { useAppAiHost, aiDocument } from "./AppAiAccess";
 import { bridgeRpc } from "./appRpc";
 import { downloadAppAttachmentInBrowser } from "./appAttachmentDownload.logic";
@@ -372,6 +378,7 @@ function AppDocument({
   const handleBrowserClose = useEffectEvent(async () => {
     await browserBridge?.close();
   });
+  const [question, setQuestion] = useState<SavedBaseSelection>();
   const mount = useEffectEvent(
     (frame: HTMLIFrameElement, onReady: () => void, signal: AbortSignal) =>
       attachAppBridge({
@@ -395,6 +402,14 @@ function AppDocument({
             document: frame.ownerDocument,
             signal,
           }),
+        onAskBase: async (selection) => {
+          const saved = await saveProjectSelection(
+            await baseClient(environmentId),
+            app.projectId,
+            selection,
+          );
+          if (!signal.aborted) setQuestion(saved);
+        },
         ...(onHeader ? { onHeader: handleHeader } : {}),
         ...(onTogglePin ? { onTogglePin: handleTogglePin } : {}),
         ...(onOpenInNewWindow ? { onOpenInNewWindow: handleOpenInNewWindow } : {}),
@@ -645,6 +660,9 @@ function AppDocument({
     <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row">
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {ai.notice}
+        {question ? (
+          <BaseConversationDialog {...question} close={() => setQuestion(undefined)} />
+        ) : null}
         {effectiveStatus !== "ready" ? (
           <div className="absolute inset-0 z-10 grid place-content-center gap-3 bg-background p-6 text-center text-sm">
             {effectiveStatus === "loading" ? (

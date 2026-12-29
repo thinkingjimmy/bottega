@@ -31,7 +31,15 @@ import {
 import * as Atom from "effect/reactivity/Atom";
 import { msg, useLocale, useMessages } from "gt-react-native";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { View } from "react-native";
+import { Modal, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  saveProjectSelection,
+  type SavedBaseSelection,
+} from "@t3tools/client-runtime/bottega/base-access";
+import { mobileBaseClient } from "./baseAccess/BaseKeyHost";
+import { BaseConversations } from "./baseAccess/NativeBasePage";
+import { SettingsAppBar } from "./settings/SettingsAppBar";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { AppText } from "../../components/ui/AppText";
@@ -224,6 +232,8 @@ function AppDocument({
     ...(pin ? { pin } : {}),
     ...(typeof bottomInset === "number" ? { bottomInset } : {}),
   };
+  const [question, setQuestion] = useState<SavedBaseSelection>();
+  const closeQuestion = () => setQuestion(undefined);
   const isBase = app.appId === BOTTEGA_BASE_APP_ID;
   const bridge = useRef<ReturnType<typeof createAppBridge> | null>(null);
   const receive = useRef<((data: unknown) => void) | undefined>(undefined);
@@ -371,6 +381,14 @@ function AppDocument({
       },
       onTask,
       onRoute: handleRoute,
+      onAskBase: async (selection) => {
+        const saved = await saveProjectSelection(
+          await mobileBaseClient(environmentId),
+          app.projectId,
+          selection,
+        );
+        if (!signal.aborted) setQuestion(saved);
+      },
       ...(onHeader ? { onHeader: handleHeader } : {}),
       ...(onDock ? { onDock: handleDock } : {}),
       ...(onMenu ? { onMenu: handleMenu } : {}),
@@ -510,6 +528,14 @@ function AppDocument({
   return (
     <View className="flex-1 bg-screen">
       {ai.notice}
+      {question ? (
+        <Modal visible presentationStyle="pageSheet" onRequestClose={closeQuestion}>
+          <SafeAreaView className="flex-1 bg-screen">
+            <SettingsAppBar title={m(msg("Choose a conversation"))} onBack={closeQuestion} />
+            <BaseConversations {...question} close={closeQuestion} />
+          </SafeAreaView>
+        </Modal>
+      ) : null}
       <WebView
         ref={(view) => {
           webView.current = view;

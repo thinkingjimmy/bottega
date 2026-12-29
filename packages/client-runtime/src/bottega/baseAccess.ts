@@ -4,7 +4,7 @@
  * [POS]: Shared by web, desktop and native hosts. The frame never receives keys or RPC access.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { ComposerContextId } from "@t3tools/contracts/composerContext";
 import { formatComposerContextReference } from "@t3tools/shared/composerContextReferences";
 import {
@@ -21,6 +21,7 @@ import {
   type BasePage,
   type BasePublicIdentity,
   type BaseQuery,
+  type ProjectBaseSelection,
   type BaseScopePreview,
   type BaseViewScope,
   type BaseWriteDraft,
@@ -55,7 +56,18 @@ export function describeBasePeriod({
 export function describeBaseQuery(
   query: BaseQuery,
   labels: Record<
-    "today" | "yesterday" | "last7" | "last30" | "all" | "day" | "posts" | "count" | "sum",
+    | "today"
+    | "yesterday"
+    | "last7"
+    | "last30"
+    | "all"
+    | "day"
+    | "posts"
+    | "count"
+    | "sum"
+    | "avg"
+    | "empty"
+    | "notEmpty",
     string
   >,
 ) {
@@ -70,7 +82,13 @@ export function describeBaseQuery(
     interval,
     query.dateField,
     query.search,
-    query.filters?.map((f) => [f.field, f.op, String(f.value)].join(" ")).join(", "),
+    query.filters
+      ?.map((f) =>
+        f.op === "empty" || f.op === "notEmpty"
+          ? [f.field, labels[f.op]].join(" ")
+          : [f.field, f.op, String(f.value)].join(" "),
+      )
+      .join(", "),
     query.sort?.map(({ field, desc }) => field + (desc ? " ↓" : " ↑")).join(", "),
     query.distinct,
     ...(aggregate
@@ -265,6 +283,26 @@ export function baseDocumentKey(endpoint: BaseEndpoint, catalog: BaseCatalog, ta
 
 const decodePersonalViews = Schema.decodeUnknownSync(Schema.Array(PersonalBaseView));
 const decodeFrame = Schema.decodeUnknownSync(BaseFrameCommand);
+export async function saveProjectSelection(
+  endpoint: BaseEndpoint,
+  projectId: ProjectId,
+  selection: ProjectBaseSelection,
+) {
+  const catalog = await endpoint.call<BaseCatalog>({
+    op: "describe",
+    target: { kind: "project", projectId },
+  });
+  const { tableId, records } = selection;
+  if (!catalog.tables.some((table) => table.id === tableId))
+    throw new BaseProblem({ code: "stale" });
+  const { selectionId } = await endpoint.call<{ selectionId: string }>({
+    op: "selection",
+    scope: { ...selection, source: catalog.source },
+  });
+  return { endpoint, catalog, tableId, selectionId, count: records?.length ?? 0 };
+}
+export type SavedBaseSelection = Awaited<ReturnType<typeof saveProjectSelection>>;
+
 export function makeBaseBridge(options: {
   endpoint: BaseEndpoint;
   catalog: BaseCatalog;

@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { BaseRecordKey } from "./bottegaBaseAccess.ts";
+import { BaseRecordKey, BaseViewScope } from "./bottegaBaseAccess.ts";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 import {
@@ -762,6 +762,13 @@ export const AppFileId = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}\.[a
 export const SqlValue = Schema.Union([Schema.String, Schema.Finite, Schema.Null, Schema.Boolean]);
 export const ProjectDbStorageType = Schema.Literals(["null", "integer", "real", "text", "blob"]);
 export type ProjectDbStorageType = typeof ProjectDbStorageType.Type;
+export const ProjectBaseSelection = Schema.Struct({
+  tableId: BaseViewScope.fields.tableId,
+  query: BaseViewScope.fields.query,
+  records: BaseViewScope.fields.records,
+});
+export type ProjectBaseSelection = typeof ProjectBaseSelection.Type;
+
 export const ProjectDbQueryOptions = Schema.Struct({
   sql: Schema.String,
   params: Schema.optionalKey(Schema.Array(SqlValue)),

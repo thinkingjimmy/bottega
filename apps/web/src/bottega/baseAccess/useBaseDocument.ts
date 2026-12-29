@@ -107,5 +107,5 @@ export function useBaseDocument({
     };
   }, [host, environmentId, attempt, dataId, projectId, choice, opened, connect]);
 
-  return { loaded, error, setError, reload: (code = "") => retry((v) => ({ id: v.id + 1, code })) };
+  return { loaded, error, reload: (code = "") => retry((v) => ({ id: v.id + 1, code })) };
 }

@@ -4,10 +4,9 @@
  * [POS]: The host owns the source and only responds to the active sandbox's window.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { selectedRowCount } from "./ScopeText";
+import { BaseConversations } from "./BaseConversations";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useAtomValue } from "@effect/atom-react";
-import { useNavigate } from "@tanstack/react-router";
 import { frameReply, makeBaseBridge } from "@t3tools/client-runtime/bottega/base-access";
 import { AuthAccessWriteScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
@@ -20,13 +19,12 @@ import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { isElectron } from "~/env";
 import { useTheme } from "~/hooks/useTheme";
-import { useQuietThreadShells } from "~/state/entities";
-import { useEnvironmentHttpBaseUrl, useEnvironments } from "~/state/environments";
+import { useEnvironmentHttpBaseUrl } from "~/state/environments";
 import { useEnvironmentScope, useEnvironmentSessionId } from "~/state/session";
 import { useBaseDocument } from "./useBaseDocument";
 import { appDataChanges } from "../apps/appRpc";
 import { AccessList } from "./AccessList";
-import { attachSelection, baseClient, webBaseStore } from "./client";
+import { baseClient, webBaseStore } from "./client";
 type Props = {
   environmentId: EnvironmentId;
   dataId?: AppDataId;
@@ -64,17 +62,14 @@ function SessionPage({
   manage,
 }: Props) {
   const gt = useGT();
-  const navigate = useNavigate();
   const locale = useLocale();
   const { resolvedTheme: theme } = useTheme();
   const host = useEnvironmentHttpBaseUrl(environmentId);
   const canManage = useEnvironmentScope(environmentId, AuthAccessWriteScope);
   const canClean = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
-  const { environments: machines } = useEnvironments();
-  const threads = useQuietThreadShells();
 
   const [choice, select] = useState(tableId);
-  const { loaded, error, setError, reload } = useBaseDocument({
+  const { loaded, error, reload } = useBaseDocument({
     host,
     environmentId,
     dataId,
@@ -186,54 +181,15 @@ function SessionPage({
           onStale={reload}
         />
       ) : null}
-      {loaded && !permissions && selection ? (
-        <div className="mx-auto flex w-full max-w-xl flex-col gap-2 overflow-auto p-4">
-          <h2 className="mb-2 text-sm font-medium">
-            <T>Choose a conversation</T>
-          </h2>
-          {threads.map((thread) => (
-            <Button
-              key={thread.environmentId + thread.id}
-              variant="ghost"
-              className="justify-start"
-              onClick={() =>
-                void attachSelection(
-                  thread.environmentId,
-                  thread.id,
-                  loaded.catalog.source,
-                  loaded.tableId!,
-                  selection,
-                  [
-                    table?.events ? gt`Posts` : table?.name,
-                    loaded.catalog.label,
-                    machines.find((m) => m.environmentId === environmentId)?.label,
-                    picked?.count ? selectedRowCount(picked.count, gt) : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · "),
-                  loaded.endpoint,
-                ).then(
-                  () =>
-                    navigate({
-                      to: "/$environmentId/$threadId",
-                      params: { environmentId: thread.environmentId, threadId: thread.id },
-                    }),
-                  () => setError("offline"),
-                )
-              }
-            >
-              <span className="truncate">{thread.title || gt`New thread`}</span>
-              <span className="ms-auto text-xs text-muted-foreground">
-                {machines.find((m) => m.environmentId === thread.environmentId)?.label}
-              </span>
-            </Button>
-          ))}
-          {!threads.length ? (
-            <p>
-              <T>Start a conversation to add a Base selection.</T>
-            </p>
-          ) : null}
-        </div>
+      {loaded?.tableId && !permissions && selection ? (
+        <BaseConversations
+          catalog={loaded.catalog}
+          endpoint={loaded.endpoint}
+          tableId={loaded.tableId}
+          selectionId={selection}
+          count={picked?.count ?? 0}
+          close={() => setPicked(undefined)}
+        />
       ) : null}
       {dataId ? <DataRefresh environmentId={environmentId} dataId={dataId} frame={frame} /> : null}
       {host && loaded?.document ? (
