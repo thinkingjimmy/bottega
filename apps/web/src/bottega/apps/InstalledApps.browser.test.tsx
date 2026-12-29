@@ -736,6 +736,7 @@ it("uses local artwork in the Apps directory and never loads an external icon", 
     .filter({ has: screen.getByRole("link", { name: "Open X" }) });
   await expect.element(card).toBeVisible();
   const image = card.element().querySelector("img")!;
+  const icon = image.parentElement!;
   await image.decode();
   expect(image.alt).toBe("");
   expect(
@@ -744,7 +745,7 @@ it("uses local artwork in the Apps directory and never loads an external icon", 
 
   await screen.rerender(directory("https://example.com/icon.png"));
   expect(card.element().querySelector("img")).toBeNull();
-  expect(card.element().querySelector("svg")).not.toBeNull();
+  expect(icon.querySelector("svg")).not.toBeNull();
 });
 
 it("keeps the remote computer when opening an App or its available Space data without a primary", async () => {

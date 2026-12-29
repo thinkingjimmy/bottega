@@ -103,7 +103,7 @@ type PublishedApp = NonNullable<Awaited<ReturnType<typeof Versions.readCurrent>>
 type RegisteredApp = PublishedApp | (BuiltIn.BuiltInApp & { pinned: boolean });
 
 async function toSummary(project: ProjectRow, app: RegisteredApp): Promise<AppSummary> {
-  const { id: appId, name, description, icon = "app-window" } = app.manifest;
+  const { id: appId, name, description, icon } = app.manifest;
   return {
     projectId: project.projectId,
     ...(app.manifest.supportedClients ? { supportedClients: app.manifest.supportedClients } : {}),
