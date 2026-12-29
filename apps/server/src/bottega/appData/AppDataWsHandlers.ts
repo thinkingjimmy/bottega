@@ -7,6 +7,7 @@
 
 import {
   ProjectDbError,
+  type BaseAccessPacket,
   type AppDataApplyRetentionInput,
   type AppDataCreateInput,
   type AppDataDeleteInput,
@@ -35,14 +36,21 @@ import { WS_METHODS } from "@t3tools/contracts/rpc";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import type { ProjectDb } from "../../projectDb/ProjectDb.ts";
+import type { BaseAccessService } from "../baseAccess/BaseAccessService.ts";
+import type { AuthenticatedSession } from "../../auth/EnvironmentAuth.ts";
 import type { AppDataService } from "./AppDataService.ts";
 
+const baseVerificationFailure = new ProjectDbError({
+  code: "invalid_request",
+  message: "Base verification failed.",
+});
 export const APP_DATA_WS_RPC_TAGS = [
   WS_METHODS.projectDbTransaction,
   WS_METHODS.projectDbSetTableVisibility,
   WS_METHODS.projectDbGetMetadata,
   WS_METHODS.projectDbPreviewRetentionPolicy,
   WS_METHODS.projectDbApplyRetentionPolicy,
+  WS_METHODS.baseAccess,
   WS_METHODS.appDataList,
   WS_METHODS.appDataCreate,
   WS_METHODS.appDataGet,
@@ -74,9 +82,18 @@ const appDataUnavailable = () =>
 
 export function makeAppDataWsHandlers(deps: {
   readonly projectDb: ProjectDb["Service"];
+  readonly session?: AuthenticatedSession;
+  readonly baseAccess?: BaseAccessService["Service"] | undefined;
   readonly appData: AppDataService["Service"] | undefined;
 }) {
   const { projectDb, appData } = deps;
+  const upgrade = () =>
+    Effect.fail(
+      new ProjectDbError({
+        code: "invalid_request",
+        message: "Update Bottega to manage scoped Base access.",
+      }),
+    );
   return {
     [WS_METHODS.projectDbTransaction]: (input: ProjectDbTransactionInput) =>
       projectDb.transaction(input),
@@ -88,6 +105,13 @@ export function makeAppDataWsHandlers(deps: {
       projectDb.previewRetentionPolicy(input),
     [WS_METHODS.projectDbApplyRetentionPolicy]: (input: ProjectDbApplyRetentionInput) =>
       projectDb.applyRetentionPolicy(input),
+    [WS_METHODS.baseAccess]: (input: BaseAccessPacket) =>
+      deps.session && deps.baseAccess
+        ? deps.baseAccess.packet(deps.session, input).pipe(
+            // Packet failures must not expose the input, keys or verification details.
+            Effect.mapError(() => baseVerificationFailure),
+          )
+        : upgrade(),
     [WS_METHODS.appDataList]: (input: AppDataListInput) =>
       appData?.list(input) ?? appDataUnavailable(),
     [WS_METHODS.appDataCreate]: (input: AppDataCreateInput) =>
@@ -116,12 +140,9 @@ export function makeAppDataWsHandlers(deps: {
       appData?.previewRetentionPolicy(input) ?? appDataUnavailable(),
     [WS_METHODS.appDataApplyRetentionPolicy]: (input: AppDataApplyRetentionInput) =>
       appData?.applyRetentionPolicy(input) ?? appDataUnavailable(),
-    [WS_METHODS.appDataListGrants]: (input: AppDataListGrantsInput) =>
-      appData?.listGrants(input) ?? appDataUnavailable(),
-    [WS_METHODS.appDataGrantProject]: (input: AppDataGrantProjectInput) =>
-      appData?.grantProject(input) ?? appDataUnavailable(),
-    [WS_METHODS.appDataRevokeProject]: (input: AppDataRevokeProjectInput) =>
-      appData?.revokeProject(input) ?? appDataUnavailable(),
+    [WS_METHODS.appDataListGrants]: (_input: AppDataListGrantsInput) => upgrade(),
+    [WS_METHODS.appDataGrantProject]: (_input: AppDataGrantProjectInput) => upgrade(),
+    [WS_METHODS.appDataRevokeProject]: (_input: AppDataRevokeProjectInput) => upgrade(),
     [WS_METHODS.appDataSubscribe]: (input: AppDataSubscribeInput) =>
       appData?.subscribe(input) ?? Stream.empty,
     [WS_METHODS.appDataSubscribeLibrary]: () => appData?.subscribeLibrary() ?? Stream.empty,

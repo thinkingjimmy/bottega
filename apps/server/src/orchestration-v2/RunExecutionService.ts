@@ -46,6 +46,10 @@ import * as SqlError from "effect/sql/SqlError";
 import * as Stream from "effect/Stream";
 
 import * as McpSessionRegistry from "../mcp/McpSessionRegistry.ts";
+// bottega: Bind cross-source calls to one accepted user message.
+import { McpProviderSessions } from "@t3tools/provider-core/server/McpProviderSessions";
+import { BaseAccessStore } from "../bottega/baseAccess/BaseAccessStore.ts";
+import { baseTurnContext } from "../bottega/baseAccess/provider.ts";
 import * as McpAppModelContext from "../mcpApps/McpAppModelContext.ts";
 import * as PreviewAgentActivity from "../preview/PreviewAgentActivity.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -848,6 +852,9 @@ export const layer: Layer.Layer<
       Effect.map((settings) => settings.backgroundCompactionEnabled),
       Effect.orElseSucceed(() => true),
     );
+    // bottega: Some standalone orchestration runtimes have no Base.
+    const baseCredentials = yield* Effect.serviceOption(McpProviderSessions);
+    const baseRegistry = yield* Effect.serviceOption(BaseAccessStore);
     const mcpAppModelContext = yield* McpAppModelContext.McpAppModelContext;
     const previewAgentActivity = yield* PreviewAgentActivity.PreviewAgentActivity;
     const turnItemPositions = yield* TurnItemPositionStore.TurnItemPositionStoreV2;
@@ -2823,6 +2830,8 @@ export const layer: Layer.Layer<
                   ? Exit.succeed(true)
                   : yield* Effect.exit(input.shouldStartProviderTurn());
               if (Exit.isSuccess(shouldStart) && !shouldStart.value) return null;
+              // bottega: Register only after the scheduler confirms ownership.
+              appContext.push(...(yield* baseTurnContext(baseRegistry, baseCredentials, input)));
               const providerThread = yield* loadProviderThread;
               yield* Ref.update(latestProviderThread, (latest) =>
                 latest === input.providerThread ? providerThread : latest,

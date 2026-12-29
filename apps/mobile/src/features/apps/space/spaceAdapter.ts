@@ -55,7 +55,7 @@ import {
   upsertPersistedPinnedAppEntry,
 } from "../projectMove/persistedPinnedShortcuts";
 import {
-  mapSpaceAppDataSummary,
+  mobileAppTables,
   sortMobileInstalledApps,
   sortSpaceAppDataItems,
   type MobileInstalledAppItem,
@@ -324,7 +324,7 @@ export const spaceAppDataCatalogAtom = Atom.make((get): SpaceAppDataCatalogState
     if (datasets) {
       byEnvironment.set(environmentId, datasets);
       for (const dataset of datasets) {
-        items.push(mapSpaceAppDataSummary(environmentId, dataset));
+        items.push(...mobileAppTables(environmentId, dataset));
       }
     }
   }

@@ -302,6 +302,10 @@ export function createAppRpc<R, E>(
     tag: WS_METHODS.appDataList,
     refreshTrigger: ({ environmentId }) => appDataLibraryTrigger(environmentId),
   });
+  const baseAccess = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:base:access",
+    tag: WS_METHODS.baseAccess,
+  });
   const appDataGet = createEnvironmentRpcQueryAtomFamily(runtime, {
     label: "bottega:app-data:get",
     tag: WS_METHODS.appDataGet,
@@ -643,6 +647,7 @@ export function createAppRpc<R, E>(
     activateOpenArtifact,
     setOpenArtifactToolbar,
     resolveOpenArtifactChat,
+    baseAccess,
     appDataList,
     appDataGet,
     appDataCreate,

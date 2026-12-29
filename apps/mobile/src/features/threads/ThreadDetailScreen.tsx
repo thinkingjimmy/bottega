@@ -283,6 +283,8 @@ import {
   useAndroidGlassBackdropHandle,
 } from "../apps/workspace/AndroidLiquidGlass";
 import { useThreadComposerChrome } from "../apps/workspace/useThreadComposerChrome";
+// bottega: Native clients review read and write requests with their own sessions.
+import { NativeBaseCards } from "../apps/baseAccess/NativeBaseCards";
 import { ThreadComposer, type ThreadComposerProps } from "./ThreadComposer";
 import { ComposerPopoverHost } from "./ComposerPopoverHost";
 import { ThreadFeed, type ThreadFeedHistoryControls } from "./ThreadFeed";
@@ -2435,6 +2437,13 @@ function ThreadDetailBody(
                       </View>
                     ) : (
                       <>
+                        {/* bottega: Keep permission decisions outside editable messages. */}
+                        {!props.draftMode ? (
+                          <NativeBaseCards
+                            environmentId={props.environmentId}
+                            threadId={props.selectedThread.id}
+                          />
+                        ) : null}
                         <ThreadComposer
                           // bottega: A settled thread offers an explicit way back to the same draft.
                           settled={

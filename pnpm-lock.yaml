@@ -2441,6 +2441,9 @@ importers:
       hast-util-sanitize:
         specifier: ^5.0.2
         version: 5.0.2
+      jose:
+        specifier: 'catalog:'
+        version: 6.2.2
       jsonc-parser:
         specifier: 'catalog:'
         version: 3.3.1

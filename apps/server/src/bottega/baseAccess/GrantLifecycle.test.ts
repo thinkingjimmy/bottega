@@ -1,0 +1,382 @@
+/**
+ * [INPUT]: Fresh migrated authorities, actual sessions, two cryptographic identities and a project worker.
+ * [OUTPUT]: Disclosure, session expiry, receipt recovery and guarded insert and update scenarios.
+ * [POS]: Exercises the same domain services called by the encrypted route and authenticated clients.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as Clock from "effect/Clock";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { expect, it } from "@effect/vitest";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { BaseWriteDraft, BaseQuery } from "@t3tools/contracts/bottega";
+import { generateBaseKeys, identifyBase } from "@t3tools/shared/bottega/baseEnvelope";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as ServerConfig from "../../config.ts";
+import * as ServerEnvironment from "../../environment/ServerEnvironment.ts";
+import * as Persistence from "../../persistence/Sqlite.ts";
+import * as SessionStore from "../../auth/SessionStore.ts";
+import * as ServerSecretStore from "../../auth/ServerSecretStore.ts";
+import * as AppData from "../appData/AppDataService.ts";
+import { ProjectDb } from "../../projectDb/ProjectDb.ts";
+import { fixture, projectId } from "../../projectDb/ProjectDb.process-fixture.ts";
+import { ThreadManagementService } from "../../orchestration-v2/ThreadManagementService.ts";
+import { liveThreadShell } from "../../mcp/McpToolAccess.testkit.ts";
+import * as Store from "./BaseAccessStore.ts";
+import { makeTransport } from "./BaseAccessTransport.ts";
+import { makeSources, digest } from "./BaseSource.ts";
+import { makeGrants } from "./Grants.ts";
+import { makeWrites } from "./BaseWrites.ts";
+
+const sourceId = EnvironmentId.make("source");
+const recipient = ProjectId.make("reading");
+const thread = ThreadId.make("question");
+const services = Layer.mergeAll(SessionStore.layer, AppData.layer, Store.layer).pipe(
+  Layer.provideMerge(Persistence.layerMemory),
+  Layer.provide(ServerSecretStore.layer),
+  Layer.provide(
+    Layer.succeed(ServerEnvironment.ServerEnvironmentIdentity, {
+      getEnvironmentId: Effect.succeed(sourceId),
+    }),
+  ),
+  Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "base-access-" })),
+  Layer.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
+);
+const principal = (id: string) =>
+  Effect.promise(async () => {
+    const privateKeys = await generateBaseKeys();
+    return { identity: await identifyBase(id, privateKeys), privateKeys };
+  });
+const setup = Effect.gen(function* () {
+  // The worker checks expiration against the OS clock in another process.
+  const now = yield* Clock.currentTimeMillis;
+
+  const database = yield* Effect.acquireDisposable(Effect.promise(() => fixture()));
+  yield* Effect.promise(() =>
+    database.migrate(
+      "expenses",
+      "CREATE TABLE expenses(id INTEGER PRIMARY KEY,category TEXT NOT NULL,amount INTEGER NOT NULL)",
+      [{ name: "expenses", description: "Expenses" }],
+    ),
+  );
+  const db = yield* Effect.promise(() => database.run((x) => Effect.succeed(x)));
+  const store = yield* Store.BaseAccessStore;
+  const { sql } = store;
+  yield* sql`INSERT INTO projection_projects (project_id,title,workspace_root,scripts_json,created_at,updated_at)
+   VALUES(${projectId},'Ledger',${database.root},'[]','t','t'),(${recipient},'Reading','/reading','[]','t','t')`;
+  const pro = yield* principal(sourceId);
+  const mini = yield* principal("receiver");
+  const sessions = yield* SessionStore.SessionStore;
+  const issued = yield* sessions.issue({ subject: "owner" });
+  const session = {
+    sessionId: issued.sessionId,
+    subject: "owner",
+    method: "browser-session-cookie" as const,
+    scopes: ["orchestration:read", "orchestration:operate", "access:write"] as const,
+  };
+  const input = {
+    threadId: thread,
+    projectId: recipient,
+    provider: "test",
+    sessionId: "dispatch",
+    runId: "run",
+    messageId: "message",
+    asked: now,
+    wake: false,
+    origin: "user" as const,
+  };
+  const ref = yield* store.begin(input);
+  const task = yield* store.resolve({ ...input, ref: ref! }, false);
+  const caller = Store.taskCaller(task, mini.identity.id);
+  const sources = yield* makeSources(sourceId).pipe(Effect.provideService(ProjectDb, db));
+  const catalog = yield* sources.describe({ kind: "project", projectId });
+  const scope = { source: catalog.source, tableId: catalog.tables[0]!.id, query: {} };
+  const grants = yield* makeGrants(pro.identity, sources);
+  const threads = {
+    getThreadShell: (id: ThreadId) =>
+      Effect.succeed(id === thread ? { ...liveThreadShell(id), projectId: recipient } : null),
+  } as unknown as ThreadManagementService["Service"];
+  const writes = yield* makeWrites(yield* makeTransport(pro), sources, grants).pipe(
+    Effect.provideService(ThreadManagementService, threads),
+  );
+  const sender = yield* makeWrites(yield* makeTransport(mini), sources, grants).pipe(
+    Effect.provideService(ThreadManagementService, threads),
+  );
+  const prepare = Effect.fn("test.prepare")(function* (
+    query: BaseQuery,
+    duration: "once" | "project",
+  ) {
+    const row = yield* store.create(task, { source: "expenses", purpose: "Budget", query });
+    const args = { scope: { ...scope, query }, asked: now };
+    const preview = yield* sources.preview(args);
+    const d: Store.Decision = {
+      requestId: row.request_id,
+      attemptId: SecureRandom.uuidV4Unsafe(),
+      caller,
+      mini: mini.identity,
+      pro: pro.identity,
+      routes: [],
+      scopeDigest: preview.digest,
+      challenge: SecureRandom.uuidV4Unsafe(),
+      expires: now + 60_000,
+      duration,
+      scheduled: false,
+    };
+    yield* store.decide(row.request_id, 1, d);
+    yield* grants.saveChannel(session, d.pro, [], "out", d.attemptId);
+    yield* grants.prepare(session, { op: "prepare", decision: d, ...args });
+    yield* store.confirm(row.request_id, d.attemptId);
+    const cmd = {
+      op: "activate" as const,
+      attemptId: d.attemptId,
+      challenge: d.challenge,
+      scopeDigest: yield* digest(d),
+      requestId: d.requestId,
+    };
+    return { d, cmd };
+  });
+  const grant = Effect.fn("test.grant")(function* (
+    query: BaseQuery,
+    duration: "project" | "once" = "project",
+  ) {
+    const { d, cmd } = yield* prepare(query, duration);
+    const result = yield* grants.settle(mini.identity, cmd);
+    expect(result.state).toBe("committed");
+    if (result.state !== "committed") return yield* Effect.die("Grant was not created");
+    expect(yield* grants.settle(mini.identity, { ...cmd, op: "resolveAttempt" })).toEqual(result);
+    yield* grants.accept(d, result);
+    yield* grants.accept(d, result);
+    const read = {
+      op: "query" as const,
+      caller,
+      grantId: result.grantId,
+      requestId: d.requestId,
+      version: 1,
+      query,
+    };
+    return {
+      read,
+      query: (overrides: Partial<typeof read> = {}) =>
+        grants.query(mini.identity, { ...read, ...overrides }),
+    };
+  });
+  const propose = Effect.fn("test.proposal")(function* (draft: BaseWriteDraft) {
+    const row = yield* store.create(task, draft);
+    return {
+      op: "writePreview" as const,
+      mini: mini.identity,
+      caller,
+      requestId: row.request_id,
+      version: row.version,
+      scope,
+      draft,
+      mapping: {},
+      defaults: {},
+    };
+  });
+  const sign = Effect.fn("test.confirm")(function* (
+    requestId: string,
+    version: number,
+    preview: { operationId?: string; digest?: string },
+  ) {
+    const operationId = preview.operationId!;
+    const { proof } = yield* sender.intent({
+      op: "writeIntent",
+      requestId,
+      version,
+      pro: pro.identity,
+      operationId,
+      digest: preview.digest!,
+    });
+    return { op: "commit" as const, operationId, proof };
+  });
+  return {
+    store,
+    database,
+    mini,
+    session,
+    sessions,
+    writes,
+    sender,
+    grants,
+    propose,
+    sign,
+    grant,
+    prepare,
+    caller,
+  };
+});
+
+it.live(
+  "delivers only the approved aggregates, rechecks revocation and binds to the project generation",
+  () =>
+    Effect.gen(function* () {
+      const { grant, caller, database, store, grants } = yield* setup;
+      yield* Effect.promise(() =>
+        database.exec("INSERT INTO expenses VALUES(1,'Travel',9),(2,'Travel',4)"),
+      );
+      const query: BaseQuery = { aggregate: { group: "category", fn: "sum", field: "amount" } };
+      const approved = yield* grant(query);
+      expect((yield* approved.query()).rows).toEqual([{ category: "Travel", amount: 13 }]);
+      expect(yield* store.sql`SELECT * FROM bottega_base_bindings`).toHaveLength(1);
+      expect(yield* store.sql`SELECT * FROM bottega_base_outbox WHERE kind='resume'`).toHaveLength(
+        1,
+      );
+      const other = { ...caller, taskId: "another" };
+      expect((yield* approved.query({ caller: other, requestId: "next" })).rows).toHaveLength(1);
+      for (const changed of [
+        {},
+        { ...query, filters: [{ field: "category", op: "eq" as const, value: "Travel" }] },
+      ]) {
+        expect(
+          yield* Effect.isFailure(
+            approved.query({ caller: other, requestId: "next", query: changed }),
+          ),
+        ).toBe(true);
+      }
+      expect(
+        yield* Effect.isFailure(
+          approved.query({ caller: { ...other, generation: "replacement" } }),
+        ),
+      ).toBe(true);
+      expect(
+        yield* Effect.isFailure(approved.query({ caller: { ...other, origin: "scheduled" } })),
+      ).toBe(true);
+      yield* grants.revoke(approved.read.grantId, 1);
+      expect(yield* Effect.isFailure(approved.query())).toBe(true);
+      expect(
+        (yield* Effect.promise(() => database.query("SELECT amount FROM expenses"))).rows,
+      ).toHaveLength(2);
+    }).pipe(Effect.provide(services)),
+);
+
+it.live(
+  "adds two mapped records without a read grant, resumes from the receipt, then rejects an outdated update",
+  () =>
+    Effect.gen(function* () {
+      const { grant, propose, sign, writes, sender, session, database, caller, store } =
+        yield* setup;
+      const add = yield* propose({
+        operation: "insert",
+        target: "expenses",
+        rows: [{ values: { cost: 8 } }, { values: { cost: 10 } }],
+      });
+      expect(yield* Effect.isFailure(writes.preview(session, add))).toBe(true);
+      const mapped = { ...add, mapping: { cost: "amount" } };
+      expect((yield* writes.preview(session, mapped)).missing).toEqual(["category"]);
+      const preview = yield* writes.preview(session, {
+        ...mapped,
+        defaults: { category: "Travel" },
+      });
+      const commit = yield* sign(add.requestId, add.version, preview);
+      const saved = yield* writes.apply(session, commit);
+      expect(saved.count).toBe(2);
+      expect((yield* writes.apply(session, commit)).count).toBe(2);
+      const again = yield* writes.apply(session, {
+        op: "writeStatus",
+        operationId: commit.operationId,
+      });
+      if (!("receipt" in again)) return yield* Effect.die("Missing receipt");
+      yield* sender.finish({
+        op: "finishWrite",
+        requestId: add.requestId,
+        operationId: commit.operationId,
+        receipt: again.receipt,
+      });
+      expect(
+        (yield* Effect.promise(() => database.query("SELECT * FROM expenses"))).rows,
+      ).toHaveLength(2);
+      const denied = yield* propose({
+        operation: "update",
+        target: "expenses",
+        rows: [{ values: { amount: 1 }, record: "invented" }],
+      });
+      expect(yield* Effect.isFailure(writes.preview(session, denied))).toBe(true);
+      const approved = yield* grant({}, "once");
+      expect(
+        yield* Effect.isFailure(approved.query({ caller: { ...caller, taskId: "followup" } })),
+      ).toBe(true);
+      const data = yield* approved.query();
+      const update = yield* propose({
+        operation: "update",
+        target: "expenses",
+        requestId: approved.read.requestId,
+        rows: data.records.map((record) => ({ record: record!, values: { amount: 7 } })),
+      });
+      const confirmation = yield* writes.preview(session, {
+        ...update,
+        grantId: approved.read.grantId,
+      });
+      expect(confirmation.changes?.map((c) => c.before?.amount)).toEqual([8, 10]);
+      const change = yield* sign(update.requestId, update.version, confirmation);
+      yield* Effect.promise(() => database.exec("UPDATE expenses SET amount=18 WHERE id=2"));
+      expect(yield* Effect.isFailure(writes.apply(session, change))).toBe(true);
+      expect(
+        (yield* Effect.promise(() => database.query("SELECT amount FROM expenses ORDER BY id")))
+          .rows,
+      ).toEqual([{ amount: 8 }, { amount: 18 }]);
+      const rejected = yield* writes.apply(session, {
+        op: "cancel",
+        operationId: change.operationId,
+      });
+      if (!("receipt" in rejected)) return yield* Effect.die("Missing cancellation");
+      yield* sender.finish({
+        op: "finishWrite",
+        requestId: update.requestId,
+        operationId: change.operationId,
+        receipt: rejected.receipt,
+      });
+      const current = yield* store.request(update.requestId);
+      expect(current.state).toBe("pending");
+      expect(current.version).toBeGreaterThan(update.version);
+      expect(yield* Effect.isFailure(sign(update.requestId, update.version, confirmation))).toBe(
+        true,
+      );
+      expect((yield* writes.apply(session, change)).status).toBe("cancelled");
+      const refreshed = yield* writes.preview(session, {
+        ...update,
+        version: current.version,
+        grantId: approved.read.grantId,
+      });
+      expect(refreshed.changes?.map((c) => c.before?.amount)).toEqual([8, 18]);
+      expect(refreshed.operationId).not.toBe(change.operationId);
+      const second = yield* sign(update.requestId, current.version, refreshed);
+      expect((yield* writes.apply(session, second)).count).toBe(2);
+      expect(
+        (yield* Effect.promise(() => database.query("SELECT amount FROM expenses ORDER BY id")))
+          .rows,
+      ).toEqual([{ amount: 7 }, { amount: 7 }]);
+    }).pipe(Effect.provide(services)),
+);
+
+it.live(
+  "closes a prepared attempt on reconciliation, even if the original activation arrives late",
+  () =>
+    Effect.gen(function* () {
+      const { grants, mini, store, prepare } = yield* setup;
+      const { d, cmd } = yield* prepare({}, "once");
+      const outcome = yield* grants.settle(mini.identity, { ...cmd, op: "resolveAttempt" });
+      expect(outcome.state).toBe("aborted");
+      yield* grants.accept(d, outcome);
+      expect((yield* grants.settle(mini.identity, cmd)).state).toBe("aborted");
+      expect((yield* store.request(d.requestId)).state).toBe("pending");
+      expect(yield* store.sql`SELECT * FROM bottega_base_grants`).toHaveLength(0);
+    }).pipe(Effect.provide(services)),
+);
+
+it.live("does not clear read tokens or acknowledge revocation for a different grant version", () =>
+  Effect.gen(function* () {
+    const { grant, grants, store, database } = yield* setup;
+    yield* Effect.promise(() => database.exec("INSERT INTO expenses VALUES(1,'Travel',9)"));
+    const approved = yield* grant({});
+    yield* approved.query();
+    expect(yield* Effect.isFailure(grants.revoke(approved.read.grantId, 99))).toBe(true);
+    expect(yield* store.sql`SELECT * FROM bottega_base_read_records`).toHaveLength(1);
+    yield* grants.revoke(approved.read.grantId, 1);
+    yield* grants.revoke(approved.read.grantId, 1);
+    expect(yield* store.sql`SELECT * FROM bottega_base_read_records`).toHaveLength(0);
+    expect(yield* store.sql`SELECT * FROM bottega_base_outbox WHERE kind='revoke'`).toHaveLength(1);
+  }).pipe(Effect.provide(services)),
+);

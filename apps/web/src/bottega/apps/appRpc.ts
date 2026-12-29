@@ -41,6 +41,7 @@ export const {
   openOpenArtifact,
   setOpenArtifactToolbar,
   resolveOpenArtifactChat,
+  baseAccess,
   appDataList,
   appDataGet,
   appDataDelete,

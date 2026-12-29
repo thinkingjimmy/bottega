@@ -354,6 +354,8 @@ import * as PromptStash from "./bottega/PromptStash.ts";
 // bottega: Space folder hierarchy and default Design System state shared across RPC and MCP.
 import { SpaceFolderService } from "./bottega/spaceFolders/SpaceFolderService.ts";
 // bottega: Isolated projectless App dataset containers and Stage 2 DB primitives.
+// bottega: Pass authenticated sessions to the Base service.
+import { BaseAccessService } from "./bottega/baseAccess/BaseAccessService.ts";
 import { AppDataService } from "./bottega/appData/AppDataService.ts";
 import {
   APP_DATA_WS_RPC_TAGS,
@@ -3398,6 +3400,9 @@ const layerAppDataWsRpc = (
       const projectDb = yield* ProjectDb;
       return AppDataWsRpcGroup.of(
         makeAppDataWsHandlers({
+          // bottega: Isolated test runtimes may not provide cross-source access.
+          session,
+          baseAccess: Option.getOrUndefined(yield* Effect.serviceOption(BaseAccessService)),
           projectDb: nativeBase(projectDbForSession(projectDb, session)),
           appData,
         }),
@@ -5362,8 +5367,17 @@ export const makeWsRoute = <E, R>(
           surface: undefined,
         }),
       );
+      // bottega: Never infer trusted Base enrollment from a client-supplied origin or forwarded scheme.
+      const socket = NodeHttpServerRequest.toIncomingMessage(request).socket;
+      const local = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(socket.remoteAddress ?? "");
+      const trustedBaseTransport =
+        ("encrypted" in socket && socket.encrypted === true) ||
+        (local &&
+          !request.headers["x-forwarded-for"] &&
+          !request.headers.forwarded &&
+          !request.headers["cf-connecting-ip"]);
       const connection: WsConnectionContext = {
-        session,
+        session: { ...session, trustedBaseTransport },
         settingsClient: readSettingsClient(url.value),
         directFileAttachments: isDirectRouteRequest(request)
           ? {
@@ -5461,6 +5475,8 @@ export const layer = Layer.unwrap(
     const actionService = Option.getOrUndefined(yield* Effect.serviceOption(ActionService));
     // bottega: Share AppDataService across sockets without requiring it in minimal ws tests.
     const appData = Option.getOrUndefined(yield* Effect.serviceOption(AppDataService));
+    // bottega: Reuse the host instance for all client sockets.
+    const baseAccess = yield* Effect.serviceOption(BaseAccessService);
     // bottega: Share InstalledAppService across sockets without requiring it in minimal ws tests.
     const installedApps = Option.getOrUndefined(yield* Effect.serviceOption(InstalledAppService));
     // bottega: Share InlineQuestionService across sockets without requiring it in minimal ws tests.
@@ -5542,7 +5558,15 @@ export const layer = Layer.unwrap(
                 ),
               ),
               Layer.provide(Layer.succeed(PeerLinks.PeerLinks, peerLinks)),
-              Layer.provide(Layer.succeed(PeerLinkRequests.PeerLinkRequests, peerLinkRequests)),
+              // bottega: Bind the Base service to the socket runtime.
+              Layer.provide(
+                Layer.merge(
+                  Option.isSome(baseAccess)
+                    ? Layer.succeed(BaseAccessService, baseAccess.value)
+                    : Layer.empty,
+                  Layer.succeed(PeerLinkRequests.PeerLinkRequests, peerLinkRequests),
+                ),
+              ),
               Layer.provide(Layer.succeed(PeerThreadRelay.PeerThreadRelay, peerThreadRelay)),
               Layer.provide(Layer.succeed(PeerClientPairing.PeerClientPairing, peerClientPairing)),
               Layer.provide(Layer.succeed(ThreadHandoff.ThreadHandoff, threadHandoff)),

@@ -48,9 +48,11 @@ import type {
 } from "./RetentionEngine.ts";
 import type { SqlPolicy } from "./SqlPolicy.ts";
 
+import type { accessBase, SourceInput } from "./BaseSource.ts";
 import type { projectRecords, recordPolicy, ProjectRecordScope } from "./ProjectRecords.ts";
 import type { ProjectRecordsResult } from "@t3tools/contracts/bottega";
 interface ConnectionParts {
+  readonly accessBase: typeof accessBase;
   readonly recordPolicy: typeof recordPolicy;
   readonly projectRecords: typeof projectRecords;
   readonly inspectProjectTables: typeof inspectProjectTables;
@@ -140,6 +142,7 @@ export interface VacuumSnapshotResult {
 
 // Host.ts sends this function to the worker as source text. Use only its parameters and globals.
 export function makeConnection({
+  accessBase,
   projectRecords,
   recordPolicy,
   inspectProjectTables,
@@ -226,6 +229,13 @@ export function makeConnection({
       ON _bottega_attachment_ops (applied_at)
       WHERE result_json IS NOT NULL;
 
+    CREATE TABLE IF NOT EXISTS _bottega_base_identity (
+      id INTEGER PRIMARY KEY CHECK(id=1), instance TEXT NOT NULL
+    );
+    INSERT OR IGNORE INTO _bottega_base_identity VALUES(1,lower(hex(randomblob(16))));
+    CREATE TABLE IF NOT EXISTS _bottega_base_write_ops (
+      operation_id TEXT PRIMARY KEY, digest TEXT NOT NULL, state TEXT NOT NULL, affected INTEGER NOT NULL, applied_at INTEGER NOT NULL
+    ) WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS _bottega_db_meta (
       id           INTEGER PRIMARY KEY CHECK (id = 1),
       data_version INTEGER NOT NULL DEFAULT 1,
@@ -3021,6 +3031,9 @@ export function makeConnection({
           ensureTableIds(writer);
           if (check) policy.ensureBaseFieldsLabel(writer);
           compactAttachmentOps(writer);
+          writer
+            .prepare("DELETE FROM _bottega_base_write_ops WHERE applied_at < ?")
+            .run(Date.now() - tombstoneRetentionMs);
         }),
       );
       const readConnection = new sqlite.DatabaseSync(database, check ? {} : { readOnly: true });
@@ -3028,6 +3041,8 @@ export function makeConnection({
       await run(() => readConnection.exec(settings));
       const dataVersion = writer.prepare("PRAGMA main.data_version");
       const schemaVersion = writer.prepare("PRAGMA main.schema_version");
+      let externalVersion = dataVersion.get()?.data_version;
+      let externalToken = "";
       let syncedSchemaVersion = -1;
       function ensureRevisionTriggersSyncedInTx() {
         const current = Number(schemaVersion.get()?.schema_version ?? -1);
@@ -3075,6 +3090,41 @@ export function makeConnection({
             retention.bumpDataVersion(writer, new Date().toISOString());
           }
         },
+        accessBase: (input: SourceInput) =>
+          run(async () => {
+            const writing = input.action === "commit" || input.action === "cancel";
+            const result = await policy.inTransaction(writer, writing, () => {
+              const current = dataVersion.get()?.data_version;
+              if (externalVersion !== current) {
+                externalVersion = current;
+                externalToken = newConnectionId();
+                resetRevisionTriggerSync();
+              }
+              if (input.action === "commit") {
+                if (!input.batch || Date.now() >= input.batch.expires)
+                  throw fail("invalid_request", "The write preview expired.");
+                ensureRevisionTriggersSyncedInTx();
+              }
+              const meta = retention.readMetadata(writer, quotaBytes);
+              const out = accessBase(input, {
+                db: writer,
+                policy,
+                file: JSON.stringify([directory, identity?.dev, identity?.ino]),
+                external: externalToken,
+                hash: sha256,
+                fail,
+                version: tableVersion,
+                timeZone: meta.timeZone,
+                retention: meta.retentionPolicy,
+              });
+              if (out.changed) retention.bumpDataVersion(writer, new Date().toISOString());
+              if (writing) checkQuotaInTx(writer, quotaBytes, false);
+              assertPresent();
+              return out;
+            });
+            if (result.changed) recordWrites([result.changed]);
+            return result;
+          }),
         appRecords: (scope: ProjectRecordScope) =>
           run(async () => {
             const writing =

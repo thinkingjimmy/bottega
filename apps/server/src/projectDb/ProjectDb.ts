@@ -139,9 +139,15 @@ interface ProjectDbOptions {
   readonly projectMoveFence?: ProjectMoveFence["Service"] | undefined;
 }
 
+import type { SourceInput, SourceResult } from "./worker/BaseSource.ts";
+
 export class ProjectDb extends Context.Service<
   ProjectDb,
   {
+    readonly accessBase: (
+      projectId: ProjectId,
+      input: SourceInput,
+    ) => Effect.Effect<SourceResult, ProjectDbError>;
     readonly appRecords: (
       projectId: ProjectId,
       scope: ProjectRecordScope,
@@ -1102,6 +1108,34 @@ export const make = Effect.fn("ProjectDb.make")(function* (
     );
   });
   return ProjectDb.of({
+    accessBase: Effect.fn("ProjectDb.accessBase")(function* (projectId, input) {
+      const writing = input.action === "commit" || input.action === "cancel";
+      if (
+        projectMoveFence?.isFenced(projectId) ||
+        (writing && (yield* ProjectReadMode) === "inspect")
+      )
+        return yield* new ProjectDbError({
+          code: "invalid_request",
+          message: "This Base is temporarily read-only.",
+        });
+      const use = withProject(projectId, (connection, root) =>
+        Effect.gen(function* () {
+          yield* enforceDueRetentionLocked(projectId, root, connection);
+          const result = yield* Effect.tryPromise({
+            try: () =>
+              connection.call(
+                "accessBase",
+                { ...input, app: false, x: false },
+                writing ? limits.exec : limits.query,
+              ),
+            catch: dbError,
+          });
+          if (result.changed) yield* notifyTableWrite(projectId, root, [result.changed], "agent");
+          return result;
+        }),
+      );
+      return yield* writing ? guardWrite(projectId, use) : use;
+    }),
     appRecords,
     inspectAppStorage: Effect.fn("ProjectDb.inspectAppStorage")(
       (projectId: ProjectId, schema: ProjectAppSchema) =>

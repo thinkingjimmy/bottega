@@ -48,6 +48,10 @@ import { useClientSettings } from "~/hooks/useSettings";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { cn } from "~/lib/utils";
 import { useProjects } from "~/state/entities";
+import { tableDrag } from "../baseAccess/SpacePicker";
+import { BaseDialog } from "../baseAccess/BaseDialog";
+import { AuthAccessWriteScope } from "@t3tools/contracts/auth";
+import { useEnvironmentScope } from "~/state/session";
 import { useEnvironmentMachines, useEnvironments } from "~/state/environments";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import {
@@ -117,6 +121,7 @@ function formatRelativeTime(iso: string | null | undefined, locale: string): str
 }
 
 function SpaceItemMenu({
+  onAccess,
   item,
   canMove,
   folderDefaultAction,
@@ -127,6 +132,7 @@ function SpaceItemMenu({
   onDelete,
 }: {
   readonly item: SpaceItem;
+  readonly onAccess: () => void;
   readonly canMove: boolean;
   readonly folderDefaultAction: "set" | "remove" | null;
   readonly onTogglePin: () => void;
@@ -135,6 +141,7 @@ function SpaceItemMenu({
   readonly onRename: () => void;
   readonly onDelete: () => void;
 }) {
+  const manageAccess = useEnvironmentScope(item.environmentId, AuthAccessWriteScope);
   const gt = useGT();
   return (
     <Menu>
@@ -152,6 +159,16 @@ function SpaceItemMenu({
         <EllipsisIcon className="size-4" />
       </MenuTrigger>
       <MenuPopup surface="solid" align="end">
+        {manageAccess && (item.kind === "base" || item.kind === "appData") ? (
+          <MenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              onAccess();
+            }}
+          >
+            <T>Access permissions</T>
+          </MenuItem>
+        ) : null}
         {item.kind === "appData" ? (
           <MenuItem
             variant="destructive"
@@ -329,6 +346,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   const [folderForm, setFolderForm] = useState<SpaceFolderFormState | null>(null);
   const [moveTarget, setMoveTarget] = useState<SpaceMoveTarget | null>(null);
   const [deletingFolder, setDeletingFolder] = useState<ScopedSpaceFolder | null>(null);
+  const [access, setAccess] = useState<SpaceItem>();
   const [deletingAppData, setDeletingAppData] = useState<Extract<
     SpaceItem,
     { kind: "appData" }
@@ -582,11 +600,12 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
       return;
     }
     if (item.kind === "appData") {
-      recordAppDataOpened(item.environmentId, item.dataId);
+      recordAppDataOpened(item.environmentId, item.dataId, item.tableId);
       void navigate({
         to: "/apps/space/data/$dataId",
         params: { dataId: item.dataId },
         search: {
+          ...(item.tableId ? { tableId: item.tableId } : {}),
           ...(item.environmentId === primaryEnvironmentId
             ? {}
             : { environmentId: item.environmentId }),
@@ -832,7 +851,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
         item.openedAt ?? item.updatedAt ?? item.createdAt,
         locale,
       );
-      const baseLabel = `${gt`App data`}${envPart} · ${rowPart}`;
+      const baseLabel = `${item.datasetName ?? gt`App data`}${envPart} · ${rowPart}`;
       return timeLabel ? `${baseLabel} · ${timeLabel}` : baseLabel;
     }
     const group = catalog.byRoot.get(spaceRootKey(item));
@@ -1495,6 +1514,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                             >
                               <button
                                 type="button"
+                                {...tableDrag(item)}
                                 onClick={() => handleOpenItem(item)}
                                 className="flex flex-1 cursor-pointer flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                               >
@@ -1540,6 +1560,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
 
                               <div className="absolute right-2 bottom-3 opacity-100 transition-opacity duration-150 sm:opacity-0 sm:group-hover/card:opacity-100 sm:group-focus-within/card:opacity-100 sm:has-data-popup-open:opacity-100">
                                 <SpaceItemMenu
+                                  onAccess={() => setAccess(item)}
                                   item={item}
                                   canMove={canMove}
                                   folderDefaultAction={
@@ -1593,6 +1614,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                             >
                               <button
                                 type="button"
+                                {...tableDrag(item)}
                                 onClick={() => handleOpenItem(item)}
                                 className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 text-left outline-none"
                               >
@@ -1635,6 +1657,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                               </button>
                               <div className="shrink-0">
                                 <SpaceItemMenu
+                                  onAccess={() => setAccess(item)}
                                   item={item}
                                   canMove={canMove}
                                   folderDefaultAction={
@@ -1767,12 +1790,27 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
           }}
         />
       ) : null}
+      {access && (access.kind === "base" || access.kind === "appData") ? (
+        <BaseDialog
+          environmentId={access.environmentId}
+          tableId={access.tableId}
+          close={() => setAccess(undefined)}
+          target={
+            access.kind === "appData"
+              ? { kind: "appData", dataId: access.dataId }
+              : { kind: "project", projectId: access.projectId }
+          }
+        />
+      ) : null}
       {deletingAppData ? (
         <AppDataDeleteDialog
           environmentId={deletingAppData.environmentId}
           dataId={deletingAppData.dataId}
-          name={deletingAppData.title}
-          visibleRowCount={deletingAppData.totalVisibleRows}
+          name={deletingAppData.datasetName ?? deletingAppData.title}
+          visibleRowCount={deletingAppData.tables.reduce(
+            (n, t) => (t.hidden ? n : n + t.rowCount),
+            0,
+          )}
           sizeBytes={deletingAppData.sizeBytes}
           authorizedProjectCount={deletingAppData.authorizedProjectCount}
           onClose={() => setDeletingAppData(null)}

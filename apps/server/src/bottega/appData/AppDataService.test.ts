@@ -13,10 +13,9 @@ import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { ProjectId } from "@t3tools/contracts/baseSchemas";
+import * as SqlClient from "effect/sql/SqlClient";
 import type { ProjectDbRetentionPolicy } from "@t3tools/contracts/bottega";
-import Migration0015 from "../../persistence/bottega/015_AppData.ts";
-import Migration0017 from "../../persistence/bottega/017_AppDataSchemaFloor.ts";
+import { runMigrations } from "../../persistence/Migrations.ts";
 import { AppDataService, make as makeAppDataService } from "./AppDataService.ts";
 
 const SCHEMA_SQL = `
@@ -47,7 +46,11 @@ INSERT INTO x_history_state (id) VALUES (1);
 `;
 
 const TABLES_META = [
-  { name: "x_history", description: "Posts seen in the feed." },
+  {
+    name: "x_history",
+    description: "Posts seen in the feed.",
+    fields: [{ column: "body", kind: "text" as const, label: "Post" }],
+  },
   { name: "x_views", description: "Individual view timestamps." },
   { name: "x_history_state", description: "Internal state." },
 ];
@@ -69,8 +72,7 @@ describe("AppDataService", () => {
         const serviceLayer = Layer.effect(
           AppDataService,
           Effect.gen(function* () {
-            yield* Migration0015;
-            yield* Migration0017;
+            yield* runMigrations();
             return yield* makeAppDataService({
               rootDir: tempRoot,
               retentionIntervalMs: 0,
@@ -191,24 +193,17 @@ describe("AppDataService", () => {
           // Space listing sees hidden flag persisted in DB metadata.
           const listed = yield* appData.list();
           expect(listed.datasets).toHaveLength(1);
+          expect(
+            listed.datasets[0]?.tables.some((t) => t.name.startsWith("_base_") && !t.hidden),
+          ).toBe(false);
           expect(listed.datasets[0]?.tables.filter((t) => !t.hidden).map((t) => t.name)).toEqual([
             "x_history",
           ]);
 
-          // 6. Grant read-only project access via service method, verify queryForProject + revocation, then delete whole dataset.
-          const secondBrainId = ProjectId.make("proj-second-brain");
-          const grant = yield* appData.grantProject({
-            dataId: created.dataId,
-            projectId: secondBrainId,
-            allowedTables: ["x_history"],
-          });
-          expect(grant.allowedTables).toEqual(["x_history"]);
-          const grantedQuery = yield* appData.queryForProject({
-            projectId: secondBrainId,
-            dataId: created.dataId,
-            sql: "SELECT post_id FROM x_history",
-          });
-          expect(grantedQuery.rows).toEqual([{ post_id: "p2" }]);
+          const sql = yield* SqlClient.SqlClient;
+          yield* sql`INSERT INTO bottega_base_sources VALUES('source','appData',${created.dataId},'instance',1,0)`;
+          yield* sql`INSERT INTO bottega_base_grants VALUES('grant','source','table','recipient','project','generation',NULL,'{}',0,1,NULL,NULL,0,'channel')`;
+          expect((yield* appData.get({ dataId: created.dataId })).authorizedProjectCount).toBe(1);
 
           const deleted = yield* appData.delete({ dataId: created.dataId });
           expect(deleted).toEqual({
@@ -217,6 +212,8 @@ describe("AppDataService", () => {
             revokedGrantCount: 1,
           });
 
+          const revoked = yield* sql`SELECT 1 FROM bottega_base_grants WHERE revoked IS NOT NULL`;
+          expect(revoked).toHaveLength(1);
           // Directory is gone on disk.
           const existsOnDisk = yield* Effect.promise(() =>
             NodeFSP.stat(NodePath.join(tempRoot, created.dataId)).then(
@@ -259,8 +256,7 @@ describe("AppDataService", () => {
         const serviceLayer = Layer.effect(
           AppDataService,
           Effect.gen(function* () {
-            yield* Migration0015;
-            yield* Migration0017;
+            yield* runMigrations();
             return yield* makeAppDataService({
               rootDir: tempRoot,
               retentionIntervalMs: 0,

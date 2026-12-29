@@ -13,12 +13,17 @@ import { BaseLocaleProvider, baseLocale, initBaseLocale } from "./ui/i18n/transl
 import "./base.css";
 
 const root = createRoot(document.getElementById("root")!);
-const context = await sdk.init();
-warmInitialCatalog();
-document.documentElement.lang = baseLocale(context.locale);
-await initBaseLocale(context.locale);
-root.render(
-  <BaseLocaleProvider>
-    <BaseApp />
-  </BaseLocaleProvider>,
-);
+if (location.pathname.startsWith("/api/bottega/base-view/")) {
+  const { startBaseView } = await import("./ui/IndependentBase.tsx");
+  await startBaseView(root);
+} else {
+  const context = await sdk.init();
+  warmInitialCatalog();
+  document.documentElement.lang = baseLocale(context.locale);
+  await initBaseLocale(context.locale);
+  root.render(
+    <BaseLocaleProvider>
+      <BaseApp />
+    </BaseLocaleProvider>,
+  );
+}

@@ -20,17 +20,21 @@ const isAppDataId = Schema.is(AppDataId);
 
 export const Route = createFileRoute("/_chat/apps_/space_/data/$dataId")({
   validateSearch: (value: Record<string, unknown>) => ({
+    ...(typeof value.tableId === "string" ? { tableId: value.tableId } : {}),
+    ...(typeof value.reference === "string" ? { reference: value.reference } : {}),
     ...(isEnvironmentId(value.environmentId) ? { environmentId: value.environmentId } : {}),
     ...(value.from === "space" ? { from: "space" as const } : {}),
     ...validateSpaceReturnParams(value),
   }),
   component: () => {
     const { dataId } = Route.useParams();
-    const { environmentId, from, ...returnParams } = Route.useSearch();
+    const { environmentId, tableId, reference, from, ...returnParams } = Route.useSearch();
     if (!isAppDataId(dataId)) return null;
     return (
       <SpaceAppDataPage
         dataId={dataId}
+        tableId={tableId}
+        reference={reference}
         environmentId={environmentId}
         fromSpace={from === "space"}
         spaceReturnSearch={from === "space" ? returnParamsToSpaceSearch(returnParams) : undefined}

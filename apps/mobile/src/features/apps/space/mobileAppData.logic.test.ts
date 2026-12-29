@@ -6,6 +6,7 @@
  */
 
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { showBaseAccess } from "./mobileAppData.logic";
 import {
   AppDataId,
   InstalledAppId,
@@ -25,6 +26,7 @@ import {
   filterMobileAppDataRows,
   formatMobileAppDataBytes,
   mapSpaceAppDataSummary,
+  mobileAppTables,
   parseSafeMobileExternalUrl,
   resolveInstalledAppDatasetRoute,
   selectVisibleAppDataTables,
@@ -228,4 +230,27 @@ describe("mobileAppData.logic", () => {
       }),
     ).toBeNull();
   });
+});
+
+it("lists each visible table independently and distinguishes identical names on other hosts", () => {
+  const data = makeSummary({
+    tables: [
+      { name: "Books", tableId: "books", hidden: false, rowCount: 5, description: "Books" },
+      { name: "Authors", tableId: "authors", hidden: false, rowCount: 3, description: "Authors" },
+      { name: "_config", hidden: true, rowCount: 2, description: "Internal" },
+    ],
+  });
+  const tables = mobileAppTables(ENV_A, data);
+  expect(tables.map((t) => [t.tableId, t.visibleRowCount])).toEqual([
+    ["books", 5],
+    ["authors", 3],
+  ]);
+  expect(tables[0]?.key).not.toEqual(mobileAppTables(ENV_B, data)[0]?.key);
+});
+
+it("offers access on available project tables only to connection managers", () => {
+  expect(showBaseAccess("base", true, false)).toBe(true);
+  expect(showBaseAccess("base", true, true)).toBe(false);
+  expect(showBaseAccess("base", false, false)).toBe(false);
+  expect(showBaseAccess("artifact", true, false)).toBe(false);
 });

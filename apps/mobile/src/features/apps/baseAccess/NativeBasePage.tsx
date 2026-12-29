@@ -1,0 +1,582 @@
+/**
+ * [INPUT]: One Space location, local settings and the signed Base endpoint for its host.
+ * [OUTPUT]: A shared table, saved views, scoped question drafts and permission management.
+ * [POS]: Native trusted host for the independent Base document. It never runs the external App.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import { useAtomValue } from "@effect/atom-react";
+import { useNavigation } from "@react-navigation/native";
+import {
+  BaseProblem,
+  isBaseProblem,
+  frameReply,
+  makeBaseBridge,
+  referenceSelection,
+  type BaseEndpoint,
+} from "@t3tools/client-runtime/bottega/base-access";
+import { AuthAccessWriteScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import {
+  authorizeProject,
+  destinations,
+  pendingRevocations,
+  revokeGrant,
+  type Destination,
+} from "@t3tools/client-runtime/bottega/base-management";
+import { EnvironmentId, type ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { AppDataId, BaseCatalog, BaseGrantInfo } from "@t3tools/contracts/bottega";
+import { table } from "@t3tools/mobile-base";
+import { useGT, useLocale } from "gt-react-native";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { WebView, type WebViewMessageEvent } from "react-native-webview";
+import { AppText } from "../../../components/ui/AppText";
+import { useBarOverlap } from "../../../components/ui/useBarInset";
+import { scopedThreadKey } from "../../../lib/scopedEntities";
+import { useThreadShells } from "../../../state/entities";
+import { useEnvironments } from "../../../state/environments";
+import { useEnvironmentScope, useEnvironmentSessionId } from "../../../state/session";
+import { appendComposerDraftText } from "../../../state/use-composer-drafts";
+import { selectWorkspaceDetail } from "../../layout/workspace/workspace-detail-selection";
+import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
+import { mobileApps } from "../mobileApps";
+import { SettingsAppBar } from "../settings/SettingsAppBar";
+import type { SpaceAppDataRouteParams } from "../space/SpaceAppDataRouteScreen";
+import { deviceViews, mobileBaseClient } from "./BaseKeyHost";
+
+type Props = SpaceAppDataRouteParams & { manage: () => void };
+type Loaded = { endpoint: BaseEndpoint; catalog: BaseCatalog; tableId?: string | undefined };
+const localOrigin = "https://table.localhost/";
+const source = { html: table, baseUrl: localOrigin };
+export function BaseAction({
+  label,
+  onPress,
+  disabled,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Pressable
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
+      onPress={onPress}
+      className="min-h-11 justify-center rounded-xl bg-subtle px-3 py-2 active:opacity-60"
+      style={disabled ? { opacity: 0.5 } : undefined}
+    >
+      <AppText className="text-sm font-t3-medium text-foreground">{label}</AppText>
+    </Pressable>
+  );
+}
+function AppChanges({
+  host,
+  dataId,
+  refresh,
+}: {
+  host: EnvironmentId;
+  dataId: AppDataId;
+  refresh: () => void;
+}) {
+  const change = useAtomValue(
+    mobileApps.appDataChanges({ environmentId: host, input: { dataId, tables: [] } }),
+  );
+  const onChange = useEffectEvent(refresh);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Forward source notifications to the isolated grid.
+  useEffect(() => {
+    if (AsyncResult.isSuccess(change)) onChange();
+  }, [change]);
+  return null;
+}
+function Table({
+  loaded,
+  result,
+  ask,
+}: {
+  loaded: Loaded;
+  result: Props["result"];
+  ask: (selection: string, count: number) => void;
+}) {
+  const locale = useLocale();
+  const { themeAppearance: theme } = useAppearancePreferences();
+  const ref = useRef<WebView<object>>(null);
+  const gt = useGT();
+  const [state, setState] = useState("opening");
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Bound the wait for the WebView startup message.
+  useEffect(() => {
+    if (state !== "opening") return;
+    const timer = setTimeout(() => setState("failed"), 35000);
+    return () => clearTimeout(timer);
+  }, [state]);
+  const { catalog, endpoint, tableId } = loaded;
+  const target = catalog.source.target;
+  const dataId = target.kind === "appData" ? target.dataId : null;
+  const bridge = useMemo(
+    () =>
+      makeBaseBridge({
+        endpoint,
+        catalog,
+        tableId: tableId!,
+        store: deviceViews,
+        locale,
+        theme,
+        query: result?.query,
+        records: result?.records,
+        ask: async (id, n) => ask(id, n),
+      }),
+    [endpoint, catalog, tableId, locale, theme, result, ask],
+  );
+
+  const post = (data: unknown) =>
+    ref.current?.injectJavaScript(
+      `window.dispatchEvent(new MessageEvent("message",{data:JSON.parse(${JSON.stringify(JSON.stringify(data))})}));true;`,
+    );
+
+  const receive = (event: WebViewMessageEvent) => {
+    let message: unknown;
+    try {
+      message = JSON.parse(event.nativeEvent.data);
+    } catch {
+      return;
+    }
+    if (message && typeof message === "object" && "type" in message) {
+      if (message.type === "base-view:failed") setState("failed");
+      if (message.type === "base-view:ready") setState("ready");
+    }
+    frameReply(bridge, message, post);
+  };
+  if (state === "failed")
+    return (
+      <View className="gap-2 p-4">
+        <AppText>{gt`Base could not open this table.`}</AppText>
+        <BaseAction label={gt`Try again`} onPress={() => setState("opening")} />
+      </View>
+    );
+  return (
+    <>
+      {dataId ? (
+        <AppChanges
+          host={EnvironmentId.make(catalog.source.environmentId)}
+          dataId={dataId}
+          refresh={() => post({ type: "base-view:refresh" })}
+        />
+      ) : null}
+      <WebView<object>
+        onError={() => setState("failed")}
+        key={theme + locale + tableId}
+        ref={ref}
+        source={source}
+        onMessage={receive}
+        originWhitelist={["*"]}
+        onShouldStartLoadWithRequest={(req) => req.url === localOrigin || req.url === "about:blank"}
+        allowFileAccess={false}
+        javaScriptCanOpenWindowsAutomatically={false}
+        sharedCookiesEnabled={false}
+        thirdPartyCookiesEnabled={false}
+        setSupportMultipleWindows={false}
+        automaticallyAdjustContentInsets={false}
+        incognito
+      />
+    </>
+  );
+}
+
+function Access({ loaded }: { loaded: Loaded }) {
+  const gt = useGT();
+  const { environments } = useEnvironments();
+  const [access, setGrants] = useState<{ key: string; rows: BaseGrantInfo[] }>();
+  const [error, setError] = useState(false);
+  const [rev, refresh] = useState(0);
+  const [all, setAll] = useState(false);
+  const { endpoint, catalog, tableId } = loaded;
+  const [choices, setChoices] = useState<Destination[]>([]);
+  const [recipient, choose] = useState<Destination>();
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [scheduled, schedule] = useState(false);
+  const [history, setHistory] = useState(false);
+  const [code, setCode] = useState("");
+  const hosts = JSON.stringify(environments.map((m) => [m.environmentId, m.label]));
+  const table = catalog.tables.find((t) => t.id === tableId);
+  const grantKey = JSON.stringify([catalog.source.sourceId, tableId, all, rev]);
+  const grants = access?.key === grantKey ? access.rows : undefined;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Resolve eligible recipients and pending revocations on the connected hosts.
+  useEffect(() => {
+    let alive = true;
+    const machines = JSON.parse(hosts) as [EnvironmentId, string][];
+    const target = catalog.source.target;
+    void destinations(
+      machines.map(([id, label]) => ({ label, open: () => mobileBaseClient(id) })),
+    ).then((items) => {
+      if (alive)
+        setChoices(
+          items.filter(
+            (d) =>
+              !(
+                target.kind === "project" &&
+                d.mini.identity.id === catalog.source.environmentId &&
+                target.projectId === d.projectId
+              ),
+          ),
+        );
+    });
+    void pendingRevocations(deviceViews, endpoint).then(
+      (ids) => {
+        if (alive && ids.length)
+          setNotice(gt`Revocation pending. Reopen Bottega on this device when online.`);
+      },
+      () => {
+        if (alive) setError(true);
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [hosts, catalog, endpoint, gt]);
+  const run = async (work: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(true);
+    setNotice("");
+    setError(false);
+    try {
+      await work();
+      refresh((n) => n + 1);
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const revoke = async (g: BaseGrantInfo) => {
+    const profile = choices.find((c) => c.mini.identity.id === g.mini)?.mini.profile;
+    const state = await revokeGrant(deviceViews, endpoint, g, profile, (id) =>
+      mobileBaseClient(EnvironmentId.make(id)),
+    );
+    setNotice(
+      state === "revoked"
+        ? gt`Access revoked`
+        : state === "offline"
+          ? gt`No computer has been notified. Reopen Bottega on this device when online.`
+          : gt`Revocation pending. Reopen Bottega on this device when online.`,
+    );
+  };
+  const allow = async () => {
+    if (!recipient || !table) return;
+    await authorizeProject(
+      endpoint,
+      recipient,
+      catalog,
+      table.id,
+      table.events ? { date: history ? "all" : "today" } : {},
+      scheduled,
+    );
+    choose(undefined);
+    schedule(false);
+    setNotice(gt`Project access granted`);
+  };
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Read the current table or database grants from the source after changes.
+  useEffect(() => {
+    let alive = true;
+    void endpoint
+      .call<BaseGrantInfo[]>({
+        op: "grants",
+        source: catalog.source,
+        ...(!tableId || all ? {} : { tableId }),
+      })
+      .then(
+        (rows) => {
+          if (alive) {
+            setGrants({ key: grantKey, rows });
+            setError(false);
+          }
+        },
+        () => {
+          if (alive) setError(true);
+        },
+      );
+    return () => {
+      alive = false;
+    };
+  }, [endpoint, catalog, grantKey, all, tableId]);
+  return (
+    <ScrollView contentContainerClassName="gap-3 p-4">
+      {tableId ? (
+        <BaseAction label={all ? gt`This table` : gt`Entire Base`} onPress={() => setAll(!all)} />
+      ) : null}
+      {notice ? <AppText>{notice}</AppText> : null}
+      {!grants?.length && grants ? <AppText>{gt`No active permissions`}</AppText> : null}
+      {grants?.map((g) => (
+        <View key={g.grantId} className="gap-2">
+          <AppText>
+            {[
+              environments.find((e) => e.environmentId === g.mini)?.label ?? gt`Other computer`,
+              choices.find((c) => c.mini.identity.id === g.mini && c.projectId === g.projectId)
+                ?.title,
+              all ? g.table : null,
+              g.scheduled ? gt`Scheduled tasks included` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}{" "}
+            · {g.expires ? new Date(g.expires).toLocaleString() : gt`Always`}
+          </AppText>
+          <AppText>
+            {[
+              g.scope.fields?.join(", "),
+              g.scope.aggregate?.group,
+              typeof g.scope.date === "string" ? g.scope.date : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </AppText>
+          <BaseAction
+            label={gt`Revoke`}
+            disabled={busy}
+            onPress={() => void run(() => revoke(g))}
+          />
+        </View>
+      ))}
+      {table && choices.length ? (
+        <View className="gap-2">
+          <AppText className="font-t3-medium">{gt`Allow project access`}</AppText>
+          {choices.map((c) => (
+            <BaseAction
+              key={c.mini.identity.id + c.projectId}
+              label={(c === recipient ? "✓ " : "") + c.label + " · " + c.title}
+              onPress={() => choose(c)}
+            />
+          ))}
+          {recipient ? (
+            <>
+              {table.events ? (
+                <BaseAction
+                  label={
+                    history ? gt`All past and future posts` : gt`Only posts viewed today, each day`
+                  }
+                  onPress={() => setHistory(!history)}
+                />
+              ) : (
+                <AppText>{gt`All current and future records in these fields`}</AppText>
+              )}
+              <AppText>
+                {table.events
+                  ? gt`Author, account, saved text, quotes, reposts, links and completeness`
+                  : table.fields.map((f) => f.label).join(", ")}
+              </AppText>
+              <BaseAction
+                label={(scheduled ? "✓ " : "") + gt`Include current and future scheduled tasks`}
+                onPress={() => schedule(!scheduled)}
+              />
+              <BaseAction
+                label={gt`Always allow this project`}
+                disabled={busy}
+                onPress={() => void run(allow)}
+              />
+            </>
+          ) : null}
+        </View>
+      ) : (
+        <AppText>{gt`You can ask for access in a conversation.`}</AppText>
+      )}
+      <BaseAction
+        label={gt`Show device code`}
+        onPress={() =>
+          void run(async () => {
+            setCode((await endpoint.call<{ code: string }>({ op: "deviceCode" })).code);
+            setTimeout(() => setCode(""), 120_000);
+          })
+        }
+      />
+      {code ? <AppText>{code}</AppText> : null}
+      {error ? <AppText>{gt`Could not verify access. Try again when connected.`}</AppText> : null}
+    </ScrollView>
+  );
+}
+export function NativeBasePage(props: Props) {
+  const session = useEnvironmentSessionId(props.environmentId);
+  return (
+    <Page
+      key={JSON.stringify([
+        session,
+        props.environmentId,
+        props.projectId,
+        props.dataId,
+        props.tableId,
+      ])}
+      {...props}
+    />
+  );
+}
+function Page({
+  environmentId,
+  dataId,
+  initialPermissions,
+  projectId,
+  tableId,
+  title,
+  result,
+  manage,
+}: Props) {
+  const gt = useGT();
+  const top = useBarOverlap();
+  const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
+  const threads = useThreadShells();
+  const { environments } = useEnvironments();
+  const [count, setCount] = useState(0);
+  const [selection, setSelection] = useState("");
+  const [permissions, showPermissions] = useState(!!initialPermissions);
+  const [loaded, setLoaded] = useState<Loaded>();
+  const [choice, choose] = useState(tableId);
+  const [code, setCode] = useState("");
+  const [attempt, retry] = useState({ key: 0, code: "" });
+  const [error, setError] = useState("");
+  const canManage = useEnvironmentScope(environmentId, AuthAccessWriteScope);
+  const canClean = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Open the requested source over its authenticated connection.
+  useEffect(() => {
+    let current = true;
+    const open = async () => {
+      const endpoint = await mobileBaseClient(environmentId, attempt.code || undefined);
+      const catalog = await endpoint.call<BaseCatalog>({
+        op: "describe",
+        target: projectId ? { kind: "project", projectId } : { kind: "appData", dataId: dataId! },
+      });
+      const selected = choice ?? (catalog.tables.length === 1 ? catalog.tables[0]?.id : undefined);
+      if (
+        (selected && !catalog.tables.some((t) => t.id === selected)) ||
+        (result &&
+          (result.source.sourceId !== catalog.source.sourceId || result.tableId !== selected))
+      )
+        throw new BaseProblem({ code: "stale" });
+      if (current) {
+        setLoaded({ endpoint, catalog, tableId: selected });
+        setError("");
+        setCode("");
+      }
+    };
+    void open().catch((e) => {
+      if (current) setError(isBaseProblem(e) ? e.code : "offline");
+    });
+    return () => {
+      current = false;
+    };
+  }, [attempt, environmentId, dataId, projectId, choice, result]);
+  const attach = async (host: EnvironmentId, threadId: ThreadId) => {
+    if (!loaded?.tableId) return;
+    const ref = await referenceSelection(
+      await mobileBaseClient(host),
+      threadId,
+      loaded.catalog.source,
+      loaded.tableId,
+      selection,
+      [
+        title,
+        loaded.catalog.label,
+        environments.find((m) => m.environmentId === environmentId)?.label,
+        count ? gt`${{ count }} selected records` : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    );
+    appendComposerDraftText(scopedThreadKey(host, threadId), ref + " ");
+    setSelection("");
+    navigation.dispatch(
+      selectWorkspaceDetail({ name: "Thread", params: { environmentId: host, threadId } }),
+    );
+  };
+  const back = () => {
+    if (selection) setSelection("");
+    else if (initialPermissions) navigation.goBack();
+    else if (permissions) showPermissions(false);
+    else if (!tableId && choice && loaded && loaded.catalog.tables.length > 1) choose(undefined);
+    else navigation.goBack();
+  };
+  return (
+    <View className="flex-1 bg-screen" style={{ paddingTop: top, paddingBottom: insets.bottom }}>
+      <SettingsAppBar
+        title={
+          selection
+            ? gt`Choose a conversation`
+            : permissions
+              ? gt`Access permissions`
+              : (title ?? loaded?.catalog.label ?? gt`Base`)
+        }
+        onBack={back}
+      />
+      {error ? (
+        <View className="gap-3 p-4">
+          <AppText>
+            {error === "verify"
+              ? gt`Enter the device code shown in Base on the other computer.`
+              : error === "stale"
+                ? gt`This table is no longer available.`
+                : gt`Could not verify access. Try again when connected.`}
+          </AppText>
+          {error === "verify" ? (
+            <TextInput
+              value={code}
+              onChangeText={setCode}
+              autoCorrect={false}
+              autoCapitalize="none"
+              className="min-h-11 rounded-xl bg-subtle px-3 text-foreground"
+            />
+          ) : null}
+          <BaseAction
+            label={gt`Try again`}
+            onPress={() => retry((a) => ({ key: a.key + 1, code }))}
+          />
+        </View>
+      ) : null}
+      {!loaded && !error ? <AppText className="p-4">{gt`Opening Base…`}</AppText> : null}
+      {loaded && permissions ? <Access loaded={loaded} /> : null}
+      {selection ? (
+        <ScrollView contentContainerClassName="gap-2 p-4">
+          {threads.map((t) => (
+            <BaseAction
+              key={scopedThreadKey(t.environmentId, t.id)}
+              label={[
+                t.title || gt`New thread`,
+                environments.find((e) => e.environmentId === t.environmentId)?.label,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              onPress={() => void attach(t.environmentId, t.id).catch(() => setError("offline"))}
+            />
+          ))}
+          {!threads.length ? (
+            <AppText>{gt`Start a conversation to add a Base selection.`}</AppText>
+          ) : null}
+        </ScrollView>
+      ) : null}
+      {loaded?.tableId ? (
+        <View className="flex-1" style={selection || permissions ? { display: "none" } : undefined}>
+          <Table
+            loaded={loaded}
+            result={result}
+            ask={(id, n) => {
+              setSelection(id);
+              setCount(n);
+            }}
+          />
+        </View>
+      ) : loaded && !permissions ? (
+        <ScrollView contentContainerClassName="gap-2 p-4">
+          {loaded.catalog.tables.map((t) => (
+            <BaseAction key={t.id} label={t.name} onPress={() => choose(t.id)} />
+          ))}
+          {!loaded.catalog.tables.length ? <AppText>{gt`No visible tables`}</AppText> : null}
+        </ScrollView>
+      ) : null}
+      {!selection && !permissions ? (
+        <View className="flex-row justify-end gap-2 px-3 py-1">
+          {loaded && canManage ? (
+            <BaseAction label={gt`Access`} onPress={() => showPermissions(true)} />
+          ) : null}
+          {dataId && canClean ? <BaseAction label={gt`Manage data`} onPress={manage} /> : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}

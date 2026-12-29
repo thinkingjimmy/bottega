@@ -125,7 +125,7 @@ export function calendarDayKeyForInstant(nowMs: number, timeZone: string): strin
 }
 
 /** Shift a `YYYY-MM-DD` calendar day key by `deltaDays` using pure Gregorian UTC calendar math. */
-function shiftCalendarDayKey(dayKey: string, deltaDays: number): string {
+export function shiftCalendarDayKey(dayKey: string, deltaDays: number): string {
   const match = CALENDAR_DAY_KEY_RE.exec(dayKey);
   if (!match) {
     throw new RangeError(`Invalid calendar day key: ${dayKey}`);
@@ -392,10 +392,6 @@ export const AppDataSummary = Schema.Struct({
   authorizedProjectCount: NonNegativeInt,
 });
 export type AppDataSummary = typeof AppDataSummary.Type;
-
-export const BOTTEGA_APP_DATA_TOOLS = {
-  appData: "bottega_app_data",
-} as const;
 
 export const AppDataGrantSummary = Schema.Struct({
   dataId: AppDataId,

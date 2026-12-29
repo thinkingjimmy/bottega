@@ -7,9 +7,10 @@
 
 import { useAtomValue } from "@effect/atom-react";
 import { type StaticScreenProps, useNavigation } from "@react-navigation/native";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type {
   AppDataId,
+  BaseViewScope,
   ProjectDbQueryResult,
   ProjectDbTablesResult,
 } from "@t3tools/contracts/bottega";
@@ -26,6 +27,7 @@ import * as Dialog from "../../../components/ui/Dialog";
 import { ScreenScrollView } from "../../../components/ui/ScreenScrollView";
 import { SearchField } from "../../../components/ui/SearchField";
 import { useBarOverlap } from "../../../components/ui/useBarInset";
+import { NativeBasePage } from "../baseAccess/NativeBasePage";
 import { mobileApps } from "../mobileApps";
 import { SettingsAppBar } from "../settings/SettingsAppBar";
 import {
@@ -48,9 +50,14 @@ import {
 
 const MOBILE_PAGE_SIZE = 50;
 
-export type SpaceAppDataRouteParams = {
+export type SpaceAppDataRouteParams = (
+  | { dataId: AppDataId; projectId?: never }
+  | { projectId: ProjectId; dataId?: never }
+) & {
   readonly environmentId: EnvironmentId;
-  readonly dataId: AppDataId;
+  readonly initialPermissions?: boolean;
+  readonly tableId?: string | undefined;
+  readonly result?: BaseViewScope;
   readonly title?: string | undefined;
   readonly installedAppName?: string | undefined;
   readonly dataUnavailable?: boolean | undefined;
@@ -71,13 +78,32 @@ interface RowsState {
   readonly error: string | null;
 }
 
-export function SpaceAppDataRouteScreen({ route }: StaticScreenProps<SpaceAppDataRouteParams>) {
+export function SpaceAppDataRouteScreen(props: StaticScreenProps<SpaceAppDataRouteParams>) {
+  const [manage, setManage] = useState(false);
+  if (props.route.params.dataId && (manage || props.route.params.dataUnavailable))
+    return (
+      <ManageAppData
+        {...props}
+        dataId={props.route.params.dataId}
+        onDone={manage ? () => setManage(false) : undefined}
+      />
+    );
+  return <NativeBasePage {...props.route.params} manage={() => setManage(true)} />;
+}
+function ManageAppData({
+  route,
+  onDone,
+  dataId,
+}: StaticScreenProps<SpaceAppDataRouteParams> & {
+  dataId: AppDataId;
+  onDone?: (() => void) | undefined;
+}) {
   const gt = useGT();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const top = useBarOverlap();
 
-  const { environmentId, dataId, title, installedAppName, dataUnavailable } = route.params;
+  const { environmentId, title, installedAppName, dataUnavailable } = route.params;
   const datasetKey = `${environmentId}:${dataId}`;
 
   const summaryResult = useAtomValue(mobileApps.appDataGet({ environmentId, input: { dataId } }));
@@ -293,7 +319,7 @@ export function SpaceAppDataRouteScreen({ route }: StaticScreenProps<SpaceAppDat
 
   return (
     <View className="flex-1 bg-screen" style={{ paddingTop: top }}>
-      <SettingsAppBar title={headerTitle} onBack={() => navigation.goBack()} />
+      <SettingsAppBar title={headerTitle} onBack={onDone ?? (() => navigation.goBack())} />
 
       <ScreenScrollView
         contentInsetAdjustmentBehavior="automatic"

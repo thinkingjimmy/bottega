@@ -3512,7 +3512,10 @@ function UserMessageContent(props: UserMessageContentProps) {
   const body = splitUserMessageFileQuotes(liveText, props.context?.records);
   const { text, secrets } = linkPastedSecretReferences(
     replaceComposerContextReferences(body.text, (ref) => {
-      const available = props.context?.records.some((record) => record.contextId === ref.contextId);
+      // bottega: Only the server resolves a Base reference. No source metadata is in the message.
+      const available =
+        ref.kind === "base-selection" ||
+        props.context?.records.some((record) => record.contextId === ref.contextId);
       const label = available
         ? displayLabel(ref.label, ref.contextId)
         : gt`${{ label: ref.label }} (unavailable)`;

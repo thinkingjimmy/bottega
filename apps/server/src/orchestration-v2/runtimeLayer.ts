@@ -1,3 +1,5 @@
+// bottega: Share the host task ledger with provider dispatch.
+import * as BaseAccessStore from "../bottega/baseAccess/BaseAccessStore.ts";
 import * as WorktreeBranchSync from "./WorktreeBranchSync.ts";
 import * as GuestShareService from "../guest/GuestShareService.ts";
 import * as UsageLimitRecoveryWorker from "./UsageLimitRecoveryWorker.ts";
@@ -173,6 +175,8 @@ const layerRunExecutionServiceProvided = RunExecutionService.layer.pipe(
   Layer.provide(
     Layer.mergeAll(
       DelegateLaunches.layer,
+      // bottega: Create a new task reference per provider dispatch.
+      BaseAccessStore.layer,
       McpAppModelContext.layer,
       PreviewAgentActivity.layer,
       layerCheckpointServiceProvided,

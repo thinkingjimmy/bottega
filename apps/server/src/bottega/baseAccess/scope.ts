@@ -1,0 +1,158 @@
+/**
+ * [INPUT]: An immutable selection, field identities and the source's calendar.
+ * [OUTPUT]: A fully resolved worker plan and a conservative grant containment check.
+ * [POS]: Shared by interactive views, approvals, unattended requests and write previews.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+import {
+  calendarDayKeyForInstant,
+  calendarDayRangeUtc,
+  shiftCalendarDayKey,
+  type BaseQuery,
+  type BaseRecordKey,
+} from "@t3tools/contracts/bottega";
+import type {
+  SourcePlan,
+  SourceResult,
+  Table,
+  DateBucket,
+} from "../../projectDb/worker/BaseSource.ts";
+import { AccessError } from "./BaseAccessStore.ts";
+
+const xSummary = [
+  "author_name",
+  "handle",
+  "body",
+  "is_partial",
+  "quote_handle",
+  "quote_body",
+  "quote_url",
+  "repost_context",
+  "url",
+];
+const reject = (): never => {
+  throw new AccessError({ code: "review" });
+};
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+export function dateBuckets(
+  date: BaseQuery["date"],
+  asked: number,
+  now: number,
+  zone: string,
+  keepDays: number | null,
+) {
+  if (!date || date === "all") return undefined;
+  const today = calendarDayKeyForInstant(asked, zone);
+  const last =
+    typeof date === "object"
+      ? date.end
+      : date === "yesterday"
+        ? shiftCalendarDayKey(today, -1)
+        : today;
+  const start =
+    typeof date === "object"
+      ? date.start
+      : shiftCalendarDayKey(last, date === "last7" ? -6 : date === "last30" ? -29 : 0);
+  const cutoff = keepDays
+    ? shiftCalendarDayKey(calendarDayKeyForInstant(now, zone), 1 - keepDays)
+    : null;
+  if (
+    start > last ||
+    [start, last].some((d) => !/^\d{4}-\d\d-\d\d$/u.test(d) || shiftCalendarDayKey(d, 0) !== d)
+  )
+    return reject();
+  const days: DateBucket[] = [];
+  for (let day = start; day <= last; day = shiftCalendarDayKey(day, 1)) {
+    if (days.length >= 366) return reject();
+    const { startUtc, endUtc } = calendarDayRangeUtc(day, zone);
+    days.push({ day, start: startUtc, end: endUtc, available: !cutoff || day >= cutoff });
+  }
+  return days;
+}
+export function resolvePlan(
+  catalog: Pick<SourceResult, "timeZone" | "keepDays">,
+  table: Table,
+  query: BaseQuery,
+  asked: number,
+  now: number,
+  records?: readonly BaseRecordKey[],
+  viewer = false,
+): SourcePlan {
+  // X already joins one row per post. This common intent never exposes the internal key.
+  if (table.events && (query.distinct === "post" || query.distinct === "post_id")) {
+    const { distinct: _, ...deduplicated } = query;
+    query = deduplicated;
+  }
+  const aggregate = query.aggregate;
+  const defaults = table.events && !viewer ? xSummary : table.fields.map((f) => f.name);
+  const fields = aggregate && !query.search ? [] : (query.fields ?? defaults);
+  const refs = new Set([
+    ...fields,
+    ...(query.sort ?? []).map((s) => s.field),
+    ...(query.filters ?? []).map((f) => f.field),
+  ]);
+  if (query.dateField) refs.add(query.dateField);
+  if (query.distinct) refs.add(query.distinct);
+  if (aggregate) {
+    if (aggregate.group !== "@viewed") refs.add(aggregate.group);
+    if (aggregate.fn === "sum") refs.add(aggregate.field ?? "");
+  }
+  const versions = Object.fromEntries(
+    [...refs].map((name) => {
+      const column = table.fields.find((f) => f.name === name);
+      if (!column || (!viewer && table.events && !xSummary.includes(name))) return reject();
+      return [name, column.id];
+    }),
+  );
+  if (records && (!records.length || !table.fields.some((f) => f.key))) return reject();
+  if (!aggregate && !fields.length) return reject();
+  const days = dateBuckets(query.date, asked, now, catalog.timeZone, catalog.keepDays);
+  if (
+    (aggregate?.group === "@viewed" && (!table.events || !days)) ||
+    (days && !table.events && !query.dateField)
+  )
+    return reject();
+  return {
+    tableId: table.id,
+    tableVersion: table.version,
+    fields: versions,
+    query: { ...query, fields },
+    ...(records ? { records } : {}),
+    ...(days ? { days } : {}),
+  };
+}
+
+// Only syntactically provable refinements are accepted. Aggregates have exactly one result shape.
+export function covers(grant: SourcePlan, requested: SourcePlan): boolean {
+  if (
+    grant.tableId !== requested.tableId ||
+    grant.tableVersion !== requested.tableVersion ||
+    Object.entries(requested.fields).some(
+      ([name, id]) => !Object.hasOwn(grant.fields, name) || grant.fields[name] !== id,
+    )
+  )
+    return false;
+  const g = grant.query,
+    r = requested.query;
+  if (g.aggregate || r.aggregate) return same(g, r) && same(grant.records, requested.records);
+  if (
+    grant.records &&
+    (!requested.records || requested.records.some((k) => !grant.records!.some((v) => same(k, v))))
+  )
+    return false;
+  if (g.search && g.search !== r.search) return false;
+  if (g.distinct !== r.distinct || g.dateField !== r.dateField) return false;
+  if ((g.filters ?? []).some((f) => !r.filters?.some((candidate) => same(candidate, f))))
+    return false;
+  if (g.date && g.date !== "all" && !same(g.date, r.date)) {
+    if (
+      typeof g.date !== "object" ||
+      !requested.days ||
+      !grant.days ||
+      requested.days.some((d) => !grant.days!.some((a) => a.day === d.day))
+    )
+      return false;
+  }
+  return (r.fields ?? []).every((f) => g.fields?.includes(f));
+}

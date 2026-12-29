@@ -61,6 +61,7 @@ export * from "./bottegaSidebar.ts";
 export * from "./bottegaActionCards.ts";
 export * from "./bottegaAppBrowser.ts";
 export * from "./bottegaAppData.ts";
+export * from "./bottegaBaseAccess.ts";
 export * from "./bottegaInstalledApps.ts";
 export * from "./bottegaWorkspace.ts";
 export * from "./bottegaAppSources.ts";
@@ -1330,7 +1331,14 @@ export function normalizeProjectManifest(manifest: AppManifest): AppManifest {
   };
 }
 
+export const AppBaseWritePermission = Schema.Struct({
+  table: bounded(1, 128),
+  fields: Schema.Array(bounded(1, 128)).check(Schema.isMinLength(1), Schema.isMaxLength(128)),
+});
 export const AppManifest = Schema.Struct({
+  baseWrites: Schema.optionalKey(
+    Schema.Array(AppBaseWritePermission).check(Schema.isMaxLength(128)),
+  ),
   supportedClients: Schema.optionalKey(AppSupportedClients),
   projectFiles: Schema.optionalKey(AppProjectFiles),
   version: Schema.Literal(1),

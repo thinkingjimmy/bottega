@@ -916,6 +916,8 @@ export function ComposerAttachButton({
   readonly onAddSecret?: (() => void) | undefined;
   readonly skills?: {
     readonly prompt: string;
+    // bottega: This option is available on message drafts, independently of file support.
+    readonly onSpace?: (() => void) | undefined;
     readonly allowFiles: boolean;
     readonly onSketch?: (() => void) | undefined;
     readonly onMention?: (() => void) | undefined;
@@ -928,6 +930,8 @@ export function ComposerAttachButton({
   if (skills) {
     return (
       <ComposerSkillMenu
+        // bottega: Open a local table picker for the active draft.
+        onSpace={skills.onSpace}
         prompt={skills.prompt}
         onSketch={skills.onSketch}
         onMention={skills.onMention}

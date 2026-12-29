@@ -191,6 +191,9 @@ import * as UiReviewService from "./bottega/uiReview/UiReviewService.ts";
 // bottega: Space folders and default Design System shared by WS, OpenArtifact, and MCP.
 import * as SpaceFolderService from "./bottega/spaceFolders/SpaceFolderService.ts";
 // bottega: Isolated projectless App dataset containers and retention runner.
+// bottega: Independent Base credentials never enter ordinary peer links.
+import * as BaseAccess from "./bottega/baseAccess/BaseAccessService.ts";
+import * as BaseHttp from "./bottega/baseAccess/http.ts";
 import * as AppDataService from "./bottega/appData/AppDataService.ts";
 import * as InstalledAppService from "./bottega/installedApps/InstalledAppService.ts";
 // bottega: Generated image thread copies and recoverable pending Base attachment writebacks.
@@ -1110,6 +1113,8 @@ const layerMakeRoutes = Layer.mergeAll(
     OpenArtifactThumbnails.layer,
     GuestHttp.layer,
     LinkThreadHttp.layer,
+    // bottega: Encrypted Base peers have no access to conversation RPCs.
+    BaseHttp.layer,
     // bottega: Dedicated A -> B peer HTTP routes for single-directory project moves.
     ProjectMovePeerHttp.layer,
     DeviceHubProxy.layer,
@@ -1179,6 +1184,8 @@ const layerMakeRoutes = Layer.mergeAll(
     ),
     // Links agents ask for: shown in a thread from /mcp, answered over WebSocket.
     Layer.provide(PeerLinkRequests.layer),
+    // bottega: Share the access service across authenticated clients, providers and Base peers.
+    Layer.provide(BaseAccess.layer),
   )
   .pipe(
     // Moving a thread to a linked environment, from Settings, menus and agents,

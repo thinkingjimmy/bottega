@@ -31,6 +31,8 @@ import {
   XIcon,
 } from "lucide-react";
 import { useContext, useEffect, useState } from "react";
+import { BaseDialog } from "../baseAccess/BaseDialog";
+import { IndependentBasePage } from "../baseAccess/IndependentBasePage";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import {
   AlertDialog,
@@ -151,6 +153,8 @@ function stableRowKey(
 }
 
 export function SpaceAppDataPage({
+  tableId,
+  reference,
   dataId,
   environmentId,
   fromSpace,
@@ -158,6 +162,8 @@ export function SpaceAppDataPage({
 }: {
   readonly dataId: AppDataId;
   readonly environmentId?: EnvironmentId | undefined;
+  readonly tableId?: string | undefined;
+  readonly reference?: string | undefined;
   readonly fromSpace: boolean;
   readonly spaceReturnSearch?: SpaceRouteSearch | undefined;
 }) {
@@ -165,21 +171,35 @@ export function SpaceAppDataPage({
   const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
   const resolvedEnvironmentId = environmentId ?? primaryEnvironmentId;
 
-  return (
+  const [manage, setManage] = useState(false);
+  const back = () => {
+    void navigate({
+      to: "/apps/space",
+      search: fromSpace && spaceReturnSearch ? spaceReturnSearch : {},
+    });
+  };
+  if (!resolvedEnvironmentId) return null;
+  return manage ? (
     <SpaceAppDataPageView
       dataId={dataId}
       environmentId={resolvedEnvironmentId}
-      onBack={() => {
-        void navigate({
-          to: "/apps/space",
-          search: fromSpace && spaceReturnSearch ? spaceReturnSearch : {},
-        });
-      }}
+      onBack={() => setManage(false)}
+      initialTableId={tableId}
+    />
+  ) : (
+    <IndependentBasePage
+      environmentId={resolvedEnvironmentId}
+      dataId={dataId}
+      tableId={tableId}
+      reference={reference}
+      onBack={back}
+      manage={() => setManage(true)}
     />
   );
 }
 
 export function SpaceAppDataPageView({
+  initialTableId,
   dataId,
   environmentId,
   backend,
@@ -187,6 +207,7 @@ export function SpaceAppDataPageView({
 }: {
   readonly dataId: AppDataId;
   readonly environmentId: EnvironmentId | null;
+  readonly initialTableId?: string | undefined;
   readonly backend?: SpaceAppDataBackend | undefined;
   readonly onBack?: (() => void) | undefined;
 }) {
@@ -288,7 +309,9 @@ export function SpaceAppDataPageView({
     };
   }, [backend, dataId, datasetKey, deletedFromStream, environmentId, registry, tablesLoadKey]);
 
-  const visibleTables = tables.filter((table) => !table.hidden);
+  const visibleTables = tables.filter(
+    (table) => !table.hidden && (!initialTableId || initialTableId === table.tableId),
+  );
   const activeTable =
     visibleTables.find((table) => table.name === selectedTableName) ?? visibleTables[0] ?? null;
   const visibleRowCount = visibleTables.reduce((sum, table) => sum + table.rowCount, 0);
@@ -847,7 +870,14 @@ export function SpaceAppDataPageView({
         </div>
       </main>
 
-      {environmentId && summary && showGrantsDialog ? (
+      {environmentId && summary && showGrantsDialog && !backend ? (
+        <BaseDialog
+          environmentId={environmentId}
+          target={{ kind: "appData", dataId }}
+          tableId={initialTableId}
+          close={() => setShowGrantsDialog(false)}
+        />
+      ) : environmentId && summary && showGrantsDialog ? (
         <AppDataGrantsDialog
           environmentId={environmentId}
           dataId={dataId}

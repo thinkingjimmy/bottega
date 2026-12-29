@@ -51,6 +51,8 @@ export const COMPOSER_CONTEXT_KINDS = [
   "skill",
   // bottega: Built-in skills are resolved by the host before a provider turn.
   "bottega-skill",
+  // bottega: A reference carries no row values or source metadata.
+  "base-selection",
   "thread",
   "environment",
   "response",
@@ -388,6 +390,11 @@ export const UnknownContextRecord = Schema.Struct({
 });
 export type UnknownContextRecord = typeof UnknownContextRecord.Type;
 
+// bottega: The host resolves the opaque reference in the original conversation.
+export const BaseSelectionContextRecord = Schema.Struct({
+  ...recordBase,
+  kind: Schema.Literal("base-selection"),
+});
 export const KnownComposerContextRecord = Schema.Union([
   ImageContextRecord,
   FileContextRecord,
@@ -399,6 +406,8 @@ export const KnownComposerContextRecord = Schema.Union([
   SkillContextRecord,
   // bottega: Preserve built-in skill choices in the message history.
   BottegaSkillContextRecord,
+  // bottega: A Base selection grants no access by itself.
+  BaseSelectionContextRecord,
   ThreadContextRecord,
   EnvironmentContextRecord,
   ResponseContextRecord,

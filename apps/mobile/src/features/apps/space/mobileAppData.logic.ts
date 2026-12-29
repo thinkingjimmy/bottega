@@ -19,6 +19,8 @@ const ISO_UTC_TIMESTAMP_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?
 export const MOBILE_SYNTHETIC_ROWID_COLUMN = "__bottega_rowid";
 
 export interface MobileSpaceAppDataItem {
+  readonly tableId?: string | undefined;
+  readonly datasetName?: string;
   readonly key: string;
   readonly environmentId: EnvironmentId;
   readonly dataId: AppDataId;
@@ -77,6 +79,24 @@ export function mapSpaceAppDataSummary(
     authorizedProjectCount: summary.authorizedProjectCount,
     visibleTables,
   };
+}
+
+export function mobileAppTables(
+  environmentId: EnvironmentId,
+  summary: AppDataSummary,
+): MobileSpaceAppDataItem[] {
+  const dataset = mapSpaceAppDataSummary(environmentId, summary);
+  if (!dataset.visibleTables.length) return [dataset];
+  return dataset.visibleTables.map((table) => ({
+    ...dataset,
+    key: dataset.key + ":" + (table.tableId ?? table.name),
+    tableId: table.tableId,
+    name: summary.appId === "x-reader" && table.name === "x_history" ? "X" : table.name,
+    datasetName: summary.name,
+    visibleTableCount: 1,
+    visibleTables: [table],
+    visibleRowCount: table.rowCount,
+  }));
 }
 
 export function sortSpaceAppDataItems(
@@ -253,4 +273,8 @@ export function filterMobileAppDataRows(
       return value !== null && value !== undefined && String(value).toLowerCase().includes(query);
     }),
   );
+}
+
+export function showBaseAccess(kind: string, canManage: boolean, locked: boolean) {
+  return kind === "base" && canManage && !locked;
 }

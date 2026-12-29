@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// bottega: Table references use the message composer on both mobile platforms.
+import { NativeSpacePicker, type BaseDraft } from "../apps/baseAccess/NativeSpacePicker";
 import type { MenuAction } from "@react-native-menu/menu";
 import type { ScopedProjectRef } from "@t3tools/contracts/environment";
 import { msg, useGT, useMessages } from "gt-react-native";
@@ -44,6 +46,8 @@ export function ComposerAttachmentButton(props: {
   readonly size?: "regular" | "large";
   readonly supportsFiles?: boolean;
   readonly children?: ReactNode;
+  // bottega: Hide Base on question and image-only inputs.
+  readonly baseDraft?: BaseDraft;
   readonly skillDraft?: { readonly key: string; readonly project: ScopedProjectRef };
   readonly onSketch?: (() => void) | undefined;
   readonly onPickMedia: (source: ComposerMediaSource) => Promise<void>;
@@ -55,6 +59,8 @@ export function ComposerAttachmentButton(props: {
   const m = useMessages();
   const { scale } = useAndroidControlSizing();
   const { camera, captureMedia } = useComposerCamera();
+  // bottega: Present after the platform menu finishes dismissing.
+  const [spaceOpen, showSpace] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const useAndroidAddSheet = Platform.OS === "android" && !props.children;
   if (sheetOpen && props.disabled) setSheetOpen(false);
@@ -68,6 +74,10 @@ export function ComposerAttachmentButton(props: {
       : gt`Add attachment`;
   const attachments = [
     ...MEDIA_MENU_ACTIONS,
+    // bottega: This action only attaches a reference.
+    ...(props.baseDraft
+      ? [{ id: "space", title: msg("Add from Space"), image: "tablecells" } as const]
+      : []),
     ...(props.supportsFiles && props.onPickFiles ? [FILES_MENU_ACTION] : []),
     ...(props.onAddSecret ? [SECRET_MENU_ACTION] : []),
   ];
@@ -79,6 +89,8 @@ export function ComposerAttachmentButton(props: {
   const selectAction = (id: string) => {
     setSheetOpen(false);
     if (id === "camera") void props.onPickMedia({ captureMedia });
+    // bottega: Mount the source catalog only while choosing a table.
+    else if (id === "space") showSpace(true);
     else if (id === "photos") void props.onPickMedia("library");
     else if (id === "files") void props.onPickFiles?.();
     else if (id === "secret") props.onAddSecret?.();
@@ -120,6 +132,10 @@ export function ComposerAttachmentButton(props: {
   return (
     <>
       {camera}
+      {/* bottega: The sheet owns its search and dismissal. */}
+      {spaceOpen && props.baseDraft ? (
+        <NativeSpacePicker draft={props.baseDraft} close={() => showSpace(false)} />
+      ) : null}
       {props.disabled ? (
         button
       ) : useAndroidAddSheet ? (
