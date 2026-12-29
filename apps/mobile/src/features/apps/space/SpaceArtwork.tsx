@@ -425,7 +425,8 @@ export function SpaceCollectionIcon({
   readonly size?: number;
   readonly empty?: boolean;
 }) {
-  const width = size * 1.16;
+  // Both illustrations draw 118 units of artwork inside a 128-unit viewBox.
+  const width = (size * 128) / 118;
   return (
     <View className="items-center justify-center" style={{ width: size, height: size }}>
       <SvgXml xml={empty ? emptyProjectsArt : uncategorizedArt} width={width} height={width} />

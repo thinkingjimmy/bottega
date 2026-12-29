@@ -62,8 +62,8 @@ function useProjectCount() {
   };
 }
 
-const tile = "items-center gap-2 rounded-2xl px-0.5 py-3 active:opacity-65";
-const titleClass = "text-center text-[13px] font-t3-medium text-foreground";
+const tile = "items-start gap-2 rounded-2xl py-3 active:opacity-65";
+const titleClass = "text-[13px] font-t3-medium text-foreground";
 
 export function SpaceProjectShelf({
   projects,
@@ -81,21 +81,21 @@ export function SpaceProjectShelf({
         <AppText className="text-[13px] font-t3-medium text-foreground-muted">{gt`Projects`}</AppText>
         <AppText className="text-xs text-foreground-muted">{projects.projectCount}</AppText>
       </View>
-      <View className="flex-row flex-wrap">
+      <View className="-me-3 flex-row flex-wrap">
         {projects.populated.map((project) => {
           const title = project.title ?? gt`Uncategorized`;
           return (
             <Pressable
               key={project.key}
               testID={`space-project-row-${project.projectId ?? "personal"}`}
-              className={`w-1/3 ${tile}`}
+              className={`w-1/3 pe-3 ${tile}`}
               accessibilityRole="button"
               accessibilityLabel={title}
               accessibilityValue={{ text: stats(project) }}
               onPress={() => onOpen(project)}
             >
               <SpaceProjectAvatar project={project} size={42} />
-              <View className="max-w-full items-center gap-0.5">
+              <View className="w-full items-start gap-0.5">
                 <AppText numberOfLines={2} className={titleClass}>
                   {title}
                 </AppText>
@@ -105,7 +105,7 @@ export function SpaceProjectShelf({
           );
         })}
         {count > 0 ? (
-          <View className="w-1/3">
+          <View className="w-1/3 pe-3">
             <Menu
               actions={projects.empty.map((entry) => ({ id: entry.key, title: entry.title ?? "" }))}
               onPressAction={({ nativeEvent }) => {
@@ -115,12 +115,12 @@ export function SpaceProjectShelf({
             >
               <Pressable
                 testID="space-empty-projects"
-                className={tile}
+                className={`w-full ${tile}`}
                 accessibilityRole="button"
                 accessibilityLabel={gt`Empty projects`}
               >
                 <SpaceCollectionIcon empty size={42} />
-                <View className="items-center gap-0.5">
+                <View className="w-full items-start gap-0.5">
                   <AppText numberOfLines={2} className={titleClass}>{gt`Empty projects`}</AppText>
                   <View className="flex-row items-center gap-1">
                     <AppText className="text-xs text-foreground-muted">
