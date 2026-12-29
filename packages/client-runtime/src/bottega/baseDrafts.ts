@@ -4,6 +4,7 @@
  * [POS]: Shared by the desktop, web and native send paths. References convey no authority.
  * [PROTOCOL]: Update this header when making changes.
  */
+import type { BaseViewScope } from "@t3tools/contracts/bottega";
 import { msg } from "gt-i18n";
 import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
@@ -17,6 +18,16 @@ export const baseSelectionLabel = (ref: string) => selections.get(ref)?.label ??
 export function rememberBaseDraft(ref: string, label: string, draft: Draft) {
   if (selections.size >= 128) selections.delete(selections.keys().next().value!);
   selections.set(ref, { label, draft });
+}
+
+export async function inspectBaseDraft(ref: string) {
+  const draft = selections.get(ref)?.draft;
+  if (!draft) return null;
+  const scope = await draft.pro.call<BaseViewScope>({
+    op: "resolveSelection",
+    selectionId: draft.selectionId,
+  });
+  return { query: scope.query, count: scope.records?.length };
 }
 
 const reselect = msg("Remove the Base selection and select it again before sending.");

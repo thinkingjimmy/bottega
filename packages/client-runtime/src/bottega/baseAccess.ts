@@ -29,7 +29,7 @@ import {
 } from "@t3tools/contracts/bottega";
 import * as Schema from "effect/Schema";
 import { rememberBaseDraft } from "./baseDrafts.ts";
-export { baseSelectionLabel, baseDraftWarning } from "./baseDrafts.ts";
+export { baseSelectionLabel, baseDraftWarning, inspectBaseDraft } from "./baseDrafts.ts";
 
 function isPostSummary(query: BaseQuery) {
   return (

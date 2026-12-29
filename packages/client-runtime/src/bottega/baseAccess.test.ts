@@ -33,7 +33,7 @@ import {
   type BaseEndpoint,
   type DeviceStore,
 } from "./baseAccess.ts";
-import { refreshBaseDraft } from "./baseDrafts.ts";
+import { inspectBaseDraft, refreshBaseDraft } from "./baseDrafts.ts";
 import * as Effect from "effect/Effect";
 import {
   authorizeProject,
@@ -403,6 +403,9 @@ it.effect("renews only a selection present in the original outgoing draft", () =
       yield* Effect.isFailure(refreshBaseDraft(thread, link.replace("base_test", "base_expired"))),
     ).toBe(true);
     expect(calls).toEqual([]);
+    expect(yield* Effect.promise(() => inspectBaseDraft("missing"))).toBeNull();
+    yield* Effect.promise(() => inspectBaseDraft("base_test"));
+    expect(calls.splice(0)).toEqual([{ op: "resolveSelection", selectionId: "chosen" }]);
     yield* refreshBaseDraft(thread, link);
     expect(calls).toEqual([
       { op: "resolveSelection", selectionId: "chosen" },
