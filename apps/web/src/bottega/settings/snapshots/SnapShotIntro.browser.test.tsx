@@ -6,6 +6,7 @@
  */
 import type { DesktopSnapShotState } from "@t3tools/contracts/ipc";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+import { flushSync } from "react-dom";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
@@ -87,6 +88,14 @@ it("lets users who turned animations off inspect each chapter without starting p
   const button = (name: string) => screen.getByRole("button", { name });
   await button("查看演示").click();
   await button("添加到草稿").click();
+  await expect.element(button("添加到草稿")).toHaveAttribute("aria-current", "step");
+  // Chromium can report the start of a skipped chapter after the start of the chosen one.
+  const skippedMeter = button("截取当前窗口").element().querySelector("span > span")!;
+  flushSync(() =>
+    skippedMeter.dispatchEvent(
+      new AnimationEvent("animationstart", { bubbles: true, elapsedTime: 0 }),
+    ),
+  );
   await expect.element(button("添加到草稿")).toHaveAttribute("aria-current", "step");
   await expect.element(screen.getByTitle("播放")).toBeVisible();
   await button("截取当前窗口").click();
