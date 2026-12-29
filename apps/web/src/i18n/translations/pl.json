@@ -5839,6 +5839,7 @@
     ]
   ],
   "340fc68974240080": "Niestandardowy kolor akcentu (hex)",
+  "3413968f32a12a5b": "Jak to naprawić",
   "3417652ae271a7c3": "Standardowy",
   "342fce3f0f370020": [
     "#",
@@ -6323,6 +6324,7 @@
   "383ec0d25615ca90": ["Użyj odwołania 1Password, na przykład ", ["example"], "."],
   "383fb443fa6bb964": "To środowisko publikuje aktywność agenta do Twoich klientów mobilnych.",
   "38464907477fad26": "Restart and switch",
+  "3848257626610aae": "Działają w Clash, Surge i Shadowrocket. W innych aplikacjach ustaw dla tych czterech domen połączenie bezpośrednie.",
   "384b3b4e3537cfde": [
     [
       "count",
@@ -8495,6 +8497,7 @@
   "47ceb9578c6420dc": "Nie udało się zaktualizować automatycznego dokańczania",
   "47d25f8df74c1741": "Wstrzymane / pozostaje:",
   "47d3ba1a39016131": "Dostęp trafia do",
+  "47d3bcaaaba0abc9": "Połączenie jest niestabilne",
   "47d48991411b7be7": "Zachowaj bieżącą sesję",
   "47d6ece51d3ebbb2": "Nie udało się wylogować z agenta ACP",
   "47d7e9df6c3317f4": "Ścieżka pull requestów",
@@ -9827,6 +9830,7 @@
   ],
   "52fa19a23a846096": "Bottega odczytuje te dane z każdego agenta w całym systemie. Wybierz, którym agentom na to pozwolić.",
   "52fe31800606ec22": "Dodaj na innym komputerze",
+  "5304e0929f91a3b8": "Nie kieruj Bottega przez proxy",
   "53092121ca7de57b": "Tylko do odczytu",
   "530b136a993dd25b": "Nie udało się usunąć backendu",
   "5310e4732b9b10c4": [
@@ -10102,6 +10106,22 @@
     ]
   ],
   "54c272bc72f4387d": "Nie udało się otworzyć strony.",
+  "54c3379a2a284668": [
+    "Połączenie z ",
+    ["computer"],
+    " zostało przerwane ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " raz"],
+        "few": [["count"], " razy"],
+        "many": [["count"], " razy"],
+        "other": [["count"], " razy"]
+      }
+    ],
+    ". Przyczyną może być proxy."
+  ],
   "54c7a415088f5c81": "Tytuł wątku",
   "54c8274338c255ec": "Zmienianie kontroli wersji",
   "54cb3102eb65bb64": "Nie udało się zmienić adresu URL webhooka",
@@ -11973,6 +11993,7 @@
   "663df6ba60de573b": "Otwórz dokumentację",
   "663f4b255cfd45d7": "Dokończone",
   "66466e3e705b50e2": "Podgląd: Odśwież",
+  "664cee5f3edb7d2e": "Nie udało się skopiować reguł proxy do schowka.",
   "664e063ad59d3538": "Ustawienia głosu",
   "6654edf7c3238f59": "Ostatnio wybrane",
   "6655640e377adfe6": "Ten podgląd przekracza limit rozmiaru. Wyświetlone zmiany są niekompletne. Sumy obejmują wszystkie zmiany.",
@@ -12286,6 +12307,14 @@
     ]
   ],
   "6926af8ef81aa40a": "Komputer stacjonarny",
+  "692c4446c9aca51a": [
+    "Jeśli ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " też używa proxy, dodaj je także tam. Jeśli nic się nie poprawi, usuń je."
+  ],
   "693b52d94887fcc3": "Dostęp do mikrofonu jest wymagany do wprowadzania głosowego. Zezwól na dostęp w ustawieniach przeglądarki lub systemu i spróbuj ponownie.",
   "693e114c9f789723": "Nie udało się utworzyć motywu.",
   "693e7e95fa5c8b8a": "Nie udało się odczytać zainstalowanych motywów.",
@@ -24867,6 +24896,7 @@
   "d0cb6c38a4897276": "Ten plik jest zbyt duży, aby wyświetlić go w całości. Liczniki obejmują wszystkie zmiany.",
   "d0ce484f794ecea0": ["Wszystkie ", ["count"]],
   "d0de6edac3c5ea25": "Wybierz pliki",
+  "d0e48e02acb54bd8": "Gdy proxy się zawiesza, Bottega też traci połączenie. Dodaj te reguły na samej górze w aplikacji proxy.",
   "d0e96f3fe761fab8": "Niestandardowy punkt końcowy API",
   "d0eb90f0a42166b7": "Nie zezwalaj",
   "d0f59e3bd18a620a": "Kiedy kompaktować bezczynny wątek Claude o ponad 200 000 tokenów: po Twoim powrocie, tuż przed wygaśnięciem jego cache promptów albo nigdy. Każdy dostawca Claude może to nadpisać.",
@@ -26474,6 +26504,7 @@
   "dea79845757b440c": "Nie udało się usunąć powiązania środowiska z relay.",
   "dea79f0b74adaf77": "Zatrzymane",
   "deac3ea8d60804a3": "Wyłącz",
+  "deb4c6fe3987763f": "Schowek jest niedostępny. Nie można skopiować reguł proxy.",
   "deb572d6e83f3818": "Edytowane pliki śledzone",
   "deb8ed2903a131cd": "Dodaj argument",
   "deba65f5e2f62288": [

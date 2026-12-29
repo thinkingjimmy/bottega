@@ -5494,6 +5494,7 @@
     ]
   ],
   "340fc68974240080": "Custom hex accent color",
+  "3413968f32a12a5b": "How to fix",
   "3417652ae271a7c3": "Standard",
   "342fce3f0f370020": [
     "#",
@@ -5946,6 +5947,7 @@
   "383ec0d25615ca90": ["Use a 1Password reference like ", ["example"], "."],
   "383fb443fa6bb964": "This environment publishes agent activity to your mobile clients.",
   "38464907477fad26": "Restart and switch",
+  "3848257626610aae": "They work in Clash, Surge and Shadowrocket. In other apps, connect to these four domains directly.",
   "384b3b4e3537cfde": [
     [
       "count",
@@ -7946,6 +7948,7 @@
   "47ceb9578c6420dc": "Failed to update auto-settle",
   "47d25f8df74c1741": "Paused / stays:",
   "47d3ba1a39016131": "Access goes to",
+  "47d3bcaaaba0abc9": "Connection is unsteady",
   "47d48991411b7be7": "Keep the current session",
   "47d6ece51d3ebbb2": "Could not log out of ACP agent",
   "47d7e9df6c3317f4": "Pull requests breadcrumb",
@@ -9180,6 +9183,7 @@
   ],
   "52fa19a23a846096": "Bottega reads these from each agent, system-wide. Pick which agents to allow.",
   "52fe31800606ec22": "Add to another machine",
+  "5304e0929f91a3b8": "Keep Bottega off your proxy",
   "53092121ca7de57b": "View only",
   "530b136a993dd25b": "Could not remove backend",
   "5310e4732b9b10c4": [
@@ -9425,6 +9429,20 @@
     ]
   ],
   "54c272bc72f4387d": "Could not open the page.",
+  "54c3379a2a284668": [
+    "Disconnected from ",
+    ["computer"],
+    " ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " time"],
+        "other": [["count"], " times"]
+      }
+    ],
+    ". Your proxy may be the cause."
+  ],
   "54c7a415088f5c81": "Thread title",
   "54c8274338c255ec": "Change source control",
   "54cb3102eb65bb64": "Could not rotate webhook URL",
@@ -11166,6 +11184,7 @@
   "663df6ba60de573b": "Open docs",
   "663f4b255cfd45d7": "Settled",
   "66466e3e705b50e2": "Preview: Refresh",
+  "664cee5f3edb7d2e": "Failed to copy the proxy rules to the clipboard.",
   "664e063ad59d3538": "Voice settings",
   "6654edf7c3238f59": "Last selected",
   "6655640e377adfe6": "This preview exceeds the size limit. Changes shown are incomplete. Totals include all changes.",
@@ -11468,6 +11487,14 @@
     ]
   ],
   "6926af8ef81aa40a": "Desktop",
+  "692c4446c9aca51a": [
+    "If ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " uses a proxy too, add them there as well. If nothing improves, remove them."
+  ],
   "693b52d94887fcc3": "Microphone access is required for voice input. Allow access in your browser or system settings and try again.",
   "693e114c9f789723": "Could not create the theme.",
   "693e7e95fa5c8b8a": "Installed themes could not be read.",
@@ -23005,6 +23032,7 @@
   "d0cb6c38a4897276": "This file is too large to show in full. Counts include all changes.",
   "d0ce484f794ecea0": ["All ", ["count"]],
   "d0de6edac3c5ea25": "Choose files",
+  "d0e48e02acb54bd8": "When your proxy stalls, Bottega disconnects too. Add these rules at the top of your proxy app.",
   "d0e96f3fe761fab8": "Custom API endpoint",
   "d0eb90f0a42166b7": "Don't allow",
   "d0f59e3bd18a620a": "When to compact an idle Claude thread over 200,000 tokens: after you return, just before its prompt cache expires, or never. Each Claude provider can override this.",
@@ -24518,6 +24546,7 @@
   "dea79845757b440c": "Could not unlink relay environment.",
   "dea79f0b74adaf77": "Stopped",
   "deac3ea8d60804a3": "Disable",
+  "deb4c6fe3987763f": "Clipboard API is unavailable while copying the proxy rules.",
   "deb572d6e83f3818": "Edited tracked files",
   "deb8ed2903a131cd": "Add argument",
   "deba65f5e2f62288": [

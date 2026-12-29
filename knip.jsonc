@@ -190,6 +190,12 @@
         "src/preload.mjs",
       ],
     },
+    // bottega: Wrangler loads the entry of the status page through its wrangler.jsonc.
+    "infra/bottega-status": {
+      "entry": ["src/index.ts!"],
+      // Only tsconfig.json names the types.
+      "ignoreDependencies": ["@cloudflare/workers-types"],
+    },
     "infra/relay": {
       // Alchemy loads src/worker.ts as the Worker entry and reads its default export.
       "entry": [

@@ -100,6 +100,8 @@ import * as AppActivationIpc from "./methods/appActivation.ts";
 import * as WebLinksIpc from "./methods/webLinks.ts";
 // bottega: Resolve the desktop OAuth return page URL.
 import { resolveDesktopAuthReturnUrl } from "../bottega/desktopAuthReturn.ts";
+// bottega: Tell the hint about an unsteady connection whether a proxy is in use.
+import { usesNetworkProxy } from "../bottega/networkProxy.ts";
 import {
   completeLegacyLocalStorage,
   takeLegacyLocalStorage,
@@ -225,6 +227,8 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handle(PreviewIpc.importBrowserCookies);
   // bottega: Resolve the desktop OAuth return page URL.
   yield* ipc.handle(resolveDesktopAuthReturnUrl);
+  // bottega: Tell the hint about an unsteady connection whether a proxy is in use.
+  yield* ipc.handle(usesNetworkProxy);
   // bottega: Install App frame network guard and App Browser View IPC handlers.
   for (const appBrowserMethod of AppBrowserIpc.methods) {
     yield* ipc.handle<

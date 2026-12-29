@@ -5526,6 +5526,7 @@
     ]
   ],
   "340fc68974240080": "Anpassad hexadecimal accentfärg",
+  "3413968f32a12a5b": "Så löser du det",
   "3417652ae271a7c3": "Standard",
   "342fce3f0f370020": [
     "#",
@@ -5976,6 +5977,7 @@
   "383ec0d25615ca90": ["Använd en 1Password-referens som ", ["example"], "."],
   "383fb443fa6bb964": "Den här miljön publicerar agentaktivitet till dina mobilklienter.",
   "38464907477fad26": "Restart and switch",
+  "3848257626610aae": "De fungerar i Clash, Surge och Shadowrocket. I andra appar: anslut de här fyra domänerna direkt.",
   "384b3b4e3537cfde": [
     [
       "count",
@@ -7993,6 +7995,7 @@
   "47ceb9578c6420dc": "Det gick inte att uppdatera automatisk markering som klar",
   "47d25f8df74c1741": "Pausas / stannar:",
   "47d3ba1a39016131": "Åtkomsten går till",
+  "47d3bcaaaba0abc9": "Anslutningen är instabil",
   "47d48991411b7be7": "Behåll den aktuella sessionen",
   "47d6ece51d3ebbb2": "Kunde inte logga ut från ACP-agenten",
   "47d7e9df6c3317f4": "Sökväg för pull requests",
@@ -9234,6 +9237,7 @@
   ],
   "52fa19a23a846096": "Bottega läser det här från varje agent, i hela systemet. Välj vilka agenter du tillåter.",
   "52fe31800606ec22": "Lägg till på en annan dator",
+  "5304e0929f91a3b8": "Låt inte Bottega gå via proxyn",
   "53092121ca7de57b": "Endast visning",
   "530b136a993dd25b": "Kunde inte ta bort backenden",
   "5310e4732b9b10c4": [
@@ -9475,6 +9479,20 @@
     ]
   ],
   "54c272bc72f4387d": "Det gick inte att öppna sidan.",
+  "54c3379a2a284668": [
+    "Anslutningen till ",
+    ["computer"],
+    " bröts ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " gång"],
+        "other": [["count"], " gånger"]
+      }
+    ],
+    ". Det kan bero på din proxy."
+  ],
   "54c7a415088f5c81": "Trådtitel",
   "54c8274338c255ec": "Ändra versionshantering",
   "54cb3102eb65bb64": "Kunde inte rotera webhook-URL:en",
@@ -11234,6 +11252,7 @@
   "663df6ba60de573b": "Öppna dokumentation",
   "663f4b255cfd45d7": "Klara",
   "66466e3e705b50e2": "Förhandsvisning: uppdatera",
+  "664cee5f3edb7d2e": "Det gick inte att kopiera proxyreglerna till urklipp.",
   "664e063ad59d3538": "Röstinställningar",
   "6654edf7c3238f59": "Senast vald",
   "6655640e377adfe6": "Den här förhandsvisningen överskrider storleksgränsen. Ändringarna som visas är ofullständiga. Summorna inkluderar alla ändringar.",
@@ -11532,6 +11551,14 @@
     ]
   ],
   "6926af8ef81aa40a": "Skrivbord",
+  "692c4446c9aca51a": [
+    "Om ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " också använder en proxy lägger du till dem där också. Ta bort dem om det inte blir bättre."
+  ],
   "693b52d94887fcc3": "Mikrofonåtkomst krävs för röstinmatning. Tillåt åtkomst i webbläsarens eller systemets inställningar och försök igen.",
   "693e114c9f789723": "Kunde inte skapa temat.",
   "693e7e95fa5c8b8a": "Installerade teman kunde inte läsas.",
@@ -23149,6 +23176,7 @@
   "d0cb6c38a4897276": "Den här filen är för stor för att visas i sin helhet. Antalen inkluderar alla ändringar.",
   "d0ce484f794ecea0": ["Alla ", ["count"]],
   "d0de6edac3c5ea25": "Välj filer",
+  "d0e48e02acb54bd8": "När din proxy hänger sig kopplas även Bottega från. Lägg till de här reglerna överst i din proxyapp.",
   "d0e96f3fe761fab8": "Anpassad API-slutpunkt",
   "d0eb90f0a42166b7": "Tillåt inte",
   "d0f59e3bd18a620a": "När en inaktiv Claude-tråd på över 200 000 token ska komprimeras: när du kommer tillbaka, precis innan dess promptcache går ut, eller aldrig. Varje Claude-leverantör kan åsidosätta detta.",
@@ -24672,6 +24700,7 @@
   "dea79845757b440c": "Kunde inte ta bort länken till relämiljön.",
   "dea79f0b74adaf77": "Stoppad",
   "deac3ea8d60804a3": "Inaktivera",
+  "deb4c6fe3987763f": "Urklipp är inte tillgängligt för att kopiera proxyreglerna.",
   "deb572d6e83f3818": "Redigerade spårade filer",
   "deb8ed2903a131cd": "Lägg till argument",
   "deba65f5e2f62288": [

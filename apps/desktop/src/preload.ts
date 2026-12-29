@@ -151,6 +151,8 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     ipcRenderer.on(IpcChannels.SYSTEM_RESUME_CHANNEL, handler);
     return () => ipcRenderer.removeListener(IpcChannels.SYSTEM_RESUME_CHANNEL, handler);
   },
+  // bottega: Tell the hint about an unsteady connection whether a proxy is in use.
+  usesNetworkProxy: (url) => ipcRenderer.invoke(IpcChannels.USES_NETWORK_PROXY_CHANNEL, url),
   onTrackpadScrollBegin: (listener) => {
     const handler = () => listener();
     ipcRenderer.on(IpcChannels.TRACKPAD_SCROLL_BEGIN_CHANNEL, handler);

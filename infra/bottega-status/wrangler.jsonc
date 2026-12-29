@@ -1,0 +1,32 @@
+// [INPUT]: The status page in src/ and public/, and the OWNER_EMAIL secret
+// [OUTPUT]: The bottega-status Cloudflare Worker on status.getbottega.app, checking every minute
+// [POS]: Shares no database and no deployment with the relay; .github/workflows/bottega-status.yml deploys it
+// [PROTOCOL]: Update this header when making changes.
+{
+  "name": "bottega-status",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  // Our own log lines only. The invocation logs would keep the addresses of visitors.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  "routes": [{ "pattern": "status.getbottega.app", "custom_domain": true }],
+  "workers_dev": false,
+  "assets": { "directory": "public" },
+  "triggers": { "crons": ["* * * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "bottega-status",
+      "database_id": "191e6c95-6ab0-44cd-acde-5e1bd85beaae",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "send_email": [{ "name": "OWNER_MAIL" }],
+  "vars": {
+    "REMOTE_URL": "https://relay.getbottega.app/health",
+    "LOGIN_URL": "https://clerk.getbottega.app/v1/environment",
+    // Empty hides "Purchases". Set it to https://billing.getbottega.app/health at the launch.
+    "BILLING_URL": "",
+    "MAIL_FROM": "status@getbottega.app",
+    "OWNER_TIME_ZONE": "Asia/Shanghai",
+  },
+}
