@@ -58,4 +58,5 @@ Keep a working connection until its replacement verifies the same computer, auth
 ## Documents
 
 - Plans, todo lists, and requirement documents go in the planning repository `project-rocket`, checked out beside this one. Research notes, review pages, and captures go in `bottega-work/artifacts`. A merged pull request is the implementation record.
+- While drafting a requirements document (PRD) or technical design (`tech-design`), keep a running list of unstated product/design decisions and alternatives considered; once the draft is saved, automatically run the `bottega-spec-review` skill (PRDs hand off first with a one-click review action card; `tech-design` auto-starts the opposite-model review in parallel).
 - A document holds what the code cannot show: a decision and its reason, a constraint that spans components, a trap. When a decision changes, rewrite the text; do not append. [scripts/README.md](scripts/README.md) lists the scripts, and [release.md](docs/operations/release.md) is the release runbook.
