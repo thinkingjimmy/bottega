@@ -419,6 +419,47 @@ it.live.each(["stop", "plan", "follow-up"])(
     }).pipe(Effect.provide(services)),
 );
 
+it.live.each(["suspension", "channel loss"])(
+  "blocks a reserved remote update after recipient %s while the source grant still works",
+  (reason) =>
+    Effect.gen(function* () {
+      const { grant, propose, sign, writes, session, store, database, host, pro, task, grants } =
+        yield* setup;
+      yield* Effect.promise(() => database.exec("INSERT INTO expenses VALUES(1,'Travel',9)"));
+      const approved = yield* grant({});
+      const data = yield* approved.query();
+      const update = yield* propose({
+        operation: "update",
+        target: "expenses",
+        requestId: approved.read.requestId,
+        rows: [{ record: data.records[0]!, values: { amount: 7 } }],
+      });
+      const grantId = approved.read.grantId;
+      const preview = yield* writes.preview(session, { ...update, grantId });
+      const command = yield* sign(update.requestId, update.version, preview);
+      if (reason === "suspension") {
+        expect(
+          yield* (yield* host).client(session, {
+            op: "suspend",
+            pro: pro.identity.id,
+            grantId,
+            version: 1,
+          }),
+        ).toEqual({ suspended: true });
+        expect(yield* grants.bindings(task)).toHaveLength(0);
+      } else {
+        yield* store.sql`UPDATE bottega_base_channels SET state='receipt' WHERE direction='out'`;
+        expect(yield* grants.bindings(task)).toHaveLength(1);
+      }
+      expect((yield* approved.query()).rows).toHaveLength(1);
+      const result = yield* Effect.result(writes.apply(session, command));
+      expect(
+        (yield* Effect.promise(() => database.query("SELECT amount FROM expenses"))).rows,
+      ).toEqual([{ amount: 9 }]);
+      expect(result).toMatchObject({ _tag: "Failure", failure: { code: "denied" } });
+    }).pipe(Effect.provide(services)),
+);
+
 it.live("allows only the original profile to recover the receipt after session renewal", () =>
   Effect.gen(function* () {
     const { propose, sign, writes, session, sessions, sender, database } = yield* setup;
