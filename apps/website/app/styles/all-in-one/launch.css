@@ -113,6 +113,12 @@
   background: var(--atlas-color);
   color: #fff6db;
 }
+.at-end-scene strong {
+  max-width: 36cqw;
+  font-size: 7.25cqw;
+  line-height: 1.08;
+  text-wrap: balance;
+}
 .at-end-scene img {
   position: absolute;
   right: 8%;
