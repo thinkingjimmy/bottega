@@ -5308,6 +5308,12 @@
   "31e1de387cb2bfdf": "No se pudo ejecutar la automatización",
   "31e5f73dbc12baa1": "Este documento tiene demasiado contenido para previsualizarlo.",
   "31effb8eda96d61c": "Clave de gestión",
+  "31f3ea55b4b56786": [
+    "También puede guardar miniaturas de imágenes y portadas de vídeos de",
+    " ",
+    { "i": 1, "v": "v" },
+    "."
+  ],
   "31f9b9adac633168": "No quedan créditos de restablecimiento.",
   "320889a026aa8c2a": ["Añadiendo un worktree de ", ["name"], "..."],
   "320abbac2c297ca3": "¿Activar el acceso a la red?",

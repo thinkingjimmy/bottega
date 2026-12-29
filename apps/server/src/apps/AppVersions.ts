@@ -57,6 +57,7 @@ async function readManifest(directory: string, appId: string): Promise<AppManife
     if (
       manifest.id !== appId ||
       manifest.id.startsWith("bottega.") ||
+      manifest.browser?.observe?.thumbnails ||
       !manifest.name.trim() ||
       !/\.html?$/i.test(manifest.entry) ||
       !(await appFile(directory, manifest.entry))

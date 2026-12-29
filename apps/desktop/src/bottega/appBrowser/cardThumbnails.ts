@@ -1,0 +1,124 @@
+/**
+ * [INPUT]: Eligible image elements in a visible card and the approved thumbnail origin and paths.
+ * [OUTPUT]: Bounded WebP previews for the current observation. Source URLs stay in the guest.
+ * [POS]: Isolated App Browser preload, outside the App iframe and its network sandbox.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+import type { AppBrowserObserveManifest, AppBrowserThumbnail } from "@t3tools/contracts/bottega";
+
+type ThumbnailRules = NonNullable<AppBrowserObserveManifest["thumbnails"]>;
+type Kind = AppBrowserThumbnail["kind"];
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+export function cardImageSource(element: Element, rules: ThumbnailRules) {
+  let source: string | undefined;
+  if (element.localName === "img") {
+    source = (element as HTMLImageElement).currentSrc || element.getAttribute("src") || undefined;
+  } else if (element.localName === "video") {
+    source = element.getAttribute("poster") ?? undefined;
+  } else if (element.localName === "div" && element.hasAttribute("style")) {
+    // Some feeds draw the image as a background beside an invisible accessibility image.
+    const background = (element as HTMLElement).style.backgroundImage;
+    source = /^url\("([^"]+)"\)$/.exec(background)?.[1];
+  }
+  if (!source || source.length > 2048) return null;
+  const url = URL.parse(source);
+  if (
+    !url ||
+    url.protocol !== "https:" ||
+    url.origin !== rules.origin ||
+    url.username ||
+    url.password
+  ) {
+    return null;
+  }
+  const rule = rules.paths.find(({ prefix }) => url.pathname.startsWith(prefix + "/"));
+  if (!rule) return null;
+  url.hash = "";
+  return { url: url.href, kind: rule.kind };
+}
+
+async function thumbnail(url: string, kind: Kind, budget: number, signal: AbortSignal) {
+  // oxlint-disable-next-line effecttsgo/global-fetch -- The isolated preload uses the page cache and CORS, without a Node runtime.
+  const response = await fetch(url, {
+    cache: "force-cache",
+    credentials: "omit",
+    redirect: "error",
+    referrerPolicy: "no-referrer",
+    signal,
+  });
+  const mime = response.headers.get("content-type")?.split(";")[0];
+  if (
+    !response.ok ||
+    !mime ||
+    !/^image\/(jpeg|png|webp|avif|gif)$/.test(mime) ||
+    Number(response.headers.get("content-length")) > MAX_IMAGE_BYTES
+  ) {
+    await response.body?.cancel();
+    return null;
+  }
+  const reader = response.body?.getReader();
+  if (!reader) return null;
+  const chunks: Uint8Array<ArrayBuffer>[] = [];
+  let bytes = 0;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    bytes += value.byteLength;
+    if (bytes > MAX_IMAGE_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const image = await createImageBitmap(new Blob(chunks, { type: mime }));
+  try {
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    const edge = kind === "avatar" ? 80 : 480;
+    let scale = Math.min(1, edge / Math.max(image.width, image.height));
+    for (const quality of [0.8, 0.7, 0.6]) {
+      if (signal.aborted) return null;
+      canvas.width = Math.max(1, Math.round(image.width * scale));
+      canvas.height = Math.max(1, Math.round(image.height * scale));
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const preview = canvas.toDataURL("image/webp", quality);
+      if (preview.length <= budget) return preview;
+      scale *= Math.sqrt(budget / preview.length) * 0.9;
+    }
+    return null;
+  } finally {
+    image.close();
+  }
+}
+
+export function createCardThumbnailCache(onReady: () => void) {
+  const cache = new Map<string, string | null>();
+  const loading = new Set<string>();
+  const controller = new AbortController();
+  const { signal } = controller;
+  return {
+    read(url: string, kind: Kind, budget: number) {
+      const key = budget + ":" + url;
+      if (cache.has(key)) return cache.get(key) ?? undefined;
+      if (loading.has(key) || loading.size >= 6 || signal.aborted) return undefined;
+      loading.add(key);
+      void thumbnail(url, kind, budget, signal)
+        .catch(() => null)
+        .then((data) => {
+          loading.delete(key);
+          if (signal.aborted) return;
+          if (cache.size >= 128) cache.delete(cache.keys().next().value!);
+          cache.set(key, data);
+          // Reproject the current visible cards, never send a captured or recycled node.
+          onReady();
+        });
+      return undefined;
+    },
+    dispose() {
+      controller.abort();
+      cache.clear();
+    },
+  };
+}

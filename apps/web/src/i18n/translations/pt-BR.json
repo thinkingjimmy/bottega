@@ -5310,6 +5310,12 @@
   "31e1de387cb2bfdf": "Não foi possível executar a automação",
   "31e5f73dbc12baa1": "Este documento tem conteúdo demais para pré-visualizar.",
   "31effb8eda96d61c": "Chave de gerenciamento",
+  "31f3ea55b4b56786": [
+    "O app também pode salvar miniaturas de imagens e capas de vídeos de",
+    " ",
+    { "i": 1, "v": "v" },
+    "."
+  ],
   "31f9b9adac633168": "Nenhum crédito de redefinição restante.",
   "320889a026aa8c2a": ["Adicionando um worktree de ", ["name"], "..."],
   "320abbac2c297ca3": "Ativar o acesso à rede?",

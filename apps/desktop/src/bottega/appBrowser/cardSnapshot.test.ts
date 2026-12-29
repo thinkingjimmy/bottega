@@ -195,3 +195,64 @@ it("excludes stylesheet-hidden descendants and drops cards inside hidden or cont
     style.remove();
   }
 });
+
+it("projects only declared thumbnails and keeps image addresses and video sources private", () => {
+  const card = makeCard(`
+    <article><a href="/alice/item/42">Post</a>
+      <img src="https://media.example/avatar/1.jpg">
+      <video src="https://media.example/clip.mp4" poster="https://media.example/posters/1.jpg?token=private"></video>
+      <div style="background-image:url(https://media.example/photos/2.jpg)"></div>
+      <img src="https://media.example/photos/2.jpg">
+      <img src="https://media.example.evil/photos/3.jpg">
+      <img src="https://media.example/photos-private/4.jpg">
+      <img src="https://user@media.example/photos/5.jpg">
+      <img src="http://media.example/photos/6.jpg">
+      <div hidden><img src="https://media.example/photos/7.jpg"></div>
+      <form><img src="https://media.example/photos/8.jpg"></form>
+    </article>
+  `);
+  const requested: string[] = [];
+  const readThumbnail = (url: string) => {
+    requested.push(new URL(url).pathname);
+    return "data:image/webp;base64,AAAA";
+  };
+  expect(JSON.stringify(projectCardSnapshot(card, config))).not.toContain("thumbnail");
+  const options: CardSnapshotProjectorConfig = {
+    ...config,
+    thumbnails: {
+      origin: "https://media.example",
+      paths: [
+        { prefix: "/avatar", kind: "avatar" },
+        { prefix: "/photos", kind: "image" },
+        { prefix: "/posters", kind: "video" },
+      ],
+    },
+    readThumbnail,
+  };
+  const { snapshot } = projectCardSnapshot(card, options);
+  expect(requested).toEqual(["/avatar/1.jpg", "/posters/1.jpg", "/photos/2.jpg"]);
+  const json = JSON.stringify(snapshot);
+  expect(json).toContain('"kind":"video"');
+  expect(json).toContain("data:image/webp;base64,AAAA");
+  expect(json).not.toMatch(/media\.example|token|\.mp4/);
+
+  const small = projectCardSnapshot(card, {
+    ...options,
+    maxSnapshotBytes: 1_280,
+    readThumbnail: () => "data:image/webp;base64," + "A".repeat(2048),
+  });
+  expect(small.bodyTruncated).toBe(false);
+  expect(small.structuralTruncated).toBe(false);
+  expect(JSON.stringify(small.snapshot)).toContain("/alice/item/42");
+  expect(small.bytes).toBeLessThanOrEqual(768);
+
+  const full = makeCard(`<article><a href="/alice/item/42">Post</a>
+    ${"<span></span>".repeat(40)}
+    <video poster="https://media.example/posters/1.jpg"></video>
+  </article>`);
+  const plain = projectCardSnapshot(full, config);
+  expect(plain.snapshot?.children?.[0]?.path).toBe("/alice/item/42");
+  expect(projectCardSnapshot(full, { ...options, maxSnapshotBytes: plain.bytes + 512 })).toEqual(
+    plain,
+  );
+});
