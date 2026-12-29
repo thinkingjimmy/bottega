@@ -538,6 +538,7 @@ export function makeSqlPolicy({
       "json_array",
       "lower",
       "instr",
+      "length",
       "row_number",
     ]);
     db.setAuthorizer((action, first, second, schema, origin) => {

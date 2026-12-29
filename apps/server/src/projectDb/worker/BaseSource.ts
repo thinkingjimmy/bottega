@@ -318,8 +318,12 @@ export function accessBase(
     } else {
       if (!query.dateField) return refuse();
       const date = field(query.dateField);
+      const first = days[0]!;
+      const last = days[days.length - 1]!;
+      // The date editor stores a calendar day. Only timestamps use UTC boundaries.
       where.push(
-        `${date}>=${bind(days[0]!.start)} AND ${date}<${bind(days[days.length - 1]!.end)}`,
+        `((length(${date})=10 AND ${date} BETWEEN ${bind(first.day)} AND ${bind(last.day)}) OR ` +
+          `(length(${date})>10 AND ${date}>=${bind(first.start)} AND ${date}<${bind(last.end)}))`,
       );
     }
   } else if (daily || (query.date && query.date !== "all")) return refuse();

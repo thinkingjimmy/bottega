@@ -34,6 +34,52 @@ it("uses the source calendar, including both DST boundaries", () => {
   }
 });
 
+it("matches calendar dates by day and timestamps by the source time zone", async () => {
+  await using db = await fixture();
+  await db.migrate("dates", "CREATE TABLE entries(id INTEGER PRIMARY KEY, recorded TEXT)", [
+    { name: "entries", description: "Entries" },
+  ]);
+  await db.exec(`INSERT INTO entries VALUES
+    (1,'2026-12-28'),(2,'2026-12-29'),(3,'2026-12-30'),
+    (4,'2026-12-29T00:00:00.000Z'),(5,'2026-12-30T00:00:00.000Z'),(6,NULL)`);
+  const read = (args: Partial<SourceInput>) =>
+    db.run((s) => s.accessBase(projectId, { ...base, action: "query", ...args }));
+  const catalog = await read({ action: "catalog" });
+  const table = catalog.tables[0]!;
+  const noon = Date.parse("2026-12-29T12:00:00Z");
+  for (const [timeZone, timestamp] of [
+    ["UTC", 4],
+    [zone, 5],
+    ["Asia/Tokyo", 4],
+  ] as const) {
+    const plan = resolvePlan(
+      { ...catalog, timeZone },
+      table,
+      { date: "today", dateField: "recorded", fields: ["id"] },
+      noon,
+      noon,
+    );
+    expect((await read({ plan })).rows).toEqual([{ id: 2 }, { id: timestamp }]);
+  }
+  const totals = resolvePlan(
+    { ...catalog, timeZone: zone },
+    table,
+    {
+      date: { start: "2026-12-28", end: "2026-12-29" },
+      dateField: "recorded",
+      aggregate: { group: "recorded", fn: "count" },
+    },
+    noon,
+    noon,
+  );
+  expect((await read({ plan: totals })).rows.map((row) => row.category)).toEqual([
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-29T00:00:00.000Z",
+    "2026-12-30T00:00:00.000Z",
+  ]);
+});
+
 it("lets a table without a primary key return a bounded result but never invents record identities", async () => {
   await using db = await fixture();
   await db.migrate("no_key", "CREATE TABLE notes(topic TEXT NOT NULL)", [
