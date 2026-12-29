@@ -1289,7 +1289,8 @@
     "./composer-editor/list-paste": "./src/composerEditor/listPaste.ts",
     "./hex-color": "./src/hexColor.ts",
     "./withheld-diff-file": "./src/withheldDiffFile.ts",
-    "./state/same-data": "./src/state/sameData.ts"
+    "./state/same-data": "./src/state/sameData.ts",
+    "./state/thread-links": "./src/state/threadLinks.ts"
   },
   "scripts": {
     "test": "vp test run",
