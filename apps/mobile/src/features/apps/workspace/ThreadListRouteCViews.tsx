@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Section labels, disclosure state, pane role, and pending/draft row presentation state.
- * [OUTPUT]: Route C whitespace-separated section headers (including Pinned and Inbox) and complete pending/draft row content.
+ * [INPUT]: Section labels, disclosure state, proximity topBreak, pane role, and pending/draft row presentation state.
+ * [OUTPUT]: Proximity-aware section headers (including Pinned and Inbox) aligned to the folder icon/label rails, and complete pending/draft row content.
  * [POS]: Keeps Bottega's Route C section and pending-row presentation outside inherited thread-list-items.tsx.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -17,7 +17,13 @@ import { SymbolView, type AppSymbolName } from "../../../components/ui/AppSymbol
 import { AppText as Text } from "../../../components/ui/AppText";
 import { cn } from "../../../lib/cn";
 import { selectedThreadRowColors } from "../../threads/thread-list-row-appearance";
-import { THREAD_LIST_SECTION_INSETS } from "./threadListRowInsets";
+import type { MobileSectionTopBreak } from "./mobileThreadListLayout.logic";
+import { ThreadSectionDivider } from "./ThreadRowHairline";
+import {
+  THREAD_LIST_SECTION_COLUMN_GAPS,
+  THREAD_LIST_SECTION_ICON_SLOTS,
+  THREAD_LIST_SECTION_INSETS,
+} from "./threadListRowInsets";
 import {
   ThreadRowEnvironmentSubtitle,
   type MobileRowHostIndicator,
@@ -27,7 +33,7 @@ export interface RouteCThreadListSectionProps {
   readonly label: string;
   readonly pane?: "screen" | "sidebar";
   readonly tone?: "default" | "snoozed";
-  readonly first?: boolean | undefined;
+  readonly topBreak?: MobileSectionTopBreak | undefined;
   readonly icon?: AppSymbolName | undefined;
   readonly iconTintClassName?: string | undefined;
   readonly hideCountWhenExpanded?: boolean | undefined;
@@ -44,6 +50,7 @@ export interface RouteCThreadListSectionProps {
 export function RouteCThreadListSection(props: RouteCThreadListSectionProps) {
   const snoozed = props.tone === "snoozed";
   const sidebarPane = props.pane === "sidebar";
+  const effectiveTopBreak: MobileSectionTopBreak = props.topBreak ?? "first";
   const trailingCount = props.disclosure?.trailingCount;
   const showCount =
     trailingCount !== undefined && !(props.hideCountWhenExpanded && props.disclosure?.expanded);
@@ -60,77 +67,111 @@ export function RouteCThreadListSection(props: RouteCThreadListSectionProps) {
   const horizontalInset = sidebarPane
     ? THREAD_LIST_SECTION_INSETS.sidebar
     : THREAD_LIST_SECTION_INSETS.screen;
+  const iconSlotSize = sidebarPane
+    ? THREAD_LIST_SECTION_ICON_SLOTS.sidebar
+    : THREAD_LIST_SECTION_ICON_SLOTS.screen;
+  const columnGap = sidebarPane
+    ? THREAD_LIST_SECTION_COLUMN_GAPS.sidebar
+    : THREAD_LIST_SECTION_COLUMN_GAPS.screen;
   const className = cn(
-    "flex-row items-center gap-1.5",
-    props.first ? "mt-1" : sidebarPane ? "mt-4" : "mt-5",
-    props.disclosure ? (sidebarPane ? "min-h-8 py-1" : "min-h-9 py-1.5") : "pb-1 pt-1.5",
+    "flex-row items-center",
+    effectiveTopBreak === "first" && "mt-1",
+    props.disclosure ? "min-h-[44px] py-2" : "pb-1 pt-1.5",
   );
   const content = (
     <>
       {props.icon ? (
-        <SymbolView
-          name={props.icon}
-          size={sidebarPane ? 11.5 : 12.5}
-          tintColorClassName={props.iconTintClassName ?? defaultIconTint}
-          type="monochrome"
-        />
+        <View className="shrink-0 items-center justify-center" style={{ width: iconSlotSize }}>
+          <SymbolView
+            name={props.icon}
+            size={sidebarPane ? 12 : 14}
+            tintColorClassName={props.iconTintClassName ?? defaultIconTint}
+            type="monochrome"
+          />
+        </View>
       ) : null}
       <Text
         className={cn(
-          sidebarPane ? "text-2xs" : "text-xs",
-          "min-w-0 flex-1 font-t3-semibold",
+          props.disclosure
+            ? sidebarPane
+              ? "text-xs font-t3-medium"
+              : "text-sm font-t3-medium"
+            : sidebarPane
+              ? "text-2xs font-t3-semibold"
+              : "text-xs font-t3-semibold",
+          "min-w-0 flex-1",
           textColor,
         )}
         numberOfLines={1}
       >
         {props.label}
       </Text>
-      {showCount ? (
-        <Text
-          className={cn(sidebarPane ? "text-2xs" : "text-xs", "shrink-0 tabular-nums", textColor)}
-        >
-          {trailingCount}
-        </Text>
-      ) : null}
-      {props.disclosure ? (
-        <SymbolView
-          name={props.disclosure.expanded ? "chevron.down" : "chevron.right"}
-          size={sidebarPane ? 11 : 12}
-          tintColorClassName={
-            sidebarPane
-              ? "accent-drawer-foreground-muted"
-              : snoozed
-                ? "accent-icon-muted"
-                : "accent-foreground-muted"
-          }
-          type="monochrome"
-        />
+      {showCount || props.disclosure ? (
+        <View className="shrink-0 flex-row items-center gap-1.5">
+          {showCount ? (
+            <Text
+              className={cn(
+                sidebarPane ? "text-2xs" : "text-xs",
+                "shrink-0 tabular-nums",
+                textColor,
+              )}
+            >
+              {trailingCount}
+            </Text>
+          ) : null}
+          {props.disclosure ? (
+            <SymbolView
+              name={props.disclosure.expanded ? "chevron.down" : "chevron.right"}
+              size={sidebarPane ? 11 : 12}
+              tintColorClassName={
+                sidebarPane
+                  ? "accent-drawer-foreground-muted"
+                  : snoozed
+                    ? "accent-icon-muted"
+                    : "accent-foreground-muted"
+              }
+              type="monochrome"
+            />
+          ) : null}
+        </View>
       ) : null}
     </>
   );
 
-  return props.disclosure ? (
-    <Pressable
-      accessibilityHint={props.disclosure.accessibilityHint}
-      accessibilityLabel={props.disclosure.accessibilityLabel}
-      accessibilityRole="button"
-      accessibilityState={{
-        disabled: props.disclosure.disabled,
-        expanded: props.disclosure.expanded,
-      }}
-      className={className}
-      disabled={props.disclosure.disabled}
-      onPress={props.disclosure.onToggle}
-      style={({ pressed }) => ({
-        paddingHorizontal: horizontalInset,
-        opacity: pressed ? 0.6 : 1,
-      })}
-    >
-      {content}
-    </Pressable>
-  ) : (
-    <View className={className} style={{ paddingHorizontal: horizontalInset }}>
-      {content}
+  return (
+    <View>
+      {effectiveTopBreak === "section" ? <ThreadSectionDivider pane={props.pane} /> : null}
+      {props.disclosure ? (
+        <Pressable
+          accessibilityHint={props.disclosure.accessibilityHint}
+          accessibilityLabel={props.disclosure.accessibilityLabel}
+          accessibilityRole="button"
+          accessibilityState={{
+            disabled: props.disclosure.disabled,
+            expanded: props.disclosure.expanded,
+          }}
+          className={className}
+          disabled={props.disclosure.disabled}
+          onPress={props.disclosure.onToggle}
+          style={({ pressed }) => ({
+            columnGap,
+            paddingHorizontal: horizontalInset,
+            opacity: pressed ? 0.6 : 1,
+          })}
+        >
+          {content}
+        </Pressable>
+      ) : (
+        <View
+          className={className}
+          style={{
+            columnGap,
+            paddingHorizontal: horizontalInset,
+          }}
+        >
+          {content}
+        </View>
+      )}
     </View>
   );
 }
@@ -149,14 +190,14 @@ export const ThreadListPinnedShelfHeader = memo(function ThreadListPinnedShelfHe
   readonly expanded: boolean;
   readonly onToggle: () => void;
   readonly pane?: "screen" | "sidebar";
-  readonly first?: boolean | undefined;
+  readonly topBreak?: MobileSectionTopBreak | undefined;
 }) {
   const m = useMessages();
   return (
     <RouteCThreadListSection
       label={m(PINNED_SHELF_COPY.label)}
       pane={props.pane}
-      first={props.first}
+      topBreak={props.topBreak}
       icon="pin.fill"
       iconTintClassName="accent-adaptive-amber-700-300"
       hideCountWhenExpanded
@@ -176,14 +217,14 @@ export const ThreadListPinnedShelfHeader = memo(function ThreadListPinnedShelfHe
 
 export const ThreadListInboxShelfHeader = memo(function ThreadListInboxShelfHeader(props: {
   readonly pane?: "screen" | "sidebar";
-  readonly first?: boolean | undefined;
+  readonly topBreak?: MobileSectionTopBreak | undefined;
 }) {
   const gt = useGT();
   return (
     <RouteCThreadListSection
       label={gt({ context: "thread list section" })`Inbox`}
       pane={props.pane}
-      first={props.first}
+      topBreak={props.topBreak}
       icon="tray"
     />
   );
