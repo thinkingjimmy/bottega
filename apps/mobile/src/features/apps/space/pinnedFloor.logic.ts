@@ -22,9 +22,10 @@ export const PINNED_PULL_CLOSE_THRESHOLD = 64;
 export const PINNED_PULL_CLOSE_VELOCITY = -480;
 export const PINNED_PARKED_HEADER_HEIGHT = 60;
 export const PINNED_IOS_NAV_ROW_HEIGHT = 44;
-export const PINNED_IOS_PARKED_TOP_PADDING = 12;
+export const PINNED_IOS_PARKED_TOP_PADDING = 18;
 export const PINNED_IOS_PARKED_HEADER_HEIGHT =
   PINNED_IOS_PARKED_TOP_PADDING + PINNED_IOS_NAV_ROW_HEIGHT;
+export const PINNED_IOS_CURTAIN_RADIUS = 38;
 export const PINNED_PULL_MAX_DISTANCE = 270;
 const PINNED_NARROW_GRID_MAX_WIDTH = 320;
 const PINNED_COMPACT_GRID_MAX_WIDTH = 390;
@@ -454,6 +455,7 @@ export interface IosCurtainSync {
   readonly dockProgress: number;
   readonly headerBandHeight: number;
   readonly headerTopPadding: number;
+  readonly curtainRadius: number;
   readonly listTranslateY: number;
 }
 
@@ -470,9 +472,13 @@ export function resolveIosCurtainSync(input: {
   const travel = Math.max(1, input.openOffset - input.restTop);
   const rawDelta = Math.max(0, input.curtainY - input.restTop);
   const progress = Math.min(1, rawDelta / travel);
-  // Make room for the grabber during the pull. The bottom safe area only matters near the dock.
+  // Expand top padding and corner radius quickly as the sheet detaches so the rounded edge
+  // stays concentric with the glass pill and gives clear breathing room even on shallow pulls.
   const padding = Math.max(0, input.parkedTopPadding ?? PINNED_IOS_PARKED_TOP_PADDING);
-  const headerTopPadding = padding * Math.min(1, rawDelta / Math.min(124, travel));
+  const detachProgress = Math.min(1, rawDelta / Math.min(48, travel));
+  const detachEase = 1 - (1 - detachProgress) * (1 - detachProgress);
+  const headerTopPadding = padding * detachEase;
+  const curtainRadius = PINNED_IOS_CURTAIN_RADIUS * detachEase;
   const headerGrowth = Math.max(
     headerTopPadding,
     (input.parkedHeight - input.restBarHeight) * progress,
@@ -485,6 +491,7 @@ export function resolveIosCurtainSync(input: {
     dockProgress: Math.max(0, Math.min(1, (rawDelta - dockStart) / (dockEnd - dockStart))),
     headerBandHeight: input.restBarHeight + headerGrowth,
     headerTopPadding,
+    curtainRadius,
     // Cancel remaining UIKit bounce overscroll once the header meets the list without snapping rows upward on release.
     listTranslateY: Math.max(0, rawDelta + headerGrowth - overscroll),
   };

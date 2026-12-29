@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The panel animation settings, multi-column shelf and card-header heights, and top-tab-bar state that AppSidebarLayout reads.
- * [OUTPUT]: Workspace frame props, card/sidebar/backdrop motion classes, top-tab fixed control offsets, shared sidebar and multi-column divider highlights, wordmark alignment class, and sidebar scroll-top divider classes.
+ * [OUTPUT]: Workspace frame props, card/sidebar/backdrop motion classes, top-tab and multi-column fixed control offsets/insets, shared sidebar and multi-column divider highlights, wordmark alignment class, and sidebar scroll-top divider classes.
  * [POS]: apps/web/src/bottega/sidebar's window frame: the sidebar or top tab bar sits on the window and the page is a rounded card beside or below it.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -81,6 +81,35 @@ export const WORKSPACE_CARD_CLASS =
  */
 export const TOP_TABS_FIXED_TITLEBAR_CONTROLS_CLASS =
   "md:[[data-workspace-top-tabs=true]_&]:top-[calc(var(--workspace-controls-top)+var(--workspace-top-tabs-height))] md:[[data-workspace-top-tabs=true]_&]:right-[calc(env(safe-area-inset-right)+1rem+1px)] md:[[data-workspace-top-tabs=true]_&]:h-[var(--workspace-topbar-height)]";
+
+/**
+ * Aligns the Electron header no-drag overlay with WorkspaceTitlebarControls's 1px right margin
+ * and expands it to match Multi-column's live right-controls width so Restore, Closed, Thread
+ * details, and + Add stay clickable over the header drag-region.
+ */
+export const MULTI_COLUMN_CONTROLS_NO_DRAG_CLASS = "[[data-multi-column-canvas=true]_&]:mr-px";
+
+export function multiColumnControlsNoDragProps(cardsActive: boolean): {
+  readonly "data-multi-column-controls-no-drag"?: "";
+  readonly style?: CSSProperties;
+} {
+  if (!cardsActive) return {};
+  return {
+    "data-multi-column-controls-no-drag": "",
+    style: { width: "max(7rem, calc(var(--multi-column-add-width, 7rem) + 2px))" },
+  };
+}
+
+/**
+ * Grows ChatHeader's idle right inset when Multi-column Closed or Restore controls widen past pr-24.
+ */
+export function multiColumnIdleHeaderPaddingStyle(
+  reserveOverlay: boolean,
+): CSSProperties | undefined {
+  return reserveOverlay
+    ? { paddingRight: "max(6rem, var(--multi-column-add-width, 0px))" }
+    : undefined;
+}
 
 export const WORKSPACE_DIVIDER_HIGHLIGHT_CLASS = [
   "after:w-[2px] after:transition-colors after:duration-150 hover:after:bg-sidebar-border",

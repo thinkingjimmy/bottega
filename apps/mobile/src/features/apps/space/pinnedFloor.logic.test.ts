@@ -10,6 +10,8 @@ import { BOTTEGA_BASE_APP_ID, baseTableRoute, type AppSummary } from "@t3tools/c
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  PINNED_IOS_CURTAIN_RADIUS,
+  PINNED_IOS_PARKED_TOP_PADDING,
   PINNED_PULL_CLOSE_THRESHOLD,
   PINNED_PULL_CLOSE_VELOCITY,
   PINNED_PULL_MAX_DISTANCE,
@@ -470,12 +472,13 @@ describe("pull-down and dismiss physics", () => {
   });
 
   it("keeps the real iOS list flush below the descending Pinned header across the full transition", () => {
+    const parkedHeight = 44 + PINNED_IOS_PARKED_TOP_PADDING + 34;
     const base = {
       restTop: 62,
-      openOffset: 866,
+      openOffset: 956 - parkedHeight,
       restBarHeight: 54,
-      parkedHeight: 90,
-      parkedTopPadding: 12,
+      parkedHeight,
+      parkedTopPadding: PINNED_IOS_PARKED_TOP_PADDING,
     };
     const contentTopInset = base.restTop + base.restBarHeight;
 
@@ -483,8 +486,23 @@ describe("pull-down and dismiss physics", () => {
     expect(atRest.progress).toBe(0);
     expect(atRest.headerBandHeight).toBe(54);
     expect(atRest.headerTopPadding).toBe(0);
+    expect(atRest.curtainRadius).toBe(0);
     expect(atRest.listTranslateY).toBe(0);
     expect(base.restTop + atRest.headerBandHeight).toBe(contentTopInset + atRest.listTranslateY);
+
+    // Even a shallow pull already exposes the rounded top edge and sky, so the brand and glass
+    // pill need clear breathing room and a generous rounded corner while keeping the list flush.
+    const shallowPull = resolveIosCurtainSync({
+      ...base,
+      curtainY: base.restTop + 36,
+      overscroll: 36,
+    });
+    expect(shallowPull.headerTopPadding).toBeGreaterThanOrEqual(14);
+    expect(shallowPull.curtainRadius).toBeGreaterThanOrEqual(32);
+    expect(base.restTop + 36 + shallowPull.headerBandHeight).toBeCloseTo(
+      contentTopInset + 36 + shallowPull.listTranslateY,
+      5,
+    );
 
     // The header follows the finger before release. UIKit already moved the list by 80pt.
     const releaseWithOverscroll = resolveIosCurtainSync({
@@ -493,7 +511,8 @@ describe("pull-down and dismiss physics", () => {
       overscroll: 80,
     });
     expect(releaseWithOverscroll.dockProgress).toBe(0);
-    expect(releaseWithOverscroll.headerTopPadding).toBeGreaterThan(6);
+    expect(releaseWithOverscroll.headerTopPadding).toBe(base.parkedTopPadding);
+    expect(releaseWithOverscroll.curtainRadius).toBe(PINNED_IOS_CURTAIN_RADIUS);
     expect(releaseWithOverscroll.listTranslateY).toBeCloseTo(
       releaseWithOverscroll.headerBandHeight - base.restBarHeight,
     );
@@ -505,7 +524,7 @@ describe("pull-down and dismiss physics", () => {
       5,
     );
 
-    const midY = 464;
+    const midY = (base.restTop + base.openOffset) / 2;
     const midWithOverscroll = resolveIosCurtainSync({ ...base, curtainY: midY, overscroll: 20 });
     expect(midWithOverscroll.progress).toBeCloseTo(0.5, 5);
     expect(midWithOverscroll.headerTopPadding).toBe(base.parkedTopPadding);
@@ -517,8 +536,8 @@ describe("pull-down and dismiss physics", () => {
     const parked = resolveIosCurtainSync({ ...base, curtainY: base.openOffset, overscroll: 0 });
     expect(parked.progress).toBe(1);
     expect(parked.dockProgress).toBe(1);
-    expect(parked.headerBandHeight).toBe(90);
-    expect(parked.headerTopPadding).toBe(12);
+    expect(parked.headerBandHeight).toBe(parkedHeight);
+    expect(parked.headerTopPadding).toBe(base.parkedTopPadding);
     expect(base.openOffset + parked.headerBandHeight).toBe(956);
     expect(contentTopInset + parked.listTranslateY).toBe(956);
   });

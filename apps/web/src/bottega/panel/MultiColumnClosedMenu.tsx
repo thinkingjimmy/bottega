@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Active threadRef, optional groupContext, closed view & terminal stores, right-panel state, and preview snapshots.
  * [OUTPUT]: MultiColumnClosedMenu rendering the top-right `[Closed N]` trigger beside `+ Add` with separate Threads (closed active + settled) and Non-threads (tools & outputs) reopen sections.
- * [POS]: Placed immediately to the left of MultiColumnAddMenu inside MultiColumnHeaderAddTrigger for both single-thread and grouped multi-column workspaces.
+ * [POS]: Placed via MultiColumnHeaderLeadingControls before Thread details (when shown in idle single-column mode) and MultiColumnAddMenu for both single-thread and grouped multi-column workspaces.
  * [PROTOCOL]: Update this header when making changes.
  */
 

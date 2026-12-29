@@ -46,6 +46,9 @@ import { ThreadHandoffCard } from "./ThreadHandoffCard";
 // bottega: Close the composer and display a read-only banner while a project is moving or moved out.
 import { useIsMobileProjectWriteLockedByMove } from "../apps/projectMove/mobileProjectMoveStore";
 import { MobileProjectMoveThreadBanner } from "../apps/projectMove/MobileProjectMoveThreadBanner";
+// bottega: Coordinate draft hero viewport sizing and compact fallback height outside the inherited screen.
+import { DraftHeroFallbackHeightContext } from "../apps/composer/DraftHeroFallbackSlot";
+import { useDraftHeroViewport } from "../apps/composer/useDraftHeroViewport";
 import { useFocusEffect, useIsFocused, useNavigation } from "@react-navigation/native";
 import { useStableCallback } from "../../lib/useStableCallback";
 import { useAppActive } from "../../lib/appState";
@@ -307,13 +310,13 @@ import { McpServerIconsProvider } from "./McpServerIconsContext";
 
 export interface ThreadDetailScreenProps {
   readonly draftMode?: {
-    /** viewportHeight excludes the composer so draft chrome can resize it without feedback. */
+    // bottega: Drive the draft hero bottom edge on the UI thread and pass the shared visibility flag.
     readonly content: (
       headerInset: number,
-      bottomInset: number,
-      viewportHeight: number,
+      bottomStyle: ComponentProps<typeof Animated.View>["style"],
+      showsHero: boolean,
     ) => React.ReactNode;
-    readonly controls: (viewportHeight: number) => React.ReactNode;
+    readonly controls: (showsHero: boolean) => React.ReactNode;
     readonly editorRef: React.RefObject<ComposerEditorHandle | null>;
     readonly sendBlockedReason: string | null;
     readonly interactionLocked: boolean;
@@ -1445,9 +1448,24 @@ function ThreadDetailBody(
     );
   };
   const screenAreaHeight = screenHeight ?? windowHeight;
-  const draftViewportHeight = screenAreaHeight - navigationHeaderHeight - liveKeyboardHeight;
   const { height: keyboardTranslation, progress: keyboardProgress } =
     useReanimatedKeyboardAnimation();
+  // bottega: Coordinate draft hero viewport sizing, animated bottom edge, and compact fallback height outside the inherited screen.
+  const draftHeroViewport = useDraftHeroViewport({
+    enabled: Boolean(props.draftMode),
+    screenAreaHeight,
+    navigationHeaderHeight,
+    keyboardHeight: liveKeyboardHeight,
+    keyboardStickyEnabled,
+    composerKeyboardOffset,
+    controlBottomInset: controlInsets.bottom,
+    estimatedOverlayHeight,
+    liveComposerHeight,
+    keyboardTranslation,
+    keyboardProgress,
+    settleMs: COMPOSER_HEIGHT_SETTLE_MS,
+    resetKey: selectedThreadKey,
+  });
   // Match KeyboardStickyView's translation so the menu stays below the header as the keyboard moves.
   const commandMenuStyle = useAnimatedStyle(() => {
     const keyboardOffset = keyboardStickyEnabled
@@ -2043,10 +2061,11 @@ function ThreadDetailBody(
           surface="thread-canvas"
           style={{ flex: 1 }}
         >
+          {/* bottega: Lock the hero viewport bottom to the animated composer dock edge and pass the shared visibility flag. */}
           {props.draftMode.content(
             navigationHeaderHeight,
-            liveKeyboardHeight + estimatedOverlayHeight + 24,
-            draftViewportHeight,
+            draftHeroViewport.bottomStyle,
+            draftHeroViewport.showsHero,
           )}
         </AndroidBlurTargetView>
       ) : showContent ? (
@@ -2436,7 +2455,10 @@ function ThreadDetailBody(
                         />
                       </View>
                     ) : (
-                      <>
+                      // bottega: Provide draft inline fallback height tracking via context so render callbacks never capture refs.
+                      <DraftHeroFallbackHeightContext
+                        value={draftHeroViewport.onFallbackHeightChange}
+                      >
                         {/* bottega: Keep permission decisions outside editable messages. */}
                         {!props.draftMode ? (
                           <NativeBaseCards
@@ -2479,7 +2501,8 @@ function ThreadDetailBody(
                               : gt`Ask anything`
                           }
                           contentMaxWidth={composerMaxWidth}
-                          draftControls={props.draftMode?.controls(draftViewportHeight)}
+                          // bottega: Switch inline draft fallback controls using the shared visibility flag.
+                          draftControls={props.draftMode?.controls(draftHeroViewport.showsHero)}
                           commandMenuStyle={commandMenuStyle}
                           connectionState={props.connectionStateLabel}
                           environmentLabel={props.environmentLabel}
@@ -2570,10 +2593,14 @@ function ThreadDetailBody(
                           onSendMessage={handleSendMessage}
                           onShowUsageLimits={showUsageLimits}
                           canSwitchProvider={props.canSwitchThreadProvider}
-                          onHeightChange={handleComposerHeightChange}
+                          // bottega: Keep draft hero height settlement synchronized with composer layout updates.
+                          onHeightChange={(height) => {
+                            handleComposerHeightChange(height);
+                            draftHeroViewport.onComposerHeightChange(height);
+                          }}
                           onEditorFocusChange={handleOwnedInputFocusChange}
                         />
-                      </>
+                      </DraftHeroFallbackHeightContext>
                     )}
                   </View>
                 </Animated.View>

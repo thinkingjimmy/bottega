@@ -48,8 +48,10 @@ import {
   usePreventRemove,
   useRoute,
 } from "@react-navigation/native";
-import { useEffect, useRef, useState } from "react";
+// bottega: Animated and ComponentProps drive the UI-thread draft hero bottom viewport.
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { Platform, Pressable, View, type ViewInstance } from "react-native";
+import Animated from "react-native-reanimated";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { KeyboardController, KeyboardStickyView } from "react-native-keyboard-controller";
 
@@ -103,6 +105,8 @@ import {
 } from "../../state/use-remote-environment-registry";
 // bottega: Edit App starts the project composer with the built-in skill selected.
 import { useAppEditSkill, type AppEditIntent } from "../apps/composerSkills";
+// bottega: Keep compact draft fallback controls and notices accessible and report their height outside the inherited screen.
+import { DraftHeroFallbackSlot } from "../apps/composer/DraftHeroFallbackSlot";
 import { useNewTaskFlow } from "./new-task-flow-provider";
 import {
   nextEnvironmentId,
@@ -130,9 +134,7 @@ import { mobilePreferencesAtom } from "../../state/preferences";
 
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
 
-// Below this (keyboard up on iPad, phone landscape) the hero cannot fit above the composer,
-// so the project and environment pickers move into the composer controls instead.
-const SHORT_DRAFT_VIEWPORT_HEIGHT = 380;
+// bottega: Inherited threshold superseded by MIN_DRAFT_HERO_AVAILABLE_HEIGHT (measured above the actual composer).
 const NO_CONNECTION_PHASE_ATOM = Atom.make(undefined);
 const HEADING_PROJECT_SLOT = "\uE000";
 
@@ -957,28 +959,36 @@ export function NewTaskDraftScreen(props: {
     </View>
   );
   // The nested hero scroll view does not receive UIKit's automatic navigation inset in split columns.
-  const heroViewport = (headerInset: number, bottomInset: number, viewportHeight: number) =>
-    viewportHeight < SHORT_DRAFT_VIEWPORT_HEIGHT ? null : (
+  // bottega: Hide the hero when remaining space above the expanded composer drops below its unclipped minimum, and track the composer bottom edge on the UI thread.
+  const heroViewport = (
+    headerInset: number,
+    bottomStyle: ComponentProps<typeof Animated.View>["style"],
+    showsHero: boolean,
+  ) =>
+    !showsHero ? null : (
       <NativeScrollEdgeEffectsContext
         value={{ top: "hidden", bottom: "hidden", left: "hidden", right: "hidden" }}
       >
-        <View
+        <Animated.View
           collapsable={false}
-          style={{
-            position: "absolute",
-            top: headerInset,
-            bottom: bottomInset,
-            left: 0,
-            right: 0,
-            overflow: "hidden",
-          }}
+          style={[
+            {
+              position: "absolute",
+              top: headerInset,
+              left: 0,
+              right: 0,
+              overflow: "hidden",
+            },
+            bottomStyle,
+          ]}
         >
           <ScrollView
             alwaysBounceVertical={false}
             className="flex-1"
             contentInsetAdjustmentBehavior="never"
             contentContainerClassName="grow items-center"
-            contentContainerStyle={{ paddingVertical: 24 }}
+            // bottega: Use tighter vertical padding so the hero fits cleanly near the collapse threshold without clipping.
+            contentContainerStyle={{ paddingVertical: 12 }}
             keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
@@ -989,7 +999,7 @@ export function NewTaskDraftScreen(props: {
             {hero}
             <View style={{ flexGrow: 2 }} />
           </ScrollView>
-        </View>
+        </Animated.View>
       </NativeScrollEdgeEffectsContext>
     );
 
@@ -1114,7 +1124,8 @@ export function NewTaskDraftScreen(props: {
     </View>
   );
 
-  const draftControls = (viewportHeight: number) => (
+  // bottega: Render inline pickers and notices when the hero collapses, reporting their height via DraftHeroFallbackSlot.
+  const draftControls = (showsHero: boolean) => (
     <View className="pb-1">
       {projectClone && projectClone.phase !== "done" && selectedProject ? (
         <View className="px-1 pb-2">
@@ -1140,7 +1151,13 @@ export function NewTaskDraftScreen(props: {
           />
         </View>
       ) : null}
-      {viewportHeight < SHORT_DRAFT_VIEWPORT_HEIGHT ? contextControls : null}
+      {showsHero ? null : (
+        <DraftHeroFallbackSlot
+          contextControls={contextControls}
+          groupNote={groupNote}
+          shareUnavailableNotice={shareUnavailableNotice}
+        />
+      )}
       {flow.canChooseWorkspace ? workspaceControls : null}
     </View>
   );

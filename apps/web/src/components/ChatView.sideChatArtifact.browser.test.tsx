@@ -27,6 +27,7 @@ import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { AppRoot } from "~/AppRoot";
+import { useClosedViewStore } from "~/closedViewStore";
 // bottega: Exercise the same focus controller as the application entry point.
 import { startWorkspaceFocus } from "~/lib/workspaceFocus";
 // bottega: A reload starts with the saved layout and a fresh shell.
@@ -51,6 +52,8 @@ import {
   type FakeDriver,
 } from "../../test/fakeEnvironment";
 import { render } from "../../test/render";
+
+vi.mock(import("~/env"), async (original) => ({ ...(await original()), isElectron: true }));
 
 vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (importOriginal) => {
   const [actual, { fakeDriver }, Layer] = await Promise.all([
@@ -104,6 +107,7 @@ function createSideChatArtifactFixture(prefix: string) {
 }
 
 function resetPanelAndSettings(overrides: Partial<ClientSettings> = {}) {
+  useClosedViewStore.setState({ entries: [] });
   useRightPanelStore.setState({
     byThreadKey: {},
     threadPanelVisibilityByThreadKey: {},
@@ -958,4 +962,146 @@ it("retries failed initial Server toolbar sync, reconciles pending updates on ex
     }),
   );
   expect(setToolbarCalls).toHaveLength(3);
+});
+
+// bottega: Multi-column idle header places Closed (and Restore) to the left of Thread details and keeps every control inside Electron's no-drag region.
+it("places Closed to the left of Thread details in idle Multi-column mode and covers all top-right controls in Electron's no-drag overlay", async () => {
+  await page.viewport(1440, 900);
+  const titleChunk =
+    "Very long thread title that should truncate cleanly before the Closed and Thread details controls";
+  const thread = {
+    ...threadWithHistory("idle-controls", 1),
+    title: `${titleChunk} ${titleChunk} ${titleChunk}`,
+  };
+  using _environment = installFakeEnvironment([thread]);
+  resetPanelAndSettings({ desktopWorkspaceLayout: "multi-column", topTabBarEnabled: false });
+
+  const threadRef = scopeThreadRef(ENVIRONMENT_ID, thread.id);
+  useClosedViewStore.getState().remember({
+    kind: "panel-tab",
+    threadRef,
+    surface: { id: "diff", kind: "diff" },
+  });
+
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await using screen = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+
+  const header = document.querySelector<HTMLElement>("[data-chat-column] [data-chat-header]")!;
+  expect(header.classList.contains("drag-region")).toBe(true);
+
+  const waitForIdleControlGeometry = async (options?: { readonly expectRestore?: boolean }) => {
+    let controls!: {
+      closed: HTMLButtonElement;
+      details: HTMLButtonElement;
+      add: HTMLButtonElement;
+    };
+    await vi.waitFor(() => {
+      const restore = document.querySelector<HTMLButtonElement>(
+        "[data-multi-column-restore-workspace]",
+      );
+      const closed = document.querySelector<HTMLButtonElement>(
+        "[data-multi-column-closed-trigger]",
+      );
+      const details = document.querySelector<HTMLButtonElement>(
+        '[data-workspace-titlebar-controls] [data-thread-panel-toggle] button[aria-label="Toggle thread details panel"]',
+      );
+      const add = document.querySelector<HTMLButtonElement>("[data-multi-column-add-button]");
+      const noDragOverlay = header.querySelector<HTMLElement>(
+        "[data-multi-column-controls-no-drag]",
+      );
+      const titleButton = header.querySelector<HTMLButtonElement>(
+        `button[aria-label="Thread actions for ${thread.title}"]`,
+      );
+      expect(closed).not.toBeNull();
+      expect(details).not.toBeNull();
+      expect(add).not.toBeNull();
+      expect(noDragOverlay).not.toBeNull();
+      expect(titleButton).not.toBeNull();
+      expect(getComputedStyle(noDragOverlay!).getPropertyValue("-webkit-app-region")).toBe(
+        "no-drag",
+      );
+
+      const closedRect = closed!.getBoundingClientRect();
+      const detailsRect = details!.getBoundingClientRect();
+      const addRect = add!.getBoundingClientRect();
+      const overlayRect = noDragOverlay!.getBoundingClientRect();
+      let leftmost = closedRect.left;
+      if (options?.expectRestore) {
+        expect(restore).not.toBeNull();
+        const restoreRect = restore!.getBoundingClientRect();
+        expect(restoreRect.right).toBeLessThanOrEqual(closedRect.left);
+        leftmost = restoreRect.left;
+      }
+      expect(closedRect.right).toBeLessThanOrEqual(detailsRect.left);
+      expect(detailsRect.right).toBeLessThanOrEqual(addRect.left);
+      expect(overlayRect.left).toBeLessThanOrEqual(leftmost);
+      expect(overlayRect.right).toBeGreaterThanOrEqual(addRect.right);
+      expect(overlayRect.top).toBeLessThanOrEqual(detailsRect.top);
+      expect(overlayRect.bottom).toBeGreaterThanOrEqual(detailsRect.bottom);
+      expect(titleButton!.getBoundingClientRect().right).toBeLessThanOrEqual(leftmost);
+      controls = { closed: closed!, details: details!, add: add! };
+    });
+    return controls;
+  };
+
+  const { details } = await waitForIdleControlGeometry();
+
+  // Clicking the Thread details button toggles the details card closed and back open (inline mode).
+  await expect.element(screen.getByRole("region", { name: "Thread details" })).toBeVisible();
+  await userEvent.click(details);
+  await expect
+    .element(screen.getByRole("region", { name: "Thread details" }))
+    .not.toBeInTheDocument();
+  await userEvent.click(details);
+  await expect.element(screen.getByRole("region", { name: "Thread details" })).toBeVisible();
+
+  // Clicking the Thread details button also opens and closes it in popover mode (narrower desktop width).
+  await page.viewport(1020, 900);
+  await vi.waitFor(() => {
+    const popoverDetails = document.querySelector<HTMLButtonElement>(
+      '[data-workspace-titlebar-controls] [data-thread-panel-toggle] button[aria-label="Toggle thread details panel"]',
+    );
+    expect(document.querySelector('[data-thread-details-panel="inline"]')).toBeNull();
+    expect(popoverDetails?.getAttribute("aria-haspopup")).toBe("dialog");
+  });
+  const popoverDetails = document.querySelector<HTMLButtonElement>(
+    '[data-workspace-titlebar-controls] [data-thread-panel-toggle] button[aria-label="Toggle thread details panel"]',
+  )!;
+  await userEvent.click(popoverDetails);
+  await vi.waitFor(() => {
+    expect(document.querySelector('[data-thread-details-panel="popover"]')).not.toBeNull();
+  });
+  await userEvent.click(popoverDetails);
+  await vi.waitFor(() => {
+    expect(document.querySelector('[data-thread-details-panel="popover"]')).toBeNull();
+  });
+  await page.viewport(1440, 900);
+
+  // Opening a card activates the top shelf and moves Thread details into the conversation card header.
+  useRightPanelStore.getState().open(threadRef, "files");
+  await vi.waitFor(() => {
+    expect(document.querySelector("[data-multi-column-top-shelf]")).not.toBeNull();
+    const topRightControls = document
+      .querySelector<HTMLElement>("[data-multi-column-add-button]")
+      ?.closest("[data-panel-layout-controls]");
+    expect(topRightControls?.querySelector("[data-thread-panel-toggle]")).toBeNull();
+    expect(
+      header.querySelector(
+        '[data-thread-panel-toggle] button[aria-label="Toggle thread details panel"]',
+      ),
+    ).not.toBeNull();
+  });
+
+  // Collapsing the open panel returns to idle mode with Restore + Closed left of Thread details, all covered by no-drag.
+  useRightPanelStore.getState().close(threadRef);
+  await vi.waitFor(() => {
+    expect(document.querySelector("[data-multi-column-top-shelf]")).toBeNull();
+  });
+  await waitForIdleControlGeometry({ expectRestore: true });
 });
