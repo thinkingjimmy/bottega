@@ -36,12 +36,23 @@ const range = Schema.Union([
 ]);
 const filter = Schema.Struct({
   field: id,
-  op: Schema.Literals(["eq", "ne", "gt", "gte", "lt", "lte", "contains", "isNull"]),
+  op: Schema.Literals([
+    "eq",
+    "ne",
+    "gt",
+    "gte",
+    "lt",
+    "lte",
+    "contains",
+    "isNull",
+    "empty",
+    "notEmpty",
+  ]),
   value: BaseCell,
 });
 const aggregate = Schema.Struct({
   group: id,
-  fn: Schema.Literals(["count", "sum"]),
+  fn: Schema.Literals(["count", "sum", "avg"]),
   field: Schema.optionalKey(id),
 });
 export const BaseQuery = Schema.Struct({
