@@ -17,6 +17,7 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 
+// Leave envelope space for field mappings, defaults and previous values.
 export const maxWriteBytes = 450_000;
 export class AccessError extends Schema.TaggedError<AccessError>()("BaseAccessError", {
   code: Schema.Literals([
@@ -85,6 +86,7 @@ export type Decision = {
   mini: BaseIdentity;
   routes: readonly string[];
   returnRoutes?: readonly string[];
+  miniProfile?: string;
   scopeDigest: string;
   expires: number;
   duration: "once" | "project";

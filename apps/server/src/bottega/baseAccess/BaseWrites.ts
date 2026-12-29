@@ -94,16 +94,25 @@ export const makeWrites = Effect.fn("BaseAccess.writes")(function* (
   const threads = yield* Threads.ThreadManagementService;
   const self = transport.identity;
   const checks = makeReturnPath();
-  const profile = Effect.fn("BaseAccess.profile")(function* (session: AuthenticatedSession) {
+  const profile = Effect.fn("BaseAccess.profile")(function* (
+    session: AuthenticatedSession,
+    clientKey?: string,
+  ) {
     const account =
       session.subject === CLOUD_CONNECT_SUBJECT
         ? (yield* (yield* sessions.connectChecks).window)?.evidence.account
         : undefined;
     if (session.subject === CLOUD_CONNECT_SUBJECT && !account) return yield* refuse();
+    if (!clientKey && session.subject === "one-time-token" && !session.proofKeyThumbprint) {
+      const [client] = yield* sql<{
+        fingerprint: string;
+      }>`SELECT fingerprint FROM bottega_base_clients WHERE session_id=${session.sessionId}`;
+      clientKey = client?.fingerprint;
+    }
     const owner =
       account ??
       session.proofKeyThumbprint ??
-      (session.subject === "one-time-token" ? session.sessionId : session.subject);
+      (session.subject === "one-time-token" ? (clientKey ?? session.sessionId) : session.subject);
     return yield* digest([self.id, session.subject, owner]);
   });
   const writable = Effect.fn("BaseAccess.writable")(function* (task: Task) {

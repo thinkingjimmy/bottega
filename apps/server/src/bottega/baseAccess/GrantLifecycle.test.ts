@@ -893,6 +893,80 @@ it.live("binds each page to its question and grant and charges retries only once
   }).pipe(Effect.provide(services)),
 );
 
+it.live(
+  "challenges only unrecognized enrollment keys and honors renewed authenticated sessions",
+  () =>
+    Effect.gen(function* () {
+      const { host, session, sessions } = yield* setup;
+      const service = yield* host;
+      const device = yield* principal("client");
+      const transport = yield* makeTransport(device);
+      const connect = Effect.fn("test.enroll")(function* (operator: typeof session, code?: string) {
+        const body = yield* transport.send(service.identity, "client", "request", "connect", {
+          op: "connect",
+          ...(code ? { code } : {}),
+        });
+        const result = yield* service.packet(operator, {
+          version: 1,
+          packet: JSON.stringify({ peer: device.identity, body }),
+        });
+        return (yield* transport.receive(service.identity, result.packet, {
+          direction: "response",
+          purposes: ["client"],
+          requestId: "connect",
+        })).data;
+      });
+      expect(yield* connect(session)).toEqual({ ok: false, error: "verify" });
+      const local = (yield* service.client(
+        { ...session, trustedBaseTransport: true },
+        { op: "deviceCode" },
+      )) as { code: string };
+      expect(yield* connect(session, local.code.split(" ")[1])).toMatchObject({ ok: true });
+      const renewal = yield* sessions.issue({ subject: "owner" });
+      expect(yield* connect({ ...session, sessionId: renewal.sessionId })).toMatchObject({
+        ok: true,
+      });
+      const different = yield* sessions.issue({ subject: "other" });
+      expect(
+        yield* connect({ ...session, subject: "other", sessionId: different.sessionId }),
+      ).toEqual({ ok: false, error: "verify" });
+    }).pipe(Effect.provide(services)),
+);
+
+it.live(
+  "renews both channel directions from a signed peer announcement without reactivating retirement",
+  () =>
+    Effect.gen(function* () {
+      const { host, session, mini, grants, store } = yield* setup;
+      const service = yield* host;
+      const peer = yield* makeTransport(mini);
+      for (const direction of ["in", "out"] as const) {
+        yield* grants.saveChannel(
+          session,
+          mini.identity,
+          ["https://previous.example"],
+          direction,
+          direction,
+        );
+      }
+      yield* store.sql`UPDATE bottega_base_channels SET state='active'`;
+      yield* grants.retire(mini.identity.id, "out", "g", 1);
+      const packet = yield* peer.send(service.identity, "routes", "request", "routes", [
+        "https://current.example",
+      ]);
+      const cmd = { op: "refreshRoutes" as const, packet };
+      expect(yield* service.client(session, cmd)).toMatchObject({ updated: true });
+      expect(yield* Effect.isFailure(service.client(session, cmd))).toBe(true);
+      expect((yield* grants.channel(mini.identity.id, "in", "in")).routes[0]).toBe(
+        "https://current.example/",
+      );
+      expect((yield* grants.channel(mini.identity.id, "out", "out", true)).routes[0]).toBe(
+        "https://current.example/",
+      );
+      expect(yield* Effect.isFailure(grants.channel(mini.identity.id, "out", "out"))).toBe(true);
+    }).pipe(Effect.provide(services)),
+);
+
 it.live("isolates personal Base profiles by verified device across direct session renewal", () =>
   Effect.gen(function* () {
     const { host, session, sessions } = yield* setup;

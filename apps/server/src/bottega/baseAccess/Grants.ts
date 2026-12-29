@@ -280,7 +280,7 @@ export const makeGrants = Effect.fn("BaseAccess.grants")(function* (
           AND mini=${peer.id} AND project_id=${d.caller.projectId} AND generation=${d.caller.generation}
           AND revoked IS NULL AND json_extract(scope,'$.preview.current.tableVersion')<>${preview.current.tableVersion}`;
         yield* sql`INSERT INTO bottega_base_grants VALUES(${grantId},${summary.source.sourceId},${summary.tableId},${peer.id},
-        ${d.caller.projectId},${d.caller.generation},${once ? d.caller.taskId : null},${encode({ preview, original: d.caller, requestId })},
+        ${d.caller.projectId},${d.caller.generation},${once ? d.caller.taskId : null},${encode({ preview, original: d.caller, requestId, miniProfile: d.miniProfile })},
         ${+d.scheduled},1,${expires},NULL,${now},${attemptId})`;
         yield* sql`UPDATE bottega_base_decisions SET state='committed',grant_id=${grantId} WHERE mini=${peer.id} AND attempt_id=${attemptId}`;
         yield* sql`UPDATE bottega_base_channels SET state='active' WHERE peer_id=${peer.id} AND channel_id=${attemptId} AND direction='in'`;

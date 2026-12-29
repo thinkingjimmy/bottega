@@ -229,6 +229,7 @@ it("suspends on the first returning recipient, then revokes at the source after 
     grantId: "g",
     version: 1,
     mini: "mini",
+    miniProfile: mini.profile,
     projectId: ProjectId.make("reading"),
     table: "Books",
     tableId,
@@ -243,7 +244,7 @@ it("suspends on the first returning recipient, then revokes at the source after 
     if (!current) throw new Error("offline");
     return current;
   };
-  expect(await revokeGrant(storage(device), pro, grant, mini.profile, open)).toBe("offline");
+  expect(await revokeGrant(storage(device), pro, grant, undefined, open)).toBe("offline");
   expect(await pendingRevocations(storage(device), pro)).toEqual(["g"]);
   connections.set("mini", endpoint("mini", "other", calls));
   await syncRevocations(storage(device), "mini", open);
@@ -309,6 +310,12 @@ it("re-pins a changed computer only after live verification with the new device 
     connectBase("pro", false, rpc, store, prefix + " device-code"),
   ).resolves.toMatchObject({ identity });
   expect(device.get("base-client:pro:pin")).toBe(identity.fingerprint);
+  await expect(
+    connectBase("pro", true, rpc, store, prefix + " device-code"),
+  ).resolves.toMatchObject({ identity });
+  await expect(connectBase("pro", true, rpc, store, "wrong device-code")).rejects.toMatchObject({
+    code: "verify",
+  });
 });
 
 it("stops on an incompatible wire version before asking the user for access", async () => {

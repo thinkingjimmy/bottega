@@ -181,6 +181,7 @@ export async function revokeGrant(
   open: Open,
 ) {
   const pro = endpoint.identity.id;
+  miniProfile = g.miniProfile ?? miniProfile;
   const entry: Revocation = {
     pro,
     profile: endpoint.profile,
@@ -201,7 +202,6 @@ export async function syncRevocations(store: DeviceStore, environmentId: string,
   const entries = (await read(store)).filter(
     (e) => e.pro === environmentId || (!e.suspended && e.mini === environmentId),
   );
-  if (!entries.length) return;
   const endpoint = await open(environmentId).catch(() => undefined);
   if (endpoint?.identity.id !== environmentId) return;
   const connected: Open = (id) => (id === environmentId ? Promise.resolve(endpoint) : open(id));
@@ -210,6 +210,19 @@ export async function syncRevocations(store: DeviceStore, environmentId: string,
       await dispatch(store, entry, connected);
     else if (entry.mini === environmentId && entry.miniProfile === endpoint.profile)
       await suspend(store, entry, connected).catch(() => {});
+  }
+  if (endpoint.scopes.includes(AuthOrchestrationOperateScope)) {
+    // Reconnect both endpoints through their existing authenticated sessions.
+    // Only the two hosts can read and authenticate a route announcement.
+    const offers = await endpoint
+      .call<{ peer: string; packet: string }[]>({ op: "routeOffers" })
+      .catch(() => []);
+    await Promise.allSettled(
+      offers.map(async ({ peer, packet }) => {
+        const other = await connected(peer);
+        if (other.identity.id === peer) await other.call({ op: "refreshRoutes", packet });
+      }),
+    );
   }
 }
 export async function pendingRevocations(store: DeviceStore, endpoint: BaseEndpoint) {

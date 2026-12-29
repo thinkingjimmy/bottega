@@ -158,6 +158,7 @@ export const BaseDecision = Schema.Struct({
   pro: BasePublicIdentity,
   routes: list(id, 8),
   returnRoutes: Schema.optionalKey(list(id, 8)),
+  miniProfile: Schema.optionalKey(id),
   scopeDigest: id,
   expires: Schema.Int,
   duration: Schema.Literals(["once", "project"]),
@@ -184,6 +185,8 @@ export const BaseClientCommand = Schema.Union([
   Schema.Struct({ op: Schema.Literal("bindings"), threadId: ThreadId }),
   Schema.Struct({ op: Schema.Literal("connect"), code: Schema.optionalKey(id) }),
   Schema.Struct({ op: Schema.Literal("deviceCode") }),
+  Schema.Struct({ op: Schema.Literal("routeOffers") }),
+  Schema.Struct({ op: Schema.Literal("refreshRoutes"), packet: BaseWireEnvelope }),
   Schema.Struct({
     op: Schema.Literal("openBaseView"),
     source: BaseSourceRef,
@@ -393,6 +396,7 @@ export type BaseApprovalCard = {
   choices: readonly { bindingId: string; pro: string; label: string; table: string }[];
 };
 export type BaseGrantInfo = {
+  miniProfile?: string;
   table: string;
   tableId: string;
   taskId: string | null;

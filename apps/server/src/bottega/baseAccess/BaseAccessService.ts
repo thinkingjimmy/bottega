@@ -61,6 +61,7 @@ import { baseOrigins, basePrincipal, baseRoute, makeTransport } from "./BaseAcce
 import { makeSources, digest } from "./BaseSource.ts";
 import { makeWrites } from "./BaseWrites.ts";
 import { makeReturnPath } from "./ReturnPath.ts";
+import { makeRouteUpdates } from "./BaseRoutes.ts";
 import { makeGrants } from "./Grants.ts";
 
 const decodeControl = Schema.decodeUnknownEffect(BaseRouteControl);
@@ -144,6 +145,7 @@ const make = Effect.gen(function* () {
   const sources = yield* makeSources(self.id);
   const grants = yield* makeGrants(self, sources);
   const writes = yield* makeWrites(transport, sources, grants);
+  const routes = yield* makeRouteUpdates(transport, grants);
   const endpoints = yield* DirectEndpoints;
   const tunnels = yield* CloudManagedEndpointRuntime;
   const localRoutes = Effect.gen(function* () {
@@ -701,6 +703,10 @@ const make = Effect.gen(function* () {
           routes: yield* localRoutes,
         };
       }
+      case "routeOffers":
+        return yield* routes.offer(yield* localRoutes);
+      case "refreshRoutes":
+        return yield* routes.refresh(cmd.packet);
       case "deviceCode": {
         pairing = {
           expires: now + 120_000,
@@ -793,6 +799,7 @@ const make = Effect.gen(function* () {
           mini: self,
           pro: peer,
           returnRoutes: peer.id === self.id ? [] : yield* localRoutes,
+          miniProfile: yield* writes.profile(session),
           routes: cmd.routes,
           scopeDigest: cmd.scopeDigest,
           expires: Math.min(now + 60_000, row.expires),
@@ -877,11 +884,15 @@ const make = Effect.gen(function* () {
         }>`SELECT grant_id AS grantId,version,mini,project_id AS projectId,scope,expires,scheduled,task_id AS taskId,table_id AS tableId FROM bottega_base_grants
           WHERE source_id=${cmd.source.sourceId} AND revoked IS NULL AND (expires IS NULL OR expires>${now}) AND (${cmd.tableId ?? null} IS NULL OR table_id=${cmd.tableId ?? null})`;
         return rows.map(({ scope: savedScope, ...r }) => {
-          const { preview } = parse<{ preview: import("./BaseSource.ts").Preview }>(savedScope);
+          const { preview, miniProfile } = parse<{
+            preview: import("./BaseSource.ts").Preview;
+            miniProfile?: string;
+          }>(savedScope);
           const days = r.expires ? preview.current.days : undefined;
           const scope = r.expires ? preview.current.query : preview.persistent.query;
           return {
             ...r,
+            miniProfile,
             table: preview.table,
             scope: days?.length
               ? { ...scope, date: { start: days[0]!.day, end: days.at(-1)!.day } }
@@ -921,22 +932,35 @@ const make = Effect.gen(function* () {
       fingerprint: string;
     }>`SELECT fingerprint FROM bottega_base_clients WHERE session_id=${session.sessionId}`;
     if (pin && pin.fingerprint !== peer.fingerprint) return yield* fail("denied");
-    if (cmd.op === "connect" && (cmd.code || (!pin && !session.trustedBaseTransport))) {
-      if (
-        !pairing ||
-        pairing.expires <= (yield* Clock.currentTimeMillis) ||
-        pairing.code !== cmd.code
-      )
-        return yield* fail("denied");
-      pairing = undefined;
-    }
-    if (!pin) {
-      if (cmd.op !== "connect") return yield* fail("denied");
+    if (!pin && cmd.op !== "connect") return yield* fail("denied");
+    if (cmd.op === "connect") {
+      if (!permissions(session, "connect")) return yield* fail("denied");
+      const profile = yield* writes.profile(session, peer.fingerprint);
+      const [known] =
+        yield* sql`SELECT 1 FROM bottega_base_enrollments WHERE fingerprint=${peer.fingerprint} AND profile=${profile}`;
       const now = yield* Clock.currentTimeMillis;
-      const [saved] =
-        yield* sql`INSERT INTO bottega_base_clients VALUES(${session.sessionId},${peer.fingerprint},${now})
-      ON CONFLICT(session_id) DO UPDATE SET registered=excluded.registered WHERE fingerprint=excluded.fingerprint RETURNING fingerprint`;
-      if (!saved) return yield* fail("denied");
+      if (cmd.code !== undefined) {
+        if (!pairing || pairing.expires <= now || pairing.code !== cmd.code)
+          return yield* fail("denied");
+        pairing = undefined;
+      } else if (!pin && !known && !session.trustedBaseTransport) {
+        return {
+          version: 1 as const,
+          packet: yield* transport.send(peer, "client", "response", msg.requestId, {
+            ok: false,
+            error: "verify",
+          }),
+        };
+      }
+      yield* sql.withTransaction(
+        Effect.gen(function* () {
+          const [saved] =
+            yield* sql`INSERT INTO bottega_base_clients VALUES(${session.sessionId},${peer.fingerprint},${now})
+          ON CONFLICT(session_id) DO UPDATE SET registered=excluded.registered WHERE fingerprint=excluded.fingerprint RETURNING fingerprint`;
+          if (!saved) return yield* fail("denied");
+          yield* sql`INSERT OR IGNORE INTO bottega_base_enrollments VALUES(${peer.fingerprint},${profile})`;
+        }),
+      );
     }
     const response = yield* client(session, cmd).pipe(
       Effect.match({
