@@ -92,9 +92,10 @@ export async function attachSelection(
   tableId: string,
   selectionId: string,
   label: string,
+  pro: BaseEndpoint,
 ) {
   const mini = await baseClient(environmentId);
-  const link = await referenceSelection(mini, threadId, source, tableId, selectionId, label);
+  const link = await referenceSelection(mini, threadId, source, tableId, selectionId, label, pro);
   const target = scopeThreadRef(environmentId, threadId);
   const drafts = useComposerDraftStore.getState();
   const text = drafts.getComposerDraft(target)?.prompt ?? "";

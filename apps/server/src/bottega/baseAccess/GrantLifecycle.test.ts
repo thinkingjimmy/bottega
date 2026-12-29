@@ -113,9 +113,14 @@ const setup = Effect.gen(function* () {
     query: BaseQuery,
     duration: "once" | "project",
     scheduled = false,
+    selectionId?: string,
   ) {
     const row = yield* store.create(task, { source: "expenses", purpose: "Budget", query });
-    const args = { scope: { ...scope, query }, asked: now };
+    const args = {
+      scope: { ...scope, query },
+      asked: now,
+      ...(selectionId ? { selectionId } : {}),
+    };
     const preview = yield* sources.preview(args);
     const d: Store.Decision = {
       requestId: row.request_id,
@@ -751,5 +756,58 @@ it.live("retires only the obsolete table generation when the same project approv
     expect(yield* store.sql`SELECT ref FROM bottega_base_outbox WHERE kind='revoke'`).toEqual([
       { ref: obsolete.read.grantId },
     ]);
+  }).pipe(Effect.provide(services)),
+);
+
+it.live(
+  "renews a live selection for the approval window without extending an expired reference",
+  () =>
+    Effect.gen(function* () {
+      const { sources, scope, session, store } = yield* setup;
+      const { selectionId } = yield* sources.save(scope, session.sessionId);
+      const now = yield* Clock.currentTimeMillis;
+      yield* store.sql`UPDATE bottega_base_selections SET expires=${now + 10_000} WHERE selection_id=${selectionId}`;
+      yield* sources.preview({ scope, asked: now, selectionId });
+      const [saved] = yield* store.sql<{
+        expires: number;
+      }>`SELECT expires FROM bottega_base_selections WHERE selection_id=${selectionId}`;
+      expect(saved!.expires).toBeGreaterThanOrEqual(now + Store.dayMs + Store.answerMs);
+      yield* store.sql`UPDATE bottega_base_selections SET expires=${now} WHERE selection_id=${selectionId}`;
+      expect(yield* Effect.isFailure(sources.preview({ scope, asked: now, selectionId }))).toBe(
+        true,
+      );
+    }).pipe(Effect.provide(services)),
+);
+
+it.live("keeps the approved selection after draft cleanup and rejects a different reference", () =>
+  Effect.gen(function* () {
+    const { sources, scope, session, store, database, prepare, grants, mini, caller } =
+      yield* setup;
+    yield* Effect.promise(() =>
+      database.exec("INSERT INTO expenses VALUES(1,'Books',8),(2,'Travel',10)"),
+    );
+    const checked = yield* sources.plan(scope, caller.asked);
+    const page = yield* sources.query(scope.source, checked.plan);
+    const { selectionId } = yield* sources.save(
+      { ...scope, records: [page.keys[0]!] },
+      session.sessionId,
+    );
+    const { d, cmd } = yield* prepare({}, "once", false, selectionId);
+    const settled = yield* grants.settle(mini.identity, cmd);
+    if (settled.state !== "committed") return yield* Effect.die("No grant");
+    const read = {
+      op: "query" as const,
+      caller,
+      grantId: settled.grantId,
+      requestId: d.requestId,
+      version: 1,
+      query: {},
+      selectionId,
+    };
+    yield* store.sql`DELETE FROM bottega_base_selections WHERE selection_id=${selectionId}`;
+    expect((yield* grants.query(mini.identity, read)).rows).toEqual([page.rows[0]]);
+    expect(
+      yield* Effect.isFailure(grants.query(mini.identity, { ...read, selectionId: "other" })),
+    ).toBe(true);
   }).pipe(Effect.provide(services)),
 );

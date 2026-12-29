@@ -26,6 +26,8 @@ import {
   type BaseWritePreview,
 } from "@t3tools/contracts/bottega";
 import * as Schema from "effect/Schema";
+import { rememberBaseDraft } from "./baseDrafts.ts";
+export { baseSelectionLabel } from "./baseDrafts.ts";
 
 function isPostSummary(query: BaseQuery) {
   return (
@@ -382,9 +384,6 @@ export function matchingSources(
   });
 }
 
-// Keep display names on the selecting client. Only the opaque reference travels with the draft.
-const selectionLabels = new Map<string, string>();
-export const baseSelectionLabel = (ref: string) => selectionLabels.get(ref) ?? "Base";
 export async function pickBaseTable(
   mini: BaseEndpoint,
   threadId: ThreadId,
@@ -398,7 +397,15 @@ export async function pickBaseTable(
     op: "selection",
     scope: { source: catalog.source, tableId: table.id, query: {} },
   });
-  return attachBaseSelection(mini, threadId, catalog.source, table.id, selectionId, item.label);
+  return attachBaseSelection(
+    mini,
+    threadId,
+    catalog.source,
+    table.id,
+    selectionId,
+    item.label,
+    pro,
+  );
 }
 export async function attachBaseSelection(
   mini: BaseEndpoint,
@@ -407,6 +414,7 @@ export async function attachBaseSelection(
   tableId: string,
   selectionId: string,
   label: string,
+  pro: BaseEndpoint,
 ) {
   const bindings = await mini.call<
     { bindingId: string; source: BaseViewScope["source"]; tableId: string }[]
@@ -424,8 +432,7 @@ export async function attachBaseSelection(
     threadId,
     ...(matching.length === 1 ? { bindingId: matching[0]!.bindingId } : {}),
   });
-  if (selectionLabels.size >= 128) selectionLabels.delete(selectionLabels.keys().next().value!);
-  selectionLabels.set(ref, label);
+  rememberBaseDraft(ref, label, { threadId, selectionId, pro });
   return {
     kind: "base-selection" as const,
     contextId: ComposerContextId.make(ref),

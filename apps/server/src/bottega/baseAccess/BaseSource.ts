@@ -117,7 +117,8 @@ export const makeSources = Effect.fn("BaseAccess.sources")(function* (environmen
     const now = yield* Clock.currentTimeMillis;
     const [row] = yield* sql<{
       scope: string;
-    }>`SELECT scope FROM bottega_base_selections WHERE selection_id=${selectionId} AND expires>${now}`;
+    }>`UPDATE bottega_base_selections SET expires=max(expires,${now + dayMs + answerMs})
+    WHERE selection_id=${selectionId} AND expires>${now} RETURNING scope`;
     if (!row) return yield* new AccessError({ code: "expired" });
     return yield* decodeScope(row.scope);
   });
@@ -154,6 +155,7 @@ export const makeSources = Effect.fn("BaseAccess.sources")(function* (environmen
       ? (yield* plan({ ...scope, query: input.longTerm }, input.asked)).plan
       : current;
     const details = {
+      ...(input.selectionId ? { selectionId: input.selectionId } : {}),
       scope,
       current,
       persistent,

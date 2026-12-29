@@ -471,6 +471,7 @@ function Page({
       ]
         .filter(Boolean)
         .join(" · "),
+      loaded.endpoint,
     );
     appendComposerDraftText(scopedThreadKey(host, threadId), ref + " ");
     setSelection("");

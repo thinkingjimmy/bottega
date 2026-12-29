@@ -321,10 +321,12 @@ export const makeGrants = Effect.fn("BaseAccess.grants")(function* (
     const { grant, preview, original, requestId } = yield* grantFor(peer, caller, grantId, version);
     const originalQuestion = caller.taskId === original.taskId && cmd.requestId === requestId;
     if (grant.task_id && !originalQuestion) return yield* denied();
-    const scope = cmd.selectionId
-      ? yield* sources.selection(cmd.selectionId)
-      : originalQuestion
-        ? preview.scope
+    // The approval fixes the original selection even after the temporary reference is gone.
+    if (originalQuestion && cmd.selectionId !== preview.selectionId) return yield* denied();
+    const scope = originalQuestion
+      ? preview.scope
+      : cmd.selectionId
+        ? yield* sources.selection(cmd.selectionId)
         : {
             source: preview.scope.source,
             tableId: preview.scope.tableId,

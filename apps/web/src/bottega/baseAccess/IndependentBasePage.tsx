@@ -278,6 +278,7 @@ function SessionPage({
                   ]
                     .filter(Boolean)
                     .join(" · "),
+                  loaded.endpoint,
                 ).then(
                   () =>
                     navigate({

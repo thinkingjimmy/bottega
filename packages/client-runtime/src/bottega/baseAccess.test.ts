@@ -13,8 +13,9 @@ import {
   type BaseIdentity,
 } from "@t3tools/shared/bottega/baseEnvelope";
 import { connectBase } from "./baseClient.ts";
-import { expect, it, vi } from "vite-plus/test";
-import { ProjectId } from "@t3tools/contracts/baseSchemas";
+import { vi } from "vite-plus/test";
+import { expect, it } from "@effect/vitest";
+import { ThreadId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   AppDataId,
   type BaseCatalog,
@@ -23,10 +24,13 @@ import {
 } from "@t3tools/contracts/bottega";
 import {
   describeBaseQuery,
+  referenceSelection,
   makeBaseBridge,
   type BaseEndpoint,
   type DeviceStore,
 } from "./baseAccess.ts";
+import { refreshBaseDraft } from "./baseDrafts.ts";
+import * as Effect from "effect/Effect";
 import { pendingRevocations, revokeGrant, syncRevocations } from "./baseManagement.ts";
 const storage = (map = new Map<string, string>()): DeviceStore => ({
   read: async (key) => map.get(key) ?? null,
@@ -250,3 +254,26 @@ it("shows the full approved aggregate and filters without presenting them as det
     ),
   ).toBe("2026-12-29 · Day viewed · Count");
 });
+
+it.effect("renews only a selection present in the original outgoing draft", () =>
+  Effect.gen(function* () {
+    const calls: BaseClientCommand[] = [];
+    const pro = endpoint("pro", "reader", calls);
+    const mini: BaseEndpoint = {
+      ...endpoint("mini", "writer", []),
+      call: async <T>(cmd: BaseClientCommand) =>
+        (cmd.op === "bindings" ? [] : { ref: "base_test" }) as T,
+    };
+    const thread = ThreadId.make("draft-thread");
+    const link = yield* Effect.promise(() =>
+      referenceSelection(mini, thread, source, tableId, "chosen", "My books", pro),
+    );
+    yield* refreshBaseDraft(thread, "No selection");
+    yield* refreshBaseDraft(ThreadId.make("another"), link);
+    expect(calls).toEqual([]);
+    yield* refreshBaseDraft(thread, link);
+    expect(calls).toEqual([{ op: "resolveSelection", selectionId: "chosen" }]);
+    expect(link).not.toContain("chosen");
+    expect(link).not.toContain("My books");
+  }),
+);
