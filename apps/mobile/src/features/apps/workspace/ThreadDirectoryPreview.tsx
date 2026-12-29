@@ -24,11 +24,16 @@ import { AppText } from "../../../components/ui/AppText";
 import { useReduceMotionEnabled } from "../../../lib/appState";
 import { themeColorWithAlpha } from "../../../lib/mobileTheme";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
-import type { ThreadFeedHistoryControls } from "../../threads/ThreadFeed";
 import { DIRECTORY_PITCH, directoryRail, type directoryTurns } from "./threadDirectory.logic";
 
 const RAIL_WIDTH = 72;
 const MAGNIFY = [0, 4, 6, 5, 4, 3, 2, 1];
+
+export interface DirectoryHistory {
+  readonly hasMoreHistory: boolean;
+  readonly loading: boolean;
+  readonly onLoadEarlier: () => void;
+}
 
 export function DirectoryPreview(props: {
   turns: ReturnType<typeof directoryTurns>;
@@ -41,7 +46,7 @@ export function DirectoryPreview(props: {
   width: number;
   top: number;
   right: number;
-  history: ThreadFeedHistoryControls | undefined;
+  history: DirectoryHistory | undefined;
   formatTime: (timestamp: string) => string;
   onClose: () => void;
   onSelect: (index: number, held: boolean) => void;

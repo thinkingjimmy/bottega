@@ -30,9 +30,8 @@ import { useDeadlinePassed } from "../../../lib/clock";
 import { USER_MESSAGE_BUBBLE } from "../../../lib/designTokens";
 import { useStableCallback } from "../../../lib/useStableCallback";
 import type { ThreadFeedRow } from "../../threads/pending-thread-feed";
-import type { ThreadFeedHistoryControls } from "../../threads/ThreadFeed";
 import { useRegisterDirectory } from "./ThreadDirectoryMenu";
-import { DirectoryPreview } from "./ThreadDirectoryPreview";
+import { DirectoryPreview, type DirectoryHistory } from "./ThreadDirectoryPreview";
 import {
   directoryDestination,
   directoryReturnTarget,
@@ -77,7 +76,7 @@ export function ThreadDirectory(props: {
   listRef: RefObject<LegendListRef | null>;
   headerSize: RefObject<number>;
   openingId: string | undefined;
-  history: ThreadFeedHistoryControls | undefined;
+  history: DirectoryHistory | undefined;
   formatTime: (timestamp: string) => string;
   width: number;
   height: number;
