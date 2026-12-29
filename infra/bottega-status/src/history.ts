@@ -97,7 +97,7 @@ export async function readStatus(env: Env, now: number): Promise<Status> {
     const unknown =
       row === undefined ||
       now - row.checked_at > STALE_AFTER ||
-      (row.state === "ok" && !row.recent.includes("0"));
+      (row.state === "ok" && !/^[12]*0/.test(row.recent));
     return {
       id,
       state: unknown ? "unknown" : row.state,

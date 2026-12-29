@@ -353,3 +353,37 @@ it("does not promise connected computers anything while remote control is down t
   expect(page).toContain("You can’t sign in right now. Don’t sign out.");
   expect(page).not.toContain("Computers that are already connected");
 });
+
+it("dates an interruption by its readings when minutes are missed", async () => {
+  const world = new World();
+  await world.minutes(1);
+  world.answers["relay.test"] = { status: 500 };
+  const first = world.now + MINUTE;
+  for (let i = 0; i < 3; i++) {
+    await world.minutes(1);
+    world.now += MINUTE;
+  }
+  expect((await world.json())["remote"]?.since).toBe(new Date(first).toISOString());
+  world.answers = {};
+  const back = world.now + MINUTE;
+  for (let i = 0; i < 5; i++) {
+    await world.minutes(1);
+    world.now += MINUTE;
+  }
+  expect(world.mails[1]?.text).toContain(`中断了 ${(back - first) / MINUTE} 分钟`);
+});
+
+it("counts each failure for the day on which it was read", async () => {
+  const world = new World();
+  world.now = Date.UTC(2026, 11, 28, 23, 56);
+  await world.minutes(1);
+  world.answers["relay.test"] = { status: 500 };
+  await world.minutes(3);
+  const { results } = await env.DB.prepare(
+    "SELECT checks, failed FROM days WHERE service = 'remote' ORDER BY day",
+  ).all();
+  expect(results).toEqual([
+    { checks: 3, failed: 2 },
+    { checks: 1, failed: 1 },
+  ]);
+});

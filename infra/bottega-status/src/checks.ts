@@ -49,13 +49,13 @@ export async function probe(url: string): Promise<{ status: number; ms: number }
   return { status: response.status, ms: Date.now() - startedAt };
 }
 
-interface Reading {
+interface Answer {
   readonly digit: "0" | "1" | "2";
   /** For the owner's mail. */
   readonly reason: string;
 }
 
-async function read(c: Context, target: Target): Promise<Reading> {
+async function read(c: Context, target: Target): Promise<Answer> {
   try {
     const { status, ms } = await c.probe(target.url);
     if (status < 200 || status > 299) return { digit: "2", reason: `返回了错误 ${status}` };
@@ -86,6 +86,21 @@ interface ServiceRow {
   readonly state: State;
 }
 
+interface Reading {
+  readonly digit: Answer["digit"];
+  readonly at: number;
+}
+
+/** `recent` is the digits and then the times, as in `002:1,2,4`. Without times they are one minute apart. */
+function readingsOf({ recent, checked_at }: ServiceRow): readonly Reading[] {
+  const [digits = "", times = ""] = recent.split(":");
+  const read = times === "" ? [] : times.split(",").map(Number);
+  return Array.from(digits, (digit, index) => ({
+    digit: digit as Reading["digit"],
+    at: read[index] ?? checked_at - (digits.length - 1 - index) * MINUTE,
+  }));
+}
+
 /** A cron run can be missed. Up to here the readings still count as one after the other. */
 const LONGEST_GAP = 3 * MINUTE;
 /** A slow time that turned into an interruption at once is no event of its own. */
@@ -95,34 +110,42 @@ async function record(
   db: D1Database,
   id: ServiceId,
   minute: number,
-  { digit, reason }: Reading,
+  { digit, reason }: Answer,
 ): Promise<void> {
   const row = await db
     .prepare("SELECT checked_at, recent, state FROM services WHERE id = ?")
     .bind(id)
     .first<ServiceRow>();
   const unbroken = row !== null && minute - row.checked_at <= LONGEST_GAP;
-  const recent = ((unbroken ? row.recent : "") + digit).slice(-5);
+  const readings = [...(unbroken ? readingsOf(row) : []), { digit, at: minute }].slice(-5);
+  const recent = readings.map((reading) => reading.digit).join("");
   const before = row?.state ?? "ok";
   const state = settle(before, recent);
-  // The three failures that make an interruption count from its start.
-  const failed = state !== "down" ? 0 : before === "down" ? Number(digit === "2") : 3;
+  // The three failures that make an interruption count too, each for its own day.
+  const failures = (
+    state !== "down" ? [] : before === "down" ? readings.slice(-1) : readings.slice(-3)
+  ).filter((reading) => reading.digit === "2");
   const statements = [
     db
       .prepare(
         "INSERT INTO services (id, checked_at, recent, state) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET checked_at = excluded.checked_at, recent = excluded.recent, state = excluded.state",
       )
-      .bind(id, minute, recent, state),
+      .bind(id, minute, `${recent}:${readings.map(({ at }) => at).join(",")}`, state),
     db
       .prepare(
-        "INSERT INTO days (service, day, checks, failed) VALUES (?, ?, 1, ?) ON CONFLICT (service, day) DO UPDATE SET checks = checks + 1, failed = failed + excluded.failed",
+        "INSERT INTO days (service, day, checks, failed) VALUES (?, ?, 1, 0) ON CONFLICT (service, day) DO UPDATE SET checks = checks + 1",
       )
-      .bind(id, minute - (minute % DAY), failed),
+      .bind(id, minute - (minute % DAY)),
+    ...failures.map(({ at }) =>
+      db
+        .prepare("UPDATE days SET failed = failed + 1 WHERE service = ? AND day = ?")
+        .bind(id, at - (at % DAY)),
+    ),
   ];
   if (state !== before) {
     // The readings that decided it: the failures, or the bad minutes, or the five better ones.
     const deciding = state === "down" ? /2*$/ : before === "ok" ? /[12]*$/ : /[01]*$/;
-    const turnedAt = minute - ((deciding.exec(recent)?.[0].length ?? 1) - 1) * MINUTE;
+    const turnedAt = readings.at(-(deciding.exec(recent)?.[0].length ?? 1))?.at ?? minute;
     statements.push(
       db
         .prepare(
@@ -149,8 +172,8 @@ async function record(
 export async function runChecks(c: Context, minute: number): Promise<void> {
   await Promise.all(
     targetsOf(c.env).map(async (target) => {
-      const reading = await read(c, target);
-      await record(c.env.DB, target.id, minute, reading).catch((error: unknown) =>
+      const answer = await read(c, target);
+      await record(c.env.DB, target.id, minute, answer).catch((error: unknown) =>
         log("check.not_recorded", { service: target.id, error: errorText(error) }),
       );
     }),

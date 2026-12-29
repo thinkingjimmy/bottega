@@ -13,7 +13,7 @@ CREATE TABLE run_lock (
 ) STRICT;
 INSERT INTO run_lock (id, minute, until) VALUES (1, 0, 0);
 
--- The last check of each service. `recent` holds up to five readings, the newest last:
+-- The last check of each service. `recent` holds up to five readings and their times, the newest last:
 -- 0 good, 1 slow, 2 failed. A few missed minutes do not break the row; a long gap starts it again.
 CREATE TABLE services (
   id TEXT PRIMARY KEY,
