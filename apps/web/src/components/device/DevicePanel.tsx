@@ -308,7 +308,11 @@ export function DevicePanel(props: {
               loading && "absolute inset-x-0 top-0 z-10 max-h-[40%] overflow-y-auto",
             )}
           >
-            <DeviceHostUpdates state={state} environmentId={environmentId} />
+            <DeviceHostUpdates
+              state={state}
+              environmentId={environmentId}
+              activeHostId={activeDevice?.hostId}
+            />
             {bannerBootingDevices.length > 0 ? (
               <div role="status" className="border-b px-3 py-2 text-xs text-muted-foreground">
                 <T>
