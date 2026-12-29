@@ -43,7 +43,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Platform, Pressable, ScrollView, View } from "react-native";
 import { READABLE_WIDTH_STYLE, ROW_MIN_HEIGHT } from "../../components/ui/listMetrics";
 import { RefreshControl } from "../../components/ui/RefreshControl";
 import Animated, {
@@ -58,6 +58,7 @@ import { SymbolView } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
 import { AppBar } from "../../components/ui/AppBar";
 import { ProviderIcon } from "../../components/ProviderIcon";
+import { RadioIndicator } from "../../components/ui/RadioIndicator";
 import { ThemedSwitch } from "../../components/ui/ThemedSwitch";
 import { cn } from "../../lib/cn";
 import { useReduceMotionEnabled } from "../../lib/appState";
@@ -69,6 +70,7 @@ import {
   type ProviderGroup,
   withStoredThreadModelOptions,
 } from "../../lib/modelOptions";
+import { textGenerationConfig } from "@t3tools/client-runtime/settings-models";
 import { groupModelsBySubProvider } from "@t3tools/client-runtime/providerSubProviders";
 import { applyProviderOptionSelection } from "../../lib/providerOptions";
 import { resolveProviderOptionDescriptors } from "../../lib/providerOptions";
@@ -312,12 +314,24 @@ type ThreadSettingsSessionProps = {
   readonly onPromptChange: (prompt: string) => void;
   readonly reportedModelSelection?: ModelSelection | null;
   readonly onSelectModel: (option: ModelOption) => void;
+  readonly onClose?: () => void;
   readonly restoreSelection?: (selection: ModelSelection) => ModelSelection;
-  readonly optionDescriptors: ReadonlyArray<ProviderOptionDescriptor>;
+  readonly optionDescriptors?: ReadonlyArray<ProviderOptionDescriptor>;
   readonly onUpdateOptionSelections: (selections: ReadonlyArray<ProviderOptionSelection>) => void;
-  readonly runtimeMode: RuntimeMode;
-  readonly onUpdateRuntimeMode: (mode: RuntimeMode) => void;
+  /** Left out where only a model is chosen. */
+  readonly runtimeMode?: RuntimeMode;
+  readonly onUpdateRuntimeMode?: (mode: RuntimeMode) => void;
   readonly applyImmediately?: boolean;
+  /** Lists only models that can write text such as titles. */
+  readonly textGeneration?: boolean;
+  /** A first row for choosing no model. */
+  readonly noModel?: NoModelChoice;
+};
+
+type NoModelChoice = {
+  readonly label: string;
+  readonly selected: boolean;
+  readonly onSelect: () => void;
 };
 
 /** The composer draft the sheet edits: the thread's own, or a queued message being edited. */
@@ -340,11 +354,12 @@ type ThreadSettingsSessionValue = {
   readonly pendingHiddenKeys: ReadonlySet<string>;
   readonly manageHidden: boolean;
   readonly setManageHidden: (value: boolean) => void;
-  readonly runtimeMode: RuntimeMode;
+  readonly runtimeMode: RuntimeMode | undefined;
   // bottega: Bound scheduled tasks omit the Permissions row and keep their stored runtime mode.
   readonly hideRuntimeMode: boolean;
   readonly runtimeModeChoices: ReadonlyArray<RuntimeModeChoice>;
-  readonly onUpdateRuntimeMode: (mode: RuntimeMode) => void;
+  readonly onUpdateRuntimeMode: ((mode: RuntimeMode) => void) | undefined;
+  readonly noModel: NoModelChoice | undefined;
   readonly displayedDescriptors: ReadonlyArray<ProviderOptionDescriptor>;
   readonly promptTraits: ReturnType<typeof getPromptControlledTraits>;
   readonly displayedModelSelection: ModelSelection | null;
@@ -380,7 +395,11 @@ function ThreadSettingsSessionProvider(
   const registry = use(RegistryContext);
   const preferences = useAtomValue(mobilePreferencesAtom);
   const configs = useAtomValue(environmentServerConfigsAtom);
-  const config = props.environmentId ? configs.get(props.environmentId) : undefined;
+  const environmentConfig = props.environmentId ? configs.get(props.environmentId) : undefined;
+  const config =
+    props.textGeneration && environmentConfig
+      ? textGenerationConfig(environmentConfig)
+      : environmentConfig;
   const settings = config?.settings;
   const connection = useEnvironmentQuery(
     props.environmentId ? environmentCatalog.stateAtom(props.environmentId) : null,
@@ -560,16 +579,22 @@ function ThreadSettingsSessionProvider(
   const isDisplayed = (option: ModelOption) =>
     pendingModel ? option.key === pendingModel.key : isApplied(option);
 
+  const appliedModel =
+    props.providerGroups.flatMap((group) => group.models).find((option) => isApplied(option)) ??
+    null;
   const displayedDescriptors = pendingModel
     ? resolveProviderOptionDescriptors({
         capabilities: pendingModel.capabilities,
         selections: pendingModel.selection.options,
       })
-    : props.optionDescriptors;
+    : (props.optionDescriptors ??
+      (appliedModel
+        ? resolveProviderOptionDescriptors({
+            capabilities: appliedModel.capabilities,
+            selections: props.selectedModel?.options ?? appliedModel.selection.options,
+          })
+        : []));
   const promptTraits = getPromptControlledTraits(displayedDescriptors, displayedPrompt);
-  const appliedModel =
-    props.providerGroups.flatMap((group) => group.models).find((option) => isApplied(option)) ??
-    null;
   // The sheet mounts when it opens, which asks again once the last answer is a few seconds old.
   const runtimeModeLimitsFor = (model: ModelOption | null) =>
     props.environmentId && props.cwd && model
@@ -602,10 +627,8 @@ function ThreadSettingsSessionProvider(
         appliedRuntimeModeChoices,
       )
     : appliedRuntimeModeChoices;
-  const compatibleRuntimeMode = compatibleRuntimeModeForChoices(
-    props.runtimeMode,
-    runtimeModeChoices,
-  );
+  const compatibleRuntimeMode =
+    props.runtimeMode && compatibleRuntimeModeForChoices(props.runtimeMode, runtimeModeChoices);
 
   const hasLegacyModels = props.providerGroups.some((group) =>
     group.models.some((model) => model.isLegacy),
@@ -626,8 +649,13 @@ function ThreadSettingsSessionProvider(
       }
       // The sheet previews the staged model's runtime; Save keeps what it showed.
       // bottega: Bound scheduled tasks run with the thread's runtime mode, so leave the task snapshot untouched.
-      if (!props.hideRuntimeMode && compatibleRuntimeMode !== props.runtimeMode) {
-        props.onUpdateRuntimeMode(compatibleRuntimeMode);
+      if (
+        !props.hideRuntimeMode &&
+        props.runtimeMode !== undefined &&
+        compatibleRuntimeMode !== undefined &&
+        compatibleRuntimeMode !== props.runtimeMode
+      ) {
+        props.onUpdateRuntimeMode?.(compatibleRuntimeMode);
       }
     }
     return true;
@@ -722,9 +750,17 @@ function ThreadSettingsSessionProvider(
     pendingHiddenKeys,
     runtimeMode: compatibleRuntimeMode,
     // bottega: Forward bound-task runtime-mode hiding into options rendering.
-    hideRuntimeMode: props.hideRuntimeMode === true,
+    hideRuntimeMode: props.hideRuntimeMode === true || props.runtimeMode === undefined,
     runtimeModeChoices,
     onUpdateRuntimeMode: props.onUpdateRuntimeMode,
+    noModel: props.noModel && {
+      ...props.noModel,
+      onSelect: () => {
+        void Haptics.selectionAsync();
+        props.noModel?.onSelect();
+        props.onClose?.();
+      },
+    },
     displayedDescriptors,
     promptTraits,
     displayedModelSelection: pendingModel?.selection ?? props.selectedModel,
@@ -835,6 +871,7 @@ type ThreadSettingsCatalogItem =
       readonly kind: "empty";
       readonly key: "empty";
     }
+  | { readonly kind: "noModel"; readonly key: "noModel"; readonly choice: NoModelChoice }
   | {
       readonly kind: "options";
       readonly key: "options";
@@ -909,6 +946,41 @@ function ThreadSettingsProviderListHeader(props: {
       modelCount={props.provider.modelCount}
       onToggle={onToggle}
     />
+  );
+}
+
+function NoModelRow({ choice }: { readonly choice: NoModelChoice }) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={choice.label}
+      accessibilityState={{ checked: choice.selected }}
+      className={cn(
+        "mx-[8px] mb-[2px] min-h-[48px] flex-row items-center gap-[8px] rounded-xl px-[12px] active:opacity-70 android:min-h-[56px]",
+        choice.selected && "bg-grouped-card",
+      )}
+      onPress={choice.onSelect}
+    >
+      {Platform.OS === "android" ? <RadioIndicator selected={choice.selected} /> : null}
+      <Text
+        className={cn(
+          "min-w-0 flex-1 text-base text-foreground",
+          choice.selected ? "font-t3-semibold" : "font-t3-medium",
+        )}
+        numberOfLines={1}
+      >
+        {choice.label}
+      </Text>
+      {Platform.OS !== "android" && choice.selected ? (
+        <SymbolView
+          name="checkmark"
+          size={17}
+          tintColorClassName="accent-icon"
+          type="monochrome"
+          weight="semibold"
+        />
+      ) : null}
+    </Pressable>
   );
 }
 
@@ -1010,6 +1082,10 @@ function buildThreadSettingsCatalogItems(
     !session.favoritesOnly &&
     session.providerFilter === null &&
     session.searchQuery.trim().length === 0;
+  const noModelItems: ReadonlyArray<ThreadSettingsCatalogItem> =
+    isUnfiltered && session.noModel
+      ? [{ kind: "noModel", key: "noModel", choice: session.noModel }]
+      : [];
   const favoriteModels = isUnfiltered
     ? favoriteCatalogModels(session.providerGroups, session.favoriteKeys)
     : [];
@@ -1035,6 +1111,7 @@ function buildThreadSettingsCatalogItems(
         ];
 
   return [
+    ...noModelItems,
     ...favoritesItems,
     ...session.providerGroups.flatMap((group) => {
       if (session.providerFilter !== null && group.providerKey !== session.providerFilter) {
@@ -1290,8 +1367,10 @@ function ThreadSettingsMainContent(props: {
     session.favoritesOnly ||
     session.providerFilter !== null ||
     session.searchQuery.trim().length > 0;
+  const hasModelsOrNotices = catalogItems.some((item) => item.kind !== "noModel");
   const listItems = [
-    ...(catalogItems.length === 0 ? ([{ kind: "empty", key: "empty" }] as const) : catalogItems),
+    ...catalogItems,
+    ...(hasModelsOrNotices ? [] : ([{ kind: "empty", key: "empty" }] as const)),
     { kind: "options", key: "options" },
   ] satisfies ReadonlyArray<ThreadSettingsCatalogItem>;
   // Rows recycle without an entering fade: keyed fades remounted every row scrolled into view and
@@ -1317,6 +1396,7 @@ function ThreadSettingsMainContent(props: {
         />
       );
     }
+    if (item.kind === "noModel") return <NoModelRow choice={item.choice} />;
     if (item.kind === "notice") {
       return <Text className="mx-8 mt-2 text-xs text-foreground-muted">{item.text}</Text>;
     }
@@ -1408,7 +1488,7 @@ function ThreadSettingsChoiceContent(props: {
             selected: choice.mode === session.runtimeMode,
             onPress: () => {
               void Haptics.selectionAsync();
-              session.onUpdateRuntimeMode(choice.mode);
+              session.onUpdateRuntimeMode?.(choice.mode);
               props.onSelected();
             },
           })),
@@ -1514,10 +1594,20 @@ function ThreadSettingsRootScreen() {
   const session = useThreadSettingsSession();
   const presentation = useThreadSettingsPickerPresentation();
   const navigation = useNavigation<NativeStackNavigationProp<ThreadSettingsPickerStackParams>>();
-  if (!presentation.agent) return <ThreadSettingsModelsScreen />;
+  if (
+    !presentation.agent ||
+    session.runtimeMode === undefined ||
+    session.onUpdateRuntimeMode === undefined
+  ) {
+    return <ThreadSettingsModelsScreen />;
+  }
   return (
     <IosAgentModelsRoute
-      session={session}
+      session={{
+        ...session,
+        runtimeMode: session.runtimeMode,
+        onUpdateRuntimeMode: session.onUpdateRuntimeMode,
+      }}
       presentation={presentation.agent}
       runtimeLabel={presentation.runtimeLabel}
       onClose={presentation.onClose}
@@ -1529,11 +1619,20 @@ function ThreadSettingsRootScreen() {
 // bottega: Pushed full catalog directory for the iOS composer Agent sheet.
 function ThreadSettingsAllModelsScreen() {
   const session = useThreadSettingsSession();
-  const catalogItems = buildThreadSettingsCatalogItems(session, useMessages(), useLocale());
+  const catalogItems = buildThreadSettingsCatalogItems(session, useMessages(), useLocale()).filter(
+    (item) => item.kind !== "noModel",
+  );
   const navigation = useNavigation<NativeStackNavigationProp<ThreadSettingsPickerStackParams>>();
+  if (session.runtimeMode === undefined || session.onUpdateRuntimeMode === undefined) {
+    return null;
+  }
   return (
     <IosAgentAllModelsRoute
-      session={session}
+      session={{
+        ...session,
+        runtimeMode: session.runtimeMode,
+        onUpdateRuntimeMode: session.onUpdateRuntimeMode,
+      }}
       catalogItems={catalogItems}
       onBack={() => navigation.goBack()}
     />

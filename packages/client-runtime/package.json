@@ -477,6 +477,14 @@
       "types": "./src/scheduledTaskTimeZone.ts",
       "default": "./src/scheduledTaskTimeZone.ts"
     },
+    "./settings-models": {
+      "types": "./src/settingsModels.ts",
+      "default": "./src/settingsModels.ts"
+    },
+    "./settings-text": {
+      "types": "./src/settingsText.ts",
+      "default": "./src/settingsText.ts"
+    },
     "./scheduled-task-model": {
       "types": "./src/scheduledTaskModel.ts",
       "default": "./src/scheduledTaskModel.ts"
