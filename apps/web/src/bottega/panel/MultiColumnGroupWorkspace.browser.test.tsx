@@ -82,6 +82,7 @@ import {
   MULTI_COLUMN_CHAT_COLUMN_CLASS,
   MULTI_COLUMN_CHAT_HEADER_CLASS,
   MultiColumnHeaderAddTrigger,
+  MultiColumnHeaderLeadingControls,
   MultiColumnChatColumn,
   MultiColumnChatHeader,
   MultiColumnChatHeaderLeading,
@@ -348,11 +349,14 @@ function GroupWorkspaceHarness({
             onToggleMaximized={() => {}}
             maximizeShortcutLabel={null}
           >
-            <MultiColumnHeaderAddTrigger
-              workspace={workspace}
-              previewSessions={previewSessions}
-              addActions={addActions}
-            />
+            <div className="flex h-full shrink-0 items-center gap-1.5" data-panel-layout-controls>
+              <MultiColumnHeaderLeadingControls workspace={workspace} addActions={addActions} />
+              <MultiColumnHeaderAddTrigger
+                workspace={workspace}
+                previewSessions={previewSessions}
+                addActions={addActions}
+              />
+            </div>
           </WorkspaceTitlebarControls>
         )}
         <MultiColumnChatColumn

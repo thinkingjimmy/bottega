@@ -882,44 +882,16 @@ export function useColumnMaximize(
     }
   );
 }
-export function MultiColumnHeaderAddTrigger(props: {
+export function MultiColumnHeaderLeadingControls(props: {
   readonly workspace: MultiColumnWorkspaceState;
-  readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
-  readonly keybindings?: ResolvedKeybindingsConfig | undefined;
-  readonly getShortcutContext?: (() => ShortcutMatchContext) | undefined;
   readonly addActions: MultiColumnAddActionProps;
 }) {
   const gt = useGT();
-  const [triggerEl, setTriggerEl] = useState<HTMLDivElement | null>(null);
   const threadRef = props.workspace.threadRef;
-  const active = props.workspace.cardsActive && threadRef !== null;
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- mirrors the pinned right controls (+ Add & Closed) footprint into --multi-column-add-width on the owning canvas
-  useLayoutEffect(() => {
-    if (!active || !triggerEl) return;
-    const canvas = triggerEl.closest<HTMLElement>("[data-multi-column-canvas]");
-    if (!canvas) return;
-    const syncWidth = () => {
-      const width = Math.ceil(triggerEl.getBoundingClientRect().width);
-      if (width > 0) {
-        canvas.style.setProperty("--multi-column-add-width", `${width}px`);
-      }
-    };
-    syncWidth();
-    const stop = observeResize(triggerEl, syncWidth);
-    return () => {
-      stop();
-    };
-  }, [active, triggerEl]);
-
-  if (!active || threadRef === null) return null;
+  if (!props.workspace.cardsActive || threadRef === null) return null;
   const deck = props.workspace.deck;
   return (
-    <div
-      ref={setTriggerEl}
-      data-multi-column-header-trigger=""
-      className="flex shrink-0 items-center gap-1.5 [-webkit-app-region:no-drag]"
-    >
+    <>
       {deck.collapsedWithRetained ? (
         <Button
           variant="outline"
@@ -952,6 +924,48 @@ export function MultiColumnHeaderAddTrigger(props: {
           }
         }}
       />
+    </>
+  );
+}
+
+export function MultiColumnHeaderAddTrigger(props: {
+  readonly workspace: MultiColumnWorkspaceState;
+  readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
+  readonly keybindings?: ResolvedKeybindingsConfig | undefined;
+  readonly getShortcutContext?: (() => ShortcutMatchContext) | undefined;
+  readonly addActions: MultiColumnAddActionProps;
+}) {
+  const [triggerEl, setTriggerEl] = useState<HTMLDivElement | null>(null);
+  const threadRef = props.workspace.threadRef;
+  const active = props.workspace.cardsActive && threadRef !== null;
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- mirrors the pinned right controls (Restore, Closed, Thread details & + Add) footprint into --multi-column-add-width on the owning canvas
+  useLayoutEffect(() => {
+    if (!active || !triggerEl) return;
+    const canvas = triggerEl.closest<HTMLElement>("[data-multi-column-canvas]");
+    if (!canvas) return;
+    const measuredEl = triggerEl.closest<HTMLElement>("[data-panel-layout-controls]") ?? triggerEl;
+    const syncWidth = () => {
+      const width = Math.ceil(measuredEl.getBoundingClientRect().width);
+      if (width > 0) {
+        canvas.style.setProperty("--multi-column-add-width", `${width}px`);
+      }
+    };
+    syncWidth();
+    const stop = observeResize(measuredEl, syncWidth);
+    return () => {
+      stop();
+    };
+  }, [active, triggerEl]);
+
+  if (!active || threadRef === null) return null;
+  const deck = props.workspace.deck;
+  return (
+    <div
+      ref={setTriggerEl}
+      data-multi-column-header-trigger=""
+      className="flex shrink-0 items-center gap-1.5 [-webkit-app-region:no-drag]"
+    >
       <MultiColumnAddMenu
         {...props.addActions}
         threadRef={threadRef}
