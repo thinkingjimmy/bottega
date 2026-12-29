@@ -29,6 +29,7 @@ export class AccessError extends Schema.TaggedError<AccessError>()("BaseAccessEr
     "ambiguous",
     "review",
     "unsupported",
+    "update_x",
     "expired",
     "read_only",
     "stale",
@@ -311,7 +312,6 @@ export const makeStore = Effect.gen(function* () {
       yield* sql`UPDATE bottega_base_requests SET state='pending',version=version+1,attempt_id=NULL,attempt=NULL,updated=${now}
       WHERE request_id=${id} AND attempt_id=${attemptId} AND state=${aborted ? "confirming" : "preparing"} RETURNING request_id`;
     if (!row) return yield* new AccessError({ code: "conflict" });
-    yield* sql`UPDATE bottega_base_channels SET state='retired' WHERE channel_id=${attemptId} AND direction='out' AND state='prepared'`;
     yield* sql`UPDATE bottega_base_outbox SET delivered=${now} WHERE event_id=${attemptId}`;
   }, sql.withTransaction);
   return {

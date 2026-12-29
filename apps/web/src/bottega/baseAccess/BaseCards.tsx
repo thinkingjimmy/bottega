@@ -402,11 +402,16 @@ function Pending({ card, mini, refresh }: Props) {
           {show && preview ? (
             <div className="space-y-1 text-xs text-muted-foreground">
               <p>
-                <T>This question</T> · {preview.timeZone} ·{" "}
-                {preview.current.days
-                  ?.map((d) => d.day)
-                  .filter((_, i, a) => i === 0 || i === a.length - 1)
-                  .join(" – ")}{" "}
+                <T>This question</T> ·{" "}
+                {[
+                  preview.timeZone,
+                  preview.current.days
+                    ?.map((d) => d.day)
+                    .filter((_, i, a) => i === 0 || i === a.length - 1)
+                    .join(" – "),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}{" "}
                 · <ScopeText query={preview.current.query} />
               </p>
               {card.binding ? (
@@ -517,7 +522,15 @@ function Pending({ card, mini, refresh }: Props) {
           <T>Space</T>
         </Button>
       ) : null}
-      {error && chosen && (verification === "verify" || verification === "changed") ? (
+      {error && verification === "unsupported" ? (
+        <p role="alert">
+          <T>Update Bottega on the connected computer to use Base.</T>
+        </p>
+      ) : error && verification === "update_x" ? (
+        <p role="alert">
+          <T>Update X on the source computer to filter by viewing date.</T>
+        </p>
+      ) : error && chosen && (verification === "verify" || verification === "changed") ? (
         <div className="flex flex-col gap-2">
           {verification === "changed" ? (
             <T>The computer’s identity changed. Verify it before continuing.</T>
@@ -643,15 +656,21 @@ function Card({ card, mini, refresh }: Props) {
                 ? gt`Cancelled`
                 : state === "denied"
                   ? gt`Declined`
-                  : state === "partial"
-                    ? gt`Partial results`
-                    : state === "retry"
-                      ? gt`Source unavailable`
-                      : state === "approved"
-                        ? gt`Allowed`
-                        : gt`Checking decision…`}
+                  : state === "unsupported"
+                    ? gt`Update Bottega on the connected computer to use Base.`
+                    : state === "update_x"
+                      ? gt`Update X on the source computer to filter by viewing date.`
+                      : state === "partial"
+                        ? gt`Partial results`
+                        : state === "retry"
+                          ? gt`Source unavailable`
+                          : state === "approved"
+                            ? gt`Allowed`
+                            : gt`Checking decision…`}
           </span>
-          {["confirming", "retry", "partial", "writing"].includes(state) ? (
+          {["confirming", "retry", "partial", "writing", "unsupported", "update_x"].includes(
+            state,
+          ) ? (
             <Button size="sm" variant="outline" onClick={() => void recover()}>
               <T>Check again</T>
             </Button>

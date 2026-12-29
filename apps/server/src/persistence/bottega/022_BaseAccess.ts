@@ -101,7 +101,7 @@ export default Effect.gen(function* () {
       UPDATE bottega_base_tasks SET task_ref=NULL,epoch=epoch+1,
         state=CASE WHEN NEW.status='completed' AND
           (EXISTS (SELECT 1 FROM bottega_base_requests r WHERE r.task_id=bottega_base_tasks.task_id
-            AND r.state IN ('pending','preparing','confirming','partial','retry','writing'))
+            AND r.state IN ('pending','preparing','confirming','partial','retry','writing','unsupported','update_x'))
            OR EXISTS (SELECT 1 FROM bottega_base_outbox o WHERE o.kind='resume' AND o.ref=bottega_base_tasks.task_id AND o.delivered IS NULL))
           THEN 'waiting' ELSE 'ended' END
       WHERE thread_id=NEW.thread_id AND run_id=NEW.run_id AND state<>'ended';

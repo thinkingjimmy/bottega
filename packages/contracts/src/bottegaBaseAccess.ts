@@ -108,6 +108,7 @@ export const BaseTaskCaller = Schema.Struct({
 });
 export type BaseTaskCaller = typeof BaseTaskCaller.Type;
 export const BaseWireEnvelope = Schema.String.check(Schema.isMaxLength(2_000_000));
+export const BASE_ACCESS_PROTOCOL = "baseAccess.v1";
 export const BaseAccessPacket = Schema.Struct({
   version: Schema.Literal(1),
   packet: BaseWireEnvelope,

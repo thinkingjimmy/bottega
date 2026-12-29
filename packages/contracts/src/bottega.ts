@@ -1223,6 +1223,7 @@ export const ProjectDbChanged = Schema.Struct({
 export type ProjectDbChanged = typeof ProjectDbChanged.Type;
 
 const ProjectDbErrorCode = Schema.Literals([
+  "base_upgrade_required",
   "invalid_request",
   "sql_not_allowed",
   "multiple_statements",

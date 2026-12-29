@@ -194,7 +194,7 @@ export function accessBase(
         retention.eventsTimeColumn !== "seen_at" ||
         retention.timeZone !== timeZone
       )
-        refuse("Update X to enable the viewing date filter.");
+        throw fail("base_upgrade_required", "Update X to enable the viewing date filter.");
     }
     if (fields.length)
       tables.push({

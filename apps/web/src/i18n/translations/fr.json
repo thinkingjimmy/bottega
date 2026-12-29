@@ -14125,6 +14125,7 @@
     ],
     " sur une nouvelle branche"
   ],
+  "7c49cd0e66fd0d9c": "Mettez à jour X sur l’ordinateur source pour filtrer par date de consultation.",
   "7c4ba57761477cff": "Impossible d’autoriser la capture du texte des apps",
   "7c51220e43ebf7cd": ["Mettez à jour cet environnement pour configurer ", ["agent"], "."],
   "7c5a779c141d3cb2": [
@@ -16359,6 +16360,7 @@
   "91e5a5c66217e7d0": "sortie jeton paragraphe mis en tampon attendre tour ancien",
   "91f0339fb5a0cf25": "Aucun simulateur détecté",
   "91f67cb060ed27d9": "turn off on disable enable agents remote only restart",
+  "91f840057d5836af": "Mettez à jour X sur l’ordinateur source pour filtrer par date de consultation.",
   "91fd96002f12aebc": "Plan mis à jour",
   "920a5aff23fb3601": "Impossible d’actualiser ce ticket",
   "9218dce2812c9f0d": "autoriser désactiver activer ouvrir piloter aperçu outils sessions remplacement par projet",
@@ -18169,6 +18171,7 @@
   ],
   "a32b27b74cfe0438": "Aucun projet à importer.",
   "a32bedfa7112003e": "Repère facultatif affiché dans le sélecteur.",
+  "a330cf4cc8e8bebc": "Mettez à jour Bottega sur l’ordinateur connecté pour utiliser Base.",
   "a338ec1b5745c745": [["count"], " s"],
   "a33947f17a81a235": "Approuver",
   "a34017c7bb90d72b": "Utilisez Prendre une capture dans la palette de commandes pour choisir une fenêtre.",
@@ -23312,6 +23315,7 @@
   "cf92244be1a1c470": "hauteur uniforme même hauteur carte préréglage compact dev minimal personnalisé",
   "cf93d7faa23297bd": "Créer un nouveau dépôt Git à partir d’un nom",
   "cf976c825778a4fd": "Lister les fournisseurs",
+  "cf9ae69069993a34": "Mettez à jour Bottega sur l’ordinateur connecté pour utiliser Base.",
   "cf9b02151c1da7f2": "Replier",
   "cfa1cbe98de1978a": "Sombre",
   "cfa7556099f8be8f": "Zone de saisie : espace de travail",

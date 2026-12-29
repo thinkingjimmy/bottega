@@ -170,6 +170,8 @@ it.effect(
         sql: `CREATE TABLE x_history(post_id TEXT PRIMARY KEY, handle TEXT, author_name TEXT, body TEXT, is_partial INTEGER, quote_handle TEXT, quote_body TEXT, quote_url TEXT, repost_context TEXT, url TEXT, first_seen_at TEXT, last_seen_at TEXT, view_count INTEGER);
       CREATE TABLE x_views(event_id TEXT PRIMARY KEY,post_id TEXT REFERENCES x_history(post_id) ON DELETE CASCADE,seen_at TEXT NOT NULL);`,
       });
+      const obsolete = yield* Effect.flip(access({ action: "catalog" }));
+      expect(obsolete.code).toBe("base_upgrade_required");
       const policy = {
         table: "x_history",
         keyColumn: "post_id",
@@ -287,7 +289,12 @@ it.effect("requires an active App declaration for each writable field, including
       prefix: "base-writable-",
     });
     const app = yield* makeAppData({ rootDir, retentionIntervalMs: 0, nowMs: () => now });
-    const { dataId } = yield* app.create({ appId: "reading", name: "Books", timeZone: zone });
+    const { dataId } = yield* app.create({
+      appId: "reading",
+      name: "Books",
+      timeZone: zone,
+      quotaBytes: 1048576,
+    });
     yield* app.migrate({
       dataId,
       source: "app:reading",
@@ -324,6 +331,21 @@ it.effect("requires an active App declaration for each writable field, including
     ).toBe(true);
     expect((yield* run({ action: "commit", plan, batch })).receipt?.count).toBe(1);
     const earlier = yield* run({});
+    const tooLarge = {
+      ...batch,
+      operationId: "oversize",
+      snapshot: earlier.snapshot,
+      changes: Array.from({ length: 64 }, () => ({ values: { title: "R".repeat(20_000) } })),
+    };
+    const before = yield* app.get({ dataId });
+    const failure = yield* Effect.flip(run({ action: "commit", plan, batch: tooLarge }));
+    expect(failure.code).toBe("quota_exceeded");
+    expect((yield* run({ action: "query", plan })).rows).toHaveLength(1);
+    expect((yield* run({ action: "status", plan, batch: tooLarge })).receipt).toEqual({
+      status: "unknown",
+      count: 0,
+    });
+    expect((yield* app.get({ dataId })).dataVersion).toBe(before.dataVersion);
     yield* sql`DELETE FROM bottega_installed_apps WHERE data_id=${dataId}`;
     expect(
       yield* Effect.isFailure(

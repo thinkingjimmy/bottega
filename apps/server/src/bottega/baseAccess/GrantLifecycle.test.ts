@@ -463,6 +463,9 @@ it.live(
       const followup = { ...input, runId: "followup", messageId: "followup" };
       const ref = yield* store.begin(followup);
       const second = yield* store.resolve({ ...followup, ref: ref! }, true);
+      expect(
+        yield* store.sql`SELECT * FROM bottega_base_channels WHERE direction='out' AND state='active'`,
+      ).toHaveLength(0);
       expect(yield* grants.bindings(second)).toHaveLength(0);
       expect(yield* Effect.isFailure(store.active(task.task_id))).toBe(true);
       const row = yield* store.create(second, {
@@ -520,5 +523,19 @@ it.live(
       expect(yield* Effect.isFailure(read.query())).toBe(true);
       yield* store.end(thread);
       expect(yield* Effect.isFailure(prepare({}, "once"))).toBe(true);
+    }).pipe(Effect.provide(services)),
+);
+
+it.live(
+  "keeps confirmation on the approving session and rejects a new session on a live attempt",
+  () =>
+    Effect.gen(function* () {
+      const { prepare, grants, session, sessions } = yield* setup;
+      const { d } = yield* prepare({}, "once");
+      const other = yield* sessions.issue({ subject: "owner" });
+      expect(yield* Effect.isFailure(grants.verifyOperator(other.sessionId, d.attemptId))).toBe(
+        true,
+      );
+      yield* grants.verifyOperator(session.sessionId, d.attemptId);
     }).pipe(Effect.provide(services)),
 );

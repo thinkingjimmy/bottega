@@ -5,7 +5,11 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import * as SecureRandom from "effect/crypto/SecureRandom";
-import { BasePublicIdentity, type BaseClientCommand } from "@t3tools/contracts/bottega";
+import {
+  BASE_ACCESS_PROTOCOL,
+  BasePublicIdentity,
+  type BaseClientCommand,
+} from "@t3tools/contracts/bottega";
 import {
   generateBaseKeys,
   identifyBase,
@@ -33,7 +37,11 @@ export async function connectBase(
   store: DeviceStore,
   code?: string,
 ): Promise<BaseEndpoint> {
-  const send = async (packet: string) => (await rpc({ version: 1, packet })).packet;
+  const send = async (packet: string) => {
+    const response = await rpc({ version: 1, packet });
+    if (response.version !== 1) throw new BaseProblem({ code: "unsupported" });
+    return response.packet;
+  };
   const key = "base-client:" + id;
   const pin = await store.read(key + ":pin");
   const peer = decodeIdentity(JSON.parse(await send("identity")), {
@@ -76,10 +84,11 @@ export async function connectBase(
     if (!outcome.ok) throw new BaseProblem({ code: outcome.error });
     return outcome.value;
   };
-  const connected = await call<Omit<BaseEndpoint, "call">>({
+  const connected = await call<Omit<BaseEndpoint, "call"> & { protocol: string }>({
     op: "connect",
     ...(needsCode && secret ? { code: secret } : {}),
   });
+  if (connected.protocol !== BASE_ACCESS_PROTOCOL) throw new BaseProblem({ code: "unsupported" });
   if (peer.fingerprint !== connected.identity.fingerprint)
     throw new BaseProblem({ code: "changed" });
   if (!pin || changed)

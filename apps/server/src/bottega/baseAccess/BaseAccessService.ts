@@ -18,6 +18,8 @@ import {
   type ThreadId,
 } from "@t3tools/contracts/baseSchemas";
 import {
+  BASE_ACCESS_PROTOCOL,
+  ProjectDbError,
   BaseClientCommand,
   BasePeerCommand,
   BaseRouteControl,
@@ -70,7 +72,13 @@ const decodePacket = Schema.decodeUnknownEffect(
 );
 const isAccessError = Schema.is(AccessError);
 const fail = (code: AccessError["code"]) => new AccessError({ code });
-const errorCode = (e: unknown) => (isAccessError(e) ? e.code : "unavailable");
+const isProjectError = Schema.is(ProjectDbError);
+const errorCode = (e: unknown): AccessError["code"] =>
+  isAccessError(e)
+    ? e.code
+    : isProjectError(e) && e.code === "base_upgrade_required"
+      ? "update_x"
+      : "unavailable";
 
 export function baseAnswer(
   result: Effect.Success<ReturnType<Effect.Success<ReturnType<typeof makeGrants>>["query"]>>,
@@ -452,7 +460,13 @@ const make = Effect.gen(function* () {
       Effect.catch((e) =>
         Effect.gen(function* () {
           if (task.origin === "scheduled") return yield* fail("missing");
-          const state = errorCode(e) === "review" ? "pending" : "retry";
+          const code = errorCode(e);
+          const state =
+            code === "review"
+              ? "pending"
+              : code === "update_x" || code === "unsupported"
+                ? code
+                : "retry";
           yield* sql`UPDATE bottega_base_requests SET state=${state},version=version+1 WHERE request_id=${requestId} AND version=${row.version}`;
           if (state === "pending")
             return { status: "pending" as const, requestId, waitForApproval: true };
@@ -624,6 +638,7 @@ const make = Effect.gen(function* () {
       case "connect": {
         return {
           identity: self,
+          protocol: BASE_ACCESS_PROTOCOL,
           profile: yield* digest([self.id, session.subject]),
           scopes: session.scopes,
           routes: yield* localRoutes,
@@ -694,7 +709,8 @@ const make = Effect.gen(function* () {
           if (!cmd.routes.length || cmd.routes.some((v) => !baseRoute(v)))
             return yield* fail("invalid");
           const known =
-            yield* sql`SELECT 1 FROM bottega_base_channels WHERE direction='out' AND peer_id=${peer.id} AND state='active' AND json_extract(identity,'$.fingerprint')=${peer.fingerprint}`;
+            yield* sql`SELECT 1 FROM bottega_base_channels WHERE direction='out' AND peer_id=${peer.id} AND state='active' AND json_extract(identity,'$.fingerprint')=${peer.fingerprint}
+            AND channel_id IN (SELECT channel_id FROM bottega_base_bindings WHERE suspended=0 AND (expires IS NULL OR expires>${now}))`;
           if (!known.length && !session.scopes.includes(AuthAccessWriteScope))
             return yield* fail("denied");
         } else if (peer.fingerprint !== self.fingerprint) return yield* fail("denied");
@@ -726,16 +742,21 @@ const make = Effect.gen(function* () {
         return prepared;
       }
       case "abort":
+        yield* grants.verifyOperator(session.sessionId, cmd.attemptId);
         yield* store.release(cmd.requestId, cmd.attemptId, false);
         return { state: "pending" };
       case "confirm":
+        yield* grants.verifyOperator(session.sessionId, cmd.attemptId);
         return yield* activate(yield* store.confirm(cmd.requestId, cmd.attemptId), false);
       case "retry": {
         const row = yield* store.request(cmd.requestId);
         if (row.version !== cmd.version) return yield* fail("conflict");
         if (row.state === "confirming") return yield* activate(row, true);
         const task = yield* store.active(row.task_id);
-        if (!["retry", "denied", "partial"].includes(row.state) || row.expires <= now)
+        if (
+          !["retry", "denied", "partial", "update_x", "unsupported"].includes(row.state) ||
+          row.expires <= now
+        )
           return yield* fail("ended");
         const approved = (yield* grants.bindings(task)).some(
           (b) => b.binding_id === row.binding_id,
@@ -967,6 +988,7 @@ const make = Effect.gen(function* () {
       WHERE delivered IS NULL AND kind='resume' AND state='waiting' LIMIT 32`;
     for (const task of tasks) yield* resume(task.ref).pipe(Effect.ignore);
     yield* sql`UPDATE bottega_base_requests SET state='pending',attempt_id=NULL,attempt=NULL,version=version+1 WHERE state='preparing' AND updated+60000<=${now}`;
+    yield* sql`UPDATE bottega_base_bindings SET suspended=1 WHERE suspended=0 AND expires<=${now}`;
     yield* sql`UPDATE bottega_base_channels SET state='receipt' WHERE direction='in' AND state='active' AND channel_id IN
       (SELECT channel_id FROM bottega_base_grants WHERE revoked IS NOT NULL OR expires<=${now})`;
   });

@@ -106,6 +106,26 @@ describe("Bottega migrations", () => {
     }).pipe(memory),
   );
 
+  it.effect(
+    "retires legacy project and scratch grants without granting access or deleting data",
+    () =>
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        yield* runMigrations();
+        yield* sql`DROP TABLE bottega_base_legacy_grants`;
+        yield* sql`DELETE FROM ${sql(BOTTEGA_LEDGER)} WHERE migration_id>=22`;
+        yield* sql`INSERT INTO bottega_app_data_grants VALUES('library','scratch','["Books"]','old',NULL),('library','project','["Authors"]','old',NULL),('library','expired','[]','old','revoked')`;
+        yield* runMigrations();
+        yield* runMigrations();
+        assert.lengthOf(
+          yield* sql`SELECT * FROM bottega_app_data_grants WHERE revoked_at IS NULL`,
+          0,
+        );
+        assert.lengthOf(yield* sql`SELECT * FROM bottega_app_data_grants`, 3);
+        assert.lengthOf(yield* sql`SELECT * FROM bottega_base_legacy_grants`, 2);
+        assert.lengthOf(yield* sql`SELECT * FROM bottega_base_grants`, 0);
+      }).pipe(memory),
+  );
   it.effect("a new database keeps the two sequences in their own ledgers", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;

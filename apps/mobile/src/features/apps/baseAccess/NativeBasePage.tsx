@@ -510,9 +510,13 @@ function Page({
           <AppText>
             {error === "verify" || error === "changed"
               ? gt`Enter the device code shown in Base on the other computer.`
-              : error === "stale"
-                ? gt`This table is no longer available.`
-                : gt`Could not verify access. Try again when connected.`}
+              : error === "unsupported"
+                ? gt`Update Bottega on the connected computer to use Base.`
+                : error === "update_x"
+                  ? gt`Update X on the source computer to filter by viewing date.`
+                  : error === "stale"
+                    ? gt`This table is no longer available.`
+                    : gt`Could not verify access. Try again when connected.`}
           </AppText>
           {error === "verify" || error === "changed" ? (
             <TextInput

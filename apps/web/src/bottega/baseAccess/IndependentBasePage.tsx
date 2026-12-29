@@ -232,6 +232,10 @@ function SessionPage({
               <T>Enter the device code shown in Base on the other computer.</T>
               <Input value={code} onChange={(e) => setCode(e.target.value)} />
             </>
+          ) : error === "update_x" ? (
+            <T>Update X on the source computer to filter by viewing date.</T>
+          ) : error === "unsupported" ? (
+            <T>Update Bottega on the connected computer to use Base.</T>
           ) : error === "stale" ? (
             <T>This table is no longer available.</T>
           ) : (

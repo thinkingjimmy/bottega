@@ -144,13 +144,25 @@ export const makeGrants = Effect.fn("BaseAccess.grants")(function* (
     direction: "in" | "out",
     attemptId: string,
   ) {
-    const trust = yield* trustFor(session, peer.id === self.id);
+    const trust = {
+      ...(yield* trustFor(session, peer.id === self.id)),
+      ...(direction === "out" ? { operator: session.sessionId } : {}),
+    };
     const pins = yield* sql<{
       fingerprint: string;
     }>`SELECT json_extract(identity,'$.fingerprint') AS fingerprint FROM bottega_base_channels
       WHERE peer_id=${peer.id} AND state='active'`;
     if (pins.some((p) => p.fingerprint !== peer.fingerprint)) return yield* denied();
     yield* sql`INSERT INTO bottega_base_channels VALUES(${peer.id},${attemptId},${direction},${encode(peer)},${encode(trust)},${encode(routes)},'prepared')`;
+  });
+  const verifyOperator = Effect.fn("BaseAccess.verifyOperator")(function* (
+    sessionId: AuthSessionId,
+    attemptId: string,
+  ) {
+    const [attempt] =
+      yield* sql`SELECT 1 FROM bottega_base_channels WHERE channel_id=${attemptId} AND direction='out'
+       AND state='prepared' AND json_extract(trust,'$.operator')=${sessionId}`;
+    if (!attempt) return yield* denied();
   });
   const prepare = Effect.fn("BaseAccess.prepare")(function* (
     session: AuthenticatedSession,
@@ -409,7 +421,7 @@ export const makeGrants = Effect.fn("BaseAccess.grants")(function* (
     yield* sql`INSERT INTO bottega_base_bindings(binding_id,pro,grant_id,project_id,generation,task_id,scheduled,version,summary,expires,channel_id)
       VALUES(${bindingId},${d.pro.id},${result.grantId},${d.caller.projectId},${d.caller.generation},${d.duration === "once" ? d.caller.taskId : null},
         ${+d.scheduled},1,${encode(result.summary)},${result.expires},${d.attemptId})`;
-    yield* sql`UPDATE bottega_base_channels SET state='active' WHERE peer_id=${d.pro.id} AND channel_id=${d.attemptId} AND direction='out'`;
+    yield* sql`UPDATE bottega_base_channels SET state='active',trust=json_remove(trust,'$.operator') WHERE peer_id=${d.pro.id} AND channel_id=${d.attemptId} AND direction='out'`;
     yield* sql`UPDATE bottega_base_outbox SET delivered=${now} WHERE event_id=${d.attemptId}`;
     const [task] =
       yield* sql<Task>`SELECT * FROM bottega_base_tasks WHERE task_id=${saved.task_id}`;
@@ -424,6 +436,7 @@ export const makeGrants = Effect.fn("BaseAccess.grants")(function* (
     exclusive,
     channel,
     saveChannel,
+    verifyOperator,
     prepare,
     settle,
     grantFor,

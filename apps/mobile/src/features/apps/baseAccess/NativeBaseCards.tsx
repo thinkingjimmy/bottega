@@ -325,11 +325,16 @@ function Request(props: Props & Runner) {
           {active && preview ? (
             <>
               <AppText>
-                {gt`This question`} · {preview.timeZone} ·{" "}
-                {preview.current.days
-                  ?.map((d) => d.day)
-                  .filter((_, i, a) => i === 0 || i === a.length - 1)
-                  .join(" – ")}
+                {gt`This question`} ·{" "}
+                {[
+                  preview.timeZone,
+                  preview.current.days
+                    ?.map((d) => d.day)
+                    .filter((_, i, a) => i === 0 || i === a.length - 1)
+                    .join(" – "),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </AppText>
               <Scope query={preview.current.query} />
               {card.binding ? (
@@ -416,7 +421,13 @@ function Request(props: Props & Runner) {
               />
             </>
           ) : issue ? (
-            <AppText>{gt`Could not verify access. Try again when connected.`}</AppText>
+            <AppText>
+              {issue === "unsupported"
+                ? gt`Update Bottega on the connected computer to use Base.`
+                : issue === "update_x"
+                  ? gt`Update X on the source computer to filter by viewing date.`
+                  : gt`Could not verify access. Try again when connected.`}
+            </AppText>
           ) : null}
         </>
       )}
@@ -501,16 +512,20 @@ function Card({ mini, card, refresh }: Props) {
         </>
       ) : (
         <AppText>
-          {state === "partial"
-            ? gt`Partial results`
-            : state === "retry"
-              ? gt`Source unavailable`
-              : state === "approved"
-                ? gt`Allowed`
-                : gt`Checking decision…`}
+          {state === "unsupported"
+            ? gt`Update Bottega on the connected computer to use Base.`
+            : state === "update_x"
+              ? gt`Update X on the source computer to filter by viewing date.`
+              : state === "partial"
+                ? gt`Partial results`
+                : state === "retry"
+                  ? gt`Source unavailable`
+                  : state === "approved"
+                    ? gt`Allowed`
+                    : gt`Checking decision…`}
         </AppText>
       )}
-      {["retry", "writing", "partial", "confirming"].includes(state) ? (
+      {["retry", "writing", "partial", "confirming", "unsupported", "update_x"].includes(state) ? (
         <BaseAction label={gt`Check again`} disabled={busy} onPress={() => run(again)} />
       ) : null}
       {error ? <AppText>{gt`Could not verify access. Try again when connected.`}</AppText> : null}

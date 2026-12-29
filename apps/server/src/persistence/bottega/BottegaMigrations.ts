@@ -25,6 +25,7 @@ import Migration0013 from "./013_SignOutDelegation.ts";
 import Migration0014 from "./014_InlineQuestions.ts";
 import Migration0015 from "./015_AppData.ts";
 import Migration0016 from "./016_InstalledApps.ts";
+import Migration0025 from "./025_BaseChannelExpiry.ts";
 import Migration0024 from "./024_BaseLifetimes.ts";
 import Migration0023 from "./023_BaseReferences.ts";
 import Migration0022 from "./022_BaseAccess.ts";
@@ -65,6 +66,7 @@ const entries = [
   [22, "BaseAccess", Migration0022],
   [23, "BaseReferences", Migration0023],
   [24, "BaseLifetimes", Migration0024],
+  [25, "BaseChannelExpiry", Migration0025],
 ] as const;
 
 export const bottegaMigrationManifest = entries.map(([id, name]) => [id, name] as const);

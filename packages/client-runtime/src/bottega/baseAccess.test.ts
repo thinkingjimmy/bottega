@@ -176,7 +176,16 @@ it("re-pins a changed computer only after live verification with the new device 
       "response",
       message.requestId,
       accepted
-        ? { ok: true, value: { identity, routes: [], scopes: [], profile: "profile" } }
+        ? {
+            ok: true,
+            value: {
+              identity,
+              routes: [],
+              scopes: [],
+              profile: "profile",
+              protocol: "baseAccess.v1",
+            },
+          }
         : { ok: false, error: "denied" },
       now,
     );
@@ -194,4 +203,10 @@ it("re-pins a changed computer only after live verification with the new device 
     connectBase("pro", false, rpc, store, prefix + " device-code"),
   ).resolves.toMatchObject({ identity });
   expect(device.get("base-client:pro:pin")).toBe(identity.fingerprint);
+});
+
+it("stops on an incompatible wire version before asking the user for access", async () => {
+  await expect(
+    connectBase("pro", true, async () => ({ version: 2 as 1, packet: "unsupported" }), storage()),
+  ).rejects.toMatchObject({ code: "unsupported" });
 });
