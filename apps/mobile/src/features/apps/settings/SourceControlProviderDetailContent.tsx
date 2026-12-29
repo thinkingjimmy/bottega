@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Environment ID, source control provider kind, discovery query, and server settings.
- * [OUTPUT]: Unified L3 provider detail screen combining status, integrated CLI setup/login/error guidance, conditional offered toggle, and credentials.
- * [POS]: Replaces the raw prose detail view in SettingsSourceControlProviderRouteScreen for all 7 source control providers.
+ * [OUTPUT]: Unified L3 provider detail screen and inline sections combining status, integrated CLI setup/login/error guidance, conditional offered toggle, credentials sheet, and host login rules.
+ * [POS]: Replaces the raw prose detail view in SettingsSourceControlDetailRouteScreens for all 7 source control providers.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -9,7 +9,10 @@ import { useAtomValue } from "@effect/atom-react";
 import { useFocusEffect } from "@react-navigation/native";
 import { sourceControlInstallHintText } from "@t3tools/client-runtime/contract-labels";
 import { isSourceControlProviderOffered } from "@t3tools/client-runtime/operations/projects";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import {
+  sourceControlClients,
+  sourceControlProviderName,
+} from "@t3tools/client-runtime/source-control-clients";
 import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { isManagedSettingPath } from "@t3tools/contracts/managedPolicy";
@@ -46,9 +49,9 @@ import { SettingsSection } from "../../settings/components/SettingsSection";
 import { SettingsSwitchRow } from "../../settings/components/SettingsSwitchRow";
 import { SourceControlAccountSections } from "../../settings/components/SourceControlAccounts";
 import {
-  SourceControlHostFieldsForm,
-  SourceControlTokenForm,
-} from "../../settings/components/SourceControlProvidersSection";
+  SourceControlCredentialSheet,
+  SourceControlCredentialsSection,
+} from "../../settings/components/SourceControlCredentials";
 import { AppSignInRow } from "../../settings/components/SourceControlSignInSection";
 import type { SettingsTarget } from "../../settings/settings-environment-filter";
 import {
@@ -90,9 +93,58 @@ export function SourceControlProviderDetailScreen(props: {
   readonly kind: SourceControlProviderKind;
 }) {
   const gt = useGT();
-  const messages = useMessages();
   const insets = useSafeAreaInsets();
   const { environmentId, kind } = props;
+  const { environments } = useEnvironments();
+  const environment = environments.find(
+    (entry): entry is SettingsTarget =>
+      entry.environmentId === environmentId &&
+      entry.connection.phase === "connected" &&
+      entry.serverConfig !== null,
+  );
+  const discovery = useEnvironmentQuery(
+    sourceControlEnvironment.discovery({ environmentId, input: {} }),
+  );
+  return (
+    <SettingsScreen
+      title={sourceControlProviderName(kind)}
+      actions={
+        environment
+          ? [
+              {
+                accessibilityLabel: gt`Check again`,
+                icon: "arrow.clockwise",
+                loading: discovery.isPending,
+                disabled: discovery.isPending,
+                onPress: discovery.refresh,
+              },
+            ]
+          : undefined
+      }
+    >
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        className="flex-1"
+        contentContainerClassName="gap-6 px-5 pt-4"
+        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
+      >
+        <SourceControlProviderDetailContent environmentId={environmentId} kind={kind} />
+      </ScrollView>
+    </SettingsScreen>
+  );
+}
+
+export function SourceControlProviderDetailContent(props: {
+  readonly environmentId: EnvironmentId;
+  readonly kind: SourceControlProviderKind;
+  /** True when the host screen already renders the shared Offer for projects switch above. */
+  readonly hideOfferedSwitch?: boolean;
+}) {
+  const gt = useGT();
+  const messages = useMessages();
+  const { environmentId, kind, hideOfferedSwitch = false } = props;
   const { environments } = useEnvironments();
   const environment = environments.find(
     (entry): entry is SettingsTarget =>
@@ -125,6 +177,11 @@ export function SourceControlProviderDetailScreen(props: {
     }, [discoveryPending, refreshDiscovery]),
   );
 
+  // Keeps the environment it opened with, so a dropped connection keeps what was typed.
+  const [form, setForm] = useState<{
+    readonly credentialId: string | null;
+    readonly environment: SettingsTarget;
+  } | null>(null);
   const [copiedCommand, setCopiedCommand] = useState<string | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Clears the copy-feedback reset timer on unmount.
@@ -155,9 +212,21 @@ export function SourceControlProviderDetailScreen(props: {
 
   const classified = item ? classifySourceControlProvider(item) : null;
   const guidance = item ? extractProviderCliGuidance(item, definition) : null;
-  const showOffered = item ? shouldShowProviderOfferedSwitch(item, offeredMap) : false;
+  const showOffered =
+    !hideOfferedSwitch && item ? shouldShowProviderOfferedSwitch(item, offeredMap) : false;
   const showOfferedPrimary = showOffered && classified?.category === "authenticated";
   const showOfferedFallback = showOffered && classified?.category !== "authenticated";
+  const credentialSheet =
+    form === null || !definition ? null : (
+      <SourceControlCredentialSheet
+        key={`credential:${form.credentialId ?? "add"}`}
+        environment={environment ?? form.environment}
+        definition={definition}
+        credentialId={form.credentialId}
+        onSaved={discovery.refresh}
+        onClose={() => setForm(null)}
+      />
+    );
 
   const offeredSwitchSection =
     environment && item ? (
@@ -254,59 +323,157 @@ export function SourceControlProviderDetailScreen(props: {
     }
   }
 
+  if (!environment || !definition) {
+    return (
+      <>
+        <Text className="px-2 text-base text-foreground-muted">
+          <T>Connect this environment to change its settings.</T>
+        </Text>
+        {credentialSheet}
+      </>
+    );
+  }
+
   return (
-    <SettingsScreen
-      title={
-        definition?.label ??
-        gt({ context: "settings page of one source control provider" })`Provider`
-      }
-      actions={
-        environment
-          ? [
-              {
-                accessibilityLabel: gt`Check again`,
-                icon: "arrow.clockwise",
-                loading: discovery.isPending,
-                disabled: discovery.isPending,
-                onPress: discovery.refresh,
-              },
-            ]
-          : undefined
-      }
-    >
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        className="flex-1"
-        contentContainerClassName="gap-6 px-5 pt-4"
-        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
-      >
-        {!environment || !definition ? (
-          <Text className="px-2 text-base text-foreground-muted">
-            <T>Connect this environment to change its settings.</T>
-          </Text>
-        ) : (
-          <>
-            {(item && classified) || discovery.error !== null ? (
-              <SettingsSection
-                title={environment.label}
-                titleIcon={
-                  <EnvironmentMachineSymbol
-                    kind={resolveEnvironmentMachineKind(environment.serverConfig)}
-                    size={14}
-                    tintColorClassName="accent-icon-muted"
+    <>
+      {(item && classified) || discovery.error !== null ? (
+        <SettingsSection
+          title={environment.label}
+          titleIcon={
+            <EnvironmentMachineSymbol
+              kind={resolveEnvironmentMachineKind(environment.serverConfig)}
+              size={14}
+              tintColorClassName="accent-icon-muted"
+            />
+          }
+        >
+          <View className="gap-3 p-4">
+            {discovery.error !== null ? (
+              <View className="gap-2.5">
+                <View className="rounded-xl border border-danger-border bg-danger px-3 py-2.5">
+                  <Text selectable className="text-xs leading-relaxed text-danger-foreground">
+                    {discovery.error}
+                  </Text>
+                </View>
+                <View className="flex-row justify-end">
+                  <Button
+                    label={gt`Check again`}
+                    tone="secondary"
+                    size="compact"
+                    loading={discovery.isPending}
+                    onPress={discovery.refresh}
                   />
-                }
-              >
-                <View className="gap-3 p-4">
-                  {discovery.error !== null ? (
-                    <View className="gap-2.5">
+                </View>
+              </View>
+            ) : null}
+
+            {item && classified ? (
+              <>
+                <View
+                  className={cn(
+                    "gap-1.5",
+                    discovery.error !== null && "border-t border-foreground/10 pt-3",
+                  )}
+                >
+                  <View className="flex-row items-center gap-1.5">
+                    <ConnectionStatusDot
+                      state={dotStateForDetailTone(classified.tone)}
+                      pulse={false}
+                      size={8}
+                    />
+                    <Text
+                      className={cn(
+                        "min-w-0 flex-1 text-base font-t3-semibold",
+                        titleClassForDetailTone(classified.tone),
+                      )}
+                    >
+                      {statusTitle}
+                    </Text>
+                  </View>
+
+                  <Text selectable className="text-sm leading-relaxed text-foreground-muted">
+                    {statusDescription}
+                  </Text>
+
+                  {classified.version ? (
+                    <Text selectable className="font-mono text-xs text-foreground-muted">
+                      {classified.version}
+                    </Text>
+                  ) : null}
+                </View>
+
+                {cliStepTitle ? (
+                  <View className="gap-2.5 border-t border-foreground/10 pt-3">
+                    <Text className="text-xs font-t3-semibold text-foreground">{cliStepTitle}</Text>
+
+                    {cliCommand ? (
+                      <View className="flex-row items-center justify-between gap-2.5 rounded-2xl border border-border bg-screen px-3 py-2.5">
+                        <Text
+                          selectable
+                          className="min-w-0 flex-1 font-mono text-xs leading-relaxed text-foreground"
+                        >
+                          {cliCommand}
+                        </Text>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={
+                            copiedCommand === cliCommand ? gt`Copied` : gt`Copy command`
+                          }
+                          onPress={() => copyToClipboard(cliCommand)}
+                          className="min-h-8 shrink-0 flex-row items-center gap-1 rounded-xl bg-foreground px-3 py-1.5 active:opacity-75"
+                        >
+                          <SymbolView
+                            name={copiedCommand === cliCommand ? "checkmark" : "doc.on.doc"}
+                            size={12}
+                            tintColorClassName="accent-screen"
+                          />
+                          <Text className="text-xs font-t3-medium text-screen">
+                            {copiedCommand === cliCommand ? gt`Copied` : gt`Copy`}
+                          </Text>
+                        </Pressable>
+                      </View>
+                    ) : null}
+
+                    {docsUrl || discovery.error === null ? (
+                      <View className="flex-row items-center justify-between gap-2">
+                        {docsUrl ? (
+                          <Button
+                            label={gt`Install docs`}
+                            icon="arrow.up.right"
+                            tone="text"
+                            size="compact"
+                            onPress={() => void tryOpenExternalUrl(docsUrl, "provider-auth")}
+                          />
+                        ) : (
+                          <View />
+                        )}
+                        {discovery.error === null ? (
+                          <Button
+                            label={gt`Check again`}
+                            tone="secondary"
+                            size="compact"
+                            loading={discovery.isPending}
+                            onPress={discovery.refresh}
+                          />
+                        ) : null}
+                      </View>
+                    ) : null}
+                  </View>
+                ) : null}
+
+                {diagnosticDetail !== null || (showCardCheckAgain && discovery.error === null) ? (
+                  <View className="gap-2.5 border-t border-foreground/10 pt-3">
+                    {diagnosticDetail !== null ? (
                       <View className="rounded-xl border border-danger-border bg-danger px-3 py-2.5">
-                        <Text selectable className="text-xs leading-relaxed text-danger-foreground">
-                          {discovery.error}
+                        <Text
+                          selectable
+                          className="font-mono text-xs leading-relaxed text-danger-foreground"
+                        >
+                          {diagnosticDetail}
                         </Text>
                       </View>
+                    ) : null}
+                    {showCardCheckAgain && discovery.error === null ? (
                       <View className="flex-row justify-end">
                         <Button
                           label={gt`Check again`}
@@ -316,205 +483,67 @@ export function SourceControlProviderDetailScreen(props: {
                           onPress={discovery.refresh}
                         />
                       </View>
-                    </View>
-                  ) : null}
-
-                  {item && classified ? (
-                    <>
-                      <View
-                        className={cn(
-                          "gap-1.5",
-                          discovery.error !== null && "border-t border-foreground/10 pt-3",
-                        )}
-                      >
-                        <View className="flex-row items-center gap-1.5">
-                          <ConnectionStatusDot
-                            state={dotStateForDetailTone(classified.tone)}
-                            pulse={false}
-                            size={8}
-                          />
-                          <Text
-                            className={cn(
-                              "min-w-0 flex-1 text-base font-t3-semibold",
-                              titleClassForDetailTone(classified.tone),
-                            )}
-                          >
-                            {statusTitle}
-                          </Text>
-                        </View>
-
-                        <Text selectable className="text-sm leading-relaxed text-foreground-muted">
-                          {statusDescription}
-                        </Text>
-
-                        {classified.version ? (
-                          <Text selectable className="font-mono text-xs text-foreground-muted">
-                            {classified.version}
-                          </Text>
-                        ) : null}
-                      </View>
-
-                      {cliStepTitle ? (
-                        <View className="gap-2.5 border-t border-foreground/10 pt-3">
-                          <Text className="text-xs font-t3-semibold text-foreground">
-                            {cliStepTitle}
-                          </Text>
-
-                          {cliCommand ? (
-                            <View className="flex-row items-center justify-between gap-2.5 rounded-2xl border border-border bg-screen px-3 py-2.5">
-                              <Text
-                                selectable
-                                className="min-w-0 flex-1 font-mono text-xs leading-relaxed text-foreground"
-                              >
-                                {cliCommand}
-                              </Text>
-                              <Pressable
-                                accessibilityRole="button"
-                                accessibilityLabel={
-                                  copiedCommand === cliCommand ? gt`Copied` : gt`Copy command`
-                                }
-                                onPress={() => copyToClipboard(cliCommand)}
-                                className="min-h-8 shrink-0 flex-row items-center gap-1 rounded-xl bg-foreground px-3 py-1.5 active:opacity-75"
-                              >
-                                <SymbolView
-                                  name={copiedCommand === cliCommand ? "checkmark" : "doc.on.doc"}
-                                  size={12}
-                                  tintColorClassName="accent-screen"
-                                />
-                                <Text className="text-xs font-t3-medium text-screen">
-                                  {copiedCommand === cliCommand ? gt`Copied` : gt`Copy`}
-                                </Text>
-                              </Pressable>
-                            </View>
-                          ) : null}
-
-                          {docsUrl || discovery.error === null ? (
-                            <View className="flex-row items-center justify-between gap-2">
-                              {docsUrl ? (
-                                <Button
-                                  label={gt`Install docs`}
-                                  icon="arrow.up.right"
-                                  tone="text"
-                                  size="compact"
-                                  onPress={() => void tryOpenExternalUrl(docsUrl, "provider-auth")}
-                                />
-                              ) : (
-                                <View />
-                              )}
-                              {discovery.error === null ? (
-                                <Button
-                                  label={gt`Check again`}
-                                  tone="secondary"
-                                  size="compact"
-                                  loading={discovery.isPending}
-                                  onPress={discovery.refresh}
-                                />
-                              ) : null}
-                            </View>
-                          ) : null}
-                        </View>
-                      ) : null}
-
-                      {diagnosticDetail !== null ||
-                      (showCardCheckAgain && discovery.error === null) ? (
-                        <View className="gap-2.5 border-t border-foreground/10 pt-3">
-                          {diagnosticDetail !== null ? (
-                            <View className="rounded-xl border border-danger-border bg-danger px-3 py-2.5">
-                              <Text
-                                selectable
-                                className="font-mono text-xs leading-relaxed text-danger-foreground"
-                              >
-                                {diagnosticDetail}
-                              </Text>
-                            </View>
-                          ) : null}
-                          {showCardCheckAgain && discovery.error === null ? (
-                            <View className="flex-row justify-end">
-                              <Button
-                                label={gt`Check again`}
-                                tone="secondary"
-                                size="compact"
-                                loading={discovery.isPending}
-                                onPress={discovery.refresh}
-                              />
-                            </View>
-                          ) : null}
-                        </View>
-                      ) : null}
-                    </>
-                  ) : null}
-                </View>
-              </SettingsSection>
+                    ) : null}
+                  </View>
+                ) : null}
+              </>
             ) : null}
+          </View>
+        </SettingsSection>
+      ) : null}
 
-            {showOfferedPrimary ? offeredSwitchSection : null}
+      {showOfferedPrimary ? offeredSwitchSection : null}
 
-            {appSignIn ? (
-              <SettingsSection
-                title={gt({ context: "settings section title" })`Sign in`}
-                footer={gt`A far higher API rate limit than a personal token or CLI login.`}
-              >
-                <AppSignInRow
-                  environment={environment}
-                  label={appSignIn.appName}
-                  definition={definition}
-                  appSignIn={appSignIn}
-                  disabled={disabled}
-                />
-              </SettingsSection>
-            ) : null}
+      {appSignIn ? (
+        <SettingsSection
+          title={gt({ context: "settings section title" })`Sign in`}
+          footer={gt`A far higher API rate limit than a personal token or CLI login.`}
+        >
+          <AppSignInRow
+            environment={environment}
+            label={appSignIn.appName}
+            definition={definition}
+            appSignIn={appSignIn}
+            disabled={disabled}
+          />
+        </SettingsSection>
+      ) : null}
 
-            {!credentials && definition.settings ? (
-              <SettingsSection title={gt`Credentials`}>
-                <SourceControlHostFieldsForm
-                  environment={environment}
-                  definition={definition}
-                  settings={definition.settings}
-                  disabled={disabled}
-                  onSaved={discovery.refresh}
-                />
-              </SettingsSection>
-            ) : null}
+      {credentials || definition.settings ? (
+        <SourceControlCredentialsSection
+          environment={environment}
+          definition={definition}
+          title={
+            !credentials
+              ? gt`Credentials`
+              : appSignIn
+                ? gt`Or use your own credentials`
+                : gt`Tokens`
+          }
+          disabled={disabled}
+          onOpen={(credentialId) => setForm({ credentialId, environment })}
+        />
+      ) : null}
 
-            {credentials ? (
-              <SettingsSection
-                title={
-                  appSignIn
-                    ? gt`Or use your own credentials`
-                    : gt({ context: "access token field" })`Token`
-                }
-              >
-                <SourceControlTokenForm
-                  environment={environment}
-                  definition={definition}
-                  credentials={credentials}
-                  disabled={disabled}
-                  onSaved={discovery.refresh}
-                />
-              </SettingsSection>
-            ) : null}
+      {credentials && item?.status === "available" ? (
+        <SourceControlAccountSections
+          environment={environment}
+          definition={definition}
+          credentials={credentials}
+          auth={item.auth}
+          scanning={discovery.isPending}
+          managed={
+            isManagedSettingPath(policy, "sourceControlHosts")
+              ? gt`Managed by ${{ organization: policy?.organization }}.`
+              : undefined
+          }
+          disabled={disabled}
+          onScan={discovery.refresh}
+        />
+      ) : null}
 
-            {credentials && item?.status === "available" ? (
-              <SourceControlAccountSections
-                environment={environment}
-                definition={definition}
-                credentials={credentials}
-                auth={item.auth}
-                scanning={discovery.isPending}
-                managed={
-                  isManagedSettingPath(policy, "sourceControlHosts")
-                    ? gt`Managed by ${{ organization: policy?.organization }}.`
-                    : undefined
-                }
-                disabled={disabled}
-                onScan={discovery.refresh}
-              />
-            ) : null}
-
-            {showOfferedFallback ? offeredSwitchSection : null}
-          </>
-        )}
-      </ScrollView>
-    </SettingsScreen>
+      {showOfferedFallback ? offeredSwitchSection : null}
+      {credentialSheet}
+    </>
   );
 }

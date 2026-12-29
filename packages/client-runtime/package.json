@@ -261,6 +261,18 @@
       "types": "./src/environmentForm.ts",
       "default": "./src/environmentForm.ts"
     },
+    "./source-control-credentials": {
+      "types": "./src/sourceControlCredentials.ts",
+      "default": "./src/sourceControlCredentials.ts"
+    },
+    "./source-control-hosts": {
+      "types": "./src/sourceControlHosts.ts",
+      "default": "./src/sourceControlHosts.ts"
+    },
+    "./issue-tracker-hosts": {
+      "types": "./src/issueTrackerHosts.ts",
+      "default": "./src/issueTrackerHosts.ts"
+    },
     "./source-control-accounts": {
       "types": "./src/sourceControlAccounts.ts",
       "default": "./src/sourceControlAccounts.ts"
