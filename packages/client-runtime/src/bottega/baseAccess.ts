@@ -484,6 +484,7 @@ export async function resolveReview(
     (card.binding &&
       (card.binding.pro !== pro.identity.id ||
         card.binding.source.sourceId !== catalog.source.sourceId ||
+        card.binding.source.generation !== catalog.source.generation ||
         card.binding.tableId !== table.id))
   )
     throw new BaseProblem({ code: "stale" });
@@ -495,7 +496,12 @@ export async function resolveReview(
           tableId: table.id,
           query: "query" in card.intent ? card.intent.query : {},
         };
-  if (scope.source.sourceId !== catalog.source.sourceId || scope.tableId !== table.id)
+  if (
+    scope.source.environmentId !== pro.identity.id ||
+    scope.source.sourceId !== catalog.source.sourceId ||
+    scope.source.generation !== catalog.source.generation ||
+    scope.tableId !== table.id
+  )
     throw new BaseProblem({ code: "stale" });
   if ("operation" in card.intent) {
     if (card.intent.operation === "update" && !card.binding?.grantId)
@@ -538,12 +544,20 @@ export function matchingSources(
   selection?: BaseViewScope,
 ) {
   const source = "query" in card.intent ? card.intent.source : card.intent.target;
+  if (card.choices.length && !card.binding) return [];
   if (card.selectionId && !selection && "query" in card.intent) return [];
+  const pinned = "query" in card.intent && selection ? selection : card.binding;
   return choices.filter((c) => {
-    if (selection && "query" in card.intent)
-      return selection.source.environmentId === c.environmentId && selection.tableId === c.tableId;
-    if (card.binding)
-      return card.binding.pro === c.environmentId && c.tableId === card.binding.tableId;
+    if (pinned) {
+      const { target } = pinned.source;
+      return (
+        pinned.source.environmentId === c.environmentId &&
+        pinned.tableId === c.tableId &&
+        (target.kind === "appData"
+          ? c.target.kind === "appData" && target.dataId === c.target.dataId
+          : c.target.kind === "project" && target.projectId === c.target.projectId)
+      );
+    }
     return (
       c.name.toLowerCase() === source.toLowerCase() ||
       c.label.split(" · ").some((part) => part.toLowerCase() === source.toLowerCase())
@@ -587,7 +601,7 @@ export async function attachBaseSelection(
   const bindings = await mini.call<
     { bindingId: string; source: BaseViewScope["source"]; tableId: string }[]
   >({ op: "bindings", threadId });
-  const matching = bindings.filter(
+  const matching = bindings.find(
     (b) =>
       b.source.environmentId === source.environmentId &&
       b.source.sourceId === source.sourceId &&
@@ -598,7 +612,7 @@ export async function attachBaseSelection(
     op: "attach",
     selectionId,
     threadId,
-    ...(matching.length === 1 ? { bindingId: matching[0]!.bindingId } : {}),
+    ...(matching ? { bindingId: matching.bindingId } : {}),
   });
   rememberBaseDraft(ref, label, { threadId, selectionId, pro, mini }, chip);
   return {

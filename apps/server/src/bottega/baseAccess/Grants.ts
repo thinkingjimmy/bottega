@@ -197,6 +197,10 @@ export const makeGrants = Effect.fn("BaseAccess.grants")(function* (
       d.pro.fingerprint !== self.fingerprint ||
       d.pro.id !== self.id ||
       d.caller.environmentId !== d.mini.id ||
+      (d.bound &&
+        (d.bound.sourceId !== input.scope.source.sourceId ||
+          d.bound.generation !== input.scope.source.generation ||
+          d.bound.tableId !== input.scope.tableId)) ||
       d.expires <= now ||
       d.expires > now + 65_000 ||
       d.caller.asked !== input.asked ||

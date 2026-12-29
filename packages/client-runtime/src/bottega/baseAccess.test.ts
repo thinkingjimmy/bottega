@@ -21,6 +21,7 @@ import {
   AppDataId,
   BASE_X_SUMMARY_FIELDS,
   type BaseCatalog,
+  type BaseApprovalCard,
   type BaseClientCommand,
   type BaseGrantInfo,
 } from "@t3tools/contracts/bottega";
@@ -31,6 +32,8 @@ import {
   describeBaseQuery,
   describeBasePeriod,
   referenceSelection,
+  matchingSources,
+  resolveReview,
   makeBaseBridge,
   type BaseEndpoint,
   type DeviceStore,
@@ -436,6 +439,78 @@ it("keeps all sources on their original message alongside a newer approval", () 
   expect(completedBaseSources(rows, "old")).toEqual(rows.slice(0, 2));
   expect(completedBaseSources(rows, "new")).toEqual([rows[2]]);
 });
+it("never preselects another dataset with the same table or a replacement generation", async () => {
+  const card: BaseApprovalCard = {
+    requestId: "question",
+    version: 1,
+    messageId: "message",
+    expires: 1,
+    state: "pending",
+    intent: { source: "Books", purpose: "New titles", query: { date: "last7" } },
+    selectionId: null,
+    attemptId: null,
+    choices: [],
+    caller: {
+      environmentId: "mini",
+      projectId: ProjectId.make("project"),
+      generation: "1",
+      threadId: ThreadId.make("thread"),
+      taskId: "task",
+      origin: "user",
+      asked: 1,
+      scratch: false,
+    },
+    binding: {
+      source,
+      tableId,
+      pro: "pro",
+      table: "Books",
+      label: "Library",
+      query: { date: "today" },
+    },
+  };
+  const candidate = {
+    id: "original",
+    environmentId: "pro",
+    label: "Library",
+    target: source.target,
+    tableId,
+    name: "Books",
+  };
+  const copy = {
+    ...candidate,
+    id: "copy",
+    target: { ...source.target, dataId: AppDataId.make("appdata_copy") },
+  };
+  expect(matchingSources(card, [copy, candidate])).toEqual([candidate]);
+  expect(
+    matchingSources({ ...card, selectionId: "selected" }, [copy, candidate], {
+      source,
+      tableId,
+      query: {},
+    }),
+  ).toEqual([candidate]);
+  expect(
+    matchingSources(
+      {
+        ...card,
+        binding: null,
+        choices: [
+          { pro: "pro", label: "Library", table: "Books", bindingId: "one", covered: false },
+        ],
+      },
+      [candidate],
+    ),
+  ).toEqual([]);
+  const pro: BaseEndpoint = {
+    ...endpoint("pro", "reader", []),
+    call: async <T>() => ({ ...catalog, source: { ...source, generation: 2 } }) as T,
+  };
+  await expect(
+    resolveReview(card, candidate, pro, endpoint("mini", "owner", [])),
+  ).rejects.toMatchObject({ code: "stale" });
+});
+
 it.effect("renews only a selection present in the original outgoing draft", () =>
   Effect.gen(function* () {
     const calls: BaseClientCommand[] = [];
@@ -443,10 +518,14 @@ it.effect("renews only a selection present in the original outgoing draft", () =
     const mini: BaseEndpoint = {
       ...endpoint("mini", "writer", []),
       call: async <T>(cmd: BaseClientCommand) => {
-        if (cmd.op === "renewReference") calls.push(cmd);
+        if (cmd.op === "renewReference" || cmd.op === "attach") calls.push(cmd);
         return (
           cmd.op === "bindings"
-            ? []
+            ? [
+                { bindingId: "other", source: { ...source, generation: 2 }, tableId },
+                { bindingId: "first", source, tableId },
+                { bindingId: "second", source, tableId },
+              ]
             : cmd.op === "renewReference"
               ? { renewed: true }
               : { ref: "base_test" }
@@ -457,6 +536,9 @@ it.effect("renews only a selection present in the original outgoing draft", () =
     const link = yield* Effect.promise(() =>
       referenceSelection(mini, thread, source, tableId, "chosen", "My books", pro, "Books · 2"),
     );
+    expect(calls.splice(0)).toEqual([
+      { op: "attach", selectionId: "chosen", threadId: thread, bindingId: "first" },
+    ]);
     expect(baseSelectionLabel("base_test")).toBe("Books · 2");
     expect(baseSelectionLabel("base_test", "detail")).toBe("My books");
     expect(link).not.toContain("Books · 2");

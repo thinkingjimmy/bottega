@@ -320,7 +320,7 @@ function Pending({ card, mini, refresh }: Props) {
         <T>The model will receive the results. They may stay in this conversation.</T>
       </p>
       {"query" in card.intent ? <p>{card.intent.purpose}</p> : null}
-      {card.choices.length > 1 && !card.binding ? (
+      {card.choices.length > 0 && !card.binding ? (
         card.choices.map((c) => (
           <Button
             disabled={!canOperate || busy}
@@ -331,7 +331,14 @@ function Pending({ card, mini, refresh }: Props) {
               void run(() => mini.call({ op: "choose", ...current(card), bindingId: c.bindingId }))
             }
           >
-            {environments.find((e) => e.environmentId === c.pro)?.label} · {c.label} / {c.table}
+            {[
+              environments.find((e) => e.environmentId === c.pro)?.label,
+              c.label,
+              c.table === "x_history" ? gt`Posts` : c.table,
+              c.covered ? gt`Existing access` : gt`Review access`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </Button>
         ))
       ) : (
@@ -478,7 +485,7 @@ function Pending({ card, mini, refresh }: Props) {
           <T>Decline</T>
         </Button>
       ) : null}
-      {canOperate && !matches.length && card.choices.length < 2 ? (
+      {canOperate && !matches.length && !card.choices.length ? (
         <Button variant="ghost" size="sm" onClick={() => connect(true)}>
           {gt`Connect a computer`}
         </Button>

@@ -163,6 +163,7 @@ export const BaseDecision = Schema.Struct({
   routes: list(id, 8),
   returnRoutes: Schema.optionalKey(list(id, 8)),
   miniProfile: Schema.optionalKey(id),
+  bound: Schema.optionalKey(Schema.Struct({ sourceId: id, generation: Schema.Int, tableId: id })),
   scopeDigest: id,
   expires: Schema.Int,
   duration: Schema.Literals(["once", "project"]),
@@ -451,7 +452,13 @@ export type BaseApprovalCard = {
     query: BaseQuery;
     records?: readonly BaseRecordKey[];
   } | null;
-  choices: readonly { bindingId: string; pro: string; label: string; table: string }[];
+  choices: readonly {
+    bindingId: string;
+    pro: string;
+    label: string;
+    table: string;
+    covered: boolean;
+  }[];
 };
 export type BasePermissions = {
   rows: BaseGrantInfo[];

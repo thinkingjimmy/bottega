@@ -263,12 +263,19 @@ function Request(props: Props & Runner) {
       {"query" in card.intent ? <AppText>{card.intent.purpose}</AppText> : null}
       <AppText className="text-xs text-foreground-muted">{gt`Expires ${{ time: new Date(card.expires).toLocaleString() }}`}</AppText>
       <AppText className="text-xs text-foreground-muted">{gt`The model will receive the results. They may stay in this conversation.`}</AppText>
-      {card.choices.length > 1 && !card.binding ? (
+      {card.choices.length > 0 && !card.binding ? (
         card.choices.map((c) => (
           <BaseAction
             key={c.bindingId}
             disabled={busy || !canOperate}
-            label={[device(c.pro), c.label, c.table].filter(Boolean).join(" · ")}
+            label={[
+              device(c.pro),
+              c.label,
+              c.table === "x_history" ? gt`Posts` : c.table,
+              c.covered ? gt`Existing access` : gt`Review access`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
             onPress={() =>
               run(() => mini.call({ op: "choose", ...version(card), bindingId: c.bindingId }))
             }
