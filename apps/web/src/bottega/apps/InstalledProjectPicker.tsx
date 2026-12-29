@@ -8,6 +8,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { InstalledProjectSummary } from "@t3tools/contracts/bottega";
+import { useLocation } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { ChevronRightIcon, FolderIcon, PlusIcon, SearchIcon } from "lucide-react";
 import { useState } from "react";
@@ -17,7 +18,21 @@ import { Button } from "~/components/ui/button";
 import { Command, CommandItem, CommandList } from "~/components/ui/command";
 import { Kbd } from "~/components/ui/kbd";
 import { environmentProjects } from "~/state/projects";
-import { environmentServerConfigsAtom } from "~/state/server";
+import { serverEnvironment } from "~/state/server";
+import { isAppWindowPath } from "./routes/appWindowPath";
+
+// The project snapshot can arrive before the computer identifies its scratch workspace.
+export function useEligibleProjects(environmentId: EnvironmentId) {
+  const config = useAtomValue(serverEnvironment.configValueAtom(environmentId));
+  const projects = useAtomValue(environmentProjects.projectsAtom);
+  if (!config) return null;
+  return projects.filter(
+    (project) =>
+      project.environmentId === environmentId &&
+      project.archivedAt == null &&
+      !isScratchProject(project, config.scratchWorkspaceRoot),
+  );
+}
 
 export function InstalledProjectPicker({
   environmentId,
@@ -36,20 +51,12 @@ export function InstalledProjectPicker({
 }) {
   const gt = useGT();
   const [query, setQuery] = useState("");
-  const scratch = useAtomValue(
-    environmentServerConfigsAtom,
-    (configs) => configs.get(environmentId)?.scratchWorkspaceRoot,
-  );
-  const projects = useAtomValue(environmentProjects.projectsAtom);
+  const standalone = useLocation({ select: (location) => isAppWindowPath(location.pathname) });
+  const projects = useEligibleProjects(environmentId);
   const linked = new Set(bindings.map((binding) => binding.projectId));
   const term = query.trim().toLowerCase();
-  const choices = projects.filter(
-    (p) =>
-      p.environmentId === environmentId &&
-      p.archivedAt == null &&
-      !linked.has(p.id) &&
-      !isScratchProject(p, scratch) &&
-      p.title.toLowerCase().includes(term),
+  const choices = (projects ?? []).filter(
+    (p) => !linked.has(p.id) && p.title.toLowerCase().includes(term),
   );
 
   const titleCounts = new Map<string, number>();
@@ -93,25 +100,33 @@ export function InstalledProjectPicker({
             ))
           ) : (
             <div role="status" className="px-3 py-8 text-center text-sm text-muted-foreground">
-              {term ? <T>No matching projects.</T> : <T>No projects found</T>}
+              {!projects ? (
+                <T>Loading…</T>
+              ) : term ? (
+                <T>No matching projects.</T>
+              ) : (
+                <T>No projects found</T>
+              )}
             </div>
           )}
         </CommandList>
       </Command>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button
-          size="sm"
-          variant="ghost"
-          className="-ms-2"
-          disabled={busy}
-          onClick={() => {
-            onClose();
-            openCommandPalette({ open: "add-project" });
-          }}
-        >
-          <PlusIcon />
-          <T>Add project</T>
-        </Button>
+        {!standalone ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            className="-ms-2"
+            disabled={busy}
+            onClick={() => {
+              onClose();
+              openCommandPalette({ open: "add-project" });
+            }}
+          >
+            <PlusIcon />
+            <T>Add project</T>
+          </Button>
+        ) : null}
         {bindings.length ? (
           <Button variant="ghost" size="sm" disabled={busy} onClick={onCancel}>
             <T>Cancel</T>

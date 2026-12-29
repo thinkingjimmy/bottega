@@ -9,6 +9,7 @@ import "~/index.css";
 
 import { RegistryContext, RegistryProvider } from "@effect/atom-react";
 import { ProjectId, type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ServerConfig } from "@t3tools/contracts/server";
 import type {
   AppDataId,
   InstalledAppDetail,
@@ -29,7 +30,8 @@ import { page, userEvent } from "vite-plus/test/browser";
 import { toastManager } from "~/components/ui/toast";
 import { environmentCatalog } from "~/connection/catalog";
 import { environmentProjects } from "~/state/projects";
-import { render } from "../../../test/render";
+import { serverEnvironment } from "~/state/server";
+import { act, render } from "../../../test/render";
 import {
   InstalledAppInstallPage,
   type InstalledAppInstallBackend,
@@ -262,8 +264,10 @@ it.each(["cancel", "view", "allow"] as const)(
       archivedAt: null,
     });
     const notes = project("notes", "Course notes");
+    const config = serverEnvironment.configValueAtom(ENV_ID);
     const registry = AtomRegistry.make({
       initialValues: [
+        Atom.initialValue(config, null, { skipInitialRun: true }),
         Atom.initialValue(
           environmentCatalog.catalogValueAtom,
           { isReady: true, entries: new Map() },
@@ -272,7 +276,8 @@ it.each(["cancel", "view", "allow"] as const)(
         Atom.initialValue(
           environmentProjects.projectsAtom,
           [
-            { ...project("scratch", "Temporary"), isScratch: true as const },
+            project("scratch", "Temporary"),
+            { ...project("flagged", "Scratch"), isScratch: true as const },
             { ...project("archive", "Archived"), archivedAt: SAMPLE_DETAIL.updatedAt },
             { ...project("other", "Remote"), environmentId: "other-host" as EnvironmentId },
             project("real", "No project"),
@@ -284,6 +289,7 @@ it.each(["cancel", "view", "allow"] as const)(
       ],
     });
     registry.mount(environmentProjects.projectsAtom);
+    registry.mount(config);
     registry.mount(environmentCatalog.catalogValueAtom);
     using change = vi.spyOn(installedAppsChangeProject, "run");
     change
@@ -321,6 +327,12 @@ it.each(["cancel", "view", "allow"] as const)(
     const dialog = page.getByRole("dialog");
     const search = dialog.getByRole("combobox");
     await expect.element(search).toHaveFocus();
+    expect(dialog.getByRole("option").elements()).toHaveLength(0);
+    const loadConfig = (scratchWorkspaceRoot: string) =>
+      act(() => {
+        registry.ensureNode(config).setInitialValue({ scratchWorkspaceRoot } as ServerConfig);
+      });
+    await loadConfig("/work/scratch");
     expect(
       dialog
         .getByRole("option")
@@ -345,8 +357,13 @@ it.each(["cancel", "view", "allow"] as const)(
         },
       },
     ]);
-    if (decision === "cancel") await userEvent.keyboard("{Escape}");
-    else
+    if (decision === "cancel") {
+      await loadConfig(notes.workspaceRoot);
+      await expect
+        .element(dialog.getByRole("button", { name: "Allow read and write" }))
+        .not.toBeInTheDocument();
+      await userEvent.keyboard("{Escape}");
+    } else
       await userEvent.click(
         dialog.getByRole("button", {
           name: decision === "view" ? "Allow viewing only" : "Allow read and write",
@@ -367,18 +384,39 @@ it.each(["cancel", "view", "allow"] as const)(
 );
 
 it.each([true, false])(
-  "keeps the host’s recovery page for declined reads available only to managers (canManage: %s)",
+  "filters linked projects and leaves read recovery available only to managers (canManage: %s)",
   async (canManage) => {
     await using screen = await render(
       withEmptyCatalog(
         <InstalledProjectManager
           environmentId={ENV_ID}
-          app={{ ...PROJECT_APP, canManage, bindings: [{ ...FIRST_BINDING, canRead: false }] }}
+          app={{
+            ...PROJECT_APP,
+            canManage,
+            bindings: [
+              FIRST_BINDING,
+              {
+                ...FIRST_BINDING,
+                bindingId: "binding-2",
+                projectId: ProjectId.make("second"),
+                projectName: "Second project",
+                canRead: false,
+              },
+            ],
+          }}
         />,
       ),
     );
-    await expect.element(screen.getByText("This version needs new read access.")).toBeVisible();
-    expect(screen.getByRole("link", { name: "Open" }).elements()).toHaveLength(canManage ? 1 : 0);
+    await userEvent.click(screen.getByRole("button", { name: "Choose a project" }));
+    const dialog = page.getByRole("dialog");
+    await expect.element(dialog.getByText("First project")).toBeVisible();
+    const search = dialog.getByRole("searchbox");
+    await userEvent.fill(search, "SECOND");
+    await expect.element(dialog.getByText("First project")).not.toBeInTheDocument();
+    await expect.element(dialog.getByText("Second project")).toBeVisible();
+    expect(dialog.getByRole("link", { name: "Open" }).elements()).toHaveLength(canManage ? 1 : 0);
+    await userEvent.fill(search, "First");
+    await expect.element(dialog.getByRole("link", { name: "Open" })).toBeVisible();
   },
 );
 
@@ -404,6 +442,7 @@ it("opens only an approved binding and keeps the other project behind its review
         }}
       />,
     ),
+    { router: "/app-window/project-1/notes" },
   );
   await expect.element(page.getByText("View only").first()).toBeVisible();
   await expect.element(page.getByRole("button", { name: "Review access" })).toBeVisible();
@@ -419,7 +458,8 @@ it("opens only an approved binding and keeps the other project behind its review
     .element(page.getByRole("button", { name: "Unlink" }).first())
     .not.toBeInTheDocument();
   await userEvent.click(page.getByRole("button", { name: "Link another project" }));
-  await expect.element(page.getByRole("button", { name: "Add project" })).toBeVisible();
+  await expect.element(page.getByRole("combobox")).toBeVisible();
+  expect(page.getByRole("button", { name: "Add project" }).elements()).toHaveLength(0);
   await userEvent.click(page.getByRole("button", { name: "Cancel" }));
   await expect.element(link).toBeVisible();
 
@@ -678,6 +718,32 @@ it("shows Space on non-desktop clients and skips older releases when checking fo
     .toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Uninstall" }));
   await vi.waitFor(() => expect(uninstalled).toBe(true));
+});
+
+it("keeps the remote computer when opening an App or its available Space data without a primary", async () => {
+  const directory = (dataUnavailable: boolean) =>
+    withEmptyCatalog(
+      <InstalledAppsSection
+        appsOverride={[{ environmentId: ENV_ID, app: { ...SAMPLE_DETAIL, dataUnavailable } }]}
+      />,
+    );
+  await using screen = await render(directory(true), { router: "/apps" });
+  const open = screen.getByRole("link", { name: "Open X" });
+  expect(open.element().getAttribute("href")).toContain("environmentId=" + ENV_ID);
+  const menu = screen.getByRole("button", { name: "App options for X" });
+  const data = page.getByRole("menuitem", { name: "Open data in Space" });
+  await userEvent.click(menu);
+  await expect.element(page.getByRole("menu")).toBeVisible();
+  expect(data.elements()).toHaveLength(0);
+  await userEvent.keyboard("{Escape}");
+  await screen.rerender(directory(false));
+  await userEvent.click(menu);
+  await userEvent.click(data);
+  await vi.waitFor(() =>
+    expect(screen.router?.state.location.href).toBe(
+      `/apps/space/data/${DATA_ID}?environmentId=${ENV_ID}`,
+    ),
+  );
 });
 
 it("rejects unsafe pasted links and accepts official install links in the Apps directory", async () => {

@@ -21,6 +21,7 @@ import {
   HistoryIcon,
   Link2OffIcon,
   PlusIcon,
+  SearchIcon,
   Trash2Icon,
 } from "lucide-react";
 import { useContext, useState } from "react";
@@ -35,6 +36,7 @@ import {
   DialogTitle,
 } from "~/components/ui/dialog";
 import { MenuItem } from "~/components/ui/menu";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group";
 import { Spinner } from "~/components/ui/spinner";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { useEnvironmentLabel } from "~/state/environments";
@@ -88,9 +90,11 @@ export function InstalledProjectManager({
     selectionOnly || initiallyOpen ? { action: bindings.length ? "projects" : "choose" } : null,
   );
   const [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   function show(next: Step | null) {
+    setQuery("");
     setError(null);
     setStep(next);
     if (!next) onClose?.();
@@ -166,6 +170,11 @@ export function InstalledProjectManager({
   const picker = step?.action === "choose";
   const reviewing = step?.action === "review";
   const list = step?.action === "projects";
+  const term = query.trim().toLowerCase();
+  const matches =
+    term && bindings.length > 1
+      ? bindings.filter((b) => b.projectName.toLowerCase().includes(term))
+      : bindings;
   const upgrade = reviewing && bindings.some((b) => b.projectId === step.pending.projectId);
   const description = picker || list ? hostLabel : (app.repo ?? app.packageId);
   const menuTitle =
@@ -304,6 +313,7 @@ export function InstalledProjectManager({
             />
           ) : reviewing ? (
             <InstalledProjectConsent
+              environmentId={environmentId}
               request={step.pending}
               busy={busy}
               upgrade={upgrade}
@@ -322,9 +332,32 @@ export function InstalledProjectManager({
             />
           ) : list ? (
             <>
+              {bindings.length > 1 ? (
+                <div className="px-6 pt-1 pb-2">
+                  <InputGroup>
+                    <InputGroupAddon>
+                      <SearchIcon />
+                    </InputGroupAddon>
+                    <InputGroupInput
+                      type="search"
+                      aria-label={gt`Search projects`}
+                      placeholder={gt`Search projects`}
+                      autoFocus
+                      value={query}
+                      onValueChange={setQuery}
+                      readOnly={busy}
+                    />
+                  </InputGroup>
+                </div>
+              ) : null}
               <DialogPanel>
                 <div className="space-y-1">
-                  {bindings.map((b) => (
+                  {!matches.length ? (
+                    <div role="status" className="py-6 text-center text-sm text-muted-foreground">
+                      <T>No matching projects.</T>
+                    </div>
+                  ) : null}
+                  {matches.map((b) => (
                     <div
                       key={b.bindingId}
                       className="flex min-w-0 items-center gap-2 py-1.5 text-sm"

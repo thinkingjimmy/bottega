@@ -4,15 +4,17 @@
  * [POS]: Replaces the project list in the same host dialog before access is granted.
  * [PROTOCOL]: Update this header when making changes.
  */
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
   InstalledProjectChange,
   InstalledProjectChangeResult,
 } from "@t3tools/contracts/bottega";
-import { T } from "gt-react";
-import { EyeIcon, FilePenLineIcon, FolderIcon, ImagePlusIcon } from "lucide-react";
+import { T, useGT } from "gt-react";
+import { EyeIcon, FolderIcon } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { DialogFooter, DialogPanel } from "~/components/ui/dialog";
 import { AccessRules, WriteLimits } from "./WorkspaceAccess";
+import { useEligibleProjects } from "./InstalledProjectPicker";
 
 type Request = NonNullable<InstalledProjectChangeResult["pending"]>;
 
@@ -43,58 +45,42 @@ function RequestedAccess({ request }: { request: Request }) {
         <EyeIcon className="size-4 shrink-0 text-muted-foreground" />
         <T>Read the entire project</T>
       </div>
-      {writeLimits.map((limit) => {
-        const Icon = limit.operation === "writeText" ? FilePenLineIcon : ImagePlusIcon;
-        return (
-          <div key={limit.operation + limit.directory} className="flex items-start gap-3">
-            <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-            <div className="min-w-0 space-y-0.5">
-              {limit.operation === "writeText" ? (
-                <T>Update existing text files</T>
-              ) : (
-                <T>Create new images</T>
-              )}
-              <div className="break-all text-xs text-muted-foreground">
-                {limit.directory === "." ? (
-                  <T>Entire project folder</T>
-                ) : (
-                  <code dir="ltr">{limit.directory}/</code>
-                )}
-              </div>
-              <p className="wrap-anywhere text-xs text-muted-foreground">
-                {limit.direct ? (
-                  <>
-                    <T>Direct children only</T> ·{" "}
-                  </>
-                ) : null}
-                {limit.extensions.length ? (
-                  <>
-                    <span dir="ltr">{limit.extensions.join(", ")}</span> ·{" "}
-                  </>
-                ) : null}
-                {limit.maxBytes / 1048576} MiB
-              </p>
-            </div>
-          </div>
-        );
-      })}
+      <WriteLimits limits={writeLimits} write={write} detailed />
     </div>
   );
 }
 
 export function InstalledProjectConsent({
+  environmentId,
   request,
   busy,
   upgrade,
   onBack,
   onConfirm,
 }: {
+  environmentId: EnvironmentId;
   request: Request;
   busy: boolean;
   upgrade: boolean;
   onBack: () => void;
   onConfirm: (choice: Extract<InstalledProjectChange, { action: "confirm" }>["decision"]) => void;
 }) {
+  const gt = useGT();
+  const projects = useEligibleProjects(environmentId);
+  if (!upgrade && !projects?.some((project) => project.id === request.projectId)) {
+    return (
+      <>
+        <DialogPanel>
+          <p role="alert">{projects ? gt`Project unavailable` : <T>Loading…</T>}</p>
+        </DialogPanel>
+        <DialogFooter>
+          <Button variant="outline" disabled={busy} onClick={onBack}>
+            <T>Back</T>
+          </Button>
+        </DialogFooter>
+      </>
+    );
+  }
   const offerView = !upgrade && request.read.length > 0 && request.write.length > 0;
   return (
     <>

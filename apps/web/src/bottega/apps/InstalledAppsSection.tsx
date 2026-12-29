@@ -5,8 +5,6 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { InstalledAppSummary } from "@t3tools/contracts/bottega";
 import { parseAppInstallLink, X_APP_SOURCE } from "@t3tools/shared/bottega/appInstallLinks";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
@@ -32,7 +30,7 @@ import { useInstalledAppsCatalog, type ScopedInstalledAppSummary } from "./useIn
 export function InstalledAppsSection({
   appsOverride,
 }: {
-  readonly appsOverride?: readonly InstalledAppSummary[] | undefined;
+  readonly appsOverride?: readonly ScopedInstalledAppSummary[];
 }) {
   const gt = useGT();
   const navigate = useNavigate();
@@ -41,12 +39,7 @@ export function InstalledAppsSection({
     projectEntries,
     primaryEnvironmentId,
   } = useInstalledAppsCatalog();
-  const entries: readonly ScopedInstalledAppSummary[] = appsOverride
-    ? appsOverride.map((app) => ({
-        environmentId: (primaryEnvironmentId ?? "primary") as EnvironmentId,
-        app,
-      }))
-    : catalogEntries;
+  const entries = appsOverride ?? catalogEntries;
 
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [rawLink, setRawLink] = useState("");
@@ -107,10 +100,7 @@ export function InstalledAppsSection({
             </li>
           ))}
           {entries.map(({ environmentId, environmentLabel, app }) => {
-            const search =
-              primaryEnvironmentId && environmentId !== primaryEnvironmentId
-                ? { environmentId }
-                : {};
+            const search = environmentId === primaryEnvironmentId ? {} : { environmentId };
             return (
               <li key={JSON.stringify([environmentId, app.installationId])} className="min-w-0">
                 <InstalledAppCard
@@ -136,18 +126,20 @@ export function InstalledAppsSection({
                     </Link>
                   }
                 >
-                  <MenuItem
-                    onClick={() =>
-                      void navigate({
-                        to: "/apps/space/data/$dataId",
-                        params: { dataId: app.dataId },
-                        search,
-                      })
-                    }
-                  >
-                    <DatabaseIcon />
-                    <T>Open data in Space</T>
-                  </MenuItem>
+                  {!app.dataUnavailable ? (
+                    <MenuItem
+                      onClick={() =>
+                        void navigate({
+                          to: "/apps/space/data/$dataId",
+                          params: { dataId: app.dataId },
+                          search,
+                        })
+                      }
+                    >
+                      <DatabaseIcon />
+                      <T>Open data in Space</T>
+                    </MenuItem>
+                  ) : null}
                 </InstalledAppCard>
               </li>
             );
