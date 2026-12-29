@@ -106,7 +106,7 @@ export function describeBaseQuery(
     | "empty"
     | "notEmpty",
     string
-  >,
+  > & { searchIn: (term: string, fields: string) => string },
 ) {
   const { date, aggregate } = query;
   const interval =
@@ -118,7 +118,9 @@ export function describeBaseQuery(
   return [
     interval,
     query.dateField,
-    query.search,
+    aggregate && query.search && query.fields?.length
+      ? labels.searchIn(query.search, query.fields.join(", "))
+      : query.search,
     query.filters
       ?.map((f) =>
         f.op === "empty" || f.op === "notEmpty"

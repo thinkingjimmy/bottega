@@ -383,6 +383,7 @@ it("shows the full approved aggregate and filters without presenting them as det
     all: "All dates",
     day: "Day viewed",
     posts: "Post summary",
+    searchIn: (term: string, fields: string) => `Search for ${term} in ${fields}`,
     count: "Count",
     sum: "Sum",
     avg: "Average",
@@ -404,6 +405,16 @@ it("shows the full approved aggregate and filters without presenting them as det
       labels,
     ),
   ).toBe("Last 30 days · date · currency eq EUR · category · Sum · amount");
+  expect(
+    describeBaseQuery(
+      {
+        fields: ["merchant", "memo"],
+        search: "book",
+        aggregate: { group: "category", fn: "count" },
+      },
+      labels,
+    ),
+  ).toBe("All dates · Search for book in merchant, memo · category · Count");
   expect(
     describeBaseQuery(
       {
