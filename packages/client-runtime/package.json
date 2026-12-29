@@ -313,6 +313,14 @@
       "types": "./src/preview/agentBrowserHalo.ts",
       "default": "./src/preview/agentBrowserHalo.ts"
     },
+    "./settings-text-drafts": {
+      "types": "./src/settingsTextDrafts.ts",
+      "default": "./src/settingsTextDrafts.ts"
+    },
+    "./worktree-cleanup-settings": {
+      "types": "./src/worktreeCleanupSettings.ts",
+      "default": "./src/worktreeCleanupSettings.ts"
+    },
     "./worktree-setup": {
       "types": "./src/worktreeSetup.ts",
       "default": "./src/worktreeSetup.ts"
