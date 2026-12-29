@@ -27,6 +27,8 @@ import * as Dialog from "../../../components/ui/Dialog";
 import { ScreenScrollView } from "../../../components/ui/ScreenScrollView";
 import { SearchField } from "../../../components/ui/SearchField";
 import { useBarOverlap } from "../../../components/ui/useBarInset";
+import { useHardwareBack } from "../../../lib/backHandler";
+import { useEnvironmentSessionId } from "../../../state/session";
 import { MobileRetention } from "./MobileRetention";
 import { NativeBasePage } from "../baseAccess/NativeBasePage";
 import { mobileApps } from "../mobileApps";
@@ -83,6 +85,26 @@ interface RowsState {
 }
 
 export function SpaceAppDataRouteScreen(props: StaticScreenProps<SpaceAppDataRouteParams>) {
+  const { environmentId, projectId, dataId, tableId, result, initialPermissions } =
+    props.route.params;
+  const session = useEnvironmentSessionId(environmentId);
+  return (
+    <AppDataPage
+      key={JSON.stringify([
+        session,
+        environmentId,
+        projectId,
+        dataId,
+        tableId,
+        result,
+        initialPermissions,
+      ])}
+      {...props}
+    />
+  );
+}
+
+function AppDataPage(props: StaticScreenProps<SpaceAppDataRouteParams>) {
   const [manage, setManage] = useState(false);
   if (props.route.params.dataId && (manage || props.route.params.dataUnavailable))
     return (
@@ -104,6 +126,10 @@ function ManageAppData({
 }) {
   const gt = useGT();
   const navigation = useNavigation();
+  useHardwareBack(!!onDone, () => {
+    onDone?.();
+    return true;
+  });
   const insets = useSafeAreaInsets();
   const top = useBarOverlap();
 
@@ -341,7 +367,11 @@ function ManageAppData({
 
   return (
     <View className="flex-1 bg-screen" style={{ paddingTop: top }}>
-      <SettingsAppBar title={headerTitle} onBack={onDone ?? (() => navigation.goBack())} />
+      <SettingsAppBar
+        title={headerTitle}
+        guardBack={!!onDone}
+        onBack={onDone ?? (() => navigation.goBack())}
+      />
 
       <ScreenScrollView
         contentInsetAdjustmentBehavior="automatic"
@@ -396,7 +426,7 @@ function ManageAppData({
                   onPress={confirmDeleteDataset}
                   className="rounded-lg border border-border px-2.5 py-1.5 active:opacity-70"
                 >
-                  <AppText className="text-xs font-t3-medium text-danger">{gt`Delete`}</AppText>
+                  <AppText className="text-xs font-t3-medium text-danger-foreground">{gt`Delete`}</AppText>
                 </Pressable>
               ) : null}
             </View>
@@ -423,7 +453,7 @@ function ManageAppData({
                 onPress={confirmClearTable}
                 className="self-start rounded-lg border border-border px-3 py-2 active:opacity-70"
               >
-                <AppText className="text-xs font-t3-medium text-danger">{gt`Clear table`}</AppText>
+                <AppText className="text-xs font-t3-medium text-danger-foreground">{gt`Clear table`}</AppText>
               </Pressable>
             ) : null}
             {/* Visible tables selector */}
@@ -502,7 +532,9 @@ function ManageAppData({
               </View>
             ) : rowsError ? (
               <View className="rounded-2xl border border-border bg-surface px-4 py-6">
-                <AppText className="text-center text-xs text-danger">{rowsError}</AppText>
+                <AppText className="text-center text-xs text-danger-foreground">
+                  {rowsError}
+                </AppText>
               </View>
             ) : rowsLoading && !rowsResult ? (
               <View className="items-center gap-2 py-10">
@@ -572,7 +604,7 @@ function ManageAppData({
                               onPress={() => confirmDeleteRow(row)}
                               className="active:opacity-70"
                             >
-                              <AppText className="text-xs font-t3-medium text-danger">
+                              <AppText className="text-xs font-t3-medium text-danger-foreground">
                                 {gt`Delete row`}
                               </AppText>
                             </Pressable>

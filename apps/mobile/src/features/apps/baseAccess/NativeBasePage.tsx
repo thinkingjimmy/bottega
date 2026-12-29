@@ -49,7 +49,8 @@ import { useBarOverlap } from "../../../components/ui/useBarInset";
 import { scopedThreadKey } from "../../../lib/scopedEntities";
 import { useThreadShells } from "../../../state/entities";
 import { useEnvironments } from "../../../state/environments";
-import { useEnvironmentScope, useEnvironmentSessionId } from "../../../state/session";
+import { useHardwareBack } from "../../../lib/backHandler";
+import { useEnvironmentScope } from "../../../state/session";
 import { appendComposerDraftText } from "../../../state/use-composer-drafts";
 import { selectWorkspaceDetail } from "../../layout/workspace/workspace-detail-selection";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
@@ -543,23 +544,7 @@ export function BaseConversations({
     </View>
   );
 }
-export function NativeBasePage(props: Props) {
-  const session = useEnvironmentSessionId(props.environmentId);
-  return (
-    <Page
-      key={JSON.stringify([
-        session,
-        props.environmentId,
-        props.projectId,
-        props.dataId,
-        props.tableId,
-        props.result,
-      ])}
-      {...props}
-    />
-  );
-}
-function Page({
+export function NativeBasePage({
   environmentId,
   dataId,
   initialPermissions,
@@ -616,13 +601,19 @@ function Page({
       current = false;
     };
   }, [attempt, environmentId, dataId, projectId, choice, result]);
+  const choosingTable = !tableId && !!choice && !!loaded && loaded.catalog.tables.length > 1;
+  const hasParent = !!selection || (!initialPermissions && (permissions || choosingTable));
   const back = () => {
     if (selection) setSelection("");
     else if (initialPermissions) navigation.goBack();
     else if (permissions) showPermissions(false);
-    else if (!tableId && choice && loaded && loaded.catalog.tables.length > 1) choose(undefined);
+    else if (choosingTable) choose(undefined);
     else navigation.goBack();
   };
+  useHardwareBack(hasParent, () => {
+    back();
+    return true;
+  });
   return (
     <View className="flex-1 bg-screen" style={{ paddingTop: top, paddingBottom: insets.bottom }}>
       <SettingsAppBar
@@ -633,6 +624,7 @@ function Page({
               ? gt`Access permissions`
               : (title ?? loaded?.catalog.label ?? gt`Base`)
         }
+        guardBack={hasParent}
         onBack={back}
       />
       {error ? (
