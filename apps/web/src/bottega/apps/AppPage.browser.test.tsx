@@ -1021,4 +1021,20 @@ it("navigates submitted addresses in a browser tab without desktop access", asyn
   expect(current()).toBe("https://first.invalid/");
   await userEvent.click(screen.getByRole("button", { name: "Forward", exact: true }));
   expect(current()).toBe("https://second.invalid/");
+  const openExternal = vi.fn(async () => true);
+  const browserPopup = vi.spyOn(window, "open").mockReturnValue(null);
+  await userEvent.hover(address);
+  vi.stubGlobal("desktopBridge", {
+    ...window.desktopBridge,
+    openExternal,
+    getLocalEnvironmentBootstraps: async () => [],
+  });
+  try {
+    await userEvent.click(screen.getByRole("button", { name: "Open in system browser" }));
+    expect(openExternal).toHaveBeenCalledWith("https://second.invalid/");
+    expect(browserPopup).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+    browserPopup.mockRestore();
+  }
 });

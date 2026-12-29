@@ -22,6 +22,7 @@ import {
   GET_PREFERRED_SYSTEM_LANGUAGES_CHANNEL,
   GET_PRIMARY_PASTE_ENABLED_CHANNEL,
   GET_SYSTEM_LOCALE_CHANNEL,
+  OPEN_EXTERNAL_CHANNEL,
   PREPARE_APP_WINDOW_SSH_CHANNEL,
 } from "../ipc/channels.ts";
 
@@ -78,9 +79,23 @@ export function appWindowEnvironmentId(event: DesktopIpcInvokeEvent | undefined)
   if (window?.isCurrent(event.senderFrame)) return window.environmentId;
 }
 
-export function mayBootstrapAppWindow(event: DesktopIpcInvokeEvent, channel: string): boolean {
+export function mayBootstrapAppWindow(
+  event: DesktopIpcInvokeEvent,
+  channel: string,
+  raw?: unknown,
+): boolean {
   const window = appWindows.get(event.sender);
   if (!window?.isCurrent(event.senderFrame)) return false;
+  if (channel === OPEN_EXTERNAL_CHANNEL) {
+    // The main workspace can also launch editors. App windows may open web pages only.
+    const url = typeof raw === "string" ? URL.parse(raw) : null;
+    return (
+      !!url &&
+      (url.protocol === "https:" || url.protocol === "http:") &&
+      !url.username &&
+      !url.password
+    );
+  }
   if (bootstrapChannels.has(channel)) return true;
   return window.environmentId === undefined
     ? channel === GET_LOCAL_ENVIRONMENT_BEARER_TOKEN_CHANNEL ||

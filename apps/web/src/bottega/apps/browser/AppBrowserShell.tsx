@@ -119,6 +119,7 @@ export function AppBrowserShell({
   const detailWebviewRef = useRef<ElectronWebviewElement | null>(null);
 
   const bridgeHandleRef = useRef<AppBrowserBridgePushHandle | null>(null);
+  const queuedDetail = useRef<string | null>(null);
   const pendingOpen = useRef<{ url: string; expiresAt: number } | null>(null);
   const [detailGate] = useState(() => createDetailInteractionGate());
 
@@ -215,6 +216,7 @@ export function AppBrowserShell({
   };
 
   const handleCloseDetail = async () => {
+    queuedDetail.current = null;
     pendingOpen.current = null;
     setDetailUrl(null);
     setDetailNav(null);
@@ -236,11 +238,16 @@ export function AppBrowserShell({
     subscribed &&
     windowFocused;
   const openPost = async (url: string) => {
-    if (url === (detailNav?.url ?? detailUrl)) return;
+    if (url === (queuedDetail.current ?? detailNav?.url ?? detailUrl)) return;
     const ticket = canRecordVisit ? { url, expiresAt: Date.now() + 15000 } : null;
     pendingOpen.current = ticket;
     if (!detailUrl) {
       setDetailUrl(url);
+      return;
+    }
+    // The manager sends the first navigation state when it registers the detail guest.
+    if (!detailNav) {
+      queuedDetail.current = url;
       return;
     }
     // Keep a single guest so Back visits the previous post before returning to the feed.
@@ -317,7 +324,16 @@ export function AppBrowserShell({
           ? prev
           : nav;
       if (nav.role === "primary") setPrimaryNav(updateIfChanged);
-      else setDetailNav(updateIfChanged);
+      else {
+        setDetailNav(updateIfChanged);
+        const url = queuedDetail.current;
+        queuedDetail.current = null;
+        if (url && url !== nav.url) {
+          void desktop.navigate({ sessionId, role: "detail", url }).catch(() => {
+            if (pendingOpen.current?.url === url) pendingOpen.current = null;
+          });
+        }
+      }
     });
     const stopExternal = desktop.onExternalLink((event) => {
       if (event.sessionId !== sessionId) return;
@@ -349,6 +365,7 @@ export function AppBrowserShell({
 
     return () => {
       disposed = true;
+      queuedDetail.current = null;
       stopObserve();
       stopNav();
       stopExternal();

@@ -173,9 +173,11 @@ export function AppPanelBrowser({
         onOpenInBrowser={
           url && safePanelUrl(url)
             ? () => {
-                if (appPreviewBridge && window.desktopBridge)
-                  void window.desktopBridge.openExternal(url);
-                else window.open(url, "_blank", "noopener,noreferrer");
+                if (window.desktopBridge) {
+                  void window.desktopBridge.openExternal(url).then((opened) => {
+                    if (!opened) reportFailure();
+                  }, reportFailure);
+                } else window.open(url, "_blank", "noopener,noreferrer");
               }
             : undefined
         }

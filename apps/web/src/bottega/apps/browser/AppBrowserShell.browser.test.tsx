@@ -307,15 +307,12 @@ it("walks Cancel -> Reopen -> Allow and record, keeps the App mounted while coll
     emit({ sessionId, event: { kind: "opened", path: "/alice/item/51", account: "demo" } });
   expect.soft(delivered).not.toHaveBeenCalled();
   const firstDetail = screen.container.querySelector('[data-app-browser-webview="detail"]');
+  await openFromFeed(53);
   await openFromFeed(52);
   expect
     .soft(screen.container.querySelector('[data-app-browser-webview="detail"]'))
     .toBe(firstDetail);
-  expect.soft(stub.bridge.navigate).toHaveBeenCalledWith({
-    sessionId,
-    role: "detail",
-    url: "https://reader.example/alice/item/52",
-  });
+  expect.soft(stub.bridge.navigate).not.toHaveBeenCalled();
   const nav = async (id: number) =>
     act(async () => {
       stub.emitNav({
@@ -329,6 +326,14 @@ it("walks Cancel -> Reopen -> Allow and record, keeps the App mounted while coll
         inObserveScope: false,
       });
     });
+  // Registration emits the first detail state. Until then there is no guest to navigate.
+  await nav(51);
+  expect(stub.bridge.navigate).toHaveBeenCalledTimes(1);
+  expect(stub.bridge.navigate).toHaveBeenCalledWith({
+    sessionId,
+    role: "detail",
+    url: "https://reader.example/alice/item/52",
+  });
   await nav(52);
   const back = screen.getByRole("button", { name: "Back", exact: true });
   await userEvent.click(back);

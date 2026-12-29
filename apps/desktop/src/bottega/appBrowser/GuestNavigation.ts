@@ -75,7 +75,7 @@ export function createGuestNavigation(doc: Document, send: (event: Intent | Acti
       const account = () => (rules ? profile(doc, rules.profileLink) : null);
       let previous: string | null | undefined;
       let confirmed = false;
-      const check = () => {
+      const check = (visible?: Element) => {
         if (!rules || !observe || blocked()) return;
         const user = account();
         if (previous !== user) {
@@ -85,15 +85,33 @@ export function createGuestNavigation(doc: Document, send: (event: Intent | Acti
         if (!user || !detail || !cards || confirmed) return;
         const path = normalizeAllowedLink(doc.location.href, origin, observe.allowedLinks);
         if (!path) return;
+        if (visible) {
+          if (!visible.isConnected || !eligible(visible) || permalink(visible, manifest) !== path)
+            return;
+          confirmed = true;
+          intersections?.disconnect();
+          send({ kind: "opened", account: user, path, generation });
+          return;
+        }
+        intersections?.disconnect();
         for (const card of doc.querySelectorAll(cards)) {
-          if (eligible(card) && permalink(card, manifest) === path) {
-            confirmed = true;
-            send({ kind: "opened", account: user, path, generation });
-            break;
-          }
+          if (permalink(card, manifest) === path) intersections?.observe(card);
         }
       };
-      const changes = new MutationObserver(check);
+      // Only the browser knows the visible area after clipping by every scroll container.
+      const intersections =
+        rules && detail
+          ? new IntersectionObserver(
+              (entries) => {
+                for (const { target, isIntersecting, intersectionRect } of entries) {
+                  if (isIntersecting && intersectionRect.width > 0 && intersectionRect.height > 0)
+                    check(target);
+                }
+              },
+              { threshold: Number.EPSILON },
+            )
+          : null;
+      const changes = new MutationObserver(() => check());
       if (rules) {
         changes.observe(doc, {
           subtree: true,
@@ -103,10 +121,6 @@ export function createGuestNavigation(doc: Document, send: (event: Intent | Acti
             ? ["href", "data-href", "style", "class", "hidden", "aria-hidden"]
             : ["href", "data-href"],
         });
-        if (detail) {
-          doc.addEventListener("scroll", check, true);
-          doc.defaultView?.addEventListener("resize", check);
-        }
         check();
       }
       const pending = new Set<() => void>();
@@ -217,8 +231,8 @@ export function createGuestNavigation(doc: Document, send: (event: Intent | Acti
         doc.removeEventListener("click", click, true);
         doc.removeEventListener("contextmenu", click, true);
         doc.removeEventListener("auxclick", click, true);
-        doc.removeEventListener("scroll", check, true);
-        doc.defaultView?.removeEventListener("resize", check);
+        intersections?.disconnect();
+        confirmed = true;
         changes.disconnect();
         for (const cancel of pending) cancel();
       };
