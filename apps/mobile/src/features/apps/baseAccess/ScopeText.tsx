@@ -22,6 +22,8 @@ export function ScopeText({ query, count }: { query: BaseQuery; count?: number |
     day: gt`Day viewed`,
     posts: gt`Authors, handles, post text, completeness, quotes, reposts and links`,
     count: gt`Count`,
+    countDistinct: (field) => gt`Count distinct values in ${{ field }}`,
+    distinctRows: (field) => gt`One row per value in ${{ field }}`,
     sum: gt`Sum`,
     avg: gt`Average`,
     empty: gt`is empty`,

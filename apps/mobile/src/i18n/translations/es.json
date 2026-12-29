@@ -11855,6 +11855,7 @@
   "b55a208cde6310e5": [["host"], " no respondió a tiempo"],
   "b55a46e7bc8068f6": [["environment"], " no comparte su localhost"],
   "b574088365d63a31": ["Ocultar modelo: ", ["provider"], ", ", ["model"]],
+  "b57b44240e6a51f2": ["Contar valores distintos en ", ["field"]],
   "b57dc8241168f7d4": ["¿Eliminar la carpeta vacía «", ["name"], "»?"],
   "b586099637c674fd": [
     [
@@ -14845,6 +14846,7 @@
   "e16a5f04ad34bea6": "Editar tarea programada",
   "e1a304bf7c2b8eb1": "Clave de API",
   "e1a3b3c72fc2b1b5": "Esto quita los datos sin conexión de todos los entornos. Las conexiones, credenciales, datos de la cuenta y preferencias de la app se mantienen.",
+  "e1ad9403ce469460": ["Una fila por cada valor de ", ["field"]],
   "e1b165f1d98ec781": "Se omitió parte del contenido compartido",
   "e1bd85c4f298dc02": "añadir entorno",
   "e1bf0806ee9ffbe2": "submódulos",

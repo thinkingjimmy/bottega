@@ -26,6 +26,7 @@ import {
   type BaseGrantInfo,
 } from "@t3tools/contracts/bottega";
 import {
+  BaseProblem,
   baseConversationChoices,
   completedBaseSources,
   baseSelectionLabel,
@@ -40,7 +41,10 @@ import {
 } from "./baseAccess.ts";
 import { inspectBaseDraft, refreshBaseDraft } from "./baseDrafts.ts";
 import * as Effect from "effect/Effect";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import {
+  appDataManagement,
+  managementStatus,
   authorizeProject,
   pendingRevocations,
   revokeGrant,
@@ -120,6 +124,38 @@ const catalog: BaseCatalog = {
     { id: tableId, version: "edition", name: "Books", events: false, editable: false, fields: [] },
   ],
 };
+it("resumes management with an unchanged dataset after a disconnect and stops on deletion", async () => {
+  vi.useFakeTimers();
+  const registry = AtomRegistry.make();
+  try {
+    let failure: string | undefined;
+    const management = appDataManagement(async () => ({
+      ...endpoint("pro", "reader", []),
+      call: async <T>() => {
+        if (failure) throw new BaseProblem({ code: failure });
+        return { dataVersion: 7 } as T;
+      },
+    }));
+    const summary = management.summaryAtom(EnvironmentId.make("pro"), source.target.dataId);
+    registry.mount(summary);
+    const poll = async (code?: string) => {
+      failure = code;
+      await vi.advanceTimersByTimeAsync(5000);
+      return registry.get(summary);
+    };
+    await vi.advanceTimersByTimeAsync(0);
+    const online = { _tag: "Success", value: { dataVersion: 7 } };
+    expect(registry.get(summary)).toMatchObject(online);
+    expect(managementStatus(await poll("offline"))).toBe("retrying");
+    expect(managementStatus(await poll("unavailable"))).toBe("retrying");
+    expect(await poll()).toMatchObject(online);
+    expect(managementStatus(await poll("missing"))).toBe("missing");
+    expect(managementStatus(await poll())).toBe("missing");
+  } finally {
+    registry.dispose();
+    vi.useRealTimers();
+  }
+});
 function managementGrant(displayed: readonly string[], events = false) {
   const calls: BaseClientCommand[] = [];
   const mini = { ...endpoint("mini", "reader", calls), scopes: [AuthOrchestrationOperateScope] };
@@ -388,11 +424,27 @@ it("shows the full approved aggregate and filters without presenting them as det
     posts: "Post summary",
     searchIn: (term: string, fields: string) => `Search for ${term} in ${fields}`,
     count: "Count",
+    countDistinct: (field: string) => `Count distinct values in ${field}`,
+    distinctRows: (field: string) => `One row per value in ${field}`,
     sum: "Sum",
     avg: "Average",
     empty: "is empty",
     notEmpty: "is not empty",
   };
+  for (const field of [undefined, "title"]) {
+    expect(
+      describeBaseQuery(
+        {
+          distinct: "title",
+          aggregate: { group: "subject", fn: "count", ...(field ? { field } : {}) },
+        },
+        labels,
+      ),
+    ).toBe("All dates · subject · Count distinct values in title");
+  }
+  expect(describeBaseQuery({ distinct: "title", fields: ["author"] }, labels)).toBe(
+    "All dates · One row per value in title · author",
+  );
   expect(
     describeBaseQuery({ fields: ["title"], sort: [{ field: "amount", desc: true }] }, labels),
   ).toContain("amount ↓");

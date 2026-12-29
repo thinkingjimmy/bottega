@@ -11881,6 +11881,7 @@
   "b55a208cde6310e5": [["host"], " n’a pas répondu à temps"],
   "b55a46e7bc8068f6": [["environment"], " ne partage pas son localhost"],
   "b574088365d63a31": ["Masquer le modèle : ", ["provider"], ", ", ["model"]],
+  "b57b44240e6a51f2": ["Compter les valeurs distinctes dans ", ["field"]],
   "b57dc8241168f7d4": ["Supprimer le dossier vide « ", ["name"], " » ?"],
   "b586099637c674fd": [
     [
@@ -14889,6 +14890,7 @@
   "e16a5f04ad34bea6": "Modifier la tâche planifiée",
   "e1a304bf7c2b8eb1": "Clé API",
   "e1a3b3c72fc2b1b5": "Cela supprime les données hors ligne de chaque environnement. Les connexions, identifiants, données du compte et préférences de l’app restent intacts.",
+  "e1ad9403ce469460": ["Une ligne par valeur de ", ["field"]],
   "e1b165f1d98ec781": "Une partie du contenu partagé a été ignorée",
   "e1bd85c4f298dc02": "ajouter un environnement",
   "e1bf0806ee9ffbe2": "sous-modules",

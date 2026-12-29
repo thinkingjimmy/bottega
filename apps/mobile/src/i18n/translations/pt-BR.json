@@ -11831,6 +11831,7 @@
   "b55a208cde6310e5": [["host"], " não respondeu a tempo"],
   "b55a46e7bc8068f6": [["environment"], " não compartilha seu localhost"],
   "b574088365d63a31": ["Ocultar modelo: ", ["provider"], ", ", ["model"]],
+  "b57b44240e6a51f2": ["Contar valores distintos em ", ["field"]],
   "b57dc8241168f7d4": ["Excluir pasta vazia “", ["name"], "”?"],
   "b586099637c674fd": [
     [
@@ -14831,6 +14832,7 @@
   "e16a5f04ad34bea6": "Editar tarefa agendada",
   "e1a304bf7c2b8eb1": "Chave de API",
   "e1a3b3c72fc2b1b5": "Isso remove os dados offline de todos os ambientes. Conexões, credenciais, dados da conta e preferências do app permanecem intactos.",
+  "e1ad9403ce469460": ["Uma linha por valor em ", ["field"]],
   "e1b165f1d98ec781": "Parte do conteúdo compartilhado foi ignorada",
   "e1bd85c4f298dc02": "adicionar ambiente",
   "e1bf0806ee9ffbe2": "submódulos",

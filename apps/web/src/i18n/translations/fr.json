@@ -20356,6 +20356,7 @@
     " est prêt à envoyer les mises à jour des agents sur votre téléphone."
   ],
   "b56e53355a6f79d5": "Supprime les worktrees inutilisés quand des fils actifs ou archivés sont supprimés. Les worktrees avec des modifications locales sont conservés.",
+  "b57b44240e6a51f2": ["Compter les valeurs distinctes dans ", ["field"]],
   "b57c98da94af259e": "Désépingler le fil",
   "b57dc8241168f7d4": ["Supprimer le dossier vide « ", ["name"], " » ?"],
   "b581e95321046024": "Confirmer l’approbation ?",
@@ -25266,6 +25267,7 @@
   "e1a304bf7c2b8eb1": "Clé API",
   "e1aa7836151aae97": ["Dépôt ", ["name"]],
   "e1acd960a4559a88": "Aucun son n’a été enregistré. Réessayez.",
+  "e1ad9403ce469460": ["Une ligne par valeur de ", ["field"]],
   "e1ade8e1d15f6e0d": "Illustration Nightly",
   "e1bb8dd93a8c2c91": "Arrêter",
   "e1c1bdc2166fee84": "Choisissez un modèle OpenRouter dans Paramètres → Voix.",

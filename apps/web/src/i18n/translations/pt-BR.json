@@ -20256,6 +20256,7 @@
     " está pronto para enviar atualizações de agentes para o seu celular."
   ],
   "b56e53355a6f79d5": "Remove worktrees sem uso quando threads ativas ou arquivadas são excluídas. Worktrees com alterações locais são mantidos.",
+  "b57b44240e6a51f2": ["Contar valores distintos em ", ["field"]],
   "b57c98da94af259e": "Desafixar thread",
   "b57dc8241168f7d4": ["Excluir a pasta vazia \"", ["name"], "\"?"],
   "b581e95321046024": "Confirmar a aprovação?",
@@ -25150,6 +25151,7 @@
   "e1a304bf7c2b8eb1": "Chave de API",
   "e1aa7836151aae97": ["Repositório ", ["name"]],
   "e1acd960a4559a88": "Nenhum áudio foi gravado. Tente novamente.",
+  "e1ad9403ce469460": ["Uma linha por valor em ", ["field"]],
   "e1ade8e1d15f6e0d": "Arte do Nightly",
   "e1bb8dd93a8c2c91": "Parar",
   "e1c1bdc2166fee84": "Escolha um modelo do OpenRouter em Configurações → Voz.",

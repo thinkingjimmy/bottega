@@ -106,7 +106,11 @@ export function describeBaseQuery(
     | "empty"
     | "notEmpty",
     string
-  > & { searchIn: (term: string, fields: string) => string },
+  > & {
+    searchIn: (term: string, fields: string) => string;
+    countDistinct: (field: string) => string;
+    distinctRows: (field: string) => string;
+  },
 ) {
   const { date, aggregate } = query;
   const interval =
@@ -129,14 +133,17 @@ export function describeBaseQuery(
       )
       .join(", "),
     query.sort?.map(({ field, desc }) => field + (desc ? " ↓" : " ↑")).join(", "),
-    query.distinct,
     ...(aggregate
       ? [
           aggregate.group === "@viewed" ? labels.day : aggregate.group,
-          labels[aggregate.fn],
-          aggregate.field,
+          ...(aggregate.fn === "count" && query.distinct
+            ? [labels.countDistinct(query.distinct)]
+            : [labels[aggregate.fn], aggregate.field]),
         ]
-      : [isPostSummary(query) ? labels.posts : query.fields?.join(", ")]),
+      : [
+          query.distinct && labels.distinctRows(query.distinct),
+          isPostSummary(query) ? labels.posts : query.fields?.join(", "),
+        ]),
   ]
     .filter(Boolean)
     .join(" · ");

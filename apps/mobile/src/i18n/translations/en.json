@@ -11699,6 +11699,7 @@
   "b55a208cde6310e5": [["host"], " did not answer in time"],
   "b55a46e7bc8068f6": [["environment"], " doesn't share its localhost"],
   "b574088365d63a31": ["Hide model: ", ["provider"], ", ", ["model"]],
+  "b57b44240e6a51f2": ["Count distinct values in ", ["field"]],
   "b57dc8241168f7d4": ["Delete empty folder \"", ["name"], "\"?"],
   "b586099637c674fd": [
     [
@@ -14639,6 +14640,7 @@
   "e16a5f04ad34bea6": "Edit scheduled task",
   "e1a304bf7c2b8eb1": "API key",
   "e1a3b3c72fc2b1b5": "This removes offline data for every environment. Connections, credentials, account data, and app preferences stay intact.",
+  "e1ad9403ce469460": ["One row per value in ", ["field"]],
   "e1b165f1d98ec781": "Some shared content was skipped",
   "e1bd85c4f298dc02": "add environment",
   "e1bf0806ee9ffbe2": "submodules",
