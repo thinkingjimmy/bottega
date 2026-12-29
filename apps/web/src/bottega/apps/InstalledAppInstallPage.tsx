@@ -311,12 +311,15 @@ export function InstalledAppInstallPage({
           <T>Connect to a Bottega computer before installing Apps.</T>
         </div>
       ) : managed?.key === requestKey ? (
-        <InstalledProjectManager
-          app={managed.app}
-          environmentId={resolvedEnvironmentId}
-          initiallyOpen={!managed.app.bindings.length}
-          onChange={(app) => (app ? setManaged({ key: requestKey, app }) : api.onCancel())}
-        />
+        <div className="mx-auto max-w-md">
+          <InstalledProjectManager
+            key={managed.app.snapshotId}
+            app={managed.app}
+            environmentId={resolvedEnvironmentId}
+            initiallyOpen={!managed.app.bindings.length}
+            onChange={(app) => (app ? setManaged({ key: requestKey, app }) : api.onCancel())}
+          />
+        </div>
       ) : loading ? (
         <div
           role="status"

@@ -4442,6 +4442,7 @@
   "276c164b589875ce": "Środowisko",
   "276e6a16e9c1b37e": "Powrót do Przestrzeni",
   "276e88c62073914f": "Otwórz przeglądarkę ponownie",
+  "2772a8a1529c09c1": "Przeglądaj X i przeszukuj historię.",
   "277b295413fd0261": "device close tab stop shutdown simulator memory prompt",
   "277c54422507ab47": "Brak",
   "27800417c1db21cd": "Informacje o wydaniu aktualizacji",
@@ -4946,6 +4947,7 @@
   "2c74bb05dccb4477": "Nie można zainstalować",
   "2c7c50c2fa083703": "Usuwaj stare rotowane logi",
   "2c7dd1701c1e4878": "Dostawca nagrał zawartość pliku bez diff.",
+  "2c83c69ddb0bfbd0": "Pisz i sprawdzaj samouczki MDX.",
   "2c88228dcf68136f": "Kliknij opcję albo naciśnij Esc i wybierz numerem.",
   "2c8ebd861f54dfe7": "Sprawdzanie stosu…",
   "2c9a9539e606d4fd": "Brak wątków w wybranych środowiskach",
@@ -7645,6 +7647,7 @@
   ],
   "41fc7348cf720a15": "Ponowne łączenie...",
   "41fced39ff944767": "Zalogowano przez ChatGPT.",
+  "41fe07e17494e05d": "Odczyt całego projektu",
   "41fe38af8bdc565f": "Podlinkowany prompt gotowy",
   "4200d7a1377a9ab0": ["Powiąż z ", ["target"], " kodem parowania"],
   "4206a8260db40259": "Tło terminala",
@@ -11901,6 +11904,7 @@
   "65dacd78e64ee408": "Ta przeglądarka nie może dekodować strumienia tego urządzenia (WebCodecs niedostępne).",
   "65e4bfe7213bc927": "Wybierz system projektowy z tego projektu lub z sekcji „Bez kategorii”",
   "65e5249652a40535": "Zrzut ekranu · Shift+kliknij, aby nagrywać",
+  "65e568c7617ad4b5": "Nie znaleziono projektów",
   "65f3b974446a77d7": "Skopiuj link",
   "65fcb94b55fc1078": [
     "To zatrzyma ich uruchomione procesy i wyczyści ich historie: ",
@@ -15782,6 +15786,7 @@
   "851cfdd5c0526192": "Zresetuj szablony pull requestów do domyślnych",
   "851e344cd1d660bb": "Wyłącz zawijanie wierszy",
   "8528386e78afd46f": "Więcej narzędzi",
+  "8536c096408c9e01": "Zmień",
   "853f8ef3cf7eddc8": "Wejście",
   "85474a0da7454f91": "Użyj pliku ustawień skrótów Twojego pulpitu. Niestandardowy parametr --config albo NIRI_CONFIG może zmienić jego położenie.",
   "854877f0d9daa54e": ["Wyświetl źródło projektu: ", ["name"]],
@@ -21942,7 +21947,6 @@
   "ba8e8fdf3b1af88d": [["label"], ": ", ["description"], " Tego nie można cofnąć."],
   "ba96aa0a018ba351": "Upuść foldery, aby dodać projekty",
   "ba9a139e028c8a9c": "Pokaż tabelę",
-  "ba9c903660e0e2be": "Wybierz inny projekt",
   "ba9fd08b4b063516": [
     "Nie udało się zaktualizować ",
     ["providers"],
@@ -22089,6 +22093,7 @@
     "."
   ],
   "bbf9419b8e6f5802": "Strona główna",
+  "bbfcc1d161e9b2ad": "Wybierz",
   "bbfee7d6375fc94b": [["position"], " z ", ["count"]],
   "bc0272c516d059c3": [
     "Okres próbny · ",
@@ -22402,6 +22407,7 @@
     ]
   ],
   "be21b2f58d2e4c60": "Nazwa nagłówka",
+  "be2372ac000bfa24": "Zezwól na odczyt i zapis",
   "be28117a8a56a863": "Czcionka interfejsu",
   "be312db081b4428f": [
     [

@@ -4172,6 +4172,7 @@
   "276c164b589875ce": "Miljö",
   "276e6a16e9c1b37e": "Tillbaka till Space",
   "276e88c62073914f": "Öppna webbläsaren igen",
+  "2772a8a1529c09c1": "Bläddra i X och sök i din historik.",
   "277b295413fd0261": "device close tab stop shutdown simulator memory prompt",
   "277c54422507ab47": "Inga",
   "27800417c1db21cd": "Versionsinformation för uppdateringen",
@@ -4663,6 +4664,7 @@
   "2c74bb05dccb4477": "Kan inte installeras",
   "2c7c50c2fa083703": "Ta bort gamla roterade loggar",
   "2c7dd1701c1e4878": "Leverantören sparade filinnehåll utan diff.",
+  "2c83c69ddb0bfbd0": "Skriv och granska MDX-guider.",
   "2c88228dcf68136f": "Klicka på ett alternativ, eller tryck på Esc och välj med en siffra.",
   "2c8ebd861f54dfe7": "Kontrollerar stack…",
   "2c9a9539e606d4fd": "Inga trådar i de valda miljöerna",
@@ -7211,6 +7213,7 @@
   ],
   "41fc7348cf720a15": "Återansluter...",
   "41fced39ff944767": "Inloggad med ChatGPT.",
+  "41fe07e17494e05d": "Läsa hela projektet",
   "41fe38af8bdc565f": "Den länkade prompten är redo",
   "4200d7a1377a9ab0": ["Länka till ", ["target"], " med en parkopplingskod"],
   "4206a8260db40259": "Terminalens bakgrund",
@@ -11162,6 +11165,7 @@
   "65dacd78e64ee408": "Den här webbläsaren kan inte avkoda enhetens ström (WebCodecs är inte tillgängligt).",
   "65e4bfe7213bc927": "Välj ett designsystem från det här projektet eller från Okategoriserat",
   "65e5249652a40535": "Skärmbild · Shift-klicka för att spela in",
+  "65e568c7617ad4b5": "Inga projekt hittades",
   "65f3b974446a77d7": "Kopiera länk",
   "65fcb94b55fc1078": [
     "Det här stoppar deras körande processer och rensar deras historik: ",
@@ -14794,6 +14798,7 @@
   "851cfdd5c0526192": "Återställ mallar för pull requests till standard",
   "851e344cd1d660bb": "Inaktivera radbrytning",
   "8528386e78afd46f": "Fler verktyg",
+  "8536c096408c9e01": "Ändra",
   "853f8ef3cf7eddc8": "Indata",
   "85474a0da7454f91": "Använd skrivbordsmiljöns inställningsfil för kortkommandon. En anpassad --config eller NIRI_CONFIG kan ändra dess plats.",
   "854877f0d9daa54e": ["Visa projektkällan för ", ["name"]],
@@ -20530,7 +20535,6 @@
   "ba8e8fdf3b1af88d": [["label"], ": ", ["description"], " Det går inte att ångra."],
   "ba96aa0a018ba351": "Släpp mappar för att lägga till projekt",
   "ba9a139e028c8a9c": "Visa tabell",
-  "ba9c903660e0e2be": "Välj ett annat projekt",
   "ba9fd08b4b063516": [
     ["providers"],
     " kunde inte uppdateras. Se leverantörsinställningarna för mer information."
@@ -20662,6 +20666,7 @@
     "."
   ],
   "bbf9419b8e6f5802": "Hem",
+  "bbfcc1d161e9b2ad": "Välj",
   "bbfee7d6375fc94b": [["position"], " av ", ["count"]],
   "bc0272c516d059c3": [
     "Provperiod · ",
@@ -20949,6 +20954,7 @@
     ]
   ],
   "be21b2f58d2e4c60": "Rubriknamn",
+  "be2372ac000bfa24": "Tillåt läsning och skrivning",
   "be28117a8a56a863": "Gränssnittets teckensnitt",
   "be312db081b4428f": [
     [

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A clean Bottega home and the public X release on GitHub.
- * [OUTPUT]: An installation from a pasted repository link, confirmed by the user.
+ * [OUTPUT]: An installation confirmed by the user and reopened from the Apps directory.
  * [POS]: Cross-client install flow up to the web client's Space viewer.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -23,4 +23,12 @@ test("Install X from its GitHub repository link", WEB, async ({ t3, app, browser
   await confirm.tap();
   await expect(browser.locator("[data-installed-app-non-desktop]")).toBeVisible();
   await app.screenshot("installed");
+
+  await screen.getByRole("navigation", "Threads").getByRole("link", "Apps", { exact: true }).tap();
+  const installed = screen.getByRole("region", "Installed", { exact: true });
+  await installed.getByRole("button", "App options for X").tap();
+  await expect(screen.getByRole("menuitem", "Open data in Space")).toBeVisible();
+  await browser.keyboard.press("Escape");
+  await installed.getByRole("link", "Open X").tap();
+  await expect(browser.locator("[data-installed-app-non-desktop]")).toBeVisible();
 });

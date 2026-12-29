@@ -25,7 +25,6 @@ import { T, useGT } from "gt-react";
 import { XIcon } from "lucide-react";
 import {
   AppWindowIcon,
-  EllipsisIcon,
   ExternalLinkIcon,
   FolderInputIcon,
   HistoryIcon,
@@ -43,8 +42,7 @@ import {
   useContext,
   useState,
 } from "react";
-import { Button } from "../../components/ui/button";
-import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../../components/ui/menu";
+import { MenuItem, type MenuPopup, MenuSeparator } from "../../components/ui/menu";
 import { SidebarMenuButton } from "../../components/ui/sidebar";
 import { toastManager } from "../../components/ui/toast";
 import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
@@ -58,8 +56,9 @@ import { readThreadShells } from "../../state/entities";
 import { useEnvironmentQuery } from "../../state/query";
 import { primaryEnvironmentIdAtom } from "../../state/primaryEnvironment";
 import { appPanelRouteKey, useAppPanelRoutes } from "./routes/appPanelRoutes";
+import { AppActionsMenu } from "./AppActionsMenu";
 import { appSidebarPin, resolveEmbedOrigin } from "./appNavigation.logic";
-export { resolveEmbedOrigin };
+export { AppActionsMenu, resolveEmbedOrigin };
 import { FileTabBadge } from "./WorkspaceAccess";
 import { isElectron } from "~/env";
 import { useInstalledAppsCatalog } from "./useInstalledAppsCatalog";
@@ -151,36 +150,6 @@ export function SidebarAppRow({
         {actions}
       </div>
     </div>
-  );
-}
-
-export function AppActionsMenu({
-  name,
-  compact = false,
-  align = "end",
-  children,
-}: {
-  name: string;
-  compact?: boolean;
-  align?: ComponentProps<typeof MenuPopup>["align"];
-  children: ReactNode;
-}) {
-  const gt = useGT();
-  return (
-    <Menu>
-      <MenuTrigger
-        render={
-          <Button
-            size={compact ? "icon-tiny" : "icon-xs"}
-            variant="ghost-muted"
-            aria-label={gt`App options for ${{ name }}`}
-          />
-        }
-      >
-        <EllipsisIcon />
-      </MenuTrigger>
-      <MenuPopup align={align}>{children}</MenuPopup>
-    </Menu>
   );
 }
 
