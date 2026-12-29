@@ -261,6 +261,18 @@
       "types": "./src/environmentForm.ts",
       "default": "./src/environmentForm.ts"
     },
+    "./source-control-accounts": {
+      "types": "./src/sourceControlAccounts.ts",
+      "default": "./src/sourceControlAccounts.ts"
+    },
+    "./version-control": {
+      "types": "./src/versionControl.ts",
+      "default": "./src/versionControl.ts"
+    },
+    "./version-control-icons": {
+      "types": "./src/versionControlIcons.ts",
+      "default": "./src/versionControlIcons.ts"
+    },
     "./settings-save-queue": {
       "types": "./src/settingsSaveQueue.ts",
       "default": "./src/settingsSaveQueue.ts"

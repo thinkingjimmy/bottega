@@ -44,6 +44,8 @@ import { ScopedSwitchRow } from "../apps/settings/ScopedSwitchRow";
 import { SettingsSelectRow } from "../apps/settings/SettingsSelectRow";
 import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
 import { IssueTrackerSection } from "./components/IssueTrackerSection";
+import { ProjectAccountSection } from "./components/SourceControlAccounts";
+import { VersionControlSection } from "./components/VersionControlSection";
 import { SettingSwitch } from "./components/SettingSwitch";
 import { SourceControlProvidersSection } from "./components/SourceControlProvidersSection";
 import {
@@ -684,6 +686,12 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                   />
                 )}
                 {projectSelected ? null : <IssueTrackerSection environments={selectedTargets} />}
+                {projectSelected ? (
+                  <ProjectAccountSection
+                    targets={targets}
+                    disabled={!canWriteSettings || managed("sourceControlHosts") !== undefined}
+                  />
+                ) : null}
                 <SourceControlWritingSections
                   disabledFor={(key) => settingsPage.availability([key]).disabled}
                   lockNote={(...keys) => settingsPage.availability(keys).note}
@@ -754,6 +762,7 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                     />
                   </SettingsSection>
                 )}
+                {projectSelected ? null : <VersionControlSection environments={selectedTargets} />}
               </>
             ) : null}
 

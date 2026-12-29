@@ -12,6 +12,7 @@ import { isSourceControlProviderOffered } from "@t3tools/client-runtime/operatio
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { isManagedSettingPath } from "@t3tools/contracts/managedPolicy";
 import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import type {
   SourceControlProviderDiscoveryItem,
@@ -43,6 +44,7 @@ import {
 import { SettingsScreen } from "../../settings/components/SettingsScreen";
 import { SettingsSection } from "../../settings/components/SettingsSection";
 import { SettingsSwitchRow } from "../../settings/components/SettingsSwitchRow";
+import { SourceControlAccountSections } from "../../settings/components/SourceControlAccounts";
 import {
   SourceControlHostFieldsForm,
   SourceControlTokenForm,
@@ -147,6 +149,7 @@ export function SourceControlProviderDetailScreen(props: {
   const credentials = definition?.credentials;
   const appSignIn = item?.appSignIn === true ? credentials?.appSignIn : undefined;
   const disabled = !canWrite || !canUpdate;
+  const policy = environment?.serverConfig.managedPolicy;
   const offeredMap = environment?.serverConfig.settings.offeredSourceControlProviders;
   const offeredValue = isSourceControlProviderOffered(offeredMap, kind);
 
@@ -489,6 +492,23 @@ export function SourceControlProviderDetailScreen(props: {
                   onSaved={discovery.refresh}
                 />
               </SettingsSection>
+            ) : null}
+
+            {credentials && item?.status === "available" ? (
+              <SourceControlAccountSections
+                environment={environment}
+                definition={definition}
+                credentials={credentials}
+                auth={item.auth}
+                scanning={discovery.isPending}
+                managed={
+                  isManagedSettingPath(policy, "sourceControlHosts")
+                    ? gt`Managed by ${{ organization: policy?.organization }}.`
+                    : undefined
+                }
+                disabled={disabled}
+                onScan={discovery.refresh}
+              />
             ) : null}
 
             {showOfferedFallback ? offeredSwitchSection : null}
