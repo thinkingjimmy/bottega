@@ -4212,6 +4212,7 @@
   "274a25fc6271ba71": "Erstellungsmodus wählen",
   "274e087f814611a7": "Anweisungen anzeigen",
   "275a97b4af3c6482": "Befehl für ein Terminal kopieren",
+  "275d8c5249c18e0c": "Anzeigedatum",
   "27642c7640321f3b": "Der verlinkte Prompt konnte nicht geöffnet werden",
   "2764dd7e210f500a": "Tarif abgelaufen",
   "2769ade1e5eccf30": "Neu",
@@ -26435,6 +26436,7 @@
     ": Das Mergen einer Ebene übernimmt die darunterliegenden."
   ],
   "ec8df24926ead85a": ["Update von ", ["serverLabel"], " fehlgeschlagen"],
+  "ec8e6a648c707721": "Autoren, Kontonamen, Beitragstexte, Vollständigkeit, Zitate, Reposts und Links",
   "ec8f64656b3d83a8": "An",
   "ec93a8cc01dd0f08": "Aktualisiere deine Bottega-Server, um Pull Requests zu durchsuchen.",
   "eca00c837b4b287f": [["host"], "-Token"],

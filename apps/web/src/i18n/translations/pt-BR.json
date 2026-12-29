@@ -4197,6 +4197,7 @@
   "274a25fc6271ba71": "Escolha um modo de criação",
   "274e087f814611a7": "Ver instruções",
   "275a97b4af3c6482": "Copiar comando para um terminal",
+  "275d8c5249c18e0c": "Data de visualização",
   "27642c7640321f3b": "Não foi possível abrir o prompt do link",
   "2764dd7e210f500a": "Plano encerrado",
   "2769ade1e5eccf30": "Novo",
@@ -26358,6 +26359,7 @@
     ": mesclar uma camada também integra as que estão abaixo dela."
   ],
   "ec8df24926ead85a": ["Falha ao atualizar ", ["serverLabel"]],
+  "ec8e6a648c707721": "Autores, nomes de usuário, texto, indicação de conteúdo parcial, citações, republicações e links",
   "ec8f64656b3d83a8": "Ativado",
   "ec93a8cc01dd0f08": "Atualize seus servidores do Bottega para navegar pelos pull requests.",
   "eca00c837b4b287f": ["Token do ", ["host"]],

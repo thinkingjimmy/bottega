@@ -25,6 +25,7 @@ import {
   commitWrite,
   decideAccess,
   identifySelection,
+  isPostSummary,
   matchingSources,
   reconcileWrite,
   resolveReview,
@@ -67,10 +68,16 @@ function ScopeText({ query }: { query: BaseQuery }) {
         filter,
         query.distinct,
         query.aggregate
-          ? [query.aggregate.group, query.aggregate.fn, query.aggregate.field]
+          ? [
+              query.aggregate.group === "@viewed" ? gt`Day viewed` : query.aggregate.group,
+              query.aggregate.fn,
+              query.aggregate.field,
+            ]
               .filter(Boolean)
               .join(" · ")
-          : query.fields?.join(", "),
+          : isPostSummary(query)
+            ? gt`Authors, handles, post text, completeness, quotes, reposts and links`
+            : query.fields?.join(", "),
       ]
         .filter(Boolean)
         .join(" · ")}
@@ -119,10 +126,9 @@ function ReviewWrite({
       await fn();
     } catch {
       setError(true);
-    } finally {
-      setBusy(false);
-      refresh();
     }
+    setBusy(false);
+    refresh();
   };
   return (
     <>
@@ -316,10 +322,9 @@ function Pending({ card, mini, refresh }: Props) {
       await fn();
     } catch {
       setError(true);
-    } finally {
-      setBusy(false);
-      refresh();
     }
+    setBusy(false);
+    refresh();
   };
   const canOperate = mini.scopes.includes(AuthOrchestrationOperateScope);
   const show = review && resolved === expected && chosen;
@@ -624,7 +629,10 @@ function Card({ card, mini, refresh }: Props) {
     try {
       if (write && card.attemptId) {
         const pro = card.targetPro ?? binding?.pro;
-        if (!pro) throw new Error("Unavailable");
+        if (!pro) {
+          setError(true);
+          return;
+        }
         await reconcileWrite(mini, await baseClient(EnvironmentId.make(pro)), card);
       } else await mini.call({ op: "retry", ...current(card) });
       refresh();
@@ -744,10 +752,10 @@ function ConnectedCards({ thread, children }: { thread: Thread; children: ReactN
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
     let mini: BaseEndpoint | undefined;
-    const update = async () => {
+    const refreshCards = async () => {
       try {
         if (document.hidden) return;
-        mini ??= await baseClient(thread.environmentId);
+        if (!mini) mini = await baseClient(thread.environmentId);
         const cards = await mini.call<BaseApprovalCard[]>({
           op: "requests",
           threadId: thread.threadId,
@@ -761,10 +769,13 @@ function ConnectedCards({ thread, children }: { thread: Thread; children: ReactN
               : { key, revision, cards, mini: mini! },
           );
       } catch {
+        mini = undefined;
         if (alive) setResult(undefined);
-      } finally {
-        if (alive) timer = setTimeout(() => void update(), allowed ? 3500 : 12000);
       }
+    };
+    const update = async () => {
+      await refreshCards();
+      if (alive) timer = setTimeout(() => void update(), allowed ? 3500 : 12000);
     };
     void update();
     return () => {

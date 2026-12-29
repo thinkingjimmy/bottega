@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import {
+  BASE_X_SUMMARY_FIELDS,
   calendarDayKeyForInstant,
   calendarDayRangeUtc,
   shiftCalendarDayKey,
@@ -19,17 +20,7 @@ import type {
 } from "../../projectDb/worker/BaseSource.ts";
 import { AccessError } from "./BaseAccessStore.ts";
 
-const xSummary = [
-  "author_name",
-  "handle",
-  "body",
-  "is_partial",
-  "quote_handle",
-  "quote_body",
-  "quote_url",
-  "repost_context",
-  "url",
-];
+const xSummary: readonly string[] = BASE_X_SUMMARY_FIELDS;
 const reject = (): never => {
   throw new AccessError({ code: "review" });
 };

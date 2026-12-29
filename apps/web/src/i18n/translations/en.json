@@ -4157,6 +4157,7 @@
   "274a25fc6271ba71": "Choose a creation mode",
   "274e087f814611a7": "View instructions",
   "275a97b4af3c6482": "Copy command, for a terminal",
+  "275d8c5249c18e0c": "Day viewed",
   "27642c7640321f3b": "Could not open the linked prompt",
   "2764dd7e210f500a": "Plan ended",
   "2769ade1e5eccf30": "New",
@@ -25997,6 +25998,7 @@
     ": merging a layer lands the ones below it."
   ],
   "ec8df24926ead85a": [["serverLabel"], " update failed"],
+  "ec8e6a648c707721": "Authors, handles, post text, completeness, quotes, reposts and links",
   "ec8f64656b3d83a8": "On",
   "ec93a8cc01dd0f08": "Update your Bottega servers to browse pull requests.",
   "eca00c837b4b287f": [["host"], " token"],

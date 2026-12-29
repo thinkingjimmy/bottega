@@ -4177,6 +4177,7 @@
   "274a25fc6271ba71": "Välj ett skapandeläge",
   "274e087f814611a7": "Visa instruktioner",
   "275a97b4af3c6482": "Kopiera kommando, för en terminal",
+  "275d8c5249c18e0c": "Visningsdatum",
   "27642c7640321f3b": "Kunde inte öppna den länkade prompten",
   "2764dd7e210f500a": "Planen har gått ut",
   "2769ade1e5eccf30": "Nytt",
@@ -26164,6 +26165,7 @@
     ": om du mergar ett lager landar de under det."
   ],
   "ec8df24926ead85a": ["Uppdateringen av ", ["serverLabel"], " misslyckades"],
+  "ec8e6a648c707721": "Författare, användarnamn, inläggstext, fullständighet, citat, återpubliceringar och länkar",
   "ec8f64656b3d83a8": "På",
   "ec93a8cc01dd0f08": "Uppdatera dina Bottega-servrar för att bläddra bland pull requests.",
   "eca00c837b4b287f": ["Token för ", ["host"]],

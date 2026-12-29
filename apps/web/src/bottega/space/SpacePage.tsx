@@ -36,7 +36,15 @@ import {
   Trash2Icon,
   XIcon,
 } from "lucide-react";
-import { Fragment, useContext, useEffect, useEffectEvent, useState } from "react";
+import {
+  Fragment,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { Button } from "~/components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "~/components/ui/menu";
@@ -51,7 +59,7 @@ import { useProjects } from "~/state/entities";
 import { tableDrag } from "../baseAccess/SpacePicker";
 import { BaseDialog } from "../baseAccess/BaseDialog";
 import { AuthAccessWriteScope } from "@t3tools/contracts/auth";
-import { useEnvironmentScope } from "~/state/session";
+import { useEnvironmentScope, useEnvironmentSessionId } from "~/state/session";
 import { useEnvironmentMachines, useEnvironments } from "~/state/environments";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import {
@@ -313,6 +321,17 @@ export interface SpacePageProps {
   ) => void;
 }
 
+// Keep table round trips private to this window and login, outside shareable URLs.
+const returningFromTable = new WeakMap<
+  object,
+  {
+    scope: string;
+    filters: SpaceFilterState;
+    searchProjectScope: boolean;
+    scrollTop: number;
+  }
+>();
+
 export function SpacePage({ location: rawLocation, onLocationChange }: SpacePageProps) {
   const gt = useGT();
   const translate = useMessages();
@@ -334,8 +353,35 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
     pending: foldersPending,
   } = useSpaceFolderCatalog();
 
-  const [filters, setFilters] = useState<SpaceFilterState>(DEFAULT_SPACE_FILTERS);
-  const [searchProjectScope, setSearchProjectScope] = useState(false);
+  const pane = useRef<HTMLElement>(null);
+  const session = useEnvironmentSessionId(primaryEnvironmentId);
+  const returnScope = JSON.stringify([primaryEnvironmentId, session, rawLocation]);
+  const [previous] = useState(() => {
+    const remembered = returningFromTable.get(registry);
+    return remembered?.scope === returnScope ? remembered : undefined;
+  });
+  const [filters, setFilters] = useState<SpaceFilterState>(
+    previous?.filters ?? DEFAULT_SPACE_FILTERS,
+  );
+  const [searchProjectScope, setSearchProjectScope] = useState(
+    previous?.searchProjectScope ?? false,
+  );
+  const restored = useRef(false);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Restore the scroll offset only after the returning catalog can fill the viewport.
+  useLayoutEffect(() => {
+    returningFromTable.delete(registry);
+    if (
+      !previous ||
+      restored.current ||
+      previous.scope !== returnScope ||
+      pending ||
+      foldersPending ||
+      !pane.current
+    )
+      return;
+    pane.current.scrollTop = previous.scrollTop;
+    restored.current = true;
+  }, [registry, previous, returnScope, pending, foldersPending]);
   const [layout, setLayout] = useLocalStorage("bottega.space.layout", "grid", SpaceLayoutSchema);
   const [lastUsedProjectKey, setLastUsedProjectKey] = useLocalStorage(
     "bottega.space.lastProjectKey",
@@ -579,6 +625,14 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   }
 
   function handleOpenItem(item: SpaceOpenTarget) {
+    if (item.kind === "base" || item.kind === "appData") {
+      returningFromTable.set(registry, {
+        scope: returnScope,
+        filters,
+        searchProjectScope,
+        scrollTop: pane.current?.scrollTop ?? 0,
+      });
+    }
     const returnParams = spaceLocationToReturnParams(
       isUnresolvedFolder ? { kind: "home" } : location,
       primaryEnvironmentId,
@@ -1092,7 +1146,10 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
         </div>
       </WorkspacePageHeader>
 
-      <main className="scrollbar-gutter-both min-h-0 flex-1 overflow-auto px-5 pt-2 pb-10 sm:px-9">
+      <main
+        ref={pane}
+        className="scrollbar-gutter-both min-h-0 flex-1 overflow-auto px-5 pt-2 pb-10 sm:px-9"
+      >
         <div className="mx-auto flex max-w-6xl flex-col gap-6 [--preview-gap:1.125rem] [--preview-min:252px]">
           {isUnresolvedFolder ? (
             <section

@@ -4192,6 +4192,7 @@
   "274a25fc6271ba71": "Elige un modo de creación",
   "274e087f814611a7": "Ver instrucciones",
   "275a97b4af3c6482": "Copiar comando, para una terminal",
+  "275d8c5249c18e0c": "Fecha de visualización",
   "27642c7640321f3b": "No se pudo abrir el prompt enlazado",
   "2764dd7e210f500a": "Plan terminado",
   "2769ade1e5eccf30": "Nuevo",
@@ -26334,6 +26335,7 @@
     ": fusionar una capa integra las que están debajo."
   ],
   "ec8df24926ead85a": ["Falló la actualización de ", ["serverLabel"]],
+  "ec8e6a648c707721": "Autores, nombres de usuario, texto, indicación de contenido parcial, citas, republicaciones y enlaces",
   "ec8f64656b3d83a8": "Activado",
   "ec93a8cc01dd0f08": "Actualiza tus servidores de Bottega para explorar pull requests.",
   "eca00c837b4b287f": ["Token de ", ["host"]],

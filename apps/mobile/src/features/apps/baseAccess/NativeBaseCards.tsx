@@ -12,6 +12,7 @@ import {
   commitWrite,
   decideAccess,
   identifySelection,
+  isPostSummary,
   matchingSources,
   reconcileWrite,
   resolveReview,
@@ -65,10 +66,16 @@ function Scope({ query }: { query: BaseQuery }) {
         query.filters?.map((f) => [f.field, f.op, f.value].join(" ")).join(", "),
         query.distinct,
         query.aggregate
-          ? [query.aggregate.group, query.aggregate.fn, query.aggregate.field]
+          ? [
+              query.aggregate.group === "@viewed" ? gt`Day viewed` : query.aggregate.group,
+              query.aggregate.fn,
+              query.aggregate.field,
+            ]
               .filter(Boolean)
               .join(" ")
-          : query.fields?.join(", "),
+          : isPostSummary(query)
+            ? gt`Authors, handles, post text, completeness, quotes, reposts and links`
+            : query.fields?.join(", "),
       ]
         .filter(Boolean)
         .join(" · ")}
@@ -554,10 +561,10 @@ export function NativeBaseCards({
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     let mini: BaseEndpoint | undefined;
-    const update = async () => {
+    const refreshCards = async () => {
       try {
         if (AppState.currentState !== "active") return;
-        mini ??= await mobileBaseClient(environmentId);
+        if (!mini) mini = await mobileBaseClient(environmentId);
         const cards = await mini.call<BaseApprovalCard[]>({ op: "requests", threadId });
         if (active)
           set((prev) =>
@@ -570,9 +577,11 @@ export function NativeBaseCards({
       } catch {
         mini = undefined;
         if (active) set(undefined);
-      } finally {
-        if (active) timer = setTimeout(() => void update(), 4000);
       }
+    };
+    const update = async () => {
+      await refreshCards();
+      if (active) timer = setTimeout(() => void update(), 4000);
     };
     void update();
     return () => {

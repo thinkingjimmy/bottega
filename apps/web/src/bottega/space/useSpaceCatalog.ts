@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { useGT } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import { AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
@@ -128,6 +129,7 @@ export function usePinnedOpenArtifacts(): ReadonlyArray<{
 }
 
 export function useSpaceCatalog() {
+  const gt = useGT();
   const { groups: directoryGroups } = useDirectoryCatalog();
   const artifactGroups = useOpenArtifactGroups();
   const appDataGroups = useAppDataGroups();
@@ -211,7 +213,7 @@ export function useSpaceCatalog() {
           appId: dataset.appId,
           title: table
             ? dataset.appId === "x-reader" && table.name === "x_history"
-              ? "X"
+              ? gt`Posts`
               : table.name
             : dataset.name,
           description: [dataset.name, table?.description ?? dataset.description]

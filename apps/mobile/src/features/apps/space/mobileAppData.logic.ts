@@ -91,7 +91,7 @@ export function mobileAppTables(
     ...dataset,
     key: dataset.key + ":" + (table.tableId ?? table.name),
     tableId: table.tableId,
-    name: summary.appId === "x-reader" && table.name === "x_history" ? "X" : table.name,
+    name: table.name,
     datasetName: summary.name,
     visibleTableCount: 1,
     visibleTables: [table],

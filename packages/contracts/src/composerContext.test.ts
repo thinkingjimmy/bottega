@@ -15,6 +15,8 @@ const decodeContext = Schema.decodeUnknownSync(OrchestrationMessageContext);
 const base = { version: 1, contextId: "ctx_1" } as const;
 
 const knownRecords: Record<(typeof COMPOSER_CONTEXT_KINDS)[number], Record<string, unknown>> = {
+  // bottega: A selection contains only a generic label and an opaque reference.
+  "base-selection": { ...base, kind: "base-selection", label: "Base" },
   image: {
     ...base,
     kind: "image",

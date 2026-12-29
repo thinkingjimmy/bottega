@@ -114,9 +114,8 @@ export function SpacePicker({
       close();
     } catch {
       fail(true);
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   };
   return (
     <Dialog

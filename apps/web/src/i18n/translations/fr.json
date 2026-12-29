@@ -4221,6 +4221,7 @@
   "274a25fc6271ba71": "Choisir un mode de création",
   "274e087f814611a7": "Voir les instructions",
   "275a97b4af3c6482": "Copier la commande, pour un terminal",
+  "275d8c5249c18e0c": "Date de consultation",
   "27642c7640321f3b": "Impossible d’ouvrir le prompt lié",
   "2764dd7e210f500a": "Forfait terminé",
   "2769ade1e5eccf30": "Nouveau",
@@ -26486,6 +26487,7 @@
     " : fusionner une couche intègre aussi celles du dessous."
   ],
   "ec8df24926ead85a": ["Échec de la mise à jour de ", ["serverLabel"]],
+  "ec8e6a648c707721": "Auteurs, identifiants, texte, indication de contenu partiel, citations, republications et liens",
   "ec8f64656b3d83a8": "Activé",
   "ec93a8cc01dd0f08": "Mettez à jour vos serveurs Bottega pour parcourir les pull requests.",
   "eca00c837b4b287f": ["Jeton ", ["host"]],

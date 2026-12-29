@@ -4447,6 +4447,7 @@
   "274a25fc6271ba71": "Wybierz tryb tworzenia",
   "274e087f814611a7": "Zobacz instrukcje",
   "275a97b4af3c6482": "Skopiuj polecenie, do terminala",
+  "275d8c5249c18e0c": "Data wyświetlenia",
   "27642c7640321f3b": "Nie udało się otworzyć podlinkowanego promptu",
   "2764dd7e210f500a": "Plan wygasł",
   "2769ade1e5eccf30": "Nowe",
@@ -28020,6 +28021,7 @@
     ": scalenie warstwy wprowadza także warstwy poniżej."
   ],
   "ec8df24926ead85a": ["Aktualizacja ", ["serverLabel"], " nie powiodła się"],
+  "ec8e6a648c707721": "Autorzy, nazwy użytkowników, treść, oznaczenie pełnego tekstu, cytaty, udostępnienia i linki",
   "ec8f64656b3d83a8": "Włączone",
   "ec93a8cc01dd0f08": "Zaktualizuj swoje serwery Bottega, aby przeglądać pull requesty.",
   "eca00c837b4b287f": ["Token ", ["host"]],

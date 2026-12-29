@@ -88,9 +88,8 @@ export function NativeSpacePicker({ draft, close }: { draft: BaseDraft; close: (
       show(false);
     } catch {
       fail(true);
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   };
   return (
     <Sheet title={gt`Add from Space`} onClose={close} open={open} androidOpen={open}>

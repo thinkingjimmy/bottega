@@ -9,6 +9,7 @@ import { ComposerContextId } from "@t3tools/contracts/composerContext";
 import { formatComposerContextReference } from "@t3tools/shared/composerContextReferences";
 import {
   BASE_REFERENCE_LABEL,
+  BASE_X_SUMMARY_FIELDS,
   BaseFrameCommand,
   PersonalBaseView,
   type BaseAccessPacket,
@@ -25,6 +26,13 @@ import {
   type BaseWritePreview,
 } from "@t3tools/contracts/bottega";
 import * as Schema from "effect/Schema";
+
+export function isPostSummary(query: BaseQuery) {
+  return (
+    query.fields?.length === BASE_X_SUMMARY_FIELDS.length &&
+    BASE_X_SUMMARY_FIELDS.every((name) => query.fields?.includes(name))
+  );
+}
 
 export type BaseEndpoint = {
   identity: BasePublicIdentity;

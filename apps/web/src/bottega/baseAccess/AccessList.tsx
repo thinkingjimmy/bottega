@@ -89,9 +89,8 @@ export function AccessList({
       setRevision((v) => v + 1);
     } catch {
       setError(true);
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   };
   const revoke = async (g: BaseGrantInfo) => {
     const profile = choices.find((c) => c.mini.identity.id === g.mini)?.mini.profile;

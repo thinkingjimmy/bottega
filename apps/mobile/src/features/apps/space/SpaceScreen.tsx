@@ -1790,14 +1790,20 @@ export function SpaceScreen(
   };
 
   const isSearching = searchQuery.trim().length > 0;
-  const appTables = appDataCatalogState.items.filter(
-    (item) =>
-      !isSearching ||
-      [item.name, item.datasetName, item.description, deviceLabels.get(item.environmentId)]
-        .join(" ")
-        .toLowerCase()
-        .includes(searchQuery.trim().toLowerCase()),
-  );
+  const appTables = appDataCatalogState.items
+    .map((item) =>
+      item.appId === "x-reader" && item.visibleTables[0]?.name === "x_history"
+        ? { ...item, name: gt`Posts` }
+        : item,
+    )
+    .filter(
+      (item) =>
+        !isSearching ||
+        [item.name, item.datasetName, item.description, deviceLabels.get(item.environmentId)]
+          .join(" ")
+          .toLowerCase()
+          .includes(searchQuery.trim().toLowerCase()),
+    );
   const showItemFolderPath = isHome || isSearching;
   const isLoadingCatalogs =
     (baseCatalogState.isPending || artifactCatalogState.isPending) && allItems.length === 0;

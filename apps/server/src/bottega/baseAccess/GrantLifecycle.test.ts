@@ -25,6 +25,10 @@ import { fixture, projectId } from "../../projectDb/ProjectDb.process-fixture.ts
 import { ThreadManagementService } from "../../orchestration-v2/ThreadManagementService.ts";
 import { liveThreadShell } from "../../mcp/McpToolAccess.testkit.ts";
 import * as Store from "./BaseAccessStore.ts";
+import { BaseAccessService, layer as baseLayer } from "./BaseAccessService.ts";
+import { DirectEndpoints } from "../../environment/DirectEndpoints.ts";
+import { CloudManagedEndpointRuntime } from "../../cloud/ManagedEndpointRuntime.ts";
+import { ManagedProjectFolders } from "../../project/ManagedProjectFolders.ts";
 import { makeTransport } from "./BaseAccessTransport.ts";
 import { makeSources, digest } from "./BaseSource.ts";
 import { makeGrants } from "./Grants.ts";
@@ -35,8 +39,8 @@ const recipient = ProjectId.make("reading");
 const thread = ThreadId.make("question");
 const services = Layer.mergeAll(SessionStore.layer, AppData.layer, Store.layer).pipe(
   Layer.provideMerge(Persistence.layerMemory),
-  Layer.provide(ServerSecretStore.layer),
-  Layer.provide(
+  Layer.provideMerge(ServerSecretStore.layer),
+  Layer.provideMerge(
     Layer.succeed(ServerEnvironment.ServerEnvironmentIdentity, {
       getEnvironmentId: Effect.succeed(sourceId),
     }),
@@ -194,7 +198,24 @@ const setup = Effect.gen(function* () {
     });
     return { op: "commit" as const, operationId, proof };
   });
+  // This fixture has no ordinary peer, tunnel or folders. The service still uses
+  // real session checks, a migrated ledger and the project's database worker.
+  const host = BaseAccessService.pipe(
+    Effect.provide(baseLayer),
+    Effect.provideService(ThreadManagementService, threads),
+    Effect.provideService(ProjectDb, db),
+    Effect.provideService(DirectEndpoints, {
+      resolveAvailable: () => Effect.succeed([]),
+    } as unknown as DirectEndpoints["Service"]),
+    Effect.provideService(CloudManagedEndpointRuntime, {
+      inspectConnector: Effect.succeed(null),
+    } as unknown as CloudManagedEndpointRuntime["Service"]),
+    Effect.provideService(ManagedProjectFolders, {
+      isScratchProject: () => Effect.succeed(false),
+    } as unknown as ManagedProjectFolders["Service"]),
+  );
   return {
+    host,
     store,
     database,
     task,
@@ -537,5 +558,92 @@ it.live(
         true,
       );
       yield* grants.verifyOperator(session.sessionId, d.attemptId);
+    }).pipe(Effect.provide(services)),
+);
+
+it.live(
+  "does not let a viewer, a project operator or an external client establish cross-device trust",
+  () =>
+    Effect.gen(function* () {
+      const { store, task, host, session, mini, scope, caller, sources } = yield* setup;
+      const service = yield* host;
+      const viewer = { ...session, scopes: ["orchestration:read"] as const };
+      const operator = {
+        ...session,
+        scopes: ["orchestration:read", "orchestration:operate"] as const,
+      };
+      const external = { ...session, subject: "mcp-client" as const };
+      const query = { source: "expenses", purpose: "Budget", query: {} };
+      const request = yield* service.request(task, query);
+      const args = { scope, asked: caller.asked };
+      const preview = yield* sources.preview(args);
+      const start = {
+        op: "start" as const,
+        requestId: request.requestId,
+        version: 1,
+        pro: mini.identity,
+        routes: ["https://approved.example.org/"],
+        scopeDigest: preview.digest,
+        duration: "once" as const,
+        scheduled: false,
+      };
+      for (const session of [viewer, operator, external])
+        expect(yield* Effect.isFailure(service.client(session, start))).toBe(true);
+      expect(yield* store.sql`SELECT 1 FROM bottega_base_channels`).toHaveLength(0);
+      const decision = (yield* service.client(session, start)) as Store.Decision;
+      expect(
+        yield* Effect.isFailure(service.client(viewer, { op: "prepare", decision, ...args })),
+      ).toBe(true);
+      expect(
+        yield* Effect.isFailure(service.client(operator, { op: "prepare", decision, ...args })),
+      ).toBe(true);
+      expect(
+        yield* Effect.isFailure(
+          service.client(external, { op: "requests", threadId: task.thread_id }),
+        ),
+      ).toBe(true);
+      yield* service.client(session, {
+        op: "abort",
+        requestId: request.requestId,
+        attemptId: decision.attemptId,
+      });
+      expect((yield* store.request(request.requestId)).state).toBe("pending");
+      expect(
+        yield* store.sql`SELECT 1 FROM bottega_base_channels WHERE state!='retired'`,
+      ).toHaveLength(0);
+    }).pipe(Effect.provide(services)),
+);
+
+it.live(
+  "stops a schedule with zero or multiple sources without asking the next client to choose",
+  () =>
+    Effect.gen(function* () {
+      const { host, store, grant, input } = yield* setup;
+      const service = yield* host;
+      yield* grant({ fields: ["amount"] }, "project", true);
+      const scheduled = {
+        ...input,
+        origin: "scheduled" as const,
+        runId: "alarm",
+        messageId: "alarm",
+      };
+      const ref = yield* store.begin(scheduled);
+      const task = yield* store.resolve({ ...scheduled, ref: ref! }, false);
+      const intent = { source: "expenses", purpose: "Total", query: { fields: ["amount"] } };
+      expect((yield* service.request(task, intent)).status).toBe("approved");
+      expect(
+        yield* Effect.flip(service.request(task, { ...intent, source: "private" })),
+      ).toMatchObject({ code: "missing" });
+      yield* store.sql`INSERT INTO bottega_base_bindings SELECT 'another','second','second',project_id,generation,NULL,1,1,summary,0,NULL,'second' FROM bottega_base_bindings WHERE scheduled=1 LIMIT 1`;
+      expect(yield* Effect.flip(service.request(task, intent))).toMatchObject({
+        code: "ambiguous",
+      });
+      expect(
+        yield* store.sql`SELECT 1 FROM bottega_base_requests WHERE state='pending'`,
+      ).toHaveLength(0);
+      const interactive = { ...input, runId: "question", messageId: "question" };
+      const nextRef = yield* store.begin(interactive);
+      const user = yield* store.resolve({ ...interactive, ref: nextRef! }, false);
+      expect((yield* service.request(user, intent)).status).toBe("pending");
     }).pipe(Effect.provide(services)),
 );
