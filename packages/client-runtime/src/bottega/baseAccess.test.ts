@@ -15,14 +15,20 @@ import {
 import { connectBase } from "./baseClient.ts";
 import { vi } from "vite-plus/test";
 import { expect, it } from "@effect/vitest";
-import { ThreadId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId, ThreadId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { AuthAccessWriteScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import {
   AppDataId,
+  BASE_X_SUMMARY_FIELDS,
   type BaseCatalog,
   type BaseClientCommand,
   type BaseGrantInfo,
 } from "@t3tools/contracts/bottega";
 import {
+  baseConversationChoices,
+  baseTableLabel,
+  completedBaseSources,
+  baseSelectionLabel,
   describeBaseQuery,
   describeBasePeriod,
   referenceSelection,
@@ -30,15 +36,53 @@ import {
   type BaseEndpoint,
   type DeviceStore,
 } from "./baseAccess.ts";
-import { refreshBaseDraft } from "./baseDrafts.ts";
+import { inspectBaseDraft, refreshBaseDraft } from "./baseDrafts.ts";
 import * as Effect from "effect/Effect";
-import { AuthAccessWriteScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import {
   authorizeProject,
   pendingRevocations,
   revokeGrant,
   syncRevocations,
 } from "./baseManagement.ts";
+it("distinguishes same-title conversations by project on the correct host and searches the displayed names", () => {
+  const a = EnvironmentId.make("a"),
+    b = EnvironmentId.make("b");
+  const projectId = ProjectId.make("shared");
+  const base = {
+    title: "New thread",
+    projectId,
+    archivedAt: null,
+    createdAt: "2026-01-01T00:00:00Z",
+    updatedAt: "2026-01-02T00:00:00Z",
+  };
+  const threads = [
+    { ...base, environmentId: a, id: ThreadId.make("first") },
+    { ...base, environmentId: b, id: ThreadId.make("second"), updatedAt: "2026-01-03T00:00:00Z" },
+    { ...base, environmentId: a, id: ThreadId.make("archived"), archivedAt: base.updatedAt },
+  ];
+  const list = (search: string) =>
+    baseConversationChoices(
+      threads,
+      [
+        { environmentId: a, id: projectId, title: "Book Club" },
+        { environmentId: b, id: projectId, title: "Private scratch name", isScratch: true },
+      ],
+      [
+        { environmentId: a, label: "Studio" },
+        { environmentId: b, label: "Laptop" },
+      ],
+      search,
+      { noProject: "No project", newThread: "New thread" },
+    );
+  expect(list("new")).toMatchObject([
+    { id: "second", project: "No project", host: "Laptop" },
+    { id: "first", project: "Book Club", host: "Studio" },
+  ]);
+  expect(list("  bOoK cLuB ")).toMatchObject([{ id: "first" }]);
+  expect(list("Laptop")).toMatchObject([{ id: "second" }]);
+  expect(list("private scratch")).toEqual([]);
+});
+
 const storage = (map = new Map<string, string>()): DeviceStore => ({
   read: async (key) => map.get(key) ?? null,
   write: async (key, value) => {
@@ -74,6 +118,115 @@ const catalog: BaseCatalog = {
     { id: tableId, version: "edition", name: "Books", events: false, editable: false, fields: [] },
   ],
 };
+it("uses the same X names in Space, questions and access without relabeling other sources", () => {
+  const names = ["x_history", "x_opened", "x_bookmarks", "x_likes"];
+  const tables = names.map((name) => ({
+    ...catalog.tables[0]!,
+    id: name,
+    name,
+    events: name === "x_history",
+  }));
+  const x = { ...catalog, tables };
+  const resolve = (message: string) => "translated " + message;
+  expect(names.map((name) => baseTableLabel(x, name, resolve))).toEqual([
+    "translated Posts",
+    "translated Opened posts",
+    "translated Bookmarks",
+    "translated Likes",
+  ]);
+  const other = { ...catalog, tables: tables.map((t) => ({ ...t, events: false })) };
+  expect(names.map((name) => baseTableLabel(other, name, resolve))).toEqual(names);
+});
+
+function managementGrant(displayed: readonly string[], events = false) {
+  const calls: BaseClientCommand[] = [];
+  const mini = { ...endpoint("mini", "reader", calls), scopes: [AuthOrchestrationOperateScope] };
+  const pro = { ...endpoint("pro", "owner", calls), scopes: [AuthAccessWriteScope] };
+  const fields = displayed.map((name) => ({
+    name,
+    label: name,
+    id: name + "-id",
+    key: 0,
+    type: "TEXT",
+    required: false,
+    automatic: false,
+    writable: false,
+  }));
+  const table = { ...catalog.tables[0]!, fields, events };
+  const live = {
+    tableId,
+    tableVersion: table.version,
+    fields: Object.fromEntries(fields.map((f) => [f.name, f.id])),
+  };
+  mini.call = pro.call = async <T>(cmd: BaseClientCommand) => {
+    calls.push(cmd);
+    switch (cmd.op) {
+      case "setup":
+        return { requestId: "grant", version: 1, caller: { asked: 1 } } as T;
+      case "preview": {
+        const resolve = (query: typeof cmd.scope.query) => {
+          const names = query.fields ?? (events ? BASE_X_SUMMARY_FIELDS : Object.keys(live.fields));
+          return {
+            ...live,
+            fields: Object.fromEntries(names.map((name) => [name, live.fields[name]])),
+            query: { ...query, fields: names },
+          };
+        };
+        return {
+          scope: cmd.scope,
+          current: resolve(cmd.scope.query),
+          persistent: resolve(cmd.longTerm ?? cmd.scope.query),
+          digest: "preview",
+          timeZone: "UTC",
+        } as T;
+      }
+      case "start":
+        return { attemptId: "one", mini: mini.identity, pro: pro.identity } as T;
+      case "prepare":
+      case "confirm":
+        return { state: "approved" } as T;
+      default:
+        throw new Error(cmd.op);
+    }
+  };
+  const grant = () =>
+    authorizeProject(
+      pro,
+      { mini, projectId: ProjectId.make("reading"), title: "Book Club", label: "Studio" },
+      { ...catalog, tables: [table] },
+      tableId,
+      events ? { date: "today" } : {},
+      false,
+    );
+  return { grant, live, calls };
+}
+
+it.each(["added column", "replaced column", "new table generation", "different table"])(
+  "refuses a management grant before starting a decision after a %s",
+  async (change) => {
+    const { grant, live, calls } = managementGrant(["title"]);
+    if (change === "added column") live.fields.notes = "notes-id";
+    if (change === "replaced column") live.fields.title = "new-id";
+    if (change === "new table generation") live.tableVersion = "new-edition";
+    if (change === "different table") live.tableId = "other";
+    await expect(grant()).rejects.toMatchObject({ code: "stale" });
+    expect(calls.map((c) => c.op)).toEqual(["setup", "preview"]);
+  },
+);
+
+it("approves the displayed fields once and limits X to its summary fields", async () => {
+  for (const events of [false, true]) {
+    const fields = events ? BASE_X_SUMMARY_FIELDS : ["title"];
+    const { grant, calls } = managementGrant(events ? [...fields, "view_count"] : fields, events);
+    await grant();
+    expect(calls.map((c) => c.op)).toEqual(["setup", "preview", "start", "prepare", "confirm"]);
+    expect(calls.find((c) => c.op === "prepare")).toMatchObject({
+      scope: { query: { fields } },
+      longTerm: { fields, ...(events ? { date: "today" } : {}) },
+    });
+  }
+});
+
 const view = {
   version: 1,
   id: "chart",
@@ -139,6 +292,7 @@ it("suspends on the first returning recipient, then revokes at the source after 
     grantId: "g",
     version: 1,
     mini: "mini",
+    miniProfile: mini.profile,
     projectId: ProjectId.make("reading"),
     table: "Books",
     tableId,
@@ -153,18 +307,27 @@ it("suspends on the first returning recipient, then revokes at the source after 
     if (!current) throw new Error("offline");
     return current;
   };
-  expect(await revokeGrant(storage(device), pro, grant, mini.profile, open)).toBe("offline");
+  expect(await revokeGrant(storage(device), pro, grant, undefined, open)).toBe("offline");
   expect(await pendingRevocations(storage(device), pro)).toEqual(["g"]);
   connections.set("mini", endpoint("mini", "other", calls));
   await syncRevocations(storage(device), "mini", open);
   expect(calls).toHaveLength(0);
+  connections.set("mini", { ...mini, call: async <T>() => ({ suspended: false }) as T });
+  await syncRevocations(storage(device), "mini", open);
+  expect(await pendingRevocations(storage(device), pro)).toEqual(["g"]);
   connections.set("mini", mini);
   await syncRevocations(storage(device), "mini", open);
+  expect(await pendingRevocations(storage(device), pro)).toEqual(["g"]);
   expect(calls).toEqual([{ op: "suspend", grantId: "g", version: 1, pro: "pro" }]);
   connections.clear();
   connections.set("pro", pro);
   await syncRevocations(storage(device), "pro", open);
   expect(calls.at(-1)).toEqual({ op: "revoke", grantId: "g", version: 1 });
+  expect(await pendingRevocations(storage(device), pro)).toEqual([]);
+  // The source owns the delivery outbox, even if the recipient has been removed.
+  expect(
+    await revokeGrant(storage(device), pro, { ...grant, grantId: "next" }, undefined, open),
+  ).toBe("revoked");
   expect(await pendingRevocations(storage(device), pro)).toEqual([]);
 });
 
@@ -219,6 +382,12 @@ it("re-pins a changed computer only after live verification with the new device 
     connectBase("pro", false, rpc, store, prefix + " device-code"),
   ).resolves.toMatchObject({ identity });
   expect(device.get("base-client:pro:pin")).toBe(identity.fingerprint);
+  await expect(
+    connectBase("pro", true, rpc, store, prefix + " device-code"),
+  ).resolves.toMatchObject({ identity });
+  await expect(connectBase("pro", true, rpc, store, "wrong device-code")).rejects.toMatchObject({
+    code: "verify",
+  });
 });
 
 it("stops on an incompatible wire version before asking the user for access", async () => {
@@ -238,7 +407,13 @@ it("shows the full approved aggregate and filters without presenting them as det
     posts: "Post summary",
     count: "Count",
     sum: "Sum",
+    avg: "Average",
+    empty: "is empty",
+    notEmpty: "is not empty",
   };
+  expect(
+    describeBaseQuery({ fields: ["title"], sort: [{ field: "amount", desc: true }] }, labels),
+  ).toContain("amount ↓");
   expect(
     describeBaseQuery(
       {
@@ -262,24 +437,55 @@ it("shows the full approved aggregate and filters without presenting them as det
   ).toBe("2026-12-29 · Day viewed · Count");
 });
 
+it("keeps all sources on their original message alongside a newer approval", () => {
+  const rows = [
+    { messageId: "old", state: "complete", requestId: "first" },
+    { messageId: "old", state: "complete", requestId: "second" },
+    { messageId: "new", state: "complete", requestId: "third" },
+    { messageId: "new", state: "pending", requestId: "approval" },
+  ];
+  expect(completedBaseSources(rows, "old")).toEqual(rows.slice(0, 2));
+  expect(completedBaseSources(rows, "new")).toEqual([rows[2]]);
+});
 it.effect("renews only a selection present in the original outgoing draft", () =>
   Effect.gen(function* () {
     const calls: BaseClientCommand[] = [];
     const pro = endpoint("pro", "reader", calls);
     const mini: BaseEndpoint = {
       ...endpoint("mini", "writer", []),
-      call: async <T>(cmd: BaseClientCommand) =>
-        (cmd.op === "bindings" ? [] : { ref: "base_test" }) as T,
+      call: async <T>(cmd: BaseClientCommand) => {
+        if (cmd.op === "renewReference") calls.push(cmd);
+        return (
+          cmd.op === "bindings"
+            ? []
+            : cmd.op === "renewReference"
+              ? { renewed: true }
+              : { ref: "base_test" }
+        ) as T;
+      },
     };
     const thread = ThreadId.make("draft-thread");
     const link = yield* Effect.promise(() =>
-      referenceSelection(mini, thread, source, tableId, "chosen", "My books", pro),
+      referenceSelection(mini, thread, source, tableId, "chosen", "My books", pro, "Books · 2"),
     );
+    expect(baseSelectionLabel("base_test")).toBe("Books · 2");
+    expect(baseSelectionLabel("base_test", "detail")).toBe("My books");
+    expect(link).not.toContain("Books · 2");
     yield* refreshBaseDraft(thread, "No selection");
-    yield* refreshBaseDraft(ThreadId.make("another"), link);
+    expect(yield* Effect.isFailure(refreshBaseDraft(ThreadId.make("another"), link))).toBe(true);
+    expect(yield* Effect.isFailure(refreshBaseDraft(thread, link + " " + link))).toBe(true);
+    expect(
+      yield* Effect.isFailure(refreshBaseDraft(thread, link.replace("base_test", "base_expired"))),
+    ).toBe(true);
     expect(calls).toEqual([]);
+    expect(yield* Effect.promise(() => inspectBaseDraft("missing"))).toBeNull();
+    yield* Effect.promise(() => inspectBaseDraft("base_test"));
+    expect(calls.splice(0)).toEqual([{ op: "resolveSelection", selectionId: "chosen" }]);
     yield* refreshBaseDraft(thread, link);
-    expect(calls).toEqual([{ op: "resolveSelection", selectionId: "chosen" }]);
+    expect(calls).toEqual([
+      { op: "resolveSelection", selectionId: "chosen" },
+      { op: "renewReference", threadId: thread, ref: "base_test", selectionId: "chosen" },
+    ]);
     expect(link).not.toContain("chosen");
     expect(link).not.toContain("My books");
   }),
@@ -297,76 +503,4 @@ it("adds resolved dates only when the query uses a relative date", () => {
       current: { query: { date: { start: "2026-12-29", end: "2026-12-29" } }, days },
     }),
   ).toBe(timeZone);
-});
-
-it("pins a long-term X grant to the exact table and fields shown before approval", async () => {
-  const likes = {
-    ...catalog.tables[0]!,
-    name: "x_likes",
-    id: "likes",
-    fields: [
-      {
-        name: "account",
-        id: "account-id",
-        label: "Account",
-        type: "TEXT",
-        key: 1,
-        writable: false,
-        automatic: false,
-        required: true,
-      },
-    ],
-  };
-  const shown = { ...catalog, tables: [likes] };
-  const original = {
-    tableId: likes.id,
-    tableVersion: likes.version,
-    fields: { account: "account-id" },
-  };
-  for (const plan of [
-    { ...original, fields: { ...original.fields, body: "new-id" } },
-    { ...original, fields: { account: "replacement" } },
-    { ...original, tableVersion: "other-version" },
-    { ...original, tableId: "bookmarks" },
-    original,
-  ]) {
-    const calls: BaseClientCommand[] = [];
-    const fake = (
-      id: string,
-      scope: typeof AuthAccessWriteScope | typeof AuthOrchestrationOperateScope,
-    ): BaseEndpoint => ({
-      ...endpoint(id, id, calls),
-      scopes: [scope],
-      call: async <T>(cmd: BaseClientCommand) => {
-        calls.push(cmd);
-        const live = { ...plan, query: { fields: Object.keys(plan.fields) } };
-        if (cmd.op === "preview")
-          return { current: live, persistent: live, scope: cmd.scope, digest: "digest" } as T;
-        if (cmd.op === "setup") return { caller: { asked: 1 } } as T;
-        if (cmd.op === "start") return { mini: {}, pro: {} } as T;
-        return { state: "approved" } as T;
-      },
-    });
-    const recipient = {
-      mini: fake("mini", AuthOrchestrationOperateScope),
-      projectId: ProjectId.make("p"),
-      label: "Test",
-      title: "Test",
-    };
-    const grant = authorizeProject(
-      fake("pro", AuthAccessWriteScope),
-      recipient,
-      shown,
-      likes.id,
-      {},
-      false,
-    );
-    if (plan === original) {
-      await grant;
-      expect(calls.at(-1)?.op).toBe("confirm");
-    } else {
-      await expect(grant).rejects.toMatchObject({ code: "stale" });
-      expect(calls.some((c) => c.op === "start")).toBe(false);
-    }
-  }
 });

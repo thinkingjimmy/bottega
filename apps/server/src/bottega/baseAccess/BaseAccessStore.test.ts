@@ -115,3 +115,22 @@ it.effect("keeps the date of a queued question when dispatch crosses midnight", 
     expect(task.asked).toBe(Date.parse(time));
   }).pipe(memory),
 );
+
+it.effect("rejects expired and multiple selections before issuing a provider task", () =>
+  Effect.gen(function* () {
+    const { input, store, sql } = yield* fixture;
+    const link = "[Base](t3-context://v1/base-selection/base_books)";
+    const stamp = "2026-12-30T04:59:59.000Z";
+    yield* sql`INSERT INTO bottega_base_references VALUES('base_books','thread','books',NULL,1)`;
+    for (const [id, body] of [
+      ["two", link + " " + link],
+      ["expired", link],
+    ] as const) {
+      yield* sql`INSERT INTO orchestration_v2_projection_messages(message_id,thread_id,role,streaming,created_at,updated_at,payload_json) VALUES(${id},'thread','user',0,${stamp},${stamp},${JSON.stringify({ text: body })})`;
+      expect(
+        yield* Effect.flip(store.begin({ ...input, asked: Date.parse(stamp), messageId: id })),
+      ).toMatchObject({ code: "stale" });
+    }
+    expect(yield* sql`SELECT 1 FROM bottega_base_tasks WHERE state='running'`).toHaveLength(0);
+  }).pipe(memory),
+);

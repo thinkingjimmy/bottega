@@ -30,6 +30,7 @@ import type { UpdateFieldKinds } from "../data/attachments";
 import { tableHasPrimaryKey, type BaseTable } from "../data/catalog";
 import { useResource } from "../data/live";
 import { exportCsv } from "../data/schema/csv";
+import { projectSelection } from "../data/projectSelection";
 import { sdk, type BaseMenuAction, type BasePinState, type BaseSearchCommand } from "../data/sdk";
 import { ColumnStats } from "./editors/table/ColumnStats";
 import type { StructureAction } from "../data/schema/structure";
@@ -139,6 +140,8 @@ export function Workbench({
   const [overrides, setOverrides] = useState<Record<string, View>>({});
   const [patches, setPatches] = useState<Patch[]>([]);
   const [writeError, setWriteError] = useState<unknown>();
+  const [asking, setAsking] = useState(false);
+  const [askError, setAskError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [browsing, setBrowsing] = useState(false);
@@ -173,14 +176,20 @@ export function Workbench({
     views.find(({ kind }) => kind === "table") ??
     defaultView;
   const view = Object.hasOwn(overrides, selected.id) ? overrides[selected.id]! : selected;
-  const selectionScope = JSON.stringify([view.id, view.config.filter ?? []]);
-  const [mobileSelection, setMobileSelection] = useState<{
+  const selectionScope = JSON.stringify([
+    table.tableId,
+    table.name,
+    view.id,
+    view.config.filter ?? [],
+  ]);
+  const [rowSelection, setRowSelection] = useState<{
     scope: string;
     active: boolean;
     selected: Record<string, BaseRow>;
   }>({ scope: selectionScope, active: false, selected: {} });
-  if (mobileSelection.scope !== selectionScope) {
-    setMobileSelection({ scope: selectionScope, active: false, selected: {} });
+  if (rowSelection.scope !== selectionScope) {
+    setRowSelection({ scope: selectionScope, active: false, selected: {} });
+    setAskError(false);
   }
   const count = useResource(JSON.stringify([table.name, view.config.filter]), revision, () =>
     rowCount(table, view.config.filter),
@@ -386,13 +395,39 @@ export function Workbench({
   const rowTotal = count?.data ?? table.rowCount;
   const rowCountLabel = t("rows", { count: rowTotal });
   const mergedTableFooter = compactLayout && view.kind === "table" && visibleColumnCount > 0;
-  const mobileSelectMode =
-    mobileLayout &&
-    view.kind === "table" &&
-    mobileSelection.scope === selectionScope &&
-    mobileSelection.active;
-  const mobileSelected = mobileSelectMode ? mobileSelection.selected : {};
-  const mobileSelectedRows = Object.values(mobileSelected);
+  const canAsk = Boolean(
+    sdk.ui?.askBase && table.tableId && (view.kind === "table" || view.kind === "chart"),
+  );
+  const selectable = writable || (canAsk && tableHasPrimaryKey(table));
+  const mobileSelectMode = mobileLayout && view.kind === "table" && rowSelection.active;
+  const selectedRows = Object.values(rowSelection.selected);
+  const clearSelection = () =>
+    setRowSelection({ scope: selectionScope, active: false, selected: {} });
+  const toggleSelection = (row: BaseRow, checked: boolean) => {
+    setAskError(false);
+    setRowSelection((current) => {
+      const selected = { ...current.selected };
+      if (checked) selected[row.id] = row;
+      else delete selected[row.id];
+      return { scope: selectionScope, active: true, selected };
+    });
+  };
+  const ask = async () => {
+    const selection = projectSelection(table, view, selectedRows);
+    if (!selection || !sdk.ui.askBase) {
+      setAskError(true);
+      return;
+    }
+    setAsking(true);
+    setAskError(false);
+    try {
+      await sdk.ui.askBase(selection);
+    } catch {
+      setAskError(true);
+    } finally {
+      setAsking(false);
+    }
+  };
   const tableActions: TableActionMenuProps = {
     canWrite,
     writable,
@@ -501,7 +536,7 @@ export function Workbench({
       case "switch-table":
         if (!onBackToTables) return;
         dismissNonEditableOverlays();
-        setMobileSelection({ scope: selectionScope, active: false, selected: {} });
+        setRowSelection({ scope: selectionScope, active: false, selected: {} });
         onBackToTables();
         break;
       case "column-stats":
@@ -696,7 +731,7 @@ export function Workbench({
         return;
       }
       if (mobileSelectMode) {
-        setMobileSelection({ scope: selectionScope, active: false, selected: {} });
+        setRowSelection({ scope: selectionScope, active: false, selected: {} });
         return;
       }
       onBackToTables?.();
@@ -741,6 +776,8 @@ export function Workbench({
         />
       )}
       <ViewToolbar
+        ask={canAsk ? () => void ask() : undefined}
+        asking={asking || (mobileSelectMode && !selectedRows.length)}
         table={table}
         views={views}
         view={view}
@@ -765,6 +802,11 @@ export function Workbench({
         compact={compactLayout}
         mobile={mobileLayout}
       />
+      {askError ? (
+        <p role="alert" className="feedback error">
+          {t("askBaseFailed")}
+        </p>
+      ) : null}
       {writeError || count?.error ? <ReadError error={writeError || count?.error} /> : null}
       {view.config.missingColumns?.length ? (
         <p role="status" className="feedback">
@@ -789,28 +831,13 @@ export function Workbench({
               refresh={refresh}
               columnActions={columnActions}
               mobile={mobileLayout}
-              mobileSelection={
-                mobileLayout
+              selection={
+                selectable
                   ? {
-                      active: mobileSelectMode,
-                      selected: mobileSelected,
-                      toggle: (row, checked) =>
-                        setMobileSelection((current) => {
-                          const base =
-                            current.scope === selectionScope && current.active
-                              ? current.selected
-                              : {};
-                          if (checked) {
-                            return {
-                              scope: selectionScope,
-                              active: true,
-                              selected: { ...base, [row.id]: row },
-                            };
-                          }
-                          const next = { ...base };
-                          delete next[row.id];
-                          return { scope: selectionScope, active: true, selected: next };
-                        }),
+                      active: !mobileLayout || !writable || mobileSelectMode,
+                      selected: rowSelection.selected,
+                      toggle: toggleSelection,
+                      clear: clearSelection,
                     }
                   : undefined
               }
@@ -900,11 +927,10 @@ export function Workbench({
             view.kind === "table" && writable
               ? {
                   active: mobileSelectMode,
-                  count: mobileSelectedRows.length,
+                  count: selectedRows.length,
                   enter: () =>
-                    setMobileSelection({ scope: selectionScope, active: true, selected: {} }),
-                  clear: () =>
-                    setMobileSelection({ scope: selectionScope, active: false, selected: {} }),
+                    setRowSelection({ scope: selectionScope, active: true, selected: {} }),
+                  clear: clearSelection,
                   remove: () => setConfirmMobileDelete(true),
                 }
               : undefined
@@ -932,16 +958,16 @@ export function Workbench({
       {mobileLayout &&
       writable &&
       mobileSelectMode &&
-      mobileSelectedRows.length > 0 &&
+      selectedRows.length > 0 &&
       confirmMobileDelete ? (
         <FormDialog
-          title={t("deleteSelected", { count: mobileSelectedRows.length })}
+          title={t("deleteSelected", { count: selectedRows.length })}
           description={t("deleteRowsDescription")}
           submitLabel={t("deleteAction")}
           onClose={() => setConfirmMobileDelete(false)}
           onSave={async () => {
-            await deleteRows(table, mobileSelectedRows);
-            setMobileSelection({ scope: selectionScope, active: false, selected: {} });
+            await deleteRows(table, selectedRows);
+            setRowSelection({ scope: selectionScope, active: false, selected: {} });
             await refresh();
           }}
         >

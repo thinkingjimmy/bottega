@@ -15,7 +15,10 @@ import type {
 } from "@t3tools/contracts/bottega";
 
 export function createBaseDataSource() {
-  const waiting = new Map<number, { resolve: (data: unknown) => void; reject: () => void }>();
+  const waiting = new Map<
+    number,
+    { resolve: (data: unknown) => void; reject: (code: string) => void }
+  >();
   const native = (
     window as Window & { ReactNativeWebView?: { postMessage: (value: string) => void } }
   ).ReactNativeWebView;
@@ -33,7 +36,7 @@ export function createBaseDataSource() {
     if (!pending) return;
     waiting.delete(data.id);
     if (data.ok) pending.resolve(data.value);
-    else pending.reject();
+    else pending.reject(data.code);
   };
   window.addEventListener("message", receive);
   const call = <T>(command: BaseFrameCommand) =>
@@ -48,9 +51,9 @@ export function createBaseDataSource() {
           window.clearTimeout(timer);
           resolve(data as T);
         },
-        reject: () => {
+        reject: (code) => {
           window.clearTimeout(timer);
-          reject(new Error("Base unavailable."));
+          reject(new Error("Base unavailable.", { cause: code }));
         },
       });
       const envelope = { id, type: "base-view:request", command };

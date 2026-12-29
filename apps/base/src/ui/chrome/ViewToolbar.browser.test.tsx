@@ -1110,7 +1110,12 @@ it("exposes mobile 4-tier row height in fields sheet, gallery sort in mobile doc
       rows: rows as unknown as Row[],
       hasMore: false,
       tableVersion: "v1",
-      recordIdentity: { tableId: "tbl-mob", tableEpoch: 0, rowRevisions: ["0:1"] },
+      recordIdentity: {
+        tableId: "tbl-mob",
+        tableEpoch: 0,
+        rowRevisions: ["0:1"],
+        records: [{ key: "item-1", revision: 1 }],
+      },
     };
   };
   const mockExec = async (sql: string, params: SqlValue[] = []) => {
@@ -1162,6 +1167,18 @@ it("exposes mobile 4-tier row height in fields sheet, gallery sort in mobile doc
       } else {
         delete (sdk.ui as { setDock?: unknown }).setDock;
       }
+    },
+  };
+
+  const questions: unknown[] = [];
+  const previousAskBase = sdk.ui.askBase;
+  sdk.ui.askBase = async (question) => {
+    questions.push(question);
+  };
+  using _restoreAsk = {
+    [Symbol.dispose]() {
+      if (previousAskBase) sdk.ui.askBase = previousAskBase;
+      else delete sdk.ui.askBase;
     },
   };
 
@@ -1244,6 +1261,20 @@ it("exposes mobile 4-tier row height in fields sheet, gallery sort in mobile doc
   await using screen = await render(renderMobile("grid", false), { container });
   await expect.element(screen.getByText(/Line A/)).toBeVisible();
   expect(container.querySelectorAll(".mobile-dock-bar")).toHaveLength(1);
+
+  await userEvent.click(screen.getByRole("button", { name: "Select rows" }));
+  await userEvent.click(screen.getByRole("checkbox", { name: "Select row 1" }));
+  await userEvent.click(screen.getByRole("button", { name: "Ask agent" }));
+  expect(questions).toEqual([
+    {
+      tableId: "tbl-mob",
+      query: { fields: ["title", "media"] },
+      records: [{ key: "item-1", revision: 1 }],
+    },
+  ]);
+  await userEvent.click(screen.getByRole("button", { name: "Clear" }));
+  await userEvent.click(screen.getByRole("button", { name: "Ask agent" }));
+  expect(questions[1]).toEqual({ tableId: "tbl-mob", query: { fields: ["title", "media"] } });
 
   // Mobile fields sheet embeds the 4-button >=44px row-height radiogroup at the top.
   await userEvent.click(screen.getByRole("button", { name: "Fields" }));

@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { msg } from "gt-i18n";
-import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { ComposerContextId } from "@t3tools/contracts/composerContext";
 import { formatComposerContextReference } from "@t3tools/shared/composerContextReferences";
 import {
@@ -22,13 +22,64 @@ import {
   type BasePage,
   type BasePublicIdentity,
   type BaseQuery,
+  type ProjectBaseSelection,
   type BaseScopePreview,
   type BaseViewScope,
+  type BaseWriteDraft,
   type BaseWritePreview,
 } from "@t3tools/contracts/bottega";
 import * as Schema from "effect/Schema";
+import { scopedProjectKey } from "../environment/scoped.ts";
+import type { EnvironmentProject, EnvironmentThreadShell } from "../state/models.ts";
+import { sortThreads, type ThreadSortInput } from "../state/threadSort.ts";
 import { rememberBaseDraft } from "./baseDrafts.ts";
-export { baseSelectionLabel } from "./baseDrafts.ts";
+export { baseSelectionLabel, baseDraftWarning, inspectBaseDraft } from "./baseDrafts.ts";
+
+type Conversation = Pick<
+  EnvironmentThreadShell,
+  "id" | "title" | "environmentId" | "projectId" | "archivedAt"
+> &
+  ThreadSortInput;
+
+export function baseConversationChoices(
+  threads: readonly Conversation[],
+  projects: readonly Pick<EnvironmentProject, "id" | "environmentId" | "title" | "isScratch">[],
+  environments: readonly { environmentId: string; label: string }[],
+  search: string,
+  labels: { noProject: string; newThread: string },
+) {
+  const names = new Map(
+    projects.map((p) => [
+      scopedProjectKey({ environmentId: p.environmentId, projectId: p.id }),
+      p.isScratch ? labels.noProject : p.title,
+    ]),
+  );
+  const hosts = new Map(environments.map((e) => [e.environmentId, e.label]));
+  const term = search.trim().toLocaleLowerCase();
+  const choices = [];
+  for (const thread of threads) {
+    if (thread.archivedAt) continue;
+    const project = names.get(scopedProjectKey(thread));
+    const host = hosts.get(thread.environmentId);
+    const title = thread.title || labels.newThread;
+    if (term && ![title, project, host].some((s) => s?.toLocaleLowerCase().includes(term)))
+      continue;
+    choices.push({ ...thread, title, project, host });
+  }
+  return sortThreads(choices, "updated_at");
+}
+
+export function baseTableLabel(
+  catalog: BaseCatalog,
+  table: string,
+  resolve: (message: string) => string,
+) {
+  // Only the source can mark the verified X history table as event-backed.
+  const x =
+    catalog.source.target.kind === "appData" &&
+    catalog.tables.some((t) => t.events && t.name === "x_history");
+  return x ? xTableLabel(table, resolve) : table;
+}
 
 export function xTableLabel(table: string, resolve: (message: string) => string) {
   switch (table) {
@@ -57,7 +108,7 @@ export function describeBasePeriod({
   current,
 }: {
   timeZone: string;
-  current: Pick<BaseScopePreview["current"], "query" | "days">;
+  current: Pick<BaseScopePreview["current"], "days" | "query">;
 }) {
   // The query description already contains fixed dates.
   const { days, query } = current;
@@ -70,7 +121,18 @@ export function describeBasePeriod({
 export function describeBaseQuery(
   query: BaseQuery,
   labels: Record<
-    "today" | "yesterday" | "last7" | "last30" | "all" | "day" | "posts" | "count" | "sum",
+    | "today"
+    | "yesterday"
+    | "last7"
+    | "last30"
+    | "all"
+    | "day"
+    | "posts"
+    | "count"
+    | "sum"
+    | "avg"
+    | "empty"
+    | "notEmpty",
     string
   >,
 ) {
@@ -85,7 +147,14 @@ export function describeBaseQuery(
     interval,
     query.dateField,
     query.search,
-    query.filters?.map((f) => [f.field, f.op, String(f.value)].join(" ")).join(", "),
+    query.filters
+      ?.map((f) =>
+        f.op === "empty" || f.op === "notEmpty"
+          ? [f.field, labels[f.op]].join(" ")
+          : [f.field, f.op, String(f.value)].join(" "),
+      )
+      .join(", "),
+    query.sort?.map(({ field, desc }) => field + (desc ? " ↓" : " ↑")).join(", "),
     query.distinct,
     ...(aggregate
       ? [
@@ -176,6 +245,26 @@ export async function decideAccess(
   }
   return mini.call<{ state: string }>({ op: "confirm", ...attempt });
 }
+// The target asks the recipient live. The client carries only opaque, signed packets.
+async function relayWriteCheck(
+  mini: BaseEndpoint,
+  pro: BaseEndpoint,
+  operationId: string,
+  requestId: string,
+) {
+  const job = await pro.call<{ id: string; packet: string } | null>({
+    op: "collectWrite",
+    operationId,
+  });
+  if (!job) return;
+  const packet = await mini.call<string>({
+    op: "verifyWrite",
+    operationId,
+    requestId,
+    packet: job.packet,
+  });
+  await pro.call({ op: "answerWrite", operationId, id: job.id, packet });
+}
 export async function commitWrite(
   mini: BaseEndpoint,
   pro: BaseEndpoint,
@@ -194,6 +283,8 @@ export async function commitWrite(
   });
   let result: Receipt;
   try {
+    if (pro.identity.fingerprint !== mini.identity.fingerprint)
+      void relayWriteCheck(mini, pro, operationId, card.requestId).catch(() => undefined);
     result = await pro.call<Receipt>({ op: "commit", operationId, proof });
   } catch {
     // Check the original operation and seal it before allowing any new confirmation.
@@ -241,8 +332,42 @@ function personalKey(profile: string, scope: Pick<BaseViewScope, "source" | "tab
     tableId,
   ]);
 }
+// A renewed asset URL or a row change does not replace the document. A different
+// reader, source, or table definition must start a new, isolated view.
+export function baseDocumentKey(endpoint: BaseEndpoint, catalog: BaseCatalog, tableId: string) {
+  const table = catalog.tables.find((t) => t.id === tableId);
+  if (!table) throw new BaseProblem({ code: "stale" });
+  return JSON.stringify([
+    endpoint.profile,
+    endpoint.identity.fingerprint,
+    catalog.source,
+    catalog.timeZone,
+    table,
+  ]);
+}
+
 const decodePersonalViews = Schema.decodeUnknownSync(Schema.Array(PersonalBaseView));
 const decodeFrame = Schema.decodeUnknownSync(BaseFrameCommand);
+export async function saveProjectSelection(
+  endpoint: BaseEndpoint,
+  projectId: ProjectId,
+  selection: ProjectBaseSelection,
+) {
+  const catalog = await endpoint.call<BaseCatalog>({
+    op: "describe",
+    target: { kind: "project", projectId },
+  });
+  const { tableId, records } = selection;
+  if (!catalog.tables.some((table) => table.id === tableId))
+    throw new BaseProblem({ code: "stale" });
+  const { selectionId } = await endpoint.call<{ selectionId: string }>({
+    op: "selection",
+    scope: { ...selection, source: catalog.source },
+  });
+  return { endpoint, catalog, tableId, selectionId, count: records?.length ?? 0 };
+}
+export type SavedBaseSelection = Awaited<ReturnType<typeof saveProjectSelection>>;
+
 export function makeBaseBridge(options: {
   endpoint: BaseEndpoint;
   catalog: BaseCatalog;
@@ -337,17 +462,43 @@ export type BaseCandidate = {
   tableId?: string;
   name: string;
 };
+export function completedBaseSources<T extends Pick<BaseApprovalCard, "state" | "messageId">>(
+  cards: readonly T[],
+  messageId: string,
+) {
+  return cards.filter((c) => c.messageId === messageId && c.state === "complete");
+}
+
+export async function listBaseCards(mini: BaseEndpoint, threadId: ThreadId) {
+  const cards = new Map<string, BaseApprovalCard>();
+  let after: string | undefined;
+  for (;;) {
+    const page = await mini.call<BaseApprovalCard[]>({
+      op: "requests",
+      threadId,
+      ...(after ? { after } : {}),
+    });
+    const last = page.at(-1);
+    if (last && cards.has(last.requestId)) throw new BaseProblem({ code: "stale" });
+    for (const card of page) cards.set(card.requestId, card);
+    if (!last?.more) return [...cards.values()];
+    after = last.requestId;
+  }
+}
+
 export type BaseReview = {
   pro: BaseEndpoint;
   catalog: BaseCatalog;
   tableId: string;
   scope: BaseViewScope;
+  draft?: BaseWriteDraft;
   preview?: BaseScopePreview;
 };
 export async function resolveReview(
   card: BaseApprovalCard,
   candidate: BaseCandidate,
   pro: BaseEndpoint,
+  mini: BaseEndpoint,
   longTerm?: BaseQuery,
 ): Promise<BaseReview> {
   const catalog = await pro.call<BaseCatalog>({ op: "describe", target: candidate.target });
@@ -372,7 +523,18 @@ export async function resolveReview(
         };
   if (scope.source.sourceId !== catalog.source.sourceId || scope.tableId !== table.id)
     throw new BaseProblem({ code: "stale" });
-  if ("operation" in card.intent) return { pro, catalog, tableId: table.id, scope };
+  if ("operation" in card.intent) {
+    if (card.intent.operation === "update" && !card.binding?.grantId)
+      throw new BaseProblem({ code: "stale" });
+    if (!mini.scopes.includes("orchestration:operate"))
+      return { pro, catalog, tableId: table.id, scope };
+    const draft = await mini.call<BaseWriteDraft>({
+      op: "writeDetails",
+      requestId: card.requestId,
+      version: card.version,
+    });
+    return { pro, catalog, tableId: table.id, scope, draft };
+  }
   const preview = await pro.call<BaseScopePreview>({
     op: "preview",
     scope,
@@ -386,7 +548,7 @@ export async function identifySelection(
   card: BaseApprovalCard,
   clients: readonly (() => Promise<BaseEndpoint>)[],
 ) {
-  if (!card.selectionId) return;
+  if (!card.selectionId || "operation" in card.intent) return;
   const id = card.selectionId;
   const matches = await Promise.allSettled(
     clients.map(async (get) =>
@@ -404,7 +566,7 @@ export function matchingSources(
   const source = "query" in card.intent ? card.intent.source : card.intent.target;
   if (card.selectionId && !selection && "query" in card.intent) return [];
   return choices.filter((c) => {
-    if (selection)
+    if (selection && "query" in card.intent)
       return selection.source.environmentId === c.environmentId && selection.tableId === c.tableId;
     if (card.binding)
       return card.binding.pro === c.environmentId && c.tableId === card.binding.tableId;
@@ -446,6 +608,7 @@ export async function attachBaseSelection(
   selectionId: string,
   label: string,
   pro: BaseEndpoint,
+  chip?: string,
 ) {
   const bindings = await mini.call<
     { bindingId: string; source: BaseViewScope["source"]; tableId: string }[]
@@ -463,7 +626,7 @@ export async function attachBaseSelection(
     threadId,
     ...(matching.length === 1 ? { bindingId: matching[0]!.bindingId } : {}),
   });
-  rememberBaseDraft(ref, label, { threadId, selectionId, pro });
+  rememberBaseDraft(ref, label, { threadId, selectionId, pro, mini }, chip);
   return {
     kind: "base-selection" as const,
     contextId: ComposerContextId.make(ref),

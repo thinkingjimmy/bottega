@@ -798,6 +798,7 @@
   "07d441d36e89e44a": "Le nettoyage du binaire géré a échoué.",
   "07d96b279f79c972": "Choisissez une machine pour continuer",
   "07dc17c1a4e582d5": "La police est endommagée ou non prise en charge.",
+  "07e0163c5757d171": "est vide",
   "07e22f29bc10acdc": "Impossible de lire l’instantané d’activité des agents du relais :",
   "07e4b3fa9dab4118": "Les personnes n’ont pas pu être lues.",
   "07ec9dca9507f98f": "Rejouer un tour enregistré",
@@ -1695,7 +1696,6 @@
   "0f01679cbd70c2eb": "Délai dépassé pour la liste des appareils clients du relais.",
   "0f07629ec19e8b16": "Aucun projet n’est disponible sur cette machine.",
   "0f07e21a024523ec": "Réinitialiser la vérification des mises à jour des fournisseurs à la valeur par défaut",
-  "0f19fd6ad57fce13": "Impossible de révoquer l'accès du projet.",
   "0f1a9d9ead44bb4a": "Compte vérifié",
   "0f1b6a056664b5d9": "Impossible d’ouvrir le chemin",
   "0f1b9c191a09242e": "Enregistrez dix secondes et écoutez le résultat. Le son reste sur cet appareil.",
@@ -3092,7 +3092,6 @@
   "1ca9279177fc7377": "Côte à côte",
   "1caa299e2ce93d4c": "Les agents ici pourront alors lancer, envoyer des messages et suivre des fils là-bas. Désactivez-le à tout moment dans Réglages → Connexion.",
   "1cb10014a915111e": "Pic CPU",
-  "1cb1679623c5c37f": "Impossible de charger les autorisations de projet.",
   "1cb64331fcb2f890": [
     "Non disponible sur ce serveur : ",
     {
@@ -3286,6 +3285,7 @@
   ],
   "1e881dda0ba6c531": "L’API Presse-papiers n’est pas disponible pour copier l’URL.",
   "1e8868890c6605c5": "Archiver",
+  "1e92bdc886648508": "n’est pas vide",
   "1e9d4ce28f70612b": "Exécution planifiée",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
   "1ea98fb1513b6a6b": "Impossible de copier l'URL du navigateur dans le presse-papiers.",
@@ -4616,7 +4616,6 @@
   "2b382086196fdd96": "Distribution par défaut",
   "2b3e2ac45686413a": "Zone de saisie : changer d’hôte",
   "2b42c1091a72572f": "La pièce jointe du brouillon risque de ne pas être conservée",
-  "2b4e52b50c217264": "Accès en lecture seule des projets",
   "2b54c039e43778f1": "Idée",
   "2b55951478b71805": "Retour aux pull requests",
   "2b5c4e27ca21aaec": [
@@ -5136,7 +5135,6 @@
   "2fdc83ad8b55eb11": "Adaptatif",
   "2fe165f267edbf80": "Le serveur de cet environnement ne permet pas encore de reporter les fils. Mettez à jour le serveur pour utiliser Reporter.",
   "2fe2e8bfed08e676": "Page indisponible",
-  "2fe393446b440a59": "Chargement des projets autorisés…",
   "2fe52a7e71cfd348": "Fermer avec un commentaire",
   "2fe72cbd7ed565b9": "Envoyer les mises à jour des agents sur votre téléphone",
   "2feeef6a21e8c086": ["Glisser pour réorganiser ", ["title"]],
@@ -5266,6 +5264,7 @@
     ]
   ],
   "31098d33d97e03bf": "Rien n’a été acheté.",
+  "310a0df549af54bc": "La table a changé. Vérifiez les champs avant d’accorder l’accès.",
   "310fa3594250da2a": "Installer et continuer",
   "31188371d185c25a": "Aucun navigateur pris en charge trouvé",
   "311f529785cd0043": "Afficher les fichiers de test",
@@ -6179,6 +6178,7 @@
       "t": "span"
     }
   ],
+  "391a02c3878e186f": "L’accès précédent est suspendu. Vérifiez les champs actuels avant de rétablir l’accès.",
   "391fcf82f628f2a0": ["Worktree : ", ["path"]],
   "3920d50c4926bb7f": "Tentative de dissociation de pull requests",
   "392217ef284328ee": ["Lire le fil sur ", ["label"]],
@@ -7556,7 +7556,6 @@
   "43bd9b604c2a55ce": "Déplacé :",
   "43bf8f748f083289": "Activer la zone de travail suivante",
   "43c1f0f9ff920a00": "ID client",
-  "43c4fab97319aac9": "Projets autorisés",
   "43c5fbd02c6f330a": "Afficher moins",
   "43c8ac9ef07a631f": [
     "Choisissez les projets à importer depuis votre historique ",
@@ -8287,6 +8286,7 @@
   "49c58ff64bf64d07": "Ce dépôt a plus de personnes ayant accès que celles listées ici. Lancez une recherche pour les trouver.",
   "49c88c3463114ac9": "Jeton d’accès Expo",
   "49c9534958ff7cf8": "Modifiées récemment",
+  "49cf219449e41d57": "L’accès précédent est suspendu. Dans « Sans projet », approuvez chaque question séparément.",
   "49d1be29d40cbc2f": "Pas encore associé",
   "49d1fea9aeb4b81f": "Dossier local",
   "49d64133cd934a93": "Coût par jour",
@@ -8309,7 +8309,6 @@
     "."
   ],
   "4a136718f03dfa56": "Fermer",
-  "4a13faf9059c88a7": "Révoquer l'accès",
   "4a19ec50bf9f23c7": [
     "Enregistrée uniquement dans le fichier d'authentification local du fournisseur sur ",
     ["host"],
@@ -10602,7 +10601,6 @@
   "5f81bd52fafe64f3": "Le stockage du navigateur n’est pas disponible, la modification n’a donc pas été conservée.",
   "5f85547820d636ab": "Connectez-vous avec sa CLI dans un terminal, puis vérifiez à nouveau.",
   "5f872c4ca52cab6c": "Possède un design system de dossier",
-  "5f8f507debfac223": "Cet ensemble de données n'a encore aucune table visible à partager.",
   "5f9284ed52ff7256": [
     "Il s’agit peut-être d’un ticket plutôt que d’une ",
     [
@@ -10626,14 +10624,6 @@
   "5fb57d41f6b19fc6": "Impossible de supprimer l’action",
   "5fbcb53641bf6fa4": "Mettez à jour les machines sélectionnées pour configurer le nettoyage des worktrees du projet.",
   "5fc39e81d8249875": "Environnements",
-  "5fc3ca66ba1f0b44": [
-    "Choisissez les projets autorisés à interroger les tables visibles de ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " via les outils d'agent en lecture seule. Les tables masquées ne sont jamais partagées."
-  ],
   "5fc756f8de16e0cc": [
     ["provider"],
     " est désactivé pour cet environnement. Activez-le ici pour l’installer ou vous connecter."
@@ -14396,7 +14386,6 @@
   "7eaa841d81fefcf1": "Arrêter l’enregistrement du navigateur d’aperçu",
   "7eb3083321307c22": ["Saisie déconnectée (", ["detail"], "), reconnexion…"],
   "7ebb23e6bf9b19e8": "Code d’appairage",
-  "7ebc0dae25ba66dc": "Enregistrer l'accès",
   "7ebc8d89f94bf8cd": "Fermer l’aperçu du fichier",
   "7ec0981306bb10d9": "pas d’autorisation",
   "7ec2677543723ded": "Expire bientôt",
@@ -14818,6 +14807,7 @@
   "82c8341b89d7abbf": "Supprimer aussi le worktree ?",
   "82c8f88e739a9767": "Les effets de capture ne sont pas disponibles sur Niri.",
   "82cd17ce3a1dae48": "Masquer les détails de l'erreur",
+  "82d19e72f239570e": "Aucun fil correspondant",
   "82d83c6a4bb63a77": ["Option de report ", ["number"]],
   "82d864d0252cff3f": [
     "Bottega télécharge et gère ",
@@ -16043,7 +16033,6 @@
   "8e4c1631604e90ae": [["minutes"], " min ", ["seconds"], " s"],
   "8e52844c1ee827e5": ["La connexion à ", ["host"], " a échoué de manière inattendue."],
   "8e581086faee8a75": "Lit le texte et les identifiants en ligne sans lire les blocs de code.",
-  "8e601291488d0e36": "Aucun projet n'a actuellement accès à cet ensemble de données.",
   "8e68e7854bab1b9f": "Fermer l’aperçu détaché",
   "8e69f303e7e62311": "Appuyez sur votre raccourci. Esc pour annuler.",
   "8e6c8c07eba842cb": ["Impossible d’installer ", ["name"]],
@@ -16272,7 +16261,6 @@
   "90d7f42565532a9d": "L’API Presse-papiers n’est pas disponible pour copier la commande de mise à jour.",
   "90e03ca401b2b7cc": "t3.json n’est pas valide",
   "90e4f528f3f30fc2": "Travail en cours...",
-  "90e84e948e6e944e": "Aucun projet n'est disponible sur cet ordinateur.",
   "90ed733a01d81862": ["Aucun fil actif dans ", ["project"]],
   "90f46dbf8782cfde": "Se connecter",
   "90f531e74be9f1ea": ["Que devons-nous construire dans ", ["project"], " ?"],
@@ -17822,7 +17810,6 @@
   "a01dd5f8cb988636": ["Enregistré sur : ", ["environments"]],
   "a01ecc122d40324f": "Show a subtle rounded border around the flat simulator screen without 3D tilt.",
   "a026920f05635777": "Réessayez depuis l'ordinateur d'origine.",
-  "a0285c76d2ea0f60": ["Accès révoqué pour ", ["_gt_1"]],
   "a03251d945b936ec": "Activer le retour à la ligne",
   "a033a865a7861bfe": ["Authentifié en tant que ", ["account"], " · ", ["detail"]],
   "a034c6eed75c3256": "Aucun éditeur installé trouvé",
@@ -20600,6 +20587,7 @@
     ["track"],
     ". Vérifiez le canal de mise à jour dans les Réglages pour terminer le changement."
   ],
+  "b8056e74dd5223c4": "Impossible de vérifier l’accès. Réessayez une fois la connexion établie.",
   "b807a3aa7498cd0a": "Photos",
   "b807c0ec8ad11835": "Ajouter",
   "b80b9f86f2172c46": "Tous les projets",
@@ -21943,7 +21931,6 @@
   "c41c01593c963152": "Bottega continuera automatiquement une fois l'autorisation terminée.",
   "c41d78e668dd462a": "Le secret de signature est requis",
   "c4280e2f9ff0e319": "Changer de branche",
-  "c42842c25e5c97e1": "Tables visibles autorisées",
   "c431bd0090bc628c": "Délai dépassé pour la recherche de l’association Bottega account du relais.",
   "c4349d7feb8bdf24": [["ref"], " mis à jour depuis ", ["upstream"]],
   "c434c1207160aeb8": "Afficher dans le Finder",
@@ -22227,6 +22214,7 @@
   "c63e9a5eafa16acb": "utilisation limites barres sens utilisé restant quota pourcentage",
   "c641e18bae73f231": "90 jours",
   "c64204c20545e11c": "Association",
+  "c6491c6675222929": "Retirez la sélection Base et sélectionnez à nouveau les données avant l’envoi.",
   "c64ab020a8d1c210": "Modèle",
   "c64f1a6c7665a085": [["device"], " recevra ", ["permission"], " comme niveau d’accès"],
   "c64f9defbc09b0ce": "Libellé de l’option",
@@ -24646,7 +24634,6 @@
   ],
   "db691d96b0fed8c3": "Ce projet dépasse la taille maximale de transfert.",
   "db6a463e0ab588d4": ["Extraction de ", ["name"], "."],
-  "db7094dc6f455653": "Impossible d'accorder l'accès au projet.",
   "db71c0643c33a4eb": "L'exécution sélectionnée",
   "db74f059aba8a91f": "Ajouter une source de quotas HTTP",
   "db7510b9fd01d062": "Remplacements",
@@ -24820,6 +24807,7 @@
   "dd167d2c6c832a58": "Votre compte n'a pas de place pour cet ordinateur.",
   "dd1748ed56ee8f37": "Clipboard is unavailable.",
   "dd1b83ddc99d5efb": "Cœur",
+  "dd214af8d3aae5de": "Vous ne pouvez envoyer qu’une sélection Base à la fois. Retirez les sélections en trop pour continuer.",
   "dd23ffb4bc888868": "L’API Presse-papiers n’est pas disponible pour copier l’URL du webhook.",
   "dd2ac2de2ccbf08b": "Démarrer sans projet",
   "dd2bf8db8f44ab76": "Locales",
@@ -25432,7 +25420,6 @@
   "e2e8254c030c566c": "Masqué pour l’agent",
   "e2e8d16bb34d30c9": "Très élevé",
   "e2efa801a5814a3b": "Diviser le terminal verticalement",
-  "e2f2769575830b0b": ["Accès en lecture seule mis à jour pour ", ["_gt_1"]],
   "e2f5a9cd643cda50": [["computer"], " est prêt"],
   "e2f91d4dfb703df5": "L’hôte a refusé. Vérifiez que vous avez l’accès en écriture à ce dépôt.",
   "e2fe96d6d0d0df20": "Démarrage impossible",
@@ -26569,7 +26556,6 @@
   "ecc5d31ec026532a": ["Confirmer : ", ["method"]],
   "ecc6d3027eee509d": "Normale",
   "eccdc8dd7a6b0ddd": ["Mixte · activé sur ", ["environment"]],
-  "ecd3846d0f8cc20c": "Accorder ou mettre à jour l'accès d'un projet",
   "ecd92b80e6575bb6": [
     "Les commits locaux non poussés ne seront pas inclus. La fusion utilise le commit poussé ",
     {
@@ -27901,6 +27887,7 @@
   "f9688fef8cc2ff10": "Libellé du client (facultatif)",
   "f969738f6417c716": "Reporter jusqu’à la réinitialisation des limites",
   "f96ef44f51316f7c": "démarre",
+  "f97f47bdf2a4f677": "Ouverture de Base…",
   "f9808ed6776e5b04": "Préfixe fixe",
   "f983c86e40757526": ["Ligne ", ["lineStart"]],
   "f98692d4248cd7c5": "Impossible d’en faire un fil normal",

@@ -10,12 +10,15 @@ import * as Effect from "effect/Effect";
 type Job = { id: string; packet: string };
 
 export function makeReturnPath() {
+  const arrivals = new Map<string, Deferred.Deferred<void>>();
   const waiting = new Map<string, Deferred.Deferred<Job>>();
   const replies = new Map<string, { channel: string; result: Deferred.Deferred<string> }>();
   const wait = Effect.fn("BaseAccess.collect")(function* (channel: string) {
     const ready = yield* Deferred.make<Job>();
     if (waiting.has(channel)) return null;
     waiting.set(channel, ready);
+    const arrival = arrivals.get(channel);
+    if (arrival) yield* Deferred.succeed(arrival, undefined);
     return yield* Deferred.await(ready).pipe(
       Effect.timeoutOption("8 seconds"),
       Effect.map((r) => (r._tag === "Some" ? r.value : null)),
@@ -49,5 +52,20 @@ export function makeReturnPath() {
     replies.delete(id);
     return yield* Deferred.succeed(open.result, packet);
   });
-  return { wait, send, answer, listening: (channel: string) => waiting.has(channel) };
+  const rendezvous = Effect.fn("BaseAccess.rendezvous")(function* (
+    channel: string,
+    packet: string,
+  ) {
+    const arrival = yield* Deferred.make<void>();
+    if (!waiting.has(channel)) {
+      if (arrivals.has(channel)) return yield* Effect.fail("busy" as const);
+      arrivals.set(channel, arrival);
+      yield* Deferred.await(arrival).pipe(
+        Effect.timeout("5 seconds"),
+        Effect.ensuring(Effect.sync(() => arrivals.delete(channel))),
+      );
+    }
+    return yield* send(channel, packet).pipe(Effect.timeout("5 seconds"));
+  });
+  return { wait, send, rendezvous, answer, listening: (channel: string) => waiting.has(channel) };
 }

@@ -62,11 +62,12 @@ export function TableView(
     changeCalculation: (column: string, value: TableCalculation | null) => void;
     footerRowCount?: { value: number; label: string } | undefined;
     mobile?: boolean | undefined;
-    mobileSelection?:
+    selection?:
       | {
           active: boolean;
           selected: Record<string, BaseRow>;
           toggle: (row: BaseRow, checked: boolean) => void;
+          clear: () => void;
         }
       | undefined;
   },
@@ -88,16 +89,17 @@ export function TableView(
     savingView,
     columnActions,
     mobile = false,
-    mobileSelection,
+    selection,
   } = props;
   const [visiblePage, setVisiblePage] = useState(0);
   const [localSelected, setLocalSelected] = useState<Record<string, BaseRow>>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [mediaError, setMediaError] = useState<string>();
   const lightbox = useMediaLightbox({ refresh: props.refresh, mobile, writable });
-  const selected = mobileSelection ? mobileSelection.selected : localSelected;
+  const selected = selection ? selection.selected : localSelected;
   const selectedRows = Object.values(selected);
-  const showSelectionColumn = writable && (!mobile || Boolean(mobileSelection?.active));
+  const clearSelection = selection?.clear ?? (() => setLocalSelected({}));
+  const showSelectionColumn = selection ? selection.active : writable && !mobile;
   const data = useViewPages(props, rowsPerPage, view.config.groupBy ? undefined : visiblePage);
   const hidden = view.config.hiddenColumns;
   const visible = useMemo(
@@ -276,12 +278,21 @@ export function TableView(
           </Button>
         </div>
       ) : null}
-      {writable && !mobileSelection && selectedRows.length ? (
+      {(!mobile || !writable) && selectedRows.length ? (
         <div className="flex flex-wrap items-center gap-2 px-3 py-2">
-          <Button type="button" size="sm" variant="outline" onClick={() => setConfirmDelete(true)}>
-            {t("deleteSelected", { count: selectedRows.length })}
-          </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => setLocalSelected({})}>
+          {writable ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setConfirmDelete(true)}
+            >
+              {t("deleteSelected", { count: selectedRows.length })}
+            </Button>
+          ) : (
+            <span>{t("selectedRowsCount", { count: selectedRows.length })}</span>
+          )}
+          <Button type="button" size="sm" variant="ghost" onClick={clearSelection}>
             {t("clear")}
           </Button>
         </div>
@@ -481,11 +492,11 @@ export function TableView(
                               type="checkbox"
                               aria-label={t("selectRow", { count: index + 1 })}
                               checked={Object.hasOwn(selected, row.id)}
-                              disabled={!canEdit || !row.tableVersion}
+                              disabled={writable ? !canEdit || !row.tableVersion : !row.baseRecord}
                               onChange={(event) => {
                                 const checked = event.target.checked;
-                                if (mobileSelection) {
-                                  mobileSelection.toggle(row, checked);
+                                if (selection) {
+                                  selection.toggle(row, checked);
                                   return;
                                 }
                                 setLocalSelected((previous) => {
@@ -661,7 +672,7 @@ export function TableView(
           onClose={() => setConfirmDelete(false)}
           onSave={async () => {
             await deleteRows(table, selectedRows);
-            setLocalSelected({});
+            clearSelection();
             await props.refresh();
           }}
         >

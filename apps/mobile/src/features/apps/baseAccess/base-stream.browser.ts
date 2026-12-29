@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The trusted native message port and Web Crypto from the platform browser.
- * [OUTPUT]: Per-host signed and encrypted packets for the native connection.
+ * [OUTPUT]: Per-host encrypted packets and a reconnect signal only for undispatched calls.
  * [POS]: A local document separate from tables, App pages and untrusted web content.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -46,6 +46,8 @@ type NativeRequest = {
   id: number;
   host: string;
   op: string;
+  profile: string;
+  fingerprint: string;
   packet?: BaseAccessPacket;
   trusted: boolean;
   code?: string;
@@ -61,6 +63,7 @@ async function receive(req: NativeRequest) {
     else pending?.reject();
     return;
   }
+  const current = connections.get(host);
   try {
     if (op === "open") {
       const values = req.values;
@@ -80,13 +83,16 @@ async function receive(req: NativeRequest) {
       const { identity, scopes, routes, profile } = endpoint;
       send({ op: "result", id, value: { identity, scopes, routes, profile }, values });
     } else {
-      const endpoint = connections.get(host);
-      if (!endpoint) throw new BaseProblem({ code: "offline" });
-      send({ op: "result", id, value: await endpoint.call(req.command) });
+      if (!current) return send({ op: "result", id, reopen: true });
+      if (current.profile !== req.profile || current.identity.fingerprint !== req.fingerprint)
+        throw new BaseProblem({ code: "identity" });
+      send({ op: "result", id, value: await current.call(req.command) });
     }
   } catch (error) {
-    connections.delete(host);
-    send({ op: "result", id, error: isBaseProblem(error) ? error.code : "offline" });
+    const code = isBaseProblem(error) ? error.code : "offline";
+    if ((op === "open" || code === "offline") && connections.get(host) === current)
+      connections.delete(host);
+    send({ op: "result", id, error: code });
   }
 }
 window.addEventListener("message", (e) => {

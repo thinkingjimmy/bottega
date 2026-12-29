@@ -17,6 +17,8 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 
+// Leave envelope space for field mappings, defaults and previous values.
+export const maxWriteBytes = 450_000;
 export class AccessError extends Schema.TaggedError<AccessError>()("BaseAccessError", {
   code: Schema.Literals([
     "ended",
@@ -33,6 +35,7 @@ export class AccessError extends Schema.TaggedError<AccessError>()("BaseAccessEr
     "expired",
     "read_only",
     "stale",
+    "cursor_invalid",
     "unknown",
     "too_large",
   ]),
@@ -83,6 +86,7 @@ export type Decision = {
   mini: BaseIdentity;
   routes: readonly string[];
   returnRoutes?: readonly string[];
+  miniProfile?: string;
   scopeDigest: string;
   expires: number;
   duration: "once" | "project";
@@ -158,7 +162,7 @@ export const makeStore = Effect.gen(function* () {
     const refs = collectComposerContextReferences(original?.body ?? "").filter(
       (r) => r.kind === "base-selection",
     );
-    if (refs.length > 1) return null;
+    if (refs.length > 1) return yield* new AccessError({ code: "stale" });
     const [link] = refs[0]
       ? yield* sql<{
           selection_id: string;
@@ -166,7 +170,7 @@ export const makeStore = Effect.gen(function* () {
         }>`SELECT selection_id,binding_id FROM bottega_base_references
       WHERE ref=${refs[0].contextId} AND thread_id=${input.threadId} AND expires>${input.asked}`
       : [];
-    if (refs.length && !link) return null;
+    if (refs.length && !link) return yield* new AccessError({ code: "stale" });
     const [task] = yield* sql<Task>`INSERT OR IGNORE INTO bottega_base_tasks
       (task_id,thread_id,message_id,project_id,generation,origin,asked,scratch,session_id,provider,run_id,epoch,task_ref,state,selection_id,selection_binding)
       VALUES(${SecureRandom.uuidV4Unsafe()},${input.threadId},${input.messageId},${input.projectId},${generation},${input.origin},${asked},1,
@@ -213,6 +217,8 @@ export const makeStore = Effect.gen(function* () {
     binding?: string,
   ) {
     const write = "operation" in intent;
+    if (write && Buffer.byteLength(encode(intent)) > maxWriteBytes)
+      return yield* new AccessError({ code: "too_large" });
     const digest = yield* authenticate(() =>
       baseDigest(
         write
@@ -229,7 +235,8 @@ export const makeStore = Effect.gen(function* () {
         if (prior) {
           if (write && prior.state === "pending") {
             const rows = [...(parse(prior.intent) as BaseWriteDraft).rows, ...intent.rows];
-            if (rows.length > 100) return yield* new AccessError({ code: "too_large" });
+            if (rows.length > 100 || Buffer.byteLength(encode({ ...intent, rows })) > maxWriteBytes)
+              return yield* new AccessError({ code: "too_large" });
             yield* sql`UPDATE bottega_base_requests SET intent=${encode({ ...intent, rows })},version=version+1,updated=${now} WHERE request_id=${prior.request_id}`;
             return yield* request(prior.request_id);
           }

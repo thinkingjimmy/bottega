@@ -87,7 +87,7 @@ export function resolvePlan(
   if (query.distinct) refs.add(query.distinct);
   if (aggregate) {
     if (aggregate.group !== "@viewed") refs.add(aggregate.group);
-    if (aggregate.fn === "sum") refs.add(aggregate.field ?? "");
+    if (aggregate.fn !== "count" || aggregate.field) refs.add(aggregate.field ?? "");
   }
   const versions = Object.fromEntries(
     [...refs].map((name) => {
@@ -130,12 +130,33 @@ export function covers(grant: SourcePlan, requested: SourcePlan): boolean {
     )
   )
     return false;
-  const g = grant.query,
-    r = requested.query;
-  if (g.aggregate || r.aggregate) return same(g, r) && same(grant.records, requested.records);
+  if (
+    (grant.query.aggregate || requested.query.aggregate) &&
+    !same(grant.records, requested.records)
+  )
+    return false;
   if (
     grant.records &&
     (!requested.records || requested.records.some((k) => !grant.records!.some((v) => same(k, v))))
+  )
+    return false;
+  return coversQuery(grant.query, requested.query, grant.days, requested.days);
+}
+
+export function coversQuery(
+  g: BaseQuery,
+  r: BaseQuery,
+  grantedDays?: readonly DateBucket[],
+  requestedDays?: readonly DateBucket[],
+): boolean {
+  if (g.aggregate || r.aggregate) return same(g, r);
+  // Dependencies are approved only for the operation shown on the card.
+  const returned = (name: string) => g.fields?.includes(name);
+  if (r.filters?.some((f) => !returned(f.field) && !g.filters?.some((v) => same(v, f))))
+    return false;
+  if (
+    (g.sort?.some((v) => !returned(v.field)) || r.sort?.some((v) => !returned(v.field))) &&
+    !same(g.sort, r.sort)
   )
     return false;
   if (g.search && g.search !== r.search) return false;
@@ -145,9 +166,9 @@ export function covers(grant: SourcePlan, requested: SourcePlan): boolean {
   if (g.date && g.date !== "all" && !same(g.date, r.date)) {
     if (
       typeof g.date !== "object" ||
-      !requested.days ||
-      !grant.days ||
-      requested.days.some((d) => !grant.days!.some((a) => a.day === d.day))
+      !requestedDays ||
+      !grantedDays ||
+      requestedDays.some((d) => !grantedDays.some((a) => a.day === d.day))
     )
       return false;
   }

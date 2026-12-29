@@ -277,7 +277,6 @@ export function makeMigrator({
     const schemas = (tables: ReadonlyArray<CatalogEntry>) =>
       new Map(schemaColumns(db, tables).map((table) => [table.name, table]));
     const affected = new Set<string>();
-    const removedColumns = new Set<string>();
     let current = before;
     let knownTables = schemas(before);
     let origins = new Map(before.map(({ name }) => [name, name]));
@@ -363,10 +362,17 @@ export function makeMigrator({
         const previous = knownTables.get(altered)?.columns ?? [];
         const next = nextTables.get(altered)?.columns ?? [];
         const removed = previous.filter((field) => !next.includes(field));
-        const added = next.filter((field) => !previous.includes(field));
-        // A later statement can re-add an identically named column with different data.
+        // Observe each statement. A later ADD can restore the exact previous schema.
         const origin = origins.get(altered);
-        if (removed.length && origin) removedColumns.add(origin);
+        if (origin !== undefined && removed.length) {
+          const retire = db.prepare(`
+            INSERT INTO _bottega_field_identity (table_id, column_name, generation)
+            SELECT table_id, ?, 1 FROM _bottega_tables WHERE name = ? AND table_id IS NOT NULL
+            ON CONFLICT(table_id, column_name) DO UPDATE SET generation = generation + 1
+          `);
+          for (const field of removed) retire.run(field, origin);
+        }
+        const added = next.filter((field) => !previous.includes(field));
         const to = removed.length === 1 && added.length === 1 ? added[0] : undefined;
         reconcileBaseMetadata(
           db,
@@ -382,7 +388,7 @@ export function makeMigrator({
     if (!migration.existingFile && ensureBaseFieldsLabel(db)) {
       affected.add("_base_fields");
     }
-    return { after: current, origins, affected, removedColumns };
+    return { after: current, origins, affected };
   }
 
   function tablePkSignature(db: NodeSqlite.DatabaseSync, tableName: string): string {
@@ -421,7 +427,7 @@ export function makeMigrator({
     db: NodeSqlite.DatabaseSync,
     migration: StagedMigration,
     before: ReadonlyArray<CatalogEntry>,
-    { after, origins, affected, removedColumns }: ReturnType<typeof applySql>,
+    { after, origins, affected }: ReturnType<typeof applySql>,
     beforeIdentities: ReturnType<typeof snapshotTableIdentities>,
   ): string[] {
     const added = after.filter(({ name }) => origins.get(name) !== name);
@@ -635,7 +641,6 @@ export function makeMigrator({
       const prior = beforeIdentities.get(tableId);
       if (
         rebuiltTableIds.has(tableId) ||
-        removedColumns.has(origins.get(table.name) ?? "") ||
         (prior !== undefined &&
           (prior.rootpage !== table.rootpage ||
             prior.pkSignature !== tablePkSignature(db, table.name)))

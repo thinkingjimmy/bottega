@@ -400,6 +400,13 @@
   "0679c5c182b11ff5": ["Beta: Comentarios de agentes · ", ["label"]],
   "068211258e6082e4": "Filtrar filas",
   "06862a1f626f2db3": "No se pudieron enviar los archivos a la página",
+  "068fdd5cc0d6a94d": [
+    "¿Eliminar definitivamente las ",
+    ["count"],
+    " filas de «",
+    ["table"],
+    "»? Se conservará la tabla."
+  ],
   "069368988913f8e8": ["Se movió «", ["name"], "» a «", ["destination"], "»"],
   "06a6837ef2355d03": "Comprobando los entornos guardados en este dispositivo.",
   "06a7fffc198abffc": "Otros",
@@ -467,6 +474,7 @@
   "07ccf851af14e17a": "Conectar manualmente",
   "07cd3e723ffbe3d9": "Este borrador ya no está disponible.",
   "07d9fc3607440c16": "No se pudo abrir el documento",
+  "07e0163c5757d171": "está vacío",
   "07e1ec06abd2c4fd": "Enviar",
   "07e22f29bc10acdc": "No se pudo leer la instantánea de actividad de agentes del relay:",
   "07f0df035a3cea89": "Respuesta solicitada",
@@ -1857,6 +1865,7 @@
   "1e7fb12988ab82be": "tipografía",
   "1e827ff95187f71f": "Listo",
   "1e849a5eb5bbdb8f": "Actualizar rama",
+  "1e92bdc886648508": "no está vacío",
   "1e9683e8ced34c3f": "Subir un nivel",
   "1ea17acfdb86b419": "Usar un código de emparejamiento en su lugar",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
@@ -2342,6 +2351,7 @@
     ". La edición está bloqueada temporalmente."
   ],
   "259ecde6f0782070": "Ordenar issues",
+  "25a0b06f053dd204": "Aplicar política",
   "25aabb11cf5057a7": "Pruebas",
   "25acf871e04fd9e1": ["Se moverá a ", ["machine"], " cuando termine este turno"],
   "25be85fa8c5786bf": [
@@ -2350,6 +2360,7 @@
     ". La reconexión automática está en pausa. Abre los detalles de conexión para ver qué intentar."
   ],
   "25c7d7571a5d3ccf": "No permitir",
+  "25cab7a4901fe3e9": "Los datos cambiaron durante la vista previa. Revisa los recuentos actualizados antes de aplicar.",
   "25d449961765212f": "No se pudieron leer los permisos de notificaciones.",
   "25d6c1f546c3d157": "Plantilla de documento",
   "25d88defe97b83fd": "Actívalo para abrir este hilo.",
@@ -2797,6 +2808,7 @@
       }
     ]
   ],
+  "2c0c5972fb5cedf8": "No se pudo aplicar la política de retención.",
   "2c12a2c23d8a9c52": "¿Borrar todas las cachés del cliente?",
   "2c35be7a859941f0": ["Creando ", ["label"]],
   "2c4482a559531ded": "No se pudo quitar la clave de API.",
@@ -2919,6 +2931,7 @@
   "2e27dde274c005b2": "No se informó de ninguna comprobación",
   "2e3539a242bc0579": "subagente",
   "2e463c1f880b8d56": "Mensaje de commit",
+  "2e530a3b1d005f53": "Revisar acceso",
   "2e694fc04d46f45a": "Open VSX devolvió una respuesta ilegible.",
   "2e6a07a7d9171845": [
     "Las notificaciones requieren ",
@@ -3075,6 +3088,7 @@
   "30eb15110eddb5cc": ["Abrir en ", ["provider"]],
   "30f41c93c9685968": "En cola",
   "30fce0881e60f363": ["Detener el agente ", ["label"]],
+  "310a0df549af54bc": "La tabla cambió. Revisa los campos antes de conceder acceso.",
   "311f529785cd0043": "Mostrar archivos de prueba",
   "314c0ce228e82d6e": "Destino del clon",
   "3150b2e497cb9c40": [["computer"], " no pudo completar el cierre de sesión."],
@@ -3094,6 +3108,7 @@
     ]
   ],
   "3166aac59e03e6b1": "Hacer commit de los cambios",
+  "3167f15db3f15e78": ["Se eliminarán ", ["rows"], " filas y ", ["events"], " eventos."],
   "3175535cfc53fc61": "Vuelve a abrir el enlace tras el clon para obtener el prompt.",
   "3185100fcff5e9b5": "El commit no está disponible en este momento.",
   "3191668c53a48a74": "Detener la grabación de vídeo",
@@ -3566,6 +3581,7 @@
   "391039d1a7a1a337": "Una decisión de accesibilidad",
   "3914739e91f90ad4": "No se puede cerrar sesión",
   "3918c2ea59e63802": ["No se puede acceder a ", ["computer"]],
+  "391a02c3878e186f": "El acceso anterior está en pausa. Revisa los campos actuales antes de volver a permitir el acceso.",
   "391e76391af3a049": "Añadir a este hilo un repositorio seguido",
   "3920d50c4926bb7f": "Intentó desvincular pull requests",
   "3927b403d6f0a9b2": [
@@ -4168,6 +4184,7 @@
   "410063bc7b926619": "Icono y nombre",
   "41095557a11e2a85": "Esta tabla",
   "410d2dafa1c24692": [["hours"], " h"],
+  "410e77a9a984a505": "Introduce un entero positivo o deja el campo vacío.",
   "411673bbcb749b26": "Use your computer from your phone",
   "411bf27e77bb1da2": "Tabla original",
   "411d9136c9e0dae3": "¿Mostrar el uso de los agentes?",
@@ -4678,6 +4695,7 @@
   "49c9b8a07b7e7cf2": ["Ocultar los detalles de conexión de ", ["title"]],
   "49cdbde045bf626b": ["Toca para conectarte en ", ["app"]],
   "49cdf81a7cacba8c": "Legal",
+  "49cf219449e41d57": "El acceso anterior está en pausa. En «Sin proyecto», aprueba cada pregunta por separado.",
   "49d1be29d40cbc2f": "Aún no vinculado",
   "49d1fea9aeb4b81f": "Carpeta local",
   "49d25a72875dfca5": "URL del hub",
@@ -5220,6 +5238,7 @@
     ]
   ],
   "52faf41995975ee3": "Hecho",
+  "5302e28ab49d1d02": "Vaciar tabla",
   "53207498f814efe0": "Mixto · Desactivar",
   "53224e9bbdc3dd86": [
     "\"",
@@ -5267,6 +5286,7 @@
   "53d3787f1630d071": "Editar generador de texto",
   "53d86c6c1d6bd54c": "Añádelo solo si el equipo muestra este código.",
   "53e02d9eaab60f5a": "Segundo botón",
+  "53e41e8b5665d94c": "Máximo de filas",
   "53e6bb4bce806746": "entorno no disponible",
   "53f35f1717b3e5fa": [
     [
@@ -5364,6 +5384,7 @@
   "555e3c912448961b": "Contexto",
   "55632635233da81b": "Resumiendo mensajes anteriores para liberar espacio…",
   "5567f39cde88160b": "Ese tema de Open VSX no superó la comprobación de integridad.",
+  "556b0fd422415196": "No se pudo vaciar la tabla",
   "5576fbfe6ee82d77": "Cargando hilos…",
   "557747946b659500": "Funciona con cualquier host de Bottega conectado. Las tablas de Base se guardan en bases de datos SQLite locales del proyecto y las obras de Open Artifact se almacenan localmente; los elementos eliminados pasan a la papelera con opción de deshacer.",
   "557a6e22489fb58d": "Sección En curso",
@@ -8072,6 +8093,7 @@
   "809ad4bcb44ffae0": "Reescribir guía",
   "809d0e3585ae77f9": "Los hilos de subagentes no pueden iniciar chats laterales.",
   "80a405cece3f5468": "Recorrido de UI",
+  "80a98fbe1ba4772d": "Media",
   "80aef62df7099103": "Previsualizar una página HTML",
   "80b18b870e99f87f": "Añádelas en el gestor de issues para usarlas aquí.",
   "80b2d0995e0674a7": "No se pudo conectar el entorno del relay.",
@@ -8739,6 +8761,7 @@
   ],
   "8a79c29136eccfc5": "Preguntas a considerar",
   "8a7a1bd1c71a8b0c": "Aprobadas",
+  "8a8362da4adbe2ea": "Política de conservación",
   "8a864eb35972718e": "Añade al menos un rol de color al archivo del tema.",
   "8a87fc86137536a5": "Hojas",
   "8a8c007a40e085a1": "Se requiere un resumen para solicitar cambios…",
@@ -8752,6 +8775,7 @@
   "8ab769e8d3e8971a": "Dual",
   "8abbb805af80b2a5": "Los datos de emparejamiento no son válidos.",
   "8aca1b89c4f506f4": "Cambiar método de fusión",
+  "8aca74f0e90fd443": "No se pudieron previsualizar los cambios de retención.",
   "8ad66136ad90dd4a": "N/D",
   "8adb8e8731b1e926": [
     [
@@ -11348,6 +11372,7 @@
   "ae2afe28c1d8d481": "Imagen en imagen",
   "ae34c537dfc5679e": "Agente gestionado por el proveedor",
   "ae5217891f33d8de": "Acceso del agente 24 h",
+  "ae70e581582964c2": "Política de retención actualizada.",
   "ae7501d6e36b6604": "Versión no compatible",
   "ae773cbfb8fd311f": ["Destino: ", ["destination"]],
   "ae80ac26ce50c78c": [
@@ -12585,6 +12610,7 @@
   "c1eeb699016d4654": "Dispositivos",
   "c1f15438a2629bc7": "Activada",
   "c200964be0b383bb": "Se detuvo antes de que el agente confirmara la lectura. Es posible que el mensaje no se haya entregado.",
+  "c210f877ffc14693": "¿Vaciar tabla?",
   "c215cdcdd8d10f69": "Continuar tras reiniciar",
   "c2214771bde36125": "Se vinculó una máquina",
   "c222cb94d9e147e5": "regenerando título",
@@ -12894,6 +12920,7 @@
     ]
   ],
   "c632156df451dfc8": "Entorno seleccionado anteriormente",
+  "c6491c6675222929": "Quita la selección de Base y vuelve a seleccionar los datos antes de enviar.",
   "c64ab020a8d1c210": "Modelo",
   "c64da3e8378fb4aa": [
     "Se encontró tu App de ",
@@ -12962,7 +12989,6 @@
   "c762ca23f1fbabe1": "Una vez",
   "c7679da7fa17d936": [["schedule"], " · ", ["nextRun"]],
   "c773f8ffc9995bd7": "El servidor de este entorno aún no permite desactivar la resolución automática por hilo. Actualiza el servidor para usarlo.",
-  "c776dd16896694b2": "Esto elimina el conjunto de datos aislado y revoca cualquier acceso de solo lectura de proyectos.",
   "c77dcd5536c20ccc": "El proveedor rechazó el cambio.",
   "c77fb2068a5a56ec": "Proveedores",
   "c78f64a6fb6855c6": "Incluir tareas programadas actuales y futuras",
@@ -13245,6 +13271,7 @@
   "cc6d02876c26af67": "Cancelar commit",
   "cc6d88f9820517a8": "Actualiza la app de escritorio en esta máquina.",
   "cc802becd33a602c": "Se requiere acceso",
+  "cc84de5aae856d4e": "Sin límite",
   "cc96c451cbd93a5f": "Tarea incompleta",
   "cca73d77b4caa2c8": ["No se pudo cargar el catálogo de conexiones local: ", ["cause"]],
   "cca98c0d56cffc58": "No se pudo abrir el archivo. Revisa la conexión e inténtalo de nuevo.",
@@ -14114,6 +14141,7 @@
     ]
   ],
   "d91ce3b8d6b04ec8": "No se pudieron cargar los revisores",
+  "d91d3601ff9eb458": "Días de conservación",
   "d9209e3f3cade31a": ["Recargar ", ["title"]],
   "d927cd95811435ae": [
     "Se eliminará ",
@@ -14418,11 +14446,19 @@
   "dd12e4956281f080": "Vincular una pull request",
   "dd198a3086d4d527": "Auriculares y micrófonos USB que no aparecen aquí",
   "dd1b83ddc99d5efb": "Corazón",
+  "dd214af8d3aae5de": "Solo puedes enviar una selección de Base a la vez. Quita las demás para continuar.",
   "dd2d80a21f7be086": ["¿Usar ", ["provider"], " para el dictado?"],
   "dd33308df222b2dc": "Tu prueba termina en 2 días.",
   "dd34523bd7749fdc": "La prueba falló",
   "dd38bbcbd86d51eb": "No se pudieron cargar las issues",
   "dd3b83e636657ab8": ["Actualizar ", ["name"]],
+  "dd414bb17c040faa": [
+    "Se eliminarán definitivamente todas las tablas, incluidas las ",
+    ["rows"],
+    " filas visibles (",
+    ["size"],
+    "). Se revocará el acceso de todos los proyectos."
+  ],
   "dd4665158847ac53": "Borrar búsqueda de ramas",
   "dd4c9171aa1932db": "Contexto traspasado",
   "dd4fa45481f39c2a": "Elegir entorno de las pull requests",

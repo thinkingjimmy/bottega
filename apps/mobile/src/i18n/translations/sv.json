@@ -402,6 +402,13 @@
   "0679c5c182b11ff5": ["Beta: återkoppling från agenter · ", ["label"]],
   "068211258e6082e4": "Filtrera rader",
   "06862a1f626f2db3": "Kunde inte skicka filerna till sidan",
+  "068fdd5cc0d6a94d": [
+    "Vill du ta bort alla ",
+    ["count"],
+    " rader från ”",
+    ["table"],
+    "” permanent? Tabellen finns kvar."
+  ],
   "069368988913f8e8": ["Flyttade ”", ["name"], "” till ”", ["destination"], "”"],
   "06a6837ef2355d03": "Kontrollerar sparade miljöer på den här enheten.",
   "06a7fffc198abffc": "Övrigt",
@@ -469,6 +476,7 @@
   "07ccf851af14e17a": "Anslut manuellt",
   "07cd3e723ffbe3d9": "Det här utkastet är inte längre tillgängligt.",
   "07d9fc3607440c16": "Kunde inte öppna dokumentet",
+  "07e0163c5757d171": "är tomt",
   "07e1ec06abd2c4fd": "Skicka",
   "07e22f29bc10acdc": "Kunde inte läsa reläets ögonblicksbild av agentaktivitet:",
   "07f0df035a3cea89": "Input begärd",
@@ -1852,6 +1860,7 @@
   "1e7fb12988ab82be": "typografi",
   "1e827ff95187f71f": "Redo",
   "1e849a5eb5bbdb8f": "Uppdatera gren",
+  "1e92bdc886648508": "är inte tomt",
   "1e9683e8ced34c3f": "Navigera uppåt",
   "1ea17acfdb86b419": "Använd en parkopplingskod i stället",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
@@ -2331,6 +2340,7 @@
   "2596e597f2179f77": "Ingen användning matchar de här filtren",
   "259babef16b1483a": ["Flyttar projektet till ", ["target"], ". Redigering är tillfälligt låst."],
   "259ecde6f0782070": "Sortera ärenden",
+  "25a0b06f053dd204": "Tillämpa regel",
   "25aabb11cf5057a7": "Tester",
   "25acf871e04fd9e1": ["Flyttas till ", ["machine"], " när den här omgången är klar"],
   "25be85fa8c5786bf": [
@@ -2339,6 +2349,7 @@
     ". Automatisk återanslutning är pausad. Öppna anslutningsdetaljer för att se vad du kan prova."
   ],
   "25c7d7571a5d3ccf": "Tillåt inte",
+  "25cab7a4901fe3e9": "Data ändrades under förhandsgranskningen. Granska de uppdaterade siffrorna innan du tillämpar.",
   "25d449961765212f": "Kunde inte läsa aviseringsbehörigheter.",
   "25d6c1f546c3d157": "Dokumentmall",
   "25d88defe97b83fd": "Slå på den för att öppna tråden.",
@@ -2786,6 +2797,7 @@
       }
     ]
   ],
+  "2c0c5972fb5cedf8": "Kunde inte tillämpa lagringspolicyn.",
   "2c12a2c23d8a9c52": "Rensa alla klientcacher?",
   "2c35be7a859941f0": ["Skapar ", ["label"]],
   "2c4482a559531ded": "Det gick inte att ta bort API-nyckeln.",
@@ -2908,6 +2920,7 @@
   "2e27dde274c005b2": "Inga kontroller rapporterade",
   "2e3539a242bc0579": "subagent",
   "2e463c1f880b8d56": "Commit-meddelande",
+  "2e530a3b1d005f53": "Granska åtkomst",
   "2e694fc04d46f45a": "Open VSX returnerade ett oläsbart svar.",
   "2e6a07a7d9171845": ["Aviseringar kräver ", ["product"], " i den här appversionen."],
   "2e7e31ce49484ffa": ["Öppnar tråden. Svep åt vänster för att visa ", ["actions"], "."],
@@ -3060,6 +3073,7 @@
   "30eb15110eddb5cc": ["Öppna på ", ["provider"]],
   "30f41c93c9685968": "I kö",
   "30fce0881e60f363": ["Stoppa agenten ", ["label"]],
+  "310a0df549af54bc": "Tabellen har ändrats. Kontrollera fälten innan du ger åtkomst.",
   "311f529785cd0043": "Visa testfiler",
   "314c0ce228e82d6e": "Mål för kloning",
   "3150b2e497cb9c40": [["computer"], " kunde inte slutföra utloggningen."],
@@ -3079,6 +3093,7 @@
     ]
   ],
   "3166aac59e03e6b1": "Committa ändringar",
+  "3167f15db3f15e78": ["Kommer att radera ", ["rows"], " rader och ", ["events"], " händelser."],
   "3175535cfc53fc61": "Öppna länken igen efter kloningen för att få prompten.",
   "3185100fcff5e9b5": "Commit är inte tillgängligt just nu.",
   "3191668c53a48a74": "Stoppa videoinspelning",
@@ -3547,6 +3562,7 @@
   "391039d1a7a1a337": "Ett tillgänglighetsbeslut",
   "3914739e91f90ad4": "Det går inte att logga ut",
   "3918c2ea59e63802": ["Det gick inte att nå ", ["computer"]],
+  "391a02c3878e186f": "Tidigare åtkomst är pausad. Kontrollera de aktuella fälten innan du tillåter åtkomst igen.",
   "391e76391af3a049": "Lägg till ett spårat repo i den här tråden",
   "3920d50c4926bb7f": "Försökte ta bort länkar till pull requests",
   "3927b403d6f0a9b2": [
@@ -4140,6 +4156,7 @@
   "410063bc7b926619": "Ikon och namn",
   "41095557a11e2a85": "Den här tabellen",
   "410d2dafa1c24692": [["hours"], " h"],
+  "410e77a9a984a505": "Ange ett positivt heltal eller lämna fältet tomt.",
   "411673bbcb749b26": "Use your computer from your phone",
   "411bf27e77bb1da2": "Ursprunglig tabell",
   "411d9136c9e0dae3": "Visa agenternas användning?",
@@ -4646,6 +4663,7 @@
   "49c9b8a07b7e7cf2": ["Dölj anslutningsdetaljer för ", ["title"]],
   "49cdbde045bf626b": ["Tryck för att ansluta i ", ["app"]],
   "49cdf81a7cacba8c": "Juridiskt",
+  "49cf219449e41d57": "Tidigare åtkomst är pausad. Godkänn varje fråga separat i ”Inget projekt”.",
   "49d1be29d40cbc2f": "Inte länkad ännu",
   "49d1fea9aeb4b81f": "Lokal mapp",
   "49d25a72875dfca5": "Hubb-URL",
@@ -5180,6 +5198,7 @@
     ]
   ],
   "52faf41995975ee3": "Klar",
+  "5302e28ab49d1d02": "Töm tabell",
   "53207498f814efe0": "Blandat · Slå av",
   "53224e9bbdc3dd86": [
     "”",
@@ -5227,6 +5246,7 @@
   "53d3787f1630d071": "Redigera textgenerator",
   "53d86c6c1d6bd54c": "Lägg bara till den om datorn visar den här koden.",
   "53e02d9eaab60f5a": "Andra knappen",
+  "53e41e8b5665d94c": "Maximalt antal rader",
   "53e6bb4bce806746": "otillgänglig miljö",
   "53f35f1717b3e5fa": [
     [
@@ -5324,6 +5344,7 @@
   "555e3c912448961b": "Kontext",
   "55632635233da81b": "Sammanfattar tidigare meddelanden för att frigöra utrymme…",
   "5567f39cde88160b": "Open VSX-temat klarade inte integritetskontrollen.",
+  "556b0fd422415196": "Det gick inte att tömma tabellen",
   "5576fbfe6ee82d77": "Läser in trådar…",
   "557747946b659500": "Fungerar med alla anslutna Bottega-värdar. Base-tabeller lagras i projektets lokala SQLite-databaser och Open Artifact-skapelser lagras lokalt; borttagna objekt flyttas till papperskorgen med stöd för ångra.",
   "557a6e22489fb58d": "Avsnittet Arbetar",
@@ -8004,6 +8025,7 @@
   "809ad4bcb44ffae0": "Skriv om guide",
   "809d0e3585ae77f9": "Subagenttrådar kan inte starta sidochattar.",
   "80a405cece3f5468": "UI-resa",
+  "80a98fbe1ba4772d": "Genomsnitt",
   "80aef62df7099103": "Förhandsvisa en HTML-sida",
   "80b18b870e99f87f": "Lägg till dem i ärendehanteraren för att använda dem här.",
   "80b2d0995e0674a7": "Kunde inte ansluta relämiljön.",
@@ -8667,6 +8689,7 @@
   ],
   "8a79c29136eccfc5": "Frågor att fundera på",
   "8a7a1bd1c71a8b0c": "Godkända",
+  "8a8362da4adbe2ea": "Lagringsregel",
   "8a864eb35972718e": "Lägg till minst en färgroll i temafilen.",
   "8a87fc86137536a5": "Blad",
   "8a8c007a40e085a1": "Sammanfattning krävs för att begära ändringar…",
@@ -8680,6 +8703,7 @@
   "8ab769e8d3e8971a": "Dual",
   "8abbb805af80b2a5": "Uppgifterna för parkopplingen är ogiltiga.",
   "8aca1b89c4f506f4": "Byt sammanslagningsmetod",
+  "8aca74f0e90fd443": "Kunde inte förhandsgranska ändringar av lagringspolicy.",
   "8ad66136ad90dd4a": "Saknas",
   "8adb8e8731b1e926": [
     [
@@ -11256,6 +11280,7 @@
   "ae2afe28c1d8d481": "Bild-i-bild",
   "ae34c537dfc5679e": "Leverantörshanterad agent",
   "ae5217891f33d8de": "Agentåtkomst i 24 h",
+  "ae70e581582964c2": "Uppdaterade lagringspolicyn.",
   "ae7501d6e36b6604": "Version som inte stöds",
   "ae773cbfb8fd311f": ["Mål: ", ["destination"]],
   "ae80ac26ce50c78c": [
@@ -12481,6 +12506,7 @@
   "c1eeb699016d4654": "Enheter",
   "c1f15438a2629bc7": "Aktiverad",
   "c200964be0b383bb": "Stoppades innan agenten bekräftade att den läst detta. Meddelandet kanske inte levererades.",
+  "c210f877ffc14693": "Töm tabellen?",
   "c215cdcdd8d10f69": "Fortsätt efter omstart",
   "c2214771bde36125": "Länkade en dator",
   "c222cb94d9e147e5": "genererar om titeln",
@@ -12790,6 +12816,7 @@
     ]
   ],
   "c632156df451dfc8": "Tidigare vald miljö",
+  "c6491c6675222929": "Ta bort markeringen i Base och välj data igen innan du skickar.",
   "c64ab020a8d1c210": "Modell",
   "c64da3e8378fb4aa": [
     "Hittade din app från ",
@@ -12858,7 +12885,6 @@
   "c762ca23f1fbabe1": "En gång",
   "c7679da7fa17d936": [["schedule"], " · ", ["nextRun"]],
   "c773f8ffc9995bd7": "Den här miljöns server stöder inte att stänga av automatisk markering som klar per tråd än. Uppdatera servern för att använda det.",
-  "c776dd16896694b2": "Detta raderar den isolerade datamängden och återkallar all skrivskyddad projektåtkomst.",
   "c77dcd5536c20ccc": "Leverantören nekade ändringen.",
   "c77fb2068a5a56ec": "Leverantörer",
   "c78f64a6fb6855c6": "Inkludera nuvarande och framtida schemalagda uppgifter",
@@ -13132,6 +13158,7 @@
   "cc6d02876c26af67": "Avbryt commit",
   "cc6d88f9820517a8": "Uppdatera skrivbordsappen på den här datorn.",
   "cc802becd33a602c": "Åtkomst krävs",
+  "cc84de5aae856d4e": "Ingen gräns",
   "cc96c451cbd93a5f": "Ofullständig uppgift",
   "cca73d77b4caa2c8": ["Kunde inte läsa in den lokala anslutningskatalogen: ", ["cause"]],
   "cca98c0d56cffc58": "Filen kunde inte öppnas. Kontrollera anslutningen och försök igen.",
@@ -13995,6 +14022,7 @@
     ]
   ],
   "d91ce3b8d6b04ec8": "Kunde inte läsa in granskare",
+  "d91d3601ff9eb458": "Antal dagar att spara",
   "d9209e3f3cade31a": ["Läs in ", ["title"], " igen"],
   "d927cd95811435ae": [
     ["connection"],
@@ -14298,11 +14326,19 @@
   "dd12e4956281f080": "Länka en pull request",
   "dd198a3086d4d527": "Headset och USB-mikrofoner som inte listas här",
   "dd1b83ddc99d5efb": "Hjärta",
+  "dd214af8d3aae5de": "Du kan bara skicka en markering från Base i taget. Ta bort de andra för att fortsätta.",
   "dd2d80a21f7be086": ["Använda ", ["provider"], " för diktering?"],
   "dd33308df222b2dc": "Din provperiod slutar om 2 dagar.",
   "dd34523bd7749fdc": "Testet misslyckades",
   "dd38bbcbd86d51eb": "Kunde inte läsa in ärenden",
   "dd3b83e636657ab8": ["Uppdatera ", ["name"]],
+  "dd414bb17c040faa": [
+    "Alla tabeller tas bort permanent, inklusive ",
+    ["rows"],
+    " synliga rader (",
+    ["size"],
+    "). Alla projekt förlorar åtkomsten."
+  ],
   "dd4665158847ac53": "Rensa grensökningen",
   "dd4c9171aa1932db": "Kontext överlämnad",
   "dd4fa45481f39c2a": "Välj miljö för pull requests",

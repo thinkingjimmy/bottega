@@ -8,16 +8,23 @@ import { ScopeText } from "./ScopeText";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   authorizeProject,
+  destinationKey,
   destinations,
+  needsGrantRefresh,
   pendingRevocations,
   revokeGrant,
   type Destination,
 } from "@t3tools/client-runtime/bottega/base-management";
 import { baseClient, webBaseStore } from "./client";
 import { useEffect, useState } from "react";
-import type { BaseEndpoint } from "@t3tools/client-runtime/bottega/base-access";
-import type { BaseCatalog, BaseGrantInfo, BaseQuery } from "@t3tools/contracts/bottega";
-import { T, useGT } from "gt-react";
+import { baseTableLabel, type BaseEndpoint } from "@t3tools/client-runtime/bottega/base-access";
+import type {
+  BaseCatalog,
+  BasePermissions,
+  BaseGrantInfo,
+  BaseQuery,
+} from "@t3tools/contracts/bottega";
+import { T, useGT, useMessages } from "gt-react";
 import { Button } from "~/components/ui/button";
 import { useEnvironments } from "~/state/environments";
 import { useAtomValue } from "@effect/atom-react";
@@ -27,14 +34,17 @@ export function AccessList({
   client,
   catalog,
   tableId,
+  onStale,
 }: {
   client: BaseEndpoint;
   catalog: BaseCatalog;
   tableId?: string | undefined;
+  onStale: () => void;
 }) {
   const gt = useGT();
+  const resolve = useMessages();
   const [all, setAll] = useState(!tableId);
-  const [access, setGrants] = useState<{ key: string; rows: BaseGrantInfo[] }>();
+  const [access, setGrants] = useState<{ key: string } & BasePermissions>();
   const [error, setError] = useState(false);
   const [code, setCode] = useState("");
   const { environments: machines } = useEnvironments();
@@ -46,17 +56,17 @@ export function AccessList({
   const [scheduled, schedule] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [stale, setStale] = useState<BaseCatalog>();
   const [pending, setPending] = useState<string[]>([]);
   const [selected, select] = useState(tableId ?? catalog.tables[0]?.id ?? "");
   const table = catalog.tables.find((t) => t.id === selected);
   const target = catalog.source.target;
   const sourceHosts = JSON.stringify(machines.map((m) => [m.environmentId, m.label]));
-  const recipient = choices.find(
-    (p) => JSON.stringify([p.mini.identity.id, p.projectId]) === choice,
-  );
+  const recipient = choices.find((p) => destinationKey(p) === choice);
   const query: BaseQuery = table?.events ? { date } : {};
   const grantKey = JSON.stringify([catalog.source.sourceId, tableId, all, revision]);
   const grants = access?.key === grantKey ? access.rows : undefined;
+  const legacy = access?.key === grantKey ? access.legacy : [];
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Refresh the receiving projects from the active host connections.
   useEffect(() => {
     let active = true;
@@ -88,8 +98,12 @@ export function AccessList({
     try {
       await fn();
       setRevision((v) => v + 1);
-    } catch {
-      setError(true);
+    } catch (e) {
+      if (needsGrantRefresh(e)) {
+        setStale(catalog);
+        setNotice(gt`The table changed. Review the fields before granting access.`);
+        onStale();
+      } else setError(true);
     }
     setBusy(false);
   };
@@ -125,15 +139,16 @@ export function AccessList({
       },
     );
     void client
-      .call<BaseGrantInfo[]>({
+      .call<BasePermissions>({
         op: "grants",
+        review: true,
         source: catalog.source,
         ...(all || !tableId ? {} : { tableId }),
       })
       .then(
         (list) => {
           if (current) {
-            setGrants({ key: grantKey, rows: list });
+            setGrants({ key: grantKey, ...list });
             setError(false);
           }
         },
@@ -182,6 +197,43 @@ export function AccessList({
           <T>No active permissions</T>
         </p>
       ) : null}
+      {legacy.map((item) => {
+        const destination = choices.find(
+          (d) => d.mini.identity.id === client.identity.id && d.projectId === item.projectId,
+        );
+        return (
+          <div
+            key={item.projectId + ":" + item.tableId}
+            className="flex items-center justify-between gap-3"
+          >
+            <div>
+              <p className="font-medium">
+                {item.scratch ? gt`No project` : item.title} ·{" "}
+                {baseTableLabel(catalog, item.table, resolve)}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {item.scratch
+                  ? gt`Previous access is paused. In “No project”, approve each question separately.`
+                  : gt`Previous access is paused. Review the current fields to allow access again.`}
+              </p>
+            </div>
+            {!item.scratch && destination ? (
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  select(item.tableId);
+                  choose(destinationKey(destination));
+                  schedule(false);
+                  setDate("today");
+                }}
+              >
+                <T>Review access</T>
+              </Button>
+            ) : null}
+          </div>
+        );
+      })}
       {grants?.map((g) => {
         const project = projects.find(
           (p) => p.environmentId === g.mini && p.id === g.projectId,
@@ -194,7 +246,7 @@ export function AccessList({
                 {computer ?? gt`Other computer`} · {project ?? gt`Project`}
               </p>
               <p className="break-words text-xs text-muted-foreground">
-                {all ? g.table + " · " : ""}
+                {all ? baseTableLabel(catalog, g.table, resolve) + " · " : ""}
                 {g.scheduled ? gt`Scheduled tasks included` + " · " : ""}
                 {g.expires ? new Date(g.expires).toLocaleString() : gt`Always`} ·{" "}
                 <ScopeText query={g.scope} count={g.selectionCount} />
@@ -206,34 +258,35 @@ export function AccessList({
           </div>
         );
       })}
+      {choices.length && catalog.tables.length && all ? (
+        <select
+          aria-label={gt`Table`}
+          className="rounded-md bg-muted p-2"
+          value={table?.id ?? ""}
+          onChange={(e) => select(e.target.value)}
+        >
+          {!table ? <option value="" disabled>{gt`Table`}</option> : null}
+          {catalog.tables.map((t) => (
+            <option value={t.id} key={t.id}>
+              {baseTableLabel(catalog, t.name, resolve)}
+            </option>
+          ))}
+        </select>
+      ) : null}
       {choices.length && table ? (
         <div className="flex flex-col gap-2 border-t pt-3">
           <h3 className="font-medium">
             <T>Allow project access</T>
           </h3>
-          {all ? (
-            <select
-              aria-label={gt`Table`}
-              className="rounded-md bg-muted p-2"
-              value={selected}
-              onChange={(e) => select(e.target.value)}
-            >
-              {catalog.tables.map((t) => (
-                <option value={t.id} key={t.id}>
-                  {t.events ? gt`Posts` : t.name}
-                </option>
-              ))}
-            </select>
-          ) : null}
           <select
             aria-label={gt`Project`}
             className="rounded-md bg-muted p-2"
-            value={choice}
+            value={recipient ? choice : ""}
             onChange={(e) => choose(e.target.value)}
           >
             <option value="">{gt`Choose a project`}</option>
             {choices.map((p) => {
-              const key = JSON.stringify([p.mini.identity.id, p.projectId]);
+              const key = destinationKey(p);
               return (
                 <option key={key} value={key}>
                   {p.label} · {p.title}
@@ -269,7 +322,10 @@ export function AccessList({
             />
             <T>Include current and future scheduled tasks</T>
           </label>
-          <Button disabled={!recipient || busy} onClick={() => void run(allow)}>
+          <Button
+            disabled={!recipient || busy || stale === catalog}
+            onClick={() => void run(allow)}
+          >
             <T>Always allow this project</T>
           </Button>
         </div>

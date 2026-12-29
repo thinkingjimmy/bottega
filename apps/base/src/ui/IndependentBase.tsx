@@ -13,7 +13,7 @@ import type {
   PersonalBaseView,
 } from "@t3tools/contracts/bottega";
 import { viewDate } from "./independentView";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type { Root } from "react-dom/client";
 import { ArrowDown, ArrowUp, SlidersHorizontal } from "lucide-react";
 import { Input } from "../components/controls/input";
@@ -23,7 +23,7 @@ import { createBaseDataSource, type BaseDataSource } from "../data/BaseDataSourc
 import { baseLocale, BaseLocaleProvider, initBaseLocale, useBaseText } from "./i18n/translate";
 import { ChartGraphic } from "./views/ChartView";
 
-function IndependentBase({ init, data }: { init: BaseFrameInit; data: BaseDataSource }) {
+export function IndependentBase({ init, data }: { init: BaseFrameInit; data: BaseDataSource }) {
   const t = useBaseText();
   const { table } = init;
   const fields = table.events
@@ -56,7 +56,8 @@ function IndependentBase({ init, data }: { init: BaseFrameInit; data: BaseDataSo
   const [panel, setPanel] = useState(false);
   const [selected, setSelected] = useState<BaseRecordKey[]>([]);
   const [history, setHistory] = useState<BasePageCursor[]>([]);
-  const [result, setResult] = useState<{ key: string; page: BasePage }>();
+  const [result, setResult] = useState<{ key: string; version: number; page: BasePage }>();
+  const snapshot = useRef<string | undefined>(undefined);
   const [error, setError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [version, setVersion] = useState(0);
@@ -65,7 +66,7 @@ function IndependentBase({ init, data }: { init: BaseFrameInit; data: BaseDataSo
     ([name, id]) => !fields.some((f) => f.name === name && f.id === id),
   );
   const cursor = history.at(-1);
-  const key = JSON.stringify([query, cursor, version]);
+  const key = JSON.stringify([query, cursor]);
   const page = !incompatible && result?.key === key ? result.page : undefined;
   const update = (next: PersonalBaseView) => {
     setView(next);
@@ -75,10 +76,7 @@ function IndependentBase({ init, data }: { init: BaseFrameInit; data: BaseDataSo
   };
   const change = (next: BaseQuery) => update({ ...view, query: next });
   useEffect(() => {
-    const refresh = () => {
-      setHistory([]);
-      setVersion((v) => v + 1);
-    };
+    const refresh = () => setVersion((v) => v + 1);
     const onVisible = () => {
       if (!document.hidden) refresh();
     };
@@ -103,14 +101,26 @@ function IndependentBase({ init, data }: { init: BaseFrameInit; data: BaseDataSo
         void data.page(query, cursor).then(
           (p) => {
             if (!current) return;
-            setResult({ page: p, key });
+            if (snapshot.current !== p.snapshot) {
+              // Across snapshots, keep only selections whose revisions we can still verify.
+              setSelected((prior) =>
+                prior.filter((r) =>
+                  p.keys.some((k) => k?.key === r.key && k.revision === r.revision),
+                ),
+              );
+              snapshot.current = p.snapshot;
+            }
+            setResult({ page: p, key, version });
             setError(false);
           },
-          () => {
-            if (current) {
-              setError(true);
-              setResult(undefined);
-            }
+          (reason: unknown) => {
+            if (!current) return;
+            setResult(undefined);
+            setSelected([]);
+            if (cursor && reason instanceof Error && reason.cause === "cursor_invalid") {
+              setHistory([]);
+              setError(false);
+            } else setError(true);
           },
         );
       },
@@ -120,7 +130,7 @@ function IndependentBase({ init, data }: { init: BaseFrameInit; data: BaseDataSo
       current = false;
       clearTimeout(timeout);
     };
-  }, [key, data, incompatible, query, cursor]);
+  }, [key, data, incompatible, query, cursor, version]);
   const perform = async (action: () => Promise<void>) => {
     setSaving(true);
     try {
@@ -475,8 +485,7 @@ function IndependentBase({ init, data }: { init: BaseFrameInit; data: BaseDataSo
           <Button
             variant="outline"
             onClick={() => {
-              if (incompatible) setView({ ...view, columns: initial.columns });
-              setHistory([]);
+              if (incompatible) update({ ...view, columns: initial.columns });
               setVersion((v) => v + 1);
             }}
           >
@@ -629,7 +638,7 @@ function IndependentBase({ init, data }: { init: BaseFrameInit; data: BaseDataSo
         <Button
           className="ms-auto"
           size="pill"
-          disabled={saving || !page || !page.rows.length}
+          disabled={saving || !page || !page.rows.length || result?.version !== version}
           onClick={() =>
             void perform(async () => {
               await data.ask(query, selected);

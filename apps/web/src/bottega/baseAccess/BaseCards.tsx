@@ -1,13 +1,10 @@
 /**
  * [INPUT]: The active thread, its authenticated task requests and this client's Space catalog.
- * [OUTPUT]: In-place read decisions, independent write reviews, recovery and source navigation.
+ * [OUTPUT]: In-place read decisions, independent write reviews, recovery and source inspection without leaving a conversation.
  * [POS]: Trusted host UI. Source discovery is client-local and only runs for a pending request.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { xTableLabel } from "@t3tools/client-runtime/bottega/base-access";
-import * as SecureRandom from "effect/crypto/SecureRandom";
 import { createContext, use, useEffect, useEffectEvent, useState, type ReactNode } from "react";
-import { useNavigate } from "@tanstack/react-router";
 import { DatabaseIcon } from "lucide-react";
 import { T, useGT, useMessages } from "gt-react";
 import { EnvironmentId, type ThreadId } from "@t3tools/contracts/baseSchemas";
@@ -36,9 +33,11 @@ import {
   decideAccess,
   describeBasePeriod,
   identifySelection,
+  listBaseCards,
   matchingSources,
   reconcileWrite,
   resolveReview,
+  xTableLabel,
   type BaseEndpoint,
   type BaseReview,
 } from "@t3tools/client-runtime/bottega/base-access";
@@ -256,6 +255,7 @@ function Pending({ card, mini, refresh }: Props) {
       card,
       chosen,
       await baseClient(EnvironmentId.make(chosen.environmentId)),
+      mini,
       longTerm,
     );
   });
@@ -458,12 +458,12 @@ function Pending({ card, mini, refresh }: Props) {
               <T>Use a device with permission to manage this connection.</T>
             </p>
           ) : null}
-          {show && canOperate && "operation" in card.intent ? (
+          {show && canOperate && review.draft ? (
             <ReviewWrite
               card={card}
               review={review}
               mini={mini}
-              draft={card.intent}
+              draft={review.draft}
               refresh={refresh}
             />
           ) : null}
@@ -541,7 +541,6 @@ function Pending({ card, mini, refresh }: Props) {
   );
 }
 function Card({ card, mini, refresh }: Props) {
-  const navigate = useNavigate();
   const tableMessage = useMessages();
   const gt = useGT();
   const [error, setError] = useState(false);
@@ -550,34 +549,10 @@ function Card({ card, mini, refresh }: Props) {
   const { binding, state } = card;
   if (state === "ended") return null;
   const title = "query" in card.intent ? card.intent.source : card.intent.target;
-  const link = () => {
-    if (!binding) return;
-    const environmentId = EnvironmentId.make(binding.pro);
-    const target = binding.source.target;
-    if (target.kind === "project") {
-      openSource(true);
-    } else {
-      const reference = SecureRandom.uuidV4Unsafe();
-      sessionStorage.setItem(
-        "base-result:" + reference,
-        JSON.stringify({
-          source: binding.source,
-          tableId: binding.tableId,
-          query: binding.query,
-          records: binding.records,
-        }),
-      );
-      void navigate({
-        to: "/apps/space/data/$dataId",
-        params: { dataId: target.dataId },
-        search: { environmentId, tableId: binding.tableId, reference },
-      });
-    }
-  };
   if (state === "complete" && binding)
     return (
       <>
-        <Button variant="ghost" size="sm" onClick={link}>
+        <Button variant="ghost" size="sm" onClick={() => openSource(true)}>
           <DatabaseIcon />
           {[
             binding.label,
@@ -736,10 +711,7 @@ function ConnectedCards({ thread, children }: { thread: Thread; children: ReactN
       try {
         if (document.hidden) return;
         if (!mini) mini = await baseClient(thread.environmentId);
-        const cards = await mini.call<BaseApprovalCard[]>({
-          op: "requests",
-          threadId: thread.threadId,
-        });
+        const cards = await listBaseCards(mini, thread.threadId);
         if (alive)
           setResult((last) =>
             last?.key === key &&
@@ -750,7 +722,7 @@ function ConnectedCards({ thread, children }: { thread: Thread; children: ReactN
           );
       } catch {
         mini = undefined;
-        if (alive) setResult(undefined);
+        // Keep the last verified cards while this session reconnects.
       }
     };
     const update = async () => {

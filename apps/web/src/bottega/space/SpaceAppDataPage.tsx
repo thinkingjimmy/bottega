@@ -1,11 +1,11 @@
 /**
- * [INPUT]: Isolated App dataset ID, environment ID, live appData subscriptions, and Space return params.
- * [OUTPUT]: Full-page Space viewer and management surface for an isolated appData dataset (visible tables only, row browsing/deletion, retention policy preview/apply, clear rows, and whole-dataset deletion).
+ * [INPUT]: Isolated App dataset ID, environment ID, encrypted management requests, and Space return params.
+ * [OUTPUT]: Manage visible App tables, clear rows, preview and apply retention, or delete the whole dataset and return to Space.
  * [POS]: Mounted at /apps/space/data/$dataId so projectless App datasets can be inspected and managed without fabricating a project.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
   AppDataChanged,
@@ -30,7 +30,7 @@ import {
   Trash2Icon,
   XIcon,
 } from "lucide-react";
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { BaseDialog } from "../baseAccess/BaseDialog";
 import { IndependentBasePage } from "../baseAccess/IndependentBasePage";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
@@ -50,17 +50,10 @@ import { toastManager } from "~/components/ui/toast";
 import { isElectron } from "~/env";
 import { cn } from "~/lib/utils";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
-import {
-  appDataChanges,
-  appDataDelete,
-  appDataExec,
-  appDataGet,
-  appDataQuery,
-  appDataTables,
-  runAppCommand,
-} from "../apps/appRpc";
+import { appDataExec, appDataDelete } from "../apps/appRpc";
+import { baseClient } from "../baseAccess/client";
+import { appDataManagement } from "@t3tools/client-runtime/bottega/base-management";
 import { AppDataDeleteDialog } from "./AppDataDeleteDialog";
-import { AppDataGrantsDialog, type AppDataGrantsCommands } from "./AppDataGrantsDialog";
 import { AppDataRetentionDialog, type AppDataRetentionCommands } from "./AppDataRetentionDialog";
 import {
   buildAppDataSelectSql,
@@ -76,6 +69,7 @@ import {
 import type { SpaceRouteSearch } from "./spaceReturnLocation";
 
 const PAGE_SIZE = 100;
+const management = appDataManagement(baseClient);
 const IDLE_APP_DATA_GET = Atom.make<AsyncResult.AsyncResult<AppDataSummary, unknown>>(
   AsyncResult.initial(),
 );
@@ -86,7 +80,6 @@ const ALWAYS_FALSE_ATOM = Atom.make(false);
 const ALWAYS_TRUE_ATOM = Atom.make(true);
 
 export interface SpaceAppDataBackend extends AppDataRetentionCommands {
-  readonly grantsCommands?: AppDataGrantsCommands | undefined;
   readonly summaryAtom: Atom.Atom<AsyncResult.AsyncResult<AppDataSummary, unknown>>;
   readonly changeAtom: Atom.Atom<AsyncResult.AsyncResult<AppDataChanged, unknown>>;
   readonly canWrite: boolean;
@@ -116,7 +109,6 @@ export interface SpaceAppDataBackend extends AppDataRetentionCommands {
     },
   ) => Promise<ProjectDbExecResult>;
   readonly deleteDataset: (environmentId: EnvironmentId, dataId: AppDataId) => Promise<void>;
-  readonly onBack: () => void;
 }
 
 interface TablesLoadState {
@@ -154,7 +146,6 @@ function stableRowKey(
 
 export function SpaceAppDataPage({
   tableId,
-  reference,
   dataId,
   environmentId,
   fromSpace,
@@ -163,7 +154,6 @@ export function SpaceAppDataPage({
   readonly dataId: AppDataId;
   readonly environmentId?: EnvironmentId | undefined;
   readonly tableId?: string | undefined;
-  readonly reference?: string | undefined;
   readonly fromSpace: boolean;
   readonly spaceReturnSearch?: SpaceRouteSearch | undefined;
 }) {
@@ -184,6 +174,7 @@ export function SpaceAppDataPage({
       dataId={dataId}
       environmentId={resolvedEnvironmentId}
       onBack={() => setManage(false)}
+      onBackToSpace={back}
       initialTableId={tableId}
     />
   ) : (
@@ -191,7 +182,6 @@ export function SpaceAppDataPage({
       environmentId={resolvedEnvironmentId}
       dataId={dataId}
       tableId={tableId}
-      reference={reference}
       onBack={back}
       manage={() => setManage(true)}
     />
@@ -204,31 +194,22 @@ export function SpaceAppDataPageView({
   environmentId,
   backend,
   onBack,
+  onBackToSpace = onBack,
 }: {
   readonly dataId: AppDataId;
   readonly environmentId: EnvironmentId | null;
   readonly initialTableId?: string | undefined;
   readonly backend?: SpaceAppDataBackend | undefined;
-  readonly onBack?: (() => void) | undefined;
+  readonly onBack: () => void;
+  readonly onBackToSpace?: (() => void) | undefined;
 }) {
   const gt = useGT();
   const locale = useLocale();
-  const registry = useContext(RegistryContext);
-
-  const summaryResult = useAtomValue(
-    backend
-      ? backend.summaryAtom
-      : environmentId
-        ? appDataGet({ environmentId, input: { dataId } })
-        : IDLE_APP_DATA_GET,
-  );
-  const changeEvent = useAtomValue(
-    backend
-      ? backend.changeAtom
-      : environmentId
-        ? appDataChanges({ environmentId, input: { dataId, tables: [] } })
-        : IDLE_APP_DATA_CHANGE,
-  );
+  const remoteSummary = environmentId
+    ? management.summaryAtom(environmentId, dataId)
+    : IDLE_APP_DATA_GET;
+  const summaryResult = useAtomValue(backend?.summaryAtom ?? remoteSummary);
+  const changeEvent = useAtomValue(backend?.changeAtom ?? IDLE_APP_DATA_CHANGE);
   const canWrite = useAtomValue(
     backend
       ? backend.canWrite
@@ -266,7 +247,7 @@ export function SpaceAppDataPageView({
 
   const changeKey = AsyncResult.isSuccess(changeEvent)
     ? `${changeEvent.value.revision ?? changeEvent.value.at}:${changeEvent.value.tables.join(",")}:${changeEvent.value.schemaChanged}:${changeEvent.value.deleted ?? false}`
-    : "";
+    : (summary?.dataVersion ?? "");
 
   const datasetKey = environmentId ? `${environmentId}:${dataId}` : "";
   const tablesLoadKey =
@@ -283,12 +264,7 @@ export function SpaceAppDataPageView({
   useEffect(() => {
     if (!environmentId || !tablesLoadKey || deletedFromStream) return;
     let cancelled = false;
-    const pending = backend
-      ? backend.loadTables(environmentId, dataId)
-      : runAppCommand(registry, appDataTables, {
-          environmentId,
-          input: { dataId },
-        });
+    const pending = (backend ?? management).loadTables(environmentId, dataId);
     void pending.then(
       (result) => {
         if (cancelled) return;
@@ -307,14 +283,13 @@ export function SpaceAppDataPageView({
     return () => {
       cancelled = true;
     };
-  }, [backend, dataId, datasetKey, deletedFromStream, environmentId, registry, tablesLoadKey]);
+  }, [backend, dataId, datasetKey, deletedFromStream, environmentId, tablesLoadKey]);
 
   const visibleTables = tables.filter(
     (table) => !table.hidden && (!initialTableId || initialTableId === table.tableId),
   );
   const activeTable =
     visibleTables.find((table) => table.name === selectedTableName) ?? visibleTables[0] ?? null;
-  const visibleRowCount = visibleTables.reduce((sum, table) => sum + table.rowCount, 0);
 
   const preferredOrderColumn =
     summary?.retentionPolicy && activeTable?.name === summary.retentionPolicy.table
@@ -363,12 +338,7 @@ export function SpaceAppDataPageView({
       limit: PAGE_SIZE,
       offset: pageOffset,
     };
-    const pending = backend
-      ? backend.queryRows(environmentId, payload)
-      : runAppCommand(registry, appDataQuery, {
-          environmentId,
-          input: payload,
-        });
+    const pending = (backend ?? management).queryRows(environmentId, payload);
     void pending.then(
       (result) => {
         if (cancelled) return;
@@ -403,18 +373,9 @@ export function SpaceAppDataPageView({
     environmentId,
     fallbackRowsError,
     pageOffset,
-    registry,
     rowsLoadKey,
     selectSql,
   ]);
-
-  function handleBack() {
-    if (backend) {
-      backend.onBack();
-    } else {
-      onBack?.();
-    }
-  }
 
   async function handleDeleteRow(row: Readonly<Record<string, unknown>>) {
     if (!environmentId || !activeTable || !canMutateActiveRows) return;
@@ -431,11 +392,7 @@ export function SpaceAppDataPageView({
         expectedChanges: 1,
         source: "user" as const,
       };
-      if (backend) {
-        await backend.execSql(environmentId, payload);
-      } else {
-        await runAppCommand(registry, appDataExec, { environmentId, input: payload });
-      }
+      await (backend ?? management).execSql(environmentId, payload);
       if (allRows.length <= 1 && pageOffset > 0) {
         setPageOffset((prev) => Math.max(0, prev - PAGE_SIZE));
       }
@@ -461,9 +418,7 @@ export function SpaceAppDataPageView({
         params: [] as ReadonlyArray<string | number | boolean | null>,
         source: "user" as const,
       };
-      const result = backend
-        ? await backend.execSql(environmentId, payload)
-        : await runAppCommand(registry, appDataExec, { environmentId, input: payload });
+      const result = await (backend ?? management).execSql(environmentId, payload);
       setClearingRows(false);
       setShowClearDialog(false);
       setPageOffset(0);
@@ -518,9 +473,14 @@ export function SpaceAppDataPageView({
     <SidebarInset>
       <WorkspacePageHeader electron={isElectron}>
         <div className="[-webkit-app-region:no-drag] flex min-w-0 flex-1 items-center gap-2">
-          <Button type="button" size="sm" variant="ghost-muted" onClick={handleBack}>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost-muted"
+            onClick={isNotFound ? onBackToSpace : onBack}
+          >
             <ChevronLeftIcon className="size-4" />
-            <T>Space</T>
+            <T>Back</T>
           </Button>
           <span aria-hidden className="text-muted-foreground/40">
             /
@@ -604,7 +564,7 @@ export function SpaceAppDataPageView({
               <p className="text-xs text-muted-foreground">
                 <T>This App dataset has been deleted or is no longer available.</T>
               </p>
-              <Button type="button" size="sm" variant="outline" onClick={handleBack}>
+              <Button type="button" size="sm" variant="outline" onClick={onBackToSpace}>
                 <T>Back to Space</T>
               </Button>
             </section>
@@ -870,22 +830,12 @@ export function SpaceAppDataPageView({
         </div>
       </main>
 
-      {environmentId && summary && showGrantsDialog && !backend ? (
+      {environmentId && summary && showGrantsDialog ? (
         <BaseDialog
           environmentId={environmentId}
           target={{ kind: "appData", dataId }}
           tableId={initialTableId}
           close={() => setShowGrantsDialog(false)}
-        />
-      ) : environmentId && summary && showGrantsDialog ? (
-        <AppDataGrantsDialog
-          environmentId={environmentId}
-          dataId={dataId}
-          datasetName={summary.name}
-          visibleTableNames={visibleTables.map((table) => table.name)}
-          commands={backend?.grantsCommands}
-          onClose={() => setShowGrantsDialog(false)}
-          onChanged={() => setRefreshTick((tick) => tick + 1)}
         />
       ) : null}
 
@@ -894,7 +844,7 @@ export function SpaceAppDataPageView({
           environmentId={environmentId}
           dataId={dataId}
           policy={summary.retentionPolicy}
-          commands={backend}
+          commands={backend ?? management}
           onClose={() => setShowRetentionDialog(false)}
           onApplied={() => {
             setPageOffset(0);
@@ -947,12 +897,15 @@ export function SpaceAppDataPageView({
           environmentId={environmentId}
           dataId={dataId}
           name={summary.name}
-          visibleRowCount={visibleRowCount}
+          visibleRowCount={(tablesSynced ? tables : summary.tables).reduce(
+            (count, table) => (table.hidden ? count : count + table.rowCount),
+            0,
+          )}
           sizeBytes={summary.sizeBytes}
           authorizedProjectCount={summary.authorizedProjectCount}
-          onDeleteDataset={backend?.deleteDataset}
+          onDeleteDataset={(backend ?? management).deleteDataset}
           onClose={() => setShowDeleteDialog(false)}
-          onDeleted={handleBack}
+          onDeleted={onBackToSpace}
         />
       ) : null}
     </SidebarInset>

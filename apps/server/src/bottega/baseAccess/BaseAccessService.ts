@@ -8,7 +8,6 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import { parse, encode, authenticate } from "./codec.ts";
 import {
   AuthAccessWriteScope,
-  CLOUD_CONNECT_SUBJECT,
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
 } from "@t3tools/contracts/auth";
@@ -50,15 +49,20 @@ import * as Folders from "../../project/ManagedProjectFolders.ts";
 import * as Store from "./BaseAccessStore.ts";
 import {
   AccessError,
+  maxWriteBytes,
   taskCaller,
   type Decision,
   type RequestRow,
   type Task,
 } from "./BaseAccessStore.ts";
+import { coversQuery, dateBuckets } from "./scope.ts";
+import type { Binding, Summary } from "./Grants.ts";
 import { baseOrigins, basePrincipal, baseRoute, makeTransport } from "./BaseAccessTransport.ts";
 import { makeSources, digest } from "./BaseSource.ts";
 import { makeWrites } from "./BaseWrites.ts";
 import { makeReturnPath } from "./ReturnPath.ts";
+import { AppDataService } from "../appData/AppDataService.ts";
+import { makeRouteUpdates } from "./BaseRoutes.ts";
 import { makeGrants } from "./Grants.ts";
 
 const decodeControl = Schema.decodeUnknownEffect(BaseRouteControl);
@@ -74,12 +78,14 @@ const decodePacket = Schema.decodeUnknownEffect(
 const isAccessError = Schema.is(AccessError);
 const fail = (code: AccessError["code"]) => new AccessError({ code });
 const isProjectError = Schema.is(ProjectDbError);
-const errorCode = (e: unknown): AccessError["code"] =>
-  isAccessError(e)
-    ? e.code
-    : isProjectError(e) && e.code === "base_upgrade_required"
-      ? "update_x"
-      : "unavailable";
+const errorCode = (e: unknown): AccessError["code"] => {
+  if (isAccessError(e)) return e.code;
+  if (isProjectError(e)) {
+    if (e.code === "base_upgrade_required") return "update_x";
+    if (e.code === "base_cursor_invalid") return "cursor_invalid";
+  }
+  return "unavailable";
+};
 
 export function baseAnswer(
   result: Effect.Success<ReturnType<Effect.Success<ReturnType<typeof makeGrants>>["query"]>>,
@@ -104,6 +110,7 @@ const permissions = (session: AuthenticatedSession, op: BaseClientCommand["op"])
   if (session.subject === "mcp-client" || !has(AuthOrchestrationReadScope)) return false;
   switch (op) {
     case "connect":
+    case "manageRead":
     case "openBaseView":
     case "describe":
     case "view":
@@ -118,6 +125,8 @@ const permissions = (session: AuthenticatedSession, op: BaseClientCommand["op"])
     case "revoke":
     case "suspend":
       return has(AuthAccessWriteScope);
+    case "collectWrite":
+    case "answerWrite":
     case "commit":
     case "writePreview":
     case "cancel":
@@ -128,6 +137,7 @@ const permissions = (session: AuthenticatedSession, op: BaseClientCommand["op"])
   }
 };
 const make = Effect.gen(function* () {
+  const appData = yield* AppDataService;
   const store = yield* Store.BaseAccessStore;
   const { sql } = store;
   const threads = yield* Threads.ThreadManagementService;
@@ -138,6 +148,7 @@ const make = Effect.gen(function* () {
   const sources = yield* makeSources(self.id);
   const grants = yield* makeGrants(self, sources);
   const writes = yield* makeWrites(transport, sources, grants);
+  const routes = yield* makeRouteUpdates(transport, grants);
   const endpoints = yield* DirectEndpoints;
   const tunnels = yield* CloudManagedEndpointRuntime;
   const localRoutes = Effect.gen(function* () {
@@ -243,8 +254,7 @@ const make = Effect.gen(function* () {
       if (pin.identity.fingerprint !== peer.fingerprint) return yield* fail("denied");
       let result: unknown;
       if (control.op === "retire") {
-        yield* sql`UPDATE bottega_base_bindings SET suspended=1 WHERE pro=${peer.id} AND grant_id=${control.grantId}
-          AND version=${control.version} AND channel_id=${control.channel}`;
+        yield* grants.retire(peer.id, control.channel, control.grantId, control.version);
         result = { retired: true };
       } else if (control.op === "collect") result = yield* returnPath.wait(control.channel);
       else result = yield* returnPath.answer(control.channel, control.id, control.packet);
@@ -408,13 +418,34 @@ const make = Effect.gen(function* () {
   const match = Effect.fn("BaseAccess.match")(function* (task: Task, intent: BaseIntent) {
     const available = yield* grants.bindings(task);
     if (task.selection_id) return available.filter((b) => b.binding_id === task.selection_binding);
-    return available.filter((b) => {
-      if (intent.bindingId) return b.binding_id === intent.bindingId;
-      const meta = parse<{ name: string; label: string; table: string }>(b.summary);
-      return [meta.name, meta.label, meta.table].some(
-        (s) => s.toLowerCase() === intent.source.toLowerCase(),
-      );
-    });
+    if (intent.bindingId) return available.filter((b) => b.binding_id === intent.bindingId);
+    const matches = new Map<string, Binding>();
+    for (const b of available) {
+      const meta = parse<Summary>(b.summary);
+      if (
+        ![meta.name, meta.label, meta.table].some(
+          (s) => s.toLowerCase() === intent.source.toLowerCase(),
+        )
+      )
+        continue;
+      const key = encode([b.pro, meta.source.sourceId, meta.source.generation, meta.tableId]);
+      if (matches.has(key) || meta.selected) continue;
+      const ceiling = meta.question?.taskId === task.task_id ? meta.question.query : meta.query;
+      const query = {
+        ...intent.query,
+        fields:
+          intent.query.fields ??
+          (intent.query.aggregate && !intent.query.search ? [] : (ceiling.fields ?? [])),
+      };
+      const days = (q: typeof ceiling) =>
+        dateBuckets(q.date, task.asked, task.asked, meta.timeZone, null);
+      const covered = yield* Effect.try({
+        try: () => coversQuery(ceiling, query, days(ceiling), days(query)),
+        catch: () => new AccessError({ code: "review" }),
+      });
+      if (covered) matches.set(key, b);
+    }
+    return [...matches.values()];
   });
   const request = Effect.fn("BaseAccess.requestRead")(function* (task: Task, intent: BaseIntent) {
     const candidates = yield* match(task, intent);
@@ -513,6 +544,8 @@ const make = Effect.gen(function* () {
     const shell = yield* threads.getThreadShell(task.thread_id);
     if (!shell || shell.interactionMode === "plan" || task.origin !== "user")
       return yield* fail("read_only");
+    if (draft.operation === "insert" && (draft.requestId || draft.rows.some((r) => r.record)))
+      return yield* fail("invalid");
     if (draft.operation === "update") {
       const read = draft.requestId ? yield* store.request(draft.requestId) : null;
       if (
@@ -528,12 +561,14 @@ const make = Effect.gen(function* () {
     const row = yield* store.create(task, draft);
     return { status: row.state, requestId: row.request_id };
   });
-  const list = Effect.fn("BaseAccess.cards")(function* (threadId: ThreadId) {
+  const list = Effect.fn("BaseAccess.cards")(function* (threadId: ThreadId, after?: string) {
     const now = yield* Clock.currentTimeMillis;
     const rows = yield* sql<
       RequestRow & Task & { projectTitle: string }
-    >`SELECT (SELECT title FROM projection_projects p WHERE p.project_id=t.project_id) AS projectTitle,t.thread_id,t.project_id,t.generation,t.origin,t.asked,t.scratch,t.message_id,t.selection_id,r.* FROM bottega_base_requests r JOIN bottega_base_tasks t USING(task_id) WHERE thread_id=${threadId} ORDER BY r.updated DESC LIMIT 40`;
-    return yield* Effect.forEach(rows, (r) =>
+    >`SELECT (SELECT title FROM projection_projects p WHERE p.project_id=t.project_id) AS projectTitle,t.thread_id,t.project_id,t.generation,t.origin,t.asked,t.scratch,t.message_id,t.selection_id,r.* FROM bottega_base_requests r JOIN bottega_base_tasks t USING(task_id) WHERE thread_id=${threadId}
+      AND (${after ?? null} IS NULL OR (r.updated,r.request_id)<(SELECT updated,request_id FROM bottega_base_requests WHERE request_id=${after ?? null}))
+      ORDER BY r.updated DESC,r.request_id DESC LIMIT 41`;
+    const cards = yield* Effect.forEach(rows.slice(0, 40), (r) =>
       Effect.gen(function* () {
         const task = yield* store.active(r.task_id).pipe(Effect.option);
         const available = task._tag === "Some" ? yield* grants.bindings(task.value) : [];
@@ -563,8 +598,15 @@ const make = Effect.gen(function* () {
           messageId: r.message_id,
           version: r.version,
           expires: r.expires,
-          intent,
-          selectionId: r.selection_id,
+          intent:
+            "query" in intent
+              ? intent
+              : {
+                  operation: intent.operation,
+                  target: intent.target,
+                  ...(intent.requestId ? { requestId: intent.requestId } : {}),
+                },
+          selectionId: "query" in intent ? r.selection_id : null,
           caller: taskCaller(r, self.id),
           state:
             !["complete", "committed", "cancelled"].includes(r.state) &&
@@ -583,14 +625,24 @@ const make = Effect.gen(function* () {
                 grantId: bound?.grant_id,
               }
             : null,
-          choices: choices.map((c) => ({
-            bindingId: c.binding_id,
-            pro: c.pro,
-            ...parse<object>(c.summary),
-          })),
+          choices: choices.map((c) => {
+            const { label, table } = parse<Summary>(c.summary);
+            return { bindingId: c.binding_id, pro: c.pro, label, table };
+          }),
         };
       }),
     );
+    let bytes = 0;
+    for (const [index, card] of cards.entries()) {
+      bytes += Buffer.byteLength(encode(card)) + 1;
+      if (bytes > 1_000_000) {
+        if (!index) return yield* fail("too_large");
+        cards.length = index;
+        break;
+      }
+    }
+    if (cards.length < rows.length) Object.assign(cards.at(-1)!, { more: true });
+    return cards;
   });
   const client = Effect.fn("BaseAccess.client")(function* (
     session: AuthenticatedSession,
@@ -600,6 +652,28 @@ const make = Effect.gen(function* () {
     yield* activeSession(session);
     const now = yield* Clock.currentTimeMillis;
     switch (cmd.op) {
+      case "manageRead":
+        switch (cmd.action) {
+          case "summary":
+            return yield* appData.get(cmd.input);
+          case "tables":
+            return yield* appData.tables(cmd.input);
+          case "query":
+            return yield* appData.query(cmd.input);
+          case "preview":
+            return yield* appData.previewRetentionPolicy(cmd.input);
+        }
+        return yield* fail("unsupported");
+      case "manageWrite":
+        switch (cmd.action) {
+          case "exec":
+            return yield* appData.exec(cmd.input);
+          case "delete":
+            return yield* appData.delete(cmd.input);
+          case "apply":
+            return yield* appData.applyRetentionPolicy(cmd.input);
+        }
+        return yield* fail("unsupported");
       case "destinations": {
         const all = yield* sql<{
           projectId: ProjectId;
@@ -618,6 +692,13 @@ const make = Effect.gen(function* () {
           caller: taskCaller(task, self.id),
           selectionId: null,
         };
+      }
+      case "renewReference": {
+        const [saved] =
+          yield* sql`UPDATE bottega_base_references SET expires=max(expires,${now + 86_400_000})
+          WHERE ref=${cmd.ref} AND thread_id=${cmd.threadId} AND selection_id=${cmd.selectionId} AND expires>${now} RETURNING ref`;
+        if (!saved) return yield* fail("stale");
+        return { renewed: true };
       }
       case "attach":
       case "bindings": {
@@ -646,24 +727,18 @@ const make = Effect.gen(function* () {
         return { ref };
       }
       case "connect": {
-        const account =
-          session.subject === CLOUD_CONNECT_SUBJECT
-            ? (yield* (yield* sessions.connectChecks).window)?.evidence.account
-            : undefined;
-        if (session.subject === CLOUD_CONNECT_SUBJECT && !account) return yield* fail("denied");
-        // The generic pairing subject alone cannot identify the current user's private store.
-        const owner =
-          account ??
-          session.proofKeyThumbprint ??
-          (session.subject === "one-time-token" ? session.sessionId : session.subject);
         return {
           identity: self,
           protocol: BASE_ACCESS_PROTOCOL,
-          profile: yield* digest([self.id, session.subject, owner]),
+          profile: yield* writes.profile(session),
           scopes: session.scopes,
           routes: yield* localRoutes,
         };
       }
+      case "routeOffers":
+        return yield* routes.offer(yield* localRoutes);
+      case "refreshRoutes":
+        return yield* routes.refresh(cmd.packet);
       case "deviceCode": {
         pairing = {
           expires: now + 120_000,
@@ -689,8 +764,24 @@ const make = Effect.gen(function* () {
         });
         return { entryUrl: "/api/bottega/base-view/" + token + "/index.html", expiresAt };
       }
+      case "writeDetails": {
+        const row = yield* store.request(cmd.requestId);
+        if (row.version !== cmd.version || row.state !== "pending" || row.expires <= now)
+          return yield* fail("stale");
+        yield* store.active(row.task_id);
+        const draft = parse<BaseIntent | BaseWriteDraft>(row.intent);
+        if (!("operation" in draft)) return yield* fail("invalid");
+        if (Buffer.byteLength(row.intent) > maxWriteBytes) return yield* fail("too_large");
+        return draft;
+      }
       case "writePreview":
         return yield* writes.preview(session, cmd);
+      case "collectWrite":
+        return yield* writes.collect(session, cmd.operationId);
+      case "answerWrite":
+        return yield* writes.answer(session, cmd);
+      case "verifyWrite":
+        return yield* writes.verify(cmd);
       case "writeIntent":
         return yield* writes.intent(cmd);
       case "finishWrite":
@@ -703,13 +794,7 @@ const make = Effect.gen(function* () {
         return yield* sources.describe(cmd.target);
       case "view": {
         const { plan } = yield* sources.plan(cmd.scope, now, true);
-        const result = yield* sources.query(cmd.scope.source, plan, cmd.cursor, cmd.limit);
-        return {
-          rows: result.rows,
-          keys: result.keys,
-          complete: result.complete,
-          ...(result.cursor ? { cursor: result.cursor } : {}),
-        };
+        return yield* sources.query(cmd.scope.source, plan, cmd.cursor, cmd.limit);
       }
       case "selection":
         return yield* sources.save(cmd.scope, session.sessionId);
@@ -718,7 +803,7 @@ const make = Effect.gen(function* () {
       case "preview":
         return yield* sources.preview(cmd);
       case "requests":
-        return yield* list(cmd.threadId);
+        return yield* list(cmd.threadId, cmd.after);
       case "reject": {
         const row = yield* store.decide(cmd.requestId, cmd.version, null);
         yield* resume(row.task_id).pipe(Effect.ignore);
@@ -746,6 +831,7 @@ const make = Effect.gen(function* () {
           mini: self,
           pro: peer,
           returnRoutes: peer.id === self.id ? [] : yield* localRoutes,
+          miniProfile: yield* writes.profile(session),
           routes: cmd.routes,
           scopeDigest: cmd.scopeDigest,
           expires: Math.min(now + 60_000, row.expires),
@@ -818,7 +904,7 @@ const make = Effect.gen(function* () {
         return { state: "approved" };
       }
       case "grants": {
-        yield* sources.verify(cmd.source);
+        const catalog = yield* sources.verify(cmd.source);
         const rows = yield* sql<{
           scope: string;
           grantId: string;
@@ -829,12 +915,16 @@ const make = Effect.gen(function* () {
           scheduled: number;
         }>`SELECT grant_id AS grantId,version,mini,project_id AS projectId,scope,expires,scheduled,task_id AS taskId,table_id AS tableId FROM bottega_base_grants
           WHERE source_id=${cmd.source.sourceId} AND revoked IS NULL AND (expires IS NULL OR expires>${now}) AND (${cmd.tableId ?? null} IS NULL OR table_id=${cmd.tableId ?? null})`;
-        return rows.map(({ scope: savedScope, ...r }) => {
-          const { preview } = parse<{ preview: import("./BaseSource.ts").Preview }>(savedScope);
+        const active = rows.map(({ scope: savedScope, ...r }) => {
+          const { preview, miniProfile } = parse<{
+            preview: import("./BaseSource.ts").Preview;
+            miniProfile?: string;
+          }>(savedScope);
           const days = r.expires ? preview.current.days : undefined;
           const scope = r.expires ? preview.current.query : preview.persistent.query;
           return {
             ...r,
+            miniProfile,
             table: preview.table,
             scope: days?.length
               ? { ...scope, date: { start: days[0]!.day, end: days.at(-1)!.day } }
@@ -842,12 +932,46 @@ const make = Effect.gen(function* () {
             ...(preview.scope.records ? { selectionCount: preview.scope.records.length } : {}),
           };
         });
+        if (!cmd.review) return active;
+        const legacy: import("@t3tools/contracts/bottega").BasePermissions["legacy"] = [];
+        if (cmd.source.target.kind === "appData") {
+          // Old names are suggestions for a fresh review, never proof of table identity.
+          const saved = yield* sql<{ projectId: ProjectId; title: string; name: string }>`
+            SELECT DISTINCT p.project_id AS projectId,p.title,t.value AS name
+            FROM bottega_base_legacy_grants l JOIN projection_projects p USING(project_id)
+            JOIN json_each(CASE WHEN json_valid(l.allowed_tables_json) THEN l.allowed_tables_json ELSE '[]' END) t
+            WHERE p.deleted_at IS NULL AND l.data_id=${cmd.source.target.dataId} AND t.type='text' ORDER BY title,name`;
+          for (const entry of saved) {
+            const table = catalog.tables.find(
+              (t) => t.name === entry.name && (!cmd.tableId || cmd.tableId === t.id),
+            );
+            if (!table) continue;
+            const [reviewed] =
+              yield* sql`SELECT 1 FROM bottega_base_grants WHERE source_id=${cmd.source.sourceId} AND table_id=${table.id}
+              AND mini=${self.id} AND project_id=${entry.projectId} AND task_id IS NULL LIMIT 1`;
+            if (reviewed) continue;
+            const scratch = yield* folders.isScratchProject(entry.projectId);
+            legacy.push({
+              projectId: entry.projectId,
+              title: entry.title,
+              tableId: table.id,
+              table: table.name,
+              scratch,
+            });
+          }
+        }
+        return { rows: active, legacy };
       }
       case "revoke":
         return yield* grants.revoke(cmd.grantId, cmd.version);
       case "suspend":
-        yield* sql`UPDATE bottega_base_bindings SET suspended=1 WHERE pro=${cmd.pro} AND grant_id=${cmd.grantId} AND version=${cmd.version}`;
-        return { suspended: true };
+        return yield* grants.suspend(
+          session,
+          yield* writes.profile(session),
+          cmd.pro,
+          cmd.grantId,
+          cmd.version,
+        );
       default:
         return yield* fail("unsupported");
     }
@@ -874,22 +998,35 @@ const make = Effect.gen(function* () {
       fingerprint: string;
     }>`SELECT fingerprint FROM bottega_base_clients WHERE session_id=${session.sessionId}`;
     if (pin && pin.fingerprint !== peer.fingerprint) return yield* fail("denied");
-    if (cmd.op === "connect" && (cmd.code || (!pin && !session.trustedBaseTransport))) {
-      if (
-        !pairing ||
-        pairing.expires <= (yield* Clock.currentTimeMillis) ||
-        pairing.code !== cmd.code
-      )
-        return yield* fail("denied");
-      pairing = undefined;
-    }
-    if (!pin) {
-      if (cmd.op !== "connect") return yield* fail("denied");
+    if (!pin && cmd.op !== "connect") return yield* fail("denied");
+    if (cmd.op === "connect") {
+      if (!permissions(session, "connect")) return yield* fail("denied");
+      const profile = yield* writes.profile(session, peer.fingerprint);
+      const [known] =
+        yield* sql`SELECT 1 FROM bottega_base_enrollments WHERE fingerprint=${peer.fingerprint} AND profile=${profile}`;
       const now = yield* Clock.currentTimeMillis;
-      const [saved] =
-        yield* sql`INSERT INTO bottega_base_clients VALUES(${session.sessionId},${peer.fingerprint},${now})
-      ON CONFLICT(session_id) DO UPDATE SET registered=excluded.registered WHERE fingerprint=excluded.fingerprint RETURNING fingerprint`;
-      if (!saved) return yield* fail("denied");
+      if (cmd.code !== undefined) {
+        if (!pairing || pairing.expires <= now || pairing.code !== cmd.code)
+          return yield* fail("denied");
+        pairing = undefined;
+      } else if (!pin && !known && !session.trustedBaseTransport) {
+        return {
+          version: 1 as const,
+          packet: yield* transport.send(peer, "client", "response", msg.requestId, {
+            ok: false,
+            error: "verify",
+          }),
+        };
+      }
+      yield* sql.withTransaction(
+        Effect.gen(function* () {
+          const [saved] =
+            yield* sql`INSERT INTO bottega_base_clients VALUES(${session.sessionId},${peer.fingerprint},${now})
+          ON CONFLICT(session_id) DO UPDATE SET registered=excluded.registered WHERE fingerprint=excluded.fingerprint RETURNING fingerprint`;
+          if (!saved) return yield* fail("denied");
+          yield* sql`INSERT OR IGNORE INTO bottega_base_enrollments VALUES(${peer.fingerprint},${profile})`;
+        }),
+      );
     }
     const response = yield* client(session, cmd).pipe(
       Effect.match({
@@ -952,7 +1089,7 @@ const make = Effect.gen(function* () {
           channel: event.channel_id,
         };
         if (pin.identity.id === self.id) {
-          yield* sql`UPDATE bottega_base_bindings SET suspended=1 WHERE pro=${event.mini} AND channel_id=${event.channel_id} AND grant_id=${event.grant_id}`;
+          yield* grants.retire(event.mini, body.channel, body.grantId, body.version);
         } else {
           let receipt: unknown;
           for (const route of pin.routes) {

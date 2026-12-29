@@ -845,6 +845,7 @@
   "07d441d36e89e44a": "Czyszczenie zarządzanych plików binarnych nie powiodło się.",
   "07d96b279f79c972": "Wybierz komputer, aby kontynuować",
   "07dc17c1a4e582d5": "Czcionka jest uszkodzona lub nieobsługiwana.",
+  "07e0163c5757d171": "jest puste",
   "07e22f29bc10acdc": "Nie udało się odczytać migawki aktywności agenta z relay:",
   "07e4b3fa9dab4118": "Nie udało się odczytać osób.",
   "07ec9dca9507f98f": "Wykonaj ponownie nagraną turę",
@@ -1781,7 +1782,6 @@
   "0f01679cbd70c2eb": "Wyświetlanie listy urządzeń klienckich relay przekroczyło limit czasu.",
   "0f07629ec19e8b16": "Na tej maszynie nie ma dostępnego projektu.",
   "0f07e21a024523ec": "Zresetuj sprawdzanie aktualizacji dostawców do domyślnego",
-  "0f19fd6ad57fce13": "Nie udało się cofnąć dostępu projektu.",
   "0f1a9d9ead44bb4a": "Konto zweryfikowane",
   "0f1b6a056664b5d9": "Nie można otworzyć ścieżki",
   "0f1b9c191a09242e": "Nagraj dziesięć sekund i odtwórz. Dźwięk zostaje na tym urządzeniu.",
@@ -3248,7 +3248,6 @@
   "1ca9279177fc7377": "Obok siebie",
   "1caa299e2ce93d4c": "Agenci tutaj będą mogli uruchamiać wątki, wysyłać wiadomości i czekać na odpowiedzi tam. Możesz to wyłączyć w dowolnym momencie w Ustawienia → Połącz.",
   "1cb10014a915111e": "Szczytowe CPU",
-  "1cb1679623c5c37f": "Nie udało się załadować uprawnień projektów.",
   "1cb64331fcb2f890": [
     "Niedostępne na tym serwerze: ",
     {
@@ -3448,6 +3447,7 @@
   ],
   "1e881dda0ba6c531": "Clipboard API jest niedostępne podczas kopiowania adresu URL.",
   "1e8868890c6605c5": "Archiwizuj",
+  "1e92bdc886648508": "nie jest puste",
   "1e9d4ce28f70612b": "Uruchamiaj według harmonogramu",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
   "1ea98fb1513b6a6b": "Nie udało się skopiować adresu URL przeglądarki do schowka.",
@@ -4847,7 +4847,6 @@
   "2b382086196fdd96": "Domyślna dystrybucja",
   "2b3e2ac45686413a": "Composer: Przełącz hosta",
   "2b42c1091a72572f": "Załącznik szkicu może nie zostać zachowany",
-  "2b4e52b50c217264": "Dostęp projektów tylko do odczytu",
   "2b54c039e43778f1": "Pomysł",
   "2b55951478b71805": "Powrót do pull requestów",
   "2b5c4e27ca21aaec": [
@@ -5384,7 +5383,6 @@
   "2fdc83ad8b55eb11": "Responsywny",
   "2fe165f267edbf80": "Serwer tego środowiska nie obsługuje jeszcze usypiania. Zaktualizuj serwer, aby używać funkcji Uśpij.",
   "2fe2e8bfed08e676": "Strona niedostępna",
-  "2fe393446b440a59": "Ładowanie autoryzowanych projektów…",
   "2fe52a7e71cfd348": "Zamknij z komentarzem",
   "2fe72cbd7ed565b9": "Wysyłaj powiadomienia o agentach na telefon",
   "2feeef6a21e8c086": ["Przeciągnij, aby zmienić kolejność ", ["title"]],
@@ -5520,6 +5518,7 @@
     ]
   ],
   "31098d33d97e03bf": "Nic nie zostało kupione.",
+  "310a0df549af54bc": "Tabela się zmieniła. Sprawdź pola przed przyznaniem dostępu.",
   "310fa3594250da2a": "Zainstaluj i kontynuuj",
   "31188371d185c25a": "Nie znaleziono obsługiwanych przeglądarek",
   "311f529785cd0043": "Pokaż pliki testowe",
@@ -6471,6 +6470,7 @@
       "t": "span"
     }
   ],
+  "391a02c3878e186f": "Poprzedni dostęp jest wstrzymany. Sprawdź aktualne pola przed ponownym przyznaniem dostępu.",
   "391fcf82f628f2a0": ["Worktree: ", ["path"]],
   "3920d50c4926bb7f": "Próbowano usunąć powiązania pull requestów",
   "392217ef284328ee": ["Przeczytaj wątek na ", ["label"]],
@@ -7899,7 +7899,6 @@
   "43bd9b604c2a55ce": "Przenoszone:",
   "43bf8f748f083289": "Przejdź do następnego obszaru workspace",
   "43c1f0f9ff920a00": "ID klienta",
-  "43c4fab97319aac9": "Autoryzowane projekty",
   "43c5fbd02c6f330a": "Pokaż mniej",
   "43c8ac9ef07a631f": [
     "Pick the projects to bring from your ",
@@ -8705,6 +8704,7 @@
   "49c58ff64bf64d07": "To repozytorium ma więcej osób z dostępem niż wymieniono tutaj. Wyszukaj, aby je znaleźć.",
   "49c88c3463114ac9": "Token dostępu Expo",
   "49c9534958ff7cf8": "Ostatnio zmodyfikowane",
+  "49cf219449e41d57": "Poprzedni dostęp jest wstrzymany. W sekcji „Bez projektu” zatwierdzaj każde pytanie osobno.",
   "49d1be29d40cbc2f": "Jeszcze niepowiązano",
   "49d1fea9aeb4b81f": "Folder lokalny",
   "49d64133cd934a93": "Koszt dzienny",
@@ -8727,7 +8727,6 @@
     "."
   ],
   "4a136718f03dfa56": "Zamknij",
-  "4a13faf9059c88a7": "Cofnij dostęp",
   "4a19ec50bf9f23c7": [
     "Zapisywany wyłącznie w lokalnym pliku uwierzytelniania dostawcy na ",
     ["host"],
@@ -11119,7 +11118,6 @@
   "5f81bd52fafe64f3": "Pamięć przeglądarki jest niedostępna, więc zmiana nie została zachowana.",
   "5f85547820d636ab": "Sign in with its CLI in a terminal, then check again.",
   "5f872c4ca52cab6c": "Ma system projektowy folderu",
-  "5f8f507debfac223": "Ten zestaw danych nie ma jeszcze widocznych tabel do udostępnienia.",
   "5f9284ed52ff7256": [
     "Może to być zgłoszenie, a nie ",
     [
@@ -11143,14 +11141,6 @@
   "5fb57d41f6b19fc6": "Nie udało się usunąć akcji",
   "5fbcb53641bf6fa4": "Zaktualizuj wybrane komputery, aby skonfigurować czyszczenie worktree projektu.",
   "5fc39e81d8249875": "Środowiska",
-  "5fc3ca66ba1f0b44": [
-    "Wybierz projekty, które mogą odpytywać widoczne tabele w ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " za pomocą narzędzi agenta tylko do odczytu. Ukryte tabele nigdy nie są udostępniane."
-  ],
   "5fc756f8de16e0cc": [
     "Dostawca ",
     ["provider"],
@@ -15157,7 +15147,6 @@
   "7eaa841d81fefcf1": "Zatrzymaj nagrywanie przeglądarki podglądu",
   "7eb3083321307c22": ["Wejście rozłączone (", ["detail"], "), ponowne łączenie…"],
   "7ebb23e6bf9b19e8": "Kod parowania",
-  "7ebc0dae25ba66dc": "Zapisz dostęp",
   "7ebc8d89f94bf8cd": "Zamknij podgląd pliku",
   "7ec0981306bb10d9": "brak uprawnień",
   "7ec2677543723ded": "Wkrótce wygaśnie",
@@ -15605,6 +15594,7 @@
   "82c8341b89d7abbf": "Usunąć również worktree?",
   "82c8f88e739a9767": "Efekty przechwytywania nie są dostępne na Niri.",
   "82cd17ce3a1dae48": "Ukryj szczegóły błędu",
+  "82d19e72f239570e": "Brak pasujących wątków",
   "82d83c6a4bb63a77": ["Opcja uśpienia ", ["number"]],
   "82d864d0252cff3f": [
     "Bottega pobiera i zarządza ",
@@ -16890,7 +16880,6 @@
   "8e4c1631604e90ae": [["minutes"], "m ", ["seconds"], "s"],
   "8e52844c1ee827e5": ["Połączenie z ", ["host"], " nieoczekiwanie się nie powiodło."],
   "8e581086faee8a75": "Czytaj tekst i identyfikatory w treści bez odczytywania bloków kodu.",
-  "8e601291488d0e36": "Żaden projekt nie ma obecnie dostępu do tego zestawu danych.",
   "8e68e7854bab1b9f": "Zamknij odpięty podgląd",
   "8e69f303e7e62311": "Naciśnij swój skrót. Esc anuluje.",
   "8e6c8c07eba842cb": ["Nie udało się zainstalować ", ["name"]],
@@ -17118,7 +17107,6 @@
   "90d7f42565532a9d": "Clipboard API jest niedostępne podczas kopiowania polecenia aktualizacji.",
   "90e03ca401b2b7cc": "t3.json jest nieprawidłowy",
   "90e4f528f3f30fc2": "Działa...",
-  "90e84e948e6e944e": "Na tym komputerze nie ma dostępnych projektów.",
   "90ed733a01d81862": ["Brak aktywnych wątków w ", ["project"]],
   "90f46dbf8782cfde": "Połącz",
   "90f531e74be9f1ea": ["Co mamy zbudować w ", ["project"], "?"],
@@ -18750,7 +18738,6 @@
   "a01dd5f8cb988636": ["Zapisano w: ", ["environments"]],
   "a01ecc122d40324f": "Show a subtle rounded border around the flat simulator screen without 3D tilt.",
   "a026920f05635777": "Spróbuj ponownie z pierwotnego komputera.",
-  "a0285c76d2ea0f60": ["Cofnięto dostęp dla ", ["_gt_1"]],
   "a03251d945b936ec": "Włącz zawijanie wierszy",
   "a033a865a7861bfe": ["Uwierzytelniono jako ", ["account"], " · ", ["detail"]],
   "a034c6eed75c3256": "Nie znaleziono zainstalowanych edytorów",
@@ -21727,6 +21714,7 @@
     ["track"],
     ". Sprawdź tor aktualizacji w Ustawieniach, aby zakończyć przełączanie."
   ],
+  "b8056e74dd5223c4": "Nie można zweryfikować dostępu. Spróbuj ponownie po nawiązaniu połączenia.",
   "b807a3aa7498cd0a": "Zdjęcia",
   "b807c0ec8ad11835": "Dodaj",
   "b80b9f86f2172c46": "Wszystkie projekty",
@@ -23182,7 +23170,6 @@
   "c41c01593c963152": "Bottega przejdzie dalej automatycznie po zakończeniu autoryzacji.",
   "c41d78e668dd462a": "Sekret podpisu jest wymagany",
   "c4280e2f9ff0e319": "Przełącz gałąź",
-  "c42842c25e5c97e1": "Dozwolone widoczne tabele",
   "c431bd0090bc628c": "Relay Bottega account link lookup timed out.",
   "c4349d7feb8bdf24": ["Zaktualizowano ", ["ref"], " z ", ["upstream"]],
   "c434c1207160aeb8": "Pokaż we Finderze",
@@ -23522,6 +23509,7 @@
   "c63e9a5eafa16acb": "użycie limity paski kierunek wykorzystane pozostałe limit procent",
   "c641e18bae73f231": "90 dni",
   "c64204c20545e11c": "Powiąż",
+  "c6491c6675222929": "Usuń zaznaczenie w Base i zaznacz dane ponownie przed wysłaniem.",
   "c64ab020a8d1c210": "Model",
   "c64f1a6c7665a085": [["device"], " otrzyma dostęp: ", ["permission"]],
   "c64f9defbc09b0ce": "Etykieta opcji",
@@ -26093,7 +26081,6 @@
   ],
   "db691d96b0fed8c3": "Ten projekt przekracza maksymalny rozmiar transferu.",
   "db6a463e0ab588d4": ["Rozpakowywanie ", ["name"], "."],
-  "db7094dc6f455653": "Nie udało się przyznać dostępu projektowi.",
   "db71c0643c33a4eb": "Wybrane uruchomienie",
   "db74f059aba8a91f": "Dodaj źródło limitów HTTP",
   "db7510b9fd01d062": "Nadpisania",
@@ -26314,6 +26301,7 @@
   "dd167d2c6c832a58": "Na Twoim koncie nie ma miejsca dla tego komputera.",
   "dd1748ed56ee8f37": "Clipboard is unavailable.",
   "dd1b83ddc99d5efb": "Heart",
+  "dd214af8d3aae5de": "Możesz wysłać tylko jedno zaznaczenie z Base naraz. Usuń pozostałe, aby kontynuować.",
   "dd23ffb4bc888868": "Clipboard API jest niedostępne podczas kopiowania adresu URL webhooka.",
   "dd2ac2de2ccbf08b": "Zacznij bez projektu",
   "dd2bf8db8f44ab76": "Niezcommitowane",
@@ -26940,7 +26928,6 @@
   "e2e8254c030c566c": "Ukryte przed agentem",
   "e2e8d16bb34d30c9": "Bardzo wysoki",
   "e2efa801a5814a3b": "Podziel terminal w pionie",
-  "e2f2769575830b0b": ["Zaktualizowano dostęp tylko do odczytu dla ", ["_gt_1"]],
   "e2f5a9cd643cda50": [["computer"], " jest gotowy"],
   "e2f91d4dfb703df5": "Host go odrzucił. Sprawdź, czy masz dostęp do zapisu w tym repozytorium.",
   "e2fe96d6d0d0df20": "Nie udało się rozpocząć",
@@ -28107,7 +28094,6 @@
   "ecc5d31ec026532a": ["Potwierdź: ", ["method"]],
   "ecc6d3027eee509d": "Normalny",
   "eccdc8dd7a6b0ddd": ["Mieszane · wł. w ", ["environment"]],
-  "ecd3846d0f8cc20c": "Przyznaj lub zaktualizuj dostęp projektu",
   "ecd92b80e6575bb6": [
     "Lokalne niewypchnięte commity nie zostaną uwzględnione. Scalanie użyje wypchniętego commita ",
     {
@@ -29490,6 +29476,7 @@
   "f9688fef8cc2ff10": "Etykieta klienta (opcjonalnie)",
   "f969738f6417c716": "Uśpij do resetu limitów",
   "f96ef44f51316f7c": "startuje",
+  "f97f47bdf2a4f677": "Otwieranie Base…",
   "f9808ed6776e5b04": "Prefiks statyczny",
   "f983c86e40757526": ["Wiersz ", ["lineStart"]],
   "f98692d4248cd7c5": "Nie udało się zmienić go w zwykły wątek",

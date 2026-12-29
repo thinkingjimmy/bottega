@@ -6,7 +6,7 @@
  */
 
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { showBaseAccess } from "./mobileAppData.logic";
+import { totalVisibleRows, retentionLimit } from "./mobileAppData.logic";
 import {
   AppDataId,
   InstalledAppId,
@@ -164,6 +164,13 @@ describe("mobileAppData.logic", () => {
       },
     ];
 
+    const library = [
+      ...tables,
+      { ...tables[0]!, name: "authors", tableId: "authors", rowCount: 3 },
+    ];
+    expect(selectVisibleAppDataTables(library, "authors").map((t) => t.name)).toEqual(["authors"]);
+    expect(selectVisibleAppDataTables(library, "missing")).toEqual([]);
+    expect(totalVisibleRows(library)).toBe(5);
     const visible = selectVisibleAppDataTables(tables);
     expect(visible.map((table) => table.name)).toEqual(["x_seen_posts"]);
 
@@ -248,9 +255,9 @@ it("lists each visible table independently and distinguishes identical names on 
   expect(tables[0]?.key).not.toEqual(mobileAppTables(ENV_B, data)[0]?.key);
 });
 
-it("offers access on available project tables only to connection managers", () => {
-  expect(showBaseAccess("base", true, false)).toBe(true);
-  expect(showBaseAccess("base", true, true)).toBe(false);
-  expect(showBaseAccess("base", false, false)).toBe(false);
-  expect(showBaseAccess("artifact", true, false)).toBe(false);
+it("keeps unlimited retention explicit and rejects invalid limits", () => {
+  expect(retentionLimit("")).toBeNull();
+  expect(retentionLimit(" 14 ")).toBe(14);
+  expect(retentionLimit("0")).toBeUndefined();
+  expect(retentionLimit("4.5")).toBeUndefined();
 });

@@ -52,7 +52,7 @@ export async function hydratePageRows(
     };
   }
 
-  const revisionsByKey = new Map<string, string>();
+  const revisionsByKey = new Map<string, Pick<BaseRow, "recordRevision" | "baseRecord">>();
   let identity: PageIdentity | undefined;
 
   for (let start = 0; start < keyed.length; start += hydrationBatchSize) {
@@ -100,7 +100,10 @@ export async function hydratePageRows(
     );
     for (const row of hydratedBatch) {
       if (row.key && row.recordRevision !== undefined) {
-        revisionsByKey.set(keySignature(row.key), row.recordRevision);
+        revisionsByKey.set(keySignature(row.key), {
+          recordRevision: row.recordRevision,
+          ...(row.baseRecord ? { baseRecord: row.baseRecord } : {}),
+        });
       }
     }
   }
@@ -108,9 +111,9 @@ export async function hydratePageRows(
   if (!identity) return null;
   const rows = projected.map((row) => {
     if (!row.key) return row;
-    const recordRevision = revisionsByKey.get(keySignature(row.key));
-    if (recordRevision === undefined) return row;
-    return { ...row, tableId: identity.tableId, recordRevision };
+    const revision = revisionsByKey.get(keySignature(row.key));
+    if (!revision) return row;
+    return { ...row, tableId: identity.tableId, ...revision };
   });
   if (rows.some((row) => row.key !== null && row.recordRevision === undefined)) {
     return null;

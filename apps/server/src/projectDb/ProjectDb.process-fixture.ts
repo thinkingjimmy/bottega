@@ -105,7 +105,34 @@ export const create = "CREATE TABLE expenses (id INTEGER PRIMARY KEY, amount INT
 export const slowCount =
   "WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x < 20000000) SELECT count(*) FROM c";
 
-export async function fixture(limits?: Partial<TimeLimits>, idleLimit?: number) {
+/**
+ * Gives only `slowCount` the short time limits. Every other call keeps its own limit, because a busy
+ * machine can need longer than a short limit to start the process or save one row.
+ */
+function limitSlowCount(
+  workers: ReturnType<typeof makeConnectionWorkers>,
+  limits: { readonly [Op in keyof TimeLimits]?: number | undefined },
+): ReturnType<typeof makeConnectionWorkers> {
+  return {
+    ...workers,
+    async open(...args) {
+      const connection = await workers.open(...args);
+      const { call } = connection;
+      connection.call = (op, input, limit, ...rest) => {
+        const { sql, migration } = (input ?? {}) as { sql?: string; migration?: { sql: string } };
+        const slow = (sql ?? migration?.sql)?.includes(slowCount);
+        return call(op, input, (slow && limits[op as keyof TimeLimits]) || limit, ...rest);
+      };
+      return connection;
+    },
+  };
+}
+
+/** The `query`, `exec` and `migrate` limits hold only for a `slowCount` statement. */
+export async function fixture(
+  { query, exec, migrate, ...timeLimits }: Partial<TimeLimits> = {},
+  idleLimit?: number,
+) {
   const temporary = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "bottega-db-test-"));
   const root = NodePath.join(temporary, "project");
   const folder = NodePath.join(root, ".bottega");
@@ -114,13 +141,14 @@ export async function fixture(limits?: Partial<TimeLimits>, idleLimit?: number) 
   await NodeFSP.mkdir(root);
   const project = { workspaceRoot: root, title: "Expenses", createdAt: "2026-01-01T00:00:00.000Z" };
   const projects = new Map([[projectId, project]]);
-  const { exits, workers } = recordedWorkers();
+  const { exits, workers: recorded } = recordedWorkers();
+  const workers = limitSlowCount(recorded, { query, exec, migrate });
   const find = (id: ProjectId) => Effect.sync(() => Option.fromNullishOr(projects.get(id)));
   const newRuntime = (customWorkers?: ReturnType<typeof makeConnectionWorkers>) =>
     ManagedRuntime.make(
       Layer.effect(
         ProjectDb,
-        make(find, { timeLimits: limits, idleLimit, workers: customWorkers ?? workers }),
+        make(find, { timeLimits, idleLimit, workers: customWorkers ?? workers }),
       ),
     );
   let runtime = newRuntime();

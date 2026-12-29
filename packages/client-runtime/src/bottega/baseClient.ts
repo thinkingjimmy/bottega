@@ -51,7 +51,10 @@ export async function connectBase(
   const [check, secret] = code?.trim().split(/\s+/u) ?? [];
   const changed = !!pin && peer.fingerprint !== pin;
   const needsCode = changed || (!pin && !trusted);
-  if (needsCode && (!secret || !check || check !== peer.fingerprint.slice(0, 12)))
+  if (
+    (needsCode || code !== undefined) &&
+    (!secret || !check || check !== peer.fingerprint.slice(0, 12))
+  )
     throw new BaseProblem({ code: changed ? "changed" : "verify" });
   await verifyBaseIdentity(peer, needsCode ? peer.fingerprint : (pin ?? peer.fingerprint));
   const privateKeys: BaseKeys = await editDeviceValue(store, key, async () => {
@@ -86,7 +89,7 @@ export async function connectBase(
   };
   const connected = await call<Omit<BaseEndpoint, "call"> & { protocol: string }>({
     op: "connect",
-    ...(needsCode && secret ? { code: secret } : {}),
+    ...(secret ? { code: secret } : {}),
   });
   if (connected.protocol !== BASE_ACCESS_PROTOCOL) throw new BaseProblem({ code: "unsupported" });
   if (peer.fingerprint !== connected.identity.fingerprint)

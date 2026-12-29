@@ -70,7 +70,7 @@ import type {
   EnvironmentContextRecord,
 } from "@t3tools/contracts/composerContext";
 // bottega: Choose a single table from Space and insert a server-resolved reference.
-import { SpacePicker, useTableDrop } from "~/bottega/baseAccess/SpacePicker";
+import { useSpacePicker } from "~/bottega/baseAccess/SpacePicker";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { PreviewAnnotationPayload } from "@t3tools/contracts/ipc";
 import type { KeybindingCommand, ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
@@ -5237,12 +5237,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         onRemoveFile={removeComposerFileFromDraft}
       />
     ) : null;
+  // bottega: Space references belong to the active conversation draft.
+  const space = useSpacePicker(
+    routeThreadRef,
+    canOperateThread && !activePendingProgress,
+    insertAttachmentReferences,
+  );
   // bottega: Skills belong to the message draft, including on providers without file uploads.
-  const [pickTable, showTables] = useState(false);
-  const insertTable = (ref: ComposerContextReference) => {
-    insertAttachmentReferences([ref]);
-  };
-  const tableDrop = useTableDrop(routeThreadRef, insertTable);
   const composerAttachButton =
     (showComposerAttachAction || !activePendingProgress) && !speechInput.freezesEditor ? (
       <ComposerAttachButton
@@ -5262,7 +5263,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               skills: {
                 prompt,
                 // bottega: Existing and new conversations can request a table without granting it.
-                onSpace: canOperateThread ? () => showTables(true) : undefined,
+                onSpace: space.open,
                 allowFiles: showComposerAttachAction,
                 onSketch: sketchEnabled ? sketch.create : undefined,
                 onMention: openMentionTriggerStable,
@@ -5361,13 +5362,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       onDragEnterCapture={(event) => {
         if (isInsideRestingComposerControlScope(event.target)) return;
         // bottega: Only accept an in-memory drag from this window.
-        if (canOperateThread && !activePendingProgress && tableDrop(event)) return;
+        if (space.drop(event)) return;
         composerMentionDragHandlers.onDragEnter(event);
       }}
       onDragOverCapture={(event) => {
         if (isInsideRestingComposerControlScope(event.target)) return;
         // bottega: Only accept an in-memory drag from this window.
-        if (canOperateThread && !activePendingProgress && tableDrop(event)) return;
+        if (space.drop(event)) return;
         composerMentionDragHandlers.onDragOver(event);
       }}
       onDragLeaveCapture={(event) => {
@@ -5377,7 +5378,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       onDropCapture={(event) => {
         if (isInsideRestingComposerControlScope(event.target)) return;
         // bottega: Only accept an in-memory drag from this window.
-        if (canOperateThread && !activePendingProgress && tableDrop(event)) return;
+        if (space.drop(event)) return;
         composerMentionDragHandlers.onDrop(event);
       }}
       className="mx-auto w-full min-w-0 max-w-(--chat-content-max-width)"
@@ -5385,9 +5386,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       {...threadContextDropTargetProps()}
     >
       {/* bottega: The menu closes before the table picker opens. */}
-      {pickTable ? (
-        <SpacePicker thread={routeThreadRef} insert={insertTable} close={() => showTables(false)} />
-      ) : null}
+      {space.picker}
       {dictationPill === null || composerSuggestionsVisible ? null : dictationPillHost ? (
         createPortal(dictationPill, dictationPillHost)
       ) : (

@@ -60,6 +60,50 @@ it("lets a table without a primary key return a bounded result but never invents
   expect(response.keys).toEqual([]);
 });
 
+it("shares project grid identities and applies the chart's exact measure and empty filter", async () => {
+  await using db = await fixture();
+  await db.migrate(
+    "grid",
+    "CREATE TABLE expenses(topic TEXT, id INTEGER, amount REAL, note TEXT, PRIMARY KEY(id,topic))",
+    [{ name: "expenses", description: "Expenses" }],
+  );
+  await db.exec("INSERT INTO expenses VALUES ('A',1,4,''),('A',2,NULL,NULL),('A',3,7,'misc')");
+  const grid = await db.run((s) =>
+    s.query({
+      projectId,
+      sql: "SELECT * FROM expenses WHERE id = 2",
+      withRecordIdentity: "expenses",
+      withBaseRecords: true,
+    }),
+  );
+  const run = (args: Partial<SourceInput>) =>
+    db.run((s) => s.accessBase(projectId, { ...base, action: "query", ...args }));
+  const catalog = await run({ action: "catalog" });
+  const table = catalog.tables[0]!;
+  const records = grid.recordIdentity?.records;
+  expect(records).toHaveLength(1);
+  const plan = resolvePlan(catalog, table, { fields: ["id"] }, now, now, records);
+  expect((await run({ plan })).rows).toEqual([{ id: 2 }]);
+  await db.exec("INSERT OR REPLACE INTO expenses VALUES ('A',2,NULL,'')");
+  expect((await run({ plan })).rows).toEqual([]);
+  for (const [fn, op, amount] of [
+    ["count", "empty", 1],
+    ["avg", "notEmpty", 7],
+  ] as const) {
+    const chart = resolvePlan(
+      catalog,
+      table,
+      {
+        filters: [{ field: "note", op, value: null }],
+        aggregate: { group: "topic", field: "amount", fn },
+      },
+      now,
+      now,
+    );
+    expect((await run({ plan: chart })).rows).toEqual([{ category: "A", amount }]);
+  }
+});
+
 it("filters before paging, binds revisions and refuses inferred detail or a different aggregate", async () => {
   await using db = await fixture();
   await db.migrate(
@@ -111,11 +155,72 @@ it("filters before paging, binds revisions and refuses inferred detail or a diff
   await db.exec("DELETE FROM expenses WHERE id=2");
   await db.exec("INSERT INTO expenses VALUES(2,9,'a')");
   expect((await read({ plan: selected })).rows).toEqual([]);
-  await expect(read({ plan, cursor: page.cursor! })).rejects.toThrow();
+  await expect(read({ plan, cursor: page.cursor! })).rejects.toMatchObject({
+    code: "base_cursor_invalid",
+  });
   await expect(
     read({ plan: { ...plan, query: { ...plan.query, sort: [{ field: "id", desc: true }] } } }),
   ).rejects.toThrow();
   await expect(db.query("SELECT * FROM _bottega_base_write_ops")).rejects.toThrow();
+});
+
+it("retires only the replaced field through a managed migration, even after reopen", async () => {
+  await using db = await fixture();
+  const tables = [{ name: "books", description: "Books" }];
+  await db.migrate(
+    "books",
+    "CREATE TABLE books(id INTEGER PRIMARY KEY, title TEXT, notes TEXT)",
+    tables,
+  );
+  const read = (args: Partial<SourceInput>) =>
+    db.run((s) => s.accessBase(projectId, { ...base, action: "catalog", ...args }));
+  const catalog = await read({});
+  const table = catalog.tables[0]!;
+  const initial = (field: string) => resolvePlan(catalog, table, { fields: [field] }, now, now);
+  await db.migrate(
+    "replace_notes",
+    "ALTER TABLE books DROP COLUMN notes; ALTER TABLE books ADD COLUMN notes TEXT",
+    tables,
+  );
+  const current = (await read({})).tables[0]!;
+  expect(current.fields[2]!.id).not.toEqual(table.fields[2]!.id);
+  expect(current.fields[1]!.id).toEqual(table.fields[1]!.id);
+  await expect(read({ action: "query", plan: initial("notes") })).rejects.toThrow();
+  expect((await read({ action: "query", plan: initial("title") })).rows).toEqual([]);
+  await db.restart();
+  expect((await read({})).tables[0]!.fields).toEqual(current.fields);
+});
+
+it("limits dependencies to the exact approved predicate and ordering", async () => {
+  await using db = await fixture();
+  await db.migrate(
+    "init",
+    "CREATE TABLE expenses(id INTEGER PRIMARY KEY, title TEXT, amount INTEGER)",
+    [{ name: "expenses", description: "Expenses" }],
+  );
+  const catalog = await db.run((s) => s.accessBase(projectId, { ...base, action: "catalog" }));
+  const fixed = {
+    fields: ["title"],
+    filters: [{ field: "amount", op: "gt" as const, value: 0 }],
+    sort: [{ field: "amount", desc: true }],
+  };
+  const plan = (q: Parameters<typeof resolvePlan>[2]) =>
+    resolvePlan(catalog, catalog.tables[0]!, q, now, now);
+  const grant = plan(fixed);
+  expect(covers(grant, grant)).toBe(true);
+  expect(
+    covers(
+      grant,
+      plan({ ...fixed, filters: [...fixed.filters, { field: "amount", op: "gt", value: 7 }] }),
+    ),
+  ).toBe(false);
+  expect(covers(grant, plan({ ...fixed, sort: [{ field: "amount", desc: false }] }))).toBe(false);
+  expect(
+    covers(
+      grant,
+      plan({ ...fixed, filters: [...fixed.filters, { field: "title", op: "eq", value: "Book" }] }),
+    ),
+  ).toBe(true);
 });
 
 it("records one atomic batch across a restart, rolls back conflicts and invalidates stale previews", async () => {
@@ -259,6 +364,9 @@ it.effect(
              CREATE TABLE x_bookmarks(account TEXT,post_id TEXT,saved_at TEXT, PRIMARY KEY(account,post_id));
              CREATE TABLE x_likes(account TEXT,post_id TEXT,saved_at TEXT,private_note TEXT, PRIMARY KEY(account,post_id));
              CREATE TABLE x_private(token TEXT);
+             INSERT INTO x_likes VALUES('alice','A','2026-12-29T05:00:00.000Z','private'),
+               ('alice','B','2026-12-29T04:59:59.999Z','private'),('bob','A','2026-12-29T05:00:00.000Z','private'),
+               ('alice','C',NULL,'private');
              INSERT INTO x_opened VALUES('alice','A','2026-12-29T15:00:00.000Z','2026-12-29T15:00:00.000Z',3);`,
       });
       const library = yield* access({ action: "catalog" });
@@ -273,7 +381,43 @@ it.effect(
       const likes = library.tables.find((t) => t.name === "x_likes")!;
       expect(likes.fields.map((field) => field.name)).toEqual(["account", "post_id", "saved_at"]);
       const likePlan = resolvePlan(library, likes, {}, now, now);
+      const bookmarks = library.tables.find((t) => t.name === "x_bookmarks")!;
+      const bookmarkPlan = resolvePlan(library, bookmarks, {}, now, now);
       expect(covers(plan, likePlan)).toBe(false);
+      expect(covers(plan, bookmarkPlan)).toBe(false);
+      expect(covers(likePlan, bookmarkPlan)).toBe(false);
+      const mine = {
+        fields: ["post_id"],
+        filters: [{ field: "account", op: "eq", value: "alice" }],
+      } as const;
+      const today = { ...mine, date: "today", dateField: "saved_at" } as const;
+      const myLikes = resolvePlan(library, likes, today, now, now);
+      expect((yield* access({ plan: myLikes })).rows).toEqual([{ post_id: "A" }]);
+      expect(
+        covers(myLikes, resolvePlan(library, likes, { ...today, filters: [] }, now, now)),
+      ).toBe(false);
+      expect(
+        covers(myLikes, resolvePlan(library, likes, { ...today, date: "all" }, now, now)),
+      ).toBe(false);
+      const yesterday = resolvePlan(
+        { ...library, keepDays: 1 },
+        likes,
+        { ...today, date: "yesterday" },
+        now,
+        now,
+      );
+      expect(yesterday.days?.[0]?.available).toBe(true);
+      expect((yield* access({ plan: yesterday })).rows).toEqual([{ post_id: "B" }]);
+      expect(() => resolvePlan(library, likes, { date: "today" }, now, now)).toThrow();
+      expect(() =>
+        resolvePlan(
+          library,
+          likes,
+          { date: "today", dateField: "saved_at", aggregate: { group: "@viewed", fn: "count" } },
+          now,
+          now,
+        ),
+      ).toThrow();
       expect(() => resolvePlan(library, likes, { fields: ["private_note"] }, now, now)).toThrow();
       const summaryPlan = resolvePlan(
         library,
@@ -286,6 +430,10 @@ it.effect(
         now,
         now,
       );
+      const details = resolvePlan(library, opened, {}, now, now);
+      expect(covers(plan, details)).toBe(false);
+      expect(covers(details, summaryPlan)).toBe(false);
+      expect(covers(summaryPlan, details)).toBe(false);
       expect((yield* access({ plan: summaryPlan })).rows).toEqual([
         { category: "alice", amount: 3 },
       ]);
@@ -384,6 +532,15 @@ it.effect(
         ),
       ).toBe(false);
       expect(yield* Effect.isFailure(access({ plan: beforeReplacement }))).toBe(true);
+      // A timestamp used only in a predicate must also expire, unlike the independent account filter.
+      expect(yield* Effect.isFailure(access({ plan: myLikes }))).toBe(true);
+      const unaffected = resolvePlan(library, likes, mine, now, now);
+      expect(covers(unaffected, resolvePlan(replaced, replacement, mine, now, now))).toBe(true);
+      expect((yield* access({ plan: unaffected })).rows.map((row) => row.post_id)).toEqual([
+        "A",
+        "B",
+        "C",
+      ]);
     }).pipe(
       Effect.provide([NodeSqliteClient.layer({ filename: ":memory:" }), NodeFileSystem.layer]),
     ),

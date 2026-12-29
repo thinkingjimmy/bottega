@@ -1,12 +1,16 @@
 /**
  * [INPUT]: Host-resolved identities, constrained table queries, cards and client commands.
- * [OUTPUT]: Base access v1 wire vocabulary. SQL and credentials have no representation.
+ * [OUTPUT]: Base access v1 wire vocabulary. Only authenticated client management commands can carry SQL.
  * [POS]: Common contract for Space, built-in Base and the cross-source MCP tools.
  * [PROTOCOL]: Update this header when making changes.
  */
 import * as Schema from "effect/Schema";
 import { ProjectId, ThreadId, TrimmedNonEmptyString } from "./baseSchemas.ts";
-import { AppDataId } from "./bottegaAppData.ts";
+import {
+  AppDataId,
+  ProjectDbPreviewRetentionOptions,
+  ProjectDbApplyRetentionOptions,
+} from "./bottegaAppData.ts";
 
 const id = TrimmedNonEmptyString.check(Schema.isMaxLength(256));
 const text = Schema.String.check(Schema.isMaxLength(16_384));
@@ -36,12 +40,23 @@ const range = Schema.Union([
 ]);
 const filter = Schema.Struct({
   field: id,
-  op: Schema.Literals(["eq", "ne", "gt", "gte", "lt", "lte", "contains", "isNull"]),
+  op: Schema.Literals([
+    "eq",
+    "ne",
+    "gt",
+    "gte",
+    "lt",
+    "lte",
+    "contains",
+    "isNull",
+    "empty",
+    "notEmpty",
+  ]),
   value: BaseCell,
 });
 const aggregate = Schema.Struct({
   group: id,
-  fn: Schema.Literals(["count", "sum"]),
+  fn: Schema.Literals(["count", "sum", "avg"]),
   field: Schema.optionalKey(id),
 });
 export const BaseQuery = Schema.Struct({
@@ -147,6 +162,7 @@ export const BaseDecision = Schema.Struct({
   pro: BasePublicIdentity,
   routes: list(id, 8),
   returnRoutes: Schema.optionalKey(list(id, 8)),
+  miniProfile: Schema.optionalKey(id),
   scopeDigest: id,
   expires: Schema.Int,
   duration: Schema.Literals(["once", "project"]),
@@ -161,7 +177,54 @@ const approval = {
   selectionId: Schema.optionalKey(id),
 };
 const grant = { grantId: id, version: Schema.Int };
+const managementSql = {
+  dataId: AppDataId,
+  sql: Schema.String,
+  params: Schema.Array(Schema.Union([Schema.String, Schema.Number, Schema.Boolean, Schema.Null])),
+};
 export const BaseClientCommand = Schema.Union([
+  Schema.Struct({
+    op: Schema.Literal("manageRead"),
+    action: Schema.Literals(["summary", "tables"]),
+    input: Schema.Struct({ dataId: AppDataId }),
+  }),
+  Schema.Struct({
+    op: Schema.Literal("manageRead"),
+    action: Schema.Literal("query"),
+    input: Schema.Struct({
+      ...managementSql,
+      limit: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 500 })),
+      offset: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+    }),
+  }),
+  Schema.Struct({
+    op: Schema.Literal("manageRead"),
+    action: Schema.Literal("preview"),
+    input: Schema.Struct({ dataId: AppDataId, ...ProjectDbPreviewRetentionOptions.fields }),
+  }),
+  Schema.Struct({
+    op: Schema.Literal("manageWrite"),
+    action: Schema.Literal("exec"),
+    input: Schema.Struct({
+      ...managementSql,
+      source: Schema.Literal("user"),
+      expectedChanges: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
+    }),
+  }),
+  Schema.Struct({
+    op: Schema.Literal("manageWrite"),
+    action: Schema.Literal("apply"),
+    input: Schema.Struct({
+      dataId: AppDataId,
+      ...ProjectDbApplyRetentionOptions.fields,
+      source: Schema.Literal("user"),
+    }),
+  }),
+  Schema.Struct({
+    op: Schema.Literal("manageWrite"),
+    action: Schema.Literal("delete"),
+    input: Schema.Struct({ dataId: AppDataId }),
+  }),
   Schema.Struct({
     op: Schema.Literal("attach"),
     threadId: ThreadId,
@@ -170,9 +233,17 @@ export const BaseClientCommand = Schema.Union([
   }),
   Schema.Struct({ op: Schema.Literal("destinations") }),
   Schema.Struct({ op: Schema.Literal("setup"), projectId: ProjectId, query: BaseQuery }),
+  Schema.Struct({
+    op: Schema.Literal("renewReference"),
+    ref: id,
+    threadId: ThreadId,
+    selectionId: id,
+  }),
   Schema.Struct({ op: Schema.Literal("bindings"), threadId: ThreadId }),
   Schema.Struct({ op: Schema.Literal("connect"), code: Schema.optionalKey(id) }),
   Schema.Struct({ op: Schema.Literal("deviceCode") }),
+  Schema.Struct({ op: Schema.Literal("routeOffers") }),
+  Schema.Struct({ op: Schema.Literal("refreshRoutes"), packet: BaseWireEnvelope }),
   Schema.Struct({
     op: Schema.Literal("openBaseView"),
     source: BaseSourceRef,
@@ -188,7 +259,12 @@ export const BaseClientCommand = Schema.Union([
   }),
   Schema.Struct({ op: Schema.Literal("selection"), scope: BaseViewScope }),
   Schema.Struct({ op: Schema.Literal("resolveSelection"), selectionId: id }),
-  Schema.Struct({ op: Schema.Literal("requests"), threadId: ThreadId }),
+  Schema.Struct({ op: Schema.Literal("writeDetails"), ...requestVersion }),
+  Schema.Struct({
+    op: Schema.Literal("requests"),
+    threadId: ThreadId,
+    after: Schema.optionalKey(id),
+  }),
   Schema.Struct({ op: Schema.Literal("reject"), ...requestVersion }),
   Schema.Struct({ op: Schema.Literal("retry"), ...requestVersion }),
   Schema.Struct({ op: Schema.Literal("preview"), ...approval }),
@@ -206,6 +282,7 @@ export const BaseClientCommand = Schema.Union([
   Schema.Struct({ op: Schema.Literal("abort"), requestId: id, attemptId: id }),
   Schema.Struct({
     op: Schema.Literal("grants"),
+    review: Schema.optionalKey(Schema.Literal(true)),
     source: BaseSourceRef,
     tableId: Schema.optionalKey(id),
   }),
@@ -235,6 +312,19 @@ export const BaseClientCommand = Schema.Union([
     requestId: id,
     operationId: id,
     receipt: BaseWireEnvelope,
+  }),
+  Schema.Struct({ op: Schema.Literal("collectWrite"), operationId: id }),
+  Schema.Struct({
+    op: Schema.Literal("verifyWrite"),
+    operationId: id,
+    requestId: id,
+    packet: BaseWireEnvelope,
+  }),
+  Schema.Struct({
+    op: Schema.Literal("answerWrite"),
+    operationId: id,
+    id,
+    packet: BaseWireEnvelope,
   }),
   Schema.Struct({ op: Schema.Literal("commit"), operationId: id, proof: BaseWireEnvelope }),
   Schema.Struct({ op: Schema.Literal("cancel"), operationId: id }),
@@ -296,6 +386,7 @@ export type BaseCatalog = {
 };
 export type BaseValues = Readonly<Record<string, typeof BaseCell.Type>>;
 export type BasePage = {
+  snapshot: string;
   rows: readonly BaseValues[];
   keys: readonly (BaseRecordKey | null)[];
   complete: boolean;
@@ -337,6 +428,7 @@ export type BaseFrameInit = {
   query?: BaseQuery;
 };
 export type BaseApprovalCard = {
+  more?: boolean;
   targetPro?: string;
   projectTitle?: string;
   requestId: string;
@@ -344,7 +436,7 @@ export type BaseApprovalCard = {
   messageId: string;
   expires: number;
   state: string;
-  intent: BaseIntent | BaseWriteDraft;
+  intent: BaseIntent | Omit<BaseWriteDraft, "rows">;
   caller: BaseTaskCaller;
   selectionId: string | null;
   attemptId: string | null;
@@ -361,7 +453,18 @@ export type BaseApprovalCard = {
   } | null;
   choices: readonly { bindingId: string; pro: string; label: string; table: string }[];
 };
+export type BasePermissions = {
+  rows: BaseGrantInfo[];
+  legacy: {
+    projectId: ProjectId;
+    title: string;
+    tableId: string;
+    table: string;
+    scratch: boolean;
+  }[];
+};
 export type BaseGrantInfo = {
+  miniProfile?: string;
   table: string;
   tableId: string;
   taskId: string | null;
@@ -379,10 +482,11 @@ type BasePreviewPlan = {
   tableVersion: string;
   fields: Readonly<Record<string, string>>;
   query: BaseQuery;
+  days?: readonly { day: string; available: boolean }[];
 };
 export type BaseScopePreview = {
   scope: BaseViewScope;
-  current: BasePreviewPlan & { days?: readonly { day: string; available: boolean }[] };
+  current: BasePreviewPlan;
   persistent: BasePreviewPlan;
   timeZone: string;
   digest: string;

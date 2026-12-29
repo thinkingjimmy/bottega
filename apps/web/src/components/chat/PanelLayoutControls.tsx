@@ -40,6 +40,8 @@ export interface PanelLayoutControlsProps {
   rightPanelOpen: boolean;
   rightPanelShortcutLabel: string | null;
   rightPanelUnavailableLabel?: string;
+  // bottega: Allow Labs Multi-column layout to place Restore and Closed before the thread details toggle.
+  leadingControl?: ReactNode;
   // bottega: Allow Labs Multi-column layout to replace the third-column toggle button with + Add.
   rightPanelControlOverride?: ReactNode;
   onToggleTerminal: () => void;
@@ -62,7 +64,8 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
   rightPanelOpen,
   rightPanelShortcutLabel,
   rightPanelUnavailableLabel,
-  // bottega: Allow Labs Multi-column layout to replace the third-column toggle button.
+  // bottega: Allow Labs Multi-column layout to place Restore and Closed before the thread details toggle and replace the third-column toggle button.
+  leadingControl,
   rightPanelControlOverride,
   onToggleTerminal,
   onToggleThreadPanel,
@@ -103,9 +106,15 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
 
   return (
     <div
-      className="flex h-full shrink-0 items-center gap-1 [-webkit-app-region:no-drag]"
+      className={cn(
+        "flex h-full shrink-0 items-center [-webkit-app-region:no-drag]",
+        // bottega: Match Multi-column's 6px right-control spacing when its controls are mounted.
+        rightPanelControlOverride !== undefined ? "gap-1.5" : "gap-1",
+      )}
       data-panel-layout-controls
     >
+      {/* bottega: Place Multi-column's Restore and Closed controls to the left of Thread details. */}
+      {showRightPanelControl ? leadingControl : null}
       {showThreadPanelControl ? threadPanelControl : null}
       {showTerminalControl ? (
         <SharedTooltipTrigger

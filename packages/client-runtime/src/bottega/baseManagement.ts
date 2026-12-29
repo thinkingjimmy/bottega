@@ -5,9 +5,21 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { AuthAccessWriteScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import * as Effect from "effect/Effect";
+import * as Stream from "effect/Stream";
+import * as Schedule from "effect/Schedule";
+import * as Atom from "effect/reactivity/Atom";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { BASE_X_SUMMARY_FIELDS } from "@t3tools/contracts/bottega";
-import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import type {
+  AppDataId,
+  AppDataSummary,
+  ProjectDbTablesResult,
+  ProjectDbQueryResult,
+  ProjectDbExecResult,
+  ProjectDbPreviewRetentionResult,
+  ProjectDbApplyRetentionResult,
+  BaseClientCommand,
   BaseApprovalCard,
   BaseCatalog,
   BaseGrantInfo,
@@ -16,6 +28,7 @@ import type {
 } from "@t3tools/contracts/bottega";
 import {
   BaseProblem,
+  isBaseProblem,
   editDeviceValue,
   decideAccess,
   type BaseEndpoint,
@@ -27,6 +40,12 @@ export type Destination = {
   title: string;
   label: string;
 };
+export function destinationKey({ mini, projectId }: Destination) {
+  return JSON.stringify([mini.identity.id, mini.identity.fingerprint, mini.profile, projectId]);
+}
+export function needsGrantRefresh(error: unknown) {
+  return isBaseProblem(error) && (error.code === "stale" || error.code === "review");
+}
 export async function destinations(
   endpoints: readonly { label: string; open: () => Promise<BaseEndpoint> }[],
 ) {
@@ -47,7 +66,7 @@ export async function authorizeProject(
   destination: Destination,
   catalog: BaseCatalog,
   tableId: string,
-  query: BaseQuery,
+  range: Pick<BaseQuery, "date">,
   scheduled: boolean,
 ) {
   const { mini, projectId } = destination;
@@ -60,28 +79,34 @@ export async function authorizeProject(
       target.projectId === projectId)
   )
     throw new BaseProblem({ code: "denied" });
-  const shown = catalog.tables.find((table) => table.id === tableId);
-  if (!shown) throw new BaseProblem({ code: "stale" });
-  const names = shown.events ? BASE_X_SUMMARY_FIELDS : shown.fields.map((field) => field.name);
+  const table = catalog.tables.find((t) => t.id === tableId);
+  if (!table || catalog.source.environmentId !== pro.identity.id)
+    throw new BaseProblem({ code: "stale" });
+  const columns = new Map(table.fields.map((f) => [f.name, f.id]));
+  const fields = table.events ? BASE_X_SUMMARY_FIELDS : [...columns.keys()];
+  if (!fields.length || fields.some((name) => !columns.has(name)))
+    throw new BaseProblem({ code: "stale" });
+  const period = table.events ? { date: range.date ?? "today" } : {};
+  const query = { ...period, fields };
   const card = await mini.call<
     Pick<BaseApprovalCard, "requestId" | "caller" | "version" | "selectionId">
   >({ op: "setup", projectId, query });
   const preview = await pro.call<BaseScopePreview>({
     op: "preview",
     scope: { source: catalog.source, tableId, query },
+    // Compare the source's current defaults with the displayed list. Only an exact
+    // match may proceed to prepare, which sends both field lists explicitly.
+    longTerm: period,
     asked: card.caller.asked,
   });
-  // The preview is signed later. First ensure it is still the selection shown to the user.
   for (const plan of [preview.current, preview.persistent]) {
     if (
-      plan.tableId !== shown.id ||
-      plan.tableVersion !== shown.version ||
-      !plan.fields ||
-      Object.keys(plan.fields).length !== names.length ||
-      names.some(
-        (name) =>
-          !Object.hasOwn(plan.fields, name) ||
-          plan.fields[name] !== shown.fields.find((field) => field.name === name)?.id,
+      plan.tableId !== tableId ||
+      plan.tableVersion !== table.version ||
+      Object.keys(plan.fields).length !== fields.length ||
+      plan.query.fields?.length !== fields.length ||
+      fields.some(
+        (name) => !plan.query.fields?.includes(name) || plan.fields[name] !== columns.get(name),
       )
     )
       throw new BaseProblem({ code: "stale" });
@@ -168,6 +193,7 @@ export async function revokeGrant(
   open: Open,
 ) {
   const pro = endpoint.identity.id;
+  miniProfile = g.miniProfile ?? miniProfile;
   const entry: Revocation = {
     pro,
     profile: endpoint.profile,
@@ -188,7 +214,6 @@ export async function syncRevocations(store: DeviceStore, environmentId: string,
   const entries = (await read(store)).filter(
     (e) => e.pro === environmentId || (!e.suspended && e.mini === environmentId),
   );
-  if (!entries.length) return;
   const endpoint = await open(environmentId).catch(() => undefined);
   if (endpoint?.identity.id !== environmentId) return;
   const connected: Open = (id) => (id === environmentId ? Promise.resolve(endpoint) : open(id));
@@ -198,9 +223,74 @@ export async function syncRevocations(store: DeviceStore, environmentId: string,
     else if (entry.mini === environmentId && entry.miniProfile === endpoint.profile)
       await suspend(store, entry, connected).catch(() => {});
   }
+  if (endpoint.scopes.includes(AuthOrchestrationOperateScope)) {
+    // Reconnect both endpoints through their existing authenticated sessions.
+    // Only the two hosts can read and authenticate a route announcement.
+    const offers = await endpoint
+      .call<{ peer: string; packet: string }[]>({ op: "routeOffers" })
+      .catch(() => []);
+    await Promise.allSettled(
+      offers.map(async ({ peer, packet }) => {
+        const other = await connected(peer);
+        if (other.identity.id === peer) await other.call({ op: "refreshRoutes", packet });
+      }),
+    );
+  }
 }
 export async function pendingRevocations(store: DeviceStore, endpoint: BaseEndpoint) {
   return (await read(store))
     .filter((r) => r.pro === endpoint.identity.id && r.profile === endpoint.profile)
     .map((r) => r.grantId);
+}
+
+type ManagementInput<A extends "query" | "exec" | "preview" | "apply"> = Extract<
+  BaseClientCommand,
+  { action: A }
+>["input"];
+export function appDataManagement(open: (environmentId: EnvironmentId) => Promise<BaseEndpoint>) {
+  const send = async <T>(environmentId: EnvironmentId, cmd: BaseClientCommand) =>
+    (await open(environmentId)).call<T>(cmd);
+  const summaries = Atom.family((environmentId: EnvironmentId) =>
+    Atom.family((dataId: AppDataId) =>
+      Atom.make(
+        Stream.fromEffect(
+          Effect.tryPromise({
+            try: () =>
+              send<AppDataSummary>(environmentId, {
+                op: "manageRead",
+                action: "summary",
+                input: { dataId },
+              }),
+            catch: (error) => (isBaseProblem(error) ? error : new BaseProblem({ code: "offline" })),
+          }),
+        ).pipe(
+          Stream.repeat(Schedule.spaced("5 seconds")),
+          Stream.changesWith(
+            (a, b) =>
+              a.dataVersion === b.dataVersion &&
+              a.schemaVersion === b.schemaVersion &&
+              a.sizeBytes === b.sizeBytes &&
+              a.authorizedProjectCount === b.authorizedProjectCount,
+          ),
+        ),
+      ),
+    ),
+  );
+  return {
+    summaryAtom: (environmentId: EnvironmentId, dataId: AppDataId) =>
+      summaries(environmentId)(dataId),
+    loadTables: (id: EnvironmentId, dataId: AppDataId) =>
+      send<ProjectDbTablesResult>(id, { op: "manageRead", action: "tables", input: { dataId } }),
+    queryRows: (id: EnvironmentId, input: ManagementInput<"query">) =>
+      send<ProjectDbQueryResult>(id, { op: "manageRead", action: "query", input }),
+    execSql: (id: EnvironmentId, input: ManagementInput<"exec">) =>
+      send<ProjectDbExecResult>(id, { op: "manageWrite", action: "exec", input }),
+    previewRetentionPolicy: (id: EnvironmentId, input: ManagementInput<"preview">) =>
+      send<ProjectDbPreviewRetentionResult>(id, { op: "manageRead", action: "preview", input }),
+    applyRetentionPolicy: (id: EnvironmentId, input: ManagementInput<"apply">) =>
+      send<ProjectDbApplyRetentionResult>(id, { op: "manageWrite", action: "apply", input }),
+    deleteDataset: async (id: EnvironmentId, dataId: AppDataId) => {
+      await send(id, { op: "manageWrite", action: "delete", input: { dataId } });
+    },
+  };
 }

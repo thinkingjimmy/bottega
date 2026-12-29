@@ -34,7 +34,7 @@ import { ProjectMoveReceiver } from "./bottega/projectMove/ProjectMoveReceiver.t
 // bottega: Serve small immutable inline HTML renders directly over the compressed RPC socket.
 import { readInlineHtmlAttachment } from "./bottega/inlineHtmlRender.ts";
 // bottega: Protect direct LAN sessions from blocked compression workers.
-import { isDirectLanRpc } from "./bottega/lanRpc.ts";
+import { isDirectLanRpc, isTrustedBaseTransport } from "./bottega/lanRpc.ts";
 import { OpenArtifact } from "./openArtifact/Adapter.ts";
 // bottega: Share Open Artifact template catalog/submission and in-chat approval services with WS handlers.
 import { OpenArtifactTemplates } from "./openArtifact/Templates.ts";
@@ -353,9 +353,9 @@ import { ProjectDb } from "./projectDb/ProjectDb.ts";
 import * as PromptStash from "./bottega/PromptStash.ts";
 // bottega: Space folder hierarchy and default Design System state shared across RPC and MCP.
 import { SpaceFolderService } from "./bottega/spaceFolders/SpaceFolderService.ts";
-// bottega: Isolated projectless App dataset containers and Stage 2 DB primitives.
 // bottega: Pass authenticated sessions to the Base service.
 import { BaseAccessService } from "./bottega/baseAccess/BaseAccessService.ts";
+// bottega: Isolated projectless App dataset containers and Stage 2 DB primitives.
 import { AppDataService } from "./bottega/appData/AppDataService.ts";
 import {
   APP_DATA_WS_RPC_TAGS,
@@ -5367,17 +5367,9 @@ export const makeWsRoute = <E, R>(
           surface: undefined,
         }),
       );
-      // bottega: Never infer trusted Base enrollment from a client-supplied origin or forwarded scheme.
-      const socket = NodeHttpServerRequest.toIncomingMessage(request).socket;
-      const local = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(socket.remoteAddress ?? "");
-      const trustedBaseTransport =
-        ("encrypted" in socket && socket.encrypted === true) ||
-        (local &&
-          !request.headers["x-forwarded-for"] &&
-          !request.headers.forwarded &&
-          !request.headers["cf-connecting-ip"]);
       const connection: WsConnectionContext = {
-        session: { ...session, trustedBaseTransport },
+        // bottega: Only the transport can establish trust for Base enrollment.
+        session: { ...session, trustedBaseTransport: isTrustedBaseTransport(request) },
         settingsClient: readSettingsClient(url.value),
         directFileAttachments: isDirectRouteRequest(request)
           ? {

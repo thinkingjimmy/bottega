@@ -22,6 +22,9 @@ export function ScopeText({ query, count }: { query: BaseQuery; count?: number |
     posts: gt`Authors, handles, post text, completeness, quotes, reposts and links`,
     count: gt`Count`,
     sum: gt`Sum`,
+    avg: gt`Average`,
+    empty: gt`is empty`,
+    notEmpty: gt`is not empty`,
   });
   const text = count ? resolveBaseDockSelectionLabel(count, gt) + " · " + scope : scope;
   return <AppText className="text-xs text-foreground-muted">{text}</AppText>;

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Approved RPC calls, Keychain or Keystore, and an offline Web Crypto document.
- * [OUTPUT]: Encrypted Base endpoints and client-private view settings.
+ * [OUTPUT]: Identity-bound Base endpoints that can reconnect without retrying dispatched writes, and private view settings.
  * [POS]: Owns a local WebView that cannot navigate, display tables, load resources or run App code.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -34,11 +34,18 @@ type Request =
       values: Record<string, string>;
       code?: string | undefined;
     }
-  | { host: EnvironmentId; op: "call"; command: BaseClientCommand };
+  | {
+      host: EnvironmentId;
+      op: "call";
+      command: BaseClientCommand;
+      profile: string;
+      fingerprint: string;
+    };
 type Response = {
   op: "result";
   id: number;
   error?: string;
+  reopen?: true;
   value: unknown;
   values?: Record<string, string>;
 };
@@ -194,23 +201,40 @@ async function open(host: EnvironmentId, code?: string): Promise<BaseEndpoint> {
     await SecureStore.setItemAsync(key, value, {
       keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
     });
-  const identity = reply.value as Omit<BaseEndpoint, "call">;
+  const endpoint = reply.value as Omit<BaseEndpoint, "call">;
   return {
-    ...identity,
+    ...endpoint,
     routes: [
       ...new Set([
-        ...identity.routes,
+        ...endpoint.routes,
         ...(isLocalLoopbackHost(origin.hostname) ? [] : [origin.origin]),
       ]),
     ].slice(0, 8),
-    call: async <T,>(command: BaseClientCommand) =>
-      (await exchange({ op: "call", host, command })).value as T,
+    call: async <T,>(command: BaseClientCommand) => {
+      const request: Request = {
+        op: "call",
+        host,
+        command,
+        profile: endpoint.profile,
+        fingerprint: endpoint.identity.fingerprint,
+      };
+      let response = await exchange(request);
+      // The port can confirm a missing endpoint only before dispatch. Never replay a lost reply.
+      if (response.reopen) {
+        await mobileBaseClient(host);
+        response = await exchange(request);
+        if (response.reopen) throw offline();
+      }
+      return response.value as T;
+    },
   };
 }
 export function mobileBaseClient(id: EnvironmentId, code?: string) {
   const current = pending.get(id);
-  if (current) return current;
-  const promise = open(id, code).finally(() => pending.delete(id));
+  if (current && !code) return current;
+  const promise = open(id, code).finally(() => {
+    if (pending.get(id) === promise) pending.delete(id);
+  });
   pending.set(id, promise);
   return promise;
 }

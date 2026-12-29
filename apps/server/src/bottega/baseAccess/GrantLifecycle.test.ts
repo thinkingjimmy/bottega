@@ -99,9 +99,18 @@ const setup = Effect.gen(function* () {
   const catalog = yield* sources.describe({ kind: "project", projectId });
   const scope = { source: catalog.source, tableId: catalog.tables[0]!.id, query: {} };
   const grants = yield* makeGrants(pro.identity, sources);
+  let planMode = false;
   const threads = {
     getThreadShell: (id: ThreadId) =>
-      Effect.succeed(id === thread ? { ...liveThreadShell(id), projectId: recipient } : null),
+      Effect.succeed(
+        id === thread
+          ? {
+              ...liveThreadShell(id),
+              projectId: recipient,
+              ...(planMode ? { interactionMode: "plan" } : {}),
+            }
+          : null,
+      ),
   } as unknown as ThreadManagementService["Service"];
   const writes = yield* makeWrites(yield* makeTransport(pro), sources, grants).pipe(
     Effect.provideService(ThreadManagementService, threads),
@@ -114,10 +123,13 @@ const setup = Effect.gen(function* () {
     duration: "once" | "project",
     scheduled = false,
     selectionId?: string,
+    longTerm?: BaseQuery,
+    miniProfile?: string,
   ) {
     const row = yield* store.create(task, { source: "expenses", purpose: "Budget", query });
     const args = {
       scope: { ...scope, query },
+      ...(longTerm ? { longTerm } : {}),
       asked: now,
       ...(selectionId ? { selectionId } : {}),
     };
@@ -127,6 +139,7 @@ const setup = Effect.gen(function* () {
       attemptId: SecureRandom.uuidV4Unsafe(),
       caller,
       mini: mini.identity,
+      ...(miniProfile ? { miniProfile } : {}),
       pro: pro.identity,
       routes: [],
       scopeDigest: preview.digest,
@@ -202,6 +215,17 @@ const setup = Effect.gen(function* () {
       operationId,
       digest: preview.digest!,
     });
+    yield* Effect.gen(function* () {
+      const job = yield* writes.collect(session, operationId);
+      if (!job) return;
+      const packet = yield* sender.verify({
+        op: "verifyWrite",
+        operationId,
+        requestId,
+        packet: job.packet,
+      });
+      yield* writes.answer(session, { op: "answerWrite", id: job.id, operationId, packet });
+    }).pipe(Effect.forkScoped);
     return { op: "commit" as const, operationId, proof };
   });
   // This fixture has no ordinary peer, tunnel or folders. The service still uses
@@ -217,10 +241,13 @@ const setup = Effect.gen(function* () {
       inspectConnector: Effect.succeed(null),
     } as unknown as CloudManagedEndpointRuntime["Service"]),
     Effect.provideService(ManagedProjectFolders, {
-      isScratchProject: () => Effect.succeed(false),
+      isScratchProject: (id: ProjectId) => Effect.succeed(id === "scratch"),
     } as unknown as ManagedProjectFolders["Service"]),
   );
   return {
+    enterPlan: () => {
+      planMode = true;
+    },
     host,
     store,
     database,
@@ -242,6 +269,38 @@ const setup = Effect.gen(function* () {
     caller,
   };
 });
+
+it.live("keeps the question ceiling when the same task makes a new request", () =>
+  Effect.gen(function* () {
+    const { prepare, grants, mini, caller, database } = yield* setup;
+    yield* Effect.promise(() =>
+      database.exec("INSERT INTO expenses VALUES(1,'Books',4),(2,'Travel',8)"),
+    );
+    const query = { fields: ["amount"] };
+    const { cmd } = yield* prepare(
+      { ...query, filters: [{ field: "category", op: "eq", value: "Books" }] },
+      "project",
+      false,
+      undefined,
+      query,
+    );
+    const receipt = yield* grants.settle(mini.identity, cmd);
+    if (receipt.state !== "committed") return yield* Effect.die("Grant missing");
+    const read = {
+      op: "query" as const,
+      version: 1,
+      caller,
+      grantId: receipt.grantId,
+      query,
+      requestId: "second",
+    };
+    expect(yield* Effect.flip(grants.query(mini.identity, read))).toMatchObject({ code: "review" });
+    expect(
+      (yield* grants.query(mini.identity, { ...read, caller: { ...caller, taskId: "follow-up" } }))
+        .rows,
+    ).toHaveLength(2);
+  }).pipe(Effect.provide(services)),
+);
 
 it.live(
   "delivers only the approved aggregates, rechecks revocation and binds to the project generation",
@@ -287,6 +346,131 @@ it.live(
 );
 
 it.live(
+  "isolates write targets from the read selection and fetches only pending draft details",
+  () =>
+    Effect.gen(function* () {
+      const { host, store, task, session, grant } = yield* setup;
+      const service = yield* host;
+      const read = yield* grant({ fields: ["amount"] });
+      yield* store.sql`UPDATE bottega_base_requests SET state='complete' WHERE request_id=${read.read.requestId}`;
+      yield* store.sql`UPDATE bottega_base_tasks SET selection_id='posts' WHERE task_id=${task.task_id}`;
+      const draft = {
+        operation: "insert" as const,
+        target: "reading list",
+        rows: [{ values: { title: "private title" } }],
+      };
+      const add = yield* service.propose(task, draft);
+      const update = yield* service.propose(task, {
+        operation: "update",
+        target: "expenses",
+        requestId: read.read.requestId,
+        rows: [{ record: "record", values: { amount: 6 } }],
+      });
+      const cards = (yield* service.client(session, {
+        op: "requests",
+        threadId: thread,
+      })) as import("@t3tools/contracts/bottega").BaseApprovalCard[];
+      expect(cards.find((c) => c.requestId === add.requestId)).toMatchObject({
+        selectionId: null,
+        binding: null,
+      });
+      expect(cards.find((c) => c.requestId === update.requestId)).toMatchObject({
+        selectionId: null,
+        binding: { grantId: read.read.grantId },
+      });
+      expect(JSON.stringify(cards)).not.toContain("private title");
+      const details = { op: "writeDetails" as const, requestId: add.requestId, version: 1 };
+      expect(yield* service.client(session, details)).toEqual(draft);
+      yield* store.decide(add.requestId, 1, null);
+      expect(yield* Effect.isFailure(service.client(session, details))).toBe(true);
+    }).pipe(Effect.provide(services)),
+);
+it.live("refuses oversized UTF-8 proposals before creating a request", () =>
+  Effect.gen(function* () {
+    const { host, store, task } = yield* setup;
+    const service = yield* host;
+    const rows = Array.from({ length: 100 }, () => ({ values: { notes: "書".repeat(4096) } }));
+    expect(
+      yield* Effect.flip(service.propose(task, { operation: "insert", target: "books", rows })),
+    ).toMatchObject({ code: "too_large" });
+    expect(yield* store.sql`SELECT 1 FROM bottega_base_requests`).toHaveLength(0);
+  }).pipe(Effect.provide(services)),
+);
+
+it.live.each(["stop", "plan", "follow-up"])(
+  "checks the recipient again at remote commit after %s",
+  (reason) =>
+    Effect.gen(function* () {
+      const { propose, sign, writes, session, store, enterPlan, database, input } = yield* setup;
+      const add = yield* propose({
+        operation: "insert",
+        target: "expenses",
+        rows: [{ values: { amount: 2, category: "Books" } }],
+      });
+      const preview = yield* writes.preview(session, add);
+      const command = yield* sign(add.requestId, add.version, preview);
+      if (reason === "plan") enterPlan();
+      else if (reason === "stop") yield* store.end(thread);
+      else yield* store.begin({ ...input, messageId: "second", runId: "other" });
+      expect(yield* Effect.isFailure(writes.apply(session, command))).toBe(true);
+      expect(
+        (yield* Effect.promise(() => database.query("SELECT * FROM expenses"))).rows,
+      ).toHaveLength(0);
+    }).pipe(Effect.provide(services)),
+);
+
+it.live("allows only the original profile to recover the receipt after session renewal", () =>
+  Effect.gen(function* () {
+    const { propose, sign, writes, session, sessions, sender, database } = yield* setup;
+    const add = yield* propose({
+      operation: "insert",
+      target: "expenses",
+      rows: [{ values: { amount: 2, category: "Books" } }],
+    });
+    const preview = yield* writes.preview(session, add);
+    const command = yield* sign(add.requestId, add.version, preview);
+    yield* writes.apply(session, command);
+    yield* sessions.revoke(session.sessionId);
+    const renewed = {
+      ...session,
+      sessionId: (yield* sessions.issue({ subject: "owner" })).sessionId,
+    };
+    const status = { op: "writeStatus" as const, operationId: command.operationId };
+    expect(yield* Effect.isFailure(writes.apply(renewed, command))).toBe(true);
+    expect(
+      yield* Effect.isFailure(writes.apply({ ...renewed, proofKeyThumbprint: "other" }, status)),
+    ).toBe(true);
+    const receipt = yield* writes.apply(renewed, status);
+    if (!("receipt" in receipt) || typeof receipt.receipt !== "string")
+      return yield* Effect.die("No receipt");
+    const result = yield* sender.finish({
+      op: "finishWrite",
+      requestId: add.requestId,
+      operationId: command.operationId,
+      receipt: receipt.receipt,
+    });
+    expect(result.status).toBe("committed");
+    expect(
+      (yield* Effect.promise(() => database.query("SELECT * FROM expenses"))).rows,
+    ).toHaveLength(1);
+  }).pipe(Effect.provide(services)),
+);
+
+it.live("bounds the combined size of proposals appended to one card", () =>
+  Effect.gen(function* () {
+    const { host, task } = yield* setup;
+    const service = yield* host;
+    const draft = {
+      operation: "insert" as const,
+      target: "books",
+      rows: Array.from({ length: 24 }, () => ({ values: { title: "書".repeat(4096) } })),
+    };
+    yield* service.propose(task, draft);
+    expect(yield* Effect.flip(service.propose(task, draft))).toMatchObject({ code: "too_large" });
+  }).pipe(Effect.provide(services)),
+);
+
+it.live(
   "adds two mapped records without a read grant, resumes from the receipt, then rejects an outdated update",
   () =>
     Effect.gen(function* () {
@@ -312,7 +496,8 @@ it.live(
         op: "writeStatus",
         operationId: commit.operationId,
       });
-      if (!("receipt" in again)) return yield* Effect.die("Missing receipt");
+      if (!("receipt" in again) || typeof again.receipt !== "string")
+        return yield* Effect.die("Missing receipt");
       yield* sender.finish({
         op: "finishWrite",
         requestId: add.requestId,
@@ -355,7 +540,8 @@ it.live(
         op: "cancel",
         operationId: change.operationId,
       });
-      if (!("receipt" in rejected)) return yield* Effect.die("Missing cancellation");
+      if (!("receipt" in rejected) || typeof rejected.receipt !== "string")
+        return yield* Effect.die("Missing cancellation");
       yield* sender.finish({
         op: "finishWrite",
         requestId: update.requestId,
@@ -398,6 +584,110 @@ it.live(
       expect((yield* store.request(d.requestId)).state).toBe("pending");
       expect(yield* store.sql`SELECT * FROM bottega_base_grants`).toHaveLength(0);
     }).pipe(Effect.provide(services)),
+);
+
+it.live(
+  "persists a client suspension before the lost activation receipt without waiting for the source",
+  () =>
+    Effect.gen(function* () {
+      const { prepare, mini, grants, store, host, session, sources } = yield* setup;
+      const service = yield* host;
+      const { profile } = (yield* service.client(session, { op: "connect" })) as {
+        profile: string;
+      };
+      const { d, cmd } = yield* prepare({}, "project", false, undefined, undefined, profile);
+      const receipt = yield* grants.settle(mini.identity, cmd);
+      if (receipt.state !== "committed") return yield* Effect.die("Missing grant");
+      const pause = { op: "suspend" as const, pro: d.pro.id, grantId: receipt.grantId, version: 1 };
+      expect(yield* service.client(session, pause)).toEqual({ suspended: true });
+      expect(yield* service.client(session, pause)).toEqual({ suspended: true });
+      expect((yield* grants.settle(mini.identity, { ...cmd, op: "resolveAttempt" })).state).toBe(
+        "committed",
+      );
+      const recovered = yield* makeGrants(mini.identity, sources);
+      expect(yield* recovered.accept(d, receipt)).toEqual({ state: "denied" });
+      expect(yield* service.client(session, pause)).toEqual({ suspended: true });
+      expect(yield* recovered.accept(d, receipt)).toEqual({ state: "denied" });
+      expect(yield* service.client(session, pause)).toEqual({ suspended: true });
+      expect(yield* store.sql`SELECT 1 FROM bottega_base_suspensions`).toHaveLength(0);
+      expect((yield* store.request(d.requestId)).state).toBe("denied");
+      expect(yield* store.sql`SELECT 1 FROM bottega_base_bindings WHERE suspended=0`).toHaveLength(
+        0,
+      );
+      expect(yield* store.sql`SELECT 1 FROM bottega_base_outbox WHERE kind='resume'`).toHaveLength(
+        0,
+      );
+    }).pipe(Effect.provide(services)),
+);
+
+it.live("isolates client suspensions by recipient profile, source and grant version", () =>
+  Effect.gen(function* () {
+    const { prepare, mini, grants, host, task, session, sessions } = yield* setup;
+    const service = yield* host;
+    const { profile } = (yield* service.client(session, { op: "connect" })) as { profile: string };
+    const other = {
+      ...session,
+      sessionId: (yield* sessions.issue({ subject: "other" })).sessionId,
+      subject: "other",
+    };
+    const { d, cmd } = yield* prepare({}, "project", false, undefined, undefined, profile);
+    const receipt = yield* grants.settle(mini.identity, cmd);
+    if (receipt.state !== "committed") return yield* Effect.die("Missing grant");
+    const pause = { op: "suspend" as const, pro: d.pro.id, grantId: receipt.grantId, version: 1 };
+    expect(yield* service.client(other, pause)).toEqual({ suspended: false });
+    expect(yield* service.client(session, { ...pause, version: 2 })).toEqual({ suspended: false });
+    expect(yield* service.client(session, { ...pause, pro: "another" })).toEqual({
+      suspended: false,
+    });
+    expect(yield* grants.accept(d, receipt)).toEqual({ state: "approved" });
+    expect(yield* service.client(other, pause)).toEqual({ suspended: false });
+    expect(yield* service.client(session, { ...pause, version: 2 })).toEqual({ suspended: false });
+    expect(yield* grants.bindings(task)).toHaveLength(1);
+    expect(yield* service.client(session, pause)).toEqual({ suspended: true });
+    expect(yield* grants.bindings(task)).toHaveLength(0);
+  }).pipe(Effect.provide(services)),
+);
+
+it.live(
+  "prevents a different session from suspending a legacy binding without a verified recipient profile",
+  () =>
+    Effect.gen(function* () {
+      const { grant, host, session, sessions, grants, task, pro } = yield* setup;
+      const approved = yield* grant({});
+      const service = yield* host;
+      const pause = {
+        op: "suspend" as const,
+        pro: pro.identity.id,
+        grantId: approved.read.grantId,
+        version: 1,
+      };
+      const other = yield* sessions.issue({ subject: "other" });
+      expect(
+        yield* service.client({ ...session, sessionId: other.sessionId, subject: "other" }, pause),
+      ).toEqual({ suspended: false });
+      expect(yield* grants.bindings(task)).toHaveLength(1);
+      const [binding] = yield* grants.bindings(task);
+      yield* grants.retire(pause.pro, binding!.channel_id, pause.grantId, pause.version);
+      expect(yield* grants.bindings(task)).toHaveLength(0);
+    }).pipe(Effect.provide(services)),
+);
+
+it.live("keeps a revocation delivered before the lost activation receipt", () =>
+  Effect.gen(function* () {
+    const { prepare, mini, grants, store } = yield* setup;
+    const { d, cmd } = yield* prepare({ fields: ["amount"] }, "project");
+    const receipt = yield* grants.settle(mini.identity, cmd);
+    if (receipt.state !== "committed") return yield* Effect.die("Missing grant");
+    yield* grants.revoke(receipt.grantId, 1);
+    const resolution = yield* grants.settle(mini.identity, { ...cmd, op: "resolveAttempt" });
+    expect(resolution.state).toBe("retired");
+    yield* grants.retire(d.pro.id, d.attemptId, receipt.grantId, 1);
+    yield* grants.retire(d.pro.id, d.attemptId, receipt.grantId, 1);
+    yield* grants.accept(d, receipt);
+    expect((yield* store.request(d.requestId)).state).toBe("denied");
+    expect(yield* store.sql`SELECT 1 FROM bottega_base_bindings WHERE suspended=0`).toHaveLength(0);
+    expect(yield* store.sql`SELECT 1 FROM bottega_base_outbox WHERE kind='resume'`).toHaveLength(0);
+  }).pipe(Effect.provide(services)),
 );
 
 it.live("does not clear read tokens or acknowledge revocation for a different grant version", () =>
@@ -627,6 +917,7 @@ it.live(
       const { host, store, grant, input } = yield* setup;
       const service = yield* host;
       yield* grant({ fields: ["amount"] }, "project", true);
+      const sameTable = yield* grant({ fields: ["category"] }, "project", true);
       const scheduled = {
         ...input,
         origin: "scheduled" as const,
@@ -636,7 +927,11 @@ it.live(
       const ref = yield* store.begin(scheduled);
       const task = yield* store.resolve({ ...scheduled, ref: ref! }, false);
       const intent = { source: "expenses", purpose: "Total", query: { fields: ["amount"] } };
-      expect((yield* service.request(task, intent)).status).toBe("approved");
+      const matched = yield* service.request(task, intent);
+      expect(matched.status).toBe("approved");
+      expect((yield* store.request(matched.requestId)).binding_id).not.toBe(
+        (yield* store.request(sameTable.read.requestId)).binding_id,
+      );
       expect(
         yield* Effect.flip(service.request(task, { ...intent, source: "private" })),
       ).toMatchObject({ code: "missing" });
@@ -683,6 +978,216 @@ it.live("binds each page to its question and grant and charges retries only once
     expect(yield* Effect.isFailure(approved.query({ requestId: "more" }))).toBe(true);
     yield* grants.revoke(command.grantId, 1);
     expect(yield* Effect.isFailure(reopened.query(mini.identity, command))).toBe(true);
+  }).pipe(Effect.provide(services)),
+);
+
+it.live(
+  "challenges only unrecognized enrollment keys and honors renewed authenticated sessions",
+  () =>
+    Effect.gen(function* () {
+      const { host, session, sessions } = yield* setup;
+      const service = yield* host;
+      const device = yield* principal("client");
+      const transport = yield* makeTransport(device);
+      const connect = Effect.fn("test.enroll")(function* (operator: typeof session, code?: string) {
+        const body = yield* transport.send(service.identity, "client", "request", "connect", {
+          op: "connect",
+          ...(code ? { code } : {}),
+        });
+        const result = yield* service.packet(operator, {
+          version: 1,
+          packet: JSON.stringify({ peer: device.identity, body }),
+        });
+        return (yield* transport.receive(service.identity, result.packet, {
+          direction: "response",
+          purposes: ["client"],
+          requestId: "connect",
+        })).data;
+      });
+      expect(yield* connect(session)).toEqual({ ok: false, error: "verify" });
+      const local = (yield* service.client(
+        { ...session, trustedBaseTransport: true },
+        { op: "deviceCode" },
+      )) as { code: string };
+      expect(yield* connect(session, local.code.split(" ")[1])).toMatchObject({ ok: true });
+      const renewal = yield* sessions.issue({ subject: "owner" });
+      expect(yield* connect({ ...session, sessionId: renewal.sessionId })).toMatchObject({
+        ok: true,
+      });
+      const different = yield* sessions.issue({ subject: "other" });
+      expect(
+        yield* connect({ ...session, subject: "other", sessionId: different.sessionId }),
+      ).toEqual({ ok: false, error: "verify" });
+    }).pipe(Effect.provide(services)),
+);
+
+it.live(
+  "renews both channel directions from a signed peer announcement without reactivating retirement",
+  () =>
+    Effect.gen(function* () {
+      const { host, session, mini, grants, store } = yield* setup;
+      const service = yield* host;
+      const peer = yield* makeTransport(mini);
+      for (const direction of ["in", "out"] as const) {
+        yield* grants.saveChannel(
+          session,
+          mini.identity,
+          ["https://previous.example"],
+          direction,
+          direction,
+        );
+      }
+      yield* store.sql`UPDATE bottega_base_channels SET state='active'`;
+      yield* grants.retire(mini.identity.id, "out", "g", 1);
+      const packet = yield* peer.send(service.identity, "routes", "request", "routes", [
+        "https://current.example",
+      ]);
+      const cmd = { op: "refreshRoutes" as const, packet };
+      expect(yield* service.client(session, cmd)).toMatchObject({ updated: true });
+      expect(yield* Effect.isFailure(service.client(session, cmd))).toBe(true);
+      expect((yield* grants.channel(mini.identity.id, "in", "in")).routes[0]).toBe(
+        "https://current.example/",
+      );
+      expect((yield* grants.channel(mini.identity.id, "out", "out", true)).routes[0]).toBe(
+        "https://current.example/",
+      );
+      expect(yield* Effect.isFailure(grants.channel(mini.identity.id, "out", "out"))).toBe(true);
+    }).pipe(Effect.provide(services)),
+);
+
+it.live("protects management values on the wire and rechecks read and operate scopes", () =>
+  Effect.gen(function* () {
+    const { host, session } = yield* setup;
+    const service = yield* host;
+    const apps = yield* AppData.AppDataService;
+    const { dataId } = yield* apps.create({ appId: "books", name: "Books", timeZone: "UTC" });
+    yield* apps.migrate({
+      dataId,
+      source: "app:books",
+      name: "books",
+      tables: [{ name: "books", description: "Books" }],
+      sql: "CREATE TABLE books(id INTEGER PRIMARY KEY,title TEXT NOT NULL)",
+    });
+    const device = yield* principal("client");
+    const transport = yield* makeTransport(device);
+    const request = Effect.fn("test.manage")(function* (command: unknown, readonly = false) {
+      const body = yield* transport.send(
+        service.identity,
+        "client",
+        "request",
+        "management",
+        command,
+      );
+      const packet = JSON.stringify({ peer: device.identity, body });
+      expect(packet).not.toContain("private title");
+      const result = yield* service.packet(
+        {
+          ...session,
+          trustedBaseTransport: true,
+          ...(readonly ? { scopes: ["orchestration:read"] as const } : {}),
+        },
+        { version: 1, packet },
+      );
+      expect(result.packet).not.toContain("private title");
+      return (yield* transport.receive(service.identity, result.packet, {
+        direction: "response",
+        purposes: ["client"],
+        requestId: "management",
+      })).data;
+    });
+    yield* request({ op: "connect" });
+    const exec = {
+      op: "manageWrite",
+      action: "exec",
+      input: {
+        dataId,
+        sql: "INSERT INTO books(title) VALUES(?)",
+        params: ["private title"],
+        source: "user",
+      },
+    };
+    expect(yield* request(exec, true)).toMatchObject({ ok: false, error: "denied" });
+    expect(
+      yield* Effect.isFailure(request({ ...exec, input: { ...exec.input, source: "agent" } })),
+    ).toBe(true);
+    expect(yield* request(exec)).toMatchObject({ ok: true, value: { changes: 1 } });
+    const query = {
+      op: "manageRead",
+      action: "query",
+      input: { dataId, sql: "SELECT title FROM books", params: [], limit: 50, offset: 0 },
+    };
+    expect(yield* request(query, true)).toMatchObject({
+      ok: true,
+      value: { rows: [{ title: "private title" }] },
+    });
+    expect(
+      yield* request({ op: "manageWrite", action: "delete", input: { dataId } }, true),
+    ).toMatchObject({ ok: false, error: "denied" });
+  }).pipe(Effect.provide(services)),
+);
+
+it.live("refreshes only a still-live recipient reference on its original thread", () =>
+  Effect.gen(function* () {
+    const { host, session, store } = yield* setup;
+    const service = yield* host;
+    yield* store.sql`INSERT INTO bottega_base_references VALUES('base_ref',${thread},'chosen',NULL,${(yield* Clock.currentTimeMillis) + 60000})`;
+    const cmd = {
+      op: "renewReference" as const,
+      threadId: thread,
+      selectionId: "chosen",
+      ref: "base_ref",
+    };
+    expect(yield* Effect.isFailure(service.client(session, { ...cmd, selectionId: "other" }))).toBe(
+      true,
+    );
+    expect(yield* service.client(session, cmd)).toEqual({ renewed: true });
+    expect(
+      yield* store.sql`SELECT 1 FROM bottega_base_references WHERE expires>${(yield* Clock.currentTimeMillis) + 86000000}`,
+    ).toHaveLength(1);
+    yield* store.sql`UPDATE bottega_base_references SET expires=0`;
+    expect(yield* Effect.isFailure(service.client(session, cmd))).toBe(true);
+  }).pipe(Effect.provide(services)),
+);
+
+it.live("shows suspended local grants for review and keeps scratch access task-only", () =>
+  Effect.gen(function* () {
+    const { host, store, session } = yield* setup;
+    const service = yield* host;
+    const apps = yield* AppData.AppDataService;
+    const { dataId } = yield* apps.create({ appId: "books", name: "Books", timeZone: "UTC" });
+    yield* apps.migrate({
+      dataId,
+      source: "app:books",
+      name: "books",
+      tables: [{ name: "books", description: "Books" }],
+      sql: "CREATE TABLE books(id INTEGER PRIMARY KEY,title TEXT)",
+    });
+    yield* store.sql`INSERT INTO projection_projects(project_id,title,workspace_root,scripts_json,created_at,updated_at) VALUES ('scratch','Drafts','/drafts','[]','t','t')`;
+    yield* store.sql`INSERT INTO bottega_base_legacy_grants VALUES (${dataId},'reading','["books"]','old'),(${dataId},'scratch','["books"]','old')`;
+    const catalog = (yield* service.client(session, {
+      op: "describe",
+      target: { kind: "appData", dataId },
+    })) as import("@t3tools/contracts/bottega").BaseCatalog;
+    const tableId = catalog.tables[0]!.id;
+    const result = yield* service.client(session, {
+      op: "grants",
+      source: catalog.source,
+      tableId,
+      review: true,
+    });
+    expect(result).toMatchObject({
+      rows: [],
+      legacy: expect.arrayContaining([
+        { table: "books", tableId, projectId: "reading", title: "Reading", scratch: false },
+        { table: "books", tableId, projectId: "scratch", title: "Drafts", scratch: true },
+      ]),
+    });
+    expect(
+      yield* Effect.isFailure(
+        service.client(session, { op: "setup", projectId: ProjectId.make("scratch"), query: {} }),
+      ),
+    ).toBe(true);
+    expect(yield* store.sql`SELECT 1 FROM bottega_base_grants`).toHaveLength(0);
   }).pipe(Effect.provide(services)),
 );
 

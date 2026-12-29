@@ -21,8 +21,9 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { scratchProjectDefaultLabel } from "@t3tools/client-runtime/state/scratch-project-title";
-// bottega: Use the same More icon as the sidebar thread actions.
+// bottega: Use the same More icon as the sidebar thread actions and grow idle header padding for Multi-column right controls.
 import { EllipsisIcon } from "~/bottega/icons";
+import { multiColumnIdleHeaderPaddingStyle } from "~/bottega/sidebar/workspaceFrame";
 import {
   memo,
   useEffect,
@@ -317,6 +318,8 @@ export const ChatHeader = memo(function ChatHeader({
         // bottega: Only overlaid window controls require a reserved inset.
         !groupCard && (rightPanelOpen ? "pr-10" : "pr-24"),
       )}
+      // bottega: Grow the idle header's right inset when Multi-column overlays widen past pr-24.
+      style={multiColumnIdleHeaderPaddingStyle(!groupCard && !rightPanelOpen)}
       onContextMenu={handleHeaderContextMenu}
     >
       <WorkspaceBreadcrumb

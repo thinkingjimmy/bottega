@@ -47,6 +47,8 @@ export type BasePurpose =
   | "deliver"
   | "retire"
   | "client"
+  | "routes"
+  | "writeCheck"
   | "writeIntent"
   | "writeReceipt";
 type Direction = "request" | "response";

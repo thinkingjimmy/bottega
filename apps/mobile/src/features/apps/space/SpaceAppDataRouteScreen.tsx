@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Route params (environmentId, dataId, optional title/installedAppName/dataUnavailable) and live mobile appData RPCs.
+ * [INPUT]: Route params (environmentId, dataId, optional title/installedAppName/dataUnavailable) and protected management operations.
  * [OUTPUT]: Native React Native built-in Space dataset viewer displaying visible tables, row search, pagination, safe external links, and row/dataset deletion without running external package code.
  * [POS]: Registered as `BottegaAppData` in Stack.tsx; serves both Space appData entries and Mobile non-Desktop fallback for installed Apps.
  * [PROTOCOL]: Update this header when making changes.
@@ -27,6 +27,9 @@ import * as Dialog from "../../../components/ui/Dialog";
 import { ScreenScrollView } from "../../../components/ui/ScreenScrollView";
 import { SearchField } from "../../../components/ui/SearchField";
 import { useBarOverlap } from "../../../components/ui/useBarInset";
+import { useHardwareBack } from "../../../lib/backHandler";
+import { useEnvironmentSessionId } from "../../../state/session";
+import { MobileRetention } from "./MobileRetention";
 import { NativeBasePage } from "../baseAccess/NativeBasePage";
 import { mobileApps } from "../mobileApps";
 import { SettingsAppBar } from "../settings/SettingsAppBar";
@@ -40,11 +43,14 @@ import {
   MOBILE_SYNTHETIC_ROWID_COLUMN,
   parseSafeMobileExternalUrl,
   selectVisibleAppDataTables,
+  totalVisibleRows,
+  quoteMobileSqlIdent,
 } from "./mobileAppData.logic";
 import {
   deleteSpaceAppData,
   execSpaceAppDataSql,
   loadSpaceAppDataTables,
+  management,
   querySpaceAppDataRows,
 } from "./spaceAdapter";
 
@@ -79,6 +85,26 @@ interface RowsState {
 }
 
 export function SpaceAppDataRouteScreen(props: StaticScreenProps<SpaceAppDataRouteParams>) {
+  const { environmentId, projectId, dataId, tableId, result, initialPermissions } =
+    props.route.params;
+  const session = useEnvironmentSessionId(environmentId);
+  return (
+    <AppDataPage
+      key={JSON.stringify([
+        session,
+        environmentId,
+        projectId,
+        dataId,
+        tableId,
+        result,
+        initialPermissions,
+      ])}
+      {...props}
+    />
+  );
+}
+
+function AppDataPage(props: StaticScreenProps<SpaceAppDataRouteParams>) {
   const [manage, setManage] = useState(false);
   if (props.route.params.dataId && (manage || props.route.params.dataUnavailable))
     return (
@@ -100,26 +126,23 @@ function ManageAppData({
 }) {
   const gt = useGT();
   const navigation = useNavigation();
+  useHardwareBack(!!onDone, () => {
+    onDone?.();
+    return true;
+  });
   const insets = useSafeAreaInsets();
   const top = useBarOverlap();
 
   const { environmentId, title, installedAppName, dataUnavailable } = route.params;
   const datasetKey = `${environmentId}:${dataId}`;
 
-  const summaryResult = useAtomValue(mobileApps.appDataGet({ environmentId, input: { dataId } }));
-  const changeEvent = useAtomValue(
-    mobileApps.appDataChanges({ environmentId, input: { dataId, tables: [] } }),
-  );
+  const summaryResult = useAtomValue(management.summaryAtom(environmentId, dataId));
   const canWrite = useAtomValue(mobileApps.appDataExec.permissionAtom(environmentId));
   const canDeleteDataset = useAtomValue(mobileApps.appDataDelete.permissionAtom(environmentId));
 
   const summary = AsyncResult.isSuccess(summaryResult) ? summaryResult.value : null;
-  const deletedFromStream =
-    AsyncResult.isSuccess(changeEvent) && changeEvent.value.deleted === true;
   const isUnavailable =
-    dataUnavailable === true ||
-    deletedFromStream ||
-    (AsyncResult.isFailure(summaryResult) && !summaryResult.waiting);
+    dataUnavailable === true || (AsyncResult.isFailure(summaryResult) && !summaryResult.waiting);
 
   const [tablesState, setTablesState] = useState<TablesState | null>(null);
   const [selectedTableName, setSelectedTableName] = useState<string | null>(null);
@@ -130,10 +153,7 @@ function ManageAppData({
   const [mutating, setMutating] = useState(false);
   const searchInputRef = useRef<TextInputInstance>(null);
 
-  const changeKey = AsyncResult.isSuccess(changeEvent)
-    ? `${changeEvent.value.revision ?? changeEvent.value.at}:${changeEvent.value.tables.join(",")}:${changeEvent.value.schemaChanged}:${changeEvent.value.deleted ?? false}`
-    : "";
-
+  const changeKey = summary?.dataVersion;
   const tablesLoadKey = !isUnavailable
     ? JSON.stringify([environmentId, dataId, changeKey, refreshTick])
     : null;
@@ -165,7 +185,7 @@ function ManageAppData({
     };
   }, [dataId, datasetKey, environmentId, isUnavailable, tablesLoadKey]);
 
-  const visibleTables = selectVisibleAppDataTables(tables);
+  const visibleTables = selectVisibleAppDataTables(tables, route.params.tableId);
   const activeTable =
     visibleTables.find((table) => table.name === selectedTableName) ?? visibleTables[0] ?? null;
   const activeTableName = activeTable?.name ?? null;
@@ -293,11 +313,39 @@ function ManageAppData({
     });
   };
 
+  const confirmClearTable = () => {
+    if (!activeTable || !canMutateActiveRows || !activeTable.rowCount) return;
+    void Dialog.confirm({
+      title: gt`Clear table?`,
+      message: gt`Permanently remove all ${{ count: activeTable.rowCount }} rows from "${{ table: activeTable.name }}"? The table will remain.`,
+      confirmText: gt`Clear table`,
+      destructive: true,
+      onConfirm: () => {
+        setMutating(true);
+        void execSpaceAppDataSql(environmentId, {
+          dataId,
+          sql: "DELETE FROM " + quoteMobileSqlIdent(activeTable.name),
+          params: [],
+          expectedChanges: activeTable.rowCount,
+        }).then((result) => {
+          setMutating(false);
+          if (!result.ok)
+            Dialog.alert(
+              gt`Could not clear table`,
+              gt`Please check the host connection and try again.`,
+            );
+          else setPageOffset(0);
+          setRefreshTick((t) => t + 1);
+        });
+      },
+    });
+  };
+
   const confirmDeleteDataset = () => {
     if (!summary || !canDeleteDataset || mutating) return;
     void Dialog.confirm({
       title: gt`Delete "${{ name: summary.name }}"?`,
-      message: gt`This deletes the isolated dataset and revokes any project read-only access.`,
+      message: gt`This permanently deletes every table, including ${{ rows: totalVisibleRows(tablesSynced ? tables : summary.tables) }} visible rows (${{ size: formatMobileAppDataBytes(summary.sizeBytes) }}). All project access will be revoked.`,
       confirmText: gt`Delete dataset`,
       destructive: true,
       onConfirm: () => {
@@ -319,7 +367,11 @@ function ManageAppData({
 
   return (
     <View className="flex-1 bg-screen" style={{ paddingTop: top }}>
-      <SettingsAppBar title={headerTitle} onBack={onDone ?? (() => navigation.goBack())} />
+      <SettingsAppBar
+        title={headerTitle}
+        guardBack={!!onDone}
+        onBack={onDone ?? (() => navigation.goBack())}
+      />
 
       <ScreenScrollView
         contentInsetAdjustmentBehavior="automatic"
@@ -374,11 +426,36 @@ function ManageAppData({
                   onPress={confirmDeleteDataset}
                   className="rounded-lg border border-border px-2.5 py-1.5 active:opacity-70"
                 >
-                  <AppText className="text-xs font-t3-medium text-danger">{gt`Delete`}</AppText>
+                  <AppText className="text-xs font-t3-medium text-danger-foreground">{gt`Delete`}</AppText>
                 </Pressable>
               ) : null}
             </View>
 
+            {canWrite && summary.retentionPolicy ? (
+              <MobileRetention
+                key={datasetKey}
+                environmentId={environmentId}
+                dataId={dataId}
+                policy={summary.retentionPolicy}
+                busy={mutating}
+                setBusy={setMutating}
+                onApplied={() => {
+                  setPageOffset(0);
+                  setRefreshTick((n) => n + 1);
+                }}
+              />
+            ) : null}
+
+            {canWrite && activeTable && activeTable.rowCount > 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                disabled={!canMutateActiveRows}
+                onPress={confirmClearTable}
+                className="self-start rounded-lg border border-border px-3 py-2 active:opacity-70"
+              >
+                <AppText className="text-xs font-t3-medium text-danger-foreground">{gt`Clear table`}</AppText>
+              </Pressable>
+            ) : null}
             {/* Visible tables selector */}
             {visibleTables.length > 0 ? (
               <ScrollView
@@ -455,7 +532,9 @@ function ManageAppData({
               </View>
             ) : rowsError ? (
               <View className="rounded-2xl border border-border bg-surface px-4 py-6">
-                <AppText className="text-center text-xs text-danger">{rowsError}</AppText>
+                <AppText className="text-center text-xs text-danger-foreground">
+                  {rowsError}
+                </AppText>
               </View>
             ) : rowsLoading && !rowsResult ? (
               <View className="items-center gap-2 py-10">
@@ -525,7 +604,7 @@ function ManageAppData({
                               onPress={() => confirmDeleteRow(row)}
                               className="active:opacity-70"
                             >
-                              <AppText className="text-xs font-t3-medium text-danger">
+                              <AppText className="text-xs font-t3-medium text-danger-foreground">
                                 {gt`Delete row`}
                               </AppText>
                             </Pressable>

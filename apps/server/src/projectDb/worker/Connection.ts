@@ -209,6 +209,13 @@ export function makeConnection({
       table_epoch INTEGER NOT NULL DEFAULT 0
     ) WITHOUT ROWID;
 
+    CREATE TABLE IF NOT EXISTS _bottega_field_identity (
+      table_id TEXT NOT NULL,
+      column_name TEXT NOT NULL,
+      generation INTEGER NOT NULL,
+      PRIMARY KEY (table_id, column_name)
+    ) WITHOUT ROWID;
+
     CREATE TABLE IF NOT EXISTS _bottega_row_revisions (
       table_id TEXT NOT NULL,
       key_json TEXT NOT NULL,
@@ -740,7 +747,11 @@ export function makeConnection({
     }
   }
 
-  function query(db: NodeSqlite.DatabaseSync, input: QueryInput): ProjectDbQueryResult {
+  function query(
+    db: NodeSqlite.DatabaseSync,
+    input: QueryInput,
+    generation?: (id: string, epoch: number) => string,
+  ): ProjectDbQueryResult {
     policy.readOwners(db);
     if ([input.withRecordIdentity, input.withTableVersion].some((t) => t && policy.hidden(t)))
       throw fail("reserved_table", "That table is unavailable to this App.");
@@ -888,7 +899,16 @@ export function makeConnection({
                   revMap.set(String(revRow.key_json), Number(revRow.revision));
                 }
               }
+              const prefix = generation?.(target.tableId, target.tableEpoch);
               recordIdentity = {
+                ...(prefix && rowKeyJsons.every((key) => prefix.length + 1 + key.length <= 4096)
+                  ? {
+                      records: rowKeyJsons.map((key) => ({
+                        key: prefix + ":" + key,
+                        revision: revMap.get(key) ?? 0,
+                      })),
+                    }
+                  : {}),
                 tableId: target.tableId,
                 tableEpoch: target.tableEpoch,
                 rowRevisions: rowKeyJsons.map(
@@ -3059,6 +3079,29 @@ export function makeConnection({
       function resetRevisionTriggerSync() {
         syncedSchemaVersion = -1;
       }
+      // The project editor and the permission service must refer to the same row generation.
+      function baseIdentity() {
+        const current = dataVersion.get()?.data_version;
+        if (externalVersion !== current) {
+          externalVersion = current;
+          externalToken = newConnectionId();
+          resetRevisionTriggerSync();
+        }
+        const file = JSON.stringify([directory, identity?.dev, identity?.ino]);
+        const instance = sha256(
+          JSON.stringify([
+            file,
+            writer.prepare("SELECT instance FROM _bottega_base_identity").get()?.instance,
+          ]),
+        );
+        return {
+          instance,
+          generation: (id: string, epoch: number, zone?: string) =>
+            sha256(
+              JSON.stringify([instance, externalToken, id, epoch, zone ? ["x-v1", zone] : null]),
+            ),
+        };
+      }
       const written = new Map<string, number>();
       function tableVersion(table: string) {
         const name = policy.nameKey(table);
@@ -3102,12 +3145,7 @@ export function makeConnection({
           run(async () => {
             const writing = input.action === "commit" || input.action === "cancel";
             const result = await policy.inTransaction(writer, writing, () => {
-              const current = dataVersion.get()?.data_version;
-              if (externalVersion !== current) {
-                externalVersion = current;
-                externalToken = newConnectionId();
-                resetRevisionTriggerSync();
-              }
+              const generation = baseIdentity();
               if (input.action === "commit") {
                 if (!input.batch || Date.now() >= input.batch.expires)
                   throw fail("invalid_request", "The write preview expired.");
@@ -3117,8 +3155,7 @@ export function makeConnection({
               const out = accessBase(input, {
                 db: writer,
                 policy,
-                file: JSON.stringify([directory, identity?.dev, identity?.ino]),
-                external: externalToken,
+                ...generation,
                 hash: sha256,
                 fail,
                 version: tableVersion,
@@ -3163,7 +3200,13 @@ export function makeConnection({
               input.withTableVersion === undefined
                 ? undefined
                 : tableVersion(input.withTableVersion);
-            const result = query(readConnection, input);
+            const result = query(
+              readConnection,
+              input,
+              input.withBaseRecords && input.withRecordIdentity
+                ? baseIdentity().generation
+                : undefined,
+            );
             return version === undefined ? result : { ...result, tableVersion: version };
           }),
         exec: (input: ExecInput) =>

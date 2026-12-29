@@ -11,6 +11,9 @@ import { useAtomValue } from "@effect/atom-react";
 import { useNavigation } from "@react-navigation/native";
 import {
   BaseProblem,
+  baseConversationChoices,
+  baseTableLabel,
+  baseDocumentKey,
   isBaseProblem,
   frameReply,
   makeBaseBridge,
@@ -20,25 +23,35 @@ import {
 import { AuthAccessWriteScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import {
   authorizeProject,
+  destinationKey,
   destinations,
+  needsGrantRefresh,
   pendingRevocations,
   revokeGrant,
   type Destination,
 } from "@t3tools/client-runtime/bottega/base-management";
 import { EnvironmentId, type ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { AppDataId, BaseCatalog, BaseGrantInfo } from "@t3tools/contracts/bottega";
+import type {
+  AppDataId,
+  BaseCatalog,
+  BasePermissions,
+  BaseGrantInfo,
+} from "@t3tools/contracts/bottega";
 import { table } from "@t3tools/mobile-base";
-import { useGT, useLocale } from "gt-react-native";
+import { useGT, useLocale, useMessages } from "gt-react-native";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { LegendList } from "@legendapp/list/react-native";
+import { NativeScrollView } from "../../../native/NativeScrollViewMarker";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { AppText } from "../../../components/ui/AppText";
 import { useBarOverlap } from "../../../components/ui/useBarInset";
 import { scopedThreadKey } from "../../../lib/scopedEntities";
-import { useThreadShells } from "../../../state/entities";
+import { useProjects, useThreadShells } from "../../../state/entities";
 import { useEnvironments } from "../../../state/environments";
-import { useEnvironmentScope, useEnvironmentSessionId } from "../../../state/session";
+import { useHardwareBack } from "../../../lib/backHandler";
+import { useEnvironmentScope } from "../../../state/session";
 import { appendComposerDraftText } from "../../../state/use-composer-drafts";
 import { selectWorkspaceDetail } from "../../layout/workspace/workspace-detail-selection";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
@@ -185,25 +198,30 @@ function Table({
   );
 }
 
-function Access({ loaded }: { loaded: Loaded }) {
+function Access({ loaded, onStale }: { loaded: Loaded; onStale: () => void }) {
   const gt = useGT();
   const { environments } = useEnvironments();
-  const [access, setGrants] = useState<{ key: string; rows: BaseGrantInfo[] }>();
+  const [access, setGrants] = useState<{ key: string } & BasePermissions>();
   const [error, setError] = useState(false);
   const [rev, refresh] = useState(0);
   const [all, setAll] = useState(false);
   const { endpoint, catalog, tableId } = loaded;
+  const resolve = useMessages();
   const [choices, setChoices] = useState<Destination[]>([]);
-  const [recipient, choose] = useState<Destination>();
+  const [choice, choose] = useState("");
+  const recipient = choices.find((p) => destinationKey(p) === choice);
+  const [stale, setStale] = useState<BaseCatalog>();
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [scheduled, schedule] = useState(false);
   const [history, setHistory] = useState(false);
   const [code, setCode] = useState("");
   const hosts = JSON.stringify(environments.map((m) => [m.environmentId, m.label]));
-  const table = catalog.tables.find((t) => t.id === tableId);
+  const [reviewId, setReviewId] = useState<string>();
+  const table = catalog.tables.find((t) => t.id === (all && reviewId ? reviewId : tableId));
   const grantKey = JSON.stringify([catalog.source.sourceId, tableId, all, rev]);
   const grants = access?.key === grantKey ? access.rows : undefined;
+  const legacy = access?.key === grantKey ? access.legacy : [];
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Resolve eligible recipients and pending revocations on the connected hosts.
   useEffect(() => {
     let alive = true;
@@ -245,8 +263,12 @@ function Access({ loaded }: { loaded: Loaded }) {
     try {
       await work();
       refresh((n) => n + 1);
-    } catch {
-      setError(true);
+    } catch (e) {
+      if (needsGrantRefresh(e)) {
+        setStale(catalog);
+        setNotice(gt`The table changed. Review the fields before granting access.`);
+        onStale();
+      } else setError(true);
     }
     setBusy(false);
   };
@@ -273,7 +295,7 @@ function Access({ loaded }: { loaded: Loaded }) {
       table.events ? { date: history ? "all" : "today" } : {},
       scheduled,
     );
-    choose(undefined);
+    choose("");
     schedule(false);
     setNotice(gt`Project access granted`);
   };
@@ -281,15 +303,16 @@ function Access({ loaded }: { loaded: Loaded }) {
   useEffect(() => {
     let alive = true;
     void endpoint
-      .call<BaseGrantInfo[]>({
+      .call<BasePermissions>({
         op: "grants",
+        review: true,
         source: catalog.source,
         ...(!tableId || all ? {} : { tableId }),
       })
       .then(
         (rows) => {
           if (alive) {
-            setGrants({ key: grantKey, rows });
+            setGrants({ key: grantKey, ...rows });
             setError(false);
           }
         },
@@ -308,6 +331,36 @@ function Access({ loaded }: { loaded: Loaded }) {
       ) : null}
       {notice ? <AppText>{notice}</AppText> : null}
       {!grants?.length && grants ? <AppText>{gt`No active permissions`}</AppText> : null}
+      {legacy.map((item) => {
+        const destination = choices.find(
+          (d) => d.mini.identity.id === endpoint.identity.id && d.projectId === item.projectId,
+        );
+        return (
+          <View key={item.projectId + ":" + item.tableId} className="gap-2">
+            <AppText className="font-t3-medium">
+              {item.scratch ? gt`No project` : item.title} ·{" "}
+              {baseTableLabel(catalog, item.table, resolve)}
+            </AppText>
+            <AppText className="text-sm text-foreground-muted">
+              {item.scratch
+                ? gt`Previous access is paused. In “No project”, approve each question separately.`
+                : gt`Previous access is paused. Review the current fields to allow access again.`}
+            </AppText>
+            {!item.scratch && destination ? (
+              <BaseAction
+                label={gt`Review access`}
+                disabled={busy}
+                onPress={() => {
+                  setReviewId(item.tableId);
+                  choose(destinationKey(destination));
+                  schedule(false);
+                  setHistory(false);
+                }}
+              />
+            ) : null}
+          </View>
+        );
+      })}
       {grants?.map((g) => (
         <View key={g.grantId} className="gap-2">
           <AppText>
@@ -315,7 +368,7 @@ function Access({ loaded }: { loaded: Loaded }) {
               environments.find((e) => e.environmentId === g.mini)?.label ?? gt`Other computer`,
               choices.find((c) => c.mini.identity.id === g.mini && c.projectId === g.projectId)
                 ?.title,
-              all ? g.table : null,
+              all ? baseTableLabel(catalog, g.table, resolve) : null,
               g.scheduled ? gt`Scheduled tasks included` : null,
             ]
               .filter(Boolean)
@@ -332,12 +385,14 @@ function Access({ loaded }: { loaded: Loaded }) {
       ))}
       {table && choices.length ? (
         <View className="gap-2">
-          <AppText className="font-t3-medium">{gt`Allow project access`}</AppText>
+          <AppText className="font-t3-medium">
+            {gt`Allow project access`} · {baseTableLabel(catalog, table.name, resolve)}
+          </AppText>
           {choices.map((c) => (
             <BaseAction
-              key={c.mini.identity.id + c.projectId}
+              key={destinationKey(c)}
               label={(c === recipient ? "✓ " : "") + c.label + " · " + c.title}
-              onPress={() => choose(c)}
+              onPress={() => choose(destinationKey(c))}
             />
           ))}
           {recipient ? (
@@ -363,7 +418,7 @@ function Access({ loaded }: { loaded: Loaded }) {
               />
               <BaseAction
                 label={gt`Always allow this project`}
-                disabled={busy}
+                disabled={busy || stale === catalog}
                 onPress={() => void run(allow)}
               />
             </>
@@ -386,22 +441,114 @@ function Access({ loaded }: { loaded: Loaded }) {
     </ScrollView>
   );
 }
-export function NativeBasePage(props: Props) {
-  const session = useEnvironmentSessionId(props.environmentId);
+export function BaseConversations({
+  endpoint,
+  catalog,
+  tableId,
+  selectionId,
+  count,
+  close,
+}: {
+  endpoint: BaseEndpoint;
+  catalog: BaseCatalog;
+  tableId: string;
+  selectionId: string;
+  count: number;
+  close: () => void;
+}) {
+  const gt = useGT();
+  const navigation = useNavigation();
+  const shells = useThreadShells();
+  const [search, setSearch] = useState("");
+  const { environments } = useEnvironments();
+  const projects = useProjects();
+  const threads = useMemo(
+    () =>
+      baseConversationChoices(shells, projects, environments, search, {
+        newThread: gt`New thread`,
+        noProject: gt`No project`,
+      }),
+    [shells, projects, environments, search, gt],
+  );
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const table = catalog.tables.find((t) => t.id === tableId);
+  const resolve = useMessages();
+  const name = table ? baseTableLabel(catalog, table.name, resolve) : catalog.label;
+  const selected = count ? resolveBaseDockSelectionLabel(count, gt) : null;
+  const label = [
+    name,
+    catalog.label,
+    environments.find((m) => m.environmentId === catalog.source.environmentId)?.label,
+    selected,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const chip = selected ? name + " · " + selected : undefined;
+  const attach = async (host: EnvironmentId, threadId: ThreadId) => {
+    setBusy(true);
+    setFailed(false);
+    try {
+      const ref = await referenceSelection(
+        await mobileBaseClient(host),
+        threadId,
+        catalog.source,
+        tableId,
+        selectionId,
+        label,
+        endpoint,
+        chip,
+      );
+      appendComposerDraftText(scopedThreadKey(host, threadId), ref + " ");
+      close();
+      navigation.dispatch(
+        selectWorkspaceDetail({ name: "Thread", params: { environmentId: host, threadId } }),
+      );
+    } catch {
+      setFailed(true);
+    }
+    setBusy(false);
+  };
   return (
-    <Page
-      key={JSON.stringify([
-        session,
-        props.environmentId,
-        props.projectId,
-        props.dataId,
-        props.tableId,
-      ])}
-      {...props}
-    />
+    <View className="flex-1 gap-2 px-4 pt-2">
+      <AppText className="text-sm text-foreground-muted">{label}</AppText>
+      <TextInput
+        value={search}
+        onChangeText={setSearch}
+        accessibilityLabel={gt`Search threads`}
+        placeholder={gt`Search threads`}
+        autoCorrect={false}
+        className="min-h-11 rounded-xl bg-subtle px-3 text-foreground"
+      />
+      {failed ? <AppText>{gt`Could not verify access. Try again when connected.`}</AppText> : null}
+      <LegendList
+        style={{ flex: 1 }}
+        recycleItems
+        data={threads}
+        extraData={{ busy, environments, attach }}
+        renderScrollComponent={NativeScrollView}
+        contentContainerStyle={{ gap: 8, paddingBottom: 16 }}
+        keyboardShouldPersistTaps="handled"
+        keyExtractor={(t) => scopedThreadKey(t.environmentId, t.id)}
+        renderItem={({ item: t }) => (
+          <BaseAction
+            disabled={busy}
+            label={[t.title, t.project, t.host].filter(Boolean).join(" · ")}
+            onPress={() => void attach(t.environmentId, t.id)}
+          />
+        )}
+        ListEmptyComponent={
+          <AppText>
+            {search.trim()
+              ? gt`No matching threads`
+              : gt`Start a conversation to add a Base selection.`}
+          </AppText>
+        }
+      />
+    </View>
   );
 }
-function Page({
+export function NativeBasePage({
   environmentId,
   dataId,
   initialPermissions,
@@ -412,11 +559,10 @@ function Page({
   manage,
 }: Props) {
   const gt = useGT();
+  const resolve = useMessages();
   const top = useBarOverlap();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
-  const threads = useThreadShells();
-  const { environments } = useEnvironments();
   const [count, setCount] = useState(0);
   const [selection, setSelection] = useState("");
   const [permissions, showPermissions] = useState(!!initialPermissions);
@@ -450,43 +596,29 @@ function Page({
       }
     };
     void open().catch((e) => {
-      if (current) setError(isBaseProblem(e) ? e.code : "offline");
+      if (current) {
+        setLoaded(undefined);
+        setSelection("");
+        setError(isBaseProblem(e) ? e.code : "offline");
+      }
     });
     return () => {
       current = false;
     };
   }, [attempt, environmentId, dataId, projectId, choice, result]);
-  const attach = async (host: EnvironmentId, threadId: ThreadId) => {
-    if (!loaded?.tableId) return;
-    const ref = await referenceSelection(
-      await mobileBaseClient(host),
-      threadId,
-      loaded.catalog.source,
-      loaded.tableId,
-      selection,
-      [
-        title,
-        loaded.catalog.label,
-        environments.find((m) => m.environmentId === environmentId)?.label,
-        count ? resolveBaseDockSelectionLabel(count, gt) : null,
-      ]
-        .filter(Boolean)
-        .join(" · "),
-      loaded.endpoint,
-    );
-    appendComposerDraftText(scopedThreadKey(host, threadId), ref + " ");
-    setSelection("");
-    navigation.dispatch(
-      selectWorkspaceDetail({ name: "Thread", params: { environmentId: host, threadId } }),
-    );
-  };
+  const choosingTable = !tableId && !!choice && !!loaded && loaded.catalog.tables.length > 1;
+  const hasParent = !!selection || (!initialPermissions && (permissions || choosingTable));
   const back = () => {
     if (selection) setSelection("");
     else if (initialPermissions) navigation.goBack();
     else if (permissions) showPermissions(false);
-    else if (!tableId && choice && loaded && loaded.catalog.tables.length > 1) choose(undefined);
+    else if (choosingTable) choose(undefined);
     else navigation.goBack();
   };
+  useHardwareBack(hasParent, () => {
+    back();
+    return true;
+  });
   return (
     <View className="flex-1 bg-screen" style={{ paddingTop: top, paddingBottom: insets.bottom }}>
       <SettingsAppBar
@@ -497,6 +629,7 @@ function Page({
               ? gt`Access permissions`
               : (title ?? loaded?.catalog.label ?? gt`Base`)
         }
+        guardBack={hasParent}
         onBack={back}
       />
       {error ? (
@@ -528,29 +661,23 @@ function Page({
         </View>
       ) : null}
       {!loaded && !error ? <AppText className="p-4">{gt`Opening Base…`}</AppText> : null}
-      {loaded && permissions ? <Access loaded={loaded} /> : null}
-      {selection ? (
-        <ScrollView contentContainerClassName="gap-2 p-4">
-          {threads.map((t) => (
-            <BaseAction
-              key={scopedThreadKey(t.environmentId, t.id)}
-              label={[
-                t.title || gt`New thread`,
-                environments.find((e) => e.environmentId === t.environmentId)?.label,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-              onPress={() => void attach(t.environmentId, t.id).catch(() => setError("offline"))}
-            />
-          ))}
-          {!threads.length ? (
-            <AppText>{gt`Start a conversation to add a Base selection.`}</AppText>
-          ) : null}
-        </ScrollView>
+      {loaded && permissions ? (
+        <Access loaded={loaded} onStale={() => retry((v) => ({ key: v.key + 1, code: "" }))} />
+      ) : null}
+      {selection && loaded?.tableId ? (
+        <BaseConversations
+          endpoint={loaded.endpoint}
+          catalog={loaded.catalog}
+          tableId={loaded.tableId}
+          selectionId={selection}
+          count={count}
+          close={() => setSelection("")}
+        />
       ) : null}
       {loaded?.tableId ? (
         <View className="flex-1" style={selection || permissions ? { display: "none" } : undefined}>
           <Table
+            key={baseDocumentKey(loaded.endpoint, loaded.catalog, loaded.tableId)}
             loaded={loaded}
             result={result}
             ask={(id, n) => {
@@ -562,7 +689,11 @@ function Page({
       ) : loaded && !permissions ? (
         <ScrollView contentContainerClassName="gap-2 p-4">
           {loaded.catalog.tables.map((t) => (
-            <BaseAction key={t.id} label={t.name} onPress={() => choose(t.id)} />
+            <BaseAction
+              key={t.id}
+              label={baseTableLabel(loaded.catalog, t.name, resolve)}
+              onPress={() => choose(t.id)}
+            />
           ))}
           {!loaded.catalog.tables.length ? <AppText>{gt`No visible tables`}</AppText> : null}
         </ScrollView>

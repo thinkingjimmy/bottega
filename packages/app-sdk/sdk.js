@@ -292,6 +292,9 @@
         ? { setHeader: (header) => request("ui.setHeader", header) }
         : {}),
       ...(capabilities?.setDock ? { setDock: (dock) => request("ui.setDock", dock) } : {}),
+      ...(capabilities?.askBase
+        ? { askBase: (selection) => request("ui.askBase", selection) }
+        : {}),
       ...(capabilities?.setMenu ? { setMenu: (menu) => request("ui.setMenu", menu) } : {}),
       ...(capabilities?.setSearch ? { setSearch: (state) => request("ui.setSearch", state) } : {}),
       ...(capabilities?.togglePin ? { togglePin: () => request("ui.togglePin", {}) } : {}),
