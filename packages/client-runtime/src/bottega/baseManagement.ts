@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { AuthAccessWriteScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { BASE_X_SUMMARY_FIELDS } from "@t3tools/contracts/bottega";
 import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import type {
   BaseApprovalCard,
@@ -59,6 +60,9 @@ export async function authorizeProject(
       target.projectId === projectId)
   )
     throw new BaseProblem({ code: "denied" });
+  const shown = catalog.tables.find((table) => table.id === tableId);
+  if (!shown) throw new BaseProblem({ code: "stale" });
+  const names = shown.events ? BASE_X_SUMMARY_FIELDS : shown.fields.map((field) => field.name);
   const card = await mini.call<
     Pick<BaseApprovalCard, "requestId" | "caller" | "version" | "selectionId">
   >({ op: "setup", projectId, query });
@@ -67,6 +71,21 @@ export async function authorizeProject(
     scope: { source: catalog.source, tableId, query },
     asked: card.caller.asked,
   });
+  // The preview is signed later. First ensure it is still the selection shown to the user.
+  for (const plan of [preview.current, preview.persistent]) {
+    if (
+      plan.tableId !== shown.id ||
+      plan.tableVersion !== shown.version ||
+      !plan.fields ||
+      Object.keys(plan.fields).length !== names.length ||
+      names.some(
+        (name) =>
+          !Object.hasOwn(plan.fields, name) ||
+          plan.fields[name] !== shown.fields.find((field) => field.name === name)?.id,
+      )
+    )
+      throw new BaseProblem({ code: "stale" });
+  }
   const receipt = await decideAccess(mini, pro, card, preview, "project", scheduled);
   if (receipt.state !== "approved") throw new BaseProblem({ code: "unavailable" });
 }

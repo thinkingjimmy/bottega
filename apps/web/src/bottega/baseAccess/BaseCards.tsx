@@ -4,11 +4,12 @@
  * [POS]: Trusted host UI. Source discovery is client-local and only runs for a pending request.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { xTableLabel } from "@t3tools/client-runtime/bottega/base-access";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import { createContext, use, useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { DatabaseIcon } from "lucide-react";
-import { T, useGT } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
 import { EnvironmentId, type ThreadId } from "@t3tools/contracts/baseSchemas";
 import { AuthAccessWriteScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import { BaseDialog } from "./BaseDialog";
@@ -541,6 +542,7 @@ function Pending({ card, mini, refresh }: Props) {
 }
 function Card({ card, mini, refresh }: Props) {
   const navigate = useNavigate();
+  const tableMessage = useMessages();
   const gt = useGT();
   const [error, setError] = useState(false);
   const [showSource, openSource] = useState(false);
@@ -579,7 +581,9 @@ function Card({ card, mini, refresh }: Props) {
           <DatabaseIcon />
           {[
             binding.label,
-            binding.table === "x_history" ? gt`Posts` : binding.table,
+            binding.source.target.kind === "appData"
+              ? xTableLabel(binding.table, tableMessage)
+              : binding.table,
             environments.find((m) => m.environmentId === binding.pro)?.label,
             typeof binding.query.date === "object" ? binding.query.date.start : null,
             binding.timeZone,

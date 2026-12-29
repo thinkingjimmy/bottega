@@ -26,6 +26,8 @@ import { restoreFailedDraftThread, useComposerDraftStore } from "../../composerD
 import { useThreadPopoutStore, type ThreadPopout } from "../../threadPopoutStore";
 import { useBaseChatStore } from "../base/baseChatStore";
 import { SpaceWorkbenchCardTargetContext } from "../space/spaceWorkbenchContext";
+import { AppPaneToggle, StandaloneApp } from "./AppPane";
+import { appDetailFixture } from "./appFixtures";
 import { AppPage } from "./AppPage";
 
 const DEFAULT_BASE_TABLES = [
@@ -252,6 +254,7 @@ vi.mock("./AppProblem", () => ({
 vi.mock("./appNavigation", async () => {
   const { appDetailFixture } = await import("./appFixtures.ts");
   return {
+    usePanelApps: () => ({ published: [] }),
     AppMenu: () => <button type="button">App options</button>,
     useAppDetail: (app: { appId: string }) => {
       useSyncExternalStore(
@@ -931,4 +934,64 @@ it("opens BaseFilePane beside full-page Base on desktop and clears the anchored 
   expect(closeRect.right).toBeLessThanOrEqual(toggleRect.left + 1);
   await userEvent.click(closeButton);
   expect(tabletScreen.container.querySelector("[data-base-file-pane]")).toBeNull();
+});
+
+it("keeps standalone panel choices separate and mounts custom routes only once without nesting", async () => {
+  using _env = setup();
+  await page.viewport(1300, 800);
+  const notebook = appDetailFixture({ appId: "notebook" });
+  const other = appDetailFixture({ appId: "workbook" });
+  const workbook = {
+    ...other,
+    manifest: {
+      ...other.manifest,
+      panel: {
+        initiallyOpen: true,
+        tabs: [
+          { title: "Outline", route: "outline" },
+          { title: "Ideas", route: "ideas" },
+        ],
+      },
+    },
+  };
+  function Frame({ route }: { route?: string }) {
+    return <input aria-label={route} />;
+  }
+  const host = (app: typeof notebook, embedded = false) => (
+    <div style={{ display: "flex", width: 1100, height: 640 }}>
+      <StandaloneApp app={app} environmentId={environmentId} frame={<Frame />} embedded={embedded}>
+        <AppPaneToggle />
+      </StandaloneApp>
+    </div>
+  );
+  const key = (app: typeof notebook) =>
+    "bottega:app-panel:" + JSON.stringify([environmentId, app.projectId, app.appId]);
+  using _clean = {
+    [Symbol.dispose]: () => {
+      for (const app of [notebook, workbook]) localStorage.removeItem(key(app));
+    },
+  };
+  await using screen = await render(host(notebook));
+  const toggle = () =>
+    screen.container.querySelector<HTMLButtonElement>("[data-right-panel-toggle]")!;
+  expect(toggle().getAttribute("aria-pressed")).toBe("false");
+  await userEvent.click(toggle());
+  await screen.rerender(host(workbook));
+  expect(toggle().getAttribute("aria-pressed")).toBe("true");
+  const input = screen.container.querySelector<HTMLInputElement>('input[aria-label="outline"]')!;
+  await userEvent.fill(input, "Notes");
+  await userEvent.click(screen.getByRole("tab", { name: "Ideas" }));
+  await userEvent.click(toggle());
+  await userEvent.click(toggle());
+  await userEvent.click(screen.getByRole("tab", { name: "Outline" }));
+  expect(screen.container.querySelector('input[aria-label="outline"]')).toBe(input);
+  expect(input.value).toBe("Notes");
+  await userEvent.click(toggle());
+  await screen.rerender(host(notebook));
+  expect(toggle().getAttribute("aria-pressed")).toBe("true");
+  await screen.rerender(host(workbook));
+  expect(toggle().getAttribute("aria-pressed")).toBe("false");
+  await screen.rerender(host(workbook, true));
+  expect(screen.container.querySelector("[data-app-workspace]")).toBeNull();
+  expect(toggle()).toBeNull();
 });

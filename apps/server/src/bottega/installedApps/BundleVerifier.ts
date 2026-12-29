@@ -45,6 +45,7 @@ const ALLOWED_MANIFEST_TOP_KEYS = new Set([
   "tables",
   "sdk",
   "supportedClients",
+  "panel",
   "minClientVersion",
   "schemaVersion",
 ]);
@@ -584,6 +585,10 @@ function parseAndValidateManifest(
       );
     }
     if (manifest.browser.observe) {
+      const { thumbnails } = manifest.browser.observe;
+      if (thumbnails && thumbnails.origin !== entry.allowedThumbnailOrigin) {
+        throw failBundle(`Thumbnail origin is not allowed for "${entry.packageId}".`);
+      }
       const allowedPaths = new Set(entry.allowedObservePaths);
       for (const path of manifest.browser.observe.paths) {
         if (!allowedPaths.has(path)) {

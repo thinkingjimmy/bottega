@@ -247,6 +247,55 @@ it.effect(
       expect(() =>
         resolvePlan(catalog, table, { date: "today", distinct: "view_count" }, now, now),
       ).toThrow();
+      yield* app.migrate({
+        dataId,
+        source: "app:x-reader",
+        name: "004_x_library",
+        tables: ["x_opened", "x_bookmarks", "x_likes", "x_private"].map((name) => ({
+          name,
+          description: name,
+        })),
+        sql: `CREATE TABLE x_opened(account TEXT,post_id TEXT,first_opened_at TEXT,last_opened_at TEXT,open_count INTEGER, PRIMARY KEY(account,post_id));
+             CREATE TABLE x_bookmarks(account TEXT,post_id TEXT,saved_at TEXT, PRIMARY KEY(account,post_id));
+             CREATE TABLE x_likes(account TEXT,post_id TEXT,saved_at TEXT,private_note TEXT, PRIMARY KEY(account,post_id));
+             CREATE TABLE x_private(token TEXT);
+             INSERT INTO x_opened VALUES('alice','A','2026-12-29T15:00:00.000Z','2026-12-29T15:00:00.000Z',3);`,
+      });
+      const library = yield* access({ action: "catalog" });
+      expect(library.tables.map((t) => t.name)).toEqual([
+        "x_bookmarks",
+        "x_history",
+        "x_likes",
+        "x_opened",
+      ]);
+      expect(library.tables.every((t) => !t.editable)).toBe(true);
+      const opened = library.tables.find((t) => t.name === "x_opened")!;
+      const likes = library.tables.find((t) => t.name === "x_likes")!;
+      expect(likes.fields.map((field) => field.name)).toEqual(["account", "post_id", "saved_at"]);
+      const likePlan = resolvePlan(library, likes, {}, now, now);
+      expect(covers(plan, likePlan)).toBe(false);
+      expect(() => resolvePlan(library, likes, { fields: ["private_note"] }, now, now)).toThrow();
+      const summaryPlan = resolvePlan(
+        library,
+        opened,
+        {
+          date: "today",
+          dateField: "last_opened_at",
+          aggregate: { group: "account", fn: "sum", field: "open_count" },
+        },
+        now,
+        now,
+      );
+      expect((yield* access({ plan: summaryPlan })).rows).toEqual([
+        { category: "alice", amount: 3 },
+      ]);
+      expect(yield* Effect.isFailure(access({ plan: { ...plan, tableId: opened.id } }))).toBe(true);
+      expect(
+        (yield* app.get({ dataId })).tables
+          .filter((t) => !t.hidden)
+          .map((t) => t.name)
+          .sort(),
+      ).toEqual(["x_bookmarks", "x_history", "x_likes", "x_opened"]);
       const before = yield* app.get({ dataId });
       expect(table.editable).toBe(false);
       expect(table.fields.some((field) => field.writable)).toBe(false);
@@ -306,6 +355,35 @@ it.effect(
       yield* check(3);
       yield* app.exec({ dataId, source: "app", sql: "DELETE FROM x_history WHERE post_id='C'" });
       yield* check(2);
+      yield* app.migrate({
+        dataId,
+        source: "app:x-reader",
+        tables: [{ name: "x_likes", description: "Likes" }],
+        name: "005_add_like_text",
+        sql: "ALTER TABLE x_likes ADD COLUMN body TEXT;",
+      });
+      const extended = yield* access({ action: "catalog" });
+      const amended = extended.tables.find((t) => t.name === "x_likes")!;
+      expect(covers(likePlan, resolvePlan(extended, amended, { fields: ["body"] }, now, now))).toBe(
+        false,
+      );
+      const beforeReplacement = resolvePlan(extended, amended, { fields: ["saved_at"] }, now, now);
+      yield* app.migrate({
+        dataId,
+        source: "app:x-reader",
+        tables: [{ name: "x_likes", description: "Likes" }],
+        name: "006_replace_like_time",
+        sql: "ALTER TABLE x_likes DROP COLUMN saved_at; ALTER TABLE x_likes ADD COLUMN saved_at TEXT;",
+      });
+      const replaced = yield* access({ action: "catalog" });
+      const replacement = replaced.tables.find((t) => t.name === "x_likes")!;
+      expect(
+        covers(
+          beforeReplacement,
+          resolvePlan(replaced, replacement, { fields: ["saved_at"] }, now, now),
+        ),
+      ).toBe(false);
+      expect(yield* Effect.isFailure(access({ plan: beforeReplacement }))).toBe(true);
     }).pipe(
       Effect.provide([NodeSqliteClient.layer({ filename: ":memory:" }), NodeFileSystem.layer]),
     ),

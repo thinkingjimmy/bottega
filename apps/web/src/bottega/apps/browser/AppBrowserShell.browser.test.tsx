@@ -1,6 +1,6 @@
 /**
  * [INPUT]: AppBrowserShell with a fake desktopBridge.appBrowser and an instrumented AppFrame stub.
- * [OUTPUT]: Real-browser tests covering host consent (Cancel/Browse only/Allow and record), kept-mounted collapsed panel, panel-open observation pause, Esc close order, external link banner, and OAuth sign-in helper.
+ * [OUTPUT]: Real-browser tests covering host consent (Cancel/Browse only/Allow and record), kept-mounted collapsed panel, side-by-side recording, Esc close order, external link routing, and OAuth sign-in helper.
  * [POS]: Browser tests for apps/web/src/bottega/apps/browser/AppBrowserShell.tsx.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -62,6 +62,7 @@ const appDetail: AppDetail = {
 };
 
 function installDesktopAppBrowserStub() {
+  const observations = new Set<Parameters<DesktopAppBrowserBridge["onObserveEvent"]>[0]>();
   const navListeners = new Set<(state: DesktopAppBrowserNavState) => void>();
   const externalListeners = new Set<(event: DesktopAppBrowserExternalLinkEvent) => void>();
   const observeStateCalls: Array<Parameters<DesktopAppBrowserBridge["setObserveState"]>[0]> = [];
@@ -84,7 +85,7 @@ function installDesktopAppBrowserStub() {
       observeStateCalls.push(input);
       return {
         generation: observeStateCalls.length,
-        active: input.granted && !input.paused && !input.panelOpen && input.subscribed,
+        active: input.granted && !input.paused && input.contentVisible && input.subscribed,
       };
     }),
     navigate: vi.fn(async () => {}),
@@ -94,7 +95,10 @@ function installDesktopAppBrowserStub() {
     closeDetail,
     closeSession: vi.fn(async () => {}),
     openSignInWindow,
-    onObserveEvent: () => () => {},
+    onObserveEvent: (listener) => {
+      observations.add(listener);
+      return () => observations.delete(listener);
+    },
     onNavStateChange: (listener) => {
       navListeners.add(listener);
       return () => navListeners.delete(listener);
@@ -123,6 +127,7 @@ function installDesktopAppBrowserStub() {
     openSignInWindow,
     openExternal,
     closeDetail,
+    observations,
     emitNav: (state: DesktopAppBrowserNavState) => {
       for (const listener of navListeners) listener(state);
     },
@@ -138,7 +143,7 @@ function installDesktopAppBrowserStub() {
   };
 }
 
-it("walks Cancel -> Reopen -> Allow and record, keeps the App mounted while collapsed, pauses on panel open, and closes on Esc", async () => {
+it("walks Cancel -> Reopen -> Allow and record, keeps the App mounted while collapsed, records beside an open panel, and closes on Esc", async () => {
   window.localStorage.clear();
   const stub = installDesktopAppBrowserStub();
   using _restore = {
@@ -151,6 +156,7 @@ it("walks Cancel -> Reopen -> Allow and record, keeps the App mounted while coll
 
   let capturedBridge: AppBrowserBridgeController | undefined;
   let frameMountCount = 0;
+  const delivered = vi.fn();
 
   function StubFrame({ bridge }: { readonly bridge: AppBrowserBridgeController }) {
     capturedBridge = bridge;
@@ -168,7 +174,12 @@ it("walks Cancel -> Reopen -> Allow and record, keeps the App mounted while coll
         manifest={manifest}
         environmentId={EnvironmentId.make("env-1")}
         hostOnline
-        renderAppFrame={({ browserBridge }) => {
+        renderAppFrame={({ browserBridge, browserBridgeHandleRef }) => {
+          browserBridgeHandleRef.current = {
+            pushBrowserState: () => {},
+            pushBrowserCapabilities: () => {},
+            pushBrowserObserveEvent: delivered,
+          };
           frameMountCount++;
           return <StubFrame bridge={browserBridge} />;
         }}
@@ -222,16 +233,16 @@ it("walks Cancel -> Reopen -> Allow and record, keeps the App mounted while coll
     expect(stub.observeStateCalls.at(-1)).toMatchObject({
       granted: true,
       paused: false,
-      panelOpen: false,
+      contentVisible: true,
       subscribed: true,
     });
   });
 
-  // Opening panel pauses observation immediately while keeping webview mounted.
-  await userEvent.click(screen.getByRole("button", { name: "Recently viewed" }));
+  // Opening a split panel leaves the primary visible.
+  await userEvent.click(screen.getByRole("button", { name: "Toggle right panel" }));
   expect(screen.container.querySelector('[data-app-browser-panel="open"]')).not.toBeNull();
   await vi.waitFor(() => {
-    expect(stub.observeStateCalls.at(-1)).toMatchObject({ panelOpen: true });
+    expect(stub.observeStateCalls.at(-1)).toMatchObject({ contentVisible: true });
   });
 
   // Clicking inside panel grants a one-time detail interaction token -> opens non-observable detail overlay.
@@ -241,6 +252,13 @@ it("walks Cancel -> Reopen -> Allow and record, keeps the App mounted while coll
   });
   expect(screen.container.querySelector("[data-app-browser-detail-overlay]")).not.toBeNull();
   expect(screen.container.querySelector('[data-app-browser-webview="detail"]')).not.toBeNull();
+
+  // A failed document followed by a passive reload cannot redeem the old click.
+  const detail = screen.container.querySelector('[data-app-browser-webview="detail"]')!;
+  detail.dispatchEvent(Object.assign(new Event("did-fail-load"), { isMainFrame: true }));
+  for (const emit of stub.observations)
+    emit({ sessionId, event: { kind: "opened", path: "/alice/item/42", account: "demo" } });
+  expect(delivered).not.toHaveBeenCalled();
 
   // Esc closes detail first, then closes panel on second Esc.
   await userEvent.keyboard("{Escape}");
@@ -254,16 +272,16 @@ it("walks Cancel -> Reopen -> Allow and record, keeps the App mounted while coll
     expect(screen.container.querySelector('[data-app-browser-panel="collapsed"]')).not.toBeNull();
   });
 
-  // External link banner surfaces target hostname and opens via openExternal.
+  // Modified clicks always bypass the preview.
   await act(async () => {
     stub.emitExternal({
       sessionId,
       url: "https://outside.example/post",
       hostname: "outside.example",
+      system: true,
     });
   });
-  expect(screen.container.querySelector("[data-app-browser-external-link]")).not.toBeNull();
-  await userEvent.click(screen.getByRole("button", { name: "Open in browser" }));
+
   expect(stub.openExternal).toHaveBeenCalledWith("https://outside.example/post");
 
   expect(frameMountCount).toBeGreaterThan(0);

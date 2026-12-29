@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Validated AppBrowserManifest, active browser profile metadata, and user decision callbacks.
- * [OUTPUT]: Host-rendered consent surface drawn outside both the webview and the App iframe, never auto-retrying after Cancel.
+ * [OUTPUT]: Host consent for viewing, recording visible cards and any requested image previews.
  * [POS]: Permission gate rendered by AppBrowserShell before loading a website or starting card observation.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -107,6 +107,22 @@ export function AppBrowserConsent({
                     <Var>{manifest.observe.paths.join(", ")}</Var>.
                   </T>
                 </p>
+                {manifest.observe.interactions && (
+                  <p className="mt-1.5">
+                    <T>
+                      It can also save your public handle, posts you open, and changes you make to
+                      likes and bookmarks on these cards and their details.
+                    </T>
+                  </p>
+                )}
+                {manifest.observe.thumbnails ? (
+                  <p className="mt-1.5">
+                    <T>
+                      It can also save thumbnails of images and video covers from{" "}
+                      <Var>{new URL(manifest.observe.thumbnails.origin).hostname}</Var>.
+                    </T>
+                  </p>
+                ) : null}
                 <p className="mt-1.5 text-xs text-muted-foreground">
                   <T>
                     Login pages, messages, forms, password inputs, dialogs, and other pages stay

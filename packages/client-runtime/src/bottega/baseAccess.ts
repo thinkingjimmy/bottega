@@ -4,6 +4,7 @@
  * [POS]: Shared by web, desktop and native hosts. The frame never receives keys or RPC access.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { msg } from "gt-i18n";
 import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { ComposerContextId } from "@t3tools/contracts/composerContext";
 import { formatComposerContextReference } from "@t3tools/shared/composerContextReferences";
@@ -29,6 +30,21 @@ import * as Schema from "effect/Schema";
 import { rememberBaseDraft } from "./baseDrafts.ts";
 export { baseSelectionLabel } from "./baseDrafts.ts";
 
+export function xTableLabel(table: string, resolve: (message: string) => string) {
+  switch (table) {
+    case "x_history":
+      return resolve(msg("Posts"));
+    case "x_opened":
+      return resolve(msg("Opened posts"));
+    case "x_bookmarks":
+      return resolve(msg("Bookmarks"));
+    case "x_likes":
+      return resolve(msg("Likes"));
+    default:
+      return table;
+  }
+}
+
 function isPostSummary(query: BaseQuery) {
   return (
     query.fields?.length === BASE_X_SUMMARY_FIELDS.length &&
@@ -39,7 +55,10 @@ function isPostSummary(query: BaseQuery) {
 export function describeBasePeriod({
   timeZone,
   current,
-}: Pick<BaseScopePreview, "timeZone" | "current">) {
+}: {
+  timeZone: string;
+  current: Pick<BaseScopePreview["current"], "query" | "days">;
+}) {
   // The query description already contains fixed dates.
   const { days, query } = current;
   if (!days?.length || typeof query.date === "object") return timeZone;

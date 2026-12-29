@@ -49,6 +49,7 @@ import { isElectron } from "~/env";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { SpaceAppDataPage } from "../space/SpaceAppDataPage";
 import { AppFrame } from "./AppFrame";
+import { StandaloneApp, AppPaneToggle } from "./AppPane";
 import { resolveEmbedOrigin } from "./appNavigation";
 import { AppBrowserShell } from "./browser/AppBrowserShell";
 import {
@@ -548,34 +549,46 @@ export function InstalledAppPage({
     detail.manifest.browser && typeof window !== "undefined" && window.desktopBridge?.appBrowser,
   );
 
+  if (!resolvedEnvironmentId) return null;
+  const appFrame = useBrowserShell ? null : renderFrame();
   return (
     <SidebarInset data-installed-app-desktop="">
-      <WorkspacePageHeader electron={isDesktop} className="border-b border-border/60">
-        <Link
-          to="/apps"
-          className="[-webkit-app-region:no-drag] flex shrink-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ChevronLeftIcon className="size-4" />
-          <T>Apps</T>
-        </Link>
-        <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{detail.name}</h1>
-        <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-2xs text-muted-foreground">
-          v{detail.version}
-        </span>
-        {actionsMenu}
-      </WorkspacePageHeader>
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-row">
-        {useBrowserShell && detail.manifest.browser && resolvedEnvironmentId ? (
-          <AppBrowserShell
-            app={frameApp}
-            manifest={detail.manifest.browser}
-            environmentId={resolvedEnvironmentId}
-            renderAppFrame={renderFrame}
-          />
-        ) : (
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">{renderFrame()}</div>
-        )}
-      </div>
+      <StandaloneApp
+        embedded={useBrowserShell}
+        app={frameApp}
+        environmentId={resolvedEnvironmentId}
+        frame={appFrame}
+      >
+        <WorkspacePageHeader electron={isDesktop} className="border-b border-border/60">
+          <Link
+            to="/apps"
+            className="[-webkit-app-region:no-drag] flex shrink-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+          >
+            <ChevronLeftIcon className="size-4" />
+            <T>Apps</T>
+          </Link>
+          <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{detail.name}</h1>
+          <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-2xs text-muted-foreground">
+            v{detail.version}
+          </span>
+          {actionsMenu}
+          <AppPaneToggle />
+        </WorkspacePageHeader>
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-row">
+          {useBrowserShell && detail.manifest.browser && resolvedEnvironmentId ? (
+            <AppBrowserShell
+              key={JSON.stringify([resolvedEnvironmentId, detail.installationId])}
+              app={frameApp}
+              manifest={detail.manifest.browser}
+              environmentId={resolvedEnvironmentId}
+              frame={renderFrame()}
+              renderAppFrame={renderFrame}
+            />
+          ) : (
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">{appFrame}</div>
+          )}
+        </div>
+      </StandaloneApp>
       {uninstallDialog}
     </SidebarInset>
   );

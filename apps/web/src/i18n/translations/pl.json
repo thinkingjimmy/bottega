@@ -707,7 +707,6 @@
   "06488e13efb35ebc": "Lokalizacja worktree",
   "064952735a6b1186": "Odstęp",
   "064af21492c230de": "Nie udało się wysłać odpowiedzi. Spróbuj ponownie.",
-  "06505a35a712feb6": "Ostatnio oglądane",
   "0652b727552bc684": "Nieprzezroczystość szkła",
   "065d4e8c98bf7fd1": "Przeinstaluj pomocnika",
   "066001599b487d19": ["Skopiuj wiadomość i otwórz ", ["app"]],
@@ -3533,6 +3532,7 @@
   "1f4cbbe2dbf718ea": "Połącz środowisko, aby zobaczyć jego uruchomienia workflowów.",
   "1f4dc1494d57db1f": "Sign in to Bottega Connect before unlinking Bottega account.",
   "1f52ac7bf9eba697": "Dodaj model niestandardowy",
+  "1f5d3070e5e665c7": "Polubienia",
   "1f5e04895bb5ed00": ["Wątek, ", ["title"]],
   "1f6bf8c7cb64883d": "Ładowanie ustawień dostawcy",
   "1f6f71b5cd8be993": ["Lokalnie · ", ["branch"]],
@@ -4661,6 +4661,7 @@
     "."
   ],
   "2972f2817ea47c52": "Łączenie…",
+  "297f415036fbc412": "Historia",
   "2986641f41a54a69": "Wyłącz zawijanie wierszy",
   "29896686c8f8f380": [["host"], " nie odpowiedział podczas konfigurowania połączenia."],
   "299583213d216715": "skalowanie zmniejszanie 2000px oryginał pełna rozdzielczość zdjęcie zrzut ekranu przesyłanie edytor",
@@ -5605,6 +5606,15 @@
   "31e1de387cb2bfdf": "Nie udało się uruchomić automatyzacji",
   "31e5f73dbc12baa1": "Ten dokument ma zbyt dużo treści do podglądu.",
   "31effb8eda96d61c": "Klucz zarządzania",
+  "31f3ea55b4b56786": [
+    "Aplikacja może też zapisywać miniatury obrazów i okładek filmów z serwisu",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
   "31f9b9adac633168": "Brak pozostałego kredytu resetu.",
   "320889a026aa8c2a": ["Dodawanie worktree repozytorium ", ["name"], "..."],
   "320abbac2c297ca3": "Włączyć dostęp do sieci?",
@@ -7773,6 +7783,7 @@
   "42b5d2e261922d73": "Zastąpiona próba",
   "42c2b330d1501e1d": "Załącznik jest niedostępny.",
   "42c550438a206e01": "Kolor",
+  "42c6c0486bdbd86f": "Nie można otworzyć tego adresu",
   "42ca532c7d78db39": "Nie można zmienić rozmiaru viewportu przeglądarki",
   "42d4320e289ee692": [
     "Zainstalować aktualizację ",
@@ -13052,6 +13063,7 @@
       }
     ]
   ],
+  "6dea4dc38d9374c9": "Wstrzymano historię czytania",
   "6deb22ebaa03dd0c": "Retrying",
   "6df173423afc9e8e": "Zanim wygaśnie pamięć podręczna (beta)",
   "6df3345c815af545": "Folders without git",
@@ -17114,6 +17126,7 @@
   "90fc5f40ed8b2f39": "Wył.",
   "90fd3904213bd41a": "Do mnie w przyszłości",
   "91024f68f8908901": "Brak serwerów MCP",
+  "910282cebfaaf4f7": "Aplikacja może też zapisać publiczną nazwę użytkownika, otwarte wpisy oraz zmiany polubień i zakładek na tych kartach i stronach szczegółów.",
   "91036859cbc457cc": "Wklejanie do terminala przerwane. Wklej ponownie, gdy terminal będzie gotowy.",
   "9118979e7d982335": "Gotowy do przeglądu",
   "9119efe941b9fc8c": "Zablokowany",
@@ -27185,6 +27198,7 @@
   "e5898d81e5421df5": "Ten serwer MCP już nie istnieje.",
   "e593fe77f4223f91": ["Używa niestandardowych interwałów. Wspólne zasady: ", ["profile"], "."],
   "e5a415ec6e6134ad": "W kolejce",
+  "e5b36df379dec8f0": "Otwarte wpisy",
   "e5b509b5b752259f": "Nie można już znaleźć tego projektu ani transferu.",
   "e5b72721f81ce828": "Nie udało się odczytać limitów",
   "e5b98b9e13862f12": [
@@ -28852,13 +28866,6 @@
     ["provider"],
     ", który nie jest tutaj skonfigurowany, więc użyto Twojego domyślnego modelu."
   ],
-  "f34c3db0cbef5687": [
-    "Link zewnętrzny: ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
   "f3534942199be85d": "To teraz Twój ciemny motyw.",
   "f354033bb8083076": "Use this computer from any device.",
   "f354124cf85736d0": "Bardziej dokładny",
@@ -29266,6 +29273,7 @@
     "."
   ],
   "f7551c16659295e4": ["Komentarze (", ["count"], ")"],
+  "f75948ebb1afa828": "Zakładki",
   "f76ea65218a25f9f": "Wymagana weryfikacja SSH",
   "f77ac1fe59643605": "Nagłówki muszą być prawidłowym JSON-em.",
   "f77d000c0710f066": "Włącz",
@@ -29988,6 +29996,7 @@
     ]
   ],
   "fde32582280275c3": "Układ worktree",
+  "fde4e843d123ffe2": "Zamknij kartę",
   "fde6363e9a175991": "Wczytywanie manifestu licencji trwało zbyt długo.",
   "fdea91327651f5de": "Codex jest połączony i gotowy do czatu.",
   "fdeb205d613d82e7": ["Open artifact ", ["title"]],

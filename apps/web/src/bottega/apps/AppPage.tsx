@@ -50,6 +50,7 @@ import { ViewOnly, WorkspaceGate, type WorkspaceFrame } from "./WorkspaceAccess"
 import { InstalledProjectSurface } from "./InstalledProjectPage";
 import { parseInstalledProjectKey } from "./routes/installedProject";
 import { AppFrame } from "./AppFrame";
+import { StandaloneApp, AppPaneToggle } from "./AppPane";
 import { AppBrowserShell } from "./browser/AppBrowserShell";
 import { AppProblemIndicator, appReloadKey } from "./AppProblem";
 import type { AppOpenProjectFileStatus, AppProjectFileOpenRequest, AppSurface } from "./appBridge";
@@ -254,6 +255,7 @@ function AppPageHeader({
           reloadKey={reloadKey}
           placement="header"
         />
+        <AppPaneToggle />
         <ProjectMoveHeaderStatusPill environmentId={environmentId} projectId={app.projectId} />
         {narrowBaseChat ? <NarrowBaseChatButton control={narrowBaseChat} /> : null}
         <Button
@@ -300,6 +302,7 @@ function AppPageHeader({
       <div className="[-webkit-app-region:no-drag]">
         <AppMenu app={app} environmentId={environmentId} route={route} />
       </div>
+      <AppPaneToggle />
     </WorkspacePageHeader>
   );
 }
@@ -597,7 +600,7 @@ function LoadedAppView({
     />
   );
   const useDesktopBrowserShell = Boolean(
-    surface === "page" &&
+    surface !== "panel" &&
     current.manifest.browser &&
     isElectron &&
     typeof window !== "undefined" &&
@@ -633,125 +636,150 @@ function LoadedAppView({
       )}
       data-app-view={surface}
     >
-      {surface === "window" ? <title>{current.name}</title> : null}
-      {surface === "page" && sidebar ? (
-        <AppPageHeader
-          app={current}
-          environmentId={environmentId}
-          route={currentRoute}
-          reloadKey={reloadKey}
-          sidebar={sidebar}
-          baseHeader={isBasePage ? baseHeader : undefined}
-          narrowBaseChat={
-            showHeaderBaseChatToggle
-              ? {
-                  open: narrowChatOpen,
-                  attention: baseChatAttention,
-                  onToggle: handleToggleNarrowChat,
-                }
-              : undefined
-          }
-          visitedTableList={visitedTableList}
-          onBaseBack={() => setBackSignal((count) => count + 1)}
-          onBaseMore={() => setOpenMenuSignal((count) => count + 1)}
-          viewOnly={workspace?.access.write.length === 0}
-          forceShow={frameFailed}
-          fromSpace={fromSpace}
-          spaceReturnSearch={spaceReturnSearch}
-        />
-      ) : null}
-      {surface === "window" ? (
-        <div className="flex min-w-0 items-center gap-2 border-b border-border px-3 py-1.5">
-          <AppWindow className="size-4 shrink-0 text-muted-foreground" />
-          <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{current.name}</h2>
-          {workspace?.access.write.length === 0 ? <ViewOnly /> : null}
-          <AppProblemIndicator
-            app={current}
-            environmentId={environmentId}
-            reloadKey={reloadKey}
-            placement="header"
-          />
-          <AppMenu
+      <StandaloneApp
+        embedded={surface === "panel" || useDesktopBrowserShell}
+        app={current}
+        environmentId={environmentId}
+        frame={appFrame}
+        projectBound
+      >
+        {surface === "window" ? <title>{current.name}</title> : null}
+        {surface === "page" && sidebar ? (
+          <AppPageHeader
             app={current}
             environmentId={environmentId}
             route={currentRoute}
-            beside={false}
-            windowed
-          />
-        </div>
-      ) : null}
-      {surface === "page" ? (
-        <ProjectMoveTargetNotices environmentId={environmentId} projectId={current.projectId} />
-      ) : null}
-      {isBasePage ? (
-        <div className="relative flex min-h-0 min-w-0 flex-1 flex-row">
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">{appFrame}</div>
-          {filePane}
-          {showBaseChatPane && currentTable && currentTableId ? (
-            <BaseChatPane
-              key={tableKey ?? currentTableId}
-              environmentId={environmentId}
-              projectId={current.projectId}
-              tableName={currentTable}
-              tableId={currentTableId}
-              createdByThreadId={currentTableEntry?.createdByThread}
-              focusSignal={chatFocusSignal}
-              presentation={showOverlayBaseChatPane ? "overlay" : "split"}
-              onClose={showOverlayBaseChatPane ? () => setNarrowChatTableKey(null) : undefined}
-              onOpenBaseRoute={handleOpenBaseRoute}
-            />
-          ) : null}
-          {showAnchoredBaseChatToggle ? (
-            <div
-              data-base-chat-toggle-anchor=""
-              className={cn(
-                "pointer-events-none absolute top-0 right-3 z-40 h-[var(--workspace-topbar-height)] items-center [-webkit-app-region:no-drag]",
-                hostCanSplitBaseChat ? "flex" : "hidden md:flex",
-              )}
-            >
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Toggle
-                      variant="ghost"
-                      size="sm"
-                      pressed={showBaseChatPane}
-                      onPressedChange={handleAnchoredToggle}
-                      aria-label={showBaseChatPane ? gt`Hide conversation` : gt`Open conversation`}
-                      className="pointer-events-auto"
-                    />
+            reloadKey={reloadKey}
+            sidebar={sidebar}
+            baseHeader={isBasePage ? baseHeader : undefined}
+            narrowBaseChat={
+              showHeaderBaseChatToggle
+                ? {
+                    open: narrowChatOpen,
+                    attention: baseChatAttention,
+                    onToggle: handleToggleNarrowChat,
                   }
-                >
-                  <PanelRightIcon className="size-4" />
-                </TooltipTrigger>
-                <TooltipPopup side="bottom">
-                  {showBaseChatPane ? gt`Hide conversation` : gt`Open conversation`}
-                </TooltipPopup>
-              </Tooltip>
-            </div>
-          ) : null}
-        </div>
-      ) : surface === "panel" ? (
-        <>
-          {appFrame}
-          {filePane}
-        </>
-      ) : useDesktopBrowserShell && current.manifest.browser ? (
-        <div className="relative flex min-h-0 min-w-0 flex-1 flex-row">
-          <AppBrowserShell
-            app={current}
-            manifest={current.manifest.browser}
-            environmentId={environmentId}
-            renderAppFrame={renderAppFrame}
+                : undefined
+            }
+            visitedTableList={visitedTableList}
+            onBaseBack={() => setBackSignal((count) => count + 1)}
+            onBaseMore={() => setOpenMenuSignal((count) => count + 1)}
+            viewOnly={workspace?.access.write.length === 0}
+            forceShow={frameFailed}
+            fromSpace={fromSpace}
+            spaceReturnSearch={spaceReturnSearch}
           />
-          {filePane}
-        </div>
-      ) : (
-        <div className="relative flex min-h-0 min-w-0 flex-1 flex-row">
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">{appFrame}</div>
-          {filePane}
-        </div>
-      )}
+        ) : null}
+        {surface === "window" ? (
+          <div className="flex min-w-0 items-center gap-2 border-b border-border px-3 py-1.5">
+            <AppWindow className="size-4 shrink-0 text-muted-foreground" />
+            <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{current.name}</h2>
+            {workspace?.access.write.length === 0 ? <ViewOnly /> : null}
+            <AppProblemIndicator
+              app={current}
+              environmentId={environmentId}
+              reloadKey={reloadKey}
+              placement="header"
+            />
+            <AppMenu
+              app={current}
+              environmentId={environmentId}
+              route={currentRoute}
+              beside={false}
+              windowed
+            />
+            <AppPaneToggle />
+          </div>
+        ) : null}
+        {surface === "page" ? (
+          <ProjectMoveTargetNotices environmentId={environmentId} projectId={current.projectId} />
+        ) : null}
+        {isBasePage ? (
+          <div className="relative flex min-h-0 min-w-0 flex-1 flex-row">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">{appFrame}</div>
+            {filePane}
+            {showBaseChatPane && currentTable && currentTableId ? (
+              <BaseChatPane
+                key={tableKey ?? currentTableId}
+                environmentId={environmentId}
+                projectId={current.projectId}
+                tableName={currentTable}
+                tableId={currentTableId}
+                createdByThreadId={currentTableEntry?.createdByThread}
+                focusSignal={chatFocusSignal}
+                presentation={showOverlayBaseChatPane ? "overlay" : "split"}
+                onClose={showOverlayBaseChatPane ? () => setNarrowChatTableKey(null) : undefined}
+                onOpenBaseRoute={handleOpenBaseRoute}
+              />
+            ) : null}
+            {showAnchoredBaseChatToggle ? (
+              <div
+                data-base-chat-toggle-anchor=""
+                className={cn(
+                  "pointer-events-none absolute top-0 right-3 z-40 h-[var(--workspace-topbar-height)] items-center [-webkit-app-region:no-drag]",
+                  hostCanSplitBaseChat ? "flex" : "hidden md:flex",
+                )}
+              >
+                {sidebar?.added &&
+                  !fromSpace &&
+                  !frameFailed &&
+                  !narrowMergedBase &&
+                  !showBaseChatPane &&
+                  !filePaneOpen && (
+                    <div className="pointer-events-auto">
+                      <AppPaneToggle />
+                    </div>
+                  )}
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Toggle
+                        variant="ghost"
+                        size="sm"
+                        pressed={showBaseChatPane}
+                        onPressedChange={handleAnchoredToggle}
+                        aria-label={
+                          showBaseChatPane ? gt`Hide conversation` : gt`Open conversation`
+                        }
+                        className="pointer-events-auto"
+                      />
+                    }
+                  >
+                    <PanelRightIcon className="size-4" />
+                  </TooltipTrigger>
+                  <TooltipPopup side="bottom">
+                    {showBaseChatPane ? gt`Hide conversation` : gt`Open conversation`}
+                  </TooltipPopup>
+                </Tooltip>
+              </div>
+            ) : null}
+          </div>
+        ) : surface === "panel" ? (
+          <>
+            {appFrame}
+            {filePane}
+          </>
+        ) : useDesktopBrowserShell && current.manifest.browser ? (
+          <div className="relative flex min-h-0 min-w-0 flex-1 flex-row">
+            <AppBrowserShell
+              app={current}
+              manifest={current.manifest.browser}
+              environmentId={environmentId}
+              key={JSON.stringify([environmentId, current.projectId, current.appId])}
+              active={active && !filePaneOpen}
+              projectBound
+              frame={renderAppFrame()}
+              renderAppFrame={renderAppFrame}
+            />
+            {filePane}
+          </div>
+        ) : (
+          <div className="relative flex min-h-0 min-w-0 flex-1 flex-row">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">{appFrame}</div>
+            {filePane}
+          </div>
+        )}
+      </StandaloneApp>
     </div>
   );
 }

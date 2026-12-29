@@ -168,10 +168,30 @@ it("enforces generation gating, drops stale or out-of-scope events, and keeps de
     }),
   ).toBe(true);
 
+  const covered = manager.setObserveState({
+    sessionId: "s1",
+    ownerWebContentsId: 1,
+    flags: {
+      granted: true,
+      paused: false,
+      contentVisible: true,
+      hostOnline: true,
+      subscribed: true,
+    },
+  });
+  expect(covered.active).toBe(false);
+  manager.closeDetail("s1", 1);
+
   const started = manager.setObserveState({
     sessionId: "s1",
     ownerWebContentsId: 1,
-    flags: { granted: true, paused: false, panelOpen: false, hostOnline: true, subscribed: true },
+    flags: {
+      granted: true,
+      paused: false,
+      contentVisible: true,
+      hostOnline: true,
+      subscribed: true,
+    },
   });
   expect(started.active).toBe(true);
 
@@ -308,7 +328,25 @@ it("enforces generation gating, drops stale or out-of-scope events, and keeps de
     }),
   ).toBe(false);
 
-  // External link popup is denied and forwarded as external link event to owner.
+  // Script popups cannot become a host navigation.
+  expect(primary.triggerWindowOpen("https://auto.example/")).toEqual({ action: "deny" });
+  expect(
+    owner.sent.filter((m) => m.channel === DESKTOP_APP_BROWSER_EXTERNAL_LINK_CHANNEL),
+  ).toHaveLength(0);
+  const preventDefault = vi.fn();
+  primary.emit("will-navigate", { preventDefault }, "https://external.example/article");
+  expect(preventDefault).toHaveBeenCalled();
+  expect(manager.handleGuestObserveEvent(10, { kind: "link", url: "javascript:alert(1)" })).toBe(
+    false,
+  );
+  expect(
+    manager.handleGuestObserveEvent(10, {
+      kind: "link",
+      url: "https://external.example/article",
+      system: true,
+    }),
+  ).toBe(true);
+  // Even after a real click the popup itself is denied.
   expect(primary.triggerWindowOpen("https://external.example/article")).toEqual({ action: "deny" });
   expect(
     owner.sent.some(
@@ -359,7 +397,13 @@ it("refuses observation on incognito profiles while still allowing view navigati
   const state = manager.setObserveState({
     sessionId: "incog",
     ownerWebContentsId: 2,
-    flags: { granted: true, paused: false, panelOpen: false, hostOnline: true, subscribed: true },
+    flags: {
+      granted: true,
+      paused: false,
+      contentVisible: true,
+      hostOnline: true,
+      subscribed: true,
+    },
   });
   expect(state.active).toBe(false);
 
@@ -422,7 +466,13 @@ it("ignores child-iframe navigation events and reconciles observation after fail
   const started = manager.setObserveState({
     sessionId: "s-nav",
     ownerWebContentsId: 3,
-    flags: { granted: true, paused: false, panelOpen: false, hostOnline: true, subscribed: true },
+    flags: {
+      granted: true,
+      paused: false,
+      contentVisible: true,
+      hostOnline: true,
+      subscribed: true,
+    },
   });
   expect(started.active).toBe(true);
 
@@ -488,5 +538,84 @@ it("ignores child-iframe navigation events and reconciles observation after fail
     }),
   ).toBe(true);
 
+  manager.dispose();
+});
+
+it("blocks automatic popups and same-window escapes even before recording consent", () => {
+  const owner = makeFakeWebContents(1);
+  const primary = makeFakeWebContents(2);
+  const manager = createAppBrowserManager({
+    resolveWebContents: (id) => (id === 1 ? owner.contents : primary.contents),
+    resolveWindowFromWebContents: () => makeFakeWindow().win,
+  });
+  manager.createSession({
+    sessionId: "site",
+    ownerWebContentsId: 1,
+    environmentId: "env",
+    profileId: "default",
+    incognito: false,
+    manifest,
+  });
+  manager.registerWebview({
+    sessionId: "site",
+    ownerWebContentsId: 1,
+    role: "primary",
+    webContentsId: 2,
+  });
+  primary.triggerWindowOpen("https://ads.example");
+  const block = vi.fn();
+  primary.emit(
+    "before-mouse-event",
+    { preventDefault: block },
+    { type: "mouseUp", button: "back" },
+  );
+  expect(block).toHaveBeenCalled();
+  expect(primary.contents.navigationHistory.goBack).not.toHaveBeenCalled();
+  expect(
+    owner.sent.filter((m) => m.channel === DESKTOP_APP_BROWSER_EXTERNAL_LINK_CHANNEL),
+  ).toHaveLength(0);
+  const preventDefault = vi.fn();
+  primary.emit("will-navigate", { preventDefault }, "https://ads.example");
+  expect(preventDefault).toHaveBeenCalled();
+  manager.dispose();
+});
+
+it("routes mouse navigation to the guest and only closes a detail after its history runs out", () => {
+  const owner = makeFakeWebContents(1);
+  const detail = makeFakeWebContents(2, "https://reader.example/alice/item/42");
+  const manager = createAppBrowserManager({
+    resolveWebContents: (id) => (id === 1 ? owner.contents : detail.contents),
+    resolveWindowFromWebContents: () => makeFakeWindow().win,
+  });
+  const session = { sessionId: "details", ownerWebContentsId: 1 };
+  manager.createSession({
+    ...session,
+    environmentId: "env",
+    profileId: "default",
+    incognito: false,
+    manifest,
+  });
+  manager.registerWebview({ ...session, role: "detail", webContentsId: 2 });
+  const mouse = (button: string) => {
+    const preventDefault = vi.fn();
+    for (const type of ["mouseDown", "mouseUp"])
+      detail.emit("before-mouse-event", { preventDefault }, { type, button });
+    return preventDefault;
+  };
+  const history = detail.contents.navigationHistory;
+  vi.spyOn(history, "canGoBack").mockReturnValueOnce(true);
+  vi.spyOn(history, "canGoForward").mockReturnValueOnce(true);
+  expect(mouse("left")).not.toHaveBeenCalled();
+  expect(mouse("forward")).toHaveBeenCalledTimes(2);
+  expect(mouse("back")).toHaveBeenCalledTimes(2);
+  mouse("forward");
+  const actions = () =>
+    owner.sent.filter((m) => m.channel === DESKTOP_APP_BROWSER_EXTERNAL_LINK_CHANNEL);
+  expect(actions()).toHaveLength(0);
+  mouse("back");
+  expect(history.goBack).toHaveBeenCalledOnce();
+  expect(history.goForward).toHaveBeenCalledOnce();
+  expect(actions()).toHaveLength(1);
+  expect(actions()[0]?.args[0]).toMatchObject({ sessionId: "details", closeDetail: true });
   manager.dispose();
 });

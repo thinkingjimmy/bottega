@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { xTableLabel } from "@t3tools/client-runtime/bottega/base-access";
 import { useNavigation } from "@react-navigation/native";
 import {
   BaseProblem,
@@ -28,7 +29,7 @@ import {
   type BaseWriteDraft,
   type BaseWritePreview,
 } from "@t3tools/contracts/bottega";
-import { useGT } from "gt-react-native";
+import { useGT, useMessages } from "gt-react-native";
 import { ScopeText } from "./ScopeText";
 import { useEffect, useEffectEvent, useState } from "react";
 import { AppState, ScrollView, Switch, TextInput, View } from "react-native";
@@ -408,6 +409,7 @@ function Request(props: Props & Runner) {
   );
 }
 function Card({ mini, card, refresh }: Props) {
+  const tableMessage = useMessages();
   const gt = useGT();
   const navigation = useNavigation();
   const [busy, setBusy] = useState(false);
@@ -429,7 +431,9 @@ function Card({ mini, card, refresh }: Props) {
       <BaseAction
         label={[
           binding.label,
-          binding.table === "x_history" ? gt`Posts` : binding.table,
+          binding.source.target.kind === "appData"
+            ? xTableLabel(binding.table, tableMessage)
+            : binding.table,
           environments.find((m) => m.environmentId === binding.pro)?.label,
           typeof binding.query.date === "object" ? binding.query.date.start : null,
           binding.timeZone,

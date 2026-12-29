@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { createGuestNavigation, GUEST_NAVIGATION } from "./GuestNavigation.ts";
 import { ipcRenderer } from "electron";
 import {
   APP_BROWSER_OBSERVE_CONFIG_CHANNEL,
@@ -18,6 +19,10 @@ import {
 export type { AppBrowserPreloadObserveConfig } from "./AppBrowserObserver.ts";
 
 if (typeof window !== "undefined" && typeof document !== "undefined" && ipcRenderer?.on) {
+  const navigation = createGuestNavigation(document, (event) =>
+    ipcRenderer.send(APP_BROWSER_OBSERVE_EVENT_CHANNEL, event),
+  );
+  ipcRenderer.on(GUEST_NAVIGATION, (_event, config) => navigation.configure(config));
   const controller = createAppBrowserPreloadController({
     win: window,
     doc: document,

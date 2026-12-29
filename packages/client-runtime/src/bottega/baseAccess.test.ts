@@ -32,7 +32,13 @@ import {
 } from "./baseAccess.ts";
 import { refreshBaseDraft } from "./baseDrafts.ts";
 import * as Effect from "effect/Effect";
-import { pendingRevocations, revokeGrant, syncRevocations } from "./baseManagement.ts";
+import { AuthAccessWriteScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import {
+  authorizeProject,
+  pendingRevocations,
+  revokeGrant,
+  syncRevocations,
+} from "./baseManagement.ts";
 const storage = (map = new Map<string, string>()): DeviceStore => ({
   read: async (key) => map.get(key) ?? null,
   write: async (key, value) => {
@@ -291,4 +297,76 @@ it("adds resolved dates only when the query uses a relative date", () => {
       current: { query: { date: { start: "2026-12-29", end: "2026-12-29" } }, days },
     }),
   ).toBe(timeZone);
+});
+
+it("pins a long-term X grant to the exact table and fields shown before approval", async () => {
+  const likes = {
+    ...catalog.tables[0]!,
+    name: "x_likes",
+    id: "likes",
+    fields: [
+      {
+        name: "account",
+        id: "account-id",
+        label: "Account",
+        type: "TEXT",
+        key: 1,
+        writable: false,
+        automatic: false,
+        required: true,
+      },
+    ],
+  };
+  const shown = { ...catalog, tables: [likes] };
+  const original = {
+    tableId: likes.id,
+    tableVersion: likes.version,
+    fields: { account: "account-id" },
+  };
+  for (const plan of [
+    { ...original, fields: { ...original.fields, body: "new-id" } },
+    { ...original, fields: { account: "replacement" } },
+    { ...original, tableVersion: "other-version" },
+    { ...original, tableId: "bookmarks" },
+    original,
+  ]) {
+    const calls: BaseClientCommand[] = [];
+    const fake = (
+      id: string,
+      scope: typeof AuthAccessWriteScope | typeof AuthOrchestrationOperateScope,
+    ): BaseEndpoint => ({
+      ...endpoint(id, id, calls),
+      scopes: [scope],
+      call: async <T>(cmd: BaseClientCommand) => {
+        calls.push(cmd);
+        const live = { ...plan, query: { fields: Object.keys(plan.fields) } };
+        if (cmd.op === "preview")
+          return { current: live, persistent: live, scope: cmd.scope, digest: "digest" } as T;
+        if (cmd.op === "setup") return { caller: { asked: 1 } } as T;
+        if (cmd.op === "start") return { mini: {}, pro: {} } as T;
+        return { state: "approved" } as T;
+      },
+    });
+    const recipient = {
+      mini: fake("mini", AuthOrchestrationOperateScope),
+      projectId: ProjectId.make("p"),
+      label: "Test",
+      title: "Test",
+    };
+    const grant = authorizeProject(
+      fake("pro", AuthAccessWriteScope),
+      recipient,
+      shown,
+      likes.id,
+      {},
+      false,
+    );
+    if (plan === original) {
+      await grant;
+      expect(calls.at(-1)?.op).toBe("confirm");
+    } else {
+      await expect(grant).rejects.toMatchObject({ code: "stale" });
+      expect(calls.some((c) => c.op === "start")).toBe(false);
+    }
+  }
 });

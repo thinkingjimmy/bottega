@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Effect Schema and Bottega App manifest / browser sandbox specifications.
- * [OUTPUT]: Shared schemas, validators, and types for App Browser View, sanitized card snapshot observation, and strict sandbox classification.
+ * [OUTPUT]: Browser View permissions, panel layout, sanitized cards and opt-in thumbnail rules.
  * [POS]: Shared contract imported by server validation/CSP, desktop webview/preload guards, client bridge, and web host UI.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -259,6 +259,12 @@ export const AppBrowserNodeMarker = Schema.Struct({
 );
 export type AppBrowserNodeMarker = typeof AppBrowserNodeMarker.Type;
 
+const AppBrowserThumbnailKind = Schema.Literals(["avatar", "image", "video", "card"]);
+export type AppBrowserThumbnail = {
+  readonly kind: typeof AppBrowserThumbnailKind.Type;
+  readonly dataUrl?: string | undefined;
+};
+
 export const AppBrowserObserveManifest = Schema.Struct({
   paths: Schema.Array(AppBrowserCanonicalPath).check(
     Schema.isMinLength(1),
@@ -279,6 +285,23 @@ export const AppBrowserObserveManifest = Schema.Struct({
   nodeMarkers: Schema.optionalKey(
     Schema.Array(AppBrowserNodeMarker).check(Schema.isMaxLength(APP_BROWSER_MAX_NODE_MARKERS)),
   ),
+  interactions: Schema.optionalKey(
+    Schema.Struct({
+      profileLink: AppBrowserSelector,
+      like: AppBrowserSelector,
+      unlike: AppBrowserSelector,
+      bookmark: AppBrowserSelector,
+      unbookmark: AppBrowserSelector,
+    }),
+  ),
+  thumbnails: Schema.optionalKey(
+    Schema.Struct({
+      origin: AppBrowserOrigin,
+      paths: Schema.Array(
+        Schema.Struct({ prefix: AppBrowserCanonicalPath, kind: AppBrowserThumbnailKind }),
+      ).check(Schema.isMinLength(1), Schema.isMaxLength(16)),
+    }),
+  ),
   maxSnapshotBytes: Schema.optionalKey(
     Schema.Int.check(
       Schema.isBetween({
@@ -297,6 +320,7 @@ export const AppBrowserManifest = Schema.Struct({
     Schema.Array(AppBrowserPathTemplate).check(Schema.isMaxLength(APP_BROWSER_MAX_DETAIL_PATHS)),
   ),
   panelTitle: Schema.optionalKey(bounded(1, 60)),
+  panelHeader: Schema.optionalKey(Schema.Literal("app")),
   observe: Schema.optionalKey(AppBrowserObserveManifest),
 });
 export type AppBrowserManifest = typeof AppBrowserManifest.Type;
@@ -328,7 +352,9 @@ export function appBrowserObserveFingerprint(browser: AppBrowserManifest): strin
             prefix: marker.prefix ?? null,
             suffix: marker.suffix ?? null,
           })),
+          ...(browser.observe.interactions && { interactions: browser.observe.interactions }),
           maxSnapshotBytes: browser.observe.maxSnapshotBytes ?? APP_BROWSER_MAX_SNAPSHOT_BYTES,
+          ...(browser.observe.thumbnails && { thumbnails: browser.observe.thumbnails }),
         }
       : null,
   };
@@ -385,6 +411,7 @@ export interface AppBrowserSanitizedNode {
   readonly ariaLabel?: string | undefined;
   readonly dateTime?: string | undefined;
   readonly alt?: string | undefined;
+  readonly thumbnail?: AppBrowserThumbnail | undefined;
   readonly path?: string | undefined;
   readonly tags?: readonly string[] | undefined;
   readonly children?: readonly AppBrowserSanitizedNode[] | undefined;
@@ -405,7 +432,18 @@ export const AppBrowserResetReason = Schema.Literals([
 ]);
 export type AppBrowserResetReason = typeof AppBrowserResetReason.Type;
 
+export type AppBrowserInteraction =
+  | { readonly kind: "account"; readonly account: string | null }
+  | { readonly kind: "opened"; readonly account: string; readonly path: string }
+  | {
+      readonly kind: "like" | "bookmark";
+      readonly account: string;
+      readonly path: string;
+      readonly saved: boolean;
+    };
+
 export type AppBrowserObserveEvent =
+  | AppBrowserInteraction
   | {
       readonly kind: "reset";
       readonly generation: number;

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Published AppDetail declaring `manifest.browser`, desktop `appBrowser` bridge, shared browser profile settings, and the mounted AppFrame.
- * [OUTPUT]: Desktop full-page Browser View host with trusted toolbar, shared-profile `<webview>`, non-observable detail overlay, host consent gate, and collapsible kept-mounted App panel.
+ * [OUTPUT]: Desktop Browser View with host consent, a detail view without card snapshots and an always accessible host panel close button.
  * [POS]: Desktop full-page layout adapter rendered by AppPage when `manifest.browser` is declared.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -14,7 +14,6 @@ import {
   type AppDetail,
 } from "@t3tools/contracts/bottega";
 import type {
-  DesktopAppBrowserExternalLinkEvent,
   DesktopAppBrowserNavState,
   DesktopAppBrowserWebviewConfig,
 } from "@t3tools/contracts/ipc";
@@ -23,9 +22,7 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   ChevronDownIcon,
-  ExternalLinkIcon,
   GlobeIcon,
-  HistoryIcon,
   LogInIcon,
   PauseIcon,
   PlayIcon,
@@ -33,11 +30,23 @@ import {
   ShieldOffIcon,
   XIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+  type ComponentProps,
+} from "react";
 import { useBrowserDefaults } from "../../../browser/browserDefaults";
 import { Button } from "../../../components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../../../components/ui/menu";
-import { observeResize } from "../../../lib/observeResize";
+import { resolveBrowserLinkTargetPreference, resolveLinkTarget } from "~/browser/browserLinkTarget";
+import { AppPaneLayout, AppPaneToggle, useAppPane } from "../AppPane";
+import { safePanelUrl } from "./AppPanelBrowser";
+import { useAppVisibility } from "./useAppVisibility";
+import type { DesktopAppBrowserExternalLinkEvent } from "@t3tools/contracts/ipc";
 import { cn } from "../../../lib/utils";
 import { useEnvironmentConnected } from "../../../state/environments";
 import type { AppBrowserBridgeController, AppBrowserBridgePushHandle } from "../appBridge";
@@ -57,7 +66,6 @@ import {
 } from "./appBrowserPermissions.logic";
 
 const APP_BROWSER_WEBVIEW_NAME_PREFIX = "bottega-app-browser:";
-const SPLIT_PANEL_MIN_WIDTH = 900;
 
 interface ElectronWebviewElement extends HTMLElement {
   getWebContentsId?: () => number;
@@ -67,6 +75,10 @@ export interface AppBrowserShellProps {
   readonly app: AppDetail;
   readonly manifest: AppBrowserManifest;
   readonly environmentId: EnvironmentId;
+  readonly active?: boolean;
+  readonly projectBound?: boolean;
+  readonly frame?: ComponentProps<typeof AppPaneLayout>["frame"];
+
   readonly hostOnline?: boolean | undefined;
   readonly renderAppFrame: (props: {
     readonly browserBridge: AppBrowserBridgeController;
@@ -79,7 +91,10 @@ export function AppBrowserShell({
   manifest,
   environmentId,
   hostOnline,
+  active = true,
+  projectBound = false,
   renderAppFrame,
+  frame,
 }: AppBrowserShellProps) {
   const gt = useGT();
   const environmentConnected = useEnvironmentConnected(environmentId);
@@ -102,11 +117,15 @@ export function AppBrowserShell({
   const panelRef = useRef<HTMLDivElement | null>(null);
   const primaryWebviewRef = useRef<ElectronWebviewElement | null>(null);
   const detailWebviewRef = useRef<ElectronWebviewElement | null>(null);
-  const priorFocusRef = useRef<HTMLElement | null>(null);
+
   const bridgeHandleRef = useRef<AppBrowserBridgePushHandle | null>(null);
+  const pendingOpen = useRef<{ url: string; expiresAt: number } | null>(null);
   const [detailGate] = useState(() => createDetailInteractionGate());
 
-  const [shellWidth, setShellWidth] = useState(1200);
+  const pane = useAppPane(app, environmentId);
+  const visible = useAppVisibility(shellRef);
+  const contentVisible = active && visible && !pane.covered;
+  const panelOpen = pane.open && pane.selected === "pin-0";
   const [sessionState, setSessionState] = useState<{
     readonly key: string;
     readonly config: DesktopAppBrowserWebviewConfig;
@@ -135,14 +154,12 @@ export function AppBrowserShell({
       : readStoredBrowserGrant(storage, permissionScope);
 
   const [paused, setPaused] = useState<boolean>(() => readStoredBrowserPaused(storage, pauseScope));
-  const [panelOpen, setPanelOpen] = useState(false);
+
   const [detailUrl, setDetailUrl] = useState<string | null>(null);
   const [pendingDetailPath, setPendingDetailPath] = useState<string | null>(null);
   const [subscribed, setSubscribed] = useState(false);
   const [primaryNav, setPrimaryNav] = useState<DesktopAppBrowserNavState | null>(null);
   const [detailNav, setDetailNav] = useState<DesktopAppBrowserNavState | null>(null);
-  const [externalLink, setExternalLink] = useState<DesktopAppBrowserExternalLinkEvent | null>(null);
-
   const manifestSignature = JSON.stringify(manifest);
   const desiredSessionKey = `${environmentId}:${profileId}:${sessionId}:${manifestSignature}`;
   const config = sessionState?.key === desiredSessionKey ? sessionState.config : null;
@@ -150,15 +167,6 @@ export function AppBrowserShell({
   const sessionReady = config !== null;
   const incognito = config?.incognito ?? profileIncognito;
   const hasDesktopAppBrowser = Boolean(window.desktopBridge?.appBrowser);
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Track shell container width for split vs full-pane panel layout.
-  useEffect(() => {
-    const element = shellRef.current;
-    if (!element) return;
-    const update = () => setShellWidth(element.clientWidth || 1200);
-    update();
-    return observeResize(element, update);
-  }, []);
 
   const updateGrant = (next: AppBrowserStoredGrant) => {
     setGrantOverride({ key: grantKey, value: next });
@@ -189,7 +197,7 @@ export function AppBrowserShell({
     observeGranted: capabilities.observe === "granted",
     incognito,
     paused,
-    panelOpen,
+    contentVisible: contentVisible && !detailUrl,
     hostOnline: effectiveHostOnline,
     inObserveScope,
     subscribed,
@@ -206,14 +214,68 @@ export function AppBrowserShell({
     capabilities,
   };
 
+  const handleCloseDetail = async () => {
+    pendingOpen.current = null;
+    setDetailUrl(null);
+    setDetailNav(null);
+    setPendingDetailPath(null);
+    const desktop = window.desktopBridge?.appBrowser;
+    if (desktop) {
+      await desktop.closeDetail(sessionId).catch(() => {});
+    }
+    shellRef.current?.focus();
+  };
+
+  const onLink = useEffectEvent(async (event: DesktopAppBrowserExternalLinkEvent) => {
+    if (!viewOpen || !contentVisible) return;
+    if (event.closeDetail) {
+      void handleCloseDetail();
+      return;
+    }
+    const url = safePanelUrl(event.url);
+    if (!url) return;
+    if (event.detail && resolveDetailTargetUrl(manifest, new URL(url).pathname) === url) {
+      pendingOpen.current = url === detailUrl ? null : { url, expiresAt: Date.now() + 15000 };
+      setDetailUrl(url);
+      return;
+    }
+    const target = resolveLinkTarget({
+      url,
+      event: { metaKey: !!event.system, ctrlKey: false },
+      preference: event.system ? "system" : await resolveBrowserLinkTargetPreference(),
+      canOpenInApp: true,
+    });
+    if (target === "app") pane.addBrowser(url);
+    else await window.desktopBridge?.openExternal(url);
+  });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Create and dispose the isolated desktop App Browser session and event listeners.
   useEffect(() => {
     const desktop = window.desktopBridge?.appBrowser;
     if (!desktop) return;
     let disposed = false;
 
+    const sessionManifest = JSON.parse(manifestSignature) as AppBrowserManifest;
     const stopObserve = desktop.onObserveEvent((payload) => {
       if (payload.sessionId !== sessionId) return;
+      if (payload.event.kind === "opened") {
+        const ticket = pendingOpen.current;
+        const target = ticket && ticket.expiresAt >= Date.now() ? ticket.url : null;
+        const incoming = payload.event.path;
+        if (
+          !target ||
+          (target !== sessionManifest.origin + payload.event.path &&
+            !sessionManifest.observe?.allowedLinks.some((pattern) => {
+              const parts = pattern.split("/");
+              const index = parts.indexOf("{digits}");
+              return (
+                index >= 0 &&
+                new URL(target).pathname.split("/")[index] === incoming.split("/")[index]
+              );
+            }))
+        )
+          return;
+        pendingOpen.current = null;
+      }
       bridgeHandleRef.current?.pushBrowserObserveEvent(payload.event);
     });
     const stopNav = desktop.onNavStateChange((nav) => {
@@ -234,14 +296,13 @@ export function AppBrowserShell({
     });
     const stopExternal = desktop.onExternalLink((event) => {
       if (event.sessionId !== sessionId) return;
-      setExternalLink(event);
+      void onLink(event);
     });
     const stopSignIn = desktop.onSignInClosed((event) => {
       if (event.sessionId !== sessionId) return;
       void desktop.reload({ sessionId, role: "primary" }).catch(() => {});
     });
 
-    const sessionManifest = JSON.parse(manifestSignature) as AppBrowserManifest;
     void desktop
       .getConfig({ environmentId, profileId })
       .then(async (resolved) => {
@@ -275,12 +336,21 @@ export function AppBrowserShell({
   useEffect(() => {
     const desktop = window.desktopBridge?.appBrowser;
     if (!desktop || !sessionReady || sessionEpoch === 0) return;
+    if (
+      !windowFocused ||
+      !contentVisible ||
+      capabilities.observe !== "granted" ||
+      paused ||
+      !effectiveHostOnline ||
+      !subscribed
+    )
+      pendingOpen.current = null;
     void desktop
       .setObserveState({
         sessionId,
         granted: capabilities.observe === "granted",
         paused,
-        panelOpen,
+        contentVisible: contentVisible && viewOpen,
         hostOnline: effectiveHostOnline,
         subscribed,
       })
@@ -288,7 +358,9 @@ export function AppBrowserShell({
   }, [
     capabilities.observe,
     effectiveHostOnline,
-    panelOpen,
+    contentVisible,
+    windowFocused,
+    viewOpen,
     paused,
     sessionEpoch,
     sessionId,
@@ -302,30 +374,7 @@ export function AppBrowserShell({
     bridgeHandleRef.current?.pushBrowserState(browserState);
   }, [browserState, capabilities]);
 
-  const openPanel = () => {
-    priorFocusRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setPanelOpen(true);
-  };
-
-  const closePanel = () => {
-    setPanelOpen(false);
-    const prior = priorFocusRef.current;
-    priorFocusRef.current = null;
-    if (prior && prior.isConnected) prior.focus();
-  };
-
-  const handleCloseDetail = async () => {
-    setDetailUrl(null);
-    setDetailNav(null);
-    setPendingDetailPath(null);
-    const desktop = window.desktopBridge?.appBrowser;
-    if (desktop) {
-      await desktop.closeDetail(sessionId).catch(() => {});
-    }
-    shellRef.current?.focus();
-  };
-
+  const closePanel = () => pane.setOpen(false);
   const handleOpenDetailInternal = async (path: string, skipInteractionCheck = false) => {
     const targetUrl = resolveDetailTargetUrl(manifest, path);
     if (!targetUrl) {
@@ -348,6 +397,9 @@ export function AppBrowserShell({
       });
     }
     setPendingDetailPath(null);
+    if (pane.covered) closePanel();
+    pendingOpen.current =
+      targetUrl === detailUrl ? null : { url: targetUrl, expiresAt: Date.now() + 15000 };
     setDetailUrl(targetUrl);
     shellRef.current?.focus();
   };
@@ -428,7 +480,7 @@ export function AppBrowserShell({
     };
   }, [config, sessionId, viewOpen]);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Synchronize temporary non-observable detail <webview> dom-ready attachment with AppBrowserManager.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Synchronize the temporary detail <webview> attachment with AppBrowserManager.
   useEffect(() => {
     if (!detailUrl || !viewOpen || !config) return;
     const node = detailWebviewRef.current;
@@ -453,9 +505,15 @@ export function AppBrowserShell({
         // Wait for dom-ready if webContents is not attached yet.
       }
     };
+    const failed = (event: Event) => {
+      if ((event as Event & { isMainFrame?: boolean }).isMainFrame !== false)
+        pendingOpen.current = null;
+    };
+    node.addEventListener("did-fail-load", failed);
     node.addEventListener("dom-ready", register);
     register();
     return () => {
+      node.removeEventListener("did-fail-load", failed);
       node.removeEventListener("dom-ready", register);
     };
   }, [config, detailUrl, sessionId, viewOpen]);
@@ -474,50 +532,20 @@ export function AppBrowserShell({
     };
   }, [detailGate, panelOpen]);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Listen to global Escape keydown while the detail overlay or panel is open for layered dismissal.
+  const escape = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== "Escape" || event.defaultPrevented || !active || !visible) return;
+    if ((event.target as Element)?.closest?.("input,textarea,[role=menu],[role=dialog]")) return;
+    if (detailUrl && !pane.covered) void handleCloseDetail();
+    else if (pane.open) closePanel();
+    else return;
+    event.preventDefault();
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Escape dismisses the frontmost layer.
   useEffect(() => {
-    if (!panelOpen && detailUrl === null) return;
-    const onWindowKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      if (detailUrl !== null) {
-        event.stopPropagation();
-        event.preventDefault();
-        setDetailUrl(null);
-        setDetailNav(null);
-        setPendingDetailPath(null);
-        void window.desktopBridge?.appBrowser?.closeDetail(sessionId).catch(() => {});
-        shellRef.current?.focus();
-        return;
-      }
-      if (panelOpen) {
-        event.stopPropagation();
-        event.preventDefault();
-        setPanelOpen(false);
-        const prior = priorFocusRef.current;
-        priorFocusRef.current = null;
-        if (prior && prior.isConnected) prior.focus();
-      }
-    };
-    window.addEventListener("keydown", onWindowKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onWindowKeyDown);
-    };
-  }, [detailUrl, panelOpen, sessionId]);
-
-  const handlePanelKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key !== "Escape") return;
-    if (detailUrl !== null) {
-      event.stopPropagation();
-      event.preventDefault();
-      void handleCloseDetail();
-      return;
-    }
-    if (panelOpen) {
-      event.stopPropagation();
-      event.preventDefault();
-      closePanel();
-    }
-  };
+    const dismiss = (event: KeyboardEvent) => escape(event);
+    window.addEventListener("keydown", dismiss);
+    return () => window.removeEventListener("keydown", dismiss);
+  }, []);
 
   const recordPanelInteraction = () => {
     detailGate.recordUserInteraction(Date.now());
@@ -528,15 +556,12 @@ export function AppBrowserShell({
     primaryNav?.hostname || URL.parse(manifest.origin)?.hostname || manifest.origin;
   const detailHostname =
     detailNav?.hostname || (detailUrl ? URL.parse(detailUrl)?.hostname : "") || verifiedHostname;
-  const splitPanel = shellWidth >= SPLIT_PANEL_MIN_WIDTH;
-  const panelTitle = manifest.panelTitle ?? gt`Recently viewed`;
-
   const statusBadgeText = (() => {
     if (!manifest.observe) return gt`Browse only`;
     if (incognito) return gt`Incognito · Not recording`;
     if (capabilities.observe !== "granted") return gt`Not recording`;
     if (!effectiveHostOnline) return gt`Paused (host offline)`;
-    if (paused || panelOpen || !windowFocused || !subscribed) return gt`Paused`;
+    if (paused || !contentVisible || detailUrl || !windowFocused || !subscribed) return gt`Paused`;
     if (!inObserveScope) return gt`Not recorded on this page`;
     return gt`Recording`;
   })();
@@ -561,340 +586,316 @@ export function AppBrowserShell({
       tabIndex={-1}
       data-app-browser-shell=""
       className="relative flex min-h-0 min-w-0 flex-1 flex-row overflow-hidden bg-background outline-none"
-      onKeyDown={handlePanelKeyDown}
+      onMouseUp={(event) => {
+        if (event.defaultPrevented || (event.button !== 3 && event.button !== 4)) return;
+        event.preventDefault();
+        const desktop = window.desktopBridge?.appBrowser;
+        const role = detailUrl ? "detail" : "primary";
+        if (event.button === 3) {
+          if (detailUrl && !detailNav?.canGoBack) void handleCloseDetail();
+          else void desktop?.goBack({ sessionId, role });
+        } else void desktop?.goForward({ sessionId, role });
+      }}
     >
-      {/* Left primary browser workspace */}
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-        {grant.view === "granted" ? (
-          <>
-            {/* Trusted host toolbar */}
-            <div
-              data-app-browser-toolbar=""
-              className="flex h-10 shrink-0 items-center gap-1.5 border-b border-border/70 bg-background px-2.5 text-xs"
-            >
-              <Button
-                type="button"
-                size="icon-xs"
-                variant="ghost"
-                aria-label={gt`Back`}
-                disabled={!primaryNav?.canGoBack}
-                onClick={() =>
-                  void window.desktopBridge?.appBrowser?.goBack({ sessionId, role: "primary" })
-                }
-              >
-                <ArrowLeftIcon className="size-3.5" />
-              </Button>
-              <Button
-                type="button"
-                size="icon-xs"
-                variant="ghost"
-                aria-label={gt`Forward`}
-                disabled={!primaryNav?.canGoForward}
-                onClick={() =>
-                  void window.desktopBridge?.appBrowser?.goForward({ sessionId, role: "primary" })
-                }
-              >
-                <ArrowRightIcon className="size-3.5" />
-              </Button>
-              <Button
-                type="button"
-                size="icon-xs"
-                variant="ghost"
-                aria-label={gt`Reload`}
-                onClick={() =>
-                  void window.desktopBridge?.appBrowser?.reload({ sessionId, role: "primary" })
-                }
-              >
-                <RotateCwIcon className="size-3.5" />
-              </Button>
-
-              <div className="flex min-w-0 items-center gap-1.5 rounded-md bg-muted/60 px-2 py-1 text-foreground">
-                <GlobeIcon className="size-3.5 shrink-0 text-muted-foreground" />
-                <span data-app-browser-hostname="" className="truncate font-medium">
-                  {verifiedHostname}
-                </span>
-                <span className="text-muted-foreground">·</span>
-                <span className="truncate text-muted-foreground">{profileLabel}</span>
-              </div>
-
-              <div className="flex-1" />
-
-              {/* Host-rendered status & control menu */}
-              <Menu>
-                <MenuTrigger
-                  render={
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="ghost"
-                      data-app-browser-status={status}
-                    />
-                  }
-                >
-                  <span
-                    className={cn("inline-flex items-center gap-1.5 font-medium", statusTextClass)}
-                  >
-                    <span className={cn("size-1.5 rounded-full", statusDotClass)} />
-                    <span>{statusBadgeText}</span>
-                    <ChevronDownIcon className="size-3 opacity-70" />
-                  </span>
-                </MenuTrigger>
-                <MenuPopup align="end">
-                  {manifest.observe && !incognito ? (
-                    capabilities.observe === "granted" ? (
-                      <>
-                        <MenuItem onClick={() => updatePaused(!paused)}>
-                          {paused ? (
-                            <>
-                              <PlayIcon className="size-3.5" />
-                              <T>Resume recording</T>
-                            </>
-                          ) : (
-                            <>
-                              <PauseIcon className="size-3.5" />
-                              <T>Pause recording</T>
-                            </>
-                          )}
-                        </MenuItem>
-                        <MenuItem
-                          onClick={() =>
-                            updateGrant({ view: "granted", observe: "denied", cancelled: false })
-                          }
-                        >
-                          <ShieldOffIcon className="size-3.5" />
-                          <T>Revoke recording permission</T>
-                        </MenuItem>
-                      </>
-                    ) : (
-                      <MenuItem
-                        onClick={() => {
-                          updateGrant({ view: "granted", observe: "granted", cancelled: false });
-                          updatePaused(false);
-                        }}
-                      >
-                        <PlayIcon className="size-3.5" />
-                        <T>Enable recording</T>
-                      </MenuItem>
-                    )
-                  ) : null}
-                  <MenuItem
-                    onClick={() =>
-                      void window.desktopBridge?.appBrowser?.openSignInWindow({
-                        sessionId,
-                        environmentId,
-                        profileId,
-                        url: manifest.origin,
-                      })
-                    }
-                  >
-                    <LogInIcon className="size-3.5" />
-                    <T>Sign in in built-in browser</T>
-                  </MenuItem>
-                  <MenuSeparator />
-                  <MenuItem
-                    onClick={() => {
-                      void handleCloseDetail();
-                      updateGrant({ ...INITIAL_APP_BROWSER_GRANT, cancelled: true });
-                    }}
-                  >
-                    <XIcon className="size-3.5" />
-                    <T>Revoke site access</T>
-                  </MenuItem>
-                </MenuPopup>
-              </Menu>
-
-              <Button
-                type="button"
-                size="xs"
-                variant={panelOpen ? "secondary" : "outline"}
-                data-app-browser-panel-toggle=""
-                aria-pressed={panelOpen}
-                onClick={() => (panelOpen ? closePanel() : openPanel())}
-              >
-                <HistoryIcon className="size-3.5" />
-                <span>{panelTitle}</span>
-              </Button>
-            </div>
-
-            {externalLink ? (
+      <AppPaneLayout
+        pane={pane}
+        frame={frame}
+        projectBound={projectBound}
+        primary={
+          <div
+            ref={panelRef}
+            data-app-browser-panel={panelOpen ? "open" : "collapsed"}
+            aria-hidden={!panelOpen}
+            onPointerDownCapture={recordPanelInteraction}
+            onKeyDownCapture={recordPanelInteraction}
+            className="flex min-h-0 min-w-0 flex-1 flex-col"
+          >
+            {renderAppFrame({ browserBridge, browserBridgeHandleRef: bridgeHandleRef })}
+          </div>
+        }
+      >
+        {/* Left primary browser workspace */}
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+          {grant.view === "granted" ? (
+            <>
+              {/* Trusted host toolbar */}
               <div
-                role="status"
-                data-app-browser-external-link=""
-                className="flex items-center gap-2 border-b border-border/70 bg-muted/50 px-3 py-1.5 text-xs"
+                data-app-browser-toolbar=""
+                className="flex h-10 shrink-0 items-center gap-1.5 border-b border-border/70 bg-background px-2.5 text-xs"
               >
-                <ExternalLinkIcon className="size-3.5 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 flex-1 truncate">
-                  <T>
-                    External link: <Var>{externalLink.hostname}</Var>
-                  </T>
-                </span>
                 <Button
                   type="button"
-                  size="xs"
-                  variant="outline"
-                  onClick={() => {
-                    const url = externalLink.url;
-                    setExternalLink(null);
-                    void window.desktopBridge?.openExternal(url);
-                  }}
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={gt`Back`}
+                  disabled={!detailUrl && !primaryNav?.canGoBack}
+                  onClick={() =>
+                    detailUrl && !detailNav?.canGoBack
+                      ? void handleCloseDetail()
+                      : void window.desktopBridge?.appBrowser?.goBack({
+                          sessionId,
+                          role: detailUrl ? "detail" : "primary",
+                        })
+                  }
                 >
-                  <T>Open in browser</T>
+                  <ArrowLeftIcon className="size-3.5" />
                 </Button>
                 <Button
                   type="button"
                   size="icon-xs"
                   variant="ghost"
-                  aria-label={gt`Dismiss`}
-                  onClick={() => setExternalLink(null)}
+                  aria-label={gt`Forward`}
+                  disabled={!(detailUrl ? detailNav : primaryNav)?.canGoForward}
+                  onClick={() =>
+                    void window.desktopBridge?.appBrowser?.goForward({
+                      sessionId,
+                      role: detailUrl ? "detail" : "primary",
+                    })
+                  }
                 >
-                  <XIcon className="size-3.5" />
-                </Button>
-              </div>
-            ) : null}
-
-            {pendingDetailPath ? (
-              <div
-                role="alert"
-                data-app-browser-detail-confirm=""
-                className="flex items-center gap-2 border-b border-border/70 bg-muted/50 px-3 py-1.5 text-xs"
-              >
-                <span className="min-w-0 flex-1 truncate">
-                  <T>
-                    <Var>{app.name}</Var> wants to open <Var>{pendingDetailPath}</Var>
-                  </T>
-                </span>
-                <Button
-                  type="button"
-                  size="xs"
-                  onClick={() => void handleOpenDetailInternal(pendingDetailPath, true)}
-                >
-                  <T>Open page</T>
+                  <ArrowRightIcon className="size-3.5" />
                 </Button>
                 <Button
                   type="button"
-                  size="xs"
+                  size="icon-xs"
                   variant="ghost"
-                  onClick={() => setPendingDetailPath(null)}
+                  aria-label={gt`Reload`}
+                  onClick={() => {
+                    pendingOpen.current = null;
+                    void window.desktopBridge?.appBrowser?.reload({
+                      sessionId,
+                      role: detailUrl ? "detail" : "primary",
+                    });
+                  }}
                 >
-                  <T>Dismiss</T>
+                  <RotateCwIcon className="size-3.5" />
                 </Button>
-              </div>
-            ) : null}
 
-            {/* Native primary webview + optional temporary non-observable detail overlay */}
-            <div className="relative flex min-h-0 min-w-0 flex-1">
-              {config && sessionReady ? (
-                <webview
-                  ref={primaryWebviewRef}
-                  {...({
-                    name: `${APP_BROWSER_WEBVIEW_NAME_PREFIX}primary:${sessionId}`,
-                  } as Record<string, string>)}
-                  src={primaryStartUrl}
-                  partition={config.partition}
-                  webpreferences={config.webPreferences}
-                  {...(config.preloadUrl ? { preload: config.preloadUrl } : {})}
-                  data-app-browser-webview="primary"
-                  className="h-full w-full flex-1 border-0 bg-background"
-                />
-              ) : (
-                <div className="grid flex-1 place-items-center text-sm text-muted-foreground">
-                  <T>Loading browser…</T>
+                <div className="flex min-w-0 items-center gap-1.5 rounded-md bg-muted/60 px-2 py-1 text-foreground">
+                  <GlobeIcon className="size-3.5 shrink-0 text-muted-foreground" />
+                  <span data-app-browser-hostname="" className="truncate font-medium">
+                    {verifiedHostname}
+                  </span>
+                  <span className="text-muted-foreground">·</span>
+                  <span className="truncate text-muted-foreground">{profileLabel}</span>
                 </div>
-              )}
 
-              {detailUrl && config && sessionReady ? (
-                <div
-                  data-app-browser-detail-overlay=""
-                  className="absolute inset-0 z-20 flex flex-col bg-background"
-                >
-                  <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border/70 bg-muted/40 px-2.5 text-xs">
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="outline"
-                      onClick={() => void handleCloseDetail()}
+                <div className="flex-1" />
+
+                {/* Host-rendered status & control menu */}
+                <Menu>
+                  <MenuTrigger
+                    render={
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="ghost"
+                        data-app-browser-status={status}
+                      />
+                    }
+                  >
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1.5 font-medium",
+                        statusTextClass,
+                      )}
                     >
-                      <ArrowLeftIcon className="size-3.5" />
-                      <T>Back to list</T>
-                    </Button>
-                    <span className="truncate text-muted-foreground">{detailHostname}</span>
-                    <div className="flex-1" />
-                    <span className="text-muted-foreground">
-                      <T>Not recorded on this page</T>
+                      <span className={cn("size-1.5 rounded-full", statusDotClass)} />
+                      <span>{statusBadgeText}</span>
+                      <ChevronDownIcon className="size-3 opacity-70" />
                     </span>
-                  </div>
+                  </MenuTrigger>
+                  <MenuPopup align="end">
+                    {manifest.observe && !incognito ? (
+                      capabilities.observe === "granted" ? (
+                        <>
+                          <MenuItem onClick={() => updatePaused(!paused)}>
+                            {paused ? (
+                              <>
+                                <PlayIcon className="size-3.5" />
+                                <T>Resume recording</T>
+                              </>
+                            ) : (
+                              <>
+                                <PauseIcon className="size-3.5" />
+                                <T>Pause recording</T>
+                              </>
+                            )}
+                          </MenuItem>
+                          <MenuItem
+                            onClick={() =>
+                              updateGrant({ view: "granted", observe: "denied", cancelled: false })
+                            }
+                          >
+                            <ShieldOffIcon className="size-3.5" />
+                            <T>Revoke recording permission</T>
+                          </MenuItem>
+                        </>
+                      ) : (
+                        <MenuItem
+                          onClick={() => {
+                            updateGrant({ view: "granted", observe: "granted", cancelled: false });
+                            updatePaused(false);
+                          }}
+                        >
+                          <PlayIcon className="size-3.5" />
+                          <T>Enable recording</T>
+                        </MenuItem>
+                      )
+                    ) : null}
+                    <MenuItem
+                      onClick={() =>
+                        void window.desktopBridge?.appBrowser?.openSignInWindow({
+                          sessionId,
+                          environmentId,
+                          profileId,
+                          url: manifest.origin,
+                        })
+                      }
+                    >
+                      <LogInIcon className="size-3.5" />
+                      <T>Sign in in built-in browser</T>
+                    </MenuItem>
+                    <MenuSeparator />
+                    <MenuItem
+                      onClick={() => {
+                        void handleCloseDetail();
+                        updateGrant({ ...INITIAL_APP_BROWSER_GRANT, cancelled: true });
+                      }}
+                    >
+                      <XIcon className="size-3.5" />
+                      <T>Revoke site access</T>
+                    </MenuItem>
+                  </MenuPopup>
+                </Menu>
+
+                <AppPaneToggle />
+              </div>
+
+              {pendingDetailPath ? (
+                <div
+                  role="alert"
+                  data-app-browser-detail-confirm=""
+                  className="flex items-center gap-2 border-b border-border/70 bg-muted/50 px-3 py-1.5 text-xs"
+                >
+                  <span className="min-w-0 flex-1 truncate">
+                    <T>
+                      <Var>{app.name}</Var> wants to open <Var>{pendingDetailPath}</Var>
+                    </T>
+                  </span>
+                  <Button
+                    type="button"
+                    size="xs"
+                    onClick={() => void handleOpenDetailInternal(pendingDetailPath, true)}
+                  >
+                    <T>Open page</T>
+                  </Button>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    onClick={() => setPendingDetailPath(null)}
+                  >
+                    <T>Dismiss</T>
+                  </Button>
+                </div>
+              ) : null}
+
+              {/* Native primary webview + optional temporary non-observable detail overlay */}
+              <div className="relative flex min-h-0 min-w-0 flex-1">
+                {config && sessionReady ? (
                   <webview
-                    key={detailUrl}
-                    ref={detailWebviewRef}
+                    ref={primaryWebviewRef}
                     {...({
-                      name: `${APP_BROWSER_WEBVIEW_NAME_PREFIX}detail:${sessionId}`,
+                      name: `${APP_BROWSER_WEBVIEW_NAME_PREFIX}primary:${sessionId}`,
                     } as Record<string, string>)}
-                    src={detailUrl}
+                    src={primaryStartUrl}
                     partition={config.partition}
                     webpreferences={config.webPreferences}
                     {...(config.preloadUrl ? { preload: config.preloadUrl } : {})}
-                    data-app-browser-webview="detail"
+                    data-app-browser-webview="primary"
                     className="h-full w-full flex-1 border-0 bg-background"
                   />
-                </div>
-              ) : null}
-            </div>
-          </>
-        ) : (
-          <AppBrowserConsent
-            appName={app.name}
-            manifest={manifest}
-            profileLabel={profileLabel}
-            incognito={incognito}
-            cancelled={grant.cancelled}
-            onAllowAndRecord={() => {
-              updateGrant({ view: "granted", observe: "granted", cancelled: false });
-              updatePaused(false);
-            }}
-            onBrowseOnly={() => {
-              updateGrant({ view: "granted", observe: "denied", cancelled: false });
-            }}
-            onCancel={() => {
-              updateGrant({ view: "prompt", observe: "prompt", cancelled: true });
-            }}
-            onReopenPrompt={() => {
-              updateGrant({ view: "prompt", observe: "prompt", cancelled: false });
-            }}
-          />
-        )}
-      </div>
+                ) : (
+                  <div className="grid flex-1 place-items-center text-sm text-muted-foreground">
+                    <T>Loading browser…</T>
+                  </div>
+                )}
 
-      {/* Collapsible App panel — stays mounted when collapsed so observation & storage keep running */}
-      <div
-        ref={panelRef}
-        data-app-browser-panel={panelOpen ? "open" : "collapsed"}
-        aria-hidden={!panelOpen}
-        onPointerDownCapture={recordPanelInteraction}
-        onKeyDownCapture={recordPanelInteraction}
-        className={cn(
-          "flex min-h-0 flex-col bg-background",
-          !panelOpen &&
-            "pointer-events-none invisible fixed -left-[9999px] top-0 h-px w-px overflow-hidden",
-          panelOpen && splitPanel && "w-[380px] shrink-0 border-l border-border/70",
-          panelOpen && !splitPanel && "absolute inset-0 z-30",
-        )}
-      >
-        <div className="flex h-10 shrink-0 items-center justify-between border-b border-border/70 px-3">
-          <span className="truncate text-xs font-medium">{panelTitle}</span>
-          <Button
-            type="button"
-            size="icon-xs"
-            variant="ghost"
-            aria-label={gt`Close panel`}
-            onClick={closePanel}
-          >
-            <XIcon className="size-3.5" />
-          </Button>
+                {detailUrl && config && sessionReady ? (
+                  <div
+                    data-app-browser-detail-overlay=""
+                    className="absolute inset-0 z-20 flex flex-col bg-background"
+                  >
+                    <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border/70 bg-muted/40 px-2.5 text-xs">
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        onClick={() => void handleCloseDetail()}
+                      >
+                        <ArrowLeftIcon className="size-3.5" />
+                        <T>Back to list</T>
+                      </Button>
+                      <span className="truncate text-muted-foreground">{detailHostname}</span>
+                      <div className="flex-1" />
+                      <span className="text-muted-foreground">
+                        {manifest.observe?.interactions &&
+                        capabilities.observe === "granted" &&
+                        !paused ? (
+                          <T>Reading history paused</T>
+                        ) : (
+                          <T>Not recorded on this page</T>
+                        )}
+                      </span>
+                    </div>
+                    <webview
+                      key={detailUrl}
+                      ref={detailWebviewRef}
+                      {...({
+                        name: `${APP_BROWSER_WEBVIEW_NAME_PREFIX}detail:${sessionId}`,
+                      } as Record<string, string>)}
+                      src={detailUrl}
+                      partition={config.partition}
+                      webpreferences={config.webPreferences}
+                      {...(config.preloadUrl ? { preload: config.preloadUrl } : {})}
+                      data-app-browser-webview="detail"
+                      className="h-full w-full flex-1 border-0 bg-background"
+                    />
+                  </div>
+                ) : null}
+              </div>
+            </>
+          ) : (
+            <>
+              {" "}
+              <div className="absolute top-2 right-2">
+                <AppPaneToggle />
+              </div>
+              <AppBrowserConsent
+                appName={app.name}
+                manifest={manifest}
+                profileLabel={profileLabel}
+                incognito={incognito}
+                cancelled={grant.cancelled}
+                onAllowAndRecord={() => {
+                  updateGrant({ view: "granted", observe: "granted", cancelled: false });
+                  updatePaused(false);
+                }}
+                onBrowseOnly={() => {
+                  updateGrant({ view: "granted", observe: "denied", cancelled: false });
+                }}
+                onCancel={() => {
+                  updateGrant({ view: "prompt", observe: "prompt", cancelled: true });
+                }}
+                onReopenPrompt={() => {
+                  updateGrant({ view: "prompt", observe: "prompt", cancelled: false });
+                }}
+              />
+            </>
+          )}
         </div>
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {renderAppFrame({ browserBridge, browserBridgeHandleRef: bridgeHandleRef })}
-        </div>
-      </div>
+      </AppPaneLayout>
     </div>
   );
 }

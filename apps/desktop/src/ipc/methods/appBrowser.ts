@@ -162,7 +162,7 @@ const setObserveState = DesktopIpc.makeIpcMethod({
     sessionId: SessionIdSchema,
     granted: Schema.Boolean,
     paused: Schema.Boolean,
-    panelOpen: Schema.Boolean,
+    contentVisible: Schema.Boolean,
     hostOnline: Schema.Boolean,
     subscribed: Schema.Boolean,
   }),
@@ -171,7 +171,7 @@ const setObserveState = DesktopIpc.makeIpcMethod({
     active: Schema.Boolean,
   }),
   handler: Effect.fn("desktop.ipc.appBrowser.setObserveState")(function* (
-    { sessionId, granted, paused, panelOpen, hostOnline, subscribed },
+    { sessionId, granted, paused, contentVisible, hostOnline, subscribed },
     event,
   ) {
     if (!event) return { generation: 0, active: false };
@@ -179,7 +179,7 @@ const setObserveState = DesktopIpc.makeIpcMethod({
     return manager.setObserveState({
       sessionId,
       ownerWebContentsId: event.sender.id,
-      flags: { granted, paused, panelOpen, hostOnline, subscribed },
+      flags: { granted, paused, contentVisible, hostOnline, subscribed },
     });
   }),
 });

@@ -374,10 +374,16 @@ export type BaseGrantInfo = {
   scope: BaseQuery;
   scheduled: number;
 };
+type BasePreviewPlan = {
+  tableId: string;
+  tableVersion: string;
+  fields: Readonly<Record<string, string>>;
+  query: BaseQuery;
+};
 export type BaseScopePreview = {
   scope: BaseViewScope;
-  current: { query: BaseQuery; days?: readonly { day: string; available: boolean }[] };
-  persistent: { query: BaseQuery };
+  current: BasePreviewPlan & { days?: readonly { day: string; available: boolean }[] };
+  persistent: BasePreviewPlan;
   timeZone: string;
   digest: string;
 };

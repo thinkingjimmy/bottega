@@ -1336,7 +1336,24 @@ export const AppBaseWritePermission = Schema.Struct({
   table: bounded(1, 128),
   fields: Schema.Array(bounded(1, 128)).check(Schema.isMinLength(1), Schema.isMaxLength(128)),
 });
+const AppPanelTab = Schema.Struct({
+  title: bounded(1, 60),
+  route: bounded(1, 2_000),
+});
 export const AppManifest = Schema.Struct({
+  panel: Schema.optionalKey(
+    Schema.Struct({
+      initiallyOpen: Schema.optionalKey(Schema.Boolean),
+      tabs: Schema.optionalKey(
+        Schema.Array(AppPanelTab).check(
+          Schema.isMaxLength(6),
+          Schema.makeFilter((tabs) => new Set(tabs.map((tab) => tab.route)).size === tabs.length, {
+            expected: "unique panel routes",
+          }),
+        ),
+      ),
+    }),
+  ),
   baseWrites: Schema.optionalKey(
     Schema.Array(AppBaseWritePermission).check(Schema.isMaxLength(128)),
   ),

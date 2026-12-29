@@ -658,7 +658,6 @@
   "06488e13efb35ebc": "Local dos worktrees",
   "064952735a6b1186": "Espaçador",
   "064af21492c230de": "Não foi possível enviar sua resposta. Tente novamente.",
-  "06505a35a712feb6": "Vistos recentemente",
   "0652b727552bc684": "Opacidade do vidro",
   "065d4e8c98bf7fd1": "Reinstalar assistente",
   "066001599b487d19": ["Copiar mensagem e abrir ", ["app"]],
@@ -3342,6 +3341,7 @@
   "1f4cbbe2dbf718ea": "Conecte um ambiente para ver as execuções de workflow dele.",
   "1f4dc1494d57db1f": "Entre no Bottega Connect antes de desvincular o Bottega account.",
   "1f52ac7bf9eba697": "Adicionar modelo personalizado",
+  "1f5d3070e5e665c7": "Curtidas",
   "1f5e04895bb5ed00": ["Thread, ", ["title"]],
   "1f6bf8c7cb64883d": "Carregando configurações do provedor",
   "1f6f71b5cd8be993": ["Local · ", ["branch"]],
@@ -4411,6 +4411,7 @@
     "."
   ],
   "2972f2817ea47c52": "Conectando…",
+  "297f415036fbc412": "Histórico",
   "2986641f41a54a69": "Desativar quebra automática",
   "29896686c8f8f380": [["host"], " não respondeu durante a configuração da conexão."],
   "299583213d216715": "redimensionar reduzir 2000px original resolução total foto captura envio compositor",
@@ -5323,6 +5324,15 @@
   "31e1de387cb2bfdf": "Não foi possível executar a automação",
   "31e5f73dbc12baa1": "Este documento tem conteúdo demais para pré-visualizar.",
   "31effb8eda96d61c": "Chave de gerenciamento",
+  "31f3ea55b4b56786": [
+    "O app também pode salvar miniaturas de imagens e capas de vídeos de",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
   "31f9b9adac633168": "Nenhum crédito de redefinição restante.",
   "320889a026aa8c2a": ["Adicionando um worktree de ", ["name"], "..."],
   "320abbac2c297ca3": "Ativar o acesso à rede?",
@@ -7376,6 +7386,7 @@
   "42b5d2e261922d73": "Tentativa substituída",
   "42c2b330d1501e1d": "O anexo não está disponível.",
   "42c550438a206e01": "Cor",
+  "42c6c0486bdbd86f": "Não foi possível abrir este endereço",
   "42ca532c7d78db39": "Não foi possível redimensionar a viewport do navegador",
   "42d4320e289ee692": [
     "Instalar a atualização ",
@@ -12307,6 +12318,7 @@
       }
     ]
   ],
+  "6dea4dc38d9374c9": "Histórico de leitura pausado",
   "6deb22ebaa03dd0c": "Tentando novamente",
   "6df173423afc9e8e": "Antes de o cache expirar (beta)",
   "6df3345c815af545": "Pastas sem git",
@@ -16191,6 +16203,7 @@
   "90fc5f40ed8b2f39": "Desativado",
   "90fd3904213bd41a": "Para meu eu do futuro",
   "91024f68f8908901": "Nenhum servidor MCP",
+  "910282cebfaaf4f7": "O app também pode salvar seu nome de usuário público, as publicações que você abre e as mudanças nas curtidas e nos itens salvos nesses cartões e nas páginas de detalhes.",
   "91036859cbc457cc": "Colagem no terminal interrompida. Cole novamente quando o terminal estiver pronto.",
   "9118979e7d982335": "Pronto para revisão",
   "9119efe941b9fc8c": "Bloqueado",
@@ -25558,6 +25571,7 @@
   "e5898d81e5421df5": "Este servidor MCP não existe mais.",
   "e593fe77f4223f91": ["Usa intervalos personalizados. Política compartilhada: ", ["profile"], "."],
   "e5a415ec6e6134ad": "Na fila",
+  "e5b36df379dec8f0": "Publicações abertas",
   "e5b509b5b752259f": "Este projeto ou transferência não foi mais encontrado.",
   "e5b72721f81ce828": "Não foi possível ler os limites",
   "e5b98b9e13862f12": [
@@ -27153,13 +27167,6 @@
     ["provider"],
     ", que não está configurado aqui, então seu modelo padrão será usado."
   ],
-  "f34c3db0cbef5687": [
-    "Link externo: ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
   "f3534942199be85d": "Agora é o seu tema escuro.",
   "f354033bb8083076": "Use this computer from any device.",
   "f354124cf85736d0": "Mais preciso",
@@ -27551,6 +27558,7 @@
     "."
   ],
   "f7551c16659295e4": ["Comentários (", ["count"], ")"],
+  "f75948ebb1afa828": "Itens salvos",
   "f76ea65218a25f9f": "Verificação SSH necessária",
   "f77ac1fe59643605": "Os headers precisam ser um JSON válido.",
   "f77d000c0710f066": "Ativar",
@@ -28217,6 +28225,7 @@
     ]
   ],
   "fde32582280275c3": "Layout de worktree",
+  "fde4e843d123ffe2": "Fechar guia",
   "fde6363e9a175991": "O manifesto de licenças demorou demais para carregar.",
   "fdea91327651f5de": "O Codex está conectado e pronto para conversar.",
   "fdeb205d613d82e7": ["Abrir o artefato ", ["title"]],
