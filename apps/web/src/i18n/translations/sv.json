@@ -790,6 +790,7 @@
   "07d441d36e89e44a": "Rensningen av den hanterade binärfilen misslyckades.",
   "07d96b279f79c972": "Välj en dator för att fortsätta",
   "07dc17c1a4e582d5": "Teckensnittet är skadat eller stöds inte.",
+  "07e0163c5757d171": "är tomt",
   "07e22f29bc10acdc": "Kunde inte läsa reläets ögonblicksbild av agentaktivitet:",
   "07e4b3fa9dab4118": "Personerna kunde inte läsas.",
   "07ec9dca9507f98f": "Spela upp en inspelad omgång",
@@ -1668,7 +1669,6 @@
   "0f01679cbd70c2eb": "Tidsgränsen nåddes vid listning av reläets klientenheter.",
   "0f07629ec19e8b16": "Det finns inget tillgängligt projekt på den här maskinen.",
   "0f07e21a024523ec": "Återställ uppdateringskontroller för leverantörer till standard",
-  "0f19fd6ad57fce13": "Kunde inte återkalla projektets åtkomst.",
   "0f1a9d9ead44bb4a": "Konto verifierat",
   "0f1b6a056664b5d9": "Det gick inte att öppna sökvägen",
   "0f1b9c191a09242e": "Spela in tio sekunder och spela upp det. Ljudet stannar på den här enheten.",
@@ -3055,7 +3055,6 @@
   "1ca9279177fc7377": "Delad",
   "1caa299e2ce93d4c": "Agenter här kan sedan starta, skicka meddelanden i och vänta på trådar där. Stäng av när som helst i Inställningar → Anslut.",
   "1cb10014a915111e": "Högsta CPU",
-  "1cb1679623c5c37f": "Kunde inte läsa in projektbehörigheter.",
   "1cb64331fcb2f890": [
     "Inte tillgängligt på den här servern: ",
     {
@@ -3249,6 +3248,7 @@
   ],
   "1e881dda0ba6c531": "Urklipps-API:t är inte tillgängligt vid kopiering av URL:en.",
   "1e8868890c6605c5": "Arkivera",
+  "1e92bdc886648508": "är inte tomt",
   "1e9d4ce28f70612b": "Kör enligt schema",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
   "1ea98fb1513b6a6b": "Kunde inte kopiera webbläsarens URL till urklipp.",
@@ -4565,7 +4565,6 @@
   "2b382086196fdd96": "Standarddistribution",
   "2b3e2ac45686413a": "Inmatningsfält: växla värd",
   "2b42c1091a72572f": "Utkastets bilaga kanske inte sparas",
-  "2b4e52b50c217264": "Skrivskyddad projektåtkomst",
   "2b54c039e43778f1": "Idé",
   "2b55951478b71805": "Tillbaka till pull requests",
   "2b5c4e27ca21aaec": [
@@ -5088,7 +5087,6 @@
   "2fdc83ad8b55eb11": "Responsiv",
   "2fe165f267edbf80": "Den här miljöns server stöder inte snooze än. Uppdatera servern för att använda Snooza.",
   "2fe2e8bfed08e676": "Sidan är inte tillgänglig",
-  "2fe393446b440a59": "Läser in behöriga projekt…",
   "2fe52a7e71cfd348": "Stäng med kommentar",
   "2fe72cbd7ed565b9": "Skicka agentuppdateringar till din mobil",
   "2feeef6a21e8c086": ["Dra för att ändra ordning på ", ["title"]],
@@ -6109,6 +6107,7 @@
       "t": "span"
     }
   ],
+  "391a02c3878e186f": "Tidigare åtkomst är pausad. Kontrollera de aktuella fälten innan du tillåter åtkomst igen.",
   "391fcf82f628f2a0": ["Worktree: ", ["path"]],
   "3920d50c4926bb7f": "Försökte ta bort länkar till pull requests",
   "392217ef284328ee": ["Läs tråden på ", ["label"]],
@@ -7452,7 +7451,6 @@
   "43bd9b604c2a55ce": "Flyttas:",
   "43bf8f748f083289": "Fokusera nästa område i arbetsytan",
   "43c1f0f9ff920a00": "Klient-ID",
-  "43c4fab97319aac9": "Behöriga projekt",
   "43c5fbd02c6f330a": "Visa mindre",
   "43c8ac9ef07a631f": [
     "Välj vilka projekt du vill ta med från din ",
@@ -8181,6 +8179,7 @@
   "49c58ff64bf64d07": "Fler personer har åtkomst till det här repot än som listas här. Sök för att hitta dem.",
   "49c88c3463114ac9": "Expo-åtkomsttoken",
   "49c9534958ff7cf8": "Senast ändrade",
+  "49cf219449e41d57": "Tidigare åtkomst är pausad. Godkänn varje fråga separat i ”Inget projekt”.",
   "49d1be29d40cbc2f": "Inte länkad ännu",
   "49d1fea9aeb4b81f": "Lokal mapp",
   "49d64133cd934a93": "Kostnad per dag",
@@ -8203,7 +8202,6 @@
     "."
   ],
   "4a136718f03dfa56": "Stäng",
-  "4a13faf9059c88a7": "Återkalla åtkomst",
   "4a19ec50bf9f23c7": [
     "Sparas bara i leverantörens lokala autentiseringsfil på ",
     ["host"],
@@ -10450,7 +10448,6 @@
   "5f81bd52fafe64f3": "Webbläsarlagringen är inte tillgänglig, så ändringen behölls inte.",
   "5f85547820d636ab": "Logga in med dess CLI i en terminal och kontrollera sedan igen.",
   "5f872c4ca52cab6c": "Har mappdesignsystem",
-  "5f8f507debfac223": "Den här datamängden har inga synliga tabeller att dela ännu.",
   "5f9284ed52ff7256": [
     "Det kan vara ett ärende och inte en ",
     [
@@ -10474,14 +10471,6 @@
   "5fb57d41f6b19fc6": "Kunde inte ta bort åtgärden",
   "5fbcb53641bf6fa4": "Uppdatera de valda datorerna för att konfigurera rensning av projektets worktrees.",
   "5fc39e81d8249875": "Miljöer",
-  "5fc3ca66ba1f0b44": [
-    "Välj vilka projekt som får fråga synliga tabeller i ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " via skrivskyddade agentverktyg. Dolda tabeller delas aldrig."
-  ],
   "5fc756f8de16e0cc": [
     ["provider"],
     " är avstängd för den här miljön. Slå på den där för att installera den eller logga in."
@@ -14208,7 +14197,6 @@
   "7eaa841d81fefcf1": "Stoppa inspelningen av förhandsvisningswebbläsaren",
   "7eb3083321307c22": ["Inmatningen kopplades från (", ["detail"], "), återansluter…"],
   "7ebb23e6bf9b19e8": "Parkopplingskod",
-  "7ebc0dae25ba66dc": "Spara åtkomst",
   "7ebc8d89f94bf8cd": "Stäng filförhandsgranskning",
   "7ec0981306bb10d9": "ingen behörighet",
   "7ec2677543723ded": "Går snart ut",
@@ -14622,6 +14610,7 @@
   "82c8341b89d7abbf": "Ta bort worktree:n också?",
   "82c8f88e739a9767": "Fångsteffekter är inte tillgängliga på Niri.",
   "82cd17ce3a1dae48": "Dölj felinformation",
+  "82d19e72f239570e": "Inga matchande trådar",
   "82d83c6a4bb63a77": ["Snooze-alternativ ", ["number"]],
   "82d864d0252cff3f": [
     "Bottega laddar ned och hanterar ",
@@ -15827,7 +15816,6 @@
   "8e4c1631604e90ae": [["minutes"], " min ", ["seconds"], " s"],
   "8e52844c1ee827e5": ["Anslutningen till ", ["host"], " misslyckades oväntat."],
   "8e581086faee8a75": "Läser upp text och inbäddade identifierare utan att läsa upp kodblock.",
-  "8e601291488d0e36": "Inga projekt har för närvarande åtkomst till den här datamängden.",
   "8e68e7854bab1b9f": "Stäng utbruten förhandsvisning",
   "8e69f303e7e62311": "Tryck på ditt kortkommando. Esc avbryter.",
   "8e6c8c07eba842cb": ["Kunde inte installera ", ["name"]],
@@ -16055,7 +16043,6 @@
   "90d7f42565532a9d": "Urklipps-API:t är inte tillgängligt vid kopiering av uppdateringskommandot.",
   "90e03ca401b2b7cc": "t3.json är ogiltig",
   "90e4f528f3f30fc2": "Arbetar...",
-  "90e84e948e6e944e": "Det finns inga tillgängliga projekt på den här datorn.",
   "90ed733a01d81862": ["Inga aktiva trådar i ", ["project"]],
   "90f46dbf8782cfde": "Anslut",
   "90f531e74be9f1ea": ["Vad ska vi bygga i ", ["project"], "?"],
@@ -17592,7 +17579,6 @@
   "a01dd5f8cb988636": ["Sparat på: ", ["environments"]],
   "a01ecc122d40324f": "Show a subtle rounded border around the flat simulator screen without 3D tilt.",
   "a026920f05635777": "Försök igen från den ursprungliga datorn.",
-  "a0285c76d2ea0f60": ["Återkallade åtkomst för ", ["_gt_1"]],
   "a03251d945b936ec": "Aktivera radbrytning",
   "a033a865a7861bfe": ["Autentiserad som ", ["account"], " · ", ["detail"]],
   "a034c6eed75c3256": "Inga installerade redigerare hittades",
@@ -20323,6 +20309,7 @@
     ["track"],
     "-versioner. Granska uppdateringsspåret i Inställningar för att slutföra bytet."
   ],
+  "b8056e74dd5223c4": "Det gick inte att verifiera åtkomsten. Försök igen när du är ansluten.",
   "b807a3aa7498cd0a": "Bilder",
   "b807c0ec8ad11835": "Lägg till",
   "b80b9f86f2172c46": "Alla projekt",
@@ -21638,7 +21625,6 @@
   "c41c01593c963152": "Bottega fortsätter automatiskt så snart auktoriseringen är klar.",
   "c41d78e668dd462a": "Signeringshemlighet krävs",
   "c4280e2f9ff0e319": "Byt gren",
-  "c42842c25e5c97e1": "Tillåtna synliga tabeller",
   "c431bd0090bc628c": "Tidsgränsen nåddes vid uppslag av Bottega account-länk hos reläet.",
   "c4349d7feb8bdf24": ["Uppdaterade ", ["ref"], " från ", ["upstream"]],
   "c434c1207160aeb8": "Visa i Finder",
@@ -21922,6 +21908,7 @@
   "c63e9a5eafa16acb": "användning gränser staplar riktning använt återstående kvot procent",
   "c641e18bae73f231": "90 dagar",
   "c64204c20545e11c": "Länk",
+  "c6491c6675222929": "Ta bort markeringen i Base och välj data igen innan du skickar.",
   "c64ab020a8d1c210": "Modell",
   "c64f1a6c7665a085": [["device"], " får ", ["permission"], " som behörighet"],
   "c64f9defbc09b0ce": "Alternativets etikett",
@@ -24331,7 +24318,6 @@
   ],
   "db691d96b0fed8c3": "Det här projektet överskrider den maximala överföringsstorleken.",
   "db6a463e0ab588d4": ["Packar upp ", ["name"], "."],
-  "db7094dc6f455653": "Kunde inte ge projektet åtkomst.",
   "db71c0643c33a4eb": "Den valda körningen",
   "db74f059aba8a91f": "Lägg till en HTTP-källa för kvoter",
   "db7510b9fd01d062": "Åsidosättningar",
@@ -24505,6 +24491,7 @@
   "dd167d2c6c832a58": "Ditt konto har inte plats för den här datorn.",
   "dd1748ed56ee8f37": "Clipboard is unavailable.",
   "dd1b83ddc99d5efb": "Hjärta",
+  "dd214af8d3aae5de": "Du kan bara skicka en markering från Base i taget. Ta bort de andra för att fortsätta.",
   "dd23ffb4bc888868": "Urklipps-API:t är inte tillgängligt vid kopiering av webhook-URL:en.",
   "dd2ac2de2ccbf08b": "Starta utan projekt",
   "dd2bf8db8f44ab76": "Ej committat",
@@ -25116,7 +25103,6 @@
   "e2e8254c030c566c": "Dolt för agenten",
   "e2e8d16bb34d30c9": "Extra hög",
   "e2efa801a5814a3b": "Dela terminalen vertikalt",
-  "e2f2769575830b0b": ["Uppdaterade skrivskyddad åtkomst för ", ["_gt_1"]],
   "e2f5a9cd643cda50": [["computer"], " är redo"],
   "e2f91d4dfb703df5": "Värden nekade. Kontrollera att du har skrivåtkomst till det här repot.",
   "e2fe96d6d0d0df20": "Kunde inte starta",
@@ -26234,7 +26220,6 @@
   "ecc5d31ec026532a": ["Bekräfta ", ["method"]],
   "ecc6d3027eee509d": "Normal",
   "eccdc8dd7a6b0ddd": ["Blandat · på för ", ["environment"]],
-  "ecd3846d0f8cc20c": "Ge eller uppdatera projektåtkomst",
   "ecd92b80e6575bb6": [
     "Lokala ej pushade commits inkluderas inte. Sammanslagningen använder pushad commit ",
     {
@@ -27540,6 +27525,7 @@
   "f9688fef8cc2ff10": "Klientetikett (valfritt)",
   "f969738f6417c716": "Snooza tills gränserna återställs",
   "f96ef44f51316f7c": "startar",
+  "f97f47bdf2a4f677": "Öppnar Base…",
   "f9808ed6776e5b04": "Statiskt prefix",
   "f983c86e40757526": ["Rad ", ["lineStart"]],
   "f98692d4248cd7c5": "Det gick inte att göra den till en vanlig tråd",

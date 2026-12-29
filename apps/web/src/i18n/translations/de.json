@@ -800,6 +800,7 @@
   "07d441d36e89e44a": "Bereinigung der verwalteten Binärdatei fehlgeschlagen.",
   "07d96b279f79c972": "Wähle einen Rechner, um fortzufahren",
   "07dc17c1a4e582d5": "Die Schriftart ist beschädigt oder wird nicht unterstützt.",
+  "07e0163c5757d171": "ist leer",
   "07e22f29bc10acdc": "Der Agentenaktivitäts-Snapshot des Relays konnte nicht gelesen werden:",
   "07e4b3fa9dab4118": "Die Personen konnten nicht gelesen werden.",
   "07ec9dca9507f98f": "Eine aufgezeichnete Runde abspielen",
@@ -1684,7 +1685,6 @@
   "0f01679cbd70c2eb": "Zeitüberschreitung beim Auflisten der Relay-Client-Geräte.",
   "0f07629ec19e8b16": "Auf diesem Rechner ist kein Projekt verfügbar.",
   "0f07e21a024523ec": "Update-Prüfung für Anbieter auf Standard zurücksetzen",
-  "0f19fd6ad57fce13": "Projektzugriff konnte nicht widerrufen werden.",
   "0f1a9d9ead44bb4a": "Konto bestätigt",
   "0f1b6a056664b5d9": "Pfad kann nicht geöffnet werden",
   "0f1b9c191a09242e": "Zehn Sekunden aufnehmen und abspielen. Der Ton bleibt auf diesem Gerät.",
@@ -3072,7 +3072,6 @@
   "1ca9279177fc7377": "Nebeneinander",
   "1caa299e2ce93d4c": "Agenten hier können dann dort Threads starten, Nachrichten senden und auf sie warten. Jederzeit unter Einstellungen → Verbinden ausschaltbar.",
   "1cb10014a915111e": "CPU-Spitze",
-  "1cb1679623c5c37f": "Projektberechtigungen konnten nicht geladen werden.",
   "1cb64331fcb2f890": [
     "Auf diesem Server nicht verfügbar: ",
     {
@@ -3270,6 +3269,7 @@
   ],
   "1e881dda0ba6c531": "Die Zwischenablage-API ist beim Kopieren der URL nicht verfügbar.",
   "1e8868890c6605c5": "Archivieren",
+  "1e92bdc886648508": "ist nicht leer",
   "1e9d4ce28f70612b": "Nach Zeitplan ausführen",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
   "1ea98fb1513b6a6b": "Browser-URL konnte nicht in die Zwischenablage kopiert werden.",
@@ -4602,7 +4602,6 @@
   "2b382086196fdd96": "Standard-Distribution",
   "2b3e2ac45686413a": "Eingabefeld: Host wechseln",
   "2b42c1091a72572f": "Entwurfsanhang wird möglicherweise nicht gespeichert",
-  "2b4e52b50c217264": "Nur-Lese-Zugriff für Projekte",
   "2b54c039e43778f1": "Idee",
   "2b55951478b71805": "Zurück zu den Pull Requests",
   "2b5c4e27ca21aaec": [
@@ -5122,7 +5121,6 @@
   "2fdc83ad8b55eb11": "Responsiv",
   "2fe165f267edbf80": "Der Server dieser Umgebung unterstützt das Zurückstellen noch nicht. Aktualisiere den Server, um „Zurückstellen“ zu nutzen.",
   "2fe2e8bfed08e676": "Seite nicht verfügbar",
-  "2fe393446b440a59": "Autorisierte Projekte werden geladen…",
   "2fe52a7e71cfd348": "Mit Kommentar schließen",
   "2fe72cbd7ed565b9": "Agent-Updates ans Smartphone senden",
   "2feeef6a21e8c086": [["title"], " zum Neuordnen ziehen"],
@@ -6153,6 +6151,7 @@
       "t": "span"
     }
   ],
+  "391a02c3878e186f": "Der bisherige Zugriff ist ausgesetzt. Prüfe die aktuellen Felder, bevor du ihn erneut erlaubst.",
   "391fcf82f628f2a0": ["Worktree: ", ["path"]],
   "3920d50c4926bb7f": "Versucht, Pull Requests zu trennen",
   "392217ef284328ee": ["Thread auf ", ["label"], " lesen"],
@@ -7539,7 +7538,6 @@
   "43bd9b604c2a55ce": "Wird verschoben:",
   "43bf8f748f083289": "Nächsten Arbeitsbereich fokussieren",
   "43c1f0f9ff920a00": "Client-ID",
-  "43c4fab97319aac9": "Autorisierte Projekte",
   "43c5fbd02c6f330a": "Weniger anzeigen",
   "43c8ac9ef07a631f": [
     "Wähle die Projekte aus deinem ",
@@ -8274,6 +8272,7 @@
   "49c58ff64bf64d07": "Dieses Repository hat mehr Personen mit Zugriff, als hier aufgelistet sind. Suche, um sie zu finden.",
   "49c88c3463114ac9": "Expo-Zugriffstoken",
   "49c9534958ff7cf8": "Zuletzt geändert",
+  "49cf219449e41d57": "Der bisherige Zugriff ist ausgesetzt. Unter „Kein Projekt“ musst du jede Frage einzeln genehmigen.",
   "49d1be29d40cbc2f": "Noch nicht verknüpft",
   "49d1fea9aeb4b81f": "Lokaler Ordner",
   "49d64133cd934a93": "Kosten pro Tag",
@@ -8296,7 +8295,6 @@
     "."
   ],
   "4a136718f03dfa56": "Schließen",
-  "4a13faf9059c88a7": "Zugriff widerrufen",
   "4a19ec50bf9f23c7": [
     "Wird nur in der lokalen Authentifizierungsdatei des Anbieters auf ",
     ["host"],
@@ -10569,7 +10567,6 @@
   "5f81bd52fafe64f3": "Der Browserspeicher ist nicht verfügbar, daher wurde die Änderung nicht übernommen.",
   "5f85547820d636ab": "Melde dich mit der CLI in einem Terminal an und prüfe dann erneut.",
   "5f872c4ca52cab6c": "Hat Ordner-Design-System",
-  "5f8f507debfac223": "Dieser Datensatz hat noch keine sichtbaren Tabellen zum Teilen.",
   "5f9284ed52ff7256": [
     [
       "term",
@@ -10591,14 +10588,6 @@
   "5fb57d41f6b19fc6": "Aktion konnte nicht gelöscht werden",
   "5fbcb53641bf6fa4": "Aktualisiere die ausgewählten Rechner, um die Worktree-Bereinigung für Projekte zu konfigurieren.",
   "5fc39e81d8249875": "Umgebungen",
-  "5fc3ca66ba1f0b44": [
-    "Wähle aus, welche Projekte sichtbare Tabellen in ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " über schreibgeschützte Agent-Tools abfragen dürfen. Ausgeblendete Tabellen werden nie geteilt."
-  ],
   "5fc756f8de16e0cc": [
     ["provider"],
     " ist für diese Umgebung ausgeschaltet. Schalte ihn dort ein, um ihn zu installieren oder dich anzumelden."
@@ -14354,7 +14343,6 @@
   "7eaa841d81fefcf1": "Aufnahme des Vorschaubrowsers stoppen",
   "7eb3083321307c22": ["Eingabe getrennt (", ["detail"], "), verbinde neu…"],
   "7ebb23e6bf9b19e8": "Kopplungscode",
-  "7ebc0dae25ba66dc": "Zugriff speichern",
   "7ebc8d89f94bf8cd": "Dateivorschau schließen",
   "7ec0981306bb10d9": "keine Berechtigung",
   "7ec2677543723ded": "Läuft bald ab",
@@ -14774,6 +14762,7 @@
   "82c8341b89d7abbf": "Den Worktree auch löschen?",
   "82c8f88e739a9767": "Aufnahmeeffekte sind unter Niri nicht verfügbar.",
   "82cd17ce3a1dae48": "Fehlerdetails ausblenden",
+  "82d19e72f239570e": "Keine passenden Threads",
   "82d83c6a4bb63a77": ["Zurückstellen-Option ", ["number"]],
   "82d864d0252cff3f": [
     "Bottega lädt ",
@@ -15993,7 +15982,6 @@
   "8e4c1631604e90ae": [["minutes"], " Min. ", ["seconds"], " s"],
   "8e52844c1ee827e5": ["Die Verbindung zu ", ["host"], " ist unerwartet fehlgeschlagen."],
   "8e581086faee8a75": "Liest Fließtext und Inline-Bezeichner, ohne Codeblöcke vorzulesen.",
-  "8e601291488d0e36": "Derzeit hat kein Projekt Zugriff auf diesen Datensatz.",
   "8e68e7854bab1b9f": "Ausgelagerte Vorschau schließen",
   "8e69f303e7e62311": "Drücke dein Tastenkürzel. Esc bricht ab.",
   "8e6c8c07eba842cb": [["name"], " konnte nicht installiert werden"],
@@ -16226,7 +16214,6 @@
   "90d7f42565532a9d": "Die Zwischenablage-API ist beim Kopieren des Update-Befehls nicht verfügbar.",
   "90e03ca401b2b7cc": "t3.json ist ungültig",
   "90e4f528f3f30fc2": "Arbeitet...",
-  "90e84e948e6e944e": "Auf diesem Computer sind keine Projekte verfügbar.",
   "90ed733a01d81862": ["Keine aktiven Threads in ", ["project"]],
   "90f46dbf8782cfde": "Verbinden",
   "90f531e74be9f1ea": ["Was sollen wir in ", ["project"], " bauen?"],
@@ -17772,7 +17759,6 @@
   "a01dd5f8cb988636": ["Gespeichert auf: ", ["environments"]],
   "a01ecc122d40324f": "Show a subtle rounded border around the flat simulator screen without 3D tilt.",
   "a026920f05635777": "Versuche es vom ursprünglichen Computer aus erneut.",
-  "a0285c76d2ea0f60": ["Zugriff für ", ["_gt_1"], " widerrufen"],
   "a03251d945b936ec": "Zeilenumbruch aktivieren",
   "a033a865a7861bfe": ["Authentifiziert als ", ["account"], " · ", ["detail"]],
   "a034c6eed75c3256": "Keine installierten Editoren gefunden",
@@ -20549,6 +20535,7 @@
     ["track"],
     "-Releases. Prüfe den Update-Kanal in den Einstellungen, um den Wechsel abzuschließen."
   ],
+  "b8056e74dd5223c4": "Zugriff konnte nicht überprüft werden. Versuche es nach dem Verbinden erneut.",
   "b807a3aa7498cd0a": "Fotos",
   "b807c0ec8ad11835": "Hinzufügen",
   "b80b9f86f2172c46": "Alle Projekte",
@@ -21888,7 +21875,6 @@
   "c41c01593c963152": "Bottega fährt automatisch fort, sobald die Autorisierung abgeschlossen ist.",
   "c41d78e668dd462a": "Signaturgeheimnis ist erforderlich",
   "c4280e2f9ff0e319": "Branch wechseln",
-  "c42842c25e5c97e1": "Erlaubte sichtbare Tabellen",
   "c431bd0090bc628c": "Zeitüberschreitung bei der Suche nach der Bottega-Chat-Verknüpfung über das Relay.",
   "c4349d7feb8bdf24": [["ref"], " von ", ["upstream"], " aktualisiert"],
   "c434c1207160aeb8": "Im Finder anzeigen",
@@ -22173,6 +22159,7 @@
   "c63e9a5eafa16acb": "Nutzung Limits Balken Richtung verbraucht verbleibend Kontingent Prozent",
   "c641e18bae73f231": "90 Tage",
   "c64204c20545e11c": "Verknüpfung",
+  "c6491c6675222929": "Entferne die Base-Auswahl und wähle die Daten vor dem Senden erneut aus.",
   "c64ab020a8d1c210": "Modell",
   "c64f1a6c7665a085": [["device"], " erhält ", ["permission"], " als Zugriffsstufe"],
   "c64f9defbc09b0ce": "Optionsbezeichnung",
@@ -24587,7 +24574,6 @@
   ],
   "db691d96b0fed8c3": "Dieses Projekt überschreitet die maximale Übertragungsgröße.",
   "db6a463e0ab588d4": [["name"], " wird entpackt."],
-  "db7094dc6f455653": "Projektzugriff konnte nicht erteilt werden.",
   "db71c0643c33a4eb": "Der gewählte Lauf",
   "db74f059aba8a91f": "HTTP-Kontingentquelle hinzufügen",
   "db7510b9fd01d062": "Überschreibungen",
@@ -24761,6 +24747,7 @@
   "dd167d2c6c832a58": "Ihr Konto hat keinen Platz für diesen Computer.",
   "dd1748ed56ee8f37": "Clipboard is unavailable.",
   "dd1b83ddc99d5efb": "Herz",
+  "dd214af8d3aae5de": "Du kannst nur eine Base-Auswahl auf einmal senden. Entferne die weiteren Auswahlen, um fortzufahren.",
   "dd23ffb4bc888868": "Die Zwischenablage-API ist beim Kopieren der Webhook-URL nicht verfügbar.",
   "dd2ac2de2ccbf08b": "Ohne Projekt starten",
   "dd2bf8db8f44ab76": "Lokal",
@@ -25379,7 +25366,6 @@
   "e2e8254c030c566c": "Vor Agent verborgen",
   "e2e8d16bb34d30c9": "Sehr hoch",
   "e2efa801a5814a3b": "Terminal vertikal teilen",
-  "e2f2769575830b0b": ["Lesezugriff für ", ["_gt_1"], " aktualisiert"],
   "e2f5a9cd643cda50": [["computer"], " ist bereit"],
   "e2f91d4dfb703df5": "Der Host hat es abgelehnt. Prüfe, ob du Schreibzugriff auf dieses Repository hast.",
   "e2fe96d6d0d0df20": "Start fehlgeschlagen",
@@ -26505,7 +26491,6 @@
   "ecc5d31ec026532a": [["method"], " bestätigen"],
   "ecc6d3027eee509d": "Normal",
   "eccdc8dd7a6b0ddd": ["Gemischt · an auf ", ["environment"]],
-  "ecd3846d0f8cc20c": "Projektzugriff erteilen oder aktualisieren",
   "ecd92b80e6575bb6": [
     "Lokale ungepushte Commits werden nicht einbezogen. Beim Mergen wird der gepushte Commit ",
     {
@@ -27820,6 +27805,7 @@
   "f9688fef8cc2ff10": "Client-Bezeichnung (optional)",
   "f969738f6417c716": "Bis zum Zurücksetzen der Limits zurückstellen",
   "f96ef44f51316f7c": "startet",
+  "f97f47bdf2a4f677": "Base wird geöffnet…",
   "f9808ed6776e5b04": "Statisches Präfix",
   "f983c86e40757526": ["Zeile ", ["lineStart"]],
   "f98692d4248cd7c5": "Der Thread konnte nicht zu einem normalen Thread gemacht werden",

@@ -403,6 +403,13 @@
   "0679c5c182b11ff5": ["Beta: Agenten-Feedback · ", ["label"]],
   "068211258e6082e4": "Zeilen filtern",
   "06862a1f626f2db3": "Die Dateien konnten nicht an die Seite gesendet werden",
+  "068fdd5cc0d6a94d": [
+    "Alle ",
+    ["count"],
+    " Zeilen aus „",
+    ["table"],
+    "“ endgültig löschen? Die Tabelle bleibt erhalten."
+  ],
   "069368988913f8e8": ["„", ["name"], "“ nach „", ["destination"], "“ verschoben"],
   "06a6837ef2355d03": "Gespeicherte Umgebungen auf diesem Gerät werden geprüft.",
   "06a7fffc198abffc": "Sonstiges",
@@ -469,6 +476,7 @@
   "07ccf851af14e17a": "Manuell verbinden",
   "07cd3e723ffbe3d9": "Dieser Entwurf ist nicht mehr verfügbar.",
   "07d9fc3607440c16": "Dokument konnte nicht geöffnet werden",
+  "07e0163c5757d171": "ist leer",
   "07e1ec06abd2c4fd": "Senden",
   "07e22f29bc10acdc": "Der Agentenaktivitäts-Snapshot des Relays konnte nicht gelesen werden:",
   "07f0df035a3cea89": "Eingabe angefordert",
@@ -1874,6 +1882,7 @@
   "1e7fb12988ab82be": "typografie",
   "1e827ff95187f71f": "Bereit",
   "1e849a5eb5bbdb8f": "Branch aktualisieren",
+  "1e92bdc886648508": "ist nicht leer",
   "1e9683e8ced34c3f": "Nach oben navigieren",
   "1ea17acfdb86b419": "Stattdessen einen Kopplungscode verwenden",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
@@ -2353,6 +2362,7 @@
     " verschoben. Die Bearbeitung ist vorübergehend gesperrt."
   ],
   "259ecde6f0782070": "Issues sortieren",
+  "25a0b06f053dd204": "Regel anwenden",
   "25aabb11cf5057a7": "Tests",
   "25acf871e04fd9e1": ["Wird nach ", ["machine"], " verschoben, sobald diese Runde endet"],
   "25be85fa8c5786bf": [
@@ -2361,6 +2371,7 @@
     " nicht möglich. Die automatische Wiederverbindung ist pausiert. Öffne die Verbindungsdetails für Lösungsvorschläge."
   ],
   "25c7d7571a5d3ccf": "Nicht erlauben",
+  "25cab7a4901fe3e9": "Die Daten wurden während der Vorschau geändert. Prüfen Sie die aktualisierten Zahlen vor dem Anwenden.",
   "25d449961765212f": "Benachrichtigungsberechtigungen konnten nicht gelesen werden.",
   "25d6c1f546c3d157": "Dokumentvorlage",
   "25d88defe97b83fd": "Schalte sie ein, um diesen Thread zu öffnen.",
@@ -2805,6 +2816,7 @@
       }
     ]
   ],
+  "2c0c5972fb5cedf8": "Aufbewahrungsrichtlinie konnte nicht angewendet werden.",
   "2c12a2c23d8a9c52": "Alle Client-Caches leeren?",
   "2c35be7a859941f0": [["label"], " wird erstellt"],
   "2c4482a559531ded": "Der API-Schlüssel konnte nicht entfernt werden.",
@@ -2927,6 +2939,7 @@
   "2e27dde274c005b2": "Keine Checks gemeldet",
   "2e3539a242bc0579": "Subagent",
   "2e463c1f880b8d56": "Commit-Nachricht",
+  "2e530a3b1d005f53": "Zugriff prüfen",
   "2e694fc04d46f45a": "Open VSX hat eine unlesbare Antwort zurückgegeben.",
   "2e6a07a7d9171845": ["Benachrichtigungen erfordern ", ["product"], " in diesem App-Build."],
   "2e7e31ce49484ffa": ["Öffnet den Thread. Nach links wischen für ", ["actions"], "."],
@@ -3099,6 +3112,7 @@
     ]
   ],
   "3166aac59e03e6b1": "Änderungen committen",
+  "3167f15db3f15e78": ["Es werden ", ["rows"], " Zeilen und ", ["events"], " Ereignisse gelöscht."],
   "3175535cfc53fc61": "Öffne den Link nach dem Klonen erneut, um den Prompt zu erhalten.",
   "3185100fcff5e9b5": "Committen ist derzeit nicht verfügbar.",
   "3191668c53a48a74": "Videoaufnahme beenden",
@@ -3575,6 +3589,7 @@
   "391039d1a7a1a337": "Eine Barrierefreiheitsentscheidung",
   "3914739e91f90ad4": "Abmelden nicht möglich",
   "3918c2ea59e63802": [["computer"], " ist nicht erreichbar"],
+  "391a02c3878e186f": "Der bisherige Zugriff ist ausgesetzt. Prüfe die aktuellen Felder, bevor du ihn erneut erlaubst.",
   "391e76391af3a049": "Ein verfolgtes Repository zu diesem Thread hinzufügen",
   "3920d50c4926bb7f": "Versucht, Pull Requests zu trennen",
   "3927b403d6f0a9b2": [
@@ -4195,6 +4210,7 @@
   "410063bc7b926619": "Symbol und Name",
   "41095557a11e2a85": "Diese Tabelle",
   "410d2dafa1c24692": [["hours"], " Std."],
+  "410e77a9a984a505": "Gib eine positive ganze Zahl ein oder lass das Feld leer.",
   "411673bbcb749b26": "Use your computer from your phone",
   "411bf27e77bb1da2": "Ursprüngliche Tabelle",
   "411d9136c9e0dae3": "Agenten-Nutzung anzeigen?",
@@ -4714,6 +4730,7 @@
   "49c9b8a07b7e7cf2": ["Verbindungsdetails für ", ["title"], " ausblenden"],
   "49cdbde045bf626b": ["Tippen, um in ", ["app"], " zu verbinden"],
   "49cdf81a7cacba8c": "Rechtliches",
+  "49cf219449e41d57": "Der bisherige Zugriff ist ausgesetzt. Unter „Kein Projekt“ musst du jede Frage einzeln genehmigen.",
   "49d1be29d40cbc2f": "Noch nicht verknüpft",
   "49d1fea9aeb4b81f": "Lokaler Ordner",
   "49d25a72875dfca5": "Hub-URL",
@@ -5248,6 +5265,7 @@
     ]
   ],
   "52faf41995975ee3": "Fertig",
+  "5302e28ab49d1d02": "Tabelle leeren",
   "53207498f814efe0": "Gemischt · Ausschalten",
   "53224e9bbdc3dd86": [
     "„",
@@ -5295,6 +5313,7 @@
   "53d3787f1630d071": "Textgenerator bearbeiten",
   "53d86c6c1d6bd54c": "Füge ihn nur hinzu, wenn der Rechner diesen Code anzeigt.",
   "53e02d9eaab60f5a": "Zweite Taste",
+  "53e41e8b5665d94c": "Maximale Zeilenzahl",
   "53e6bb4bce806746": "nicht verfügbare Umgebung",
   "53f35f1717b3e5fa": [
     [
@@ -5392,6 +5411,7 @@
   "555e3c912448961b": "Kontext",
   "55632635233da81b": "Frühere Nachrichten werden zusammengefasst, um Platz zu schaffen…",
   "5567f39cde88160b": "Dieses Open-VSX-Design hat die Integritätsprüfung nicht bestanden.",
+  "556b0fd422415196": "Tabelle konnte nicht geleert werden",
   "5576fbfe6ee82d77": "Threads werden geladen…",
   "557747946b659500": "Funktioniert mit jedem verbundenen Bottega-Host. Base-Tabellen werden in lokalen Projekt-SQLite-Datenbanken und Open-Artifact-Werke lokal gespeichert; gelöschte Elemente landen mit Rückgängig-Funktion im Papierkorb.",
   "557a6e22489fb58d": "Bereich „In Arbeit“",
@@ -8098,6 +8118,7 @@
   "809ad4bcb44ffae0": "Leitfaden neu schreiben",
   "809d0e3585ae77f9": "Subagenten-Threads können keine Nebenchats starten.",
   "80a405cece3f5468": "UI-Journey",
+  "80a98fbe1ba4772d": "Durchschnitt",
   "80aef62df7099103": "Vorschau einer HTML-Seite anzeigen",
   "80b18b870e99f87f": "Füge sie im Tracker hinzu, um sie hier zu verwenden.",
   "80b2d0995e0674a7": "Die Relay-Umgebung konnte nicht verbunden werden.",
@@ -8753,6 +8774,7 @@
   ],
   "8a79c29136eccfc5": "Fragen zum Nachdenken",
   "8a7a1bd1c71a8b0c": "Genehmigt",
+  "8a8362da4adbe2ea": "Aufbewahrungsregel",
   "8a864eb35972718e": "Füge der Design-Datei mindestens eine Farbrolle hinzu.",
   "8a87fc86137536a5": "Tabellenblätter",
   "8a8c007a40e085a1": "Zum Anfordern von Änderungen ist eine Zusammenfassung nötig…",
@@ -8766,6 +8788,7 @@
   "8ab769e8d3e8971a": "Dual",
   "8abbb805af80b2a5": "Die Kopplungsdaten sind ungültig.",
   "8aca1b89c4f506f4": "Merge-Methode ändern",
+  "8aca74f0e90fd443": "Vorschau der Aufbewahrungsänderungen fehlgeschlagen.",
   "8ad66136ad90dd4a": "k. A.",
   "8adb8e8731b1e926": [
     [
@@ -11356,6 +11379,7 @@
   "ae2afe28c1d8d481": "Bild-in-Bild",
   "ae34c537dfc5679e": "Vom Anbieter verwalteter Agent",
   "ae5217891f33d8de": "24 Std. Agentenzugriff",
+  "ae70e581582964c2": "Aufbewahrungsrichtlinie aktualisiert.",
   "ae7501d6e36b6604": "Nicht unterstützte Version",
   "ae773cbfb8fd311f": ["Ziel: ", ["destination"]],
   "ae80ac26ce50c78c": [
@@ -12597,6 +12621,7 @@
   "c1eeb699016d4654": "Geräte",
   "c1f15438a2629bc7": "Aktiviert",
   "c200964be0b383bb": "Gestoppt, bevor der Agent das Lesen bestätigt hat. Die Nachricht wurde möglicherweise nicht zugestellt.",
+  "c210f877ffc14693": "Tabelle leeren?",
   "c215cdcdd8d10f69": "Nach Neustart fortsetzen",
   "c2214771bde36125": "Rechner verknüpft",
   "c222cb94d9e147e5": "Titel wird neu generiert",
@@ -12908,6 +12933,7 @@
     ]
   ],
   "c632156df451dfc8": "Zuvor ausgewählte Umgebung",
+  "c6491c6675222929": "Entferne die Base-Auswahl und wähle die Daten vor dem Senden erneut aus.",
   "c64ab020a8d1c210": "Modell",
   "c64da3e8378fb4aa": [
     "Deine App von ",
@@ -12979,7 +13005,6 @@
   "c762ca23f1fbabe1": "Einmal",
   "c7679da7fa17d936": [["schedule"], " · ", ["nextRun"]],
   "c773f8ffc9995bd7": "Der Server dieser Umgebung unterstützt das Abschalten des automatischen Erledigens pro Thread noch nicht. Aktualisiere den Server, um es zu nutzen.",
-  "c776dd16896694b2": "Dadurch wird der isolierte Datensatz gelöscht und jeder Lesezugriff von Projekten widerrufen.",
   "c77dcd5536c20ccc": "Der Anbieter hat die Änderung abgelehnt.",
   "c77fb2068a5a56ec": "Anbieter",
   "c78f64a6fb6855c6": "Aktuelle und künftige geplante Aufgaben einschließen",
@@ -13270,6 +13295,7 @@
   "cc6d02876c26af67": "Commit abbrechen",
   "cc6d88f9820517a8": "Aktualisiere die Desktop-App auf diesem Rechner.",
   "cc802becd33a602c": "Zugriff erforderlich",
+  "cc84de5aae856d4e": "Kein Limit",
   "cc96c451cbd93a5f": "Unvollständige Aufgabe",
   "cca73d77b4caa2c8": ["Der lokale Verbindungskatalog konnte nicht geladen werden: ", ["cause"]],
   "cca98c0d56cffc58": "Die Datei konnte nicht geöffnet werden. Prüfe die Verbindung und versuch es erneut.",
@@ -14144,6 +14170,7 @@
     ]
   ],
   "d91ce3b8d6b04ec8": "Reviewer konnten nicht geladen werden",
+  "d91d3601ff9eb458": "Aufbewahrungsdauer in Tagen",
   "d9209e3f3cade31a": [["title"], " neu laden"],
   "d927cd95811435ae": [
     ["connection"],
@@ -14451,11 +14478,19 @@
   "dd12e4956281f080": "Pull Request verknüpfen",
   "dd198a3086d4d527": "Headsets und USB-Mikrofone, die hier nicht aufgeführt sind",
   "dd1b83ddc99d5efb": "Herz",
+  "dd214af8d3aae5de": "Du kannst nur eine Base-Auswahl auf einmal senden. Entferne die weiteren Auswahlen, um fortzufahren.",
   "dd2d80a21f7be086": [["provider"], " zum Diktieren verwenden?"],
   "dd33308df222b2dc": "Dein Testzeitraum endet in 2 Tagen.",
   "dd34523bd7749fdc": "Test fehlgeschlagen",
   "dd38bbcbd86d51eb": "Issues konnten nicht geladen werden",
   "dd3b83e636657ab8": [["name"], " aktualisieren"],
+  "dd414bb17c040faa": [
+    "Alle Tabellen mit ",
+    ["rows"],
+    " sichtbaren Zeilen (",
+    ["size"],
+    ") werden endgültig gelöscht. Alle Projekte verlieren den Zugriff."
+  ],
   "dd4665158847ac53": "Branch-Suche leeren",
   "dd4c9171aa1932db": "Kontext übergeben",
   "dd4fa45481f39c2a": "Pull-Request-Umgebung wählen",
