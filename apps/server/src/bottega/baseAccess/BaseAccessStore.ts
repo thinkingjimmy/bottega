@@ -19,6 +19,8 @@ import * as SqlClient from "effect/sql/SqlClient";
 
 // Leave envelope space for field mappings, defaults and previous values.
 export const maxWriteBytes = 450_000;
+// A preview can carry the original query and its current and persistent plans.
+const maxReadBytes = 240_000;
 export class AccessError extends Schema.TaggedError<AccessError>()("BaseAccessError", {
   code: Schema.Literals([
     "ended",
@@ -217,7 +219,8 @@ export const makeStore = Effect.gen(function* () {
     binding?: string,
   ) {
     const write = "operation" in intent;
-    if (write && Buffer.byteLength(encode(intent)) > maxWriteBytes)
+    const payload = encode(intent);
+    if (Buffer.byteLength(payload) > (write ? maxWriteBytes : maxReadBytes))
       return yield* new AccessError({ code: "too_large" });
     const digest = yield* authenticate(() =>
       baseDigest(
@@ -252,7 +255,7 @@ export const makeStore = Effect.gen(function* () {
         }
         const requestId = SecureRandom.uuidV4Unsafe();
         yield* sql`INSERT INTO bottega_base_requests(request_id,task_id,intent,digest,state,version,expires,binding_id,updated)
-          VALUES(${requestId},${task.task_id},${encode(intent)},${digest},${binding ? "approved" : "pending"},1,${now + dayMs},${binding ?? null},${now})`;
+          VALUES(${requestId},${task.task_id},${payload},${digest},${binding ? "approved" : "pending"},1,${now + dayMs},${binding ?? null},${now})`;
         return yield* request(requestId);
       }),
     );

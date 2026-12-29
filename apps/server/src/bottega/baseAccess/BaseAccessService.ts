@@ -563,7 +563,7 @@ const make = Effect.gen(function* () {
     const row = yield* store.create(task, draft);
     return { status: row.state, requestId: row.request_id };
   });
-  const list = Effect.fn("BaseAccess.cards")(function* (threadId: ThreadId, after?: string) {
+  const cardPage = Effect.fn("BaseAccess.cardPage")(function* (threadId: ThreadId, after?: string) {
     const now = yield* Clock.currentTimeMillis;
     const rows = yield* sql<
       RequestRow & Task & { projectTitle: string }
@@ -634,17 +634,23 @@ const make = Effect.gen(function* () {
         };
       }),
     );
+    // A historical card may be larger than an entire response. Never truncate
+    // its scope or present an approval with missing fields.
+    const page = [];
     let bytes = 0;
-    for (const [index, card] of cards.entries()) {
-      bytes += Buffer.byteLength(encode(card)) + 1;
-      if (bytes > 1_000_000) {
-        if (!index) return yield* fail("too_large");
-        cards.length = index;
+    let more = rows.length > 40;
+    for (const card of cards) {
+      const size = Buffer.byteLength(encode(card)) + 1;
+      if (size > 1_000_000) continue;
+      if (bytes + size > 1_000_000) {
+        more = true;
         break;
       }
+      bytes += size;
+      page.push(card);
     }
-    if (cards.length < rows.length) Object.assign(cards.at(-1)!, { more: true });
-    return cards;
+    if (more && page.length) Object.assign(page.at(-1)!, { more: true });
+    return { page, skipTo: more && !page.length ? rows[39]?.request_id : undefined };
   });
   const client = Effect.fn("BaseAccess.client")(function* (
     session: AuthenticatedSession,
@@ -804,8 +810,11 @@ const make = Effect.gen(function* () {
         return yield* sources.selection(cmd.selectionId);
       case "preview":
         return yield* sources.preview(cmd);
-      case "requests":
-        return yield* list(cmd.threadId, cmd.after);
+      case "requests": {
+        let result = yield* cardPage(cmd.threadId, cmd.after);
+        while (result.skipTo) result = yield* cardPage(cmd.threadId, result.skipTo);
+        return result.page;
+      }
       case "reject": {
         const row = yield* store.decide(cmd.requestId, cmd.version, null);
         yield* resume(row.task_id).pipe(Effect.ignore);

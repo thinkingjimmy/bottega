@@ -385,6 +385,56 @@ it.live(
       expect(yield* Effect.isFailure(service.client(session, details))).toBe(true);
     }).pipe(Effect.provide(services)),
 );
+const largeRead = {
+  source: "expenses",
+  purpose: "Budget",
+  query: {
+    filters: Array.from({ length: 24 }, () => ({
+      field: "category",
+      op: "eq" as const,
+      value: "書".repeat(16_000),
+    })),
+  },
+};
+
+it.live("rejects oversized UTF-8 read intents before they can block later cards", () =>
+  Effect.gen(function* () {
+    const { host, store, task } = yield* setup;
+    const service = yield* host;
+    expect(yield* Effect.flip(service.request(task, largeRead))).toMatchObject({
+      code: "too_large",
+    });
+    expect(yield* store.sql`SELECT 1 FROM bottega_base_requests`).toHaveLength(0);
+  }).pipe(Effect.provide(services)),
+);
+
+it.live("pages past an oversized historical card without hiding new or older requests", () =>
+  Effect.gen(function* () {
+    const { host, store, task, session } = yield* setup;
+    const service = yield* host;
+    const list = Effect.fn("test.cards")(function* (after?: string) {
+      return (yield* service.client(session, {
+        op: "requests",
+        threadId: thread,
+        ...(after ? { after } : {}),
+      })) as import("@t3tools/contracts/bottega").BaseApprovalCard[];
+    });
+    const intent = { ...largeRead, query: {} };
+    const first = yield* service.request(task, intent);
+    const legacy = yield* service.request(task, { ...intent, source: "legacy" });
+    yield* store.sql`UPDATE bottega_base_requests SET updated=1 WHERE request_id=${first.requestId}`;
+    yield* store.sql`UPDATE bottega_base_requests SET intent=${JSON.stringify(largeRead)},updated=2 WHERE request_id=${legacy.requestId}`;
+    expect((yield* list()).map((row) => row.requestId)).toEqual([first.requestId]);
+    for (let i = 0; i < 40; i++) yield* service.request(task, { ...intent, source: `new-${i}` });
+    const page = yield* list();
+    expect(page).toHaveLength(40);
+    expect(page.at(-1)?.more).toBe(true);
+    const next = yield* list(page.at(-1)!.requestId);
+    expect(next.map((row) => row.requestId)).toEqual([first.requestId]);
+    expect(next[0]?.more).toBeFalsy();
+  }).pipe(Effect.provide(services)),
+);
+
 it.live("refuses oversized UTF-8 proposals before creating a request", () =>
   Effect.gen(function* () {
     const { host, store, task } = yield* setup;
