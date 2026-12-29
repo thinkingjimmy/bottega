@@ -81,6 +81,7 @@ const isProjectError = Schema.is(ProjectDbError);
 const errorCode = (e: unknown): AccessError["code"] => {
   if (isAccessError(e)) return e.code;
   if (isProjectError(e)) {
+    if (e.code === "data_deleted") return "missing";
     if (e.code === "base_upgrade_required") return "update_x";
     if (e.code === "base_cursor_invalid") return "cursor_invalid";
   }

@@ -1254,9 +1254,12 @@ it.live("protects management values on the wire and rechecks read and operate sc
       ok: true,
       value: { rows: [{ title: "private title" }] },
     });
+    const remove = { op: "manageWrite", action: "delete", input: { dataId } };
+    expect(yield* request(remove, true)).toMatchObject({ ok: false, error: "denied" });
+    expect(yield* request(remove)).toMatchObject({ ok: true });
     expect(
-      yield* request({ op: "manageWrite", action: "delete", input: { dataId } }, true),
-    ).toMatchObject({ ok: false, error: "denied" });
+      yield* request({ op: "manageRead", action: "summary", input: { dataId } }, true),
+    ).toEqual({ ok: false, error: "missing" });
   }).pipe(Effect.provide(services)),
 );
 
