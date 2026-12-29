@@ -4209,6 +4209,7 @@
   "276c164b589875ce": "Umgebung",
   "276e6a16e9c1b37e": "Zurück zu Space",
   "276e88c62073914f": "Browser erneut öffnen",
+  "2772a8a1529c09c1": "X durchsuchen und im Verlauf suchen.",
   "277b295413fd0261": "device close tab stop shutdown simulator memory prompt",
   "277c54422507ab47": "Keine",
   "27800417c1db21cd": "Versionshinweise zum Update",
@@ -4702,6 +4703,7 @@
   "2c74bb05dccb4477": "Installation nicht möglich",
   "2c7c50c2fa083703": "Alte rotierte Logs löschen",
   "2c7dd1701c1e4878": "Der Anbieter hat Dateiinhalt ohne Diff aufgezeichnet.",
+  "2c83c69ddb0bfbd0": "MDX-Tutorials schreiben und prüfen.",
   "2c88228dcf68136f": "Klick eine Option an, oder drück Esc und wähl mit einer Zahl.",
   "2c8ebd861f54dfe7": "Stack wird geprüft…",
   "2c9a9539e606d4fd": "Keine Threads in den ausgewählten Umgebungen",
@@ -7297,6 +7299,7 @@
   ],
   "41fc7348cf720a15": "Verbinde neu...",
   "41fced39ff944767": "Mit ChatGPT angemeldet.",
+  "41fe07e17494e05d": "Gesamtes Projekt lesen",
   "41fe38af8bdc565f": "Verlinkter Prompt bereit",
   "4200d7a1377a9ab0": ["Mit ", ["target"], " per Kopplungscode verknüpfen"],
   "4206a8260db40259": "Terminal-Hintergrund",
@@ -11282,6 +11285,7 @@
   "65dacd78e64ee408": "Dieser Browser kann den Stream dieses Geräts nicht decodieren (WebCodecs nicht verfügbar).",
   "65e4bfe7213bc927": "Wähle ein Designsystem aus diesem Projekt oder aus „Nicht zugeordnet“ aus",
   "65e5249652a40535": "Screenshot · Shift-Klick zum Aufnehmen",
+  "65e568c7617ad4b5": "Keine Projekte gefunden",
   "65f3b974446a77d7": "Link kopieren",
   "65fcb94b55fc1078": [
     "Dadurch werden ihre laufenden Prozesse gestoppt und ihre Verläufe gelöscht: ",
@@ -14953,6 +14957,7 @@
   "851cfdd5c0526192": "Pull-Request-Vorlagen auf Standard zurücksetzen",
   "851e344cd1d660bb": "Zeilenumbruch deaktivieren",
   "8528386e78afd46f": "Weitere Werkzeuge",
+  "8536c096408c9e01": "Change",
   "853f8ef3cf7eddc8": "Eingabe",
   "85474a0da7454f91": "Verwende die Tastenkürzel-Einstellungsdatei deines Desktops. Ein eigenes --config oder NIRI_CONFIG kann ihren Ort ändern.",
   "854877f0d9daa54e": ["Projektquelle für ", ["name"], " anzeigen"],
@@ -20767,7 +20772,6 @@
   ],
   "ba96aa0a018ba351": "Ordner ablegen, um Projekte hinzuzufügen",
   "ba9a139e028c8a9c": "Tabelle anzeigen",
-  "ba9c903660e0e2be": "Anderes Projekt wählen",
   "ba9fd08b4b063516": [
     ["providers"],
     " konnten nicht aktualisiert werden. Details findest du in den Anbietereinstellungen."
@@ -20903,6 +20907,7 @@
     " fehlgeschlagen."
   ],
   "bbf9419b8e6f5802": "Start",
+  "bbfcc1d161e9b2ad": "Auswählen",
   "bbfee7d6375fc94b": [["position"], " von ", ["count"]],
   "bc0272c516d059c3": [
     "Testphase · ",
@@ -21189,6 +21194,7 @@
     ]
   ],
   "be21b2f58d2e4c60": "Header-Name",
+  "be2372ac000bfa24": "Lesen und Schreiben erlauben",
   "be28117a8a56a863": "Oberflächenschrift",
   "be312db081b4428f": [
     [

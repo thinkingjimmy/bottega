@@ -4189,6 +4189,7 @@
   "276c164b589875ce": "Entorno",
   "276e6a16e9c1b37e": "Volver a Espacio",
   "276e88c62073914f": "Volver a abrir el navegador",
+  "2772a8a1529c09c1": "Explora X y busca en tu historial.",
   "277b295413fd0261": "device close tab stop shutdown simulator memory prompt",
   "277c54422507ab47": "Ninguna",
   "27800417c1db21cd": "Notas de la versión de la actualización",
@@ -4686,6 +4687,7 @@
   "2c74bb05dccb4477": "No se puede instalar",
   "2c7c50c2fa083703": "Eliminar registros rotados antiguos",
   "2c7dd1701c1e4878": "El proveedor registró el contenido del archivo sin un diff.",
+  "2c83c69ddb0bfbd0": "Escribe y revisa tutoriales en MDX.",
   "2c88228dcf68136f": "Haz clic en una opción, o pulsa Esc y elige con un número.",
   "2c8ebd861f54dfe7": "Comprobando pila…",
   "2c9a9539e606d4fd": "No hay hilos en los entornos seleccionados",
@@ -7265,6 +7267,7 @@
   ],
   "41fc7348cf720a15": "Reconectando...",
   "41fced39ff944767": "Sesión iniciada con ChatGPT.",
+  "41fe07e17494e05d": "Leer todo el proyecto",
   "41fe38af8bdc565f": "Prompt enlazado listo",
   "4200d7a1377a9ab0": ["Vincular con ", ["target"], " con un código de emparejamiento"],
   "4206a8260db40259": "Fondo de la terminal",
@@ -11248,6 +11251,7 @@
   "65dacd78e64ee408": "Este navegador no puede decodificar la transmisión de este dispositivo (WebCodecs no disponible).",
   "65e4bfe7213bc927": "Elige un sistema de diseño de este proyecto o de «Sin clasificar»",
   "65e5249652a40535": "Captura de pantalla · Shift-clic para grabar",
+  "65e568c7617ad4b5": "No se encontraron proyectos",
   "65f3b974446a77d7": "Copiar enlace",
   "65fcb94b55fc1078": [
     "Esto detiene sus procesos en ejecución y borra sus historiales: ",
@@ -14916,6 +14920,7 @@
   "851cfdd5c0526192": "Restablecer las plantillas de pull request al valor predeterminado",
   "851e344cd1d660bb": "Desactivar ajuste de línea",
   "8528386e78afd46f": "Más herramientas",
+  "8536c096408c9e01": "Change",
   "853f8ef3cf7eddc8": "Respuesta",
   "85474a0da7454f91": "Usa el archivo de ajustes de atajos de tu escritorio. Un --config personalizado o NIRI_CONFIG puede cambiar su ubicación.",
   "854877f0d9daa54e": ["Ver el código fuente del proyecto ", ["name"]],
@@ -20695,7 +20700,6 @@
   "ba8e8fdf3b1af88d": [["label"], ": ", ["description"], " No se puede deshacer."],
   "ba96aa0a018ba351": "Suelta carpetas para añadir proyectos",
   "ba9a139e028c8a9c": "Mostrar tabla",
-  "ba9c903660e0e2be": "Elegir otro proyecto",
   "ba9fd08b4b063516": [
     "No se pudo actualizar ",
     ["providers"],
@@ -20828,6 +20832,7 @@
     "."
   ],
   "bbf9419b8e6f5802": "Inicio",
+  "bbfcc1d161e9b2ad": "Seleccionar",
   "bbfee7d6375fc94b": [["position"], " de ", ["count"]],
   "bc0272c516d059c3": [
     "Prueba · ",
@@ -21115,6 +21120,7 @@
     ]
   ],
   "be21b2f58d2e4c60": "Nombre del encabezado",
+  "be2372ac000bfa24": "Permitir lectura y escritura",
   "be28117a8a56a863": "Fuente de la interfaz",
   "be312db081b4428f": [
     [

@@ -24,11 +24,14 @@ test(
     await screen.getByRole("button", "Add to sidebar").tap();
     await app.screenshot("space-details");
     await screen.getByRole("link", "Open", { exact: true }).tap();
-    const creations = screen.getByRole("heading", "All creations");
+    const creations = screen.getByRole("heading", "Recent creations");
     await expect(creations).toBeVisible();
 
     const shortcuts = screen.getByRole("list", "Apps");
-    await shortcuts.getByRole("link", "Apps", { exact: true }).tap();
+    await screen
+      .getByRole("navigation", "Threads")
+      .getByRole("link", "Apps", { exact: true })
+      .tap();
     await workspace.waitFor();
     await shortcuts.getByRole("link", "Space", { exact: true }).tap();
     await expect(creations).toBeVisible();

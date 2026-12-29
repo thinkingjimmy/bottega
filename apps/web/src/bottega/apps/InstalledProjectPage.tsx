@@ -316,8 +316,17 @@ function ProjectMenu({
           </MenuItem>
         ) : null}
       </AppActionsMenu>
+      {dialog === "projects" ? (
+        <InstalledProjectManager
+          app={app}
+          environmentId={environmentId}
+          currentBindingId={bindingId}
+          onClose={() => setDialog(undefined)}
+          onChange={() => registry.refresh(installedAppsList({ environmentId, input: {} }))}
+        />
+      ) : null}
       <Dialog
-        open={!!dialog}
+        open={!!dialog && dialog !== "projects"}
         onOpenChange={(open) => {
           if (!open && dialog !== "busy") setDialog(undefined);
         }}
@@ -325,13 +334,7 @@ function ProjectMenu({
         <DialogPopup>
           <DialogHeader>
             <DialogTitle>
-              {dialog === "projects" ? (
-                <T>Choose a project</T>
-              ) : dialog === "settings" ? (
-                <T>App settings</T>
-              ) : (
-                <T>Unlink this project?</T>
-              )}
+              {dialog === "settings" ? <T>App settings</T> : <T>Unlink this project?</T>}
             </DialogTitle>
             <DialogDescription>
               {name} · {projectName}
@@ -339,14 +342,7 @@ function ProjectMenu({
           </DialogHeader>
           <DialogPanel>
             <div className="space-y-4 text-sm">
-              {dialog === "projects" ? (
-                <InstalledProjectManager
-                  app={app}
-                  environmentId={environmentId}
-                  selectionOnly
-                  onChange={() => registry.refresh(installedAppsList({ environmentId, input: {} }))}
-                />
-              ) : dialog === "settings" ? (
+              {dialog === "settings" ? (
                 <>
                   <FileSettings
                     environmentId={environmentId}

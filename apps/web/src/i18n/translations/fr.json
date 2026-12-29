@@ -4218,6 +4218,7 @@
   "276c164b589875ce": "Environnement",
   "276e6a16e9c1b37e": "Retour à Espace",
   "276e88c62073914f": "Rouvrir le navigateur",
+  "2772a8a1529c09c1": "Parcourez X et recherchez dans votre historique.",
   "277b295413fd0261": "device close tab stop shutdown simulator memory prompt",
   "277c54422507ab47": "Aucune",
   "27800417c1db21cd": "Notes de version de la mise à jour",
@@ -4715,6 +4716,7 @@
   "2c74bb05dccb4477": "Installation impossible",
   "2c7c50c2fa083703": "Supprimer les anciens journaux archivés",
   "2c7dd1701c1e4878": "Le fournisseur a enregistré le contenu du fichier sans diff.",
+  "2c83c69ddb0bfbd0": "Rédigez et relisez des tutoriels MDX.",
   "2c88228dcf68136f": "Cliquez sur un choix, ou appuyez sur Esc et choisissez avec un chiffre.",
   "2c8ebd861f54dfe7": "Vérification de la pile…",
   "2c9a9539e606d4fd": "Aucun fil dans les environnements sélectionnés",
@@ -7298,6 +7300,7 @@
   ],
   "41fc7348cf720a15": "Reconnexion...",
   "41fced39ff944767": "Connecté avec ChatGPT.",
+  "41fe07e17494e05d": "Lire tout le projet",
   "41fe38af8bdc565f": "Prompt lié prêt",
   "4200d7a1377a9ab0": ["Associer à ", ["target"], " avec un code d’appairage"],
   "4206a8260db40259": "Arrière-plan du terminal",
@@ -11315,6 +11318,7 @@
   "65dacd78e64ee408": "Ce navigateur ne peut pas décoder le flux de cet appareil (WebCodecs indisponible).",
   "65e4bfe7213bc927": "Choisissez un système de design dans ce projet ou dans « Non classé »",
   "65e5249652a40535": "Capture d’écran · Shift-clic pour enregistrer",
+  "65e568c7617ad4b5": "Aucun projet trouvé",
   "65f3b974446a77d7": "Copier le lien",
   "65fcb94b55fc1078": [
     "Cela arrête leurs processus en cours et efface leurs historiques : ",
@@ -14987,6 +14991,7 @@
   "851cfdd5c0526192": "Réinitialiser les modèles de pull request à la valeur par défaut",
   "851e344cd1d660bb": "Désactiver le retour à la ligne",
   "8528386e78afd46f": "Plus d’outils",
+  "8536c096408c9e01": "Change",
   "853f8ef3cf7eddc8": "Réponse",
   "85474a0da7454f91": "Utilisez le fichier de paramètres des raccourcis de votre bureau. Un --config personnalisé ou NIRI_CONFIG peut changer son emplacement.",
   "854877f0d9daa54e": ["Voir la source du projet ", ["name"]],
@@ -20802,7 +20807,6 @@
   "ba8e8fdf3b1af88d": [["label"], " : ", ["description"], " Cette action est irréversible."],
   "ba96aa0a018ba351": "Déposez des dossiers pour ajouter des projets",
   "ba9a139e028c8a9c": "Afficher le tableau",
-  "ba9c903660e0e2be": "Choisir un autre projet",
   "ba9fd08b4b063516": [
     "Échec de la mise à jour de ",
     ["providers"],
@@ -20935,6 +20939,7 @@
     "."
   ],
   "bbf9419b8e6f5802": "Accueil",
+  "bbfcc1d161e9b2ad": "Sélectionner",
   "bbfee7d6375fc94b": [["position"], " sur ", ["count"]],
   "bc0272c516d059c3": [
     "Essai · ",
@@ -21223,6 +21228,7 @@
     ]
   ],
   "be21b2f58d2e4c60": "Nom de l’en-tête",
+  "be2372ac000bfa24": "Autoriser la lecture et l’écriture",
   "be28117a8a56a863": "Police de l’interface",
   "be312db081b4428f": [
     [

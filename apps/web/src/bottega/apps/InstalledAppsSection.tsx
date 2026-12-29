@@ -10,7 +10,7 @@ import type { InstalledAppSummary } from "@t3tools/contracts/bottega";
 import { parseAppInstallLink, X_APP_SOURCE } from "@t3tools/shared/bottega/appInstallLinks";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
-import { AppWindowIcon, GlobeIcon, Link2Icon, PlusIcon } from "lucide-react";
+import { DatabaseIcon, Link2Icon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
 import {
@@ -24,6 +24,8 @@ import {
   DialogTitle,
 } from "~/components/ui/dialog";
 import { Input } from "~/components/ui/input";
+import { MenuItem } from "~/components/ui/menu";
+import { InstalledAppCard } from "./InstalledAppCard";
 import { InstalledProjectManager } from "./InstalledProjectManager";
 import { useInstalledAppsCatalog, type ScopedInstalledAppSummary } from "./useInstalledAppsCatalog";
 
@@ -70,7 +72,7 @@ export function InstalledAppsSection({
   }
 
   return (
-    <section aria-labelledby="directory-installed-apps">
+    <section className="@container" aria-labelledby="directory-installed-apps">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h2 id="directory-installed-apps" className="text-sm font-medium">
           <T>Installed</T>
@@ -90,55 +92,68 @@ export function InstalledAppsSection({
         </Button>
       </div>
 
-      {projectEntries.map(({ app, environmentId }) => (
-        <InstalledProjectManager
-          key={JSON.stringify([environmentId, app.installationId, app.snapshotId])}
-          app={app}
-          environmentId={environmentId}
-        />
-      ))}
-      {entries.length > 0 ? (
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {entries.map(({ environmentId, environmentLabel, app }) => (
-            <li key={`${environmentId}:${app.installationId}`} className="min-w-0">
-              <Link
-                to="/apps/installed/$installationId"
-                params={{ installationId: app.installationId }}
-                search={
-                  primaryEnvironmentId && environmentId !== primaryEnvironmentId
-                    ? { environmentId }
-                    : {}
-                }
-                className="flex h-full min-w-0 items-start gap-3 rounded-lg border border-border bg-card p-3 hover:bg-muted"
-              >
-                <span className="grid size-9 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
-                  {app.icon === "globe" ? (
-                    <GlobeIcon className="size-4" />
-                  ) : (
-                    <AppWindowIcon className="size-4" />
-                  )}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5">
-                    <span className="truncate text-sm font-medium">{app.name}</span>
-                    <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-2xs text-muted-foreground">
-                      v{app.version}
-                    </span>
-                  </span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {environmentLabel ? `${environmentLabel} · ${app.repo}` : app.repo}
-                  </span>
-                  {app.description ? (
-                    <span className="mt-1 block break-words text-xs text-muted-foreground">
-                      {app.description}
-                    </span>
-                  ) : null}
-                </span>
-              </Link>
+      {projectEntries.length || entries.length ? (
+        <ul className="grid gap-2 @2xl:grid-cols-2">
+          {projectEntries.map(({ app, environmentId, environmentLabel }) => (
+            <li
+              key={JSON.stringify([environmentId, app.installationId, app.snapshotId])}
+              className="min-w-0"
+            >
+              <InstalledProjectManager
+                app={app}
+                environmentId={environmentId}
+                environmentLabel={environmentLabel}
+              />
             </li>
           ))}
+          {entries.map(({ environmentId, environmentLabel, app }) => {
+            const search =
+              primaryEnvironmentId && environmentId !== primaryEnvironmentId
+                ? { environmentId }
+                : {};
+            return (
+              <li key={JSON.stringify([environmentId, app.installationId])} className="min-w-0">
+                <InstalledAppCard
+                  app={app}
+                  computer={environmentLabel}
+                  subtitle={environmentLabel}
+                  action={
+                    <Link
+                      to="/apps/installed/$installationId"
+                      params={{ installationId: app.installationId }}
+                      search={search}
+                      className="rounded-md after:absolute after:inset-0"
+                    >
+                      <Button
+                        size="compact"
+                        variant="outline"
+                        className="min-w-15"
+                        render={<span />}
+                      >
+                        <T>Open</T>
+                        <span className="sr-only"> {app.name}</span>
+                      </Button>
+                    </Link>
+                  }
+                >
+                  <MenuItem
+                    onClick={() =>
+                      void navigate({
+                        to: "/apps/space/data/$dataId",
+                        params: { dataId: app.dataId },
+                        search,
+                      })
+                    }
+                  >
+                    <DatabaseIcon />
+                    <T>Open data in Space</T>
+                  </MenuItem>
+                </InstalledAppCard>
+              </li>
+            );
+          })}
         </ul>
-      ) : projectEntries.length ? null : (
+      ) : (
         <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-border/80 bg-card/40 px-4 py-3 text-xs text-muted-foreground">
           <span>
             <T>No installed Apps yet. Paste an official install link to review and install.</T>

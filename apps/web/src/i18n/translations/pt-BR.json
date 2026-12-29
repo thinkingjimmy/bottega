@@ -4194,6 +4194,7 @@
   "276c164b589875ce": "Ambiente",
   "276e6a16e9c1b37e": "Voltar para o Espaço",
   "276e88c62073914f": "Reabrir navegador",
+  "2772a8a1529c09c1": "Navegue pelo X e pesquise no histórico.",
   "277b295413fd0261": "device close tab stop shutdown simulator memory prompt",
   "277c54422507ab47": "Nenhuma",
   "27800417c1db21cd": "Notas da versão da atualização",
@@ -4690,6 +4691,7 @@
   "2c74bb05dccb4477": "Não é possível instalar",
   "2c7c50c2fa083703": "Excluir logs rotacionados antigos",
   "2c7dd1701c1e4878": "O provedor gravou o conteúdo do arquivo sem um diff.",
+  "2c83c69ddb0bfbd0": "Escreva e revise tutoriais em MDX.",
   "2c88228dcf68136f": "Clique em uma opção ou pressione Esc e escolha com um número.",
   "2c8ebd861f54dfe7": "Verificando pilha…",
   "2c9a9539e606d4fd": "Nenhuma thread nos ambientes selecionados",
@@ -7252,6 +7254,7 @@
   ],
   "41fc7348cf720a15": "Reconectando...",
   "41fced39ff944767": "Conectado com o ChatGPT.",
+  "41fe07e17494e05d": "Ler o projeto inteiro",
   "41fe38af8bdc565f": "Prompt do link pronto",
   "4200d7a1377a9ab0": ["Vincular a ", ["target"], " com um código de pareamento"],
   "4206a8260db40259": "Fundo do terminal",
@@ -11237,6 +11240,7 @@
   "65dacd78e64ee408": "Este navegador não consegue decodificar o stream deste dispositivo (WebCodecs indisponível).",
   "65e4bfe7213bc927": "Escolha um sistema de design deste projeto ou de “Sem categoria”",
   "65e5249652a40535": "Captura de tela · Shift-clique para gravar",
+  "65e568c7617ad4b5": "Nenhum projeto encontrado",
   "65f3b974446a77d7": "Copiar link",
   "65fcb94b55fc1078": [
     "Isso encerra os processos em execução e apaga os históricos deles: ",
@@ -14912,6 +14916,7 @@
   "851cfdd5c0526192": "Redefinir os modelos de pull request para o padrão",
   "851e344cd1d660bb": "Desativar quebra de linha",
   "8528386e78afd46f": "Mais ferramentas",
+  "8536c096408c9e01": "Change",
   "853f8ef3cf7eddc8": "Resposta",
   "85474a0da7454f91": "Use o arquivo de configuração de atalhos do seu desktop. Um --config personalizado ou NIRI_CONFIG pode mudar o local dele.",
   "854877f0d9daa54e": ["Ver o código-fonte do projeto ", ["name"]],
@@ -20699,7 +20704,6 @@
   "ba8e8fdf3b1af88d": [["label"], ": ", ["description"], " Isso não pode ser desfeito."],
   "ba96aa0a018ba351": "Solte pastas para adicionar projetos",
   "ba9a139e028c8a9c": "Mostrar tabela",
-  "ba9c903660e0e2be": "Escolher outro projeto",
   "ba9fd08b4b063516": [
     "Falha ao atualizar ",
     ["providers"],
@@ -20832,6 +20836,7 @@
     "."
   ],
   "bbf9419b8e6f5802": "Início",
+  "bbfcc1d161e9b2ad": "Selecionar",
   "bbfee7d6375fc94b": [["position"], " de ", ["count"]],
   "bc0272c516d059c3": [
     "Teste · ",
@@ -21120,6 +21125,7 @@
     ]
   ],
   "be21b2f58d2e4c60": "Nome do cabeçalho",
+  "be2372ac000bfa24": "Permitir leitura e gravação",
   "be28117a8a56a863": "Fonte da interface",
   "be312db081b4428f": [
     [
