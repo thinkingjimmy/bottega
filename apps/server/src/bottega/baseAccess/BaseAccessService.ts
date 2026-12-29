@@ -537,6 +537,10 @@ const make = Effect.gen(function* () {
     const shell = yield* threads.getThreadShell(task.thread_id);
     if (!shell || shell.interactionMode === "plan" || task.origin !== "user")
       return yield* fail("read_only");
+    // Leave room for mapping, defaults, prior values and transport metadata.
+    if (Buffer.byteLength(encode(draft)) > 450_000) return yield* fail("too_large");
+    if (draft.operation === "insert" && (draft.requestId || draft.rows.some((r) => r.record)))
+      return yield* fail("invalid");
     if (draft.operation === "update") {
       const read = draft.requestId ? yield* store.request(draft.requestId) : null;
       if (
@@ -552,12 +556,14 @@ const make = Effect.gen(function* () {
     const row = yield* store.create(task, draft);
     return { status: row.state, requestId: row.request_id };
   });
-  const list = Effect.fn("BaseAccess.cards")(function* (threadId: ThreadId) {
+  const list = Effect.fn("BaseAccess.cards")(function* (threadId: ThreadId, after?: string) {
     const now = yield* Clock.currentTimeMillis;
     const rows = yield* sql<
       RequestRow & Task & { projectTitle: string }
-    >`SELECT (SELECT title FROM projection_projects p WHERE p.project_id=t.project_id) AS projectTitle,t.thread_id,t.project_id,t.generation,t.origin,t.asked,t.scratch,t.message_id,t.selection_id,r.* FROM bottega_base_requests r JOIN bottega_base_tasks t USING(task_id) WHERE thread_id=${threadId} ORDER BY r.updated DESC LIMIT 40`;
-    return yield* Effect.forEach(rows, (r) =>
+    >`SELECT (SELECT title FROM projection_projects p WHERE p.project_id=t.project_id) AS projectTitle,t.thread_id,t.project_id,t.generation,t.origin,t.asked,t.scratch,t.message_id,t.selection_id,r.* FROM bottega_base_requests r JOIN bottega_base_tasks t USING(task_id) WHERE thread_id=${threadId}
+      AND (${after ?? null} IS NULL OR (r.updated,r.request_id)<(SELECT updated,request_id FROM bottega_base_requests WHERE request_id=${after ?? null}))
+      ORDER BY r.updated DESC,r.request_id DESC LIMIT 41`;
+    const cards = yield* Effect.forEach(rows.slice(0, 40), (r) =>
       Effect.gen(function* () {
         const task = yield* store.active(r.task_id).pipe(Effect.option);
         const available = task._tag === "Some" ? yield* grants.bindings(task.value) : [];
@@ -587,8 +593,15 @@ const make = Effect.gen(function* () {
           messageId: r.message_id,
           version: r.version,
           expires: r.expires,
-          intent,
-          selectionId: r.selection_id,
+          intent:
+            "query" in intent
+              ? intent
+              : {
+                  operation: intent.operation,
+                  target: intent.target,
+                  ...(intent.requestId ? { requestId: intent.requestId } : {}),
+                },
+          selectionId: "query" in intent ? r.selection_id : null,
           caller: taskCaller(r, self.id),
           state:
             !["complete", "committed", "cancelled"].includes(r.state) &&
@@ -607,14 +620,24 @@ const make = Effect.gen(function* () {
                 grantId: bound?.grant_id,
               }
             : null,
-          choices: choices.map((c) => ({
-            bindingId: c.binding_id,
-            pro: c.pro,
-            ...parse<object>(c.summary),
-          })),
+          choices: choices.map((c) => {
+            const { label, table } = parse<Summary>(c.summary);
+            return { bindingId: c.binding_id, pro: c.pro, label, table };
+          }),
         };
       }),
     );
+    let bytes = 0;
+    for (const [index, card] of cards.entries()) {
+      bytes += Buffer.byteLength(encode(card)) + 1;
+      if (bytes > 1_000_000) {
+        if (!index) return yield* fail("too_large");
+        cards.length = index;
+        break;
+      }
+    }
+    if (cards.length < rows.length) Object.assign(cards.at(-1)!, { more: true });
+    return cards;
   });
   const client = Effect.fn("BaseAccess.client")(function* (
     session: AuthenticatedSession,
@@ -713,6 +736,16 @@ const make = Effect.gen(function* () {
         });
         return { entryUrl: "/api/bottega/base-view/" + token + "/index.html", expiresAt };
       }
+      case "writeDetails": {
+        const row = yield* store.request(cmd.requestId);
+        if (row.version !== cmd.version || row.state !== "pending" || row.expires <= now)
+          return yield* fail("stale");
+        yield* store.active(row.task_id);
+        const draft = parse<BaseIntent | BaseWriteDraft>(row.intent);
+        if (!("operation" in draft)) return yield* fail("invalid");
+        if (Buffer.byteLength(row.intent) > 450_000) return yield* fail("too_large");
+        return draft;
+      }
       case "writePreview":
         return yield* writes.preview(session, cmd);
       case "writeIntent":
@@ -736,7 +769,7 @@ const make = Effect.gen(function* () {
       case "preview":
         return yield* sources.preview(cmd);
       case "requests":
-        return yield* list(cmd.threadId);
+        return yield* list(cmd.threadId, cmd.after);
       case "reject": {
         const row = yield* store.decide(cmd.requestId, cmd.version, null);
         yield* resume(row.task_id).pipe(Effect.ignore);

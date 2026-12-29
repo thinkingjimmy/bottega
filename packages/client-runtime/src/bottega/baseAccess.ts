@@ -23,6 +23,7 @@ import {
   type BaseQuery,
   type BaseScopePreview,
   type BaseViewScope,
+  type BaseWriteDraft,
   type BaseWritePreview,
 } from "@t3tools/contracts/bottega";
 import * as Schema from "effect/Schema";
@@ -336,17 +337,43 @@ export type BaseCandidate = {
   tableId?: string;
   name: string;
 };
+export function completedBaseSources<T extends Pick<BaseApprovalCard, "state" | "messageId">>(
+  cards: readonly T[],
+  messageId: string,
+) {
+  return cards.filter((c) => c.messageId === messageId && c.state === "complete");
+}
+
+export async function listBaseCards(mini: BaseEndpoint, threadId: ThreadId) {
+  const cards = new Map<string, BaseApprovalCard>();
+  let after: string | undefined;
+  for (;;) {
+    const page = await mini.call<BaseApprovalCard[]>({
+      op: "requests",
+      threadId,
+      ...(after ? { after } : {}),
+    });
+    const last = page.at(-1);
+    if (last && cards.has(last.requestId)) throw new BaseProblem({ code: "stale" });
+    for (const card of page) cards.set(card.requestId, card);
+    if (!last?.more) return [...cards.values()];
+    after = last.requestId;
+  }
+}
+
 export type BaseReview = {
   pro: BaseEndpoint;
   catalog: BaseCatalog;
   tableId: string;
   scope: BaseViewScope;
+  draft?: BaseWriteDraft;
   preview?: BaseScopePreview;
 };
 export async function resolveReview(
   card: BaseApprovalCard,
   candidate: BaseCandidate,
   pro: BaseEndpoint,
+  mini: BaseEndpoint,
   longTerm?: BaseQuery,
 ): Promise<BaseReview> {
   const catalog = await pro.call<BaseCatalog>({ op: "describe", target: candidate.target });
@@ -371,7 +398,18 @@ export async function resolveReview(
         };
   if (scope.source.sourceId !== catalog.source.sourceId || scope.tableId !== table.id)
     throw new BaseProblem({ code: "stale" });
-  if ("operation" in card.intent) return { pro, catalog, tableId: table.id, scope };
+  if ("operation" in card.intent) {
+    if (card.intent.operation === "update" && !card.binding?.grantId)
+      throw new BaseProblem({ code: "stale" });
+    if (!mini.scopes.includes("orchestration:operate"))
+      return { pro, catalog, tableId: table.id, scope };
+    const draft = await mini.call<BaseWriteDraft>({
+      op: "writeDetails",
+      requestId: card.requestId,
+      version: card.version,
+    });
+    return { pro, catalog, tableId: table.id, scope, draft };
+  }
   const preview = await pro.call<BaseScopePreview>({
     op: "preview",
     scope,
@@ -385,7 +423,7 @@ export async function identifySelection(
   card: BaseApprovalCard,
   clients: readonly (() => Promise<BaseEndpoint>)[],
 ) {
-  if (!card.selectionId) return;
+  if (!card.selectionId || "operation" in card.intent) return;
   const id = card.selectionId;
   const matches = await Promise.allSettled(
     clients.map(async (get) =>
@@ -403,7 +441,7 @@ export function matchingSources(
   const source = "query" in card.intent ? card.intent.source : card.intent.target;
   if (card.selectionId && !selection && "query" in card.intent) return [];
   return choices.filter((c) => {
-    if (selection)
+    if (selection && "query" in card.intent)
       return selection.source.environmentId === c.environmentId && selection.tableId === c.tableId;
     if (card.binding)
       return card.binding.pro === c.environmentId && c.tableId === card.binding.tableId;

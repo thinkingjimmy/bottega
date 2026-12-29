@@ -287,7 +287,7 @@ import {
 } from "../apps/workspace/AndroidLiquidGlass";
 import { useThreadComposerChrome } from "../apps/workspace/useThreadComposerChrome";
 // bottega: Native clients review read and write requests with their own sessions.
-import { NativeBaseCards } from "../apps/baseAccess/NativeBaseCards";
+import { NativeBaseCards, NativeBaseProvider } from "../apps/baseAccess/NativeBaseCards";
 import { ThreadComposer, type ThreadComposerProps } from "./ThreadComposer";
 import { ComposerPopoverHost } from "./ComposerPopoverHost";
 import { ThreadFeed, type ThreadFeedHistoryControls } from "./ThreadFeed";
@@ -574,12 +574,19 @@ export function ThreadDetailScreen(props: ThreadDetailScreenProps) {
     Record<string, BackgroundWorkStopRequest | undefined>
   >({});
   return (
-    <ThreadDetailBody
-      key={scopedThreadKey(props.environmentId, props.selectedThread.id)}
-      {...props}
-      statusRequests={statusRequests}
-      setStatusRequests={setStatusRequests}
-    />
+    // bottega: Share one session-bound decision stream with the composer and its source messages.
+    <NativeBaseProvider
+      enabled={!props.draftMode}
+      environmentId={props.environmentId}
+      threadId={props.selectedThread.id}
+    >
+      <ThreadDetailBody
+        key={scopedThreadKey(props.environmentId, props.selectedThread.id)}
+        {...props}
+        statusRequests={statusRequests}
+        setStatusRequests={setStatusRequests}
+      />
+    </NativeBaseProvider>
   );
 }
 
@@ -2460,12 +2467,7 @@ function ThreadDetailBody(
                         value={draftHeroViewport.onFallbackHeightChange}
                       >
                         {/* bottega: Keep permission decisions outside editable messages. */}
-                        {!props.draftMode ? (
-                          <NativeBaseCards
-                            environmentId={props.environmentId}
-                            threadId={props.selectedThread.id}
-                          />
-                        ) : null}
+                        <NativeBaseCards />
                         <ThreadComposer
                           // bottega: A settled thread offers an explicit way back to the same draft.
                           settled={

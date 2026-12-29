@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// bottega: Keep each result with the message that requested it.
+import { NativeBaseSources } from "../apps/baseAccess/NativeBaseCards";
 // bottega: Read aloud waits for product approval.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 // bottega: Place private receipts beside their replies in the native feed.
@@ -3369,6 +3371,8 @@ function renderFeedEntry(
               ) : null}
             </UserMessageFooterRow>
           ) : null}
+          {/* bottega: The same question can have multiple independent sources. */}
+          <NativeBaseSources messageId={message.id} />
         </Animated.View>
       );
     }

@@ -25,6 +25,7 @@ import {
   type BaseGrantInfo,
 } from "@t3tools/contracts/bottega";
 import {
+  completedBaseSources,
   describeBaseQuery,
   describeBasePeriod,
   referenceSelection,
@@ -354,6 +355,16 @@ it("shows the full approved aggregate and filters without presenting them as det
   ).toBe("2026-12-29 · Day viewed · Count");
 });
 
+it("keeps all sources on their original message alongside a newer approval", () => {
+  const rows = [
+    { messageId: "old", state: "complete", requestId: "first" },
+    { messageId: "old", state: "complete", requestId: "second" },
+    { messageId: "new", state: "complete", requestId: "third" },
+    { messageId: "new", state: "pending", requestId: "approval" },
+  ];
+  expect(completedBaseSources(rows, "old")).toEqual(rows.slice(0, 2));
+  expect(completedBaseSources(rows, "new")).toEqual([rows[2]]);
+});
 it.effect("renews only a selection present in the original outgoing draft", () =>
   Effect.gen(function* () {
     const calls: BaseClientCommand[] = [];

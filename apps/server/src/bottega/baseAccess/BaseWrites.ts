@@ -11,6 +11,7 @@ import type {
   BaseTaskCaller,
   BaseSourceRef,
   BaseWriteDraft,
+  BaseWritePreview,
 } from "@t3tools/contracts/bottega";
 import { verifyBaseIdentity, type BaseIdentity } from "@t3tools/shared/bottega/baseEnvelope";
 import * as Clock from "effect/Clock";
@@ -115,7 +116,10 @@ export const makeWrites = Effect.fn("BaseAccess.writes")(function* (
       try: () => mapChanges(table, input),
       catch: () => refuse("review"),
     });
-    if (mapped.missing.length) return { missing: mapped.missing };
+    if (mapped.missing.length) {
+      const result: BaseWritePreview = { missing: mapped.missing };
+      return result;
+    }
     let plan = resolved.plan;
     const labels = new Map<string, string>();
     let changes: Change[] = mapped.changes;
@@ -189,15 +193,7 @@ export const makeWrites = Effect.fn("BaseAccess.writes")(function* (
       draftHash: yield* digest(draft),
       ...(grantId ? { grantId } : {}),
     };
-    yield* sql.withTransaction(
-      Effect.gen(function* () {
-        yield* sql`UPDATE bottega_base_previews SET state='replaced' WHERE state='preview' AND task_id=${caller.taskId}
-        AND json_extract(preview,'$.requestId')=${requestId} AND json_extract(preview,'$.mini.fingerprint')=${mini.fingerprint}`;
-        yield* sql`INSERT INTO bottega_base_previews VALUES(${operationId},${caller.taskId},${scope.source.sourceId},${session.sessionId},
-        ${hash},${encode(saved)},${expires},'preview')`;
-      }),
-    );
-    return {
+    const response = {
       operationId,
       expires,
       digest: hash,
@@ -209,6 +205,16 @@ export const makeWrites = Effect.fn("BaseAccess.writes")(function* (
       })),
       missing: [],
     };
+    if (Buffer.byteLength(encode(response)) > 1_000_000) return yield* refuse("too_large");
+    yield* sql.withTransaction(
+      Effect.gen(function* () {
+        yield* sql`UPDATE bottega_base_previews SET state='replaced' WHERE state='preview' AND task_id=${caller.taskId}
+        AND json_extract(preview,'$.requestId')=${requestId} AND json_extract(preview,'$.mini.fingerprint')=${mini.fingerprint}`;
+        yield* sql`INSERT INTO bottega_base_previews VALUES(${operationId},${caller.taskId},${scope.source.sourceId},${session.sessionId},
+        ${hash},${encode(saved)},${expires},'preview')`;
+      }),
+    );
+    return response;
   }, grants.exclusive);
   const intent = Effect.fn("BaseAccess.writeIntent")(function* (input: Command<"writeIntent">) {
     const row = yield* store.request(input.requestId);

@@ -321,6 +321,58 @@ it.live(
 );
 
 it.live(
+  "isolates write targets from the read selection and fetches only pending draft details",
+  () =>
+    Effect.gen(function* () {
+      const { host, store, task, session, grant } = yield* setup;
+      const service = yield* host;
+      const read = yield* grant({ fields: ["amount"] });
+      yield* store.sql`UPDATE bottega_base_requests SET state='complete' WHERE request_id=${read.read.requestId}`;
+      yield* store.sql`UPDATE bottega_base_tasks SET selection_id='posts' WHERE task_id=${task.task_id}`;
+      const draft = {
+        operation: "insert" as const,
+        target: "reading list",
+        rows: [{ values: { title: "private title" } }],
+      };
+      const add = yield* service.propose(task, draft);
+      const update = yield* service.propose(task, {
+        operation: "update",
+        target: "expenses",
+        requestId: read.read.requestId,
+        rows: [{ record: "record", values: { amount: 6 } }],
+      });
+      const cards = (yield* service.client(session, {
+        op: "requests",
+        threadId: thread,
+      })) as import("@t3tools/contracts/bottega").BaseApprovalCard[];
+      expect(cards.find((c) => c.requestId === add.requestId)).toMatchObject({
+        selectionId: null,
+        binding: null,
+      });
+      expect(cards.find((c) => c.requestId === update.requestId)).toMatchObject({
+        selectionId: null,
+        binding: { grantId: read.read.grantId },
+      });
+      expect(JSON.stringify(cards)).not.toContain("private title");
+      const details = { op: "writeDetails" as const, requestId: add.requestId, version: 1 };
+      expect(yield* service.client(session, details)).toEqual(draft);
+      yield* store.decide(add.requestId, 1, null);
+      expect(yield* Effect.isFailure(service.client(session, details))).toBe(true);
+    }).pipe(Effect.provide(services)),
+);
+it.live("refuses oversized UTF-8 proposals before creating a request", () =>
+  Effect.gen(function* () {
+    const { host, store, task } = yield* setup;
+    const service = yield* host;
+    const rows = Array.from({ length: 100 }, () => ({ values: { notes: "書".repeat(4096) } }));
+    expect(
+      yield* Effect.flip(service.propose(task, { operation: "insert", target: "books", rows })),
+    ).toMatchObject({ code: "too_large" });
+    expect(yield* store.sql`SELECT 1 FROM bottega_base_requests`).toHaveLength(0);
+  }).pipe(Effect.provide(services)),
+);
+
+it.live(
   "adds two mapped records without a read grant, resumes from the receipt, then rejects an outdated update",
   () =>
     Effect.gen(function* () {

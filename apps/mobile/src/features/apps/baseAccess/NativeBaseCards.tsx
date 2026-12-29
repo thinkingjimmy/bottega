@@ -13,6 +13,8 @@ import {
   decideAccess,
   describeBasePeriod,
   identifySelection,
+  completedBaseSources,
+  listBaseCards,
   matchingSources,
   reconcileWrite,
   resolveReview,
@@ -30,7 +32,7 @@ import {
 } from "@t3tools/contracts/bottega";
 import { useGT } from "gt-react-native";
 import { ScopeText } from "./ScopeText";
-import { useEffect, useEffectEvent, useState } from "react";
+import { createContext, use, type ReactNode, useEffect, useEffectEvent, useState } from "react";
 import { AppState, ScrollView, Switch, TextInput, View } from "react-native";
 import { AppText } from "../../../components/ui/AppText";
 import { useEnvironments } from "../../../state/environments";
@@ -216,6 +218,7 @@ function Request(props: Props & Runner) {
       card,
       selected,
       await mobileBaseClient(EnvironmentId.make(selected.environmentId)),
+      mini,
       longTerm,
     );
   });
@@ -362,8 +365,8 @@ function Request(props: Props & Runner) {
               )}
             </>
           ) : null}
-          {active && "operation" in card.intent && canOperate ? (
-            <WriteReview key={key} {...props} review={active} draft={card.intent} />
+          {active && active.draft && canOperate ? (
+            <WriteReview key={key} {...props} review={active} draft={active.draft} />
           ) : null}
           {(issue === "verify" || issue === "changed") && selected ? (
             <>
@@ -500,12 +503,19 @@ function Card({ mini, card, refresh }: Props) {
     </View>
   );
 }
-export function NativeBaseCards({
+const CardsContext = createContext<
+  { cards: BaseApprovalCard[]; mini: BaseEndpoint; refresh: () => void } | undefined
+>(undefined);
+export function NativeBaseProvider({
+  children,
+  enabled,
   environmentId,
   threadId,
 }: {
   environmentId: EnvironmentId;
   threadId: ThreadId;
+  children: ReactNode;
+  enabled: boolean;
 }) {
   const session = useEnvironmentSessionId(environmentId);
   const [revision, refresh] = useState(0);
@@ -518,7 +528,7 @@ export function NativeBaseCards({
   }>();
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Subscribe to the thread’s pending decisions while the client is active.
   useEffect(() => {
-    if (!session) return;
+    if (!session || !enabled) return;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     let mini: BaseEndpoint | undefined;
@@ -526,7 +536,7 @@ export function NativeBaseCards({
       try {
         if (AppState.currentState !== "active") return;
         if (!mini) mini = await mobileBaseClient(environmentId);
-        const cards = await mini.call<BaseApprovalCard[]>({ op: "requests", threadId });
+        const cards = await listBaseCards(mini, threadId);
         if (active)
           set((prev) =>
             prev?.key === key &&
@@ -537,7 +547,7 @@ export function NativeBaseCards({
           );
       } catch {
         mini = undefined;
-        if (active) set(undefined);
+        // Keep the last verified cards while this session reconnects.
       }
     };
     const update = async () => {
@@ -549,26 +559,42 @@ export function NativeBaseCards({
       active = false;
       clearTimeout(timer);
     };
-  }, [key, environmentId, session, threadId, revision]);
-  const cards =
-    state?.key === key
-      ? state.cards.filter((c) => !["ended", "denied", "cancelled", "committed"].includes(c.state))
+  }, [key, environmentId, session, threadId, revision, enabled]);
+  const value =
+    enabled && state?.key === key
+      ? { mini: state.mini, cards: state.cards, refresh: () => refresh((n) => n + 1) }
       : undefined;
-  if (!state || !cards?.length) return null;
-  const active = cards.filter((c) => c.state !== "complete");
+  return <CardsContext value={value}>{children}</CardsContext>;
+}
+
+export function NativeBaseSources({ messageId }: { messageId: string }) {
+  const state = use(CardsContext);
+  if (!state) return null;
+  return completedBaseSources(state.cards, messageId).map((card) => (
+    <Card key={card.requestId} card={card} mini={state.mini} refresh={state.refresh} />
+  ));
+}
+
+export function NativeBaseCards() {
+  const state = use(CardsContext);
+  if (!state) return null;
+  const active = state.cards.filter(
+    (c) => !["ended", "denied", "cancelled", "committed", "complete"].includes(c.state),
+  );
+  if (!active.length) return null;
   return (
     <ScrollView
-      style={{ maxHeight: active.length ? 300 : 56 }}
+      style={{ maxHeight: 300 }}
       nestedScrollEnabled
       keyboardShouldPersistTaps="handled"
       contentContainerClassName="gap-1 px-3"
     >
-      {(active.length ? active : cards.slice(0, 1)).map((card) => (
+      {active.map((card) => (
         <Card
           key={card.requestId + ":" + card.version}
           mini={state.mini}
           card={card}
-          refresh={() => refresh((n) => n + 1)}
+          refresh={state.refresh}
         />
       ))}
     </ScrollView>

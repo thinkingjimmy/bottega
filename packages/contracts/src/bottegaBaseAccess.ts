@@ -188,7 +188,12 @@ export const BaseClientCommand = Schema.Union([
   }),
   Schema.Struct({ op: Schema.Literal("selection"), scope: BaseViewScope }),
   Schema.Struct({ op: Schema.Literal("resolveSelection"), selectionId: id }),
-  Schema.Struct({ op: Schema.Literal("requests"), threadId: ThreadId }),
+  Schema.Struct({ op: Schema.Literal("writeDetails"), ...requestVersion }),
+  Schema.Struct({
+    op: Schema.Literal("requests"),
+    threadId: ThreadId,
+    after: Schema.optionalKey(id),
+  }),
   Schema.Struct({ op: Schema.Literal("reject"), ...requestVersion }),
   Schema.Struct({ op: Schema.Literal("retry"), ...requestVersion }),
   Schema.Struct({ op: Schema.Literal("preview"), ...approval }),
@@ -338,6 +343,7 @@ export type BaseFrameInit = {
   query?: BaseQuery;
 };
 export type BaseApprovalCard = {
+  more?: boolean;
   targetPro?: string;
   projectTitle?: string;
   requestId: string;
@@ -345,7 +351,7 @@ export type BaseApprovalCard = {
   messageId: string;
   expires: number;
   state: string;
-  intent: BaseIntent | BaseWriteDraft;
+  intent: BaseIntent | Omit<BaseWriteDraft, "rows">;
   caller: BaseTaskCaller;
   selectionId: string | null;
   attemptId: string | null;

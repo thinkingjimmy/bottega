@@ -33,6 +33,7 @@ import {
   decideAccess,
   describeBasePeriod,
   identifySelection,
+  listBaseCards,
   matchingSources,
   reconcileWrite,
   resolveReview,
@@ -253,6 +254,7 @@ function Pending({ card, mini, refresh }: Props) {
       card,
       chosen,
       await baseClient(EnvironmentId.make(chosen.environmentId)),
+      mini,
       longTerm,
     );
   });
@@ -455,12 +457,12 @@ function Pending({ card, mini, refresh }: Props) {
               <T>Use a device with permission to manage this connection.</T>
             </p>
           ) : null}
-          {show && canOperate && "operation" in card.intent ? (
+          {show && canOperate && review.draft ? (
             <ReviewWrite
               card={card}
               review={review}
               mini={mini}
-              draft={card.intent}
+              draft={review.draft}
               refresh={refresh}
             />
           ) : null}
@@ -705,10 +707,7 @@ function ConnectedCards({ thread, children }: { thread: Thread; children: ReactN
       try {
         if (document.hidden) return;
         if (!mini) mini = await baseClient(thread.environmentId);
-        const cards = await mini.call<BaseApprovalCard[]>({
-          op: "requests",
-          threadId: thread.threadId,
-        });
+        const cards = await listBaseCards(mini, thread.threadId);
         if (alive)
           setResult((last) =>
             last?.key === key &&
@@ -719,7 +718,7 @@ function ConnectedCards({ thread, children }: { thread: Thread; children: ReactN
           );
       } catch {
         mini = undefined;
-        if (alive) setResult(undefined);
+        // Keep the last verified cards while this session reconnects.
       }
     };
     const update = async () => {
