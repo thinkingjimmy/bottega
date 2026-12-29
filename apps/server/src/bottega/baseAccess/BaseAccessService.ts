@@ -445,7 +445,10 @@ const make = Effect.gen(function* () {
     if (!b) {
       if (task.origin !== "scheduled")
         yield* sql`UPDATE bottega_base_requests SET state='retry',version=version+1 WHERE request_id=${requestId} AND version=${row.version}`;
-      return yield* fail("expired");
+      const [expired] =
+        yield* sql`SELECT 1 FROM bottega_base_bindings WHERE binding_id=${row.binding_id}
+        AND expires<=${yield* Clock.currentTimeMillis}`;
+      return yield* fail(expired ? "expired" : "ended");
     }
     const peer = yield* grants.channel(b.pro, b.channel_id, "out");
     const claim = { caller: taskCaller(task, self.id), grantId: b.grant_id, version: b.version };
@@ -544,7 +547,9 @@ const make = Effect.gen(function* () {
           ? yield* sql<{
               pro: string;
               summary: string;
-            }>`SELECT pro,summary FROM bottega_base_bindings WHERE binding_id=${reference}`
+              suspended: number;
+              expires: number | null;
+            }>`SELECT pro,summary,suspended,expires FROM bottega_base_bindings WHERE binding_id=${reference}`
           : [];
         const choices =
           task._tag === "Some" && "query" in intent ? yield* match(task.value, intent) : [];
@@ -565,7 +570,11 @@ const make = Effect.gen(function* () {
             !["complete", "committed", "cancelled"].includes(r.state) &&
             (task._tag === "None" || r.expires <= now)
               ? "ended"
-              : r.state,
+              : previous?.suspended &&
+                  (!previous.expires || previous.expires > now) &&
+                  ["approved", "retry", "partial", "pending"].includes(r.state)
+                ? "suspended"
+                : r.state,
           attemptId: r.attempt_id,
           binding: previous
             ? {

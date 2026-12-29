@@ -4,6 +4,7 @@
  * [POS]: Exercises the same domain services called by the encrypted route and authenticated clients.
  * [PROTOCOL]: Update this header when making changes.
  */
+import * as NodeSqlite from "node:sqlite";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Clock from "effect/Clock";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
@@ -696,5 +697,59 @@ it.live("isolates personal Base profiles by verified device across direct sessio
     const first = yield* connect("first-profile");
     expect(yield* connect("first-profile")).toBe(first);
     expect(yield* connect("other-profile")).not.toBe(first);
+  }).pipe(Effect.provide(services)),
+);
+
+it.live(
+  "shows ended access instead of offering offline retry after the recipient suspends a grant",
+  () =>
+    Effect.gen(function* () {
+      const { host, grant, session, task, store, pro } = yield* setup;
+      const { read } = yield* grant({});
+      const service = yield* host;
+      yield* service.client(session, {
+        op: "suspend",
+        pro: pro.identity.id,
+        grantId: read.grantId,
+        version: 1,
+      });
+      const result = yield* Effect.flip(service.read(task, read.requestId));
+      expect(result).toMatchObject({ code: "ended" });
+      const cards = yield* service.client(session, { op: "requests", threadId: task.thread_id });
+      expect(cards).toMatchObject([{ state: "suspended" }]);
+      const stored = yield* store.request(read.requestId);
+      expect(
+        yield* Effect.isFailure(
+          service.client(session, {
+            op: "retry",
+            requestId: read.requestId,
+            version: stored.version,
+          }),
+        ),
+      ).toBe(true);
+    }).pipe(Effect.provide(services)),
+);
+
+it.live("retires only the obsolete table generation when the same project approves it again", () =>
+  Effect.gen(function* () {
+    const { grant, database, store } = yield* setup;
+    const obsolete = yield* grant({ fields: ["amount"] });
+    {
+      using external = new NodeSqlite.DatabaseSync(database.filename);
+      external.exec("INSERT INTO expenses VALUES(1,'Books',4)");
+    }
+    expect(yield* Effect.isFailure(obsolete.query())).toBe(true);
+    const renewed = yield* grant({ fields: ["amount", "category"] });
+    const aggregate = yield* grant({
+      aggregate: { group: "category", fn: "sum", field: "amount" },
+    });
+    expect((yield* renewed.query()).rows).toEqual([{ amount: 4, category: "Books" }]);
+    expect((yield* aggregate.query()).rows).toEqual([{ category: "Books", amount: 4 }]);
+    const retired =
+      yield* store.sql`SELECT grant_id FROM bottega_base_grants WHERE revoked IS NOT NULL`;
+    expect(retired).toEqual([{ grant_id: obsolete.read.grantId }]);
+    expect(yield* store.sql`SELECT ref FROM bottega_base_outbox WHERE kind='revoke'`).toEqual([
+      { ref: obsolete.read.grantId },
+    ]);
   }).pipe(Effect.provide(services)),
 );

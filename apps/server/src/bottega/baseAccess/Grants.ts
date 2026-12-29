@@ -262,6 +262,11 @@ export const makeGrants = Effect.fn("BaseAccess.grants")(function* (
         }
         const grantId = SecureRandom.uuidV4Unsafe(),
           expires = once ? now + answerMs : null;
+        // An unverified file change invalidates the old table generation, not other scopes on the new one.
+        yield* sql`UPDATE bottega_base_grants SET revoked=${now},version=version+1
+          WHERE source_id=${summary.source.sourceId} AND table_id=${summary.tableId}
+          AND mini=${peer.id} AND project_id=${d.caller.projectId} AND generation=${d.caller.generation}
+          AND revoked IS NULL AND json_extract(scope,'$.preview.current.tableVersion')<>${preview.current.tableVersion}`;
         yield* sql`INSERT INTO bottega_base_grants VALUES(${grantId},${summary.source.sourceId},${summary.tableId},${peer.id},
         ${d.caller.projectId},${d.caller.generation},${once ? d.caller.taskId : null},${encode({ preview, original: d.caller, requestId })},
         ${+d.scheduled},1,${expires},NULL,${now},${attemptId})`;

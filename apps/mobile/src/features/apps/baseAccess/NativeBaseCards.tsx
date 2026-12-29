@@ -495,11 +495,13 @@ function Card({ mini, card, refresh }: Props) {
               ? gt`Update X on the source computer to filter by viewing date.`
               : state === "partial"
                 ? gt`Partial results`
-                : state === "retry"
-                  ? gt`Source unavailable`
-                  : state === "approved"
-                    ? gt`Allowed`
-                    : gt`Checking decision…`}
+                : state === "suspended"
+                  ? gt`This access has ended.`
+                  : state === "retry"
+                    ? gt`Source unavailable`
+                    : state === "approved"
+                      ? gt`Allowed`
+                      : gt`Checking decision…`}
         </AppText>
       )}
       {["retry", "writing", "partial", "confirming", "unsupported", "update_x"].includes(state) ? (
