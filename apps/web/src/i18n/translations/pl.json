@@ -273,6 +273,7 @@
     ]
   ],
   "022f8d73f7a832a2": "Zmiany skrótu",
+  "0234eda3fde22594": ["Wyświetlanie ", ["start"], "–", ["end"]],
   "0237efa9069e2814": "Nie udało się pobrać modelu. Sprawdź połączenie tego środowiska i spróbuj ponownie.",
   "02487b8d4d02b516": [
     "",
@@ -288,6 +289,7 @@
     ],
     ". Wyłączony pozostaje zalogowany."
   ],
+  "024e0a22652c800b": "Szczegóły wątku",
   "024ec064a9f0b185": "Przewodnik",
   "02519d77642e3522": "3 komputery",
   "0252b24c45880c93": "Nie udało się zarejestrować Live Activity w relay.",
@@ -466,6 +468,7 @@
   "03f150efa96ec728": "Przełącz na Windows",
   "03fcf0b6e6f0edd9": ["Przeniesiono na ", ["target"]],
   "0402a1eb52686023": "Turn failed",
+  "0408f69f10dfe816": "Ta maszyna nie mogła sprawdzić najnowszej wersji. Może być dostępna nowsza.",
   "040f1a995e264cab": "Zmiana rozmiaru viewportu przeglądarki z prawego dolnego rogu",
   "0419a86dcbff1088": "beta popout odłącz pływające osobne wątek okno",
   "041b79d69a47936f": "Steruj wiadomością w kolejce",
@@ -608,6 +611,7 @@
   "05327c6d878240e2": "Ten jednorazowy token parowania został już przesłany. Poproś o nowy link parowania.",
   "053874d81eaeaa89": "Limity użycia",
   "053e2daa6d09b84c": "Wpisz wartość lub ją usuń.",
+  "0543565479566abe": "Dostęp do stron",
   "05464c1206795a4e": "Etykieta wyboru",
   "054c67007b708d88": "Tylko wbudowane motywy wyświetlają grafikę.",
   "054ca52ab294553c": "Nie można otworzyć linku w przeglądarce",
@@ -703,6 +707,7 @@
   "06488e13efb35ebc": "Lokalizacja worktree",
   "064952735a6b1186": "Odstęp",
   "064af21492c230de": "Nie udało się wysłać odpowiedzi. Spróbuj ponownie.",
+  "06505a35a712feb6": "Ostatnio oglądane",
   "0652b727552bc684": "Nieprzezroczystość szkła",
   "065d4e8c98bf7fd1": "Przeinstaluj pomocnika",
   "066001599b487d19": ["Skopiuj wiadomość i otwórz ", ["app"]],
@@ -712,6 +717,7 @@
   "067782c1b7be5387": "W systemach Windows i Linux przygotowuje worktree nowego wątku podczas pisania. Jeśli nie wyślesz wiadomości, zostanie usunięty po pięciu minutach. Na Macu klonuje nowe worktree z checkoutu w pamięci podręcznej, usuwanego po wyłączeniu tej opcji.",
   "06789aa1367c6de6": "Uruchom tam Bottega, a następnie połącz się ponownie, aby połączyć bez kodu parowania.",
   "067beea7d8f6e2c9": "Pokaż wszystkie środowiska",
+  "068211258e6082e4": "Filtruj wiersze",
   "06833c1a3d034eac": "Wątek źródłowy",
   "06842f3593d875e8": "telemetry analytics data tracking legal",
   "06862a1f626f2db3": "Nie udało się wysłać plików do strony",
@@ -720,6 +726,8 @@
   "069368988913f8e8": ["Przeniesiono „", ["name"], "” do „", ["destination"], "”"],
   "0694e0e11af3b700": "Zapisz skrót",
   "06982c843603cbbf": "Nakładka ramek elementów",
+  "069a6c1223b558ad": "Dane aplikacji",
+  "069e65369eefd8e3": "Usuń zbiór danych",
   "06a6837ef2355d03": "Sprawdzanie zapisanych środowisk na tym urządzeniu.",
   "06a8cac168bb5f7d": [
     "Brak aktywnych wątków na ",
@@ -838,6 +846,7 @@
   "07d441d36e89e44a": "Czyszczenie zarządzanych plików binarnych nie powiodło się.",
   "07d96b279f79c972": "Wybierz komputer, aby kontynuować",
   "07dc17c1a4e582d5": "Czcionka jest uszkodzona lub nieobsługiwana.",
+  "07e0163c5757d171": "jest puste",
   "07e22f29bc10acdc": "Nie udało się odczytać migawki aktywności agenta z relay:",
   "07e4b3fa9dab4118": "Nie udało się odczytać osób.",
   "07ec9dca9507f98f": "Wykonaj ponownie nagraną turę",
@@ -858,6 +867,7 @@
     ]
   ],
   "0802d64f4f238b65": "Użyj strzałek, aby przenieść ten element: w lewo i w prawo w obrębie linii, w górę i w dół do innej linii.",
+  "08096b14ed390ccb": "Wszystkie dotychczasowe i przyszłe wpisy",
   "080ef65b235039f8": "Nieprawidłowy token parowania. Sprawdź token i spróbuj ponownie.",
   "08247dd39b0c85ff": "Przypisany",
   "08313078e159e90b": "Wybierz referencję",
@@ -885,6 +895,7 @@
   ],
   "08570ee0982df89d": "Parowanie...",
   "085aec0fdfd19427": "Commity i pull requesty",
+  "085d473c87fd58c5": "Urządzenie zamknięte",
   "086390aaf8ac8864": "Pokazuj umiejętności w menu slash",
   "0868ef671189f03c": "Niepowodzenie",
   "086b6cef06dbbd41": "Te tytuły już pasują do swoich wątków.",
@@ -897,6 +908,7 @@
     "?"
   ],
   "087376405e811a92": "Nowa wersja zawiera skrypty lub zasoby zewnętrzne, które są niedozwolone.",
+  "0873c92c97f73f56": "Odłącz",
   "087a6522627d7159": "Dostępne dla repozytoriów Git.",
   "087a8b438583ce99": "Myślenie",
   "087be4f220cd9c0d": "Włączanie…",
@@ -983,6 +995,7 @@
   "08ef681bba89e0dc": "Zdalne sterowanie wyłączone",
   "08f051faff6541de": "Kopiuj ścieżkę do dziennika",
   "08f39c0fb3e4e22b": "Context nearly full",
+  "08f4e8d0f2cfb792": ["Usunięto zbiór danych „", ["name"], "”."],
   "08f7eac977f783a0": "Napisz do siebie w przyszłości",
   "08f979c38ed4282d": ["Użycie ", ["model"]],
   "08fe3f80641d31db": "Wykonano checkout",
@@ -1005,6 +1018,7 @@
     },
     ": Ustawienia → Udostępnianie i dostęp → Dodaj urządzenie → Pozwól innemu komputerowi sterować → Ta sama sieć Wi-Fi, a potem wklej go tutaj."
   ],
+  "092f39ad2cc66611": "Wybierz rozmowę",
   "0932e0330e2f409d": "Zarządzany klient relay",
   "093c68324c1b1280": "Dodaj profil",
   "0940e342864b9ff4": "Wyświetlanie zmian śledzonych. Nie udało się wczytać zmian nieśledzonych. Odśwież, aby ponowić.",
@@ -1202,6 +1216,7 @@
     ", a potem sprawdź ponownie."
   ],
   "0a3e1d8a05d8e7be": "Połącz ponownie ten komputer, aby zaktualizować",
+  "0a44bbce315d63a3": "Nie udało się odpowiedzieć",
   "0a492183a4c7bb3d": "Bez ceny",
   "0a4bbc41d13b74eb": "Pobierz kod",
   "0a4cf0287cf73528": "Zamknij schowek",
@@ -1249,6 +1264,7 @@
   "0ab0a23e9ef2d537": "Nieudane polecenie",
   "0abafcfd0be61495": "Dostępne pola",
   "0ac46648469c172c": ["Zajęto ", ["used"], " / ", ["total"], " (", ["percent"], "%)"],
+  "0acb657c8e49396b": "Tylko dane wejściowe",
   "0acdabe0cc54abe7": "Zgodnie z systemem",
   "0ad343123a7c449b": "Schowek jest niedostępny podczas kopiowania linku logowania dostawcy.",
   "0ae5631a48a3f69f": [
@@ -1389,6 +1405,7 @@
   "0bb8cbc47525a5d6": "Szukaj lub wklej emoji",
   "0bb9f236205a2fd7": ["Nie udało się uzyskać dowodu linku środowiska: ", ["detail"]],
   "0bbd6d5274c50a2d": ["Pokaż wszystkie modele (", ["count"], ")"],
+  "0bc112c4421d031a": "Wydawca",
   "0bc98b9d13adf5ff": "Możesz to później zmienić w Dostawcach agentów.",
   "0bd010593ad7eac7": "Wybierz model",
   "0bd19baffa9f6418": [
@@ -1619,6 +1636,7 @@
       }
     ]
   ],
+  "0d98d87ed7555fc0": "Zastosuj zasady",
   "0d9ec0d04adbe50c": "Anuluj zadanie oddelegowane",
   "0dada1421f88967c": "Czwartek",
   "0db1066608584fd1": "Open Bottega on that computer to allow connecting to it.",
@@ -1642,6 +1660,7 @@
   "0dda9039a78f342b": ["Przenieś bez historii na ", ["target"]],
   "0dde92a0e2d0258a": "Najnowsza",
   "0de065df6e36ae2b": "Limity zobaczysz w sekcji Użycie → Limity.",
+  "0de1725e6e5341ad": "Tabela",
   "0de53300d56102e3": "Zachowaj oba",
   "0de5bb0237ad2aac": "Zaimportowane",
   "0deb66c028bd202e": [
@@ -1847,6 +1866,7 @@
   ],
   "0ff7a0eced461faa": "Nie udało się wygenerować klucza dowodu DPoP.",
   "1000b45bd0874a08": "Ponów, aby sprowadzić repozytorium.",
+  "1003ae3cb4256f38": "Źródło niedostępne",
   "100d7350d6061c1d": "Zero local RAM",
   "100e50358fc96dc1": "Lokalne polecenie",
   "10120b5d944f12a4": ["Nie udało się zakodować katalogu połączeń lokalnych: ", ["cause"]],
@@ -1859,7 +1879,6 @@
   "102c7f0fb471514a": "Pliki są dostępne tylko wtedy, gdy projekt jest otwarty.",
   "10365074973908d6": "Wprowadzanie głosowe nie powiodło się",
   "10380e725279d57a": "Weryfikowanie pobrania",
-  "10445104862b4cda": ["W toku (", ["count"], ")"],
   "10457f525c589e02": "Koniec okresu próbnego",
   "1045cbe6ba1ca0f2": "Otwieranie linków jest niedostępne.",
   "105506af8603c729": "Logowanie do konta jest tu niedostępne.",
@@ -1867,6 +1886,7 @@
   "105a0ece774605fb": ["Przenoszenie na ", ["target"]],
   "105b517d6f26eedd": ["Użyj trybu jasnego ", ["label"]],
   "105c3b2b04dec440": ["Nie udało się zdjąć ", ["names"]],
+  "105d050defd72d99": "Dostęp projektów",
   "105f99a4e5b6c362": "Pliki",
   "106257ae43a893f4": "Uruchom",
   "1062bcf8b74b12e1": "Poczekaj, aż będzie można odczytać bieżące ustawienia Bottega Connect.",
@@ -1959,7 +1979,6 @@
   "115c69de3202f664": "Otwórz",
   "115e0df4e8da2704": "Przypisani",
   "1164eadb66b5d232": "Oczekujący punkt końcowy MagicDNS",
-  "1168d0b54232a485": "Niepowodzenie",
   "116978c1acb7c03c": "Czcionka kodu",
   "1171bb4843770e1c": "Copy address for other AI apps",
   "1172f362d3063199": ["Przekaż ten URL hostowanemu agentowi, np. ChatGPT: ", ["url"]],
@@ -1973,10 +1992,12 @@
   ],
   "118c1c3478dc67f9": "Ten plik EPUB nie zawiera czytelnych rozdziałów ani stron z obrazami.",
   "118c91c9bd1d0bd3": "Czas zbierania",
+  "118f9c0bd0f8be2a": "Ta wersja jest niedostępna. Wklej link do repozytorium, aby wypróbować najnowszą wersję.",
   "11935d5dd5e3ca4f": "Zainstalowana wersja ma ograniczoną obsługę.",
   "11940688ec3a7047": "Połącz",
   "11abf926b7c35e41": "Później",
   "11ac2059c450348e": "Możesz go wkleić po zakończeniu pobierania.",
+  "11b6c42eaa89f3d3": "Pakiet aplikacji jest nieprawidłowy lub się zmienił. Sprawdź wersję i spróbuj ponownie.",
   "11c0cd6577972f59": [
     [
       "status",
@@ -2092,7 +2113,6 @@
   "131302c65dab486f": "Konfigurowanie Relay (administrator)",
   "1319c18e1326713e": "Połącz bezpośrednio za pomocą klucza API.",
   "131f2af2717d2232": "Nieprawidłowe wyrażenie regularne",
-  "131f58ec6cb471d1": ["Inne wątki (", ["count"], ")"],
   "132cfb95901ed257": "Nie udało się transkrybować tego nagrania.",
   "132e8b3bf51eaaf2": "Domyślny z konfiguracji SSH",
   "132f8e552eb8d55f": "Od 100 000 do 1 000 000 tokenów.",
@@ -2149,6 +2169,7 @@
   ],
   "13af20be1cca2a7e": "Agenci mogą używać urządzeń",
   "13b3dd55930d0427": "Dodaj",
+  "13b77245f39553f8": "Maksymalna liczba wierszy",
   "13c5ed28dedd64dc": "Ten profil nie jest już dostępny. Wybierz, gdzie zaimportować te pliki cookie.",
   "13d078f8b571281a": "Usuń teraz",
   "13d102953829974d": "Nie udało się skopiować pliku",
@@ -2224,6 +2245,8 @@
   "147a0479fc259192": "/path/to/avds lub ~/android-avds",
   "1482213d4e81a5b6": ["Aktualizacja ", ["provider"], " nie powiodła się"],
   "1486685f8451aff4": "Stan hosta",
+  "148964d902e5825c": "Wstrzymaj zapisywanie",
+  "1495805f2fd83f46": "Zarządzaj projektami",
   "14971f92754134f4": "Wyłącz zawijanie wierszy",
   "149785cd9258595d": "Zaktualizuj serwer Bottega tego środowiska, aby korzystać z czatów bocznych.",
   "14986f11a9551b0d": [
@@ -2449,9 +2472,11 @@
   "15d6b137becbec62": "Niedostępne",
   "15dd6ee655517763": "Nie udało się wznowić mowy.",
   "15e0b8a4624989e6": "Type the name of an installed font.",
+  "15eb25ad4fdcbb52": "Usuń wiersz",
   "15eb78d09462585e": "Przewodnik po różnicach i wskazówki, co czytać uważnie.",
   "15ee2183bb2ad0dc": "Inne komputery na Twoim koncie",
   "15ee8bc75c1646fe": "Najpierw wybierz pull request",
+  "15faa4baa6e49919": "Brak dostępu",
   "15fba5b93c66aa3f": "Nie udało się dostarczyć oczekującego komentarza. Wyślij go ponownie.",
   "15ff0de995d2f414": "Brak własnych cen lub mapowań. Dodaj wiersz, aby je ustawić.",
   "16001dc86b606203": "Co się stało",
@@ -2462,6 +2487,7 @@
   "160d93ef2683463c": "Wszystkie komputery",
   "16145d56041713d5": "Eraser",
   "162c2231ff3c1679": "Przeszukiwanie plików obszaru roboczego...",
+  "163aa3184d15d881": "Liczba dni przechowywania",
   "163de303cac06994": "Na pasku bocznym wybierz „Dodaj do grupy…” lub „Przenieś do grupy…” (w „Uporządkuj”, jeśli jest widoczne). Forki i wątki uruchomione przez agenta dołączają automatycznie. Subagenci pozostają osobno.",
   "1643933e3ad3ea2c": "Wczytaj nowe commity",
   "1645081e09be5377": ["„", ["project"], "” został już przeniesiony"],
@@ -2619,6 +2645,7 @@
   "1731ac538131a5ed": "Własny katalog",
   "173661b658bcef5b": ["Zaloguj się do ", ["agent"]],
   "17378027b9fb3885": "Tura",
+  "17381ab7d08f7168": "Retencja",
   "173850a5699262fc": "Podgląd: Resetuj powiększenie",
   "1739c231b22644c5": "Ten plik nie jest tekstem UTF-8. Otwórz go w innej aplikacji, aby zobaczyć jego zawartość.",
   "173bb3a942561a0e": "Nowa sesja",
@@ -2627,8 +2654,10 @@
   "1740c3938dd7faa9": "Ile pominiętych uruchomień każdy workflow przechowuje w swojej historii. Starsze pominięte uruchomienia są usuwane, a uruchomienia, które coś zrobiły, są zawsze przechowywane.",
   "17465962a6b31078": "Brak pasujących zarchiwizowanych wątków",
   "174c61f6995c288c": "Brak elementów",
+  "174d45f61828faac": "Zainstaluj z linku",
   "1751980789931c79": "Pokaż wyodrębniony tekst",
   "1751d18a38fa7550": "Nie udało się połączyć z tym urządzeniem",
+  "1756959b6b79f1f1": "Wznów zapisywanie",
   "1764defd1d3b1deb": "Urządzenie",
   "176f8619593ef94a": ["Maximize ", ["title"]],
   "17705d2a5c2f4986": "odśwież dostępność wersje stan uwierzytelniania modele sondy w tle sekundy wyłączone",
@@ -2674,6 +2703,7 @@
   "1813954669ddaa0c": "Ustaw, jak szeroko mogą rozciągać się wiadomości i edytor na dużych ekranach.",
   "1815b62081d354ef": "Zainstaluj rozszerzenie",
   "181c55b9cc91f9b9": "Pomiń kompaktowanie i wyślij tę wiadomość",
+  "182049c015041be2": "Otwórz ponownie",
   "1825d45f50c34b71": "Łącz się z tym komputerem spoza swojej sieci Wi-Fi",
   "182751b6ee839a4a": [
     "odpowiedziano:",
@@ -2775,6 +2805,7 @@
     "."
   ],
   "186de0880630db0b": "Otwieraj podgląd automatycznie, gdy to działanie się uruchamia",
+  "186f98292aa9e9ce": "Sprawdź instalację",
   "187648445dbb3bbb": "Podaj adres URL klonowania Gita i naciśnij Enter, aby kontynuować.",
   "1877c45dea85b5ca": "Przez Twoje konto. Zatwierdź tylko wtedy, gdy na jego ekranie jest ten sam kod.",
   "1878ef25fdc8e3b5": "Zażądano zmian, przed najnowszymi commitami",
@@ -2834,6 +2865,7 @@
   "18d968335ebca0e2": "Otwórz GNOME Extensions i włącz rozszerzenia, a następnie sprawdź ponownie.",
   "18f26fa9b4f77e2a": "Nie udało się uzyskać dostępu do folderu obszaru roboczego.",
   "18f2e641fd76d5ef": [["device"], " chce sterować tym komputerem"],
+  "18fb779424037e89": "Tworzenie obrazów",
   "19002185afc9bed1": "Publikowanie repozytorium",
   "19074843c7d134dc": "Brak transkrypcji.",
   "19154fe68193a617": "mcp app claude cursor chatgpt",
@@ -2893,6 +2925,7 @@
     " już trwa. Wyświetlany jest tylko podgląd postępu na żywo."
   ],
   "195f45e34fcbb18e": "Tylko ikona",
+  "19664df1b3a6ccd9": ["Wygasa ", ["time"]],
   "1968340fef77df87": "Rozwiązano",
   "196f10d90dcf0729": "Narzędzia",
   "1970dd579f8318a4": "Przetworzone tokeny",
@@ -3008,6 +3041,7 @@
     ]
   ],
   "1b2183fa95a0b204": [["provider"], " przez ", ["environment"]],
+  "1b2447f299dabafe": "Zarządzaj danymi",
   "1b2f5a8deec6762f": "wsparcie symulatora xcode android studio sdk avd środowisko uruchomieniowe",
   "1b359f8b9282e4ce": ["More actions for ", ["computer"]],
   "1b394c980ee7868d": "Sprawdzanie uprawnień…",
@@ -3075,8 +3109,10 @@
   "1b8cfc667adcf52e": "Przywróć domyślne otwieranie wątków od ostatniej wiadomości",
   "1b8e5125412bfefb": "Udostępnij gościowi",
   "1b8f492d69c748bf": "Nie udało się otworzyć w przeglądarce plików",
+  "1b951b798a5fdd6a": "Ładowanie wierszy…",
   "1b97c33e42a717f1": "Środowisko szkicu jest niedostępne do czyszczenia transkrypcji.",
   "1ba73c78066f8f9d": "Inne",
+  "1ba7d4cf40e2ac6f": "Wstrzymano (host offline)",
   "1ba8526e25ddf11d": "Podaj ścieżkę repozytorium i naciśnij Enter, aby ją wyszukać.",
   "1baa22111971cf0c": "Z projektu wątku",
   "1bac9f2b328d0f1a": [
@@ -3180,7 +3216,9 @@
   "1c62629150f90c20": "Wszystkie repozytoria tego właściciela",
   "1c6364f171ad0ff0": "Dodaje ten czat boczny do następnej wiadomości głównego wątku.",
   "1c63acc81dd47294": "Manifest tego rozszerzenia Open VSX jest za duży.",
+  "1c66ff446c703b6c": "Wybierz źródło danych",
   "1c683ad0ce1116f0": "Dozwolone",
+  "1c6f520326e58d50": "Brak zainstalowanych aplikacji. Wklej oficjalny link instalacyjny, aby sprawdzić i zainstalować.",
   "1c70364624c9ff9d": "Ta zmiana ma więcej plików, niż host zgłosi znaczniki w jednym odczycie, więc licznik jest za mały, a niektóre pola poniżej zaczynają puste.",
   "1c7a3992dd8e38af": "Kopiuj ignorowane pliki",
   "1c7d050a23500052": [
@@ -3225,6 +3263,7 @@
   "1cc3606699b32265": "Nie udało się utworzyć dowodu autoryzacji żądania środowiska.",
   "1ccb63be368ad475": ["Środowisko ", ["environment"], " ma teraz inny sposób połączenia."],
   "1cd07ed99a80c170": "Pisanie commitów i pull requestów",
+  "1cd8d919f66783f2": "Zaneguj warunek",
   "1cd9f4b9279781b9": "Nie udało się skopiować adresu URL MCP do schowka.",
   "1ce8ed8a85af072d": ["Wykorzystano ", ["used"], "% · okna zostało ", ["timeLeft"], "%"],
   "1cf82eac83527dee": "Oszczędzanie baterii",
@@ -3253,6 +3292,7 @@
   "1d45e88138b4a837": "Aktualizacja gotowa do pobrania",
   "1d487dc5b3bc2704": ["Włącz ", ["name"]],
   "1d5611cd739be5bb": "Nie można otworzyć menu kontekstowego terminala",
+  "1d56ca39bd72b3cf": "Cały folder projektu",
   "1d63e5b10e0ca61e": "Context and usage critical",
   "1d662c488afb63b5": [
     [
@@ -3360,13 +3400,14 @@
   "1e1c10648a3a7ecb": "Ten dokument tekstu sformatowanego ma zbyt dużo treści do podglądu.",
   "1e2bc318e2c6a87e": "Co się stało",
   "1e3375e17e0b0704": "Wymagane",
+  "1e38c29b9949110c": "Informacje o wydaniu",
   "1e3cfab852f4e9e7": "Rozdział",
-  "1e45dc94ca9ab0a7": "Could not access app AI settings.",
   "1e4799a24780496c": "Skopiuj link do promptu",
   "1e4cf3ff5b623253": [["pending"], " z ", ["total"], " uruchomionych"],
   "1e6116e85bb1f518": "Zobacz wydanie na GitHubie",
   "1e665270ce85b8a5": "Zaczynaj od zdalnego",
   "1e69f6a7c7aabdb9": "Przeszukiwanie użytkowników...",
+  "1e6e257cd664087e": "Wyjaśnij to zdanie",
   "1e78f90eb7614283": [
     [
       "status",
@@ -3407,6 +3448,7 @@
   ],
   "1e881dda0ba6c531": "Clipboard API jest niedostępne podczas kopiowania adresu URL.",
   "1e8868890c6605c5": "Archiwizuj",
+  "1e92bdc886648508": "nie jest puste",
   "1e9d4ce28f70612b": "Uruchamiaj według harmonogramu",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
   "1ea98fb1513b6a6b": "Nie udało się skopiować adresu URL przeglądarki do schowka.",
@@ -3475,6 +3517,19 @@
   "1f3c5326013a2ef9": "Godziny",
   "1f404c456e5b2a0b": "Pusty profil",
   "1f45af9042672b0d": "Nie udało się odczytać planu.",
+  "1f4c13d8031725f9": [
+    "Używa lokalnego profilu przeglądarki „",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "” dla ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ". Istniejące sesje logowania są współdzielone; wylogowanie wpływa na inne strony w tym samym profilu."
+  ],
   "1f4cbbe2dbf718ea": "Połącz środowisko, aby zobaczyć jego uruchomienia workflowów.",
   "1f4dc1494d57db1f": "Sign in to Bottega Connect before unlinking Bottega account.",
   "1f52ac7bf9eba697": "Dodaj model niestandardowy",
@@ -3608,6 +3663,7 @@
   "2088f1033f6d45d1": "Terminal: Nowy",
   "208b09bf47d09af2": "Detached HEAD: przełącz się na gałąź przed pushem.",
   "2095109f28cf40e5": "Podgląd wideo niedostępny",
+  "2096b2b2f4610221": "Nie powiadomiono żadnego komputera. Po połączeniu z siecią ponownie otwórz Bottega na tym urządzeniu.",
   "209af684ae725118": "Nieznany błąd kursora IndexedDB",
   "20a03c4e556e0c8b": "Kosz Base i cofanie",
   "20a353beb7af6197": "Aplikacja",
@@ -3706,6 +3762,7 @@
     ],
     " when closing the tab."
   ],
+  "21f6ec3101498bcb": "Wybierz ze Space",
   "21fbd82ecb2862c7": "Planowanie",
   "21fc565baf4bf0ce": "Na tym koncie trwa właśnie przełączanie na inny komputer. Spróbuj ponownie za kilka minut.",
   "21ff4feb8f6feec3": "Use Bottega desktop for automatic return",
@@ -3737,6 +3794,7 @@
     },
     " odczytuje go i przechowuje klucz."
   ],
+  "2241e48a05295b69": [["changeRequest"], " #", ["number"], " – już zamknięto"],
   "224e9839195b63b2": "Cofnij",
   "22519b96546a6019": "Konfigurowanie lub zastępowanie Bottega Connect, w tym zaufanego wystawcy poświadczeń parowania.",
   "2251f0d3881496b8": "Zmień skrót snapshotu",
@@ -3883,6 +3941,7 @@
     ]
   ],
   "2324770ba91371ac": "Adres URL punktu końcowego",
+  "2324e4384ee67d05": "Nie można zweryfikować dostępu. Spróbuj ponownie po nawiązaniu połączenia.",
   "23272f8283b03525": "Szukaj modeli...",
   "232dc0f8100109e8": "Dodaj do wersji roboczej",
   "232e5d23fb153493": "Archiwizuj",
@@ -3960,6 +4019,7 @@
   ],
   "2389b59a41f0e0ba": ["Zainstalowano v", ["version"]],
   "238e97d628be7d44": "Pełne",
+  "23938d842587282d": "Sprawdź uprawnienia ponownie",
   "23a019c5631983d3": "Przesłany plik wygasł.",
   "23a70d7d417cc53c": "Najpierw dokończ lub anuluj trwające scalanie albo rebase",
   "23a9c15713cc081c": "Zminimalizowana",
@@ -3967,6 +4027,7 @@
   "23af08cd040b3075": "Pokazuj ukończone akapity",
   "23b1fad21c8fe444": ["Zainstaluj, aby kontynuować na ", ["host"]],
   "23b31ad724242aba": "Przetwarzanie mikrofonu nie powiodło się.",
+  "23b47db1479978c4": "Uprawnienia dostępu",
   "23b8c1f7de1c0d65": "Otwórz terminal",
   "23b8c7adbc51ffc4": "Ten wątek jest zarchiwizowany. Przywróć go z archiwum, aby zmienić jego model.",
   "23b9335e655cc1be": "Przywróć z archiwum",
@@ -4008,6 +4069,7 @@
   "247271111f0b1553": ["Zaloguj się do ", ["server"]],
   "247b447b48a54622": "Skonfiguruj Bottega Connect",
   "2482e5cf1d3e2443": "MCP server instructions",
+  "24857fae571e8f18": "Izolowane dane",
   "24894c6827082fb9": "Usuń gałąź",
   "2497bdefc05504a8": "Identyfikator agenta",
   "249c643b02ef3ea5": [
@@ -4157,6 +4219,7 @@
   "25acf871e04fd9e1": ["Przeniesienie na ", ["machine"], " po zakończeniu tej tury"],
   "25bfc71fd9b92d9e": "Prompt w tle nie mógł zostać wysłany",
   "25c5ce0cd564a6eb": [["option"], ": Włączone"],
+  "25cab7a4901fe3e9": "Dane zmieniły się podczas podglądu. Sprawdź zaktualizowane liczby przed zastosowaniem.",
   "25d20be14de81560": [
     "Pola poniżej pokazują to, co odczytano ostatnio, i są puste, jeśli niczego jeszcze nie odczytano. ",
     {
@@ -4316,6 +4379,7 @@
   "2686d440417a2cd8": "Ta zmienna została usunięta na innym urządzeniu.",
   "268dae0b09025f0b": ["jutro o ", ["time"]],
   "26916b8f5cd2d44b": "Szablon e-maila",
+  "26a80ad918692dfb": "Utwórz nowy pusty zestaw danych",
   "26aafec418058787": "Na tym urządzeniu",
   "26aca7d6598f91f2": "Otwórz logowanie do ChatGPT",
   "26ae99e654c28a70": "Ten komputer",
@@ -4364,6 +4428,7 @@
     ["repository"],
     " korzystają z Twojego własnego loginu i jego niższego limitu żądań."
   ],
+  "270a4a467b3ca6a6": "Żadne istniejące wiersze nie zostaną usunięte.",
   "270be477cbcde641": "Tamten komputer",
   "270f946b0b1a240b": "Pokaż szczegóły informacji",
   "271334d88b8554f9": "Aktualizacja serwera nie powiodła się.",
@@ -4382,12 +4447,14 @@
   "274a25fc6271ba71": "Wybierz tryb tworzenia",
   "274e087f814611a7": "Zobacz instrukcje",
   "275a97b4af3c6482": "Skopiuj polecenie, do terminala",
+  "275d8c5249c18e0c": "Data wyświetlenia",
   "27642c7640321f3b": "Nie udało się otworzyć podlinkowanego promptu",
   "2764dd7e210f500a": "Plan wygasł",
   "2769ade1e5eccf30": "Nowe",
   "276c164b589875ce": "Środowisko",
   "276e6a16e9c1b37e": "Powrót do Przestrzeni",
   "276e88c62073914f": "Otwórz przeglądarkę ponownie",
+  "2772a8a1529c09c1": "Przeglądaj X i przeszukuj historię.",
   "277b295413fd0261": "device close tab stop shutdown simulator memory prompt",
   "277c54422507ab47": "Brak",
   "27800417c1db21cd": "Informacje o wydaniu aktualizacji",
@@ -4488,11 +4555,13 @@
   "28272d39ee590dff": "Udostępniane wszystkim Twoim Grok Bots.",
   "282ea8ade30077e7": "Ty",
   "2835d616ab00b6b4": "Usuń odłożony prompt",
+  "283b0cd3ed9db4a7": "Żadne wiersze nie pasują do filtra.",
   "283d4534fc9560c4": "Relay zwróciło status punktu końcowego innego środowiska.",
   "2843b5e02c1d158e": "Widok główny",
   "2845ce8212afbd70": "Some features may fail with this version.",
   "2852779774344558": "Wybrane środowisko (niedostępne)",
   "2853fd05d87932f7": "Do tytułów wątków i innego generowanego tekstu. Kontrola wersji ma własne ustawienie. Generatory tekstu z sekcji Dostawcy też się tu pojawiają.",
+  "285a0f1e0c20c4bc": "Ten dostęp wygasł.",
   "2860d54cde04d33f": "Importowanie plików cookie",
   "28632790712fbbcc": "Sprawdzanie, czy przeglądarka została zamknięta.",
   "286aeaf4c29719a2": ["Backend lokalny desktopa ", ["id"], " nie jest jeszcze gotowy."],
@@ -4578,6 +4647,7 @@
   ],
   "294300e2e5a1c4a6": "Potwierdź scalenie",
   "2945d840fa3a0636": "Czysty szablon · Skan bezpieczeństwa zakończony pomyślnie",
+  "29464a7b85d00651": "Ta aktualizacja zmienia deklarowany zakres obserwacji przeglądarki przez aplikację. Przy następnym otwarciu poprosimy o ponowne potwierdzenie zgody na zapisywanie.",
   "29464c91ab4a2231": ["Kod weryfikacyjny ", ["code"]],
   "29489e2aaa5dfbda": "Obserwuj pull request",
   "295506a7f56f39ef": "Wstrzymane",
@@ -4613,6 +4683,7 @@
   "29dd981bf838aad1": "Tylko jeśli klient go ma",
   "29e03bbf849d87e3": "Nie udało się odczytać tekstu ze schowka.",
   "29ecaaa3a2cb1ce8": "Nie udało się anulować logowania.",
+  "29ee7f10ae79d42f": "Nie udało się zaktualizować przypięcia na pasku bocznym",
   "29f12928c6d2982d": "Odczyt/s",
   "29f56c2d422b090a": "Opcjonalne. Uwzględniaj tekst i kontrolki z przechwyconej aplikacji.",
   "29fb3b6df867952f": "Skomentuj",
@@ -4624,6 +4695,7 @@
   "2a1bb6d6e945a5e9": "Copy details",
   "2a1ec0dca9cd50a0": "Transkrypt",
   "2a23a170ace9ef11": ["Zainstaluj oficjalny szablon · ", ["name"]],
+  "2a264d52801f861d": "Upłynął czas oczekiwania na odpowiedź",
   "2a2a42b92a143046": "Ten host urządzenia już nie istnieje.",
   "2a2f509dc02395c0": "Kliknij w przeglądarce podglądu",
   "2a2fa55f8a6965af": "Cel",
@@ -4687,7 +4759,6 @@
     " nie jest dostępne dla wybranego celu. Wybierz zakres, do którego należy, aby kontynuować."
   ],
   "2ae162803828606a": "Status",
-  "2ae963b71201af54": "This app has no AI functions.",
   "2aed9f73e41e16ca": ["pobieranie ", ["percent"], "%"],
   "2af2ae942fefe0ec": "Zwiększ kontrast",
   "2af9803f8d97f2e2": "Zwinięte",
@@ -4793,6 +4864,7 @@
   ],
   "2b5e43938bc6c7cf": "Zamknij pytanie bez udzielania odpowiedzi",
   "2b5e448d2e51a1c2": "Po płatności ten komputer również włączy zdalne sterowanie.",
+  "2b60e1c9c0cabc1d": "Otwórz dane w Space",
   "2b6bbe7a4156f7e9": "Sygnały hosta aplikacji komputerowej nie są połączone",
   "2b7cf1e15921ea23": [
     "Miejsce, w którym kliknięcie otwiera subagenta, rozmowę boczną lub wątek na powiązanym środowisku. Kliknięcie z ",
@@ -4802,6 +4874,7 @@
   "2b80316cad15eeed": "Jeśli nadal czeka, odśwież lub uruchom ponownie Bottega na tym urządzeniu.",
   "2b820a4804d61410": "Host odmówił scalenia. Sprawdź, czy masz dostęp do zapisu, czy wymagane przez niego sprawdzenia przeszły pomyślnie i czy gałąź nie powoduje konfliktów.",
   "2b8428279389cdb2": "Nie udało się połączyć środowiska",
+  "2b88a3884c2f3cab": "Nie udało się załadować wierszy tej tabeli.",
   "2b8a379e9acdadd9": ["Zestaw SDK i emulator Android są dostępne na hoście ", ["host"], "."],
   "2b918a120ee107fa": "streaming udostępnianie ekranu prywatność sekrety",
   "2b93a48530141456": "Nie udało się skopiować polecenia checkout",
@@ -4851,6 +4924,7 @@
     ]
   ],
   "2c0aa6f48ca6b6b4": "Włączanie…",
+  "2c0c5972fb5cedf8": "Nie udało się zastosować zasad retencji.",
   "2c0e14bf17abcc78": "Powiadomienia push są wyłączone na tym urządzeniu.",
   "2c20a3b0099346e8": "Środek",
   "2c2103f711ffceb5": "Wypróbuj logowanie w przeglądarce",
@@ -4885,6 +4959,7 @@
   "2c74bb05dccb4477": "Nie można zainstalować",
   "2c7c50c2fa083703": "Usuwaj stare rotowane logi",
   "2c7dd1701c1e4878": "Dostawca nagrał zawartość pliku bez diff.",
+  "2c83c69ddb0bfbd0": "Pisz i sprawdzaj samouczki MDX.",
   "2c88228dcf68136f": "Kliknij opcję albo naciśnij Esc i wybierz numerem.",
   "2c8ebd861f54dfe7": "Sprawdzanie stosu…",
   "2c9a9539e606d4fd": "Brak wątków w wybranych środowiskach",
@@ -4933,6 +5008,13 @@
   "2d1a5f9429b12bf0": "Ukryj wersje robocze",
   "2d1dde7291f55d13": "Częstotliwość klatek nagrywania w przeglądarce",
   "2d1f6668f713dca9": "Dodaj działanie",
+  "2d2214bda68b1708": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " jest zamknięte"
+  ],
   "2d2774cfb87d6171": [
     [
       "count",
@@ -4964,6 +5046,7 @@
     ", który może też zmienić profil powłoki."
   ],
   "2d305326dda2e5da": "Domyślny systemowy",
+  "2d352fe7872774d3": "Zainstaluj i otwórz",
   "2d388b5fe6a02fcc": "Nie udało się włączyć automatycznego scalania",
   "2d3d7b18b952105e": "Uruchom ponownie sesję agenta",
   "2d451f6a5f3aa80f": "Adres e-mail konta Atlassian",
@@ -4989,6 +5072,7 @@
   ],
   "2d5c2ae988aab0e2": "Ten plik motywu jest nieprawidłowy.",
   "2d6107cb78382d08": "Workflowy",
+  "2d63eb8f314967e8": "Pisz i sprawdzaj lekcje w projekcie.",
   "2d65ecab1d4b2e9e": "Podgląd audio",
   "2d6ab186583e49a7": "w kolejce, jako następne",
   "2d72420ac8793d3f": [
@@ -5007,6 +5091,11 @@
   ],
   "2d761e289538592f": "Nie udało się odrzucić urządzenia",
   "2d786f6466f42ba1": "Przerwij",
+  "2d797d29e5e5c2be": [
+    "Zmienił się dzień kalendarzowy w strefie ",
+    ["timeZone"],
+    ". Sprawdź zaktualizowane liczby przed zastosowaniem."
+  ],
   "2d7f09fb99b5c4a9": "Aktualizacja nie została zastosowana",
   "2d7f8973a2a60df2": "Zezwól na dostęp po monicie, aby zacząć przechwytywać okna.",
   "2d83bb4eaf928741": "Użycie: Okres: Ostatnie 24 h",
@@ -5088,6 +5177,7 @@
   "2e428efbedf8ca48": "Poprzednia tura",
   "2e487089c231536b": "Usługa",
   "2e499c9f5bdb7959": "Usuwanie gałęzi...",
+  "2e530a3b1d005f53": "Sprawdź dostęp",
   "2e5bc6ed57b6d15a": "Certyfikat wygasł lub nie jest jeszcze ważny",
   "2e6574ee1fa81515": "Zapisz plan w obszarze roboczym",
   "2e694fc04d46f45a": "Open VSX zwróciło nieczytelną odpowiedź.",
@@ -5428,6 +5518,7 @@
     ]
   ],
   "31098d33d97e03bf": "Nic nie zostało kupione.",
+  "310a0df549af54bc": "Tabela się zmieniła. Sprawdź pola przed przyznaniem dostępu.",
   "310fa3594250da2a": "Zainstaluj i kontynuuj",
   "31188371d185c25a": "Nie znaleziono obsługiwanych przeglądarek",
   "311f529785cd0043": "Pokaż pliki testowe",
@@ -5440,6 +5531,7 @@
   "313bb1736e32b1e5": "Podfoldery",
   "313c62a577f61b1f": "Ten plik TIFF ma zbyt dużo danych obrazu.",
   "3142a6397a47397d": "Wybierz komputer",
+  "314aa22a5aeeb388": "Nie można otworzyć tej wersji. Sprawdź uprawnienia lub zaktualizuj Bottega.",
   "314c3c518e74cacd": [
     "Oczekiwanie na ponowne połączenie z ",
     ["host"],
@@ -5467,6 +5559,7 @@
   ],
   "3164177523f0a317": "Top tab bar",
   "3166aac59e03e6b1": "Zcommituj zmiany",
+  "3167f15db3f15e78": ["Zostanie usuniętych ", ["rows"], " wierszy i ", ["events"], " zdarzeń."],
   "316902c450bb7c62": "Nie udało się unieważnić innych klientów",
   "316ac452c3c225a4": "Pionowo",
   "317762e783657573": [["machines"], ": odczyt i działanie"],
@@ -5512,6 +5605,12 @@
   "31e1de387cb2bfdf": "Nie udało się uruchomić automatyzacji",
   "31e5f73dbc12baa1": "Ten dokument ma zbyt dużo treści do podglądu.",
   "31effb8eda96d61c": "Klucz zarządzania",
+  "31f3ea55b4b56786": [
+    "Aplikacja może też zapisywać miniatury obrazów i okładek filmów z serwisu",
+    " ",
+    { "i": 1, "v": "v" },
+    "."
+  ],
   "31f9b9adac633168": "Brak pozostałego kredytu resetu.",
   "320889a026aa8c2a": ["Dodawanie worktree repozytorium ", ["name"], "..."],
   "320abbac2c297ca3": "Włączyć dostęp do sieci?",
@@ -5611,6 +5710,7 @@
   "32f47785ff4bbcbc": "Przyszła sobota",
   "32f47ed89434ad8f": "Design",
   "32f50e2de26da758": "Wersja",
+  "32f9cbfc65831125": "Cała baza Base",
   "32fc030f2962f0cf": "Połącz się z tym serwerem, aby sprawdzić wydania.",
   "32fc3d65c651252d": "Potwierdź działanie",
   "3300abccca3cab30": [
@@ -5637,6 +5737,7 @@
       }
     ]
   ],
+  "3305f24e61acd282": "Zarządzaj dostępem na urządzeniu z pełnymi uprawnieniami.",
   "33097b99f6ffff3b": "Plik jest niedostępny na tym komputerze.",
   "3309a41a16389eaa": "Protokół",
   "330a7924408d8b10": ["Zaktualizowano ", ["date"]],
@@ -5678,6 +5779,7 @@
   ],
   "33571d2ca388952b": "brak plików",
   "335f16c766b675f9": "Przeszukano hosty. Spróbuj mniejszej liczby słów albo wyszukaj po numerze, autorze lub gałęzi.",
+  "3361d165e47c7e60": "Model otrzyma wyniki. Mogą one pozostać w tej rozmowie.",
   "336454176dc64618": "Wersja robocza",
   "3368bf13f62b9406": ["Dodano dostawcę ", ["provider"]],
   "336b538d6e55ed78": "Ponowne uruchamianie…",
@@ -5690,6 +5792,7 @@
   "339b42e29c635290": "Create a design system",
   "339d376d47295c20": "Sprawdzanie danych i przygotowywanie migawki",
   "33a34961292640e4": "Przełącz rozmowę",
+  "33a80998906fb4d5": "Wyszukaj tabele",
   "33b651a9d12ece4a": "Copy diagnostic ID",
   "33b8b956f481db41": "Nie udało się pobrać aktualizacji. Sprawdź połączenie i spróbuj ponownie.",
   "33c02c55555d380f": "W tej instalacji brakuje plików potrzebnych do uruchomienia. Zainstaluj ją ponownie, aby rozwiązać problem.",
@@ -5697,6 +5800,7 @@
   "33cda2b7495397ab": "Bottega na komputer",
   "33d049d4935616a6": "Menu kontekstowe",
   "33d18dda74f6d7b3": "Anuluj automatyczne scalanie stacku",
+  "33d3e8271a4c860d": "Pokaż kod urządzenia",
   "33d71d438cef9b32": "Wróć",
   "33db9717f03232b4": "Nieprzeczytane",
   "33de3826e1268c6a": "Naciśnij swój skrót. Esc anuluje.",
@@ -5731,6 +5835,7 @@
     ]
   ],
   "340fc68974240080": "Niestandardowy kolor akcentu (hex)",
+  "3413968f32a12a5b": "Jak to naprawić",
   "3417652ae271a7c3": "Standardowy",
   "342fce3f0f370020": [
     "#",
@@ -5780,6 +5885,7 @@
   "343cfa2b7b1a3e40": "Naciśnij Shift+Escape, aby opuścić stronę przeglądarki.",
   "34451a5ac32cc390": "Nie udało się wyczyścić terminala",
   "3446540566683f55": "Wspomnij użytkownika",
+  "344b046f45cf423f": "Zwijaj aktualizacje w tle",
   "34534efadd0488e4": "Migawka nie powiodła się",
   "3453c4f772b5e8e7": "Nieudane",
   "34592a8c83a457e2": "Gotowość",
@@ -5837,6 +5943,7 @@
   "34a97cfcb55a8a1b": ["Ta aplikacja: ", ["failure"]],
   "34aabf4a37fed1e5": "Dodaj sekret",
   "34b2fc1931b046b5": "Nie udało się zdekodować czcionki.",
+  "34b4535a5f3effcb": "Nie udało się wyczyścić wierszy tabeli.",
   "34bb5bc6948a02bf": [
     "Nie udało się wczytać aktywności ",
     [
@@ -5975,6 +6082,7 @@
   "35a275b83e5d5e80": "Sprawdzaj kolory aplikacji",
   "35a2947ad2c83f4d": "Czytanie istniejących danych wyjściowych i stanu terminali.",
   "35a8914ed3a5e295": "Token dostępu Expo",
+  "35a965249a5dea4d": "Sprawdź aktualne dane przed ponownym potwierdzeniem.",
   "35acdd5b785b9f56": "Nagłówki",
   "35ae3cbd471897be": ["Profil połączenia ", ["connectionId"], " nie jest połączeniem bearer."],
   "35b40dd99a4a2512": [
@@ -6005,6 +6113,7 @@
   "35e215c75ee4d42c": "Kontynuacje",
   "35e3215e8ad8e268": ["Zgłoszenie ", ["key"], ": ", ["title"]],
   "35ed9ff75aeec07f": "Auto używa GPU środowiska, gdy je ma.",
+  "35f97b5e9f7905a8": "Oczekiwanie na cofnięcie dostępu. Po połączeniu z siecią ponownie otwórz Bottega na tym urządzeniu.",
   "35ff303c3f0d69f5": "Połączenie ze środowiskiem relay przekroczyło limit czasu.",
   "360366a33f235a20": [
     [
@@ -6099,6 +6208,7 @@
   "370ab0d10ab2b0a8": ["Pobieranie ", ["downloaded"], " z ", ["total"], " MB."],
   "3711f35d0ee40449": "Nadal trwa dołączanie załączonego kontekstu do tej wiadomości.",
   "371d90deafc56de4": ["Konto ", ["label"], " dla ", ["repository"], " na ", ["host"]],
+  "371e2a1efa6f32d3": "Aplikacja się zmieniła. Przed ponownym otwarciem skopiuj niezapisany tekst.",
   "371e4a822142132d": "Zlicza historię użycia i sprawdza limity za pomocą klucza Go.",
   "37217296b2d03faf": "Przenieś do projektu…",
   "372cde75448ab688": "Automatyczne scalanie (scalanie)",
@@ -6210,6 +6320,7 @@
   "383ec0d25615ca90": ["Użyj odwołania 1Password, na przykład ", ["example"], "."],
   "383fb443fa6bb964": "To środowisko publikuje aktywność agenta do Twoich klientów mobilnych.",
   "38464907477fad26": "Restart and switch",
+  "3848257626610aae": "Działają w Clash, Surge i Shadowrocket. W innych aplikacjach ustaw dla tych czterech domen połączenie bezpośrednie.",
   "384b3b4e3537cfde": [
     [
       "count",
@@ -6341,6 +6452,7 @@
   "390ef0d79b238cff": "Sprawdź powiązane pull requesty",
   "391039d1a7a1a337": "Decyzja dotycząca dostępności",
   "3910d7460bbb090c": "Sprawdzanie Twojego Codex CLI...",
+  "3913f5c94de5acf4": "Przerwano odpowiedź",
   "39195783757e5b70": [
     {
       "c": "Nie udało się odczytać wątku “",
@@ -6357,6 +6469,7 @@
       "t": "span"
     }
   ],
+  "391a02c3878e186f": "Poprzedni dostęp jest wstrzymany. Sprawdź aktualne pola przed ponownym przyznaniem dostępu.",
   "391fcf82f628f2a0": ["Worktree: ", ["path"]],
   "3920d50c4926bb7f": "Próbowano usunąć powiązania pull requestów",
   "392217ef284328ee": ["Przeczytaj wątek na ", ["label"]],
@@ -6416,6 +6529,7 @@
   "39616a09efe97827": "Standardowe",
   "3964633b4932f1f8": "Użyj obu klawiszy Shift albo nagraj inny skrót.",
   "3964e5faca46bdad": "A proxy app such as Clash, a VPN, a firewall, or a DNS filter on this device can block the tunnel.",
+  "39725f2bf100bd43": "Tylko przeglądaj",
   "39727ba5f67a4a40": ["Wątek na ", ["label"]],
   "3972e190f347696f": "Adres URL relay musi być bezwzględnym, bezpiecznym originem HTTPS.",
   "3979310f441ddd5c": "Każdy",
@@ -6643,6 +6757,7 @@
       }
     ]
   ],
+  "3afa90fde1dfe789": "To pytanie",
   "3b020e1cfbe7b7de": "Odświeżanie stacku… Wyświetlam zapisane dane.",
   "3b0722c811ff6f3d": "Brak dostępnych oficjalnych szablonów w tej chwili.",
   "3b0f1659172107e4": "Wszystkie rodzaje",
@@ -6677,6 +6792,7 @@
   "3b27f87b265de32a": "Odrzuć oczekujący załącznik",
   "3b2d9ef9d4799c03": "Otwieranie wątków",
   "3b375069485d4d42": "Otwórz Połącz",
+  "3b38393adf7aa2b6": "Włącz zapisywanie",
   "3b3d5a4cae609bff": "Nie można teraz wczytać innych urządzeń",
   "3b4e21681f58e79f": "Opcje SSH",
   "3b533ffe8f8e843e": "Cofnięto",
@@ -6727,6 +6843,7 @@
   "3b970dd08cd01ad7": "Nie udało się odczytać migawki aktywności agenta z relay.",
   "3b9a097053fd120b": "Baza",
   "3b9e74970ae903b3": ["Powiąż ", ["target"], " z tym środowiskiem"],
+  "3ba410d60a2ff54d": "Obecny dostęp",
   "3ba884d2d1a3bf41": [
     [
       "count",
@@ -6790,6 +6907,7 @@
     ", then retry."
   ],
   "3c0251c48f1b09b1": "Otwórz przewodnik",
+  "3c0583ee4e780841": "Otwórz repozytorium na GitHubie",
   "3c09847599f21f92": "Zmień w sekcji Udostępnianie i dostęp",
   "3c0b3799786c80b5": ["Z „", ["parent"], "”: ", ["name"]],
   "3c0c3387a3fc0968": [
@@ -6811,6 +6929,7 @@
   "3c1b7cb5b0ae0669": "Przyjrzyj się uważnie",
   "3c2aefa4cde218b7": "ukończone",
   "3c2efcf4cb50041b": "Nie udało się wyrenderować tej strony PDF.",
+  "3c30f5e23124d1e5": "Wszystkie daty",
   "3c355b596708d642": "To repozytorium ma więcej etykiet niż wymieniono tutaj. Nałóż pozostałe na hoście.",
   "3c36a7c887389a2b": "Nie udało się przechwycić zrzutu ekranu. Spróbuj ponownie.",
   "3c37a9724c8e92d4": "Prices and mappings apply to all past and future usage on the environments you select. Changes save when you leave the row or press Enter.",
@@ -6890,6 +7009,7 @@
   "3ccf33ce346dd1f4": "Nowa tabela Base",
   "3cd02de4e4cc8443": "Dodaj do ulubionych",
   "3cd3193f5c545013": "Podsumowanie",
+  "3cd86aeda77d99e3": "Zminimalizuj do górnego paska",
   "3cdc82d6554f7846": "Kontynuuj",
   "3ce0179b0a9e5c69": "Brak dostępnych dostawców",
   "3ce1cc488235b668": [
@@ -7047,6 +7167,14 @@
   "3dfea5720723bed0": "Nie udało się wznowić wątku.",
   "3e02b74615e20d82": "Konfiguracja ręczna",
   "3e04fb123bbf31b4": "Nie udało się zapisać załącznika szkicu lokalnie; może zostać utracony przy nawigacji.",
+  "3e072b99338459f0": [
+    "Może otwierać ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " w Bottega Desktop."
+  ],
   "3e12875cfcd4c782": ["Push na ", ["branch"]],
   "3e1a1303f43f8f8d": [
     [
@@ -7154,6 +7282,7 @@
   "3ec2048efef51b7b": "Jednostka",
   "3ec25100b0f3be83": "Ostatnie wątki",
   "3ec8b826fe5d5456": "Rozwinięty podgląd obrazu",
+  "3ecbffbadc734d53": "Autor, konto, zapisany tekst, cytaty, udostępnienia, linki i kompletność treści",
   "3ecec373c764f512": "Przenieś do folderu…",
   "3ed7fdcf0e3fb353": [
     ["host"],
@@ -7210,9 +7339,9 @@
   "3f046b9e4db36b46": "Automatycznie zatwierdzaj zmiany, pytaj przed innymi akcjami.",
   "3f07d0c3cefc603e": "Bottega Connect jest włączone. Dostępność nie została jeszcze sprawdzona.",
   "3f0916d8b927f5ff": ["Otwórz sprawdzenia: ", ["summary"]],
-  "3f094268f527c993": "Declared functions",
   "3f14c9a413fb5094": "Skróć zaznaczenie",
   "3f1877579ffd92cf": "Selektor modeli: Poprzedni dostawca",
+  "3f1e5a7700ef9a01": "Ta tabela jest tylko do odczytu.",
   "3f2254956e8df58c": "Pokaż źródło Mermaid",
   "3f29407b6bbccbd3": [
     "Oczekiwanie na bieżące zapisy i wstrzymywanie edycji, zadań oraz automatycznego pobierania na ",
@@ -7262,6 +7391,7 @@
       }
     ]
   ],
+  "3f5f889142a6bae8": "Wprowadź kod urządzenia widoczny w Base na drugim komputerze.",
   "3f661cf6f276edfa": "Przytrzymanie",
   "3f66bd24d7665636": "Rozszerzenie nie jest jeszcze gotowe. Spróbuj ponownie za chwilę.",
   "3f671ca6449aa067": "Zresetuj format czasu do domyślnego",
@@ -7388,6 +7518,7 @@
     ]
   ],
   "4082cde5252183e6": "Osiągalny pod",
+  "4086916fe22d74f2": "Stan instalacji się zmienił. Sprawdź szczegóły aplikacji i spróbuj ponownie.",
   "4088b8d2029e575b": "Awaria mikrofonu",
   "408c4ecef68c639d": "Wszystkie commity",
   "408eaed07ca3b7a9": "Sketch canvas",
@@ -7419,6 +7550,7 @@
   "40d1fbb1d4441fae": "pasek adresu duckduckgo google bing brave kagi ecosia własny url",
   "40dd065b753f5977": "Działa monitor",
   "40e1974e273b1144": ["Umiejętność ", ["label"]],
+  "40e87b26054f143d": "Zamknij panel",
   "40f2237f3d34185f": "Logowanie odrzucone",
   "40fb3e84f3a54aca": [
     "Wiersz ",
@@ -7503,6 +7635,7 @@
     ["directLimit"],
     " GB."
   ],
+  "41c9389856ed7e98": "Wklej link instalacyjny Bottega lub link do oficjalnej aplikacji na GitHubie. Przed instalacją możesz sprawdzić szczegóły.",
   "41c978af6006ea19": "Więcej agentów w rejestrze ACP",
   "41d0b1af4ffb4911": [
     "Wpisz hasło lub kod weryfikacyjny wymagany przez",
@@ -7520,11 +7653,35 @@
   "41d6c5d93adb0138": ["Dostawca ", ["provider"], " ma ograniczoną dostępność."],
   "41d8d2d3dbd01588": "Przywróć domyślną aktywność w tle",
   "41e5455ab6f10f01": " (This computer)",
+  "41e55266d9ff50cc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " wiersz"],
+        "few": [["count"], " wiersze"],
+        "many": [["count"], " wierszy"],
+        "other": [["count"], " wiersza"]
+      }
+    ]
+  ],
   "41f3328940bf1211": ["Konto ", ["initials"]],
   "41f365a84e96f8ec": "Wczytywanie hostów…",
   "41f80cd5e5ee9ff2": "Dalej",
+  "41fc224befe52883": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " chce otworzyć ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "41fc7348cf720a15": "Ponowne łączenie...",
   "41fced39ff944767": "Zalogowano przez ChatGPT.",
+  "41fe07e17494e05d": "Odczyt całego projektu",
   "41fe38af8bdc565f": "Podlinkowany prompt gotowy",
   "4200d7a1377a9ab0": ["Powiąż z ", ["target"], " kodem parowania"],
   "4206a8260db40259": "Tło terminala",
@@ -7728,6 +7885,7 @@
   "43a4f3d9d06615c9": "Nie udało się pobrać statusu środowiska relay:",
   "43b2cc794c88d40b": "Ten plik TIFF nie ma czytelnego obrazu.",
   "43b5e7f50eda6595": "To połączenie nie może otworzyć edytora na tym środowisku.",
+  "43b6398d9af3d08d": "Nie udało się przywrócić poprzedniej wersji",
   "43b9722957a31177": [
     "We do not recommend managing multiple ",
     {
@@ -7908,6 +8066,7 @@
   "44dfefcb4f24688d": ["Strona ", ["page"], " z ", ["count"]],
   "44e40b43398e40b2": "Ładowanie przeglądu…",
   "44e71e90eca5da2f": "Nie udało się uzyskać dostępu do mikrofonu.",
+  "44ec99fd2c8848cb": "Bez zapisywania",
   "44ef16f15cee8fc2": "Folder projektu",
   "44ef83b3044fe629": "Nie udało się zaktualizować grupy wątku",
   "44efb3045fac788d": "Anuluj pobieranie",
@@ -7988,6 +8147,7 @@
   "4567f447ab644255": "Host odmówił. Sprawdź, czy masz dostęp do zapisu i czy gałąź bazowa nie rozeszła się w sposób, którego host nie może scalić.",
   "4573882893fc6858": "Scal z powrotem do rozmowy źródłowej",
   "457e3363ea87cb16": "Ten skoroszyt ma nieprawidłowe arkusze lub zbyt dużo arkuszy.",
+  "4580d09f117626c5": "Wszystkie bieżące i przyszłe rekordy w tych polach",
   "45811c243d5d7bf8": ["Nie udało się zapisać refów vcs: ", ["cause"]],
   "458fa3d4db5c5285": ["Osiągnięto limit zapytań ", ["providerName"]],
   "45979dfeb98d7a9e": "Widżety ekranu głównego nie są obsługiwane na tej platformie. Kolejna wersja aplikacji mobilnej Bottega pozwoli dodać ten widżet.",
@@ -8003,6 +8163,7 @@
       }
     ]
   ],
+  "459aa56761df7cc5": "Brak zamkniętych kart",
   "459affc39b412105": "Ujednolicony pasek narzędzi",
   "459bdd06ca72b5c2": "Brak dostępnych modeli dla tego dostawcy.",
   "45a0bc211c695e67": "Host Simlock nie został zapisany wszędzie",
@@ -8294,6 +8455,18 @@
     ]
   ],
   "479399190a553894": "Organizacja",
+  "47941cb21442b684": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Nie obserwowano ", ["count"], " pull requesta"],
+        "few": ["Nie obserwowano ", ["count"], " pull requestów"],
+        "many": ["Nie obserwowano ", ["count"], " pull requestów"],
+        "other": ["Nie obserwowano ", ["count"], " pull requestów"]
+      }
+    ]
+  ],
   "4794fd5ae2302a97": ["Zawsze dozwolone: ", ["count"]],
   "479fd7841e2bcf7c": [["field"], " jest wymagane."],
   "47a41c3c97c525ea": "Tylko do odczytu · weryfikacja",
@@ -8319,6 +8492,7 @@
   "47ceb9578c6420dc": "Nie udało się zaktualizować automatycznego dokańczania",
   "47d25f8df74c1741": "Wstrzymane / pozostaje:",
   "47d3ba1a39016131": "Dostęp trafia do",
+  "47d3bcaaaba0abc9": "Połączenie jest niestabilne",
   "47d48991411b7be7": "Zachowaj bieżącą sesję",
   "47d6ece51d3ebbb2": "Nie udało się wylogować z agenta ACP",
   "47d7e9df6c3317f4": "Ścieżka pull requestów",
@@ -8333,6 +8507,7 @@
   "481373fbd4042755": "Odpowiedzieć może tylko sesja zarządzająca dostępem tutaj.",
   "4817b65d996fd517": "Zbyt wiele zapytań o plany. Spróbuj ponownie za minutę.",
   "4817dcff4ca87b3a": ["Do tej pory wykorzystano ", ["elapsed"], "%"],
+  "481c4287ed5320ed": "Wczoraj",
   "482cd6ac9b45665d": [
     ["range"],
     " · ",
@@ -8405,6 +8580,7 @@
     ]
   ],
   "48b511289e51ad01": "W tym linku parowania brakuje hosta backendu lub tokena.",
+  "48b52b569d4c3826": "Wróć do listy",
   "48b6684ebd5e0190": "Dostępne po skonfigurowaniu worktree wątku.",
   "48bc18e9f974edac": "Clipboard API jest niedostępne podczas kopiowania ścieżki pliku.",
   "48beca36dbecf6fa": "Nie udało się rozpocząć powiązania",
@@ -8430,6 +8606,7 @@
   "48ccf4190b671dc7": ["Reset o ", ["time"]],
   "48ce6c77a1a4c1a7": ["Nie udało się zaktualizować serwera ", ["environment"]],
   "48d07cf868d5d835": "Nagrywanie przerwane",
+  "48d400dd5a12b1a6": "Żądany dostęp",
   "48d82f4386068679": "Pull requesty w tym projekcie zaczynają od tej metody.",
   "48dbf3495c1f4fb6": [
     [
@@ -8526,6 +8703,7 @@
   "49c58ff64bf64d07": "To repozytorium ma więcej osób z dostępem niż wymieniono tutaj. Wyszukaj, aby je znaleźć.",
   "49c88c3463114ac9": "Token dostępu Expo",
   "49c9534958ff7cf8": "Ostatnio zmodyfikowane",
+  "49cf219449e41d57": "Poprzedni dostęp jest wstrzymany. W sekcji „Bez projektu” zatwierdzaj każde pytanie osobno.",
   "49d1be29d40cbc2f": "Jeszcze niepowiązano",
   "49d1fea9aeb4b81f": "Folder lokalny",
   "49d64133cd934a93": "Koszt dzienny",
@@ -8533,6 +8711,7 @@
   "49ded0dd78951482": "Do pobrania wymagany jest administrator",
   "49e356fb6a8bc6f1": ["Zapisz w polu wiadomości (", ["shortcut"], ")"],
   "49e3cf16b3ac3e5f": "Dostęp",
+  "49e4eb6c7b187c94": "Nie udało się usunąć wiersza.",
   "49e543f73bb88d18": "Połącz ponownie z tym środowiskiem i otwórz multimedia ponownie.",
   "49e9fd60a80f16b4": ["Stan zgłoszenia, ", ["state"]],
   "49f3fa3bab5cda71": "Trzeba jeszcze zweryfikować logowanie lub listę komputerów.",
@@ -8708,6 +8887,7 @@
   "4b3d0128311d3d2f": ["Sortuj i filtruj modele: ", ["sort"]],
   "4b3db949f2222922": "Zresetuj instrukcje przewodnika przeglądu do domyślnych",
   "4b4347a583a51a97": "Potrzebuje Ciebie",
+  "4b457647bcec4420": "Odinstaluj aplikację",
   "4b45e056cfaefaf6": "Odrzuć z wątku",
   "4b4e3f89847aaaef": [
     [
@@ -8820,6 +9000,7 @@
   "4c0ada2e443d6ec8": "Zrób commit lub stash lokalnych zmian przed pushem.",
   "4c0c891c91aca1dd": "Nie udało się oznaczyć wątku jako nieprzeczytanego",
   "4c0fe26a3113568e": "Uruchom ponownie teraz",
+  "4c18a5cf194a3787": "Brak widocznych tabel",
   "4c1dd2053f429b07": "Publishing conversation",
   "4c1fdaa577df7517": "Interfejs API schowka jest niedostępny podczas kopiowania kodu urządzenia.",
   "4c20bbeb65e064d1": "Piątek",
@@ -8945,6 +9126,7 @@
   ],
   "4d05417a58dd4fc2": "Nie zarejestrowano jeszcze żadnego instrumentowanego we/wy aplikacji.",
   "4d0a3632a76960d0": "Wpisz bezwzględną ścieżkę folderu na tej maszynie.",
+  "4d0b416deac06369": "Interaktywne przeglądanie i zapisywanie działają w Bottega Desktop. W przeglądarce i na urządzeniach mobilnych otwarcie tej aplikacji wyświetla zapisane dane we wbudowanym widoku Space bez uruchamiania zewnętrznych skryptów.",
   "4d102d9038bd645c": "Szablon arkusza",
   "4d1054ac404cc03d": "Linux/WSL",
   "4d1055317ea38dcd": "Co agenci mogą robić",
@@ -8967,6 +9149,7 @@
   "4d836caee93982be": "Wybierz komputer, który zostaje",
   "4d8e39af5dac3ee2": "Wszystkie języki",
   "4d8fc9313e363b2d": "Otwórz wątek w osobnym oknie z menu jego tytułu lub menu pod prawym przyciskiem myszy.",
+  "4d9f5052751c4724": "Pliki projektu i zapisane wersje robocze zostaną zachowane.",
   "4d9fd9a664938601": "Oznacz etykietami i podsumuj zgłoszenia otwarte od wczoraj.",
   "4da923a8a4e1a3ee": "Scal teraz",
   "4da9ab93c5161448": "Wstrzymaj nagrywanie",
@@ -9048,7 +9231,6 @@
       "t": "code"
     }
   ],
-  "4e71de1c5ccd032a": "Use global setting",
   "4e752184f4bee2e1": "Przeglądaj oficjalne szablony…",
   "4e75e24839ff0af8": ["Usuń ", ["name"], " z projektu"],
   "4e7ae2fa84e3341d": "Sidecar",
@@ -9058,6 +9240,7 @@
   "4e847f9c1811718f": "Godzina",
   "4e8cd5d0917d4178": "to urządzenie",
   "4e9261fd5a8a796f": ["Przechwycenie ", ["id"], ": ", ["error"]],
+  "4e95a629e9dbef4b": "Ta tabela nie jest już dostępna.",
   "4ea34a7a4ea1a5fe": "Próbowano sprawdzić powiązane pull requesty",
   "4eb6ec087020ac5a": "Zresetuj potwierdzenie odpięcia do domyślnego",
   "4eb7f15cce666cb4": "Usunięto gałąź",
@@ -9210,6 +9393,7 @@
   "4fa3e805b41f6eef": "Limity zgłaszane jako JSON przez Twój własny punkt końcowy",
   "4fa923fdbe2e528a": "Sprawdź konto",
   "4fb23f60717d69d3": "Zwykłe HTTP",
+  "4fb6ae4387545689": "Zachowaj obecny dostęp",
   "4fb6d432e2ccd043": "Zamknij pasek narzędzi urządzenia",
   "4fb8f22ba6bb3b31": "Wyszukiwanie nie powiodło się",
   "4fc09b0b8e318d50": ["Konflikty z ", ["baseBranch"]],
@@ -9490,6 +9674,7 @@
       }
     ]
   ],
+  "51dfed3022560b38": "Odłączenie usuwa dostęp do odczytu i pozycję aplikacji w projekcie. Pliki i szkice pozostają w projekcie.",
   "51e0f242bd644054": "Rozwinięty podgląd wideo",
   "51e2d140bb35b65c": "Rozłączono lokalnie, ale Bottega Connect nie potwierdziło usunięcia tego środowiska",
   "51e50209a91e6b17": "Twórz tabele Base i 8 typów artefaktów w jednej przestrzeni, filtrując według projektu i typu.",
@@ -9506,6 +9691,7 @@
   "5211c9a084b5167e": "Zwiększ interwał pobierania Gita",
   "521642b9445bb6f1": "Pokaż powiązane elementy",
   "52174c81d384c1b8": "Nie można otworzyć przeglądarki",
+  "522599aa8cfb06e0": "Wczytywanie szczegółów aplikacji…",
   "5225ad17156cd5c7": "Wejście rozłączone, ponowne łączenie…",
   "5225dbce031c356d": "Nie udało się wyświetlić listy sesji ACP",
   "5227373022ff608b": [
@@ -9639,6 +9825,8 @@
   ],
   "52fa19a23a846096": "Bottega odczytuje te dane z każdego agenta w całym systemie. Wybierz, którym agentom na to pozwolić.",
   "52fe31800606ec22": "Dodaj na innym komputerze",
+  "5304e0929f91a3b8": "Nie kieruj Bottega przez proxy",
+  "53092121ca7de57b": "Tylko do odczytu",
   "530b136a993dd25b": "Nie udało się usunąć backendu",
   "5310e4732b9b10c4": [
     "Zaktualizowano tę aplikację i ",
@@ -9662,6 +9850,7 @@
   "5323bc0a3c5da090": "Nie udało się usunąć backendu.",
   "532757cbfd922eb9": "Bottega nie może ustalić stanu logowania.",
   "5330d83faeb09d76": "Zresetuj umiejętności w menu slash do domyślnych",
+  "533171c2155f4b89": "Podgląd zmian",
   "5331d5657b1f0a31": "Zapisane ustawienia tego dostawcy, w tym niestandardowe polecenie, zostaną usunięte. Dostawca zostanie też wyłączony.",
   "5333882d6c788a59": "Pliki motywów potrzebują obiektu kolorów.",
   "53360e184cf0a46a": "Zeskanuj telefonem",
@@ -9706,6 +9895,7 @@
     ["premier"],
     "."
   ],
+  "5393ffe99bfa38c5": "Zakres dat stałego dostępu",
   "53943fffe1a49f5a": "Upuść tu element, aby go ukryć.",
   "5394eac7d8f421c8": [
     "Bottega will restart on ",
@@ -9801,6 +9991,34 @@
   "54346cbaeca965aa": "Kopiuj",
   "54367c72c33f08aa": "Poczekaj na zakończenie wczytywania pliku przed kopiowaniem.",
   "543a3951db444a35": "Wszystkie rodzaje",
+  "543b14594a62ecb9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Dostęp do odczytu dla ",
+          ["count"],
+          " autoryzowanego projektu zostanie natychmiast cofnięty."
+        ],
+        "few": [
+          "Dostęp do odczytu dla ",
+          ["count"],
+          " autoryzowanych projektów zostanie natychmiast cofnięty."
+        ],
+        "many": [
+          "Dostęp do odczytu dla ",
+          ["count"],
+          " autoryzowanych projektów zostanie natychmiast cofnięty."
+        ],
+        "other": [
+          "Dostęp do odczytu dla ",
+          ["count"],
+          " autoryzowanych projektów zostanie natychmiast cofnięty."
+        ]
+      }
+    ]
+  ],
   "54420465784bb1bd": "Wczytaj starsze komentarze",
   "54466884913fc9fd": "Przekroczono czas odrzucania komputera.",
   "5446e5374cd0f737": "Szukaj licencji open source",
@@ -9883,6 +10101,22 @@
     ]
   ],
   "54c272bc72f4387d": "Nie udało się otworzyć strony.",
+  "54c3379a2a284668": [
+    "Połączenie z ",
+    ["computer"],
+    " zostało przerwane ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " raz"],
+        "few": [["count"], " razy"],
+        "many": [["count"], " razy"],
+        "other": [["count"], " razy"]
+      }
+    ],
+    ". Przyczyną może być proxy."
+  ],
   "54c7a415088f5c81": "Tytuł wątku",
   "54c8274338c255ec": "Zmienianie kontroli wersji",
   "54cb3102eb65bb64": "Nie udało się zmienić adresu URL webhooka",
@@ -9966,6 +10200,7 @@
   "558d1ceb092b512e": "Could not read linked Bottega account account:",
   "558f3f297f08986b": ["Zainstalowano ", ["name"]],
   "559043f7f486bb15": "Only control other computers?",
+  "559b670aef27d92e": "Akcje aplikacji",
   "559c03ba240f117f": "Serwer tego komputera nie jest jeszcze połączony",
   "55ae05e6ccee9daa": "Zapisz klucz",
   "55b3d573e44ed675": "Próbowano powiązać pull requesty",
@@ -10068,9 +10303,11 @@
   "56f4cf580fe3fccc": "Wyższa dokładność z dłuższym budżetem przetwarzania referencyjnego dla wybranych języków.",
   "5703a3b19899551e": "Jeszcze niegotowe. Dokończ krok powyżej.",
   "5703fb82746790ad": "Nie udało się załadować logowania Bottega Connect.",
+  "5707059e309c1754": "Nie zapisywane na tej stronie",
   "570979af44ad1b2d": "Wiadomość użytkownika",
   "570cc7f3230efa0a": "Największe",
   "570fc00b92df0235": "Pchnąć w tę łódź jeża lub ośm skrzyń fig.",
+  "571c92d80d59a7c8": "Nie udało się dodać tej tabeli.",
   "571dc3b42c0c2dfc": "Powiąż z tym wątkiem",
   "571efb12978c1c17": ["Kontekst skompaktowany po ", ["age"], " bezczynności"],
   "571ffaa4bc0b1432": "Nowy wątek bez projektu",
@@ -10131,7 +10368,6 @@
   "5785fd3d7b2b3e8d": "Koszt dzienny według dostawcy",
   "578649b034695a65": "Nie udało się przesłać plików lokalnych. Twoje dane zostały zachowane; spróbuj ponownie.",
   "578735bb1c0efe74": "Wprowadzanie głosowe jest gotowe",
-  "57886ae9c159ba86": "Wymaga uwagi",
   "5788fa069068d1f3": "Wybierz dla niego Sign in w Settings → MCP.",
   "578d93cf12c118e9": "Podaj dodatni czas trwania.",
   "5792186af998d39a": [
@@ -10167,6 +10403,7 @@
   "57a2b2f0a8bbe64e": ["Relay odrzuciło dowód publikacji aktywności agenta (", ["reason"], ")."],
   "57b2f819950c1dde": "Nie udało się usunąć danych profilu. Spróbuj ponownie.",
   "57b3e781016d3dff": "uruchamia wersję preview",
+  "57b81eacd75d39cf": "Zasady retencji",
   "57b997ea239b01eb": "Środowisko nie otrzymało poświadczeń dla tego żądania.",
   "57b9b005b24f55c5": "Zwykły tekst",
   "57be98ad2ec729a1": ["Urządzenia zalogowane na ", ["account"], " mogą się łączyć"],
@@ -10278,6 +10515,7 @@
   "59328be299fd24dc": [["error"], " Zapisz go lub otwórz w innej aplikacji."],
   "5933fca88a9e6e44": "Kontekst",
   "59380ed34b3c571f": "Czyszczenie transkrypcji głosowych",
+  "59385ce23e40de80": "Odłączyć ten projekt?",
   "5939640a1b139c05": [
     [
       "count",
@@ -10574,6 +10812,7 @@
   "5b90f817d5648228": "Na Twoim koncie nie ma wolnego miejsca na komputer",
   "5b94e4df777b5267": ["Powiąż kilka komputerów z ", ["source"]],
   "5b971ee9c0fee782": ["Repozytoria zaczynają od ", ["branch"], ", gdzie ją mają"],
+  "5b99780d5c7e153c": "Brak widocznych tabel",
   "5b9acf8a434c232e": "Zapisane bezpiecznie i zachowane w prywatności",
   "5baf27d764acc26d": "Uruchamiaj tylko, gdy wszystkie filtry pasują. Pozostałe żądania są rejestrowane jako odfiltrowane. Oddziel wartości „należy do” przecinkami; wartość nie może zawierać przecinka.",
   "5bbac0e5afeec779": "Bieżący wątek",
@@ -10610,7 +10849,7 @@
   "5c13fbbbc68ca002": "Niestandardowe instrukcje commitów i pull requestów dla wszystkich wybranych środowisk",
   "5c143e386f171670": "Spróbuj szerszego wyszukiwania.",
   "5c159f439485e134": [["error"], " Użyj opcji Opublikuj repozytorium w menu Git, aby ponowić."],
-  "5c174688fdb31c00": "Zainstalowano",
+  "5c174688fdb31c00": "Zainstalowane",
   "5c1b76d71d997bd9": [
     [
       "count",
@@ -10637,8 +10876,21 @@
   "5c4e7c23312b0d86": "Wątek docelowy",
   "5c60dc3521d44e3a": "View projects, conversations, and terminal output.",
   "5c6a6009aedbf1d0": "Zaznacz wszystko",
+  "5c77c39ac18de9b7": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Próbowano zmienić ", ["count"], " pliki"],
+        "many": ["Próbowano zmienić ", ["count"], " plików"],
+        "one": ["Próbowano zmienić ", ["count"], " plik"],
+        "other": ["Próbowano zmienić ", ["count"], " plików"]
+      }
+    ]
+  ],
   "5c78d121fdf9e908": "Sparuj tego klienta ponownie z uprawnieniem do uruchamiania poleceń terminala.",
   "5c79467a48def53e": "nie może kontynuować, dopóki jego wersja workflowu nie zostanie ponownie zarejestrowana",
+  "5c7aa1b11352491e": "Zestaw danych został usunięty",
   "5c802d0f6003a635": "Nie udało się otworzyć strony:",
   "5c88b85f93e81e9e": ["Nie można połączyć z ", ["device"]],
   "5c8950f0d328c8dd": "Zrobił zamiast tego",
@@ -10754,6 +11006,7 @@
   "5ddb7a524b64a923": "Diffy tur są niedostępne, ponieważ ten projekt nie jest repozytorium git.",
   "5ddd22b70b76ed3e": "Otwórz w panelu bocznym",
   "5ddfcfbf50681002": "Gałąź i worktree",
+  "5de0a3f6bece855c": "Ta wersja wymaga nowych uprawnień do odczytu.",
   "5de3367a5070f933": "Ten dokument zawiera nieprawidłowy lub nieobsługiwany XML.",
   "5de5b5e2925cbf52": "Ograniczony do jednego repozytorium, projektu lub workspace. Utwórz go w ustawieniach Bitbucket tego elementu.",
   "5def23dcc6fabb92": "Restore previous version",
@@ -10768,6 +11021,7 @@
   "5e082ee6394012c0": "Nie można przeciągnąć pliku",
   "5e0da5abb10c02b6": "Wyłączony",
   "5e11277c0af743da": "Wklej tutaj pełny adres URL parowania, aby wypełnić oba pola automatycznie.",
+  "5e11aef088ec4eef": "Co chcesz wiedzieć?",
   "5e1345a5470b935d": "Nie możesz sprawdzać sekretów w tym środowisku",
   "5e169fb3b957638c": "Zakres projektów",
   "5e187b57c02408b8": "Zgłoszenia przypisane do mnie",
@@ -10817,6 +11071,7 @@
   "5ea5491e88429078": "Agent bada problem z Bottega i pomaga utworzyć zgłoszenie",
   "5ea59c69eab27009": "Godzinowo przetworzone tokeny według dostawcy",
   "5ea671b718c8311f": ["Rozwiń ", ["name"]],
+  "5eacf4d064ba9c25": "Sprawdź pola i najnowsze dane.",
   "5eb790ca0f90e09a": "Zezwól na tunel podglądu",
   "5eb8c8980296dbfb": "Dalej",
   "5ecf4ad2b003c0c6": "Pozostaw otwartą",
@@ -10834,7 +11089,6 @@
   "5ef0f0c490befdec": ["Odrzucono · ", ["label"]],
   "5efa21c55ba2ac54": "To połączenie może tworzyć linki dostępu, ale nie może wyświetlać autoryzowanych klientów.",
   "5efc72c86adec3f5": "To połączenie nie może sterować terminalami.",
-  "5f014d7bc67f460f": ["Wymaga uwagi (", ["count"], ")"],
   "5f029a6440de2840": "Powiązane elementy są niedostępne",
   "5f1018e6ac1d0b37": "Pliki…",
   "5f1711481437fd76": "Ten obraz ma zbyt dużo metadanych.",
@@ -10863,9 +11117,11 @@
   "5f26a635669705d3": "Narzędzia Bottega",
   "5f3517413a3bb854": "Tytuł nowego wątku…",
   "5f35cdb6701a255d": "Automatyczna",
+  "5f3bbc8b75574185": "Zezwól na wszystkie wymienione zmiany",
   "5f452876d6f22e93": "Nie udało się utworzyć dowodu DPoP tokena relay.",
   "5f4980dd0a7a9aaf": "Push na domyślny ref?",
   "5f4b5c713e83e97f": "Uruchomione terminale",
+  "5f5090d3c7de2e43": "Cofnij dostęp do strony",
   "5f51a8d065816bd0": "Znajdowanie pull requesta...",
   "5f5669d347691db4": "Wyczyść CSS",
   "5f56e603cfa1d39e": "Wiele hostów pasuje do tego celu SSH. Wybierz środowisko, aby edytować jego hosty.",
@@ -10893,6 +11149,7 @@
   ],
   "5f92fd5ae0997594": "Przeczytaj transfery wątków",
   "5f9328ee267bd6f3": "Następna próba",
+  "5f942a9dab4d6b6e": "Skróć pytanie lub usuń cytat.",
   "5f99025eb98f010d": "Skompaktuj",
   "5fa8c0a0aa63ccbb": "Ten plik zawiera zbyt dużo wpisów archiwum do podglądu.",
   "5fa8f1eec56e4cc5": ["Push i utworzenie ", ["shortLabel"], " z domyślnej gałęzi?"],
@@ -10959,6 +11216,7 @@
   "5fe066e3511629ad": "Zarządzany tunel został usunięty. Publikowanie aktywności agenta pozostaje włączone.",
   "5fe5a45199fa9c07": "Brak dostępnych dostawców generowania tekstu.",
   "5fe5dba1cc9d4f85": "Odpowiedź zmieniła się podczas przygotowywania załączników. Przejrzyj ją i wyślij ponownie.",
+  "5fe7323755faf769": "Link instalacyjny",
   "5fe784fb6801ba4f": "Odczyt",
   "5fe8a6634a3529f6": "Wysyłanie opinii",
   "5fedd626d16bd99f": "Nie znaleziono próbek zasobów procesów dla tego okna.",
@@ -11021,6 +11279,7 @@
   "6088a58ddd9117da": "Zamknij ostrzeżenie",
   "6095e59daf8ac2d6": "Powiązane",
   "6098c24bf1ab71d1": "Nie udało się wczytać trackerów zgłoszeń",
+  "609b0c937dd32aa1": "Po instalacji wybierz projekt i sprawdź uprawnienia.",
   "609cb65aa4b24ee9": "Nie udało się skopiować tekstu do schowka.",
   "60a772b09a2ca2dd": [["unreadCount"], " nieprzeczytane · ", ["totalCount"], " łącznie"],
   "60abb7032bfcfda5": "Otwórz w aplikacji komputerowej",
@@ -11083,6 +11342,7 @@
   "6138c85625cbc814": "Ten skoroszyt ma brakujący arkusz.",
   "613ad09677b05c45": "Ustawienie dla całego środowiska. Wybierz Wszystkie projekty, aby je zmienić.",
   "613ae4d89c5c78fe": "Token GitHub",
+  "613c45bd72e28170": ["Zamknięte karty (", ["count"], ")"],
   "613eaeb9848690c9": "caffeinate uśpienie zapobiegaj nie usypiaj zasilanie laptop pokrywa blokuj",
   "61441afa6ae2c9e4": "Włącz",
   "61483e3bf1a85123": "Etykieta tekstowa",
@@ -11171,6 +11431,7 @@
   "62069efb63b86588": "Przepustowość zapisu",
   "620720c79310b6cc": "Skopiuj nazwę gałęzi",
   "620a345458e0b649": "Pull request settings",
+  "620eec3045985334": "Nie udało się wczytać tej wersji aplikacji.",
   "621044c6c9ef8a5c": "Your organization turned off cross-device connections",
   "62111f83eab9de94": [
     "Zdalny punkt końcowy środowiska zwrócił nieprawidłową odpowiedź z ",
@@ -11254,6 +11515,7 @@
   ],
   "62ded9fcbceb5b7b": [["name"], " (gość)"],
   "62e1962509984dfc": "Pozwól swoim innym urządzeniom łączyć się z Bottega przez sieć. Sparuj urządzenia, aby nadać im dostęp. Bottega uruchomi się ponownie.",
+  "62e599f32cd2b35b": "Zapisywanie",
   "62e73a0258ffec13": "Szukaj języków",
   "62ed9af1f3e53073": "Zapisz i kontynuuj",
   "62f00defec23cc38": "Kontynuuj w tle",
@@ -11445,6 +11707,18 @@
     ". Te, które się nie udały, pozostają zaznaczone, więc możesz spróbować ponownie."
   ],
   "63f75ec36920cae5": "Clipboard API jest niedostępne podczas kopiowania linku gościa.",
+  "63f7e719ea461285": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Zaktualizowano zasady retencji i usunięto ", ["count"], " wiersz."],
+        "few": ["Zaktualizowano zasady retencji i usunięto ", ["count"], " wiersze."],
+        "many": ["Zaktualizowano zasady retencji i usunięto ", ["count"], " wierszy."],
+        "other": ["Zaktualizowano zasady retencji i usunięto ", ["count"], " wiersza."]
+      }
+    ]
+  ],
   "6402ef271989506f": "Zmień",
   "6406dacecc1569d7": "Protokół klonowania",
   "640914bc91985c4c": "Repozytorium",
@@ -11538,6 +11812,7 @@
   "64de9ca9d84bb8cb": "Powiązanie dociera do jednego komputera i tam się kończy.",
   "64e05c99a5b244fa": "Przypomnienia",
   "64e950d19d0040cd": "Nie udało się wyrenderować diagramu.",
+  "64e9e4608751749d": "Ta aplikacja nie jest zainstalowana na podłączonym komputerze.",
   "64f07bc30640ed5c": "Komunikaty commitów oraz tytuły i opisy pull requestów pasują do historii każdego projektu.",
   "64f4418aeb64d5dc": "Dodaj konto 1Password, a następnie wybierz je jako źródło zmiennej dostawcy.",
   "64fa1bde8774e016": "Ostatnie",
@@ -11546,6 +11821,7 @@
   "65180525afbf076f": "Potwierdź instalację",
   "65188586054eb059": [["failed"], " z ", ["total"], " nieudanych"],
   "6526628c1a28d2a6": "Wersja robocza zmieniła się podczas przygotowywania tej wiadomości. Przejrzyj ją i wyślij ponownie.",
+  "65289fe0e7ccd580": "Minimalna wersja Bottega",
   "652b166e9c350086": "Oczekuje na zatwierdzenie",
   "652d49a870f94e28": ["Kompaktowanie kontekstu: ", ["before"], " → ", ["after"], " tokenów"],
   "652e3e4292197762": "Tylko gdy wątek Cię potrzebuje",
@@ -11556,6 +11832,7 @@
   "653d3ea28a5d073d": "Zatrzymaj symulator",
   "653d4c0672c71cf7": "Anuluj uruchomienie",
   "654059c6cbe0581c": ["Wybierz kolor ", ["label"]],
+  "654401537f457be8": "Inny komputer",
   "65532f45ab2a7a6f": [
     "Tytuł ",
     [
@@ -11596,6 +11873,7 @@
   "657c5f528413deee": "Zachowuj wkład agentów",
   "658e08b27c9e0eeb": "Ostatnie uruchomienie",
   "658f0fb266dfb29d": "Nie udało się otworzyć wątku nadrzędnego",
+  "65947ad9a6cae20d": "Zezwól raz",
   "6594b013f63d2a3a": "Przeglągnięte",
   "6595ad358d877e28": "Filtruj środowiska",
   "659c3e2a86becef7": "Sprawdź powiązane zgłoszenia",
@@ -11678,6 +11956,7 @@
   "65dacd78e64ee408": "Ta przeglądarka nie może dekodować strumienia tego urządzenia (WebCodecs niedostępne).",
   "65e4bfe7213bc927": "Wybierz system projektowy z tego projektu lub z sekcji „Bez kategorii”",
   "65e5249652a40535": "Zrzut ekranu · Shift+kliknij, aby nagrywać",
+  "65e568c7617ad4b5": "Nie znaleziono projektów",
   "65f3b974446a77d7": "Skopiuj link",
   "65fcb94b55fc1078": [
     "To zatrzyma ich uruchomione procesy i wyczyści ich historie: ",
@@ -11686,7 +11965,6 @@
   ],
   "65ffeb57c792abf4": "Pochodzenie i czaty poboczne",
   "66029954dc3532cb": "Serwery MCP",
-  "6604f117073fcc46": "Close preview",
   "660cc8dae49b790d": "Nie udało się wysłać wiadomości z kolejki",
   "660d62a2c17be79f": "Motyw",
   "6614c00a9291c96a": "Czyszczenie jeszcze nie zostało uruchomione.",
@@ -11710,6 +11988,7 @@
   "663df6ba60de573b": "Otwórz dokumentację",
   "663f4b255cfd45d7": "Dokończone",
   "66466e3e705b50e2": "Podgląd: Odśwież",
+  "664cee5f3edb7d2e": "Nie udało się skopiować reguł proxy do schowka.",
   "664e063ad59d3538": "Ustawienia głosu",
   "6654edf7c3238f59": "Ostatnio wybrane",
   "6655640e377adfe6": "Ten podgląd przekracza limit rozmiaru. Wyświetlone zmiany są niekompletne. Sumy obejmują wszystkie zmiany.",
@@ -11736,6 +12015,7 @@
   "66832a3226e84f55": ["Inny dostawca używa już identyfikatora ", ["id"], ". Wybierz inny."],
   "668fb6a958fc31ba": "Usuwanie słów wypełniaczy",
   "66900542779613c5": ["Czcionka \"", ["font"], "\" nie jest o stałej szerokości"],
+  "66947fcd2795c078": "Obecny dostęp",
   "6695b76e97426e7a": "To przeniesie wątek poza sekcję przypiętych.",
   "669c523c18fcea29": [
     [
@@ -11887,6 +12167,13 @@
     ]
   ],
   "67bcb46dcd0f5ae5": "Sprawdź dostęp do przechwytywania w konfiguracji",
+  "67c1395b65212f9a": [
+    "Połącz ponownie istniejący zestaw danych: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "67c16462cae72b42": "Następny slajd",
   "67c7f626b38dd715": "Wybierz plan",
   "67d2cc90aa147dae": "Enter the 6-digit code from your email.",
@@ -11979,6 +12266,7 @@
   "68a76cecbc1e0b6d": "Dodaj zmienną",
   "68adbf70a881158a": "Dynamiczne natywne liczniki dla serwera, dostawców, terminali, procesów aplikacji komputerowej i samego monitora.",
   "68b22e747355ffc4": ["Klonowanie ", ["name"]],
+  "68b2b278805aeb93": "Zaloguj się we wbudowanej przeglądarce",
   "68bb32ab48496f98": [
     "Najpierw pozwól powyżej urządzeniu ",
     ["device"],
@@ -12014,6 +12302,14 @@
     ]
   ],
   "6926af8ef81aa40a": "Komputer stacjonarny",
+  "692c4446c9aca51a": [
+    "Jeśli ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " też używa proxy, dodaj je także tam. Jeśli nic się nie poprawi, usuń je."
+  ],
   "693b52d94887fcc3": "Dostęp do mikrofonu jest wymagany do wprowadzania głosowego. Zezwól na dostęp w ustawieniach przeglądarki lub systemu i spróbuj ponownie.",
   "693e114c9f789723": "Nie udało się utworzyć motywu.",
   "693e7e95fa5c8b8a": "Nie udało się odczytać zainstalowanych motywów.",
@@ -12068,6 +12364,7 @@
   "697606d455431465": "Ten link logowania jest niekompletny",
   "6977df3fb154ad9c": ["Zostało ", ["remaining"], "% · okna zostało ", ["timeLeft"], "%"],
   "6979c1e59fade2f9": "Źródła użycia",
+  "697af7ee01dd199a": "Pakiet wydania",
   "6984eaf8ef935d1e": "Przenieś wątek",
   "698572b38331f588": "Data i godzina",
   "698c19427edf080b": [
@@ -12215,6 +12512,7 @@
   ],
   "6a23854e82737236": ["W dni robocze o ", ["time"], " ", ["zone"]],
   "6a2627f2d443b9d1": "Żądanie",
+  "6a277267db6022b1": "Ta tabela nie ma jeszcze wierszy.",
   "6a2aa7285096e11d": [
     "Odtwarzane odpowiedzi są wysyłane do ",
     {
@@ -12496,6 +12794,7 @@
   "6bbf019322d4310a": "Limit $0",
   "6bc7d41e095831d3": "Pokaż wszystkie",
   "6bc82694ee1b3f7b": "Ponów połączenie",
+  "6bcea9c2d22b2421": ["Nie udało się odinstalować ", ["_gt_1"]],
   "6bcf6692e0565d08": "Oczekiwanie na serwer",
   "6bd604785a6b0659": "Nazwa dostawcy",
   "6be60e9733a1cef6": "Usuń z ulubionych",
@@ -12793,6 +13092,7 @@
   "6e01e12de3f3f856": "Ten komputer nie może rozpoczynać wątków bez projektu.",
   "6e033e6754f40bdd": "Włącz",
   "6e0ac92f285866e9": ["Niedostępne na tym serwerze: ", ["hint"]],
+  "6e0f9d59476b0c9c": ["Granica czasu: ", ["cutoff"], " (", ["timeZone"], ")"],
   "6e111c855d823bcf": [
     [
       "status",
@@ -12812,6 +13112,7 @@
   "6e1cf7870eb5af9c": "Wstrzymane",
   "6e213186f9f6f071": "Otwórz element nadrzędny",
   "6e22cbe17bed242f": "Podstawka namiotowa",
+  "6e234ac711d93069": "Ta aplikacja nie wymaga dostępu do stron internetowych.",
   "6e23c5cd99081fc7": "przypisał kogoś",
   "6e26e63dc5feafca": "Używa nagłówków",
   "6e273cbecdaed47a": [["count"], " czeka na ciebie"],
@@ -13048,6 +13349,7 @@
   "6fec51ceec4ac4c9": "Wyszukiwanie motywów...",
   "6fecb28c9edcca49": ["Żądanie manifestu licencji nie powiodło się ze statusem ", ["status"], "."],
   "6ff1e39ec406a779": "Sprawdzanie katalogu…",
+  "70001852c6f75517": "Wszystkie zapisane wiersze tej tabeli zostaną usunięte, przy zachowaniu zbioru danych i jego powiązania z aplikacją.",
   "700684cb15677618": ["Nie udało się przywrócić „", ["name"], "”."],
   "70072b424c800470": ["Zatrzymaj subagenta ", ["threadTitle"]],
   "700815de1666861a": "Przenieś ponownie",
@@ -13160,6 +13462,7 @@
   "70f2226cebb3a0b0": "Przywróć domyślne instrukcje nazywania gałęzi",
   "710b4429b8e77959": "Jesteś offline",
   "71161303bb545023": "Narzut monitora",
+  "711a6f37903959ba": "Otwórz stronę",
   "712008dc3d24f18f": "Ten wątek nie ma jeszcze worktree repozytoriów.",
   "712489f7d888b1d7": "Dźwięk przechwytywania",
   "7137f6f0bd5b92f5": ["za ", ["minutes"], " min"],
@@ -13304,6 +13607,7 @@
     ]
   ],
   "728196a992e71c49": "Usuń ten projekt wszędzie",
+  "7281db75fc850ed0": "link gościa przestań udostępniać cofnij zakończ dostęp",
   "7287d28a4bf28db4": "Zaznacz mniej niż 200 000 komórek, aby skopiować.",
   "728bf6edd6312270": [["host"], " uruchamia symulatory iOS w chmurze za pomocą Expo Simulators."],
   "728c07da35340d07": "Cofnij dokończenie",
@@ -13393,6 +13697,7 @@
       }
     ]
   ],
+  "73147b8989f5fdd7": "Użyj linku instalacyjnego Bottega lub linku do repozytorium lub wydania oficjalnej aplikacji na GitHubie.",
   "731eb6db78ec1eeb": "Uruchamiaj każde żądanie",
   "732147fca729ea83": "Utwórz zadanie",
   "732a89aba392f0e2": "Relay przyznało nieoczekiwane zakresy tokena dostępu DPoP.",
@@ -13643,6 +13948,7 @@
     " jest tą bramą."
   ],
   "74f5809cf881d8cd": "Tylko pole, w którym piszesz prompty. Czcionka mono sprawdza się tu dobrze.",
+  "74f7229f6f386cdd": "Zezwól i zapisuj",
   "750227240b6e79d2": [["target"], " (Offline)"],
   "751a7c7e9d81ed38": "Utwórz zgłoszenie",
   "751d043b5e759aca": "Bottega uruchomi ponownie lokalny backend z włączonym Tailscale Serve i poprosi Tailscale o proxyfikację ruchu HTTPS do tego backendu.",
@@ -13672,6 +13978,7 @@
   "754cfe546c4ca89f": "Folder konta",
   "754eed5f716dcb87": "Włącz przechwytywanie, aby kontynuować",
   "75564189a4660dd1": "Znajdź w terminalu",
+  "7557e865e42bcd0c": "Przyznaj dostęp projektowi",
   "755c6b1e21a98f04": "Poproszono o odświeżenie tabeli",
   "7564fa8f97d6c805": "Wklej klucz API",
   "756a1dc784ba21da": "Znajdź motywy open source z Open VSX.",
@@ -13714,10 +14021,18 @@
   "75a44bdd14d5f8f2": "Komentarz",
   "75aebd806f505fd2": "Nie udało się pobrać modelu",
   "75b4b9cc0aa20214": "Zobacz postęp",
+  "75b83f2e72610e07": ["Ostatnia znana wersja hosta: ", ["version"]],
   "75b9361eaba00ded": "Użyj tokena GitHub",
   "75c450c2fa57ab13": "Ten motyw Open VSX nie ma czytelnej sumy kontrolnej.",
   "75c9bfc379dc7215": "Wejście bez cache",
   "75cdbffdefbbae3a": "Tryb ultraszybki włączony",
+  "75d34aefdc4eeea5": [
+    "Przywróć wersję v",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "75e52cedfdbdcedd": "Nie udało się przeanalizować łatki. Wyświetlanie surowej łatki.",
   "75e822908134c8ee": "Otwórz szczegóły",
   "75ec6d7388a5eaff": "Nie udało się przesunąć kursora",
@@ -13775,6 +14090,7 @@
   "764b9b9c1633148c": "Resetuj automatyczne pokazywanie pływającego podglądu do wartości domyślnej",
   "764c7366643304d9": "Nie udało się odłożyć tego promptu",
   "764dfb165791b02e": "Aktualizowanie…",
+  "764e7fa4c9a74a9b": "Nowsza wersja jest już zainstalowana.",
   "76533165ad41b82e": ["Nie można jeszcze zapisać w: ", ["environments"]],
   "7654e172ff3b2511": "Nie udało się usunąć skrótu klawiszowego",
   "765a5bd90b0d110e": "Usunięty profil",
@@ -13981,6 +14297,7 @@
   "7812c7250b6052ed": [["time"], " zaobserwowanego czasu CPU"],
   "78137087a7b0860d": "Nie udało się wyświetlić listy dostawców ACP",
   "7816664d19416de2": ["Scal z powrotem do ", ["parentTitle"]],
+  "78174823d20135e6": "Zawsze zezwalaj temu projektowi",
   "7822e30c31cf37a2": [
     [
       "count",
@@ -14016,6 +14333,7 @@
   ],
   "783fe8721ae775b4": ["Połączenie nie powiodło się. Powód: ", ["error"]],
   "784468bc0d8a94b1": "Na tamtym komputerze otwórz Ustawienia → Udostępnianie i dostęp → Dodaj urządzenie, wybierz Pozwól innemu komputerowi sterować, a potem Użyj tej samej sieci Wi-Fi. Komputer uruchomi się raz ponownie i pokaże kod parowania.",
+  "78460d3400ec7b0f": "Odinstalowanie usuwa lokalne pliki aplikacji i cofa jej dostęp do stron. Twój zapisany zestaw danych w Space, ustawienia ukrytych tabel i reguły przechowywania pozostają nienaruszone, a sesja wbudowanej przeglądarki nie zostaje wylogowana.",
   "784b49560c5d717d": "Nie ma jeszcze projektów",
   "7853bd9e23f25bb6": "Razem",
   "785d723afe13e35d": "Sprawdź aktualizacje",
@@ -14526,7 +14844,9 @@
   "7bb03b6223c421ed": "Tło ostrzeżenia",
   "7bb1f03cc97c271a": "Nie udało się dodać projektu",
   "7bb6892b74ef851f": "Nie udało się wyłączyć zdalnego sterowania dla tego komputera:",
+  "7bc317de425c6a9a": "Połącz się z komputerem Bottega przed instalacją aplikacji.",
   "7bc4713b617218c1": "serwer",
+  "7bc4fe2b68118455": "Uwzględnij obecne i przyszłe zadania cykliczne",
   "7bd8c69e96c39d0f": "Clipboard API jest niedostępne podczas kopiowania linku pull requesta.",
   "7be755d463d8e89c": "Kolory diffów",
   "7becdc6f3255bcdb": "Panel boczny: Przełącz",
@@ -14591,6 +14911,7 @@
     ],
     " w nowej gałęzi"
   ],
+  "7c49cd0e66fd0d9c": "Zaktualizuj X na komputerze źródłowym, aby filtrować według daty wyświetlenia.",
   "7c4ba57761477cff": "Nie udało się zezwolić na przechwytywanie tekstu aplikacji",
   "7c51220e43ebf7cd": ["Zaktualizuj to środowisko, aby skonfigurować ", ["agent"], "."],
   "7c5a779c141d3cb2": [
@@ -14678,6 +14999,7 @@
   "7d0ec1fcdf687fe3": "Kliknij, aby ukryć e-mail",
   "7d15dc75ec276b91": "Odczytywanie konfiguracji agentów…",
   "7d160729d1afcd58": "Powiąż pull request",
+  "7d18d5192bd4aadb": "Nie udało się wczytać aplikacji",
   "7d1e0ed3a3316d2c": "Przeszukiwanie plików obszaru roboczego…",
   "7d1f17efbba3b58c": [["device"], " otrzyma"],
   "7d1f28fb3358e45d": "Show confetti when you settle a thread with the sidebar button.",
@@ -14778,6 +15100,7 @@
   "7dd58ad67a6de5ba": "brak",
   "7ddf4a6c388df5f9": "Pojedynczy",
   "7de1163e87f29054": "Relay przekroczyło limit czasu podczas kontaktu z punktem końcowym środowiska.",
+  "7de6cc7b1fe0d9e6": "Wątki",
   "7de8abc5df9004cc": "Zakończ uruchomienie w tym forku przed scaleniem z powrotem",
   "7de8d5a77f28b27d": "Zdalne: włączone",
   "7de91e99c8908488": "Otwórz Ustawienia -> Kontrola wersji i zgłoszenia, aby skonfigurować tego dostawcę.",
@@ -14810,6 +15133,7 @@
   ],
   "7e061a21f32d4640": "Agent",
   "7e09fc7d5ec8c2b1": "Średnia",
+  "7e11663d5385e332": "Udostępnione wątki",
   "7e128bf076790e29": "Automatyczne domyślne się różnią. Wybierz jedno środowisko albo wspólny model, aby edytować wysiłek.",
   "7e14b6a1f36f1991": "Source control writing",
   "7e162f5e585f704e": "Wątek: Zatrzymaj",
@@ -14867,8 +15191,8 @@
       }
     ]
   ],
+  "7f0422f30794c013": "Wyniki częściowe",
   "7f07dbeb56cf7789": ["Nie udało się ponownie sprawdzić projektów. ", ["error"]],
-  "7f156159ccc1fb03": "Default app AI model",
   "7f15a7f06acb9bb7": [
     [
       "count",
@@ -14916,12 +15240,14 @@
   "7f293b2001d3c37d": "Przeglądarka",
   "7f2b2636c421ddf9": ["Użyj ", ["label"], " w trybie jasnym, obecnie aktywne"],
   "7f312331e19e4fea": "Transkrypcja na żywo przestała odpowiadać.",
+  "7f3a970f93ed5bc8": "Ujmij to inaczej",
   "7f412041c11e45e0": "Oficjalne szablony",
   "7f44e2f331919f16": "Ta orientacja TIFF nie jest obsługiwana.",
   "7f4aa5f6eee7e85e": "Zapisz i włącz",
   "7f4b166614d1fe7c": "Przywróć domyślną szerokość czatu",
   "7f4f2ba57d3d1c76": "Podaj port z zakresu od 1 do 65535.",
   "7f5185486aa8e9e7": "Powierzchnia",
+  "7f5346790f858a38": "Dalej",
   "7f5a37821edc1814": "Dozwolone",
   "7f5db54c4b687546": "To rozszerzenie nie zawiera motywów kolorystycznych.",
   "7f6d34983e89a91c": "Usuń działanie",
@@ -14985,6 +15311,7 @@
     ]
   ],
   "7fed42bf1b2dc8d9": "Indeksowanie plików projektu…",
+  "7ff59370b2ac73ad": ["Przełączono ", ["_gt_1"], " na wersję v", ["_gt_2"]],
   "7ff6387be9bf04cc": "Projekty",
   "7ffdc90d566b326e": "Twoja wiadomość zmieniła się, więc nie została wysłana.",
   "8000324897b0612e": "Wątek zarchiwizowany",
@@ -15136,12 +15463,14 @@
   "81709882b9996586": "Załącz pliki",
   "81770023a27be38a": "mowa głos transkrypcja słownik nazwy glosariusz alias",
   "8178a60ae9696668": "Zaktualizuj ten serwer, aby wysyłać pliki z odpowiedziami na pytania",
+  "817e7ad421192603": "Ładowanie zbioru danych…",
   "8188ab76f4bf694c": "Odświeżanie diff",
   "8198a326afacb515": "Połączono z Twoim Codex CLI.",
   "8199deb7ae65312b": "Wątek nadrzędny",
   "819b8358f449c6c2": "Wysokość wiersza",
   "819c3ca502415a0b": "Lokalne środowisko jest wyłączone.",
   "81a0a9e28d128393": "Proces terminala uruchomiony",
+  "81a8067b4922e7f8": "Akcje karty",
   "81aa2bb9640b50c5": "Logowanie Bottega Connect nie zostało wczytane. Sprawdź połączenie, a następnie spróbuj ponownie.",
   "81aa5ee351bbfbef": [
     [
@@ -15192,8 +15521,10 @@
   "81f1d0ed2d4d9257": "Uruchom ponownie i włącz",
   "81f473568aa60ee9": ["Mikrofon ", ["number"]],
   "81f6e90eef5f263d": ["Nie udało się uzyskać połączenia ze środowiskiem: ", ["detail"]],
+  "82029f85611ba7d9": "Rekordy zapisane przez aplikację pojawią się tutaj.",
   "8203f2f0724e25c3": "Skomentuj zaznaczony tekst",
   "822380c2ff0a8309": ["Usunąć klucz ", ["company"], "?"],
+  "822715dd6e08d18a": "Otwórz stronę",
   "822ad2526e8f464c": "Rozpocznij dyktowanie",
   "822b2e379e3b5146": "Wysoki",
   "82301b4401644c11": "Załącz plik lokalny",
@@ -15287,6 +15618,7 @@
   "82c8341b89d7abbf": "Usunąć również worktree?",
   "82c8f88e739a9767": "Efekty przechwytywania nie są dostępne na Niri.",
   "82cd17ce3a1dae48": "Ukryj szczegóły błędu",
+  "82d19e72f239570e": "Brak pasujących wątków",
   "82d83c6a4bb63a77": ["Opcja uśpienia ", ["number"]],
   "82d864d0252cff3f": [
     "Bottega pobiera i zarządza ",
@@ -15391,6 +15723,7 @@
       }
     ]
   ],
+  "83b6540278e10787": "Przyznano dostęp projektowi",
   "83be7aade7ff6360": "Zalogowano",
   "83c37cddd0c83e83": "Poziom wejścia mikrofonu",
   "83c414f0c86928ae": "Twój pulpit nie obsługuje automatycznego przechwytywania. Zamiast tego będziesz wybierać okno do przechwycenia.",
@@ -15403,6 +15736,7 @@
   "842bb9fcde62390a": "Nie udało się otworzyć rozmowy.",
   "842d1da3568f931c": ["Zmiany mają zastosowanie do ", ["destination"]],
   "8431b608a2a2db79": "Czat boczny został utworzony, ale nie dotarł do tego klienta.",
+  "84361b2e6f51757f": ["Wyszukaj „", ["term"], "” w polach ", ["fields"]],
   "8439849a7c713585": "Skumulowany",
   "843cddde704c0c07": "Clipboard API jest niedostępne podczas kopiowania zaznaczenia z terminala.",
   "843d866f17e9d076": "Context window is in a healthy range.",
@@ -15435,6 +15769,7 @@
   "847e680908469878": "Brak commitów na tej gałęzi.",
   "8487387b78449803": ["Bottega Connect nie jest włączone na ", ["host"]],
   "848822d3afa775b2": "Zmniejsz rozmiar czytania",
+  "8489233fa28a1924": "Cofnij uprawnienie do zapisywania",
   "848ac6f8fd47636e": ["Upewnij się, że ", ["host"], " nie śpi i że działa na nim Bottega."],
   "848e3a957d60d93d": "Nadaj hostowi etykietę.",
   "849be05c37ee95a4": "Przeciąganie folderów wymaga aplikacji desktopowej",
@@ -15511,11 +15846,15 @@
   "84fa7d3765db7e84": "Nie ma jeszcze wątków",
   "84fa83b8efce4497": ["Dziedziczone z ", ["environment"]],
   "84fc63fcbcce915e": "Wyłączyć Tailscale HTTPS?",
+  "84ff7ace7a36252d": "Zezwól na dodatkowy odczyt",
   "850b4e5668e109ac": "Device icon",
+  "850ba6fd38377f70": "Nie udało się przestać udostępniać",
   "851047236f2ca6d3": "Ten model ma już wiersz. Edytuj jego ceny tam.",
   "85196e76954c228d": "Scal tylko wersję zdalną",
   "851cfdd5c0526192": "Zresetuj szablony pull requestów do domyślnych",
   "851e344cd1d660bb": "Wyłącz zawijanie wierszy",
+  "8528386e78afd46f": "Więcej narzędzi",
+  "8536c096408c9e01": "Zmień",
   "853f8ef3cf7eddc8": "Wejście",
   "85474a0da7454f91": "Użyj pliku ustawień skrótów Twojego pulpitu. Niestandardowy parametr --config albo NIRI_CONFIG może zmienić jego położenie.",
   "854877f0d9daa54e": ["Wyświetl źródło projektu: ", ["name"]],
@@ -15548,9 +15887,31 @@
   ],
   "857a246a038cdef7": "Projekt nie pojawił się w aplikacji desktopowej.",
   "857c2e071f7d14c7": "Zatrzymano",
+  "858a562a7eb464d1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Zaznaczono ", ["count"], " wiersz"],
+        "other": ["Zaznaczono ", ["count"], " wierszy"]
+      }
+    ]
+  ],
   "858b9ea6cbe49e7a": "Terminal: Następny",
   "8596c2ed86e11334": "Nieprawidłowa odpowiedź strumienia mowy.",
   "85980d8ace94fa98": "Uruchom ponownie",
+  "85a33bdcecb9239c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Zostanie usunięty ", ["count"], " wiersz."],
+        "few": ["Zostaną usunięte ", ["count"], " wiersze."],
+        "many": ["Zostanie usuniętych ", ["count"], " wierszy."],
+        "other": ["Zostanie usuniętych ", ["count"], " wierszy."]
+      }
+    ]
+  ],
   "85a6cb9f64c8d2a2": "Through account",
   "85abacfc1b8d1398": [["provider"], " zaktualizowany"],
   "85ac30df7483e3fa": "Tylko status",
@@ -15632,6 +15993,7 @@
   "86aaf6571be872a1": "Google Play",
   "86ae5caa593f405f": "Przenoszenie projektu",
   "86b5603ea9b67297": "Podaj origin bramy, na przykład https://gateway.example.ts.net:4700.",
+  "86b5fa126492bfed": "Zainstaluj aplikację",
   "86b7869000313bf8": [
     "Brak nierozwiązanych uwag · ",
     [
@@ -15699,9 +16061,11 @@
   "87116d3aa4641da2": "Domyślne uprawnienia",
   "8717a38de691b3cc": "Wybierz datę i godzinę.",
   "8718916fbebbc891": "Szukaj języków",
+  "87193bcc751e1a82": "Ten zbiór danych aplikacji został usunięty lub nie jest już dostępny.",
   "8721fa7a02392088": "Przyszła niedziela",
   "872ff6a35b52bd14": [["start"], " do ", ["end"]],
   "8731715f1dd2fde8": "Odłączony HEAD",
+  "8733767b6232c4d3": "Brak zgody",
   "8738fbeb3a1cf5db": [
     [
       "count",
@@ -15769,6 +16133,7 @@
   "879ba17e4841fdc9": "Najwolniejsze spany",
   "87a02e918f260b79": "Nie udało się otworzyć linku dostawcy.",
   "87a3348166130447": ["Zapisać ", ["names"], " z ", ["server"], "?"],
+  "87a73dd05e64806b": "Przeglądarka zamknięta",
   "87a8aa2d2ec7fee1": [
     [
       "count",
@@ -15937,6 +16302,7 @@
   "889dc706634b035f": "Nie udało się wczytać folderu.",
   "88a050751d858e0e": "Wykonano polecenie",
   "88a0640fe7a05a52": "Te modele dotyczą całego środowiska. Wybierz Wszystkie projekty, aby je zmienić.",
+  "88abf93962a93562": "Ta wersja ma inną sumę kontrolną. Zainstalowana kopia zostanie zachowana.",
   "88ad54f49f451283": "Keep incoming automation events for up to 24 hours and deliver them once this computer is back online.",
   "88c59ca95fba46bd": [
     "„",
@@ -15963,6 +16329,7 @@
       }
     ]
   ],
+  "88cfbc015b5fd1d2": "Podgląd zamknięty",
   "88d8ce135f11e28b": "Zainstaluj Antigravity w ustawieniach dostawcy przed wysłaniem.",
   "88e1a60a5763ae49": "naciśnij",
   "88e63f144acff25e": "Zatrzymaj czytanie",
@@ -15981,6 +16348,7 @@
   "8904dda80dae0627": "Could not open the app beside a chat.",
   "89052811c1c99cf6": "bezczynne",
   "890633db902ad836": "Załącz ponownie upuszczone pliki albo usuń je przed odłożeniem",
+  "89070b90c828c15d": [["changeRequest"], " #", ["number"], " – już scalono"],
   "890b662798f00182": "Brak wyjścia.",
   "890cdce94f210444": [
     [
@@ -16167,6 +16535,7 @@
   "8a645e035132d01d": "Przełączyć na ten komputer?",
   "8a671ec441369708": "Odświeżenie nie powiodło się. Ponów próbę",
   "8a68d7e4d75cdb7b": "Adres, pod którym otwierasz Bitbucketa, razem ze ścieżką po nazwie hosta, jeśli jest.",
+  "8a6cfec677d0bf81": ["Odinstalowano ", ["_gt_1"]],
   "8a7223f16f4cb7a3": [
     [
       "count",
@@ -16198,6 +16567,7 @@
   "8ac3744ac74d19db": "To środowisko akceptuje jednorazowe tokeny parowania. Linki parowania mogą otwierać tę stronę bezpośrednio, a możesz też wkleić token tutaj.",
   "8ac7383058617d75": "Dostępne",
   "8aca1b89c4f506f4": "Zmień metodę scalania",
+  "8aca74f0e90fd443": "Nie udało się wyświetlić podglądu zmian retencji.",
   "8acdb96ca18744ad": "Tłumacz na angielski",
   "8ad0c5cca6bc8209": "Wczytywanie obrazu",
   "8ad66ffd65de6c2e": "Ukryj rozmowę",
@@ -16268,6 +16638,7 @@
   "8bab2d861adc005b": "Gotowe do scalenia",
   "8babdbdd84de9c84": "Gotowe do zapisania.",
   "8bae99285e3f8243": "Domyślna szerokość viewportu",
+  "8bb7a4e386966933": "Usuń zbiór danych…",
   "8bc182d026c044e4": "Account sign-in is still loading. Try again.",
   "8bc4b2121710b2ea": "Rejestracja klienta",
   "8bd361a5eab11ad6": [
@@ -16289,6 +16660,7 @@
   "8be9d7f3874364ef": "Ponów logowanie",
   "8bea51fa3b1f895e": "Resetuj",
   "8bf1ca24166bd111": ["Dzierżawa urządzenia została zakończona: ", ["reason"]],
+  "8bf2ce13361fcf09": "Strony logowania, wiadomości, formularze, pola haseł, okna dialogowe i inne strony pozostają wykluczone. Możesz wstrzymać lub cofnąć zapisywanie w dowolnym momencie.",
   "8bffb377e2a6a7de": "jego wersja nie jest już zarejestrowana",
   "8c02abf264b9f963": [
     "Zaktualizowano ",
@@ -16304,6 +16676,7 @@
     ]
   ],
   "8c03d310764d4a77": "Kliknij, aby dodać do wiersza 2",
+  "8c0a2518d58a4547": "Uwzględniono zadania cykliczne",
   "8c0b1d41a7ce30df": "Włącz dostawcę w Ustawieniach",
   "8c1099e71b4c5938": [
     [
@@ -16418,11 +16791,24 @@
   "8d52a0a93893dd39": "Podgląd ograniczony: ten dokument programu Word ma zbyt dużo znaczników sekcji.",
   "8d565e4ae2a09706": "Powiąż i przenieś",
   "8d57196a7854d2e7": "Rejestracja urządzenia mobilnego w relay przekroczyła limit czasu.",
+  "8d57cc63381c466a": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Próbowano wykonać ", ["count"], " polecenia"],
+        "many": ["Próbowano wykonać ", ["count"], " poleceń"],
+        "one": ["Próbowano wykonać ", ["count"], " polecenie"],
+        "other": ["Próbowano wykonać ", ["count"], " poleceń"]
+      }
+    ]
+  ],
   "8d5c3b5a2bc779fd": "Nie udało się wyłączyć delegowania agentów",
   "8d5cae422ef84b98": "Wróć do głównego okna, aby zobaczyć przeglądarkę",
   "8d60a0a27c146cab": "Bezczynny",
   "8d6121f852cb7856": "Wyświetl listę wiadomości w kolejce",
   "8d64869059ad6f90": "Linki dla gości",
+  "8d657deca274c0d6": "Zwija krótkie aktualizacje subagentów i pull requestów, gdy zastąpi je nowsza odpowiedź. Rozwiń czas pracy, aby zobaczyć je ponownie.",
   "8d6ee489ac091221": "Up to 8 aliases per word.",
   "8d71d280ab32e12a": "Edytor: Otwórz ulubiony",
   "8d739f39efade9eb": ["Nie udało się skopiować. Wpisz zamiast tego ", ["command"], "."],
@@ -16431,6 +16817,7 @@
   "8d7e603e04935522": "Kliknij z Shiftem albo przeciągnij z Shiftem, aby wybrać kilka",
   "8d802467f2a7f93b": "Pokazać użycie agentów?",
   "8d81f55316b149aa": "Ukryj pytanie i jego opcje",
+  "8d86574de8a8cc76": "Dostosuj limity, aby zobaczyć podgląd czyszczenia.",
   "8d8b53f61fcb4f53": [
     [
       "count",
@@ -16852,6 +17239,7 @@
   "91e5a5c66217e7d0": "wyjście token akapit buforowany czekaj tura starszy tryb",
   "91f0339fb5a0cf25": "Nie wykryto symulatorów",
   "91f67cb060ed27d9": "turn off on disable enable agents remote only restart",
+  "91f840057d5836af": "Zaktualizuj X na komputerze źródłowym, aby filtrować według daty wyświetlenia.",
   "91fd96002f12aebc": "Plan zaktualizowany",
   "920a5aff23fb3601": "Nie udało się odświeżyć tego zgłoszenia",
   "9218dce2812c9f0d": "zezwól wyłącz włącz otwórz steruj podgląd narzędzia sesje nadpisanie projektu",
@@ -16910,6 +17298,14 @@
   "92c8d5032c9246f6": "Zostaw puste, aby zachować zapisany klucz.",
   "92d06a062c5b5236": "Dodaj środowisko",
   "92d17671e6a4dff8": "Odtwórz podgląd",
+  "92d7dc33100003c5": [
+    "Otwórz ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " we wbudowanej przeglądarce"
+  ],
   "92dc35c84197a455": "Kolor akcentu",
   "92dd69c6408f806f": "Gotowe",
   "92e0c20d16914811": "Etykiety",
@@ -16948,6 +17344,7 @@
   "93518930036bf744": "Wątek sforkowany",
   "9351ec05dcc79e9f": "Aktualizowanie kodu parowania…",
   "93578cfe5d20a3bc": "Wyślij do",
+  "935c3deea8e2fbdc": "Ładowanie przeglądarki…",
   "93669c27085bcbad": "Użyj opcji Skonfiguruj w inny sposób.",
   "9368ba432b822921": "Nie udało się skonfigurować rozszerzenia",
   "936b24e87270b744": "Nightly",
@@ -17062,6 +17459,7 @@
   ],
   "94b464736e552420": ["Ścieżka filtra ", ["number"]],
   "94b4ea200e1ff962": ["Włączone · ", ["address"], ". Zmiana uruchomi Bottega ponownie."],
+  "94b7a022c2d79ab0": "Zaktualizuj Bottega, aby zainstalować tę aplikację.",
   "94bad292dda970dc": "Ponów nieudane zapisy",
   "94bf1f38fc8b649e": [["host"], " nie potwierdził wiadomości w ciągu 60 sekund."],
   "94c6908fba9b107a": "Zapisano. Uruchom serwer ponownie, aby zastosować.",
@@ -17294,6 +17692,7 @@
   "95f6e6eb39eb739a": "Nie potwierdzono dostarczenia wiadomości. Pierwotna wiadomość może jeszcze dotrzeć.",
   "95fcf13ff18f4fd5": "Wybór modeli jest wyłączony",
   "95fdc73f6ac30759": "Dostęp zdalny jest już skonfigurowany. Zmień ekspozycję sieciową tam, gdzie startuje serwer.",
+  "95fdfcbd3653ccfd": "Tylko na komputerze",
   "9601411b66e0e2a4": "Unieważnić wszystkich innych klientów?",
   "96015c13fbd392b4": "Zatwierdź monit o uprawnienie skrótu, aby kontynuować.",
   "96049c45cbd5f0e5": "Nie udało się wczytać wcześniejszych tur. Spróbuj ponownie.",
@@ -17310,6 +17709,7 @@
     ]
   ],
   "960a48b69a7e401e": "Nie udało się wczytać stanu backendu WSL.",
+  "960bddd19627b579": "Nie udało się zaktualizować aplikacji.",
   "96134ae75e3f865b": [
     [
       "status",
@@ -17332,6 +17732,7 @@
   "962a7e8880b61bed": "Projekt",
   "962bf2f402f20973": "Ładowanie bieżącego modelu powiązanego wątku…",
   "962f37a526531b9b": "Nie udało się zapisać motywu.",
+  "962ffe4057ec4b1a": "Narzędzia i wyniki",
   "96388ceceabd5de6": "Uruchom Przestrzeń",
   "96395d3d2ab935a5": "Lokalny klient przekaźnika gotowy",
   "963b4ce2bc568961": ["Przełącz widoczność konta kontroli wersji: ", ["account"]],
@@ -17409,6 +17810,7 @@
   "971b21465081ce11": "Wysyłanie, gdy gotowe",
   "97338960aeefa5d8": "Czyszczenie worktree",
   "9734646e5b74dc5a": "Odrzucono kod parowania",
+  "973660eca841a752": "Połącz się ponownie, aby sprawdzić dostęp do projektu.",
   "973682dea38b30bc": "Otwórz ręcznie sekcję Prywatność i bezpieczeństwo → Pełny dostęp do dysku.",
   "973b668999e33451": "Pull requesty otwierane przez agenta z tego wątku trafiają tutaj. Powiąż sam któryś z adresu URL albo numeru.",
   "973ddef4f49f2163": "Urządzenie",
@@ -17571,16 +17973,19 @@
   ],
   "989a6088ad746efc": "Pamięć przeglądarki odrzuciła usunięcie, więc ten prompt może ponownie się pojawić po odświeżeniu.",
   "98ab3de98919a4ea": ["Nie udało się zweryfikować ", ["provider"], ". ", ["detail"]],
+  "98ab48a6bd51810d": "Nie udało się zaktualizować aplikacji.",
   "98afc858aabb8604": "Uruchamia się podczas usuwania worktree wątku",
   "98b28d934fd1a647": "Folder",
   "98bf1d8f67015315": "Nie udało się skopiować Trace ID",
   "98c23df0e0b2d81c": "Instalacja nie powiodła się",
   "98c3e3f0f7430d74": [["count"], " z odpowiedzią w tej sesji. "],
   "98c9f3d1f5e50064": "Dodawaj adnotacje do elementów, obszarów i rysunków",
+  "98cb48d61bd2ba59": "Zapisano zmiany",
   "98d65ed87f9168b5": "Docelowy komputer i projekt",
   "98d6a6eacdf5ff2b": "Włącz Tailscale HTTPS",
   "98d972592024c01a": "Nie udało się otworzyć linku",
   "98db1f0083009071": "Błyskawica",
+  "98de97fd730a6d1c": "Base nie może się połączyć. Sprawdź komputer i spróbuj ponownie.",
   "98dfe529fd9613c5": [
     [
       "count",
@@ -17653,9 +18058,11 @@
   "99764ff16fb386f2": ["To urządzenie nie ma uprawnień do dostępu do ", ["host"]],
   "99787fcc8906b220": "Emoji",
   "99799e968e7056d2": "Ścieżka checkoutu jest wymagana",
+  "997ca68adacfb41f": "Połącz ponownie zestaw danych",
   "997dc025bc1296b3": [["duplicates"], " already saved · ", ["available"], " to add"],
   "99858026f977832b": "Sprawdzanie linku parowania i przygotowywanie Twojej sesji.",
   "99890da181660409": "The server restarted before the turn finished.",
+  "998a69e8f0cd61b9": "Odczyt i zapis",
   "99910f405516c793": [
     [
       "status",
@@ -17703,6 +18110,7 @@
   "9a1b0508067edd46": "Pokaż podkreślenie",
   "9a1b6df1fa615c7d": "Saved words",
   "9a1eb94d851125ba": "Could not sign out.",
+  "9a2654272f009431": "Potwierdź zmiany",
   "9a2772060dcbd67b": [
     [
       "count",
@@ -17717,17 +18125,18 @@
   ],
   "9a2ed3f22a859002": "Usuń folder…",
   "9a2efe20414f4b20": "Wyjście terminala, niezależne od bloków kodu i diffów.",
+  "9a311db0f9288293": ["Ponownie połączono zestaw danych dla ", ["_gt_1"]],
   "9a31dcf7a4717ebd": ["Nie udało się dodać „", ["name"], "”"],
   "9a39c49efb0558f8": [
     "Nie udało się sprawdzić, które komputery są już powiązane, więc nie da się żadnego wybrać: ",
     ["error"]
   ],
   "9a3de52550c8798e": "Nie udało się wysłać wiadomości.",
-  "9a427e40d22ced70": "Agent for AI calls",
   "9a471246c0b75e69": "Subagenci",
   "9a4b206f464e2a69": "Znajdź na stronie",
   "9a4d11b95b014f0e": ["Oczekiwanie ", ["delay"], "s przed ponowieniem."],
   "9a598edc765bd02b": "Ustawienie projektu",
+  "9a6748495db6ed40": "Nie udało się dodać tej tabeli.",
   "9a6aa87fd74563cb": "Recommended fonts",
   "9a7160012020a576": "Pamięć",
   "9a726dafca1759f6": "Odpowiedz",
@@ -17850,8 +18259,10 @@
   "9bf7e48e6694d2cf": ["Upewnij się, że ", ["host"], " nie śpi i jest online."],
   "9c010b165435c01c": "Nie udało się skopiować nieudanej wiadomości do schowka.",
   "9c015d3d034316cb": "Użyj klawiszy strzałek, aby dostosować zaznaczoną wartość. Przytrzymaj Shift, aby uzyskać większe kroki. Użyj Home i End dla wartości minimalnej i maksymalnej. Naciśnij Tab, aby przełączać się między nasyceniem a jasnością.",
+  "9c026c064a4ce91f": "Przywrócić poprzednią wersję?",
   "9c02cb24883723b8": "Nowy",
   "9c0640662d7ea39f": [["plan"], ", do ", ["date"]],
+  "9c07b8ab9aceaa47": "Poprzedni zestaw danych tej aplikacji został usunięty. Wybierz istniejący zestaw danych do ponownego połączenia lub utwórz nowy pusty przed kontynuowaniem.",
   "9c0c2b3c20e3c78b": [
     [
       "count",
@@ -17882,6 +18293,7 @@
   "9c29ef19c4e54e24": "Nie udało się odczytać danych obrazu.",
   "9c3335ce1b33fac4": "Nie udało się wygenerować ponownie tytułu wątku",
   "9c44d877725e13a7": "Połącz się ze swoim serwerem z telefonu lub tabletu.",
+  "9c4a15a7dc906d58": "Zbiór danych niedostępny",
   "9c4dffeb7fecbf6d": "Zaktualizuj to środowisko, aby zmieniać tutaj model powiązanego wątku.",
   "9c5012ffad51f359": "Brak pull requestów",
   "9c53bd6985434b6b": "Budowanie",
@@ -18282,9 +18694,9 @@
     ]
   ],
   "9f481f15058d36fd": ["Zakres diff: ", ["scope"]],
+  "9f4e5e6db89b184e": "Twoje dane w Space i reguły przechowywania zostały zachowane.",
   "9f574222c0dc9b59": "Przypnij grupę",
   "9f57a1daf0a75a15": "Historia sesji i dane logowania",
-  "9f58b01fec98bc67": "AI call history",
   "9f601fccc54bd2e1": "Uruchom",
   "9f69134e21a5865e": "Wybierz środowisko, aby zobaczyć użycie.",
   "9f6c523d5c8281ea": "In progress",
@@ -18293,6 +18705,7 @@
   "9f7c800f44d9f94c": "Kontynuuj bez projektu",
   "9f7fb2408b2b8d4c": "Nie udało się rozpocząć nagrywania głosowego.",
   "9f8126ae246984b2": "Sesja agenta zostanie uruchomiona ponownie",
+  "9f8b1f9dade39721": "Edycja istniejących plików tekstowych",
   "9f8cb9c969a72070": "Skopiuj migawkę",
   "9f90d63bcad3e2a7": "Zarządzaj",
   "9f9206f26dace16d": "Still not found on this computer",
@@ -18431,6 +18844,7 @@
   "a0d101eb315155fe": "Wskazówka: spróbuj ponownie. Jeśli nadal się nie udaje, przyczyną może być rozjazd zegara; sprawdź, czy automatyczna data i godzina są włączone na obu urządzeniach.",
   "a0d114f22fb60d48": "Nie zapisano katalogu emulatora Androida",
   "a0d235e2e38f9a13": "Ręcznie",
+  "a0d978b4eb6c5d53": "Nie zapisywane na tej stronie",
   "a0da7e68aa8cfc79": [
     [
       "status",
@@ -18558,6 +18972,7 @@
       }
     ]
   ],
+  "a1cbe1805b3a4080": "Suma",
   "a1cdf339b1317c22": "Używaj szablonu pull requestów repozytorium, jeśli go ma.",
   "a1cf50ddc345b7f3": "Przeszukaj zarchiwizowane wątki",
   "a1d31348fd8e97d0": "Używaj tylko w trybie ciemnym",
@@ -18608,6 +19023,7 @@
   "a2351e890e06560d": "Plik jest binarny i nie może być wyświetlony jako tekst.",
   "a2387337845d97a8": "Otwieranie w edytorze jest niedostępne.",
   "a23adc330fb9a3a3": "Pokaż mniej",
+  "a23bb9d1ed7102c9": "To urządzenie nie ma uprawnień do odczytu plików projektu.",
   "a243612ac78996e2": "Ta przeglądarka nie jest już dostępna do importu.",
   "a2443e01cb5501bc": "Nie udało się cofnąć dokończenia wątku",
   "a246ca71ed45239b": "Odśwież zgłoszenie",
@@ -18750,6 +19166,7 @@
   ],
   "a32b27b74cfe0438": "Nie znaleziono projektów do zaimportowania.",
   "a32bedfa7112003e": "Opcjonalny znacznik wyświetlany w selektorze.",
+  "a330cf4cc8e8bebc": "Zaktualizuj Bottega na połączonym komputerze, aby korzystać z Base.",
   "a338ec1b5745c745": [["count"], "s"],
   "a33947f17a81a235": "Zatwierdź",
   "a34017c7bb90d72b": "Użyj opcji Zrób snapshot z palety poleceń, aby wybrać okno.",
@@ -18974,6 +19391,7 @@
   "a54148101058f077": "Żadne zadania nie pasują do wybranego środowiska i projektu.",
   "a542fb9f1bf0b2ca": ["Scalono z ", ["branch"]],
   "a5437760533707ed": "Nie udało się otworzyć nowego kompozytora",
+  "a54756683cdd4839": ["Nie udało się usunąć zbioru danych „", ["name"], "”."],
   "a54a9f0d562e75b2": "Rekurencyjnie",
   "a56008a20d8b5b26": "Wczytaj więcej komentarzy",
   "a56f001b70acbcf6": "Importuj z",
@@ -19119,6 +19537,7 @@
   "a70a730797ff0829": "To rozszerzenie Open VSX nie ma czytelnego manifestu.",
   "a7108441ddd489bd": "Ten skoroszyt zawiera niespójne wiersze komórek.",
   "a7176246592abe76": "Tylko podgląd",
+  "a7194ab1b21b04c8": "Wybierz projekt",
   "a71c45ce1d413375": "Używa SSE, którego Bottega nie obsługuje.",
   "a71dbfe78544267d": ["Usuń ", ["title"]],
   "a723a1d6aaf921e4": "Nie zapisano modelu czyszczenia",
@@ -19476,7 +19895,16 @@
   "a935f78878ffe6f5": ["Nie można sprawdzić Bottega Connect w ", ["environment"]],
   "a93783b27274585c": "Symulator iOS",
   "a939bb5278f574b8": "przełącz aplikację Mac na tym Macu",
+  "a9404cd180d2e006": "Wybierz zastępczy zestaw danych",
   "a9406cb603a18154": "Załączone obrazy",
+  "a941edecc5cc2af1": [
+    "Zestaw danych Space tej aplikacji został usunięty. Połącz ponownie inny zestaw danych lub utwórz nowy pusty, aby dalej korzystać z ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
   "a9432f05227b9193": "Rozwiń diff",
   "a94333217d0fcbd4": "Wpisz zarejestrowane ID klienta.",
   "a94654682a3c939c": "Podglądy wpisów są ograniczone do 10 MB.",
@@ -19501,6 +19929,7 @@
   "a9698336bd4db2c3": ["Poprawka: ", ["fix"]],
   "a96c3b4de480af4a": ["Brak skonfigurowanego agenta na ", ["target"]],
   "a96c8598ac960564": "Odrzuć zmiany",
+  "a96c965691fabc66": "Wpisy",
   "a96d64f451f486ff": "Testy w toku",
   "a96f5ab812199261": "Wygląda na to, że jesteś offline.",
   "a9787085b681a2a1": [
@@ -19608,6 +20037,7 @@
   "aa136a6a72e0aa8b": ["Zatrzymano ponawianie dostawcy (", ["progress"], ")"],
   "aa18b8da1f090fd6": "Looking good",
   "aa1b8a90a7b8453e": "Przechwytuj okno, z którego korzystasz.",
+  "aa1f9b5a6cb1cfb9": "Nie udało się zapisać modelu aplikacji.",
   "aa2bccb8210fafaa": "Przekroczono limit czasu połączenia",
   "aa2eaad62af67d7b": "Dodawanie i tak się dokończy.",
   "aa30e856573729b0": "Bloki kodu, diffy, podglądy plików i terminal.",
@@ -19625,6 +20055,7 @@
       }
     ]
   ],
+  "aa39c8d4b0caedfb": "Poprzednia",
   "aa3c0b142e86e0b7": "Zmiany",
   "aa48b4d278b7fae5": "Edytowanie w kompozytorze",
   "aa4bbb27346cf774": "Połącz wszystkie commity w jeden commit na gałęzi bazowej",
@@ -19661,6 +20092,18 @@
   "aaa7548f8f1caed4": [
     "Tunel połączony. Przekaż ten URL hostowanemu agentowi, np. ChatGPT: ",
     ["url"]
+  ],
+  "aaa8625ca8adc093": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Wyczyszczono ", ["count"], " wiersz z „", ["table"], "”."],
+        "few": ["Wyczyszczono ", ["count"], " wiersze z „", ["table"], "”."],
+        "many": ["Wyczyszczono ", ["count"], " wierszy z „", ["table"], "”."],
+        "other": ["Wyczyszczono ", ["count"], " wiersza z „", ["table"], "”."]
+      }
+    ]
   ],
   "aaa8d2ef5b9ce1ab": "Zapisz wideo",
   "aaa9c9ba42349d8f": ["Usuń nadpisanie dla ", ["name"]],
@@ -19829,7 +20272,6 @@
       }
     ]
   ],
-  "ac9c185e4b9f354e": "No available providers support app AI calls.",
   "aca49af80df5d1da": ["Uprawnienia: ", ["mode"], ". ", ["description"]],
   "aca4c889e5db3cb9": [
     [
@@ -19933,6 +20375,7 @@
   "ad480c858a398334": "Działa na tym komputerze.",
   "ad4c0dc7cb149010": "Uruchom ponownie i wyłącz",
   "ad503706e1739f5f": "Resetuj usuwanie wkładu agentów do wartości domyślnej",
+  "ad52eaf70915831f": "Otwórz tę aplikację w Bottega na komputerze.",
   "ad54b42fb39e5444": "przechodź między kontrolkami",
   "ad619d52847bf4fb": "Gałąź bazowa uległa zmianie. Odśwież i potwierdź przed scaleniem.",
   "ad6392ce4488c5dc": "Użyj istniejącego CLI",
@@ -20050,6 +20493,7 @@
   "ae26a6644424c579": "Przygotowywanie pobierania obrazu…",
   "ae26cde57e70ff51": [["source"], ": Nie zgłoszono żadnych kont."],
   "ae286e68c57057fb": "Nie udało się odczytać pliku",
+  "ae31e258421842a7": "Wybierz magazyn danych",
   "ae38902a1e844e8a": "Nie udało się przełączyć checkoutu",
   "ae3f2cf068bdab63": [
     [
@@ -20072,6 +20516,7 @@
   "ae659281075cedc6": "Brak podłączonego komputera",
   "ae6be3b731a97a6c": "Czas CPU",
   "ae6f351d081f2eb1": "Zębatka",
+  "ae70e581582964c2": "Zaktualizowano zasady retencji.",
   "ae718f151c87307e": "Interfejs",
   "ae723392915714b5": "Zadanie w tle nie powiodło się",
   "ae7501d6e36b6604": "Nieobsługiwana wersja",
@@ -20183,6 +20628,19 @@
   "aefb897336d83a00": "Użyj tych reguł dla tego projektu.",
   "aefee9de33b20e49": "Szukaj motywów w Open VSX",
   "af036929f69c9eca": ["Powiązane: ", ["environments"]],
+  "af05272774176113": [
+    "Gdy zapisywanie jest włączone, ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " może odczytywać widoczne karty na ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
   "af08214326726066": "Wył.",
   "af0d814337053bf2": "Nowe urządzenia łączące się przez Twoje konto czekają tutaj na Twoje zatwierdzenie.",
   "af1338993ac5a905": ["Przenieś „", ["project"], "” · Przenoszenie na ", ["target"]],
@@ -20318,6 +20776,7 @@
   "afdcf9a76edcdcff": [["additions"], " dodanych, ", ["deletions"], " usuniętych"],
   "afdd4f7405c2b82b": [["size"], " MB"],
   "afde69808103c234": "Zmaksymalizuj",
+  "afdf5b78e1c57335": "Zakończone wątki",
   "afe1cc07ca4f38b9": "Ponów wczytywanie modeli",
   "afe99176d9110617": "Forkuj z tej odpowiedzi",
   "afeb64b247fd2852": "Utwórz i sklonuj",
@@ -20697,6 +21156,7 @@
       }
     ]
   ],
+  "b2e71d76010126d5": ["Strefa czasowa: ", ["timeZone"]],
   "b2e781a16a10fab0": "Pamięć rezydentna",
   "b2eb85af53f3d527": [
     "Na ",
@@ -20832,6 +21292,7 @@
     ]
   ],
   "b3dcbad77c8c6e9d": "Brak środowisk Bottega Connect",
+  "b3e58fde2849d6db": "Uprawnienia się zmieniły. Sprawdź najnowszą prośbę.",
   "b3ecd2fef85e360b": ["Ukryj konta ", ["label"]],
   "b3ed76a98fa8e927": [
     [
@@ -20967,6 +21428,7 @@
     ]
   ],
   "b4c1ea2f33787ddd": "Kompromis do rozważenia",
+  "b4c387f728d083d5": "Tylko wpisy wyświetlone w dniu zapytania",
   "b4c3fbeba12067e8": "Arkusz",
   "b4ce3aedbbaf7da7": "Model",
   "b4d09a5699ce4879": [
@@ -21052,6 +21514,7 @@
   "b55c4d86905fe4d2": "Zaloguj się, aby kontynuować",
   "b5633eb4c50d3848": [["computer"], " może już wysyłać powiadomienia o agentach na Twój telefon."],
   "b56e53355a6f79d5": "Usuwaj nieużywane worktree po usunięciu aktywnych lub zarchiwizowanych wątków. Worktree z lokalnymi zmianami są zachowywane.",
+  "b57b44240e6a51f2": ["Policz unikalne wartości w polu ", ["field"]],
   "b57c98da94af259e": "Odepnij wątek",
   "b57dc8241168f7d4": ["Usunąć pusty folder „", ["name"], "”?"],
   "b581e95321046024": "Potwierdzić zatwierdzenie?",
@@ -21145,6 +21608,7 @@
       }
     ]
   ],
+  "b66d2a96965ebf51": "Aby korzystać z AI, wybierz dostępnego agenta w ustawieniach aplikacji.",
   "b66d68c080ce9070": "Anuluj instalację",
   "b670515a6294dd80": "Show what to do next when the list is empty.",
   "b676c03278242d7b": "Nie udało się skonfigurować Tailscale HTTPS.",
@@ -21158,6 +21622,7 @@
   "b68af0dcf56ec1c2": [["count"], " nieudanych"],
   "b68c128c03decf4d": "Nie udało się teraz ukończyć tego żądania. Spróbuj ponownie za chwilę.",
   "b69219430257ae7e": "Oczekiwanie na wygenerowany obraz",
+  "b69a52f49e86a2bd": ["Nie udało się sprawdzić aktualizacji dostawców: ", ["machines"]],
   "b69b7d542a6b90d3": "Ponów wczytywanie różnic",
   "b6a1413775d8b651": "Its CLI can’t start. A file it needs is missing.",
   "b6a29fff7c7c0808": "Brak",
@@ -21172,6 +21637,7 @@
   "b6e27ab2537ef874": "Utwórz jeden",
   "b6ed2aab885b4c44": "przezroczystość przezroczyste pełne menu dialogi composer",
   "b6edb2d330721604": "Czekające na mnie",
+  "b6f05e56a238214d": ["Wyczyścić wszystkie wiersze w „", ["table"], "”?"],
   "b6fe0eff47b6e3ff": "Ukryte w selektorze",
   "b700919b0b439148": "Online",
   "b700ff2af8ed3e44": "Włączono automatyczne scalanie",
@@ -21206,6 +21672,7 @@
   "b75105bef8f564a4": "Wyświetlanie pierwszych 1024 kolumn. Opcje Źródło i Zapisz zachowują każdą kolumnę.",
   "b751a2090c6d9411": "Uruchamia się przed każdym zaplanowanym uruchomieniem. Agent startuje tylko, gdy skrypt zakończy się kodem 0.",
   "b752d257b98e76e8": "Repozytorium gita",
+  "b75cd15ebeeef2b5": "Ostatnia znana wersja hosta",
   "b760b67a19021b58": "beta wielokolumnowy grupy wątków między projektami foldery główny projekt górna sekcja panel boczny położenie",
   "b764659e41b91f22": "Nie udało się odczytać upuszczonego wątku",
   "b7670144df114730": [
@@ -21272,6 +21739,7 @@
     ["track"],
     ". Sprawdź tor aktualizacji w Ustawieniach, aby zakończyć przełączanie."
   ],
+  "b8056e74dd5223c4": "Nie można zweryfikować dostępu. Spróbuj ponownie po nawiązaniu połączenia.",
   "b807a3aa7498cd0a": "Zdjęcia",
   "b807c0ec8ad11835": "Dodaj",
   "b80b9f86f2172c46": "Wszystkie projekty",
@@ -21287,6 +21755,7 @@
       }
     ]
   ],
+  "b811396acb3ddc43": "Incognito · Bez zapisywania",
   "b811b5f23bd8c714": ["Uprawnienia dla ", ["label"], " uległy zmianie"],
   "b8133cbddabf812f": "Wystawianie i cofanie poświadczeń dla innych klientów.",
   "b81daff902d87761": "Poprzednie pytanie",
@@ -21338,7 +21807,6 @@
   ],
   "b85b2b5b53c9a874": "Odpowiedziało inne środowisko",
   "b85ba380508d8652": [["model"], " wykrywa język automatycznie."],
-  "b867b12e2d1956d4": "Logowania urządzeń",
   "b8699141a765d996": "Ukryty slajd",
   "b86e4d5a4bc96353": "Następne wiersze",
   "b86eb469cfb03009": [
@@ -21469,6 +21937,7 @@
     ]
   ],
   "b98f498706dbc6e7": [["host"], " nie odpowiadał przez ", ["seconds"], " s."],
+  "b991982558c5fe8c": "Brak aktywnych uprawnień",
   "b9931eff4709788c": "Gotowe do logowania",
   "b9970e402f49bfc4": "Kondycja zbierania",
   "b99d23b1147d1483": "Brak usługi autoryzacji relay dla żądania środowiska.",
@@ -21698,6 +22167,7 @@
   ],
   "bbcecf4812943489": "Zaktualizuj",
   "bbdf85f06b8cc315": "Właściciel widzi Twoje imię i zatwierdza każdą wiadomość, zanim dotrze ona do agenta.",
+  "bbe0206d49272e4b": ["Usunąć „", ["name"], "”?"],
   "bbe34284050132a0": "Otwórz utworzony wątek",
   "bbe535dbeb7fe56f": "Witamy w Bottega",
   "bbe74fb72b580e54": "Nie udało się dodać folderu",
@@ -21711,6 +22181,7 @@
     "."
   ],
   "bbf9419b8e6f5802": "Strona główna",
+  "bbfcc1d161e9b2ad": "Wybierz",
   "bbfee7d6375fc94b": [["position"], " z ", ["count"]],
   "bc0272c516d059c3": [
     "Okres próbny · ",
@@ -22024,6 +22495,7 @@
     ]
   ],
   "be21b2f58d2e4c60": "Nazwa nagłówka",
+  "be2372ac000bfa24": "Zezwól na odczyt i zapis",
   "be28117a8a56a863": "Czcionka interfejsu",
   "be312db081b4428f": [
     [
@@ -22165,6 +22637,7 @@
   "bec1d463bc3831c5": "devices computers phone map list add device rename disconnect",
   "bec2ae5558e973aa": "z innego komputera",
   "bec5248765691978": "Komputery",
+  "bec53e134f4869f0": "Sprawdź uprawnienia",
   "becf3e34a74397c7": "Nie udało się sprawdzić przynależności do stacka",
   "bed514eecd80caa8": "Prawy panel: Nowy",
   "bed764f3d7060bcc": "Przed wygaśnięciem cache",
@@ -22302,6 +22775,7 @@
   "c069c56a37d2e044": "Twoja nowa wersja robocza została zachowana.",
   "c073826b4a985c97": "Brak pasującego polecenia.",
   "c07429ef849c64c3": "znacznik czasu zegar ustawienia regionalne system przeglądarka system operacyjny 12 godzinny 24 godzinny",
+  "c0776d9f8721ed01": "Tożsamość komputera zmieniła się. Zweryfikuj ją przed kontynuacją.",
   "c078adba3169f37a": [
     [
       "kind",
@@ -22359,6 +22833,18 @@
   "c0c61fa8c91af55f": "Kończenie logowania…",
   "c0c720add533e30c": "Aktualizowanie…",
   "c0ccdf04ac123a4d": "Wyświetl listę zgłoszeń",
+  "c0d96bfefa386713": [
+    [
+      "watching",
+      "plural",
+      {
+        "one": ["Obserwowano ", ["watching"], " pull request, nie obserwowano ", ["unwatched"]],
+        "few": ["Obserwowano ", ["watching"], " pull requesty, nie obserwowano ", ["unwatched"]],
+        "many": ["Obserwowano ", ["watching"], " pull requestów, nie obserwowano ", ["unwatched"]],
+        "other": ["Obserwowano ", ["watching"], " pull requestów, nie obserwowano ", ["unwatched"]]
+      }
+    ]
+  ],
   "c0da2587fc795ced": "Podejrzyj multimedia",
   "c0dcfa827c8c6fc1": "Ten notatnik jest pusty.",
   "c0dd594f77194e0b": "Restore this version? It will replace the app's current draft.",
@@ -22392,6 +22878,7 @@
   ],
   "c1146da2a8d51049": "Wpisz klucz zarządzania.",
   "c11edf3b18611877": "Koszt godzinowy według dostawcy",
+  "c12208f0fcf0c111": "Podaj przykład",
   "c1239f4991e5cfc4": "Skopiowano link zgłoszenia",
   "c12888742e7bd0ce": "Do tego pliku ktoś wykonał push od momentu oznaczenia jako przeglągnięty.",
   "c12d7e8b5a746d3f": "Nazwa pakietu do uruchomienia",
@@ -22425,6 +22912,7 @@
   "c13f974f7fad12e5": "Klient relay jest nadal niedostępny po instalacji.",
   "c1432981b7df3abf": ["Dostawca dla ", ["model"], " jest niedostępny."],
   "c143b2b0cd1ef507": ["Otwórz ", ["site"], " i zaloguj się"],
+  "c144ee4d8185e0f6": "Możesz poprosić o dostęp w rozmowie.",
   "c147bd28217fd690": "Serwer",
   "c14ef1651db95d7f": "Otwórz wątek",
   "c14f009d8408ca8c": "Switch to Tailscale or get more tunnels by linking your Bottega subscription (sorry!)",
@@ -22448,6 +22936,7 @@
   "c168c9fffdde7ad8": "Środowisko nie mogło autoryzować połączenia.",
   "c16daa997ef15f38": "Scal",
   "c16e3ddaf8fa5cdd": "Odłącz komputer",
+  "c16f93694a64e627": "Rozpocznij rozmowę, aby dodać zaznaczenie z Base.",
   "c1700d02d01e7577": "Szukaj w rejestrze ACP",
   "c17360f917b37c6d": "Zamówienia i paragony",
   "c173c8bbc749f2b9": ["Uruchom skrypt: ", ["name"]],
@@ -22714,6 +23203,14 @@
   "c43a1d0bec90b47a": "Otwiera się w Bottega, jeśli jesteś połączony z komputerem, na którym działa.",
   "c44384bc2871dca0": "Odrzucaj żądania bez prawidłowego podpisu HMAC-SHA256 treści.",
   "c4477849dc0359c1": "Dziedziczone ze środowiska",
+  "c44a84203e116f4f": [
+    "Zapisywanie jest niedostępne w profilu incognito. Nadal możesz przeglądać ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " bez zapisywania."
+  ],
   "c45417b5b91e847d": [
     [
       "count",
@@ -22789,6 +23286,7 @@
   "c45431083208136c": ["Uruchom ", ["title"], " teraz"],
   "c45575c537bfaa12": ["Pobieranie aktualizacji (", ["percent"], "%)"],
   "c46600b6a15c453d": "podgląd skala strony karty procent",
+  "c468f7d1ec2f8102": ["Zaktualizowano ", ["_gt_1"], " do v", ["_gt_2"]],
   "c46db0d198f29fb3": "Skrót zapisany.",
   "c46e85ad555813b3": "Nie znaleziono aktywnych procesów potomnych.",
   "c46f1e1e590be4ff": ["To urządzenie zostało wylogowane na ", ["host"]],
@@ -22796,6 +23294,7 @@
   "c473070923d8f3ff": "Aktualizowanie postępu",
   "c4753af3e09f2b90": "Zarządzanie Relay",
   "c47dc3908b63dd1e": "Zawijaj do dwóch linii",
+  "c47df5333c34dae9": "Oczekiwanie na cofnięcie dostępu. Po połączeniu z siecią ponownie otwórz Bottega na tym urządzeniu.",
   "c48010c7d9c100a0": [
     [
       "count",
@@ -22813,6 +23312,7 @@
   "c4955b010c0c6a0a": "Odłączono",
   "c4974782e5c2b1d0": "Wczytywanie recenzentów",
   "c49793ad30124210": "Zmaksymalizuj panel",
+  "c4984cd8b784115d": "Tylko pliki bezpośrednio w folderze",
   "c49a17fe2c9e1346": "Odrzuć powiadomienie",
   "c49b9856256d0529": "Wątek nie powiódł się",
   "c4a5007af7ea4eb1": "Zapytanie",
@@ -22916,6 +23416,7 @@
   "c5484bcf6e0540f0": "Wszystkie komputery z Twojego planu są w użyciu.",
   "c54cc9c75db9dc58": "Zatwierdzaj tylko logowanie, które właśnie rozpocząłeś.",
   "c5523964c6410c74": "Użyj cieńszego wygładzania tekstu w skali szarości zamiast domyślnego z macOS.",
+  "c55c06f5a2626f6f": "Zainstaluj aplikację z linku",
   "c55f7505a683844c": [
     "Pliki ",
     [
@@ -22940,6 +23441,7 @@
   "c58b93a7d1fc5b54": "Zgłoszenie",
   "c58ba8b3cb30b7ea": "Zaimportuj projekty i ich wątki",
   "c5999f8f8ca170d9": "Upewnij się, że oba komputery są online, i spróbuj ponownie.",
+  "c5a58b31fb5eec8e": "Zachowaj bieżący filtr",
   "c5a7e552ba583177": [
     [
       "count",
@@ -23032,6 +23534,7 @@
   "c63e9a5eafa16acb": "użycie limity paski kierunek wykorzystane pozostałe limit procent",
   "c641e18bae73f231": "90 dni",
   "c64204c20545e11c": "Powiąż",
+  "c6491c6675222929": "Usuń zaznaczenie w Base i zaznacz dane ponownie przed wysłaniem.",
   "c64ab020a8d1c210": "Model",
   "c64f1a6c7665a085": [["device"], " otrzyma dostęp: ", ["permission"]],
   "c64f9defbc09b0ce": "Etykieta opcji",
@@ -23120,6 +23623,7 @@
   "c6f9bb1c747cc0f0": "Zawijaj wiersze",
   "c6fcc247fc1ddb08": "Przywróć domyślne ustawienie sugerowania następnego promptu",
   "c6fd2848c9e031cd": ["Wpis licencji ", ["number"], " nie jest obiektem."],
+  "c6ffd3d88ef337d3": "Wybierz kolumnę",
   "c70997735272aa6c": "Skopiuj token i sparuj z innego klienta, używając osiągalnego hosta tego backendu.",
   "c70da95957fbc4d7": "Token API",
   "c711b55bc1500f08": "Steruj",
@@ -23485,6 +23989,7 @@
   "c9a47fca845cdc85": "Zaloguj się na to samo konto co tamten komputer, aby go tu zobaczyć. Jeśli nie masz konta, zostanie utworzone.",
   "c9a7613c07b4b49e": "Select all projects",
   "c9a7c4cfee15373e": [["platform"], " jest niedostępna"],
+  "c9a8cd7b0490bef5": "Obecny dostęp",
   "c9abb1f1d73b02f5": "Zatwierdzenie polecenia",
   "c9ad21889a59a7f5": "Część tych różnic nie została pokazana",
   "c9ae01efe6a2940b": ["Urządzenie chce połączyć się z ", ["environmentLabel"]],
@@ -23687,6 +24192,7 @@
   "cb786d50180baabf": "Otwórz użycie",
   "cb78e2584edf76d0": [["downloaded"], " MB"],
   "cb7b45021f0dc0b9": ["Brak wyników dla „", ["query"], "” w ", ["category"], "."],
+  "cb7e37cc5c7f83de": "Sprawdź aktualizacje",
   "cb839884c61d3288": "Maksymalna częstotliwość nagrywania. 30 fps oszczędza CPU i miejsce; 60 fps jest bardziej płynne.",
   "cb8537abe04821da": "nazwa ikona emoji obraz checkout usuń usuwanie",
   "cb8834b40a574ab5": "Zaloguj się lub użyj klucza API.",
@@ -23743,6 +24249,7 @@
   "cc1457acec7b403c": "Bottega server",
   "cc19ede7fb92f4ed": "Laptop",
   "cc1b93a186ef9ecd": "Walidowanie pliku wykonywalnego",
+  "cc226f56964080b0": "Cofnięto dostęp",
   "cc274ca68179cb42": "Dostęp agentów do przeglądarki",
   "cc2821f0c211601c": "Ładowanie grup niepowodzeń...",
   "cc310b2ec0179edf": "Skonfiguruj aktywność w tle",
@@ -23786,6 +24293,7 @@
   "cc6b97daa44e416c": "The server shut down before the turn finished.",
   "cc77db78ab83646f": "Status",
   "cc79e9adf707d227": ["Źródła: ", ["sources"]],
+  "cc84de5aae856d4e": "Bez limitu",
   "cc8b5716a766fe74": "Plik nadal się wczytuje. Spróbuj ponownie za chwilę.",
   "cc8e87df9bd2d18f": [
     "Sprawdzanie ",
@@ -23933,6 +24441,7 @@
   "cdf83c4264ef2b11": "Nie udało się przeanalizować tego pliku.",
   "ce00692a2d8e4fd6": "Natywny monitor procesów",
   "ce02217e83bceb77": "Ten obraz dysku jest uszkodzony.",
+  "ce05def25b8d1016": "Połącz kolejny projekt",
   "ce090394867122c2": "Wyjść bez zapisywania? Twoje zmiany w tym pliku zostaną utracone.",
   "ce0aeaa2e95f8368": "Scalanie…",
   "ce0cbeabf2f6e711": "Nic jeszcze nie odłożono.",
@@ -24230,6 +24739,7 @@
   "cf92244be1a1c470": "jednolita wysokość kart taka sama wysokość ustawienie kompaktowy dev minimalny własny",
   "cf93d7faa23297bd": "Utwórz nowe repozytorium Git na podstawie nazwy",
   "cf976c825778a4fd": "Wyświetl listę dostawców",
+  "cf9ae69069993a34": "Zaktualizuj Bottega na połączonym komputerze, aby korzystać z Base.",
   "cf9b02151c1da7f2": "Zwiń",
   "cfa1cbe98de1978a": "Ciemny",
   "cfa7556099f8be8f": "Composer: Workspace",
@@ -24335,6 +24845,7 @@
   "d04a21c084ed59ec": "Ostatnie niepowodzenia",
   "d04a63546665c529": "Bottega nie mogła zatrzymać działającego symulatora. Pomóż mi zdiagnozować i naprawić poniższy błąd:",
   "d04e26fd9c37bad3": "Narzędzia agenta są gotowe.",
+  "d0529579219e0061": "Zezwól tylko na podgląd",
   "d05b9862a47ea56a": [["model"], " używa jednego stałego języka."],
   "d0615e8d78797816": ["Nie udało się utworzyć repozytorium ", ["label"]],
   "d06916c7f844b313": [
@@ -24359,6 +24870,7 @@
     ["reference"],
     ", aby odczytać wartość ze zmiennych środowiska zamiast zapisywać ją tutaj."
   ],
+  "d0ae185f85fd1cdf": "Spowoduje to trwałe usunięcie tego odizolowanego zbioru danych aplikacji i wszystkich jego tabel. Tej operacji nie można cofnąć.",
   "d0afd5296ea5b685": ["Niepowodzenie ", ["program"]],
   "d0b7b6ce548dcd16": [
     [
@@ -24377,6 +24889,7 @@
   "d0cb6c38a4897276": "Ten plik jest zbyt duży, aby wyświetlić go w całości. Liczniki obejmują wszystkie zmiany.",
   "d0ce484f794ecea0": ["Wszystkie ", ["count"]],
   "d0de6edac3c5ea25": "Wybierz pliki",
+  "d0e48e02acb54bd8": "Gdy proxy się zawiesza, Bottega też traci połączenie. Dodaj te reguły na samej górze w aplikacji proxy.",
   "d0e96f3fe761fab8": "Niestandardowy punkt końcowy API",
   "d0eb90f0a42166b7": "Nie zezwalaj",
   "d0f59e3bd18a620a": "Kiedy kompaktować bezczynny wątek Claude o ponad 200 000 tokenów: po Twoim powrocie, tuż przed wygaśnięciem jego cache promptów albo nigdy. Każdy dostawca Claude może to nadpisać.",
@@ -24483,6 +24996,7 @@
     ]
   ],
   "d26940b4c84bc412": "Nie udało się sparować bezpośrednio",
+  "d26ee98e71166915": "Otwieranie Base…",
   "d270fb0473096c24": "Zresetuj zachowanie skrótu wyjścia do domyślnego",
   "d27b1db7f856ec3a": "Ten host nie przechowuje wspólnego zapisu, które pliki przeczytałeś, więc te znaczniki są przechowywane przez to środowisko. Towarzyszą Ci między aplikacjami z nim połączonymi, ale własny interfejs webowy hosta nie będzie ich wyświetlał.",
   "d27c0abf15356201": "Ta przeglądarka nie potrafi rysować slajdów.",
@@ -24742,6 +25256,7 @@
   "d499634575de03f6": "Pokazuj diffy jeden nad drugim lub obok siebie. Przełącznik w pasku narzędzi diffów też to zmienia.",
   "d49aae3ec0e73390": ["Przeczytaj historię z ", ["source"]],
   "d4a54e392cc7b9aa": ["Dodano ", ["server"]],
+  "d4af7f403b547b2e": "Wyświetlanie zapisanych danych we wbudowanym widoku Space Bottega. Interaktywne przeglądanie i zapisywanie dla zainstalowanych aplikacji działa tylko w Bottega Desktop.",
   "d4b2f7ee5a355f8b": "Workspace",
   "d4b8ac8ece50bb06": "Add side-by-side device",
   "d4ba452dc7838436": "Najpierw zaloguj się na swoje konto na tym komputerze.",
@@ -24855,6 +25370,7 @@
   "d5b3aa8dfac0544b": "Dodaj do skrótu literę, cyfrę lub klawisz funkcyjny.",
   "d5b4e63a37c269b0": "Nie udało się skopiować URL przeglądarki",
   "d5bb0dc2473a1317": "Już trwa nagrywanie",
+  "d5bb83c5a9dc2b6a": "beta zwiń ukryj subagent recenzja pull request obserwowanie status odpowiedzi czat",
   "d5bd9f385954e282": [
     [
       "count",
@@ -24946,6 +25462,7 @@
   "d63c0bde4186681f": "Ustaw, jak szybko panele się otwierają i zamykają.",
   "d63f5cf5fed19b5b": "typografia rodzina rozmiar systemowy sans bezszeryfowa",
   "d64269d2c1506700": "Ukryj wątki tego serwera. Włącz go ponownie w Środowiskach.",
+  "d643c8a0be0d7174": "Model agenta",
   "d6494eca8dfe4e45": ["Identyfikator modelu może mieć maksymalnie ", ["max"], " znaków."],
   "d6495ef4abb39b50": "Pokaż limity użycia agentów",
   "d64990ce096df08c": "Puste wiersze",
@@ -25182,7 +25699,6 @@
     ]
   ],
   "d7acad5dde4c1d1b": "Sprawdzanie klucza API…",
-  "d7aedaf2fd73c419": "Domyślny model nowych wątków, wybierany automatycznie. Projekty mogą go nadpisać.",
   "d7b3a54919b1e460": "Brak linków parowania lub sesji klientów.",
   "d7b4952ef93ee5dd": [
     [
@@ -25198,6 +25714,7 @@
   ],
   "d7b6e262bd93018b": "Po zalogowaniu pozostałe ustawienia pojawią się tutaj.",
   "d7b99188140c298a": "Skopiuj jednorazowy kod",
+  "d7bd1149ff5ce465": "Bottega Connect może teraz działać wolno albo Twoja sieć może go blokować. Spróbuj ponownie za kilka minut lub użyj innej sieci.",
   "d7bf7c4fdd617190": "Sprawdzanie serwerów MCP…",
   "d7c1bbca6cd628f4": "Ścieżka motywu nie jest bezpieczną względną ścieżką pakietu.",
   "d7c3780e2b2a2961": "Opis commita (opcjonalnie)",
@@ -25286,6 +25803,7 @@
     ]
   ],
   "d888e308d64709c6": "Otwórz agenta nadrzędnego w powiązanym środowisku",
+  "d897f90a568309aa": "Pliki projektu",
   "d898082a9245a9ad": "Wybierz swój skrót",
   "d8a431a88ca81214": "Napisz list",
   "d8a8a0cad598b743": "Zainstaluj Bottega na telefonie i zaloguj się do Bottega Connect, aby otrzymywać powiadomienia push i Live Activities.",
@@ -25312,6 +25830,8 @@
   "d8c6ecae71665200": "Ten projekt konfiguruje worktree własnym poleceniem, którego w obecnej formie nikt nie zatwierdził. To połączenie nie może go zatwierdzić: zatwierdź go z klienta, który może korzystać z terminala.",
   "d8cccf2fed3a4a43": "Runtime limits",
   "d8ce4e449b5ca83a": "Device name",
+  "d8cebdb087f63fa9": [["_gt_1"], " jest już w najnowszej wersji (v", ["_gt_2"], ")"],
+  "d8d110d4836147ee": "Nie udało się połączyć z GitHub Releases. Sprawdź połączenie i spróbuj ponownie.",
   "d8db23c37e3b4683": "Zresetuj lokalizację worktree do domyślnej",
   "d8deff1d467f95c8": "Cloud & remote devices",
   "d8e7674da43f3186": "Dziedziczone z pliku t3.json repozytorium",
@@ -25488,6 +26008,7 @@
   ],
   "da6b32170d640ab8": "Domyślny model nowych wątków. Projekty mogą go nadpisać.",
   "da6bce4c454f4d87": ["The Bottega ", ["version"], " update committed."],
+  "da70be5b73efdb04": "Zatrzymano odpowiedź",
   "da71f3e542e592d1": "Przygotowywanie do czytania",
   "da72e95677ffa38b": "Połącz środowisko, aby importować projekty.",
   "da775c6c76a38780": [
@@ -25573,6 +26094,7 @@
   "db330a304b3c7a17": "Niepołączony",
   "db33e42cde6e999b": "Uruchom zaplanowane zadanie",
   "db435cff553147fd": "Wykonywanie akcji kontroli wersji",
+  "db43875fd9f87ad5": "Dodaj rekordy",
   "db4b483af318c526": "Nie udało się wyświetlić listy środowisk zarządzanych przez relay.",
   "db4deed9433e0482": "Strona prosi o pliki.",
   "db50d2b507e02eee": "Nie udało się znaleźć punktu końcowego środowiska.",
@@ -25806,6 +26328,7 @@
   "dd167d2c6c832a58": "Na Twoim koncie nie ma miejsca dla tego komputera.",
   "dd1748ed56ee8f37": "Clipboard is unavailable.",
   "dd1b83ddc99d5efb": "Heart",
+  "dd214af8d3aae5de": "Możesz wysłać tylko jedno zaznaczenie z Base naraz. Usuń pozostałe, aby kontynuować.",
   "dd23ffb4bc888868": "Clipboard API jest niedostępne podczas kopiowania adresu URL webhooka.",
   "dd2ac2de2ccbf08b": "Zacznij bez projektu",
   "dd2bf8db8f44ab76": "Niezcommitowane",
@@ -25813,6 +26336,14 @@
   "dd2e77252c30ab9d": "W tym środowisku nie skonfigurowano żadnych serwerów MCP.",
   "dd2ebe5b11195240": "Zmiany ekspozycji sieciowej uruchamiają backend ponownie i muszą być kontrolowane tam, gdzie startuje proces serwera.",
   "dd326fb70069c274": "No items were kept.",
+  "dd33adab8afae38f": [
+    "Obserwacja historii czytania jest ograniczona do ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " i pozostaje wyłączona, dopóki nie zezwolisz na nią po otwarciu aplikacji."
+  ],
   "dd34a9899eea60c4": "Zakończ grupę",
   "dd3b83e636657ab8": ["Zaktualizuj ", ["name"]],
   "dd40ef869c96dde8": ["Wybierz ", ["name"]],
@@ -25966,6 +26497,7 @@
   "dea79845757b440c": "Nie udało się usunąć powiązania środowiska z relay.",
   "dea79f0b74adaf77": "Zatrzymane",
   "deac3ea8d60804a3": "Wyłącz",
+  "deb4c6fe3987763f": "Schowek jest niedostępny. Nie można skopiować reguł proxy.",
   "deb572d6e83f3818": "Edytowane pliki śledzone",
   "deb8ed2903a131cd": "Dodaj argument",
   "deba65f5e2f62288": [
@@ -25980,6 +26512,7 @@
   "decd20812f3b69ee": "Nie udało się odczytać Twojego planu. Spróbuj ponownie.",
   "ded43a280aed9f20": "Otwórz wątek",
   "ded875ce84c22d60": "Token",
+  "deda17296e9ca667": "Uprawnienia dostępu",
   "dee784c753004b05": "Zaloguj się, aby używać go tutaj.",
   "def7416bc6643f10": ["Po dodaniu Bottega sprawdzi, czy ", ["provider"], " jest zainstalowany."],
   "def7dcb6fea2cf69": "Zwiększ interwał zasilania aktywnego hosta",
@@ -26034,6 +26567,7 @@
   ],
   "df77510d5955ec76": "Zwiń notatkę",
   "df7ef2aa0b99739a": "Kontynuuj przez e-mail",
+  "df81603a021d9106": "Nie można sprawdzić uprawnień. Zaktualizuj Bottega na podłączonym komputerze i spróbuj ponownie.",
   "df82478034ae69c6": "Edytuj komentarz do cytatu",
   "df8a2415aeec1605": "Nie udało się skopiować jednorazowego kodu.",
   "df94c015517e1027": "Skonfiguruj agenta",
@@ -26115,6 +26649,7 @@
   "e0191eb096848be5": "Zapis łącznie",
   "e01e1cfb9b6fd380": ["Powiąż ", ["source"], " z ", ["target"]],
   "e0296e22375fb2af": "Transkrypcja głosowa nie jest dostępna dla tego języka.",
+  "e029a39199530e2f": "Ładowanie tabel…",
   "e02b499dff691cd8": "Jeden wątek, nowa sesja przy każdym uruchomieniu",
   "e02e5f476042e71b": ["Wyczyść ", ["field"]],
   "e02e6b3a3a16efd4": "Czekamy, aż drugi komputer się zaloguje. Przejdzie dalej samo.",
@@ -26149,6 +26684,7 @@
   "e074b845dd506894": "Sprawdź połączenie z internetem na tym urządzeniu.",
   "e075244ca816ebf6": "Zapisz działanie",
   "e07af20313f28479": "Ta aplikacja",
+  "e07e3c2f4b32e10f": "Nie udało się ponownie otworzyć karty",
   "e0817800dcff657b": "Wczytywanie powiązanych środowisk…",
   "e0857d251127a9c5": "Anulowano zapis obrazu",
   "e08b80d1dd34d864": "Nie udało się wczytać refów.",
@@ -26268,6 +26804,7 @@
   "e1a304bf7c2b8eb1": "Klucz API",
   "e1aa7836151aae97": ["Repozytorium ", ["name"]],
   "e1acd960a4559a88": "Nie nagrano żadnego dźwięku. Spróbuj ponownie.",
+  "e1ad9403ce469460": ["Jeden wiersz na każdą wartość w polu ", ["field"]],
   "e1ade8e1d15f6e0d": "Grafika Nightly",
   "e1bb8dd93a8c2c91": "Zatrzymaj",
   "e1c1bdc2166fee84": "Wybierz model OpenRouter w Ustawienia → Głos.",
@@ -26411,8 +26948,10 @@
   "e2bc2d1444889418": "Akcja na zarchiwizowanym wątku nie powiodła się",
   "e2c145d54ad3df58": "Usuń wkład agentów przy scalaniu",
   "e2c568e32501dd8e": "Zapisane i uruchomione",
+  "e2c84bd13d20fb30": "Wpisz dodatnią liczbę całkowitą lub zostaw puste.",
   "e2d0451ba6d5d4b9": ["Wartość \"", ["name"], "\" motywu musi być dosłownym kolorem CSS."],
   "e2d530b6975f1016": "Ukryj powiadomienie o aktualizacji dostawcy",
+  "e2dabbda93b28be2": "Użyj urządzenia z uprawnieniami do zarządzania tym połączeniem.",
   "e2e14387250f9513": "Zezwól na odczyt limitów użycia",
   "e2e660429c930759": "Kopiuj dla aplikacji czatu",
   "e2e8254c030c566c": "Ukryte przed agentem",
@@ -26487,6 +27026,7 @@
   "e37895334a325da0": "localhost preview browser tabs phone pages",
   "e383e5fef833243b": "Zmień nazwę grupy",
   "e3888422854bcb2c": "This device can view projects and send tasks to this computer.",
+  "e38ad6d197daf00f": "Sprawdzanie decyzji…",
   "e38f5bfa11caa024": "Agenci stąd będą mogli uruchamiać wątki, wysyłać do nich wiadomości i czekać na nie na każdej wybranej maszynie. Każda z nich pojawi się w sekcji Połączone urządzenia w Udostępnianiu i dostępie tamtej maszyny, gdzie można ją usunąć.",
   "e395a22746810e5d": "To logowanie przez OpenRouter wygasło. Zaloguj się ponownie.",
   "e3968fc117cb0d87": [
@@ -26541,7 +27081,9 @@
   "e3c66e03f487e479": "Skopiuj adres URL",
   "e3c934558953f8ae": "Udostępnianie i dostęp",
   "e3c9ceb7fbf1f7e7": "Punkt końcowy metryk",
+  "e3d1ee4ef85dc798": "Aby otworzyć te dane, wybierz nowszą wersję aplikacji.",
   "e3d6dc96e9aef388": ["Pozwól agentom na ", ["device"], " korzystać z tego komputera"],
+  "e3da19d858256181": "Nie można zidentyfikować tego wiersza do usunięcia.",
   "e3da1d6d6694b748": "Grupuj według repozytorium",
   "e3e334ddd37c8ac5": [
     [
@@ -26562,6 +27104,14 @@
   "e416bd50e982c826": [
     ["error"],
     " Jeśli backend przyjął ten jednorazowy token, przed ponowieniem poproś o nowy link parowania."
+  ],
+  "e4184f786b0dc223": [
+    "Odinstalować ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "?"
   ],
   "e419a0d544b3220c": "Nie udało się rozpocząć aktualizacji",
   "e41c3578557b5093": "Scalona",
@@ -26741,6 +27291,7 @@
   "e6555a3c44282e13": ["Powiązano ", ["target"], " · ", ["access"]],
   "e656320ba55dca04": "Terminal",
   "e659068c7ee0070c": ["Wczytywanie ", ["name"]],
+  "e668911c6e8af6a6": "Wybierz dostępnego agenta lub przywróć wybór automatyczny.",
   "e66ec0ee0c0d48bf": "Zainstaluj Git na serwerze, dodaj opcjonalne integracje hostingowe lub poświadczenia, których potrzebuje Twój workspace, a następnie przeskanuj ponownie.",
   "e6724ed783ed298b": [
     "Otwórz w panelu przeglądarki. ",
@@ -26812,6 +27363,14 @@
         "stopped": "Zatrzymano konfigurowanie serwera MCP"
       }
     ]
+  ],
+  "e6dc8264fc5704e9": [
+    "Twój istniejący zestaw danych (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ") zostanie zachowany podczas tej aktualizacji."
   ],
   "e6df81b10404ce9e": "Wysyłanie jest teraz niedostępne. Zakończ bieżącą akcję i wyślij.",
   "e6ea2138525b8595": "Could not dismiss the problem.",
@@ -26899,6 +27458,25 @@
   "e7be88c655bf3905": ["Kopia na ", ["source"], " przejdzie w tryb tylko do odczytu."],
   "e7c030ee935e6eff": "Skopiuj link do promptu z repo i modelem",
   "e7c6cc381ebae7f4": ["Gotowy do aktualizacji do ", ["version"]],
+  "e7c99b783b782384": [
+    "Wywołania AI będą korzystać z ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " ·",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    "."
+  ],
   "e7ce28b2a641cb6e": "Nie można teraz połączyć się z drugim komputerem.",
   "e7daed778fd4247a": [["label"], ": pokaż ", ["scopes"]],
   "e7de4d2221b810ec": "Mobilne",
@@ -26928,6 +27506,7 @@
     ]
   ],
   "e8026bc1ecebaeb9": "W dni robocze o 09:30",
+  "e8044ee9f339f7e8": "Obliczanie wpływu…",
   "e8077c880effb48e": "Kliknij, aby ukryć konto",
   "e80ac53c256085a3": "Pliki",
   "e815f49e5abedcfd": "Pytaj przed odpięciem wątku z sekcji przypiętych.",
@@ -27029,7 +27608,6 @@
   "e8ec36d97b6a2e29": "Te wspólne zasady bramkują pracę w tle, taką jak odświeżania Gita i sondowania stanu dostawców, po upływie ich indywidualnych interwałów.",
   "e8ec4ed1bb30bb41": "Potrafi pisać tekst po angielsku z mowy w innym języku. Włącz Tłumacz na angielski, aby tego używać.",
   "e8f34134e0717d84": "Otwórz profil",
-  "e8f4e446e5a5fb28": "Use text generation setting",
   "e8f4e957f9f64340": [
     [
       "count",
@@ -27075,6 +27653,14 @@
   "e91952ce5869d80c": "teraz",
   "e91cdb8f7a27cf32": "Zmień nazwy ścieżek zawierających znaki nieobsługiwane na innym komputerze",
   "e91d7f236678f00d": ["Routing pull requestów ", ["environment"]],
+  "e91efab507d4fe36": [
+    "Przechowuje dane we własnym izolowanym zestawie danych Space (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ") bez dostępu do projektów, terminala ani wywołań AI w tle."
+  ],
   "e92a5ec017519378": [
     "To środowisko działa na tym komputerze, więc localhost:",
     ["port"],
@@ -27083,6 +27669,7 @@
   "e92cc2a7387f69a1": ["Łączenie z ", ["label"], "…"],
   "e92e5e418cebaf3e": "Opcje różnic",
   "e939b82d11ab1f54": "Także w tym przystanku",
+  "e93a1edde5ecee66": "Ten zbiór danych jest niedostępny. Wybierz inny lub utwórz nowy.",
   "e93aad3e46a96eaa": "Po 2 minutach",
   "e93f78005207c7b9": [
     [
@@ -27250,7 +27837,6 @@
   "ea5ada135b0ccf17": "Nie udało się wymienić tokena dostępu DPoP relay.",
   "ea5bf68561e439e3": "Aktualizowanie...",
   "ea63f60d442e9f7b": "Wyświetlanie diagnostyki i użycia",
-  "ea64e3280d1052b1": "Inne wątki",
   "ea6854b703167275": "Migawka nie jest gotowa do skopiowania.",
   "ea6c1f6091fa653a": "Co najmniej jedna karta musi pozostać widoczna",
   "ea8061af469044b2": "Do mnie na jutro",
@@ -27438,6 +28024,7 @@
   "ec045fc4902f8611": "Interwał sprawdzania stanu dostawcy",
   "ec06bd68825fefed": "Ten dokument zawiera nieobsługiwane deklaracje XML.",
   "ec1861cb511607a6": "Dodaj konto ChatGPT",
+  "ec1b13eb1208aa90": ["Zainstalowano ", ["_gt_1"]],
   "ec1f688f2993ccac": "Rozpoczynanie aktualizacji",
   "ec21b232e0eacd4a": "Zaloguj się",
   "ec24a20f52d9a3a9": "Nie udało się zarejestrować Live Activity w relay:",
@@ -27466,7 +28053,6 @@
   "ec64197f38b8217c": "Gotowe",
   "ec673a27667357eb": ["Nie udało się odczytać biblioteki motywów z ", ["storageKey"], "."],
   "ec69f8d97868d1c4": "Szczegóły motywu Open VSX są niedostępne.",
-  "ec7ef2788e80342c": "Choose the agent and model used for AI functions in your apps.",
   "ec84381209552a7a": ["Tunel hosta ", ["host"], " jest offline"],
   "ec8cd2e1f02440f1": [
     "Stack hosta ",
@@ -27476,6 +28062,7 @@
     ": scalenie warstwy wprowadza także warstwy poniżej."
   ],
   "ec8df24926ead85a": ["Aktualizacja ", ["serverLabel"], " nie powiodła się"],
+  "ec8e6a648c707721": "Autorzy, nazwy użytkowników, treść, oznaczenie pełnego tekstu, cytaty, udostępnienia i linki",
   "ec8f64656b3d83a8": "Włączone",
   "ec93a8cc01dd0f08": "Zaktualizuj swoje serwery Bottega, aby przeglądać pull requesty.",
   "eca00c837b4b287f": ["Token ", ["host"]],
@@ -27576,7 +28163,6 @@
   "ece7c08d198323df": "Zapytaj o ten przystanek",
   "ece7c59acc26a52f": "Rozwiązywanie delt",
   "eced1f84abab0149": "Ten pull request nie znajduje się już w stacku.",
-  "ecee192e79173cef": "App AI calls",
   "ecf4983633bcc649": "Odłożone obrazy nie zostały załączone",
   "ecf6d25bd856417f": "Połączono środowisko",
   "ecf70861f67aaf40": [
@@ -27613,6 +28199,7 @@
   "ed3d33ec5b19a162": ["+", ["percent"], "% in ", ["duration"]],
   "ed3e5bfacce01990": "Odrzucono przegląd, przed najnowszymi commitami",
   "ed41217140d59b44": "Uśpij do resetu",
+  "ed4c6743ccc53a30": "Ta tabela",
   "ed540e076c53684e": "Przeczytaj motywy",
   "ed54c0ae91cde3e2": "Nie udało się przygotować zmian. Sprawdź sekcję Zaawansowane, aby uzyskać pomoc.",
   "ed563ada609c0b4a": "logi trace'y procesy historia zasobów awarie spany cpu pamięć",
@@ -27677,6 +28264,7 @@
   "edb38fdc9f7c97fa": "Niewysłany szkic",
   "edb75d060a9d1e01": "Hostowi tego serwera brakuje bibliotek potrzebnych jego przeglądarce. Uruchom to raz na hoście, a następnie spróbuj ponownie:",
   "edbb6302eec8dfd6": ["Mapuj ", ["model"], " na model"],
+  "edbe6d77f581d685": "Wyczyść wiersze",
   "edc383735f7efaa6": "Akcje planu",
   "edc549cc4889ea3a": "Odblokuj proporcje viewportu",
   "edc61db5a86061b3": "Automatyczne kompaktowanie po",
@@ -27751,11 +28339,11 @@
   "ee3a20f49c8b9af2": ["Gotowy do przeglądu #", ["number"]],
   "ee3a7b625ec7399d": "To połączenie nie ma uprawnień do zmiany ustawień w głównym środowisku.",
   "ee3d9f83f7b1f447": "Skopiuj ścieżkę pliku",
+  "ee403abbf4caf303": "Suma kontrolna SHA-256",
   "ee478f4526b4ca8f": "Wątek",
   "ee4d104c54e60bd3": "Agenci",
   "ee4e0ab2332a0cc5": "Tworzenie terminali i wysyłanie danych wejściowych do działających powłok.",
   "ee5117f2a534e3bf": "Ruch",
-  "ee541c63bd476844": "No calls yet.",
   "ee5965c6551e270b": "Przejdź do bieżącego miejsca",
   "ee5ae0984a30bebf": "Przekroczono czas wczytywania żądań komputerów.",
   "ee5d3169444bf0f9": "Nie udało się usunąć projektu",
@@ -27970,6 +28558,7 @@
   "f04a742044ab187f": "Zresetuj automatyczne dokańczanie do domyślnego",
   "f051259e97ee0343": "Didn't finish",
   "f055c2b82118dc5e": "Spróbuj ponownie. Jeśli błąd nadal występuje, wyloguj się z Bottega Connect i zaloguj się ponownie.",
+  "f0578e109081ffe8": "Dostęp",
   "f05dae4f9e2093dd": "sekundy, 10–3600",
   "f05e14274ba999ff": ["Zainstaluj: ", ["agent"]],
   "f05f9e7ce750bfdf": [
@@ -28164,6 +28753,14 @@
   "f20ee2c76af24213": "Wpisz adres.",
   "f21837892a7c1322": "Zobacz swoje agenty, zaimportuj projekty i skonfiguruj telefon.",
   "f21a2cf51b1d4f5b": "Poprzedni worktree",
+  "f21b7efc74b84ef2": [
+    "Strona nie została załadowana. Otwórz ją, kiedy zechcesz przeglądać ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
   "f21cfc9151db732b": ["Średnie CPU ", ["average"], "%, szczytowe CPU ", ["peak"], "%"],
   "f21eb735087bb231": "Wyczyść",
   "f2231c316818985c": "Narzędzia",
@@ -28282,6 +28879,13 @@
     "Ten link prosi o ",
     ["provider"],
     ", który nie jest tutaj skonfigurowany, więc użyto Twojego domyślnego modelu."
+  ],
+  "f34c3db0cbef5687": [
+    "Link zewnętrzny: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
   ],
   "f3534942199be85d": "To teraz Twój ciemny motyw.",
   "f354033bb8083076": "Use this computer from any device.",
@@ -28418,6 +29022,7 @@
   "f46ef5a6005bb954": "Wyrejestruj serwer",
   "f4746c09bca05263": "kolejka steruj uruchomione tura wyślij domyślne zachowanie composer",
   "f47b4c06aeb77c1c": "Wczytywanie plików workflowów…",
+  "f47e45f734492d98": "(Wymagana aktualizacja)",
   "f484d07028f10b3b": "wciąż się wczytuje",
   "f48607f0cd00eb41": "Transkrypcja",
   "f4863adc6ba72b82": "Skrypt konfiguracji",
@@ -28499,6 +29104,7 @@
   "f5996685d66aaec7": "Użyj tego samego konta co na tym komputerze. Już zalogowano? Otwórz Ustawienia → Środowiska → +.",
   "f59c4eab59b5c8dd": "Dodaj serwer MCP",
   "f5a0c182c20e25c2": "automatyczna aktualizacja aktualizacje oprogramowania cli w tle bezczynność",
+  "f5a7d88c2101abfb": "Zezwól na zmiany w plikach projektu",
   "f5ab5f07f6647836": ["Profil połączenia ", ["connectionId"], " jest niedostępny."],
   "f5abe37d221769d7": "Nowa grupa…",
   "f5b66c481aa3e4df": "Edytuj",
@@ -28563,6 +29169,7 @@
   "f6386ab1adfc0f0a": "Znajdź w bieżącym wątku",
   "f63f7adfba08c279": "Nie udało się otworzyć ustawień systemowych",
   "f63fb71a692af97e": "Zawartość pliku",
+  "f644a73f0a47810d": "Nowe wątki używają modelu z bieżącego wątku lub ostatnio wybranego modelu. W przeciwnym razie używają modelu widocznego tutaj. Projekty mogą zastąpić to ustawienie.",
   "f6457c64a3cc42bc": "agenci cli codex claude cursor grok fx kiro opencode github copilot antigravity google zaloguj się wyloguj się instalacja subskrypcja instancje uwierzytelnianie klucz api modele konfiguracja ścieżka binarna katalog konfiguracji codex_home shadow home punkt końcowy argumenty zmienne środowiskowe nazwa wyświetlana kolor akcentu własne ulubione ukryte auto compact natywne sesje import wznów",
   "f648b3c86eb818f5": "Transfer nie zakończył się na drugim komputerze i został bezpiecznie przerwany.",
   "f64edbc1f7a8bab3": "Pływający podgląd urządzenia",
@@ -28830,6 +29437,7 @@
       "v": "v"
     }
   ],
+  "f8f6f073d678ce29": "Pominięto checkpoint: ponad 256 MB nowych danych w folderze projektu. Jego zmian z tej tury nie można wyświetlić jako diff, a cofnięcie może go nie przywrócić. Aby znów zapisywać checkpointy, dodaj duże foldery kompilacji lub pamięci podręcznej do .gitignore.",
   "f8f9cc21ecccf3a0": "Could not finish erasing. Try again.",
   "f8fb53241aca51c6": [["kind"], ", ", ["label"]],
   "f901e7bef13c4a37": [
@@ -28902,6 +29510,7 @@
   "f9688fef8cc2ff10": "Etykieta klienta (opcjonalnie)",
   "f969738f6417c716": "Uśpij do resetu limitów",
   "f96ef44f51316f7c": "startuje",
+  "f97f47bdf2a4f677": "Otwieranie Base…",
   "f9808ed6776e5b04": "Prefiks statyczny",
   "f983c86e40757526": ["Wiersz ", ["lineStart"]],
   "f98692d4248cd7c5": "Nie udało się zmienić go w zwykły wątek",
@@ -28923,6 +29532,7 @@
   "f9a96943b2430d2b": "Szukaj motywów...",
   "f9aca37d9d1c0ab4": "Wprowadzanie głosowe nie ma szkicu, do którego można nagrywać.",
   "f9acaf4dcbd2ad74": "Usuń warunek",
+  "f9b2b1de6e5fba04": "Zezwolono",
   "f9c66e42006b8ced": "mowa transkrypcja dopracuj czysty dostawca prompt przetwarzanie końcowe",
   "f9c7065f2fcf5c40": "Włącz dostęp do sieci",
   "f9caec72d5132aad": "Użycie",
@@ -29021,8 +29631,8 @@
   "fa8a5a7ee922e4dc": "Pionowo",
   "fa8c2a354a92a66a": ["Ten wątek jest kontynuowany na ", ["machine"]],
   "fa8fc2599c4baea4": ["Odrzucono ", ["program"]],
+  "fa9368e0f4d4d87a": "Zbiór danych aplikacji",
   "fa9ae82cd3823ae7": "Otwórz stronę logowania ponownie",
-  "fa9c85e51c3cf8d6": ["Dokończone wątki (", ["count"], ")"],
   "faa1b39d65f7cb62": "Sekret…",
   "faa445c38ffaeb3f": "Zamknij informację o opinii",
   "faa750474945192c": [
@@ -29253,6 +29863,7 @@
   "fcd0d677469f083a": "Nie udało się użyć modelu z tej ścieżki",
   "fcd14f3717170dae": "Odepnij",
   "fcd156036dc2d6e9": "Nie udało się zmienić obszaru roboczego.",
+  "fcd5eac72140d837": "Zaktualizuj rekordy",
   "fcd608ad734737d9": "Nie udało się zaktualizować ikony projektu",
   "fcd762a882fce55a": "Wbudowany edytor",
   "fcd997c4fbc229c5": "Polecenie aktualizacji skopiowane",
@@ -29298,6 +29909,7 @@
   "fd84b9005becf313": "Ten katalog ZIP64 jest za duży lub uszkodzony.",
   "fd84d6dcf86af841": "Dodaj do agenta",
   "fd863349018b1913": "Wersja robocza niedostępna",
+  "fd88273db87c6667": "Tylko przeglądaj",
   "fd895c390f33d87d": "Przenieś ten wątek",
   "fd8b65583efe3369": "Odłącz Bottega także w ustawieniach ChatGPT.",
   "fd8cd77752d4afdb": "Dodatkowe argumenty dla claude.",
@@ -29317,6 +29929,7 @@
     }
   ],
   "fdadcd70adf04360": "Zobacz postęp przenoszenia",
+  "fdb7eb228f1bdf24": "Dodaj ze Space",
   "fdbd1c065b321168": "Nie udało się odwiązać środowiska od chmury.",
   "fdc822182cb2f080": "Nie udało się wczytać rozgłaszanych punktów końcowych desktopa.",
   "fdc9ee42e9488353": [
@@ -29489,6 +30102,7 @@
       }
     ]
   ],
+  "fe876dc4ea9a85e9": "Zatwierdź na urządzeniu z uprawnieniami do zarządzania tymi danymi.",
   "fe8d46b8e21ab7bc": "Przestrzeń",
   "fe90c100b4a1d517": "Przechowuj żądania webhooków do 24 godzin, gdy to środowisko jest offline, a następnie je dostarczaj. Wyłączone: Bottega Connect tylko przekazuje żądania i nic nie przechowuje.",
   "fe966ae4414a9f63": ["Ponowne łączenie z ", ["environment"], "…"],
@@ -29502,6 +30116,7 @@
   "fec209115d4b4c5c": "Od najstarszych",
   "fecb7bf0b77494e1": "Aktualizacja zablokowana przez kontrolę bezpieczeństwa",
   "fecee82bdd64ccc9": "To rozszerzenie odwołuje się do zbyt wielu plików motywów.",
+  "fed2ba950bfd59e7": "Dodatkowy dostęp",
   "fedb5397301d3392": "Wypełnij panel",
   "fee9027871b7bb68": "Wbudowany Codex Bottega",
   "fef2638aa5e797f4": "Pokaż pełny błąd",
@@ -29512,7 +30127,6 @@
   "ff0d4c73e81f7e0e": "Repozytorium utworzone",
   "ff14af278ec777a8": ["Zamknij wiadomość od ", ["guestName"]],
   "ff16061e72d7207b": "Zresetuj domyślny stan pliku w diffach do domyślnego",
-  "ff1728d6a7065373": "W toku",
   "ff1dd4ea3170126c": "Nie udało się sprawdzić dostępności klienta relay.",
   "ff1fbf2aa1413e0a": ["Dodaj ", ["item"], " do wiersza 1"],
   "ff20cd8ef9ef937b": "Pobieranie pliku nie zostało ukończone. Zamknij go i spróbuj ponownie.",

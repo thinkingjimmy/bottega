@@ -69,6 +69,7 @@ import {
   useProjects,
   useQuietThreadProjection,
   useQuietThreadShellSelector,
+  useThreadOutline,
   useThreadRelationshipShells,
   useReopenedRemoteTasks,
   useHiddenThreadKeys,
@@ -397,7 +398,11 @@ function RemoteSubagentRow(props: {
             <span className="shrink-0 tabular-nums">
               ·{" "}
               {showElapsed ? (
-                <AgentElapsed agent={timing} compact />
+                <AgentElapsed
+                  environmentId={props.parentRef.environmentId}
+                  agent={timing}
+                  compact
+                />
               ) : (
                 threadRelationshipStatusLabel(status, m)
               )}
@@ -543,7 +548,7 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
   const gt = useGT();
   const m = useMessages();
   const ref = scopeThreadRef(props.environmentId, props.threadId);
-  const projection = useQuietThreadProjection(ref)?.projection ?? null;
+  const projection = useThreadOutline(ref)?.projection ?? null;
   const providersByEnvironment = useEnvironmentProvidersIgnoringCheckedAt();
   const settings = useAtomValue(serverEnvironment.settingsValueAtom(props.environmentId));
   const relationshipShells = useThreadRelationshipShells(ref);
@@ -989,7 +994,7 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
         modelSelection={agent.modelSelection}
         providers={providers}
         driver={providerDriver}
-        elapsed={<AgentElapsed agent={agent} />}
+        elapsed={<AgentElapsed environmentId={props.environmentId} agent={agent} />}
         status={parked ? "waiting" : agent.status}
         result={agent.result}
         progress={agent.progress}
@@ -1030,7 +1035,7 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
           <span
             className={`shrink-0 text-2xs font-normal tabular-nums text-muted-foreground ${canStopWorkflow ? "min-w-6 text-end" : ""} ${trailingVisibilityClass}`}
           >
-            <AgentElapsed agent={agent} compact />
+            <AgentElapsed environmentId={props.environmentId} agent={agent} compact />
           </span>
         ) : !isMergeTarget ? (
           <span
@@ -1067,6 +1072,7 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
       return (
         <ThreadLineageWorkflowRow
           key={threadId}
+          environmentId={props.environmentId}
           group={workflowGroup}
           providerInstanceId={agent.providerInstanceId}
           provider={provider}

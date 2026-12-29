@@ -29,6 +29,7 @@ const CHAPTERS = [
   { start: 2740, end: 4910, still: 3820 },
   { start: 4910, end: DURATION, still: 7000 },
 ];
+const chapterAt = (time: number) => CHAPTERS.findLastIndex(({ start }) => time >= start);
 
 function SnapShotPlayer({ autoPlay, suspended }: { autoPlay: boolean; suspended: boolean }) {
   const gt = useGT();
@@ -62,7 +63,7 @@ function SnapShotPlayer({ autoPlay, suspended }: { autoPlay: boolean; suspended:
     for (const animation of player.current?.getAnimations({ subtree: true }) ?? []) {
       if (animation instanceof CSSAnimation) animation.currentTime = time;
     }
-    setChapter(CHAPTERS.findLastIndex(({ start }) => time >= start));
+    setChapter(chapterAt(time));
     setPlaying(play);
   }
 
@@ -130,8 +131,9 @@ function SnapShotPlayer({ autoPlay, suspended }: { autoPlay: boolean; suspended:
                 className={cn("block size-full rounded-full bg-foreground", styles.meter)}
                 style={{ animationDelay: `${start}ms`, animationDuration: `${end - start}ms` }}
                 onAnimationStart={(event) => {
-                  // Seeking backwards also fires animationstart at the end of each skipped bar.
-                  if (event.elapsedTime === 0) setChapter(index);
+                  // Seeking also starts the skipped bars, in any order, so read the time instead.
+                  const time = event.currentTarget.getAnimations()[0]?.currentTime;
+                  if (typeof time === "number") setChapter(chapterAt(time));
                 }}
                 onAnimationEnd={
                   end === DURATION

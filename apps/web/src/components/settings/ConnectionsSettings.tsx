@@ -151,6 +151,7 @@ import {
   isTailscaleHttpsEndpoint,
   endpointDefaultPreferenceKey,
 } from "./ConnectionsSettings.logic";
+import { SharedThreadsSettings } from "./SharedThreadsSettings";
 import {
   AdvertisedEndpointListRow,
   AuthorizedClientsHeaderAction,
@@ -1242,6 +1243,10 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
       {renameDialog}
       {accessEnvironmentId !== null ? (
         <>
+          {/* bottega: Guest-link shared threads stay hidden behind guest-links. */}
+          {!isHidden("guest-links") && accessEnvironment?.connection.phase === "connected" ? (
+            <SharedThreadsSettings environmentId={accessEnvironmentId} />
+          ) : null}
           <SettingsSection
             id="environment-local-details"
             title={
@@ -1299,7 +1304,11 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                     <ServerUpdateProgress state={primaryServerUpdateState} />
                   ) : (
                     [
-                      primaryServerConfig?.environment.serverVersion ?? null,
+                      primaryServerConfig === null
+                        ? null
+                        : primaryEnvironment?.connection.phase === "connected"
+                          ? primaryServerConfig.environment.serverVersion
+                          : gt`Last known host version ${{ version: primaryServerConfig.environment.serverVersion }}`,
                       primaryEnvironment?.displayUrl ?? null,
                     ]
                       .filter((value): value is string => value !== null)

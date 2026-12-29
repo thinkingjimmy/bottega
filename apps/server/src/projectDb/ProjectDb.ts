@@ -6,6 +6,9 @@
  */
 
 // oxlint-disable effecttsgo/node-builtin-import -- vacuumSnapshot stages and removes a sibling temporary file after subprocess exit.
+import { recordPolicy, type ProjectRecordScope } from "./worker/ProjectRecords.ts";
+import type { ProjectRecordsResult } from "@t3tools/contracts/bottega";
+import type { ProjectAppSchema, ProjectAppStorage } from "./worker/ProjectAppTables.ts";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
@@ -14,23 +17,35 @@ import {
   ProjectDbError,
   SpaceFolderError,
   baseTableRoute,
+  calendarDayKeyForInstant,
+  isValidIanaTimeZone,
+  type ProjectDbApplyRetentionInput,
+  type ProjectDbApplyRetentionResult,
   type ProjectDbChanged,
   type ProjectDbCreateBlankTableInput,
   type ProjectDbCreateBlankTableResult,
   type ProjectDbExecInput,
   type ProjectDbExecResult,
+  type ProjectDbGetMetadataInput,
+  type ProjectDbMetadataResult,
   type ProjectDbMigrateInput,
   type ProjectDbMigrateResult,
+  type ProjectDbPreviewRetentionInput,
+  type ProjectDbPreviewRetentionResult,
   type ProjectDbQueryInput,
   type ProjectDbQueryResult,
   type ProjectDbRenameTableInput,
   type ProjectDbRenameTableResult,
   type ProjectDbRestoreTableInput,
   type ProjectDbRestoreTableResult,
+  type ProjectDbSetTableVisibilityInput,
   type ProjectDbSubscribeInput,
   type ProjectDbTableInfo,
+  type ProjectDbTableVisibilityResult,
   type ProjectDbTablesInput,
   type ProjectDbTablesResult,
+  type ProjectDbTransactionInput,
+  type ProjectDbTransactionResult,
   type ProjectDbTrashTableInput,
   type ProjectDbTrashTableResult,
   type ProjectDbUpdateAttachmentsInput,
@@ -41,13 +56,18 @@ import {
   type ProjectDbVerifyAttachmentTargetResult,
 } from "@t3tools/contracts/bottega";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
+import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
+import * as SqlClient from "effect/sql/SqlClient";
+import { makeBaseFileTracker } from "./BaseFileIdentity.ts";
 import { inspectAttachment } from "../apps/AppFiles.ts";
 // bottega: Block ProjectDb writes while a project move is active or completed while keeping reads available.
 import { ProjectMoveFence } from "../bottega/projectMove/ProjectMoveFence.ts";
@@ -72,6 +92,25 @@ import {
 import { nameKey } from "./worker/SqlPolicy.ts";
 import type { CommittedMigration } from "./worker/Migrator.ts";
 
+/** A server-selected open policy for reads. It is never decoded from an RPC request. */
+export const ProjectDbCaller = Context.Reference<"agent" | "app" | "host">(
+  "bottega/projectDb/Caller",
+  { defaultValue: () => "agent" },
+);
+function scopedConnection(
+  connection: ConnectionWorker,
+  caller: "agent" | "app" | "host",
+): ConnectionWorker {
+  return {
+    ...connection,
+    call: (op, input, limit, onRecovered) => connection.call(op, input, limit, onRecovered, caller),
+  };
+}
+export const ProjectReadMode = Context.Reference<"normal" | "inspect">(
+  "bottega/projectDb/ProjectReadMode",
+  { defaultValue: () => "normal" },
+);
+
 interface ProjectLocation {
   readonly title: string;
   readonly workspaceRoot: string;
@@ -88,21 +127,59 @@ type CreateTableInput = ProjectDbTableInfo & {
 interface ProjectDbOptions {
   readonly timeLimits?: Partial<TimeLimits> | undefined;
   readonly idleLimit?: number | undefined;
+  readonly nowMs?: (() => number) | undefined;
+  readonly retentionIntervalMs?: number | undefined;
+  readonly listProjects?:
+    | (() => Effect.Effect<
+        ReadonlyArray<{ readonly id: ProjectId; readonly workspaceRoot: string }>,
+        ProjectDbError
+      >)
+    | undefined;
   readonly workers?: ReturnType<typeof makeConnectionWorkers>;
   readonly recordBaseTableCards?: RecordBaseTableCards;
   readonly spaceFolders?: SpaceFolderService["Service"] | undefined;
   readonly projectMoveFence?: ProjectMoveFence["Service"] | undefined;
 }
 
+import type { SourceInput, SourceResult } from "./worker/BaseSource.ts";
+
 export class ProjectDb extends Context.Service<
   ProjectDb,
   {
+    readonly accessBase: (
+      projectId: ProjectId,
+      input: SourceInput,
+    ) => Effect.Effect<SourceResult, ProjectDbError>;
+    readonly appRecords: (
+      projectId: ProjectId,
+      scope: ProjectRecordScope,
+      check?: Effect.Effect<void, ProjectDbError>,
+    ) => Effect.Effect<ProjectRecordsResult, ProjectDbError>;
+    readonly inspectAppStorage: (
+      projectId: ProjectId,
+      schema: ProjectAppSchema,
+    ) => Effect.Effect<ProjectAppStorage, ProjectDbError>;
     readonly query: (
       input: ProjectDbQueryInput,
     ) => Effect.Effect<ProjectDbQueryResult, ProjectDbError>;
     readonly exec: (
       input: ProjectDbExecInput,
     ) => Effect.Effect<ProjectDbExecResult, ProjectDbError>;
+    readonly transaction: (
+      input: ProjectDbTransactionInput,
+    ) => Effect.Effect<ProjectDbTransactionResult, ProjectDbError>;
+    readonly setTableVisibility: (
+      input: ProjectDbSetTableVisibilityInput,
+    ) => Effect.Effect<ProjectDbTableVisibilityResult, ProjectDbError>;
+    readonly getMetadata: (
+      input: ProjectDbGetMetadataInput,
+    ) => Effect.Effect<ProjectDbMetadataResult, ProjectDbError>;
+    readonly previewRetentionPolicy: (
+      input: ProjectDbPreviewRetentionInput,
+    ) => Effect.Effect<ProjectDbPreviewRetentionResult, ProjectDbError>;
+    readonly applyRetentionPolicy: (
+      input: ProjectDbApplyRetentionInput,
+    ) => Effect.Effect<ProjectDbApplyRetentionResult, ProjectDbError>;
     readonly updateRow: (
       input: ProjectDbUpdateRowInput,
     ) => Effect.Effect<ProjectDbUpdateRowResult, ProjectDbError>;
@@ -151,6 +228,20 @@ export class ProjectDb extends Context.Service<
   }
 >()("bottega/projectDb/ProjectDb") {}
 
+/** Adapt only the read paths. Mutation authorization stays with the RPC policy. */
+export function nonCreatingProjectReads(db: ProjectDb["Service"]): ProjectDb["Service"] {
+  const inspect = Effect.provideService(ProjectReadMode, "inspect");
+  return {
+    ...db,
+    tables: (input) => db.tables(input).pipe(inspect),
+    query: (input) => db.query(input).pipe(inspect),
+    getMetadata: (input) => db.getMetadata(input).pipe(inspect),
+    transaction: (input) => db.transaction(input).pipe(inspect),
+    subscribe: (input) =>
+      db.subscribe(input).pipe(Stream.provideService(ProjectReadMode, "inspect")),
+  };
+}
+
 const isDbError = Schema.is(ProjectDbError);
 
 const quoteIdentifier = (name: string) => `"${name.replaceAll('"', '""')}"`;
@@ -166,7 +257,12 @@ function validateUserTableName(raw: string): Effect.Effect<string, ProjectDbErro
     );
   }
   const key = nameKey(trimmed);
-  if (key.startsWith("_bottega_") || key.startsWith("_base_") || key.startsWith("sqlite_")) {
+  if (
+    /^app_[a-z][a-z0-9-]*__/u.test(key) ||
+    key.startsWith("_bottega_") ||
+    key.startsWith("_base_") ||
+    key.startsWith("sqlite_")
+  ) {
     return Effect.fail(
       new ProjectDbError({
         code: "reserved_table",
@@ -221,12 +317,17 @@ export const make = Effect.fn("ProjectDb.make")(function* (
   {
     timeLimits = {},
     idleLimit = 5 * 60_000,
+    nowMs: customNowMs,
+    retentionIntervalMs = 15 * 60_000,
+    listProjects,
     workers = makeConnectionWorkers(),
     recordBaseTableCards,
     spaceFolders: explicitSpaceFolders,
     projectMoveFence: explicitProjectMoveFence,
   }: ProjectDbOptions = {},
 ) {
+  const host = yield* Effect.serviceOption(SqlClient.SqlClient);
+  const trackFile = Option.isSome(host) ? makeBaseFileTracker(host.value) : undefined;
   const spaceFolders =
     explicitSpaceFolders ?? Option.getOrUndefined(yield* Effect.serviceOption(SpaceFolderService));
   const projectMoveFence =
@@ -251,7 +352,13 @@ export const make = Effect.fn("ProjectDb.make")(function* (
   const lock = yield* KeyedLock.make<string>();
   const connections = new Map<string, { projectId: ProjectId; connection: ConnectionWorker }>();
   const idleCloses = new Map<string, Fiber.Fiber<void>>();
+  const lastEnforcedRetention = new Map<
+    string,
+    { readonly dayKey: string; readonly timeZone: string }
+  >();
+  const knownRetentionProjects = new Map<string, ProjectId>();
   const scope = yield* Effect.scope;
+  const currentTimeMs = customNowMs ? Effect.sync(customNowMs) : Clock.currentTimeMillis;
   const projectNotFound = () =>
     new ProjectDbError({ code: "invalid_request", message: "Project not found." });
   yield* Effect.addFinalizer(() => Effect.promise(() => workers.closeAll()));
@@ -314,6 +421,7 @@ export const make = Effect.fn("ProjectDb.make")(function* (
   const withProject = Effect.fn("ProjectDb.withProject")(function* <A>(
     projectId: ProjectId,
     use: (connection: ConnectionWorker, root: string) => Effect.Effect<A, ProjectDbError>,
+    beforeOpen?: (directory: string) => Effect.Effect<void, ProjectDbError>,
   ) {
     const project = yield* findProject(projectId);
     if (Option.isNone(project)) return yield* projectNotFound();
@@ -333,9 +441,11 @@ export const make = Effect.fn("ProjectDb.make")(function* (
             connections.delete(root);
             yield* Effect.promise(() => previous.close());
           }
+          if (beforeOpen) yield* beforeOpen(projectDataDirectory(root));
           const connection = yield* Effect.tryPromise({
             // Opening applies pending migrations, so it has the time limit of a migration.
-            try: async () => workers.open(await ensureProjectFolder(current.value), limits.migrate),
+            try: async () =>
+              workers.open(await ensureProjectFolder(current.value), limits.migrate, trackFile),
             catch: dbError,
           });
           cached = { projectId, connection };
@@ -344,7 +454,7 @@ export const make = Effect.fn("ProjectDb.make")(function* (
             yield* refreshIndex(root, connection, connection.recoveredTables);
           }
         }
-        return yield* use(cached.connection, root);
+        return yield* use(scopedConnection(cached.connection, yield* ProjectDbCaller), root);
       }).pipe(Effect.ensuring(scheduleIdleClose(root)), Effect.uninterruptible),
     );
   });
@@ -355,6 +465,7 @@ export const make = Effect.fn("ProjectDb.make")(function* (
     tables: ReadonlyArray<string>,
     source: ProjectDbExecInput["source"],
   ) {
+    lastEnforcedRetention.delete(root);
     if (tables.length > 0) {
       yield* Effect.tryPromise({
         try: () => touchBaseIndexTables(root, tables),
@@ -367,6 +478,342 @@ export const make = Effect.fn("ProjectDb.make")(function* (
       schemaChanged: false,
       source,
     });
+  });
+
+  const enforceDueRetentionLocked = Effect.fn("ProjectDb.enforceDueRetentionLocked")(function* (
+    projectId: ProjectId,
+    root: string,
+    connection: ConnectionWorker,
+    force = false,
+  ) {
+    if ((yield* ProjectReadMode) === "inspect" || projectMoveFence?.isFenced(projectId) === true)
+      return;
+    const now = yield* currentTimeMs;
+    const cached = lastEnforcedRetention.get(root);
+    if (
+      !force &&
+      cached &&
+      calendarDayKeyForInstant(
+        now,
+        isValidIanaTimeZone(cached.timeZone) ? cached.timeZone : "UTC",
+      ) === cached.dayKey
+    ) {
+      return;
+    }
+    const result = yield* Effect.tryPromise({
+      try: () => connection.call("enforceDueRetention", { nowMs: now }, limits.migrate),
+      catch: dbError,
+    });
+    lastEnforcedRetention.set(root, { dayKey: result.dayKey, timeZone: result.timeZone });
+    if (result.applied && result.tables.length > 0) {
+      yield* Effect.tryPromise({
+        try: () => touchBaseIndexTables(root, result.tables),
+        catch: dbError,
+      }).pipe(Effect.ignoreCause({ log: true }));
+      yield* changes.publish({
+        projectId,
+        tables: result.tables,
+        schemaChanged: false,
+        source: "user",
+      });
+    }
+  });
+
+  if (retentionIntervalMs > 0) {
+    yield* Effect.suspend(() =>
+      Effect.gen(function* () {
+        const targets = new Map<string, ProjectId>();
+        for (const [root, projectId] of knownRetentionProjects.entries()) {
+          targets.set(root, projectId);
+        }
+        for (const [root, entry] of connections.entries()) {
+          targets.set(root, entry.projectId);
+        }
+        // Prefer the current project catalog mapping so re-added projects at the same root replace stale IDs (F7).
+        if (listProjects) {
+          const listed = yield* listProjects().pipe(Effect.orElseSucceed(() => []));
+          for (const project of listed) {
+            targets.set(project.workspaceRoot, project.id);
+            if (knownRetentionProjects.has(project.workspaceRoot)) {
+              knownRetentionProjects.set(project.workspaceRoot, project.id);
+            }
+          }
+        }
+        yield* Effect.forEach(
+          [...targets.entries()],
+          ([root, projectId]) =>
+            // Wrap the entire sweep (including stat and worker acquisition) in guardWrite so a concurrent move cannot race (F33).
+            guardWrite(
+              projectId,
+              Effect.gen(function* () {
+                const live = connections.get(root);
+                if (live && live.projectId === projectId && !live.connection.isDiscarded()) {
+                  yield* lock.withLock(
+                    root,
+                    Effect.gen(function* () {
+                      const current = connections.get(root);
+                      if (
+                        !current ||
+                        current.projectId !== projectId ||
+                        current.connection.isDiscarded()
+                      ) {
+                        return;
+                      }
+                      yield* enforceDueRetentionLocked(projectId, root, current.connection, true);
+                    }),
+                  );
+                  return;
+                }
+                // Only sweep closed projects whose SQLite database file already exists on disk.
+                const dbFile = NodePath.join(projectDataDirectory(root), "data.db");
+                const hasDb = yield* Effect.promise(() =>
+                  NodeFSP.stat(dbFile).then(
+                    (stat) => stat.isFile(),
+                    () => false,
+                  ),
+                );
+                if (!hasDb) return;
+                yield* withProject(projectId, (connection, activeRoot) =>
+                  enforceDueRetentionLocked(projectId, activeRoot, connection, true),
+                );
+              }),
+            ).pipe(Effect.ignore),
+          { discard: true },
+        );
+      }),
+    ).pipe(
+      Effect.repeat(Schedule.spaced(Duration.millis(retentionIntervalMs))),
+      Effect.forkIn(scope),
+    );
+  }
+
+  const withReadOnlyWhenFenced = Effect.fn("ProjectDb.withReadOnlyWhenFenced")(function* <A>(
+    projectId: ProjectId,
+    useOpen: (connection: ConnectionWorker, root: string) => Effect.Effect<A, ProjectDbError>,
+    useColdReadOnly: (
+      dataDirectory: string,
+      inspecting: boolean,
+      caller: "app" | "host" | "agent",
+    ) => Effect.Effect<A, ProjectDbError>,
+  ) {
+    const inspecting = (yield* ProjectReadMode) === "inspect";
+    if (!inspecting && projectMoveFence?.isFenced(projectId) !== true) {
+      return yield* withProject(projectId, useOpen);
+    }
+    const project = yield* findProject(projectId);
+    if (Option.isNone(project)) return yield* projectNotFound();
+    const root = project.value.workspaceRoot;
+    return yield* lock.withLock(
+      root,
+      Effect.gen(function* () {
+        yield* cancelIdleClose(root);
+        const current = yield* findProject(projectId);
+        if (Option.isNone(current) || current.value.workspaceRoot !== root) {
+          return yield* projectNotFound();
+        }
+        const cached = connections.get(root);
+        if (
+          cached !== undefined &&
+          cached.projectId === projectId &&
+          !cached.connection.isDiscarded()
+        ) {
+          return yield* useOpen(scopedConnection(cached.connection, yield* ProjectDbCaller), root);
+        }
+        if (cached !== undefined && cached.connection.isDiscarded()) {
+          connections.delete(root);
+        }
+        return yield* useColdReadOnly(
+          projectDataDirectory(root),
+          inspecting,
+          yield* ProjectDbCaller,
+        );
+      }).pipe(Effect.ensuring(scheduleIdleClose(root))),
+    );
+  });
+
+  const transaction = Effect.fn("ProjectDb.transaction")(function* (
+    input: ProjectDbTransactionInput,
+  ) {
+    if ((yield* ProjectReadMode) === "inspect") {
+      if (!input.readOnly)
+        return yield* new ProjectDbError({
+          code: "invalid_request",
+          message: "A read-only transaction is required.",
+        });
+      for (const step of input.steps) yield* checkSize(step.sql, step.params);
+      const request = { steps: input.steps, readOnly: true };
+      const { tables: _, ...result } = yield* withReadOnlyWhenFenced(
+        input.projectId,
+        (connection) =>
+          Effect.tryPromise({
+            try: () => connection.call("transaction", request, limits.query),
+            catch: dbError,
+          }),
+        (directory, _inspect, caller) =>
+          Effect.tryPromise({
+            try: () =>
+              workers.inspect("transactionReadOnly", { directory, request }, limits.query, caller),
+            catch: dbError,
+          }),
+      );
+      return result;
+    }
+    // Guard even readOnly transactions while a project move is fenced so cold fenced projects never open a writable worker or recover migrations.
+    return yield* guardWrite(
+      input.projectId,
+      Effect.gen(function* () {
+        for (const step of input.steps) {
+          yield* checkSize(step.sql, step.params);
+        }
+        return yield* withProject(input.projectId, (connection, root) =>
+          Effect.gen(function* () {
+            // Enforce due retention before any transaction because DML steps such as INSERT ... SELECT can read rows.
+            yield* enforceDueRetentionLocked(input.projectId, root, connection);
+            const { projectId, source, steps, readOnly } = input;
+            const { tables, ...result } = yield* Effect.tryPromise({
+              try: () =>
+                connection.call(
+                  "transaction",
+                  { steps, ...(readOnly !== undefined ? { readOnly } : {}) },
+                  limits.exec,
+                ),
+              catch: dbError,
+            });
+            if (tables.length > 0) {
+              yield* notifyTableWrite(projectId, root, tables, source);
+            }
+            return result;
+          }),
+        );
+      }),
+    );
+  });
+
+  const setTableVisibility = Effect.fn("ProjectDb.setTableVisibility")(function* (
+    input: ProjectDbSetTableVisibilityInput,
+  ) {
+    return yield* guardWrite(
+      input.projectId,
+      withProject(input.projectId, (connection, root) =>
+        Effect.gen(function* () {
+          const result = yield* Effect.tryPromise({
+            try: () =>
+              connection.call(
+                "setTableVisibility",
+                { table: input.table, hidden: input.hidden },
+                limits.exec,
+              ),
+            catch: dbError,
+          });
+          yield* refreshIndex(root, connection, [result.table]);
+          yield* changes.publish({
+            projectId: input.projectId,
+            tables: [result.table],
+            schemaChanged: true,
+            source: "app",
+          });
+          return result;
+        }),
+      ),
+    );
+  });
+
+  const getMetadata = Effect.fn("ProjectDb.getMetadata")(function* ({
+    projectId,
+  }: ProjectDbGetMetadataInput) {
+    if ((yield* ProjectReadMode) === "inspect") {
+      return yield* withReadOnlyWhenFenced(
+        projectId,
+        (connection) =>
+          Effect.tryPromise({
+            try: () => connection.call("getMetadata", null, limits.tables),
+            catch: dbError,
+          }),
+        (directory) =>
+          Effect.tryPromise({
+            try: () => workers.inspect("metadataReadOnly", { directory }, limits.tables),
+            catch: dbError,
+          }),
+      );
+    }
+    return yield* guardWrite(
+      projectId,
+      withProject(projectId, (connection, root) =>
+        Effect.gen(function* () {
+          yield* enforceDueRetentionLocked(projectId, root, connection);
+          return yield* Effect.tryPromise({
+            try: () => connection.call("getMetadata", null, limits.tables),
+            catch: dbError,
+          });
+        }),
+      ),
+    );
+  });
+
+  const previewRetentionPolicy = Effect.fn("ProjectDb.previewRetentionPolicy")(
+    ({ projectId, policy }: ProjectDbPreviewRetentionInput) =>
+      guardWrite(
+        projectId,
+        withProject(projectId, (connection) =>
+          Effect.gen(function* () {
+            const now = yield* currentTimeMs;
+            return yield* Effect.tryPromise({
+              try: () =>
+                connection.call("previewRetentionPolicy", { policy, nowMs: now }, limits.query),
+              catch: dbError,
+            });
+          }),
+        ),
+      ),
+  );
+
+  const applyRetentionPolicy = Effect.fn("ProjectDb.applyRetentionPolicy")(function* (
+    input: ProjectDbApplyRetentionInput,
+  ) {
+    return yield* guardWrite(
+      input.projectId,
+      withProject(input.projectId, (connection, root) =>
+        Effect.gen(function* () {
+          const now = yield* currentTimeMs;
+          const { tables, ...result } = yield* Effect.tryPromise({
+            try: () =>
+              connection.call(
+                "applyRetentionPolicy",
+                {
+                  options: {
+                    expectedDataVersion: input.expectedDataVersion,
+                    expectedDayKey: input.expectedDayKey,
+                    policy: input.policy,
+                  },
+                  nowMs: now,
+                },
+                limits.migrate,
+              ),
+            catch: dbError,
+          });
+          if (result.status === "applied") {
+            knownRetentionProjects.set(root, input.projectId);
+            lastEnforcedRetention.set(root, {
+              dayKey: result.dayKey,
+              timeZone: input.policy.timeZone,
+            });
+            if (tables.length > 0) {
+              yield* Effect.tryPromise({
+                try: () => touchBaseIndexTables(root, tables),
+                catch: dbError,
+              }).pipe(Effect.ignoreCause({ log: true }));
+              yield* changes.publish({
+                projectId: input.projectId,
+                tables,
+                schemaChanged: false,
+                source: input.source,
+              });
+            }
+          }
+          return result;
+        }),
+      ),
+    );
   });
 
   const exec = Effect.fn("ProjectDb.exec")(function* (input: ProjectDbExecInput) {
@@ -506,6 +953,7 @@ export const make = Effect.fn("ProjectDb.make")(function* (
         Effect.gen(function* () {
           const migrations = exit._tag === "Success" ? [...recovered, exit.value] : recovered;
           if (!migrations.length) return;
+          lastEnforcedRetention.delete(root);
           const touchedTables = migrations.flatMap((item) => item.tables);
           yield* refreshIndex(root, connection, touchedTables);
           yield* Effect.forEach(migrations, (item) => publishMigration(projectId, item), {
@@ -533,58 +981,28 @@ export const make = Effect.fn("ProjectDb.make")(function* (
     };
   });
 
-  const withReadOnlyWhenFenced = Effect.fn("ProjectDb.withReadOnlyWhenFenced")(function* <A>(
-    projectId: ProjectId,
-    useOpen: (connection: ConnectionWorker, root: string) => Effect.Effect<A, ProjectDbError>,
-    useColdReadOnly: (dataDirectory: string) => Effect.Effect<A, ProjectDbError>,
-  ) {
-    if (projectMoveFence?.isFenced(projectId) !== true) {
-      return yield* withProject(projectId, useOpen);
-    }
-    const project = yield* findProject(projectId);
-    if (Option.isNone(project)) return yield* projectNotFound();
-    const root = project.value.workspaceRoot;
-    return yield* lock.withLock(
-      root,
-      Effect.gen(function* () {
-        yield* cancelIdleClose(root);
-        const current = yield* findProject(projectId);
-        if (Option.isNone(current) || current.value.workspaceRoot !== root) {
-          return yield* projectNotFound();
-        }
-        const cached = connections.get(root);
-        if (
-          cached !== undefined &&
-          cached.projectId === projectId &&
-          !cached.connection.isDiscarded()
-        ) {
-          return yield* useOpen(cached.connection, root);
-        }
-        if (cached !== undefined && cached.connection.isDiscarded()) {
-          connections.delete(root);
-        }
-        return yield* useColdReadOnly(projectDataDirectory(root));
-      }).pipe(Effect.ensuring(scheduleIdleClose(root))),
-    );
-  });
-
   const tables = Effect.fn("ProjectDb.tables")(({ projectId }: ProjectDbTablesInput) =>
     withReadOnlyWhenFenced(
       projectId,
       (connection, root) =>
-        Effect.tryPromise({
-          try: () => connection.call("tables", null, limits.tables),
-          catch: dbError,
-        }).pipe(
+        enforceDueRetentionLocked(projectId, root, connection).pipe(
+          Effect.andThen(
+            Effect.tryPromise({
+              try: () => connection.call("tables", null, limits.tables),
+              catch: dbError,
+            }),
+          ),
           Effect.tap(() =>
-            projectMoveFence?.isFenced(projectId) === true
-              ? Effect.void
-              : refreshIndex(root, connection),
+            Effect.flatMap(ProjectReadMode, (mode) =>
+              mode === "inspect" || projectMoveFence?.isFenced(projectId) === true
+                ? Effect.void
+                : refreshIndex(root, connection),
+            ),
           ),
         ),
-      (dataDirectory) =>
+      (dataDirectory, _inspect, caller) =>
         Effect.tryPromise({
-          try: () => workers.tablesReadOnly(dataDirectory, limits.tables),
+          try: () => workers.tablesReadOnly(dataDirectory, limits.tables, caller),
           catch: dbError,
         }),
     ),
@@ -610,20 +1028,160 @@ export const make = Effect.fn("ProjectDb.make")(function* (
     yield* Effect.addFinalizer(() => spaceFolders.registerBaseTableCatalogLookup(null));
   }
 
+  const appRecords = Effect.fn("ProjectDb.appRecords")(function* (
+    projectId: ProjectId,
+    input: ProjectRecordScope,
+    check: Effect.Effect<void, ProjectDbError> = Effect.void,
+  ) {
+    const writing = input.request.operation === "put" || input.request.operation === "delete";
+    if (
+      !input.read.length ||
+      (writing && (!input.write.length || (yield* ProjectReadMode) === "inspect")) ||
+      !input.schema.tables.some((t) => t.name === input.request.table)
+    )
+      return yield* new ProjectDbError({
+        code: "reserved_table",
+        message: "No permission for this App table.",
+      });
+    const code = recordPolicy(input).validate();
+    if (code)
+      return yield* new ProjectDbError({ code, message: "Invalid or unauthorized record." });
+    const use = (connection: ConnectionWorker) =>
+      check.pipe(
+        Effect.andThen(
+          Effect.tryPromise({
+            try: () => connection.call("appRecords", input, writing ? limits.exec : limits.query),
+            catch: dbError,
+          }),
+        ),
+      );
+    if (!writing)
+      return yield* withReadOnlyWhenFenced(projectId, use, (directory) =>
+        check.pipe(
+          Effect.andThen(
+            Effect.tryPromise({
+              try: () =>
+                workers.inspect("appRecordsReadOnly", { directory, scope: input }, limits.query),
+              catch: dbError,
+            }),
+          ),
+        ),
+      ).pipe(Effect.provideService(ProjectReadMode, "inspect"));
+    return yield* guardWrite(
+      projectId,
+      withProject(
+        projectId,
+        (connection, root) =>
+          Effect.gen(function* () {
+            const { committed, ...saved } = yield* use(connection);
+            if (committed) {
+              lastEnforcedRetention.delete(root);
+              yield* refreshIndex(root, connection, committed.tables);
+              yield* changes.publish({ projectId, source: "app", ...committed });
+            }
+            return saved;
+          }),
+        (directory) =>
+          Effect.gen(function* () {
+            // Never initialize an incompatible legacy database just to report a conflict.
+            yield* check;
+            const status = yield* Effect.tryPromise({
+              try: () =>
+                workers.inspect(
+                  "appStorageReadOnly",
+                  { directory, schema: input.schema },
+                  limits.tables,
+                ),
+              catch: dbError,
+            });
+            if (status === "conflict")
+              return yield* new ProjectDbError({
+                code: "reserved_table",
+                message: "Project App table conflict.",
+              });
+            if (
+              status === "memory" &&
+              (input.request.operation !== "put" || input.request.args.expectedRevision !== null)
+            )
+              return yield* new ProjectDbError({
+                code: "conflict",
+                message: "The record no longer exists.",
+              });
+            yield* check;
+          }),
+      ),
+    );
+  });
   return ProjectDb.of({
+    accessBase: Effect.fn("ProjectDb.accessBase")(function* (projectId, input) {
+      const writing = input.action === "commit" || input.action === "cancel";
+      if (
+        projectMoveFence?.isFenced(projectId) ||
+        (writing && (yield* ProjectReadMode) === "inspect")
+      )
+        return yield* new ProjectDbError({
+          code: "invalid_request",
+          message: "This Base is temporarily read-only.",
+        });
+      const use = withProject(projectId, (connection, root) =>
+        Effect.gen(function* () {
+          yield* enforceDueRetentionLocked(projectId, root, connection);
+          const result = yield* Effect.tryPromise({
+            try: () =>
+              connection.call(
+                "accessBase",
+                { ...input, app: false, x: false },
+                writing ? limits.exec : limits.query,
+              ),
+            catch: dbError,
+          });
+          if (result.changed) yield* notifyTableWrite(projectId, root, [result.changed], "agent");
+          return result;
+        }),
+      );
+      return yield* writing ? guardWrite(projectId, use) : use;
+    }),
+    appRecords,
+    inspectAppStorage: Effect.fn("ProjectDb.inspectAppStorage")(
+      (projectId: ProjectId, schema: ProjectAppSchema) =>
+        withReadOnlyWhenFenced(
+          projectId,
+          (connection) =>
+            Effect.tryPromise({
+              try: () => connection.call("appStorage", schema, limits.tables),
+              catch: dbError,
+            }),
+          (directory) =>
+            Effect.tryPromise({
+              try: () =>
+                workers.inspect("appStorageReadOnly", { directory, schema }, limits.tables),
+              catch: dbError,
+            }),
+        ).pipe(Effect.provideService(ProjectReadMode, "inspect")),
+    ),
     query: Effect.fn("ProjectDb.query")(({ projectId, ...input }: ProjectDbQueryInput) =>
       checkSize(input.sql, input.params).pipe(
         Effect.andThen(
           withReadOnlyWhenFenced(
             projectId,
-            (connection) =>
+            (connection, root) =>
+              enforceDueRetentionLocked(projectId, root, connection).pipe(
+                Effect.andThen(
+                  Effect.tryPromise({
+                    try: () => connection.call("query", input, limits.query),
+                    catch: dbError,
+                  }),
+                ),
+              ),
+            (dataDirectory, inspecting, caller) =>
               Effect.tryPromise({
-                try: () => connection.call("query", input, limits.query),
-                catch: dbError,
-              }),
-            (dataDirectory) =>
-              Effect.tryPromise({
-                try: () => workers.queryReadOnly(dataDirectory, input, limits.query),
+                try: () =>
+                  workers.queryReadOnly(
+                    dataDirectory,
+                    { ...input, emptyIfMissing: inspecting },
+                    limits.query,
+                    caller,
+                  ),
                 catch: dbError,
               }),
           ),
@@ -631,12 +1189,18 @@ export const make = Effect.fn("ProjectDb.make")(function* (
       ),
     ),
     exec,
+    transaction,
+    setTableVisibility,
+    getMetadata,
+    previewRetentionPolicy,
+    applyRetentionPolicy,
     updateRow,
     updateAttachments,
     verifyAttachmentTarget: Effect.fn("ProjectDb.verifyAttachmentTarget")(function* ({
       projectId,
       ...input
     }: ProjectDbVerifyAttachmentTargetInput) {
+      const caller = yield* ProjectDbCaller;
       yield* checkSize(input.table, [input.column, input.tableId, input.recordRevision]);
       const project = yield* findProject(projectId);
       if (Option.isNone(project)) return yield* projectNotFound();
@@ -656,7 +1220,14 @@ export const make = Effect.fn("ProjectDb.make")(function* (
             !cached.connection.isDiscarded()
           ) {
             return yield* Effect.tryPromise({
-              try: () => cached.connection.call("verifyAttachmentTarget", input, limits.query),
+              try: () =>
+                cached.connection.call(
+                  "verifyAttachmentTarget",
+                  input,
+                  limits.query,
+                  undefined,
+                  caller,
+                ),
               catch: dbError,
             });
           }
@@ -669,6 +1240,7 @@ export const make = Effect.fn("ProjectDb.make")(function* (
                 projectDataDirectory(root),
                 input,
                 limits.query,
+                caller,
               ),
             catch: dbError,
           });
@@ -1000,20 +1572,37 @@ export const make = Effect.fn("ProjectDb.make")(function* (
     }),
     subscribe: (input) =>
       Stream.unwrap(
-        // bottega: Keep cold fenced subscriptions strictly read-only so they never create data.db or WAL sidecars.
-        withReadOnlyWhenFenced(
-          input.projectId,
-          (connection) =>
-            Effect.tryPromise({
-              try: () => connection.call("check", null, limits.tables),
-              catch: dbError,
-            }).pipe(Effect.as(changes.subscribe(input))),
-          (dataDirectory) =>
-            Effect.tryPromise({
-              try: () => workers.tablesReadOnly(dataDirectory, limits.tables),
-              catch: dbError,
-            }).pipe(Effect.as(changes.subscribe(input))),
-        ),
+        Effect.gen(function* () {
+          if ((yield* ProjectReadMode) === "inspect") {
+            // Register in memory under the project lock even before its first table exists.
+            const project = yield* findProject(input.projectId);
+            if (Option.isNone(project)) return yield* projectNotFound();
+            const root = project.value.workspaceRoot;
+            return yield* lock.withLock(
+              root,
+              Effect.gen(function* () {
+                const current = yield* findProject(input.projectId);
+                if (Option.isNone(current) || current.value.workspaceRoot !== root)
+                  return yield* projectNotFound();
+                return yield* changes.watch(input);
+              }),
+            );
+          }
+          // bottega: Keep cold fenced subscriptions strictly read-only so they never create data.db or WAL sidecars.
+          return yield* withReadOnlyWhenFenced(
+            input.projectId,
+            (connection) =>
+              Effect.tryPromise({
+                try: () => connection.call("check", null, limits.tables),
+                catch: dbError,
+              }).pipe(Effect.as(changes.subscribe(input))),
+            (dataDirectory) =>
+              Effect.tryPromise({
+                try: () => workers.tablesReadOnly(dataDirectory, limits.tables),
+                catch: dbError,
+              }).pipe(Effect.as(changes.subscribe(input))),
+          );
+        }),
       ),
   });
 });
@@ -1038,7 +1627,16 @@ export const layer = Layer.effect(
               : projects.get(id).pipe(Effect.mapError(dbError)),
           ),
         ),
-      { recordBaseTableCards },
+      {
+        recordBaseTableCards,
+        listProjects: () =>
+          projects.listShells().pipe(
+            Effect.map((shells) =>
+              shells.map((shell) => ({ id: shell.id, workspaceRoot: shell.workspaceRoot })),
+            ),
+            Effect.mapError(dbError),
+          ),
+      },
     );
   }),
 ).pipe(Layer.provide(ProjectStore.layer));

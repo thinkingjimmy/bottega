@@ -529,7 +529,7 @@ it("hides mobile checkboxes until selection mode is active, opens calculations i
           view={{ kind: "table", id: "all", name: "All", config: {} }}
           writable
           mobile
-          mobileSelection={{ active: false, selected: {}, toggle: noop }}
+          selection={{ active: false, selected: {}, toggle: noop, clear: noop }}
           savingView={false}
           overlay={(items) => items}
           edit={noop}
@@ -1310,7 +1310,7 @@ it("switches four row heights, preserves multiline text in compact overlay and p
           view={{ kind: "table", id: "media", name: "Media", config: { rowHeight: "tall" } }}
           writable={false}
           mobile
-          mobileSelection={{ active: false, selected: {}, toggle: noop }}
+          selection={{ active: false, selected: {}, toggle: noop, clear: noop }}
           savingView={false}
           overlay={(items) => items}
           edit={noop}
@@ -1358,7 +1358,7 @@ it("switches four row heights, preserves multiline text in compact overlay and p
           view={{ kind: "table", id: "media", name: "Media", config: { rowHeight: "compact" } }}
           writable={false}
           mobile
-          mobileSelection={{ active: false, selected: {}, toggle: noop }}
+          selection={{ active: false, selected: {}, toggle: noop, clear: noop }}
           savingView={false}
           overlay={(items) => items}
           edit={noop}

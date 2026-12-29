@@ -194,6 +194,8 @@ import IconUserX from "@tabler/icons-react-native/IconUserX";
 import IconUserQuestion from "@tabler/icons-react-native/IconUserQuestion";
 import IconUserPlus from "@tabler/icons-react-native/IconUserPlus";
 import IconUsers from "@tabler/icons-react-native/IconUsers";
+// bottega: Match the wallet icon in the App catalog.
+import IconWallet from "@tabler/icons-react-native/IconWallet";
 import IconWifi from "@tabler/icons-react-native/IconWifi";
 import IconWifiOff from "@tabler/icons-react-native/IconWifiOff";
 import IconWorld from "@tabler/icons-react-native/IconWorld";
@@ -208,6 +210,8 @@ import { TrackTabIcon, TrackTabIconFilled } from "../../features/apps/workspace/
 const ANDROID_ICON_BY_SF_SYMBOL = {
   // bottega: Match the attachment and creation icons in the composer sheet.
   macwindow: IconAppWindow,
+  // bottega: Match the wallet icon in the App catalog.
+  "wallet.pass": IconWallet,
   paperclip: IconPaperclip,
   // bottega: Match the letter editor’s iOS send button.
   paperplane: IconSend,

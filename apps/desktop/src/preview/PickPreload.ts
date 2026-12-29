@@ -2073,6 +2073,8 @@ const SPACE_TOOLBAR_EVENT_KINDS = new Set([
   "space_delete",
   "card_close",
   "space_toolbar_drag_region",
+  // bottega: Merged Multi-column Open Artifact header hover bridge.
+  "thread_header_hover",
   "space_toolbar_ready",
   "space_toolbar_error",
 ]);

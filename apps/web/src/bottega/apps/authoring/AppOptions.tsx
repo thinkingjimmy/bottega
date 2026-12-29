@@ -24,15 +24,8 @@ import {
 import { useThreadShell } from "~/state/entities";
 import { useEnvironmentQuery } from "~/state/query";
 import { threadFamilies } from "~/state/threads";
-import {
-  appAiLog,
-  appAiSettings,
-  appDetail,
-  appVersions,
-  restoreApp,
-  runAppCommand,
-  saveAppAiSettings,
-} from "../appRpc";
+import { appVersions, restoreApp, runAppCommand } from "../appRpc";
+import { FileSettings } from "../WorkspaceAccess";
 import { AppAiModelChoice } from "./AppAiModelChoice";
 
 export type AppOption = "versions" | "settings";
@@ -198,20 +191,7 @@ function AppVersionRow({
 }
 
 function AiSettings({ app, environmentId }: { app: AppSummary; environmentId: EnvironmentId }) {
-  const gt = useGT();
-  const locale = useLocale();
-  const registry = useContext(RegistryContext);
   const ref = { projectId: app.projectId, appId: app.appId };
-  const target = { environmentId, input: ref };
-  const detail = useEnvironmentQuery(appDetail(target));
-  const settings = useEnvironmentQuery(appAiSettings(target));
-  const log = useEnvironmentQuery(appAiLog(target));
-  const canSave = useAtomValue(saveAppAiSettings.permissionAtom(environmentId));
-  const [error, setError] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const time = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
-  const functions = detail.data?.manifest.ai?.functions ?? [];
-
   return (
     <>
       <DialogHeader>
@@ -222,76 +202,10 @@ function AiSettings({ app, environmentId }: { app: AppSummary; environmentId: En
       </DialogHeader>
       <DialogPanel>
         <div className="space-y-5">
-          {error || settings.error || log.error ? (
-            <p role="alert" className="text-sm text-destructive">
-              <T>Could not access app AI settings.</T>
-            </p>
+          {app.hasProjectFiles ? (
+            <FileSettings environmentId={environmentId} owner={{ kind: "project", ...ref }} />
           ) : null}
-          <AppAiModelChoice
-            environmentId={environmentId}
-            selection={settings.data?.aiModelSelection ?? null}
-            label={gt`Agent for AI calls`}
-            follow={gt`Use global setting`}
-            disabled={!canSave || !settings.data || saving}
-            update={async (aiModelSelection) => {
-              setSaving(true);
-              setError(false);
-              try {
-                await runAppCommand(registry, saveAppAiSettings, {
-                  environmentId,
-                  input: { ...ref, settings: { aiModelSelection } },
-                });
-                settings.refresh();
-              } catch {
-                setError(true);
-              }
-              setSaving(false);
-            }}
-          />
-          <section className="space-y-2">
-            <h3 className="text-sm font-medium">
-              <T>Declared functions</T>
-            </h3>
-            {functions.length ? (
-              <ul className="space-y-2">
-                {functions.map(({ name, description }) => (
-                  <li key={name} className="text-sm">
-                    <code>{name}</code>
-                    <p className="text-xs text-muted-foreground">{description}</p>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                <T>This app has no AI functions.</T>
-              </p>
-            )}
-          </section>
-          <section className="space-y-2">
-            <h3 className="text-sm font-medium">
-              <T>AI call history</T>
-            </h3>
-            {!log.data?.length ? (
-              <p className="text-sm text-muted-foreground">
-                <T>No calls yet.</T>
-              </p>
-            ) : (
-              <ul className="divide-y divide-border">
-                {log.data.map((entry) => (
-                  <li key={entry.id} className="grid gap-1 py-2 text-sm">
-                    <span>
-                      {entry.name} · {entry.model}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {entry.status === "completed" ? <T>Completed</T> : <T>Failed</T>} ·{" "}
-                      {time.format(new Date(entry.at))} ·{" "}
-                      {(entry.durationMs / 1000).toLocaleString(locale)}s
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <AppAiModelChoice environmentId={environmentId} target={ref} />
         </div>
       </DialogPanel>
     </>

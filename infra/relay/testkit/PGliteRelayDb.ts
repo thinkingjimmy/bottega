@@ -37,6 +37,9 @@ export const insideTransaction = Effect.gen(function* () {
   return (yield* TxDepth) > 0;
 });
 
+/** Runs queries as if on their own connection, so a story can hold one while others continue. */
+export const onSeparateConnection = Effect.provideService(HoldsLock, true);
+
 const execSql = (pg: PGlite, sqlText: string) =>
   Effect.tryPromise({
     try: () => pg.exec(sqlText),

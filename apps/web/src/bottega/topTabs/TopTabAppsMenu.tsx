@@ -18,8 +18,9 @@ import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { T, useGT } from "gt-react";
-import { AppWindow, CheckIcon } from "lucide-react";
+import { CheckIcon } from "lucide-react";
 
+import { AppIcon } from "../apps/AppIcon";
 import { IssueGlyph } from "~/components/issue/issuePresentation";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import {
@@ -137,6 +138,7 @@ export function TopTabAppsMenu() {
     key: string;
     label: string;
     isTable: boolean;
+    icon?: string;
     isActive: boolean;
     attention?: BaseTableAttentionState;
     onSelect: () => void;
@@ -198,6 +200,7 @@ export function TopTabAppsMenu() {
         key: `app:${envId}:${key}`,
         label: app.name,
         isTable: false,
+        icon: app.icon,
         isActive: activePath === `/apps/${encodeURIComponent(app.projectId)}/${app.appId}`,
         envId,
         ...(appTasks ? { appTasks } : {}),
@@ -259,11 +262,7 @@ export function TopTabAppsMenu() {
               {pinnedEntries.map((entry) => (
                 <div key={entry.key}>
                   <MenuItem onClick={entry.onSelect}>
-                    {entry.isTable ? (
-                      <SidebarGridIcon table />
-                    ) : (
-                      <AppWindow className="size-4 shrink-0" />
-                    )}
+                    {entry.isTable ? <SidebarGridIcon table /> : <AppIcon icon={entry.icon} />}
                     <span className="min-w-0 flex-1 truncate">{entry.label}</span>
                     {entry.attention ? (
                       <span

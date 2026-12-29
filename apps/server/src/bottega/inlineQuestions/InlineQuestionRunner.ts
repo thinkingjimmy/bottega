@@ -835,11 +835,13 @@ const make = Effect.gen(function* () {
             ...(omittedNotice === null ? {} : { omittedContextNotice: omittedNotice }),
           });
         } else if (terminal.status === "cancelled" || terminal.status === "interrupted") {
+          const reason = terminal.status === "interrupted" ? { errorCode: "interrupted" } : {};
           yield* store
             .updateEntryState({
               mainThreadId,
               entryId,
               status: "cancelled",
+              ...reason,
               executionPath: finalPath,
               assistantText: finalText,
               omittedContextNotice: omittedNotice,
@@ -851,6 +853,7 @@ const make = Effect.gen(function* () {
             questionId: question.id,
             entryId,
             status: "cancelled",
+            ...reason,
           });
         } else {
           const failureMessage =

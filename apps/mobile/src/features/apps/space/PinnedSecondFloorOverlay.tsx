@@ -37,6 +37,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { AppIcon } from "../AppIcon";
 import { CompactBrandTitle } from "../../../components/CompactBrandTitle";
 import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicator";
 import { SymbolView } from "../../../components/ui/AppSymbol";
@@ -55,6 +56,7 @@ import { WorkspaceWordmark } from "../workspace/WorkspaceWordmark";
 import { PINNED_SKY_COLOR, PinnedFloorSky } from "./PinnedFloorSky";
 import { PinnedPullDots } from "./PinnedPullDots";
 import {
+  PINNED_IOS_CURTAIN_RADIUS,
   PINNED_IOS_NAV_ROW_HEIGHT,
   PINNED_IOS_PARKED_HEADER_HEIGHT,
   PINNED_ICON_COLORS,
@@ -735,11 +737,8 @@ function PinnedSecondFloorSurface(props: {
     opacity: pullDistance.value > 0 ? 1 : 0,
   }));
 
-  const radius = useDerivedValue(() =>
-    interpolate(pullDistance.value, [0, 96], [0, PINNED_CURTAIN_RADIUS], Extrapolation.CLAMP),
-  );
   const topFloorClipStyle = useAnimatedStyle(() => ({
-    height: restTop + pullDistance.value + radius.value,
+    height: restTop + pullDistance.value + sync.value.curtainRadius,
   }));
 
   const floorBackdropFadeStyle = useAnimatedStyle(() => ({
@@ -749,9 +748,6 @@ function PinnedSecondFloorSurface(props: {
   const headerCurtainOuterStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: restTop + pullDistance.value }],
     height: sync.value.headerBandHeight,
-    backgroundColor: interpolateColor(frost.value, [0, 1], [curtainBackground, "#303030"]),
-    borderTopLeftRadius: radius.value,
-    borderTopRightRadius: radius.value,
     shadowOpacity: interpolate(
       pullDistance.value,
       [0, 80],
@@ -760,9 +756,12 @@ function PinnedSecondFloorSurface(props: {
     ),
   }));
 
-  const headerCurtainInnerStyle = useAnimatedStyle(() => ({
-    borderTopLeftRadius: radius.value,
-    borderTopRightRadius: radius.value,
+  // Uniform borderRadius enables CALayer's continuous corner curve on iOS; extending below
+  // the clipped header hides the bottom corners while keeping true continuous top corners.
+  const headerCurtainSurfaceStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(frost.value, [0, 1], [curtainBackground, "#303030"]),
+    borderRadius: sync.value.curtainRadius,
+    borderCurve: "continuous" as const,
   }));
 
   const headerTopPaddingStyle = useAnimatedStyle(() => ({
@@ -850,7 +849,11 @@ function PinnedSecondFloorSurface(props: {
         </Animated.View>
 
         <Animated.View style={[styles.headerCurtainShadow, headerCurtainOuterStyle]}>
-          <Animated.View style={[styles.headerCurtainInner, headerCurtainInnerStyle]}>
+          <View style={styles.headerCurtainInner}>
+            <Animated.View
+              pointerEvents="none"
+              style={[styles.headerCurtainSurface, headerCurtainSurfaceStyle]}
+            />
             <Pressable
               testID="pinned-floor-return-header"
               accessibilityRole="button"
@@ -868,7 +871,7 @@ function PinnedSecondFloorSurface(props: {
                 grabPillAnimatedStyle={grabPillAnimatedStyle}
               />
             </Pressable>
-          </Animated.View>
+          </View>
         </Animated.View>
       </Animated.View>
     </GestureDetector>
@@ -913,6 +916,8 @@ function PinnedBentoCard(props: {
         <View style={[styles.cardIconBox, { backgroundColor: PINNED_ICON_COLORS[card.tone] }]}>
           {opening ? (
             <AppActivityIndicator size="small" color="#fff" />
+          ) : card.appIcon ? (
+            <AppIcon icon={card.appIcon} size="pinned" />
           ) : (
             <SymbolView name={card.icon} size={21} tintColor="#ffffff" type="monochrome" />
           )}
@@ -1066,12 +1071,19 @@ const styles = StyleSheet.create({
     flex: 1,
     overflow: "hidden",
   },
+  headerCurtainSurface: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: -PINNED_IOS_CURTAIN_RADIUS,
+  },
   headerReturnPressable: {
     flex: 1,
   },
   grabPill: {
     position: "absolute",
-    top: 6,
+    top: 7,
     alignSelf: "center",
     width: 34,
     height: 3.5,

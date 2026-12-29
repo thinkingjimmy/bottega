@@ -9,7 +9,12 @@
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import type { ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { AppCheckResult, AppCheckStep, AppRef } from "@t3tools/contracts/bottega";
+import {
+  isStrictSandboxAppManifest,
+  type AppCheckResult,
+  type AppCheckStep,
+  type AppRef,
+} from "@t3tools/contracts/bottega";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Context from "effect/Context";
@@ -29,13 +34,23 @@ import { AppRegistry } from "../AppRegistry.ts";
 import { appError, mapAppError } from "../AppPaths.ts";
 import { checkManifest, copyWorkingDirectory, workingFingerprint } from "../AppVersions.ts";
 import { runCheckPass } from "./fixture.ts";
-import { inspectHtmlNavigation, scriptNavigatesAway, type ScriptSourceType } from "./navigation.ts";
+import {
+  inspectHtmlExternalResources,
+  inspectHtmlNavigation,
+  scriptHasExternalResources,
+  scriptNavigatesAway,
+  type ScriptSourceType,
+} from "./navigation.ts";
 import { appCheckReport, type CheckFinding } from "./report.ts";
 
 const isHtml = (name: string) => /\.html?$/i.test(name);
 
-async function staticFindings(draft: string): Promise<CheckFinding[]> {
+async function staticFindings(
+  draft: string,
+  options?: { readonly strictNoExternalResources?: boolean },
+): Promise<CheckFinding[]> {
   const findings: CheckFinding[] = [];
+  const strict = options?.strictNoExternalResources === true;
   const files = (await NodeFSP.readdir(draft, { recursive: true, withFileTypes: true })).filter(
     (file) => file.isFile(),
   );
@@ -56,6 +71,7 @@ async function staticFindings(draft: string): Promise<CheckFinding[]> {
       });
     }
     let navigates: boolean;
+    let hasExternalResources = false;
     if (isHtml(relative)) {
       const inspection = inspectHtmlNavigation(text, relative);
       for (const { path: scriptPath, sourceType } of inspection.scripts) {
@@ -64,13 +80,28 @@ async function staticFindings(draft: string): Promise<CheckFinding[]> {
         scriptModes.set(scriptPath, modes);
       }
       navigates = inspection.navigates;
+      if (strict) hasExternalResources = inspectHtmlExternalResources(text);
     } else {
       navigates = scriptNavigatesAway(text, relative, scriptModes.get(relative));
+      if (strict)
+        hasExternalResources = scriptHasExternalResources(
+          text,
+          relative,
+          scriptModes.get(relative),
+        );
     }
     if (navigates) {
       findings.push({
         level: "error",
         message: "Keep the App inside its frame. Replace page navigation with an internal view.",
+        file: relative,
+      });
+    }
+    if (hasExternalResources) {
+      findings.push({
+        level: "error",
+        message:
+          "Apps with browser observation must be self-contained and cannot load external scripts, stylesheets, or resources.",
         file: relative,
       });
     }
@@ -113,7 +144,10 @@ const make = Effect.gen(function* () {
       catch: mapAppError,
     });
     const findings = yield* Effect.tryPromise({
-      try: () => staticFindings(draft),
+      try: () =>
+        staticFindings(draft, {
+          strictNoExternalResources: isStrictSandboxAppManifest(manifest),
+        }),
       catch: mapAppError,
     });
     const tables = yield* database.tables({ projectId: ref.projectId });
@@ -159,7 +193,7 @@ const make = Effect.gen(function* () {
           empty,
           steps,
           findings,
-        }).pipe(Effect.provideContext(browserServices));
+        }).pipe(Effect.scoped, Effect.provideContext(browserServices));
       }).pipe(
         Effect.scoped,
         Effect.catch((error) => {

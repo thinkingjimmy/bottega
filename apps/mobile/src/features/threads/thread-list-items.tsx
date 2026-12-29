@@ -351,6 +351,8 @@ function ThreadListSection(props: RouteCThreadListSectionProps) {
 const ThreadListSectionDivider = memo(function ThreadListSectionDivider(props: {
   readonly label: string;
   readonly pane?: "screen" | "sidebar";
+  // bottega: Forward proximity-aware section break spacing.
+  readonly topBreak?: RouteCThreadListSectionProps["topBreak"];
 }) {
   return <ThreadListSection {...props} />;
 });
@@ -361,8 +363,8 @@ type ThreadListShelfHeaderProps = {
   readonly expanded: boolean;
   readonly onToggle: () => void;
   readonly pane?: "screen" | "sidebar";
-  // bottega: First section omits top whitespace gap.
-  readonly first?: boolean | undefined;
+  // bottega: Forward proximity-aware section break spacing.
+  readonly topBreak?: RouteCThreadListSectionProps["topBreak"];
 };
 
 const TRIAGE_MENU_ACTION_IDS = new Set(["settle", "snooze", "unsettle", "unsnooze"]);
@@ -416,8 +418,8 @@ function ThreadListShelfHeader(
           : gt`${{ label }} (${{ count: props.count }})`
       }
       pane={props.pane}
-      // bottega: Forward Route C first-section spacing and semantic icons.
-      first={props.first}
+      // bottega: Forward proximity topBreak and semantic icons.
+      topBreak={props.topBreak}
       icon={copy.icon}
       iconTintClassName={copy.iconTint}
       tone={props.kind === "snoozed" ? "snoozed" : "default"}
@@ -882,6 +884,8 @@ export const ThreadListPendingRow = memo(function ThreadListPendingRow(props: {
   readonly environmentAvailability?: EnvironmentListIssue | undefined;
   readonly pane?: "screen" | "sidebar";
   readonly showPendingDivider: boolean;
+  // bottega: Forward proximity-aware section break spacing to the Unsent divider.
+  readonly pendingTopBreak?: RouteCThreadListSectionProps["topBreak"];
   /** The thread jump shortcut, while its modifier is held. */
   readonly jumpHint?: string | undefined;
   readonly showTrailingDivider?: boolean;
@@ -990,6 +994,8 @@ export const ThreadListPendingRow = memo(function ThreadListPendingRow(props: {
         <ThreadListSectionDivider
           label={gt({ context: "section of tasks not yet sent" })`Unsent`}
           pane={props.pane}
+          // bottega: Omit top divider when Unsent starts the list.
+          topBreak={props.pendingTopBreak}
         />
       ) : null}
       {/* Wrapped so the hint lands on the task, below any section divider. */}

@@ -677,11 +677,12 @@ it("filters creations accurately across Home, Project root, Subfolder, and subfo
   ).toEqual([]);
 
   // Toggling searchProjectScope expands search to the whole project.
+  const firstArtifact = sampleItems[0] as Extract<SpaceItem, { kind: "artifact" }>;
   expect(
     filterSpaceItemsForLocation({
       items: [
         ...sampleItems,
-        { ...sampleItems[0]!, environmentId: env2, projectId: projOps, title: "Remote pricing" },
+        { ...firstArtifact, environmentId: env2, projectId: projOps, title: "Remote pricing" },
       ],
       projectScope: new Set([
         spaceProjectFilterKey(env1, projWeb),

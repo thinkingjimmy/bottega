@@ -9,9 +9,10 @@ import { useAtomValue } from "@effect/atom-react";
 import { Link } from "@tanstack/react-router";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { AppSummary } from "@t3tools/contracts/bottega";
-import { AppWindow, ChevronLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { T } from "gt-react";
 import type { ReactNode } from "react";
+import { AppIcon } from "../apps/AppIcon";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { IssueGlyph } from "~/components/issue/issuePresentation";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
@@ -21,6 +22,7 @@ import { environmentAtomList, environmentIdsKey } from "~/state/environmentAtomL
 import { useConnectedEnvironmentIds } from "~/state/environments";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { appList } from "../apps/appRpc";
+import { InstalledAppsSection } from "../apps/InstalledAppsSection";
 import { directoryCatalogGroups, directoryEnvironmentIds } from "./AppDirectory.logic";
 import { AppListingIcon } from "./AppListing";
 import { SpaceDirectoryCover } from "./space/SpaceDirectoryCover";
@@ -106,7 +108,7 @@ function Card({
   label: ReactNode;
   description: ReactNode;
   project?: string;
-  icon?: ReactNode;
+  icon: ReactNode;
 }) {
   return (
     <li className="min-w-0">
@@ -119,11 +121,7 @@ function Card({
         }}
         className="flex h-full min-w-0 items-start gap-3 rounded-lg border border-border bg-card p-3 hover:bg-muted"
       >
-        {icon ?? (
-          <span className="grid size-9 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
-            <AppWindow className="size-4" />
-          </span>
-        )}
+        {icon}
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium">{label}</span>
           {project ? (
@@ -158,6 +156,7 @@ function ProjectCards({
           projectId={app.projectId}
           environmentId={environmentId}
           label={app.name}
+          icon={<AppIcon icon={app.icon} size="card" />}
           project={app.projectName}
           description={app.description}
         />
@@ -205,6 +204,7 @@ export function AppDirectory() {
           })}
         </ul>
       </section>
+      <InstalledAppsSection />
     </DirectoryLayout>
   );
 }

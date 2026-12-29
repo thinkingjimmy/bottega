@@ -47,6 +47,11 @@ const DEFINITIONS = [
     kind: "skill",
     capabilities: { details: "tooltip", expanded: "none", defaultDraftView: "compact" },
   },
+  // bottega: Base selections stay opaque until the user reviews a request.
+  {
+    kind: "base-selection",
+    capabilities: { details: "none", expanded: "none", defaultDraftView: "compact" },
+  },
   // bottega: Built-in skills have a local label and their own draft chip.
   {
     kind: "bottega-skill",

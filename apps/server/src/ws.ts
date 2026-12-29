@@ -34,7 +34,7 @@ import { ProjectMoveReceiver } from "./bottega/projectMove/ProjectMoveReceiver.t
 // bottega: Serve small immutable inline HTML renders directly over the compressed RPC socket.
 import { readInlineHtmlAttachment } from "./bottega/inlineHtmlRender.ts";
 // bottega: Protect direct LAN sessions from blocked compression workers.
-import { isDirectLanRpc } from "./bottega/lanRpc.ts";
+import { isDirectLanRpc, isTrustedBaseTransport } from "./bottega/lanRpc.ts";
 import { OpenArtifact } from "./openArtifact/Adapter.ts";
 // bottega: Share Open Artifact template catalog/submission and in-chat approval services with WS handlers.
 import { OpenArtifactTemplates } from "./openArtifact/Templates.ts";
@@ -181,6 +181,7 @@ import {
   type ServerConfig as ClientServerConfig,
   type ServerConfigStreamEvent,
   type ServerDirectEndpoint,
+  type ServerUpdateRefusal,
   type ServerLifecycleStreamEvent,
   type ServerProvider,
   compactProviderModelCapabilities,
@@ -199,6 +200,7 @@ import {
 import type { TerminalMetadataStreamEvent } from "@t3tools/contracts/terminal";
 import { OrchestrationSearchThreadsError } from "@t3tools/contracts/threadSearch";
 import { WorkflowRequestError } from "@t3tools/contracts/workflow";
+import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerRespondable from "effect/http/HttpServerRespondable";
@@ -351,7 +353,24 @@ import { ProjectDb } from "./projectDb/ProjectDb.ts";
 import * as PromptStash from "./bottega/PromptStash.ts";
 // bottega: Space folder hierarchy and default Design System state shared across RPC and MCP.
 import { SpaceFolderService } from "./bottega/spaceFolders/SpaceFolderService.ts";
+// bottega: Pass authenticated sessions to the Base service.
+import { BaseAccessService } from "./bottega/baseAccess/BaseAccessService.ts";
+// bottega: Isolated projectless App dataset containers and Stage 2 DB primitives.
+import { AppDataService } from "./bottega/appData/AppDataService.ts";
+import {
+  APP_DATA_WS_RPC_TAGS,
+  makeAppDataWsHandlers,
+} from "./bottega/appData/AppDataWsHandlers.ts";
+import { InstalledAppService } from "./bottega/installedApps/InstalledAppService.ts";
+import {
+  INSTALLED_APPS_WS_RPC_TAGS,
+  makeInstalledAppsWsHandlers,
+} from "./bottega/installedApps/InstalledAppWsHandlers.ts";
 // bottega: App RPC handlers share one host registry.
+// bottega: App clients inherit the active authenticated connection.
+import { connectAppClient, CurrentAppClient } from "./apps/AppClients.ts";
+// bottega: Keep native Base authority out of the embedded App bridge.
+import { nativeBase, makeAppDbHandlers, projectDbForSession } from "./apps/AppDbHandlers.ts";
 import { AppRegistry } from "./apps/AppRegistry.ts";
 import { AppAi } from "./apps/ai/AppAi.ts";
 import { AppAgent } from "./apps/ai/AppAgent.ts";
@@ -476,6 +495,7 @@ const withLateConfigDiscovery = <E, R>(
   directEndpoints: Pick<DirectEndpoints.DirectEndpoints["Service"], "resolve">,
   environmentLabel: Effect.Effect<string>,
   scratchRoot: Effect.Effect<Option.Option<string>>,
+  refusedUpdatesChanges: Stream.Stream<ReadonlyArray<ServerUpdateRefusal>>,
   options?: { readonly discoveryDeltas?: boolean },
 ) => {
   const discoveryDeltas = options?.discoveryDeltas === true;
@@ -542,8 +562,12 @@ const withLateConfigDiscovery = <E, R>(
         )
       : Stream.empty;
 
+  const refusedUpdates = refusedUpdatesChanges.pipe(
+    Stream.map((refusals) => ({ type: "refusedUpdatesChanged" as const, refusals })),
+  );
+
   return Stream.merge(
-    labelledUpdates,
+    Stream.merge(labelledUpdates, refusedUpdates),
     Stream.merge(
       lateEditorConfig,
       Stream.merge(lateRemoteOpenTargets, Stream.merge(lateDirectEndpoints, lateScratchRoot)),
@@ -606,6 +630,22 @@ const withLateConfigDiscovery = <E, R>(
           case "scratchRootResolved": {
             const next = { ...current, scratchWorkspaceRoot: event.root };
             return [next, [{ version: 1, type: "snapshot", config: next }]];
+          }
+          case "refusedUpdatesChanged": {
+            const refusedUpdates = event.refusals;
+            // The server only adds refusals, so an empty list is the one it started with.
+            if (refusedUpdates.length === 0 || refusedUpdates === current.refusedUpdates) {
+              return [current, []];
+            }
+            const next = { ...current, refusedUpdates };
+            return [
+              next,
+              [
+                discoveryDeltas
+                  ? { version: 1, type: "discoveryUpdated", payload: { refusedUpdates } }
+                  : { version: 1, type: "snapshot", config: next },
+              ],
+            ];
           }
           case "keybindingsUpdated":
             return [{ ...current, ...event.payload }, [event]];
@@ -1364,6 +1404,10 @@ const TERMINAL_WS_RPC_TAGS = [
 ] as const;
 export const TerminalWsRpcGroup = pickServerWsRpcGroup(TERMINAL_WS_RPC_TAGS);
 
+// bottega: Keep Stage 2 ProjectDb primitives and isolated appData RPCs in their own handler group.
+const AppDataWsRpcGroup = pickServerWsRpcGroup(APP_DATA_WS_RPC_TAGS);
+// bottega: Keep Stage 3 installed external App RPCs in their own handler group.
+const InstalledAppsWsRpcGroup = pickServerWsRpcGroup(INSTALLED_APPS_WS_RPC_TAGS);
 // bottega: Extract Inline Questions RPCs into their own group to stay below TypeScript's instantiation depth limit.
 const INLINE_QUESTION_WS_RPC_TAGS = [
   WS_METHODS.inlineQuestionGetDriverReadiness,
@@ -1388,6 +1432,8 @@ const EXTRACTED_WS_RPC_TAGS = new Set<string>([
   ...ORCHESTRATION_DISPATCH_WS_RPC_TAGS,
   ...VCS_STATUS_AND_WORKSPACE_WS_RPC_TAGS,
   ...TERMINAL_WS_RPC_TAGS,
+  ...APP_DATA_WS_RPC_TAGS,
+  ...INSTALLED_APPS_WS_RPC_TAGS,
   // bottega: Include inline-question RPC group in extracted WS RPC tags.
   ...INLINE_QUESTION_WS_RPC_TAGS,
 ]);
@@ -1399,6 +1445,8 @@ type ExtractedWsRpcTag =
   | (typeof ORCHESTRATION_DISPATCH_WS_RPC_TAGS)[number]
   | (typeof VCS_STATUS_AND_WORKSPACE_WS_RPC_TAGS)[number]
   | (typeof TERMINAL_WS_RPC_TAGS)[number]
+  | (typeof APP_DATA_WS_RPC_TAGS)[number]
+  | (typeof INSTALLED_APPS_WS_RPC_TAGS)[number]
   // bottega: Include inline-question RPC tags in extracted WS RPC union.
   | (typeof INLINE_QUESTION_WS_RPC_TAGS)[number];
 type RemainingWsRpc = Exclude<ServerWsRpc, { readonly _tag: ExtractedWsRpcTag }>;
@@ -1415,6 +1463,8 @@ const SPLIT_WS_RPC_PREFIXES = [
   "orchestration",
   // bottega: Keep OtherWsRpcGroup below TypeScript's instantiation depth limit after adding template RPCs.
   "openArtifacts",
+  // bottega: Balance handler groups after adding the workspace RPCs.
+  "apps",
 ] as const;
 type SplitWsRpc = Extract<
   RemainingWsRpc,
@@ -2285,6 +2335,7 @@ export const layerServerConfigWsRpc = (options: {
       const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
       const serverEnvironment = yield* ServerEnvironment.ServerEnvironment;
       const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
+      const refusedUpdatesRef = yield* ServerSelfUpdate.RefusedUpdates;
       const eventLoopMonitor = yield* EventLoopMonitor.EventLoopMonitor;
       const hostResources = yield* HostResources.HostResources;
       const deviceHostContext =
@@ -2322,6 +2373,7 @@ export const layerServerConfigWsRpc = (options: {
           auth,
           scratchWorkspaceRoot,
           lastEventLoopStall,
+          refusedUpdates,
         } = yield* Effect.all(
           {
             keybindingsConfig: loadOptions.omitKeybindings
@@ -2339,6 +2391,7 @@ export const layerServerConfigWsRpc = (options: {
             auth: serverAuth.getDescriptor(),
             scratchWorkspaceRoot: managedFolders.scratchRoot,
             lastEventLoopStall: eventLoopMonitor.latestNoticeableStall,
+            refusedUpdates: SubscriptionRef.get(refusedUpdatesRef),
           },
           { concurrency: "unbounded" },
         );
@@ -2428,6 +2481,7 @@ export const layerServerConfigWsRpc = (options: {
           ...(serverSettings.managedPolicy === undefined
             ? {}
             : { managedPolicy: serverSettings.managedPolicy }),
+          ...(refusedUpdates.length === 0 ? {} : { refusedUpdates }),
           shellResumeCompletionMarker: true,
           shellThreadFamilies: true,
           // bottega: Clients can promote their device-local stash to this host.
@@ -2818,6 +2872,10 @@ export const layerServerConfigWsRpc = (options: {
                 { resolve: () => directDiscovery.settled },
                 serverEnvironment.getDescriptor.pipe(Effect.map((descriptor) => descriptor.label)),
                 managedFolders.settledScratchRoot,
+                // Only a server that stages updates in the background can refuse one.
+                serverConfig.environment.capabilities.serverUpdateStaging === true
+                  ? SubscriptionRef.changes(refusedUpdatesRef)
+                  : Stream.empty,
                 { discoveryDeltas: input.discoveryDeltas === true },
               );
               const knownConfigMatched =
@@ -3332,6 +3390,41 @@ export const layerTerminalWsRpc = TerminalWsRpcGroup.toLayer(
   }),
 );
 
+// bottega: Dedicated handler layer for Stage 2 ProjectDb primitives and isolated appData RPCs.
+const layerAppDataWsRpc = (
+  appData: AppDataService["Service"] | undefined,
+  session: EnvironmentAuth.AuthenticatedSession,
+) =>
+  AppDataWsRpcGroup.toLayer(
+    Effect.gen(function* () {
+      const projectDb = yield* ProjectDb;
+      return AppDataWsRpcGroup.of(
+        makeAppDataWsHandlers({
+          // bottega: Isolated test runtimes may not provide cross-source access.
+          session,
+          baseAccess: Option.getOrUndefined(yield* Effect.serviceOption(BaseAccessService)),
+          projectDb: nativeBase(projectDbForSession(projectDb, session)),
+          appData,
+        }),
+      );
+    }),
+  );
+
+// bottega: Dedicated handler layer for Stage 3 installed external App package RPCs.
+const layerInstalledAppsWsRpc = (
+  installedApps: InstalledAppService["Service"] | undefined,
+  session: EnvironmentAuth.AuthenticatedSession,
+) =>
+  InstalledAppsWsRpcGroup.toLayer(
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      const client = installedApps
+        ? yield* connectAppClient(installedApps, sql, session)
+        : undefined;
+      return InstalledAppsWsRpcGroup.of(makeInstalledAppsWsHandlers(installedApps, client));
+    }),
+  );
+
 const layerWsRpc = (
   currentSession: EnvironmentAuth.AuthenticatedSession,
   serverBrowser: ServerBrowser.ServerBrowser["Service"],
@@ -3349,6 +3442,10 @@ const layerWsRpc = (
   projectMoveReceiver?: ProjectMoveReceiver["Service"],
   // bottega: Optional In-Place Action Cards service shared across all WebSocket sessions.
   actionService?: ActionService["Service"],
+  // bottega: Optional isolated AppDataService shared across all WebSocket sessions.
+  appData?: AppDataService["Service"],
+  // bottega: Optional InstalledAppService shared across all WebSocket sessions.
+  installedApps?: InstalledAppService["Service"],
   // bottega: Optional Inline Questions service shared across all WebSocket sessions.
   inlineQuestionService?: InlineQuestionService["Service"],
 ) =>
@@ -3366,6 +3463,10 @@ const layerWsRpc = (
     }),
     layerVcsStatusAndWorkspaceWsRpc,
     layerTerminalWsRpc,
+    // bottega: Mount Stage 2 ProjectDb & isolated appData RPC handlers in their own group.
+    layerAppDataWsRpc(appData, currentSession),
+    // bottega: Mount Stage 3 installed external App RPC handlers in their own group.
+    layerInstalledAppsWsRpc(installedApps, currentSession),
     // bottega: Register Inline Questions handlers in their own RPC sub-layer.
     InlineQuestionWsRpcGroup.toLayer(
       Effect.succeed(
@@ -3396,12 +3497,18 @@ const layerWsRpc = (
           yield* Effect.serviceOption(GitVcsDriver.GitVcsDriver),
         );
         // bottega: Share project connections with the Base toolkit.
-        const projectDb = yield* ProjectDb;
+        const sessionDb = projectDbForSession(yield* ProjectDb, currentSession);
+        const projectDb = nativeBase(sessionDb);
         // bottega: Save and take from the shared host stash.
         const promptStash = yield* PromptStash.PromptStash;
         // bottega: Serve Space folder CRUD, memberships, and default Design System resolution.
         const spaceFolders = yield* SpaceFolderService;
         const apps = yield* AppRegistry;
+        // bottega: Release restricted App mounts when this socket closes.
+        const appClient = yield* connectAppClient(apps, sql, currentSession);
+        const withAppClient = Effect.provideService(CurrentAppClient, appClient);
+        // bottega: Bind both project file sources to this authenticated connection.
+        const workspaceHandlers = yield* apps.connectWorkspace(appClient, installedApps);
         const appAi = yield* AppAi;
         const appAgent = yield* AppAgent;
         const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
@@ -4024,6 +4131,17 @@ const layerWsRpc = (
             Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
               Effect.andThen(guestShares.create(input)),
             ),
+          [WS_METHODS.guestShareList]: () =>
+            orchestrationEngine.listGuestShares().pipe(
+              Effect.map((shares) => ({ shares })),
+              Effect.mapError(
+                (cause) =>
+                  new OrchestrationV2GetShellSnapshotError({
+                    message: "Failed to load shared threads",
+                    cause,
+                  }),
+              ),
+            ),
           [WS_METHODS.secretsAnswerRequest]: (input) =>
             Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
               Effect.andThen(secretRequests.answer(input)),
@@ -4613,6 +4731,9 @@ const layerWsRpc = (
           [WS_METHODS.promptStashTake]: promptStash.take,
           [WS_METHODS.promptStashSubscribe]: promptStash.subscribe,
           // bottega: Dispatch project database requests without coupling them to a client.
+          ...makeAppDbHandlers(apps, sessionDb, appClient),
+          // bottega: Scoped project file access and bounded transfers.
+          ...workspaceHandlers,
           [WS_METHODS.projectDbQuery]: projectDb.query,
           [WS_METHODS.projectDbExec]: projectDb.exec,
           [WS_METHODS.projectDbUpdateRow]: projectDb.updateRow,
@@ -4655,20 +4776,25 @@ const layerWsRpc = (
               scopes: currentSession.scopes,
             },
           }),
-          [WS_METHODS.appsList]: apps.list,
-          [WS_METHODS.appsGet]: apps.get,
+          // bottega: Use the authenticated App caller.
+          [WS_METHODS.appsList]: (input) => apps.list(input).pipe(withAppClient),
+          [WS_METHODS.appsGet]: (input) => apps.get(input).pipe(withAppClient),
           [WS_METHODS.appsPin]: apps.pin,
           [WS_METHODS.appsRemove]: apps.remove,
           [WS_METHODS.appsPublish]: apps.publish,
           [WS_METHODS.appsVersions]: apps.versions,
           [WS_METHODS.appsRestore]: apps.restore,
-          [WS_METHODS.appsAiCall]: appAi.call,
-          [WS_METHODS.appsAgentRun]: appAgent.run,
-          [WS_METHODS.appsGetSettings]: appAi.getSettings,
-          [WS_METHODS.appsSetSettings]: appAi.setSettings,
-          [WS_METHODS.appsAiLog]: appAi.log,
+          // bottega: Use the authenticated App caller.
+          // bottega: Resolve targets without sending input to a model.
+          [WS_METHODS.appsResolveAiSelections]: (input) => appAi.resolve(input).pipe(withAppClient),
+          [WS_METHODS.appsAiCall]: (input) => appAi.call(input).pipe(withAppClient),
+          [WS_METHODS.appsAgentRun]: (input) => appAgent.run(input).pipe(withAppClient),
+          [WS_METHODS.appsGetSettings]: (input) => appAi.getSettings(input).pipe(withAppClient),
+          [WS_METHODS.appsSetSettings]: (input) => appAi.setSettings(input).pipe(withAppClient),
+          [WS_METHODS.appsAiLog]: (input) => appAi.log(input).pipe(withAppClient),
           [WS_METHODS.appsSubscribe]: apps.subscribe,
-          [WS_METHODS.appsReportError]: apps.reportError,
+          // bottega: Use the authenticated App caller.
+          [WS_METHODS.appsReportError]: (input) => apps.reportError(input).pipe(withAppClient),
           [WS_METHODS.appsErrors]: apps.errors,
           [WS_METHODS.appsMigrationWarnings]: apps.previewMigration,
           [WS_METHODS.appsClearErrors]: apps.clearErrors,
@@ -4677,7 +4803,8 @@ const layerWsRpc = (
             projectStore,
             workspaceEntries,
           }),
-          [WS_METHODS.filesPut]: apps.putFile,
+          // bottega: Use the authenticated App caller.
+          [WS_METHODS.filesPut]: (input) => apps.putFile(input).pipe(withAppClient),
           [WS_METHODS.projectsCreateNew]: (input) =>
             managedFolders
               .createNamedProject(input)
@@ -5241,7 +5368,8 @@ export const makeWsRoute = <E, R>(
         }),
       );
       const connection: WsConnectionContext = {
-        session,
+        // bottega: Only the transport can establish trust for Base enrollment.
+        session: { ...session, trustedBaseTransport: isTrustedBaseTransport(request) },
         settingsClient: readSettingsClient(url.value),
         directFileAttachments: isDirectRouteRequest(request)
           ? {
@@ -5304,6 +5432,7 @@ export const layer = Layer.unwrap(
   Effect.gen(function* () {
     const serverBrowser = yield* ServerBrowser.ServerBrowser;
     const serverSelfUpdate = yield* ServerSelfUpdate.ServerSelfUpdate;
+    const refusedUpdates = yield* ServerSelfUpdate.RefusedUpdates;
     const providerMaintenanceRunner = yield* ProviderMaintenanceRunner.ProviderMaintenanceRunner;
     const npmRelease = yield* NpmRelease.NpmRelease;
     const pullRequests = yield* PullRequestService.PullRequestService;
@@ -5336,6 +5465,12 @@ export const layer = Layer.unwrap(
     );
     // bottega: Share ActionService across sockets without requiring it in minimal ws tests.
     const actionService = Option.getOrUndefined(yield* Effect.serviceOption(ActionService));
+    // bottega: Share AppDataService across sockets without requiring it in minimal ws tests.
+    const appData = Option.getOrUndefined(yield* Effect.serviceOption(AppDataService));
+    // bottega: Reuse the host instance for all client sockets.
+    const baseAccess = yield* Effect.serviceOption(BaseAccessService);
+    // bottega: Share InstalledAppService across sockets without requiring it in minimal ws tests.
+    const installedApps = Option.getOrUndefined(yield* Effect.serviceOption(InstalledAppService));
     // bottega: Share InlineQuestionService across sockets without requiring it in minimal ws tests.
     const inlineQuestionService = Option.getOrUndefined(
       yield* Effect.serviceOption(InlineQuestionService),
@@ -5367,6 +5502,8 @@ export const layer = Layer.unwrap(
                   projectMoveCoordinator,
                   projectMoveReceiver,
                   actionService,
+                  appData,
+                  installedApps,
                   inlineQuestionService,
                 ),
               ),
@@ -5397,6 +5534,7 @@ export const layer = Layer.unwrap(
               ),
               Layer.provide(Layer.succeed(NpmRelease.NpmRelease, npmRelease)),
               Layer.provide(Layer.succeed(ServerSelfUpdate.ServerSelfUpdate, serverSelfUpdate)),
+              Layer.provide(Layer.succeed(ServerSelfUpdate.RefusedUpdates, refusedUpdates)),
               // Share server-lifetime PR caches so WS mutations invalidate every client's HTTP diffs.
               Layer.provide(Layer.succeed(PullRequestService.PullRequestService, pullRequests)),
               Layer.provide(Layer.succeed(IssueService.IssueService, issues)),
@@ -5412,7 +5550,15 @@ export const layer = Layer.unwrap(
                 ),
               ),
               Layer.provide(Layer.succeed(PeerLinks.PeerLinks, peerLinks)),
-              Layer.provide(Layer.succeed(PeerLinkRequests.PeerLinkRequests, peerLinkRequests)),
+              // bottega: Bind the Base service to the socket runtime.
+              Layer.provide(
+                Layer.merge(
+                  Option.isSome(baseAccess)
+                    ? Layer.succeed(BaseAccessService, baseAccess.value)
+                    : Layer.empty,
+                  Layer.succeed(PeerLinkRequests.PeerLinkRequests, peerLinkRequests),
+                ),
+              ),
               Layer.provide(Layer.succeed(PeerThreadRelay.PeerThreadRelay, peerThreadRelay)),
               Layer.provide(Layer.succeed(PeerClientPairing.PeerClientPairing, peerClientPairing)),
               Layer.provide(Layer.succeed(ThreadHandoff.ThreadHandoff, threadHandoff)),

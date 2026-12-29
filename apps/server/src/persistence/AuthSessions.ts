@@ -8,6 +8,8 @@ import * as SqlClient from "effect/sql/SqlClient";
 import * as SqlSchema from "effect/sql/SqlSchema";
 
 import {
+  // bottega: UI type bound at issue or first eligible renewal.
+  AppClientSurface,
   AuthClientMetadataDeviceType,
   AuthEnvironmentScopes,
   ServerAuthSessionMethod,
@@ -22,6 +24,9 @@ import {
   PersistenceSqlError,
 } from "./Errors.ts";
 
+// bottega: Decode client surface values from legacy and current sessions.
+const isAppClientSurface = Schema.is(AppClientSurface);
+
 export const AuthSessionClientMetadataRecord = Schema.Struct({
   label: Schema.NullOr(Schema.String),
   ipAddress: Schema.NullOr(Schema.String),
@@ -35,6 +40,8 @@ export const AuthSessionClientMetadataRecord = Schema.Struct({
   peerLink: Schema.optionalKey(Schema.Boolean),
   // bottega: A delayed sign-out applies to one login on this device.
   signInId: Schema.optionalKey(Schema.String),
+  // bottega: A legacy session may not have reported its surface yet.
+  surface: Schema.optionalKey(AppClientSurface),
 });
 export type AuthSessionClientMetadataRecord = typeof AuthSessionClientMetadataRecord.Type;
 
@@ -91,6 +98,8 @@ export const RevokeAuthSessionInput = Schema.Struct({
 export type RevokeAuthSessionInput = typeof RevokeAuthSessionInput.Type;
 
 export const ExtendAuthSessionInput = Schema.Struct({
+  // bottega: Only fill a missing value.
+  clientSurface: Schema.optionalKey(AppClientSurface),
   sessionId: AuthSessionId,
   expiresAt: Schema.DateTimeUtcFromString,
   now: Schema.DateTimeUtcFromString,
@@ -177,6 +186,8 @@ const AuthSessionDbRow = Schema.Struct({
   // bottega: Decode the persisted peer-link identity (SQLite integer).
   clientPeerLink: Schema.NullOr(Schema.Number),
   // bottega: Sessions from before login tracking have no id.
+  // bottega: Ignore unknown legacy values when determining App access.
+  clientSurface: Schema.Unknown,
   clientSignInId: Schema.NullOr(Schema.String),
   issuedAt: Schema.DateTimeUtcFromString,
   expiresAt: Schema.DateTimeUtcFromString,
@@ -202,6 +213,8 @@ const AuthSessionRawDbRow = Schema.Struct({
   // bottega: Decode the persisted peer-link identity.
   clientPeerLink: Schema.Unknown,
   // bottega: Read the login together with the session.
+  // bottega: Ignore unknown legacy values when determining App access.
+  clientSurface: Schema.Unknown,
   clientSignInId: Schema.Unknown,
   issuedAt: Schema.Unknown,
   expiresAt: Schema.Unknown,
@@ -220,6 +233,8 @@ function toAuthSessionRecord(row: typeof AuthSessionDbRow.Type): AuthSessionReco
     scopes: row.scopes,
     method: row.method,
     client: {
+      // bottega: Unknown surfaces have no restricted App access.
+      ...(isAppClientSurface(row.clientSurface) ? { surface: row.clientSurface } : {}),
       label: row.clientLabel,
       ipAddress: row.clientIpAddress,
       userAgent: row.clientUserAgent,
@@ -280,6 +295,7 @@ export const make = Effect.gen(function* () {
           -- bottega: Persist the peer-link identity on auth_sessions.
           client_peer_link,
           -- bottega: Record login provenance at session issuance.
+          client_surface, -- bottega: authenticated client
           client_sign_in_id,
           issued_at,
           expires_at,
@@ -299,6 +315,7 @@ export const make = Effect.gen(function* () {
           ${input.client.browser},
           ${input.client.environmentId ?? null}, -- bottega: linking peer environmentId
           ${input.client.peerLink === true ? 1 : 0}, -- bottega: peer-link identity
+          ${input.client.surface ?? null}, -- bottega: authenticated client
           ${input.client.signInId ?? null}, -- bottega: Connect login
           ${input.issuedAt},
           ${input.expiresAt},
@@ -331,6 +348,7 @@ export const make = Effect.gen(function* () {
           client_browser AS "clientBrowser",
           client_environment_id AS "clientEnvironmentId", -- bottega: linking peer environmentId
           client_peer_link AS "clientPeerLink", -- bottega: peer-link identity
+          client_surface AS "clientSurface", -- bottega: authenticated client
           client_sign_in_id AS "clientSignInId", -- bottega: Connect login
           issued_at AS "issuedAt",
           expires_at AS "expiresAt",
@@ -380,6 +398,7 @@ export const make = Effect.gen(function* () {
           client_browser AS "clientBrowser",
           client_environment_id AS "clientEnvironmentId", -- bottega: linking peer environmentId
           client_peer_link AS "clientPeerLink", -- bottega: peer-link identity
+          client_surface AS "clientSurface", -- bottega: authenticated client
           client_sign_in_id AS "clientSignInId", -- bottega: Connect login
           issued_at AS "issuedAt",
           expires_at AS "expiresAt",
@@ -419,11 +438,14 @@ export const make = Effect.gen(function* () {
   const extendSessionRows = SqlSchema.findAll({
     Request: ExtendAuthSessionInput,
     Result: Schema.Struct({ sessionId: AuthSessionId }),
-    execute: ({ sessionId, expiresAt, now, onlyIfExpiresBy }) =>
+    // bottega: The first renewed surface wins atomically. A conflicting renewal must reconnect.
+    execute: ({ sessionId, expiresAt, now, onlyIfExpiresBy, clientSurface }) =>
       sql`
         UPDATE auth_sessions
-        SET expires_at = ${expiresAt}
+        SET expires_at = ${expiresAt},
+            client_surface = COALESCE(client_surface, ${clientSurface ?? null})
         WHERE session_id = ${sessionId}
+          AND (${clientSurface ?? null} IS NULL OR client_surface IS NULL OR client_surface = ${clientSurface ?? null})
           AND revoked_at IS NULL
           AND expires_at > ${now}
           AND (${onlyIfExpiresBy ?? null} IS NULL OR expires_at <= ${onlyIfExpiresBy ?? null})

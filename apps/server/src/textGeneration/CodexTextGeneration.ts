@@ -293,6 +293,9 @@ export const makeCodexTextGeneration = Effect.fn("makeCodexTextGeneration")(func
     operation,
     cwd,
     prompt,
+    // bottega: Keep structured App calls bound to the rendered selection.
+    strictModel,
+    beforeSend,
     outputSchema: outputSchemaJson,
     modelSelection,
     attachments,
@@ -335,6 +338,14 @@ export const makeCodexTextGeneration = Effect.fn("makeCodexTextGeneration")(func
           (entry) => entry.slug === requestedModel,
         )?.slug ??
         listed.find((candidate) => codexModelFamily(candidate.slug) === requestedFamily)?.slug;
+      // bottega: An App has no permission to substitute a family member or the account default.
+      if (
+        strictModel &&
+        (matchedModel !== requestedModel ||
+          (resolved && getCodexServiceTierOptionValue(modelSelection)))
+      ) {
+        return yield* new TextGenerationError({ operation, detail: "selection_changed" });
+      }
       const model =
         matchedModel ??
         listed.find((candidate) => candidate.isDefault)?.slug ??
@@ -439,6 +450,9 @@ export const makeCodexTextGeneration = Effect.fn("makeCodexTextGeneration")(func
         forceKillAfter: "1 second",
       });
 
+      // bottega: No prompt leaves this process until the host confirms the binding.
+      if (beforeSend && !(yield* beforeSend))
+        return yield* new TextGenerationError({ operation, detail: "selection_changed" });
       const child = yield* commandSpawner
         .spawn(command)
         .pipe(

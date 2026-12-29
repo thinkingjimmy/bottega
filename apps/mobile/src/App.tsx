@@ -36,6 +36,8 @@ import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { subscribeMovedThreadDrafts } from "@t3tools/client-runtime/state/peerLinks";
 import { environmentCatalog } from "./connection/catalog";
 import { AccountSheetHost } from "./features/layout/account-presentation";
+// bottega: Let Base use local Web Crypto without exposing keys to App documents.
+import { BaseKeyHost } from "./features/apps/baseAccess/BaseKeyHost";
 import { CloudAuthProvider } from "./features/cloud/CloudAuthProvider";
 import { prepareNativeShowcaseCapture } from "./features/showcase/nativeShowcaseScene";
 import { installShowcaseCapture } from "./features/showcase/ShowcaseCaptureCoordinator";
@@ -69,6 +71,7 @@ import {
 } from "./state/use-composer-drafts";
 import {
   environmentThreadShells,
+  appOpenedAtAtom,
   foregroundReturnsAtom,
   installIdleThreadPages,
   threadEnvironment,
@@ -255,7 +258,11 @@ declare const module: { readonly hot?: FoundationHotModule } | undefined;
 /** Counts returns from the background, not Control Center or the app switcher. */
 function installForegroundReturns(): () => void {
   let backgrounded = AppState.currentState === "background";
+  appAtomRegistry.set(appOpenedAtAtom, backgrounded ? null : 0);
   const subscription = AppState.addEventListener("change", (state) => {
+    appAtomRegistry.update(appOpenedAtAtom, (openedAt) =>
+      state === "background" ? null : (openedAt ?? Date.now()),
+    );
     if (state === "background") backgrounded = true;
     if (state !== "active" || !backgrounded) return;
     backgrounded = false;
@@ -318,6 +325,8 @@ export default function App() {
         <AppearancePreferencesProvider>
           <I18nProvider>
             <AppContent />
+            {/* bottega: The key host starts lazily on first Base access. */}
+            <BaseKeyHost />
           </I18nProvider>
         </AppearancePreferencesProvider>
       </CloudAuthProvider>
@@ -363,7 +372,7 @@ function AppContent() {
                     onStateChange={handleNavigationStateChange}
                   />
                   {/* bottega: Keep sign-in review available from any screen. */}
-                  <DeviceNoticeBanner onView={() => linkToAppPath("/settings/environments")} />
+                  <DeviceNoticeBanner />
                   <Dialog.Host />
                   <ThreadArrangementHost />
                   <AccountSheetHost />

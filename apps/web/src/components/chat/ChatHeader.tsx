@@ -21,8 +21,9 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { scratchProjectDefaultLabel } from "@t3tools/client-runtime/state/scratch-project-title";
-// bottega: Use the same More icon as the sidebar thread actions.
+// bottega: Use the same More icon as the sidebar thread actions and grow idle header padding for Multi-column right controls.
 import { EllipsisIcon } from "~/bottega/icons";
+import { multiColumnIdleHeaderPaddingStyle } from "~/bottega/sidebar/workspaceFrame";
 import {
   memo,
   useEffect,
@@ -255,7 +256,6 @@ export const ChatHeader = memo(function ChatHeader({
     const rect = event.currentTarget.getBoundingClientRect();
     openMenu({ x: rect.left, y: rect.bottom + 4 }, contextMenuSourceOf(event));
   };
-  // A native menu takes the second click, so only the in-page menu lets a double-click reach here.
   const handleTitleDoubleClick = (event: ReactMouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if ((event.target as HTMLElement).closest("[data-thread-title-menu-icon]") !== null) return;
@@ -318,6 +318,8 @@ export const ChatHeader = memo(function ChatHeader({
         // bottega: Only overlaid window controls require a reserved inset.
         !groupCard && (rightPanelOpen ? "pr-10" : "pr-24"),
       )}
+      // bottega: Grow the idle header's right inset when Multi-column overlays widen past pr-24.
+      style={multiColumnIdleHeaderPaddingStyle(!groupCard && !rightPanelOpen)}
       onContextMenu={handleHeaderContextMenu}
     >
       <WorkspaceBreadcrumb

@@ -6,6 +6,14 @@
  */
 
 // oxlint-disable effecttsgo/node-builtin-import -- The subprocess has no Effect runtime and loads the Node built-ins itself.
+import {
+  inspectProjectTables,
+  type ProjectAppSchema,
+  type ProjectAppStorage,
+} from "./ProjectAppTables.ts";
+import { accessBase, type SourceInput, type SourceResult } from "./BaseSource.ts";
+import { projectRecords, recordPolicy, type ProjectRecordScope } from "./ProjectRecords.ts";
+import type { ProjectRecordsResult } from "@t3tools/contracts/bottega";
 import type * as NodeCrypto from "node:crypto";
 import type * as NodeFS from "node:fs";
 import type * as NodeOS from "node:os";
@@ -15,9 +23,15 @@ import type * as NodeTimersPromises from "node:timers/promises";
 import type * as NodeURL from "node:url";
 import * as NodeModule from "node:module";
 import type {
+  ProjectDbApplyRetentionOptions,
   ProjectDbErrorCode,
+  ProjectDbMetadataResult,
   ProjectDbMigrationMetadata,
+  ProjectDbPreviewRetentionResult,
   ProjectDbQueryResult,
+  ProjectDbRetentionPolicy,
+  ProjectDbTableVisibilityOptions,
+  ProjectDbTableVisibilityResult,
   ProjectDbTablesResult,
 } from "@t3tools/contracts/bottega";
 import {
@@ -29,6 +43,8 @@ import {
   type QueryInput,
   type RestoreTableInput,
   type RestoreTableResult,
+  type TransactionInput,
+  type TransactionResult,
   type TrashTableInput,
   type TrashTableResult,
   type UpdateAttachmentsInput,
@@ -41,6 +57,11 @@ import {
   type VerifyAttachmentTargetResult,
 } from "./Connection.ts";
 import { makeMigrator, type CommittedMigration, type MigrationInput } from "./Migrator.ts";
+import {
+  makeRetentionEngine,
+  type ApplyRetentionWorkerResult,
+  type EnforceRetentionWorkerResult,
+} from "./RetentionEngine.ts";
 import { makeSqlPolicy, nameKey } from "./SqlPolicy.ts";
 
 export interface Failures {
@@ -64,8 +85,31 @@ export interface Files {
 }
 
 export interface Operations {
+  readonly baseGeneration: { readonly input: null; readonly output: string | null };
+  readonly accessBase: { readonly input: SourceInput; readonly output: SourceResult };
+  readonly appRecords: {
+    readonly input: ProjectRecordScope;
+    readonly output: ReturnType<typeof projectRecords>;
+  };
+  readonly appRecordsReadOnly: {
+    readonly input: { directory: string; scope: ProjectRecordScope };
+    readonly output: ProjectRecordsResult;
+  };
+  readonly appStorage: { readonly input: ProjectAppSchema; readonly output: ProjectAppStorage };
+  readonly appStorageReadOnly: {
+    readonly input: { directory: string; schema: ProjectAppSchema };
+    readonly output: ProjectAppStorage;
+  };
   readonly open: {
-    readonly input: string | { readonly directory: string; readonly empty: boolean };
+    readonly input:
+      | string
+      | {
+          readonly directory: string;
+          readonly empty?: boolean | undefined;
+          readonly baseGeneration?: string | undefined;
+          readonly timeZone?: string | undefined;
+          readonly maxBytes?: number | undefined;
+        };
     readonly output: ReadonlyArray<string>;
   };
   readonly check: { readonly input: null; readonly output: null };
@@ -78,6 +122,30 @@ export interface Operations {
     readonly output: ProjectDbQueryResult;
   };
   readonly exec: { readonly input: ExecInput; readonly output: ExecResult };
+  readonly transaction: { readonly input: TransactionInput; readonly output: TransactionResult };
+  readonly setTableVisibility: {
+    readonly input: ProjectDbTableVisibilityOptions;
+    readonly output: ProjectDbTableVisibilityResult;
+  };
+  readonly getMetadata: { readonly input: null; readonly output: ProjectDbMetadataResult };
+  readonly previewRetentionPolicy: {
+    readonly input: {
+      readonly policy: ProjectDbRetentionPolicy;
+      readonly nowMs?: number | undefined;
+    };
+    readonly output: ProjectDbPreviewRetentionResult;
+  };
+  readonly applyRetentionPolicy: {
+    readonly input: {
+      readonly options: ProjectDbApplyRetentionOptions;
+      readonly nowMs?: number | undefined;
+    };
+    readonly output: ApplyRetentionWorkerResult;
+  };
+  readonly enforceDueRetention: {
+    readonly input: { readonly nowMs?: number | undefined };
+    readonly output: EnforceRetentionWorkerResult;
+  };
   readonly updateRow: { readonly input: UpdateRowInput; readonly output: UpdateRowResult };
   readonly updateAttachments: {
     readonly input: UpdateAttachmentsInput;
@@ -99,6 +167,14 @@ export interface Operations {
     readonly output: BaseCatalog;
   };
   readonly tables: { readonly input: null; readonly output: ProjectDbTablesResult };
+  readonly metadataReadOnly: {
+    readonly input: { readonly directory: string };
+    readonly output: ProjectDbMetadataResult;
+  };
+  readonly transactionReadOnly: {
+    readonly input: { readonly directory: string; readonly request: TransactionInput };
+    readonly output: TransactionResult;
+  };
   readonly tablesReadOnly: {
     readonly input: { readonly directory: string };
     readonly output: ProjectDbTablesResult;
@@ -123,7 +199,11 @@ export interface Operations {
 }
 
 type Request = {
-  readonly [Op in keyof Operations]: { readonly op: Op; readonly input: Operations[Op]["input"] };
+  readonly [Op in keyof Operations]: {
+    readonly caller?: "app" | "host" | "agent";
+    readonly op: Op;
+    readonly input: Operations[Op]["input"];
+  };
 }[keyof Operations];
 
 export type ToWorker =
@@ -141,8 +221,13 @@ export type FromWorker =
   | { readonly type: "commitFinished" };
 
 interface Parts {
+  readonly accessBase: typeof accessBase;
+  readonly recordPolicy: typeof recordPolicy;
+  readonly projectRecords: typeof projectRecords;
+  readonly inspectProjectTables: typeof inspectProjectTables;
   readonly nameKey: typeof nameKey;
   readonly makeSqlPolicy: typeof makeSqlPolicy;
+  readonly makeRetentionEngine: typeof makeRetentionEngine;
   readonly makeConnection: typeof makeConnection;
   readonly makeMigrator: typeof makeMigrator;
 }
@@ -201,6 +286,21 @@ function serve(require: NodeJS.Require, parts: Parts): void {
       try {
         const sourceFilename = path.join(directory, "data.db");
         const copiedFilename = path.join(tempDir, "data.db");
+        // The workspace lock excludes host writes. Detect other writers or a
+        // checkpoint changing the file set while the private snapshot is copied.
+        const signature = () =>
+          ["", "-wal", "-journal"]
+            .map((suffix) => {
+              const stat = fs.lstatSync(sourceFilename + suffix, {
+                throwIfNoEntry: false,
+                bigint: true,
+              });
+              if (!stat) return null;
+              if (!stat.isFile()) throw new Error("Invalid project database file.");
+              return [stat.dev, stat.ino, stat.size, stat.ctimeNs, stat.mtimeNs].join("/");
+            })
+            .join("|");
+        const before = signature();
         fs.copyFileSync(sourceFilename, copiedFilename);
         for (const suffix of ["-wal", "-journal"]) {
           const sidecar = sourceFilename + suffix;
@@ -208,6 +308,11 @@ function serve(require: NodeJS.Require, parts: Parts): void {
             fs.copyFileSync(sidecar, copiedFilename + suffix);
           }
         }
+        if (signature() !== before)
+          throw failures.fail(
+            "db_error",
+            "The project database changed during the read. Try again.",
+          );
         return {
           filename: copiedFilename,
           cleanup() {
@@ -236,17 +341,30 @@ function serve(require: NodeJS.Require, parts: Parts): void {
     failures,
     cancellation,
   });
+  const retention = parts.makeRetentionEngine({
+    policy,
+    failures,
+  });
   const {
     open,
     queryReadOnly,
     tablesReadOnly,
+    appRecordsReadOnly,
+    appStorageReadOnly,
+    metadataReadOnly,
+    transactionReadOnly,
     vacuumSnapshotReadOnly,
     verifyAttachmentTargetReadOnly,
   } = parts.makeConnection({
+    accessBase: parts.accessBase,
+    projectRecords: parts.projectRecords,
+    recordPolicy: parts.recordPolicy,
+    inspectProjectTables: parts.inspectProjectTables,
     path,
     sqlite,
     pathToFileURL: url.pathToFileURL,
     policy,
+    retention,
     files,
     failures,
     newConnectionId: crypto.randomUUID,
@@ -266,9 +384,17 @@ function serve(require: NodeJS.Require, parts: Parts): void {
   let connection: Connection | undefined;
 
   const run = async (request: Request): Promise<unknown> => {
+    policy.setCaller(request.caller ?? "agent");
+    if (request.op === "appRecordsReadOnly")
+      return appRecordsReadOnly(request.input.directory, request.input.scope);
+    if (request.op === "appStorageReadOnly")
+      return appStorageReadOnly(request.input.directory, request.input.schema);
     if (request.op === "queryReadOnly") {
       return queryReadOnly(request.input.directory, request.input.request);
     }
+    if (request.op === "metadataReadOnly") return metadataReadOnly(request.input.directory);
+    if (request.op === "transactionReadOnly")
+      return transactionReadOnly(request.input.directory, request.input.request);
     if (request.op === "tablesReadOnly") {
       return tablesReadOnly(request.input.directory);
     }
@@ -281,7 +407,17 @@ function serve(require: NodeJS.Require, parts: Parts): void {
     if (request.op === "open") {
       const input = request.input;
       const opened =
-        typeof input === "string" ? await open(input) : await open(input.directory, input);
+        typeof input === "string"
+          ? await open(input)
+          : await open(
+              input.directory,
+              typeof input.empty === "boolean" ? { empty: input.empty } : undefined,
+              {
+                timeZone: input.timeZone,
+                maxBytes: input.maxBytes,
+                baseGeneration: input.baseGeneration,
+              },
+            );
       let recoveredTables: ReadonlyArray<string> = [];
       try {
         if (!opened.check) recoveredTables = await migrator.recover(opened);
@@ -297,13 +433,34 @@ function serve(require: NodeJS.Require, parts: Parts): void {
     const active = connection;
     if (active === undefined) throw failures.fail("db_error", "The database is not open.");
     active.assertPresent();
+    policy.readOwners(active.writer);
     switch (request.op) {
+      case "baseGeneration":
+        return active.baseGeneration();
+      case "accessBase":
+        return active.accessBase(request.input);
+      case "appRecords":
+        return active.appRecords(request.input);
+      case "appStorage":
+        return active.appStorage(request.input);
       case "check":
         return null;
       case "query":
         return active.query(request.input);
       case "exec":
         return active.exec(request.input);
+      case "transaction":
+        return active.transaction(request.input);
+      case "setTableVisibility":
+        return active.setTableVisibility(request.input);
+      case "getMetadata":
+        return active.getMetadata();
+      case "previewRetentionPolicy":
+        return active.previewRetentionPolicy(request.input);
+      case "applyRetentionPolicy":
+        return active.applyRetentionPolicy(request.input);
+      case "enforceDueRetention":
+        return active.enforceDueRetention(request.input.nowMs);
       case "updateRow":
         return active.updateRow(request.input);
       case "updateAttachments":
@@ -387,7 +544,12 @@ export function runConnectionWorker(): void {
   serve(NodeModule.createRequire(import.meta.url), {
     nameKey,
     makeSqlPolicy,
+    makeRetentionEngine,
     makeConnection,
+    accessBase,
+    projectRecords,
+    recordPolicy,
+    inspectProjectTables,
     makeMigrator,
   });
 }
@@ -396,6 +558,11 @@ export const workerSource = `"use strict";
 (${serve.toString()})(require, {
   nameKey: ${nameKey.toString()},
   makeSqlPolicy: ${makeSqlPolicy.toString()},
+  makeRetentionEngine: ${makeRetentionEngine.toString()},
+  recordPolicy: ${recordPolicy.toString()},
+  accessBase: ${accessBase.toString()},
+  projectRecords: ${projectRecords.toString()},
+  inspectProjectTables: ${inspectProjectTables.toString()},
   makeConnection: ${makeConnection.toString()},
   makeMigrator: ${makeMigrator.toString()},
 });`;

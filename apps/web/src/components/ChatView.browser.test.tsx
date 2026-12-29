@@ -1,4 +1,5 @@
 import { createMemoryHistory } from "@tanstack/react-router";
+import { recordServerClock } from "@t3tools/client-runtime/clock";
 import {
   scopedThreadKey,
   scopeProjectRef,
@@ -187,6 +188,22 @@ it("a new draft does not load its reserved thread before the server lists it", a
   expect(threadRequests).toEqual([]);
 });
 
+function hostClockAhead(aheadMs: number): Disposable {
+  recordServerClock(ENVIRONMENT_ID, {
+    serverTimeMs: aheadMs,
+    requestedAtMs: 0,
+    receivedAtMs: 0,
+  });
+  return {
+    [Symbol.dispose]: () =>
+      recordServerClock(ENVIRONMENT_ID, {
+        serverTimeMs: undefined,
+        requestedAtMs: 0,
+        receivedAtMs: 0,
+      }),
+  };
+}
+
 it("a first New worktree send reaches launch while Git status is pending", async () => {
   using _environment = installFakeEnvironment([]);
   // bottega: Worktree launches without a base branch wait on vcsListRefs before launch.
@@ -224,6 +241,7 @@ it("a first New worktree send reaches launch while Git status is pending", async
   const editor = page.getByTestId("composer-editor");
   await expect.element(editor).toBeVisible();
   await expect.element(page.getByText("render", { exact: true }).first()).toBeVisible();
+  using _hostClock = hostClockAhead(120_000);
   await userEvent.click(editor);
   await insertText("Start without waiting for status");
   await userEvent.keyboard("{Enter}");
@@ -234,6 +252,7 @@ it("a first New worktree send reaches launch while Git status is pending", async
   const setup = page.getByRole("region", { name: "Worktree setup" });
   await expect.element(setup.getByText("Check out files")).toBeVisible();
   await expect.element(setup.getByText("Start agent")).toBeVisible();
+  await expect.element(setup.getByText(/^\d\.\ds$/).first()).toBeVisible();
   await userEvent.click(setup.getByRole("button", { name: "Details" }));
   await expect.element(setup.getByText("Project", { exact: true })).toBeVisible();
   launch.release();

@@ -32,11 +32,48 @@ export function makeSqlPolicy({
   failures: { fail },
   cancellation,
 }: SqlPolicyParts) {
+  // Each worker has one in-flight operation. Host.ts sets this from the
+  // server-only IPC envelope before dispatch, never from a SQL payload.
+  let caller: "host" | "app" | "agent" = "agent";
+  let owners: Set<string> | undefined;
+  const setCaller = (value: typeof caller) => {
+    caller = value;
+    owners = undefined;
+  };
+  // Read ownership before installing the SQLite authorizer. Never query the database from its callback.
+  function readOwners(db: NodeSqlite.DatabaseSync) {
+    if (owners) return;
+    const names = new Set<string>();
+    if (
+      db
+        .prepare("SELECT 1 FROM pragma_table_info('_bottega_tables') WHERE name='owner_source'")
+        .get()
+    ) {
+      for (const row of db
+        .prepare("SELECT name FROM _bottega_tables WHERE owner_source IS NOT NULL")
+        .all()) {
+        names.add(nameKey(String(row.name)));
+      }
+    }
+    owners = names;
+  }
+  const ownedName = (name: string) =>
+    /^app_[a-z][a-z0-9-]*__/iu.test(name) || owners?.has(nameKey(name)) === true;
+  const assertWritable = (name: string) => {
+    if (caller !== "host" && ownedName(name.trim()))
+      throw fail("reserved_table", "Only the owner or Base can modify this table.");
+  };
+  const hidden = (name: string) => caller === "app" && ownedName(name);
   const isReserved = (name: string) => nameKey(name).startsWith("_bottega_");
   const unreadableReserved: ReadonlySet<string> = new Set([
+    "_bottega_base_identity",
+    "_bottega_base_write_ops",
     "_bottega_attachment_ops",
     "_bottega_row_revisions",
     "_bottega_guard_watch",
+    "_bottega_db_meta",
+    "_bottega_table_visibility",
+    "_bottega_retention_policies",
   ]);
   const isRevisionTriggerAccess = (
     first: string | null,
@@ -148,7 +185,7 @@ export function makeSqlPolicy({
     return "text";
   }
 
-  async function retryBusy<A>(run: () => A): Promise<A> {
+  async function retryBusy<A>(run: () => A | Promise<A>): Promise<A> {
     const deadline = performance.now() + 5_000;
     for (;;) {
       try {
@@ -277,9 +314,15 @@ export function makeSqlPolicy({
     run: (getWrite: () => DirectWrite | undefined) => A,
     {
       readOnlyTables,
+      writableTables,
+      ownerSource,
+      allowedTables,
       observeRead,
     }: {
       readOnlyTables?: ReadonlySet<string>;
+      writableTables?: ReadonlySet<string>;
+      ownerSource?: string;
+      allowedTables?: ReadonlySet<string>;
       observeRead?: (table: string | null, origin: string | null) => void;
     } = {},
   ): { value: A; tables: Set<string>; changesTableLayout: boolean; alteredTable?: string } {
@@ -303,17 +346,54 @@ export function makeSqlPolicy({
       if (!isInternal(name)) tables.add(name);
     };
 
+    readOwners(database);
+    const restricted = caller === "app" || ownerSource !== undefined;
+    if (ownerSource !== undefined) {
+      if (!allowedTables || !writableTables)
+        throw fail("reserved_table", "Missing project App scope.");
+      for (const name of new Set([...allowedTables, ...writableTables])) {
+        if (
+          !ownedName(name) ||
+          !database
+            .prepare("SELECT 1 FROM _bottega_tables WHERE name=? AND owner_source=?")
+            .get(name, ownerSource)
+        )
+          throw fail("reserved_table", "Unknown table owner.");
+      }
+    }
     database.setAuthorizer((action, first, second, schema, origin) => {
       if (action === sqlite.SQLITE_FUNCTION) {
         return second === "load_extension" ? notAllowed() : sqlite.SQLITE_OK;
       }
       if (action === sqlite.SQLITE_READ) {
+        if (first !== null && !isRevisionTriggerAccess(first, schema, origin)) {
+          const name = nameKey(first);
+          if (
+            hidden(first) ||
+            ((mode === "query" || mode === "exec") &&
+              restricted &&
+              (isInternal(first) ||
+                isReserved(first) ||
+                name.startsWith("pragma_") ||
+                name.startsWith("_base_")))
+          )
+            return deny("reserved_table", "This App cannot read that table.");
+        }
         if (
           first !== null &&
           unreadableReserved.has(nameKey(first)) &&
           !isRevisionTriggerAccess(first, schema, origin)
         ) {
           return deny("reserved_table", "Bottega manages that table.");
+        }
+        if (
+          allowedTables !== undefined &&
+          first !== null &&
+          !isInternal(first) &&
+          !isRevisionTriggerAccess(first, schema, origin) &&
+          !allowedTables.has(nameKey(first))
+        ) {
+          return deny("reserved_table", "Access to this table is not permitted.");
         }
         if (!isRevisionTriggerAccess(first, schema, origin)) {
           observeRead?.(first, origin);
@@ -329,6 +409,12 @@ export function makeSqlPolicy({
         if (isRevisionTriggerAccess(first, schema, origin)) {
           return sqlite.SQLITE_OK;
         }
+        if (
+          (ownedName(first) && caller !== "host" && !writableTables?.has(nameKey(first))) ||
+          (writableTables !== undefined && !writableTables.has(nameKey(first))) ||
+          (caller === "app" && nameKey(first).startsWith("_base_"))
+        )
+          return deny("reserved_table", "This caller cannot write that table.");
         if (isReserved(first)) return deny("reserved_table", "Bottega manages that table.");
         if (mode === "exec" && isInternal(first)) return notAllowed();
         if (mode === "createTable" && !isInternal(first) && !created.has(nameKey(first))) {
@@ -368,7 +454,8 @@ export function makeSqlPolicy({
         ) {
           return sqlite.SQLITE_OK;
         }
-        if (action === sqlite.SQLITE_REINDEX) return sqlite.SQLITE_OK;
+        if (action === sqlite.SQLITE_REINDEX)
+          return first && ownedName(first) ? notAllowed() : sqlite.SQLITE_OK;
         const table = changesTable.has(action)
           ? first
           : changesObjectOnTable.has(action)
@@ -376,7 +463,11 @@ export function makeSqlPolicy({
             : null;
         const targetSchema = action === sqlite.SQLITE_ALTER_TABLE ? first : schema;
         if (table !== null && targetSchema === "main") {
-          if (isReserved(table) || (first !== null && isReserved(first))) {
+          if (
+            ownedName(table) ||
+            isReserved(table) ||
+            (first !== null && (isReserved(first) || ownedName(first)))
+          ) {
             return deny("reserved_table", "Bottega manages that table.");
           }
           const key = nameKey(table);
@@ -428,8 +519,59 @@ export function makeSqlPolicy({
     }
   }
 
+  // The compiler can add private key and event columns, but callers can never name their tables.
+  function baseRead<A>(
+    db: NodeSqlite.DatabaseSync,
+    table: string,
+    columns: ReadonlySet<string>,
+    events: boolean,
+    read: () => A,
+  ): A {
+    const functions = new Set([
+      "count",
+      "sum",
+      "avg",
+      "max",
+      "typeof",
+      "hex",
+      "coalesce",
+      "json_array",
+      "lower",
+      "instr",
+      "length",
+      "row_number",
+    ]);
+    db.setAuthorizer((action, first, second, schema, origin) => {
+      if (origin !== null) return sqlite.SQLITE_DENY;
+      if (action === sqlite.SQLITE_SELECT) return sqlite.SQLITE_OK;
+      if (action === sqlite.SQLITE_FUNCTION && second && functions.has(second))
+        return sqlite.SQLITE_OK;
+      if (
+        action === sqlite.SQLITE_READ &&
+        schema === "main" &&
+        second !== null &&
+        ((first === table && (columns.has(second) || second === "")) ||
+          (first === "_bottega_row_revisions" &&
+            ["table_id", "key_json", "revision"].includes(second)) ||
+          (events && first === "x_views" && ["post_id", "seen_at"].includes(second)))
+      )
+        return sqlite.SQLITE_OK;
+      return sqlite.SQLITE_DENY;
+    });
+    try {
+      return read();
+    } finally {
+      db.setAuthorizer(null);
+    }
+  }
   return {
+    baseRead,
     nameKey,
+    setCaller,
+    readOwners,
+    assertWritable,
+    ownedName,
+    hidden,
     isReserved,
     isInternal,
     quoteIdentifier,

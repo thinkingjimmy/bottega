@@ -35,6 +35,7 @@ interface MigrationConnection {
   readonly run: <A>(operation: () => A) => Promise<A>;
   readonly ensureRevisionTriggersSynced: () => void;
   readonly resetRevisionTriggerSync: () => void;
+  readonly beforeMigrationCommit?: (() => void) | undefined;
 }
 
 export type MigrationInput = Omit<ProjectDbMigrateInput, "projectId"> & {
@@ -79,6 +80,7 @@ export function makeMigrator({
   path,
   sqlite,
   policy: {
+    ownedName,
     isInternal,
     isReserved,
     isBaseMetadata,
@@ -360,6 +362,16 @@ export function makeMigrator({
         const previous = knownTables.get(altered)?.columns ?? [];
         const next = nextTables.get(altered)?.columns ?? [];
         const removed = previous.filter((field) => !next.includes(field));
+        // Observe each statement. A later ADD can restore the exact previous schema.
+        const origin = origins.get(altered);
+        if (origin !== undefined && removed.length) {
+          const retire = db.prepare(`
+            INSERT INTO _bottega_field_identity (table_id, column_name, generation)
+            SELECT table_id, ?, 1 FROM _bottega_tables WHERE name = ? AND table_id IS NOT NULL
+            ON CONFLICT(table_id, column_name) DO UPDATE SET generation = generation + 1
+          `);
+          for (const field of removed) retire.run(field, origin);
+        }
         const added = next.filter((field) => !previous.includes(field));
         const to = removed.length === 1 && added.length === 1 ? added[0] : undefined;
         reconcileBaseMetadata(
@@ -420,7 +432,7 @@ export function makeMigrator({
   ): string[] {
     const added = after.filter(({ name }) => origins.get(name) !== name);
     const removed = before.filter(({ name }) => origins.get(name) !== name);
-    if (added.some(({ name }) => isReserved(name))) {
+    if (added.some(({ name }) => isReserved(name) || ownedName(name))) {
       throw fail("reserved_table", "Bottega manages that table name.");
     }
 
@@ -510,7 +522,7 @@ export function makeMigrator({
     for (const entry of migration.metadata.tables ?? []) {
       if (!entry.fields || entry.fields.length === 0) continue;
       const key = nameKey(entry.name);
-      if (key.startsWith("_base_") || isReserved(entry.name)) {
+      if (key.startsWith("_base_") || isReserved(entry.name) || ownedName(entry.name)) {
         throw fail("invalid_request", "Field metadata cannot be set on Base metadata tables.");
       }
       const targetTable = afterByKey.get(key);
@@ -771,6 +783,7 @@ export function makeMigrator({
           .run(migration.id, JSON.stringify(tableMoves));
       }
       const createdTables = reconcileTables(writer, migration, before, result, beforeIdentities);
+      connection.beforeMigrationCommit?.();
       await connection.run(() => {
         verifyFile(true);
         commitAttempted = true;
@@ -786,7 +799,8 @@ export function makeMigrator({
       };
     } catch (cause) {
       const code = codeOf(cause);
-      if (code === "invalid_request" || code === "migration_modified") throw cause;
+      if (code === "invalid_request" || code === "migration_modified" || code === "quota_exceeded")
+        throw cause;
       throw migrationFailed(cause);
     } finally {
       if (staged) {

@@ -36,7 +36,15 @@ import {
   Trash2Icon,
   XIcon,
 } from "lucide-react";
-import { Fragment, useContext, useEffect, useEffectEvent, useState } from "react";
+import {
+  Fragment,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { Button } from "~/components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "~/components/ui/menu";
@@ -48,6 +56,10 @@ import { useClientSettings } from "~/hooks/useSettings";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { cn } from "~/lib/utils";
 import { useProjects } from "~/state/entities";
+import { tableDrag } from "../baseAccess/SpacePicker";
+import { BaseDialog } from "../baseAccess/BaseDialog";
+import { AuthAccessWriteScope } from "@t3tools/contracts/auth";
+import { useEnvironmentScope, useEnvironmentSessionId } from "~/state/session";
 import { useEnvironmentMachines, useEnvironments } from "~/state/environments";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import {
@@ -60,6 +72,7 @@ import {
   trashTable,
   updateOpenArtifact,
 } from "../apps/appRpc";
+import { AppDataDeleteDialog } from "./AppDataDeleteDialog";
 import { RenameItemDialog } from "./RenameItemDialog";
 import { SpaceCardThumbnail } from "./SpaceCardThumbnail";
 import { SpaceCreateMenu, type SpaceCreateLocationContext } from "./SpaceCreateMenu";
@@ -95,7 +108,7 @@ import {
 import { spaceLocationToReturnParams, type SpaceRouteLocation } from "./spaceReturnLocation";
 import { SPACE_TYPE_META, SpaceTypeIcon } from "./spaceTypes";
 import { useSpaceTemplatesUpdateIndicator } from "./templates/useSpaceTemplates";
-import { recordBaseTableOpened, useSpaceCatalog } from "./useSpaceCatalog";
+import { recordAppDataOpened, recordBaseTableOpened, useSpaceCatalog } from "./useSpaceCatalog";
 
 const SpaceLayoutSchema = Schema.Literals(["grid", "list"]);
 
@@ -116,6 +129,7 @@ function formatRelativeTime(iso: string | null | undefined, locale: string): str
 }
 
 function SpaceItemMenu({
+  onAccess,
   item,
   canMove,
   folderDefaultAction,
@@ -126,6 +140,7 @@ function SpaceItemMenu({
   onDelete,
 }: {
   readonly item: SpaceItem;
+  readonly onAccess: () => void;
   readonly canMove: boolean;
   readonly folderDefaultAction: "set" | "remove" | null;
   readonly onTogglePin: () => void;
@@ -134,6 +149,7 @@ function SpaceItemMenu({
   readonly onRename: () => void;
   readonly onDelete: () => void;
 }) {
+  const manageAccess = useEnvironmentScope(item.environmentId, AuthAccessWriteScope);
   const gt = useGT();
   return (
     <Menu>
@@ -151,60 +167,85 @@ function SpaceItemMenu({
         <EllipsisIcon className="size-4" />
       </MenuTrigger>
       <MenuPopup surface="solid" align="end">
-        <MenuItem
-          onClick={(event) => {
-            event.stopPropagation();
-            onTogglePin();
-          }}
-        >
-          {item.pinned ? <PinOffIcon /> : <PinIcon />}
-          {item.pinned ? <T>Remove from sidebar</T> : <T>Add to sidebar</T>}
-        </MenuItem>
-        {canMove ? (
+        {manageAccess && (item.kind === "base" || item.kind === "appData") ? (
           <MenuItem
-            onClick={(event) => {
-              event.stopPropagation();
-              onMoveToFolder();
+            onClick={(e) => {
+              e.stopPropagation();
+              onAccess();
             }}
           >
-            <FolderInputIcon />
-            <T>Move to folder…</T>
+            <T>Access permissions</T>
           </MenuItem>
         ) : null}
-        {folderDefaultAction !== null && onToggleFolderDefault ? (
+        {item.kind === "appData" ? (
           <MenuItem
+            variant="destructive"
             onClick={(event) => {
               event.stopPropagation();
-              onToggleFolderDefault();
+              onDelete();
             }}
           >
-            <PaletteIcon />
-            {folderDefaultAction === "remove" ? (
-              <T>Remove folder default</T>
-            ) : (
-              <T>Set as folder default</T>
-            )}
+            <Trash2Icon />
+            <T>Delete dataset…</T>
           </MenuItem>
-        ) : null}
-        <MenuItem
-          onClick={(event) => {
-            event.stopPropagation();
-            onRename();
-          }}
-        >
-          <PencilIcon />
-          <T>Rename</T>
-        </MenuItem>
-        <MenuItem
-          variant="destructive"
-          onClick={(event) => {
-            event.stopPropagation();
-            onDelete();
-          }}
-        >
-          <Trash2Icon />
-          <T>Delete</T>
-        </MenuItem>
+        ) : (
+          <>
+            <MenuItem
+              onClick={(event) => {
+                event.stopPropagation();
+                onTogglePin();
+              }}
+            >
+              {item.pinned ? <PinOffIcon /> : <PinIcon />}
+              {item.pinned ? <T>Remove from sidebar</T> : <T>Add to sidebar</T>}
+            </MenuItem>
+            {canMove ? (
+              <MenuItem
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onMoveToFolder();
+                }}
+              >
+                <FolderInputIcon />
+                <T>Move to folder…</T>
+              </MenuItem>
+            ) : null}
+            {folderDefaultAction !== null && onToggleFolderDefault ? (
+              <MenuItem
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onToggleFolderDefault();
+                }}
+              >
+                <PaletteIcon />
+                {folderDefaultAction === "remove" ? (
+                  <T>Remove folder default</T>
+                ) : (
+                  <T>Set as folder default</T>
+                )}
+              </MenuItem>
+            ) : null}
+            <MenuItem
+              onClick={(event) => {
+                event.stopPropagation();
+                onRename();
+              }}
+            >
+              <PencilIcon />
+              <T>Rename</T>
+            </MenuItem>
+            <MenuItem
+              variant="destructive"
+              onClick={(event) => {
+                event.stopPropagation();
+                onDelete();
+              }}
+            >
+              <Trash2Icon />
+              <T>Delete</T>
+            </MenuItem>
+          </>
+        )}
       </MenuPopup>
     </Menu>
   );
@@ -280,6 +321,17 @@ export interface SpacePageProps {
   ) => void;
 }
 
+// Keep table round trips private to this window and login, outside shareable URLs.
+const returningFromTable = new WeakMap<
+  object,
+  {
+    scope: string;
+    filters: SpaceFilterState;
+    searchProjectScope: boolean;
+    scrollTop: number;
+  }
+>();
+
 export function SpacePage({ location: rawLocation, onLocationChange }: SpacePageProps) {
   const gt = useGT();
   const translate = useMessages();
@@ -301,8 +353,35 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
     pending: foldersPending,
   } = useSpaceFolderCatalog();
 
-  const [filters, setFilters] = useState<SpaceFilterState>(DEFAULT_SPACE_FILTERS);
-  const [searchProjectScope, setSearchProjectScope] = useState(false);
+  const pane = useRef<HTMLElement>(null);
+  const session = useEnvironmentSessionId(primaryEnvironmentId);
+  const returnScope = JSON.stringify([primaryEnvironmentId, session, rawLocation]);
+  const [previous] = useState(() => {
+    const remembered = returningFromTable.get(registry);
+    return remembered?.scope === returnScope ? remembered : undefined;
+  });
+  const [filters, setFilters] = useState<SpaceFilterState>(
+    previous?.filters ?? DEFAULT_SPACE_FILTERS,
+  );
+  const [searchProjectScope, setSearchProjectScope] = useState(
+    previous?.searchProjectScope ?? false,
+  );
+  const restored = useRef(false);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Restore the scroll offset only after the returning catalog can fill the viewport.
+  useLayoutEffect(() => {
+    returningFromTable.delete(registry);
+    if (
+      !previous ||
+      restored.current ||
+      previous.scope !== returnScope ||
+      pending ||
+      foldersPending ||
+      !pane.current
+    )
+      return;
+    pane.current.scrollTop = previous.scrollTop;
+    restored.current = true;
+  }, [registry, previous, returnScope, pending, foldersPending]);
   const [layout, setLayout] = useLocalStorage("bottega.space.layout", "grid", SpaceLayoutSchema);
   const [lastUsedProjectKey, setLastUsedProjectKey] = useLocalStorage(
     "bottega.space.lastProjectKey",
@@ -313,6 +392,11 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   const [folderForm, setFolderForm] = useState<SpaceFolderFormState | null>(null);
   const [moveTarget, setMoveTarget] = useState<SpaceMoveTarget | null>(null);
   const [deletingFolder, setDeletingFolder] = useState<ScopedSpaceFolder | null>(null);
+  const [access, setAccess] = useState<SpaceItem>();
+  const [deletingAppData, setDeletingAppData] = useState<Extract<
+    SpaceItem,
+    { kind: "appData" }
+  > | null>(null);
   const [nowMs] = useState(() => Date.now());
 
   const remoteReadableEnvKey = readableEnvironmentIds
@@ -541,6 +625,14 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   }
 
   function handleOpenItem(item: SpaceOpenTarget) {
+    if (item.kind === "base" || item.kind === "appData") {
+      returningFromTable.set(registry, {
+        scope: returnScope,
+        filters,
+        searchProjectScope,
+        scrollTop: pane.current?.scrollTop ?? 0,
+      });
+    }
     const returnParams = spaceLocationToReturnParams(
       isUnresolvedFolder ? { kind: "home" } : location,
       primaryEnvironmentId,
@@ -555,6 +647,22 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
             ? {}
             : { environmentId: item.environmentId }),
           route: item.route,
+          from: "space",
+          ...returnParams,
+        },
+      });
+      return;
+    }
+    if (item.kind === "appData") {
+      recordAppDataOpened(item.environmentId, item.dataId, item.tableId);
+      void navigate({
+        to: "/apps/space/data/$dataId",
+        params: { dataId: item.dataId },
+        search: {
+          ...(item.tableId ? { tableId: item.tableId } : {}),
+          ...(item.environmentId === primaryEnvironmentId
+            ? {}
+            : { environmentId: item.environmentId }),
           from: "space",
           ...returnParams,
         },
@@ -581,6 +689,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   }
 
   async function handleTogglePin(item: SpaceItem) {
+    if (item.kind === "appData") return;
     try {
       if (item.kind === "base") {
         await runAppCommand(registry, pinApp, {
@@ -604,6 +713,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   }
 
   async function handleRenameConfirm(item: SpaceItem, nextTitle: string) {
+    if (item.kind === "appData") return;
     if (item.kind === "base") {
       await runAppCommand(registry, renameTable, {
         environmentId: item.environmentId,
@@ -622,6 +732,10 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   }
 
   async function handleDelete(item: SpaceItem) {
+    if (item.kind === "appData") {
+      setDeletingAppData(item);
+      return;
+    }
     try {
       if (item.kind === "base") {
         const trashed = await runAppCommand(registry, trashTable, {
@@ -753,6 +867,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   }
 
   function openMoveItemDialog(item: SpaceItem) {
+    if (item.kind === "appData") return;
     if (item.kind === "base") {
       setMoveTarget({
         kind: "base",
@@ -776,6 +891,23 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   }
 
   function itemMetaText(item: SpaceItem): string {
+    if (item.kind === "appData") {
+      const device = deviceLabels.get(item.environmentId) ?? item.environmentLabel;
+      const envPart = (showDevice || (isHome && multiEnvironment)) && device ? ` (${device})` : "";
+      const rowPart = gt`${plural(
+        { count: item.totalVisibleRows },
+        {
+          one: part`${{ count: item.totalVisibleRows }} row`,
+          other: part`${{ count: item.totalVisibleRows }} rows`,
+        },
+      )}`;
+      const timeLabel = formatRelativeTime(
+        item.openedAt ?? item.updatedAt ?? item.createdAt,
+        locale,
+      );
+      const baseLabel = `${item.datasetName ?? gt`App data`}${envPart} · ${rowPart}`;
+      return timeLabel ? `${baseLabel} · ${timeLabel}` : baseLabel;
+    }
     const group = catalog.byRoot.get(spaceRootKey(item));
     const projectLabel =
       group?.projectId === null
@@ -1014,7 +1146,10 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
         </div>
       </WorkspacePageHeader>
 
-      <main className="scrollbar-gutter-both min-h-0 flex-1 overflow-auto px-5 pt-2 pb-10 sm:px-9">
+      <main
+        ref={pane}
+        className="scrollbar-gutter-both min-h-0 flex-1 overflow-auto px-5 pt-2 pb-10 sm:px-9"
+      >
         <div className="mx-auto flex max-w-6xl flex-col gap-6 [--preview-gap:1.125rem] [--preview-min:252px]">
           {isUnresolvedFolder ? (
             <section
@@ -1412,9 +1547,12 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                     layout === "grid" ? (
                       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(var(--preview-min),100%),1fr))] gap-(--preview-gap)">
                         {visibleItems.map((item) => {
-                          const typeId = item.kind === "base" ? "base" : item.type;
+                          const typeId =
+                            item.kind === "base" || item.kind === "appData" ? "base" : item.type;
                           const meta = SPACE_TYPE_META[typeId];
-                          const canMove = writableEnvironmentIds.has(item.environmentId);
+                          const canMove =
+                            item.kind !== "appData" &&
+                            writableEnvironmentIds.has(item.environmentId);
                           const isDesignSystemInCurrentFolder =
                             currentFolder !== null &&
                             item.kind === "artifact" &&
@@ -1433,6 +1571,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                             >
                               <button
                                 type="button"
+                                {...tableDrag(item)}
                                 onClick={() => handleOpenItem(item)}
                                 className="flex flex-1 cursor-pointer flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                               >
@@ -1478,6 +1617,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
 
                               <div className="absolute right-2 bottom-3 opacity-100 transition-opacity duration-150 sm:opacity-0 sm:group-hover/card:opacity-100 sm:group-focus-within/card:opacity-100 sm:has-data-popup-open:opacity-100">
                                 <SpaceItemMenu
+                                  onAccess={() => setAccess(item)}
                                   item={item}
                                   canMove={canMove}
                                   folderDefaultAction={
@@ -1506,10 +1646,13 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                     ) : (
                       <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
                         {visibleItems.map((item) => {
-                          const typeId = item.kind === "base" ? "base" : item.type;
+                          const typeId =
+                            item.kind === "base" || item.kind === "appData" ? "base" : item.type;
                           const meta = SPACE_TYPE_META[typeId];
                           const typeLabel = translate(meta.label);
-                          const canMove = writableEnvironmentIds.has(item.environmentId);
+                          const canMove =
+                            item.kind !== "appData" &&
+                            writableEnvironmentIds.has(item.environmentId);
                           const isDesignSystemInCurrentFolder =
                             currentFolder !== null &&
                             item.kind === "artifact" &&
@@ -1528,6 +1671,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                             >
                               <button
                                 type="button"
+                                {...tableDrag(item)}
                                 onClick={() => handleOpenItem(item)}
                                 className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 text-left outline-none"
                               >
@@ -1570,6 +1714,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                               </button>
                               <div className="shrink-0">
                                 <SpaceItemMenu
+                                  onAccess={() => setAccess(item)}
                                   item={item}
                                   canMove={canMove}
                                   folderDefaultAction={
@@ -1700,6 +1845,32 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
               }
             }
           }}
+        />
+      ) : null}
+      {access && (access.kind === "base" || access.kind === "appData") ? (
+        <BaseDialog
+          environmentId={access.environmentId}
+          tableId={access.tableId}
+          close={() => setAccess(undefined)}
+          target={
+            access.kind === "appData"
+              ? { kind: "appData", dataId: access.dataId }
+              : { kind: "project", projectId: access.projectId }
+          }
+        />
+      ) : null}
+      {deletingAppData ? (
+        <AppDataDeleteDialog
+          environmentId={deletingAppData.environmentId}
+          dataId={deletingAppData.dataId}
+          name={deletingAppData.datasetName ?? deletingAppData.title}
+          visibleRowCount={deletingAppData.tables.reduce(
+            (n, t) => (t.hidden ? n : n + t.rowCount),
+            0,
+          )}
+          sizeBytes={deletingAppData.sizeBytes}
+          authorizedProjectCount={deletingAppData.authorizedProjectCount}
+          onClose={() => setDeletingAppData(null)}
         />
       ) : null}
     </SidebarInset>

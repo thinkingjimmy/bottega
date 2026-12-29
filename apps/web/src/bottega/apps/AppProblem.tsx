@@ -18,6 +18,7 @@ import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "../../compo
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../../components/ui/tooltip";
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { useEnvironmentQuery } from "../../state/query";
+import { parseInstalledProjectKey } from "./routes/installedProject";
 import { useAppDetail } from "./appNavigation";
 import { appErrors, clearAppErrors, runAppCommand } from "./appRpc";
 import { useEditApp } from "./authoring/useEditApp";
@@ -76,6 +77,7 @@ export function AppPanelTabProblem({
   surfaceId: string;
   threadRef: ScopedThreadRef;
 }) {
+  if (parseInstalledProjectKey(app.appId)) return null;
   return (
     <AppProblemIndicator
       app={app}

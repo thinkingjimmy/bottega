@@ -68,6 +68,7 @@ import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Hash from "effect/Hash";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
@@ -133,6 +134,13 @@ const RENEWABLE_ACCESS_TOKEN_TTL = Duration.hours(1);
 const RENEWABLE_SESSION_WINDOW = Duration.days(30);
 const PAIRING_LINK_SUBJECT = "one-time-token";
 
+// Bottega Connect logins last 50 to 60 minutes, so apps that signed in together do not all ask the relay
+// for new ones together. Fixed per device, never random per login: a device can hold two logins, and
+// the app and `SessionStore.awaitInvalidation` rely on the newest ending last. If an older one
+// outlived it, the app would not renew and the host would close the socket.
+const connectSessionTtl = (proofKeyThumbprint: string) =>
+  Duration.seconds(3_600 - ((Hash.string(proofKeyThumbprint) >>> 0) % 601));
+
 export interface McpClientSession {
   readonly sessionId: AuthSessionId;
   readonly label: string;
@@ -152,6 +160,10 @@ export const clientSessionLabel = (client: AuthClientMetadata | undefined): stri
     "Bottega client");
 
 export interface AuthenticatedSession {
+  // bottega: Only the accepting socket can vouch for the initial Base key exchange.
+  readonly trustedBaseTransport?: boolean;
+  // bottega: App availability is checked against the issuing session.
+  readonly clientSurface?: AuthClientMetadata["surface"];
   readonly sessionId: AuthSessionId;
   readonly subject: string;
   readonly method: ServerAuthSessionMethod;
@@ -580,6 +592,8 @@ export class EnvironmentAuth extends Context.Service<
       requestMetadata: AuthClientMetadata,
       input?: {
         readonly proofKeyThumbprint?: string;
+        // bottega: Captured during verified token exchange.
+        readonly clientSurface?: AuthClientMetadata["surface"];
         // bottega: Post-grant Connect peer access and superseded sign-out cleanup policy.
         readonly connectPeerPolicy?: ConnectPeerExchangePolicy;
         readonly consumeProof?: Effect.Effect<
@@ -601,6 +615,8 @@ export class EnvironmentAuth extends Context.Service<
       // bottega: Enforce Connect peer policy on direct Connect token renewal.
       options?: {
         readonly connectPeerPolicy?: ConnectPeerExchangePolicy;
+        // bottega: Upgrade an unclassified device session at renewal.
+        readonly clientSurface?: AuthClientMetadata["surface"];
         readonly secureTransport?: boolean;
       },
     ) => Effect.Effect<
@@ -976,6 +992,8 @@ export const make = Effect.gen(function* () {
         sessionId: session.sessionId,
         subject: session.subject,
         method: session.method,
+        // bottega: Only the authenticated session supplies App availability.
+        clientSurface: session.client.surface,
         scopes: session.scopes,
         ...(session.proofKeyThumbprint ? { proofKeyThumbprint: session.proofKeyThumbprint } : {}),
         ...(session.expiresAt ? { expiresAt: session.expiresAt } : {}),
@@ -1157,6 +1175,8 @@ export const make = Effect.gen(function* () {
             : {}),
           client: {
             ...requestMetadata,
+            // bottega: A browser cookie always belongs to Web.
+            surface: "web",
             ...(grant.label ? { label: grant.label } : {}),
           },
         })
@@ -1289,6 +1309,8 @@ export const make = Effect.gen(function* () {
         .renew(accessToken, {
           proofKeyThumbprint,
           ttl: RENEWABLE_ACCESS_TOKEN_TTL,
+          // bottega: The existing renew transaction also binds a missing surface.
+          clientSurface: options?.clientSurface,
           renewalWindow: RENEWABLE_SESSION_WINDOW,
           consumeProof,
           // bottega: Reject a denied login even when the device has since logged in again.
@@ -1409,7 +1431,13 @@ export const make = Effect.gen(function* () {
                   ...(input?.proofKeyThumbprint
                     ? {
                         proofKeyThumbprint: input.proofKeyThumbprint,
-                        ttl: renewable ? RENEWABLE_ACCESS_TOKEN_TTL : Duration.hours(1),
+                        // bottega: Connect DPoP sessions are renewable too, so apply Connect's per-device TTL before RENEWABLE_ACCESS_TOKEN_TTL.
+                        ttl:
+                          grant.subject === CLOUD_CONNECT_SUBJECT
+                            ? connectSessionTtl(input.proofKeyThumbprint)
+                            : renewable
+                              ? RENEWABLE_ACCESS_TOKEN_TTL
+                              : Duration.hours(1),
                       }
                     : {}),
                   ...(renewable ? { renewalWindow: RENEWABLE_SESSION_WINDOW } : {}),
@@ -1425,7 +1453,21 @@ export const make = Effect.gen(function* () {
                   client: {
                     // bottega: Keep the verified login on each Connect session.
                     ...grant.login.client,
-                    ...(grant.label ? { label: grant.label } : {}),
+                    // bottega: Local desktop grants are host-issued. Only a paired device
+                    // with a verified proof key may declare its surface remotely.
+                    ...(grant.method === "desktop-bootstrap"
+                      ? { surface: "desktop" as const }
+                      : input?.proofKeyThumbprint &&
+                          input.clientSurface &&
+                          (grant.subject === CLOUD_CONNECT_SUBJECT ||
+                            grant.subject === PAIRING_LINK_SUBJECT)
+                        ? { surface: input.clientSurface }
+                        : {}),
+                    // A pairing link's label may be a name someone chose. Bottega Connect's is fixed.
+                    ...(grant.label &&
+                    !(grant.subject === CLOUD_CONNECT_SUBJECT && grant.login.client.label)
+                      ? { label: grant.label }
+                      : {}),
                   },
                 })
                 .pipe(
@@ -1921,6 +1963,8 @@ export const make = Effect.gen(function* () {
             sessionId: session.sessionId,
             subject: session.subject,
             method: session.method,
+            // bottega: Match HTTP on ticket-based sockets.
+            clientSurface: session.client.surface,
             scopes: session.scopes,
             ...(session.proofKeyThumbprint
               ? { proofKeyThumbprint: session.proofKeyThumbprint }

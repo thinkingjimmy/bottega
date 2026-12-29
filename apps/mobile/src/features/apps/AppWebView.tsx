@@ -31,7 +31,14 @@ import {
 import * as Atom from "effect/reactivity/Atom";
 import { msg, useLocale, useMessages } from "gt-react-native";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { View } from "react-native";
+import { Modal, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  saveProjectSelection,
+  type SavedBaseSelection,
+} from "@t3tools/client-runtime/bottega/base-access";
+import { mobileBaseClient } from "./baseAccess/BaseKeyHost";
+import { BaseConversations } from "./baseAccess/NativeBasePage";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { AppText } from "../../components/ui/AppText";
@@ -56,11 +63,13 @@ import {
   type MobileAppDocumentEvent,
   type MobileAppDocumentStatus,
 } from "./AppWebView.logic";
+import { usePublishedAppAi } from "./usePublishedAppAi";
 import { APP_ACCESS_REFRESH_LEAD_MS, mobileApps } from "./mobileApps";
 import { isMobileAppWriteAllowed } from "./projectMove/mobileProjectMove.logic";
 import { useIsMobileProjectWriteLockedByMove } from "./projectMove/mobileProjectMoveStore";
 
 export function AppWebView(props: {
+  readonly visibleForAi?: boolean;
   readonly app: AppDetail;
   readonly environmentId: EnvironmentId;
   readonly origin: string;
@@ -175,6 +184,7 @@ export function AppWebView(props: {
 
 function AppDocument({
   app,
+  visibleForAi = false,
   environmentId,
   origin,
   route = "",
@@ -210,7 +220,9 @@ function AppDocument({
   );
   const writeLockedByMove = useIsMobileProjectWriteLockedByMove(environmentId, app.projectId);
   const canOpenProjectFile = Boolean(onOpenProjectFile && canReadProjectFiles);
+  const ai = usePublishedAppAi(environmentId, app, visibleForAi);
   const context = {
+    aiHost: ai.host,
     surface: "page" as const,
     route,
     routeRevision: 0,
@@ -219,6 +231,8 @@ function AppDocument({
     ...(pin ? { pin } : {}),
     ...(typeof bottomInset === "number" ? { bottomInset } : {}),
   };
+  const [question, setQuestion] = useState<SavedBaseSelection>();
+  const closeQuestion = () => setQuestion(undefined);
   const isBase = app.appId === BOTTEGA_BASE_APP_ID;
   const bridge = useRef<ReturnType<typeof createAppBridge> | null>(null);
   const receive = useRef<((data: unknown) => void) | undefined>(undefined);
@@ -366,6 +380,14 @@ function AppDocument({
       },
       onTask,
       onRoute: handleRoute,
+      onAskBase: async (selection) => {
+        const saved = await saveProjectSelection(
+          await mobileBaseClient(environmentId),
+          app.projectId,
+          selection,
+        );
+        if (!signal.aborted) setQuestion(saved);
+      },
       ...(onHeader ? { onHeader: handleHeader } : {}),
       ...(onDock ? { onDock: handleDock } : {}),
       ...(onMenu ? { onMenu: handleMenu } : {}),
@@ -504,6 +526,25 @@ function AppDocument({
   }
   return (
     <View className="flex-1 bg-screen">
+      {ai.notice}
+      {question ? (
+        <Modal visible presentationStyle="pageSheet" onRequestClose={closeQuestion}>
+          <View className="flex-1 bg-screen">
+            <SafeAreaView style={{ flex: 1 }}>
+              <View className="flex-row items-center justify-between gap-2 ps-4 pt-1">
+                <AppText
+                  accessibilityRole="header"
+                  className="flex-1 font-t3-semibold text-lg text-foreground"
+                >
+                  {m(msg("Choose a conversation"))}
+                </AppText>
+                <Button tone="text" label={m(msg("Cancel"))} onPress={closeQuestion} />
+              </View>
+              <BaseConversations {...question} close={closeQuestion} />
+            </SafeAreaView>
+          </View>
+        </Modal>
+      ) : null}
       <WebView
         ref={(view) => {
           webView.current = view;

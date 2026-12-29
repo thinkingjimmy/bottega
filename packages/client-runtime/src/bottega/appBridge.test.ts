@@ -5,11 +5,15 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   BASE_TABLE_LIST_ROUTE,
   BOTTEGA_BASE_APP_ID,
   type AppDetail,
+  type InstalledProjectOpen,
+  type ProjectFileAccess,
+  InstalledAppError,
 } from "@t3tools/contracts/bottega";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -25,6 +29,281 @@ import {
   type AppAttachmentDownloadStatus,
 } from "./appBridge.ts";
 import { createAppRpc } from "./appRpc.ts";
+
+it("keeps project installations on structured records with a host-selected binding", async () => {
+  const registry = AtomRegistry.make();
+  using _registry = { [Symbol.dispose]: () => registry.dispose() };
+  const { bridgeRpc: rpc } = createAppRpc(
+    Atom.runtime(Layer.effect(EnvironmentRegistry, Effect.die("unexpected live RPC"))),
+    Atom.make([]),
+  );
+  const projectId = ProjectId.make("project");
+  const ref: InstalledProjectOpen = {
+    projectId,
+    installationId: "inst_notebook",
+    snapshotId: "notes-snapshot",
+    bindingId: "binding-1",
+    activationId: "activation-1",
+  };
+  const workspace: ProjectFileAccess = {
+    version: { activationId: ref.activationId, snapshotId: ref.snapshotId, grantRevision: 4 },
+    prompt: "none",
+    read: [{ directory: ".", effect: "include" }],
+    write: [],
+    writeLimits: [],
+    canManage: true,
+    declinedReads: [],
+    declinedWrites: [{ directory: "videos", effect: "include" }],
+    pendingReads: [],
+    pendingWrites: [],
+  };
+  const transfers: string[] = [];
+  rpc.workspaceRead.run = (_, target) => {
+    const { request, version, ref: owner } = target.input;
+    expect(owner).toEqual({
+      kind: "installedProject",
+      bindingId: ref.bindingId,
+      installationId: ref.installationId,
+      projectId,
+    });
+    expect(version).toEqual(workspace.version);
+    transfers.push(request.operation);
+    return request.operation === "cancel"
+      ? Effect.succeed({ status: "cancelled" as const })
+      : Effect.succeed({
+          status: "ok" as const,
+          transferId: "part",
+          offset: 1,
+          size: 2,
+          data: "YQ==",
+          done: false,
+          mime: "image/png",
+        });
+  };
+  const request = { table: "notes", operation: "get", args: { key: "notes/one.md" } };
+  let calls = 0;
+  rpc.installedRecords.run = (_, target) => {
+    expect(target.input).toEqual({ ref, request });
+    calls++;
+    if (calls === 2)
+      return Effect.fail(new InstalledAppError({ code: "conflict", message: "Changed" }));
+    return Effect.succeed({ storage: "memory", records: [] });
+  };
+  const app: AppDetail = {
+    projectId,
+    projectName: "Notes",
+    appId: "notebook",
+    name: "Notes",
+    description: "",
+    icon: "book",
+    pinned: false,
+    builtIn: false,
+    version: 1,
+    snapshotId: ref.snapshotId,
+    activationId: ref.activationId,
+    accessExpiresAt: 100,
+    runtimeVersion: "1",
+    entryUrl: "/api/installed-apps/inst/snap/~grant/index.html",
+    fileUrlPrefix: "/",
+    desktopChannel: "x".repeat(43),
+    manifest: {
+      id: "notebook",
+      name: "Notes",
+      description: "",
+      version: 1,
+      entry: "index.html",
+      tables: ["notes"],
+      projectFiles: { read: ["."] },
+      ai: {
+        functions: [
+          {
+            name: "review",
+            description: "Review",
+            prompt: "Review",
+            access: "none",
+            input: { type: "object" },
+            output: { type: "object" },
+          },
+        ],
+      },
+      sdk: "1",
+    },
+  };
+  let visible = false;
+  const expectedSelection = {
+    instanceId: ProviderInstanceId.make("codex"),
+    model: "confirmed",
+    selectionRevision: "secret-revision",
+  };
+  const aiHost = {
+    document: {
+      ref: {
+        kind: "installedProject" as const,
+        projectId,
+        installationId: ref.installationId,
+        bindingId: ref.bindingId,
+      },
+      version: workspace.version,
+    },
+    selections: [
+      {
+        configuration: "opaque",
+        provider: "Codex",
+        account: "private@example.test",
+        reason: "api_fallback" as const,
+        access: "none" as const,
+        expectedSelection,
+      },
+    ],
+    visible: () => visible,
+    refresh: () => {},
+  };
+  let sentToAgent = 0;
+  rpc.aiCall.run = (_, target) => {
+    expect(target.input).toEqual({
+      ...aiHost.document,
+      name: "review",
+      input: { text: "sample" },
+      expectedSelection,
+    });
+    sentToAgent++;
+    return Effect.succeed({ result: { status: "agent_unavailable" } });
+  };
+  const bridge = createAppBridge({
+    app,
+    rpc,
+    registry,
+    environmentId: EnvironmentId.make("test"),
+    dbTarget: { kind: "installedProject", ref, projectId, canWrite: false, storage: "memory" },
+    messages: { invalidRequest: "Invalid", forbidden: "Forbidden", unavailable: "Unavailable" },
+    taskStatus: () => Atom.make(undefined),
+    context: () => ({
+      route: "",
+      routeRevision: 0,
+      locale: "en",
+      canWrite: false,
+      workspace,
+      aiHost,
+      theme: "light",
+      surface: "page",
+    }),
+    access: () => undefined,
+    renewAccess: async () => undefined,
+    onReady: () => {},
+    onTask: () => {},
+  });
+  using _bridge = { [Symbol.dispose]: () => bridge.close() };
+  const sent: unknown[] = [];
+  let next = Promise.withResolvers<unknown>();
+  const receive = bridge.connect(
+    { bottega: 1, type: "request", id: 1, method: "init", params: { sdk: "1" } },
+    {
+      send: (value) => {
+        sent.push(value);
+        next.resolve(value);
+      },
+      close: () => {},
+    },
+  )!;
+  expect(sent[0]).toMatchObject({ result: { storage: "memory", canWrite: false } });
+  expect(JSON.stringify(sent[0])).not.toContain("desktopChannel");
+  let id = 1;
+  async function call(method: string, params: unknown) {
+    next = Promise.withResolvers<unknown>();
+    receive({ bottega: 1, type: "request", method, params, id: ++id });
+    return next.promise;
+  }
+  expect(sent[0]).toMatchObject({ result: { aiConfigurations: { review: "opaque" } } });
+  for (const privateField of ["confirmed", "private@example.test", "secret-revision", "aiHost"])
+    expect(JSON.stringify(sent[0])).not.toContain(privateField);
+  const requestAi = {
+    name: "review",
+    configuration: "opaque",
+    input: { text: "sample" },
+    expectedSelection: { model: "not-allowed" },
+    ref: { projectId: "other" },
+  };
+  expect(await call("ai.call", requestAi)).toMatchObject({
+    result: { status: "selection_changed" },
+  });
+  visible = true;
+  expect(await call("ai.call", { ...requestAi, configuration: "old" })).toMatchObject({
+    result: { status: "selection_changed" },
+  });
+  expect(await call("ai.call", { ...requestAi, name: "absent" })).toMatchObject({
+    result: { status: "permission_denied" },
+  });
+  expect(await call("ai.call", requestAi)).toMatchObject({
+    result: { result: { status: "agent_unavailable" } },
+  });
+  expect(sentToAgent).toBe(1);
+  expect(sent[0]).toMatchObject({ result: { workspace: { read: workspace.read, write: [] } } });
+  for (const key of [
+    "grantRevision",
+    "activationId",
+    "pendingReads",
+    "declinedWrites",
+    "canManage",
+    "bindingId",
+  ])
+    expect(JSON.stringify(sent[0])).not.toContain(key);
+  expect(await call("workspace.list", { path: ".", ref })).toMatchObject({
+    error: { code: "invalid_request" },
+  });
+  expect(await call("workspace.readChunk", { transferId: "other-port", offset: 1 })).toMatchObject({
+    result: { status: "transfer_expired" },
+  });
+  expect(await call("workspace.readBlob", { path: "demo.png" })).toMatchObject({
+    result: { transferId: "part" },
+  });
+  expect(
+    await call("workspace.writeText", { path: "demo.md", text: "x", expectedRevision: "1" }),
+  ).toMatchObject({ result: { status: "permission_denied" } });
+  bridge.updateContext({
+    route: "",
+    routeRevision: 0,
+    locale: "en",
+    canWrite: false,
+    workspace: { ...workspace, version: { ...workspace.version, grantRevision: 5 } },
+  });
+  expect(transfers).toEqual(["readBlob", "cancel"]);
+  expect(sent.at(-1)).toMatchObject({
+    event: "workspacepermissionschange",
+    payload: { write: [] },
+  });
+  expect(await call("workspace.readChunk", { transferId: "part", offset: 1 })).toMatchObject({
+    result: { status: "transfer_expired" },
+  });
+  for (const method of [
+    "db.query",
+    "db.transaction",
+    "db.migrate",
+    "db.exec",
+    "db.updateRow",
+    "db.tables",
+    "db.getMetadata",
+    "agent.run",
+    "files.put",
+  ]) {
+    expect(await call(method, {})).toMatchObject({ error: { code: "NOT_GRANTED" } });
+  }
+  expect(await call("db.records", { ...request, projectId: "other" })).toMatchObject({
+    error: { code: "invalid_request" },
+  });
+  expect(
+    await call("db.records", { ...request, args: { ...request.args, sql: "SELECT 1" } }),
+  ).toMatchObject({ error: { code: "invalid_request" } });
+  expect(
+    await call("db.records", {
+      ...request,
+      operation: "put",
+      args: { ...request.args, values: {}, expectedRevision: null },
+    }),
+  ).toMatchObject({ error: { code: "NOT_GRANTED" } });
+  expect(await call("db.records", request)).toMatchObject({ result: { storage: "memory" } });
+  expect(await call("db.records", request)).toMatchObject({ error: { code: "conflict" } });
+  expect(calls).toBe(2);
+});
 
 it.each(["expenses", BOTTEGA_BASE_APP_ID])(
   "binds %s to its own project and App permissions",
@@ -45,7 +324,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
       snapshotId: "snapshot",
       accessExpiresAt: 0,
       runtimeVersion: "1",
-      entryUrl: "/app",
+      entryUrl: "/api/apps/expenses-project/expenses/~signed.grant/index.html",
       fileUrlPrefix: "/files/",
       manifest: {
         id: appId,
@@ -101,9 +380,28 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
       Effect.succeed({
         id: target.input.projectId === projectId && target.input.source === `app:${appId}` ? 1 : 0,
       });
+    const expectDocument = (doc: unknown) =>
+      expect(doc).toEqual({ projectId, appId, snapshotId: app.snapshotId, mount: "~signed.grant" });
+    rpc.appDbQuery.run = (r, t) => {
+      expectDocument(t.input.document);
+      return rpc.query.run(r, { environmentId: t.environmentId, input: t.input.request });
+    };
+    rpc.appDbExec.run = (r, t) => {
+      expectDocument(t.input.document);
+      return rpc.exec.run(r, { environmentId: t.environmentId, input: t.input.request });
+    };
+    rpc.appDbUpdateRow.run = (r, t) => {
+      expectDocument(t.input.document);
+      return rpc.updateRow.run(r, { environmentId: t.environmentId, input: t.input.request });
+    };
+    rpc.appDbMigrate.run = (r, t) => {
+      expectDocument(t.input.document);
+      return rpc.migrate.run(r, { environmentId: t.environmentId, input: t.input.request });
+    };
     rpc.migrationWarnings.run = () => Effect.succeed(["Expenses depends on balance"]);
     const registry = AtomRegistry.make();
     using _registry = { [Symbol.dispose]: () => registry.dispose() };
+    const questions: unknown[] = [];
     const headers: unknown[] = [];
     const docks: unknown[] = [];
     const menus: unknown[] = [];
@@ -112,6 +410,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     let pinToggles = 0;
     let windowOpens = 0;
     let cardCloses = 0;
+    const headerHovers: boolean[] = [];
     const bridge = createAppBridge({
       rpc,
       registry,
@@ -136,6 +435,9 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
       onReady: () => {},
       onTask: () => {},
       onRoute: (route) => routes.push(route),
+      onAskBase: async (question) => {
+        questions.push(question);
+      },
       onHeader: (header) => headers.push(header),
       onDock: (dock) => docks.push(dock),
       onMenu: (menu) => menus.push(menu),
@@ -148,6 +450,9 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
       },
       onCloseCard: () => {
         cardCloses += 1;
+      },
+      onHeaderHover: (hovered) => {
+        headerHovers.push(hovered);
       },
     });
     using _bridge = { [Symbol.dispose]: () => bridge.close() };
@@ -169,6 +474,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
         appId === BOTTEGA_BASE_APP_ID
           ? {
               capabilities: {
+                askBase: true,
                 setHeader: true,
                 setDock: true,
                 setMenu: true,
@@ -176,6 +482,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
                 togglePin: true,
                 openInNewWindow: true,
                 closeCard: true,
+                headerHover: true,
               },
             }
           : { appId },
@@ -252,6 +559,23 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
         ? { result: ["Expenses depends on balance"] }
         : { error: { code: "invalid_request" } },
     );
+    const selection = {
+      tableId: "expenses",
+      query: { fields: ["balance"] },
+      records: [{ key: "x", revision: 2 }],
+    };
+    expect(await call("ui.askBase", selection)).toMatchObject(
+      appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
+    );
+    if (appId === BOTTEGA_BASE_APP_ID) {
+      expect(
+        await call("ui.askBase", { ...selection, source: { projectId: other } }),
+      ).toMatchObject({ error: { code: "invalid_request" } });
+      expect(await call("ui.askBase", { ...selection, records: [] })).toMatchObject({
+        error: { code: "invalid_request" },
+      });
+    }
+    expect(questions).toEqual(appId === BOTTEGA_BASE_APP_ID ? [selection] : []);
     expect(
       await call("ui.setHeader", { title: "Expenses", subtitle: "2 rows", narrow: true }),
     ).toMatchObject(
@@ -305,6 +629,13 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     expect(await call("ui.closeCard", {})).toMatchObject(
       appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
     );
+    expect(await call("ui.setHeaderHover", { hovered: true })).toMatchObject(
+      appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
+    );
+    expect(await call("ui.setHeaderHover", { hovered: false })).toMatchObject(
+      appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
+    );
+    expect(headerHovers).toEqual(appId === BOTTEGA_BASE_APP_ID ? [true, false] : []);
     expect(await call("ui.routeChanged", { route: BASE_TABLE_LIST_ROUTE })).toMatchObject(
       appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "invalid_request" } },
     );
@@ -375,13 +706,26 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
       routeRevision: 0,
       locale: "en",
       canWrite: true,
-      headerInsets: { left: 36, right: 68, height: 40 },
+      headerInsets: { left: 36, right: 68, height: 40, focused: false, headerHovered: false },
     });
     expect(messages.at(-1)).toEqual({
       bottega: 1,
       type: "event",
       event: "headerinsetschange",
-      payload: { left: 36, right: 68, height: 40 },
+      payload: { left: 36, right: 68, height: 40, focused: false, headerHovered: false },
+    });
+    bridge.updateContext({
+      route: "",
+      routeRevision: 0,
+      locale: "en",
+      canWrite: true,
+      headerInsets: { left: 36, right: 68, height: 40, focused: false, headerHovered: true },
+    });
+    expect(messages.at(-1)).toEqual({
+      bottega: 1,
+      type: "event",
+      event: "headerinsetschange",
+      payload: { left: 36, right: 68, height: 40, focused: false, headerHovered: true },
     });
     bridge.updateContext({
       route: "",

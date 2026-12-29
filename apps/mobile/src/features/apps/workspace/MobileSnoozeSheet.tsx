@@ -30,28 +30,45 @@ import {
   type SnoozeStep,
 } from "./mobileSnooze.logic";
 
+export interface SnoozeConfirmContext {
+  readonly returnHome: boolean;
+}
+
 interface SnoozeOptions {
   readonly group?: boolean;
   readonly presets: readonly SnoozePresetSetting[] | undefined;
   readonly shown?: readonly SnoozePreset[] | undefined;
   readonly shownMinute?: string | undefined;
-  readonly onSnooze: (time: string, note?: string) => void;
+  readonly onSnooze: (time: string, note?: string, context?: SnoozeConfirmContext) => void;
 }
 
 // List cells and headers can switch recipients without unmounting.
 export function useMobileSnooze(key: string | null) {
-  const [owner, setOwner] = useState<string | null>(null);
-  if (owner !== null && owner !== key) setOwner(null);
+  const [pending, setPending] = useState<{
+    readonly owner: string;
+    readonly returnHome: boolean;
+  } | null>(null);
+  if (pending !== null && pending.owner !== key) setPending(null);
   return {
-    open: () => setOwner(key),
+    open: (options?: { readonly returnHome?: boolean }) => {
+      if (key === null) return;
+      setPending({ owner: key, returnHome: options?.returnHome === true });
+    },
     sheet: (options: SnoozeOptions) =>
-      owner !== null && owner === key ? (
-        <MobileSnoozeSheet key={owner} {...options} onClose={() => setOwner(null)} />
+      pending !== null && pending.owner === key ? (
+        <MobileSnoozeSheet
+          key={pending.owner}
+          {...options}
+          onSnooze={(time, note) =>
+            options.onSnooze(time, note, { returnHome: pending.returnHome })
+          }
+          onClose={() => setPending(null)}
+        />
       ) : null,
   };
 }
 
-function MobileSnoozeSheet(props: SnoozeOptions & { onClose: () => void }) {
+export function MobileSnoozeSheet(props: SnoozeOptions & { onClose: () => void }) {
   const gt = useGT();
   const m = useMessages();
   const locale = useFormattingLocale();

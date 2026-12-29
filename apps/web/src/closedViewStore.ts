@@ -18,7 +18,13 @@ export type ClosedView =
       threadRef: ScopedThreadRef;
       surface: Exclude<RightPanelSurface, { kind: "terminal" }>;
     }
-  | { kind: "browser"; threadRef: ScopedThreadRef; snapshot: PreviewSessionSnapshot };
+  | {
+      kind: "browser";
+      threadRef: ScopedThreadRef;
+      // bottega: Preserve the panel host thread when closing an inherited artifact or cross-thread preview from a fork/group.
+      panelHostThreadRef?: ScopedThreadRef | undefined;
+      snapshot: PreviewSessionSnapshot;
+    };
 
 export type ClosedViewEntry = ClosedView & { id: string };
 
@@ -41,7 +47,13 @@ const sameTarget = (entry: ClosedViewEntry, view: ClosedView): boolean => {
     case "panel-tab":
       return view.kind === "panel-tab" && entry.surface.id === view.surface.id;
     case "browser":
-      return view.kind === "browser" && entry.snapshot.tabId === view.snapshot.tabId;
+      return (
+        view.kind === "browser" &&
+        entry.snapshot.tabId === view.snapshot.tabId &&
+        // bottega: Distinguish inherited previews closed from different panel host threads.
+        (entry.panelHostThreadRef ? scopedThreadKey(entry.panelHostThreadRef) : null) ===
+          (view.panelHostThreadRef ? scopedThreadKey(view.panelHostThreadRef) : null)
+      );
   }
 };
 
@@ -55,7 +67,13 @@ const isAttachment = Schema.is(ChatFileAttachment);
 const isClosedViewEntry = (entry: unknown): entry is ClosedViewEntry => {
   const view = entry as ClosedViewEntry | null;
   if (!view || typeof view.id !== "string" || !isThreadRef(view.threadRef)) return false;
-  if (view.kind === "browser") return isSnapshot(view.snapshot);
+  if (view.kind === "browser") {
+    return (
+      isSnapshot(view.snapshot) &&
+      // bottega: Validate optional panel host thread reference on persisted browser entries.
+      (view.panelHostThreadRef === undefined || isThreadRef(view.panelHostThreadRef))
+    );
+  }
   if (view.kind !== "panel-tab") return false;
   const surface = view.surface;
   if (!surface || typeof surface.id !== "string") return false;

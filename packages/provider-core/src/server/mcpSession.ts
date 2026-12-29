@@ -1,5 +1,6 @@
-import { BOTTEGA_BASE_TOOLS } from "@t3tools/contracts/bottega";
-import type { ResolvedMcpServer } from "@t3tools/contracts/agentTools";
+// bottega: Make protected Base requests available alongside project-local tools.
+import { BaseAccessTools, BOTTEGA_BASE_TOOLS } from "@t3tools/contracts/bottega";
+import type { ResolvedMcpServer, ThreadToolOverrides } from "@t3tools/contracts/agentTools";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { OrchestrationV2AppThread } from "@t3tools/contracts/orchestrationV2";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
@@ -19,6 +20,8 @@ export const CODEX_DIRECT_ONLY_T3_TOOLS = [
   "t3_thread_wait",
   "delegate_task",
   ...Object.values(BOTTEGA_BASE_TOOLS),
+  // bottega: Cross-source requests use structured input only.
+  ...Object.values(BaseAccessTools),
 ] as const;
 export const CODEX_DIRECT_ONLY_T3_TOOL_SET: ReadonlySet<string> = new Set(
   CODEX_DIRECT_ONLY_T3_TOOLS,
@@ -94,7 +97,11 @@ export interface McpProviderSessionConfig {
   /** The user's servers and skill switches; absent means none. */
   readonly tools?: McpProviderSessionTools;
   readonly mcpProject?:
-    | { readonly id: ProjectId; readonly servers: ReadonlySet<string> }
+    | {
+        readonly id: ProjectId;
+        readonly servers: ReadonlySet<string>;
+        readonly toolOverrides?: ThreadToolOverrides | undefined;
+      }
     | undefined;
   /**
    * MCP gateway: whether Bottega must sign this routed server in again before it can serve it.

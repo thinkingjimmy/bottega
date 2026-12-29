@@ -127,6 +127,52 @@ describe("inlineQuestionStore.logic", () => {
     });
   });
 
+  it("clears partial output and stale errors when a retry starts at offset zero", () => {
+    const streamVersion = TrimmedNonEmptyString.make("stream-v1");
+    const failed = makeEntry({
+      status: "failed",
+      assistantText: "A long partial answer",
+      errorCode: "timeout",
+      errorMessage: "Timed out",
+      completedAt: NOW_ISO,
+    });
+    const state = applyDetailSnapshot(
+      {
+        ...EMPTY_THREAD_INLINE_QUESTION_STATE,
+        streamVersion,
+        questionsById: { [Q1_ID]: makeAnchor() },
+      },
+      {
+        streamVersion,
+        summarySeq: NonNegativeInt.make(0),
+        question: makeAnchor(),
+        entries: [failed],
+      },
+    );
+    const event = { threadId: THREAD_ID, questionId: Q1_ID, entryId: E1_ID, streamVersion };
+    const retry = applyInlineQuestionStreamEvent(state, {
+      ...event,
+      type: "entry.status",
+      status: "queued",
+      seq: NonNegativeInt.make(1),
+    });
+    expect(retry.detailsById[Q1_ID]?.entries[0]).toMatchObject({
+      status: "queued",
+      assistantText: "",
+      errorCode: null,
+      errorMessage: null,
+      completedAt: null,
+    });
+    const reply = applyInlineQuestionStreamEvent(retry, {
+      ...event,
+      type: "entry.delta",
+      seq: NonNegativeInt.make(2),
+      textOffset: NonNegativeInt.make(0),
+      delta: "New",
+    });
+    expect(reply.detailsById[Q1_ID]?.entries[0]?.assistantText).toBe("New");
+  });
+
   it("handles streamVersion changes, seq deduplication, question.updated sync, and streaming deltas", () => {
     const v1 = TrimmedNonEmptyString.make("stream-v1");
     const v2 = TrimmedNonEmptyString.make("stream-v2");

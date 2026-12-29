@@ -20,8 +20,9 @@ import { isAppDetailGrantExpired } from "@t3tools/client-runtime/bottega/app-rpc
 import { scopedThreadKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
-import { AppWindow, ChevronLeft, Ellipsis, MessageSquareIcon, PanelRightIcon } from "lucide-react";
+import { ChevronLeft, Ellipsis, MessageSquareIcon, PanelRightIcon } from "lucide-react";
 import { useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { AppIcon } from "./AppIcon";
 import { Button } from "../../components/ui/button";
 import { SidebarInset } from "../../components/ui/sidebar";
 import { Toggle } from "../../components/ui/toggle";
@@ -46,12 +47,20 @@ import {
 } from "../base/baseChatStore.logic";
 import { INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS } from "../panel/insetPanelFrame";
 import type { SpaceRouteSearch } from "../space/spaceReturnLocation";
+import { ViewOnly, WorkspaceGate, type WorkspaceFrame } from "./WorkspaceAccess";
+import { InstalledProjectSurface } from "./InstalledProjectPage";
+import { parseInstalledProjectKey } from "./routes/installedProject";
 import { AppFrame } from "./AppFrame";
+import { AppBrowserShell } from "./browser/AppBrowserShell";
 import { AppProblemIndicator, appReloadKey } from "./AppProblem";
 import type { AppOpenProjectFileStatus, AppProjectFileOpenRequest, AppSurface } from "./appBridge";
 import { AppMenu, useAppDetail, useAppSidebarToggle } from "./appNavigation";
 import type { WarmPanelAppEntry } from "./appPanelKeepAlive.logic";
-import { MultiColumnBaseCardCloseContext, MultiColumnBaseCardContext } from "./baseCardContext";
+import {
+  MultiColumnBaseCardCloseContext,
+  MultiColumnBaseCardContext,
+  MultiColumnBaseCardHeaderHoverContext,
+} from "./baseCardContext";
 import { appPanelRouteKey, useAppPanelRoutes } from "./routes/appPanelRoutes";
 import { appWindowPath } from "./routes/appWindowPath";
 import { appErrors, getAppAccess, runAppCommand } from "./appRpc";
@@ -160,6 +169,7 @@ function AppPageHeader({
   onBaseBack,
   onBaseMore,
   forceShow = false,
+  viewOnly,
   fromSpace = false,
   spaceReturnSearch,
 }: {
@@ -174,6 +184,7 @@ function AppPageHeader({
   onBaseBack?: (() => void) | undefined;
   onBaseMore?: (() => void) | undefined;
   forceShow?: boolean;
+  viewOnly?: boolean;
   fromSpace?: boolean | undefined;
   spaceReturnSearch?: SpaceRouteSearch | undefined;
 }) {
@@ -275,7 +286,9 @@ function AppPageHeader({
         <ChevronLeft className="size-4" />
         {isBase ? <T>Space</T> : <T>App details</T>}
       </Link>
+      {!isBase && <AppIcon icon={app.icon} />}
       <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{app.name}</h1>
+      {viewOnly ? <ViewOnly /> : null}
       <ProjectMoveHeaderStatusPill environmentId={environmentId} projectId={app.projectId} />
       <AppProblemIndicator
         app={app}
@@ -294,6 +307,7 @@ function AppPageHeader({
 }
 
 type LoadedAppViewProps = {
+  workspace?: WorkspaceFrame | undefined;
   current: AppDetail;
   target: ReturnType<typeof useAppDetail>["target"];
   refreshDetail: () => void;
@@ -311,6 +325,7 @@ type LoadedAppViewProps = {
 
 function LoadedAppView({
   current,
+  workspace,
   target,
   refreshDetail,
   environmentId,
@@ -327,6 +342,7 @@ function LoadedAppView({
   headerInsets,
   onOpenInNewWindow,
   onCloseCard,
+  onHeaderHoverChange,
   activeRoute: controlledActiveRoute,
   onActiveRoute,
 }: LoadedAppViewProps & {
@@ -334,6 +350,7 @@ function LoadedAppView({
   headerInsets?: BaseHeaderInsets | undefined;
   onOpenInNewWindow?: (() => void) | undefined;
   onCloseCard?: (() => void) | undefined;
+  onHeaderHoverChange?: ((hovered: boolean) => void) | undefined;
   activeRoute?: string | undefined;
   onActiveRoute?: ((route: string) => void) | undefined;
 }) {
@@ -514,8 +531,11 @@ function LoadedAppView({
     setActiveRoute(nextRoute);
     onRoute?.(nextRoute);
   };
-  const appFrame = (
+  const renderAppFrame = (
+    browserProps?: Pick<Parameters<typeof AppFrame>[0], "browserBridge" | "browserBridgeHandleRef">,
+  ) => (
     <AppFrame
+      workspace={workspace}
       app={current}
       environmentId={environmentId}
       surface={surface}
@@ -531,7 +551,10 @@ function LoadedAppView({
       onTogglePin={isBase && sidebar ? sidebar.toggle : undefined}
       onOpenInNewWindow={onOpenInNewWindow}
       onCloseCard={onCloseCard}
+      onHeaderHoverChange={onHeaderHoverChange}
       onOpenProjectFile={handleOpenProjectFile}
+      browserBridge={browserProps?.browserBridge}
+      browserBridgeHandleRef={browserProps?.browserBridgeHandleRef}
       onStatusChange={(status) => {
         if (status === "ready") {
           setFrameFailed(false);
@@ -575,6 +598,14 @@ function LoadedAppView({
       }}
     />
   );
+  const useDesktopBrowserShell = Boolean(
+    surface === "page" &&
+    current.manifest.browser &&
+    isElectron &&
+    typeof window !== "undefined" &&
+    window.desktopBridge?.appBrowser,
+  );
+  const appFrame = useDesktopBrowserShell ? null : renderAppFrame();
   const filePane =
     filePaneOpen && project?.workspaceRoot ? (
       <BaseFilePane
@@ -625,6 +656,7 @@ function LoadedAppView({
           visitedTableList={visitedTableList}
           onBaseBack={() => setBackSignal((count) => count + 1)}
           onBaseMore={() => setOpenMenuSignal((count) => count + 1)}
+          viewOnly={workspace?.access.write.length === 0}
           forceShow={frameFailed}
           fromSpace={fromSpace}
           spaceReturnSearch={spaceReturnSearch}
@@ -632,8 +664,9 @@ function LoadedAppView({
       ) : null}
       {surface === "window" ? (
         <div className="flex min-w-0 items-center gap-2 border-b border-border px-3 py-1.5">
-          <AppWindow className="size-4 shrink-0 text-muted-foreground" />
+          <AppIcon icon={current.icon} />
           <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{current.name}</h2>
+          {workspace?.access.write.length === 0 ? <ViewOnly /> : null}
           <AppProblemIndicator
             app={current}
             environmentId={environmentId}
@@ -705,6 +738,16 @@ function LoadedAppView({
           {appFrame}
           {filePane}
         </>
+      ) : useDesktopBrowserShell && current.manifest.browser ? (
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-row">
+          <AppBrowserShell
+            app={current}
+            manifest={current.manifest.browser}
+            environmentId={environmentId}
+            renderAppFrame={renderAppFrame}
+          />
+          {filePane}
+        </div>
       ) : (
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-row">
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">{appFrame}</div>
@@ -736,6 +779,7 @@ function LoadedPageView(props: LoadedAppViewProps) {
 function LoadedBasePanelView(props: LoadedAppViewProps) {
   const headerInsets = useContext(MultiColumnBaseCardContext) ?? ZERO_BASE_HEADER_INSETS;
   const onCloseCard = useContext(MultiColumnBaseCardCloseContext) ?? undefined;
+  const onHeaderHoverChange = useContext(MultiColumnBaseCardHeaderHoverContext) ?? undefined;
   const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
   const reportedRoute = useAppPanelRoutes((state) =>
     props.routeKey ? state.routes[props.routeKey] : undefined,
@@ -760,6 +804,7 @@ function LoadedBasePanelView(props: LoadedAppViewProps) {
       headerInsets={headerInsets}
       onOpenInNewWindow={openInNewWindow}
       onCloseCard={onCloseCard}
+      onHeaderHoverChange={onHeaderHoverChange}
     />
   );
 }
@@ -858,7 +903,21 @@ function AppDetailFreshGate({
   return <LoadedAppView {...loadedProps} />;
 }
 
-export function AppView({
+export function AppView(props: Parameters<typeof ProjectAppView>[0]) {
+  const installed = parseInstalledProjectKey(props.app.appId);
+  if (installed)
+    return (
+      <InstalledProjectSurface
+        {...installed}
+        projectId={props.app.projectId}
+        environmentId={props.environmentId ?? undefined}
+        surface={props.surface}
+        active={props.active ?? true}
+      />
+    );
+  return <ProjectAppView {...props} />;
+}
+function ProjectAppView({
   app,
   environmentId,
   surface,
@@ -885,7 +944,8 @@ export function AppView({
   spaceReturnSearch?: SpaceRouteSearch | undefined;
   cardEmbedded?: boolean;
 }) {
-  const { target, detail } = useAppDetail(app, environmentId);
+  const registry = useContext(RegistryContext);
+  const { target, detail, summary } = useAppDetail(app, environmentId);
   const movedOutNotice = useProjectMovedOutNotice(environmentId, app.projectId);
   if (movedOutNotice && environmentId) {
     const staleTableName =
@@ -939,6 +999,43 @@ export function AppView({
       </div>
     </div>
   );
+  const fileApp = summary?.hasProjectFiles
+    ? summary
+    : detail.data?.manifest.projectFiles
+      ? detail.data
+      : undefined;
+  if (fileApp && environmentId && target) {
+    return (
+      <WorkspaceGate
+        key={JSON.stringify([environmentId, app.projectId, app.appId])}
+        environmentId={environmentId}
+        owner={{ kind: "project", projectId: app.projectId, appId: app.appId }}
+        projectName={fileApp.projectName}
+        name={fileApp.name}
+        load={async () => ({ detail: await runAppCommand(registry, getAppAccess, target) })}
+      >
+        {({ detail: current }, workspace) => {
+          const props = {
+            target,
+            current,
+            workspace,
+            refreshDetail: detail.refresh,
+            environmentId,
+            surface,
+            threadRef,
+            active,
+            route,
+            routeRevision,
+            routeKey,
+            onRoute,
+            fromSpace,
+            spaceReturnSearch,
+          };
+          return surface === "page" ? <LoadedPageView {...props} /> : <LoadedAppView {...props} />;
+        }}
+      </WorkspaceGate>
+    );
+  }
   if (detail.error || !detail.data || !environmentId) {
     return pendingView;
   }

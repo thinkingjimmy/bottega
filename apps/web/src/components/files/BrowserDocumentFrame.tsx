@@ -1,6 +1,11 @@
 import { ASSISTANT_CITATION_MAX_TEXT_LENGTH } from "@t3tools/contracts/assistantCitations";
 import { AssistantSelectionMenu } from "../chat/AssistantSelectionMenu";
 import {
+  frameCitationSourceAnchor,
+  withCiteClick,
+  type AssistantCitationSourceAnchor,
+} from "~/lib/assistantTextSelection";
+import {
   intersectSelectionRects,
   resolveSelectionToolbarPosition,
   selectionClipRects,
@@ -17,6 +22,7 @@ import {
   type FilePreviewScroll,
   filePreviewRestoreScrollMessage,
   isFilePreviewScrollRestored,
+  isHtmlRenderSelectionScrolled,
   readFilePreviewScroll,
   type HtmlRenderShortcut,
   htmlRenderShortcutsMessage,
@@ -40,6 +46,7 @@ import {
 } from "@t3tools/shared/keybindings";
 import {
   lazy,
+  type MouseEvent,
   type ReactNode,
   Suspense,
   useContext,
@@ -415,7 +422,9 @@ function FileDocument(props: {
 export function HtmlRenderDocument(props: {
   readonly onSelectionHandled?: () => void;
   readonly onAskInSideChat?: ((text: string) => boolean) | undefined;
-  readonly onCite?: ((text: string) => boolean) | undefined;
+  readonly onCite?:
+    | ((text: string, sourceAnchor?: AssistantCitationSourceAnchor) => boolean)
+    | undefined;
   readonly src?: string | undefined;
   // bottega: Cached inline HTML renders load via sandboxed srcDoc instead of app-origin blob URLs.
   readonly srcDoc?: string | undefined;
@@ -449,13 +458,20 @@ export function HtmlRenderDocument(props: {
     chord: NonNullable<ReturnType<typeof readHtmlRenderKeyDown>>;
     held: KeybindingShortcut;
   } | null>(null);
-  const selectionAction = (action: ((text: string) => boolean) | undefined) =>
-    action &&
-    (() => {
-      if (!selection || !action(selection.text)) return;
-      setSelection(null);
-      props.onSelectionHandled?.();
-    });
+  const handleSelection = (handled: boolean | undefined) => {
+    if (!handled) return;
+    setSelection(null);
+    props.onSelectionHandled?.();
+  };
+  const cite = (event: MouseEvent<HTMLButtonElement>) => {
+    const frame = frameRef.current;
+    if (!selection || !frame) return;
+    const anchor = frameCitationSourceAnchor(frame, selection);
+    handleSelection(props.onCite?.(selection.text, anchor && withCiteClick(anchor, event)));
+  };
+  const askInSideChat = () => {
+    if (selection) handleSelection(props.onAskInSideChat?.(selection.text));
+  };
   const internalFrameRef = useRef<HTMLIFrameElement>(null);
   const frameRef = props.frameRef ?? internalFrameRef;
   // bottega: Prepare cached srcDoc once with initial theme, scroll containment, and fullscreen Escape script.
@@ -597,7 +613,11 @@ export function HtmlRenderDocument(props: {
     if (props.onCite || props.onAskInSideChat) {
       const selected = readHtmlRenderSelection(event.data);
       if (selected !== undefined) {
-        if (active === frame || (selected === null && !menuRef.current?.contains(active))) {
+        if (
+          active === frame ||
+          (selected === null &&
+            (!menuRef.current?.contains(active) || isHtmlRenderSelectionScrolled(event.data)))
+        ) {
           setSelection(selected);
         }
         return;
@@ -742,8 +762,8 @@ export function HtmlRenderDocument(props: {
               setSelection(null);
           }}
           tooLong={!!tooLong}
-          onCite={selectionAction(props.onCite)}
-          onAskInSideChat={selectionAction(props.onAskInSideChat)}
+          onCite={props.onCite && cite}
+          onAskInSideChat={props.onAskInSideChat && askInSideChat}
           dismiss={() => setSelection(null)}
         />
       ) : null}

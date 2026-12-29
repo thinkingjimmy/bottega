@@ -47,6 +47,8 @@ import {
   IosSpaceHeaderTitle,
   useIosSpaceDrilldownHeader,
 } from "../../apps/workspace/IosSpaceHeaderCreateAction";
+// bottega: Present a handed-off swipe-back Snooze sheet on the active Home root across all tabs.
+import { SwipeBackSnoozeFallbackHost } from "../../apps/workspace/SwipeBackSnoozeFallbackHost";
 // bottega: Use the static Bottega wordmark in the iOS thread home header.
 import { ThreadWorkspaceBrand } from "../../apps/workspace/ThreadHomeChrome";
 import { HomeRouteScreen } from "../../home/HomeRouteScreen";
@@ -154,7 +156,9 @@ function WorkspaceRootContent() {
   const { state } = workspace;
   // Settings is a workspace tab too; its list takes the place of the selected tab's.
   const settingsOpen = workspace.settingsOpen;
-  const headerOnly = use(NativeWorkspaceTabActivityContext)?.headerOnly === true;
+  const tabActivity = use(NativeWorkspaceTabActivityContext);
+  const tabActive = tabActivity?.active ?? true;
+  const headerOnly = tabActivity?.headerOnly === true;
   const tab = state.tabs[settingsOpen ? "settings" : state.selectedTab];
   const threadHome =
     !settingsOpen && enabled.includes("threads") && state.selectedTab === "threads";
@@ -308,6 +312,8 @@ function WorkspaceRootContent() {
         ) : (
           <WorkspaceSectionToolbar onNewTask={startNewTask} showCompose={false} />
         )}
+        {/* bottega: Present a handed-off swipe-back Snooze sheet on the active Home root across all tabs. */}
+        <SwipeBackSnoozeFallbackHost active={tabActive && !headerOnly && !layout.usesSplitView} />
       </View>
     </WorkspaceTabsContext>
   );

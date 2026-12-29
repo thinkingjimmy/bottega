@@ -8,7 +8,7 @@
 import { RegistryContext } from "@effect/atom-react";
 import { serverUpdateStateAtom } from "@t3tools/client-runtime/state/server";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { DesktopUpdateState } from "@t3tools/contracts/ipc";
+import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts/ipc";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ServerProvider } from "@t3tools/contracts/server";
 import { getMessages, msg } from "gt-react";
@@ -18,7 +18,11 @@ import { page, userEvent } from "vite-plus/test/browser";
 import "~/index.css";
 import type { ProviderUpdateCandidate } from "@t3tools/client-runtime/provider-update-all";
 import type { ServerUpdateOutcome, ServerUpdateTarget } from "~/components/ServerUpdateAction";
-import { SidebarUpdatePill } from "~/components/sidebar/SidebarUpdatePill";
+import {
+  confirmAndInstallLocalUpdate,
+  SidebarUpdatePill,
+} from "~/components/sidebar/SidebarUpdatePill";
+import { useRefreshOfferedDesktopUpdate } from "./checkForDesktopUpdate";
 import type { UpdateEverythingMachine } from "~/components/sidebar/updateEverything.logic";
 import {
   readUpdateEverythingRun,
@@ -896,5 +900,172 @@ describe("UnifiedSidebarUpdateControl", () => {
     await expect
       .element(screen.getByRole("button", { name: "Manual update required" }))
       .toBeVisible();
+  });
+
+  it("refreshes a stale offered or downloaded desktop update when opening SoftwareUpdatesDialog, without clearing install errors", async () => {
+    using _fixture = acquireFixture();
+    const pendingCheck = Promise.withResolvers<{ checked: boolean; state: DesktopUpdateState }>();
+    const checkForUpdate = vi.fn(() => pendingCheck.promise);
+    using _bridge = stubGlobal("desktopBridge", {
+      checkForUpdate,
+      onUpdateState: () => () => {},
+    } as unknown as Window["desktopBridge"]);
+
+    mocks.desktop = makeDesktop({
+      status: "downloaded",
+      availableVersion: "0.1.25",
+      downloadedVersion: "0.1.25",
+      downloadPercent: 100,
+    });
+
+    await using screen = await render(
+      <RegistryContext.Provider value={appAtomRegistry}>
+        <ul>
+          <SidebarUpdatePill />
+        </ul>
+      </RegistryContext.Provider>,
+    );
+
+    const anchor = screen.container.querySelector<HTMLButtonElement>(
+      '[data-sidebar-update-anchor="true"]',
+    )!;
+    await userEvent.click(anchor);
+    const list = page.getByRole("dialog", { name: "Software updates" });
+    await expect.element(list).toBeVisible();
+    await expect.element(list.getByText(/0\.1\.24 → 0\.1\.25/)).toBeVisible();
+    expect(checkForUpdate).toHaveBeenCalledExactlyOnceWith({ quiet: true });
+
+    // When the background re-check finds a newer release, the open dialog switches to it live.
+    const newer = makeDesktop({
+      status: "available",
+      availableVersion: "0.1.26",
+      downloadedVersion: null,
+    });
+    await act(() => {
+      mocks.desktop = newer;
+      mocks.notifyDesktop();
+      pendingCheck.resolve({ checked: true, state: newer });
+    });
+    await expect.element(list.getByText("0.1.24 → 0.1.26")).toBeVisible();
+    await expect.element(list.getByRole("button", { name: "Download Bottega" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(list).not.toBeInTheDocument();
+
+    // Opening SoftwareUpdatesDialog from Update Center also refreshes an available offer.
+    const failedClaude = makeProviderCandidate("claudeAgent", {
+      updateState: {
+        status: "failed",
+        startedAt: "2026-12-10T10:01:00.000Z",
+        finishedAt: "2026-12-10T10:02:00.000Z",
+        message: "Package checksum failed.",
+        output: null,
+      },
+    });
+    checkForUpdate.mockResolvedValue({ checked: true, state: newer });
+    await act(() => {
+      mocks.providersByEnvironment = new Map([[LOCAL_ENV, [failedClaude]]]);
+      mocks.notifyProviders();
+    });
+    await userEvent.click(page.getByRole("button", { name: "Collapse preview" }));
+    await userEvent.click(anchor);
+    await userEvent.click(page.getByRole("button", { name: "Manage all updates" }));
+    await expect.element(list).toBeVisible();
+    expect(checkForUpdate).toHaveBeenCalledTimes(2);
+    await userEvent.keyboard("{Escape}");
+    await expect.element(list).not.toBeInTheDocument();
+
+    // An actionable install failure stays intact when opening Manage all updates.
+    await act(() => {
+      mocks.desktop = makeDesktop({
+        status: "downloaded",
+        availableVersion: "0.1.25",
+        downloadedVersion: "0.1.25",
+        downloadPercent: 100,
+        errorContext: "install",
+        message: "Install failed.",
+        canRetry: true,
+      });
+      mocks.notifyDesktop();
+    });
+    await userEvent.click(page.getByRole("button", { name: "Collapse preview" }));
+    await userEvent.click(anchor);
+    await userEvent.click(page.getByRole("button", { name: "Manage all updates" }));
+    await expect.element(list).toBeVisible();
+    expect(checkForUpdate).toHaveBeenCalledTimes(2);
+  });
+
+  it("refreshes a stale offer once on entry for Settings → About without re-checking idle or later polls", async () => {
+    using _fixture = acquireFixture();
+    const checkForUpdate = vi.fn(async () => ({ checked: true, state: makeDesktop() }));
+    using _bridge = stubGlobal("desktopBridge", { checkForUpdate });
+
+    function AboutProbe({
+      state,
+      blocked = false,
+    }: {
+      readonly state: DesktopUpdateState | null;
+      readonly blocked?: boolean;
+    }) {
+      useRefreshOfferedDesktopUpdate(state, blocked);
+      return null;
+    }
+
+    const downloaded = makeDesktop({
+      status: "downloaded",
+      availableVersion: "0.1.25",
+      downloadedVersion: "0.1.25",
+      downloadPercent: 100,
+    });
+    const available = makeDesktop({
+      status: "available",
+      availableVersion: "0.1.26",
+    });
+
+    // Starts null while IPC hydrates, then settles and checks once when the offer arrives.
+    {
+      await using screen = await render(<AboutProbe state={null} />);
+      expect(checkForUpdate).not.toHaveBeenCalled();
+      await screen.rerender(<AboutProbe state={downloaded} />);
+      expect(checkForUpdate).toHaveBeenCalledOnce();
+      await screen.rerender(<AboutProbe state={available} />);
+      expect(checkForUpdate).toHaveBeenCalledOnce();
+    }
+
+    // Starting up-to-date settles without checking, even if a later poll finds an offer while mounted.
+    {
+      await using screen = await render(
+        <AboutProbe state={makeDesktop({ status: "up-to-date" })} />,
+      );
+      expect(checkForUpdate).toHaveBeenCalledOnce();
+      await screen.rerender(<AboutProbe state={available} />);
+      expect(checkForUpdate).toHaveBeenCalledOnce();
+    }
+
+    // Policy-blocked mounts never check.
+    {
+      await using _screen = await render(<AboutProbe state={downloaded} blocked />);
+      expect(checkForUpdate).toHaveBeenCalledOnce();
+    }
+
+    // Confirming a stale Install modal after the refresh replaced it with a newer available build
+    // skips installUpdate and emits no false "It downloads now" toast.
+    const installUpdate = vi.fn();
+    using toastAdd = vi.spyOn(toastManager, "add");
+    const confirmQueue = confirmDialogsFor(window);
+    const unsubscribeConfirm = confirmQueue.subscribe(() => {});
+    using _confirmHost = { [Symbol.dispose]: unsubscribeConfirm };
+    const bridge = {
+      getUpdateState: vi.fn(async () => available),
+      installUpdate,
+      onUpdateState: () => () => {},
+    } as unknown as DesktopBridge;
+    const installRun = confirmAndInstallLocalUpdate(bridge, downloaded);
+    await vi.waitFor(() => expect(confirmQueue.read().status).toBe("confirming"));
+    await act(() => {
+      confirmQueue.respond(confirmQueue.read(), true);
+    });
+    await installRun;
+    expect(installUpdate).not.toHaveBeenCalled();
+    expect(toastAdd).not.toHaveBeenCalled();
   });
 });

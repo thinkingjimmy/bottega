@@ -8,6 +8,8 @@ import type {
   DesktopPreviewTabState,
   DesktopSnapShotEvent,
 } from "@t3tools/contracts/ipc";
+// bottega: Isolated App Browser View preload bridge factory.
+import { createAppBrowserPreloadBridge } from "./bottega/appBrowser/createAppBrowserPreloadBridge.ts";
 // bottega: Route desktop OAuth callbacks through the branded return page.
 import { exposeBottegaClerkBridge } from "./bottega/clerkPreloadBridge.ts";
 import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
@@ -149,6 +151,8 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     ipcRenderer.on(IpcChannels.SYSTEM_RESUME_CHANNEL, handler);
     return () => ipcRenderer.removeListener(IpcChannels.SYSTEM_RESUME_CHANNEL, handler);
   },
+  // bottega: Tell the hint about an unsteady connection whether a proxy is in use.
+  usesNetworkProxy: (url) => ipcRenderer.invoke(IpcChannels.USES_NETWORK_PROXY_CHANNEL, url),
   onTrackpadScrollBegin: (listener) => {
     const handler = () => listener();
     ipcRenderer.on(IpcChannels.TRACKPAD_SCROLL_BEGIN_CHANNEL, handler);
@@ -289,12 +293,6 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     ipcRenderer.invoke(IpcChannels.PICK_PROJECT_FAVICON_CHANNEL, initialPath),
   pickThemeFiles: () => ipcRenderer.invoke(IpcChannels.PICK_THEME_FILES_CHANNEL, undefined),
   setTheme: (theme) => ipcRenderer.invoke(IpcChannels.SET_THEME_CHANNEL, theme),
-  showContextMenu: (items, position, source) =>
-    ipcRenderer.invoke(IpcChannels.CONTEXT_MENU_CHANNEL, {
-      items,
-      ...(position === undefined ? {} : { position }),
-      ...(source === undefined ? {} : { source }),
-    }),
   receiveProviderAuthCallback: (url: string) =>
     ipcRenderer.invoke(IpcChannels.RECEIVE_PROVIDER_AUTH_CALLBACK_CHANNEL, url),
   cancelProviderAuthCallback: (url: string) =>
@@ -397,7 +395,8 @@ contextBridge.exposeInMainWorld("desktopBridge", {
   getUpdateState: () => ipcRenderer.invoke(IpcChannels.UPDATE_GET_STATE_CHANNEL),
   setUpdateChannel: (channel, minimumVersion) =>
     ipcRenderer.invoke(IpcChannels.UPDATE_SET_CHANNEL_CHANNEL, { channel, minimumVersion }),
-  checkForUpdate: () => ipcRenderer.invoke(IpcChannels.UPDATE_CHECK_CHANNEL),
+  // bottega: Forward optional quiet flag so open-time refreshes do not reserve the updater.
+  checkForUpdate: (options) => ipcRenderer.invoke(IpcChannels.UPDATE_CHECK_CHANNEL, options),
   downloadUpdate: () => ipcRenderer.invoke(IpcChannels.UPDATE_DOWNLOAD_CHANNEL),
   installUpdate: (expectedVersion) =>
     ipcRenderer.invoke(IpcChannels.UPDATE_INSTALL_CHANNEL, expectedVersion),
@@ -671,4 +670,6 @@ contextBridge.exposeInMainWorld("desktopBridge", {
         ipcRenderer.removeListener(IpcChannels.PREVIEW_FIND_RESULT_CHANNEL, wrappedListener);
     },
   },
+  // bottega: Isolated App Browser View, sanitized snapshot observer, and centralized frame network guard.
+  appBrowser: createAppBrowserPreloadBridge(ipcRenderer),
 } satisfies DesktopBridge);

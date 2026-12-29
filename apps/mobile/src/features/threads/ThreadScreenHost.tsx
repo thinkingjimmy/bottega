@@ -19,6 +19,10 @@ import { usePaneRole } from "../../components/ui/Pane";
 import { ScreenContent } from "../../components/ui/ScreenContent";
 import { useToolbarLayout } from "../../components/ui/useToolbarLayout";
 import { WorkspaceDetailPanel } from "../apps/workspace/WorkspaceDetailPanel";
+// bottega: Keep the directory action local to this header and feed.
+import { ThreadDirectoryProvider } from "../apps/workspace/ThreadDirectoryMenu";
+// bottega: Wrap compact Android threads with the shared swipe-back triage pan host.
+import { AndroidThreadSwipeBackTriageHost } from "../apps/workspace/AndroidThreadSwipeBackTriageHost";
 import {
   useAdaptiveWorkspaceLayout,
   useWorkspacePaneState,
@@ -132,13 +136,14 @@ function ThreadScreenOutlet() {
   const screenProps = "props" in content ? content.props : null;
   const fallback = "fallback" in content ? content.fallback : null;
   return (
-    <>
+    // bottega: Share the open action without re-rendering the feed as the selection moves.
+    <ThreadDirectoryProvider>
       {content.header}
       {/* bottega: The workspace pane clips the chat and inspector to one outer shape. */}
       <ScreenContent surface="canvas" insetHorizontal={false} cornerRadius={0}>
         {screenProps === null ? fallback : <ThreadDetailScreen {...screenProps} />}
       </ScreenContent>
-    </>
+    </ThreadDirectoryProvider>
   );
 }
 
@@ -157,13 +162,16 @@ export function ThreadScreenHost({ children }: { readonly children: ReactNode })
       {children}
       <View className={framed ? "flex-1 bg-drawer" : "flex-1 bg-screen android:bg-header"}>
         {Platform.OS === "android" ? (
-          <WorkspaceDetailPanel
-            topInset={framed ? paddingTop : undefined}
-            joinedEdge={framed && panes.auxiliaryPaneVisible ? "end" : undefined}
-            consumeSafeArea
-          >
-            <ThreadScreenOutlet />
-          </WorkspaceDetailPanel>
+          // bottega: Host Android's compact swipe-back triage gesture around the workspace detail panel.
+          <AndroidThreadSwipeBackTriageHost>
+            <WorkspaceDetailPanel
+              topInset={framed ? paddingTop : undefined}
+              joinedEdge={framed && panes.auxiliaryPaneVisible ? "end" : undefined}
+              consumeSafeArea
+            >
+              <ThreadScreenOutlet />
+            </WorkspaceDetailPanel>
+          </AndroidThreadSwipeBackTriageHost>
         ) : (
           <ThreadScreenOutlet />
         )}

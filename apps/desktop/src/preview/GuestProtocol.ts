@@ -23,3 +23,7 @@ export const ANNOTATION_VOICE_STATE_CHANNEL = "preview:annotation-voice-state";
 export const PRIMARY_PASTE_DISABLED_ARGUMENT = "--t3code-preview-primary-paste-disabled";
 // bottega: Authenticated main-frame preload channel for Open Artifact Thread/Space bridge events.
 export const ARTIFACT_BRIDGE_EVENT_CHANNEL = "preview:artifact-bridge-event";
+// bottega: Opt-in App Browser sanitized card snapshot observer channels (dormant on normal preview tabs).
+export const APP_BROWSER_OBSERVE_CONFIG_CHANNEL = "bottega:app-browser-observe-config";
+export const APP_BROWSER_OBSERVE_EVENT_CHANNEL = "bottega:app-browser-observe-event";
+export const APP_BROWSER_WEBVIEW_NAME_PREFIX = "bottega-app-browser:";

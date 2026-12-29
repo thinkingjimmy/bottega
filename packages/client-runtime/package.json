@@ -17,6 +17,18 @@
       "types": "./src/bottega/appBridge.ts",
       "default": "./src/bottega/appBridge.ts"
     },
+    "./bottega/base-client": {
+      "types": "./src/bottega/baseClient.ts",
+      "default": "./src/bottega/baseClient.ts"
+    },
+    "./bottega/base-management": {
+      "types": "./src/bottega/baseManagement.ts",
+      "default": "./src/bottega/baseManagement.ts"
+    },
+    "./bottega/base-access": {
+      "types": "./src/bottega/baseAccess.ts",
+      "default": "./src/bottega/baseAccess.ts"
+    },
     "./bottega/app-rpc": {
       "types": "./src/bottega/appRpc.ts",
       "default": "./src/bottega/appRpc.ts"
@@ -496,6 +508,10 @@
     "./markdown-images": {
       "types": "./src/markdownImages.ts",
       "default": "./src/markdownImages.ts"
+    },
+    "./notebook-images": {
+      "types": "./src/notebookImages.ts",
+      "default": "./src/notebookImages.ts"
     },
     "./media-reference": {
       "types": "./src/mediaReference.ts",
@@ -1253,6 +1269,14 @@
     "./lone-video-frame": {
       "types": "./src/loneVideoFrame.ts",
       "default": "./src/loneVideoFrame.ts"
+    },
+    "./work-log/attempt-nodes": {
+      "types": "./src/work-log/attemptNodes.ts",
+      "import": "./src/work-log/attemptNodes.ts"
+    },
+    "./signed-number": {
+      "types": "./src/signedNumber.ts",
+      "default": "./src/signedNumber.ts"
     }
   },
   "scripts": {

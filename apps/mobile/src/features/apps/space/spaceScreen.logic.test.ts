@@ -70,7 +70,7 @@ const PUBLISHED_APP: AppSummary = {
   projectName: "bottega",
   name: "Expense Tracker",
   description: "Track project spend",
-  icon: "app-window",
+  icon: "wallet",
   pinned: true,
   builtIn: false,
 };
@@ -398,6 +398,7 @@ describe("mobileAppsDirectory.logic", () => {
         projectId: PROJ_BOTTEGA,
         appId: "expense-tracker",
         name: "Expense Tracker",
+        icon: PUBLISHED_APP.icon,
         description: "Track project spend",
         projectName: "bottega",
         pinned: true,

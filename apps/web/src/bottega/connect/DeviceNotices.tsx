@@ -1,22 +1,30 @@
 /**
  * [INPUT]: Managed host snapshots, device notice receipts and explicit user gestures.
- * [OUTPUT]: A nonblocking sign-in toast and the review actions on the Connect page.
+ * [OUTPUT]: A sign-in toast with on-demand review of the selected sign-in.
  * [POS]: Shared by the desktop renderer and the web app, independent of task notification modes.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { useAtomValue } from "@effect/atom-react";
-import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
   deviceNotices,
   deviceNoticeText,
   type DeviceNoticeEntry,
+  type DeviceNoticeReview,
 } from "@t3tools/client-runtime/connect-device-notices";
 import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { msg, useMessages } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 
+import { DialogWindow } from "~/components/DialogWindow";
 import { Button } from "~/components/ui/button";
+import {
+  Dialog,
+  DialogHeader,
+  DialogPanel,
+  DialogPopup,
+  DialogTitle,
+} from "~/components/ui/dialog";
 import { toastManager } from "~/components/ui/toast";
 import { stackedThreadToast } from "~/components/ui/toastHelpers";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
@@ -24,6 +32,12 @@ import { useEnvironmentScope } from "~/state/session";
 import { authEnvironment } from "~/state/auth";
 import { useEnvironmentQuery } from "~/state/query";
 import { useAtomCommand } from "~/state/use-atom-command";
+
+const STORAGE_KEY = "bottega.connect.device-notices";
+deviceNotices.persist({
+  read: () => localStorage.getItem(STORAGE_KEY),
+  write: (value) => localStorage.setItem(STORAGE_KEY, value),
+});
 
 export function DeviceNoticeWatcher({
   environmentId,
@@ -51,13 +65,20 @@ export function DeviceNoticeWatcher({
   return null;
 }
 
-const useNotices = () => useSyncExternalStore(deviceNotices.subscribe, deviceNotices.getSnapshot);
+function confirmDevice(entry: DeviceNoticeEntry, failure: string) {
+  void deviceNotices.confirm(entry).then((ok) => {
+    if (!ok) toastManager.add({ type: "error", title: failure });
+  });
+}
 
 export function DeviceNoticeToast() {
-  const group = useNotices().pending[0];
+  const { pending, review } = useSyncExternalStore(
+    deviceNotices.subscribe,
+    deviceNotices.getSnapshot,
+  );
+  const group = review.length ? undefined : pending[0];
   const m = useMessages();
   const locale = useFormattingLocale();
-  const navigate = useNavigate();
   const shown = useRef<{ id: string; key: string } | null>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keep one imperative toast in sync with the next outstanding event
   useEffect(() => {
@@ -69,7 +90,6 @@ export function DeviceNoticeToast() {
     }
     if (!group || !first) return;
     const text = deviceNoticeText(first, m, locale);
-    const read = () => void deviceNotices.read(group);
     const options = stackedThreadToast({
       type: group.light ? "info" : "warning",
       title: <span data-broadcast-private>{text.title}</span>,
@@ -82,27 +102,17 @@ export function DeviceNoticeToast() {
       timeout: 0,
       actionProps: {
         children: text.view,
-        onClick: () => {
-          read();
-          void navigate({
-            to: "/settings/access",
-            search: { machine: first.environmentId },
-            hash: "device-sign-ins",
-          });
-        },
+        "aria-haspopup": "dialog",
+        onClick: () => void deviceNotices.read(group, "review"),
       },
       data: {
         hideCopyButton: true,
-        onClose: read,
+        onClose: () => void deviceNotices.read(group),
         ...(first.canConfirm
           ? {
               secondaryActionProps: {
                 children: text.confirm,
-                onClick: () => {
-                  void deviceNotices.confirm(first).then((ok) => {
-                    if (!ok) toastManager.add({ type: "error", title: text.failed });
-                  });
-                },
+                onClick: () => confirmDevice(first, text.failed),
               },
             }
           : {}),
@@ -113,7 +123,7 @@ export function DeviceNoticeToast() {
     if (!group.light) return;
     const timer = window.setTimeout(() => deviceNotices.hide(group), 6000);
     return () => window.clearTimeout(timer);
-  }, [group, m, locale, navigate]);
+  }, [group, m, locale]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- close without sending a read receipt when the renderer unmounts
   useEffect(
     () => () => {
@@ -122,19 +132,40 @@ export function DeviceNoticeToast() {
     },
     [],
   );
-  return null;
+  if (!review.length) return null;
+  return (
+    <DialogWindow onWindowClosed={deviceNotices.closeReview}>
+      <Dialog
+        open
+        onOpenChange={(open) => {
+          if (!open) deviceNotices.closeReview();
+        }}
+      >
+        <DialogPopup showCloseButton={!review.some((entry) => entry.busy)}>
+          <DialogHeader>
+            <DialogTitle>{m(msg("Devices"))}</DialogTitle>
+          </DialogHeader>
+          <DialogPanel>
+            <ul className="divide-y divide-border">
+              {review.map((entry) => (
+                <DeviceSignIn key={entry.key} entry={entry} />
+              ))}
+            </ul>
+          </DialogPanel>
+        </DialogPopup>
+      </Dialog>
+    </DialogWindow>
+  );
 }
 
-function DeviceSignIn({ entry }: { entry: DeviceNoticeEntry }) {
+function DeviceSignIn({ entry }: { entry: DeviceNoticeReview }) {
   const m = useMessages();
   const text = deviceNoticeText(entry, m, useFormattingLocale());
   const canDisconnect = useEnvironmentScope(entry.environmentId, AuthSettingsWriteScope);
   const [disconnecting, setDisconnecting] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const busy = !!entry.busy;
   const revoke = useAtomCommand(authEnvironment.disconnectDeviceNotice, { reportFailure: false });
   const disconnect = async () => {
-    if (!deviceNotices.getSnapshot().history.some((item) => item.key === entry.key)) return;
-    setBusy(true);
     const result = await revoke({
       environmentId: entry.environmentId,
       input: {
@@ -146,7 +177,6 @@ function DeviceSignIn({ entry }: { entry: DeviceNoticeEntry }) {
     if (result._tag !== "Success" || !result.value.revoked) {
       toastManager.add({ type: "error", title: text.disconnectFailed });
     }
-    setBusy(false);
     setDisconnecting(false);
   };
   return (
@@ -178,15 +208,7 @@ function DeviceSignIn({ entry }: { entry: DeviceNoticeEntry }) {
             size="xs"
             variant="outline"
             disabled={busy}
-            onClick={() => {
-              setBusy(true);
-              void deviceNotices
-                .confirm(entry)
-                .then((ok) => {
-                  if (!ok) toastManager.add({ type: "error", title: text.failed });
-                })
-                .finally(() => setBusy(false));
-            }}
+            onClick={() => confirmDevice(entry, text.failed)}
           >
             {text.confirm}
           </Button>
@@ -196,35 +218,15 @@ function DeviceSignIn({ entry }: { entry: DeviceNoticeEntry }) {
             size="xs"
             disabled={busy}
             variant={disconnecting ? "destructive" : "ghost"}
-            onClick={() => (disconnecting ? void disconnect() : setDisconnecting(true))}
+            onClick={() => {
+              if (disconnecting) void deviceNotices.disconnect(entry, disconnect);
+              else setDisconnecting(true);
+            }}
           >
             {text.disconnect}
           </Button>
         ) : null}
       </div>
     </li>
-  );
-}
-
-export function DeviceNoticeHistory() {
-  const { history } = useNotices();
-  const m = useMessages();
-  const review = useLocation({ select: (location) => location.hash === "device-sign-ins" });
-  if (!history.length) return null;
-  return (
-    <details
-      id="device-sign-ins"
-      open={review}
-      className="scroll-mt-4 rounded-xl border border-border bg-card px-4"
-    >
-      <summary className="cursor-pointer rounded-md py-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none">
-        {m(msg("Device sign-ins"))}
-      </summary>
-      <ul className="divide-y divide-border">
-        {history.map((entry) => (
-          <DeviceSignIn key={entry.key} entry={entry} />
-        ))}
-      </ul>
-    </details>
   );
 }

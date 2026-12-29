@@ -12,7 +12,9 @@ import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
+import type { ConnectionCatalogEntry, ConnectionRoute } from "../connection/catalog.ts";
 import {
+  BearerConnectionTarget,
   ConnectionBlockedError,
   RelayConnectionTarget,
   type SupervisorConnectionState,
@@ -55,7 +57,10 @@ const blockedAt = (refusedAt: number): ConnectionState => ({
 const CONNECTING: ConnectionState = { phase: "connecting", lastFailure: null };
 
 /** The watcher over a registry and a discovery that the test drives. */
-const makeHarness = Effect.fnUntraced(function* (initial: ConnectionState) {
+const makeHarness = Effect.fnUntraced(function* (
+  initial: ConnectionState,
+  alternateRoutes: ReadonlyArray<ConnectionRoute> = [],
+) {
   const connection = yield* SubscriptionRef.make(initial);
   const discoveryState = yield* SubscriptionRef.make(
     RelayEnvironmentDiscovery.EMPTY_RELAY_ENVIRONMENT_DISCOVERY_STATE,
@@ -66,8 +71,8 @@ const makeHarness = Effect.fnUntraced(function* (initial: ConnectionState) {
   const retries = yield* SubscriptionRef.make<ReadonlyArray<number | undefined>>([]);
   const registry = EnvironmentRegistry.EnvironmentRegistry.of({
     entries: yield* SubscriptionRef.make(
-      new Map([
-        [environmentId, savedEntry(environmentId)],
+      new Map<EnvironmentId, ConnectionCatalogEntry>([
+        [environmentId, { ...savedEntry(environmentId), alternateRoutes }],
         [lastEnvironmentId, savedEntry(lastEnvironmentId)],
       ]),
     ),
@@ -192,4 +197,21 @@ it.effect(
         }),
       );
     }),
+);
+
+// On cellular the pairing's LAN address is skipped, so the plan's refusal is the only answer.
+it.effect("tries a computer that also has a pairing of its own again", () =>
+  Effect.gen(function* () {
+    const pairing = {
+      target: new BearerConnectionTarget({ environmentId, label: "Mini", connectionId: "lan" }),
+      profile: Option.none(),
+    };
+    const harness = yield* makeHarness(blockedAt(20), [pairing]);
+    yield* harness.run(
+      Effect.gen(function* () {
+        yield* harness.list(30, false);
+        expect(yield* harness.retriesReach(1)).toEqual([30]);
+      }),
+    );
+  }),
 );

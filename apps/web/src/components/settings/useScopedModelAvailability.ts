@@ -1,3 +1,4 @@
+import { chooseSeparateModel } from "@t3tools/client-runtime/provider-instance-settings";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import {
@@ -19,6 +20,7 @@ import { getClientSettings, mergeEnvironmentSettings } from "../../hooks/useSett
 import {
   getCustomModelOptionsByInstance,
   getTextGenerationModelOptionsByInstance,
+  resolveAppModelSelectionState,
 } from "../../modelSelection";
 import {
   applyProviderInstanceSettings,
@@ -33,7 +35,11 @@ import {
 import type { ScopedSettingsTarget } from "./scopedSettings";
 import { useSettingsScope } from "./SettingsScopeContext";
 
-type ModelSettingKey = Extract<keyof ServerSettings, `${string}ModelSelection`>;
+// bottega: Legacy App preferences are read-only, so only writable settings can be checked here.
+type ModelSettingKey = Extract<
+  keyof ServerSettingsPatch & keyof ServerSettings,
+  `${string}ModelSelection`
+>;
 
 const isModelSettingKey = (key: string): key is ModelSettingKey => key.endsWith("ModelSelection");
 
@@ -119,6 +125,33 @@ export function targetsLackingModel(
         ),
       );
     });
+}
+
+/** `chooseSeparateModel` over the selected environments: `preferred`, then each ready provider's. */
+export function separateModelSeed(input: {
+  readonly key: ModelSettingKey;
+  readonly targets: readonly ScopedSettingsTarget[];
+  readonly source: ScopedSettingsTarget | null;
+  readonly settings: UnifiedSettings;
+  readonly providers: readonly ServerProvider[];
+  readonly entries: readonly ProviderInstanceEntry[];
+  readonly preferred: ModelSelection;
+}): ModelSelection {
+  const { key, targets, source, settings, providers, entries, preferred } = input;
+  if (source === null) return preferred;
+  const ready = new Set(
+    entries.filter(isProviderInstancePickerReady).map((entry) => entry.instanceId),
+  );
+  return chooseSeparateModel({
+    candidates: [
+      preferred,
+      ...providers
+        .filter((provider) => ready.has(provider.instanceId))
+        .map((provider) => resolveAppModelSelectionState(settings, [provider])),
+    ],
+    shownTarget: source,
+    targetsLacking: (selection) => targetsLackingModel(targets, source, { [key]: selection }),
+  });
 }
 
 /** Why no selected environment can run a model. Saving skips the ones that lack it. */

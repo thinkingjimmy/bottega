@@ -12,11 +12,15 @@ import { ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   APP_ASSET_ROUTE_PREFIX,
   APP_FILE_ROUTE_PREFIX,
+  APP_INSTALLED_ASSET_ROUTE_PREFIX,
   APP_RUNTIME_VERSION,
   BOTTEGA_BASE_APP_ID,
   AppFileId,
   AppRef,
   AppRelativePath,
+  InstalledAppId,
+  InstalledAppSnapshotId,
+  isStrictSandboxAppManifest,
 } from "@t3tools/contracts/bottega";
 import { bottegaDesktopScheme } from "@t3tools/shared/bottega/brand";
 import * as Clock from "effect/Clock";
@@ -35,14 +39,19 @@ import { mediaMimeByFilename } from "../bottega/mediaSniff.ts";
 import { ServerConfig } from "../config.ts";
 import { requestUrl } from "../requestUrl.ts";
 import { AppRegistry } from "./AppRegistry.ts";
-import { mapAppError } from "./AppPaths.ts";
+import { appFile, mapAppError } from "./AppPaths.ts";
+import { loadBuiltInApps } from "./builtIn/assets.ts";
+import { BaseAccessService } from "../bottega/baseAccess/BaseAccessService.ts";
 import { runtimeAsset, runtimeAssetVersion } from "./runtimeAssets.ts";
+import { InstalledAppService } from "../bottega/installedApps/InstalledAppService.ts";
 
 const runtimePrefix = `/api/app-runtime/${APP_RUNTIME_VERSION}`;
 const isAppRef = Schema.is(AppRef);
 const isFileId = Schema.is(AppFileId);
 const isProjectId = Schema.is(ProjectId);
 const isRelative = Schema.is(AppRelativePath);
+const isInstalledAppId = Schema.is(InstalledAppId);
+const isInstalledSnapshotId = Schema.is(InstalledAppSnapshotId);
 const notFound = HttpServerResponse.text("Not Found", {
   status: 404,
 });
@@ -76,12 +85,21 @@ function grantCacheControl(expiresAt: number, nowMs: number): string {
   return remainingSeconds > 0 ? `private, max-age=${remainingSeconds}, immutable` : "no-store";
 }
 
+export interface AppPolicyOptions {
+  readonly ancestor?: string | undefined;
+  /** Remove external script CDNs (`esm.sh`, `cdn.jsdelivr.net`) and confine static script/style origins. */
+  readonly strictNoExternalScripts?: boolean | undefined;
+  /** Optional same-origin path prefix (e.g. `/api/apps/<project>/<app>/`) for strict script/style confinement. */
+  readonly assetPrefix?: string | undefined;
+}
+
 export function appPolicy(
   origin: string,
   embedOrigin: string | undefined,
   builtIn: boolean,
   network: readonly string[] = [],
   downloads = false,
+  options?: AppPolicyOptions,
 ) {
   const ancestors = [
     "'self'",
@@ -89,16 +107,33 @@ export function appPolicy(
     `${bottegaDesktopScheme(true)}://app`,
   ];
   if (embedOrigin !== undefined && embedOrigin !== origin) ancestors.push(embedOrigin);
+  const strict = !builtIn && options?.strictNoExternalScripts === true;
+  const normalizedAssetPrefix =
+    options?.assetPrefix && options.assetPrefix.startsWith("/")
+      ? options.assetPrefix.endsWith("/")
+        ? options.assetPrefix
+        : `${options.assetPrefix}/`
+      : "/api/apps/";
+  const appAssetOrigin = `${origin}${strict ? normalizedAssetPrefix : "/api/apps/"}`;
   const allowed = builtIn ? network : [];
   const connections = builtIn ? ["blob:", ...allowed] : ["'none'"];
   const images = ["data:", "blob:", `${origin}/api/`, ...allowed];
+  const scriptSources = strict
+    ? ["'unsafe-inline'", `${origin}/api/app-runtime/`, appAssetOrigin]
+    : [
+        "'unsafe-inline'",
+        `${origin}/api/app-runtime/`,
+        `${origin}/api/apps/`,
+        "https://esm.sh",
+        "https://cdn.jsdelivr.net",
+      ];
   return [
     downloads
       ? "sandbox allow-scripts allow-forms allow-downloads"
       : "sandbox allow-scripts allow-forms",
     "default-src 'none'",
-    `script-src 'unsafe-inline' ${origin}/api/app-runtime/ ${origin}/api/apps/ https://esm.sh https://cdn.jsdelivr.net`,
-    `style-src 'unsafe-inline' ${origin}/api/app-runtime/ ${origin}/api/apps/`,
+    `script-src ${scriptSources.join(" ")}`,
+    `style-src 'unsafe-inline' ${origin}/api/app-runtime/ ${appAssetOrigin}`,
     `img-src ${images.join(" ")}`,
     `media-src blob: ${origin}/api/`,
     `font-src ${origin}/api/app-runtime/`,
@@ -106,7 +141,7 @@ export function appPolicy(
     ...(builtIn ? ["worker-src blob:"] : []),
     "base-uri 'none'",
     "form-action 'none'",
-    `frame-ancestors ${ancestors.join(" ")}`,
+    `frame-ancestors ${options?.ancestor ?? ancestors.join(" ")}`,
   ].join("; ");
 }
 
@@ -172,6 +207,22 @@ const responseFile = Effect.fn("AppAssets.responseFile")(function* (
 // the same route option that http.ts gives the upstream signed URL routes.
 const GRANT_URL_ROUTE_OPTIONS = { redactedParams: ["*"] };
 
+// A grant URL alone never authenticates an HTTP request for a restricted App.
+// Authenticate lazily so ordinary legacy signed assets retain their existing behavior.
+const assetSession = (
+  auth: EnvironmentAuth.EnvironmentAuth["Service"],
+  request: HttpServerRequest.HttpServerRequest,
+) =>
+  request.headers["x-bottega-app-channel"]
+    ? Effect.succeed("channel:" + request.headers["x-bottega-app-channel"])
+    : Effect.suspend(() => auth.authenticateHttpRequest(request)).pipe(
+        Effect.match({
+          onFailure: () => undefined,
+          onSuccess: (session) =>
+            session.scopes.includes(AuthOrchestrationReadScope) ? session.sessionId : undefined,
+        }),
+      );
+
 const canReadAppAssets = (
   auth: EnvironmentAuth.EnvironmentAuth["Service"],
   request: HttpServerRequest.HttpServerRequest,
@@ -199,7 +250,9 @@ const published = (
       if (!isAppRef(ref)) return notFound;
       const mount = segments[0]?.startsWith("~") ? segments.shift() : undefined;
       const grant =
-        mount === undefined ? undefined : yield* registry.resolveAssetGrant(mount, true);
+        mount === undefined
+          ? undefined
+          : yield* registry.resolveAssetGrant(mount, true, assetSession(auth, request));
       if (mount === undefined) {
         if (!(yield* canReadAppAssets(auth, request))) return unauthorized;
       } else if (grant?.projectId !== projectId || grant?.appId !== appId) {
@@ -209,13 +262,22 @@ const published = (
       if (!isRelative(path)) return notFound;
       const asset = yield* registry.file(ref, path, grant?.snapshotId);
       if (!asset) return notFound;
+      if ((asset.manifest.supportedClients || asset.manifest.projectFiles) && !grant?.restriction)
+        return unauthorized;
       if (grant?.assetsOnly && asset.isEntry) return unauthorized;
+      const strictSandbox = !asset.builtIn && isStrictSandboxAppManifest(asset.manifest);
+      const appScopePrefix = `${APP_ASSET_ROUTE_PREFIX}/${encodeURIComponent(ref.projectId)}/${encodeURIComponent(ref.appId)}/`;
       const csp = appPolicy(
         url.value.origin,
         grant?.embedOrigin,
         asset.builtIn,
         asset.manifest.network,
         appId === BOTTEGA_BASE_APP_ID,
+        {
+          strictNoExternalScripts: strictSandbox,
+          assetPrefix: appScopePrefix,
+          ancestor: grant?.restriction?.ancestor,
+        },
       );
       const { staticDir } = yield* ServerConfig;
       if (asset.isEntry) {
@@ -250,9 +312,11 @@ const published = (
       const immutableSnapshotAsset =
         grant !== undefined &&
         (!asset.builtIn || staticDir !== undefined || CONTENT_HASHED_ASSET_PATTERN.test(path));
-      const cacheControl = immutableSnapshotAsset
-        ? grantCacheControl(grant.expiresAt, yield* Clock.currentTimeMillis)
-        : "private, no-cache";
+      const cacheControl = grant?.restriction
+        ? "no-store"
+        : immutableSnapshotAsset
+          ? grantCacheControl(grant.expiresAt, yield* Clock.currentTimeMillis)
+          : "private, no-cache";
       const response = yield* responseFile(asset.filename, {
         ...baseResourceHeaders,
         "cache-control": cacheControl,
@@ -278,8 +342,148 @@ const notModified = (
   );
 };
 
+const installed = (
+  installedApps: InstalledAppService["Service"] | undefined,
+  auth: EnvironmentAuth.EnvironmentAuth["Service"],
+) =>
+  HttpRouter.add(
+    "GET",
+    `${APP_INSTALLED_ASSET_ROUTE_PREFIX}/*`,
+    Effect.gen(function* () {
+      if (!installedApps) return notFound;
+      const request = yield* HttpServerRequest.HttpServerRequest;
+      const url = requestUrl(request);
+      if (Option.isNone(url)) return notFound;
+      const [installationId, snapshotId, ...segments] = pathParts(
+        url.value,
+        APP_INSTALLED_ASSET_ROUTE_PREFIX,
+      );
+      if (!isInstalledAppId(installationId) || !isInstalledSnapshotId(snapshotId)) return notFound;
+      const mount = segments[0]?.startsWith("~") ? segments.shift() : undefined;
+      const grant =
+        mount === undefined
+          ? undefined
+          : yield* installedApps.resolveAssetGrant(mount, true, assetSession(auth, request));
+      if (mount === undefined) {
+        if (!(yield* canReadAppAssets(auth, request))) return unauthorized;
+      } else if (grant?.installationId !== installationId || grant?.snapshotId !== snapshotId) {
+        return unauthorized;
+      }
+      const path = segments.join("/");
+      if (!isRelative(path)) return notFound;
+      const asset = yield* installedApps.file(installationId, snapshotId, path, grant);
+      if (!asset) return notFound;
+      if ((asset.manifest.supportedClients || asset.manifest.projectFiles) && !grant?.restriction)
+        return unauthorized;
+      if (grant?.assetsOnly && asset.isEntry) return unauthorized;
+      // Installed external Apps ALWAYS enforce strict no-CDN CSP scoped to the active snapshot prefix.
+      const snapshotScopePrefix = `${APP_INSTALLED_ASSET_ROUTE_PREFIX}/${encodeURIComponent(installationId)}/${encodeURIComponent(snapshotId)}/`;
+      const csp = appPolicy(url.value.origin, grant?.embedOrigin, false, [], false, {
+        strictNoExternalScripts: true,
+        ancestor: grant?.restriction?.ancestor,
+        assetPrefix: snapshotScopePrefix,
+      });
+      const { staticDir } = yield* ServerConfig;
+      if (asset.isEntry) {
+        const runtimeMount =
+          mount ??
+          (yield* installedApps.get({ installationId })).entryUrl
+            .split("/")
+            .find((segment) => segment.startsWith("~"));
+        const [html, tags] = yield* Effect.tryPromise({
+          try: () =>
+            Promise.all([
+              NodeFSP.readFile(asset.filename, "utf8"),
+              runtimeTags(staticDir, runtimeMount, { includeUi: true }),
+            ]),
+          catch: mapAppError,
+        });
+        return HttpServerResponse.text(injectRuntime(html, tags), {
+          contentType: "text/html; charset=utf-8",
+          headers: {
+            ...entryResourceHeaders,
+            "content-security-policy": csp,
+          },
+        });
+      }
+      if (/\.html?$/i.test(asset.filename)) {
+        return yield* responseFile(asset.filename, {
+          ...entryResourceHeaders,
+          "content-security-policy": csp,
+        });
+      }
+      const cacheControl = grant?.restriction
+        ? "no-store"
+        : grant !== undefined
+          ? grantCacheControl(grant.expiresAt, yield* Clock.currentTimeMillis)
+          : "private, no-cache";
+      const response = yield* responseFile(asset.filename, {
+        ...baseResourceHeaders,
+        "cache-control": cacheControl,
+        "content-security-policy": csp,
+      });
+      return notModified(request, response)
+        ? HttpServerResponse.empty({ status: 304, headers: response.headers })
+        : response;
+    }).pipe(Effect.orElseSucceed(() => notFound)),
+    GRANT_URL_ROUTE_OPTIONS,
+  );
+
+const baseView = (service: BaseAccessService["Service"]) =>
+  HttpRouter.add(
+    "GET",
+    "/api/bottega/base-view/*",
+    Effect.gen(function* () {
+      const request = yield* HttpServerRequest.HttpServerRequest;
+      const url = requestUrl(request);
+      if (Option.isNone(url)) return notFound;
+      const [token, ...parts] = pathParts(url.value, "/api/bottega/base-view");
+      if (!token?.startsWith("~base-")) return unauthorized;
+      const grant = yield* service.mount(token);
+      if (!grant) return unauthorized;
+      const relative = parts.join("/");
+      if (!isRelative(relative) || (relative !== "index.html" && !relative.startsWith("assets/")))
+        return notFound;
+      const { staticDir } = yield* ServerConfig;
+      const base = (yield* Effect.tryPromise({
+        try: () => loadBuiltInApps(staticDir),
+        catch: mapAppError,
+      })).apps.get(BOTTEGA_BASE_APP_ID);
+      if (!base) return notFound;
+      const file = yield* Effect.tryPromise({
+        try: () => appFile(base.directory, relative),
+        catch: mapAppError,
+      });
+      if (!file) return notFound;
+      const headers = { ...noStoreHeaders, "access-control-allow-origin": "*" };
+      if (relative !== "index.html") return yield* responseFile(file, headers);
+      const tags = yield* Effect.tryPromise({
+        try: () => runtimeUrl(staticDir, "tokens.css", token),
+        catch: mapAppError,
+      });
+      const html = yield* Effect.tryPromise({
+        try: () => NodeFSP.readFile(file, "utf8"),
+        catch: mapAppError,
+      });
+      const csp = appPolicy(url.value.origin, grant.embedOrigin, false, [], false, {
+        strictNoExternalScripts: true,
+        assetPrefix: "/api/bottega/base-view/" + token + "/",
+      });
+      return HttpServerResponse.text(
+        injectRuntime(html, `<link rel="stylesheet" href="${tags}" />`),
+        {
+          contentType: "text/html; charset=utf-8",
+          headers: { ...entryResourceHeaders, "content-security-policy": csp },
+        },
+      );
+    }),
+    GRANT_URL_ROUTE_OPTIONS,
+  );
+
 const runtime = (
+  base: BaseAccessService["Service"] | undefined,
   registry: AppRegistry["Service"],
+  installedApps: InstalledAppService["Service"] | undefined,
   auth: EnvironmentAuth.EnvironmentAuth["Service"],
 ) =>
   HttpRouter.add(
@@ -291,8 +495,23 @@ const runtime = (
       if (Option.isNone(url)) return notFound;
       const segments = pathParts(url.value, runtimePrefix);
       const mount = segments[0]?.startsWith("~") ? segments.shift() : undefined;
-      const grant =
-        mount === undefined ? undefined : yield* registry.resolveAssetGrant(mount, true);
+      let grant: { readonly expiresAt: number; readonly restriction?: unknown } | undefined;
+      if (mount !== undefined) {
+        // Signed App grants include a signature separator. Base view tokens do not.
+        if (mount.startsWith("~base-") && !mount.includes(".")) {
+          if (segments.join("/") !== "tokens.css" || !base) return unauthorized;
+          grant = yield* base.mount(mount);
+        } else {
+          grant = yield* registry.resolveAssetGrant(mount, true, assetSession(auth, request));
+          if (!grant && installedApps) {
+            grant = yield* installedApps.resolveAssetGrant(
+              mount,
+              true,
+              assetSession(auth, request),
+            );
+          }
+        }
+      }
       if (mount === undefined) {
         if (!(yield* canReadAppAssets(auth, request))) return unauthorized;
       } else if (!grant) {
@@ -320,8 +539,9 @@ const runtime = (
         catch: mapAppError,
       });
       if (!filename) return notFound;
-      const runtimeCacheControl =
-        staticDir && current
+      const runtimeCacheControl = grant?.restriction
+        ? "no-store"
+        : staticDir && current
           ? grant !== undefined
             ? grantCacheControl(grant.expiresAt, yield* Clock.currentTimeMillis)
             : "private, max-age=31536000, immutable"
@@ -384,7 +604,10 @@ const attachments = (
     const [projectId, ...segments] = pathParts(url.value, APP_FILE_ROUTE_PREFIX);
     if (!isProjectId(projectId)) return notFound;
     const mount = segments[0]?.startsWith("~") ? segments.shift() : undefined;
-    const grant = mount === undefined ? undefined : yield* registry.resolveAssetGrant(mount);
+    const grant =
+      mount === undefined
+        ? undefined
+        : yield* registry.resolveAssetGrant(mount, false, assetSession(auth, request));
     if (mount === undefined) {
       if (!(yield* canReadAppAssets(auth, request))) return unauthorized;
     } else if (grant?.projectId !== projectId) {
@@ -406,7 +629,7 @@ const attachments = (
       Option.getOrElse(Mime.getType(filename), () => "application/octet-stream");
     const inline = !download && /^(?:image|audio|video)\//.test(detectedType);
     const attachmentCacheControl =
-      grant !== undefined && inline
+      grant !== undefined && !grant.restriction && inline
         ? grantCacheControl(grant.expiresAt, yield* Clock.currentTimeMillis)
         : "no-store";
     const headers: Record<string, string> = {
@@ -469,10 +692,14 @@ const attachments = (
 export const layer = Layer.unwrap(
   Effect.gen(function* () {
     const registry = yield* AppRegistry;
+    const installedApps = Option.getOrUndefined(yield* Effect.serviceOption(InstalledAppService));
     const auth = yield* EnvironmentAuth.EnvironmentAuth;
+    const base = Option.getOrUndefined(yield* Effect.serviceOption(BaseAccessService));
     return Layer.mergeAll(
+      base ? baseView(base) : Layer.empty,
       published(registry, auth),
-      runtime(registry, auth),
+      installed(installedApps, auth),
+      runtime(base, registry, installedApps, auth),
       attachments(registry, auth),
     );
   }),

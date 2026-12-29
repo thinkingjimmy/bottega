@@ -77,6 +77,24 @@ it("publishes the working folder into a switched snapshot that serves its files"
   expect(record).toEqual({ version: 1, publishedAt, sourceThreadId: null });
 });
 
+it("limits published file Apps to supported clients without widening an explicit list", async () => {
+  await using files = new AsyncDisposableStack();
+  const { root, working } = await makeWorkspace(files);
+  const publish = async (supportedClients: string[], projectFiles?: { read: string[] }) => {
+    await NodeFSP.writeFile(
+      NodePath.join(working, "app.json"),
+      JSON.stringify({ ...manifest, supportedClients, projectFiles }),
+    );
+    await publishVersion(root, manifest.id, publishedAt);
+    return (await readCurrent(root, manifest.id))?.manifest.supportedClients;
+  };
+  expect(await publish(["mobile"])).toEqual(["mobile"]);
+  expect(await publish(["web", "mobile"], { read: ["."] })).toEqual(["web"]);
+  await expect(publish(["mobile"], { read: ["."] })).rejects.toMatchObject({
+    code: "unsupported_client",
+  });
+});
+
 it("keeps five snapshots and drops the oldest when the sixth is published", async () => {
   await using files = new AsyncDisposableStack();
   const { root, working } = await makeWorkspace(files);
@@ -121,6 +139,18 @@ it("skips Finder metadata but rejects a path the assets schema forbids", async (
   await using files = new AsyncDisposableStack();
   const { root, working } = await makeWorkspace(files);
 
+  const setIcon = (icon: string) =>
+    NodeFSP.writeFile(NodePath.join(working, "app.json"), JSON.stringify({ ...manifest, icon }));
+  for (const path of [
+    "../outside.png",
+    "/private.png",
+    "https://example.com/icon.png",
+    "icon.svg",
+  ]) {
+    await setIcon(path);
+    await expect(publishVersion(root, manifest.id, publishedAt)).rejects.toThrow(/manifest/);
+  }
+  await setIcon("assets/icon.png");
   await NodeFSP.writeFile(NodePath.join(working, ".DS_Store"), "finder");
   await publishVersion(root, manifest.id, publishedAt);
   const label = await currentSnapshot(root);
@@ -325,4 +355,64 @@ it("rejects the restore of a snapshot that retention already dropped", async () 
     "no longer available",
   );
   expect((await readCurrent(root, manifest.id))?.version).toBe(6);
+});
+
+it("accepts a valid browser manifest with nodeMarkers and rejects thumbnail access, unsafe origins, selectors, or snapshot budgets", async () => {
+  await using files = new AsyncDisposableStack();
+  const { root, working } = await makeWorkspace(files);
+  const withBrowser = {
+    ...manifest,
+    browser: {
+      origin: "https://reader.example",
+      startPath: "/feed",
+      detailPaths: ["/{handle}/item/{digits}"],
+      panelTitle: "History",
+      observe: {
+        paths: ["/feed"],
+        scope: "main [data-testid=feed]",
+        items: ["article[data-testid=card]", "div[role=article][data-href]"],
+        exclude: ["[role=dialog]", "form"],
+        allowedLinks: ["/{handle}/item/{digits}"],
+        nodeMarkers: [{ tag: "promoted", attr: "id", suffix: "-promoted" }],
+        maxSnapshotBytes: 32768,
+      },
+    },
+  };
+  await NodeFSP.writeFile(NodePath.join(working, "app.json"), JSON.stringify(withBrowser));
+  const published = await publishVersion(root, manifest.id, publishedAt);
+  expect(published.version).toBe(1);
+  expect((await readCurrent(root, manifest.id))?.manifest.browser?.origin).toBe(
+    "https://reader.example",
+  );
+
+  for (const invalidBrowser of [
+    { ...withBrowser.browser, origin: "http://reader.example" },
+    { ...withBrowser.browser, startPath: "/feed?tab=1" },
+    {
+      ...withBrowser.browser,
+      observe: { ...withBrowser.browser.observe, scope: "main:has(input)" },
+    },
+    {
+      ...withBrowser.browser,
+      observe: { ...withBrowser.browser.observe, maxSnapshotBytes: 65536 },
+    },
+    {
+      ...withBrowser.browser,
+      observe: {
+        ...withBrowser.browser.observe,
+        thumbnails: {
+          origin: "https://images.example",
+          paths: [{ prefix: "/media", kind: "image" }],
+        },
+      },
+    },
+  ]) {
+    await NodeFSP.writeFile(
+      NodePath.join(working, "app.json"),
+      JSON.stringify({ ...manifest, browser: invalidBrowser }),
+    );
+    await expect(publishVersion(root, manifest.id, publishedAt)).rejects.toThrow(
+      "Check the App manifest",
+    );
+  }
 });

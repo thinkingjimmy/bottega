@@ -68,6 +68,7 @@ import * as ExternalLauncher from "./process/externalLauncher.ts";
 import * as AsarSafeFileSystem from "./AsarSafeFileSystem.ts";
 import * as ProcessLauncher from "./process/ProcessLauncher.ts";
 import * as SpawnWorker from "./process/SpawnWorker.ts";
+import * as WatchWorker from "./process/WatchWorker.ts";
 import * as NodePtyAdapter from "./terminal/NodePtyAdapter.ts";
 import * as PullRequestHttp from "./pullRequest/http.ts";
 import * as PreviewHttp from "./preview/http.ts";
@@ -129,6 +130,7 @@ import * as OpenArtifactThumbnails from "./openArtifact/Thumbnails.ts";
 import * as ArtifactFeedbackAuthorization from "./openArtifact/FeedbackAuthorization.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as PeerForwarding from "./peer/PeerForwarding.ts";
+import * as LaunchNotices from "./mcp/LaunchNotices.ts";
 import * as RemoteDelegation from "./peer/RemoteDelegation.ts";
 import * as PeerClientPairing from "./peer/PeerClientPairing.ts";
 import * as PeerClientPairingHttp from "./peer/http.ts";
@@ -188,6 +190,12 @@ import * as UiReviewAssets from "./bottega/uiReview/UiReviewAssets.ts";
 import * as UiReviewService from "./bottega/uiReview/UiReviewService.ts";
 // bottega: Space folders and default Design System shared by WS, OpenArtifact, and MCP.
 import * as SpaceFolderService from "./bottega/spaceFolders/SpaceFolderService.ts";
+// bottega: Isolated projectless App dataset containers and retention runner.
+// bottega: Independent Base credentials never enter ordinary peer links.
+import * as BaseAccess from "./bottega/baseAccess/BaseAccessService.ts";
+import * as BaseHttp from "./bottega/baseAccess/http.ts";
+import * as AppDataService from "./bottega/appData/AppDataService.ts";
+import * as InstalledAppService from "./bottega/installedApps/InstalledAppService.ts";
 // bottega: Generated image thread copies and recoverable pending Base attachment writebacks.
 import * as ThreadGeneratedMedia from "./bottega/threadGeneratedMedia.ts";
 import * as NativeAppIconResolver from "./assets/NativeAppIconResolver.ts";
@@ -457,7 +465,10 @@ const layerRelayClient = Layer.unwrap(
 
 // NodeServices and NodeHttpServer each output Node's own spawner and file system, so each is
 // followed by these.
-const layerFileSystem = AsarSafeFileSystem.layer.pipe(Layer.provide(NodeServices.layer));
+const layerFileSystem = WatchWorker.layer.pipe(
+  Layer.provide(AsarSafeFileSystem.layer),
+  Layer.provide(NodeServices.layer),
+);
 
 const layerHttpServer = Layer.unwrap(
   Effect.gen(function* () {
@@ -943,9 +954,14 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   Layer.provideMerge(SecretCheck.layer),
   Layer.provideMerge(SecretResolver.layer),
   // Above the settings it writes when a theme is applied.
-  // bottega: Share SpaceFolderService across orchestration prompt projection, OpenArtifact, WS, and MCP.
+  // bottega: Share SpaceFolderService and AppDataService across orchestration prompt projection, OpenArtifact, WS, Space, and MCP.
   Layer.provideMerge(
-    Layer.mergeAll(EnvironmentTheme.layer, HomeWidgets.layer, SpaceFolderService.layer),
+    Layer.mergeAll(
+      EnvironmentTheme.layer,
+      HomeWidgets.layer,
+      SpaceFolderService.layer,
+      AppDataService.layer,
+    ),
   ),
   Layer.provideMerge(layerServerSettings),
   Layer.provideMerge(layerSourceControlProviderRegistry),
@@ -1097,6 +1113,8 @@ const layerMakeRoutes = Layer.mergeAll(
     OpenArtifactThumbnails.layer,
     GuestHttp.layer,
     LinkThreadHttp.layer,
+    // bottega: Encrypted Base peers have no access to conversation RPCs.
+    BaseHttp.layer,
     // bottega: Dedicated A -> B peer HTTP routes for single-directory project moves.
     ProjectMovePeerHttp.layer,
     DeviceHubProxy.layer,
@@ -1156,10 +1174,18 @@ const layerMakeRoutes = Layer.mergeAll(
     Layer.provide(
       PullRequestReviewGuideService.layer.pipe(Layer.provide(PullRequestReviewGuides.layer)),
     ),
-    // delegate_task to a linked environment, from /mcp and the follower above.
-    Layer.provide(RemoteDelegation.layer.pipe(Layer.provide(ProjectionStoreV2.layer))),
+    // delegate_task to a linked environment, from /mcp and the follower above, and what
+    // t3_thread_launch owes its caller when the launch ends.
+    Layer.provide(
+      Layer.merge(
+        RemoteDelegation.layer.pipe(Layer.provide(ProjectionStoreV2.layer)),
+        LaunchNotices.layer,
+      ),
+    ),
     // Links agents ask for: shown in a thread from /mcp, answered over WebSocket.
     Layer.provide(PeerLinkRequests.layer),
+    // bottega: Share the access service across authenticated clients, providers and Base peers.
+    Layer.provide(BaseAccess.layer),
   )
   .pipe(
     // Moving a thread to a linked environment, from Settings, menus and agents,
@@ -1196,7 +1222,7 @@ const layerMakeRoutes = Layer.mergeAll(
     ),
     // bottega: Apps share the project lock, and Base cards and Design share the event sink.
     Layer.provide(
-      Layer.merge(AppRegistry.layer, OpenArtifact.layer).pipe(
+      Layer.mergeAll(AppRegistry.layer, OpenArtifact.layer, InstalledAppService.layer).pipe(
         Layer.provideMerge(ProjectDb.layer),
         Layer.provide(Layer.merge(RuntimeLayer.layerEventSink, IdAllocator.layer)),
       ),
@@ -1243,6 +1269,7 @@ const layerMakeRoutes = Layer.mergeAll(
       ServerSelfUpdate.layer.pipe(
         Layer.provide(layerDesktopAppUpdate),
         Layer.provide(ServerSecretStore.layer),
+        Layer.provideMerge(ServerSelfUpdate.layerRefusedUpdates),
       ),
     ),
     Layer.provide(ProviderMaintenanceRunner.layer),

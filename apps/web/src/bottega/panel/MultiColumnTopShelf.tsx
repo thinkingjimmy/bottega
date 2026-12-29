@@ -6,7 +6,8 @@
  */
 
 import { createPortal } from "react-dom";
-import type { ReactNode } from "react";
+import { useEffectEvent, useLayoutEffect, useRef, type ReactNode } from "react";
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { resolveThreadListRowStatus } from "@t3tools/client-runtime/state/thread-status";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
@@ -16,6 +17,8 @@ import { MessageSquareIcon } from "lucide-react";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { Tooltip, TooltipTrigger } from "~/components/ui/tooltip";
 import { isElectron } from "~/env";
+import { useStableCallback } from "~/hooks/useStableCallback";
+import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 import type { DesktopPreviewOverlay } from "~/previewStateStore";
 import { useQuietThreadShell } from "~/state/entities";
@@ -53,6 +56,38 @@ export function MultiColumnTopShelf(props: {
     props.threadRef,
     props.groupContext,
   );
+  const chipNodesRef = useRef<Map<string, HTMLDivElement> | null>(null);
+  const previousCardsRef = useRef<{ scopeKey: string; signature: string } | null>(null);
+  const handleChipNode = useStableCallback((cardId: string, node: HTMLDivElement | null) => {
+    const nodes = (chipNodesRef.current ??= new Map());
+    if (node) nodes.set(cardId, node);
+    else nodes.delete(cardId);
+  });
+  const revealNewlyMinimizedCard = useEffectEvent(
+    (scopeKey: string, signature: string, ready: boolean) => {
+      if (!ready) return;
+      const previous = previousCardsRef.current;
+      previousCardsRef.current = { scopeKey, signature };
+      if (!previous || previous.scopeKey !== scopeKey) return;
+      const prevSet = new Set(previous.signature ? previous.signature.split("\0") : []);
+      const nextIds = signature ? signature.split("\0") : [];
+      const added = nextIds.filter((id) => !prevSet.has(id));
+      if (added.length !== 1) return;
+      chipNodesRef.current?.get(added[0]!)?.scrollIntoView({ inline: "nearest", block: "nearest" });
+    },
+  );
+  const scopeKey = props.groupContext
+    ? `group:${props.groupContext.group.id}:${scopedThreadKey(props.threadRef)}`
+    : scopedThreadKey(props.threadRef);
+  const minimizedSignature = minimizedCards.map((card) => card.id).join("\0");
+  const dockReady = props.dock === undefined || props.dock !== null;
+
+  // Reveal a single newly minimized tool chip synchronously before shelf-flight measurement,
+  // while keeping initial load with saved minimized tools and group/thread switches anchored at scrollLeft 0.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls a newly minimized tool chip DOM node into view synchronously before paint/flight measurement
+  useLayoutEffect(() => {
+    revealNewlyMinimizedCard(scopeKey, minimizedSignature, dockReady);
+  }, [scopeKey, minimizedSignature, dockReady]);
 
   const chips = (
     <>
@@ -67,6 +102,7 @@ export function MultiColumnTopShelf(props: {
           terminalLabelsById={props.terminalLabelsById}
           onRestore={props.onRestoreCard}
           onClose={props.onCloseCard}
+          onChipNode={handleChipNode}
         />
       ))}
     </>
@@ -88,6 +124,7 @@ export function MultiColumnTopShelf(props: {
 
 export function MultiColumnShelfFrame({
   dockRef,
+  trailingControls,
   ...props
 }: {
   readonly threadRef?: ScopedThreadRef | undefined;
@@ -96,6 +133,7 @@ export function MultiColumnShelfFrame({
   readonly onRestoreThread?: (() => void) | undefined;
   readonly className?: string | undefined;
   readonly children?: ReactNode;
+  readonly trailingControls?: ReactNode;
   readonly dockRef?: (node: HTMLDivElement | null) => void;
 }) {
   const gt = useGT();
@@ -114,6 +152,46 @@ export function MultiColumnShelfFrame({
   const titleAnchorClass =
     "mb-2.5 flex h-7 max-w-60 shrink-0 items-center gap-1.5 px-1.5 text-sm font-semibold tracking-tight text-foreground/85 [-webkit-app-region:no-drag]";
 
+  const attachShelfRail = useStableCallback((dock: HTMLDivElement | null) => {
+    if (!dock) return;
+    const syncOverflow = () => {
+      const overflowing = dock.scrollWidth > dock.clientWidth + 1;
+      dock.toggleAttribute("data-drag-region-clipped-no-drag", isElectron && overflowing);
+    };
+    // Translate vertical mouse wheel into horizontal scroll when the shelf overflows while
+    // leaving horizontal trackpad gestures native.
+    const handleWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+      if (dock.scrollWidth <= dock.clientWidth + 1) return;
+      let delta = event.deltaY;
+      if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) delta *= 16;
+      if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) delta *= dock.clientWidth;
+      const previousScrollLeft = dock.scrollLeft;
+      dock.scrollLeft += delta;
+      if (dock.scrollLeft === previousScrollLeft) return;
+      event.preventDefault();
+    };
+    const stopObserving = observeResize(dock, syncOverflow);
+    const mutationObserver = new MutationObserver(syncOverflow);
+    mutationObserver.observe(dock, { childList: true, subtree: true });
+    dock.addEventListener("wheel", handleWheel, { passive: false });
+    syncOverflow();
+    return () => {
+      stopObserving();
+      mutationObserver.disconnect();
+      dock.removeEventListener("wheel", handleWheel);
+    };
+  });
+
+  const attachSingleDock = useStableCallback((dock: HTMLDivElement | null) => {
+    dockRef?.(dock);
+    const cleanupRail = attachShelfRail(dock);
+    return () => {
+      cleanupRail?.();
+      dockRef?.(null);
+    };
+  });
+
   return (
     <div
       data-multi-column-top-shelf=""
@@ -126,23 +204,13 @@ export function MultiColumnShelfFrame({
       )}
     >
       {props.groupContext ? (
-        <>
-          <div
-            data-multi-column-group-shelf-left=""
-            className="flex min-w-0 shrink items-end gap-1.5"
-          >
-            <MultiColumnGroupHeaderPill groupContext={props.groupContext} />
-            <span
-              aria-hidden
-              className="mb-[17px] hidden h-3.5 w-px shrink-0 bg-border [[data-multi-column-top-shelf]:has([data-multi-column-group-chip],[data-multi-column-minimized-chip])_&]:block"
-            />
-            <MultiColumnGroupStatusChips groupContext={props.groupContext} />
-          </div>
+        <div data-multi-column-group-shelf-left="" className="flex shrink-0 items-end gap-1.5">
+          <MultiColumnGroupHeaderPill groupContext={props.groupContext} />
           <span
             aria-hidden
-            className="mb-[22.5px] hidden size-[3px] shrink-0 rounded-full bg-foreground/25 [[data-multi-column-top-shelf]:has([data-multi-column-group-chip]):has([data-multi-column-minimized-chip])_&]:block"
+            className="mb-[17px] hidden h-3.5 w-px shrink-0 bg-border [[data-multi-column-top-shelf]:has([data-multi-column-group-chip],[data-multi-column-minimized-chip])_&]:block"
           />
-        </>
+        </div>
       ) : (
         <>
           {props.onRestoreThread ? (
@@ -200,21 +268,49 @@ export function MultiColumnShelfFrame({
         </>
       )}
 
-      <div
-        className="flex h-full min-w-0 flex-1 items-end justify-start gap-1.5 overflow-x-auto px-0.5 pb-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        data-multi-column-minimized-dock=""
-        ref={dockRef}
-      >
-        {props.children}
-      </div>
+      {props.groupContext ? (
+        <div
+          ref={attachShelfRail}
+          data-multi-column-shelf-rail=""
+          className="flex h-full min-w-0 flex-1 items-end justify-start gap-1.5 overflow-x-auto px-0.5 pb-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          <MultiColumnGroupStatusChips groupContext={props.groupContext} />
+          <span
+            aria-hidden
+            className="mb-[12.5px] hidden size-[3px] shrink-0 rounded-full bg-foreground/25 [[data-multi-column-top-shelf]:has([data-multi-column-group-chip]):has([data-multi-column-minimized-chip])_&]:block"
+          />
+          <div
+            ref={dockRef}
+            data-multi-column-minimized-dock=""
+            className="flex shrink-0 items-center gap-1.5 empty:hidden"
+          >
+            {props.children}
+          </div>
+        </div>
+      ) : (
+        <div
+          ref={attachSingleDock}
+          data-multi-column-shelf-rail=""
+          data-multi-column-minimized-dock=""
+          className="flex h-full min-w-0 flex-1 items-end justify-start gap-1.5 overflow-x-auto px-0.5 pb-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {props.children}
+        </div>
+      )}
 
-      {/* Reserve the exact footprint (and Electron no-drag region) of the pinned top-right + Add trigger. */}
-      <div
-        aria-hidden
-        data-multi-column-add-spacer=""
-        className="mr-px h-full shrink-0 [-webkit-app-region:no-drag]"
-        style={{ width: "var(--multi-column-add-width, 4.25rem)" }}
-      />
+      {trailingControls ? (
+        <div className="mb-2.5 flex shrink-0 items-center gap-1.5 [-webkit-app-region:no-drag]">
+          {trailingControls}
+        </div>
+      ) : (
+        /* Reserve the exact footprint (and Electron no-drag region) of the pinned top-right + Add trigger. */
+        <div
+          aria-hidden
+          data-multi-column-add-spacer=""
+          className="mr-px h-full shrink-0 [-webkit-app-region:no-drag]"
+          style={{ width: "var(--multi-column-add-width, 4.25rem)" }}
+        />
+      )}
     </div>
   );
 }

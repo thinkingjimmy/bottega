@@ -238,6 +238,31 @@ function acceptImageFileIds(schema: Schema.Json): Schema.Json {
   };
 }
 
+// Codex 0.162 and later report the child's resolved model and effort when it starts. Without these
+// fields the decode strips them, and the child's model depends on a lookup that can fail.
+function acceptSubagentLaunchSelection(schema: Schema.Json): Schema.Json {
+  if (!isJsonSchemaNode(schema) || !Array.isArray(schema.oneOf)) return schema;
+  return {
+    ...schema,
+    oneOf: schema.oneOf.map((variant: Schema.Json) =>
+      isJsonSchemaNode(variant) &&
+      variant.title === "SubAgentActivityThreadItem" &&
+      isJsonSchemaNode(variant.properties)
+        ? {
+            ...variant,
+            properties: {
+              ...variant.properties,
+              model: { type: ["string", "null"] },
+              reasoningEffort: {
+                anyOf: [{ $ref: "#/definitions/v2/ReasoningEffort" }, { type: "null" }],
+              },
+            },
+          }
+        : variant,
+    ),
+  };
+}
+
 // Newer Codex reports a Vertex AI login as `gcp`. A closed account union fails the whole
 // `account/read` decode, which hides the provider's models and skills.
 function acceptGcpAccount(schema: Schema.Json): Schema.Json {
@@ -767,7 +792,7 @@ const generateFiles = Effect.fn("generateFiles")(function* () {
             (OpenStringEnumDefinitions.has(definitionName)
               ? openStringEnum(definitionSchema)
               : definitionName === "ThreadItem"
-                ? acceptImageFileIds(definitionSchema)
+                ? acceptSubagentLaunchSelection(acceptImageFileIds(definitionSchema))
                 : definitionName === "Account"
                   ? acceptGcpAccount(definitionSchema)
                   : definitionSchema),

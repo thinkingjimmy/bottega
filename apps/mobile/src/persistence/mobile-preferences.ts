@@ -22,11 +22,7 @@ import { PullRequestMergeMethod } from "@t3tools/contracts/pullRequest";
 import type { SidebarProjectGroupingMode } from "@t3tools/contracts/settings";
 // bottega: Validate device-local sidebar profiles and list controls.
 import { MobileSidebarRowProfiles } from "@t3tools/contracts/bottega";
-import {
-  SidebarUsageStyle,
-  SidebarProjectSortOrder,
-  ToolCallVisibility,
-} from "@t3tools/contracts/settings";
+import { SidebarProjectSortOrder, ToolCallVisibility } from "@t3tools/contracts/settings";
 import type { AndroidNavigationStyle } from "../lib/androidNavigationStyle";
 import type { MobileFontId, MobileMonoFontId } from "../lib/fontFamilies";
 import type { ComposerEnterBehavior } from "../lib/composerEnterBehavior";
@@ -54,7 +50,6 @@ const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unkno
 export { PullRequestListControls, PullRequestSavedView };
 // bottega: Validate sidebar preferences before restoring them on this device.
 const isSidebarRowProfiles = Schema.is(MobileSidebarRowProfiles);
-const isSidebarUsageStyle = Schema.is(SidebarUsageStyle);
 const isSidebarProjectSortOrder = Schema.is(SidebarProjectSortOrder);
 // bottega: Validate saved thread swipe action preferences on load.
 const isThreadSwipePreferences = Schema.is(ThreadSwipePreferences);
@@ -210,13 +205,13 @@ export interface Preferences {
   /** Thread list card layout, stored like the web client's `sidebarRowLayout`. */
   // bottega: Preserve template choices independently on this device.
   readonly sidebarRowProfiles?: MobileSidebarRowProfiles;
-  readonly sidebarUsageStyle?: SidebarUsageStyle;
   readonly sidebarProjectSortOrder?: SidebarProjectSortOrder;
   readonly threadRowLayout?: Readonly<Record<string, ReadonlyArray<string>>>;
   /** When `threadRowLayout` was last set here or by an agent; only newer agent sets apply. */
   readonly threadRowLayoutSetAt?: string;
   readonly sidebarThreadGroupTint?: boolean;
   readonly workingShelfEnabled?: boolean;
+  readonly foldBackgroundUpdates?: boolean;
   /** Set once the Labs page's unstable-features warning is accepted. */
   readonly labsWarningAccepted?: boolean;
   /** The kind of question the Workflows tab's Needs you list was last narrowed to. */
@@ -339,12 +334,12 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     threadSwipes?: ThreadSwipePreferences;
     // bottega: Preserve template choices independently on this device.
     sidebarRowProfiles?: MobileSidebarRowProfiles;
-    sidebarUsageStyle?: SidebarUsageStyle;
     sidebarProjectSortOrder?: SidebarProjectSortOrder;
     threadRowLayout?: Readonly<Record<string, ReadonlyArray<string>>>;
     threadRowLayoutSetAt?: string;
     sidebarThreadGroupTint?: boolean;
     workingShelfEnabled?: boolean;
+    foldBackgroundUpdates?: boolean;
     labsWarningAccepted?: boolean;
     workflowQuestionKind?: string;
     useLastProjectForNewThreads?: boolean;
@@ -552,8 +547,6 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   // bottega: Ignore unrecognized values on disk.
   if (isSidebarRowProfiles(parsed.sidebarRowProfiles))
     preferences.sidebarRowProfiles = parsed.sidebarRowProfiles;
-  if (isSidebarUsageStyle(parsed.sidebarUsageStyle))
-    preferences.sidebarUsageStyle = parsed.sidebarUsageStyle;
   if (isSidebarProjectSortOrder(parsed.sidebarProjectSortOrder))
     preferences.sidebarProjectSortOrder = parsed.sidebarProjectSortOrder;
   if (typeof parsed.threadRowLayout === "object" && parsed.threadRowLayout !== null) {
@@ -571,6 +564,9 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   }
   if (typeof parsed.workingShelfEnabled === "boolean") {
     preferences.workingShelfEnabled = parsed.workingShelfEnabled;
+  }
+  if (typeof parsed.foldBackgroundUpdates === "boolean") {
+    preferences.foldBackgroundUpdates = parsed.foldBackgroundUpdates;
   }
   if (typeof parsed.labsWarningAccepted === "boolean") {
     preferences.labsWarningAccepted = parsed.labsWarningAccepted;

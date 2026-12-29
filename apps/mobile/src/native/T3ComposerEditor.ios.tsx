@@ -1,3 +1,5 @@
+// bottega: Show a local selection label without publishing its source before consent.
+import { baseSelectionLabel } from "@t3tools/client-runtime/bottega/base-access";
 import { PASTED_TEXT_ATTACHMENT_THRESHOLD_BYTES } from "@t3tools/client-runtime/text-paste";
 import { PROVIDER_SEND_TURN_MAX_INPUT_CHARS } from "@t3tools/contracts/chatAttachment";
 import { collectComposerInlineTokens } from "@t3tools/shared/composerInlineTokens";
@@ -221,8 +223,11 @@ export function ComposerEditor({
                 ? model.label
                 : token.type === "context"
                   ? // bottega: Show Design chip summary when mode or style differs from project default.
-                    (formatMobileDesignSkillChipLabel(record, hasProjectDesignFile, messages) ??
-                    contextChipLabel(token.label, record !== undefined, messages))
+                    // bottega: A Base chip has no public context record.
+                    token.kind === "base-selection"
+                    ? baseSelectionLabel(token.contextId)
+                    : (formatMobileDesignSkillChipLabel(record, hasProjectDesignFile, messages) ??
+                      contextChipLabel(token.label, record !== undefined, messages))
                   : token.type === "citation" || token.type === "secret"
                     ? token.value
                     : fileDisplayName(token.value),

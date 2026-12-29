@@ -78,6 +78,8 @@ import type { MenuAction } from "@react-native-menu/menu";
 import type { ThreadListProvider } from "../../state/thread-list-environments";
 // bottega: Project headers use the same scopes as the Home project filter.
 import type { HomeProjectScope } from "../home/homeThreadList";
+// bottega: Share proximity-aware section topBreak typing without introducing an import cycle.
+import type { MobileSectionTopBreak } from "../apps/workspace/threadListRowInsets";
 // bottega: Project mobile thread groups into single non-splitting workspace rows.
 import {
   buildMobileGroupListItem,
@@ -838,6 +840,8 @@ export interface ProjectFolderListItem {
   readonly hiddenCount: number;
   readonly dot: ProjectFolderDot | null;
   readonly expanded: boolean;
+  // bottega: Proximity-aware top break so consecutive collapsed folders stay contiguous without 20pt dead gaps.
+  readonly topBreak?: MobileSectionTopBreak | undefined;
 }
 
 export interface ThreadListThreadListItem {
@@ -863,6 +867,8 @@ export interface ThreadListPendingListItem {
   readonly key: string;
   readonly pendingTask: PendingNewTask;
   readonly showPendingDivider: boolean;
+  // bottega: Proximity-aware topBreak for the Unsent divider so drafts at index 0 omit a top hairline.
+  readonly pendingTopBreak?: MobileSectionTopBreak | undefined;
   readonly showTrailingDivider: boolean;
 }
 
@@ -873,11 +879,13 @@ export interface ThreadListPinnedShelfListItem {
   readonly count: number;
   readonly expanded: boolean;
   readonly disabled: boolean;
+  readonly topBreak?: MobileSectionTopBreak | undefined;
 }
 
 export interface ThreadListInboxShelfListItem {
   readonly type: "inbox-shelf";
   readonly key: "inbox-shelf";
+  readonly topBreak?: MobileSectionTopBreak | undefined;
 }
 
 export interface ThreadListWorkingShelfListItem {
@@ -886,6 +894,8 @@ export interface ThreadListWorkingShelfListItem {
   readonly count: number;
   readonly expanded: boolean;
   readonly disabled: boolean;
+  // bottega: Proximity-aware top break for consecutive utility shelves.
+  readonly topBreak?: MobileSectionTopBreak | undefined;
 }
 
 export interface ThreadListSnoozedShelfListItem {
@@ -895,6 +905,8 @@ export interface ThreadListSnoozedShelfListItem {
   readonly expanded: boolean;
   /** Include disabled state in item equality; recycled cells ignore render-closure updates. */
   readonly disabled: boolean;
+  // bottega: Proximity-aware top break for consecutive utility shelves.
+  readonly topBreak?: MobileSectionTopBreak | undefined;
 }
 
 export interface ThreadListSettledShelfListItem {
@@ -903,6 +915,8 @@ export interface ThreadListSettledShelfListItem {
   readonly count: number;
   readonly expanded: boolean;
   readonly disabled: boolean;
+  // bottega: Proximity-aware top break for consecutive utility shelves.
+  readonly topBreak?: MobileSectionTopBreak | undefined;
 }
 
 export type ThreadListListItem =
@@ -938,7 +952,7 @@ export function threadListListItemsAreEqual(
   item: ThreadListListItem,
 ): boolean {
   switch (item.type) {
-    // bottega: Refresh a recycled header when its project, fallback icon source, status dot, or hidden count changes.
+    // bottega: Refresh a recycled header when its project, fallback icon source, status dot, hidden count, or topBreak changes.
     case "project-folder":
       return (
         previous.type === "project-folder" &&
@@ -946,7 +960,8 @@ export function threadListListItemsAreEqual(
         previous.scope === item.scope &&
         previous.hiddenCount === item.hiddenCount &&
         previous.dot === item.dot &&
-        previous.expanded === item.expanded
+        previous.expanded === item.expanded &&
+        previous.topBreak === item.topBreak
       );
     case "thread":
       return (
@@ -987,6 +1002,8 @@ export function threadListListItemsAreEqual(
         previous.key === item.key &&
         previous.pendingTask === item.pendingTask &&
         previous.showPendingDivider === item.showPendingDivider &&
+        // bottega: Re-render recycled Unsent headers when proximity spacing changes.
+        previous.pendingTopBreak === item.pendingTopBreak &&
         previous.showTrailingDivider === item.showTrailingDivider
       );
     // bottega: Compare Route C Pinned and Inbox section headers for recycled LegendList cells.
@@ -995,30 +1012,37 @@ export function threadListListItemsAreEqual(
         previous.type === "pinned-shelf" &&
         previous.count === item.count &&
         previous.expanded === item.expanded &&
-        previous.disabled === item.disabled
+        previous.disabled === item.disabled &&
+        previous.topBreak === item.topBreak
       );
     case "inbox-shelf":
-      return previous.type === "inbox-shelf";
+      return previous.type === "inbox-shelf" && previous.topBreak === item.topBreak;
     case "working-shelf":
       return (
         previous.type === "working-shelf" &&
         previous.count === item.count &&
         previous.expanded === item.expanded &&
-        previous.disabled === item.disabled
+        previous.disabled === item.disabled &&
+        // bottega: Re-render recycled shelf headers when proximity spacing changes.
+        previous.topBreak === item.topBreak
       );
     case "snoozed-shelf":
       return (
         previous.type === "snoozed-shelf" &&
         previous.count === item.count &&
         previous.expanded === item.expanded &&
-        previous.disabled === item.disabled
+        previous.disabled === item.disabled &&
+        // bottega: Re-render recycled shelf headers when proximity spacing changes.
+        previous.topBreak === item.topBreak
       );
     case "settled-shelf":
       return (
         previous.type === "settled-shelf" &&
         previous.count === item.count &&
         previous.expanded === item.expanded &&
-        previous.disabled === item.disabled
+        previous.disabled === item.disabled &&
+        // bottega: Re-render recycled shelf headers when proximity spacing changes.
+        previous.topBreak === item.topBreak
       );
   }
 }

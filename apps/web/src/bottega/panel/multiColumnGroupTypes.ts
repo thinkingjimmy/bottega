@@ -7,6 +7,7 @@
 
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { ThreadGroupDestination } from "@t3tools/client-runtime/state/thread-groups";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedProjectRef, ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
@@ -25,11 +26,30 @@ export interface MultiColumnGroupCheckoutTarget {
   readonly terminalAvailable: boolean;
 }
 
+export interface MultiColumnGroupArtifactEntryState {
+  readonly visible: boolean;
+  readonly minimized: boolean;
+  readonly canReveal: boolean;
+  readonly onFocus: () => void;
+  readonly onRestore: () => void;
+}
+
+export interface MultiColumnGroupArtifactLookup {
+  readonly getEntryState: (
+    environmentId: EnvironmentId,
+    artifactId: string,
+  ) => MultiColumnGroupArtifactEntryState | null;
+}
+
 export interface MultiColumnGroupContext {
   readonly group: ThreadGroup;
   readonly members: readonly EnvironmentThreadShell[];
   /** Scoped thread keys currently visible on the multi-column canvas. */
   readonly visibleThreadKeys: ReadonlySet<string>;
+  /** Scoped thread keys explicitly closed from the group workspace without settling (MRU first). */
+  readonly closedMemberKeys?: readonly string[] | undefined;
+  /** Group-wide canonical Open Artifact lookup for deduplicated Add menu badges and focus/restore. */
+  readonly groupArtifacts?: MultiColumnGroupArtifactLookup | undefined;
   readonly focusedThreadRef: ScopedThreadRef;
   readonly canEdit: boolean;
   readonly canPin: boolean;
@@ -48,6 +68,7 @@ export interface MultiColumnGroupContext {
   readonly onWakeGroup: () => void;
   readonly onEditGroup: (action: "rename" | "dissolve") => void;
   readonly onOpenGroupThread: (thread: EnvironmentThreadShell) => void;
+  readonly onCloseGroupThread?: ((thread: EnvironmentThreadShell) => void) | undefined;
   readonly onSettleGroupThread: (thread: EnvironmentThreadShell) => void;
   readonly onReopenGroupThread: (thread: EnvironmentThreadShell) => void;
   readonly onRemoveGroupThread?: ((thread: EnvironmentThreadShell) => void) | undefined;

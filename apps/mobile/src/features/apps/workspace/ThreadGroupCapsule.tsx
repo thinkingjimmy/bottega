@@ -57,7 +57,10 @@ import { environmentThreadShells } from "../../../state/threads";
 import { useThreadListActions } from "../../home/useThreadListActions";
 import { useWorkspaceBackNavigation } from "../../layout/workspace/useAndroidWorkspaceNavigation";
 import { useSelectWorkspaceDetail } from "../../layout/workspace/useSelectWorkspaceDetail";
-import { useMobileSnooze } from "./MobileSnoozeSheet";
+import { useMobileSnooze, type SnoozeConfirmContext } from "./MobileSnoozeSheet";
+import { isFocusedThreadRoute, type SwipeBackPrimaryActionId } from "./threadSwipeBackTriage.logic";
+import { publishPendingSwipeBackSnooze } from "./ThreadSwipeBackTriageContext";
+import type { ThreadGroupSwipeBackTriage } from "./ThreadSwipeBackTriage";
 import { ThreadGroupIcon } from "../../threads/ThreadGroupEditSheet";
 import { ThreadInspectorNavigationContext } from "../../threads/thread-inspector-navigation";
 import { removeThreadFromGroup, ungroupThreadGroup } from "../../threads/threadGroupActions";
@@ -1234,6 +1237,7 @@ export function useThreadGroupHeaderControl(input: {
   readonly subtitle: string;
   readonly titleMenu: AppBarMenuItem[];
   readonly snoozeSheet: ReactNode;
+  readonly swipeBackTriage: ThreadGroupSwipeBackTriage | null;
 } {
   const gt = useGT();
   const m = useMessages();
@@ -1302,6 +1306,7 @@ export function useThreadGroupHeaderControl(input: {
       subtitle: input.statusLabel ?? input.title,
       titleMenu: [],
       snoozeSheet: null,
+      swipeBackTriage: null,
     };
   }
 
@@ -1324,10 +1329,23 @@ export function useThreadGroupHeaderControl(input: {
     );
   };
 
-  const snoozeGroupUntil = (until: string, note?: string) => {
-    void Promise.all(
-      headerState.snoozableMembers.map((member) => triage.snoozeThread(member, until, note)),
-    );
+  const snoozeGroupUntil = (until: string, note?: string, context?: SnoozeConfirmContext) => {
+    const target = {
+      environmentId: String(currentThread.environmentId),
+      threadId: String(currentThread.id),
+    };
+    void (async () => {
+      const results = await Promise.all(
+        headerState.snoozableMembers.map((member) => triage.snoozeThread(member, until, note)),
+      );
+      if (
+        context?.returnHome &&
+        results.some(Boolean) &&
+        isFocusedThreadRoute(navigation.getState(), target)
+      ) {
+        goBack();
+      }
+    })();
   };
 
   const titleMenu: AppBarMenuItem[] = [];
@@ -1464,6 +1482,22 @@ export function useThreadGroupHeaderControl(input: {
     });
   }
 
+  const runGroupSwipeBackPrimary = async (action: SwipeBackPrimaryActionId): Promise<boolean> => {
+    if (action === "unsnoozeThread" && headerState.canWakeGroup) {
+      const results = await Promise.all(
+        headerState.wakeableMembers.map((member) => triage.unsnoozeThread(member)),
+      );
+      return results.some(Boolean);
+    }
+    if (action === "unsettleThread" && headerState.canReopenCurrent) {
+      return triage.unsettleThread(currentThread);
+    }
+    if (action === "settleThread" && headerState.canSettleCurrent) {
+      return triage.settleThread(currentThread);
+    }
+    return false;
+  };
+
   return {
     active: true,
     group: headerState.group,
@@ -1475,6 +1509,24 @@ export function useThreadGroupHeaderControl(input: {
       presets: serverConfig?.settings.snoozePresets,
       onSnooze: snoozeGroupUntil,
     }),
+    swipeBackTriage: {
+      canSnoozeGroup: snoozeGroupId !== null,
+      canWakeGroup: headerState.canWakeGroup,
+      canSettleCurrent: headerState.canSettleCurrent,
+      canReopenCurrent: headerState.canReopenCurrent,
+      openSnoozeForReturn: () => snooze.open({ returnHome: true }),
+      handoffSnoozeToHome: () => {
+        if (headerState.snoozableMembers.length === 0) return;
+        publishPendingSwipeBackSnooze({
+          id: uuidv4(),
+          kind: "group",
+          groupId: headerState.group.id,
+          environmentId: currentThread.environmentId,
+          threadId: currentThread.id,
+        });
+      },
+      runPrimaryAction: runGroupSwipeBackPrimary,
+    },
   };
 }
 

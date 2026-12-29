@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { BaseRecordKey, BaseViewScope } from "./bottegaBaseAccess.ts";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 import {
@@ -31,6 +32,18 @@ import {
 } from "./baseSchemas.ts";
 import { ModelSelection } from "./modelSelection.ts";
 import type { OrchestrationV2AppThread, OrchestrationV2ThreadShell } from "./orchestrationV2.ts";
+import { AppBrowserErrorCode, AppBrowserManifest } from "./bottegaAppBrowser.ts";
+import {
+  AppDataId,
+  ProjectDbApplyRetentionOptions,
+  ProjectDbPreviewRetentionOptions,
+  ProjectDbTableVisibilityOptions,
+  ProjectDbTransactionOptions,
+} from "./bottegaAppData.ts";
+import { AppClientSurface } from "./auth.ts";
+import { ProviderOptionDescriptor } from "./model.ts";
+import { ProjectFileRef, ProjectFileVersion, validAppPath } from "./bottegaWorkspace.ts";
+import { InstalledAppSnapshotSummary, InstalledAppSummary } from "./bottegaInstalledApps.ts";
 import { OPEN_ARTIFACT_TYPE_IDS } from "./openArtifactTypes.ts";
 import {
   PREVIEW_URL_MAX_LENGTH,
@@ -47,6 +60,12 @@ export * from "./bottegaPeerLink.ts";
 export * from "./bottegaProjectMove.ts";
 export * from "./bottegaSidebar.ts";
 export * from "./bottegaActionCards.ts";
+export * from "./bottegaAppBrowser.ts";
+export * from "./bottegaAppData.ts";
+export * from "./bottegaBaseAccess.ts";
+export * from "./bottegaInstalledApps.ts";
+export * from "./bottegaWorkspace.ts";
+export * from "./bottegaAppSources.ts";
 export * from "./bottegaInlineQuestions.ts";
 export * from "./bottegaDeviceNotices.ts";
 export * from "./bottegaOpenArtifactTemplates.ts";
@@ -743,6 +762,13 @@ export const AppFileId = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}\.[a
 export const SqlValue = Schema.Union([Schema.String, Schema.Finite, Schema.Null, Schema.Boolean]);
 export const ProjectDbStorageType = Schema.Literals(["null", "integer", "real", "text", "blob"]);
 export type ProjectDbStorageType = typeof ProjectDbStorageType.Type;
+export const ProjectBaseSelection = Schema.Struct({
+  tableId: BaseViewScope.fields.tableId,
+  query: BaseViewScope.fields.query,
+  records: BaseViewScope.fields.records,
+});
+export type ProjectBaseSelection = typeof ProjectBaseSelection.Type;
+
 export const ProjectDbQueryOptions = Schema.Struct({
   sql: Schema.String,
   params: Schema.optionalKey(Schema.Array(SqlValue)),
@@ -754,6 +780,7 @@ export const ProjectDbQueryOptions = Schema.Struct({
 export const ProjectDbQueryInput = Schema.Struct({
   projectId: ProjectId,
   withRecord: Schema.optionalKey(Schema.Boolean),
+  withBaseRecords: Schema.optionalKey(Schema.Boolean),
   ...ProjectDbQueryOptions.fields,
 });
 export type ProjectDbQueryInput = typeof ProjectDbQueryInput.Type;
@@ -781,6 +808,7 @@ export const ProjectDbQueryResult = Schema.Struct({
       tableId: Schema.String,
       tableEpoch: NonNegativeInt,
       rowRevisions: Schema.Array(Schema.String),
+      records: Schema.optionalKey(Schema.Array(BaseRecordKey)),
     }),
   ),
 });
@@ -1071,9 +1099,123 @@ export const ProjectDbTablesResult = Schema.Array(
     columns: Schema.Array(ColumnInfo),
     rowCount: NonNegativeInt,
     strict: Schema.optionalKey(Schema.Boolean),
+    hidden: Schema.optionalKey(Schema.Boolean),
   }),
 );
 export type ProjectDbTablesResult = typeof ProjectDbTablesResult.Type;
+
+export const ProjectDbTransactionInput = Schema.Struct({
+  projectId: ProjectId,
+  ...ProjectDbTransactionOptions.fields,
+  source: ProjectDbChangeSource,
+});
+export type ProjectDbTransactionInput = typeof ProjectDbTransactionInput.Type;
+
+export const ProjectDbSetTableVisibilityInput = Schema.Struct({
+  projectId: ProjectId,
+  ...ProjectDbTableVisibilityOptions.fields,
+});
+export type ProjectDbSetTableVisibilityInput = typeof ProjectDbSetTableVisibilityInput.Type;
+
+export const ProjectDbGetMetadataInput = Schema.Struct({
+  projectId: ProjectId,
+});
+export type ProjectDbGetMetadataInput = typeof ProjectDbGetMetadataInput.Type;
+
+export const ProjectDbPreviewRetentionInput = Schema.Struct({
+  projectId: ProjectId,
+  ...ProjectDbPreviewRetentionOptions.fields,
+});
+export type ProjectDbPreviewRetentionInput = typeof ProjectDbPreviewRetentionInput.Type;
+
+export const ProjectDbApplyRetentionInput = Schema.Struct({
+  projectId: ProjectId,
+  ...ProjectDbApplyRetentionOptions.fields,
+  source: ProjectDbChangeSource,
+});
+export type ProjectDbApplyRetentionInput = typeof ProjectDbApplyRetentionInput.Type;
+
+export const AppDataQueryInput = Schema.Struct({
+  dataId: AppDataId,
+  withRecord: Schema.optionalKey(Schema.Boolean),
+  ...ProjectDbQueryOptions.fields,
+});
+export type AppDataQueryInput = typeof AppDataQueryInput.Type;
+
+export const AppDataExecInput = Schema.Struct({
+  dataId: AppDataId,
+  withRecord: Schema.optionalKey(Schema.Boolean),
+  ...ProjectDbExecOptions.fields,
+  source: ProjectDbChangeSource,
+});
+export type AppDataExecInput = typeof AppDataExecInput.Type;
+
+export const AppDataTransactionInput = Schema.Struct({
+  dataId: AppDataId,
+  ...ProjectDbTransactionOptions.fields,
+  source: ProjectDbChangeSource,
+});
+export type AppDataTransactionInput = typeof AppDataTransactionInput.Type;
+
+export const AppDataUpdateRowInput = Schema.Struct({
+  dataId: AppDataId,
+  ...ProjectDbUpdateRowOptions.fields,
+  source: ProjectDbChangeSource,
+});
+export type AppDataUpdateRowInput = typeof AppDataUpdateRowInput.Type;
+
+export const AppDataMigrateInput = Schema.Struct({
+  dataId: AppDataId,
+  ...ProjectDbMigrateOptions.fields,
+  source: MigrationSource,
+});
+export type AppDataMigrateInput = typeof AppDataMigrateInput.Type;
+
+export const AppDataTablesInput = Schema.Struct({
+  dataId: AppDataId,
+});
+export type AppDataTablesInput = typeof AppDataTablesInput.Type;
+
+export const AppDataSetTableVisibilityInput = Schema.Struct({
+  dataId: AppDataId,
+  ...ProjectDbTableVisibilityOptions.fields,
+});
+export type AppDataSetTableVisibilityInput = typeof AppDataSetTableVisibilityInput.Type;
+
+export const AppDataGetMetadataInput = Schema.Struct({
+  dataId: AppDataId,
+});
+export type AppDataGetMetadataInput = typeof AppDataGetMetadataInput.Type;
+
+export const AppDataPreviewRetentionInput = Schema.Struct({
+  dataId: AppDataId,
+  ...ProjectDbPreviewRetentionOptions.fields,
+});
+export type AppDataPreviewRetentionInput = typeof AppDataPreviewRetentionInput.Type;
+
+export const AppDataApplyRetentionInput = Schema.Struct({
+  dataId: AppDataId,
+  ...ProjectDbApplyRetentionOptions.fields,
+  source: ProjectDbChangeSource,
+});
+export type AppDataApplyRetentionInput = typeof AppDataApplyRetentionInput.Type;
+
+export const AppDataSubscribeInput = Schema.Struct({
+  dataId: AppDataId,
+  tables: Schema.Array(Schema.String),
+});
+export type AppDataSubscribeInput = typeof AppDataSubscribeInput.Type;
+
+export const AppDataChanged = Schema.Struct({
+  dataId: AppDataId,
+  tables: Schema.Array(Schema.String),
+  schemaChanged: Schema.Boolean,
+  deleted: Schema.optionalKey(Schema.Boolean),
+  revision: Schema.optionalKey(NonNegativeInt),
+  source: ProjectDbChangeSource,
+  at: IsoDateTime,
+});
+export type AppDataChanged = typeof AppDataChanged.Type;
 
 export const ProjectDbSubscribeInput = Schema.Struct({
   projectId: ProjectId,
@@ -1091,6 +1233,8 @@ export const ProjectDbChanged = Schema.Struct({
 export type ProjectDbChanged = typeof ProjectDbChanged.Type;
 
 const ProjectDbErrorCode = Schema.Literals([
+  "base_upgrade_required",
+  "base_cursor_invalid",
   "invalid_request",
   "sql_not_allowed",
   "multiple_statements",
@@ -1099,6 +1243,9 @@ const ProjectDbErrorCode = Schema.Literals([
   "migration_failed",
   "migration_modified",
   "conflict",
+  "day_changed",
+  "quota_exceeded",
+  "data_deleted",
   "row_not_found",
   "row_identity_uncertain",
   "field_type_changed",
@@ -1152,12 +1299,70 @@ const AppNetworkOrigin = bounded(1, 512).check(
   ),
 );
 
+export const AppSupportedClients = Schema.Array(AppClientSurface).check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(3),
+  Schema.makeFilter((clients) => clients.length === new Set(clients).size, {
+    expected: "distinct App clients",
+  }),
+);
+export type AppSupportedClients = typeof AppSupportedClients.Type;
+
+export function appDirectoryContains(parent: string, path: string) {
+  return parent === "." || parent === path || path.startsWith(parent + "/");
+}
+const AppDirectory = bounded(1, 512).check(
+  Schema.makeFilter((path) => validAppPath(path, true), {
+    expected: "a relative project directory or root",
+  }),
+);
+export const AppProjectFiles = Schema.Struct({
+  read: Schema.Array(AppDirectory).check(Schema.isMinLength(1), Schema.isMaxLength(128)),
+  write: Schema.optionalKey(Schema.Array(AppDirectory).check(Schema.isMaxLength(128))),
+}).check(
+  Schema.makeFilter(
+    ({ read, write }) =>
+      !write || write.every((path) => read.some((root) => appDirectoryContains(root, path))),
+    { expected: "write directories covered by read access" },
+  ),
+);
+
+export type AppProjectFiles = typeof AppProjectFiles.Type;
+export function normalizeProjectManifest(manifest: AppManifest): AppManifest {
+  const files = manifest.projectFiles;
+  if (!files) return manifest;
+  // Validation must precede collapsing a root. A second, invalid path is never ignored.
+  const normalize = (paths: readonly string[]) =>
+    paths.includes(".") ? ["."] : [...new Set(paths)];
+  return {
+    ...manifest,
+    projectFiles: {
+      read: normalize(files.read),
+      ...(files.write ? { write: normalize(files.write) } : {}),
+    },
+  };
+}
+
+export const AppBaseWritePermission = Schema.Struct({
+  table: bounded(1, 128),
+  fields: Schema.Array(bounded(1, 128)).check(Schema.isMinLength(1), Schema.isMaxLength(128)),
+});
 export const AppManifest = Schema.Struct({
+  baseWrites: Schema.optionalKey(
+    Schema.Array(AppBaseWritePermission).check(Schema.isMaxLength(128)),
+  ),
+  supportedClients: Schema.optionalKey(AppSupportedClients),
+  projectFiles: Schema.optionalKey(AppProjectFiles),
   version: Schema.Literal(1),
   id: AppId,
   name: bounded(1, 40),
   description: bounded(0, 200),
-  icon: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9-]*$/))),
+  icon: Schema.optionalKey(
+    Schema.Union([
+      Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9-]*$/)),
+      AppRelativePath.check(Schema.isPattern(/\.png$/)),
+    ]),
+  ),
   entry: AppRelativePath,
   tables: Schema.Array(Schema.String),
   agent: Schema.optionalKey(
@@ -1178,11 +1383,49 @@ export const AppManifest = Schema.Struct({
   ),
   sdk: Schema.Literal(APP_RUNTIME_VERSION),
   network: Schema.optionalKey(Schema.Array(AppNetworkOrigin).check(Schema.isMaxLength(20))),
+  browser: Schema.optionalKey(AppBrowserManifest),
 });
 export type AppManifest = typeof AppManifest.Type;
 
+export const InstalledProjectPage = Schema.Struct({
+  canWrite: Schema.Boolean,
+  storage: Schema.Literals(["memory", "project"]),
+  installationId: InstalledAppSummary.fields.installationId,
+  snapshotId: InstalledAppSummary.fields.snapshotId,
+  bindingId: TrimmedNonEmptyString,
+  activationId: TrimmedNonEmptyString,
+  projectId: ProjectId,
+  manifest: AppManifest,
+  entryUrl: Schema.String,
+  desktopChannel: Schema.optionalKey(
+    Schema.String.check(Schema.isMinLength(43), Schema.isMaxLength(43)),
+  ),
+  accessExpiresAt: Schema.Number,
+});
+export type InstalledProjectPage = typeof InstalledProjectPage.Type;
+export const InstalledAppDetail = Schema.Struct({
+  ...InstalledAppSummary.fields,
+  manifest: AppManifest,
+  entryUrl: Schema.String,
+  fileUrlPrefix: Schema.String,
+  desktopChannel: Schema.optionalKey(
+    Schema.String.check(Schema.isMinLength(43), Schema.isMaxLength(43)),
+  ),
+  accessExpiresAt: Schema.Number,
+  observeFingerprint: Schema.NullOr(Schema.String),
+  snapshots: Schema.Array(InstalledAppSnapshotSummary),
+});
+export type InstalledAppDetail = typeof InstalledAppDetail.Type;
+
 export const AppRef = Schema.Struct({ projectId: ProjectId, appId: AppId });
 export type AppRef = typeof AppRef.Type;
+// bottega: Bind a published App database call to its signed document mount.
+export const AppDbDocument = Schema.Struct({
+  ...AppRef.fields,
+  snapshotId: TrimmedNonEmptyString,
+  mount: TrimmedNonEmptyString,
+});
+export type AppDbDocument = typeof AppDbDocument.Type;
 export const AppCreate = Schema.Struct({
   id: AppId.check(Schema.makeFilter((id) => !id.startsWith("bottega."))),
   name: AppManifest.fields.name,
@@ -1365,6 +1608,8 @@ export const BaseDockPayload = Schema.Union([
   }),
 ]);
 export const AppSummary = Schema.Struct({
+  hasProjectFiles: Schema.optionalKey(Schema.Boolean),
+  supportedClients: Schema.optionalKey(AppSupportedClients),
   ...AppRef.fields,
   projectName: Schema.String,
   name: Schema.String,
@@ -1379,9 +1624,13 @@ export const AppSummary = Schema.Struct({
 export type AppSummary = typeof AppSummary.Type;
 export const AppDetail = Schema.Struct({
   ...AppSummary.fields,
+  activationId: Schema.optionalKey(Schema.String),
   manifest: AppManifest,
   entryUrl: Schema.String,
   fileUrlPrefix: Schema.String,
+  desktopChannel: Schema.optionalKey(
+    Schema.String.check(Schema.isMinLength(43), Schema.isMaxLength(43)),
+  ),
   accessExpiresAt: Schema.Int,
   snapshotId: Schema.String,
   version: NonNegativeInt,
@@ -1441,15 +1690,68 @@ export const BottegaAppAiDrivers: ReadonlySet<string> = new Set([
   "grok",
   "antigravity",
 ]);
+export const AppAiDocument = Schema.Struct({ ref: ProjectFileRef, version: ProjectFileVersion });
+export type AppAiDocument = typeof AppAiDocument.Type;
+export const AppAiTarget = Schema.Union([AppAiDocument, AppRef]);
+export type AppAiTarget = typeof AppAiTarget.Type;
+export const AppAiExpected = Schema.Struct({
+  instanceId: ProviderInstanceId,
+  model: TrimmedNonEmptyString,
+  selectionRevision: TrimmedNonEmptyString,
+});
+export type AppAiExpected = typeof AppAiExpected.Type;
 export const AppAiCall = Schema.Struct({
-  ...AppRef.fields,
+  ...AppAiDocument.fields,
+  expectedSelection: AppAiExpected,
   name: AppFunction.fields.name,
   input: Schema.optionalKey(Schema.Record(Schema.String, Schema.Json)),
 });
-export const AppAiResult = Schema.Struct({ result: Schema.Json });
+export const AppAiStop = Schema.Struct({
+  status: Schema.Literals([
+    "selection_changed",
+    "agent_unavailable",
+    "stale_snapshot",
+    "stale_grant",
+    "permission_denied",
+  ]),
+});
+export type AppAiStop = typeof AppAiStop.Type;
+export const AppAiResult = Schema.Union([Schema.Struct({ result: Schema.Json }), AppAiStop]);
+export type AppAiResult = typeof AppAiResult.Type;
 export const AppAiSettings = Schema.Struct({ aiModelSelection: Schema.NullOr(ModelSelection) });
-export const AppAiSettingsInput = Schema.Struct({ ...AppRef.fields, settings: AppAiSettings });
+export const AppAiSettingsInput = Schema.Union([
+  Schema.Struct({ ...AppAiDocument.fields, settings: AppAiSettings }),
+  Schema.Struct({ ...AppRef.fields, settings: AppAiSettings }),
+]);
+export const AppAiChoices = Schema.Array(
+  Schema.Struct({
+    instanceId: ProviderInstanceId,
+    model: Schema.String,
+    descriptors: Schema.Array(ProviderOptionDescriptor),
+  }),
+);
+export type AppAiChoices = typeof AppAiChoices.Type;
+export const AppAiSelection = Schema.Struct({
+  access: Schema.Literals(["none", "read-project"]),
+  provider: Schema.String,
+  account: Schema.String,
+  reason: Schema.Literals(["explicit", "default", "api_fallback"]),
+  expectedSelection: AppAiExpected,
+  configuration: Schema.String,
+});
+export type AppAiSelection = typeof AppAiSelection.Type;
+export const AppAiSelections = Schema.Union([
+  Schema.Struct({
+    status: Schema.Literal("ok"),
+    selections: Schema.Array(AppAiSelection),
+    choices: AppAiChoices,
+    ...AppAiSettings.fields,
+  }),
+  AppAiStop,
+]);
+export type AppAiSelections = typeof AppAiSelections.Type;
 export const AppAiLogEntry = Schema.Struct({
+  reason: Schema.optionalKey(Schema.NullOr(Schema.String)),
   id: NonNegativeInt,
   name: Schema.String,
   at: IsoDateTime,
@@ -1460,11 +1762,13 @@ export const AppAiLogEntry = Schema.Struct({
 });
 export const AppAgentRun = Schema.Struct({
   ...AppRef.fields,
+  document: Schema.optionalKey(AppAiDocument),
   prompt: TrimmedNonEmptyString.check(Schema.isMaxLength(100_000)),
   title: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(160))),
 });
 export const AppAgentStarted = Schema.Struct({ threadId: ThreadId });
 export const AppThreadOrigin = Schema.Struct({
+  sourceKey: Schema.optionalKey(TrimmedNonEmptyString),
   kind: Schema.Literal("app"),
   appId: AppId,
   baseTable: Schema.optionalKey(
@@ -1476,7 +1780,7 @@ export type AppThreadOrigin = typeof AppThreadOrigin.Type;
 export const AppChanged = Schema.Struct({
   projectId: Schema.optionalKey(ProjectId),
   appId: Schema.optionalKey(AppId),
-  reason: Schema.Literals(["registry", "errors"]),
+  reason: Schema.Literals(["registry", "errors", "permissions", "settings"]),
 });
 export type AppChanged = typeof AppChanged.Type;
 
@@ -1589,7 +1893,9 @@ export type AppSearchProjectFilesResult = typeof AppSearchProjectFilesResult.Typ
 
 export const BottegaErrorCode = Schema.Union([
   ProjectDbErrorCode,
+  AppBrowserErrorCode,
   Schema.Literals([
+    "unsupported_client",
     "agent_unavailable",
     "agent_timeout",
     "schema_mismatch",
@@ -1963,6 +2269,9 @@ export const SpaceArtifactToolbarLabelsSchema = Schema.Struct({
 });
 export type SpaceArtifactToolbarLabels = typeof SpaceArtifactToolbarLabelsSchema.Type;
 
+export const SpaceArtifactToolbarHeaderStageSchema = Schema.Literals(["full", "mid", "narrow"]);
+export type SpaceArtifactToolbarHeaderStage = typeof SpaceArtifactToolbarHeaderStageSchema.Type;
+
 export const SpaceArtifactToolbarConfigSchema = Schema.Struct({
   showBack: Schema.Boolean,
   showMore: Schema.Boolean,
@@ -1977,6 +2286,10 @@ export const SpaceArtifactToolbarConfigSchema = Schema.Struct({
       Schema.Number.check(Schema.isGreaterThanOrEqualTo(32), Schema.isLessThanOrEqualTo(80)),
     ),
   ),
+  headerStage: Schema.optionalKey(SpaceArtifactToolbarHeaderStageSchema),
+  cardFocused: Schema.optionalKey(Schema.Boolean),
+  cardHeaderHovered: Schema.optionalKey(Schema.Boolean),
+  cardHostHoverOnly: Schema.optionalKey(Schema.Boolean),
   labels: SpaceArtifactToolbarLabelsSchema,
 });
 export type SpaceArtifactToolbarConfig = typeof SpaceArtifactToolbarConfigSchema.Type;

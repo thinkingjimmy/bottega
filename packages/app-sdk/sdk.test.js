@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The standalone App SDK and an isolated host that speaks its MessagePort protocol.
- * [OUTPUT]: Checks initialization, public methods, subscription cleanup, failures, and attachment renewal.
+ * [OUTPUT]: Checks initialization, database request forms, subscription cleanup, failures, and attachment renewal.
  * [POS]: Unit tests for sdk.js on web and native transports.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -38,7 +38,7 @@ class FileReaderFixture {
   }
 }
 
-function setup({ native = false, capabilities, results = {} } = {}) {
+function setup({ native = false, capabilities, aiConfigurations, results = {} } = {}) {
   const channel = new NodeWorkerThreads.MessageChannel();
   const host = channel.port2;
   const calls = [];
@@ -96,6 +96,7 @@ function setup({ native = false, capabilities, results = {} } = {}) {
               expiresAt: initialExpiresAt,
               theme: "dark",
               locale: "en",
+              ...(aiConfigurations ? { aiConfigurations } : {}),
               ...(capabilities ? { capabilities } : {}),
             },
           },
@@ -107,6 +108,9 @@ function setup({ native = false, capabilities, results = {} } = {}) {
   try {
     NodeVM.runInNewContext(source, {
       Blob,
+      TextEncoder,
+      atob,
+      btoa,
       URL,
       window,
       document,
@@ -192,7 +196,13 @@ it("initializes a session and round-trips database, UI, AI, and agent requests",
     },
   });
   const { sdk } = host;
-  expect(await sdk.init()).toEqual({ route: "", canWrite: false, theme: "dark", locale: "en" });
+  expect(await sdk.init()).toEqual({
+    route: "",
+    canWrite: false,
+    theme: "dark",
+    locale: "en",
+    browser: { view: "unsupported", observe: "unsupported", decorate: "unsupported" },
+  });
   expect(host.handshake).toMatchObject({
     targetOrigin: origin,
     message: {
@@ -318,6 +328,7 @@ it("delivers changes only to current subscribers and updates the context", async
     locale: "zh-CN",
     canWrite: true,
     theme: "light",
+    browser: { view: "unsupported", observe: "unsupported", decorate: "unsupported" },
   });
   expect(host.document.documentElement.dataset.theme).toBe("light");
 
@@ -416,6 +427,7 @@ it.each([false, true])("uploads and renews attachment access (native: %s)", asyn
     expect(sdk.ui.togglePin).toBeUndefined();
     expect(sdk.ui.openInNewWindow).toBeUndefined();
     expect(sdk.ui.closeCard).toBeUndefined();
+    expect(sdk.ui.setHeaderHover).toBeUndefined();
   }
 });
 
@@ -432,6 +444,7 @@ it.each([false, true])(
         togglePin: true,
         openInNewWindow: true,
         closeCard: true,
+        headerHover: true,
         openProjectFile: true,
         searchProjectFiles: true,
       },
@@ -451,10 +464,17 @@ it.each([false, true])(
     expect(sdk.ui.togglePin).toBeUndefined();
     expect(sdk.ui.openInNewWindow).toBeUndefined();
     expect(sdk.ui.closeCard).toBeUndefined();
+    expect(sdk.ui.setHeaderHover).toBeUndefined();
     expect(sdk.ui.openProjectFile).toBeUndefined();
     expect(sdk.ui.searchProjectFiles).toBeUndefined();
     const initial = await sdk.init();
-    expect(initial).toEqual({ route: "", canWrite: false, theme: "dark", locale: "en" });
+    expect(initial).toEqual({
+      route: "",
+      canWrite: false,
+      theme: "dark",
+      locale: "en",
+      browser: { view: "unsupported", observe: "unsupported", decorate: "unsupported" },
+    });
     await sdk.ui.setHeader({ title: "Expenses", subtitle: "2 rows", narrow: true });
     expect(host.calls.at(-1)).toMatchObject({
       method: "ui.setHeader",
@@ -517,6 +537,11 @@ it.each([false, true])(
     expect(host.calls.at(-1)).toMatchObject({
       method: "ui.closeCard",
       params: {},
+    });
+    await sdk.ui.setHeaderHover(true);
+    expect(host.calls.at(-1)).toMatchObject({
+      method: "ui.setHeaderHover",
+      params: { hovered: true },
     });
     expect(await sdk.ui.openProjectFile({ path: ".agents/skills/demo/SKILL.md" })).toEqual({
       status: "opened",
@@ -604,3 +629,355 @@ it.each([false, true])(
     expect(capabilityUpdates).toHaveLength(2);
   },
 );
+
+it("exposes browser capabilities, observation subscriptions, state updates, and detail lifecycle", async () => {
+  const state = {
+    viewOpen: true,
+    detailOpen: false,
+    panelOpen: false,
+    canGoBack: false,
+    canGoForward: false,
+    status: "active",
+    capabilities: { view: "granted", observe: "granted", decorate: "unsupported" },
+  };
+  using host = setup({
+    results: {
+      "browser.open": () => state,
+      "browser.getState": () => state,
+      "browser.observe.start": () => state,
+      "browser.observe.stop": () => ({}),
+      "browser.openDetail": () => ({}),
+      "browser.closeDetail": () => ({}),
+      "browser.close": () => ({}),
+    },
+  });
+  const { sdk } = host;
+  const ctx = await sdk.init();
+  expect(ctx.browser).toEqual({
+    view: "unsupported",
+    observe: "unsupported",
+    decorate: "unsupported",
+  });
+
+  const permUpdates = [];
+  sdk.on("browserpermissionschange", (next) => permUpdates.push(next));
+  host.event("browser.permissions", state.capabilities);
+  await host.flushEvents();
+  expect(sdk.context.browser).toEqual(state.capabilities);
+  expect(permUpdates).toEqual([state.capabilities]);
+
+  expect(await sdk.browser.open()).toEqual(state);
+
+  const states = [];
+  const stopState = sdk.browser.onStateChange((next) => states.push(next));
+  host.event("browser.state", { ...state, panelOpen: true, status: "paused" });
+  await host.flushEvents();
+  expect(states.at(-1)).toMatchObject({ panelOpen: true, status: "paused" });
+  stopState();
+
+  const observed = [];
+  const stopObserve = sdk.browser.observe((event) => observed.push(event));
+  await sdk.browser.openDetail("/alice/item/1");
+  host.event("browser.observe", {
+    kind: "enter",
+    generation: 2,
+    seq: 1,
+    itemKey: "g2-c1",
+    visibleHeight: 150,
+    itemHeight: 200,
+    viewportHeight: 800,
+    bodyTruncated: false,
+    structuralTruncated: false,
+    snapshot: { tag: "article", path: "/alice/item/1" },
+  });
+  await host.flushEvents();
+  expect(observed).toHaveLength(1);
+  expect(observed[0]).toMatchObject({ kind: "enter", itemKey: "g2-c1" });
+  stopObserve();
+
+  await sdk.browser.closeDetail();
+  await sdk.browser.close();
+  expect(host.calls.map(({ method }) => method)).toContain("browser.observe.start");
+  expect(host.calls.map(({ method }) => method)).toContain("browser.observe.stop");
+  expect(host.calls.map(({ method }) => method)).toContain("browser.openDetail");
+  expect(host.calls.map(({ method }) => method)).toContain("browser.closeDetail");
+  expect(host.calls.map(({ method }) => method)).toContain("browser.close");
+});
+
+it("round-trips transaction, table visibility, metadata, and retention policy db primitives", async () => {
+  const txResult = {
+    committed: true,
+    stoppedAtStep: null,
+    results: [{ changes: 1, lastInsertRowid: 7 }],
+    dataVersion: 4,
+  };
+  const metadataResult = {
+    dataVersion: 4,
+    timeZone: "Asia/Shanghai",
+    sizeBytes: 16384,
+    quotaBytes: 268435456,
+    retentionPolicy: null,
+  };
+  const previewResult = {
+    dataVersion: 4,
+    dayKey: "2026-12-27",
+    timeZone: "Asia/Shanghai",
+    cutoffUtc: "2026-11-28T16:00:00.000Z",
+    rowsToDelete: 3,
+    eventRowsToDelete: 5,
+    remainingRows: 12,
+    effectiveKeepDays: 30,
+    effectiveMaxRows: 1000,
+  };
+  const applyResult = {
+    status: "applied",
+    dataVersion: 5,
+    dayKey: "2026-12-27",
+    deletedRows: 3,
+    deletedEventRows: 5,
+    policy: {
+      table: "items",
+      timestampColumn: "seen_at",
+      keepDays: 30,
+      maxRows: 1000,
+    },
+  };
+  using host = setup({
+    results: {
+      "db.transaction": () => txResult,
+      "db.setTableVisibility": () => ({ table: "helper", hidden: true, dataVersion: 4 }),
+      "db.getMetadata": () => metadataResult,
+      "db.previewRetentionPolicy": () => previewResult,
+      "db.applyRetentionPolicy": () => applyResult,
+    },
+  });
+  const { sdk } = host;
+  await sdk.init();
+  expect(
+    await sdk.db.transaction(
+      [
+        {
+          sql: "INSERT INTO items(title) VALUES (?)",
+          params: ["hello"],
+          onZeroChanges: "stop",
+        },
+      ],
+      { readOnly: false },
+    ),
+  ).toEqual(txResult);
+  expect(await sdk.db.setTableVisibility("helper", true)).toEqual({
+    table: "helper",
+    hidden: true,
+    dataVersion: 4,
+  });
+  await sdk.db.setTableVisibility({ table: "helper", hidden: false });
+  expect(await sdk.db.getMetadata()).toEqual(metadataResult);
+  const policy = {
+    table: "items",
+    timestampColumn: "seen_at",
+    keepDays: 30,
+    maxRows: 1000,
+  };
+  expect(await sdk.db.previewRetentionPolicy(policy)).toEqual(previewResult);
+  await sdk.db.previewRetentionPolicy({ policy });
+  expect(
+    await sdk.db.applyRetentionPolicy({
+      policy,
+      expectedDataVersion: 4,
+      expectedDayKey: "2026-12-27",
+    }),
+  ).toEqual(applyResult);
+  expect(host.calls.map(({ method, params }) => [method, params])).toEqual([
+    [
+      "db.transaction",
+      {
+        steps: [
+          {
+            sql: "INSERT INTO items(title) VALUES (?)",
+            params: ["hello"],
+            onZeroChanges: "stop",
+          },
+        ],
+        readOnly: false,
+      },
+    ],
+    ["db.setTableVisibility", { table: "helper", hidden: true }],
+    ["db.setTableVisibility", { table: "helper", hidden: false }],
+    ["db.getMetadata", {}],
+    ["db.previewRetentionPolicy", { policy }],
+    ["db.previewRetentionPolicy", { policy }],
+    [
+      "db.applyRetentionPolicy",
+      {
+        policy,
+        expectedDataVersion: 4,
+        expectedDayKey: "2026-12-27",
+      },
+    ],
+  ]);
+});
+const all = [{ directory: ".", effect: "include" }];
+const limits = [
+  {
+    operation: "writeText",
+    directory: "content/zh",
+    direct: false,
+    extensions: [".mdx"],
+    maxBytes: 1048576,
+  },
+  {
+    operation: "createBlob",
+    directory: "public/images/websites",
+    direct: true,
+    extensions: [".png"],
+    maxBytes: 6291456,
+  },
+];
+it("applies the effective project directory and operation independently from Base write access", async () => {
+  using host = setup({
+    results: {
+      "workspace.writeText": () => ({ status: "conflict" }),
+      "workspace.list": () => ({ status: "ok", entries: [], nextCursor: null }),
+    },
+  });
+  const { workspace } = host.sdk;
+  await host.sdk.init();
+  const updates = [];
+  const off = host.sdk.on("workspacepermissionschange", (next) => updates.push(next));
+  const path = "content/zh/course/one.mdx";
+  const attempt = () => workspace.writeText({ path, expectedRevision: "before", text: "保存" });
+  expect(await attempt()).toEqual({ status: "permission_denied" });
+  host.event("workspacepermissionschange", { read: all, write: all, writeLimits: limits });
+  await host.flushEvents();
+  expect(await attempt()).toEqual({ status: "conflict" });
+  expect(await workspace.list({ path: "." })).toMatchObject({ status: "ok" });
+  expect(workspace.canWrite({ operation: "writeText", path: "settings.json" })).toBe(false);
+  expect(
+    workspace.canWrite({ operation: "createBlob", path: "public/images/websites/icon.png" }),
+  ).toBe(true);
+  expect(
+    workspace.canWrite({ operation: "createBlob", path: "public/images/websites/nested/icon.png" }),
+  ).toBe(false);
+  host.event("workspacepermissionschange", {
+    read: all,
+    write: [...all, { effect: "exclude", directory: "public" }],
+    writeLimits: limits,
+  });
+  await host.flushEvents();
+  expect(
+    workspace.canWrite({ operation: "createBlob", path: "public/images/websites/icon.png" }),
+  ).toBe(false);
+  expect(workspace.canWrite({ operation: "writeText", path })).toBe(true);
+  host.event("workspacepermissionschange", { read: all, write: [], writeLimits: limits });
+  await host.flushEvents();
+  expect(await attempt()).toEqual({ status: "permission_denied" });
+  expect(updates).toHaveLength(3);
+  expect(updates.at(-1)).toEqual(host.sdk.context.workspace);
+  off();
+  expect(host.calls.map((c) => c.method)).toEqual(["workspace.writeText", "workspace.list"]);
+});
+it("moves 25 MiB in acknowledged 192 KiB chunks, never across the port as one Blob", async () => {
+  const size = 25 * 1024 * 1024;
+  const path = "sample.png";
+  const mime = "image/png";
+  const input = Buffer.alloc(size, 76);
+  input[size - 1] = 11;
+  let sent = 0;
+  const chunk = (offset) => {
+    const next = Math.min(size, offset + 192 * 1024);
+    return {
+      status: "ok",
+      size,
+      transferId: "download",
+      offset: next,
+      done: next === size,
+      mime,
+      data: input.subarray(offset, next).toString("base64"),
+    };
+  };
+  using host = setup({
+    results: {
+      "workspace.readBlob": () => chunk(0),
+      "workspace.readChunk": ({ offset }) => chunk(offset),
+      "workspace.createBlob": () => ({ status: "ok", transferId: "upload", offset: 0 }),
+      "workspace.writeChunk": ({ offset, data }) => {
+        expect(offset).toBe(sent);
+        expect(data.length).toBeLessThanOrEqual(256 * 1024);
+        const part = Buffer.from(data, "base64");
+        sent += part.length;
+        expect(part.equals(input.subarray(offset, sent))).toBe(true);
+        return { status: "ok", transferId: "upload", offset: sent };
+      },
+      "workspace.finishBlob": () => ({ status: "ok", size: sent, path }),
+    },
+  });
+  await host.sdk.init();
+  host.event("workspacepermissionschange", {
+    read: all,
+    write: all,
+    writeLimits: [
+      {
+        operation: "createBlob",
+        directory: ".",
+        direct: false,
+        extensions: [".png"],
+        maxBytes: size,
+      },
+    ],
+  });
+  await host.flushEvents();
+  const result = await host.sdk.workspace.readBlob({ path });
+  expect(result.blob.type).toBe(mime);
+  expect(await host.sdk.workspace.createBlob({ path, blob: result.blob })).toEqual({
+    status: "ok",
+    size,
+    path,
+  });
+  expect(host.calls[134].params).toEqual({ size, path, mime });
+});
+
+it("waits outside the request timer and discards a queued App call after a model change", async () => {
+  const started = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  let sent = 0;
+  using host = setup({
+    aiConfigurations: { review: "first" },
+    results: {
+      "ai.call": () => {
+        if (++sent === 2) started.resolve();
+        return release.promise;
+      },
+    },
+  });
+  const { sdk } = host;
+  await sdk.init();
+  expect(sdk.ai.configuration("review")).toBe("first");
+  const batch = [1, 2, 3].map((id) => sdk.ai.call("review", { id }));
+  await started.promise;
+  expect(sent).toBe(2);
+  expect(
+    host.calls.filter((c) => c.method === "ai.call").map((c) => c.params.configuration),
+  ).toEqual(["first", "first"]);
+  host.event("aiconfigurationchange", { review: "second" });
+  await host.flushEvents();
+  release.resolve({ result: { status: "selection_changed" } });
+  expect(await Promise.all(batch)).toEqual([
+    { result: { status: "selection_changed" } },
+    { result: { status: "selection_changed" } },
+    { status: "selection_changed" },
+  ]);
+  expect(sent).toBe(2);
+  expect(sdk.ai.configuration("review")).toBe("second");
+  expect(host.calls.some((c) => c.method === "app.error")).toBe(false);
+});
+it("resolves unavailable and stale AI selections without reporting an App fault", async () => {
+  using host = setup({
+    aiConfigurations: { off: null, review: "version" },
+    results: { "ai.call": () => ({ status: "stale_grant" }) },
+  });
+  expect(await host.sdk.ai.call("off")).toEqual({ status: "agent_unavailable" });
+  const result = await host.sdk.ai.call("review");
+  expect(result).toEqual({ status: "stale_grant" });
+  expect(result.result).toBeUndefined();
+  expect(host.calls.map((c) => c.method)).toEqual(["ai.call"]);
+});

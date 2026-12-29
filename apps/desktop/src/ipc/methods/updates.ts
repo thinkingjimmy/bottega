@@ -59,10 +59,11 @@ export const installUpdate = DesktopIpc.makeIpcMethod({
 
 export const checkForUpdate = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.UPDATE_CHECK_CHANNEL,
-  payload: Schema.Void,
+  // bottega: Accept an optional quiet flag so open-time refreshes do not reserve the updater.
+  payload: Schema.UndefinedOr(Schema.Struct({ quiet: Schema.optional(Schema.Boolean) })),
   result: DesktopUpdateCheckResultSchema,
-  handler: Effect.fn("desktop.ipc.updates.check")(function* () {
+  handler: Effect.fn("desktop.ipc.updates.check")(function* (options) {
     const updates = yield* DesktopUpdates.DesktopUpdates;
-    return yield* updates.check("web-ui");
+    return yield* updates.check("web-ui", options?.quiet === true ? { quiet: true } : undefined);
   }),
 });

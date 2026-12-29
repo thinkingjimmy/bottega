@@ -430,6 +430,17 @@ export function applyInlineQuestionStreamEvent(
                 : {
                     ...entry,
                     status: event.status,
+                    // A retry reuses the entry ID and starts its text stream at offset zero.
+                    ...(event.status === "queued"
+                      ? {
+                          assistantText: "",
+                          startedAt: null,
+                          completedAt: null,
+                          errorCode: null,
+                          errorMessage: null,
+                          omittedContextNotice: null,
+                        }
+                      : {}),
                     ...(event.errorCode === undefined ? {} : { errorCode: event.errorCode }),
                     ...(event.errorMessage === undefined
                       ? {}

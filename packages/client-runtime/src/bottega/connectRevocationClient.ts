@@ -53,6 +53,7 @@ export function makeConnectRevocationClient(options: {
     key: Promise<string | null>;
     explicit: boolean;
     current: () => boolean;
+    unlink: (environmentId: EnvironmentId) => Promise<unknown>;
   } | null = null;
   let stop: (() => void) | undefined;
   let remembering: Promise<void> | undefined;
@@ -82,6 +83,16 @@ export function makeConnectRevocationClient(options: {
       current,
       explicit: false,
       key: run(ManagedRelayDpopSigner.use((s) => s.thumbprint)).catch(() => null),
+      unlink: (environmentId) =>
+        run(
+          Effect.gen(function* () {
+            const clerkToken = yield* session.readClerkToken();
+            if (!clerkToken || !current())
+              return yield* Effect.fail("sign_in_unavailable" as const);
+            const relay = yield* ManagedRelayClient;
+            yield* relay.unlinkEnvironment({ clerkToken, environmentId });
+          }),
+        ),
     };
     try {
       queue.activate({
@@ -179,13 +190,20 @@ export function makeConnectRevocationClient(options: {
     const proofKeyThumbprint = await original.key;
     if (!proofKeyThumbprint || !original.current()) throw new Error("Connect device unavailable");
     const { userId, signInId } = original;
-    await queue.start({
+    const job = await queue.start({
       userId,
       target: { signInId, proofKeyThumbprint, ...(environmentId && { environmentId }) },
       hosts: [],
       own: true,
       removeLink: Boolean(environmentId),
     });
+    // A link that names no login cannot be matched, and it would keep its place in the account's
+    // plan. The user signs this computer out now, so the live sign-in removes it. When that
+    // fails, the sign-out stops before the computer forgets its link, and can be tried again.
+    if (environmentId && job?.link === "unverified") {
+      await original.unlink(environmentId);
+      await retry();
+    }
     if (!original.current()) throw new Error("The sign-in changed.");
     original.explicit = true;
     try {

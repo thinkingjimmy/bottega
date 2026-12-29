@@ -19,7 +19,8 @@ import {
 import { Link, useLocation } from "@tanstack/react-router";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { T, useGT } from "gt-react";
-import { AppWindowIcon, PencilIcon, TrashIcon, PaletteIcon } from "~/bottega/icons";
+import { AppIcon } from "./AppIcon";
+import { PencilIcon, TrashIcon, PaletteIcon } from "~/bottega/icons";
 import { useContext, useState } from "react";
 import { MenuItem } from "../../components/ui/menu";
 import {
@@ -37,6 +38,7 @@ import { useEnvironmentsWithScope } from "../../state/session";
 import { useQuietThreadShells } from "../../state/entities";
 import { baseTableSideThreadAttention, isBaseTableSideThread } from "../base/baseChatStore.logic";
 import { SidebarDeveloperApps } from "../directory/SidebarDeveloperApps";
+import { SidebarInstalledApps } from "./SidebarInstalledApps";
 import { useDirectorySidebarEntry } from "../directory/directorySettings";
 import { RenameItemDialog } from "../space/RenameItemDialog";
 import { SpaceTypeIcon } from "../space/spaceTypes";
@@ -161,6 +163,7 @@ export function SidebarPinnedApps() {
         activeEnvironmentId={environmentId}
         dismiss={dismiss}
       />
+      <SidebarInstalledApps path={path} dismiss={dismiss} />
       <SidebarDeveloperApps path={path} dismiss={dismiss} />
     </SidebarMenu>
   );
@@ -420,7 +423,7 @@ function SidebarEnvironmentApps({
             />
           }
         >
-          <AppWindowIcon />
+          <AppIcon icon={app.icon} />
           <span>{app.name}</span>
         </SidebarAppRow>
         {tasks ? (

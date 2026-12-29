@@ -34,7 +34,7 @@ Keep a working connection until its replacement verifies the same computer, auth
 - A capability that a user triggers is a service method that MCP tools and scheduled tasks can reach. Wire changes go in `packages/contracts`.
 - A bug fix starts with a failing test. Use the `bottega-testing` skill before you write or review a test.
 - Before you change text that a model reads (agent instructions, MCP tool descriptions, generated titles), read [evals/README.md](evals/README.md).
-- Read the matching document in `docs/internals/` before you change an area, and [SECURITY.md](SECURITY.md) before you change authentication or triage a security report.
+- Read the matching document in `docs/internals/` before you change an area, [DESIGN.md](DESIGN.md) before you design or change product or website UI, and [SECURITY.md](SECURITY.md) before you change authentication or triage a security report.
 - Choose the smallest model that makes the correct behavior unsurprising. Fight scope creep.
 
 ## Upstream sync
@@ -58,4 +58,5 @@ Keep a working connection until its replacement verifies the same computer, auth
 ## Documents
 
 - Plans, todo lists, and requirement documents go in the planning repository `project-rocket`, checked out beside this one. Research notes, review pages, and captures go in `bottega-work/artifacts`. A merged pull request is the implementation record.
+- While drafting a requirements document (PRD) or technical design (`tech-design`), keep a running list of unstated product/design decisions and alternatives considered; once the draft is saved, automatically run the `bottega-spec-review` skill (PRDs hand off first with a one-click review action card; `tech-design` auto-starts the opposite-model review in parallel).
 - A document holds what the code cannot show: a decision and its reason, a constraint that spans components, a trap. When a decision changes, rewrite the text; do not append. [scripts/README.md](scripts/README.md) lists the scripts, and [release.md](docs/operations/release.md) is the release runbook.

@@ -5,8 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// bottega: Share feedback for manual checks with the update center.
-import { checkForDesktopUpdate } from "~/bottega/sidebar/updates/checkForDesktopUpdate";
+// bottega: Share manual check feedback, silent open-time refresh, and post-confirm version checks with the update center.
+import {
+  checkForDesktopUpdate,
+  isDownloadedVersionCurrent,
+  refreshDesktopUpdateOnOpen,
+} from "~/bottega/sidebar/updates/checkForDesktopUpdate";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { managedUpdatesDenial } from "@t3tools/client-runtime/contract-labels";
 import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts/ipc";
@@ -265,6 +269,8 @@ export async function confirmAndInstallLocalUpdate(
     );
     return;
   }
+  // bottega: Revalidate after confirm so an offer replaced while the dialog was open returns to Download cleanly.
+  if (!(await isDownloadedVersionCurrent(bridge, version))) return;
   await installLocalUpdate(bridge, version);
 }
 
@@ -391,10 +397,8 @@ function SidebarUpdateControl({ placement }: { readonly placement: "sidebar" | "
     if (updates.available) {
       setUpdatesOpen(true);
       setReleaseNotesOpen(false);
-      // With no app update on offer, a newer build found now adds this app's row too.
-      if (bridge && action === "none" && canCheckForUpdate(state)) {
-        void bridge.checkForUpdate().catch(() => undefined);
-      }
+      // bottega: Refresh stale available or downloaded desktop offers when opening the dialog.
+      refreshDesktopUpdateOnOpen(bridge, state);
       return;
     }
 

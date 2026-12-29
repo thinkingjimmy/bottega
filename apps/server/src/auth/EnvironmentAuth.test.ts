@@ -10,6 +10,9 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 import * as TestClock from "effect/testing/TestClock";
+// bottega: Exercise the resource gate against the actual in-memory host session.
+import * as SqlClient from "effect/sql/SqlClient";
+import { appConnectionSurface } from "../apps/AppClients.ts";
 
 import * as ServerConfig from "../config.ts";
 import { linkComputerWithRemoteControlOn } from "./connectSecrets.testkit.ts";
@@ -280,6 +283,63 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
         }).pipe(Effect.provide(layerEnvironmentAuth())),
     );
 
+    it.effect("lists each Bottega Connect client under the name it sent", () =>
+      Effect.gen(function* () {
+        const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
+        // bottega: Connect sign-ins require remote control to be enabled on this host.
+        yield* linkComputerWithRemoteControlOn(yield* ServerSecretStore.ServerSecretStore);
+        const admin = yield* serverAuth.issueSession({ label: "Owner" });
+        const names = ["Bottega Desktop", "Bottega Web"];
+        for (const label of names) {
+          const { thumbprint: proofKeyThumbprint } = makeDpopKey();
+          const { credential } = yield* serverAuth.issueConnectCredential({
+            proofKeyThumbprint,
+            requireApproval: false,
+          });
+          yield* serverAuth.exchangeBootstrapCredentialForAccessToken(
+            credential,
+            undefined,
+            { ...requestMetadata, label },
+            { proofKeyThumbprint },
+          );
+        }
+
+        const listed = (yield* serverAuth.listClientSessions(admin.sessionId))
+          .filter((session) => session.subject === EnvironmentAuth.CLOUD_CONNECT_SUBJECT)
+          .map((session) => session.client.label);
+        expect(listed.toSorted()).toEqual(names);
+      }).pipe(Effect.provide(layerEnvironmentAuth())),
+    );
+
+    it.effect(
+      "spreads Bottega Connect lifetimes over devices, and keeps a device's newest login last",
+      () =>
+        Effect.gen(function* () {
+          const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
+          // bottega: Connect sign-in requires remote control to be enabled on this computer.
+          yield* linkComputerWithRemoteControlOn(yield* ServerSecretStore.ServerSecretStore);
+          const lifetime = ({ thumbprint: proofKeyThumbprint }: ReturnType<typeof makeDpopKey>) =>
+            serverAuth.issueConnectCredential({ proofKeyThumbprint, requireApproval: false }).pipe(
+              Effect.flatMap(({ credential }) =>
+                serverAuth.exchangeBootstrapCredentialForAccessToken(
+                  credential,
+                  undefined,
+                  requestMetadata,
+                  { proofKeyThumbprint },
+                ),
+              ),
+              Effect.map((login) => login.expires_in),
+            );
+          const devices = Array.from({ length: 20 }, makeDpopKey);
+          const first = yield* Effect.forEach(devices, lifetime);
+          expect(Math.min(...first)).toBeGreaterThanOrEqual(50 * 60);
+          expect(Math.max(...first)).toBeLessThanOrEqual(60 * 60);
+          expect(new Set(first).size).toBeGreaterThan(10);
+          // A shorter second login would close the device's socket while its app counts on the first.
+          expect(yield* Effect.forEach(devices, lifetime)).toEqual(first);
+        }).pipe(Effect.provide(layerEnvironmentAuth())),
+    );
+
     it.effect("renews a pairing-link DPoP session in place while its device keeps using it", () =>
       Effect.gen(function* () {
         const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
@@ -435,7 +495,26 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
         );
         expect((yield* sessions.verify(renewed.access_token)).sessionId).toBe(sessionId);
 
+        // bottega: An already paired client can supply its surface once, without pairing again.
+        const renewOn = (clientSurface: "web" | "desktop") =>
+          serverAuth.renewAccessToken(renewed.access_token, key.thumbprint, Effect.void, {
+            clientSurface,
+          });
+        const lookup = appConnectionSurface(
+          yield* SqlClient.SqlClient,
+          yield* sessions.verify(renewed.access_token),
+        );
+        expect(yield* lookup).toBeUndefined();
+        const desktop = yield* renewOn("desktop");
+        expect(yield* lookup).toBe("desktop");
+        expect((yield* sessions.verify(desktop.access_token)).client.surface).toBe("desktop");
+        yield* renewOn("desktop");
+        expect((yield* Effect.flip(renewOn("web")))._tag).toBe("ServerAuthInvalidCredentialError");
+        expect((yield* sessions.verify(desktop.access_token)).client.surface).toBe("desktop");
+
         expect(yield* serverAuth.revokeClientSession(admin.sessionId, sessionId)).toBe(true);
+        // bottega: An active socket cannot continue to serve resources after revocation.
+        expect(yield* lookup).toBeUndefined();
         const refused = yield* serverAuth
           .renewAccessToken(renewed.access_token, key.thumbprint, Effect.void)
           .pipe(Effect.flip);
@@ -535,6 +614,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
           makeBearerRequest(token.access_token),
         );
 
+        // bottega: A device label on an old pairing is insufficient to select a client.
+        expect(yield* appConnectionSurface(yield* SqlClient.SqlClient, session)).toBeUndefined();
         expect(token.scope).toBe("orchestration:read");
         expect(session.scopes).toEqual(["orchestration:read"]);
         expect((yield* serverAuth.listPairingLinks()).map((link) => link.id)).not.toContain(
@@ -645,6 +726,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
           makeBearerRequest(token.access_token),
         );
 
+        // bottega: Surface and session scopes are independent checks.
+        expect(yield* appConnectionSurface(yield* SqlClient.SqlClient, session)).toBe("desktop");
         expect(token.scope).toBe("orchestration:read");
         expect(session.scopes).toEqual(["orchestration:read"]);
       }).pipe(
@@ -663,6 +746,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
         const browserSession = yield* serverAuth.authenticateHttpRequest(
           makeCookieRequest(sessions.cookieName, browser.sessionToken),
         );
+        // bottega: Cookies always identify Web even on a desktop host.
+        expect(yield* appConnectionSurface(yield* SqlClient.SqlClient, browserSession)).toBe("web");
         const staleSessions = yield* Effect.forEach([1, 2, 3], () =>
           sessions.issue({ subject: "desktop-bootstrap", method: "bearer-access-token" }),
         );

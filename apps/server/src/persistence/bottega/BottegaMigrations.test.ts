@@ -106,6 +106,26 @@ describe("Bottega migrations", () => {
     }).pipe(memory),
   );
 
+  it.effect(
+    "retires legacy project and scratch grants without granting access or deleting data",
+    () =>
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        yield* runMigrations();
+        yield* sql`DROP TABLE bottega_base_legacy_grants`;
+        yield* sql`DELETE FROM ${sql(BOTTEGA_LEDGER)} WHERE migration_id>=22`;
+        yield* sql`INSERT INTO bottega_app_data_grants VALUES('library','scratch','["Books"]','old',NULL),('library','project','["Authors"]','old',NULL),('library','expired','[]','old','revoked')`;
+        yield* runMigrations();
+        yield* runMigrations();
+        assert.lengthOf(
+          yield* sql`SELECT * FROM bottega_app_data_grants WHERE revoked_at IS NULL`,
+          0,
+        );
+        assert.lengthOf(yield* sql`SELECT * FROM bottega_app_data_grants`, 3);
+        assert.lengthOf(yield* sql`SELECT * FROM bottega_base_legacy_grants`, 2);
+        assert.lengthOf(yield* sql`SELECT * FROM bottega_base_grants`, 0);
+      }).pipe(memory),
+  );
   it.effect("a new database keeps the two sequences in their own ledgers", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
@@ -117,6 +137,17 @@ describe("Bottega migrations", () => {
       assert.isTrue(yield* tableExists("bottega_app_ai_calls"));
       assert.isTrue(yield* tableExists("bottega_space_folders"));
       assert.isTrue(yield* tableExists("bottega_space_folder_items"));
+      assert.isTrue(yield* tableExists("bottega_app_data"));
+      assert.isTrue(yield* tableExists("bottega_app_data_grants"));
+      const appDataColumns = yield* sql<{ readonly name: string }>`
+        PRAGMA table_info(bottega_app_data)
+      `;
+      assert.include(
+        appDataColumns.map((col) => col.name),
+        "schema_version",
+      );
+      assert.isTrue(yield* tableExists("bottega_installed_apps"));
+      assert.isTrue(yield* tableExists("bottega_installed_app_snapshots"));
       assert.isFalse(yield* tableExists("bottega_space_settings"));
       assert.isTrue(yield* tableExists("bottega_project_move_outgoing"));
       assert.isTrue(yield* tableExists("bottega_project_move_moved_out"));
@@ -528,6 +559,9 @@ describe("Bottega migrations", () => {
         yield* sql`SELECT migration_id, created_at, name FROM ${sql(BOTTEGA_LEDGER)} WHERE migration_id = 1`,
         [{ migration_id: 1, created_at: "2026-11-21 08:00:00", name: "AppAiCalls" }],
       );
+      assert.deepStrictEqual(yield* sql`SELECT source_kind, source_key FROM bottega_app_ai_calls`, [
+        { source_kind: "project", source_key: JSON.stringify(["v2", "project", "project", "app"]) },
+      ]);
       assert.deepStrictEqual(yield* sql`SELECT name FROM bottega_app_ai_calls`, [
         { name: "summarize" },
       ]);

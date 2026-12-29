@@ -238,11 +238,13 @@ export function ThreadAgentsList(props: {
   );
 }
 export function useSubagentElapsed(
+  environmentId: EnvironmentId,
   timing: Pick<ThreadSubagentOverviewRow, "status" | "startedAt" | "completedAt">,
   tickSeconds: boolean,
 ): string | null {
   const running = isOrchestrationV2WorkActive(timing.status);
   const nowMs = useVisibleElapsedClock(
+    environmentId,
     tickSeconds && running && timing.startedAt ? DateTime.toEpochMillis(timing.startedAt) : null,
   );
   const messages = useMessages();

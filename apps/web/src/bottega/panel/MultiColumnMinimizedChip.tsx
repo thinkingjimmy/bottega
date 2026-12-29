@@ -28,17 +28,12 @@ import {
   MultiColumnShelfSwapIconButton,
   ShelfCardPreviewPopup,
 } from "./MultiColumnShelfPreviewCard";
+import { recordShelfChipRestoreRect } from "./multiColumnShelfMotion";
 import {
   resolveCardDisplay,
   useCardArtifactInfo,
   useCardThreadShell,
 } from "./multiColumnSurfaceMeta";
-
-// Reveal a newly mounted chip before the canvas measures its destination. Updates
-// to titles and thumbnails must not move a shelf the user has scrolled.
-function revealShelfChip(chip: HTMLDivElement | null) {
-  chip?.scrollIntoView({ inline: "nearest", block: "nearest" });
-}
 
 export function MultiColumnMinimizedChip(props: {
   readonly threadRef: ScopedThreadRef;
@@ -49,6 +44,7 @@ export function MultiColumnMinimizedChip(props: {
   readonly terminalLabelsById: ReadonlyMap<string, string>;
   readonly onRestore: (card: MultiColumnCard) => void;
   readonly onClose: (card: MultiColumnCard) => void;
+  readonly onChipNode?: ((cardId: string, node: HTMLDivElement | null) => void) | undefined;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -65,7 +61,7 @@ export function MultiColumnMinimizedChip(props: {
   const [actionHovered, setActionHovered] = useState(false);
   const attachChipRef = useStableCallback((node: HTMLDivElement | null) => {
     setChipEl(node);
-    revealShelfChip(node);
+    props.onChipNode?.(props.card.id, node);
   });
 
   const display = resolveCardDisplay({
@@ -157,7 +153,9 @@ export function MultiColumnMinimizedChip(props: {
             type="button"
             disabled={restoreBlocked}
             onClick={() => {
-              if (!restoreBlocked) props.onRestore(props.card);
+              if (restoreBlocked) return;
+              recordShelfChipRestoreRect(chipEl);
+              props.onRestore(props.card);
             }}
             aria-label={restoreLabel}
             className={cn(
@@ -184,7 +182,9 @@ export function MultiColumnMinimizedChip(props: {
           <MenuItem
             disabled={restoreBlocked}
             onClick={() => {
-              if (!restoreBlocked) props.onRestore(props.card);
+              if (restoreBlocked) return;
+              recordShelfChipRestoreRect(chipEl);
+              props.onRestore(props.card);
             }}
           >
             <ArrowUpRightIcon />

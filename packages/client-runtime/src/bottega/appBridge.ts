@@ -6,29 +6,45 @@
  */
 
 import { EnvironmentAuthorizationError } from "@t3tools/contracts/auth";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
+  decodeWorkspaceCall,
+  workspaceContext,
+  type ProjectFileAccess,
+  type ProjectFileRef,
   APP_FILE_LIMIT,
   APP_RECENT_CALL_LIMIT,
   AppAgentRun,
   AppAgentStarted,
   AppAiCall,
+  type AppAiSelection,
+  type AppAiDocument,
+  type AppAiResult,
   AppAttachmentDownloadInput,
+  AppBrowserOpenDetailInput,
   AppMigrationWarningInput,
   AppSearchProjectFilesInput,
   BaseDockPayload,
   BaseHeaderPayload,
   BaseMenuPayload,
+  ProjectBaseSelection,
   BaseSearchStatePayload,
   BASE_TABLE_LIST_ROUTE,
   maxBaseRouteLength,
   BOTTEGA_BASE_APP_ID,
+  UNSUPPORTED_APP_BROWSER_CAPABILITIES,
   baseTableFromRoute,
+  matchBrowserPathTemplate,
+  normalizeBrowserPathname,
   parseProjectFilePath,
   type AppAccess,
   type AppAttachmentDownloadResult,
   type AppAttachmentDownloadStatus,
+  type AppBrowserCapabilities,
+  type AppBrowserObserveEvent,
+  type AppBrowserState,
   type AppCallSummary,
+  type AppDataId,
   type AppOpenProjectFileResult,
   type AppOpenProjectFileStatus,
   type AppResolveProjectFileResult,
@@ -46,13 +62,22 @@ import {
   AppErrorReport,
   AppRuntimeError,
   type AppDetail,
+  type AppDbDocument,
+  type InstalledProjectOpen,
+  InstalledAppError,
+  ProjectRecordRequest,
+  APP_INSTALLED_ASSET_ROUTE_PREFIX,
   type BottegaErrorCode,
+  ProjectDbApplyRetentionOptions,
   ProjectDbError,
   ProjectDbExecOptions,
   ProjectDbMigrateOptions,
+  ProjectDbPreviewRetentionOptions,
   ProjectDbQueryOptions,
   type ProjectDbQueryResult,
+  ProjectDbTableVisibilityOptions,
   type ProjectDbTablesResult,
+  ProjectDbTransactionOptions,
   ProjectDbUpdateRowOptions,
 } from "@t3tools/contracts/bottega";
 import * as Schema from "effect/Schema";
@@ -63,6 +88,16 @@ import { type createAppRpc, runAppCommand } from "./appRpc.ts";
 
 export type AppTheme = "light" | "dark";
 export type AppSurface = "page" | "panel" | "window";
+export type AppDbTarget =
+  | {
+      readonly kind: "installedProject";
+      readonly projectId: ProjectId;
+      readonly ref: InstalledProjectOpen;
+      readonly canWrite: boolean;
+      readonly storage: "memory" | "project";
+    }
+  | { readonly kind: "project"; readonly projectId: ProjectId }
+  | { readonly kind: "appData"; readonly environmentId: EnvironmentId; readonly dataId: AppDataId };
 export type {
   AppAccess,
   AppAttachmentDownloadResult,
@@ -80,11 +115,20 @@ export type AppAttachmentDownloadRequest = {
   readonly mimeType?: string | undefined;
   readonly url: string;
 };
+export type AppAiHost = {
+  readonly document: AppAiDocument;
+  readonly selections: readonly AppAiSelection[];
+  readonly visible: (binding: AppAiSelection) => boolean;
+  readonly refresh: () => void;
+};
 export type AppContextUpdates = {
+  aiHost?: AppAiHost | undefined;
   route: string;
   routeRevision: number;
   locale: string;
   canWrite: boolean;
+  workspace?: ProjectFileAccess | undefined;
+  paused?: boolean | undefined;
   pin?: BasePinState | undefined;
   bottomInset?: number | undefined;
   headerInsets?: BaseHeaderInsets | undefined;
@@ -99,14 +143,41 @@ type AppChannel = {
   tasks: Set<() => void>;
   recentCalls: ReadonlyArray<AppCallSummary>;
   context: AppContextUpdates;
+  transfers: Set<string>;
+  epoch: number;
   openProjectFileSeq: number;
+  browserSubscribed: boolean;
 };
 
+export interface AppBrowserBridgeController {
+  readonly capabilities: () => AppBrowserCapabilities;
+  readonly getState: () => AppBrowserState;
+  readonly open: () => Promise<AppBrowserState>;
+  readonly setObserveSubscribed: (subscribed: boolean) => Promise<AppBrowserState>;
+  readonly openDetail: (path: string) => Promise<void>;
+  readonly closeDetail: () => Promise<void>;
+  readonly close: () => Promise<void>;
+}
+
+export interface AppBrowserBridgePushHandle {
+  readonly pushBrowserCapabilities: (capabilities: AppBrowserCapabilities) => void;
+  readonly pushBrowserState: (state: AppBrowserState) => void;
+  readonly pushBrowserObserveEvent: (event: AppBrowserObserveEvent) => void;
+}
+
 const isEnvironmentAuthorizationError = Schema.is(EnvironmentAuthorizationError);
+const recordParams = Schema.decodeUnknownSync(ProjectRecordRequest, { onExcessProperty: "error" });
+const baseSelectionParams = Schema.decodeUnknownSync(ProjectBaseSelection, {
+  onExcessProperty: "error",
+});
 const queryParams = Schema.decodeUnknownSync(ProjectDbQueryOptions);
 const execParams = Schema.decodeUnknownSync(ProjectDbExecOptions);
+const transactionParams = Schema.decodeUnknownSync(ProjectDbTransactionOptions);
 const updateRowParams = Schema.decodeUnknownSync(ProjectDbUpdateRowOptions);
 const migrationParams = Schema.decodeUnknownSync(ProjectDbMigrateOptions);
+const tableVisibilityParams = Schema.decodeUnknownSync(ProjectDbTableVisibilityOptions);
+const previewRetentionParams = Schema.decodeUnknownSync(ProjectDbPreviewRetentionOptions);
+const applyRetentionParams = Schema.decodeUnknownSync(ProjectDbApplyRetentionOptions);
 const subscribeParams = Schema.decodeUnknownSync(
   Schema.Struct({
     subscriptionId: Schema.Int,
@@ -117,6 +188,7 @@ const unsubscribeParams = Schema.decodeUnknownSync(Schema.Struct({ subscriptionI
 const reportParams = Schema.decodeUnknownSync(AppErrorReport);
 const aiParams = Schema.decodeUnknownSync(
   Schema.Struct({
+    configuration: Schema.optionalKey(Schema.String),
     name: AppAiCall.fields.name,
     input: AppAiCall.fields.input,
   }),
@@ -136,6 +208,7 @@ const shareCsvParams = Schema.decodeUnknownSync(
   }),
 );
 const downloadAttachmentParams = Schema.decodeUnknownSync(AppAttachmentDownloadInput);
+const openDetailParams = Schema.decodeUnknownSync(AppBrowserOpenDetailInput);
 const searchProjectFilesParams = Schema.decodeUnknownSync(
   Schema.Struct({
     query: AppSearchProjectFilesInput.fields.query,
@@ -159,6 +232,7 @@ const baseHeaderParams = Schema.decodeUnknownSync(BaseHeaderPayload);
 const baseDockParams = Schema.decodeUnknownSync(BaseDockPayload);
 const baseMenuParams = Schema.decodeUnknownSync(BaseMenuPayload);
 const baseSearchParams = Schema.decodeUnknownSync(BaseSearchStatePayload);
+const isInstallError = Schema.is(InstalledAppError);
 const isDbError = Schema.is(ProjectDbError);
 const isAppError = Schema.is(AppRuntimeError);
 const isDenied = Schema.is(EnvironmentAuthorizationError);
@@ -166,6 +240,8 @@ const isDenied = Schema.is(EnvironmentAuthorizationError);
 const failed = (code: BottegaErrorCode, message: string) => new AppRuntimeError({ code, message });
 
 function bridgeError(cause: unknown, messages: BridgeMessages): BridgeError {
+  if (isInstallError(cause))
+    return { code: cause.code === "conflict" ? "conflict" : "NOT_GRANTED", message: cause.message };
   if (isDbError(cause) || isAppError(cause)) return { code: cause.code, message: cause.message };
   if (Schema.isSchemaError(cause))
     return { code: "invalid_request", message: messages.invalidRequest };
@@ -219,6 +295,7 @@ export type AppBridgeOptions = {
   access: () => AppAccess | undefined;
   renewAccess: () => Promise<AppAccess | undefined>;
   onReady: () => void;
+  onAccessInvalidated?: (() => void) | undefined;
   onTask: (threadId: ThreadId) => void;
   onRoute?: ((route: string) => void) | undefined;
   onShareCsv?: (name: string, bytes: Uint8Array) => Promise<boolean>;
@@ -227,11 +304,13 @@ export type AppBridgeOptions = {
     | undefined;
   onHeader?: ((header: BaseHeader) => void) | undefined;
   onDock?: ((dock: BaseDock) => void) | undefined;
+  onAskBase?: ((selection: ProjectBaseSelection) => Promise<void>) | undefined;
   onMenu?: ((menu: BaseMenu) => void) | undefined;
   onSearch?: ((state: BaseSearchState) => void) | undefined;
   onTogglePin?: (() => Promise<void> | void) | undefined;
   onOpenInNewWindow?: (() => Promise<void> | void) | undefined;
   onCloseCard?: (() => Promise<void> | void) | undefined;
+  onHeaderHover?: ((hovered: boolean) => void) | undefined;
   onOpenProjectFile?:
     | ((
         request: AppProjectFileOpenRequest,
@@ -240,23 +319,50 @@ export type AppBridgeOptions = {
   canOpenProjectFile?: boolean | undefined;
   canSearchProjectFiles?: boolean | undefined;
   prefetchBaseCatalog?: boolean | undefined;
+  /** Host-bound database target; defaults to the App's project database and never accepts client-supplied target IDs. */
+  dbTarget?: AppDbTarget | undefined;
+  browser?: AppBrowserBridgeController | undefined;
 };
 
 export function createAppBridge(input: AppBridgeOptions) {
   const { rpc: bridgeRpc, messages, registry, environmentId, app } = input;
   const { projectId, appId, version } = app;
+  const dbTarget: AppDbTarget = input.dbTarget ?? { kind: "project", projectId };
+  // bottega: The document and its mount come only from the authenticated host.
+  const packaged = app.entryUrl.includes(APP_INSTALLED_ASSET_ROUTE_PREFIX + "/");
+  const document: AppDbDocument | undefined =
+    dbTarget.kind === "project" && appId !== BOTTEGA_BASE_APP_ID
+      ? {
+          projectId,
+          appId,
+          snapshotId: app.snapshotId,
+          mount:
+            new URL(app.entryUrl, "https://app.invalid").pathname
+              .split("/")
+              .find((s) => s.startsWith("~")) ?? "",
+        }
+      : undefined;
   const ref = { projectId, appId, version };
   let channel: AppChannel | undefined;
+  let targetInvalidated = false;
   let generation = 0;
   let openProjectFileEnabled =
     Boolean(input.onOpenProjectFile) && (input.canOpenProjectFile ?? true);
   let searchProjectFilesEnabled =
     appId === BOTTEGA_BASE_APP_ID && Boolean(input.canSearchProjectFiles);
 
+  const askBase =
+    app.builtIn &&
+    appId === BOTTEGA_BASE_APP_ID &&
+    dbTarget.kind === "project" &&
+    dbTarget.projectId === projectId
+      ? input.onAskBase
+      : undefined;
   function buildCapabilities(): BaseChromeCapabilities {
     const baseCapabilities: BaseChromeCapabilities =
       appId === BOTTEGA_BASE_APP_ID
         ? {
+            ...(askBase ? { askBase: true } : {}),
             ...(input.onHeader ? { setHeader: true } : {}),
             ...(input.onDock ? { setDock: true } : {}),
             ...(input.onMenu ? { setMenu: true } : {}),
@@ -264,6 +370,7 @@ export function createAppBridge(input: AppBridgeOptions) {
             ...(input.onTogglePin ? { togglePin: true } : {}),
             ...(input.onOpenInNewWindow ? { openInNewWindow: true } : {}),
             ...(input.onCloseCard ? { closeCard: true } : {}),
+            ...(input.onHeaderHover ? { headerHover: true } : {}),
             ...(searchProjectFilesEnabled ? { searchProjectFiles: true } : {}),
           }
         : {};
@@ -276,10 +383,29 @@ export function createAppBridge(input: AppBridgeOptions) {
   const call = <W, A, E>(
     command: Parameters<typeof runAppCommand<{ environmentId: EnvironmentId; input: W }, A, E>>[1],
     payload: W,
-  ) => runAppCommand(registry, command, { environmentId, input: payload });
+    targetEnvId: EnvironmentId = environmentId,
+  ) => runAppCommand(registry, command, { environmentId: targetEnvId, input: payload });
+
+  type Command<W, A, E> = Parameters<
+    typeof runAppCommand<{ environmentId: EnvironmentId; input: W }, A, E>
+  >[1];
+  const projectCall = <W, A, E>(
+    host: Command<W, A, E>,
+    scoped: Command<{ document: AppDbDocument; request: W }, A, E>,
+    request: W,
+  ) => (document ? call(scoped, { document, request }) : call(host, request));
+  const assertDbTargetActive = () => {
+    if (targetInvalidated) {
+      throw failed("data_deleted", "This App dataset was deleted and can no longer be accessed.");
+    }
+  };
 
   const basePrefetch = (() => {
-    if (!input.prefetchBaseCatalog || appId !== BOTTEGA_BASE_APP_ID) {
+    if (
+      !input.prefetchBaseCatalog ||
+      appId !== BOTTEGA_BASE_APP_ID ||
+      dbTarget.kind !== "project"
+    ) {
       return undefined;
     }
     let disposed = false;
@@ -376,9 +502,95 @@ export function createAppBridge(input: AppBridgeOptions) {
     };
   })();
 
+  // bottega: A port never gets to choose its owner or borrow another port's transfer.
+  const owner: ProjectFileRef | undefined =
+    !app.manifest.projectFiles ||
+    app.builtIn ||
+    dbTarget.kind === "appData" ||
+    dbTarget.projectId !== projectId
+      ? undefined
+      : dbTarget.kind === "installedProject"
+        ? dbTarget.ref.projectId === projectId &&
+          dbTarget.ref.activationId === app.activationId &&
+          dbTarget.ref.snapshotId === app.snapshotId
+          ? {
+              kind: "installedProject",
+              projectId,
+              installationId: dbTarget.ref.installationId,
+              bindingId: dbTarget.ref.bindingId,
+            }
+          : undefined
+        : packaged
+          ? undefined
+          : { kind: "project", projectId, appId };
+
+  function cancelTransfer(access: ProjectFileAccess, transferId: string) {
+    if (owner)
+      void call(bridgeRpc.workspaceRead, {
+        ref: owner,
+        version: access.version,
+        request: { operation: "cancel", transferId },
+      }).catch(() => {});
+  }
+  function invalidate(active: AppChannel) {
+    active.epoch++;
+    const access = active.context.workspace;
+    if (access) for (const transfer of active.transfers) cancelTransfer(access, transfer);
+    active.transfers.clear();
+  }
+  async function workspaceRequest(active: AppChannel, method: string, params: unknown) {
+    const { epoch, transfers } = active;
+    const access = active.context.workspace;
+    if (!owner || !access || !access.read.length || access.prompt !== "none")
+      return { status: "permission_denied" };
+    if (
+      access.version.snapshotId !== app.snapshotId ||
+      access.version.activationId !== app.activationId
+    )
+      return { status: "stale_snapshot" };
+    const op = decodeWorkspaceCall(method, params);
+    if (!op || (op.kind === "write" && !access.write.length))
+      return { status: "permission_denied" };
+    const previous = "transferId" in op.request ? op.request.transferId : undefined;
+    if (previous && !transfers.has(previous)) return { status: "transfer_expired" };
+    const target = { ref: owner, version: access.version };
+    try {
+      const result =
+        op.kind === "read"
+          ? await call(bridgeRpc.workspaceRead, { ...target, request: op.request })
+          : await call(bridgeRpc.workspaceWrite, { ...target, request: op.request });
+      const transfer =
+        "transferId" in result && !("done" in result && result.done)
+          ? result.transferId
+          : undefined;
+      if (active.epoch !== epoch || channel !== active) {
+        if (transfer) cancelTransfer(access, transfer);
+        return { status: "stale_grant" };
+      }
+      if (previous && !transfer) {
+        transfers.delete(previous);
+        if (result.status !== "ok" && op.request.operation !== "cancel")
+          cancelTransfer(access, previous);
+      }
+      if (transfer) transfers.add(transfer);
+      if (result.status === "stale_grant" || result.status === "stale_snapshot")
+        input.onAccessInvalidated?.();
+      return result;
+    } catch (error) {
+      if (!isEnvironmentAuthorizationError(error)) throw error;
+      input.onAccessInvalidated?.();
+      return { status: "permission_denied" };
+    }
+  }
+
   function closeChannel() {
     const previous = channel;
     channel = undefined;
+    if (previous?.browserSubscribed) {
+      previous.browserSubscribed = false;
+      void input.browser?.setObserveSubscribed(false).catch(() => {});
+    }
+    if (previous) invalidate(previous);
     previous?.port.close();
     for (const unsubscribe of previous?.subscriptions.values() ?? []) unsubscribe();
     for (const dispose of previous?.tasks ?? []) dispose();
@@ -409,54 +621,302 @@ export function createAppBridge(input: AppBridgeOptions) {
     check();
   }
 
+  function configurations(host: AppAiHost | undefined) {
+    return Object.fromEntries(
+      (app.manifest.ai?.functions ?? []).map((fn) => [
+        fn.name,
+        host?.selections.find((t) => t.access === (fn.access ?? "none"))?.configuration ?? null,
+      ]),
+    );
+  }
+  async function structured(active: AppChannel, params: unknown): Promise<AppAiResult> {
+    const { name, input: data, configuration } = aiParams(params);
+    const host = active.context.aiHost;
+    const fn = app.manifest.ai?.functions.find((f) => f.name === name);
+    if (!fn || (dbTarget.kind === "installedProject" && (fn.access !== "none" || !owner)))
+      return { status: "permission_denied" };
+    const binding = host?.selections.find((t) => t.access === (fn.access ?? "none"));
+    if (!host || !binding) return { status: "agent_unavailable" };
+    const target = host.document;
+    if (
+      target.version.activationId !== app.activationId ||
+      target.version.snapshotId !== app.snapshotId
+    )
+      return { status: "stale_snapshot" };
+    if (
+      target.ref.projectId !== projectId ||
+      (target.ref.kind === "installedProject"
+        ? owner?.kind !== "installedProject" ||
+          target.ref.installationId !== owner.installationId ||
+          target.ref.bindingId !== owner.bindingId
+        : dbTarget.kind !== "project" || target.ref.appId !== appId)
+    )
+      return { status: "permission_denied" };
+    if (configuration !== binding.configuration || !host.visible(binding)) {
+      host.refresh();
+      return { status: "selection_changed" };
+    }
+    const result = await call(bridgeRpc.aiCall, {
+      ...target,
+      name,
+      ...(data === undefined ? {} : { input: data }),
+      expectedSelection: binding.expectedSelection,
+    });
+    if ("status" in result) {
+      if (
+        result.status === "stale_grant" ||
+        result.status === "permission_denied" ||
+        result.status === "stale_snapshot"
+      )
+        input.onAccessInvalidated?.();
+      host.refresh();
+      return result;
+    }
+    if (active.context.paused || configurations(active.context.aiHost)[name] !== configuration)
+      return { status: "selection_changed" };
+    return result;
+  }
   async function handle(active: AppChannel, method: string, params: unknown) {
     const { port, subscriptions } = active;
+    if (active.context.paused) {
+      if (method === "ai.call") return { status: "stale_snapshot" };
+      if (method.startsWith("workspace.")) return { status: "stale_snapshot" };
+      throw failed("NOT_GRANTED", "Reopen this App to continue.");
+    }
+    if (method.startsWith("workspace.")) return workspaceRequest(active, method, params);
+    if (packaged && dbTarget.kind === "project")
+      throw failed("NOT_GRANTED", "Missing installed App identity.");
+    if (dbTarget.kind === "installedProject") {
+      if (method === "app.error") return {};
+      if (method === "db.records") {
+        const request = recordParams(params);
+        if (
+          !(active.context.workspace ? active.context.canWrite : dbTarget.canWrite) &&
+          (request.operation === "put" || request.operation === "delete")
+        )
+          throw failed("NOT_GRANTED", "This project is read-only.");
+        return call(bridgeRpc.installedRecords, { ref: dbTarget.ref, request });
+      }
+      if (method === "ai.call") return structured(active, params);
+      if (method !== "db.subscribe" && method !== "db.unsubscribe" && method !== "assets.renew")
+        throw failed("NOT_GRANTED", "This method is unavailable to installed project Apps.");
+    }
     switch (method) {
       case "db.query": {
+        assertDbTargetActive();
         const parsed = queryParams(params);
+        if (dbTarget.kind === "appData") {
+          return call(
+            bridgeRpc.appDataQuery,
+            { ...parsed, dataId: dbTarget.dataId },
+            dbTarget.environmentId,
+          );
+        }
         const prefetched = basePrefetch?.consumeQuery(parsed);
         if (prefetched) return prefetched;
-        return call(bridgeRpc.query, { ...parsed, projectId });
+        return projectCall(bridgeRpc.query, bridgeRpc.appDbQuery, {
+          ...parsed,
+          ...(askBase && parsed.withRecordIdentity ? { withBaseRecords: true } : {}),
+          projectId: dbTarget.projectId,
+        });
       }
-      case "db.exec":
+      case "db.exec": {
+        assertDbTargetActive();
         basePrefetch?.dispose();
-        return call(bridgeRpc.exec, { ...execParams(params), projectId, source: "app" });
-      case "db.updateRow":
-        basePrefetch?.dispose();
-        return call(bridgeRpc.updateRow, {
-          ...updateRowParams(params),
-          projectId,
+        const parsed = execParams(params);
+        if (dbTarget.kind === "appData") {
+          return call(
+            bridgeRpc.appDataExec,
+            { ...parsed, dataId: dbTarget.dataId, source: "app" },
+            dbTarget.environmentId,
+          );
+        }
+        return projectCall(bridgeRpc.exec, bridgeRpc.appDbExec, {
+          ...parsed,
+          projectId: dbTarget.projectId,
           source: "app",
         });
-      case "db.migrate":
+      }
+      case "db.transaction": {
+        assertDbTargetActive();
         basePrefetch?.dispose();
-        return call(bridgeRpc.migrate, {
-          ...migrationParams(params),
-          projectId,
+        const parsed = transactionParams(params);
+        if (dbTarget.kind === "appData") {
+          return call(
+            bridgeRpc.appDataTransaction,
+            { ...parsed, dataId: dbTarget.dataId, source: "app" },
+            dbTarget.environmentId,
+          );
+        }
+        return projectCall(bridgeRpc.transaction, bridgeRpc.appDbTransaction, {
+          ...parsed,
+          projectId: dbTarget.projectId,
+          source: "app",
+        });
+      }
+      case "db.updateRow": {
+        assertDbTargetActive();
+        basePrefetch?.dispose();
+        const parsed = updateRowParams(params);
+        if (dbTarget.kind === "appData") {
+          return call(
+            bridgeRpc.appDataUpdateRow,
+            { ...parsed, dataId: dbTarget.dataId, source: "app" },
+            dbTarget.environmentId,
+          );
+        }
+        return projectCall(bridgeRpc.updateRow, bridgeRpc.appDbUpdateRow, {
+          ...parsed,
+          projectId: dbTarget.projectId,
+          source: "app",
+        });
+      }
+      case "db.migrate": {
+        assertDbTargetActive();
+        basePrefetch?.dispose();
+        const parsed = migrationParams(params);
+        if (dbTarget.kind === "appData") {
+          return call(
+            bridgeRpc.appDataMigrate,
+            { ...parsed, dataId: dbTarget.dataId, source: `app:${appId}` },
+            dbTarget.environmentId,
+          );
+        }
+        return projectCall(bridgeRpc.migrate, bridgeRpc.appDbMigrate, {
+          ...parsed,
+          projectId: dbTarget.projectId,
           source: `app:${appId}`,
         });
+      }
       case "db.migrationWarnings": {
-        if (appId !== BOTTEGA_BASE_APP_ID)
+        if (appId !== BOTTEGA_BASE_APP_ID || dbTarget.kind !== "project")
           throw failed("invalid_request", "Only Base can preview schema changes.");
         const preview = migrationWarningParams({
           ...(params as object),
-          projectId,
+          projectId: dbTarget.projectId,
         });
         return call(bridgeRpc.migrationWarnings, preview);
       }
       case "db.tables": {
+        assertDbTargetActive();
+        if (dbTarget.kind === "appData") {
+          return call(bridgeRpc.appDataTables, { dataId: dbTarget.dataId }, dbTarget.environmentId);
+        }
         const prefetched = basePrefetch?.consumeTables();
         if (prefetched) return prefetched;
-        return call(bridgeRpc.tables, { projectId });
+        return projectCall(bridgeRpc.tables, bridgeRpc.appDbTables, {
+          projectId: dbTarget.projectId,
+        });
+      }
+      case "db.setTableVisibility": {
+        assertDbTargetActive();
+        basePrefetch?.dispose();
+        const parsed = tableVisibilityParams(params);
+        if (dbTarget.kind === "appData") {
+          return call(
+            bridgeRpc.appDataSetTableVisibility,
+            { ...parsed, dataId: dbTarget.dataId },
+            dbTarget.environmentId,
+          );
+        }
+        return projectCall(bridgeRpc.setTableVisibility, bridgeRpc.appDbSetTableVisibility, {
+          ...parsed,
+          projectId: dbTarget.projectId,
+        });
+      }
+      case "db.getMetadata": {
+        assertDbTargetActive();
+        if (dbTarget.kind === "appData") {
+          return call(
+            bridgeRpc.appDataGetMetadata,
+            { dataId: dbTarget.dataId },
+            dbTarget.environmentId,
+          );
+        }
+        return projectCall(bridgeRpc.getMetadata, bridgeRpc.appDbGetMetadata, {
+          projectId: dbTarget.projectId,
+        });
+      }
+      case "db.previewRetentionPolicy": {
+        assertDbTargetActive();
+        const parsed = previewRetentionParams(params);
+        if (dbTarget.kind === "appData") {
+          return call(
+            bridgeRpc.appDataPreviewRetentionPolicy,
+            { ...parsed, dataId: dbTarget.dataId },
+            dbTarget.environmentId,
+          );
+        }
+        return projectCall(
+          bridgeRpc.previewRetentionPolicy,
+          bridgeRpc.appDbPreviewRetentionPolicy,
+          { ...parsed, projectId: dbTarget.projectId },
+        );
+      }
+      case "db.applyRetentionPolicy": {
+        assertDbTargetActive();
+        basePrefetch?.dispose();
+        const parsed = applyRetentionParams(params);
+        if (dbTarget.kind === "appData") {
+          return call(
+            bridgeRpc.appDataApplyRetentionPolicy,
+            { ...parsed, dataId: dbTarget.dataId, source: "app" },
+            dbTarget.environmentId,
+          );
+        }
+        return projectCall(bridgeRpc.applyRetentionPolicy, bridgeRpc.appDbApplyRetentionPolicy, {
+          ...parsed,
+          projectId: dbTarget.projectId,
+          source: "app",
+        });
       }
       case "db.subscribe": {
+        assertDbTargetActive();
         const { subscriptionId, tables } = subscribeParams(params);
         if (subscriptions.has(subscriptionId)) return {};
         if (subscriptions.size >= 32)
           throw failed("invalid_request", "The App has too many subscriptions.");
-        const stream = bridgeRpc.dbChanges({ environmentId, input: { projectId, tables } });
+        if (dbTarget.kind === "appData") {
+          const stream = bridgeRpc.appDataChanges({
+            environmentId: dbTarget.environmentId,
+            input: { dataId: dbTarget.dataId, tables },
+          });
+          const unsubscribe = registry.subscribe(stream, (event) => {
+            if (channel === active && !active.context.paused && AsyncResult.isSuccess(event)) {
+              const { tables: changed, schemaChanged, deleted } = event.value;
+              if (deleted) {
+                targetInvalidated = true;
+                for (const stop of active.subscriptions.values()) stop();
+                active.subscriptions.clear();
+              }
+              port.send({
+                bottega: 1,
+                type: "event",
+                event: "db.changed",
+                payload: {
+                  subscriptionId,
+                  tables: changed,
+                  schemaChanged,
+                  ...(deleted ? { deleted: true } : {}),
+                },
+              });
+            }
+          });
+          subscriptions.set(subscriptionId, unsubscribe);
+          return {};
+        }
+        const request = { projectId: dbTarget.projectId, tables };
+        const stream =
+          dbTarget.kind === "installedProject"
+            ? bridgeRpc.installedRecordChanges({
+                environmentId,
+                input: { ref: dbTarget.ref, tables },
+              })
+            : document
+              ? bridgeRpc.appDbChanges({ environmentId, input: { document, request } })
+              : bridgeRpc.dbChanges({ environmentId, input: request });
         const unsubscribe = registry.subscribe(stream, (event) => {
-          if (channel === active && AsyncResult.isSuccess(event)) {
+          if (channel === active && !active.context.paused && AsyncResult.isSuccess(event)) {
             const { tables: changed, schemaChanged } = event.value;
             port.send({
               bottega: 1,
@@ -476,14 +936,38 @@ export function createAppBridge(input: AppBridgeOptions) {
         return {};
       }
       case "ai.call":
-        return call(bridgeRpc.aiCall, { ...ref, ...aiParams(params) });
+        if (dbTarget.kind === "appData") {
+          throw failed("NOT_GRANTED", "Installed Apps cannot call AI providers.");
+        }
+        return structured(active, params);
       case "agent.run":
-        return call(bridgeRpc.agentRun, { ...ref, ...agentParams(params) });
+        if (dbTarget.kind === "appData") {
+          throw failed("NOT_GRANTED", "Installed Apps cannot run agents.");
+        }
+        return call(bridgeRpc.agentRun, {
+          ...ref,
+          ...agentParams(params),
+          ...(app.activationId
+            ? {
+                document: {
+                  ref: { kind: "project" as const, projectId, appId },
+                  version: active.context.workspace?.version ?? {
+                    activationId: app.activationId,
+                    snapshotId: app.snapshotId,
+                    grantRevision: null,
+                  },
+                },
+              }
+            : {}),
+        });
       case "assets.renew":
         if (!(await input.renewAccess()))
           throw failed("host_unavailable", "Could not renew the App's resource access.");
         return {};
       case "files.put": {
+        if (dbTarget.kind === "appData") {
+          throw failed("NOT_GRANTED", "Installed Apps cannot write project files.");
+        }
         const file = params as { name?: unknown; bytes?: unknown } | null;
         if (
           typeof file?.name !== "string" ||
@@ -515,6 +999,7 @@ export function createAppBridge(input: AppBridgeOptions) {
         return result;
       }
       case "app.error":
+        if (dbTarget.kind === "appData") return {};
         return call(bridgeRpc.reportAppError, {
           ...ref,
           report: reportParams(params),
@@ -589,6 +1074,13 @@ export function createAppBridge(input: AppBridgeOptions) {
         const retryStatus = await downloadWith(refreshed);
         return { status: retryStatus } satisfies AppAttachmentDownloadResult;
       }
+      case "ui.askBase": {
+        assertDbTargetActive();
+        if (!askBase)
+          throw failed("method_not_found", "Only a project Base can ask about a selection.");
+        await askBase(baseSelectionParams(params));
+        return {};
+      }
       case "ui.setHeader": {
         if (appId !== BOTTEGA_BASE_APP_ID || !input.onHeader)
           throw failed("method_not_found", "Host header updates are available in Base.");
@@ -631,8 +1123,17 @@ export function createAppBridge(input: AppBridgeOptions) {
         await input.onCloseCard();
         return {};
       }
+      case "ui.setHeaderHover": {
+        if (appId !== BOTTEGA_BASE_APP_ID || !input.onHeaderHover)
+          throw failed("method_not_found", "Header hover updates are available in Base.");
+        const hovered = Boolean(
+          params && typeof params === "object" && "hovered" in params && params.hovered === true,
+        );
+        input.onHeaderHover(hovered);
+        return {};
+      }
       case "ui.openProjectFile": {
-        if (!input.onOpenProjectFile || !openProjectFileEnabled) {
+        if (dbTarget.kind === "appData" || !input.onOpenProjectFile || !openProjectFileEnabled) {
           throw failed("method_not_found", "Opening project files is unavailable on this surface.");
         }
         const rawPath =
@@ -700,6 +1201,76 @@ export function createAppBridge(input: AppBridgeOptions) {
           return { entries: [], truncated: false } satisfies AppSearchProjectFilesResult;
         }
       }
+      case "browser.getState": {
+        if (!input.browser) {
+          return {
+            viewOpen: false,
+            detailOpen: false,
+            panelOpen: false,
+            canGoBack: false,
+            canGoForward: false,
+            status: "unavailable",
+            capabilities: UNSUPPORTED_APP_BROWSER_CAPABILITIES,
+          } satisfies AppBrowserState;
+        }
+        return input.browser.getState();
+      }
+      case "browser.open": {
+        if (!input.browser) {
+          throw failed("UNSUPPORTED", "Browser view is not available on this surface.");
+        }
+        return input.browser.open();
+      }
+      case "browser.observe.start": {
+        if (!input.browser) {
+          throw failed("UNSUPPORTED", "Browser observation is not available on this surface.");
+        }
+        active.browserSubscribed = true;
+        try {
+          return await input.browser.setObserveSubscribed(true);
+        } catch (cause) {
+          active.browserSubscribed = false;
+          throw cause;
+        }
+      }
+      case "browser.observe.stop": {
+        active.browserSubscribed = false;
+        if (input.browser) {
+          await input.browser.setObserveSubscribed(false);
+        }
+        return {};
+      }
+      case "browser.openDetail": {
+        if (!input.browser) {
+          throw failed("UNSUPPORTED", "Browser detail view is not available on this surface.");
+        }
+        const { path } = openDetailParams(params);
+        const canonical = normalizeBrowserPathname(path);
+        const detailPaths = app.manifest.browser?.detailPaths ?? [];
+        if (
+          !canonical ||
+          !detailPaths.some((template) => matchBrowserPathTemplate(template, canonical))
+        ) {
+          throw failed("OUT_OF_SCOPE", "This path is outside the App's declared detail paths.");
+        }
+        await input.browser.openDetail(canonical);
+        return {};
+      }
+      case "browser.closeDetail": {
+        if (!input.browser) {
+          throw failed("UNSUPPORTED", "Browser detail view is not available on this surface.");
+        }
+        await input.browser.closeDetail();
+        return {};
+      }
+      case "browser.close": {
+        if (!input.browser) {
+          throw failed("UNSUPPORTED", "Browser view is not available on this surface.");
+        }
+        active.browserSubscribed = false;
+        await input.browser.close();
+        return {};
+      }
       default:
         throw failed("method_not_found", "The App host does not support this method.");
     }
@@ -727,6 +1298,8 @@ export function createAppBridge(input: AppBridgeOptions) {
     let success = false;
     try {
       const result = await handle(active, method, params);
+      if (active.context.paused && method !== "ai.call" && !method.startsWith("workspace."))
+        throw failed("NOT_GRANTED", "The App is paused.");
       if (channel === active) {
         port.send({ bottega: 1, type: "response", id, result });
         if (method === "agent.run" && isAgentStarted(result)) {
@@ -736,6 +1309,9 @@ export function createAppBridge(input: AppBridgeOptions) {
       }
       success = true;
     } catch (cause) {
+      if (isDbError(cause) && cause.code === "data_deleted") {
+        targetInvalidated = true;
+      }
       if (channel === active)
         port.send({ bottega: 1, type: "response", id, error: bridgeError(cause, messages) });
     } finally {
@@ -779,15 +1355,18 @@ export function createAppBridge(input: AppBridgeOptions) {
       typeof mount === "string" && mount.length <= 2_000 && /^~[\w-]+\.[\w-]+$/.test(mount)
         ? mount
         : undefined;
-    const { routeRevision, ...context } = input.context();
+    const { routeRevision, workspace, paused, aiHost, ...context } = input.context();
     const active: AppChannel = {
       port,
       assetMount,
       subscriptions: new Map(),
       tasks: new Set(),
       recentCalls: [],
-      context: { ...context, routeRevision },
+      transfers: new Set(),
+      epoch: 0,
+      context: { ...context, routeRevision, workspace, paused, aiHost },
       openProjectFileSeq: 0,
+      browserSubscribed: false,
     };
     channel = active;
     generation++;
@@ -802,7 +1381,13 @@ export function createAppBridge(input: AppBridgeOptions) {
         appId,
         projectId,
         ...context,
+        ...(app.manifest.ai ? { aiConfigurations: configurations(aiHost) } : {}),
+        ...(owner && workspace ? { workspace: workspaceContext(workspace) } : {}),
+        browser: input.browser
+          ? input.browser.capabilities()
+          : UNSUPPORTED_APP_BROWSER_CAPABILITIES,
         ...input.access(),
+        ...(dbTarget.kind === "installedProject" ? { storage: dbTarget.storage } : {}),
         ...(capabilities ? { capabilities } : {}),
       },
     });
@@ -861,6 +1446,18 @@ export function createAppBridge(input: AppBridgeOptions) {
           payload: next.locale,
         });
       }
+      if (
+        app.manifest.ai &&
+        JSON.stringify(configurations(next.aiHost)) !==
+          JSON.stringify(configurations(context.aiHost))
+      ) {
+        port.send({
+          bottega: 1,
+          type: "event",
+          event: "aiconfigurationchange",
+          payload: configurations(next.aiHost),
+        });
+      }
       if (next.canWrite !== context.canWrite) {
         port.send({
           bottega: 1,
@@ -868,6 +1465,29 @@ export function createAppBridge(input: AppBridgeOptions) {
           event: "permissionschange",
           payload: next.canWrite,
         });
+      }
+      if (
+        owner &&
+        (next.paused !== context.paused ||
+          JSON.stringify(next.workspace) !== JSON.stringify(context.workspace))
+      ) {
+        invalidate(channel);
+        port.send({
+          bottega: 1,
+          type: "event",
+          event: "workspacepermissionschange",
+          payload: next.workspace ? workspaceContext(next.workspace) : undefined,
+        });
+      }
+      if (
+        next.paused &&
+        next.workspace &&
+        next.workspace.version.activationId !== app.activationId
+      ) {
+        for (const unsubscribe of channel.subscriptions.values()) unsubscribe();
+        channel.subscriptions.clear();
+        for (const dispose of channel.tasks) dispose();
+        channel.tasks.clear();
       }
       if (
         next.pin?.canToggle !== context.pin?.canToggle ||
@@ -893,7 +1513,9 @@ export function createAppBridge(input: AppBridgeOptions) {
       if (
         next.headerInsets?.left !== context.headerInsets?.left ||
         next.headerInsets?.right !== context.headerInsets?.right ||
-        next.headerInsets?.height !== context.headerInsets?.height
+        next.headerInsets?.height !== context.headerInsets?.height ||
+        next.headerInsets?.focused !== context.headerInsets?.focused ||
+        next.headerInsets?.headerHovered !== context.headerInsets?.headerHovered
       ) {
         const payload: BaseHeaderInsets = next.headerInsets ?? { left: 0, right: 0 };
         port.send({
@@ -952,6 +1574,31 @@ export function createAppBridge(input: AppBridgeOptions) {
         type: "event",
         event: "themechange",
         payload: { theme },
+      });
+    },
+    pushBrowserCapabilities(capabilities: AppBrowserCapabilities) {
+      channel?.port.send({
+        bottega: 1,
+        type: "event",
+        event: "browser.permissions",
+        payload: capabilities,
+      });
+    },
+    pushBrowserState(state: AppBrowserState) {
+      channel?.port.send({
+        bottega: 1,
+        type: "event",
+        event: "browser.state",
+        payload: state,
+      });
+    },
+    pushBrowserObserveEvent(event: AppBrowserObserveEvent) {
+      if (!channel?.browserSubscribed) return;
+      channel.port.send({
+        bottega: 1,
+        type: "event",
+        event: "browser.observe",
+        payload: event,
       });
     },
     close() {

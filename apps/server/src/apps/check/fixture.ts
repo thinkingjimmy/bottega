@@ -9,6 +9,7 @@
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import {
+  ProjectRecordRequest,
   APP_ASSET_GRANT_TTL_MS,
   APP_FILE_LIMIT,
   APP_RUNTIME_VERSION,
@@ -17,10 +18,16 @@ import {
   AppFileId,
   AppRelativePath,
   AppErrorReport,
+  ProjectDbApplyRetentionOptions,
   ProjectDbExecInput,
   ProjectDbMigrateOptions,
   ProjectDbQueryOptions,
+  ProjectDbRetentionPolicy,
+  ProjectDbTableVisibilityOptions,
+  ProjectDbTransactionOptions,
   ProjectDbUpdateRowOptions,
+  UNSUPPORTED_APP_BROWSER_CAPABILITIES,
+  isStrictSandboxAppManifest,
   type AppCheckResult,
   type AppCheckStep,
   type AppManifest,
@@ -35,6 +42,8 @@ import { mediaMimeByFilename, sniffMediaType } from "../../bottega/mediaSniff.ts
 import { withAppCheckPage } from "../../htmlRender/headlessChrome.ts";
 import { defaultTimeLimits, type ConnectionWorker } from "../../projectDb/ConnectionWorker.ts";
 import { appPolicy, injectRuntime, runtimeTags } from "../AppAssets.ts";
+import type { OfficialAppAllowlistEntry } from "../../bottega/installedApps/OfficialAppAllowlist.ts";
+import { makeCheckWorkspace } from "./workspace.ts";
 import { readAttachment } from "../AppFiles.ts";
 import { appError, appFile } from "../AppPaths.ts";
 import { compileFunctionSchema, validateAppAiInput } from "../AppVersions.ts";
@@ -46,6 +55,7 @@ import {
   type CheckFinding,
 } from "./report.ts";
 
+const decodeRecord = Schema.decodeUnknownSync(ProjectRecordRequest, { onExcessProperty: "error" });
 const query = Schema.decodeUnknownSync(ProjectDbQueryOptions);
 const write = Schema.decodeUnknownSync(
   Schema.Struct({
@@ -57,6 +67,12 @@ const write = Schema.decodeUnknownSync(
 );
 const migration = Schema.decodeUnknownSync(ProjectDbMigrateOptions);
 const updateRow = Schema.decodeUnknownSync(ProjectDbUpdateRowOptions);
+const transactionParams = Schema.decodeUnknownSync(ProjectDbTransactionOptions);
+const visibilityParams = Schema.decodeUnknownSync(ProjectDbTableVisibilityOptions);
+const previewRetentionParams = Schema.decodeUnknownSync(
+  Schema.Struct({ policy: ProjectDbRetentionPolicy }),
+);
+const applyRetentionParams = Schema.decodeUnknownSync(ProjectDbApplyRetentionOptions);
 const report = Schema.decodeUnknownSync(AppErrorReport);
 const downloadAttachment = Schema.decodeUnknownSync(AppAttachmentDownloadInput);
 const aiInput = Schema.decodeUnknownSync(
@@ -123,7 +139,7 @@ const hostScript = String.raw`function (entry, rpcPath, context, session) {
           } else if (request.method === "db.unsubscribe") {
             subscriptions.delete(request.params.subscriptionId);
           } else if (
-            request.method === "db.exec" ||
+            request.method === "db.records" || request.method === "db.exec" ||
             request.method === "db.updateRow" ||
             request.method === "db.migrate"
           ) {
@@ -218,17 +234,22 @@ function sampleAiOutput(fn: ReturnType<typeof validateAppAiInput>) {
   );
 }
 
-async function makeFixture(input: {
-  readonly ref: AppRef;
-  readonly draft: string;
-  readonly workspace: string;
-  readonly staticDir?: string | undefined;
-  readonly manifest: AppManifest;
-  readonly connection: ConnectionWorker;
-  readonly empty: boolean;
-  readonly findings: CheckFinding[];
-}) {
+async function makeFixture(
+  input: {
+    readonly ref: AppRef;
+    readonly draft: string;
+    readonly workspace: string;
+    readonly staticDir?: string | undefined;
+    readonly manifest: AppManifest;
+    readonly connection: ConnectionWorker;
+    readonly empty: boolean;
+    readonly findings: CheckFinding[];
+    readonly installed?: OfficialAppAllowlistEntry;
+  },
+  files?: Effect.Success<ReturnType<typeof makeCheckWorkspace>>,
+) {
   const { ref, draft, workspace, manifest, connection, staticDir, empty, findings } = input;
+  const inputPolicy = input.installed?.project;
   const session = NodeCrypto.randomUUID();
   const rpcPath = "/check/" + NodeCrypto.randomUUID();
   const filesPrefix = "/api/check-files/";
@@ -240,6 +261,37 @@ async function makeFixture(input: {
   const onRequest = async (request: unknown) => {
     if (!Predicate.isObject(request)) throw appError("Invalid SDK request.");
     const { method, params } = request;
+    if (typeof method === "string" && method.startsWith("workspace.")) {
+      return {
+        result: files ? await files.dispatch(method, params) : { status: "permission_denied" },
+      };
+    }
+    if (input.installed) {
+      const policy = input.installed.project;
+      if (!policy || !files) throw appError("Missing package policy.");
+      if (method === "db.records") {
+        const operation = decodeRecord(params);
+        const writing = operation.operation === "put" || operation.operation === "delete";
+        if (writing && !files.context.write.length) throw appError("Read-only check.");
+        const result = await connection.call(
+          "appRecords",
+          {
+            schema: { ...policy, packageId: input.installed.packageId },
+            read: files.context.read,
+            write: files.context.write,
+            request: operation,
+          },
+          defaultTimeLimits.exec,
+        );
+        return { result, changedTables: writing ? [operation.table] : [] };
+      }
+      if (
+        !["app.error", "db.subscribe", "db.unsubscribe", "assets.renew", "ai.call"].includes(
+          String(method),
+        )
+      )
+        throw appError("Unavailable in an installed project App.");
+    }
     switch (method) {
       case "db.query":
         return { result: await connection.call("query", query(params), defaultTimeLimits.query) };
@@ -256,6 +308,40 @@ async function makeFixture(input: {
           "updateRow",
           updateRow(params),
           defaultTimeLimits.exec,
+        );
+        return { result, changedTables: tables };
+      }
+      case "db.transaction": {
+        const { tables, ...result } = await connection.call(
+          "transaction",
+          transactionParams(params),
+          defaultTimeLimits.exec,
+        );
+        return { result, changedTables: tables };
+      }
+      case "db.setTableVisibility": {
+        const result = await connection.call(
+          "setTableVisibility",
+          visibilityParams(params),
+          defaultTimeLimits.exec,
+        );
+        return { result, changedTables: [result.table] };
+      }
+      case "db.getMetadata":
+        return { result: await connection.call("getMetadata", null, defaultTimeLimits.tables) };
+      case "db.previewRetentionPolicy":
+        return {
+          result: await connection.call(
+            "previewRetentionPolicy",
+            previewRetentionParams(params),
+            defaultTimeLimits.query,
+          ),
+        };
+      case "db.applyRetentionPolicy": {
+        const { tables, ...result } = await connection.call(
+          "applyRetentionPolicy",
+          { options: applyRetentionParams(params) },
+          defaultTimeLimits.migrate,
         );
         return { result, changedTables: tables };
       }
@@ -301,10 +387,33 @@ async function makeFixture(input: {
       case "ai.call": {
         const { name, input } = aiInput(params);
         const fn = validateAppAiInput(manifest, name, input ?? {});
+        if (inputPolicy && (fn.access !== "none" || !inputPolicy.functions.includes(name)))
+          return { result: { status: "permission_denied" } };
+        if (!Predicate.isObject(params) || params.configuration !== "check-" + name)
+          return { result: { status: "selection_changed" } };
         return { result: { result: sampleAiOutput(fn) } };
       }
       case "agent.run":
         return { result: { threadId: "preview-task" } };
+      case "browser.getState":
+        return {
+          result: {
+            viewOpen: false,
+            detailOpen: false,
+            panelOpen: false,
+            canGoBack: false,
+            canGoForward: false,
+            status: "unavailable",
+            capabilities: UNSUPPORTED_APP_BROWSER_CAPABILITIES,
+          },
+        };
+      case "browser.open":
+      case "browser.observe.start":
+      case "browser.observe.stop":
+      case "browser.openDetail":
+      case "browser.closeDetail":
+      case "browser.close":
+        throw appError("Browser capabilities are unavailable during App checks.", "UNSUPPORTED");
       case "app.error": {
         findings.push(runtimeFinding(report(params), empty));
         return { result: {} };
@@ -346,7 +455,7 @@ async function makeFixture(input: {
         if (!isFileId(id)) return;
         const bytes = uploaded.get(id);
         if (bytes) return response(bytes, mime(id));
-        if (empty) return;
+        if (empty || input.installed) return;
         const filename = await readAttachment(workspace, id);
         if (filename) return response(await NodeFSP.readFile(filename), mime(id));
         return;
@@ -359,8 +468,16 @@ async function makeFixture(input: {
       if (!filename) return;
       if (!isRuntime && path === manifest.entry) {
         const html = injectRuntime(await NodeFSP.readFile(filename, "utf8"), tags);
+        const strict = isStrictSandboxAppManifest(manifest);
         return response(html, "text/html; charset=utf-8", {
-          "content-security-policy": appPolicy(url.origin, undefined, false),
+          "content-security-policy": appPolicy(
+            url.origin,
+            undefined,
+            false,
+            [],
+            false,
+            strict ? { strictNoExternalScripts: true, assetPrefix: appPath } : undefined,
+          ),
         });
       }
       return response(await NodeFSP.readFile(filename), mime(filename));
@@ -378,7 +495,17 @@ async function makeFixture(input: {
         theme: "light",
         surface: "page",
         route: "",
-        canWrite: true,
+        canWrite: input.installed ? !!files?.context.write.length : true,
+        ...(input.installed ? { storage: "memory" } : {}),
+        ...(files ? { workspace: files.context } : {}),
+        ...(manifest.ai
+          ? {
+              aiConfigurations: Object.fromEntries(
+                manifest.ai.functions.map((fn) => [fn.name, "check-" + fn.name]),
+              ),
+            }
+          : {}),
+        browser: UNSUPPORTED_APP_BROWSER_CAPABILITIES,
         entryUrl: new URL(entry, origin).href,
         fileUrlPrefix: origin + filesPrefix,
         // oxlint-disable-next-line effecttsgo/global-date -- Sync browser fixture context provides a wall-clock grant expiry for sdk.files.accessExpiresAt.
@@ -434,8 +561,13 @@ export const runCheckPass = Effect.fn("AppCheck.runPass")(function* (
     readonly steps: readonly AppCheckStep[];
   },
 ) {
+  const files = yield* makeCheckWorkspace(
+    input.manifest,
+    input.empty,
+    input.installed ? (input.installed.project?.writeLimits ?? []) : undefined,
+  );
   const fixture = yield* Effect.tryPromise({
-    try: () => makeFixture(input),
+    try: () => makeFixture(input, files),
     catch: () => appError("Could not prepare the App check page."),
   });
   return yield* withAppCheckPage(

@@ -5,13 +5,19 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// bottega: Bind approval and result cards to the active conversation.
+import { BaseCards, BaseProvider } from "../bottega/baseAccess/BaseCards";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
   composerRequiresModifier,
   composerShortcutEmpty,
 } from "@t3tools/client-runtime/composer-shortcut-context";
-// bottega: Align fixed no-drag overlay inside the card header when the top tab bar is active.
-import { TOP_TABS_FIXED_TITLEBAR_CONTROLS_CLASS } from "~/bottega/sidebar/workspaceFrame";
+// bottega: Align fixed no-drag overlay inside the card header when TopTabBar or Multi-column is active.
+import {
+  MULTI_COLUMN_CONTROLS_NO_DRAG_CLASS,
+  multiColumnControlsNoDragProps,
+  TOP_TABS_FIXED_TITLEBAR_CONTROLS_CLASS,
+} from "~/bottega/sidebar/workspaceFrame";
 // bottega: The bar that replaces the composer while the thread's computer is off or paused.
 import { useRemoteControlComposerBar } from "~/bottega/composer/RemoteControlComposerBar";
 // bottega: Labs Multi-column workspace shell, hook, and card framing classes.
@@ -21,6 +27,7 @@ import {
   MULTI_COLUMN_CHAT_COLUMN_CLASS,
   MULTI_COLUMN_CHAT_HEADER_CLASS,
   MultiColumnHeaderAddTrigger,
+  MultiColumnHeaderLeadingControls,
   MultiColumnChatColumn,
   MultiColumnChatHeader,
   MultiColumnChatHeaderLeading,
@@ -214,7 +221,7 @@ import {
   threadCanSteer,
   threadSupportsProviderHandoff,
 } from "@t3tools/client-runtime/state/thread-workflows";
-import { resolvePendingHandoff } from "@t3tools/client-runtime/handoff";
+import { canContinueConversation, resolvePendingHandoff } from "@t3tools/client-runtime/handoff";
 import { HandoffRow, PendingMergeBackRow } from "./chat/V2LifecycleRow";
 import {
   codexFeedbackMessage,
@@ -505,10 +512,7 @@ import {
   latestProviderTurnTokenUsage,
   resumeCompactionAvailableAtMs,
 } from "@t3tools/client-runtime/state/context-window";
-import {
-  MOBILE_COMPOSER_VIEW_TRANSITION_NAME,
-  MOBILE_DRAFT_HEADLINE_VIEW_TRANSITION_NAME,
-} from "./chat/draftHeroTransition";
+import { MOBILE_DRAFT_HEADLINE_VIEW_TRANSITION_NAME } from "./chat/draftHeroTransition";
 import {
   buildLocalDraftThread,
   deriveCommittedServerUserMessageIds,
@@ -2375,15 +2379,6 @@ export default function ChatView(props: ChatViewProps) {
           providerSubagentModels,
           reportedModelSelection,
         );
-  const showComposerContextStrip =
-    !embedded &&
-    shouldShowComposerContextStrip({
-      isDraftHeroState,
-      persistInActiveThreads: settings.persistComposerContextStrip,
-      hasActiveProject: activeProject !== null && !showProviderSubagentBar,
-      isGitRepo,
-      showEnvironmentIndicator: showComposerEnvironmentIndicator,
-    });
   const terminalShortcutLabelOptions = {
     context: {
       terminalFocus: true,
@@ -2738,7 +2733,13 @@ export default function ChatView(props: ChatViewProps) {
     threadRef: activeThreadRef,
     terminalLabelsById: activeTerminalLabelsById,
   });
-  const closeRightPanelSurfaceStable = closeRightPanelSurface;
+  // bottega: Route merged Multi-column group artifacts through one group-wide close path.
+  const closeRightPanelSurfaceStable = useStableCallback(
+    (surface: Parameters<typeof closeRightPanelSurface>[0]) => {
+      if (multiColumn.closeSurface(surface)) return;
+      closeRightPanelSurface(surface);
+    },
+  );
   const persistThreadSettingsForNextTurn = async (input: {
     threadId: ThreadId;
     createdAt: string;
@@ -2964,6 +2965,15 @@ export default function ChatView(props: ChatViewProps) {
     isGitRepo,
     tracksGitRepositories: worktreeRepositoryChoices.tracksGitRepositories,
   });
+  const showComposerContextStrip =
+    !embedded &&
+    shouldShowComposerContextStrip({
+      isDraftHeroState,
+      persistInActiveThreads: settings.persistComposerContextStrip,
+      hasActiveProject: activeProject !== null && !showProviderSubagentBar,
+      workspaceModesOffered,
+      showEnvironmentIndicator: showComposerEnvironmentIndicator,
+    });
   const rememberedWorktreeRepositories = useRememberedWorktreeRepositories(activeProject ?? null);
   const sendEnvMode = resolveSendEnvMode({
     requestedEnvMode: envMode,
@@ -3293,6 +3303,17 @@ export default function ChatView(props: ChatViewProps) {
       entry.enabled &&
       entry.isAvailable,
   );
+  // The active provider thread stays the previous provider's until the new one's run starts, which
+  // is after the pending handoff is committed.
+  const contextWindowIsSelectedProviders =
+    activeProviderThread === undefined ||
+    !pendingHandoffSelectionUsable ||
+    pendingHandoffSelection == null ||
+    canContinueConversation(
+      activeProviderThread.providerInstanceId,
+      pendingHandoffSelection.instanceId,
+      providerStatuses,
+    );
   const pendingHandoff = usePendingHandoffRow(
     environmentId,
     providerEnvironmentId,
@@ -3622,7 +3643,8 @@ export default function ChatView(props: ChatViewProps) {
   const turnNavigationRef = useRef<TimelineTurnNavigation>(null);
   const closeActiveRightPanelSurfaceStable = useStableCallback(() => {
     if (rightPanelTabsRef.current?.closeSelectedTabs()) return;
-    if (activeRightPanelSurface) closeRightPanelSurface(activeRightPanelSurface);
+    // bottega: Resolve shortcut close through the projected Multi-column card and canonical group artifact.
+    multiColumn.closeActiveShortcut(activeRightPanelSurface, closeRightPanelSurface);
   });
 
   const findStepRef = useChatShortcuts({
@@ -3645,7 +3667,8 @@ export default function ChatView(props: ChatViewProps) {
       ...rightPanelShortcuts,
       ...threadLifecycleShortcuts,
       "rightPanel.close": ({ event }) => {
-        if (!activeRightPanelSurface) return false;
+        // bottega: Check projected Multi-column card / canonical duplicate target before handling Cmd+W.
+        if (!multiColumn.hasClosableShortcutTarget(activeRightPanelSurface)) return false;
         if (!event.repeat) closeActiveRightPanelSurfaceStable();
       },
       "thread.copyReference": ({ event }) => {
@@ -4412,7 +4435,8 @@ export default function ChatView(props: ChatViewProps) {
         filesHead,
         getShortcutContext: getShortcutContextStable,
         onSendAnnotation: sendPreviewAnnotationStable,
-        onCloseSurface: closeRightPanelSurface,
+        // bottega: Close duplicate sibling previews when a surface closes a merged Multi-column group artifact.
+        onCloseSurface: closeRightPanelSurfaceStable,
         sideChatParentPanel,
         // bottega: Forward active Multi-column group members so Linked items aggregates PRs across the group.
         groupMembers: multiColumn.groupContext?.members,
@@ -4509,9 +4533,15 @@ export default function ChatView(props: ChatViewProps) {
     rightPanelAvailable: activeProject !== null,
     rightPanelOpen,
     rightPanelShortcutLabel: shortcutLabelForCommand(keybindings, "rightPanel.toggle"),
-    // bottega: Replace the third-column toggle button with + Add / Restore while Multi-column cards are active.
+    // bottega: Replace the third-column toggle button with Closed / Thread details / + Add while Multi-column cards are active.
     ...(multiColumn.cardsActive && activeThreadRef
       ? {
+          leadingControl: (
+            <MultiColumnHeaderLeadingControls
+              workspace={multiColumn}
+              addActions={panelLauncherProps}
+            />
+          ),
           rightPanelControlOverride: (
             <MultiColumnHeaderAddTrigger
               workspace={multiColumn}
@@ -4571,7 +4601,7 @@ export default function ChatView(props: ChatViewProps) {
     providerInstanceId: activeProviderInstanceId,
     model: activeUsageModel,
     sources: serverConfig?.usageLimitSources ?? EMPTY_USAGE_LIMIT_SOURCES,
-    contextWindow: activeContextWindow,
+    contextWindow: contextWindowIsSelectedProviders ? activeContextWindow : null,
     // bottega: Only the conversation that owns the report can be compacted here.
     contextDetails:
       activeProviderThread?.providerSessionId &&
@@ -4931,11 +4961,13 @@ export default function ChatView(props: ChatViewProps) {
             {isElectron && rightPanelControlsAtRoot && !multiColumn.shelfActive ? (
               <span
                 aria-hidden
-                // bottega: Keep the fixed no-drag overlay sized to the window topbar height (or card topbar under TopTabBar).
+                // bottega: Keep the fixed no-drag overlay aligned to the window topbar height (or card topbar under TopTabBar) and sized to Multi-column's live right controls.
                 className={cn(
                   "pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] h-[var(--workspace-window-topbar-height)] w-28 [-webkit-app-region:no-drag]",
+                  MULTI_COLUMN_CONTROLS_NO_DRAG_CLASS,
                   TOP_TABS_FIXED_TITLEBAR_CONTROLS_CLASS,
                 )}
+                {...multiColumnControlsNoDragProps(multiColumn.cardsActive)}
               />
             ) : null}
             {!rightPanelControlsAtRoot && !rightPanelControlsInPanel && showPanelLayoutControls
@@ -5273,12 +5305,12 @@ export default function ChatView(props: ChatViewProps) {
                   ) : null}
                   <div
                     ref={draftHeroComposerAnchorRef}
-                    className="relative z-10"
-                    style={
-                      forceExpandedMobileComposer
-                        ? { viewTransitionName: MOBILE_COMPOSER_VIEW_TRANSITION_NAME }
-                        : undefined
-                    }
+                    className={cn(
+                      "relative z-10",
+                      // Only while the transition runs: the name stops the glass inside from blurring.
+                      forceExpandedMobileComposer &&
+                        "in-data-[mobile-composer-route-transition=true]:[view-transition-name:t3-mobile-composer]",
+                    )}
                   >
                     {/* bottega: Pending child work does not pile controls above the remote-control bar. */}
                     {showRemoteControlComposerBar ? null : (
@@ -5287,6 +5319,8 @@ export default function ChatView(props: ChatViewProps) {
                         onOpenThread={onOpenRelatedThreadStable}
                       />
                     )}
+                    {/* bottega: Approval controls never live in model content or remote-control mode. */}
+                    {!showRemoteControlComposerBar && activeThreadRef ? <BaseCards /> : null}
                     <ComposerSurface.Shell
                       contextRow={
                         // bottega: No context row above the remote-control bar either.
@@ -5371,6 +5405,7 @@ export default function ChatView(props: ChatViewProps) {
                               }
                               modelLabel={providerSubagentModelLabel}
                               effortLabel={providerSubagentEffortLabel}
+                              environmentId={environmentId}
                               status={providerSubagentStatus}
                               onOpenParent={
                                 originLink?.open === undefined ? null : openOriginStable
@@ -5663,7 +5698,10 @@ export default function ChatView(props: ChatViewProps) {
       checkpoints={serverProjection?.checkpoints}
       checkpointScopes={serverProjection?.checkpointScopes}
     >
-      {content}
+      {/* bottega: Share the active thread's Base requests with its timeline and composer. */}
+      <BaseProvider thread={showRemoteControlComposerBar ? null : activeThreadRef}>
+        {content}
+      </BaseProvider>
     </FileMetadataThreadProvider>
   );
 }

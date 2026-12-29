@@ -7,7 +7,15 @@
 
 import { T, useGT } from "gt-react";
 import { MoreVertical } from "lucide-react";
-import { createContext, useContext, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from "react";
 import { createPortal } from "react-dom";
 
 import { Button } from "~/components/ui/button";
@@ -16,6 +24,9 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 
 export const PreviewMenuTarget = createContext<HTMLDivElement | null>(null);
 export const CardTitleActionTarget = createContext<HTMLDivElement | null>(null);
+export const PreviewReleaseOverflowContext = createContext<Dispatch<
+  SetStateAction<{ readonly onRelease: (() => void) | null }>
+> | null>(null);
 
 export function PreviewMenuTrigger() {
   const gt = useGT();
@@ -74,6 +85,19 @@ export function SideChatCardTitleAction({
 
 export function PreviewReleaseMenu({ onRelease }: { readonly onRelease: () => void }) {
   const target = useContext(PreviewMenuTarget);
+  const registerOverflow = useContext(PreviewReleaseOverflowContext);
+  const handleRelease = useEffectEvent(() => onRelease());
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- folds Release control into the narrow Multi-column card overflow menu so narrow streamed artifacts never render two overflow triggers
+  useEffect(() => {
+    if (!registerOverflow) return;
+    registerOverflow({ onRelease: handleRelease });
+    return () => {
+      registerOverflow({ onRelease: null });
+    };
+  }, [registerOverflow]);
+
+  if (registerOverflow) return null;
   if (!target) return null;
   return createPortal(
     <Menu>

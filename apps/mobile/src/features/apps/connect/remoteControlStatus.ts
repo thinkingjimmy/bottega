@@ -28,12 +28,16 @@ export function chooseEnvironmentAccessibilityLabel(
   input: {
     readonly label: string;
     readonly connected: boolean;
+    readonly showsOffline?: boolean | undefined;
     readonly availability: EnvironmentListIssue | undefined;
   },
-): string {
+): string | undefined {
   const { label } = input;
   if (input.connected) {
     return gt`Choose environment, ${{ label }}, Connected`;
+  }
+  if (input.showsOffline === false) {
+    return undefined;
   }
   if (input.availability === "remoteControlOff") {
     return gt`Choose environment, ${{ label }}, Remote control off`;

@@ -12,6 +12,7 @@ import { useGT } from "gt-react-native";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { AppIcon } from "../AppIcon";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText } from "../../../components/ui/AppText";
 import { ScreenScrollView } from "../../../components/ui/ScreenScrollView";
@@ -20,11 +21,12 @@ import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { useSelectWorkspaceTab } from "../../layout/workspace/useSelectWorkspaceTab";
 import { PullRequestGlyph } from "../../pull-requests/pullRequestGlyphs";
 import { SettingsAppBar } from "../settings/SettingsAppBar";
+import { resolveInstalledAppDatasetRoute } from "./mobileAppData.logic";
 import {
   collectPublishedDirectoryApps,
   resolveVisibleDeveloperApps,
 } from "./mobileAppsDirectory.logic";
-import { spaceBaseCatalogAtom } from "./spaceAdapter";
+import { spaceBaseCatalogAtom, spaceInstalledAppsCatalogAtom } from "./spaceAdapter";
 import { SpaceBrandIcon } from "./SpaceArtwork";
 
 export function MobileAppsDirectoryScreen() {
@@ -35,9 +37,11 @@ export function MobileAppsDirectoryScreen() {
   const { colorScheme } = useControlTheme();
   const selectWorkspaceTab = useSelectWorkspaceTab();
   const catalogState = useAtomValue(spaceBaseCatalogAtom);
+  const installedAppsState = useAtomValue(spaceInstalledAppsCatalogAtom);
   const isDark = colorScheme === "dark";
 
   const publishedApps = collectPublishedDirectoryApps(catalogState.catalogs);
+  const installedApps = installedAppsState.items;
   const developerApps = resolveVisibleDeveloperApps(isHidden);
 
   const spaceCoverBg = isDark ? "rgba(45, 85, 178, 0.14)" : "rgba(45, 85, 178, 0.06)";
@@ -140,14 +144,7 @@ export function MobileAppsDirectoryScreen() {
                       : "min-h-[58px] flex-row items-center gap-3 px-3.5 py-3 active:bg-subtle"
                   }
                 >
-                  <View className="size-[34px] shrink-0 items-center justify-center rounded-[9px] bg-subtle">
-                    <SymbolView
-                      name="macwindow"
-                      size={17}
-                      tintColorClassName="accent-icon"
-                      type="monochrome"
-                    />
-                  </View>
+                  <AppIcon icon={app.icon} />
                   <View className="min-w-0 flex-1 gap-0.5">
                     <AppText numberOfLines={1} className="text-sm font-t3-semibold text-foreground">
                       {app.name}
@@ -168,6 +165,58 @@ export function MobileAppsDirectoryScreen() {
             </View>
           ) : null}
         </View>
+
+        {/* Installed Apps Section: opens saved data in Bottega's native Space viewer without running external scripts */}
+        {installedApps.length > 0 ? (
+          <View className="gap-2">
+            <AppText className="px-1 text-xs font-t3-semibold text-foreground-muted">
+              {gt`Installed`}
+            </AppText>
+            <View className="overflow-hidden rounded-2xl border border-border bg-surface">
+              {installedApps.map((entry, index) => (
+                <Pressable
+                  key={entry.key}
+                  testID={`mobile-apps-installed-${entry.app.installationId}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={entry.app.name}
+                  onPress={() =>
+                    navigation.navigate("BottegaAppData", resolveInstalledAppDatasetRoute(entry))
+                  }
+                  className={
+                    index > 0
+                      ? "min-h-[58px] flex-row items-center gap-3 border-t border-border px-3.5 py-3 active:bg-subtle"
+                      : "min-h-[58px] flex-row items-center gap-3 px-3.5 py-3 active:bg-subtle"
+                  }
+                >
+                  <AppIcon icon={entry.app.icon} />
+                  <View className="min-w-0 flex-1 gap-0.5">
+                    <View className="flex-row items-center gap-1.5">
+                      <AppText
+                        numberOfLines={1}
+                        className="text-sm font-t3-semibold text-foreground"
+                      >
+                        {entry.app.name}
+                      </AppText>
+                      <AppText className="text-[11px] text-foreground-muted">
+                        {`v${entry.app.version}`}
+                      </AppText>
+                    </View>
+                    <AppText numberOfLines={1} className="text-xs text-foreground-muted">
+                      {entry.app.dataUnavailable
+                        ? gt`Dataset unavailable`
+                        : gt`View saved data · ${entry.app.repo}`}
+                    </AppText>
+                  </View>
+                  <SymbolView
+                    name="chevron.right"
+                    size={13}
+                    tintColorClassName="accent-foreground-muted"
+                  />
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : null}
 
         {/* Dev Section: Pull Requests & Issues */}
         {developerApps.length > 0 ? (

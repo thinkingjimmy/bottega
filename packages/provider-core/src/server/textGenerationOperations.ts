@@ -32,6 +32,9 @@ const TRANSCRIPTION_JSON_REPLY_INSTRUCTION =
 export type Operation = keyof ProviderTextGeneration;
 
 export interface Request<S extends Schema.Top> {
+  // bottega: App calls must revalidate the account immediately before dispatch.
+  readonly strictModel?: boolean | undefined;
+  readonly beforeSend?: Effect.Effect<boolean> | undefined;
   readonly operation: Operation;
   readonly cwd: string;
   readonly prompt: string;
@@ -139,6 +142,8 @@ export function fromRunner(
   )(function* (input) {
     return yield* run({
       operation: "generateStructured",
+      // bottega: Preserve strict binding through the generic runner.
+      ...(input.strictModel ? { strictModel: true, beforeSend: input.beforeSend } : {}),
       cwd: input.cwd,
       modelSelection: input.modelSelection,
       prompt: input.prompt,

@@ -10,6 +10,7 @@ import * as NodeChildProcess from "node:child_process";
 import * as NodeSea from "node:sea";
 import { ProjectDbError, ProjectDbMigrationMetadata } from "@t3tools/contracts/bottega";
 import * as Schema from "effect/Schema";
+import type { BaseFileTracker } from "./BaseFileIdentity.ts";
 import { workerSource, type FromWorker, type Operations, type ToWorker } from "./worker/Host.ts";
 import type { CommittedMigration } from "./worker/Migrator.ts";
 
@@ -47,7 +48,7 @@ export function makeConnectionWorkers(
 ) {
   const connections = new Set<{ readonly close: () => Promise<void> }>();
 
-  function spawnWorker() {
+  function spawnWorker(lease?: Awaited<ReturnType<BaseFileTracker>>) {
     const sea = NodeSea.isSea();
     const child = spawn(
       process.execPath,
@@ -78,8 +79,22 @@ export function makeConnectionWorkers(
     let discarded = false;
     let stopping: Promise<void> | undefined;
 
+    let closing: Promise<void> | undefined;
+    const close = () => stop(dbError("The project database closed."));
     const handle = {
-      close: () => stop(dbError("The project database closed.")),
+      close() {
+        if (closing) return closing;
+        if (!lease || pending || discarded) return close();
+        // Only an idle, healthy worker can attest to the last generation it observed.
+        closing = lease
+          .finish(async () => {
+            const generation = await call("baseGeneration", null, 1500);
+            await close();
+            return generation;
+          })
+          .catch(close);
+        return closing;
+      },
     };
 
     const stop = (error: ProjectDbError) => {
@@ -153,6 +168,7 @@ export function makeConnectionWorkers(
       input: Operations[Op]["input"],
       limit: number,
       onRecovered?: (migration: CommittedMigration) => void,
+      caller: "app" | "host" | "agent" = "agent",
     ): Promise<Operations[Op]["output"]> {
       if (discarded) return Promise.reject(dbError("The project database process stopped."));
       return new Promise((resolve, reject) => {
@@ -192,7 +208,7 @@ export function makeConnectionWorkers(
           onRecovered,
         };
         // The operation and its corresponding input are paired by the caller.
-        send({ op, input } as ToWorker);
+        send({ op, input, caller } as ToWorker);
       });
     }
 
@@ -206,8 +222,14 @@ export function makeConnectionWorkers(
     };
   }
 
-  async function open(directory: Operations["open"]["input"], openLimit: number) {
-    const worker = spawnWorker();
+  async function open(
+    directory: Operations["open"]["input"],
+    openLimit: number,
+    track?: BaseFileTracker,
+  ) {
+    const options = typeof directory === "string" ? { directory } : directory;
+    const lease = await track?.(options.directory);
+    const worker = spawnWorker(lease);
     let recoveredTables: ReadonlyArray<string> = [];
     const connection = {
       call: worker.call,
@@ -219,7 +241,11 @@ export function makeConnectionWorkers(
     };
 
     try {
-      recoveredTables = await worker.call("open", directory, openLimit);
+      recoveredTables = await worker.call(
+        "open",
+        lease ? { ...options, baseGeneration: lease.generation } : directory,
+        openLimit,
+      );
     } catch (cause) {
       await connection.close();
       throw cause;
@@ -231,10 +257,11 @@ export function makeConnectionWorkers(
     directory: string,
     request: Operations["queryReadOnly"]["input"]["request"],
     limit: number,
+    caller: "host" | "app" | "agent" = "agent",
   ): Promise<Operations["queryReadOnly"]["output"]> {
     const worker = spawnWorker();
     try {
-      return await worker.call("queryReadOnly", { directory, request }, limit);
+      return await worker.call("queryReadOnly", { directory, request }, limit, undefined, caller);
     } finally {
       await worker.shutdownGracefully();
     }
@@ -243,10 +270,31 @@ export function makeConnectionWorkers(
   async function tablesReadOnly(
     directory: string,
     limit: number,
+    caller: "host" | "app" | "agent" = "agent",
   ): Promise<Operations["tablesReadOnly"]["output"]> {
     const worker = spawnWorker();
     try {
-      return await worker.call("tablesReadOnly", { directory }, limit);
+      return await worker.call("tablesReadOnly", { directory }, limit, undefined, caller);
+    } finally {
+      await worker.shutdownGracefully();
+    }
+  }
+
+  async function inspect<
+    Op extends
+      | "appRecordsReadOnly"
+      | "metadataReadOnly"
+      | "transactionReadOnly"
+      | "appStorageReadOnly",
+  >(
+    op: Op,
+    input: Operations[Op]["input"],
+    limit: number,
+    caller: "host" | "app" | "agent" = "agent",
+  ): Promise<Operations[Op]["output"]> {
+    const worker = spawnWorker();
+    try {
+      return await worker.call(op, input, limit, undefined, caller);
     } finally {
       await worker.shutdownGracefully();
     }
@@ -269,10 +317,17 @@ export function makeConnectionWorkers(
     directory: string,
     request: Operations["verifyAttachmentTargetReadOnly"]["input"]["request"],
     limit: number,
+    caller: "host" | "app" | "agent" = "agent",
   ): Promise<Operations["verifyAttachmentTargetReadOnly"]["output"]> {
     const worker = spawnWorker();
     try {
-      return await worker.call("verifyAttachmentTargetReadOnly", { directory, request }, limit);
+      return await worker.call(
+        "verifyAttachmentTargetReadOnly",
+        { directory, request },
+        limit,
+        undefined,
+        caller,
+      );
     } finally {
       await worker.shutdownGracefully();
     }
@@ -282,6 +337,7 @@ export function makeConnectionWorkers(
     open,
     queryReadOnly,
     tablesReadOnly,
+    inspect,
     vacuumSnapshotReadOnly,
     verifyAttachmentTargetReadOnly,
     closeAll: () => Promise.all([...connections].map((connection) => connection.close())),

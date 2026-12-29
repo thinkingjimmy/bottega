@@ -187,6 +187,7 @@ export function buildComposerModelItems(
               left.label.localeCompare(right.label),
           )
           .slice(0, 24)
+          .map((candidate) => ({ candidate, searchText: undefined as string | undefined }))
       : rankComposerModelMentions(readyVisibleOptions, query, (option) => ({
           name: option.label,
           slug: option.slug,
@@ -194,7 +195,7 @@ export function buildComposerModelItems(
           driverKind: option.providerDriver,
           providerDisplayName: option.providerLabel,
         }));
-  return orderedOptions.map((option) => ({
+  return orderedOptions.map(({ candidate: option, searchText }) => ({
     id: `model:${option.key}`,
     type: "model",
     option,
@@ -202,6 +203,7 @@ export function buildComposerModelItems(
     description: option.subtitle
       ? `${option.providerLabel} · ${option.subtitle}`
       : option.providerLabel,
+    ...(searchText === undefined ? {} : { modelSearchText: searchText }),
   }));
 }
 

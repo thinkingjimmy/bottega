@@ -135,17 +135,19 @@ export function MobileConnectComputerSheet({
   if (!computer) return null;
 
   const isOnline = computer.online && computer.status === "online";
-  const recovery = connectionRecoveryText(
-    computer.environment?.connection.lastKnown ?? computer.environment?.connection,
-    messages,
-  );
+  // The shared answer: while it says paused, nothing here retries, whatever was refused before.
+  const isPaused = computer.status === "remoteControlPaused";
+  const recovery = isPaused
+    ? null
+    : connectionRecoveryText(
+        computer.environment?.connection.lastKnown ?? computer.environment?.connection,
+        messages,
+      );
   const isReconnecting =
     computer.status === "reconnecting" ||
     computer.status === "syncing" ||
     computer.status === "authorization";
   const isConnecting = computer.status === "connecting" || isReconnecting;
-  // The shared answer: while it says paused, nothing here retries, whatever was refused before.
-  const isPaused = computer.status === "remoteControlPaused";
   const isOffline = isOfflineLikeAvailability(computer.status);
   const showRetry =
     !isPaused && computer.status !== "authorization" && computer.status !== "syncing";

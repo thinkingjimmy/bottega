@@ -15,14 +15,14 @@ import {
   spaceRootKey,
   type SpaceProject,
 } from "./spaceProjectCatalog";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { AuthAccessWriteScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { openArtifactTypeForComposerSkill } from "@t3tools/contracts/composerContext";
 import type { OpenArtifactTypeId } from "@t3tools/contracts/openArtifactTypes";
 import { BOTTEGA_BASE_APP_ID, baseTableRoute } from "@t3tools/contracts/baseRoutes";
 import type { InstalledTemplateRecord } from "@t3tools/contracts/bottega";
 import * as Haptics from "expo-haptics";
-import { useGT, useMessages } from "gt-react-native";
+import { part, plural, useGT, useMessages } from "gt-react-native";
 import { use, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { Pressable, type TextInputInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -85,6 +85,7 @@ import {
   renameSpaceItem,
   restoreSpaceArtifact,
   restoreSpaceBaseTable,
+  spaceAppDataCatalogAtom,
   spaceArtifactsCatalogAtom,
   spaceBaseCatalogAtom,
   spaceEnvironmentIdsAtom,
@@ -273,6 +274,7 @@ export function SpaceScreen(
   const { environments } = useEnvironments();
   const baseCatalogState = useAtomValue(spaceBaseCatalogAtom);
   const artifactCatalogState = useAtomValue(spaceArtifactsCatalogAtom);
+  const appDataCatalogState = useAtomValue(spaceAppDataCatalogAtom);
   const foldersCatalog = useAtomValue(spaceFoldersCatalogAtom);
   const installedTemplatesCatalog = useAtomValue(spaceInstalledTemplatesCatalogAtom);
   const connectedEnvIds = useAtomValue(spaceEnvironmentIdsAtom);
@@ -472,6 +474,7 @@ export function SpaceScreen(
     for (const folder of foldersCatalog.folders) ids.add(folder.environmentId);
     return [...ids].map((environmentId) => ({ environmentId }));
   })();
+  const grantManagers = useEnvironmentsWithScope(scopeEnvironments, AuthAccessWriteScope);
   const operableEnvironments = useEnvironmentsWithScope(
     scopeEnvironments,
     AuthOrchestrationOperateScope,
@@ -1629,9 +1632,8 @@ export function SpaceScreen(
     (!item.projectId || item.projectId === activeFolder.projectId);
 
   const menuActionsForItem = (item: SpaceItem): MenuAction[] => {
-    if (isProjectLockedByMove(item.environmentId, item.projectId ?? null)) {
-      return [];
-    }
+    const locked = isProjectLockedByMove(item.environmentId, item.projectId ?? null);
+    if (locked) return [];
     const canOperateItem = operableEnvironments.has(item.environmentId);
     const showFolderDsAction = canToggleFolderDefaultForItem(item);
     const isFolderDefault =
@@ -1644,6 +1646,9 @@ export function SpaceScreen(
         title: item.pinned ? gt`Unpin` : gt`Pin`,
         image: item.pinned ? "pin.slash" : "pin",
       },
+      ...(item.kind === "base" && grantManagers.has(item.environmentId)
+        ? [{ id: "access", title: gt`Access permissions`, image: "lock.shield" as const }]
+        : []),
       ...(canOperateItem
         ? [
             {
@@ -1678,6 +1683,16 @@ export function SpaceScreen(
 
   const handleItemMenuAction = (item: SpaceItem, actionId: string) => {
     if (isProjectLockedByMove(item.environmentId, item.projectId ?? null)) return;
+    if (actionId === "access" && item.kind === "base" && grantManagers.has(item.environmentId)) {
+      navigation.navigate("BottegaAppData", {
+        environmentId: item.environmentId,
+        projectId: item.projectId,
+        tableId: item.tableId,
+        title: item.tableName,
+        initialPermissions: true,
+      });
+      return;
+    }
     if (actionId === "pin") {
       handlePinToggle(item);
       return;
@@ -1766,6 +1781,20 @@ export function SpaceScreen(
   };
 
   const isSearching = searchQuery.trim().length > 0;
+  const appTables = appDataCatalogState.items
+    .map((item) =>
+      item.appId === "x-reader" && item.visibleTables[0]?.name === "x_history"
+        ? { ...item, name: gt`Posts` }
+        : item,
+    )
+    .filter(
+      (item) =>
+        !isSearching ||
+        [item.name, item.datasetName, item.description, deviceLabels.get(item.environmentId)]
+          .join(" ")
+          .toLowerCase()
+          .includes(searchQuery.trim().toLowerCase()),
+    );
   const showItemFolderPath = isHome || isSearching;
   const isLoadingCatalogs =
     (baseCatalogState.isPending || artifactCatalogState.isPending) && allItems.length === 0;
@@ -1977,6 +2006,73 @@ export function SpaceScreen(
 
         {isHome && catalog.populated.length > 0 ? (
           <SpaceProjectShelf projects={catalog} onOpen={(project) => openProject(project, null)} />
+        ) : null}
+
+        {isHome && appTables.length > 0 ? (
+          <View className="gap-2">
+            <View className="flex-row items-center gap-1.5">
+              <AppText className="text-[13px] font-t3-medium text-foreground-muted">
+                {gt`App datasets`}
+              </AppText>
+              <AppText className="text-xs text-foreground-muted">{appTables.length}</AppText>
+            </View>
+            <View className="overflow-hidden rounded-2xl border border-border bg-surface">
+              {appTables.map((dataset, index) => {
+                const envLabel =
+                  connectedEnvIds.length > 1 ? deviceLabels.get(dataset.environmentId) : undefined;
+                const rowSummary = gt`${plural(
+                  { count: dataset.visibleRowCount },
+                  {
+                    one: part`${{ count: dataset.visibleRowCount }} row`,
+                    other: part`${{ count: dataset.visibleRowCount }} rows`,
+                  },
+                )}`;
+                return (
+                  <Pressable
+                    key={dataset.key}
+                    testID={`space-app-data-${dataset.dataId}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={dataset.name}
+                    onPress={() =>
+                      navigation.navigate("BottegaAppData", {
+                        environmentId: dataset.environmentId,
+                        dataId: dataset.dataId,
+                        tableId: dataset.tableId,
+                        title: dataset.name,
+                      })
+                    }
+                    className={
+                      index > 0
+                        ? "min-h-[54px] flex-row items-center gap-3 border-t border-border px-3.5 py-2.5 active:bg-subtle"
+                        : "min-h-[54px] flex-row items-center gap-3 px-3.5 py-2.5 active:bg-subtle"
+                    }
+                  >
+                    <View className="size-8 shrink-0 items-center justify-center rounded-lg bg-subtle">
+                      <SymbolView
+                        name="internaldrive"
+                        size={15}
+                        tintColorClassName="accent-icon"
+                        type="monochrome"
+                      />
+                    </View>
+                    <View className="min-w-0 flex-1 gap-0.5">
+                      <AppText numberOfLines={1} className="text-sm font-t3-medium text-foreground">
+                        {dataset.name}
+                      </AppText>
+                      <AppText numberOfLines={1} className="text-xs text-foreground-muted">
+                        {[dataset.datasetName, rowSummary, envLabel].filter(Boolean).join(" · ")}
+                      </AppText>
+                    </View>
+                    <SymbolView
+                      name="chevron.right"
+                      size={12}
+                      tintColorClassName="accent-foreground-muted"
+                    />
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
         ) : null}
 
         {isProjectRoot && currentProject ? (

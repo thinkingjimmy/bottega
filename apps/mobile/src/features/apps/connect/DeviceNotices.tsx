@@ -1,32 +1,43 @@
 /**
  * [INPUT]: The phone's managed host snapshots and the user's review gestures.
- * [OUTPUT]: A swipeable sign-in banner and per-host review actions under Connect.
- * [POS]: Approval prompts stay in their own queue. A sign-in never opens a dialog.
+ * [OUTPUT]: A swipeable sign-in banner with a sheet for the selected sign-in.
+ * [POS]: Only a tap opens the sheet. Approval prompts stay in their own queue.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { useAtomValue } from "@effect/atom-react";
 import {
   deviceNotices,
   deviceNoticeText,
-  type DeviceNoticeEntry,
+  type DeviceNoticeReview,
 } from "@t3tools/client-runtime/connect-device-notices";
 import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import * as SecureStore from "expo-secure-store";
 import { msg, useMessages } from "gt-react-native";
-import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 import { View } from "react-native";
 
 import { AppText } from "../../../components/ui/AppText";
 import { Button } from "../../../components/ui/Button";
 import * as Dialog from "../../../components/ui/Dialog";
+import { Sheet } from "../../../components/ui/Sheet";
+import { SheetScrollView } from "../../../components/ui/SheetScrollView";
 import { useFormattingLocale } from "../../../i18n/formattingLocale";
 import { useEnvironmentScope } from "../../../state/session";
 import { authEnvironment } from "../../../state/auth";
 import { useEnvironmentQuery } from "../../../state/query";
 import { useAtomCommand } from "../../../state/use-atom-command";
-import { SettingsSection } from "../../settings/components/SettingsSection";
 import { TopPushBanner, TopPushOverlayHost } from "../notifications/TopPushBanner";
 import { useTopNoticeSlot } from "../notifications/topNoticeSlot";
+
+const STORAGE_KEY = "bottega.connect.device-notices";
+deviceNotices.persist({
+  read: () => SecureStore.getItem(STORAGE_KEY),
+  write: (value) =>
+    SecureStore.setItem(STORAGE_KEY, value, {
+      keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+    }),
+});
 
 export function DeviceNoticeWatcher({
   environmentId,
@@ -54,10 +65,12 @@ export function DeviceNoticeWatcher({
   return null;
 }
 
-const useNotices = () => useSyncExternalStore(deviceNotices.subscribe, deviceNotices.getSnapshot);
-
-export function DeviceNoticeBanner({ onView }: { onView: () => void }) {
-  const group = useNotices().pending[0];
+export function DeviceNoticeBanner() {
+  const { pending, review } = useSyncExternalStore(
+    deviceNotices.subscribe,
+    deviceNotices.getSnapshot,
+  );
+  const group = review.length ? undefined : pending[0];
   const m = useMessages();
   const locale = useFormattingLocale();
   const visible = useTopNoticeSlot("device", !!group);
@@ -67,14 +80,26 @@ export function DeviceNoticeBanner({ onView }: { onView: () => void }) {
     const timer = setTimeout(() => deviceNotices.hide(group), 6000);
     return () => clearTimeout(timer);
   }, [visible, group]);
+  if (review.length) {
+    return (
+      <Sheet
+        title={m(msg("Devices"))}
+        onClose={deviceNotices.closeReview}
+        dismissDisabled={review.some((entry) => entry.busy)}
+        initialDetent={0.35}
+      >
+        <SheetScrollView>
+          {review.map((entry, index) => (
+            <DeviceSignIn key={entry.key} entry={entry} separated={index > 0} />
+          ))}
+        </SheetScrollView>
+      </Sheet>
+    );
+  }
   const first = group?.entries[0];
   if (!visible || !group || !first) return null;
   const text = deviceNoticeText(first, m, locale);
-  const read = () => void deviceNotices.read(group);
-  const view = () => {
-    read();
-    onView();
-  };
+  const view = () => void deviceNotices.read(group, "review");
   return (
     <TopPushOverlayHost>
       <TopPushBanner
@@ -84,18 +109,17 @@ export function DeviceNoticeBanner({ onView }: { onView: () => void }) {
         {...(group.light ? {} : { badge: { kind: "warning" as const } })}
         {...(group.entries.length > 1 ? { meta: `+${group.entries.length - 1}` } : {})}
         onPress={view}
-        onDismiss={read}
+        onDismiss={() => void deviceNotices.read(group)}
         action={{ label: text.view, onPress: view }}
       />
     </TopPushOverlayHost>
   );
 }
 
-function DeviceSignIn({ entry, separated }: { entry: DeviceNoticeEntry; separated: boolean }) {
+function DeviceSignIn({ entry, separated }: { entry: DeviceNoticeReview; separated: boolean }) {
   const m = useMessages();
   const text = deviceNoticeText(entry, m, useFormattingLocale());
   const canDisconnect = useEnvironmentScope(entry.environmentId, AuthSettingsWriteScope);
-  const [busy, setBusy] = useState<"confirm" | "disconnect" | null>(null);
   const revoke = useAtomCommand(authEnvironment.disconnectDeviceNotice, { reportFailure: false });
   const disconnect = () =>
     Dialog.confirm({
@@ -103,21 +127,18 @@ function DeviceSignIn({ entry, separated }: { entry: DeviceNoticeEntry; separate
       confirmText: text.disconnect,
       destructive: true,
       onConfirm: () => {
-        if (!deviceNotices.getSnapshot().history.some((item) => item.key === entry.key)) return;
-        setBusy("disconnect");
-        void revoke({
-          environmentId: entry.environmentId,
-          input: {
-            proofKeyThumbprint: entry.thumbprint,
-            eventId: entry.eventId,
-            occurredAt: entry.occurredAt,
-          },
-        })
-          .then((result) => {
-            if (result._tag !== "Success" || !result.value.revoked)
-              Dialog.alert(text.disconnectFailed);
-          })
-          .finally(() => setBusy(null));
+        void deviceNotices.disconnect(entry, async () => {
+          const result = await revoke({
+            environmentId: entry.environmentId,
+            input: {
+              proofKeyThumbprint: entry.thumbprint,
+              eventId: entry.eventId,
+              occurredAt: entry.occurredAt,
+            },
+          });
+          if (result._tag !== "Success" || !result.value.revoked)
+            Dialog.alert(text.disconnectFailed);
+        });
       },
     });
   return (
@@ -146,16 +167,12 @@ function DeviceSignIn({ entry, separated }: { entry: DeviceNoticeEntry; separate
               size="compact"
               label={text.confirm}
               tone="secondary"
-              disabled={busy !== null}
-              loading={busy === "confirm"}
+              disabled={!!entry.busy}
+              loading={entry.busy === "confirm"}
               onPress={() => {
-                setBusy("confirm");
-                void deviceNotices
-                  .confirm(entry)
-                  .then((ok) => {
-                    if (!ok) Dialog.alert(text.failed);
-                  })
-                  .finally(() => setBusy(null));
+                void deviceNotices.confirm(entry).then((ok) => {
+                  if (!ok) Dialog.alert(text.failed);
+                });
               }}
             />
           ) : null}
@@ -164,26 +181,13 @@ function DeviceSignIn({ entry, separated }: { entry: DeviceNoticeEntry; separate
               size="compact"
               tone="text"
               label={text.disconnect}
-              disabled={busy !== null}
-              loading={busy === "disconnect"}
+              disabled={!!entry.busy}
+              loading={entry.busy === "disconnect"}
               onPress={disconnect}
             />
           ) : null}
         </View>
       ) : null}
     </View>
-  );
-}
-
-export function DeviceNoticeHistory() {
-  const { history } = useNotices();
-  const m = useMessages();
-  if (!history.length) return null;
-  return (
-    <SettingsSection title={m(msg("Device sign-ins"))}>
-      {history.map((entry, index) => (
-        <DeviceSignIn key={entry.key} entry={entry} separated={index > 0} />
-      ))}
-    </SettingsSection>
   );
 }

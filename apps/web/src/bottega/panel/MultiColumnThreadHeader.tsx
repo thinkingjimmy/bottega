@@ -1,17 +1,24 @@
 /**
- * [INPUT]: Conversation title, details control, column count, and window actions.
- * [OUTPUT]: Unified `[Details | ⤒ ⤢]` conversation header controls and their drag previews (no duplicate More menu; thread actions live on the ChatHeader title click/double-click).
+ * [INPUT]: Conversation title, details control, column count, adaptive header width, and window actions.
+ * [OUTPUT]: Unified `[Details | − □ ×]` conversation header controls with 2A narrow folding (`[□] [⋯]`), unfocused dimming, and drag previews.
  * [POS]: Multi-column workspace headers for regular and grouped conversations.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { ArrowUpToLineIcon, Maximize2Icon } from "lucide-react";
-import type { ReactNode } from "react";
+import { T } from "gt-react";
+import { MinusIcon, XIcon } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
 import { ThreadDetailsIcon } from "~/bottega/icons";
 
 import { Button } from "~/components/ui/button";
+import { MenuItem } from "~/components/ui/menu";
 import { Toggle } from "~/components/ui/toggle";
 import { cn } from "~/lib/utils";
-import { MultiColumnCardActions } from "./MultiColumnCardActions";
+import {
+  MULTI_COLUMN_HEADER_DIM_ATTR,
+  MultiColumnCardActions,
+  useMultiColumnHeaderStage,
+  WindowMaximizeGlyph,
+} from "./MultiColumnCardActions";
 
 const threadActionsClass = cn(
   "flex shrink-0 items-center gap-0.5 [-webkit-app-region:no-drag]",
@@ -30,10 +37,13 @@ export function MultiColumnThreadActionsPreview({ detailsOpen }: { detailsOpen: 
       </span>
       <span aria-hidden className="mx-0.5 h-3.5 w-px shrink-0 bg-border/80" />
       <Button variant="ghost-muted" size="icon-xs" render={<span />}>
-        <ArrowUpToLineIcon className="size-3.5" />
+        <MinusIcon className="size-3.5" />
       </Button>
       <Button variant="ghost-muted" size="icon-xs" render={<span />}>
-        <Maximize2Icon className="size-3.5" />
+        <WindowMaximizeGlyph className="size-3.5" />
+      </Button>
+      <Button variant="ghost-muted" size="icon-xs" render={<span />}>
+        <XIcon className="size-3.5" />
       </Button>
     </div>
   );
@@ -46,6 +56,7 @@ export function MultiColumnThreadActions({
   isMaximized,
   onToggleMaximize,
   onHide,
+  onClose,
   children,
 }: {
   readonly columnId: string;
@@ -54,18 +65,46 @@ export function MultiColumnThreadActions({
   readonly isMaximized: boolean;
   readonly onToggleMaximize?: (() => void) | undefined;
   readonly onHide: (() => void) | null;
+  readonly onClose: (() => void) | null;
   readonly children?: ReactNode;
 }) {
+  const [headerEl, setHeaderEl] = useState<HTMLElement | null>(null);
+  const toolsRef = useRef<HTMLDivElement | null>(null);
+  const stage = useMultiColumnHeaderStage(headerEl, { isMaximized });
+
   const canToggleMaximize = isMaximized || totalVisibleColumns >= 2;
+  const isNarrow = stage === "narrow";
+
+  const triggerDetailsToggle = () => {
+    toolsRef.current
+      ?.querySelector<HTMLButtonElement>("[data-thread-panel-toggle] button")
+      ?.click();
+  };
+
   return (
-    <div data-multi-column-thread-actions={columnId} className={threadActionsClass}>
+    <div
+      ref={(node) => {
+        setHeaderEl(node?.closest<HTMLElement>("[data-chat-header]") ?? null);
+      }}
+      data-multi-column-thread-actions={columnId}
+      data-multi-column-header-stage={stage}
+      {...MULTI_COLUMN_HEADER_DIM_ATTR}
+      className={threadActionsClass}
+    >
       {children ? (
         <>
-          <div className="peer flex shrink-0 items-center gap-0.5">{children}</div>
-          <span
-            aria-hidden
-            className="mx-0.5 hidden h-3.5 w-px shrink-0 bg-border/80 peer-has-[button,a,[role='button']]:block"
-          />
+          <div
+            ref={toolsRef}
+            className={cn("peer flex shrink-0 items-center gap-0.5", isNarrow && "sr-only")}
+          >
+            {children}
+          </div>
+          {!isNarrow ? (
+            <span
+              aria-hidden
+              className="mx-0.5 hidden h-3.5 w-px shrink-0 bg-border/80 peer-has-[button,a,[role='button']]:block"
+            />
+          ) : null}
         </>
       ) : null}
       <MultiColumnCardActions
@@ -74,8 +113,21 @@ export function MultiColumnThreadActions({
         columnCount={totalVisibleColumns}
         onHide={onHide}
         hideDisabled={totalVisibleColumns <= 1}
+        onClose={onClose}
+        closeDisabled={totalVisibleColumns <= 1}
         isMaximized={isMaximized}
         onToggleMaximize={canToggleMaximize ? onToggleMaximize : undefined}
+        narrow={isNarrow}
+        overflowMenuItems={
+          children ? (
+            <MenuItem onClick={triggerDetailsToggle}>
+              <ThreadDetailsIcon />
+              <span>
+                <T>Thread details</T>
+              </span>
+            </MenuItem>
+          ) : undefined
+        }
       />
     </div>
   );

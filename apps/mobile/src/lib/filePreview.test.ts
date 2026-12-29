@@ -186,10 +186,21 @@ vi.mock("../features/apps/workspace/ThreadGroupMotion", () => ({
   useGroupFeedMotion: () => ({ viewport: {}, onContentSizeChange: undefined }),
 }));
 
+// bottega: Render the feed's preview rows without mounting native directory gestures in jsdom.
+vi.mock("../features/apps/workspace/ThreadDirectory", () => ({
+  ThreadDirectory: ({ children }: { children: ReactNode }) => children,
+  DirectoryHighlight: () => null,
+}));
+
 // bottega: MessagePullRequestCards is Bottega's own addition to the inherited ThreadFeed; its
 // pull-request and composer-draft imports reach expo-crypto, which cannot load in jsdom.
 vi.mock("../features/apps/pullRequest/MessagePullRequestCards", () => ({
   MessagePullRequestCards: () => null,
+}));
+
+// bottega: Standalone file previews have no Base session or native key store.
+vi.mock("../features/apps/baseAccess/NativeBaseCards", () => ({
+  NativeBaseSources: () => null,
 }));
 
 // bottega: The postcard imports a native SwiftUI picker that jsdom cannot load.

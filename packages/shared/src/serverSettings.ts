@@ -450,7 +450,6 @@ export function applyServerSettingsPatch(
     usageLimitSources: usageLimitSourcesPatch,
     textGenerators: textGeneratorsPatch,
     // bottega: An App's model selection replaces its previous selection as a unit.
-    appAiModelSelection,
     appAiModelOverrides,
     // bottega: Connect device lists and customizations replace or merge cleanly without keeping deleted entries.
     blockedConnectPeers,
@@ -725,7 +724,6 @@ export function applyServerSettingsPatch(
         }
       : {}),
     // bottega: Persist cleared App settings without keeping empty entries.
-    ...(appAiModelSelection !== undefined ? { appAiModelSelection } : {}),
     ...(appAiModelOverrides !== undefined
       ? {
           appAiModelOverrides: mergeSettingsEntries(

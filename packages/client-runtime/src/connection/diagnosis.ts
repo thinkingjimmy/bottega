@@ -59,6 +59,7 @@ export interface ConnectionDiagnosisInput {
         Partial<Pick<RelayEnvironmentStatusResponse, "descriptor">>)
     | null;
   readonly clientVersion?: string | undefined;
+  /** From the last connection; the host may have been updated since. */
   readonly serverVersion?: string | null | undefined;
 }
 
@@ -178,6 +179,9 @@ function headline(
     case "device":
       return resolve(msg("This device could not prepare the connection"));
     case "relay":
+      if (failure?.reason === "timeout") {
+        return resolve(msg`${{ host: T3_CONNECT_NAME }} did not answer in time`);
+      }
       return failure?.reason === "authentication"
         ? resolve(msg("Bottega Connect did not accept this device's sign-in"))
         : resolve(msg("This device can't reach Bottega Connect"));
@@ -345,6 +349,13 @@ function steps(
         resolve(msg`If it keeps failing, remove ${{ host }} from this device and add it again.`),
       ];
     case "relay":
+      if (failure?.reason === "timeout") {
+        return [
+          resolve(msg("Wait a few minutes. Bottega retries on its own.")),
+          resolve(msg("A VPN, firewall, or ad blocker on this device can block Bottega Connect.")),
+          resolve(msg("Try another network, or add a direct route such as a Tailscale address.")),
+        ];
+      }
       return failure?.reason === "authentication"
         ? [resolve(msg("Sign out of Bottega Connect and sign in again."))]
         : [
@@ -537,8 +548,9 @@ export function presentConnectionDiagnosis(
   );
   add(resolve(msg("App version")), input.clientVersion);
   // bottega: Prefer the live relay-discovered host version over stale cached serverConfig while disconnected.
+  const discoveredServerVersion = input.relayStatus?.descriptor?.serverVersion;
   add(
-    resolve(msg("Host version")),
+    resolve(discoveredServerVersion ? msg("Host version") : msg("Last known host version")),
     resolveDiagnosisServerVersion({
       cachedServerVersion: input.serverVersion,
       discoveredStatus: input.relayStatus,

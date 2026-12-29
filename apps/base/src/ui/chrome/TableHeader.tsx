@@ -5,7 +5,14 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import {
   ChevronLeft,
   Download,
@@ -223,15 +230,91 @@ export function TableHeader({
   switcher,
   table,
   compact = false,
+  headerUnfocused = false,
+  headerHoveredByHost = false,
+  onHeaderHover,
   ...actions
 }: TableActionMenuProps & {
   switcher: ReactNode;
   table: BaseTable;
+  headerUnfocused?: boolean | undefined;
+  headerHoveredByHost?: boolean | undefined;
+  onHeaderHover?: ((hovered: boolean) => void) | undefined;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const compactHeaderRef = useRef<HTMLElement | null>(null);
+  const leaveTimerRef = useRef<number | null>(null);
+  const emittedHoverRef = useRef(false);
+
+  const reportHeaderHover = useEffectEvent((hovered: boolean) => {
+    if (emittedHoverRef.current === hovered) return;
+    emittedHoverRef.current = hovered;
+    onHeaderHover?.(hovered);
+  });
+
+  const clearPendingLeave = useEffectEvent(() => {
+    if (leaveTimerRef.current !== null) {
+      window.clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+  });
+
+  const clearLocalHover = useEffectEvent(() => {
+    clearPendingLeave();
+    compactHeaderRef.current?.removeAttribute("data-local-hover");
+    reportHeaderHover(false);
+  });
+
+  useEffect(() => {
+    if (!compact || !headerUnfocused) {
+      clearLocalHover();
+      return;
+    }
+    window.addEventListener("blur", clearLocalHover);
+    document.documentElement.addEventListener("mouseleave", clearLocalHover);
+    return () => {
+      window.removeEventListener("blur", clearLocalHover);
+      document.documentElement.removeEventListener("mouseleave", clearLocalHover);
+      clearLocalHover();
+    };
+  }, [compact, headerUnfocused]);
+
+  useEffect(() => {
+    if (headerHoveredByHost && leaveTimerRef.current !== null) {
+      clearLocalHover();
+    }
+  }, [headerHoveredByHost]);
+
+  const handleCompactPointerEnter = (event: PointerEvent<HTMLElement>) => {
+    if (!headerUnfocused) return;
+    clearPendingLeave();
+    event.currentTarget.setAttribute("data-local-hover", "true");
+    reportHeaderHover(true);
+  };
+
+  const handleCompactPointerLeave = (event: PointerEvent<HTMLElement>) => {
+    if (!headerUnfocused) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const horizontalExit = event.clientY >= 0 && event.clientY < rect.bottom;
+    if (!horizontalExit) {
+      clearLocalHover();
+      return;
+    }
+    clearPendingLeave();
+    leaveTimerRef.current = window.setTimeout(() => {
+      leaveTimerRef.current = null;
+      clearLocalHover();
+    }, 60);
+  };
+
   if (compact) {
     return (
-      <header className="table-header desktop-table-bar">
+      <header
+        ref={compactHeaderRef}
+        className="table-header desktop-table-bar"
+        onPointerEnter={handleCompactPointerEnter}
+        onPointerLeave={handleCompactPointerLeave}
+      >
         <h1 className="sr-only">{table.name}</h1>
         <div className="table-header-row">
           {switcher}

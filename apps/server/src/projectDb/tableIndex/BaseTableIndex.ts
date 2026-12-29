@@ -111,7 +111,7 @@ export async function refreshBaseIndex(
   );
   const now = new Date().toISOString();
   const tables = current
-    .filter(({ name }) => !nameKey(name).startsWith("_base_"))
+    .filter(({ name, hidden }) => !hidden && !nameKey(name).startsWith("_base_"))
     .map(({ name, description, tableId, createdAt, createdByThread }) => {
       const key = nameKey(name);
       const priorKey = renamedFrom.get(key);

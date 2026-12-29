@@ -1188,6 +1188,370 @@ it.live(
         });
         expect(dragRegions.at(-1)).not.toBeNull();
 
+        // Thread merged-header adaptive stages: full (440px with padded insets), mid (320px with
+        // CSS-hidden controls excluded and keyboard menu navigation), and narrow (240px hiding both).
+        yield* Effect.promise(async () => {
+          await spacePage.evaluate(`(() => {
+            const h = document.querySelector("header[data-bottega-toolbar]");
+            const right = h.querySelector(".right");
+            right.innerHTML = "";
+            const addBtn = (label, cssHidden = false) => {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.setAttribute("aria-label", label);
+              btn.textContent = label;
+              if (cssHidden) btn.style.display = "none";
+              right.appendChild(btn);
+            };
+            addBtn("History");
+            addBtn("Refresh");
+            const hiddenWrap = document.createElement("span");
+            hiddenWrap.style.display = "none";
+            const shareBtn = document.createElement("button");
+            shareBtn.type = "button";
+            shareBtn.setAttribute("aria-label", "Share");
+            shareBtn.textContent = "Share";
+            hiddenWrap.appendChild(shareBtn);
+            right.appendChild(hiddenWrap);
+            addBtn("Export", true);
+            h.style.width = "440px";
+          })()`);
+          await spacePage.evaluate(
+            buildSpaceArtifactToolbarUpdateScript({
+              ...spaceToolbarFixture,
+              showBack: false,
+              showMore: false,
+              insetLeft: 32,
+              insetRight: 96,
+              headerStage: "full",
+              labels: {
+                ...spaceToolbarFixture.labels,
+                more: "More tools",
+                closeCard: "Close preview",
+              },
+            }),
+          );
+        });
+        const fullStageState = yield* Effect.promise(
+          () =>
+            spacePage.evaluate(
+              `({
+                rightDisplay: getComputedStyle(document.querySelector("[data-bottega-thread-right-group]")).display,
+                moreDisplay: getComputedStyle(document.querySelector("[data-bottega-thread-tools-more-wrap]")).display,
+              })`,
+            ) as Promise<{ rightDisplay: string; moreDisplay: string }>,
+        );
+        expect(fullStageState.rightDisplay).not.toBe("none");
+        expect(fullStageState.moreDisplay).toBe("none");
+
+        yield* Effect.promise(async () => {
+          await spacePage.evaluate(`(() => {
+            document.querySelector("header[data-bottega-toolbar]").style.width = "320px";
+          })()`);
+          await spacePage.evaluate(
+            buildSpaceArtifactToolbarUpdateScript({
+              ...spaceToolbarFixture,
+              showBack: false,
+              showMore: false,
+              insetLeft: 32,
+              insetRight: 96,
+              headerStage: "mid",
+              labels: {
+                ...spaceToolbarFixture.labels,
+                more: "More tools",
+                closeCard: "Close preview",
+              },
+            }),
+          );
+        });
+        const midStageState = yield* Effect.promise(async () => {
+          const trigger = spacePage.locator("[data-bottega-thread-tools-more]");
+          await trigger.focus();
+          await spacePage.keyboard.press("Enter");
+          const opened = (await spacePage.evaluate(
+            `(() => {
+              const items = Array.from(document.querySelectorAll('[data-bottega-thread-tools-menu] button[role="menuitem"]'));
+              return {
+                rightDisplay: getComputedStyle(document.querySelector("[data-bottega-thread-right-group]")).display,
+                moreDisplay: getComputedStyle(document.querySelector("[data-bottega-thread-tools-more-wrap]")).display,
+                labels: items.map((el) => el.textContent),
+                focusedLabel: document.activeElement?.textContent ?? null,
+              };
+            })()`,
+          )) as {
+            rightDisplay: string;
+            moreDisplay: string;
+            labels: string[];
+            focusedLabel: string | null;
+          };
+          await spacePage.keyboard.press("ArrowDown");
+          const afterDown = (await spacePage.evaluate(
+            `document.activeElement?.textContent ?? null`,
+          )) as string | null;
+          await spacePage.keyboard.press("Escape");
+          const afterEscape = (await spacePage.evaluate(
+            `({
+              menuHidden: document.querySelector("[data-bottega-thread-tools-menu]").hidden,
+              focusedTrigger: document.activeElement === document.querySelector("[data-bottega-thread-tools-more]"),
+            })`,
+          )) as { menuHidden: boolean; focusedTrigger: boolean };
+          return { ...opened, afterDown, afterEscape };
+        });
+        expect(midStageState).toEqual({
+          rightDisplay: "none",
+          moreDisplay: "flex",
+          labels: ["History", "Refresh"],
+          focusedLabel: "History",
+          afterDown: "Refresh",
+          afterEscape: { menuHidden: true, focusedTrigger: true },
+        });
+
+        yield* Effect.promise(async () => {
+          await spacePage.evaluate(`(() => {
+            document.querySelector("header[data-bottega-toolbar]").style.width = "240px";
+          })()`);
+          await spacePage.evaluate(
+            buildSpaceArtifactToolbarUpdateScript({
+              ...spaceToolbarFixture,
+              showBack: false,
+              showMore: false,
+              insetLeft: 32,
+              insetRight: 64,
+              headerStage: "narrow",
+              labels: {
+                ...spaceToolbarFixture.labels,
+                more: "More tools",
+                closeCard: "Close preview",
+              },
+            }),
+          );
+        });
+        const narrowStageState = yield* Effect.promise(
+          () =>
+            spacePage.evaluate(
+              `({
+                rightDisplay: getComputedStyle(document.querySelector("[data-bottega-thread-right-group]")).display,
+                moreDisplay: getComputedStyle(document.querySelector("[data-bottega-thread-tools-more-wrap]")).display,
+              })`,
+            ) as Promise<{ rightDisplay: string; moreDisplay: string }>,
+        );
+        expect(narrowStageState).toEqual({
+          rightDisplay: "none",
+          moreDisplay: "none",
+        });
+
+        // A guest that hides its entire right group must not expose those buttons through overflow at mid width.
+        yield* Effect.promise(async () => {
+          await spacePage.evaluate(`(() => {
+            const h = document.querySelector("header[data-bottega-toolbar]");
+            h.style.width = "320px";
+            h.querySelector(".right").style.display = "none";
+          })()`);
+          await spacePage.evaluate(
+            buildSpaceArtifactToolbarUpdateScript({
+              ...spaceToolbarFixture,
+              showBack: false,
+              showMore: false,
+              insetLeft: 32,
+              insetRight: 96,
+              headerStage: "mid",
+              labels: {
+                ...spaceToolbarFixture.labels,
+                more: "More tools",
+                closeCard: "Close preview",
+              },
+            }),
+          );
+        });
+        const guestHiddenGroupState = yield* Effect.promise(
+          () =>
+            spacePage.evaluate(
+              `({
+                overflowAttr: document.querySelector("header[data-bottega-toolbar]").getAttribute("data-bottega-thread-tools-overflow"),
+                moreHidden: document.querySelector("[data-bottega-thread-tools-more-wrap]").hidden,
+              })`,
+            ) as Promise<{ overflowAttr: string | null; moreHidden: boolean }>,
+        );
+        expect(guestHiddenGroupState).toEqual({ overflowAttr: null, moreHidden: true });
+
+        // Multi-column thread artifacts operate without labels.closeCard (no injected Close preview or duplicate separator),
+        // honor authoritative host hover in streamed mode (even when Chromium's virtual pointer exits without a leave),
+        // and use native guest hover + hover callbacks when Electron attaches a header-hover listener.
+        const unfocusedAndMenuState = yield* Effect.promise(async () => {
+          const hoverEvents: boolean[] = [];
+          await spacePage.exposeFunction("__reportHeaderHover", (hovered: boolean) => {
+            hoverEvents.push(hovered);
+          });
+          await spacePage.evaluate(`(() => {
+            if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+            const h = document.querySelector("header[data-bottega-toolbar]");
+            h.style.width = "440px";
+            h.querySelector(".right").style.display = "flex";
+            const left = Array.from(h.children).find(
+              (el) =>
+                !el.hasAttribute("data-bottega-space-back-wrap") &&
+                !el.hasAttribute("data-bottega-space-more-wrap") &&
+                !el.hasAttribute("data-bottega-thread-tools-more-wrap"),
+            );
+            let titleBtn = left.querySelector("button[data-title-trigger]");
+            if (!titleBtn) {
+              titleBtn = document.createElement("button");
+              titleBtn.type = "button";
+              titleBtn.setAttribute("data-title-trigger", "");
+              titleBtn.setAttribute("aria-expanded", "false");
+              titleBtn.textContent = "Demo Deck";
+              left.appendChild(titleBtn);
+            }
+          })()`);
+
+          const threadConfig = (overrides: Partial<SpaceArtifactToolbarConfig> = {}) => ({
+            ...spaceToolbarFixture,
+            showBack: false,
+            showMore: false,
+            insetLeft: 32,
+            insetRight: 96,
+            headerStage: "full" as const,
+            cardFocused: false,
+            cardHeaderHovered: false,
+            labels: {
+              ...spaceToolbarFixture.labels,
+              more: "More tools",
+            },
+            ...overrides,
+          });
+          const readOpacities = () =>
+            spacePage.evaluate(
+              `(() => {
+                const h = document.querySelector("header[data-bottega-toolbar]");
+                void h.offsetHeight;
+                for (const a of document.getAnimations()) a.finish();
+                const left = Array.from(h.children).find(
+                  (el) =>
+                    !el.hasAttribute("data-bottega-space-back-wrap") &&
+                    !el.hasAttribute("data-bottega-space-more-wrap") &&
+                    !el.hasAttribute("data-bottega-thread-tools-more-wrap"),
+                );
+                return {
+                  mode: h.getAttribute("data-bottega-toolbar-mode"),
+                  leftOpacity: Number.parseFloat(getComputedStyle(left).opacity),
+                  rightOpacity: Number.parseFloat(getComputedStyle(document.querySelector("[data-bottega-thread-right-group]")).opacity),
+                };
+              })()`,
+            ) as Promise<{ mode: string | null; leftOpacity: number; rightOpacity: number }>;
+          const inspectTitleMenu = () =>
+            spacePage.evaluate(
+              `(async () => {
+                const titleBtn = document.querySelector("button[data-title-trigger]");
+                titleBtn.setAttribute("aria-expanded", "true");
+                const menu = document.createElement("div");
+                menu.setAttribute("role", "menu");
+                const sep = document.createElement("div");
+                sep.setAttribute("role", "separator");
+                const del = document.createElement("button");
+                del.setAttribute("role", "menuitem");
+                del.className = "text-danger";
+                del.textContent = "Delete";
+                menu.appendChild(sep);
+                menu.appendChild(del);
+                document.body.appendChild(menu);
+                globalThis[Symbol.for("__bottegaSpaceToolbar")].reapply();
+                await Promise.resolve();
+                const result = {
+                  closeCount: menu.querySelectorAll("[data-bottega-card-close]").length,
+                  separatorCount: menu.querySelectorAll('[role="separator"]').length,
+                };
+                menu.remove();
+                titleBtn.setAttribute("aria-expanded", "false");
+                return result;
+              })()`,
+            ) as Promise<{ closeCount: number; separatorCount: number }>;
+
+          // Streamed viewer controlling an Electron-backed server tab (header-hover listener STILL attached):
+          // explicit cardHostHoverOnly: true ignores stale Chromium :hover even with the listener present.
+          await spacePage.evaluate(`(() => {
+            const ctrl = globalThis[Symbol.for("__bottegaSpaceToolbar")];
+            ctrl.setHeaderHoverListener((hovered) => {
+              void window.__reportHeaderHover(hovered);
+            });
+          })()`);
+          const headerBox = await spacePage.locator("header[data-bottega-toolbar]").boundingBox();
+          const headerX = (headerBox?.x ?? 0) + 40;
+          const headerY = (headerBox?.y ?? 0) + Math.floor((headerBox?.height ?? 38) / 2);
+          await spacePage.mouse.move(headerX, headerY);
+
+          await spacePage.evaluate(
+            buildSpaceArtifactToolbarUpdateScript(threadConfig({ cardHostHoverOnly: true })),
+          );
+          const streamedExitedDimmed = await readOpacities();
+
+          await spacePage.evaluate(
+            buildSpaceArtifactToolbarUpdateScript(
+              threadConfig({ cardHostHoverOnly: true, cardHeaderHovered: true }),
+            ),
+          );
+          const streamedHostHovered = await readOpacities();
+
+          await spacePage.evaluate(
+            buildSpaceArtifactToolbarUpdateScript(
+              threadConfig({ cardHostHoverOnly: true, cardHeaderHovered: false }),
+            ),
+          );
+          const streamedReDimmed = await readOpacities();
+
+          // Without labels.closeCard, neither Close preview nor a duplicate separator is injected.
+          const openTitleMenuWithoutCloseCard = await inspectTitleMenu();
+
+          // Native Electron mode (cardHostHoverOnly omitted): native guest :hover and hover reporting activate.
+          await spacePage.mouse.move(10, 200);
+          await spacePage.evaluate(buildSpaceArtifactToolbarUpdateScript(threadConfig()));
+          const nativeDimmed = await readOpacities();
+          await spacePage.mouse.move(headerX, headerY);
+          const nativeGuestHovered = await readOpacities();
+          await spacePage.mouse.move(10, 200);
+
+          // Even for a legacy caller passing labels.closeCard, never inject a duplicate separator when Delete already follows one.
+          await spacePage.evaluate(
+            buildSpaceArtifactToolbarUpdateScript(
+              threadConfig({
+                cardFocused: true,
+                labels: {
+                  ...spaceToolbarFixture.labels,
+                  more: "More tools",
+                  closeCard: "Close preview",
+                },
+              }),
+            ),
+          );
+          const legacySingleSeparator = await inspectTitleMenu();
+
+          return {
+            streamedExitedDimmed,
+            streamedHostHovered,
+            streamedReDimmed,
+            nativeDimmed,
+            nativeGuestHovered,
+            openTitleMenuWithoutCloseCard,
+            hoverEvents,
+            legacySingleSeparator,
+          };
+        });
+        expect(unfocusedAndMenuState.streamedExitedDimmed.mode).toBe("thread");
+        expect(unfocusedAndMenuState.streamedExitedDimmed.leftOpacity).toBeCloseTo(0.45, 2);
+        expect(unfocusedAndMenuState.streamedExitedDimmed.rightOpacity).toBeCloseTo(0.45, 2);
+        expect(unfocusedAndMenuState.streamedHostHovered.rightOpacity).toBeCloseTo(1, 2);
+        expect(unfocusedAndMenuState.streamedReDimmed.rightOpacity).toBeCloseTo(0.45, 2);
+        expect(unfocusedAndMenuState.nativeDimmed.rightOpacity).toBeCloseTo(0.45, 2);
+        expect(unfocusedAndMenuState.nativeGuestHovered.rightOpacity).toBeCloseTo(1, 2);
+        expect(unfocusedAndMenuState.hoverEvents).toEqual([true, false]);
+        expect(unfocusedAndMenuState.openTitleMenuWithoutCloseCard).toEqual({
+          closeCount: 0,
+          separatorCount: 1,
+        });
+        expect(unfocusedAndMenuState.legacySingleSeparator).toEqual({
+          closeCount: 1,
+          separatorCount: 1,
+        });
+
         // Clearing the toolbar from the server owner hides Back and More without removing React children.
         yield* Effect.promise(async () => {
           await spacePage.evaluate(buildSpaceArtifactToolbarUpdateScript(null));

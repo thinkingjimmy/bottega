@@ -6,18 +6,31 @@
  */
 
 // oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date -- Native SQLite opens the database and records timestamps in a subprocess without an Effect clock.
+import type {
+  inspectProjectTables,
+  ProjectAppSchema,
+  ProjectAppStorage,
+} from "./ProjectAppTables.ts";
 import type * as NodePath from "node:path";
 import type * as NodeSqlite from "node:sqlite";
 import type * as NodeURL from "node:url";
 import type {
   BaseAttachmentItem,
   BaseRecordRef,
+  ProjectDbApplyRetentionOptions,
   ProjectDbExecInput,
   ProjectDbExecResult,
+  ProjectDbMetadataResult,
+  ProjectDbPreviewRetentionResult,
   ProjectDbQueryInput,
   ProjectDbQueryResult,
+  ProjectDbRetentionPolicy,
   ProjectDbStorageType,
+  ProjectDbTableVisibilityOptions,
+  ProjectDbTableVisibilityResult,
   ProjectDbTablesResult,
+  ProjectDbTransactionOptions,
+  ProjectDbTransactionResult,
   ProjectDbUpdateAttachmentsInput,
   ProjectDbUpdateAttachmentsResult,
   ProjectDbUpdateRowInput,
@@ -28,22 +41,44 @@ import type {
 } from "@t3tools/contracts/bottega";
 import type { Failures, Files } from "./Host.ts";
 import type { TableMove } from "./Migrator.ts";
+import type {
+  ApplyRetentionWorkerResult,
+  EnforceRetentionWorkerResult,
+  RetentionEngine,
+} from "./RetentionEngine.ts";
 import type { SqlPolicy } from "./SqlPolicy.ts";
 
+import type { accessBase, SourceInput } from "./BaseSource.ts";
+import type { projectRecords, recordPolicy, ProjectRecordScope } from "./ProjectRecords.ts";
+import type { ProjectRecordsResult } from "@t3tools/contracts/bottega";
 interface ConnectionParts {
+  readonly accessBase: typeof accessBase;
+  readonly recordPolicy: typeof recordPolicy;
+  readonly projectRecords: typeof projectRecords;
+  readonly inspectProjectTables: typeof inspectProjectTables;
   readonly path: typeof NodePath;
   readonly sqlite: typeof NodeSqlite;
   readonly pathToFileURL: typeof NodeURL.pathToFileURL;
   readonly policy: SqlPolicy;
+  readonly retention: RetentionEngine;
   readonly files: Files;
   readonly failures: Failures;
   readonly newConnectionId: () => string;
   readonly sha256: (text: string) => string;
 }
 
-export type QueryInput = Omit<ProjectDbQueryInput, "projectId">;
+export type QueryInput = Omit<ProjectDbQueryInput, "projectId"> & {
+  /** Server-side table-level read-only whitelist enforced in SQLITE_READ authorizer. */
+  readonly allowedTables?: ReadonlyArray<string> | undefined;
+  /** Set by the server when an uninitialized project has no rows yet. */
+  readonly emptyIfMissing?: boolean;
+};
 export type ExecInput = Omit<ProjectDbExecInput, "projectId" | "source">;
 export interface ExecResult extends ProjectDbExecResult {
+  readonly tables: ReadonlyArray<string>;
+}
+export type TransactionInput = ProjectDbTransactionOptions;
+export interface TransactionResult extends ProjectDbTransactionResult {
   readonly tables: ReadonlyArray<string>;
 }
 export type UpdateRowInput = Omit<ProjectDbUpdateRowInput, "projectId" | "source">;
@@ -72,6 +107,7 @@ export interface BaseCatalog {
     readonly tableId?: string;
     readonly createdAt?: string;
     readonly createdByThread?: string;
+    readonly hidden?: boolean;
   }>;
   readonly moves: ReadonlyArray<ReadonlyArray<TableMove>>;
 }
@@ -106,10 +142,15 @@ export interface VacuumSnapshotResult {
 
 // Host.ts sends this function to the worker as source text. Use only its parameters and globals.
 export function makeConnection({
+  accessBase,
+  projectRecords,
+  recordPolicy,
+  inspectProjectTables,
   path,
   sqlite,
   pathToFileURL,
   policy,
+  retention,
   files,
   failures: { fail, codeOf },
   newConnectionId,
@@ -118,6 +159,7 @@ export function makeConnection({
   const tableChanged = Symbol("tableChanged");
   const missingPrimaryKey = Symbol("missingPrimaryKey");
   const earlyOutcome = Symbol("earlyOutcome");
+  const txRollback = Symbol("txRollback");
   const attachmentIdPattern = /^[0-9a-f]{64}\.[a-z0-9]{1,12}$/;
   const integerStringPattern = /^-?\d+$/;
   const minInt64 = -9223372036854775808n;
@@ -167,6 +209,13 @@ export function makeConnection({
       table_epoch INTEGER NOT NULL DEFAULT 0
     ) WITHOUT ROWID;
 
+    CREATE TABLE IF NOT EXISTS _bottega_field_identity (
+      table_id TEXT NOT NULL,
+      column_name TEXT NOT NULL,
+      generation INTEGER NOT NULL,
+      PRIMARY KEY (table_id, column_name)
+    ) WITHOUT ROWID;
+
     CREATE TABLE IF NOT EXISTS _bottega_row_revisions (
       table_id TEXT NOT NULL,
       key_json TEXT NOT NULL,
@@ -186,7 +235,47 @@ export function makeConnection({
     CREATE INDEX IF NOT EXISTS idx_bottega_attachment_ops_compact
       ON _bottega_attachment_ops (applied_at)
       WHERE result_json IS NOT NULL;
+
+    CREATE TABLE IF NOT EXISTS _bottega_base_identity (
+      id INTEGER PRIMARY KEY CHECK(id=1), instance TEXT NOT NULL
+    );
+    INSERT OR IGNORE INTO _bottega_base_identity VALUES(1,lower(hex(randomblob(16))));
+    CREATE TABLE IF NOT EXISTS _bottega_base_write_ops (
+      operation_id TEXT PRIMARY KEY, digest TEXT NOT NULL, state TEXT NOT NULL, affected INTEGER NOT NULL, applied_at INTEGER NOT NULL
+    ) WITHOUT ROWID;
+    CREATE TABLE IF NOT EXISTS _bottega_db_meta (
+      id           INTEGER PRIMARY KEY CHECK (id = 1),
+      data_version INTEGER NOT NULL DEFAULT 1,
+      time_zone    TEXT NOT NULL DEFAULT 'UTC',
+      updated_at   TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS _bottega_table_visibility (
+      table_name TEXT PRIMARY KEY,
+      hidden     INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL
+    ) WITHOUT ROWID;
+
+    CREATE TABLE IF NOT EXISTS _bottega_retention_policies (
+      id          INTEGER PRIMARY KEY CHECK (id = 1),
+      policy_json TEXT NOT NULL,
+      updated_at  TEXT NOT NULL
+    );
   `;
+
+  function checkQuotaInTx(
+    db: NodeSqlite.DatabaseSync,
+    maxBytes: number | null,
+    allowDeleteOnly: boolean,
+  ) {
+    if (maxBytes === null || allowDeleteOnly) return;
+    if (retention.readDatabaseSizeBytes(db) > maxBytes) {
+      throw fail(
+        "quota_exceeded",
+        "This database reached its storage limit. Free space or remove old entries before adding more.",
+      );
+    }
+  }
 
   function ensureTableIds(db: NodeSqlite.DatabaseSync) {
     for (const table of ["_bottega_tables", "_bottega_trashed_tables"]) {
@@ -621,6 +710,12 @@ export function makeConnection({
         )
         .all(afterMigration)
         .map(({ moves }) => JSON.parse(String(moves)) as readonly TableMove[]);
+      const hiddenRows = db
+        .prepare("SELECT table_name FROM _bottega_table_visibility WHERE hidden = 1")
+        .all();
+      const hiddenKeys = new Set(
+        hiddenRows.map(({ table_name }) => policy.nameKey(String(table_name))),
+      );
       const tables = db
         .prepare(`
           SELECT s.name, coalesce(c.description, '') AS description, c.table_id AS tableId, c.created_at AS createdAt, c.created_by_thread AS createdByThread
@@ -630,6 +725,7 @@ export function makeConnection({
         .all()
         .flatMap(({ name, description, tableId, createdAt, createdByThread }) => {
           const table = String(name);
+          const hidden = hiddenKeys.has(policy.nameKey(table));
           return policy.isReserved(table) || policy.isInternal(table)
             ? []
             : [
@@ -641,6 +737,7 @@ export function makeConnection({
                   ...(typeof createdByThread === "string" && createdByThread
                     ? { createdByThread }
                     : {}),
+                  ...(hidden ? { hidden: true } : {}),
                 },
               ];
         });
@@ -650,7 +747,14 @@ export function makeConnection({
     }
   }
 
-  function query(db: NodeSqlite.DatabaseSync, input: QueryInput): ProjectDbQueryResult {
+  function query(
+    db: NodeSqlite.DatabaseSync,
+    input: QueryInput,
+    generation?: (id: string, epoch: number) => string,
+  ): ProjectDbQueryResult {
+    policy.readOwners(db);
+    if ([input.withRecordIdentity, input.withTableVersion].some((t) => t && policy.hidden(t)))
+      throw fail("reserved_table", "That table is unavailable to this App.");
     const { limit = 100, offset = 0 } = input;
     if (
       !Number.isSafeInteger(limit) ||
@@ -682,6 +786,10 @@ export function makeConnection({
         if (readOrigin || (source && source !== table)) direct = false;
         source = table;
       };
+      const allowedTableSet =
+        input.allowedTables !== undefined
+          ? new Set(input.allowedTables.map((name) => policy.nameKey(name)))
+          : undefined;
       const result = policy.withSqlPolicy(
         db,
         "query",
@@ -709,7 +817,10 @@ export function makeConnection({
           }
           return { rows, hasMore: false };
         },
-        input.withRecord || wantsIdentity ? { observeRead } : {},
+        {
+          ...(input.withRecord || wantsIdentity ? { observeRead } : {}),
+          ...(allowedTableSet ? { allowedTables: allowedTableSet } : {}),
+        },
       ).value;
 
       const syntax = sql.replace(
@@ -788,7 +899,16 @@ export function makeConnection({
                   revMap.set(String(revRow.key_json), Number(revRow.revision));
                 }
               }
+              const prefix = generation?.(target.tableId, target.tableEpoch);
               recordIdentity = {
+                ...(prefix && rowKeyJsons.every((key) => prefix.length + 1 + key.length <= 4096)
+                  ? {
+                      records: rowKeyJsons.map((key) => ({
+                        key: prefix + ":" + key,
+                        revision: revMap.get(key) ?? 0,
+                      })),
+                    }
+                  : {}),
                 tableId: target.tableId,
                 tableEpoch: target.tableEpoch,
                 rowRevisions: rowKeyJsons.map(
@@ -1077,10 +1197,12 @@ export function makeConnection({
     tableVersion: (table: string) => string,
     onLockAcquired: () => number,
     onCommitted: (schemaVersion: number) => void,
+    maxBytes: number | null = null,
   ): Promise<ExecResult> {
     const statement = policy.singleStatement(input.sql);
     const params = policy.bindings(input.params);
     const { guard } = input;
+    if (guard) policy.assertWritable(guard.table);
     try {
       const result = await policy.inTransaction(db, true, () => {
         const txSchemaVersion = onLockAcquired();
@@ -1092,12 +1214,14 @@ export function makeConnection({
             ? insertedKeyCheck(db, guard.table, guard.kind)
             : undefined;
         const capture = input.withRecord && !guard ? recordWrite(db, statement, params) : undefined;
+        let isDeleteOnly = false;
         const write = policy.withSqlPolicy(db, "exec", (directWrite) => {
           const stmt = db.prepare(capture ?? statement + (inserted?.returning ?? ""));
           const target = directWrite();
           if (!target) {
             throw fail("sql_not_allowed", "Use INSERT, UPDATE, or DELETE to write data.");
           }
+          isDeleteOnly = target.action === sqlite.constants.SQLITE_DELETE;
           if (
             guard &&
             (target.action !==
@@ -1156,6 +1280,10 @@ export function makeConnection({
           // RETURNING sees the row before AFTER triggers change it.
           if (!inserted.hasKey(stats.lastInsertRowid, returned)) throw missingPrimaryKey;
         }
+        if (Number(stats.changes) > 0) {
+          checkQuotaInTx(db, maxBytes, isDeleteOnly);
+          retention.bumpDataVersion(db, new Date().toISOString());
+        }
         const origin = write.value.origin;
         const record =
           origin && Number(stats.changes) === 1
@@ -1179,6 +1307,119 @@ export function makeConnection({
             : undefined;
       if (!rejected) throw cause;
       return { changes: 0, lastInsertRowid: 0, tables: [], rejected };
+    }
+  }
+
+  async function runTransaction(
+    db: NodeSqlite.DatabaseSync,
+    input: TransactionInput,
+    onLockAcquired: () => number,
+    onCommitted: (schemaVersion: number) => void,
+    maxBytes: number | null = null,
+  ): Promise<TransactionResult> {
+    if (!Array.isArray(input.steps) || input.steps.length === 0 || input.steps.length > 64) {
+      throw fail("invalid_request", "Provide between 1 and 64 steps for db.transaction.");
+    }
+    const txReadOnly = input.readOnly === true;
+    const compiled = input.steps.map((step) => ({
+      sql: policy.singleStatement(step.sql),
+      params: policy.bindings(step.params),
+      readOnly: txReadOnly || step.readOnly === true,
+      onZeroChanges: step.onZeroChanges ?? "continue",
+    }));
+
+    let rollbackOutcome: TransactionResult | undefined;
+    try {
+      const outcome = await policy.inTransaction(db, !txReadOnly, () => {
+        const txSchemaVersion = txReadOnly ? -1 : onLockAcquired();
+        const beforeVersion = retention.readDataVersion(db);
+        const results: Array<{
+          rows: Array<Record<string, typeof SqlValue.Type>>;
+          changes: number;
+          lastInsertRowid?: number | string;
+        }> = [];
+        const touchedTables = new Set<string>();
+        let stoppedAt: number | null = null;
+        let totalChanges = 0;
+        let hadNonDeleteWrite = false;
+
+        for (let i = 0; i < compiled.length; i++) {
+          const step = compiled[i]!;
+          if (step.readOnly) {
+            const readRes = policy.withSqlPolicy(db, "query", () => {
+              const stmt = db.prepare(step.sql);
+              stmt.setReadBigInts(true);
+              const rows: Array<Record<string, typeof SqlValue.Type>> = [];
+              for (const row of stmt.iterate(...step.params)) {
+                if (rows.length >= 500) break;
+                rows.push(
+                  Object.fromEntries(
+                    Object.entries(row).map(([name, value]) => [name, sqlValue(value)]),
+                  ),
+                );
+              }
+              return rows;
+            });
+            results.push({ rows: readRes.value, changes: 0 });
+            continue;
+          }
+
+          let stepAction: number | undefined;
+          const writeRes = policy.withSqlPolicy(db, "exec", (directWrite) => {
+            const stmt = db.prepare(step.sql);
+            const target = directWrite();
+            if (!target) {
+              throw fail("sql_not_allowed", "Use INSERT, UPDATE, or DELETE for write steps.");
+            }
+            stepAction = target.action;
+            stmt.setReadBigInts(true);
+            return stmt.run(...step.params);
+          });
+          const changes = Number(writeRes.value.changes);
+          const lastInsertRowid = safeInteger(writeRes.value.lastInsertRowid);
+          results.push({ rows: [], changes, lastInsertRowid });
+          if (changes > 0) {
+            totalChanges += changes;
+            if (stepAction !== sqlite.constants.SQLITE_DELETE) {
+              hadNonDeleteWrite = true;
+            }
+            for (const t of writeRes.tables) touchedTables.add(t);
+          } else if (step.onZeroChanges === "stop") {
+            stoppedAt = i;
+            break;
+          } else if (step.onZeroChanges === "rollback") {
+            rollbackOutcome = {
+              results,
+              stoppedAt: i,
+              dataVersion: beforeVersion,
+              tables: [],
+            };
+            throw txRollback;
+          }
+        }
+
+        let finalVersion = beforeVersion;
+        if (totalChanges > 0) {
+          checkQuotaInTx(db, maxBytes, !hadNonDeleteWrite);
+          finalVersion = retention.bumpDataVersion(db, new Date().toISOString());
+        }
+        return {
+          txSchemaVersion,
+          result: {
+            results,
+            stoppedAt,
+            dataVersion: finalVersion,
+            tables: [...touchedTables].sort(),
+          },
+        };
+      });
+      if (!txReadOnly) onCommitted(outcome.txSchemaVersion);
+      return outcome.result;
+    } catch (cause) {
+      if (cause === txRollback && rollbackOutcome !== undefined) {
+        return rollbackOutcome;
+      }
+      throw cause;
     }
   }
 
@@ -1318,7 +1559,9 @@ export function makeConnection({
     input: UpdateRowInput,
     onLockAcquired: () => number,
     onCommitted: (schemaVersion: number) => void,
+    maxBytes: number | null = null,
   ): Promise<UpdateRowResult> {
+    policy.assertWritable(input.table);
     if (input.columns.length === 0) {
       throw fail("invalid_request", "Specify at least one column to update.");
     }
@@ -1564,6 +1807,8 @@ export function makeConnection({
           tableId: target.tableId,
           recordRevision: postRevision,
         };
+        checkQuotaInTx(db, maxBytes, false);
+        retention.bumpDataVersion(db, new Date().toISOString());
         return {
           result: {
             status: "updated" as const,
@@ -1596,7 +1841,9 @@ export function makeConnection({
     input: UpdateAttachmentsInput,
     onLockAcquired: () => number,
     onCommitted: (schemaVersion: number) => void,
+    maxBytes: number | null = null,
   ): Promise<UpdateAttachmentsResult> {
+    policy.assertWritable(input.table);
     const operationId = input.operationId.trim();
     if (!operationId) {
       throw fail("invalid_request", "Provide a non-empty operationId.");
@@ -1857,6 +2104,8 @@ export function makeConnection({
             value: entry.value,
           })),
         };
+        checkQuotaInTx(db, maxBytes, false);
+        retention.bumpDataVersion(db, appliedAt);
         return {
           result: {
             status: "updated" as const,
@@ -1885,6 +2134,8 @@ export function makeConnection({
     db: NodeSqlite.DatabaseSync,
     input: VerifyAttachmentTargetInput,
   ): VerifyAttachmentTargetResult {
+    policy.readOwners(db);
+    policy.assertWritable(input.table);
     if (input.key.length === 0) {
       return {
         ok: false,
@@ -2143,6 +2394,7 @@ export function makeConnection({
     const requested = input.name.trim();
     if (
       !requested ||
+      policy.ownedName(requested) ||
       policy.isReserved(requested) ||
       policy.isInternal(requested) ||
       policy.nameKey(requested).startsWith("_base_")
@@ -2238,6 +2490,7 @@ export function makeConnection({
           ).run(trashedName, exactName);
         }
       }
+      retention.bumpDataVersion(db, now);
       return { trashId, name: exactName, wasPinned: input.wasPinned };
     });
   }
@@ -2253,6 +2506,7 @@ export function makeConnection({
         .prepare("SELECT * FROM _bottega_trashed_tables WHERE id = ?")
         .get(trashId) as
         | {
+            owner_source?: string | null;
             original_name: string;
             trashed_name: string;
             description: string;
@@ -2266,6 +2520,13 @@ export function makeConnection({
         | undefined;
       if (!entry) {
         throw fail("invalid_request", "Nothing to restore.");
+      }
+      if (
+        entry.owner_source != null ||
+        policy.ownedName(entry.original_name) ||
+        policy.ownedName(entry.trashed_name)
+      ) {
+        throw fail("reserved_table", "Bottega manages that table.");
       }
       const trashedExists = db
         .prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = ?")
@@ -2307,11 +2568,26 @@ export function makeConnection({
         }
       }
       db.prepare("DELETE FROM _bottega_trashed_tables WHERE id = ?").run(trashId);
+      retention.bumpDataVersion(db, new Date().toISOString());
       return { name: entry.original_name, wasPinned: entry.was_pinned === 1 };
     });
   }
 
   function listTables(db: NodeSqlite.DatabaseSync): ProjectDbTablesResult {
+    policy.readOwners(db);
+    const hasVisibility =
+      db
+        .prepare(
+          "SELECT 1 FROM main.sqlite_schema WHERE type = 'table' AND name = '_bottega_table_visibility'",
+        )
+        .get() !== undefined;
+    const hiddenSet = new Set<string>();
+    if (hasVisibility) {
+      const hiddenRows = db
+        .prepare("SELECT table_name FROM _bottega_table_visibility WHERE hidden = 1")
+        .all() as Array<{ table_name: string }>;
+      for (const row of hiddenRows) hiddenSet.add(policy.nameKey(String(row.table_name)));
+    }
     const entries = db
       .prepare(`
       SELECT s.name, c.description, c.group_label, c.table_id, p.strict
@@ -2323,8 +2599,9 @@ export function makeConnection({
     const readColumns = readTableColumns(db);
     return entries.flatMap(({ name, description, group_label, table_id, strict }) => {
       const table = String(name);
-      if (policy.isReserved(table) || policy.isInternal(table)) return [];
+      if (policy.hidden(table) || policy.isReserved(table) || policy.isInternal(table)) return [];
       const { fields: tableColumns, rowIdAlias } = readColumns(table);
+      const isHidden = hiddenSet.has(policy.nameKey(table));
       return [
         {
           name: table,
@@ -2332,6 +2609,7 @@ export function makeConnection({
           description: typeof description === "string" ? description : "",
           ...(typeof group_label === "string" ? { groupLabel: group_label } : {}),
           ...(strict === 1 ? { strict: true } : {}),
+          ...(isHidden ? { hidden: true } : {}),
           columns: tableColumns.map((column) => ({
             name: String(column.name),
             type: String(column.type),
@@ -2421,13 +2699,14 @@ export function makeConnection({
     options?: {
       readonly immutableWhenClean?: boolean;
       readonly isolateSidecarReads?: boolean;
+      readonly isolate?: boolean;
     },
   ): { readonly db: NodeSqlite.DatabaseSync; readonly close: () => void } | null {
     const filename = path.join(directory, "data.db");
     const unavailable = () => fail("db_error", "The project database files could not be accessed.");
-    if (!files.statIfPresent(directory)?.isDirectory()) {
-      return null;
-    }
+    const folder = files.statIfPresent(directory);
+    if (!folder) return null;
+    if (!folder.isDirectory()) throw unavailable();
     const dbStat = files.statIfPresent(filename);
     if (dbStat === undefined) {
       return null;
@@ -2443,7 +2722,8 @@ export function makeConnection({
     }
     // When a WAL/journal exists on a cold fenced database, copy into a private temp dir so SQLite
     // never creates `-shm` or modifies sidecar files inside the fenced workspace directory.
-    if (hasSidecar && options?.isolateSidecarReads === true && files.copyDatabaseForReadOnly) {
+    if (options?.isolate || (hasSidecar && options?.isolateSidecarReads === true)) {
+      if (!files.copyDatabaseForReadOnly) throw unavailable();
       const isolated = files.copyDatabaseForReadOnly(directory);
       try {
         const db = new sqlite.DatabaseSync(isolated.filename, { readOnly: true });
@@ -2480,11 +2760,9 @@ export function makeConnection({
     directory: string,
     input: QueryInput,
   ): Promise<ProjectDbQueryResult> {
-    const opened = openReadOnlyDatabase(directory, {
-      immutableWhenClean: true,
-      isolateSidecarReads: true,
-    });
+    const opened = openReadOnlyDatabase(directory, { isolate: true });
     if (opened === null) {
+      if (input.emptyIfMissing) return { rows: [], hasMore: false };
       throw fail("invalid_request", "The project database does not exist.");
     }
     const source = opened.db;
@@ -2514,10 +2792,7 @@ export function makeConnection({
   }
 
   async function tablesReadOnly(directory: string): Promise<ProjectDbTablesResult> {
-    const opened = openReadOnlyDatabase(directory, {
-      immutableWhenClean: true,
-      isolateSidecarReads: true,
-    });
+    const opened = openReadOnlyDatabase(directory, { isolate: true });
     if (opened === null) {
       return [];
     }
@@ -2536,6 +2811,95 @@ export function makeConnection({
         if (!hasCatalog) return [];
         return listTables(source);
       });
+    } finally {
+      opened.close();
+    }
+  }
+
+  function records(db: NodeSqlite.DatabaseSync, scope: ProjectRecordScope) {
+    return projectRecords(
+      db,
+      scope,
+      recordPolicy(scope),
+      policy,
+      fail,
+      inspectProjectTables,
+      newConnectionId,
+      sha256,
+      retention,
+    );
+  }
+  async function appRecordsReadOnly(
+    directory: string,
+    scope: ProjectRecordScope,
+  ): Promise<ProjectRecordsResult> {
+    if (scope.request.operation !== "get" && scope.request.operation !== "page")
+      throw fail("reserved_table", "Read only.");
+    const opened = openReadOnlyDatabase(directory, { isolate: true });
+    if (!opened) return { storage: "memory", records: [] };
+    try {
+      opened.db.exec("PRAGMA trusted_schema=OFF");
+      return await policy.retryBusy(() => records(opened.db, scope));
+    } finally {
+      opened.close();
+    }
+  }
+
+  async function appStorageReadOnly(
+    directory: string,
+    schema: ProjectAppSchema,
+  ): Promise<ProjectAppStorage> {
+    const opened = openReadOnlyDatabase(directory, { isolate: true });
+    if (!opened) return "memory";
+    try {
+      opened.db.exec("PRAGMA trusted_schema=OFF");
+      return await policy.retryBusy(() => inspectProjectTables(opened.db, schema, policy.nameKey));
+    } finally {
+      opened.close();
+    }
+  }
+
+  async function metadataReadOnly(directory: string): Promise<ProjectDbMetadataResult> {
+    const opened = openReadOnlyDatabase(directory, { isolate: true });
+    if (!opened)
+      return {
+        dataVersion: 0,
+        timeZone: "UTC",
+        hiddenTables: [],
+        retentionPolicy: null,
+        sizeBytes: 0,
+        quotaBytes: null,
+      };
+    try {
+      opened.db.exec("PRAGMA trusted_schema=OFF");
+      return await policy.retryBusy(() => retention.readMetadata(opened.db, null));
+    } finally {
+      opened.close();
+    }
+  }
+
+  async function transactionReadOnly(
+    directory: string,
+    input: TransactionInput,
+  ): Promise<TransactionResult> {
+    if (input.readOnly !== true)
+      throw fail("invalid_request", "A read-only transaction is required.");
+    const opened = openReadOnlyDatabase(directory, { isolate: true });
+    if (!opened)
+      return {
+        results: input.steps.map(() => ({ rows: [], changes: 0 })),
+        tables: [],
+        stoppedAt: null,
+        dataVersion: 0,
+      };
+    try {
+      opened.db.exec("PRAGMA trusted_schema=OFF");
+      return await runTransaction(
+        opened.db,
+        input,
+        () => -1,
+        () => {},
+      );
     } finally {
       opened.close();
     }
@@ -2600,7 +2964,25 @@ export function makeConnection({
     }
   }
 
-  async function open(directory: string, check?: { readonly empty: boolean }) {
+  async function open(
+    directory: string,
+    check?: { readonly empty: boolean },
+    options?: {
+      readonly timeZone?: string | undefined;
+      readonly maxBytes?: number | undefined;
+      readonly baseGeneration?: string | undefined;
+    },
+  ) {
+    const quotaBytes =
+      typeof options?.maxBytes === "number" &&
+      Number.isSafeInteger(options.maxBytes) &&
+      options.maxBytes > 0
+        ? options.maxBytes
+        : null;
+    const initialTimeZone =
+      typeof options?.timeZone === "string" && retention.isValidTimeZone(options.timeZone)
+        ? options.timeZone
+        : "UTC";
     const filename = path.join(directory, "data.db");
     const unavailable = () => fail("db_error", "The project database files could not be accessed.");
     const assertLocalFiles = () => {
@@ -2633,7 +3015,7 @@ export function makeConnection({
           );
         }
       };
-      const run = <A>(operation: () => A) =>
+      const run = <A>(operation: () => A | Promise<A>): Promise<A> =>
         policy.retryBusy(() => {
           assertPresent();
           return operation();
@@ -2665,9 +3047,17 @@ export function makeConnection({
       await run(() =>
         policy.inTransaction(writer, false, () => {
           writer.exec(initializeSchema);
+          writer
+            .prepare(
+              "INSERT OR IGNORE INTO _bottega_db_meta (id, data_version, time_zone, updated_at) VALUES (1, 1, ?, ?)",
+            )
+            .run(initialTimeZone, new Date().toISOString());
           ensureTableIds(writer);
           if (check) policy.ensureBaseFieldsLabel(writer);
           compactAttachmentOps(writer);
+          writer
+            .prepare("DELETE FROM _bottega_base_write_ops WHERE applied_at < ?")
+            .run(Date.now() - tombstoneRetentionMs);
         }),
       );
       const readConnection = new sqlite.DatabaseSync(database, check ? {} : { readOnly: true });
@@ -2675,6 +3065,8 @@ export function makeConnection({
       await run(() => readConnection.exec(settings));
       const dataVersion = writer.prepare("PRAGMA main.data_version");
       const schemaVersion = writer.prepare("PRAGMA main.schema_version");
+      let externalVersion = dataVersion.get()?.data_version;
+      let externalToken = options?.baseGeneration ?? "";
       let syncedSchemaVersion = -1;
       function ensureRevisionTriggersSyncedInTx() {
         const current = Number(schemaVersion.get()?.schema_version ?? -1);
@@ -2686,6 +3078,29 @@ export function makeConnection({
       }
       function resetRevisionTriggerSync() {
         syncedSchemaVersion = -1;
+      }
+      // The project editor and the permission service must refer to the same row generation.
+      function baseIdentity() {
+        const current = dataVersion.get()?.data_version;
+        if (externalVersion !== current) {
+          externalVersion = current;
+          externalToken = newConnectionId();
+          resetRevisionTriggerSync();
+        }
+        const file = JSON.stringify([directory, identity?.dev, identity?.ino]);
+        const instance = sha256(
+          JSON.stringify([
+            file,
+            writer.prepare("SELECT instance FROM _bottega_base_identity").get()?.instance,
+          ]),
+        );
+        return {
+          instance,
+          generation: (id: string, epoch: number, zone?: string) =>
+            sha256(
+              JSON.stringify([instance, externalToken, id, epoch, zone ? ["x-v1", zone] : null]),
+            ),
+        };
       }
       const written = new Map<string, number>();
       function tableVersion(table: string) {
@@ -2716,6 +3131,68 @@ export function makeConnection({
           ensureRevisionTriggersSyncedInTx();
         },
         resetRevisionTriggerSync,
+        beforeMigrationCommit: () => {
+          if (check === undefined) {
+            checkQuotaInTx(writer, quotaBytes, false);
+            retention.bumpDataVersion(writer, new Date().toISOString());
+          }
+        },
+        baseGeneration: () => {
+          assertPresent();
+          return externalVersion === dataVersion.get()?.data_version ? externalToken : null;
+        },
+        accessBase: (input: SourceInput) =>
+          run(async () => {
+            const writing = input.action === "commit" || input.action === "cancel";
+            const result = await policy.inTransaction(writer, writing, () => {
+              const generation = baseIdentity();
+              if (input.action === "commit") {
+                if (!input.batch || Date.now() >= input.batch.expires)
+                  throw fail("invalid_request", "The write preview expired.");
+                ensureRevisionTriggersSyncedInTx();
+              }
+              const meta = retention.readMetadata(writer, quotaBytes);
+              const out = accessBase(input, {
+                db: writer,
+                policy,
+                ...generation,
+                hash: sha256,
+                fail,
+                version: tableVersion,
+                timeZone: meta.timeZone,
+                retention: meta.retentionPolicy,
+              });
+              if (out.changed) retention.bumpDataVersion(writer, new Date().toISOString());
+              if (writing) checkQuotaInTx(writer, quotaBytes, false);
+              assertPresent();
+              return out;
+            });
+            if (result.changed) recordWrites([result.changed]);
+            return result;
+          }),
+        appRecords: (scope: ProjectRecordScope) =>
+          run(async () => {
+            const writing =
+              scope.request.operation === "put" || scope.request.operation === "delete";
+            if (!writing)
+              return policy.inTransaction(readConnection, false, () =>
+                records(readConnection, scope),
+              );
+            const result = await policy.inTransaction(writer, true, () => {
+              const saved = records(writer, scope);
+              checkQuotaInTx(writer, quotaBytes, false);
+              return saved;
+            });
+            resetRevisionTriggerSync();
+            if (result.committed) recordWrites(result.committed.tables);
+            return result;
+          }),
+        appStorage: (schema: ProjectAppSchema) =>
+          run(() =>
+            policy.inTransaction(readConnection, false, () =>
+              inspectProjectTables(readConnection, schema, policy.nameKey),
+            ),
+          ),
         query: (input: QueryInput) =>
           run(() => {
             // Obtain the version first so a racing external commit can only invalidate the read.
@@ -2723,7 +3200,13 @@ export function makeConnection({
               input.withTableVersion === undefined
                 ? undefined
                 : tableVersion(input.withTableVersion);
-            const result = query(readConnection, input);
+            const result = query(
+              readConnection,
+              input,
+              input.withBaseRecords && input.withRecordIdentity
+                ? baseIdentity().generation
+                : undefined,
+            );
             return version === undefined ? result : { ...result, tableVersion: version };
           }),
         exec: (input: ExecInput) =>
@@ -2734,8 +3217,68 @@ export function makeConnection({
               tableVersion,
               ensureRevisionTriggersSyncedInTx,
               markRevisionTriggersSynced,
+              quotaBytes,
             );
             recordWrites(result.tables);
+            return result;
+          }),
+        transaction: (input: TransactionInput) =>
+          run(async () => {
+            const result = await runTransaction(
+              input.readOnly ? readConnection : writer,
+              input,
+              ensureRevisionTriggersSyncedInTx,
+              markRevisionTriggersSynced,
+              quotaBytes,
+            );
+            recordWrites(result.tables);
+            return result;
+          }),
+        setTableVisibility: (
+          input: ProjectDbTableVisibilityOptions,
+        ): Promise<ProjectDbTableVisibilityResult> =>
+          run(() =>
+            retention.setTableVisibility(
+              writer,
+              input,
+              Date.now(),
+              ensureRevisionTriggersSyncedInTx,
+              markRevisionTriggersSynced,
+            ),
+          ),
+        getMetadata: (): Promise<ProjectDbMetadataResult> =>
+          run(() => retention.readMetadata(readConnection, quotaBytes)),
+        previewRetentionPolicy: (input: {
+          readonly policy: ProjectDbRetentionPolicy;
+          readonly nowMs?: number | undefined;
+        }): Promise<ProjectDbPreviewRetentionResult> =>
+          run(() =>
+            retention.previewRetention(readConnection, input.policy, input.nowMs ?? Date.now()),
+          ),
+        applyRetentionPolicy: (input: {
+          readonly options: ProjectDbApplyRetentionOptions;
+          readonly nowMs?: number | undefined;
+        }): Promise<ApplyRetentionWorkerResult> =>
+          run(async () => {
+            const result = await retention.applyRetention(
+              writer,
+              input.options,
+              input.nowMs ?? Date.now(),
+              ensureRevisionTriggersSyncedInTx,
+              markRevisionTriggersSynced,
+            );
+            if (result.tables.length > 0) recordWrites(result.tables);
+            return result;
+          }),
+        enforceDueRetention: (nowMs?: number): Promise<EnforceRetentionWorkerResult> =>
+          run(async () => {
+            const result = await retention.enforceDueRetention(
+              writer,
+              nowMs ?? Date.now(),
+              ensureRevisionTriggersSyncedInTx,
+              markRevisionTriggersSynced,
+            );
+            if (result.tables.length > 0) recordWrites(result.tables);
             return result;
           }),
         updateRow: (input: UpdateRowInput) =>
@@ -2745,6 +3288,7 @@ export function makeConnection({
               input,
               ensureRevisionTriggersSyncedInTx,
               markRevisionTriggersSynced,
+              quotaBytes,
             );
             if (result.status === "updated" && result.tables.length > 0) {
               recordWrites(result.tables);
@@ -2758,6 +3302,7 @@ export function makeConnection({
               input,
               ensureRevisionTriggersSyncedInTx,
               markRevisionTriggersSynced,
+              quotaBytes,
             );
             if (result.status === "updated" && result.tables.length > 0) {
               recordWrites(result.tables);
@@ -2801,6 +3346,10 @@ export function makeConnection({
     open,
     queryReadOnly,
     tablesReadOnly,
+    appRecordsReadOnly,
+    appStorageReadOnly,
+    metadataReadOnly,
+    transactionReadOnly,
     vacuumSnapshotReadOnly,
     verifyAttachmentTargetReadOnly,
   };

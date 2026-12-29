@@ -5,10 +5,14 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// bottega: Keep each result with the message that requested it.
+import { NativeBaseSources } from "../apps/baseAccess/NativeBaseCards";
 // bottega: Read aloud waits for product approval.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 // bottega: Place private receipts beside their replies in the native feed.
 import { useMobileSnoozeTimeline } from "../apps/workspace/useMobileSnoozeTimeline";
+// bottega: Browse prompts from the feed edge without a permanent control.
+import { DirectoryHighlight, ThreadDirectory } from "../apps/workspace/ThreadDirectory";
 import { htmlRenderCitation } from "@t3tools/client-runtime/html-render-citation";
 import { useAtomValue } from "@effect/atom-react";
 import {
@@ -567,6 +571,7 @@ export interface ThreadFeedProps {
   /** The cached messages can be out of date while the thread checks in; they dim until it is current. */
   readonly syncing?: boolean;
   readonly toolCallVisibility?: ToolCallVisibility;
+  readonly foldBackgroundUpdates?: boolean;
   readonly windowsHost?: boolean;
   readonly cutOffRun?: ThreadFeedDisplay["cutOffRun"];
   readonly worktreeSetup?: WorktreeSetupCardProps | null;
@@ -3137,6 +3142,8 @@ function renderFeedEntry(
               }}
             >
               {presentation.attribution === "guest" ? <GuestBubbleTint /> : null}
+              {/* bottega: Mark the directory destination without changing bubble dimensions. */}
+              <DirectoryHighlight rowId={entry.id} />
               {foldRowId !== null ? (
                 <AgentMessageFoldHeader
                   environmentId={senderRef?.environmentId ?? props.environmentId}
@@ -3368,6 +3375,8 @@ function renderFeedEntry(
               ) : null}
             </UserMessageFooterRow>
           ) : null}
+          {/* bottega: The same question can have multiple independent sources. */}
+          <NativeBaseSources messageId={message.id} />
         </Animated.View>
       );
     }
@@ -3511,7 +3520,10 @@ function UserMessageContent(props: UserMessageContentProps) {
   const body = splitUserMessageFileQuotes(liveText, props.context?.records);
   const { text, secrets } = linkPastedSecretReferences(
     replaceComposerContextReferences(body.text, (ref) => {
-      const available = props.context?.records.some((record) => record.contextId === ref.contextId);
+      // bottega: Only the server resolves a Base reference. No source metadata is in the message.
+      const available =
+        ref.kind === "base-selection" ||
+        props.context?.records.some((record) => record.contextId === ref.contextId);
       const label = available
         ? displayLabel(ref.label, ref.contextId)
         : gt`${{ label: ref.label }} (unavailable)`;
@@ -3777,6 +3789,7 @@ function useThreadFeedPresentation(
         environmentId: props.environmentId,
         childThreadInputs: props.childThreadInputs,
         toolCallVisibility: props.toolCallVisibility ?? "showAll",
+        foldBackgroundUpdates: props.foldBackgroundUpdates ?? false,
         revealedMessageId,
         windowsHost: props.windowsHost ?? false,
         cutOffRun: props.cutOffRun,
@@ -4944,7 +4957,11 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   const jumpRunId =
     jumpReady &&
     !presentedFeed.some((entry) => threadFeedEntryMatchesSource(entry, jumpToMessageId))
-      ? messageFoldRunId(props.feed, jumpToMessageId, presentedFeed, props.latestRun)
+      ? messageFoldRunId(props.feed, jumpToMessageId, presentedFeed, props.latestRun, {
+          toolCallVisibility: props.toolCallVisibility ?? "showAll",
+          foldBackgroundUpdates: props.foldBackgroundUpdates ?? false,
+          hasSubagents: props.onOpenAgents !== undefined,
+        })
       : null;
   if (jumpRunId && !expandedTurnIds.has(jumpRunId)) {
     setInteractionState((current) => ({
@@ -5822,8 +5839,22 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
         {/* In a split, rows only re-wrap in the render that hands the list its new width. A native
             column resize would re-wrap them first, and the list would place the taller or shorter
             rows at their old offsets until their measurements came back. */}
-        <View
-          className="flex-1"
+        {/* bottega: Let the feed own normal touches and the directory own a deliberate left pull. */}
+        <ThreadDirectory
+          enabled={focused && !settling && props.contentPresentation.kind === "ready"}
+          rows={groupedFeed}
+          listRef={listRef}
+          headerSize={headerSizeRef}
+          openingId={workflowOpening?.messageId}
+          history={props.historyControls}
+          formatTime={formatMessageTime}
+          width={viewportWidth}
+          height={viewportHeight}
+          top={anchorTopInset}
+          nativeInset={contentTopInsetOffset}
+          right={contentRightInset}
+          bottom={bottomContentInset}
+          keyboardOffset={props.keyboardOffset}
           style={splitLayout && viewportWidth > 0 ? { width: viewportWidth } : undefined}
         >
           {/* oxlint-disable-next-line t3code/require-registered-list-scroll -- ThreadFeedScrollView is passed through the iOS-only spread below; the prop rejects undefined. */}
@@ -5991,7 +6022,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
               paddingRight: contentHorizontalPadding + contentRightInset,
             }}
           />
-        </View>
+        </ThreadDirectory>
         {/* bottega: A delivered letter is content in an otherwise empty conversation. */}
         {presentedFeed.length === 0 &&
         !statusOnly &&

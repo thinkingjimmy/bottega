@@ -1,6 +1,6 @@
 /**
  * [INPUT]: multiColumnGroupChips.logic and synthetic EnvironmentThreadShell / MultiColumnCard fixtures.
- * [OUTPUT]: Unit tests for 3-bucket classification, single vs aggregate mode, settled history partitioning, visit-state resolution, and right-dock card filtering.
+ * [OUTPUT]: Unit tests for flat priority-ordered shelf chips, settled/closed history partitioning, visit-state resolution, and right-dock card filtering.
  * [POS]: Unit coverage beside apps/web/src/bottega/panel/multiColumnGroupChips.logic.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -13,7 +13,8 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { MultiColumnCard } from "./multiColumnDeck.logic";
 import {
-  deriveMultiColumnGroupChipBuckets,
+  deriveMultiColumnClosedGroupThreads,
+  deriveMultiColumnGroupShelfChips,
   filterNonGroupMinimizedCards,
 } from "./multiColumnGroupChips.logic";
 
@@ -121,7 +122,7 @@ describe("multiColumnGroupChips.logic", () => {
 
     const visibleKeys = new Set([scopedThreadKey(scopeThreadRef(ENV_LOCAL, visible.id))]);
     expect(
-      deriveMultiColumnGroupChipBuckets({
+      deriveMultiColumnGroupShelfChips({
         members: [visible, visible, archived, deleted],
         visibleThreadKeys: visibleKeys,
         localLastVisitedAtById: {},
@@ -129,7 +130,7 @@ describe("multiColumnGroupChips.logic", () => {
     ).toEqual([]);
   });
 
-  it("classifies off-canvas members into at most 3 ordered buckets and sorts attention by urgency", () => {
+  it("returns all off-canvas members as a flat list ordered by attention urgency, working, then other", () => {
     const idle = makeThread("t-idle", { title: "Idle thread" });
     const unreadDone = makeThread("t-done", {
       title: "Unread done",
@@ -142,6 +143,15 @@ describe("multiColumnGroupChips.logic", () => {
         completedAt: "2026-12-20T02:00:00.000Z",
         assistantMessageId: null,
       },
+    });
+    const idleWait = makeThread("t-idle-wait", {
+      title: "Idle waiting",
+      runtime: makeRuntime("idle"),
+    });
+    const runningWait = makeThread("t-running-wait", {
+      title: "Waiting on subagent",
+      runtime: makeRuntime("running"),
+      blockedOnThreadWait: true,
     });
     const preparing = makeThread("t-prep", { runtime: makeRuntime("preparing") });
     const working = makeThread("t-work", { runtime: makeRuntime("running") });
@@ -164,10 +174,12 @@ describe("multiColumnGroupChips.logic", () => {
     const approval = makeThread("t-approval", { hasPendingApprovals: true });
     const input = makeThread("t-input", { hasPendingUserInput: true });
 
-    const buckets = deriveMultiColumnGroupChipBuckets({
+    const chips = deriveMultiColumnGroupShelfChips({
       members: [
         idle,
+        idleWait,
         unreadDone,
+        runningWait,
         preparing,
         working,
         failed,
@@ -180,33 +192,23 @@ describe("multiColumnGroupChips.logic", () => {
       localLastVisitedAtById: {},
     });
 
-    expect(buckets.map((bucket) => bucket.bucket)).toEqual(["attention", "working", "other"]);
-
-    const [attentionBucket, workingBucket, otherBucket] = buckets;
-    expect(attentionBucket?.mode).toBe("aggregate");
-    expect(attentionBucket?.totalCount).toBe(5);
-    expect(attentionBucket?.items.map((item) => item.thread.id)).toEqual([
-      input.id,
-      approval.id,
-      guestRequest.id,
-      limited.id,
-      failed.id,
+    expect(chips.map((item) => [item.bucket, item.thread.id])).toEqual([
+      ["attention", input.id],
+      ["attention", approval.id],
+      ["attention", guestRequest.id],
+      ["attention", limited.id],
+      ["attention", failed.id],
+      ["working", working.id],
+      ["working", preparing.id],
+      ["working", runningWait.id],
+      ["other", unreadDone.id],
+      ["other", idleWait.id],
+      ["other", idle.id],
     ]);
-    expect(attentionBucket?.leadItem.status).toBe("input");
-
-    expect(workingBucket?.mode).toBe("aggregate");
-    expect(workingBucket?.items.map((item) => item.thread.id)).toEqual([working.id, preparing.id]);
-
-    expect(otherBucket?.mode).toBe("aggregate");
-    expect(otherBucket?.activeItems.map((item) => item.thread.id)).toEqual([
-      unreadDone.id,
-      idle.id,
-    ]);
-    expect(otherBucket?.activeItems[0]?.unread).toBe(true);
-    expect(otherBucket?.settledItems).toEqual([]);
+    expect(chips[8]?.unread).toBe(true);
   });
 
-  it("uses single-display mode for a lone active member and collapses to aggregate when >= 2 or settled history is present", () => {
+  it("keeps settled and closed idle threads out of the flat shelf while resurfacing closed active work", () => {
     const loneApproval = makeThread("t-approval", {
       title: "Approve migration",
       hasPendingApprovals: true,
@@ -217,18 +219,16 @@ describe("multiColumnGroupChips.logic", () => {
     });
     const loneOther = makeThread("t-other", { title: "Follow-up notes" });
 
-    const singleBuckets = deriveMultiColumnGroupChipBuckets({
+    const flatChips = deriveMultiColumnGroupShelfChips({
       members: [loneApproval, loneWorking, loneOther],
       visibleThreadKeys: new Set(),
       localLastVisitedAtById: {},
     });
 
-    expect(
-      singleBuckets.map((bucket) => [bucket.bucket, bucket.mode, bucket.singleItem?.title]),
-    ).toEqual([
-      ["attention", "single", "Approve migration"],
-      ["working", "single", "Run test suite"],
-      ["other", "single", "Follow-up notes"],
+    expect(flatChips.map((chip) => [chip.bucket, chip.title])).toEqual([
+      ["attention", "Approve migration"],
+      ["working", "Run test suite"],
+      ["other", "Follow-up notes"],
     ]);
 
     const settledOlder = makeThread("t-settled-old", {
@@ -243,39 +243,86 @@ describe("multiColumnGroupChips.logic", () => {
       settledAt: "2026-12-20T05:00:00.000Z",
     });
 
-    // Adding settled history to `other` forces aggregate mode even with 1 active member,
-    // keeps active items before settled items, and never puts settled threads in attention.
-    const mixedOther = deriveMultiColumnGroupChipBuckets({
+    // Settled threads stay out of the active top-shelf chips; they live in the Closed dropdown.
+    const mixedOther = deriveMultiColumnGroupShelfChips({
       members: [settledOlder, loneOther, settledNewer],
       visibleThreadKeys: new Set(),
       localLastVisitedAtById: {},
     });
-    expect(mixedOther).toHaveLength(1);
-    expect(mixedOther[0]?.bucket).toBe("other");
-    expect(mixedOther[0]?.mode).toBe("aggregate");
-    expect(mixedOther[0]?.singleItem).toBeNull();
-    expect(mixedOther[0]?.activeItems.map((item) => item.thread.id)).toEqual([loneOther.id]);
-    expect(mixedOther[0]?.settledItems.map((item) => item.thread.id)).toEqual([
-      settledNewer.id,
-      settledOlder.id,
-    ]);
-    expect(mixedOther[0]?.items.map((item) => item.thread.id)).toEqual([
-      loneOther.id,
-      settledNewer.id,
-      settledOlder.id,
+    expect(mixedOther.map((item) => [item.bucket, item.thread.id])).toEqual([
+      ["other", loneOther.id],
     ]);
 
-    // A lone settled thread with 0 active threads still stays in aggregate mode.
-    const settledOnly = deriveMultiColumnGroupChipBuckets({
+    const settledOnly = deriveMultiColumnGroupShelfChips({
       members: [settledNewer],
       visibleThreadKeys: new Set(),
       localLastVisitedAtById: {},
     });
-    expect(settledOnly).toHaveLength(1);
-    expect(settledOnly[0]?.bucket).toBe("other");
-    expect(settledOnly[0]?.mode).toBe("aggregate");
-    expect(settledOnly[0]?.activeItems).toEqual([]);
-    expect(settledOnly[0]?.settledItems.map((item) => item.thread.id)).toEqual([settledNewer.id]);
+    expect(settledOnly).toEqual([]);
+
+    // Explicitly closed idle threads (including idle waits) leave the top shelf, while closed attention/working/running-wait threads resurface.
+    const loneIdleWait = makeThread("t-idle-wait-closed", {
+      title: "Idle wait",
+      runtime: makeRuntime("idle"),
+    });
+    const loneRunningWait = makeThread("t-running-wait-closed", {
+      title: "Running wait",
+      runtime: makeRuntime("running"),
+      blockedOnThreadWait: true,
+    });
+    const loneOtherKey = scopedThreadKey(scopeThreadRef(ENV_LOCAL, loneOther.id));
+    const idleWaitKey = scopedThreadKey(scopeThreadRef(ENV_LOCAL, loneIdleWait.id));
+    const runningWaitKey = scopedThreadKey(scopeThreadRef(ENV_LOCAL, loneRunningWait.id));
+    const approvalKey = scopedThreadKey(scopeThreadRef(ENV_LOCAL, loneApproval.id));
+    const workingKey = scopedThreadKey(scopeThreadRef(ENV_LOCAL, loneWorking.id));
+    const withClosed = deriveMultiColumnGroupShelfChips({
+      members: [
+        loneApproval,
+        loneWorking,
+        loneRunningWait,
+        loneOther,
+        loneIdleWait,
+        settledOlder,
+        settledNewer,
+      ],
+      visibleThreadKeys: new Set(),
+      closedThreadKeys: new Set([
+        loneOtherKey,
+        idleWaitKey,
+        runningWaitKey,
+        approvalKey,
+        workingKey,
+      ]),
+      localLastVisitedAtById: {},
+    });
+    expect(withClosed.map((item) => [item.bucket, item.thread.id])).toEqual([
+      ["attention", loneApproval.id],
+      ["working", loneWorking.id],
+      ["working", loneRunningWait.id],
+    ]);
+
+    const closedDropdown = deriveMultiColumnClosedGroupThreads({
+      members: [
+        loneApproval,
+        loneWorking,
+        loneRunningWait,
+        loneOther,
+        loneIdleWait,
+        settledOlder,
+        settledNewer,
+      ],
+      visibleThreadKeys: new Set(),
+      closedMemberKeys: [loneOtherKey, idleWaitKey, runningWaitKey, approvalKey],
+      localLastVisitedAtById: {},
+    });
+    expect(closedDropdown.closedActiveThreads.map((thread) => thread.id)).toEqual([
+      loneOther.id,
+      loneIdleWait.id,
+    ]);
+    expect(closedDropdown.settledThreads.map((entry) => entry.thread.id)).toEqual([
+      settledNewer.id,
+      settledOlder.id,
+    ]);
   });
 
   it("uses localLastVisitedAtById for legacy servers without lastVisitedAt and prefers server visits when present", () => {
@@ -294,20 +341,20 @@ describe("multiColumnGroupChips.logic", () => {
     });
     const legacyKey = scopedThreadKey(scopeThreadRef(ENV_LOCAL, legacyFailedThread.id));
 
-    const unseen = deriveMultiColumnGroupChipBuckets({
+    const unseen = deriveMultiColumnGroupShelfChips({
       members: [legacyFailedThread],
       visibleThreadKeys: new Set(),
       localLastVisitedAtById: {},
     });
     expect(unseen[0]?.bucket).toBe("attention");
 
-    const seenLocally = deriveMultiColumnGroupChipBuckets({
+    const seenLocally = deriveMultiColumnGroupShelfChips({
       members: [legacyFailedThread],
       visibleThreadKeys: new Set(),
       localLastVisitedAtById: { [legacyKey]: "2026-12-20T03:00:00.000Z" },
     });
     expect(seenLocally[0]?.bucket).toBe("other");
-    expect(seenLocally[0]?.singleItem?.status).toBe("ready");
+    expect(seenLocally[0]?.status).toBe("ready");
 
     // Server-tracked lastVisitedAt overrides a newer local watermark (e.g. mark-unread rewind).
     const serverRewoundThread = makeThread("t-fail-server", {
@@ -317,7 +364,7 @@ describe("multiColumnGroupChips.logic", () => {
       latestRun: legacyFailedThread.latestRun,
     });
     const serverKey = scopedThreadKey(scopeThreadRef(ENV_LOCAL, serverRewoundThread.id));
-    const stillUnseen = deriveMultiColumnGroupChipBuckets({
+    const stillUnseen = deriveMultiColumnGroupShelfChips({
       members: [serverRewoundThread],
       visibleThreadKeys: new Set(),
       localLastVisitedAtById: { [serverKey]: "2026-12-20T03:00:00.000Z" },

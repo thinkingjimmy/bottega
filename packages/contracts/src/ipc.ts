@@ -18,7 +18,12 @@ import type {
 } from "./browserImport.ts";
 import { AuthAccessTokenResult, AuthSessionState } from "./auth.ts";
 // bottega: Space Open Artifact toolbar config and actions shared with Electron main process.
-import { SpaceArtifactToolbarConfigSchema, type SpaceArtifactToolbarAction } from "./bottega.ts";
+import {
+  SpaceArtifactToolbarConfigSchema,
+  type AppBrowserManifest,
+  type AppBrowserObserveEvent,
+  type SpaceArtifactToolbarAction,
+} from "./bottega.ts";
 import { AdvertisedEndpoint } from "./remoteAccess.ts";
 import { ExecutionEnvironmentDescriptor } from "./environment.ts";
 import { type ClientSettings, type QuitConfirmationMode, SnapShotShortcut } from "./settings.ts";
@@ -63,42 +68,8 @@ export type QuitShortcutHintEvent =
   | { readonly state: "down"; readonly mode: Exclude<QuitConfirmationMode, "direct"> }
   | { readonly state: "up" };
 
-export interface ContextMenuItemSchemaType {
-  readonly id: string;
-  readonly label: string;
-  readonly detail?: string;
-  readonly destructive?: boolean;
-  readonly disabled?: boolean;
-  readonly header?: boolean;
-  readonly icon?: string;
-  readonly iconImage?: string;
-  readonly separatorBefore?: boolean;
-  readonly checked?: boolean;
-  readonly children?: readonly ContextMenuItemSchemaType[];
-}
-
-export const ContextMenuItemSchema: Schema.Codec<ContextMenuItemSchemaType> = Schema.Struct({
-  id: Schema.String,
-  label: Schema.String,
-  detail: Schema.optionalKey(Schema.String),
-  destructive: Schema.optionalKey(Schema.Boolean),
-  disabled: Schema.optionalKey(Schema.Boolean),
-  header: Schema.optionalKey(Schema.Boolean),
-  icon: Schema.optionalKey(Schema.String),
-  iconImage: Schema.optionalKey(Schema.String),
-  separatorBefore: Schema.optionalKey(Schema.Boolean),
-  checked: Schema.optionalKey(Schema.Boolean),
-  children: Schema.optionalKey(
-    Schema.Array(
-      Schema.suspend((): Schema.Codec<ContextMenuItemSchemaType> => ContextMenuItemSchema),
-    ),
-  ),
-});
-
-// Native menus opened from the keyboard select their first item, which is what
-// moves a screen reader into the menu. Electron assumes a mouse unless told.
-export const ContextMenuSource = Schema.Literals(["mouse", "keyboard"]);
-export type ContextMenuSource = typeof ContextMenuSource.Type;
+/** A menu opened from the keyboard focuses its first item, which moves a screen reader into it. */
+export type ContextMenuSource = "mouse" | "keyboard";
 
 export type DesktopUpdateStatus =
   | "disabled"
@@ -1124,12 +1095,16 @@ export interface DesktopPreviewArtifactBridgeEvent {
     | "settled_send_blocked"
     | SpaceArtifactToolbarAction
     | "space_toolbar_drag_region"
+    // bottega: Merged Multi-column Open Artifact header hover bridge.
+    | "thread_header_hover"
     // bottega: Space artifact toolbar readiness and explicit Shell error handoff events.
     | "space_toolbar_ready"
     | "space_toolbar_error";
   readonly artifactId: string | null;
   readonly replayId?: string | undefined;
   readonly dragRegion?: DesktopPreviewSpaceToolbarDragRegion | null | undefined;
+  // bottega: Merged Multi-column Open Artifact header hover bridge.
+  readonly hovered?: boolean | undefined;
 }
 
 export const DesktopPreviewSetZoomFactorInputSchema = Schema.Struct({
@@ -1247,6 +1222,8 @@ export interface DesktopBridge {
   setNotificationBadge: (badge: { count: number; image: string | null }) => Promise<void>;
   onNotificationBadgeClear: (listener: () => void) => () => void;
   onSystemResume: (listener: () => void) => () => void;
+  // bottega: Whether a proxy on this computer or its router carries the requests to this address.
+  usesNetworkProxy?: (url: string) => Promise<boolean>;
   onTrackpadScrollBegin: (listener: () => void) => () => void;
   onTrackpadScrollEnd: (listener: () => void) => () => void;
   /** Chromium can hold a `localStorage` write in memory for up to a minute; this commits it to disk. */
@@ -1343,11 +1320,6 @@ export interface DesktopBridge {
   pickProjectFavicon: (initialPath?: string) => Promise<string | null>;
   pickThemeFiles: () => Promise<readonly PickedThemeFile[] | null>;
   setTheme: (theme: DesktopTheme) => Promise<void>;
-  showContextMenu: <T extends string>(
-    items: readonly ContextMenuItem<T>[],
-    position?: { x: number; y: number },
-    source?: ContextMenuSource,
-  ) => Promise<T | null>;
   receiveProviderAuthCallback: (authorizationUrl: string) => Promise<string>;
   cancelProviderAuthCallback: (authorizationUrl: string) => Promise<void>;
   startFileDrag: (input: { environmentId: EnvironmentId; path: string }) => Promise<boolean>;
@@ -1378,7 +1350,10 @@ export interface DesktopBridge {
     threadPopoutName?: string,
   ) => () => void;
   getWindowZoomFactor: () => number;
-  /** Whether the main window is minimized or hidden, which its page cannot see while a pop-out is open. */
+  /**
+   * Whether the main window is out of view, which its page cannot see while a pop-out is open or
+   * an agent captures a browser tab.
+   */
   onWindowHiddenStateChange: (listener: (hidden: boolean) => void) => () => void;
   getUpdateState: () => Promise<DesktopUpdateState>;
   /** `minimumVersion` is a track switch's checked release; nothing older is offered after. */
@@ -1386,7 +1361,8 @@ export interface DesktopBridge {
     channel: DesktopUpdateChannel,
     minimumVersion?: string,
   ) => Promise<DesktopUpdateState>;
-  checkForUpdate: () => Promise<DesktopUpdateCheckResult>;
+  // bottega: Allow open-time refreshes to look quietly without reserving the updater against installs.
+  checkForUpdate: (options?: { readonly quiet?: boolean }) => Promise<DesktopUpdateCheckResult>;
   downloadUpdate: () => Promise<DesktopUpdateActionResult>;
   /** With a version, installs only that downloaded build. */
   installUpdate: (expectedVersion?: string) => Promise<DesktopUpdateActionResult>;
@@ -1407,6 +1383,8 @@ export interface DesktopBridge {
     onRequest: (listener: (request: DesktopAppActivationRequest) => void) => () => void;
   };
   preview: DesktopPreviewBridge;
+  // bottega: Isolated App Browser View, sanitized snapshot observer, and centralized frame network guard.
+  appBrowser?: DesktopAppBrowserBridge;
   /** On-device dictation through macOS 26 SpeechAnalyzer; absent in older desktop builds. */
   appleSpeech?: {
     supportedLocales: () => Promise<readonly string[]>;
@@ -1607,6 +1585,102 @@ export interface DesktopPreviewBridge {
   onPointerEvent: (listener: (event: DesktopPreviewPointerEvent) => void) => () => void;
   onOpenLink: (listener: (event: DesktopPreviewOpenLinkEvent) => void) => () => void;
   onFindResult: (listener: (event: DesktopPreviewFindResultEvent) => void) => () => void;
+}
+
+export interface DesktopAppBrowserWebviewConfig {
+  readonly partition: string;
+  readonly webPreferences: string;
+  readonly preloadUrl: string | null;
+  readonly incognito: boolean;
+}
+
+export interface DesktopAppBrowserNavState {
+  readonly sessionId: string;
+  readonly role: "primary" | "detail";
+  readonly url: string;
+  readonly hostname: string;
+  readonly canGoBack: boolean;
+  readonly canGoForward: boolean;
+  readonly isLoading: boolean;
+  readonly inObserveScope: boolean;
+  readonly windowFocused?: boolean | undefined;
+}
+
+export interface DesktopAppBrowserExternalLinkEvent {
+  readonly sessionId: string;
+  readonly url: string;
+  readonly hostname: string;
+}
+
+export interface DesktopAppBrowserSignInClosedEvent {
+  readonly sessionId: string;
+}
+
+export interface DesktopAppBrowserBridge {
+  registerRestrictedFrame: (input: {
+    readonly registrationId: string;
+    readonly frameUrl: string;
+    // bottega: Only the host registers a desktop-only mounted resource channel.
+    readonly desktopChannel?: string | undefined;
+  }) => Promise<boolean>;
+  unregisterRestrictedFrame: (registrationId: string) => Promise<void>;
+  getConfig: (input: {
+    readonly environmentId: EnvironmentId;
+    readonly profileId?: string | undefined;
+  }) => Promise<DesktopAppBrowserWebviewConfig>;
+  createSession: (input: {
+    readonly sessionId: string;
+    readonly environmentId: EnvironmentId;
+    readonly profileId?: string | undefined;
+    readonly manifest: AppBrowserManifest;
+  }) => Promise<void>;
+  registerWebview: (input: {
+    readonly sessionId: string;
+    readonly role: "primary" | "detail";
+    readonly webContentsId: number;
+  }) => Promise<void>;
+  setObserveState: (input: {
+    readonly sessionId: string;
+    readonly granted: boolean;
+    readonly paused: boolean;
+    readonly panelOpen: boolean;
+    readonly hostOnline: boolean;
+    readonly subscribed: boolean;
+  }) => Promise<{ readonly generation: number; readonly active: boolean }>;
+  navigate: (input: {
+    readonly sessionId: string;
+    readonly role: "primary" | "detail";
+    readonly url: string;
+  }) => Promise<void>;
+  goBack: (input: {
+    readonly sessionId: string;
+    readonly role: "primary" | "detail";
+  }) => Promise<void>;
+  goForward: (input: {
+    readonly sessionId: string;
+    readonly role: "primary" | "detail";
+  }) => Promise<void>;
+  reload: (input: {
+    readonly sessionId: string;
+    readonly role: "primary" | "detail";
+  }) => Promise<void>;
+  closeDetail: (sessionId: string) => Promise<void>;
+  closeSession: (sessionId: string) => Promise<void>;
+  openSignInWindow: (input: {
+    readonly sessionId: string;
+    readonly environmentId: EnvironmentId;
+    readonly profileId?: string | undefined;
+    readonly url: string;
+  }) => Promise<void>;
+  onObserveEvent: (
+    listener: (payload: {
+      readonly sessionId: string;
+      readonly event: AppBrowserObserveEvent;
+    }) => void,
+  ) => () => void;
+  onNavStateChange: (listener: (state: DesktopAppBrowserNavState) => void) => () => void;
+  onExternalLink: (listener: (event: DesktopAppBrowserExternalLinkEvent) => void) => () => void;
+  onSignInClosed: (listener: (event: DesktopAppBrowserSignInClosedEvent) => void) => () => void;
 }
 
 export type ConfirmDialogVariant = "default" | "destructive";

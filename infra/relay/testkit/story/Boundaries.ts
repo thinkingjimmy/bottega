@@ -53,6 +53,7 @@ import * as FcmDeliveryQueueSender from "../../src/agentActivity/FcmDeliveryQueu
 import * as IdentityProvider from "../../src/auth/IdentityProvider.ts";
 import * as RelayConfiguration from "../../src/Config.ts";
 import * as CloudflareApiPause from "../../src/environments/CloudflareApiPause.ts";
+import * as EnvironmentConnector from "../../src/environments/EnvironmentConnector.ts";
 import * as EnvironmentCredentials from "../../src/environments/EnvironmentCredentials.ts";
 import * as HostRequests from "../../src/environments/HostRequests.ts";
 import * as ManagedEndpointProvider from "../../src/environments/ManagedEndpointProvider.ts";
@@ -66,6 +67,7 @@ import * as Upstream from "../../src/hooks/upstream.ts";
 import * as CloudMintSigner from "../../src/auth/CloudMintSigner.ts";
 import { refreshDeliveryProof } from "../../src/hooks/deliveryProof.ts";
 import * as RelayRuntime from "../../src/runtime.ts";
+import * as SharedCache from "../../src/SharedCache.ts";
 import * as PGliteRelayDb from "../PGliteRelayDb.ts";
 // bottega: see makeFakeExternalHttp.
 import * as BillingService from "./BillingService.ts";
@@ -404,6 +406,20 @@ const makeFakeCloudflare = (logBoundaryCall: (line: string) => void) => {
       createRecord: (request) =>
         Effect.gen(function* () {
           yield* checkDnsHook("dns.create", request.name, "create-record");
+          const existing = Array.from(state.dnsRecords.values()).find(
+            (record) => record.name === request.name,
+          );
+          if (existing !== undefined) {
+            return yield* new ManagedEndpointProvider.ManagedEndpointDnsClientError({
+              operation: "create-record",
+              hostname: request.name,
+              // The SDK knows the code for an identical record but not the one for another target.
+              cause:
+                existing.content === request.content
+                  ? { _tag: "DnsRecordAlreadyExists", code: 81058, message: "Identical record." }
+                  : { _tag: "BadRequest", message: "A record with that host already exists." },
+            });
+          }
           const id = `dns-${String(nextDnsNum++).padStart(4, "0")}`;
           state.dnsRecords.set(id, {
             id,
@@ -909,6 +925,7 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
   // bottega: what billing keeps for the life of a Worker instance.
   Billing.__resetBillingInstanceStateForTest();
   PlanRequests.__resetPushGateForTest();
+  HostRequests.__resetActiveRequestsForTest();
   ApnsProviderTokens.__resetApnsProviderTokenCacheForTest();
 
   const boundaryCalls: Array<string> = [];
@@ -963,6 +980,8 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
   const apnsJobs: Array<unknown> = [];
   const fcmJobs: Array<unknown> = [];
   const tunnelReleaseJobs: Array<unknown> = [];
+  // bottega: track retry attempts out-of-band so Bottega stories keep inspecting raw queued jobs.
+  const tunnelReleaseAttempts = new WeakMap<object, number>();
   // bottega: the fake records each cleanup's delivery delay so a story can assert it.
   const cleanupJobDelays: Array<number | undefined> = [];
   let cleanupEnqueueFails = false;
@@ -972,6 +991,7 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
     allowHook: (_key: string) => true,
     allowEndpoint: (_key: string) => true,
     allowHostRequestCreate: (_key: string) => true,
+    allowConnectProof: (_key: string) => true,
     allowAgentActivityPublish: (_key: string) => true,
     // bottega: the public list prices.
     allowOffers: (_key: string) => true,
@@ -1039,9 +1059,23 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
     ),
   );
 
+  const sharedEntries = new Map<string, { readonly value: string; readonly expiresAt: number }>();
+  const layerSharedCache = Layer.succeed(SharedCache.SharedCache, {
+    get: Effect.fnUntraced(function* (key) {
+      const entry = sharedEntries.get(key);
+      return entry && entry.expiresAt > (yield* Clock.currentTimeMillis) ? entry.value : undefined;
+    }),
+    put: Effect.fnUntraced(function* (key, value, ttlSeconds) {
+      const expiresAt = (yield* Clock.currentTimeMillis) + ttlSeconds * 1_000;
+      sharedEntries.set(key, { value, expiresAt });
+    }),
+  });
+
   const layerRuntime = RelayRuntime.layerRelayRuntime.pipe(
     Layer.provideMerge(cloudflare.layer.pipe(Layer.provide(CloudflareApiPause.layer))),
-    Layer.provideMerge(Layer.mergeAll(hookInbox.layer, layerAccountEmails, layerQueues)),
+    Layer.provideMerge(
+      Layer.mergeAll(hookInbox.layer, layerAccountEmails, layerQueues, layerSharedCache),
+    ),
     Layer.provideMerge(identity.layer),
     Layer.provideMerge(http.layer),
     Layer.provideMerge(pglite.layer),
@@ -1051,6 +1085,9 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
   const layerRateLimiters = Layer.mergeAll(
     Layer.succeed(HostRequests.HostRequestRateLimiter, {
       allowCreate: (key) => Effect.sync(() => rateLimits.allowHostRequestCreate(key)),
+    }),
+    Layer.succeed(EnvironmentConnector.ConnectProofRateLimiter, {
+      allow: (key) => Effect.sync(() => rateLimits.allowConnectProof(key)),
     }),
     Layer.succeed(AgentActivityPublisher.AgentActivityPublishRateLimiter, {
       allow: (key) => Effect.sync(() => rateLimits.allowAgentActivityPublish(key)),
@@ -1145,22 +1182,30 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
     return { processed: batch.length, acked, retried };
   });
 
-  /** Runs queued tunnel releases through the real consumer; retried jobs go back on the queue. */
+  /** Runs queued tunnel releases through the real consumer; retried jobs go back until they run out. */
   const drainTunnelReleaseQueue = Effect.fn("RelayStory.drainTunnelReleaseQueue")(function* () {
     const batch = tunnelReleaseJobs.splice(0, tunnelReleaseJobs.length);
     let retried = 0;
     const nowDate = DateTime.toDateUtc(yield* DateTime.now);
-    const messages: Array<Cloudflare.Queues.Message<unknown>> = batch.map((body, idx) => ({
-      id: `tunnel-release-msg-${idx + 1}`,
-      timestamp: nowDate,
-      body,
-      attempts: 1,
-      ack: () => {},
-      retry: () => {
-        retried++;
-        tunnelReleaseJobs.push(body);
-      },
-    }));
+    const messages: Array<Cloudflare.Queues.Message<unknown>> = batch.map((body, idx) => {
+      const attempts =
+        typeof body === "object" && body !== null ? (tunnelReleaseAttempts.get(body) ?? 1) : 1;
+      return {
+        id: `tunnel-release-msg-${idx + 1}`,
+        timestamp: nowDate,
+        body,
+        attempts,
+        ack: () => {},
+        retry: () => {
+          if (attempts > ManagedEndpointReleaseQueue.RELEASE_MAX_RETRIES) return;
+          retried++;
+          if (typeof body === "object" && body !== null) {
+            tunnelReleaseAttempts.set(body, attempts + 1);
+          }
+          tunnelReleaseJobs.push(body);
+        },
+      };
+    });
     const result = yield* run(
       ManagedEndpointReleaseQueue.processBatch(Stream.fromIterable(messages)),
     );

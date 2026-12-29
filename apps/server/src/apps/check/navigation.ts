@@ -174,6 +174,66 @@ function navigationInProgram(program: Program, inlineHandler: boolean): boolean 
   return references.some(({ global, scope }) => !scope.binds(global));
 }
 
+/** A strict release must parse every executable asset, including lazy chunks. */
+export function installedScriptIssue(
+  source: string,
+  mode?: ScriptSourceType,
+  handler = false,
+): string | undefined {
+  let program: Program;
+  try {
+    program = parse(source, {
+      ecmaVersion: "latest",
+      sourceType: mode ?? "module",
+      locations: true,
+      allowReturnOutsideFunction: handler,
+    });
+  } catch (cause) {
+    if (mode === undefined && cause instanceof SyntaxError)
+      return installedScriptIssue(source, "script");
+    return "invalid JavaScript";
+  }
+  if (navigationInProgram(program, handler)) return "document navigation";
+  const pending: AnyNode[] = [program];
+  while (pending.length) {
+    const node = pending.pop()!;
+    if (node.type === "CallExpression" || node.type === "NewExpression") {
+      const target = node.callee;
+      const name =
+        target.type === "Identifier"
+          ? target.name
+          : target.type === "MemberExpression"
+            ? propertyName(target)
+            : undefined;
+      if (name === "eval" || name === "Function")
+        return `dynamic execution (${name}) at ${node.loc?.start.line}:${node.loc?.start.column}`;
+    }
+    if (
+      node.type === "Identifier" &&
+      [
+        "localStorage",
+        "sessionStorage",
+        "indexedDB",
+        "XMLHttpRequest",
+        "WebSocket",
+        "EventSource",
+      ].includes(node.name)
+    )
+      return "persistent storage or network access";
+    if (
+      node.type === "CallExpression" &&
+      node.callee.type === "Identifier" &&
+      node.callee.name === "fetch"
+    )
+      return "network access";
+    for (const child of Object.values(node)) {
+      if (Array.isArray(child)) {
+        for (const item of child) if (isNode(item)) pending.push(item);
+      } else if (isNode(child)) pending.push(child);
+    }
+  }
+}
+
 function javascriptNavigates(
   source: string,
   sourceType?: ScriptSourceType,
@@ -195,7 +255,7 @@ function javascriptNavigates(
   return navigationInProgram(program, inlineHandler);
 }
 
-function htmlScriptType(
+export function htmlScriptType(
   type: string | undefined,
   language: string | undefined,
 ): ScriptSourceType | undefined {
@@ -254,6 +314,125 @@ export function inspectHtmlNavigation(source: string, filename: string) {
     );
   }
   return { navigates, scripts };
+}
+
+function isExternalResourceReference(value: string | undefined): boolean {
+  if (!value) return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith("//")) return true;
+  return /^(?:https?|ftp|ws|wss):/i.test(trimmed);
+}
+
+function javascriptHasExternalImport(source: string, sourceType?: ScriptSourceType): boolean {
+  if (
+    !source.includes("://") &&
+    !source.includes("//") &&
+    !source.includes("esm.sh") &&
+    !source.includes("jsdelivr")
+  ) {
+    return false;
+  }
+  let program: Program;
+  try {
+    program = parse(source, {
+      ecmaVersion: "latest",
+      sourceType: sourceType ?? "module",
+    });
+  } catch (cause) {
+    if (cause instanceof SyntaxError) {
+      return sourceType === undefined && javascriptHasExternalImport(source, "script");
+    }
+    throw cause;
+  }
+  let found = false;
+  const visit = (node: AnyNode) => {
+    if (found) return;
+    if (
+      (node.type === "ImportDeclaration" ||
+        node.type === "ExportAllDeclaration" ||
+        node.type === "ExportNamedDeclaration") &&
+      node.source &&
+      node.source.type === "Literal" &&
+      typeof node.source.value === "string" &&
+      isExternalResourceReference(node.source.value)
+    ) {
+      found = true;
+      return;
+    }
+    if (
+      node.type === "ImportExpression" &&
+      node.source.type === "Literal" &&
+      typeof node.source.value === "string" &&
+      isExternalResourceReference(node.source.value)
+    ) {
+      found = true;
+      return;
+    }
+    for (const child of Object.values(node)) {
+      if (Array.isArray(child)) {
+        for (const item of child) {
+          if (isNode(item)) visit(item);
+        }
+      } else if (isNode(child)) {
+        visit(child);
+      }
+    }
+  };
+  visit(program);
+  return found;
+}
+
+export function inspectHtmlExternalResources(source: string): boolean {
+  const nodes: DefaultTreeAdapterTypes.Node[] = [parseHtml(source)];
+  for (;;) {
+    const node = nodes.pop();
+    if (!node) break;
+    if ("childNodes" in node) {
+      for (const child of node.childNodes) nodes.push(child);
+    }
+    if (!html.isElementNode(node)) continue;
+    const attribute = (name: string) => node.attrs.find((attr) => attr.name === name)?.value;
+    if (node.tagName === "base" || node.tagName === "object" || node.tagName === "embed") {
+      return true;
+    }
+    if (node.tagName === "script") {
+      const src = attribute("src");
+      if (isExternalResourceReference(src)) return true;
+      if (src === undefined) {
+        const text = node.childNodes.find(html.isTextNode)?.value ?? "";
+        const sourceType = htmlScriptType(attribute("type"), attribute("language"));
+        if (javascriptHasExternalImport(text, sourceType)) return true;
+      }
+    }
+    if (node.tagName === "link" && isExternalResourceReference(attribute("href"))) return true;
+    if (
+      (node.tagName === "iframe" ||
+        node.tagName === "img" ||
+        node.tagName === "audio" ||
+        node.tagName === "video" ||
+        node.tagName === "source") &&
+      isExternalResourceReference(attribute("src"))
+    ) {
+      return true;
+    }
+    if (node.tagName === "form" && isExternalResourceReference(attribute("action"))) return true;
+  }
+  return false;
+}
+
+export function scriptHasExternalResources(
+  source: string,
+  filename: string,
+  modes: ReadonlySet<ScriptSourceType> | undefined,
+): boolean {
+  if (modes) {
+    for (const mode of modes) {
+      if (javascriptHasExternalImport(source, mode)) return true;
+    }
+    return false;
+  }
+  return javascriptHasExternalImport(source, /\.mjs$/i.test(filename) ? "module" : undefined);
 }
 
 export function scriptNavigatesAway(

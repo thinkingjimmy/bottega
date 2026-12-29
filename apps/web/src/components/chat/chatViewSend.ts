@@ -45,6 +45,7 @@ import {
   readFileAsDataUrl,
   waitForRevertedMessage,
 } from "../ChatView.logic";
+import { restoreDraftAttachments } from "./restoreDraftAttachments";
 
 // Kept per route so a send in flight, and the multiple-model selections, survive
 // ChatView remounting while the user navigates.
@@ -241,8 +242,7 @@ export function restoreComposerDraft(
   if (snapshot.designOptions && !current?.designOptions) {
     store.setDesignOptions(draftTarget, snapshot.designOptions);
   }
-  store.addImages(draftTarget, images);
-  store.addFiles(draftTarget, snapshot.files);
+  restoreDraftAttachments(draftTarget, images, snapshot.files);
   store.setTerminalContexts(
     draftTarget,
     withRestored(current?.terminalContexts, snapshot.terminalContexts, (context) => context.id),

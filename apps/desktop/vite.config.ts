@@ -10,7 +10,12 @@ import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
 import { testWorkerLimit } from "../../packages/shared/src/testing/workerLimit.ts";
 
 const repoEnv = loadRepoEnv();
-const domTests = ["src/preview/PickPreload.test.ts"];
+const domTests = [
+  "src/preview/PickPreload.test.ts",
+  // bottega: DOM unit tests for the App Browser sanitized card snapshot observer.
+  "src/bottega/appBrowser/cardSnapshot.test.ts",
+  "src/bottega/appBrowser/AppBrowserPreload.test.ts",
+];
 
 // Install only bundle externals; the server bundle already carries its dependency tree.
 const isMainProcessExternal = (id: string) =>

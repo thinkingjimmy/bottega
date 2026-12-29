@@ -12,6 +12,7 @@ import {
   type OpenArtifactThreadState,
   type SpaceArtifactToolbarAction,
   type SpaceArtifactToolbarConfig,
+  type SpaceArtifactToolbarHeaderStage,
 } from "@t3tools/contracts/bottega";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type {
@@ -104,8 +105,13 @@ function useThreadArtifactToolbarConfig(
 
 function buildThreadArtifactToolbarConfig(
   insets: MultiColumnArtifactHeaderInsets,
-  closeCardLabel?: string,
+  moreToolsLabel?: string,
+  headerStage?: SpaceArtifactToolbarHeaderStage,
+  cardFocused?: boolean,
+  cardHeaderHovered?: boolean,
+  cardHostHoverOnly?: boolean,
 ): SpaceArtifactToolbarConfig {
+  const effectiveFocused = cardFocused !== false;
   return {
     showBack: false,
     showMore: false,
@@ -113,9 +119,13 @@ function buildThreadArtifactToolbarConfig(
     insetLeft: insets.insetLeft,
     insetRight: insets.insetRight,
     toolbarHeight: insets.toolbarHeight,
+    headerStage: headerStage ?? "full",
+    cardFocused: effectiveFocused,
+    cardHeaderHovered: !effectiveFocused && cardHeaderHovered === true,
+    ...(cardHostHoverOnly === true ? { cardHostHoverOnly: true } : {}),
     labels: {
       ...EMPTY_THREAD_ARTIFACT_TOOLBAR_LABELS,
-      ...(closeCardLabel ? { closeCard: closeCardLabel } : {}),
+      ...(moreToolsLabel ? { more: moreToolsLabel } : {}),
     },
   };
 }
@@ -287,57 +297,29 @@ export function useMultiColumnArtifactToolbarSync({
   const artifactId = isThreadArtifact ? extractThreadArtifactId(snapshot) : null;
   const serverReadyState = `${snapshot?.navStatus._tag ?? "none"}:${streamSettled ? "1" : "0"}`;
   const onServerControlChange = cardContext?.onServerControlChange;
-  const onCloseCard = cardContext?.onCloseCard;
-  const closeCardLabel = onCloseCard ? gt`Close preview` : undefined;
-  const handleCardClose = useEffectEvent(() => {
-    onCloseCard?.();
+  const onGuestHeaderHoverChange = cardContext?.onGuestHeaderHoverChange;
+  const moreToolsLabel = gt`More tools`;
+  const handleGuestHeaderHoverChange = useEffectEvent((hovered: boolean) => {
+    onGuestHeaderHoverChange?.(hovered);
   });
-  const cardCloseChangeStream = useAtomValue(
-    isThreadArtifact && runtime === "server" && onCloseCard
-      ? openArtifactChanges({ environmentId: threadRef.environmentId, input: {} })
-      : IDLE_OPEN_ARTIFACT_CHANGE,
-  );
-  const latestCardCloseChange =
-    cardCloseChangeStream._tag === "Success" ? cardCloseChangeStream.value : null;
-  const handledCardCloseEventIdRef = useRef<string | null>(null);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Handles Open Artifact title-menu Close preview actions from Desktop webview bridge.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Propagates guest Open Artifact header hover from native Electron webviews (both desktop and local nativeServerTab runtimes) to the host card overlay.
   useEffect(() => {
-    if (!isThreadArtifact || runtime !== "desktop" || !onCloseCard || !runtimeTabId) return;
-    const onDesktopCardClose = (event: Event) => {
-      const detail = (event as CustomEvent<{ readonly runtimeTabId?: string }>).detail;
-      if (detail?.runtimeTabId === runtimeTabId) handleCardClose();
+    if (!isThreadArtifact || !onGuestHeaderHoverChange || !runtimeTabId) return;
+    const onDesktopHeaderHover = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{ readonly runtimeTabId?: string; readonly hovered?: boolean }>
+      ).detail;
+      if (detail?.runtimeTabId === runtimeTabId) {
+        handleGuestHeaderHoverChange(detail.hovered === true);
+      }
     };
-    window.addEventListener("bottega:thread-artifact-card-close", onDesktopCardClose);
+    window.addEventListener("bottega:thread-artifact-header-hover", onDesktopHeaderHover);
     return () => {
-      window.removeEventListener("bottega:thread-artifact-card-close", onDesktopCardClose);
+      window.removeEventListener("bottega:thread-artifact-header-hover", onDesktopHeaderHover);
+      handleGuestHeaderHoverChange(false);
     };
-  }, [isThreadArtifact, onCloseCard, runtime, runtimeTabId]);
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Handles Open Artifact title-menu Close preview actions from Server stream bridge.
-  useEffect(() => {
-    if (
-      !isThreadArtifact ||
-      runtime !== "server" ||
-      !onCloseCard ||
-      !latestCardCloseChange?.eventId
-    ) {
-      return;
-    }
-    if (handledCardCloseEventIdRef.current === latestCardCloseChange.eventId) return;
-    if (latestCardCloseChange.reason !== "card_close") return;
-    const matchesTab =
-      latestCardCloseChange.tabId !== undefined &&
-      tabId !== null &&
-      latestCardCloseChange.tabId === tabId;
-    const matchesArtifact =
-      latestCardCloseChange.tabId === undefined &&
-      artifactId !== null &&
-      latestCardCloseChange.id === artifactId;
-    if (!matchesTab && !matchesArtifact) return;
-    handledCardCloseEventIdRef.current = latestCardCloseChange.eventId;
-    handleCardClose();
-  }, [artifactId, isThreadArtifact, latestCardCloseChange, onCloseCard, runtime, tabId]);
+  }, [isThreadArtifact, onGuestHeaderHoverChange, runtimeTabId]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Reports live server toolbar control (streamed controller or native desktop owner) to MultiColumnCardFrame.
   useEffect(() => {
@@ -356,6 +338,10 @@ export function useMultiColumnArtifactToolbarSync({
   const insetLeft = canMerge ? cardContext.insets.insetLeft : null;
   const insetRight = canMerge ? cardContext.insets.insetRight : null;
   const toolbarHeight = canMerge ? cardContext.insets.toolbarHeight : null;
+  const headerStage = canMerge ? cardContext.headerStage : undefined;
+  const cardFocused = canMerge ? cardContext.focused : undefined;
+  const cardHeaderHovered = canMerge ? cardContext.headerHovered : undefined;
+  const cardHostHoverOnly = canMerge ? cardContext.hostHoverOnly : undefined;
 
   const pushedDesktopTabRef = useRef<string | null>(null);
   const serverReconcilerRef = useRef<ServerToolbarReconcilerState | null>(null);
@@ -364,7 +350,14 @@ export function useMultiColumnArtifactToolbarSync({
   useEffect(() => {
     const config =
       insetLeft !== null && insetRight !== null && toolbarHeight !== null
-        ? buildThreadArtifactToolbarConfig({ insetLeft, insetRight, toolbarHeight }, closeCardLabel)
+        ? buildThreadArtifactToolbarConfig(
+            { insetLeft, insetRight, toolbarHeight },
+            moreToolsLabel,
+            headerStage,
+            cardFocused,
+            cardHeaderHovered,
+            cardHostHoverOnly,
+          )
         : null;
     if (runtime !== "desktop" || !runtimeTabId) {
       if (pushedDesktopTabRef.current) {
@@ -384,7 +377,18 @@ export function useMultiColumnArtifactToolbarSync({
       setThreadArtifactToolbarConfig(runtimeTabId, null);
       pushedDesktopTabRef.current = null;
     }
-  }, [closeCardLabel, insetLeft, insetRight, runtime, runtimeTabId, toolbarHeight]);
+  }, [
+    cardFocused,
+    cardHeaderHovered,
+    cardHostHoverOnly,
+    headerStage,
+    insetLeft,
+    insetRight,
+    moreToolsLabel,
+    runtime,
+    runtimeTabId,
+    toolbarHeight,
+  ]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Resets Desktop thread artifact merged-header insets if the card unmounts while the webview stays hosted.
   useEffect(() => {
@@ -412,7 +416,14 @@ export function useMultiColumnArtifactToolbarSync({
     state.environmentId = threadRef.environmentId;
     const config =
       insetLeft !== null && insetRight !== null && toolbarHeight !== null
-        ? buildThreadArtifactToolbarConfig({ insetLeft, insetRight, toolbarHeight }, closeCardLabel)
+        ? buildThreadArtifactToolbarConfig(
+            { insetLeft, insetRight, toolbarHeight },
+            moreToolsLabel,
+            headerStage,
+            cardFocused,
+            cardHeaderHovered,
+            cardHostHoverOnly,
+          )
         : null;
     if (!canControlServerToolbar) {
       state.desired = null;
@@ -444,9 +455,13 @@ export function useMultiColumnArtifactToolbarSync({
   }, [
     artifactId,
     canControlServerToolbar,
-    closeCardLabel,
+    cardFocused,
+    cardHeaderHovered,
+    cardHostHoverOnly,
+    headerStage,
     insetLeft,
     insetRight,
+    moreToolsLabel,
     registry,
     runtime,
     serverControlGeneration,
@@ -713,10 +728,10 @@ export function useArtifactWebviewBridge({
         ...(event.replayId !== undefined ? { replayId: event.replayId } : {}),
       };
       window.dispatchEvent(new CustomEvent("bottega:space-comment-needs-chat", { detail }));
-    } else if (event.kind === "card_close") {
+    } else if (event.kind === "thread_header_hover") {
       window.dispatchEvent(
-        new CustomEvent("bottega:thread-artifact-card-close", {
-          detail: { runtimeTabId, artifactId: event.artifactId },
+        new CustomEvent("bottega:thread-artifact-header-hover", {
+          detail: { runtimeTabId, hovered: event.hovered === true },
         }),
       );
     } else if (

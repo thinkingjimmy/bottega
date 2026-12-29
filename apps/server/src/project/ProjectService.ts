@@ -831,7 +831,9 @@ export const make = Effect.gen(function* () {
               const root = yield* fileSystem.stat(current.workspaceRoot).pipe(
                 Effect.map((stat) => (stat.type === "Directory" ? "present" : "missing")),
                 Effect.catch((error) =>
-                  Effect.succeed(error.reason._tag === "NotFound" ? "missing" : "unreadable"),
+                  Effect.succeed(
+                    WorkspacePaths.isUnreachableFolder(error) ? "missing" : "unreadable",
+                  ),
                 ),
               );
               if (root === "unreadable") {
@@ -851,14 +853,14 @@ export const make = Effect.gen(function* () {
               }
             }
             const root = command.workspaceRoot ?? current.workspaceRoot;
+            // An empty relative path also matches spellings that differ only in case on Windows.
+            const sameFolder = (left: string, right: string) => path.relative(left, right) === "";
             // Moving the project's folder re-checks the folders it keeps tracking.
-            const untracked = new Set(
-              (input.untrackFolders ?? []).map((entry) => path.resolve(entry)),
-            );
+            const untracked = input.untrackFolders ?? [];
             const tracking = input.trackFolders ?? [];
             if (
               input.trackedFolders === undefined &&
-              untracked.size === 0 &&
+              untracked.length === 0 &&
               tracking.length === 0 &&
               root === current.workspaceRoot
             )
@@ -866,7 +868,9 @@ export const make = Effect.gen(function* () {
             const listed: ReadonlyArray<ProjectTrackedFolder> =
               input.trackedFolders ?? current.trackedFolders;
             const kept = listed.filter(
-              (folder) => folder.discovered !== true && !untracked.has(path.resolve(folder.path)),
+              (folder) =>
+                folder.discovered !== true &&
+                !untracked.some((entry) => sameFolder(entry, folder.path)),
             );
             const trackedFolders = yield* normalizeTrackedFolders(
               input.projectId,
@@ -874,8 +878,7 @@ export const make = Effect.gen(function* () {
               [
                 ...kept,
                 ...tracking.filter(
-                  (folder) =>
-                    !kept.some((entry) => path.resolve(entry.path) === path.resolve(folder.path)),
+                  (folder) => !kept.some((entry) => sameFolder(entry.path, folder.path)),
                 ),
               ],
               current.trackedFolders,
@@ -1145,14 +1148,17 @@ export const make = Effect.gen(function* () {
     return yield* Effect.forEach(activeShells, enrichShell, { concurrency: 16 });
   });
 
-  const listRows = projects
-    .list()
-    .pipe(
-      Effect.mapError((cause) => new ProjectOperationError({ operation: "list-projects", cause })),
-    );
+  const listRows = (options?: Parameters<typeof projects.list>[0]) =>
+    projects
+      .list(options)
+      .pipe(
+        Effect.mapError(
+          (cause) => new ProjectOperationError({ operation: "list-projects", cause }),
+        ),
+      );
 
   const snapshot = Effect.gen(function* () {
-    const allRows = yield* listRows;
+    const allRows = yield* listRows();
     // bottega: Hide moved-out projects from active project snapshots without deleting historical threads.
     const rows =
       projectMoveFence === undefined
@@ -1167,12 +1173,18 @@ export const make = Effect.gen(function* () {
 
   const listPage: ProjectService["Service"]["listPage"] = Effect.fn("ProjectService.listPage")(
     function* ({ cursor, limit }) {
-      const rows = (yield* listRows).filter(
-        (project) =>
-          project.deletedAt === null && projectMoveFence?.isMovedOut(project.projectId) !== true,
-      );
+      // bottega: Keep SQL pagination when no projects are moved out; filter moved-out projects otherwise.
+      const rows =
+        projectMoveFence === undefined || projectMoveFence.listMovedOut().length === 0
+          ? yield* listRows({ page: { cursor, limit: limit + 1 } })
+          : (yield* listRows())
+              .filter(
+                (project) =>
+                  project.deletedAt === null && !projectMoveFence.isMovedOut(project.projectId),
+              )
+              .slice(cursor, cursor + limit + 1);
       const projects = yield* Effect.forEach(
-        rows.slice(cursor, cursor + limit),
+        rows.slice(0, limit),
         (row) =>
           // A catalog lookup needs repository identities. Refreshing every project's folders
           // here competes with turn startup for the same filesystem workers.
@@ -1188,7 +1200,7 @@ export const make = Effect.gen(function* () {
           ),
         { concurrency: 8 },
       );
-      return { projects, nextCursor: cursor + limit < rows.length ? cursor + limit : null };
+      return { projects, nextCursor: rows.length > limit ? cursor + limit : null };
     },
   );
 

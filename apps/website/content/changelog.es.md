@@ -2,6 +2,51 @@
 
 Este archivo registra hitos del producto, no iteraciones internas de implementación.
 
+## 2026-12-29 — v0.2.11
+
+- En el ordenador, instala una aplicación de proyecto una sola vez y elige con qué proyectos puede trabajar.
+- Revisa qué archivos quiere leer o modificar la aplicación y decide si quieres permitir solo la lectura.
+- Puedes desvincular un proyecto en cualquier momento sin perder sus archivos ni los borradores guardados.
+- Para instalar el lector de X de Bottega en el ordenador, pega el enlace al repositorio o a una versión de GitHub en Aplicaciones → Instalar desde enlace.
+- En el móvil, al deslizar para volver al inicio desde una conversación, curva el gesto hacia abajo y suelta sobre Posponer o Resolver.
+- Desliza en línea recta para volver al inicio sin cambiar el estado de la conversación.
+- En el móvil, la lista de conversaciones tiene más espacio y puedes consultar el uso en Ajustes.
+- En Multicolumna, puedes cerrar la tarjeta de una conversación sin marcarla como resuelta.
+- Usa el menú de tarjetas cerradas para volver a abrir conversaciones, herramientas y vistas previas.
+- Al editar un mensaje en cola, se conservan la salida del terminal, los comentarios de revisión y las anotaciones de la vista previa que añadiste.
+- Al enviar un mensaje en una conversación larga en el ordenador o en la web, la vista ya no salta al principio.
+- En el ordenador y en la web, puedes buscar en todas las páginas de un PDF abierto desde el chat.
+- Cuando se reanuda el control remoto, Bottega Connect vuelve a conectar los dispositivos de confianza sin que tengas que reiniciar la aplicación.
+- Si descartas una alerta de inicio de sesión, no volverás a verla al abrir Bottega.
+- Al abrir Actualizaciones de software en el ordenador, Bottega busca una versión más reciente aunque ya hayas descargado una actualización.
+
+## 2026-12-27 — v0.2.10
+
+- En el ordenador y en la web, si tu proveedor lo permite, selecciona un fragmento de una respuesta y pulsa Preguntar para ver la explicación junto al texto.
+- Sigue preguntando allí, lleva la conversación a un chat lateral o añade la respuesta al chat principal.
+- En el ordenador o en la web, abre Plantillas en Espacio para explorar las plantillas oficiales de Open Artifact e instalarlas en el ordenador que elijas.
+- Al crear algo en Espacio desde el móvil, elige una de las plantillas instaladas en el ordenador conectado.
+- En el ordenador, instala el lector de X de Bottega desde su enlace oficial y decide si quieres guardar un historial de lectura de la página de inicio de X.
+- En la web y en el móvil, consulta el historial de lectura guardado en Espacio.
+- Cuando cambias de red, Bottega Connect mantiene los borradores y las tareas en curso en el mismo ordenador.
+- Si un agente pierde el acceso a otro ordenador, Connect indica si debes volver a conectarte o renovar la autorización.
+  ![Connect ofrece Reintentar conexión si un ordenador no responde y Volver a autorizar si el permiso ha caducado.](/changelog/v0.2.10/connect-actions.png)
+- Si abres la aplicación de escritorio sin conexión, Connect vuelve a iniciar sesión cuando se restablece la red.
+- En Apariencia, elige qué datos muestra cada conversación en la barra lateral y guarda diseños distintos para las carpetas de proyecto y la bandeja de entrada.
+- En el móvil, contrae la sección Fijados para dejar espacio a otras conversaciones sin perder de vista el número de elementos fijados.
+- En el selector de proyectos de la barra lateral del ordenador, abre Todos los entornos para filtrar por ordenador sin ocultar la lista de proyectos.
+  ![Un submenú muestra los ordenadores Laptop y Studio junto al selector de proyectos.](/changelog/v0.2.10/project-filter.png)
+- En el ordenador, busca el proyecto de destino y pulsa Intro para mover una conversación sin trasladar sus archivos.
+- En Multicolumna, pasa el puntero sobre una conversación o una herramienta minimizada de la barra superior para ver una vista previa.
+- Al editar un grupo, puedes explorar iconos, emojis y monogramas sin cambiar el icono actual hasta que elijas otro.
+- Ya puedes elegir GitHub Copilot como proveedor integrado.
+- Conecta tu servidor de Bitbucket Data Center en los ajustes de control de versiones.
+- En el móvil, actualiza varios proveedores a la vez y elige qué modelos aparecen en el selector y en qué orden.
+- En el ordenador, usa Aplicar a todos para copiar la selección de modelo a los equipos que lo admitan.
+- En Windows y Linux con bandeja del sistema, activa «Seguir ejecutándose en la bandeja» en Experimentos para mantener activos los agentes y las conexiones remotas al cerrar la ventana.
+- Los enlaces a los artefactos de una pull request abren directamente la pestaña Artefactos.
+- Ya puedes volver a abrir las conversaciones que no se cargaban después de que una tarea generara una gran cantidad de datos.
+
 ## 2026-12-25 — v0.2.9
 
 - En el ordenador, activa Grupos de hilos y Multicolumna en Experimentos y arrastra una conversación de la barra lateral sobre otra para agruparlas.

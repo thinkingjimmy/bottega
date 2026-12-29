@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * [INPUT]: A frozen release commit, local Xcode and an optional iOS runtime.
- * [OUTPUT]: One native M7 report and the verified simulator build used for this run.
+ * [OUTPUT]: One native M7 report and a pin for the client that passed acceptance.
  * [POS]: Isolates pairing and test state while reusing the compiled development client.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -16,6 +16,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import { mobileRelease } from "./bottega-mobile-release.ts";
+import { lockCache, prepareReleaseCache, recordAcceptedClient } from "./bottega-release-cache.ts";
 import { nativeBuildMode } from "./mobile-native-client.ts";
 
 type Simctl = (...args: string[]) => string;
@@ -86,7 +87,8 @@ async function main() {
       runtime: { type: "string" },
     },
   });
-  const { version, commit, work, runs, evidence } = mobileRelease(values.version, values.commit);
+  const release = mobileRelease(values.version, values.commit);
+  const { version, commit, runs, evidence } = release;
   const local = await localReleaseEnvironment(process.env);
   if (values.runtime && !/^com\.apple\.CoreSimulator\.SimRuntime\.iOS-[\w-]+$/.test(values.runtime))
     throw new Error("Use an installed iOS runtime identifier from xcrun simctl list runtimes.");
@@ -96,6 +98,8 @@ async function main() {
       maxBuffer: 8 * 1024 * 1024,
     });
   NodeChildProcess.execFileSync("xcrun", ["--find", "xcodebuild"]);
+  const { simulator } = prepareReleaseCache(release);
+  using _lock = lockCache(simulator);
   const reports = NodePath.join(evidence, "acceptance");
   NodeFS.mkdirSync(reports, { recursive: true });
   NodeFS.mkdirSync(runs, { recursive: true });
@@ -137,8 +141,7 @@ async function main() {
     BOTTEGA_E2E_FOCUS_MODE: "background",
     T3_NATIVE_CLIENT_CACHE: "off",
     T3_NATIVE_CLIENT_BUILD: "local",
-    BOTTEGA_IOS_SIMULATOR_CACHE_DIR:
-      process.env.BOTTEGA_IOS_SIMULATOR_CACHE_DIR ?? NodePath.join(work, "cache", "ios-m7"),
+    BOTTEGA_IOS_SIMULATOR_CACHE_DIR: simulator,
     BOTTEGA_M7_REPORT_DIR: out,
     AGENT_DEVICE_STATE_DIR: NodePath.join(session.path, "device"),
     // Metro prefetches a read-only DevTools bundle. Keep it in its usual cache outside HOME.
@@ -227,6 +230,8 @@ async function main() {
   )
     throw new Error("Missing successful native iOS acceptance and sync measurement.");
   record("M7 passed and simulator removed");
+  const client = JSON.parse(NodeFS.readFileSync(NodePath.join(out, "client.json"), "utf8"));
+  recordAcceptedClient(release, client.artifact);
 }
 
 if (import.meta.main) await main();

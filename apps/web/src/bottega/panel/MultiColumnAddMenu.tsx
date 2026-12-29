@@ -384,6 +384,9 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
   ): MultiColumnCard | null => {
     for (const card of [...props.deck.openCards, ...props.deck.allMinimizedCards]) {
       if (card.surface.kind !== "preview" || !card.surface.resourceId) continue;
+      const previewEnvId =
+        card.surface.targetThreadRef?.environmentId ?? props.threadRef.environmentId;
+      if (previewEnvId !== artifact.environmentId) continue;
       const snapshot = props.previewSessions[card.surface.resourceId];
       const sessionItemId = snapshot?.artifactItemId;
       if (!sessionItemId) continue;
@@ -477,8 +480,8 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
         render={
           <Button
             ref={triggerRef}
-            variant={props.compactTrigger ? "ghost-muted" : "outline"}
-            size={props.compactTrigger ? "icon-xs" : "compact"}
+            variant={props.compactTrigger ? "ghost-muted" : "default"}
+            size={props.compactTrigger ? "icon-xs" : "sm-pill"}
             className="[-webkit-app-region:no-drag]"
             data-multi-column-add-button=""
             aria-label={gt`Add card`}
@@ -529,14 +532,31 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
                 const Icon = artifact.artifactType
                   ? artifactTypeIcons[artifact.artifactType]
                   : BoxesIcon;
-                const existingCard = findExistingArtifactCard(artifact);
-                const isAlreadyOpen =
-                  existingCard !== null && props.deck.openCards.includes(existingCard);
-                const isMinimized =
-                  existingCard !== null && props.deck.allMinimizedCards.includes(existingCard);
-                const opensAsCard = canOpenArtifactInGroupCard(artifact) || existingCard !== null;
+                const groupEntry =
+                  props.groupContext?.groupArtifacts?.getEntryState(
+                    artifact.environmentId,
+                    artifact.artifactId,
+                  ) ?? null;
+                const existingCard = groupEntry ? null : findExistingArtifactCard(artifact);
+                const isAlreadyOpen = groupEntry
+                  ? groupEntry.visible
+                  : existingCard !== null && props.deck.openCards.includes(existingCard);
+                const isMinimized = groupEntry
+                  ? groupEntry.minimized
+                  : existingCard !== null && props.deck.allMinimizedCards.includes(existingCard);
+                const opensAsCard =
+                  canOpenArtifactInGroupCard(artifact) ||
+                  existingCard !== null ||
+                  groupEntry !== null;
+                const canRevealExisting = groupEntry
+                  ? groupEntry.canReveal
+                  : addState.artifact.canAddNew;
                 const blockedByLimit =
-                  opensAsCard && !isAlreadyOpen && !addState.artifact.canAddNew;
+                  opensAsCard &&
+                  !isAlreadyOpen &&
+                  (groupEntry !== null || isMinimized
+                    ? !canRevealExisting
+                    : !addState.artifact.canAddNew);
                 const showSourceSubtitle =
                   groupArtifacts.hasMultipleSources && artifact.sourceThreadTitle !== null;
 
@@ -550,7 +570,13 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
                         : undefined
                     }
                     onClick={() => {
-                      if (isMinimized && existingCard) {
+                      if (groupEntry) {
+                        if (groupEntry.visible) {
+                          groupEntry.onFocus();
+                        } else {
+                          groupEntry.onRestore();
+                        }
+                      } else if (isMinimized && existingCard) {
                         props.onRestoreCard(existingCard);
                       } else if (isAlreadyOpen && existingCard) {
                         props.onFocusCard(existingCard);

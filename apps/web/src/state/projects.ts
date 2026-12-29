@@ -53,7 +53,7 @@ export const projectIconFallbacksByKeyAtom = Atom.family((settings: ProjectGroup
 const EMPTY_ICON_FALLBACKS = [] as const;
 
 export function useProjectIconFallbacks(
-  project: EnvironmentProject | null,
+  project: Pick<EnvironmentProject, "environmentId" | "id"> | null,
   settings: ProjectGroupingSettings,
 ) {
   const key = project ? `${project.environmentId}:${project.id}` : null;

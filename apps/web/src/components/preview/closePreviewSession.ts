@@ -21,6 +21,10 @@ interface ClosePreviewSessionInput<E> {
   readonly snapshot: PreviewSessionSnapshot | null;
   readonly tabId: string;
   readonly threadRef: ScopedThreadRef;
+  // bottega: Preserve the panel host thread when a fork or group member closes an inherited preview.
+  readonly panelHostThreadRef?: ScopedThreadRef | undefined;
+  // bottega: Skip closed-view history when closing suppressed duplicate group artifact peers.
+  readonly rememberClosed?: boolean | undefined;
 }
 
 export async function closePreviewSession<E>(
@@ -45,10 +49,13 @@ export async function closePreviewSession<E>(
     return result;
   }
   if (keepMounted) beginPreviewSessionClose(input.threadRef, input.tabId);
-  if (input.snapshot) {
+  // bottega: Skip closed-view history when releasing suppressed duplicate peers of a merged card.
+  if (input.snapshot && input.rememberClosed !== false) {
     useClosedViewStore.getState().remember({
       kind: "browser",
       threadRef: input.threadRef,
+      // bottega: Record the panel host alongside the preview owner so forks can see and reopen inherited artifacts.
+      ...(input.panelHostThreadRef ? { panelHostThreadRef: input.panelHostThreadRef } : {}),
       snapshot: input.snapshot,
     });
   }

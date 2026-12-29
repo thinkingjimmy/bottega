@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./bottega/baseEnvelope": "./src/bottega/baseEnvelope.ts",
     "./bottega/artifactLinks": "./src/bottega/artifactLinks.ts",
     "./bottega/threadRequests": "./src/bottega/threadRequests.ts",
     "./bottega/contextBreakdown": "./src/bottega/contextBreakdown.ts",
@@ -49,6 +50,10 @@
     "./bottega/connectPurchaseReturn": {
       "types": "./src/bottega/connectPurchaseReturn.ts",
       "import": "./src/bottega/connectPurchaseReturn.ts"
+    },
+    "./bottega/appInstallLinks": {
+      "types": "./src/bottega/appInstallLinks.ts",
+      "import": "./src/bottega/appInstallLinks.ts"
     },
     "./bottega/connectSignIn": {
       "types": "./src/bottega/connectSignIn.ts",
@@ -469,6 +474,10 @@
     "./pullRequestComposerTrigger": {
       "types": "./src/pullRequestComposerTrigger.ts",
       "import": "./src/pullRequestComposerTrigger.ts"
+    },
+    "./composerCodeFence": {
+      "types": "./src/composerCodeFence.ts",
+      "import": "./src/composerCodeFence.ts"
     },
     "./composerInlineTokens": {
       "types": "./src/composerInlineTokens.ts",
@@ -905,6 +914,18 @@
     "./markdownRanges": {
       "types": "./src/markdownRanges.ts",
       "import": "./src/markdownRanges.ts"
+    },
+    "./listedModels": {
+      "types": "./src/listedModels.ts",
+      "import": "./src/listedModels.ts"
+    },
+    "./markdownDisplayMath": {
+      "types": "./src/markdownDisplayMath.ts",
+      "import": "./src/markdownDisplayMath.ts"
+    },
+    "./repositoryProjects": {
+      "types": "./src/repositoryProjects.ts",
+      "import": "./src/repositoryProjects.ts"
     }
   },
   "scripts": {
@@ -919,6 +940,7 @@
     "ffi-rs": "1.3.7",
     "gt-i18n": "12.0.0",
     "hast-util-sanitize": "^5.0.2",
+    "jose": "catalog:",
     "jsonc-parser": "catalog:",
     "jszip": "catalog:",
     "mdast-util-directive": "catalog:",

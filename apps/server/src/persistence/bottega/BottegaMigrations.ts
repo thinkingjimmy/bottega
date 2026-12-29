@@ -23,6 +23,20 @@ import Migration0011 from "./011_PeerRecovery.ts";
 import Migration0012 from "./012_RevokedPeerLinks.ts";
 import Migration0013 from "./013_SignOutDelegation.ts";
 import Migration0014 from "./014_InlineQuestions.ts";
+import Migration0015 from "./015_AppData.ts";
+import Migration0016 from "./016_InstalledApps.ts";
+import Migration0028 from "./028_BaseSuspensions.ts";
+import Migration0027 from "./027_BaseEnrollments.ts";
+import Migration0026 from "./026_BasePages.ts";
+import Migration0025 from "./025_BaseChannelExpiry.ts";
+import Migration0024 from "./024_BaseLifetimes.ts";
+import Migration0023 from "./023_BaseReferences.ts";
+import Migration0022 from "./022_BaseAccess.ts";
+import Migration0021 from "./021_AppAiSources.ts";
+import Migration0020 from "./020_WorkspaceGrants.ts";
+import Migration0019 from "./019_ProjectAppInstalls.ts";
+import Migration0018 from "./018_AppClientSurface.ts";
+import Migration0017 from "./017_AppDataSchemaFloor.ts";
 import { hasLateUpstreamMigrations, runLateUpstreamMigrations } from "./lateUpstreamMigrations.ts";
 
 // Upstream numbers its migrations in `effect_sql_migrations`, and its migrator runs only the ids
@@ -45,6 +59,20 @@ const entries = [
   [12, "RevokedPeerLinks", Migration0012],
   [13, "SignOutDelegation", Migration0013],
   [14, "InlineQuestions", Migration0014],
+  [15, "AppData", Migration0015],
+  [16, "InstalledApps", Migration0016],
+  [17, "AppDataSchemaFloor", Migration0017],
+  [18, "AppClientSurface", Migration0018],
+  [19, "ProjectAppInstalls", Migration0019],
+  [20, "WorkspaceGrants", Migration0020],
+  [21, "AppAiSources", Migration0021],
+  [22, "BaseAccess", Migration0022],
+  [23, "BaseReferences", Migration0023],
+  [24, "BaseLifetimes", Migration0024],
+  [25, "BaseChannelExpiry", Migration0025],
+  [26, "BasePages", Migration0026],
+  [27, "BaseEnrollments", Migration0027],
+  [28, "BaseSuspensions", Migration0028],
 ] as const;
 
 export const bottegaMigrationManifest = entries.map(([id, name]) => [id, name] as const);

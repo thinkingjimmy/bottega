@@ -594,6 +594,8 @@ export function buildConnectDeviceList(input: {
   readonly hostUpdateVersion: string | null;
   readonly environments: ReadonlyArray<EnvironmentPresentation>;
   readonly discoveredEnvironments: ReadonlyMap<string, Discovery.RelayDiscoveredEnvironment>;
+  /** When the loaded listing was asked for: a refusal from before it is over. */
+  readonly listedAt?: number | undefined;
   readonly incomingDevices: ReadonlyArray<IncomingDevice>;
   readonly pendingRequests: ReadonlyArray<AuthPairingLink>;
   readonly removedEnvironmentIds: ReadonlySet<EnvironmentId>;
@@ -905,7 +907,7 @@ export function buildConnectDeviceList(input: {
       managedIssue: managedRouteIssue({
         relayOnly,
         connection: env?.connection.lastKnown ?? env?.connection,
-        listing: { record: disc?.environment },
+        listing: { record: disc?.environment, listedAt: input.listedAt },
       }),
       connectRefusal: outgoingEnabled ? (env?.connection.connectRefusal ?? null) : null,
       signInId: incomingSignInId,

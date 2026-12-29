@@ -30,6 +30,8 @@ import { useNowAfter } from "../../lib/clock";
 import { useThreadListActions } from "../home/useThreadListActions";
 // bottega: The header and the list share the snooze sheet.
 import { useMobileSnooze } from "../apps/workspace/MobileSnoozeSheet";
+// bottega: Support bottom-right stacked Snooze / Settle pills during compact swipe-back.
+import { ThreadSwipeBackTriage } from "../apps/workspace/ThreadSwipeBackTriage";
 import { threadTitleActions, threadTitleDeadline } from "./threadList";
 import { useThreadListNow } from "./use-thread-list-now";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -47,6 +49,8 @@ import {
 } from "../layout/AdaptiveWorkspaceLayout";
 // bottega: Present thread details and coordinate the compact surface launcher from Bottega's workspace module.
 import { ThreadDetailsSheet } from "../apps/workspace/thread-details/ThreadDetailsSheet";
+// bottega: Keep a non-gesture path to the feed directory in the existing title menu.
+import { useThreadDirectoryMenu } from "../apps/workspace/ThreadDirectoryMenu";
 import {
   useThreadHeaderInspectorControl,
   type ThreadHeaderInspectorLauncher,
@@ -299,13 +303,16 @@ export function ThreadHeader(props: ThreadHeaderProps) {
         }
       : undefined;
 
+  // bottega: A grouped title still navigates the currently displayed conversation.
+  const menuItems = useThreadDirectoryMenu(groupHeader.active ? groupHeader.titleMenu : titleMenu);
   const header = (
     <AppBar
       // bottega: Show the group name as the primary title and the active thread as subtitle for grouped threads.
       title={groupHeader.active ? groupHeader.title : props.title}
       // bottega: Account for an open inline inspector column when sizing the iOS title menu.
       titleMenu={{
-        items: groupHeader.active ? groupHeader.titleMenu : titleMenu,
+        // bottega: Include the directory only when there are turns to navigate.
+        items: menuItems,
         paneWidth: resolveIosThreadHeaderPaneWidth({
           contentPaneWidth: panes.contentPaneWidth,
           auxiliaryPaneVisible: panes.auxiliaryPaneVisible,
@@ -421,14 +428,18 @@ export function ThreadHeader(props: ThreadHeaderProps) {
         />
       ) : null}
       {inspectorControl.launcherSheet}
-      {/* bottega: A group header handles its own recipients. */}
-      {groupHeader.active
-        ? groupHeader.snoozeSheet
-        : thread &&
-          snooze.sheet({
-            presets: serverConfig?.settings.snoozePresets,
-            onSnooze: (time, note) => void triage.snoozeThread(thread, time, note),
-          })}
+      {/* bottega: Offer swipe-back triage pills on compact Home->Thread navigation and host the snooze sheet. */}
+      <ThreadSwipeBackTriage
+        compact={!layout.usesSplitView && !props.onReturnToThread}
+        thread={props.draft ? undefined : thread}
+        menu={menu}
+        group={groupHeader.swipeBackTriage}
+        groupSnoozeSheet={groupHeader.snoozeSheet}
+        snooze={snooze}
+        snoozePresets={serverConfig?.settings.snoozePresets}
+        triage={triage}
+        onReturnHome={goBack}
+      />
     </>
   );
 }

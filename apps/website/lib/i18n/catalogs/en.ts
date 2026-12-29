@@ -873,7 +873,7 @@ export const en = {
     title: "Your work{icon} stays yours.",
     introduction:
       "Bottega does not collect data about how you use it. The code that would send such data is not in the product, so there is nothing to turn off.",
-    updated: "Last updated: 2026-12-26",
+    updated: "Last updated: 2026-12-27",
     sections: [
       {
         title: "What we do not collect",
@@ -902,6 +902,7 @@ export const en = {
           "The AI you chose: your messages and code go to the provider of the agent that you installed and selected. That provider's own terms apply.",
           "Agent installers and sign-in: when you click Install for Claude Code, Codex, or Antigravity CLI, Bottega runs that vendor's official install script (claude.ai, chatgpt.com, or antigravity.google) on the selected computer. Any sign-in code or API key you enter is sent to that computer's CLI over your active connection (through the Bottega relay when connected via Bottega Connect) and is never stored or logged by Bottega.",
           "Updates: the app asks GitHub for the latest version, with its own version and platform.",
+          "When you open an App install link or check for updates, Bottega reads version information from the official GitHub repository. After you confirm, it downloads and checks the package. These requests never run in the background and include no browsing history, project names, accounts, or local paths.",
           "Model lists and prices: public files from the providers and from GitHub.",
           "Link icons: for a link to a public website, the app asks Google's icon service for the icon, with the name of that website. Local and private addresses are never sent.",
           "Official template marketplace: when you open Space → Templates with an empty cache, view uncached template icons or previews from a cached catalog, click Refresh, preview, install, or update an official template, or when an agent requests an official template in chat (Bottega downloads the package from GitHub to inspect metadata and run static safety checks before showing the approval card, even if you later decline), Bottega fetches read-only template files from GitHub (openartifactsai/open-artifacts-templates). Install counting is disabled, open-artifacts.ai is never contacted, and your materials are sent only to the AI provider you chose when you create with a template.",
@@ -920,6 +921,7 @@ export const en = {
           "Google Analytics runs only on public marketing pages, never inside the Bottega desktop, web, or mobile apps.",
           "The desktop sign-in return page (www.getbottega.app/auth/desktop/) omits Google Analytics so sign-in callback parameters never reach third-party scripts.",
           "The page that the checkout returns you to (www.getbottega.app/purchase/done/) omits Google Analytics and sends no referrer, so the purchase id in its address never reaches third-party scripts.",
+          "Official App install handoff pages (www.getbottega.app/apps/install/...) omit Google Analytics and send no referrer, and Bottega independently verifies each package inside the desktop app.",
         ],
       },
       {

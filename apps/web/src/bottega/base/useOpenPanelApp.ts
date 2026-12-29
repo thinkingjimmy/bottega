@@ -14,7 +14,7 @@ import type { AppPanelTarget } from "../apps/appNavigation";
 
 export function useOpenPanelApp({ threadRef, projectId }: AppPanelTarget) {
   const items = useTimelineVisibleTurnItems(threadRef);
-  return (app: AppSummary) => {
+  return (app: Pick<AppSummary, "projectId" | "appId" | "name">) => {
     const panels = useRightPanelStore.getState();
     if (app.appId !== BOTTEGA_BASE_APP_ID) return panels.openApp(threadRef, app);
     const tabs = panels.byThreadKey[scopedThreadKey(threadRef)]?.surfaces;

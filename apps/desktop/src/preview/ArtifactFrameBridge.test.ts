@@ -497,6 +497,53 @@ it("authenticates guest IPC events by senderFrame, Shell URL, and per-tab token 
     artifactId: "art_0123456789ab",
   });
   expect(hostSent).toHaveLength(0);
+
+  // Thread-mode tabs accept boolean thread_header_hover and reject malformed payloads.
+  ipcHandler!({ senderFrame: mainFrame } as unknown as IpcMainEvent, {
+    __bottegaArtifactBridgeEvent: true,
+    token: validToken,
+    kind: "thread_header_hover",
+    artifactId: "art_0123456789ab",
+    hovered: "yes",
+  });
+  expect(hostSent).toHaveLength(0);
+  ipcHandler!({ senderFrame: mainFrame } as unknown as IpcMainEvent, {
+    __bottegaArtifactBridgeEvent: true,
+    token: validToken,
+    kind: "thread_header_hover",
+    artifactId: "art_0123456789ab",
+    hovered: true,
+  });
+  expect(hostSent.map((entry) => entry.payload)).toEqual([
+    {
+      tabId: "tab-1",
+      kind: "thread_header_hover",
+      artifactId: "art_0123456789ab",
+      hovered: true,
+    },
+  ]);
+  hostSent.length = 0;
+
+  // Space-mode tabs reject thread_header_hover.
+  controller.setConfig(
+    "tab-1",
+    {
+      mode: "space",
+      artifactId: "art_0123456789ab",
+      threadState: "none",
+      shellOrigin: "http://127.0.0.1:9180",
+      spaceToolbar: null,
+    },
+    wc,
+  );
+  ipcHandler!({ senderFrame: mainFrame } as unknown as IpcMainEvent, {
+    __bottegaArtifactBridgeEvent: true,
+    token: validToken,
+    kind: "thread_header_hover",
+    artifactId: "art_0123456789ab",
+    hovered: true,
+  });
+  expect(hostSent).toHaveLength(0);
   detach();
 });
 
