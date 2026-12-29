@@ -6,7 +6,6 @@
  */
 
 import { useAtomValue } from "@effect/atom-react";
-import { showBaseAccess } from "./mobileAppData.logic";
 import type { MenuAction } from "@react-native-menu/menu";
 import { StackActions, useIsFocused, useNavigation } from "@react-navigation/native";
 import {
@@ -1647,7 +1646,7 @@ export function SpaceScreen(
         title: item.pinned ? gt`Unpin` : gt`Pin`,
         image: item.pinned ? "pin.slash" : "pin",
       },
-      ...(showBaseAccess(item.kind, grantManagers.has(item.environmentId), locked)
+      ...(item.kind === "base" && grantManagers.has(item.environmentId)
         ? [{ id: "access", title: gt`Access permissions`, image: "lock.shield" as const }]
         : []),
       ...(canOperateItem
@@ -1684,15 +1683,7 @@ export function SpaceScreen(
 
   const handleItemMenuAction = (item: SpaceItem, actionId: string) => {
     if (isProjectLockedByMove(item.environmentId, item.projectId ?? null)) return;
-    if (
-      actionId === "access" &&
-      item.kind === "base" &&
-      showBaseAccess(
-        item.kind,
-        grantManagers.has(item.environmentId),
-        isProjectLockedByMove(item.environmentId, item.projectId),
-      )
-    ) {
+    if (actionId === "access" && item.kind === "base" && grantManagers.has(item.environmentId)) {
       navigation.navigate("BottegaAppData", {
         environmentId: item.environmentId,
         projectId: item.projectId,

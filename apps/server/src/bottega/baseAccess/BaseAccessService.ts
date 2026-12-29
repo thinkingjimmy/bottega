@@ -61,6 +61,7 @@ import { baseOrigins, basePrincipal, baseRoute, makeTransport } from "./BaseAcce
 import { makeSources, digest } from "./BaseSource.ts";
 import { makeWrites } from "./BaseWrites.ts";
 import { makeReturnPath } from "./ReturnPath.ts";
+import { AppDataService } from "../appData/AppDataService.ts";
 import { makeRouteUpdates } from "./BaseRoutes.ts";
 import { makeGrants } from "./Grants.ts";
 
@@ -109,6 +110,7 @@ const permissions = (session: AuthenticatedSession, op: BaseClientCommand["op"])
   if (session.subject === "mcp-client" || !has(AuthOrchestrationReadScope)) return false;
   switch (op) {
     case "connect":
+    case "manageRead":
     case "openBaseView":
     case "describe":
     case "view":
@@ -135,6 +137,7 @@ const permissions = (session: AuthenticatedSession, op: BaseClientCommand["op"])
   }
 };
 const make = Effect.gen(function* () {
+  const appData = yield* AppDataService;
   const store = yield* Store.BaseAccessStore;
   const { sql } = store;
   const threads = yield* Threads.ThreadManagementService;
@@ -649,6 +652,28 @@ const make = Effect.gen(function* () {
     yield* activeSession(session);
     const now = yield* Clock.currentTimeMillis;
     switch (cmd.op) {
+      case "manageRead":
+        switch (cmd.action) {
+          case "summary":
+            return yield* appData.get(cmd.input);
+          case "tables":
+            return yield* appData.tables(cmd.input);
+          case "query":
+            return yield* appData.query(cmd.input);
+          case "preview":
+            return yield* appData.previewRetentionPolicy(cmd.input);
+        }
+        return yield* fail("unsupported");
+      case "manageWrite":
+        switch (cmd.action) {
+          case "exec":
+            return yield* appData.exec(cmd.input);
+          case "delete":
+            return yield* appData.delete(cmd.input);
+          case "apply":
+            return yield* appData.applyRetentionPolicy(cmd.input);
+        }
+        return yield* fail("unsupported");
       case "destinations": {
         const all = yield* sql<{
           projectId: ProjectId;

@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { appDataManagement } from "@t3tools/client-runtime/bottega/base-management";
+import { mobileBaseClient } from "../baseAccess/BaseKeyHost";
 import { runAppCommand } from "@t3tools/client-runtime/bottega/app-rpc";
 import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
@@ -539,15 +541,13 @@ export function refreshAppDataCatalog(environmentId: EnvironmentId) {
   appAtomRegistry.refresh(mobileApps.installedAppsList({ environmentId, input: {} }));
 }
 
+export const management = appDataManagement(mobileBaseClient);
 export async function loadSpaceAppDataTables(
   environmentId: EnvironmentId,
   dataId: AppDataId,
 ): Promise<SpaceAdapterActionResult<ProjectDbTablesResult>> {
   try {
-    const tables = await runAppCommand(appAtomRegistry, mobileApps.appDataTables, {
-      environmentId,
-      input: { dataId },
-    });
+    const tables = await management.loadTables(environmentId, dataId);
     return { ok: true, value: tables };
   } catch (error) {
     return { ok: false, ...classifyRpcFailure(error) };
@@ -565,10 +565,7 @@ export async function querySpaceAppDataRows(
   },
 ): Promise<SpaceAdapterActionResult<ProjectDbQueryResult>> {
   try {
-    const result = await runAppCommand(appAtomRegistry, mobileApps.appDataQuery, {
-      environmentId,
-      input,
-    });
+    const result = await management.queryRows(environmentId, input);
     return { ok: true, value: result };
   } catch (error) {
     return { ok: false, ...classifyRpcFailure(error) };
@@ -585,15 +582,11 @@ export async function execSpaceAppDataSql(
   },
 ): Promise<SpaceAdapterActionResult<ProjectDbExecResult>> {
   try {
-    const result = await runAppCommand(appAtomRegistry, mobileApps.appDataExec, {
-      environmentId,
-      input: {
-        dataId: input.dataId,
-        sql: input.sql,
-        params: input.params,
-        ...(input.expectedChanges !== undefined ? { expectedChanges: input.expectedChanges } : {}),
-        source: "user",
-      },
+    const { expectedChanges, ...rest } = input;
+    const result = await management.execSql(environmentId, {
+      ...rest,
+      ...(expectedChanges === undefined ? {} : { expectedChanges }),
+      source: "user",
     });
     refreshAppDataCatalog(environmentId);
     return { ok: true, value: result };
@@ -607,10 +600,7 @@ export async function deleteSpaceAppData(
   dataId: AppDataId,
 ): Promise<SpaceAdapterActionResult<{ readonly deleted: true }>> {
   try {
-    await runAppCommand(appAtomRegistry, mobileApps.appDataDelete, {
-      environmentId,
-      input: { dataId },
-    });
+    await management.deleteDataset(environmentId, dataId);
     refreshAppDataCatalog(environmentId);
     return { ok: true, value: { deleted: true } };
   } catch (error) {

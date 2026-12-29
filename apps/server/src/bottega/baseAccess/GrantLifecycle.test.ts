@@ -967,6 +967,77 @@ it.live(
     }).pipe(Effect.provide(services)),
 );
 
+it.live("protects management values on the wire and rechecks read and operate scopes", () =>
+  Effect.gen(function* () {
+    const { host, session } = yield* setup;
+    const service = yield* host;
+    const apps = yield* AppData.AppDataService;
+    const { dataId } = yield* apps.create({ appId: "books", name: "Books", timeZone: "UTC" });
+    yield* apps.migrate({
+      dataId,
+      source: "app:books",
+      name: "books",
+      tables: [{ name: "books", description: "Books" }],
+      sql: "CREATE TABLE books(id INTEGER PRIMARY KEY,title TEXT NOT NULL)",
+    });
+    const device = yield* principal("client");
+    const transport = yield* makeTransport(device);
+    const request = Effect.fn("test.manage")(function* (command: unknown, readonly = false) {
+      const body = yield* transport.send(
+        service.identity,
+        "client",
+        "request",
+        "management",
+        command,
+      );
+      const packet = JSON.stringify({ peer: device.identity, body });
+      expect(packet).not.toContain("private title");
+      const result = yield* service.packet(
+        {
+          ...session,
+          trustedBaseTransport: true,
+          ...(readonly ? { scopes: ["orchestration:read"] as const } : {}),
+        },
+        { version: 1, packet },
+      );
+      expect(result.packet).not.toContain("private title");
+      return (yield* transport.receive(service.identity, result.packet, {
+        direction: "response",
+        purposes: ["client"],
+        requestId: "management",
+      })).data;
+    });
+    yield* request({ op: "connect" });
+    const exec = {
+      op: "manageWrite",
+      action: "exec",
+      input: {
+        dataId,
+        sql: "INSERT INTO books(title) VALUES(?)",
+        params: ["private title"],
+        source: "user",
+      },
+    };
+    expect(yield* request(exec, true)).toMatchObject({ ok: false, error: "denied" });
+    expect(
+      yield* Effect.isFailure(request({ ...exec, input: { ...exec.input, source: "agent" } })),
+    ).toBe(true);
+    expect(yield* request(exec)).toMatchObject({ ok: true, value: { changes: 1 } });
+    const query = {
+      op: "manageRead",
+      action: "query",
+      input: { dataId, sql: "SELECT title FROM books", params: [], limit: 50, offset: 0 },
+    };
+    expect(yield* request(query, true)).toMatchObject({
+      ok: true,
+      value: { rows: [{ title: "private title" }] },
+    });
+    expect(
+      yield* request({ op: "manageWrite", action: "delete", input: { dataId } }, true),
+    ).toMatchObject({ ok: false, error: "denied" });
+  }).pipe(Effect.provide(services)),
+);
+
 it.live("isolates personal Base profiles by verified device across direct session renewal", () =>
   Effect.gen(function* () {
     const { host, session, sessions } = yield* setup;

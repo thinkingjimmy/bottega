@@ -196,8 +196,9 @@ function hasShadowedMobileRowIdColumn(table: MobileAppDataTableSchema): boolean 
 
 export function selectVisibleAppDataTables(
   tables: ProjectDbTablesResult,
+  tableId?: string,
 ): readonly MobileAppDataTableSchema[] {
-  return tables.filter((table) => !table.hidden);
+  return tables.filter((table) => !table.hidden && (!tableId || table.tableId === tableId));
 }
 
 export function buildMobileAppDataSelectSql(
@@ -275,6 +276,15 @@ export function filterMobileAppDataRows(
   );
 }
 
-export function showBaseAccess(kind: string, canManage: boolean, locked: boolean) {
-  return kind === "base" && canManage && !locked;
+export function totalVisibleRows(
+  tables: readonly { hidden?: boolean | undefined; rowCount: number }[],
+) {
+  return tables.reduce((count, table) => (table.hidden ? count : count + table.rowCount), 0);
+}
+
+export function retentionLimit(raw: string) {
+  const text = raw.trim();
+  if (!text) return null;
+  const n = Number(text);
+  return /^\d+$/u.test(text) && Number.isSafeInteger(n) && n > 0 ? n : undefined;
 }

@@ -1,12 +1,16 @@
 /**
  * [INPUT]: Host-resolved identities, constrained table queries, cards and client commands.
- * [OUTPUT]: Base access v1 wire vocabulary. SQL and credentials have no representation.
+ * [OUTPUT]: Base access v1 wire vocabulary. Only authenticated client management commands can carry SQL.
  * [POS]: Common contract for Space, built-in Base and the cross-source MCP tools.
  * [PROTOCOL]: Update this header when making changes.
  */
 import * as Schema from "effect/Schema";
 import { ProjectId, ThreadId, TrimmedNonEmptyString } from "./baseSchemas.ts";
-import { AppDataId } from "./bottegaAppData.ts";
+import {
+  AppDataId,
+  ProjectDbPreviewRetentionOptions,
+  ProjectDbApplyRetentionOptions,
+} from "./bottegaAppData.ts";
 
 const id = TrimmedNonEmptyString.check(Schema.isMaxLength(256));
 const text = Schema.String.check(Schema.isMaxLength(16_384));
@@ -173,7 +177,54 @@ const approval = {
   selectionId: Schema.optionalKey(id),
 };
 const grant = { grantId: id, version: Schema.Int };
+const managementSql = {
+  dataId: AppDataId,
+  sql: Schema.String,
+  params: Schema.Array(Schema.Union([Schema.String, Schema.Number, Schema.Boolean, Schema.Null])),
+};
 export const BaseClientCommand = Schema.Union([
+  Schema.Struct({
+    op: Schema.Literal("manageRead"),
+    action: Schema.Literals(["summary", "tables"]),
+    input: Schema.Struct({ dataId: AppDataId }),
+  }),
+  Schema.Struct({
+    op: Schema.Literal("manageRead"),
+    action: Schema.Literal("query"),
+    input: Schema.Struct({
+      ...managementSql,
+      limit: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 500 })),
+      offset: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+    }),
+  }),
+  Schema.Struct({
+    op: Schema.Literal("manageRead"),
+    action: Schema.Literal("preview"),
+    input: Schema.Struct({ dataId: AppDataId, ...ProjectDbPreviewRetentionOptions.fields }),
+  }),
+  Schema.Struct({
+    op: Schema.Literal("manageWrite"),
+    action: Schema.Literal("exec"),
+    input: Schema.Struct({
+      ...managementSql,
+      source: Schema.Literal("user"),
+      expectedChanges: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
+    }),
+  }),
+  Schema.Struct({
+    op: Schema.Literal("manageWrite"),
+    action: Schema.Literal("apply"),
+    input: Schema.Struct({
+      dataId: AppDataId,
+      ...ProjectDbApplyRetentionOptions.fields,
+      source: Schema.Literal("user"),
+    }),
+  }),
+  Schema.Struct({
+    op: Schema.Literal("manageWrite"),
+    action: Schema.Literal("delete"),
+    input: Schema.Struct({ dataId: AppDataId }),
+  }),
   Schema.Struct({
     op: Schema.Literal("attach"),
     threadId: ThreadId,

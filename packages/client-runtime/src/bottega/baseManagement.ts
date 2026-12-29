@@ -5,9 +5,21 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { AuthAccessWriteScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import * as Effect from "effect/Effect";
+import * as Stream from "effect/Stream";
+import * as Schedule from "effect/Schedule";
+import * as Atom from "effect/reactivity/Atom";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { BASE_X_SUMMARY_FIELDS } from "@t3tools/contracts/bottega";
 import type {
+  AppDataId,
+  AppDataSummary,
+  ProjectDbTablesResult,
+  ProjectDbQueryResult,
+  ProjectDbExecResult,
+  ProjectDbPreviewRetentionResult,
+  ProjectDbApplyRetentionResult,
+  BaseClientCommand,
   BaseApprovalCard,
   BaseCatalog,
   BaseGrantInfo,
@@ -229,4 +241,56 @@ export async function pendingRevocations(store: DeviceStore, endpoint: BaseEndpo
   return (await read(store))
     .filter((r) => r.pro === endpoint.identity.id && r.profile === endpoint.profile)
     .map((r) => r.grantId);
+}
+
+type ManagementInput<A extends "query" | "exec" | "preview" | "apply"> = Extract<
+  BaseClientCommand,
+  { action: A }
+>["input"];
+export function appDataManagement(open: (environmentId: EnvironmentId) => Promise<BaseEndpoint>) {
+  const send = async <T>(environmentId: EnvironmentId, cmd: BaseClientCommand) =>
+    (await open(environmentId)).call<T>(cmd);
+  const summaries = Atom.family((environmentId: EnvironmentId) =>
+    Atom.family((dataId: AppDataId) =>
+      Atom.make(
+        Stream.fromEffect(
+          Effect.tryPromise({
+            try: () =>
+              send<AppDataSummary>(environmentId, {
+                op: "manageRead",
+                action: "summary",
+                input: { dataId },
+              }),
+            catch: (error) => (isBaseProblem(error) ? error : new BaseProblem({ code: "offline" })),
+          }),
+        ).pipe(
+          Stream.repeat(Schedule.spaced("5 seconds")),
+          Stream.changesWith(
+            (a, b) =>
+              a.dataVersion === b.dataVersion &&
+              a.schemaVersion === b.schemaVersion &&
+              a.sizeBytes === b.sizeBytes &&
+              a.authorizedProjectCount === b.authorizedProjectCount,
+          ),
+        ),
+      ),
+    ),
+  );
+  return {
+    summaryAtom: (environmentId: EnvironmentId, dataId: AppDataId) =>
+      summaries(environmentId)(dataId),
+    loadTables: (id: EnvironmentId, dataId: AppDataId) =>
+      send<ProjectDbTablesResult>(id, { op: "manageRead", action: "tables", input: { dataId } }),
+    queryRows: (id: EnvironmentId, input: ManagementInput<"query">) =>
+      send<ProjectDbQueryResult>(id, { op: "manageRead", action: "query", input }),
+    execSql: (id: EnvironmentId, input: ManagementInput<"exec">) =>
+      send<ProjectDbExecResult>(id, { op: "manageWrite", action: "exec", input }),
+    previewRetentionPolicy: (id: EnvironmentId, input: ManagementInput<"preview">) =>
+      send<ProjectDbPreviewRetentionResult>(id, { op: "manageRead", action: "preview", input }),
+    applyRetentionPolicy: (id: EnvironmentId, input: ManagementInput<"apply">) =>
+      send<ProjectDbApplyRetentionResult>(id, { op: "manageWrite", action: "apply", input }),
+    deleteDataset: async (id: EnvironmentId, dataId: AppDataId) => {
+      await send(id, { op: "manageWrite", action: "delete", input: { dataId } });
+    },
+  };
 }
