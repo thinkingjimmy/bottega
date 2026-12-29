@@ -163,6 +163,7 @@ export const BaseDecision = Schema.Struct({
   routes: list(id, 8),
   returnRoutes: Schema.optionalKey(list(id, 8)),
   miniProfile: Schema.optionalKey(id),
+  bound: Schema.optionalKey(Schema.Struct({ sourceId: id, generation: Schema.Int, tableId: id })),
   scopeDigest: id,
   expires: Schema.Int,
   duration: Schema.Literals(["once", "project"]),
@@ -384,6 +385,13 @@ export type BaseCatalog = {
   readonly snapshot: string;
   readonly keepDays: number | null;
 };
+// Only the source can mark a verified X history table as event-backed.
+export function isXBaseCatalog(catalog: BaseCatalog) {
+  return (
+    catalog.source.target.kind === "appData" &&
+    catalog.tables.some((t) => t.events && t.name === "x_history")
+  );
+}
 export type BaseValues = Readonly<Record<string, typeof BaseCell.Type>>;
 export type BasePage = {
   snapshot: string;
@@ -447,11 +455,19 @@ export type BaseApprovalCard = {
     tableId: string;
     label: string;
     table: string;
+    xTable?: true;
     grantId?: string;
     query: BaseQuery;
     records?: readonly BaseRecordKey[];
   } | null;
-  choices: readonly { bindingId: string; pro: string; label: string; table: string }[];
+  choices: readonly {
+    bindingId: string;
+    pro: string;
+    label: string;
+    table: string;
+    xTable?: true;
+    covered: boolean;
+  }[];
 };
 export type BasePermissions = {
   rows: BaseGrantInfo[];

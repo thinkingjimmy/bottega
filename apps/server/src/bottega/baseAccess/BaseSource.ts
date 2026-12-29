@@ -8,6 +8,7 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import { encode, authenticate } from "./codec.ts";
 import {
   BaseViewScope,
+  isXBaseCatalog,
   type BaseClientCommand,
   type BaseSourceRef,
   type BaseTarget,
@@ -161,6 +162,7 @@ export const makeSources = Effect.fn("BaseAccess.sources")(function* (environmen
       persistent,
       label: meta.label,
       table: table.name,
+      ...(isXBaseCatalog(meta) ? { xTable: true as const } : {}),
       timeZone: meta.timeZone,
       asked: input.asked,
     };

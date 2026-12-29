@@ -425,3 +425,49 @@ it("displays query errors immediately instead of spinning forever while keeping 
   await expect.element(page.getByRole("alert")).toHaveTextContent("Simulated SQLite read failure");
   await expect.element(page.getByRole("button", { name: "Clear data" })).toBeDisabled();
 });
+
+it.each([
+  ["x-reader", "Likes"],
+  ["reader-app", "x_likes"],
+])("keeps the selected table's title and physical query separate for %s", async (appId, title) => {
+  const likes = { ...baseSummary.tables[0]!, tableId: "tbl_likes01", name: "x_likes" };
+  const read = vi.fn<SpaceAppDataBackend["queryRows"]>(async () => rowsResponse);
+  const unavailable = async () => {
+    throw new Error("Unexpected management action");
+  };
+  const backend: SpaceAppDataBackend = {
+    summaryAtom: Atom.make<AsyncResult.AsyncResult<AppDataSummary, unknown>>(
+      AsyncResult.success({ ...baseSummary, appId, tables: [...baseSummary.tables, likes] }),
+    ),
+    changeAtom: Atom.make<AsyncResult.AsyncResult<AppDataChanged, unknown>>(AsyncResult.initial()),
+    canWrite: false,
+    canDeleteDataset: false,
+    loadTables: async () => [...tablesResponse, { ...tablesResponse[0]!, ...likes }],
+    queryRows: read,
+    execSql: unavailable,
+    previewRetentionPolicy: unavailable,
+    applyRetentionPolicy: unavailable,
+    deleteDataset: unavailable,
+  };
+  await using _screen = await render(
+    <ToastProvider>
+      <SidebarProvider>
+        <SpaceAppDataPageView
+          dataId={dataId}
+          environmentId={envId}
+          initialTableId={likes.tableId}
+          backend={backend}
+          onBack={() => {}}
+        />
+      </SidebarProvider>
+    </ToastProvider>,
+  );
+  await expect.element(page.getByText("First saved entry")).toBeVisible();
+  await expect.element(page.getByText(title, { exact: true })).toBeVisible();
+  expect(read).toHaveBeenCalledWith(
+    envId,
+    expect.objectContaining({
+      sql: expect.stringContaining('FROM "x_likes"'),
+    }),
+  );
+});

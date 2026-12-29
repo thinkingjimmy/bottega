@@ -37,7 +37,8 @@ type Props = {
   result?: BaseViewScope;
   tableId?: string | undefined;
   onBack: () => void;
-  manage?: () => void;
+  initialChoice?: string | undefined;
+  manage?: (selected: string | undefined) => void;
 };
 export function IndependentBasePage(props: Props) {
   const session = useEnvironmentSessionId(props.environmentId);
@@ -63,6 +64,7 @@ function SessionPage({
   result: opened,
   tableId,
   onBack,
+  initialChoice,
   manage,
 }: Props) {
   const gt = useGT();
@@ -73,7 +75,7 @@ function SessionPage({
   const canManage = useEnvironmentScope(environmentId, AuthAccessWriteScope);
   const canClean = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
 
-  const [choice, select] = useState(tableId);
+  const [choice, select] = useState(tableId ?? initialChoice);
   const { loaded, error, reload } = useBaseDocument({
     host,
     environmentId,
@@ -143,7 +145,7 @@ function SessionPage({
           </Button>
         ) : null}
         {manage && dataId && canClean ? (
-          <Button variant="ghost" size="sm" onClick={manage}>
+          <Button variant="ghost" size="sm" onClick={() => manage(choice ?? loaded?.tableId)}>
             <DatabaseIcon />
             <T>Manage data</T>
           </Button>
@@ -168,7 +170,13 @@ function SessionPage({
           ) : (
             <T>Base could not connect. Check the computer and try again.</T>
           )}
-          <Button variant="outline" onClick={() => reload(code)}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              reload(code);
+              setCode("");
+            }}
+          >
             <T>Try again</T>
           </Button>
         </div>

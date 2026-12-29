@@ -104,6 +104,30 @@ it("shares project grid identities and applies the chart's exact measure and emp
   }
 });
 
+it("refuses conflicting distinct and aggregate measures before approval", async () => {
+  await using db = await fixture();
+  await db.migrate(
+    "init",
+    "CREATE TABLE sales(id INTEGER PRIMARY KEY, customer TEXT, total REAL)",
+    [{ name: "sales", description: "Sales" }],
+  );
+  const catalog = await db.run((s) => s.accessBase(projectId, { ...base, action: "catalog" }));
+  for (const fn of ["count", "sum", "avg"] as const) {
+    expect(() =>
+      resolvePlan(
+        catalog,
+        catalog.tables[0]!,
+        {
+          distinct: "customer",
+          aggregate: { group: "id", field: fn === "count" ? "total" : "customer", fn },
+        },
+        now,
+        now,
+      ),
+    ).toThrow();
+  }
+});
+
 it("filters before paging, binds revisions and refuses inferred detail or a different aggregate", async () => {
   await using db = await fixture();
   await db.migrate(
@@ -142,6 +166,15 @@ it("filters before paging, binds revisions and refuses inferred detail or a diff
   expect((await read({ plan: summary })).rows).toEqual([
     { category: "a", amount: 11 },
     { category: "b", amount: 5 },
+  ]);
+  const distinct = {
+    distinct: "category",
+    aggregate: { group: "category", fn: "count" as const, field: "category" },
+  };
+  const unique = resolvePlan(catalog, table, distinct, now, now);
+  expect((await read({ plan: unique })).rows).toEqual([
+    { category: "a", amount: 1 },
+    { category: "b", amount: 1 },
   ]);
   expect(covers(summary, plan)).toBe(false);
   expect(
@@ -352,6 +385,18 @@ it.effect(
       expect(() =>
         resolvePlan(catalog, table, { date: "today", distinct: "view_count" }, now, now),
       ).toThrow();
+      const posts = resolvePlan(
+        catalog,
+        table,
+        {
+          date: "today",
+          distinct: "post_id",
+          aggregate: { group: "handle", field: "post_id", fn: "count" },
+        },
+        now,
+        now,
+      );
+      expect(posts.query.aggregate).toEqual({ group: "handle", fn: "count" });
       yield* app.migrate({
         dataId,
         source: "app:x-reader",
@@ -381,6 +426,34 @@ it.effect(
       const likes = library.tables.find((t) => t.name === "x_likes")!;
       expect(likes.fields.map((field) => field.name)).toEqual(["account", "post_id", "saved_at"]);
       const likePlan = resolvePlan(library, likes, {}, now, now);
+      const distinctLikes = resolvePlan(
+        library,
+        likes,
+        {
+          fields: ["post_id"],
+          search: "A",
+          distinct: "account",
+          aggregate: { group: "post_id", fn: "count" },
+        },
+        now,
+        now,
+      );
+      expect((yield* access({ plan: distinctLikes })).rows).toEqual([{ category: "A", amount: 2 }]);
+      expect(
+        covers(
+          distinctLikes,
+          resolvePlan(
+            library,
+            likes,
+            {
+              ...distinctLikes.query,
+              fields: ["account"],
+            },
+            now,
+            now,
+          ),
+        ),
+      ).toBe(false);
       const bookmarks = library.tables.find((t) => t.name === "x_bookmarks")!;
       const bookmarkPlan = resolvePlan(library, bookmarks, {}, now, now);
       expect(covers(plan, likePlan)).toBe(false);

@@ -15,6 +15,7 @@ export function selectedRowCount(count: number, gt: ReturnType<typeof useGT>) {
 export function ScopeText({ query, count }: { query: BaseQuery; count?: number | undefined }) {
   const gt = useGT();
   const scope = describeBaseQuery(query, {
+    searchIn: (term, fields) => gt`Search for “${{ term }}” in ${{ fields }}`,
     today: gt`Today`,
     yesterday: gt`Yesterday`,
     last7: gt`Last 7 days`,
@@ -23,6 +24,8 @@ export function ScopeText({ query, count }: { query: BaseQuery; count?: number |
     day: gt`Day viewed`,
     posts: gt`Authors, handles, post text, completeness, quotes, reposts and links`,
     count: gt`Count`,
+    countDistinct: (field) => gt`Count distinct values in ${{ field }}`,
+    distinctRows: (field) => gt`One row per value in ${{ field }}`,
     sum: gt`Sum`,
     avg: gt`Average`,
     empty: gt`is empty`,

@@ -5,7 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { xTableLabel } from "@t3tools/client-runtime/bottega/base-access";
 import { useAtomValue } from "@effect/atom-react";
+import { managementStatus } from "@t3tools/client-runtime/bottega/base-management";
 import { type StaticScreenProps, useNavigation } from "@react-navigation/native";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type {
@@ -15,7 +17,7 @@ import type {
   ProjectDbTablesResult,
 } from "@t3tools/contracts/bottega";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { part, plural, useGT } from "gt-react-native";
+import { part, plural, useMessages, useGT } from "gt-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, type TextInputInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -29,6 +31,7 @@ import { SearchField } from "../../../components/ui/SearchField";
 import { useBarOverlap } from "../../../components/ui/useBarInset";
 import { useHardwareBack } from "../../../lib/backHandler";
 import { useEnvironmentSessionId } from "../../../state/session";
+import { useSelectWorkspaceTab } from "../../layout/workspace/useSelectWorkspaceTab";
 import { MobileRetention } from "./MobileRetention";
 import { NativeBasePage } from "../baseAccess/NativeBasePage";
 import { mobileApps } from "../mobileApps";
@@ -105,27 +108,37 @@ export function SpaceAppDataRouteScreen(props: StaticScreenProps<SpaceAppDataRou
 }
 
 function AppDataPage(props: StaticScreenProps<SpaceAppDataRouteParams>) {
-  const [manage, setManage] = useState(false);
-  if (props.route.params.dataId && (manage || props.route.params.dataUnavailable))
+  const [view, setView] = useState({ managing: false, tableId: props.route.params.tableId });
+  if (props.route.params.dataId && (view.managing || props.route.params.dataUnavailable))
     return (
       <ManageAppData
         {...props}
         dataId={props.route.params.dataId}
-        onDone={manage ? () => setManage(false) : undefined}
+        tableId={view.tableId}
+        onDone={view.managing ? () => setView({ ...view, managing: false }) : undefined}
       />
     );
-  return <NativeBasePage {...props.route.params} manage={() => setManage(true)} />;
+  return (
+    <NativeBasePage
+      {...props.route.params}
+      initialChoice={view.tableId}
+      manage={(tableId) => setView({ managing: true, tableId })}
+    />
+  );
 }
 function ManageAppData({
   route,
   onDone,
+  tableId,
   dataId,
 }: StaticScreenProps<SpaceAppDataRouteParams> & {
   dataId: AppDataId;
+  tableId: string | undefined;
   onDone?: (() => void) | undefined;
 }) {
   const gt = useGT();
   const navigation = useNavigation();
+  const selectWorkspaceTab = useSelectWorkspaceTab();
   useHardwareBack(!!onDone, () => {
     onDone?.();
     return true;
@@ -140,9 +153,13 @@ function ManageAppData({
   const canWrite = useAtomValue(mobileApps.appDataExec.permissionAtom(environmentId));
   const canDeleteDataset = useAtomValue(mobileApps.appDataDelete.permissionAtom(environmentId));
 
-  const summary = AsyncResult.isSuccess(summaryResult) ? summaryResult.value : null;
-  const isUnavailable =
-    dataUnavailable === true || (AsyncResult.isFailure(summaryResult) && !summaryResult.waiting);
+  const status = managementStatus(summaryResult);
+  const isUnavailable = dataUnavailable === true || status === "missing";
+  const summary =
+    !isUnavailable && AsyncResult.isSuccess(summaryResult) ? summaryResult.value : null;
+  const tableMessage = useMessages();
+  const tableLabel = (name: string) =>
+    summary?.appId === "x-reader" ? xTableLabel(name, tableMessage) : name;
 
   const [tablesState, setTablesState] = useState<TablesState | null>(null);
   const [selectedTableName, setSelectedTableName] = useState<string | null>(null);
@@ -154,7 +171,7 @@ function ManageAppData({
   const searchInputRef = useRef<TextInputInstance>(null);
 
   const changeKey = summary?.dataVersion;
-  const tablesLoadKey = !isUnavailable
+  const tablesLoadKey = summary
     ? JSON.stringify([environmentId, dataId, changeKey, refreshTick])
     : null;
   const tablesForDataset = tablesState?.datasetKey === datasetKey ? tablesState : null;
@@ -165,7 +182,7 @@ function ManageAppData({
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Loads visible table schemas from the host when opening or receiving change events.
   useEffect(() => {
-    if (!tablesLoadKey || isUnavailable) return;
+    if (!tablesLoadKey) return;
     let cancelled = false;
     void loadSpaceAppDataTables(environmentId, dataId).then((response) => {
       if (cancelled) return;
@@ -183,9 +200,9 @@ function ManageAppData({
     return () => {
       cancelled = true;
     };
-  }, [dataId, datasetKey, environmentId, isUnavailable, tablesLoadKey]);
+  }, [dataId, datasetKey, environmentId, tablesLoadKey]);
 
-  const visibleTables = selectVisibleAppDataTables(tables, route.params.tableId);
+  const visibleTables = selectVisibleAppDataTables(tables, tableId);
   const activeTable =
     visibleTables.find((table) => table.name === selectedTableName) ?? visibleTables[0] ?? null;
   const activeTableName = activeTable?.name ?? null;
@@ -198,7 +215,7 @@ function ManageAppData({
     ? buildMobileAppDataSelectSql(activeTable, preferredOrderColumn)
     : null;
   const rowsLoadKey =
-    !isUnavailable && selectSql && activeTableName
+    selectSql && activeTableName
       ? JSON.stringify([
           environmentId,
           dataId,
@@ -227,7 +244,7 @@ function ManageAppData({
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Queries the active visible table when selection, pagination, or live data changes.
   useEffect(() => {
-    if (!rowsLoadKey || !selectSql || !activeTableName || isUnavailable) return;
+    if (!rowsLoadKey || !selectSql || !activeTableName) return;
     let cancelled = false;
     void querySpaceAppDataRows(environmentId, {
       dataId,
@@ -258,17 +275,7 @@ function ManageAppData({
     return () => {
       cancelled = true;
     };
-  }, [
-    activeTableName,
-    dataId,
-    datasetKey,
-    environmentId,
-    gt,
-    isUnavailable,
-    pageOffset,
-    rowsLoadKey,
-    selectSql,
-  ]);
+  }, [activeTableName, dataId, datasetKey, environmentId, gt, pageOffset, rowsLoadKey, selectSql]);
 
   const displayColumns = activeTable
     ? activeTable.columns.map((column) => column.name)
@@ -285,7 +292,7 @@ function ManageAppData({
     if (!statement) return;
     void Dialog.confirm({
       title: gt`Delete row?`,
-      message: gt`This record will be permanently removed from "${{ table: activeTable.name }}".`,
+      message: gt`This record will be permanently removed from "${{ table: tableLabel(activeTable.name) }}".`,
       confirmText: gt`Delete`,
       destructive: true,
       onConfirm: () => {
@@ -317,7 +324,7 @@ function ManageAppData({
     if (!activeTable || !canMutateActiveRows || !activeTable.rowCount) return;
     void Dialog.confirm({
       title: gt`Clear table?`,
-      message: gt`Permanently remove all ${{ count: activeTable.rowCount }} rows from "${{ table: activeTable.name }}"? The table will remain.`,
+      message: gt`Permanently remove all ${{ count: activeTable.rowCount }} rows from "${{ table: tableLabel(activeTable.name) }}"? The table will remain.`,
       confirmText: gt`Clear table`,
       destructive: true,
       onConfirm: () => {
@@ -359,7 +366,7 @@ function ManageAppData({
             );
             return;
           }
-          navigation.goBack();
+          selectWorkspaceTab("space");
         });
       },
     });
@@ -401,10 +408,19 @@ function ManageAppData({
               {gt`This App dataset has been deleted or is no longer available on the host.`}
             </AppText>
           </View>
+        ) : status === "failed" ? (
+          <AppText
+            accessibilityRole="alert"
+            className="py-12 text-center text-xs text-foreground-muted"
+          >
+            {gt`Could not verify access. Try again when connected.`}
+          </AppText>
         ) : !summary ? (
           <View className="items-center gap-2 py-12">
             <AppActivityIndicator />
-            <AppText className="text-xs text-foreground-muted">{gt`Loading dataset…`}</AppText>
+            <AppText className="text-xs text-foreground-muted">
+              {status === "retrying" ? gt`Reconnecting…` : gt`Loading dataset…`}
+            </AppText>
           </View>
         ) : (
           <>
@@ -487,7 +503,7 @@ function ManageAppData({
                             : "text-xs font-t3-medium text-foreground"
                         }
                       >
-                        {table.name}
+                        {tableLabel(table.name)}
                       </AppText>
                       <AppText
                         className={

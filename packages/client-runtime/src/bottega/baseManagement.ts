@@ -9,6 +9,8 @@ import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import * as Schedule from "effect/Schedule";
 import * as Atom from "effect/reactivity/Atom";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Option from "effect/Option";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { BASE_X_SUMMARY_FIELDS } from "@t3tools/contracts/bottega";
 import type {
@@ -247,6 +249,13 @@ type ManagementInput<A extends "query" | "exec" | "preview" | "apply"> = Extract
   BaseClientCommand,
   { action: A }
 >["input"];
+export function managementStatus(result: AsyncResult.AsyncResult<AppDataSummary | null, unknown>) {
+  if (AsyncResult.isSuccess(result)) return result.value === null ? "retrying" : "ready";
+  if (!AsyncResult.isFailure(result) || result.waiting) return "loading";
+  const problem = Option.getOrUndefined(AsyncResult.error(result));
+  return isBaseProblem(problem) && problem.code === "missing" ? "missing" : "failed";
+}
+
 export function appDataManagement(open: (environmentId: EnvironmentId) => Promise<BaseEndpoint>) {
   const send = async <T>(environmentId: EnvironmentId, cmd: BaseClientCommand) =>
     (await open(environmentId)).call<T>(cmd);
@@ -262,15 +271,24 @@ export function appDataManagement(open: (environmentId: EnvironmentId) => Promis
                 input: { dataId },
               }),
             catch: (error) => (isBaseProblem(error) ? error : new BaseProblem({ code: "offline" })),
-          }),
+          }).pipe(
+            // Emit a gap so recovery is visible even if the data version has not changed.
+            Effect.catchIf(
+              ({ code }) => code === "offline" || code === "unavailable",
+              () => Effect.succeed(null),
+            ),
+          ),
         ).pipe(
           Stream.repeat(Schedule.spaced("5 seconds")),
           Stream.changesWith(
             (a, b) =>
-              a.dataVersion === b.dataVersion &&
-              a.schemaVersion === b.schemaVersion &&
-              a.sizeBytes === b.sizeBytes &&
-              a.authorizedProjectCount === b.authorizedProjectCount,
+              a === b ||
+              (a !== null &&
+                b !== null &&
+                a.dataVersion === b.dataVersion &&
+                a.schemaVersion === b.schemaVersion &&
+                a.sizeBytes === b.sizeBytes &&
+                a.authorizedProjectCount === b.authorizedProjectCount),
           ),
         ),
       ),

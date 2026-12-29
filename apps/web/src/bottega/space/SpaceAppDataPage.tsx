@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { xTableLabel } from "@t3tools/client-runtime/bottega/base-access";
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
@@ -18,7 +19,7 @@ import type {
 import { useNavigate } from "@tanstack/react-router";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import { T, part, plural, useGT, useLocale } from "gt-react";
+import { T, part, plural, useMessages, useGT, useLocale } from "gt-react";
 import {
   ChevronLeftIcon,
   ClockIcon,
@@ -49,10 +50,14 @@ import { Spinner } from "~/components/ui/spinner";
 import { toastManager } from "~/components/ui/toast";
 import { isElectron } from "~/env";
 import { cn } from "~/lib/utils";
+import { useEnvironmentSessionId } from "~/state/session";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { appDataExec, appDataDelete } from "../apps/appRpc";
 import { baseClient } from "../baseAccess/client";
-import { appDataManagement } from "@t3tools/client-runtime/bottega/base-management";
+import {
+  appDataManagement,
+  managementStatus,
+} from "@t3tools/client-runtime/bottega/base-management";
 import { AppDataDeleteDialog } from "./AppDataDeleteDialog";
 import { AppDataRetentionDialog, type AppDataRetentionCommands } from "./AppDataRetentionDialog";
 import {
@@ -160,8 +165,8 @@ export function SpaceAppDataPage({
   const navigate = useNavigate();
   const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
   const resolvedEnvironmentId = environmentId ?? primaryEnvironmentId;
+  const session = useEnvironmentSessionId(resolvedEnvironmentId);
 
-  const [manage, setManage] = useState(false);
   const back = () => {
     void navigate({
       to: "/apps/space",
@@ -169,21 +174,45 @@ export function SpaceAppDataPage({
     });
   };
   if (!resolvedEnvironmentId) return null;
-  return manage ? (
-    <SpaceAppDataPageView
+  return (
+    <AppDataPage
+      key={JSON.stringify([session, resolvedEnvironmentId, dataId, tableId])}
       dataId={dataId}
       environmentId={resolvedEnvironmentId}
-      onBack={() => setManage(false)}
+      tableId={tableId}
+      back={back}
+    />
+  );
+}
+
+function AppDataPage({
+  dataId,
+  environmentId,
+  tableId,
+  back,
+}: {
+  dataId: AppDataId;
+  environmentId: EnvironmentId;
+  tableId: string | undefined;
+  back: () => void;
+}) {
+  const [view, setView] = useState({ managing: false, tableId });
+  return view.managing ? (
+    <SpaceAppDataPageView
+      dataId={dataId}
+      environmentId={environmentId}
+      onBack={() => setView({ ...view, managing: false })}
       onBackToSpace={back}
-      initialTableId={tableId}
+      initialTableId={view.tableId}
     />
   ) : (
     <IndependentBasePage
-      environmentId={resolvedEnvironmentId}
+      environmentId={environmentId}
       dataId={dataId}
       tableId={tableId}
+      initialChoice={view.tableId}
       onBack={back}
-      manage={() => setManage(true)}
+      manage={(selected) => setView({ managing: true, tableId: selected })}
     />
   );
 }
@@ -208,7 +237,9 @@ export function SpaceAppDataPageView({
   const remoteSummary = environmentId
     ? management.summaryAtom(environmentId, dataId)
     : IDLE_APP_DATA_GET;
-  const summaryResult = useAtomValue(backend?.summaryAtom ?? remoteSummary);
+  const summaryResult = useAtomValue<AsyncResult.AsyncResult<AppDataSummary | null, unknown>>(
+    backend?.summaryAtom ?? remoteSummary,
+  );
   const changeEvent = useAtomValue(backend?.changeAtom ?? IDLE_APP_DATA_CHANGE);
   const canWrite = useAtomValue(
     backend
@@ -229,9 +260,14 @@ export function SpaceAppDataPageView({
         : ALWAYS_FALSE_ATOM,
   );
 
-  const summary = AsyncResult.isSuccess(summaryResult) ? summaryResult.value : null;
-  const deletedFromStream =
-    AsyncResult.isSuccess(changeEvent) && changeEvent.value.deleted === true;
+  const status = managementStatus(summaryResult);
+  const isNotFound =
+    status === "missing" ||
+    (AsyncResult.isSuccess(changeEvent) && changeEvent.value.deleted === true);
+  const summary = !isNotFound && AsyncResult.isSuccess(summaryResult) ? summaryResult.value : null;
+  const tableMessage = useMessages();
+  const tableLabel = (name: string) =>
+    summary?.appId === "x-reader" ? xTableLabel(name, tableMessage) : name;
 
   const [tablesState, setTablesState] = useState<TablesLoadState | null>(null);
   const [selectedTableName, setSelectedTableName] = useState<string | null>(null);
@@ -251,7 +287,7 @@ export function SpaceAppDataPageView({
 
   const datasetKey = environmentId ? `${environmentId}:${dataId}` : "";
   const tablesLoadKey =
-    environmentId && !deletedFromStream
+    environmentId && summary
       ? JSON.stringify([environmentId, dataId, changeKey, refreshTick])
       : null;
   const tablesForDataset = tablesState?.datasetKey === datasetKey ? tablesState : null;
@@ -262,7 +298,7 @@ export function SpaceAppDataPageView({
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Reload table schemas whenever the dataset changes or a live subscription event arrives.
   useEffect(() => {
-    if (!environmentId || !tablesLoadKey || deletedFromStream) return;
+    if (!environmentId || !tablesLoadKey) return;
     let cancelled = false;
     const pending = (backend ?? management).loadTables(environmentId, dataId);
     void pending.then(
@@ -283,7 +319,7 @@ export function SpaceAppDataPageView({
     return () => {
       cancelled = true;
     };
-  }, [backend, dataId, datasetKey, deletedFromStream, environmentId, tablesLoadKey]);
+  }, [backend, dataId, datasetKey, environmentId, tablesLoadKey]);
 
   const visibleTables = tables.filter(
     (table) => !table.hidden && (!initialTableId || initialTableId === table.tableId),
@@ -298,7 +334,7 @@ export function SpaceAppDataPageView({
   const selectSql = activeTable ? buildAppDataSelectSql(activeTable, preferredOrderColumn) : null;
   const activeTableName = activeTable?.name ?? null;
   const rowsLoadKey =
-    environmentId && selectSql && activeTableName && !deletedFromStream
+    environmentId && selectSql && activeTableName
       ? JSON.stringify([
           environmentId,
           dataId,
@@ -327,7 +363,7 @@ export function SpaceAppDataPageView({
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Load rows for the active visible table whenever pagination, schema, or live changes update.
   useEffect(() => {
-    if (!environmentId || !selectSql || !activeTableName || !rowsLoadKey || deletedFromStream) {
+    if (!environmentId || !selectSql || !activeTableName || !rowsLoadKey) {
       return;
     }
     let cancelled = false;
@@ -369,7 +405,6 @@ export function SpaceAppDataPageView({
     backend,
     dataId,
     datasetKey,
-    deletedFromStream,
     environmentId,
     fallbackRowsError,
     pageOffset,
@@ -428,8 +463,8 @@ export function SpaceAppDataPageView({
         title: gt`${plural(
           { count: result.changes },
           {
-            one: part`Cleared ${{ count: result.changes }} row from "${{ table: activeTable.name }}".`,
-            other: part`Cleared ${{ count: result.changes }} rows from "${{ table: activeTable.name }}".`,
+            one: part`Cleared ${{ count: result.changes }} row from "${{ table: tableLabel(activeTable.name) }}".`,
+            other: part`Cleared ${{ count: result.changes }} rows from "${{ table: tableLabel(activeTable.name) }}".`,
           },
         )}`,
       });
@@ -463,10 +498,6 @@ export function SpaceAppDataPageView({
       )
     : allRows;
 
-  const isNotFound =
-    deletedFromStream ||
-    (summaryResult._tag === "Failure" && !AsyncResult.isWaiting(summaryResult));
-
   const seenRowKeys = new Map<string, number>();
 
   return (
@@ -495,8 +526,8 @@ export function SpaceAppDataPageView({
           ) : null}
         </div>
 
-        {summary && !isNotFound ? (
-          <div className="[-webkit-app-region:no-drag] flex shrink-0 items-center gap-1.5">
+        {summary ? (
+          <div className="[-webkit-app-region:no-drag] flex max-w-[calc(100%-6rem)] shrink-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
             {canWrite ? (
               <Button
                 type="button"
@@ -568,10 +599,17 @@ export function SpaceAppDataPageView({
                 <T>Back to Space</T>
               </Button>
             </section>
+          ) : status === "failed" ? (
+            <p role="alert" className="py-20 text-center text-sm text-muted-foreground">
+              {gt`Could not verify access. Try again when connected.`}
+            </p>
           ) : !summary ? (
-            <div className="flex items-center justify-center gap-2 py-20 text-sm text-muted-foreground">
+            <div
+              role="status"
+              className="flex items-center justify-center gap-2 py-20 text-sm text-muted-foreground"
+            >
               <Spinner size="sm" />
-              <T>Loading dataset…</T>
+              {status === "retrying" ? gt`Reconnecting…` : <T>Loading dataset…</T>}
             </div>
           ) : (
             <>
@@ -598,7 +636,7 @@ export function SpaceAppDataPageView({
                                 : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                             )}
                           >
-                            <span>{table.name}</span>
+                            <span>{tableLabel(table.name)}</span>
                             <span className="font-mono text-2xs tabular-nums text-muted-foreground">
                               {table.rowCount}
                             </span>
@@ -609,7 +647,7 @@ export function SpaceAppDataPageView({
                   ) : activeTable ? (
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium text-foreground">
-                        {activeTable.name}
+                        {tableLabel(activeTable.name)}
                       </span>
                       <span className="text-xs tabular-nums text-muted-foreground">
                         {gt`${plural(
@@ -863,7 +901,7 @@ export function SpaceAppDataPageView({
           <AlertDialogPopup>
             <AlertDialogHeader>
               <AlertDialogTitle>
-                {gt`Clear all rows in "${{ table: activeTable.name }}"?`}
+                {gt`Clear all rows in "${{ table: tableLabel(activeTable.name) }}"?`}
               </AlertDialogTitle>
               <AlertDialogDescription>
                 <T>

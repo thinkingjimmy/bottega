@@ -61,6 +61,12 @@ export function dateBuckets(
   }
   return days;
 }
+export function supportsMeasure({ distinct, aggregate }: BaseQuery): boolean {
+  if (!aggregate) return true;
+  if (aggregate.fn !== "count") return !distinct && !!aggregate.field;
+  return !distinct || !aggregate.field || distinct === aggregate.field;
+}
+
 export function resolvePlan(
   catalog: Pick<SourceResult, "timeZone" | "keepDays">,
   table: Table,
@@ -70,10 +76,13 @@ export function resolvePlan(
   records?: readonly BaseRecordKey[],
   viewer = false,
 ): SourcePlan {
+  if (!supportsMeasure(query)) return reject();
   // X already joins one row per post. This common intent never exposes the internal key.
   if (table.events && (query.distinct === "post" || query.distinct === "post_id")) {
     const { distinct: _, ...deduplicated } = query;
-    query = deduplicated;
+    query = deduplicated.aggregate?.field
+      ? { ...deduplicated, aggregate: { group: deduplicated.aggregate.group, fn: "count" } }
+      : deduplicated;
   }
   const aggregate = query.aggregate;
   const defaults = table.events && !viewer ? xSummary : table.fields.map((f) => f.name);

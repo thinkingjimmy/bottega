@@ -7,9 +7,14 @@
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import { parse, encode, authenticate } from "./codec.ts";
 import type { ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { BaseTaskCaller, BaseIntent, BaseWriteDraft } from "@t3tools/contracts/bottega";
+import type {
+  BaseTaskCaller,
+  BaseDecision,
+  BaseIntent,
+  BaseWriteDraft,
+} from "@t3tools/contracts/bottega";
 import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
-import { baseDigest, type BaseIdentity } from "@t3tools/shared/bottega/baseEnvelope";
+import { baseDigest } from "@t3tools/shared/bottega/baseEnvelope";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -19,6 +24,8 @@ import * as SqlClient from "effect/sql/SqlClient";
 
 // Leave envelope space for field mappings, defaults and previous values.
 export const maxWriteBytes = 450_000;
+// A preview can carry the original query and its current and persistent plans.
+const maxReadBytes = 240_000;
 export class AccessError extends Schema.TaggedError<AccessError>()("BaseAccessError", {
   code: Schema.Literals([
     "ended",
@@ -78,21 +85,7 @@ export type RequestRow = {
   updated: number;
   locator: string | null;
 };
-export type Decision = {
-  attemptId: string;
-  requestId: string;
-  caller: BaseTaskCaller;
-  pro: BaseIdentity;
-  mini: BaseIdentity;
-  routes: readonly string[];
-  returnRoutes?: readonly string[];
-  miniProfile?: string;
-  scopeDigest: string;
-  expires: number;
-  duration: "once" | "project";
-  scheduled: boolean;
-  challenge: string;
-};
+export type Decision = typeof BaseDecision.Type;
 export type TaskInput = {
   readonly threadId: ThreadId;
   readonly projectId: ProjectId;
@@ -214,10 +207,11 @@ export const makeStore = Effect.gen(function* () {
   const create = Effect.fn("BaseAccess.create")(function* (
     task: Task,
     intent: BaseIntent | BaseWriteDraft,
-    binding?: string,
+    binding?: { bindingId: string; covered: boolean },
   ) {
     const write = "operation" in intent;
-    if (write && Buffer.byteLength(encode(intent)) > maxWriteBytes)
+    const payload = encode(intent);
+    if (Buffer.byteLength(payload) > (write ? maxWriteBytes : maxReadBytes))
       return yield* new AccessError({ code: "too_large" });
     const digest = yield* authenticate(() =>
       baseDigest(
@@ -242,7 +236,7 @@ export const makeStore = Effect.gen(function* () {
           }
           return prior;
         }
-        if (!binding) {
+        if (!binding?.covered) {
           if (task.origin === "scheduled") return yield* new AccessError({ code: "missing" });
           if (
             (yield* sql`SELECT 1 FROM bottega_base_requests WHERE task_id=${task.task_id} AND state='denied' LIMIT 1`)
@@ -252,7 +246,7 @@ export const makeStore = Effect.gen(function* () {
         }
         const requestId = SecureRandom.uuidV4Unsafe();
         yield* sql`INSERT INTO bottega_base_requests(request_id,task_id,intent,digest,state,version,expires,binding_id,updated)
-          VALUES(${requestId},${task.task_id},${encode(intent)},${digest},${binding ? "approved" : "pending"},1,${now + dayMs},${binding ?? null},${now})`;
+          VALUES(${requestId},${task.task_id},${payload},${digest},${binding?.covered ? "approved" : "pending"},1,${now + dayMs},${binding?.bindingId ?? null},${now})`;
         return yield* request(requestId);
       }),
     );

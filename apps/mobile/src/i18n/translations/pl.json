@@ -8782,6 +8782,7 @@
       }
     ]
   ],
+  "84361b2e6f51757f": ["Wyszukaj „", ["term"], "” w polach ", ["fields"]],
   "843add799b088347": "rozmiar czcionki",
   "843d866f17e9d076": "Context window is in a healthy range.",
   "844111bf06abda7b": "Potrzebuje dostępu do Keychain, aby odczytać swoje pliki cookie.",
@@ -12624,6 +12625,7 @@
   "b55a208cde6310e5": [["host"], " nie odpowiedział na czas"],
   "b55a46e7bc8068f6": [["environment"], " nie udostępnia swojego localhostu"],
   "b574088365d63a31": ["Ukryj model: ", ["provider"], ", ", ["model"]],
+  "b57b44240e6a51f2": ["Policz unikalne wartości w polu ", ["field"]],
   "b57dc8241168f7d4": ["Usunąć pusty folder „", ["name"], "”?"],
   "b586099637c674fd": [
     [
@@ -15923,6 +15925,7 @@
   "e16a5f04ad34bea6": "Edytuj zaplanowane zadanie",
   "e1a304bf7c2b8eb1": "Klucz API",
   "e1a3b3c72fc2b1b5": "Usuwa to dane offline dla każdego środowiska. Połączenia, dane uwierzytelniające, dane konta i preferencje aplikacji pozostają nienaruszone.",
+  "e1ad9403ce469460": ["Jeden wiersz na każdą wartość w polu ", ["field"]],
   "e1b165f1d98ec781": "Część udostępnionej treści została pominięta",
   "e1bd85c4f298dc02": "dodaj środowisko",
   "e1bf0806ee9ffbe2": "podmoduły",

@@ -172,6 +172,7 @@ function WriteReview({
 function Request(props: Props & Runner) {
   const { mini, card, run, busy } = props;
   const navigation = useNavigation();
+  const tableMessage = useMessages();
   const gt = useGT();
   const { environments } = useEnvironments();
   const device = (id: string) => environments.find((e) => e.environmentId === id)?.label;
@@ -264,12 +265,19 @@ function Request(props: Props & Runner) {
       {"query" in card.intent ? <AppText>{card.intent.purpose}</AppText> : null}
       <AppText className="text-xs text-foreground-muted">{gt`Expires ${{ time: new Date(card.expires).toLocaleString() }}`}</AppText>
       <AppText className="text-xs text-foreground-muted">{gt`The model will receive the results. They may stay in this conversation.`}</AppText>
-      {card.choices.length > 1 && !card.binding ? (
+      {card.choices.length > 0 && !card.binding ? (
         card.choices.map((c) => (
           <BaseAction
             key={c.bindingId}
             disabled={busy || !canOperate}
-            label={[device(c.pro), c.label, c.table].filter(Boolean).join(" · ")}
+            label={[
+              device(c.pro),
+              c.label,
+              c.xTable ? xTableLabel(c.table, tableMessage) : c.table,
+              c.covered ? gt`Existing access` : gt`Review access`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
             onPress={() =>
               run(() => mini.call({ op: "choose", ...version(card), bindingId: c.bindingId }))
             }
@@ -434,9 +442,7 @@ function Card({ mini, card, refresh }: Props) {
       <BaseAction
         label={[
           binding.label,
-          binding.source.target.kind === "appData"
-            ? xTableLabel(binding.table, tableMessage)
-            : binding.table,
+          binding.xTable ? xTableLabel(binding.table, tableMessage) : binding.table,
           environments.find((m) => m.environmentId === binding.pro)?.label,
           typeof binding.query.date === "object" ? binding.query.date.start : null,
           binding.timeZone,
@@ -452,7 +458,7 @@ function Card({ mini, card, refresh }: Props) {
               ? { dataId: target.dataId }
               : { projectId: target.projectId }),
             tableId: binding.tableId,
-            title: binding.table,
+            title: binding.xTable ? xTableLabel(binding.table, tableMessage) : binding.table,
             result: {
               source: binding.source,
               tableId: binding.tableId,

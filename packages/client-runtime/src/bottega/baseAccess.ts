@@ -11,6 +11,7 @@ import { formatComposerContextReference } from "@t3tools/shared/composerContextR
 import {
   BASE_REFERENCE_LABEL,
   BASE_X_SUMMARY_FIELDS,
+  isXBaseCatalog,
   BaseFrameCommand,
   PersonalBaseView,
   type BaseAccessPacket,
@@ -74,11 +75,7 @@ export function baseTableLabel(
   table: string,
   resolve: (message: string) => string,
 ) {
-  // Only the source can mark the verified X history table as event-backed.
-  const x =
-    catalog.source.target.kind === "appData" &&
-    catalog.tables.some((t) => t.events && t.name === "x_history");
-  return x ? xTableLabel(table, resolve) : table;
+  return isXBaseCatalog(catalog) ? xTableLabel(table, resolve) : table;
 }
 
 export function xTableLabel(table: string, resolve: (message: string) => string) {
@@ -134,7 +131,11 @@ export function describeBaseQuery(
     | "empty"
     | "notEmpty",
     string
-  >,
+  > & {
+    searchIn: (term: string, fields: string) => string;
+    countDistinct: (field: string) => string;
+    distinctRows: (field: string) => string;
+  },
 ) {
   const { date, aggregate } = query;
   const interval =
@@ -146,7 +147,9 @@ export function describeBaseQuery(
   return [
     interval,
     query.dateField,
-    query.search,
+    aggregate && query.search && query.fields?.length
+      ? labels.searchIn(query.search, query.fields.join(", "))
+      : query.search,
     query.filters
       ?.map((f) =>
         f.op === "empty" || f.op === "notEmpty"
@@ -155,14 +158,17 @@ export function describeBaseQuery(
       )
       .join(", "),
     query.sort?.map(({ field, desc }) => field + (desc ? " ↓" : " ↑")).join(", "),
-    query.distinct,
     ...(aggregate
       ? [
           aggregate.group === "@viewed" ? labels.day : aggregate.group,
-          labels[aggregate.fn],
-          aggregate.field,
+          ...(aggregate.fn === "count" && query.distinct
+            ? [labels.countDistinct(query.distinct)]
+            : [labels[aggregate.fn], aggregate.field]),
         ]
-      : [isPostSummary(query) ? labels.posts : query.fields?.join(", ")]),
+      : [
+          query.distinct && labels.distinctRows(query.distinct),
+          isPostSummary(query) ? labels.posts : query.fields?.join(", "),
+        ]),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -510,6 +516,7 @@ export async function resolveReview(
     (card.binding &&
       (card.binding.pro !== pro.identity.id ||
         card.binding.source.sourceId !== catalog.source.sourceId ||
+        card.binding.source.generation !== catalog.source.generation ||
         card.binding.tableId !== table.id))
   )
     throw new BaseProblem({ code: "stale" });
@@ -521,7 +528,12 @@ export async function resolveReview(
           tableId: table.id,
           query: "query" in card.intent ? card.intent.query : {},
         };
-  if (scope.source.sourceId !== catalog.source.sourceId || scope.tableId !== table.id)
+  if (
+    scope.source.environmentId !== pro.identity.id ||
+    scope.source.sourceId !== catalog.source.sourceId ||
+    scope.source.generation !== catalog.source.generation ||
+    scope.tableId !== table.id
+  )
     throw new BaseProblem({ code: "stale" });
   if ("operation" in card.intent) {
     if (card.intent.operation === "update" && !card.binding?.grantId)
@@ -564,12 +576,20 @@ export function matchingSources(
   selection?: BaseViewScope,
 ) {
   const source = "query" in card.intent ? card.intent.source : card.intent.target;
+  if (card.choices.length && !card.binding) return [];
   if (card.selectionId && !selection && "query" in card.intent) return [];
+  const pinned = "query" in card.intent && selection ? selection : card.binding;
   return choices.filter((c) => {
-    if (selection && "query" in card.intent)
-      return selection.source.environmentId === c.environmentId && selection.tableId === c.tableId;
-    if (card.binding)
-      return card.binding.pro === c.environmentId && c.tableId === card.binding.tableId;
+    if (pinned) {
+      const { target } = pinned.source;
+      return (
+        pinned.source.environmentId === c.environmentId &&
+        pinned.tableId === c.tableId &&
+        (target.kind === "appData"
+          ? c.target.kind === "appData" && target.dataId === c.target.dataId
+          : c.target.kind === "project" && target.projectId === c.target.projectId)
+      );
+    }
     return (
       c.name.toLowerCase() === source.toLowerCase() ||
       c.label.split(" · ").some((part) => part.toLowerCase() === source.toLowerCase())
@@ -613,7 +633,7 @@ export async function attachBaseSelection(
   const bindings = await mini.call<
     { bindingId: string; source: BaseViewScope["source"]; tableId: string }[]
   >({ op: "bindings", threadId });
-  const matching = bindings.filter(
+  const matching = bindings.find(
     (b) =>
       b.source.environmentId === source.environmentId &&
       b.source.sourceId === source.sourceId &&
@@ -624,7 +644,7 @@ export async function attachBaseSelection(
     op: "attach",
     selectionId,
     threadId,
-    ...(matching.length === 1 ? { bindingId: matching[0]!.bindingId } : {}),
+    ...(matching ? { bindingId: matching.bindingId } : {}),
   });
   rememberBaseDraft(ref, label, { threadId, selectionId, pro, mini }, chip);
   return {

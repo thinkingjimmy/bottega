@@ -209,6 +209,7 @@ function ReviewWrite({
   );
 }
 function Pending({ card, mini, refresh }: Props) {
+  const tableMessage = useMessages();
   const gt = useGT();
   const candidates = useBaseCandidates();
   const { environments } = useEnvironments();
@@ -321,7 +322,7 @@ function Pending({ card, mini, refresh }: Props) {
         <T>The model will receive the results. They may stay in this conversation.</T>
       </p>
       {"query" in card.intent ? <p>{card.intent.purpose}</p> : null}
-      {card.choices.length > 1 && !card.binding ? (
+      {card.choices.length > 0 && !card.binding ? (
         card.choices.map((c) => (
           <Button
             disabled={!canOperate || busy}
@@ -332,7 +333,14 @@ function Pending({ card, mini, refresh }: Props) {
               void run(() => mini.call({ op: "choose", ...current(card), bindingId: c.bindingId }))
             }
           >
-            {environments.find((e) => e.environmentId === c.pro)?.label} · {c.label} / {c.table}
+            {[
+              environments.find((e) => e.environmentId === c.pro)?.label,
+              c.label,
+              c.xTable ? xTableLabel(c.table, tableMessage) : c.table,
+              c.covered ? gt`Existing access` : gt`Review access`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </Button>
         ))
       ) : (
@@ -479,7 +487,7 @@ function Pending({ card, mini, refresh }: Props) {
           <T>Decline</T>
         </Button>
       ) : null}
-      {canOperate && !matches.length && card.choices.length < 2 ? (
+      {canOperate && !matches.length && !card.choices.length ? (
         <Button variant="ghost" size="sm" onClick={() => connect(true)}>
           {gt`Connect a computer`}
         </Button>
@@ -556,9 +564,7 @@ function Card({ card, mini, refresh }: Props) {
           <DatabaseIcon />
           {[
             binding.label,
-            binding.source.target.kind === "appData"
-              ? xTableLabel(binding.table, tableMessage)
-              : binding.table,
+            binding.xTable ? xTableLabel(binding.table, tableMessage) : binding.table,
             environments.find((m) => m.environmentId === binding.pro)?.label,
             typeof binding.query.date === "object" ? binding.query.date.start : null,
             binding.timeZone,

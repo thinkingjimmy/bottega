@@ -8346,6 +8346,7 @@
       }
     ]
   ],
+  "84361b2e6f51757f": ["In ", ["fields"], " nach „", ["term"], "“ suchen"],
   "843add799b088347": "schriftgröße",
   "843d866f17e9d076": "Das Kontextfenster liegt im gesunden Bereich.",
   "844111bf06abda7b": "Benötigt Zugriff auf den Schlüsselbund, um die Cookies zu lesen.",
@@ -11865,6 +11866,7 @@
   "b55a208cde6310e5": [["host"], " hat nicht rechtzeitig geantwortet"],
   "b55a46e7bc8068f6": [["environment"], " teilt seinen localhost nicht"],
   "b574088365d63a31": ["Modell ausblenden: ", ["provider"], ", ", ["model"]],
+  "b57b44240e6a51f2": ["Verschiedene Werte in ", ["field"], " zählen"],
   "b57dc8241168f7d4": ["Leeren Ordner „", ["name"], "“ löschen?"],
   "b586099637c674fd": [
     [
@@ -14887,6 +14889,7 @@
   "e16a5f04ad34bea6": "Geplante Aufgabe bearbeiten",
   "e1a304bf7c2b8eb1": "API-Schlüssel",
   "e1a3b3c72fc2b1b5": "Dadurch werden Offline-Daten aller Umgebungen entfernt. Verbindungen, Anmeldedaten, Kontodaten und App-Einstellungen bleiben erhalten.",
+  "e1ad9403ce469460": ["Eine Zeile pro Wert in ", ["field"]],
   "e1b165f1d98ec781": "Einige geteilte Inhalte wurden übersprungen",
   "e1bd85c4f298dc02": "umgebung hinzufügen",
   "e1bf0806ee9ffbe2": "submodule",

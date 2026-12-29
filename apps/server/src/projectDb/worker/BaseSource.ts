@@ -382,16 +382,21 @@ export function accessBase(
   const limit = Math.min(Math.max(1, input.limit ?? 100), 500);
   let statement: string;
   if (aggregate) {
+    if (
+      distinct &&
+      (aggregate.fn !== "count" || (aggregate.field && aggregate.field !== query.distinct))
+    )
+      return refuse();
     const group = daily ? "v.day" : field(aggregate.group);
     const measure =
       aggregate.fn === "sum"
         ? `sum(${field(aggregate.field ?? "")})`
         : aggregate.fn === "avg"
           ? `avg(${field(aggregate.field ?? "")})`
-          : aggregate.field
-            ? `count(${field(aggregate.field)})`
-            : distinct
-              ? `count(DISTINCT ${distinct})`
+          : distinct
+            ? `count(DISTINCT ${distinct})`
+            : aggregate.field
+              ? `count(${field(aggregate.field)})`
               : "count(*)";
     statement = `SELECT ${group} AS category,${measure} AS amount${from} GROUP BY 1 ORDER BY ${daily ? "1" : "2 DESC,1"}`;
   } else {

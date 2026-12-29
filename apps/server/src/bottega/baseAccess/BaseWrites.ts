@@ -47,6 +47,7 @@ type Preview = {
 };
 type Proof = {
   pro: BaseIdentity;
+  grantId?: string;
   operationId: string;
   digest: string;
   taskId: string;
@@ -242,6 +243,26 @@ export const makeWrites = Effect.fn("BaseAccess.writes")(function* (
     );
     return response;
   }, grants.exclusive);
+  const readGrant = Effect.fn("BaseAccess.writeReadGrant")(function* (
+    task: Task,
+    draft: BaseWriteDraft,
+    pro: BaseIdentity,
+  ) {
+    if (draft.operation === "insert") return undefined;
+    if (!draft.requestId) return yield* refuse();
+    const read = yield* store.request(draft.requestId);
+    if (read.task_id !== task.task_id || !read.binding_id) return yield* refuse();
+    const binding = (yield* grants.bindings(task)).find(
+      (b) => b.binding_id === read.binding_id && b.pro === pro.id && b.version === 1,
+    );
+    if (
+      !binding ||
+      (yield* grants.channel(pro.id, binding.channel_id, "out")).identity.fingerprint !==
+        pro.fingerprint
+    )
+      return yield* refuse();
+    return binding.grant_id;
+  });
   const intent = Effect.fn("BaseAccess.writeIntent")(function* (input: Command<"writeIntent">) {
     const row = yield* store.request(input.requestId);
     const task = yield* store.active(row.task_id);
@@ -250,20 +271,10 @@ export const makeWrites = Effect.fn("BaseAccess.writes")(function* (
     const draft = parse(row.intent) as BaseWriteDraft;
     if (!draft.operation || row.expires <= now) return yield* refuse();
     const pro = yield* authenticate(() => verifyBaseIdentity(input.pro, input.pro.fingerprint));
-    if (draft.operation === "update") {
-      const read = yield* store.request(draft.requestId!);
-      const binding = (yield* grants.bindings(task)).find(
-        (b) => b.binding_id === read.binding_id && b.pro === pro.id,
-      );
-      if (
-        !binding ||
-        (yield* grants.channel(pro.id, binding.channel_id, "out")).identity.fingerprint !==
-          pro.fingerprint
-      )
-        return yield* refuse();
-    }
+    const grantId = yield* readGrant(task, draft, pro);
     const proof: Proof = {
       pro,
+      ...(grantId ? { grantId } : {}),
       operationId: input.operationId,
       digest: input.digest,
       taskId: task.task_id,
@@ -303,6 +314,8 @@ export const makeWrites = Effect.fn("BaseAccess.writes")(function* (
           proof.expires <= now ||
           row.expires <= now ||
           row.version !== proof.version ||
+          proof.grantId !==
+            (yield* readGrant(task, parse<BaseWriteDraft>(row.intent), proof.pro)) ||
           challenge.data !== (yield* digest([proof, taskCaller(task, self.id)]))
         )
           return yield* refuse();
@@ -402,6 +415,7 @@ export const makeWrites = Effect.fn("BaseAccess.writes")(function* (
           proof.requestId !== requestId ||
           proof.version !== version ||
           proof.draftHash !== draftHash ||
+          proof.grantId !== grantId ||
           proof.pro.fingerprint !== self.fingerprint ||
           proof.digest !== batch.digest ||
           proof.operationId !== operationId ||
@@ -419,6 +433,15 @@ export const makeWrites = Effect.fn("BaseAccess.writes")(function* (
           yield* writable(task);
           if ((yield* digest(taskCaller(task, self.id))) !== (yield* digest(caller)))
             return yield* refuse();
+          if (batch.kind === "update") {
+            const pending = yield* store.request(requestId);
+            if (
+              pending.state !== "writing" ||
+              pending.attempt_id !== operationId ||
+              (yield* readGrant(task, parse<BaseWriteDraft>(pending.intent), self)) !== grantId
+            )
+              return yield* refuse();
+          }
         }
         yield* sessions.verifyActive(session.sessionId);
         result = (yield* sources.run(source.target, {

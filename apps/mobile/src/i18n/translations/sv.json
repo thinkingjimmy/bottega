@@ -8254,6 +8254,7 @@
       }
     ]
   ],
+  "84361b2e6f51757f": ["Sök efter ”", ["term"], "” i ", ["fields"]],
   "843add799b088347": "teckenstorlek",
   "843d866f17e9d076": "Kontextfönstret ligger inom en bra nivå.",
   "844111bf06abda7b": "Behöver åtkomst till nyckelringen för att läsa sina cookies.",
@@ -11763,6 +11764,7 @@
   "b55a208cde6310e5": [["host"], " svarade inte i tid"],
   "b55a46e7bc8068f6": [["environment"], " delar inte sin localhost"],
   "b574088365d63a31": ["Dölj modell: ", ["provider"], ", ", ["model"]],
+  "b57b44240e6a51f2": ["Räkna unika värden i ", ["field"]],
   "b57dc8241168f7d4": ["Ta bort tom mapp ”", ["name"], "”?"],
   "b586099637c674fd": [
     [
@@ -14733,6 +14735,7 @@
   "e16a5f04ad34bea6": "Redigera schemalagd uppgift",
   "e1a304bf7c2b8eb1": "API-nyckel",
   "e1a3b3c72fc2b1b5": "Detta tar bort offlinedata för alla miljöer. Anslutningar, autentiseringsuppgifter, kontodata och appinställningar påverkas inte.",
+  "e1ad9403ce469460": ["En rad per värde i ", ["field"]],
   "e1b165f1d98ec781": "Visst delat innehåll hoppades över",
   "e1bd85c4f298dc02": "lägg till miljö",
   "e1bf0806ee9ffbe2": "submoduler",

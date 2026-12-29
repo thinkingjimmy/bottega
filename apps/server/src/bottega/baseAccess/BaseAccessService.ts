@@ -55,7 +55,7 @@ import {
   type RequestRow,
   type Task,
 } from "./BaseAccessStore.ts";
-import { coversQuery, dateBuckets } from "./scope.ts";
+import { coversQuery, dateBuckets, supportsMeasure } from "./scope.ts";
 import type { Binding, Summary } from "./Grants.ts";
 import { baseOrigins, basePrincipal, baseRoute, makeTransport } from "./BaseAccessTransport.ts";
 import { makeSources, digest } from "./BaseSource.ts";
@@ -81,6 +81,7 @@ const isProjectError = Schema.is(ProjectDbError);
 const errorCode = (e: unknown): AccessError["code"] => {
   if (isAccessError(e)) return e.code;
   if (isProjectError(e)) {
+    if (e.code === "data_deleted") return "missing";
     if (e.code === "base_upgrade_required") return "update_x";
     if (e.code === "base_cursor_invalid") return "cursor_invalid";
   }
@@ -415,51 +416,124 @@ const make = Effect.gen(function* () {
     yield* resume(row.task_id).pipe(Effect.ignore);
     return result;
   });
-  const match = Effect.fn("BaseAccess.match")(function* (task: Task, intent: BaseIntent) {
-    const available = yield* grants.bindings(task);
-    if (task.selection_id) return available.filter((b) => b.binding_id === task.selection_binding);
-    if (intent.bindingId) return available.filter((b) => b.binding_id === intent.bindingId);
-    const matches = new Map<string, Binding>();
-    for (const b of available) {
-      const meta = parse<Summary>(b.summary);
-      if (
-        ![meta.name, meta.label, meta.table].some(
-          (s) => s.toLowerCase() === intent.source.toLowerCase(),
-        )
-      )
-        continue;
-      const key = encode([b.pro, meta.source.sourceId, meta.source.generation, meta.tableId]);
-      if (matches.has(key) || meta.selected) continue;
-      const ceiling = meta.question?.taskId === task.task_id ? meta.question.query : meta.query;
-      const query = {
-        ...intent.query,
-        fields:
-          intent.query.fields ??
-          (intent.query.aggregate && !intent.query.search ? [] : (ceiling.fields ?? [])),
-      };
-      const days = (q: typeof ceiling) =>
-        dateBuckets(q.date, task.asked, task.asked, meta.timeZone, null);
-      const covered = yield* Effect.try({
-        try: () => coversQuery(ceiling, query, days(ceiling), days(query)),
-        catch: () => new AccessError({ code: "review" }),
+  const sourceKey = (binding: Binding, meta = parse<Summary>(binding.summary)) =>
+    encode([binding.pro, meta.source.sourceId, meta.source.generation, meta.tableId]);
+  const match = Effect.fn("BaseAccess.match")(function* (
+    task: Task,
+    intent: BaseIntent,
+    available: readonly Binding[],
+  ) {
+    const selected = task.selection_id ? task.selection_binding : intent.bindingId;
+    if (task.selection_id && !selected) return [];
+    // A grant fixes the source of a selection. Other scopes on that same table
+    // can cover it, but grants on different sources must never compete on scope.
+    const groups = Map.groupBy(
+      available.map((binding) => ({ binding, meta: parse<Summary>(binding.summary) })),
+      ({ binding, meta }) => sourceKey(binding, meta),
+    );
+    const matches = [];
+    for (const group of groups.values()) {
+      const original = selected
+        ? group.find(({ binding }) => binding.binding_id === selected)
+        : group.find(
+            ({ meta }) =>
+              !meta.selected &&
+              // Older bindings assigned the X alias by table name alone.
+              [meta.label, meta.table, ...(meta.xTable ? [meta.name] : [])].some(
+                (s) => s.toLowerCase() === intent.source.toLowerCase(),
+              ),
+          );
+      if (!original) continue;
+      let choice = original;
+      let covered = false;
+      for (const entry of group) {
+        const { meta, binding } = entry;
+        if (meta.selected || binding.expires !== null) continue;
+        const ceiling = meta.question?.taskId === task.task_id ? meta.question.query : meta.query;
+        const query = {
+          ...intent.query,
+          fields:
+            intent.query.fields ??
+            (intent.query.aggregate && !intent.query.search ? [] : (ceiling.fields ?? [])),
+        };
+        const days = (q: typeof ceiling) =>
+          dateBuckets(q.date, task.asked, task.asked, meta.timeZone, null);
+        if (
+          yield* Effect.try({
+            try: () => coversQuery(ceiling, query, days(ceiling), days(query)),
+            catch: () => new AccessError({ code: "review" }),
+          })
+        ) {
+          choice = entry;
+          covered = true;
+          break;
+        }
+      }
+      const { binding, meta } = choice;
+      matches.push({
+        bindingId: binding.binding_id,
+        pro: binding.pro,
+        label: meta.label,
+        table: meta.table,
+        ...(meta.xTable ? { xTable: true as const } : {}),
+        // Only the source can resolve an opaque selection and check its exact scope.
+        covered: covered || (!!task.selection_id && binding.expires === null),
       });
-      if (covered) matches.set(key, b);
     }
-    return [...matches.values()];
+    return matches;
   });
   const request = Effect.fn("BaseAccess.requestRead")(function* (task: Task, intent: BaseIntent) {
-    const candidates = yield* match(task, intent);
-    if (task.origin === "scheduled" && candidates.length !== 1)
-      return yield* fail(candidates.length ? "ambiguous" : "missing");
+    if (!supportsMeasure(intent.query)) return yield* fail("invalid");
+    const candidates = yield* match(task, intent, yield* grants.bindings(task));
+    if (task.origin === "scheduled" && (candidates.length !== 1 || !candidates[0]?.covered))
+      return yield* fail(candidates.length > 1 ? "ambiguous" : "missing");
     if (task.selection_id && intent.bindingId && task.selection_binding !== intent.bindingId)
       return yield* fail("denied");
     if (intent.bindingId && !candidates.length) return yield* fail("denied");
     const row = yield* store.create(
       task,
       intent,
-      candidates.length === 1 ? candidates[0]?.binding_id : undefined,
+      candidates.length === 1 ? candidates[0] : undefined,
     );
     return { requestId: row.request_id, status: row.state };
+  });
+  const querySource = Effect.fn("BaseAccess.querySource")(function* (
+    task: Task,
+    row: RequestRow,
+    primary: Binding,
+    available: readonly Binding[],
+    cursor?: BasePageCursor,
+  ) {
+    const intent = parse<BaseIntent>(row.intent);
+    const candidates = [primary];
+    // Only a coverage refusal on the initial opaque selection can try another
+    // grant. Never combine results, cross a source boundary or move a cursor.
+    if (task.selection_id && !row.attempt_id && !cursor && row.state === "approved") {
+      const key = sourceKey(primary);
+      candidates.push(
+        ...available.filter(
+          (b) => b.binding_id !== primary.binding_id && b.expires === null && sourceKey(b) === key,
+        ),
+      );
+    }
+    for (const b of candidates) {
+      const peer = yield* grants.channel(b.pro, b.channel_id, "out");
+      const claim = { caller: taskCaller(task, self.id), grantId: b.grant_id, version: b.version };
+      yield* store.active(task.task_id, task.epoch);
+      const response = yield* Effect.result(
+        send(peer.identity, peer.routes, b.channel_id, {
+          op: "query",
+          ...claim,
+          requestId: row.request_id,
+          query: intent.query,
+          ...(task.selection_id ? { selectionId: task.selection_id } : {}),
+          ...(cursor ? { cursor } : {}),
+        }),
+      );
+      if (response._tag === "Success") return { b, peer, claim, result: response.success };
+      if (errorCode(response.failure) !== "review") return yield* response.failure;
+    }
+    return yield* fail("review");
   });
   const read = Effect.fn("BaseAccess.read")(function* (
     task: Task,
@@ -471,9 +545,9 @@ const make = Effect.gen(function* () {
     if (["pending", "preparing", "confirming"].includes(row.state))
       return { status: "pending", requestId, waitForApproval: true };
     if (!["approved", "partial", "complete"].includes(row.state)) return yield* fail("denied");
-    const intent = parse<BaseIntent>(row.intent);
-    const b = (yield* grants.bindings(task)).find((v) => v.binding_id === row.binding_id);
-    if (!b) {
+    const available = yield* grants.bindings(task);
+    const primary = available.find((v) => v.binding_id === row.binding_id);
+    if (!primary) {
       if (task.origin !== "scheduled")
         yield* sql`UPDATE bottega_base_requests SET state='retry',version=version+1 WHERE request_id=${requestId} AND version=${row.version}`;
       const [expired] =
@@ -481,17 +555,7 @@ const make = Effect.gen(function* () {
         AND expires<=${yield* Clock.currentTimeMillis}`;
       return yield* fail(expired ? "expired" : "ended");
     }
-    const peer = yield* grants.channel(b.pro, b.channel_id, "out");
-    const claim = { caller: taskCaller(task, self.id), grantId: b.grant_id, version: b.version };
-    yield* store.active(task.task_id, task.epoch);
-    const result = yield* send(peer.identity, peer.routes, b.channel_id, {
-      op: "query",
-      ...claim,
-      requestId,
-      query: intent.query,
-      ...(task.selection_id ? { selectionId: task.selection_id } : {}),
-      ...(cursor ? { cursor } : {}),
-    }).pipe(
+    const response = yield* querySource(task, row, primary, available, cursor).pipe(
       Effect.catch((e) =>
         Effect.gen(function* () {
           if (task.origin === "scheduled") return yield* fail("missing");
@@ -509,7 +573,8 @@ const make = Effect.gen(function* () {
         }),
       ),
     );
-    if ("waitForApproval" in result) return result;
+    if ("waitForApproval" in response) return response;
+    const { b, peer, claim, result } = response;
     if (!("rows" in result)) return yield* fail("invalid");
     // A response can spend time in transit. Ask the authority again before releasing any rows.
     if (peer.identity.id !== self.id) {
@@ -533,8 +598,8 @@ const make = Effect.gen(function* () {
     )
       return yield* fail("denied");
     const [delivered] =
-      yield* sql`UPDATE bottega_base_requests SET locator=${encode(result.source)},state=${result.complete ? "complete" : "partial"},updated=${yield* Clock.currentTimeMillis}
-      WHERE request_id=${requestId} AND version=${row.version} AND EXISTS(SELECT 1 FROM bottega_base_bindings WHERE binding_id=${b.binding_id} AND suspended=0 AND version=${b.version} AND (expires IS NULL OR expires>${yield* Clock.currentTimeMillis}))
+      yield* sql`UPDATE bottega_base_requests SET binding_id=${b.binding_id},locator=${encode(result.source)},state=${result.complete ? "complete" : "partial"},updated=${yield* Clock.currentTimeMillis}
+      WHERE request_id=${requestId} AND version=${row.version} AND binding_id=${primary.binding_id} AND EXISTS(SELECT 1 FROM bottega_base_bindings WHERE binding_id=${b.binding_id} AND suspended=0 AND version=${b.version} AND (expires IS NULL OR expires>${yield* Clock.currentTimeMillis}))
       AND EXISTS(SELECT 1 FROM bottega_base_tasks t WHERE t.task_id=${task.task_id} AND t.epoch=${task.epoch} AND t.state='running')
       RETURNING request_id`;
     if (!delivered) return yield* fail("ended");
@@ -561,7 +626,7 @@ const make = Effect.gen(function* () {
     const row = yield* store.create(task, draft);
     return { status: row.state, requestId: row.request_id };
   });
-  const list = Effect.fn("BaseAccess.cards")(function* (threadId: ThreadId, after?: string) {
+  const cardPage = Effect.fn("BaseAccess.cardPage")(function* (threadId: ThreadId, after?: string) {
     const now = yield* Clock.currentTimeMillis;
     const rows = yield* sql<
       RequestRow & Task & { projectTitle: string }
@@ -587,7 +652,9 @@ const make = Effect.gen(function* () {
             }>`SELECT pro,summary,suspended,expires FROM bottega_base_bindings WHERE binding_id=${reference}`
           : [];
         const choices =
-          task._tag === "Some" && "query" in intent ? yield* match(task.value, intent) : [];
+          !reference && r.state === "pending" && task._tag === "Some" && "query" in intent
+            ? yield* match(task.value, intent, available)
+            : [];
         return {
           projectTitle: r.projectTitle,
           targetPro:
@@ -625,24 +692,27 @@ const make = Effect.gen(function* () {
                 grantId: bound?.grant_id,
               }
             : null,
-          choices: choices.map((c) => {
-            const { label, table } = parse<Summary>(c.summary);
-            return { bindingId: c.binding_id, pro: c.pro, label, table };
-          }),
+          choices,
         };
       }),
     );
+    // A historical card may be larger than an entire response. Never truncate
+    // its scope or present an approval with missing fields.
+    const page = [];
     let bytes = 0;
-    for (const [index, card] of cards.entries()) {
-      bytes += Buffer.byteLength(encode(card)) + 1;
-      if (bytes > 1_000_000) {
-        if (!index) return yield* fail("too_large");
-        cards.length = index;
+    let more = rows.length > 40;
+    for (const card of cards) {
+      const size = Buffer.byteLength(encode(card)) + 1;
+      if (size > 1_000_000) continue;
+      if (bytes + size > 1_000_000) {
+        more = true;
         break;
       }
+      bytes += size;
+      page.push(card);
     }
-    if (cards.length < rows.length) Object.assign(cards.at(-1)!, { more: true });
-    return cards;
+    if (more && page.length) Object.assign(page.at(-1)!, { more: true });
+    return { page, skipTo: more && !page.length ? rows[39]?.request_id : undefined };
   });
   const client = Effect.fn("BaseAccess.client")(function* (
     session: AuthenticatedSession,
@@ -802,8 +872,11 @@ const make = Effect.gen(function* () {
         return yield* sources.selection(cmd.selectionId);
       case "preview":
         return yield* sources.preview(cmd);
-      case "requests":
-        return yield* list(cmd.threadId, cmd.after);
+      case "requests": {
+        let result = yield* cardPage(cmd.threadId, cmd.after);
+        while (result.skipTo) result = yield* cardPage(cmd.threadId, result.skipTo);
+        return result.page;
+      }
       case "reject": {
         const row = yield* store.decide(cmd.requestId, cmd.version, null);
         yield* resume(row.task_id).pipe(Effect.ignore);
@@ -811,10 +884,23 @@ const make = Effect.gen(function* () {
       }
       case "start": {
         const row = yield* store.request(cmd.requestId);
-        if (!("query" in parse<BaseIntent | BaseWriteDraft>(row.intent)))
-          return yield* fail("invalid");
+        const intent = parse<BaseIntent | BaseWriteDraft>(row.intent);
+        if (!("query" in intent)) return yield* fail("invalid");
         const task = yield* store.active(row.task_id);
         const peer = yield* authenticate(() => verifyBaseIdentity(cmd.pro, cmd.pro.fingerprint));
+        let bound: Decision["bound"];
+        if (row.binding_id) {
+          const [original] = yield* sql<Binding>`SELECT * FROM bottega_base_bindings
+            WHERE binding_id=${row.binding_id} AND pro=${peer.id}`;
+          if (!original) return yield* fail("denied");
+          const { source, tableId } = parse<Summary>(original.summary);
+          bound = { sourceId: source.sourceId, generation: source.generation, tableId };
+        } else if (
+          task.origin !== "setup" &&
+          (yield* match(task, intent, yield* grants.bindings(task))).length
+        ) {
+          return yield* fail("denied");
+        }
         if (peer.id !== self.id) {
           if (!cmd.routes.length || cmd.routes.some((v) => !baseRoute(v)))
             return yield* fail("invalid");
@@ -832,6 +918,7 @@ const make = Effect.gen(function* () {
           pro: peer,
           returnRoutes: peer.id === self.id ? [] : yield* localRoutes,
           miniProfile: yield* writes.profile(session),
+          ...(bound ? { bound } : {}),
           routes: cmd.routes,
           scopeDigest: cmd.scopeDigest,
           expires: Math.min(now + 60_000, row.expires),
@@ -892,16 +979,25 @@ const make = Effect.gen(function* () {
         return { state: next.state };
       }
       case "choose": {
-        const row = yield* store.request(cmd.requestId);
-        const task = yield* store.active(row.task_id);
-        if (!(yield* match(task, parse(row.intent))).some((b) => b.binding_id === cmd.bindingId))
-          return yield* fail("denied");
-        const [next] =
-          yield* sql<RequestRow>`UPDATE bottega_base_requests SET state='approved',version=version+1,binding_id=${cmd.bindingId}
-          WHERE request_id=${row.request_id} AND version=${cmd.version} AND state='pending' AND expires>${now} RETURNING *`;
-        if (!next) return yield* fail("conflict");
-        yield* store.wake(next, "approved");
-        return { state: "approved" };
+        return yield* sql.withTransaction(
+          Effect.gen(function* () {
+            const row = yield* store.request(cmd.requestId);
+            const task = yield* store.active(row.task_id);
+            const intent = parse<BaseIntent | BaseWriteDraft>(row.intent);
+            if (row.binding_id || task.selection_id || !("query" in intent))
+              return yield* fail("denied");
+            const choice = (yield* match(task, intent, yield* grants.bindings(task))).find(
+              (b) => b.bindingId === cmd.bindingId,
+            );
+            if (!choice) return yield* fail("denied");
+            const [next] =
+              yield* sql<RequestRow>`UPDATE bottega_base_requests SET state=${choice.covered ? "approved" : "pending"},version=version+1,binding_id=${cmd.bindingId}
+            WHERE request_id=${row.request_id} AND version=${cmd.version} AND state='pending' AND expires>${now} RETURNING *`;
+            if (!next) return yield* fail("conflict");
+            if (choice.covered) yield* store.wake(next, "approved");
+            return { state: next.state };
+          }),
+        );
       }
       case "grants": {
         const catalog = yield* sources.verify(cmd.source);

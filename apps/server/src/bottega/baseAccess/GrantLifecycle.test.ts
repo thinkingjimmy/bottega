@@ -385,6 +385,56 @@ it.live(
       expect(yield* Effect.isFailure(service.client(session, details))).toBe(true);
     }).pipe(Effect.provide(services)),
 );
+const largeRead = {
+  source: "expenses",
+  purpose: "Budget",
+  query: {
+    filters: Array.from({ length: 24 }, () => ({
+      field: "category",
+      op: "eq" as const,
+      value: "書".repeat(16_000),
+    })),
+  },
+};
+
+it.live("rejects oversized UTF-8 read intents before they can block later cards", () =>
+  Effect.gen(function* () {
+    const { host, store, task } = yield* setup;
+    const service = yield* host;
+    expect(yield* Effect.flip(service.request(task, largeRead))).toMatchObject({
+      code: "too_large",
+    });
+    expect(yield* store.sql`SELECT 1 FROM bottega_base_requests`).toHaveLength(0);
+  }).pipe(Effect.provide(services)),
+);
+
+it.live("pages past an oversized historical card without hiding new or older requests", () =>
+  Effect.gen(function* () {
+    const { host, store, task, session } = yield* setup;
+    const service = yield* host;
+    const list = Effect.fn("test.cards")(function* (after?: string) {
+      return (yield* service.client(session, {
+        op: "requests",
+        threadId: thread,
+        ...(after ? { after } : {}),
+      })) as import("@t3tools/contracts/bottega").BaseApprovalCard[];
+    });
+    const intent = { ...largeRead, query: {} };
+    const first = yield* service.request(task, intent);
+    const legacy = yield* service.request(task, { ...intent, source: "legacy" });
+    yield* store.sql`UPDATE bottega_base_requests SET updated=1 WHERE request_id=${first.requestId}`;
+    yield* store.sql`UPDATE bottega_base_requests SET intent=${JSON.stringify(largeRead)},updated=2 WHERE request_id=${legacy.requestId}`;
+    expect((yield* list()).map((row) => row.requestId)).toEqual([first.requestId]);
+    for (let i = 0; i < 40; i++) yield* service.request(task, { ...intent, source: `new-${i}` });
+    const page = yield* list();
+    expect(page).toHaveLength(40);
+    expect(page.at(-1)?.more).toBe(true);
+    const next = yield* list(page.at(-1)!.requestId);
+    expect(next.map((row) => row.requestId)).toEqual([first.requestId]);
+    expect(next[0]?.more).toBeFalsy();
+  }).pipe(Effect.provide(services)),
+);
+
 it.live("refuses oversized UTF-8 proposals before creating a request", () =>
   Effect.gen(function* () {
     const { host, store, task } = yield* setup;
@@ -416,6 +466,47 @@ it.live.each(["stop", "plan", "follow-up"])(
       expect(
         (yield* Effect.promise(() => database.query("SELECT * FROM expenses"))).rows,
       ).toHaveLength(0);
+    }).pipe(Effect.provide(services)),
+);
+
+it.live.each(["suspension", "channel loss"])(
+  "blocks a reserved remote update after recipient %s while the source grant still works",
+  (reason) =>
+    Effect.gen(function* () {
+      const { grant, propose, sign, writes, session, store, database, host, pro, task, grants } =
+        yield* setup;
+      yield* Effect.promise(() => database.exec("INSERT INTO expenses VALUES(1,'Travel',9)"));
+      const approved = yield* grant({});
+      const data = yield* approved.query();
+      const update = yield* propose({
+        operation: "update",
+        target: "expenses",
+        requestId: approved.read.requestId,
+        rows: [{ record: data.records[0]!, values: { amount: 7 } }],
+      });
+      const grantId = approved.read.grantId;
+      const preview = yield* writes.preview(session, { ...update, grantId });
+      const command = yield* sign(update.requestId, update.version, preview);
+      if (reason === "suspension") {
+        expect(
+          yield* (yield* host).client(session, {
+            op: "suspend",
+            pro: pro.identity.id,
+            grantId,
+            version: 1,
+          }),
+        ).toEqual({ suspended: true });
+        expect(yield* grants.bindings(task)).toHaveLength(0);
+      } else {
+        yield* store.sql`UPDATE bottega_base_channels SET state='receipt' WHERE direction='out'`;
+        expect(yield* grants.bindings(task)).toHaveLength(1);
+      }
+      expect((yield* approved.query()).rows).toHaveLength(1);
+      const result = yield* Effect.result(writes.apply(session, command));
+      expect(
+        (yield* Effect.promise(() => database.query("SELECT amount FROM expenses"))).rows,
+      ).toEqual([{ amount: 9 }]);
+      expect(result).toMatchObject({ _tag: "Failure", failure: { code: "denied" } });
     }).pipe(Effect.provide(services)),
 );
 
@@ -672,6 +763,99 @@ it.live(
     }).pipe(Effect.provide(services)),
 );
 
+it.live.each(["sign-out", "device removal"])(
+  "does not activate a delayed receipt after %s",
+  (reason) =>
+    Effect.gen(function* () {
+      const {
+        prepare,
+        mini,
+        grants,
+        store: { sql, request },
+        sessions,
+      } = yield* setup;
+      const { d, cmd } = yield* prepare({}, "project");
+      const receipt = yield* grants.settle(mini.identity, cmd);
+      expect(receipt.state).toBe("committed");
+      if (reason === "sign-out") {
+        yield* sql`UPDATE bottega_base_channels SET trust=json_set(trust,'$.kind','connect','$.device','phone',
+          '$.login','login','$.account','owner','$.binding','link') WHERE direction='out'`;
+        yield* (yield* sessions.connectStore).deny("owner", {
+          proofKeyThumbprint: "phone",
+          signInId: "login",
+        });
+      } else {
+        yield* sql`INSERT INTO auth_connect_devices(proof_key_thumbprint,approved_at) VALUES('phone','t')`;
+        yield* sql`UPDATE bottega_base_channels SET trust=json_set(trust,'$.kind','direct','$.device','phone') WHERE direction='out'`;
+        yield* sql`DELETE FROM auth_connect_devices WHERE proof_key_thumbprint='phone'`;
+      }
+      const state = sql`SELECT state FROM bottega_base_channels WHERE direction='out'`;
+      expect(yield* state).toEqual([{ state: "retired" }]);
+      yield* grants.accept(d, receipt);
+      yield* grants.accept(d, receipt);
+      expect(yield* state).toEqual([{ state: "retired" }]);
+      expect((yield* request(d.requestId)).state).toBe("denied");
+      expect(yield* sql`SELECT 1 FROM bottega_base_bindings`).toHaveLength(0);
+      expect(yield* sql`SELECT 1 FROM bottega_base_outbox WHERE delivered IS NULL`).toHaveLength(0);
+    }).pipe(Effect.provide(services)),
+);
+
+it.live.each(["identity", "Connect window"])(
+  "checks the prepared channel's %s again when accepting a receipt",
+  (reason) =>
+    Effect.gen(function* () {
+      const {
+        prepare,
+        mini,
+        grants,
+        store: { sql },
+      } = yield* setup;
+      const { d, cmd } = yield* prepare({}, "project");
+      const receipt = yield* grants.settle(mini.identity, cmd);
+      expect(receipt.state).toBe("committed");
+      if (reason === "identity") {
+        yield* sql`UPDATE bottega_base_channels SET identity=${JSON.stringify(mini.identity)} WHERE direction='out'`;
+      } else {
+        yield* sql`UPDATE bottega_base_channels SET trust=json_set(trust,'$.kind','connect','$.device','phone',
+          '$.login','login','$.account','owner','$.binding','link') WHERE direction='out'`;
+      }
+      expect(yield* Effect.flip(grants.accept(d, receipt))).toMatchObject({ code: "denied" });
+      expect(yield* sql`SELECT 1 FROM bottega_base_bindings`).toHaveLength(0);
+      expect(yield* sql`SELECT 1 FROM bottega_base_outbox WHERE kind='resume'`).toHaveLength(0);
+    }).pipe(Effect.provide(services)),
+);
+
+it.live("keeps the source channel retired when a device is removed during approval", () =>
+  Effect.gen(function* () {
+    const {
+      prepare,
+      mini,
+      pro,
+      sources,
+      store: { sql },
+    } = yield* setup;
+    const { cmd } = yield* prepare({}, "project");
+    yield* sql`INSERT INTO auth_connect_devices(proof_key_thumbprint,approved_at) VALUES('phone','t')`;
+    yield* sql`UPDATE bottega_base_channels SET trust=json_set(trust,'$.device','phone') WHERE direction='in'`;
+    const source = yield* makeGrants(pro.identity, {
+      ...sources,
+      plan: (...args) =>
+        sources
+          .plan(...args)
+          .pipe(
+            Effect.tap(
+              () => sql`DELETE FROM auth_connect_devices WHERE proof_key_thumbprint='phone'`,
+            ),
+          ),
+    });
+    yield* Effect.result(source.settle(mini.identity, cmd));
+    expect(yield* sql`SELECT state FROM bottega_base_channels WHERE direction='in'`).toEqual([
+      { state: "retired" },
+    ]);
+    expect(yield* sql`SELECT 1 FROM bottega_base_grants`).toHaveLength(0);
+  }).pipe(Effect.provide(services)),
+);
+
 it.live("keeps a revocation delivered before the lost activation receipt", () =>
   Effect.gen(function* () {
     const { prepare, mini, grants, store } = yield* setup;
@@ -910,6 +1094,225 @@ it.live(
     }).pipe(Effect.provide(services)),
 );
 
+it.live("pins an expansion to the original source and shows the existing date range", () =>
+  Effect.gen(function* () {
+    const { grant, host, store, task, session, pro, sources, scope, grants } = yield* setup;
+    const service = yield* host.pipe(
+      Effect.provideService(ServerEnvironment.ServerEnvironmentIdentity, {
+        getEnvironmentId: Effect.succeed(EnvironmentId.make("test-recipient")),
+      }),
+    );
+    const prior = yield* grant({ date: "today", dateField: "category", fields: ["amount"] });
+    const original = (yield* store.request(prior.read.requestId)).binding_id;
+    const query = { date: "last7" as const, dateField: "category", fields: ["amount"] };
+    const { requestId, status } = yield* service.request(task, {
+      source: "expenses",
+      purpose: "Week",
+      query,
+    });
+    expect(status).toBe("pending");
+    expect((yield* store.request(requestId)).binding_id).toBe(original);
+    const cards = (yield* service.client(session, {
+      op: "requests",
+      threadId: thread,
+    })) as import("@t3tools/contracts/bottega").BaseApprovalCard[];
+    expect(cards.find((c) => c.requestId === requestId)).toMatchObject({
+      choices: [],
+      binding: {
+        pro: pro.identity.id,
+        source: scope.source,
+        tableId: scope.tableId,
+        query: { date: "today" },
+      },
+      intent: { query: { date: "last7" } },
+    });
+    const preview = yield* sources.preview({ scope: { ...scope, query }, asked: task.asked });
+    const start = {
+      op: "start" as const,
+      requestId,
+      version: 1,
+      pro: pro.identity,
+      duration: "once" as const,
+      scheduled: false,
+      routes: ["https://source.example.org/"],
+      scopeDigest: preview.digest,
+    };
+    expect(
+      yield* Effect.flip(service.client(session, { ...start, pro: service.identity })),
+    ).toMatchObject({ code: "denied" });
+    const decision = (yield* service.client(session, start)) as Store.Decision;
+    const other = yield* AppData.AppDataService;
+    const { dataId } = yield* other.create({ appId: "books", name: "Ledger", timeZone: "UTC" });
+    yield* other.migrate({
+      dataId,
+      source: "app:books",
+      name: "expenses",
+      tables: [{ name: "expenses", description: "Expenses" }],
+      sql: "CREATE TABLE expenses(id INTEGER PRIMARY KEY,category TEXT,amount INTEGER)",
+    });
+    const alternate = yield* sources.describe({ kind: "appData", dataId });
+    const args = {
+      scope: { source: alternate.source, tableId: alternate.tables[0]!.id, query },
+      asked: task.asked,
+    };
+    const different = yield* sources.preview(args);
+    expect(
+      yield* Effect.flip(
+        grants.prepare(session, {
+          op: "prepare",
+          decision: { ...decision, scopeDigest: different.digest },
+          ...args,
+        }),
+      ),
+    ).toMatchObject({ code: "denied" });
+    yield* grants.prepare(session, {
+      op: "prepare",
+      decision,
+      scope: { ...scope, query },
+      asked: task.asked,
+    });
+  }).pipe(Effect.provide(services)),
+);
+
+it.live("does not reuse a project table named x_history for an X request", () =>
+  Effect.gen(function* () {
+    const { database, sources, scope, grant, task, host, store } = yield* setup;
+    yield* Effect.promise(() =>
+      database.migrate("archive", "CREATE TABLE x_history (post_id TEXT PRIMARY KEY, body TEXT)", [
+        { name: "x_history", description: "Project notes" },
+      ]),
+    );
+    const catalog = yield* sources.describe({ kind: "project", projectId });
+    scope.tableId = catalog.tables.find((t) => t.name === "x_history")!.id;
+    const query = { fields: ["body"] };
+    yield* grant(query);
+    const service = yield* host;
+    const request = (source: string) =>
+      service.request(task, { source, purpose: "Read posts", query });
+    expect((yield* request("x_history")).status).toBe("approved");
+    expect((yield* request("X")).status).toBe("pending");
+    // Older recipients recorded "X" for every x_history, including project tables.
+    yield* store.sql`UPDATE bottega_base_bindings SET summary=json_set(summary,'$.name','X')`;
+    const x = yield* request("x");
+    expect(x.status).toBe("pending");
+    expect((yield* store.request(x.requestId)).binding_id).toBeNull();
+  }).pipe(Effect.provide(services)),
+);
+
+it.live("chooses among sources before checking coverage and never combines two grants", () =>
+  Effect.gen(function* () {
+    const { grant, host, store, task, session, pro } = yield* setup;
+    const service = yield* host;
+    const a = yield* grant({ fields: ["amount"] }, "project", true);
+    const b = yield* grant({ fields: ["category"] }, "project", true);
+    const amount = (yield* store.request(a.read.requestId)).binding_id!;
+    const category = (yield* store.request(b.read.requestId)).binding_id!;
+    const intent = { source: "Ledger", purpose: "Total", query: { fields: ["amount"] } };
+    const selected = { ...task, selection_id: "rows", selection_binding: category };
+    const specific = yield* service.request(selected, intent);
+    expect((yield* store.request(specific.requestId)).binding_id).toBe(amount);
+    const combined = yield* service.request(task, {
+      ...intent,
+      query: { fields: ["amount", "category"] },
+    });
+    expect(combined.status).toBe("pending");
+    expect((yield* store.request(combined.requestId)).binding_id).toBeTruthy();
+    yield* store.sql`INSERT INTO bottega_base_bindings SELECT 'other','second','other-grant',project_id,generation,NULL,1,1,
+      json_set(summary,'$.source.environmentId','second'),0,NULL,'other-channel' FROM bottega_base_bindings WHERE binding_id=${category}`;
+    const { requestId, status } = yield* service.request(task, intent);
+    expect(status).toBe("pending");
+    const list = Effect.fn("test.list")(function* () {
+      return (
+        (yield* service.client(session, {
+          op: "requests",
+          threadId: thread,
+        })) as import("@t3tools/contracts/bottega").BaseApprovalCard[]
+      ).find((c) => c.requestId === requestId)!;
+    });
+    const choices = (yield* list()).choices;
+    expect(choices).toHaveLength(2);
+    expect(choices).toContainEqual(
+      expect.objectContaining({ bindingId: amount, pro: pro.identity.id, covered: true }),
+    );
+    expect(choices).toContainEqual(
+      expect.objectContaining({ bindingId: "other", pro: "second", covered: false }),
+    );
+    const choose = { op: "choose" as const, requestId, version: 1, bindingId: "other" };
+    expect(yield* service.client(session, choose)).toMatchObject({ state: "pending" });
+    expect(yield* list()).toMatchObject({
+      choices: [],
+      binding: { pro: "second", query: { fields: ["category"] } },
+    });
+    expect(
+      yield* Effect.isFailure(
+        service.client(session, { ...choose, version: 2, bindingId: amount }),
+      ),
+    ).toBe(true);
+    expect(
+      yield* store.sql`SELECT 1 FROM bottega_base_outbox WHERE event_id LIKE ${"base-resume:" + requestId + ":%"}`,
+    ).toHaveLength(0);
+    const second = yield* service.request(task, {
+      ...intent,
+      query: { fields: ["amount"], search: "9" },
+    });
+    expect(
+      yield* service.client(session, { ...choose, requestId: second.requestId, bindingId: amount }),
+    ).toMatchObject({ state: "approved" });
+    expect(
+      yield* store.sql`SELECT 1 FROM bottega_base_outbox WHERE event_id LIKE ${"base-resume:" + second.requestId + ":%"}`,
+    ).toHaveLength(1);
+  }).pipe(Effect.provide(services)),
+);
+
+it.live("uses one covering grant for an opaque selection even when the question omits fields", () =>
+  Effect.gen(function* () {
+    const { host, store, scope, session, task, database, sources, grants } = yield* setup;
+    const service = yield* host;
+    yield* Effect.promise(() => database.exec("INSERT INTO expenses VALUES(1,'Travel',9)"));
+    for (const field of ["category", "amount"]) {
+      const query = { fields: [field] };
+      const { row, task: reservation } = yield* store.setup(recipient, query);
+      const args = { scope: { ...scope, query }, asked: reservation.asked };
+      const { digest } = yield* sources.preview(args);
+      const decision = (yield* service.client(session, {
+        op: "start",
+        requestId: row.request_id,
+        version: 1,
+        pro: service.identity,
+        duration: "project",
+        scheduled: false,
+        routes: [],
+        scopeDigest: digest,
+      })) as Store.Decision;
+      yield* service.client(session, { op: "prepare", decision, ...args });
+      yield* service.client(session, {
+        op: "confirm",
+        requestId: row.request_id,
+        attemptId: decision.attemptId,
+      });
+    }
+    const bindings = yield* grants.bindings(task);
+    expect(bindings).toHaveLength(2);
+    const first = bindings[0]!,
+      second = bindings[1]!;
+    const { query } = JSON.parse(second.summary) as { query: BaseQuery };
+    const { selectionId } = yield* sources.save({ ...scope, query }, session.sessionId);
+    yield* store.sql`UPDATE bottega_base_tasks SET selection_id=${selectionId},selection_binding=${first.binding_id} WHERE task_id=${task.task_id}`;
+    const selected = yield* store.active(task.task_id);
+    const { requestId } = yield* service.request(selected, {
+      source: "selection",
+      purpose: "Review",
+      query: {},
+    });
+    const answer = yield* service.read(selected, requestId);
+    expect(answer).toMatchObject({
+      status: "complete",
+      rows: query.fields![0] === "amount" ? [{ amount: 9 }] : [{ category: "Travel" }],
+    });
+    expect((yield* store.request(requestId)).binding_id).toBe(second.binding_id);
+  }).pipe(Effect.provide(services)),
+);
+
 it.live(
   "stops a schedule with zero or multiple sources without asking the next client to choose",
   () =>
@@ -935,7 +1338,7 @@ it.live(
       expect(
         yield* Effect.flip(service.request(task, { ...intent, source: "private" })),
       ).toMatchObject({ code: "missing" });
-      yield* store.sql`INSERT INTO bottega_base_bindings SELECT 'another','second','second',project_id,generation,NULL,1,1,summary,0,NULL,'second' FROM bottega_base_bindings WHERE scheduled=1 LIMIT 1`;
+      yield* store.sql`INSERT INTO bottega_base_bindings SELECT 'another','second','second',project_id,generation,NULL,1,1,summary,0,NULL,'second' FROM bottega_base_bindings WHERE scheduled=1 AND grant_id=${sameTable.read.grantId}`;
       expect(yield* Effect.flip(service.request(task, intent))).toMatchObject({
         code: "ambiguous",
       });
@@ -1120,9 +1523,12 @@ it.live("protects management values on the wire and rechecks read and operate sc
       ok: true,
       value: { rows: [{ title: "private title" }] },
     });
+    const remove = { op: "manageWrite", action: "delete", input: { dataId } };
+    expect(yield* request(remove, true)).toMatchObject({ ok: false, error: "denied" });
+    expect(yield* request(remove)).toMatchObject({ ok: true });
     expect(
-      yield* request({ op: "manageWrite", action: "delete", input: { dataId } }, true),
-    ).toMatchObject({ ok: false, error: "denied" });
+      yield* request({ op: "manageRead", action: "summary", input: { dataId } }, true),
+    ).toEqual({ ok: false, error: "missing" });
   }).pipe(Effect.provide(services)),
 );
 
