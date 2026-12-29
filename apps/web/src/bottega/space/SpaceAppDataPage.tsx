@@ -60,7 +60,6 @@ import {
   runAppCommand,
 } from "../apps/appRpc";
 import { AppDataDeleteDialog } from "./AppDataDeleteDialog";
-import { AppDataGrantsDialog, type AppDataGrantsCommands } from "./AppDataGrantsDialog";
 import { AppDataRetentionDialog, type AppDataRetentionCommands } from "./AppDataRetentionDialog";
 import {
   buildAppDataSelectSql,
@@ -86,7 +85,6 @@ const ALWAYS_FALSE_ATOM = Atom.make(false);
 const ALWAYS_TRUE_ATOM = Atom.make(true);
 
 export interface SpaceAppDataBackend extends AppDataRetentionCommands {
-  readonly grantsCommands?: AppDataGrantsCommands | undefined;
   readonly summaryAtom: Atom.Atom<AsyncResult.AsyncResult<AppDataSummary, unknown>>;
   readonly changeAtom: Atom.Atom<AsyncResult.AsyncResult<AppDataChanged, unknown>>;
   readonly canWrite: boolean;
@@ -153,7 +151,6 @@ function stableRowKey(
 
 export function SpaceAppDataPage({
   tableId,
-  reference,
   dataId,
   environmentId,
   fromSpace,
@@ -162,7 +159,6 @@ export function SpaceAppDataPage({
   readonly dataId: AppDataId;
   readonly environmentId?: EnvironmentId | undefined;
   readonly tableId?: string | undefined;
-  readonly reference?: string | undefined;
   readonly fromSpace: boolean;
   readonly spaceReturnSearch?: SpaceRouteSearch | undefined;
 }) {
@@ -191,7 +187,6 @@ export function SpaceAppDataPage({
       environmentId={resolvedEnvironmentId}
       dataId={dataId}
       tableId={tableId}
-      reference={reference}
       onBack={back}
       manage={() => setManage(true)}
     />
@@ -868,22 +863,12 @@ export function SpaceAppDataPageView({
         </div>
       </main>
 
-      {environmentId && summary && showGrantsDialog && !backend ? (
+      {environmentId && summary && showGrantsDialog ? (
         <BaseDialog
           environmentId={environmentId}
           target={{ kind: "appData", dataId }}
           tableId={initialTableId}
           close={() => setShowGrantsDialog(false)}
-        />
-      ) : environmentId && summary && showGrantsDialog ? (
-        <AppDataGrantsDialog
-          environmentId={environmentId}
-          dataId={dataId}
-          datasetName={summary.name}
-          visibleTableNames={visibleTables.map((table) => table.name)}
-          commands={backend?.grantsCommands}
-          onClose={() => setShowGrantsDialog(false)}
-          onChanged={() => setRefreshTick((tick) => tick + 1)}
         />
       ) : null}
 

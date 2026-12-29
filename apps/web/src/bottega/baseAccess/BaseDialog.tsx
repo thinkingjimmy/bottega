@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A stable Space table or a filtered answer locator.
- * [OUTPUT]: In-place management and source inspection with return to the original screen.
+ * [OUTPUT]: In-place management and source inspection with return to the original conversation or Space.
  * [POS]: Preserves the existing project editor and the conversation behind the dialog.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -39,7 +39,6 @@ export function BaseDialog({
           initialPermissions={!result}
           {...(result ? { result } : {})}
           onBack={close}
-          manage={close}
         />
       </DialogPopup>
     </Dialog>

@@ -1,5 +1,5 @@
 /**
- * [INPUT]: A Space location, authenticated environment and optional table or result reference.
+ * [INPUT]: A Space location, authenticated environment and an optional table or scoped answer.
  * [OUTPUT]: Projectless Base document, explicit table chooser, draft handoff and management actions.
  * [POS]: The host owns the source and only responds to the active sandbox's window.
  * [PROTOCOL]: Update this header when making changes.
@@ -34,9 +34,8 @@ type Props = {
   initialPermissions?: boolean;
   result?: BaseViewScope;
   tableId?: string | undefined;
-  reference?: string | undefined;
   onBack: () => void;
-  manage: () => void;
+  manage?: () => void;
 };
 export function IndependentBasePage(props: Props) {
   const session = useEnvironmentSessionId(props.environmentId);
@@ -48,7 +47,6 @@ export function IndependentBasePage(props: Props) {
         props.projectId,
         props.dataId,
         props.tableId,
-        props.reference,
         props.result,
       ])}
       {...props}
@@ -62,7 +60,6 @@ function SessionPage({
   initialPermissions,
   result: opened,
   tableId,
-  reference,
   onBack,
   manage,
 }: Props) {
@@ -83,7 +80,6 @@ function SessionPage({
     dataId,
     projectId,
     choice,
-    reference,
     opened,
     connect: baseClient,
   });
@@ -146,7 +142,7 @@ function SessionPage({
             <T>Access</T>
           </Button>
         ) : null}
-        {dataId && canClean ? (
+        {manage && dataId && canClean ? (
           <Button variant="ghost" size="sm" onClick={manage}>
             <DatabaseIcon />
             <T>Manage data</T>

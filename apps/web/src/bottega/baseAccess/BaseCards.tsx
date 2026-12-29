@@ -1,12 +1,10 @@
 /**
  * [INPUT]: The active thread, its authenticated task requests and this client's Space catalog.
- * [OUTPUT]: In-place read decisions, independent write reviews, recovery and source navigation.
+ * [OUTPUT]: In-place read decisions, independent write reviews, recovery and source inspection without leaving a conversation.
  * [POS]: Trusted host UI. Source discovery is client-local and only runs for a pending request.
  * [PROTOCOL]: Update this header when making changes.
  */
-import * as SecureRandom from "effect/crypto/SecureRandom";
 import { createContext, use, useEffect, useEffectEvent, useState, type ReactNode } from "react";
-import { useNavigate } from "@tanstack/react-router";
 import { DatabaseIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
 import { EnvironmentId, type ThreadId } from "@t3tools/contracts/baseSchemas";
@@ -540,7 +538,6 @@ function Pending({ card, mini, refresh }: Props) {
   );
 }
 function Card({ card, mini, refresh }: Props) {
-  const navigate = useNavigate();
   const gt = useGT();
   const [error, setError] = useState(false);
   const [showSource, openSource] = useState(false);
@@ -548,34 +545,10 @@ function Card({ card, mini, refresh }: Props) {
   const { binding, state } = card;
   if (state === "ended") return null;
   const title = "query" in card.intent ? card.intent.source : card.intent.target;
-  const link = () => {
-    if (!binding) return;
-    const environmentId = EnvironmentId.make(binding.pro);
-    const target = binding.source.target;
-    if (target.kind === "project") {
-      openSource(true);
-    } else {
-      const reference = SecureRandom.uuidV4Unsafe();
-      sessionStorage.setItem(
-        "base-result:" + reference,
-        JSON.stringify({
-          source: binding.source,
-          tableId: binding.tableId,
-          query: binding.query,
-          records: binding.records,
-        }),
-      );
-      void navigate({
-        to: "/apps/space/data/$dataId",
-        params: { dataId: target.dataId },
-        search: { environmentId, tableId: binding.tableId, reference },
-      });
-    }
-  };
   if (state === "complete" && binding)
     return (
       <>
-        <Button variant="ghost" size="sm" onClick={link}>
+        <Button variant="ghost" size="sm" onClick={() => openSource(true)}>
           <DatabaseIcon />
           {[
             binding.label,

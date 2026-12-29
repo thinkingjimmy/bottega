@@ -1,5 +1,5 @@
 /**
- * [INPUT]: A connected host, requested table or saved result and authenticated Base client.
+ * [INPUT]: A connected host, requested table or in-place answer and authenticated Base client.
  * [OUTPUT]: The current catalog, renewable document and retry action for one session.
  * [POS]: Controls document lifetime independently of the signed URL used to load its assets.
  * [PROTOCOL]: Update this header when making changes.
@@ -29,7 +29,6 @@ export function useBaseDocument({
   dataId,
   projectId,
   choice,
-  reference,
   opened,
   connect,
 }: {
@@ -38,7 +37,6 @@ export function useBaseDocument({
   dataId?: AppDataId | undefined;
   projectId?: ProjectId | undefined;
   choice?: string | undefined;
-  reference?: string | undefined;
   opened?: BaseViewScope | undefined;
   connect: (environmentId: EnvironmentId, code?: string) => Promise<BaseEndpoint>;
 }) {
@@ -75,19 +73,11 @@ export function useBaseDocument({
         ...(embedOrigin ? { embedOrigin } : {}),
       });
       if (!current) return;
-      const result =
-        opened ??
-        (reference
-          ? (JSON.parse(
-              sessionStorage.getItem("base-result:" + reference) ?? "null",
-            ) as BaseViewScope | null)
-          : null);
       if (
-        (opened || reference) &&
-        (!result ||
-          result.source.sourceId !== catalog.source.sourceId ||
-          result.source.generation !== catalog.source.generation ||
-          result.tableId !== target)
+        opened &&
+        (opened.source.sourceId !== catalog.source.sourceId ||
+          opened.source.generation !== catalog.source.generation ||
+          opened.tableId !== target)
       )
         throw new BaseProblem({ code: "stale" });
       const key = baseDocumentKey(client, catalog, target);
@@ -97,7 +87,7 @@ export function useBaseDocument({
         catalog,
         tableId: target,
         document: previous?.document?.key === key ? previous.document : { key, entry },
-        ...(result ? { query: result.query, records: result.records } : {}),
+        ...(opened ? { query: opened.query, records: opened.records } : {}),
       }));
       setError("");
       renewal = setTimeout(
@@ -115,7 +105,7 @@ export function useBaseDocument({
       current = false;
       clearTimeout(renewal);
     };
-  }, [host, environmentId, attempt, dataId, projectId, choice, reference, opened, connect]);
+  }, [host, environmentId, attempt, dataId, projectId, choice, opened, connect]);
 
   return { loaded, error, setError, reload: (code = "") => retry((v) => ({ id: v.id + 1, code })) };
 }

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The environment connection runtime, the project catalog, App RPC schemas, and permission grants.
- * [OUTPUT]: App queries, typed commands, and database subscription atoms.
+ * [OUTPUT]: App queries, Base access, typed commands, and database subscription atoms.
  * [POS]: Shared App state for the sidebar, pages, and iframe bridges.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -50,9 +50,6 @@ export const {
   appDataTables,
   appDataPreviewRetentionPolicy,
   appDataApplyRetentionPolicy,
-  appDataListGrants,
-  appDataGrantProject,
-  appDataRevokeProject,
   appDataChanges,
   installedAppsList,
   installedAppsGet,
