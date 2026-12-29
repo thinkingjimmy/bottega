@@ -140,9 +140,25 @@ export const makeGrants = Effect.fn("BaseAccess.grants")(function* (
         return yield* denied();
     }
     return {
+      state: found.state,
       identity: parse(found.identity) as BaseIdentity,
       routes: parse(found.routes) as string[],
     };
+  });
+  // Recheck the pin and trust under the activation transaction. Both the source
+  // preflight and the round trip to the source can outlive a device removal.
+  const checkPrepared = Effect.fn("BaseAccess.checkPrepared")(function* (
+    peer: BaseIdentity,
+    id: string,
+    direction: "in" | "out",
+  ) {
+    const pin = yield* channel(peer.id, id, direction, true);
+    if (
+      pin.state !== "prepared" ||
+      pin.identity.id !== peer.id ||
+      pin.identity.fingerprint !== peer.fingerprint
+    )
+      return yield* denied();
   });
   const saveChannel = Effect.fn("BaseAccess.saveChannel")(function* (
     session: AuthenticatedSession,
@@ -263,13 +279,14 @@ export const makeGrants = Effect.fn("BaseAccess.grants")(function* (
     const now = yield* Clock.currentTimeMillis;
     return yield* sql.withTransaction(
       Effect.gen(function* () {
+        yield* checkPrepared(peer, attemptId, "in");
         const [other] =
           yield* sql`SELECT 1 FROM bottega_base_decisions WHERE mini=${peer.id} AND request_id=${requestId} AND state='committed'`;
         const [live] =
           yield* sql`SELECT 1 FROM bottega_base_sources WHERE source_id=${summary.source.sourceId} AND retired=0`;
         if (!valid || now >= row.expires || other || !live) {
           yield* sql`UPDATE bottega_base_decisions SET state='aborted' WHERE mini=${peer.id} AND attempt_id=${attemptId} AND state='prepared'`;
-          yield* sql`UPDATE bottega_base_channels SET state='receipt' WHERE peer_id=${peer.id} AND channel_id=${attemptId} AND direction='in'`;
+          yield* sql`UPDATE bottega_base_channels SET state='receipt' WHERE peer_id=${peer.id} AND channel_id=${attemptId} AND direction='in' AND state='prepared'`;
           return { state: "aborted" as const };
         }
         const grantId = SecureRandom.uuidV4Unsafe(),
@@ -283,7 +300,7 @@ export const makeGrants = Effect.fn("BaseAccess.grants")(function* (
         ${d.caller.projectId},${d.caller.generation},${once ? d.caller.taskId : null},${encode({ preview, original: d.caller, requestId, miniProfile: d.miniProfile })},
         ${+d.scheduled},1,${expires},NULL,${now},${attemptId})`;
         yield* sql`UPDATE bottega_base_decisions SET state='committed',grant_id=${grantId} WHERE mini=${peer.id} AND attempt_id=${attemptId}`;
-        yield* sql`UPDATE bottega_base_channels SET state='active' WHERE peer_id=${peer.id} AND channel_id=${attemptId} AND direction='in'`;
+        yield* sql`UPDATE bottega_base_channels SET state='active' WHERE peer_id=${peer.id} AND channel_id=${attemptId} AND direction='in' AND state='prepared'`;
         yield* sql`INSERT INTO bottega_base_outbox(event_id,kind,ref) VALUES(${attemptId},'decision',${grantId}) ON CONFLICT DO NOTHING`;
         return { state: "committed" as const, grantId, expires, summary };
       }),
@@ -513,7 +530,7 @@ export const makeGrants = Effect.fn("BaseAccess.grants")(function* (
     const now = yield* Clock.currentTimeMillis;
     const [retirement] =
       yield* sql`SELECT 1 FROM bottega_base_channels WHERE peer_id=${d.pro.id} AND direction='out' AND channel_id=${d.attemptId}
-      AND json_extract(trust,'$.retired.grant')=${result.grantId} AND json_extract(trust,'$.retired.version')=1`;
+      AND (state='retired' OR (json_extract(trust,'$.retired.grant')=${result.grantId} AND json_extract(trust,'$.retired.version')=1))`;
     const [suspension] = yield* sql`DELETE FROM bottega_base_suspensions
       WHERE pro=${d.pro.id} AND grant_id=${result.grantId} AND version=1 AND profile=${d.miniProfile ?? ""}
       RETURNING grant_id`;
@@ -530,10 +547,11 @@ export const makeGrants = Effect.fn("BaseAccess.grants")(function* (
     >`UPDATE bottega_base_requests SET state='approved',version=version+1,
        binding_id=${bindingId},updated=${now} WHERE request_id=${d.requestId} AND attempt_id=${d.attemptId} AND state='confirming' RETURNING *`;
     if (!saved) return { state: (yield* store.request(d.requestId)).state };
+    yield* checkPrepared(d.pro, d.attemptId, "out");
     yield* sql`INSERT INTO bottega_base_bindings(binding_id,pro,grant_id,project_id,generation,task_id,scheduled,version,summary,expires,channel_id)
       VALUES(${bindingId},${d.pro.id},${result.grantId},${d.caller.projectId},${d.caller.generation},${d.duration === "once" ? d.caller.taskId : null},
         ${+d.scheduled},1,${encode(result.summary)},${result.expires},${d.attemptId})`;
-    yield* sql`UPDATE bottega_base_channels SET state='active',trust=CASE WHEN ${d.miniProfile ?? null} IS NULL THEN trust ELSE json_remove(trust,'$.operator') END WHERE peer_id=${d.pro.id} AND channel_id=${d.attemptId} AND direction='out'`;
+    yield* sql`UPDATE bottega_base_channels SET state='active',trust=CASE WHEN ${d.miniProfile ?? null} IS NULL THEN trust ELSE json_remove(trust,'$.operator') END WHERE peer_id=${d.pro.id} AND channel_id=${d.attemptId} AND direction='out' AND state='prepared'`;
     yield* sql`UPDATE bottega_base_outbox SET delivered=${now} WHERE event_id=${d.attemptId}`;
     const [task] =
       yield* sql<Task>`SELECT * FROM bottega_base_tasks WHERE task_id=${saved.task_id}`;

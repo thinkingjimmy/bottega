@@ -672,6 +672,99 @@ it.live(
     }).pipe(Effect.provide(services)),
 );
 
+it.live.each(["sign-out", "device removal"])(
+  "does not activate a delayed receipt after %s",
+  (reason) =>
+    Effect.gen(function* () {
+      const {
+        prepare,
+        mini,
+        grants,
+        store: { sql, request },
+        sessions,
+      } = yield* setup;
+      const { d, cmd } = yield* prepare({}, "project");
+      const receipt = yield* grants.settle(mini.identity, cmd);
+      expect(receipt.state).toBe("committed");
+      if (reason === "sign-out") {
+        yield* sql`UPDATE bottega_base_channels SET trust=json_set(trust,'$.kind','connect','$.device','phone',
+          '$.login','login','$.account','owner','$.binding','link') WHERE direction='out'`;
+        yield* (yield* sessions.connectStore).deny("owner", {
+          proofKeyThumbprint: "phone",
+          signInId: "login",
+        });
+      } else {
+        yield* sql`INSERT INTO auth_connect_devices(proof_key_thumbprint,approved_at) VALUES('phone','t')`;
+        yield* sql`UPDATE bottega_base_channels SET trust=json_set(trust,'$.kind','direct','$.device','phone') WHERE direction='out'`;
+        yield* sql`DELETE FROM auth_connect_devices WHERE proof_key_thumbprint='phone'`;
+      }
+      const state = sql`SELECT state FROM bottega_base_channels WHERE direction='out'`;
+      expect(yield* state).toEqual([{ state: "retired" }]);
+      yield* grants.accept(d, receipt);
+      yield* grants.accept(d, receipt);
+      expect(yield* state).toEqual([{ state: "retired" }]);
+      expect((yield* request(d.requestId)).state).toBe("denied");
+      expect(yield* sql`SELECT 1 FROM bottega_base_bindings`).toHaveLength(0);
+      expect(yield* sql`SELECT 1 FROM bottega_base_outbox WHERE delivered IS NULL`).toHaveLength(0);
+    }).pipe(Effect.provide(services)),
+);
+
+it.live.each(["identity", "Connect window"])(
+  "checks the prepared channel's %s again when accepting a receipt",
+  (reason) =>
+    Effect.gen(function* () {
+      const {
+        prepare,
+        mini,
+        grants,
+        store: { sql },
+      } = yield* setup;
+      const { d, cmd } = yield* prepare({}, "project");
+      const receipt = yield* grants.settle(mini.identity, cmd);
+      expect(receipt.state).toBe("committed");
+      if (reason === "identity") {
+        yield* sql`UPDATE bottega_base_channels SET identity=${JSON.stringify(mini.identity)} WHERE direction='out'`;
+      } else {
+        yield* sql`UPDATE bottega_base_channels SET trust=json_set(trust,'$.kind','connect','$.device','phone',
+          '$.login','login','$.account','owner','$.binding','link') WHERE direction='out'`;
+      }
+      expect(yield* Effect.flip(grants.accept(d, receipt))).toMatchObject({ code: "denied" });
+      expect(yield* sql`SELECT 1 FROM bottega_base_bindings`).toHaveLength(0);
+      expect(yield* sql`SELECT 1 FROM bottega_base_outbox WHERE kind='resume'`).toHaveLength(0);
+    }).pipe(Effect.provide(services)),
+);
+
+it.live("keeps the source channel retired when a device is removed during approval", () =>
+  Effect.gen(function* () {
+    const {
+      prepare,
+      mini,
+      pro,
+      sources,
+      store: { sql },
+    } = yield* setup;
+    const { cmd } = yield* prepare({}, "project");
+    yield* sql`INSERT INTO auth_connect_devices(proof_key_thumbprint,approved_at) VALUES('phone','t')`;
+    yield* sql`UPDATE bottega_base_channels SET trust=json_set(trust,'$.device','phone') WHERE direction='in'`;
+    const source = yield* makeGrants(pro.identity, {
+      ...sources,
+      plan: (...args) =>
+        sources
+          .plan(...args)
+          .pipe(
+            Effect.tap(
+              () => sql`DELETE FROM auth_connect_devices WHERE proof_key_thumbprint='phone'`,
+            ),
+          ),
+    });
+    yield* Effect.result(source.settle(mini.identity, cmd));
+    expect(yield* sql`SELECT state FROM bottega_base_channels WHERE direction='in'`).toEqual([
+      { state: "retired" },
+    ]);
+    expect(yield* sql`SELECT 1 FROM bottega_base_grants`).toHaveLength(0);
+  }).pipe(Effect.provide(services)),
+);
+
 it.live("keeps a revocation delivered before the lost activation receipt", () =>
   Effect.gen(function* () {
     const { prepare, mini, grants, store } = yield* setup;
