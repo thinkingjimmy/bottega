@@ -7,67 +7,21 @@
 
 import type { SiteCatalog } from "@/lib/i18n";
 
-export const FEATURE_SLUGS = ["why-all-in-one", "remote-control", "review-ui"] as const;
+export const FEATURE_SLUGS = ["why-all-in-one", "remote-control"] as const;
 export type FeatureSlug = (typeof FEATURE_SLUGS)[number];
 
-type FeatureIdentity = {
+export type FeatureRecord = {
   slug: FeatureSlug;
   label: string;
   menuCopy: string;
   deck: string;
 };
 
-export type AllInOneFeatureRecord = FeatureIdentity & {
-  slug: "why-all-in-one";
-  layout: "all-in-one";
-};
-
-export type RemoteControlFeatureRecord = FeatureIdentity & {
-  slug: "remote-control";
-  layout: "remote-control";
-  title: string;
-};
-
-export type ReviewUiFeatureRecord = FeatureIdentity & {
-  slug: "review-ui";
-  layout: "review-ui";
-  title: string;
-};
-
-export type FeatureRecord =
-  | AllInOneFeatureRecord
-  | RemoteControlFeatureRecord
-  | ReviewUiFeatureRecord;
-
 export function featuresFor(catalog: SiteCatalog): FeatureRecord[] {
-  const whyAllInOne = catalog.features["why-all-in-one"];
-  const remoteControl = catalog.features["remote-control"];
-  const reviewUi = catalog.features["review-ui"];
-  return [
-    {
-      slug: "why-all-in-one",
-      layout: "all-in-one",
-      label: whyAllInOne.label,
-      menuCopy: whyAllInOne.menuCopy,
-      deck: whyAllInOne.deck,
-    },
-    {
-      slug: "remote-control",
-      layout: "remote-control",
-      label: remoteControl.label,
-      menuCopy: remoteControl.menuCopy,
-      title: remoteControl.title,
-      deck: remoteControl.deck,
-    },
-    {
-      slug: "review-ui",
-      layout: "review-ui",
-      label: reviewUi.label,
-      menuCopy: reviewUi.menuCopy,
-      title: reviewUi.title,
-      deck: reviewUi.deck,
-    },
-  ];
+  return FEATURE_SLUGS.map((slug) => {
+    const { label, menuCopy, deck } = catalog.features[slug];
+    return { slug, label, menuCopy, deck };
+  });
 }
 
 export const featureBySlug = (catalog: SiteCatalog, slug: string) =>

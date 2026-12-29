@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * [INPUT]: Browser query params parsed by @t3tools/shared/bottega/desktopAuthReturn, server-assembled site chrome, shared SiteHeader/SiteFooterView, BottegaMarkIcon, and website icons.
- * [OUTPUT]: Exports DesktopAuthChrome and DesktopAuthReturnPage — the non-modal return page for desktop OAuth callbacks aligned to the website's 1280px frame.
+ * [INPUT]: Browser query params parsed by @t3tools/shared/bottega/desktopAuthReturn, server-assembled site chrome, shared SiteHeader/SiteFooterView, DesktopHandoff, and website icons.
+ * [OUTPUT]: Exports DesktopAuthChrome and DesktopAuthReturnPage — the localized callback page with a manual return and sign-in recovery.
  * [POS]: Client page component rendered at /auth/desktop/ after Clerk finishes external browser sign-in for Bottega Desktop.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -20,8 +20,8 @@ import { useEffect, useState } from "react";
 
 import type { SiteCatalog } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/locale";
-import { BottegaMarkIcon } from "../bottega-mark";
-import { D, Glyph, Stroke } from "../icons";
+import { AppBadge, DesktopHandoff, OpenBottegaLink } from "../desktop-handoff";
+import { D, Glyph } from "../icons";
 import { SiteFooterView, type SiteFooterCopy } from "../site-footer-view";
 import { SiteHeader, type SiteHeaderFeature } from "../site-header";
 
@@ -34,9 +34,14 @@ export interface DesktopAuthChrome {
 interface DesktopAuthCopy {
   readonly documentTitle: string;
   readonly signedInTitle: string;
-  readonly signedInDescription: string;
+  readonly close: string;
+  readonly manual: string;
+  readonly opening: string;
+  readonly switchApp: string;
+  readonly retry: string;
   readonly failedTitle: string;
   readonly failedDescription: string;
+  readonly failedClose?: string;
   readonly openBottega: string;
   readonly returnToBottega: string;
   readonly mobilePrompt: string;
@@ -45,9 +50,12 @@ interface DesktopAuthCopy {
 const COPY: Record<DesktopAuthReturnLocale, DesktopAuthCopy> = {
   en: {
     documentTitle: "Signed in · Bottega",
-    signedInTitle: "Signed in — you can close this page",
-    signedInDescription:
-      "Your Bottega desktop app is now signed in. Click below if it didn’t come to the front.",
+    signedInTitle: "Signed in",
+    close: "You can close this page.",
+    manual: "Click below if Bottega didn’t come to the front.",
+    opening: "Opening Bottega…",
+    switchApp: "If Bottega didn’t open, switch to the desktop app.",
+    retry: "In Bottega Desktop, choose Sign in to try again.",
     failedTitle: "Sign-in didn’t finish",
     failedDescription:
       "Return to Bottega Desktop to try signing in again, then you can close this tab.",
@@ -57,31 +65,42 @@ const COPY: Record<DesktopAuthReturnLocale, DesktopAuthCopy> = {
   },
   "zh-CN": {
     documentTitle: "已登录 · Bottega",
-    signedInTitle: "已登录，可放心关闭此页面",
-    signedInDescription: "Bottega 桌面端已收到你的登录状态。若窗口未自动切回，点下方按钮即可。",
+    signedInTitle: "已登录",
+    close: "可放心关闭此页面。",
+    manual: "若窗口未自动切回，点下方按钮即可。",
+    opening: "正在打开 Bottega…",
+    switchApp: "若未自动切回，请手动切换到 Bottega 桌面端。",
+    retry: "请在 Bottega 桌面端选择“登录”重试。",
     failedTitle: "未能完成登录",
-    failedDescription: "请回到 Bottega 桌面端重试登录，完成后可放心关闭此页面。",
+    failedDescription: "请回到 Bottega 桌面端重试登录，",
+    failedClose: "完成后可放心关闭此页面。",
     openBottega: "打开 Bottega",
     returnToBottega: "返回 Bottega",
     mobilePrompt: "也可以下载 Bottega 手机端，随时查看智能体进度",
   },
   ja: {
     documentTitle: "サインイン完了 · Bottega",
-    signedInTitle: "サインインしました。このページは閉じて構いません",
-    signedInDescription:
-      "Bottega デスクトップアプリにサインイン状態が反映されました。自動で前面に表示されない場合は下のボタンをクリックしてください。",
+    signedInTitle: "サインインしました",
+    close: "このページは閉じて構いません。",
+    manual: "自動で前面に表示されない場合は下のボタンをクリックしてください。",
+    opening: "Bottega を開いています…",
+    switchApp: "Bottega が開かない場合は、デスクトップアプリに切り替えてください。",
+    retry: "Bottega デスクトップで「サインイン」を選び、もう一度お試しください。",
     failedTitle: "サインインを完了できませんでした",
-    failedDescription:
-      "Bottega デスクトップアプリに戻って再度サインインしてください。このタブは閉じて構いません。",
+    failedDescription: "Bottega デスクトップアプリに戻って再度サインインしてください。",
+    failedClose: "このタブは閉じて構いません。",
     openBottega: "Bottega を開く",
     returnToBottega: "Bottega に戻る",
     mobilePrompt: "Bottega モバイルアプリで外出先からエージェントの進捗を確認できます",
   },
   fr: {
     documentTitle: "Connecté · Bottega",
-    signedInTitle: "Connecté — vous pouvez fermer cette page",
-    signedInDescription:
-      "Votre application Bottega sur ordinateur est connectée. Cliquez ci-dessous si elle ne passe pas au premier plan.",
+    signedInTitle: "Connecté",
+    close: "Vous pouvez fermer cette page.",
+    manual: "Si Bottega ne passe pas au premier plan, cliquez ci-dessous.",
+    opening: "Ouverture de Bottega…",
+    switchApp: "Si Bottega ne s’ouvre pas, passez à l’application sur votre ordinateur.",
+    retry: "Dans Bottega sur ordinateur, sélectionnez Se connecter pour réessayer.",
     failedTitle: "La connexion n’a pas abouti",
     failedDescription:
       "Revenez dans Bottega sur ordinateur pour réessayer, puis fermez cet onglet.",
@@ -91,9 +110,12 @@ const COPY: Record<DesktopAuthReturnLocale, DesktopAuthCopy> = {
   },
   es: {
     documentTitle: "Sesión iniciada · Bottega",
-    signedInTitle: "Sesión iniciada — ya puedes cerrar esta página",
-    signedInDescription:
-      "Tu aplicación de escritorio Bottega ya recibió tu sesión. Haz clic abajo si no volvió al primer plano.",
+    signedInTitle: "Sesión iniciada",
+    close: "Ya puedes cerrar esta página.",
+    manual: "Si Bottega no volvió al primer plano, haz clic abajo.",
+    opening: "Abriendo Bottega…",
+    switchApp: "Si Bottega no se abre, cambia a la aplicación de escritorio.",
+    retry: "En Bottega para escritorio, elige Iniciar sesión para volver a intentarlo.",
     failedTitle: "No se completó el inicio de sesión",
     failedDescription:
       "Vuelve a Bottega en tu computadora para intentarlo de nuevo y luego cierra esta pestaña.",
@@ -123,17 +145,18 @@ function GooglePlayLogo({ size = 14 }: { size?: number }) {
   );
 }
 
-const DEFAULT_HANDOFF: DesktopAuthHandoff = parseDesktopAuthHandoff("");
-
 export function DesktopAuthReturnPage({
   chromeByLocale,
 }: {
   chromeByLocale: Readonly<Record<Locale, DesktopAuthChrome>>;
 }) {
-  const [handoff, setHandoff] = useState<DesktopAuthHandoff>(DEFAULT_HANDOFF);
-  const [locale, setLocale] = useState<DesktopAuthReturnLocale>("en");
+  const [handoff, setHandoff] = useState<DesktopAuthHandoff | null>(null);
+  const [manual, setManual] = useState(false);
+  const [attempted, setAttempted] = useState(false);
+  const [selectedLocale, setLocale] = useState<DesktopAuthReturnLocale | null>(null);
+  const locale = selectedLocale ?? handoff?.locale ?? "en";
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads one-time OAuth query params on mount, scrubs sensitive params from browser history, and launches the desktop handoff after first paint
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- read and remove the one-time OAuth query after hydration
   useEffect(() => {
     const parsed = parseDesktopAuthHandoff(window.location.search);
     const resolvedLocale =
@@ -142,95 +165,103 @@ export function DesktopAuthReturnPage({
         navigator.languages?.length ? navigator.languages : [navigator.language],
       );
 
-    setHandoff(parsed);
-    setLocale(resolvedLocale);
+    // Strict Mode can run the effect again after the query has already been removed.
+    setHandoff((first) => first ?? { ...parsed, locale: resolvedLocale });
 
     if (window.location.search) {
       window.history.replaceState(null, "", window.location.pathname);
     }
+  }, []);
 
-    if (!parsed.hasCallbackParams) return;
+  useEffect(() => {
+    if (!handoff?.hasCallbackParams || attempted) return;
 
+    const help = window.setTimeout(() => {
+      if (!document.hidden && !handoff.failed) setManual(true);
+    }, 2200);
     let timer: ReturnType<typeof setTimeout> | undefined;
     const frame = window.requestAnimationFrame(() => {
       timer = setTimeout(() => {
-        window.location.assign(parsed.callbackUrl);
+        window.location.assign(handoff.callbackUrl);
       }, 120);
     });
 
     return () => {
+      window.clearTimeout(help);
       window.cancelAnimationFrame(frame);
       if (timer !== undefined) clearTimeout(timer);
     };
-  }, []);
+  }, [handoff, attempted]);
 
   const copy = COPY[locale];
   const chrome = chromeByLocale[locale];
 
   useEffect(() => {
     document.documentElement.lang = locale;
-    document.title = handoff.failed ? `${copy.failedTitle} · Bottega` : copy.documentTitle;
-  }, [copy.documentTitle, copy.failedTitle, handoff.failed, locale]);
+    document.title = handoff?.failed ? `${copy.failedTitle} · Bottega` : copy.documentTitle;
+  }, [copy.documentTitle, copy.failedTitle, handoff?.failed, locale]);
 
   return (
-    <div className="auth-return-page">
+    <>
       <SiteHeader locale={locale} catalog={{ nav: chrome.nav }} features={chrome.features} />
 
-      <main className="auth-return-main">
-        <section className="auth-return-content" aria-live="polite">
-          <div className="auth-return-heading">
-            <span
-              className={
-                handoff.failed
-                  ? "auth-return-status-icon auth-return-status-icon--warn"
-                  : "auth-return-status-icon"
-              }
-            >
-              <Stroke d={handoff.failed ? D.alertTriangle : D.circleCheck} size={26} width={1.7} />
-            </span>
-            <h1 className="auth-return-title">
-              {handoff.failed ? copy.failedTitle : copy.signedInTitle}
-            </h1>
-          </div>
-
-          <p className="auth-return-desc">
-            {handoff.failed ? copy.failedDescription : copy.signedInDescription}
-          </p>
-
-          <div className="auth-return-actions">
-            <a className="auth-return-primary" href={handoff.callbackUrl}>
-              <BottegaMarkIcon height={15} />
-              <span>{handoff.failed ? copy.returnToBottega : copy.openBottega}</span>
-            </a>
-          </div>
-
-          {!handoff.failed ? (
-            <div className="auth-return-mobile">
-              <p className="auth-return-mobile-copy">{copy.mobilePrompt}</p>
-              <div className="auth-return-stores">
-                <a
-                  className="auth-return-store-btn"
-                  href={BOTTEGA_IOS_APP_STORE_URL}
-                  rel="noreferrer"
-                  target="_blank"
-                >
-                  <Glyph d={D.apple} size={14} />
-                  <span>App Store</span>
-                </a>
-                <a
-                  className="auth-return-store-btn"
-                  href={BOTTEGA_ANDROID_PLAY_STORE_URL}
-                  rel="noreferrer"
-                  target="_blank"
-                >
-                  <GooglePlayLogo size={14} />
-                  <span>Google Play</span>
-                </a>
-              </div>
+      <DesktopHandoff pending={!handoff}>
+        {handoff && (
+          <>
+            <AppBadge state={handoff.failed ? "failed" : "signed-in"} />
+            <h1>{handoff.failed ? copy.failedTitle : copy.signedInTitle}</h1>
+            {handoff.failed ? (
+              <p className="handoff-explain handoff-retry-note">
+                <span>{copy.failedDescription}</span>
+                {copy.failedClose && <span>{copy.failedClose}</span>}
+              </p>
+            ) : (
+              <>
+                <p className="handoff-explain handoff-close-line">{copy.close}</p>
+                {manual && !attempted && <p className="handoff-manual-open">{copy.manual}</p>}
+              </>
+            )}
+            <div className="handoff-actions">
+              <OpenBottegaLink
+                href={handoff.callbackUrl}
+                label={handoff.failed ? copy.returnToBottega : copy.openBottega}
+                opening={copy.opening}
+                onAttempt={() => setAttempted(true)}
+              />
             </div>
-          ) : null}
-        </section>
-      </main>
+            {attempted && (
+              <p className="handoff-hint handoff-active">
+                {handoff.failed ? copy.retry : copy.switchApp}
+              </p>
+            )}
+            {!handoff.failed ? (
+              <div className="handoff-companion">
+                <p>{copy.mobilePrompt}</p>
+                <div className="handoff-stores">
+                  <a
+                    className="handoff-store"
+                    href={BOTTEGA_IOS_APP_STORE_URL}
+                    rel="noreferrer"
+                    target="_blank"
+                  >
+                    <Glyph d={D.apple} size={14} />
+                    <span>App Store</span>
+                  </a>
+                  <a
+                    className="handoff-store"
+                    href={BOTTEGA_ANDROID_PLAY_STORE_URL}
+                    rel="noreferrer"
+                    target="_blank"
+                  >
+                    <GooglePlayLogo size={14} />
+                    <span>Google Play</span>
+                  </a>
+                </div>
+              </div>
+            ) : null}
+          </>
+        )}
+      </DesktopHandoff>
 
       <SiteFooterView
         locale={locale}
@@ -238,6 +269,6 @@ export function DesktopAuthReturnPage({
         copy={chrome.footer}
         onSelectLocale={setLocale}
       />
-    </div>
+    </>
   );
 }

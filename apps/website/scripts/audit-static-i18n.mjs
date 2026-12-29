@@ -48,7 +48,6 @@ const logicalPaths = [
   "/compare/cursor/",
   "/features/why-all-in-one/",
   "/features/remote-control/",
-  "/features/review-ui/",
 ];
 const origin = SITE_URL;
 

@@ -211,6 +211,7 @@ export const zhCN = {
       thanks: "特别感谢",
       github: "GitHub",
       issues: "问题",
+      status: "服务状态",
       download: "下载",
     },
   },
@@ -436,28 +437,6 @@ export const zhCN = {
           browser: {
             name: "浏览器",
             description: "点选元素，直接提修改",
-          },
-        },
-      },
-      reviewUi: {
-        eyebrow: "界面验收",
-        title: "跑一遍真实界面，把验收变成一张地图。",
-        body: "输入 {command}，Agent 自动驱动真实浏览器与手机模拟器走完主路径和异常分支，成对截取浅深双色真图，输出离线可缩放的 UI Journey 验收地图与诚实证据清单。",
-        themeSwitchLabel: "切换验收地图外观",
-        themeLight: "浅色画布",
-        themeDark: "深色画布",
-        cases: {
-          journey: {
-            name: "主路径地图",
-            description: "真实截图串起完整用户旅程",
-          },
-          branch: {
-            name: "异常与分支",
-            description: "弱网重试与空状态折叠展开",
-          },
-          evidence: {
-            name: "诚实证据",
-            description: "写明测过什么、没测什么",
           },
         },
       },
@@ -1051,7 +1030,32 @@ export const zhCN = {
       },
     },
     backToBottega: "回到 Bottega",
+    closeAfter: "回到 Bottega 后，即可关闭此页面。",
+    opening: "正在打开 Bottega…",
     ifNotOpened: "如果 Bottega 没有打开，请自己切换过去。方案会在那里更新。",
+  },
+  appInstall: {
+    metaTitle: "在 Bottega 中安装 App",
+    metaDescription: "打开 Bottega 桌面端以核验并安装官方 App。",
+    title: "在 Bottega 中打开并安装",
+    description:
+      "Bottega 桌面端将展示安装确认页，供你在安装前核对官方仓库、版本、可访问网站范围与专属隔离数据。",
+    versionLabel: "指定版本：v{version}",
+    openBottega: "打开 Bottega",
+    copyLink: "复制安装链接",
+    copiedLink: "已复制链接",
+    verificationNote:
+      "打开链接不会授予网站访问权限。你确认后，Bottega 会下载安装包，核对文件的 SHA-256 校验值，匹配后才会安装。",
+    confirm: "请在 Bottega 桌面端核对信息并确认安装。",
+    send: "把链接发到你的电脑上。",
+    path: "在 Bottega 桌面端打开「应用 → 从链接安装」，粘贴链接。",
+    missing: "还没安装 Bottega 桌面端？",
+    before: "安装前须知",
+    mobile: "请在电脑上安装",
+    paste: "如果 Bottega 没有打开，请把链接粘贴到「应用 → 从链接安装」。",
+    copyManually: "请选中并复制此链接。",
+    opening: "正在打开 Bottega…",
+    downloadBottega: "下载 Bottega",
   },
   thanks: {
     metaTitle: "特别感谢",
@@ -1085,7 +1089,6 @@ export const zhCN = {
     sidebarLabel: "功能",
     onThisPage: "本页内容",
     sidebarNavigation: "功能文档",
-    breadcrumb: "功能",
     "why-all-in-one": {
       metaTitle: "All-in-one — 写需求、做设计到上线验收的一站式 AI 工作台",
       metaDescription:
@@ -1151,58 +1154,6 @@ export const zhCN = {
       provider:
         "你选择的 AI 服务商会收到 Agent 发送的内容。远程控制时任务仍在这台 Mac 上运行。委派给另一台电脑需要另行授权。",
       policy: "阅读隐私政策",
-    },
-    "review-ui": {
-      metaTitle: "Review UI — 真实界面交互式离线验收地图",
-      metaDescription:
-        "在 Bottega 对话中输入 /review-ui，驱动真实浏览器与手机模拟器走完主路径与异常分支，生成浅深双色 UI Journey 验收地图与诚实证据清单。",
-      label: "Review UI",
-      menuCopy: "用离线验收地图验证真实界面",
-      title: "跑一遍真实界面，把验收变成一张可回看的地图。",
-      deck: "不懂代码，也能一眼确认每个页面和异常状态是否真的正常。在对话框输入 /review-ui，Bottega 会驱动内置浏览器或手机模拟器走完真实流程，交付离线可缩放的交互式验收地图与诚实证据清单。",
-      pillars: [
-        {
-          title: "绝不造假、绝不滤镜伪造深色",
-          body: "每张截图都来自真实运行的 Browser 面板或 iOS / Android 模拟器；未实现页面绝不硬画占位图，深色真图必须切换真实外观拍摄。",
-        },
-        {
-          title: "写明测过什么，也写明没测什么",
-          body: "自动记录源码 commit、设备分辨率、语言、是否使用 Fixture 数据，以及因环境限制未能验证的路径。",
-        },
-        {
-          title: "默认只读验收，离线永久可回看",
-          body: "验收过程默认不改动业务代码；生成的离线单包保存在 .bottega/ui-reviews/，零外部请求即可随时打开复查。",
-        },
-      ],
-      stories: [
-        {
-          eyebrow: "真机与浏览器实跑",
-          title: "驱动真实界面，成对截取浅色与深色画面。",
-          body: "Agent 使用内置 Browser 面板与 Device 面板真实点击、输入、切换外观并保存截图。若产品同时支持浅深双色，验收地图可整张画布一键切换对比。",
-          points: [
-            "覆盖桌面 Web、响应式窄屏以及 iOS / Android 模拟器",
-            "自动校验每张截图的尺寸与 SHA-256，防止图文错配",
-          ],
-        },
-        {
-          eyebrow: "主路径与异常分支",
-          title: "正常流程一眼看清，异常与边界分支按需展开。",
-          body: "体验问题最常出现在空状态、校验失败、弱网超时和权限拒绝。Review UI 把主路径横向铺开，把所有异常分支折叠挂在对应节点下方，既干净又不遗漏。",
-          points: [
-            "自动计算非重叠网格排版，支持平滑缩放与键盘跳转",
-            "遇到未跑通的坏状态绝不掩盖，如实截图并记录原因",
-          ],
-        },
-        {
-          eyebrow: "诚实证据清单",
-          title: "分清「确实测通」与「环境所限没测到」。",
-          body: "Review UI 强制把验收结果拆成已验证、未验证、环境限制与录制来源四栏，并同步输出可读的 REVIEW.md 与结构化 journey.json，让你一眼看懂真实把握度。",
-          points: [
-            "标明是否使用本地 Fixture，避免把模拟数据当线上环境",
-            "发现瑕疵直接在对话里指着节点发回修复，修完再复验",
-          ],
-        },
-      ],
     },
     allInOneArticle: {
       example: "和 Agent 一起为徒步应用 Weekend Atlas 加上离线地图，直接动手改它做的每份文件。",
@@ -1743,70 +1694,6 @@ export const zhCN = {
         request: "把这些票据记进我的{table}。",
         reply: "已在 Base 的{table}里新增 16 行，合计 {sum}。下次任何 Agent 都能直接读到。",
         link: "打开表格",
-      },
-    },
-    reviewUi: {
-      chatTitle: "验收 Weekend Atlas",
-      openMapLink: "打开验收地图",
-      viewerTitle: "Weekend Atlas · 路线详情验收",
-      viewerSubtitle: "iOS 26 · 离线单包",
-      themeLight: "浅色画布",
-      themeDark: "深色画布",
-      evidenceLabel: "证据清单",
-      verifiedBadge: "已验证",
-      testedBadge: "已实测",
-      chats: {
-        journey: {
-          request: "/review-ui 帮我跑一遍 Weekend Atlas 探索、详情与收藏流程，生成验收地图。",
-          reply:
-            "已在 iPhone 18 Pro 模拟器实跑 3 个主屏，成对保存浅/深截图并在右侧浏览器打开离线验收地图。",
-        },
-        branch: {
-          request: "/review-ui 再检查弱网断连重试和收藏空状态，不要跳过异常态。",
-          reply:
-            "已展开 02 Trail 下的异常分支：弱网加载失败保留缓存并给出重试入口，收藏空状态正确引导回 Explore。",
-        },
-        evidence: {
-          request: "/review-ui 整理一份证据清单，明确写清楚哪些测过、哪些没测到。",
-          reply:
-            "已输出 REVIEW.md 与 journey.json：实测 5 个状态通过 SHA-256 校验，真实扣款因无沙盒凭据标记为未验证。",
-        },
-      },
-      screens: {
-        explore: "首屏路线列表 · 402×874",
-        trail: "详情与收藏 · 分支起点",
-        saved: "收藏列表 · 离线缓存",
-      },
-      edges: ["点路线", "点收藏"],
-      branchPill: "↳ 分支：弱网加载失败与重试 · 空状态（+2 节点）",
-      branchMeta: "5 张真实截图 · 0 伪造",
-      branchPanelTitle: "02 Trail · 异常与边界分支（已展开 2 项）",
-      branchPanelTag: "诚实录制",
-      branches: [
-        {
-          title: "弱网加载失败",
-          body: "断网后保留已读海拔信息，顶部出现「网络中断 · 点击重试」条，不白屏。",
-        },
-        {
-          title: "收藏夹空状态",
-          body: "清空全部收藏后展示空态说明与「去发现路线」按钮，点击跳回 01 Explore。",
-        },
-      ],
-      evidence: {
-        title: "Evidence · 诚实证据清单",
-        subtitle: "Weekend Atlas · commit 8d4f2a1 · iPhone 18 Pro (402×874)",
-        fixtureBadge: "Fixture 数据",
-        verifiedHeading: "已实测验证 (3)",
-        verified: [
-          "Explore → Trail → Saved 完整主路径点击与页面切换",
-          "3 个主屏幕成对截取浅色 / 深色真图（零滤镜伪造）",
-          "断网异常提示与一键重试恢复、收藏夹空状态引导",
-        ],
-        unverifiedHeading: "未验证与环境限制 (2)",
-        unverified: "Apple Pay 真实扣款回调（本地缺少线上沙盒凭据）",
-        limitation: "路线数据来自本地种子 Fixture，非线上实时天气接口",
-        runtime: "runtime: Bottega Device Panel",
-        checksum: "locale: zh-CN · SHA-256 已校验",
       },
     },
     baseVisual: {

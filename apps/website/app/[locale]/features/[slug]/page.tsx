@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses locale/feature static params, localized metadata, and FeaturePageView
- * [OUTPUT]: Statically renders sixteen canonical locale-prefixed feature pages
+ * [OUTPUT]: Statically renders the locale-prefixed routes in the feature catalog
  * [POS]: Canonical non-English feature route
  * [PROTOCOL]: Update this header when making changes.
  */

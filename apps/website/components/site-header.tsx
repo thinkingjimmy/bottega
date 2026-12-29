@@ -37,15 +37,13 @@ export function SiteHeader({
     { path: "/changelog/", label: nav.changelog },
   ];
   const cards = [
-    ...features
-      .filter(({ slug }) => slug === "why-all-in-one" || slug === "remote-control")
-      .map(({ slug, label, menuCopy }) => ({
-        path: `/features/${slug}/`,
-        label,
-        copy: menuCopy,
-        artwork:
-          slug === "why-all-in-one" ? <AgentFan prompt={nav.artwork.ask} /> : <RemoteDevices />,
-      })),
+    ...features.map(({ slug, label, menuCopy }) => ({
+      path: `/features/${slug}/`,
+      label,
+      copy: menuCopy,
+      artwork:
+        slug === "why-all-in-one" ? <AgentFan prompt={nav.artwork.ask} /> : <RemoteDevices />,
+    })),
     {
       path: "/design-notes/",
       label: nav.designNotes,

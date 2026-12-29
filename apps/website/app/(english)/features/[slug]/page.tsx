@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses feature static params, the English catalog, canonical metadata, and FeaturePageView
- * [OUTPUT]: Statically renders four unprefixed English feature routes
+ * [OUTPUT]: Statically renders the unprefixed English routes in the feature catalog
  * [POS]: Canonical English and x-default feature entry
  * [PROTOCOL]: Update this header when making changes.
  */

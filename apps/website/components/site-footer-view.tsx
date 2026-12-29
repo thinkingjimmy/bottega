@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Uses pre-resolved footer/feature/compare labels, locale and logical path, next/link, icons, horizontal wordmark, language/theme controls, and public release and support links.
+ * [INPUT]: Uses pre-resolved footer/feature/compare labels, locale and logical path, next/link, icons, horizontal wordmark, language/theme controls, and public release, support and status links.
  * [OUTPUT]: Exports SiteFooterView and SiteFooterCopy for server and client website pages without pulling full translation catalogs into client bundles.
  * [POS]: Pure presentation layer backing SiteFooter across all marketing and utility routes.
  * [PROTOCOL]: Update this header when making changes.
@@ -90,6 +90,15 @@ export function SiteFooterView({
             <div className="footer-contact">
               <p className="mono footer-contact-heading">{copy.footer.contact}</p>
               <div className="footer-contact-links">
+                <a
+                  className="footer-contact-link"
+                  href={`https://status.getbottega.app/${locale}/`}
+                >
+                  <span className="footer-contact-icon">
+                    <Stroke d="M2 12h5l3-9 4 18 3-9h5" size={15} width={1.8} />
+                  </span>
+                  <span>{copy.footer.links.status}</span>
+                </a>
                 <a className="footer-contact-link" href={`mailto:${SUPPORT_EMAIL}`}>
                   <span className="footer-contact-icon">
                     <Stroke d={D.mail} size={14} width={1.8} />

@@ -247,6 +247,7 @@ export const fr = {
       thanks: "Remerciements",
       github: "GitHub",
       issues: "Issues",
+      status: "État des services",
       download: "Télécharger",
     },
   },
@@ -481,28 +482,6 @@ export const fr = {
           browser: {
             name: "Navigateur",
             description: "Cliquez pour laisser une note",
-          },
-        },
-      },
-      reviewUi: {
-        eyebrow: "Review UI",
-        title: "Parcourez la vraie app. Validez sur une carte.",
-        body: "Tapez {command} et votre Agent pilote le vrai navigateur ou simulateur sur le parcours principal et ses branches limites, avec captures clair/sombre et rapport de preuves hors ligne.",
-        themeSwitchLabel: "Apparence de la visionneuse",
-        themeLight: "Vue claire",
-        themeDark: "Vue sombre",
-        cases: {
-          journey: {
-            name: "Carte du parcours",
-            description: "Captures réelles du flux principal",
-          },
-          branch: {
-            name: "Branches limites",
-            description: "Hors ligne, reprise et états vides",
-          },
-          evidence: {
-            name: "Preuves honnêtes",
-            description: "Distingue vérifié et non testé",
           },
         },
       },
@@ -1113,7 +1092,32 @@ export const fr = {
       },
     },
     backToBottega: "Revenir à Bottega",
+    closeAfter: "Une fois dans Bottega, vous pouvez fermer cette page.",
+    opening: "Ouverture de Bottega…",
     ifNotOpened: "Si Bottega ne s’ouvre pas, revenez-y vous-même. Votre formule s’y met à jour.",
+  },
+  appInstall: {
+    metaTitle: "Installer une App dans Bottega",
+    metaDescription: "Ouvrez Bottega Desktop pour vérifier et installer une App officielle.",
+    title: "Ouvrir dans Bottega pour installer",
+    description:
+      "Bottega Desktop ouvrira un écran de confirmation pour vérifier le dépôt officiel, la version, les sites autorisés et le stockage isolé avant l’installation.",
+    versionLabel: "Version demandée : v{version}",
+    openBottega: "Ouvrir Bottega",
+    copyLink: "Copier le lien d’installation",
+    copiedLink: "Lien copié",
+    verificationNote:
+      "Ce lien n’accorde aucun accès aux sites web. Après votre confirmation, Bottega télécharge l’App et ne l’installe que si son empreinte SHA-256 correspond à celle affichée.",
+    confirm: "Vérifiez et confirmez l’installation dans Bottega sur ordinateur.",
+    send: "Envoyez le lien à votre ordinateur.",
+    path: "Dans Bottega sur ordinateur, collez-le dans Apps → Installer depuis un lien.",
+    missing: "Vous n’avez pas encore Bottega Desktop ?",
+    before: "Avant l’installation",
+    mobile: "Installez l’app sur votre ordinateur",
+    paste: "Si Bottega ne s’ouvre pas, collez le lien dans Apps → Installer depuis un lien.",
+    copyManually: "Sélectionnez et copiez ce lien.",
+    opening: "Ouverture de Bottega…",
+    downloadBottega: "Télécharger Bottega",
   },
   thanks: {
     metaTitle: "Remerciements",
@@ -1149,7 +1153,6 @@ export const fr = {
     sidebarLabel: "Fonctions",
     onThisPage: "Sur cette page",
     sidebarNavigation: "Documentation des fonctions",
-    breadcrumb: "Fonctions",
     "why-all-in-one": {
       metaTitle: "All-in-one — Espace IA de la spec à la mise en ligne",
       metaDescription:
@@ -1232,58 +1235,6 @@ export const fr = {
       provider:
         "Le fournisseur d’IA choisi reçoit ce que votre Agent envoie. Les tâches restent sur votre Mac. Leur délégation à un autre ordinateur demande une autorisation distincte.",
       policy: "Lire la politique de confidentialité",
-    },
-    "review-ui": {
-      metaTitle: "Review UI — Carte de validation UI hors ligne",
-      metaDescription:
-        "Lancez /review-ui pour parcourir vos flux web, iOS et Android réels, capturer les thèmes clair/sombre, déplier les cas limites et consulter des preuves honnêtes.",
-      label: "Review UI",
-      menuCopy: "Validez les vrais écrans sur une carte hors ligne",
-      title: "Parcourez la vraie app. Validez sur une carte.",
-      deck: "Plus besoin de lire des diffs de code pour savoir si chaque écran fonctionne. Tapez /review-ui : Bottega pilote le vrai navigateur ou simulateur et livre une carte interactive UI Journey hors ligne avec preuves vérifiées.",
-      pillars: [
-        {
-          title: "Des captures réelles, jamais simulées",
-          body: "Chaque image provient d’une vraie exécution Browser ou Device : jamais de maquette inventée ni de thème clair inversé pour simuler le mode sombre.",
-        },
-        {
-          title: "Vérifié et non testé clairement séparés",
-          body: "Chaque revue enregistre le commit, l’appareil, la langue, l’usage de fixtures et les parcours que l’environnement n’a pas permis de tester.",
-        },
-        {
-          title: "Lecture seule et consultable hors ligne",
-          body: "La revue ne modifie jamais le code applicatif et enregistre un bundle statique autonome dans .bottega/ui-reviews/.",
-        },
-      ],
-      stories: [
-        {
-          eyebrow: "Capture navigateur et appareil réel",
-          title: "Pilotez la vraie interface en mode clair et sombre.",
-          body: "Votre Agent clique, saisit, bascule l’apparence et capture chaque état dans les panneaux Browser et Device de Bottega. Comparez toute la carte en un clic.",
-          points: [
-            "Couvre le web desktop, les largeurs mobiles et les simulateurs iOS/Android",
-            "Enregistre dimensions exactes et empreintes SHA-256 pour chaque capture",
-          ],
-        },
-        {
-          eyebrow: "Parcours principal et branches repliables",
-          title: "Un flux principal limpide, tous les cas limites sous la main.",
-          body: "Les régressions se cachent dans les états vides, reprises hors ligne et erreurs de saisie. Review UI aligne le parcours principal et replie chaque branche juste dessous.",
-          points: [
-            "Mise en page automatique sans chevauchement, zoom fluide et navigation clavier",
-            "Les états cassés sont capturés honnêtement au lieu d’être masqués",
-          ],
-        },
-        {
-          eyebrow: "Rapport de preuves honnête",
-          title: "Sachez ce qui a vraiment été prouvé — et ce qui ne l’a pas été.",
-          body: "Chaque revue inclut la fenêtre Evidence ainsi que REVIEW.md et journey.json, séparant clairement les tests réels des limites d’environnement.",
-          points: [
-            "Signale les données fixture locales face aux services réels",
-            "Renvoyez un détail perfectible au Chat pour corriger et recapturer",
-          ],
-        },
-      ],
     },
     allInOneArticle: {
       example:
@@ -1923,70 +1874,6 @@ export const fr = {
         reply:
           "J’ai ajouté 16 lignes au {table} dans Base. Le total est de {sum}, et n’importe quel Agent pourra les relire.",
         link: "Ouvrir la table",
-      },
-    },
-    reviewUi: {
-      chatTitle: "Valider Weekend Atlas",
-      openMapLink: "Ouvrir la carte",
-      viewerTitle: "Weekend Atlas · Revue du parcours",
-      viewerSubtitle: "iOS 26 · Bundle hors ligne",
-      themeLight: "Clair",
-      themeDark: "Sombre",
-      evidenceLabel: "Preuves",
-      verifiedBadge: "Vérifié",
-      testedBadge: "Testé",
-      chats: {
-        journey: {
-          request: "/review-ui Parcours Explore, Trail et Saved pour créer la carte de validation.",
-          reply:
-            "Les 3 écrans principaux ont été capturés sur iPhone 18 Pro en clair et sombre, puis ouverts dans le panneau navigateur.",
-        },
-        branch: {
-          request: "/review-ui Vérifie aussi la reprise hors ligne et l’état vide des favoris.",
-          reply:
-            "Branches déployées sous 02 Trail : le mode hors ligne conserve le dénivelé avec un bandeau de reprise, et l’état vide renvoie vers Explore.",
-        },
-        evidence: {
-          request: "/review-ui Joins un rapport Evidence distinguant ce qui est prouvé ou non.",
-          reply:
-            "REVIEW.md et journey.json générés : 5 états validés par SHA-256 ; le paiement réel reste marqué non vérifié faute d’accès sandbox.",
-        },
-      },
-      screens: {
-        explore: "Accueil · 402×874",
-        trail: "Détail & favori · Embranchement",
-        saved: "Favoris · Cache hors ligne",
-      },
-      edges: ["Ouvrir", "Enregistrer"],
-      branchPill: "↳ Branches : reprise hors ligne & état vide (+2 nœuds)",
-      branchMeta: "5 captures réelles · 0 maquette",
-      branchPanelTitle: "02 Trail · Branches limites (2 dépliées)",
-      branchPanelTag: "Capture réelle",
-      branches: [
-        {
-          title: "Erreur réseau hors ligne",
-          body: "Conserve les infos en cache et affiche un bandeau Réessayer au lieu d’un écran vide.",
-        },
-        {
-          title: "Liste Favoris vide",
-          body: "Supprimer tous les favoris affiche un état vide clair avec un bouton de retour vers 01 Explore.",
-        },
-      ],
-      evidence: {
-        title: "Evidence · Rapport de vérification",
-        subtitle: "Weekend Atlas · commit 8d4f2a1 · iPhone 18 Pro (402×874)",
-        fixtureBadge: "Données fixture",
-        verifiedHeading: "Vérifié (3)",
-        verified: [
-          "Navigation complète Explore → Trail → Saved et synchronisation des favoris",
-          "Captures clair et sombre appariées sur les 3 écrans principaux",
-          "Reprise hors ligne et guidage d’état vide vérifiés en direct",
-        ],
-        unverifiedHeading: "Non vérifié et limites (2)",
-        unverified: "Rappel Apple Pay réel (identifiants sandbox absents en local)",
-        limitation: "Capturé sur des sentiers fixture locaux et non sur l’API météo réelle",
-        runtime: "runtime : Bottega Device Panel",
-        checksum: "locale : fr · SHA-256 vérifié",
       },
     },
     baseVisual: {
