@@ -231,10 +231,12 @@ type Replacement = Fiber.Fiber<
 class EstablishmentProgress {
   synchronizedRoutes = 0;
   preparingTarget: ConnectionTarget | undefined;
+  preparedTarget: ConnectionTarget | undefined;
 
   readonly record = (progress: ConnectionDriver.ConnectionDriverProgress) =>
     Effect.sync(() => {
       this.preparingTarget = progress.stage === "preparing" ? progress.target : undefined;
+      this.preparedTarget = progress.stage === "preparing" ? undefined : progress.prepared.target;
       // bottega: Count the synchronization budget once opening starts, since driver.ts waits for awaitOpen before reporting synchronizing.
       if (progress.stage === "opening") this.synchronizedRoutes += 1;
     });
@@ -412,9 +414,6 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     (route) => route.target._tag === "RelayConnectionTarget",
   );
   const setupTimeout = msg`${{ host: target.label }} did not respond during connection setup.`;
-  const setupTimeoutDetail = usesRelay
-    ? translatableDetail(setupTimeout, RELAY_TIMEOUT_HINT)
-    : translatableDetail(setupTimeout);
   yield* annotateTarget(target);
 
   const connectivity = yield* Connectivity.Connectivity;
@@ -1751,6 +1750,15 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       } satisfies AttemptOutcome;
     }
     if (establishment._tag === "TimedOut") {
+      // A learned direct route needs T3 Connect only to sign in, before its socket opens.
+      const waitedOnConnect =
+        preparing === undefined
+          ? setupProgress.preparedTarget?._tag === "RelayConnectionTarget"
+          : signsInThroughConnect(
+              (yield* currentRoutes).find(
+                (route) => connectionRouteId(route.target) === connectionRouteId(preparing),
+              ),
+            );
       return {
         _tag: "Failure",
         established: false,
@@ -1758,7 +1766,9 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
         failure: {
           error: new ConnectionTransientError({
             reason: "timeout",
-            ...setupTimeoutDetail,
+            ...(waitedOnConnect
+              ? translatableDetail(setupTimeout, RELAY_TIMEOUT_HINT)
+              : translatableDetail(setupTimeout)),
           }),
           attemptSpan: Option.none(),
         },
@@ -1872,7 +1882,8 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       establishmentTimeout,
       synchronizationTimeout,
       timeoutError: () =>
-        new ConnectionTransientError({ reason: "timeout", ...setupTimeoutDetail }),
+        // bottega: Better-route upgrades dial direct routes, never blaming Connect on setup timeout.
+        new ConnectionTransientError({ reason: "timeout", ...translatableDetail(setupTimeout) }),
       trace: (dial) =>
         traceEstablishment(dial, 1, connectedLease.generation + 1, Option.none()).pipe(
           Effect.map((established) => ({ ...established, upgraded: true })),
