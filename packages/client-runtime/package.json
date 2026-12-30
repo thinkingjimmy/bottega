@@ -1292,7 +1292,8 @@
     "./withheld-diff-file": "./src/withheldDiffFile.ts",
     "./state/same-data": "./src/state/sameData.ts",
     "./state/thread-links": "./src/state/threadLinks.ts",
-    "./keybinding-issues": "./src/keybindingIssues.ts"
+    "./keybinding-issues": "./src/keybindingIssues.ts",
+    "./app-links": "./src/appLinks.ts"
   },
   "scripts": {
     "test": "vp test run",
