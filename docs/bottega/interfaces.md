@@ -159,7 +159,7 @@ T3 已经实现了这三种情况（`<repo>/apps/server/src/project/ManagedProje
 | `sdk`                  | 是   | SDK 的主版本号                                                                                                                                                                                                                                                                                                                                                                                 |
 | `network`              | 否   | 允许页面请求的外部 origin 的数组。只有内置 App 可以使用。Agent 生成的 App 带有这个字段时，校验失败                                                                                                                                                                                                                                                                                             |
 | `panel`                | 否   | 独立打开时的第三栏。可选 `initiallyOpen` 设置首次展开状态，`tabs` 最多包含六个固定页签。每项指定 `title` 和唯一的 App 内部 `route`。                                                                                                                                                                                                                                                           |
-| `browser`              | 否   | App 浏览器视图与受限卡片快照观察声明：`origin`（精确 HTTPS 源）、`startPath`、可选 `detailPaths`、`panelTitle` 及 `observe`（`paths`、`scope`、`items`、`exclude`、`allowedLinks`、`nodeMarkers`、`maxSnapshotBytes` ≤ 96KiB）。声明 `browser.observe` 的 App 强制启用无外链脚本的严格 CSP（移除 `esm.sh` 与 `cdn.jsdelivr.net`）及桌面端集中 `webRequest` 与前缀级 `will-frame-navigate` 守卫 |
+| `browser`              | 否   | App 浏览器视图与受限卡片快照观察声明：`origin`（精确 HTTPS 源）、`startPath`、可选 `detailPaths`、`panelTitle` 及 `observe`（`paths`、`scope`、`items`、`exclude`、`allowedLinks`、`nodeMarkers`、`maxSnapshotBytes` ≤ 32KiB）。声明 `browser.observe` 的 App 强制启用无外链脚本的严格 CSP（移除 `esm.sh` 与 `cdn.jsdelivr.net`）及桌面端集中 `webRequest` 与前缀级 `will-frame-navigate` 守卫 |
 
 独立打开的 App 默认收起第三栏。宿主按环境、项目和 App 保存用户的开关与宽度。收起、切换或最大化时保留页签。面板里的 App 使用 `surface: "panel"`，不再显示另一栏。浏览器和工具页由宿主管理，不创建对话，也不向 App 提供浏览器控制权或其他页签的数据。
 
@@ -544,6 +544,7 @@ interface Bottega {
     open(): Promise<AppBrowserState>;
     observe(listener: (event: AppBrowserObserveEvent) => void): () => void;
     onStateChange(listener: (state: AppBrowserState) => void): () => void;
+    readThumbnail(ref: string): Promise<string | null>;
     openDetail(path: string): Promise<void>;
     closeDetail(): Promise<void>;
     close(): Promise<void>;

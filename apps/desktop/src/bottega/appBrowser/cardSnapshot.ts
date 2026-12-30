@@ -324,7 +324,8 @@ export function projectCardSnapshot(
   let avatars = 0;
   let media = 0;
   let hasPreviewNodes = false;
-  let player: MutableSanitizedNode | undefined;
+  // A sibling cover or a painted wrapper can stand in for its player. A nested card cannot.
+  const videoSlots = new Map<Element, MutableSanitizedNode | null>();
   const rules = config.readThumbnail && config.thumbnails;
   const videos = rules?.paths.some(({ kind }) => kind === "video");
 
@@ -372,18 +373,30 @@ export function projectCardSnapshot(
     const source = rules && cardImageSource(element, rules);
     const kind = poster ? "video" : source?.kind;
     const visible = !imagesOnly || (!!(source || poster) && inViewport(element));
+    const container = element.parentElement ?? element;
+    const placeholder = kind === "video" && !poster ? videoSlots.get(container) : undefined;
     const include =
-      visible && source && !images.has(source.url) && (kind === "avatar" ? avatars < 1 : media < 4);
+      visible &&
+      source &&
+      !images.has(source.url) &&
+      (kind === "avatar" ? avatars < 1 : media < 4 || placeholder);
     if (include && kind) {
       images.set(source.url, { node: out, kind });
       if (kind === "avatar") avatars++;
-      else media++;
+      else if (!placeholder) media++;
+      if (kind === "video" && !poster) {
+        if (placeholder) delete placeholder.thumbnail;
+        videoSlots.set(container, null);
+        videoSlots.set(element, null);
+      }
     }
     // A playing video may have shed its poster. Never read its stream, URL or child sources.
     if (poster) {
       if (!include) {
-        if (!visible || player || media >= 4) return null;
-        player = out;
+        if (!visible || source || media >= 4 || videoSlots.has(container)) return null;
+        out.thumbnail = { kind: "video" };
+        videoSlots.set(container, out);
+        media++;
       }
       hasPreviewNodes = true;
       return out;
@@ -455,6 +468,7 @@ export function projectCardSnapshot(
 
   const tree = walk(rootElement, true, 0);
   if (walkOverflow) {
+    if (rules) return projectCardSnapshot(rootElement, { ...config, readThumbnail: undefined });
     return {
       snapshot: null,
       bodyTruncated: false,
@@ -466,9 +480,6 @@ export function projectCardSnapshot(
     return { snapshot: null, bodyTruncated: false, structuralTruncated: false, bytes: 0 };
   }
 
-  if (player && media < 4 && !Array.from(images.values()).some(({ kind }) => kind === "video")) {
-    player.thumbnail = { kind: "video" };
-  }
   let bytes = utf8Bytes(tree);
   if (hasPreviewNodes && bytes > treeBudget) {
     // A synthetic preview node must never displace a post that fits without it.

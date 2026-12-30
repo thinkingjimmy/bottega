@@ -7,6 +7,7 @@
 
 import type { AppBrowserObserveEvent, AppBrowserObserveManifest } from "@t3tools/contracts/bottega";
 import { afterEach, expect, it, vi } from "vite-plus/test";
+import { createCardThumbnailCache } from "./cardThumbnails.ts";
 import { createGuestNavigation } from "./GuestNavigation.ts";
 import { createAppBrowserPreloadController } from "./AppBrowserObserver.ts";
 
@@ -338,12 +339,16 @@ it("confirms a detail only once the requested card is visible on both axes", asy
   }
 });
 
-it("observes a lazy avatar after the fade ends, even without another DOM mutation", () => {
+it.each([
+  '<img src="https://media.example/avatar/1">',
+  '<div style="background-image:url(https://media.example/avatar/1)"></div>',
+  '<div><span style="background-image:url(https://media.example/avatar/1)"></span></div>',
+])("observes a lazy avatar after %s fades in without another DOM mutation", (markup) => {
   window.history.replaceState({}, "", "/feed");
   document.body.innerHTML = `<main><div data-testid="feed"><article data-testid="card">
-    <a href="/alice/item/101">Post</a><img src="https://media.example/avatar/1">
+    <a href="/alice/item/101">Post</a>${markup}
   </article></div></main>`;
-  const image = document.querySelector("img")!;
+  const image = document.querySelector("article > :last-child")!;
   stubRect(image.closest("article")!, { top: 10, height: 100 });
   const style = window.getComputedStyle;
   let opacity = "0";
@@ -376,10 +381,48 @@ it("observes a lazy avatar after the fade ends, even without another DOM mutatio
   try {
     expect(request).not.toHaveBeenCalled();
     opacity = "1";
-    image.dispatchEvent(new Event("transitionend", { bubbles: true }));
+    image.dispatchEvent(
+      Object.assign(new Event("transitionend", { bubbles: true }), { propertyName: "opacity" }),
+    );
     frame.mock.calls.at(-1)?.[0](0);
     expect(request).toHaveBeenCalledOnce();
   } finally {
     controller.stop();
+  }
+});
+
+it("publishes a poster while the full preview is still being stored", async () => {
+  const pending = Promise.withResolvers<string>();
+  const started = Promise.withResolvers<void>();
+  const small = "data:image/webp;base64,AAAA";
+  vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    new Response("test", { headers: { "Content-Type": "image/png" } }),
+  );
+  vi.stubGlobal("createImageBitmap", async () => ({ width: 48, height: 48, close() {} }));
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    drawImage() {},
+  } as unknown as CanvasRenderingContext2D);
+  vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(small);
+  vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((cb) =>
+    cb(new Blob(["test"])),
+  );
+  const observed: (string | undefined)[] = [];
+  const cache = createCardThumbnailCache(
+    () => observed.push(read()?.dataUrl),
+    () => {
+      started.resolve();
+      return pending.promise;
+    },
+  );
+  const read = () => cache.read("https://media.example/posters/1", "video", 2048);
+  try {
+    read();
+    await started.promise;
+    expect(observed).toEqual([small]);
+    expect(read()?.dataUrl).toBe(small);
+  } finally {
+    cache.dispose();
+    pending.resolve("r".repeat(43));
+    vi.unstubAllGlobals();
   }
 });

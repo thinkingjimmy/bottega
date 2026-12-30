@@ -300,7 +300,13 @@ it("keeps painted decorative previews without exposing their hidden labels or un
   expect(json).toContain('"kind":"avatar"');
   expect(json).toContain('"kind":"video"');
   expect(json).not.toMatch(/Secret|private|other|media\.example/);
-  expect(projectCardSnapshot(card, config).snapshot?.children).toHaveLength(1);
+  const plain = projectCardSnapshot(card, config);
+  expect(plain.snapshot?.children).toHaveLength(1);
+  const decoration = card.querySelector('[aria-hidden="true"]')!;
+  for (const content of ["<span>".repeat(45), "<i></i>".repeat(1500)]) {
+    decoration.innerHTML = content;
+    expect(projectCardSnapshot(card, previewConfig)).toEqual(plain);
+  }
 });
 
 it("marks a playing video without fetching its stream, and uses a separate poster only once", () => {
@@ -327,6 +333,13 @@ it("marks a playing video without fetching its stream, and uses a separate poste
   expect(json.match(/"kind":"video"/g)).toHaveLength(1);
   expect(json).toContain("data:image/webp");
   expect(JSON.stringify(projectCardSnapshot(card, config))).not.toContain("thumbnail");
+
+  const quote = makeCard(`<article><video></video><div role="link">
+    <span data-testid="tweetText">Quoted</span><img src="https://media.example/posters/2.jpg">
+  </div></article>`);
+  const children = projectCardSnapshot(quote, previewConfig).snapshot?.children;
+  expect(children?.[0]?.thumbnail).toEqual({ kind: "video" });
+  expect(children?.[1]?.children?.[1]?.thumbnail?.dataUrl).toContain("data:image/webp");
 });
 
 it("keeps full previews out of snapshots and only attaches a reference with consent", () => {

@@ -1641,6 +1641,7 @@ export interface DesktopAppBrowserBridge {
     readonly sessionId: string;
     readonly environmentId: EnvironmentId;
     readonly profileId?: string | undefined;
+    // bottega: Scope saved previews to the host-selected installation or project App.
     readonly appScope: string;
     readonly manifest: AppBrowserManifest;
   }) => Promise<void>;

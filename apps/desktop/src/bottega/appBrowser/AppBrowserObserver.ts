@@ -139,7 +139,14 @@ export function createAppBrowserPreloadController(deps: {
   // Lazy images can finish loading or fade into view without a further DOM mutation.
   const handleImageReady = (event: Event) => {
     if (!active?.observe.thumbnails || !(event.target instanceof Element)) return;
-    if (event.target.localName === "img" || event.target.localName === "video") scheduleScan();
+    if (
+      event.target.localName === "img" ||
+      event.target.localName === "video" ||
+      (event.type === "transitionend" &&
+        "propertyName" in event &&
+        event.propertyName === "opacity")
+    )
+      scheduleScan();
   };
 
   const handleLifecycleUnload = () => {

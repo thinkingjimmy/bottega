@@ -82,6 +82,7 @@ async function thumbnail(
   kind: Kind,
   budget: number,
   signal: AbortSignal,
+  publish: (preview: Preview | null) => void,
   save?: SavePreview,
 ): Promise<Preview | null> {
   // oxlint-disable-next-line effecttsgo/global-fetch -- The isolated preload uses the page cache and CORS, without a Node runtime.
@@ -131,10 +132,10 @@ async function thumbnail(
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
       const preview = canvas.toDataURL("image/webp", quality);
       if (preview.length <= budget) {
-        const ref =
-          save && kind !== "avatar"
-            ? await cachePreview(image, mime, save, signal).catch(() => undefined)
-            : undefined;
+        if (!save || kind === "avatar") return { dataUrl: preview };
+        // The player may lose its poster before the sharper copy reaches disk.
+        publish({ dataUrl: preview });
+        const ref = await cachePreview(image, mime, save, signal).catch(() => undefined);
         return { dataUrl: preview, ref };
       }
       scale *= Math.sqrt(budget / preview.length) * 0.9;
@@ -156,15 +157,18 @@ export function createCardThumbnailCache(onReady: () => void, save?: SavePreview
       if (cache.has(key)) return cache.get(key) ?? undefined;
       if (loading.has(key) || loading.size >= 6 || signal.aborted) return undefined;
       loading.add(key);
-      void thumbnail(url, kind, budget, signal, save)
+      const publish = (data: Preview | null) => {
+        if (signal.aborted) return;
+        if (cache.size >= 128 && !cache.has(key)) cache.delete(cache.keys().next().value!);
+        cache.set(key, data);
+        // Reproject the current visible cards, never send a captured or recycled node.
+        onReady();
+      };
+      void thumbnail(url, kind, budget, signal, publish, save)
         .catch(() => null)
         .then((data) => {
           loading.delete(key);
-          if (signal.aborted) return;
-          if (cache.size >= 128) cache.delete(cache.keys().next().value!);
-          cache.set(key, data);
-          // Reproject the current visible cards, never send a captured or recycled node.
-          onReady();
+          publish(data);
         });
       return undefined;
     },

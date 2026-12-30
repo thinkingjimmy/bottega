@@ -63,6 +63,7 @@ export function createPreviewStore(path: string, capacity = 128 * 1024 * 1024) {
           cipher.getAuthTag(),
         ]);
         const cache = open();
+        cache.exec("BEGIN IMMEDIATE");
         cache.prepare("INSERT INTO previews VALUES (?, ?)").run(id(scope, key), image);
         cache
           .prepare(`DELETE FROM previews WHERE rowid IN (
@@ -73,8 +74,10 @@ export function createPreviewStore(path: string, capacity = 128 * 1024 * 1024) {
           ) WHERE position > ? OR total > ?
         )`)
           .run(MAX_ENTRIES, capacity);
+        cache.exec("COMMIT");
         return key.toString("base64url");
       } catch {
+        if (db?.isTransaction) db.exec("ROLLBACK");
         return null;
       }
     },

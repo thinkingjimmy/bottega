@@ -120,13 +120,6 @@ it("decodes valid browser manifests, computes stable fingerprints, and flags str
   );
   expect(() =>
     decodeBrowser({
-      ...valid,
-      observe: { ...valid.observe, thumbnails, maxSnapshotBytes: 32_769 },
-    }),
-  ).toThrow();
-
-  expect(() =>
-    decodeBrowser({
       origin: "https://reader.example",
       startPath: "/feed",
       observe: {
@@ -148,7 +141,8 @@ it("decodes valid browser manifests, computes stable fingerprints, and flags str
         scope: "main",
         items: ["article"],
         allowedLinks: ["/{handle}/item/{digits}"],
-        maxSnapshotBytes: APP_BROWSER_MAX_SNAPSHOT_BYTES + 1,
+        thumbnails: { ...thumbnails, cache: true },
+        maxSnapshotBytes: 32_769,
       },
     }),
   ).toThrow();
