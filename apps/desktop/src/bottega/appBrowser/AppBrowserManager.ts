@@ -7,6 +7,7 @@
 
 import {
   APP_BROWSER_MAX_SNAPSHOT_BYTES,
+  APP_BROWSER_MAX_SNAPSHOT_BYTES_WITH_THUMBNAILS,
   matchBrowserPathTemplate,
   normalizeBrowserPathname,
   type AppBrowserManifest,
@@ -712,8 +713,19 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
 
     // Fail-closed: never forward a structurally truncated snapshot or an oversized payload.
     if (payload.kind !== "reset" && payload.structuralTruncated) return false;
-    if (TEXT_ENCODER.encode(JSON.stringify(payload)).byteLength > session.maxSnapshotBytes) {
-      return false;
+    const bytes = TEXT_ENCODER.encode(JSON.stringify(payload)).byteLength;
+    if (bytes > session.maxSnapshotBytes) return false;
+    if (bytes > APP_BROWSER_MAX_SNAPSHOT_BYTES) {
+      // Only WebP previews may use the additional space. Keep the page content limit unchanged.
+      const withoutPreviews = JSON.stringify(payload, (key, value: unknown) =>
+        key === "dataUrl" &&
+        typeof value === "string" &&
+        /^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)
+          ? undefined
+          : value,
+      );
+      if (TEXT_ENCODER.encode(withoutPreviews).byteLength > APP_BROWSER_MAX_SNAPSHOT_BYTES)
+        return false;
     }
 
     session.lastDeliveredSeq = payload.seq;
@@ -800,7 +812,9 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
         manifest,
         allowedObservePaths,
         maxSnapshotBytes: Math.min(
-          APP_BROWSER_MAX_SNAPSHOT_BYTES,
+          manifest.observe?.thumbnails
+            ? APP_BROWSER_MAX_SNAPSHOT_BYTES_WITH_THUMBNAILS
+            : APP_BROWSER_MAX_SNAPSHOT_BYTES,
           manifest.observe?.maxSnapshotBytes ?? APP_BROWSER_MAX_SNAPSHOT_BYTES,
         ),
         generation: 1,

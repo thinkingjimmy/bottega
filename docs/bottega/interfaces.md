@@ -159,7 +159,7 @@ T3 已经实现了这三种情况（`<repo>/apps/server/src/project/ManagedProje
 | `sdk`                  | 是   | SDK 的主版本号                                                                                                                                                                                                                                                                                                                                                                                 |
 | `network`              | 否   | 允许页面请求的外部 origin 的数组。只有内置 App 可以使用。Agent 生成的 App 带有这个字段时，校验失败                                                                                                                                                                                                                                                                                             |
 | `panel`                | 否   | 独立打开时的第三栏。可选 `initiallyOpen` 设置首次展开状态，`tabs` 最多包含六个固定页签。每项指定 `title` 和唯一的 App 内部 `route`。                                                                                                                                                                                                                                                           |
-| `browser`              | 否   | App 浏览器视图与受限卡片快照观察声明：`origin`（精确 HTTPS 源）、`startPath`、可选 `detailPaths`、`panelTitle` 及 `observe`（`paths`、`scope`、`items`、`exclude`、`allowedLinks`、`nodeMarkers`、`maxSnapshotBytes` ≤ 32768）。声明 `browser.observe` 的 App 强制启用无外链脚本的严格 CSP（移除 `esm.sh` 与 `cdn.jsdelivr.net`）及桌面端集中 `webRequest` 与前缀级 `will-frame-navigate` 守卫 |
+| `browser`              | 否   | App 浏览器视图与受限卡片快照观察声明：`origin`（精确 HTTPS 源）、`startPath`、可选 `detailPaths`、`panelTitle` 及 `observe`（`paths`、`scope`、`items`、`exclude`、`allowedLinks`、`nodeMarkers`、`maxSnapshotBytes` ≤ 96KiB）。声明 `browser.observe` 的 App 强制启用无外链脚本的严格 CSP（移除 `esm.sh` 与 `cdn.jsdelivr.net`）及桌面端集中 `webRequest` 与前缀级 `will-frame-navigate` 守卫 |
 
 独立打开的 App 默认收起第三栏。宿主按环境、项目和 App 保存用户的开关与宽度。收起、切换或最大化时保留页签。面板里的 App 使用 `surface: "panel"`，不再显示另一栏。浏览器和工具页由宿主管理，不创建对话，也不向 App 提供浏览器控制权或其他页签的数据。
 
@@ -167,7 +167,7 @@ T3 已经实现了这三种情况（`<repo>/apps/server/src/project/ManagedProje
 
 `browser.observe.interactions` 可声明公开账号链接与点赞、书签及其反向操作的选择器。声明参与授权指纹。授权后，受限的 `browser.observe` 通道可收到 `account`、`opened`、`like`、`bookmark` 事件。只有主动进入目标详情并显示对应卡片后才发送打开事件。点赞和书签需同一账号、同一卡片上的控件切换到相反状态并保持稳定。该信号无法确认网站服务器的最终状态。详情页不提供卡片快照。
 
-`browser.observe.thumbnails` 可声明一个精确 HTTPS 源和最多 16 个路径前缀，每个前缀指定 `avatar`、`image`、`video` 或 `card`。规则参与授权指纹。获得授权后，桌面端只为可见卡片生成缩略图。节点上的 `thumbnail` 包含 `kind` 和可选的 WebP `dataUrl`。每张卡片最多包含一个头像和四张预览图，正文优先使用快照字节额度。App 不接收原始图片地址和视频源。
+`browser.observe.thumbnails` 可声明一个精确 HTTPS 源和最多 16 个路径前缀，每个前缀指定 `avatar`、`image`、`video` 或 `card`。规则参与授权指纹。获得授权后，桌面端只为可见卡片生成缩略图。节点上的 `thumbnail` 包含 `kind` 和可选的 WebP `dataUrl`。每张卡片最多包含一个头像和四张预览图。声明缩略图规则后，App 可将 `maxSnapshotBytes` 显式提高到 96 KiB。超出 32 KiB 的部分仅供 WebP 缩略图使用，正文与结构的上限不变。视频没有可用封面时仍可标记为视频。App 不接收原始图片地址和视频源。
 
 内置 App 的 `id` 以 `bottega.` 开头，例如 `bottega.base`。这个前缀对 agent 生成的 App 是保留的。
 

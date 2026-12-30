@@ -256,3 +256,90 @@ it("projects only declared thumbnails and keeps image addresses and video source
     plain,
   );
 });
+
+const previewConfig: CardSnapshotProjectorConfig = {
+  ...config,
+  thumbnails: {
+    origin: "https://media.example",
+    paths: [
+      { prefix: "/avatar", kind: "avatar" },
+      { prefix: "/photos", kind: "image" },
+      { prefix: "/posters", kind: "video" },
+    ],
+  },
+  readThumbnail: () => "data:image/webp;base64,AAAA",
+};
+
+it("keeps painted decorative previews without exposing their hidden labels or unreadable images", () => {
+  const card = makeCard(`<article>
+    <a href="/alice/item/45">Post</a>
+    <div aria-hidden="true" data-testid="private">
+      Secret<a href="/other/item/98"><img alt="private" src="https://media.example/avatar/1.jpg"></a>
+      <div hidden><img src="https://media.example/photos/2.jpg"></div>
+      <div style="opacity:0"><img src="https://media.example/photos/3.jpg"></div>
+      <input value="private">
+      <form><img src="https://media.example/photos/4.jpg"></form>
+      <div role="dialog"><img src="https://media.example/photos/5.jpg"></div>
+      <img id="offscreen" src="https://media.example/photos/6.jpg">
+      <span style="background-image:url(https://media.example/posters/7.jpg)"></span>
+    </div>
+  </article>`);
+  for (const node of card.querySelectorAll("img,span")) {
+    node.getBoundingClientRect = () => new DOMRect(10, node.id ? -100 : 10, 40, 40);
+  }
+  const paths: string[] = [];
+  const result = projectCardSnapshot(card, {
+    ...previewConfig,
+    readThumbnail: (url) => {
+      paths.push(new URL(url).pathname);
+      return "data:image/webp;base64,AAAA";
+    },
+  });
+  expect(paths).toEqual(["/avatar/1.jpg", "/posters/7.jpg"]);
+  const json = JSON.stringify(result.snapshot);
+  expect(json).toContain('"kind":"avatar"');
+  expect(json).toContain('"kind":"video"');
+  expect(json).not.toMatch(/Secret|private|other|media\.example/);
+  expect(projectCardSnapshot(card, config).snapshot?.children).toHaveLength(1);
+});
+
+it("marks a playing video without fetching its stream, and uses a separate poster only once", () => {
+  const card = makeCard(
+    `<article><video src="blob:private"><source src="secret.mp4"></video></article>`,
+  );
+  const bare = projectCardSnapshot(card, previewConfig);
+  expect(JSON.stringify(bare.snapshot)).toContain('"thumbnail":{"kind":"video"}');
+  expect(JSON.stringify(bare.snapshot)).not.toMatch(/blob:|private|secret|data:image/);
+  const player = card.querySelector("video")!;
+  player.setAttribute("aria-hidden", "true");
+  player.getBoundingClientRect = () => new DOMRect(10, 10, 120, 80);
+  expect(JSON.stringify(projectCardSnapshot(card, previewConfig).snapshot)).toContain(
+    '"thumbnail":{"kind":"video"}',
+  );
+  player.style.backgroundImage = "url(https://media.example/posters/1.jpg)";
+  expect(JSON.stringify(projectCardSnapshot(card, previewConfig).snapshot)).toContain(
+    "data:image/webp",
+  );
+  player.style.backgroundImage = "";
+  player.removeAttribute("aria-hidden");
+  card.insertAdjacentHTML("beforeend", '<img src="https://media.example/posters/1.jpg">');
+  const json = JSON.stringify(projectCardSnapshot(card, previewConfig).snapshot);
+  expect(json.match(/"kind":"video"/g)).toHaveLength(1);
+  expect(json).toContain("data:image/webp");
+  expect(JSON.stringify(projectCardSnapshot(card, config))).not.toContain("thumbnail");
+});
+
+it("spends extra space only on approved images, keeping the original text budget", () => {
+  const card = makeCard(`<article><img src="https://media.example/photos/1.jpg">
+    <img src="https://media.example/photos/2.jpg"></article>`);
+  const preview = "data:image/webp;base64," + "A".repeat(38_000);
+  const options = { ...previewConfig, maxSnapshotBytes: 98_304, readThumbnail: () => preview };
+  const projected = projectCardSnapshot(card, options);
+  expect(JSON.stringify(projected.snapshot).match(/data:image\/webp/g)).toHaveLength(2);
+  expect(projected.bytes).toBeLessThanOrEqual(98_304 - 512);
+  expect(
+    JSON.stringify(projectCardSnapshot(card, { ...options, maxSnapshotBytes: 32_768 })),
+  ).not.toContain("data:image/webp");
+  const text = makeCard(`<article><p>${"Long post".repeat(5_000)}</p></article>`);
+  expect(projectCardSnapshot(text, options)).toEqual(projectCardSnapshot(text, config));
+});

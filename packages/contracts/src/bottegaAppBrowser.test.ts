@@ -111,6 +111,19 @@ it("decodes valid browser manifests, computes stable fingerprints, and flags str
   expect(appBrowserObserveFingerprint(withThumbnails(thumbnails.origin))).not.toBe(fp1);
   expect(() => withThumbnails("https://*.example")).toThrow();
   expect(() => withThumbnails("http://media.example")).toThrow();
+  const larger = decodeBrowser({
+    ...valid,
+    observe: { ...valid.observe, thumbnails, maxSnapshotBytes: 98_304 },
+  });
+  expect(appBrowserObserveFingerprint(larger)).not.toBe(
+    appBrowserObserveFingerprint(withThumbnails(thumbnails.origin)),
+  );
+  expect(() =>
+    decodeBrowser({
+      ...valid,
+      observe: { ...valid.observe, thumbnails, maxSnapshotBytes: 98_305 },
+    }),
+  ).toThrow();
 
   expect(() =>
     decodeBrowser({

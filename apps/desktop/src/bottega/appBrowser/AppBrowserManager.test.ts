@@ -148,7 +148,17 @@ it("enforces generation gating, drops stale or out-of-scope events, and keeps de
       environmentId: "env-1",
       profileId: "default",
       incognito: false,
-      manifest,
+      manifest: {
+        ...manifest,
+        observe: {
+          ...manifest.observe!,
+          maxSnapshotBytes: 98_304,
+          thumbnails: {
+            origin: "https://media.example",
+            paths: [{ prefix: "/photos", kind: "image" }],
+          },
+        },
+      },
     }),
   ).toBe(true);
   expect(
@@ -215,19 +225,35 @@ it("enforces generation gating, drops stale or out-of-scope events, and keeps de
     }),
   ).toBe(false);
 
-  // Valid primary event passes and is delivered ONLY to owner.
+  // A higher preview budget must not increase the amount of page text the App can read.
+  const entry = {
+    kind: "enter",
+    generation: started.generation,
+    seq: 1,
+    itemKey: "k1",
+    visibleHeight: 100,
+    itemHeight: 100,
+    viewportHeight: 800,
+    bodyTruncated: false,
+    structuralTruncated: false,
+  };
+  const preview = "data:image/webp;base64," + "A".repeat(42_000);
   expect(
     manager.handleGuestObserveEvent(10, {
-      kind: "enter",
-      generation: started.generation,
-      seq: 1,
-      itemKey: "k1",
-      visibleHeight: 100,
-      itemHeight: 100,
-      viewportHeight: 800,
-      bodyTruncated: false,
-      structuralTruncated: false,
-      snapshot: { tag: "article" },
+      ...entry,
+      snapshot: { tag: "article", text: preview },
+    }),
+  ).toBe(false);
+  expect(
+    manager.handleGuestObserveEvent(10, {
+      ...entry,
+      snapshot: { tag: "article", thumbnail: { kind: "image", dataUrl: preview.repeat(3) } },
+    }),
+  ).toBe(false);
+  expect(
+    manager.handleGuestObserveEvent(10, {
+      ...entry,
+      snapshot: { tag: "article", thumbnail: { kind: "image", dataUrl: preview } },
     }),
   ).toBe(true);
 

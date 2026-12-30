@@ -16,9 +16,10 @@ export function cardImageSource(element: Element, rules: ThumbnailRules) {
     source = (element as HTMLImageElement).currentSrc || element.getAttribute("src") || undefined;
   } else if (element.localName === "video") {
     source = element.getAttribute("poster") ?? undefined;
-  } else if (element.localName === "div" && element.hasAttribute("style")) {
-    // Some feeds draw the image as a background beside an invisible accessibility image.
-    const background = (element as HTMLElement).style.backgroundImage;
+  }
+  if (!source && element instanceof HTMLElement && element.hasAttribute("style")) {
+    // Feeds may paint a cover directly on a player or beside an accessibility image.
+    const background = element.style.backgroundImage;
     source = /^url\("([^"]+)"\)$/.exec(background)?.[1];
   }
   if (!source || source.length > 2048) return null;
@@ -47,7 +48,7 @@ async function thumbnail(url: string, kind: Kind, budget: number, signal: AbortS
     referrerPolicy: "no-referrer",
     signal,
   });
-  const mime = response.headers.get("content-type")?.split(";")[0];
+  const mime = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
   if (
     !response.ok ||
     !mime ||
@@ -76,12 +77,13 @@ async function thumbnail(url: string, kind: Kind, budget: number, signal: AbortS
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d");
     if (!context) return null;
-    const edge = kind === "avatar" ? 80 : 480;
+    const edge = kind === "avatar" ? 96 : 768;
     let scale = Math.min(1, edge / Math.max(image.width, image.height));
-    for (const quality of [0.8, 0.7, 0.6]) {
+    for (const quality of [0.86, 0.8, 0.72, 0.65]) {
       if (signal.aborted) return null;
       canvas.width = Math.max(1, Math.round(image.width * scale));
       canvas.height = Math.max(1, Math.round(image.height * scale));
+      context.imageSmoothingQuality = "high";
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
       const preview = canvas.toDataURL("image/webp", quality);
       if (preview.length <= budget) return preview;

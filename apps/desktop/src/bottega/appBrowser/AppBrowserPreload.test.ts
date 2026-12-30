@@ -337,3 +337,49 @@ it("confirms a detail only once the requested card is visible on both axes", asy
     controller.configure({ ...config, recording: false });
   }
 });
+
+it("observes a lazy avatar after the fade ends, even without another DOM mutation", () => {
+  window.history.replaceState({}, "", "/feed");
+  document.body.innerHTML = `<main><div data-testid="feed"><article data-testid="card">
+    <a href="/alice/item/101">Post</a><img src="https://media.example/avatar/1">
+  </article></div></main>`;
+  const image = document.querySelector("img")!;
+  stubRect(image.closest("article")!, { top: 10, height: 100 });
+  const style = window.getComputedStyle;
+  let opacity = "0";
+  vi.spyOn(window, "getComputedStyle").mockImplementation((node) => {
+    const computed = style.call(window, node);
+    if (node === image) computed.opacity = opacity;
+    return computed;
+  });
+  const request = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(new Response(null, { status: 404 }));
+  const frame = vi.spyOn(window, "requestAnimationFrame").mockReturnValue(1);
+  const controller = createAppBrowserPreloadController({
+    win: window,
+    doc: document,
+    sendEvent: () => {},
+  });
+  controller.applyConfig({
+    active: true,
+    generation: 1,
+    origin: window.location.origin,
+    observe: {
+      ...observeManifest,
+      thumbnails: {
+        origin: "https://media.example",
+        paths: [{ prefix: "/avatar", kind: "avatar" }],
+      },
+    },
+  });
+  try {
+    expect(request).not.toHaveBeenCalled();
+    opacity = "1";
+    image.dispatchEvent(new Event("transitionend", { bubbles: true }));
+    frame.mock.calls.at(-1)?.[0](0);
+    expect(request).toHaveBeenCalledOnce();
+  } finally {
+    controller.stop();
+  }
+});
