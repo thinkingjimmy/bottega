@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { canManageAppRows, xTableLabel } from "@t3tools/client-runtime/bottega/base-access";
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
@@ -18,7 +19,7 @@ import type {
 import { useNavigate } from "@tanstack/react-router";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import { T, part, plural, useGT, useLocale } from "gt-react";
+import { T, part, plural, useMessages, useGT, useLocale } from "gt-react";
 import {
   ChevronLeftIcon,
   ClockIcon,
@@ -266,6 +267,9 @@ export function SpaceAppDataPageView({
     status === "missing" ||
     (AsyncResult.isSuccess(changeEvent) && changeEvent.value.deleted === true);
   const summary = !isNotFound && AsyncResult.isSuccess(summaryResult) ? summaryResult.value : null;
+  const tableMessage = useMessages();
+  const tableLabel = (name: string) =>
+    summary?.appId === "x-reader" ? xTableLabel(name, tableMessage) : name;
 
   const [tablesState, setTablesState] = useState<TablesLoadState | null>(null);
   const [selectedTableName, setSelectedTableName] = useState<string | null>(null);
@@ -357,7 +361,8 @@ export function SpaceAppDataPageView({
   const rowsResult = rowsForActiveTable?.result ?? null;
   const rowsError = rowsSettled ? (rowsForActiveTable?.error ?? null) : null;
   const rowsLoading = rowsLoadKey !== null && !rowsSettled;
-  const canMutateActiveRows = canWrite && tablesSynced && rowsSynced;
+  const canManageRows = canWrite && canManageAppRows(summary?.appId, activeTableName);
+  const canMutateActiveRows = canManageRows && tablesSynced && rowsSynced;
   const fallbackRowsError = gt`Could not load rows for this table.`;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Load rows for the active visible table whenever pagination, schema, or live changes update.
@@ -462,8 +467,8 @@ export function SpaceAppDataPageView({
         title: gt`${plural(
           { count: result.changes },
           {
-            one: part`Cleared ${{ count: result.changes }} row from "${{ table: activeTable.name }}".`,
-            other: part`Cleared ${{ count: result.changes }} rows from "${{ table: activeTable.name }}".`,
+            one: part`Cleared ${{ count: result.changes }} row from "${{ table: tableLabel(activeTable.name) }}".`,
+            other: part`Cleared ${{ count: result.changes }} rows from "${{ table: tableLabel(activeTable.name) }}".`,
           },
         )}`,
       });
@@ -554,7 +559,7 @@ export function SpaceAppDataPageView({
                 <T>Retention</T>
               </Button>
             ) : null}
-            {canWrite && activeTable && activeTable.rowCount > 0 ? (
+            {canManageRows && activeTable && activeTable.rowCount > 0 ? (
               <Button
                 type="button"
                 size="sm"
@@ -635,7 +640,7 @@ export function SpaceAppDataPageView({
                                 : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                             )}
                           >
-                            <span>{table.name}</span>
+                            <span>{tableLabel(table.name)}</span>
                             <span className="font-mono text-2xs tabular-nums text-muted-foreground">
                               {table.rowCount}
                             </span>
@@ -646,7 +651,7 @@ export function SpaceAppDataPageView({
                   ) : activeTable ? (
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium text-foreground">
-                        {activeTable.name}
+                        {tableLabel(activeTable.name)}
                       </span>
                       <span className="text-xs tabular-nums text-muted-foreground">
                         {gt`${plural(
@@ -772,7 +777,7 @@ export function SpaceAppDataPageView({
                               {column}
                             </th>
                           ))}
-                          {canWrite ? (
+                          {canManageRows ? (
                             <th className="sticky right-0 w-10 bg-muted/95 px-2 py-2 backdrop-blur-xs" />
                           ) : null}
                         </tr>
@@ -781,7 +786,7 @@ export function SpaceAppDataPageView({
                         {filteredRows.map((row) => {
                           const rowKey = stableRowKey(activeTable, row, pageOffset, seenRowKeys);
                           const canDeleteThisRow =
-                            canWrite && buildRowDeleteStatement(activeTable, row) !== null;
+                            canManageRows && buildRowDeleteStatement(activeTable, row) !== null;
                           return (
                             <tr key={rowKey} className="transition-colors hover:bg-muted/35">
                               {displayColumns.map((column) => {
@@ -821,7 +826,7 @@ export function SpaceAppDataPageView({
                                   </td>
                                 );
                               })}
-                              {canWrite ? (
+                              {canManageRows ? (
                                 <td className="sticky right-0 bg-background/95 px-2 py-1.5 text-right align-top backdrop-blur-xs">
                                   {canDeleteThisRow ? (
                                     <Button
@@ -911,7 +916,7 @@ export function SpaceAppDataPageView({
           <AlertDialogPopup>
             <AlertDialogHeader>
               <AlertDialogTitle>
-                {gt`Clear all rows in "${{ table: activeTable.name }}"?`}
+                {gt`Clear all rows in "${{ table: tableLabel(activeTable.name) }}"?`}
               </AlertDialogTitle>
               <AlertDialogDescription>
                 <T>

@@ -503,11 +503,15 @@ export function AppPanelTabExtras({ children }: { children: ReactNode }) {
   );
 }
 
-export function usePanelApps(target: AppPanelTarget | undefined) {
+export function usePanelApps(
+  target: AppPanelTarget | { environmentId: EnvironmentId; projectId: ProjectId } | undefined,
+) {
+  const environmentId =
+    target && ("environmentId" in target ? target.environmentId : target.threadRef.environmentId);
   const query = useEnvironmentQuery(
-    target
+    target && environmentId
       ? appList({
-          environmentId: target.threadRef.environmentId,
+          environmentId,
           input: { projectId: target.projectId },
         })
       : null,
@@ -516,8 +520,8 @@ export function usePanelApps(target: AppPanelTarget | undefined) {
   const linked =
     !isElectron || !target
       ? []
-      : projectEntries.flatMap(({ app, environmentId }) =>
-          environmentId !== target.threadRef.environmentId
+      : projectEntries.flatMap(({ app, environmentId: source }) =>
+          source !== environmentId
             ? []
             : app.bindings
                 .filter(

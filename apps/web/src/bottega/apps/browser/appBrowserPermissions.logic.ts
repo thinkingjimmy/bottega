@@ -184,7 +184,7 @@ export function deriveAppBrowserStatus(input: {
   readonly observeGranted: boolean;
   readonly incognito: boolean;
   readonly paused: boolean;
-  readonly panelOpen: boolean;
+  readonly contentVisible: boolean;
   readonly hostOnline: boolean;
   readonly inObserveScope: boolean;
   readonly subscribed?: boolean | undefined;
@@ -196,7 +196,7 @@ export function deriveAppBrowserStatus(input: {
   if (!input.hostOnline) return "offline";
   if (
     input.paused ||
-    input.panelOpen ||
+    !input.contentVisible ||
     input.windowFocused === false ||
     input.subscribed === false
   ) {

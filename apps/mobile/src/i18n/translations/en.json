@@ -1931,6 +1931,7 @@
   "1f45af9042672b0d": "Could not read your plan.",
   "1f4cbbe2dbf718ea": "Connect an environment to see its workflow runs.",
   "1f4dc1494d57db1f": "Sign in to Bottega Connect before unlinking Bottega account.",
+  "1f5d3070e5e665c7": "Likes",
   "1f6bf8c7cb64883d": "Loading provider settings",
   "1f6f71b5cd8be993": ["Local · ", ["branch"]],
   "1f8486f9b5a75976": "Could not save usage access",
@@ -4128,6 +4129,7 @@
   "40c8e225eed10ca7": "Update a scheduled task",
   "40cc96cd32ae8d1d": "Anthropic Console",
   "40dd065b753f5977": "Running a monitor",
+  "40e87b26054f143d": "Close panel",
   "40f2237f3d34185f": "Sign-in refused",
   "40f6435675092b19": "Add from Space",
   "40f7506e56195e4a": "Filter usage",
@@ -4693,6 +4695,7 @@
   ],
   "4a9289e77a1b2b26": "Opening share sheet…",
   "4a9e45a2d7e44691": "Storage unavailable",
+  "4aade0e144617518": "Browser",
   "4aaff4a18bbcecf1": "Delete",
   "4ab3f217246fe953": "laugh",
   "4ab67f7efdaa0f68": "Browser stream failed.",
@@ -11506,6 +11509,7 @@
     ", open Settings > Sharing & access and turn Bottega Connect on."
   ],
   "b2ec7dff2dde1179": "Editing queued message",
+  "b2ee4206eda4da66": "Toggle right panel",
   "b2f422561edac144": "running",
   "b2f4351a8bff7cff": [
     [
@@ -12620,6 +12624,7 @@
   "c487d01b5d9e8bf4": ["Uploading ", ["name"], ", ", ["percent"], "%"],
   "c48d0a86cc82958b": "File preview exceeds the size limit. Counts include all changes.",
   "c4955b010c0c6a0a": "Disconnected",
+  "c49793ad30124210": "Maximize panel",
   "c4a45515afd780e8": "No active permissions",
   "c4b7304c1507325a": [
     [
@@ -14915,6 +14920,7 @@
   ],
   "e5a6480346fec1d3": "Choose a base branch before creating a worktree.",
   "e5b172ccc7d67441": "Paired directly",
+  "e5b36df379dec8f0": "Opened posts",
   "e5b6e3f5d35889ed": ["Connect, ", ["email"]],
   "e5b72721f81ce828": "Couldn't read limits",
   "e5b98b9e13862f12": [
@@ -15735,6 +15741,7 @@
   ],
   "f3867dc4375508d8": "Side chats",
   "f398cfc4acb7b80c": ["No threads in ", ["name"]],
+  "f3a955ebcf5534ff": "Restore panel",
   "f3ab6e5bf749dd05": "Goal reached its token budget",
   "f3b26c9b5a357a8a": [
     [
@@ -15957,6 +15964,7 @@
     ["environment"],
     " runs a version of Bottega that can't open its localhost pages on this device. Update it there, then try again."
   ],
+  "f75948ebb1afa828": "Bookmarks",
   "f75fe39cf2fda5b5": [
     [
       "count",

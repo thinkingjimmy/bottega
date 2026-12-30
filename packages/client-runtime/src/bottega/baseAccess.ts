@@ -4,12 +4,14 @@
  * [POS]: Shared by web, desktop and native hosts. The frame never receives keys or RPC access.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { msg } from "gt-i18n";
 import type { ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { ComposerContextId } from "@t3tools/contracts/composerContext";
 import { formatComposerContextReference } from "@t3tools/shared/composerContextReferences";
 import {
   BASE_REFERENCE_LABEL,
   BASE_X_SUMMARY_FIELDS,
+  isXBaseCatalog,
   BaseFrameCommand,
   PersonalBaseView,
   type BaseAccessPacket,
@@ -66,6 +68,34 @@ export function baseConversationChoices(
     choices.push({ ...thread, title, project, host });
   }
   return sortThreads(choices, "updated_at");
+}
+
+export function baseTableLabel(
+  catalog: BaseCatalog,
+  table: string,
+  resolve: (message: string) => string,
+) {
+  return isXBaseCatalog(catalog) ? xTableLabel(table, resolve) : table;
+}
+
+// Only the X app can keep removal keys in sync with these lists during deletes and clears.
+export function canManageAppRows(appId: string | undefined, table: string | null) {
+  return appId !== "x-reader" || (table !== "x_likes" && table !== "x_bookmarks");
+}
+
+export function xTableLabel(table: string, resolve: (message: string) => string) {
+  switch (table) {
+    case "x_history":
+      return resolve(msg("Posts"));
+    case "x_opened":
+      return resolve(msg("Opened posts"));
+    case "x_bookmarks":
+      return resolve(msg("Bookmarks"));
+    case "x_likes":
+      return resolve(msg("Likes"));
+    default:
+      return table;
+  }
 }
 
 function isPostSummary(query: BaseQuery) {

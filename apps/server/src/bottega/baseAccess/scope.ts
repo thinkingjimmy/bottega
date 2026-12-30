@@ -114,7 +114,13 @@ export function resolvePlan(
   );
   if (records && (!records.length || !table.fields.some((f) => f.key))) return reject();
   if (!aggregate && !fields.length) return reject();
-  const days = dateBuckets(query.date, asked, now, catalog.timeZone, catalog.keepDays);
+  const days = dateBuckets(
+    query.date,
+    asked,
+    now,
+    catalog.timeZone,
+    table.events ? catalog.keepDays : null,
+  );
   if (
     (aggregate?.group === "@viewed" && (!table.events || !days)) ||
     (days && !table.events && !query.dateField)

@@ -59,6 +59,14 @@ The desktop app notices when a connection to a computer drops several times and 
 
 Local files are not reports: logs, the trace file under `userdata/logs`, usage history, and the resource monitor stay on the machine.
 
+## App browser and local records
+
+The host owns the side panel browser. An App cannot inspect its tabs or the browser profile. A site opens with the selected browser profile. Only the designated App browser surface can report a public handle and actions on allowed cards and post details, after the user approves that scope. Switching away, covering the page, pausing or revoking stops recording. Private profiles disable recording. Revocation leaves existing records on this computer.
+
+X stores reading history separately from opened posts, bookmarks and likes. Personal lists use the public handle and post ID. The user can select extracted archive sections or save a post locally. Viewing a list on X does not import it. No API key or background account synchronization is involved. Deleting a local entry does not change X. A removed bookmark or like leaves a local key to prevent a later archive import from restoring it. Clearing that list also clears its removal keys.
+
+Each visible X table has separate read-only Base access. A grant for reading history does not cover other lists. A grant for all rows of a personal table can include more than one handle. Private event, preview, settings and removal tables stay out of Base. Revoke project access separately from recording permission.
+
 ## Bottega Connect plans
 
 The plan rows above describe transfers that happen only while Bottega Connect plans are switched on at the relay (`RELAY_BILLING_MODE`). They are not switched on in any release yet. With plans off the relay sends nothing to the billing service, and the clients show nothing about plans. A client learns that plans are off from the relay's own answer to its first question about a plan or about the prices, and asks the relay nothing more about either until it starts again.

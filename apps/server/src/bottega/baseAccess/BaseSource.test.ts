@@ -443,6 +443,126 @@ it.effect(
         now,
       );
       expect(posts.query.aggregate).toEqual({ group: "handle", fn: "count" });
+      yield* app.migrate({
+        dataId,
+        source: "app:x-reader",
+        name: "004_x_library",
+        tables: ["x_opened", "x_bookmarks", "x_likes", "x_private"].map((name) => ({
+          name,
+          description: name,
+        })),
+        sql: `CREATE TABLE x_opened(account TEXT,post_id TEXT,first_opened_at TEXT,last_opened_at TEXT,open_count INTEGER, PRIMARY KEY(account,post_id));
+             CREATE TABLE x_bookmarks(account TEXT,post_id TEXT,saved_at TEXT, PRIMARY KEY(account,post_id));
+             CREATE TABLE x_likes(account TEXT,post_id TEXT,saved_at TEXT,private_note TEXT, PRIMARY KEY(account,post_id));
+             CREATE TABLE x_private(token TEXT);
+             INSERT INTO x_likes VALUES('alice','A','2026-12-29T05:00:00.000Z','private'),
+               ('alice','B','2026-12-29T04:59:59.999Z','private'),('bob','A','2026-12-29T05:00:00.000Z','private'),
+               ('alice','C',NULL,'private');
+             INSERT INTO x_opened VALUES('alice','A','2026-12-29T15:00:00.000Z','2026-12-29T15:00:00.000Z',3);`,
+      });
+      const library = yield* access({ action: "catalog" });
+      expect(library.tables.map((t) => t.name)).toEqual([
+        "x_bookmarks",
+        "x_history",
+        "x_likes",
+        "x_opened",
+      ]);
+      expect(library.tables.every((t) => !t.editable)).toBe(true);
+      const opened = library.tables.find((t) => t.name === "x_opened")!;
+      const likes = library.tables.find((t) => t.name === "x_likes")!;
+      expect(likes.fields.map((field) => field.name)).toEqual(["account", "post_id", "saved_at"]);
+      const likePlan = resolvePlan(library, likes, {}, now, now);
+      const distinctLikes = resolvePlan(
+        library,
+        likes,
+        {
+          fields: ["post_id"],
+          search: "A",
+          distinct: "account",
+          aggregate: { group: "post_id", fn: "count" },
+        },
+        now,
+        now,
+      );
+      expect((yield* access({ plan: distinctLikes })).rows).toEqual([{ category: "A", amount: 2 }]);
+      expect(
+        covers(
+          distinctLikes,
+          resolvePlan(
+            library,
+            likes,
+            {
+              ...distinctLikes.query,
+              fields: ["account"],
+            },
+            now,
+            now,
+          ),
+        ),
+      ).toBe(false);
+      const bookmarks = library.tables.find((t) => t.name === "x_bookmarks")!;
+      const bookmarkPlan = resolvePlan(library, bookmarks, {}, now, now);
+      expect(covers(plan, likePlan)).toBe(false);
+      expect(covers(plan, bookmarkPlan)).toBe(false);
+      expect(covers(likePlan, bookmarkPlan)).toBe(false);
+      const mine = {
+        fields: ["post_id"],
+        filters: [{ field: "account", op: "eq", value: "alice" }],
+      } as const;
+      const today = { ...mine, date: "today", dateField: "saved_at" } as const;
+      const myLikes = resolvePlan(library, likes, today, now, now);
+      expect((yield* access({ plan: myLikes })).rows).toEqual([{ post_id: "A" }]);
+      expect(
+        covers(myLikes, resolvePlan(library, likes, { ...today, filters: [] }, now, now)),
+      ).toBe(false);
+      expect(
+        covers(myLikes, resolvePlan(library, likes, { ...today, date: "all" }, now, now)),
+      ).toBe(false);
+      const yesterday = resolvePlan(
+        { ...library, keepDays: 1 },
+        likes,
+        { ...today, date: "yesterday" },
+        now,
+        now,
+      );
+      expect(yesterday.days?.[0]?.available).toBe(true);
+      expect((yield* access({ plan: yesterday })).rows).toEqual([{ post_id: "B" }]);
+      expect(() => resolvePlan(library, likes, { date: "today" }, now, now)).toThrow();
+      expect(() =>
+        resolvePlan(
+          library,
+          likes,
+          { date: "today", dateField: "saved_at", aggregate: { group: "@viewed", fn: "count" } },
+          now,
+          now,
+        ),
+      ).toThrow();
+      expect(() => resolvePlan(library, likes, { fields: ["private_note"] }, now, now)).toThrow();
+      const summaryPlan = resolvePlan(
+        library,
+        opened,
+        {
+          date: "today",
+          dateField: "last_opened_at",
+          aggregate: { group: "account", fn: "sum", field: "open_count" },
+        },
+        now,
+        now,
+      );
+      const details = resolvePlan(library, opened, {}, now, now);
+      expect(covers(plan, details)).toBe(false);
+      expect(covers(details, summaryPlan)).toBe(false);
+      expect(covers(summaryPlan, details)).toBe(false);
+      expect((yield* access({ plan: summaryPlan })).rows).toEqual([
+        { category: "alice", amount: 3 },
+      ]);
+      expect(yield* Effect.isFailure(access({ plan: { ...plan, tableId: opened.id } }))).toBe(true);
+      expect(
+        (yield* app.get({ dataId })).tables
+          .filter((t) => !t.hidden)
+          .map((t) => t.name)
+          .sort(),
+      ).toEqual(["x_bookmarks", "x_history", "x_likes", "x_opened"]);
       const before = yield* app.get({ dataId });
       expect(table.editable).toBe(false);
       expect(table.fields.some((field) => field.writable)).toBe(false);
@@ -502,6 +622,44 @@ it.effect(
       yield* check(3);
       yield* app.exec({ dataId, source: "app", sql: "DELETE FROM x_history WHERE post_id='C'" });
       yield* check(2);
+      yield* app.migrate({
+        dataId,
+        source: "app:x-reader",
+        tables: [{ name: "x_likes", description: "Likes" }],
+        name: "005_add_like_text",
+        sql: "ALTER TABLE x_likes ADD COLUMN body TEXT;",
+      });
+      const extended = yield* access({ action: "catalog" });
+      const amended = extended.tables.find((t) => t.name === "x_likes")!;
+      expect(covers(likePlan, resolvePlan(extended, amended, { fields: ["body"] }, now, now))).toBe(
+        false,
+      );
+      const beforeReplacement = resolvePlan(extended, amended, { fields: ["saved_at"] }, now, now);
+      yield* app.migrate({
+        dataId,
+        source: "app:x-reader",
+        tables: [{ name: "x_likes", description: "Likes" }],
+        name: "006_replace_like_time",
+        sql: "ALTER TABLE x_likes DROP COLUMN saved_at; ALTER TABLE x_likes ADD COLUMN saved_at TEXT;",
+      });
+      const replaced = yield* access({ action: "catalog" });
+      const replacement = replaced.tables.find((t) => t.name === "x_likes")!;
+      expect(
+        covers(
+          beforeReplacement,
+          resolvePlan(replaced, replacement, { fields: ["saved_at"] }, now, now),
+        ),
+      ).toBe(false);
+      expect(yield* Effect.isFailure(access({ plan: beforeReplacement }))).toBe(true);
+      // A timestamp used only in a predicate must also expire, unlike the independent account filter.
+      expect(yield* Effect.isFailure(access({ plan: myLikes }))).toBe(true);
+      const unaffected = resolvePlan(library, likes, mine, now, now);
+      expect(covers(unaffected, resolvePlan(replaced, replacement, mine, now, now))).toBe(true);
+      expect((yield* access({ plan: unaffected })).rows.map((row) => row.post_id)).toEqual([
+        "A",
+        "B",
+        "C",
+      ]);
     }).pipe(
       Effect.provide([NodeSqliteClient.layer({ filename: ":memory:" }), NodeFileSystem.layer]),
     ),

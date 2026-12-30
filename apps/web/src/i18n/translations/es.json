@@ -658,7 +658,6 @@
   "06488e13efb35ebc": "Ubicación de los worktrees",
   "064952735a6b1186": "Espaciador",
   "064af21492c230de": "No se pudo enviar tu respuesta. Inténtalo de nuevo.",
-  "06505a35a712feb6": "Vistos recientemente",
   "0652b727552bc684": "Opacidad del cristal",
   "065d4e8c98bf7fd1": "Reinstalar asistente",
   "066001599b487d19": ["Copiar el mensaje y abrir ", ["app"]],
@@ -3342,6 +3341,7 @@
   "1f4cbbe2dbf718ea": "Conecta un entorno para ver sus ejecuciones de flujos de trabajo.",
   "1f4dc1494d57db1f": "Inicia sesión en Bottega Connect antes de desvincular Bottega account.",
   "1f52ac7bf9eba697": "Añadir modelo personalizado",
+  "1f5d3070e5e665c7": "Me gusta",
   "1f5e04895bb5ed00": ["Hilo, ", ["title"]],
   "1f6bf8c7cb64883d": "Cargando ajustes del proveedor",
   "1f6f71b5cd8be993": ["Local · ", ["branch"]],
@@ -4407,6 +4407,7 @@
     "."
   ],
   "2972f2817ea47c52": "Conectando…",
+  "297f415036fbc412": "Historial",
   "2986641f41a54a69": "Desactivar ajuste de palabras",
   "29896686c8f8f380": [["host"], " no respondió durante la configuración de la conexión."],
   "299583213d216715": "redimensionar escalar reducir 2000px original resolución completa foto captura subir editor",
@@ -5324,7 +5325,10 @@
   "31f3ea55b4b56786": [
     "También puede guardar miniaturas de imágenes y portadas de vídeos de",
     " ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     "."
   ],
   "31f9b9adac633168": "No quedan créditos de restablecimiento.",
@@ -7398,6 +7402,7 @@
   "42b5d2e261922d73": "Intento reemplazado",
   "42c2b330d1501e1d": "El adjunto no está disponible.",
   "42c550438a206e01": "Color",
+  "42c6c0486bdbd86f": "No se pudo abrir esta dirección",
   "42ca532c7d78db39": "No se puede cambiar el tamaño del viewport",
   "42d4320e289ee692": [
     "¿Instalar la actualización ",
@@ -12334,6 +12339,7 @@
       }
     ]
   ],
+  "6dea4dc38d9374c9": "Historial de lectura en pausa",
   "6deb22ebaa03dd0c": "Reintentando",
   "6df173423afc9e8e": "Antes de que caduque la caché (beta)",
   "6df3345c815af545": "Carpetas sin git",
@@ -16210,6 +16216,7 @@
   "90fc5f40ed8b2f39": "Desactivado",
   "90fd3904213bd41a": "Para mi yo del futuro",
   "91024f68f8908901": "No hay servidores MCP",
+  "910282cebfaaf4f7": "También puede guardar tu nombre de usuario público, las publicaciones que abres y los cambios que haces en Me gusta y Guardados en estas tarjetas y sus detalles.",
   "91036859cbc457cc": "Se interrumpió el pegado en la terminal. Vuelve a pegar cuando la terminal esté lista.",
   "9118979e7d982335": "Lista para revisión",
   "9119efe941b9fc8c": "Bloqueada",
@@ -25561,6 +25568,7 @@
   "e5898d81e5421df5": "Este servidor MCP ya no existe.",
   "e593fe77f4223f91": ["Usa intervalos personalizados. Política compartida: ", ["profile"], "."],
   "e5a415ec6e6134ad": "En cola",
+  "e5b36df379dec8f0": "Publicaciones abiertas",
   "e5b509b5b752259f": "Ya no se pudo encontrar este proyecto o transferencia.",
   "e5b72721f81ce828": "No se pudieron leer los límites",
   "e5b98b9e13862f12": [
@@ -27155,13 +27163,6 @@
     ["provider"],
     ", que no está configurado aquí, así que se usa tu modelo predeterminado."
   ],
-  "f34c3db0cbef5687": [
-    "Enlace externo: ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
   "f3534942199be85d": "Ahora es tu tema oscuro.",
   "f354033bb8083076": "Use this computer from any device.",
   "f354124cf85736d0": "Más preciso",
@@ -27557,6 +27558,7 @@
     "."
   ],
   "f7551c16659295e4": ["Comentarios (", ["count"], ")"],
+  "f75948ebb1afa828": "Guardados",
   "f76ea65218a25f9f": "Verificación SSH necesaria",
   "f77ac1fe59643605": "Los encabezados deben ser JSON válido.",
   "f77d000c0710f066": "Activar",
@@ -28217,6 +28219,7 @@
     ]
   ],
   "fde32582280275c3": "Diseño de worktrees",
+  "fde4e843d123ffe2": "Cerrar pestaña",
   "fde6363e9a175991": "El manifiesto de licencias tardó demasiado en cargarse.",
   "fdea91327651f5de": "Codex está conectado y listo para chatear.",
   "fdeb205d613d82e7": ["Abrir el artefacto ", ["title"]],

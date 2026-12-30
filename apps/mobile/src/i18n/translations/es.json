@@ -1950,6 +1950,7 @@
   "1f45af9042672b0d": "No se pudo leer tu plan.",
   "1f4cbbe2dbf718ea": "Conecta un entorno para ver sus ejecuciones de flujos de trabajo.",
   "1f4dc1494d57db1f": "Inicia sesión en Bottega Connect antes de desvincular Bottega account.",
+  "1f5d3070e5e665c7": "Me gusta",
   "1f6bf8c7cb64883d": "Cargando ajustes del proveedor",
   "1f6f71b5cd8be993": ["Local · ", ["branch"]],
   "1f8486f9b5a75976": "No se pudo guardar el acceso al uso",
@@ -4178,6 +4179,7 @@
   "40c8e225eed10ca7": "Actualizar una tarea programada",
   "40cc96cd32ae8d1d": "Anthropic Console",
   "40dd065b753f5977": "Ejecutando un monitor",
+  "40e87b26054f143d": "Cerrar panel",
   "40f2237f3d34185f": "Inicio de sesión rechazado",
   "40f6435675092b19": "Añadir desde Space",
   "40f7506e56195e4a": "Filtrar uso",
@@ -4750,6 +4752,7 @@
   ],
   "4a9289e77a1b2b26": "Abriendo la hoja para compartir…",
   "4a9e45a2d7e44691": "Almacenamiento no disponible",
+  "4aade0e144617518": "Navegador",
   "4aaff4a18bbcecf1": "Eliminar",
   "4ab3f217246fe953": "risa",
   "4ab67f7efdaa0f68": "Falló la transmisión del navegador.",
@@ -11662,6 +11665,7 @@
     ", abre Ajustes > Compartir y acceso y activa Bottega Connect."
   ],
   "b2ec7dff2dde1179": "Editando mensaje en cola",
+  "b2ee4206eda4da66": "Mostrar u ocultar el panel derecho",
   "b2f422561edac144": "en ejecución",
   "b2f4351a8bff7cff": [
     [
@@ -12806,6 +12810,7 @@
   "c487d01b5d9e8bf4": ["Subiendo ", ["name"], ", ", ["percent"], "%"],
   "c48d0a86cc82958b": "La vista previa del archivo supera el límite de tamaño. Los recuentos incluyen todos los cambios.",
   "c4955b010c0c6a0a": "Disconnected",
+  "c49793ad30124210": "Maximizar el panel",
   "c4a45515afd780e8": "No hay permisos activos",
   "c4b7304c1507325a": [
     [
@@ -15145,6 +15150,7 @@
   ],
   "e5a6480346fec1d3": "Elige una rama base antes de crear un worktree.",
   "e5b172ccc7d67441": "Emparejado directamente",
+  "e5b36df379dec8f0": "Publicaciones abiertas",
   "e5b6e3f5d35889ed": ["Connect, ", ["email"]],
   "e5b72721f81ce828": "No se pudieron leer los límites",
   "e5b98b9e13862f12": [
@@ -15984,6 +15990,7 @@
   ],
   "f3867dc4375508d8": "Chats laterales",
   "f398cfc4acb7b80c": ["No hay hilos en ", ["name"]],
+  "f3a955ebcf5534ff": "Restaurar panel",
   "f3ab6e5bf749dd05": "El objetivo alcanzó su presupuesto de tokens",
   "f3b26c9b5a357a8a": [
     [
@@ -16223,6 +16230,7 @@
     ["environment"],
     " ejecuta una versión de Bottega que no puede abrir sus páginas de localhost en este dispositivo. Actualízala allí y vuelve a intentarlo."
   ],
+  "f75948ebb1afa828": "Guardados",
   "f75fe39cf2fda5b5": [
     [
       "count",

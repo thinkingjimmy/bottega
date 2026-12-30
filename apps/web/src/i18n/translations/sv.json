@@ -655,7 +655,6 @@
   "06488e13efb35ebc": "Plats för worktrees",
   "064952735a6b1186": "Mellanrum",
   "064af21492c230de": "Det gick inte att skicka ditt svar. Försök igen.",
-  "06505a35a712feb6": "Senast visade",
   "0652b727552bc684": "Glasopacitet",
   "065d4e8c98bf7fd1": "Installera om hjälpen",
   "066001599b487d19": ["Kopiera meddelandet och öppna ", ["app"]],
@@ -3329,6 +3328,7 @@
   "1f4cbbe2dbf718ea": "Anslut en miljö för att se dess arbetsflödeskörningar.",
   "1f4dc1494d57db1f": "Logga in på Bottega Connect innan du tar bort länken till Bottega account.",
   "1f52ac7bf9eba697": "Lägg till anpassad modell",
+  "1f5d3070e5e665c7": "Gilla-markeringar",
   "1f5e04895bb5ed00": ["Tråd, ", ["title"]],
   "1f6bf8c7cb64883d": "Läser in leverantörsinställningar",
   "1f6f71b5cd8be993": ["Lokalt · ", ["branch"]],
@@ -4392,6 +4392,7 @@
     "."
   ],
   "2972f2817ea47c52": "Ansluter…",
+  "297f415036fbc412": "Historik",
   "2986641f41a54a69": "Inaktivera radbrytning",
   "29896686c8f8f380": [["host"], " svarade inte när anslutningen konfigurerades."],
   "299583213d216715": "skala förminska 2000px original full upplösning foto skärmdump uppladdning redigerare",
@@ -5305,7 +5306,10 @@
   "31f3ea55b4b56786": [
     "Appen kan också spara miniatyrer av bilder och videomslag från",
     " ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     "."
   ],
   "31f9b9adac633168": "Ingen återställningskredit kvar.",
@@ -7348,6 +7352,7 @@
   "42b5d2e261922d73": "Ersatt försök",
   "42c2b330d1501e1d": "Bilagan är inte tillgänglig.",
   "42c550438a206e01": "Färg",
+  "42c6c0486bdbd86f": "Det gick inte att öppna adressen",
   "42ca532c7d78db39": "Det gick inte att ändra storlek på webbläsarens visningsyta",
   "42d4320e289ee692": [
     "Installera uppdateringen ",
@@ -12244,6 +12249,7 @@
       }
     ]
   ],
+  "6dea4dc38d9374c9": "Läshistoriken är pausad",
   "6deb22ebaa03dd0c": "Försöker igen",
   "6df173423afc9e8e": "Innan cachen går ut (beta)",
   "6df3345c815af545": "Mappar utan git",
@@ -16085,6 +16091,7 @@
   "90fc5f40ed8b2f39": "Av",
   "90fd3904213bd41a": "Till mitt framtida jag",
   "91024f68f8908901": "Inga MCP-servrar",
+  "910282cebfaaf4f7": "Appen kan även spara ditt offentliga användarnamn, inlägg som du öppnar och ändringar av gilla-markeringar och bokmärken på dessa kort och deras detaljsidor.",
   "91036859cbc457cc": "Inklistringen i terminalen avbröts. Klistra in igen när terminalen är redo.",
   "9118979e7d982335": "Redo för granskning",
   "9119efe941b9fc8c": "Låst",
@@ -25393,6 +25400,7 @@
   "e5898d81e5421df5": "MCP-servern finns inte längre.",
   "e593fe77f4223f91": ["Använder anpassade intervall. Delad policy: ", ["profile"], "."],
   "e5a415ec6e6134ad": "I kö",
+  "e5b36df379dec8f0": "Öppnade inlägg",
   "e5b509b5b752259f": "Det här projektet eller överföringen kunde inte längre hittas.",
   "e5b72721f81ce828": "Kunde inte läsa gränserna",
   "e5b98b9e13862f12": [
@@ -26976,13 +26984,6 @@
     ["provider"],
     ", som inte är konfigurerad här, så din standardmodell används."
   ],
-  "f34c3db0cbef5687": [
-    "Extern länk: ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
   "f3534942199be85d": "Det är nu ditt mörka tema.",
   "f354033bb8083076": "Use this computer from any device.",
   "f354124cf85736d0": "Mer exakt",
@@ -27365,6 +27366,7 @@
     "."
   ],
   "f7551c16659295e4": ["Kommentarer (", ["count"], ")"],
+  "f75948ebb1afa828": "Bokmärken",
   "f76ea65218a25f9f": "SSH-verifiering krävs",
   "f77ac1fe59643605": "Headers måste vara giltig JSON.",
   "f77d000c0710f066": "Slå på",
@@ -28031,6 +28033,7 @@
     ]
   ],
   "fde32582280275c3": "Worktree-layout",
+  "fde4e843d123ffe2": "Stäng flik",
   "fde6363e9a175991": "Det tog för lång tid att läsa in licensmanifestet.",
   "fdea91327651f5de": "Codex är ansluten och redo för chatt.",
   "fdeb205d613d82e7": ["Öppna artefakten ", ["title"]],

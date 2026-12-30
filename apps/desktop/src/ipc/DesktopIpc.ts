@@ -18,10 +18,11 @@ export interface DesktopIpcSyncEvent extends DesktopIpcInvokeEvent {
   returnValue: unknown;
 }
 
-// bottega: App windows are authorized per channel.
+// bottega: App windows are authorized per channel and, for links, by destination.
 export type DesktopIpcSenderGuard = (
   event: DesktopIpcInvokeEvent,
   channel: string,
+  raw?: unknown,
 ) => Effect.Effect<boolean>;
 
 export type DesktopIpcHandleListener = (
@@ -124,7 +125,8 @@ export const make = (
               runPromise(
                 Effect.gen(function* () {
                   yield* Effect.annotateCurrentSpan({ channel });
-                  if (!(yield* isTrustedSender(event, channel))) {
+                  // bottega: Check the link destination before granting App window IPC.
+                  if (!(yield* isTrustedSender(event, channel, raw))) {
                     return yield* new DesktopIpcUntrustedSenderError({ channel });
                   }
                   return yield* handler(raw, event);
@@ -193,14 +195,15 @@ export const layer = (ipcMain: DesktopIpcMain) =>
     DesktopIpc,
     Effect.gen(function* () {
       const electronWindow = yield* ElectronWindow.ElectronWindow;
-      return make(ipcMain, (event, channel) =>
+      // bottega: Pass the requested destination to the App window policy.
+      return make(ipcMain, (event, channel, raw) =>
         Effect.map(
           electronWindow.main,
           (main) =>
             (Option.isSome(main) &&
               main.value.webContents.id === event.sender.id &&
               main.value.webContents.mainFrame === event.senderFrame) ||
-            mayBootstrapAppWindow(event, channel),
+            mayBootstrapAppWindow(event, channel, raw),
         ),
       );
     }),

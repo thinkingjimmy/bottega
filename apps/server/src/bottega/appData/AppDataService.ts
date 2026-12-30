@@ -134,6 +134,27 @@ import { AppManifest } from "@t3tools/contracts/bottega";
 import * as Option from "effect/Option";
 import { X_APP_SOURCE } from "@t3tools/shared/bottega/appInstallLinks";
 
+const postFields = ["post_id", "url", "handle", "body"];
+const savedFields = [...postFields, "account", "saved_at", "source"];
+const xPublicFields = {
+  x_history: [
+    ...postFields,
+    "author_name",
+    "quote_handle",
+    "quote_body",
+    "quote_url",
+    "repost_context",
+    "is_partial",
+    "posted_at",
+    "first_seen_at",
+    "last_seen_at",
+    "view_count",
+  ],
+  x_opened: [...postFields, "account", "first_opened_at", "last_opened_at", "open_count"],
+  x_bookmarks: savedFields,
+  x_likes: savedFields,
+};
+
 export class AppDataService extends Context.Service<
   AppDataService,
   {
@@ -395,7 +416,7 @@ export const make = Effect.fn("AppDataService.make")(function* (
 
   const isInternalTable = (appId: string, name: string) =>
     /^(_base_|_bottega_|sqlite_)/iu.test(name) ||
-    (appId === X_APP_SOURCE.packageId && name !== "x_history");
+    (appId === X_APP_SOURCE.packageId && !Object.hasOwn(xPublicFields, name));
 
   const buildSummaryLocked = Effect.fn("AppDataService.buildSummaryLocked")(function* (
     row: AppDataRow,
@@ -499,7 +520,11 @@ export const make = Effect.fn("AppDataService.make")(function* (
             manifest && manifest.id === row.app_id ? (manifest.baseWrites ?? []) : [];
           return yield* Effect.tryPromise({
             try: () =>
-              connection.call("accessBase", { ...input, x, app: true, permissions }, limits.query),
+              connection.call(
+                "accessBase",
+                { ...input, x, app: true, permissions, xPublicFields },
+                limits.query,
+              ),
             catch: dbError,
           });
         }),

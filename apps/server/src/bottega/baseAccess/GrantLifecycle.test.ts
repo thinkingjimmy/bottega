@@ -1190,9 +1190,10 @@ it.live("does not reuse a project table named x_history for an X request", () =>
     const request = (source: string) =>
       service.request(task, { source, purpose: "Read posts", query });
     expect((yield* request("x_history")).status).toBe("approved");
+    expect((yield* request("X")).status).toBe("pending");
     // Older recipients recorded "X" for every x_history, including project tables.
     yield* store.sql`UPDATE bottega_base_bindings SET summary=json_set(summary,'$.name','X')`;
-    const x = yield* request("X");
+    const x = yield* request("x");
     expect(x.status).toBe("pending");
     expect((yield* store.request(x.requestId)).binding_id).toBeNull();
   }).pipe(Effect.provide(services)),

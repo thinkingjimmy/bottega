@@ -1606,7 +1606,11 @@ export interface DesktopAppBrowserNavState {
   readonly windowFocused?: boolean | undefined;
 }
 
+// bottega: Only the trusted host receives guest link destinations and navigation commands.
 export interface DesktopAppBrowserExternalLinkEvent {
+  readonly system?: boolean;
+  readonly detail?: boolean;
+  readonly closeDetail?: boolean;
   readonly sessionId: string;
   readonly url: string;
   readonly hostname: string;
@@ -1643,7 +1647,8 @@ export interface DesktopAppBrowserBridge {
     readonly sessionId: string;
     readonly granted: boolean;
     readonly paused: boolean;
-    readonly panelOpen: boolean;
+    // bottega: Recording follows actual workspace visibility.
+    readonly contentVisible: boolean;
     readonly hostOnline: boolean;
     readonly subscribed: boolean;
   }) => Promise<{ readonly generation: number; readonly active: boolean }>;

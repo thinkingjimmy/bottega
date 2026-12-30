@@ -2016,6 +2016,7 @@
   "1f45af9042672b0d": "Nie udało się odczytać planu.",
   "1f4cbbe2dbf718ea": "Połącz środowisko, aby zobaczyć jego uruchomienia workflow.",
   "1f4dc1494d57db1f": "Sign in to Bottega Connect before unlinking Bottega account.",
+  "1f5d3070e5e665c7": "Polubienia",
   "1f6bf8c7cb64883d": "Ładowanie ustawień dostawcy",
   "1f6f71b5cd8be993": ["Lokalnie · ", ["branch"]],
   "1f8486f9b5a75976": "Nie udało się zapisać dostępu do użycia",
@@ -4339,6 +4340,7 @@
   "40c8e225eed10ca7": "Zaktualizuj zaplanowane zadanie",
   "40cc96cd32ae8d1d": "Anthropic Console",
   "40dd065b753f5977": "Wykonywanie monitora",
+  "40e87b26054f143d": "Zamknij panel",
   "40f2237f3d34185f": "Logowanie odmówione",
   "40f6435675092b19": "Dodaj ze Space",
   "40f7506e56195e4a": "Filtruj użycie",
@@ -4956,6 +4958,7 @@
   ],
   "4a9289e77a1b2b26": "Otwieranie arkusza udostępniania…",
   "4a9e45a2d7e44691": "Pamięć niedostępna",
+  "4aade0e144617518": "Przeglądarka",
   "4aaff4a18bbcecf1": "Usuń",
   "4ab3f217246fe953": "śmiech",
   "4ab67f7efdaa0f68": "Strumień przeglądarki nie powiódł się.",
@@ -12418,6 +12421,7 @@
     " otwórz Ustawienia > Udostępnianie i dostęp i włącz Bottega Connect."
   ],
   "b2ec7dff2dde1179": "Edytowanie wiadomości w kolejce",
+  "b2ee4206eda4da66": "Przełącz prawy panel",
   "b2f422561edac144": "działa",
   "b2f4351a8bff7cff": [
     [
@@ -13650,6 +13654,7 @@
   "c487d01b5d9e8bf4": ["Wysyłanie ", ["name"], ", ", ["percent"], "%"],
   "c48d0a86cc82958b": "Podgląd pliku przekracza limit rozmiaru. Liczniki obejmują wszystkie zmiany.",
   "c4955b010c0c6a0a": "Disconnected",
+  "c49793ad30124210": "Zmaksymalizuj panel",
   "c4a45515afd780e8": "Brak aktywnych uprawnień",
   "c4b7304c1507325a": [
     [
@@ -16227,6 +16232,7 @@
   ],
   "e5a6480346fec1d3": "Wybierz gałąź bazową przed utworzeniem worktree.",
   "e5b172ccc7d67441": "Sparowano bezpośrednio",
+  "e5b36df379dec8f0": "Otwarte wpisy",
   "e5b6e3f5d35889ed": ["Connect, ", ["email"]],
   "e5b72721f81ce828": "Nie udało się odczytać limitów",
   "e5b98b9e13862f12": [
@@ -17084,6 +17090,7 @@
   ],
   "f3867dc4375508d8": "Czaty boczne",
   "f398cfc4acb7b80c": ["Brak wątków w ", ["name"]],
+  "f3a955ebcf5534ff": "Przywróć panel",
   "f3ab6e5bf749dd05": "Cel osiągnął swój budżet tokenów",
   "f3b26c9b5a357a8a": [
     [
@@ -17319,6 +17326,7 @@
     ["environment"],
     " uruchamia wersję Bottega, która nie może otwierać swoich stron localhost na tym urządzeniu. Zaktualizuj ją tam, a następnie spróbuj ponownie."
   ],
+  "f75948ebb1afa828": "Zakładki",
   "f75fe39cf2fda5b5": [
     [
       "count",

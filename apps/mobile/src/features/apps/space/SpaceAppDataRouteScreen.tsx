@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { canManageAppRows, xTableLabel } from "@t3tools/client-runtime/bottega/base-access";
 import { useAtomValue } from "@effect/atom-react";
 import { managementStatus } from "@t3tools/client-runtime/bottega/base-management";
 import { type StaticScreenProps, useNavigation } from "@react-navigation/native";
@@ -14,7 +15,7 @@ import type {
   ProjectDbTablesResult,
 } from "@t3tools/contracts/bottega";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { part, plural, useGT } from "gt-react-native";
+import { part, plural, useMessages, useGT } from "gt-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, type TextInputInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -142,6 +143,9 @@ function ManageAppData({
   const isUnavailable = dataUnavailable === true || status === "missing";
   const summary =
     !isUnavailable && AsyncResult.isSuccess(summaryResult) ? summaryResult.value : null;
+  const tableMessage = useMessages();
+  const tableLabel = (name: string) =>
+    summary?.appId === "x-reader" ? xTableLabel(name, tableMessage) : name;
 
   const [tablesState, setTablesState] = useState<TablesState | null>(null);
   const [selectedTableName, setSelectedTableName] = useState<string | null>(null);
@@ -223,7 +227,8 @@ function ManageAppData({
   const rowsResult = rowsForActiveTable?.result ?? null;
   const rowsError = rowsSettled ? (rowsForActiveTable?.error ?? null) : null;
   const rowsLoading = rowsLoadKey !== null && !rowsSettled;
-  const canMutateActiveRows = canWrite && tablesSynced && rowsSynced && !mutating;
+  const canManageRows = canWrite && canManageAppRows(summary?.appId, activeTableName);
+  const canMutateActiveRows = canManageRows && tablesSynced && rowsSynced && !mutating;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Queries the active visible table when selection, pagination, or live data changes.
   useEffect(() => {
@@ -279,7 +284,7 @@ function ManageAppData({
     if (!statement) return;
     void Dialog.confirm({
       title: gt`Delete row?`,
-      message: gt`This record will be permanently removed from "${{ table: activeTable.name }}".`,
+      message: gt`This record will be permanently removed from "${{ table: tableLabel(activeTable.name) }}".`,
       confirmText: gt`Delete`,
       destructive: true,
       onConfirm: () => {
@@ -311,7 +316,7 @@ function ManageAppData({
     if (!activeTable || !canMutateActiveRows || !activeTable.rowCount) return;
     void Dialog.confirm({
       title: gt`Clear table?`,
-      message: gt`Permanently remove all ${{ count: activeTable.rowCount }} rows from "${{ table: activeTable.name }}"? The table will remain.`,
+      message: gt`Permanently remove all ${{ count: activeTable.rowCount }} rows from "${{ table: tableLabel(activeTable.name) }}"? The table will remain.`,
       confirmText: gt`Clear table`,
       destructive: true,
       onConfirm: () => {
@@ -449,7 +454,7 @@ function ManageAppData({
               />
             ) : null}
 
-            {canWrite && activeTable && activeTable.rowCount > 0 ? (
+            {canManageRows && activeTable && activeTable.rowCount > 0 ? (
               <Pressable
                 accessibilityRole="button"
                 disabled={!canMutateActiveRows}
@@ -490,7 +495,7 @@ function ManageAppData({
                             : "text-xs font-t3-medium text-foreground"
                         }
                       >
-                        {table.name}
+                        {tableLabel(table.name)}
                       </AppText>
                       <AppText
                         className={

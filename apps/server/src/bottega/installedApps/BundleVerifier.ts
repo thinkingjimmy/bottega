@@ -45,6 +45,7 @@ const ALLOWED_MANIFEST_TOP_KEYS = new Set([
   "tables",
   "sdk",
   "supportedClients",
+  "panel",
   "minClientVersion",
   "schemaVersion",
 ]);

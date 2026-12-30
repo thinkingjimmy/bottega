@@ -107,6 +107,14 @@ export function AppBrowserConsent({
                     <Var>{manifest.observe.paths.join(", ")}</Var>.
                   </T>
                 </p>
+                {manifest.observe.interactions && (
+                  <p className="mt-1.5">
+                    <T>
+                      It can also save your public handle, posts you open, and changes you make to
+                      likes and bookmarks on these cards and their details.
+                    </T>
+                  </p>
+                )}
                 {manifest.observe.thumbnails ? (
                   <p className="mt-1.5">
                     <T>

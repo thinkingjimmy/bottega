@@ -178,6 +178,30 @@ describe("BundleVerifier", () => {
     expect(verified.files.has("app.js")).toBe(true);
   });
 
+  it("restricts card thumbnails to the package's approved image origin", async () => {
+    const { browser } = makeValidManifest();
+    const verify = (origin: string) =>
+      verifyInstalledAppArchive({
+        allowlistEntry: X_ALLOWLIST_ENTRY,
+        archiveBytes: makeValidZip({
+          browser: {
+            ...browser,
+            observe: {
+              ...browser.observe,
+              thumbnails: { origin, paths: [{ prefix: "/media", kind: "image" }] },
+            },
+          },
+        }),
+      });
+    const approved = await verify("https://pbs.twimg.com");
+    expect(approved.observeFingerprint).toContain("https://pbs.twimg.com");
+    await expectBundleFailure(
+      verify("https://other.example"),
+      "bundle_invalid",
+      /thumbnail origin/i,
+    );
+  });
+
   it("rejects SHA-256 checksum mismatches", async () => {
     const zip = makeValidZip();
     await expectBundleFailure(

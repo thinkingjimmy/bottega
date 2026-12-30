@@ -10,6 +10,7 @@ import {
   matchBrowserPathTemplate,
   normalizeBrowserPathname,
   type AppBrowserManifest,
+  type AppBrowserInteraction,
   type AppBrowserObserveEvent,
   type AppBrowserResetReason,
 } from "@t3tools/contracts/bottega";
@@ -31,6 +32,7 @@ import {
   APP_BROWSER_OBSERVE_CONFIG_CHANNEL,
   APP_BROWSER_OBSERVE_EVENT_CHANNEL,
 } from "../../preview/GuestProtocol.ts";
+import { GUEST_NAVIGATION, type NavigationConfig } from "./GuestNavigation.ts";
 import type { AppBrowserPreloadObserveConfig } from "./AppBrowserPreload.ts";
 
 const TEXT_ENCODER = new TextEncoder();
@@ -70,7 +72,7 @@ export interface AppBrowserWindowLike {
 export interface AppBrowserObserveFlags {
   readonly granted: boolean;
   readonly paused: boolean;
-  readonly panelOpen: boolean;
+  readonly contentVisible: boolean;
   readonly hostOnline: boolean;
   readonly subscribed: boolean;
 }
@@ -117,7 +119,7 @@ export interface AppBrowserManagerDeps {
 
 function parseSafeHttpUrl(rawUrl: string): URL | null {
   const parsed = URL.parse(rawUrl);
-  if (!parsed) return null;
+  if (!parsed || parsed.username || parsed.password) return null;
   if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
   return parsed;
 }
@@ -144,7 +146,9 @@ function isAllowedDetailUrl(rawUrl: string, manifest: AppBrowserManifest): boole
   return detailPaths.some((template) => matchBrowserPathTemplate(template, canonical));
 }
 
-function isValidObserveEventPayload(value: unknown): value is AppBrowserObserveEvent {
+function isValidObserveEventPayload(
+  value: unknown,
+): value is Exclude<AppBrowserObserveEvent, AppBrowserInteraction> {
   if (typeof value !== "object" || value === null) return false;
   const record = value as Record<string, unknown>;
   const kind = record["kind"];
@@ -309,9 +313,9 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
   const shouldObserveNow = (session: AppBrowserSessionRecord): boolean => {
     if (session.incognito || !session.manifest.observe) return false;
     if (!session.primary || session.primary.contents.isDestroyed()) return false;
-    if (!session.windowFocused) return false;
-    const { granted, paused, panelOpen, hostOnline, subscribed } = session.observeFlags;
-    if (!granted || paused || panelOpen || !hostOnline || !subscribed) return false;
+    if (!session.windowFocused || session.detail) return false;
+    const { granted, paused, contentVisible, hostOnline, subscribed } = session.observeFlags;
+    if (!granted || paused || !contentVisible || !hostOnline || !subscribed) return false;
     return isUrlInObserveScope(
       session.primary.contents.getURL(),
       session.manifest.origin,
@@ -322,17 +326,59 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
   const resolveDisableReason = (session: AppBrowserSessionRecord): AppBrowserResetReason => {
     if (!session.observeFlags.granted) return "revoked";
     if (session.observeFlags.paused) return "paused";
-    if (session.observeFlags.panelOpen) return "panel_open";
+    if (!session.observeFlags.contentVisible || session.detail) return "background";
     if (!session.observeFlags.hostOnline) return "offline";
     if (!session.windowFocused) return "background";
     return "out_of_scope";
   };
 
+  function allowActions(
+    session: AppBrowserSessionRecord,
+    guest: AppBrowserWebContentsLike,
+    detail: boolean,
+  ) {
+    const { granted, paused, contentVisible, hostOnline, subscribed } = session.observeFlags;
+    const { manifest } = session;
+    if (
+      !manifest.observe?.interactions ||
+      !granted ||
+      paused ||
+      !contentVisible ||
+      !hostOnline ||
+      !subscribed ||
+      !session.windowFocused ||
+      session.incognito ||
+      guest.isDestroyed()
+    )
+      return false;
+    if (!detail) return shouldObserveNow(session);
+    const url = parseSafeHttpUrl(guest.getURL());
+    return (
+      !!url &&
+      url.origin === manifest.origin &&
+      isAllowedDetailUrl(url.href, manifest) &&
+      manifest.observe.allowedLinks.some((path) => matchBrowserPathTemplate(path, url.pathname))
+    );
+  }
+
+  function configureNavigation(session: AppBrowserSessionRecord) {
+    for (const bound of [session.primary, session.detail]) {
+      if (!bound || bound.contents.isDestroyed()) continue;
+      const detail = bound === session.detail;
+      bound.contents.send(GUEST_NAVIGATION, {
+        manifest: session.manifest,
+        detail,
+        generation: session.generation,
+        recording: allowActions(session, bound.contents, detail),
+      } satisfies NavigationConfig);
+    }
+  }
+
   const reconcileObservation = (
     session: AppBrowserSessionRecord,
     explicitResetReason?: AppBrowserResetReason,
   ) => {
-    // Detail webview MUST ALWAYS remain non-observable.
+    // A detail can confirm a specific action but must never supply card snapshots.
     if (session.detail) {
       pushPreloadConfig(session.detail.contents, { active: false, generation: 0 });
     }
@@ -346,6 +392,7 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
           generation: session.generation,
         });
       }
+      configureNavigation(session);
       return;
     }
     if (!session.observeGateOpen) {
@@ -353,6 +400,7 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
       session.lastDeliveredSeq = 0;
       session.observeGateOpen = true;
     }
+    configureNavigation(session);
     pushPreloadConfig(session.primary?.contents, {
       active: true,
       generation: session.generation,
@@ -422,6 +470,7 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
         reconcileObservation(session);
       } else {
         pushPreloadConfig(guest, { active: false, generation: 0 });
+        configureNavigation(session);
       }
       emitNavState(session, role, guest);
       return;
@@ -441,18 +490,36 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
       generation: role === "primary" ? session.generation : 0,
     });
 
-    guest.setWindowOpenHandler(({ url }) => {
-      const safe = parseSafeHttpUrl(url);
-      if (safe) {
-        const payload: DesktopAppBrowserExternalLinkEvent = {
+    guest.setWindowOpenHandler(() => ({ action: "deny" }));
+    const guardNavigation = (event: unknown, address: unknown) => {
+      const e = event as { preventDefault(): void; url?: string };
+      const next = parseSafeHttpUrl(typeof address === "string" ? address : (e.url ?? ""));
+      if (next?.origin !== session.manifest.origin) e.preventDefault();
+    };
+    const beforeMouse = (event: unknown, raw: unknown) => {
+      const { button, type } = raw as { button: string; type: string };
+      if (
+        (button !== "back" && button !== "forward") ||
+        (type !== "mouseDown" && type !== "mouseUp")
+      )
+        return;
+      (event as { preventDefault(): void }).preventDefault();
+      if (type !== "mouseUp") return;
+      const history = guest.navigationHistory;
+      if (button === "forward") {
+        if (history.canGoForward()) history.goForward();
+      } else if (history.canGoBack()) history.goBack();
+      else if (role === "detail")
+        sendToOwner(session, DESKTOP_APP_BROWSER_EXTERNAL_LINK_CHANNEL, {
           sessionId: session.sessionId,
-          url: safe.href,
-          hostname: safe.hostname,
-        };
-        sendToOwner(session, DESKTOP_APP_BROWSER_EXTERNAL_LINK_CHANNEL, payload);
-      }
-      return { action: "deny" };
-    });
+          closeDetail: true,
+          url: "",
+          hostname: "",
+        } satisfies DesktopAppBrowserExternalLinkEvent);
+    };
+    guest.on("before-mouse-event", beforeMouse);
+    guest.on("will-navigate", guardNavigation);
+    guest.on("will-redirect", guardNavigation);
 
     const onStartNav = (
       _event?: unknown,
@@ -473,6 +540,7 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
         reconcileObservation(session, "navigation");
       } else {
         pushPreloadConfig(guest, { active: false, generation: 0 });
+        configureNavigation(session);
       }
       emitNavState(session, role, guest);
     };
@@ -499,6 +567,7 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
         reconcileObservation(session);
       } else {
         pushPreloadConfig(guest, { active: false, generation: 0 });
+        configureNavigation(session);
       }
       emitNavState(session, role, guest);
     };
@@ -510,6 +579,7 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
       } else if (role === "detail" && session.detail?.webContentsId === guest.id) {
         detailGuestToSession.delete(guest.id);
         session.detail = null;
+        reconcileObservation(session);
       }
     };
 
@@ -528,6 +598,9 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
       contents: guest,
       disposeListeners: () => {
         if (guest.isDestroyed()) return;
+        guest.removeListener?.("before-mouse-event", beforeMouse);
+        guest.removeListener?.("will-navigate", guardNavigation);
+        guest.removeListener?.("will-redirect", guardNavigation);
         guest.removeListener?.("did-start-navigation", onStartNav);
         guest.removeListener?.("did-navigate", onDidNavigate);
         guest.removeListener?.("did-navigate-in-page", onDidNavigateInPage);
@@ -543,15 +616,80 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
       reconcileObservation(session);
     } else {
       session.detail = bound;
+      reconcileObservation(session);
     }
     emitNavState(session, role, guest);
   };
 
   const handleGuestObserveEvent = (senderId: number, payload: unknown): boolean => {
-    const sessionId = primaryGuestToSession.get(senderId);
+    const sessionId = primaryGuestToSession.get(senderId) ?? detailGuestToSession.get(senderId);
     if (!sessionId) return false;
     const session = sessions.get(sessionId);
-    if (!session || !session.observeGateOpen) return false;
+    if (!session || session.ownerContents.isDestroyed() || !payload || typeof payload !== "object")
+      return false;
+    const detail = session.detail?.webContentsId === senderId;
+    const guest = (detail ? session.detail : session.primary)?.contents;
+    if (!guest || guest.isDestroyed() || guest.id !== senderId || !!session.detail !== detail)
+      return false;
+    const raw = payload as Record<string, unknown>;
+    const manifest = session.manifest;
+    if (raw.kind === "link") {
+      if (
+        !session.windowFocused ||
+        !session.observeFlags.contentVisible ||
+        parseSafeHttpUrl(guest.getURL())?.origin !== manifest.origin ||
+        typeof raw.url !== "string" ||
+        raw.url.length > 8192
+      )
+        return false;
+      const url = parseSafeHttpUrl(raw.url);
+      if (!url) return false;
+      const site = url.origin === manifest.origin;
+      const openDetail = site && raw.detail === true && isAllowedDetailUrl(url.href, manifest);
+      if (site && !openDetail) void guest.loadURL(url.href).catch(() => {});
+      else
+        sendToOwner(session, DESKTOP_APP_BROWSER_EXTERNAL_LINK_CHANNEL, {
+          sessionId,
+          url: openDetail ? url.origin + url.pathname : url.href,
+          hostname: url.hostname,
+          system: !site && raw.system === true,
+          detail: openDetail,
+        } satisfies DesktopAppBrowserExternalLinkEvent);
+      return true;
+    }
+    if (
+      raw.kind === "account" ||
+      raw.kind === "opened" ||
+      raw.kind === "bookmark" ||
+      raw.kind === "like"
+    ) {
+      if (raw.generation !== session.generation || !allowActions(session, guest, detail))
+        return false;
+      const account = raw.account;
+      if (account !== null && (typeof account !== "string" || !/^[a-z0-9_]{1,32}$/.test(account)))
+        return false;
+      let event: AppBrowserInteraction;
+      if (raw.kind === "account") event = { kind: raw.kind, account };
+      else {
+        const path = raw.path;
+        if (
+          !account ||
+          typeof path !== "string" ||
+          !manifest.observe?.allowedLinks.some((t) => matchBrowserPathTemplate(t, path))
+        )
+          return false;
+        if (raw.kind === "opened") {
+          if (!detail || URL.parse(guest.getURL())?.pathname !== path) return false;
+          event = { kind: "opened", path, account };
+        } else {
+          if (typeof raw.saved !== "boolean") return false;
+          event = { kind: raw.kind, path, account, saved: raw.saved };
+        }
+      }
+      sendToOwner(session, DESKTOP_APP_BROWSER_OBSERVE_EVENT_CHANNEL, { sessionId, event });
+      return true;
+    }
+    if (!session.observeGateOpen) return false;
     if (!session.primary || session.primary.webContentsId !== senderId) return false;
     if (session.primary.contents.isDestroyed() || session.ownerContents.isDestroyed()) return false;
     if (!isValidObserveEventPayload(payload)) return false;
@@ -627,6 +765,7 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
         const current = sessions.get(sessionId);
         if (!current) return;
         current.windowFocused = false;
+        if (current.detail) current.generation++;
         reconcileObservation(current, "background");
         if (current.primary) {
           emitNavState(current, "primary", current.primary.contents);
@@ -669,7 +808,7 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
         observeFlags: {
           granted: false,
           paused: false,
-          panelOpen: false,
+          contentVisible: false,
           hostOnline: true,
           subscribed: false,
         },
@@ -703,6 +842,8 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
     setObserveState({ sessionId, ownerWebContentsId, flags }) {
       const session = getOwnedSession(sessionId, ownerWebContentsId);
       if (!session) return { generation: 0, active: false };
+      if (session.detail && JSON.stringify(session.observeFlags) !== JSON.stringify(flags))
+        session.generation++;
       session.observeFlags = flags;
       reconcileObservation(session);
       return { generation: session.generation, active: session.observeGateOpen };
@@ -749,6 +890,7 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
       const session = getOwnedSession(sessionId, ownerWebContentsId);
       if (!session) return;
       detachGuest(session, "detail");
+      reconcileObservation(session);
     },
 
     closeSession(sessionId, ownerWebContentsId) {

@@ -28,6 +28,7 @@ import {
 import {
   BaseProblem,
   baseConversationChoices,
+  baseTableLabel,
   completedBaseSources,
   baseSelectionLabel,
   describeBaseQuery,
@@ -125,6 +126,26 @@ const catalog: BaseCatalog = {
     { id: tableId, version: "edition", name: "Books", events: false, editable: false, fields: [] },
   ],
 };
+it("uses the same X names in Space, questions and access without relabeling other sources", () => {
+  const names = ["x_history", "x_opened", "x_bookmarks", "x_likes"];
+  const tables = names.map((name) => ({
+    ...catalog.tables[0]!,
+    id: name,
+    name,
+    events: name === "x_history",
+  }));
+  const x = { ...catalog, tables };
+  const resolve = (message: string) => "translated " + message;
+  expect(names.map((name) => baseTableLabel(x, name, resolve))).toEqual([
+    "translated Posts",
+    "translated Opened posts",
+    "translated Bookmarks",
+    "translated Likes",
+  ]);
+  const other = { ...catalog, tables: tables.map((t) => ({ ...t, events: false })) };
+  expect(names.map((name) => baseTableLabel(other, name, resolve))).toEqual(names);
+});
+
 it("resumes management with an unchanged dataset after a disconnect and stops on deletion", async () => {
   vi.useFakeTimers();
   const registry = AtomRegistry.make();
@@ -269,13 +290,14 @@ function managementGrant(displayed: readonly string[], events = false) {
   return { grant, live, calls };
 }
 
-it.each(["added column", "replaced column", "new table generation"])(
+it.each(["added column", "replaced column", "new table generation", "different table"])(
   "refuses a management grant before starting a decision after a %s",
   async (change) => {
     const { grant, live, calls } = managementGrant(["title"]);
     if (change === "added column") live.fields.notes = "notes-id";
     if (change === "replaced column") live.fields.title = "new-id";
     if (change === "new table generation") live.tableVersion = "new-edition";
+    if (change === "different table") live.tableId = "other";
     await expect(grant()).rejects.toMatchObject({ code: "stale" });
     expect(calls.map((c) => c.op)).toEqual(["setup", "preview"]);
   },
@@ -520,6 +542,17 @@ it("shows the full approved aggregate and filters without presenting them as det
       labels,
     ),
   ).toBe("All dates · Search for book in merchant, memo · category · Count");
+  expect(
+    describeBaseQuery(
+      {
+        fields: ["post_id"],
+        search: "A",
+        distinct: "account",
+        aggregate: { group: "post_id", fn: "count" },
+      },
+      labels,
+    ),
+  ).toBe("All dates · Search for A in post_id · post_id · Count distinct values in account");
   expect(
     describeBaseQuery(
       {

@@ -28,7 +28,10 @@ function candidate(item: SpaceItem, device?: string): BaseCandidate[] {
       id: item.id,
       environmentId: item.environmentId,
       tableId: item.tableId,
-      name: app && item.appId === "x-reader" ? "X" : (item.tableName ?? item.title),
+      name:
+        app && item.appId === "x-reader" && item.tableName === "x_history"
+          ? "X"
+          : (item.tableName ?? item.title),
       label: [
         device ?? item.environmentLabel,
         app ? item.datasetName : item.projectName,

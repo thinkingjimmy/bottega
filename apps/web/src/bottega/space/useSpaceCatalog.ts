@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { useGT } from "gt-react";
+import { xTableLabel } from "@t3tools/client-runtime/bottega/base-access";
+import { useMessages } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import { AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
@@ -129,7 +130,7 @@ export function usePinnedOpenArtifacts(): ReadonlyArray<{
 }
 
 export function useSpaceCatalog() {
-  const gt = useGT();
+  const tableMessage = useMessages();
   const { groups: directoryGroups } = useDirectoryCatalog();
   const artifactGroups = useOpenArtifactGroups();
   const appDataGroups = useAppDataGroups();
@@ -212,8 +213,8 @@ export function useSpaceCatalog() {
           dataId: dataset.dataId,
           appId: dataset.appId,
           title: table
-            ? dataset.appId === "x-reader" && table.name === "x_history"
-              ? gt`Posts`
+            ? dataset.appId === "x-reader"
+              ? xTableLabel(table.name, tableMessage)
               : table.name
             : dataset.name,
           description: [dataset.name, table?.description ?? dataset.description]

@@ -4,11 +4,12 @@
  * [POS]: Shared source picker for iOS, iPadOS and Android.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { xTableLabel } from "@t3tools/client-runtime/bottega/base-access";
 import { useAtomValue } from "@effect/atom-react";
 import { pickBaseTable, type BaseCandidate } from "@t3tools/client-runtime/bottega/base-access";
 import { EnvironmentId, type ThreadId } from "@t3tools/contracts/baseSchemas";
 import { formatComposerContextReference } from "@t3tools/shared/composerContextReferences";
-import { useGT } from "gt-react-native";
+import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, TextInput } from "react-native";
 import { AppText } from "../../../components/ui/AppText";
@@ -22,7 +23,7 @@ import { mobileBaseClient } from "./BaseKeyHost";
 export type BaseDraft = { key: string; environmentId: EnvironmentId; threadId: ThreadId };
 export function useNativeBaseCandidates() {
   const { environments } = useEnvironments();
-  const gt = useGT();
+  const tableMessage = useMessages();
   const apps = useAtomValue(spaceAppDataCatalogAtom);
   const projects = useAtomValue(spaceBaseCatalogAtom);
   const device = (id: string) => environments.find((e) => e.environmentId === id)?.label;
@@ -33,13 +34,13 @@ export function useNativeBaseCandidates() {
             {
               id: t.key,
               environmentId: t.environmentId,
-              name: t.appId === "x-reader" ? "X" : t.name,
+              name: t.appId === "x-reader" && t.name === "x_history" ? "X" : t.name,
               tableId: t.tableId,
               target: { kind: "appData", dataId: t.dataId },
               label: [
                 device(t.environmentId),
                 t.datasetName,
-                t.appId === "x-reader" ? gt`Posts` : t.name,
+                t.appId === "x-reader" ? xTableLabel(t.name, tableMessage) : t.name,
               ]
                 .filter(Boolean)
                 .join(" · "),

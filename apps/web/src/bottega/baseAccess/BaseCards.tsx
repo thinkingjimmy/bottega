@@ -6,7 +6,7 @@
  */
 import { createContext, use, useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { DatabaseIcon } from "lucide-react";
-import { T, useGT } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
 import { EnvironmentId, type ThreadId } from "@t3tools/contracts/baseSchemas";
 import { AuthAccessWriteScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import { BaseDialog } from "./BaseDialog";
@@ -38,6 +38,7 @@ import {
   matchingSources,
   reconcileWrite,
   resolveReview,
+  xTableLabel,
   type BaseEndpoint,
   type BaseReview,
 } from "@t3tools/client-runtime/bottega/base-access";
@@ -209,6 +210,7 @@ function ReviewWrite({
   );
 }
 function Pending({ card, mini, refresh }: Props) {
+  const tableMessage = useMessages();
   const gt = useGT();
   const candidates = useBaseCandidates();
   const { environments } = useEnvironments();
@@ -340,7 +342,7 @@ function Pending({ card, mini, refresh }: Props) {
               {[
                 environments.find((e) => e.environmentId === c.pro)?.label,
                 c.label,
-                c.xTable && c.table === "x_history" ? gt`Posts` : c.table,
+                c.xTable ? xTableLabel(c.table, tableMessage) : c.table,
               ]
                 .filter(Boolean)
                 .join(" · ")}
@@ -556,6 +558,7 @@ function Pending({ card, mini, refresh }: Props) {
   );
 }
 function Card({ card, mini, refresh }: Props) {
+  const tableMessage = useMessages();
   const gt = useGT();
   const [error, setError] = useState(false);
   const [showSource, openSource] = useState(false);
@@ -570,7 +573,7 @@ function Card({ card, mini, refresh }: Props) {
           <DatabaseIcon />
           {[
             binding.label,
-            binding.xTable && binding.table === "x_history" ? gt`Posts` : binding.table,
+            binding.xTable ? xTableLabel(binding.table, tableMessage) : binding.table,
             environments.find((m) => m.environmentId === binding.pro)?.label,
             typeof binding.query.date === "object" ? binding.query.date.start : null,
             binding.timeZone,

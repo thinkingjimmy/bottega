@@ -7,9 +7,10 @@
 import { useNavigate } from "@tanstack/react-router";
 import {
   baseConversationChoices,
+  baseTableLabel,
   type SavedBaseSelection,
 } from "@t3tools/client-runtime/bottega/base-access";
-import { T, useGT } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
 import { useState } from "react";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
@@ -30,6 +31,7 @@ export function BaseConversations({
   close,
 }: Props) {
   const gt = useGT();
+  const resolve = useMessages();
   const navigate = useNavigate();
   const { environments: machines } = useEnvironments();
   const shells = useQuietThreadShells();
@@ -43,7 +45,7 @@ export function BaseConversations({
   const [failed, setFailed] = useState(false);
   const table = catalog.tables.find((t) => t.id === tableId);
   const label = [
-    table?.events ? gt`Posts` : table?.name,
+    table ? baseTableLabel(catalog, table.name, resolve) : null,
     catalog.label,
     machines.find((m) => m.environmentId === catalog.source.environmentId)?.label,
     count ? selectedRowCount(count, gt) : null,

@@ -134,7 +134,7 @@ function matchPreloadPathTemplate(template: string, rawPathname: string): boolea
   return true;
 }
 
-function normalizeAllowedLink(
+export function normalizeAllowedLink(
   rawUrl: string | null,
   origin: string,
   allowedLinks: readonly string[],
@@ -165,7 +165,7 @@ function matchesAnyExclude(element: Element, exclude: readonly string[]): boolea
   return false;
 }
 
-function isEditableOrHiddenElement(element: Element): boolean {
+export function isEditableOrHiddenElement(element: Element): boolean {
   const editable = element.getAttribute("contenteditable");
   if (editable !== null && editable.toLowerCase() !== "false") return true;
   if (element.getAttribute("aria-hidden") === "true") return true;
