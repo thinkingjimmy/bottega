@@ -2,6 +2,22 @@
 
 Este archivo registra hitos del producto, no iteraciones internas de implementación.
 
+## 2026-12-30 — v0.2.12
+
+- Haz preguntas sobre las tablas de Base de otro ordenador conectado.
+- En Espacio, selecciona filas de la tabla de una aplicación y adjúntalas a una conversación.
+- Revisa el origen, los campos y los filtros antes de permitir que el proyecto use los datos para una sola respuesta o de forma continua.
+- Abre la tabla filtrada desde el enlace de la respuesta para ver qué filas se usaron.
+- Revisa y aprueba cada lote de filas nuevas o modificadas antes de que Bottega lo guarde.
+- En el móvil, desliza hacia la izquierda desde el borde derecho de la conversación, mueve el dedo hacia arriba o hacia abajo para previsualizar tus mensajes y suelta para ir a uno de ellos.
+- Tras el salto, tienes siete segundos para tocar Volver a la posición anterior y seguir leyendo donde lo dejaste.
+- En el iPhone, el selector de hora se mantiene abierto al deslizar para volver y soltar sobre Posponer.
+- En el ordenador y en la web, si una aplicación tiene un solo proyecto vinculado, lo abre directamente y, si tiene varios, puedes buscarlos.
+- En Multicolumna, usa las pestañas situadas encima de las tarjetas para cambiar de conversación dentro de un grupo.
+- Con el lector de X de Bottega 1.2.0 para ordenador, puedes permitir que el historial de lectura incluya fotos de perfil y vistas previas de imágenes y vídeos.
+- Si usas un proxy y un ordenador se desconecta repetidamente, la aplicación de escritorio te ofrece reglas de proxy que puedes copiar.
+- En la web de Bottega, descubre cómo pasar de una idea a una aplicación de senderismo que funciona sin conexión.
+
 ## 2026-12-29 — v0.2.11
 
 - En el ordenador, instala una aplicación de proyecto una sola vez y elige con qué proyectos puede trabajar.

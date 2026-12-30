@@ -4,6 +4,22 @@
 
 This file records product milestones, not internal implementation iterations. Dates describe when each capability reached its first coherent product form.
 
+## 2026-12-30 — v0.2.12
+
+- Ask about Base tables on another connected computer.
+- In Space, select rows from an App’s table and attach them to a conversation.
+- Review the source, fields and filters, then let the project use the data for one answer or on an ongoing basis.
+- Open the filtered table from a link in the answer to see which rows it used.
+- Review and approve each batch of new rows or edits before Bottega saves it.
+- On your phone, swipe left from the right edge of a conversation, slide up or down to preview your messages and release to jump to one.
+- After a jump, tap Back to previous position within seven seconds to pick up where you left off.
+- On iPhone, the time picker stays open when you swipe back and release on Snooze.
+- On desktop and web, an App linked to one project opens it directly, and you can search when several are linked.
+- In Multi-column, use the tabs above the cards to switch between conversations in a group.
+- With Bottega’s X reader 1.2.0 on desktop, you can allow your reading history to include profile pictures and media previews.
+- If a computer keeps disconnecting while you use a proxy, the desktop app offers proxy rules you can copy.
+- On the website, follow a project from the first idea to a hiking app that works offline.
+
 ## 2026-12-29 — v0.2.11
 
 - On desktop, install an App that uses project files once and choose which projects it can access.
