@@ -233,11 +233,11 @@ export const ja = {
   common: { readMore: "詳しく見る" },
   home: {
     hero: {
-      title: ["コードが書けなくても、", "良いプロダクトは作れる。"],
+      title: ["コードが書けなくても", "良いプロダクトは作れる"],
       codeWord: "コード",
-      line2Split: ["良い", "プロダクトは作れる。"],
+      line2Split: ["良いプロダクトは", "作れる"],
       description:
-        "契約中の AI Agent をそのまま活用。あなたは実際の画面と体験に集中し、コードは AI が書き上げます。",
+        "契約中の AI Agent をそのまま活用。実際の画面と体験に集中し、コードは AI が書き上げます。",
       designDetailsCta: "デザインのこだわりを見る",
       codeWidgetLabel: "コードカードの構文表示とターミナル出力を切り替える",
       duoWidgetLabel: "プレビューをオールインワンとモバイル連携で切り替える",

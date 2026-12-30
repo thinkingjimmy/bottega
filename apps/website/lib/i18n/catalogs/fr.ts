@@ -254,7 +254,7 @@ export const fr = {
   common: { readMore: "En savoir plus" },
   home: {
     hero: {
-      title: ["Pas besoin de coder", "pour créer d’excellents produits."],
+      title: ["Pas besoin de savoir coder", "pour créer d’excellents produits."],
       codeWord: "coder",
       line2Split: ["pour créer", "d’excellents produits."],
       description:

@@ -1241,7 +1241,7 @@
   bottom: -0.025em;
   width: 109%;
   height: 0.26em;
-  color: var(--cobalt);
+  color: var(--ink);
   pointer-events: none;
   overflow: visible;
   transition: color 200ms ease;

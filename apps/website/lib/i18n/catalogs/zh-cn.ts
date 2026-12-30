@@ -218,10 +218,10 @@ export const zhCN = {
   common: { readMore: "了解更多" },
   home: {
     hero: {
-      title: ["不用懂代码，", "也能开发出好产品。"],
+      title: ["不用自己写代码", "也能做出好产品"],
       codeWord: "代码",
-      line2Split: ["也能开发出", "好产品。"],
-      description: "使用你已订阅的 AI Agent。你专注真实界面与体验把关，AI 负责把代码写完。",
+      line2Split: ["也能", "做出好产品"],
+      description: "直接用你已订阅的 AI Agent。你专注真实界面与体验，代码交给 AI 写完。",
       designDetailsCta: "探索设计细节",
       codeWidgetLabel: "在代码标签与终端输出之间切换代码卡片",
       duoWidgetLabel: "在一站式工作台与随时随地手机联动预览之间切换",
