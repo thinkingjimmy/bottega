@@ -186,9 +186,17 @@ export function TemplateInstallDialog({
               <div className="flex items-start gap-2.5 rounded-lg bg-success/8 px-3 py-2.5 text-xs text-success-foreground dark:bg-success/16">
                 <ShieldCheckIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
                 <p className="leading-relaxed">
-                  <T>
-                    Pure-template scan passed. Contains no scripts, custom pages, or external links.
-                  </T>
+                  {effectiveBase === "slides" ? (
+                    <T>
+                      Pure-template scan passed. Contains no scripts, custom pages, or other
+                      external links; Slides templates may load Google Fonts over HTTPS.
+                    </T>
+                  ) : (
+                    <T>
+                      Pure-template scan passed. Contains no scripts, custom pages, or external
+                      links.
+                    </T>
+                  )}
                 </p>
               </div>
 
@@ -300,6 +308,7 @@ export function TemplateUpdateDialog({
     };
   }, [gt, previewUpdate, target.environmentId, target.templateId]);
 
+  const effectiveBase = preview?.base ?? target.base;
   const canConfirm =
     !loading &&
     !applying &&
@@ -411,10 +420,17 @@ export function TemplateUpdateDialog({
               <div className="flex items-start gap-2.5 rounded-lg bg-success/8 px-3 py-2.5 text-xs text-success-foreground dark:bg-success/16">
                 <ShieldCheckIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
                 <p className="leading-relaxed">
-                  <T>
-                    Pure-template scan passed. Your current version stays intact if this update is
-                    cancelled or interrupted.
-                  </T>
+                  {effectiveBase === "slides" ? (
+                    <T>
+                      Pure-template scan passed. Slides templates may load Google Fonts over HTTPS;
+                      your current version stays intact if this update is cancelled or interrupted.
+                    </T>
+                  ) : (
+                    <T>
+                      Pure-template scan passed. Your current version stays intact if this update is
+                      cancelled or interrupted.
+                    </T>
+                  )}
                 </p>
               </div>
 

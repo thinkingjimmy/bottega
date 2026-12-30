@@ -4493,6 +4493,7 @@
       }
     ]
   ],
+  "2aa00f86fa9310dd": "Análisis de plantilla pura superado. Las plantillas de Slides pueden cargar Google Fonts mediante HTTPS; tu versión actual permanece intacta si esta actualización se cancela o se interrumpe.",
   "2aa7bc5b038bc9b2": "No se pudo terminar la transcripción en directo.",
   "2aad91e1fef1a00e": "Descargando y analizando el paquete en busca de scripts y enlaces externos…",
   "2aaeffe4fe3d29d7": "Importar de t3.json",
@@ -5282,6 +5283,7 @@
   "316902c450bb7c62": "No se pudieron revocar los demás clientes",
   "316ac452c3c225a4": "Vertical",
   "317762e783657573": [["machines"], " leer y actuar"],
+  "3184396f6dc0dc28": "Sin scripts ni otros enlaces externos; las plantillas de Slides pueden cargar Google Fonts mediante HTTPS. Los contadores de instalación permanecen desactivados y Bottega nunca contacta con open-artifacts.ai.",
   "3185100fcff5e9b5": "El commit no está disponible en este momento.",
   "318afc63bf34d359": "Vista previa",
   "318dd11ac35246e4": "Abrir chat lateral",
@@ -22719,6 +22721,7 @@
   "cb48e98d00817f82": "Escribe títulos de hilos, mensajes de commit y otros textos breves sin iniciar un agente de código. Tu clave de API se guarda en este entorno.",
   "cb4c62402fe1409a": "Precio automático tras guardar",
   "cb4cf9fd738f6d4d": "Tiempo de CPU",
+  "cb52238bf60738e4": "Análisis de plantilla pura superado. No contiene scripts, páginas personalizadas ni otros enlaces externos; las plantillas de Slides pueden cargar Google Fonts mediante HTTPS.",
   "cb54450eca2eafaa": "Web",
   "cb6401c0e520f909": "Commits",
   "cb675b95853cbb90": [["label"], ": no disponible."],

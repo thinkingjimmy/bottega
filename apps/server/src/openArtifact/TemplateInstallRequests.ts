@@ -36,6 +36,8 @@ const DEFAULT_INSTALL_REQUEST_TIMEOUT_MS = 10 * 60_000;
 const MAX_INSTALL_REQUEST_TIMEOUT_MS = 30 * 60_000;
 const STEER_DELIVERY_WAIT_MS = 500;
 const SAFETY_SUMMARY = "Pure template · Static scan passed · Official repository";
+const SLIDES_SAFETY_SUMMARY =
+  "Pure template · Static scan passed (may load Google Fonts over HTTPS) · Official repository";
 
 function stableHash(value: string): string {
   return NodeCrypto.createHash("sha256").update(value).digest("hex").slice(0, 24);
@@ -309,7 +311,7 @@ const make = Effect.gen(function* () {
           repo: OFFICIAL_MARKETPLACE_REPO,
           hostLabel,
           reason,
-          safetySummary: SAFETY_SUMMARY,
+          safetySummary: verifiedBase === "slides" ? SLIDES_SAFETY_SUMMARY : SAFETY_SUMMARY,
           sha256: verifiedSha256,
           installStatus,
           ...(extra?.installedVersion !== undefined

@@ -4509,6 +4509,7 @@
       }
     ]
   ],
+  "2aa00f86fa9310dd": "Prüfung für reine Vorlagen bestanden. Slides-Vorlagen können Google Fonts über HTTPS laden; deine aktuelle Version bleibt unverändert, falls dieses Update abgebrochen oder unterbrochen wird.",
   "2aa7bc5b038bc9b2": "Die Live-Transkription konnte nicht abgeschlossen werden.",
   "2aad91e1fef1a00e": "Paket wird heruntergeladen und auf Skripte sowie externe Links geprüft…",
   "2aaeffe4fe3d29d7": "Aus t3.json importieren",
@@ -5296,6 +5297,7 @@
   "316902c450bb7c62": "Andere Clients konnten nicht widerrufen werden",
   "316ac452c3c225a4": "Hochformat",
   "317762e783657573": [["machines"], ": lesen und handeln"],
+  "3184396f6dc0dc28": "Keine Skripte oder anderen externen Links; Slides-Vorlagen können Google Fonts über HTTPS laden. Installationszähler bleiben deaktiviert und Bottega kontaktiert niemals open-artifacts.ai.",
   "3185100fcff5e9b5": "Committen ist derzeit nicht verfügbar.",
   "318afc63bf34d359": "Vorschau",
   "318dd11ac35246e4": "Nebenchat öffnen",
@@ -22802,6 +22804,7 @@
   "cb48e98d00817f82": "Schreibt Thread-Titel, Commit-Nachrichten und andere kurze Texte, ohne einen Coding-Agenten zu starten. Dein API-Schlüssel wird in dieser Umgebung gespeichert.",
   "cb4c62402fe1409a": "Automatische Preise nach dem Speichern",
   "cb4cf9fd738f6d4d": "CPU-Zeit",
+  "cb52238bf60738e4": "Prüfung für reine Vorlagen bestanden. Enthält keine Skripte, benutzerdefinierten Seiten oder anderen externen Links; Slides-Vorlagen können Google Fonts über HTTPS laden.",
   "cb54450eca2eafaa": "Web",
   "cb6401c0e520f909": "Commits",
   "cb675b95853cbb90": [["label"], ": Nicht verfügbar."],

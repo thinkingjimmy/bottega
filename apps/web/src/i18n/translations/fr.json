@@ -4522,6 +4522,7 @@
       }
     ]
   ],
+  "2aa00f86fa9310dd": "Analyse de modèle pur réussie. Les modèles Slides peuvent charger Google Fonts via HTTPS ; votre version actuelle reste intacte si cette mise à jour est annulée ou interrompue.",
   "2aa7bc5b038bc9b2": "Impossible de terminer la transcription en direct.",
   "2aad91e1fef1a00e": "Téléchargement et analyse du paquet pour détecter d’éventuels scripts ou liens externes…",
   "2aaeffe4fe3d29d7": "Importer depuis t3.json",
@@ -5310,6 +5311,7 @@
   "316902c450bb7c62": "Impossible de révoquer les autres clients",
   "316ac452c3c225a4": "Portrait",
   "317762e783657573": [["machines"], " lire et agir"],
+  "3184396f6dc0dc28": "Aucun script ni autre lien externe ; les modèles Slides peuvent charger Google Fonts via HTTPS. Les compteurs d’installation restent désactivés et Bottega ne contacte jamais open-artifacts.ai.",
   "3185100fcff5e9b5": "Le commit est actuellement indisponible.",
   "318afc63bf34d359": "Aperçu",
   "318dd11ac35246e4": "Ouvrir la discussion annexe",
@@ -22847,6 +22849,7 @@
   "cb48e98d00817f82": "Rédige les titres des fils, les messages de commit et d’autres textes courts sans démarrer d’agent de code. Votre clé d’API est stockée dans cet environnement.",
   "cb4c62402fe1409a": "Tarification automatique après l’enregistrement",
   "cb4cf9fd738f6d4d": "Temps CPU",
+  "cb52238bf60738e4": "Analyse de modèle pur réussie. Ne contient aucun script, aucune page personnalisée et aucun autre lien externe ; les modèles Slides peuvent charger Google Fonts via HTTPS.",
   "cb54450eca2eafaa": "Web",
   "cb6401c0e520f909": "Commits",
   "cb675b95853cbb90": [["label"], " : indisponible."],

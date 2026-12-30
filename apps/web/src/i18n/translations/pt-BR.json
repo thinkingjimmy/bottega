@@ -4497,6 +4497,7 @@
       }
     ]
   ],
+  "2aa00f86fa9310dd": "A verificação de template puro foi aprovada. Templates de Slides podem carregar Google Fonts via HTTPS; sua versão atual permanece intacta se esta atualização for cancelada ou interrompida.",
   "2aa7bc5b038bc9b2": "Não foi possível concluir a transcrição ao vivo.",
   "2aad91e1fef1a00e": "Baixando e verificando o pacote quanto a scripts e links externos…",
   "2aaeffe4fe3d29d7": "Importar do t3.json",
@@ -5284,6 +5285,7 @@
   "316902c450bb7c62": "Não foi possível revogar os outros clientes",
   "316ac452c3c225a4": "Retrato",
   "317762e783657573": [["machines"], ": ler e agir"],
+  "3184396f6dc0dc28": "Sem scripts nem outros links externos; templates de Slides podem carregar Google Fonts via HTTPS. As contagens de instalação ficam desativadas e o Bottega nunca entra em contato com open-artifacts.ai.",
   "3185100fcff5e9b5": "O commit não está disponível no momento.",
   "318afc63bf34d359": "Pré-visualização",
   "318dd11ac35246e4": "Abrir chat paralelo",
@@ -22733,6 +22735,7 @@
   "cb48e98d00817f82": "Escreve títulos de threads, mensagens de commit e outros textos curtos sem iniciar um agente de código. Sua chave de API é armazenada neste ambiente.",
   "cb4c62402fe1409a": "Preço automático após salvar",
   "cb4cf9fd738f6d4d": "Tempo de CPU",
+  "cb52238bf60738e4": "A verificação de template puro foi aprovada. Não contém scripts, páginas personalizadas nem outros links externos; templates de Slides podem carregar Google Fonts via HTTPS.",
   "cb54450eca2eafaa": "Web",
   "cb6401c0e520f909": "Commits",
   "cb675b95853cbb90": [["label"], ": indisponível."],

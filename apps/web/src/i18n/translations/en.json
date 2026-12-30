@@ -4449,6 +4449,7 @@
       }
     ]
   ],
+  "2aa00f86fa9310dd": "Pure-template scan passed. Slides templates may load Google Fonts over HTTPS; your current version stays intact if this update is cancelled or interrupted.",
   "2aa7bc5b038bc9b2": "Could not finish live transcription.",
   "2aad91e1fef1a00e": "Downloading and scanning package for scripts and external links…",
   "2aaeffe4fe3d29d7": "Import from t3.json",
@@ -5231,6 +5232,7 @@
   "316902c450bb7c62": "Could not revoke other clients",
   "316ac452c3c225a4": "Portrait",
   "317762e783657573": [["machines"], " read and act"],
+  "3184396f6dc0dc28": "No scripts or other external links; Slides templates may load Google Fonts over HTTPS. Install counts stay off and Bottega never contacts open-artifacts.ai.",
   "3185100fcff5e9b5": "Commit is currently unavailable.",
   "318afc63bf34d359": "Preview",
   "318dd11ac35246e4": "Open side chat",
@@ -22413,6 +22415,7 @@
   "cb48e98d00817f82": "Writes thread titles, commit messages, and other short text without starting a coding agent. Your API key is stored on this environment.",
   "cb4c62402fe1409a": "Automatic pricing after saving",
   "cb4cf9fd738f6d4d": "CPU Time",
+  "cb52238bf60738e4": "Pure-template scan passed. Contains no scripts, custom pages, or other external links; Slides templates may load Google Fonts over HTTPS.",
   "cb54450eca2eafaa": "Web",
   "cb6401c0e520f909": "Commits",
   "cb675b95853cbb90": [["label"], ": Unavailable."],
