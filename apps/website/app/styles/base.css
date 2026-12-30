@@ -229,12 +229,40 @@ h3 {
   }
 }
 
-@media (max-width: 960px) {
-  .site-header nav {
-    justify-self: end;
+@media (max-width: 860px) {
+  .site-header-bar {
+    gap: 8px;
   }
 
-  .site-header .nav-link {
+  .site-header[data-scrolled="true"] .site-header-bar {
+    padding-inline: 16px 8px;
+  }
+
+  .site-header nav {
+    gap: 2px;
+  }
+
+  .nav-link {
+    padding: 0 9px;
+    font-size: 14px;
+  }
+
+  .header-actions {
+    gap: 6px;
+  }
+
+  .header-github {
+    width: 36px;
+    padding: 0;
+    color: var(--ink);
+  }
+
+  .header-github svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .header-github span {
     display: none;
   }
 }
@@ -245,7 +273,9 @@ h3 {
   }
 
   .site-header-bar {
+    gap: 6px;
     height: 52px;
+    padding-inline: 16px;
     border-radius: 14px;
     transform: translateY(2px);
   }
@@ -253,6 +283,14 @@ h3 {
   .site-header[data-scrolled="true"] .site-header-bar {
     max-width: calc(100% - 12px);
     padding-inline: 14px 8px;
+  }
+
+  .site-header nav {
+    justify-self: end;
+  }
+
+  .site-header .nav-link {
+    display: none;
   }
 }
 
@@ -263,11 +301,6 @@ h3 {
 
   .header-github {
     width: 34px;
-    padding: 0;
-  }
-
-  .header-github span {
-    display: none;
   }
 }
 
@@ -324,6 +357,18 @@ h3 {
   position: relative;
   z-index: 1;
   background: var(--ground);
+}
+
+/* Home and Design Details place <SiteFooter> in a second sibling .content after
+   <main>. Raise main > .content above that footer wrapper so overflowing menus
+   in DownloadSection paint above the footer instead of clipping at its border,
+   while letting an open upward footer language menu rise above main if needed. */
+main > .content {
+  z-index: 2;
+}
+
+.content:has(> .site-footer .language-menu[open]) {
+  z-index: 3;
 }
 
 .section {

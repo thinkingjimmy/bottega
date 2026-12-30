@@ -23,7 +23,7 @@ export function DownloadButton({
   variant,
 }: {
   copy: SiteCatalog["download"];
-  variant: "nav" | "hero" | "release";
+  variant: "nav" | "hero";
 }) {
   const showPlatforms = variant !== "nav";
 
@@ -45,9 +45,6 @@ export function DownloadButton({
           >
             {showPlatforms && url ? <Glyph d={MARK[platform]} size={15} /> : null}
             <span>{label}</span>
-            {variant === "release" && url ? (
-              <span className="download-short">{copy.short}</span>
-            ) : null}
           </a>
         );
       })}

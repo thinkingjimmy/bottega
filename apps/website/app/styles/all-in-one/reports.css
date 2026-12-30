@@ -50,8 +50,12 @@
   border: 0;
   cursor: pointer;
 }
-.at-carousel .at-window {
-  min-height: 696px;
+@media (min-width: 861px) {
+  .at-carousel .at-window {
+    width: 1112px;
+    min-height: 696px;
+    zoom: calc(100cqw / 1112px);
+  }
 }
 .at-carousel .win-sidebar {
   display: none;
@@ -518,7 +522,9 @@
 }
 @media (max-width: 860px) {
   .at-carousel .at-window {
+    width: 100%;
     min-height: 0;
+    zoom: 1;
   }
   .at-slide[data-offset]:not([data-offset="0"]) {
     display: none;

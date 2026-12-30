@@ -240,39 +240,43 @@ export function HeroShowcase({
       </div>
 
       <div className="scene" data-markdown-ignore="true">
-        <div
-          className="scene-body"
-          ref={stageRef}
-          data-surface={surface}
-          data-artifact-phase={
-            surface === "artifact" ? (artifactLead ? "intro" : "open") : undefined
-          }
-          data-theme={previewTheme ?? undefined}
-        >
-          <ProductWindow
-            chats={demo.heroChats}
-            surface={surface}
-            board={board}
-            artifactLead={artifactLead}
-            artifactSession={artifactRun}
-            onSurface={show}
-            renderMirror={(chat) => <ProductPhone chat={chat} demo={demo} time={copy.phoneTime} />}
-            onOpenApp={openNow}
-            onAppsGalleryReady={handleAppsGalleryReady}
-            appOpen={openApp !== null}
-            appLead={lead === "app"}
-            previewTheme={previewTheme}
-            onPreviewThemeChange={setPreviewTheme}
-            demo={demo}
-          />
-          {surface === "app" && openApp ? (
-            <AppStudioWindow
+        <div className="scene-stage">
+          <div
+            className="scene-body"
+            ref={stageRef}
+            data-surface={surface}
+            data-artifact-phase={
+              surface === "artifact" ? (artifactLead ? "intro" : "open") : undefined
+            }
+            data-theme={previewTheme ?? undefined}
+          >
+            <ProductWindow
+              chats={demo.heroChats}
+              surface={surface}
+              board={board}
+              artifactLead={artifactLead}
+              artifactSession={artifactRun}
+              onSurface={show}
+              renderMirror={(chat) => (
+                <ProductPhone chat={chat} demo={demo} time={copy.phoneTime} />
+              )}
+              onOpenApp={openNow}
+              onAppsGalleryReady={handleAppsGalleryReady}
+              appOpen={openApp !== null}
+              appLead={lead === "app"}
+              previewTheme={previewTheme}
+              onPreviewThemeChange={setPreviewTheme}
               demo={demo}
-              app={openApp}
-              onClose={() => setOpenApp(null)}
-              key={`${run}:${openApp.id}`}
             />
-          ) : null}
+            {surface === "app" && openApp ? (
+              <AppStudioWindow
+                demo={demo}
+                app={openApp}
+                onClose={() => setOpenApp(null)}
+                key={`${run}:${openApp.id}`}
+              />
+            ) : null}
+          </div>
         </div>
 
         <div className="chip-bar">

@@ -21,6 +21,20 @@ export interface Text {
   readonly slowSignIn: string;
   readonly title: string;
   readonly back: string;
+  readonly nav: Readonly<{
+    menu: string;
+    features: string;
+    allInOne: string;
+    remoteControl: string;
+    designNotes: string;
+    compare: string;
+    pricing: string;
+    blog: string;
+    changelog: string;
+    download: string;
+  }>;
+  readonly deckTitle: (days: number) => string;
+  readonly noticeHeading: Readonly<Record<"slow" | "down" | "unknown", string>>;
   readonly names: PerService;
   readonly allGood: string;
   readonly unknown: string;
@@ -57,6 +71,24 @@ export const TEXT: Readonly<Record<Locale, Text>> = {
     slowSignIn: "Give Bottega a minute to finish signing you in before you try again.",
     title: "Bottega service status",
     back: "Back to website",
+    nav: {
+      menu: "Site menu",
+      features: "Features",
+      allInOne: "All-in-one",
+      remoteControl: "Remote Control",
+      designNotes: "Design Details",
+      compare: "How does Bottega compare?",
+      pricing: "Pricing",
+      blog: "Blog",
+      changelog: "Changelog",
+      download: "Download",
+    },
+    deckTitle: (days) => `Core services · Last ${days} days`,
+    noticeHeading: {
+      slow: "What to expect right now",
+      down: "Your local workspace is unaffected",
+      unknown: "Status check paused",
+    },
     names: { remote: "Remote control", login: "Sign-in", billing: "Purchases and renewals" },
     allGood: "All services are working",
     unknown: "We can’t confirm the status right now",
@@ -112,6 +144,24 @@ export const TEXT: Readonly<Record<Locale, Text>> = {
     slowSignIn: "请先等一分钟。如果还没登录成功，再试一次。",
     title: "Bottega 服务状态",
     back: "回到官网",
+    nav: {
+      menu: "网站导航",
+      features: "功能",
+      allInOne: "All-in-one",
+      remoteControl: "远程控制",
+      designNotes: "设计细节",
+      compare: "Bottega 和其他工具有什么不同？",
+      pricing: "定价",
+      blog: "博客",
+      changelog: "更新日志",
+      download: "下载",
+    },
+    deckTitle: (days) => `核心服务 · 过去 ${days} 天`,
+    noticeHeading: {
+      slow: "当前影响说明",
+      down: "电脑本地使用不受影响",
+      unknown: "暂时无法确认状态",
+    },
     names: { remote: "远程控制", login: "登录", billing: "购买和续费" },
     allGood: "所有服务正常",
     unknown: "暂时不能确认服务状态",
@@ -152,6 +202,24 @@ export const TEXT: Readonly<Record<Locale, Text>> = {
     slowSignIn: "ログインが完了するまで 1 分ほど待ってから、もう一度お試しください。",
     title: "Bottega サービス状況",
     back: "公式サイトへ戻る",
+    nav: {
+      menu: "サイトメニュー",
+      features: "機能",
+      allInOne: "All-in-one",
+      remoteControl: "リモート操作",
+      designNotes: "デザインの工夫",
+      compare: "Bottega と他のツールの違いは？",
+      pricing: "料金",
+      blog: "ブログ",
+      changelog: "更新履歴",
+      download: "ダウンロード",
+    },
+    deckTitle: (days) => `主要サービス · 過去 ${days} 日間`,
+    noticeHeading: {
+      slow: "現在の影響について",
+      down: "パソコン本体での利用は影響なし",
+      unknown: "状態を確認できません",
+    },
     names: { remote: "リモート操作", login: "ログイン", billing: "購入と更新" },
     allGood: "すべてのサービスが正常です",
     unknown: "現在の状況を確認できません",
@@ -207,6 +275,24 @@ export const TEXT: Readonly<Record<Locale, Text>> = {
     slowSignIn: "Attendez une minute pour laisser la connexion aboutir avant de réessayer.",
     title: "État des services Bottega",
     back: "Retour au site",
+    nav: {
+      menu: "Menu du site",
+      features: "Fonctions",
+      allInOne: "All-in-one",
+      remoteControl: "Contrôle à distance",
+      designNotes: "Détails de conception",
+      compare: "Qu’est-ce qui distingue Bottega ?",
+      pricing: "Tarifs",
+      blog: "Blog",
+      changelog: "Nouveautés",
+      download: "Télécharger",
+    },
+    deckTitle: (days) => `Services principaux · Sur ${days} jours`,
+    noticeHeading: {
+      slow: "Ce qu’il faut savoir",
+      down: "Bottega reste disponible en local",
+      unknown: "Vérification en attente",
+    },
     names: {
       remote: "Contrôle à distance",
       login: "Connexion au compte",
@@ -267,6 +353,24 @@ export const TEXT: Readonly<Record<Locale, Text>> = {
       "Espera un minuto para que se complete el inicio de sesión antes de volver a intentarlo.",
     title: "Estado de los servicios de Bottega",
     back: "Volver al sitio web",
+    nav: {
+      menu: "Menú del sitio",
+      features: "Funciones",
+      allInOne: "All-in-one",
+      remoteControl: "Control remoto",
+      designNotes: "Detalles de diseño",
+      compare: "¿En qué se diferencia Bottega?",
+      pricing: "Precios",
+      blog: "Blog",
+      changelog: "Novedades",
+      download: "Descargar",
+    },
+    deckTitle: (days) => `Servicios principales · Últimos ${days} días`,
+    noticeHeading: {
+      slow: "Qué esperar ahora",
+      down: "Tu equipo local sigue funcionando",
+      unknown: "Comprobación pendiente",
+    },
     names: {
       remote: "Control remoto",
       login: "Inicio de sesión",

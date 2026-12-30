@@ -57,20 +57,21 @@
   color: var(--app-muted-fg);
 }
 .at-window {
-  width: 100%;
+  width: 1160px;
   aspect-ratio: 16/10;
   min-height: 707px;
   border-radius: 17px;
+  zoom: calc(100cqw / 1160px);
 }
 .at-window[data-step="plan"] {
-  min-height: 779px;
+  min-height: 756px;
 }
 .at-window[data-step="develop"] {
-  min-height: 827px;
+  min-height: 724px;
 }
 .at-window[data-step="design"] {
   --sidebar-width: 204px;
-  min-height: 741px;
+  min-height: 732px;
 }
 .at-body {
   display: flex;
@@ -140,16 +141,16 @@
   box-shadow: 0 1px 3px #0000000a;
 }
 .at-panels > .at-chat {
-  flex: 0 0 clamp(265px, 22vw, 319px);
+  flex: 0 0 clamp(265px, 25%, 319px);
 }
 [data-step="launch"] .at-chat {
-  flex-basis: clamp(270px, 29%, 290px);
+  flex-basis: clamp(270px, 28%, 296px);
 }
 [data-step="develop"] .at-chat {
-  flex-basis: min(27%, 254px);
+  flex-basis: clamp(290px, 31%, 350px);
 }
 [data-step="develop"] [data-editor="simulator"] {
-  flex: 0.85;
+  flex: 1;
 }
 [data-step="design"] [data-editor="design"] {
   flex: 1.48;
@@ -174,7 +175,7 @@
 .at-window[data-expanded] .at-brand {
   display: flex;
 }
-.at-window[data-expanded] :is(.at-doc, .at-styles, .at-report, .at-sheet, .at-diff) {
+.at-window[data-expanded] :is(.at-doc, .at-styles, .at-report, .at-sheet) {
   width: min(100%, 820px);
   margin-inline: auto;
 }
@@ -423,23 +424,6 @@
   font-weight: 520;
   line-height: 1.4;
 }
-@media (max-width: 1210px) {
-  .at-window :is(.win-sidebar) {
-    display: none;
-  }
-  .at-body {
-    padding-left: 8px;
-  }
-  .at-brand {
-    display: flex;
-  }
-  .at-brand .bottega-wordmark {
-    width: 72px;
-  }
-  .at-window-title {
-    gap: 16px;
-  }
-}
 @media (min-width: 861px) {
   .at-window[data-step="design"][data-chat="true"] .at-pane[data-editor] {
     flex: 1;
@@ -449,46 +433,25 @@
     display: none;
   }
   .at-window[data-step="develop"]:not([data-chat="true"]) .at-chat {
-    flex-basis: 26%;
+    flex-basis: clamp(290px, 31%, 350px);
   }
   .at-window[data-step="develop"] .at-hint {
     --body: 18px;
     --size: 20px;
   }
 }
-@media (min-width: 861px) and (max-width: 1040px) {
-  .at-window[data-step="design"] {
-    min-height: 758px;
-  }
-  .at-window[data-step="plan"] {
-    min-height: 795px;
-  }
-  .at-window[data-step="launch"] .at-log {
-    font-size: 13px;
-    padding-inline: 13px;
-  }
-  .at-window[data-step="develop"]:not([data-chat="true"]) .at-chat {
-    display: none;
-  }
-  .at-window[data-step="develop"][data-chat="true"] .at-pane[data-editor] {
-    flex: 1;
-  }
-  .at-window[data-step="develop"][data-chat="true"][data-panel="0"] [data-editor="changes"],
-  .at-window[data-step="develop"][data-chat="true"][data-panel="1"] [data-editor="simulator"] {
-    display: none;
-  }
-}
 @media (max-width: 860px) {
   .at-section .at-window {
+    width: 100%;
+    zoom: 1;
     aspect-ratio: auto;
     min-height: 0;
   }
-  .at-window-title {
-    padding: 3px 3px 3px 7px;
-    gap: 10px;
-    font-size: 12px;
+  .at-window :is(.win-sidebar) {
+    display: none;
   }
   .at-brand {
+    display: flex;
     gap: 5px;
   }
   .at-brand .bottega-wordmark {
@@ -524,9 +487,7 @@
   }
   .at-window:not([data-chat="true"]):not([data-step="launch"]) .at-chat,
   .at-window[data-panel="0"] [data-editor="styles"],
-  .at-window[data-panel="1"] [data-editor="design"],
-  .at-window[data-panel="0"] [data-editor="changes"],
-  .at-window[data-panel="1"] [data-editor="simulator"] {
+  .at-window[data-panel="1"] [data-editor="design"] {
     display: none;
   }
   .at-chat {

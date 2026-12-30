@@ -23,14 +23,14 @@
   position: absolute;
   width: 100vw;
   left: 50%;
-  top: 61px;
+  top: 146px;
   transform: translate(-50%, -63%);
   pointer-events: none;
   z-index: -1;
   overflow: hidden;
   isolation: isolate;
-  mask-image: linear-gradient(transparent, #000 20%, #000 57%, #000b 67%, transparent 91%);
-  opacity: 0.93;
+  mask-image: linear-gradient(transparent, #000 18%, #000 60%, #000b 72%, transparent 94%);
+  opacity: 0.92;
 }
 .rc-page .commute-scenery:after {
   content: "";
@@ -296,7 +296,7 @@
 }
 @media (max-width: 1160px) {
   .rc-page .commute-scenery {
-    top: 16px;
+    top: 104px;
   }
   .rc-page .commute-scenery:after {
     background: linear-gradient(90deg, transparent 0%, var(--ground) 25% 75%, transparent 100%);

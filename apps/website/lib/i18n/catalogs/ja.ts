@@ -132,9 +132,9 @@ export const ja = {
     },
     threadDirectory: {
       label: "会話の目次",
-      title: "日付から返信を探す",
+      title: "長い会話は日付ごとに折りたたむ",
       rationale:
-        "表紙を選んだのが水曜日なら、その日を開いて返信を探せます。今日の質問には 1 件ずつ目印が付きます。",
+        "Codex では数日にまたがる長い会話が 1 本ずつの短い線として縦に並び、過去のやり取りを探すのに手間がかかります。Bottega では過去のやり取りを日付ごとの目次に折りたたみ、今日の質問だけ 1 件ずつ表示します。",
       demo: {
         marks: "線 {count} 本",
         turns: "{count} 回のやり取り",
@@ -233,11 +233,11 @@ export const ja = {
   common: { readMore: "詳しく見る" },
   home: {
     hero: {
-      title: ["コードが書けなくても、", "良いプロダクトは作れる。"],
+      title: ["コードが書けなくても", "良いプロダクトは作れる"],
       codeWord: "コード",
-      line2Split: ["良い", "プロダクトは作れる。"],
+      line2Split: ["良いプロダクトは", "作れる"],
       description:
-        "契約中の AI Agent をそのまま活用。あなたは実際の画面と体験に集中し、コードは AI が書き上げます。",
+        "契約中の AI Agent をそのまま活用。実際の画面と体験に集中し、コードは AI が書き上げます。",
       designDetailsCta: "デザインのこだわりを見る",
       codeWidgetLabel: "コードカードの構文表示とターミナル出力を切り替える",
       duoWidgetLabel: "プレビューをオールインワンとモバイル連携で切り替える",
@@ -246,7 +246,7 @@ export const ja = {
       artifactChip: "オールインワン",
     },
     workflow: {
-      title: ["仕様書から設計、検収まで。", "すべてをひとつの場所で。"],
+      title: ["仕様書から設計、検収まで。", "すべてをひとつの場所で"],
       highlightPhrase: "ひとつの場所",
       vesselWidgetLabel: "次のワークフローステップへ進む",
       lede: "仕様書、デザインツール、シミュレーター、Issue、PR の間を行き来する必要はありません。仕様、画面案、検収キャプチャ、コードレビュー、データまで同じ場所にそろっているので、AI が文脈を見失わず全体を読み続けられます。",
@@ -488,7 +488,12 @@ export const ja = {
       },
     },
     agents: {
-      title: ["スマホからパソコンへ指示を出し、", "いつもの Agent とプランで動かす。"],
+      title: ["スマホからパソコンへ指示を出し、", "いつもの Agent とプランで動かす"],
+      phoneAnchor: "スマホ",
+      highlightPhrase: "パソコンへ",
+      agentsAnchor: "Agent",
+      phoneWidgetLabel: "スマホのリモート操作シーンを切り替える",
+      agentsWidgetLabel: "対応プラン一覧で対象の Agent をハイライトする",
       lede: "外出先からでもスマホでタスクを依頼し、進捗を確認し、変更を承認できます。すでにお持ちの AI サブスクリプションをそのまま使え、プロジェクトファイルも手元のパソコンに残ります。",
       featureCta: "リモート操作を詳しく見る",
       showcase: {
@@ -581,7 +586,13 @@ export const ja = {
       },
     },
     trust: {
-      title: ["オープンソース。", "ローカル保存。", "テレメトリーはゼロ。"],
+      title: ["オープンソース、ローカル保存、", "そしてテレメトリーゼロ"],
+      headline: {
+        line1: "オープンソース、ローカル保存、",
+        line2Before: "そして",
+        line2Highlight: "テレメトリーゼロ",
+        switchLabel: "検証項目を切り替え",
+      },
       lede: "Bottega 独自のコードは MIT ライセンスで公開されており、分析・追跡・クラッシュ送信は一切含みません。各 Agent はご自身のアカウントで直接ログインします。",
       github: "GitHub で見る",
       points: [
@@ -598,6 +609,77 @@ export const ja = {
           body: "分析・追跡・クラッシュ送信はありません。ログも自分で書き出さない限りローカルに留まります。",
         },
       ],
+      console: {
+        tablistLabel: "ローカルで検証する",
+        tabs: [
+          {
+            badge: "MIT",
+            title: "MIT ライセンスのコア",
+            body: "すべてのファイルと依存関係を監査でき、フォークしてデスクトップ版をビルドできます。",
+            commands: [
+              {
+                cmd: "gh repo fork thinkingjimmy/bottega --clone && head -1 bottega/LICENSE",
+                out: "✓ MIT License（独自コアをすべて監査可能）",
+                tone: "ok",
+              },
+              {
+                cmd: "cd bottega && pnpm install && vp run dist:desktop:dmg",
+                out: "→ デスクトップ版を release/ に出力",
+                tone: "text",
+              },
+              {
+                cmd: "shasum -a 256 release/Bottega-*.dmg",
+                out: "→ すべてのリリースを手元で独立ビルド＆検証可能",
+                tone: "muted",
+              },
+            ],
+          },
+          {
+            badge: "~/.bottega",
+            title: "ローカルフォルダー保存",
+            body: "アプリ状態は ~/.bottega/userdata に、各プロジェクトの Base DB は作業先の .bottega/data.db に残ります。",
+            commands: [
+              {
+                cmd: "ls -lh ~/.bottega/userdata/state.sqlite",
+                out: "✓ スレッドとアプリ状態を保持するローカル SQLite",
+                tone: "ok",
+              },
+              {
+                cmd: 'sqlite3 -readonly ~/.bottega/userdata/state.sqlite ".tables"',
+                out: "→ 標準の SQLite（読み取り専用）でいつでも確認可能",
+                tone: "text",
+              },
+              {
+                cmd: 'sqlite3 -readonly ./.bottega/data.db ".tables"',
+                out: "→ プロジェクトのルートで実行し、その Base DB を読み取り専用で確認",
+                tone: "muted",
+              },
+            ],
+          },
+          {
+            badge: "0 bytes",
+            title: "テレメトリーはゼロ",
+            body: "分析・追跡・クラッシュ送信はありません。ログも自分で書き出さない限りローカルに留まります。",
+            commands: [
+              {
+                cmd: "pnpm why posthog-js @sentry/browser mixpanel-browser",
+                out: "✓ 分析・トラッキング用のパッケージはありません",
+                tone: "ok",
+              },
+              {
+                cmd: 'rg -n "telemetry|analytics|sentry" apps/server apps/web',
+                out: "→ 製品データ送信エンドポイント 0 件",
+                tone: "text",
+              },
+              {
+                cmd: "ls ~/.bottega/logs",
+                out: "→ ログはローカルのみ、自動送信は一切なし",
+                tone: "muted",
+              },
+            ],
+          },
+        ],
+      },
       showcase: {
         ariaLabel: "オープンソースとゼロテレメトリーの検証",
         cardTitle: "ソースを確認してビルド",
@@ -674,6 +756,8 @@ export const ja = {
     },
     faq: {
       title: "よくある質問",
+      highlightPhrase: "質問",
+      widgetLabel: "次のよくある質問へ進む",
       lede: "ほかにも気になることがあれば、ぜひどうぞ。開発チームがすべての issue を読んでいます。",
       issues: "GitHub で質問する",
       items: [
@@ -696,7 +780,7 @@ export const ja = {
         {
           question: "データはどこに保存されますか？",
           answer:
-            "あなたが選んだパソコン上のフォルダーに保存されます。チャット、添付ファイル、プロジェクト、Base、アプリ、Skills はすべて読めるファイル形式なので、フォルダーをコピーするだけでバックアップできます。",
+            "お使いのパソコン上に保存されます。アプリ状態やチャットは ~/.bottega/userdata に、各プロジェクトの Base データベースはプロジェクト内の .bottega/data.db に標準形式で残ります。",
         },
         {
           question: "リモート操作中のチャットを誰かに読まれますか？",
@@ -1137,7 +1221,7 @@ export const ja = {
         "Bottega でエージェントと登山アプリを設計、開発、公開。文書の編集からプロトタイプの操作、コードの確認、ダウンロードの分析、動画作成までを体験できます。",
       label: "All-in-one",
       menuCopy: "下書きから公開までをひとつの場所で。",
-      deck: "Open Artifact はチャットの隣にあるオフィスソフトのようなもの。",
+      deck: "チャットの隣に、ドキュメント・ホワイトボード・デザイン・シミュレータ・シート・動画編集が揃います。",
     },
     "remote-control": {
       metaTitle: "リモート操作 — スマホからローカル Agent を操作",
@@ -1146,7 +1230,7 @@ export const ja = {
       label: "リモート操作",
       menuCopy: "Mac で作業を続けながら、スマホやタブレットで進捗を確認。",
       title: "6 月の振り返りスライドでリモート操作を試す",
-      headline: ["電車に", "乗って、", "仕上げる", "スライド。"],
+      headline: ["外出", "先でも", "スマホで編集", "Mac のファイル"],
       deck: "オフィスの Mac で Agent が明日のスライドを作りました。",
       connect: "Bottega Connect なら、スマホで確認して修正を頼めます。",
       mobileDeck: "Bottega Connect で Mac のスライドをスマホから確認し、修正を頼めます。",
@@ -1184,12 +1268,12 @@ export const ja = {
       space: "スペース",
       projects: "プロジェクト",
       ask: "Agent に質問",
-      away: ["席を離れても、", "作業は続く。"],
+      away: ["席を離れても、", "作業は止まらない"],
       awayCopy:
         "スマホから Mac に作業を頼めます。タスクが終わるたびに Bottega から通知が届きます。",
       date: "6 月 30 日 月曜日",
       ago: "{count} 分前",
-      privacy: "ファイルは Mac に保存。",
+      privacy: "ファイルは常にあなたの Mac 上に",
       local:
         "スマホから修正を頼んでも、Agent が編集するのは Mac 上の元の資料です。スライドも会話も、その Mac に保存されます。",
       relay:
@@ -1300,20 +1384,19 @@ export const ja = {
         networkExample: ["モバイル通信だけに絞って。", "モバイル通信だけを表示しました。"],
         filmExample: ["最後を「{title}」にして。", "最後のカットのタイトルを更新しました。"],
       },
-      example:
-        "登山アプリ Weekend Atlas にオフライン地図を追加しながら、エージェントが作ったファイルを自分で編集できます。",
-      first: "最初の",
-      draft: "下書きから",
-      to: "動く",
-      app: "アプリへ。",
+      example: "登山アプリ Weekend Atlas を例に、各ステップをそのまま操作して体験できます。",
+      first: "企画・",
+      draft: "設計",
+      to: "開発も公開も",
+      app: "ひとつで",
       start: "出発点に戻る",
       steps: ["計画", "デザイン", "開発", "分析", "公開"],
       titles: [
-        "電波が途切れたら？",
-        "アプリを操作してみる。",
-        "保存ボタンに機能をつける。",
-        "地図のダウンロードを速く。",
-        "新機能を動画で紹介。",
+        "AI と要件書とユーザーフローを固める",
+        "コードを書く前にプロダクト原型を検証",
+        "開発が終わったら、シミュレータですぐ体験",
+        "公開前に、データで製品パフォーマンスを検証",
+        "最後は AI とリリース動画に仕上げる",
       ],
       plan: [
         "Word のように{docs}でダウンロードのルールを共同編集。",
@@ -1324,8 +1407,8 @@ export const ja = {
         "色やボタンはプロジェクト共通の{styles}で管理できます。",
       ],
       develop: [
-        "オフライン保存の実装を依頼し、{changes}でコードを確認。",
-        "チャット横の仮想端末、{simulator}で試せます。",
+        "オフライン保存を依頼したら、チャット横の{simulator}ですぐ操作して確認。",
+        "アプリを切り替えずに、保存ボタンや容量アラートの動きを実機感覚で試せます。",
       ],
       analyze: [
         "Excel のように{sheets}で各コースの容量を計算。",

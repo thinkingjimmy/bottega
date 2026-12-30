@@ -11,6 +11,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { compareBySlug } from "@/lib/compare";
 import { getCatalog, localizedPath, type Locale } from "@/lib/i18n";
+import { DownloadButton } from "../download";
 import { DownloadSection } from "../download-section";
 import { featuresFor } from "../features/catalog";
 import { D, Stroke } from "../icons";
@@ -70,6 +71,9 @@ export function CompareDetailPageView({ locale, slug }: { locale: Locale; slug: 
             </span>
           </h1>
           <p>{entry.deck}</p>
+          <div className="hero-actions">
+            <DownloadButton copy={siteCatalog.download} variant="hero" />
+          </div>
         </header>
         <p className="compare-meta">
           <span>{ui.updated}</span>

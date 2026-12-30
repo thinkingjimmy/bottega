@@ -1,13 +1,12 @@
 "use client";
 
 /**
- * [INPUT]: Uses React, next/image, localized DemoData and SiteCatalog workflow copy, usePlayWhenSeen, shared icons, WORKFLOW_STEPS/renderWorkflowStep/useReducedMotion, and WorkflowSlideSketch.
- * [OUTPUT]: Exports WorkflowAtelierShowcase implementing the R4-D2 homepage All-in-one section: single-line display headline with cobalt underline and Converging Bottega App Vessel, lede + CTA row, 6-column cobalt hairline index rail, and left-anchored infinite-loop gliding filmstrip with per-slide terracotta ink notes.
+ * [INPUT]: Uses React, localized DemoData and SiteCatalog workflow copy, usePlayWhenSeen, shared icons, WORKFLOW_STEPS/renderWorkflowStep/useReducedMotion, and WorkflowSlideSketch.
+ * [OUTPUT]: Exports WorkflowAtelierShowcase implementing the homepage All-in-one section: two-line display headline with brand-ink underline and interactive W1 Split Workspace Frame widget, lede + CTA row, 6-column index rail, and left-anchored infinite-loop gliding filmstrip with per-slide ink notes.
  * [POS]: Homepage All-in-one section client showcase rendered inside WorkflowSection.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import Image from "next/image";
 import {
   useCallback,
   useEffect,
@@ -148,15 +147,12 @@ export function WorkflowAtelierShowcase({
       const anchorLeft = Math.max(16, Math.round(railRect.left - vpRect.left));
       let slideW: number;
       let gap: number;
-      if (viewportW >= 1200) {
-        slideW = WORKFLOW_NATURAL_WIDTH;
-        gap = 36;
+      if (viewportW >= 1000) {
+        slideW = Math.min(760, Math.max(640, Math.round(railRect.width * 0.79)));
+        gap = 32;
       } else if (viewportW >= 768) {
-        slideW = Math.min(
-          WORKFLOW_NATURAL_WIDTH,
-          Math.max(540, Math.round(viewportW - anchorLeft - 140)),
-        );
-        gap = 28;
+        slideW = Math.min(720, Math.max(520, Math.round(viewportW - anchorLeft - 120)));
+        gap = 24;
       } else {
         slideW = Math.max(280, Math.round(viewportW - 2 * anchorLeft));
         gap = 16;
@@ -388,9 +384,13 @@ export function WorkflowAtelierShowcase({
     copy.title[1],
     copy.highlightPhrase,
   );
-  const joinWithSpace = locale !== "zh-CN" && locale !== "ja";
-  const spreadVessel = active % 2 === 0;
   const activeStep = WORKFLOW_STEPS[active];
+  const vesselPhase =
+    activeStep.id === "docs" || activeStep.id === "data"
+      ? "plan"
+      : activeStep.id === "canvas" || activeStep.id === "device"
+        ? "design"
+        : "verify";
   const activeStepCopy = copy.showcase.steps[activeStep.id];
 
   const trackStyle = {
@@ -401,49 +401,69 @@ export function WorkflowAtelierShowcase({
     <div className="wfa-root" ref={frame} onFocus={handleFocus} onBlur={handleBlur}>
       <div className="wfa-head">
         <h2 className="wfa-title">
-          <span>
-            {copy.title[0]}
-            {joinWithSpace ? " " : ""}
-            {line2Before}
+          <span className="wfa-title-line">{copy.title[0]}</span>
+          <span className="wfa-title-line">
+            {line2Before ? <span>{line2Before}</span> : null}
+            {highlightWord ? (
+              <span className="wfa-uwrap">
+                <span>{highlightWord}</span>
+                <svg
+                  className="wfa-ustroke"
+                  viewBox="0 0 198 18"
+                  fill="none"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M2 13.8 C 58 5.2, 138 4.8, 196 10.6"
+                    stroke="currentColor"
+                    strokeWidth="4.4"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
+            ) : null}
+            {line2After ? <span>{line2After}</span> : null}
+            <button
+              type="button"
+              className="wfa-vessel-btn"
+              data-phase={vesselPhase}
+              data-markdown-ignore="true"
+              aria-label={copy.vesselWidgetLabel}
+              onClick={() => stepNext(true)}
+            >
+              <span className="wfa-v-head" aria-hidden="true">
+                <i className="wfa-v-dot wfa-v-dot--red" />
+                <i className="wfa-v-dot wfa-v-dot--amber" />
+                <i className="wfa-v-dot wfa-v-dot--green" />
+              </span>
+              <span className="wfa-v-body" aria-hidden="true">
+                <span className="wfa-v-pane wfa-v-pane--plan">
+                  <i className="wfa-v-line wfa-v-line--lead" />
+                  <i className="wfa-v-line wfa-v-line--full" />
+                  <i className="wfa-v-line wfa-v-line--short" />
+                </span>
+                <span className="wfa-v-pane wfa-v-pane--design">
+                  <i className="wfa-v-bar" />
+                  <span className="wfa-v-tiles">
+                    <i className="wfa-v-tile" />
+                    <i className="wfa-v-tile" />
+                  </span>
+                </span>
+                <span className="wfa-v-pane wfa-v-pane--verify">
+                  <svg viewBox="0 0 16 16" fill="none">
+                    <path
+                      d="M3.5 8.5L6.5 11.5L12.5 4.8"
+                      stroke="currentColor"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </span>
+              </span>
+            </button>
           </span>
-          {highlightWord ? (
-            <span className="wfa-uwrap">
-              <span>{highlightWord}</span>
-              <svg
-                className="wfa-ustroke"
-                viewBox="0 0 198 18"
-                fill="none"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M2 13.8 C 58 5.2, 138 4.8, 196 10.6"
-                  stroke="currentColor"
-                  strokeWidth="4.4"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </span>
-          ) : null}
-          {line2After ? <span>{line2After}</span> : null}
-          <button
-            type="button"
-            className="wfa-vessel-btn"
-            data-spread={spreadVessel ? "true" : undefined}
-            data-markdown-ignore="true"
-            aria-label={copy.vesselWidgetLabel}
-            onClick={() => stepNext(true)}
-          >
-            <span className="wfa-v-chip wfa-v-chip--canvas" aria-hidden="true">
-              <Stroke d={D.layoutTemplate} size={12} width={2.3} />
-            </span>
-            <span className="wfa-v-chip wfa-v-chip--verify" aria-hidden="true">
-              <Stroke d={D.check} size={12} width={2.6} />
-            </span>
-            <span className="wfa-v-app" aria-hidden="true">
-              <Image src="/app-icon.png" alt="" width={64} height={64} />
-            </span>
-          </button>
         </h2>
 
         <div className="wfa-subrow">

@@ -18,8 +18,8 @@
   width: 100vw;
   margin-inline: calc(50% - 50vw);
   overflow-x: clip;
-  --inner: 1184px;
-  --pad: clamp(22px, 4.6vw, 68px);
+  --inner: calc(var(--site-max) - 2 * var(--edge));
+  --pad: calc(var(--site-margin) + var(--edge));
   --muted: var(--ink-2);
 }
 :where(.rc-page) button {

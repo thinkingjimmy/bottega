@@ -55,9 +55,11 @@ interface HeroCopy {
 
 export function DesignNotesShowcase({
   copy,
+  action,
   notes,
 }: {
   copy: HeroCopy;
+  action: ReactNode;
   notes: readonly DesignNoteSlot[];
 }) {
   const [filter, setFilter] = useState<DesignNoteFilter>("all");
@@ -301,6 +303,7 @@ export function DesignNotesShowcase({
             </span>
           </h1>
           <p className={styles.lead}>{introduction}</p>
+          <div className={styles.actions}>{action}</div>
         </div>
 
         <div className={styles.stage} ref={stageRef} data-markdown-ignore="true">

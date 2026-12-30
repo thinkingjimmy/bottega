@@ -16,14 +16,12 @@ export function AtlasHero({
   limit,
   sentence,
   showBrief,
-  showDevelopment,
 }: {
   deck: string;
   action: ReactNode;
   limit: number;
   sentence: string;
   showBrief: () => void;
-  showDevelopment: (tab: number) => void;
 }) {
   const { copy } = useGuide();
   const { screens } = copy.ui;
@@ -140,12 +138,6 @@ export function AtlasHero({
                   Updated download.ts and TrailDetail.tsx
                 </p>
               )}
-              <a href="#develop" className="at-change" onClick={() => showDevelopment(1)}>
-                <ToolIcon tool="changes" />
-                {copy.ui.filesChanged} <span>+8</span>
-                <em>−2</em>
-                <Stroke d={D.arrowUpRight} size={13} />
-              </a>
               <FileLink
                 tool="design"
                 onClick={() => {
@@ -174,7 +166,7 @@ export function AtlasHero({
                 ))}
               </ul>
               <p>
-                <a className="at-link" href="#develop" onClick={() => showDevelopment(0)}>
+                <a className="at-link" href="#develop">
                   {copy.ui.tryBookmark}
                 </a>
               </p>

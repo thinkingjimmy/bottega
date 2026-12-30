@@ -66,7 +66,7 @@
 }
 .at-start {
   top: 128px;
-  left: calc(50% - min(36vw, 660px));
+  left: calc(50% - min(41vw, 610px));
   padding: 12px;
   transform: rotate(-6deg);
 }
@@ -86,7 +86,7 @@
 }
 .at-ridge {
   top: 112px;
-  right: calc(50% - min(39vw, 720px));
+  right: calc(50% - min(41vw, 620px));
   flex-direction: column;
   align-items: center;
   gap: 2px;
@@ -96,25 +96,35 @@
 }
 .at-section {
   position: relative;
-  width: min(1160px, 100vw - 244px);
-  margin: 144px auto 0;
-  scroll-margin-top: 28px;
+  container-type: inline-size;
+  width: min(
+    calc(var(--site-max) - 2 * var(--edge)),
+    calc(100vw - 2 * var(--site-margin) - 2 * var(--edge))
+  );
+  margin: 132px auto 0;
+  scroll-margin-top: 96px;
 }
 #plan.at-section {
-  margin-top: 121px;
+  margin-top: 112px;
 }
 .at-intro {
   display: flex;
   flex-direction: column;
   align-items: start;
-  margin: 0 var(--edge-space) 34px;
+  margin: 0 0 32px;
   gap: 13px;
 }
 .at-intro h2 {
-  font-size: clamp(38px, 3.53vw, 50px);
+  font-size: clamp(32px, 2.9vw, 42px);
   font-weight: 450;
-  letter-spacing: -0.035em;
-  line-height: 1.1;
+  letter-spacing: -0.032em;
+  line-height: 1.14;
+  text-wrap: balance;
+}
+.at-intro h2:is(:lang(zh), :lang(ja)) {
+  font-weight: 500;
+  letter-spacing: -0.022em;
+  line-height: 1.2;
 }
 .at-intro p {
   max-width: min(100%, 634px);
@@ -123,6 +133,16 @@
   line-height: 1.6;
   letter-spacing: -0.01em;
   text-wrap: pretty;
+}
+.at-intro-row {
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px 32px;
+}
+.at-intro-aside {
+  flex: none;
 }
 .at-intro b {
   white-space: nowrap;
@@ -221,7 +241,8 @@
 }
 .at-tabs {
   display: flex;
-  border-bottom: 1px solid var(--line-2);
+  gap: 0 12px;
+  border-bottom: 1px solid var(--line);
   margin: 0 0 26px;
   position: relative;
 }
@@ -229,31 +250,88 @@
   flex: 1;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 9px;
-  padding: 14px 4px;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 13px 12px 13px 0;
   margin-bottom: -1px;
   cursor: pointer;
   background: none;
   border: 0;
   border-bottom: 2px solid transparent;
   font-size: 14px;
-  font-weight: 510;
-  color: var(--ink-2);
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  color: var(--ink-3);
+  transition:
+    color 180ms ease,
+    border-color 200ms ease;
 }
-.at-tabs button:hover,
+.at-tabs button:hover {
+  color: var(--ink);
+}
 .at-tabs button[aria-pressed="true"] {
   color: var(--ink);
-  border-color: var(--cobalt);
+  border-bottom-color: var(--ink);
 }
 .at-tabs button[aria-pressed="true"] svg {
-  color: var(--cobalt);
+  color: var(--ink);
 }
 .at-tabs button span:last-child {
   display: none;
 }
+.at-tabs--capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
+  border-bottom: 0;
+  border-radius: 12px;
+  background: #f2f2f0;
+  border: 1px solid rgba(22, 22, 24, 0.07);
+  box-shadow: inset 0 1px 2px rgba(16, 18, 22, 0.05);
+}
+[data-theme="dark"] .at-tabs--capsule {
+  background: #222227;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.32);
+}
+.at-tabs--capsule button {
+  flex: none;
+  justify-content: center;
+  height: 36px;
+  padding: 0 14px;
+  margin-bottom: 0;
+  border: 0;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 540;
+  letter-spacing: -0.012em;
+  color: var(--ink-3);
+  white-space: nowrap;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease;
+}
+.at-tabs--capsule button:hover {
+  color: var(--ink);
+}
+.at-tabs--capsule button[aria-pressed="true"] {
+  background: var(--ground);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px rgba(22, 22, 24, 0.07),
+    0 3px 10px -3px rgba(16, 18, 22, 0.14);
+}
+[data-theme="dark"] .at-tabs--capsule button[aria-pressed="true"] {
+  background: #2c2c34;
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
 #plan .at-intro {
-  margin-bottom: 23px;
+  margin-bottom: 26px;
 }
 #analyze .at-tabs {
   margin: 0 0 32px;
@@ -262,7 +340,10 @@
   margin-bottom: 29px;
 }
 #analyze.at-section {
-  width: min(1112px, 100vw - 250px);
+  width: min(
+    calc(var(--site-max) - 2 * var(--edge)),
+    calc(100vw - 2 * var(--site-margin) - 2 * var(--edge))
+  );
 }
 .atlas :is(a, button, input, select, textarea, summary):focus-visible {
   outline: 2px solid var(--cobalt);
@@ -286,11 +367,6 @@
     transform: rotate(-7deg);
     white-space: nowrap;
   }
-  #develop .at-landmark {
-    left: auto;
-    right: calc(100% + 2vw);
-    transform: rotate(7deg);
-  }
   #launch .at-landmark {
     top: 42%;
     transform: rotate(5deg);
@@ -304,42 +380,24 @@
     align-items: center;
     text-align: center;
   }
-  #develop .at-intro {
-    align-items: flex-end;
-    text-align: right;
-  }
-  #develop .at-waypoint summary {
-    padding-inline: 13px 0;
-  }
-  #develop .at-badge {
-    order: 3;
-  }
-  #develop .at-waypoint nav {
-    left: auto;
-    right: 0;
-  }
   :is(#design, #develop) .at-tabs {
     display: none;
   }
 }
 @media (max-width: 1240px) {
-  .at-section,
-  #analyze.at-section {
-    width: min(100vw - 124px, 1080px);
-  }
   .at-start {
-    left: 7%;
+    left: 4%;
   }
   .at-ridge {
-    right: 7%;
+    right: 4%;
   }
 }
 @media (max-width: 1010px) {
   .at-start {
-    left: 3%;
+    left: 2%;
   }
   .at-ridge {
-    right: 3%;
+    right: 2%;
   }
 }
 @media (max-width: 860px) {
@@ -373,14 +431,32 @@
   }
   .at-section,
   #analyze.at-section {
-    width: min(100vw - 32px, 650px);
-    margin-top: 124px;
-    scroll-margin-top: 12px;
+    width: min(100vw - 2 * var(--site-margin) - 2 * var(--edge), 650px);
+    margin-top: 112px;
+    scroll-margin-top: 84px;
   }
   .at-intro,
   #analyze .at-intro {
     gap: 11px;
-    margin: 0 16px 22px;
+    margin: 0 0 22px;
+  }
+  .at-intro-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .at-intro-aside {
+    width: 100%;
+  }
+  .at-tabs--capsule {
+    display: flex;
+    width: 100%;
+    margin: 0;
+  }
+  .at-tabs--capsule button {
+    flex: 1;
+    height: 36px;
+    padding: 0 10px;
   }
   .at-intro h2 {
     font-size: clamp(29px, 7.8vw, 40px);

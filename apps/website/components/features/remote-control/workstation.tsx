@@ -1,22 +1,20 @@
 /**
- * [INPUT]: The Bottega sidebar, conversation, composer and Mac hardware silhouettes.
- * [OUTPUT]: A static desk with animated skeleton rows and completion paths controlled by the parent phase.
- * [POS]: Server-rendered artwork in the Remote Control notification scene.
+ * [INPUT]: The Bottega sidebar, conversation, composer, anodized Studio Display hardware, and bottom completion arc.
+ * [OUTPUT]: A sculpted Studio Display with animated Bottega thread progress and a bottom-routed flying completion parcel into the iPhone.
+ * [POS]: Server-rendered hardware artwork in the Remote Control A1 notification scene.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 export function Workstation() {
   return (
     <>
-      {" "}
       <div className="workstation">
-        <div className="desk-light"></div>
-        <div className="stand-shade"></div>
-        <div className="stand"></div>
-        <div className="foot"></div>
+        <div className="stand-shade" />
+        <div className="stand" />
+        <div className="foot" />
         <div className="monitor">
           <div className="face">
-            <i className="camera"></i>
+            <i className="camera" />
             <div className="screen">
               <svg
                 className="work-wall"
@@ -124,7 +122,7 @@ export function Workstation() {
                         <rect x="11" y="5.5" width="9" height="9" rx="2.7" />
                         <rect x="26" y="7" width="52" height="6" rx="3" />
                       </g>
-                      <g transform="translate(0 105)">
+                      <g transform="translate(0 108)">
                         <rect
                           x="5"
                           width="86"
@@ -135,7 +133,7 @@ export function Workstation() {
                         <rect x="11" y="5.5" width="9" height="9" rx="2.7" />
                         <rect x="26" y="7" width="40" height="6" rx="3" />
                       </g>
-                      <g transform="translate(0 124)">
+                      <g transform="translate(0 130)">
                         <rect
                           x="5"
                           width="86"
@@ -145,17 +143,6 @@ export function Workstation() {
                         />
                         <rect x="11" y="5.5" width="9" height="9" rx="2.7" />
                         <rect x="26" y="7" width="47" height="6" rx="3" />
-                      </g>
-                      <g transform="translate(0 143)">
-                        <rect
-                          x="5"
-                          width="86"
-                          height="20"
-                          rx="5"
-                          fill="var(--selected-fill, transparent)"
-                        />
-                        <rect x="11" y="5.5" width="9" height="9" rx="2.7" />
-                        <rect x="26" y="7" width="34" height="6" rx="3" />
                       </g>
                       <circle cx="16" cy="186" r="5.5" />
                       <rect x="27" y="183" width="30" height="6" rx="3" />
@@ -209,7 +196,7 @@ export function Workstation() {
                       <path
                         className="done-mark"
                         d="M-4.8-.4l3.35 3.45 6.4-6.65"
-                        stroke="white"
+                        stroke="#34d399"
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         strokeWidth="2.45"
@@ -270,83 +257,89 @@ export function Workstation() {
             </div>
           </div>
         </div>
-        <div className="input-set" aria-hidden="true">
-          <div className="keys">
-            <div className="keys-top"></div>
-            <div className="keys-base"></div>
-          </div>
-          <div className="mouse"></div>
-        </div>
-        <Plant />
       </div>
-      <svg className="route across" viewBox="0 0 226 144" fill="none" aria-hidden="true">
+
+      {/* Bottom Signal Arc Sweeping Underneath the Studio Display Up Into the iPhone */}
+      <svg className="route across" viewBox="0 0 320 155" fill="none" aria-hidden="true">
         <defs>
-          <linearGradient id="blue-across" x1="0" x2="0.2" y1="0" y2="1">
-            <stop stopColor="#5a9aff" />
-            <stop offset=".6" stopColor="#2867f6" />
-            <stop offset="1" stopColor="#134edc" />
+          <linearGradient id="rc-arc-bottom" x1="0" y1="0.2" x2="1" y2="0.4">
+            <stop offset="0%" stopColor="#188c66" stopOpacity="0.24" />
+            <stop offset="52%" stopColor="#188c66" stopOpacity="0.72" />
+            <stop offset="100%" stopColor="#2563eb" stopOpacity="0.78" />
+          </linearGradient>
+          <linearGradient id="ink-across" x1="0" x2="0.2" y1="0" y2="1">
+            <stop stopColor="#2e2e36" />
+            <stop offset=".6" stopColor="#1b1b20" />
+            <stop offset="1" stopColor="#111115" />
           </linearGradient>
         </defs>
         <path
-          d="M8 77C38 -14 164 -20 216 132"
-          stroke="currentColor"
-          opacity=".62"
-          strokeWidth="3"
+          d="M38 14 C 68 128, 214 138, 294 64"
+          stroke="url(#rc-arc-bottom)"
+          strokeWidth="2.4"
           strokeLinecap="round"
-          strokeDasharray=".5 9.5"
+          strokeDasharray="3 8.5"
         />
         <path
-          d="M202 126l14 8 6-14"
-          stroke="currentColor"
+          d="M279 65 L295 63 L291 79"
+          stroke="#2563eb"
+          strokeOpacity="0.72"
           strokeLinejoin="round"
           strokeLinecap="round"
-          strokeWidth="2.8"
+          strokeWidth="2.4"
         />
         <g className="parcel">
           <g className="receipt">
-            <circle r="20" fill="url(#blue-across)" stroke="#fff" strokeWidth="2.5" />
-            <circle r="18" stroke="#bedaff" strokeWidth=".85" opacity=".86" />
+            <circle r="19" fill="url(#ink-across)" stroke="#ffffff" strokeWidth="2.5" />
+            <circle r="17" stroke="#ffffff" strokeWidth=".85" opacity=".24" />
             <path
-              d="M-8 0l5.5 5.5L8.5-6"
-              stroke="white"
-              strokeWidth="3.5"
+              d="M-7.5 0 L-2.2 5.2 L8 -5.5"
+              stroke="#34d399"
+              strokeWidth="3.3"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
           </g>
         </g>
       </svg>
-      <svg className="route vertical" viewBox="0 0 105 182" fill="none" aria-hidden="true">
+
+      {/* Mobile Vertical Signal Arc Sweeping From Below the Studio Display Into the iPhone Left Edge */}
+      <svg className="route vertical" viewBox="0 0 150 150" fill="none" aria-hidden="true">
         <defs>
-          <linearGradient id="blue-vertical" x1="0" x2="0.2" y1="0" y2="1">
-            <stop stopColor="#5a9aff" />
-            <stop offset=".6" stopColor="#2867f6" />
-            <stop offset="1" stopColor="#134edc" />
+          <linearGradient id="rc-arc-vertical" x1="0.2" y1="0" x2="0.9" y2="1">
+            <stop offset="0%" stopColor="#188c66" stopOpacity="0.28" />
+            <stop offset="55%" stopColor="#188c66" stopOpacity="0.76" />
+            <stop offset="100%" stopColor="#2563eb" stopOpacity="0.82" />
+          </linearGradient>
+          <linearGradient id="ink-vertical" x1="0" x2="0.2" y1="0" y2="1">
+            <stop stopColor="#2e2e36" />
+            <stop offset=".6" stopColor="#1b1b20" />
+            <stop offset="1" stopColor="#111115" />
           </linearGradient>
         </defs>
         <path
-          d="M8 13C103 5 111 120 25 169"
-          stroke="currentColor"
-          opacity=".62"
-          strokeWidth="3"
+          d="M52 10 C 12 72, 34 128, 128 122"
+          stroke="url(#rc-arc-vertical)"
+          strokeWidth="2.4"
           strokeLinecap="round"
-          strokeDasharray=".5 9.5"
+          strokeDasharray="3 8.5"
         />
         <path
-          d="M29 155l-5 15 16 1"
-          stroke="currentColor"
+          d="M115 113 L129 122 L117 132"
+          stroke="#2563eb"
+          strokeOpacity="0.76"
           strokeLinejoin="round"
           strokeLinecap="round"
-          strokeWidth="2.8"
+          strokeWidth="2.4"
         />
         <g className="parcel">
           <g className="receipt">
-            <circle r="20" fill="url(#blue-vertical)" stroke="#fff" strokeWidth="2.5" />
-            <circle r="18" stroke="#bedaff" strokeWidth=".85" opacity=".86" />
+            <circle r="19" fill="url(#ink-vertical)" stroke="#ffffff" strokeWidth="2.5" />
+            <circle r="17" stroke="#ffffff" strokeWidth=".85" opacity=".24" />
             <path
-              d="M-8 0l5.5 5.5L8.5-6"
-              stroke="white"
-              strokeWidth="3.5"
+              d="M-7.5 0 L-2.2 5.2 L8 -5.5"
+              stroke="#34d399"
+              strokeWidth="3.3"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
@@ -354,95 +347,5 @@ export function Workstation() {
         </g>
       </svg>
     </>
-  );
-}
-function Plant() {
-  return (
-    <div className="plant" aria-hidden="true">
-      <svg viewBox="0 0 155 198" fill="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="porcelain">
-            <stop stopColor="#cb9d7b" />
-            <stop offset=".07" stopColor="#e6c5a0" />
-            <stop offset=".29" stopColor="#ffe9c9" />
-            <stop offset=".62" stopColor="#f0c9a2" />
-            <stop offset=".91" stopColor="#d09d77" />
-            <stop offset="1" stopColor="#c69370" />
-          </linearGradient>
-          <linearGradient id="pot-shadow" x1="0" y1="0" x2="0" y2="1">
-            <stop stopColor="#692b16" stopOpacity=".32" />
-            <stop offset=".25" stopColor="#b37840" stopOpacity="0" />
-            <stop offset=".87" stopColor="#ac7445" stopOpacity=".04" />
-            <stop offset="1" stopColor="#682f13" stopOpacity=".31" />
-          </linearGradient>
-          <linearGradient id="leaf" x1=".3" y1="0" x2=".7" y2="1">
-            <stop stopColor="#7bb657" />
-            <stop offset=".48" stopColor="#3c904d" />
-            <stop offset="1" stopColor="#0e563d" />
-          </linearGradient>
-          <linearGradient id="leaf-dark" x1=".25" x2=".8" y1=".98" y2=".1">
-            <stop stopColor="#104a32" />
-            <stop offset=".55" stopColor="#2d7e40" />
-            <stop offset="1" stopColor="#62a54d" />
-          </linearGradient>
-          <linearGradient id="leaf-lit" x1=".5" y1="0" x2=".35" y2="1">
-            <stop stopColor="#a9c85e" />
-            <stop offset=".54" stopColor="#639e3e" />
-            <stop offset="1" stopColor="#277246" />
-          </linearGradient>
-          <radialGradient id="pot-ground">
-            <stop stopColor="#381e14" stopOpacity=".39" />
-            <stop offset="1" stopColor="#222331" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <ellipse cx="80" cy="187" rx="76" ry="11" fill="url(#pot-ground)" />
-        <ellipse cx="79" cy="187" rx="41" ry="4.5" fill="url(#pot-ground)" />
-        <path
-          d="M36 126q42-9 83 0l-8 54q-1 7-10 7.5-24 2.5-47 0-9-.6-10-7Z"
-          fill="url(#porcelain)"
-        />
-        <path
-          d="M36 126q42-9 83 0l-8 54q-1 7-10 7.5-24 2.5-47 0-9-.6-10-7Z"
-          fill="url(#pot-shadow)"
-        />
-        <path
-          d="M33 123q42-7 89 0l-1 9q0 2-4 2-37 4-80 0-3 0-3-2Z"
-          fill="url(#porcelain)"
-          stroke="#8f664d"
-          strokeOpacity=".27"
-        />
-        <ellipse cx="77.5" cy="123" rx="44.4" ry="4.7" fill="#edcfad" />
-        <ellipse cx="77.5" cy="123.1" rx="40" ry="3.4" fill="#65473a" />
-        <g strokeLinecap="round">
-          <path
-            d="M75 124c4-37-16-57-9-101M80 124c0-35 5-48 25-75M89 124q5-18 35-35M66 124Q61 94 28 71"
-            stroke="#34643b"
-            strokeWidth="2.7"
-          />
-          <path
-            d="M75 124c4-37-16-57-9-101M80 124c0-35 5-48 25-75"
-            stroke="#91ae58"
-            strokeWidth="1"
-          />
-        </g>
-        <path d="M70 67C33 59 39 17 62 6q45 13 8 61Z" fill="url(#leaf)" />
-        <path d="M62 6c-6 21-1 45 8 61C45 55 34 22 62 6" fill="#c3de73" opacity=".23" />
-        <path d="M72 71Q59 42 62 11" stroke="#c8dc7a" strokeOpacity=".54" />
-        <path d="M93 71c-12-36 21-56 45-42 7 24-20 52-45 42Z" fill="url(#leaf-dark)" />
-        <path d="M93 71q25-34 45-42-40-14-45 42Z" fill="#cfdf82" opacity=".26" />
-        <path d="M89 78q18-29 43-45" stroke="#c5d879" strokeOpacity=".48" />
-        <path d="M50 90C23 94 3 70 11 44Q58 36 50 90Z" fill="url(#leaf-lit)" />
-        <path d="M11 44c4 18 23 37 39 46-27 5-44-17-39-46Z" fill="#113f30" opacity=".22" />
-        <path d="M54 96C39 72 27 62 14 48" stroke="#e1eaa6" strokeOpacity=".55" />
-        <path d="M90 106c3-31 49-47 62-27-7 27-37 39-62 27Z" fill="url(#leaf)" />
-        <path d="M90 106c24-21 43-26 62-27-9 21-32 35-62 27Z" fill="#145439" opacity=".36" />
-        <path d="M89 107q23-23 60-28" stroke="#b8da8b" strokeOpacity=".64" />
-        <path d="M85 121c-1-34-55-34-75-6 35-8 42 21 75 6Z" fill="url(#leaf-dark)" />
-        <path d="M10 115c19-25 51-26 70-1-31-12-41-10-70 1Z" fill="#d6e289" opacity=".26" />
-        <path d="M74 121C54 94 60 74 87 61c13 16 5 48-13 60Z" fill="url(#leaf-lit)" />
-        <path d="M74 121Q75 93 87 61c10 20 7 43-13 60Z" fill="#317637" opacity=".5" />
-        <path d="M103 123q13-12 26-9c-9 4-14 9-26 9Z" fill="#477d39" />
-      </svg>
-    </div>
   );
 }

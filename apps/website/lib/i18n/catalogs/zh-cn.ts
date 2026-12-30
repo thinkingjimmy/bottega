@@ -129,8 +129,9 @@ export const zhCN = {
     },
     threadDirectory: {
       label: "对话目录",
-      title: "按日期找回回复",
-      rationale: "记得周三选过封面？打开周三的目录，就能找到那条回复。今天的提问仍然逐条显示。",
+      title: "旧消息按天折叠，翻历史更清楚",
+      rationale:
+        "在 Codex 里，跨多天的长对话会把每轮消息平铺成一长排短线，找以前的内容只能逐条试。在 Bottega 里，往日记录自动按日期折叠成目录，今天的提问依然逐条展开。",
       demo: {
         marks: "{count} 条短线",
         turns: "{count} 轮对话",
@@ -218,10 +219,10 @@ export const zhCN = {
   common: { readMore: "了解更多" },
   home: {
     hero: {
-      title: ["不用懂代码，", "也能开发出好产品。"],
+      title: ["不用自己写代码", "也能做出好产品"],
       codeWord: "代码",
-      line2Split: ["也能开发出", "好产品。"],
-      description: "使用你已订阅的 AI Agent。你专注真实界面与体验把关，AI 负责把代码写完。",
+      line2Split: ["也能", "做出好产品"],
+      description: "直接用你已订阅的 AI Agent。你专注真实界面与体验，代码交给 AI 写完。",
       designDetailsCta: "探索设计细节",
       codeWidgetLabel: "在代码标签与终端输出之间切换代码卡片",
       duoWidgetLabel: "在一站式工作台与随时随地手机联动预览之间切换",
@@ -230,7 +231,7 @@ export const zhCN = {
       artifactChip: "一站式工作台",
     },
     workflow: {
-      title: ["从写需求、做设计，到验收上线，", "都在一个地方完成。"],
+      title: ["从写需求、做设计，到验收上线，", "都在一个地方完成"],
       highlightPhrase: "一个地方",
       vesselWidgetLabel: "切换到下一个工作流阶段",
       lede: "不用在文档、画布、模拟器、Issue 和 PR 之间来回切换。需求、设计稿、验收截图、代码评审和业务数据都留在同一个地方，AI 随时能读到完整上下文。",
@@ -465,7 +466,12 @@ export const zhCN = {
       },
     },
     agents: {
-      title: ["用手机遥控电脑干活，", "继续用你已有的 Agent 和订阅。"],
+      title: ["用手机遥控电脑干活，", "继续用你已有的 Agent 和订阅"],
+      phoneAnchor: "用手机",
+      highlightPhrase: "遥控电脑",
+      agentsAnchor: "Agent",
+      phoneWidgetLabel: "切换手机远程控制场景",
+      agentsWidgetLabel: "在已支持订阅列表中高亮对应 Agent",
       lede: "人在外面也能用手机给电脑上的 Agent 派活、看进度、批准修改。直接接入你已有的 AI 订阅，不用另买套餐，项目文件也始终留在你的电脑里。",
       featureCta: "了解远程控制",
       showcase: {
@@ -556,7 +562,13 @@ export const zhCN = {
       },
     },
     trust: {
-      title: ["代码开源，", "数据留在本机，", "不收集任何使用信息。"],
+      title: ["代码开源，数据留在本机，", "不收集任何使用信息"],
+      headline: {
+        line1: "代码开源，数据留在本机，",
+        line2Before: "不收集任何",
+        line2Highlight: "使用信息",
+        switchLabel: "拨动切换隐私验证项",
+      },
       lede: "Bottega 自研代码以 MIT 协议开源，不含统计、埋点或崩溃上报。每个 Agent 都直接使用你自己的官方账号登录。",
       github: "在 GitHub 查看",
       points: [
@@ -573,6 +585,77 @@ export const zhCN = {
           body: "不含分析、追踪或崩溃上报；除非你主动导出，运行日志只会留在本地。",
         },
       ],
+      console: {
+        tablistLabel: "本机核验 Bottega 开源与隐私",
+        tabs: [
+          {
+            badge: "MIT",
+            title: "MIT 开源核心",
+            body: "每一行代码和依赖都可自由审阅，随时 Fork 并自行编译桌面端安装包。",
+            commands: [
+              {
+                cmd: "gh repo fork thinkingjimmy/bottega --clone && head -1 bottega/LICENSE",
+                out: "✓ MIT License（自研核心完全开放审阅）",
+                tone: "ok",
+              },
+              {
+                cmd: "cd bottega && pnpm install && vp run dist:desktop:dmg",
+                out: "→ 桌面端安装包已输出到 release/",
+                tone: "text",
+              },
+              {
+                cmd: "shasum -a 256 release/Bottega-*.dmg",
+                out: "→ 每一版都可由你自己独立构建与校验",
+                tone: "muted",
+              },
+            ],
+          },
+          {
+            badge: "~/.bottega",
+            title: "保存在你的本地文件夹",
+            body: "应用状态保存在 ~/.bottega/userdata，每个项目的 Base 数据库则留在项目目录的 .bottega/data.db 中。",
+            commands: [
+              {
+                cmd: "ls -lh ~/.bottega/userdata/state.sqlite",
+                out: "✓ 本地 SQLite 文件，保存对话与应用状态",
+                tone: "ok",
+              },
+              {
+                cmd: 'sqlite3 -readonly ~/.bottega/userdata/state.sqlite ".tables"',
+                out: "→ 标准只读 SQLite 即可查看，不绑定云端账号",
+                tone: "text",
+              },
+              {
+                cmd: 'sqlite3 -readonly ./.bottega/data.db ".tables"',
+                out: "→ 在项目根目录运行，即可只读查看该项目的本地 Base 数据库",
+                tone: "muted",
+              },
+            ],
+          },
+          {
+            badge: "0 bytes",
+            title: "零遥测与追踪",
+            body: "不含分析、追踪或崩溃上报；除非你主动导出，运行日志只会留在本地。",
+            commands: [
+              {
+                cmd: "pnpm why posthog-js @sentry/browser mixpanel-browser",
+                out: "✓ 没有分析或跟踪相关的依赖",
+                tone: "ok",
+              },
+              {
+                cmd: 'rg -n "telemetry|analytics|sentry" apps/server apps/web',
+                out: "→ 0 处产品上报端点",
+                tone: "text",
+              },
+              {
+                cmd: "ls ~/.bottega/logs",
+                out: "→ 仅保留本地运行日志，不会自动上传",
+                tone: "muted",
+              },
+            ],
+          },
+        ],
+      },
       showcase: {
         ariaLabel: "开源源码与零遥测校验",
         cardTitle: "审阅源码并自行构建",
@@ -649,6 +732,8 @@ export const zhCN = {
     },
     faq: {
       title: "常见问题",
+      highlightPhrase: "常见",
+      widgetLabel: "切换到下一条常见问题",
       lede: "还有其他问题？Bottega 开发者会阅读每一条 issue。",
       issues: "去 GitHub 提问",
       items: [
@@ -671,7 +756,7 @@ export const zhCN = {
         {
           question: "我的数据存在哪里？",
           answer:
-            "保存在你指定的本地文件夹里。对话、附件、项目、Base、App 和 Skills 都是普通可读文件，直接复制整个文件夹就能备份。",
+            "保存在你自己的电脑上。应用状态与对话存在 ~/.bottega/userdata，每个项目的 Base 数据库则留在各自项目目录的 .bottega/data.db 中，均为标准本地文件。",
         },
         {
           question: "远程控制时，对话会被别人看到吗？",
@@ -1098,7 +1183,7 @@ export const zhCN = {
         "在 Bottega 里和 Agent 一起设计、开发并发布徒步应用。修改文档、试用原型、检查代码、分析下载数据，再剪一段发布视频。",
       label: "All-in-one",
       menuCopy: "从初稿到发布，和 Agent 一起做完一个项目。",
-      deck: "Open Artifact 就像聊天旁的一套办公软件。",
+      deck: "聊天旁边自带文档、白板、画布、真机模拟器、表格和视频剪辑工具。",
     },
     "remote-control": {
       metaTitle: "远程控制 — 手机与多设备操控本机 Agent",
@@ -1107,7 +1192,7 @@ export const zhCN = {
       label: "远程控制",
       menuCopy: "让 Mac 继续工作，随时用手机或平板查看进度。",
       title: "用 6 月回顾演示文稿体验远程控制",
-      headline: ["赶上", "末班车。", "改完", "演示稿。"],
+      headline: ["出门", "在路上", "手机远程改", "电脑文件"],
       deck: "Agent 已经在办公室的 Mac 上起草了明天的演示稿。",
       connect: "通过 Bottega Connect，你可以在手机上查看幻灯片，随时让 Agent 修改。",
       mobileDeck: "用 Bottega Connect 在手机上查看 Mac 里的演示稿，随时让 Agent 修改。",
@@ -1145,11 +1230,11 @@ export const zhCN = {
       space: "空间",
       projects: "项目",
       ask: "询问 Agent",
-      away: ["离开工位，", "工作继续。"],
+      away: ["离开工位，", "任务照常推进"],
       awayCopy: "用手机给 Mac 下达任务。每完成一项，Bottega 都会通知你。",
       date: "6 月 30 日 星期一",
       ago: "{count} 分钟前",
-      privacy: "文件始终留在你的 Mac 上。",
+      privacy: "文件始终留在你的 Mac 上",
       local: "即使用手机提出修改，Agent 处理的也是 Mac 上的原稿。演示稿和对话都保存在这台 Mac 上。",
       relay: "Bottega Connect 会优先让设备直连。需要中继时，中继只实时转发数据，不保存文件或对话。",
       disclosure: "中继能看到什么",
@@ -1243,19 +1328,19 @@ export const zhCN = {
         networkExample: ["只显示移动网络会话。", "图表已筛选为仅显示移动网络。"],
         filmExample: ["把片尾改成「{title}」", "已更新最后一个镜头的标题。"],
       },
-      example: "和 Agent 一起为徒步应用 Weekend Atlas 加上离线地图，直接动手改它做的每份文件。",
-      first: "从第一份",
-      draft: "草稿",
-      to: "到能用的",
-      app: "应用。",
+      example: "下面以徒步应用 Weekend Atlas 为例，你可以直接点开试用每一步。",
+      first: "写需求、做",
+      draft: "设计",
+      to: "开发到上线",
+      app: "一站搞定",
       start: "回到起点",
       steps: ["规划", "设计", "开发", "分析", "发布"],
       titles: [
-        "没信号时，地图怎么办？",
-        "先走一遍保存流程。",
-        "让收藏按钮真的能用。",
-        "让地图下载更快。",
-        "用短片介绍新功能。",
+        "和 AI 一起确定需求文档、理清用户流程",
+        "写代码前，先测试产品原型",
+        "完成开发，直接打开模拟器体验",
+        "上线前，直接用数据验证产品表现",
+        "最后让 AI 剪产品发布短片",
       ],
       plan: [
         "像用 Word 一样，在{docs}里和 Agent 一起修改下载规则。",
@@ -1266,8 +1351,8 @@ export const zhCN = {
         "在{styles}里统一管理项目的颜色和按钮样式。",
       ],
       develop: [
-        "让 Agent 实现离线保存，在{changes}里逐行检查代码。",
-        "再用聊天旁的虚拟手机，也就是{simulator}，试试收藏按钮。",
+        "让 Agent 实现离线保存功能，直接在聊天旁的{simulator}里点开体验。",
+        "不用来回切应用，像真机一样点收藏，立刻验证离线提示和保存流程。",
       ],
       analyze: [
         "像用 Excel 一样，在{sheets}里计算每条路线占用的空间。",

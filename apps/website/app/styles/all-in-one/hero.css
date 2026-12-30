@@ -91,8 +91,11 @@
 .at-portrait {
   position: relative;
   container-type: inline-size;
-  width: min(1320px, 100%);
-  margin: 50px auto 0;
+  width: min(
+    calc(var(--site-max) - 2 * var(--edge)),
+    calc(100vw - 2 * var(--site-margin) - 2 * var(--edge))
+  );
+  margin: 46px auto 0;
 }
 .at-card {
   width: 264px;
@@ -119,12 +122,13 @@
   color: var(--ink);
 }
 .at-brief {
-  left: 1%;
+  left: -82px;
   padding: 19px;
   transform: rotate(-6deg);
   max-height: 324px;
   overflow: hidden;
   overflow-wrap: anywhere;
+  zoom: 0.86;
 }
 .at-brief strong {
   font: 600 30px/0.99 var(--font-serif);
@@ -146,9 +150,10 @@
   transform: translate(-14px, -8px) rotate(-8deg);
 }
 .at-poster {
-  right: 2%;
+  right: -76px;
   padding: 8px;
   transform: rotate(7deg);
+  zoom: 0.86;
 }
 .at-poster i {
   height: 300px;
@@ -166,7 +171,7 @@
 .at-portrait .at-hero-window {
   width: 1140px;
   height: 714px;
-  zoom: calc(81cqw / 1140px);
+  zoom: calc(100cqw / 1140px);
   margin-inline: auto;
   --sidebar-width: 220px;
   --preview-titlebar-height: 52px;
@@ -197,20 +202,6 @@
   border-bottom: 1px solid var(--app-border);
   width: 100%;
   padding-bottom: 8px;
-}
-.at-change {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 520;
-}
-.at-change span {
-  color: var(--green);
-}
-.at-change em {
-  color: #cf3b36;
-  font-style: normal;
 }
 .at-hero-window ul {
   padding-left: 18px;
@@ -383,15 +374,21 @@
 }
 @media (max-width: 1180px) {
   .at-portrait {
-    margin-top: 42px;
+    margin-top: 40px;
   }
   .at-portrait .at-hero-window {
-    zoom: calc(89cqw / 1140px);
+    zoom: calc(100cqw / 1140px);
     height: 675px;
   }
   .at-card {
-    top: 17%;
-    zoom: 0.8;
+    top: 18%;
+    zoom: 0.72;
+  }
+  .at-brief {
+    left: -38px;
+  }
+  .at-poster {
+    right: -36px;
   }
 }
 @media (max-width: 860px) {
@@ -399,13 +396,13 @@
     padding: 72px 10px 0;
   }
   .at-hero .hero-intro h1 {
-    font-size: clamp(29px, 8.45vw, 51px);
+    font-size: clamp(25px, 7.25vw, 48px);
   }
   .at-hero .hero-intro h1:is(:lang(zh), :lang(ja)) {
-    font-size: clamp(27px, 7.6vw, 48px);
+    font-size: clamp(25px, 7.2vw, 46px);
   }
   .at-hero .hero-intro h1:is(:lang(es), :lang(fr)) {
-    font-size: clamp(23px, 6.55vw, 44px);
+    font-size: clamp(20px, 5.9vw, 42px);
   }
   .at-hero .hero-intro p {
     font-size: 16px;

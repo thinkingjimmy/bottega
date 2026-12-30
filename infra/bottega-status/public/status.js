@@ -46,18 +46,35 @@ function preferences() {
   applyTheme();
   group.hidden = false;
 
-  const menu = document.querySelector(".language-menu");
+  const menus = [
+    document.querySelector(".language-menu"),
+    document.querySelector(".nav-menu"),
+  ].filter(Boolean);
   const closeOutside = (event) => {
-    if (menu.open && !menu.contains(event.target)) menu.open = false;
+    for (const menu of menus) {
+      if (menu.open && !menu.contains(event.target)) menu.open = false;
+    }
   };
   document.addEventListener("pointerdown", closeOutside);
   document.addEventListener("focusin", closeOutside);
   document.addEventListener("keydown", (event) => {
-    if (menu.open && event.key === "Escape") {
-      menu.open = false;
-      menu.querySelector("summary").focus();
+    if (event.key !== "Escape") return;
+    for (const menu of menus) {
+      if (menu.open) {
+        menu.open = false;
+        menu.querySelector("summary")?.focus();
+      }
     }
   });
+
+  const header = document.querySelector(".site-header");
+  if (header) {
+    const syncScroll = () => {
+      header.dataset.scrolled = window.scrollY > 8 ? "true" : "false";
+    };
+    syncScroll();
+    window.addEventListener("scroll", syncScroll, { passive: true });
+  }
 }
 
 function localTimes() {

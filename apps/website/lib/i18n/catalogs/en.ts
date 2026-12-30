@@ -130,9 +130,9 @@ export const en = {
     },
     threadDirectory: {
       label: "Thread directory",
-      title: "Find a reply by day.",
+      title: "Collapse past days in long threads.",
       rationale:
-        "Picked a cover on Wednesday? Open that day to find the reply. Today’s questions still get a mark each.",
+        "In Codex, a multi-day thread flattens every turn into one long row of unlabeled ticks, forcing you to hunt through them one by one. In Bottega, earlier days fold into a date-grouped directory while today’s questions stay expanded.",
       demo: {
         marks: "{count} marks",
         turns: "{count} turns",
@@ -264,8 +264,8 @@ export const en = {
       artifactChip: "All-in-one",
     },
     workflow: {
-      title: ["Plan it, design it, verify it.", "All in one place."],
-      highlightPhrase: "one place.",
+      title: ["Plan it, design it, verify it.", "All in one place"],
+      highlightPhrase: "one place",
       vesselWidgetLabel: "Glide to next workflow stage",
       lede: "No more switching between docs, design tools, simulators, issues, and PRs. Your specs, screens, captures, code reviews, and data all live in one place, so your AI keeps the full picture and never loses context.",
       featureCta: "Explore All-in-one",
@@ -508,8 +508,13 @@ export const en = {
     agents: {
       title: [
         "Prompt from your phone. Run on your computer.",
-        "With the Agents you already pay for.",
+        "With the Agents you already pay for",
       ],
+      phoneAnchor: "your phone.",
+      highlightPhrase: "your phone.",
+      agentsAnchor: "Agents",
+      phoneWidgetLabel: "Switch remote control scene on phone",
+      agentsWidgetLabel: "Highlight an Agent in the supported plans grid",
       lede: "Kick off tasks, follow live progress, and approve changes right from your phone. Every Agent runs locally on your computer with the subscriptions you already pay for, and your project files stay on your machine.",
       featureCta: "Explore Remote Control",
       showcase: {
@@ -602,7 +607,13 @@ export const en = {
       },
     },
     trust: {
-      title: ["Open source.", "Local files.", "Zero telemetry."],
+      title: ["Open source, local files,", "and zero telemetry"],
+      headline: {
+        line1: "Open source, local files,",
+        line2Before: "and ",
+        line2Highlight: "zero telemetry",
+        switchLabel: "Cycle open-source verification view",
+      },
       lede: "Bottega’s own code is MIT-licensed with no analytics, tracking, or crash reporting. Every Agent signs in directly with your own account.",
       github: "View on GitHub",
       points: [
@@ -619,6 +630,77 @@ export const en = {
           body: "No analytics, tracking, or crash reporting. Logs stay local unless you export them yourself.",
         },
       ],
+      console: {
+        tablistLabel: "Verify Bottega locally",
+        tabs: [
+          {
+            badge: "MIT",
+            title: "MIT-licensed core",
+            body: "Inspect every line and dependency, or fork and build your own desktop installer.",
+            commands: [
+              {
+                cmd: "gh repo fork thinkingjimmy/bottega --clone && head -1 bottega/LICENSE",
+                out: "✓ MIT License (core source open to audit)",
+                tone: "ok",
+              },
+              {
+                cmd: "cd bottega && pnpm install && vp run dist:desktop:dmg",
+                out: "→ Desktop installer written to release/",
+                tone: "text",
+              },
+              {
+                cmd: "shasum -a 256 release/Bottega-*.dmg",
+                out: "→ Build and verify every release independently",
+                tone: "muted",
+              },
+            ],
+          },
+          {
+            badge: "~/.bottega",
+            title: "Your local folder",
+            body: "App state lives in ~/.bottega/userdata and each project keeps its Base database in .bottega/data.db on disk.",
+            commands: [
+              {
+                cmd: "ls -lh ~/.bottega/userdata/state.sqlite",
+                out: "✓ Local SQLite file for threads and app state",
+                tone: "ok",
+              },
+              {
+                cmd: 'sqlite3 -readonly ~/.bottega/userdata/state.sqlite ".tables"',
+                out: "→ Read-only inspection with standard SQLite—no cloud lock-in",
+                tone: "text",
+              },
+              {
+                cmd: 'sqlite3 -readonly ./.bottega/data.db ".tables"',
+                out: "→ Run from a project root to inspect that project’s local Base database",
+                tone: "muted",
+              },
+            ],
+          },
+          {
+            badge: "0 bytes",
+            title: "Zero telemetry",
+            body: "No analytics, tracking, or crash reporting. Logs stay local unless you export them.",
+            commands: [
+              {
+                cmd: "pnpm why posthog-js @sentry/browser mixpanel-browser",
+                out: "✓ No analytics or tracking packages found",
+                tone: "ok",
+              },
+              {
+                cmd: 'rg -n "telemetry|analytics|sentry" apps/server apps/web',
+                out: "→ 0 product reporting endpoints",
+                tone: "text",
+              },
+              {
+                cmd: "ls ~/.bottega/logs",
+                out: "→ Logs stay on your machine, never uploaded automatically",
+                tone: "muted",
+              },
+            ],
+          },
+        ],
+      },
       showcase: {
         ariaLabel: "Open source and zero-telemetry verification",
         cardTitle: "Inspect & build from source",
@@ -694,7 +776,9 @@ export const en = {
       },
     },
     faq: {
-      title: "Questions, answered.",
+      title: "Questions, answered",
+      highlightPhrase: "answered",
+      widgetLabel: "Step to the next frequently asked question",
       lede: "Have another question? The team behind Bottega reads every issue.",
       issues: "Ask on GitHub",
       items: [
@@ -717,7 +801,7 @@ export const en = {
         {
           question: "Where is my data stored?",
           answer:
-            "In a folder you choose on your computer. Chats, attachments, Projects, Base, Apps, and Skills are saved as readable files—copy the folder to back everything up.",
+            "On your computer. App state and threads live in ~/.bottega/userdata, while each project keeps its own Base database in .bottega/data.db beside your project files—all in standard local formats.",
         },
         {
           question: "Can anyone read my Chats when I use remote control?",
@@ -1155,7 +1239,7 @@ export const en = {
         "Design, build, and launch a hiking app in Bottega. Edit a document, test a prototype, review code, analyze downloads, and make a video alongside your Agent.",
       label: "All-in-one",
       menuCopy: "Take a project from first draft to launch.",
-      deck: "Open Artifact is like an office suite beside your chat.",
+      deck: "Docs, Whiteboard, Design Canvas, Simulator, Sheets, and Motion sit right beside your chat.",
     },
     "remote-control": {
       metaTitle: "Remote Control — Steer Local Agents from Phone",
@@ -1164,7 +1248,7 @@ export const en = {
       label: "Remote Control",
       menuCopy: "Check in from your phone or tablet while your Mac works.",
       title: "Try Remote Control with the June review slides",
-      headline: ["Catch your", "train.", "Finish the", "deck."],
+      headline: ["On the", "go,", "control your", "Mac files"],
       deck: "Your Agent drafted tomorrow’s slides on your office Mac.",
       connect: "Use Bottega Connect to review them and ask for edits from your phone.",
       mobileDeck:
@@ -1214,12 +1298,12 @@ export const en = {
       space: "Space",
       projects: "Projects",
       ask: "Ask Agent",
-      away: ["Leave your desk.", "Keep working."],
+      away: ["Away from your desk,", "work keeps moving"],
       awayCopy:
         "Use your phone to start tasks on your Mac. Bottega notifies you as each one finishes.",
       date: "Monday, June 30",
       ago: "{count}m ago",
-      privacy: "Your files stay on your Mac.",
+      privacy: "Your files stay on your Mac",
       local:
         "Even when you ask for changes from your phone, your Agent edits the original deck on your Mac. Your slides and chats are saved there.",
       relay:
@@ -1349,20 +1433,19 @@ export const en = {
         ],
         filmExample: ["Change the ending to “{title}”", "I changed the title of the last shot."],
       },
-      example:
-        " Edit the files your Agent creates for Weekend Atlas, a hiking app that works offline.",
-      first: "From the first ",
-      draft: "draft",
-      to: "to a ",
-      app: " working app.",
+      example: " Try every step live below with Weekend Atlas, a hiking app that works offline.",
+      first: "Plan, ",
+      draft: "design",
+      to: "build & ship ",
+      app: " in one place",
       start: "Back to the start",
       steps: ["Plan", "Design", "Develop", "Analyze", "Launch"],
       titles: [
-        "Plan for a lost signal.",
-        "Walk through the app.",
-        "Make the bookmark work.",
-        "Make downloads faster.",
-        "Show hikers what’s new.",
+        "Finalize product specs and user flows with AI",
+        "Test the product prototype before coding",
+        "Once built, test it right in Simulator",
+        "Validate product metrics before launch",
+        "Finish with an AI-cut product launch film",
       ],
       plan: [
         "Use {docs} like Microsoft Word to edit the download rules with your Agent.",
@@ -1373,8 +1456,8 @@ export const en = {
         "Keep colors and buttons in {styles}, your project’s style guide.",
       ],
       develop: [
-        "Ask your Agent to build offline saving. Review each edit in {changes}.",
-        "Try it in the {simulator}, a virtual phone right beside your chat.",
+        "Ask your Agent to build offline saving, then try it right inside the {simulator} beside your chat.",
+        "Tap the bookmark on the virtual phone to verify the cellular warning and saved flow immediately.",
       ],
       analyze: [
         "Use {sheets} like Excel to calculate how much space each trail needs.",

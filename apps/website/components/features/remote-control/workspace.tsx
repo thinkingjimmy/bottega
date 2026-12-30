@@ -169,6 +169,14 @@ export function Desktop() {
 
 function Projects() {
   const { copy, chrome } = usePresentation();
+  const times = [
+    chrome.ageNow,
+    chrome.ageHours.replace("{count}", "1"),
+    chrome.ageHours.replace("{count}", "2"),
+    chrome.ageDays.replace("{count}", "1"),
+    chrome.ageDays.replace("{count}", "2"),
+    chrome.ageDays.replace("{count}", "3"),
+  ];
   return (
     <div className="project-list" inert>
       <div className="list-top">
@@ -190,14 +198,17 @@ function Projects() {
         <Orbit />
         Orbit
       </div>
-      {[5, 2, 0, 4, 3, 1].map((i) => (
+      {[5, 2, 0, 4, 3, 1].map((i, idx) => (
         <div key={i} className={i === 5 ? "recent-line active-thread" : "recent-line"}>
           <i />
-          {copy.tasks[i]}
+          <span className="recent-name">{copy.tasks[i]}</span>
+          <span className="recent-time">{times[idx]}</span>
         </div>
       ))}
       <div className="computer-tag">
-        <Stroke d={D.monitor} /> {chrome.device}
+        <Stroke d={D.monitor} />
+        <span>{chrome.device}</span>
+        <b className="computer-dot" aria-hidden="true" />
       </div>
     </div>
   );

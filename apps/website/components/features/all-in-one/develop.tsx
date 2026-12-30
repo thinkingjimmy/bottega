@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The current download rule and size, plus the project’s real Trail and Saved captures.
- * [OUTPUT]: Linked code changes and a simulated offline save with a cellular warning.
+ * [OUTPUT]: Chat-linked interactive Simulator preview with a live cellular download warning.
  * [POS]: Weekend Atlas on the All-in-one feature page.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,139 +8,22 @@
 import { useState } from "react";
 import { D, Stroke } from "../../icons";
 import { Hint } from "./annotation";
-import { Pane, Prompt, Screen, Tabs, ToolIcon, Workspace, useGuide } from "./workspace";
+import { FileLink, Pane, Prompt, Screen, Workspace, useGuide } from "./workspace";
 
-const files = ["download.ts", "TrailDetail.tsx"];
-function Changes({
+function Simulator({
   limit,
-  folded,
-  fold,
+  size,
+  step,
+  save,
+  reset,
 }: {
   limit: number;
-  folded: boolean[];
-  fold: (value: boolean[]) => void;
+  size: number;
+  step: number;
+  save: () => void;
+  reset: () => void;
 }) {
   const { copy } = useGuide();
-  const [tree, toggle] = useState(false);
-  const patches = [
-    [
-      "+ const limitMB = " + limit,
-      "  export function shouldAsk(",
-      "    mb: number,",
-      "    cellular: boolean,",
-      "  ) {",
-      "-   return false",
-      "+   return cellular && mb > limitMB",
-      "  }",
-    ],
-    [
-      "  async function onBookmark() {",
-      "-   star(trail.id)",
-      "+   const mb = trail.sizeMB",
-      "+   if (shouldAsk(mb, cellular)) {",
-      "+     if (!await confirmSave(mb)) return",
-      "+   }",
-      "+   await saveOffline(trail)",
-      "+   openSaved()",
-      "  }",
-    ],
-  ];
-  const reveal = () => fold([false, true]);
-  return (
-    <Pane
-      title={copy.tools[4]}
-      tool="changes"
-      controls={
-        <button
-          type="button"
-          title={copy.ui.fileList}
-          aria-pressed={tree}
-          onClick={() => toggle(!tree)}
-        >
-          <Stroke d={D.gitFork} />
-        </button>
-      }
-    >
-      <div className="at-diff">
-        <div className="at-branch">
-          <Stroke d={D.gitFork} size={14} /> feat/offline-maps <small>{copy.ui.filesChanged}</small>
-          <span>+8</span>
-          <em>−2</em>
-        </div>
-        {tree &&
-          files.map((name, i) => (
-            <button type="button" key={name} onClick={() => fold([i === 1, i === 0])}>
-              src/{i ? "screens" : "offline"}/{name}
-            </button>
-          ))}
-        {files.map((file, i) => {
-          let number = i ? 48 : 7;
-          return (
-            <div key={file}>
-              <button
-                type="button"
-                className="at-file-name"
-                aria-expanded={!folded[i]}
-                onClick={() => fold(folded.map((v, j) => (i === j ? !v : v)))}
-              >
-                <Stroke d={folded[i] ? D.chevronRight : D.chevronDown} size={12} />
-                <Stroke d={D.fileText} size={13} />
-                {file}
-                <span>+{i ? 6 : 2}</span>
-                <em>−1</em>
-              </button>
-              {!folded[i] && (
-                <>
-                  {!i && (
-                    <Hint title={copy.code[0]} target="rule" side="down" onClick={reveal}>
-                      {copy.code[1]}
-                    </Hint>
-                  )}
-                  <div className="at-code">
-                    <div>···　 @@ {i ? "−48,3 +48,8" : "−7,6 +7,7"} @@</div>
-                    {patches[i].map((line, j) => {
-                      const sign = line[0];
-                      const row = sign === "-" ? (i ? 49 : 11) : number++;
-                      return (
-                        <div key={j} data-sign={sign}>
-                          <small>{row}</small>
-                          {sign}{" "}
-                          <code>
-                            {line
-                              .slice(2)
-                              .split(
-                                /(const|function|export|async|return|await|false|number|boolean|if\b|shouldAsk|confirmSave|onBookmark|saveOffline|openSaved|star)/g,
-                              )
-                              .map((part, k) =>
-                                k % 2 ? (
-                                  <b key={k} data-call={/[A-Z]/.test(part) || part === "star"}>
-                                    {part}
-                                  </b>
-                                ) : (
-                                  part
-                                ),
-                              )}
-                            {!i && !j && <i data-anchor="rule" />}
-                          </code>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </Pane>
-  );
-}
-
-function Simulator({ limit, size }: { limit: number; size: number }) {
-  const { copy } = useGuide();
-  const [step, setStep] = useState(0);
-  const save = () => setStep(step === 0 && size > limit ? 1 : 2);
-  const reset = () => setStep(0);
   return (
     <Pane
       tool="simulator"
@@ -233,81 +116,65 @@ function Simulator({ limit, size }: { limit: number; size: number }) {
 export function Develop({
   limit,
   size,
-  tab,
-  choose,
   showBrief,
   showSheet,
 }: {
   limit: number;
   size: number;
-  tab: number;
-  choose: (v: number) => void;
   showBrief: () => void;
   showSheet: () => void;
 }) {
   const { copy } = useGuide();
-  const [folded, fold] = useState([false, false]);
-  const focusFile = (i: number) => {
-    choose(1);
-    fold(files.map((_, index) => index !== i));
-  };
+  const [step, setStep] = useState(0);
+  const [lastKey, setLastKey] = useState(`${limit}-${size}`);
+  const currentKey = `${limit}-${size}`;
+  if (currentKey !== lastKey) {
+    setLastKey(currentKey);
+    setStep(0);
+  }
+  const save = () => setStep((current) => (current === 0 && size > limit ? 1 : 2));
+  const reset = () => setStep(0);
   return (
-    <>
-      <Tabs
-        items={[copy.tools[5], copy.tools[4]]}
-        icons={[D.smartphone, D.fileText]}
-        label={copy.steps[2]}
-        active={tab}
-        choose={choose}
-      />
-      <Workspace
-        title={copy.ui.threads[2]}
-        step={2}
-        tab={tab}
-        example={{
-          prompt: copy.ui.limitExample[0],
-          reply: copy.ui.limitExample[1],
-          apply: () => focusFile(0),
-        }}
-        chat={
-          <>
-            <Prompt>
-              Make the bookmark save the map offline. Ask before downloading more than {limit} MB on
-              cellular.
-            </Prompt>
-            {files.map((name, i) => (
-              <button
-                type="button"
-                className="at-file-name"
-                key={name}
-                onClick={() => focusFile(i)}
-              >
-                <ToolIcon tool="changes" />
-                {name}
-                <span>+{i ? 6 : 2}</span>
-                <em>−1</em>
-              </button>
-            ))}
-            <p>
-              The bookmark now saves the map and opens Saved. The download prompt uses the limit in{" "}
-              <a className="at-link" href="#plan" onClick={showBrief}>
-                {copy.ui.requirements}
-              </a>
-              .
-            </p>
-            <p>
-              Pine Loop is{" "}
-              <a className="at-link" href="#analyze" onClick={showSheet}>
-                {size.toFixed(1)} MB
-              </a>
-              . Try the bookmark {size > limit ? "to see the warning" : "to save it offline"}.
-            </p>
-          </>
-        }
-      >
-        <Changes limit={limit} folded={folded} fold={fold} />
-        <Simulator key={limit + "-" + size} limit={limit} size={size} />
-      </Workspace>
-    </>
+    <Workspace
+      title={copy.ui.threads[2]}
+      step={2}
+      example={{
+        prompt: copy.ui.tryBookmark,
+        reply:
+          size > limit
+            ? copy.ui.dataWarning
+                .replace("{size}", size.toFixed(1))
+                .replace("{limit}", String(limit))
+            : copy.ui.savedOffline,
+        apply: () => setStep(size > limit ? 1 : 2),
+      }}
+      chat={
+        <>
+          <Prompt>
+            Make the bookmark save the map offline. Ask before downloading more than {limit} MB on
+            cellular.
+          </Prompt>
+          <FileLink tool="simulator" onClick={save}>
+            iPhone 18 Pro · Pine Loop
+          </FileLink>
+          <p>
+            The bookmark now saves the map and opens Saved. The download prompt uses the limit in{" "}
+            <a className="at-link" href="#plan" onClick={showBrief}>
+              {copy.ui.requirements}
+            </a>
+            .
+          </p>
+          <p>
+            Pine Loop is{" "}
+            <a className="at-link" href="#analyze" onClick={showSheet}>
+              {size.toFixed(1)} MB
+            </a>
+            . Try the bookmark {size > limit ? "to see the warning" : "to save it offline"}.
+          </p>
+        </>
+      }
+    >
+      <Simulator limit={limit} size={size} step={step} save={save} reset={reset} />
+    </Workspace>
   );
 }

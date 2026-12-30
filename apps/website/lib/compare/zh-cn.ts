@@ -12,7 +12,7 @@ export const compareZhCN = {
     metaTitle: "Bottega 对比 T3 Code、Codex、Claude 与 Cursor",
     metaDescription:
       "客观对比 Bottega 与 T3 Code、Codex App、Claude Desktop、Cursor 的核心差异：多 Agent 支持、可视化编辑器、本地 Base 数据与零遥测隐私。",
-    title: "Bottega 与其他工具的对比。",
+    title: "Bottega 与其他工具的对比",
     introduction:
       "每款工具都有不同的取舍。这里如实说明 Bottega 擅长什么，以及在哪些场景下另一款工具可能更适合你。",
     readComparison: "查看对比",

@@ -8,23 +8,11 @@
 @import "./compare.css";
 
 .compare-hub {
-  padding-block: clamp(44px, 5.6vw, 80px) clamp(68px, 7.5vw, 108px);
-}
-
-.compare-hub h1 {
-  font-size: clamp(36px, 1.4rem + 2.75vw, 62px);
-}
-
-.compare-hub h1:is(:lang(zh), :lang(ja)) {
-  font-size: min(7.7vw, clamp(30px, 1.2rem + 2.4vw, 54px));
-  font-weight: 500;
-  line-height: 1.24;
-  letter-spacing: -0.02em;
-  word-break: keep-all;
+  padding-block: clamp(32px, 4.4vw, 60px) clamp(68px, 7.5vw, 108px);
 }
 
 .compare-hub .compare-intro p {
-  max-width: 63ch;
+  max-width: 44em;
   margin-top: 18px;
 }
 
@@ -132,7 +120,7 @@
 }
 
 .compare-product:is(:hover, :focus-visible) .compare-arrow svg {
-  color: var(--cobalt-ink);
+  color: var(--ink);
   transform: translateX(2px);
 }
 
@@ -180,11 +168,7 @@
 
 @media (max-width: 640px) {
   .compare-hub {
-    padding-top: 36px;
-  }
-  .compare-hub h1 {
-    font-size: clamp(32px, 9.8vw, 42px);
-    line-height: 1.09;
+    padding-top: 32px;
   }
   .compare-hub .compare-intro p {
     margin-top: 16px;

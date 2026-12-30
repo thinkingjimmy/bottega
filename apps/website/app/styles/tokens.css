@@ -219,7 +219,7 @@ p {
 
   --site-header-height: 76px;
   --site-control-radius: 10px;
-  --site-max: 1320px;
+  --site-max: 1024px;
   --site-margin: clamp(4px, 1.5%, 16px);
   --edge: clamp(16px, 2.4vw, 32px);
   --home-rail-w: 368px;

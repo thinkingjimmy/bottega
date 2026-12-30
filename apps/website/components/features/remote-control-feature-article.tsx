@@ -1,12 +1,13 @@
 /**
- * [INPUT]: The locale catalog, the desktop and mobile presentation, and two server-rendered illustrations.
- * [OUTPUT]: The Remote Control article with a shared June review, task notifications and a privacy disclosure.
+ * [INPUT]: The locale catalog, the desktop and mobile presentation, and server-rendered illustrations.
+ * [OUTPUT]: The Remote Control article with a shared June review, A1 away notifications, and M3 dark obsidian privacy vault.
  * [POS]: FeaturePageView provides the common header, download band and footer.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import type { Locale, SiteCatalog } from "@/lib/i18n";
 import { localizedPath } from "@/lib/i18n/locale";
+import { DownloadButton } from "../download";
 import { Railway } from "./remote-control/railway";
 import { Workstation } from "./remote-control/workstation";
 import { Notifications } from "./remote-control/notifications";
@@ -28,19 +29,12 @@ export function RemoteControlFeatureArticle({
         chrome={chrome}
         locale={locale}
         policy={localizedPath(locale, "/privacy-policy/")}
+        action={<DownloadButton copy={catalog.download} variant="hero" />}
         backdrop={<Railway />}
       >
-        <section className="ride" id="away" aria-labelledby="away-title">
-          <div className="words">
-            <h2 className="headline" id="away-title">
-              {copy.away[0]} <span className="line">{copy.away[1]}</span>
-            </h2>
-            <p className="lead">{copy.awayCopy}</p>
-          </div>
-          <Notifications copy={copy} chrome={chrome}>
-            <Workstation />
-          </Notifications>
-        </section>
+        <Notifications copy={copy} chrome={chrome}>
+          <Workstation />
+        </Notifications>
       </RemoteDemo>
     </main>
   );

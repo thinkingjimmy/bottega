@@ -467,9 +467,6 @@
 .rc-page .deck-controls button {
   position: relative;
 }
-.rc-page .deck-controls .next svg {
-  transform: rotate(180deg);
-}
 .rc-page .deck-controls svg {
   width: 1.31em;
   height: 1.31em;

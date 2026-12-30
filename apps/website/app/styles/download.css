@@ -52,6 +52,24 @@
   letter-spacing: -0.014em;
 }
 
+@media (max-width: 560px) {
+  .download--hero {
+    min-block-size: 44px;
+    font-size: 0.875rem;
+  }
+
+  .download--hero .download-action {
+    flex: 1;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 14px 0 16px;
+  }
+
+  .download--hero .download-caret {
+    width: 34px;
+  }
+}
+
 /* ── 认领本机那一条 ────────────────────────────────────────────
  * 三条链接都在 DOM 里，<html data-platform> 说了算——与 .img-light /
  * .img-dark 同一套写法。用 display 而不是 opacity：藏起来的那两条不该留在
@@ -80,19 +98,6 @@
   padding-block: 8px;
   text-align: start;
   white-space: normal;
-}
-
-.download-short {
-  display: none;
-}
-
-@media (max-width: 538px) {
-  .download-action:has(.download-short) > span:first-of-type {
-    display: none;
-  }
-  .download-action .download-short {
-    display: inline;
-  }
 }
 
 .download--hero .download-action > svg {

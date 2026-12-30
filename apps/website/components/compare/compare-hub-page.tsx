@@ -8,6 +8,7 @@
 import "@/app/styles/compare/directory.css";
 import { COMPARE_SLUGS, getCompareCatalog } from "@/lib/compare";
 import { getCatalog, localizedPath, type Locale } from "@/lib/i18n";
+import { DownloadButton } from "../download";
 import { DownloadSection } from "../download-section";
 import { featuresFor } from "../features/catalog";
 import { PageStructuredData } from "../pages/structured-data";
@@ -49,7 +50,11 @@ export function CompareHubPageView({ locale }: { locale: Locale }) {
       />
       <main className="site-hero compare-page compare-hub">
         <div className="hero-atelier-sky hero-atelier-dots" aria-hidden="true" />
-        <ComparisonDirectory hub={hub} items={items} />
+        <ComparisonDirectory
+          hub={hub}
+          items={items}
+          action={<DownloadButton copy={catalog.download} variant="hero" />}
+        />
       </main>
       <DownloadSection catalog={catalog} />
       <SiteFooter locale={locale} logicalPath={LOGICAL_PATH} catalog={catalog} />

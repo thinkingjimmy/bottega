@@ -10,6 +10,7 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -279,6 +280,8 @@ function WorkflowChat({
   );
 }
 
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 export function StageScaler({
   children,
   naturalHeight = NATURAL_HEIGHT,
@@ -290,15 +293,17 @@ export function StageScaler({
 }) {
   const fit = useRef<HTMLDivElement>(null);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Scales the fixed-proportion product stage cleanly to any container width.
-  useEffect(() => {
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Synchronously computes the stage zoom before first paint so scene switches never flash or jump.
+  useIsomorphicLayoutEffect(() => {
     const node = fit.current;
     if (!node) return;
-    const observer = new ResizeObserver(([entry]) => {
-      const width = entry.contentBoxSize[0]?.inlineSize ?? node.clientWidth;
+    const apply = (width: number) => {
       if (width <= 0) return;
-      const zoom = Math.min(1, width / NATURAL_WIDTH);
-      node.style.setProperty("--wf-zoom", String(zoom));
+      node.style.setProperty("--wf-zoom", String(Math.min(1, width / NATURAL_WIDTH)));
+    };
+    apply(node.clientWidth);
+    const observer = new ResizeObserver(([entry]) => {
+      apply(entry.contentBoxSize[0]?.inlineSize ?? node.clientWidth);
     });
     observer.observe(node);
     return () => observer.disconnect();
