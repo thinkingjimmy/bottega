@@ -68,6 +68,10 @@
       "types": "./src/server/lazyAdapter.ts",
       "import": "./src/server/lazyAdapter.ts"
     },
+    "./server/listenerOwner": {
+      "types": "./src/server/listenerOwner.ts",
+      "import": "./src/server/listenerOwner.ts"
+    },
     "./server/maintenance": {
       "types": "./src/server/maintenance.ts",
       "import": "./src/server/maintenance.ts"
