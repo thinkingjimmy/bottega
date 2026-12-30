@@ -214,7 +214,7 @@ it("projects only declared thumbnails and keeps image addresses and video source
   const requested: string[] = [];
   const readThumbnail = (url: string) => {
     requested.push(new URL(url).pathname);
-    return "data:image/webp;base64,AAAA";
+    return { dataUrl: "data:image/webp;base64,AAAA" };
   };
   expect(JSON.stringify(projectCardSnapshot(card, config))).not.toContain("thumbnail");
   const options: CardSnapshotProjectorConfig = {
@@ -239,7 +239,7 @@ it("projects only declared thumbnails and keeps image addresses and video source
   const small = projectCardSnapshot(card, {
     ...options,
     maxSnapshotBytes: 1_280,
-    readThumbnail: () => "data:image/webp;base64," + "A".repeat(2048),
+    readThumbnail: () => ({ dataUrl: "data:image/webp;base64," + "A".repeat(2048) }),
   });
   expect(small.bodyTruncated).toBe(false);
   expect(small.structuralTruncated).toBe(false);
@@ -267,7 +267,7 @@ const previewConfig: CardSnapshotProjectorConfig = {
       { prefix: "/posters", kind: "video" },
     ],
   },
-  readThumbnail: () => "data:image/webp;base64,AAAA",
+  readThumbnail: () => ({ dataUrl: "data:image/webp;base64,AAAA" }),
 };
 
 it("keeps painted decorative previews without exposing their hidden labels or unreadable images", () => {
@@ -292,7 +292,7 @@ it("keeps painted decorative previews without exposing their hidden labels or un
     ...previewConfig,
     readThumbnail: (url) => {
       paths.push(new URL(url).pathname);
-      return "data:image/webp;base64,AAAA";
+      return { dataUrl: "data:image/webp;base64,AAAA" };
     },
   });
   expect(paths).toEqual(["/avatar/1.jpg", "/posters/7.jpg"]);
@@ -329,17 +329,18 @@ it("marks a playing video without fetching its stream, and uses a separate poste
   expect(JSON.stringify(projectCardSnapshot(card, config))).not.toContain("thumbnail");
 });
 
-it("spends extra space only on approved images, keeping the original text budget", () => {
-  const card = makeCard(`<article><img src="https://media.example/photos/1.jpg">
-    <img src="https://media.example/photos/2.jpg"></article>`);
-  const preview = "data:image/webp;base64," + "A".repeat(38_000);
-  const options = { ...previewConfig, maxSnapshotBytes: 98_304, readThumbnail: () => preview };
-  const projected = projectCardSnapshot(card, options);
-  expect(JSON.stringify(projected.snapshot).match(/data:image\/webp/g)).toHaveLength(2);
-  expect(projected.bytes).toBeLessThanOrEqual(98_304 - 512);
-  expect(
-    JSON.stringify(projectCardSnapshot(card, { ...options, maxSnapshotBytes: 32_768 })),
-  ).not.toContain("data:image/webp");
-  const text = makeCard(`<article><p>${"Long post".repeat(5_000)}</p></article>`);
-  expect(projectCardSnapshot(text, options)).toEqual(projectCardSnapshot(text, config));
+it("keeps full previews out of snapshots and only attaches a reference with consent", () => {
+  const card = makeCard(`<article><img src="https://media.example/photos/1.jpg"></article>`);
+  const ref = "R".repeat(43);
+  const readThumbnail = () => ({ dataUrl: "data:image/webp;base64,AAAA", ref });
+  const options = { ...previewConfig, readThumbnail };
+  expect(JSON.stringify(projectCardSnapshot(card, options))).not.toContain(ref);
+  const projected = projectCardSnapshot(card, {
+    ...options,
+    thumbnails: { ...previewConfig.thumbnails!, cache: true },
+  });
+  expect(projected.snapshot?.children?.[0]?.thumbnail).toEqual({
+    kind: "image",
+    ...readThumbnail(),
+  });
 });

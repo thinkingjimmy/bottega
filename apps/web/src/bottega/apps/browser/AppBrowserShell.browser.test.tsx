@@ -86,6 +86,7 @@ function installDesktopAppBrowserStub() {
       preloadUrl: "file:///preload.cjs",
       incognito: false,
     })),
+    readThumbnail: vi.fn(async () => null),
     createSession: vi.fn(async () => {}),
     registerWebview: vi.fn(async () => {}),
     setObserveState: vi.fn(async (input) => {

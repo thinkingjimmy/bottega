@@ -93,6 +93,7 @@ export function createAppBrowserPreloadController(deps: {
   readonly win: Window;
   readonly doc: Document;
   readonly sendEvent: (event: AppBrowserObserveEvent) => void;
+  readonly cacheThumbnail?: (generation: number, bytes: Uint8Array) => Promise<string | null>;
 }) {
   const { win, doc, sendEvent } = deps;
   let active: ActiveObservation | null = null;
@@ -265,7 +266,13 @@ export function createAppBrowserPreloadController(deps: {
       Math.round(win.innerHeight || doc.documentElement?.clientHeight || 0),
     );
     const currentVisible = new Set<Element>();
-    if (obs.observe.thumbnails) thumbnails ??= createCardThumbnailCache(scheduleScan);
+    if (obs.observe.thumbnails && !thumbnails) {
+      const save = deps.cacheThumbnail;
+      thumbnails = createCardThumbnailCache(
+        scheduleScan,
+        obs.observe.thumbnails.cache && save ? (bytes) => save(obs.generation, bytes) : undefined,
+      );
+    }
     const projectorConfig = {
       ...configFromObserveManifest(obs.origin, obs.observe),
       readThumbnail: thumbnails?.read,

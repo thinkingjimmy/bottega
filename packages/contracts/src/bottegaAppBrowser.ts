@@ -10,7 +10,6 @@ import * as Schema from "effect/Schema";
 export const APP_INSTALLED_ASSET_ROUTE_PREFIX = "/api/installed-apps";
 
 export const APP_BROWSER_MAX_SNAPSHOT_BYTES = 32_768;
-export const APP_BROWSER_MAX_SNAPSHOT_BYTES_WITH_THUMBNAILS = 98_304;
 const APP_BROWSER_MIN_SNAPSHOT_BYTES = 1_024;
 const APP_BROWSER_MAX_NODE_MARKERS = 16;
 const APP_BROWSER_MAX_ITEMS = 8;
@@ -264,6 +263,7 @@ const AppBrowserThumbnailKind = Schema.Literals(["avatar", "image", "video", "ca
 export type AppBrowserThumbnail = {
   readonly kind: typeof AppBrowserThumbnailKind.Type;
   readonly dataUrl?: string | undefined;
+  readonly ref?: string | undefined;
 };
 
 export const AppBrowserObserveManifest = Schema.Struct({
@@ -301,23 +301,18 @@ export const AppBrowserObserveManifest = Schema.Struct({
       paths: Schema.Array(
         Schema.Struct({ prefix: AppBrowserCanonicalPath, kind: AppBrowserThumbnailKind }),
       ).check(Schema.isMinLength(1), Schema.isMaxLength(16)),
+      cache: Schema.optionalKey(Schema.Literal(true)),
     }),
   ),
   maxSnapshotBytes: Schema.optionalKey(
     Schema.Int.check(
       Schema.isBetween({
         minimum: APP_BROWSER_MIN_SNAPSHOT_BYTES,
-        maximum: APP_BROWSER_MAX_SNAPSHOT_BYTES_WITH_THUMBNAILS,
+        maximum: APP_BROWSER_MAX_SNAPSHOT_BYTES,
       }),
     ),
   ),
-}).check(
-  Schema.makeFilter(
-    (observe) =>
-      !!observe.thumbnails || (observe.maxSnapshotBytes ?? 0) <= APP_BROWSER_MAX_SNAPSHOT_BYTES,
-    { expected: "a larger snapshot budget only with declared thumbnail rules" },
-  ),
-);
+});
 export type AppBrowserObserveManifest = typeof AppBrowserObserveManifest.Type;
 
 export const AppBrowserManifest = Schema.Struct({

@@ -162,6 +162,7 @@ export function AppBrowserShell({
   const [subscribed, setSubscribed] = useState(false);
   const [primaryNav, setPrimaryNav] = useState<DesktopAppBrowserNavState | null>(null);
   const [detailNav, setDetailNav] = useState<DesktopAppBrowserNavState | null>(null);
+  const appScope = JSON.stringify([app.projectId, app.appId]);
   const manifestSignature = JSON.stringify(manifest);
   const desiredSessionKey = `${environmentId}:${profileId}:${sessionId}:${manifestSignature}`;
   const config = sessionState?.key === desiredSessionKey ? sessionState.config : null;
@@ -358,6 +359,7 @@ export function AppBrowserShell({
           sessionId,
           environmentId,
           profileId,
+          appScope,
           manifest: sessionManifest,
         });
         if (disposed) return;
@@ -378,7 +380,7 @@ export function AppBrowserShell({
       stopSignIn();
       void desktop.closeSession(sessionId).catch(() => {});
     };
-  }, [desiredSessionKey, environmentId, manifestSignature, profileId, sessionId]);
+  }, [appScope, desiredSessionKey, environmentId, manifestSignature, profileId, sessionId]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Sync observe gate state to Electron main process whenever consent, pause, panel, subscription, or session epoch changes.
   useEffect(() => {
@@ -445,6 +447,8 @@ export function AppBrowserShell({
   const browserBridge: AppBrowserBridgeController = {
     capabilities: () => capabilities,
     getState: () => browserState,
+    readThumbnail: async (ref) =>
+      (await window.desktopBridge?.appBrowser?.readThumbnail({ sessionId, ref })) ?? null,
     open: async () => {
       if (!hasDesktopAppBrowser) {
         throw new AppRuntimeError({

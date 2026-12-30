@@ -112,11 +112,12 @@ const createSession = DesktopIpc.makeIpcMethod({
     sessionId: SessionIdSchema,
     environmentId: EnvironmentId,
     profileId: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(128))),
+    appScope: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(1024)),
     manifest: AppBrowserManifest,
   }),
   result: Schema.Void,
   handler: Effect.fn("desktop.ipc.appBrowser.createSession")(function* (
-    { sessionId, environmentId, profileId, manifest },
+    { sessionId, environmentId, profileId, appScope, manifest },
     event,
   ) {
     if (!event) return;
@@ -128,8 +129,22 @@ const createSession = DesktopIpc.makeIpcMethod({
       environmentId,
       profileId,
       incognito: !persistent,
+      appScope,
       manifest,
     });
+  }),
+});
+
+const readThumbnail = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.APP_BROWSER_READ_THUMBNAIL_CHANNEL,
+  payload: Schema.Struct({
+    sessionId: SessionIdSchema,
+    ref: Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_-]{43}$/u)),
+  }),
+  result: Schema.NullOr(Schema.String),
+  handler: Effect.fn("desktop.ipc.appBrowser.readThumbnail")(function* ({ sessionId, ref }, event) {
+    const manager = yield* AppBrowserManager.AppBrowserManager;
+    return event ? manager.readThumbnail(sessionId, event.sender.id, ref) : null;
   }),
 });
 
@@ -297,6 +312,7 @@ export const methods = [
   unregisterRestrictedFrame,
   getConfig,
   createSession,
+  readThumbnail,
   registerWebview,
   setObserveState,
   navigate,

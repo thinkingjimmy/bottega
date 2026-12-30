@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A DOM card root Element and the validated AppBrowserObserveManifest config.
- * [OUTPUT]: A sanitized card with canonical paths, text, markers and optional previews budgeted separately from the 32 KiB content limit.
+ * [OUTPUT]: A sanitized card with canonical paths, text, markers and optional preview references within the 32 KiB limit.
  * [POS]: DOM projector shared by the isolated guest preload observer and jsdom tests.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -64,7 +64,6 @@ const MAX_DATETIME_CHARS = 64;
 const ENVELOPE_HEADROOM_BYTES = 512;
 // Mirror the contract here because the isolated preload does not load the schema runtime.
 const MAX_CONTENT_BYTES = 32_768;
-const MAX_PREVIEW_SNAPSHOT_BYTES = 98_304;
 const PLACEHOLDER_RE = /^\{([a-z][a-z0-9_]{0,23})\}$/;
 const TEXT_ENCODER = new TextEncoder();
 
@@ -311,11 +310,10 @@ export function projectCardSnapshot(
   const exclude = config.exclude ?? [];
   const markers = config.nodeMarkers ?? [];
   const maxBytes = Math.min(
-    config.thumbnails ? MAX_PREVIEW_SNAPSHOT_BYTES : MAX_CONTENT_BYTES,
+    MAX_CONTENT_BYTES,
     Math.max(1_024, config.maxSnapshotBytes ?? MAX_CONTENT_BYTES),
   );
-  const treeBudget = Math.min(MAX_CONTENT_BYTES, maxBytes) - ENVELOPE_HEADROOM_BYTES;
-  const previewBudget = maxBytes - ENVELOPE_HEADROOM_BYTES;
+  const treeBudget = maxBytes - ENVELOPE_HEADROOM_BYTES;
 
   let walkedNodes = 0;
   let walkOverflow = false;
@@ -478,16 +476,23 @@ export function projectCardSnapshot(
   }
   if (bytes <= treeBudget) {
     // Images use spare space only. Do not lose text or structural markers to a preview.
-    const available = Math.max(0, previewBudget - bytes - images.size * 64);
+    const available = Math.max(0, treeBudget - bytes - images.size * (rules?.cache ? 128 : 64));
     const avatarBudget = Math.min(4096, Math.floor(available / 1024) * 1024);
     const perImage = (available - avatars * avatarBudget) / Math.max(1, media);
-    const mediaBudget = Math.min(65_536, Math.floor(perImage / 1024) * 1024);
+    const mediaBudget = Math.min(18_432, Math.floor(perImage / 1024) * 1024);
     for (const [url, { node, kind }] of images) {
       const budget = kind === "avatar" ? avatarBudget : mediaBudget;
-      const dataUrl = budget >= 1024 ? config.readThumbnail?.(url, kind, budget) : undefined;
-      const thumbnail = dataUrl && dataUrl.length <= budget ? { kind, dataUrl } : { kind };
+      const preview = budget >= 1024 ? config.readThumbnail?.(url, kind, budget) : undefined;
+      const thumbnail: AppBrowserThumbnail =
+        preview?.dataUrl && preview.dataUrl.length <= budget
+          ? {
+              kind,
+              dataUrl: preview.dataUrl,
+              ...(rules?.cache && preview.ref && { ref: preview.ref }),
+            }
+          : { kind };
       const size = utf8Bytes(thumbnail) + ',"thumbnail":'.length;
-      if (bytes + size <= previewBudget) {
+      if (bytes + size <= treeBudget) {
         node.thumbnail = thumbnail;
         bytes += size;
       }

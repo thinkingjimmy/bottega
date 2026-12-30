@@ -115,7 +115,15 @@ export function AppBrowserConsent({
                     </T>
                   </p>
                 )}
-                {manifest.observe.thumbnails ? (
+                {manifest.observe.thumbnails?.cache ? (
+                  <p className="mt-1.5">
+                    <T>
+                      It can save high-resolution previews of images and video covers from{" "}
+                      <Var>{new URL(manifest.observe.thumbnails.origin).hostname}</Var> on this
+                      computer.
+                    </T>
+                  </p>
+                ) : manifest.observe.thumbnails ? (
                   <p className="mt-1.5">
                     <T>
                       It can also save thumbnails of images and video covers from{" "}

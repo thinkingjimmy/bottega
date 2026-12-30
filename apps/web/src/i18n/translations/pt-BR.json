@@ -25509,6 +25509,15 @@
       }
     ]
   ],
+  "e439d482bece808b": [
+    "O app pode salvar neste computador prévias em alta resolução de imagens e capas de vídeos de",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
   "e4492a691453dc80": "Não é possível copiar para a área de transferência aqui. Abra ou copie manualmente este link do app hospedado no dispositivo que você quer conectar.",
   "e45109c8a2f99a65": "Mantenha os assuntos dos commits com menos de 60 caracteres. Mantenha as descrições de pull requests curtas e simples.",
   "e45372c7581bd054": ["Zoom em ", ["name"]],

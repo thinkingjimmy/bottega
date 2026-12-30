@@ -25585,6 +25585,15 @@
       }
     ]
   ],
+  "e439d482bece808b": [
+    "Die App kann hochauflösende Vorschaubilder für Bilder und Videos von",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " auf diesem Computer speichern."
+  ],
   "e4492a691453dc80": "Kopieren in die Zwischenablage ist hier nicht verfügbar. Öffne diesen Link zur gehosteten App auf dem Gerät, das du verbinden möchtest, oder kopiere ihn manuell.",
   "e45109c8a2f99a65": "Halte Commit-Betreffzeilen unter 60 Zeichen. Halte Pull-Request-Beschreibungen kurz und schlicht.",
   "e45372c7581bd054": [["name"], " zoomen"],

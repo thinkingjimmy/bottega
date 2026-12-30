@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Eligible image elements in a visible card and the approved thumbnail origin and paths.
- * [OUTPUT]: Bounded WebP previews for the current observation. Source URLs stay in the guest.
+ * [OUTPUT]: Small WebP fallbacks and optional host cache references. Source URLs stay in the guest.
  * [POS]: Isolated App Browser preload, outside the App iframe and its network sandbox.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -39,7 +39,51 @@ export function cardImageSource(element: Element, rules: ThumbnailRules) {
   return { url: url.href, kind: rule.kind };
 }
 
-async function thumbnail(url: string, kind: Kind, budget: number, signal: AbortSignal) {
+type SavePreview = (bytes: Uint8Array) => Promise<string | null>;
+type Preview = Pick<AppBrowserThumbnail, "dataUrl" | "ref">;
+
+// Rasterize before handing pixels to the host. Do not preserve EXIF, animation or embedded data.
+async function cachePreview(
+  image: ImageBitmap,
+  mime: string,
+  save: SavePreview,
+  signal: AbortSignal,
+) {
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d");
+  if (!context || signal.aborted) return;
+  const encode = (type: string, quality: number) =>
+    new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+  const limit = 1024 * 1024;
+  let blob: Blob | null = null;
+  for (const edge of [2048, 1280]) {
+    if (signal.aborted) return;
+    const scale = Math.min(1, edge / Math.max(image.width, image.height));
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    context.imageSmoothingQuality = "high";
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    // Keep screenshot text lossless when it fits. Retry dense images at a smaller size.
+    if (mime === "image/png" && edge === 2048) {
+      blob = await encode("image/png", 1);
+      if (blob && blob.size <= limit) break;
+      if (signal.aborted) return;
+    }
+    blob = await encode("image/webp", edge === 2048 ? 0.94 : 0.86);
+    if (blob && blob.size <= limit) break;
+  }
+  if (!blob || blob.size > limit || signal.aborted) return;
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  return signal.aborted ? undefined : ((await save(bytes)) ?? undefined);
+}
+
+async function thumbnail(
+  url: string,
+  kind: Kind,
+  budget: number,
+  signal: AbortSignal,
+  save?: SavePreview,
+): Promise<Preview | null> {
   // oxlint-disable-next-line effecttsgo/global-fetch -- The isolated preload uses the page cache and CORS, without a Node runtime.
   const response = await fetch(url, {
     cache: "force-cache",
@@ -77,7 +121,7 @@ async function thumbnail(url: string, kind: Kind, budget: number, signal: AbortS
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d");
     if (!context) return null;
-    const edge = kind === "avatar" ? 96 : 768;
+    const edge = kind === "avatar" ? 96 : 480;
     let scale = Math.min(1, edge / Math.max(image.width, image.height));
     for (const quality of [0.86, 0.8, 0.72, 0.65]) {
       if (signal.aborted) return null;
@@ -86,7 +130,13 @@ async function thumbnail(url: string, kind: Kind, budget: number, signal: AbortS
       context.imageSmoothingQuality = "high";
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
       const preview = canvas.toDataURL("image/webp", quality);
-      if (preview.length <= budget) return preview;
+      if (preview.length <= budget) {
+        const ref =
+          save && kind !== "avatar"
+            ? await cachePreview(image, mime, save, signal).catch(() => undefined)
+            : undefined;
+        return { dataUrl: preview, ref };
+      }
       scale *= Math.sqrt(budget / preview.length) * 0.9;
     }
     return null;
@@ -95,18 +145,18 @@ async function thumbnail(url: string, kind: Kind, budget: number, signal: AbortS
   }
 }
 
-export function createCardThumbnailCache(onReady: () => void) {
-  const cache = new Map<string, string | null>();
+export function createCardThumbnailCache(onReady: () => void, save?: SavePreview) {
+  const cache = new Map<string, Preview | null>();
   const loading = new Set<string>();
   const controller = new AbortController();
   const { signal } = controller;
   return {
     read(url: string, kind: Kind, budget: number) {
-      const key = budget + ":" + url;
+      const key = kind + ":" + budget + ":" + url;
       if (cache.has(key)) return cache.get(key) ?? undefined;
       if (loading.has(key) || loading.size >= 6 || signal.aborted) return undefined;
       loading.add(key);
-      void thumbnail(url, kind, budget, signal)
+      void thumbnail(url, kind, budget, signal, save)
         .catch(() => null)
         .then((data) => {
           loading.delete(key);

@@ -687,6 +687,7 @@
         }
         return request("browser.openDetail", { path });
       },
+      readThumbnail: (ref) => request("browser.readThumbnail", { ref }),
       closeDetail: () => request("browser.closeDetail", {}),
       close: () => request("browser.close", {}),
     }),

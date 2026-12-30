@@ -368,6 +368,9 @@ function AppDocument({
     if (!browserBridge) return handleBrowserGetState();
     return browserBridge.setObserveSubscribed(subscribed);
   });
+  const handleBrowserReadThumbnail = useEffectEvent(
+    async (ref: string) => (await browserBridge?.readThumbnail?.(ref)) ?? null,
+  );
   const handleBrowserOpenDetail = useEffectEvent(async (path: string) => {
     if (!browserBridge) throw new Error("Browser detail view is not available.");
     return browserBridge.openDetail(path);
@@ -427,6 +430,7 @@ function AppDocument({
                 getState: handleBrowserGetState,
                 open: handleBrowserOpen,
                 setObserveSubscribed: handleBrowserSetObserveSubscribed,
+                readThumbnail: handleBrowserReadThumbnail,
                 openDetail: handleBrowserOpenDetail,
                 closeDetail: handleBrowserCloseDetail,
                 close: handleBrowserClose,

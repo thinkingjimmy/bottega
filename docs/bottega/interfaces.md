@@ -167,7 +167,7 @@ T3 已经实现了这三种情况（`<repo>/apps/server/src/project/ManagedProje
 
 `browser.observe.interactions` 可声明公开账号链接与点赞、书签及其反向操作的选择器。声明参与授权指纹。授权后，受限的 `browser.observe` 通道可收到 `account`、`opened`、`like`、`bookmark` 事件。只有主动进入目标详情并显示对应卡片后才发送打开事件。点赞和书签需同一账号、同一卡片上的控件切换到相反状态并保持稳定。该信号无法确认网站服务器的最终状态。详情页不提供卡片快照。
 
-`browser.observe.thumbnails` 可声明一个精确 HTTPS 源和最多 16 个路径前缀，每个前缀指定 `avatar`、`image`、`video` 或 `card`。规则参与授权指纹。获得授权后，桌面端只为可见卡片生成缩略图。节点上的 `thumbnail` 包含 `kind` 和可选的 WebP `dataUrl`。每张卡片最多包含一个头像和四张预览图。声明缩略图规则后，App 可将 `maxSnapshotBytes` 显式提高到 96 KiB。超出 32 KiB 的部分仅供 WebP 缩略图使用，正文与结构的上限不变。视频没有可用封面时仍可标记为视频。App 不接收原始图片地址和视频源。
+`browser.observe.thumbnails` 可声明一个精确 HTTPS 源和最多 16 个路径前缀，每个前缀指定 `avatar`、`image`、`video` 或 `card`。规则参与授权指纹。获得授权后，桌面端只为可见卡片生成缩略图。节点上的 `thumbnail` 包含 `kind` 和可选的 WebP `dataUrl`。每张卡片最多包含一个头像和四张预览图。声明 `thumbnails.cache: true` 后，桌面端可为图片和视频封面附上 `ref`。App 用 `await bottega.browser.readThumbnail(ref)` 按需读取清晰版 PNG 或 WebP 数据地址。缓存仅在同一台电脑、环境、应用和浏览器配置下可用。未命中时返回 `null`，App 继续显示随记录保存的小图。缓存不占用卡片的 32 KiB 上限。视频没有可用封面时仍可标记为视频。App 不接收原始图片地址和视频源。
 
 内置 App 的 `id` 以 `bottega.` 开头，例如 `bottega.base`。这个前缀对 agent 生成的 App 是保留的。
 

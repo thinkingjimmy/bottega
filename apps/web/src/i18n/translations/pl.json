@@ -27139,6 +27139,15 @@
       }
     ]
   ],
+  "e439d482bece808b": [
+    "Może zapisywać na tym komputerze podglądy obrazów i okładek filmów w wysokiej rozdzielczości z serwisu",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
   "e4492a691453dc80": "Kopiowanie do schowka jest tutaj niedostępne. Otwórz albo ręcznie skopiuj ten link aplikacji hostowanej na urządzeniu, które chcesz połączyć.",
   "e45109c8a2f99a65": "Zachowuj tematy commitów poniżej 60 znaków. Utrzymuj opisy pull requestów krótkie i proste.",
   "e45372c7581bd054": ["Powiększenie ", ["name"]],
