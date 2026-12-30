@@ -4251,6 +4251,35 @@ it.effect(
     ).pipe(Effect.provide(layer)),
 );
 
+it.effect("preview_open returns when the desktop reports this reveal is off screen", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      desktopRendersNext = true;
+      const { broker, tabId } = yield* ready;
+      const manager = yield* Manager.PreviewManager;
+      yield* manager.events.pipe(
+        Stream.runForEach((event) => {
+          if (event.type !== "navigated" || !event.snapshot.revealRequest) return Effect.void;
+          return manager.reportStatus({
+            threadId: scope.thread.threadId,
+            tabId,
+            offscreenRevealId: event.snapshot.revealRequest.id,
+          });
+        }),
+        Effect.forkScoped({ startImmediately: true }),
+      );
+      const opened = yield* broker.invoke<PreviewAutomationStatus>({
+        scope,
+        tabId,
+        operation: "open",
+        input: { open: true },
+      });
+      expect(opened.visible).toBe(false);
+      expect(opened.notVisibleReason).toContain("No client");
+    }),
+  ).pipe(Effect.provide(layer)),
+);
+
 // bottega: Parameterized to also verify UI review URLs on this server set revealInPanel while external hosts do not.
 it.effect.each([
   {
