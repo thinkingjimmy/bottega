@@ -326,6 +326,18 @@ h3 {
   background: var(--ground);
 }
 
+/* Home and Design Details place <SiteFooter> in a second sibling .content after
+   <main>. Raise main > .content above that footer wrapper so overflowing menus
+   in DownloadSection paint above the footer instead of clipping at its border,
+   while letting an open upward footer language menu rise above main if needed. */
+main > .content {
+  z-index: 2;
+}
+
+.content:has(> .site-footer .language-menu[open]) {
+  z-index: 3;
+}
+
 .section {
   padding: 132px 0 0;
 }
