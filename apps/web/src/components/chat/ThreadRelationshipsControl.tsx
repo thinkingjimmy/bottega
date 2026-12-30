@@ -106,12 +106,12 @@ import { toastManager } from "../ui/toast";
 import { Spinner } from "../ui/spinner";
 import { cn } from "~/lib/utils";
 // bottega: Align lineage and side-chat folding with the unified thread details collapsible section.
-import { ThreadDetailsStoredCollapsibleSection } from "~/bottega/composer/ThreadDetailsCollapsibleSection";
-// bottega: Move the subagents panel launcher to the right rail with popover-dismiss and active-panel sync.
 import {
-  ThreadDetailsLineagePanelAction,
-  ThreadDetailsLineageSectionIcon,
-} from "~/bottega/composer/ThreadDetailsLineagePanelAction";
+  isFinishedAgentStatus,
+  ThreadDetailsSideChats,
+} from "~/bottega/composer/ThreadDetailsSideChats";
+// bottega: Keep lineage counts and disclosure controls together.
+import { ThreadDetailsLineageSection } from "~/bottega/composer/ThreadDetailsLineagePanelAction";
 // bottega: Render subdued level-2 lineage group headers and text-aligned level-3 indentation.
 import {
   THREAD_DETAILS_LINEAGE_NESTED_LIST_CLASS,
@@ -121,7 +121,8 @@ import {
 import { textDirection } from "~/textDirection";
 import {
   THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS,
-  THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS,
+  // bottega: Match the other panel controls when paging.
+  THREAD_DETAILS_PANEL_ROW_CLASS,
   THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS,
 } from "./threadDetailsPanelStyles";
 
@@ -170,7 +171,9 @@ function ThreadLineageRowList(props: {
           type="button"
           onClick={showMore}
           className={cn(
-            `flex h-8 w-full cursor-pointer items-center rounded-lg ${THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS} text-xs font-medium text-muted-foreground/70 hover:bg-black/[0.055] hover:text-foreground/80 dark:hover:bg-white/[0.075]`,
+            // bottega: The same height and hover as the rows above.
+            THREAD_DETAILS_PANEL_ROW_CLASS,
+            "flex cursor-pointer items-center text-xs text-muted-foreground/70 hover:text-foreground/80",
             props.nested && THREAD_DETAILS_LINEAGE_NESTED_MORE_CLASS,
           )}
         >
@@ -194,12 +197,11 @@ type LineageRow = ThreadRelationshipWalkRow | { readonly remote: RemoteSubagent 
 const lineageRowStatus = (row: LineageRow) =>
   "remote" in row ? row.remote.status : row.edge.status;
 
-const isFinishedAgentStatus = (status: string | null | undefined) =>
-  ["completed", "failed", "error", "cancelled", "interrupted", "idle"].includes(status ?? "");
-
 function ThreadLineageGroup<Row extends LineageRow>(props: {
   readonly label: string | null;
   readonly rows: ReadonlyArray<Row>;
+  // bottega: Chat history uses the chat glyph.
+  readonly sideChats?: boolean;
   readonly expanded: boolean;
   readonly onExpandedChange?: ((expanded: boolean) => void) | undefined;
   readonly children: (rows: ReadonlyArray<Row>) => ReactNode;
@@ -219,6 +221,8 @@ function ThreadLineageGroup<Row extends LineageRow>(props: {
         // bottega: Step down subgroup visual weight while keeping counts and chevrons on the right rail.
         <ThreadDetailsLineageGroupHeader
           label={props.label}
+          // bottega: Distinguish previous side chats from previous agents.
+          sideChats={props.sideChats}
           count={props.rows.length}
           failedCount={failedCount}
           expanded={expanded}
@@ -356,7 +360,8 @@ function RemoteSubagentRow(props: {
   const opener = useLinkedThreadOpener(props.parentRef, remoteChild, title);
   const trigger = useSideThreadTrigger();
   return (
-    <li data-lineage-row="" className="group relative flex h-8 items-center rounded-lg">
+    // bottega: Let the control set the row height for both pointer types.
+    <li data-lineage-row="" className="group relative flex items-center rounded-lg">
       <Tooltip>
         <TooltipTrigger
           delay={200}
@@ -485,7 +490,8 @@ function DelegatedFromRow(props: {
     }
   };
   return (
-    <li className="group relative flex h-8 items-center rounded-lg">
+    // bottega: Match the related thread rows.
+    <li className="group relative flex items-center rounded-lg">
       <Tooltip>
         <TooltipTrigger
           delay={200}
@@ -797,7 +803,6 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
       // Disconnect lives in this heading, so a thread with only side chats still shows it.
       (canDetach && sideChats.length > 0));
   const sideChatsVisible = props.showSideChats && sideChats.length > 0;
-  const runningSideChats = sideChats.filter(({ edge }) => edge.status === "running").length;
 
   if (!lineageVisible && !sideChatsVisible) {
     return null;
@@ -1093,7 +1098,8 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
       <li
         key={threadId}
         data-lineage-row=""
-        className="group relative flex h-8 items-center rounded-lg"
+        // bottega: The row or split control supplies its own height.
+        className="group relative flex items-center rounded-lg"
       >
         {isMergeTarget ? (
           <div className={THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS}>
@@ -1187,12 +1193,7 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
 
   // Previous rows include archived children, which the Subagents panel leaves out.
   const hasSubagents = active.length > 0 || remoteActive.length > 0 || threadHasSubagents;
-  // bottega: Keep the collapsible Lineage header whenever lineage rows exist so saved collapse state holds after runs finish.
-  const lineageTitle =
-    runningCount > 0
-      ? gt`Lineage · ${{ runningCount }} running`
-      : gt({ context: "thread details section: parent and child agents" })`Lineage`;
-  // bottega: Keep only the disconnect menu beside the title; the subagents panel launcher moves to the right rail.
+  // bottega: Keep the disconnect command beside its thread.
   const lineageActions = canDetach ? (
     <Menu>
       <MenuTrigger
@@ -1261,58 +1262,36 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
       ))}
     </>
   );
-  const sideChatsTitle =
-    runningSideChats > 0 ? gt`Side chats · ${{ runningSideChats }} running` : gt`Side chats`;
-
   return (
     <TooltipProvider>
       {lineageVisible ? (
-        // bottega: Delegate persisted collapse state, right-rail panel launcher, and item count summary to Bottega's section component.
-        <ThreadDetailsStoredCollapsibleSection
-          sectionId="lineage"
-          headingId="thread-details-lineage-heading"
-          bodyId="thread-details-lineage-body"
-          title={lineageTitle}
-          accessibleTitle={lineageTitle}
-          icon={<ThreadDetailsLineageSectionIcon runningCount={runningCount} />}
-          counts={[
-            related.length,
-            active.length,
-            previous.length,
-            remoteActive.length,
-            remotePrevious.length,
-            delegatedFrom !== undefined ? 1 : 0,
-          ]}
+        // bottega: Show a single summary for running and previous agents.
+        <ThreadDetailsLineageSection
+          threadRef={ref}
+          runningCount={runningCount}
+          groups={groups}
+          hasDelegator={delegatedFrom !== undefined}
+          hasSubagents={hasSubagents}
           actions={lineageActions}
-          trailingAction={
-            hasSubagents ? <ThreadDetailsLineagePanelAction threadRef={ref} /> : undefined
-          }
-          data-thread-relationships-panel
         >
           {lineageBody}
-        </ThreadDetailsStoredCollapsibleSection>
+        </ThreadDetailsLineageSection>
       ) : null}
       {sideChatsVisible ? (
-        // bottega: Delegate persisted collapse state and item count summary to Bottega's section component.
-        <ThreadDetailsStoredCollapsibleSection
-          sectionId="sideChats"
-          headingId="thread-details-side-chats-heading"
-          bodyId="thread-details-side-chats-body"
-          title={sideChatsTitle}
-          accessibleTitle={sideChatsTitle}
-          icon={<MessagesSquareIcon aria-hidden />}
-          counts={[sideChats.length]}
-          data-thread-side-chats-panel
-        >
-          <ThreadLineageGroup
-            key={`${scopedThreadKey(ref)}:side-chats`}
-            label={null}
-            rows={sideChats}
-            expanded
-          >
-            {(visibleRows) => visibleRows.map(renderRelationshipRow)}
-          </ThreadLineageGroup>
-        </ThreadDetailsStoredCollapsibleSection>
+        // bottega: Current and finished chats retain independent paging.
+        <ThreadDetailsSideChats key={threadScopeKey} rows={sideChats}>
+          {(rows, label) => (
+            <ThreadLineageGroup
+              key={label ?? "current"}
+              label={label}
+              rows={rows}
+              expanded={!label}
+              sideChats
+            >
+              {(visibleRows) => visibleRows.map(renderRelationshipRow)}
+            </ThreadLineageGroup>
+          )}
+        </ThreadDetailsSideChats>
       ) : null}
     </TooltipProvider>
   );

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Context metrics, compaction, normalized usage limits, and the usage access request.
- * [OUTPUT]: ContextSection, UsageLimitsSection, UsageAccessSection, SectionAction, PoolWindowItem, MeterRow, usage tone helpers, and ThreadContextWindow.
+ * [OUTPUT]: ContextSection, UsageLimitsSection, UsageAccessSection, SectionAction, PoolWindowItem, ThreadDetailsMeter, usage tone helpers, and ThreadContextWindow.
  * [POS]: The context and usage sections shared by the composer ring popover, sidebar usage popover, and thread details.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -52,6 +52,7 @@ import {
 import {
   type ComposerUsageLimitsDisplay,
   type UsageRingTone,
+  contextUsageTone,
   usageRemainingTone,
 } from "./contextUsageRing.logic";
 import { USAGE_SETTINGS_PATH } from "./settings";
@@ -76,6 +77,50 @@ export function usageValueToneClass(tone: UsageRingTone): string {
   if (tone === "error") return "text-error-foreground";
   if (tone === "warning") return "text-warning-foreground";
   return "text-foreground";
+}
+
+/** Right-aligned readings share the same scale and number columns in the details card. */
+export function ThreadDetailsMeter({
+  percent,
+  tone,
+  tick,
+  ahead,
+}: {
+  readonly percent: number;
+  readonly tone: UsageRingTone;
+  readonly tick?: number | null;
+  readonly ahead?: boolean;
+}) {
+  return (
+    <span className="inline-flex shrink-0 items-center gap-2 text-xs tabular-nums">
+      <span
+        aria-hidden
+        className="relative h-1 w-16 rounded-full bg-muted-foreground/15 forced-colors:outline @max-[14.5rem]/quotas:hidden"
+      >
+        {percent > 0 ? (
+          <span
+            className={cn(
+              "absolute inset-y-0 start-0 rounded-full forced-colors:bg-[Highlight]",
+              usageBarToneClass(tone),
+            )}
+            style={{ width: `max(${Math.min(100, percent)}%, 3px)` }}
+          />
+        ) : null}
+        {tick != null ? (
+          <span
+            className={cn(
+              "absolute -top-0.5 h-2 -translate-x-1/2 rtl:translate-x-1/2",
+              ahead ? "w-[1.5px] bg-warning" : "w-px bg-foreground/65",
+            )}
+            style={{ insetInlineStart: `clamp(0.5px, ${tick}%, calc(100% - 0.5px))` }}
+          />
+        ) : null}
+      </span>
+      <span className={cn("w-9 text-end font-medium", usageValueToneClass(tone))}>
+        {Math.round(percent)}%
+      </span>
+    </span>
+  );
 }
 
 export function SectionAction({
@@ -172,7 +217,9 @@ export function ContextSection({
       ) : null}
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
-          <span className="min-w-0 truncate font-medium text-foreground">{label}</span>
+          <span className="min-w-0 truncate font-medium text-foreground">
+            {!showHeader && max ? `${tokens(used, locale)} / ${tokens(max, locale)}` : label}
+          </span>
           <span
             className={cn(
               "flex min-w-0 items-center justify-end gap-1.5 text-muted-foreground",
@@ -208,7 +255,9 @@ export function ContextSection({
             ) : null}
           </span>
         </div>
-        <ContextWindowBar used={used} fill={fill} breakdown={breakdown} label={label} />
+        {showHeader || breakdown ? (
+          <ContextWindowBar used={used} fill={fill} breakdown={breakdown} label={label} />
+        ) : null}
         {inputTokens !== null || outputTokens !== null ? (
           <div
             data-composer-usage-tokens="true"
@@ -273,7 +322,7 @@ export function ContextSection({
 }
 
 /** A meter in the sections' shape: a title and an aside above a full-width bar, notes below. */
-export function MeterRow({
+function MeterRow({
   title,
   aside,
   fill,
@@ -604,14 +653,23 @@ export function ThreadContextWindow({
   const locale = useFormattingLocale();
   const headingId = useId();
   const bodyId = useId();
-  const [sectionExpanded, toggleSection] = useThreadDetailsSectionExpanded("context", true);
+  const [sectionExpanded, toggleSection] = useThreadDetailsSectionExpanded("context", false);
   const metrics = useThreadContextMetrics({ usage, details, environmentId, threadId });
+  const { fill, threshold, max, used } = metrics;
+  const usedLabel =
+    fill === null
+      ? gt`${{ usedTokens: tokens(used, locale) }} tokens used`
+      : gt`${{ used: Math.round(fill) }}% used`;
   const summary =
-    metrics.max != null && metrics.max > 0
-      ? `${tokens(metrics.used, locale)} / ${tokens(metrics.max, locale)}`
-      : metrics.fill !== null
-        ? `${Math.round(metrics.fill)}%`
-        : null;
+    fill === null ? (
+      tokens(used, locale)
+    ) : (
+      <ThreadDetailsMeter
+        percent={fill}
+        tone={contextUsageTone(fill)}
+        tick={threshold && max ? (threshold / max) * 100 : null}
+      />
+    );
   return (
     <ThreadDetailsCollapsibleSection
       headingId={headingId}
@@ -619,7 +677,9 @@ export function ThreadContextWindow({
       title={gt`Context`}
       accessibleTitle={gt`Context window`}
       icon={<LayersIcon aria-hidden />}
-      summary={summary ? <span>{summary}</span> : null}
+      summary={summary}
+      ariaLabel={`${gt`Context window`} · ${usedLabel}`}
+      keepBodyMounted
       expanded={sectionExpanded}
       onToggle={toggleSection}
       data-thread-details-compact-rows

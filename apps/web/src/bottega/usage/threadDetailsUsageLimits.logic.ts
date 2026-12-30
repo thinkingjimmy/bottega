@@ -87,7 +87,7 @@ export function usageLimitTone(left: number, ahead: boolean): UsageRingTone {
   return usageRemainingTone(left) ?? (ahead ? "warning" : null);
 }
 
-/** Whether a window spans the full panel width instead of pairing in the 2-column grid. */
+/** Long or compound window labels can wrap beside the meter. */
 function isWideUsageWindowLabel(label: string): boolean {
   return label.length > 9 || label.includes("·");
 }

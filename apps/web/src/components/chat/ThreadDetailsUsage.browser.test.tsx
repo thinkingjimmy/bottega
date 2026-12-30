@@ -119,6 +119,9 @@ it("shows provider branding, collapses Open usage label on narrow widths, and fo
 
   container.style.width = "178px";
   expect(labelFits()).toBe(false);
+  // bottega: The meter must leave enough room to tell the two quotas apart.
+  const session = screen.getByText("Session", { exact: true }).element();
+  expect(session.clientWidth).toBeGreaterThanOrEqual(session.scrollWidth);
   const tooltipText = () =>
     document.querySelector('[data-slot="tooltip-popup"][data-open]')?.textContent;
   await userEvent.hover(action);

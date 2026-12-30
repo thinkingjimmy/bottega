@@ -15786,7 +15786,6 @@
     ["computer"],
     " jest wstrzymane"
   ],
-  "84abaaf04253aea5": "Praca czeka na wolny procesor lub na dysk, więc agenci działają wolno.",
   "84b2fe140aecc2ea": [
     [
       "count",
@@ -26876,6 +26875,7 @@
   "e24e37b097fc521a": ["Otwórz w ", ["editor"]],
   "e24fb63f0a9102eb": "Tytuł nowego wątku",
   "e250dd3ecc9f364a": ["Otwórz nadrzędny wątek: ", ["title"]],
+  "e251302cdc6c1320": "Poprzednie czaty boczne",
   "e25a7a45eabb4287": "Custom color",
   "e267badb2ef98be0": "Po włączeniu Twój telefon, tablet i inne komputery mogą korzystać z tego komputera.",
   "e2690b3790262c38": "Ustaw jako domyślny folderu",
@@ -27222,7 +27222,6 @@
   "e5628ce34d9bc574": "Uruchamia tylko backend WSL. Bottega uruchamia się ponownie po zmianie.",
   "e56a8d51219efaa0": "Żaden skrót nie pasuje do Twojego wyszukiwania.",
   "e56ce431ecd565b8": "Połączenie odrzucone",
-  "e570baebc968676c": ["Czaty boczne · ", ["runningSideChats"], " w toku"],
   "e5739bec88e46560": "Dodaj środowisko, aby wczytać projekty i rozpocząć sesje kodowania.",
   "e576e5296c0e150a": "Composer: Uruchom w tle",
   "e57d9acafee56822": "Skopiuj polecenie ponownego uruchomienia",

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Section heading metadata, leading icon, trailing summary/actions, and collapse state.
- * [OUTPUT]: Unified full-width 32px collapsible header and section shell for ThreadDetailsPanel.
+ * [OUTPUT]: Unified full-width 28px collapsible header and section shell for ThreadDetailsPanel.
  * [POS]: Single disclosure grammar for Bottega's thread details inspector sections.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,6 +11,7 @@ import { ThreadDetailsSection } from "~/components/chat/ThreadDetailsSection";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import {
   THREAD_DETAILS_PANEL_CONTROL_TEXT_CLASS,
+  THREAD_DETAILS_PANEL_HOVER_SURFACE_CLASS,
   THREAD_DETAILS_PANEL_LABEL_CLASS,
 } from "~/components/chat/threadDetailsPanelStyles";
 import { cn } from "~/lib/utils";
@@ -39,7 +40,7 @@ export function ThreadDetailsDisclosureChevron({
 }
 
 /**
- * Full-width 32px collapsible header row matching Bottega's unified list grammar:
+ * Full-width 28px collapsible header row matching Bottega's unified list grammar:
  * [15px icon] [13px medium label] [optional sibling actions] ... [optional trailing action] [summary] [14px rotating >].
  * Keeps every section's summary and disclosure chevron locked to the same far-right rail
  * without nesting interactive controls inside the toggle button.
@@ -84,10 +85,8 @@ export function ThreadDetailsCollapsibleHeader({
   return (
     <div
       className={cn(
-        "group/collapsible-header relative flex h-8 min-w-0 items-center gap-1.5 rounded-lg border border-transparent px-2.5",
-        "hover:bg-black/[0.035] dark:hover:bg-white/[0.08]",
-        "has-[>[data-header-actions]:hover]:bg-transparent dark:has-[>[data-header-actions]:hover]:bg-transparent",
-        "has-[[data-header-trailing-action]:hover]:bg-transparent dark:has-[[data-header-trailing-action]:hover]:bg-transparent",
+        "group/collapsible-header relative flex h-7 pointer-coarse:min-h-8 min-w-0 items-center gap-1.5 rounded-lg border border-transparent px-2.5",
+        THREAD_DETAILS_PANEL_HOVER_SURFACE_CLASS,
         "has-[>h3>button:focus-visible]:ring-2 has-[>h3>button:focus-visible]:ring-inset has-[>h3>button:focus-visible]:ring-ring has-[>h3>button:focus-visible]:ring-offset-1 has-[>h3>button:focus-visible]:ring-offset-background",
         className,
       )}
@@ -110,7 +109,7 @@ export function ThreadDetailsCollapsibleHeader({
               aria-label={ariaLabel}
               onClick={onToggle}
               className={cn(
-                "inline-flex h-8 min-w-0 cursor-pointer items-center gap-2.5 whitespace-nowrap text-left outline-none before:absolute before:inset-0 before:rounded-lg",
+                "inline-flex h-7 pointer-coarse:min-h-8 min-w-0 cursor-pointer items-center gap-2.5 whitespace-nowrap text-left outline-none before:absolute before:inset-0 before:rounded-lg",
                 hasSiblingActions ? "max-w-full" : "w-full",
                 THREAD_DETAILS_PANEL_CONTROL_TEXT_CLASS,
               )}
@@ -143,7 +142,7 @@ export function ThreadDetailsCollapsibleHeader({
       {actions ? (
         <div
           data-header-actions=""
-          className="relative z-10 flex min-w-6 shrink-[999] items-center gap-0.5 opacity-55 transition-opacity duration-150 group-hover/collapsible-header:opacity-100 focus-within:opacity-100 has-[[aria-expanded='true']]:opacity-100 has-[[data-popup-open]]:opacity-100 pointer-coarse:opacity-100 [@media(hover:none)]:opacity-100"
+          className="relative z-10 flex min-w-6 shrink-[999] items-center gap-0.5 opacity-55 transition-opacity duration-150 group-hover/collapsible-header:opacity-100 group-focus-within/collapsible-header:opacity-100 has-[[aria-expanded='true']]:opacity-100 has-[[data-popup-open]]:opacity-100 pointer-coarse:opacity-100 [@media(hover:none)]:opacity-100"
         >
           {actions}
         </div>

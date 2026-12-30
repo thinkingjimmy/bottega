@@ -266,6 +266,61 @@ it("waits for the title lookup before showing a transfer whose thread has no she
   await expect.element(failed.getByText(deletedSideChat, { exact: true })).toBeVisible();
 });
 
+// bottega: Completed side chats move out of the way, including when the last run ends.
+it("keeps waiting chats visible and folds finished chats into a keyboard-accessible history", async () => {
+  setup();
+  const chat = (title: string, status: string) => ({
+    id: ThreadId.make(title),
+    title,
+    status,
+    lineage: { parentThreadId: threadId, relationshipToParent: "fork", sideChat: true },
+  });
+  const panel = (showLineage: boolean) => (
+    <ThreadRelationshipsPanel
+      environmentId={environmentId}
+      threadId={threadId}
+      showLineage={showLineage}
+      showSideChats
+    />
+  );
+  state.relatedShells = [chat("Draft", "waiting"), chat("Archive", "completed")];
+  await using screen = await render(panel(false));
+  const draft = screen.getByRole("button", { name: /Draft/ });
+  const archived = screen.getByRole("button", { name: /Archive/ });
+  await expect.element(draft).toBeVisible();
+  await expect.element(archived).not.toBeInTheDocument();
+  const history = screen.getByRole("button", { name: /Previous side chats/ });
+  await history.click();
+  await expect.element(archived).toBeVisible();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(archived).not.toBeInTheDocument();
+
+  state.relatedShells = [chat("Draft", "idle"), chat("Archive", "completed")];
+  // The mock shell hook has no subscription. Change a panel prop to read the latest shells.
+  await screen.rerender(panel(true));
+  const toggle = screen.getByRole("button", { name: /^Side chats/ });
+  await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  await expect.element(draft).toBeVisible();
+  await expect.element(archived).toBeVisible();
+  await expect.element(history).not.toBeInTheDocument();
+
+  // bottega: Manually viewing idle history must not pin it open across a new run.
+  state.relatedShells = [chat("Draft", "running"), chat("Archive", "completed")];
+  await screen.rerender(panel(false));
+  // bottega: An update to the list should leave the disclosure focused.
+  await expect.element(toggle).toHaveFocus();
+  await expect.element(draft).toBeVisible();
+  await expect.element(archived).not.toBeInTheDocument();
+  await expect.element(screen.getByText("1 running")).toBeVisible();
+  state.relatedShells = [chat("Draft", "failed"), chat("Archive", "completed")];
+  await screen.rerender(panel(true));
+  await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
+  // bottega: Folding the final failure must leave the warning visible.
+  await expect.element(toggle).toHaveAccessibleName(/1 failed/);
+  await expect.element(toggle).toHaveFocus();
+});
+
 it("opens an idle child beside the thread, and in its place with the modifier", async () => {
   setup();
   const projection = makeThreadProjectionFixture();
@@ -305,6 +360,12 @@ it("opens an idle child beside the thread, and in its place with the modifier", 
       showSideChats
     />,
   );
+  // bottega: After collapsing, the single count moves from the history to the header.
+  const lineage = screen.getByRole("button", { name: /^Lineage/ });
+  expect(screen.getByText("1", { exact: true }).all()).toHaveLength(1);
+  await lineage.click();
+  expect(screen.getByText("1", { exact: true }).all()).toHaveLength(1);
+  await lineage.click();
   await screen.getByRole("button", { name: /Previous agents/ }).click();
   const child = screen.getByRole("button", { name: /Idle child/ });
   await expect.element(child).toBeEnabled();
@@ -453,7 +514,8 @@ it("shows a queued follow-up to a linked-environment thread in that thread's one
       showSideChats
     />,
   );
-  await expect.element(screen.getByText("Lineage · 1 running")).toBeVisible();
+  // bottega: The running count is its own label so a long title cannot clip it.
+  await expect.element(screen.getByText("1 running")).toBeVisible();
   // Previous agents stays collapsed, so every visible row is in the active group.
   expect(screen.getByRole("button", { name: /Remote work/ }).all()).toHaveLength(1);
 });

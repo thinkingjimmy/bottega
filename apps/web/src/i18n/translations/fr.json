@@ -14988,7 +14988,6 @@
     "Votre essai est terminé. Le contrôle à distance est en pause sur ",
     ["computer"]
   ],
-  "84abaaf04253aea5": "Le travail attend un processeur libre ou le disque, les agents sont donc lents.",
   "84b2fe140aecc2ea": [
     [
       "count",
@@ -25372,6 +25371,7 @@
   "e24e37b097fc521a": ["Ouvrir dans ", ["editor"]],
   "e24fb63f0a9102eb": "Titre du nouveau fil",
   "e250dd3ecc9f364a": ["Ouvrir le fil parent : ", ["title"]],
+  "e251302cdc6c1320": "Discussions annexes précédentes",
   "e25a7a45eabb4287": "Couleur personnalisée",
   "e267badb2ef98be0": "Lorsqu'il est activé, votre téléphone, tablette et autres ordinateurs peuvent utiliser cet ordinateur.",
   "e2690b3790262c38": "Définir par défaut pour le dossier",
@@ -25713,7 +25713,6 @@
   "e5628ce34d9bc574": "Exécuter uniquement le backend WSL. Bottega redémarre quand ce paramètre change.",
   "e56a8d51219efaa0": "Aucun raccourci clavier ne correspond à votre recherche.",
   "e56ce431ecd565b8": "Connexion refusée",
-  "e570baebc968676c": ["Discussions annexes · ", ["runningSideChats"], " en cours"],
   "e5739bec88e46560": "Ajoutez un environnement pour charger des projets et démarrer des sessions de code.",
   "e576e5296c0e150a": "Zone de saisie : démarrer en arrière-plan",
   "e57d9acafee56822": "Copier la commande de relance",

@@ -14800,7 +14800,6 @@
   "849d98121b8e81c5": [["host"], " är inte ansluten."],
   "84a51776fda6da9b": "Agenten styr aktivt de här webbläsarna. Om du stänger dem kan de pågående webbläsaråtgärderna avbrytas.",
   "84ab3cdb67a9b0fa": ["Din provperiod har upphört. Fjärrstyrningen är pausad på ", ["computer"]],
-  "84abaaf04253aea5": "Arbetet väntar på en ledig processor eller på disken, så agenterna går långsamt.",
   "84b2fe140aecc2ea": [
     [
       "count",
@@ -25068,6 +25067,7 @@
   "e24e37b097fc521a": ["Öppna i ", ["editor"]],
   "e24fb63f0a9102eb": "Rubrik för ny tråd",
   "e250dd3ecc9f364a": ["Öppna överordnad tråd: ", ["title"]],
+  "e251302cdc6c1320": "Tidigare sidochattar",
   "e25a7a45eabb4287": "Egen färg",
   "e267badb2ef98be0": "När den är på kan din telefon, surfplatta och andra datorer använda den här datorn.",
   "e2690b3790262c38": "Ställ in som mappstandard",
@@ -25401,7 +25401,6 @@
   "e5628ce34d9bc574": "Kör bara WSL-backenden. Bottega startar om när detta ändras.",
   "e56a8d51219efaa0": "Inga kortkommandon matchar sökningen.",
   "e56ce431ecd565b8": "Anslutningen nekades",
-  "e570baebc968676c": ["Sidochattar · ", ["runningSideChats"], " körs"],
   "e5739bec88e46560": "Lägg till en miljö för att läsa in projekt och starta kodsessioner.",
   "e576e5296c0e150a": "Inmatningsfält: starta i bakgrunden",
   "e57d9acafee56822": "Kopiera omstartskommando",
