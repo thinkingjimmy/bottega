@@ -328,11 +328,22 @@ it("marks a playing video without fetching its stream, and uses a separate poste
   );
   player.style.backgroundImage = "";
   player.removeAttribute("aria-hidden");
-  card.insertAdjacentHTML("beforeend", '<img src="https://media.example/posters/1.jpg">');
-  const json = JSON.stringify(projectCardSnapshot(card, previewConfig).snapshot);
-  expect(json.match(/"kind":"video"/g)).toHaveLength(1);
-  expect(json).toContain("data:image/webp");
-  expect(JSON.stringify(projectCardSnapshot(card, config))).not.toContain("thumbnail");
+  const cover = '<img src="https://media.example/posters/1.jpg">';
+  for (const layout of [
+    `<video></video>${cover}`,
+    `<video></video><div>${cover}</div>`,
+    '<div style="background-image:url(https://media.example/posters/1.jpg)"><div><video></video></div></div>',
+  ]) {
+    card.innerHTML = layout;
+    const json = JSON.stringify(projectCardSnapshot(card, previewConfig).snapshot);
+    expect.soft(json.match(/"kind":"video"/g), layout).toHaveLength(1);
+    expect(json).toContain("data:image/webp");
+    expect(JSON.stringify(projectCardSnapshot(card, config))).not.toContain("thumbnail");
+  }
+
+  card.innerHTML = `<div>${cover}<video></video></div><div><video></video></div>`;
+  const pair = JSON.stringify(projectCardSnapshot(card, previewConfig).snapshot);
+  expect(pair.match(/"kind":"video"/g)).toHaveLength(2);
 
   const quote = makeCard(`<article><video></video><div role="link">
     <span data-testid="tweetText">Quoted</span><img src="https://media.example/posters/2.jpg">
@@ -340,6 +351,11 @@ it("marks a playing video without fetching its stream, and uses a separate poste
   const children = projectCardSnapshot(quote, previewConfig).snapshot?.children;
   expect(children?.[0]?.thumbnail).toEqual({ kind: "video" });
   expect(children?.[1]?.children?.[1]?.thumbnail?.dataUrl).toContain("data:image/webp");
+  quote.querySelector("img")!.remove();
+  quote.querySelector("div")!.style.backgroundImage = "url(https://media.example/posters/2.jpg)";
+  const painted = projectCardSnapshot(quote, previewConfig).snapshot?.children;
+  expect(painted?.[0]?.thumbnail).toEqual({ kind: "video" });
+  expect(painted?.[1]?.thumbnail?.dataUrl).toContain("data:image/webp");
 });
 
 it("keeps full previews out of snapshots and only attaches a reference with consent", () => {

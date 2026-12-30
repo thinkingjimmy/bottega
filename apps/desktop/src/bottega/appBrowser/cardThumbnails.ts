@@ -147,24 +147,29 @@ async function thumbnail(
 }
 
 export function createCardThumbnailCache(onReady: () => void, save?: SavePreview) {
-  const cache = new Map<string, Preview | null>();
+  // A late avatar or a change in grid size only affects the small inline copy.
+  const cache = new Map<string, { preview: Preview | null; failedBudget: number }>();
   const loading = new Set<string>();
   const controller = new AbortController();
   const { signal } = controller;
   return {
     read(url: string, kind: Kind, budget: number) {
-      const key = kind + ":" + budget + ":" + url;
-      if (cache.has(key)) return cache.get(key) ?? undefined;
+      const key = kind + ":" + url;
+      const cached = cache.get(key);
+      const previous = cached?.preview;
+      if (previous?.dataUrl && previous.dataUrl.length <= budget) return previous;
+      if (cached && budget <= cached.failedBudget) return undefined;
       if (loading.has(key) || loading.size >= 6 || signal.aborted) return undefined;
       loading.add(key);
       const publish = (data: Preview | null) => {
         if (signal.aborted) return;
         if (cache.size >= 128 && !cache.has(key)) cache.delete(cache.keys().next().value!);
-        cache.set(key, data);
+        const preview = data && previous?.ref ? { ...data, ref: previous.ref } : data;
+        cache.set(key, { preview: preview ?? previous ?? null, failedBudget: data ? 0 : budget });
         // Reproject the current visible cards, never send a captured or recycled node.
         onReady();
       };
-      void thumbnail(url, kind, budget, signal, publish, save)
+      void thumbnail(url, kind, budget, signal, publish, previous?.ref ? undefined : save)
         .catch(() => null)
         .then((data) => {
           loading.delete(key);

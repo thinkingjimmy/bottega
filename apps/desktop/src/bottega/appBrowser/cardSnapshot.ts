@@ -324,8 +324,8 @@ export function projectCardSnapshot(
   let avatars = 0;
   let media = 0;
   let hasPreviewNodes = false;
-  // A sibling cover or a painted wrapper can stand in for its player. A nested card cannot.
-  const videoSlots = new Map<Element, MutableSanitizedNode | null>();
+  // Match covers through layout wrappers, but never across nested article or link boundaries.
+  const videoGroups = new Map<Element, { players: MutableSanitizedNode[]; covers: number }>();
   const rules = config.readThumbnail && config.thumbnails;
   const videos = rules?.paths.some(({ kind }) => kind === "video");
 
@@ -373,31 +373,45 @@ export function projectCardSnapshot(
     const source = rules && cardImageSource(element, rules);
     const kind = poster ? "video" : source?.kind;
     const visible = !imagesOnly || (!!(source || poster) && inViewport(element));
-    const container = element.parentElement ?? element;
-    const placeholder = kind === "video" && !poster ? videoSlots.get(container) : undefined;
+    // A playing video can lose its poster. Pair each bare player with at most one
+    // separate cover, in either DOM order. Never inspect the stream or its children.
+    if (kind === "video" && visible && (poster ? !source : source && !images.has(source.url))) {
+      const group =
+        element.closest('article, [role="article"], [role="link"], [role="group"], figure') ??
+        rootElement;
+      let slots = videoGroups.get(group);
+      if (!slots) {
+        slots = { players: [], covers: 0 };
+        videoGroups.set(group, slots);
+      }
+      if (poster) {
+        if (slots.covers > 0) {
+          slots.covers--;
+          return null;
+        }
+        if (media >= 4) return null;
+        out.thumbnail = { kind: "video" };
+        slots.players.push(out);
+        media++;
+      } else {
+        const player = slots.players.pop();
+        if (player) {
+          delete player.thumbnail;
+          media--;
+        } else {
+          slots.covers++;
+        }
+      }
+    }
     const include =
-      visible &&
-      source &&
-      !images.has(source.url) &&
-      (kind === "avatar" ? avatars < 1 : media < 4 || placeholder);
+      visible && source && !images.has(source.url) && (kind === "avatar" ? avatars < 1 : media < 4);
     if (include && kind) {
       images.set(source.url, { node: out, kind });
       if (kind === "avatar") avatars++;
-      else if (!placeholder) media++;
-      if (kind === "video" && !poster) {
-        if (placeholder) delete placeholder.thumbnail;
-        videoSlots.set(container, null);
-        videoSlots.set(element, null);
-      }
+      else media++;
     }
-    // A playing video may have shed its poster. Never read its stream, URL or child sources.
     if (poster) {
-      if (!include) {
-        if (!visible || source || media >= 4 || videoSlots.has(container)) return null;
-        out.thumbnail = { kind: "video" };
-        videoSlots.set(container, out);
-        media++;
-      }
+      if (!include && !out.thumbnail) return null;
       hasPreviewNodes = true;
       return out;
     }

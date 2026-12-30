@@ -391,38 +391,47 @@ it.each([
   }
 });
 
-it("publishes a poster while the full preview is still being stored", async () => {
+it("publishes a poster immediately and keeps the same reference when its byte budget shrinks", async () => {
   const pending = Promise.withResolvers<string>();
   const started = Promise.withResolvers<void>();
   const small = "data:image/webp;base64,AAAA";
-  vi.spyOn(globalThis, "fetch").mockResolvedValue(
-    new Response("test", { headers: { "Content-Type": "image/png" } }),
+  const large = small + "A".repeat(1536);
+  const ref = "r".repeat(43);
+  vi.spyOn(globalThis, "fetch").mockImplementation(
+    async () => new Response("test", { headers: { "Content-Type": "image/png" } }),
   );
   vi.stubGlobal("createImageBitmap", async () => ({ width: 48, height: 48, close() {} }));
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
     drawImage() {},
   } as unknown as CanvasRenderingContext2D);
-  vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(small);
+  vi.spyOn(HTMLCanvasElement.prototype, "toDataURL")
+    .mockReturnValueOnce(large)
+    .mockReturnValue(small);
   vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((cb) =>
     cb(new Blob(["test"])),
   );
-  const observed: (string | undefined)[] = [];
-  const cache = createCardThumbnailCache(
-    () => observed.push(read()?.dataUrl),
-    () => {
-      started.resolve();
-      return pending.promise;
-    },
-  );
-  const read = () => cache.read("https://media.example/posters/1", "video", 2048);
+  const save = vi.fn(() => {
+    started.resolve();
+    return pending.promise;
+  });
+  let next = Promise.withResolvers<void>();
+  const cache = createCardThumbnailCache(() => next.resolve(), save);
+  const read = (budget: number) => cache.read("https://media.example/posters/1", "video", budget);
   try {
-    read();
+    read(2048);
     await started.promise;
-    expect(observed).toEqual([small]);
-    expect(read()?.dataUrl).toBe(small);
+    expect(read(2048)).toEqual({ dataUrl: large });
+    next = Promise.withResolvers<void>();
+    pending.resolve(ref);
+    await next.promise;
+    expect(read(2048)).toEqual({ dataUrl: large, ref });
+    next = Promise.withResolvers<void>();
+    read(1024);
+    await next.promise;
+    expect(read(1024)).toEqual({ dataUrl: small, ref });
+    expect(save).toHaveBeenCalledOnce();
   } finally {
     cache.dispose();
-    pending.resolve("r".repeat(43));
     vi.unstubAllGlobals();
   }
 });
