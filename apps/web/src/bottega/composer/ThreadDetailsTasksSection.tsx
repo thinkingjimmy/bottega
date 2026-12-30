@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The thread's latest task list plan and card density mode.
- * [OUTPUT]: Bottega's Tasks section with a unified full-row 32px collapsible header and persisted toggle across all densities.
+ * [OUTPUT]: Bottega's Tasks section with a unified full-row collapsible header and persisted toggle across all densities.
  * [POS]: Extracted Bottega presentation for ThreadDetailsTasks in the thread details panel.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -22,7 +22,7 @@ const STATUS_LABEL = {
   completed: msg("Completed"),
 } satisfies Record<OrchestrationV2PlanStep["status"], string | Msg>;
 
-/** Bottega's task list: full-row 32px collapsible header using the persisted toggle at every density. */
+/** Bottega's task list: full-row collapsible header using the persisted toggle at every density. */
 export function ThreadDetailsTasksSection({
   plan,
   compact,

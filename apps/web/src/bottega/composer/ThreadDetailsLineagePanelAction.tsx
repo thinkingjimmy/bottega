@@ -1,11 +1,12 @@
 /**
- * [INPUT]: A scoped thread reference and running subagent count from ThreadRelationshipsPanel.
- * [OUTPUT]: Bottega's Option A right-rail subagents panel toggle (ArrowUpRight) and live-dot lineage icon.
- * [POS]: Adapts the Lineage section header to Bottega's thread details toggle (inline/popover) and right panel state.
+ * [INPUT]: Scoped thread, relationship groups, running count and disconnect menu.
+ * [OUTPUT]: Collapsible lineage with one summary and an action to open the subagents panel.
+ * [POS]: Thread details header shared by the inline card and popover.
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useGT } from "gt-react";
+import type { ReactNode } from "react";
 import { ArrowUpRightIcon, GitForkIcon } from "~/bottega/icons";
 
 import { ThreadDetailsControl } from "~/components/chat/ThreadDetailsControl";
@@ -20,13 +21,61 @@ import {
   useRightPanelStore,
   withoutConversationSurfaces,
 } from "~/rightPanelStore";
+import { ThreadDetailsCollapsibleSection } from "./ThreadDetailsCollapsibleSection";
+import { useThreadDetailsSectionExpanded } from "./threadDetailsCollapseStore";
+
+export function ThreadDetailsLineageSection(props: {
+  readonly threadRef: ScopedThreadRef;
+  readonly groups: ReadonlyArray<{ readonly id: string; readonly rows: readonly unknown[] }>;
+  readonly runningCount: number;
+  readonly hasDelegator: boolean;
+  readonly hasSubagents: boolean;
+  readonly actions: ReactNode;
+  readonly children: ReactNode;
+}) {
+  const { groups, hasDelegator, runningCount, actions } = props;
+  const gt = useGT();
+  const [expanded, onToggle] = useThreadDetailsSectionExpanded("lineage");
+  const title = gt({ context: "thread details section: parent and child agents" })`Lineage`;
+  const count = groups.reduce((sum, group) => sum + group.rows.length, hasDelegator ? 1 : 0);
+  // An expanded section already counts previous agents in their own header.
+  const showTotal =
+    !expanded ||
+    hasDelegator ||
+    groups.some((group) => group.id !== "previous" && group.rows.length > 0);
+  const total = showTotal && count > 0 ? count : null;
+  return (
+    <ThreadDetailsCollapsibleSection
+      headingId="thread-details-lineage-heading"
+      bodyId="thread-details-lineage-body"
+      title={title}
+      accessibleTitle={title}
+      icon={<ThreadDetailsLineageSectionIcon runningCount={runningCount} />}
+      summary={runningCount > 0 ? gt`${{ count: runningCount }} running` : total}
+      ariaLabel={runningCount > 0 ? gt`Lineage · ${{ runningCount }} running` : undefined}
+      actions={
+        actions ? (
+          <span className="inline-flex opacity-0 group-hover/collapsible-header:opacity-100 group-focus-within/collapsible-header:opacity-100 has-[[data-popup-open]]:opacity-100 pointer-coarse:opacity-100 [@media(hover:none)]:opacity-100">
+            {actions}
+          </span>
+        ) : null
+      }
+      trailingAction={
+        props.hasSubagents ? (
+          <ThreadDetailsLineagePanelAction threadRef={props.threadRef} />
+        ) : undefined
+      }
+      expanded={expanded}
+      onToggle={onToggle}
+      data-thread-relationships-panel
+    >
+      {props.children}
+    </ThreadDetailsCollapsibleSection>
+  );
+}
 
 /** Lineage section icon with a subtle live status dot while subagents are running. */
-export function ThreadDetailsLineageSectionIcon({
-  runningCount,
-}: {
-  readonly runningCount: number;
-}) {
+function ThreadDetailsLineageSectionIcon({ runningCount }: { readonly runningCount: number }) {
   return (
     <>
       <GitForkIcon aria-hidden />
@@ -45,11 +94,7 @@ export function ThreadDetailsLineageSectionIcon({
  * Right-rail action placed before the section count and disclosure chevron.
  * Toggles the Subagents panel, closes the details popover when opening, and reflects active panel state.
  */
-export function ThreadDetailsLineagePanelAction({
-  threadRef,
-}: {
-  readonly threadRef: ScopedThreadRef;
-}) {
+function ThreadDetailsLineagePanelAction({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
   const gt = useGT();
   const view = useOwnerWindow();
   const subagentsOpen = useRightPanelStore((state) => {

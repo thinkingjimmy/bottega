@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Available Git actions and the checkout's existing commands and dialogs.
- * [OUTPUT]: One or two labeled actions and an anchored confirmation for publishing commits.
- * [POS]: Local Git controls below the PR and working tree in thread details.
+ * [OUTPUT]: Branch actions with full-width fallbacks and anchored publishing confirmations.
+ * [POS]: Local Git controls for one checkout in thread details.
  * [PROTOCOL]: Update this header when making changes.
  */
 import type {
@@ -19,8 +19,10 @@ import {
   GitCommitIcon,
   RotateCcwIcon,
 } from "~/bottega/icons";
-import { useState } from "react";
+import { createContext, use, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
+import { ThreadDetailsControl } from "~/components/chat/ThreadDetailsControl";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
@@ -31,9 +33,37 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "~/components/ui/popover";
+import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { Textarea } from "~/components/ui/textarea";
 import { cn } from "~/lib/utils";
 import { resolveThreadGitActions, type ThreadGitAction } from "./threadDetailsGitPrActions";
+
+const BranchActionsHost = createContext<HTMLDivElement | null>(null);
+
+/** Keep tab order branch → actions → PRs → changes, without moving the live Git controller. */
+export function ThreadDetailsCheckout({
+  branch,
+  tools,
+  children,
+}: {
+  branch: ReactNode;
+  tools?: ReactNode;
+  children: ReactNode;
+}) {
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
+  return (
+    <>
+      {branch || tools ? (
+        <div className="flex min-w-0 items-center gap-0.5">
+          {branch ? <div className="min-w-0 flex-1">{branch}</div> : null}
+          {branch ? <div ref={setHost} className="shrink-0 empty:hidden" /> : null}
+          {tools}
+        </div>
+      ) : null}
+      <BranchActionsHost value={branch ? host : null}>{children}</BranchActionsHost>
+    </>
+  );
+}
 
 interface GitFailure {
   branch: string | null;
@@ -105,6 +135,7 @@ const glyphs = {
 
 function GitActionButton({
   item,
+  inline,
   secondary,
   branch,
   disabled,
@@ -114,6 +145,7 @@ function GitActionButton({
   commands,
 }: {
   item: ThreadGitAction;
+  inline: boolean;
   secondary: boolean;
   branch: string | null;
   disabled: boolean;
@@ -128,36 +160,44 @@ function GitActionButton({
   const [isolate, setIsolate] = useState(false);
   const { action, label } = item;
   const Icon = item.featureBranch ? GitBranchPlusIcon : glyphs[action];
-  const button = {
-    disabled,
-    size: "xs",
-    variant: secondary ? "outline" : "default",
-    className: cn(
-      "min-h-7.5 min-w-0 pointer-coarse:min-h-11",
-      secondary ? "min-w-[34%] max-w-full grow" : "max-w-full grow-[100]",
-    ),
-  } as const;
-  const content = (
-    <>
-      <Icon aria-hidden className="size-3.5" />
-      <span className="truncate">{label}</span>
-    </>
-  );
-  if (action === "commit" || action === "pull" || action === "publish" || action === "retry") {
-    return (
-      <Button {...button} onClick={commands[action]}>
-        {content}
-      </Button>
+  const trigger = (onClick?: () => void) => {
+    const button = (
+      <ThreadDetailsControl
+        panel={inline}
+        tone="muted"
+        part="icon"
+        disabled={disabled}
+        aria-label={label}
+        size="xs"
+        variant={secondary ? "outline" : "default"}
+        className={
+          inline
+            ? "pointer-coarse:size-8 sm:pointer-coarse:size-8"
+            : cn(
+                "min-h-7.5 min-w-0 pointer-coarse:min-h-11",
+                secondary ? "min-w-[34%] max-w-full grow" : "max-w-full grow-[100]",
+              )
+        }
+        onClick={onClick}
+      />
     );
+    return (
+      <SharedTooltipTrigger
+        label={label}
+        disabled={!inline}
+        render={onClick ? button : <PopoverTrigger render={button} />}
+      >
+        <Icon aria-hidden className="size-3.5" />
+        {!inline ? <span className="truncate">{label}</span> : null}
+      </SharedTooltipTrigger>
+    );
+  };
+  if (action === "commit" || action === "pull" || action === "publish" || action === "retry") {
+    return trigger(commands[action]);
   }
   if (!branch) return null;
   // Direct pushes to the default branch already have a dedicated confirmation.
-  if (action === "push")
-    return (
-      <Button {...button} onClick={() => run({ action, expectedBranch: branch })}>
-        {content}
-      </Button>
-    );
+  if (action === "push") return trigger(() => run({ action, expectedBranch: branch }));
   const withCommit = action !== "create_pr";
   const allowPushOnly = action === "commit_push_pr" && !item.featureBranch;
   const newBranch = item.featureBranch || (canIsolate && isolate);
@@ -171,7 +211,7 @@ function GitActionButton({
         }
       }}
     >
-      <PopoverTrigger render={<Button {...button} />}>{content}</PopoverTrigger>
+      {trigger()}
       <PopoverPopup side="top" align="start" width="sm" padding="compact">
         <PopoverTitle>{label}</PopoverTitle>
         <p className="mt-1 wrap-anywhere text-xs text-muted-foreground">
@@ -258,6 +298,7 @@ export function ThreadGitActions({
   };
 }) {
   const gt = useGT();
+  const host = use(BranchActionsHost);
   const { primary, secondary, hint } = actions;
   const HintIcon =
     error || behind
@@ -268,8 +309,43 @@ export function ThreadGitActions({
           ? CircleCheckIcon
           : InfoIcon;
   if (!primary && !hint && !failure) return null;
+  // Hints, failures and publishing a repository need their full text.
+  const inline = host !== null && !!primary && !failure && !error && primary.action !== "publish";
+  const buttons = primary && (
+    <div
+      role="group"
+      aria-label={label}
+      className={
+        inline ? "flex items-center gap-0.5 pe-1" : "mx-2 mt-1.5 mb-1 flex min-w-0 flex-wrap gap-2"
+      }
+    >
+      {[primary, secondary].map(
+        (item, i) =>
+          item && (
+            <GitActionButton
+              key={JSON.stringify([
+                branch,
+                item.action,
+                item.featureBranch,
+                item.label,
+                actions.canIsolate,
+              ])}
+              item={item}
+              inline={inline}
+              initialMessage={failure?.message ?? ""}
+              secondary={i === 1}
+              branch={branch}
+              disabled={busy}
+              canIsolate={i === 0 && !!actions.canIsolate}
+              run={run}
+              commands={{ ...commands, commit: () => commands.commit(failure?.message ?? "") }}
+            />
+          ),
+      )}
+    </div>
+  );
   return (
-    <div role="group" aria-label={label} className="min-w-0">
+    <div className="min-w-0 empty:hidden">
       {failure && !error ? (
         <div className="flex min-h-8 items-center gap-2.5 px-2.5 text-xs text-destructive">
           <TriangleAlertIcon aria-hidden className="size-4 shrink-0" />
@@ -291,7 +367,7 @@ export function ThreadGitActions({
         <div
           role="status"
           className={cn(
-            "flex min-h-8 items-center gap-2.5 px-2.5 py-1 text-xs text-muted-foreground",
+            "flex min-h-7 items-center gap-2.5 px-2.5 py-1 text-xs text-muted-foreground",
             error && "text-destructive",
           )}
         >
@@ -302,32 +378,7 @@ export function ThreadGitActions({
           <span className="min-w-0 wrap-anywhere">{hint}</span>
         </div>
       ) : null}
-      {primary && (
-        <div className="mx-2 mt-1.5 mb-1 flex min-w-0 flex-wrap gap-2">
-          {[primary, secondary].map(
-            (item, i) =>
-              item && (
-                <GitActionButton
-                  key={JSON.stringify([
-                    branch,
-                    item.action,
-                    item.featureBranch,
-                    item.label,
-                    actions.canIsolate,
-                  ])}
-                  item={item}
-                  initialMessage={failure?.message ?? ""}
-                  secondary={i === 1}
-                  branch={branch}
-                  disabled={busy}
-                  canIsolate={i === 0 && !!actions.canIsolate}
-                  run={run}
-                  commands={{ ...commands, commit: () => commands.commit(failure?.message ?? "") }}
-                />
-              ),
-          )}
-        </div>
-      )}
+      {inline ? createPortal(buttons, host) : buttons}
     </div>
   );
 }

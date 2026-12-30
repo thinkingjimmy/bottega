@@ -14956,7 +14956,6 @@
     ["computer"],
     " pausiert"
   ],
-  "84abaaf04253aea5": "Die Arbeit wartet auf eine freie CPU oder auf die Festplatte, daher laufen Agents langsam.",
   "84b2fe140aecc2ea": [
     [
       "count",
@@ -25331,6 +25330,7 @@
   "e24e37b097fc521a": ["In ", ["editor"], " öffnen"],
   "e24fb63f0a9102eb": "Titel des neuen Threads",
   "e250dd3ecc9f364a": ["Übergeordneten Thread öffnen: ", ["title"]],
+  "e251302cdc6c1320": "Frühere Nebenchats",
   "e25a7a45eabb4287": "Eigene Farbe",
   "e267badb2ef98be0": "Wenn aktiviert, können Ihr Telefon, Tablet und andere Computer diesen Computer verwenden.",
   "e2690b3790262c38": "Als Ordnerstandard festlegen",
@@ -25665,7 +25665,6 @@
   "e5628ce34d9bc574": "Nur das WSL-Backend ausführen. Bottega startet neu, wenn sich dies ändert.",
   "e56a8d51219efaa0": "Keine Tastenkürzel entsprechen deiner Suche.",
   "e56ce431ecd565b8": "Verbindung abgelehnt",
-  "e570baebc968676c": ["Nebenchats · ", ["runningSideChats"], " laufen"],
   "e5739bec88e46560": "Füge eine Umgebung hinzu, um Projekte zu laden und Coding-Sitzungen zu starten.",
   "e576e5296c0e150a": "Eingabefeld: Im Hintergrund starten",
   "e57d9acafee56822": "Neustart-Befehl kopieren",

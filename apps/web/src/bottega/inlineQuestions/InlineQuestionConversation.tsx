@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Inline question history, main thread Markdown and message actions, and entry controls.
+ * [INPUT]: Inline question history, shared message image sizing, actions and entry controls.
  * [OUTPUT]: A scrollable conversation with copy, reply, cancel and return-to-latest actions.
  * [POS]: The history inside an open inline question.
  * [PROTOCOL]: Update this header when making changes.
@@ -10,6 +10,7 @@ import { useGT } from "gt-react";
 import { ArrowDownIcon, ReplyIcon, SquareIcon } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
+import { MessageImageSizing } from "~/bottega/markdown/MessageImageSizing";
 import ChatMarkdown from "~/components/ChatMarkdown";
 import type { ComposerBannerStackItem } from "~/components/chat/ComposerBannerStack";
 import { MessageCopyButton } from "~/components/chat/MessageCopyButton";
@@ -155,13 +156,15 @@ export function InlineQuestionConversation({
                   className="group/message min-w-0 text-foreground"
                 >
                   {entry.assistantText ? (
-                    <ChatMarkdown
-                      text={entry.assistantText}
-                      cwd={markdownCwd}
-                      threadRef={threadRef}
-                      isStreaming={entry.status === "streaming"}
-                      streamingId={entry.id}
-                    />
+                    <MessageImageSizing>
+                      <ChatMarkdown
+                        text={entry.assistantText}
+                        cwd={markdownCwd}
+                        threadRef={threadRef}
+                        isStreaming={entry.status === "streaming"}
+                        streamingId={entry.id}
+                      />
+                    </MessageImageSizing>
                   ) : null}
                   {active ? (
                     <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">

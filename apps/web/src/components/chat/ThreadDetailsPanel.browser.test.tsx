@@ -27,6 +27,8 @@ const state = vi.hoisted(() => ({
   configLoaded: true,
   configAtom: null as unknown,
   hasServerThread: true,
+  // bottega: A web client can connect to a primary computer elsewhere.
+  clientHost: true,
   // bottega: Branch switching can be revoked while the confirmation is open.
   canFollow: true,
   statusAtom: null as unknown,
@@ -74,6 +76,12 @@ vi.mock(import("~/components/files/projectFilesQueryState"), async (importOrigin
     }) as never,
   };
 });
+
+// bottega: Connection order is independent of the browser's location.
+vi.mock(import("~/state/clientHostEnvironment"), async (original) => ({
+  ...(await original()),
+  useIsClientHostEnvironment: () => state.clientHost,
+}));
 
 vi.mock(import("~/state/entities"), async (importOriginal) => {
   const threadShell = (ref: unknown) =>
@@ -283,6 +291,8 @@ function setup(input: {
 }) {
   // bottega: Each checkout starts with permission to follow its branch.
   state.canFollow = true;
+  // bottega: Reset the machine location for each panel.
+  state.clientHost = true;
   state.configLoaded = input.configLoaded ?? true;
   if (state.configAtom === null) {
     // bottega: Keep the mocked config atom alive across unmount/remount within a test fixture.
@@ -409,6 +419,8 @@ function Panel({
   offersWorkspaceModes = false,
   forceNewWorktree = false,
   onMachines = false,
+  // bottega: A desktop can run on its local service without a primary connection.
+  isPrimary = true,
   cardHeight,
   onOpenChanges,
 }: {
@@ -422,6 +434,8 @@ function Panel({
   offersWorkspaceModes?: boolean;
   forceNewWorktree?: boolean;
   onMachines?: boolean;
+  // bottega: Model the connection independently of the computer's location.
+  isPrimary?: boolean;
   cardHeight?: number;
   onOpenChanges?: (repositoryPath?: string | null) => void;
 }) {
@@ -472,7 +486,8 @@ function Panel({
           offersWorkspaceModes={offersWorkspaceModes}
           forceNewWorktree={forceNewWorktree}
           envLocked={draftEnvMode === undefined}
-          availableEnvironments={onMachines ? machines : []}
+          // bottega: A single local machine is the usual case.
+          availableEnvironments={onMachines ? machines : [{ ...machines[0]!, isPrimary }]}
           {...(onMachines ? { onEnvironmentChange: noop } : {})}
           onEnvModeChange={noop}
           envMode={draftEnvMode ?? "local"}
@@ -508,9 +523,44 @@ it("offers no git controls in a No project thread, but shows its linked pull req
 it("shows Current checkout where no worktree can come from, even when New worktree is the default", async () => {
   using fixture = setup({ workspaceRoot: SCRATCH_ROOT, folder: SCRATCH_ROOT });
   await using _screen = await render(<Panel fixture={fixture} draftEnvMode="worktree" />);
+  // bottega: Keep the checkout row even when the only computer is implicit.
+  await expect.element(page.getByLabelText("Run context: This Mac")).not.toBeInTheDocument();
   await expect.element(page.getByLabelText("Run context: Current checkout")).toBeVisible();
   await expect.element(page.getByRole("button", { name: /Run context/ })).not.toBeInTheDocument();
 });
+
+// bottega: The machine label and worktree choice are independent.
+it.each([
+  { local: true, isPrimary: true },
+  { local: false, isPrimary: true },
+  { local: true, isPrimary: false },
+])(
+  "keeps the worktree picker on a single computer (local $local, primary $isPrimary)",
+  async ({ local, isPrimary }) => {
+    using fixture = setup({
+      workspaceRoot: "/work/repo",
+      folder: "/work/repo",
+      hasServerThread: false,
+      repo: { currentBranch: "main", refs: [] },
+    });
+    state.clientHost = local;
+    await using _screen = await render(
+      <Panel
+        fixture={fixture}
+        isPrimary={isPrimary}
+        draftEnvMode="local"
+        isGitRepo
+        offersWorkspaceModes
+      />,
+    );
+    const computer = page.getByLabelText("Run context: This Mac");
+    if (local) await expect.element(computer).not.toBeInTheDocument();
+    else await expect.element(computer).toBeVisible();
+    await page.getByRole("button", { name: /^Run context:/ }).click();
+    await expect.element(page.getByText("New worktree", { exact: true })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+  },
+);
 
 it("offers only machines where no worktree can come from and several machines exist", async () => {
   using fixture = setup({ workspaceRoot: SCRATCH_ROOT, folder: SCRATCH_ROOT });
@@ -629,11 +679,8 @@ it("updates the draft base branch instead of checking out a previous worktree wh
     envMode: "worktree",
   });
 
-  // Collapsing the single-repo Code header keeps showing the selected worktree base branch rather than the checkout's branch.
-  const codeToggle = page.getByRole("button", { name: /^plain/ });
-  await codeToggle.click();
-  await expect.element(codeToggle).toHaveAttribute("aria-expanded", "false");
-  await expect.element(codeToggle.getByText("feature")).toBeVisible();
+  // bottega: Only the worktree base is shown for a single repository.
+  await expect.element(page.getByRole("button", { name: /^plain/ })).not.toBeInTheDocument();
 });
 
 it("separates Code and unmatched Pull Requests into independent collapsible sections, persists collapse, and recomputes density", async () => {
@@ -641,6 +688,10 @@ it("separates Code and unmatched Pull Requests into independent collapsible sect
     workspaceRoot: "/work/repo",
     folder: "/work/repo",
     pullRequests: [linkedPullRequest],
+    // bottega: Only multiple checkouts have a collapsible Code group.
+    secondaryRepos: [
+      { cwd: "/work/docs", name: "docs", branch: "main", insertions: 1, deletions: 0 },
+    ],
     repo: {
       currentBranch: "feat/panel-redesign",
       refs: [
@@ -656,9 +707,11 @@ it("separates Code and unmatched Pull Requests into independent collapsible sect
   });
 
   {
-    await using screen = await render(<Panel fixture={fixture} isGitRepo withScripts />);
+    await using screen = await render(
+      <Panel fixture={fixture} isGitRepo worktreePath={null} withScripts />,
+    );
 
-    const codeToggle = page.getByRole("button", { name: /^plain/ });
+    const codeToggle = page.getByRole("button", { name: /^Code/ });
     const prToggle = page.getByRole("button", { name: /^Pull Requests/ });
     const branchTrigger = page.getByRole("combobox", { name: /^Branch:/ });
     await expect.element(codeToggle).toHaveAttribute("aria-expanded", "true");
@@ -678,14 +731,20 @@ it("separates Code and unmatched Pull Requests into independent collapsible sect
       card.element().getBoundingClientRect().height - prListHeight,
     );
     await screen.rerender(
-      <Panel fixture={fixture} isGitRepo withScripts cardHeight={expandedFittingHeight - 10} />,
+      <Panel
+        fixture={fixture}
+        isGitRepo
+        worktreePath={null}
+        withScripts
+        cardHeight={expandedFittingHeight - 10}
+      />,
     );
     await expect.element(card).toHaveAttribute("data-density", "compact");
 
     // Collapsing Code hides the branch selector, restores full density when the card fits again, and keeps PRs open.
     await codeToggle.click();
     await expect.element(codeToggle).toHaveAttribute("aria-expanded", "false");
-    await expect.element(codeToggle.getByText("feat/panel-redesign")).toBeVisible();
+    await expect.element(codeToggle.getByText("2")).toBeVisible();
     await expect.element(branchTrigger).not.toBeInTheDocument();
     expect(branchEl.closest("[hidden]")).not.toBeNull();
     await expect.element(card).toHaveAttribute("data-density", "full");
@@ -698,13 +757,39 @@ it("separates Code and unmatched Pull Requests into independent collapsible sect
   }
 
   // Remounting the panel restores persisted collapsed Code and Pull Requests sections.
-  await using _remounted = await render(<Panel fixture={fixture} isGitRepo withScripts />);
+  await using _remounted = await render(
+    <Panel fixture={fixture} isGitRepo worktreePath={null} withScripts />,
+  );
   await expect
-    .element(page.getByRole("button", { name: /^plain/ }))
+    .element(page.getByRole("button", { name: /^Code/ }))
     .toHaveAttribute("aria-expanded", "false");
   await expect
     .element(page.getByRole("button", { name: /^Pull Requests/ }))
     .toHaveAttribute("aria-expanded", "false");
+});
+
+// bottega: The branch and Git actions can be turned off independently.
+it("keeps labeled Git actions when the branch row is hidden", async () => {
+  using fixture = setup({
+    workspaceRoot: "/work/repo",
+    folder: "/work/repo",
+    repo: {
+      currentBranch: "main",
+      isUnbornHead: true,
+      hasWorkingTreeChanges: true,
+      insertions: 1,
+      refs: [],
+    },
+  });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    threadDetailsItems: { branch: false, gitActions: true },
+  });
+  await using _screen = await render(<Panel fixture={fixture} isGitRepo />);
+  await expect.element(page.getByRole("combobox", { name: /^Branch:/ })).not.toBeInTheDocument();
+  await page.getByText("First commit & push", { exact: true }).click();
+  await expect.element(page.getByRole("dialog", { name: "First commit & push" })).toBeVisible();
+  await userEvent.keyboard("{Escape}");
 });
 
 // bottega: There is no starting commit for a new branch during the initial push.
@@ -782,7 +867,11 @@ it("keeps the PR above local edits and confirms which branch will receive them",
       onOpenChanges={() => useDiffPanelStore.getState().selectDefaultScope(threadRef)}
     />
   );
+  // bottega: A saved multi-repo collapse cannot hide the only branch or its actions.
+  localStorage.setItem("bottega:thread-details-section-collapsed:v1:code", "1");
   await using screen = await render(showPanel());
+  await expect.element(page.getByRole("combobox", { name: /^Branch:/ })).toBeVisible();
+  await expect.element(page.getByRole("button", { name: /^plain/ })).not.toBeInTheDocument();
   await page.getByRole("button", { name: /Changes Uncommitted/ }).click();
   expect(selectThreadDiffPanelSelection(useDiffPanelStore.getState(), threadRef).kind).toBe(
     "unstaged",

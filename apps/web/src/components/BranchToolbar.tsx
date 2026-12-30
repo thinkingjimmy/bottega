@@ -43,6 +43,8 @@ import {
 } from "../composerDraftStore";
 // bottega: Use line icons for detected machines and preserve explicit choices.
 import { RunOnMachineIcon } from "~/bottega/composer/ThreadControlIcons";
+// bottega: A primary connection in the web client can point to another computer.
+import { useIsClientHostEnvironment } from "../state/clientHostEnvironment";
 import { useProject } from "../state/entities";
 import { environmentThreadShells } from "../state/threads";
 import {
@@ -805,6 +807,10 @@ export const BranchToolbar = memo(function BranchToolbar({
   });
   const [attachStrip, labelsOverflow] = useLabelsOverflow();
   const plainProjectBaseBranch = useWorktreeBaseBranch(activeProject ?? null);
+  // bottega: The panel hides a lone local computer, including a desktop background service.
+  const clientHost = useIsClientHostEnvironment(
+    layout === "panel" && panelSection !== "branch" ? environmentId : null,
+  );
 
   if (!activeProject) return null;
 
@@ -840,11 +846,11 @@ export const BranchToolbar = memo(function BranchToolbar({
   } satisfies RunContextSelectorProps;
 
   if (layout === "panel") {
+    // bottega: Omit only a fixed local machine. Keep automatic and remote targets visible.
     const showMachine =
-      activeEnvironmentOption !== null ||
+      hasMultipleEnvironments ||
       !!autoEnvironmentLabel ||
-      showEnvironmentPicker ||
-      (!envLocked && addTargets.length > 0);
+      (activeEnvironmentOption !== null && !clientHost);
     return (
       <div className="flex w-full flex-col" data-thread-panel-run-context>
         {panelSection !== "branch" ? (

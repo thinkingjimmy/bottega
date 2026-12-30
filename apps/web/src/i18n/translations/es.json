@@ -14917,7 +14917,6 @@
   "849d98121b8e81c5": [["host"], " no está conectado."],
   "84a51776fda6da9b": "El agente está controlando estos navegadores. Cerrarlos puede interrumpir las acciones actuales de los navegadores.",
   "84ab3cdb67a9b0fa": ["Tu prueba ha terminado. El control remoto está en pausa en ", ["computer"]],
-  "84abaaf04253aea5": "El trabajo espera una CPU libre o el disco, así que los agentes van lentos.",
   "84b2fe140aecc2ea": [
     [
       "count",
@@ -25228,6 +25227,7 @@
   "e24e37b097fc521a": ["Abrir en ", ["editor"]],
   "e24fb63f0a9102eb": "Título del nuevo hilo",
   "e250dd3ecc9f364a": ["Abrir el hilo principal: ", ["title"]],
+  "e251302cdc6c1320": "Chats laterales anteriores",
   "e25a7a45eabb4287": "Color personalizado",
   "e267badb2ef98be0": "Cuando está activado, tu teléfono, tableta y otros equipos pueden usar este equipo.",
   "e2690b3790262c38": "Establecer como predeterminado de la carpeta",
@@ -25569,7 +25569,6 @@
   "e5628ce34d9bc574": "Ejecuta solo el backend de WSL. Bottega se reinicia cuando esto cambia.",
   "e56a8d51219efaa0": "Ningún atajo de teclado coincide con tu búsqueda.",
   "e56ce431ecd565b8": "Conexión rechazada",
-  "e570baebc968676c": ["Chats laterales · ", ["runningSideChats"], " en curso"],
   "e5739bec88e46560": "Añade un entorno para cargar proyectos e iniciar sesiones de código.",
   "e576e5296c0e150a": "Cuadro de mensaje: iniciar en segundo plano",
   "e57d9acafee56822": "Copiar comando de reinicio",

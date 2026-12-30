@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Normalized usage limits, independent HTTP quotas, provider metadata, current timestamp, and access dialog wiring.
- * [OUTPUT]: ThreadDetailsUsageSection, rendering grouped provider-logo collapsible usage limits with 2-column slim-rail meters and dotted collapsed summaries.
+ * [OUTPUT]: ThreadDetailsUsageSection, rendering grouped provider-logo collapsible usage limits with aligned quota meters and dotted collapsed summaries.
  * [POS]: Bottega's thread details usage section, separating multi-group limits UI from shared popover/sidebar usage sections.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,7 +11,7 @@ import type { LimitPace } from "@t3tools/shared/usageLimits";
 import { formatDuration, limitsNotice } from "@t3tools/shared/usageLimitsCopy";
 import { Link } from "@tanstack/react-router";
 import { msg, part, plural, useGT, useMessages } from "gt-react";
-import { ArrowUpRightIcon, GaugeIcon } from "~/bottega/icons";
+import { ArrowUpRightIcon, CalendarClockIcon, ClockIcon, GaugeIcon } from "~/bottega/icons";
 import { Fragment, type ReactNode, useId } from "react";
 
 import {
@@ -20,6 +20,10 @@ import {
 } from "~/bottega/composer/ThreadDetailsCollapsibleSection";
 import { useThreadDetailsScopedSectionExpanded } from "~/bottega/composer/threadDetailsCollapseStore";
 import { ProviderInstanceIcon } from "~/components/chat/ProviderInstanceIcon";
+import {
+  THREAD_DETAILS_PANEL_ROW_CLASS,
+  THREAD_DETAILS_PANEL_ICON_CLASS,
+} from "~/components/chat/threadDetailsPanelStyles";
 import { ThreadDetailsSection } from "~/components/chat/ThreadDetailsSection";
 import { poolSources } from "~/components/chat/ThreadDetailsUsage.logic";
 import { Collapsible, CollapsiblePanel } from "~/components/ui/collapsible";
@@ -44,7 +48,7 @@ import {
 import {
   SectionAction,
   UsageAccessSection,
-  usageBarToneClass,
+  ThreadDetailsMeter,
   usageValueToneClass,
 } from "./UsageSections";
 
@@ -121,7 +125,7 @@ function formatResetDetail(
     };
   }
   return {
-    short: reading.left === 0 ? gt`Resets in ${{ duration }}` : duration,
+    short: gt`Resets in ${{ duration }}`,
     full: gt`Resets in ${{ duration }} · ${{ time }}`,
   };
 }
@@ -238,7 +242,8 @@ function UsageLimitRailRow({
     </div>
   );
 
-  const inlinePace = wide && pace ? m(PACE_LABEL[pace]) : null;
+  const Icon = window.kind === "session" ? ClockIcon : CalendarClockIcon;
+  const showReset = tone !== null && reset.short !== null;
 
   return (
     <SharedTooltipTrigger
@@ -257,49 +262,33 @@ function UsageLimitRailRow({
             ...(accountLabel ? [accountLabel] : []),
           ].join(". ")}
           className={cn(
-            "group/limit flex min-w-[min(6.75rem,100%)] grow flex-col gap-1 rounded-md px-2 py-1.5 text-left outline-none transition-colors hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-black/[0.06] dark:hover:bg-white/[0.08] dark:active:bg-white/[0.12]",
-            wide ? "basis-full" : "basis-[45%]",
+            THREAD_DETAILS_PANEL_ROW_CLASS,
+            "flex flex-col justify-center gap-0 border outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+            (wide || showReset) && "h-auto min-h-7 py-1",
           )}
         />
       }
     >
-      <div className="flex items-baseline justify-between gap-1.5 text-xs tabular-nums">
-        <span className="min-w-0 truncate font-medium text-foreground/85 group-hover/limit:text-foreground">
+      <span className="flex min-w-0 items-center gap-2.5">
+        <Icon
+          aria-hidden
+          className={cn(THREAD_DETAILS_PANEL_ICON_CLASS, "@max-[12rem]/quotas:hidden")}
+        />
+        <span className={cn("min-w-0 flex-1", wide ? "wrap-anywhere leading-4" : "truncate")}>
           {window.label}
         </span>
-        <span className={cn("shrink-0 font-medium", usageValueToneClass(tone))}>{displayed}%</span>
-      </div>
-      <span className="relative h-1 w-full rounded-full bg-muted-foreground/15 forced-colors:outline">
-        {displayed > 0 ? (
-          <span
-            className={cn(
-              "absolute inset-y-0 start-0 rounded-full forced-colors:bg-[Highlight]",
-              usageBarToneClass(tone),
-            )}
-            style={{ width: `max(${Math.min(100, displayed)}%, 4px)` }}
-          />
-        ) : null}
-        {tick !== null ? (
-          <span
-            aria-hidden
-            className={cn(
-              "absolute -top-[3px] h-2.5 -translate-x-1/2",
-              ahead ? "w-[1.5px] bg-warning" : "w-px bg-foreground/65",
-            )}
-            style={{ insetInlineStart: `clamp(0.5px, ${tick}%, calc(100% - 0.5px))` }}
-          />
-        ) : null}
+        <ThreadDetailsMeter percent={displayed} tone={tone} tick={tick} ahead={ahead} />
+        <ArrowUpRightIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
       </span>
-      {reset.short || inlinePace ? (
-        <div
+      {showReset ? (
+        <span
           className={cn(
-            "flex items-baseline justify-between gap-1.5 text-2xs tabular-nums",
-            left === 0 ? "font-medium text-error-foreground" : "text-muted-foreground",
+            "ps-6.5 text-2xs font-normal tabular-nums @max-[12rem]/quotas:ps-0",
+            usageValueToneClass(tone),
           )}
         >
-          {reset.short ? <span className="min-w-0 truncate">{reset.short}</span> : <span />}
-          {inlinePace ? <span className="shrink-0">{inlinePace}</span> : null}
-        </div>
+          {reset.short}
+        </span>
       ) : null}
     </SharedTooltipTrigger>
   );
@@ -438,10 +427,7 @@ function UsageLimitGroupBlock({
         onToggle={toggleExpanded}
       />
       <CollapsiblePanel id={bodyId}>
-        <div
-          className="flex flex-wrap gap-x-2.5 gap-y-1.5 px-1 pt-1 pb-0.5"
-          data-composer-usage-limits="true"
-        >
+        <div className="@container/quotas flex flex-col" data-composer-usage-limits="true">
           {group.readings.map((reading) => (
             <UsageLimitRailRow
               key={reading.key}
@@ -457,7 +443,7 @@ function UsageLimitGroupBlock({
   );
 }
 
-/** Unified collapsible Usage limits section for ThreadDetailsPanel with brand logos, 2-column slim rails, and dotted collapsed summaries. */
+/** Unified collapsible Usage limits section for ThreadDetailsPanel with brand logos, compact meters, and dotted collapsed summaries. */
 export function ThreadDetailsUsageSection({
   limits,
   quotas,

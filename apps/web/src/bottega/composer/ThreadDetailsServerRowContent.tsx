@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Local dev server port, inline metadata summary, action slot count, and active port-forward state.
- * [OUTPUT]: Compact 32px single-line server row content with live status dot and right-aligned preview affordance.
+ * [OUTPUT]: Compact single-line server row content with live status dot and right-aligned preview affordance.
  * [POS]: Bottega presentation for ThreadServersPanel rows in the thread details inspector.
  * [PROTOCOL]: Update this header when making changes.
  */
