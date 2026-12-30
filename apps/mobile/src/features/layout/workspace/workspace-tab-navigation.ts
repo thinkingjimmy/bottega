@@ -7,6 +7,7 @@
 
 // bottega: Gate upstream compact auto-return-to-chat behavior behind shared feature policy.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
+import { sameChangeRequestRoute } from "@t3tools/client-runtime/change-request-routes";
 import type { WorkspaceSelections } from "../../../persistence/mobile-preferences";
 import {
   SETTINGS_PAGE_TARGETS,
@@ -126,19 +127,6 @@ function pullRequestSelection(
   };
 }
 
-function samePullRequest(
-  left: PullRequestSelection | undefined,
-  right: Omit<PullRequestSelection, "key">,
-) {
-  return (
-    left?.environmentId === right.environmentId &&
-    left.projectId === right.projectId &&
-    left.repository === right.repository &&
-    left.number === right.number &&
-    left.host === right.host
-  );
-}
-
 const ISSUE_IDENTITY = ["environmentId", "projectId", "tracker", "scope", "issueKey"] as const;
 
 function issueSelection(params: object | undefined): Omit<IssueSelection, "key"> | undefined {
@@ -153,14 +141,6 @@ function issueSelection(params: object | undefined): Omit<IssueSelection, "key">
     issueKey: identity.issueKey,
     ...(typeof value?.host === "string" ? { host: value.host } : {}),
   };
-}
-
-function sameIssue(left: IssueSelection | undefined, right: Omit<IssueSelection, "key">) {
-  return (
-    left !== undefined &&
-    ISSUE_IDENTITY.every((key) => left[key] === right[key]) &&
-    left.host === right.host
-  );
 }
 
 /**
@@ -196,14 +176,17 @@ export function workspaceSelectionsIn(
   const pullRequest = pullRequestSelection(pullRequestRoute?.params);
   if (
     pullRequest &&
-    (!samePullRequest(next.pullRequests, pullRequest) ||
+    (!sameChangeRequestRoute("PullRequest", next.pullRequests, pullRequest) ||
       next.pullRequests?.key !== pullRequestRoute?.key)
   ) {
     next = { ...next, pullRequests: { ...pullRequest, key: pullRequestRoute?.key } };
   }
   const issueRoute = routes.findLast((route) => route.name === "Issue");
   const issue = issueSelection(issueRoute?.params);
-  if (issue && (!sameIssue(next.issues, issue) || next.issues?.key !== issueRoute?.key)) {
+  if (
+    issue &&
+    (!sameChangeRequestRoute("Issue", next.issues, issue) || next.issues?.key !== issueRoute?.key)
+  ) {
     next = { ...next, issues: { ...issue, key: issueRoute?.key } };
   }
   const list = routes.findIndex((route) => route.name === "Settings");
@@ -275,7 +258,7 @@ function detailRoute(
     return (
       state.routes.find((route) => {
         const shown = route.name === "Issue" ? issueSelection(route.params) : undefined;
-        return shown !== undefined && sameIssue(issue, shown);
+        return shown !== undefined && sameChangeRequestRoute("Issue", issue, shown);
       }) ?? { key: issue.key, name: "Issue", params: identityOf(issue) }
     );
   }
@@ -285,7 +268,7 @@ function detailRoute(
     state.routes.find(
       (route) =>
         route.name === "PullRequest" &&
-        samePullRequest(pullRequestSelection(route.params), pullRequest),
+        sameChangeRequestRoute("PullRequest", pullRequestSelection(route.params), pullRequest),
     ) ?? {
       key: pullRequest.key,
       name: "PullRequest",

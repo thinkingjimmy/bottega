@@ -1286,6 +1286,7 @@
       "types": "./src/signedNumber.ts",
       "default": "./src/signedNumber.ts"
     },
+    "./change-request-routes": "./src/changeRequestRoutes.ts",
     "./composer-editor/list-paste": "./src/composerEditor/listPaste.ts",
     "./hex-color": "./src/hexColor.ts",
     "./withheld-diff-file": "./src/withheldDiffFile.ts",
