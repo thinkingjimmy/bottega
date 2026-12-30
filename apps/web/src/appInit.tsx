@@ -351,7 +351,7 @@ export function startAppServices(): AppRouter {
   if (standaloneApp) return router;
 
   void whenLocaleReady().then(() => startDocumentTitle(router));
-  startKeybindingsUpdateToasts();
+  startKeybindingsUpdateToasts(router);
   startThreadNotifications(appAtomRegistry, router);
   startModelPreferencesMigration();
   startGitHubStarPromptSync();
