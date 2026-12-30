@@ -4749,6 +4749,7 @@
       }
     ]
   ],
+  "2aa00f86fa9310dd": "Skan czystego szablonu zakończony pomyślnie. Szablony Slides mogą ładować Google Fonts przez HTTPS; Twoja bieżąca wersja pozostanie nienaruszona, jeśli ta aktualizacja zostanie anulowana lub przerwana.",
   "2aa7bc5b038bc9b2": "Nie udało się zakończyć transkrypcji na żywo.",
   "2aad91e1fef1a00e": "Pobieranie i skanowanie pakietu pod kątem skryptów oraz linków zewnętrznych…",
   "2aaeffe4fe3d29d7": "Zaimportuj z t3.json",
@@ -5564,6 +5565,7 @@
   "316902c450bb7c62": "Nie udało się unieważnić innych klientów",
   "316ac452c3c225a4": "Pionowo",
   "317762e783657573": [["machines"], ": odczyt i działanie"],
+  "3184396f6dc0dc28": "Bez skryptów i innych linków zewnętrznych; szablony Slides mogą ładować Google Fonts przez HTTPS. Liczniki instalacji pozostają wyłączone, a Bottega nigdy nie łączy się z open-artifacts.ai.",
   "3185100fcff5e9b5": "Commit jest obecnie niedostępny.",
   "318afc63bf34d359": "Podgląd",
   "318dd11ac35246e4": "Otwórz czat boczny",
@@ -24190,6 +24192,7 @@
   "cb48e98d00817f82": "Pisze tytuły wątków, komunikaty commitów i inne krótkie teksty bez uruchamiania agenta kodującego. Twój klucz API jest przechowywany w tym środowisku.",
   "cb4c62402fe1409a": "Automatyczne ceny po zapisaniu",
   "cb4cf9fd738f6d4d": "Czas CPU",
+  "cb52238bf60738e4": "Skan czystego szablonu zakończony pomyślnie. Nie zawiera skryptów, niestandardowych stron ani innych linków zewnętrznych; szablony Slides mogą ładować Google Fonts przez HTTPS.",
   "cb54450eca2eafaa": "Web",
   "cb6401c0e520f909": "Commity",
   "cb675b95853cbb90": [["label"], ": Niedostępne."],

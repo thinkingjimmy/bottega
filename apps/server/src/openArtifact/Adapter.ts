@@ -795,24 +795,123 @@ const make = Effect.gen(function* () {
           allowPersonalSpaceDraftDesignSystem: isReadOnlyArtifactCall,
         }).pipe(Effect.mapError(outsideThread));
       }
-      if (tool === "Artifact" && args.action === "call" && args.name === "upload") {
-        const uploadArgs =
-          args.args && typeof args.args === "object" && "file" in args.args ? args.args : undefined;
-        const file = uploadArgs?.file;
-        if (typeof file !== "string" || !NodePath.isAbsolute(file))
-          return yield* new ArtifactToolError({ reason: "outside_workspace" });
-        const [workspace, target] = yield* Effect.tryPromise({
-          try: () => Promise.all([NodeFSP.realpath(caller.workspace), NodeFSP.realpath(file)]),
-          catch: () => new ArtifactToolError({ reason: "outside_workspace" }),
-        });
-        const relative = NodePath.relative(workspace, target);
-        if (
+      const isWithinWorkspace = (workspace: string, candidate: string) => {
+        const relative = NodePath.relative(workspace, candidate);
+        return !(
           relative === ".." ||
           relative.startsWith(".." + NodePath.sep) ||
           NodePath.isAbsolute(relative)
-        )
-          return yield* new ArtifactToolError({ reason: "outside_workspace" });
+        );
+      };
+      const resolveWorkspaceInputPath = Effect.fn("OpenArtifact.resolveWorkspaceInputPath")(
+        function* (rawPath: unknown) {
+          if (typeof rawPath !== "string" || !NodePath.isAbsolute(rawPath)) {
+            return yield* new ArtifactToolError({ reason: "outside_workspace" });
+          }
+          const [workspace, target] = yield* Effect.tryPromise({
+            try: () => Promise.all([NodeFSP.realpath(caller.workspace), NodeFSP.realpath(rawPath)]),
+            catch: () => new ArtifactToolError({ reason: "outside_workspace" }),
+          });
+          if (!isWithinWorkspace(workspace, target)) {
+            return yield* new ArtifactToolError({ reason: "outside_workspace" });
+          }
+          return target;
+        },
+      );
+      const resolveWorkspaceOutputPath = Effect.fn("OpenArtifact.resolveWorkspaceOutputPath")(
+        function* (rawPath: unknown) {
+          if (typeof rawPath !== "string" || !NodePath.isAbsolute(rawPath)) {
+            return yield* new ArtifactToolError({ reason: "outside_workspace" });
+          }
+          const resolved = yield* Effect.tryPromise({
+            try: async () => {
+              const workspace = await NodeFSP.realpath(caller.workspace);
+              const normalized = NodePath.resolve(rawPath);
+              try {
+                const stat = await NodeFSP.lstat(normalized);
+                if (stat.isSymbolicLink() || stat.isDirectory()) return null;
+                const target = await NodeFSP.realpath(normalized);
+                return isWithinWorkspace(workspace, target) ? target : null;
+              } catch (error) {
+                if ((error as NodeJS.ErrnoException | null)?.code !== "ENOENT") return null;
+              }
+              const trailingSegments: string[] = [];
+              let cursor = normalized;
+              while (true) {
+                const parent = NodePath.dirname(cursor);
+                if (parent === cursor) return null;
+                trailingSegments.unshift(NodePath.basename(cursor));
+                cursor = parent;
+                try {
+                  const realAncestor = await NodeFSP.realpath(cursor);
+                  if (!isWithinWorkspace(workspace, realAncestor)) return null;
+                  const finalTarget = NodePath.join(realAncestor, ...trailingSegments);
+                  return isWithinWorkspace(workspace, finalTarget) ? finalTarget : null;
+                } catch (error) {
+                  if ((error as NodeJS.ErrnoException | null)?.code !== "ENOENT") return null;
+                }
+              }
+            },
+            catch: () => new ArtifactToolError({ reason: "outside_workspace" }),
+          });
+          if (resolved === null) {
+            return yield* new ArtifactToolError({ reason: "outside_workspace" });
+          }
+          return resolved;
+        },
+      );
+      if (tool === "Artifact" && args.action === "call" && args.name === "upload") {
+        const uploadArgs =
+          args.args &&
+          typeof args.args === "object" &&
+          !Array.isArray(args.args) &&
+          "file" in args.args
+            ? (args.args as Record<string, unknown>)
+            : undefined;
+        const target = yield* resolveWorkspaceInputPath(uploadArgs?.file);
         args = { ...args, args: { ...uploadArgs, file: target } };
+      }
+      if (tool === "Artifact" && args.action === "call" && args.name === "read-captions") {
+        const captionArgs =
+          args.args && typeof args.args === "object" && !Array.isArray(args.args)
+            ? { ...(args.args as Record<string, unknown>) }
+            : null;
+        if (captionArgs !== null) {
+          if (captionArgs.file !== undefined) {
+            captionArgs.file = yield* resolveWorkspaceInputPath(captionArgs.file);
+          }
+          if (captionArgs.meta !== undefined) {
+            captionArgs.meta = yield* resolveWorkspaceInputPath(captionArgs.meta);
+          }
+          if (captionArgs.out !== undefined) {
+            const callerThread = yield* threads
+              .getThreadShell(threadId)
+              .pipe(Effect.mapError(unavailable));
+            if (
+              !callerThread ||
+              callerThread.archivedAt !== null ||
+              callerThread.deletedAt !== null
+            ) {
+              return yield* outsideThread();
+            }
+            if (callerThread.interactionMode === "plan") {
+              return yield* new ArtifactToolError({ reason: "plan_mode_readonly" });
+            }
+            captionArgs.out = yield* resolveWorkspaceOutputPath(captionArgs.out);
+          }
+          args = { ...args, args: captionArgs };
+        }
+      }
+      if (tool === "Artifact" && args.action === "call" && args.name === "coverage") {
+        const coverageArgs =
+          args.args && typeof args.args === "object" && !Array.isArray(args.args)
+            ? { ...(args.args as Record<string, unknown>) }
+            : null;
+        if (coverageArgs === null || coverageArgs.source === undefined) {
+          return yield* new ArtifactToolError({ reason: "outside_workspace" });
+        }
+        coverageArgs.source = yield* resolveWorkspaceInputPath(coverageArgs.source);
+        args = { ...args, args: coverageArgs };
       }
       const isMutating =
         (tool === "Artifact" &&

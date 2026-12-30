@@ -316,6 +316,54 @@ describe("templateForm.logic", () => {
     const aggRefreshing = aggregateTemplatesCatalog(refreshingHosts, null);
     expect(aggRefreshing.mode).toBe("refreshing");
     expect(aggRefreshing.templates).toHaveLength(2);
+
+    // An installed template blocked/disabled by the host is omitted from usable `installed`
+    // records (blocking creation) while staying marked installed so uninstall remains available.
+    const blockedInstalledEntry = makeCatalogEntry({
+      entryKey: "legacy-motion@open-artifacts",
+      slug: "legacy-motion",
+      uid: "open-artifacts:legacy-motion",
+      name: "Legacy Motion",
+      base: "motion",
+      version: "1.0.0",
+      installed: true,
+      installedVersion: "1.0.0",
+      installedDigest: "digest-100",
+      compatibility: {
+        status: "incompatible",
+        reasonCode: "starter_contains_script_or_external_resource",
+        reasonMessage: "Blocked by host scriptless policy.",
+      },
+    });
+    const blockedAgg = aggregateTemplatesCatalog(
+      [
+        {
+          ...multiHosts[0]!,
+          catalog: { ...multiHosts[0]!.catalog!, entries: [blockedInstalledEntry] },
+          installed: [],
+        },
+        {
+          ...multiHosts[1]!,
+          catalog: null,
+          installed: [],
+        },
+      ],
+      null,
+    );
+    expect(blockedAgg.templates[0]?.installedCount).toBe(1);
+    expect(blockedAgg.templates[0]?.hostStates[0]).toMatchObject({
+      environmentId: ENV_MACBOOK,
+      installed: true,
+      installedRecord: null,
+      compatible: false,
+      updateAvailable: false,
+    });
+    expect(blockedAgg.templates[0]?.hostStates[1]).toMatchObject({
+      environmentId: ENV_MINI,
+      installed: false,
+      installedRecord: null,
+      updateAvailable: false,
+    });
   });
 
   it("enforces cross-host submission recovery guards and extracts OpenArtifactTemplateError metadata", () => {

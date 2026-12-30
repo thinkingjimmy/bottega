@@ -124,6 +124,27 @@ it.effect(
         contentHashedBottegaDigest(`/_open-artifacts/editors/docs/assets/${derivedFilename}`),
       );
 
+      // Deduplicated shared assets recorded in vendor/type-server/files.json resolve locally too.
+      const filesManifest = JSON.parse(
+        NodeFS.readFileSync(NodePath.join(vendorDir!, "type-server", "files.json"), "utf8"),
+      ) as { moved?: Record<string, string> };
+      const movedEntries = Object.entries(filesManifest.moved ?? {});
+      const movedFontKey = movedEntries.find(([key]) =>
+        /^editors\/docs\/assets\/.*\.woff2$/.test(key),
+      )?.[0];
+      expect(movedFontKey).toBeTruthy();
+      const fontResp = await cache.lookup("remote-env", `/_open-artifacts/${movedFontKey}`);
+      expect(fontResp).not.toBeNull();
+      expect(fontResp!.toString("utf8", 0, 256)).toContain("Content-Type: font/woff2");
+
+      const movedWasmKey = movedEntries.find(([key]) =>
+        /^editors\/sheets\/assets\/.*\.wasm$/.test(key),
+      )?.[0];
+      expect(movedWasmKey).toBeTruthy();
+      const wasmResp = await cache.lookup("remote-env", `/_open-artifacts/${movedWasmKey}`);
+      expect(wasmResp).not.toBeNull();
+      expect(wasmResp!.toString("utf8", 0, 256)).toContain("Content-Type: application/wasm");
+
       // A mismatched digest must never serve from the local bundle.
       const wrongDigest = "0".repeat(64);
       expect(

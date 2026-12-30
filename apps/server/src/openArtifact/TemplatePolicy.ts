@@ -40,11 +40,30 @@ const FORBIDDEN_SCRIPT_EXTENSIONS: ReadonlySet<string> = new Set([
   ".sh",
   ".bash",
   ".zsh",
+  ".fish",
+  ".command",
   ".ps1",
+  ".psm1",
   ".bat",
   ".cmd",
   ".py",
+  ".pyc",
   ".rb",
+  ".pl",
+  ".php",
+  ".jar",
+  ".exe",
+  ".com",
+  ".msi",
+  ".dll",
+  ".dylib",
+  ".so",
+  ".app",
+  ".scpt",
+  ".applescript",
+  ".vbs",
+  ".wsf",
+  ".node",
   ".wasm",
 ]);
 
@@ -59,29 +78,318 @@ const MARKUP_OR_STYLE_EXTENSIONS: ReadonlySet<string> = new Set([
   ".less",
 ]);
 
-const EMBEDDED_SCRIPT_OR_EXTERNAL_PATTERNS: ReadonlyArray<{
+const CHARACTER_ENTITIES: Readonly<Record<string, string>> = {
+  colon: ":",
+  tab: "\t",
+  newline: "\n",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  sol: "/",
+  equals: "=",
+  lpar: "(",
+  rpar: ")",
+  amp: "&",
+};
+
+function decodeMarkupEntities(text: string): string {
+  return text.replace(
+    /&(?:#x([0-9a-f]+)|#([0-9]+)|([a-z]+));?/gi,
+    (whole, hex: string | undefined, dec: string | undefined, name: string | undefined) => {
+      if (name) return CHARACTER_ENTITIES[name.toLowerCase()] ?? whole;
+      const code = hex ? Number.parseInt(hex, 16) : Number(dec);
+      return Number.isFinite(code) && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+    },
+  );
+}
+
+function isAllowedGoogleFontsUrl(rawUrl: string): boolean {
+  const parsed = URL.parse(rawUrl.trim());
+  if (!parsed || parsed.protocol !== "https:" || parsed.username || parsed.password) return false;
+  return parsed.hostname === "fonts.googleapis.com" || parsed.hostname === "fonts.gstatic.com";
+}
+
+function isExternalResourceReference(value: string): boolean {
+  return /^(?:https?:|\/\/)/i.test(value.trim());
+}
+
+const HARD_SCRIPT_PATTERNS: ReadonlyArray<{
   readonly label: string;
   readonly pattern: RegExp;
 }> = [
-  { label: "<script> tag", pattern: /<script\b/i },
-  { label: "</script> tag", pattern: /<\/script>/i },
+  {
+    label: "embedded <script>/<iframe>/<object>/<embed> tag",
+    pattern: /<(?:[\w.-]+:)?(?:script|iframe|frame|object|embed)\b/i,
+  },
+  { label: "</script> tag", pattern: /<\/(?:[\w.-]+:)?script>/i },
+  { label: "XML stylesheet processing instruction", pattern: /<\?xml-stylesheet\b/i },
   { label: "DCLogic canvas script", pattern: /\bDCLogic\b/ },
-  { label: "javascript: URI", pattern: /javascript\s*:/i },
-  { label: "inline event handler", pattern: /\bon[a-z]+\s*=/i },
-  {
-    label: "external HTML/SVG resource link",
-    pattern:
-      /<(?:link|img|iframe|audio|video|source|object|embed|script|use)\b[^>]*\b(?:href|xlink:href|src)\s*=\s*["']?\s*(?:https?:|\/\/)/i,
-  },
-  {
-    label: "external CSS @import",
-    pattern: /@import\s+(?:url\s*\(\s*)?["']?\s*(?:https?:|\/\/)/i,
-  },
-  {
-    label: "external CSS url()",
-    pattern: /url\(\s*["']?\s*(?:https?:|\/\/)/i,
-  },
+  { label: "inline event handler", pattern: /[\s"'/]on[a-z]+\s*=/i },
 ];
+
+const FORBIDDEN_MEDIA_EXTERNAL_TAG_RE =
+  /<(?:img|image|use|iframe|frame|audio|video|source|object|embed|script|feImage)\b[^>]*\b(?:href|xlink:href|src|poster|data)\s*=\s*["']?\s*(?:https?:|\/\/)/i;
+
+const FORBIDDEN_BASE_TAG_RE = /<base\b[^>]*\bhref\s*=\s*["']?\s*(?:https?:|\/\/)/i;
+const META_TAG_RE = /<meta\b[^>]*>/gi;
+const META_REFRESH_EQUIV_RE = /\bhttp-equiv\s*=\s*(?:"\s*refresh\s*"|'\s*refresh\s*'|refresh\b)/i;
+const META_EXTERNAL_CONTENT_RE =
+  /\bcontent\s*=\s*(?:"[^"]*(?:https?:|\/\/)|'[^']*(?:https?:|\/\/)|[^\s"'=<>`]*(?:https?:|\/\/))/i;
+
+const SRCSET_ATTR_RE = /\b(?:srcset|imagesrcset)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi;
+const LINK_EXTERNAL_HREF_RE = /<link\b[^>]*\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi;
+const CSS_IMPORT_RE =
+  /@import\s*(?:\/\*[\s\S]*?\*\/\s*)*(?:url\s*\(\s*)?(?:"([^"]*)"|'([^']*)'|([^\s"';)]+))/gi;
+const CSS_URL_RE = /url\s*\(\s*(?:"([^"]*)"|'([^']*)'|([^"')]+?))\s*\)/gi;
+const CSS_IMAGE_SET_OPEN_RE = /(?:-webkit-)?image-set\s*\(/gi;
+const QUOTED_STRING_RE = /"([^"]*)"|'([^']*)'/g;
+const MARKDOWN_REF_DEF_RE = /^\s*\[([^\]]+)\]:\s*<?\s*([^\s>]+)\s*>?/gm;
+const EXTERNAL_URL_RE = /(?:https?:|\/\/)[^\s"'<>()\\]+/gi;
+
+function extractJsonStrings(text: string): {
+  readonly allText: string;
+  readonly values: readonly string[];
+} | null {
+  const out: string[] = [];
+  const values: string[] = [];
+  try {
+    JSON.parse(text, (key, value: unknown) => {
+      out.push(key);
+      if (typeof value === "string") {
+        out.push(value);
+        values.push(value);
+      }
+      return value;
+    });
+    return { allText: out.join("\n"), values };
+  } catch {
+    return null;
+  }
+}
+
+function hasDisallowedMetaRefresh(text: string): boolean {
+  META_TAG_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = META_TAG_RE.exec(text)) !== null) {
+    const tag = match[0];
+    if (META_REFRESH_EQUIV_RE.test(tag) && META_EXTERNAL_CONTENT_RE.test(tag)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function findMatchingParen(text: string, openIndex: number): number {
+  let depth = 0;
+  let quote: '"' | "'" | null = null;
+  for (let i = openIndex; i < text.length; i += 1) {
+    const ch = text[i];
+    if (ch === "\\") {
+      i += 1;
+      continue;
+    }
+    if (quote !== null) {
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      continue;
+    }
+    if (ch === "(") depth += 1;
+    else if (ch === ")") {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+  return text.length;
+}
+
+function hasDisallowedCssImageSet(text: string): boolean {
+  CSS_IMAGE_SET_OPEN_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = CSS_IMAGE_SET_OPEN_RE.exec(text)) !== null) {
+    const openIdx = match.index + match[0].length - 1;
+    const closeIdx = findMatchingParen(text, openIdx);
+    const body = text.slice(openIdx + 1, closeIdx);
+    QUOTED_STRING_RE.lastIndex = 0;
+    let qMatch: RegExpExecArray | null;
+    while ((qMatch = QUOTED_STRING_RE.exec(body)) !== null) {
+      const target = (qMatch[1] ?? qMatch[2] ?? "").trim();
+      if (isExternalResourceReference(target)) return true;
+    }
+  }
+  return false;
+}
+
+function findMatchingBracket(text: string, openIndex: number): number {
+  let depth = 0;
+  for (let i = openIndex; i < text.length; i += 1) {
+    const ch = text[i];
+    if (ch === "\\") {
+      i += 1;
+      continue;
+    }
+    if (ch === "[") depth += 1;
+    else if (ch === "]") {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+function hasDisallowedMarkdownImage(text: string): boolean {
+  const externalRefDefs = new Set<string>();
+  MARKDOWN_REF_DEF_RE.lastIndex = 0;
+  let defMatch: RegExpExecArray | null;
+  while ((defMatch = MARKDOWN_REF_DEF_RE.exec(text)) !== null) {
+    const label = defMatch[1]!.trim().toLowerCase();
+    const target = defMatch[2]!.trim();
+    if (isExternalResourceReference(target)) {
+      externalRefDefs.add(label);
+    }
+  }
+
+  for (let i = 0; i < text.length - 1; i += 1) {
+    if (text[i] === "\\") {
+      i += 1;
+      continue;
+    }
+    if (text[i] !== "!" || text[i + 1] !== "[") continue;
+    const closeAlt = findMatchingBracket(text, i + 1);
+    if (closeAlt === -1) continue;
+    const altText = text.slice(i + 2, closeAlt);
+    const nextChar = text[closeAlt + 1];
+    if (nextChar === "(") {
+      let cursor = closeAlt + 2;
+      while (cursor < text.length && /\s/.test(text[cursor]!)) cursor += 1;
+      let dest = "";
+      if (text[cursor] === "<") {
+        const endAngle = text.indexOf(">", cursor + 1);
+        if (endAngle !== -1) dest = text.slice(cursor + 1, endAngle).trim();
+      } else {
+        let endDest = cursor;
+        while (endDest < text.length && !/[\s)]/.test(text[endDest]!)) endDest += 1;
+        dest = text.slice(cursor, endDest).trim();
+      }
+      if (isExternalResourceReference(dest)) return true;
+    } else if (nextChar === "[") {
+      const closeRef = findMatchingBracket(text, closeAlt + 1);
+      if (closeRef !== -1) {
+        const explicitRef = text.slice(closeAlt + 2, closeRef).trim();
+        const label = (explicitRef || altText).trim().toLowerCase();
+        if (label && externalRefDefs.has(label)) return true;
+      }
+    } else if (externalRefDefs.size > 0) {
+      const label = altText.trim().toLowerCase();
+      if (label && externalRefDefs.has(label)) return true;
+    }
+  }
+  return false;
+}
+
+function checkMarkupExternalResources(
+  sample: string,
+  options: { readonly allowGoogleFonts: boolean; readonly isMarkdown: boolean },
+  pushReason: (label: string) => void,
+): void {
+  if (
+    FORBIDDEN_MEDIA_EXTERNAL_TAG_RE.test(sample) ||
+    FORBIDDEN_BASE_TAG_RE.test(sample) ||
+    hasDisallowedMetaRefresh(sample)
+  ) {
+    pushReason("external HTML/SVG resource link");
+  }
+  if (hasDisallowedCssImageSet(sample)) {
+    pushReason("external CSS image-set()");
+  }
+  if (options.isMarkdown && hasDisallowedMarkdownImage(sample)) {
+    pushReason("external Markdown image");
+  }
+  SRCSET_ATTR_RE.lastIndex = 0;
+  let srcsetMatch: RegExpExecArray | null;
+  while ((srcsetMatch = SRCSET_ATTR_RE.exec(sample)) !== null) {
+    const value = srcsetMatch[1] ?? srcsetMatch[2] ?? srcsetMatch[3] ?? "";
+    for (const candidate of value.split(",")) {
+      const token = candidate.trim().split(/\s+/)[0] ?? "";
+      if (isExternalResourceReference(token)) {
+        pushReason("external HTML srcset");
+      }
+    }
+  }
+  for (const [label, regex] of [
+    ["external <link> stylesheet", LINK_EXTERNAL_HREF_RE],
+    ["external CSS @import", CSS_IMPORT_RE],
+    ["external CSS url()", CSS_URL_RE],
+  ] as const) {
+    regex.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = regex.exec(sample)) !== null) {
+      const target = (match[1] ?? match[2] ?? match[3] ?? "").trim();
+      if (!isExternalResourceReference(target)) continue;
+      if (!(options.allowGoogleFonts && isAllowedGoogleFontsUrl(target))) {
+        pushReason(label);
+      }
+    }
+  }
+}
+
+function findContentViolations(
+  rawText: string,
+  filePath: string,
+  options: { readonly allowGoogleFonts: boolean },
+): readonly string[] {
+  if (rawText.includes("\0")) return ["null byte"];
+  const lowerPath = filePath.toLowerCase();
+  const isJson = lowerPath.endsWith(".json");
+  const isMarkdown = lowerPath.endsWith(".md") || lowerPath.endsWith(".mdx");
+  const parsedJson = isJson ? extractJsonStrings(rawText) : null;
+  if (isJson && parsedJson === null) return ["invalid JSON"];
+  const text = isJson ? parsedJson!.allText : rawText;
+  const decoded = decodeMarkupEntities(text);
+  const reasons: string[] = [];
+  const pushReason = (label: string) => {
+    if (!reasons.includes(label)) reasons.push(label);
+  };
+
+  for (const sample of [text, decoded]) {
+    for (const rule of HARD_SCRIPT_PATTERNS) {
+      if (rule.pattern.test(sample)) pushReason(rule.label);
+    }
+    if (/javascript:/i.test(sample.replace(/[\u0000-\u0020]+/g, ""))) {
+      pushReason("javascript: URI");
+    }
+    if (!isJson) {
+      checkMarkupExternalResources(
+        sample,
+        { allowGoogleFonts: options.allowGoogleFonts, isMarkdown },
+        pushReason,
+      );
+    }
+  }
+  if (isJson) {
+    for (const rawValue of parsedJson!.values) {
+      for (const sample of [rawValue, decodeMarkupEntities(rawValue)]) {
+        checkMarkupExternalResources(
+          sample,
+          { allowGoogleFonts: options.allowGoogleFonts, isMarkdown: false },
+          pushReason,
+        );
+        EXTERNAL_URL_RE.lastIndex = 0;
+        let match: RegExpExecArray | null;
+        while ((match = EXTERNAL_URL_RE.exec(sample)) !== null) {
+          const target = match[0].trim();
+          if (!(options.allowGoogleFonts && isAllowedGoogleFontsUrl(target))) {
+            pushReason("external JSON resource URL");
+          }
+        }
+      }
+    }
+  }
+  return reasons;
+}
 
 const MAX_PACKAGE_FILES = 2_000;
 const MAX_PACKAGE_TOTAL_BYTES = 64 * 1024 * 1024;
@@ -102,6 +410,34 @@ export function normalizeBases(raw: unknown): readonly string[] {
     }
   }
   return out;
+}
+
+export function offeredTemplateBases(raw: unknown): readonly OpenArtifactTypeId[] {
+  return normalizeBases(raw).filter(
+    (base): base is OpenArtifactTypeId =>
+      ALLOWED_TEMPLATE_BASES.has(base) && isOpenArtifactTypeId(base),
+  );
+}
+
+function starterRootOf(manifest: Readonly<Record<string, unknown>> | null): string {
+  if (manifest && typeof manifest.starter === "string" && manifest.starter.trim().length > 0) {
+    return manifest.starter.trim().replace(/^\/+|\/+$/g, "");
+  }
+  return "starter";
+}
+
+function isUnofferedStarterPath(
+  filePath: string,
+  declaredBases: readonly string[],
+  starterRoot = "starter",
+): boolean {
+  if (declaredBases.length <= 1) return false;
+  const normalized = filePath.replace(/^\.\//, "");
+  for (const base of declaredBases) {
+    if (ALLOWED_TEMPLATE_BASES.has(base)) continue;
+    if (normalized.startsWith(`${starterRoot}/${base}/`)) return true;
+  }
+  return false;
 }
 
 export function isOfficialMarketplaceEntryKey(entryKey: string): boolean {
@@ -164,17 +500,19 @@ function hasForbiddenScriptExtension(filePath: string): boolean {
   return FORBIDDEN_SCRIPT_EXTENSIONS.has(baseName.slice(dot));
 }
 
-function isStarterHtmlPath(filePath: string): boolean {
-  const lower = filePath.toLowerCase();
-  return (
-    lower.endsWith(".dc.html") ||
-    (lower.startsWith("starter/") && (lower.endsWith(".html") || lower.endsWith(".htm")))
-  );
+function isDcHtmlPath(filePath: string): boolean {
+  return filePath.toLowerCase().endsWith(".dc.html");
 }
 
-function shouldScanFileContent(filePath: string): boolean {
+function shouldScanFileContent(filePath: string, starterRoot = "starter"): boolean {
   const lower = filePath.toLowerCase();
-  if (lower.endsWith(".dc.html") || lower.startsWith("starter/")) return true;
+  if (lower.endsWith(".dc.html")) return true;
+  if (
+    lower.startsWith(`${starterRoot.toLowerCase()}/`) &&
+    (lower.endsWith(".json") || lower.endsWith(".md") || lower.endsWith(".mdx"))
+  ) {
+    return true;
+  }
   const baseName = lower.slice(lower.lastIndexOf("/") + 1);
   const dot = baseName.lastIndexOf(".");
   if (dot <= 0) return false;
@@ -325,8 +663,8 @@ export function screenMarketplaceEntry(
     };
   }
 
-  const bases = normalizeBases(entry.base);
-  if (bases.length === 0) {
+  const declaredBases = normalizeBases(entry.base);
+  if (declaredBases.length === 0) {
     return {
       includeInCatalog: false,
       includeInQuickstart: false,
@@ -338,20 +676,8 @@ export function screenMarketplaceEntry(
       },
     };
   }
-  if (bases.length > 1) {
-    return {
-      includeInCatalog: false,
-      includeInQuickstart: false,
-      base: null,
-      compatibility: {
-        status: "incompatible",
-        reasonCode: "multiple_bases",
-        reasonMessage: `Multi-base templates (${bases.join(", ")}) are not supported in Phase 1.`,
-      },
-    };
-  }
-  const singleBase = bases[0]!;
-  if (!ALLOWED_TEMPLATE_BASES.has(singleBase) || !isOpenArtifactTypeId(singleBase)) {
+  const offeredBases = offeredTemplateBases(declaredBases);
+  if (offeredBases.length === 0) {
     return {
       includeInCatalog: false,
       includeInQuickstart: false,
@@ -359,13 +685,27 @@ export function screenMarketplaceEntry(
       compatibility: {
         status: "incompatible",
         reasonCode: "unsupported_base",
-        reasonMessage: `Base type "${singleBase}" is not one of Bottega's 8 built-in editors.`,
+        reasonMessage: `Base type "${declaredBases.join(", ")}" is not one of Bottega's 8 built-in editors.`,
       },
     };
   }
+  if (offeredBases.length > 1) {
+    return {
+      includeInCatalog: false,
+      includeInQuickstart: false,
+      base: null,
+      compatibility: {
+        status: "incompatible",
+        reasonCode: "multiple_bases",
+        reasonMessage: `Multi-base templates (${offeredBases.join(", ")}) are not supported in Phase 1.`,
+      },
+    };
+  }
+  const singleBase = offeredBases[0]!;
 
   for (const file of entry.files ?? []) {
     const normalizedPath = file.path.replace(/^\.\//, "");
+    if (isUnofferedStarterPath(normalizedPath, declaredBases)) continue;
     if (hasForbiddenScriptExtension(normalizedPath)) {
       return {
         includeInCatalog: true,
@@ -378,7 +718,7 @@ export function screenMarketplaceEntry(
         },
       };
     }
-    if (isStarterHtmlPath(normalizedPath)) {
+    if (isDcHtmlPath(normalizedPath)) {
       return {
         includeInCatalog: true,
         includeInQuickstart: false,
@@ -386,7 +726,7 @@ export function screenMarketplaceEntry(
         compatibility: {
           status: "incompatible",
           reasonCode: "starter_contains_script_or_external_resource",
-          reasonMessage: `Template starter includes HTML/canvas files (${normalizedPath}) that may contain embedded scripts or external stylesheets.`,
+          reasonMessage: `Template starter includes interactive canvas files (${normalizedPath}) that may contain embedded scripts.`,
         },
       };
     }
@@ -477,13 +817,22 @@ export function scanTemplatePackage(input: {
     });
   }
   const manifest = input.manifest as Record<string, unknown>;
-  const bases = normalizeBases(manifest.base);
+  const declaredBases = normalizeBases(manifest.base);
+  const starterRoot = starterRootOf(manifest);
+  const activeStarterFiles = normalizedFiles
+    .map((file) => file.path)
+    .filter(
+      (filePath) =>
+        filePath.startsWith(`${starterRoot}/`) &&
+        !isUnofferedStarterPath(filePath, declaredBases, starterRoot),
+    )
+    .toSorted();
 
   if (hasCustomEntry(manifest)) {
     return rejectScan({
       base: null,
-      bases,
-      starterFiles,
+      bases: declaredBases,
+      starterFiles: activeStarterFiles,
       reasonCode: "has_custom_entry",
       reasonMessage: "Templates declaring custom entry points or start scripts are not allowed.",
     });
@@ -497,8 +846,8 @@ export function scanTemplatePackage(input: {
   ) {
     return rejectScan({
       base: null,
-      bases,
-      starterFiles,
+      bases: declaredBases,
+      starterFiles: activeStarterFiles,
       reasonCode: "not_a_template",
       reasonMessage: "Custom page packages with a root index.html are not allowed as templates.",
       offendingFiles: ["index.html"],
@@ -508,8 +857,8 @@ export function scanTemplatePackage(input: {
   if (extractNetworkOrigins(manifest).length > 0) {
     return rejectScan({
       base: null,
-      bases,
-      starterFiles,
+      bases: declaredBases,
+      starterFiles: activeStarterFiles,
       reasonCode: "declares_network",
       reasonMessage: "Templates declaring network origins are not allowed.",
     });
@@ -518,85 +867,105 @@ export function scanTemplatePackage(input: {
   if (extractCapabilities(manifest).length > 0) {
     return rejectScan({
       base: null,
-      bases,
-      starterFiles,
+      bases: declaredBases,
+      starterFiles: activeStarterFiles,
       reasonCode: "declares_capabilities",
       reasonMessage: "Templates declaring custom runtime capabilities are not allowed.",
     });
   }
 
-  if (bases.length === 0) {
+  if (declaredBases.length === 0) {
     return rejectScan({
       base: null,
-      bases,
-      starterFiles,
+      bases: declaredBases,
+      starterFiles: activeStarterFiles,
       reasonCode: "not_a_template",
       reasonMessage: "Package does not declare a pure template base type.",
     });
   }
 
-  if (bases.length > 1) {
+  const offeredBases = offeredTemplateBases(declaredBases);
+  if (offeredBases.length === 0) {
     return rejectScan({
       base: null,
-      bases,
-      starterFiles,
-      reasonCode: "multiple_bases",
-      reasonMessage: `Multi-base templates (${bases.join(", ")}) are not supported in Phase 1.`,
+      bases: declaredBases,
+      starterFiles: activeStarterFiles,
+      reasonCode: "unsupported_base",
+      reasonMessage: `Base type "${declaredBases.join(", ")}" is not one of Bottega's 8 built-in editors.`,
     });
   }
 
-  const singleBase = bases[0]!;
-  if (!ALLOWED_TEMPLATE_BASES.has(singleBase) || !isOpenArtifactTypeId(singleBase)) {
+  if (offeredBases.length > 1) {
     return rejectScan({
       base: null,
-      bases,
-      starterFiles,
-      reasonCode: "unsupported_base",
-      reasonMessage: `Base type "${singleBase}" is not one of Bottega's 8 built-in editors.`,
+      bases: offeredBases,
+      starterFiles: activeStarterFiles,
+      reasonCode: "multiple_bases",
+      reasonMessage: `Multi-base templates (${offeredBases.join(", ")}) are not supported in Phase 1.`,
     });
   }
+
+  const singleBase = offeredBases[0]!;
 
   const scriptFiles: string[] = [];
+  const dcHtmlFiles: string[] = [];
   for (const file of normalizedFiles) {
     if (!isSafeRelativePath(file.path)) {
       return rejectScan({
         base: singleBase,
-        bases,
-        starterFiles,
+        bases: [singleBase],
+        starterFiles: activeStarterFiles,
         reasonCode: "invalid_manifest",
         reasonMessage: `Package contains an unsafe file path (${file.path}).`,
         offendingFiles: [file.path],
       });
     }
+    if (isUnofferedStarterPath(file.path, declaredBases, starterRoot)) continue;
     if (hasForbiddenScriptExtension(file.path)) {
       scriptFiles.push(file.path);
+    }
+    if (isDcHtmlPath(file.path)) {
+      dcHtmlFiles.push(file.path);
     }
   }
   if (scriptFiles.length > 0) {
     return rejectScan({
       base: singleBase,
-      bases,
-      starterFiles,
+      bases: [singleBase],
+      starterFiles: activeStarterFiles,
       reasonCode: "package_contains_script_file",
       reasonMessage: `Template package contains executable script file(s): ${scriptFiles.slice(0, 3).join(", ")}.`,
       offendingFiles: scriptFiles,
     });
   }
+  if (dcHtmlFiles.length > 0) {
+    return rejectScan({
+      base: singleBase,
+      bases: [singleBase],
+      starterFiles: activeStarterFiles,
+      reasonCode: "starter_contains_script_or_external_resource",
+      reasonMessage: `Template package contains interactive canvas starter file(s): ${dcHtmlFiles.slice(0, 3).join(", ")}.`,
+      offendingFiles: dcHtmlFiles,
+    });
+  }
 
+  const allowGoogleFonts = singleBase === "slides";
   const decoder = new TextDecoder("utf-8", { fatal: false });
   const offendingContentFiles: string[] = [];
   const hitReasons: string[] = [];
 
   for (const file of normalizedFiles) {
-    if (!shouldScanFileContent(file.path)) continue;
+    if (isUnofferedStarterPath(file.path, declaredBases, starterRoot)) continue;
+    if (!shouldScanFileContent(file.path, starterRoot)) continue;
     const text = typeof file.content === "string" ? file.content : decoder.decode(file.content);
-    for (const rule of EMBEDDED_SCRIPT_OR_EXTERNAL_PATTERNS) {
-      if (rule.pattern.test(text)) {
-        if (!offendingContentFiles.includes(file.path)) {
-          offendingContentFiles.push(file.path);
-        }
-        if (!hitReasons.includes(rule.label)) {
-          hitReasons.push(rule.label);
+    const violations = findContentViolations(text, file.path, { allowGoogleFonts });
+    if (violations.length > 0) {
+      if (!offendingContentFiles.includes(file.path)) {
+        offendingContentFiles.push(file.path);
+      }
+      for (const reason of violations) {
+        if (!hitReasons.includes(reason)) {
+          hitReasons.push(reason);
         }
       }
     }
@@ -605,8 +974,8 @@ export function scanTemplatePackage(input: {
   if (offendingContentFiles.length > 0) {
     return rejectScan({
       base: singleBase,
-      bases,
-      starterFiles,
+      bases: [singleBase],
+      starterFiles: activeStarterFiles,
       reasonCode: "starter_contains_script_or_external_resource",
       reasonMessage: `Template contains disallowed embedded script or external resource (${hitReasons.join(", ")}) in ${offendingContentFiles.slice(0, 3).join(", ")}.`,
       offendingFiles: offendingContentFiles,
@@ -617,7 +986,7 @@ export function scanTemplatePackage(input: {
     allowed: true,
     base: singleBase,
     bases: [singleBase],
-    starterFiles,
+    starterFiles: activeStarterFiles,
     compatibility: { status: "compatible" },
   };
 }
@@ -769,6 +1138,21 @@ export function scanTemplateZipBuffer(zipBytes: Uint8Array): TemplatePackageScan
 export async function scanTemplateDirectory(dirPath: string): Promise<TemplatePackageScanResult> {
   try {
     const realRoot = await NodeFSP.realpath(dirPath);
+    let manifest: unknown = null;
+    try {
+      const manifestRaw = await NodeFSP.readFile(
+        NodePath.join(realRoot, "artifact-type.json"),
+        "utf8",
+      );
+      manifest = JSON.parse(manifestRaw);
+    } catch {
+      manifest = null;
+    }
+    const starterRoot = starterRootOf(
+      manifest && typeof manifest === "object" && !Array.isArray(manifest)
+        ? (manifest as Record<string, unknown>)
+        : null,
+    );
     const files: TemplatePackageFile[] = [];
     let totalBytes = 0;
 
@@ -802,7 +1186,7 @@ export async function scanTemplateDirectory(dirPath: string): Promise<TemplatePa
           throw new Error(`Installed template file escapes root (${relPath}).`);
         }
         const content =
-          relPath === "artifact-type.json" || shouldScanFileContent(relPath)
+          relPath === "artifact-type.json" || shouldScanFileContent(relPath, starterRoot)
             ? new Uint8Array(await NodeFSP.readFile(fullPath))
             : new Uint8Array();
         files.push({ path: relPath, content });
@@ -810,15 +1194,6 @@ export async function scanTemplateDirectory(dirPath: string): Promise<TemplatePa
     }
 
     await walk(realRoot, "");
-    const manifestEntry = files.find((file) => file.path === "artifact-type.json");
-    const manifest =
-      manifestEntry !== undefined
-        ? JSON.parse(
-            typeof manifestEntry.content === "string"
-              ? manifestEntry.content
-              : new TextDecoder("utf-8").decode(manifestEntry.content),
-          )
-        : null;
     return scanTemplatePackage({ manifest, files });
   } catch (error) {
     return rejectScan({

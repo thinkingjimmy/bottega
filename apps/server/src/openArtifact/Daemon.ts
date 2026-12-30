@@ -56,6 +56,29 @@ export async function startDaemon(
         await NodeFSP.symlink(source, NodePath.join(typeRoot, type), "junction");
       }),
       NodeFSP.writeFile(
+        NodePath.join(home, "host.json"),
+        JSON.stringify({
+          schema: 1,
+          harness: "bottega",
+          title: "Bottega",
+          types: {
+            builtins: [...OPEN_ARTIFACT_TYPE_IDS],
+            thirdParty: "scriptless",
+            local: false,
+          },
+          marketplaces: {
+            default: [{ name: "open-artifacts", agentInstall: false }],
+            userAdded: false,
+            sameSourceOnly: true,
+          },
+          places: {
+            library: "Space in Bottega",
+            templates: "Space -> Templates in Bottega",
+          },
+        }) + "\n",
+        { mode: 0o600 },
+      ),
+      NodeFSP.writeFile(
         NodePath.join(home, "settings.json"),
         JSON.stringify({
           typeRoots: { user: disabled, project: disabled, extra: [] },
@@ -133,16 +156,16 @@ export async function startDaemon(
         OPEN_ARTIFACT_BOTTEGA_TOOLBAR_FG: themeColorPair("toolbarControlForeground"),
         OPEN_ARTIFACT_BOTTEGA_TOOLBAR_HOVER: themeColorPair("toolbarControlHover"),
         OPEN_ARTIFACT_BOTTEGA_MUTED_ICON: themeColorPair("iconMuted"),
-        OPEN_ARTIFACT_HOME: home,
+        OPEN_ARTIFACTS_HOME: home,
         OPEN_ARTIFACTS_INSTALLED_TYPES: NodePath.join(home, "installed-types"),
         OPEN_ARTIFACT_BOTTEGA_SPACE_ARTIFACTS_DIR: NodePath.join(
           NodePath.dirname(home),
           "space-artifacts",
         ),
-        OPEN_ARTIFACT_BUILTIN_TYPES: typeRoot,
-        OPEN_ARTIFACT_HARNESS_PROFILES: NodePath.join(home, "harnesses"),
-        OPEN_ARTIFACT_BROWSER: "off",
-        OPEN_ARTIFACT_DOWNLOADS: "browser",
+        OPEN_ARTIFACTS_BUILTIN_TYPES: typeRoot,
+        OPEN_ARTIFACTS_HARNESS_PROFILES: NodePath.join(home, "harnesses"),
+        OPEN_ARTIFACTS_BROWSER: "off",
+        OPEN_ARTIFACTS_DOWNLOADS: "browser",
         OPEN_ARTIFACTS_EDITOR_ADDRESSES: "ports",
         OPEN_ARTIFACTS_STATISTICS: "off",
         OPEN_ARTIFACTS_APP_LINKS: "off",

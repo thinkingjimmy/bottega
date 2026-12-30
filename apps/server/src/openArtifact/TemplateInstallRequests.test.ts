@@ -860,3 +860,54 @@ it.effect(
       }),
     ),
 );
+
+it.effect("discloses HTTPS Google Fonts in safetySummary for Slides template install cards", () =>
+  withInstallService(
+    ({ service, eventSink }) =>
+      Effect.gen(function* () {
+        const startSeq = yield* eventSink.latestSequence();
+        const pendingCardFiber = yield* eventSink
+          .stream({ threadId, afterSequence: startSeq })
+          .pipe(
+            Stream.filterMap(({ event }) =>
+              event.type === "turn-item.updated" &&
+              event.payload.type === "template_install_request" &&
+              event.payload.installStatus === "pending"
+                ? Result.succeed(event.payload)
+                : Result.failVoid,
+            ),
+            Stream.runHead,
+            Effect.forkChild({ startImmediately: true }),
+          );
+
+        const requestFiber = yield* service
+          .requestInstall({
+            threadId,
+            entryKey: "slides-editorial@open-artifacts",
+          })
+          .pipe(Effect.forkChild({ startImmediately: true }));
+
+        const pendingCard = Option.getOrThrow(yield* Fiber.join(pendingCardFiber));
+        expect(pendingCard.safetySummary).toContain("Google Fonts over HTTPS");
+
+        yield* service.answer({
+          threadId,
+          turnItemId: pendingCard.id,
+          decision: "decline",
+        });
+        const outcome = yield* Fiber.join(requestFiber);
+        expect(outcome.status).toBe("declined");
+      }),
+    {
+      previewResult: {
+        ...compatiblePreview,
+        id: "slides-editorial",
+        uid: "ecf4de6f-0000-4000-8000-000000000009",
+        name: "Editorial Slides",
+        base: "slides",
+        bases: ["slides"],
+        source: "slides-editorial@open-artifacts",
+      },
+    },
+  ),
+);

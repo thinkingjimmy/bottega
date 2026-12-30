@@ -244,7 +244,10 @@ it.effect(
         NodeFSP.writeFile(NodePath.join(stagingDir, `${cleanUpdateSha}.zip`), cleanUpdateZip),
       );
 
+      let previewMode: "422" | "403" = "422";
       let updateMode: "compatible" | "blocked" = "compatible";
+      let installedHostState: "ok" | "blocked" | "disabled" | "omitted" = "ok";
+      const uninstalledIds: string[] = [];
 
       const stub = yield* withStubDaemon((req, _body) => {
         const parsed = new URL(req.url ?? "/", "http://127.0.0.1");
@@ -290,25 +293,50 @@ it.effect(
           return {
             status: 200,
             json: {
-              types: [
-                {
-                  id: "podcast-digest",
-                  uid: "uid-podcast",
-                  title: "Podcast Digest",
-                  description: "Digest docs",
-                  scope: "installed",
-                  runtime: "template",
-                  version: "2.7.0",
-                  dir: installedDir,
-                  base: ["docs"],
-                  inputs: [],
-                  templates: [],
-                },
-              ],
+              types:
+                installedHostState === "omitted"
+                  ? []
+                  : [
+                      {
+                        id: "podcast-digest",
+                        uid: "uid-podcast",
+                        title: "Podcast Digest",
+                        description: "Digest docs",
+                        scope: "installed",
+                        runtime: "template",
+                        version: "2.7.0",
+                        dir: installedDir,
+                        base: ["docs"],
+                        inputs: [],
+                        templates: [],
+                        enabled: installedHostState === "ok",
+                        ...(installedHostState === "blocked"
+                          ? {
+                              blocked:
+                                "Bottega offers only templates without code of their own, and podcast-digest brings some.",
+                            }
+                          : {}),
+                      },
+                    ],
             },
           };
         }
+        if (parsed.pathname === "/api/open-artifacts.types.uninstall") {
+          const parsedBody = JSON.parse(_body) as { id?: string };
+          if (parsedBody.id) uninstalledIds.push(parsedBody.id);
+          return { status: 200, json: { ok: true } };
+        }
         if (parsed.pathname === "/api/open-artifacts.types.preview") {
+          if (previewMode === "403") {
+            return {
+              status: 403,
+              json: {
+                code: "unsupported",
+                message:
+                  "Bottega offers only templates without code of their own, and xhs-book-cards brings some.",
+              },
+            };
+          }
           return {
             status: 422,
             json: {
@@ -400,6 +428,15 @@ it.effect(
         expect(blockedInstall.id).toBe("xhs-book-cards");
         expect(blockedInstall.base).toBe("design");
 
+        // 2b. Daemon 403 unsupported (host.json packageRefusal) also maps cleanly to structured allowed:false.
+        previewMode = "403";
+        const hostRefusedInstall = yield* templates.previewInstall({
+          entryKey: "xhs-book-cards@open-artifacts",
+        });
+        expect(hostRefusedInstall.allowed).toBe(false);
+        expect(hostRefusedInstall.reasonCode).toBe("starter_contains_script_or_external_resource");
+        expect(hostRefusedInstall.reasonMessage).toContain("without code of their own");
+
         // 3. Compatible update parses daemon { skill: { changed: false, lines: null } } accurately.
         const cleanUpdate = yield* templates.previewUpdate({ id: "podcast-digest" });
         expect(cleanUpdate.allowed).toBe(true);
@@ -413,6 +450,61 @@ it.effect(
         expect(blockedUpdate.reasonCode).toBe("package_contains_script_file");
         expect(blockedUpdate.fromVersion).toBe("2.7.0");
         expect(blockedUpdate.toVersion).toBe("2.9.0");
+
+        // 5. Host-blocked or disabled installed templates are excluded from usable installed()
+        //    and getInstalledById(), stay marked installed+incompatible in catalog(), and can still uninstall.
+        yield* Effect.promise(() =>
+          NodeFSP.writeFile(
+            NodePath.join(marketplaceDir, "read.json"),
+            JSON.stringify({
+              readAt: "2026-12-26T10:00:00.000Z",
+              entries: [
+                {
+                  slug: "podcast-digest",
+                  uid: "uid-podcast",
+                  name: "Podcast Digest",
+                  version: "2.8.0",
+                  digest: "digest-2-8-0",
+                  ref: { source: "./templates/podcast-digest" },
+                  base: "docs",
+                  network: [],
+                  capabilities: [],
+                  files: [{ path: "artifact-type.json", size: 120 }],
+                },
+              ],
+            }),
+          ),
+        );
+        installedHostState = "blocked";
+        expect((yield* templates.installed()).templates).toEqual([]);
+        expect(yield* templates.getInstalledById("podcast-digest")).toBeNull();
+        const blockedCatalog = yield* templates.catalog({ fetchMode: "cache_only" });
+        expect(blockedCatalog.entries[0]).toMatchObject({
+          slug: "podcast-digest",
+          installed: true,
+          updateAvailable: false,
+          compatibility: { status: "incompatible" },
+        });
+
+        installedHostState = "disabled";
+        expect((yield* templates.installed()).templates).toEqual([]);
+        expect(yield* templates.getInstalledById("podcast-digest")).toBeNull();
+
+        // Also covers installed folders omitted entirely by daemon GET /types (e.g. non-runnable or policy-rejected).
+        installedHostState = "omitted";
+        expect((yield* templates.installed()).templates).toEqual([]);
+        expect(yield* templates.getInstalledById("podcast-digest")).toBeNull();
+        const omittedCatalog = yield* templates.catalog({ fetchMode: "cache_only" });
+        expect(omittedCatalog.entries[0]).toMatchObject({
+          slug: "podcast-digest",
+          installed: true,
+          updateAvailable: false,
+          compatibility: { status: "incompatible" },
+        });
+
+        const uninstalled = yield* templates.uninstall({ id: "podcast-digest" });
+        expect(uninstalled.uninstalledId).toBe("podcast-digest");
+        expect(uninstalledIds).toEqual(["podcast-digest"]);
       }).pipe(Effect.provide(serviceLayer));
     }).pipe(Effect.provide(NodeServices.layer)),
 );

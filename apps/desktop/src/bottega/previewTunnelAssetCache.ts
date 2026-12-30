@@ -49,6 +49,7 @@ const MIME_BY_EXT: Readonly<Record<string, string>> = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".json": "application/json; charset=utf-8",
+  ".txt": "text/plain; charset=utf-8",
   ".bcmap": "application/octet-stream",
 };
 
@@ -264,6 +265,7 @@ export class DesktopPreviewAssetCache {
   private readonly memoryHits = new Map<string, Buffer>();
   private memoryBytes = 0;
   private personalShellPromise: Promise<PersonalShellModule | null> | null = null;
+  private typeServerMovedFilesPromise: Promise<Readonly<Record<string, string>>> | null = null;
   private writeChain: Promise<void> = Promise.resolve();
 
   constructor(options?: DesktopPreviewAssetCacheOptions) {
@@ -364,17 +366,63 @@ export class DesktopPreviewAssetCache {
     const candidate = NodePath.resolve(baseDir, target.filename);
     const basePrefix = baseDir.endsWith(NodePath.sep) ? baseDir : `${baseDir}${NodePath.sep}`;
     if (!candidate.startsWith(basePrefix)) return null;
+    const direct = await this.readBundledFileUnder(baseDir, candidate, target.filename);
+    if (direct !== null) return direct;
+
+    if (target.kind === "editor") {
+      const moved = await this.loadTypeServerMovedFiles(vendorDir);
+      const movedRel = moved[`editors/${target.editorType}/assets/${target.filename}`];
+      if (typeof movedRel === "string" && movedRel.length > 0) {
+        const typeServerDir = NodePath.join(vendorDir, "type-server");
+        const movedCandidate = NodePath.resolve(typeServerDir, movedRel);
+        const vendorPrefix = vendorDir.endsWith(NodePath.sep)
+          ? vendorDir
+          : `${vendorDir}${NodePath.sep}`;
+        if (movedCandidate.startsWith(vendorPrefix)) {
+          return this.readBundledFileUnder(vendorDir, movedCandidate, target.filename);
+        }
+      }
+    }
+    return null;
+  }
+
+  private async readBundledFileUnder(
+    allowedRoot: string,
+    candidate: string,
+    filename: string,
+  ): Promise<Buffer | null> {
     try {
-      const realBase = await NodeFSP.realpath(baseDir);
+      const realRoot = await NodeFSP.realpath(allowedRoot);
       const realCandidate = await NodeFSP.realpath(candidate);
-      const realPrefix = realBase.endsWith(NodePath.sep) ? realBase : `${realBase}${NodePath.sep}`;
+      const realPrefix = realRoot.endsWith(NodePath.sep) ? realRoot : `${realRoot}${NodePath.sep}`;
       if (!realCandidate.startsWith(realPrefix)) return null;
       const body = await NodeFSP.readFile(realCandidate);
       if (body.byteLength === 0 || body.byteLength > MAX_ENTRY_BYTES) return null;
-      return buildSanitizedAssetResponse(body, mimeForFilename(target.filename));
+      return buildSanitizedAssetResponse(body, mimeForFilename(filename));
     } catch {
       return null;
     }
+  }
+
+  private loadTypeServerMovedFiles(vendorDir: string): Promise<Readonly<Record<string, string>>> {
+    if (this.typeServerMovedFilesPromise !== null) return this.typeServerMovedFilesPromise;
+    this.typeServerMovedFilesPromise = NodeFSP.readFile(
+      NodePath.join(vendorDir, "type-server", "files.json"),
+      "utf8",
+    )
+      .then((raw) => {
+        const parsed = JSON.parse(raw) as { moved?: unknown };
+        if (!parsed.moved || typeof parsed.moved !== "object" || Array.isArray(parsed.moved)) {
+          return {};
+        }
+        return Object.fromEntries(
+          Object.entries(parsed.moved as Record<string, unknown>).filter(
+            (entry): entry is [string, string] => typeof entry[1] === "string",
+          ),
+        );
+      })
+      .catch(() => ({}));
+    return this.typeServerMovedFilesPromise;
   }
 
   private loadPersonalShellModule(vendorDir: string): Promise<PersonalShellModule | null> {

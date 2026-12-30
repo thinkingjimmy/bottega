@@ -1172,3 +1172,90 @@ it("exposes installed templates in SpaceCreateMenu without triggering marketplac
   await expect.element(page.getByRole("dialog", { name: "Podcast Digest" })).toBeVisible();
   await expect.element(page.getByRole("button", { name: "Next: Review" })).toBeVisible();
 });
+
+it("discloses the HTTPS Google Fonts exception for Slides templates in detail and install dialogs", async () => {
+  await page.viewport(1440, 900);
+  const slidesEntry: MarketplaceTemplateEntry = {
+    ...PODCAST_ENTRY,
+    entryKey: "slides-editorial@open-artifacts",
+    slug: "slides-editorial",
+    uid: "open-artifacts:slides-editorial",
+    name: "Editorial Slides",
+    summary: "Editorial presentation starter.",
+    description: "Official Slides template.",
+    base: "slides",
+    category: "slides",
+    iconPath: null,
+    installed: false,
+    installedVersion: null,
+    installedDigest: null,
+    updateAvailable: false,
+  };
+  const previewInstall = vi.fn().mockResolvedValue({
+    allowed: true,
+    sha256: "b".repeat(64),
+    id: "slides-editorial",
+    uid: slidesEntry.uid,
+    name: slidesEntry.name,
+    version: slidesEntry.version,
+    digest: slidesEntry.digest,
+    base: "slides",
+    bases: ["slides"],
+    source: slidesEntry.entryKey,
+    starterFiles: ["starter/deck.json"],
+    skillSummary: null,
+    warnings: [],
+  });
+  const cached = makeCachedCatalog({
+    entries: [PODCAST_ENTRY, slidesEntry],
+  });
+  const { world } = createTestWorld({
+    environments: [
+      {
+        environmentId: ENV_MACBOOK,
+        label: "MacBook Pro",
+        machineKind: "laptop",
+        writable: true,
+        connected: true,
+      },
+    ],
+    catalogByEnvironmentId: new Map([[ENV_MACBOOK, cached]]),
+    installedByEnvironmentId: new Map([[ENV_MACBOOK, []]]),
+    previewInstall,
+  });
+
+  await using screen = await render(
+    <SpaceTemplatesTestContext value={world}>
+      <ToastProvider>
+        <SidebarProvider>
+          <SpaceTemplatesPage />
+        </SidebarProvider>
+      </ToastProvider>
+    </SpaceTemplatesTestContext>,
+  );
+
+  await screen.getByText("Editorial Slides").click();
+  await expect
+    .element(page.getByText(/Slides templates may load Google Fonts over HTTPS/))
+    .toBeVisible();
+
+  const detail = page.getByRole("complementary", { name: "Editorial Slides" });
+  await detail.getByRole("button", { name: "Install" }).click();
+  await expect
+    .element(
+      page.getByText(
+        "Pure-template scan passed. Contains no scripts, custom pages, or other external links; Slides templates may load Google Fonts over HTTPS.",
+      ),
+    )
+    .toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+
+  await screen.getByText("Podcast Digest").click();
+  await expect
+    .element(
+      page.getByText(
+        "No scripts or external links. Install counts stay off and Bottega never contacts open-artifacts.ai.",
+      ),
+    )
+    .toBeVisible();
+});

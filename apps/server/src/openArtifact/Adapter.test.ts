@@ -1649,6 +1649,122 @@ it.effect(
         threadAInteractionMode = "default";
         expect(harnessCalls).toHaveLength(0);
 
+        // 3b. read-captions and coverage confine file/meta/out/source to workspace, block symlink
+        // escapes, and require write permission when read-captions writes an `out` transcript.
+        const captionsInWs = NodePath.join(workspaceA, "captions.vtt");
+        const metaInWs = NodePath.join(workspaceA, "video.meta.json");
+        const outsideFile = NodePath.join(workspaceB, "outside.vtt");
+        const outsideOut = NodePath.join(workspaceB, "escaped-out.txt");
+        const symlinkDirToB = NodePath.join(workspaceA, "escape-dir");
+        const symlinkFileToB = NodePath.join(workspaceA, "escape-file.txt");
+        yield* Effect.promise(async () => {
+          await NodeFSP.writeFile(captionsInWs, "WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nHi\n");
+          await NodeFSP.writeFile(metaInWs, '{"title":"Episode 1"}\n');
+          await NodeFSP.writeFile(outsideFile, "WEBVTT\n");
+          await NodeFSP.writeFile(outsideOut, "secret\n");
+          await NodeFSP.symlink(workspaceB, symlinkDirToB);
+          await NodeFSP.symlink(outsideOut, symlinkFileToB);
+        });
+        const validOutInWs = NodePath.join(workspaceA, "nested", "transcript.txt");
+        const docUrlA = `open-artifact://artifact/${docA}`;
+
+        for (const badCall of [
+          {
+            name: "read-captions",
+            args: { file: outsideFile, out: validOutInWs },
+          },
+          {
+            name: "read-captions",
+            args: { file: captionsInWs, meta: outsideFile, out: validOutInWs },
+          },
+          {
+            name: "read-captions",
+            args: { file: captionsInWs, out: outsideOut },
+          },
+          {
+            name: "read-captions",
+            args: { file: captionsInWs, out: NodePath.join(symlinkDirToB, "sub", "out.txt") },
+          },
+          {
+            name: "read-captions",
+            args: { file: captionsInWs, out: symlinkFileToB },
+          },
+          {
+            name: "coverage",
+            args: { tab: "main", source: outsideFile },
+          },
+          {
+            name: "coverage",
+            args: { tab: "main", source: symlinkFileToB },
+          },
+        ]) {
+          expect(
+            yield* adapter
+              .call(threadA, "Artifact", {
+                action: "call",
+                url: docUrlA,
+                name: badCall.name,
+                args: badCall.args,
+              })
+              .pipe(Effect.flip),
+          ).toMatchObject({ reason: "outside_workspace" });
+        }
+
+        // Plan mode rejects read-captions when writing `out`, while allowing read-only `meta` lookup.
+        threadAInteractionMode = "plan";
+        expect(
+          yield* adapter
+            .call(threadA, "Artifact", {
+              action: "call",
+              url: docUrlA,
+              name: "read-captions",
+              args: { file: captionsInWs, out: validOutInWs },
+            })
+            .pipe(Effect.flip),
+        ).toMatchObject({ reason: "plan_mode_readonly" });
+        expect(harnessCalls).toHaveLength(0);
+        yield* adapter.call(threadA, "Artifact", {
+          action: "call",
+          url: docUrlA,
+          name: "read-captions",
+          args: { meta: metaInWs },
+        });
+        expect(harnessCalls).toHaveLength(1);
+        threadAInteractionMode = "default";
+
+        // Valid in-workspace read-captions (creating nested parent dir) and coverage pass canonical paths.
+        const realWorkspaceA = yield* Effect.promise(() => NodeFSP.realpath(workspaceA));
+        yield* adapter.call(threadA, "Artifact", {
+          action: "call",
+          url: docUrlA,
+          name: "read-captions",
+          args: { file: captionsInWs, meta: metaInWs, out: validOutInWs },
+        });
+        expect(harnessCalls.at(-1)?.arguments).toMatchObject({
+          action: "call",
+          name: "read-captions",
+          args: {
+            file: NodePath.join(realWorkspaceA, "captions.vtt"),
+            meta: NodePath.join(realWorkspaceA, "video.meta.json"),
+            out: NodePath.join(realWorkspaceA, "nested", "transcript.txt"),
+          },
+        });
+        yield* adapter.call(threadA, "Artifact", {
+          action: "call",
+          url: docUrlA,
+          name: "coverage",
+          args: { tab: "main", source: captionsInWs },
+        });
+        expect(harnessCalls.at(-1)?.arguments).toMatchObject({
+          action: "call",
+          name: "coverage",
+          args: {
+            tab: "main",
+            source: NodePath.join(realWorkspaceA, "captions.vtt"),
+          },
+        });
+        harnessCalls.length = 0;
+
         // 4. publish with valid same-project folder_id strips folder_id before daemon call and assigns the created artifact.
         const published = yield* adapter.call(threadA, "Artifact", {
           action: "publish",

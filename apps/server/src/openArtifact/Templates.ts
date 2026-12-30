@@ -71,6 +71,7 @@ import {
   isSafeRelativeAssetPath,
   isValidTemplateSlug,
   normalizeBases,
+  offeredTemplateBases,
   sanitizeTemplateMetadataForHost,
   scanTemplateDirectory,
   scanTemplateZipBuffer,
@@ -218,7 +219,10 @@ function parseTemplateInputs(raw: unknown): OpenArtifactTemplateInputField[] {
   return out;
 }
 
-function parseTemplateModes(raw: unknown): OpenArtifactTemplateMode[] {
+function parseTemplateModes(
+  raw: unknown,
+  allowedBase?: OpenArtifactTypeId,
+): OpenArtifactTemplateMode[] {
   if (!Array.isArray(raw)) return [];
   const out: OpenArtifactTemplateMode[] = [];
   for (const [index, item] of raw.entries()) {
@@ -228,6 +232,10 @@ function parseTemplateModes(raw: unknown): OpenArtifactTemplateMode[] {
     const label = asNonEmptyString(obj.name) ?? asNonEmptyString(obj.label) ?? id;
     const prompt = asNonEmptyString(obj.prompt) ?? undefined;
     const rawBase = asNonEmptyString(obj.base);
+    if (rawBase !== null) {
+      if (!isOpenArtifactTypeId(rawBase)) continue;
+      if (allowedBase !== undefined && rawBase !== allowedBase) continue;
+    }
     out.push({
       id,
       label,
@@ -519,6 +527,25 @@ function fallbackDigest(input: {
     .digest("hex");
 }
 
+function inferHostUnsupportedReasonCode(
+  message: string,
+): OpenArtifactTemplateIncompatibilityReasonCode {
+  const lower = message.toLowerCase();
+  if (lower.includes("without code") || lower.includes("brings some")) {
+    return "starter_contains_script_or_external_resource";
+  }
+  if (lower.includes("own marketplaces") || lower.includes("from a marketplace")) {
+    return "non_official_source";
+  }
+  if (lower.includes("page of its own") || lower.includes("templates only")) {
+    return "not_a_template";
+  }
+  if (lower.includes("does not offer")) {
+    return "unsupported_base";
+  }
+  return "invalid_manifest";
+}
+
 function daemonErrorToTemplateError(
   status: number,
   bodyText: string,
@@ -543,6 +570,13 @@ function daemonErrorToTemplateError(
         asNonEmptyString(parsed.reasonMessage) ??
         asNonEmptyString(current?.reasonMessage) ??
         parsedMessage,
+    });
+  }
+  if (status === 403 && parsed?.code === "unsupported") {
+    return new OpenArtifactTemplateError({
+      code: "incompatible",
+      reasonCode: inferHostUnsupportedReasonCode(parsedMessage),
+      message: parsedMessage,
     });
   }
   if (status === 404) {
@@ -669,11 +703,18 @@ const make = Effect.gen(function* () {
       return { status: 204 as const, json: null, daemon };
     }
     const text = yield* response.text.pipe(Effect.orElseSucceed(() => ""));
-    if (response.status === 422 && options?.allowIncompatible422 && text.trim().length > 0) {
-      const parsed422 = yield* decodeJsonUnknown(text).pipe(Effect.orElseSucceed(() => null));
-      const record422 = asRecord(parsed422);
-      if (record422?.code === "template_incompatible") {
-        return { status: 422 as const, json: record422, daemon };
+    if (
+      (response.status === 422 || response.status === 403) &&
+      options?.allowIncompatible422 &&
+      text.trim().length > 0
+    ) {
+      const parsedRejected = yield* decodeJsonUnknown(text).pipe(Effect.orElseSucceed(() => null));
+      const recordRejected = asRecord(parsedRejected);
+      if (
+        (response.status === 422 && recordRejected?.code === "template_incompatible") ||
+        (response.status === 403 && recordRejected?.code === "unsupported")
+      ) {
+        return { status: response.status as 422 | 403, json: recordRejected, daemon };
       }
     }
     if (response.status < 200 || response.status >= 300) {
@@ -780,6 +821,13 @@ const make = Effect.gen(function* () {
       const item = asRecord(rawItem);
       if (!item) continue;
       if (item.scope !== "installed" || item.runtime !== "template") continue;
+      if (
+        item.enabled === false ||
+        item.runnable === false ||
+        asNonEmptyString(item.blocked) !== null
+      ) {
+        continue;
+      }
       const id = asNonEmptyString(item.id);
       const dir = asNonEmptyString(item.dir);
       if (!id || !dir) continue;
@@ -816,7 +864,7 @@ const make = Effect.gen(function* () {
         Effect.gen(function* () {
           const gallery = asRecord(candidate.raw.gallery);
           const rawInputs = parseTemplateInputs(candidate.raw.inputs);
-          const modes = parseTemplateModes(candidate.raw.templates);
+          const modes = parseTemplateModes(candidate.raw.templates, candidate.base);
           const rawI18n = parseTemplateI18n(candidate.raw.i18n);
           const rawRelated = gallery ? asStringArray(gallery.related) : [];
           const rawDescription =
@@ -939,6 +987,54 @@ const make = Effect.gen(function* () {
     }
 
     const indexOnDisk = yield* Effect.promise(() => readTypesIndexOnDisk(daemon.home));
+    const blockedInstalledById = new Map<string, string>();
+    const blockedInstalledByUid = new Map<string, string>();
+    if (Object.keys(indexOnDisk).length > 0) {
+      const typesResult = yield* daemonJson("types", { method: "GET" }).pipe(
+        Effect.orElseSucceed(() => null),
+      );
+      if (typesResult !== null) {
+        const rawTypesList = Array.isArray(asRecord(typesResult.json)?.types)
+          ? (asRecord(typesResult.json)?.types as unknown[])
+          : [];
+        const usableInstalledIds = new Set<string>();
+        const reasonById = new Map<string, string>();
+        for (const rawType of rawTypesList) {
+          const item = asRecord(rawType);
+          if (!item || item.scope !== "installed") continue;
+          const id = asNonEmptyString(item.id);
+          if (!id) continue;
+          const blockedReason = asNonEmptyString(item.blocked);
+          if (blockedReason !== null) {
+            reasonById.set(id, blockedReason);
+            continue;
+          }
+          if (item.enabled === false || item.runnable === false) {
+            reasonById.set(id, "This installed template is disabled on this host.");
+            continue;
+          }
+          const dir = asNonEmptyString(item.dir);
+          if (dir === null) {
+            reasonById.set(id, "This installed template is unavailable on this host.");
+            continue;
+          }
+          const scan = yield* Effect.promise(() => scanTemplateDirectory(dir));
+          if (scan.allowed) {
+            usableInstalledIds.add(id);
+          } else {
+            reasonById.set(id, scan.reasonMessage);
+          }
+        }
+        for (const [installedId, entry] of Object.entries(indexOnDisk)) {
+          if (usableInstalledIds.has(installedId)) continue;
+          const reason =
+            reasonById.get(installedId) ??
+            "This installed template is blocked or disabled on this host.";
+          blockedInstalledById.set(installedId, reason);
+          if (entry.uid) blockedInstalledByUid.set(entry.uid, reason);
+        }
+      }
+    }
 
     // First pass: screen every entry using raw cache `ref` and lockfile `files[].path`.
     const daemonBySlug = new Map<string, Record<string, unknown>>();
@@ -985,10 +1081,31 @@ const make = Effect.gen(function* () {
       });
 
       if (!decision.includeInCatalog) continue;
-      if (decision.compatibility.status === "compatible") {
+      const entryUid = asNonEmptyString(daemonEntry?.uid) ?? asNonEmptyString(rawCache?.uid);
+      const daemonBlockedReason =
+        asNonEmptyString(daemonEntry?.blocked) ??
+        blockedInstalledById.get(slug) ??
+        (entryUid ? blockedInstalledByUid.get(entryUid) : undefined) ??
+        null;
+      const effectiveDecision: Extract<
+        ReturnType<typeof screenMarketplaceEntry>,
+        { includeInCatalog: true }
+      > = decision.compatibility.status === "compatible" && daemonBlockedReason !== null
+        ? {
+            includeInCatalog: true,
+            includeInQuickstart: false,
+            base: decision.base,
+            compatibility: {
+              status: "incompatible",
+              reasonCode: inferHostUnsupportedReasonCode(daemonBlockedReason),
+              reasonMessage: daemonBlockedReason,
+            },
+          }
+        : decision;
+      if (effectiveDecision.compatibility.status === "compatible") {
         compatibleSlugs.add(slug);
       }
-      screened.push({ slug, rawCache, daemonEntry, decision });
+      screened.push({ slug, rawCache, daemonEntry, decision: effectiveDecision });
     }
 
     const entries: MarketplaceTemplateEntry[] = [];
@@ -1010,7 +1127,10 @@ const make = Effect.gen(function* () {
             : "") ?? "";
       const rawRelated = asStringArray(daemonEntry?.related ?? gallery?.related);
       const rawInputs = parseTemplateInputs(daemonEntry?.inputs ?? rawCache?.inputs);
-      const modes = parseTemplateModes(daemonEntry?.templates ?? rawCache?.templates);
+      const modes = parseTemplateModes(
+        daemonEntry?.templates ?? rawCache?.templates,
+        decision.base,
+      );
       const rawI18n = parseTemplateI18n(daemonEntry?.i18n ?? rawCache?.i18n);
 
       const sanitized = sanitizeTemplateMetadataForHost({
@@ -1178,25 +1298,30 @@ const make = Effect.gen(function* () {
       });
     }
 
-    if (status === 422) {
+    if (status === 422 || status === 403) {
       const current = asRecord(preview.current);
       const bases = normalizeBases(current?.base);
-      const base = bases.length === 1 && isOpenArtifactTypeId(bases[0]!) ? bases[0]! : null;
+      const offered = offeredTemplateBases(bases);
+      const base = offered.length === 1 ? offered[0]! : null;
+      const message =
+        asNonEmptyString(preview.reasonMessage) ??
+        asNonEmptyString(current?.reasonMessage) ??
+        asNonEmptyString(preview.message) ??
+        "This template does not meet Bottega's pure-template safety requirements.";
       return {
         allowed: false,
-        reasonCode: normalizeDaemonReasonCode(preview.reasonCode ?? current?.reasonCode),
-        reasonMessage:
-          asNonEmptyString(preview.reasonMessage) ??
-          asNonEmptyString(current?.reasonMessage) ??
-          asNonEmptyString(preview.message) ??
-          "This template does not meet Bottega's pure-template safety requirements.",
+        reasonCode:
+          status === 403
+            ? inferHostUnsupportedReasonCode(message)
+            : normalizeDaemonReasonCode(preview.reasonCode ?? current?.reasonCode),
+        reasonMessage: message,
         id: asNonEmptyString(current?.id) ?? input.entryKey.split("@")[0]!,
         uid: asNonEmptyString(current?.uid) ?? "",
         name: asNonEmptyString(current?.name) ?? input.entryKey.split("@")[0]!,
         version: asNonEmptyString(current?.version) ?? "0.0.0",
         digest: asNonEmptyString(current?.digest) ?? "",
         base,
-        bases,
+        bases: [...offered],
         source: input.entryKey,
         starterFiles: [],
         skillSummary: null,
@@ -1341,18 +1466,22 @@ const make = Effect.gen(function* () {
       });
     }
 
-    if (status === 422) {
+    if (status === 422 || status === 403) {
       const currentMeta = asRecord(preview.current);
-      const bases = normalizeBases(currentMeta?.base);
-      const base = bases.length === 1 && isOpenArtifactTypeId(bases[0]!) ? bases[0]! : current.base;
+      const offered = offeredTemplateBases(currentMeta?.base);
+      const base = offered.length === 1 ? offered[0]! : current.base;
+      const message =
+        asNonEmptyString(preview.reasonMessage) ??
+        asNonEmptyString(currentMeta?.reasonMessage) ??
+        asNonEmptyString(preview.message) ??
+        "This update does not meet Bottega's pure-template safety requirements.";
       return {
         allowed: false,
-        reasonCode: normalizeDaemonReasonCode(preview.reasonCode ?? currentMeta?.reasonCode),
-        reasonMessage:
-          asNonEmptyString(preview.reasonMessage) ??
-          asNonEmptyString(currentMeta?.reasonMessage) ??
-          asNonEmptyString(preview.message) ??
-          "This update does not meet Bottega's pure-template safety requirements.",
+        reasonCode:
+          status === 403
+            ? inferHostUnsupportedReasonCode(message)
+            : normalizeDaemonReasonCode(preview.reasonCode ?? currentMeta?.reasonCode),
+        reasonMessage: message,
         upToDate: false,
         id: current.id,
         uid: asNonEmptyString(currentMeta?.uid) ?? current.uid,

@@ -145,10 +145,17 @@ export function TemplateDetailColumn({
                 <T>Pure template · Safe to install</T>
               </p>
               <p className="leading-relaxed opacity-90">
-                <T>
-                  No scripts or external links. Install counts stay off and Bottega never contacts
-                  open-artifacts.ai.
-                </T>
+                {entry.base === "slides" ? (
+                  <T>
+                    No scripts or other external links; Slides templates may load Google Fonts over
+                    HTTPS. Install counts stay off and Bottega never contacts open-artifacts.ai.
+                  </T>
+                ) : (
+                  <T>
+                    No scripts or external links. Install counts stay off and Bottega never contacts
+                    open-artifacts.ai.
+                  </T>
+                )}
               </p>
             </div>
           </div>
@@ -250,6 +257,17 @@ export function TemplateDetailColumn({
                           <Trash2Icon aria-hidden className="size-3.5" />
                         </Button>
                       </>
+                    ) : host.installed ? (
+                      <Button
+                        type="button"
+                        size="icon-xs"
+                        variant="ghost-destructive"
+                        disabled={!host.writable}
+                        aria-label={gt`Uninstall from ${{ host: host.environmentLabel }}`}
+                        onClick={() => onUninstall(host, displayText.name)}
+                      >
+                        <Trash2Icon aria-hidden className="size-3.5" />
+                      </Button>
                     ) : (
                       <Button
                         type="button"
