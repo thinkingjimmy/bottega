@@ -1,5 +1,5 @@
 /**
- * [INPUT]: The patched Open Artifacts 0.36.0 daemon, temporary isolated state directories, and loopback HTTP/Harness clients.
+ * [INPUT]: The patched Open Artifacts 0.40.3 daemon, temporary isolated state directories, and loopback HTTP/Harness clients.
  * [OUTPUT]: Checks for managed-mode boundaries, official template marketplace & pure-template policy, atomic install recovery, submission deduplication, thumbnail isolation, browser downloads, drawn comment marks, workspace scoping, held-back features, and 0.17.0 upgrades.
  * [POS]: Integration tests for Bottega's managed Open Artifact daemon and type servers.
  * [PROTOCOL]: Update this header when making changes.
@@ -428,7 +428,7 @@ it.live(
           path.join(statsDir, "days.json"),
           JSON.stringify({
             [yesterdayUtc]: {
-              version: "0.36.0",
+              version: "0.40.3",
               platform: "darwin-arm64",
               created: { type: { docs: 1 }, agent: { other: 1 }, template: {} },
               comments: 1,
@@ -466,12 +466,39 @@ it.live(
         const hello = yield* Effect.promise(() => rawHarnessHello(daemon));
         const features = Array.isArray(hello.features) ? hello.features : [];
         expect(features).toContain("wake.comment.marks");
+        expect(features).toContain("embed.language");
+        expect(features).not.toContain("install.request");
         expect(features).not.toContain("wake.request.attachments");
         expect(features).not.toContain("sample.create");
         expect(features).not.toContain("media.create");
         expect(features).not.toContain("mcp.proxy");
         expect(features).not.toContain("session.start");
         expect(features).not.toContain("session.models");
+
+        const hostConfig = JSON.parse(yield* fs.readFileString(path.join(home, "host.json"))) as {
+          schema: number;
+          harness: string;
+          types: { builtins: string[]; thirdParty: string; local: boolean };
+          marketplaces: {
+            default: Array<{ name: string; agentInstall: boolean }>;
+            userAdded: boolean;
+            sameSourceOnly: boolean;
+          };
+        };
+        expect(hostConfig).toMatchObject({
+          schema: 1,
+          harness: "bottega",
+          types: {
+            builtins: [...OPEN_ARTIFACT_TYPE_IDS],
+            thirdParty: "scriptless",
+            local: false,
+          },
+          marketplaces: {
+            default: [{ name: "open-artifacts", agentInstall: false }],
+            userAdded: false,
+            sameSourceOnly: true,
+          },
+        });
 
         const harness = yield* Effect.acquireRelease(
           Effect.promise(() => connectHarness(daemon, async () => ({ opened: true }))),
@@ -490,6 +517,8 @@ it.live(
         expect(artifactTool?.inputSchema?.properties?.action?.enum).not.toContain("adopt");
         expect(artifactTool?.inputSchema?.properties?.action?.enum).not.toContain("move");
         expect(artifactTool?.inputSchema?.properties?.action?.enum).not.toContain("history");
+        expect(artifactTool?.inputSchema?.properties?.action?.enum).not.toContain("sync");
+        expect(artifactTool?.inputSchema?.properties?.action?.enum).not.toContain("pull");
         expect(artifactTool?.inputSchema?.properties?.action?.enum).toContain("import");
         expect(artifactTool?.inputSchema?.properties?.library_folder).toBeUndefined();
         expect(artifactTool?.inputSchema?.properties?.base).toBeUndefined();
@@ -587,6 +616,14 @@ it.live(
           ["config.set", "POST", { key: "statistics", value: true }],
           ["artifacts.source", "POST", { id: "art_1234567890" }],
           ["artifacts.unrestrict", "POST", { id: "art_1234567890" }],
+          ["artifacts.open_session", "POST", { id: "art_1234567890" }],
+          ["artifacts.sync?id=art_1234567890", "GET", undefined],
+          ["artifacts.sync", "POST", { id: "art_1234567890" }],
+          ["artifacts.sync.mode", "POST", { id: "art_1234567890", mode: "local" }],
+          ["artifacts.sync.version?id=art_1234567890&path=README.md&side=local", "GET", undefined],
+          ["artifacts.pull", "POST", { link: "https://open-artifacts.ai/s/demo" }],
+          ["artifacts.sync.ended", "POST", { id: "art_1234567890" }],
+          ["types.attribution", "POST", { enabled: true }],
         ] as const) {
           const response = yield* daemonJson(daemon, route, {
             method,
@@ -3505,6 +3542,36 @@ function buildOfficialTemplateFixtures(options?: {
       '<!doctype html><html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC"></head><body><script>const DCLogic = { init() {} };</script></body></html>\n',
   };
 
+  const slidesPitchManifest = {
+    slug: "slides-pitch",
+    uid: "6609ef5d-6666-4000-8000-000000000006",
+    name: "Pitch Deck",
+    version: "1.0.0",
+    description: "Official Slides pitch deck with Google Fonts.",
+    base: ["slides"],
+    intents: ["pitch deck", "slides-pitch"],
+    icon: { file: "icon.svg" },
+    starter: "starter",
+    gallery: {
+      title: "Pitch Deck",
+      summary: "16:9 pitch presentation.",
+      category: "slides",
+      tags: ["pitch"],
+      preview: [],
+    },
+  };
+  const slidesPitchFiles: Record<string, string | Buffer> = {
+    "artifact-type.json": `${JSON.stringify(slidesPitchManifest, null, 2)}\n`,
+    "icon.svg": CLEAN_SVG_ICON,
+    "SKILL.md": "---\nname: slides-pitch\ndescription: Pitch deck template\n---\n# Pitch Deck\n",
+    "starter/project/deck.json": `${JSON.stringify({
+      title: "Pitch Deck",
+      fonts: ["https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap"],
+    })}\n`,
+    "starter/project/slides/01-cover.html":
+      '<!doctype html><html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap"></head><body><h1>Pitch</h1></body></html>\n',
+  };
+
   const translateManifest = {
     slug: "translate",
     uid: "7009ef5d-4444-4000-8000-000000000004",
@@ -3527,7 +3594,9 @@ function buildOfficialTemplateFixtures(options?: {
     "artifact-type.json": `${JSON.stringify(translateManifest, null, 2)}\n`,
     "icon.svg": CLEAN_SVG_ICON,
     "SKILL.md": "---\nname: translate\ndescription: Translate template\n---\n# Translate\n",
-    "starter/page/index.html": "<!doctype html><html><body>Translated page</body></html>\n",
+    "starter/docs/content.md": "# Bilingual Draft\n",
+    "starter/page/index.html":
+      "<!doctype html><html><body><script>console.log('page-only');</script>Translated page</body></html>\n",
   };
 
   const archManifest = {
@@ -3580,6 +3649,18 @@ function buildOfficialTemplateFixtures(options?: {
       intents: explainerManifest.intents,
       files: explainerFiles,
       extraManifest: explainerManifest,
+    },
+    {
+      slug: slidesPitchManifest.slug,
+      uid: slidesPitchManifest.uid,
+      name: slidesPitchManifest.name,
+      version: slidesPitchManifest.version,
+      description: slidesPitchManifest.description,
+      summary: slidesPitchManifest.gallery.summary,
+      base: slidesPitchManifest.base,
+      intents: slidesPitchManifest.intents,
+      files: slidesPitchFiles,
+      extraManifest: slidesPitchManifest,
     },
     {
       slug: xhsManifest.slug,
@@ -3861,7 +3942,7 @@ it.live(
           path.join(statsDir, "days.json"),
           `${JSON.stringify({
             [yesterdayUtc]: {
-              version: "0.36.0",
+              version: "0.40.3",
               platform: "darwin-arm64",
               created: { type: { docs: 1 }, agent: { other: 1 }, template: {} },
               comments: 1,
@@ -4021,13 +4102,22 @@ it.live(
         expect(entries.map((entry) => entry.slug)).toEqual([
           "podcast-digest",
           "explainer-video",
+          "slides-pitch",
           "xhs-book-cards",
+          "translate",
         ]);
         expect(entries.find((e) => e.slug === "podcast-digest")?.compatibility).toEqual({
           status: "compatible",
         });
         expect(entries.find((e) => e.slug === "explainer-video")?.compatibility).toEqual({
           status: "compatible",
+        });
+        expect(entries.find((e) => e.slug === "slides-pitch")?.compatibility).toEqual({
+          status: "compatible",
+        });
+        expect(entries.find((e) => e.slug === "translate")).toMatchObject({
+          base: ["docs"],
+          compatibility: { status: "compatible" },
         });
         expect(entries.find((e) => e.slug === "xhs-book-cards")?.compatibility).toMatchObject({
           status: "incompatible",
@@ -4041,6 +4131,8 @@ it.live(
         expect(searchEntries.map((e) => e.slug).sort()).toEqual([
           "explainer-video",
           "podcast-digest",
+          "slides-pitch",
+          "translate",
           "xhs-book-cards",
         ]);
         expect(github.requests.length).toBe(requestCountAfterInitial);
@@ -4096,7 +4188,7 @@ it.live(
         expect(podcastAvailable.available_note).not.toContain("open-artifacts types install");
         expect(github.requests.length).toBe(requestCountAfterInitial + 1);
 
-        for (const excludedIntent of ["xhs-book-cards", "translate", "architecture-diagram"]) {
+        for (const excludedIntent of ["xhs-book-cards", "architecture-diagram"]) {
           const excludedQuickstart = (yield* Effect.promise(() =>
             harness.call("tools.call", {
               name: "Artifact",
@@ -4107,6 +4199,21 @@ it.live(
           expect(excludedQuickstart.available).toBeUndefined();
         }
         expect(github.requests.length).toBe(requestCountAfterInitial + 1);
+
+        // Official Slides template (Google Fonts) and trimmed `translate` (["docs","page"] -> ["docs"]) preview cleanly.
+        const slidesPreview = yield* daemonJson(daemon, "types.preview", {
+          method: "POST",
+          body: { entry: "slides-pitch@open-artifacts" },
+        });
+        expect(slidesPreview.status).toBe(200);
+        expect(slidesPreview.body.compatibility).toEqual({ status: "compatible" });
+
+        const translatePreview = yield* daemonJson(daemon, "types.preview", {
+          method: "POST",
+          body: { entry: "translate@open-artifacts" },
+        });
+        expect(translatePreview.status).toBe(200);
+        expect(translatePreview.body.compatibility).toEqual({ status: "compatible" });
 
         // Direct preview of incompatible packages rejects with 422 and stages nothing.
         const xhsPreview = yield* daemonJson(daemon, "types.preview", {
@@ -4119,14 +4226,14 @@ it.live(
           reasonCode: "starter_contains_script_or_external_resource",
         });
 
-        const translatePreview = yield* daemonJson(daemon, "types.preview", {
+        const archPreview = yield* daemonJson(daemon, "types.preview", {
           method: "POST",
-          body: { entry: "translate@open-artifacts" },
+          body: { entry: "architecture-diagram@open-artifacts" },
         });
-        expect(translatePreview.status).toBe(422);
-        expect(translatePreview.body).toMatchObject({
+        expect(archPreview.status).toBe(422);
+        expect(archPreview.body).toMatchObject({
           code: "template_incompatible",
-          reasonCode: "unsupported_template_base",
+          reasonCode: "multiple_bases",
         });
 
         // 3) 302 cross-origin and same-host cross-repo redirects are blocked with 0 hits to redirected targets.
@@ -4136,8 +4243,8 @@ it.live(
           "marketplaces.entries?name=open-artifacts&fetchMode=refresh",
         );
         expect(crossOriginRefresh.status).toBe(200);
-        expect((crossOriginRefresh.body.marketplace as { error?: string }).error).toContain(
-          "blocked request",
+        expect((crossOriginRefresh.body.marketplace as { error?: string }).error).toMatch(
+          /does not follow|blocked request/i,
         );
         expect(trap.requests).toEqual([]);
 

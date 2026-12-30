@@ -353,6 +353,17 @@ export function reconcileMarketplaceEntryWithInstalled(
     installed.find((item) => item.id === entry.slug) ??
     null;
   if (!match) {
+    // An installed template blocked or disabled by the host is excluded from usable `installed`
+    // records (preventing creation) while staying marked installed so the user can uninstall it.
+    if (entry.installed && entry.compatibility.status === "incompatible") {
+      return {
+        installedRecord: null,
+        installed: true,
+        installedVersion: entry.installedVersion,
+        installedDigest: entry.installedDigest,
+        updateAvailable: false,
+      };
+    }
     return {
       installedRecord: null,
       installed: false,
@@ -410,15 +421,23 @@ export function aggregateTemplatesCatalog(
   const templates: AggregatedMarketplaceTemplate[] = [...bySlug.values()].map((entry) => {
     let cachedIconDataUrl: string | null = null;
     const hostStates: TemplateHostState[] = hosts.map((host) => {
-      const hostEntry = host.catalog?.entries.find((item) => item.slug === entry.slug) ?? entry;
+      const ownHostEntry = host.catalog?.entries.find((item) => item.slug === entry.slug) ?? null;
+      // Never inherit another computer's installation state when this computer lacks its own catalog entry.
+      const hostEntry = ownHostEntry ?? {
+        ...entry,
+        installed: false,
+        installedVersion: null,
+        installedDigest: null,
+        updateAvailable: false,
+      };
       const live = host.installedLoaded
         ? reconcileMarketplaceEntryWithInstalled(hostEntry, host.installed)
         : {
             installedRecord: null,
-            installed: hostEntry.installed,
-            installedVersion: hostEntry.installedVersion,
-            installedDigest: hostEntry.installedDigest,
-            updateAvailable: hostEntry.updateAvailable,
+            installed: ownHostEntry?.installed ?? false,
+            installedVersion: ownHostEntry?.installedVersion ?? null,
+            installedDigest: ownHostEntry?.installedDigest ?? null,
+            updateAvailable: ownHostEntry?.updateAvailable ?? false,
           };
       if (cachedIconDataUrl === null && live.installedRecord?.cachedIconDataUrl) {
         cachedIconDataUrl = live.installedRecord.cachedIconDataUrl;

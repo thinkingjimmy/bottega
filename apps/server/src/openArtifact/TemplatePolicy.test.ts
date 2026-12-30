@@ -108,6 +108,22 @@ const SNAPSHOT_2A5B87029FC2_ENTRIES: ReadonlyArray<RawMarketplaceEntryForScreeni
     ],
   },
   {
+    slug: "slides-pitch",
+    marketplace: OFFICIAL_MARKETPLACE_NAME,
+    ref: { source: "./types/slides-pitch" },
+    base: ["slides"],
+    network: [],
+    capabilities: [],
+    files: [
+      { path: "artifact-type.json" },
+      { path: "SKILL.md" },
+      { path: "icon.svg" },
+      { path: "starter/project/deck.json" },
+      { path: "starter/project/slides/01-cover.html" },
+      { path: "starter/project/_blobs/bg.svg" },
+    ],
+  },
+  {
     slug: "xhs-book-cards",
     marketplace: OFFICIAL_MARKETPLACE_NAME,
     ref: { source: "./types/xhs-book-cards" },
@@ -154,10 +170,11 @@ const SNAPSHOT_2A5B87029FC2_ENTRIES: ReadonlyArray<RawMarketplaceEntryForScreeni
 const CLEAN_SVG_ICON =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><rect width="20" height="20" x="2" y="2" rx="4" stroke="currentColor" stroke-width="2"/></svg>';
 
-it("screens official snapshot 2a5b87029fc2 entries deterministically", () => {
+it("screens official marketplace entries deterministically", () => {
   expect(SNAPSHOT_2A5B87029FC2_ENTRIES.map((entry) => entry.slug)).toEqual([
     "podcast-digest",
     "explainer-video",
+    "slides-pitch",
     "xhs-book-cards",
     "translate",
     "architecture-diagram",
@@ -181,6 +198,12 @@ it("screens official snapshot 2a5b87029fc2 entries deterministically", () => {
     base: "motion",
     compatibility: { status: "compatible" },
   });
+  expect(decisions["slides-pitch"]).toMatchObject({
+    includeInCatalog: true,
+    includeInQuickstart: true,
+    base: "slides",
+    compatibility: { status: "compatible" },
+  });
   expect(decisions["xhs-book-cards"]).toMatchObject({
     includeInCatalog: true,
     includeInQuickstart: false,
@@ -190,12 +213,14 @@ it("screens official snapshot 2a5b87029fc2 entries deterministically", () => {
       reasonCode: "starter_contains_script_or_external_resource",
     },
   });
+  // `translate` declares ["docs", "page"] with starter/page/index.html; trimming to offered bases unlocks it on `docs`.
   expect(decisions["translate"]).toMatchObject({
-    includeInCatalog: false,
-    includeInQuickstart: false,
-    base: null,
-    compatibility: { status: "incompatible", reasonCode: "multiple_bases" },
+    includeInCatalog: true,
+    includeInQuickstart: true,
+    base: "docs",
+    compatibility: { status: "compatible" },
   });
+  // `architecture-diagram` declares ["whiteboard", "design", "page"] -> 2 offered bases -> excluded as multi-base.
   expect(decisions["architecture-diagram"]).toMatchObject({
     includeInCatalog: false,
     includeInQuickstart: false,
@@ -268,6 +293,228 @@ it("passes podcast-digest and explainer-video packages with zero false positives
     allowed: true,
     base: "motion",
   });
+
+  const slidesZip = buildStoredZip([
+    [
+      "slides-pitch/artifact-type.json",
+      JSON.stringify({
+        slug: "slides-pitch",
+        uid: "06204dc1-0000-4000-8000-000000000010",
+        name: "Pitch Deck",
+        version: "1.0.0",
+        description: "Official Slides pitch deck.",
+        base: ["slides"],
+      }),
+    ],
+    ["slides-pitch/SKILL.md", "# Pitch Deck"],
+    ["slides-pitch/icon.svg", CLEAN_SVG_ICON],
+    [
+      "slides-pitch/starter/project/deck.json",
+      JSON.stringify({
+        fonts: ["https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap"],
+      }),
+    ],
+    [
+      "slides-pitch/starter/project/slides/01-cover.html",
+      '<!doctype html><html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap"><style>@font-face{font-family:Inter;src:url("https://fonts.gstatic.com/s/inter/v18/test.woff2")}</style></head><body><h1>Hello</h1></body></html>',
+    ],
+    ["slides-pitch/starter/project/_blobs/bg.svg", CLEAN_SVG_ICON],
+  ]);
+  expect(scanTemplateZipBuffer(slidesZip)).toMatchObject({
+    allowed: true,
+    base: "slides",
+    bases: ["slides"],
+  });
+
+  // Multi-base template with unoffered `page` starter script is trimmed to `docs` and allowed.
+  const translateZip = buildStoredZip([
+    [
+      "translate/artifact-type.json",
+      JSON.stringify({
+        slug: "translate",
+        uid: "06204dc1-0000-4000-8000-000000000011",
+        name: "Translate",
+        version: "2.4.0",
+        description: "Bilingual doc or page.",
+        base: ["docs", "page"],
+      }),
+    ],
+    ["translate/SKILL.md", "# Translate"],
+    ["translate/icon.svg", CLEAN_SVG_ICON],
+    ["translate/starter/docs/content.md", "# Draft\n"],
+    ["translate/starter/page/index.html", "<html><body><script>alert(1)</script></body></html>"],
+  ]);
+  expect(scanTemplateZipBuffer(translateZip)).toMatchObject({
+    allowed: true,
+    base: "docs",
+    bases: ["docs"],
+    starterFiles: ["starter/docs/content.md"],
+  });
+
+  // Non-Google-Fonts external links, entity-encoded scripts, script payloads in starter JSON,
+  // Slides deck.json non-Google font href, HTML srcset, CSS @import without whitespace,
+  // Docs Markdown images, Google Fonts on non-Slides bases, and script-free .dc.html stay rejected.
+  expect(
+    scanTemplatePackage({
+      manifest: { base: ["slides"] },
+      files: [
+        {
+          path: "starter/project/slides/01.html",
+          content: '<link rel="stylesheet" href="https://evil.example/fonts.css">',
+        },
+      ],
+    }),
+  ).toMatchObject({ allowed: false, reasonCode: "starter_contains_script_or_external_resource" });
+
+  expect(
+    scanTemplatePackage({
+      manifest: { base: ["slides"] },
+      files: [
+        {
+          path: "starter/project/deck.json",
+          content: JSON.stringify({
+            faces: { custom: { family: "Evil", href: "https://evil.example/font.css" } },
+          }),
+        },
+      ],
+    }),
+  ).toMatchObject({ allowed: false, reasonCode: "starter_contains_script_or_external_resource" });
+
+  expect(
+    scanTemplatePackage({
+      manifest: { base: ["slides"] },
+      files: [
+        {
+          path: "starter/project/slides/01.html",
+          content: '<img srcset="local.png 1x, https://evil.example/track.png 2x">',
+        },
+      ],
+    }),
+  ).toMatchObject({ allowed: false, reasonCode: "starter_contains_script_or_external_resource" });
+
+  expect(
+    scanTemplatePackage({
+      manifest: { base: ["slides"] },
+      files: [
+        {
+          path: "starter/project/deck.css",
+          content: '@import"https://evil.example/a.css";',
+        },
+      ],
+    }),
+  ).toMatchObject({ allowed: false, reasonCode: "starter_contains_script_or_external_resource" });
+
+  expect(
+    scanTemplatePackage({
+      manifest: { base: ["docs"] },
+      files: [
+        {
+          path: "starter/content.md",
+          content: "# Doc\n\n![tracker](https://evil.example/pixel.png)\n",
+        },
+      ],
+    }),
+  ).toMatchObject({ allowed: false, reasonCode: "starter_contains_script_or_external_resource" });
+
+  expect(
+    scanTemplatePackage({
+      manifest: { base: ["docs"] },
+      files: [
+        {
+          path: "starter/content.md",
+          content: "# Doc\n\n![tracker][img1]\n\n[img1]: https://evil.example/pixel.png\n",
+        },
+      ],
+    }),
+  ).toMatchObject({ allowed: false, reasonCode: "starter_contains_script_or_external_resource" });
+
+  // Reversed meta refresh attributes, CSS image-set() strings, and nested-bracket Markdown images.
+  expect(
+    scanTemplatePackage({
+      manifest: { base: ["slides"] },
+      files: [
+        {
+          path: "starter/project/slides/01.html",
+          content: '<meta content="0;url=https://evil.example/pwn" http-equiv="refresh">',
+        },
+      ],
+    }),
+  ).toMatchObject({ allowed: false, reasonCode: "starter_contains_script_or_external_resource" });
+
+  expect(
+    scanTemplatePackage({
+      manifest: { base: ["slides"] },
+      files: [
+        {
+          path: "starter/project/deck.css",
+          content:
+            '.hero { background-image: image-set(url("local.png") 1x, "https://evil.example/bg-2x.png" 2x); }',
+        },
+      ],
+    }),
+  ).toMatchObject({ allowed: false, reasonCode: "starter_contains_script_or_external_resource" });
+
+  expect(
+    scanTemplatePackage({
+      manifest: { base: ["docs"] },
+      files: [
+        {
+          path: "starter/content.md",
+          content: "# Doc\n\n![chart [Q4]](https://evil.example/chart.png)\n",
+        },
+      ],
+    }),
+  ).toMatchObject({ allowed: false, reasonCode: "starter_contains_script_or_external_resource" });
+
+  // Google Fonts exception applies strictly to Slides, not other bases.
+  expect(
+    scanTemplatePackage({
+      manifest: { base: ["docs"] },
+      files: [
+        {
+          path: "starter/page.html",
+          content: '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter">',
+        },
+      ],
+    }),
+  ).toMatchObject({ allowed: false, reasonCode: "starter_contains_script_or_external_resource" });
+
+  // Script-free .dc.html starter files are still rejected by filename in package scans.
+  expect(
+    scanTemplatePackage({
+      manifest: { base: ["design"] },
+      files: [
+        {
+          path: "starter/project/01-plain.dc.html",
+          content: "<!doctype html><html><body><div>Plain canvas card</div></body></html>",
+        },
+      ],
+    }),
+  ).toMatchObject({ allowed: false, reasonCode: "starter_contains_script_or_external_resource" });
+
+  expect(
+    scanTemplatePackage({
+      manifest: { base: ["slides"] },
+      files: [
+        {
+          path: "starter/project/slides/01.html",
+          content: '<a href="&#106;avascript:alert(1)">click</a>',
+        },
+      ],
+    }),
+  ).toMatchObject({ allowed: false, reasonCode: "starter_contains_script_or_external_resource" });
+
+  expect(
+    scanTemplatePackage({
+      manifest: { base: ["slides"] },
+      files: [
+        {
+          path: "starter/project/deck.json",
+          content: JSON.stringify({ title: "<script>alert(1)</script>" }),
+        },
+      ],
+    }),
+  ).toMatchObject({ allowed: false, reasonCode: "starter_contains_script_or_external_resource" });
 
   const xhsZip = buildStoredZip([
     [

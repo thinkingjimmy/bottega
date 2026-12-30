@@ -250,6 +250,17 @@ export function TemplateDetailColumn({
                           <Trash2Icon aria-hidden className="size-3.5" />
                         </Button>
                       </>
+                    ) : host.installed ? (
+                      <Button
+                        type="button"
+                        size="icon-xs"
+                        variant="ghost-destructive"
+                        disabled={!host.writable}
+                        aria-label={gt`Uninstall from ${{ host: host.environmentLabel }}`}
+                        onClick={() => onUninstall(host, displayText.name)}
+                      >
+                        <Trash2Icon aria-hidden className="size-3.5" />
+                      </Button>
                     ) : (
                       <Button
                         type="button"

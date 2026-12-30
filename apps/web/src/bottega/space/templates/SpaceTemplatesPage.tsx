@@ -657,6 +657,10 @@ function TemplateCatalogCard({
                     <T>Use</T>
                   </Button>
                 </>
+              ) : scopedHost.installed ? (
+                <Button type="button" size="xs" variant="outline" onClick={onSelect}>
+                  <T>Details</T>
+                </Button>
               ) : (
                 <Button
                   type="button"
@@ -688,6 +692,10 @@ function TemplateCatalogCard({
                 >
                   <PlayIcon aria-hidden className="size-3" />
                   <T>Use</T>
+                </Button>
+              ) : template.installedCount > 0 ? (
+                <Button type="button" size="xs" variant="outline" onClick={onSelect}>
+                  <T>Details</T>
                 </Button>
               ) : !isCompatible ? (
                 <Button type="button" size="xs" variant="outline" disabled>
