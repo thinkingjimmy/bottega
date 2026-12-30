@@ -20,7 +20,6 @@ public final class T3WebSocketModule: Module {
   private var connections: [Int: Connection] = [:]
   private var nextId = 1
   private let lock = NSLock()
-  private var session: URLSession?
   private let delegateQueue: OperationQueue = {
     let queue = OperationQueue()
     queue.maxConcurrentOperationCount = 1
@@ -32,10 +31,9 @@ public final class T3WebSocketModule: Module {
     Events("open", "message", "close", "error")
 
     Function("connect") { (url: URL, protocols: [String]) -> Int in
-      return self.openConnection(url: url, protocols: protocols, headers: nil)
+      return self.openConnection(url: url, protocols: protocols, headers: [:])
     }
 
-    // bottega: Allow iOS Connect clients to send DPoP/Bearer upgrade headers directly without a wsTicket RTT.
     Function("connectWithHeaders") { (url: URL, protocols: [String], headers: [String: String]) -> Int in
       return self.openConnection(url: url, protocols: protocols, headers: headers)
     }
@@ -74,11 +72,13 @@ public final class T3WebSocketModule: Module {
     OnDestroy {
       // bottega: Cancel any unclaimed startup preconnect sockets when the module tears down.
       T3ConnectStartupPreconnect.shared.cancelAll()
-      self.session?.invalidateAndCancel()
+      for task in self.withLock({ self.connections.values.compactMap(\.task) }) {
+        task.cancel()
+      }
     }
   }
 
-  private func openConnection(url: URL, protocols: [String], headers: [String: String]?) -> Int {
+  private func openConnection(url: URL, protocols: [String], headers: [String: String]) -> Int {
     let connection = self.withLock { () -> Connection in
       let connection = Connection(id: self.nextId)
       self.nextId += 1
@@ -90,7 +90,7 @@ public final class T3WebSocketModule: Module {
     if T3ConnectStartupPreconnect.shared.claimIfAvailable(
       url: url,
       protocols: protocols,
-      headers: headers,
+      headers: headers.isEmpty ? nil : headers,
       delegateQueue: self.delegateQueue,
       onBindTask: { task in self.withLock { connection.task = task } },
       callbacks: T3PreconnectedSocketCallbacks(
@@ -111,34 +111,29 @@ public final class T3WebSocketModule: Module {
     }
     self.withLock { connection.task = nil }
 
-    let session = self.session ?? self.makeSession()
-    self.session = session
-    let task: URLSessionWebSocketTask
-    if let headers, !headers.isEmpty {
-      var request = URLRequest(url: url)
-      for (name, value) in headers {
-        request.setValue(value, forHTTPHeaderField: name)
-      }
-      if !protocols.isEmpty {
-        request.setValue(protocols.joined(separator: ", "), forHTTPHeaderField: "Sec-WebSocket-Protocol")
-      }
-      task = session.webSocketTask(with: request)
-    } else {
-      task = protocols.isEmpty
-        ? session.webSocketTask(with: url)
-        : session.webSocketTask(with: url, protocols: protocols)
+    // A session per socket, invalid as soon as its one task ends: a socket opened after a
+    // network change must not inherit connection state from the network before it.
+    let session = self.makeSession()
+    // A request-based task takes its subprotocols from this header, as Apple documents.
+    var request = URLRequest(url: url)
+    if !protocols.isEmpty {
+      request.setValue(protocols.joined(separator: ", "), forHTTPHeaderField: "Sec-WebSocket-Protocol")
     }
+    for (name, value) in headers {
+      request.setValue(value, forHTTPHeaderField: name)
+    }
+    let task = session.webSocketTask(with: request)
+    session.finishTasksAndInvalidate()
     // The app splits frames at 48 KiB, but older servers and the outdated-host probe send whole
     // messages, so stay well above URLSession's 1 MiB default.
     task.maximumMessageSize = 128 * 1024 * 1024
     self.withLock { connection.task = task }
     task.resume()
-    self.receive(on: connection, task: task)
     return connection.id
   }
 
   private func makeSession() -> URLSession {
-    let configuration = URLSessionConfiguration.default
+    let configuration = URLSessionConfiguration.ephemeral
     // Dev clients register URLProtocol classes that intercept the upgrade and drop the socket.
     configuration.protocolClasses = []
     return URLSession(configuration: configuration, delegate: SessionDelegate(module: self), delegateQueue: delegateQueue)
@@ -191,6 +186,9 @@ public final class T3WebSocketModule: Module {
   fileprivate func didOpen(task: URLSessionWebSocketTask) {
     guard let connection = connection(for: task) else { return }
     sendEvent("open", ["id": connection.id])
+    // Not before the upgrade: a receive that fails while connecting would cancel the task, and
+    // JavaScript drops a message that reaches it ahead of "open".
+    receive(on: connection, task: task)
   }
 
   fileprivate func didClose(task: URLSessionWebSocketTask, code: URLSessionWebSocketTask.CloseCode, reason: Data?) {

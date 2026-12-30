@@ -6,9 +6,11 @@ import type { ExecutionEnvironmentDescriptor } from "@t3tools/contracts/environm
 import { RelayEnvironmentConnectScope } from "@t3tools/contracts/relay";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import {
+  directWebSocketUrl,
   exchangeRemoteDpopAccessToken,
   type RemoteEnvironmentAuthError,
   resolveDirectBearerWebSocketConnection,
+  resolveDirectDpopWebSocketConnection,
   resolveRemoteDpopWebSocketConnectionUrl,
   resolveRemoteWebSocketConnectionUrl,
 } from "./remote.ts";
@@ -36,6 +38,7 @@ import * as TokenStore from "./tokenStore.ts";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -60,7 +63,7 @@ import {
   type IssuedDpopToken,
   canReuseCachedRelayDescriptor,
   recoverDirectDpopWebSocketFailure,
-  resolveDirectDpopWebSocketConnection,
+  resolveDirectDpopWebSocketConnection as resolveBottegaDirectDpopWebSocketConnection,
   shouldEvictMintedRelayTokenOnSocketFailure,
   shouldPreserveCachedRelayTokenOnSocketFailure,
   tryDirectConnectTokenRenewal,
@@ -81,12 +84,27 @@ export interface AuthorizedRemoteEnvironment {
   readonly descriptor?: ExecutionEnvironmentDescriptor;
 }
 
+/**
+ * Both ways to go on from one checked address and DPoP token, where the socket can set headers.
+ * Neither has started: whoever opens the socket decides when, and may run both.
+ */
+export interface HeadersOrTicket<A> {
+  readonly withHeaders: Effect.Effect<A, ConnectionAttemptError>;
+  /** Everything a client without headers does from here on. */
+  readonly withTicket: Effect.Effect<A, ConnectionAttemptError>;
+}
+
+export type AuthorizedSocket =
+  | AuthorizedRemoteEnvironment
+  | HeadersOrTicket<AuthorizedRemoteEnvironment>;
+
 export interface RemoteEnvironmentAuthorizationOptions {
   /**
-   * Send Bearer authorization directly on the WebSocket upgrade instead of minting a ticket first.
-   * Only enable when the runtime `Socket.WebSocketConstructor` accepts a `{ headers }` options object.
+   * Authenticate the WebSocket upgrade with headers instead of a ticket, on direct addresses.
+   * Needs a `Socket.WebSocketConstructor` that accepts `{ headers }`. `"dpop"` leaves Bearer
+   * tokens on tickets: only a DPoP upgrade has a ticket ready in case it does not open.
    */
-  readonly directWebSocketHeaders?: boolean;
+  readonly directWebSocketHeaders?: boolean | "dpop";
   // bottega: Send DPoP upgrade headers directly without affecting existing Bearer ticket flows.
   readonly directDpopWebSocketHeaders?: boolean;
   // bottega: Allow expired Connect DPoP tokens to renew directly on linked HTTPS hosts before falling back to Relay.
@@ -120,14 +138,14 @@ export class RemoteEnvironmentAuthorization extends Context.Service<
        * environment's LAN or tailnet address.
        */
       readonly directEndpoint?: { readonly httpBaseUrl: string; readonly wsBaseUrl: string };
-    }) => Effect.Effect<AuthorizedRemoteEnvironment, ConnectionAttemptError>;
+    }) => Effect.Effect<AuthorizedSocket, ConnectionAttemptError>;
     /** A saved address paired with this device's DPoP key, which renews with the host itself. */
     readonly authorizeDirectDpop: (input: {
       readonly expectedEnvironmentId: EnvironmentId;
       readonly connectionId: string;
       readonly httpBaseUrl: string;
       readonly wsBaseUrl: string;
-    }) => Effect.Effect<AuthorizedRemoteEnvironment, ConnectionAttemptError>;
+    }) => Effect.Effect<AuthorizedSocket, ConnectionAttemptError>;
     readonly authorizeDirectDpopHttp: (
       connection: DirectDpopConnection,
       rejectedAccessToken?: string,
@@ -324,6 +342,16 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
     },
   );
 
+  const proofError = (detail: string) => () =>
+    new ConnectionBlockedError({ reason: "configuration", ...translatableDetail(detail) });
+
+  const createSocketProof = (proof: Parameters<typeof signer.createProof>[0]) =>
+    signer
+      .createProof(proof)
+      .pipe(
+        Effect.mapError(proofError(msg("Could not create the websocket authorization proof."))),
+      );
+
   const createDpopSocket = Effect.fn("clientRuntime.connection.remote.createDpopSocket")(
     function* (
       token: TokenStore.RemoteDpopAccessToken,
@@ -333,37 +361,17 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
       const endpoint = directEndpoint ?? token.endpoint;
       // bottega: Skip POST /api/auth/websocket-ticket/rpc when DPoP upgrade headers are enabled.
       if (options.directDpopWebSocketHeaders === true) {
-        return yield* resolveDirectDpopWebSocketConnection({
+        return yield* resolveBottegaDirectDpopWebSocketConnection({
           wsBaseUrl: endpoint.wsBaseUrl,
           accessToken: token.accessToken,
-          createProof: (proof) =>
-            signer.createProof(proof).pipe(
-              Effect.mapError(
-                () =>
-                  new ConnectionBlockedError({
-                    reason: "configuration",
-                    ...translatableDetail(
-                      msg("Could not create the websocket authorization proof."),
-                    ),
-                  }),
-              ),
-            ),
+          createProof: createSocketProof,
         });
       }
       const socketUrl = yield* resolveRemoteDpopWebSocketConnectionUrl({
         wsBaseUrl: endpoint.wsBaseUrl,
         httpBaseUrl: endpoint.httpBaseUrl,
         accessToken: token.accessToken,
-        createProof: (proof) =>
-          signer.createProof(proof).pipe(
-            Effect.mapError(
-              () =>
-                new ConnectionBlockedError({
-                  reason: "configuration",
-                  ...translatableDetail(msg("Could not create the websocket authorization proof.")),
-                }),
-            ),
-          ),
+        createProof: createSocketProof,
         ...(timeoutMs === undefined ? {} : { timeoutMs }),
       });
       return { socketUrl };
@@ -624,9 +632,6 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
     return grant ? connectTokens.refuse(grant, error) : Effect.void;
   };
 
-  const proofError = (detail: string) => () =>
-    new ConnectionBlockedError({ reason: "configuration", ...translatableDetail(detail) });
-
   // Requests for the same credential share a renewal without waiting on other hosts.
   const directDpopToken = Effect.fn("clientRuntime.connection.remote.directDpopToken")(function* (
     connection: DirectDpopConnection,
@@ -677,6 +682,29 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
     );
   });
 
+  const dpopSocketHeaders =
+    options.directDpopWebSocketHeaders !== true &&
+    (options.directWebSocketHeaders === true || options.directWebSocketHeaders === "dpop");
+
+  // The token may only leave while the check of its address is fresh. A ticket request leaves at
+  // once, so a socket with headers does too, or not at all.
+  const dpopHeaderSocket = Effect.fnUntraced(function* (wsBaseUrl: string, accessToken: string) {
+    if (!dpopSocketHeaders) return Option.none();
+    const building = yield* directWebSocketUrl({ wsBaseUrl }).pipe(
+      Effect.forkChild({ startImmediately: true }),
+    );
+    const url = building.pollUnsafe();
+    return url === undefined || Exit.isFailure(url)
+      ? Option.none()
+      : Option.some(
+          resolveDirectDpopWebSocketConnection({
+            url: url.value,
+            accessToken,
+            createProof: createSocketProof,
+          }),
+        );
+  });
+
   const directHttpAuthorization = (
     connection: DirectDpopConnection,
     credential: DpopConnectionCredential,
@@ -698,64 +726,63 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
         connectionMethod: "direct",
       });
       const connection = { connectionId: input.connectionId, httpBaseUrl: input.httpBaseUrl };
+      const minted = yield* directDpopToken(connection);
+      const authorized = (
+        credential: DpopConnectionCredential,
+        socket: Pick<AuthorizedRemoteEnvironment, "socketUrl" | "socketHeaders">,
+      ) => ({
+        environmentId: descriptor.environmentId,
+        label: descriptor.label,
+        httpBaseUrl: input.httpBaseUrl,
+        ...socket,
+        descriptor,
+        httpAuthorization: directHttpAuthorization(connection, credential),
+      });
       const openSocket = (credential: DpopConnectionCredential) =>
         // bottega: Send DPoP upgrade headers directly when enabled for DPoP routes.
         (options.directDpopWebSocketHeaders === true
-          ? resolveDirectDpopWebSocketConnection({
+          ? resolveBottegaDirectDpopWebSocketConnection({
               wsBaseUrl: input.wsBaseUrl,
               accessToken: credential.accessToken,
-              createProof: (proof) =>
-                signer
-                  .createProof(proof)
-                  .pipe(
-                    Effect.mapError(
-                      proofError(msg("Could not create the websocket authorization proof.")),
-                    ),
-                  ),
+              createProof: createSocketProof,
             })
           : resolveRemoteDpopWebSocketConnectionUrl({
               wsBaseUrl: input.wsBaseUrl,
               httpBaseUrl: input.httpBaseUrl,
               accessToken: credential.accessToken,
-              createProof: (proof) =>
-                signer
-                  .createProof(proof)
-                  .pipe(
-                    Effect.mapError(
-                      proofError(msg("Could not create the websocket authorization proof.")),
-                    ),
-                  ),
+              createProof: createSocketProof,
             }).pipe(
               Effect.map((socketUrl) => ({ socketUrl })),
               Effect.provideService(HttpClient.HttpClient, httpClient),
             )
         ).pipe(Effect.result);
-      let credential = yield* directDpopToken(connection);
-      let socket = yield* openSocket(credential);
-      // A token the host refuses before its expiry, such as after a clock jump, renews once.
-      if (
-        Result.isFailure(socket) &&
-        socket.failure._tag === "EnvironmentAuthInvalidError" &&
-        socket.failure.reason === "invalid_credential" &&
-        socket.failure.credentialFailureReason !== "session_revoked" &&
-        socket.failure.dpopFailureReason === undefined
-      ) {
-        credential = yield* directDpopToken(connection, credential.accessToken);
-        socket = yield* openSocket(credential);
-      }
-      if (Result.isFailure(socket)) {
-        const failure = socket.failure;
-        return yield* failure._tag === "ConnectionBlockedError"
-          ? failure
-          : mapRemoteDpopEnvironmentError(failure, "direct");
-      }
+      const withTicket = Effect.gen(function* () {
+        let credential = minted;
+        let socket = yield* openSocket(credential);
+        // A token the host refuses before its expiry, such as after a clock jump, renews once.
+        if (
+          Result.isFailure(socket) &&
+          socket.failure._tag === "EnvironmentAuthInvalidError" &&
+          socket.failure.reason === "invalid_credential" &&
+          socket.failure.credentialFailureReason !== "session_revoked" &&
+          socket.failure.dpopFailureReason === undefined
+        ) {
+          credential = yield* directDpopToken(connection, credential.accessToken);
+          socket = yield* openSocket(credential);
+        }
+        if (Result.isFailure(socket)) {
+          const failure = socket.failure;
+          return yield* failure._tag === "ConnectionBlockedError"
+            ? failure
+            : mapRemoteDpopEnvironmentError(failure, "direct");
+        }
+        return authorized(credential, socket.success);
+      });
+      const headerSocket = yield* dpopHeaderSocket(input.wsBaseUrl, minted.accessToken);
+      if (Option.isNone(headerSocket)) return yield* withTicket;
       return {
-        environmentId: descriptor.environmentId,
-        label: descriptor.label,
-        httpBaseUrl: input.httpBaseUrl,
-        ...socket.success,
-        descriptor,
-        httpAuthorization: directHttpAuthorization(connection, credential),
+        withHeaders: Effect.map(headerSocket.value, (socket) => authorized(minted, socket)),
+        withTicket,
       };
     },
   );
@@ -876,81 +903,101 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
       ...(endpoint === undefined ? {} : { directHttpBaseUrl: endpoint.httpBaseUrl }),
     };
     // bottega: Only the connection manager can recover an expired capped authorization.
-    let selected = yield* getDpopToken(
+    const minted = yield* getDpopToken(
       {
         ...request,
         ...(input.rejectedAccessToken ? { rejectedAccessToken: input.rejectedAccessToken } : {}),
       },
       "dial",
     );
-    if (selected.fromCache) {
-      const cachedSocket = yield* openSocket(
-        selected,
-        // bottega: Give cached Relay ws-ticket requests 5s while keeping direct LAN probes at 3s.
-        endpoint === undefined ? CACHED_RELAY_SOCKET_TIMEOUT_MS : CACHED_ENDPOINT_SOCKET_TIMEOUT_MS,
-      );
-      if (Result.isSuccess(cachedSocket)) {
+    const withTicket = Effect.gen(function* () {
+      let selected = minted;
+      if (selected.fromCache) {
+        const cachedSocket = yield* openSocket(
+          selected,
+          // bottega: Give cached Relay ws-ticket requests 5s while keeping direct LAN probes at 3s.
+          endpoint === undefined
+            ? CACHED_RELAY_SOCKET_TIMEOUT_MS
+            : CACHED_ENDPOINT_SOCKET_TIMEOUT_MS,
+        );
+        if (Result.isSuccess(cachedSocket)) {
+          yield* connectTokens.check(selected.grant);
+          return cachedSocket.success;
+        }
+        // bottega: An explicit refusal applies to all routes using this grant.
+        if (isConnectRefusal(cachedSocket.failure)) {
+          const error = mapDpopSocketError(cachedSocket.failure, connectionMethod);
+          yield* connectTokens.refuse(selected.grant, error);
+          return yield* error;
+        }
+        if (cachedSocket.failure._tag === "ConnectionBlockedError" && !staleRelayDescriptor) {
+          return yield* mapDpopSocketError(cachedSocket.failure, connectionMethod);
+        }
+        // An unreachable direct address says nothing about the token, so keep
+        // it for the T3 Connect route rather than forcing a relay round trip.
+        // bottega: A tunnel outage cannot invalidate a capped credential usable on LAN.
+        if (
+          (endpoint !== undefined || selected.token.connectRenewalCapped) &&
+          cachedSocket.failure._tag !== "EnvironmentAuthInvalidError"
+        ) {
+          return yield* mapDpopSocketError(cachedSocket.failure, connectionMethod);
+        }
+        // bottega: Keep a valid cached Relay token across transient ws-ticket timeouts instead of forcing Clerk + Relay re-bootstrap.
+        if (
+          endpoint === undefined &&
+          shouldPreserveCachedRelayTokenOnSocketFailure(cachedSocket.failure, staleRelayDescriptor)
+        ) {
+          return yield* mapDpopSocketError(cachedSocket.failure, connectionMethod);
+        }
         yield* connectTokens.check(selected.grant);
-        return cachedSocket.success;
-      }
-      // bottega: An explicit refusal applies to all routes using this grant.
-      if (isConnectRefusal(cachedSocket.failure)) {
-        const error = mapDpopSocketError(cachedSocket.failure, connectionMethod);
-        yield* connectTokens.refuse(selected.grant, error);
-        return yield* error;
-      }
-      if (cachedSocket.failure._tag === "ConnectionBlockedError" && !staleRelayDescriptor) {
-        return yield* mapDpopSocketError(cachedSocket.failure, connectionMethod);
-      }
-      // An unreachable direct address says nothing about the token, so keep
-      // it for the T3 Connect route rather than forcing a relay round trip.
-      // bottega: A tunnel outage cannot invalidate a capped credential usable on LAN.
-      if (
-        (endpoint !== undefined || selected.token.connectRenewalCapped) &&
-        cachedSocket.failure._tag !== "EnvironmentAuthInvalidError"
-      ) {
-        return yield* mapDpopSocketError(cachedSocket.failure, connectionMethod);
-      }
-      // bottega: Keep a valid cached Relay token across transient ws-ticket timeouts instead of forcing Clerk + Relay re-bootstrap.
-      if (
-        endpoint === undefined &&
-        shouldPreserveCachedRelayTokenOnSocketFailure(cachedSocket.failure, staleRelayDescriptor)
-      ) {
-        return yield* mapDpopSocketError(cachedSocket.failure, connectionMethod);
-      }
-      yield* connectTokens.check(selected.grant);
-      selected = yield* getDpopToken(
-        {
-          ...request,
-          expectedGrant: selected.grant,
-          rejectedAccessToken: selected.token.accessToken,
-        },
-        "dial",
-      );
-    }
-    const socket = yield* openSocket(selected);
-    if (Result.isFailure(socket)) {
-      // bottega: Never bootstrap around a host refusal or a pending revocation check.
-      if (isConnectRefusal(socket.failure)) {
-        const error = mapDpopSocketError(socket.failure, connectionMethod);
-        yield* connectTokens.refuse(selected.grant, error);
-        return yield* error;
-      }
-      // bottega: Keep freshly minted Relay tokens across transient ws-ticket timeouts/network blips.
-      if (
-        socket.failure._tag === "ConnectionBlockedError" ||
-        (endpoint === undefined &&
-          !selected.token.connectRenewalCapped &&
-          shouldEvictMintedRelayTokenOnSocketFailure(socket.failure))
-      ) {
-        yield* tokenLock.withPermits(1)(
-          connectTokens.discard(selected.grant, selected.token.accessToken),
+        selected = yield* getDpopToken(
+          {
+            ...request,
+            expectedGrant: selected.grant,
+            rejectedAccessToken: selected.token.accessToken,
+          },
+          "dial",
         );
       }
-      return yield* mapDpopSocketError(socket.failure, connectionMethod);
-    }
-    yield* connectTokens.check(selected.grant);
-    return socket.success;
+      const socket = yield* openSocket(selected);
+      if (Result.isFailure(socket)) {
+        // bottega: Never bootstrap around a host refusal or a pending revocation check.
+        if (isConnectRefusal(socket.failure)) {
+          const error = mapDpopSocketError(socket.failure, connectionMethod);
+          yield* connectTokens.refuse(selected.grant, error);
+          return yield* error;
+        }
+        // bottega: Keep freshly minted Relay tokens across transient ws-ticket timeouts/network blips.
+        if (
+          socket.failure._tag === "ConnectionBlockedError" ||
+          (endpoint === undefined &&
+            !selected.token.connectRenewalCapped &&
+            shouldEvictMintedRelayTokenOnSocketFailure(socket.failure))
+        ) {
+          yield* tokenLock.withPermits(1)(
+            connectTokens.discard(selected.grant, selected.token.accessToken),
+          );
+        }
+        return yield* mapDpopSocketError(socket.failure, connectionMethod);
+      }
+      yield* connectTokens.check(selected.grant);
+      return socket.success;
+    });
+    // Only on a direct address. On a tunnel, the ticket request is what finds a retired
+    // tunnel or a refused token before a socket opens, without waiting on the descriptor.
+    if (endpoint === undefined || directDescriptor === undefined) return yield* withTicket;
+    const headerSocket = yield* dpopHeaderSocket(endpoint.wsBaseUrl, minted.token.accessToken);
+    if (Option.isNone(headerSocket)) return yield* withTicket;
+    const withHeaders = Effect.gen(function* () {
+      const socket = yield* headerSocket.value;
+      yield* connectTokens.check(minted.grant);
+      return {
+        ...httpAuthorization(minted.grant, minted.token, endpoint.httpBaseUrl),
+        ...socket,
+        descriptor: minted.descriptor ?? directDescriptor,
+      };
+    });
+    return { withHeaders, withTicket };
   });
 
   return RemoteEnvironmentAuthorization.of({
@@ -1013,13 +1060,19 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
         renewDirectDpopToken: directDpopToken,
         directHttpAuthorization,
         // bottega: Rejection is applied under the same lock as renewal and bootstrap.
-        reauthorizeDpop: ({ expectedEnvironmentId, rejectedAccessToken, directEndpoint }) =>
-          authorizeDpop({
+        reauthorizeDpop: Effect.fnUntraced(function* ({
+          expectedEnvironmentId,
+          rejectedAccessToken,
+          directEndpoint,
+        }) {
+          const result = yield* authorizeDpop({
             expectedEnvironmentId,
             rejectedAccessToken,
             ...(grant ? { expectedGrant: grant } : {}),
             ...(directEndpoint !== undefined ? { directEndpoint } : {}),
-          }),
+          });
+          return "withTicket" in result ? yield* result.withTicket : result;
+        }),
       }).pipe(
         Effect.tap(() => (grant ? connectTokens.check(grant) : Effect.void)),
         Effect.tapError((error) => (grant ? connectTokens.refuse(grant, error) : Effect.void)),

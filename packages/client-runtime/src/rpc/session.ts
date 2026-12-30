@@ -318,6 +318,8 @@ export interface RpcSession {
   // bottega: Starting a socket does not mean the other end has answered.
   readonly awaitOpen?: Effect.Effect<void, ConnectionAttemptError>;
   readonly ready: Effect.Effect<void, ConnectionAttemptError>;
+  /** Completes once the host accepts the WebSocket upgrade, and fails if the socket ends before. */
+  readonly socketOpened: Effect.Effect<void, ConnectionTransientError>;
   readonly probe: Effect.Effect<void, ConnectionAttemptError>;
   /** Frames received so far: proof the socket is alive that needs no reply. */
   readonly inboundFrames: Effect.Effect<number>;
@@ -731,10 +733,12 @@ export const make = Effect.fn("RpcSessionFactory.make")(function* (
     const protocolContext = yield* Layer.build(layerProtocol).pipe(
       Effect.withSpan("environment.websocket.connect"),
     );
+    const socketOpened = Deferred.await(connected).pipe(
+      Effect.raceFirst(Deferred.await(disconnected)),
+    );
     // Building the protocol only starts the socket; this span times the
     // handshake up to the first open, without making `connect` wait for it.
-    yield* Deferred.await(connected).pipe(
-      Effect.raceFirst(Deferred.await(disconnected)),
+    yield* socketOpened.pipe(
       Effect.withSpan("environment.websocket.open"),
       Effect.ignore,
       Effect.forkScoped,
@@ -1143,6 +1147,7 @@ export const make = Effect.fn("RpcSessionFactory.make")(function* (
       awaitOpen: Deferred.await(connected).pipe(Effect.raceFirst(initialConfig), Effect.asVoid),
       ready: initialConfig.pipe(Effect.asVoid),
       probe,
+      socketOpened,
       inboundFrames: Effect.sync(() => inboundFrames),
       awaitingReply: Effect.sync(() => awaitingReply.isOpen()),
       awaitRequest: awaitingReply.await,

@@ -19,7 +19,6 @@ interface NativeEvents {
 
 export interface NativeModule {
   connect(url: string, protocols: ReadonlyArray<string>): number;
-  // bottega: Optional custom-header upgrade entry point on updated iOS builds.
   connectWithHeaders?(
     url: string,
     protocols: ReadonlyArray<string>,
@@ -65,13 +64,14 @@ export class Connection implements Socket.WebSocketLike {
     this.#sockets = sockets;
     const protocolList =
       protocols === undefined ? [] : typeof protocols === "string" ? [protocols] : protocols;
-    // bottega: Forward custom upgrade headers to URLSessionWebSocketTask when supported.
-    this.#id =
-      headers !== undefined &&
-      Object.keys(headers).length > 0 &&
-      typeof sockets.native.connectWithHeaders === "function"
-        ? sockets.native.connectWithHeaders(url, protocolList, headers)
-        : sockets.native.connect(url, protocolList);
+    if (headers !== undefined && Object.keys(headers).length > 0) {
+      if (typeof sockets.native.connectWithHeaders !== "function") {
+        throw new TypeError("WebSocket headers are not supported by this native build");
+      }
+      this.#id = sockets.native.connectWithHeaders(url, protocolList, { ...headers });
+    } else {
+      this.#id = sockets.native.connect(url, protocolList);
+    }
     sockets.register(this.#id, this);
   }
 
@@ -195,22 +195,10 @@ export function layerFromModule(native: NativeModule): Layer.Layer<Socket.WebSoc
         (sockets) => Effect.sync(() => sockets.dispose()),
       ),
       (sockets) => (url, options) => {
-        if (options !== undefined && typeof options !== "string" && !Array.isArray(options)) {
-          // bottega: Accept `{ headers }` WebSocket options when T3WebSocket exposes connectWithHeaders.
-          const headers =
-            typeof options === "object" &&
-            options !== null &&
-            "headers" in options &&
-            typeof options.headers === "object" &&
-            options.headers !== null
-              ? (options.headers as Readonly<Record<string, string>>)
-              : undefined;
-          if (headers !== undefined && typeof sockets.native.connectWithHeaders === "function") {
-            return new Connection(sockets, url, undefined, headers);
-          }
-          throw new TypeError("WebSocket client options are not supported by the native WebSocket");
+        if (options === undefined || typeof options === "string" || Array.isArray(options)) {
+          return new Connection(sockets, url, options);
         }
-        return new Connection(sockets, url, options);
+        return new Connection(sockets, url, options.protocols, options.headers);
       },
     ),
   );
@@ -218,9 +206,10 @@ export function layerFromModule(native: NativeModule): Layer.Layer<Socket.WebSoc
 
 const native = requireOptionalNativeModule<NativeModule>("T3WebSocket");
 
-// bottega: Advertise direct upgrade-header support only when the installed native binary includes connectWithHeaders.
-export const supportsDirectHeaders: boolean =
-  native !== null && typeof native.connectWithHeaders === "function";
+export const supportsHeaders = typeof native?.connectWithHeaders === "function";
+
+// bottega: Alias direct upgrade-header support for Bottega's Connect fast path.
+export const supportsDirectHeaders: boolean = supportsHeaders;
 
 // bottega: Tear down any unclaimed cold-start preconnected sockets when the account signs out.
 export function discardPreconnectedSockets(): void {

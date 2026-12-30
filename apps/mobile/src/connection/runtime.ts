@@ -15,7 +15,6 @@ import * as Atom from "effect/reactivity/Atom";
 import type { FoundationHotModule } from "../lib/foundation-fast-refresh";
 import { hotSwappableAtomRuntime } from "../lib/hot-swappable-atom-runtime";
 import * as Runtime from "../lib/runtime";
-// bottega: Enable direct DPoP WebSocket headers when the iOS native WebSocket binary supports them.
 import * as NativeWebSocket from "../native/nativeWebSocket";
 import { appAtomRegistry } from "../state/atom-registry";
 import * as BackgroundActivity from "./background-activity";
@@ -67,6 +66,8 @@ const layerProvidedClientConnection = layerClientState.pipe(
       directDpopWebSocketHeaders: NativeWebSocket.supportsDirectHeaders,
       connectDirectRenewal: true,
       ...serverConfigOptions,
+      // Bearer pairings keep tickets: they connect today through proxies that drop upgrade headers.
+      ...(NativeWebSocket.supportsHeaders ? { directWebSocketHeaders: "dpop" as const } : {}),
       // Halves idle pings.
       pingInterval: "10 seconds",
       // The default 15 s leaves a ping 5 s for its reply, too short on a weak mobile signal.
