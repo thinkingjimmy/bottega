@@ -40,6 +40,8 @@ export function activateManagedRelayAuthentication(
 
 // bottega: only a confirmed account can resume its pending sign-outs.
 import { connectRevocations } from "../bottega/connect/connectRevocations";
+// bottega: the Connect cards say "expired" only for a sign-in that reached its end.
+import { watchSignInEnd } from "../bottega/connect/signInExpiry";
 import type { ClerkLikeForSignOut } from "@t3tools/client-runtime/bottega/connect-sign-out";
 
 type ClerkInstance = ReturnType<typeof useClerk>;
@@ -187,5 +189,8 @@ export function ManagedRelayAuthProvider({ children }: { readonly children: Reac
   useEffect(() => managedRelayAccountService.attach(clerk), [clerk]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- listens for the browser's online event to finish a sign-in load that failed offline
   useEffect(() => restoreSignInWhenOnline(clerk), [clerk]);
+  // bottega: the Connect cards say "expired" only for a sign-in that reached its end.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- listens to the Clerk instance for the provider's lifetime
+  useEffect(() => watchSignInEnd(clerk), [clerk]);
   return children;
 }

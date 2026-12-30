@@ -26,6 +26,7 @@ import { relayEnvironmentDiscovery } from "~/state/relay";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { ConnectAccountPlanButton, ConnectAccountPlanLine } from "./ConnectAccountPlan";
 import { resolveConnectAccountCardNotice } from "./connectDevices.logic";
+import { useSignInExpired } from "./signInExpiry";
 
 export function ConnectAccountCard({
   host,
@@ -98,6 +99,7 @@ export function ConnectAccountCard({
       ? gt`Bottega account · Only controlling other computers`
       : gt`Bottega account · This computer is ready to connect`;
 
+  const signInExpired = useSignInExpired();
   const noticeHeadline = (() => {
     switch (notice) {
       case "sign-in-failed":
@@ -105,7 +107,7 @@ export function ConnectAccountCard({
       case "sign-in-unavailable":
         return gt`Account sign-in is unavailable here`;
       case "session-signed-out":
-        return gt`Signed out on this computer`;
+        return signInExpired ? gt`Your sign-in expired` : gt`Signed out on this computer`;
       case "account-mismatch":
         return gt`Signed in to a different account`;
       case "host-unlinked":

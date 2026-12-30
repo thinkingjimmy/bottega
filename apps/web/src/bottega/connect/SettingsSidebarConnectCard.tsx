@@ -47,6 +47,7 @@ import {
   resolveSidebarConnectedDeviceCount,
   type SidebarConnectCardMode,
 } from "./connectDevices.logic";
+import { useSignInExpired } from "./signInExpiry";
 
 interface SettingsSidebarConnectCardProps {
   readonly active: boolean;
@@ -216,6 +217,7 @@ function SidebarConnectCardShell({
 }) {
   const gt = useGT();
   const { resolvedTheme } = useTheme();
+  const signInExpired = useSignInExpired();
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const showAvatar = avatar !== null && failedAvatarUrl !== avatar;
   const notice = mode.kind === "notice" ? mode.notice : null;
@@ -241,7 +243,7 @@ function SidebarConnectCardShell({
       case "sign-in-unavailable":
         return gt`Open Connect for options`;
       case "session-signed-out":
-        return gt`Reconnect your other devices`;
+        return signInExpired ? gt`Your sign-in expired` : gt`Reconnect your other devices`;
       case "account-mismatch":
         return gt`Different account on this computer`;
       case "host-unlinked":
