@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses node:test/assert, the Cloudflare Worker fetch handler in ./worker.ts, and HTML-to-Markdown negotiation helpers in ./lib/seo/html-to-markdown.ts.
- * [OUTPUT]: Verifies canonical redirects (the checkout's return keeps its query), legacy route redirects, HTML cache-control headers, Accept: text/markdown negotiation, Vary: Accept headers, agent-friendly 404s, /auth/ isolation, and the purchase return routes (never Markdown, Referrer-Policy: no-referrer).
+ * [OUTPUT]: Verifies canonical redirects, cache policy, Markdown negotiation, auth isolation, and query and referrer handling for purchase and install links.
  * [POS]: Unit test suite for the website Cloudflare Worker edge routing and caching rules.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -148,39 +148,49 @@ test("the checkout's return keeps its purchase and state through the canonical r
   assert.deepEqual(seen, [canonical]);
 });
 
-test("the checkout's return is never converted to Markdown and sends no referrer, in every language", async () => {
-  const html =
-    "<html><head><title>Purchase</title></head><body><main><h1>Hidden until the query is read</h1></main></body></html>";
-  const query = "?purchase=q_abcdefghijklmnopqrstuvwx&state=unavailable";
-  for (const prefix of ["", "/zh-CN", "/ja", "/fr", "/es"]) {
-    const url = `https://www.getbottega.app${prefix}/purchase/done/${query}`;
-    for (const accept of ["text/markdown", "text/html"]) {
-      const { seenHeaders, env } = createAssetsStub(
-        { status: 200, headers: { "content-type": "text/html; charset=utf-8", etag: '"abc"' } },
-        html,
-      );
-      const response = await worker.fetch(
-        new Request(url, { headers: { accept, "if-none-match": '"abc"' } }),
+for (const [path, query] of [
+  ["/purchase/done", "?purchase=q_abcdefghijklmnopqrstuvwx&state=unavailable"],
+  ["/apps/install/x-reader", "?version=1.0.0"],
+]) {
+  test(`${path} always returns HTML and sends no referrer in every language`, async () => {
+    const html =
+      "<html><head><title>Handoff</title></head><body><main>Open Bottega</main></body></html>";
+    for (const prefix of ["", "/zh-CN", "/ja", "/fr", "/es"]) {
+      const url = `https://www.getbottega.app${prefix}${path}/${query}`;
+      for (const accept of ["text/markdown", "text/html"]) {
+        const { seenHeaders, env } = createAssetsStub(
+          { status: 200, headers: { "content-type": "text/html; charset=utf-8", etag: '"abc"' } },
+          html,
+        );
+        const response = await worker.fetch(
+          new Request(url, { headers: { accept, "if-none-match": '"abc"' } }),
+          env,
+        );
+        assert.equal(response.status, 200, url);
+        assert.match(response.headers.get("content-type"), /^text\/html/, `${url}: stays HTML`);
+        assert.equal(await response.text(), html, `${url}: body is the exported page`);
+        assert.equal(response.headers.get("referrer-policy"), "no-referrer", url);
+        assert.equal(
+          seenHeaders[0].get("if-none-match"),
+          '"abc"',
+          `${url}: validators pass through`,
+        );
+      }
+
+      const { env } = createAssetsStub();
+      const redirect = await worker.fetch(
+        new Request(`https://www.getbottega.app${prefix}${path}${query}`),
         env,
       );
-      assert.equal(response.status, 200, url);
-      assert.match(response.headers.get("content-type"), /^text\/html/, `${url}: stays HTML`);
-      assert.equal(await response.text(), html, `${url}: body is the exported page`);
-      assert.equal(response.headers.get("referrer-policy"), "no-referrer", url);
-      assert.equal(seenHeaders[0].get("if-none-match"), '"abc"', `${url}: validators pass through`);
+      assert.equal(redirect.status, 301);
+      assert.equal(redirect.headers.get("location"), url);
+      assert.equal(redirect.headers.get("referrer-policy"), "no-referrer");
     }
+  });
+}
 
-    const { env } = createAssetsStub();
-    const redirect = await worker.fetch(
-      new Request(`https://www.getbottega.app${prefix}/purchase/done${query}`),
-      env,
-    );
-    assert.equal(redirect.status, 301);
-    assert.equal(redirect.headers.get("location"), url);
-    assert.equal(redirect.headers.get("referrer-policy"), "no-referrer");
-  }
-
-  // Another page keeps the site's default referrer policy and its Markdown form.
+test("public pages keep their Markdown form and default referrer policy", async () => {
+  const html = "<html><head><title>Pricing</title></head><body><main>Pricing</main></body></html>";
   const { env } = createAssetsStub(
     { status: 200, headers: { "content-type": "text/html; charset=utf-8" } },
     html,
@@ -191,35 +201,6 @@ test("the checkout's return is never converted to Markdown and sends no referrer
   );
   assert.match(pricing.headers.get("content-type"), /^text\/markdown/);
   assert.equal(pricing.headers.get("referrer-policy"), null);
-});
-
-test("app install handoff routes are never converted to Markdown and send no referrer, in every language", async () => {
-  const html =
-    "<html><head><title>Install in Bottega</title></head><body><main><h1>Open in Bottega</h1></main></body></html>";
-  const query = "?version=1.0.0";
-  for (const prefix of ["", "/zh-CN", "/ja", "/fr", "/es"]) {
-    const url = `https://www.getbottega.app${prefix}/apps/install/x-reader/${query}`;
-    for (const accept of ["text/markdown", "text/html"]) {
-      const { env } = createAssetsStub(
-        { status: 200, headers: { "content-type": "text/html; charset=utf-8" } },
-        html,
-      );
-      const response = await worker.fetch(new Request(url, { headers: { accept } }), env);
-      assert.equal(response.status, 200, url);
-      assert.match(response.headers.get("content-type"), /^text\/html/, `${url}: stays HTML`);
-      assert.equal(await response.text(), html, `${url}: body is exported HTML`);
-      assert.equal(response.headers.get("referrer-policy"), "no-referrer", url);
-    }
-
-    const { env } = createAssetsStub();
-    const redirect = await worker.fetch(
-      new Request(`https://www.getbottega.app${prefix}/apps/install/x-reader${query}`),
-      env,
-    );
-    assert.equal(redirect.status, 301, `${prefix}: expected canonical trailing-slash redirect`);
-    assert.equal(redirect.headers.get("location"), url);
-    assert.equal(redirect.headers.get("referrer-policy"), "no-referrer");
-  }
 });
 
 test("public HTML preserves ASSETS browser revalidation while /auth/desktop/ stays private no-store", async () => {
@@ -247,6 +228,7 @@ test("public HTML preserves ASSETS browser revalidation while /auth/desktop/ sta
   );
   assert.equal(callback.status, 200);
   assert.equal(callback.headers.get("cache-control"), "private, no-store");
+  assert.equal(callback.headers.get("referrer-policy"), "no-referrer");
 
   const authRedirect = await worker.fetch(
     new Request("https://www.getbottega.app/auth/desktop?code=secret"),
@@ -258,6 +240,7 @@ test("public HTML preserves ASSETS browser revalidation while /auth/desktop/ sta
     "https://www.getbottega.app/auth/desktop/?code=secret",
   );
   assert.equal(authRedirect.headers.get("cache-control"), "private, no-store");
+  assert.equal(authRedirect.headers.get("referrer-policy"), "no-referrer");
 
   const notFound = createAssetsStub({
     status: 404,

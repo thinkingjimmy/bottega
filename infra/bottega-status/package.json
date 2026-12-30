@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "sync:website": "node scripts/sync-website.mjs",
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "devDependencies": {

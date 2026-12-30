@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Uses the shared product window, sidebar, thread cards, Composer frame, Handoff transcript, localized demo data, and one-shot playback.
- * [OUTPUT]: Exports HandoffReel, which films one workspace on its wallpaper: the prompt, a close-up of the reply, the subagent click, the subagent column, and a pull back. Replay appears once the pull back lands.
- * [POS]: Step 03 stage in the homepage RemoteAgentsShowcase.
+ * [OUTPUT]: Exports HandoffReel, which films one workspace (optionally frameless directly on a Bento card surface): the prompt, a close-up of the reply, the subagent click, the subagent column, and a pull back. Replay appears once the pull back lands.
+ * [POS]: Multi-Agent handoff reel rendered in RemoteAgentsBento and RemoteAgentsShowcase.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -70,10 +70,12 @@ export function HandoffReel({
   demo,
   locale,
   onReplay,
+  frameless = false,
 }: {
   demo: DemoData;
   locale: Locale;
   onReplay?: () => void;
+  frameless?: boolean;
 }) {
   const copy = demo.copy.handoff;
   const chrome = demo.copy.chrome;
@@ -165,6 +167,7 @@ export function HandoffReel({
       data-shot={closeUps.includes(current) ? "workspace" : "scene"}
       data-panel={reached(current, "open")}
       data-motion={playing}
+      data-frameless={frameless || undefined}
       role="img"
       aria-label={copy.reel.description}
     >
@@ -254,7 +257,11 @@ export function HandoffReel({
   );
 
   return (
-    <div className={styles.embedded} style={{ "--wall-pos": "50% 30%" } as CSSProperties}>
+    <div
+      className={styles.embedded}
+      data-frameless={frameless || undefined}
+      style={frameless ? undefined : ({ "--wall-pos": "50% 30%" } as CSSProperties)}
+    >
       {reel}
       {replayButton}
     </div>

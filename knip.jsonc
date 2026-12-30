@@ -190,9 +190,9 @@
         "src/preload.mjs",
       ],
     },
-    // bottega: Wrangler loads the entry of the status page through its wrangler.jsonc.
+    // bottega: Wrangler loads the Worker and the status page loads the browser script directly.
     "infra/bottega-status": {
-      "entry": ["src/index.ts!"],
+      "entry": ["src/index.ts!", "public/status.js!"],
       // Only tsconfig.json names the types.
       "ignoreDependencies": ["@cloudflare/workers-types"],
     },

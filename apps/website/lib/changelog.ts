@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses node:fs/node:path, one locale-specific content/changelog.*.md snapshot, and static changelog image files under public/changelog/
- * [OUTPUT]: Exports Entry, parseImageSize(), readEntries(locale), and renderInline() for milestone lists, release-context paragraphs, image dimensions, and safe inline formatting
+ * [OUTPUT]: Exports Entry, parseImageSize(), readEntries(locale), and renderInline() for milestone lists, release-context paragraphs, image dimensions and motion, and safe inline formatting
  * [POS]: Build-time Changelog data layer; every locale reads an independent static snapshot
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -15,6 +15,7 @@ export type EntryImage = {
   alt: string;
   width?: number;
   height?: number;
+  animated?: boolean;
 };
 
 export type EntryItem = {
@@ -110,9 +111,15 @@ export function parseImageSize(bytes: Buffer): { width: number; height: number }
   return null;
 }
 
-function imageSize(path: string): { width: number; height: number } | null {
+function imageInfo(path: string) {
   try {
-    return parseImageSize(readFileSync(path));
+    const bytes = readFileSync(path);
+    const dimensions = parseImageSize(bytes);
+    // The animation flag lives in the extended WebP header. Still WebPs need no controls.
+    const animated =
+      bytes.toString("ascii", 0, 3) === "GIF" ||
+      (bytes.toString("ascii", 12, 16) === "VP8X" && (bytes[20] & 2) !== 0);
+    return { ...dimensions, animated };
   } catch {
     return null;
   }
@@ -169,11 +176,11 @@ export function readEntries(locale: Locale): Entry[] {
     const image = line.match(/^\s*!\[([^\]]*)\]\((\/changelog\/[^)\s]+)\)\s*$/);
     if (image && current && current.items.length > 0) {
       flushParagraph();
-      const size = imageSize(join(root, "public", image[2]));
+      const info = imageInfo(join(root, "public", image[2]));
       current.items[current.items.length - 1].images.push({
         src: image[2],
         alt: image[1],
-        ...(size ?? {}),
+        ...info,
       });
       continue;
     }

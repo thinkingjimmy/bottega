@@ -13,6 +13,12 @@ export const pricingFr: PricingCatalog = {
     "Utilisez Bottega gratuitement en local avec Agents, Apps, Base et éditeurs. Payez Bottega Connect à l’année uniquement pour connecter d’autres appareils.",
   hero: {
     title: "Gratuit sur votre ordinateur. Annuel pour relier vos appareils.",
+    line1Before: "Gratuit",
+    line1After: "sur votre ordinateur.",
+    line2Before: "Annuel pour relier vos",
+    line2After: "appareils.",
+    zeroKeyLabel: "Gratuit en local à vie",
+    duoButtonLabel: "Basculer la formule mise en avant entre Basic et Pro",
     description:
       "Tous les Agents, Apps, Base et éditeurs sont gratuits sur votre ordinateur. Vous ne payez Bottega Connect que pour atteindre vos ordinateurs depuis votre téléphone ou un autre appareil.",
     note: "Essai gratuit de 7 jours pour 3 ordinateurs. Sans carte bancaire. Sans renouvellement automatique.",
@@ -25,11 +31,8 @@ export const pricingFr: PricingCatalog = {
       unit: "Gratuit en local à vie",
       features: [
         { text: "Tous les Agents, Apps, Base et éditeurs visuels", kind: "included" },
-        { text: "Gardez vos abonnements Codex, Claude Code et autres Agents", kind: "included" },
-        {
-          text: "Fichiers de travail stockés sur votre ordinateur, zéro télémétrie",
-          kind: "included",
-        },
+        { text: "Gardez vos abonnements Codex et Claude Code", kind: "included" },
+        { text: "Fichiers stockés sur votre disque, zéro télémétrie", kind: "included" },
         { text: "Sans connexion inter-appareils Bottega Connect", kind: "excluded" },
       ],
       cta: "Télécharger l’app bureau",
@@ -39,32 +42,24 @@ export const pricingFr: PricingCatalog = {
       name: "Basic",
       summary:
         "Pour un ordinateur principal accessible depuis votre téléphone ou un autre appareil.",
-      unit: "/ an · Payez une fois pour un an",
+      unit: "/ an · Paiement unique",
       features: [
         { text: "Tout ce qui est inclus dans Free", kind: "included" },
         { text: "Contrôle à distance sur 1 ordinateur", kind: "highlight" },
-        {
-          text: "Nombre illimité de téléphones, tablettes et autres ordinateurs connectés pour l’utiliser",
-          kind: "included",
-        },
-        {
-          text: "Transférez le contrôle à distance vers un nouvel ordinateur à tout moment",
-          kind: "included",
-        },
-        { text: "Sans prélèvement automatique ; rappel avant expiration", kind: "included" },
+        { text: "Téléphones, tablettes et portables illimités pour le piloter", kind: "included" },
+        { text: "Changez d’ordinateur à tout moment · Sans renouvellement auto", kind: "included" },
       ],
       cta: "Télécharger l’app bureau",
     },
     {
       id: "pro",
       name: "Pro",
-      badge: "Multi-ordinateurs",
-      summary:
-        "Pour passer entre maison, bureau et machine de dev avec tous vos postes accessibles.",
-      unit: "/ an · Payez une fois pour un an",
+      summary: "Gardez maison, bureau et machine de dev joignables en même temps.",
+      unit: "/ an · Paiement unique",
       features: [
-        { text: "Tout ce qui est inclus dans Free", kind: "included" },
-        { text: "Contrôle à distance sur 3 ordinateurs en même temps", kind: "highlight" },
+        { text: "Tout ce qui est inclus dans Basic", kind: "included" },
+        { text: "Contrôle à distance sur 3 ordinateurs à la fois", kind: "highlight" },
+        { text: "Passez vos fils entre maison, bureau et machine de dev", kind: "included" },
       ],
       cta: "Télécharger l’app bureau",
     },
@@ -72,12 +67,12 @@ export const pricingFr: PricingCatalog = {
   whyWeCharge: {
     lead: "Pourquoi proposer une offre payante sur un outil open source ?",
     body: "Les coûts réels d’hébergement, le travail continu au-delà de T3 Code et les options gratuites si vous ne souhaitez pas payer.",
-    cta: "Lire « Pourquoi nous proposons une offre payante »",
+    cta: "Lire notre démarche",
   },
   connect: {
     title: "Quels ordinateurs une formule compte-t-elle ?",
     description:
-      "Connectez-vous au même compte Bottega sur chaque appareil. La formule fixe le nombre d’ordinateurs qui peuvent avoir le contrôle à distance activé ; votre téléphone et un ordinateur dont le contrôle à distance est désactivé peuvent toujours se connecter pour les piloter.",
+      "Connectez-vous au même compte Bottega sur chaque appareil. Seuls les ordinateurs avec le contrôle à distance activé comptent dans votre formule ; téléphones, tablettes et autres portables s’y connectent gratuitement.",
     switcherLabel: "Changer le schéma de formule Connect",
     basicTab: "Basic · 1 ordinateur",
     proTab: "Pro · 3 ordinateurs",
@@ -88,10 +83,12 @@ export const pricingFr: PricingCatalog = {
     arrowSlot1Label: "Bottega Connect vers Mac Studio maison (ordinateur 1)",
     arrowSlot2Label: "Bottega Connect vers MacBook Pro bureau (ordinateur 2)",
     arrowSlot3Label: "Bottega Connect vers station Linux (ordinateur 3)",
-    clientPhoneTitle: "Téléphone / iPad",
+    clientPhoneTitle: "Téléphone / Tablette",
     clientPhoneNote: "Pilotez en 5G ou depuis un Wi‑Fi public",
     clientLaptopTitle: "Second ordinateur portable",
     clientLaptopNote: "Contrôle à distance désactivé ; pilote votre autre ordinateur",
+    clientUnlimitedTitle: "+ Appareils illimités",
+    clientUnlimitedNote: "Autres téléphones, tablettes ou portables · Sans limite",
     hubTitle: "Bottega Connect",
     hubSubtitle: "Même compte, lien automatique",
     hubCaption: "Sans VPN · Sans serveur dédié · Sur tout réseau",

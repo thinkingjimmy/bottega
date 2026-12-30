@@ -19,8 +19,6 @@ import { ThemeToggle } from "./theme";
 const COPYRIGHT = "Bottega © 2026. All rights reserved.";
 const DEVELOPER_X_HANDLE = "@thinkingjimmy";
 
-const STATUS_URL = "https://status.getbottega.app";
-
 type FooterLink = { label: string; href: string; external?: boolean };
 
 export interface SiteFooterCopy {
@@ -76,8 +74,6 @@ export function SiteFooterView({
         { label: "llms.txt", href: "/llms.txt" },
         { label: copy.footer.links.github, href: REPO, external: true },
         { label: copy.footer.links.issues, href: `${REPO}/issues`, external: true },
-        // The status page has the same languages and its own way back, so it opens in place.
-        { label: copy.footer.links.status, href: `${STATUS_URL}/${locale}/` },
       ],
     },
   ];
@@ -94,6 +90,15 @@ export function SiteFooterView({
             <div className="footer-contact">
               <p className="mono footer-contact-heading">{copy.footer.contact}</p>
               <div className="footer-contact-links">
+                <a
+                  className="footer-contact-link"
+                  href={`https://status.getbottega.app/${locale}/`}
+                >
+                  <span className="footer-contact-icon">
+                    <Stroke d="M2 12h5l3-9 4 18 3-9h5" size={15} width={1.8} />
+                  </span>
+                  <span>{copy.footer.links.status}</span>
+                </a>
                 <a className="footer-contact-link" href={`mailto:${SUPPORT_EMAIL}`}>
                   <span className="footer-contact-icon">
                     <Stroke d={D.mail} size={14} width={1.8} />

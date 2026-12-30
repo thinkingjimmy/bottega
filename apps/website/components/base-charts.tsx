@@ -1,8 +1,8 @@
 /**
  * [INPUT]: Uses React JSX and the localized category-share shape from @/lib/agents
- * [OUTPUT]: Exports BaseDonut and BaseSparkline, the two chart shapes Base dashboards draw
- * [NOTE]: Neither carries its own width or height — a shape that sizes itself cannot be reused by a second layout
- * [POS]: One definition per chart shape, shared by the home Base reel, the Expense Tracker surface, and the Base feature figure
+ * [OUTPUT]: Exports BaseDonut, the chart shape used by Base dashboards
+ * [NOTE]: Does not carry its own width or height — a shape that sizes itself cannot be reused by a second layout
+ * [POS]: Shared chart shape for Expense Tracker surface
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -34,42 +34,6 @@ export function BaseDonut({ slices, hole = 0.5 }: { slices: readonly Slice[]; ho
         );
       })}
       <circle cx="40" cy="40" r={38 * hole} fill="var(--app-bg)" />
-    </svg>
-  );
-}
-
-/* ── 按天的走势 ──────────────────────────────────────────────────
- * base-ops 举的月度 dashboard 例子是「一张 pie + 一张 line」，所以这里是
- * 折线而不是又一组柱：柱与环各说一次「哪一类多」，折线说的是另一件事。
- * viewBox 撑满、preserveAspectRatio="none"，线宽交给 vector-effect——
- * 卡片宽度随栏宽变，线不该跟着变粗。
- * ────────────────────────────────────────────────────────── */
-export function BaseSparkline({
-  points,
-  tone = "#3b82f6",
-}: {
-  points: readonly number[];
-  tone?: string;
-}) {
-  const step = 100 / Math.max(points.length - 1, 1);
-  const path = points
-    .map(
-      (value, at) =>
-        `${at === 0 ? "M" : "L"}${(at * step).toFixed(2)} ${(100 - value * 92 - 4).toFixed(2)}`,
-    )
-    .join(" ");
-  return (
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      <path d={`${path} L100 100 L0 100 Z`} fill={tone} opacity={0.12} />
-      <path
-        d={path}
-        fill="none"
-        stroke={tone}
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        vectorEffect="non-scaling-stroke"
-      />
     </svg>
   );
 }

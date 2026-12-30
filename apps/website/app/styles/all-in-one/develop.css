@@ -1,0 +1,309 @@
+/**
+ * [INPUT]: Diff rows and the Weekend Atlas Trail and Saved screen geometry.
+ * [OUTPUT]: Syntax-highlighted changes and the device preview with a separate simulator caption.
+ * [POS]: All-in-one feature styles.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.at-branch,
+.at-file-name,
+.at-diff > button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font: 450 12px/1.5 var(--font-mono);
+  width: 100%;
+}
+.at-window .at-file-name {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.at-file-name + .at-file-name {
+  margin-top: 9px;
+}
+.at-file-name span,
+.at-branch span {
+  margin-left: auto;
+  color: var(--green);
+}
+.at-branch small {
+  margin-inline: auto 4px;
+  font: 400 12px var(--font-sans);
+  color: var(--ink-3);
+}
+.at-file-name em,
+.at-branch em {
+  color: #db3946;
+  font-style: normal;
+}
+.at-diff .at-branch,
+.at-diff > button,
+.at-diff .at-file-name {
+  padding: 12px;
+  border-bottom: 1px solid var(--app-border);
+}
+.at-diff .at-file-name svg {
+  color: var(--ink-3);
+}
+.at-diff button:hover {
+  background: var(--app-accent);
+}
+.at-diff .at-hint {
+  margin: 22px 20px 15px;
+  --size: 21px;
+  --body: 18px;
+  width: 76%;
+}
+.at-code {
+  padding: 0 0 11px;
+  overflow-x: auto;
+  font: 400 11.5px/21.5px var(--font-mono);
+  border-bottom: 1px solid var(--app-border);
+}
+.at-code > div {
+  white-space: pre;
+  width: max-content;
+  min-width: 100%;
+  min-height: 21px;
+}
+.at-code > div:first-child {
+  background: var(--cobalt-soft);
+  color: var(--cobalt-ink);
+  padding: 3px 14px;
+  margin-bottom: 5px;
+}
+.at-code code {
+  font: inherit;
+  white-space: pre;
+}
+.at-code b {
+  font-weight: 450;
+  color: #cf234d;
+}
+.at-code b[data-call="true"] {
+  color: #7847bd;
+}
+.at-code i {
+  display: inline-block;
+  position: relative;
+  top: -7px;
+}
+.at-code small {
+  display: inline-block;
+  font-size: 11px;
+  width: 32px;
+  padding-right: 6px;
+  text-align: right;
+  margin-right: 5px;
+  color: var(--ink-3);
+}
+.at-code [data-sign="+"] {
+  background: color-mix(in srgb, #33d177 16%, var(--app-bg));
+}
+.at-code [data-sign="-"] {
+  background: color-mix(in srgb, #ef434c 14%, var(--app-bg));
+}
+.at-code [data-sign="+"] small {
+  background: #31bb702d;
+}
+.at-code [data-sign="-"] small {
+  background: #ef434c24;
+}
+[data-theme="dark"] .at-code b {
+  color: #ff8697;
+}
+[data-theme="dark"] .at-code b[data-call="true"] {
+  color: #cbb1ff;
+}
+.at-simulator {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 0;
+  container-type: inline-size;
+  background: var(--app-sidebar);
+  padding: 0 0 10px;
+}
+.at-device {
+  width: min(77%, 244px);
+  position: relative;
+  margin-right: 12%;
+}
+.at-phone {
+  position: relative;
+  border: 8px solid #1b1b1d;
+  border-radius: 17%/8%;
+  box-shadow:
+    0 0 0 1px #888,
+    0 2px 3px #0002,
+    0 13px 25px -9px #0005;
+  overflow: hidden;
+  background: #1b1b1d;
+}
+.at-phone img {
+  height: auto;
+  width: 100%;
+  display: block;
+}
+.at-phone::after {
+  content: "";
+  position: absolute;
+  left: 37%;
+  width: 26%;
+  top: 2%;
+  height: 3.35%;
+  border-radius: 60px;
+  background: black;
+}
+.at-phone > button {
+  position: absolute;
+  right: 4%;
+  top: 7.1%;
+  width: 12.1%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  outline: 1px solid var(--cobalt);
+  box-shadow: 0 0 0 5px #3375ff30;
+}
+.at-phone > button::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.at-phone > button:hover {
+  box-shadow: 0 0 0 7px #3375ff50;
+}
+.at-phone > button:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+.at-warning {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(15, 31, 25, 0.22);
+  text-align: center;
+}
+.at-warning > div {
+  width: 83%;
+  padding-top: 17px;
+  border-radius: 17px;
+  background: #fafaf7;
+  color: #1c3026;
+  font-size: 12px;
+  box-shadow: 0 12px 36px #1518162b;
+}
+.at-warning p {
+  font-size: 11px;
+  padding: 6px 12px 15px;
+  line-height: 1.34;
+}
+.at-warning button {
+  color: #1455ba;
+  width: 50%;
+  border-top: 1px solid #0002;
+  height: 42px;
+}
+.at-warning button + button {
+  font-weight: 600;
+  border-left: 1px solid #0002;
+}
+.at-device-tools {
+  display: grid;
+  gap: 15px;
+  place-items: center;
+  position: absolute;
+  left: calc(100% + 13px);
+  top: 50%;
+  transform: translateY(-50%);
+  border-radius: 24px;
+  background: var(--app-bg);
+  box-shadow: 0 1px 4px #0001;
+  color: var(--ink-3);
+  padding: 12px 8px;
+}
+.at-simulator > .at-hint {
+  height: 93px;
+  margin: 8px auto 20px;
+  width: min(84%, 262px);
+  padding-right: 78px;
+  --size: 21px;
+  --body: 18px;
+}
+.at-simulator > .at-hint > span > span {
+  display: block;
+  text-wrap: balance;
+}
+.at-simulator:not([data-state="0"]) .at-hint {
+  padding-right: 20px;
+}
+.at-simulator:not([data-state="0"]) .at-hint svg {
+  display: none;
+}
+.at-simulator > small {
+  display: block;
+  margin-top: 14px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+.at-save {
+  height: 45px;
+  border-top: 1px solid var(--app-border);
+  padding: 0 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.at-save button {
+  display: flex;
+  gap: 5px;
+  font-weight: 540;
+  align-items: center;
+  min-height: 40px;
+}
+@media (min-width: 1211px) and (max-width: 1340px) {
+  .at-diff .at-hint {
+    width: 87%;
+    margin-block: 18px 10px;
+  }
+  .at-code {
+    font-size: 11px;
+    line-height: 20.5px;
+  }
+}
+@media (max-width: 860px) {
+  .at-simulator {
+    flex: none;
+    padding: 4px 0 12px;
+  }
+  .at-device {
+    width: min(74%, 226px);
+  }
+  .at-simulator > .at-hint {
+    padding-right: min(22%, 78px);
+    margin-top: 13px;
+  }
+  .at-device-tools {
+    left: calc(100% + 10px);
+  }
+  .at-diff {
+    min-height: 640px;
+  }
+}
+@media (max-width: 400px) {
+  .at-code {
+    font-size: 10.3px;
+  }
+  .at-code small {
+    width: 24px;
+    margin-right: 3px;
+  }
+  .at-device-tools {
+    padding: 11px 6px;
+  }
+}

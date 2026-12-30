@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Site theme variables, Design Details Hero copy, and peeking mini UI cards.
+ * [INPUT]: Shared Atelier sky, site theme variables, Design Details hero copy, and peeking mini UI cards.
  * [OUTPUT]: Styles the interactive Hero headline, peeking card fan, and adaptive frosted category capsule.
  * [POS]: Scoped hero and category-filter presentation for the Design Details page.
  * [PROTOCOL]: Update this header when making changes.
@@ -21,12 +21,6 @@
   isolation: isolate;
   overflow: clip;
   border-bottom: 1px solid var(--line);
-  background: radial-gradient(
-    74% 110% at 50% 0%,
-    var(--card) 0%,
-    color-mix(in srgb, var(--card) 42%, var(--ground)) 50%,
-    transparent 84%
-  );
   container-type: inline-size;
 }
 
@@ -41,12 +35,6 @@
     0 30px 58px -14px rgb(0 0 0 / 94%);
   --effort-blue: #4683f5;
   --effort-text: #71a4ff;
-  background: radial-gradient(
-    74% 110% at 50% 0%,
-    rgb(255 255 255 / 5%) 0%,
-    rgb(255 255 255 / 1.5%) 46%,
-    transparent 82%
-  );
 }
 
 .hero::before {
@@ -214,11 +202,11 @@
 
 .lead {
   margin-top: 12px;
-  max-width: 50ch;
+  max-width: 76ch;
   font-size: clamp(14.5px, 1.3vw, 17px);
-  line-height: 1.56;
+  line-height: 1.65;
   color: var(--ink-2);
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 
 /* ── Peeking Per-Category Card Fan + Floating Frosted Capsule ── */

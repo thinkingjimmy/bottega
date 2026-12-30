@@ -17,8 +17,8 @@ export const zhCN = {
   },
   language: { label: "语言", selected: "已选择" },
   theme: {
-    toggle: "当前主题为{current}。切换到{next}。",
-    auto: "跟随系统（{system}）",
+    label: "外观",
+    auto: "跟随系统",
     light: "浅色",
     dark: "深色",
   },
@@ -66,22 +66,22 @@ export const zhCN = {
       reading: "对话与阅读",
     },
     modelPicker: {
-      title: "选模型、调推理强度、设速度，一列就够了",
+      label: "模型选择",
+      title: "三项设置，排成一列",
       rationale:
-        "在 T3 Code 里，我选完模型得往右看，调完推理强度又要折回左下角选速度。在 Bottega 里，我把这三项排成一列，顺着往下选就行。",
-      motion:
-        "我还给推理滑杆加了点动效。拖动滑块，颜色跟着推理强度变。选「快速」，滑杆里亮起几道流光。切到「极速」，连光都跑得更快了。",
+        "在 T3 Code 里，选完模型要往右调推理强度，再回到左边选速度。在 Bottega 里，顺着一列往下选就行。",
+      original: "左右折返",
+      bottega: "从上到下",
       description:
         "白线标出视线路径。在 T3 Code 里，视线从左向右，再折回左下方。在 Bottega 里，视线从上往下，依次经过服务商、模型、推理强度和速度。",
     },
     promptStash: {
-      title: "把暂存按钮收进输入框",
-      intro:
-        "我很喜欢暂存功能。提示词写到一半，突然想先问别的，按 ⌘S（Windows / Linux 用 Ctrl+S）就能把当前内容暂存起来并清空输入框；等忙完回来，点一下「暂存」，或在空输入框里再按一次 ⌘S，就能取回接着写。",
+      label: "提示词暂存",
+      title: "先把草稿放一放",
       rationale:
-        "但我觉得 T3 Code 的设计不够好：暂存标签直接挂在输入框外头，提醒太强，写东西时一直顶在上面有点打扰。从数据归属来看，暂存的内容本来就属于输入框，所以我把暂存按钮放进了输入框里。同时为了减少打扰，开始输入内容后，这个暂存按钮也会消失。",
-      caption:
-        "点开「暂存」看看列表，或直接在两边输入框里打字试试。T3 Code 顶部的标签一直挂在外面；Bottega 的按钮收在框内，一有输入就消失。写完按 ⌘S（Windows / Linux 用 Ctrl+S）还能再暂存回去。",
+        "写到一半，想先问点别的？把草稿暂存起来。Bottega 把「暂存」放进输入框，一打字就自动隐藏。",
+      original: "始终显示",
+      bottega: "输入时隐藏",
       demo: {
         placeholder: "随便问点什么…",
         t3InputLabel: "T3 Code 输入框",
@@ -108,10 +108,11 @@ export const zhCN = {
       },
     },
     imageStack: {
-      title: "一条消息，两张图",
-      rationale:
-        "在 T3 Code 里，我能并排看两张封面，但第一张右边的圆规看不全。在 Bottega 里，我把图叠起来，第一张能看全，下面就是我的问题。",
-      caption: "点第一张试试。T3 Code 直接预览，Bottega 先展开。再点任一张预览，看完收起，接着读。",
+      label: "图片叠放",
+      title: "看清整张封面",
+      rationale: "两张图并排，右边的圆规就被裁掉了一部分。Bottega 把封面叠起来，第一张能完整显示。",
+      original: "并排裁切",
+      bottega: "完整显示",
       demo: {
         question: "这篇文章用哪张做封面？",
         tools: "绘图工具和圆规",
@@ -127,11 +128,9 @@ export const zhCN = {
       },
     },
     threadDirectory: {
-      title: "聊了八天，怎么找回周三那句话？",
-      rationale:
-        "我记得周三聊过封面，却不记得是第几轮。在 Codex 的目录里，每轮对话占一条短线，聊久了就难找。Bottega 把过去的提问按天收起，今天的仍然逐条显示。",
-      caption: "把鼠标移到短线上预览两边目录，点问题可直接回到对话。",
-      touchCaption: "点短线预览两边目录，点问题可直接回到对话。",
+      label: "对话目录",
+      title: "按日期找回回复",
+      rationale: "记得周三选过封面？打开周三的目录，就能找到那条回复。今天的提问仍然逐条显示。",
       demo: {
         marks: "{count} 条短线",
         turns: "{count} 轮对话",
@@ -159,6 +158,9 @@ export const zhCN = {
       pause: "暂停模型选择演示",
       resume: "继续播放模型选择演示",
       replay: "重播",
+      enlarge: "放大对比",
+      close: "关闭对比",
+      seek: "播放进度",
     },
     teaser: {
       topic: "桌面端 · 模型选择",
@@ -186,7 +188,7 @@ export const zhCN = {
   downloadSection: {
     title: "用你已有的 Agent，立刻开始。",
     description: "Apple 芯片 Mac 免费下载。沿用已有订阅，文件留在本地，绝无遥测。",
-    note: "核心代码 MIT · macOS Apple 芯片",
+    note: "核心代码 MIT · Apple 芯片 Mac · 零遥测",
     github: "在 GitHub 查看",
   },
   footer: {
@@ -217,13 +219,20 @@ export const zhCN = {
   home: {
     hero: {
       title: ["不用懂代码，", "也能开发出好产品。"],
+      codeWord: "代码",
+      line2Split: ["也能开发出", "好产品。"],
       description: "使用你已订阅的 AI Agent。你专注真实界面与体验把关，AI 负责把代码写完。",
+      designDetailsCta: "探索设计细节",
+      codeWidgetLabel: "在代码标签与终端输出之间切换代码卡片",
+      duoWidgetLabel: "在一站式工作台与随时随地手机联动预览之间切换",
       phoneTime: "9:36",
       chatChip: "随时随地",
       artifactChip: "一站式工作台",
     },
     workflow: {
       title: ["从写需求、做设计，到验收上线，", "都在一个地方完成。"],
+      highlightPhrase: "一个地方",
+      vesselWidgetLabel: "切换到下一个工作流阶段",
       lede: "不用在文档、画布、模拟器、Issue 和 PR 之间来回切换。需求、设计稿、验收截图、代码评审和业务数据都留在同一个地方，AI 随时能读到完整上下文。",
       featureCta: "了解 All-in-one",
       showcase: {
@@ -431,28 +440,6 @@ export const zhCN = {
           },
         },
       },
-      reviewUi: {
-        eyebrow: "界面验收",
-        title: "跑一遍真实界面，把验收变成一张地图。",
-        body: "输入 {command}，Agent 自动驱动真实浏览器与手机模拟器走完主路径和异常分支，成对截取浅深双色真图，输出离线可缩放的 UI Journey 验收地图与诚实证据清单。",
-        themeSwitchLabel: "切换验收地图外观",
-        themeLight: "浅色画布",
-        themeDark: "深色画布",
-        cases: {
-          journey: {
-            name: "主路径地图",
-            description: "真实截图串起完整用户旅程",
-          },
-          branch: {
-            name: "异常与分支",
-            description: "弱网重试与空状态折叠展开",
-          },
-          evidence: {
-            name: "诚实证据",
-            description: "写明测过什么、没测什么",
-          },
-        },
-      },
       docs: {
         eyebrow: "文档与数据",
         title: "不止写代码，还能做文档、PPT 和数据。",
@@ -479,7 +466,7 @@ export const zhCN = {
     },
     agents: {
       title: ["用手机遥控电脑干活，", "继续用你已有的 Agent 和订阅。"],
-      lede: "人在外面也能用手机给电脑上的 Agent 派活、看进度、批准修改。背后直接连你电脑里已登录的 Codex、Claude Code、Kimi Code 等官方 CLI，不用另买订阅，项目文件也始终留在你的电脑里。",
+      lede: "人在外面也能用手机给电脑上的 Agent 派活、看进度、批准修改。直接接入你已有的 AI 订阅，不用另买套餐，项目文件也始终留在你的电脑里。",
       featureCta: "了解远程控制",
       showcase: {
         ariaLabel: "远程控制与多 Agent 能力",
@@ -544,14 +531,54 @@ export const zhCN = {
           commentText: "顶部补一行离线重试提示",
           pcCommentSource: "手机画布批注 · Saved",
         },
+        bento: {
+          remoteTitle: "用手机遥控你的电脑",
+          remoteDescription:
+            "离开工位也能审批运行、批注 Canvas 画布、触控调试真机模拟器。Bottega Connect 仅转发传输，不集中存储你的对话或文件。",
+          scenesAriaLabel: "远程控制场景",
+          scenes: {
+            approval: {
+              title: "批准本机命令",
+              description: "手机放行运行，实时看 Mac 文件改动",
+            },
+            canvas: {
+              title: "Canvas 画布看评",
+              description: "手机查看电脑画板并同步留批注",
+            },
+            device: {
+              title: "真机模拟器触控",
+              description: "直接触控电脑上的 iOS 与 Android 模拟器",
+            },
+          },
+          plansSubtitle: "直接沿用你已经付费的 AI 订阅，接进来就能用，不用重复花钱。",
+          plansGridLabel: "支持 16 种主流 AI 方案",
+        },
       },
     },
     trust: {
-      title: ["代码开源，数据留在本机，", "不收集任何使用信息。"],
-      lede: "Bottega 自研代码以 MIT 协议开源，不含统计、埋点或崩溃上报。项目文件保存在你指定的本地文件夹，Agent 直接用你的官方账号登录；使用 Bottega Connect 远程连接时，设备间通信经由隧道实时转发，不对对话和项目文件做中心化存储。",
+      title: ["代码开源，", "数据留在本机，", "不收集任何使用信息。"],
+      lede: "Bottega 自研代码以 MIT 协议开源，不含统计、埋点或崩溃上报。每个 Agent 都直接使用你自己的官方账号登录。",
       github: "在 GitHub 查看",
+      points: [
+        {
+          title: "MIT 开源核心。",
+          body: "每一行代码和依赖都可自由审阅，也可以随时 Fork 并自行编译桌面端安装包。",
+        },
+        {
+          title: "保存在你的本地文件夹。",
+          body: "对话、项目、Base、App 与 Skills 均以可读文件留在本机，备份只需复制文件夹。",
+        },
+        {
+          title: "零遥测与追踪。",
+          body: "不含分析、追踪或崩溃上报；除非你主动导出，运行日志只会留在本地。",
+        },
+      ],
       showcase: {
-        ariaLabel: "开源透明与隧道转发边界",
+        ariaLabel: "开源源码与零遥测校验",
+        cardTitle: "审阅源码并自行构建",
+        copyCommands: "复制命令",
+        copyManually: "请选中并复制以下命令。",
+        copied: "已复制",
         steps: {
           source: {
             title: "MIT 开源，绝无遥测",
@@ -569,16 +596,6 @@ export const zhCN = {
           cloned: "已把 Bottega 克隆到 ./Bottega",
           installed: "依赖已安装",
           noTracking: "没有分析或跟踪相关的依赖",
-        },
-        relayPanel: {
-          phoneTitle: "你的手机",
-          phoneSub: "发指令 · 批命令",
-          relayTitle: "Connect 隧道",
-          relayStatus: "仅实时转发",
-          relaySub: "不存对话 · 不存文件",
-          computerTitle: "你的电脑",
-          computerSub: "运行与本地落盘",
-          caption: "对话和项目文件留在你的电脑，不做中心化存储",
         },
       },
     },
@@ -734,15 +751,78 @@ export const zhCN = {
     metaTitle: "Bottega 更新日志 — 版本发布与产品里程碑",
     metaDescription: "Bottega 产品里程碑，以及各项能力首次形成完整形态的时间。",
     eyebrow: "更新日志",
-    title: "真正交付了什么。",
-    introduction:
-      "这里只记录产品里程碑，不堆叠内部迭代。每个日期表示对应能力首次形成真正可用的完整形态。",
+    updated: "最近更新于 {date}。",
+    shipped: "已发布 {n} 个版本。",
+    since: "从 {date} 至今，",
+    latest: "最新版本",
+    archive: "全部版本",
+    first: "首个版本",
+    more: "展开其余 {n} 条更新",
+    moreOne: "展开其余 1 条更新",
+    less: "收起更新",
+    collapse: "收起",
+    back: "回到顶部",
+    calendar: {
+      label: "每日发布数",
+      firstPush: "首次推送",
+      empty: "当天未发布新版本",
+      one: "1 个版本",
+      many: "{n} 个版本",
+      future: "未来",
+    },
+    image: {
+      expand: "查看原图",
+      pause: "暂停动画",
+      play: "播放动画",
+      close: "关闭",
+      zoom: "放大",
+      fit: "适应屏幕",
+    },
+    summaries: {
+      "v0.2.9": "会话分组与模型切换",
+      "v0.2.8": "操作卡片与明信片回执",
+      "v0.2.7": "修复升级到 v0.2.6 后无法启动的问题",
+      "v0.2.6": "跨电脑迁移项目与图片堆叠",
+      "v0.2.5": "分叉对话与隐藏隐私信息",
+      "v0.2.4": "在对话里查看拉取请求与调整栏宽",
+      "v0.2.3": "多栏布局与 Base 侧边对话",
+      "v0.2.2": "移动端创作空间与对话里的设计模式",
+      "v0.2.1": "重新登录 Connect 与搜索已归档对话",
+      "v0.2.0": "在另一台电脑上继续对话",
+      "v0.1.9": "在创作空间里搜索和整理作品",
+      "v0.1.8": "数据列汇总与独立对话窗口",
+      "v0.1.7": "移动端表格工具与紧凑设计工具栏",
+      "v0.1.6": "在对话里设置智能体与跨电脑恢复草稿",
+      "v0.1.5": "将预览添加到对话与配置 MCP 服务器",
+      "v0.1.4": "顶部标签栏与设备自动连接",
+      "v0.1.3": "权限预览与分支切换",
+      "v0.1.2": "对话快捷指令与图片标注",
+      "v0.1.1": "首个版本",
+    },
+    sections: {
+      "v0.2.9": {
+        "0": "对话",
+        "4": "文档与文件",
+        "11": "模型与工具",
+        "16": "通知与其他改进",
+      },
+      "v0.2.8": {
+        "0": "对话与项目",
+        "5": "其他改进",
+        "10": "移动端",
+        "13": "连接与更新",
+      },
+    },
+  },
+  notFound: {
+    message: "找不到这个页面。",
+    home: "返回首页",
   },
   privacy: {
     metaTitle: "隐私",
     metaDescription: "Bottega 不收集使用数据。哪些内容留在你的电脑上，哪些会离开，以及原因。",
     eyebrow: "隐私",
-    title: "你的工作属于你自己。",
+    title: "你的工作{icon}属于你自己。",
     introduction:
       "Bottega 不收集你的使用数据。发送这类数据的代码不在产品里，所以没有需要关闭的开关。",
     updated: "最后更新：2026-12-27",
@@ -823,7 +903,7 @@ export const zhCN = {
     metaDescription:
       "Bottega 与 Bottega Connect 的产品使用规则、软件许可、付费与不支持退款政策、用户违约责任及免责声明。",
     eyebrow: "服务条款",
-    title: "使用 Bottega 的清晰规则。",
+    title: "使用 Bottega{icon} 的清晰规则。",
     introduction:
       "本条款适用于你对 Bottega 网站、桌面端、网页端、移动端应用以及 Bottega Connect 等托管服务的使用。下载、访问或使用 Bottega，即表示你同意遵守本条款。",
     updated: "最后更新：2026-12-22",
@@ -953,6 +1033,8 @@ export const zhCN = {
       },
     },
     backToBottega: "回到 Bottega",
+    closeAfter: "回到 Bottega 后，即可关闭此页面。",
+    opening: "正在打开 Bottega…",
     ifNotOpened: "如果 Bottega 没有打开，请自己切换过去。方案会在那里更新。",
   },
   appInstall: {
@@ -967,8 +1049,15 @@ export const zhCN = {
     copiedLink: "已复制链接",
     verificationNote:
       "打开链接不会授予网站访问权限。你确认后，Bottega 会下载安装包，核对文件的 SHA-256 校验值，匹配后才会安装。",
-    fallbackCopy:
-      "尚未安装 Bottega 桌面端，或正在手机上浏览？请复制链接，稍后在桌面端「应用 → 从链接安装」中粘贴。",
+    confirm: "请在 Bottega 桌面端核对信息并确认安装。",
+    send: "把链接发到你的电脑上。",
+    path: "在 Bottega 桌面端打开「应用 → 从链接安装」，粘贴链接。",
+    missing: "还没安装 Bottega 桌面端？",
+    before: "安装前须知",
+    mobile: "请在电脑上安装",
+    paste: "如果 Bottega 没有打开，请把链接粘贴到「应用 → 从链接安装」。",
+    copyManually: "请选中并复制此链接。",
+    opening: "正在打开 Bottega…",
     downloadBottega: "下载 Bottega",
   },
   thanks: {
@@ -976,30 +1065,24 @@ export const zhCN = {
     metaDescription: "成就 Bottega 的开源项目——特别感谢 T3 Code 与 Open Artifact。",
     eyebrow: "特别感谢",
     title: "心怀感激，携手共建。",
-    introduction: "Bottega 站在公开分享作品的开源建设者肩上。以下两个项目让 Bottega 成为可能。",
+    introduction: "Bottega 站在公开分享作品的开源建设者肩上。\n以下两个项目让 Bottega 成为可能。",
     visitRepo: "访问 GitHub",
-    projects: [
-      {
-        id: "t3code",
-        name: "T3 Code",
-        repo: "pingdotgg/t3code",
-        url: "https://github.com/pingdotgg/t3code",
+    projects: {
+      t3code: {
         role: "上游基础架构 · MIT 许可",
         summary:
           "Bottega 基于 T3 Code 分支演进而来。它的桌面端、网页端与移动端架构、事件溯源编排引擎以及多 Agent 运行时，构成了 Bottega 的根基。",
-        note: "感谢 Theo、Julius 以及所有 T3 Code 贡献者，以开源方式打造了如此轻快出色的编程 Agent 工作台。",
+        contributors: "Theo、Julius",
+        note: "感谢 {contributors} 以及所有 T3 Code 贡献者，以开源方式打造了如此轻快出色的编程 Agent 工作台。",
       },
-      {
-        id: "open-artifact",
-        name: "Open Artifact",
-        repo: "JimLiu/open-artifact",
-        url: "https://github.com/JimLiu/open-artifact",
+      "open-artifact": {
         role: "可视化编辑器 · 画布、文档、PPT 与表格",
         summary:
           "Open Artifact 为 Bottega 提供了丰富的内置编辑器，让你能在对话旁直接预览和编辑 Canvas 画布、文档、PPT、电子表格与设计系统。",
-        note: "感谢 JimLiu 和 Open Artifact 团队打造了这些编辑器，让 Agent 的产出不再局限于纯文本。",
+        contributors: "JimLiu",
+        note: "感谢 {contributors} 和 Open Artifact 团队打造了这些编辑器，让 Agent 的产出不再局限于纯文本。",
       },
-    ],
+    },
     closingTitle: "同样感谢开源社区的每一位伙伴",
     closingBody:
       "感谢各家 Agent CLI 团队、所有开源依赖的维护者，以及提出反馈和建议、推动 Bottega 不断前进的用户。",
@@ -1009,14 +1092,13 @@ export const zhCN = {
     sidebarLabel: "功能",
     onThisPage: "本页内容",
     sidebarNavigation: "功能文档",
-    breadcrumb: "功能",
     "why-all-in-one": {
       metaTitle: "All-in-one — 写需求、做设计到上线验收的一站式 AI 工作台",
       metaDescription:
-        "接进你已订阅的各家 Agent，同一条对话随时换模型接力，把写需求、画界面、真机调试、上线验收、本地数据与手机遥控收在同一个工作台里。",
+        "在 Bottega 里和 Agent 一起设计、开发并发布徒步应用。修改文档、试用原型、检查代码、分析下载数据，再剪一段发布视频。",
       label: "All-in-one",
-      menuCopy: "换个 Agent，在同一条对话里接着做。",
-      deck: "接进你已订阅的各家 Agent，把写文档、画界面、真机调试、上线验收和手机遥控收在同一个软件里。上下文留在一个地方，你也不用来回切软件。",
+      menuCopy: "从初稿到发布，和 Agent 一起做完一个项目。",
+      deck: "Open Artifact 就像聊天旁的一套办公软件。",
     },
     "remote-control": {
       metaTitle: "远程控制 — 手机与多设备操控本机 Agent",
@@ -1024,349 +1106,235 @@ export const zhCN = {
         "登录同一个 Bottega 账号即可自动互联。用手机派活、批准本机命令、双端同步查看 Canvas 画布与真机模拟器，文件与执行始终留在本机。",
       label: "远程控制",
       menuCopy: "让 Mac 继续工作，随时用手机或平板查看进度。",
-      title: "离开工位，用手机和另一台电脑继续推进本机任务。",
-      deck: "登录同一个 Bottega 账号即可自动互联。出门在外用手机派活、批准本机命令、同步看对话与 PR 进展，背后依然运行在你电脑已登录的 Agent CLI 与本地文件上。",
-      rows: {
-        bridge: {
-          title: "手机派活与命令审批，不等回到桌前",
-          body: "和 AI 干活，大半时间是电脑埋头跑几分钟、等你点一下确认。倒杯水、通勤路上或靠在沙发上，打开手机就能发任务、批准本机命令、看实时文件改动与单测结果。",
-        },
-        canvas: {
-          title: "电脑上的 Canvas 画布，手机上同样能看能评",
-          body: "设计方案不用等到回到工位再拍板。PC 端打开的 Canvas 多屏画布会实时同步到手机，并专门针对移动端做了单屏聚焦、手势缩放与底部切换适配，手机上的浏览与交互体验和 PC 保持一致。",
-          mobileSubtitle: "Saved · 画板 3 / 3",
-        },
-        device: {
-          title: "电脑跑着的真机模拟器，手机上直接触控调试",
-          body: "电脑里启动的 iOS 与 Android 模拟器不再只能守着显示器测。手机端专门适配了远程设备画面与悬浮控制栏，可直接触控操作，并支持返回主屏、多任务切换、刷新画面、iOS 旋转、Android 返回以及多台模拟器快速切换。",
-        },
-        relay: {
-          title: "Connect 仅做实时转发，文件始终留在本机",
-          body: "开启远程连接不需要把代码库或聊天记录上传云端托管。Bottega Connect 保护传输通信并经由隧道直达你的电脑，不对对话和项目文件做中心化存储；同局域网下自动优先直连，关闭 Connect 仍可纯本地运行。",
-        },
-      },
-      faq: {
-        title: "关于远程控制的常见问题",
-        subtitle: "全部答案直接展开，不用逐条点开查看。",
-        filterLabel: "按主题查看 FAQ",
-        allTab: "全部",
-        groups: [
-          {
-            id: "connection",
-            title: "连接与设备",
-            items: [
-              {
-                question: "需要配置公网 IP、端口映射或自建 VPN 吗？",
-                answer:
-                  "不需要。在电脑和手机上登录同一个 Bottega 账号即可自动组网。两台设备同处一个局域网时优先直连本机，出门切到 5G 或咖啡馆 Wi-Fi 时自动无感切到 Connect 隧道。",
-              },
-              {
-                question: "除了发消息和批命令，手机和平板还能做什么？",
-                answer:
-                  "支持发送语音笔记与排队消息调序；还可以在聊天卡片里直接审阅并合并 PR、查看和编辑 Base 表格、同步浏览 Canvas 画布与触控电脑运行的模拟器，以及通过安全回环隧道远程预览本机 localhost 网页。",
-              },
-            ],
-          },
-          {
-            id: "security",
-            title: "安全与隐私",
-            items: [
-              {
-                question: "中继会存储我的代码或聊天记录吗？",
-                answer:
-                  "不会。对话、代码和项目文件始终保存在你自己的电脑本地。Bottega Connect 保护传输中的通信、仅做实时转发，不对对话和项目文件做中心化存储；产品本身零遥测。",
-              },
-              {
-                question: "新设备连接怎么把关？手机遗失怎么办？",
-                answer:
-                  "每台设备持有独立 DPoP 身份密钥，可在设置里开启「新设备首次连接需本机审批」。手机遗失时，可在已联网的电脑上登出该设备以撤销其 Connect 会话及在线同账号主机权限；若有离线或不可写主机未完成撤销，请留意页面提示并在主机恢复在线后重试，独立手动配对会话也需在对应主机上单独撤销。",
-              },
-            ],
-          },
-          {
-            id: "plans",
-            title: "试用与方案",
-            items: [
-              {
-                question: "在自己的电脑上本地使用 Bottega 需要付费吗？",
-                answer:
-                  "不需要。本地使用永久免费，包括全部 Agent、App、Base 视图和编辑器。通过 Bottega Connect 用手机或其他设备远程控制你的电脑，需要免费试用或方案，在任何网络下都一样，包括家里的 Wi-Fi。",
-              },
-              {
-                question: "一个方案包含几台电脑？会自动续费吗？",
-                answer:
-                  "方案决定几台电脑可以打开远程控制：Basic 1 台，Pro 3 台。手机、平板和只用来控制其他电脑的电脑不计入。免费试用 7 天，最多 3 台电脑，不用绑卡。方案买一次，有效期一年，从付款那一刻起算，不会自动续费。",
-              },
-            ],
-          },
-        ],
-        contactTitle: "想了解完整的方案内容和价格？",
-        contactDescription:
-          "查看 Free、Basic 和 Pro 各包含什么，以及定价常见问题，也可以随时写信给我们。",
-        contactCta: "查看定价方案",
-      },
-    },
-    "review-ui": {
-      metaTitle: "Review UI — 真实界面交互式离线验收地图",
-      metaDescription:
-        "在 Bottega 对话中输入 /review-ui，驱动真实浏览器与手机模拟器走完主路径与异常分支，生成浅深双色 UI Journey 验收地图与诚实证据清单。",
-      label: "Review UI",
-      menuCopy: "用离线验收地图验证真实界面",
-      title: "跑一遍真实界面，把验收变成一张可回看的地图。",
-      deck: "不懂代码，也能一眼确认每个页面和异常状态是否真的正常。在对话框输入 /review-ui，Bottega 会驱动内置浏览器或手机模拟器走完真实流程，交付离线可缩放的交互式验收地图与诚实证据清单。",
-      pillars: [
-        {
-          title: "绝不造假、绝不滤镜伪造深色",
-          body: "每张截图都来自真实运行的 Browser 面板或 iOS / Android 模拟器；未实现页面绝不硬画占位图，深色真图必须切换真实外观拍摄。",
-        },
-        {
-          title: "写明测过什么，也写明没测什么",
-          body: "自动记录源码 commit、设备分辨率、语言、是否使用 Fixture 数据，以及因环境限制未能验证的路径。",
-        },
-        {
-          title: "默认只读验收，离线永久可回看",
-          body: "验收过程默认不改动业务代码；生成的离线单包保存在 .bottega/ui-reviews/，零外部请求即可随时打开复查。",
-        },
-      ],
-      stories: [
-        {
-          eyebrow: "真机与浏览器实跑",
-          title: "驱动真实界面，成对截取浅色与深色画面。",
-          body: "Agent 使用内置 Browser 面板与 Device 面板真实点击、输入、切换外观并保存截图。若产品同时支持浅深双色，验收地图可整张画布一键切换对比。",
-          points: [
-            "覆盖桌面 Web、响应式窄屏以及 iOS / Android 模拟器",
-            "自动校验每张截图的尺寸与 SHA-256，防止图文错配",
-          ],
-        },
-        {
-          eyebrow: "主路径与异常分支",
-          title: "正常流程一眼看清，异常与边界分支按需展开。",
-          body: "体验问题最常出现在空状态、校验失败、弱网超时和权限拒绝。Review UI 把主路径横向铺开，把所有异常分支折叠挂在对应节点下方，既干净又不遗漏。",
-          points: [
-            "自动计算非重叠网格排版，支持平滑缩放与键盘跳转",
-            "遇到未跑通的坏状态绝不掩盖，如实截图并记录原因",
-          ],
-        },
-        {
-          eyebrow: "诚实证据清单",
-          title: "分清「确实测通」与「环境所限没测到」。",
-          body: "Review UI 强制把验收结果拆成已验证、未验证、环境限制与录制来源四栏，并同步输出可读的 REVIEW.md 与结构化 journey.json，让你一眼看懂真实把握度。",
-          points: [
-            "标明是否使用本地 Fixture，避免把模拟数据当线上环境",
-            "发现瑕疵直接在对话里指着节点发回修复，修完再复验",
-          ],
-        },
-      ],
-    },
-    apps: {
-      metaTitle: "用 AI Agent 构建与安装应用",
-      metaDescription:
-        "把 Agent 的成果变成自带界面、本地数据和明确权限的专用应用。内置设计画布、开发看板、记账工具和健身日志。",
-      label: "Apps",
-      menuCopy: "按你的需求生成的专用应用",
-      title: "把 Agent 的成果，变成长期可用的应用。",
-      deck: "每个 App 都拥有专属界面、本地数据和清晰权限，让好用的工具不再困在聊天记录里。",
-      screenshot: {
-        alt: "Bottega Apps 库，其中已安装的 Bottega Design Canvas 标记为 Ready",
-        caption: "已安装的 App 固定在 Apps 库中，状态清晰，随时一键打开。",
-      },
-      sections: [
-        {
-          heading: "围绕具体任务定制",
-          paragraphs: [
-            "不是千篇一律的通用面板——每个 App 都有为当前任务量身打造的界面和本地数据，需要调整时随时在旁边的对话里交给 Agent。",
-            "产品开箱附带四款应用：设计画布、开发看板、支出追踪器与健身日志。",
-          ],
-          points: [],
-        },
-        {
-          heading: "界面与数据实时相连",
-          paragraphs: [
-            "每个 App 都直接连接底层的 Base 数据：你在专属界面里操作，Agent 用同一套数据帮你记录、查询和汇总。",
-          ],
-          points: [
-            "设计画布：渲染交互式 HTML 方案，并把带编号的视觉批注直接发回对话。",
-            "开发看板：把实现任务与评审意见保存为清晰的结构化记录。",
-            "支出追踪器：把日常一句话记账自动整理成账本与消费图表。",
-            "健身日志：记录训练组数，自动生成肌群负荷热力图。",
-          ],
-        },
-        {
-          heading: "权限清晰可控",
-          paragraphs: [
-            "每个 App 在使用前都会明确声明所需权限（读取、新增、修改、删除或附件），经你确认后才会生效。",
-            "分享可复用的 App 时，绝不会夹带你的本地凭据或私人工作区文件。",
-          ],
-          points: [],
-        },
-      ],
-    },
-    customizable: {
-      metaTitle: "通过 AI 对话定制应用",
-      metaDescription:
-        "在 Bottega 中直接通过对话修改任何可编辑应用的界面、字段或逻辑，在同一个工作台内完成代码更新与重建。",
-      label: "可定制",
-      menuCopy: "直接对话就能修改应用",
-      title: "直接对话，随时改造你的应用。",
-      deck: "想加新视图、新字段或改样式？在 Bottega 里点开编辑，用自然语言告诉 Agent 怎么改，修改并重新构建一步完成。",
-      screenshot: {
-        alt: "Bottega Design Canvas 详情页，包含 App 与 Data 标签、设置、Chat 和更多操作菜单",
-        caption: "应用详情页把界面、底层数据、设置与源码编辑集中在一个清晰入口里。",
-      },
-      sections: [
-        {
-          heading: "怎么造的，就怎么改",
-          paragraphs: [
-            "在任意可编辑应用的菜单里点「编辑应用」，Bottega 会直接打开绑定源码的 Agent 对话。",
-            "像平时聊天一样描述你想加的功能或修改，选中的 Agent 会在工作区内改好代码并自动重新构建。",
-          ],
-          points: [],
-        },
-        {
-          heading: "使用与修改彼此隔离",
-          paragraphs: [
-            "日常使用和修改源码分别在独立的对话里进行，普通操作请求绝不会误改应用代码。",
-          ],
-          points: [
-            "使用对话专注处理当前应用和数据记录。",
-            "编辑应用打开独立的源码项目，改动安全可控。",
-            "数据访问权限始终严格限定在已安装的应用内。",
-          ],
-        },
-        {
-          heading: "透明源码，不是黑箱",
-          paragraphs: [
-            "你可以随时查看版本历史、打开工作台、导入更新或通过 GitHub 分享，整个生命周期一目了然。",
-            "只有真正具备可编辑源码的应用才会显示编辑入口，绝不把定制藏在黑箱重新生成后面。",
-          ],
-          points: [],
-        },
-      ],
-    },
-    base: {
-      metaTitle: "Base：用 AI 管理本地数据与六种视图",
-      metaDescription:
-        "通过 AI 对话在 Bottega Base 中创建、整理和查询本地数据。用表格、列表、看板、图表、画廊和地图查看同一份记录，跨对话和 Agent 复用。",
-      label: "Base",
-      menuCopy: "和 Agent 一起整理、查看数据",
-      title: "让对话里的信息，沉淀为可用数据。",
-      deck: "Base 是你和所有 Agent 共享的本地数据空间。在对话中记录和提问，再用六种视图随时切换查看同一份数据。",
-      sections: [
-        {
-          heading: "想记什么，说一句就行",
-          paragraphs: [
-            "记账、管库存还是理任务，直接告诉 Agent 或丢进一张票据，它会自动在 Base 里建表写记录；追问“这个月花了多少”也能立刻汇总回答。",
-          ],
-          points: [],
-        },
-        {
-          heading: "一份数据，六种实时视图",
-          paragraphs: [
-            "表格、列表、看板、图表、画廊、地图自由切换，不用复制数据——六种视图始终同步同一份本地记录。",
-          ],
-          points: [
-            "随时筛选、排序和分组，快速聚焦重点。",
-            "支持公式计算与跨表关联字段。",
-            "支持图片/票据附件，并可查看记录修改历史。",
-            "随时导入导出 CSV、JSON、XLSX 文件。",
-          ],
-        },
-        {
-          heading: "跨对话、跨 Agent、跨应用复用",
-          paragraphs: [
-            "一张 Base 可以只归单个对话，也可以作为项目共享数据供所有 Agent 读写——今天用 Claude 记下的内容，明天换 Codex 照样直接用。",
-            "App 也能直接围绕 Base 打造专属界面，每次读写都有独立权限与冲突检查保护。",
-          ],
-          points: [],
-        },
-        {
-          heading: "本地备份，简单直接",
-          paragraphs: [
-            "所有数据保存在你指定的本地文件夹里。完全退出 Bottega 后复制整个文件夹就是完整备份，也可在「设置 › 通用 › 移动文件夹」随时迁移位置。",
-            "如需多设备使用，请使用 Bottega Connect，避免直接放在 iCloud Drive、Dropbox 或 OneDrive 等网盘同步目录中。",
-          ],
-          points: [],
-        },
-      ],
+      title: "用 6 月回顾演示文稿体验远程控制",
+      headline: ["赶上", "末班车。", "改完", "演示稿。"],
+      deck: "Agent 已经在办公室的 Mac 上起草了明天的演示稿。",
+      connect: "通过 Bottega Connect，你可以在手机上查看幻灯片，随时让 Agent 修改。",
+      mobileDeck: "用 Bottega Connect 在手机上查看 Mac 里的演示稿，随时让 Agent 修改。",
+      choose: "选择设备",
+      phone: "手机",
+      foldable: "折叠屏",
+      fold: "折叠",
+      unfold: "展开",
+      rotate: "旋转 iPad",
+      skip: "跳过",
+      slides: "6 月回顾",
+      open: "打开 6 月回顾演示稿",
+      expand: "放大幻灯片",
+      restore: "还原工作区",
+      close: "关闭幻灯片",
+      previous: "上一张",
+      next: "下一张",
+      thumbnails: "幻灯片缩略图",
+      cover: ["6 月", "回顾"],
+      growth: "增长团队",
+      report: "月报",
+      signups: "6 月注册量",
+      gain: "比 5 月多 25%",
+      priorities: "7 月重点",
+      list: ["精简注册表单。", "测试新的欢迎邮件。", "访谈五名新客户。"],
+      tasks: ["发布说明", "新手引导", "注册分析", "邮件测试", "留存分析", "增长回顾"],
+      request: "为明天的增长复盘做一份演示稿。",
+      created: "已创建作品",
+      summary: "6 月有 1,280 人注册，5 月有 1,024 人。",
+      edit: "加上比 5 月增长的百分比。",
+      send: "发送请求，添加比 5 月增长的百分比",
+      updating: "正在修改第 2 张…",
+      updated: "第 2 张已标出 25% 的增幅。",
+      search: "搜索",
+      space: "空间",
+      projects: "项目",
+      ask: "询问 Agent",
+      away: ["离开工位，", "工作继续。"],
+      awayCopy: "用手机给 Mac 下达任务。每完成一项，Bottega 都会通知你。",
+      date: "6 月 30 日 星期一",
+      ago: "{count} 分钟前",
+      privacy: "文件始终留在你的 Mac 上。",
+      local: "即使用手机提出修改，Agent 处理的也是 Mac 上的原稿。演示稿和对话都保存在这台 Mac 上。",
+      relay: "Bottega Connect 会优先让设备直连。需要中继时，中继只实时转发数据，不保存文件或对话。",
+      disclosure: "中继能看到什么",
+      transport: "传输过程经过加密。中继服务商可以读取转发的内容，目前尚不支持端到端加密。",
+      provider:
+        "你选择的 AI 服务商会收到 Agent 发送的内容。远程控制时任务仍在这台 Mac 上运行。委派给另一台电脑需要另行授权。",
+      policy: "阅读隐私政策",
     },
     allInOneArticle: {
-      blogCta: "阅读博客《为什么 Bottega 要做 All-in-one》",
-      reviewUiLink: "了解 Review UI",
-      baseLink: "了解 Base",
-      steps: [
-        {
-          title: "换模型不换对话，分工接力都顺手。",
-          paragraphs: [
-            "不同模型各有强项：先让 Claude 画界面、再切 Codex 写代码、换另一个模型做审查，都在同一条对话里接力完成，不用切软件，上下文也不会断。",
-            "做到一半触发某家套餐限额时，直接切到你订阅的另一家继续往下做，不用干等重置，把同时买的每份订阅都真正用满。",
-          ],
-          points: [
-            "按各家所长分工接力：画界面、写代码、做审查都在同一条对话里",
-            "单一套餐触顶不中断，换个有额度的订阅立刻接上",
-            "同时买的几份订阅都能用满，不再一份超额、另一份闲置",
-          ],
-        },
-        {
-          title: "先写清需求，再让 AI 动手。",
-          paragraphs: [
-            "跟 AI 聊半小时定下的规则，在别的工具里全沉在长对话里，搬去外部文档软件 AI 又读不到最新版本。在 Bottega 里，结论直接落成对话旁的可编辑文档，哪一句含糊就划词留批注让 AI 当场改。",
-            "文档存在你的本地项目里，后续画界面、写代码、做验收都会自动读这份定稿；就算原对话早已归档，随时点开文档依然能一键唤回对话接着改。",
-          ],
-          points: [],
-        },
-        {
-          title: "先定好设计，再改代码。",
-          paragraphs: [
-            "纯靠文字让 AI 改界面，你脑子里的画面和它写出来的常常差很远。在 Canvas 画布里，AI 直接读需求文档出图：大改版可以一次并排对比三种视觉方向，复杂流程也能把每一步横向排开。",
-            "项目里有 DESIGN.md 还会默认沿用你的设计规范，不会画出风格跑偏的稿子。哪里不顺眼直接点画面留批注，确认后再让 AI 照着写代码。",
-          ],
-          points: [],
-        },
-        {
-          title: "改完马上看效果，看完立刻改。",
-          paragraphs: [
-            "写完代码不用再切去浏览器或模拟器，发现遮挡还要截屏、画红圈、写小作文解释哪里歪了。内置浏览器和手机模拟器就开在聊天右侧，还能同时并排打开 iOS 和 Android 模拟器对照着测。",
-            "看到不对的地方，直接在网页里点选元素告诉 AI 怎么改，或者在截图上顺手画个箭头标一句发回去，改完当场就能再试一遍。",
-          ],
-          points: [],
-        },
-        {
-          title: "上线前走完每个角落，不把问题留给用户。",
-          paragraphs: [
-            "单测全绿不代表真机没毛病，最容易翻车的恰恰是断网重试、空列表和深色模式。输入 /review-ui，Agent 会驱动真实浏览器和模拟器一步步点完主路径与异常分支，成对截取浅深双色真图。",
-            "全程只读不改业务代码，最后交给你一张离线可缩放的验收地图和诚实证据清单，测通了什么、受环境限制没测到什么写得清清楚楚。",
-          ],
-          points: [],
-        },
-        {
-          title: "换哪个 AI，数据和作品都在。",
-          paragraphs: [
-            "在别的软件里，调研数据、容量测算和进度表聊完就散了，换个模型还得重来。Bottega 把结构化数据存在项目本地 Base 里，今天 Claude 记下的内容，明天换 Codex 照样直接读、直接算，顺手就能生成电子表格和 Slides 评审 PPT。",
-            "所有 Base 表格、文档、画布和 PPT 都收在「创作空间」里，跨项目按整页缩略图一眼找到，点一下就能拉回对话继续改。",
-          ],
-          points: [],
-        },
-        {
-          title: "从 Issue 到合并 PR，不用切去浏览器。",
-          paragraphs: [
-            "不用在 GitHub、Linear、Jira 和聊天窗口之间来回复制链接。Bottega 把跨项目的 Issue 和 PR 直接收进工作台，你可以按项目和状态筛选待办，点开一条 Issue 就能关联对话交给 Agent 实现，也能在独立 Git worktree 里检出 PR，不打断手头正在改的分支。",
-            "Agent 提完 PR 后，聊天里会直接出现可展开的 PR 卡片：CI 检查进度、按优先级整理的待处理评审意见和变更统计一目了然。遇到报错或评审意见，点一下就能让 Agent 接着修；全部通过后，还可以按变更导览核对改动并直接完成合并。",
-          ],
-          points: [
-            "跨项目追踪 GitHub、GitLab、Linear 与 Jira 的 Issue 及关联对话",
-            "聊天内展开 PR 卡片查看检查与评审意见，一键修复或合并",
-            "支持变更导览、代码差异与独立 worktree 检出",
-          ],
-        },
-        {
-          title: "离开工位，手机照样推进本机任务。",
-          paragraphs: [
-            "和 AI 干活，大半时间是电脑埋头跑几分钟、等你点一下确认。倒杯水、通勤路上或靠在沙发上，打开手机就能发任务、批准命令、看实时代码改动，还能调整排队消息顺序或直接发语音笔记。",
-            "在 iPad 和折叠屏上还能一边看对话一边审 PR、看 Base 或实时预览；多台电脑间也能直接「关联并移动」接力同一条对话，文件与执行始终留在你自己的电脑里。",
-          ],
-          points: [],
-        },
+      ui: {
+        cancel: "取消",
+        download: "下载",
+        saveTrail: "保存 Pine Loop",
+        useCellular: "使用移动数据？",
+        dataWarning: "Pine Loop 需要 {size} MB，已超过你设置的 {limit} MB 上限。",
+        overLimit: "超过 {limit} MB 上限",
+        savedOffline: "已保存，可离线使用",
+        resetSimulator: "重置模拟器",
+        fileList: "显示文件列表",
+        filesChanged: "已修改 2 个文件",
+        threads: ["离线地图", "设计应用", "保存路线", "估算空间", "发布视频"],
+        toggleChat: "切换对话面板",
+        hideChat: "隐藏对话",
+        tryExample: "试用示例",
+        example: "示例",
+        cancelExample: "取消示例",
+        add: "添加",
+        ask: "询问 Agent",
+        expand: "展开{name}",
+        collapse: "收起{name}",
+        requirements: "离线需求",
+        flow: "保存流程",
+        cellLimit: "移动数据上限（MB）",
+        restore: "恢复草稿",
+        offline: "连接中断时",
+        checks: ["在飞行模式下打开 Pine Loop", "继续已暂停的下载"],
+        retryMode: ["点按重试", "自动重试"],
+        retryResult: ["暂停下载。", "联网后继续。"],
+        stickyNote: "便签",
+        keepMap: "保留上次保存的地图。",
+        zoomOut: "缩小",
+        zoomIn: "放大",
+        zoomCanvas: "缩放画布",
+        closeCanvas: "关闭画布",
+        resetCanvas: "重置画布",
+        appScreens: "应用界面",
+        screens: ["探索", "路线", "已保存"],
+        next: ["打开 Pine Loop", "保存路线", "重新开始"],
+        closePrototype: "关闭原型",
+        editComment: "编辑评论",
+        addComment: "添加评论",
+        note: "备注",
+        saveNote: "保存备注",
+        comment: "重试时也要显示地图。",
+        trailStyles: "路线样式",
+        worked: "用时 6 分 12 秒",
+        tryBookmark: "在模拟器中试试书签。",
+        defaultRule: "保留地图和海拔信息，允许徒步者在当前页面重试。",
+        play: "播放",
+        pause: "暂停",
+        replay: "重播",
+        start: "跳到开头",
+        end: "跳到结尾",
+        speed: "播放速度",
+        repeat: "循环播放",
+        playhead: "播放位置",
+        shots: ["从 Pine Loop 开场", "展示路线", "展示已保存的路线"],
+        ending: ["已离线保存。", "准备出发。"],
+        resetEstimates: "重置估算值",
+        files: ["全部文件", "不含照片"],
+        parts: ["地图", "海拔", "照片"],
+        networks: ["全部", "Wi-Fi", "移动网络"],
+        funnel: ["打开路线", "点按保存", "下载中", "已保存"],
+        connection: "连接速度",
+        reportFiles: ["下载报告", "路线大小", "下载用时", "保存漏斗"],
+        reportLinks: ["调整大小估算", "比较总量", "修改文件大小", "查看下载用时"],
+        withPhotos: "含照片",
+        noPhotosTime: "按当前网速，不下载照片可节省约 {time}。",
+        over: "5 条路线中有 {count} 条超过了 {limit} MB 的移动数据上限。",
+        within: "5 条路线都未超过 {limit} MB 的上限。",
+        drop: "从「{from}」到「{to}」之间，有 {count} 次会话结束。",
+        initial: "有 {count} 次会话从查看路线开始。",
+        ruleExample: ["把移动网络提醒上限改成 25 MB。", "已更新需求和报告。"],
+        retryExample: ["恢复连接后自动重试。", "下载现在会自动继续。"],
+        screenExample: ["放大「已保存」页面。", "现在可以在「已保存」上添加备注。"],
+        colorExample: ["把主色改成 Creek。", "已更新按钮和视频的最后一个镜头。"],
+        limitExample: ["在哪里检查下载上限？", "shouldAsk 函数会比较文件大小和文档中设置的上限。"],
+        sizeExample: ["显示不含照片的总量。", "报告现在只统计地图和海拔数据。"],
+        sheetExample: ["把 Pine Loop 的照片压缩到 4 MB。", "已更新 D2 并重新计算总量。"],
+        speedExample: ["显示 1 Mbps 下的 Pine Loop。", "图表对比了含照片和不含照片的用时。"],
+        networkExample: ["只显示移动网络会话。", "图表已筛选为仅显示移动网络。"],
+        filmExample: ["把片尾改成「{title}」", "已更新最后一个镜头的标题。"],
+      },
+      example: "和 Agent 一起为徒步应用 Weekend Atlas 加上离线地图，直接动手改它做的每份文件。",
+      first: "从第一份",
+      draft: "草稿",
+      to: "到能用的",
+      app: "应用。",
+      start: "回到起点",
+      steps: ["规划", "设计", "开发", "分析", "发布"],
+      titles: [
+        "没信号时，地图怎么办？",
+        "先走一遍保存流程。",
+        "让收藏按钮真的能用。",
+        "让地图下载更快。",
+        "用短片介绍新功能。",
       ],
+      plan: [
+        "像用 Word 一样，在{docs}里和 Agent 一起修改下载规则。",
+        "在{board}上画出断网后的操作流程。",
+      ],
+      design: [
+        "在{design}里把界面连成可以点击的原型。",
+        "在{styles}里统一管理项目的颜色和按钮样式。",
+      ],
+      develop: [
+        "让 Agent 实现离线保存，在{changes}里逐行检查代码。",
+        "再用聊天旁的虚拟手机，也就是{simulator}，试试收藏按钮。",
+      ],
+      analyze: [
+        "像用 Excel 一样，在{sheets}里计算每条路线占用的空间。",
+        "{data}把这些数字变成可以筛选、点开查看的图表。",
+      ],
+      launch: [
+        "让 Agent 用 Bottega 的视频编辑器 {motion} 剪一支发布短片。",
+        "点聊天里的时间跳到对应片段，也可以拖动播放头逐帧查看。",
+      ],
+      tools: [
+        "文档",
+        "白板",
+        "设计画布",
+        "设计系统",
+        "更改",
+        "模拟器",
+        "表格",
+        "数据分析",
+        "Motion",
+      ],
+      planning: ["编写需求", "画保存流程"],
+      reports: ["对比下载大小", "调整存储估算", "估算等待时间", "查看流失步骤"],
+      shortReports: ["大小", "估算", "速度", "流失"],
+      base: "Base 是一个数据库，多个 Agent 可以在里面共用同一张路线表。",
+      play: ["试用原型", "收藏 Pine Loop，再去收藏页找它。写代码前就能试完整个流程。"],
+      color: ["试试溪蓝", "试试松绿", "选一次颜色，这里的按钮和视频最后一幕会一起变。"],
+      code: ["检查下载规则", "绿色是 Agent 新增的代码。这行用的是你在文档里设的上限。"],
+      save: [
+        "试试模拟器",
+        "查看提示",
+        "再试一次",
+        "点收藏，试试文档里的 {limit} MB 规则。",
+        "文件有 {size} MB，超过 {limit} MB 上限，应用会先询问。",
+        "已收藏 Pine Loop。改改文档里的上限再试试。",
+      ],
+      limit: [
+        "直接改 Agent 的草稿",
+        "Pine Loop 有 {size} MB。改成 {trial} MB，模拟器就能直接保存。",
+        "把上限调到 {size} MB 以下，看看模拟器怎么提示。",
+      ],
+      retry: [
+        "开启自动重试",
+        "改为手动重试",
+        "改掉这一步，信号恢复后就自动继续下载。",
+        "让徒步者自己决定何时继续。地图会留在屏幕上。",
+      ],
+      sizes: [
+        "去掉照片",
+        "加回照片",
+        "只保留地图和海拔信息，看看哪些路线能控制在 {limit} MB 以内。",
+        "加回照片，看看哪些路线会超过虚线。",
+      ],
+      sheet: ["把 D2 改成 {size} MB", "修改照片大小，E2 的合计和下载图表会一起更新。"],
+      speed: ["试试 {rate} Mbps", "网速为 {rate} Mbps 时需要 {time}。拖动滑块试试其他网速。"],
+      network: [
+        "只看移动网络",
+        "对比 Wi-Fi",
+        "从打开到保存路线，哪一步流失的人最多？",
+        "对比两种网络下完成保存的人数。",
+      ],
+      film: [
+        "跳到 0:06",
+        "回到开头",
+        "点聊天里的时间就能看到那一幕。收藏里有 Pine Loop 吗？",
+        "回到开头，点播放看完整短片。",
+      ],
+      end: ["接下来，想做什么？", "用 Open Artifact 起草第一版，再和 Agent 一起完善它。"],
     },
   },
   demo: {
@@ -1813,70 +1781,6 @@ export const zhCN = {
         request: "把这些票据记进我的{table}。",
         reply: "已在 Base 的{table}里新增 16 行，合计 {sum}。下次任何 Agent 都能直接读到。",
         link: "打开表格",
-      },
-    },
-    reviewUi: {
-      chatTitle: "验收 Weekend Atlas",
-      openMapLink: "打开验收地图",
-      viewerTitle: "Weekend Atlas · 路线详情验收",
-      viewerSubtitle: "iOS 26 · 离线单包",
-      themeLight: "浅色画布",
-      themeDark: "深色画布",
-      evidenceLabel: "证据清单",
-      verifiedBadge: "已验证",
-      testedBadge: "已实测",
-      chats: {
-        journey: {
-          request: "/review-ui 帮我跑一遍 Weekend Atlas 探索、详情与收藏流程，生成验收地图。",
-          reply:
-            "已在 iPhone 18 Pro 模拟器实跑 3 个主屏，成对保存浅/深截图并在右侧浏览器打开离线验收地图。",
-        },
-        branch: {
-          request: "/review-ui 再检查弱网断连重试和收藏空状态，不要跳过异常态。",
-          reply:
-            "已展开 02 Trail 下的异常分支：弱网加载失败保留缓存并给出重试入口，收藏空状态正确引导回 Explore。",
-        },
-        evidence: {
-          request: "/review-ui 整理一份证据清单，明确写清楚哪些测过、哪些没测到。",
-          reply:
-            "已输出 REVIEW.md 与 journey.json：实测 5 个状态通过 SHA-256 校验，真实扣款因无沙盒凭据标记为未验证。",
-        },
-      },
-      screens: {
-        explore: "首屏路线列表 · 402×874",
-        trail: "详情与收藏 · 分支起点",
-        saved: "收藏列表 · 离线缓存",
-      },
-      edges: ["点路线", "点收藏"],
-      branchPill: "↳ 分支：弱网加载失败与重试 · 空状态（+2 节点）",
-      branchMeta: "5 张真实截图 · 0 伪造",
-      branchPanelTitle: "02 Trail · 异常与边界分支（已展开 2 项）",
-      branchPanelTag: "诚实录制",
-      branches: [
-        {
-          title: "弱网加载失败",
-          body: "断网后保留已读海拔信息，顶部出现「网络中断 · 点击重试」条，不白屏。",
-        },
-        {
-          title: "收藏夹空状态",
-          body: "清空全部收藏后展示空态说明与「去发现路线」按钮，点击跳回 01 Explore。",
-        },
-      ],
-      evidence: {
-        title: "Evidence · 诚实证据清单",
-        subtitle: "Weekend Atlas · commit 8d4f2a1 · iPhone 18 Pro (402×874)",
-        fixtureBadge: "Fixture 数据",
-        verifiedHeading: "已实测验证 (3)",
-        verified: [
-          "Explore → Trail → Saved 完整主路径点击与页面切换",
-          "3 个主屏幕成对截取浅色 / 深色真图（零滤镜伪造）",
-          "断网异常提示与一键重试恢复、收藏夹空状态引导",
-        ],
-        unverifiedHeading: "未验证与环境限制 (2)",
-        unverified: "Apple Pay 真实扣款回调（本地缺少线上沙盒凭据）",
-        limitation: "路线数据来自本地种子 Fixture，非线上实时天气接口",
-        runtime: "runtime: Bottega Device Panel",
-        checksum: "locale: zh-CN · SHA-256 已校验",
       },
     },
     baseVisual: {

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses Locale, slug, SiteCatalog, createDemoData, readBlogPost, readBlogPosts, resolveRelatedPosts, MdxContent, FeatureSidebar, DownloadSection, icons, and site chrome.
- * [OUTPUT]: Exports BlogPostPageView rendering one MDX blog post with topic breadcrumb link, updated date, sticky right-rail TOC + Author profile, full-width Keep reading cover band, and closing DownloadSection.
+ * [OUTPUT]: Exports BlogPostPageView rendering one MDX blog post in the Atelier Tactile layout: prominent top-left back keycap, deduplicated centered masthead, framed architectural cover plate, 700px prose with sticky right-rail TOC + single Author card, full-bleed Keep reading vellum band, and closing DownloadSection.
  * [POS]: Locale-neutral Blog article composition.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -62,49 +62,72 @@ export async function BlogPostPageView({ locale, slug }: { locale: Locale; slug:
         features={featuresFor(catalog)}
         currentPath={logicalPath}
       />
-      <main>
+      <main className="blog-post-page">
+        <div className="blog-atelier-sky" aria-hidden="true" />
+        <div className="blog-atelier-dots" aria-hidden="true" />
+
+        <header className="blog-post-masthead">
+          <div className="blog-post-topbar">
+            <Link className="blog-back-btn" href={localizedPath(locale, "/blog/")}>
+              <Stroke d={D.arrowLeft} size={15} width={1.9} />
+              <span>{copy.related.allPosts}</span>
+            </Link>
+          </div>
+
+          <div className="blog-post-masthead-copy">
+            <div className="blog-post-meta">
+              {post.category ? (
+                <Link
+                  className="blog-post-cat"
+                  href={localizedPath(locale, blogTopicLogicalPath(post.topic))}
+                >
+                  {post.category}
+                </Link>
+              ) : null}
+              {post.category && post.date ? (
+                <span className="blog-meta-sep" aria-hidden="true">
+                  ·
+                </span>
+              ) : null}
+              {post.date ? (
+                <time className="mono blog-post-date" dateTime={post.date}>
+                  {post.date}
+                </time>
+              ) : null}
+              {post.updated && post.updated !== post.date ? (
+                <>
+                  <span className="blog-meta-sep" aria-hidden="true">
+                    ·
+                  </span>
+                  <time className="mono blog-post-date" dateTime={post.updated}>
+                    {copy.updatedLabel.replaceAll("{date}", post.updated)}
+                  </time>
+                </>
+              ) : null}
+              {post.readingTime ? (
+                <>
+                  <span className="blog-meta-sep" aria-hidden="true">
+                    ·
+                  </span>
+                  <span>{post.readingTime}</span>
+                </>
+              ) : null}
+            </div>
+
+            <h1>{post.title}</h1>
+            <p className="blog-post-deck">{post.description}</p>
+          </div>
+
+          {post.cover ? (
+            <div className="blog-post-cover" aria-hidden="true">
+              <img src={post.cover} alt="" width={1280} height={720} decoding="async" />
+            </div>
+          ) : null}
+        </header>
+
         <div className="feature-layout blog-layout">
           <article className="feature-article blog-article">
             <div className="blog-article-inner">
-              <p className="mono eyebrow">
-                <Link href={localizedPath(locale, "/blog/")}>{copy.eyebrow}</Link>
-                {post.category ? (
-                  <>
-                    {" / "}
-                    <Link href={localizedPath(locale, blogTopicLogicalPath(post.topic))}>
-                      {post.category}
-                    </Link>
-                  </>
-                ) : null}
-              </p>
-              <h1>{post.title}</h1>
-              <p className="feature-deck">{post.description}</p>
-              <div className="mono blog-post-meta">
-                <span>{post.author}</span>
-                {post.date ? (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <time dateTime={post.date}>{post.date}</time>
-                  </>
-                ) : null}
-                {post.updated && post.updated !== post.date ? (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <time dateTime={post.updated}>
-                      {copy.updatedLabel.replaceAll("{date}", post.updated)}
-                    </time>
-                  </>
-                ) : null}
-                {post.readingTime ? (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span>{post.readingTime}</span>
-                  </>
-                ) : null}
-              </div>
-
-              <div className="blog-post-divider" />
-
               <MdxContent source={post.body} locale={locale} catalog={catalog} demo={demo} />
             </div>
           </article>
@@ -114,7 +137,7 @@ export async function BlogPostPageView({ locale, slug }: { locale: Locale; slug:
               <FeatureSidebar label={catalog.features.onThisPage} sections={post.headings} />
               {post.author === "Jimmy" ? (
                 <aside className="blog-author-card" aria-label={copy.authorCard.eyebrow}>
-                  <p className="blog-author-eyebrow">{copy.authorCard.eyebrow}</p>
+                  <p className="mono blog-author-eyebrow">{copy.authorCard.eyebrow}</p>
                   <div className="blog-author-profile">
                     <img
                       className="blog-author-avatar"
@@ -184,10 +207,20 @@ export async function BlogPostPageView({ locale, slug }: { locale: Locale; slug:
                       </div>
                     ) : null}
                     <div className="blog-related-copy">
-                      <div className="mono blog-related-meta">
-                        {item.category ? <span>{item.category}</span> : null}
-                        {item.category && item.date ? <span aria-hidden="true">·</span> : null}
-                        {item.date ? <time dateTime={item.date}>{item.date}</time> : null}
+                      <div className="blog-related-meta">
+                        {item.category ? (
+                          <span className="blog-card-cat">{item.category}</span>
+                        ) : null}
+                        {item.category && item.date ? (
+                          <span className="blog-meta-sep" aria-hidden="true">
+                            ·
+                          </span>
+                        ) : null}
+                        {item.date ? (
+                          <time className="mono" dateTime={item.date}>
+                            {item.date}
+                          </time>
+                        ) : null}
                       </div>
                       <h3 className="blog-related-title">{item.title}</h3>
                       <p className="blog-related-desc">{item.metaDescription}</p>

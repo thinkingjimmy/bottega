@@ -8,7 +8,7 @@
 @import "./nav-artwork.css";
 
 .nav-menu {
-  height: 32px;
+  height: 36px;
   min-width: 0;
 }
 .nav-menu summary {
@@ -21,12 +21,12 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 32px;
+  height: 36px;
   max-width: 100%;
-  padding: 0 12px;
+  padding: 0 13px;
   border-radius: 8px;
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 500;
   cursor: pointer;
   user-select: none;
@@ -41,7 +41,7 @@
 }
 .nav-trigger:hover,
 .nav-menu[open] .nav-trigger {
-  background: var(--ground-2);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
   color: var(--ink);
 }
 .nav-trigger > svg {
@@ -56,14 +56,16 @@
   display: none;
 }
 
-/* Anchor the panel to the sticky header so its center stays put in every language. */
-.site-header nav:has(.nav-menu[open])::before {
+/* Anchor the backdrop scrim behind the floating header bar when the Features panel opens. */
+.site-header:has(.nav-menu[open])::before {
   content: "";
   position: fixed;
-  inset: var(--site-header-height) 0 0;
-  background: color-mix(in srgb, var(--ground) 36%, transparent);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
+  inset: 0;
+  z-index: 1;
+  background: color-mix(in srgb, var(--ground) 38%, transparent);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  pointer-events: none;
 }
 
 .nav-menu-panel {
@@ -74,21 +76,18 @@
   --nav-shadow: 0 1px 2px #0001, 0 6px 18px -6px #0002;
   position: absolute;
   z-index: 20;
-  top: calc(100% + 5px);
+  top: calc(100% + 10px);
   inset-inline: 6px;
   max-width: 792px;
   margin-inline: auto;
-  max-height: calc(100dvh - var(--site-header-height) - 16px);
+  max-height: calc(100dvh - var(--site-header-height) - 24px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   border: 1px solid var(--line);
-  border-radius: 15px;
+  border-radius: 16px;
   background: var(--surface-2);
-  box-shadow:
-    0 1px 2px #0001,
-    0 5px 12px -5px #00000012,
-    0 20px 42px -10px #0002;
+  box-shadow: var(--shadow-window);
   font-size: 14px;
   line-height: 1.4;
   letter-spacing: -0.01em;

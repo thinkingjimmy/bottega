@@ -1,21 +1,23 @@
 /**
- * [INPUT]: Uses SiteCatalog, page structured data, the hero sky and preview, home sections, and LazyAppsSection behind BOTTEGA_HIDDEN_FEATURES.
- * [OUTPUT]: Exports the localized homepage with its animated hero and static JSON-LD.
- * [POS]: Locale-neutral home composition and section visibility
+ * [INPUT]: Uses SiteCatalog, localizedPath, page structured data, HeroShowcase, dual hero CTAs, home sections, and LazyAppsSection behind BOTTEGA_HIDDEN_FEATURES.
+ * [OUTPUT]: Exports the localized homepage with its Atelier Tactile hero and static JSON-LD.
+ * [POS]: Locale-neutral home composition and section visibility.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import "@/app/styles/routes/home.css";
+import Link from "next/link";
 import { createDemoData } from "@/lib/agents";
-import { getCatalog, type Locale } from "@/lib/i18n";
+import { getCatalog, localizedPath, type Locale } from "@/lib/i18n";
 import { DownloadButton } from "../download";
 import { DownloadSection } from "../download-section";
-import { Hero, HeroSky } from "../hero";
+import { HeroShowcase } from "../hero";
 import { AgentsSection } from "../home/agents-section";
 import { LazyAppsSection } from "../home/apps-section-lazy";
 import { FaqSection } from "../home/faq-section";
 import { TrustSection } from "../home/trust-section";
 import { WorkflowSection } from "../home/workflow-section";
+import { D, Stroke } from "../icons";
 import { SiteFooter } from "../site-footer";
 import { SiteHeader } from "../site-header";
 import { featuresFor } from "../features/catalog";
@@ -35,16 +37,19 @@ export function HomePageView({ locale }: { locale: Locale }) {
       <SiteHeader locale={locale} catalog={catalog} features={features} />
       <main>
         <section className="site-hero" id="top" aria-labelledby="hero-title">
-          <HeroSky />
-          <div className="hero-intro">
-            <h1 id="hero-title">
-              <span className="hero-title-line">{hero.title[0]}</span>{" "}
-              <span className="hero-title-line">{hero.title[1]}</span>
-            </h1>
-            <p>{hero.description}</p>
-            <DownloadButton copy={catalog.download} variant="hero" />
-          </div>
-          <Hero demo={demo} copy={hero} />
+          <HeroShowcase
+            demo={demo}
+            copy={hero}
+            actions={
+              <>
+                <DownloadButton copy={catalog.download} variant="hero" />
+                <Link className="hero-secondary-cta" href={localizedPath(locale, "/design-notes/")}>
+                  <span>{hero.designDetailsCta}</span>
+                  <Stroke d={D.arrowRight} size={14} width={2} />
+                </Link>
+              </>
+            }
+          />
         </section>
         <div className="content">
           <WorkflowSection demo={demo} catalog={catalog} locale={locale} />

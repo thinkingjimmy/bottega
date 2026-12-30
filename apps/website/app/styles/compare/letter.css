@@ -1,0 +1,97 @@
+/**
+ * [INPUT]: Site colors, the Caveat signature font and the Special Thanks envelope.
+ * [OUTPUT]: Left-aligned letter to the T3 Code contributors.
+ * [POS]: Between the introduction and the choice section on /compare/t3-code/.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.compare-letter {
+  position: relative;
+  margin-top: clamp(32px, 3.1vw, 44px);
+  padding: 32px 43px 27px;
+  color: var(--ink);
+  background: linear-gradient(164deg, var(--ground), color-mix(in srgb, var(--card) 92%, #efe5cb));
+  border-radius: 7px;
+  box-shadow:
+    0 0 0 1px #4a3a2014,
+    0 2px 2px #16202f09,
+    0 6px 12px -5px #29354d12,
+    0 22px 40px -22px #273e5a35;
+  font-size: 17px;
+  letter-spacing: -0.009em;
+  line-height: 1.58;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+[data-theme="dark"] .compare-letter {
+  background: linear-gradient(164deg, var(--surface-2), var(--surface));
+  box-shadow:
+    0 0 0 1px var(--line-2),
+    0 12px 28px -9px #0008;
+}
+.compare-envelope {
+  display: block;
+  position: absolute;
+  top: -11px;
+  inset-inline-end: 24px;
+  width: 76px;
+  min-height: 44px;
+  border-radius: 6px;
+  transform: rotate(9deg);
+  transition: transform 0.24s var(--ease-spring);
+}
+.compare-envelope img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 1px 1px #1318221c) drop-shadow(0 5px 4px #11244026);
+}
+.compare-envelope:is(:hover, :focus-visible) {
+  transform: translateY(-3px) rotate(4deg);
+}
+.compare-envelope:active {
+  transform: rotate(6deg) scale(0.96);
+}
+.compare-letter p {
+  max-width: 78ch;
+}
+.compare-letter p:first-of-type {
+  padding-inline-end: 60px;
+  font-weight: 540;
+  text-wrap: balance;
+  margin-bottom: 12px;
+}
+.compare-letter p:last-child {
+  margin-top: 16px;
+}
+.compare-letter p span {
+  display: block;
+  width: fit-content;
+  margin-top: 1px;
+  font: 550 35px/1.05 var(--font-hand);
+  color: var(--cobalt-ink);
+  transform: rotate(-4deg);
+}
+@media (max-width: 640px) {
+  .compare-letter {
+    margin-top: 32px;
+    padding: 24px 22px 23px;
+    font-size: 15.5px;
+    line-height: 1.52;
+  }
+  .compare-letter p:first-of-type {
+    padding-inline-end: 31px;
+    margin-bottom: 11px;
+  }
+  .compare-envelope {
+    width: 55px;
+    inset-inline-end: 12px;
+    top: -10px;
+  }
+  .compare-letter p:last-child {
+    margin-top: 14px;
+  }
+  .compare-letter p span {
+    font-size: 31px;
+  }
+}

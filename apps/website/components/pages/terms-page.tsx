@@ -1,128 +1,44 @@
 /**
- * [INPUT]: Uses one Locale, its SiteCatalog terms section, page structured data, LegalText, icons, next/link, localizedPath, and shared site chrome
- * [OUTPUT]: Exports TermsPageView: the terms of service and no-refund policy as numbered anchored sections for all five locales; the section on paid plans links to the pricing page, where the prices are
- * [POS]: Locale-neutral terms of service page composition matching PrivacyPageView's layout and linking to the privacy policy
+ * [INPUT]: Uses the localized terms, public section anchors and the shared legal page.
+ * [OUTPUT]: Renders the terms of service with an illustrated link to the first section.
+ * [POS]: Public terms page for all website locales, including the refund anchor used by Pricing.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import Link from "next/link";
-import { getCatalog, localizedPath, type Locale } from "@/lib/i18n";
-import { featuresFor } from "../features/catalog";
-import { D, Stroke } from "../icons";
-import { SiteFooter } from "../site-footer";
-import { SiteHeader } from "../site-header";
-import { LegalText } from "./legal-text";
-import { PageStructuredData } from "./structured-data";
+import type { Locale } from "@/lib/i18n";
+import { LegalPage } from "./legal-page";
+import art from "./legal-art.module.css";
 
-const LOGICAL_PATH = "/terms-of-service/";
-
-const SECTION_IDS = [
-  "scope",
-  "usage-rules",
-  "licenses",
-  "billing",
-  "refunds",
-  "breach",
-  "liability",
-  "changes",
+const SECTIONS = [
+  { id: "scope" },
+  { id: "usage-rules" },
+  { id: "licenses" },
+  { id: "billing" },
+  { id: "refunds" },
+  { id: "breach" },
+  { id: "liability" },
+  { id: "changes" },
 ] as const;
 
 export function TermsPageView({ locale }: { locale: Locale }) {
-  const catalog = getCatalog(locale);
-  const copy = catalog.terms;
-
   return (
-    <div className="content">
-      <PageStructuredData
-        locale={locale}
-        logicalPath={LOGICAL_PATH}
-        catalog={catalog}
-        title={copy.metaTitle}
-        description={copy.metaDescription}
-      />
-      <SiteHeader locale={locale} catalog={catalog} features={featuresFor(catalog)} />
-      <main>
-        <section className="section" style={{ paddingTop: 96 }}>
-          <div className="wrap">
-            <p className="mono eyebrow">{copy.eyebrow}</p>
-            <h1 style={{ fontSize: 56, lineHeight: 1.03, maxWidth: "18ch", marginBottom: 22 }}>
-              {copy.title}
-            </h1>
-            <p style={{ fontSize: 18, lineHeight: 1.62, color: "var(--ink-2)", maxWidth: "62ch" }}>
-              {copy.introduction}
-            </p>
-            <div style={{ marginTop: 56 }}>
-              {copy.sections.map((section, index) => (
-                <article
-                  className="entry"
-                  id={SECTION_IDS[index]}
-                  key={section.title}
-                  style={{ scrollMarginTop: 88 }}
-                >
-                  <div>
-                    <p className="mono" style={{ fontSize: 13, color: "var(--ink-3)" }}>
-                      {String(index + 1).padStart(2, "0")}
-                    </p>
-                  </div>
-                  <div>
-                    <h2 style={{ fontSize: 22, lineHeight: 1.3, marginBottom: 16 }}>
-                      {section.title}
-                    </h2>
-                    {section.paragraphs.map((paragraph) => (
-                      <p
-                        key={paragraph}
-                        style={{
-                          marginTop: 0,
-                          marginBottom: 16,
-                          fontSize: 15.5,
-                          lineHeight: 1.62,
-                          color: "var(--ink-2)",
-                        }}
-                      >
-                        {paragraph}
-                      </p>
-                    ))}
-                    <ul>
-                      {section.items.map((item) => (
-                        <li key={item}>
-                          <LegalText text={item} />
-                        </li>
-                      ))}
-                    </ul>
-                    {SECTION_IDS[index] === "billing" ? (
-                      <Link
-                        className="legal-related-link"
-                        href={localizedPath(locale, "/pricing/")}
-                        style={{ marginTop: 18 }}
-                      >
-                        <span>{copy.pricingLink}</span>
-                        <Stroke d={D.arrowRight} size={14} width={1.8} />
-                      </Link>
-                    ) : null}
-                  </div>
-                </article>
-              ))}
-            </div>
-            <div className="legal-footer">
-              <div />
-              <div className="legal-footer-body">
-                <div className="legal-related">
-                  <p className="legal-related-copy">{copy.privacyNote}</p>
-                  <Link
-                    className="legal-related-link"
-                    href={localizedPath(locale, "/privacy-policy/")}
-                  >
-                    <span>{copy.privacyLink}</span>
-                    <Stroke d={D.arrowRight} size={14} width={1.8} />
-                  </Link>
-                </div>
-                <p className="mono legal-updated">{copy.updated}</p>
-              </div>
-            </div>
-          </div>
-        </section>
-      </main>
-      <SiteFooter locale={locale} logicalPath={LOGICAL_PATH} catalog={catalog} />
-    </div>
+    <LegalPage locale={locale} kind="terms" sections={SECTIONS} illustrationTarget="scope">
+      <span className={art.papers} aria-hidden="true">
+        <i className={art.back} />
+        <i className={art.front}>
+          <i className={art.rules} />
+          <svg viewBox="0 0 45 20" fill="none">
+            <path
+              d="M2 14C7 11 20 0 16 2S4 17 8 17C10 17 17 7 19 7C21 7 14 16 16 15L25 9C29 7 19 15 36 11M26 16L42 13"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </i>
+        <i className={art.ribbon} />
+      </span>
+    </LegalPage>
   );
 }

@@ -1,13 +1,13 @@
 /**
  * [INPUT]: Uses locale/feature static params, localized metadata, and FeaturePageView
- * [OUTPUT]: Statically renders sixteen canonical locale-prefixed feature pages
+ * [OUTPUT]: Statically renders the locale-prefixed routes in the feature catalog
  * [POS]: Canonical non-English feature route
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { notFound } from "next/navigation";
 import { FeaturePageView } from "@/components/pages/feature-page";
-import { FEATURE_SLUGS, featureBySlug, featureOpenGraphImage } from "@/components/features/catalog";
+import { FEATURE_SLUGS, featureBySlug } from "@/components/features/catalog";
 import { getCatalog, parseLocale } from "@/lib/i18n";
 import { buildMetadata } from "@/lib/i18n/metadata";
 
@@ -29,7 +29,6 @@ export async function generateMetadata({ params }: Props) {
     title: catalog.features[feature.slug].metaTitle,
     description: catalog.features[feature.slug].metaDescription,
     catalog,
-    image: featureOpenGraphImage(feature),
   });
 }
 

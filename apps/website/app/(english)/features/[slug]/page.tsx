@@ -1,12 +1,12 @@
 /**
  * [INPUT]: Uses feature static params, the English catalog, canonical metadata, and FeaturePageView
- * [OUTPUT]: Statically renders four unprefixed English feature routes
+ * [OUTPUT]: Statically renders the unprefixed English routes in the feature catalog
  * [POS]: Canonical English and x-default feature entry
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { FeaturePageView } from "@/components/pages/feature-page";
-import { FEATURE_SLUGS, featureBySlug, featureOpenGraphImage } from "@/components/features/catalog";
+import { FEATURE_SLUGS, featureBySlug } from "@/components/features/catalog";
 import { getCatalog } from "@/lib/i18n";
 import { buildMetadata } from "@/lib/i18n/metadata";
 
@@ -25,7 +25,6 @@ export async function generateMetadata({ params }: Props) {
     title: catalog.features[feature.slug].metaTitle,
     description: catalog.features[feature.slug].metaDescription,
     catalog,
-    image: featureOpenGraphImage(feature),
   });
 }
 

@@ -24,16 +24,14 @@ export function AppInstallPageView({
   const logicalPath = `/apps/install/${packageId}/`;
 
   return (
-    <div className="auth-return-page">
+    <>
       <SiteHeader locale={locale} catalog={catalog} features={featuresFor(catalog)} />
-      <main className="auth-return-main">
-        <AppInstallHandoff
-          packageId={packageId}
-          copy={catalog.appInstall}
-          downloadHref={localizedPath(locale, "/")}
-        />
-      </main>
+      <AppInstallHandoff
+        packageId={packageId}
+        copy={catalog.appInstall}
+        downloadHref={localizedPath(locale, "/")}
+      />
       <SiteFooter locale={locale} logicalPath={logicalPath} catalog={catalog} />
-    </div>
+    </>
   );
 }

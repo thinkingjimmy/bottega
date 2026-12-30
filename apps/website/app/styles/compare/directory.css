@@ -1,0 +1,230 @@
+/**
+ * [INPUT]: Shared comparison styles and the site's display and keycap tokens.
+ * [OUTPUT]: Interactive paired marks and a responsive product directory.
+ * [POS]: Styles for the comparison overview.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+@import "./compare.css";
+
+.compare-hub {
+  padding-block: clamp(44px, 5.6vw, 80px) clamp(68px, 7.5vw, 108px);
+}
+
+.compare-hub h1 {
+  font-size: clamp(36px, 1.4rem + 2.75vw, 62px);
+}
+
+.compare-hub h1:is(:lang(zh), :lang(ja)) {
+  font-size: min(7.7vw, clamp(30px, 1.2rem + 2.4vw, 54px));
+  font-weight: 500;
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+
+.compare-hub .compare-intro p {
+  max-width: 63ch;
+  margin-top: 18px;
+}
+
+.compare-pair {
+  --icon-size: 0.83em;
+  display: inline-block;
+  position: relative;
+  width: 1.46em;
+  height: 0.94em;
+  min-height: 44px;
+  vertical-align: middle;
+  margin-inline-start: 0.25em;
+  border-radius: 12px;
+  transform: translateY(-0.05em);
+}
+
+.compare-pair .compare-icon {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-51%) rotate(-8deg);
+}
+
+.compare-pair .compare-icon + .compare-icon {
+  left: 0.59em;
+  transform: translateY(-42%) rotate(8deg);
+}
+
+.compare-pair:is(:hover, :focus-visible) .compare-icon:first-child {
+  transform: translate(-0.065em, -57%) rotate(-13deg);
+}
+
+.compare-pair:is(:hover, :focus-visible) .compare-icon:last-child {
+  transform: translate(0.085em, -48%) rotate(13deg);
+}
+
+.compare-pair:active {
+  transform: scale(0.97);
+}
+
+.compare-directory {
+  margin-top: clamp(28px, 3vw, 44px);
+}
+
+.compare-product {
+  --icon-size: 54px;
+  position: relative;
+  display: grid;
+  align-items: center;
+  column-gap: 24px;
+  grid-template-columns: var(--icon-size) minmax(194px, 24%) 1fr 48px;
+  padding: 30px 14px 30px 10px;
+  border-radius: 14px;
+  isolation: isolate;
+}
+
+.compare-product + .compare-product::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  height: 1px;
+  background: var(--line);
+}
+
+.compare-product::after {
+  content: "";
+  position: absolute;
+  inset: 3px -8px;
+  border-radius: 16px;
+  z-index: -1;
+  transition: background-color 180ms;
+}
+
+.compare-product h2 {
+  font-size: clamp(25px, 2.2vw, 31px);
+  line-height: 1.15;
+  letter-spacing: -0.028em;
+}
+
+.compare-product p {
+  color: var(--ink-2);
+  max-width: 62ch;
+  line-height: 1.55;
+  letter-spacing: -0.008em;
+  text-wrap: pretty;
+}
+
+.compare-brief {
+  display: none;
+}
+
+.compare-arrow {
+  width: 38px;
+  height: 36px;
+  justify-self: end;
+}
+
+.compare-product:is(:hover, :focus-visible)::after {
+  background: color-mix(in srgb, var(--sky-wash) 78%, var(--ground));
+}
+
+.compare-product:is(:hover, :focus-visible) .compare-icon {
+  transform: rotate(-5deg) translateY(-2px);
+}
+
+.compare-product:is(:hover, :focus-visible) .compare-arrow svg {
+  color: var(--cobalt-ink);
+  transform: translateX(2px);
+}
+
+.compare-product:active .compare-arrow {
+  transform: translateY(1px) scale(0.975);
+}
+
+[data-theme="dark"] .compare-hub .compare-icon {
+  box-shadow:
+    0 0 0 2px #414148,
+    0 0 0 3px #0004,
+    0 5px 18px #0008;
+}
+
+@media (max-width: 1030px) {
+  .compare-product {
+    column-gap: 20px;
+    padding-inline: 5px;
+  }
+}
+
+@media (max-width: 860px) {
+  .compare-product {
+    --icon-size: 46px;
+    grid-template-columns: 48px 1fr 40px;
+    row-gap: 6px;
+    padding-block: 24px;
+  }
+
+  .compare-product .compare-icon {
+    grid-row: 1 / 3;
+    align-self: start;
+  }
+
+  .compare-product h2,
+  .compare-product p {
+    grid-column: 2;
+  }
+
+  .compare-arrow {
+    grid-column: 3;
+    grid-row: 1 / 3;
+  }
+}
+
+@media (max-width: 640px) {
+  .compare-hub {
+    padding-top: 36px;
+  }
+  .compare-hub h1 {
+    font-size: clamp(32px, 9.8vw, 42px);
+    line-height: 1.09;
+  }
+  .compare-hub .compare-intro p {
+    margin-top: 16px;
+  }
+  .compare-directory {
+    margin-top: 22px;
+  }
+  .compare-product {
+    --icon-size: 36px;
+    grid-template-columns: 38px minmax(0, 1fr) 32px;
+    gap: 5px 14px;
+    padding: 21px 2px 22px;
+    min-height: 101px;
+  }
+  .compare-product .compare-icon {
+    align-self: center;
+  }
+  .compare-product h2 {
+    font-size: 23.5px;
+  }
+  .compare-product p {
+    font-size: 14.5px;
+    line-height: 1.4;
+  }
+  .compare-summary {
+    display: none;
+  }
+  .compare-brief {
+    display: block;
+  }
+  .compare-brief:lang(ja) {
+    word-break: keep-all;
+  }
+  .compare-arrow {
+    width: 31px;
+    height: 30px;
+    border-radius: 9px;
+  }
+  .compare-arrow svg {
+    width: 17px;
+    height: 17px;
+  }
+}

@@ -1,0 +1,383 @@
+/**
+ * [INPUT]: Site theme and Remote Control component markup.
+ * [OUTPUT]: Styles the ticket, deck link and moving train against the evening skyline.
+ * [POS]: Part of the Remote Control feature stylesheet.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.rc-page .commute-scenery {
+  --sky-high: #dcecff;
+  --sky-mid: #fff1e7;
+  --sky-low: #ffcc9d;
+  --sky-cloud: #fff;
+  --sky-0: #d1a6b3;
+  --sky-1: #ac9dbb;
+  --sky-2: #8193b4;
+  --tower-face: #9daac2;
+  --tower-side: #758bae;
+  --glasslit: #ffedc6;
+  --glassoff: #6885aa;
+  --rail-ink: #657a99;
+  --span-face: #abb7cc;
+  --span-edge: #7686a0;
+  position: absolute;
+  width: 100vw;
+  left: 50%;
+  top: 61px;
+  transform: translate(-50%, -63%);
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+  isolation: isolate;
+  mask-image: linear-gradient(transparent, #000 20%, #000 57%, #000b 67%, transparent 91%);
+  opacity: 0.93;
+}
+.rc-page .commute-scenery:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--ground) 24%, transparent) 12%,
+    color-mix(in srgb, var(--ground) 96%, transparent) 31%,
+    var(--ground) 42% 58%,
+    color-mix(in srgb, var(--ground) 96%, transparent) 69%,
+    color-mix(in srgb, var(--ground) 22%, transparent) 88%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(#000 51%, transparent 87%);
+}
+.rc-page .city-scene {
+  width: 100%;
+  display: block;
+  max-width: none;
+  height: auto;
+  overflow: hidden;
+}
+.rc-page .atlas-desk .stage-wrap {
+  position: relative;
+  isolation: isolate;
+}
+.rc-page .rc-intro,
+.rc-page .screen-switch {
+  position: relative;
+  z-index: 2;
+}
+[data-theme="dark"] .rc-page .commute-scenery {
+  --sky-high: #101b34;
+  --sky-mid: #453547;
+  --sky-low: #98493d;
+  --sky-cloud: #6f6275;
+  --sky-0: #565578;
+  --sky-1: #48416c;
+  --sky-2: #212d48;
+  --tower-face: #25385a;
+  --tower-side: #1e2842;
+  --glasslit: #ffc68c;
+  --glassoff: #57637c;
+  --rail-ink: #37405b;
+  --span-face: #2b3550;
+  --span-edge: #152437;
+  opacity: 0.76;
+}
+[data-theme="dark"] .rc-page .moving-train {
+  filter: brightness(0.85) saturate(0.95);
+}
+.rc-page .screen-switch {
+  z-index: 3;
+}
+.rc-page .rc-intro .hero-title {
+  font-weight: 450;
+  letter-spacing: -0.033em;
+}
+.rc-page .hero-code-word .hero-code-stroke {
+  bottom: -0.039em;
+  left: -4%;
+  width: 106%;
+}
+.rc-page .train-pass,
+.rc-page .slide-stack {
+  position: relative;
+  display: inline-block;
+  font: inherit;
+  line-height: 1;
+  vertical-align: middle;
+  isolation: isolate;
+  cursor: pointer;
+}
+.rc-page .train-pass {
+  height: 0.78em;
+  width: 1.16em;
+  transform: translateY(-0.065em) rotate(-8deg);
+  margin: 0 0.015em;
+  transition: transform 0.3s var(--ease-spring);
+}
+.rc-page .train-pass:hover {
+  transform: translateY(-0.135em) rotate(-12deg) scale(1.065);
+}
+.rc-page .pass-face,
+.rc-page .pass-edge {
+  position: absolute;
+  display: block;
+  inset: 0;
+  border-radius: 0.118em;
+  background: linear-gradient(147deg, #62a5ff 3%, #215cef 55%, #1439ad);
+  box-shadow:
+    inset 0 0.022em 0.025em #ffffff64,
+    inset 0 -0.02em 0.028em #0819682b,
+    0 0.011em 0.01em 0.009em #153e9830,
+    0 0.04em 0.06em #151e3d25,
+    0 0.19em 0.31em -0.087em #0a399b49;
+}
+.rc-page .pass-edge {
+  background: linear-gradient(149deg, #ffd08c 12%, #ff935e 65%, #fc6743);
+  inset: 0.035em 0.025em -0.016em 0.008em;
+  transform: rotate(12deg) translateY(0.055em);
+  box-shadow: 0 0.03em 0.07em #9a533733;
+}
+.rc-page .pass-face {
+  overflow: hidden;
+}
+.rc-page .rail-icon {
+  position: absolute;
+  top: 0.05em;
+  left: 0.052em;
+  width: 0.52em;
+  display: block;
+}
+.rc-page .rail-icon svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.rc-page .rail-lines {
+  position: absolute;
+  left: 0.124em;
+  bottom: 0.11em;
+  display: flex;
+  gap: 0.055em;
+}
+.rc-page .rail-lines i {
+  height: 0.046em;
+  width: 0.4em;
+  background: #fff;
+  border-radius: 10px;
+}
+.rc-page .rail-lines i + i {
+  width: 0.17em;
+  opacity: 0.58;
+}
+.rc-page .stub {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 25%;
+  background: #fff2;
+  border-left: 0.021em dashed #ffffff9c;
+}
+.rc-page .stub i {
+  position: absolute;
+  inset: 12% 25%;
+  background: repeating-linear-gradient(
+    180deg,
+    white 0 0.034em,
+    transparent 0.034em 0.064em,
+    #fff 0.064em 0.079em,
+    transparent 0.079em 0.1em
+  );
+}
+.rc-page .slide-stack {
+  height: 0.82em;
+  width: 1.05em;
+  transform: translateY(-0.072em) rotate(6deg);
+  margin-left: 0.22em;
+  transition: transform 0.3s var(--ease-spring);
+}
+.rc-page .slide-stack > span,
+.rc-page .slide-stack > i {
+  display: block;
+  position: absolute;
+  inset: 3% 3% 1% 2%;
+  border-radius: 0.098em;
+  box-shadow:
+    0 0.01em 0.028em #2225,
+    0 0.1em 0.24em -0.04em #1739783a;
+}
+.rc-page .slide-stack > span:first-child {
+  inset: 1% 3% 12% -4%;
+  background: linear-gradient(153deg, #ffbf77, #ff744e);
+  transform: rotate(-19deg);
+}
+.rc-page .slide-stack > i {
+  background: linear-gradient(162deg, #619efc, #1149ed);
+  transform: rotate(-10deg) translate(-0.025em, -0.04em);
+}
+.rc-page .slide-stack > span.tiny-slide {
+  background: linear-gradient(#fff 18%, #f2f7ff);
+  padding: 0.095em 0.1em;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 0.013em #1112,
+    0 0.03em 0.07em #2232,
+    0 0.2em 0.37em -0.08em #22345c40;
+}
+.rc-page .tiny-slide > b,
+.rc-page .tiny-slide > em {
+  display: block;
+  background: #172549;
+  width: 49%;
+  height: 0.055em;
+  border-radius: 0.4em;
+}
+.rc-page .tiny-slide > em {
+  height: 0.03em;
+  background: #91a3c6;
+  margin-top: 0.046em;
+  width: 74%;
+}
+.rc-page .tiny-slide > span {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.047em;
+  margin-top: 0.055em;
+  height: 0.37em;
+  justify-content: space-between;
+}
+.rc-page .tiny-slide i {
+  height: 22%;
+  background: #acc7fc;
+  flex: 1;
+  border-radius: 0.02em;
+}
+.rc-page .tiny-slide i:nth-child(2) {
+  height: 36%;
+}
+.rc-page .tiny-slide i:nth-child(3) {
+  height: 46%;
+}
+.rc-page .tiny-slide i:nth-child(4) {
+  height: 61%;
+}
+.rc-page .tiny-slide i:nth-child(5) {
+  height: 73%;
+  background: #6c95fb;
+}
+.rc-page .tiny-slide i:last-child {
+  height: 100%;
+  background: #2657f1;
+}
+.rc-page .slide-stack:hover {
+  transform: translateY(-0.163em) rotate(10deg) scale(1.075);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rc-page .moving-train {
+    animation: rc-arrival 1.65s cubic-bezier(0.18, 0.56, 0.28, 1) both;
+  }
+  @keyframes rc-arrival {
+    from {
+      transform: translate(-60px, 0);
+    }
+    to {
+      transform: translate(0, 0);
+    }
+  }
+}
+@media (min-width: 1800px) {
+  .rc-page .commute-scenery {
+    width: 100vw;
+    max-width: none;
+  }
+  .rc-page .city-scene {
+    height: 790px;
+  }
+}
+@media (max-width: 1160px) {
+  .rc-page .commute-scenery {
+    top: 16px;
+  }
+  .rc-page .commute-scenery:after {
+    background: linear-gradient(90deg, transparent 0%, var(--ground) 25% 75%, transparent 100%);
+  }
+}
+@media (max-width: 660px) {
+  .rc-page .commute-scenery {
+    width: 115vw;
+    top: 125px;
+    opacity: 0.95;
+  }
+  .rc-page .rc-intro .hero-title {
+    font-size: clamp(32px, 9vw, 44px);
+  }
+  .rc-page .commute-scenery:after {
+    background: linear-gradient(90deg, transparent 1%, var(--ground) 37% 63%, transparent 99%);
+  }
+}
+@media (max-width: 359px) {
+  .rc-page .rc-intro .hero-title {
+    font-size: clamp(28px, 8.4vw, 31px);
+  }
+}
+.rc-page .section-display {
+  font-weight: 450;
+}
+.rc-page .at-chat .at-log .at-file {
+  white-space: nowrap;
+}
+.rc-page .request-draft p {
+  letter-spacing: -0.011em;
+  white-space: nowrap;
+}
+.rc-page .window .thread-card .title {
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+@media (max-width: 660px) {
+  .rc-page .rc-intro .lede {
+    max-width: 385px;
+  }
+  .rc-page .device-scene[data-device="phone"] .desk-page {
+    box-shadow: var(--shadow-plate);
+  }
+}
+.rc-page .at-hero-window .at-log .at-prompt {
+  max-width: 94%;
+}
+.rc-page .hero-title .train-pass {
+  margin-left: 0.04em;
+  margin-right: 0.034em;
+}
+.rc-page .commute-scenery .city-scene {
+  mask-image: linear-gradient(90deg, #000 7%, #000e 16%, #0001 39%, #0001 61%, #000e 84%, #000 93%);
+}
+.rc-page .stage-wrap .hardware .deck-view {
+  overflow: visible;
+}
+.rc-page .stage-wrap .hardware .reading-pane {
+  overflow: visible;
+}
+.rc-page .section-display {
+  letter-spacing: -0.031em;
+}
+.rc-page .window[data-focus="true"] .deck-view .page-box {
+  width: min(93cqw, calc((100cqh - 125px) * 1.333));
+}
+@media (max-width: 660px) {
+  .rc-page .commute-scenery {
+    width: 100vw;
+    top: 129px;
+    opacity: 1;
+  }
+  .rc-page .commute-scenery .city-scene {
+    transform-origin: 50% 56%;
+    transform: scaleY(1.18);
+  }
+  .rc-page .stage-tip {
+    margin-top: 13px;
+  }
+  .rc-page .rc-intro .lede {
+    padding: 0 6px;
+  }
+}

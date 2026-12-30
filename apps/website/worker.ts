@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Every page request to getbottega.app and www.getbottega.app, plus the static export bound as ASSETS
- * [OUTPUT]: A 301 to the canonical https www, renamed page, or trailing-slash URL, private no-store caching on /auth/ callbacks, the exported HTML with Referrer-Policy: no-referrer on the purchase return routes, or public HTML / Accept: text/markdown responses with Vary: Accept
+ * [OUTPUT]: Canonical redirects, private auth callbacks, no-referrer auth, checkout and install handoffs, and public HTML or Markdown with Vary: Accept
  * [POS]: Cloudflare Worker in front of the exported pages; wrangler.jsonc sends files past it, and public/_headers sets their headers
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -23,12 +23,15 @@ const PURCHASE_RETURN_PATH = "/purchase/done/";
 const APP_INSTALL_ROUTE_PREFIX = "/apps/install/";
 const NO_REFERRER = "no-referrer";
 
-// The checkout return and app install handoff pages are app-facing utility routes in each language.
-// They are never converted to Markdown and always send Referrer-Policy: no-referrer from the first
-// request (including 301 canonical redirects) so query parameters never leak to any other page.
-function isNoReferrerUtilityRoute(pathname: string): boolean {
+// Set the policy before the browser can preload assets with a handoff URL as the referrer.
+function handoffHeaders(pathname: string): Record<string, string> | null {
+  if (pathname.startsWith(AUTH_ROUTE_PREFIX)) {
+    return { "cache-control": AUTH_HTML_CACHE_CONTROL, "referrer-policy": NO_REFERRER };
+  }
   const logical = stripLocale(pathname);
-  return logical === PURCHASE_RETURN_PATH || logical.startsWith(APP_INSTALL_ROUTE_PREFIX);
+  return logical === PURCHASE_RETURN_PATH || logical.startsWith(APP_INSTALL_ROUTE_PREFIX)
+    ? { "referrer-policy": NO_REFERRER }
+    : null;
 }
 
 interface Env {
@@ -56,32 +59,20 @@ export default {
       url.protocol = "https:";
       url.host = CANONICAL_HOST;
       if (needsSlash) url.pathname += "/";
-      if (url.pathname.startsWith(AUTH_ROUTE_PREFIX)) {
+      const headers = handoffHeaders(url.pathname);
+      if (headers) {
         return new Response(null, {
           status: 301,
-          headers: {
-            location: url.toString(),
-            "cache-control": AUTH_HTML_CACHE_CONTROL,
-          },
-        });
-      }
-      if (isNoReferrerUtilityRoute(url.pathname)) {
-        return new Response(null, {
-          status: 301,
-          headers: { location: url.toString(), "referrer-policy": NO_REFERRER },
+          headers: { location: url.toString(), ...headers },
         });
       }
       return Response.redirect(url.toString(), 301);
     }
 
     const isReadMethod = request.method === "GET" || request.method === "HEAD";
-    const isAuthRoute = url.pathname.startsWith(AUTH_ROUTE_PREFIX);
-    const isNoReferrerUtility = isNoReferrerUtilityRoute(url.pathname);
+    const handoff = handoffHeaders(url.pathname);
     const wantsMarkdown =
-      !isAuthRoute &&
-      !isNoReferrerUtility &&
-      isReadMethod &&
-      prefersMarkdown(request.headers.get("accept"));
+      !handoff && isReadMethod && prefersMarkdown(request.headers.get("accept"));
 
     // Public HTML relies on Cloudflare Assets' deployment-aware edge cache and
     // browser ETag revalidation (`max-age=0, must-revalidate`) so deploys never
@@ -100,19 +91,9 @@ export default {
     const response = await env.ASSETS.fetch(assetRequest);
     const isHtml = (response.headers.get("content-type") ?? "").toLowerCase().includes("text/html");
 
-    if (isAuthRoute) {
+    if (handoff) {
       const headers = new Headers(response.headers);
-      headers.set("cache-control", AUTH_HTML_CACHE_CONTROL);
-      return new Response(response.body, {
-        status: response.status,
-        statusText: response.statusText,
-        headers,
-      });
-    }
-
-    if (isNoReferrerUtility) {
-      const headers = new Headers(response.headers);
-      headers.set("referrer-policy", NO_REFERRER);
+      for (const [name, value] of Object.entries(handoff)) headers.set(name, value);
       return new Response(response.body, {
         status: response.status,
         statusText: response.statusText,

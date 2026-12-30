@@ -1,175 +1,434 @@
 /**
- * [INPUT]: Uses site theme tokens (--ground, --ink, --ink-2, --line, --edge, --home-rail-w) and shared showcase stage rules from ./home/workflow-showcase.css and ./home/remote-agents-showcase.css.
- * [OUTPUT]: Styles the /features/why-all-in-one/ hero actions and 8 vertical rows matching the homepage split rail ratio (minmax(300px, var(--home-rail-w)) minmax(0, 1fr)).
- * [POS]: Dedicated presentation layer for AllInOneFeatureArticle, imported in app/globals.css after home showcase styles.
+ * [INPUT]: The shared hero, site and product tokens, and the five Pine Loop workspaces.
+ * [OUTPUT]: All-in-one page layout, map and trail navigation.
+ * [POS]: Feature route styles scoped to the Weekend Atlas project.
  * [PROTOCOL]: Update this header when making changes.
  */
+@import "./hero/sidebar-footer.css";
+@import "./all-in-one/workspace.css";
+@import "./all-in-one/hero.css";
+@import "./all-in-one/editors.css";
+@import "./all-in-one/develop.css";
+@import "./all-in-one/reports.css";
+@import "./all-in-one/launch.css";
 
-/* ── Hero headline & action row ──────────────────────────────── */
-/* Keep the homepage's deliberate two-line break intact on desktop. */
-.aio-landing .feature-hero-intro h1 {
-  max-inline-size: none;
+.atlas {
+  --route: #e24e1c;
+  --cart: #31533a;
+  --pen: #a93b12;
+  --marker: #fff1ad;
+  --edge-space: clamp(16px, 2.25vw, 31px);
+  position: relative;
+  isolation: isolate;
+  padding-bottom: 120px;
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  overflow-x: clip;
 }
-
-.aio-hero-actions {
+[data-theme="dark"] .atlas {
+  --route: #ff774a;
+  --cart: #b3c8af;
+  --pen: #ffad82;
+  --marker: #713718;
+}
+.at-map {
+  position: absolute;
+  inset: calc(-1 * var(--site-header-height)) calc(50% - 50vw) 0;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+}
+.at-map::before {
+  position: absolute;
+  content: "";
+  inset: 0;
+  background: url(/features/atlas/contours.webp) center top/100% auto repeat-y;
+  mask-image: linear-gradient(black calc(100% - 170px), transparent);
+}
+[data-theme="dark"] .at-map::before {
+  filter: invert(1) hue-rotate(180deg);
+  opacity: 0.72;
+  mix-blend-mode: screen;
+}
+.at-map svg {
+  position: absolute;
+  inset: 0;
+}
+.at-start,
+.at-ridge {
+  position: absolute;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px 24px;
-}
-
-.aio-hero-blog {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ink-2);
-  font-size: 14.5px;
-  font-weight: 500;
-  transition: color 140ms ease;
-}
-
-.aio-hero-blog:hover {
-  color: var(--ink);
-}
-
-.aio-hero-blog svg {
-  flex: none;
-  transition: transform 140ms ease;
-}
-
-.aio-hero-blog:hover svg {
-  transform: translate(1.5px, -1.5px);
-}
-
-/* ── Vertical rows matching homepage .wf-split column ratio ──── */
-.aio-rows {
-  display: flex;
-  flex-direction: column;
-}
-
-.aio-row {
-  display: grid;
-  grid-template-columns: minmax(300px, var(--home-rail-w)) minmax(0, 1fr);
-  align-items: stretch;
-}
-
-.aio-row + .aio-row {
-  border-block-start: 1px solid var(--line);
-}
-
-.aio-copy {
-  display: flex;
-  flex-direction: column;
+  gap: 10px;
   align-items: flex-start;
-  min-width: 0;
-  padding: 40px 28px 40px var(--edge);
+  font: 620 23px/1.1 var(--font-hand);
+  color: var(--cart);
+  z-index: 2;
+}
+.at-start {
+  top: 128px;
+  left: calc(50% - min(36vw, 660px));
+  padding: 12px;
+  transform: rotate(-6deg);
+}
+.at-start i {
+  width: 19px;
+  height: 19px;
+  border-radius: 100%;
   background: var(--ground);
+  border: 5px solid var(--route);
+  box-shadow: 0 0 0 3px var(--ground);
 }
-
-/* Row numbers stay pure ink (black on light, white on dark) with no layer prefix. */
-.aio-index {
-  margin: 0 0 12px;
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: 0.04em;
-  font-variant-numeric: tabular-nums;
+.at-start small,
+.at-ridge small {
+  display: block;
+  font: 450 11px/1.4 var(--font-mono);
+  margin-top: 5px;
 }
-
-.aio-copy h2 {
-  margin: 0;
-  color: var(--ink);
-  font-size: 24px;
-  font-weight: 600;
-  line-height: 1.24;
-  letter-spacing: -0.024em;
-  text-wrap: balance;
+.at-ridge {
+  top: 112px;
+  right: calc(50% - min(39vw, 720px));
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 20px;
+  opacity: 0.8;
+  transform: rotate(6deg);
 }
-
-.aio-copy > p:not(.aio-index) {
-  margin-top: 14px;
+.at-section {
+  position: relative;
+  width: min(1160px, 100vw - 244px);
+  margin: 144px auto 0;
+  scroll-margin-top: 28px;
+}
+#plan.at-section {
+  margin-top: 121px;
+}
+.at-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  margin: 0 var(--edge-space) 34px;
+  gap: 13px;
+}
+.at-intro h2 {
+  font-size: clamp(38px, 3.53vw, 50px);
+  font-weight: 450;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+.at-intro p {
+  max-width: min(100%, 634px);
   color: var(--ink-2);
-  font-size: 14.5px;
-  line-height: 1.66;
+  font-size: 17px;
+  line-height: 1.6;
+  letter-spacing: -0.01em;
   text-wrap: pretty;
 }
-
-.aio-copy > p:not(.aio-index) + p:not(.aio-index) {
-  margin-top: 12px;
+.at-intro b {
+  white-space: nowrap;
 }
-
-.aio-copy .feature-checks {
-  gap: 8px;
-  margin-top: 16px;
+.at-intro b {
+  font-weight: 600;
+  color: var(--ink);
 }
-
-.aio-copy .feature-checks li {
-  grid-template-columns: 15px minmax(0, 1fr);
+.at-intro .at-tool {
+  margin-right: 4px;
+  vertical-align: -0.12em;
+}
+.at-waypoint {
+  position: relative;
+  text-align: left;
+  z-index: 3;
+}
+.at-waypoint[open] {
+  z-index: 10;
+}
+.at-waypoint summary,
+.at-waypoint a,
+.at-waypoint strong {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font: 510 14px/1.4 var(--font-sans);
+  min-height: 42px;
+}
+.at-waypoint summary {
+  list-style: none;
+  border-radius: 27px;
+  cursor: pointer;
+  padding-right: 13px;
+  width: fit-content;
+}
+.at-waypoint summary::-webkit-details-marker {
+  display: none;
+}
+.at-waypoint small {
+  color: var(--ink-2);
+  font: 440 12px/1.3 var(--font-mono);
+}
+.at-waypoint summary small::before {
+  content: "·";
+  margin-right: 10px;
+}
+.at-waypoint summary:hover,
+.at-waypoint[open] summary,
+#design .at-waypoint summary,
+#analyze .at-waypoint summary {
+  background: var(--ground);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 2px 5px var(--line);
+}
+.at-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 4px solid white;
+  font: 560 15px var(--font-mono);
+  color: white;
+  background: linear-gradient(#ed581f, #d64619);
+  box-shadow:
+    inset 0 2px 2px #fff6,
+    0 0 0 1px #9d784966,
+    0 4px 12px #79431635;
+}
+.at-waypoint nav {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 10px);
+  width: 234px;
+  padding: 6px;
+  background: var(--ground);
+  border-radius: 15px;
+  box-shadow: var(--shadow-plate);
+}
+.at-waypoint :is(strong, a) {
+  padding: 0 12px;
+  border-radius: 9px;
+}
+.at-waypoint nav small {
+  margin-left: auto;
+}
+.at-waypoint a:hover,
+.at-waypoint a[aria-current] {
+  background: var(--app-accent);
+}
+.at-waypoint a:last-child {
+  color: var(--cobalt-ink);
+}
+.at-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--line-2);
+  margin: 0 0 26px;
+  position: relative;
+}
+.at-tabs button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 9px;
-  font-size: 13.5px;
-  line-height: 1.56;
+  padding: 14px 4px;
+  margin-bottom: -1px;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  font-size: 14px;
+  font-weight: 510;
+  color: var(--ink-2);
 }
-
-.aio-copy .feature-more {
-  margin-top: 18px;
-  font-size: 13.5px;
+.at-tabs button:hover,
+.at-tabs button[aria-pressed="true"] {
+  color: var(--ink);
+  border-color: var(--cobalt);
 }
-
-/* ── Reused homepage / blog visual stages ────────────────────── */
-.aio-stage-bleed {
-  height: auto;
-  min-height: 628px;
+.at-tabs button[aria-pressed="true"] svg {
+  color: var(--cobalt);
 }
-
-/* ── Responsive breakpoints aligned with workflow-showcase.css ─ */
-@media (max-width: 1024px) {
-  .aio-row {
-    grid-template-columns: minmax(0, 1fr);
-    --wf-zoom-fallback: 0.72;
+.at-tabs button span:last-child {
+  display: none;
+}
+#plan .at-intro {
+  margin-bottom: 23px;
+}
+#analyze .at-tabs {
+  margin: 0 0 32px;
+}
+#analyze .at-intro {
+  margin-bottom: 29px;
+}
+#analyze.at-section {
+  width: min(1112px, 100vw - 250px);
+}
+.atlas :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--cobalt);
+  outline-offset: 2px;
+}
+.at-landmark {
+  display: none;
+}
+@media (min-width: 1375px) {
+  .at-landmark {
+    position: absolute;
+    top: 54%;
+    left: calc(100% + 2vw);
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 510;
+    color: var(--cart);
+    opacity: 0.7;
+    transform: rotate(-7deg);
+    white-space: nowrap;
   }
-
-  .aio-copy {
-    padding: 36px var(--edge) 28px;
+  #develop .at-landmark {
+    left: auto;
+    right: calc(100% + 2vw);
+    transform: rotate(7deg);
   }
-
-  .aio-stage-bleed {
-    height: 560px;
-    min-height: 560px;
+  #launch .at-landmark {
+    top: 42%;
+    transform: rotate(5deg);
   }
 }
-
-@media (max-width: 640px) {
-  .aio-row {
-    --wf-zoom-fallback: 0.38;
+@media (min-width: 861px) {
+  .at-intro p > span {
+    display: block;
   }
-
-  .aio-copy {
-    padding: 32px var(--edge) 24px;
+  :is(#design, #analyze) .at-intro {
+    align-items: center;
+    text-align: center;
   }
-
-  .aio-stage-bleed {
-    height: 440px;
-    min-height: 440px;
+  #develop .at-intro {
+    align-items: flex-end;
+    text-align: right;
   }
-}
-
-@media (max-width: 480px) {
-  .aio-stage-bleed {
-    height: 360px;
-    min-height: 360px;
+  #develop .at-waypoint summary {
+    padding-inline: 13px 0;
   }
-}
-
-@media (max-width: 380px) {
-  .aio-row {
-    --wf-zoom-fallback: 0.33;
+  #develop .at-badge {
+    order: 3;
+  }
+  #develop .at-waypoint nav {
+    left: auto;
+    right: 0;
+  }
+  :is(#design, #develop) .at-tabs {
+    display: none;
   }
 }
-
+@media (max-width: 1240px) {
+  .at-section,
+  #analyze.at-section {
+    width: min(100vw - 124px, 1080px);
+  }
+  .at-start {
+    left: 7%;
+  }
+  .at-ridge {
+    right: 7%;
+  }
+}
+@media (max-width: 1010px) {
+  .at-start {
+    left: 3%;
+  }
+  .at-ridge {
+    right: 3%;
+  }
+}
+@media (max-width: 860px) {
+  .atlas {
+    padding-bottom: 75px;
+  }
+  .at-map::before {
+    background-size: 100% max(1060px, 184vw);
+    opacity: 0.63;
+  }
+  .at-ridge {
+    display: none;
+  }
+  .at-start {
+    top: 5px;
+    left: auto;
+    right: 4%;
+    font-size: 18px;
+    padding: 7px;
+    gap: 6px;
+  }
+  .at-start i {
+    order: 1;
+    width: 15px;
+    height: 15px;
+    border-width: 4px;
+  }
+  .at-start small {
+    font-size: 9px;
+    margin-top: 2px;
+  }
+  .at-section,
+  #analyze.at-section {
+    width: min(100vw - 32px, 650px);
+    margin-top: 124px;
+    scroll-margin-top: 12px;
+  }
+  .at-intro,
+  #analyze .at-intro {
+    gap: 11px;
+    margin: 0 16px 22px;
+  }
+  .at-intro h2 {
+    font-size: clamp(29px, 7.8vw, 40px);
+  }
+  .at-intro p {
+    font-size: clamp(15px, 3vw, 17px);
+    line-height: 1.57;
+    max-width: 545px;
+  }
+  .at-badge {
+    width: 38px;
+    height: 38px;
+    font-size: 13px;
+  }
+  .at-tabs,
+  #analyze .at-tabs {
+    margin: 0 0 19px;
+  }
+  .at-tabs button {
+    font-size: 13px;
+    gap: 5px;
+    padding: 12px 1px;
+  }
+  .at-tabs button span:first-of-type {
+    display: none;
+  }
+  .at-tabs button span:last-child {
+    display: inline;
+  }
+  #analyze .at-tabs button svg {
+    display: none;
+  }
+  #analyze .at-tabs button {
+    font-size: clamp(11px, 3.1vw, 13px);
+  }
+  #develop .at-waypoint,
+  #design .at-waypoint,
+  #analyze .at-waypoint {
+    align-self: start;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .aio-hero-blog,
-  .aio-hero-blog svg {
-    transition: none;
+  .at-map circle {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.atlas) {
+    scroll-behavior: smooth;
   }
 }

@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Uses the completed static export, shared Google Tag constants, canonical site identity, locale paths, blog post/pagination/related resolvers, and the public release snapshot
- * [OUTPUT]: Fails on crawler, metadata/title/description budget, sitemap lastmod parity, crawlable pagination links, analytics scoping (public pages carry the tag; /auth/desktop/ and /purchase/done/ load none, send no referrer, and the latter is not indexed in any locale and exports only its neutral sentence), social image, BreadcrumbList, author E-E-A-T card/avatar, related links/covers, component license, release/download parity, or internal link regressions
- * [POS]: Post-build SEO gate over the actual HTML and assets delivered to crawlers
+ * [OUTPUT]: Checks metadata, sitemap and pagination, analytics boundaries, app handoff privacy, social cards, structured data, author and release information, footer status links and internal links.
+ * [POS]: Post-build gate over exported HTML, assets, legal page navigation and 404 recovery
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -18,6 +18,7 @@ import {
 import { BLOG_COVER_DIMENSIONS, readBlogPost, readBlogPosts } from "../lib/blog/posts.ts";
 import { resolveRelatedPosts } from "../lib/blog/related.ts";
 import { filterPostsByTopic, isBlogTopic } from "../lib/blog/topics.ts";
+import { INSTALLABLE_APP_PACKAGES } from "../lib/apps/install-link.ts";
 import { parseImageSize } from "../lib/changelog.ts";
 import { en } from "../lib/i18n/catalogs/en.ts";
 import { es } from "../lib/i18n/catalogs/es.ts";
@@ -493,12 +494,31 @@ for (const [index, url] of locations.entries()) {
     /<footer\b[^>]*class="[^"]*\bsite-footer\b[^"]*"[^>]*>([\s\S]*?)<\/footer>/i,
   );
   assert.ok(footerMatch, `${url}: missing site-footer landmark`);
+  const statusLinks = tags(footerMatch[1], "a").filter((tag) =>
+    tag.href?.startsWith("https://status.getbottega.app/"),
+  );
+  assert.deepEqual(
+    statusLinks.map(({ href, target }) => [href, target ?? "_self"]),
+    [[`https://status.getbottega.app/${locale}/`, "_self"]],
+    `${url}: the status link must open in place in the current language`,
+  );
   assert.ok(
     !tags(footerMatch[1], "a").some((tag) => tag.href === `${REPO}/tree/main/docs`),
     `${url}: site footer must not link to internal repository docs directory`,
   );
 
   const links = tags(html, "a");
+  if (logicalPath === "/privacy-policy/" || logicalPath === "/terms-of-service/") {
+    const ids = new Set(Array.from(html.matchAll(/\sid="([^"]+)"/g), (match) => match[1]));
+    for (const { href } of links) {
+      if (href?.startsWith("#")) {
+        assert.ok(ids.has(href.slice(1)), `${url}: missing jump target ${href}`);
+      }
+    }
+    if (logicalPath === "/terms-of-service/") {
+      assert.ok(ids.has("refunds"), `${url}: Pricing links directly to the refund terms`);
+    }
+  }
   const designNotes =
     logicalPath === "/design-notes/" ? "#top" : localizedPath(locale, "/design-notes/");
   assert.ok(
@@ -565,13 +585,13 @@ assert.ok(
   blogHubMarkdown.includes(`# ${blogHubH1}`),
   `blog hub Markdown must preserve exported H1 (# ${blogHubH1}) inside <main><header>`,
 );
-const baseFeatureMarkdown = htmlToMarkdown(
-  read("features/base/index.html"),
-  absoluteUrl("/features/base/"),
+const allInOneFeatureMarkdown = htmlToMarkdown(
+  read("features/why-all-in-one/index.html"),
+  absoluteUrl("/features/why-all-in-one/"),
 );
 assert.ok(
-  !baseFeatureMarkdown.includes("Didi, airport run"),
-  "Base feature Markdown must exclude simulated ledger rows while keeping prose and captions",
+  !allInOneFeatureMarkdown.includes("Weekend Atlas"),
+  "All-in-one feature Markdown must exclude simulated product demonstrations while keeping prose",
 );
 
 const preview = readFileSync(fileFor(SOCIAL_IMAGE.url));
@@ -583,6 +603,12 @@ assert.equal(
 assert.equal(preview.readUInt32BE(16), SOCIAL_IMAGE.width, "social image: width");
 assert.equal(preview.readUInt32BE(20), SOCIAL_IMAGE.height, "social image: height");
 const notFound = read("404.html");
+const recovery = notFound.match(/<main\b[^>]*>(.*?)<\/main>/s)?.[1] ?? "";
+assert.deepEqual(
+  tags(recovery, "a").map((link) => link.href),
+  ["/"],
+  "404: the only recovery link must lead home from any missing URL",
+);
 assert.ok(
   tags(notFound, "meta").some((tag) => tag.name === "robots" && tag.content.includes("noindex")),
   "404: must not be indexed",
@@ -598,12 +624,46 @@ assert.ok(
   ),
   "auth/desktop: must suppress referrer leaks",
 );
-// The checkout returns the buyer to /purchase/done/ with a purchase id in the query: the page
-// is for the desktop app's flow, so no crawler, analytics script, or referrer gets it.
+// The desktop app owns these flows. Keep the URL out of referrers, analytics and search.
+function checkHandoff(locale, logicalPath, appLink) {
+  const path = localizedPath(locale, logicalPath);
+  const html = read(`${path.slice(1)}index.html`);
+  assert.equal(tags(html, "html")[0]?.lang, locale, `${path}: html lang`);
+  assert.ok(
+    tags(html, "meta").some(
+      (tag) => tag.name === "robots" && /noindex/.test(tag.content) && /nofollow/.test(tag.content),
+    ),
+    `${path}: must not be indexed`,
+  );
+  assert.ok(!knownPages.has(absoluteUrl(path)), `${path}: must stay out of the sitemap`);
+  assert.ok(
+    !tags(html, "link").some((tag) => tag.rel === "canonical" || tag.hreflang),
+    `${path}: a page that is not indexed has no canonical or alternates`,
+  );
+  assert.ok(
+    !html.includes("googletagmanager.com") && !html.includes("dataLayer"),
+    `${path}: must not load analytics scripts`,
+  );
+  assert.ok(
+    tags(html, "meta").some((tag) => tag.name === "referrer" && tag.content === "no-referrer"),
+    `${path}: must suppress referrer leaks`,
+  );
+  assert.ok(
+    tags(html, "a").some((tag) => tag.href === appLink),
+    `${path}: missing the link that opens Bottega`,
+  );
+  for (const { href } of tags(html, "a")) {
+    if (!href || href.startsWith("bottega:")) continue;
+    const target = new URL(href, absoluteUrl(path));
+    if (target.origin !== SITE_URL) continue;
+    assert.ok(statSync(fileFor(target.href)).isFile(), `${path}: broken internal link ${href}`);
+  }
+  return html;
+}
+
 const purchaseDoneCopy = { en, "zh-CN": zhCN, ja, fr, es };
 for (const locale of LOCALES) {
-  const path = localizedPath(locale, "/purchase/done/");
-  const purchaseDone = read(`${path.slice(1)}index.html`);
+  const purchaseDone = checkHandoff(locale, "/purchase/done/", "bottega://connect/purchase");
   // One exported file serves every query, so it holds the sentence that claims nothing.
   const { states } = purchaseDoneCopy[locale].purchaseDone;
   const sentences = [...purchaseDone.matchAll(/<h1\b[^>]*>(.*?)<\/h1>/gs)].map(([, text]) =>
@@ -612,78 +672,10 @@ for (const locale of LOCALES) {
   assert.deepEqual(
     sentences,
     [states.unknown.title],
-    `${path}: the export must not say that a payment was received`,
+    `${locale}: the export must not say that a payment was received`,
   );
-  assert.equal(tags(purchaseDone, "html")[0]?.lang, locale, `${path}: html lang`);
-  assert.ok(
-    tags(purchaseDone, "meta").some(
-      (tag) => tag.name === "robots" && /noindex/.test(tag.content) && /nofollow/.test(tag.content),
-    ),
-    `${path}: must not be indexed`,
-  );
-  assert.ok(!knownPages.has(absoluteUrl(path)), `${path}: must stay out of the sitemap`);
-  assert.ok(
-    !tags(purchaseDone, "link").some((tag) => tag.rel === "canonical" || tag.hreflang),
-    `${path}: a page that is not indexed has no canonical or alternates`,
-  );
-  assert.ok(
-    !purchaseDone.includes("googletagmanager.com") && !purchaseDone.includes("dataLayer"),
-    `${path}: must not load analytics scripts`,
-  );
-  assert.ok(
-    tags(purchaseDone, "meta").some(
-      (tag) => tag.name === "referrer" && tag.content === "no-referrer",
-    ),
-    `${path}: must suppress referrer leaks`,
-  );
-  assert.ok(
-    tags(purchaseDone, "a").some((tag) => tag.href === "bottega://connect/purchase"),
-    `${path}: missing the link that opens Bottega`,
-  );
-  for (const { href } of tags(purchaseDone, "a")) {
-    if (!href || href.startsWith("bottega:")) continue;
-    const target = new URL(href, absoluteUrl(path));
-    if (target.origin !== SITE_URL) continue;
-    assert.ok(statSync(fileFor(target.href)).isFile(), `${path}: broken internal link ${href}`);
-  }
-}
-
-// App install handoff pages are app-facing utility routes: no analytics, no referrer, not indexed,
-// not in the sitemap, and always link directly to the canonical bottega://apps/install/<pkg> deep link.
-for (const locale of LOCALES) {
-  const path = localizedPath(locale, "/apps/install/x-reader/");
-  const installHtml = read(`${path.slice(1)}index.html`);
-  assert.equal(tags(installHtml, "html")[0]?.lang, locale, `${path}: html lang`);
-  assert.ok(
-    tags(installHtml, "meta").some(
-      (tag) => tag.name === "robots" && /noindex/.test(tag.content) && /nofollow/.test(tag.content),
-    ),
-    `${path}: must not be indexed`,
-  );
-  assert.ok(!knownPages.has(absoluteUrl(path)), `${path}: must stay out of the sitemap`);
-  assert.ok(
-    !tags(installHtml, "link").some((tag) => tag.rel === "canonical" || tag.hreflang),
-    `${path}: a page that is not indexed has no canonical or alternates`,
-  );
-  assert.ok(
-    !installHtml.includes("googletagmanager.com") && !installHtml.includes("dataLayer"),
-    `${path}: must not load analytics scripts`,
-  );
-  assert.ok(
-    tags(installHtml, "meta").some(
-      (tag) => tag.name === "referrer" && tag.content === "no-referrer",
-    ),
-    `${path}: must suppress referrer leaks`,
-  );
-  assert.ok(
-    tags(installHtml, "a").some((tag) => tag.href === "bottega://apps/install/x-reader"),
-    `${path}: missing the link that opens Bottega install confirmation`,
-  );
-  for (const { href } of tags(installHtml, "a")) {
-    if (!href || href.startsWith("bottega:")) continue;
-    const target = new URL(href, absoluteUrl(path));
-    if (target.origin !== SITE_URL) continue;
-    assert.ok(statSync(fileFor(target.href)).isFile(), `${path}: broken internal link ${href}`);
+  for (const packageId of INSTALLABLE_APP_PACKAGES) {
+    checkHandoff(locale, `/apps/install/${packageId}/`, `bottega://apps/install/${packageId}`);
   }
 }
 

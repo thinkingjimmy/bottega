@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the English compare baseline and CompareCatalog parity type
- * [OUTPUT]: Exports the Spanish comparison hub and four competitor comparison pages
+ * [OUTPUT]: Exports the Spanish comparison directory, product comparisons and T3 Code letter
  * [POS]: Spanish translation for /es/compare/ and /es/compare/[slug]/
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -12,83 +12,24 @@ export const compareEs = {
     metaTitle: "Comparar Bottega vs T3 Code, Codex, Claude y Cursor",
     metaDescription:
       "Comparativas honestas de Bottega frente a T3 Code, Codex App, Claude Desktop y Cursor: soporte multi-Agente, editores visuales, Base local y cero telemetría.",
-    eyebrow: "Comparar",
     title: "Cómo se compara Bottega.",
     introduction:
       "Cada herramienta hace concesiones distintas. Aquí tienes una visión honesta de dónde destaca Bottega y cuándo otra opción puede encajarte mejor.",
     readComparison: "Ver comparativa",
-    overviewTitle: "De un vistazo",
-    overviewColumns: [
-      "Herramienta",
-      "Multi-Agente",
-      "Editores y Base",
-      "Telemetría",
-      "Código abierto",
-    ],
-    overviewRows: [
-      {
-        name: "Bottega",
-        multiAgent: "Codex, Claude, Kimi, OpenCode y ACP",
-        editors: "Canvas, Docs, Diapositivas, Hojas y Base",
-        telemetry: "Ninguna (código eliminado)",
-        openSource: "Núcleo MIT",
-      },
-      {
-        name: "T3 Code",
-        multiAgent: "Espacio CLI multi-proveedor",
-        editors: "Centrado en código y diffs",
-        telemetry: "Incluye analítica y trazas",
-        openSource: "Código abierto",
-      },
-      {
-        name: "Codex App",
-        multiAgent: "Centrado en Codex / OpenAI",
-        editors: "Centrado en código e hilos",
-        telemetry: "Gestionada por el proveedor",
-        openSource: "Código cerrado",
-      },
-      {
-        name: "Claude Desktop",
-        multiAgent: "Centrado en Claude",
-        editors: "Chat y vista previa de Artifacts",
-        telemetry: "Gestionada por el proveedor",
-        openSource: "Código cerrado",
-      },
-      {
-        name: "Cursor",
-        multiAgent: "IDE con modelos integrados",
-        editors: "IDE de código completo",
-        telemetry: "Gestionada por el proveedor",
-        openSource: "Código cerrado",
-      },
-    ],
-    ctaTitle: "Prueba Bottega con los planes que ya pagas.",
-    ctaBody:
-      "Descárgalo para Mac con chip de Apple y usa Codex, Claude Code, Kimi Code y OpenCode en un solo espacio local.",
+    nextComparison: "Mostrar la siguiente comparativa",
   },
   ui: {
-    breadcrumb: "Comparar",
-    sidebarLabel: "Comparar",
     allComparisons: "Todas las comparativas",
-    onThisPage: "En esta página",
     updated: "Actualizado el 2026-11-29",
     methodology: "Basado en documentación pública y en las funciones disponibles hoy en Bottega.",
     sectionSummary: "Resumen rápido",
-    sectionDesign: "Diseño y experiencia",
-    designExperienceBody:
-      "Bottega comparte el motor de T3 Code. Compara los selectores de modelos para ver cómo cambia el orden de los pasos según la disposición de los controles.",
-    readDesignNotes: "Ver los detalles de diseño",
     sectionMatrix: "Comparativa de funciones",
     sectionDifferences: "Diferencias clave",
-    sectionFaq: "Preguntas frecuentes",
     chooseBottega: "Elige Bottega si",
     chooseOther: "Elige {name} si",
     dimension: "Capacidad",
     bottega: "Bottega",
-    ctaTitle: "¿Listo para probar Bottega?",
-    ctaBody: "Conserva tus cuentas y suscripciones actuales. Todos tus archivos siguen en local.",
-    exploreAgents: "Explorar Agents",
-    exploreBase: "Explorar Base",
+    versus: "vs",
   },
   pages: {
     "t3-code": {
@@ -97,11 +38,16 @@ export const compareEs = {
       metaTitle: "Bottega vs T3 Code: Datos locales, editores y privacidad",
       metaDescription:
         "¿Buscas una alternativa a T3 Code? Compara Bottega vs T3 Code en editores visuales (Canvas, Docs, Diapositivas, Hojas), Base local, privacidad y telemetría.",
-      tag: "Fork upstream · Editores, Base y cero telemetría",
       cardSummary:
         "Bottega parte de la base abierta de T3 Code y añade editores visuales, Base local compartida y cero telemetría.",
+      shortSummary: "Código, diferencias y vista previa de Markdown",
       title: "Bottega vs T3 Code",
-      deck: "Bottega es un fork de T3 Code. Si te gusta su motor multi-Agente para programar pero quieres editores visuales, datos locales estructurados y cero telemetría, aquí tienes la diferencia.",
+      deck: "Bottega es una bifurcación independiente de T3 Code con editores visuales y datos locales compartidos, sin telemetría.",
+      letter: {
+        greeting: "A Theo, Julius y todas las personas que hacen posible T3 Code,",
+        body: "Gracias por abrir el código de T3 Code. Creé Bottega para que quienes no programan también puedan usar las herramientas que utilizo a diario. Sin ustedes no lo habría conseguido.",
+        closing: "Con gratitud,",
+      },
       chooseBottega: [
         "Quieres cero telemetría: el código de analítica, trazas e informes de fallos está eliminado, no solo desactivado.",
         "Quieres Canvas, Docs, Diapositivas, Hojas y Base junto al Chat, más allá del código y los diffs.",
@@ -122,6 +68,12 @@ export const compareEs = {
           label: "CLI multi-Agente",
           bottega: "Codex, Claude Code, Kimi, OpenCode, ACP y más",
           other: "Codex, Claude Code, Cursor, OpenCode y más",
+        },
+        {
+          label: "Diseño y experiencia",
+          bottega: "Para el uso diario, con los ajustes del modelo en una sola columna",
+          other: "Para desarrolladores, con los ajustes del modelo repartidos en varias columnas",
+          designNote: "Comparar los selectores de modelos en los detalles de diseño",
         },
         {
           label: "Editores visuales junto al Chat",
@@ -163,23 +115,6 @@ export const compareEs = {
           body: "Al mantener su propia interfaz, editores y garantías de privacidad sobre el motor de T3 Code, algunas novedades de código pueden llegar un poco después. Para flujos solo de código, T3 Code sigue siendo excelente.",
         },
       ],
-      faq: [
-        {
-          question: "¿Bottega está basado en T3 Code?",
-          answer:
-            "Sí. Bottega es un fork de código abierto de T3 Code. Lo reconocemos en nuestra página de Agradecimientos y sincronizamos mejoras del motor con regularidad.",
-        },
-        {
-          question: "¿Mis cuentas CLI actuales funcionarán en Bottega?",
-          answer:
-            "Sí. Igual que T3 Code, Bottega ejecuta tus CLI instaladas en local (Codex, Claude Code, OpenCode, etc.) con tus propias cuentas o claves de API.",
-        },
-        {
-          question: "¿Bottega afecta a mi instalación actual de T3 Code?",
-          answer:
-            "No. Bottega usa su propia carpeta (~/.bottega) y ajustes independientes, así que puedes probarlo sin tocar tu configuración de T3 Code.",
-        },
-      ],
     },
     "codex-app": {
       competitor: "Codex App",
@@ -187,9 +122,9 @@ export const compareEs = {
       metaTitle: "Bottega vs Codex App: Espacio local multi-agente",
       metaDescription:
         "¿Comparas Bottega con Codex App de OpenAI? Ejecuta la CLI oficial de Codex junto a Claude Code, Kimi Code y OpenCode, con Base local, Canvas y cero telemetría.",
-      tag: "Multi-Agente · CLI Codex + Claude, Kimi y OpenCode",
       cardSummary:
         "Usa la CLI oficial de Codex con tu plan de OpenAI y cambia a Claude Code, Kimi u OpenCode sin salir de tu espacio de trabajo.",
+      shortSummary: "Integración oficial de Codex de OpenAI",
       title: "Bottega vs Codex App",
       deck: "Codex App gira en torno al ecosistema Codex de OpenAI. Bottega te permite usar la CLI oficial de Codex con tu plan actual, junto a Claude Code, Kimi Code, OpenCode y editores visuales locales.",
       chooseBottega: [
@@ -253,23 +188,6 @@ export const compareEs = {
           body: "Tus Chats, carpetas de proyecto y tablas de Base se guardan como archivos locales en tu equipo, dentro de un núcleo MIT sin telemetría.",
         },
       ],
-      faq: [
-        {
-          question: "¿Puedo usar mi suscripción actual de OpenAI / Codex?",
-          answer:
-            "Sí. Inicia sesión con la CLI oficial de Codex y Bottega utiliza tu plan actual directamente, sin sobrecoste.",
-        },
-        {
-          question: "¿Pueden colaborar Codex y Claude Code en el mismo proyecto?",
-          answer:
-            "Sí. Todos los Agentes comparten la misma carpeta de proyecto y los datos de Base, y pueden pasarse tareas en la misma conversación.",
-        },
-        {
-          question: "¿Bottega respeta las reglas de aprobación de Codex?",
-          answer:
-            "Sí. Bottega usa los modos de aprobación nativos de Codex, tanto paso a paso como revisión automática.",
-        },
-      ],
     },
     "claude-desktop": {
       competitor: "Claude Desktop",
@@ -277,9 +195,9 @@ export const compareEs = {
       metaTitle: "Bottega vs Claude Desktop: Código y datos locales",
       metaDescription:
         "¿Buscas alternativa a Claude Desktop para programar en local? Compara Bottega vs Claude Desktop en multi-Agente, Base local, editores y privacidad.",
-      tag: "Local-first · Claude Code + Codex, Base y control desde el móvil",
       cardSummary:
         "Usa tu suscripción local de Claude Code junto a Codex y OpenCode, con todos tus Chats y datos guardados en tu propia carpeta.",
+      shortSummary: "Artifacts y chat",
       title: "Bottega vs Claude Desktop",
       deck: "Claude Desktop es la app oficial de Anthropic para Claude. Bottega está pensado para quienes quieren usar Claude Code junto a otros Agentes y guardar cada Chat, archivo y tabla de Base en su propio ordenador.",
       chooseBottega: [
@@ -343,23 +261,6 @@ export const compareEs = {
           body: "Bottega ejecuta el Claude Code instalado en tu Mac. Puedes pasar tareas de un Agente a otro y controlarlos desde el teléfono.",
         },
       ],
-      faq: [
-        {
-          question: "¿Puedo usar mi suscripción actual de Claude en Bottega?",
-          answer:
-            "Sí. Inicia sesión con la CLI oficial de Claude Code en tu ordenador y Bottega usará tu suscripción directamente.",
-        },
-        {
-          question: "¿Bottega envía mis mensajes de Claude a sus servidores?",
-          answer:
-            "Claude Code se conecta directamente con Anthropic desde tu ordenador. Bottega no recoge telemetría. Bottega Connect protege los datos que viajan entre tus dispositivos. El cifrado de extremo a extremo estará disponible próximamente.",
-        },
-        {
-          question: "¿Puede otro Agente leer datos que Claude creó en Base?",
-          answer:
-            "Sí. Las tablas de Base viven en la carpeta local de tu proyecto, así que Codex, Kimi u OpenCode pueden consultarlas y actualizarlas.",
-        },
-      ],
     },
     cursor: {
       competitor: "Cursor",
@@ -367,9 +268,9 @@ export const compareEs = {
       metaTitle: "Bottega vs Cursor: Multi-agente sin suscripción extra",
       metaDescription:
         "¿Comparas Bottega con Cursor? Descubre en qué se diferencia un espacio open source con tus planes CLI de un IDE de código IA y cómo combinarlos.",
-      tag: "Agent-first · Usa tus planes CLI actuales, no otro IDE",
       cardSummary:
         "Cursor es un IDE de código con IA. Bottega es un espacio orientado a Agentes para dirigir varias CLI, editores visuales y datos locales — sin suscripción extra.",
+      shortSummary: "Editor de código completo con IA",
       title: "Bottega vs Cursor",
       deck: "Cursor es un editor de código IA completo para escribir línea a línea. Bottega es un espacio orientado a Agentes para coordinar varias CLI en paralelo, editar resultados visuales y gestionar datos locales — muchos desarrolladores usan ambos.",
       chooseBottega: [
@@ -431,23 +332,6 @@ export const compareEs = {
         {
           heading: "Hecho para revisión visual y entregables fuera del código",
           body: "Cuando un Agente diseña pantallas, redacta una especificación, crea una presentación o guarda registros en Base, Bottega te deja editarlo junto al Chat.",
-        },
-      ],
-      faq: [
-        {
-          question: "¿Puedo usar Bottega junto con Cursor?",
-          answer:
-            "Sí. Como Bottega trabaja directamente sobre tus carpetas locales, puedes coordinar Agentes en Bottega y abrir la misma carpeta en Cursor cuando quieras editar código manualmente.",
-        },
-        {
-          question: "¿Bottega soporta el agente CLI de Cursor?",
-          answer:
-            "Sí. Puedes añadir Cursor en Ajustes › Proveedores junto a Codex, Claude Code, OpenCode y Agentes ACP.",
-        },
-        {
-          question: "¿Bottega sustituye a VS Code o al autocompletado Tab de Cursor?",
-          answer:
-            "No. Bottega es un espacio orientado a Agentes, no un editor de código línea por línea. Funcionan muy bien juntos.",
         },
       ],
     },

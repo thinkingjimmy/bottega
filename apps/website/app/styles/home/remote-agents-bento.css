@@ -1,0 +1,587 @@
+/**
+ * [INPUT]: Uses Atelier Tactile tokens (--ground, --surface, --ink, --ink-2, --ink-3, --line, --cobalt, --cobalt-ink, --font-display, --font-sans, --ease-spring) and shared panel classes from ./remote-agents-showcase.css and ./workflow-atelier.css.
+ * [OUTPUT]: Styles the homepage Final Bento-C Remote Control & Agents section: open-gallery editorial header, 12-column unified Remote Control theater with P2 Sweeping Surface Wash tabs, asymmetric Row 2 Obsidian 4x4 16-plan keycap plate, frameless HandoffReel card, dark mode, and tablet/mobile breakpoints.
+ * [POS]: Homepage-only presentation for components/home/agents-section.tsx and components/home/remote-agents/remote-agents-bento.tsx, imported after ./remote-agents-showcase.css in app/styles/routes/home.css.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+/* ── Section container (open gallery flow below WorkflowSection) ──── */
+.home-section.home-section--agents {
+  padding: clamp(44px, 4.5vw, 68px) 0 clamp(68px, 6vw, 96px);
+  border-block-start: 0;
+}
+
+.rab-wrap {
+  width: 100%;
+  padding-inline: clamp(14px, 2.75dvw, 44px);
+}
+
+/* ── Section Header (aligned with Hero and WorkflowSection rail) ──── */
+.rab-head {
+  width: 100%;
+}
+
+.rab-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 1.15rem + 2.15vw, 2.75rem);
+  font-weight: 450;
+  line-height: 1.13;
+  letter-spacing: -0.032em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.rab-title:lang(zh),
+.rab-title:lang(ja) {
+  font-size: clamp(1.65rem, 1.02rem + 1.9vw, 2.45rem);
+  font-weight: 500;
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  line-break: strict;
+}
+
+.rab-subrow {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 48px;
+}
+
+.rab-lede {
+  margin: 0;
+  max-width: 748px;
+  font-size: 16px;
+  line-height: 1.62;
+  letter-spacing: -0.008em;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.rab-cta-slot {
+  flex: none;
+}
+
+/* ── Bento Grid Root ──────────────────────────────────────────────── */
+.rab-grid {
+  --rab-card-bg: #f8f8f7;
+  --rab-card-border: rgba(22, 22, 24, 0.08);
+  --rab-hero-glow: radial-gradient(
+    56% 86% at 72% 0%,
+    rgba(231, 240, 250, 0.56) 0%,
+    rgba(248, 248, 247, 0) 74%
+  );
+  --rab-p2-active-bg: #ffffff;
+  --rab-p2-active-shadow: 0 1px 4px rgba(16, 24, 40, 0.07), 0 0 0 1px rgba(22, 22, 24, 0.05);
+  --rab-p2-hover-bg: rgba(255, 255, 255, 0.56);
+  --rab-p2-wash: rgba(22, 22, 24, 0.068);
+  --rab-obsidian-bg: #161618;
+  --rab-obsidian-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 1px rgba(10, 10, 12, 0.85),
+    0 24px 48px -24px rgba(16, 20, 28, 0.44);
+
+  margin-top: 34px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+[data-theme="dark"] .rab-grid {
+  --rab-card-bg: #212125;
+  --rab-card-border: rgba(255, 255, 255, 0.09);
+  --rab-hero-glow: radial-gradient(
+    56% 86% at 72% 0%,
+    rgba(92, 149, 255, 0.14) 0%,
+    rgba(33, 33, 37, 0) 74%
+  );
+  --rab-p2-active-bg: #2b2b31;
+  --rab-p2-active-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 10px rgba(0, 0, 0, 0.34);
+  --rab-p2-hover-bg: rgba(255, 255, 255, 0.05);
+  --rab-p2-wash: rgba(255, 255, 255, 0.085);
+  --rab-obsidian-bg: #111114;
+  --rab-obsidian-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.13), 0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 26px 52px -24px rgba(0, 0, 0, 0.72);
+}
+
+/* ── Row 1: Unified 12-Col Remote Control Theater ─────────────────── */
+.rab-hero {
+  display: grid;
+  grid-template-columns: 336px minmax(0, 1fr);
+  align-items: center;
+  gap: 28px;
+  min-height: 500px;
+  padding: 28px 30px;
+  border: 1px solid var(--rab-card-border);
+  border-radius: 24px;
+  background: var(--rab-hero-glow), var(--rab-card-bg);
+  overflow: hidden;
+}
+
+.rab-hero-left {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  min-width: 0;
+}
+
+.rab-hero-copy {
+  min-width: 0;
+}
+
+.rab-card-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 480;
+  line-height: 1.22;
+  letter-spacing: -0.024em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.rab-card-title--hero {
+  font-size: 29px;
+  line-height: 1.14;
+  letter-spacing: -0.028em;
+}
+
+.rab-card-title:lang(zh),
+.rab-card-title:lang(ja) {
+  font-weight: 540;
+  line-height: 1.28;
+}
+
+.rab-card-desc {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.54;
+  letter-spacing: -0.006em;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.rab-card-desc--hero {
+  margin-top: 9px;
+}
+
+/* ── P2: Sweeping Surface Wash Scene Switcher (Zero Separate Bar) ─── */
+.rab-p2-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rab-p2-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--ink-3);
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    box-shadow 160ms ease,
+    color 160ms ease;
+}
+
+.rab-p2-btn:hover {
+  background: var(--rab-p2-hover-bg);
+  color: var(--ink);
+}
+
+.rab-p2-btn[data-active] {
+  background: var(--rab-p2-active-bg);
+  color: var(--ink);
+  box-shadow: var(--rab-p2-active-shadow);
+}
+
+.rab-p2-btn:focus-visible {
+  outline: 2px solid var(--cobalt);
+  outline-offset: 2px;
+}
+
+.rab-p2-wash {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--rab-p2-wash);
+  transform-origin: left center;
+  animation: rab-wash-fill var(--rab-dwell-ms, 6800ms) linear both;
+  pointer-events: none;
+}
+
+@keyframes rab-wash-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.rab-p2-icon {
+  display: inline-flex;
+  flex: none;
+  margin-top: 2px;
+}
+
+.rab-p2-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rab-p2-title {
+  font-size: 14px;
+  font-weight: 580;
+  letter-spacing: -0.012em;
+  line-height: 1.28;
+}
+
+.rab-p2-sub {
+  margin-top: 2px;
+  font-size: 12.2px;
+  line-height: 1.42;
+  color: var(--ink-3);
+}
+
+.rab-p2-btn[data-active] .rab-p2-sub {
+  color: var(--ink-2);
+}
+
+/* ── Row 1 Right Stage: Locked Mac-Left + Phone-Right Geometry ────── */
+.rab-stage-col {
+  --wf-zoom-fallback: 0.9;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  width: 100%;
+}
+
+.rab-stage-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  animation: rab-scene-fade 220ms ease both;
+}
+
+@keyframes rab-scene-fade {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Keep RemoteSyncPanel flush with RemoteBridgePanel inside the Bento card */
+.rab-stage-col .ra-sync {
+  gap: 0;
+}
+
+/* Keep the simulator label cleanly below the desktop phone frame */
+.rab-stage-col .ra-sync-win .ws-device {
+  padding-block-end: 26px;
+}
+
+.rab-stage-col .ra-sync-win .ws-device-name {
+  bottom: 7px;
+}
+
+/* ── Row 2: Asymmetric 2-Card Bento (432fr : 744fr) ───────────────── */
+.rab-row2 {
+  display: grid;
+  grid-template-columns: minmax(0, 432fr) minmax(0, 744fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.rab-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 516px;
+  padding: 24px;
+  border: 1px solid var(--rab-card-border);
+  border-radius: 24px;
+  background: var(--rab-card-bg);
+  overflow: hidden;
+}
+
+.rab-card-head {
+  flex: none;
+}
+
+/* Left Card: E4 Obsidian 4x4 16-Plan Keycap Plate */
+.rab-card--obsidian {
+  border: 0;
+  background:
+    radial-gradient(84% 62% at 22% 0%, rgba(92, 149, 255, 0.16) 0%, rgba(22, 22, 24, 0) 68%),
+    radial-gradient(rgba(255, 255, 255, 0.11) 0.85px, transparent 1px) center / 16px 16px,
+    var(--rab-obsidian-bg);
+  color: #f4f4f5;
+  box-shadow: var(--rab-obsidian-shadow);
+}
+
+.rab-card--obsidian .rab-card-title {
+  color: #f4f4f5;
+}
+
+.rab-card--obsidian .rab-card-desc {
+  color: #a7a7b0;
+}
+
+.rab-plan-matrix {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+  margin: auto 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rab-plan-cap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 62px;
+  padding: 4px;
+  border-radius: 13px;
+  background-color: #28282e;
+  background-image: linear-gradient(180deg, #32323a 0%, #232329 100%);
+  color: #f4f4f5;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    inset 0 -1.5px 0 rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.09),
+    0 6px 14px -6px rgba(0, 0, 0, 0.58);
+  transition: transform 160ms var(--ease-spring);
+}
+
+.rab-plan-cap:hover {
+  transform: translateY(-1px);
+}
+
+.rab-plan-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.rab-plan-img {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 3.5px;
+  object-fit: cover;
+}
+
+.rab-plan-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 540;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: #b4b4bd;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rab-card-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rab-blog-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: -0.008em;
+  color: #78aaff;
+  transition: color 140ms ease;
+}
+
+.rab-blog-link span {
+  text-decoration: underline;
+  text-decoration-color: rgba(120, 170, 255, 0.38);
+  text-underline-offset: 3.5px;
+  transition: text-decoration-color 140ms ease;
+}
+
+.rab-blog-link:hover {
+  color: #9ec0ff;
+}
+
+.rab-blog-link:hover span {
+  text-decoration-color: #9ec0ff;
+}
+
+.rab-blog-link svg {
+  flex: none;
+  transition: transform 140ms var(--ease-spring);
+}
+
+.rab-blog-link:hover svg {
+  transform: translateX(2.5px);
+}
+
+.rab-blog-link:focus-visible {
+  outline: 2px solid #78aaff;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Right Card: Frameless Multi-Agent HandoffReel */
+.rab-card--handoff {
+  padding: 24px 24px 22px;
+  gap: 14px;
+}
+
+.rab-handoff-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+
+/* ── Responsive Breakpoints ───────────────────────────────────────── */
+@media (max-width: 1080px) {
+  .rab-hero {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    gap: 24px;
+    padding: 24px;
+  }
+
+  .rab-hero-left {
+    gap: 16px;
+  }
+
+  .rab-p2-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .rab-row2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rab-card--obsidian {
+    height: auto;
+    gap: 20px;
+  }
+
+  .rab-card--handoff {
+    height: 496px;
+  }
+}
+
+@media (max-width: 900px) {
+  .rab-subrow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+  }
+}
+
+@media (max-width: 767px) {
+  .home-section.home-section--agents {
+    padding: 40px 0 64px;
+  }
+
+  .rab-grid {
+    margin-top: 26px;
+    gap: 16px;
+  }
+
+  .rab-hero {
+    padding: 20px 18px;
+    border-radius: 20px;
+    gap: 20px;
+  }
+
+  .rab-card-title--hero {
+    font-size: 24px;
+  }
+
+  .rab-p2-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .rab-p2-btn {
+    padding: 10px 12px;
+  }
+
+  .rab-stage-col {
+    --wf-zoom-fallback: 0.4;
+  }
+
+  .rab-card {
+    padding: 20px 18px;
+    border-radius: 20px;
+  }
+
+  .rab-plan-matrix {
+    gap: 7px;
+  }
+
+  .rab-plan-cap {
+    height: 58px;
+    border-radius: 11px;
+  }
+
+  .rab-plan-name {
+    font-size: 9.5px;
+  }
+
+  .rab-card--handoff {
+    height: 444px;
+  }
+}
+
+@media (max-width: 420px) {
+  .rab-card--handoff {
+    height: 424px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rab-p2-btn,
+  .rab-plan-cap,
+  .rab-blog-link,
+  .rab-blog-link span,
+  .rab-blog-link svg {
+    transition: none !important;
+  }
+
+  .rab-p2-wash,
+  .rab-stage-inner {
+    animation: none !important;
+  }
+}

@@ -18,12 +18,10 @@ export function PurchaseDonePageView({ locale }: { locale: Locale }) {
   const catalog = getCatalog(locale);
 
   return (
-    <div className="auth-return-page">
+    <>
       <SiteHeader locale={locale} catalog={catalog} features={featuresFor(catalog)} />
-      <main className="auth-return-main">
-        <PurchaseDoneStatus copy={catalog.purchaseDone} />
-      </main>
+      <PurchaseDoneStatus copy={catalog.purchaseDone} />
       <SiteFooter locale={locale} logicalPath={LOGICAL_PATH} catalog={catalog} />
-    </div>
+    </>
   );
 }

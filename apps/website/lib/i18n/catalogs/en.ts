@@ -17,8 +17,8 @@ export const en = {
     selected: "Selected",
   },
   theme: {
-    toggle: "Theme is {current}. Switch to {next}.",
-    auto: "System ({system})",
+    label: "Appearance",
+    auto: "System",
     light: "light",
     dark: "dark",
   },
@@ -66,22 +66,22 @@ export const en = {
       reading: "Threads & reading",
     },
     modelPicker: {
-      title: "Three settings, one column",
+      label: "Model picker",
+      title: "Three settings, one column.",
       rationale:
-        "In T3 Code, I look right to set reasoning effort, then back to the left to choose a speed. In Bottega, I put the model, effort, and speed in one column so I can go straight down the list.",
-      motion:
-        "The slider changes color as I adjust reasoning effort. When I choose Fast, streaks of light cross the slider. On Ultrafast, they speed up.",
+        "In T3 Code, you move right to set the effort and back left to pick a speed. In Bottega, you go straight down.",
+      original: "Zigzag path",
+      bottega: "Straight down",
       description:
         "The white line traces a zigzag in T3 Code. In Bottega, it runs straight down from provider to model, reasoning effort, and speed.",
     },
     promptStash: {
-      title: "Keep the stash button inside the composer",
-      intro:
-        "I really like prompt stash. When I am halfway through a prompt and want to ask something else first, pressing ⌘S (Ctrl+S on Windows and Linux) sets the draft aside and clears the box. Later, I click Stash or press ⌘S in an empty composer to bring it back.",
+      label: "Prompt stash",
+      title: "Set a draft aside.",
       rationale:
-        "Still, I did not think T3 Code’s layout was good enough: the tab sticking out above the composer feels too loud and gets in the way. Looking at data ownership, stashed prompts belong to the composer itself, so I moved the Stash button inside the input box. To keep it even quieter, the button disappears as soon as I start typing.",
-      caption:
-        "Open Stash or type in both boxes to compare. T3 Code leaves the tab perched on top; Bottega keeps it inside and hides it the moment you type. Press ⌘S (Ctrl+S on Windows and Linux) to stash what you typed.",
+        "Ask a quick question without losing your draft. In Bottega, Stash sits inside the composer and hides as you type.",
+      original: "Always visible",
+      bottega: "Hides as you type",
       demo: {
         placeholder: "Ask anything…",
         t3InputLabel: "T3 Code composer",
@@ -108,11 +108,12 @@ export const en = {
       },
     },
     imageStack: {
-      title: "Two images in one message",
+      label: "Image stack",
+      title: "See the whole cover.",
       rationale:
-        "T3 Code shows both covers side by side, cutting off part of the compass. I stacked them in Bottega so the whole first cover sits just above my question.",
-      caption:
-        "Try the first cover. T3 Code opens a preview. Bottega opens the stack so you can choose which cover to preview.",
+        "The collage cuts off part of the compass. Bottega stacks the covers so the first one stays in full view.",
+      original: "Cropped pair",
+      bottega: "Full image",
       demo: {
         question: "Which cover fits this post better?",
         tools: "Drawing tools and a compass",
@@ -128,12 +129,10 @@ export const en = {
       },
     },
     threadDirectory: {
-      title: "Eight days in, how do I find Wednesday’s question?",
+      label: "Thread directory",
+      title: "Find a reply by day.",
       rationale:
-        "I remember picking a cover on Wednesday. I don’t remember which turn it was. In Codex, each turn adds a mark to the index. In Bottega, each past day gets one mark, and today’s questions still get one each.",
-      caption:
-        "Hover over a mark to preview a question, then click the question to jump back to it.",
-      touchCaption: "Tap a mark to preview, then tap a question to jump back to it.",
+        "Picked a cover on Wednesday? Open that day to find the reply. Today’s questions still get a mark each.",
       demo: {
         marks: "{count} marks",
         turns: "{count} turns",
@@ -188,6 +187,9 @@ export const en = {
       pause: "Pause the comparison",
       resume: "Resume the comparison",
       replay: "Replay",
+      enlarge: "Enlarge the comparison",
+      close: "Close comparison",
+      seek: "Playback position",
     },
     teaser: {
       topic: "Desktop · Model picker",
@@ -217,7 +219,7 @@ export const en = {
     title: "Start with the Agents you already use.",
     description:
       "Free to download for Apple silicon Mac. Keep your own subscriptions, local files, and zero telemetry.",
-    note: "MIT core · macOS Apple Silicon",
+    note: "MIT Core · Apple silicon Mac · Zero telemetry",
     github: "View on GitHub",
   },
   footer: {
@@ -250,14 +252,21 @@ export const en = {
   home: {
     hero: {
       title: ["You don’t need to code", "to build great products."],
+      codeWord: "code",
+      line2Split: ["to build", "great products."],
       description:
         "Use the AI Agents you already subscribe to. You focus on real screens and experience; AI writes the code.",
+      designDetailsCta: "Explore Design Details",
+      codeWidgetLabel: "Toggle code editor card between syntax tags and terminal output",
+      duoWidgetLabel: "Switch preview between All-in-one desktop and Anywhere mobile",
       phoneTime: "9:36",
       chatChip: "Anywhere",
       artifactChip: "All-in-one",
     },
     workflow: {
       title: ["Plan it, design it, verify it.", "All in one place."],
+      highlightPhrase: "one place.",
+      vesselWidgetLabel: "Glide to next workflow stage",
       lede: "No more switching between docs, design tools, simulators, issues, and PRs. Your specs, screens, captures, code reviews, and data all live in one place, so your AI keeps the full picture and never loses context.",
       featureCta: "Explore All-in-one",
       showcase: {
@@ -472,28 +481,6 @@ export const en = {
           },
         },
       },
-      reviewUi: {
-        eyebrow: "Review UI",
-        title: "Walk the real app. Turn sign-off into a map.",
-        body: "Type {command} and your Agent drives the real browser or simulator through the main path and edge branches, capturing paired light and dark screens into an offline UI Journey map with honest evidence.",
-        themeSwitchLabel: "Review viewer appearance",
-        themeLight: "Light viewer",
-        themeDark: "Dark viewer",
-        cases: {
-          journey: {
-            name: "Journey map",
-            description: "Real captures across the main path",
-          },
-          branch: {
-            name: "Edge branches",
-            description: "Offline, retry, and empty states",
-          },
-          evidence: {
-            name: "Honest evidence",
-            description: "Separates verified from unverified",
-          },
-        },
-      },
       docs: {
         eyebrow: "Docs & data",
         title: "Not just code. Docs, decks, and data.",
@@ -523,7 +510,7 @@ export const en = {
         "Prompt from your phone. Run on your computer.",
         "With the Agents you already pay for.",
       ],
-      lede: "Kick off tasks, follow live progress, and approve changes right from your phone. Every Agent runs locally on your computer through your own CLI logins and subscriptions, and your project files stay on your machine.",
+      lede: "Kick off tasks, follow live progress, and approve changes right from your phone. Every Agent runs locally on your computer with the subscriptions you already pay for, and your project files stay on your machine.",
       featureCta: "Explore Remote Control",
       showcase: {
         ariaLabel: "Remote control and multi-Agent capabilities",
@@ -589,14 +576,55 @@ export const en = {
           commentText: "Add an offline retry hint at the top",
           pcCommentSource: "Mobile Canvas note · Saved",
         },
+        bento: {
+          remoteTitle: "Remote control from your phone.",
+          remoteDescription:
+            "Approve runs, review Canvas, and tap live simulators away from your desk. Bottega Connect relays traffic without centrally storing your chats or files.",
+          scenesAriaLabel: "Remote control scenes",
+          scenes: {
+            approval: {
+              title: "Approve commands",
+              description: "Allow local runs & follow live edits on Mac",
+            },
+            canvas: {
+              title: "Canvas review",
+              description: "Pin comments on desktop boards from mobile",
+            },
+            device: {
+              title: "Simulator touch",
+              description: "Control live iOS & Android simulators",
+            },
+          },
+          plansSubtitle:
+            "Use the AI subscriptions you already pay for—plug them right in without paying twice.",
+          plansGridLabel: "16 supported AI plans",
+        },
       },
     },
     trust: {
-      title: ["Open source. Local files.", "Zero telemetry."],
-      lede: "Bottega’s own code is MIT-licensed with no analytics, tracking, or crash reporting. Your files stay in a folder you choose, every Agent signs in directly with your own account, and Bottega Connect forwards traffic between your devices through a tunnel without centrally storing your chats or project files.",
+      title: ["Open source.", "Local files.", "Zero telemetry."],
+      lede: "Bottega’s own code is MIT-licensed with no analytics, tracking, or crash reporting. Every Agent signs in directly with your own account.",
       github: "View on GitHub",
+      points: [
+        {
+          title: "MIT-licensed core.",
+          body: "Inspect every file, verify dependencies, or fork and build your own desktop release.",
+        },
+        {
+          title: "Your local folder.",
+          body: "Chats, Projects, Base, Apps, and Skills stay as readable files on your computer.",
+        },
+        {
+          title: "Zero telemetry.",
+          body: "No analytics, tracking, or crash reporting. Logs stay local unless you export them yourself.",
+        },
+      ],
       showcase: {
-        ariaLabel: "Open source and tunnel-only privacy",
+        ariaLabel: "Open source and zero-telemetry verification",
+        cardTitle: "Inspect & build from source",
+        copyCommands: "Copy commands",
+        copyManually: "Select and copy these commands.",
+        copied: "Copied",
         steps: {
           source: {
             title: "Open source. Zero telemetry.",
@@ -614,16 +642,6 @@ export const en = {
           cloned: "Cloned Bottega into ./Bottega",
           installed: "Dependencies installed",
           noTracking: "No analytics or tracking packages",
-        },
-        relayPanel: {
-          phoneTitle: "Your phone",
-          phoneSub: "Prompt · Approve",
-          relayTitle: "Connect tunnel",
-          relayStatus: "Forwards traffic only",
-          relaySub: "No chat or file storage",
-          computerTitle: "Your computer",
-          computerSub: "Runs & saves locally",
-          caption: "Your chats and project files stay on your computer—never stored centrally.",
         },
       },
     },
@@ -781,16 +799,79 @@ export const en = {
     metaDescription:
       "Product milestones for Bottega — when each capability reached its first coherent form.",
     eyebrow: "Changelog",
-    title: "What actually shipped.",
-    introduction:
-      "Product milestones, not internal iterations. Each date is when that capability first reached a coherent shape a person could use.",
+    updated: "Last updated {date}.",
+    shipped: "We’ve shipped {n} versions",
+    since: "since {date}.",
+    latest: "Latest release",
+    archive: "All releases",
+    first: "First release",
+    more: "Show {n} more changes",
+    moreOne: "Show 1 more change",
+    less: "Show fewer changes",
+    collapse: "Collapse",
+    back: "Back to top",
+    calendar: {
+      label: "Releases per day",
+      firstPush: "First push",
+      empty: "No releases",
+      one: "1 release",
+      many: "{n} releases",
+      future: "Upcoming",
+    },
+    image: {
+      expand: "View image",
+      pause: "Pause animation",
+      play: "Play animation",
+      close: "Close",
+      zoom: "Zoom in",
+      fit: "Fit image",
+    },
+    summaries: {
+      "v0.2.9": "Thread groups and model tabs",
+      "v0.2.8": "Action cards and stamped postcards",
+      "v0.2.7": "A fix for desktop startup",
+      "v0.2.6": "Project transfers and image stacks",
+      "v0.2.5": "Fork a conversation and mask private details",
+      "v0.2.4": "Pull requests in chat and resizable columns",
+      "v0.2.3": "Multi-column layouts and side chats in Base",
+      "v0.2.2": "Space on mobile and Design in chat",
+      "v0.2.1": "Sign back in to Connect and search archived chats",
+      "v0.2.0": "Continue a conversation on another computer",
+      "v0.1.9": "Search and organize your work in Space",
+      "v0.1.8": "Column summaries and pop-out conversations",
+      "v0.1.7": "Mobile table tools and a compact Design toolbar",
+      "v0.1.6": "Agent setup in chat and drafts across computers",
+      "v0.1.5": "Attach previews to a chat and add MCP servers",
+      "v0.1.4": "Tabs above the workspace and automatic pairing",
+      "v0.1.3": "Permission previews and branch changes",
+      "v0.1.2": "Chat shortcuts and image annotations",
+      "v0.1.1": "First release",
+    },
+    sections: {
+      "v0.2.9": {
+        "0": "Conversations",
+        "4": "Documents and files",
+        "11": "Models and tools",
+        "16": "Notifications and more",
+      },
+      "v0.2.8": {
+        "0": "Chats and projects",
+        "5": "More improvements",
+        "10": "Mobile",
+        "13": "Connections and updates",
+      },
+    },
+  },
+  notFound: {
+    message: "This page could not be found.",
+    home: "Back home",
   },
   privacy: {
     metaTitle: "Privacy",
     metaDescription:
       "Bottega does not collect usage data. What stays on your computer, what leaves it, and why.",
     eyebrow: "Privacy",
-    title: "Your work stays yours.",
+    title: "Your work{icon} stays yours.",
     introduction:
       "Bottega does not collect data about how you use it. The code that would send such data is not in the product, so there is nothing to turn off.",
     updated: "Last updated: 2026-12-27",
@@ -875,7 +956,7 @@ export const en = {
     metaDescription:
       "Usage rules, software licenses, billing, no-refund policy, user responsibilities, and disclaimers for Bottega and Bottega Connect.",
     eyebrow: "Terms of Service",
-    title: "Clear rules for using Bottega.",
+    title: "Clear rules{icon} for using Bottega.",
     introduction:
       "These terms govern your use of the Bottega website, desktop, web, and mobile applications, and hosted services such as Bottega Connect. By downloading, accessing, or using Bottega, you agree to these terms.",
     updated: "Last updated: 2026-12-22",
@@ -1007,6 +1088,8 @@ export const en = {
       },
     },
     backToBottega: "Back to Bottega",
+    closeAfter: "Once you’re back in Bottega, you can close this page.",
+    opening: "Opening Bottega…",
     ifNotOpened: "If Bottega does not open, switch to it yourself. Your plan updates there.",
   },
   appInstall: {
@@ -1021,8 +1104,15 @@ export const en = {
     copiedLink: "Copied link",
     verificationNote:
       "Opening this link grants no website access. After you confirm, Bottega downloads the App and installs it only if its SHA-256 checksum matches the one shown.",
-    fallbackCopy:
-      "Don't have Bottega Desktop yet, or viewing this on mobile? Copy the link and paste it in Apps -> Install from link once Bottega is open.",
+    confirm: "Review and confirm the installation in Bottega Desktop.",
+    send: "Send the link to your computer.",
+    path: "In Bottega Desktop, paste it into Apps → Install from link.",
+    missing: "Don’t have Bottega Desktop?",
+    before: "Before you install",
+    mobile: "Install on your computer",
+    paste: "If Bottega didn’t open, paste the link into Apps → Install from link.",
+    copyManually: "Select and copy this link.",
+    opening: "Opening Bottega…",
     downloadBottega: "Download Bottega",
   },
   thanks: {
@@ -1032,47 +1122,40 @@ export const en = {
     eyebrow: "Special Thanks",
     title: "Built with gratitude.",
     introduction:
-      "Bottega stands on the work of open-source builders who chose to share their craft in public. These two projects make Bottega possible.",
+      "Bottega stands on the work of open‑source builders who chose to share their craft in public. These two projects make Bottega possible.",
     visitRepo: "View on GitHub",
-    projects: [
-      {
-        id: "t3code",
-        name: "T3 Code",
-        repo: "pingdotgg/t3code",
-        url: "https://github.com/pingdotgg/t3code",
+    projects: {
+      t3code: {
         role: "Upstream foundation · MIT License",
         summary:
-          "Bottega is a hard fork of T3 Code. Its desktop, web, and mobile architecture, event-sourced orchestration engine, and multi-provider runtime form the bedrock of Bottega.",
-        note: "Thank you to Theo, Julius, and every T3 Code contributor for building a fast, open workspace for coding agents.",
+          "Bottega is a hard fork of T3 Code. Its desktop, web, and mobile architecture, event‑sourced orchestration engine, and multi‑provider runtime form the bedrock of Bottega.",
+        contributors: "Theo, Julius",
+        note: "Thank you to {contributors}, and every T3 Code contributor for building a fast, open workspace for coding agents.",
       },
-      {
-        id: "open-artifact",
-        name: "Open Artifact",
-        repo: "JimLiu/open-artifact",
-        url: "https://github.com/JimLiu/open-artifact",
+      "open-artifact": {
         role: "Visual editors · Canvas, Docs, Slides & Sheets",
         summary:
           "Open Artifact powers the rich editors inside Bottega—letting you review and edit Canvas designs, Docs, Slides, Sheets, and Design Systems right beside your Chat.",
-        note: "Thank you to JimLiu and the Open Artifact team for crafting editors that bring Agent output beyond plain text.",
+        contributors: "JimLiu",
+        note: "Thank you to {contributors} and the Open Artifact team for crafting editors that bring Agent output beyond plain text.",
       },
-    ],
-    closingTitle: "And to the open-source community",
+    },
+    closingTitle: "And to the open‑source community",
     closingBody:
-      "Thank you to every provider CLI team, open-source maintainer, and early user who files issues and pushes Bottega forward.",
+      "Thank you to every provider CLI team, open‑source maintainer, and early user who files issues and pushes Bottega forward.",
     licensesLink: "View full component licenses on GitHub",
   },
   features: {
     sidebarLabel: "Features",
     onThisPage: "On this page",
     sidebarNavigation: "Feature documentation",
-    breadcrumb: "Features",
     "why-all-in-one": {
       metaTitle: "All-in-one — Multi-Agent Workspace from Spec to Launch",
       metaDescription:
-        "Plug in your existing AI Agent plans, switch models mid-thread, and keep specs, UI design, /review-ui checks, Base data, and mobile control together.",
+        "Design, build, and launch a hiking app in Bottega. Edit a document, test a prototype, review code, analyze downloads, and make a video alongside your Agent.",
       label: "All-in-one",
-      menuCopy: "Switch agents without leaving the conversation.",
-      deck: "Plug in the Agents you already subscribe to, and keep specs, UI design, live previews, pre-launch checks, and mobile control in one app. Your context stays in one place, and you stop jumping between tools.",
+      menuCopy: "Take a project from first draft to launch.",
+      deck: "Open Artifact is like an office suite beside your chat.",
     },
     "remote-control": {
       metaTitle: "Remote Control — Steer Local Agents from Phone",
@@ -1080,352 +1163,308 @@ export const en = {
         "Sign in with your Bottega account to reach your computer from phone or web—approve commands, view synced Canvas and Device previews, and keep files local.",
       label: "Remote Control",
       menuCopy: "Check in from your phone or tablet while your Mac works.",
-      title:
-        "Step away from your desk and keep local tasks moving from your phone or another computer.",
-      deck: "Sign in to the same Bottega account and your devices link automatically. Dispatch tasks, approve local commands, and follow threads and PR progress on the go—still backed by the Agent CLIs and files on your own machine.",
-      rows: {
-        bridge: {
-          title: "Dispatch tasks and approve commands without returning to your desk",
-          body: "Working with AI often means waiting minutes while your machine runs, then tapping once to approve. Grab coffee, commute, or lean back on the couch—open your phone to send prompts, approve local commands, and watch live diffs and test results.",
-        },
-        canvas: {
-          title: "Your desktop Canvas, viewable and ready on mobile too",
-          body: "Design reviews don’t have to wait until you’re back at your desk. Multi-screen Canvas boards open on your computer stay live-synced to your phone with single-board focus, touch zoom, and quick board switching—matching your desktop Canvas experience.",
-          mobileSubtitle: "Saved · Board 3 / 3",
-        },
-        device: {
-          title: "Touch and test live desktop simulators right from your phone",
-          body: "iOS and Android simulators running on your computer aren’t tied to your monitor anymore. Mobile adapts the live simulator view for touch with a floating control bar for Home, app switcher, stream reload, iOS rotation, Android back, and quick switching across running simulators.",
-        },
-        relay: {
-          title: "Connect forwards in real time while files stay on your computer",
-          body: "Remote access never requires uploading your repository or chat history to cloud storage. Bottega Connect protects traffic in transit and forwards straight to your machine without centralized storage—preferring direct LAN links when on the same network, and working offline locally when Connect is off.",
-        },
-      },
-      faq: {
-        title: "Frequently asked questions about Remote Control",
-        subtitle: "Every answer is already open—no expanding accordions one by one.",
-        filterLabel: "Filter FAQ by topic",
-        allTab: "All",
-        groups: [
-          {
-            id: "connection",
-            title: "Connection & devices",
-            items: [
-              {
-                question: "Do I need a public IP, port forwarding, or a self-hosted VPN?",
-                answer:
-                  "No. Sign in with the same Bottega account on your computer and phone to link automatically. Devices on the same LAN connect directly first, and seamlessly switch to the Connect tunnel when you step out onto 5G or café Wi-Fi.",
-              },
-              {
-                question:
-                  "What else can I do from a phone or tablet besides chat and command approvals?",
-                answer:
-                  "Send voice notes, reorder queued prompts, review and merge PR cards inline, view and edit Base tables, inspect synced Canvas boards, touch live desktop simulators, and preview your computer’s localhost web apps through a secure loopback tunnel.",
-              },
-            ],
-          },
-          {
-            id: "security",
-            title: "Security & privacy",
-            items: [
-              {
-                question: "Does the relay store my code or chat history?",
-                answer:
-                  "No. Conversations, source code, and project files stay on your own computer. Bottega Connect protects traffic in transit and only forwards in real time without centralized storage, and the product ships with zero telemetry.",
-              },
-              {
-                question: "How are new devices checked, and what if I lose my phone?",
-                answer:
-                  "Each device holds its own DPoP identity key, and you can enable local approval for every first-time device connection in Settings. If your phone is lost, sign it out from a connected computer to revoke its Connect session on reachable, writable same-account hosts—check any incomplete sign-out notice and retry once the affected host is reachable and writable, and revoke any separate manual pairing sessions on the host itself.",
-              },
-            ],
-          },
-          {
-            id: "plans",
-            title: "Trial & plans",
-            items: [
-              {
-                question: "Do I have to pay to use Bottega locally on my own computer?",
-                answer:
-                  "No. Local use—every Agent, App, Base view, and editor—is free forever. Remote control of your computer from a phone or another device through Bottega Connect needs either the free trial or a plan, on every network including home Wi-Fi.",
-              },
-              {
-                question: "How many computers does a plan cover, and does it renew by itself?",
-                answer:
-                  "A plan sets how many computers can have remote control on: 1 with Basic, 3 with Pro. Phones, tablets, and computers that only control other computers are not counted. The free trial lasts 7 days on up to 3 computers and needs no card. A plan is a one-time purchase, valid for one year from the moment of payment, and it does not renew by itself.",
-              },
-            ],
-          },
-        ],
-        contactTitle: "Want the full plan details and prices?",
-        contactDescription:
-          "See what Free, Basic, and Pro include and the pricing FAQ, or write to us anytime.",
-        contactCta: "View pricing plans",
-      },
-    },
-    "review-ui": {
-      metaTitle: "Review UI — Interactive Offline UI Journey Sign-off",
-      metaDescription:
-        "Walk real web, iOS, and Android flows with /review-ui to capture paired light/dark screenshots, collapsible edge branches, and an honest Evidence report.",
-      label: "Review UI",
-      menuCopy: "Verify real screens with offline journey maps",
-      title: "Walk the real app. Turn sign-off into a map.",
-      deck: "You shouldn’t have to read code diffs to know every screen works. Type /review-ui and Bottega drives the real browser or simulator through your flow, delivering an offline interactive UI Journey map and honest evidence.",
-      pillars: [
-        {
-          title: "Real captures, never faked",
-          body: "Every screenshot comes from a live Browser or Device panel run—never mocked artboards and never color-inverted light captures pretending to be dark mode.",
-        },
-        {
-          title: "Proved vs. unverified, clearly split",
-          body: "Each review records the commit, device, locale, fixture status, and any paths environment limits kept unverified.",
-        },
-        {
-          title: "Read-only and offline forever",
-          body: "Review runs leave application code untouched and save a zero-network static bundle inside .bottega/ui-reviews/.",
-        },
+      title: "Try Remote Control with the June review slides",
+      headline: ["Catch your", "train.", "Finish the", "deck."],
+      deck: "Your Agent drafted tomorrow’s slides on your office Mac.",
+      connect: "Use Bottega Connect to review them and ask for edits from your phone.",
+      mobileDeck:
+        "Use Bottega Connect to review slides on your Mac and ask for edits from your phone.",
+      choose: "Choose a device",
+      phone: "Phone",
+      foldable: "Foldable",
+      fold: "Fold",
+      unfold: "Unfold",
+      rotate: "Rotate iPad",
+      skip: "Skip",
+      slides: "June review",
+      open: "Open the June review slides",
+      expand: "Expand slides",
+      restore: "Restore workspace",
+      close: "Close slides",
+      previous: "Previous slide",
+      next: "Next slide",
+      thumbnails: "Slide thumbnails",
+      cover: ["June", "in review"],
+      growth: "Growth team",
+      report: "Monthly report",
+      signups: "June signups",
+      gain: "25% vs. May",
+      priorities: "July priorities",
+      list: [
+        "Shorten the signup form.",
+        "Test the new welcome email.",
+        "Talk to five new customers.",
       ],
-      stories: [
-        {
-          eyebrow: "Real browser & device capture",
-          title: "Drive the live interface and pair light and dark captures.",
-          body: "Your Agent taps, types, switches appearance, and captures real frames in Bottega’s Browser and Device panels. Toggle the whole journey between light and dark with one click.",
-          points: [
-            "Covers desktop web, narrow mobile viewports, and iOS/Android simulators",
-            "Records exact dimensions and SHA-256 checksums for every captured image",
-          ],
-        },
-        {
-          eyebrow: "Main spine & collapsible branches",
-          title: "Keep the happy path clear while inspecting every edge state.",
-          body: "Most product regressions hide in empty states, offline retries, and validation errors. Review UI lays out the main flow left to right and folds edge branches right beneath the step that triggers them.",
-          points: [
-            "Automatic non-overlapping layout with smooth pan, zoom, and keyboard jumps",
-            "Broken states are captured honestly instead of silently skipped",
-          ],
-        },
-        {
-          eyebrow: "Honest evidence report",
-          title: "Know what was actually tested—and what wasn’t.",
-          body: "Every review bundles an Evidence modal alongside readable REVIEW.md and structured journey.json files, clearly separating verified behavior from environment limitations.",
-          points: [
-            "Flags local fixture data vs. live backends so nothing is misread",
-            "Send any rough edge straight back to Chat to fix and re-capture",
-          ],
-        },
+      tasks: [
+        "Launch notes",
+        "Onboarding",
+        "Signup analysis",
+        "Email test",
+        "Retention",
+        "Growth review",
       ],
-    },
-    apps: {
-      metaTitle: "Build AI Apps with Your Coding Agents",
-      metaDescription:
-        "Turn Agent work into durable personal apps with their own UI, local data, and clear permissions. Explore Design Canvas, Kanban, Expense Tracker, and Fitness Log.",
-      label: "Apps",
-      menuCopy: "Custom apps built for your workflow",
-      title: "Turn Agent work into apps you keep using.",
-      deck: "Every App pairs a dedicated interface with local data and clear permissions, so useful tools never stay trapped inside chat logs.",
-      screenshot: {
-        alt: "Bottega Apps library showing an installed Bottega Design Canvas marked Ready",
-        caption:
-          "Installed Apps stay one click away in your Apps library with a clear ready state.",
-      },
-      sections: [
-        {
-          heading: "Built around your task",
-          paragraphs: [
-            "Instead of one generic dashboard, each App gets its own tailored UI and local data—while Chat remains right beside it whenever you want an Agent to help.",
-            "Four first-party Apps ship out of the box: Design Canvas, Development Kanban, Expense Tracker, and Fitness Log.",
-          ],
-          points: [],
-        },
-        {
-          heading: "Interface and data stay in sync",
-          paragraphs: [
-            "Every App connects cleanly to its underlying Base records—you work in a purpose-built interface, and your Agent reads or updates the exact same data.",
-          ],
-          points: [
-            "Design Canvas previews interactive HTML directions and sends visual pins back to Chat.",
-            "Development Kanban tracks implementation tasks and review notes as structured records.",
-            "Expense Tracker turns natural-language expenses into a ledger and spending charts.",
-            "Fitness Log records training sets and projects them onto a muscle heatmap.",
-          ],
-        },
-        {
-          heading: "Explicit permissions by design",
-          paragraphs: [
-            "Every App declares what data access it needs—read, add, edit, delete, or attachments—and asks for your approval before running.",
-            "Share reusable Apps freely without ever bundling your local credentials or private workspace files.",
-          ],
-          points: [],
-        },
-      ],
-    },
-    customizable: {
-      metaTitle: "Customize Apps Through AI Chat",
-      metaDescription:
-        "Customize any editable Bottega App by chatting with an AI Agent. Describe a change, update the source, and rebuild inside the same workspace.",
-      label: "Customizable",
-      menuCopy: "Edit any App just by chatting",
-      title: "Edit any App just by chatting.",
-      deck: "Want a new view, field, or layout? Open the App’s source Chat right inside Bottega, describe the change, and rebuild—no separate editor required.",
-      screenshot: {
-        alt: "Bottega Design Canvas detail screen with App and Data tabs, settings, Chat, and a More actions menu",
-        caption:
-          "Each App keeps its interface, underlying data, settings, and source actions in one view.",
-      },
-      sections: [
-        {
-          heading: "Change it like you built it",
-          paragraphs: [
-            "Pick Edit App from any editable App’s menu to open a standard Agent Chat attached to its source project.",
-            "Describe what to add or fix in plain language—your chosen Agent updates the code and rebuilds the App right inside your workspace.",
-          ],
-          points: [],
-        },
-        {
-          heading: "Using and editing stay separate",
-          paragraphs: [
-            "Day-to-day use and source editing live in separate Chats, so an ordinary request never accidentally rewrites your App’s code.",
-          ],
-          points: [
-            "Use Chat works directly with the installed App and its records.",
-            "Edit App opens the dedicated source project for safe changes.",
-            "Data permissions stay scoped to the installed App at all times.",
-          ],
-        },
-        {
-          heading: "Real source code, never a black box",
-          paragraphs: [
-            "Inspect version history, open the source workbench, import updates, or share via GitHub whenever you like.",
-            "Bottega only shows Edit App when real, editable source code is present—nothing is hidden behind opaque regeneration.",
-          ],
-          points: [],
-        },
-      ],
-    },
-    base: {
-      metaTitle: "Local AI Database with Six Data Views",
-      metaDescription:
-        "Organize local data with AI chat in Bottega Base. Explore one set of records in table, list, Kanban, chart, gallery, and map views across Chats and Apps.",
-      label: "Base",
-      menuCopy: "Organize and explore data with your Agent",
-      title: "Turn conversations into structured data.",
-      deck: "Base is a local data space shared by you and every Agent. Log and query records in Chat, then explore the same data across six live views.",
-      sections: [
-        {
-          heading: "Say what to track. Base builds the table.",
-          paragraphs: [
-            "Track expenses, inventory, or project tasks simply by chatting. Your Agent creates fields, logs new entries from text or receipts, and answers follow-up questions directly beside the table.",
-          ],
-          points: [],
-        },
-        {
-          heading: "Six views. One source of truth.",
-          paragraphs: [
-            "Switch between Table, List, Kanban, Chart, Gallery, and Map without duplicating a single row—every view stays synced to the same local records.",
-          ],
-          points: [
-            "Filter, sort, and group records in seconds.",
-            "Compute values with formulas and link tables with relations.",
-            "Attach receipts or images and inspect record history.",
-            "Import and export CSV, JSON, and XLSX anytime.",
-          ],
-        },
-        {
-          heading: "Shared across Chats, Agents, and Apps",
-          paragraphs: [
-            "Keep a Base scoped to one Chat or share a Project Base across every Agent and conversation. Switch from Claude to Codex tomorrow and the same data is already there.",
-            "Apps can also build tailored interfaces on top of Base, with explicit read and write permissions on every update.",
-          ],
-          points: [],
-        },
-        {
-          heading: "Simple local backups",
-          paragraphs: [
-            "Everything lives in your chosen folder on disk. Quit Bottega and copy the folder to back up, or move it anytime in Settings › General › Move folder.",
-            "For multiple devices, use Bottega Connect instead of file-sync folders like iCloud Drive, Dropbox, or OneDrive.",
-          ],
-          points: [],
-        },
-      ],
+      request: "Make slides for tomorrow’s growth review.",
+      created: "Created an Artifact",
+      summary: "June had 1,280 signups. May had 1,024.",
+      edit: "Add the % change vs. May.",
+      send: "Send request to add the change since May",
+      updating: "Updating slide 2…",
+      updated: "Slide 2 now shows 25% growth.",
+      search: "Search",
+      space: "Space",
+      projects: "Projects",
+      ask: "Ask Agent",
+      away: ["Leave your desk.", "Keep working."],
+      awayCopy:
+        "Use your phone to start tasks on your Mac. Bottega notifies you as each one finishes.",
+      date: "Monday, June 30",
+      ago: "{count}m ago",
+      privacy: "Your files stay on your Mac.",
+      local:
+        "Even when you ask for changes from your phone, your Agent edits the original deck on your Mac. Your slides and chats are saved there.",
+      relay:
+        "Bottega Connect links your devices directly when it can. If they need a relay, it forwards data in real time without saving your files or chats.",
+      disclosure: "What the relay can see",
+      transport:
+        "Traffic is encrypted in transit. The relay provider can read what it forwards. End-to-end encryption isn’t available yet.",
+      provider:
+        "Your chosen AI provider receives what your Agent sends. Remote Control keeps the task on your Mac. Delegating it to another computer requires separate permission.",
+      policy: "Read the privacy policy",
     },
     allInOneArticle: {
-      blogCta: "Read the blog: Why Bottega is all-in-one",
-      reviewUiLink: "Explore Review UI",
-      baseLink: "Explore Base",
-      steps: [
-        {
-          title: "Switch models, keep the thread.",
-          paragraphs: [
-            "Every model has its own sweet spot—design screens with Claude, build with Codex, and review with another model, all inside the same thread without switching apps.",
-            "When one subscription hits a rolling limit mid-task, switch straight to another plan you already pay for and keep moving without waiting for a reset.",
-          ],
-          points: [
-            "Relay by strength: design, build, and review in one continuous thread",
-            "Keep moving when one plan hits its cap—switch to another subscription with quota left",
-            "Get full value from every plan instead of leaving one half-unused",
-          ],
-        },
-        {
-          title: "Get the spec clear before AI starts.",
-          paragraphs: [
-            "Decisions made over a long chat get buried fast, and moving them to an external doc app cuts your AI off from the latest edits. In Bottega, your spec sits right beside the Chat as a live document—highlight any line to comment and revise it with your Agent.",
-            "It stays in your local project so design, coding, and testing always read the latest version. Even after a thread is archived, open the doc anytime and click Ask agent to pick up where you left off.",
-          ],
-          points: [],
-        },
-        {
-          title: "Design first, then change code.",
-          paragraphs: [
-            "Describing layouts in plain text almost always leads to rework. On Bottega’s Canvas, your Agent reads your spec directly to compare three visual directions side by side or lay out a full multi-step flow.",
-            "If your repo has a DESIGN.md, Canvas follows your own tokens automatically instead of inventing a clashing style. Click any element to leave visual comments, settle the layout, and let your Agent code directly from the approved screens.",
-          ],
-          points: [],
-        },
-        {
-          title: "See changes live. Fix them right away.",
-          paragraphs: [
-            "No more switching out to Xcode or Chrome, taking a screenshot, and writing a paragraph to explain which button is misaligned. Built-in Browser and phone simulators run right beside your Chat—and you can even open iOS and Android simulators side by side.",
-            "Spot an issue? Click the live element directly to tell your Agent what to change, or draw an arrow right on an image attachment and verify the fix on the spot.",
-          ],
-          points: [],
-        },
-        {
-          title: "Walk every corner before launch, not after.",
-          paragraphs: [
-            "Green unit tests don’t catch broken empty states, offline retries, or dark-mode glitches. Instead of taking an Agent’s word for it, run /review-ui to drive the real browser or simulator through every main path and edge branch, capturing real paired light and dark screenshots—never filter-faked dark mode.",
-            "It runs read-only and saves an offline zoomable journey map with an honest evidence report separating what actually passed from what environment limits left unverified.",
-          ],
-          points: [],
-        },
-        {
-          title: "Switch Agents anytime. Your data stays.",
-          paragraphs: [
-            "In most AI apps, structured notes and tables disappear into chat history the moment you switch models. Bottega saves them in local Project Base tables—log feedback with Claude today, query it with Codex tomorrow, and turn live records and real screenshots into editable Sheets and Slides decks in minutes.",
-            "Every Base table, doc, Canvas, and deck also lives in Space with full-page visual previews across projects, stored as plain local files you can reopen with any Agent anytime.",
-          ],
-          points: [],
-        },
-        {
-          title: "From Issue to merged PR, without leaving Bottega.",
-          paragraphs: [
-            "Stop copying links back and forth between GitHub, Linear, Jira, and chat windows. Bottega brings cross-project Issues and PRs straight into your workspace: filter open work by project or status, open an Issue to launch a linked Agent thread, or check out any PR into an isolated Git worktree without disturbing your active branch.",
-            "Once your Agent opens a PR, an expandable PR card lands directly in Chat with CI check status, prioritized review comments, and diff stats. Click once to send failures or review notes back to the Agent, walk through changes with the review guide, and merge when every check is green.",
-          ],
-          points: [
-            "Track GitHub, GitLab, Linear, and Jira Issues across projects with linked threads",
-            "Inspect checks and review comments in inline Chat PR cards, then fix or merge in one click",
-            "Walk changes with review guides, code diffs, and isolated Git worktree checkout",
-          ],
-        },
-        {
-          title: "Step away without pausing your computer.",
-          paragraphs: [
-            "Working with Agents means kicking off a task and approving steps while your computer does the heavy lifting. Grab coffee or commute without stalling progress: start tasks, approve commands, reorder queued messages, or send voice notes straight from your phone.",
-            "On iPad and foldables, review PRs, Base tables, or live previews side by side with Chat. Working across a home desktop and a laptop? Move the same thread straight onto your other computer with per-direction permissions—your files and CLIs never leave your machines.",
-          ],
-          points: [],
-        },
+      ui: {
+        cancel: "Cancel",
+        download: "Download",
+        saveTrail: "Save Pine Loop",
+        useCellular: "Use cellular data?",
+        dataWarning: "Pine Loop needs {size} MB. Your limit is {limit} MB.",
+        overLimit: "Over the {limit} MB limit",
+        savedOffline: "Saved for offline use",
+        resetSimulator: "Reset simulator",
+        fileList: "Show file list",
+        filesChanged: "2 files changed",
+        threads: [
+          "Offline maps",
+          "Design the app",
+          "Save a trail",
+          "Storage estimates",
+          "Launch video",
+        ],
+        toggleChat: "Toggle chat",
+        hideChat: "Hide chat",
+        tryExample: "Try an example",
+        example: "Example",
+        cancelExample: "Cancel example",
+        add: "Add",
+        ask: "Ask Agent",
+        expand: "Expand {name}",
+        collapse: "Collapse {name}",
+        requirements: "Offline requirements",
+        flow: "Save flow",
+        cellLimit: "Cellular limit in MB",
+        restore: "Restore draft",
+        offline: "If the connection drops",
+        checks: ["Open Pine Loop in airplane mode", "Resume a paused download"],
+        retryMode: ["Tap to retry", "Auto retry"],
+        retryResult: ["Pause the download.", "Resume when online."],
+        stickyNote: "Sticky note",
+        keepMap: "Keep the last saved map.",
+        zoomOut: "Zoom out",
+        zoomIn: "Zoom in",
+        zoomCanvas: "Zoom canvas",
+        closeCanvas: "Close canvas",
+        resetCanvas: "Reset canvas",
+        appScreens: "App screens",
+        screens: ["Explore", "Trail", "Saved"],
+        next: ["Open Pine Loop", "Save trail", "Start again"],
+        closePrototype: "Close prototype",
+        editComment: "Edit comment",
+        addComment: "Add comment",
+        note: "Note",
+        saveNote: "Save note",
+        comment: "Keep the map visible during a retry.",
+        trailStyles: "Trail styles",
+        worked: "Worked for 6m 12s",
+        tryBookmark: "Try the bookmark in the simulator.",
+        defaultRule:
+          "Keep the map and elevation visible. Let hikers retry without leaving the trail.",
+        play: "Play",
+        pause: "Pause",
+        replay: "Replay",
+        start: "Go to start",
+        end: "Go to end",
+        speed: "Playback speed",
+        repeat: "Repeat film",
+        playhead: "Playhead",
+        shots: ["Open on Pine Loop", "Trace the route", "Show the saved trail"],
+        ending: ["Saved offline.", "Ready to walk."],
+        resetEstimates: "Reset estimates",
+        files: ["All files", "No photos"],
+        parts: ["Map", "Elevation", "Photos"],
+        networks: ["All", "Wi-Fi", "Cellular"],
+        funnel: ["Opened trail", "Tapped save", "Downloading", "Saved"],
+        connection: "Connection speed",
+        reportFiles: ["Download report", "Trail sizes", "Download time", "Save funnel"],
+        reportLinks: [
+          "Edit size estimates",
+          "Compare the totals",
+          "Edit file sizes",
+          "Check download times",
+        ],
+        withPhotos: "With photos",
+        noPhotosTime: "Skipping photos saves about {time} at this speed.",
+        over: "{count} of 5 trails exceed the {limit} MB cellular limit.",
+        within: "All five trails fit within the {limit} MB limit.",
+        drop: "{count} sessions ended between “{from}” and “{to}”.",
+        initial: "{count} sessions started with a trail view.",
+        ruleExample: ["Set the cellular warning to 25 MB.", "I updated the brief and the report."],
+        retryExample: [
+          "Retry when the connection returns.",
+          "The download now resumes automatically.",
+        ],
+        screenExample: ["Zoom in on the Saved screen.", "You can now leave a note on Saved."],
+        colorExample: [
+          "Use Creek as the primary color.",
+          "I updated the buttons and the final shot.",
+        ],
+        limitExample: [
+          "Show me where the limit is checked.",
+          "The shouldAsk function checks the size against the limit in Docs.",
+        ],
+        sizeExample: [
+          "Show totals without photos.",
+          "The report now counts only maps and elevation.",
+        ],
+        sheetExample: [
+          "Reduce Pine Loop photos to 4 MB.",
+          "I updated D2 and recalculated the total.",
+        ],
+        speedExample: [
+          "Show Pine Loop at 1 Mbps.",
+          "The chart compares times with and without photos.",
+        ],
+        networkExample: [
+          "Show only cellular sessions.",
+          "The chart now shows only cellular sessions.",
+        ],
+        filmExample: ["Change the ending to “{title}”", "I changed the title of the last shot."],
+      },
+      example:
+        " Edit the files your Agent creates for Weekend Atlas, a hiking app that works offline.",
+      first: "From the first ",
+      draft: "draft",
+      to: "to a ",
+      app: " working app.",
+      start: "Back to the start",
+      steps: ["Plan", "Design", "Develop", "Analyze", "Launch"],
+      titles: [
+        "Plan for a lost signal.",
+        "Walk through the app.",
+        "Make the bookmark work.",
+        "Make downloads faster.",
+        "Show hikers what’s new.",
+      ],
+      plan: [
+        "Use {docs} like Microsoft Word to edit the download rules with your Agent.",
+        "On the {board}, sketch what happens when a hiker loses signal.",
+      ],
+      design: [
+        "Link screens in {design} to make a prototype you can tap through.",
+        "Keep colors and buttons in {styles}, your project’s style guide.",
+      ],
+      develop: [
+        "Ask your Agent to build offline saving. Review each edit in {changes}.",
+        "Try it in the {simulator}, a virtual phone right beside your chat.",
+      ],
+      analyze: [
+        "Use {sheets} like Excel to calculate how much space each trail needs.",
+        "{data} turns those numbers into charts you can filter and explore.",
+      ],
+      launch: [
+        "Ask your Agent to cut a launch video in {motion}, Bottega’s video editor.",
+        "Jump to a scene from chat or drag the playhead to check a frame.",
+      ],
+      tools: [
+        "Docs",
+        "Whiteboard",
+        "Design",
+        "Design System",
+        "Changes",
+        "Simulator",
+        "Sheets",
+        "Data",
+        "Motion",
+      ],
+      planning: ["Write the brief", "Map the save flow"],
+      reports: [
+        "Compare downloads",
+        "Adjust storage estimates",
+        "Estimate wait times",
+        "Find drop-offs",
+      ],
+      shortReports: ["Sizes", "Estimates", "Speed", "Drop-offs"],
+      base: "Base is a database where your Agents share the same table of trails.",
+      play: [
+        "Play the prototype",
+        "Save Pine Loop and find it in Saved. You can test the flow before writing any code.",
+      ],
+      color: [
+        "Try Creek",
+        "Try Pine",
+        "Pick a color once. The buttons here and the last scene of your video both change.",
+      ],
+      code: [
+        "Check the new rule",
+        "Your Agent added the lines in green. This one uses the limit you set in Docs.",
+      ],
+      save: [
+        "Try the simulator",
+        "Check the warning",
+        "Try again",
+        "Tap the bookmark to test the {limit} MB rule from Docs.",
+        "The app asks before saving {size} MB because your limit is {limit} MB.",
+        "Pine Loop is in Saved. Change the limit in Docs and try again.",
+      ],
+      limit: [
+        "Edit your Agent’s draft",
+        "Pine Loop is {size} MB. Set the limit to {trial} MB and the simulator will save it without asking.",
+        "Set the limit below {size} MB to see the warning in the simulator.",
+      ],
+      retry: [
+        "Turn on auto retry",
+        "Retry with a tap",
+        "Change this step so the download resumes as soon as the signal returns.",
+        "Let hikers decide when to resume. The last saved map stays on screen.",
+      ],
+      sizes: [
+        "Skip the photos",
+        "Include photos",
+        "See which trails fit under {limit} MB with just the map and elevation profile.",
+        "Put photos back and check which trails cross the dashed line.",
+      ],
+      sheet: [
+        "Try {size} MB in D2",
+        "Change the photo size. The total in E2 and the download chart update together.",
+      ],
+      speed: [
+        "Try {rate} Mbps",
+        "At {rate} Mbps, saving this trail takes {time}. Drag the slider to try other speeds.",
+      ],
+      network: [
+        "Show cellular only",
+        "Compare with Wi-Fi",
+        "Follow hikers from opening a trail to saving it. Which step loses the most people?",
+        "Compare how many hikers finish saving a trail on each connection.",
+      ],
+      film: [
+        "Jump to 0:06",
+        "Back to the start",
+        "Click a timestamp in chat to see that scene. Is Pine Loop in Saved?",
+        "Jump back to the opening shot and press Play to watch the full cut.",
+      ],
+      end: [
+        "What will you make next?",
+        "Create your first draft with Open Artifact and build on it with your Agent.",
       ],
     },
   },
@@ -1922,71 +1961,6 @@ export const en = {
         reply:
           "Added 16 rows to {table} in Base. The total comes to {sum}, and any Agent can read them next time.",
         link: "Open table",
-      },
-    },
-    reviewUi: {
-      chatTitle: "Verify Weekend Atlas",
-      openMapLink: "Open review map",
-      viewerTitle: "Weekend Atlas · Trail flow review",
-      viewerSubtitle: "iOS 26 · Offline bundle",
-      themeLight: "Light",
-      themeDark: "Dark",
-      evidenceLabel: "Evidence",
-      verifiedBadge: "Verified",
-      testedBadge: "Tested",
-      chats: {
-        journey: {
-          request: "/review-ui Walk Explore, Trail, and Saved and build the sign-off map.",
-          reply:
-            "Captured all 3 main screens on iPhone 18 Pro in both light and dark themes and opened the offline review map in the browser panel.",
-        },
-        branch: {
-          request:
-            "/review-ui Also check offline retry and empty Saved states—don’t skip edge cases.",
-          reply:
-            "Expanded the edge branches under 02 Trail: offline mode keeps cached elevation with a working retry bar, and empty Saved routes back to Explore.",
-        },
-        evidence: {
-          request: "/review-ui Include an Evidence report showing what was proved vs. skipped.",
-          reply:
-            "Generated REVIEW.md and journey.json: 5 captured states passed SHA-256 checks; live payment callbacks are marked unverified without sandbox credentials.",
-        },
-      },
-      screens: {
-        explore: "Home feed · 402×874",
-        trail: "Detail & save · Branch point",
-        saved: "Saved list · Offline cache",
-      },
-      edges: ["Open trail", "Save"],
-      branchPill: "↳ Branches: offline retry & empty state (+2 nodes)",
-      branchMeta: "5 real captures · 0 mocked",
-      branchPanelTitle: "02 Trail · Edge branches (2 expanded)",
-      branchPanelTag: "Authentic capture",
-      branches: [
-        {
-          title: "Offline load error",
-          body: "Keeps cached elevation details and shows an inline retry banner instead of a blank screen.",
-        },
-        {
-          title: "Empty Saved list",
-          body: "Clearing all saved routes shows a clear empty state with a primary button back to 01 Explore.",
-        },
-      ],
-      evidence: {
-        title: "Evidence · Honest verification report",
-        subtitle: "Weekend Atlas · commit 8d4f2a1 · iPhone 18 Pro (402×874)",
-        fixtureBadge: "Fixture Data",
-        verifiedHeading: "Verified (3)",
-        verified: [
-          "Full Explore → Trail → Saved navigation and save-state sync",
-          "Paired light and dark screenshots across all 3 main screens",
-          "Offline retry recovery and empty Saved guidance verified live",
-        ],
-        unverifiedHeading: "Unverified & limitations (2)",
-        unverified: "Live Apple Pay callback (sandbox credentials unavailable locally)",
-        limitation: "Captured against local fixture trails rather than live weather API",
-        runtime: "runtime: Bottega Device Panel",
-        checksum: "locale: en-US · SHA-256 verified",
       },
     },
     baseVisual: {

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The languages of the website.
- * [OUTPUT]: Every word of the page, and the choice of a language.
+ * [OUTPUT]: The status copy and the choice of a language.
  * [POS]: The names of features match apps/website.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -13,6 +13,12 @@ type PerService = Readonly<Record<ServiceId, string>>;
 
 export interface Text {
   readonly label: string;
+  readonly appearance: string;
+  readonly start: string;
+  readonly end: string;
+  readonly inspect: string;
+  readonly retry: string;
+  readonly slowSignIn: string;
   readonly title: string;
   readonly back: string;
   readonly names: PerService;
@@ -33,16 +39,22 @@ export interface Text {
   readonly lastCheck: (time: string) => string;
   readonly since: (time: string, duration: string) => string;
   readonly told: string;
-  readonly lasted: (time: string, duration: string) => string;
+  readonly lasted: (duration: string) => string;
   readonly duration: (hours: number, minutes: number) => string;
   readonly uptime: (percent: string) => string;
-  readonly daysAgo: (days: number) => string;
+  readonly period: (days: number) => string;
   readonly today: string;
 }
 
 export const TEXT: Readonly<Record<Locale, Text>> = {
   en: {
-    label: "English",
+    label: "Service status",
+    appearance: "Appearance",
+    start: "Started",
+    end: "Restored",
+    inspect: "Daily status",
+    retry: "Please check back in a few minutes.",
+    slowSignIn: "Give Bottega a minute to finish signing you in before you try again.",
     title: "Bottega service status",
     back: "Back to website",
     names: { remote: "Remote control", login: "Sign-in", billing: "Purchases and renewals" },
@@ -84,14 +96,20 @@ export const TEXT: Readonly<Record<Locale, Text>> = {
     lastCheck: (time) => `The last check was ${time}.`,
     since: (time, duration) => `Since ${time}, for ${duration} so far.`,
     told: "We have been alerted.",
-    lasted: (time, duration) => `${time}, for ${duration}`,
+    lasted: (duration) => `for ${duration}`,
     duration: (h, m) => (h === 0 ? `${m} min` : `${h} h ${m} min`),
     uptime: (percent) => `${percent} uptime`,
-    daysAgo: (days) => `${days} days ago`,
+    period: (days) => `Last ${days} days`,
     today: "Today",
   },
   "zh-CN": {
-    label: "简体中文",
+    label: "服务状态",
+    appearance: "外观",
+    start: "中断时间",
+    end: "恢复时间",
+    inspect: "每日状态",
+    retry: "请过几分钟再回来查看。",
+    slowSignIn: "请先等一分钟。如果还没登录成功，再试一次。",
     title: "Bottega 服务状态",
     back: "回到官网",
     names: { remote: "远程控制", login: "登录", billing: "购买和续费" },
@@ -118,14 +136,20 @@ export const TEXT: Readonly<Record<Locale, Text>> = {
     lastCheck: (time) => `上一次检查是 ${time}。`,
     since: (time, duration) => `从 ${time} 开始，已经 ${duration}。`,
     told: "我们已收到通知。",
-    lasted: (time, duration) => `${time}，持续 ${duration}`,
+    lasted: (duration) => `持续 ${duration}`,
     duration: (h, m) => (h === 0 ? `${m} 分钟` : `${h} 小时 ${m} 分钟`),
     uptime: (percent) => `${percent} 可用`,
-    daysAgo: (days) => `${days} 天前`,
+    period: (days) => `过去 ${days} 天`,
     today: "今天",
   },
   ja: {
-    label: "日本語",
+    label: "サービスの稼働状況",
+    appearance: "外観",
+    start: "発生",
+    end: "復旧",
+    inspect: "日ごとの状況",
+    retry: "数分後にもう一度ご確認ください。",
+    slowSignIn: "ログインが完了するまで 1 分ほど待ってから、もう一度お試しください。",
     title: "Bottega サービス状況",
     back: "公式サイトへ戻る",
     names: { remote: "リモート操作", login: "ログイン", billing: "購入と更新" },
@@ -167,14 +191,20 @@ export const TEXT: Readonly<Record<Locale, Text>> = {
     lastCheck: (time) => `最後の確認は ${time} です。`,
     since: (time, duration) => `${time} から ${duration}続いています。`,
     told: "運営に通知済みです。",
-    lasted: (time, duration) => `${time}、${duration}`,
+    lasted: (duration) => duration,
     duration: (h, m) => (h === 0 ? `${m} 分` : `${h} 時間 ${m} 分`),
     uptime: (percent) => `稼働率 ${percent}`,
-    daysAgo: (days) => `${days} 日前`,
+    period: (days) => `過去 ${days} 日間`,
     today: "今日",
   },
   fr: {
-    label: "Français",
+    label: "État des services",
+    appearance: "Apparence",
+    start: "Début",
+    end: "Rétablissement",
+    inspect: "État par jour",
+    retry: "Revenez dans quelques minutes.",
+    slowSignIn: "Attendez une minute pour laisser la connexion aboutir avant de réessayer.",
     title: "État des services Bottega",
     back: "Retour au site",
     names: {
@@ -220,14 +250,21 @@ export const TEXT: Readonly<Record<Locale, Text>> = {
     lastCheck: (time) => `Dernière vérification : ${time}.`,
     since: (time, duration) => `Depuis ${time}, soit ${duration} pour l’instant.`,
     told: "Nous avons été alertés.",
-    lasted: (time, duration) => `${time}, pendant ${duration}`,
+    lasted: (duration) => `pendant ${duration}`,
     duration: (h, m) => (h === 0 ? `${m} min` : `${h} h ${m} min`),
     uptime: (percent) => `${percent} de disponibilité`,
-    daysAgo: (days) => `Il y a ${days} jours`,
+    period: (days) => `Sur ${days} jours`,
     today: "Aujourd’hui",
   },
   es: {
-    label: "Español",
+    label: "Estado de los servicios",
+    appearance: "Apariencia",
+    start: "Inicio",
+    end: "Restablecimiento",
+    inspect: "Estado diario",
+    retry: "Vuelve a consultar esta página en unos minutos.",
+    slowSignIn:
+      "Espera un minuto para que se complete el inicio de sesión antes de volver a intentarlo.",
     title: "Estado de los servicios de Bottega",
     back: "Volver al sitio web",
     names: {
@@ -273,10 +310,10 @@ export const TEXT: Readonly<Record<Locale, Text>> = {
     lastCheck: (time) => `Última comprobación: ${time}.`,
     since: (time, duration) => `Desde ${time}; lleva ${duration}.`,
     told: "Ya hemos recibido el aviso.",
-    lasted: (time, duration) => `${time}, durante ${duration}`,
+    lasted: (duration) => `durante ${duration}`,
     duration: (h, m) => (h === 0 ? `${m} min` : `${h} h ${m} min`),
     uptime: (percent) => `${percent} de disponibilidad`,
-    daysAgo: (days) => `Hace ${days} días`,
+    period: (days) => `Últimos ${days} días`,
     today: "Hoy",
   },
 };

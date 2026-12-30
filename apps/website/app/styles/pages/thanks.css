@@ -1,0 +1,401 @@
+/**
+ * [INPUT]: Shared Atelier sky, typography, keycap and surface tokens, and the Special Thanks markup.
+ * [OUTPUT]: A letter heading and equal project credits that stack on smaller screens.
+ * [POS]: Route styles for the localized Special Thanks pages.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.thanks-page {
+  display: flex;
+  flex-direction: column;
+}
+
+.thanks-page .hero-atelier-sky::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 460px;
+  background: radial-gradient(var(--drafting-dot) 0.9px, transparent 1.1px) center / 16px 16px;
+  mask-image: radial-gradient(84% 92% at 50% 20%, black 22%, transparent 88%);
+  opacity: 0.7;
+}
+
+.thanks-intro,
+.thanks-closing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.thanks-intro {
+  gap: 18px;
+  padding-top: clamp(44px, 5.6vw, 80px);
+}
+
+.thanks-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  gap: 0.23em;
+  font-size: clamp(2.2rem, 1.4rem + 2.5vw, 3.85rem);
+}
+
+.thanks-title h1 {
+  font-size: inherit;
+  font-weight: 450;
+  line-height: 1.12;
+  letter-spacing: -0.032em;
+}
+
+.thanks-envelope {
+  position: relative;
+  flex: none;
+  width: 1.22em;
+  border-radius: 0.1em;
+}
+
+.thanks-envelope::before,
+.thanks-github::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
+.thanks-envelope img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 1px 1px #1318221c) drop-shadow(0 6px 5px #11244023);
+  transform: rotate(-8deg);
+}
+
+.thanks-intro p {
+  max-width: 650px;
+  color: var(--ink-2);
+  font-size: clamp(16.5px, 1.35vw, 18.5px);
+  line-height: 1.58;
+  letter-spacing: -0.012em;
+}
+
+.thanks-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 60px clamp(54px, 4.8vw, 72px);
+  max-width: 1184px;
+  margin-top: clamp(42px, 4vw, 54px);
+  scroll-margin-top: 36px;
+}
+
+.thanks-project {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-wrap: pretty;
+}
+
+.thanks-site {
+  border-radius: 14px;
+  outline-offset: 6px;
+}
+
+.thanks-preview {
+  display: block;
+  position: relative;
+  aspect-ratio: 1.725;
+  margin-bottom: 28px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-plate);
+}
+
+.thanks-preview img {
+  /* Leave the browser scrollbar outside the frame. */
+  object-fit: cover;
+  object-position: left top;
+}
+
+.thanks-page h2 {
+  font-weight: 470;
+  font-size: clamp(28px, 2.5vw, 35px);
+  line-height: 1.14;
+  letter-spacing: -0.028em;
+}
+
+.thanks-site h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.2em;
+}
+
+.thanks-site svg {
+  width: 0.72em;
+  height: 0.72em;
+  color: var(--ink-3);
+}
+
+.thanks-role {
+  margin-top: 5px;
+  color: var(--ink-3);
+  font-size: 14px;
+  font-weight: 440;
+  letter-spacing: -0.006em;
+  text-wrap: balance;
+}
+
+.thanks-summary {
+  margin-top: 14px;
+  color: var(--ink-2);
+  font-size: clamp(15.75px, 1.22vw, 17px);
+  line-height: 1.62;
+  letter-spacing: -0.009em;
+}
+
+.thanks-note,
+.thanks-closing p {
+  line-height: 1.57;
+  letter-spacing: -0.012em;
+}
+
+.thanks-note {
+  margin: 12px 0 20px;
+  font-size: clamp(16px, 1.2vw, 17px);
+}
+
+.thanks-note strong {
+  font-weight: 590;
+}
+
+.thanks-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px clamp(12px, 1.28vw, 18px);
+  margin-top: auto;
+}
+
+.thanks-github,
+.thanks-repo,
+.thanks-licenses {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+}
+
+.thanks-github {
+  position: relative;
+  gap: 7px;
+  padding: 0 15px;
+  border-radius: var(--site-control-radius);
+  background: var(--surface-keycap) var(--keycap-light-face);
+  box-shadow: var(--shadow-keycap-light);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.014em;
+}
+
+.thanks-github svg:last-child {
+  color: var(--ink-2);
+}
+
+.thanks-repo {
+  color: var(--ink-3);
+  font-size: 13px;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.thanks-repo:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.thanks-closing {
+  max-width: 734px;
+  margin-block: clamp(76px, 7.8vw, 92px) clamp(70px, 7.2vw, 96px);
+}
+
+.thanks-closing h2 {
+  font-size: clamp(26px, 2.3vw, 32px);
+}
+
+.thanks-closing p {
+  font-size: clamp(16.5px, 1.3vw, 18px);
+  color: var(--ink-2);
+}
+
+.thanks-licenses {
+  min-height: 44px;
+  margin-top: -3px;
+  gap: 5px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: -0.012em;
+}
+
+.thanks-licenses svg {
+  flex: none;
+}
+
+.thanks-licenses:hover,
+.thanks-site:is(:hover, :focus-visible) :is(h2, svg) {
+  color: var(--cobalt-ink);
+}
+
+.thanks-title:is(:lang(zh), :lang(ja)) {
+  font-size: clamp(2rem, 1.2rem + 2.3vw, 3.45rem);
+}
+
+.thanks-title:is(:lang(zh), :lang(ja)) h1,
+.thanks-closing h2:is(:lang(zh), :lang(ja)) {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.22;
+}
+
+.thanks-page p:is(:lang(zh), :lang(ja)) {
+  line-height: 1.72;
+  letter-spacing: 0;
+  line-break: strict;
+}
+
+.thanks-project p:is(:lang(zh), :lang(ja)) {
+  text-wrap: balance;
+}
+
+@media (min-width: 390px) {
+  .thanks-intro p:lang(zh) {
+    white-space: pre-line;
+  }
+}
+
+@media (max-width: 954px) {
+  .thanks-grid {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 658px;
+  }
+
+  .thanks-closing {
+    max-width: 640px;
+  }
+}
+
+@media (max-width: 650px) {
+  .thanks-preview {
+    margin-bottom: 24px;
+  }
+
+  .thanks-role {
+    font-size: 13.5px;
+  }
+
+  .thanks-github,
+  .thanks-repo {
+    min-height: 44px;
+  }
+
+  .thanks-repo {
+    font-size: 12.5px;
+    letter-spacing: -0.045em;
+  }
+
+  .thanks-closing {
+    align-items: flex-start;
+    text-align: left;
+    text-wrap: pretty;
+  }
+
+  .thanks-closing h2 {
+    max-width: 14em;
+  }
+}
+
+@media (max-width: 460px) {
+  .thanks-intro {
+    gap: 16px;
+    padding-top: 38px;
+  }
+
+  .thanks-title {
+    font-size: clamp(26px, 8.3vw, 37px);
+  }
+
+  .thanks-title:is(:lang(zh), :lang(ja)) {
+    font-size: clamp(24px, 7.5vw, 34px);
+  }
+
+  .thanks-title:is(:lang(fr), :lang(es)) {
+    font-size: 7.6vw;
+  }
+
+  .thanks-intro p {
+    font-size: 16px;
+    line-height: 1.55;
+  }
+
+  .thanks-github {
+    padding-inline: 12px;
+    font-size: 13.5px;
+  }
+
+  .thanks-closing h2 {
+    font-size: 25px;
+  }
+}
+
+@media (max-width: 365px) {
+  .thanks-title:is(:lang(fr), :lang(es)) {
+    font-size: 7.25vw;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.thanks-page) {
+    scroll-behavior: smooth;
+  }
+
+  .thanks-envelope img,
+  .thanks-preview,
+  .thanks-site svg,
+  .thanks-github,
+  .thanks-github svg:last-child,
+  .thanks-licenses svg {
+    transition: transform 220ms var(--ease-spring);
+  }
+
+  .thanks-envelope:is(:hover, :focus-visible) img {
+    transform: translateY(-0.06em) rotate(2deg);
+  }
+
+  .thanks-envelope:active img {
+    transform: translateY(1px) rotate(1deg) scale(0.97);
+  }
+
+  .thanks-site:hover .thanks-preview {
+    transform: translateY(-3px);
+  }
+
+  .thanks-github:hover {
+    transform: translateY(-1px);
+  }
+
+  .thanks-github:active {
+    transform: translateY(1px) scale(0.985);
+  }
+
+  .thanks-site:hover svg,
+  .thanks-github:hover svg:last-child,
+  .thanks-licenses:hover svg {
+    transform: translate(1.5px, -1.5px);
+  }
+}

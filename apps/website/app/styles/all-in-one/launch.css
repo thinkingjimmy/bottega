@@ -1,0 +1,319 @@
+/**
+ * [INPUT]: Pine Loop artwork, the project palette and launch timeline.
+ * [OUTPUT]: Motion preview, accessible transport, selectable scenes and playhead.
+ * [POS]: All-in-one feature styles.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.at-shots {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  margin-top: 21px;
+}
+.at-shots button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.at-shots small {
+  padding: 3px 7px;
+  border-radius: 5px;
+  color: var(--cobalt-ink);
+  background: var(--cobalt-soft);
+  font: 500 12px var(--font-mono);
+}
+.at-shots button:hover small {
+  background: var(--cobalt);
+  color: white;
+}
+.at-log .at-hint {
+  width: 80%;
+  margin: 32px 0 0 19%;
+  --size: 20px;
+  --body: 18px;
+}
+.at-movie {
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  padding: 17px;
+  background: var(--app-sidebar);
+  container-type: size;
+}
+.at-movie .at-frame {
+  position: relative;
+  width: min(100%, 177.77cqh);
+  container-type: inline-size;
+  display: block;
+  aspect-ratio: 16/9;
+  color: #fff;
+  background: #1c3529;
+  box-shadow: var(--shadow-plate);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.at-frame > span {
+  position: absolute;
+  inset: 0;
+  text-align: left;
+}
+.at-map-scene,
+.at-end-scene,
+.at-first-scene {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 7%;
+  overflow: hidden;
+  font-weight: 480;
+  letter-spacing: -0.035em;
+  font-size: 3.2cqw;
+}
+.at-map-scene {
+  background: #dfead5 url(/features/atlas/route.svg) center/cover;
+  color: #1f3a2c;
+  align-items: flex-end;
+  justify-content: flex-end;
+  text-align: right;
+  font-size: 2.8cqw;
+  padding: 5% 6%;
+}
+.at-map-scene svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.at-map-scene :is(strong, span) {
+  position: relative;
+}
+.at-frame .at-video-brand[data-map="true"] {
+  color: #173123;
+  text-shadow: none;
+}
+.at-frame strong {
+  font: 500 10.4cqw/0.98 var(--font-display);
+  letter-spacing: -0.04em;
+}
+.at-map-scene strong {
+  font-size: 7.8cqw;
+  margin-bottom: 1cqw;
+}
+.at-first-scene {
+  background:
+    linear-gradient(90deg, #071e13ac, transparent 72%),
+    url(/features/atlas/pine-loop.webp) center/cover;
+  justify-content: flex-end;
+}
+.at-end-scene {
+  background: var(--atlas-color);
+  color: #fff6db;
+}
+.at-end-scene strong {
+  max-width: 36cqw;
+  font-size: 7.25cqw;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.at-end-scene img {
+  position: absolute;
+  right: 8%;
+  top: 18%;
+  border-radius: 8% 8% 0 0;
+  width: 32%;
+  height: auto;
+}
+.at-frame .at-video-brand {
+  display: flex;
+  align-items: center;
+  gap: 1.4cqw;
+  inset: 10% auto auto 7%;
+  font-size: 3.35cqw;
+  font-weight: 520;
+  letter-spacing: -0.035em;
+  text-shadow: 0 1px 3px #0006;
+}
+.at-video-brand img {
+  width: 4.6cqw;
+  height: auto;
+}
+.at-frame .at-play {
+  display: grid;
+  place-items: center;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: clamp(34px, 9cqw, 70px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #15191493;
+  border: 1px solid #fff6;
+  backdrop-filter: blur(10px);
+}
+.at-play svg {
+  width: 38%;
+  height: auto;
+  fill: white;
+}
+.at-frame[data-playing="true"]:not(:hover) .at-play {
+  opacity: 0;
+}
+.at-transport {
+  height: 45px;
+  flex: none;
+  padding-inline: 14px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-3);
+  font: 11px var(--font-mono);
+}
+.at-transport button {
+  min-width: 24px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+}
+.at-transport button:hover,
+.at-transport button[aria-pressed="true"] {
+  color: var(--cobalt);
+}
+.at-transport span {
+  margin-right: auto;
+}
+.at-timeline {
+  position: relative;
+  margin: 0 18px 15px;
+  display: grid;
+  grid-template-columns: 18.75fr 50fr 31.25fr;
+  gap: 3px;
+  font-size: 11px;
+}
+.at-timeline > div {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  position: relative;
+  padding-block: 11px 14px;
+  color: var(--ink-3);
+  font: 10px var(--font-mono);
+  background: repeating-linear-gradient(90deg, var(--line-2) 0 1px, transparent 1px 2.5%) 0
+    100%/100% 7px no-repeat;
+}
+.at-timeline input {
+  position: absolute;
+  inset: 0 auto 0 -4px;
+  width: calc(100% + 8px);
+  height: 100%;
+  margin: 0;
+  cursor: ew-resize;
+  opacity: 0;
+  z-index: 2;
+}
+.at-timeline > div:focus-within {
+  outline: 2px solid var(--cobalt);
+}
+.at-timeline button {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 4px;
+}
+.at-timeline button > * {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  padding: 6px;
+  border-radius: 5px;
+  font-weight: 530;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.at-timeline button span {
+  height: 53px;
+  color: white;
+  text-shadow: 0 1px 4px #111;
+  background:
+    linear-gradient(90deg, #0008, transparent),
+    url(/features/atlas/pine-loop.webp) center/cover;
+}
+.at-timeline button:nth-child(3) span {
+  background:
+    linear-gradient(90deg, #0005, transparent),
+    url(/features/atlas/route.svg) center/cover;
+}
+.at-timeline button:nth-child(4) span {
+  background: var(--atlas-color) url(/app-screens/saved.webp) right top/auto 180% no-repeat;
+}
+.at-timeline button[aria-pressed="true"] span {
+  box-shadow: inset 0 0 0 2px var(--cobalt);
+}
+.at-timeline button b {
+  background: var(--app-sidebar-selected);
+}
+.at-timeline > i {
+  position: absolute;
+  top: 14px;
+  bottom: -5px;
+  width: 2px;
+  background: #fa5646;
+  pointer-events: none;
+}
+.at-timeline > i::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  width: 10px;
+  height: 11px;
+  background: inherit;
+  clip-path: polygon(0 0, 100% 0, 100% 65%, 50% 100%, 0 65%);
+}
+@media (max-width: 860px) {
+  .at-movie {
+    flex: none;
+    container-type: inline-size;
+    padding: 10px;
+  }
+  .at-movie .at-frame {
+    width: 100%;
+  }
+  .at-frame .at-play {
+    top: 48%;
+    left: 52%;
+  }
+  .at-transport {
+    padding: 0 9px;
+    gap: 6px;
+  }
+  .at-timeline button b {
+    display: none;
+  }
+  .at-timeline {
+    font-size: 10px;
+    margin: 0 12px 12px;
+  }
+  .at-timeline button span {
+    height: 40px;
+    padding: 3px;
+  }
+  .at-shots {
+    flex-direction: row;
+    margin-top: 13px;
+  }
+  .at-shots span {
+    display: none;
+  }
+  .at-shots small {
+    padding: 6px 10px;
+  }
+  .at-log .at-hint {
+    margin: 24px 0 10px 17%;
+    --body: 17px;
+  }
+}

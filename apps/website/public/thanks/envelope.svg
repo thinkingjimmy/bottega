@@ -1,0 +1,51 @@
+<!--
+[INPUT]: Paper folds and a heart seal from the Special Thanks design.
+[OUTPUT]: Decorative envelope for the link to the project credits.
+[POS]: Local artwork for the website's Special Thanks heading.
+[PROTOCOL]: Update this header when making changes.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 78" width="104" height="78" fill="none">
+  <defs>
+    <linearGradient id="stock" x1=".23" y1="0" x2=".78" y2="1">
+      <stop stop-color="#fffefa" />
+      <stop offset="1" stop-color="#dddcd8" />
+    </linearGradient>
+    <linearGradient id="fold" x1=".3" y1="0" x2=".36" y2="1">
+      <stop stop-color="#ffffff" />
+      <stop offset=".9" stop-color="#f4f2eb" />
+      <stop offset="1" stop-color="#e2dfd6" />
+    </linearGradient>
+    <linearGradient id="bottomFold" x1=".6" y1=".35" x2=".6" y2="1">
+      <stop stop-color="#dbd8d1" />
+      <stop offset=".2" stop-color="#f1efe9" />
+      <stop offset="1" stop-color="#faf8f4" />
+    </linearGradient>
+    <radialGradient id="seal" cx=".33" cy=".18" r=".9">
+      <stop stop-color="#fe7755" />
+      <stop offset=".52" stop-color="#d94728" />
+      <stop offset="1" stop-color="#952315" />
+    </radialGradient>
+    <linearGradient id="sealRim" x1=".3" y1="0" x2=".7" y2="1">
+      <stop stop-color="#fe9478" />
+      <stop offset=".54" stop-color="#d63818" />
+      <stop offset="1" stop-color="#9e2918" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="7" width="100" height="66" rx="6" fill="#cac7bd" stroke="#726755" stroke-opacity=".38" stroke-width="1.1" />
+  <rect x="2" y="5" width="100" height="66" rx="5.5" fill="url(#stock)" stroke="#b5b3ab" stroke-width="1" />
+  <path d="M5 69 48 33 Q52 30 56 33L99 69" stroke="#88857e" stroke-width="2" opacity=".36" />
+  <path d="M4 69 46 35Q52 30 58 35L100 69Q99 71 96 71H8Q5 71 4 69Z" fill="url(#bottomFold)" />
+  <path d="M3 9 46 46Q52 51 58 46L101 9V14L59 50Q52 56 45 50L3 14Z" fill="#312b22" opacity=".10" />
+  <path d="M3 9 46 46Q52 51 58 46L101 9" stroke="#aaa699" stroke-width="2.2" />
+  <path d="M3 9Q3 5 8 5H96Q101 5 101 9L58 45Q52 50 46 45Z" fill="url(#fold)" stroke="#fff" stroke-width="1.1" />
+  <path d="M10 9 47 40Q52 44 57 40L94 9" stroke="#bfbbb1" opacity=".75" stroke-width=".85" stroke-dasharray="3 2" />
+  <g style="filter:drop-shadow(0 2px 1.6px #5b2a165c)">
+    <path d="M39 41C38 33 46 29 51 29C55 29 60 30 62 34C65 38 67 45 64 49C61 55 54 56 48 55C41 54 37 48 39 41Z" fill="#7b2013" />
+    <path d="M38 40C38 32 45 27 51 27C55 27 60 28 62 32C65 36 67 43 64 47C61 53 54 54 48 53C41 52 37 46 38 40Z" fill="url(#sealRim)" />
+    <circle cx="51.8" cy="39.9" r="10.8" fill="url(#seal)" stroke="#9d2915" stroke-width=".9" />
+    <path d="M42 42A10 10 0 0 0 61 43" stroke="#ff8e6d" stroke-width="1.3" stroke-linecap="round" opacity=".83" />
+    <path d="M39.8 38Q40.7 31 48.9 29" stroke="#ffb798" stroke-width="1.75" opacity=".82" stroke-linecap="round" />
+    <path d="M52 46.9 46 41Q43 37.4 46.6 35.6Q50 34.2 52 37Q55 33.7 58 36Q60.8 38.1 57.8 41.5Z" fill="#972c19" stroke="#ff8a6d" stroke-width="1" stroke-linejoin="round" />
+    <path d="M52 44.7 47 39.8Q44.7 36.5 47.6 35.8Q50 34.9 52 37.9Q54.2 34.8 56.9 36.2Q59 37.6 56.9 40Z" fill="url(#sealRim)" />
+  </g>
+</svg>

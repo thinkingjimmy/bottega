@@ -11,6 +11,7 @@ import * as NodeSqlite from "node:sqlite";
 import { beforeEach, expect, it } from "vite-plus/test";
 
 import { DAY, type Env, MINUTE, type OwnerMail } from "./env.ts";
+import { readStatus } from "./history.ts";
 import { createWorker } from "./worker.ts";
 
 const SCHEMA = NodeFS.readFileSync(new URL("../migrations/0001_init.sql", import.meta.url), "utf8");
@@ -262,7 +263,15 @@ it("hides the purchases while they have no address, and colors only the days wit
   expect(page).not.toContain("Purchases");
   const remote = /<div class="bars"[^>]*>(.*?)<\/div>/.exec(page)?.[1] ?? "";
   expect(remote.match(/<i class="unknown">/g)).toHaveLength(88);
-  expect(remote).toMatch(/<i class="down"><\/i><i class="ok"><\/i>$/);
+  expect(remote).toMatch(/<i class="down" data-duration="3 min"><\/i><i class="ok"><\/i>$/);
+
+  // The outage leaves the 45-day chart before it leaves the 90-day chart.
+  world.now += 44 * DAY;
+  const { services } = await readStatus(env, world.now);
+  expect(services.find(({ id }) => id === "remote")).toMatchObject({
+    uptime: 66.66,
+    shortUptime: 100,
+  });
 });
 
 it("sends one mail when the cron is delivered twice at once", async () => {
@@ -296,6 +305,11 @@ it("announces a second interruption after a slow time, and does not count the sl
   ]);
   // 21 checks, 6 of them failed.
   expect(await world.page()).toContain("71.42% uptime");
+  const { services } = await readStatus(env, world.now);
+  expect(services.find(({ id }) => id === "remote")?.days.at(-1)).toEqual({
+    state: "down",
+    durationMs: 6 * MINUTE,
+  });
 });
 
 it("still decides when every third minute is missed", async () => {
@@ -385,5 +399,13 @@ it("counts each failure for the day on which it was read", async () => {
   expect(results).toEqual([
     { checks: 3, failed: 2 },
     { checks: 1, failed: 1 },
+  ]);
+
+  world.answers = {};
+  await world.minutes(5);
+  const { services } = await readStatus(env, world.now);
+  expect(services.find(({ id }) => id === "remote")?.days.slice(-2)).toEqual([
+    { state: "down", durationMs: 2 * MINUTE },
+    { state: "down", durationMs: MINUTE },
   ]);
 });

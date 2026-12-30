@@ -1,0 +1,250 @@
+/**
+ * [INPUT]: Site theme and Remote Control component markup.
+ * [OUTPUT]: Styles the open and folded layouts, WebGL viewport and CSS fallback.
+ * [POS]: Part of the Remote Control feature stylesheet.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.rc-page .device-scene[data-device="fold"] {
+  --fw: min(100cqw, 658px);
+  --fh: calc(var(--fw) * 0.71);
+  min-height: calc(var(--fh) + 28px);
+}
+.rc-page .device-scene[data-device="fold"] .hardware {
+  width: var(--fw);
+  height: var(--fh);
+  aspect-ratio: auto;
+  font-size: min(2.22cqw, 14.6px);
+  padding: calc(var(--fw) * 0.012);
+  border-radius: 7% / 9.86%;
+  border-width: min(0.31cqw, 2px);
+  background:
+    linear-gradient(#101012, #0f0f10) padding-box,
+    linear-gradient(140deg, #7a7c82, #353537 18%, #55565c 70%, #747578) border-box;
+}
+.rc-page .device-scene[data-device="fold"] .screen-glass {
+  border-radius: 6.15% / 8.9%;
+}
+.rc-page .device-scene[data-device="fold"] .hardware-clock {
+  padding-inline: 2.25em;
+  height: 1.86em;
+}
+.rc-page .device-scene[data-device="fold"] .hardware-clock:after {
+  left: 74%;
+}
+.rc-page .device-scene[data-device="fold"] .hardware .screen-glass:after {
+  opacity: 0.58;
+}
+.rc-page .device-scene[data-device="fold"] .hardware .safe-area {
+  height: 1.32em;
+}
+.rc-page .device-scene[data-device="fold"] .hardware .safe-area i {
+  height: 0.23em;
+}
+.rc-page .device-scene[data-device="fold"] .hardware .reading-pane,
+.rc-page .device-scene[data-device="fold"] .hardware .mobile-thread {
+  overflow: hidden;
+}
+.rc-page .device-scene[data-device="fold"] .hardware .buttons-rim {
+  width: 2px;
+}
+.rc-page .device-scene[data-device="fold"] .hardware[data-turned="true"] {
+  width: min(91cqw, 326px);
+  height: min(130.4cqw, 467px);
+  padding: min(2.18cqw, 8px);
+  font-size: min(4.08cqw, 14.6px);
+  border-radius: 5% 14% 14% 5% / 4% 10% 10% 4%;
+}
+.rc-page .device-scene[data-device="fold"] .hardware[data-turned="true"] .screen-glass {
+  border-radius: 2.8% 12.7% 12.7% 2.8% / 2% 9% 9% 2%;
+}
+.rc-page .device-scene[data-device="fold"] .hardware[data-turned="true"] .hardware-clock {
+  padding-inline: 1.15em 2.35em;
+}
+.rc-page .device-scene[data-device="fold"] .hardware[data-turned="true"] .slide-stage {
+  padding-top: 8px;
+}
+.rc-page .device-scene[data-device="fold"] .hardware[data-turned="true"] .page-box {
+  width: min(var(--card-w), calc((100cqh - 111px) * 1.33333));
+}
+.rc-page .device-scene[data-device="fold"] .hardware .thread-title {
+  padding-inline: 0.92em;
+}
+.rc-page .device-scene[data-device="fold"] .hardware .turns {
+  padding-block: 0.82em 0.38em;
+  gap: 0.7em;
+}
+.rc-page .device-scene[data-device="fold"] .hardware .request-draft {
+  margin-inline: 1.02em;
+  padding: 0.77em 0.92em 0.6em;
+  gap: 0.5em;
+}
+@container stage (max-width:620px) {
+  .rc-page
+    .device-scene[data-device="fold"]
+    .hardware[data-turned="false"]
+    .hardware-clock
+    span:last-child
+    svg {
+    width: 5.1em;
+  }
+  .rc-page .device-scene[data-device="fold"] .hardware[data-turned="false"] .open-book {
+    min-height: 2.55em;
+  }
+  .rc-page .device-scene[data-device="fold"] .hardware[data-turned="false"] .deck-controls {
+    margin-top: 4px;
+  }
+}
+
+.rc-page .device-scene[data-device="fold"] .hardware .answer-summary {
+  display: block;
+  margin-top: 0.7em;
+}
+.rc-page .device-scene[data-device="fold"] .hardware .turns {
+  gap: 0.82em;
+}
+.rc-page .device-scene[data-device="fold"] .hardware .last-answer {
+  gap: 0.5em;
+}
+
+.rc-page .hinge-cinema,
+.rc-page .hinge-css {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--fw) * 1.185);
+  height: calc(var(--fw) * 0.983);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.rc-page .hinge-cinema {
+  opacity: 0;
+}
+.rc-page .hinge-cinema canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 16px 18px rgb(0 0 0 / 14%)) drop-shadow(0 2px 3px rgb(0 0 0 / 12%));
+}
+.rc-page .device-scene:not([data-device="fold"]) .hinge-cinema {
+  display: none;
+}
+.rc-page .device-scene[data-folding="model"] .hinge-cinema {
+  opacity: 1;
+  transition: none;
+}
+.rc-page .device-scene:not([data-folding="idle"]) .hardware {
+  visibility: hidden;
+  pointer-events: none;
+}
+.rc-page .device-scene[data-device="fold"][data-folding="model"] {
+  min-height: var(--rig-h, calc(var(--fh) + 28px));
+  overflow-anchor: none;
+}
+.rc-page .device-scene[data-folding="model"] .hardware {
+  position: absolute;
+}
+.rc-page .device-scene[data-folding="prepare"] .hardware {
+  visibility: visible;
+}
+.rc-page .hinge-css {
+  width: var(--fw);
+  height: var(--fh);
+  perspective: calc(var(--fw) * 2.8);
+  --swing: 1.35s ease-in-out both;
+  --way: normal;
+}
+.rc-page .hinge-css[data-close="true"] {
+  --way: reverse;
+}
+.rc-page .book-stage,
+.rc-page .book-gate,
+.rc-page .leaf {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: var(--swing);
+  animation-direction: var(--way);
+}
+.rc-page .book-stage {
+  animation-name: rc-open-pose;
+}
+.rc-page .book-gate {
+  animation-name: rc-open-shift;
+}
+.rc-page .leaf {
+  width: 50%;
+  right: auto;
+}
+.rc-page .left-leaf {
+  transform-origin: right center;
+  animation-name: rc-open-book;
+}
+.rc-page .right-leaf {
+  left: 50%;
+}
+.rc-page .leaf-inside,
+.rc-page .leaf-outside {
+  position: absolute;
+  overflow: hidden;
+  backface-visibility: hidden;
+  inset: 0;
+  border: calc(0.015 * var(--fw)) solid #17171b;
+  border-radius: 14% 0 0 14% / 10% 0 0 10%;
+  box-shadow: 0 0 1px 1px #666;
+  transform: translateZ(1px);
+  background: var(--app-sidebar);
+}
+.rc-page .leaf-outside,
+.rc-page .right-leaf .leaf-inside {
+  border-radius: 0 14% 14% 0 / 0 10% 10% 0;
+}
+.rc-page .leaf-outside {
+  transform: translateZ(-3px) rotateY(180deg);
+}
+.rc-page .left-leaf .leaf-inside {
+  border-right: 0;
+}
+.rc-page .right-leaf .leaf-inside {
+  border-left: 0;
+}
+.rc-page .hinge-css .glass-print {
+  display: block;
+  max-width: none;
+  position: absolute;
+  height: 100%;
+  width: 296.7%;
+  background: var(--screen) 0 var(--offset)/100% 400% no-repeat;
+}
+.rc-page .right-leaf .glass-print {
+  left: -100%;
+}
+.rc-page .leaf-outside .glass-print {
+  right: 0;
+  width: 306.8%;
+}
+@keyframes rc-open-pose {
+  from {
+    transform: rotateX(-7deg) rotateY(-23deg);
+  }
+  to {
+    transform: rotateX(0deg) rotateY(0deg);
+  }
+}
+@keyframes rc-open-shift {
+  from {
+    transform: translateX(-25%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes rc-open-book {
+  from {
+    transform: rotateY(180deg);
+  }
+  to {
+    transform: rotateY(0);
+  }
+}
