@@ -23,6 +23,8 @@ const AppStudioWindow = dynamic(
 
 // Let the Apps card's press cue finish before opening the App window.
 const APP_LEAD_OPEN = 1150;
+// Natural logical width of the desktop Hero stage; scaled down proportionally on narrow screens.
+const HERO_STAGE_WIDTH = 1240;
 
 function splitCodeWord(line: string, codeWord: string): [string, string, string] {
   const index = line.indexOf(codeWord);
@@ -48,9 +50,25 @@ export function HeroShowcase({
   const [appsGalleryReady, setAppsGalleryReady] = useState(false);
   const [previewTheme, setPreviewTheme] = useState<"light" | "dark" | null>(null);
   const [codeAlt, setCodeAlt] = useState(false);
+  const stageFitRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const artifactLead = lead === "artifact";
   const handleAppsGalleryReady = useCallback(() => setAppsGalleryReady(true), []);
+
+  useEffect(() => {
+    const node = stageFitRef.current;
+    if (!node) return;
+    const apply = (width: number) => {
+      if (width <= 0) return;
+      node.style.setProperty("--hero-zoom", String(Math.min(1, width / HERO_STAGE_WIDTH)));
+    };
+    apply(node.clientWidth);
+    const observer = new ResizeObserver(([entry]) => {
+      apply(entry.contentBoxSize[0]?.inlineSize ?? node.clientWidth);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   const show = (next: DemoSurface, nextBoard: ArtifactBoard | null = null) => {
     if (next === "artifact" && surface !== "artifact") setArtifactRun((at) => at + 1);
@@ -240,39 +258,43 @@ export function HeroShowcase({
       </div>
 
       <div className="scene" data-markdown-ignore="true">
-        <div
-          className="scene-body"
-          ref={stageRef}
-          data-surface={surface}
-          data-artifact-phase={
-            surface === "artifact" ? (artifactLead ? "intro" : "open") : undefined
-          }
-          data-theme={previewTheme ?? undefined}
-        >
-          <ProductWindow
-            chats={demo.heroChats}
-            surface={surface}
-            board={board}
-            artifactLead={artifactLead}
-            artifactSession={artifactRun}
-            onSurface={show}
-            renderMirror={(chat) => <ProductPhone chat={chat} demo={demo} time={copy.phoneTime} />}
-            onOpenApp={openNow}
-            onAppsGalleryReady={handleAppsGalleryReady}
-            appOpen={openApp !== null}
-            appLead={lead === "app"}
-            previewTheme={previewTheme}
-            onPreviewThemeChange={setPreviewTheme}
-            demo={demo}
-          />
-          {surface === "app" && openApp ? (
-            <AppStudioWindow
+        <div className="scene-stage" ref={stageFitRef}>
+          <div
+            className="scene-body"
+            ref={stageRef}
+            data-surface={surface}
+            data-artifact-phase={
+              surface === "artifact" ? (artifactLead ? "intro" : "open") : undefined
+            }
+            data-theme={previewTheme ?? undefined}
+          >
+            <ProductWindow
+              chats={demo.heroChats}
+              surface={surface}
+              board={board}
+              artifactLead={artifactLead}
+              artifactSession={artifactRun}
+              onSurface={show}
+              renderMirror={(chat) => (
+                <ProductPhone chat={chat} demo={demo} time={copy.phoneTime} />
+              )}
+              onOpenApp={openNow}
+              onAppsGalleryReady={handleAppsGalleryReady}
+              appOpen={openApp !== null}
+              appLead={lead === "app"}
+              previewTheme={previewTheme}
+              onPreviewThemeChange={setPreviewTheme}
               demo={demo}
-              app={openApp}
-              onClose={() => setOpenApp(null)}
-              key={`${run}:${openApp.id}`}
             />
-          ) : null}
+            {surface === "app" && openApp ? (
+              <AppStudioWindow
+                demo={demo}
+                app={openApp}
+                onClose={() => setOpenApp(null)}
+                key={`${run}:${openApp.id}`}
+              />
+            ) : null}
+          </div>
         </div>
 
         <div className="chip-bar">

@@ -229,12 +229,34 @@ h3 {
   }
 }
 
-@media (max-width: 960px) {
-  .site-header nav {
-    justify-self: end;
+@media (max-width: 860px) {
+  .site-header-bar {
+    gap: 8px;
   }
 
-  .site-header .nav-link {
+  .site-header[data-scrolled="true"] .site-header-bar {
+    padding-inline: 16px 8px;
+  }
+
+  .site-header nav {
+    gap: 2px;
+  }
+
+  .nav-link {
+    padding: 0 9px;
+    font-size: 14px;
+  }
+
+  .header-actions {
+    gap: 6px;
+  }
+
+  .header-github {
+    width: 36px;
+    padding: 0;
+  }
+
+  .header-github span {
     display: none;
   }
 }
@@ -254,6 +276,14 @@ h3 {
     max-width: calc(100% - 12px);
     padding-inline: 14px 8px;
   }
+
+  .site-header nav {
+    justify-self: end;
+  }
+
+  .site-header .nav-link {
+    display: none;
+  }
 }
 
 @media (max-width: 480px) {
@@ -263,11 +293,6 @@ h3 {
 
   .header-github {
     width: 34px;
-    padding: 0;
-  }
-
-  .header-github span {
-    display: none;
   }
 }
 

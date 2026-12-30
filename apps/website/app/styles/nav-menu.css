@@ -231,7 +231,14 @@
   display: none;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 860px) {
+  .nav-trigger {
+    padding: 0 9px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 640px) {
   .site-header .nav-menu {
     flex: none;
     height: 44px;
