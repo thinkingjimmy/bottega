@@ -30,6 +30,13 @@ const manifest: AppBrowserManifest = {
     scope: "main",
     items: ["article"],
     allowedLinks: ["/{handle}/item/{digits}"],
+    interactions: {
+      profileLink: "a.profile",
+      like: ".like",
+      unlike: ".unlike",
+      bookmark: ".bookmark",
+      unbookmark: ".unbookmark",
+    },
     maxSnapshotBytes: 32_768,
   },
 };
@@ -245,13 +252,19 @@ it("walks Cancel -> Reopen -> Allow and record, keeps the App mounted while coll
     expect(stub.observeStateCalls.at(-1)).toMatchObject({ contentVisible: true });
   });
 
-  // Clicking inside panel grants a one-time detail interaction token -> opens non-observable detail overlay.
-  async function openDetail() {
+  // A panel click authorizes one detail request. Only the host can confirm a visit.
+  const opened = { kind: "opened", path: "/alice/item/42", account: "demo" } as const;
+  async function openDetail(duringOpen?: () => void) {
     await userEvent.click(screen.getByTestId("stub-app-frame"));
     await act(async () => {
-      await capturedBridge!.openDetail("/alice/item/42");
+      const opening = capturedBridge!.openDetail(opened.path);
+      duringOpen?.();
+      await opening;
     });
   }
+  const confirmVisit = () => {
+    for (const emit of stub.observations) emit({ sessionId, event: opened });
+  };
   await openDetail();
   expect(screen.container.querySelector("[data-app-browser-detail-overlay]")).not.toBeNull();
   expect(screen.container.querySelector('[data-app-browser-webview="detail"]')).not.toBeNull();
@@ -259,8 +272,7 @@ it("walks Cancel -> Reopen -> Allow and record, keeps the App mounted while coll
   // A failed document followed by a passive reload cannot redeem the old click.
   const detail = screen.container.querySelector('[data-app-browser-webview="detail"]')!;
   detail.dispatchEvent(Object.assign(new Event("did-fail-load"), { isMainFrame: true }));
-  for (const emit of stub.observations)
-    emit({ sessionId, event: { kind: "opened", path: "/alice/item/42", account: "demo" } });
+  confirmVisit();
   expect(delivered).not.toHaveBeenCalled();
 
   // The host controls stay reachable while detail covers the feed.
@@ -341,6 +353,17 @@ it("walks Cancel -> Reopen -> Allow and record, keeps the App mounted while coll
   await nav(51);
   await userEvent.click(back);
   expect(screen.container.querySelector('[data-app-browser-webview="detail"]')).toBeNull();
+
+  // History covers the feed. Only a confirmation after the detail is visible counts.
+  await userEvent.click(screen.getByRole("button", { name: "Toggle right panel" }));
+  await userEvent.click(screen.getByRole("button", { name: "Maximize panel" }));
+  expect(stub.observeStateCalls.at(-1)?.contentVisible).toBe(false);
+  await openDetail(confirmVisit);
+  expect(delivered).not.toHaveBeenCalled();
+  expect(stub.observeStateCalls.at(-1)?.contentVisible).toBe(true);
+  confirmVisit();
+  confirmVisit();
+  expect(delivered).toHaveBeenCalledExactlyOnceWith(opened);
 
   // Modified clicks always bypass the preview.
   await act(async () => {

@@ -125,7 +125,8 @@ export function AppBrowserShell({
 
   const pane = useAppPane(app, environmentId);
   const visible = useAppVisibility(shellRef);
-  const contentVisible = active && visible && !pane.covered;
+  const appVisible = active && visible;
+  const contentVisible = appVisible && !pane.covered;
   const panelOpen = pane.open && pane.selected === "pin-0";
   const [sessionState, setSessionState] = useState<{
     readonly key: string;
@@ -228,18 +229,22 @@ export function AppBrowserShell({
     shellRef.current?.focus();
   };
 
-  const canRecordVisit =
+  // A history click can dismiss a covering panel before the detail becomes visible.
+  const canStartVisit =
     viewOpen &&
-    contentVisible &&
+    appVisible &&
     capabilities.observe === "granted" &&
     !paused &&
     !incognito &&
     effectiveHostOnline &&
     subscribed &&
     windowFocused;
+  const canConfirmVisit = useEffectEvent(
+    () => canStartVisit && contentVisible && detailUrl !== null,
+  );
   const openPost = async (url: string) => {
     if (url === (queuedDetail.current ?? detailNav?.url ?? detailUrl)) return;
-    const ticket = canRecordVisit ? { url, expiresAt: Date.now() + 15000 } : null;
+    const ticket = canStartVisit ? { url, expiresAt: Date.now() + 15000 } : null;
     pendingOpen.current = ticket;
     if (!detailUrl) {
       setDetailUrl(url);
@@ -290,6 +295,7 @@ export function AppBrowserShell({
     const stopObserve = desktop.onObserveEvent((payload) => {
       if (payload.sessionId !== sessionId) return;
       if (payload.event.kind === "opened") {
+        if (!canConfirmVisit()) return;
         const ticket = pendingOpen.current;
         const target = ticket && ticket.expiresAt >= Date.now() ? ticket.url : null;
         const incoming = payload.event.path;
@@ -378,7 +384,7 @@ export function AppBrowserShell({
   useEffect(() => {
     const desktop = window.desktopBridge?.appBrowser;
     if (!desktop || !sessionReady || sessionEpoch === 0) return;
-    if (!canRecordVisit) pendingOpen.current = null;
+    if (!canStartVisit || !contentVisible) pendingOpen.current = null;
     void desktop
       .setObserveState({
         sessionId,
@@ -393,7 +399,7 @@ export function AppBrowserShell({
     capabilities.observe,
     effectiveHostOnline,
     contentVisible,
-    canRecordVisit,
+    canStartVisit,
     viewOpen,
     paused,
     sessionEpoch,
