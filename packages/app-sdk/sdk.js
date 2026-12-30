@@ -8,6 +8,13 @@
 (() => {
   "use strict";
 
+  // Thumb events in a sandboxed document do not bubble to the App host.
+  const consumeThumb = (event) => {
+    if (event.button === 3 || event.button === 4) event.preventDefault();
+  };
+  window.addEventListener("mousedown", consumeThumb, true);
+  window.addEventListener("mouseup", consumeThumb, true);
+
   const version = "1";
   const documentUrl = new URL(window.location.href);
   const locationParams = documentUrl.searchParams;
@@ -680,6 +687,7 @@
         }
         return request("browser.openDetail", { path });
       },
+      readThumbnail: (ref) => request("browser.readThumbnail", { ref }),
       closeDetail: () => request("browser.closeDetail", {}),
       close: () => request("browser.close", {}),
     }),

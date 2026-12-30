@@ -229,7 +229,7 @@ function ThreadServersList(props: ThreadServersPanelProps) {
                     />
                   }
                 >
-                  {/* bottega: Render compact 32px single-line server rows with a live status dot and preview cue. */}
+                  {/* bottega: Render compact single-line server rows with a live status dot and preview cue. */}
                   <ThreadDetailsServerRowContent
                     port={server.port}
                     meta={[

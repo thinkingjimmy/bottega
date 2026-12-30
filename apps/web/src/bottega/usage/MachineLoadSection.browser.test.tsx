@@ -32,16 +32,32 @@ const snapshot: HostResourcesSnapshot = {
 
 const openTooltip = () => document.querySelector('[data-slot="tooltip-popup"][data-open]');
 
-it("puts each gauge's share in its title, used/total capacity beside memory and disk, and the bar under both", async () => {
-  await using _screen = await render(
-    <MachineLoadSection snapshot={snapshot} pressure={undefined} />,
+it("reveals capacity details from the keyboard and distinguishes disk waits from CPU load", async () => {
+  await using screen = await render(
+    <MachineLoadSection
+      snapshot={snapshot}
+      pressure={{
+        cpu: "none",
+        memory: "none",
+        disk: "none",
+        io: "severe",
+        diskFreeBytes: null,
+        heaviestAgents: [],
+      }}
+    />,
   );
-  await expect.element(page.getByText("CPU · 18%")).toBeVisible();
-  await expect.element(page.getByText("10 CPUs")).toBeVisible();
-  await expect.element(page.getByText("Memory · 50%")).toBeVisible();
-  await expect.element(page.getByText(/16.*GB \/ 32.*GB/)).toBeVisible();
-  await expect.element(page.getByText("Disk · 80%")).toBeVisible();
-  await expect.element(page.getByText(/160.*GB \/ 200.*GB/)).toBeVisible();
+  const cpu = screen.getByRole("button", { name: /^CPU.*18%/ });
+  await expect.element(cpu).toHaveAttribute("aria-expanded", "false");
+  await expect.element(screen.getByText("Disk I/O waits")).toBeVisible();
+  await expect
+    .element(screen.getByText("Some tasks are waiting for a free CPU."))
+    .not.toBeInTheDocument();
+  await cpu.click();
+  await expect.element(screen.getByText("10 CPUs")).toBeVisible();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(cpu).toHaveAttribute("aria-expanded", "false");
+  await screen.getByRole("button", { name: /Memory.*50%/ }).click();
+  await expect.element(screen.getByText(/16.*GB \/ 32.*GB/)).toBeVisible();
 });
 
 it("says why a strained machine slows its agents", async () => {
@@ -140,11 +156,11 @@ it("collapses to a single header row displaying CPU, memory, and disk percentage
 
   const toggle = screen.getByRole("button", { name: /Machine load/ });
   await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
-  await expect.element(screen.getByText("CPU · 18%")).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: /^CPU.*18%/ })).toBeVisible();
 
   await toggle.click();
   await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect.element(screen.getByText("CPU · 18%")).not.toBeInTheDocument();
+  await expect.element(screen.getByRole("button", { name: /^CPU.*18%/ })).not.toBeInTheDocument();
   await expect.element(screen.getByText("18%")).toBeVisible();
   await expect.element(screen.getByText("50%")).toBeVisible();
   await expect.element(screen.getByText("80%")).toBeVisible();
@@ -154,5 +170,5 @@ it("collapses to a single header row displaying CPU, memory, and disk percentage
 
   await toggle.click();
   await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
-  await expect.element(screen.getByText("Disk · 80%")).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: /^Disk.*80%/ })).toBeVisible();
 });

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Unified code state, branch toolbar props, repository actions, and PR ownership partitions.
- * [OUTPUT]: M2 collapsible Code section (repo-name header for single repo, Code + N with unindented L2 and ps-6.5 L3 for multi-repo).
+ * [OUTPUT]: A direct branch row for the project checkout, grouped repositories when the thread spans more than one.
  * [POS]: Bottega's unified repository, branch, changes, PR, and Git actions module inside ThreadDetailsPanel.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -34,6 +34,7 @@ import { memo, useState, type ComponentProps, type ReactNode } from "react";
 import { BranchToolbar } from "~/components/BranchToolbar";
 import ThreadGitActionsControl, { GitActionsControl } from "~/components/GitActionsControl";
 import { useDiffTotalFormat } from "~/components/chat/DiffStatLabel";
+import { ThreadDetailsSection } from "~/components/chat/ThreadDetailsSection";
 import { ThreadDetailsControl } from "~/components/chat/ThreadDetailsControl";
 import { ThreadDetailsPrRow } from "~/components/chat/ThreadDetailsPrRow";
 import {
@@ -56,6 +57,7 @@ import { useAtomCommand } from "~/state/use-atom-command";
 import { vcsEnvironment } from "~/state/vcs";
 import { useThreadRepositoryPinsStore } from "~/threadRepositoryPinsStore";
 
+import { ThreadDetailsCheckout } from "./GitActionsControlHelpers";
 import { selectThreadRepoBranchBaseRef } from "./openThreadChangesInDiffPanel";
 import {
   ThreadDetailsCollapsibleSection,
@@ -404,17 +406,19 @@ const SecondaryRepoItem = memo(function SecondaryRepoItem({
   });
 
   const body = (
-    <>
-      {showBranch ? (
-        <ThreadDetailsRepoBranchRow
-          environmentId={environmentId}
-          threadRef={threadRef}
-          cwd={section.cwd}
-          branch={summary?.branch ?? null}
-          baseBranch={prWorkflow.baseBranch}
-          isRepository={summary?.isRepository ?? true}
-        />
-      ) : null}
+    <ThreadDetailsCheckout
+      branch={
+        showBranch && summary?.isRepository !== false ? (
+          <ThreadDetailsRepoBranchRow
+            environmentId={environmentId}
+            threadRef={threadRef}
+            cwd={section.cwd}
+            branch={summary?.branch ?? null}
+            baseBranch={prWorkflow.baseBranch}
+          />
+        ) : null
+      }
+    >
       {prWorkflow.prRowSlot}
       {showPrs && otherBranchLinks.length > 0 ? (
         <div className="mt-1 flex flex-col gap-1">
@@ -464,7 +468,7 @@ const SecondaryRepoItem = memo(function SecondaryRepoItem({
         </ThreadDetailsControl>
       ) : null}
       {prWorkflow.mergeDialog}
-    </>
+    </ThreadDetailsCheckout>
   );
 
   if (!isMultiRepo) {
@@ -745,17 +749,22 @@ export function ThreadDetailsCodeSection({
     </Menu>
   ) : null;
 
+  const singleCheckout = codeState.hasPrimaryRepo && !codeState.isMultiRepo;
   const primaryBody = codeState.hasPrimaryRepo ? (
-    <>
-      {showBranch ? (
-        <BranchToolbar
-          layout="panel"
-          panelSection="branch"
-          prBaseBranch={primaryPrWorkflow.baseBranch}
-          showLinkedItems={false}
-          {...branchToolbarProps}
-        />
-      ) : null}
+    <ThreadDetailsCheckout
+      tools={singleCheckout ? addActionButton : null}
+      branch={
+        showBranch ? (
+          <BranchToolbar
+            layout="panel"
+            panelSection="branch"
+            prBaseBranch={primaryPrWorkflow.baseBranch}
+            showLinkedItems={false}
+            {...branchToolbarProps}
+          />
+        ) : null
+      }
+    >
       {primaryPrWorkflow.prRowSlot}
       {showPrs && (primaryPartition?.otherBranchLinks.length ?? 0) > 0 ? (
         <div className="mt-1 flex flex-col gap-1">
@@ -791,8 +800,22 @@ export function ThreadDetailsCodeSection({
         />
       ) : null}
       {primaryPrWorkflow.mergeDialog}
-    </>
+    </ThreadDetailsCheckout>
   ) : null;
+
+  // The project already names this checkout. A sole tracked repository can have a different name.
+  if (singleCheckout) {
+    return (
+      <ThreadDetailsSection
+        headingId="thread-details-branch-group-heading"
+        title={codeState.primaryRepoName}
+        showHeading={false}
+        separated={false}
+      >
+        <div className="flex flex-col">{primaryBody}</div>
+      </ThreadDetailsSection>
+    );
+  }
 
   const primarySummary: {
     readonly branch: string | null;
@@ -842,34 +865,30 @@ export function ThreadDetailsCodeSection({
       keepBodyMounted
     >
       {codeState.hasPrimaryRepo && primaryKey !== null ? (
-        codeState.isMultiRepo ? (
-          <div
-            role="group"
-            aria-label={gt`Repository ${{ name: codeState.primaryRepoName }}`}
-            className="flex flex-col"
-          >
-            <RepoGroupHeader
-              name={codeState.primaryRepoName}
-              branch={primarySummary.branch}
-              statusError={null}
-              isRepository
-              insertions={primarySummary.insertions}
-              deletions={primarySummary.deletions}
-              changedFiles={primarySummary.changedFiles}
-              pullRequestNumber={primarySummary.pullRequestNumber}
-              expanded={primaryExpanded}
-              bodyId="thread-repository-primary"
-              onToggle={() => toggleRepo(primaryKey)}
-            />
-            {primaryExpanded ? (
-              <div id="thread-repository-primary" className={THREAD_DETAILS_CODE_NESTED_BODY_CLASS}>
-                {primaryBody}
-              </div>
-            ) : null}
-          </div>
-        ) : (
-          primaryBody
-        )
+        <div
+          role="group"
+          aria-label={gt`Repository ${{ name: codeState.primaryRepoName }}`}
+          className="flex flex-col"
+        >
+          <RepoGroupHeader
+            name={codeState.primaryRepoName}
+            branch={primarySummary.branch}
+            statusError={null}
+            isRepository
+            insertions={primarySummary.insertions}
+            deletions={primarySummary.deletions}
+            changedFiles={primarySummary.changedFiles}
+            pullRequestNumber={primarySummary.pullRequestNumber}
+            expanded={primaryExpanded}
+            bodyId="thread-repository-primary"
+            onToggle={() => toggleRepo(primaryKey)}
+          />
+          {primaryExpanded ? (
+            <div id="thread-repository-primary" className={THREAD_DETAILS_CODE_NESTED_BODY_CLASS}>
+              {primaryBody}
+            </div>
+          ) : null}
+        </div>
       ) : null}
 
       {showPrimaryInitializeGit && gitCwd !== null ? (

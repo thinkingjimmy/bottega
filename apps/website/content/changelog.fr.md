@@ -2,6 +2,22 @@
 
 Ce fichier consigne les jalons du produit, pas les itérations internes d’implémentation.
 
+## 2026-12-30 — v0.2.12
+
+- Posez des questions sur les tables Base d’un autre ordinateur connecté.
+- Dans Espace, sélectionnez des lignes dans la table d’une application et joignez-les à une conversation.
+- Vérifiez la source, les champs et les filtres, puis autorisez le projet à utiliser les données pour une seule réponse ou de façon continue.
+- Ouvrez la table filtrée depuis le lien dans la réponse pour voir les lignes utilisées.
+- Vérifiez et approuvez chaque lot de lignes ajoutées ou modifiées avant que Bottega ne l’enregistre.
+- Sur téléphone, balayez la conversation vers la gauche depuis le bord droit, faites glisser le doigt vers le haut ou le bas pour prévisualiser vos messages et relâchez pour rejoindre le message choisi.
+- Après le saut, vous avez sept secondes pour toucher Revenir à la position précédente et reprendre votre lecture.
+- Sur iPhone, le sélecteur d’heure reste ouvert lorsque vous balayez l’écran pour revenir en arrière et relâchez le doigt sur Reporter.
+- Sur ordinateur et sur le web, une application liée à un seul projet l’ouvre directement et, si plusieurs projets sont liés, vous pouvez les rechercher.
+- En mode multi-colonnes, utilisez les onglets au-dessus des cartes pour passer d’une conversation à l’autre dans un groupe.
+- Avec la version 1.2.0 du lecteur X de Bottega sur ordinateur, vous pouvez autoriser l’enregistrement des photos de profil et des aperçus des images et vidéos dans votre historique de lecture.
+- Si vous utilisez un proxy et qu’un ordinateur se déconnecte à répétition, l’application de bureau vous propose des règles de proxy à copier.
+- Sur le site de Bottega, découvrez comment passer d’une idée à une application de randonnée utilisable hors ligne.
+
 ## 2026-12-29 — v0.2.11
 
 - Sur ordinateur, installez une application de projet une seule fois et choisissez les projets auxquels elle peut accéder.

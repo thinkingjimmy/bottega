@@ -65,6 +65,8 @@ export function LocalPreviewScreen(props: {
   readonly environmentId: EnvironmentId;
   readonly url: string;
   readonly onClose: () => void;
+  // bottega: A standalone App provides its own panel controls.
+  readonly embedded?: boolean;
   readonly onMaximize?: (url: string) => void;
   // bottega: Open Artifact card ref, Space collaboration context, reparenting sessionKey, and in-pane tab/browser switchers.
   readonly artifact?: LocalPreviewArtifactRef;
@@ -88,6 +90,8 @@ export function LocalPreviewScreen(props: {
 }) {
   const m = useMessages();
   const { environmentId, onMaximize } = props;
+  // bottega: Avoid double insets under the App toolbar.
+  const inPane = props.embedded || onMaximize !== undefined;
   // bottega: Keep recent artifacts when closing the pane, but release ordinary previews.
   const closePane = useInlineInspectorClose(props.onClose);
   const handleClose = () => {
@@ -158,7 +162,8 @@ export function LocalPreviewScreen(props: {
     spaceArtifact: props.spaceArtifact,
     // bottega: Suppress recovery actions while parked.
     parked: props.parked,
-    inPane: onMaximize !== undefined,
+    // bottega: Embedded App tabs share the pane navigation controls.
+    inPane,
     canGoBack,
     onBack: back,
     onEvaluateJavaScript: (script) => void webView.current?.evaluateJavaScript?.(script),
@@ -174,7 +179,8 @@ export function LocalPreviewScreen(props: {
     // Full screen spans the Duo's rail, so it insets its own sides; the pane is inset already.
     // bottega: Size the webview to the visible viewport and measure narrow panes for Back-button folding.
     <SafeAreaView
-      edges={onMaximize ? [] : ["left", "right"]}
+      // bottega: The App already respects the safe area.
+      edges={inPane ? [] : ["left", "right"]}
       onLayout={artifactControls.onLayout}
       style={{
         flex: 1,
@@ -184,7 +190,8 @@ export function LocalPreviewScreen(props: {
     >
       <BrowserChrome
         scrollsUnderBar={false}
-        inPane={onMaximize !== undefined}
+        // bottega: The embedded browser inherits its toolbar inset.
+        inPane={inPane}
         holdExpanded={failed || tunnelOff || unsupported !== null}
         bar={{
           url: current,

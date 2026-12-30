@@ -67,6 +67,7 @@ import {
   resolveCurrentBaseTableName,
   resolveMobileBaseSideThread,
 } from "./AppRouteScreen.logic";
+import { AppToolsPane, useAppTools } from "./AppToolsPane";
 import { AppWebView } from "./AppWebView";
 import { BaseNativeDockHost } from "./BaseNativeDock";
 import {
@@ -246,6 +247,7 @@ function AppPage({
   const activeMove = useMobileProjectMoveStatus(environmentId, projectId);
   const writeLockedByMove = useIsMobileProjectWriteLockedByMove(environmentId, projectId);
   const app = detail.data;
+  const tools = useAppTools(app, environmentId);
   const editable = app && !app.builtIn && allowEdit && !writeLockedByMove;
   const documentKey =
     app && origin
@@ -741,7 +743,7 @@ function AppPage({
     app && origin && documentKey !== null ? (
       <AppWebView
         key={documentKey}
-        visibleForAi={isFocused && !settingsOpen}
+        visibleForAi={isFocused && !settingsOpen && !tools.covered}
         app={app}
         environmentId={environmentId}
         origin={origin}
@@ -942,10 +944,12 @@ function AppPage({
               ? [
                   ...(baseChatAction ? [baseChatAction] : []),
                   ...(baseSearchAction ? [baseSearchAction] : []),
+                  tools.toggle,
                   baseMoreAction,
                 ]
               : [
                   ...(baseChatAction ? [baseChatAction] : []),
+                  tools.toggle,
                   ...(baseMoveAction ? [baseMoveAction] : []),
                   ...(baseBar.showsPinButton && shortcutState.action ? [shortcutState.action] : []),
                 ]
@@ -956,7 +960,11 @@ function AppPage({
           title={settingsOpen ? gt`App settings` : (app?.name ?? gt`App`)}
           onClose={() => (settingsOpen ? setSettingsOpen(false) : navigation.goBack())}
           closeAccessibilityLabel={gt`Back`}
-          actions={shortcutState.action && !settingsOpen ? [shortcutState.action] : []}
+          actions={
+            app && !settingsOpen
+              ? [...(shortcutState.action ? [shortcutState.action] : []), tools.toggle]
+              : []
+          }
         />
       )}
       {showingMovedStatus && movedResolution ? (
@@ -999,18 +1007,30 @@ function AppPage({
           ) : null}
           {appWebView ? (
             <View className={settingsOpen ? "hidden" : "flex-1"}>
-              {isBase ? (
-                <BaseNativeDockHost
-                  enabled={useNativeBaseDock}
-                  dock={baseDock}
-                  bottomInset={windowBottomInset}
-                  onAction={triggerBaseDockAction}
-                >
-                  {appWebView}
-                </BaseNativeDockHost>
-              ) : (
-                appWebView
-              )}
+              <AppToolsPane
+                key={tools.key}
+                tools={tools}
+                frame={{
+                  app: appWebView.props.app,
+                  origin: appWebView.props.origin,
+                  environmentId,
+                  onTask: appWebView.props.onTask,
+                  onOpenProjectFile: appWebView.props.onOpenProjectFile,
+                }}
+              >
+                {isBase ? (
+                  <BaseNativeDockHost
+                    enabled={useNativeBaseDock && !tools.covered}
+                    dock={baseDock}
+                    bottomInset={windowBottomInset}
+                    onAction={triggerBaseDockAction}
+                  >
+                    {appWebView}
+                  </BaseNativeDockHost>
+                ) : (
+                  appWebView
+                )}
+              </AppToolsPane>
             </View>
           ) : movedChecking ? (
             <View className="flex-1 items-center justify-center">

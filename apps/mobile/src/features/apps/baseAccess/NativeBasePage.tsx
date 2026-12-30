@@ -12,6 +12,7 @@ import { useNavigation } from "@react-navigation/native";
 import {
   BaseProblem,
   baseConversationChoices,
+  baseTableLabel,
   baseDocumentKey,
   isBaseProblem,
   frameReply,
@@ -37,7 +38,7 @@ import type {
   BaseGrantInfo,
 } from "@t3tools/contracts/bottega";
 import { table } from "@t3tools/mobile-base";
-import { useGT, useLocale } from "gt-react-native";
+import { useGT, useLocale, useMessages } from "gt-react-native";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { LegendList } from "@legendapp/list/react-native";
 import { NativeScrollView } from "../../../native/NativeScrollViewMarker";
@@ -208,6 +209,7 @@ function Access({ loaded, onStale }: { loaded: Loaded; onStale: () => void }) {
   const [rev, refresh] = useState(0);
   const [all, setAll] = useState(false);
   const { endpoint, catalog, tableId } = loaded;
+  const resolve = useMessages();
   const [choices, setChoices] = useState<Destination[]>([]);
   const [choice, choose] = useState("");
   const recipient = choices.find((p) => destinationKey(p) === choice);
@@ -339,7 +341,8 @@ function Access({ loaded, onStale }: { loaded: Loaded; onStale: () => void }) {
         return (
           <View key={item.projectId + ":" + item.tableId} className="gap-2">
             <AppText className="font-t3-medium">
-              {item.scratch ? gt`No project` : item.title} · {item.table}
+              {item.scratch ? gt`No project` : item.title} ·{" "}
+              {baseTableLabel(catalog, item.table, resolve)}
             </AppText>
             <AppText className="text-sm text-foreground-muted">
               {item.scratch
@@ -368,7 +371,7 @@ function Access({ loaded, onStale }: { loaded: Loaded; onStale: () => void }) {
               environments.find((e) => e.environmentId === g.mini)?.label ?? gt`Other computer`,
               choices.find((c) => c.mini.identity.id === g.mini && c.projectId === g.projectId)
                 ?.title,
-              all ? g.table : null,
+              all ? baseTableLabel(catalog, g.table, resolve) : null,
               g.scheduled ? gt`Scheduled tasks included` : null,
             ]
               .filter(Boolean)
@@ -386,7 +389,7 @@ function Access({ loaded, onStale }: { loaded: Loaded; onStale: () => void }) {
       {table && choices.length ? (
         <View className="gap-2">
           <AppText className="font-t3-medium">
-            {gt`Allow project access`} · {table.name}
+            {gt`Allow project access`} · {baseTableLabel(catalog, table.name, resolve)}
           </AppText>
           {choices.map((c) => (
             <BaseAction
@@ -473,7 +476,8 @@ export function BaseConversations({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const table = catalog.tables.find((t) => t.id === tableId);
-  const name = table?.events ? gt`Posts` : (table?.name ?? catalog.label);
+  const resolve = useMessages();
+  const name = table ? baseTableLabel(catalog, table.name, resolve) : catalog.label;
   const selected = count ? resolveBaseDockSelectionLabel(count, gt) : null;
   const label = [
     name,
@@ -559,6 +563,7 @@ export function NativeBasePage({
   manage,
 }: Props) {
   const gt = useGT();
+  const resolve = useMessages();
   const top = useBarOverlap();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
@@ -695,7 +700,11 @@ export function NativeBasePage({
       ) : loaded && !permissions ? (
         <ScrollView contentContainerClassName="gap-2 p-4">
           {loaded.catalog.tables.map((t) => (
-            <BaseAction key={t.id} label={t.name} onPress={() => choose(t.id)} />
+            <BaseAction
+              key={t.id}
+              label={baseTableLabel(loaded.catalog, t.name, resolve)}
+              onPress={() => choose(t.id)}
+            />
           ))}
           {!loaded.catalog.tables.length ? <AppText>{gt`No visible tables`}</AppText> : null}
         </ScrollView>

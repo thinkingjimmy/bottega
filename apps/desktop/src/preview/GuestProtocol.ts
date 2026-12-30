@@ -24,6 +24,8 @@ export const PRIMARY_PASTE_DISABLED_ARGUMENT = "--t3code-preview-primary-paste-d
 // bottega: Authenticated main-frame preload channel for Open Artifact Thread/Space bridge events.
 export const ARTIFACT_BRIDGE_EVENT_CHANNEL = "preview:artifact-bridge-event";
 // bottega: Opt-in App Browser sanitized card snapshot observer channels (dormant on normal preview tabs).
+// bottega: High-resolution image bytes never travel in an App snapshot.
+export const APP_BROWSER_CACHE_THUMBNAIL_CHANNEL = "bottega:app-browser-cache-thumbnail";
 export const APP_BROWSER_OBSERVE_CONFIG_CHANNEL = "bottega:app-browser-observe-config";
 export const APP_BROWSER_OBSERVE_EVENT_CHANNEL = "bottega:app-browser-observe-event";
 export const APP_BROWSER_WEBVIEW_NAME_PREFIX = "bottega-app-browser:";

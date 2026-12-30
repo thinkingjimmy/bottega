@@ -185,6 +185,8 @@ export const RESOLVE_DESKTOP_AUTH_RETURN_URL_CHANNEL = "bottega:resolve-desktop-
 export const APP_FRAME_GUARD_REGISTER_CHANNEL = "bottega:app-frame-guard-register";
 export const APP_FRAME_GUARD_UNREGISTER_CHANNEL = "bottega:app-frame-guard-unregister";
 export const APP_BROWSER_GET_CONFIG_CHANNEL = "bottega:app-browser-get-config";
+// bottega: Only the host session can resolve a saved preview reference.
+export const APP_BROWSER_READ_THUMBNAIL_CHANNEL = "bottega:app-browser-read-thumbnail";
 export const APP_BROWSER_CREATE_SESSION_CHANNEL = "bottega:app-browser-create-session";
 export const APP_BROWSER_REGISTER_WEBVIEW_CHANNEL = "bottega:app-browser-register-webview";
 export const APP_BROWSER_SET_OBSERVE_STATE_CHANNEL = "bottega:app-browser-set-observe-state";

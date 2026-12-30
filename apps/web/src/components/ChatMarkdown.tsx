@@ -280,6 +280,8 @@ import {
   resolvePanelFilePath,
   threadPanelRoot,
 } from "./chat/ChatMarkdownMedia";
+// bottega: Main and inline replies share a workspace image size.
+import { WorkspaceImageSizeContext } from "~/bottega/markdown/MessageImageSizing";
 import { MarkdownExternalLinkContent } from "./chat/MarkdownExternalLink";
 import { MarkdownFileLink } from "./chat/MarkdownFileLink";
 import { canUseMarkdownFileShellActions } from "./chat/MarkdownFileLink.logic";
@@ -2357,6 +2359,8 @@ const CHAT_MARKDOWN_COMPONENTS = {
         />
       );
     }
+    // bottega: File previews keep their full image size.
+    const imageSize = kind === "image" ? use(WorkspaceImageSizeContext) : undefined;
     const hostImageUrl = use(HostImageUrlContext);
     if (imageSource._tag === "WorkspaceFile" && kind === "image" && hostImageUrl !== null) {
       const hostSrc = hostImageUrl(imageSource.path);
@@ -2368,7 +2372,8 @@ const CHAT_MARKDOWN_COMPONENTS = {
           copyMarkdown={copyMarkdown}
           standalone={standalone}
           className={className}
-          style={authoredSizeStyle}
+          // bottega: Read-only guests receive the workspace image directly from the host.
+          style={authoredSizeStyle ?? imageSize?.guestStyle}
           imageProps={imageProps}
           actionsSource={{ kind, name: altText || kind, src: hostSrc }}
           onImageExpand={imageExpand}
@@ -2400,6 +2405,8 @@ const CHAT_MARKDOWN_COMPONENTS = {
           srcFragment={markdownImageSourceFragment(classifiedSrc)}
           standalone={standalone}
           style={authoredSizeStyle}
+          // bottega: Bound workspace images in the transcript, after any authored dimensions.
+          maxHeightRem={imageSize?.maxHeightRem}
           knownSize={mediaSizes?.[markdownImageSizeKey(classifiedSrc)]}
           workspaceRoot={cwd}
           workspaceMutationId={workspaceMutationId}

@@ -665,7 +665,6 @@
   "06488e13efb35ebc": "Worktree-Speicherort",
   "064952735a6b1186": "Abstand",
   "064af21492c230de": "Deine Antwort konnte nicht gesendet werden. Versuche es erneut.",
-  "06505a35a712feb6": "Zuletzt angesehen",
   "0652b727552bc684": "Glas-Deckkraft",
   "065d4e8c98bf7fd1": "Hilfsprogramm neu installieren",
   "066001599b487d19": ["Nachricht kopieren und ", ["app"], " öffnen"],
@@ -3350,6 +3349,7 @@
   "1f4cbbe2dbf718ea": "Verbinde eine Umgebung, um ihre Workflow-Ausführungen zu sehen.",
   "1f4dc1494d57db1f": "Melde dich bei Bottega Connect an, bevor du Bottega account trennst.",
   "1f52ac7bf9eba697": "Benutzerdefiniertes Modell hinzufügen",
+  "1f5d3070e5e665c7": "Gefällt mir",
   "1f5e04895bb5ed00": ["Thread, ", ["title"]],
   "1f6bf8c7cb64883d": "Anbietereinstellungen werden geladen",
   "1f6f71b5cd8be993": ["Lokal · ", ["branch"]],
@@ -4423,6 +4423,7 @@
     "."
   ],
   "2972f2817ea47c52": "Verbinde…",
+  "297f415036fbc412": "Verlauf",
   "2986641f41a54a69": "Zeilenumbruch deaktivieren",
   "29896686c8f8f380": [["host"], " hat während der Verbindungseinrichtung nicht geantwortet."],
   "299583213d216715": "skalieren verkleinern 2000px original volle auflösung foto screenshot upload eingabefeld",
@@ -5339,7 +5340,10 @@
   "31f3ea55b4b56786": [
     "Die App kann auch Vorschaubilder von Bildern und Videos von",
     " ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " speichern."
   ],
   "31f9b9adac633168": "Kein Reset-Guthaben mehr.",
@@ -7436,6 +7440,7 @@
   "42b5d2e261922d73": "Ersetzter Versuch",
   "42c2b330d1501e1d": "Der Anhang ist nicht verfügbar.",
   "42c550438a206e01": "Farbe",
+  "42c6c0486bdbd86f": "Adresse konnte nicht geöffnet werden",
   "42ca532c7d78db39": "Größe des Browser-Viewports kann nicht geändert werden",
   "42d4320e289ee692": [
     "Update ",
@@ -12384,6 +12389,7 @@
       }
     ]
   ],
+  "6dea4dc38d9374c9": "Leseverlauf pausiert",
   "6deb22ebaa03dd0c": "Neuer Versuch",
   "6df173423afc9e8e": "Bevor der Cache abläuft (Beta)",
   "6df3345c815af545": "Ordner ohne Git",
@@ -14950,7 +14956,6 @@
     ["computer"],
     " pausiert"
   ],
-  "84abaaf04253aea5": "Die Arbeit wartet auf eine freie CPU oder auf die Festplatte, daher laufen Agents langsam.",
   "84b2fe140aecc2ea": [
     [
       "count",
@@ -16256,6 +16261,7 @@
   "90fc5f40ed8b2f39": "Aus",
   "90fd3904213bd41a": "An mein zukünftiges Ich",
   "91024f68f8908901": "Keine MCP-Server",
+  "910282cebfaaf4f7": "Die App kann auch deinen öffentlichen Nutzernamen, geöffnete Beiträge sowie Änderungen an Likes und Lesezeichen auf diesen Karten und ihren Detailseiten speichern.",
   "91036859cbc457cc": "Einfügen ins Terminal unterbrochen. Füge erneut ein, sobald das Terminal bereit ist.",
   "9118979e7d982335": "Bereit für Review",
   "9119efe941b9fc8c": "Gesperrt",
@@ -25324,6 +25330,7 @@
   "e24e37b097fc521a": ["In ", ["editor"], " öffnen"],
   "e24fb63f0a9102eb": "Titel des neuen Threads",
   "e250dd3ecc9f364a": ["Übergeordneten Thread öffnen: ", ["title"]],
+  "e251302cdc6c1320": "Frühere Nebenchats",
   "e25a7a45eabb4287": "Eigene Farbe",
   "e267badb2ef98be0": "Wenn aktiviert, können Ihr Telefon, Tablet und andere Computer diesen Computer verwenden.",
   "e2690b3790262c38": "Als Ordnerstandard festlegen",
@@ -25578,6 +25585,15 @@
       }
     ]
   ],
+  "e439d482bece808b": [
+    "Die App kann hochauflösende Vorschaubilder für Bilder und Videos von",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " auf diesem Computer speichern."
+  ],
   "e4492a691453dc80": "Kopieren in die Zwischenablage ist hier nicht verfügbar. Öffne diesen Link zur gehosteten App auf dem Gerät, das du verbinden möchtest, oder kopiere ihn manuell.",
   "e45109c8a2f99a65": "Halte Commit-Betreffzeilen unter 60 Zeichen. Halte Pull-Request-Beschreibungen kurz und schlicht.",
   "e45372c7581bd054": [["name"], " zoomen"],
@@ -25649,7 +25665,6 @@
   "e5628ce34d9bc574": "Nur das WSL-Backend ausführen. Bottega startet neu, wenn sich dies ändert.",
   "e56a8d51219efaa0": "Keine Tastenkürzel entsprechen deiner Suche.",
   "e56ce431ecd565b8": "Verbindung abgelehnt",
-  "e570baebc968676c": ["Nebenchats · ", ["runningSideChats"], " laufen"],
   "e5739bec88e46560": "Füge eine Umgebung hinzu, um Projekte zu laden und Coding-Sitzungen zu starten.",
   "e576e5296c0e150a": "Eingabefeld: Im Hintergrund starten",
   "e57d9acafee56822": "Neustart-Befehl kopieren",
@@ -25661,6 +25676,7 @@
     "."
   ],
   "e5a415ec6e6134ad": "Eingereiht",
+  "e5b36df379dec8f0": "Geöffnete Beiträge",
   "e5b509b5b752259f": "Dieses Projekt oder diese Übertragung wurde nicht mehr gefunden.",
   "e5b72721f81ce828": "Limits konnten nicht gelesen werden",
   "e5b98b9e13862f12": [
@@ -27239,13 +27255,6 @@
     ["provider"],
     ", das hier nicht eingerichtet ist, daher wird dein Standardmodell verwendet."
   ],
-  "f34c3db0cbef5687": [
-    "Externer Link: ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
   "f3534942199be85d": "Es ist jetzt dein dunkles Design.",
   "f354033bb8083076": "Use this computer from any device.",
   "f354124cf85736d0": "Genauer",
@@ -27641,6 +27650,7 @@
     "."
   ],
   "f7551c16659295e4": ["Kommentare (", ["count"], ")"],
+  "f75948ebb1afa828": "Lesezeichen",
   "f76ea65218a25f9f": "SSH-Verifizierung erforderlich",
   "f77ac1fe59643605": "Header müssen gültiges JSON sein.",
   "f77d000c0710f066": "Einschalten",
@@ -28313,6 +28323,7 @@
     ]
   ],
   "fde32582280275c3": "Worktree-Layout",
+  "fde4e843d123ffe2": "Tab schließen",
   "fde6363e9a175991": "Das Laden des Lizenzmanifests hat zu lange gedauert.",
   "fdea91327651f5de": "Codex ist verbunden und bereit zum Chatten.",
   "fdeb205d613d82e7": ["Artefakt ", ["title"], " öffnen"],

@@ -7,11 +7,15 @@
 import { BaseConversations } from "./BaseConversations";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useAtomValue } from "@effect/atom-react";
-import { frameReply, makeBaseBridge } from "@t3tools/client-runtime/bottega/base-access";
+import {
+  baseTableLabel,
+  frameReply,
+  makeBaseBridge,
+} from "@t3tools/client-runtime/bottega/base-access";
 import { AuthAccessWriteScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { AppDataId, BaseViewScope } from "@t3tools/contracts/bottega";
-import { T, useGT, useLocale } from "gt-react";
+import { T, useGT, useLocale, useMessages } from "gt-react";
 import { ChevronLeftIcon, DatabaseIcon, ShieldCheckIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
@@ -64,6 +68,7 @@ function SessionPage({
   manage,
 }: Props) {
   const gt = useGT();
+  const resolve = useMessages();
   const locale = useLocale();
   const { resolvedTheme: theme } = useTheme();
   const host = useEnvironmentHttpBaseUrl(environmentId);
@@ -131,7 +136,7 @@ function SessionPage({
         </Button>
         <div className="min-w-0 flex-1 truncate text-sm font-medium">
           {loaded?.catalog.label ?? gt`Base`}
-          {table ? " / " + (table.events ? gt`Posts` : table.name) : ""}
+          {loaded && table ? " / " + baseTableLabel(loaded.catalog, table.name, resolve) : ""}
         </div>
         {canManage && loaded ? (
           <Button variant="ghost" size="sm" onClick={() => setPermissions(!permissions)}>
@@ -220,7 +225,7 @@ function SessionPage({
               variant="ghost"
               onClick={() => select(t.id)}
             >
-              {t.name}
+              {baseTableLabel(loaded.catalog, t.name, resolve)}
             </Button>
           ))}
           {!loaded.catalog.tables.length ? <T>No visible tables</T> : null}

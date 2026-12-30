@@ -17,14 +17,14 @@ import {
 } from "@t3tools/client-runtime/bottega/base-management";
 import { baseClient, webBaseStore } from "./client";
 import { useEffect, useState } from "react";
-import type { BaseEndpoint } from "@t3tools/client-runtime/bottega/base-access";
+import { baseTableLabel, type BaseEndpoint } from "@t3tools/client-runtime/bottega/base-access";
 import type {
   BaseCatalog,
   BasePermissions,
   BaseGrantInfo,
   BaseQuery,
 } from "@t3tools/contracts/bottega";
-import { T, useGT } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
 import { Button } from "~/components/ui/button";
 import { useEnvironments } from "~/state/environments";
 import { useAtomValue } from "@effect/atom-react";
@@ -42,6 +42,7 @@ export function AccessList({
   onStale: () => void;
 }) {
   const gt = useGT();
+  const resolve = useMessages();
   const [all, setAll] = useState(!tableId);
   const [access, setGrants] = useState<{ key: string } & BasePermissions>();
   const [error, setError] = useState(false);
@@ -207,7 +208,8 @@ export function AccessList({
           >
             <div>
               <p className="font-medium">
-                {item.scratch ? gt`No project` : item.title} · {item.table}
+                {item.scratch ? gt`No project` : item.title} ·{" "}
+                {baseTableLabel(catalog, item.table, resolve)}
               </p>
               <p className="text-xs text-muted-foreground">
                 {item.scratch
@@ -244,7 +246,7 @@ export function AccessList({
                 {computer ?? gt`Other computer`} · {project ?? gt`Project`}
               </p>
               <p className="break-words text-xs text-muted-foreground">
-                {all ? g.table + " · " : ""}
+                {all ? baseTableLabel(catalog, g.table, resolve) + " · " : ""}
                 {g.scheduled ? gt`Scheduled tasks included` + " · " : ""}
                 {g.expires ? new Date(g.expires).toLocaleString() : gt`Always`} ·{" "}
                 <ScopeText query={g.scope} count={g.selectionCount} />
@@ -266,7 +268,7 @@ export function AccessList({
           {!table ? <option value="" disabled>{gt`Table`}</option> : null}
           {catalog.tables.map((t) => (
             <option value={t.id} key={t.id}>
-              {t.events ? gt`Posts` : t.name}
+              {baseTableLabel(catalog, t.name, resolve)}
             </option>
           ))}
         </select>

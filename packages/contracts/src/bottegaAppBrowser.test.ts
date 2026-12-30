@@ -111,7 +111,13 @@ it("decodes valid browser manifests, computes stable fingerprints, and flags str
   expect(appBrowserObserveFingerprint(withThumbnails(thumbnails.origin))).not.toBe(fp1);
   expect(() => withThumbnails("https://*.example")).toThrow();
   expect(() => withThumbnails("http://media.example")).toThrow();
-
+  const cached = decodeBrowser({
+    ...valid,
+    observe: { ...valid.observe, thumbnails: { ...thumbnails, cache: true } },
+  });
+  expect(appBrowserObserveFingerprint(cached)).not.toBe(
+    appBrowserObserveFingerprint(withThumbnails(thumbnails.origin)),
+  );
   expect(() =>
     decodeBrowser({
       origin: "https://reader.example",
@@ -135,7 +141,8 @@ it("decodes valid browser manifests, computes stable fingerprints, and flags str
         scope: "main",
         items: ["article"],
         allowedLinks: ["/{handle}/item/{digits}"],
-        maxSnapshotBytes: APP_BROWSER_MAX_SNAPSHOT_BYTES + 1,
+        thumbnails: { ...thumbnails, cache: true },
+        maxSnapshotBytes: 32_769,
       },
     }),
   ).toThrow();

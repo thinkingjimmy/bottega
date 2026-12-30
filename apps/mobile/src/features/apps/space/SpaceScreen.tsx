@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { xTableLabel } from "@t3tools/client-runtime/bottega/base-access";
 import { useAtomValue } from "@effect/atom-react";
 import type { MenuAction } from "@react-native-menu/menu";
 import { StackActions, useIsFocused, useNavigation } from "@react-navigation/native";
@@ -1781,10 +1782,11 @@ export function SpaceScreen(
   };
 
   const isSearching = searchQuery.trim().length > 0;
+  const tableMessage = useMessages();
   const appTables = appDataCatalogState.items
     .map((item) =>
-      item.appId === "x-reader" && item.visibleTables[0]?.name === "x_history"
-        ? { ...item, name: gt`Posts` }
+      item.appId === "x-reader" && item.visibleTables[0]
+        ? { ...item, name: xTableLabel(item.visibleTables[0].name, tableMessage) }
         : item,
     )
     .filter(

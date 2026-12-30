@@ -25,7 +25,7 @@ import {
 import { ComposerContextLabel } from "~/components/ComposerContextLabel";
 import { ThreadDetailsControl } from "~/components/chat/ThreadDetailsControl";
 import {
-  THREAD_DETAILS_PANEL_CONTROL_TEXT_CLASS,
+  THREAD_DETAILS_PANEL_LOCKED_ROW_CLASS,
   THREAD_DETAILS_PANEL_ICON_CLASS,
 } from "~/components/chat/threadDetailsPanelStyles";
 import { ComboboxTrigger } from "~/components/ui/combobox";
@@ -43,14 +43,12 @@ export function ThreadDetailsRepoBranchRow({
   cwd,
   branch,
   baseBranch,
-  isRepository,
 }: {
   readonly environmentId: EnvironmentId;
   readonly threadRef: ScopedThreadRef;
   readonly cwd: string;
   readonly branch: string | null;
   readonly baseBranch: string | null;
-  readonly isRepository: boolean;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -65,7 +63,7 @@ export function ThreadDetailsRepoBranchRow({
   const branchState = usePaginatedBranches(
     {
       environmentId,
-      cwd: open && isRepository ? cwd : null,
+      cwd: open ? cwd : null,
       query: sanitizeNewRefName(trimmedQuery),
     },
     messages,
@@ -74,16 +72,11 @@ export function ThreadDetailsRepoBranchRow({
   const items = branchState.refs.map((ref) => ref.name);
   const displayBranch = optimisticBranch ?? branch ?? gt`Detached HEAD`;
 
-  if (!isRepository) return null;
-
   if (!canWrite) {
     return (
       <div
         data-code-row=""
-        className={cn(
-          "flex h-8 min-w-0 items-center gap-2.5 px-2.5",
-          THREAD_DETAILS_PANEL_CONTROL_TEXT_CLASS,
-        )}
+        className={cn("flex items-center", THREAD_DETAILS_PANEL_LOCKED_ROW_CLASS)}
       >
         <GitBranchIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
         <span data-code-row-title="" className="min-w-0 flex-1 truncate">

@@ -1945,6 +1945,7 @@
   "1f45af9042672b0d": "Det gick inte att läsa din plan.",
   "1f4cbbe2dbf718ea": "Anslut en miljö för att se dess arbetsflödeskörningar.",
   "1f4dc1494d57db1f": "Logga in på Bottega Connect innan du tar bort länken till Bottega account.",
+  "1f5d3070e5e665c7": "Gilla-markeringar",
   "1f6bf8c7cb64883d": "Läser in leverantörsinställningar",
   "1f6f71b5cd8be993": ["Lokalt · ", ["branch"]],
   "1f8486f9b5a75976": "Kunde inte spara användningsåtkomst",
@@ -4150,6 +4151,7 @@
   "40c8e225eed10ca7": "Uppdatera en schemalagd uppgift",
   "40cc96cd32ae8d1d": "Anthropic Console",
   "40dd065b753f5977": "Kör en övervakare",
+  "40e87b26054f143d": "Stäng panel",
   "40f2237f3d34185f": "Inloggning nekad",
   "40f6435675092b19": "Lägg till från Space",
   "40f7506e56195e4a": "Filtrera användning",
@@ -4714,6 +4716,7 @@
   ],
   "4a9289e77a1b2b26": "Öppnar delningsbladet…",
   "4a9e45a2d7e44691": "Lagringen är inte tillgänglig",
+  "4aade0e144617518": "Webbläsare",
   "4aaff4a18bbcecf1": "Ta bort",
   "4ab3f217246fe953": "skratt",
   "4ab67f7efdaa0f68": "Webbläsarströmmen misslyckades.",
@@ -11567,6 +11570,7 @@
     " och aktivera Bottega Connect."
   ],
   "b2ec7dff2dde1179": "Redigerar köat meddelande",
+  "b2ee4206eda4da66": "Växla högerpanelen",
   "b2f422561edac144": "körs",
   "b2f4351a8bff7cff": [
     [
@@ -12702,6 +12706,7 @@
   "c487d01b5d9e8bf4": ["Laddar upp ", ["name"], ", ", ["percent"], " %"],
   "c48d0a86cc82958b": "Filförhandsvisningen överskrider storleksgränsen. Antalen inkluderar alla ändringar.",
   "c4955b010c0c6a0a": "Disconnected",
+  "c49793ad30124210": "Maximera panelen",
   "c4a45515afd780e8": "Inga aktiva behörigheter",
   "c4b7304c1507325a": [
     [
@@ -15014,6 +15019,7 @@
   ],
   "e5a6480346fec1d3": "Välj en basgren innan du skapar en worktree.",
   "e5b172ccc7d67441": "Parkopplad direkt",
+  "e5b36df379dec8f0": "Öppnade inlägg",
   "e5b6e3f5d35889ed": ["Connect, ", ["email"]],
   "e5b72721f81ce828": "Kunde inte läsa gränserna",
   "e5b98b9e13862f12": [
@@ -15838,6 +15844,7 @@
   ],
   "f3867dc4375508d8": "Sidochattar",
   "f398cfc4acb7b80c": ["Inga trådar i ", ["name"]],
+  "f3a955ebcf5534ff": "Återställ panelen",
   "f3ab6e5bf749dd05": "Målet nådde sin tokenbudget",
   "f3b26c9b5a357a8a": [
     [
@@ -16064,6 +16071,7 @@
     ["environment"],
     " kör en version av Bottega som inte kan öppna sina localhost-sidor på den här enheten. Uppdatera den där och försök sedan igen."
   ],
+  "f75948ebb1afa828": "Bokmärken",
   "f75fe39cf2fda5b5": [
     [
       "count",

@@ -707,7 +707,6 @@
   "06488e13efb35ebc": "Lokalizacja worktree",
   "064952735a6b1186": "Odstęp",
   "064af21492c230de": "Nie udało się wysłać odpowiedzi. Spróbuj ponownie.",
-  "06505a35a712feb6": "Ostatnio oglądane",
   "0652b727552bc684": "Nieprzezroczystość szkła",
   "065d4e8c98bf7fd1": "Przeinstaluj pomocnika",
   "066001599b487d19": ["Skopiuj wiadomość i otwórz ", ["app"]],
@@ -3533,6 +3532,7 @@
   "1f4cbbe2dbf718ea": "Połącz środowisko, aby zobaczyć jego uruchomienia workflowów.",
   "1f4dc1494d57db1f": "Sign in to Bottega Connect before unlinking Bottega account.",
   "1f52ac7bf9eba697": "Dodaj model niestandardowy",
+  "1f5d3070e5e665c7": "Polubienia",
   "1f5e04895bb5ed00": ["Wątek, ", ["title"]],
   "1f6bf8c7cb64883d": "Ładowanie ustawień dostawcy",
   "1f6f71b5cd8be993": ["Lokalnie · ", ["branch"]],
@@ -4661,6 +4661,7 @@
     "."
   ],
   "2972f2817ea47c52": "Łączenie…",
+  "297f415036fbc412": "Historia",
   "2986641f41a54a69": "Wyłącz zawijanie wierszy",
   "29896686c8f8f380": [["host"], " nie odpowiedział podczas konfigurowania połączenia."],
   "299583213d216715": "skalowanie zmniejszanie 2000px oryginał pełna rozdzielczość zdjęcie zrzut ekranu przesyłanie edytor",
@@ -5608,7 +5609,10 @@
   "31f3ea55b4b56786": [
     "Aplikacja może też zapisywać miniatury obrazów i okładek filmów z serwisu",
     " ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     "."
   ],
   "31f9b9adac633168": "Brak pozostałego kredytu resetu.",
@@ -7782,6 +7786,7 @@
   "42b5d2e261922d73": "Zastąpiona próba",
   "42c2b330d1501e1d": "Załącznik jest niedostępny.",
   "42c550438a206e01": "Kolor",
+  "42c6c0486bdbd86f": "Nie można otworzyć tego adresu",
   "42ca532c7d78db39": "Nie można zmienić rozmiaru viewportu przeglądarki",
   "42d4320e289ee692": [
     "Zainstalować aktualizację ",
@@ -13078,6 +13083,7 @@
       }
     ]
   ],
+  "6dea4dc38d9374c9": "Wstrzymano historię czytania",
   "6deb22ebaa03dd0c": "Retrying",
   "6df173423afc9e8e": "Zanim wygaśnie pamięć podręczna (beta)",
   "6df3345c815af545": "Folders without git",
@@ -15780,7 +15786,6 @@
     ["computer"],
     " jest wstrzymane"
   ],
-  "84abaaf04253aea5": "Praca czeka na wolny procesor lub na dysk, więc agenci działają wolno.",
   "84b2fe140aecc2ea": [
     [
       "count",
@@ -17139,6 +17144,7 @@
   "90fc5f40ed8b2f39": "Wył.",
   "90fd3904213bd41a": "Do mnie w przyszłości",
   "91024f68f8908901": "Brak serwerów MCP",
+  "910282cebfaaf4f7": "Aplikacja może też zapisać publiczną nazwę użytkownika, otwarte wpisy oraz zmiany polubień i zakładek na tych kartach i stronach szczegółów.",
   "91036859cbc457cc": "Wklejanie do terminala przerwane. Wklej ponownie, gdy terminal będzie gotowy.",
   "9118979e7d982335": "Gotowy do przeglądu",
   "9119efe941b9fc8c": "Zablokowany",
@@ -26869,6 +26875,7 @@
   "e24e37b097fc521a": ["Otwórz w ", ["editor"]],
   "e24fb63f0a9102eb": "Tytuł nowego wątku",
   "e250dd3ecc9f364a": ["Otwórz nadrzędny wątek: ", ["title"]],
+  "e251302cdc6c1320": "Poprzednie czaty boczne",
   "e25a7a45eabb4287": "Custom color",
   "e267badb2ef98be0": "Po włączeniu Twój telefon, tablet i inne komputery mogą korzystać z tego komputera.",
   "e2690b3790262c38": "Ustaw jako domyślny folderu",
@@ -27132,6 +27139,15 @@
       }
     ]
   ],
+  "e439d482bece808b": [
+    "Może zapisywać na tym komputerze podglądy obrazów i okładek filmów w wysokiej rozdzielczości z serwisu",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
   "e4492a691453dc80": "Kopiowanie do schowka jest tutaj niedostępne. Otwórz albo ręcznie skopiuj ten link aplikacji hostowanej na urządzeniu, które chcesz połączyć.",
   "e45109c8a2f99a65": "Zachowuj tematy commitów poniżej 60 znaków. Utrzymuj opisy pull requestów krótkie i proste.",
   "e45372c7581bd054": ["Powiększenie ", ["name"]],
@@ -27206,7 +27222,6 @@
   "e5628ce34d9bc574": "Uruchamia tylko backend WSL. Bottega uruchamia się ponownie po zmianie.",
   "e56a8d51219efaa0": "Żaden skrót nie pasuje do Twojego wyszukiwania.",
   "e56ce431ecd565b8": "Połączenie odrzucone",
-  "e570baebc968676c": ["Czaty boczne · ", ["runningSideChats"], " w toku"],
   "e5739bec88e46560": "Dodaj środowisko, aby wczytać projekty i rozpocząć sesje kodowania.",
   "e576e5296c0e150a": "Composer: Uruchom w tle",
   "e57d9acafee56822": "Skopiuj polecenie ponownego uruchomienia",
@@ -27214,6 +27229,7 @@
   "e5898d81e5421df5": "Ten serwer MCP już nie istnieje.",
   "e593fe77f4223f91": ["Używa niestandardowych interwałów. Wspólne zasady: ", ["profile"], "."],
   "e5a415ec6e6134ad": "W kolejce",
+  "e5b36df379dec8f0": "Otwarte wpisy",
   "e5b509b5b752259f": "Nie można już znaleźć tego projektu ani transferu.",
   "e5b72721f81ce828": "Nie udało się odczytać limitów",
   "e5b98b9e13862f12": [
@@ -28880,13 +28896,6 @@
     ["provider"],
     ", który nie jest tutaj skonfigurowany, więc użyto Twojego domyślnego modelu."
   ],
-  "f34c3db0cbef5687": [
-    "Link zewnętrzny: ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
   "f3534942199be85d": "To teraz Twój ciemny motyw.",
   "f354033bb8083076": "Use this computer from any device.",
   "f354124cf85736d0": "Bardziej dokładny",
@@ -29294,6 +29303,7 @@
     "."
   ],
   "f7551c16659295e4": ["Komentarze (", ["count"], ")"],
+  "f75948ebb1afa828": "Zakładki",
   "f76ea65218a25f9f": "Wymagana weryfikacja SSH",
   "f77ac1fe59643605": "Nagłówki muszą być prawidłowym JSON-em.",
   "f77d000c0710f066": "Włącz",
@@ -30017,6 +30027,7 @@
     ]
   ],
   "fde32582280275c3": "Układ worktree",
+  "fde4e843d123ffe2": "Zamknij kartę",
   "fde6363e9a175991": "Wczytywanie manifestu licencji trwało zbyt długo.",
   "fdea91327651f5de": "Codex jest połączony i gotowy do czatu.",
   "fdeb205d613d82e7": ["Open artifact ", ["title"]],

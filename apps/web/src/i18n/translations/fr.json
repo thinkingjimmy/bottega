@@ -664,7 +664,6 @@
   "06488e13efb35ebc": "Emplacement des worktrees",
   "064952735a6b1186": "Espace",
   "064af21492c230de": "Impossible d'envoyer votre réponse. Réessayez.",
-  "06505a35a712feb6": "Consultés récemment",
   "0652b727552bc684": "Opacité du verre",
   "065d4e8c98bf7fd1": "Réinstaller l’assistant",
   "066001599b487d19": ["Copier le message et ouvrir ", ["app"]],
@@ -3367,6 +3366,7 @@
   "1f4cbbe2dbf718ea": "Connectez un environnement pour voir ses exécutions de workflow.",
   "1f4dc1494d57db1f": "Connectez-vous à Bottega Connect avant de dissocier Bottega account.",
   "1f52ac7bf9eba697": "Ajouter un modèle personnalisé",
+  "1f5d3070e5e665c7": "J’aime",
   "1f5e04895bb5ed00": ["Fil, ", ["title"]],
   "1f6bf8c7cb64883d": "Chargement des paramètres du fournisseur",
   "1f6f71b5cd8be993": ["Local · ", ["branch"]],
@@ -4436,6 +4436,7 @@
     "."
   ],
   "2972f2817ea47c52": "Connexion…",
+  "297f415036fbc412": "Historique",
   "2986641f41a54a69": "Désactiver le retour à la ligne",
   "29896686c8f8f380": [["host"], " n’a pas répondu pendant la configuration de la connexion."],
   "299583213d216715": "redimensionner réduire 2000px original pleine résolution photo capture envoi éditeur",
@@ -5352,7 +5353,10 @@
   "31f3ea55b4b56786": [
     "L’application peut aussi enregistrer des miniatures des images et des vidéos provenant de",
     " ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     "."
   ],
   "31f9b9adac633168": "Plus aucun crédit de réinitialisation.",
@@ -7435,6 +7439,7 @@
   "42b5d2e261922d73": "Tentative remplacée",
   "42c2b330d1501e1d": "La pièce jointe est indisponible.",
   "42c550438a206e01": "Couleur",
+  "42c6c0486bdbd86f": "Impossible d’ouvrir cette adresse",
   "42ca532c7d78db39": "Impossible de redimensionner la fenêtre d’affichage du navigateur",
   "42d4320e289ee692": [
     "Installer la mise à jour ",
@@ -12402,6 +12407,7 @@
       }
     ]
   ],
+  "6dea4dc38d9374c9": "Historique de lecture en pause",
   "6deb22ebaa03dd0c": "Nouvelle tentative",
   "6df173423afc9e8e": "Avant l’expiration du cache (bêta)",
   "6df3345c815af545": "Dossiers sans git",
@@ -14982,7 +14988,6 @@
     "Votre essai est terminé. Le contrôle à distance est en pause sur ",
     ["computer"]
   ],
-  "84abaaf04253aea5": "Le travail attend un processeur libre ou le disque, les agents sont donc lents.",
   "84b2fe140aecc2ea": [
     [
       "count",
@@ -16291,6 +16296,7 @@
   "90fc5f40ed8b2f39": "Désactivé",
   "90fd3904213bd41a": "À mon futur moi",
   "91024f68f8908901": "Aucun serveur MCP",
+  "910282cebfaaf4f7": "L’app peut aussi enregistrer votre identifiant public, les publications que vous ouvrez et les modifications de vos J’aime et signets sur ces cartes et leurs pages de détail.",
   "91036859cbc457cc": "Collage dans le terminal interrompu. Collez à nouveau quand le terminal sera prêt.",
   "9118979e7d982335": "Prête pour la revue",
   "9119efe941b9fc8c": "Verrouillée",
@@ -25365,6 +25371,7 @@
   "e24e37b097fc521a": ["Ouvrir dans ", ["editor"]],
   "e24fb63f0a9102eb": "Titre du nouveau fil",
   "e250dd3ecc9f364a": ["Ouvrir le fil parent : ", ["title"]],
+  "e251302cdc6c1320": "Discussions annexes précédentes",
   "e25a7a45eabb4287": "Couleur personnalisée",
   "e267badb2ef98be0": "Lorsqu'il est activé, votre téléphone, tablette et autres ordinateurs peuvent utiliser cet ordinateur.",
   "e2690b3790262c38": "Définir par défaut pour le dossier",
@@ -25622,6 +25629,15 @@
       }
     ]
   ],
+  "e439d482bece808b": [
+    "Cette app peut enregistrer sur cet ordinateur des aperçus en haute résolution des images et des couvertures vidéo de",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
   "e4492a691453dc80": "La copie dans le presse-papiers n’est pas disponible ici. Ouvrez ou copiez manuellement ce lien de l’app hébergée sur l’appareil à connecter.",
   "e45109c8a2f99a65": "Garder les sujets de commit sous 60 caractères. Garder les descriptions de pull request courtes et simples.",
   "e45372c7581bd054": ["Zoomer sur ", ["name"]],
@@ -25697,7 +25713,6 @@
   "e5628ce34d9bc574": "Exécuter uniquement le backend WSL. Bottega redémarre quand ce paramètre change.",
   "e56a8d51219efaa0": "Aucun raccourci clavier ne correspond à votre recherche.",
   "e56ce431ecd565b8": "Connexion refusée",
-  "e570baebc968676c": ["Discussions annexes · ", ["runningSideChats"], " en cours"],
   "e5739bec88e46560": "Ajoutez un environnement pour charger des projets et démarrer des sessions de code.",
   "e576e5296c0e150a": "Zone de saisie : démarrer en arrière-plan",
   "e57d9acafee56822": "Copier la commande de relance",
@@ -25709,6 +25724,7 @@
     "."
   ],
   "e5a415ec6e6134ad": "En file d’attente",
+  "e5b36df379dec8f0": "Publications ouvertes",
   "e5b509b5b752259f": "Ce projet ou ce transfert est introuvable.",
   "e5b72721f81ce828": "Impossible de lire les limites",
   "e5b98b9e13862f12": [
@@ -27314,13 +27330,6 @@
     ["provider"],
     ", qui n’est pas configuré ici ; votre modèle par défaut est donc utilisé."
   ],
-  "f34c3db0cbef5687": [
-    "Lien externe : ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
   "f3534942199be85d": "C’est maintenant votre thème sombre.",
   "f354033bb8083076": "Use this computer from any device.",
   "f354124cf85736d0": "Plus précis",
@@ -27716,6 +27725,7 @@
     "."
   ],
   "f7551c16659295e4": ["Commentaires (", ["count"], ")"],
+  "f75948ebb1afa828": "Signets",
   "f76ea65218a25f9f": "Vérification SSH requise",
   "f77ac1fe59643605": "Les en-têtes doivent être un JSON valide.",
   "f77d000c0710f066": "Activer",
@@ -28380,6 +28390,7 @@
     ]
   ],
   "fde32582280275c3": "Disposition des worktrees",
+  "fde4e843d123ffe2": "Fermer l’onglet",
   "fde6363e9a175991": "Le chargement du manifeste des licences a pris trop de temps.",
   "fdea91327651f5de": "Codex est connecté et prêt à discuter.",
   "fdeb205d613d82e7": ["Ouvrir l’artefact ", ["title"]],

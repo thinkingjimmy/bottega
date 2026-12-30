@@ -107,7 +107,23 @@ export function AppBrowserConsent({
                     <Var>{manifest.observe.paths.join(", ")}</Var>.
                   </T>
                 </p>
-                {manifest.observe.thumbnails ? (
+                {manifest.observe.interactions && (
+                  <p className="mt-1.5">
+                    <T>
+                      It can also save your public handle, posts you open, and changes you make to
+                      likes and bookmarks on these cards and their details.
+                    </T>
+                  </p>
+                )}
+                {manifest.observe.thumbnails?.cache ? (
+                  <p className="mt-1.5">
+                    <T>
+                      It can save high-resolution previews of images and video covers from{" "}
+                      <Var>{new URL(manifest.observe.thumbnails.origin).hostname}</Var> on this
+                      computer.
+                    </T>
+                  </p>
+                ) : manifest.observe.thumbnails ? (
                   <p className="mt-1.5">
                     <T>
                       It can also save thumbnails of images and video covers from{" "}

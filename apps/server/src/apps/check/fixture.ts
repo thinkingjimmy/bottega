@@ -407,6 +407,8 @@ async function makeFixture(
             capabilities: UNSUPPORTED_APP_BROWSER_CAPABILITIES,
           },
         };
+      case "browser.readThumbnail":
+        return { result: null };
       case "browser.open":
       case "browser.observe.start":
       case "browser.observe.stop":

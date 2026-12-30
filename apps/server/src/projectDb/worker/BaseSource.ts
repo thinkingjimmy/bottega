@@ -59,6 +59,7 @@ export type SourceInput = {
   app: boolean;
   permissions?: readonly { table: string; fields: readonly string[] }[];
   x: boolean;
+  xPublicFields?: Readonly<Record<string, readonly string[]>>;
   action: "catalog" | "query" | "commit" | "cancel" | "status";
   plan?: SourcePlan;
   cursor?: BasePageCursor;
@@ -131,7 +132,7 @@ export function accessBase(
       /^(_bottega_|_base_|sqlite_)/iu.test(name) ||
       row.owner !== null ||
       /^app_[a-z][a-z0-9-]*__/iu.test(name) ||
-      (x && name !== "x_history")
+      (x && !Object.hasOwn(input.xPublicFields ?? {}, name))
     )
       continue;
     if (input.plan && id !== input.plan.tableId) continue;
@@ -153,7 +154,8 @@ export function accessBase(
     for (const column of columns) {
       const field = String(column.name),
         meta = metadata.find((m) => m.column_name === field);
-      if (column.hidden || meta?.hidden) continue;
+      if (column.hidden || meta?.hidden || (x && !input.xPublicFields?.[name]?.includes(field)))
+        continue;
       const type = String(column.type).toUpperCase();
       const automatic =
         !!column.pk && type === "INTEGER" && columns.filter((c) => c.pk).length === 1;
@@ -178,7 +180,14 @@ export function accessBase(
         ),
       });
     }
-    if (x) {
+    const history = x && name === "x_history";
+    if (
+      x &&
+      !history &&
+      !db.prepare("SELECT 1 FROM _bottega_migrations WHERE name='004_x_library'").get()
+    )
+      continue;
+    if (history) {
       const events = db
         .prepare("SELECT name FROM pragma_table_info('x_views')")
         .all()
@@ -209,7 +218,7 @@ export function accessBase(
         name,
         version: tableVersion,
         fields,
-        events: x,
+        events: history,
         editable: fields.some((f) => f.writable),
       });
   }
@@ -218,7 +227,7 @@ export function accessBase(
     JSON.stringify([
       instance,
       table && version(table.name),
-      x && version("x_views"),
+      table?.events && version("x_views"),
       db.prepare("SELECT data_version FROM _bottega_db_meta").get()?.data_version,
     ]),
   );
@@ -303,7 +312,7 @@ export function accessBase(
   const days = plan.days;
   if (days) {
     if (!days.length || days.length > 366) return refuse();
-    if (x) {
+    if (table.events) {
       allowed.add("post_id");
       if (daily) {
         const ranges = days
@@ -327,7 +336,7 @@ export function accessBase(
       );
     }
   } else if (daily || (query.date && query.date !== "all")) return refuse();
-  if (daily && (!x || aggregate.fn !== "count")) return refuse();
+  if (daily && (!table.events || aggregate.fn !== "count")) return refuse();
   if (plan.records) {
     if (!stable || !plan.records.length) return refuse();
     const selection = plan.records
@@ -360,7 +369,7 @@ export function accessBase(
   }
   const from = ` FROM ${physical} r${join}${where.length ? " WHERE " + where.join(" AND ") : ""}`;
   const sorting = (query.sort ?? []).map((s) => field(s.field) + (s.desc ? " DESC" : " ASC"));
-  if (x && !sorting.length) {
+  if (table.events && !sorting.length) {
     if (days) sorting.push("v.seen DESC");
     else {
       allowed.add("last_seen_at");
@@ -401,7 +410,7 @@ export function accessBase(
     if (distinct) statement = "SELECT * FROM (" + statement + ") WHERE rn=1";
   }
   const read = () =>
-    policy.baseRead(db, table.name, allowed, x && !!days, () => {
+    policy.baseRead(db, table.name, allowed, table.events && !!days, () => {
       const stmt = db.prepare(statement + " LIMIT ? OFFSET ?");
       stmt.setReadBigInts(true);
       return stmt.all(...args, limit + 1, offset);

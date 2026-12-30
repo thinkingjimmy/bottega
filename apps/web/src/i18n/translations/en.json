@@ -664,7 +664,6 @@
   "06488e13efb35ebc": "Worktree location",
   "064952735a6b1186": "Spacer",
   "064af21492c230de": "Could not send your answer. Try again.",
-  "06505a35a712feb6": "Recently viewed",
   "0652b727552bc684": "Glass opacity",
   "065d4e8c98bf7fd1": "Reinstall helper",
   "066001599b487d19": ["Copy message and open ", ["app"]],
@@ -3310,6 +3309,7 @@
   "1f4cbbe2dbf718ea": "Connect an environment to see its workflow runs.",
   "1f4dc1494d57db1f": "Sign in to Bottega Connect before unlinking Bottega account.",
   "1f52ac7bf9eba697": "Add custom model",
+  "1f5d3070e5e665c7": "Likes",
   "1f5e04895bb5ed00": ["Thread, ", ["title"]],
   "1f6bf8c7cb64883d": "Loading provider settings",
   "1f6f71b5cd8be993": ["Local · ", ["branch"]],
@@ -4363,6 +4363,7 @@
     "."
   ],
   "2972f2817ea47c52": "Connecting…",
+  "297f415036fbc412": "History",
   "2986641f41a54a69": "Disable word wrap",
   "29896686c8f8f380": [["host"], " did not respond during connection setup."],
   "299583213d216715": "downscale scale 2000px original full resolution photo screenshot upload composer",
@@ -5273,7 +5274,10 @@
   "31f3ea55b4b56786": [
     "It can also save thumbnails of images and video covers from",
     " ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     "."
   ],
   "31f9b9adac633168": "No reset credit left.",
@@ -7312,6 +7316,7 @@
   "42b5d2e261922d73": "Superseded attempt",
   "42c2b330d1501e1d": "The attachment is unavailable.",
   "42c550438a206e01": "Color",
+  "42c6c0486bdbd86f": "Could not open this address",
   "42ca532c7d78db39": "Unable to resize browser viewport",
   "42d4320e289ee692": [
     "Install update ",
@@ -12167,6 +12172,7 @@
       }
     ]
   ],
+  "6dea4dc38d9374c9": "Reading history paused",
   "6deb22ebaa03dd0c": "Retrying",
   "6df173423afc9e8e": "Before the cache expires (beta)",
   "6df3345c815af545": "Folders without git",
@@ -14706,7 +14712,6 @@
   "849d98121b8e81c5": [["host"], " is not connected."],
   "84a51776fda6da9b": "The agent is actively controlling these browsers. Closing them may interrupt the current browser actions.",
   "84ab3cdb67a9b0fa": ["Your trial has ended. Remote control is paused on ", ["computer"]],
-  "84abaaf04253aea5": "Work waits for a free CPU or for the disk, so agents run slowly.",
   "84b2fe140aecc2ea": [
     [
       "count",
@@ -15985,6 +15990,7 @@
   "90fc5f40ed8b2f39": "Off",
   "90fd3904213bd41a": "To my future self",
   "91024f68f8908901": "No MCP servers",
+  "910282cebfaaf4f7": "It can also save your public handle, posts you open, and changes you make to likes and bookmarks on these cards and their details.",
   "91036859cbc457cc": "Terminal paste interrupted. Paste again when the terminal is ready.",
   "9118979e7d982335": "Ready for review",
   "9119efe941b9fc8c": "Locked",
@@ -24894,6 +24900,7 @@
   "e24e37b097fc521a": ["Open in ", ["editor"]],
   "e24fb63f0a9102eb": "New thread title",
   "e250dd3ecc9f364a": ["Open parent thread: ", ["title"]],
+  "e251302cdc6c1320": "Previous side chats",
   "e25a7a45eabb4287": "Custom color",
   "e267badb2ef98be0": "When on, your phone, tablet, and other computers can use this computer.",
   "e2690b3790262c38": "Set as folder default",
@@ -25147,6 +25154,15 @@
       }
     ]
   ],
+  "e439d482bece808b": [
+    "It can save high-resolution previews of images and video covers from",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " on this computer."
+  ],
   "e4492a691453dc80": "Clipboard copy is unavailable here. Open or manually copy this hosted app link on the device you want to connect.",
   "e45109c8a2f99a65": "Keep commit subjects under 60 characters. Keep pull request descriptions short and plain.",
   "e45372c7581bd054": ["Zoom ", ["name"]],
@@ -25218,7 +25234,6 @@
   "e5628ce34d9bc574": "Run only the WSL backend. Bottega restarts when this changes.",
   "e56a8d51219efaa0": "No keybindings match your search.",
   "e56ce431ecd565b8": "Connection refused",
-  "e570baebc968676c": ["Side chats · ", ["runningSideChats"], " running"],
   "e5739bec88e46560": "Add an environment to load projects and start coding sessions.",
   "e576e5296c0e150a": "Composer: Start in Background",
   "e57d9acafee56822": "Copy relaunch command",
@@ -25226,6 +25241,7 @@
   "e5898d81e5421df5": "This MCP server no longer exists.",
   "e593fe77f4223f91": ["Uses custom intervals. Shared policy: ", ["profile"], "."],
   "e5a415ec6e6134ad": "Queued",
+  "e5b36df379dec8f0": "Opened posts",
   "e5b509b5b752259f": "This project or transfer could not be found anymore.",
   "e5b72721f81ce828": "Couldn't read limits",
   "e5b98b9e13862f12": [
@@ -26807,13 +26823,6 @@
     ["provider"],
     ", which is not set up here, so your default model is used."
   ],
-  "f34c3db0cbef5687": [
-    "External link: ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
   "f3534942199be85d": "It’s now your dark theme.",
   "f354033bb8083076": "Use this computer from any device.",
   "f354124cf85736d0": "More accurate",
@@ -27192,6 +27201,7 @@
     "."
   ],
   "f7551c16659295e4": ["Comments (", ["count"], ")"],
+  "f75948ebb1afa828": "Bookmarks",
   "f76ea65218a25f9f": "SSH verification required",
   "f77ac1fe59643605": "Headers must be valid JSON.",
   "f77d000c0710f066": "Turn on",
@@ -27853,6 +27863,7 @@
     ]
   ],
   "fde32582280275c3": "Worktree layout",
+  "fde4e843d123ffe2": "Close tab",
   "fde6363e9a175991": "The license manifest took too long to load.",
   "fdea91327651f5de": "Codex is connected and ready to chat.",
   "fdeb205d613d82e7": ["Open artifact ", ["title"]],

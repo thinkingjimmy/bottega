@@ -19,7 +19,6 @@ import {
 } from "@t3tools/contracts/bottega";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { T } from "gt-react";
-import { AppIcon } from "./AppIcon";
 import { InstalledProjectManager } from "./InstalledProjectManager";
 import { ChevronLeftIcon, FolderOpenIcon } from "lucide-react";
 import { useContext, useState } from "react";
@@ -28,6 +27,8 @@ import { SidebarInset } from "~/components/ui/sidebar";
 import { Spinner } from "~/components/ui/spinner";
 import { isElectron } from "~/env";
 import { AppFrame } from "./AppFrame";
+import { AppIcon } from "./AppIcon";
+import { StandaloneApp, AppPaneToggle } from "./AppPane";
 import { resolveEmbedOrigin } from "./appNavigation.logic";
 import {
   installedAppsList,
@@ -216,36 +217,48 @@ function ProjectBinding({
           activationId: detail.activationId!,
         });
         const canWrite = workspace.access.write.length > 0;
+        const appFrame = (
+          <AppFrame
+            app={detail}
+            environmentId={environmentId}
+            surface={surface}
+            active={active ?? true}
+            workspace={workspace}
+            reloadKey={ref.activationId}
+            dbTarget={{ kind: "installedProject", ref, projectId, canWrite, storage: storage! }}
+            renewAccess={async (mount) => (await open(ref, mount))?.detail}
+          />
+        );
         return (
           <>
-            {surface === "window" ? <title>{detail.name}</title> : null}
-            <div className="flex min-w-0 items-center gap-2 border-b px-3 py-1.5 text-sm">
-              <AppIcon icon={app.icon} />
-              <h1 className="truncate font-medium" dir="auto">
-                {detail.name}
-              </h1>
-              {!canWrite ? <ViewOnly compact={surface === "panel"} /> : null}
-              <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground" dir="auto">
-                {projectName}
-              </span>
-              <ProjectMenu
-                app={app}
-                binding={binding}
-                environmentId={environmentId}
-                surface={surface}
-                disabled={workspace.paused}
-              />
-            </div>
-            <AppFrame
+            <StandaloneApp
+              embedded={surface === "panel"}
               app={detail}
               environmentId={environmentId}
-              surface={surface}
-              active={active ?? true}
-              workspace={workspace}
-              reloadKey={ref.activationId}
-              dbTarget={{ kind: "installedProject", ref, projectId, canWrite, storage: storage! }}
-              renewAccess={async (mount) => (await open(ref, mount))?.detail}
-            />
+              frame={appFrame}
+              projectBound
+            >
+              {surface === "window" ? <title>{detail.name}</title> : null}
+              <div className="flex min-w-0 items-center gap-2 border-b px-3 py-1.5 text-sm">
+                <AppIcon icon={app.icon} />
+                <h1 className="truncate font-medium" dir="auto">
+                  {detail.name}
+                </h1>
+                {!canWrite ? <ViewOnly compact={surface === "panel"} /> : null}
+                <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground" dir="auto">
+                  {projectName}
+                </span>
+                <ProjectMenu
+                  app={app}
+                  binding={binding}
+                  environmentId={environmentId}
+                  surface={surface}
+                  disabled={workspace.paused}
+                />
+                {surface !== "panel" && <AppPaneToggle />}
+              </div>
+              {appFrame}
+            </StandaloneApp>
           </>
         );
       }}

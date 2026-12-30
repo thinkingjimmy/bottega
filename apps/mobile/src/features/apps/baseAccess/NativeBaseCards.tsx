@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { xTableLabel } from "@t3tools/client-runtime/bottega/base-access";
 import { useNavigation } from "@react-navigation/native";
 import {
   BaseProblem,
@@ -31,7 +32,7 @@ import {
   type BaseWriteDraft,
   type BaseWritePreview,
 } from "@t3tools/contracts/bottega";
-import { useGT } from "gt-react-native";
+import { useGT, useMessages } from "gt-react-native";
 import { ScopeText } from "./ScopeText";
 import { createContext, use, type ReactNode, useEffect, useEffectEvent, useState } from "react";
 import { AppState, ScrollView, Switch, TextInput, View } from "react-native";
@@ -172,6 +173,7 @@ function WriteReview({
 function Request(props: Props & Runner) {
   const { mini, card, run, busy } = props;
   const navigation = useNavigation();
+  const tableMessage = useMessages();
   const gt = useGT();
   const { environments } = useEnvironments();
   const device = (id: string) => environments.find((e) => e.environmentId === id)?.label;
@@ -275,7 +277,7 @@ function Request(props: Props & Runner) {
             label={[
               device(c.pro),
               c.label,
-              c.xTable && c.table === "x_history" ? gt`Posts` : c.table,
+              c.xTable ? xTableLabel(c.table, tableMessage) : c.table,
               c.covered ? gt`Existing access` : gt`Review access`,
             ]
               .filter(Boolean)
@@ -422,6 +424,7 @@ function Request(props: Props & Runner) {
   );
 }
 function Card({ mini, card, refresh }: Props) {
+  const tableMessage = useMessages();
   const gt = useGT();
   const navigation = useNavigation();
   const [busy, setBusy] = useState(false);
@@ -443,7 +446,7 @@ function Card({ mini, card, refresh }: Props) {
       <BaseAction
         label={[
           binding.label,
-          binding.xTable && binding.table === "x_history" ? gt`Posts` : binding.table,
+          binding.xTable ? xTableLabel(binding.table, tableMessage) : binding.table,
           environments.find((m) => m.environmentId === binding.pro)?.label,
           typeof binding.query.date === "object" ? binding.query.date.start : null,
           binding.timeZone,
@@ -459,7 +462,7 @@ function Card({ mini, card, refresh }: Props) {
               ? { dataId: target.dataId }
               : { projectId: target.projectId }),
             tableId: binding.tableId,
-            title: binding.table,
+            title: binding.xTable ? xTableLabel(binding.table, tableMessage) : binding.table,
             result: {
               source: binding.source,
               tableId: binding.tableId,

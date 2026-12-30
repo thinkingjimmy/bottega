@@ -70,6 +70,7 @@ import { useIsMobileProjectWriteLockedByMove } from "./projectMove/mobileProject
 
 export function AppWebView(props: {
   readonly visibleForAi?: boolean;
+  readonly surface?: "page" | "panel";
   readonly app: AppDetail;
   readonly environmentId: EnvironmentId;
   readonly origin: string;
@@ -185,6 +186,7 @@ export function AppWebView(props: {
 function AppDocument({
   app,
   visibleForAi = false,
+  surface = "page",
   environmentId,
   origin,
   route = "",
@@ -223,7 +225,7 @@ function AppDocument({
   const ai = usePublishedAppAi(environmentId, app, visibleForAi);
   const context = {
     aiHost: ai.host,
-    surface: "page" as const,
+    surface,
     route,
     routeRevision: 0,
     locale,

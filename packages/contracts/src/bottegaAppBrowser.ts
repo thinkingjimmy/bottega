@@ -263,6 +263,7 @@ const AppBrowserThumbnailKind = Schema.Literals(["avatar", "image", "video", "ca
 export type AppBrowserThumbnail = {
   readonly kind: typeof AppBrowserThumbnailKind.Type;
   readonly dataUrl?: string | undefined;
+  readonly ref?: string | undefined;
 };
 
 export const AppBrowserObserveManifest = Schema.Struct({
@@ -285,12 +286,22 @@ export const AppBrowserObserveManifest = Schema.Struct({
   nodeMarkers: Schema.optionalKey(
     Schema.Array(AppBrowserNodeMarker).check(Schema.isMaxLength(APP_BROWSER_MAX_NODE_MARKERS)),
   ),
+  interactions: Schema.optionalKey(
+    Schema.Struct({
+      profileLink: AppBrowserSelector,
+      like: AppBrowserSelector,
+      unlike: AppBrowserSelector,
+      bookmark: AppBrowserSelector,
+      unbookmark: AppBrowserSelector,
+    }),
+  ),
   thumbnails: Schema.optionalKey(
     Schema.Struct({
       origin: AppBrowserOrigin,
       paths: Schema.Array(
         Schema.Struct({ prefix: AppBrowserCanonicalPath, kind: AppBrowserThumbnailKind }),
       ).check(Schema.isMinLength(1), Schema.isMaxLength(16)),
+      cache: Schema.optionalKey(Schema.Literal(true)),
     }),
   ),
   maxSnapshotBytes: Schema.optionalKey(
@@ -343,6 +354,7 @@ export function appBrowserObserveFingerprint(browser: AppBrowserManifest): strin
             prefix: marker.prefix ?? null,
             suffix: marker.suffix ?? null,
           })),
+          ...(browser.observe.interactions && { interactions: browser.observe.interactions }),
           maxSnapshotBytes: browser.observe.maxSnapshotBytes ?? APP_BROWSER_MAX_SNAPSHOT_BYTES,
           ...(browser.observe.thumbnails && { thumbnails: browser.observe.thumbnails }),
         }
@@ -422,7 +434,18 @@ export const AppBrowserResetReason = Schema.Literals([
 ]);
 export type AppBrowserResetReason = typeof AppBrowserResetReason.Type;
 
+export type AppBrowserInteraction =
+  | { readonly kind: "account"; readonly account: string | null }
+  | { readonly kind: "opened"; readonly account: string; readonly path: string }
+  | {
+      readonly kind: "like" | "bookmark";
+      readonly account: string;
+      readonly path: string;
+      readonly saved: boolean;
+    };
+
 export type AppBrowserObserveEvent =
+  | AppBrowserInteraction
   | {
       readonly kind: "reset";
       readonly generation: number;
