@@ -12,7 +12,7 @@ export const compareEs = {
     metaTitle: "Comparar Bottega vs T3 Code, Codex, Claude y Cursor",
     metaDescription:
       "Comparativas honestas de Bottega frente a T3 Code, Codex App, Claude Desktop y Cursor: soporte multi-Agente, editores visuales, Base local y cero telemetría.",
-    title: "Cómo se compara Bottega.",
+    title: "Cómo se compara Bottega",
     introduction:
       "Cada herramienta hace concesiones distintas. Aquí tienes una visión honesta de dónde destaca Bottega y cuándo otra opción puede encajarte mejor.",
     readComparison: "Ver comparativa",

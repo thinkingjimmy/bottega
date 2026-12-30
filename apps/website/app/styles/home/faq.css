@@ -1,33 +1,26 @@
 /**
  * [INPUT]: Uses Atelier Tactile tokens (--ink, --ink-2, --ink-3, --line, --line-2, --cobalt, --font-display, --ease-spring) from ../tokens.css.
- * [OUTPUT]: Styles the homepage Atelier Tactile 2-column FAQ section (1240px-aligned hairline divider, 372px editorial heading rail, soft rounded open-state cards, plus/minus toggle).
+ * [OUTPUT]: Styles the homepage Atelier Tactile 2-column FAQ section (open-gallery transition, 280px editorial heading rail, soft rounded open-state cards, plus/minus toggle).
  * [POS]: Homepage FAQ presentation imported by app/styles/routes/home.css.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 /* ── Homepage Section 5: 2-Column Editorial FAQ ────────────────────────────── */
 .home-section.home-section--faq {
-  padding: 0 0 clamp(68px, 6.4vw, 92px);
+  padding: clamp(36px, 3.6vw, 56px) 0 clamp(68px, 6.4vw, 92px);
   border-block-start: 0;
   border-image: none;
 }
 
 .faq-wrap {
   width: 100%;
-  padding-inline: clamp(14px, 2.75dvw, 44px);
-}
-
-.faq-divider {
-  width: 100%;
-  height: 1px;
-  margin-bottom: clamp(56px, 5.6vw, 80px);
-  background: var(--line);
+  padding-inline: var(--edge);
 }
 
 .faq {
   display: grid;
-  grid-template-columns: 372px minmax(0, 1fr);
-  gap: clamp(36px, 4.5vw, 64px);
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: clamp(28px, 3.8vw, 48px);
   align-items: start;
 }
 
@@ -39,9 +32,9 @@
   margin: 0;
   max-width: 11ch;
   font-family: var(--font-display);
-  font-size: clamp(1.95rem, 1.25rem + 2.05vw, 2.75rem);
+  font-size: clamp(1.65rem, 1.1rem + 1.6vw, 2.25rem);
   font-weight: 450;
-  line-height: 1.11;
+  line-height: 1.13;
   letter-spacing: -0.032em;
   color: var(--ink);
   text-wrap: balance;
@@ -50,10 +43,143 @@
 .faq-title:lang(zh),
 .faq-title:lang(ja) {
   max-width: none;
-  font-size: clamp(1.75rem, 1.05rem + 1.9vw, 2.45rem);
+  font-size: clamp(1.42rem, 1rem + 1.45vw, 2.05rem);
   font-weight: 500;
   line-height: 1.24;
   letter-spacing: -0.02em;
+}
+
+.faq-tail-keep {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.faq-uwrap {
+  position: relative;
+  display: inline-block;
+}
+
+.faq-ustroke {
+  position: absolute;
+  left: -2%;
+  right: -3%;
+  bottom: -0.05em;
+  width: 105%;
+  height: 0.23em;
+  color: var(--ink);
+  pointer-events: none;
+  overflow: visible;
+}
+
+.faq-title:lang(zh) .faq-ustroke,
+.faq-title:lang(ja) .faq-ustroke {
+  bottom: -0.11em;
+}
+
+/* ── F2 Inline Widget: Interactive Q&A Stacked Cards ─────────────── */
+.faq-qa-btn {
+  position: relative;
+  display: inline-block;
+  font-size: inherit;
+  line-height: 1;
+  width: 1.32em;
+  height: 0.9em;
+  margin-inline-start: 0.18em;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  vertical-align: middle;
+  transform: translateY(-0.07em);
+  cursor: pointer;
+  transition: transform 260ms var(--ease-spring);
+}
+
+.faq-qa-btn:hover {
+  transform: translateY(-0.09em) scale(1.06);
+}
+
+.faq-qa-btn:active {
+  transform: translateY(-0.03em) scale(0.96);
+}
+
+.faq-qa-btn:focus-visible {
+  outline: 2px solid var(--cobalt);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.faq-qa-card {
+  position: absolute;
+  width: 0.72em;
+  height: 0.72em;
+  display: grid;
+  place-items: center;
+  border-radius: 0.18em;
+  transition:
+    transform 280ms var(--ease-spring),
+    box-shadow 220ms ease;
+}
+
+.faq-qa-card--q {
+  left: 0.04em;
+  top: 0.08em;
+  z-index: 1;
+  background: #f4f4f6;
+  border: 1px solid rgba(22, 22, 24, 0.2);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 3px 10px -2px rgba(16, 18, 22, 0.18);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+  transform: rotate(-7deg);
+}
+
+.faq-qa-mark {
+  display: block;
+  font-size: 0.44em;
+  line-height: 1;
+}
+
+[data-theme="dark"] .faq-qa-card--q {
+  background: #2a2a32;
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 6px 14px -4px rgba(0, 0, 0, 0.72);
+}
+
+.faq-qa-card--a {
+  right: 0.04em;
+  bottom: 0.04em;
+  z-index: 2;
+  background: linear-gradient(180deg, #27272e 0%, #141418 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 6px 14px -4px rgba(16, 18, 22, 0.34);
+  color: #34d399;
+  transform: rotate(7deg) scale(1.02);
+}
+
+[data-theme="dark"] .faq-qa-card--a {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 8px 18px -5px rgba(0, 0, 0, 0.85);
+}
+
+.faq-qa-card--a svg {
+  display: block;
+  width: 0.36em;
+  height: 0.36em;
+}
+
+.faq-qa-btn[data-flipped="true"] .faq-qa-card--q {
+  z-index: 2;
+  transform: rotate(-10deg) translateY(-0.04em) scale(1.05);
+}
+
+.faq-qa-btn[data-flipped="true"] .faq-qa-card--a {
+  z-index: 1;
+  transform: rotate(4deg) translateY(0.03em) scale(0.96);
 }
 
 .faq-lede {
@@ -208,7 +334,7 @@
   text-decoration-color: var(--ink);
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 860px) {
   .faq {
     grid-template-columns: minmax(0, 1fr);
     gap: 36px;
@@ -229,11 +355,7 @@
 
 @media (max-width: 760px) {
   .home-section.home-section--faq {
-    padding: 0 0 64px;
-  }
-
-  .faq-divider {
-    margin-bottom: 48px;
+    padding: 36px 0 64px;
   }
 
   .faq-item summary {
@@ -251,6 +373,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .faq-qa-btn,
+  .faq-qa-card,
   .faq-gh-link,
   .faq-gh-link svg,
   .faq-item,

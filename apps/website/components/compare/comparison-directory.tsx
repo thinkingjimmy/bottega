@@ -8,7 +8,7 @@
  */
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { CompareCatalog, ComparePageEntry, CompareSlug } from "@/lib/compare";
 import { D, Stroke } from "../icons";
 import { ProductIcon } from "./product-icon";
@@ -24,9 +24,11 @@ type DirectoryItem = Pick<
 export function ComparisonDirectory({
   hub,
   items,
+  action,
 }: {
   hub: CompareCatalog["hub"];
   items: DirectoryItem[];
+  action?: ReactNode;
 }) {
   const [selected, setSelected] = useState(0);
   const current = items[selected];
@@ -49,6 +51,7 @@ export function ComparisonDirectory({
           </button>
         </h1>
         <p>{hub.introduction}</p>
+        {action ? <div className="hero-actions">{action}</div> : null}
       </header>
       <nav className="compare-directory" aria-label={hub.readComparison}>
         {items.map((item, index) => (

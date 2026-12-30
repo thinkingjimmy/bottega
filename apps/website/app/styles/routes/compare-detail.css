@@ -57,7 +57,6 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: 0.29em;
-  font-size: clamp(36px, 4.25vw, 60px);
 }
 
 .compare-article h1 > span {

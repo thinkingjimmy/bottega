@@ -108,8 +108,8 @@ export function BlogHubContent({
       locale,
       topic ? blogTopicLogicalPath(topic, targetPage) : blogPageLogicalPath(targetPage),
     );
-  const heading = topic ? copy.topics[topic].label : copy.title;
-  const lede = topic ? copy.topics[topic].metaDescription : copy.introduction;
+  const heading = copy.title;
+  const lede = copy.introduction;
   const gridColClass =
     slice.grid.length === 1
       ? " blog-grid--cols-1"

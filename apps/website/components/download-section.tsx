@@ -31,7 +31,7 @@ export function DownloadSection({
   const copy = catalog.downloadSection;
 
   return (
-    <section className="download-band" aria-labelledby="download-band-title">
+    <section className="download-band" id="download" aria-labelledby="download-band-title">
       <div className="download-band-dots" aria-hidden="true" />
       <div className="download-band-inner">
         <div className="download-band-fan" aria-hidden="true">

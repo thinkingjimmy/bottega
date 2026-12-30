@@ -96,15 +96,21 @@ function Switcher({ device, select }: { device: Device; select: (d: Device) => v
   return (
     <div className="screen-switch">
       <div
-        className="at-tabs screen-modes"
+        className="chip-bar screen-modes"
         role="group"
         aria-label={copy.choose}
         onKeyDown={navigate}
       >
         {devices.map((d) => (
-          <button type="button" key={d} onClick={() => select(d)} aria-pressed={device === d}>
+          <button
+            type="button"
+            className="chip"
+            key={d}
+            onClick={() => select(d)}
+            aria-pressed={device === d}
+          >
             {icons[d]}
-            {labels[d]}
+            <span>{labels[d]}</span>
           </button>
         ))}
       </div>
@@ -113,51 +119,87 @@ function Switcher({ device, select }: { device: Device; select: (d: Device) => v
 }
 
 function Privacy({ policy, open }: { policy: string; open: () => void }) {
-  const { copy } = usePresentation();
+  const { copy, chrome } = usePresentation();
   return (
-    <section className="content privacy-first" id="privacy" aria-labelledby="privacy-title">
-      <div className="folder-scene">
-        <a href="#try" className="folder-art" onClick={open} aria-label={copy.open}>
-          <div aria-hidden="true" className="file-assembly">
-            <div className="folder-backing" />
-            <div className="paper-edge" />
-            <div className="page-box sheet-cover">
-              <Cover />
+    <section className="privacy-band" id="privacy" aria-labelledby="privacy-title">
+      <div className="privacy-vault">
+        <div className="folder-stage">
+          <a href="#try" className="folder-art" onClick={open} aria-label={copy.open}>
+            <div aria-hidden="true" className="file-assembly">
+              <div className="folder-backing" />
+              <div className="page-box sheet-cover">
+                <Cover />
+              </div>
+              <div className="page-box sheet-numbers">
+                <Numbers />
+              </div>
+              <div className="pocket">
+                <div className="folder-hem" />
+                <span className="folder-device">
+                  <Stroke d={D.monitor} size={14} width={1.75} />
+                  <span>{chrome.device}</span>
+                </span>
+              </div>
+              <svg className="latch-svg" viewBox="0 0 88 112" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="rc-padlock-shackle" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#8b909a" />
+                    <stop offset="24%" stopColor="#ffffff" />
+                    <stop offset="52%" stopColor="#808692" />
+                    <stop offset="82%" stopColor="#eef0f4" />
+                    <stop offset="100%" stopColor="#8e949f" />
+                  </linearGradient>
+                  <linearGradient id="rc-padlock-body" x1="0.1" y1="0" x2="0.9" y2="1">
+                    <stop offset="0%" stopColor="#ffffff" />
+                    <stop offset="30%" stopColor="#eef0f4" />
+                    <stop offset="76%" stopColor="#cfd3dc" />
+                    <stop offset="100%" stopColor="#a5abb6" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M22 48 V30 C22 16 32 8 44 8 C56 8 66 16 66 30 V48"
+                  stroke="url(#rc-padlock-shackle)"
+                  strokeWidth="11"
+                  strokeLinecap="round"
+                />
+                <rect
+                  x="10"
+                  y="42"
+                  width="68"
+                  height="58"
+                  rx="16"
+                  fill="url(#rc-padlock-body)"
+                  stroke="#ffffff"
+                  strokeOpacity="0.8"
+                  strokeWidth="1.2"
+                />
+                <circle cx="44" cy="66" r="6.5" fill="#18191e" />
+                <path d="M40.8 70 L39 83.5 Q44 85 49 83.5 L47.2 70 Z" fill="#18191e" />
+              </svg>
             </div>
-            <div className="page-box sheet-numbers">
-              <Numbers />
+          </a>
+        </div>
+        <div className="local-copy">
+          <h2 id="privacy-title" className="section-display">
+            {copy.privacy}
+          </h2>
+          <p>{copy.local}</p>
+          <p>{copy.relay}</p>
+          <details className="transfer">
+            <summary>
+              <span>{copy.disclosure}</span>
+              <Stroke d={D.chevronDown} size={15} width={1.85} />
+            </summary>
+            <div>
+              <p>{copy.transport}</p>
+              <p>{copy.provider}</p>
+              <Link className="textlink" href={policy}>
+                <span>{copy.policy}</span>
+                <Stroke d={D.arrowUpRight} size={13} width={2} />
+              </Link>
             </div>
-            <div className="pocket">
-              <div className="folder-hem" />
-              <span>Orbit</span>
-            </div>
-            <div className="latch">
-              <span />
-              <i>
-                <b />
-              </i>
-            </div>
-          </div>
-        </a>
-      </div>
-      <div className="local-copy">
-        <h2 id="privacy-title" className="section-display">
-          {copy.privacy}
-        </h2>
-        <p>{copy.local}</p>
-        <p>{copy.relay}</p>
-        <details className="transfer">
-          <summary>
-            {copy.disclosure} <Stroke d={D.chevronDown} />
-          </summary>
-          <div>
-            <p>{copy.transport}</p>
-            <p>{copy.provider}</p>
-            <Link className="textlink" href={policy}>
-              {copy.policy} <Stroke d={D.arrowRight} />
-            </Link>
-          </div>
-        </details>
+          </details>
+        </div>
       </div>
     </section>
   );
@@ -165,15 +207,23 @@ function Privacy({ policy, open }: { policy: string; open: () => void }) {
 
 type DemoProps = Pick<DeckState, "copy" | "chrome" | "locale"> & {
   policy: string;
+  action: ReactNode;
   backdrop: ReactNode;
   children: ReactNode;
 };
 
-export function RemoteDemo({ copy, chrome, locale, policy, backdrop, children }: DemoProps) {
+export function RemoteDemo({
+  copy,
+  chrome,
+  locale,
+  policy,
+  action,
+  backdrop,
+  children,
+}: DemoProps) {
   const [slide, choose] = useState<Slide>(1);
   const [progress, setProgress] = useState<Progress>("draft");
   const [device, setDevice] = useState<Device>("phone");
-  const [turned, setTurned] = useState(false);
   const [view, setView] = useState<View>("reading");
   const [motion, setMotion] = useState<Motion>("idle");
   const reduced = useReducedMotion();
@@ -195,18 +245,8 @@ export function RemoteDemo({ copy, chrome, locale, policy, backdrop, children }:
   function select(next: Device) {
     if (next === device && (next !== "fold" || folding)) return;
     setDevice(next);
-    setTurned(false);
     setView("reading");
     setMotion(next === "fold" && !reduced && progress !== "running" ? "prepare" : "idle");
-  }
-  function rotate() {
-    if (folding) {
-      setMotion("idle");
-      return;
-    }
-    if (view === "expanded") setView("reading");
-    setTurned(!turned);
-    if (device === "fold" && !reduced && progress !== "running") setMotion("prepare");
   }
   function open() {
     setMotion("idle");
@@ -219,9 +259,8 @@ export function RemoteDemo({ copy, chrome, locale, policy, backdrop, children }:
   }
   return (
     <Presentation value={{ copy, chrome, locale, slide, choose, progress }}>
-      <Intro copy={copy} open={open} />
+      <Intro copy={copy} open={open} action={action} />
       <section id="try" className="atlas-desk" aria-label={copy.title}>
-        <Switcher device={device} select={select} />
         <div className="stage-wrap">
           {backdrop}
           <div
@@ -236,69 +275,20 @@ export function RemoteDemo({ copy, chrome, locale, policy, backdrop, children }:
               <FoldAnimation
                 motion={motion}
                 setMotion={setMotion}
-                closing={turned}
+                closing={false}
                 reading={view !== "thread"}
               />
             )}
             <Handheld
               device={device}
-              turned={motion === "prepare" ? !turned : turned}
+              turned={motion === "prepare"}
               view={view}
               setView={setView}
               send={send}
             />
           </div>
-          {device !== "phone" && (
-            <div className="stage-tip" data-mode={device}>
-              <button className="twist" type="button" onClick={rotate}>
-                {device === "ipad" ? (
-                  <svg
-                    aria-hidden="true"
-                    width="17"
-                    height="17"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth="1.65"
-                    fill="none"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M2 12A10 10 0 0 1 12 2m-4 0h4v4m10 6a10 10 0 0 1-10 10m4 0h-4v-4"></path>
-                    <rect
-                      x="8"
-                      y="5.5"
-                      width="8"
-                      height="13"
-                      rx="1.5"
-                      transform="rotate(45 12 12)"
-                    ></rect>
-                  </svg>
-                ) : (
-                  <svg
-                    aria-hidden="true"
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.75"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M12 4 4.2 2.6A1.8 1.8 0 0 0 2 4.4v13.3a1.9 1.9 0 0 0 1.6 1.8L12 21l8.4-1.5a1.9 1.9 0 0 0 1.6-1.8V4.4a1.8 1.8 0 0 0-2.2-1.8L12 4Zm0 0v17"></path>
-                  </svg>
-                )}
-                {folding
-                  ? copy.skip
-                  : device === "ipad"
-                    ? copy.rotate
-                    : turned
-                      ? copy.unfold
-                      : copy.fold}
-              </button>
-            </div>
-          )}
         </div>
+        <Switcher device={device} select={select} />
       </section>
       {children}
       <Privacy policy={policy} open={open} />

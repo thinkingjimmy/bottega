@@ -132,9 +132,9 @@ export const es = {
     },
     threadDirectory: {
       label: "Índice del hilo",
-      title: "Busca la respuesta por día.",
+      title: "Agrupa los días pasados en hilos largos.",
       rationale:
-        "¿Elegiste una portada el miércoles? Abre ese día para encontrar la respuesta. Las preguntas de hoy conservan una marca cada una.",
+        "En Codex, un hilo de varios días aplana cada turno en una larga fila de rayas sin etiqueta que cuesta recorrer. En Bottega, los días anteriores se pliegan en un índice por fecha mientras las preguntas de hoy siguen una por una.",
       demo: {
         marks: "{count} rayas",
         turns: "{count} turnos",
@@ -267,8 +267,8 @@ export const es = {
       artifactChip: "Todo en uno",
     },
     workflow: {
-      title: ["Planifica, diseña y valida.", "Todo en un mismo lugar."],
-      highlightPhrase: "un mismo lugar.",
+      title: ["Planifica, diseña y valida.", "Todo en un mismo lugar"],
+      highlightPhrase: "un mismo lugar",
       vesselWidgetLabel: "Avanzar a la siguiente etapa del flujo",
       lede: "Deja de saltar entre documentos, herramientas de diseño, simuladores, issues y PRs. Tus especificaciones, pantallas, capturas, revisiones de código y datos viven juntos para que la IA mantenga todo el contexto sin perder el hilo.",
       featureCta: "Explorar All-in-one",
@@ -512,8 +512,13 @@ export const es = {
     agents: {
       title: [
         "Da órdenes desde tu teléfono. Ejecuta en tu ordenador.",
-        "Con los Agentes que ya pagas.",
+        "Con los Agentes que ya pagas",
       ],
+      phoneAnchor: "tu teléfono.",
+      highlightPhrase: "tu teléfono.",
+      agentsAnchor: "Agentes",
+      phoneWidgetLabel: "Cambiar la escena de control remoto en el teléfono",
+      agentsWidgetLabel: "Destacar un Agente en la cuadrícula de planes compatibles",
       lede: "Inicia tareas, sigue el avance en directo y aprueba cambios desde tu teléfono. Cada Agente se ejecuta en local en tu ordenador con las suscripciones que ya pagas, y los archivos del proyecto permanecen siempre en tu equipo.",
       featureCta: "Explorar Control remoto",
       showcase: {
@@ -606,7 +611,13 @@ export const es = {
       },
     },
     trust: {
-      title: ["Código abierto.", "Archivos locales.", "Cero telemetría."],
+      title: ["Código abierto, archivos locales", "y cero telemetría"],
+      headline: {
+        line1: "Código abierto, archivos locales",
+        line2Before: "y ",
+        line2Highlight: "cero telemetría",
+        switchLabel: "Cambiar pestaña de verificación",
+      },
       lede: "El código propio de Bottega tiene licencia MIT, sin analítica, seguimiento ni envío de fallos. Cada Agente inicia sesión directamente con tu propia cuenta.",
       github: "Ver en GitHub",
       points: [
@@ -623,6 +634,77 @@ export const es = {
           body: "Sin analítica, seguimiento ni informes de fallos. Los registros permanecen locales salvo que los exportes.",
         },
       ],
+      console: {
+        tablistLabel: "Verificar Bottega en local",
+        tabs: [
+          {
+            badge: "MIT",
+            title: "Núcleo con licencia MIT",
+            body: "Inspecciona cada archivo y dependencia, o compila tu propio instalador de escritorio.",
+            commands: [
+              {
+                cmd: "gh repo fork thinkingjimmy/bottega --clone && head -1 bottega/LICENSE",
+                out: "✓ MIT License (código fuente abierto para auditoría)",
+                tone: "ok",
+              },
+              {
+                cmd: "cd bottega && pnpm install && vp run dist:desktop:dmg",
+                out: "→ Instalador de escritorio generado en release/",
+                tone: "text",
+              },
+              {
+                cmd: "shasum -a 256 release/Bottega-*.dmg",
+                out: "→ Compila y verifica cada versión por tu cuenta",
+                tone: "muted",
+              },
+            ],
+          },
+          {
+            badge: "~/.bottega",
+            title: "Tu carpeta local",
+            body: "El estado queda en ~/.bottega/userdata y cada proyecto guarda su base Base en .bottega/data.db.",
+            commands: [
+              {
+                cmd: "ls -lh ~/.bottega/userdata/state.sqlite",
+                out: "✓ Archivo SQLite local con hilos y estado de la app",
+                tone: "ok",
+              },
+              {
+                cmd: 'sqlite3 -readonly ~/.bottega/userdata/state.sqlite ".tables"',
+                out: "→ Inspección en solo lectura con SQLite estándar, sin nube",
+                tone: "text",
+              },
+              {
+                cmd: 'sqlite3 -readonly ./.bottega/data.db ".tables"',
+                out: "→ Ejecútalo desde la raíz de un proyecto para inspeccionar su base Base",
+                tone: "muted",
+              },
+            ],
+          },
+          {
+            badge: "0 bytes",
+            title: "Cero telemetría",
+            body: "Sin analítica, rastreo ni envío de fallos. Los registros quedan en local salvo exportación.",
+            commands: [
+              {
+                cmd: "pnpm why posthog-js @sentry/browser mixpanel-browser",
+                out: "✓ No hay paquetes de analítica ni rastreo",
+                tone: "ok",
+              },
+              {
+                cmd: 'rg -n "telemetry|analytics|sentry" apps/server apps/web',
+                out: "→ 0 endpoints de telemetría del producto",
+                tone: "text",
+              },
+              {
+                cmd: "ls ~/.bottega/logs",
+                out: "→ Registros solo en tu equipo, nunca se suben solos",
+                tone: "muted",
+              },
+            ],
+          },
+        ],
+      },
       showcase: {
         ariaLabel: "Verificación de código abierto y cero telemetría",
         cardTitle: "Auditar y compilar el código",
@@ -699,6 +781,8 @@ export const es = {
     },
     faq: {
       title: "Preguntas frecuentes",
+      highlightPhrase: "frecuentes",
+      widgetLabel: "Pasar a la siguiente pregunta frecuente",
       lede: "¿Tienes otra duda? El equipo de Bottega lee cada issue.",
       issues: "Preguntar en GitHub",
       items: [
@@ -721,7 +805,7 @@ export const es = {
         {
           question: "¿Dónde se guardan mis datos?",
           answer:
-            "En la carpeta que elijas en tu ordenador. Chats, adjuntos, Proyectos, Base, Apps y Skills se guardan como archivos legibles: basta con copiar la carpeta para hacer una copia de seguridad.",
+            "En tu ordenador. El estado de la app y los hilos viven en ~/.bottega/userdata, mientras que cada proyecto guarda su base Base en .bottega/data.db junto a tus archivos, en formatos locales estándar.",
         },
         {
           question: "¿Alguien puede leer mis Chats cuando uso el control remoto?",
@@ -1162,7 +1246,7 @@ export const es = {
         "Crea una app de senderismo con tu Agente en Bottega. Edita documentos, prueba un prototipo, revisa el código, analiza las descargas y monta un vídeo.",
       label: "All-in-one",
       menuCopy: "Del primer borrador al lanzamiento.",
-      deck: "Open Artifact es como tener una suite ofimática junto al chat.",
+      deck: "Docs, Pizarra, Lienzo de diseño, Simulador, Hojas y Motion conviven junto a tu chat.",
     },
     "remote-control": {
       metaTitle: "Control remoto — Dirige Agentes locales desde el móvil",
@@ -1171,7 +1255,7 @@ export const es = {
       label: "Control remoto",
       menuCopy: "Sigue el progreso de tu Mac desde el móvil o la tableta.",
       title: "Prueba el control remoto con el informe de junio",
-      headline: ["Sube al", "tren.", "Termina tu", "presentación."],
+      headline: ["En", "camino,", "edita tus", "archivos Mac"],
       deck: "Tu Agente ha preparado las diapositivas de mañana en el Mac de la oficina.",
       connect: "Con Bottega Connect, revísalas y pide cambios desde el móvil.",
       mobileDeck:
@@ -1221,11 +1305,11 @@ export const es = {
       space: "Espacio",
       projects: "Proyectos",
       ask: "Preguntar",
-      away: ["Sal de la oficina.", "Sigue trabajando."],
+      away: ["Lejos del escritorio,", "el trabajo sigue"],
       awayCopy: "Inicia tareas en tu Mac desde el móvil. Bottega te avisa cuando termina cada una.",
       date: "Lunes, 30 de junio",
       ago: "Hace {count} min",
-      privacy: "Tus archivos se quedan en tu Mac.",
+      privacy: "Tus archivos se quedan en tu Mac",
       local:
         "Aunque pidas cambios desde el móvil, tu Agente edita el original en tu Mac. Allí se guardan las diapositivas y los chats.",
       relay:
@@ -1349,20 +1433,19 @@ export const es = {
         ],
         filmExample: ["Termina con «{title}»", "He cambiado el título de la última toma."],
       },
-      example:
-        " Edita los archivos que crea tu Agente para Weekend Atlas, una app de senderismo que funciona sin conexión.",
-      first: "Del primer ",
-      draft: "borrador",
-      to: "a una ",
-      app: " app funcional.",
+      example: " Prueba cada paso en vivo con Weekend Atlas, una app de senderismo sin conexión.",
+      first: "Planifica y ",
+      draft: "diseña",
+      to: "crea y lanza ",
+      app: " en un solo lugar",
       start: "Volver al inicio",
       steps: ["Planificar", "Diseñar", "Desarrollar", "Analizar", "Lanzar"],
       titles: [
-        "¿Y si se pierde la señal?",
-        "Prueba el recorrido.",
-        "Haz que el marcador funcione.",
-        "Acelera las descargas.",
-        "Muestra las novedades.",
+        "Define el spec y el flujo de usuario con IA",
+        "Prueba el prototipo antes de programar",
+        "Al terminar, pruébalo directo en el Simulador",
+        "Valida los datos del producto antes de lanzar",
+        "Cierra con un vídeo de lanzamiento creado con IA",
       ],
       plan: [
         "En {docs}, edita las reglas de descarga con tu Agente como en Word.",
@@ -1373,8 +1456,8 @@ export const es = {
         "Guarda colores y botones en {styles}, la guía de estilo del proyecto.",
       ],
       develop: [
-        "Pide que se pueda guardar sin conexión y revisa el código en {changes}.",
-        "Pruébalo en el {simulator}, un teléfono virtual junto al chat.",
+        "Pide a tu Agente el guardado sin conexión y pruébalo al instante en el {simulator} junto al chat.",
+        "Toca el marcador en el teléfono virtual para comprobar el aviso de datos y el guardado real.",
       ],
       analyze: [
         "Calcula cuánto ocupa cada ruta en {sheets}, como en Excel.",

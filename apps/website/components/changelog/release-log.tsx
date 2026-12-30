@@ -6,7 +6,7 @@
  */
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { Locale, SiteCatalog } from "@/lib/i18n";
 import type { ReleaseDates } from "@/lib/release-calendar";
 import { D, Stroke } from "../icons";
@@ -148,24 +148,6 @@ export function ReleaseLog({ releases, locale, copy, dates, today, download }: P
   const latest = releases[0];
   const first = releases[releases.length - 1];
 
-  const meta = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const host = meta.current;
-    const menu = host?.querySelector("details");
-    if (!host || !menu) return;
-    const place = () => {
-      if (!menu.open) return;
-      const bounds = menu.getBoundingClientRect();
-      const height = (menu.querySelector(".download-panel")?.scrollHeight ?? 0) + 12;
-      host.toggleAttribute(
-        "data-up",
-        window.innerHeight - bounds.bottom < height && bounds.top > height,
-      );
-    };
-    menu.addEventListener("toggle", place);
-    return () => menu.removeEventListener("toggle", place);
-  }, []);
-
   function showLatest(open = true) {
     setExpanded(open);
     setSelected(null);
@@ -216,15 +198,18 @@ export function ReleaseLog({ releases, locale, copy, dates, today, download }: P
 
   return (
     <>
-      <Heading
-        dates={dates}
-        locale={locale}
-        copy={copy}
-        releases={releases}
-        onFirst={() => selectDay(first.date, [first.version])}
-        onLatest={() => showLatest()}
-        onAll={showAll}
-      />
+      <header className={styles.heroHead}>
+        <Heading
+          dates={dates}
+          locale={locale}
+          copy={copy}
+          releases={releases}
+          onFirst={() => selectDay(first.date, [first.version])}
+          onLatest={() => showLatest()}
+          onAll={showAll}
+        />
+        <div className={styles.heroActions}>{download}</div>
+      </header>
       <ReleaseCalendar
         dates={dates}
         latest={latest.date}
@@ -238,7 +223,7 @@ export function ReleaseLog({ releases, locale, copy, dates, today, download }: P
         aria-labelledby="latest-title"
         data-expanded={expanded}
       >
-        <div ref={meta} className={styles.releaseMeta}>
+        <div className={styles.releaseMeta}>
           <h2 id="latest-title" tabIndex={-1}>
             {latest.version}
           </h2>
@@ -253,7 +238,6 @@ export function ReleaseLog({ releases, locale, copy, dates, today, download }: P
             {copy.archive}
             <Stroke d={D.arrowUp} size={14} />
           </button>
-          {download}
         </div>
         <div className={`${styles.reading} ${styles.latestNotes}`} id="latest-notes">
           {latest.body}

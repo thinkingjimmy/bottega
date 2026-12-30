@@ -139,7 +139,7 @@ export function SiteHeader({
           target="_blank"
           aria-label="GitHub"
         >
-          <Glyph d={D.github} size={15} />
+          <Glyph d={D.github} size={16} />
           <span>GitHub</span>
         </a>
         {catalog.download ? <DownloadButton copy={catalog.download} variant="nav" /> : null}

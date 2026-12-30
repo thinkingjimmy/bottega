@@ -124,7 +124,7 @@ export function ChangelogPageView({ locale }: { locale: Locale }) {
           locale={locale}
           copy={copy}
           today={new Date().toISOString().slice(0, 10)}
-          download={<DownloadButton copy={catalog.download} variant="release" />}
+          download={<DownloadButton copy={catalog.download} variant="hero" />}
         />
       </main>
       <SiteFooter locale={locale} logicalPath="/changelog/" catalog={catalog} />

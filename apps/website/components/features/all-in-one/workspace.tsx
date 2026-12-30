@@ -129,6 +129,7 @@ export function Tabs({
   active,
   choose,
   label,
+  variant = "line",
 }: {
   items: readonly string[];
   short?: readonly string[];
@@ -136,9 +137,15 @@ export function Tabs({
   active: number;
   choose: (v: number) => void;
   label: string;
+  variant?: "line" | "capsule";
 }) {
   return (
-    <div className="at-tabs" data-markdown-ignore="true" role="group" aria-label={label}>
+    <div
+      className={variant === "capsule" ? "at-tabs at-tabs--capsule" : "at-tabs"}
+      data-markdown-ignore="true"
+      role="group"
+      aria-label={label}
+    >
       {items.map((title, i) => (
         <button
           type="button"
@@ -221,7 +228,7 @@ export function Workspace({
   const [chatOpen, showChat] = useState<boolean>();
   const [expanded, expand] = useState("");
   const [lastTab, setLastTab] = useState(tab);
-  const [draft, showDraft] = useState<Example>();
+  const [draft, showDraft] = useState<Example | "main">();
   const [sent, setSent] = useState<Example>();
   if (tab !== lastTab) {
     setLastTab(tab);
@@ -229,18 +236,19 @@ export function Workspace({
     showDraft(undefined);
     showChat(undefined);
   }
+  const activeDraft = draft === "main" ? example : draft;
   const log = useRef<HTMLDivElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
-  const ask = (ex: Example) => {
+  const ask = (ex: Example | "main") => {
     expand("");
     showChat(true);
     showDraft(ex);
     requestAnimationFrame(() => chatRef.current?.scrollIntoView({ block: "nearest" }));
   };
   function send() {
-    if (!draft) return ask(example);
-    draft.apply();
-    setSent(draft);
+    if (!activeDraft) return ask("main");
+    activeDraft.apply();
+    setSent(activeDraft);
     showDraft(undefined);
     requestAnimationFrame(() => log.current?.scrollTo({ top: log.current.scrollHeight }));
   }
@@ -249,7 +257,7 @@ export function Workspace({
       <div
         className="window at-window"
         data-step={stops[step]}
-        data-panel={draft?.tab ?? tab}
+        data-panel={activeDraft?.tab ?? tab}
         data-chat={chatOpen}
         data-expanded={expanded || undefined}
         data-markdown-ignore="true"
@@ -282,7 +290,7 @@ export function Workspace({
             </button>
             <button
               type="button"
-              onClick={() => ask(example)}
+              onClick={() => ask("main")}
               className="at-add"
               title={copy.ui.tryExample}
             >
@@ -316,7 +324,7 @@ export function Workspace({
                   </div>
                 )}
               </div>
-              {draft && (
+              {activeDraft && (
                 <div className="at-example">
                   {copy.ui.example}{" "}
                   <button
@@ -328,7 +336,7 @@ export function Workspace({
                   </button>
                 </div>
               )}
-              <Composer onClick={send} example={draft?.prompt} />
+              <Composer onClick={send} example={activeDraft?.prompt} />
             </div>
             {children}
           </div>

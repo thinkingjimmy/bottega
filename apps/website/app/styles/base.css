@@ -254,6 +254,12 @@ h3 {
   .header-github {
     width: 36px;
     padding: 0;
+    color: var(--ink);
+  }
+
+  .header-github svg {
+    width: 20px;
+    height: 20px;
   }
 
   .header-github span {
@@ -267,7 +273,9 @@ h3 {
   }
 
   .site-header-bar {
+    gap: 6px;
     height: 52px;
+    padding-inline: 16px;
     border-radius: 14px;
     transform: translateY(2px);
   }

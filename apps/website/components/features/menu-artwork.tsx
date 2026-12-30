@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Shared product and provider marks, localized control labels, and Weekend Atlas screens.
+ * [INPUT]: Shared product and provider marks, localized control labels, and Remote Control blue presentation artwork.
  * [OUTPUT]: The three decorative Features illustrations and comparison marks.
  * [POS]: Non-interactive artwork inside the site header links.
  * [PROTOCOL]: Update this header when making changes.
@@ -32,13 +32,95 @@ export function RemoteDevices() {
   return (
     <span className="nav-devices">
       <span className="nav-monitor">
-        <span className="nav-workspace" />
+        <span className="nav-workspace">
+          <span className="nav-ws-side">
+            <span className="nav-ws-dots">
+              <i />
+              <i />
+              <i />
+            </span>
+            <span className="nav-ws-item is-active" />
+            <span className="nav-ws-item" />
+            <span className="nav-ws-item" />
+            <span className="nav-ws-item short" />
+          </span>
+          <span className="nav-ws-chat">
+            <span className="nav-ws-bubble" />
+            <span className="nav-ws-chip" />
+            <span className="nav-ws-line" />
+            <span className="nav-ws-line short" />
+            <span className="nav-ws-input">
+              <i />
+            </span>
+          </span>
+          <span className="nav-ws-deck">
+            <span className="nav-ws-slide">
+              <span className="nav-ws-slide-head" />
+              <span className="nav-ws-bars">
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+            </span>
+            <span className="nav-ws-strip">
+              <span className="nav-ws-thumb is-cover" />
+              <span className="nav-ws-thumb is-chart" />
+              <span className="nav-ws-thumb is-list" />
+              <span className="nav-ws-ring" />
+            </span>
+          </span>
+        </span>
       </span>
       <span className="nav-tablet">
-        <span />
+        <span className="nav-tab-screen">
+          <span className="nav-tab-hero">
+            <span className="nav-tab-orbit" />
+            <span className="nav-tab-dot" />
+            <span className="nav-tab-title" />
+            <span className="nav-tab-sub" />
+          </span>
+          <span className="nav-tab-chart">
+            <span className="nav-tab-metric" />
+            <span className="nav-tab-bars">
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+          </span>
+        </span>
       </span>
       <span className="nav-phone">
-        <span />
+        <span className="nav-phone-screen">
+          <span className="nav-phone-s1">
+            <span className="nav-phone-card">
+              <span className="nav-phone-head" />
+              <span className="nav-phone-bars">
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+            </span>
+            <span className="nav-phone-composer">
+              <i />
+            </span>
+          </span>
+          <span className="nav-phone-s2">
+            <span className="nav-phone-cover">
+              <span className="nav-phone-cover-dot" />
+              <span className="nav-phone-cover-title" />
+              <span className="nav-phone-cover-sub" />
+            </span>
+            <span className="nav-phone-composer">
+              <i />
+            </span>
+          </span>
+        </span>
       </span>
     </span>
   );

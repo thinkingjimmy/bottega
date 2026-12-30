@@ -54,11 +54,11 @@ export function HomePageView({ locale }: { locale: Locale }) {
         <div className="content">
           <WorkflowSection demo={demo} catalog={catalog} locale={locale} />
           <AgentsSection demo={demo} catalog={catalog} locale={locale} />
-          <TrustSection catalog={catalog} />
+          <TrustSection copy={catalog.home.trust} />
           {!BOTTEGA_HIDDEN_FEATURES.has("home-apps") && (
             <LazyAppsSection demo={demo} catalog={catalog} locale={locale} />
           )}
-          <FaqSection locale={locale} catalog={catalog} />
+          <FaqSection locale={locale} copy={catalog.home.faq} />
           <DownloadSection catalog={catalog} />
         </div>
       </main>

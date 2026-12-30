@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses Atelier Tactile tokens (--ground, --ink, --ink-2, --ink-3, --line, --cobalt, --green, --action-primary, --on-action-primary, --keycap-dark-face, --shadow-keycap-dark, --shadow-window, --drafting-dot, --font-display, --font-sans, --font-hand, --ease-spring, --site-max, --site-margin) and product window rules from ./workflow-showcase.css.
- * [OUTPUT]: Styles the homepage All-in-one section: single-line display heading with brand-ink underline and interactive W1 Split Workspace Frame widget, lede + keycap CTA row, 6-column index rail, left-anchored infinite-loop gliding filmstrip, and per-slide Caveat sketch notes.
+ * [OUTPUT]: Styles the homepage All-in-one section: two-line display heading with brand-ink underline and interactive W1 Split Workspace Frame widget, lede + keycap CTA row, 6-column index rail, left-anchored infinite-loop gliding filmstrip, and per-slide Caveat sketch notes.
  * [POS]: Homepage-only All-in-one presentation imported by app/styles/routes/home.css after ./workflow-showcase.css.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -46,16 +46,16 @@
 /* Matches Hero .scene horizontal rail inset so heading, tabs, and active card align cleanly. */
 .wfa-head {
   width: 100%;
-  padding-inline: clamp(14px, 2.75dvw, 44px);
+  padding-inline: var(--edge);
 }
 
-/* ── Row 1: Single-line Display H2 + Cobalt Underline + Converging Bottega Vessel ── */
+/* ── Row 1: Two-line Display H2 + Brand-Ink Underline + Split Workspace Frame ── */
 .wfa-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 1.15rem + 2.15vw, 2.75rem);
+  font-size: clamp(1.65rem, 1.1rem + 1.6vw, 2.25rem);
   font-weight: 450;
-  line-height: 1.14;
+  line-height: 1.13;
   letter-spacing: -0.032em;
   color: var(--ink);
   text-wrap: balance;
@@ -63,18 +63,15 @@
 
 .wfa-title:lang(zh),
 .wfa-title:lang(ja) {
-  font-size: clamp(1.65rem, 1.02rem + 1.9vw, 2.45rem);
+  font-size: clamp(1.42rem, 1rem + 1.45vw, 2.05rem);
   font-weight: 500;
   line-height: 1.24;
   letter-spacing: -0.02em;
   line-break: strict;
 }
 
-@media (min-width: 1200px) {
-  .wfa-title {
-    white-space: nowrap;
-    text-wrap: initial;
-  }
+.wfa-title-line {
+  display: block;
 }
 
 .wfa-uwrap {
@@ -437,7 +434,7 @@
   transform: translateX(2.5px);
 }
 
-/* ── Row 3: Architectural 6-Column Cobalt Hairline Index Rail ─────── */
+/* ── Row 3: Architectural 6-Column Brand-Ink Hairline Index Rail ──── */
 .wfa-rail {
   margin-top: 28px;
   width: 100%;
@@ -452,17 +449,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
   height: 44px;
-  padding: 0 6px 2px 0;
+  padding: 0 4px 2px 0;
   border: 0;
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;
   background: transparent;
   color: var(--ink-3);
   font-family: var(--font-sans);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 500;
   letter-spacing: -0.012em;
   white-space: nowrap;
@@ -487,7 +484,7 @@
 
 .wfa-rail-btn[data-active] {
   color: var(--ink);
-  border-bottom-color: var(--cobalt);
+  border-bottom-color: var(--ink);
 }
 
 .wfa-rail-btn:focus-visible {
@@ -499,16 +496,13 @@
 /* ── Full-Bleed Left-Anchored 1:1 Infinite-Loop Gliding Filmstrip ─── */
 .wfa-viewport {
   --wfa-anchor: max(
-    32px,
-    calc(
-      (100vw - min(var(--site-max), 100vw - 2 * var(--site-margin))) / 2 +
-        clamp(14px, 2.75dvw, 44px)
-    )
+    16px,
+    calc((100vw - min(var(--site-max), 100vw - 2 * var(--site-margin))) / 2 + var(--edge))
   );
-  --wfa-slide-w: 860px;
-  --wfa-slide-h: 572px;
-  --wfa-gap: 36px;
-  --wfa-zoom: 1;
+  --wfa-slide-w: 760px;
+  --wfa-slide-h: 506px;
+  --wfa-gap: 32px;
+  --wfa-zoom: 0.884;
 
   position: relative;
   width: 100vw;
@@ -731,7 +725,7 @@
 }
 
 /* ── Responsive breakpoints ───────────────────────────────────────── */
-@media (max-width: 1120px) {
+@media (max-width: 960px) {
   .wfa-rail {
     display: flex;
     gap: 22px;

@@ -13,7 +13,7 @@
 
 .rab-wrap {
   width: 100%;
-  padding-inline: clamp(14px, 2.75dvw, 44px);
+  padding-inline: var(--edge);
 }
 
 /* ── Section Header (aligned with Hero and WorkflowSection rail) ──── */
@@ -24,7 +24,7 @@
 .rab-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 1.15rem + 2.15vw, 2.75rem);
+  font-size: clamp(1.65rem, 1.1rem + 1.6vw, 2.25rem);
   font-weight: 450;
   line-height: 1.13;
   letter-spacing: -0.032em;
@@ -34,11 +34,333 @@
 
 .rab-title:lang(zh),
 .rab-title:lang(ja) {
-  font-size: clamp(1.65rem, 1.02rem + 1.9vw, 2.45rem);
+  font-size: clamp(1.42rem, 1rem + 1.45vw, 2.05rem);
   font-weight: 500;
   line-height: 1.24;
   letter-spacing: -0.02em;
   line-break: strict;
+}
+
+.rab-title-line {
+  display: block;
+}
+
+.rab-phone-keep {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.rab-uwrap {
+  position: relative;
+  display: inline-block;
+}
+
+.rab-ustroke {
+  position: absolute;
+  left: -2%;
+  right: -3%;
+  bottom: -0.05em;
+  width: 105%;
+  height: 0.23em;
+  color: var(--ink);
+  pointer-events: none;
+  overflow: visible;
+}
+
+.rab-title:lang(zh) .rab-ustroke,
+.rab-title:lang(ja) .rab-ustroke {
+  bottom: -0.11em;
+}
+
+/* ── R2-A Inline Widget 1: Realistic Titanium-Frame iPhone ────────── */
+.rab-iphone-btn {
+  --rab-phone-accent: #059669;
+  --rab-phone-card-bg: #ecfdf5;
+  --rab-phone-card-border: rgba(5, 150, 105, 0.34);
+
+  position: relative;
+  display: inline-flex;
+  font-size: inherit;
+  line-height: 1;
+  width: 0.64em;
+  height: 1.06em;
+  margin-inline: 0.16em 0.2em;
+  padding: 0.055em;
+  border: 0;
+  border-radius: 0.17em;
+  background: linear-gradient(155deg, #3c3c44 0%, #16161a 48%, #2a2a31 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.26),
+    0 4px 10px -2px rgba(16, 18, 22, 0.22),
+    0 12px 24px -8px rgba(16, 18, 22, 0.34);
+  vertical-align: middle;
+  transform: translateY(-0.07em) rotate(4deg);
+  cursor: pointer;
+  transition:
+    transform 260ms var(--ease-spring),
+    box-shadow 220ms ease;
+}
+
+.rab-title:lang(zh) .rab-iphone-btn,
+.rab-title:lang(ja) .rab-iphone-btn {
+  margin-inline: 0.1em 0.14em;
+  transform: translateY(-0.08em) rotate(4deg);
+}
+
+[data-theme="dark"] .rab-iphone-btn {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.24),
+    0 10px 22px -6px rgba(0, 0, 0, 0.82);
+}
+
+.rab-iphone-btn[data-scene="canvas"] {
+  --rab-phone-accent: #2563dc;
+  --rab-phone-card-bg: #eff6ff;
+  --rab-phone-card-border: rgba(37, 99, 220, 0.32);
+}
+
+.rab-iphone-btn[data-scene="device"] {
+  --rab-phone-accent: #d97706;
+  --rab-phone-card-bg: #fffbeb;
+  --rab-phone-card-border: rgba(217, 119, 6, 0.34);
+}
+
+[data-theme="dark"] .rab-iphone-btn {
+  --rab-phone-card-bg: rgba(5, 150, 105, 0.22);
+  --rab-phone-card-border: rgba(52, 211, 153, 0.45);
+}
+
+[data-theme="dark"] .rab-iphone-btn[data-scene="canvas"] {
+  --rab-phone-accent: #60a5fa;
+  --rab-phone-card-bg: rgba(37, 99, 220, 0.22);
+  --rab-phone-card-border: rgba(96, 165, 250, 0.45);
+}
+
+[data-theme="dark"] .rab-iphone-btn[data-scene="device"] {
+  --rab-phone-accent: #fbbf24;
+  --rab-phone-card-bg: rgba(217, 119, 6, 0.22);
+  --rab-phone-card-border: rgba(251, 191, 36, 0.45);
+}
+
+.rab-iphone-btn:hover {
+  transform: translateY(-0.11em) rotate(1deg) scale(1.08);
+}
+
+.rab-iphone-btn:active {
+  transform: translateY(-0.02em) rotate(3deg) scale(0.96);
+}
+
+.rab-iphone-btn:focus-visible {
+  outline: 2px solid var(--cobalt);
+  outline-offset: 3px;
+}
+
+.rab-iphone-side {
+  position: absolute;
+  width: 0.03em;
+  background: #52525b;
+  pointer-events: none;
+}
+
+.rab-iphone-side--vol1 {
+  left: -0.03em;
+  top: 0.22em;
+  height: 0.11em;
+  border-radius: 0.02em 0 0 0.02em;
+}
+
+.rab-iphone-side--vol2 {
+  left: -0.03em;
+  top: 0.37em;
+  height: 0.11em;
+  border-radius: 0.02em 0 0 0.02em;
+}
+
+.rab-iphone-side--pwr {
+  right: -0.03em;
+  top: 0.27em;
+  height: 0.16em;
+  border-radius: 0 0.02em 0.02em 0;
+}
+
+.rab-iphone-screen {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.05em 0.05em 0.045em;
+  border-radius: 0.12em;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+[data-theme="dark"] .rab-iphone-screen {
+  background: #1f2027;
+}
+
+.rab-iphone-island {
+  display: block;
+  align-self: center;
+  width: 0.2em;
+  height: 0.05em;
+  border-radius: 99px;
+  background: #141418;
+}
+
+.rab-iphone-ui {
+  display: flex;
+  flex-direction: column;
+  gap: 0.045em;
+  padding: 0.02em 0;
+}
+
+.rab-iphone-row {
+  display: flex;
+  align-items: center;
+  gap: 0.03em;
+}
+
+.rab-iphone-dot {
+  display: block;
+  width: 0.08em;
+  height: 0.08em;
+  border-radius: 50%;
+  background: var(--rab-phone-accent);
+  transition: background-color 200ms ease;
+}
+
+.rab-iphone-line {
+  display: block;
+  flex: 1;
+  height: 0.045em;
+  border-radius: 99px;
+  background: rgba(22, 22, 24, 0.2);
+}
+
+[data-theme="dark"] .rab-iphone-line {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.rab-iphone-card {
+  display: grid;
+  place-items: center;
+  height: 0.34em;
+  border-radius: 0.055em;
+  background: var(--rab-phone-card-bg);
+  border: 1px solid var(--rab-phone-card-border);
+  color: var(--rab-phone-accent);
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease;
+}
+
+.rab-iphone-card svg {
+  display: block;
+  width: 0.22em;
+  height: 0.22em;
+}
+
+.rab-iphone-bar {
+  display: block;
+  height: 0.11em;
+  border-radius: 0.04em;
+  background: var(--rab-phone-accent);
+  transition: background-color 200ms ease;
+}
+
+.rab-iphone-home {
+  display: block;
+  align-self: center;
+  width: 0.22em;
+  height: 0.03em;
+  border-radius: 99px;
+  background: rgba(22, 22, 24, 0.36);
+}
+
+[data-theme="dark"] .rab-iphone-home {
+  background: rgba(255, 255, 255, 0.42);
+}
+
+/* ── R2-A Inline Widget 2: Flat Real Agent Ceramic Keycaps ────────── */
+.rab-agent-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.09em;
+  margin-inline: 0.16em 0.18em;
+  vertical-align: middle;
+  transform: translateY(-0.06em);
+}
+
+.rab-title:lang(zh) .rab-agent-row,
+.rab-title:lang(ja) .rab-agent-row {
+  margin-inline: 0.14em;
+  transform: translateY(-0.07em);
+}
+
+.rab-agent-tile {
+  display: inline-grid;
+  place-items: center;
+  font-size: inherit;
+  line-height: 1;
+  width: 0.72em;
+  height: 0.72em;
+  padding: 0;
+  border-radius: 0.17em;
+  border: 1px solid rgba(22, 22, 24, 0.12);
+  background: #f9f9fb;
+  color: var(--ink);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 2px 6px -2px rgba(16, 18, 22, 0.1);
+  cursor: pointer;
+  transition:
+    transform 240ms var(--ease-spring),
+    box-shadow 200ms ease,
+    border-color 200ms ease,
+    background-color 200ms ease;
+}
+
+[data-theme="dark"] .rab-agent-tile {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: #25252c;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 3px 8px -3px rgba(0, 0, 0, 0.55);
+}
+
+.rab-agent-tile svg {
+  display: block;
+  width: 0.43em;
+  height: 0.43em;
+}
+
+.rab-agent-tile[data-active="true"] {
+  border-color: rgba(22, 22, 24, 0.32);
+  background: #ffffff;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 2px 5px rgba(16, 18, 22, 0.08),
+    0 8px 16px -6px rgba(16, 18, 22, 0.18);
+  transform: translateY(-0.07em) scale(1.06);
+}
+
+[data-theme="dark"] .rab-agent-tile[data-active="true"] {
+  border-color: rgba(255, 255, 255, 0.42);
+  background: #31313a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 6px 14px -4px rgba(0, 0, 0, 0.75);
+}
+
+.rab-agent-tile:hover {
+  transform: translateY(-0.08em) scale(1.08);
+}
+
+.rab-agent-tile:focus-visible {
+  outline: 2px solid var(--cobalt);
+  outline-offset: 2px;
 }
 
 .rab-subrow {
@@ -108,13 +430,13 @@
 /* ── Row 1: Unified 12-Col Remote Control Theater ─────────────────── */
 .rab-hero {
   display: grid;
-  grid-template-columns: 336px minmax(0, 1fr);
+  grid-template-columns: 288px minmax(0, 1fr);
   align-items: center;
-  gap: 28px;
-  min-height: 500px;
-  padding: 28px 30px;
+  gap: 20px;
+  min-height: 432px;
+  padding: 22px 24px;
   border: 1px solid var(--rab-card-border);
-  border-radius: 24px;
+  border-radius: 22px;
   background: var(--rab-hero-glow), var(--rab-card-bg);
   overflow: hidden;
 }
@@ -134,7 +456,7 @@
 .rab-card-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 480;
   line-height: 1.22;
   letter-spacing: -0.024em;
@@ -143,8 +465,8 @@
 }
 
 .rab-card-title--hero {
-  font-size: 29px;
-  line-height: 1.14;
+  font-size: 24px;
+  line-height: 1.16;
   letter-spacing: -0.028em;
 }
 
@@ -262,7 +584,7 @@
 
 /* ── Row 1 Right Stage: Locked Mac-Left + Phone-Right Geometry ────── */
 .rab-stage-col {
-  --wf-zoom-fallback: 0.9;
+  --wf-zoom-fallback: 0.7;
 
   display: flex;
   align-items: center;
@@ -277,12 +599,12 @@
   justify-content: center;
   width: 100%;
   min-width: 0;
-  animation: rab-scene-fade 220ms ease both;
+  animation: rab-scene-fade 160ms ease-out both;
 }
 
 @keyframes rab-scene-fade {
   from {
-    opacity: 0.45;
+    opacity: 0.88;
   }
   to {
     opacity: 1;
@@ -303,22 +625,22 @@
   bottom: 7px;
 }
 
-/* ── Row 2: Asymmetric 2-Card Bento (432fr : 744fr) ───────────────── */
+/* ── Row 2: Asymmetric 2-Card Bento (396fr : 544fr) ───────────────── */
 .rab-row2 {
   display: grid;
-  grid-template-columns: minmax(0, 432fr) minmax(0, 744fr);
-  gap: 20px;
+  grid-template-columns: minmax(0, 396fr) minmax(0, 544fr);
+  gap: 18px;
   align-items: stretch;
 }
 
 .rab-card {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  height: 516px;
-  padding: 24px;
+  gap: 14px;
+  height: 452px;
+  padding: 22px;
   border: 1px solid var(--rab-card-border);
-  border-radius: 24px;
+  border-radius: 22px;
   background: var(--rab-card-bg);
   overflow: hidden;
 }
@@ -329,6 +651,7 @@
 
 /* Left Card: E4 Obsidian 4x4 16-Plan Keycap Plate */
 .rab-card--obsidian {
+  padding: 24px 24px 22px;
   border: 0;
   background:
     radial-gradient(84% 62% at 22% 0%, rgba(92, 149, 255, 0.16) 0%, rgba(22, 22, 24, 0) 68%),
@@ -348,9 +671,11 @@
 
 .rab-plan-matrix {
   display: grid;
+  flex: 1 1 auto;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 9px;
-  margin: auto 0;
+  grid-template-rows: repeat(4, minmax(54px, 1fr));
+  gap: 10px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -361,9 +686,9 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  height: 62px;
-  padding: 4px;
-  border-radius: 13px;
+  min-height: 54px;
+  padding: 6px 4px;
+  border-radius: 11px;
   background-color: #28282e;
   background-image: linear-gradient(180deg, #32323a 0%, #232329 100%);
   color: #f4f4f5;
@@ -377,6 +702,19 @@
 
 .rab-plan-cap:hover {
   transform: translateY(-1px);
+}
+
+.rab-plan-cap[data-featured="true"] {
+  background-image: linear-gradient(180deg, #3c3c48 0%, #2a2a33 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 0 0 1px rgba(120, 170, 255, 0.56),
+    0 8px 18px -6px rgba(0, 0, 0, 0.72);
+  transform: translateY(-1.5px);
+}
+
+.rab-plan-cap[data-featured="true"] .rab-plan-name {
+  color: #ffffff;
 }
 
 .rab-plan-mark {
@@ -407,36 +745,34 @@
   white-space: nowrap;
 }
 
-.rab-card-foot {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
 .rab-blog-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13.5px;
+  display: inline;
+  font-size: inherit;
   font-weight: 500;
   letter-spacing: -0.008em;
   color: #78aaff;
   transition: color 140ms ease;
 }
 
-.rab-blog-link span {
+.rab-blog-link-label {
   text-decoration: underline;
   text-decoration-color: rgba(120, 170, 255, 0.38);
   text-underline-offset: 3.5px;
   transition: text-decoration-color 140ms ease;
 }
 
+.rab-blog-link-arrow {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 4px;
+  vertical-align: -0.18em;
+}
+
 .rab-blog-link:hover {
   color: #9ec0ff;
 }
 
-.rab-blog-link:hover span {
+.rab-blog-link:hover .rab-blog-link-label {
   text-decoration-color: #9ec0ff;
 }
 
@@ -469,7 +805,7 @@
 }
 
 /* ── Responsive Breakpoints ───────────────────────────────────────── */
-@media (max-width: 1080px) {
+@media (max-width: 900px) {
   .rab-hero {
     grid-template-columns: minmax(0, 1fr);
     min-height: 0;
@@ -539,7 +875,7 @@
   }
 
   .rab-stage-col {
-    --wf-zoom-fallback: 0.4;
+    --wf-zoom-fallback: 0.76;
   }
 
   .rab-card {
@@ -572,10 +908,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .rab-iphone-btn,
+  .rab-iphone-dot,
+  .rab-iphone-card,
+  .rab-iphone-bar,
+  .rab-agent-tile,
   .rab-p2-btn,
   .rab-plan-cap,
   .rab-blog-link,
-  .rab-blog-link span,
+  .rab-blog-link-label,
   .rab-blog-link svg {
     transition: none !important;
   }

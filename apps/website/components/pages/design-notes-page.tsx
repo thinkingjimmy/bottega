@@ -19,6 +19,7 @@ import { ImageStackComparison } from "../design-notes/image-stack-comparison";
 import { ModelPickerComparison } from "../design-notes/model-picker-comparison";
 import { PromptStashComparison } from "../design-notes/prompt-stash-comparison";
 import { ThreadDirectoryComparison } from "../design-notes/thread-directory-comparison";
+import { DownloadButton } from "../download";
 import { DownloadSection } from "../download-section";
 import { featuresFor } from "../features/catalog";
 import { AgentLogo, T3CodeMark } from "../icons";
@@ -134,6 +135,7 @@ export function DesignNotesPageView({ locale }: { locale: Locale }) {
               directoryDate: wednesday.weekdayDate,
               directoryTurns: wednesdayTurns,
             }}
+            action={<DownloadButton copy={catalog.download} variant="hero" />}
             notes={notes}
           />
         </div>

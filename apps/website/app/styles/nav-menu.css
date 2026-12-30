@@ -241,14 +241,15 @@
 @media (max-width: 640px) {
   .site-header .nav-menu {
     flex: none;
-    height: 44px;
+    height: 36px;
   }
 
   .site-header .nav-trigger {
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    width: 36px;
+    height: 36px;
     padding: 0;
+    color: var(--ink);
   }
 
   .nav-trigger-label,

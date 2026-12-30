@@ -133,20 +133,21 @@ function routePoints(page: HTMLElement, area: DOMRect) {
     add(w - edge * 0.66, design.y + design.height * 0.68);
     add(w - edge * 0.8, design.bottom - 84);
     add(w - edge * 0.33, design.bottom + 24);
-    add(w - edge * 0.48, y3 - 65);
-    add(x3 + 31, y3 - 44);
+    add(X(design, 0.78), design.bottom + 54);
+    add(X(design, 0.52), design.bottom + 40);
+    add(X(design, 0.25), design.bottom + 62);
+    add(middle(x3, X(design, 0.25), 0.35), y3 - 56);
+    add(x3 + 16, y3 - 34);
     add(x3, y3);
-    add(w - edge * 0.61, y3 + 55);
-    add(w - edge * 0.35, dev.y + 28);
-    add(w - edge * 0.72, dev.y + 158);
-    add(w - edge * 0.54, dev.y + 257);
-    add(w - edge * 0.27, dev.y + dev.height * 0.57);
-    add(w - edge * 0.68, dev.bottom - 172);
-    add(w - edge * 0.56, dev.bottom - 39);
-    add(w - edge * 0.87, dev.bottom + 60);
-    add(X(dev, 0.82), y4 - 34);
-    add(X(dev, 0.65), y4 - 13);
-    add(x4 + 137, y4 + 3);
+    leftLead(x3, y3, dev.y);
+    add(edge * 0.72, dev.y + 110);
+    add(edge * 0.52, dev.y + 230);
+    inside(dev, 0.12, 0.36);
+    inside(dev, 0.48, 0.58);
+    inside(dev, 0.76, 0.84);
+    add(X(dev, 0.84), dev.bottom + 36);
+    add(X(dev, 0.72), y4 - 44);
+    add(x4 + 120, y4 - 10);
     add(x4, y4);
     add(x4 * 0.75, y4 + 2);
     add(x4 * 0.53, y4 + 22);
@@ -357,11 +358,37 @@ const landmarks: Record<string, [string, string]> = {
     "M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528",
   ],
 };
-export function Section({ index, children }: { index: number; children: ReactNode }) {
+export function Section({
+  index,
+  aside,
+  children,
+}: {
+  index: number;
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
   const { copy } = useGuide();
   const stop = stops[index];
   const lines = copy[stop];
   const landmark = landmarks[stop];
+  const description = (
+    <p>
+      {lines.map((line) => (
+        <span key={line}>
+          {line.split(/\{(\w+)\}/).map((part, i) =>
+            i % 2 === 0 ? (
+              part
+            ) : (
+              <b key={part}>
+                <ToolIcon tool={part as Tool} size={17} />
+                {copy.tools[tools.indexOf(part as Tool)]}
+              </b>
+            ),
+          )}{" "}
+        </span>
+      ))}
+    </p>
+  );
   return (
     <section id={stop} className="at-section" aria-labelledby={stop + "-title"}>
       {landmark && (
@@ -373,22 +400,14 @@ export function Section({ index, children }: { index: number; children: ReactNod
       <div className="at-intro">
         <Waypoint index={index} />
         <h2 id={stop + "-title"}>{copy.titles[index]}</h2>
-        <p>
-          {lines.map((line) => (
-            <span key={line}>
-              {line.split(/\{(\w+)\}/).map((part, i) =>
-                i % 2 === 0 ? (
-                  part
-                ) : (
-                  <b key={part}>
-                    <ToolIcon tool={part as Tool} size={17} />
-                    {copy.tools[tools.indexOf(part as Tool)]}
-                  </b>
-                ),
-              )}{" "}
-            </span>
-          ))}
-        </p>
+        {aside ? (
+          <div className="at-intro-row">
+            {description}
+            <div className="at-intro-aside">{aside}</div>
+          </div>
+        ) : (
+          description
+        )}
       </div>
       {children}
     </section>

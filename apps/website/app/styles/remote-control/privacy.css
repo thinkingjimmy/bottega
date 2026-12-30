@@ -1,298 +1,334 @@
 /**
- * [INPUT]: Site theme and Remote Control component markup.
- * [OUTPUT]: Styles the folder, linked sheets and relay disclosure.
+ * [INPUT]: Site theme and Remote Control M3 Obsidian Vault privacy markup.
+ * [OUTPUT]: Styles the museum-lit deep obsidian privacy monolith, brushed-titanium folder holding live Orbit sheets, machined silver padlock, and quiet hairline relay disclosure.
  * [POS]: Part of the Remote Control feature stylesheet.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-.rc-page .privacy-first {
+.rc-page .privacy-band {
+  width: min(var(--inner), calc(100% - 2 * var(--pad)));
+  margin-inline: auto;
+  padding: clamp(44px, 4.4vw, 68px) 0 clamp(76px, 6.8vw, 108px);
+}
+
+.rc-page .privacy-vault {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
-  gap: clamp(44px, 5.2vw, 100px);
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  gap: clamp(32px, 4.8vw, 58px);
   align-items: center;
-  padding: 108px 0 96px;
+  padding: clamp(44px, 5.2vw, 68px) clamp(28px, 4.8vw, 60px);
+  border-radius: 28px;
+  background:
+    radial-gradient(54% 88% at 24% 48%, rgba(255, 255, 255, 0.08) 0%, transparent 72%),
+    linear-gradient(180deg, #17171c 0%, #101013 100%);
+  color: #f4f4f6;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 0 1px rgba(10, 10, 12, 0.88),
+    0 36px 76px -34px rgba(10, 12, 20, 0.52);
+  overflow: hidden;
 }
-.rc-page .local-copy {
-  max-width: 550px;
+
+[data-theme="dark"] .rc-page .privacy-vault {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 0 1px rgba(255, 255, 255, 0.11),
+    0 36px 76px -28px rgba(0, 0, 0, 0.8);
 }
-.rc-page .privacy-first .section-display {
-  margin-bottom: 20px;
-  max-width: 540px;
-  text-wrap: balance;
-}
-.rc-page .local-copy p {
-  font: 410 17.5px/1.54 var(--font-sans);
-  letter-spacing: -0.015em;
-  color: var(--muted);
-  text-wrap: pretty;
-}
-.rc-page .local-copy p + p {
-  margin-top: 16px;
-}
-.rc-page .local-copy details {
-  margin-top: 15px;
-}
-.rc-page .local-copy summary {
-  font-size: 15.5px;
-  font-weight: 520;
-  padding: 0;
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  list-style: none;
-  min-height: 43px;
-  cursor: pointer;
-  color: var(--cobalt-ink);
-  letter-spacing: -0.01em;
-}
-.rc-page .transfer summary::-webkit-details-marker {
-  display: none;
-}
-.rc-page .transfer summary svg {
-  transition: transform 0.24s ease;
-}
-.rc-page .transfer[open] summary svg {
-  transform: rotate(180deg);
-}
-.rc-page .transfer div {
-  margin-top: 3px;
-}
-.rc-page .transfer div p {
-  font-size: 15.6px;
-  line-height: 1.55;
-}
-.rc-page .transfer div p + p {
-  margin-top: 8px;
-}
-.rc-page .transfer .textlink {
-  margin-top: 6px;
-}
-.rc-page .folder-scene {
+
+/* ── Left: Museum-Lit Brushed-Obsidian Folder & Machined Steel Padlock ────── */
+.rc-page .folder-stage {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
   place-items: center;
-  container: folder / inline-size;
+  min-width: 0;
 }
+
 .rc-page .folder-art {
   display: block;
   position: relative;
-  width: min(100%, 455px);
+  width: min(100%, 342px);
   aspect-ratio: 1.2;
   container: case / inline-size;
   isolation: isolate;
+  border-radius: 18px;
 }
+
 .rc-page .file-assembly {
   position: absolute;
-  inset: 2% 3% 4%;
-  transform: rotate(-5deg);
-  filter: drop-shadow(0 17px 19px #0b36731b) drop-shadow(0 4px 5px #14295218);
+  inset: 2% 2% 4%;
+  transform: rotate(-4deg);
+  filter: drop-shadow(0 30px 38px rgba(0, 0, 0, 0.72));
 }
+
 .rc-page .folder-backing,
 .rc-page .folder-backing:before,
 .rc-page .pocket,
-.rc-page .paper-edge,
 .rc-page .folder-art .page-box {
   position: absolute;
 }
+
 .rc-page .folder-backing {
-  inset: 31% 12.5% 2% 9%;
-  border-radius: 3.4cqw 3.4cqw 5cqw 5cqw;
-  box-shadow:
-    0 1px 0 1px #1857b8,
-    inset 0 2px 1px #98d9ff;
-  background: linear-gradient(173deg, #65b9ff 6%, #2679ee 41%, #093eae);
+  inset: 28% 11% 3% 8%;
+  border-radius: 4.6cqw 4.6cqw 6.5cqw 6.5cqw;
+  background: linear-gradient(176deg, #353740 0%, #1d1e24 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
+
 .rc-page .folder-backing:before {
   content: "";
-  width: 46%;
-  height: 16%;
-  top: -9.2%;
-  left: 0;
-  border-radius: 3cqw 2.3cqw 0 0;
-  background: linear-gradient(#81caff, #61b3fc);
-  clip-path: polygon(0 0, 83% 0, 86% 3%, 100% 74%, 100% 100%, 0 100%);
-  box-shadow: inset 0 0.4cqw 0.27cqw #fff8;
+  width: 44%;
+  height: 18%;
+  top: -10.5%;
+  left: -1px;
+  border-radius: 3.4cqw 3.8cqw 0 0;
+  background: linear-gradient(180deg, #4b4d58 0%, #30323a 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  clip-path: polygon(0 0, 82% 0, 86% 6%, 100% 78%, 100% 100%, 0 100%);
 }
-.rc-page .folder-art .paper-edge {
-  width: 61%;
-  height: 60%;
-  top: 19%;
-  left: 15%;
-  border-radius: 2.2cqw;
-  transform: rotate(-7deg);
-  background: linear-gradient(115deg, #fee5d8, #ffefdf);
-  box-shadow: 0 1px 7px #361d1233;
-}
+
 .rc-page .folder-art .page-box {
-  width: 61%;
-  border-radius: 2cqw;
+  width: 60%;
+  border-radius: 3.4cqw;
   box-shadow:
-    0 0 0 0.18cqw #0c33631b,
-    0 1.4cqw 3.8cqw -0.5cqw #0004,
-    0 0.6cqw 0.75cqw -0.54cqw #0002;
-  transition: transform 0.45s cubic-bezier(0.18, 0.8, 0.32, 1);
+    0 0 0 0.22cqw rgba(255, 255, 255, 0.12),
+    0 4.5cqw 9cqw rgba(0, 0, 0, 0.5);
+  transition: transform 0.44s cubic-bezier(0.18, 0.8, 0.32, 1);
 }
+
 .rc-page .folder-art .sheet-cover {
-  top: 8%;
-  left: 15.5%;
-  transform: rotate(-9deg);
+  top: 7%;
+  left: 14%;
+  transform: rotate(-8deg);
 }
+
 .rc-page .folder-art .sheet-numbers {
-  top: 14%;
-  left: 23%;
-  transform: rotate(13deg);
+  top: 12%;
+  left: 25%;
+  transform: rotate(9deg);
 }
+
 .rc-page .folder-art .sheet-numbers .page-art {
-  background: linear-gradient(135deg, #fff 68%, #dce6ff);
+  background: linear-gradient(160deg, #ffffff 62%, #e6eeff 100%);
 }
+
 .rc-page .folder-art .sheet-numbers .months {
   bottom: 9.4cqw;
 }
+
 .rc-page .folder-art:hover .sheet-cover,
 .rc-page .folder-art:focus-visible .sheet-cover {
-  transform: translate(-11%, -7%) rotate(-15deg);
+  transform: translate(-10%, -7%) rotate(-14deg);
 }
+
 .rc-page .folder-art:hover .sheet-numbers,
 .rc-page .folder-art:focus-visible .sheet-numbers {
-  transform: translate(7%, -11%) rotate(18deg);
+  transform: translate(8%, -10%) rotate(15deg);
 }
+
 .rc-page .folder-art .pocket {
-  inset: 48% 8% 1% 8.7%;
-  border-radius: 3.7cqw 3.8cqw 5cqw 4.7cqw;
-  transform: perspective(170cqw) rotateX(-13deg);
+  inset: 47% 6% 1.5% 5.5%;
+  border-radius: 5.2cqw 5.2cqw 7cqw 7cqw;
+  transform: perspective(170cqw) rotateX(-8deg);
   transform-origin: 50% 100%;
-  background: linear-gradient(172deg, #92dbff 0%, #62baff 28%, #3f91ff 77%, #3580f2 100%);
+  background: linear-gradient(176deg, #3e404a 0%, #26272e 45%, #18191e 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow:
-    inset 0 0.37cqw 0.23cqw #e2fbffbd,
-    inset 0.25cqw -0.28cqw 0.38cqw #1969d84d,
-    0 0.38cqw 0.12cqw #3a85d8,
-    0 -0.5cqw 1cqw #1a5fa022,
-    0 1.8cqw 4cqw -2cqw #1e65bf8f;
-  transition: transform 0.45s cubic-bezier(0.18, 0.8, 0.32, 1);
+    inset 0 0.45cqw 0 rgba(255, 255, 255, 0.28),
+    0 6.5cqw 11cqw -3cqw rgba(0, 0, 0, 0.78);
+  transition: transform 0.44s cubic-bezier(0.18, 0.8, 0.32, 1);
   overflow: hidden;
 }
+
 .rc-page .folder-art:hover .pocket,
 .rc-page .folder-art:focus-visible .pocket {
-  transform: perspective(170cqw) rotateX(-24deg);
+  transform: perspective(170cqw) rotateX(-19deg);
 }
+
 .rc-page .folder-hem {
   position: absolute;
-  inset: 1.1cqw;
-  border-radius: 2.9cqw 2.9cqw 4.15cqw 4.15cqw;
-  border: 0.18cqw solid #fff3;
+  inset: 2cqw;
+  border-radius: 3.8cqw 3.8cqw 5.4cqw 5.4cqw;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  pointer-events: none;
 }
-.rc-page .pocket > span {
+
+.rc-page .folder-device {
   position: absolute;
-  left: 5.2cqw;
-  bottom: 4.55cqw;
-  font-weight: 560;
+  left: 6.4cqw;
+  bottom: 5.4cqw;
+  display: inline-flex;
+  align-items: center;
+  gap: 2cqw;
+  font-family: var(--font-sans);
+  font-weight: 520;
+  letter-spacing: -0.02em;
+  font-size: 4.5cqw;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.rc-page .folder-device svg {
+  width: 4.4cqw;
+  height: 4.4cqw;
+  opacity: 0.78;
+}
+
+.rc-page .latch-svg {
+  position: absolute;
+  right: -1%;
+  bottom: -4%;
+  width: 24%;
+  height: auto;
+  transform: rotate(12deg);
+  filter: drop-shadow(0 4cqw 6.5cqw rgba(0, 0, 0, 0.65));
+  pointer-events: none;
+}
+
+/* ── Right: Luminous Alabaster Editorial Column & Quiet Hairline Disclosure ─ */
+.rc-page .local-copy {
+  min-width: 0;
+  max-width: 520px;
+}
+
+.rc-page .privacy-vault .section-display {
+  margin: 0 0 18px;
+  font-family: var(--font-display);
+  font-size: clamp(1.65rem, 1.1rem + 1.6vw, 2.25rem);
+  font-weight: 450;
+  line-height: 1.15;
   letter-spacing: -0.03em;
-  font-size: 4.8cqw;
-  color: #135cb5cc;
-  text-shadow: 0 0.24cqw 0.21cqw #d7f6ff73;
+  color: #ffffff;
+  text-wrap: balance;
 }
-.rc-page .latch {
-  position: absolute;
-  right: 4%;
-  bottom: -2%;
-  width: 22.7%;
-  height: 33%;
-  transform: rotate(15deg);
-  filter: drop-shadow(0 0.8cqw 0.9cqw #09244c47) drop-shadow(0 2cqw 1.8cqw #10305b26);
+
+.rc-page .privacy-vault .section-display:is(:lang(zh), :lang(ja)) {
+  font-size: clamp(1.48rem, 1.04rem + 1.45vw, 2.15rem);
+  font-weight: 500;
+  line-height: 1.24;
+  letter-spacing: -0.022em;
 }
-.rc-page .latch span {
-  position: absolute;
-  inset: 0 15% 24%;
-  background: linear-gradient(
-    to right,
-    #818189,
-    #d2d6dc 7%,
-    white 14%,
-    #9098a2 22%,
-    #626974 28%,
-    #cbd1da 60%,
-    #999fa9 73%,
-    #fafbfc 82%,
-    #959eac 100%
-  );
-  border-radius: 100px 100px 0 0;
-  box-shadow:
-    inset 0.3cqw 0.47cqw 0.35cqw #f7faff,
-    inset 0.1cqw 0.12cqw 0.27cqw #475574;
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  padding: 2.65cqw;
+
+.rc-page .local-copy > p {
+  font: 400 15.5px / 1.72 var(--font-sans);
+  letter-spacing: -0.008em;
+  color: #a8a8b4;
+  text-wrap: pretty;
 }
-.rc-page .latch i {
-  position: absolute;
-  inset: 36% 0 0;
-  border-radius: 3.4cqw;
-  background: linear-gradient(156deg, #fff 1%, #e9ebf0, #c5cad1 70%, #a0a7ae);
-  box-shadow:
-    inset 0 0.5cqw 0.5cqw white,
-    inset 0.18cqw -0.4cqw 0.5cqw #88919e,
-    0 0.32cqw #6e788a;
-  display: grid;
-  place-items: center;
+
+.rc-page .local-copy > p + p {
+  margin-top: 12px;
 }
-.rc-page .latch b {
-  width: 3.7cqw;
-  height: 5.5cqw;
-  background: linear-gradient(140deg, #19202b, #646b7a);
-  clip-path: polygon(
-    50% 0,
-    72% 4%,
-    92% 16%,
-    100% 33%,
-    94% 49%,
-    75% 61%,
-    87% 95%,
-    81% 100%,
-    19% 100%,
-    13% 95%,
-    25% 61%,
-    6% 49%,
-    0 33%,
-    8% 16%,
-    28% 4%
-  );
+
+.rc-page .local-copy .transfer {
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
-@media (max-width: 940px) {
-  .rc-page .privacy-first {
+
+.rc-page .local-copy .transfer summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  font-size: 15px;
+  font-weight: 520;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+  list-style: none;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.rc-page .local-copy .transfer summary::-webkit-details-marker {
+  display: none;
+}
+
+.rc-page .local-copy .transfer summary svg {
+  color: #a8a8b4;
+  transition:
+    transform 0.24s var(--ease-spring),
+    color 0.16s ease;
+}
+
+.rc-page .local-copy .transfer summary:hover svg,
+.rc-page .local-copy .transfer[open] summary svg {
+  color: #ffffff;
+}
+
+.rc-page .local-copy .transfer[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.rc-page .local-copy .transfer div {
+  margin-top: 12px;
+}
+
+.rc-page .local-copy .transfer div p {
+  font-size: 14px;
+  line-height: 1.66;
+  color: #9c9ca8;
+  text-wrap: pretty;
+}
+
+.rc-page .local-copy .transfer div p + p {
+  margin-top: 8px;
+}
+
+.rc-page .local-copy .transfer .textlink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 520;
+  color: #ffffff;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.32);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 150ms ease;
+}
+
+.rc-page .local-copy .transfer .textlink:hover {
+  text-decoration-color: rgba(255, 255, 255, 0.85);
+}
+
+@media (max-width: 900px) {
+  .rc-page .privacy-vault {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-    padding-block: 72px;
+    gap: 32px;
+    padding: clamp(36px, 6vw, 48px) clamp(22px, 5vw, 36px);
   }
-  .rc-page .local-copy,
-  .rc-page .privacy-first .section-display {
-    max-width: 650px;
+
+  .rc-page .local-copy {
+    max-width: 600px;
   }
+
   .rc-page .folder-art {
-    width: 345px;
-    max-width: 90%;
+    width: min(100%, 312px);
   }
 }
+
 @media (max-width: 650px) {
-  .rc-page .privacy-first {
-    gap: 32px;
-    padding: 51px 0 52px;
+  .rc-page .privacy-band {
+    padding: 32px 0 56px;
   }
-  .rc-page .privacy-first .section-display {
-    max-width: 360px;
-    text-wrap: pretty;
-    margin-bottom: 14px;
+
+  .rc-page .privacy-vault {
+    border-radius: 22px;
+    padding: 32px 22px 34px;
+    gap: 26px;
   }
-  .rc-page .local-copy p {
-    font-size: 16px;
-    line-height: 1.54;
+
+  .rc-page .local-copy > p {
+    font-size: 15px;
+    line-height: 1.62;
   }
-  .rc-page .local-copy p + p {
-    margin-top: 13px;
-  }
-  .rc-page .local-copy details {
-    margin-top: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-page .folder-art .page-box,
+  .rc-page .folder-art .pocket,
+  .rc-page .local-copy .transfer summary svg {
+    transition: none;
   }
 }

@@ -10,6 +10,7 @@
 import { useState, type CSSProperties } from "react";
 import type { SiteCatalog } from "@/lib/i18n";
 import { DownloadButton } from "../download";
+import { D } from "../icons";
 import { Analyze } from "./all-in-one/analyze";
 import { Design, colors } from "./all-in-one/design";
 import { Develop } from "./all-in-one/develop";
@@ -18,7 +19,7 @@ import { AtlasHero } from "./all-in-one/hero";
 import { Launch } from "./all-in-one/launch";
 import { Plan } from "./all-in-one/plan";
 import { Trail, Section } from "./all-in-one/trail";
-import { Guide, type TourCopy } from "./all-in-one/workspace";
+import { Guide, Tabs, type TourCopy } from "./all-in-one/workspace";
 
 export function AllInOneFeatureArticle({
   copy,
@@ -38,7 +39,6 @@ export function AllInOneFeatureArticle({
   const [color, paint] = useState(0);
   const [rows, setRows] = useState(initialRows);
   const [plan, setPlan] = useState(0);
-  const [develop, setDevelop] = useState(0);
   const [report, setReport] = useState(0);
   const size = total(rows[0]);
   const showBrief = () => setPlan(0);
@@ -52,9 +52,21 @@ export function AllInOneFeatureArticle({
           limit={limit}
           sentence={sentence}
           showBrief={showBrief}
-          showDevelopment={setDevelop}
         />
-        <Section index={0}>
+        <Section
+          index={0}
+          aside={
+            <Tabs
+              variant="capsule"
+              items={copy.planning}
+              short={copy.tools.slice(0, 2)}
+              icons={[D.fileText, D.layoutTemplate]}
+              label={copy.steps[0]}
+              active={plan}
+              choose={setPlan}
+            />
+          }
+        >
           <Plan
             tab={plan}
             choose={setPlan}
@@ -69,14 +81,7 @@ export function AllInOneFeatureArticle({
           <Design color={color} paint={paint} />
         </Section>
         <Section index={2}>
-          <Develop
-            limit={limit}
-            size={size}
-            tab={develop}
-            choose={setDevelop}
-            showBrief={showBrief}
-            showSheet={() => setReport(1)}
-          />
+          <Develop limit={limit} size={size} showBrief={showBrief} showSheet={() => setReport(1)} />
         </Section>
         <Section index={3}>
           <Analyze limit={limit} rows={rows} setRows={setRows} tab={report} choose={setReport} />

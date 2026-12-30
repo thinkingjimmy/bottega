@@ -61,6 +61,8 @@
 }
 
 .copy {
+  position: relative;
+  z-index: 6;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -207,6 +209,13 @@
   line-height: 1.65;
   color: var(--ink-2);
   text-wrap: pretty;
+}
+
+.actions {
+  margin-top: 22px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
 /* ── Peeking Per-Category Card Fan + Floating Frosted Capsule ── */

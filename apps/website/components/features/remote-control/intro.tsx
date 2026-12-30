@@ -5,13 +5,21 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { ReactNode } from "react";
 import type { RemoteCopy } from "./presentation";
 
-export function Intro({ copy, open }: { copy: RemoteCopy; open: () => void }) {
+export function Intro({
+  copy,
+  open,
+  action,
+}: {
+  copy: RemoteCopy;
+  open: () => void;
+  action: ReactNode;
+}) {
   const [beforeTrain, train, beforeDeck, deck] = copy.headline;
   return (
     <section className="rc-intro" aria-labelledby="hero-title">
-      <div className="kicker">{copy.label}</div>
       <h1 className="hero-title" id="hero-title">
         <span className="hero-title-line">
           {beforeTrain}{" "}
@@ -46,39 +54,41 @@ export function Intro({ copy, open }: { copy: RemoteCopy; open: () => void }) {
         </span>{" "}
         <span className="hero-title-line hero-title-line--second">
           {beforeDeck}{" "}
-          <span className="hero-code-word">
-            <span>{deck}</span>
-            <svg
-              className="hero-code-stroke"
-              viewBox="0 0 156 18"
-              fill="none"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M2 13.4 C 46 5.0, 108 4.8, 154 9.8"
-                stroke="currentColor"
-                strokeWidth="5.2"
-                strokeLinecap="round"
-              />
-            </svg>
-          </span>
-          <a className="slide-stack" href="#try" onClick={open} aria-label={copy.open}>
-            <span aria-hidden="true" />
-            <i aria-hidden="true" />
-            <span className="tiny-slide" aria-hidden="true">
-              <b />
-              <em />
-              <span>
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
-              </span>
+          <span className="rc-tail-keep">
+            <span className="hero-code-word">
+              <span>{deck}</span>
+              <svg
+                className="hero-code-stroke"
+                viewBox="0 0 156 18"
+                fill="none"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M2 13.4 C 46 5.0, 108 4.8, 154 9.8"
+                  stroke="currentColor"
+                  strokeWidth="5.2"
+                  strokeLinecap="round"
+                />
+              </svg>
             </span>
-          </a>
+            <a className="slide-stack" href="#try" onClick={open} aria-label={copy.open}>
+              <span aria-hidden="true" />
+              <i aria-hidden="true" />
+              <span className="tiny-slide" aria-hidden="true">
+                <b />
+                <em />
+                <span>
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                </span>
+              </span>
+            </a>
+          </span>
         </span>
       </h1>
       <p className="lede">
@@ -87,6 +97,7 @@ export function Intro({ copy, open }: { copy: RemoteCopy; open: () => void }) {
         </span>
         <span className="short-intro">{copy.mobileDeck}</span>
       </p>
+      <div className="hero-actions">{action}</div>
     </section>
   );
 }

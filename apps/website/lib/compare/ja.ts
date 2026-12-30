@@ -12,7 +12,7 @@ export const compareJa = {
     metaTitle: "Bottega 比較：T3 Code・Codex・Claude・Cursor",
     metaDescription:
       "Bottega と T3 Code・Codex App・Claude Desktop・Cursor を公平に比較。マルチ Agent 対応、ビジュアルエディター、ローカル Base データ、テレメトリーなしの違いを確認できます。",
-    title: "Bottega と他ツールの比較。",
+    title: "Bottega と他ツールの比較",
     introduction:
       "どのツールにも設計上のトレードオフがあります。Bottega が向いている場面と、他のツールが合う場面を率直にまとめました。",
     readComparison: "比較を見る",
