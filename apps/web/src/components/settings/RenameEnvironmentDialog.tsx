@@ -2,6 +2,7 @@ import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { ENVIRONMENT_NAME_MAX_LENGTH } from "@t3tools/contracts/environment";
 import type { ServerConfig } from "@t3tools/contracts/server";
+import { sliceCodeUnits } from "@t3tools/shared/String";
 import { useRef, useState } from "react";
 import { T, useGT } from "gt-react";
 
@@ -19,6 +20,40 @@ import {
 } from "../ui/dialog";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
+
+// bottega: Keep upstream's resolveEnvironmentNameEdit local while environmentIdentity.ts waits on mobile Environments.
+function resolveEnvironmentNameEdit({
+  text,
+  proposedText,
+  afterCaret,
+}: {
+  readonly text: string;
+  readonly proposedText: string;
+  readonly afterCaret?: number;
+}): string {
+  const proposedLength = proposedText.trim().length;
+  if (proposedLength <= ENVIRONMENT_NAME_MAX_LENGTH || proposedLength <= text.trim().length) {
+    return proposedText;
+  }
+  const added = proposedText.length - text.length;
+  let end = text.length;
+  while (end > 0 && text[end - 1] === proposedText[end - 1 + added]) end -= 1;
+  if (afterCaret !== undefined) {
+    end = Math.max(end, text.length - afterCaret);
+  }
+  while (sliceCodeUnits(text, end).length !== end) end += 1;
+  let start = 0;
+  while (start < end && text[start] === proposedText[start]) start += 1;
+  start = sliceCodeUnits(text, start).length;
+
+  const suffix = text.slice(end);
+  const leadingSpace = proposedText.length - proposedText.trimStart().length;
+  const kept = sliceCodeUnits(
+    proposedText.slice(0, proposedText.length - suffix.length),
+    leadingSpace + ENVIRONMENT_NAME_MAX_LENGTH - suffix.trimEnd().length,
+  );
+  return (kept.length > start ? kept : text.slice(0, start)) + suffix;
+}
 
 interface RenameEnvironmentTarget {
   readonly environmentId: EnvironmentId;
@@ -59,6 +94,22 @@ function RenameEnvironmentForm({
     trimmed !== target.label &&
     trimmed.length <= ENVIRONMENT_NAME_MAX_LENGTH;
 
+  // An input method's text is provisional until its composition ends, so the limit waits for that.
+  const textBeforeComposition = useRef<string | null>(null);
+  const changeName = (next: string) => setDraft(next === target.label ? null : next);
+  const acceptEdit = (input: HTMLInputElement, text: string) => {
+    const proposedText = input.value;
+    const afterCaret = proposedText.length - (input.selectionEnd ?? proposedText.length);
+    const next = resolveEnvironmentNameEdit({ text, proposedText, afterCaret });
+    if (next !== proposedText) {
+      const caret = Math.max(0, next.length - afterCaret);
+      // Written here because React moves the caret to the end when it corrects the value itself.
+      input.value = next;
+      input.setSelectionRange(caret, caret);
+    }
+    changeName(next);
+  };
+
   const save = async () => {
     if (!canSave) return;
     const onDone = onSaveStart();
@@ -95,11 +146,19 @@ function RenameEnvironmentForm({
           <Input
             id="environment-label"
             value={name}
-            onChange={(event) =>
-              setDraft(event.target.value === target.label ? null : event.target.value)
-            }
+            onChange={(event) => {
+              if (textBeforeComposition.current === null) acceptEdit(event.currentTarget, name);
+              else changeName(event.currentTarget.value);
+            }}
+            onCompositionStart={(event) => {
+              textBeforeComposition.current = event.currentTarget.value;
+            }}
+            onCompositionEnd={(event) => {
+              const text = textBeforeComposition.current ?? name;
+              textBeforeComposition.current = null;
+              acceptEdit(event.currentTarget, text);
+            }}
             placeholder={gt`Machine name`}
-            maxLength={ENVIRONMENT_NAME_MAX_LENGTH}
             disabled={saving || blocked !== null}
             autoFocus
           />
