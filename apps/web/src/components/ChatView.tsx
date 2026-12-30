@@ -2464,10 +2464,10 @@ export default function ChatView(props: ChatViewProps) {
   useEffect(
     // bottega: The desktop capture shortcut follows the focused group column.
     () =>
-      embedded || poppedOut || backgroundThread
+      embedded || backgroundThread
         ? undefined
-        : subscribeSnapShotComposerFocus(focusComposerStable),
-    [embedded, poppedOut, backgroundThread, focusComposerStable],
+        : subscribeSnapShotComposerFocus(view, focusComposerStable),
+    [embedded, backgroundThread, view, focusComposerStable],
   );
   const insertArtifactTemplate = (template: CodexArtifactTemplate) => {
     const composer = composerRef.current;
