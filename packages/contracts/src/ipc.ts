@@ -1632,10 +1632,17 @@ export interface DesktopAppBrowserBridge {
     readonly environmentId: EnvironmentId;
     readonly profileId?: string | undefined;
   }) => Promise<DesktopAppBrowserWebviewConfig>;
+  // bottega: The host binds offline card previews to the App and profile.
+  readThumbnail: (input: {
+    readonly sessionId: string;
+    readonly ref: string;
+  }) => Promise<string | null>;
   createSession: (input: {
     readonly sessionId: string;
     readonly environmentId: EnvironmentId;
     readonly profileId?: string | undefined;
+    // bottega: Scope saved previews to the host-selected installation or project App.
+    readonly appScope: string;
     readonly manifest: AppBrowserManifest;
   }) => Promise<void>;
   registerWebview: (input: {

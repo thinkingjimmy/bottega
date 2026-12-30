@@ -23,6 +23,8 @@ export function createAppBrowserPreloadBridge(
     unregisterRestrictedFrame: (registrationId) =>
       ipcRenderer.invoke(IpcChannels.APP_FRAME_GUARD_UNREGISTER_CHANNEL, { registrationId }),
     getConfig: (input) => ipcRenderer.invoke(IpcChannels.APP_BROWSER_GET_CONFIG_CHANNEL, input),
+    readThumbnail: (input) =>
+      ipcRenderer.invoke(IpcChannels.APP_BROWSER_READ_THUMBNAIL_CHANNEL, input),
     createSession: (input) =>
       ipcRenderer.invoke(IpcChannels.APP_BROWSER_CREATE_SESSION_CHANNEL, input),
     registerWebview: (input) =>

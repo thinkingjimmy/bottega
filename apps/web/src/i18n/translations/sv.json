@@ -25321,6 +25321,15 @@
       }
     ]
   ],
+  "e439d482bece808b": [
+    "Appen kan spara högupplösta förhandsvisningar av bilder och videoomslag från",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " på den här datorn."
+  ],
   "e4492a691453dc80": "Kopiering till urklipp är inte tillgänglig här. Öppna eller kopiera länken till webbappen manuellt på enheten du vill ansluta.",
   "e45109c8a2f99a65": "Håll commit-rubriker under 60 tecken. Håll beskrivningar av pull requests korta och enkla.",
   "e45372c7581bd054": ["Zooma ", ["name"]],

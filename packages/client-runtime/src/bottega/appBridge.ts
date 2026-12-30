@@ -154,6 +154,7 @@ export interface AppBrowserBridgeController {
   readonly getState: () => AppBrowserState;
   readonly open: () => Promise<AppBrowserState>;
   readonly setObserveSubscribed: (subscribed: boolean) => Promise<AppBrowserState>;
+  readonly readThumbnail?: (ref: string) => Promise<string | null>;
   readonly openDetail: (path: string) => Promise<void>;
   readonly closeDetail: () => Promise<void>;
   readonly close: () => Promise<void>;
@@ -1239,6 +1240,16 @@ export function createAppBridge(input: AppBridgeOptions) {
           await input.browser.setObserveSubscribed(false);
         }
         return {};
+      }
+      case "browser.readThumbnail": {
+        const ref = (params as { ref?: unknown } | null)?.ref;
+        if (
+          !app.manifest.browser?.observe?.thumbnails?.cache ||
+          typeof ref !== "string" ||
+          !/^[a-zA-Z0-9_-]{43}$/.test(ref)
+        )
+          return null;
+        return input.browser?.readThumbnail?.(ref) ?? null;
       }
       case "browser.openDetail": {
         if (!input.browser) {

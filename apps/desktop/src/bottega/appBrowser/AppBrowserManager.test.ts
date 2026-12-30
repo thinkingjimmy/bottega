@@ -1,10 +1,11 @@
 /**
  * [INPUT]: AppBrowserManager with fake Electron WebContents and BrowserWindow instances.
- * [OUTPUT]: Unit tests verifying generation gating, stale-event dropping, detail non-observability, incognito refusal, focus/navigation resets, and external link isolation.
+ * [OUTPUT]: Unit tests verifying generation gating, preview isolation, detail non-observability, incognito refusal, focus/navigation resets, and external link isolation.
  * [POS]: Unit tests for apps/desktop/src/bottega/appBrowser/AppBrowserManager.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { createPreviewStore } from "./PreviewStore.ts";
 import type { AppBrowserManifest } from "@t3tools/contracts/bottega";
 import { expect, it, vi } from "vite-plus/test";
 import {
@@ -137,6 +138,7 @@ it("enforces generation gating, drops stale or out-of-scope events, and keeps de
     [11, detail.contents],
   ]);
   const manager = createAppBrowserManager({
+    previews: createPreviewStore(":memory:"),
     resolveWebContents: (id) => map.get(id),
     resolveWindowFromWebContents: () => win.win,
   });
@@ -144,11 +146,22 @@ it("enforces generation gating, drops stale or out-of-scope events, and keeps de
   expect(
     manager.createSession({
       sessionId: "s1",
+      appScope: "reader",
       ownerWebContentsId: 1,
       environmentId: "env-1",
       profileId: "default",
       incognito: false,
-      manifest,
+      manifest: {
+        ...manifest,
+        observe: {
+          ...manifest.observe!,
+          thumbnails: {
+            cache: true,
+            origin: "https://media.example",
+            paths: [{ prefix: "/photos", kind: "image" }],
+          },
+        },
+      },
     }),
   ).toBe(true);
   expect(
@@ -180,6 +193,12 @@ it("enforces generation gating, drops stale or out-of-scope events, and keeps de
     },
   });
   expect(covered.active).toBe(false);
+  expect(
+    manager.cacheThumbnail(10, {
+      generation: covered.generation,
+      bytes: Buffer.from("RIFF0000WEBPVP8 Test"),
+    }),
+  ).toBeNull();
   manager.closeDetail("s1", 1);
 
   const started = manager.setObserveState({
@@ -215,19 +234,39 @@ it("enforces generation gating, drops stale or out-of-scope events, and keeps de
     }),
   ).toBe(false);
 
-  // Valid primary event passes and is delivered ONLY to owner.
+  const bytes = Buffer.from("RIFF0000WEBPVP8 Test");
+  const source = { generation: started.generation, bytes };
+  expect(manager.cacheThumbnail(11, source)).toBeNull();
+  expect(manager.cacheThumbnail(10, { ...source, generation: started.generation - 1 })).toBeNull();
+  expect(manager.cacheThumbnail(10, { ...source, bytes: Buffer.from("<svg/>") })).toBeNull();
+  const ref = manager.cacheThumbnail(10, source)!;
+  expect(manager.readThumbnail("s1", 9, ref)).toBeNull();
+  expect(manager.readThumbnail("s1", 1, ref)).toBe(
+    "data:image/webp;base64," + bytes.toString("base64"),
+  );
+
+  const entry = {
+    kind: "enter",
+    generation: started.generation,
+    seq: 1,
+    itemKey: "k1",
+    visibleHeight: 100,
+    itemHeight: 100,
+    viewportHeight: 800,
+    bodyTruncated: false,
+    structuralTruncated: false,
+  };
+  const preview = "data:image/webp;base64," + "A".repeat(42_000);
   expect(
     manager.handleGuestObserveEvent(10, {
-      kind: "enter",
-      generation: started.generation,
-      seq: 1,
-      itemKey: "k1",
-      visibleHeight: 100,
-      itemHeight: 100,
-      viewportHeight: 800,
-      bodyTruncated: false,
-      structuralTruncated: false,
-      snapshot: { tag: "article" },
+      ...entry,
+      snapshot: { tag: "article", thumbnail: { kind: "image", dataUrl: preview } },
+    }),
+  ).toBe(false);
+  expect(
+    manager.handleGuestObserveEvent(10, {
+      ...entry,
+      snapshot: { tag: "article", thumbnail: { kind: "image", ref } },
     }),
   ).toBe(true);
 
@@ -618,4 +657,16 @@ it("routes mouse navigation to the guest and only closes a detail after its hist
   expect(actions()).toHaveLength(1);
   expect(actions()[0]?.args[0]).toMatchObject({ sessionId: "details", closeDetail: true });
   manager.dispose();
+});
+
+it("isolates offline images by App scope and evicts older previews when the cache fills", () => {
+  const store = createPreviewStore(":memory:", 80);
+  const bytes = Buffer.from("RIFF0000WEBPVP8 Test");
+  const first = store.save("app", bytes)!;
+  expect(store.read("other", first)).toBeNull();
+  expect(store.read("app", first)).toContain("data:image/webp;");
+  const next = store.save("app", bytes)!;
+  expect(store.read("app", first)).toBeNull();
+  expect(store.read("app", next)).toContain("data:image/webp;");
+  store.close();
 });

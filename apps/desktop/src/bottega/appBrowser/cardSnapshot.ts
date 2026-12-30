@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A DOM card root Element and the validated AppBrowserObserveManifest config.
- * [OUTPUT]: A sanitized card with canonical paths, text, markers and optional thumbnails inside the 32 KiB limit.
+ * [OUTPUT]: A sanitized card with canonical paths, text, markers and optional preview references within the 32 KiB limit.
  * [POS]: DOM projector shared by the isolated guest preload observer and jsdom tests.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -62,7 +62,8 @@ const MAX_IMG_ALT_CHARS = 16;
 const MAX_ARIA_LABEL_CHARS = 120;
 const MAX_DATETIME_CHARS = 64;
 const ENVELOPE_HEADROOM_BYTES = 512;
-const HARD_MAX_SNAPSHOT_BYTES = 32_768;
+// Mirror the contract here because the isolated preload does not load the schema runtime.
+const MAX_CONTENT_BYTES = 32_768;
 const PLACEHOLDER_RE = /^\{([a-z][a-z0-9_]{0,23})\}$/;
 const TEXT_ENCODER = new TextEncoder();
 
@@ -165,10 +166,10 @@ function matchesAnyExclude(element: Element, exclude: readonly string[]): boolea
   return false;
 }
 
-export function isEditableOrHiddenElement(element: Element): boolean {
+export function isEditableOrHiddenElement(element: Element, decorative = false): boolean {
   const editable = element.getAttribute("contenteditable");
   if (editable !== null && editable.toLowerCase() !== "false") return true;
-  if (element.getAttribute("aria-hidden") === "true") return true;
+  if (!decorative && element.getAttribute("aria-hidden") === "true") return true;
   if (element.hasAttribute("hidden")) return true;
   if (typeof HTMLElement !== "undefined" && element instanceof HTMLElement) {
     if (element.isContentEditable) return true;
@@ -206,6 +207,24 @@ export function isEditableOrHiddenElement(element: Element): boolean {
     }
   }
   return false;
+}
+
+function inViewport(element: Element): boolean {
+  const view = element.ownerDocument.defaultView;
+  if (
+    !view ||
+    element.checkVisibility?.({
+      contentVisibilityAuto: true,
+      checkVisibilityCSS: true,
+      checkOpacity: true,
+    }) === false
+  )
+    return false;
+  const rect = element.getBoundingClientRect();
+  return (
+    Math.min(rect.right, view.innerWidth) > Math.max(rect.left, 0) &&
+    Math.min(rect.bottom, view.innerHeight) > Math.max(rect.top, 0)
+  );
 }
 
 function hasExcludedHiddenOrEditableAncestor(
@@ -291,10 +310,10 @@ export function projectCardSnapshot(
   const exclude = config.exclude ?? [];
   const markers = config.nodeMarkers ?? [];
   const maxBytes = Math.min(
-    HARD_MAX_SNAPSHOT_BYTES,
-    Math.max(1_024, config.maxSnapshotBytes ?? HARD_MAX_SNAPSHOT_BYTES),
+    MAX_CONTENT_BYTES,
+    Math.max(1_024, config.maxSnapshotBytes ?? MAX_CONTENT_BYTES),
   );
-  const treeBudget = Math.max(512, maxBytes - ENVELOPE_HEADROOM_BYTES);
+  const treeBudget = maxBytes - ENVELOPE_HEADROOM_BYTES;
 
   let walkedNodes = 0;
   let walkOverflow = false;
@@ -304,15 +323,25 @@ export function projectCardSnapshot(
   >();
   let avatars = 0;
   let media = 0;
-  let hasPoster = false;
+  let hasPreviewNodes = false;
+  // Match covers through layout wrappers, but never across nested article or link boundaries.
+  const videoGroups = new Map<Element, { players: MutableSanitizedNode[]; covers: number }>();
+  const rules = config.readThumbnail && config.thumbnails;
+  const videos = rules?.paths.some(({ kind }) => kind === "video");
 
-  function walk(node: Node, isRoot: boolean, depth: number): MutableSanitizedNode | null {
+  function walk(
+    node: Node,
+    isRoot: boolean,
+    depth: number,
+    decorative = false,
+  ): MutableSanitizedNode | null {
     if (walkOverflow) return null;
     if (depth > MAX_WALK_DEPTH) {
       walkOverflow = true;
       return null;
     }
     if (node.nodeType === 3) {
+      if (decorative) return null;
       const value = node.nodeValue;
       if (!value || value.trim().length === 0) return null;
       walkedNodes++;
@@ -325,37 +354,72 @@ export function projectCardSnapshot(
     if (node.nodeType !== 1) return null;
     const element = node as Element;
     const tag = element.tagName.toLowerCase();
-    const poster = tag === "video" && config.thumbnails && config.readThumbnail;
+    const poster = tag === "video" && videos;
     if (FORBIDDEN_TAGS.has(tag) && !poster) return null;
-    if (isEditableOrHiddenElement(element)) return null;
+    // aria-hidden suppresses accessibility text, but the page may still paint an avatar or cover.
+    // Only visible preview slots can leave such a subtree, never its labels, links or text.
+    const imagesOnly =
+      decorative || (!!rules && !isRoot && element.getAttribute("aria-hidden") === "true");
+    if (isEditableOrHiddenElement(element, imagesOnly)) return null;
     if (!isRoot && exclude.length > 0 && matchesAnyExclude(element, exclude)) return null;
 
-    if (!poster) walkedNodes++;
-    if (walkedNodes > MAX_WALK_NODES) {
+    if (++walkedNodes > MAX_WALK_NODES) {
       walkOverflow = true;
       return null;
     }
 
-    const emitTag = ALLOWED_TAGS.has(tag) ? tag : "span";
+    const emitTag = !imagesOnly && ALLOWED_TAGS.has(tag) ? tag : "span";
     const out: MutableSanitizedNode = { tag: emitTag };
-    if (config.thumbnails && config.readThumbnail) {
-      const source = cardImageSource(element, config.thumbnails);
-      if (
-        source &&
-        !images.has(source.url) &&
-        (source.kind === "avatar" ? avatars < 1 : media < 4)
-      ) {
-        images.set(source.url, { node: out, kind: source.kind });
-        if (source.kind === "avatar") avatars++;
-        else media++;
-      } else if (poster) {
-        return null;
+    const source = rules && cardImageSource(element, rules);
+    const kind = poster ? "video" : source?.kind;
+    const visible = !imagesOnly || (!!(source || poster) && inViewport(element));
+    // A playing video can lose its poster. Pair each bare player with at most one
+    // separate cover, in either DOM order. Never inspect the stream or its children.
+    if (kind === "video" && visible && (poster ? !source : source && !images.has(source.url))) {
+      const group =
+        element.closest('article, [role="article"], [role="link"], [role="group"], figure') ??
+        rootElement;
+      let slots = videoGroups.get(group);
+      if (!slots) {
+        slots = { players: [], covers: 0 };
+        videoGroups.set(group, slots);
+      }
+      if (poster) {
+        if (slots.covers > 0) {
+          slots.covers--;
+          return null;
+        }
+        if (media >= 4) return null;
+        out.thumbnail = { kind: "video" };
+        slots.players.push(out);
+        media++;
+      } else {
+        const player = slots.players.pop();
+        if (player) {
+          delete player.thumbnail;
+          media--;
+        } else {
+          slots.covers++;
+        }
       }
     }
-    // A poster is an image. Never walk or expose the video, its URL, or its sources.
+    const include =
+      visible && source && !images.has(source.url) && (kind === "avatar" ? avatars < 1 : media < 4);
+    if (include && kind) {
+      images.set(source.url, { node: out, kind });
+      if (kind === "avatar") avatars++;
+      else media++;
+    }
     if (poster) {
-      hasPoster = true;
-      out.tag = "img";
+      if (!include && !out.thumbnail) return null;
+      hasPreviewNodes = true;
+      return out;
+    }
+    if (imagesOnly) {
+      const children = walkChildren(element, depth, true);
+      if (!include && children.length === 0) return null;
+      hasPreviewNodes = true;
+      if (children.length > 0) out.children = children;
       return out;
     }
 
@@ -394,16 +458,19 @@ export function projectCardSnapshot(
     if (normalizedPath) out.path = normalizedPath;
 
     if (tag !== "img" && tag !== "br") {
-      const children: MutableSanitizedNode[] = [];
-      for (let child = element.firstChild; child !== null; child = child.nextSibling) {
-        const projected = walk(child, false, depth + 1);
-        if (walkOverflow) return null;
-        if (projected) children.push(projected);
-      }
+      const children = walkChildren(element, depth, false);
       if (children.length > 0) out.children = children;
     }
-
     return out;
+  }
+
+  function walkChildren(element: Element, depth: number, decorative: boolean) {
+    const children: MutableSanitizedNode[] = [];
+    for (let child = element.firstChild; child && !walkOverflow; child = child.nextSibling) {
+      const projected = walk(child, false, depth + 1, decorative);
+      if (projected) children.push(projected);
+    }
+    return children;
   }
 
   if (
@@ -415,6 +482,7 @@ export function projectCardSnapshot(
 
   const tree = walk(rootElement, true, 0);
   if (walkOverflow) {
+    if (rules) return projectCardSnapshot(rootElement, { ...config, readThumbnail: undefined });
     return {
       snapshot: null,
       bodyTruncated: false,
@@ -427,20 +495,27 @@ export function projectCardSnapshot(
   }
 
   let bytes = utf8Bytes(tree);
-  if (hasPoster && bytes > treeBudget) {
-    // A synthetic poster node must never displace a post that fits without it.
+  if (hasPreviewNodes && bytes > treeBudget) {
+    // A synthetic preview node must never displace a post that fits without it.
     return projectCardSnapshot(rootElement, { ...config, readThumbnail: undefined });
   }
   if (bytes <= treeBudget) {
     // Images use spare space only. Do not lose text or structural markers to a preview.
-    const available = treeBudget - bytes - images.size * 64;
-    const avatarBudget = Math.min(3072, Math.floor(available / 1024) * 1024);
+    const available = Math.max(0, treeBudget - bytes - images.size * (rules?.cache ? 128 : 64));
+    const avatarBudget = Math.min(4096, Math.floor(available / 1024) * 1024);
     const perImage = (available - avatars * avatarBudget) / Math.max(1, media);
     const mediaBudget = Math.min(18_432, Math.floor(perImage / 1024) * 1024);
     for (const [url, { node, kind }] of images) {
       const budget = kind === "avatar" ? avatarBudget : mediaBudget;
-      const dataUrl = budget >= 1024 ? config.readThumbnail?.(url, kind, budget) : undefined;
-      const thumbnail = dataUrl && dataUrl.length <= budget ? { kind, dataUrl } : { kind };
+      const preview = budget >= 1024 ? config.readThumbnail?.(url, kind, budget) : undefined;
+      const thumbnail: AppBrowserThumbnail =
+        preview?.dataUrl && preview.dataUrl.length <= budget
+          ? {
+              kind,
+              dataUrl: preview.dataUrl,
+              ...(rules?.cache && preview.ref && { ref: preview.ref }),
+            }
+          : { kind };
       const size = utf8Bytes(thumbnail) + ',"thumbnail":'.length;
       if (bytes + size <= treeBudget) {
         node.thumbnail = thumbnail;

@@ -25629,6 +25629,15 @@
       }
     ]
   ],
+  "e439d482bece808b": [
+    "Cette app peut enregistrer sur cet ordinateur des aperçus en haute résolution des images et des couvertures vidéo de",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
   "e4492a691453dc80": "La copie dans le presse-papiers n’est pas disponible ici. Ouvrez ou copiez manuellement ce lien de l’app hébergée sur l’appareil à connecter.",
   "e45109c8a2f99a65": "Garder les sujets de commit sous 60 caractères. Garder les descriptions de pull request courtes et simples.",
   "e45372c7581bd054": ["Zoomer sur ", ["name"]],

@@ -1,10 +1,12 @@
 /**
  * [INPUT]: Electron WebContents/BrowserWindow instances, shared BrowserSession partitions, and validated AppBrowserManifest declarations.
- * [OUTPUT]: Isolated App-owned Browser View session manager (primary + non-observable detail webviews), generation-gated sanitized snapshot forwarding, and shared-profile OAuth sign-in helper window.
+ * [OUTPUT]: Isolated App-owned Browser View session manager (primary + non-observable detail webviews), generation-gated card observation and local preview access, and shared-profile OAuth sign-in helper window.
  * [POS]: Separate from PreviewManager tabs; never registers virtual threads or exposes App webviews to preview_* automation tools.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { DesktopEnvironment } from "../../app/DesktopEnvironment.ts";
+import { createPreviewStore } from "./PreviewStore.ts";
 import {
   APP_BROWSER_MAX_SNAPSHOT_BYTES,
   matchBrowserPathTemplate,
@@ -29,6 +31,7 @@ import {
   DESKTOP_APP_BROWSER_SIGN_IN_CLOSED_CHANNEL,
 } from "../../ipc/channels.ts";
 import {
+  APP_BROWSER_CACHE_THUMBNAIL_CHANNEL,
   APP_BROWSER_OBSERVE_CONFIG_CHANNEL,
   APP_BROWSER_OBSERVE_EVENT_CHANNEL,
 } from "../../preview/GuestProtocol.ts";
@@ -91,6 +94,7 @@ interface AppBrowserSessionRecord {
   readonly profileId: string | undefined;
   readonly incognito: boolean;
   readonly manifest: AppBrowserManifest;
+  readonly previewScope: string | undefined;
   readonly allowedObservePaths: ReadonlySet<string>;
   readonly maxSnapshotBytes: number;
   generation: number;
@@ -105,6 +109,7 @@ interface AppBrowserSessionRecord {
 }
 
 export interface AppBrowserManagerDeps {
+  readonly previews?: ReturnType<typeof createPreviewStore>;
   readonly resolveWebContents: (id: number) => AppBrowserWebContentsLike | undefined;
   readonly resolveWindowFromWebContents: (
     contents: AppBrowserWebContentsLike,
@@ -184,6 +189,7 @@ export interface AppBrowserManagerService {
   readonly createSession: (input: {
     readonly sessionId: string;
     readonly ownerWebContentsId: number;
+    readonly appScope?: string;
     readonly environmentId: string;
     readonly profileId: string | undefined;
     readonly incognito: boolean;
@@ -230,6 +236,12 @@ export interface AppBrowserManagerService {
     readonly partition: string;
     readonly url: string;
   }) => boolean;
+  readonly cacheThumbnail: (senderId: number, payload: unknown) => string | null;
+  readonly readThumbnail: (
+    sessionId: string,
+    ownerWebContentsId: number,
+    ref: string,
+  ) => string | null;
   readonly handleGuestObserveEvent: (senderId: number, payload: unknown) => boolean;
   readonly dispose: () => void;
 }
@@ -736,6 +748,7 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
     createSession({
       sessionId,
       ownerWebContentsId,
+      appScope,
       environmentId,
       profileId,
       incognito,
@@ -799,6 +812,16 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
         incognito,
         manifest,
         allowedObservePaths,
+        previewScope:
+          appScope && !incognito && manifest.observe?.thumbnails?.cache
+            ? JSON.stringify([
+                environmentId,
+                profileId,
+                appScope,
+                manifest.origin,
+                manifest.observe.thumbnails.origin,
+              ])
+            : undefined,
         maxSnapshotBytes: Math.min(
           APP_BROWSER_MAX_SNAPSHOT_BYTES,
           manifest.observe?.maxSnapshotBytes ?? APP_BROWSER_MAX_SNAPSHOT_BYTES,
@@ -929,8 +952,31 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
     },
 
     handleGuestObserveEvent,
+    cacheThumbnail(senderId, payload) {
+      const session = sessions.get(primaryGuestToSession.get(senderId) ?? "");
+      if (
+        !session?.previewScope ||
+        session.primary?.webContentsId !== senderId ||
+        session.ownerContents.isDestroyed() ||
+        !session.observeGateOpen ||
+        !shouldObserveNow(session) ||
+        !payload ||
+        typeof payload !== "object" ||
+        !("generation" in payload) ||
+        payload.generation !== session.generation ||
+        !("bytes" in payload) ||
+        !(payload.bytes instanceof Uint8Array)
+      )
+        return null;
+      return deps.previews?.save(session.previewScope, payload.bytes) ?? null;
+    },
+    readThumbnail(sessionId, ownerWebContentsId, ref) {
+      const scope = getOwnedSession(sessionId, ownerWebContentsId)?.previewScope;
+      return scope ? (deps.previews?.read(scope, ref) ?? null) : null;
+    },
 
     dispose() {
+      deps.previews?.close();
       detachGuestIpc?.();
       for (const sessionId of Array.from(sessions.keys())) {
         closeSessionInternal(sessionId);
@@ -989,8 +1035,12 @@ export class AppBrowserManager extends Context.Service<
 export const layer = Layer.effect(
   AppBrowserManager,
   Effect.acquireRelease(
-    Effect.sync(() =>
-      createAppBrowserManager({
+    Effect.gen(function* () {
+      const environment = yield* DesktopEnvironment;
+      const manager = createAppBrowserManager({
+        previews: createPreviewStore(
+          environment.path.join(environment.stateDir, "electron", "browser-previews.sqlite"),
+        ),
         resolveWebContents: (id) =>
           webContents.fromId(id) as unknown as AppBrowserWebContentsLike | undefined,
         resolveWindowFromWebContents: (contents) =>
@@ -1002,10 +1052,19 @@ export const layer = Layer.effect(
             listener(event.sender.id, payload);
           };
           ipcMain.on(APP_BROWSER_OBSERVE_EVENT_CHANNEL, handler);
-          return () => ipcMain.removeListener(APP_BROWSER_OBSERVE_EVENT_CHANNEL, handler);
+          return () => {
+            ipcMain.removeListener(APP_BROWSER_OBSERVE_EVENT_CHANNEL, handler);
+            ipcMain.removeHandler(APP_BROWSER_CACHE_THUMBNAIL_CHANNEL);
+          };
         },
-      }),
-    ),
+      });
+      ipcMain.handle(APP_BROWSER_CACHE_THUMBNAIL_CHANNEL, (event, payload: unknown) =>
+        event.senderFrame === event.sender.mainFrame
+          ? manager.cacheThumbnail(event.sender.id, payload)
+          : null,
+      );
+      return manager;
+    }),
     (manager) => Effect.sync(() => manager.dispose()),
   ),
 );

@@ -93,6 +93,7 @@ export function createAppBrowserPreloadController(deps: {
   readonly win: Window;
   readonly doc: Document;
   readonly sendEvent: (event: AppBrowserObserveEvent) => void;
+  readonly cacheThumbnail?: (generation: number, bytes: Uint8Array) => Promise<string | null>;
 }) {
   const { win, doc, sendEvent } = deps;
   let active: ActiveObservation | null = null;
@@ -135,6 +136,19 @@ export function createAppBrowserPreloadController(deps: {
     });
   };
 
+  // Lazy images can finish loading or fade into view without a further DOM mutation.
+  const handleImageReady = (event: Event) => {
+    if (!active?.observe.thumbnails || !(event.target instanceof Element)) return;
+    if (
+      event.target.localName === "img" ||
+      event.target.localName === "video" ||
+      (event.type === "transitionend" &&
+        "propertyName" in event &&
+        event.propertyName === "opacity")
+    )
+      scheduleScan();
+  };
+
   const handleLifecycleUnload = () => {
     if (!active) return;
     const generation = active.generation;
@@ -154,6 +168,8 @@ export function createAppBrowserPreloadController(deps: {
     doc.addEventListener("focusin", scheduleScan, true);
     doc.addEventListener("focusout", scheduleScan, true);
     doc.addEventListener("visibilitychange", scheduleScan);
+    doc.addEventListener("load", handleImageReady, true);
+    doc.addEventListener("transitionend", handleImageReady, true);
     if (typeof MutationObserver !== "undefined" && doc.documentElement) {
       mutationObserver = new MutationObserver(scheduleScan);
       mutationObserver.observe(doc.documentElement, {
@@ -182,6 +198,8 @@ export function createAppBrowserPreloadController(deps: {
     doc.removeEventListener("focusin", scheduleScan, true);
     doc.removeEventListener("focusout", scheduleScan, true);
     doc.removeEventListener("visibilitychange", scheduleScan);
+    doc.removeEventListener("load", handleImageReady, true);
+    doc.removeEventListener("transitionend", handleImageReady, true);
   };
 
   const checkBlockReason = (obs: ActiveObservation): AppBrowserResetReason | null => {
@@ -255,7 +273,13 @@ export function createAppBrowserPreloadController(deps: {
       Math.round(win.innerHeight || doc.documentElement?.clientHeight || 0),
     );
     const currentVisible = new Set<Element>();
-    if (obs.observe.thumbnails) thumbnails ??= createCardThumbnailCache(scheduleScan);
+    if (obs.observe.thumbnails && !thumbnails) {
+      const save = deps.cacheThumbnail;
+      thumbnails = createCardThumbnailCache(
+        scheduleScan,
+        obs.observe.thumbnails.cache && save ? (bytes) => save(obs.generation, bytes) : undefined,
+      );
+    }
     const projectorConfig = {
       ...configFromObserveManifest(obs.origin, obs.observe),
       readThumbnail: thumbnails?.read,

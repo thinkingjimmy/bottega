@@ -263,6 +263,7 @@ const AppBrowserThumbnailKind = Schema.Literals(["avatar", "image", "video", "ca
 export type AppBrowserThumbnail = {
   readonly kind: typeof AppBrowserThumbnailKind.Type;
   readonly dataUrl?: string | undefined;
+  readonly ref?: string | undefined;
 };
 
 export const AppBrowserObserveManifest = Schema.Struct({
@@ -300,6 +301,7 @@ export const AppBrowserObserveManifest = Schema.Struct({
       paths: Schema.Array(
         Schema.Struct({ prefix: AppBrowserCanonicalPath, kind: AppBrowserThumbnailKind }),
       ).check(Schema.isMinLength(1), Schema.isMaxLength(16)),
+      cache: Schema.optionalKey(Schema.Literal(true)),
     }),
   ),
   maxSnapshotBytes: Schema.optionalKey(

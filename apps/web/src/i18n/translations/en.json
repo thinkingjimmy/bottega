@@ -25154,6 +25154,15 @@
       }
     ]
   ],
+  "e439d482bece808b": [
+    "It can save high-resolution previews of images and video covers from",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " on this computer."
+  ],
   "e4492a691453dc80": "Clipboard copy is unavailable here. Open or manually copy this hosted app link on the device you want to connect.",
   "e45109c8a2f99a65": "Keep commit subjects under 60 characters. Keep pull request descriptions short and plain.",
   "e45372c7581bd054": ["Zoom ", ["name"]],

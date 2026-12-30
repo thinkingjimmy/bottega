@@ -25485,6 +25485,15 @@
       }
     ]
   ],
+  "e439d482bece808b": [
+    "Puede guardar en este equipo vistas previas en alta resolución de imágenes y portadas de vídeos de",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
   "e4492a691453dc80": "Aquí no se puede copiar al portapapeles. Abre o copia manualmente este enlace de la app alojada en el dispositivo que quieres conectar.",
   "e45109c8a2f99a65": "Mantén los asuntos de los commits por debajo de 60 caracteres. Mantén las descripciones de las pull requests breves y sencillas.",
   "e45372c7581bd054": ["Zoom de ", ["name"]],

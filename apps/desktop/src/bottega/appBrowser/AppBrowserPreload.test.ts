@@ -7,6 +7,7 @@
 
 import type { AppBrowserObserveEvent, AppBrowserObserveManifest } from "@t3tools/contracts/bottega";
 import { afterEach, expect, it, vi } from "vite-plus/test";
+import { createCardThumbnailCache } from "./cardThumbnails.ts";
 import { createGuestNavigation } from "./GuestNavigation.ts";
 import { createAppBrowserPreloadController } from "./AppBrowserObserver.ts";
 
@@ -335,5 +336,102 @@ it("confirms a detail only once the requested card is visible on both axes", asy
   } finally {
     vi.unstubAllGlobals();
     controller.configure({ ...config, recording: false });
+  }
+});
+
+it.each([
+  '<img src="https://media.example/avatar/1">',
+  '<div style="background-image:url(https://media.example/avatar/1)"></div>',
+  '<div><span style="background-image:url(https://media.example/avatar/1)"></span></div>',
+])("observes a lazy avatar after %s fades in without another DOM mutation", (markup) => {
+  window.history.replaceState({}, "", "/feed");
+  document.body.innerHTML = `<main><div data-testid="feed"><article data-testid="card">
+    <a href="/alice/item/101">Post</a>${markup}
+  </article></div></main>`;
+  const image = document.querySelector("article > :last-child")!;
+  stubRect(image.closest("article")!, { top: 10, height: 100 });
+  const style = window.getComputedStyle;
+  let opacity = "0";
+  vi.spyOn(window, "getComputedStyle").mockImplementation((node) => {
+    const computed = style.call(window, node);
+    if (node === image) computed.opacity = opacity;
+    return computed;
+  });
+  const request = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(new Response(null, { status: 404 }));
+  const frame = vi.spyOn(window, "requestAnimationFrame").mockReturnValue(1);
+  const controller = createAppBrowserPreloadController({
+    win: window,
+    doc: document,
+    sendEvent: () => {},
+  });
+  controller.applyConfig({
+    active: true,
+    generation: 1,
+    origin: window.location.origin,
+    observe: {
+      ...observeManifest,
+      thumbnails: {
+        origin: "https://media.example",
+        paths: [{ prefix: "/avatar", kind: "avatar" }],
+      },
+    },
+  });
+  try {
+    expect(request).not.toHaveBeenCalled();
+    opacity = "1";
+    image.dispatchEvent(
+      Object.assign(new Event("transitionend", { bubbles: true }), { propertyName: "opacity" }),
+    );
+    frame.mock.calls.at(-1)?.[0](0);
+    expect(request).toHaveBeenCalledOnce();
+  } finally {
+    controller.stop();
+  }
+});
+
+it("publishes a poster immediately and keeps the same reference when its byte budget shrinks", async () => {
+  const pending = Promise.withResolvers<string>();
+  const started = Promise.withResolvers<void>();
+  const small = "data:image/webp;base64,AAAA";
+  const large = small + "A".repeat(1536);
+  const ref = "r".repeat(43);
+  vi.spyOn(globalThis, "fetch").mockImplementation(
+    async () => new Response("test", { headers: { "Content-Type": "image/png" } }),
+  );
+  vi.stubGlobal("createImageBitmap", async () => ({ width: 48, height: 48, close() {} }));
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    drawImage() {},
+  } as unknown as CanvasRenderingContext2D);
+  vi.spyOn(HTMLCanvasElement.prototype, "toDataURL")
+    .mockReturnValueOnce(large)
+    .mockReturnValue(small);
+  vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((cb) =>
+    cb(new Blob(["test"])),
+  );
+  const save = vi.fn(() => {
+    started.resolve();
+    return pending.promise;
+  });
+  let next = Promise.withResolvers<void>();
+  const cache = createCardThumbnailCache(() => next.resolve(), save);
+  const read = (budget: number) => cache.read("https://media.example/posters/1", "video", budget);
+  try {
+    read(2048);
+    await started.promise;
+    expect(read(2048)).toEqual({ dataUrl: large });
+    next = Promise.withResolvers<void>();
+    pending.resolve(ref);
+    await next.promise;
+    expect(read(2048)).toEqual({ dataUrl: large, ref });
+    next = Promise.withResolvers<void>();
+    read(1024);
+    await next.promise;
+    expect(read(1024)).toEqual({ dataUrl: small, ref });
+    expect(save).toHaveBeenCalledOnce();
+  } finally {
+    cache.dispose();
+    vi.unstubAllGlobals();
   }
 });
