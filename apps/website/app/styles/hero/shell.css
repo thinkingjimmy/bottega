@@ -46,6 +46,11 @@
   line-break: strict;
 }
 
+.hero-intro h1:lang(ja) {
+  font-size: clamp(1.5rem, 0.85rem + 2.75dvw, 3.55rem);
+  word-break: auto-phrase;
+}
+
 .hero-title-line {
   display: block;
 }

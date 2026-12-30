@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses Atelier Tactile tokens (--ground, --ink, --ink-2, --ink-3, --line, --cobalt, --green, --action-primary, --on-action-primary, --keycap-dark-face, --shadow-keycap-dark, --shadow-window, --drafting-dot, --font-display, --font-sans, --font-hand, --ease-spring, --site-max, --site-margin) and product window rules from ./workflow-showcase.css.
- * [OUTPUT]: Styles the R4-D2 homepage All-in-one section: single-line display heading with cobalt underline and Converging Bottega App Vessel, lede + keycap CTA row, 6-column cobalt hairline index rail, left-anchored infinite-loop gliding filmstrip, and per-slide terracotta Caveat sketch notes.
+ * [OUTPUT]: Styles the homepage All-in-one section: single-line display heading with brand-ink underline and interactive W1 Split Workspace Frame widget, lede + keycap CTA row, 6-column index rail, left-anchored infinite-loop gliding filmstrip, and per-slide Caveat sketch notes.
  * [POS]: Homepage-only All-in-one presentation imported by app/styles/routes/home.css after ./workflow-showcase.css.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -101,100 +101,279 @@
 
 .wfa-vessel-btn {
   position: relative;
-  display: inline-grid;
-  place-items: center;
+  display: inline-flex;
+  flex-direction: column;
   font-size: inherit;
   line-height: 1;
-  width: 1.32em;
-  height: 0.9em;
-  margin-inline-start: 0.14em;
+  width: 1.48em;
+  height: 0.88em;
+  margin-inline-start: 0.2em;
   padding: 0;
-  border: 0;
-  background: transparent;
+  border: 1px solid rgba(22, 22, 24, 0.16);
+  border-radius: 0.16em;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 1px rgba(16, 18, 22, 0.06),
+    0 4px 12px -2px rgba(0, 0, 0, 0.08),
+    0 14px 28px -10px rgba(0, 0, 0, 0.16);
+  overflow: hidden;
   vertical-align: middle;
-  transform: translateY(-0.08em);
+  transform: translateY(-0.06em) rotate(-3deg);
   cursor: pointer;
+  transition:
+    transform 280ms var(--ease-spring),
+    box-shadow 220ms ease;
 }
 
-.wfa-v-chip {
-  position: absolute;
-  width: 0.56em;
-  height: 0.56em;
-  border-radius: 0.15em;
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  color: #ffffff;
-  box-shadow: 0 4px 10px -3px rgba(16, 24, 40, 0.24);
+.wfa-title:lang(zh) .wfa-vessel-btn,
+.wfa-title:lang(ja) .wfa-vessel-btn {
+  margin-inline-start: 0.16em;
+  transform: translateY(-0.07em) rotate(-3deg);
+}
+
+[data-theme="dark"] .wfa-vessel-btn {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: #26262c;
+  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.68);
+}
+
+.wfa-vessel-btn:hover {
+  transform: translateY(-0.09em) rotate(-1deg) scale(1.05);
+}
+
+.wfa-vessel-btn:active {
+  transform: translateY(-0.02em) rotate(-2deg) scale(0.96);
+}
+
+.wfa-vessel-btn:focus-visible {
+  outline: 2px solid var(--cobalt);
+  outline-offset: 3px;
+}
+
+.wfa-v-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.045em;
+  height: 0.18em;
+  padding: 0 0.08em;
+  background: #f4f4f6;
+  border-bottom: 1px solid rgba(22, 22, 24, 0.08);
+}
+
+[data-theme="dark"] .wfa-v-head {
+  background: #303038;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+.wfa-v-dot {
+  display: block;
+  width: 0.058em;
+  height: 0.058em;
+  border-radius: 50%;
+}
+
+.wfa-v-dot--red {
+  background: #ff5f57;
+}
+
+.wfa-v-dot--amber {
+  background: #febc2e;
+}
+
+.wfa-v-dot--green {
+  background: #28c840;
+}
+
+.wfa-v-body {
+  display: flex;
+  flex: 1;
+  padding: 0.06em;
+  gap: 0.05em;
+  background: #fbfbfc;
+}
+
+[data-theme="dark"] .wfa-v-body {
+  background: #1e1e23;
+}
+
+.wfa-v-pane {
+  border-radius: 0.07em;
+  border: 1px solid rgba(22, 22, 24, 0.08);
+  transition:
+    flex 320ms var(--ease-spring),
+    background-color 220ms ease,
+    border-color 220ms ease;
+}
+
+[data-theme="dark"] .wfa-v-pane {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Pane 1: Plan specs */
+.wfa-v-pane--plan {
+  flex: 0.85;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.045em;
+  padding: 0.05em;
+  background: #f3f3f5;
+}
+
+[data-theme="dark"] .wfa-v-pane--plan {
+  background: #27272e;
+}
+
+.wfa-v-line {
+  display: block;
+  height: 0.05em;
+  border-radius: 99px;
+  background: rgba(22, 22, 24, 0.18);
+  transition: background-color 220ms ease;
+}
+
+[data-theme="dark"] .wfa-v-line {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.wfa-v-line--lead {
+  height: 0.055em;
+  width: 78%;
+  background: rgba(22, 22, 24, 0.42);
+}
+
+[data-theme="dark"] .wfa-v-line--lead {
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.wfa-v-line--full {
+  width: 100%;
+}
+
+.wfa-v-line--short {
+  width: 64%;
+}
+
+.wfa-vessel-btn[data-phase="plan"] .wfa-v-pane--plan {
+  flex: 1.75;
+  background: #18181b;
+  border-color: #18181b;
+}
+
+[data-theme="dark"] .wfa-vessel-btn[data-phase="plan"] .wfa-v-pane--plan {
+  background: #2f2f38;
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.wfa-vessel-btn[data-phase="plan"] .wfa-v-line--lead {
+  background: #ffffff;
+}
+
+.wfa-vessel-btn[data-phase="plan"] .wfa-v-line--full,
+.wfa-vessel-btn[data-phase="plan"] .wfa-v-line--short {
+  background: rgba(255, 255, 255, 0.5);
+}
+
+/* Pane 2: Design UI */
+.wfa-v-pane--design {
+  flex: 0.95;
+  display: flex;
+  flex-direction: column;
+  gap: 0.04em;
+  padding: 0.05em;
+  background: #f3f4f8;
+}
+
+[data-theme="dark"] .wfa-v-pane--design {
+  background: #27272e;
+}
+
+.wfa-v-bar {
+  display: block;
+  height: 0.16em;
+  width: 100%;
+  border-radius: 0.04em;
+  background: rgba(37, 99, 220, 0.42);
+  transition: background-color 220ms ease;
+}
+
+[data-theme="dark"] .wfa-v-bar {
+  background: rgba(92, 149, 255, 0.48);
+}
+
+.wfa-v-tiles {
+  display: flex;
+  flex: 1;
+  gap: 0.035em;
+}
+
+.wfa-v-tile {
+  display: block;
+  flex: 1;
+  border-radius: 0.03em;
+  background: #e6e8ef;
+  transition: background-color 220ms ease;
+}
+
+[data-theme="dark"] .wfa-v-tile {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.wfa-vessel-btn[data-phase="design"] .wfa-v-pane--design {
+  flex: 1.75;
+  background: #edf3ff;
+  border-color: var(--cobalt);
+}
+
+[data-theme="dark"] .wfa-vessel-btn[data-phase="design"] .wfa-v-pane--design {
+  background: rgba(92, 149, 255, 0.24);
+  border-color: var(--cobalt);
+}
+
+.wfa-vessel-btn[data-phase="design"] .wfa-v-bar {
+  background: var(--cobalt);
+}
+
+.wfa-vessel-btn[data-phase="design"] .wfa-v-tile {
+  background: #d7e5ff;
+}
+
+[data-theme="dark"] .wfa-vessel-btn[data-phase="design"] .wfa-v-tile {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+/* Pane 3: Verify build */
+.wfa-v-pane--verify {
+  flex: 0.8;
   display: grid;
   place-items: center;
-  transition: transform 280ms var(--ease-spring);
+  background: #f2f5f3;
+  color: rgba(22, 22, 24, 0.38);
 }
 
-.wfa-v-chip svg {
-  width: 0.29em;
-  height: 0.29em;
+[data-theme="dark"] .wfa-v-pane--verify {
+  background: #27272e;
+  color: rgba(255, 255, 255, 0.45);
 }
 
-.wfa-v-chip--canvas {
-  z-index: 1;
-  background: var(--cobalt);
-  transform: translate(-0.24em, 0.01em) rotate(-8deg);
-}
-
-.wfa-v-chip--verify {
-  z-index: 2;
-  background: #047857;
-  transform: translate(0.24em, 0.01em) rotate(8deg);
-}
-
-.wfa-vessel-btn[data-spread="true"] .wfa-v-chip--canvas {
-  transform: translate(-0.34em, -0.02em) rotate(-13deg);
-}
-
-.wfa-vessel-btn[data-spread="true"] .wfa-v-chip--verify {
-  transform: translate(0.34em, -0.02em) rotate(13deg);
-}
-
-.wfa-vessel-btn:hover .wfa-v-chip--canvas {
-  transform: translate(-0.4em, -0.03em) rotate(-15deg);
-}
-
-.wfa-vessel-btn:hover .wfa-v-chip--verify {
-  transform: translate(0.4em, -0.03em) rotate(15deg);
-}
-
-.wfa-v-app {
-  position: relative;
-  z-index: 3;
-  width: 0.8em;
-  height: 0.8em;
-  border-radius: 0.2em;
-  overflow: hidden;
-  background: #18181b;
-  box-shadow:
-    0 0 0 1.5px rgba(255, 255, 255, 0.92),
-    0 8px 18px -6px rgba(16, 24, 40, 0.36);
-  transition: transform 260ms var(--ease-spring);
-}
-
-[data-theme="dark"] .wfa-v-app {
-  box-shadow:
-    0 0 0 1.5px rgba(255, 255, 255, 0.24),
-    0 10px 22px -6px rgba(0, 0, 0, 0.68);
-}
-
-.wfa-v-app img {
+.wfa-v-pane--verify svg {
   display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  width: 0.28em;
+  height: 0.28em;
 }
 
-.wfa-vessel-btn:hover .wfa-v-app {
-  transform: scale(1.05);
+.wfa-vessel-btn[data-phase="verify"] .wfa-v-pane--verify {
+  flex: 1.55;
+  background: #e8f7f1;
+  border-color: #047857;
+  color: #047857;
 }
 
-.wfa-vessel-btn:active .wfa-v-app {
-  transform: scale(0.95);
+[data-theme="dark"] .wfa-vessel-btn[data-phase="verify"] .wfa-v-pane--verify {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: #10b981;
+  color: #34d399;
 }
 
 /* ── Row 2: Lede + Tactile Dark Keycap CTA ────────────────────────── */
@@ -637,8 +816,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wfa-v-chip,
-  .wfa-v-app,
+  .wfa-vessel-btn,
+  .wfa-v-pane,
+  .wfa-v-line,
+  .wfa-v-bar,
+  .wfa-v-tile,
   .wfa-cta,
   .wfa-cta svg,
   .wfa-rail-btn,
