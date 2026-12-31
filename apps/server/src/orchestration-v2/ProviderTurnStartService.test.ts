@@ -300,7 +300,9 @@ function startWithMissingWorktree(
           },
           getThread: () => Effect.succeed(projection.thread),
         }),
-        Layer.mock(ProviderSessionManager.ProviderSessionManagerV2)({}),
+        Layer.mock(ProviderSessionManager.ProviderSessionManagerV2)({
+          holdForTurnStart: (_hold, effect) => effect,
+        }),
         Layer.mock(ProviderAuthService.ProviderAuthService)({
           tryHandlePromptCommand: () => Effect.succeed(false),
         }),
@@ -1817,6 +1819,7 @@ function makeLocalCommandHarness(input: {
         }),
         Layer.mock(ProviderSessionManager.ProviderSessionManagerV2)({
           open,
+          holdForTurnStart: (_hold, effect) => effect,
           get: () =>
             Effect.succeed(
               input.previousTurn?.liveSession === false
@@ -1891,7 +1894,9 @@ function layerStartEffectWorker(
     Layer.provide(
       Layer.mergeAll(
         harness.layer,
-        Layer.mock(ProviderSessionManager.ProviderSessionManagerV2)({}),
+        Layer.mock(ProviderSessionManager.ProviderSessionManagerV2)({
+          holdForTurnStart: (_hold, effect) => effect,
+        }),
         Layer.mock(ProviderTurnControlService.ProviderTurnControlServiceV2)(control),
         Layer.mock(RunFinalizationService.RunFinalizationService)({}),
         Layer.mock(CheckpointRollbackService.CheckpointRollbackServiceV2)({}),

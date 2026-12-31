@@ -129,7 +129,7 @@ export interface AcpSpawnInput {
 const spawnExtendsEnv = (spawn: AcpSpawnInput): boolean =>
   spawn.extendEnv ?? spawn.env === undefined;
 
-/** A running agent. `beginTeardown` marks its coming exit as T3's own, not an OOM kill. */
+/** A running agent. `beginTeardown` marks its coming exit as Bottega's own, not an OOM kill. */
 export interface AcpAgentProcess {
   readonly child: ChildProcessSpawner.ChildProcessHandle;
   readonly beginTeardown: () => void;

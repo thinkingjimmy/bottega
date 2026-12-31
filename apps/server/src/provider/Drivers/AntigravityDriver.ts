@@ -125,7 +125,7 @@ const isAcpErrorDetails = Schema.is(Schema.Struct({ details: Schema.String }));
 /**
  * Threads that agree on this share a process. While agy connects a session's HTTP MCP servers it
  * starts no turn in any session, for up to 10 seconds, so a dead server only slows its own users.
- * T3's own address for a server differs per worktree, so its name counts there.
+ * Bottega's own address for a server differs per worktree, so its name counts there.
  */
 const sharedProcessKey = (
   executable: AntigravityInstallation.AntigravityExecutable,

@@ -54,7 +54,7 @@ export const antigravitySharesProcess = (input: {
     // Its credentials once stopped working an hour after sign-in. Idle release hides that
     // in a process of one thread, but not in a shared one, and nobody has tried it there yet.
     input.authMethod !== "agent-platform" &&
-    // agy runs a command server until its process ends, not until the session closes. T3 runs most
+    // agy runs a command server until its process ends, not until the session closes. Bottega runs most
     // of them itself, behind a URL. Those that start with every session stay with agy.
     !input.mcpServers.some((server) => "command" in server) &&
     parsed !== undefined &&

@@ -5732,6 +5732,7 @@
   "5af6e43fb2e80520": "redimensionner les images jointes",
   "5b357489bfef929c": "Maquette sans titre",
   "5b391681a87cebb2": "accès",
+  "5b3a4435a203a555": "Impossible de copier l’image de la vidéo",
   "5b447cf6a1f6c98e": "Fermer le document légal",
   "5b477f9fe68cfe61": ["Enregistré pour ", ["hosts"], "."],
   "5b54bfc50ee57e3a": "Pile",
@@ -7913,6 +7914,7 @@
   ],
   "7c3adb711cde1998": ["Crée ", ["path"]],
   "7c402f91e23efd0d": "En attente d'approbation",
+  "7c47ae41ef58ede0": "Copier l’image de la vidéo",
   "7c5a779c141d3cb2": [
     [
       "status",
