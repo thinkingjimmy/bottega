@@ -94,6 +94,7 @@ export function resolveArtifactBridgeAllowedTarget(
 }
 
 export function resolveArtifactWebViewBridgeConfig(input: {
+  readonly requireApproval?: boolean;
   readonly origin: ArtifactPreviewEntryOrigin | null;
   readonly threadState: SpaceArtifactThreadState;
   readonly shellOrigin?: string | undefined;
@@ -113,9 +114,9 @@ export function resolveArtifactWebViewBridgeConfig(input: {
     return {
       origin: "thread",
       hideCanvasAskUi: true,
-      blockSendToAgent: isSettled,
-      holdSendToAgent: false,
-      notifySendToAgent: isSettled,
+      blockSendToAgent: isSettled || !!input.requireApproval,
+      holdSendToAgent: !isSettled && !!input.requireApproval,
+      notifySendToAgent: isSettled || !!input.requireApproval,
       ...shared,
     };
   }
@@ -123,7 +124,7 @@ export function resolveArtifactWebViewBridgeConfig(input: {
   // Space / pinned sidebar / Home Dock: native top bar hosts the single unified "Ask agent" button.
   // Hide duplicate canvas Ask buttons & inline Ask inputs; hold Send to agent on non-active threads
   // so native can adopt/reopen a thread and replay the original feedback request once ready.
-  const isActive = input.threadState === "active";
+  const isActive = input.threadState === "active" && !input.requireApproval;
   return {
     origin: input.origin,
     hideCanvasAskUi: true,
@@ -166,6 +167,7 @@ export function buildResolveHeldArtifactRequestScript(
   replayId: string,
   action: "replay" | "discard",
   bridgeToken?: string,
+  recipient?: string,
 ): string {
   const idJson = JSON.stringify(replayId);
   const actionJson = JSON.stringify(action);
@@ -174,7 +176,7 @@ export function buildResolveHeldArtifactRequestScript(
   try {
     const resolver = globalThis.__bottegaResolveHeldRequest;
     if (typeof resolver === "function") {
-      resolver(${idJson}, ${actionJson}, ${tokenJson});
+      resolver(${idJson}, ${actionJson}, ${tokenJson}, ${JSON.stringify(recipient ?? "")});
     }
   } catch {}
 })();`;
@@ -598,12 +600,15 @@ export function buildArtifactWebViewBridgeScript(
     }
   }
 
-  function resolveLocalHeldRequest(replayId, action) {
+  function resolveLocalHeldRequest(replayId, action, recipient) {
     const entry = heldRequests.get(replayId);
     if (!entry) return false;
     heldRequests.delete(replayId);
     if (action === "replay") {
-      Promise.resolve(entry.origFetch(entry.input, entry.init)).then(entry.resolve, entry.reject);
+      const init = entry.init || {};
+      const headers = new Headers(init.headers || entry.input.headers);
+      if (recipient) headers.set("x-bottega-recipient", recipient);
+      Promise.resolve(entry.origFetch(entry.input, recipient ? { ...init, headers } : entry.init)).then(entry.resolve, entry.reject);
     } else {
       entry.resolve(makeBlockedResponse(win));
     }
@@ -628,9 +633,9 @@ export function buildArtifactWebViewBridgeScript(
 
   if (isTopWindow(win)) {
     Object.defineProperty(win, "__bottegaResolveHeldRequest", {
-      value: function bottegaResolveHeldRequest(replayId, action, expectedToken) {
+      value: function bottegaResolveHeldRequest(replayId, action, expectedToken, recipient) {
         if (!tokenMatches(expectedToken)) return false;
-        if (resolveLocalHeldRequest(replayId, action)) return true;
+        if (resolveLocalHeldRequest(replayId, action, recipient)) return true;
         const baseHref = win.location && win.location.href ? win.location.href : "";
         const editors = findVerifiedEditorIframes(doc, baseHref);
         let relayed = false;
@@ -641,6 +646,7 @@ export function buildArtifactWebViewBridgeScript(
               __bottegaArtifactResolveHeld: true,
               replayId,
               action,
+              recipient,
             })
           ) {
             relayed = true;
@@ -684,6 +690,7 @@ export function buildArtifactWebViewBridgeScript(
         resolveLocalHeldRequest(
           data.replayId,
           data.action === "replay" ? "replay" : "discard",
+          data.recipient,
         );
         return;
       }

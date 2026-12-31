@@ -365,6 +365,8 @@ const RPC_AGGREGATES = {
   // bottega: Preflight uses the same scope as structured generation.
   [WS_METHODS.appsResolveAiSelections]: "apps",
   [WS_METHODS.appsAiCall]: "apps",
+  // bottega: Task consent uses the same app access as launch.
+  [WS_METHODS.appsResolveAgent]: "apps",
   [WS_METHODS.appsAgentRun]: "apps",
   [WS_METHODS.appsGetSettings]: "apps",
   [WS_METHODS.appsSetSettings]: "apps",

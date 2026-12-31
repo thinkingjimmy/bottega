@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// bottega: Bind this request to the AI services approved on the device.
+import { authorizeGit } from "../apps/privacy/gitSharing";
 import { uuidv4 } from "../../lib/uuid";
 import * as Dialog from "../../components/ui/Dialog";
 import { useNavigation } from "@react-navigation/native";
@@ -97,8 +99,12 @@ export function DraftThreadHeader(props: {
         },
         onRunAction: async (input) => {
           if (!canWriteGit || !props.cwd) return null;
+          // bottega: Drafts can run the same Git actions as saved conversations.
+          const permission = await authorizeGit(environmentId, props.project.id, input);
+          if (!permission) return null;
           const result = await runAction({
             ...input,
+            ...permission,
             projectId: props.project.id,
             actionId: uuidv4(),
           });

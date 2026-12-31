@@ -123,7 +123,7 @@ export function usePublishedAppAi(environmentId: EnvironmentId, app: AppDetail, 
       aiSharing.request({
         environmentId,
         projectId: app.projectId,
-        appId: app.appId,
+        app: { projectId: app.projectId, appId: app.appId },
         modelSelection: binding.expectedSelection,
         purpose: "app",
       }),

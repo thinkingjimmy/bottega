@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { ApprovedAi } from "@t3tools/contracts/bottega";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { EnvironmentAuthorizationError } from "@t3tools/contracts/auth";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
@@ -287,6 +289,7 @@ function base64(bytes: Uint8Array): string {
 const migrationWarningParams = Schema.decodeUnknownSync(AppMigrationWarningInput);
 
 export type AppBridgeOptions = {
+  authorizeTask?: (selection: ModelSelection) => Promise<ApprovedAi | null | undefined>;
   rpc: ReturnType<typeof createAppRpc>["bridgeRpc"];
   messages: BridgeMessages;
   taskStatus: (threadId: ThreadId) => Atom.Atom<string | undefined>;
@@ -955,13 +958,13 @@ export function createAppBridge(input: AppBridgeOptions) {
           throw failed("NOT_GRANTED", "Installed Apps cannot call AI providers.");
         }
         return structured(active, params);
-      case "agent.run":
+      case "agent.run": {
         if (dbTarget.kind === "appData") {
           throw failed("NOT_GRANTED", "Installed Apps cannot run agents.");
         }
-        return call(bridgeRpc.agentRun, {
+        const task = agentParams(params);
+        const target = {
           ...ref,
-          ...agentParams(params),
           ...(app.activationId
             ? {
                 document: {
@@ -974,7 +977,18 @@ export function createAppBridge(input: AppBridgeOptions) {
                 },
               }
             : {}),
-        });
+        };
+        if (!input.authorizeTask) return call(bridgeRpc.agentRun, { ...target, ...task });
+        const { epoch } = active;
+        const current = () =>
+          channel === active && active.epoch === epoch && !active.context.paused;
+        const selection = await call(bridgeRpc.resolveAgent, target);
+        const approvedAi = current() && (await input.authorizeTask(selection));
+        if (approvedAi === null && current())
+          throw failed("consent_cancelled", "The task was cancelled.");
+        if (!approvedAi || !current()) throw failed("NOT_GRANTED", "The task was not sent.");
+        return call(bridgeRpc.agentRun, { ...target, ...task, approvedAi });
+      }
       case "assets.renew":
         if (!(await input.renewAccess()))
           throw failed("host_unavailable", "Could not renew the App's resource access.");

@@ -148,6 +148,10 @@ export function createAppRpc<R, E>(
     label: "bottega:apps:ai-call",
     tag: WS_METHODS.appsAiCall,
   });
+  const resolveAgent = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:apps:resolve-agent",
+    tag: WS_METHODS.appsResolveAgent,
+  });
   const agentRun = createEnvironmentRpcCommand(runtime, {
     label: "bottega:apps:agent-run",
     tag: WS_METHODS.appsAgentRun,
@@ -730,6 +734,7 @@ export function createAppRpc<R, E>(
       searchProjectFiles,
       dbChanges,
       aiCall,
+      resolveAgent,
       agentRun,
     },
   };

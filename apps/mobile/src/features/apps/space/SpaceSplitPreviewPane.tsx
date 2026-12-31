@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { aiSharing } from "../privacy/aiSharing";
 import { useAtomValue } from "@effect/atom-react";
 import { StackActions, useIsFocused, useNavigation } from "@react-navigation/native";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
@@ -547,6 +548,7 @@ function SpaceSplitArtifactPreview(props: {
     allowedTarget !== undefined
       ? (buildArtifactWebViewBridgeScript(
           resolveArtifactWebViewBridgeConfig({
+            requireApproval: aiSharing.deferUploads,
             origin: collaboration.origin,
             threadState: collaboration.threadState,
             shellOrigin: allowedTarget.origin,
