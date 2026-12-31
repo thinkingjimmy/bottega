@@ -19,6 +19,8 @@ const state = vi.hoisted(() => ({
   providers: null as unknown as Atom.Writable<ReadonlyArray<ServerProvider>>,
   providerAuthQuery: null as unknown,
   providerAuth: null as ProviderAuthState | null,
+  // bottega: Allow simulating failed provider auth queries for legacy managed Codex CLI recovery.
+  providerAuthError: null as string | null,
   settings: null as unknown as UnifiedSettings,
   canManageProviders: true,
   canWriteSettings: true,
@@ -91,7 +93,8 @@ vi.mock(import("../../state/query"), async (original) => ({
   ...(await original()),
   useEnvironmentQuery: ((query: unknown) => ({
     data: query === state.providerAuthQuery ? state.providerAuth : null,
-    error: null,
+    // bottega: Surface simulated provider auth query error.
+    error: query === state.providerAuthQuery ? state.providerAuthError : null,
     isPending: false,
     refresh: vi.fn(),
   })) as never,
@@ -229,6 +232,8 @@ async function setup() {
   state.canWriteSettings = true;
   state.searchTargetId = null;
   state.providerAuth = null;
+  // bottega: Reset simulated provider auth query error between tests.
+  state.providerAuthError = null;
   state.readEnvironmentIds = [];
   state.updateEnvironmentIds = [];
   state.mutationEnvironmentIds = [];
@@ -375,9 +380,18 @@ describe("EnvironmentProviderSettings routing", () => {
         setup: { canAuthenticate: true, canInstall: true },
       },
     ]);
-    await using _screen = await render(panel({ openInstanceId: codexId }));
-    await expect.element(page.getByRole("button", { name: "Reconnect account" })).toBeVisible();
-    await userEvent.click(page.getByRole("button", { name: "Use existing CLI" }).element());
+    {
+      await using _screen = await render(panel({ openInstanceId: codexId }));
+      await expect.element(page.getByRole("button", { name: "Reconnect account" })).toBeVisible();
+      // bottega: Saved-profile reconnect omits Use a different account and Continue with ChatGPT while hidden.
+      if (isHidden("codex-chatgpt-managed")) {
+        await userEvent.click(page.getByRole("button", { name: "Reconnect account" }));
+        expect(page.getByText("Use a different account").query()).toBeNull();
+        expect(page.getByRole("button", { name: "Continue with ChatGPT" }).query()).toBeNull();
+        await userEvent.keyboard("{Escape}");
+      }
+      await userEvent.click(page.getByRole("button", { name: "Use existing CLI" }).element());
+    }
 
     expect(state.mutateProviderInstance).toHaveBeenCalledWith(
       {
@@ -391,6 +405,39 @@ describe("EnvironmentProviderSettings routing", () => {
       },
       {},
     );
+
+    // bottega: Legacy managed Codex without saved accounts, when signed in, or when setup queries fail keeps Use existing CLI reachable and hides Continue with ChatGPT.
+    if (isHidden("codex-chatgpt-managed")) {
+      state.providerAuth = { ...state.providerAuth, methods: [] };
+      {
+        await using _screen = await render(panel({ openInstanceId: codexId }));
+        expect(page.getByRole("button", { name: "Continue with ChatGPT" }).query()).toBeNull();
+        await expect.element(page.getByRole("button", { name: "Use existing CLI" })).toBeVisible();
+      }
+      await setProviders([
+        {
+          ...provider(),
+          auth: { status: "authenticated", subscriptionSharing: true, profileId: "work" },
+          setup: { canAuthenticate: true, canInstall: true },
+        },
+      ]);
+      {
+        await using _screen = await render(panel({ openInstanceId: codexId }));
+        await expect.element(page.getByRole("button", { name: "Use existing CLI" })).toBeVisible();
+      }
+      state.providerAuthError = "Setup status unavailable";
+      await setProviders([
+        {
+          ...provider(),
+          auth: { status: "unauthenticated" },
+          setup: { canAuthenticate: true, canInstall: true },
+        },
+      ]);
+      {
+        await using _screen = await render(panel({ openInstanceId: codexId }));
+        await expect.element(page.getByRole("button", { name: "Use existing CLI" })).toBeVisible();
+      }
+    }
   });
 
   it("keeps the enable switch and removal menu outside the setup gate when enabling and disabling an uninstalled provider", async () => {
@@ -568,6 +615,34 @@ describe("EnvironmentProviderSettings routing", () => {
         .element(page.getByText("Its CLI can’t start. A file it needs is missing."))
         .toBeVisible();
       await expect.element(page.getByRole("button", { name: "Details" })).toBeVisible();
+    }
+
+    // bottega: Broken Codex CLI keeps Repair CLI and hides Continue with ChatGPT while codex-chatgpt-managed is hidden.
+    if (isHidden("codex-chatgpt-managed")) {
+      const codex = ProviderDriverKind.make("codex");
+      state.settings = {
+        ...DEFAULT_UNIFIED_SETTINGS,
+        providerInstances: {
+          [codexId]: {
+            driver: codex,
+            enabled: true,
+            config: { enabled: true, setupMode: "existing" },
+          },
+        },
+      };
+      await setProviders([
+        {
+          ...provider(),
+          installed: true,
+          version: null,
+          status: "error",
+          auth: { status: "unknown" },
+          message: "spawn /usr/local/bin/codex ENOENT: missing binary",
+        },
+      ]);
+      await using _screen = await render(panel({ openInstanceId: codexId }));
+      await expect.element(page.getByText("Repair CLI")).toBeVisible();
+      expect(page.getByRole("button", { name: "Continue with ChatGPT" }).query()).toBeNull();
     }
   });
 });

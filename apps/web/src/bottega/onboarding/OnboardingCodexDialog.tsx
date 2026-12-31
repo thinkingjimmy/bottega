@@ -1,10 +1,11 @@
 /**
- * [INPUT]: Codex onboarding state props from CodexSetupSection, AgentSetupDialogParts, ChatGptConnectionButton, Dialog primitives, ManagedControl.
+ * [INPUT]: Codex onboarding state props from CodexSetupSection, bottegaFeatures, AgentSetupDialogParts, ChatGptConnectionButton, Dialog primitives, ManagedControl.
  * [OUTPUT]: OnboardingCodexChoiceDialog, OnboardingCodexInstallDialog, OnboardingCodexWaitingDialog, OnboardingCodexErrorDialog, OnboardingCodexStatusDialog — Scheme A standard dialog views for Codex setup.
  * [POS]: apps/web/src/bottega/onboarding's Codex presentation so inherited CodexSetupSection stays minimal while matching Settings dialogs.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { CircleAlertIcon, ExternalLinkIcon, TerminalIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
 import { useState, type FormEvent, type ReactNode } from "react";
@@ -33,7 +34,7 @@ export function OnboardingCodexStatusDialog({
   statusDescription,
 }: {
   readonly title: string;
-  readonly description: ReactNode;
+  readonly description?: ReactNode;
   readonly statusTitle: ReactNode;
   readonly statusBadge?: ReactNode;
   readonly statusDescription: ReactNode;
@@ -44,7 +45,7 @@ export function OnboardingCodexStatusDialog({
         driver={CODEX_DRIVER}
         agent="Codex"
         title={title}
-        description={description}
+        description={isHidden("codex-chatgpt-managed") ? undefined : description}
       />
       <DialogPanel>
         <AgentSetupInfoCard
@@ -60,6 +61,7 @@ export function OnboardingCodexStatusDialog({
 export function OnboardingCodexChoiceDialog({
   title,
   description,
+  hasSavedAccount = false,
   chatGptLabel,
   chatGptDescription,
   chatGptDisabled,
@@ -74,7 +76,8 @@ export function OnboardingCodexChoiceDialog({
   onSelectExistingCli,
 }: {
   readonly title: string;
-  readonly description: ReactNode;
+  readonly description?: ReactNode;
+  readonly hasSavedAccount?: boolean | undefined;
   readonly chatGptLabel: ReactNode;
   readonly chatGptDescription: ReactNode;
   readonly chatGptDisabled: boolean;
@@ -89,10 +92,14 @@ export function OnboardingCodexChoiceDialog({
   readonly onSelectExistingCli: () => void;
 }) {
   const gt = useGT();
+  const hideManagedChatGpt = isHidden("codex-chatgpt-managed");
+  const showExistingCli = allowExistingCli && (hideManagedChatGpt || !hasSavedAccount);
+  const hideChatGpt = hideManagedChatGpt && !hasSavedAccount && showExistingCli;
+  const shownSecondaryAction = hideManagedChatGpt ? null : secondaryAction;
   const [choice, setChoice] = useState<"managed" | "existing">(() =>
-    chatGptDenial && allowExistingCli ? "existing" : "managed",
+    (chatGptDenial || hideManagedChatGpt) && showExistingCli ? "existing" : "managed",
   );
-  const selected = allowExistingCli ? choice : "managed";
+  const selected = hideChatGpt ? "existing" : showExistingCli ? choice : "managed";
 
   return (
     <>
@@ -100,10 +107,12 @@ export function OnboardingCodexChoiceDialog({
         driver={CODEX_DRIVER}
         agent="Codex"
         title={title}
-        description={description}
+        description={hideManagedChatGpt ? undefined : description}
       />
       <DialogPanel>
-        {allowExistingCli ? (
+        {hideChatGpt ? (
+          <AgentSetupInfoCard title={existingCliLabel} description={existingCliDescription} />
+        ) : showExistingCli ? (
           <div className="grid gap-2" role="radiogroup" aria-label={gt`Codex setup method`}>
             <ManagedControl reason={chatGptDenial}>
               <button
@@ -181,10 +190,10 @@ export function OnboardingCodexChoiceDialog({
           </p>
         ) : null}
       </DialogPanel>
-      <DialogFooter className={secondaryAction ? "sm:justify-start" : undefined}>
-        {secondaryAction}
-        {secondaryAction ? <span className="flex-1" /> : null}
-        {selected === "existing" && allowExistingCli ? (
+      <DialogFooter className={shownSecondaryAction ? "sm:justify-start" : undefined}>
+        {shownSecondaryAction}
+        {shownSecondaryAction ? <span className="flex-1" /> : null}
+        {selected === "existing" && showExistingCli ? (
           <DialogAction disabled={existingCliDisabled} onClick={onSelectExistingCli}>
             <TerminalIcon className="size-3.5" />
             {existingCliLabel}
@@ -379,6 +388,8 @@ export function OnboardingCodexErrorDialog({
   title,
   errorTitle,
   error,
+  hasSavedAccount = false,
+  existingCli,
   retryLabel,
   retryDisabled,
   onRetry,
@@ -386,12 +397,24 @@ export function OnboardingCodexErrorDialog({
   readonly title: string;
   readonly errorTitle: string;
   readonly error: string;
+  readonly hasSavedAccount?: boolean | undefined;
+  readonly existingCli?:
+    | {
+        readonly disabled: boolean;
+        readonly prefer: boolean;
+        readonly onSelect: () => void;
+      }
+    | undefined;
   readonly retryLabel: ReactNode;
   readonly retryDisabled: boolean;
   readonly onRetry: () => void;
 }) {
   const gt = useGT();
   const { copyToClipboard, isCopied } = useCopyToClipboard();
+  const hideManagedChatGpt = isHidden("codex-chatgpt-managed");
+  const cliPrimary =
+    existingCli !== undefined && (existingCli.prefer || (hideManagedChatGpt && !hasSavedAccount));
+  const showCliSecondary = existingCli !== undefined && hideManagedChatGpt && !cliPrimary;
   return (
     <>
       <AgentDialogHeader
@@ -414,13 +437,31 @@ export function OnboardingCodexErrorDialog({
           {isCopied ? gt`Copied` : gt`Copy error`}
         </Button>
         <span className="flex-1" />
-        <ChatGptConnectionButton
-          data-slot="dialog-action"
-          disabled={retryDisabled}
-          onClick={onRetry}
-        >
-          {retryLabel}
-        </ChatGptConnectionButton>
+        {cliPrimary ? (
+          <DialogAction disabled={existingCli.disabled} onClick={existingCli.onSelect}>
+            <TerminalIcon className="size-3.5" />
+            <T>Use existing CLI</T>
+          </DialogAction>
+        ) : (
+          <>
+            {showCliSecondary ? (
+              <Button
+                variant="outline"
+                disabled={existingCli.disabled}
+                onClick={existingCli.onSelect}
+              >
+                <T>Use existing CLI</T>
+              </Button>
+            ) : null}
+            <ChatGptConnectionButton
+              data-slot="dialog-action"
+              disabled={retryDisabled}
+              onClick={onRetry}
+            >
+              {retryLabel}
+            </ChatGptConnectionButton>
+          </>
+        )}
       </DialogFooter>
     </>
   );

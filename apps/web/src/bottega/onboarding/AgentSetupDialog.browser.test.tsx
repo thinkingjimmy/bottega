@@ -9,10 +9,12 @@ import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ProviderAuthState, ProviderInstallState } from "@t3tools/contracts/providerSetup";
 import type { ServerProvider } from "@t3tools/contracts/server";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { act, render } from "../../../test/render";
+import { CodexSetupSection } from "../../components/settings/CodexSetupSection";
 
 const setup = vi.hoisted(() => ({
   auth: null as ProviderAuthState | null,
@@ -495,9 +497,13 @@ describe("AgentSetupDialog & GuidedAgentSetup", () => {
     // Open Other ways native Menu and verify method choices + terminal separator item.
     await userEvent.click(page.getByRole("button", { name: "Other ways" }));
     await expect.element(page.getByRole("menuitem", { name: "Use OpenAI API key" })).toBeVisible();
-    await expect
-      .element(page.getByRole("menuitem", { name: "Bottega built-in Codex" }))
-      .toBeVisible();
+    if (isHidden("codex-chatgpt-managed")) {
+      expect(page.getByRole("menuitem", { name: "Bottega built-in Codex" }).query()).toBeNull();
+    } else {
+      await expect
+        .element(page.getByRole("menuitem", { name: "Bottega built-in Codex" }))
+        .toBeVisible();
+    }
     await expect.element(page.getByRole("menuitem", { name: "Sign in in terminal" })).toBeVisible();
     await userEvent.keyboard("{Escape}");
 
@@ -521,9 +527,13 @@ describe("AgentSetupDialog & GuidedAgentSetup", () => {
       .element(page.getByText("Device code sign-in is turned off in ChatGPT"))
       .toBeVisible();
     await expect.element(page.getByRole("button", { name: /Use OpenAI API key/ })).toBeVisible();
-    await expect
-      .element(page.getByRole("button", { name: /Use Bottega's built-in Codex/ }))
-      .toBeVisible();
+    if (isHidden("codex-chatgpt-managed")) {
+      expect(page.getByRole("button", { name: /Use Bottega's built-in Codex/ }).query()).toBeNull();
+    } else {
+      await expect
+        .element(page.getByRole("button", { name: /Use Bottega's built-in Codex/ }))
+        .toBeVisible();
+    }
     await expect.element(page.getByRole("button", { name: "Try device code again" })).toBeVisible();
 
     // Transition to credentials form and submit an API key.
@@ -764,7 +774,7 @@ describe("AgentSetupDialog & GuidedAgentSetup", () => {
     });
   });
 
-  it("offers built-in Codex during fresh install and surfaces save failures inline", async () => {
+  it("gates built-in Codex during fresh install and surfaces save failures inline when shown", async () => {
     resetMocks();
     const onSwitchToManagedCodex = vi.fn(async () => "Could not save Codex setup. Disk full");
 
@@ -780,6 +790,13 @@ describe("AgentSetupDialog & GuidedAgentSetup", () => {
       ),
     );
 
+    if (isHidden("codex-chatgpt-managed")) {
+      expect(page.getByRole("button", { name: "Use built-in Codex" }).query()).toBeNull();
+      await expect.element(page.getByRole("button", { name: "Install Codex" })).toBeVisible();
+      expect(onSwitchToManagedCodex).not.toHaveBeenCalled();
+      return;
+    }
+
     const builtInBtn = page.getByRole("button", { name: "Use built-in Codex" });
     await expect.element(builtInBtn).toBeVisible();
     await userEvent.click(builtInBtn);
@@ -789,6 +806,47 @@ describe("AgentSetupDialog & GuidedAgentSetup", () => {
       .element(page.getByRole("alert"))
       .toHaveTextContent("Could not save Codex setup. Disk full");
     await expect.element(page.getByRole("button", { name: "Install Codex" })).toBeVisible();
+  });
+
+  it("retries switching to existing CLI on onboarding save failures without starting managed setup", async () => {
+    resetMocks();
+    const onModeChange = vi.fn();
+    await using _screen = await render(
+      <AgentSetupDialog
+        driver={codexDriver}
+        agent="Codex"
+        action={{ label: "setUp", tone: "none", opens: "setup" }}
+        reason={null}
+        setupPanel={
+          <CodexSetupSection
+            presentation="onboarding"
+            environmentId={environmentId}
+            instanceId={codexId}
+            provider={makeProvider({
+              instanceId: codexId,
+              driver: codexDriver,
+              installed: false,
+              auth: { status: "unauthenticated", subscriptionSharing: true },
+              setup: { canInstall: true, canAuthenticate: true },
+            })}
+            mode="managed"
+            enabled
+            externalError="Could not save Codex setup. Disk full"
+            onModeChange={onModeChange}
+          />
+        }
+        onCheckAgain={vi.fn(async () => undefined)}
+        onClose={vi.fn()}
+      />,
+    );
+
+    await expect.element(page.getByText("Could not save Codex setup. Disk full")).toBeVisible();
+    expect(page.getByRole("button", { name: "Try again" }).query()).toBeNull();
+    await userEvent.click(page.getByRole("button", { name: "Use existing CLI" }));
+
+    expect(onModeChange).toHaveBeenCalledWith("existing");
+    expect(setup.startInstall).not.toHaveBeenCalled();
+    expect(setup.startAuth).not.toHaveBeenCalled();
   });
 
   it("cancels only the sign-in flow started by this dialog when closed", async () => {

@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Environment/instance identifiers, ProviderInstanceConfig, live ServerProvider, managed policy, and the queued provider instance update callback.
+ * [INPUT]: Environment/instance identifiers, ProviderInstanceConfig, live ServerProvider, managed policy, bottegaFeatures, and the queued provider instance update callback.
  * [OUTPUT]: useProviderSetupOrchestration — encapsulates Bottega's Settings provider setup layout flags, managed-policy lock checks, built-in Codex switching, and Antigravity Gemini API key switching.
  * [POS]: apps/web/src/bottega/settings hook consumed by inherited ProviderSettingsPanel via a single call so upstream Settings code stays thin.
  * [PROTOCOL]: Update this header when making changes.
@@ -14,6 +14,7 @@ import type {
   ProviderInstanceConfig,
 } from "@t3tools/contracts/providerInstance";
 import type { ServerProvider } from "@t3tools/contracts/server";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useGT } from "gt-react";
 import { useState } from "react";
 
@@ -46,6 +47,8 @@ export function useProviderSetupOrchestration({
   const antigravityAuthMethodLocked =
     driver === "antigravity" && (lockedFields?.includes("config.authMethod") ?? false);
 
+  const allowManagedCodex = !isHidden("codex-chatgpt-managed") && !codexSetupModeLocked;
+
   const switchToBuiltInCodex = async (): Promise<string | null> => {
     const saved = await onUpdate(withCodexSetupMode(instance, "managed"));
     if (!saved) return gt`Could not save Codex setup.`;
@@ -73,9 +76,9 @@ export function useProviderSetupOrchestration({
       startChatGptSignIn && !isManagedCodexProvider(liveProvider) ? undefined : liveProvider,
     accountFirst: !readOnly && liveProvider?.auth.status === "authenticated",
     onUseBuiltInCodex:
-      codexSetupMode === "existing" && !codexSetupModeLocked ? switchToBuiltInCodex : undefined,
+      codexSetupMode === "existing" && allowManagedCodex ? switchToBuiltInCodex : undefined,
     onRepairUseBuiltIn:
-      driver === "codex" && !codexSetupModeLocked
+      driver === "codex" && allowManagedCodex
         ? () => {
             void switchToBuiltInCodex();
           }
