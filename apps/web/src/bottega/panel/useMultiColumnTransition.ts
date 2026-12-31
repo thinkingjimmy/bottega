@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Multi-column layout state (threadKey, cardsActive, shelfActive, columnIds, fractions, minimizedCardIds) and settled callback.
- * [OUTPUT]: Final grid measurements and interruptible transitions for conversations and tool cards.
+ * [OUTPUT]: Grid measurements and interruptible transitions with matching frames for departing cards.
  * [POS]: Drives layout motion for MultiColumnWorkspaceShell without causing extra React re-renders or touching App iframe DOM nodes.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,6 +11,7 @@ import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { useClientSettings } from "~/hooks/useSettings";
 import { usePanelAnimationSettings } from "~/panelAnimations";
 
+import { MULTI_COLUMN_CARD_FRAME_CLASS } from "./insetPanelFrame";
 import {
   computeColumnWidthsFromFractions,
   MULTI_COLUMN_TRANSITION_EASING,
@@ -106,8 +107,7 @@ function createGhostElement(doc: Document, ghost: MultiColumnExitGhost): HTMLSpa
   const el = doc.createElement("span");
   el.setAttribute("aria-hidden", "true");
   el.dataset.multiColumnExitGhost = ghost.id;
-  el.className =
-    "pointer-events-none absolute rounded-xl border border-border/80 bg-background/85 surface-grain shadow-sm/5";
+  el.className = `pointer-events-none absolute bg-background/85 ${MULTI_COLUMN_CARD_FRAME_CLASS}`;
   el.style.left = `${ghost.leftPx}px`;
   el.style.top = `${ghost.topPx}px`;
   el.style.width = `${ghost.widthPx}px`;
