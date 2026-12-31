@@ -2,7 +2,7 @@
 
 /**
  * [INPUT]: Uses the localized Chat, Canvas concept labels, and product icons.
- * [OUTPUT]: Exports the workspace transcript and the shared Canvas attachment.
+ * [OUTPUT]: Exports the workspace transcript, responsive board links, and the shared Canvas attachment.
  * [POS]: Renders chat turns, Canvas attachment links, and work summaries.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -50,15 +50,17 @@ export function ProductTranscript({
         </p>
         {artifact ? (
           <>
-            <ul className={compact ? "compact-artifact-list" : undefined}>
+            <ul className={compact ? "compact-artifact-list" : "artifact-board-list"}>
               {artifact.boards.map(({ id, title, description }) => (
-                <li key={title}>
-                  <strong>{title}</strong>
-                  {compact ? null : <> {description}</>}
+                <li key={id}>
+                  <span>
+                    <strong>{title}</strong>
+                    {compact ? null : <> {description}</>}
+                  </span>
                   {onOpenArtifact ? (
                     <ArtifactLink
                       label={artifact.viewDesign}
-                      accessibleLabel={`${artifact.viewDesign} · ${title}`}
+                      boardTitle={title}
                       onClick={() => onOpenArtifact(id)}
                     />
                   ) : null}
@@ -116,17 +118,23 @@ export function CanvasAttachment({ title, onOpen }: { title: string; onOpen?: ()
 
 function ArtifactLink({
   label,
-  accessibleLabel,
+  boardTitle,
   onClick,
 }: {
   label: string;
-  accessibleLabel?: string;
+  boardTitle?: string;
   onClick: () => void;
 }) {
   return (
-    <button type="button" className="artifact-link" onClick={onClick} aria-label={accessibleLabel}>
+    <button
+      type="button"
+      className="artifact-link"
+      onClick={onClick}
+      aria-label={boardTitle ? `${label} · ${boardTitle}` : undefined}
+    >
       <Stroke d={D.arrowUpRight} size={13} width={1.8} />
-      {label}
+      <span>{label}</span>
+      {boardTitle ? <span className="artifact-board-name">{boardTitle}</span> : null}
     </button>
   );
 }

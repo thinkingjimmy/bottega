@@ -134,11 +134,13 @@ h3 {
   transform: translateY(0);
 }
 
-.site-header:has(.nav-menu[open]):not([data-scrolled="true"]) .site-header-bar {
-  background: var(--surface-glass);
-  -webkit-backdrop-filter: blur(18px) saturate(1.35);
-  backdrop-filter: blur(18px) saturate(1.35);
-  box-shadow: var(--shadow-capsule);
+@media (width > 640px) {
+  .site-header:has(.nav-menu[open]):not([data-scrolled="true"]) .site-header-bar {
+    background: var(--surface-glass);
+    -webkit-backdrop-filter: blur(18px) saturate(1.35);
+    backdrop-filter: blur(18px) saturate(1.35);
+    box-shadow: var(--shadow-capsule);
+  }
 }
 
 .page-intro {
@@ -269,45 +271,58 @@ h3 {
 
 @media (max-width: 640px) {
   .site-header {
-    padding-block-start: 10px;
+    padding-block-start: 12px;
   }
 
   .site-header-bar {
-    gap: 6px;
+    gap: 7px;
     height: 52px;
-    padding-inline: 16px;
+    padding-inline: 16px 6px;
     border-radius: 14px;
-    transform: translateY(2px);
+    transform: none;
+    transition: none;
   }
 
   .site-header[data-scrolled="true"] .site-header-bar {
     max-width: calc(100% - 12px);
-    padding-inline: 14px 8px;
+    padding-inline: 10px 0;
+  }
+
+  /* Keep the controls in place when the open menu extends to both viewport edges. */
+  .site-header:has(.nav-menu[open]) .site-header-bar {
+    position: fixed;
+    inset: 0 0 auto;
+    max-width: none;
+    height: var(--site-header-height);
+    padding-inline: calc(var(--site-margin) + 16px) calc(var(--site-margin) + 6px);
+    border-radius: 0;
+    background: var(--surface-2);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   .site-header nav {
     justify-self: end;
   }
 
-  .site-header .nav-link {
+  .site-header .nav-link,
+  .site-header .download--nav {
     display: none;
   }
-}
 
-@media (max-width: 480px) {
-  .header-actions {
-    gap: 4px;
+  .site-header-brand {
+    min-height: 44px;
   }
 
   .header-github {
-    width: 34px;
+    width: 44px;
+    height: 44px;
   }
-}
 
-@media (max-width: 420px) {
-  .site-header-brand .bottega-wordmark {
-    width: 76px;
-    height: 28px;
+  .header-github svg {
+    width: 25px;
+    height: 25px;
   }
 }
 

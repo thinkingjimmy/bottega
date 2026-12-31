@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the locale, optional current path, navigation and download copy, feature links, repository URL, shared icons, and SiteHeaderShell.
- * [OUTPUT]: Exports SiteHeaderFeature and the shared SiteHeader with illustrated links to feature pages, a comparison link, and morphing sticky navigation.
+ * [OUTPUT]: Exports SiteHeaderFeature and the shared SiteHeader with illustrated desktop navigation and a grouped mobile menu.
  * [POS]: Persistent navigation at the top of every website page, including utility routes that omit the download action.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -36,11 +36,13 @@ export function SiteHeader({
     { path: "/blog/", label: nav.blog },
     { path: "/changelog/", label: nav.changelog },
   ];
+  const compactLinks = [{ path: "/compare/", label: nav.compareShort }, ...links];
   const cards = [
     ...features.map(({ slug, label, menuCopy }) => ({
       path: `/features/${slug}/`,
       label,
       copy: menuCopy,
+      icon: slug === "why-all-in-one" ? D.grid : D.smartphone,
       artwork:
         slug === "why-all-in-one" ? <AgentFan prompt={nav.artwork.ask} /> : <RemoteDevices />,
     })),
@@ -48,10 +50,49 @@ export function SiteHeader({
       path: "/design-notes/",
       label: nav.designNotes,
       copy: nav.designNotesCopy,
+      icon: D.sliders,
       artwork: <ModelPicker copy={nav.artwork} />,
     },
   ];
   const isBlogSection = Boolean(currentPath?.startsWith("/blog/") && currentPath !== "/blog/");
+
+  function featureLinks(layout: "illustrated" | "compact") {
+    const compact = layout === "compact";
+    return cards.map(({ path, label, icon, copy, artwork }) => {
+      const current = currentPath === path;
+      // Native links scroll back to the top even when the URL already ends in #top.
+      const CardLink = current ? "a" : Link;
+      return (
+        <li key={path}>
+          <CardLink
+            className={compact ? "nav-feature-link" : "nav-feature"}
+            href={current ? "#top" : localizedPath(locale, path)}
+            aria-current={current ? "page" : undefined}
+          >
+            {compact ? (
+              <>
+                <Stroke d={icon} size={19} width={1.7} />
+                {label}
+              </>
+            ) : (
+              <>
+                <span className="nav-visual" aria-hidden="true">
+                  {artwork}
+                </span>
+                <span className="nav-caption">
+                  <strong>
+                    {label}
+                    <Stroke d={D.arrowRight} size={16} width={1.8} />
+                  </strong>
+                  <small>{copy}</small>
+                </span>
+              </>
+            )}
+          </CardLink>
+        </li>
+      );
+    });
+  }
 
   return (
     <SiteHeaderShell>
@@ -62,40 +103,11 @@ export function SiteHeader({
         <Disclosure className="nav-menu" navigateLinks>
           <summary className="nav-trigger">
             <span className="nav-trigger-label">{nav.features}</span>
-            <span className="nav-trigger-compact">
-              <span className="sr-only">{nav.menu}</span>
-              <Stroke d={D.menu} size={18} width={1.8} />
-            </span>
+            <span className="nav-trigger-compact">{nav.menu}</span>
             <Stroke d={D.chevronDown} size={14} width={1.8} />
           </summary>
           <div className="nav-menu-panel">
-            <ul className="nav-feature-grid">
-              {cards.map(({ path, label, copy, artwork }) => {
-                const current = currentPath === path;
-                // Native links scroll back to the top even when the URL already ends in #top.
-                const CardLink = current ? "a" : Link;
-                return (
-                  <li key={path}>
-                    <CardLink
-                      className="nav-feature"
-                      href={current ? "#top" : localizedPath(locale, path)}
-                      aria-current={current ? "page" : undefined}
-                    >
-                      <span className="nav-visual" aria-hidden="true">
-                        {artwork}
-                      </span>
-                      <span className="nav-caption">
-                        <strong>
-                          {label}
-                          <Stroke d={D.arrowRight} size={16} width={1.8} />
-                        </strong>
-                        <small>{copy}</small>
-                      </span>
-                    </CardLink>
-                  </li>
-                );
-              })}
-            </ul>
+            <ul className="nav-feature-grid">{featureLinks("illustrated")}</ul>
             <Link
               className="nav-compare"
               href={localizedPath(locale, "/compare/")}
@@ -106,13 +118,25 @@ export function SiteHeader({
               <Stroke d={D.arrowRight} size={17} width={1.8} />
             </Link>
             <ul className="nav-menu-compact-links">
-              {links.map(({ path, label }) => (
+              <li>
+                <details suppressHydrationWarning>
+                  <summary className="nav-compact-row">
+                    {nav.features}
+                    <span className="nav-feature-toggle" aria-hidden="true" />
+                  </summary>
+                  <ul>{featureLinks("compact")}</ul>
+                </details>
+              </li>
+              {compactLinks.map(({ path, label }) => (
                 <li key={path}>
                   <Link
+                    className="nav-compact-row"
                     href={localizedPath(locale, path)}
                     aria-current={currentPath === path ? "page" : undefined}
+                    data-section-active={path === "/blog/" && isBlogSection ? "true" : undefined}
                   >
-                    <strong>{label}</strong>
+                    {label}
+                    <Stroke d={D.arrowRight} size={20} width={1.7} />
                   </Link>
                 </li>
               ))}

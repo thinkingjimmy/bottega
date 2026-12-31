@@ -23,12 +23,13 @@ export const zhCN = {
     dark: "深色",
   },
   nav: {
-    menu: "网站导航",
+    menu: "菜单",
     features: "功能",
     pricing: "定价",
     designNotes: "设计细节",
     designNotesCopy: "放大看一看，模型选择器里的细节。",
     compare: "Bottega 和其他工具有什么不同？",
+    compareShort: "产品对比",
     artwork: {
       ask: "输入问题",
       effort: "推理强度",
@@ -537,14 +538,17 @@ export const zhCN = {
           scenes: {
             approval: {
               title: "批准本机命令",
+              shortTitle: "命令审批",
               description: "手机放行运行，实时看 Mac 文件改动",
             },
             canvas: {
               title: "Canvas 画布看评",
+              shortTitle: "Canvas",
               description: "手机查看电脑画板并同步留批注",
             },
             device: {
               title: "真机模拟器触控",
+              shortTitle: "模拟器",
               description: "直接触控电脑上的 iOS 与 Android 模拟器",
             },
           },
@@ -583,6 +587,7 @@ export const zhCN = {
           {
             badge: "MIT",
             title: "MIT 开源核心",
+            shortTitle: "MIT 开源",
             body: "查看和修改源码，\n构建自己的版本。",
             commands: [
               {
@@ -605,6 +610,7 @@ export const zhCN = {
           {
             badge: "~/.bottega",
             title: "本地存储",
+            shortTitle: "本地存储",
             body: "聊天记录和项目数据\n都保存在你的电脑上。",
             commands: [
               {
@@ -627,6 +633,7 @@ export const zhCN = {
           {
             badge: "0 bytes",
             title: "零遥测",
+            shortTitle: "零遥测",
             body: "不追踪使用情况，不上报崩溃。\n是否分享日志，由你决定。",
             commands: [
               {

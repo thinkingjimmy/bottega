@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Uses theme tokens and the hero's optional Composer gutter.
+ * [INPUT]: Uses theme tokens, the hero preview height, and the optional Composer gutter.
  * [OUTPUT]: Styles the Composer, the picker anchored to its controls, and question cards.
  * [POS]: Shared input styles for the home workspace and the Agents illustration.
  * [PROTOCOL]: Update this header when making changes.
@@ -133,6 +133,18 @@
   .scene .composer .send {
     width: 28px;
     height: 28px;
+  }
+
+  /* Keep search and settings reachable even in the shortest preview. */
+  .scene .model-panel {
+    max-height: calc(var(--preview-height) - 72px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .scene .model-options {
+    flex: none;
+    overflow: visible;
   }
 }
 

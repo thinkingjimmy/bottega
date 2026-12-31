@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The shared hero, site and product tokens, and the five Pine Loop workspaces.
- * [OUTPUT]: All-in-one page layout, map and trail navigation.
+ * [OUTPUT]: All-in-one page layout, responsive map labels and a left-aligned Pine Loop start.
  * [POS]: Feature route styles scoped to the Weekend Atlas project.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -56,6 +56,8 @@
 }
 .at-start,
 .at-ridge {
+  /* Move the labels up beside the shorter first line as the side margins narrow. */
+  --trail-gutter: calc((100vw - 1200px) / 2);
   position: absolute;
   display: flex;
   gap: 10px;
@@ -65,8 +67,8 @@
   z-index: 2;
 }
 .at-start {
-  top: 128px;
-  left: calc(50% - min(41vw, 610px));
+  top: clamp(12px, var(--trail-gutter), 128px);
+  left: max(4%, var(--trail-gutter));
   padding: 12px;
   transform: rotate(-6deg);
 }
@@ -85,8 +87,8 @@
   margin-top: 5px;
 }
 .at-ridge {
-  top: 112px;
-  right: calc(50% - min(41vw, 620px));
+  top: clamp(12px, var(--trail-gutter), 112px);
+  right: max(4%, var(--trail-gutter));
   flex-direction: column;
   align-items: center;
   gap: 2px;
@@ -384,22 +386,6 @@
     display: none;
   }
 }
-@media (max-width: 1240px) {
-  .at-start {
-    left: 4%;
-  }
-  .at-ridge {
-    right: 4%;
-  }
-}
-@media (max-width: 1010px) {
-  .at-start {
-    left: 2%;
-  }
-  .at-ridge {
-    right: 2%;
-  }
-}
 @media (max-width: 860px) {
   .atlas {
     padding-bottom: 75px;
@@ -413,14 +399,13 @@
   }
   .at-start {
     top: 5px;
-    left: auto;
-    right: 4%;
+    left: calc(var(--site-margin) + var(--edge));
     font-size: 18px;
-    padding: 7px;
+    padding: 7px 0;
     gap: 6px;
+    transform-origin: left center;
   }
   .at-start i {
-    order: 1;
     width: 15px;
     height: 15px;
     border-width: 4px;
@@ -496,6 +481,23 @@
   #design .at-waypoint,
   #analyze .at-waypoint {
     align-self: start;
+  }
+}
+@media (max-width: 560px) {
+  .at-start {
+    top: 0;
+    align-items: center;
+    padding-block: 1px;
+    font-size: 16px;
+    line-height: 1;
+  }
+  .at-start::after {
+    position: absolute;
+    content: "";
+    inset: -15px -6px -11px;
+  }
+  .at-start small {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

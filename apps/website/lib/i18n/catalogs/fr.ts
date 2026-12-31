@@ -24,12 +24,13 @@ export const fr = {
     dark: "sombre",
   },
   nav: {
-    menu: "Menu du site",
+    menu: "Menu",
     features: "Fonctions",
     pricing: "Tarifs",
     designNotes: "Détails de conception",
     designNotesCopy: "Les détails des commandes que vous utilisez au quotidien.",
     compare: "Qu’est-ce qui distingue Bottega ?",
+    compareShort: "Comparer",
     artwork: {
       ask: "Votre question",
       effort: "Effort",
@@ -585,14 +586,17 @@ export const fr = {
           scenes: {
             approval: {
               title: "Approuver les commandes",
+              shortTitle: "Approuver",
               description: "Valider l’exécution et suivre les fichiers sur Mac",
             },
             canvas: {
               title: "Revue Canvas",
+              shortTitle: "Canvas",
               description: "Épingler des notes sur les écrans depuis mobile",
             },
             device: {
               title: "Simulateur tactile",
+              shortTitle: "Simulateur",
               description: "Piloter les simulateurs iOS et Android en direct",
             },
           },
@@ -632,6 +636,7 @@ export const fr = {
           {
             badge: "MIT",
             title: "Cœur sous licence MIT",
+            shortTitle: "Code MIT",
             body: "Modifiez le code source.\nCréez votre propre version.",
             commands: [
               {
@@ -654,6 +659,7 @@ export const fr = {
           {
             badge: "~/.bottega",
             title: "Stockage local",
+            shortTitle: "En local",
             body: "Vos discussions et vos projets\nrestent sur votre ordinateur.",
             commands: [
               {
@@ -676,6 +682,7 @@ export const fr = {
           {
             badge: "0 bytes",
             title: "Zéro télémétrie",
+            shortTitle: "Sans suivi",
             body: "Aucun suivi ni rapport de panne.\nVos journaux restent chez vous.",
             commands: [
               {

@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Uses the shared sky, page geometry, preview palette, wallpaper, and wordmark styles.
- * [OUTPUT]: Defines the hero introduction, overlapping device tracks, and minimal sidebar rows.
- * [POS]: Structural styles shared by the home showcase and the Agents feature preview.
+ * [OUTPUT]: Defines the hero introduction, responsive actions, device tracks, compact mobile preview and sidebar rows.
+ * [POS]: Structural styles shared by the homepage, All-in-one hero and Agents feature preview.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -1205,12 +1205,20 @@ button.row:not([aria-pressed="true"]):hover,
 }
 
 @media (max-width: 900px) {
+  .site-hero {
+    --preview-gutter: clamp(10px, 2.5vw, 22px);
+  }
+
   .scene {
-    padding-inline: clamp(10px, 2.5vw, 22px);
+    padding-inline: var(--preview-gutter);
   }
 }
 
 @media (max-width: 560px) {
+  .site-hero {
+    --preview-gap: 32px;
+  }
+
   .hero-intro {
     padding: 28px 18px 0;
   }
@@ -1221,25 +1229,23 @@ button.row:not([aria-pressed="true"]):hover,
   }
 
   .hero-actions {
-    width: 100%;
-    max-width: 440px;
-    margin-top: 20px;
+    flex-flow: column nowrap;
+    width: fit-content;
+    max-width: 100%;
+    margin: 20px auto 0;
     gap: 10px;
   }
 
-  .hero-actions > .download--hero,
-  .hero-actions > .hero-secondary-cta {
-    flex: 1 0 auto;
-  }
-
   .scene {
-    margin-top: 32px;
-    gap: 18px;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: var(--preview-gap);
+    gap: 12px;
     padding-bottom: 36px;
   }
 
   .scene-body {
-    --preview-height: clamp(500px, 68svh, 600px);
+    /* Size both views to the three portrait screens, independently of phone height. */
+    --preview-height: clamp(300px, 75vw + 56px, 390px);
   }
 
   .scene-body .win-sidebar {
@@ -1254,6 +1260,7 @@ button.row:not([aria-pressed="true"]):hover,
     min-block-size: 44px;
     padding: 0 16px;
     font-size: 0.875rem;
+    white-space: normal;
   }
 
   .chip-bar {
@@ -1261,7 +1268,8 @@ button.row:not([aria-pressed="true"]):hover,
   }
 
   .chip {
-    min-height: 34px;
+    min-width: 0;
+    min-height: 36px;
     padding: 0 14px;
     font-size: 13.5px;
   }
@@ -1273,8 +1281,12 @@ button.row:not([aria-pressed="true"]):hover,
   }
 
   .scene .chat {
-    gap: 10px;
-    padding: 12px 12px 8px;
+    gap: 8px;
+    padding: 10px 12px 4px;
+  }
+
+  .scene .chat .reply {
+    line-height: 1.45;
   }
 
   .scene .bubble {

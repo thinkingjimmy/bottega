@@ -402,7 +402,7 @@ export function ProductWindow({
           board={board}
           onPick={(next) => onSurface("artifact", next)}
           onClose={closeArtifact}
-          demo={demo}
+          labels={demo.copy}
         />
       ) : null}
     </ProductWindowFrame>

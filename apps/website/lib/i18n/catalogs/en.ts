@@ -23,12 +23,13 @@ export const en = {
     dark: "dark",
   },
   nav: {
-    menu: "Site menu",
+    menu: "Menu",
     features: "Features",
     pricing: "Pricing",
     designNotes: "Design Details",
     designNotesCopy: "A closer look at the controls you use every day.",
     compare: "How does Bottega compare?",
+    compareShort: "Compare",
     artwork: {
       ask: "Ask anything",
       effort: "Effort",
@@ -581,14 +582,17 @@ export const en = {
           scenes: {
             approval: {
               title: "Approve commands",
+              shortTitle: "Approvals",
               description: "Allow local runs & follow live edits on Mac",
             },
             canvas: {
               title: "Canvas review",
+              shortTitle: "Canvas",
               description: "Pin comments on desktop boards from mobile",
             },
             device: {
               title: "Simulator touch",
+              shortTitle: "Simulator",
               description: "Control live iOS & Android simulators",
             },
           },
@@ -628,6 +632,7 @@ export const en = {
           {
             badge: "MIT",
             title: "MIT-licensed core",
+            shortTitle: "MIT core",
             body: "Read and edit the source code.\nBuild your own version.",
             commands: [
               {
@@ -650,6 +655,7 @@ export const en = {
           {
             badge: "~/.bottega",
             title: "Local storage",
+            shortTitle: "Local data",
             body: "Bottega saves your chats and\nproject data on your computer.",
             commands: [
               {
@@ -672,6 +678,7 @@ export const en = {
           {
             badge: "0 bytes",
             title: "Zero telemetry",
+            shortTitle: "No tracking",
             body: "No tracking or crash reports.\nYou decide when to share logs.",
             commands: [
               {

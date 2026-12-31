@@ -199,6 +199,15 @@
 .picker-media {
   position: relative;
   aspect-ratio: 2552 / 1048;
+}
+
+.picker-clip {
+  position: absolute;
+  inset: 0;
+}
+
+.picker-clip,
+.picker-viewer .picker-media {
   background: var(--poster) center / cover no-repeat;
 }
 
@@ -1232,22 +1241,27 @@ html:has(.image-preview[open], .picker-viewer[open]) {
     --poster: url("/design-notes/model-picker-dark-mobile.webp");
   }
 
-  /* The portrait recording contains two panels separated by a 90px gap. */
+  /* Keep the controls and the page still when the recording switches panels. */
   .picker-comparison > .picker-media {
     aspect-ratio: 956 / 924;
+    background: var(--t3-background);
+  }
+
+  .picker-clip {
     background-position: bottom;
   }
 
-  .picker-comparison > .picker-media video {
+  .picker-clip video {
     object-position: bottom;
   }
 
-  .design-choice[value="original"]:checked ~ .design-demo .picker-comparison > .picker-media {
-    aspect-ratio: 956 / 786;
+  /* Center the 786px top panel in the 924px frame, excluding the 90px gap. */
+  .design-choice[value="original"]:checked ~ .design-demo .picker-clip {
+    inset-block: calc(50% * (924 - 786) / 924);
     background-position: top;
   }
 
-  .design-choice[value="original"]:checked ~ .design-demo video {
+  .design-choice[value="original"]:checked ~ .design-demo .picker-clip video {
     object-position: top;
   }
 

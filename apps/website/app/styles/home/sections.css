@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Uses --ground, --card, the --ink and --line scales, --accent, --edge and the mono stack from ../tokens.css
- * [OUTPUT]: Defines home section spacing, dividers, headings, shared right-aligned header CTA buttons, responsive cell grids, coming-soon labels, and case lists.
+ * [INPUT]: Uses shared typography, geometry, color, motion and keycap tokens from ../tokens.css.
+ * [OUTPUT]: Defines home section spacing, responsive headings and actions, dividers, cell grids, coming-soon labels, and case lists.
  * [POS]: Home-only layer above base.css; stories, figures, the Open source story and the FAQ build on it
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -17,6 +17,29 @@
 .home-section + .home-section {
   border-block-start: 1px solid var(--line);
 }
+
+.home-section-title {
+  font-size: clamp(1.65rem, var(--title-fit, 9vw), 2.25rem);
+  line-height: 1.13;
+  letter-spacing: -0.032em;
+}
+
+/* Keep longer phrases and their inline controls together on phones. */
+.home-section-title:lang(fr),
+.home-section-title:lang(es) {
+  --title-fit: 8vw;
+}
+
+.home-section-title:lang(zh),
+.home-section-title:lang(ja) {
+  font-size: clamp(1.5rem, 7vw, 2.05rem);
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  line-break: strict;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
 .home-title {
   max-width: 24ch;
   font-size: 36px;
@@ -52,33 +75,44 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 40px;
-  margin-inline-start: auto;
-  padding: 0 18px;
-  border-radius: 8px;
-  background: var(--ink);
-  font-size: 14px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.625rem 1.25rem;
+  border-radius: var(--site-control-radius);
+  background-color: var(--action-primary);
+  background-image: var(--keycap-dark-face);
+  box-shadow: var(--shadow-keycap-dark);
+  color: var(--on-action-primary);
+  font-size: 14.5px;
   font-weight: 500;
-  color: var(--ground);
-  white-space: nowrap;
-  transition: background 140ms ease;
+  line-height: 1.25;
+  letter-spacing: -0.014em;
+  text-align: center;
+  text-wrap: balance;
+  transition: transform 140ms var(--ease-spring);
 }
 
 .home-section-cta:hover {
-  background: var(--ink-2);
+  transform: translateY(-1px);
+}
+
+.home-section-cta:active {
+  transform: translateY(1px) scale(0.985);
 }
 
 .home-section-cta:focus-visible {
-  outline: 2px solid var(--ink-3);
+  outline: 2px solid var(--cobalt);
   outline-offset: 2px;
 }
 
 .home-section-cta svg {
   flex: none;
+  width: 1em;
+  height: 1em;
 }
 
 .home-section-cta svg:last-child {
-  transition: transform 140ms ease;
+  transition: transform 160ms var(--ease-spring);
 }
 
 .home-section-cta:hover svg:last-child {
@@ -87,6 +121,20 @@
 
 .home-section-cta--external:hover svg:last-child {
   transform: translate(1.5px, -1.5px);
+}
+
+@media (max-width: 900px) {
+  .home-section-cta {
+    min-height: 3rem;
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .home-section-cta {
+    gap: 6px;
+    padding-inline: 0.75rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

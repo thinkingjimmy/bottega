@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Uses Atelier Tactile tokens (--ground, --ink, --ink-2, --ink-3, --line, --cobalt, --green, --action-primary, --on-action-primary, --keycap-dark-face, --shadow-keycap-dark, --shadow-window, --drafting-dot, --font-display, --font-sans, --font-hand, --ease-spring, --site-max, --site-margin) and product window rules from ./workflow-showcase.css.
- * [OUTPUT]: Styles the homepage All-in-one section: two-line display heading with brand-ink underline and interactive W1 Split Workspace Frame widget, lede + keycap CTA row, 6-column index rail, left-anchored infinite-loop gliding filmstrip, and per-slide Caveat sketch notes.
+ * [INPUT]: Uses shared design tokens from ../tokens.css and product window rules from ./workflow-showcase.css.
+ * [OUTPUT]: Styles the All-in-one heading artwork, introduction layout, tab rail, filmstrip and sketch notes. Shared heading and action styles live in sections.css.
  * [POS]: Homepage-only All-in-one presentation imported by app/styles/routes/home.css after ./workflow-showcase.css.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -50,26 +50,6 @@
 }
 
 /* ── Row 1: Two-line Display H2 + Brand-Ink Underline + Split Workspace Frame ── */
-.wfa-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.65rem, 1.1rem + 1.6vw, 2.25rem);
-  font-weight: 450;
-  line-height: 1.13;
-  letter-spacing: -0.032em;
-  color: var(--ink);
-  text-wrap: balance;
-}
-
-.wfa-title:lang(zh),
-.wfa-title:lang(ja) {
-  font-size: clamp(1.42rem, 1rem + 1.45vw, 2.05rem);
-  font-weight: 500;
-  line-height: 1.24;
-  letter-spacing: -0.02em;
-  line-break: strict;
-}
-
 .wfa-title-line {
   display: block;
 }
@@ -389,49 +369,6 @@
   line-height: 1.62;
   color: var(--ink-2);
   text-wrap: pretty;
-}
-
-.wfa-cta-slot {
-  flex: none;
-}
-
-.wfa-cta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 20px;
-  border-radius: var(--site-control-radius);
-  background-color: var(--action-primary);
-  background-image: var(--keycap-dark-face);
-  color: var(--on-action-primary);
-  font-size: 14.5px;
-  font-weight: 500;
-  letter-spacing: -0.014em;
-  box-shadow: var(--shadow-keycap-dark);
-  white-space: nowrap;
-  transition:
-    transform 140ms var(--ease-spring),
-    box-shadow 160ms ease,
-    opacity 160ms ease;
-}
-
-.wfa-cta:hover {
-  transform: translateY(-1px);
-}
-
-.wfa-cta:active {
-  transform: translateY(1px) scale(0.985);
-}
-
-.wfa-cta svg {
-  flex: none;
-  transition: transform 160ms var(--ease-spring);
-}
-
-.wfa-cta:hover svg {
-  transform: translateX(2.5px);
 }
 
 /* ── Row 3: Architectural 6-Column Brand-Ink Hairline Index Rail ──── */
@@ -815,8 +752,6 @@
   .wfa-v-line,
   .wfa-v-bar,
   .wfa-v-tile,
-  .wfa-cta,
-  .wfa-cta svg,
   .wfa-rail-btn,
   .wfa-track,
   .wfa-slide {

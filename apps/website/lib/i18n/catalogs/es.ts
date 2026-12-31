@@ -24,12 +24,13 @@ export const es = {
     dark: "oscuro",
   },
   nav: {
-    menu: "Menú del sitio",
+    menu: "Menú",
     features: "Funciones",
     pricing: "Precios",
     designNotes: "Detalles de diseño",
     designNotesCopy: "Mira de cerca los controles que usas a diario.",
     compare: "¿En qué se diferencia Bottega?",
+    compareShort: "Comparar",
     artwork: {
       ask: "Pregunta algo",
       effort: "Esfuerzo",
@@ -585,14 +586,17 @@ export const es = {
           scenes: {
             approval: {
               title: "Aprobar comandos",
+              shortTitle: "Aprobar",
               description: "Permitir ejecuciones y ver cambios en tu Mac",
             },
             canvas: {
               title: "Revisión de Canvas",
+              shortTitle: "Canvas",
               description: "Dejar notas en tus pantallas desde el móvil",
             },
             device: {
               title: "Control de simulador",
+              shortTitle: "Simulador",
               description: "Manejar simuladores iOS y Android en vivo",
             },
           },
@@ -632,6 +636,7 @@ export const es = {
           {
             badge: "MIT",
             title: "Núcleo con licencia MIT",
+            shortTitle: "Código MIT",
             body: "Lee y modifica el código.\nCrea tu propia versión.",
             commands: [
               {
@@ -654,6 +659,7 @@ export const es = {
           {
             badge: "~/.bottega",
             title: "Almacenamiento local",
+            shortTitle: "En local",
             body: "Bottega guarda tus chats y datos\nde proyecto en tu equipo.",
             commands: [
               {
@@ -676,6 +682,7 @@ export const es = {
           {
             badge: "0 bytes",
             title: "Sin telemetría",
+            shortTitle: "Sin rastreo",
             body: "Sin rastreo ni informes de fallos.\nTú decides si compartes registros.",
             commands: [
               {

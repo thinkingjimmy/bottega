@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Localized playback labels, four synchronized picker clips, site appearance, and motion preferences.
- * [OUTPUT]: Plays the comparison once in view and keeps the same playback position in the enlarged view.
+ * [OUTPUT]: Follows the active picker on mobile and preserves playback across viewer and appearance changes.
  * [POS]: Client interaction inside the server-rendered model picker design note.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,8 +8,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { modelPickerSide, type ComparisonSide } from "@/lib/design-notes";
 import type { SiteCatalog } from "@/lib/i18n";
 import { D, Stroke } from "../icons";
+import { Comparison } from "./comparison";
 
 type Playback = "waiting" | "playing" | "paused" | "ended" | "unavailable";
 
@@ -24,6 +26,7 @@ export function ModelPickerComparison({
   const dialog = useRef<HTMLDialogElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [time, setTime] = useState(0);
+  const [selected, setSelected] = useState<ComparisonSide>();
   const [duration, setDuration] = useState(0);
   const movie = useRef<HTMLVideoElement>(null);
   const position = useRef(0);
@@ -111,6 +114,8 @@ export function ModelPickerComparison({
 
   function togglePlayback() {
     if (ended) {
+      setSelected(undefined);
+      setTime(0);
       position.current = 0;
       movie.current!.currentTime = 0;
     }
@@ -119,7 +124,10 @@ export function ModelPickerComparison({
 
   function setViewerOpen(open: boolean) {
     const video = movie.current!;
-    if (video.readyState >= HTMLMediaElement.HAVE_METADATA) position.current = video.currentTime;
+    if (video.readyState >= HTMLMediaElement.HAVE_METADATA) {
+      position.current = video.currentTime;
+      setTime(video.currentTime);
+    }
     setExpanded(open);
     if (open) dialog.current!.showModal();
   }
@@ -141,9 +149,12 @@ export function ModelPickerComparison({
         }
         setTime(currentTarget.currentTime);
       }}
-      onTimeUpdate={
-        expanded ? ({ currentTarget }) => setTime(currentTarget.currentTime) : undefined
-      }
+      onTimeUpdate={({ currentTarget }) => {
+        if (currentTarget.readyState < HTMLMediaElement.HAVE_METADATA) return;
+        // Only the enlarged viewer needs continuous updates for its scrubber.
+        const next = currentTarget.currentTime;
+        if (expanded || modelPickerSide(next) !== modelPickerSide(time)) setTime(next);
+      }}
       onPlaying={() => setHasPlayed(true)}
       onSeeked={() => setHasPlayed(true)}
       onEnded={() => setPlayback("ended")}
@@ -155,86 +166,97 @@ export function ModelPickerComparison({
   );
 
   return (
-    <figure className="picker-comparison" aria-label={copy.description}>
-      <div className="picker-media" ref={frame}>
-        {!expanded && player}
-        {source && playback !== "unavailable" && (
-          <>
+    <Comparison
+      id="model-picker"
+      copy={copy}
+      selection={{ side: modelPickerSide(time, selected), onSelect: setSelected }}
+    >
+      <figure className="picker-comparison" aria-label={copy.description}>
+        <div className="picker-media" ref={frame}>
+          <div className="picker-clip">{!expanded && player}</div>
+          {source && playback !== "unavailable" && (
+            <>
+              <button
+                className="picker-control"
+                type="button"
+                aria-label={controls[action]}
+                data-playback={playback}
+                onClick={togglePlayback}
+              >
+                <span>{icon}</span>
+              </button>
+              <button
+                type="button"
+                className="picker-enlarge"
+                aria-label={controls.enlarge}
+                aria-haspopup="dialog"
+                onClick={() => setViewerOpen(true)}
+              >
+                <Stroke d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6" width={1.8} />
+              </button>
+            </>
+          )}
+        </div>
+        <dialog
+          className="picker-viewer"
+          ref={dialog}
+          aria-label={copy.label}
+          onClose={() => setViewerOpen(false)}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) event.currentTarget.close();
+          }}
+        >
+          <div className="picker-title">
+            {copy.label}
             <button
+              type="button"
+              aria-label={controls.close}
+              onClick={() => dialog.current!.close()}
+            >
+              <Stroke d={D.x} size={20} />
+            </button>
+          </div>
+          <div className="picker-labels">
+            <span>T3 Code</span>
+            <span>Bottega</span>
+          </div>
+          <div className="picker-media">
+            {expanded && player}
+            <button
+              type="button"
               className="picker-control"
-              type="button"
-              aria-label={controls[action]}
-              data-playback={playback}
               onClick={togglePlayback}
-            >
-              <span>{icon}</span>
+              aria-hidden="true"
+              tabIndex={-1}
+            />
+          </div>
+          <div className="picker-toolbar">
+            <button type="button" aria-label={controls[action]} onClick={togglePlayback}>
+              {icon}
             </button>
-            <button
-              type="button"
-              className="picker-enlarge"
-              aria-label={controls.enlarge}
-              aria-haspopup="dialog"
-              onClick={() => setViewerOpen(true)}
-            >
-              <Stroke d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6" width={1.8} />
-            </button>
-          </>
-        )}
-      </div>
-      <dialog
-        className="picker-viewer"
-        ref={dialog}
-        aria-label={copy.label}
-        onClose={() => setViewerOpen(false)}
-        onClick={(event) => {
-          if (event.target === event.currentTarget) event.currentTarget.close();
-        }}
-      >
-        <div className="picker-title">
-          {copy.label}
-          <button type="button" aria-label={controls.close} onClick={() => dialog.current!.close()}>
-            <Stroke d={D.x} size={20} />
-          </button>
-        </div>
-        <div className="picker-labels">
-          <span>T3 Code</span>
-          <span>Bottega</span>
-        </div>
-        <div className="picker-media">
-          {expanded && player}
-          <button
-            type="button"
-            className="picker-control"
-            onClick={togglePlayback}
-            aria-hidden="true"
-            tabIndex={-1}
-          />
-        </div>
-        <div className="picker-toolbar">
-          <button type="button" aria-label={controls[action]} onClick={togglePlayback}>
-            {icon}
-          </button>
-          <input
-            type="range"
-            aria-label={controls.seek}
-            min={0}
-            max={duration}
-            step="any"
-            value={time}
-            aria-valuetext={formatTime(time)}
-            onChange={(event) => {
-              const value = event.currentTarget.valueAsNumber;
-              movie.current!.currentTime = value;
-              setTime(value);
-              if (ended) setPlayback("paused");
-            }}
-          />
-          <span className="mono">
-            {formatTime(time)} / {formatTime(duration)}
-          </span>
-        </div>
-      </dialog>
-    </figure>
+            <input
+              type="range"
+              aria-label={controls.seek}
+              min={0}
+              max={duration}
+              step="any"
+              value={time}
+              aria-valuetext={formatTime(time)}
+              onChange={(event) => {
+                const value = event.currentTarget.valueAsNumber;
+                movie.current!.currentTime = value;
+                setSelected(undefined);
+                setTime(value);
+                if (ended) setPlayback("paused");
+              }}
+            />
+            <span className="mono">
+              {formatTime(time)} / {formatTime(duration)}
+            </span>
+          </div>
+        </dialog>
+      </figure>
+    </Comparison>
   );
 }
 

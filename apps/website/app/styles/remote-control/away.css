@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Site theme and Remote Control A1 Away section markup (Studio Display, Titanium iPhone, interactive task rail, and bottom completion arc).
- * [OUTPUT]: Frameless A1 hardware diorama styles, live Mac-to-iPhone animation keyframes, and responsive desktop/mobile layout.
+ * [OUTPUT]: Mac-to-iPhone task animation with a compact task row and overlapping devices on phones.
  * [POS]: Part of the Remote Control feature stylesheet.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -993,13 +993,68 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    width: min(100% - 40px, 460px);
-    padding: 56px 0 36px;
-    gap: 28px;
+    width: min(100% - 40px, 448px);
+    padding: 54px 0 32px;
+    gap: 22px;
+  }
+
+  .rc-page .ride .headline {
+    font-size: clamp(28px, 7.6vw, 32px);
+  }
+
+  .rc-page .ride .lead {
+    margin-top: 12px;
+    line-height: 1.53;
+    max-width: none;
   }
 
   .rc-page .away-queue {
-    margin-top: 22px;
+    margin-top: 16px;
+    flex-direction: row;
+    gap: 4px;
+  }
+
+  .rc-page .away-task {
+    flex: 1 0 auto;
+    width: auto;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 5px;
+    border-radius: 12px;
+  }
+
+  .rc-page .away-task:hover {
+    transform: none;
+  }
+
+  .rc-page .ride .away-queue .away-task-title {
+    gap: 6px;
+    font-size: clamp(12.5px, 3.5vw, 13px);
+    /* Changing weight as the queue advances would shift every button. */
+    font-weight: 520;
+    white-space: nowrap;
+  }
+
+  .rc-page .away-task-dot {
+    width: 5px;
+    height: 5px;
+  }
+
+  .rc-page .away-task-live {
+    display: none;
+  }
+
+  /* The lock screen already shows these details visually. */
+  .rc-page .away-task-time,
+  .rc-page .away-task-sub {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    padding: 0;
+    white-space: nowrap;
   }
 
   .rc-page .ride .picture {
@@ -1009,11 +1064,11 @@
   .rc-page .ride .stage {
     font-size: calc(100cqw / 42);
     width: 42em;
-    height: 70em;
+    height: 46em;
   }
 
   .rc-page .ride .workstation {
-    font-size: 0.68em;
+    font-size: 0.59em;
     left: 0;
     top: 0;
   }
@@ -1024,24 +1079,52 @@
 
   .rc-page .ride .route.vertical {
     display: block;
-    left: 2.2em;
-    top: 26.8em;
-    width: 14.5em;
-    height: 14.5em;
-    z-index: 5;
+    left: 0.6em;
+    top: 19.45em;
+    width: 10.3em;
+    height: 10.3em;
   }
 
   .rc-page .ride .receiver {
-    font-size: 0.8em;
-    left: 16em;
-    right: auto;
-    top: 27.6em;
+    font-size: 0.72em;
+    right: 1.8em;
+    top: 11.5em;
   }
 
   .rc-page .ride .notifications {
-    left: -9.8em;
-    width: calc(100% + 12em);
-    top: 20.5em;
+    left: -16.8em;
+    width: calc(100% + 18.6em);
+    top: 21.3em;
+  }
+
+  .rc-page .ride .message {
+    font-size: max(5.75px, 1em);
+    line-height: 1.21;
+    gap: 0.8em;
+    padding-inline: 1em;
+  }
+
+  .rc-page .ride .message b {
+    padding-right: 4.8em;
+  }
+
+  .rc-page .ride .message small {
+    position: absolute;
+    right: 1em;
+    top: calc(50% - 1.22em);
+    margin: 0;
+  }
+}
+
+@media (max-width: 369px) {
+  .rc-page .away-task-dot {
+    display: none;
+  }
+}
+
+@media (max-width: 339px) {
+  .rc-page .ride .lock-controls {
+    display: none;
   }
 }
 

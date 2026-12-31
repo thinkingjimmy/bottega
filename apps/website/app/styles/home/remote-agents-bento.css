@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses Atelier Tactile tokens (--ground, --surface, --ink, --ink-2, --ink-3, --line, --cobalt, --cobalt-ink, --font-display, --font-sans, --ease-spring) and shared panel classes from ./remote-agents-showcase.css and ./workflow-atelier.css.
- * [OUTPUT]: Styles the homepage Final Bento-C Remote Control & Agents section: open-gallery editorial header, 12-column unified Remote Control theater with P2 Sweeping Surface Wash tabs, asymmetric Row 2 Obsidian 4x4 16-plan keycap plate, frameless HandoffReel card, dark mode, and tablet/mobile breakpoints.
+ * [OUTPUT]: Styles the Remote Control heading artwork, scene tabs, plan grid and handoff reel. Shared heading and action styles live in sections.css.
  * [POS]: Homepage-only presentation for components/home/agents-section.tsx and components/home/remote-agents/remote-agents-bento.tsx, imported after ./remote-agents-showcase.css in app/styles/routes/home.css.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -22,31 +22,19 @@
 }
 
 .rab-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.65rem, 1.1rem + 1.6vw, 2.25rem);
-  font-weight: 450;
-  line-height: 1.13;
-  letter-spacing: -0.032em;
-  color: var(--ink);
-  text-wrap: balance;
-}
-
-.rab-title:lang(zh),
-.rab-title:lang(ja) {
-  font-size: clamp(1.42rem, 1rem + 1.45vw, 2.05rem);
-  font-weight: 500;
-  line-height: 1.24;
-  letter-spacing: -0.02em;
-  line-break: strict;
+  --title-fit: 8vw;
 }
 
 .rab-title-line {
   display: block;
 }
 
-.rab-phone-keep {
+.rab-phone-keep,
+.rab-title-sentence {
   display: inline-block;
+}
+
+.rab-phone-keep {
   white-space: nowrap;
 }
 
@@ -381,10 +369,6 @@
   text-wrap: pretty;
 }
 
-.rab-cta-slot {
-  flex: none;
-}
-
 /* ── Bento Grid Root ──────────────────────────────────────────────── */
 .rab-grid {
   --rab-card-bg: #f8f8f7;
@@ -569,6 +553,10 @@
   font-weight: 580;
   letter-spacing: -0.012em;
   line-height: 1.28;
+}
+
+.rab-p2-short {
+  display: none;
 }
 
 .rab-p2-sub {
@@ -818,9 +806,23 @@
   }
 
   .rab-p2-list {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    flex-flow: row wrap;
+  }
+
+  .rab-p2-btn {
+    align-items: center;
+    width: auto;
+    min-height: 44px;
+    padding: 10px 12px;
     gap: 8px;
+  }
+
+  .rab-p2-icon {
+    margin-top: 0;
+  }
+
+  .rab-p2-sub {
+    display: none;
   }
 
   .rab-row2 {
@@ -865,15 +867,6 @@
     font-size: 24px;
   }
 
-  .rab-p2-list {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
-
-  .rab-p2-btn {
-    padding: 10px 12px;
-  }
-
   .rab-stage-col {
     --wf-zoom-fallback: 0.76;
   }
@@ -901,9 +894,26 @@
   }
 }
 
+@media (max-width: 640px) {
+  .rab-p2-icon,
+  .rab-p2-text {
+    display: none;
+  }
+
+  .rab-p2-short {
+    display: block;
+  }
+}
+
 @media (max-width: 420px) {
   .rab-card--handoff {
     height: 424px;
+  }
+}
+
+@media (max-width: 360px) {
+  .rab-p2-btn {
+    padding-inline: 6px;
   }
 }
 

@@ -1,22 +1,30 @@
 /**
- * [INPUT]: Shared homepage title objects, the active download rule and the Weekend Atlas screen captures.
- * [OUTPUT]: Headline, linked project cards and playable three-screen introduction.
+ * [INPUT]: Shared homepage title objects and mobile Canvas, the download action and Weekend Atlas screens.
+ * [OUTPUT]: Headline, linked project cards, mobile player and inline desktop editor.
  * [POS]: Weekend Atlas on the All-in-one feature page.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { useRef, useState, type ReactNode } from "react";
+import { ARTIFACT_BOARDS } from "@/lib/agents";
 import { HeroWord, HeroDevices } from "../../hero-objects";
 import { D, Stroke } from "../../icons";
+import {
+  ProductArtifactPanel,
+  mobileCanvasQuery,
+  type ArtifactLabels,
+} from "../../window/product-artifact-panel";
 import { Sidebar, Screen, Composer, Prompt, Logo, useGuide, ToolIcon, FileLink } from "./workspace";
 
 export function AtlasHero({
+  canvas,
   deck,
   action,
   limit,
   sentence,
   showBrief,
 }: {
+  canvas: ArtifactLabels;
   deck: string;
   action: ReactNode;
   limit: number;
@@ -31,6 +39,8 @@ export function AtlasHero({
   const [open, setOpen] = useState(true);
   const [history, setHistory] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
+  const player = useRef<HTMLDialogElement>(null);
+  const showDesign = () => document.getElementById("design")?.scrollIntoView();
   function toggle() {
     setOpen(true);
     setZoom(false);
@@ -72,6 +82,10 @@ export function AtlasHero({
             <HeroDevices
               active={play}
               onClick={() => {
+                if (window.matchMedia(mobileCanvasQuery).matches) {
+                  player.current?.showModal();
+                  return;
+                }
                 toggle();
                 stage.current?.scrollIntoView({ block: "center" });
               }}
@@ -109,6 +123,19 @@ export function AtlasHero({
           </span>
         </a>
         <div className="window at-hero-window" data-open={open}>
+          <div className="scene-body at-mobile-canvas">
+            <div className="win-workspace">
+              <ProductArtifactPanel
+                open
+                labels={canvas}
+                playerRef={player}
+                board={ARTIFACT_BOARDS[selected]}
+                onPick={(board) => pick(ARTIFACT_BOARDS.indexOf(board))}
+                onClose={showDesign}
+                askHref="#design"
+              />
+            </div>
+          </div>
           <Sidebar current={2} />
           <div className="at-pane at-chat">
             <div className="at-bar">
@@ -171,7 +198,7 @@ export function AtlasHero({
                 </a>
               </p>
             </div>
-            <Composer onClick={() => document.getElementById("design")?.scrollIntoView()} />
+            <Composer onClick={showDesign} />
           </div>
           {open && (
             <div className="at-hero-editor">

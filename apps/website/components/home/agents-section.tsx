@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses localized SiteCatalog and DemoData, next/link, localizedPath, shared icons, Reveal, and LazyRemoteAgentsBento.
- * [OUTPUT]: Exports AgentsSection rendering the Atelier Tactile Bento layout via LazyRemoteAgentsBento with the interactive R2-A title widgets (realistic iPhone + flat real Agent ceramic tiles), right-aligned /features/remote-control/ dark keycap CTA, unified 3-scene Remote Control theater, Obsidian 16-plan keycap anchor, and frameless Multi-Agent handoff reel.
+ * [OUTPUT]: Exports AgentsSection with the Remote Control showcase and shared section action.
  * [POS]: Second homepage section after WorkflowSection, sharing its open-gallery horizontal rail and Atelier display typography.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -36,9 +36,12 @@ export function AgentsSection({
             locale={locale}
             phoneTime={phoneTime}
             cta={
-              <Link className="wfa-cta" href={localizedPath(locale, "/features/remote-control/")}>
+              <Link
+                className="home-section-cta"
+                href={localizedPath(locale, "/features/remote-control/")}
+              >
                 <span>{copy.featureCta}</span>
-                <Stroke d={D.arrowRight} size={14} width={2} />
+                <Stroke d={D.arrowRight} />
               </Link>
             }
           />

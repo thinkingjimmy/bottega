@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Site theme and Remote Control component markup.
- * [OUTPUT]: Styles the ticket, deck link and moving train against the evening skyline.
+ * [OUTPUT]: Styles the ticket, deck link and train backdrop behind the device preview.
  * [POS]: Part of the Remote Control feature stylesheet.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -304,20 +304,15 @@
 }
 @media (max-width: 660px) {
   .rc-page .commute-scenery {
-    width: 115vw;
-    top: 125px;
-    opacity: 0.95;
+    top: 100px;
+    opacity: 1;
   }
-  .rc-page .rc-intro .hero-title {
-    font-size: clamp(32px, 9vw, 44px);
+  .rc-page .commute-scenery .city-scene {
+    transform-origin: 50% 56%;
+    transform: scaleY(1.18);
   }
   .rc-page .commute-scenery:after {
     background: linear-gradient(90deg, transparent 1%, var(--ground) 37% 63%, transparent 99%);
-  }
-}
-@media (max-width: 359px) {
-  .rc-page .rc-intro .hero-title {
-    font-size: clamp(28px, 8.4vw, 31px);
   }
 }
 .rc-page .section-display {
@@ -328,19 +323,10 @@
 }
 .rc-page .request-draft p {
   letter-spacing: -0.011em;
-  white-space: nowrap;
 }
 .rc-page .window .thread-card .title {
   text-overflow: ellipsis;
   overflow: hidden;
-}
-@media (max-width: 660px) {
-  .rc-page .rc-intro .lede {
-    max-width: 385px;
-  }
-  .rc-page .device-scene[data-device="phone"] .desk-page {
-    box-shadow: var(--shadow-plate);
-  }
 }
 .rc-page .at-hero-window .at-log .at-prompt {
   max-width: 94%;
@@ -363,21 +349,4 @@
 }
 .rc-page .window[data-focus="true"] .deck-view .page-box {
   width: min(93cqw, calc((100cqh - 125px) * 1.333));
-}
-@media (max-width: 660px) {
-  .rc-page .commute-scenery {
-    width: 100vw;
-    top: 129px;
-    opacity: 1;
-  }
-  .rc-page .commute-scenery .city-scene {
-    transform-origin: 50% 56%;
-    transform: scaleY(1.18);
-  }
-  .rc-page .stage-tip {
-    margin-top: 13px;
-  }
-  .rc-page .rc-intro .lede {
-    padding: 0 6px;
-  }
 }

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Site theme and Remote Control component markup.
- * [OUTPUT]: Styles the open and folded layouts, WebGL viewport and CSS fallback.
+ * [OUTPUT]: Keeps both fold states and their WebGL or CSS animation within the shared device stage.
  * [POS]: Part of the Remote Control feature stylesheet.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -50,7 +50,7 @@
 }
 .rc-page .device-scene[data-device="fold"] .hardware[data-turned="true"] {
   width: min(91cqw, 326px);
-  height: min(130.4cqw, 467px);
+  height: min(100%, 130.4cqw, 467px);
   padding: min(2.18cqw, 8px);
   font-size: min(4.08cqw, 14.6px);
   border-radius: 5% 14% 14% 5% / 4% 10% 10% 4%;
@@ -80,6 +80,9 @@
   gap: 0.5em;
 }
 @container stage (max-width:620px) {
+  .rc-page .device-scene[data-device="fold"] .hardware[data-turned="false"] {
+    font-size: clamp(7.4px, 2.52cqw, 14px);
+  }
   .rc-page
     .device-scene[data-device="fold"]
     .hardware[data-turned="false"]

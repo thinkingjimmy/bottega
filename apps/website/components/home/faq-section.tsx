@@ -2,7 +2,7 @@
 
 /**
  * [INPUT]: Uses React refs/state, localized FAQ section copy, one Locale and localizedPath, next/link, the repository issues URL, Reveal, and the Stroke/D primitives.
- * [OUTPUT]: Exports the localized FaqSection — an Atelier Tactile 2-column split (editorial heading rail with F2 interactive Q&A stacked-card widget + brand-ink curved underline, paired with native single-open disclosures).
+ * [OUTPUT]: Exports the localized FaqSection with the shared heading, question picker and single-open disclosures.
  * [POS]: Last homepage content section before DownloadSection, aligned on the 960px editorial axis.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -32,7 +32,7 @@ export function FaqSection({ locale, copy }: { locale: Locale; copy: SiteCatalog
         <div className="faq-wrap">
           <div className="faq">
             <div className="faq-intro">
-              <h2 className="faq-title" id="faq-title">
+              <h2 className="home-section-title faq-title" id="faq-title">
                 <span className="faq-tail-keep">
                   <span className="faq-uwrap">
                     {copy.title}

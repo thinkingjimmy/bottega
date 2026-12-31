@@ -24,12 +24,13 @@ export const ja = {
     dark: "ダーク",
   },
   nav: {
-    menu: "サイトメニュー",
+    menu: "メニュー",
     features: "機能",
     pricing: "料金",
     designNotes: "デザインの工夫",
     designNotesCopy: "毎日使うモデル選択画面の工夫を紹介します。",
     compare: "Bottega と他のツールの違いは？",
+    compareShort: "比較",
     artwork: {
       ask: "質問を入力",
       effort: "推論の強度",
@@ -560,14 +561,17 @@ export const ja = {
           scenes: {
             approval: {
               title: "コマンドを承認",
+              shortTitle: "承認",
               description: "ローカル実行を許可し Mac の変更を確認",
             },
             canvas: {
               title: "Canvas をレビュー",
+              shortTitle: "Canvas",
               description: "PC のボードをスマホで確認してコメント",
             },
             device: {
               title: "シミュレーター操作",
+              shortTitle: "シミュレーター",
               description: "iOS / Android シミュレーターを直接タッチ",
             },
           },
@@ -607,6 +611,7 @@ export const ja = {
           {
             badge: "MIT",
             title: "MIT ライセンスのコア",
+            shortTitle: "MIT コア",
             body: "ソースコードを自由に編集し、\n独自のビルドを作れます。",
             commands: [
               {
@@ -629,6 +634,7 @@ export const ja = {
           {
             badge: "~/.bottega",
             title: "ローカル保存",
+            shortTitle: "端末保存",
             body: "チャットやプロジェクトの\nデータはパソコンに保存します。",
             commands: [
               {
@@ -651,6 +657,7 @@ export const ja = {
           {
             badge: "0 bytes",
             title: "テレメトリーなし",
+            shortTitle: "追跡なし",
             body: "利用状況や障害は報告しません。\nログの共有は任意です。",
             commands: [
               {

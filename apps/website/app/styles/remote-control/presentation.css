@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Site theme and Remote Control component markup.
- * [OUTPUT]: Styles the three slides, chart, thumbnails and controls.
+ * [OUTPUT]: Fits the slide deck, chart, thumbnails and controls to each device preview.
  * [POS]: Part of the Remote Control feature stylesheet.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -476,46 +476,34 @@
   color: var(--ink-3);
   margin: 0 0.19em;
 }
-.rc-page .desk-page .compact-book > .mini-page {
-  width: 41px;
-  height: 31px;
-  background: #fff;
-  box-shadow: 0 0.5px 3px #0002;
-  position: relative;
-  display: flex;
-  border: 1px solid #d6e2f7;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 4px;
-}
-.rc-page .mini-page:before {
-  content: "";
-  position: absolute;
-  left: 5px;
-  top: 4px;
-  width: 14px;
-  height: 2px;
-  background: #142457;
-}
-.rc-page .mini-page i {
-  flex: 1;
-  background: #93b4fe;
-  height: 20%;
-}
-.rc-page .mini-page i:nth-child(2) {
-  height: 38%;
-}
-.rc-page .mini-page i:nth-child(3) {
-  height: 32%;
-}
-.rc-page .mini-page i:nth-child(4) {
-  height: 45%;
-}
-.rc-page .mini-page i:last-child {
-  background: #265cef;
-  height: 60%;
+@media (max-width: 860px) {
+  /* A slimmer phone gives the adjacent Mac more width, but no extra height. */
+  .rc-page .desk-page .slide-stage {
+    container-type: size;
+  }
+  .rc-page .desk-page .page-box {
+    width: min(var(--card-w), calc(100cqh * 4 / 3));
+  }
+  .rc-page .device-scene[data-device="phone"] .hardware .deck-view {
+    --card-w: calc(100cqw - 8px);
+    margin-inline: 0.4em;
+    width: calc(100% - 0.8em);
+  }
+  .rc-page .device-scene[data-device="phone"] .hardware .signup-title {
+    font-size: max(5.1cqw, 9px);
+  }
+  .rc-page .device-scene[data-device="phone"] .hardware .monthly :is(span, small) {
+    font-size: max(3.1cqw, 6px);
+  }
+  .rc-page .device-scene[data-device="phone"] .hardware .slide-choice {
+    width: 24cqw;
+  }
+  .rc-page .device-scene[data-device="phone"] .hardware .deck-controls {
+    font-size: 0.85em;
+  }
+  .rc-page .device-scene[data-device="phone"] .hardware .deck-controls button {
+    width: 3.2em;
+  }
 }
 @container presentation (max-width:157px) {
   .rc-page .slide-stage {

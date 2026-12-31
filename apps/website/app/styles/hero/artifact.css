@@ -1,9 +1,15 @@
 /**
  * [INPUT]: Uses the workspace panel geometry and shared site theme tokens.
- * [OUTPUT]: Styles the Canvas editor and its Weekend Atlas Explore, Trail, and Saved artboards and Play hotspots.
+ * [OUTPUT]: Styles the Canvas editor, its compact three-screen layout, and the Weekend Atlas player and hotspots.
  * [POS]: Presentation layer for the hero's Canvas Artifact.
  * [PROTOCOL]: Update this header when making changes.
  */
+
+.artifact-mobile-play,
+:is(a, button).artifact-ask-tool,
+.artifact-artboard + .artifact-screen-strip {
+  display: none;
+}
 
 .artifact-tabs {
   display: flex;
@@ -407,6 +413,134 @@
 
 .artifact-hotspot--tab-2 {
   left: 50%;
+}
+
+@media (max-width: 560px) {
+  .scene-body .artifact-tabs {
+    justify-content: space-between;
+    height: 44px;
+  }
+
+  .scene-body .artifact-file-tab {
+    gap: 7px;
+    max-width: none;
+    padding-inline-end: 0;
+    background: none;
+  }
+
+  .scene-body .artifact-file-tab .win-title {
+    font-size: 13px;
+    letter-spacing: -0.02em;
+  }
+
+  .scene-body .artifact-tabs .icon-slot,
+  .scene-body .artifact-head,
+  .scene-body .artifact-page-picker,
+  .scene-body .artifact-toolbar,
+  .scene-body .artifact-artboard,
+  .scene-body span.artifact-ask-tool {
+    display: none;
+  }
+
+  .artifact-mobile-play {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    height: 44px;
+    padding-inline: 8px;
+    border: 0;
+    background: transparent;
+    color: var(--app-info-fg);
+    font-size: 13px;
+    font-weight: 520;
+    cursor: pointer;
+  }
+
+  .scene-body .artifact-canvas {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .scene-body .artifact-canvas-body {
+    padding-block: 4px 6px;
+  }
+
+  .scene-body .artifact-screen-strip {
+    display: grid;
+    max-width: 365px;
+  }
+
+  .scene-body :is(a, button).artifact-ask-tool {
+    position: relative;
+    display: inline-flex;
+    border: 0;
+    cursor: pointer;
+  }
+
+  .scene-body :is(a, button).artifact-ask-tool::after {
+    content: "";
+    position: absolute;
+    inset: -9px -4px;
+  }
+}
+
+html:has(.artifact-player[open]) {
+  overflow: hidden;
+}
+
+.artifact-player {
+  width: min(100%, 390px);
+  max-width: none;
+  max-height: 100svh;
+  margin: auto;
+  padding: 8px 16px;
+  border: 0;
+  color: var(--app-fg);
+  background: transparent;
+}
+
+.artifact-player::backdrop {
+  background: color-mix(in srgb, var(--ground) 93%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.artifact-player .artifact-app-stage {
+  width: min(100%, 280px, (100svh - 128px) * 402 / 874);
+  margin: 12px auto;
+  touch-action: pan-y pinch-zoom;
+}
+
+.artifact-player-head,
+.artifact-player-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.artifact-player-nav {
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 520;
+}
+
+.artifact-player-nav span {
+  min-width: 7em;
+  text-align: center;
+}
+
+.artifact-player :is(.artifact-player-head, .artifact-player-nav) button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--app-accent);
+  cursor: pointer;
 }
 
 @media (hover: hover) and (pointer: fine) {

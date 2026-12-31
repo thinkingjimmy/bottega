@@ -1,15 +1,20 @@
 /**
- * [INPUT]: Homepage type rules, artwork and product frame styles.
- * [OUTPUT]: Layered document and poster behind an interactive editor, plus shared canvas controls.
+ * [INPUT]: Homepage type, compact Canvas, artwork and product frame styles.
+ * [OUTPUT]: Shared phone layout and the wider layered document, poster and interactive editor.
  * [POS]: All-in-one feature styles.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-.at-hero .hero-intro {
-  padding-top: clamp(30px, 4.2vw, 58px);
-}
-.at-hero .hero-intro p {
-  max-inline-size: 32em;
+@media (width > 560px) {
+  .at-hero .hero-intro {
+    padding-top: clamp(30px, 4.2vw, 58px);
+  }
+  .at-hero .hero-intro p {
+    max-inline-size: 32em;
+  }
+  .at-mobile-canvas {
+    display: none;
+  }
 }
 .at-hero .hero-duo-btn {
   margin-inline: 0.06em;
@@ -391,9 +396,9 @@
     right: -36px;
   }
 }
-@media (max-width: 860px) {
+@media (560px < width <= 860px) {
   .at-hero .hero-intro {
-    padding: 72px 10px 0;
+    padding: 72px 24px 0;
   }
   .at-hero .hero-intro h1 {
     font-size: clamp(25px, 7.25vw, 48px);
@@ -411,6 +416,8 @@
   .at-hero .hero-actions {
     margin-top: 21px;
   }
+}
+@media (max-width: 860px) {
   .at-portrait {
     margin-top: 34px;
     width: min(100%, 650px);
@@ -461,6 +468,37 @@
   .at-hero-editor .at-screens button > span,
   .at-hero-tab span {
     font-size: 10px;
+  }
+}
+@media (max-width: 560px) {
+  .at-hero {
+    margin-inline: var(--site-margin);
+  }
+  .at-hero .hero-title-line--second:lang(en) {
+    letter-spacing: -0.04em;
+  }
+  .at-hero .hero-title-line--second:lang(zh) {
+    letter-spacing: -0.05em;
+  }
+  .at-hero .hero-duo-btn:lang(zh) {
+    font-size: 0.9em;
+    margin-inline: 0.1em;
+  }
+  .at-portrait {
+    margin-top: var(--preview-gap);
+    padding-inline: var(--preview-gutter);
+  }
+  .at-portrait .at-hero-window {
+    width: 100%;
+    height: auto;
+  }
+  .at-mobile-canvas {
+    height: var(--preview-height);
+  }
+  .at-portrait .at-card,
+  .at-portrait .at-chat,
+  .at-portrait .at-hero-editor {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
