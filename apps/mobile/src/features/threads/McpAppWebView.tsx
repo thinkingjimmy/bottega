@@ -53,7 +53,10 @@ import {
 import { mcpAppEnvironment } from "../../state/mcpApps";
 import { orchestrationEnvironment } from "../../state/orchestration";
 import { useEnvironmentQuery } from "../../state/query";
-import { enqueueThreadOutboxMessage } from "../../state/thread-outbox";
+// bottega: Ask before sharing and check again when work leaves the device.
+import { aiSharing } from "../apps/privacy/aiSharing";
+// bottega: Preserve the original permission while queued.
+import { enqueueWithSharing } from "../apps/privacy/enqueueWithSharing";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { loopbackUrlForDevice } from "../browser/browserTabs";
 import { useOpenLocalPreview } from "../browser/useOpenLocalPreview";
@@ -418,8 +421,18 @@ export function ThreadMcpApp(props: {
         ) {
           throw new McpAppHostRefusal({ message: "Declined by the user." });
         }
+        // bottega: Consent to the embedded app's message does not cover its recipient.
         requireCurrentDocument();
-        await enqueueThreadOutboxMessage({
+        if (
+          !(await aiSharing.request({
+            environmentId: latest.current.props.environmentId,
+            threadId: latest.current.props.conversationThreadId,
+          }))
+        ) {
+          throw new McpAppHostRefusal({ message: "Declined by the user." });
+        }
+        requireCurrentDocument();
+        await enqueueWithSharing({
           environmentId: latest.current.props.environmentId,
           threadId: latest.current.props.conversationThreadId,
           messageId: MessageId.make(uuidv4()),

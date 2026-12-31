@@ -299,6 +299,29 @@ const watchRuns = Effect.gen(function* () {
 });
 
 it.layer(layerBase, { excludeTestServices: true })("PullRequestReviewGuideService", (it) => {
+  // bottega: A change to the host settings must not reroute a mobile request.
+  it.effect("does not send code to a different service after consent", () =>
+    Effect.gen(function* () {
+      let calls = 0;
+      const service = yield* makeService({
+        ...(yield* makeRepositories),
+        stored: yield* Deferred.make<void>(),
+        generate: () =>
+          Effect.sync(() => {
+            calls++;
+            return { stops: [] };
+          }),
+      });
+      const runs = yield* watchRuns;
+      const approved = { ...reference, approvedModel: { instanceId: "previous", model: "before" } };
+      yield* runs.generate(service, approved);
+      const result = yield* runs.settled(service, reference);
+      assert.strictEqual(calls, 0);
+      assert.strictEqual(result.run?._tag, "Failed");
+      assert.include(result.run?._tag === "Failed" ? result.run.detail : "", "changed");
+    }),
+  );
+
   it.effect("refuses to write a guide for a head that is not a commit hash", () =>
     Effect.gen(function* () {
       const repositories = yield* makeRepositories;

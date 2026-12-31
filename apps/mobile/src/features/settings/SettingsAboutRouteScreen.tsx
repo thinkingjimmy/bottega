@@ -17,6 +17,8 @@ import {
   registerHiddenUpdateTap,
   runAppUpdateCheck,
 } from "../updates/app-updates";
+// bottega: Keep both privacy actions together.
+import { PrivacyRows } from "../apps/privacy/PrivacyRows";
 import { SettingsRow } from "./components/SettingsRow";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsScreen } from "./components/SettingsScreen";
@@ -144,7 +146,8 @@ function AppSettingsSection() {
         separated
         target="SettingsOpenSourceLicenses"
       />
-      <SettingsRow icon="doc.text" label={gt`Legal`} separated fullScreenTarget="SettingsLegal" />
+      {/* bottega: Show permissions only after an explicit grant. */}
+      <PrivacyRows />
       {/* bottega: Keep the version row separated with the same icon-aligned hairline. */}
       <ListRowSeparator inset="icon" />
       {updateCheckAvailable ? (

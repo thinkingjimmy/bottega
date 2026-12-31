@@ -73,6 +73,8 @@ import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
+// bottega: Branch names use the same mobile recipient boundary as titles.
+import { protectApprovedService } from "../bottega/mobileTextGeneration.ts";
 import * as CommandReceiptStore from "./CommandReceiptStore.ts";
 import * as EventSink from "./EventSink.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
@@ -771,8 +773,9 @@ const make = Effect.gen(function* () {
           ).settings;
           // The agent waits for this name, so a title that somebody chose for the work gives it
           // without a model. One that only repeats the start of the prompt was not chosen.
+          // bottega: Use the persisted origin, including after resuming a worktree setup.
+          const { thread } = yield* threads.getThreadRecords(threadId, []);
           if (settings.branchNamingMode === "static") {
-            const { thread } = yield* threads.getThreadRecords(threadId, []);
             const name =
               (thread.titleRenamed === true ||
                 thread.lineage.relationshipToParent === "subagent") &&
@@ -797,20 +800,23 @@ const make = Effect.gen(function* () {
                   yield* providerRegistry.getProviders,
                   input.projectId,
                 );
-          return yield* textGeneration.generateBranchName({
-            naming: {
-              mode: settings.branchNamingMode,
-              prefix: settings.branchNamePrefix,
-              instructions: settings.branchNameInstructions,
-            },
-            cwd,
-            message: message.text,
-            attachments: message.attachments,
-            ...(message.context ? { context: message.context } : {}),
-            modelSelection,
-            projectId: input.projectId,
-            responseTimeout: BRANCH_NAME_TIMEOUT,
-          });
+          return yield* textGeneration
+            .generateBranchName({
+              naming: {
+                mode: settings.branchNamingMode,
+                prefix: settings.branchNamePrefix,
+                instructions: settings.branchNameInstructions,
+              },
+              cwd,
+              message: message.text,
+              attachments: message.attachments,
+              ...(message.context ? { context: message.context } : {}),
+              modelSelection,
+              projectId: input.projectId,
+              responseTimeout: BRANCH_NAME_TIMEOUT,
+              // bottega: Do not deliver prompt attachments to a fallback on a quota change.
+            })
+            .pipe(protectApprovedService(thread.creationSource === "mobile"));
         },
       );
 

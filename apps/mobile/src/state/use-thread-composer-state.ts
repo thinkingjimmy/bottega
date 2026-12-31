@@ -151,7 +151,11 @@ import {
   useThreadStructureValue,
 } from "./use-thread-detail";
 import { useThreadSelection } from "./use-thread-selection";
-import { enqueueThreadOutboxMessage } from "./thread-outbox";
+// bottega: Ask before sharing and check again when work leaves the device.
+import { aiSharing } from "../features/apps/privacy/aiSharing";
+import { requestDraftSharing, sharingGuard } from "../features/apps/privacy/requestDraftSharing";
+// bottega: Preserve the original permission while queued.
+import { enqueueWithSharing } from "../features/apps/privacy/enqueueWithSharing";
 import { hasComposerDraftOperations } from "./composerDraftOperations";
 import { dispatchingQueuedMessageIdsAtom, useThreadOutboxMessages } from "./use-thread-outbox";
 import { threadEnvironment } from "./threads";
@@ -287,7 +291,12 @@ export function useThreadComposerState(input: {
   readonly startSideChat: (
     source: ScopedThreadRef,
     message: SideChatMessage,
-    settings: { readonly runtimeMode: RuntimeMode; readonly modelSelection: ModelSelection },
+    // bottega: Keep the original approval through side chat setup.
+    settings: {
+      readonly runtimeMode: RuntimeMode;
+      readonly modelSelection: ModelSelection;
+      readonly privacyDenial?: () => string | null;
+    },
   ) => Promise<boolean>;
 }) {
   const {
@@ -636,6 +645,14 @@ export function useThreadComposerState(input: {
       );
       return;
     }
+    // bottega: Edited turns can change provider and upload attachments directly.
+    const recipient = {
+      environmentId: thread.environmentId,
+      projectId: thread.projectId,
+      modelSelection: draft.modelSelection ?? thread.modelSelection,
+    };
+    if (!(await requestDraftSharing(draftKey, recipient))) return;
+    const privacyDenial = sharingGuard(recipient, resolve);
     const finishSave = startQueuedRunEditSave(threadKey);
     if (finishSave === null) return;
     savingQueuedEditRef.current = true;
@@ -647,8 +664,9 @@ export function useThreadComposerState(input: {
           environmentId: thread.environmentId,
           attachments: draft.attachments,
           supportsImageUploads: capabilities !== undefined,
+          // bottega: A queued edit can wait for a file transfer slot.
           uploadAttachment: (attachment) =>
-            uploadComposerAttachmentShared(thread.environmentId, attachment),
+            uploadComposerAttachmentShared(thread.environmentId, attachment, privacyDenial),
         }),
       ),
     );
@@ -663,7 +681,10 @@ export function useThreadComposerState(input: {
       );
       return;
     }
-    if (prepared.value.status !== "ready") {
+    // bottega: Revocation while a file uploads leaves the edit in the composer.
+    const denial = privacyDenial();
+    if (prepared.value.status !== "ready" || denial) {
+      if (denial) Dialog.alert(denial);
       savingQueuedEditRef.current = false;
       setIsSavingQueuedEdit(false);
       finishSave(false);
@@ -805,6 +826,30 @@ export function useThreadComposerState(input: {
       return null;
     }
 
+    // bottega: Local commands need no permission. Side questions and redirects can bypass the outbox.
+    // A redirect's text answers its approval, so /clear there is that text, not the command.
+    if (
+      beforeDispatch === undefined &&
+      selectedEnvironmentRuntime?.serverConfig?.environment.capabilities.freshContext === true &&
+      thread.latestRun != null &&
+      attachments.length === 0 &&
+      draft.context === undefined &&
+      isClearComposerCommand(text)
+    ) {
+      setFreshSessionPending(threadKey, true);
+      clearComposerDraftContent(threadKey);
+      return null;
+    }
+
+    if (modelUnavailable) {
+      alertModelUnavailable();
+      return null;
+    }
+    const sharing = {
+      environmentId: thread.environmentId,
+      projectId: thread.projectId,
+      modelSelection,
+    };
     // A redirect's text answers its approval, so `/side` there is that text, not the command.
     const sideChatCommand = beforeDispatch === undefined ? parseSideChatCommand(text) : null;
     if (sideChatCommand) {
@@ -819,9 +864,10 @@ export function useThreadComposerState(input: {
           resolve(msg("Ask a side question")),
           resolve(msg`Type the question after ${{ command: "/side" }}, then send it.`),
         );
-      } else if (modelUnavailable) {
-        alertModelUnavailable();
       } else {
+        // bottega: Only ask for a valid side chat. Keep the original permission through setup.
+        if (!(await requestDraftSharing(threadKey, sharing))) return null;
+        const privacyDenial = sharingGuard(sharing, resolve);
         startingSideChatRef.current = true;
         // Cleared at send, like a queued message, so nothing in it can vanish mid-start. The
         // holds keep the local files until the side chat has them or the draft has them back.
@@ -834,11 +880,14 @@ export function useThreadComposerState(input: {
               environmentId: thread.environmentId,
               attachments,
               supportsImageUploads: true,
+              // bottega: Join side chat uploads with the original approval.
               uploadAttachment: (attachment) =>
-                uploadComposerAttachmentShared(thread.environmentId, attachment),
+                uploadComposerAttachmentShared(thread.environmentId, attachment, privacyDenial),
             }),
           );
           if (prepared.status !== "ready") return false;
+          // bottega: Do not start a side chat after revocation.
+          if (privacyDenial()) return false;
           return input.startSideChat(
             { environmentId: thread.environmentId, threadId: thread.id },
             {
@@ -859,6 +908,7 @@ export function useThreadComposerState(input: {
             {
               runtimeMode: draft.runtimeMode ?? thread.runtimeMode,
               modelSelection,
+              privacyDenial,
             },
           );
         });
@@ -890,24 +940,8 @@ export function useThreadComposerState(input: {
       }
       return null;
     }
-    // A redirect's text answers its approval, so /clear there is that text, not the command.
-    if (
-      beforeDispatch === undefined &&
-      selectedEnvironmentRuntime?.serverConfig?.environment.capabilities.freshContext === true &&
-      thread.latestRun != null &&
-      attachments.length === 0 &&
-      draft.context === undefined &&
-      isClearComposerCommand(text)
-    ) {
-      setFreshSessionPending(threadKey, true);
-      clearComposerDraftContent(threadKey);
-      return null;
-    }
-
-    if (modelUnavailable) {
-      alertModelUnavailable();
-      return null;
-    }
+    // bottega: Validate local commands before asking for permission.
+    if (!(await requestDraftSharing(threadKey, sharing))) return null;
     const provider = serverConfig?.providers.find(
       (entry) => entry.instanceId === modelSelection.instanceId,
     );
@@ -1016,7 +1050,8 @@ export function useThreadComposerState(input: {
     const messageId = MessageId.make(metadata.messageId);
     onWillEnqueue?.();
     clearThreadComposerError(threadKey);
-    const enqueuePromise = enqueueThreadOutboxMessage({
+    // bottega: Keep the original device permission with queued sends.
+    const enqueuePromise = enqueueWithSharing({
       environmentId: selectedThreadShell.environmentId,
       threadId: selectedThreadShell.id,
       messageId,
@@ -1126,7 +1161,16 @@ export function useThreadComposerState(input: {
     }
     const metadata = makeQueuedMessageMetadata();
     const messageId = MessageId.make(metadata.messageId);
-    await enqueueThreadOutboxMessage({
+    // bottega: A standalone command can continue an existing AI conversation.
+    if (
+      !(await aiSharing.request({
+        environmentId: thread.environmentId,
+        projectId: thread.projectId,
+        modelSelection,
+      }))
+    )
+      return null;
+    await enqueueWithSharing({
       environmentId: thread.environmentId,
       threadId: thread.id,
       messageId,

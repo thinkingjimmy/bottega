@@ -20,9 +20,12 @@ import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { useGT, useMessages } from "gt-react-native";
+import { openAccount } from "../../layout/account-presentation";
+import { privacyPolicyUrl } from "../../settings/lib/legal-document-url";
+import * as WebBrowser from "expo-web-browser";
+import { useGT, useMessages, useLocale } from "gt-react-native";
 import { useEffect, useEffectEvent, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 
 import { EnvironmentMachineSymbol } from "../../../components/EnvironmentMachineSymbol";
 import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicator";
@@ -70,6 +73,7 @@ export function FirstEnvironmentCloud(props: {
   readonly runConnection: (operation: () => Promise<void>) => Promise<void>;
 }) {
   const gt = useGT();
+  const policy = privacyPolicyUrl(useLocale());
   const messages = useMessages();
   const accountOnly = isHidden("non-account-pairing");
   const { themeAppearance } = useAppearancePreferences();
@@ -285,7 +289,7 @@ export function FirstEnvironmentCloud(props: {
 
   const accountEmail = user?.primaryEmailAddress?.emailAddress ?? null;
 
-  const accountFootnote = (
+  const switchRow = (
     <View className="flex-row items-center justify-center gap-1.5 pt-1">
       {accountEmail ? (
         <>
@@ -311,6 +315,31 @@ export function FirstEnvironmentCloud(props: {
       </Pressable>
     </View>
   );
+
+  const accountFootnote =
+    Platform.OS === "ios" ? (
+      <View className="items-center">
+        {switchRow}
+        <View className="flex-row flex-wrap items-center justify-center gap-x-4">
+          <Pressable
+            accessibilityRole="button"
+            onPress={openAccount}
+            className="min-h-9 justify-center"
+          >
+            <Text className="text-xs font-t3-medium text-foreground underline">{gt`Manage or delete account`}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => void WebBrowser.openBrowserAsync(policy)}
+            className="min-h-9 justify-center"
+          >
+            <Text className="text-xs font-t3-medium text-foreground underline">{gt`Privacy Policy`}</Text>
+          </Pressable>
+        </View>
+      </View>
+    ) : (
+      switchRow
+    );
 
   if (!isLoaded) {
     return (
@@ -340,7 +369,7 @@ export function FirstEnvironmentCloud(props: {
         busy={props.busy}
         onCancel={props.onCancelConnection}
         onSignInAgain={switchAccount}
-        accountFootnote={accountOnly ? accountFootnote : undefined}
+        accountFootnote={accountOnly || Platform.OS === "ios" ? accountFootnote : undefined}
       />
     );
   }

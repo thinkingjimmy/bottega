@@ -19,10 +19,15 @@ import * as Result from "effect/Result";
 import * as Semaphore from "effect/Semaphore";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 
+// bottega: Keep a retry from silently switching recipients.
+import { mobileGenerationFailure } from "@t3tools/contracts/bottega";
+import { protectApprovedService } from "../bottega/mobileTextGeneration.ts";
 import type { RepositoryIdentity } from "@t3tools/contracts/environment";
 import {
   PullRequestOperationError,
   type PullRequestDetail,
+  // bottega: Restrict generation to the model the user approved.
+  type GenerateReviewGuideInput,
   type PullRequestRef,
   type PullRequestStack,
 } from "@t3tools/contracts/pullRequest";
@@ -75,7 +80,8 @@ export class PullRequestReviewGuideService extends Context.Service<
       input: PullRequestRef,
     ) => Effect.Effect<PullRequestReviewGuideResult, PullRequestService.PullRequestError>;
     readonly generate: (
-      input: PullRequestRef,
+      // bottega: Only generation carries a recipient.
+      input: GenerateReviewGuideInput,
     ) => Effect.Effect<
       PullRequestReviewGuideResult & { readonly started: boolean },
       PullRequestService.PullRequestError
@@ -457,7 +463,8 @@ const make = Effect.gen(function* () {
   });
 
   const write = Effect.fn("PullRequestReviewGuideService.write")(function* (
-    input: PullRequestRef,
+    // bottega: Check again when the background job is ready.
+    input: GenerateReviewGuideInput,
     key: ThreadPullRequestKey,
     workspaceRoot: string,
     locator: RepositoryIdentity["locator"],
@@ -481,6 +488,17 @@ const make = Effect.gen(function* () {
       providers,
       input.projectId,
     );
+    // bottega: Do not send code if settings changed while the dialog was open.
+    if (
+      input.approvedModel &&
+      (input.approvedModel.instanceId !== modelSelection.instanceId ||
+        input.approvedModel.model !== modelSelection.model)
+    ) {
+      return yield* new PullRequestOperationError({
+        operation: "generateReviewGuide",
+        detail: mobileGenerationFailure.changed,
+      });
+    }
     const { generated, change } = yield* checkoutHead(
       workspaceRoot,
       locator,
@@ -493,15 +511,18 @@ const make = Effect.gen(function* () {
       Effect.flatMap((checkout) =>
         Effect.all(
           {
-            generated: textGeneration.generateReviewGuide({
-              ...reviewGuideInputFromPullRequest(detail, activity, checkout.baseCommit),
-              cwd: checkout.path,
-              projectCwd: workspaceRoot,
-              modelSelection,
-              projectId: input.projectId,
-              instructions: projectSettings.reviewGuideInstructions,
-              stack: checkout.stack,
-            }),
+            generated: textGeneration
+              .generateReviewGuide({
+                ...reviewGuideInputFromPullRequest(detail, activity, checkout.baseCommit),
+                cwd: checkout.path,
+                projectCwd: workspaceRoot,
+                modelSelection,
+                projectId: input.projectId,
+                instructions: projectSettings.reviewGuideInstructions,
+                stack: checkout.stack,
+                // bottega: An unavailable service must not fall back to another recipient.
+              })
+              .pipe(protectApprovedService(input.approvedModel !== undefined)),
             change: readChange(checkout.path, checkout.baseCommit),
           },
           { concurrency: "unbounded" },

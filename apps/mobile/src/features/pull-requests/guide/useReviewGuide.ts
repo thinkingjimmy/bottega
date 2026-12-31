@@ -10,6 +10,8 @@ import { appAtomRegistry } from "../../../state/atom-registry";
 import { composerPullRequests } from "../../../state/pull-requests";
 import { useEnvironmentQuery } from "../../../state/query";
 import { serverEnvironment } from "../../../state/server";
+// bottega: Check AI sharing before explicitly dispatching a task.
+import { aiSharing } from "../../apps/privacy/aiSharing";
 import { useAtomCommand } from "../../../state/use-atom-command";
 import { pullRequestTarget, type PullRequestParams } from "../usePullRequestDiff";
 
@@ -53,10 +55,32 @@ export function useReviewGuide(params: PullRequestParams, visible = true) {
   });
   const write = async () => {
     if (!enabled || !canWrite || running || pending.current) return;
+    // bottega: Send the same service choice to the prompt and the host.
+    const approvedModel = aiSharing.reviewModel?.(target.environmentId, target.input.projectId);
+    if (
+      !(await aiSharing.request({
+        environmentId: target.environmentId,
+        projectId: target.input.projectId,
+        purpose: "review",
+        modelSelection: approvedModel,
+      }))
+    )
+      return;
     pending.current = true;
     setStarting(true);
     setError(null);
-    const result = await generate(target);
+    // bottega: Only the model and instance are needed, never credentials.
+    const result = await generate(
+      approvedModel
+        ? {
+            ...target,
+            input: {
+              ...target.input,
+              approvedModel: { instanceId: approvedModel.instanceId, model: approvedModel.model },
+            },
+          }
+        : target,
+    );
     pending.current = false;
     setStarting(false);
     if (AsyncResult.isFailure(result)) {

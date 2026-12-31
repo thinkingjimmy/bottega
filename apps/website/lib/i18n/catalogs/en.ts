@@ -636,7 +636,7 @@ export const en = {
           {
             badge: "MIT",
             title: "MIT-licensed core",
-            body: "Inspect every line and dependency, or fork and build your own desktop installer.",
+            body: "Read and edit the source code.\nBuild your own version.",
             commands: [
               {
                 cmd: "gh repo fork thinkingjimmy/bottega --clone && head -1 bottega/LICENSE",
@@ -657,8 +657,8 @@ export const en = {
           },
           {
             badge: "~/.bottega",
-            title: "Your local folder",
-            body: "App state lives in ~/.bottega/userdata and each project keeps its Base database in .bottega/data.db on disk.",
+            title: "Local storage",
+            body: "Bottega saves your chats and\nproject data on your computer.",
             commands: [
               {
                 cmd: "ls -lh ~/.bottega/userdata/state.sqlite",
@@ -680,7 +680,7 @@ export const en = {
           {
             badge: "0 bytes",
             title: "Zero telemetry",
-            body: "No analytics, tracking, or crash reporting. Logs stay local unless you export them.",
+            body: "No tracking or crash reports.\nYou decide when to share logs.",
             commands: [
               {
                 cmd: "pnpm why posthog-js @sentry/browser mixpanel-browser",
@@ -776,8 +776,7 @@ export const en = {
       },
     },
     faq: {
-      title: "Questions, answered",
-      highlightPhrase: "answered",
+      title: "FAQ",
       widgetLabel: "Step to the next frequently asked question",
       lede: "Have another question? The team behind Bottega reads every issue.",
       issues: "Ask on GitHub",
@@ -958,7 +957,7 @@ export const en = {
     title: "Your work{icon} stays yours.",
     introduction:
       "Bottega does not collect data about how you use it. The code that would send such data is not in the product, so there is nothing to turn off.",
-    updated: "Last updated: 2026-12-27",
+    updated: "Last updated: 2026-12-31",
     sections: [
       {
         title: "What we do not collect",
@@ -984,7 +983,10 @@ export const en = {
           "Some functions need the network. Each request below serves that function and nothing else.",
         ],
         items: [
-          "The AI you chose: your messages and code go to the provider of the agent that you installed and selected. That provider's own terms apply.",
+          "The connected computer stores your conversations and files. Its owner or administrator may have access. On a shared or demo computer, use sample data and ask the operator to remove stored copies. A connection can pass through the Bottega relay.",
+          "AI services receive the messages, attachments (including photos or voice notes), relevant project files and tool output needed to perform tasks. The agent runs on the connected computer. Its configured service or gateway may use another provider for inference. Titles and branch names can use a different service.",
+          "On iOS, review the services before sharing. To withdraw permission for future requests on that device, open Settings → About → Revoke AI sharing. This does not stop running tasks or delete past requests. In Settings → Voice, choose this device for dictation or system voices for reading. Cloud dictation can send recordings and project vocabulary. Cloud reading sends the reply text.",
+          "Storage and training rules vary by provider. Check the selected service’s policy before sharing confidential data. We require the partners we use to protect your data to the same standard as this policy. For copies held by a service you configure, use its deletion controls or contact it directly. To request deletion of your Connect account on iOS, open Settings → Connect → Manage or delete account → Security → Delete account. This leaves files on the connected computer.",
           "Agent installers and sign-in: when you click Install for Claude Code, Codex, or Antigravity CLI, Bottega runs that vendor's official install script (claude.ai, chatgpt.com, or antigravity.google) on the selected computer. Any sign-in code or API key you enter is sent to that computer's CLI over your active connection (through the Bottega relay when connected via Bottega Connect) and is never stored or logged by Bottega.",
           "Updates: the app asks GitHub for the latest version, with its own version and platform.",
           "When you open an App install link or check for updates, Bottega reads version information from the official GitHub repository. After you confirm, it downloads and checks the package. These requests never run in the background and include no browsing history, project names, accounts, or local paths.",
@@ -1012,7 +1014,9 @@ export const en = {
       {
         title: "Bottega Connect",
         paragraphs: [
-          "Bottega Connect is optional. It lets your phone reach your computer. When you sign in, the sign-in service and the Bottega relay hold your account, the names of your computers and devices, and the tokens for notifications. On desktop, the app also checks that the static sign-in return page on www.getbottega.app/auth/desktop/ is reachable (sending no account data) so your browser lands on a confirmation page and hands sign-in back locally.",
+          "Bottega Connect is optional. It lets your phone reach your computer. When you sign in, Clerk processes your sign-in details, including your email address. The Bottega relay stores account and device identifiers, computer and device names, and notification tokens. On desktop, the app also checks that the static sign-in return page on www.getbottega.app/auth/desktop/ is reachable (sending no account data) so your browser lands on a confirmation page and hands sign-in back locally.",
+          "If you enable notifications or Live Activities on iOS, the relay sends Apple Push Notification service (APNs) a token and the content to display. This can include project, conversation and model names. To limit what others see, change notification previews and Live Activities in iOS Settings.",
+          "The relay stores activity updates to keep devices in sync. Completed or failed activities become eligible for cleanup after 30 minutes, and other stale records after 24 hours without an update. Cleanup runs periodically.",
           "Your devices connect directly when possible or use a tunnel to your computer. The relay’s service logs record error rates and request times without identifying you.",
           "When you sign a device out, the relay records your account ID, the device key fingerprint, the sign-in ID, the revocation version and each affected computer’s response. A computer leaves the pending list when it confirms the sign-out. The relay keeps the revoked login identifier, account ID, key fingerprint and version until you delete the account. This stops the old login from working again. Each computer checks for missed requests every 15 minutes and acts as soon as it receives a revocation.",
           "To avoid showing the same alert twice, the relay syncs which sign-in alerts you’ve read and which devices you’ve confirmed. It uses identifiers for the account, device key, sign-in, computer and event, along with the event time. These records contain no alert text, device names or IP addresses. Read receipts and confirmations expire 30 days after the event. Confirmation applies only to that sign-in. Deleting your account clears these records. Each computer still controls access.",

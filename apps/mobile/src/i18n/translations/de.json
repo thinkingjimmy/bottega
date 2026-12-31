@@ -323,6 +323,7 @@
   "04d5b11def8ab0fe": "Rebase und Merge",
   "04e194d3cc7ae81e": "autovervollständigung",
   "04e7b762ed2c5c71": "Hier speichert Codex Einstellungen, Anmeldung und Sitzungen. Setzt CODEX_HOME.",
+  "04ea5457b0f2c371": "Erlauben und senden",
   "04f223ebc4ae6502": "Swap second device",
   "04f2e951064db98f": "Ordner werden geladen…",
   "0500510ef920a780": "Schriftgrößen für Code & Diffs sowie das Terminal unabhängig anpassen.",
@@ -1681,6 +1682,7 @@
   "1bad334541b79533": ["Review-Anfrage an ", ["login"], " entfernen"],
   "1baf224aab602ee7": "Bild schließen",
   "1bb7a8064185c372": "Ansehen",
+  "1bb982ed32e43533": "Die KI-Freigabe erfordert deine Zustimmung. Prüfe den Entwurf und sende ihn erneut.",
   "1bc077d73c9484de": "browserzugriff",
   "1bc76534865951ed": "Öffne sie im Datei-Viewer, speichere sie oder füge sie zum Chat hinzu.",
   "1bc98082547bea7b": "Dieser Thread arbeitet gerade. Unterbrich ihn zuerst und versuch es dann erneut.",
@@ -2193,6 +2195,7 @@
     " erreichbar ist."
   ],
   "22aa380db6f12f31": "Sicher speichern",
+  "22c203c8279e5d82": "Deine Auswahl konnte nicht gespeichert werden. Es wurde nichts gesendet.",
   "22d03bac81f58e91": "Dieser leere Ordner wird entfernt.",
   "22d0f792a8674046": "Pause alerts",
   "22e86c320ddd2541": "Alle Checks",
@@ -2582,6 +2585,7 @@
     },
     ", um eine hinzuzufügen."
   ],
+  "28583b6b15f75ffa": "Dies kann personenbezogene Daten enthalten. Du kannst die Freigabe unter Einstellungen → Info widerrufen.",
   "285a0f1e0c20c4bc": "Dieser Zugriff wurde beendet.",
   "285a81db1c306669": "Erledigt-Status konnte nicht aufgehoben werden",
   "287c3a4af473530e": "Doku",
@@ -4743,7 +4747,6 @@
   "49c9534958ff7cf8": "Zuletzt geändert",
   "49c9b8a07b7e7cf2": ["Verbindungsdetails für ", ["title"], " ausblenden"],
   "49cdbde045bf626b": ["Tippen, um in ", ["app"], " zu verbinden"],
-  "49cdf81a7cacba8c": "Rechtliches",
   "49cf219449e41d57": "Der bisherige Zugriff ist ausgesetzt. Unter „Kein Projekt“ musst du jede Frage einzeln genehmigen.",
   "49d1be29d40cbc2f": "Noch nicht verknüpft",
   "49d1fea9aeb4b81f": "Lokaler Ordner",
@@ -4899,7 +4902,6 @@
   "4ca0309557e3e88e": ["Einmal, ", ["date"], " um ", ["time"]],
   "4ca6604763ab9ec4": "Zugewiesene Person",
   "4caa6ffee1092bb4": "vorlesen",
-  "4caaafb5bd6e5556": "Rechtliches",
   "4cb6713c457f6d35": ["Nicht erreichbar auf ", ["environment"]],
   "4cbc877d12a5a1c1": "Die nicht gesendete Nachricht konnte nicht wiederhergestellt werden.",
   "4cc505ac3795d0e4": "Nicht erreichbar",
@@ -5486,6 +5488,7 @@
     ]
   ],
   "5711fad64864f5bd": "Die aktuelle URL funktioniert sofort nicht mehr.",
+  "5712334a5890e030": "Dieses Gerät fragt erneut, bevor es neue Anfragen dieses Kontos sendet. Bereits gesendete Daten werden nicht gelöscht und Aufgaben auf dem Computer laufen weiter. Diktat und Vorlesen verwaltest du unter Spracheingabe.",
   "571efb12978c1c17": ["Kontext nach ", ["age"], " Inaktivität komprimiert"],
   "573cc24c455d486e": [
     "Die Einrichtung im Hintergrund läuft noch: ",
@@ -5878,6 +5881,10 @@
     ]
   ],
   "5d846b3658d199c0": "Neue Threads im bestehenden Arbeitsbereich starten.",
+  "5d8981b7d259e963": [
+    ["computer"],
+    " sendet Details zum Pull Request und relevanten Code an diesen Dienst, um einen Leitfaden für die Überprüfung zu erstellen."
+  ],
   "5d89f2d97c963ea7": "Braucht dich",
   "5d8e9eaa0b66771c": "Dieser Text kommt mehrfach vor. Wähle die Passage aus, die du markiert hast.",
   "5d90387035d41443": "Kamerazugriff erlauben",
@@ -7091,6 +7098,7 @@
     ]
   ],
   "703c4066fe412be9": [["name"], " aus Favoriten entfernen"],
+  "703dddcf7b4132bc": "Konto verwalten oder löschen",
   "7057dfdf5b53a7fa": "My computers",
   "707881616f159f66": [
     "Diese Design-Datei verwendet eine nicht unterstützte Version. Erwartet: ",
@@ -8228,6 +8236,7 @@
   "8250168b4848d840": "Kamerazugriff erforderlich",
   "82527dc19c9b951d": "Entwürfe konnten nicht geladen werden, daher wurde der Prompt nicht hinzugefügt.",
   "8253bf01dd74b3f5": "Gehe zu Datei",
+  "8253f3871fb0d7ac": "Datenschutzerklärung",
   "8256c42ae74786f2": "vom remote starten",
   "82632dd41c405179": "Zeilen werden geladen…",
   "826b09a7a6670d64": "Eine geteilte Datei konnte nicht gelesen werden.",
@@ -10395,6 +10404,7 @@
       }
     ]
   ],
+  "9daedfce8ef11575": "Daten für KI-Dienste freigeben?",
   "9db33b41d0c1c895": "Header",
   "9dbe8b76006179c9": "Verbindung fehlgeschlagen",
   "9dc6388b019d40b1": "Öffnet den Gruppen-Arbeitsbereich.",
@@ -10780,6 +10790,7 @@
       }
     ]
   ],
+  "a2c6f6ff8f9c597d": "Die Freigabe konnte nicht widerrufen werden. Entsperre das Gerät und versuche es erneut.",
   "a2d531704cf91055": ["Gib die Frage nach ", ["command"], " ein und sende sie dann."],
   "a2dc6f9019170ad9": [
     [
@@ -11028,6 +11039,7 @@
   "a788b88c997a29aa": "Git nicht verfügbar",
   "a78b9776c0784943": "Agent",
   "a78c8455ab1af621": "Die Genehmigungsentscheidung konnte nicht übermittelt werden.",
+  "a790c90586fe131f": "Verbinde dich vor dem Senden mit dem Computer, um den KI-Dienst zu prüfen.",
   "a793f341a24b2f28": "Zwischengespeicherte Daten bleiben verfügbar. Das Terminal wird geladen, sobald deine Verbindung zurück ist.",
   "a796b45c2e893fdf": [
     [
@@ -11884,6 +11896,7 @@
   "b574088365d63a31": ["Modell ausblenden: ", ["provider"], ", ", ["model"]],
   "b57b44240e6a51f2": ["Verschiedene Werte in ", ["field"], " zählen"],
   "b57dc8241168f7d4": ["Leeren Ordner „", ["name"], "“ löschen?"],
+  "b580a62c8f10fb67": "KI-Freigabe widerrufen?",
   "b586099637c674fd": [
     [
       "status",
@@ -12896,6 +12909,10 @@
   "c51b91f33e09ec5c": "standard-arbeitsbereich",
   "c5385a5c132bc69a": "Freigabe beenden?",
   "c5484bcf6e0540f0": "Alle Computer Ihres Tarifs sind in Verwendung.",
+  "c55bd3b115023ccd": [
+    ["computer"],
+    " sendet Eingaben dieser App an den folgenden Dienst, um eine Antwort zu erstellen."
+  ],
   "c574c9ec59fa6145": "nutzungslimits",
   "c576ae38108ad78e": [["names"], " hat mit „Lachen“ reagiert"],
   "c5781c7dc941bb6d": "Tabelle konnte nicht erstellt werden. Bitte versuche es erneut.",
@@ -13908,6 +13925,7 @@
   "d55b31cfbd775004": "Nebenchat konnte nicht gestartet werden.",
   "d56ee365797fccd0": "Ansichten",
   "d5719344a523fceb": "Whiteboard",
+  "d57df20daa9f0b92": "KI-Freigabe widerrufen",
   "d58cd2a76b084587": "Löscht die Checkout-Einträge des ausgewählten Rechners und ihre Threads. Andere Rechner und Dateien auf der Festplatte bleiben unberührt.",
   "d5a3e620a8c7c609": [
     [
@@ -15563,7 +15581,15 @@
   "eb15d1de4b3d5b39": "Deine Kontositzung auf diesem Computer darf keine Agenten-Delegierung einrichten. Melde dich unter Einstellungen → Connect erneut an und versuche es noch einmal.",
   "eb18941d08cbd941": "Nicht erreichbar",
   "eb1ec0903b8ed338": "Dieser Rechner hat keine verknüpften Rechner.",
+  "eb25fc0bb0071ce4": [
+    ["computer"],
+    " kann Nachrichten, Anhänge, Projektdateien und Befehlsausgaben an diese Dienste senden, um zu antworten, Aufgaben auszuführen und Chat-Titel und Branch-Namen zu erstellen."
+  ],
   "eb2c6bd744940fda": "Der erzeugte öffentliche DPoP-Schlüssel ist ungültig.",
+  "eb381657d6e1236d": [
+    ["computer"],
+    " kann bei jeder Ausführung dieser Aufgabe den Prompt, Projektdateien und Werkzeugausgaben an diese Dienste senden. Deaktiviere die Aufgabe, um weitere Ausführungen zu stoppen."
+  ],
   "eb3d2650a8b6632a": "Websuche",
   "eb46001dcc19a82b": "Hier kann niemand zugewiesen werden",
   "eb481dd84d147c71": [

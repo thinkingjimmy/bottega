@@ -38,6 +38,8 @@ import { Sheet } from "../../../components/ui/Sheet";
 import { ThemedSwitch } from "../../../components/ui/ThemedSwitch";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { useFormattingLocale } from "../../../i18n/formattingLocale";
+import { aiSharing } from "../privacy/aiSharing";
+import { sharingGuard } from "../privacy/requestDraftSharing";
 import { uploadComposerAttachment } from "../../../lib/attachmentUpload";
 import {
   isComposerImageAttachment,
@@ -156,6 +158,7 @@ async function pickLocalAttachmentsForTemplate(input: {
 }
 
 async function uploadTemplateAttachmentsForTarget(input: {
+  readonly privacyDenial: () => string | null;
   readonly targetEnvId: EnvironmentId;
   readonly localAttachments: readonly TemplateLocalAttachment[];
   readonly resolveMessage: M;
@@ -171,6 +174,8 @@ async function uploadTemplateAttachmentsForTarget(input: {
   const updatedLocalAttachments: TemplateLocalAttachment[] = [...input.localAttachments];
 
   for (let index = 0; index < updatedLocalAttachments.length; index += 1) {
+    const denied = input.privacyDenial();
+    if (denied) return { ok: false, errorMessage: denied };
     const local = updatedLocalAttachments[index]!;
     const prepared = prepareLocalAttachmentForTargetUpload(local, input.targetEnvId);
     const exit = await Effect.runPromiseExit(uploadComposerAttachment(input.targetEnvId, prepared));
@@ -752,6 +757,13 @@ function SpaceUseTemplateSheetBody(
       return;
     }
 
+    const recipient = {
+      environmentId: selectedProject.environmentId,
+      projectId: selectedProject.projectId,
+      modelSelection: effectiveModelSelection,
+    };
+    if (!(await aiSharing.request(recipient)) || inFlightRef.current) return;
+    const privacyDenial = sharingGuard(recipient, messages);
     inFlightRef.current = true;
     setSubmitting(true);
     setSubmitError(null);
@@ -763,6 +775,7 @@ function SpaceUseTemplateSheetBody(
 
     // Phase 1: Upload local attachments ONLY NOW to the confirmed target computer.
     const uploadOutcome = await uploadTemplateAttachmentsForTarget({
+      privacyDenial,
       targetEnvId,
       localAttachments: draft.localAttachments,
       resolveMessage: messages,
@@ -779,6 +792,14 @@ function SpaceUseTemplateSheetBody(
         ...current,
         localAttachments: uploadOutcome.updatedLocalAttachments,
       }));
+    }
+
+    const denied = privacyDenial();
+    if (denied) {
+      inFlightRef.current = false;
+      setSubmitting(false);
+      setSubmitError(denied);
+      return;
     }
 
     // Phase 2: Submit idempotent template creation request.
@@ -1836,7 +1857,9 @@ function SpaceUseTemplateSheetBody(
             )}
             {draft.localAttachments.length > 0 ? (
               <AppText className="text-xs leading-5 text-foreground-muted">
-                {gt`On confirm, these files will be uploaded only to ${{ host: targetHostLabel }}, creating 1 new conversation and 1 artifact.`}
+                {Platform.OS === "ios"
+                  ? gt`${{ computer: targetHostLabel }} may send messages, attachments, project files and command output to these services for replies, tasks, chat titles and branch names.`
+                  : gt`On confirm, these files will be uploaded only to ${{ host: targetHostLabel }}, creating 1 new conversation and 1 artifact.`}
               </AppText>
             ) : (
               <AppText className="text-xs leading-5 text-foreground-muted">

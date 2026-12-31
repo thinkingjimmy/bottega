@@ -50,6 +50,7 @@ import {
   resolveBottegaActionActivationPlan,
   type ReducedThreadActionState,
 } from "./mobileActions.logic";
+import { aiSharing } from "../privacy/aiSharing";
 import { mobileActionsExecute, mobileActionsSubscribe } from "./mobileActionsRpc";
 
 export interface MobileActionCardsStoreSnapshot {
@@ -439,7 +440,7 @@ export function useMobileExecuteActionCard(
     const { action } = params;
     void Haptics.selectionAsync();
 
-    const payload: BottegaActionExecuteInput = {
+    let payload: BottegaActionExecuteInput = {
       actionId: action.actionId,
       executionIntent: params.executionIntent,
       payloadDigest: action.payloadDigest,
@@ -453,6 +454,24 @@ export function useMobileExecuteActionCard(
         ? { expectedTargetRuntimeMode: params.expectedTargetRuntimeMode }
         : {}),
     };
+
+    if (aiSharing.deferUploads && action.payload.kind !== "open_target") {
+      const spec = action.payload;
+      if (spec.kind === "launch_thread" || params.fallbackLaunch) {
+        const projectId =
+          spec.kind === "launch_thread" ? spec.projectId : action.staleness.fallbackProjectId;
+        const modelSelection =
+          params.launchOptions?.modelSelection ?? action.targetModelSelection ?? undefined;
+        if (!projectId || !(await aiSharing.request({ environmentId, projectId, modelSelection })))
+          return { ok: false };
+        // Pin the displayed default instead of looking it up again after confirmation.
+        if (modelSelection)
+          payload = { ...payload, launchOptions: { ...payload.launchOptions, modelSelection } };
+      } else {
+        const target = spec.kind === "send_to_thread" ? spec.threadId : action.sourceThreadId;
+        if (!(await aiSharing.request({ environmentId, threadId: target }))) return { ok: false };
+      }
+    }
 
     const result = await runAtomCommand(
       appAtomRegistry,

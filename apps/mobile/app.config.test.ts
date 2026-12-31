@@ -31,6 +31,8 @@ it.each([
 ])("keeps the iOS and Android identifiers for APP_VARIANT=%j", async (value, identifier) => {
   const config = await loadConfig(value);
   expect(config.ios?.bundleIdentifier).toBe(identifier);
+  // bottega: The shipped manifest must not opt into tracking.
+  expect(config.ios?.privacyManifests?.NSPrivacyTracking).toBe(false);
   expect(config.android?.package).toBe(identifier);
   const host = new URL(DEFAULT_HOSTED_APP_URL).host;
   expect(config.ios?.associatedDomains).toContain(`applinks:${host}`);
