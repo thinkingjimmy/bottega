@@ -1,6 +1,6 @@
 // bottega: Share resource identity between history and the multi-column menu.
 import {
-  closedTargetKey,
+  hasValidClosedTarget,
   rememberClosedView,
   uniqueClosedViews,
 } from "./bottega/panel/closedViewHistory";
@@ -40,7 +40,6 @@ interface ClosedViewStoreState {
   remember: (view: ClosedView) => string;
   defer: (id: string) => void;
   remove: (id: string) => void;
-  forget: (view: ClosedView) => void;
 }
 
 const isPersistentView = (entry: ClosedViewEntry) =>
@@ -64,12 +63,7 @@ const isClosedViewEntry = (entry: unknown): entry is ClosedViewEntry => {
   const surface = view.surface;
   if (!surface || typeof surface.id !== "string") return false;
   // bottega: Keep group checkout IDs intact when upgrading existing history.
-  if (
-    "targetThreadRef" in surface &&
-    surface.targetThreadRef !== undefined &&
-    !isThreadRef(surface.targetThreadRef)
-  )
-    return false;
+  if (!hasValidClosedTarget(surface)) return false;
   switch (surface.kind) {
     case "files":
       return surface.id === checkoutFilesSurfaceId(surface.targetThreadRef);
@@ -171,13 +165,6 @@ export const useClosedViewStore = create<ClosedViewStoreState>()(
         }),
       remove: (id) =>
         set((state) => ({ entries: state.entries.filter((entry) => entry.id !== id) })),
-      forget: (view) =>
-        set((state) => {
-          // bottega: A reopened artifact can have a different preview tab ID.
-          const key = closedTargetKey(view);
-          const entries = state.entries.filter((entry) => closedTargetKey(entry) !== key);
-          return entries.length === state.entries.length ? state : { entries };
-        }),
     }),
     {
       name: "t3code:closed-views:v2",

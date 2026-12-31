@@ -12,9 +12,14 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { useClosedViewStore, type ClosedViewEntry } from "~/closedViewStore";
 import { applyPreviewServerSnapshot } from "~/previewStateStore";
-import { useRightPanelStore, type ThreadRightPanelState } from "~/rightPanelStore";
+import {
+  pullRequestSurface,
+  useRightPanelStore,
+  type ThreadRightPanelState,
+} from "~/rightPanelStore";
 
 import { forgetDeletedArtifact } from "./closedCardLifecycle";
+import { closedResourceKey } from "./closedViewHistory";
 import { forgetMissingFiles } from "./closedWorkspaceFiles";
 import {
   __resetMultiColumnClosedTerminalStoreForTests,
@@ -47,6 +52,18 @@ function makeSnapshot(
     canGoForward: false,
     updatedAt: "2026-12-27T00:00:00.000Z",
   };
+}
+
+const groupScope = new Set([THREAD_A, THREAD_B].map(scopedThreadKey));
+
+function groupEntryIds(closedViews: ClosedViewEntry[], openResourceKeys?: ReadonlySet<string>) {
+  return deriveMultiColumnClosedNonThreadItems({
+    closedViews,
+    closedTerminals: [],
+    panelsByThreadKey: {},
+    scopeThreadKeys: groupScope,
+    openResourceKeys,
+  }).map((item) => item.entry.id);
 }
 
 describe("multiColumnClosed.logic", () => {
@@ -100,35 +117,65 @@ describe("multiColumnClosed.logic", () => {
     const personal = tab("three", "default");
     const closedViews = useClosedViewStore.getState().entries;
     expect(closedViews.map((view) => view.id)).toEqual([personal, work, latest, other]);
-    const items = deriveMultiColumnClosedNonThreadItems({
-      closedViews,
-      closedTerminals: [],
-      scopeThreadKeys: new Set([scopedThreadKey(THREAD_A), scopedThreadKey(THREAD_B)]),
-      panelsByThreadKey: {},
-    });
-    expect(items.map((item) => item.entry.id)).toEqual([personal, work, latest]);
+    expect(groupEntryIds(closedViews)).toEqual([personal, work, latest]);
   });
 
-  it("merges the same browser page in a group without discarding the individual histories", () => {
-    useClosedViewStore.setState({ entries: [] });
-    const entries = [THREAD_A, THREAD_B, THREAD_OTHER].map((threadRef, index) =>
-      useClosedViewStore.getState().remember({
-        kind: "browser",
+  it.each([
+    pullRequestSurface({ projectId: "project", repository: "org/repo", number: 42 }),
+    {
+      kind: "app",
+      id: "app:project:editor",
+      projectId: ProjectId.make("project"),
+      appId: "editor",
+      name: "Editor",
+    },
+    {
+      kind: "issue",
+      id: "issue:project:linear:scope:DEV-1",
+      projectId: "project",
+      tracker: "linear",
+      scope: "scope",
+      key: "DEV-1",
+    },
+  ] as const)(
+    "merges shared $kind cards for display and reopen without consuming other threads",
+    (surface) => {
+      const closedViews = [THREAD_A, THREAD_B, THREAD_OTHER].map((threadRef): ClosedViewEntry => ({
+        kind: "panel-tab",
+        id: threadRef.threadId,
         threadRef,
-        snapshot: makeSnapshot(`page-${index}`, { url: "https://example.com/docs" }),
-      }),
-    );
-    const closedViews = useClosedViewStore.getState().entries;
-    const visible = (threads: (typeof THREAD_A)[]) =>
-      deriveMultiColumnClosedNonThreadItems({
-        closedViews,
-        closedTerminals: [],
-        scopeThreadKeys: new Set(threads.map(scopedThreadKey)),
-        panelsByThreadKey: {},
-      }).map((item) => item.entry.id);
-    expect(visible([THREAD_A, THREAD_B])).toEqual([entries[1]]);
-    expect(visible([THREAD_A])).toEqual([entries[0]]);
-    expect(visible([THREAD_OTHER])).toEqual([entries[2]]);
+        surface,
+      }));
+      expect(groupEntryIds(closedViews)).toEqual([THREAD_A.threadId]);
+      expect(
+        closedEntryIdsInScope({ closedViews, scopeThreadKeys: groupScope, entry: closedViews[0]! }),
+      ).toEqual([THREAD_A.threadId, THREAD_B.threadId]);
+    },
+  );
+
+  it("shows the latest shared page even when the shortcut deferred its reopen", () => {
+    const page = (threadRef: typeof THREAD_A, id: string, closedAt: number): ClosedViewEntry => ({
+      kind: "browser",
+      threadRef,
+      id,
+      closedAt,
+      snapshot: makeSnapshot(id, { url: "https://example.com/docs" }),
+    });
+    const closedViews = [page(THREAD_A, "older", 1), page(THREAD_B, "deferred", 2)];
+    expect(groupEntryIds(closedViews)).toEqual(["deferred"]);
+    expect(closedViews[0]?.id).toBe("older");
+  });
+
+  it("hides a directly reopened page with a new tab ID across the group, only for its browser profile", () => {
+    const snapshot = makeSnapshot("old", { url: "https://example.com/docs" });
+    const page = { kind: "browser" as const, threadRef: THREAD_A, snapshot, id: "old" };
+    const work = { ...page, id: "work", snapshot: { ...snapshot, profileId: "work" } };
+    const open = closedResourceKey({
+      ...page,
+      threadRef: THREAD_B,
+      snapshot: { ...snapshot, tabId: "new" },
+    });
+    expect(groupEntryIds([page, work], new Set([open]))).toEqual(["work"]);
   });
 
   it("clears a directly reopened canvas in its host even when the new preview has a different tab ID", () => {
@@ -211,6 +258,17 @@ describe("multiColumnClosed.logic", () => {
       kind: "panel-tab",
       threadRef: THREAD_B,
       surface: { kind: "thread", id: `thread:${THREAD_A.threadId}`, threadId: THREAD_A.threadId },
+    });
+    store.remember({
+      kind: "browser",
+      threadRef: THREAD_B,
+      snapshot: {
+        ...makeSnapshot("side-design", {
+          url: "open-artifact://artifact/art_localdesign01",
+          artifactItemId: "design",
+        }),
+        artifactThreadId: THREAD_A.threadId,
+      },
     });
     panels.removeThread(THREAD_A);
     expect(useClosedViewStore.getState().entries.map((view) => view.id)).toEqual([keep]);
@@ -407,7 +465,7 @@ describe("multiColumnClosed.logic", () => {
       closedTerminals: [],
       scopeThreadKeys: forkScope,
       panelsByThreadKey: {},
-      openArtifactKeys: new Set([
+      openResourceKeys: new Set([
         closedArtifactIdentityKey(ENV, "http://127.0.0.1:4321/a/art_inherited12345"),
       ]),
     });

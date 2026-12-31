@@ -11,17 +11,17 @@ import { create } from "zustand";
 
 import type { ClosedViewEntry } from "~/closedViewStore";
 import { randomUUID } from "~/lib/utils";
-import type { RightPanelSurface, ThreadRightPanelState } from "~/rightPanelStore";
+import type { ThreadRightPanelState } from "~/rightPanelStore";
 
 import {
   closedResourceKey,
   closedViewHost,
+  retainsSurface,
   scopedClosedViews,
   snapshotArtifactId,
 } from "./closedViewHistory";
 export { closedArtifactIdentityKey } from "./closedViewHistory";
 import { previewHostLabel } from "./multiColumnDeck.logic";
-import { sameCheckoutTarget } from "./multiColumnStore.logic";
 
 export interface ClosedTerminalEntry {
   readonly id: string;
@@ -114,21 +114,6 @@ export type MultiColumnClosedNonThreadItem =
       readonly artifactId: null;
       readonly hostLabel: null;
     };
-
-function isSurfaceCurrentlyRetained(
-  panel: ThreadRightPanelState | undefined,
-  surface: RightPanelSurface,
-  host: ScopedThreadRef,
-): boolean {
-  if (!panel) return false;
-  return panel.surfaces.some(
-    (candidate) =>
-      candidate.id === surface.id &&
-      (candidate.kind !== "diff" ||
-        surface.kind !== "diff" ||
-        sameCheckoutTarget(candidate.targetThreadRef, surface.targetThreadRef, host)),
-  );
-}
 
 function classifyClosedViewEntry(entry: ClosedViewEntry): {
   readonly category: MultiColumnClosedNonThreadCategory;
@@ -247,7 +232,7 @@ export function deriveMultiColumnClosedNonThreadItems(input: {
   readonly scopeThreadKeys: ReadonlySet<string>;
   readonly groupMemberThreadKeys?: ReadonlySet<string> | undefined;
   readonly panelsByThreadKey: Readonly<Record<string, ThreadRightPanelState | undefined>>;
-  readonly openArtifactKeys?: ReadonlySet<string> | undefined;
+  readonly openResourceKeys?: ReadonlySet<string> | undefined;
 }): readonly MultiColumnClosedNonThreadItem[] {
   const {
     closedViews,
@@ -255,7 +240,7 @@ export function deriveMultiColumnClosedNonThreadItems(input: {
     scopeThreadKeys,
     groupMemberThreadKeys,
     panelsByThreadKey,
-    openArtifactKeys,
+    openResourceKeys,
   } = input;
 
   const items: MultiColumnClosedNonThreadItem[] = [];
@@ -278,7 +263,7 @@ export function deriveMultiColumnClosedNonThreadItems(input: {
         const ref = scopeThreadRef(entry.surface.environmentId, entry.surface.threadId);
         if (groupMemberThreadKeys.has(scopedThreadKey(ref))) continue;
       }
-      if (isSurfaceCurrentlyRetained(panelsByThreadKey[ownerKey], entry.surface, hostRef)) continue;
+      if (retainsSurface(panelsByThreadKey[ownerKey]?.surfaces, entry.surface, hostRef)) continue;
     } else if (entry.kind === "browser") {
       const hasOpenPreviewTab = (panelKey: string) =>
         panelsByThreadKey[panelKey]?.surfaces.some(
@@ -287,20 +272,10 @@ export function deriveMultiColumnClosedNonThreadItems(input: {
       if (hasOpenPreviewTab(hostKey) || hasOpenPreviewTab(ownerKey)) {
         continue;
       }
-      if (
-        entry.snapshot.artifactItemId !== undefined &&
-        openArtifactKeys?.has(closedResourceKey(entry))
-      ) {
-        continue;
-      }
     }
 
     const classified = classifyClosedViewEntry(entry);
     if (!classified) continue;
-
-    const dedupeKey = closedResourceKey(entry);
-    if (seenKeys.has(dedupeKey)) continue;
-    seenKeys.add(dedupeKey);
 
     items.push({
       id: `view:${entry.id}`,
@@ -319,9 +294,6 @@ export function deriveMultiColumnClosedNonThreadItems(input: {
     if (!scopeThreadKeys.has(ownerKey)) continue;
     const panel = panelsByThreadKey[ownerKey];
     if (panel?.surfaces.some((surface) => surface.kind === "terminal")) continue;
-    const dedupeKey = `terminal:${ownerKey}:${terminal.label}`;
-    if (seenKeys.has(dedupeKey)) continue;
-    seenKeys.add(dedupeKey);
     items.push({
       id: `terminal:${terminal.id}`,
       source: "closed-terminal",
@@ -334,5 +306,15 @@ export function deriveMultiColumnClosedNonThreadItems(input: {
     });
   }
 
-  return items.sort((a, b) => (b.entry.closedAt ?? 0) - (a.entry.closedAt ?? 0));
+  // A failed shortcut moves its entry to the end of the stack without changing its close time.
+  items.sort((a, b) => (b.entry.closedAt ?? 0) - (a.entry.closedAt ?? 0));
+  return items.filter((item) => {
+    const key =
+      item.source === "closed-terminal"
+        ? `terminal:${scopedThreadKey(item.threadRef)}:${item.entry.label}`
+        : closedResourceKey(item.entry);
+    if (seenKeys.has(key) || openResourceKeys?.has(key)) return false;
+    seenKeys.add(key);
+    return true;
+  });
 }

@@ -12,10 +12,40 @@ import {
   parseOpenArtifactLink,
 } from "@t3tools/contracts/bottega";
 import { DEFAULT_BROWSER_PROFILE_ID } from "@t3tools/contracts/browserProfile";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 
+import * as Schema from "effect/Schema";
+
 import type { ClosedView, ClosedViewEntry } from "~/closedViewStore";
+import type { RightPanelSurface } from "~/rightPanelStore";
+import { sameCheckoutTarget } from "./multiColumnStore.logic";
+
+const isThreadRef = Schema.is(ScopedThreadRef);
+
+export function hasValidClosedTarget(surface: RightPanelSurface) {
+  return (
+    !("targetThreadRef" in surface) ||
+    surface.targetThreadRef === undefined ||
+    isThreadRef(surface.targetThreadRef)
+  );
+}
+
+export function retainsSurface(
+  surfaces: readonly RightPanelSurface[] | undefined,
+  surface: RightPanelSurface,
+  host: ScopedThreadRef,
+) {
+  return (
+    surfaces?.some(
+      (candidate) =>
+        candidate.id === surface.id &&
+        (candidate.kind !== "diff" ||
+          surface.kind !== "diff" ||
+          sameCheckoutTarget(candidate.targetThreadRef, surface.targetThreadRef, host)),
+    ) ?? false
+  );
+}
 
 export function closedViewHost(view: ClosedView): ScopedThreadRef {
   return view.kind === "browser" ? (view.panelHostThreadRef ?? view.threadRef) : view.threadRef;
@@ -53,6 +83,13 @@ export function closedResourceKey(view: ClosedView): string {
         surface.kind,
         surface.kind === "file" ? surface.relativePath : null,
       ]);
+    }
+    if (surface.kind === "app" || surface.kind === "pull-request" || surface.kind === "issue") {
+      const environmentId =
+        surface.kind === "app"
+          ? view.threadRef.environmentId
+          : (surface.environmentId ?? view.threadRef.environmentId);
+      return JSON.stringify([environmentId, surface.id]);
     }
     return JSON.stringify([scopedThreadKey(view.threadRef), surface.id]);
   }

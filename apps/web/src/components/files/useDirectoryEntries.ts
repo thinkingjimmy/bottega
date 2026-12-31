@@ -78,8 +78,10 @@ export function useDirectoryEntries(environmentId: EnvironmentId, cwd: string) {
         // Queued while this request is registered, so it shares a refresh already waiting on it.
         if (readAgain) void load(directoryPath, true);
         if (result._tag === "Success") {
-          // bottega: A failed or truncated listing cannot confirm a deletion.
-          if (!readAgain) forgetMissingFiles(environmentId, cwd, directoryPath, result.value);
+          // bottega: A queued refresh supersedes this listing, so it cannot confirm deletion.
+          if (!followUpRefreshes.current.has(directoryPath) && !stale.current.has(directoryPath)) {
+            forgetMissingFiles(environmentId, cwd, directoryPath, result.value);
+          }
           const children = result.value.entries.filter(
             (entry) =>
               entry.path.slice(0, Math.max(0, entry.path.lastIndexOf("/"))) === directoryPath,

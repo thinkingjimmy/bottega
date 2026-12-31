@@ -17,8 +17,12 @@ import { useClosedViewStore, type ClosedViewEntry } from "~/closedViewStore";
 import { readThreadPreviewState } from "~/previewStateStore";
 import type { ThreadRightPanelState } from "~/rightPanelStore";
 
-import { closedTargetKey, closedViewHost, snapshotArtifactId } from "./closedViewHistory";
-import { sameCheckoutTarget } from "./multiColumnStore.logic";
+import {
+  closedTargetKey,
+  closedViewHost,
+  retainsSurface,
+  snapshotArtifactId,
+} from "./closedViewHistory";
 import { useMultiColumnClosedTerminalStore } from "./multiColumnClosed.logic";
 
 export function forgetClosedViews(matches: (entry: ClosedViewEntry) => boolean) {
@@ -84,14 +88,7 @@ export function forgetReopenedCards(next: Panels, previous: Panels) {
     for (const surface of panel.surfaces) {
       // A new shell is not a restore of every previously closed terminal.
       if (surface.kind === "terminal") continue;
-      const existing = before?.find((item) => item.id === surface.id);
-      if (
-        existing &&
-        (surface.kind !== "diff" ||
-          existing.kind !== "diff" ||
-          sameCheckoutTarget(surface.targetThreadRef, existing.targetThreadRef, host))
-      )
-        continue;
+      if (retainsSurface(before, surface, host)) continue;
       if (surface.kind === "preview" && surface.resourceId !== null) {
         const owner = surface.targetThreadRef ?? host;
         const snapshot = readThreadPreviewState(owner).sessions[surface.resourceId];

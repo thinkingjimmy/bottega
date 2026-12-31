@@ -1,7 +1,7 @@
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 // bottega: Restore a canvas through the same preview path as its original link.
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { openArtifactPreview } from "./bottega/artifacts/openArtifactPreview";
+import { reopenArtifactPreview } from "./bottega/artifacts/openArtifactPreview";
+import { retainsSurface } from "./bottega/panel/closedViewHistory";
 
 import type { OpenPreviewMutation } from "./browser/openFileInPreview";
 import type { ClosedView, ClosedViewEntry } from "./closedViewStore";
@@ -42,7 +42,8 @@ export function planNextReopen(
     }
     const alreadyOpen =
       entry.kind === "panel-tab"
-        ? owner.panel.isOpen && owner.panel.surfaces.some((s) => s.id === entry.surface.id)
+        ? // bottega: A different checkout can occupy the same Diff tab.
+          owner.panel.isOpen && retainsSurface(owner.panel.surfaces, entry.surface, entry.threadRef)
         : owner.panel.surfaces.some(
             (s) => s.kind === "preview" && s.resourceId === entry.snapshot.tabId,
           );
@@ -102,18 +103,8 @@ export async function reopenClosedView(
 
   if (view.kind === "browser") {
     // bottega: A design is identified by its source item, even when its preview URL has expired.
-    if (view.snapshot.artifactItemId !== undefined) {
-      const source = view.snapshot.artifactThreadId
-        ? scopeThreadRef(ref.environmentId, view.snapshot.artifactThreadId)
-        : ref;
-      const result = await openArtifactPreview(
-        source,
-        view.snapshot.artifactItemId,
-        view.panelHostThreadRef ?? ref,
-        ref,
-      );
-      return result._tag === "Success";
-    }
+    if (view.snapshot.artifactItemId !== undefined)
+      return reopenArtifactPreview(view, view.snapshot.artifactItemId);
     const url = view.snapshot.navStatus._tag === "Idle" ? undefined : view.snapshot.navStatus.url;
     const result = await openPreviewSession({
       openPreview: options.openPreview,

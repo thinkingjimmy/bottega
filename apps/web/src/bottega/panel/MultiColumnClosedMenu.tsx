@@ -35,6 +35,7 @@ import { useState } from "react";
 
 import { artifactTypeIcons } from "~/bottega/artifacts/artifactTypeIcons";
 import { forgetClosedViews } from "./closedCardLifecycle";
+import { closedResourceKey } from "./closedViewHistory";
 import { useClosedViewStore } from "~/closedViewStore";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
@@ -57,7 +58,6 @@ import { useUiStateStore } from "~/uiStateStore";
 import {
   RECENT_CLOSED_CARD_COUNT,
   closedEntryIdsInScope,
-  closedArtifactIdentityKey,
   deriveMultiColumnClosedNonThreadItems,
   useMultiColumnClosedTerminalStore,
   type MultiColumnClosedNonThreadCategory,
@@ -242,43 +242,30 @@ export function MultiColumnClosedMenu({
   );
   const openPreview = useAtomCommand(previewEnvironment.open);
 
-  const scopeThreadKeys = new Set<string>();
-  const groupMemberThreadKeys = groupContext ? new Set<string>() : undefined;
-  if (groupContext) {
-    for (const member of groupContext.members) {
-      const key = scopedThreadKey(scopeThreadRef(member.environmentId, member.id));
-      scopeThreadKeys.add(key);
-      groupMemberThreadKeys?.add(key);
-    }
-  }
-  scopeThreadKeys.add(scopedThreadKey(threadRef));
-
-  const openArtifactKeys = new Set<string>();
+  const members = (groupContext?.members ?? []).map((member) =>
+    scopeThreadRef(member.environmentId, member.id),
+  );
+  const groupMemberThreadKeys = groupContext ? new Set(members.map(scopedThreadKey)) : undefined;
+  const scope = new Map([threadRef, ...members].map((ref) => [scopedThreadKey(ref), ref]));
+  const scopeThreadKeys = new Set(scope.keys());
+  const openResourceKeys = new Set<string>();
   for (const snapshot of Object.values(previewSessions ?? {})) {
-    if (snapshot.artifactItemId !== undefined && "url" in snapshot.navStatus) {
-      openArtifactKeys.add(
-        closedArtifactIdentityKey(threadRef.environmentId, snapshot.navStatus.url),
-      );
-    }
+    openResourceKeys.add(closedResourceKey({ kind: "browser", threadRef, snapshot }));
   }
-  for (const scopeKey of scopeThreadKeys) {
-    const panel = panelsByThreadKey[scopeKey];
-    if (!panel) continue;
-    const ownerEnvId =
-      groupContext?.members.find(
-        (member) => scopedThreadKey(scopeThreadRef(member.environmentId, member.id)) === scopeKey,
-      )?.environmentId ?? threadRef.environmentId;
-    for (const surface of panel.surfaces) {
-      if (surface.kind !== "preview" || !surface.resourceId) continue;
-      const previewOwnerRef = surface.targetThreadRef;
-      const previewOwnerKey = previewOwnerRef ? scopedThreadKey(previewOwnerRef) : scopeKey;
-      const previewEnvId = previewOwnerRef?.environmentId ?? ownerEnvId;
-      const snapshot =
-        activePreviewSessionsByThreadKey[previewOwnerKey]?.sessions[surface.resourceId] ??
-        previewSessions?.[surface.resourceId];
-      if (snapshot?.artifactItemId !== undefined && "url" in snapshot.navStatus) {
-        openArtifactKeys.add(closedArtifactIdentityKey(previewEnvId, snapshot.navStatus.url));
+  for (const [key, host] of scope) {
+    for (const surface of panelsByThreadKey[key]?.surfaces ?? []) {
+      if (surface.kind === "terminal") continue;
+      if (surface.kind !== "preview") {
+        openResourceKeys.add(closedResourceKey({ kind: "panel-tab", threadRef: host, surface }));
+        continue;
       }
+      if (!surface.resourceId) continue;
+      const owner = surface.targetThreadRef ?? host;
+      const snapshot =
+        activePreviewSessionsByThreadKey[scopedThreadKey(owner)]?.sessions[surface.resourceId] ??
+        previewSessions?.[surface.resourceId];
+      if (snapshot)
+        openResourceKeys.add(closedResourceKey({ kind: "browser", threadRef: owner, snapshot }));
     }
   }
 
@@ -297,7 +284,7 @@ export function MultiColumnClosedMenu({
     scopeThreadKeys,
     groupMemberThreadKeys,
     panelsByThreadKey,
-    openArtifactKeys,
+    openResourceKeys,
   });
 
   const hasMore = closedNonThreads.length > RECENT_CLOSED_CARD_COUNT;
