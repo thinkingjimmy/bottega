@@ -10,6 +10,7 @@ import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Dialog from "../../components/ui/Dialog";
 // bottega: Cover resume and resend in addition to regular composer sends.
+import { queueErrorMessage } from "../apps/privacy/queueSharing";
 import { aiSharing } from "../apps/privacy/aiSharing";
 import { sharingGuard } from "../apps/privacy/requestDraftSharing";
 import { projectPanelPath } from "@t3tools/client-runtime/project-entry-path";
@@ -1267,7 +1268,8 @@ function ThreadRouteContent(
     if (result._tag === "Failure") {
       if (!isAtomCommandInterrupted(result)) {
         const error = squashAtomCommandFailure(result);
-        Dialog.alert(gt`Could not resume thread`, errorDisplayMessage(error, m) ?? gt`Try again.`);
+        // bottega: The host can refuse a changed queue after continuation.
+        Dialog.alert(gt`Could not resume thread`, queueErrorMessage(error, m) ?? gt`Try again.`);
       }
       return;
     }

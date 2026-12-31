@@ -100,6 +100,7 @@ export const layerFromProviderInstanceRegistry: Layer.Layer<
                   })
                 : undefined;
             });
+            // bottega: Preserve the delivery source in the wrapper type.
             return Effect.succeed({
               ...adapter,
               // bottega: Retain the instance across later provider reconfiguration.

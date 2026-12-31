@@ -17,6 +17,7 @@ export interface AiRequest {
   readonly projectId?: ProjectId | undefined;
   readonly threadId?: ThreadId | undefined;
   readonly modelSelection?: ModelSelection | undefined;
+  readonly onDecline?: () => void;
   readonly purpose?:
     | "conversation"
     | "app"

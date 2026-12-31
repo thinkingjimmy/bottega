@@ -245,7 +245,10 @@ export const aiSharing: MobileAiSharing = {
                 m(msg("This may include personal data. Revoke access in Settings → About.")),
               ].join("\n\n"),
               confirmText: m(msg("Allow and send")),
-              onCancel: () => resolve(false),
+              onCancel: () => {
+                request.onDecline?.();
+                resolve(false);
+              },
               onConfirm: () => resolve(true),
             }).catch(reject);
           }),

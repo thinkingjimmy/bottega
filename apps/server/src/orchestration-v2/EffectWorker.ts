@@ -447,6 +447,8 @@ export const layerExecutor: Layer.Layer<
                         commandId: CommandId.make(`command:steer-follow-up:${effect.id}`),
                         threadId: effect.threadId,
                         messageId: message.id,
+                        // bottega: A late or declined steer keeps its original service limit.
+                        ...(message.approvedAi && { approvedAi: message.approvedAi }),
                         steerFollowUpOfRunId: run.id,
                         ...(effect.request.steerFollowUpAfterRunOrdinal !== undefined
                           ? {

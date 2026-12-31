@@ -8230,6 +8230,7 @@
   "83a00a8b00f571db": "Current checkout",
   "83a7ec0c25191300": ["Option ", ["position"], ": id \"", ["id"], "\" is used twice."],
   "83a931e05f64c696": ["Link several machines to ", ["environment"], "…"],
+  "83ade41ede061adb": "The queue or its AI service changed. Review the messages before sending again.",
   "83af7104b683b346": "Repository root",
   "83afa97c0af23107": [
     [

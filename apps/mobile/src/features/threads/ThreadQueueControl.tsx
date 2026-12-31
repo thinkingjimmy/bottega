@@ -9,7 +9,8 @@
 import { aiSharing } from "../apps/privacy/aiSharing";
 import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
 import { type StaticScreenProps, useNavigation } from "@react-navigation/native";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+// bottega: Translate changed-recipient errors on both queue actions.
+import { queueErrorMessage } from "../apps/privacy/queueSharing";
 import { useAtomValue } from "@effect/atom-react";
 import {
   makeQueuedRunsAtom,
@@ -297,7 +298,7 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
         beforeRunId !== undefined
           ? m(msg("Could not save the queued message"))
           : m(msg("Could not send queued message")),
-        errorDisplayMessage(error, m) ?? m(msg("Try again.")),
+        queueErrorMessage(error, m) ?? m(msg("Try again.")),
       );
     }
   };
@@ -339,7 +340,7 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
                   const error = squashAtomCommandFailure(result);
                   Dialog.alert(
                     gt`Could not resume queue`,
-                    errorDisplayMessage(error, m) ?? gt`Try again.`,
+                    queueErrorMessage(error, m) ?? gt`Try again.`,
                   );
                 }
                 return;

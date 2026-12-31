@@ -826,6 +826,7 @@ export const layer = Layer.effect(
         readonly secretChanged: boolean;
       },
     ) =>
+      // bottega: Persist the approved service together with the task selection.
       sql<{ task_id: string }>`
         INSERT INTO scheduled_tasks (
           task_id,

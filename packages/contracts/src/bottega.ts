@@ -7,6 +7,7 @@
 
 /** Stable failure details remain readable on clients without localized service errors. */
 export const mobileGenerationFailure = {
+  queue: "The queue or its AI service changed. Review the messages before sending again.",
   schedule: "Review the AI service before enabling this task again.",
   changed: "The selected review service changed. Review the new selection and try again.",
   unavailable: "The selected service is unavailable. No fallback was used.",

@@ -364,14 +364,19 @@ function AppDocument({
                 AppState.currentState === "active" &&
                 !signal.aborted;
               if (!visible()) return undefined;
+              // bottega: Only an explicit decline may suppress the app's error message.
+              let declined = false;
               const permission = await aiSharing.authorize({
                 environmentId,
                 projectId: app.projectId,
                 app: { projectId: app.projectId, appId: app.appId },
                 modelSelection,
+                onDecline: () => {
+                  declined = true;
+                },
                 purpose: "appTask",
               });
-              return visible() ? (permission === null ? null : permission.approvedAi) : undefined;
+              return visible() ? (declined ? null : permission?.approvedAi) : undefined;
             },
           }
         : {}),
