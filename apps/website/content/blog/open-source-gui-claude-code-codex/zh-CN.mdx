@@ -2,6 +2,7 @@
 title: 开源跨平台 Claude Code 与 Codex 桌面端 GUI
 metaTitle: 开源 Claude Code 与 Codex 桌面端 GUI（Mac / Windows / Linux）
 description: 当终端里同时跑多个 Claude Code、Codex、OpenCode 会话开始显得杂乱时，一款支持 macOS、Windows、Linux 的开源本地桌面 GUI 能带来可视化预览、Worktree 隔离、编辑器与手机远程控制——且零 Token 加价。
+summary: 把终端里的多个会话放进同一个工作台，预览界面、隔离代码改动。
 metaDescription: 一款自研核心 MIT 开源、零遥测的跨平台桌面端 GUI（macOS / Windows / Linux），直接驱动本机 Claude Code、Codex、OpenCode 与 Kimi Code 官方 CLI，支持手机远程控制。
 date: 2026-12-29
 category: 工作流
@@ -10,7 +11,7 @@ author: Jimmy
 readingTime: 5 分钟阅读
 ---
 
-## 终端 CLI 很好用，但在哪些场景下桌面 GUI 明显更省力
+## 终端 CLI 很好用，但在哪些场景下桌面 GUI 明显更省力 {/* toc: 终端和桌面的分工 */}
 
 `claude`、`codex`、`opencode`、`kimi` 这类终端编码 Agent 之所以受欢迎，是因为它们快、贴近代码仓库，而且直接走你已有的官方订阅。
 
@@ -23,7 +24,7 @@ readingTime: 5 分钟阅读
 
 一个真正为多 Agent 设计的开源桌面 GUI，能解决这些痛点，同时保留官方 CLI 的全部能力、不收任何 Token 差价。
 
-## 原生覆盖 macOS、Windows 与 Linux 三大桌面端
+## 原生覆盖 macOS、Windows 与 Linux 三大桌面端 {/* toc: 支持的系统 */}
 
 Bottega 为三大桌面系统都提供开箱即用的安装包，共享同一套本地服务端与移动/网页端体验：
 
@@ -36,7 +37,7 @@ Bottega 为三大桌面系统都提供开箱即用的安装包，共享同一套
 
 所有执行都直接在你的电脑上调用官方 CLI 和你自己的登录凭证，不走任何代理转发，也没有 Token 加价。
 
-## 好的多 Agent 桌面 GUI，不只是给终端套个聊天壳
+## 好的多 Agent 桌面 GUI，不只是给终端套个聊天壳 {/* toc: 多 Agent 工作台 */}
 
 仅仅把 CLI 包进一个输入框远远不够。Bottega 重点补齐的是纯终端里最容易断层的工作流：
 
@@ -52,7 +53,7 @@ Bottega 为三大桌面系统都提供开箱即用的安装包，共享同一套
 
 5. **核心 MIT 开源，且彻底零遥测**：Bottega 自研核心以 MIT 协议开源（内置编辑器保留各自开源许可），产品分析、连接追踪与移动端崩溃上报均已从产品代码中删除并由自动化测试守卫（详见[《如何关闭 T3 Code 遥测》](/zh-CN/blog/disable-t3-code-telemetry/)）。
 
-## Bottega 与官方桌面端及 T3 Code 的核心对比
+## Bottega 与官方桌面端及 T3 Code 的核心对比 {/* toc: 桌面工具对比 */}
 
 | 维度                   | Bottega                                      | 厂商官方客户端（Claude Desktop / Codex App） | 上游原版 T3 Code                |
 | ---------------------- | -------------------------------------------- | -------------------------------------------- | ------------------------------- |

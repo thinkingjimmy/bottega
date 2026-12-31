@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Mounted and minimizing cards, responsive sheet state, focused card IDs, column drag handles, preview metadata and card lifecycle callbacks.
- * [OUTPUT]: Resizable cards with persistent controls, live shelved content, merged Base and Open Artifact headers and a narrow-screen sheet.
+ * [OUTPUT]: Resizable tools with shared card frames, persistent controls, live shelved content, merged Base and Open Artifact headers and a narrow-screen sheet.
  * [POS]: Hosts tool cards and the responsive narrow-screen sheet beside a conversation when Labs Multi-column workspace layout is selected.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -66,7 +66,10 @@ import { useEnvironmentScope } from "~/state/session";
 import { textDirection } from "~/textDirection";
 
 import { MultiColumnAddMenu, type MultiColumnAddMenuProps } from "./MultiColumnAddMenu";
-import { MULTI_COLUMN_CARD_SUBHEADER_CLASS } from "./insetPanelFrame";
+import {
+  MULTI_COLUMN_CARD_FRAME_CLASS,
+  MULTI_COLUMN_CARD_SUBHEADER_CLASS,
+} from "./insetPanelFrame";
 import { SHELF_FLIGHT_CLASS, SHELF_FLIGHT_ID } from "./multiColumnShelfMotion";
 import { type MultiColumnCard, type MultiColumnMountedCard } from "./multiColumnDeck.logic";
 import { multiColumnCardGridColumn } from "./multiColumnResize.logic";
@@ -536,15 +539,15 @@ function MultiColumnCardFrame(props: {
       className={
         effectivelyHidden
           ? "hidden"
-          : props.compactSheet
-            ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background"
-            : cn(
-                "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border bg-background surface-grain transition-[border-color,box-shadow] duration-150",
+          : cn(
+              "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background",
+              !props.compactSheet && [
+                MULTI_COLUMN_CARD_FRAME_CLASS,
                 MULTI_COLUMN_CARD_SUBHEADER_CLASS,
                 SHELF_FLIGHT_CLASS,
-                isCardFocused ? "border-border shadow-sm/10" : "border-border/80 shadow-sm/5",
                 "data-column-drag:pointer-events-none data-column-drag:z-[100] data-column-drag:self-start data-column-drag:shadow-xl! data-column-drag:transition-none!",
-              )
+              ],
+            )
       }
     >
       {!effectivelyHidden && !props.compactSheet && !usesMergedHeader ? (

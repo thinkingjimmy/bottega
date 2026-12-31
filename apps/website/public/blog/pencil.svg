@@ -1,0 +1,39 @@
+<!--
+[INPUT]: Blog masthead illustration.
+[OUTPUT]: Angled graphite pencil with an orange eraser.
+[POS]: Decorative end of the blog title underline.
+[PROTOCOL]: Update this header when making changes.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 78" fill="none" width="76" height="78">
+  <defs>
+    <linearGradient id="finish" x1="0%" x2="0%" y1="0%" y2="100%">
+      <stop stop-color="#2c3034"/>
+      <stop offset=".18" stop-color="#616268"/>
+      <stop offset=".42" stop-color="#23232a"/>
+      <stop offset="1" stop-color="#0d0d12"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop stop-color="#c49361"/>
+      <stop offset=".37" stop-color="#f8d9a2"/>
+      <stop offset="1" stop-color="#ad7043"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop stop-color="#babfc4"/>
+      <stop offset=".27" stop-color="#fcfcfd"/>
+      <stop offset=".7" stop-color="#848083"/>
+      <stop offset="1" stop-color="#cec8c0"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(4 69) rotate(-44)">
+    <path d="M1 0 18-7.7H76V7.7H18Z" fill="url(#wood)"/>
+    <path d="M0 0 7-3.1Q6-.5 7 3.1Z" fill="#292827"/>
+    <path d="M18-7.7H77V7.7H18L16 4 18 0 16-4Z" fill="url(#finish)"/>
+    <path d="M17-4H70M17 4H70" stroke="#ffffff" stroke-opacity=".18"/>
+    <rect x="66" y="-7.9" width="8" height="15.8" rx="1" fill="url(#ring)"/>
+    <rect x="68" y="-7.9" width="1" height="15.8" fill="#222" fill-opacity=".28"/>
+    <rect x="71" y="-7.9" width="1" height="15.8" fill="#222" fill-opacity=".28"/>
+    <path d="M74-7.5H82Q87-7.5 87 0T82 7.5H74Z" fill="#e47132"/>
+    <path d="M75-5H83" stroke="#ffac7a" stroke-linecap="round" stroke-width="2"/>
+    <path d="M75 5H83" stroke="#98400d" stroke-opacity=".5" stroke-linecap="round" stroke-width="2"/>
+  </g>
+</svg>
