@@ -51,19 +51,11 @@ export const en = {
       sliderLabel: "Cycle reasoning effort level",
       coversLabel: "Fan or stack the two covers",
       filterLabel: "Filter design details by area",
-      scrollLeft: "Show previous categories",
-      scrollRight: "Show more categories",
-      cards: {
-        effort: "Reasoning effort",
-        high: "High",
-        shortQuestion: "Which cover?",
-        shortFollowup: "Top-left title",
-      },
     },
     categories: {
       all: "All",
-      composer: "Composer & controls",
-      reading: "Threads & reading",
+      composer: { label: "Composer & controls", short: "Composer" },
+      reading: { label: "Threads & reading", short: "Threads" },
     },
     modelPicker: {
       label: "Model picker",

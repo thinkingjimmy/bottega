@@ -53,19 +53,11 @@ export const fr = {
       sliderLabel: "Changer le niveau de raisonnement",
       coversLabel: "Déplier ou empiler les deux couvertures",
       filterLabel: "Filtrer les détails par zone",
-      scrollLeft: "Voir les catégories précédentes",
-      scrollRight: "Voir plus de catégories",
-      cards: {
-        effort: "Raisonnement",
-        high: "Élevé",
-        shortQuestion: "Quelle couverture ?",
-        shortFollowup: "Titre en haut",
-      },
     },
     categories: {
       all: "Tout",
-      composer: "Saisie et réglages",
-      reading: "Fils et lecture",
+      composer: { label: "Saisie et réglages", short: "Saisie" },
+      reading: { label: "Fils et lecture", short: "Fils" },
     },
     modelPicker: {
       label: "Sélecteur de modèle",

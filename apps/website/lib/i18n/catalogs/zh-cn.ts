@@ -51,19 +51,11 @@ export const zhCN = {
       sliderLabel: "切换推理强度档位",
       coversLabel: "展开或收起两张封面",
       filterLabel: "按产品区域筛选设计细节",
-      scrollLeft: "查看前面的分类",
-      scrollRight: "查看更多分类",
-      cards: {
-        effort: "推理强度",
-        high: "高",
-        shortQuestion: "用哪张封面？",
-        shortFollowup: "标题放左上角",
-      },
     },
     categories: {
       all: "全部",
-      composer: "输入与操控",
-      reading: "对话与阅读",
+      composer: { label: "输入与操控", short: "输入" },
+      reading: { label: "对话与阅读", short: "对话" },
     },
     modelPicker: {
       label: "模型选择",
