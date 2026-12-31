@@ -160,6 +160,7 @@ export function useSettingsIndexSections(options?: {
               ),
             ]
           : []),
+        page("SettingsDiffs", "file.diff", gt`Diffs`),
       ],
     },
     {
