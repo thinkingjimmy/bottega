@@ -33,7 +33,6 @@ import { isProviderSignInActive, providerNames } from "@t3tools/client-runtime/p
 import { providerVersionState } from "@t3tools/client-runtime/provider-update";
 // bottega: Delegate managed ChatGPT Codex visibility and CLI recovery decisions to Bottega's shared helper.
 import { resolveCodexSettingsPolicy } from "@t3tools/client-runtime/bottega/codex-managed-visibility";
-import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { codexAuthHandoffUrl } from "@t3tools/shared/codexAuthHandoff";
 import { providerAuthReturnUrl } from "@t3tools/shared/providerAuthReturnUrl";
 import { CheckIcon, ChevronRightIcon, ExternalLinkIcon } from "lucide-react";
@@ -51,6 +50,12 @@ import {
   OnboardingCodexStatusDialog,
   OnboardingCodexWaitingDialog,
 } from "../../bottega/onboarding/OnboardingCodexDialog";
+// bottega: Render managed Codex recovery controls from Bottega's settings module.
+import {
+  CodexManagedCliRecoveryButton,
+  CodexManagedPreparingRow,
+  CodexManagedSignedOutAction,
+} from "../../bottega/settings/CodexManagedRecovery";
 import { managedInstanceLocks } from "@t3tools/client-runtime/provider-instance-settings";
 import { getProviderSummary } from "@t3tools/client-runtime/provider-status";
 import { useManagedPolicy } from "../../state/managedPolicy";
@@ -60,7 +65,6 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { waitForQuerySettled } from "../../state/waitForQuerySettled";
 import { Button } from "../ui/button";
-import { ChatGptConnectionButton } from "./ChatGptConnectionButton";
 import { ChatGptUsageButton } from "./ChatGptUsageButton";
 import { ChatGptAccountPicker } from "./ChatGptAccountPicker";
 import { Input } from "../ui/input";
@@ -229,22 +233,10 @@ export function CodexSetupSection(props: CodexSetupSectionProps) {
           }
         />
       ) : (
-        <SettingsRow
-          title={gt`ChatGPT account`}
-          description={<SignInStatus busy>{gt`Preparing sign-in…`}</SignInStatus>}
-          // bottega: Keep Codex CLI recovery available even while managed Codex auth capabilities are unavailable.
-          control={
-            isHidden("codex-chatgpt-managed") ? (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={Boolean(props.readOnly)}
-                onClick={() => props.onModeChange("existing")}
-              >
-                <T>Use existing CLI</T>
-              </Button>
-            ) : undefined
-          }
+        // bottega: Delegate preparing-state CLI recovery UI to Bottega's settings module.
+        <CodexManagedPreparingRow
+          readOnly={Boolean(props.readOnly)}
+          onUseExistingCli={() => props.onModeChange("existing")}
         />
       )
     ) : (
@@ -1292,31 +1284,24 @@ function ManagedCodexSetup({
                   onSignOut={() => void signOut()}
                 />
               </>
-            ) : managedSettingsPolicy.showChatGptButton ? (
-              /* bottega: Hide Continue with ChatGPT when codex-chatgpt-managed is hidden while retaining saved-account reconnect. */
-              <ChatGptConnectionButton
-                size="sm"
+            ) : (
+              /* bottega: Delegate signed-out ChatGPT button gating to Bottega's recovery component. */
+              <CodexManagedSignedOutAction
+                policy={managedSettingsPolicy}
                 disabled={
                   unavailable ||
                   busy ||
                   (!installed ? !provider?.setup?.canInstall : !provider?.setup?.canAuthenticate)
                 }
                 onClick={chooseAccount}
-              >
-                {hasSavedAccount ? gt`Reconnect account` : gt`Continue with ChatGPT`}
-              </ChatGptConnectionButton>
-            ) : null}
-            {/* bottega: Keep Use existing CLI reachable for legacy managed accounts across signed-in, signed-out, and query-error states. */}
-            {managedSettingsPolicy.showUseExistingCli ? (
-              <Button
-                size="sm"
-                variant={managedSettingsPolicy.useExistingCliVariant}
-                disabled={readOnly || busy}
-                onClick={() => onModeChange("existing")}
-              >
-                <T>Use existing CLI</T>
-              </Button>
-            ) : null}
+              />
+            )}
+            {/* bottega: Delegate legacy managed Codex CLI recovery button to Bottega's recovery component. */}
+            <CodexManagedCliRecoveryButton
+              policy={managedSettingsPolicy}
+              disabled={readOnly || busy}
+              onClick={() => onModeChange("existing")}
+            />
           </div>
         }
       >
