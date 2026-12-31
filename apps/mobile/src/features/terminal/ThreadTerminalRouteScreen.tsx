@@ -91,10 +91,15 @@ import {
 } from "./terminalMenu";
 import { cacheTerminalGridSize, getCachedTerminalGridSize } from "./terminalUiState";
 import { getKeyboardShowEpoch, subscribeKeyboardShowing } from "./terminalKeyboardShowing";
+// bottega: Surface running thread dev servers in the terminal screen's Terminal options menu too.
+import { useThreadServersMenu } from "../threads/useThreadServersMenu";
 
 function TerminalHeader(props: {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
   readonly subtitle: string;
   readonly isEnvironmentReady: boolean;
+  readonly canOpenTerminal: boolean;
   readonly canOperateTerminal: boolean;
   readonly fontSize: number;
   readonly terminalId: string;
@@ -111,6 +116,11 @@ function TerminalHeader(props: {
   const gt = useGT();
   const resolveMessage = useMessages();
   const locale = useFormattingLocale();
+  // bottega: Offer stopping the thread's running dev servers from the terminal screen's options menu too.
+  const serversMenu = useThreadServersMenu(
+    { environmentId: props.environmentId, threadId: props.threadId },
+    props.isEnvironmentReady && props.canOpenTerminal,
+  );
   const fontSizeFormat = new Intl.NumberFormat(locale, {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
@@ -210,6 +220,8 @@ function TerminalHeader(props: {
                       : gt`Start another shell in this workspace`,
                     onPress: props.onOpenNewTerminal,
                   },
+                  // bottega: Include running thread dev server stop actions in the terminal options menu.
+                  ...(serversMenu ? [serversMenu] : []),
                 ],
               },
             ]
@@ -895,6 +907,9 @@ function ThreadTerminal(props: {
         />
       ) : null}
       <TerminalHeader
+        environmentId={selectedThread.environmentId}
+        threadId={selectedThread.id}
+        canOpenTerminal={canReadTerminal || canOperateTerminal}
         canOperateTerminal={canOperateTerminal}
         subtitle={headerSubtitle}
         isEnvironmentReady={isEnvironmentReady}

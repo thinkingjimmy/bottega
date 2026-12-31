@@ -1,12 +1,13 @@
 /**
- * [INPUT]: Thread workspace labels, working directory, Git status/action flags, and terminal actions.
- * [OUTPUT]: Pure workspace summaries, diff change selection, terminal action filtering, and deferred-dismiss helpers.
+ * [INPUT]: Thread workspace labels, working directory, Git status/action flags, terminal actions, and discovered thread server actions.
+ * [OUTPUT]: Pure workspace summaries, diff change selection, terminal/server action projection, and deferred-dismiss helpers.
  * [POS]: Pure projection and lifecycle logic behind the mobile native ThreadDetailsSheet.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import type { VcsStatusResult } from "@t3tools/contracts/git";
 
+import type { AppBarMenuItem } from "../../../../components/ui/AppBar.types";
 import type { ThreadMenuAction } from "../../../threads/ThreadGitControls";
 
 const SYNTHETIC_NO_SCRIPTS_ACTION_ID = "script-none";
@@ -110,6 +111,29 @@ export function filterSheetTerminalActions(
   return hasProjectScripts
     ? actions
     : actions.filter((action) => action.id !== SYNTHETIC_NO_SCRIPTS_ACTION_ID);
+}
+
+/**
+ * Flattens `useThreadServersMenu`'s inline group into destructive rows for `ThreadDetailsSheet`.
+ */
+export function extractSheetServerActions(
+  serversMenu: AppBarMenuItem | null | undefined,
+): ReadonlyArray<ThreadMenuAction> {
+  if (!serversMenu) return [];
+  const items = "items" in serversMenu ? serversMenu.items : [serversMenu];
+  const actions: ThreadMenuAction[] = [];
+  for (const item of items) {
+    if ("items" in item) {
+      actions.push(...extractSheetServerActions(item));
+    } else {
+      actions.push({
+        ...item,
+        icon: "stop.fill",
+        destructive: item.destructive ?? true,
+      });
+    }
+  }
+  return actions;
 }
 
 /**

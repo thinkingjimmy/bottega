@@ -9,7 +9,7 @@ import { useGT } from "gt-react-native";
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 // bottega: The iOS thread toolbar omits the desktop editor shortcut.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Cause from "effect/Cause";
@@ -71,6 +71,7 @@ import { useWorkspaceBackNavigation } from "../layout/workspace/useAndroidWorksp
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 import { ThreadHeaderStatus } from "./notices/ThreadHeaderStatus";
 import type { ThreadGitControlsProps } from "./ThreadGitControls";
+import { useThreadServersMenu } from "./useThreadServersMenu";
 
 interface ThreadHeaderProps {
   readonly thread?: EnvironmentThreadShell;
@@ -159,6 +160,14 @@ export function ThreadHeader(props: ThreadHeaderProps) {
     useAdaptiveWorkspaceLayout();
   const { panes, sidebarToggleable } = useWorkspacePaneState();
   const environmentId = EnvironmentId.make(String(props.gitControls.environmentId));
+  // bottega: Feed running thread dev servers into ThreadDetailsSheet instead of a top-bar terminal menu.
+  const serversMenu = useThreadServersMenu(
+    {
+      environmentId,
+      threadId: ThreadId.make(String(props.gitControls.threadId)),
+    },
+    !props.draft && props.gitControls.canOpenTerminal,
+  );
   const serverConfig = useAtomValue(serverEnvironment.configValueAtom(environmentId));
   const denied = useEnvironmentScopeDenied(environmentId, AuthOrchestrationOperateScope);
   const thread = !denied && serverConfig ? props.thread : undefined;
@@ -429,6 +438,7 @@ export function ThreadHeader(props: ThreadHeaderProps) {
           projectLabel={props.projectLabel}
           cwd={props.cwd}
           gitControls={inspectorControl.detailsGitControls}
+          serversMenu={serversMenu}
           hasThreadCwd={props.hasThreadCwd}
           onOpenFiles={inspectorControl.detailsOnOpenFiles}
           onOpenDraftBranches={props.onOpenDraftBranches}

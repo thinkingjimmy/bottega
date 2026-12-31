@@ -563,6 +563,7 @@
   ],
   "0959611c48dfe55f": "Trocar URL",
   "096cc0de15e75327": "Instalar",
+  "09756246b4f00416": ["Parar localhost:", ["port"]],
   "098016eeb5240d42": "Template da chave de agrupamento",
   "0993338da3314802": [
     {
@@ -1476,6 +1477,7 @@
     ]
   ],
   "18a4c64a0e82dd64": "Claro",
+  "18b4948181700915": "Azul e laranja",
   "18b653ce619754d2": [
     [
       "status",
@@ -2880,6 +2882,7 @@
   "2c5ad3233c3687d6": "Conectado",
   "2c5bf0d0534bc852": "Não foi possível carregar o diff. Selecione o arquivo para tentar novamente.",
   "2c61b7165fa9c4bb": "Usa os cabeçalhos definidos aqui. Todo agente deste projeto o recebe.",
+  "2c6680d736cab92a": "Recolher arquivos",
   "2c6c7e7387ca2f69": "Ao mesclar pull requests",
   "2c6dc453600beaee": "Abre a lista de threads deste grupo",
   "2c810fe24aa3cabc": "Encontrar um branch",
@@ -4063,6 +4066,7 @@
   "3e7a22e2a9c7ddf1": "Manter solicitações de PR neste computador",
   "3e7ac644de5ef747": "Pesquisar arquivos",
   "3e8600bbd366d3b6": "Copiar link",
+  "3e97b85dbe7cd3ff": "revisão",
   "3e99afd78cf920d3": "Nova apresentação",
   "3e9a8eef15d24479": "Mostra as threads do grupo.",
   "3ea21a6ba0ff1f07": "Servidor próprio",
@@ -4335,6 +4339,7 @@
   "426e688beafeafb5": "Pedir um segredo",
   "426f839dd0edd25a": "Revisar vínculo…",
   "427ae6ae4b00ea39": ["Valor do cabeçalho ", ["name"]],
+  "427c3fd406560dff": "daltonismo",
   "427c46cf712e8cb6": "Créditos de redefinição",
   "4289aa2fe13992f5": "Idioma",
   "429806bd3a8acdea": "Este prompt tinha apenas caracteres ocultos e pode ser malicioso. O Bottega não o abriu.",
@@ -7930,6 +7935,7 @@
   "7bb6892b74ef851f": "Não foi possível desativar o controle remoto deste computador:",
   "7bbe0419bcc804fa": "Não foi possível renomear a thread",
   "7bd4bc60d5154717": "Carregando alterações",
+  "7be755d463d8e89c": "Cores do diff",
   "7bf35980c3e7d115": "Esta ação foi sugerida em um briefing anterior.",
   "7bfe6d72241ff293": "Filtros",
   "7c0f0a7a9d297cfa": "Atualizar status do repositório",
@@ -10345,6 +10351,7 @@
   "9cbfb8fc9be6b579": ["Monitorando os pull requests ", ["references"]],
   "9cc3c721b0c8d818": "Ainda não se sabe se está vinculada",
   "9cc5b1693651040e": "Indisponível",
+  "9ccddfede1724878": "espaços em branco",
   "9ce00bcbb78273c0": "Excluir linha?",
   "9ce481a7fc9fd402": "Iniciar outro shell para esta thread",
   "9ce864da2f04844a": "joinha",
@@ -11285,6 +11292,7 @@
   "a9fc75232c0c5868": [["ms"], " ms"],
   "a9fea5530c531a91": "Os includes do tema contêm um ciclo.",
   "aa068f21963581f9": ["Não foi possível excluir o catálogo local de conexões: ", ["cause"]],
+  "aa0ab5e60ad6bd78": "Ignorar espaços em branco",
   "aa0ab9801eb162f1": [["group"], ", ", ["summary"]],
   "aa0c68302867f8aa": "Provedor removido, mas os arquivos instalados dele permanecem",
   "aa0df4eab06f5182": "Letras",
@@ -14475,6 +14483,7 @@
   "db241d2806290873": "Para máquinas na sua rede local ou tailnet. A máquina mantém as próprias credenciais dos provedores.",
   "db24f962542267dd": "As conversas em cache serão exibidas até o fim da atualização.",
   "db250ece72d9837f": ["O login escolhido saiu, então é usado o login ativo do ", ["cli"], "."],
+  "db2ab9179ba7afa9": "Não foi possível parar o servidor",
   "db2eeccf47a34fa3": "Parar o agente?",
   "db30c2a1ad04dfa0": "Há mensagens do convidado aguardando",
   "db330a304b3c7a17": "Não conectado",
@@ -15171,6 +15180,7 @@
   "e392c8cec10b082e": "Não foi possível enviar o feedback",
   "e395a22746810e5d": "Este login do OpenRouter expirou. Entre novamente.",
   "e3a01750ea5d09a5": ["Digite ", ["code"]],
+  "e3b04ad131fd5924": "recolher arquivos",
   "e3b6b26e53b7ef6f": "Sem nome",
   "e3b9b812bf577bde": "Velocidade",
   "e3bd74271920fc48": ["Expandir detalhes de ", ["environment"]],
@@ -16130,6 +16140,7 @@
   ],
   "f3867dc4375508d8": "Chats paralelos",
   "f398cfc4acb7b80c": ["Nenhuma thread em ", ["name"]],
+  "f3a2a928169c154f": "Diffs",
   "f3a955ebcf5534ff": "Restaurar painel",
   "f3ab6e5bf749dd05": "O objetivo atingiu o orçamento de tokens",
   "f3b26c9b5a357a8a": [
@@ -16827,6 +16838,7 @@
     "."
   ],
   "fe1862caeaa51113": ["Dê a ele ", ["access"], "."],
+  "fe215b38cb1b07f6": "Vermelho e verde",
   "fe277c9640f8d0cb": [["table"], " · Visualização filtrada"],
   "fe315230bfb476ef": "Modelos de transcrição",
   "fe37795066feca8e": "Nenhuma execução de workflow ainda",

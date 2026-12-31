@@ -1,7 +1,8 @@
+// bottega: Gate new managed ChatGPT account registration in the account picker.
+import { resolveChatGptAccountPickerPolicy } from "@t3tools/client-runtime/bottega/codex-managed-visibility";
 import {
   CHATGPT_ACCOUNT_HINT,
   OTHER_CHATGPT_ACCOUNT_METHOD,
-  savedChatGptAccounts,
 } from "@t3tools/client-runtime/chatgpt-accounts";
 import { T, useGT, useMessages } from "gt-react";
 import { useState } from "react";
@@ -45,14 +46,11 @@ export function ChatGptAccountPicker({
 }) {
   const gt = useGT();
   const m = useMessages();
-  const profiles = savedChatGptAccounts(methods);
+  // bottega: Hide Use a different account and Continue with ChatGPT when codex-chatgpt-managed is hidden.
+  const pickerPolicy = resolveChatGptAccountPickerPolicy(methods);
+  const { profiles } = pickerPolicy;
   const [selection, setSelection] = useState<string | null>(null);
-  const selectedMethodId =
-    selection === OTHER_CHATGPT_ACCOUNT_METHOD
-      ? selection
-      : (profiles.find((profile) => profile.id === selection)?.id ??
-        profiles[0]?.id ??
-        OTHER_CHATGPT_ACCOUNT_METHOD);
+  const selectedMethodId = pickerPolicy.selectMethodId(selection);
   return (
     <Dialog
       open={open}
@@ -81,12 +79,15 @@ export function ChatGptAccountPicker({
                 <span className="min-w-0 break-all font-medium">{profile.name}</span>
               </label>
             ))}
-            <label className="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-3 text-sm">
-              <Radio value={OTHER_CHATGPT_ACCOUNT_METHOD} />
-              <span className="font-medium">
-                <T>Use a different account</T>
-              </span>
-            </label>
+            {/* bottega: Hide Use a different account when codex-chatgpt-managed is hidden. */}
+            {pickerPolicy.allowDifferentAccount ? (
+              <label className="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-3 text-sm">
+                <Radio value={OTHER_CHATGPT_ACCOUNT_METHOD} />
+                <span className="font-medium">
+                  <T>Use a different account</T>
+                </span>
+              </label>
+            ) : null}
           </RadioGroup>
         </div>
         {error ? (
@@ -95,7 +96,9 @@ export function ChatGptAccountPicker({
           </p>
         ) : null}
         <DialogFooter>
-          {profiles.find((profile) => profile.id === selectedMethodId)?.canRemove ? (
+          {/* bottega: Guard removal control when no saved profile is selected while managed registrations are hidden. */}
+          {profiles.find((profile) => profile.id === selectedMethodId)?.canRemove &&
+          selectedMethodId !== null ? (
             <Button
               variant="ghost"
               disabled={disabled || !canRemove}
@@ -105,7 +108,19 @@ export function ChatGptAccountPicker({
               <T>Remove connection</T>
             </Button>
           ) : null}
-          <ChatGptConnectionButton disabled={disabled} onClick={() => onSelect(selectedMethodId)} />
+          {/* bottega: Keep saved-profile selection non-null and avoid Continue with ChatGPT copy while hidden. */}
+          <ChatGptConnectionButton
+            disabled={disabled || selectedMethodId === null}
+            onClick={() => {
+              if (selectedMethodId !== null) onSelect(selectedMethodId);
+            }}
+          >
+            {pickerPolicy.useManagedActionLabel
+              ? signedIn
+                ? gt`Switch account`
+                : gt`Reconnect account`
+              : undefined}
+          </ChatGptConnectionButton>
         </DialogFooter>
       </DialogPopup>
     </Dialog>

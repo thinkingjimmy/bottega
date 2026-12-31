@@ -564,6 +564,7 @@
   ],
   "0959611c48dfe55f": "Renouveler l’URL",
   "096cc0de15e75327": "Installer",
+  "09756246b4f00416": ["Arrêter localhost:", ["port"]],
   "098016eeb5240d42": "Modèle de clé de regroupement",
   "0993338da3314802": [
     {
@@ -1480,6 +1481,7 @@
     ]
   ],
   "18a4c64a0e82dd64": "Clair",
+  "18b4948181700915": "Bleu et orange",
   "18b653ce619754d2": [
     [
       "status",
@@ -2891,6 +2893,7 @@
   "2c5ad3233c3687d6": "Connecté",
   "2c5bf0d0534bc852": "Impossible de charger le diff. Sélectionnez le fichier pour réessayer.",
   "2c61b7165fa9c4bb": "Utilise les en-têtes définis ici. Chaque agent de ce projet le reçoit.",
+  "2c6680d736cab92a": "Réduire les fichiers",
   "2c6c7e7387ca2f69": "Lors de la fusion des pull requests",
   "2c6dc453600beaee": "Ouvre la liste des fils de ce groupe",
   "2c810fe24aa3cabc": "Trouver une branche",
@@ -4082,6 +4085,7 @@
   "3e7a22e2a9c7ddf1": "Conserver les requêtes de PR sur cet ordinateur",
   "3e7ac644de5ef747": "Rechercher des fichiers",
   "3e8600bbd366d3b6": "Copier le lien",
+  "3e97b85dbe7cd3ff": "revue",
   "3e99afd78cf920d3": "Nouvelles diapositives",
   "3e9a8eef15d24479": "Affiche les fils du groupe.",
   "3ea21a6ba0ff1f07": "Son propre serveur",
@@ -4346,6 +4350,7 @@
   "426e688beafeafb5": "Demander un secret",
   "426f839dd0edd25a": "Vérifier l’association…",
   "427ae6ae4b00ea39": ["Valeur de l’en-tête ", ["name"]],
+  "427c3fd406560dff": "daltonisme",
   "427c46cf712e8cb6": "Crédits de réinitialisation",
   "4289aa2fe13992f5": "Langue",
   "429806bd3a8acdea": "Ce prompt ne contenait que des caractères masqués, il est peut-être malveillant. Bottega ne l’a pas ouvert.",
@@ -7979,6 +7984,7 @@
   "7bb6892b74ef851f": "Impossible de désactiver le contrôle à distance de cet ordinateur :",
   "7bbe0419bcc804fa": "Impossible de renommer le fil",
   "7bd4bc60d5154717": "Chargement des modifications",
+  "7be755d463d8e89c": "Couleurs du diff",
   "7bf35980c3e7d115": "Cette action a été suggérée dans un briefing précédent.",
   "7bfe6d72241ff293": "Filtres",
   "7c0f0a7a9d297cfa": "Actualiser le statut du dépôt",
@@ -10398,6 +10404,7 @@
   "9cbfb8fc9be6b579": ["Suivi des demandes de fusion ", ["references"]],
   "9cc3c721b0c8d818": "On ne sait pas encore si elle est associée",
   "9cc5b1693651040e": "Non disponible",
+  "9ccddfede1724878": "espaces",
   "9ce00bcbb78273c0": "Supprimer la ligne ?",
   "9ce481a7fc9fd402": "Démarrer un autre shell pour ce fil",
   "9ce864da2f04844a": "pouce levé",
@@ -11340,6 +11347,7 @@
   "a9fc75232c0c5868": [["ms"], " ms"],
   "a9fea5530c531a91": "Les inclusions du thème contiennent un cycle.",
   "aa068f21963581f9": ["Impossible de supprimer le catalogue local des connexions : ", ["cause"]],
+  "aa0ab5e60ad6bd78": "Ignorer les espaces",
   "aa0ab9801eb162f1": [["group"], ", ", ["summary"]],
   "aa0c68302867f8aa": "Fournisseur supprimé, mais ses fichiers installés restent",
   "aa0df4eab06f5182": "Lettres",
@@ -14533,6 +14541,7 @@
     ["cli"],
     " actif est utilisé."
   ],
+  "db2ab9179ba7afa9": "Impossible d’arrêter le serveur",
   "db2eeccf47a34fa3": "Arrêter l’agent ?",
   "db30c2a1ad04dfa0": "Des messages de l'invité sont en attente",
   "db330a304b3c7a17": "Non connecté",
@@ -15236,6 +15245,7 @@
   "e392c8cec10b082e": "Impossible d’envoyer le commentaire",
   "e395a22746810e5d": "Cette connexion OpenRouter a expiré. Reconnectez-vous.",
   "e3a01750ea5d09a5": ["Saisissez ", ["code"]],
+  "e3b04ad131fd5924": "réduire les fichiers",
   "e3b6b26e53b7ef6f": "Sans nom",
   "e3b9b812bf577bde": "Vitesse",
   "e3bd74271920fc48": ["Développer les détails de ", ["environment"]],
@@ -16208,6 +16218,7 @@
   ],
   "f3867dc4375508d8": "Discussions annexes",
   "f398cfc4acb7b80c": ["Aucun fil dans ", ["name"]],
+  "f3a2a928169c154f": "Diffs",
   "f3a955ebcf5534ff": "Restaurer le panneau",
   "f3ab6e5bf749dd05": "L’objectif a atteint son budget de tokens",
   "f3b26c9b5a357a8a": [
@@ -16909,6 +16920,7 @@
   "fdf7427f8ae3ab9f": ["Rechercher dans ", ["project"]],
   "fe05ec973209cbf5": ["Réessayez. Si l’échec persiste, redémarrez Bottega sur ", ["host"], "."],
   "fe1862caeaa51113": ["Accordez-lui : ", ["access"], "."],
+  "fe215b38cb1b07f6": "Rouge et vert",
   "fe277c9640f8d0cb": [["table"], " · Vue filtrée"],
   "fe315230bfb476ef": "Modèles de transcription",
   "fe37795066feca8e": "Aucune exécution de workflow pour l’instant",

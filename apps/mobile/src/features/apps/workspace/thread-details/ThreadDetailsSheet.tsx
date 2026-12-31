@@ -1,6 +1,6 @@
 /**
- * [INPUT]: The thread workspace metadata and mobile Git/terminal controls.
- * [OUTPUT]: A cross-platform native FormSheet presenting Inset Grouped Workspace, Git, and Actions/Terminal sections.
+ * [INPUT]: The thread workspace metadata, mobile diff color overrides, mobile Git/terminal controls, and discovered thread dev server stop actions.
+ * [OUTPUT]: A cross-platform native FormSheet presenting Inset Grouped Workspace, Git, and Actions/Terminal sections (including Stop localhost:{port}).
  * [POS]: Replaces the anchored desktop-style thread details popover on iOS and Android thread headers.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -19,6 +19,7 @@ import Svg, { Circle, Line, Path, Polyline } from "react-native-svg";
 import { useResolveClassNames } from "uniwind";
 
 import { EnvironmentMachineSymbol } from "../../../../components/EnvironmentMachineSymbol";
+import type { AppBarMenuItem } from "../../../../components/ui/AppBar.types";
 import { SymbolView, type AppSymbolName } from "../../../../components/ui/AppSymbol";
 import { AppText } from "../../../../components/ui/AppText";
 import { ListSection } from "../../../../components/ui/ListSection";
@@ -27,6 +28,7 @@ import { Sheet } from "../../../../components/ui/Sheet";
 import { cn } from "../../../../lib/cn";
 import { NativeScrollView } from "../../../../native/NativeScrollViewMarker";
 import { serverEnvironment } from "../../../../state/server";
+import { useDiffColorOverrides } from "../../../diffs/useDiffColorOverrides";
 import { PullRequestGlyph } from "../../../pull-requests/pullRequestGlyphs";
 import { useAppearancePreferences } from "../../../settings/appearance/AppearancePreferencesProvider";
 import {
@@ -41,6 +43,7 @@ import {
 } from "../../settings/iosSettingsStyle";
 import {
   createSheetDismissCoordinator,
+  extractSheetServerActions,
   filterSheetTerminalActions,
   resolveThreadDetailsChanges,
   resolveWorkspaceSummary,
@@ -63,20 +66,24 @@ interface SheetRowItem {
   readonly trailingLabel?: string | undefined;
   readonly accessibilityValueText?: string | undefined;
   readonly showChevron?: boolean | undefined;
+  readonly destructive?: boolean | undefined;
   readonly disabled?: boolean | undefined;
   readonly accessibilityHint?: string | undefined;
   readonly onPress?: (() => void) | undefined;
   readonly testID?: string | undefined;
 }
 
-function TileSymbol(props: { readonly name: AppSymbolName }) {
+function TileSymbol(props: {
+  readonly name: AppSymbolName;
+  readonly destructive?: boolean | undefined;
+}) {
   return (
     <SymbolView
       name={props.name}
       size={ICON_TILE_SIZE}
       type="monochrome"
       weight="medium"
-      tintColorClassName="accent-icon"
+      tintColorClassName={props.destructive ? "accent-danger-foreground" : "accent-icon"}
     />
   );
 }
@@ -208,7 +215,10 @@ function DetailSheetRow(props: {
       )}
     >
       <View
-        className="size-8 shrink-0 items-center justify-center rounded-[9px] bg-foreground/[0.08]"
+        className={cn(
+          "size-8 shrink-0 items-center justify-center rounded-[9px]",
+          item.destructive ? "bg-danger" : "bg-foreground/[0.08]",
+        )}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
@@ -218,7 +228,7 @@ function DetailSheetRow(props: {
         <AppText
           textRole={item.titleMono ? undefined : "body"}
           className={cn(
-            "text-foreground",
+            item.destructive ? "text-danger-foreground" : "text-foreground",
             item.titleMono ? "font-mono text-sm font-medium" : "font-t3-medium",
           )}
           numberOfLines={2}
@@ -292,6 +302,7 @@ export function ThreadDetailsSheet(props: {
   readonly cwd?: string | null | undefined;
   readonly hasThreadCwd: boolean;
   readonly gitControls: ThreadGitControlsProps;
+  readonly serversMenu?: AppBarMenuItem | null | undefined;
   readonly onOpenFiles?: (() => void) | undefined;
   readonly onOpenDraftBranches?: (() => void) | undefined;
   readonly onClose: () => void;
@@ -299,6 +310,7 @@ export function ThreadDetailsSheet(props: {
   const gt = useGT();
   const messages = useMessages();
   const insets = useSafeAreaInsets();
+  const diffColors = useDiffColorOverrides();
   const { themeVariables } = useAppearancePreferences();
   const rippleStyle = useResolveClassNames("bg-subtle-strong");
   const rippleColor =
@@ -383,6 +395,9 @@ export function ThreadDetailsSheet(props: {
                 "font-mono text-xs",
                 changes.insertions > 0 ? "text-adaptive-emerald-700-300" : "text-foreground-muted",
               )}
+              style={
+                diffColors && changes.insertions > 0 ? { color: diffColors.addText } : undefined
+              }
             >
               +{formatDiffCount(changes.insertions)}
             </AppText>
@@ -391,6 +406,9 @@ export function ThreadDetailsSheet(props: {
                 "font-mono text-xs",
                 changes.deletions > 0 ? "text-adaptive-rose-700-300" : "text-foreground-muted",
               )}
+              style={
+                diffColors && changes.deletions > 0 ? { color: diffColors.deleteText } : undefined
+              }
             >
               -{formatDiffCount(changes.deletions)}
             </AppText>
@@ -455,15 +473,17 @@ export function ThreadDetailsSheet(props: {
     threadTerminalActions(gitControls, messages),
     hasProjectScripts,
   );
-  const terminalRows: SheetRowItem[] = terminalActions.map((action) => ({
+  const serverActions = extractSheetServerActions(props.serversMenu);
+  const terminalRows: SheetRowItem[] = [...terminalActions, ...serverActions].map((action) => ({
     key: action.id,
     testID: `thread-details-${action.id}`,
-    icon: <TileSymbol name={action.icon} />,
+    icon: <TileSymbol name={action.icon} destructive={action.destructive} />,
     title: action.title,
     subtitle: action.subtitle,
     subtitleMono: action.id.startsWith("script-"),
+    destructive: action.destructive,
     disabled: action.disabled,
-    showChevron: !action.disabled,
+    showChevron: !action.disabled && !action.destructive,
     onPress: () => select(action.onPress),
   }));
 

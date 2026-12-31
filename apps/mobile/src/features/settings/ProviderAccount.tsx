@@ -8,6 +8,8 @@ import {
   savedChatGptAccounts,
   signInChoices,
 } from "@t3tools/client-runtime/chatgpt-accounts";
+// bottega: Gate new managed ChatGPT registrations on mobile while preserving saved-profile recovery and Codex CLI login.
+import { resolveMobileManagedCodexAccountPolicy } from "@t3tools/client-runtime/bottega/codex-managed-visibility";
 import {
   isDiscoveringSignInMethods,
   isProviderSignedIn,
@@ -179,10 +181,17 @@ export function ProviderAccount({
   const email = signedIn && !active ? provider.auth.email?.trim() : undefined;
   const methods = signInChoices(state?.methods ?? []);
   const hasSavedAccounts = savedChatGptAccounts(methods).length > 0;
+  // bottega: Block new managed ChatGPT registrations and downloads while retaining saved-profile recovery and Codex CLI login.
+  const managedAccountPolicy = resolveMobileManagedCodexAccountPolicy({
+    provider,
+    methods: state?.methods ?? [],
+    signedIn,
+  });
   // The status line says why a provider that is missing or turned off can't sign in.
   const canSignIn =
     !active &&
     !needsExternalSetup &&
+    managedAccountPolicy.allowSignIn &&
     provider.setup?.canAuthenticate !== false &&
     provider.enabled &&
     provider.installed;
@@ -249,6 +258,8 @@ export function ProviderAccount({
       ]
     : [];
   function startSignIn(methodId?: string) {
+    // bottega: Prevent starting new managed ChatGPT registrations when codex-chatgpt-managed is hidden.
+    if (!managedAccountPolicy.canStartMethod(methodId)) return;
     setRequestedMethod(methodId ?? null);
     // bottega: Mobile clients cannot reach the server's localhost callback, so request client callback mode.
     void run(() =>
@@ -330,12 +341,14 @@ export function ProviderAccount({
           ),
       });
     } else if (id.startsWith("method:")) startSignIn(id.slice("method:".length));
-    else if (id === "change") startSignIn();
+    // bottega: Route saved-profile reconnects through their explicit method id when managed registrations are hidden.
+    else if (id === "change") startSignIn(managedAccountPolicy.defaultSignInMethodId);
   }
   const accountActions: MenuAction[] = [
     ...removeActions,
     ...(documentationUrl ? [{ id: "docs", title: gt`Docs`, image: "arrow.up.right" }] : []),
-    ...(canSignIn
+    // bottega: Hide Switch account on signed-in managed Codex when no alternative saved profile exists.
+    ...(canSignIn && managedAccountPolicy.allowSwitchAccount
       ? [
           {
             id: "change",
@@ -371,7 +384,8 @@ export function ProviderAccount({
     <View className="h-11 w-11 items-center justify-center">
       <AppActivityIndicator colorClassName="accent-icon" />
     </View>
-  ) : install?.kind === "offer" && !active ? (
+  ) : // bottega: Hide managed Codex install offers when codex-chatgpt-managed is hidden and no saved profile exists.
+  install?.kind === "offer" && !active && managedAccountPolicy.allowManagedInstall ? (
     <ControlPill
       variant="primary"
       label={
@@ -441,7 +455,8 @@ export function ProviderAccount({
           : gt`Sign in to ${{ provider: name }}`
       }
       disabled={signInDisabled}
-      onPress={() => startSignIn()}
+      // bottega: Pass the saved profile method id when reconnecting a single legacy managed profile.
+      onPress={() => startSignIn(managedAccountPolicy.defaultSignInMethodId)}
     />
   ) : null;
   // The sign-in menu lists them itself, and so does the signed-in one.

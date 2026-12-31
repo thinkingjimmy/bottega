@@ -1084,8 +1084,12 @@ function AgentsSection({
                       )
                     : undefined
                 }
+                // bottega: Hide built-in managed Codex switching when codex-chatgpt-managed is hidden.
                 onSwitchToManagedCodex={
-                  dialogProvider.driver === "codex" && canManageProviders && !codexSetupModeLocked
+                  dialogProvider.driver === "codex" &&
+                  canManageProviders &&
+                  !codexSetupModeLocked &&
+                  !isHidden("codex-chatgpt-managed")
                     ? () => switchToManagedCodex(dialogProvider)
                     : undefined
                 }

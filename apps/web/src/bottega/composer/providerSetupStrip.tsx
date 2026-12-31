@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Live ServerProvider, ComposerBannerStackItem, ProviderStatusBanner dismissal state, AgentSetupDialog, GuidedAgentSetup, CodexSetupSection, and environment state hooks.
+ * [INPUT]: Live ServerProvider, ComposerBannerStackItem, ProviderStatusBanner dismissal state, bottegaFeatures, AgentSetupDialog, GuidedAgentSetup, CodexSetupSection, and environment state hooks.
  * [OUTPUT]: canUseInPlaceProviderSetup, resolveChatProviderBannerStatus, and useChatProviderSetup (Option A docked composer strip + in-place AgentSetupDialog over Chat).
  * [POS]: apps/web/src/bottega/composer's in-place agent setup module; ChatView integrates with one hook call and keeps all setup state, computer scoping, and dialog routing here.
  * [PROTOCOL]: Update this header when making changes.
@@ -17,6 +17,7 @@ import {
   readCodexSetupMode,
 } from "@t3tools/client-runtime/provider-instance-settings";
 import type { ServerProvider } from "@t3tools/contracts/server";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { mSource, msg, useGT, useMessages } from "gt-react";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 
@@ -417,7 +418,10 @@ function ChatProviderSetupDialog({
             readOnly={!canManageProviders}
             terminal={terminal}
             onSwitchToManagedCodex={
-              provider.driver === "codex" && canManageProviders && !codexSetupModeLocked
+              provider.driver === "codex" &&
+              canManageProviders &&
+              !codexSetupModeLocked &&
+              !isHidden("codex-chatgpt-managed")
                 ? switchToManagedCodex
                 : undefined
             }

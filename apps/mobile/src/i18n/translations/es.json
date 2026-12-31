@@ -558,6 +558,7 @@
   ],
   "0959611c48dfe55f": "Rotar URL",
   "096cc0de15e75327": "Instalar",
+  "09756246b4f00416": ["Detener localhost:", ["port"]],
   "098016eeb5240d42": "Plantilla de la clave de agrupación",
   "0993338da3314802": [
     {
@@ -1467,6 +1468,7 @@
     ]
   ],
   "18a4c64a0e82dd64": "Claro",
+  "18b4948181700915": "Azul y naranja",
   "18b653ce619754d2": [
     [
       "status",
@@ -2873,6 +2875,7 @@
   "2c5ad3233c3687d6": "Sesión iniciada",
   "2c5bf0d0534bc852": "No se pudo cargar el diff. Selecciona el archivo para reintentarlo.",
   "2c61b7165fa9c4bb": "Usa los encabezados definidos aquí. Todos los agentes de este proyecto lo reciben.",
+  "2c6680d736cab92a": "Contraer archivos",
   "2c6c7e7387ca2f69": "Al fusionar pull requests",
   "2c6dc453600beaee": "Abre la lista de hilos de este grupo",
   "2c810fe24aa3cabc": "Buscar una rama",
@@ -4060,6 +4063,7 @@
   "3e7a22e2a9c7ddf1": "Mantener las solicitudes de PR en este ordenador",
   "3e7ac644de5ef747": "Buscar archivos",
   "3e8600bbd366d3b6": "Copiar enlace",
+  "3e97b85dbe7cd3ff": "revisión",
   "3e99afd78cf920d3": "Nuevas diapositivas",
   "3e9a8eef15d24479": "Muestra los hilos del grupo.",
   "3ea21a6ba0ff1f07": "Su propio servidor",
@@ -4329,6 +4333,7 @@
   "426e688beafeafb5": "Pedir un secreto",
   "426f839dd0edd25a": "Revisar vínculo…",
   "427ae6ae4b00ea39": ["Valor del encabezado ", ["name"]],
+  "427c3fd406560dff": "daltonismo",
   "427c46cf712e8cb6": "Créditos de restablecimiento",
   "4289aa2fe13992f5": "Idioma",
   "429806bd3a8acdea": "Este prompt solo tenía caracteres ocultos, así que puede ser malicioso. Bottega no lo abrió.",
@@ -7944,6 +7949,7 @@
   "7bb6892b74ef851f": "No se pudo desactivar el control remoto de este equipo:",
   "7bbe0419bcc804fa": "No se pudo renombrar el hilo",
   "7bd4bc60d5154717": "Cargando cambios",
+  "7be755d463d8e89c": "Colores del diff",
   "7bf35980c3e7d115": "Esta acción se sugirió en un resumen anterior.",
   "7bfe6d72241ff293": "Filtros",
   "7c0f0a7a9d297cfa": "Actualizar el estado del repositorio",
@@ -10364,6 +10370,7 @@
   "9cbfb8fc9be6b579": ["Siguiendo las solicitudes de incorporación ", ["references"]],
   "9cc3c721b0c8d818": "Aún no se sabe si está vinculada",
   "9cc5b1693651040e": "No disponible",
+  "9ccddfede1724878": "espacios en blanco",
   "9ce00bcbb78273c0": "¿Eliminar fila?",
   "9ce481a7fc9fd402": "Iniciar otro shell para este hilo",
   "9ce864da2f04844a": "pulgar arriba",
@@ -11299,6 +11306,7 @@
   "a9fc75232c0c5868": [["ms"], " ms"],
   "a9fea5530c531a91": "Los includes del tema contienen un ciclo.",
   "aa068f21963581f9": ["No se pudo eliminar el catálogo de conexiones local: ", ["cause"]],
+  "aa0ab5e60ad6bd78": "Ignorar espacios en blanco",
   "aa0ab9801eb162f1": [["group"], ", ", ["summary"]],
   "aa0c68302867f8aa": "Proveedor quitado, pero quedan sus archivos instalados",
   "aa0df4eab06f5182": "Letras",
@@ -14495,6 +14503,7 @@
     ["cli"],
     "."
   ],
+  "db2ab9179ba7afa9": "No se pudo detener el servidor",
   "db2eeccf47a34fa3": "¿Detener el agente?",
   "db30c2a1ad04dfa0": "Hay mensajes del invitado en espera",
   "db330a304b3c7a17": "Sin conexión",
@@ -15193,6 +15202,7 @@
   "e392c8cec10b082e": "No se pudieron enviar los comentarios",
   "e395a22746810e5d": "Este inicio de sesión de OpenRouter caducó. Vuelve a iniciar sesión.",
   "e3a01750ea5d09a5": ["Introduce ", ["code"]],
+  "e3b04ad131fd5924": "contraer archivos",
   "e3b6b26e53b7ef6f": "Sin nombre",
   "e3b9b812bf577bde": "Velocidad",
   "e3bd74271920fc48": ["Expandir los detalles de ", ["environment"]],
@@ -16159,6 +16169,7 @@
   ],
   "f3867dc4375508d8": "Chats laterales",
   "f398cfc4acb7b80c": ["No hay hilos en ", ["name"]],
+  "f3a2a928169c154f": "Diffs",
   "f3a955ebcf5534ff": "Restaurar panel",
   "f3ab6e5bf749dd05": "El objetivo alcanzó su presupuesto de tokens",
   "f3b26c9b5a357a8a": [
@@ -16860,6 +16871,7 @@
     "."
   ],
   "fe1862caeaa51113": ["Dale ", ["access"], "."],
+  "fe215b38cb1b07f6": "Rojo y verde",
   "fe277c9640f8d0cb": [["table"], " · Vista filtrada"],
   "fe315230bfb476ef": "Modelos de transcripción",
   "fe37795066feca8e": "Aún no hay ejecuciones de flujos de trabajo",

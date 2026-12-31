@@ -28,6 +28,8 @@ import {
   type ProviderInstanceEnvironmentVariable,
 } from "@t3tools/contracts/providerInstance";
 import type { ProviderClientDefinition } from "@t3tools/provider-core/client";
+// bottega: Gate hidden managed ChatGPT Codex creation entry point behind BOTTEGA_HIDDEN_FEATURES.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Schema from "effect/Schema";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { CheckIcon, ChevronRightIcon, ExternalLinkIcon } from "lucide-react";
@@ -395,7 +397,9 @@ export function AddProviderInstanceDialog({
 
   // A policy that owns this driver's launch settings also rules out ChatGPT's own runtime.
   const driverLocks = managedInstanceLocks(managedPolicy, driver, m);
+  // bottega: Hide the managed ChatGPT Codex choice when codex-chatgpt-managed is hidden.
   const choosesCodexAccount =
+    !isHidden("codex-chatgpt-managed") &&
     driver === CODEX_DRIVER_KIND &&
     offerChatGptAccount &&
     !driverLocks?.configKeys.has("setupMode");

@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Live ServerProvider, environment/platform/connection metadata, provider install/auth queries and commands, vendorInstallerNote, guidedSetup.logic, providerAuthMethodLabel, providerSignIn, providerSignInRouting, and shared UI primitives.
+ * [INPUT]: Live ServerProvider, environment/platform/connection metadata, provider install/auth queries and commands, vendorInstallerNote, bottegaFeatures, guidedSetup.logic, providerAuthMethodLabel, providerSignIn, providerSignInRouting, and shared UI primitives.
  * [OUTPUT]: GuidedAgentSetup — composable, flat, step-less install and sign-in flow supporting both `dialog` (Welcome / Chat AgentSetupDialog) and `inline` (Settings ProviderSetupGate) surfaces.
  * [POS]: Unified Bottega agent setup experience for guided CLI providers across local and remote environments.
  * [PROTOCOL]: Update this header when making changes.
@@ -24,6 +24,7 @@ import type {
   ProviderInstallState,
 } from "@t3tools/contracts/providerSetup";
 import type { ServerProvider } from "@t3tools/contracts/server";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { vendorCliInstallCommand } from "@t3tools/shared/vendorCliInstall";
 import {
   ArrowRightIcon,
@@ -753,7 +754,9 @@ function GuidedAgentSetupContent({
   const activeMethodId = selectedMethodId || auth?.methods?.[0]?.id || "";
   const alternativeMethods = (auth?.methods ?? []).filter((method) => method.id !== activeMethodId);
   const showManagedCodexOption =
-    provider.driver === "codex" && onSwitchToManagedCodex !== undefined;
+    !isHidden("codex-chatgpt-managed") &&
+    provider.driver === "codex" &&
+    onSwitchToManagedCodex !== undefined;
   const showGeminiApiKeyOption =
     provider.driver === "antigravity" && onUseGeminiApiKey !== undefined;
   const hasMethodChoices =
