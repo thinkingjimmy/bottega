@@ -640,7 +640,7 @@ export const es = {
           {
             badge: "MIT",
             title: "Núcleo con licencia MIT",
-            body: "Inspecciona cada archivo y dependencia, o compila tu propio instalador de escritorio.",
+            body: "Lee y modifica el código.\nCrea tu propia versión.",
             commands: [
               {
                 cmd: "gh repo fork thinkingjimmy/bottega --clone && head -1 bottega/LICENSE",
@@ -661,8 +661,8 @@ export const es = {
           },
           {
             badge: "~/.bottega",
-            title: "Tu carpeta local",
-            body: "El estado queda en ~/.bottega/userdata y cada proyecto guarda su base Base en .bottega/data.db.",
+            title: "Almacenamiento local",
+            body: "Bottega guarda tus chats y datos\nde proyecto en tu equipo.",
             commands: [
               {
                 cmd: "ls -lh ~/.bottega/userdata/state.sqlite",
@@ -683,8 +683,8 @@ export const es = {
           },
           {
             badge: "0 bytes",
-            title: "Cero telemetría",
-            body: "Sin analítica, rastreo ni envío de fallos. Los registros quedan en local salvo exportación.",
+            title: "Sin telemetría",
+            body: "Sin rastreo ni informes de fallos.\nTú decides si compartes registros.",
             commands: [
               {
                 cmd: "pnpm why posthog-js @sentry/browser mixpanel-browser",
@@ -780,8 +780,7 @@ export const es = {
       },
     },
     faq: {
-      title: "Preguntas frecuentes",
-      highlightPhrase: "frecuentes",
+      title: "FAQ",
       widgetLabel: "Pasar a la siguiente pregunta frecuente",
       lede: "¿Tienes otra duda? El equipo de Bottega lee cada issue.",
       issues: "Preguntar en GitHub",

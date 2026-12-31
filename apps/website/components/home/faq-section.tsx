@@ -14,16 +14,9 @@ import { REPO } from "@/lib/release";
 import { D, Stroke } from "../icons";
 import { Reveal } from "../reveal";
 
-function splitHighlight(line: string, phrase: string): [string, string, string] {
-  const index = line.indexOf(phrase);
-  if (index < 0) return [line, "", ""];
-  return [line.slice(0, index), phrase, line.slice(index + phrase.length)];
-}
-
 export function FaqSection({ locale, copy }: { locale: Locale; copy: SiteCatalog["home"]["faq"] }) {
   const [flipCount, setFlipCount] = useState(0);
   const detailsRefs = useRef<(HTMLDetailsElement | null)[]>([]);
-  const [beforeHl, hl, afterHl] = splitHighlight(copy.title, copy.highlightPhrase);
   const flipped = flipCount % 2 === 1;
 
   const stepNextQuestion = () => {
@@ -40,28 +33,24 @@ export function FaqSection({ locale, copy }: { locale: Locale; copy: SiteCatalog
           <div className="faq">
             <div className="faq-intro">
               <h2 className="faq-title" id="faq-title">
-                {beforeHl ? <span>{beforeHl}</span> : null}
                 <span className="faq-tail-keep">
-                  {hl ? (
-                    <span className="faq-uwrap">
-                      <span>{hl}</span>
-                      <svg
-                        className="faq-ustroke"
-                        viewBox="0 0 198 18"
-                        fill="none"
-                        preserveAspectRatio="none"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M2 13.8 C 58 5.2, 138 4.8, 196 10.6"
-                          stroke="currentColor"
-                          strokeWidth="4.4"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                    </span>
-                  ) : null}
-                  {afterHl ? <span>{afterHl}</span> : null}
+                  <span className="faq-uwrap">
+                    {copy.title}
+                    <svg
+                      className="faq-ustroke"
+                      viewBox="0 0 198 18"
+                      fill="none"
+                      preserveAspectRatio="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M2 13.8 C 58 5.2, 138 4.8, 196 10.6"
+                        stroke="currentColor"
+                        strokeWidth="4.4"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </span>
                   <button
                     type="button"
                     className="faq-qa-btn"
