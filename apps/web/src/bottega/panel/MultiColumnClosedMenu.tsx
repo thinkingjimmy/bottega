@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Active threadRef, optional groupContext, closed view & terminal stores, right-panel state, and preview snapshots.
+ * [INPUT]: Active threadRef, optional groupContext, closed view & terminal stores, right-panel state, preview snapshots and artifact metadata from the source thread.
  * [OUTPUT]: MultiColumnClosedMenu rendering the top-right `[Closed N]` trigger beside `+ Add` with separate Threads (closed active + settled) and Non-threads (tools & outputs) reopen sections.
  * [POS]: Placed via MultiColumnHeaderLeadingControls before Thread details (when shown in idle single-column mode) and MultiColumnAddMenu for both single-thread and grouped multi-column workspaces.
  * [PROTOCOL]: Update this header when making changes.
@@ -33,8 +33,8 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import { artifactTypeIcons } from "~/bottega/artifacts/artifactTypeIcons";
 import { openArtifactPreview } from "~/bottega/artifacts/openArtifactPreview";
-import { getCachedOpenArtifactSeed } from "~/bottega/space/spaceArtifactSummaryCache.logic";
 import { useClosedViewStore } from "~/closedViewStore";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
@@ -65,6 +65,7 @@ import {
 } from "./multiColumnClosed.logic";
 import { deriveMultiColumnClosedGroupThreads } from "./multiColumnGroupChips.logic";
 import type { MultiColumnGroupContext } from "./multiColumnGroupTypes";
+import { useSnapshotArtifactInfo, type MultiColumnArtifactInfo } from "./multiColumnSurfaceMeta";
 
 function fileBasename(relativePath: string): string {
   const slashIndex = Math.max(relativePath.lastIndexOf("/"), relativePath.lastIndexOf("\\"));
@@ -73,13 +74,19 @@ function fileBasename(relativePath: string): string {
 
 function ClosedCategoryIcon({
   category,
+  artifact,
 }: {
   readonly category: MultiColumnClosedNonThreadCategory;
+  readonly artifact: MultiColumnArtifactInfo | null;
 }) {
   const className = "size-3.5 shrink-0 text-muted-foreground";
   switch (category) {
-    case "artifact":
-      return <BoxesIcon aria-hidden className={className} />;
+    case "artifact": {
+      const Icon = artifact?.openArtifactType
+        ? artifactTypeIcons[artifact.openArtifactType]
+        : BoxesIcon;
+      return <Icon aria-hidden className={className} />;
+    }
     case "browser":
       return <Globe2 aria-hidden className={className} />;
     case "terminal":
@@ -113,13 +120,8 @@ function closedItemTitle(
   const { entry } = item;
   if (entry.kind === "browser") {
     const nav = entry.snapshot.navStatus;
-    if (item.artifactId) {
-      const seed = getCachedOpenArtifactSeed(entry.threadRef.environmentId, item.artifactId);
-      if ("title" in nav && nav.title.trim()) return nav.title.trim();
-      if (seed?.title) return seed.title;
-      return gt`Artifact`;
-    }
     if ("title" in nav && nav.title.trim()) return nav.title.trim();
+    if (entry.snapshot.artifactItemId !== undefined) return gt`Artifact`;
     return item.hostLabel ?? gt`Browser`;
   }
 
@@ -176,6 +178,32 @@ function closedStatusLabel(
     case "closed":
       return null;
   }
+}
+
+function ClosedToolLabel({ item }: { readonly item: MultiColumnClosedNonThreadItem }) {
+  const gt = useGT();
+  const messages = useMessages();
+  const { entry } = item;
+  const artifact = useSnapshotArtifactInfo(
+    entry.threadRef.environmentId,
+    entry.kind === "browser" ? entry.snapshot : undefined,
+    messages,
+  );
+  const title = artifact?.title ?? closedItemTitle(item, gt);
+  const subtitle = closedStatusLabel(item.statusKind, item.hostLabel, gt);
+  return (
+    <>
+      <ClosedCategoryIcon category={item.category} artifact={artifact} />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="min-w-0 truncate font-medium text-foreground" dir={textDirection(title)}>
+          {title}
+        </span>
+        {subtitle ? (
+          <span className="min-w-0 truncate text-2xs text-muted-foreground">{subtitle}</span>
+        ) : null}
+      </span>
+    </>
+  );
 }
 
 export function MultiColumnClosedMenu({
@@ -620,43 +648,26 @@ export function MultiColumnClosedMenu({
                   <span className="ms-auto tabular-nums">{closedNonThreads.length}</span>
                 </div>
                 <ul className="flex flex-col gap-0.5">
-                  {closedNonThreads.map((item) => {
-                    const title = closedItemTitle(item, gt);
-                    const subtitle = closedStatusLabel(item.statusKind, item.hostLabel, gt);
-                    return (
-                      <li
-                        key={item.id}
-                        data-multi-column-closed-tool={item.id}
-                        data-multi-column-closed-category={item.category}
-                        className="group/closed-tool flex items-center rounded-md text-xs transition-colors hover:bg-accent/70"
+                  {closedNonThreads.map((item) => (
+                    <li
+                      key={item.id}
+                      data-multi-column-closed-tool={item.id}
+                      data-multi-column-closed-category={item.category}
+                      className="group/closed-tool flex items-center rounded-md text-xs transition-colors hover:bg-accent/70"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => void reopenNonThread(item)}
+                        className="flex min-h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-start focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-hidden"
                       >
-                        <button
-                          type="button"
-                          onClick={() => void reopenNonThread(item)}
-                          className="flex min-h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-start focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-hidden"
-                        >
-                          <ClosedCategoryIcon category={item.category} />
-                          <span className="flex min-w-0 flex-1 flex-col">
-                            <span
-                              className="min-w-0 truncate font-medium text-foreground"
-                              dir={textDirection(title)}
-                            >
-                              {title}
-                            </span>
-                            {subtitle ? (
-                              <span className="min-w-0 truncate text-2xs text-muted-foreground">
-                                {subtitle}
-                              </span>
-                            ) : null}
-                          </span>
-                          <Undo2Icon
-                            aria-hidden
-                            className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/closed-tool:opacity-100"
-                          />
-                        </button>
-                      </li>
-                    );
-                  })}
+                        <ClosedToolLabel item={item} />
+                        <Undo2Icon
+                          aria-hidden
+                          className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/closed-tool:opacity-100"
+                        />
+                      </button>
+                    </li>
+                  ))}
                 </ul>
               </div>
             ) : null}
