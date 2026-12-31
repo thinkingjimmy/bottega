@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Desktop updater state (including manual extracted-AppImage notices), active batch runs, per-environment provider snapshots, recent server outcomes, and sidebar visibility.
- * [OUTPUT]: Update button with manual check feedback, automatic alerts, hover preview, per-device hub, and SoftwareUpdatesDialog.
+ * [OUTPUT]: On-demand update anchor for available or active updates, automatic alerts, hover preview, per-device hub, and SoftwareUpdatesDialog.
  * [POS]: Single unified update control rendered in both the sidebar footer (32x32) and TopTabBar (28x28).
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -27,12 +27,10 @@ import {
 import { flushSync } from "react-dom";
 
 import {
-  canCheckForUpdate,
   getDesktopUpdateDisabledReason,
   getDesktopUpdateDownloadedVersion,
   resolveDesktopUpdateButtonAction,
 } from "~/components/desktopUpdate.logic";
-import { useCheckProviderUpdates } from "~/components/ProviderUpdatesAction";
 import { type ServerUpdateTarget, useServerUpdate } from "~/components/ServerUpdateAction";
 import {
   shouldContinueDesktopUpdateCheckAnimation,
@@ -73,7 +71,7 @@ import { environmentIdsKey } from "~/state/environmentAtomList";
 import { useEnvironmentProviders } from "~/state/environments";
 import { usePrimaryManagedPolicy } from "~/state/managedPolicy";
 import { environmentUpdateStatesAtom } from "~/state/server";
-import { checkForDesktopUpdate, refreshDesktopUpdateOnOpen } from "./checkForDesktopUpdate";
+import { refreshDesktopUpdateOnOpen } from "./checkForDesktopUpdate";
 import {
   clearBatchUpdateSuccess,
   clearServerUpdateOutcome,
@@ -181,9 +179,7 @@ export function UnifiedSidebarUpdateControl({
       ? { version: rawState.availableVersion, channel: rawState.channel }
       : null;
 
-  const [isManualCheckPending, setIsManualCheckPending] = useState(false);
   const [updatesOpen, setUpdatesOpen] = useState(false);
-  const [checkAnimationKey, setCheckAnimationKey] = useState(0);
   const [popoverMode, setPopoverMode] = useState<PopoverMode>("closed");
   const [activePeekKind, setActivePeekKind] = useState<UnifiedPeekCandidate["kind"] | null>(null);
   const [dismissedKeys, setDismissedKeys] = useState<ReadonlySet<string>>(() => new Set());
@@ -203,21 +199,7 @@ export function UnifiedSidebarUpdateControl({
   const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
   const updateStatus = state?.status;
-  const [isCheckAnimationLatched, setIsCheckAnimationLatched] = useState(
-    () => !prefersReducedMotion && updateStatus === "checking",
-  );
-  const [latchInputs, setLatchInputs] = useState({ prefersReducedMotion, updateStatus });
-  if (
-    latchInputs.prefersReducedMotion !== prefersReducedMotion ||
-    latchInputs.updateStatus !== updateStatus
-  ) {
-    setLatchInputs({ prefersReducedMotion, updateStatus });
-    if (prefersReducedMotion) {
-      setIsCheckAnimationLatched(false);
-    } else if (updateStatus === "checking") {
-      setIsCheckAnimationLatched(true);
-    }
-  }
+  const [isCheckAnimationLatched, setIsCheckAnimationLatched] = useState(false);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers the open sidebar update anchor so in-session updates suppress duplicate toasts
   useEffect(() => {
@@ -228,7 +210,6 @@ export function UnifiedSidebarUpdateControl({
   const action = state ? resolveDesktopUpdateButtonAction(state) : "none";
   const localUpdateVersion =
     state && action !== "none" ? getDesktopUpdateDownloadedVersion(state) : null;
-  const checkProviderUpdates = useCheckProviderUpdates();
   const updateServer = useServerUpdate();
   const run = useUpdateEverythingRun();
   const updates = useSoftwareUpdates(
@@ -300,7 +281,7 @@ export function UnifiedSidebarUpdateControl({
     });
   }
 
-  const isChecking = isManualCheckPending || state?.status === "checking";
+  const isChecking = updateStatus === "checking";
   const showCheckIcon = shouldShowDesktopUpdateCheckIcon({
     isAnimationLatched: isCheckAnimationLatched,
     isChecking,
@@ -424,10 +405,7 @@ export function UnifiedSidebarUpdateControl({
   }
 
   const isInteractionDisabled =
-    !model.hasInteractiveHub &&
-    !updates.available &&
-    model.glyph !== "success" &&
-    (showCheckIcon || !canCheckForUpdate(state));
+    !model.hasInteractiveHub && !updates.available && model.glyph !== "success";
 
   const confirmStandaloneServerRetry = async (target: ServerUpdateTarget): Promise<boolean> => {
     if (
@@ -669,7 +647,6 @@ export function UnifiedSidebarUpdateControl({
   };
 
   const handleTriggerClick = () => {
-    const bridge = window.desktopBridge;
     if (isInteractionDisabled) return;
 
     if (model.hasInteractiveHub) {
@@ -682,17 +659,9 @@ export function UnifiedSidebarUpdateControl({
       return;
     }
 
-    if (!bridge || !state) return;
-    setPopoverMode("closed");
-    setIsManualCheckPending(true);
-    if (!prefersReducedMotion) {
-      setIsCheckAnimationLatched(true);
-      setCheckAnimationKey((key) => key + 1);
+    if (model.glyph === "success") {
+      clearSuccessMorph();
     }
-    const appCheck = checkForDesktopUpdate(bridge, messages);
-    void Promise.allSettled([appCheck, checkProviderUpdates()]).then(() =>
-      setIsManualCheckPending(false),
-    );
   };
 
   const handleCheckAnimationIteration = () => {
@@ -704,7 +673,13 @@ export function UnifiedSidebarUpdateControl({
     );
   };
 
-  if (!state && !updates.available && !updatesOpen && !model.hasVisibleStatus) return null;
+  const showAnchor = updates.available || model.hasVisibleStatus;
+  if (isCheckAnimationLatched && (prefersReducedMotion || !showAnchor)) {
+    setIsCheckAnimationLatched(false);
+  } else if (!isCheckAnimationLatched && !prefersReducedMotion && isChecking && showAnchor) {
+    setIsCheckAnimationLatched(true);
+  }
+  if (!showAnchor && !updatesOpen) return null;
 
   const isPopoverOpen = popoverMode !== "closed";
   const isTooltipDisabled = isPopoverOpen || canHoverPopover;
@@ -749,7 +724,7 @@ export function UnifiedSidebarUpdateControl({
       }}
     >
       <UnifiedUpdateAnchorIcon
-        key={showCheckIcon ? checkAnimationKey : model.glyph}
+        key={model.glyph}
         glyph={model.glyph}
         progressRatio={model.progressRatio}
         countdownSeconds={model.countdownSeconds}
@@ -835,86 +810,89 @@ export function UnifiedSidebarUpdateControl({
   const isHoverPopover = popoverMode === "hover";
 
   return (
-    <SidebarMenuItem className={isTopBar ? "shrink-0" : "ml-auto shrink-0"}>
-      <Popover
-        handle={popoverHandle}
-        modal={false}
-        open={isPopoverOpen}
-        triggerId={triggerId}
-        onOpenChange={handlePopoverOpenChange}
-      >
-        <Tooltip disabled={isTooltipDisabled}>
-          <TooltipTrigger
-            id={triggerId}
-            render={
-              <PopoverTrigger
-                {...(!canHoverPopover && !isPopoverOpen
-                  ? {
-                      "aria-controls": undefined,
-                      "aria-expanded": undefined,
-                      "aria-haspopup": undefined,
-                    }
-                  : {})}
-                closeDelay={150}
-                handle={popoverHandle}
-                id={triggerId}
-                openOnHover={
-                  (popoverMode === "closed" || popoverMode === "hover") && canHoverPopover
-                }
-                render={updateButton}
-              />
-            }
-          />
-          {model.hoverPreview.kind === "tooltip" && !isPopoverOpen ? (
-            <TooltipPopup
-              align={popupAlign}
-              side={popupSide}
-              variant={updates.available ? "glass" : "default"}
-            >
-              <div className="flex flex-col gap-0.5">
-                <span className="whitespace-pre-line">{model.hoverPreview.label}</span>
-                {model.hoverPreview.subtitle ? (
-                  <span className="text-2xs text-muted-foreground">
-                    {model.hoverPreview.subtitle}
-                  </span>
-                ) : null}
-              </div>
-            </TooltipPopup>
-          ) : null}
-        </Tooltip>
-
-        {isPopoverOpen ? (
-          <PopoverPopup
-            align={popupAlign}
-            aria-label={
-              isHoverReleaseNotes
-                ? gt`Update release notes`
-                : popoverMode === "hub"
-                  ? gt`Update center`
-                  : undefined
-            }
-            collisionAvoidance={{ side: "flip", align: "shift", fallbackAxisSide: "none" }}
-            initialFocus={false}
-            padding={isHoverPopover ? "default" : "none"}
-            ref={popupRef}
-            side={popupSide}
-            sideOffset={8}
-            tooltipStyle={isHoverPopover}
-            onKeyDownCapture={(event) => {
-              if (
-                isHoverReleaseNotes &&
-                event.key === "Escape" &&
-                popupRef.current?.contains(document.activeElement)
-              ) {
-                suppressReleaseNotesFocusOpen.current = true;
-              }
-            }}
+    <>
+      {showAnchor ? (
+        <SidebarMenuItem className={isTopBar ? "shrink-0" : "ml-auto shrink-0"}>
+          <Popover
+            handle={popoverHandle}
+            modal={false}
+            open={isPopoverOpen}
+            triggerId={triggerId}
+            onOpenChange={handlePopoverOpenChange}
           >
-            {renderPopoverBody()}
-          </PopoverPopup>
-        ) : null}
-      </Popover>
+            <Tooltip disabled={isTooltipDisabled}>
+              <TooltipTrigger
+                id={triggerId}
+                render={
+                  <PopoverTrigger
+                    {...(!canHoverPopover && !isPopoverOpen
+                      ? {
+                          "aria-controls": undefined,
+                          "aria-expanded": undefined,
+                          "aria-haspopup": undefined,
+                        }
+                      : {})}
+                    closeDelay={150}
+                    handle={popoverHandle}
+                    id={triggerId}
+                    openOnHover={
+                      (popoverMode === "closed" || popoverMode === "hover") && canHoverPopover
+                    }
+                    render={updateButton}
+                  />
+                }
+              />
+              {model.hoverPreview.kind === "tooltip" && !isPopoverOpen ? (
+                <TooltipPopup
+                  align={popupAlign}
+                  side={popupSide}
+                  variant={updates.available ? "glass" : "default"}
+                >
+                  <div className="flex flex-col gap-0.5">
+                    <span className="whitespace-pre-line">{model.hoverPreview.label}</span>
+                    {model.hoverPreview.subtitle ? (
+                      <span className="text-2xs text-muted-foreground">
+                        {model.hoverPreview.subtitle}
+                      </span>
+                    ) : null}
+                  </div>
+                </TooltipPopup>
+              ) : null}
+            </Tooltip>
 
+            {isPopoverOpen ? (
+              <PopoverPopup
+                align={popupAlign}
+                aria-label={
+                  isHoverReleaseNotes
+                    ? gt`Update release notes`
+                    : popoverMode === "hub"
+                      ? gt`Update center`
+                      : undefined
+                }
+                collisionAvoidance={{ side: "flip", align: "shift", fallbackAxisSide: "none" }}
+                initialFocus={false}
+                padding={isHoverPopover ? "default" : "none"}
+                ref={popupRef}
+                side={popupSide}
+                sideOffset={8}
+                tooltipStyle={isHoverPopover}
+                onKeyDownCapture={(event) => {
+                  if (
+                    isHoverReleaseNotes &&
+                    event.key === "Escape" &&
+                    popupRef.current?.contains(document.activeElement)
+                  ) {
+                    suppressReleaseNotesFocusOpen.current = true;
+                  }
+                }}
+              >
+                {renderPopoverBody()}
+              </PopoverPopup>
+            ) : null}
+          </Popover>
+        </SidebarMenuItem>
+      ) : null}
       <SoftwareUpdatesDialog
         open={updatesOpen}
         onOpenChange={(open) => {
@@ -926,6 +904,6 @@ export function UnifiedSidebarUpdateControl({
         onAction={(id) => void updates.run(id)}
         onOpenProviderAutoUpdate={handleOpenProviderAutoUpdate}
       />
-    </SidebarMenuItem>
+    </>
   );
 }
