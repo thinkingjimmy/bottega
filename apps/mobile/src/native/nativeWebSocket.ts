@@ -1,6 +1,5 @@
 import * as Layer from "effect/Layer";
 import * as Socket from "effect/socket/Socket";
-import { requireOptionalNativeModule } from "expo";
 
 // bottega: Non-iOS builds keep wsTicket upgrades unless a native header-capable module is wired.
 export const supportsDirectHeaders = false;
@@ -8,11 +7,22 @@ export const supportsDirectHeaders = false;
 // bottega: No-op when native startup preconnect is absent.
 export function discardPreconnectedSockets(): void {}
 
+interface NativeCancelModule {
+  cancelConnecting(socketId: number): void;
+}
+
+// bottega: Read the optional Expo module from globalThis so Node unit tests do not load expo's __DEV__ setup.
 // Android uses React Native's own WebSocket, which ignores a close before the socket opens and still
 // opens it. Only this module can cancel one, so an app built without it sends no headers.
-const native = requireOptionalNativeModule<{ cancelConnecting(socketId: number): void }>(
-  "T3WebSocket",
-);
+const candidateNative = (
+  globalThis as {
+    readonly expo?: { readonly modules?: { readonly T3WebSocket?: Partial<NativeCancelModule> } };
+  }
+).expo?.modules?.T3WebSocket;
+const native: NativeCancelModule | null =
+  candidateNative && typeof candidateNative.cancelConnecting === "function"
+    ? (candidateNative as NativeCancelModule)
+    : null;
 
 export const supportsHeaders = native !== null;
 
