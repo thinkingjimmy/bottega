@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the shared sky, page geometry, preview palette, wallpaper, and wordmark styles.
- * [OUTPUT]: Defines the hero introduction, overlapping device tracks, compact mobile preview, and sidebar rows.
+ * [OUTPUT]: Defines the hero introduction, responsive actions, device tracks, compact mobile preview and sidebar rows.
  * [POS]: Structural styles shared by the homepage, All-in-one hero and Agents feature preview.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -1228,15 +1228,11 @@ button.row:not([aria-pressed="true"]):hover,
   }
 
   .hero-actions {
-    width: 100%;
-    max-width: 440px;
-    margin-top: 20px;
+    flex-flow: column nowrap;
+    width: fit-content;
+    max-width: 100%;
+    margin: 20px auto 0;
     gap: 10px;
-  }
-
-  .hero-actions > .download--hero,
-  .hero-actions > .hero-secondary-cta {
-    flex: 1 0 auto;
   }
 
   .scene {
@@ -1263,6 +1259,7 @@ button.row:not([aria-pressed="true"]):hover,
     min-block-size: 44px;
     padding: 0 16px;
     font-size: 0.875rem;
+    white-space: normal;
   }
 
   .chip-bar {
