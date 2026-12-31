@@ -312,7 +312,7 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
     });
   };
 
-  // Older environments always use the T3 home folder.
+  // Older environments always use the Bottega home folder.
   const offersLocation =
     props.page === "worktrees" &&
     !projectSelected &&
