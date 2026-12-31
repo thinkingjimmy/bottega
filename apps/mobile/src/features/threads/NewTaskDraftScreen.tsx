@@ -98,7 +98,10 @@ import {
   isModelSelectionUnavailable,
   resolveSelectableModelSelection,
 } from "../../lib/modelOptions";
-import { enqueueThreadOutboxMessage } from "../../state/thread-outbox";
+// bottega: Ask before sharing and check again when work leaves the device.
+import { requestDraftSharing } from "../apps/privacy/requestDraftSharing";
+// bottega: Preserve the original permission while queued.
+import { enqueueWithSharing } from "../apps/privacy/enqueueWithSharing";
 import {
   useRemoteConnections,
   useRemoteEnvironmentRuntime,
@@ -795,9 +798,18 @@ export function NewTaskDraftScreen(props: {
     if (!message) {
       return null;
     }
+    // bottega: A cancelled permission request must leave the original draft in place.
+    if (
+      !(await requestDraftSharing(draftKey, {
+        environmentId: selectedProject.environmentId,
+        projectId: selectedProject.id,
+        modelSelection,
+      }))
+    )
+      return null;
     // Persist locally before clearing or leaving the draft; server setup runs on the thread.
     flow.setSubmitting(true);
-    const queued = await settlePromise(() => enqueueThreadOutboxMessage(message));
+    const queued = await settlePromise(() => enqueueWithSharing(message));
     flow.setSubmitting(false);
     if (AsyncResult.isFailure(queued)) {
       const error = squashAtomCommandFailure(queued);

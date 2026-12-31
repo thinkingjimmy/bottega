@@ -37,6 +37,9 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { type M, getMessages, msg, select } from "gt-react-native";
 
+// bottega: Ask before sharing and check again when work leaves the device.
+import { attachmentUploadError } from "@t3tools/client-runtime/state/attachment-uploads";
+import { sharingGuard } from "../features/apps/privacy/requestDraftSharing";
 import { createDebugLogger } from "../lib/debugLog";
 import type { DraftComposerAttachment } from "../lib/composerImages";
 import { scopedThreadKey } from "../lib/scopedEntities";
@@ -266,8 +269,11 @@ const confirmQueued = (message: QueuedThreadMessage) =>
 const abandoned = { status: "abandoned" } as const;
 
 export const prepareQueuedMessageAttachments = Effect.fn("ThreadOutbox.prepareAttachments")(
-  function* (queuedMessage: QueuedThreadMessage) {
+  function* (queuedMessage: QueuedThreadMessage, privacyDenial?: () => string | null) {
     if (!(yield* confirmQueued(queuedMessage))) return abandoned;
+    // bottega: Waiting for the queue and syncing settings can outlive the original approval.
+    const denied = privacyDenial?.();
+    if (denied) return yield* attachmentUploadError(new Error(denied));
     if (!readEnvironmentScope(queuedMessage.environmentId, AuthOrchestrationOperateScope)) {
       return abandoned;
     }
@@ -279,8 +285,9 @@ export const prepareQueuedMessageAttachments = Effect.fn("ThreadOutbox.prepareAt
       environmentId: queuedMessage.environmentId,
       attachments: queuedMessage.attachments,
       supportsImageUploads: true,
+      // bottega: Check the original approval when each queued transfer actually starts.
       uploadAttachment: (attachment) =>
-        uploadComposerAttachmentShared(queuedMessage.environmentId, attachment),
+        uploadComposerAttachmentShared(queuedMessage.environmentId, attachment, privacyDenial),
       persistUploadedReferences: Effect.fn("ThreadOutbox.persistUploadedReferences")(function* (
         draftAttachments: ReadonlyArray<DraftComposerAttachment>,
       ) {
@@ -915,6 +922,18 @@ export function createThreadOutboxDelivery(): {
     );
     if (!serverConfig) return yield* retryDelivery;
     const settings = resolveQueuedThreadSettings(queuedMessage, thread, serverConfig.providers);
+    // bottega: Restore stale or revoked sends as drafts, without a background prompt.
+    const privacyDenial = sharingGuard(
+      {
+        environmentId: queuedMessage.environmentId,
+        projectId: thread.projectId,
+        modelSelection: settings.modelSelection,
+      },
+      initialMessages,
+      queuedMessage,
+    );
+    const denied = privacyDenial();
+    if (denied) return yield* restoreQueuedMessage(queuedMessage, denied);
     if (isModelSelectionUnavailable(serverConfig, settings.modelSelection, thread.projectId)) {
       const { title, detail } = describeUnavailableModelSelection(
         serverConfig,
@@ -985,7 +1004,7 @@ export function createThreadOutboxDelivery(): {
     if (!hasAccess()) return;
     // Waiting on the shared upload is the one part of a send that may be cut short.
     const preparedExit = yield* Effect.exit(
-      Effect.interruptible(prepareQueuedMessageAttachments(queuedMessage)),
+      Effect.interruptible(prepareQueuedMessageAttachments(queuedMessage, privacyDenial)),
     );
     if (Exit.isFailure(preparedExit) && Cause.hasInterruptsOnly(preparedExit.cause))
       return yield* Effect.interrupt;
@@ -993,6 +1012,9 @@ export function createThreadOutboxDelivery(): {
     if (Exit.isFailure(preparedExit)) {
       const error = Cause.squash(preparedExit.cause);
       if (!hasAccess()) return;
+      // bottega: Restore drafts when approval expires during transfer.
+      const revoked = privacyDenial();
+      if (revoked) return yield* restoreQueuedMessage(queuedMessage, revoked);
       logThreadOutboxUploadFailure(queuedMessage, error);
       if (!shouldRetryThreadOutboxDelivery(error)) {
         return yield* restoreQueuedMessage(
@@ -1029,6 +1051,9 @@ export function createThreadOutboxDelivery(): {
       settings,
       currentConfig.providers,
     );
+    // bottega: Uploads can outlive a grant.
+    const afterUpload = privacyDenial();
+    if (afterUpload) return yield* restoreQueuedMessage(persistedMessage, afterUpload);
     if (queuedMessage.compactBeforeSend === true) {
       if (!hasAccess()) return;
       // Queued, since steering a running turn with a compaction is rejected.
@@ -1070,6 +1095,9 @@ export function createThreadOutboxDelivery(): {
       }
       if (!isQueuedMessagePayloadCurrent(persistedMessage, deliveryRevision)) return;
     }
+    // bottega: Recheck after asynchronous setup, immediately before dispatch.
+    const beforeSend = privacyDenial();
+    if (beforeSend) return yield* restoreQueuedMessage(persistedMessage, beforeSend);
     if (!hasAccess()) return;
     const deliveryResult = yield* deliveryCommand(threadEnvironment.startTurn, {
       environmentId: queuedMessage.environmentId,
@@ -1152,6 +1180,18 @@ export function createThreadOutboxDelivery(): {
       },
       serverConfig.providers,
     );
+    // bottega: Restore stale or revoked sends as drafts, without a background prompt.
+    const privacyDenial = sharingGuard(
+      {
+        environmentId: queuedMessage.environmentId,
+        projectId: creation.projectId,
+        modelSelection: settings.modelSelection,
+      },
+      initialMessages,
+      queuedMessage,
+    );
+    const denied = privacyDenial();
+    if (denied) return yield* restoreQueuedMessage(queuedMessage, denied);
     if (isModelSelectionUnavailable(serverConfig, settings.modelSelection, creation.projectId)) {
       const { title, detail } = describeUnavailableModelSelection(
         serverConfig,
@@ -1171,7 +1211,7 @@ export function createThreadOutboxDelivery(): {
     }
     // Waiting on the shared upload is the one part of a send that may be cut short.
     const preparedExit = yield* Effect.exit(
-      Effect.interruptible(prepareQueuedMessageAttachments(queuedMessage)),
+      Effect.interruptible(prepareQueuedMessageAttachments(queuedMessage, privacyDenial)),
     );
     if (Exit.isFailure(preparedExit) && Cause.hasInterruptsOnly(preparedExit.cause))
       return yield* Effect.interrupt;
@@ -1179,6 +1219,9 @@ export function createThreadOutboxDelivery(): {
     if (Exit.isFailure(preparedExit)) {
       const error = Cause.squash(preparedExit.cause);
       if (!hasAccess()) return;
+      // bottega: Restore drafts when approval expires during transfer.
+      const revoked = privacyDenial();
+      if (revoked) return yield* restoreQueuedMessage(queuedMessage, revoked);
       logThreadOutboxUploadFailure(queuedMessage, error);
       if (!shouldRetryThreadOutboxDelivery(error)) {
         return yield* restoreQueuedMessage(
@@ -1216,6 +1259,9 @@ export function createThreadOutboxDelivery(): {
       currentConfig.providers,
     );
     if (!hasAccess()) return;
+    // bottega: Uploads can outlive a grant.
+    const afterUpload = privacyDenial();
+    if (afterUpload) return yield* restoreQueuedMessage(persistedMessage, afterUpload);
     let workspace = creation;
     const launched = launchedCreations.get(persistedMessage.messageId);
     if (launched?.revision === deliveryRevision) {
@@ -1267,6 +1313,9 @@ export function createThreadOutboxDelivery(): {
         startFromOrigin: false,
       };
     }
+    // bottega: Recheck after asynchronous setup, immediately before dispatch.
+    const beforeSend = privacyDenial();
+    if (beforeSend) return yield* restoreQueuedMessage(persistedMessage, beforeSend);
     const launch = { revision: deliveryRevision, workspace };
     launchedCreations.set(persistedMessage.messageId, launch);
     const deliveryResult = yield* deliveryCommand(threadEnvironment.startTurn, {

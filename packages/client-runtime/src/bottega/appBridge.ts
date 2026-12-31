@@ -119,6 +119,7 @@ export type AppAiHost = {
   readonly document: AppAiDocument;
   readonly selections: readonly AppAiSelection[];
   readonly visible: (binding: AppAiSelection) => boolean;
+  readonly authorize?: (binding: AppAiSelection) => Promise<boolean>;
   readonly refresh: () => void;
 };
 export type AppContextUpdates = {
@@ -656,6 +657,19 @@ export function createAppBridge(input: AppBridgeOptions) {
     if (configuration !== binding.configuration || !host.visible(binding)) {
       host.refresh();
       return { status: "selection_changed" };
+    }
+    if (host.authorize) {
+      const { epoch } = active;
+      if (!(await host.authorize(binding))) return { status: "permission_denied" };
+      if (
+        channel !== active ||
+        active.epoch !== epoch ||
+        active.context.paused ||
+        !host.visible(binding) ||
+        configurations(active.context.aiHost)[name] !== configuration
+      ) {
+        return { status: "selection_changed" };
+      }
     }
     const result = await call(bridgeRpc.aiCall, {
       ...target,

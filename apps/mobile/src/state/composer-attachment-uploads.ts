@@ -12,6 +12,8 @@ import {
 import { verifyPersistedAttachmentUpload } from "@t3tools/client-runtime/state/attachments";
 import * as Atom from "effect/reactivity/Atom";
 
+// bottega: Ask before sharing and check again when work leaves the device.
+import { aiSharing } from "../features/apps/privacy/aiSharing";
 import { uploadComposerAttachment } from "../lib/attachmentUpload";
 import { retainComposerAttachmentFileForPreview } from "../lib/composerAttachmentPreviewRetention";
 import {
@@ -22,6 +24,8 @@ import {
   composerAttachmentUploadKey,
   composerDraftEnvironmentId,
   canUploadComposerAttachment,
+  // bottega: Drafts can defer uploads until submission.
+  composerAttachmentsStillUploading as waitingForUpload,
   type ComposerAttachmentUploadState,
 } from "../lib/composerAttachmentUploadQueue";
 import { appAtomRegistry } from "./atom-registry";
@@ -48,10 +52,12 @@ import { workspaceConnections } from "./workspace";
 
 const isComposerDraftPersistenceError = Schema.is(ComposerDraftPersistenceError);
 
-export {
-  composerAttachmentUploadBlockReason,
-  composerAttachmentsStillUploading,
-} from "../lib/composerAttachmentUploadQueue";
+export { composerAttachmentUploadBlockReason } from "../lib/composerAttachmentUploadQueue";
+
+// bottega: A file awaiting consent should not block send or appear to be uploading.
+export function composerAttachmentsStillUploading(input: Parameters<typeof waitingForUpload>[0]) {
+  return waitingForUpload({ ...input, deferUploads: aiSharing.deferUploads });
+}
 
 export const composerAttachmentUploadsAtom = Atom.make<
   Readonly<Record<string, ComposerAttachmentUploadState>>
@@ -76,6 +82,8 @@ export function retryComposerAttachmentUpload(environmentId: EnvironmentId, atta
 }
 
 type ComposerAttachmentUploadRequest = {
+  // bottega: A transfer can wait behind other uploads after the user taps Send.
+  readonly privacyDenial?: (() => string | null) | undefined;
   readonly environmentId: EnvironmentId;
   readonly attachment: DraftComposerAttachment;
 };
@@ -96,6 +104,8 @@ export function composerAttachmentUploadRequests(input: {
     Parameters<typeof canUploadComposerAttachment>[1]
   >;
 }): ReadonlyArray<ComposerAttachmentUploadRequest> {
+  // bottega: iOS sends draft and queued attachments only through the authorized send path.
+  if (aiSharing.deferUploads) return [];
   const queued = flattenQueuedThreadMessages(input.queuedMessagesByThreadKey);
   const uploadable = (
     environmentId: EnvironmentId | null,
@@ -268,14 +278,20 @@ const createComposerUploadRegistry = () =>
       )?.httpBaseUrl,
     onChange: (states) => appAtomRegistry.set(composerAttachmentUploadsAtom, states),
     // The file stays on disk while its upload reads it, even if its draft lets go meanwhile.
-    upload: ({ environmentId, attachment }, reportProgress) =>
+    upload: ({ environmentId, attachment, privacyDenial }, reportProgress) =>
       Effect.acquireUseRelease(
         Effect.sync(() =>
           isFileBackedComposerAttachment(attachment)
             ? retainComposerAttachmentFileForPreview(attachment)
             : undefined,
         ),
-        () => uploadComposerAttachment(environmentId, attachment, reportProgress),
+        () => {
+          // bottega: Recheck even on retries that were already waiting for a transfer slot.
+          const denied = privacyDenial?.();
+          return denied
+            ? Effect.fail(attachmentUploadError(new Error(denied)))
+            : uploadComposerAttachment(environmentId, attachment, reportProgress);
+        },
         (release) => Effect.sync(() => release?.()),
       ),
     onUploaded: recordComposerAttachmentUpload,
@@ -288,9 +304,14 @@ function composerAttachmentUploads() {
 
 /** Every send uploads through here, so it joins the composer's upload of the same attachment. */
 export const uploadComposerAttachmentShared = Effect.fn("ComposerAttachments.uploadForSend")(
-  function* (environmentId: EnvironmentId, attachment: DraftComposerAttachment) {
+  function* (
+    environmentId: EnvironmentId,
+    attachment: DraftComposerAttachment,
+    privacyDenial?: () => string | null,
+  ) {
     const uploads = composerAttachmentUploads();
-    const request = { environmentId, attachment };
+    // bottega: Keep permission in memory only for the lifetime of this upload.
+    const request = { environmentId, attachment, privacyDenial };
     const key = composerAttachmentUploadKey(environmentId, attachment.id);
     // An upload that finished earlier can outlive the server's pending-upload sweep.
     const finishedEarlier = uploads.status(key)?.status === "ready";

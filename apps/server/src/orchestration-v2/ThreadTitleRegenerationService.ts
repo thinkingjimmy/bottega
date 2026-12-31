@@ -26,6 +26,8 @@ import * as Schema from "effect/Schema";
 
 import * as ServerSettings from "../serverSettings.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
+// bottega: Keep mobile title generation on its disclosed model.
+import { protectApprovedService } from "../bottega/mobileTextGeneration.ts";
 import type { OrchestratorV2Error } from "./Orchestrator.ts";
 import * as ProjectStore from "./ProjectStore.ts";
 import { forkInheritedRunOrdinals, ProjectionStoreThreadNotFoundError } from "./ProjectionStore.ts";
@@ -222,17 +224,20 @@ const make = Effect.gen(function* () {
       const worktreeExists =
         worktreePath !== null &&
         (yield* fileSystem.exists(worktreePath).pipe(Effect.orElseSucceed(() => false)));
-      const result = yield* textGeneration.generateThreadTitle({
-        cwd: worktreeExists ? worktreePath : project.value.workspaceRoot,
-        message: context.message,
-        projectTitle: project.value.title,
-        attachments: context.attachments,
-        ...(input.kind.type === "regenerate" ? { previousTitle: projection.thread.title } : {}),
-        ...(inherited === undefined ? {} : { forkSource: inherited }),
-        instructions: settings.threadTitleInstructions,
-        modelSelection: settings.textGenerationModelSelection,
-        projectId: projection.thread.projectId,
-      });
+      const result = yield* textGeneration
+        .generateThreadTitle({
+          cwd: worktreeExists ? worktreePath : project.value.workspaceRoot,
+          message: context.message,
+          projectTitle: project.value.title,
+          attachments: context.attachments,
+          ...(input.kind.type === "regenerate" ? { previousTitle: projection.thread.title } : {}),
+          ...(inherited === undefined ? {} : { forkSource: inherited }),
+          instructions: settings.threadTitleInstructions,
+          modelSelection: settings.textGenerationModelSelection,
+          projectId: projection.thread.projectId,
+          // bottega: Leave the title seed intact when the declared service is unavailable.
+        })
+        .pipe(protectApprovedService(projection.thread.creationSource === "mobile"));
       if (result.declined) {
         return {
           status: "failed" as const,

@@ -1,3 +1,5 @@
+// bottega: Check AI sharing before explicitly dispatching a task.
+import { aiSharing } from "../apps/privacy/aiSharing";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import type { ThreadMoveDestination } from "../threads/threadOrder";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
@@ -683,6 +685,15 @@ export function useThreadListActions(origin: "list" | "header" = "list"): {
       return false;
     }
 
+    // bottega: Manual title generation can share message text and attachments.
+    if (
+      !(await aiSharing.request({
+        environmentId: thread.environmentId,
+        projectId: thread.projectId,
+        modelSelection: thread.modelSelection,
+      }))
+    )
+      return false;
     titleRegenerationInFlightThreadKeys.current.add(key);
     selectionHaptic();
     const succeeded = await (async () => {

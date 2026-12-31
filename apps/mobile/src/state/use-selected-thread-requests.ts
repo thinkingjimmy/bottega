@@ -1,3 +1,10 @@
+// bottega: Ask before sharing and check again when work leaves the device.
+import { aiSharing } from "../features/apps/privacy/aiSharing";
+import {
+  sendQuestionResponse,
+  questionResponsesAtom,
+  withQuestionLock,
+} from "../features/apps/privacy/uploadQuestionAttachments";
 import * as Dialog from "../components/ui/Dialog";
 import { useMessages, msg } from "gt-react-native";
 
@@ -15,7 +22,6 @@ import {
 import { scopedThreadKey } from "../lib/scopedEntities";
 import {
   clearComposerDraft,
-  composerDraftsAtom,
   getComposerDraftSnapshot,
   questionAttachmentDraftsAtom,
   setComposerDraftText,
@@ -26,7 +32,7 @@ import {
   composerAttachmentsStillUploading,
 } from "./composer-attachment-uploads";
 import { useAtomValue } from "@effect/atom-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId, RuntimeRequestId, ThreadId } from "@t3tools/contracts/baseSchemas";
@@ -38,7 +44,6 @@ import {
   displacedCustomAnswer,
   onThreadRequestsResolved,
   pruneResolvedUserInputDrafts,
-  questionAnswerModel,
   resolvedQuestionDraftKeys,
   seedUserInputDraftAnswers,
   unsentCustomAnswers,
@@ -229,14 +234,25 @@ export function useSelectedThreadRequests() {
   const { selectedThread: selectedThreadShell } = useThreadSelection();
   const pendingRequests = useSelectedThreadPendingRequests();
   const userInputDraftsByRequestKey = useAtomValue(userInputDraftsByRequestKeyAtom);
-  const userInputResponsesInFlight = useRef(new Set<string>());
   const [respondingApprovalId, setRespondingApprovalId] = useState<RuntimeRequestId | null>(null);
-  const [respondingUserInputId, setRespondingUserInputId] = useState<RuntimeRequestId | null>(null);
 
   const activePendingApprovals = pendingRequests?.approvals ?? EMPTY_PENDING_REQUESTS.approvals;
   const activePendingApproval = activePendingApprovals[0] ?? null;
   const activePendingUserInputs = pendingRequests?.userInputs ?? EMPTY_PENDING_REQUESTS.userInputs;
   const activePendingUserInput = activePendingUserInputs[0] ?? null;
+  // bottega: Navigating away must not unlock a response that is still being sent.
+  const responseKey =
+    selectedThreadShell && activePendingUserInput
+      ? questionAttachmentDraftKey(
+          selectedThreadShell.environmentId,
+          selectedThreadShell.id,
+          activePendingUserInput.requestId,
+          "",
+        )
+      : null;
+  const inFlight = useAtomValue(questionResponsesAtom);
+  const respondingUserInputId =
+    responseKey && inFlight.has(responseKey) ? (activePendingUserInput?.requestId ?? null) : null;
   const questionServerConfig = useEnvironmentServerConfig(
     activePendingUserInput ? (selectedThreadShell?.environmentId ?? null) : null,
   );
@@ -392,6 +408,15 @@ export function useSelectedThreadRequests() {
       return;
     }
 
+    // bottega: Approval feedback may include personal text.
+    if (
+      feedback &&
+      !(await aiSharing.request({
+        environmentId: selectedThreadShell.environmentId,
+        threadId: selectedThreadShell.id,
+      }))
+    )
+      return;
     setRespondingApprovalId(requestId);
     const result = await respondToApproval({
       environmentId: selectedThreadShell.environmentId,
@@ -417,79 +442,25 @@ export function useSelectedThreadRequests() {
       return;
     }
 
-    const responseKey = questionAttachmentDraftKey(
-      selectedThreadShell.environmentId,
-      selectedThreadShell.id,
-      activePendingUserInput.requestId,
-      "",
-    );
-    if (userInputResponsesInFlight.current.has(responseKey)) return;
-    const attachmentsByQuestionId = new Map<
-      string,
-      import("@t3tools/contracts/providerPolicy").UserInputAttachments[string]
-    >();
-    for (const question of activePendingUserInput.questions) {
-      const key = questionAttachmentDraftKey(
-        selectedThreadShell.environmentId,
-        selectedThreadShell.id,
-        activePendingUserInput.requestId,
-        question.id,
+    // bottega: Keep one response in flight through authorization, attachments and delivery.
+    if (!responseKey) return;
+    return withQuestionLock(responseKey, async () => {
+      const result = await sendQuestionResponse(
+        selectedThreadShell,
+        activePendingUserInput,
+        activePendingUserInputAnswers,
+        m,
+        respondToUserInput,
       );
-      if ((appAtomRegistry.get(questionAttachmentPreparationAtom)[key] ?? 0) > 0) return;
-      const attachments = appAtomRegistry.get(composerDraftsAtom)[key]?.attachments ?? [];
-      if (attachments.length === 0) continue;
-      if (
-        attachments.some(
-          (attachment) =>
-            !attachment.uploadedAttachmentId ||
-            attachment.uploadEnvironmentId !== selectedThreadShell.environmentId,
-        )
-      ) {
-        Dialog.alert(
-          m(msg("Attachments are not ready")),
-          m(msg("Wait for uploads to finish, or retry failed uploads.")),
+      if (result?._tag === "Success") {
+        collectAnsweredRequestDrafts(
+          selectedThreadShell.environmentId,
+          selectedThreadShell.id,
+          activePendingUserInput.requestId,
         );
-        return;
       }
-      attachmentsByQuestionId.set(
-        question.id,
-        attachments.map((attachment) => ({
-          type: attachment.type,
-          id: attachment.uploadedAttachmentId!,
-          name: attachment.name,
-          mimeType: attachment.mimeType,
-          sizeBytes: attachment.sizeBytes,
-        })),
-      );
-    }
-    const threadKey = scopedThreadKey(selectedThreadShell.environmentId, selectedThreadShell.id);
-    const pick = appAtomRegistry.get(composerDraftsAtom)[threadKey]?.modelSelection;
-    userInputResponsesInFlight.current.add(responseKey);
-    setRespondingUserInputId(activePendingUserInput.requestId);
-    const result = await respondToUserInput({
-      environmentId: selectedThreadShell.environmentId,
-      input: {
-        threadId: selectedThreadShell.id,
-        requestId: activePendingUserInput.requestId,
-        answers: activePendingUserInputAnswers,
-        ...questionAnswerModel(activePendingUserInput, selectedThreadShell.modelSelection, pick),
-        ...(attachmentsByQuestionId.size > 0
-          ? { attachmentsByQuestionId: Object.fromEntries(attachmentsByQuestionId) }
-          : {}),
-      },
+      return result;
     });
-    userInputResponsesInFlight.current.delete(responseKey);
-    setRespondingUserInputId((current) =>
-      current === activePendingUserInput.requestId ? null : current,
-    );
-    if (result._tag === "Success") {
-      collectAnsweredRequestDrafts(
-        selectedThreadShell.environmentId,
-        selectedThreadShell.id,
-        activePendingUserInput.requestId,
-      );
-    }
-    return result;
   };
 
   const onDismissUserInput = async () => {
@@ -501,18 +472,14 @@ export function useSelectedThreadRequests() {
       return;
     }
 
-    setRespondingUserInputId(activePendingUserInput.requestId);
-    const result = await dismissUserInput({
-      environmentId: selectedThreadShell.environmentId,
-      input: {
-        threadId: selectedThreadShell.id,
-        requestId: activePendingUserInput.requestId,
-      },
-    });
-    setRespondingUserInputId((current) =>
-      current === activePendingUserInput.requestId ? null : current,
+    // bottega: A dismissal and a submission must not race.
+    if (!responseKey) return;
+    return withQuestionLock(responseKey, () =>
+      dismissUserInput({
+        environmentId: selectedThreadShell.environmentId,
+        input: { threadId: selectedThreadShell.id, requestId: activePendingUserInput.requestId },
+      }),
     );
-    return result;
   };
 
   return {

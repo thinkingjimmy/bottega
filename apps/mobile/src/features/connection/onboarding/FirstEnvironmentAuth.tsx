@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Clerk Expo headless auth hooks (useSSO, useSignIn, useSignUp) and onboarding UI primitives.
- * [OUTPUT]: FirstEnvironmentAuth, the custom Bottega sign-in and 6-digit email OTP screen.
+ * [OUTPUT]: FirstEnvironmentAuth, email sign-in and a localized privacy policy link.
  * [POS]: Replaces Clerk's third-party AuthView inside first-environment onboarding.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -10,11 +10,12 @@ import { useSignIn, useSignUp } from "@clerk/expo/legacy";
 import * as AuthSession from "expo-auth-session";
 import Constants from "expo-constants";
 import * as WebBrowser from "expo-web-browser";
-import { useGT } from "gt-react-native";
+import { useGT, useLocale } from "gt-react-native";
 import { useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, type TextInputInstance, View } from "react-native";
 
 import { AppText as Text, AppTextInput } from "../../../components/ui/AppText";
+import { privacyPolicyUrl } from "../../settings/lib/legal-document-url";
 import { cn } from "../../../lib/cn";
 import {
   isLikelyEmailAddress,
@@ -144,6 +145,7 @@ async function verifyEmailCodeAttempt(
 
 export function FirstEnvironmentAuth(props: { readonly onBack?: (() => void) | undefined }) {
   const gt = useGT();
+  const policy = privacyPolicyUrl(useLocale());
   const { startSSOFlow } = useSSO();
   const { isLoaded: signInLoaded, signIn, setActive } = useSignIn();
   const { isLoaded: signUpLoaded, signUp } = useSignUp();
@@ -431,9 +433,24 @@ export function FirstEnvironmentAuth(props: { readonly onBack?: (() => void) | u
           onPress={handleSendCode}
         />
 
-        <Text className="px-2 pt-0.5 text-center text-xs leading-relaxed text-foreground-muted">
-          {gt`An account is created automatically on first sign-in.`}
-        </Text>
+        {Platform.OS === "ios" ? (
+          <View className="items-center gap-1 px-2">
+            <Text className="text-center text-xs leading-relaxed text-foreground-muted">
+              {gt`An account is created automatically on first sign-in.`}
+            </Text>
+            <Pressable
+              accessibilityRole="link"
+              hitSlop={8}
+              onPress={() => void WebBrowser.openBrowserAsync(policy)}
+            >
+              <Text className="text-xs font-t3-medium text-foreground-muted underline">{gt`Privacy Policy`}</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <Text className="px-2 pt-0.5 text-center text-xs leading-relaxed text-foreground-muted">
+            {gt`An account is created automatically on first sign-in.`}
+          </Text>
+        )}
 
         {error ? <SetupNotice kind="error" title={error} /> : null}
       </View>

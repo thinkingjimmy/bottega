@@ -58,6 +58,7 @@ import { hasCloudPublicConfig } from "../../cloud/publicConfig";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
 import { SettingsScreen } from "../../settings/components/SettingsScreen";
 import { SettingsSection } from "../../settings/components/SettingsSection";
+import { SettingsRow } from "../../settings/components/SettingsRow";
 import { supportsEnvironmentUpdate } from "../../settings/environment-maintenance";
 import {
   environmentReleaseCheckAtom,
@@ -574,6 +575,20 @@ function ConfiguredMobileConnectRouteScreen() {
               ) : null}
 
               <MobileConnectTrialNotice />
+              {isSignedIn && (
+                <SettingsRow
+                  icon="person.crop.circle"
+                  separated
+                  label={gt`Manage or delete account`}
+                  onPress={openAccount}
+                />
+              )}
+              <SettingsRow
+                icon="doc.text"
+                separated
+                label={gt`Privacy Policy`}
+                fullScreenTarget="SettingsLegal"
+              />
             </SettingsSection>
 
             {/* Stage 2 (0 computers) vs Stage 3 (Option A Bezier Tree) */}

@@ -98,6 +98,8 @@ export function composerAttachmentUploadBlockReason(
 }
 
 export function composerAttachmentsStillUploading(input: {
+  // bottega: The user can send a draft before its deferred uploads start.
+  readonly deferUploads?: boolean;
   readonly environmentId: EnvironmentId;
   readonly attachments: ReadonlyArray<DraftComposerAttachment>;
   readonly serverConfig: UploadServerConfig | null;
@@ -106,6 +108,8 @@ export function composerAttachmentsStillUploading(input: {
   return input.attachments.some((attachment) => {
     if (!canUploadComposerAttachment(attachment, input.serverConfig)) return false;
     const state = input.states[composerAttachmentUploadKey(input.environmentId, attachment.id)];
+    // bottega: iOS waits for authorization before uploading new files.
+    if (input.deferUploads && !state) return false;
     return state?.status !== "ready" && state?.status !== "failed";
   });
 }

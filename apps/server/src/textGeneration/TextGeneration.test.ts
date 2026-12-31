@@ -31,6 +31,8 @@ import * as SourceControlProviderRegistry from "../sourceControl/SourceControlPr
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import * as TextGeneration from "./TextGeneration.ts";
+// bottega: Mobile naming must not choose a different recipient at dispatch.
+import { protectApprovedService } from "../bottega/mobileTextGeneration.ts";
 import * as TextGenerators from "./TextGenerators.ts";
 
 const makeStaticSnapshot = (snapshot: ServerProvider): ManagedServerProvider => ({
@@ -215,6 +217,20 @@ it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (prima
         ).pipe(Layer.provideMerge(settingsLayer)),
       ),
     );
+    // bottega: A quota change between consent and delivery must not forward a message.
+    if (primaryState === "exhausted") {
+      const result = yield* service
+        .generateThreadTitle({
+          cwd: "/tmp",
+          message: "hello",
+          linkedContext: "",
+          modelSelection: selection,
+          projectId,
+        })
+        .pipe(protectApprovedService(true), Effect.exit);
+      expect(Exit.isFailure(result)).toBe(true);
+      expect(calls).toEqual([]);
+    }
     const generated = yield* service
       .generateThreadTitle({
         cwd: "/tmp",

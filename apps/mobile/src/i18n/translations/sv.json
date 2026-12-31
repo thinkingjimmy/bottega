@@ -323,6 +323,7 @@
   "04d5b11def8ab0fe": "Rebasa och merga",
   "04e194d3cc7ae81e": "autokomplettering",
   "04e7b762ed2c5c71": "Här sparar Codex sina inställningar, sin inloggning och sina sessioner. Anger CODEX_HOME.",
+  "04ea5457b0f2c371": "Tillåt och skicka",
   "04f223ebc4ae6502": "Swap second device",
   "04f2e951064db98f": "Läser in mappar…",
   "0500510ef920a780": "Justera teckenstorlekar separat för Kod och diffar samt terminalen.",
@@ -1660,6 +1661,7 @@
   "1bad334541b79533": ["Ta bort granskningsbegäran från ", ["login"]],
   "1baf224aab602ee7": "Stäng bild",
   "1bb7a8064185c372": "Visa",
+  "1bb982ed32e43533": "Du behöver tillåta delning med AI. Kontrollera utkastet och skicka igen.",
   "1bc077d73c9484de": "webbläsaråtkomst",
   "1bc76534865951ed": "Öppna den i filvisaren, spara den eller lägg till den i chatten.",
   "1bc98082547bea7b": "Tråden arbetar. Avbryt den först och försök sedan igen.",
@@ -2165,6 +2167,7 @@
     " kan nås."
   ],
   "22aa380db6f12f31": "Spara säkert",
+  "22c203c8279e5d82": "Det gick inte att spara ditt val. Inget skickades.",
   "22d03bac81f58e91": "Den här tomma mappen kommer att tas bort.",
   "22d0f792a8674046": "Pause alerts",
   "22e86c320ddd2541": "Alla kontroller",
@@ -2553,6 +2556,7 @@
     },
     " för att lägga till en."
   ],
+  "28583b6b15f75ffa": "Det kan ingå personuppgifter. Återkalla tillståndet under Inställningar → Om.",
   "285a0f1e0c20c4bc": "Den här åtkomsten har upphört.",
   "285a81db1c306669": "Kunde inte markera tråden som ej klar",
   "287c3a4af473530e": "Dokumentation",
@@ -4664,7 +4668,6 @@
   "49c9534958ff7cf8": "Senast ändrade",
   "49c9b8a07b7e7cf2": ["Dölj anslutningsdetaljer för ", ["title"]],
   "49cdbde045bf626b": ["Tryck för att ansluta i ", ["app"]],
-  "49cdf81a7cacba8c": "Juridiskt",
   "49cf219449e41d57": "Tidigare åtkomst är pausad. Godkänn varje fråga separat i ”Inget projekt”.",
   "49d1be29d40cbc2f": "Inte länkad ännu",
   "49d1fea9aeb4b81f": "Lokal mapp",
@@ -4820,7 +4823,6 @@
   "4ca0309557e3e88e": ["En gång, ", ["date"], " kl. ", ["time"]],
   "4ca6604763ab9ec4": "Tilldelad",
   "4caa6ffee1092bb4": "läs upp",
-  "4caaafb5bd6e5556": "Juridiskt",
   "4cb6713c457f6d35": ["Kan inte nås på ", ["environment"]],
   "4cbc877d12a5a1c1": "Det ej skickade meddelandet kunde inte återställas.",
   "4cc505ac3795d0e4": "Inte nåbar",
@@ -5405,6 +5407,7 @@
     ]
   ],
   "5711fad64864f5bd": "Den nuvarande URL:en slutar fungera omedelbart.",
+  "5712334a5890e030": "Enheten ber om tillstånd igen innan den skickar nya förfrågningar från kontot. Redan skickade data raderas inte och uppgifter på datorn fortsätter. Du hanterar diktering och uppläsning under Röst.",
   "571efb12978c1c17": ["Kontexten komprimerades efter ", ["age"], " inaktivitet"],
   "573cc24c455d486e": [
     "Konfigurationen i bakgrunden körs fortfarande: ",
@@ -5796,6 +5799,10 @@
     ]
   ],
   "5d846b3658d199c0": "Starta nya trådar i den befintliga arbetsytan.",
+  "5d8981b7d259e963": [
+    ["computer"],
+    " skickar information om pull-begäran och relevant kod till tjänsten för att skapa en granskningsguide."
+  ],
   "5d89f2d97c963ea7": "Behöver dig",
   "5d8e9eaa0b66771c": "Den här texten förekommer flera gånger. Välj det avsnitt du markerade.",
   "5d90387035d41443": "Tillåt kameraåtkomst",
@@ -6994,6 +7001,7 @@
     ]
   ],
   "703c4066fe412be9": ["Ta bort ", ["name"], " från favoriter"],
+  "703dddcf7b4132bc": "Hantera eller radera konto",
   "7057dfdf5b53a7fa": "My computers",
   "707881616f159f66": [
     "Den här temafilen använder en version som inte stöds. Förväntade ",
@@ -8121,6 +8129,7 @@
   "8250168b4848d840": "Kameraåtkomst krävs",
   "82527dc19c9b951d": "Utkasten kunde inte läsas in, så prompten lades inte till.",
   "8253bf01dd74b3f5": "Gå till fil",
+  "8253f3871fb0d7ac": "Integritetspolicy",
   "8256c42ae74786f2": "starta från fjärrgren",
   "82632dd41c405179": "Läser in rader…",
   "826b09a7a6670d64": "En delad fil kunde inte läsas.",
@@ -10297,6 +10306,7 @@
       }
     ]
   ],
+  "9daedfce8ef11575": "Tillåta delning med AI?",
   "9db33b41d0c1c895": "HTTP-header",
   "9dbe8b76006179c9": "Anslutningen misslyckades",
   "9dc6388b019d40b1": "Öppnar gruppens arbetsyta.",
@@ -10682,6 +10692,7 @@
       }
     ]
   ],
+  "a2c6f6ff8f9c597d": "Det gick inte att återkalla tillståndet. Lås upp enheten och försök igen.",
   "a2d531704cf91055": ["Skriv frågan efter ", ["command"], " och skicka den sedan."],
   "a2dc6f9019170ad9": [
     [
@@ -10928,6 +10939,7 @@
   "a788b88c997a29aa": "Git är inte tillgängligt",
   "a78b9776c0784943": "Agent",
   "a78c8455ab1af621": "Det gick inte att skicka godkännandebeslutet.",
+  "a790c90586fe131f": "Anslut till datorn för att kontrollera AI-tjänsten innan du skickar.",
   "a793f341a24b2f28": "Cachad data är fortfarande tillgänglig. Terminalen läses in när anslutningen är tillbaka.",
   "a796b45c2e893fdf": [
     [
@@ -11769,6 +11781,7 @@
   "b574088365d63a31": ["Dölj modell: ", ["provider"], ", ", ["model"]],
   "b57b44240e6a51f2": ["Räkna unika värden i ", ["field"]],
   "b57dc8241168f7d4": ["Ta bort tom mapp ”", ["name"], "”?"],
+  "b580a62c8f10fb67": "Återkalla tillståndet att dela med AI?",
   "b586099637c674fd": [
     [
       "status",
@@ -12760,6 +12773,10 @@
   "c51b91f33e09ec5c": "standardarbetsyta",
   "c5385a5c132bc69a": "Sluta dela?",
   "c5484bcf6e0540f0": "Alla datorer i din plan används.",
+  "c55bd3b115023ccd": [
+    ["computer"],
+    " skickar appens indata till tjänsten nedan för att skapa ett svar."
+  ],
   "c574c9ec59fa6145": "användningsgränser",
   "c576ae38108ad78e": [["names"], " reagerade med skratt-emoji"],
   "c5781c7dc941bb6d": "Kunde inte skapa tabellen. Försök igen.",
@@ -13751,6 +13768,7 @@
   "d55b31cfbd775004": "Kunde inte starta en sidochatt.",
   "d56ee365797fccd0": "Vyer",
   "d5719344a523fceb": "Whiteboard",
+  "d57df20daa9f0b92": "Återkalla delning med AI",
   "d58cd2a76b084587": "Tar bort den valda datorns utcheckningsposter och deras trådar. Andra datorer och filer på disken berörs inte.",
   "d5a3e620a8c7c609": [
     [
@@ -15368,7 +15386,16 @@
   "eb15d1de4b3d5b39": "Din kontosession på den datorn kan inte konfigurera agentdelegering. Logga in igen i Inställningar → Connect och försök igen.",
   "eb18941d08cbd941": "Inte nåbar",
   "eb1ec0903b8ed338": "Den här maskinen har inga länkade maskiner.",
+  "eb25fc0bb0071ce4": [
+    ["computer"],
+    " kan skicka meddelanden, bilagor, projektfiler och kommandoutdata till tjänsterna nedan för att svara, utföra uppgifter och skapa chattitlar och grennamn."
+  ],
   "eb2c6bd744940fda": "Den genererade publika DPoP-nyckeln är ogiltig.",
+  "eb381657d6e1236d": [
+    "Varje gång uppgiften körs kan ",
+    ["computer"],
+    " skicka instruktionen, projektfiler och verktygsresultat till tjänsterna. Inaktivera uppgiften för att stoppa framtida körningar."
+  ],
   "eb3d2650a8b6632a": "Webbsökning",
   "eb46001dcc19a82b": "Ingen kan tilldelas här",
   "eb481dd84d147c71": [

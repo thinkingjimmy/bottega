@@ -470,6 +470,18 @@ export const PullRequestRef = Schema.Struct({
 });
 export type PullRequestRef = typeof PullRequestRef.Type;
 
+// bottega: A client can limit this generation request to the selected recipient.
+export const GenerateReviewGuideInput = Schema.Struct({
+  ...PullRequestRef.fields,
+  approvedModel: Schema.optional(
+    Schema.Struct({
+      instanceId: TrimmedNonEmptyString,
+      model: TrimmedNonEmptyString,
+    }),
+  ),
+});
+export type GenerateReviewGuideInput = typeof GenerateReviewGuideInput.Type;
+
 export const PullRequestArtifactsInput = Schema.Struct({
   ...PullRequestRef.fields,
   page: PositiveInt,

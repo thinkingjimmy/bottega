@@ -326,6 +326,7 @@
   "04d5b11def8ab0fe": "Rebase e merge",
   "04e194d3cc7ae81e": "preenchimento automático",
   "04e7b762ed2c5c71": "Onde o Codex guarda as configurações, o login e as sessões. Define CODEX_HOME.",
+  "04ea5457b0f2c371": "Permitir e enviar",
   "04f223ebc4ae6502": "Swap second device",
   "04f2e951064db98f": "Carregando pastas…",
   "0500510ef920a780": "Ajuste os tamanhos de fonte de forma independente para Código e diffs e o terminal.",
@@ -1666,6 +1667,7 @@
   "1bad334541b79533": ["Remover a solicitação de revisão de ", ["login"]],
   "1baf224aab602ee7": "Fechar imagem",
   "1bb7a8064185c372": "Ver",
+  "1bb982ed32e43533": "É preciso ter sua permissão para compartilhar dados com a IA. Confira o rascunho e envie de novo.",
   "1bc077d73c9484de": "acesso ao navegador",
   "1bc76534865951ed": "Abra-o no visualizador de arquivos, salve-o ou adicione-o ao chat.",
   "1bc98082547bea7b": "Esta thread está trabalhando. Interrompa-a primeiro e tente novamente.",
@@ -2179,6 +2181,7 @@
     " possa ser alcançado."
   ],
   "22aa380db6f12f31": "Salvar com segurança",
+  "22c203c8279e5d82": "Não foi possível salvar sua escolha. Nada foi enviado.",
   "22d03bac81f58e91": "Esta pasta vazia será removida.",
   "22d0f792a8674046": "Pause alerts",
   "22e86c320ddd2541": "Todas as verificações",
@@ -2571,6 +2574,7 @@
     },
     " para adicionar um."
   ],
+  "28583b6b15f75ffa": "Isso pode incluir dados pessoais. Revogue a permissão em Configurações → Sobre.",
   "285a0f1e0c20c4bc": "Este acesso foi encerrado.",
   "285a81db1c306669": "Não foi possível reabrir a thread",
   "287c3a4af473530e": "Documentação",
@@ -4698,7 +4702,6 @@
   "49c9534958ff7cf8": "Modificados recentemente",
   "49c9b8a07b7e7cf2": ["Ocultar detalhes da conexão de ", ["title"]],
   "49cdbde045bf626b": ["Toque para conectar no ", ["app"]],
-  "49cdf81a7cacba8c": "Jurídico",
   "49cf219449e41d57": "O acesso anterior está suspenso. Em “Sem projeto”, aprove cada pergunta separadamente.",
   "49d1be29d40cbc2f": "Ainda não vinculado",
   "49d1fea9aeb4b81f": "Pasta local",
@@ -4854,7 +4857,6 @@
   "4ca0309557e3e88e": ["Uma vez, ", ["date"], " às ", ["time"]],
   "4ca6604763ab9ec4": "Responsável",
   "4caa6ffee1092bb4": "ler em voz alta",
-  "4caaafb5bd6e5556": "Jurídico",
   "4cb6713c457f6d35": ["Inacessível em ", ["environment"]],
   "4cbc877d12a5a1c1": "Não foi possível restaurar a mensagem não enviada.",
   "4cc505ac3795d0e4": "Inacessível",
@@ -5443,6 +5445,7 @@
     ]
   ],
   "5711fad64864f5bd": "A URL atual deixa de funcionar imediatamente.",
+  "5712334a5890e030": "Este dispositivo pedirá sua permissão de novo antes de enviar novas solicitações desta conta. Os dados já enviados não serão apagados e as tarefas no computador continuarão. Gerencie o ditado e a leitura em voz alta em Voz.",
   "571efb12978c1c17": ["Contexto compactado após ", ["age"], " ocioso"],
   "573cc24c455d486e": [
     "A configuração em segundo plano ainda está em execução: ",
@@ -5835,6 +5838,10 @@
     ]
   ],
   "5d846b3658d199c0": "Inicia novas threads no workspace existente.",
+  "5d8981b7d259e963": [
+    ["computer"],
+    " envia os detalhes do pull request e o código relevante a este serviço para gerar um guia de revisão."
+  ],
   "5d89f2d97c963ea7": "Precisam de você",
   "5d8e9eaa0b66771c": "Este texto aparece mais de uma vez. Escolha o trecho que você selecionou.",
   "5d90387035d41443": "Permitir acesso à câmera",
@@ -7038,6 +7045,7 @@
     ]
   ],
   "703c4066fe412be9": ["Remover ", ["name"], " dos favoritos"],
+  "703dddcf7b4132bc": "Gerenciar ou excluir conta",
   "7057dfdf5b53a7fa": "My computers",
   "707881616f159f66": [
     "Este arquivo de tema usa uma versão não compatível. Esperado: ",
@@ -8167,6 +8175,7 @@
   "8250168b4848d840": "É necessário acesso à câmera",
   "82527dc19c9b951d": "Não foi possível carregar os rascunhos, então o prompt não foi adicionado.",
   "8253bf01dd74b3f5": "Ir para arquivo",
+  "8253f3871fb0d7ac": "Política de privacidade",
   "8256c42ae74786f2": "começar do remoto",
   "82632dd41c405179": "Carregando linhas…",
   "826b09a7a6670d64": "Não foi possível ler um arquivo compartilhado.",
@@ -10357,6 +10366,7 @@
       }
     ]
   ],
+  "9daedfce8ef11575": "Permitir compartilhar dados com a IA?",
   "9db33b41d0c1c895": "Cabeçalho",
   "9dbe8b76006179c9": "Falha na conexão",
   "9dc6388b019d40b1": "Abre o espaço de trabalho do grupo.",
@@ -10743,6 +10753,7 @@
       }
     ]
   ],
+  "a2c6f6ff8f9c597d": "Não foi possível revogar a permissão. Desbloqueie o dispositivo e tente de novo.",
   "a2d531704cf91055": ["Digite a pergunta depois de ", ["command"], " e envie."],
   "a2dc6f9019170ad9": [
     [
@@ -10994,6 +11005,7 @@
   "a788b88c997a29aa": "Git indisponível",
   "a78b9776c0784943": "Agente",
   "a78c8455ab1af621": "Falha ao enviar a decisão de aprovação.",
+  "a790c90586fe131f": "Conecte-se ao computador para confirmar o serviço de IA antes de enviar.",
   "a793f341a24b2f28": "Os dados em cache continuam disponíveis. O terminal vai carregar quando a conexão voltar.",
   "a796b45c2e893fdf": [
     [
@@ -11840,6 +11852,7 @@
   "b574088365d63a31": ["Ocultar modelo: ", ["provider"], ", ", ["model"]],
   "b57b44240e6a51f2": ["Contar valores distintos em ", ["field"]],
   "b57dc8241168f7d4": ["Excluir pasta vazia “", ["name"], "”?"],
+  "b580a62c8f10fb67": "Revogar a permissão para compartilhar com a IA?",
   "b586099637c674fd": [
     [
       "status",
@@ -12851,6 +12864,10 @@
   "c51b91f33e09ec5c": "workspace padrão",
   "c5385a5c132bc69a": "Parar de compartilhar?",
   "c5484bcf6e0540f0": "Todos os computadores do seu plano estão em uso.",
+  "c55bd3b115023ccd": [
+    ["computer"],
+    " envia os dados inseridos neste app ao serviço abaixo para gerar uma resposta."
+  ],
   "c574c9ec59fa6145": "limites de uso",
   "c576ae38108ad78e": [["names"], " reagiu com o emoji de risada"],
   "c5781c7dc941bb6d": "Não foi possível criar a tabela. Tente novamente.",
@@ -13851,6 +13868,7 @@
   "d55b31cfbd775004": "Não foi possível iniciar um chat paralelo.",
   "d56ee365797fccd0": "Visualizações",
   "d5719344a523fceb": "Quadro branco",
+  "d57df20daa9f0b92": "Revogar compartilhamento com a IA",
   "d58cd2a76b084587": "Exclui as entradas de checkout da máquina selecionada e as threads delas. Outras máquinas e os arquivos no disco não são afetados.",
   "d5a3e620a8c7c609": [
     [
@@ -15486,7 +15504,16 @@
   "eb15d1de4b3d5b39": "Sua sessão de conta nesse computador não pode configurar a delegação de agentes. Entre novamente em Ajustes → Connect e tente outra vez.",
   "eb18941d08cbd941": "Inacessível",
   "eb1ec0903b8ed338": "Esta máquina não tem máquinas vinculadas.",
+  "eb25fc0bb0071ce4": [
+    ["computer"],
+    " pode enviar mensagens, anexos, arquivos do projeto e resultados de comandos a estes serviços para responder, realizar tarefas e gerar títulos de conversas e nomes de branches."
+  ],
   "eb2c6bd744940fda": "A chave pública DPoP gerada é inválida.",
+  "eb381657d6e1236d": [
+    "A cada execução da tarefa, ",
+    ["computer"],
+    " pode enviar a instrução, os arquivos do projeto e os resultados das ferramentas a estes serviços. Desative a tarefa para impedir novas execuções."
+  ],
   "eb3d2650a8b6632a": "Pesquisa na web",
   "eb46001dcc19a82b": "Ninguém pode ser atribuído aqui",
   "eb481dd84d147c71": [

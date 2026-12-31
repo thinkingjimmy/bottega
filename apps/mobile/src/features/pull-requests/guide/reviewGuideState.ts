@@ -1,3 +1,5 @@
+// bottega: Use the app locale for recipient changes and unavailable services.
+import { mobileGenerationFailure } from "@t3tools/contracts/bottega";
 import { reviewGuideState } from "@t3tools/client-runtime/review-guide-tour";
 import type { PullRequestReviewGuideResult } from "@t3tools/contracts/pullRequestReviewGuide";
 import { mSource, msg } from "gt-react-native";
@@ -34,7 +36,11 @@ export function guideNoticeState(
     return {
       kind: "failed" as const,
       title: resolve(msg("Could not write guide")),
-      description: error,
+      // bottega: A change in service can be resolved from model settings.
+      description:
+        error === mobileGenerationFailure.changed || error === mobileGenerationFailure.unavailable
+          ? resolve(msg("Model unavailable. Open model settings."))
+          : error,
       action: resolve(msg("Try again")),
     };
   }

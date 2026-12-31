@@ -177,10 +177,13 @@ vi.mock("./use-composer-drafts", async () => {
     setFreshSessionPending: vi.fn(),
     undoComposerDraftMerge: vi.fn(),
     updateComposerDraftSettings: vi.fn(),
-    waitForComposerDraftsLoaded: vi.fn(),
+    // bottega: Restoring a denied send waits for the draft store.
+    waitForComposerDraftsLoaded: vi.fn(async () => {}),
   };
 });
 
+// bottega: Exercise delivery with a revoked service permission.
+import { aiSharing } from "../features/apps/privacy/aiSharing";
 import { usePendingTaskListActions } from "../features/home/usePendingTaskListActions";
 import { appAtomRegistry } from "./atom-registry";
 import { buildPendingNewTasks } from "./pending-new-tasks-model";
@@ -402,6 +405,46 @@ afterEach(() => {
 });
 
 describe("queued task operation access", () => {
+  // bottega: Do not upload even a single byte before validating the original permission.
+  it("restores a revoked queued draft without uploading or starting a turn", async () => {
+    const denied = vi.spyOn(aiSharing, "denial").mockReturnValue(null);
+    const settings = Promise.withResolvers<AsyncResult.AsyncResult<void, Error>>();
+    const started = Promise.withResolvers<void>();
+    state.runtime.mockImplementationOnce(() => {
+      started.resolve();
+      return settings.promise;
+    });
+    try {
+      const queued = message({
+        runtimeMode: "approval-required",
+        sharingReceipt: "original",
+        attachments: [
+          {
+            id: "photo",
+            type: "image",
+            name: "sample.png",
+            mimeType: "image/png",
+            sizeBytes: 3,
+            dataUrl: "data:image/png;base64,YWJj",
+            previewUri: "data:image/png;base64,YWJj",
+          },
+        ],
+      });
+      await state.manager.enqueue(queued);
+      setOperateGrant("secondary", true);
+      const drain = runDrain();
+      await started.promise;
+      denied.mockReturnValue("Permission revoked");
+      settings.resolve(AsyncResult.success(undefined));
+      await drain;
+      expect(state.prepare).not.toHaveBeenCalled();
+      expect(state.start).not.toHaveBeenCalled();
+      expect(state.draftText).toContain(queued.text);
+      expect(remaining()).toEqual([]);
+    } finally {
+      denied.mockRestore();
+    }
+  });
   it("parks a connected read-only target, then delivers its unchanged queue after a grant", async () => {
     const queued = message();
     await state.manager.enqueue(queued);

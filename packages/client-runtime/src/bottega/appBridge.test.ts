@@ -135,7 +135,9 @@ it("keeps project installations on structured records with a host-selected bindi
     model: "confirmed",
     selectionRevision: "secret-revision",
   };
+  let allowAi = false;
   const aiHost = {
+    authorize: async () => allowAi,
     document: {
       ref: {
         kind: "installedProject" as const,
@@ -233,6 +235,11 @@ it("keeps project installations on structured records with a host-selected bindi
   expect(await call("ai.call", { ...requestAi, name: "absent" })).toMatchObject({
     result: { status: "permission_denied" },
   });
+  expect(await call("ai.call", requestAi)).toMatchObject({
+    result: { status: "permission_denied" },
+  });
+  expect(sentToAgent).toBe(0);
+  allowAi = true;
   expect(await call("ai.call", requestAi)).toMatchObject({
     result: { result: { status: "agent_unavailable" } },
   });

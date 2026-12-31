@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// bottega: Check AI sharing before explicitly dispatching a task.
+import { aiSharing } from "../apps/privacy/aiSharing";
 import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
 import { type StaticScreenProps, useNavigation } from "@react-navigation/native";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
@@ -252,7 +254,12 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
     }
     const beforeRunId = movesFor(index).find(({ id }) => id === action)?.beforeRunId;
     if (action !== "steer" && action !== "remove" && beforeRunId === undefined) return;
-    if (action === "steer" && workspaceMissing) return;
+    // bottega: Cancel and reorder stay available without permission.
+    if (
+      action === "steer" &&
+      (workspaceMissing || !(await aiSharing.request({ ...target, includeQueue: true })))
+    )
+      return;
     busyRef.current = true;
     setBusyRunId(runId);
     void Haptics.selectionAsync();
@@ -307,7 +314,13 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
             label={gt`Resume queue`}
             disabled={workspaceMissing || resuming || busyRunId !== null}
             onPress={async () => {
-              if (workspaceMissing || busyRef.current) return;
+              // bottega: Resume can immediately dispatch a waiting message.
+              if (
+                workspaceMissing ||
+                busyRef.current ||
+                !(await aiSharing.request({ ...target, includeQueue: true }))
+              )
+                return;
               busyRef.current = true;
               setResuming(true);
               const result = await resumeHeldQueue({

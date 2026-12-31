@@ -285,7 +285,8 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   BottegaSpaceDetail: msg("App details"),
   BottegaAppData: msg("App dataset"),
   WorkflowRun: msg({ context: "noun, page title for one workflow run" })`Run`,
-  SettingsLegal: msg("Legal"),
+  // bottega: The reader opens the privacy policy.
+  SettingsLegal: msg("Privacy Policy"),
   ConnectOnboarding: msg`Set up ${{ product: "Bottega Connect" }}`,
   Connections: msg("Environments"),
   ConnectionsNew: msg("Add Environment"),

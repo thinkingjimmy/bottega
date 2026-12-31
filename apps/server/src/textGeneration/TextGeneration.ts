@@ -18,6 +18,9 @@ import { resolveProjectProviderInstanceEnabled } from "@t3tools/contracts/settin
 import * as DateTime from "effect/DateTime";
 import { exhaustedUsageWindow } from "@t3tools/shared/usageLimits";
 import { fallbackTextGenerationModelSelection } from "@t3tools/shared/serverSettings";
+// bottega: Restrict mobile naming to the service disclosed on the device.
+import { mobileGenerationFailure } from "@t3tools/contracts/bottega";
+import { RequireApprovedService } from "../bottega/mobileTextGeneration.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import type { ProviderTextGeneration } from "@t3tools/provider-core/server/textGeneration";
 
@@ -123,6 +126,13 @@ export const make = Effect.gen(function* () {
           (selected.status === "error" &&
             (!selected.installed || selected.auth.status === "unauthenticated"))));
     if (unusable || exhaustedUsageWindow(selected, now, selection.model)) {
+      // bottega: The user did not authorize another recipient for a background task.
+      if (yield* RequireApprovedService) {
+        return yield* new TextGenerationError({
+          operation,
+          detail: mobileGenerationFailure.unavailable,
+        });
+      }
       const settings = yield* serverSettings.getSettings.pipe(
         Effect.mapError(
           (cause) =>
