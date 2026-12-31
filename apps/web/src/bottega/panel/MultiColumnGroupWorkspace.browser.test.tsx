@@ -1,6 +1,6 @@
 /**
  * [INPUT]: MultiColumnWorkspaceShell, MultiColumnChatColumn/Header components, real useRightPanelStore, and zero-mock AtomRegistry snapshots.
- * [OUTPUT]: Tests mixed column reordering, draft retention, shelf motion, resize, per-thread tools and closed canvases.
+ * [OUTPUT]: Tests mixed column reordering, draft retention, shelf motion, pinned controls, resize, per-thread tools and closed canvases.
  * [POS]: Zero-mock browser test coverage for Multi-column × Thread Groups workspace engine.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -784,7 +784,9 @@ it("closes a group conversation via header × into the Closed dropdown without s
     await userEvent.click(page.getByRole("button", { name: "Bravo" }));
     await vi.waitFor(() => {
       expect(visible()).toEqual([id(a), id(b)]);
-      expect(document.querySelector("[data-multi-column-closed-trigger]")).toBeNull();
+      expect(
+        document.querySelector<HTMLButtonElement>("[data-multi-column-closed-trigger]")?.disabled,
+      ).toBe(true);
     });
 
     // Minimizing Bravo to the top shelf and closing its idle chip moves it from top shelf into Closed.

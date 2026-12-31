@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Conversation and tool cards, their shelf targets and the grid's before/after geometry.
+ * [INPUT]: Conversation and tool cards, individual and grouped shelf targets and the grid's before/after geometry.
  * [OUTPUT]: Card flights, staggered grid timing and cleanup for interrupted shelf changes.
  * [POS]: Shared shelf motion inside single-thread and grouped multi-column workspaces.
  * [PROTOCOL]: Update this header when making changes.
@@ -23,6 +23,12 @@ interface ShelfTarget {
 }
 
 const pendingRestoreRects = new WeakMap<HTMLElement, DOMRect>();
+const runningShelfColumns = new WeakMap<HTMLElement, readonly string[]>();
+
+/** Each background column minimizes to the same fixed trigger, even when its menu is closed. */
+export function setRunningShelfColumns(trigger: HTMLElement, ids: readonly string[]): void {
+  runningShelfColumns.set(trigger, ids);
+}
 
 /** Captures a shelf chip's live viewport rectangle right before restoring it so scrolled rails animate from the visible chip position even if removing the chip clamps scrollLeft. */
 export function recordShelfChipRestoreRect(chip: HTMLElement | null): void {
@@ -35,14 +41,18 @@ export function recordShelfChipRestoreRect(chip: HTMLElement | null): void {
 export function measureColumnShelf(canvas: HTMLElement) {
   const targets = new Map<string, ShelfTarget>();
   for (const chip of canvas.querySelectorAll<HTMLElement>(
-    "[data-multi-column-group-chip], [data-multi-column-minimized-chip]",
+    "[data-multi-column-group-chip], [data-multi-column-minimized-chip], [data-multi-column-running-trigger]",
   )) {
     const rect = chip.getBoundingClientRect();
     if (!rect.width || !rect.height) continue;
     const id = chip.dataset.multiColumnMinimizedChip ?? chip.dataset.multiColumnGroupChipThread;
-    if (!id) continue;
     const rail = chip.closest<HTMLElement>("[data-multi-column-shelf-rail]");
-    targets.set(id, { chip, rect, rail, railScrollLeft: rail?.scrollLeft ?? 0 });
+    const target = { chip, rect, rail, railScrollLeft: rail?.scrollLeft ?? 0 };
+    if (id) {
+      targets.set(id, target);
+    } else {
+      for (const columnId of runningShelfColumns.get(chip) ?? []) targets.set(columnId, target);
+    }
   }
   return targets;
 }

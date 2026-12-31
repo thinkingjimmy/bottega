@@ -1,6 +1,6 @@
 /**
  * [INPUT]: MultiColumnTopShelf, MultiColumnGroupHeaderPill, MultiColumnGroupStatusChips, and real customSnoozeDialogStore / uiStateStore.
- * [OUTPUT]: Browser tests for shelf overflow, group management, flat browser-tab status chips, wheel scroll, and thread actions.
+ * [OUTPUT]: Browser tests for shelf overflow, group management, pinned running threads, wheel scroll, and thread actions.
  * [POS]: Browser coverage for group-mode TopShelf components in apps/web/src/bottega/panel.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -30,7 +30,9 @@ import {
 } from "./multiColumnDeck.logic";
 import { MultiColumnGroupStatusChips } from "./MultiColumnGroupStatusChips";
 import type { MultiColumnGroupContext } from "./multiColumnGroupTypes";
-import { MultiColumnTopShelf } from "./MultiColumnTopShelf";
+import { measureColumnShelf } from "./multiColumnShelfMotion";
+import { groupThreadColumnKey } from "./multiColumnGroupWorkspace.logic";
+import { MultiColumnShelfFrame, MultiColumnTopShelf } from "./MultiColumnTopShelf";
 
 const ENV_LOCAL = EnvironmentId.make("env-local");
 const ENV_REMOTE = EnvironmentId.make("env-remote");
@@ -322,7 +324,6 @@ describe("MultiColumnTopShelf group mode", () => {
       makeThread(`t-crowd-${index + 1}`, {
         title: `Website redesign section ${index + 1} layout`,
         ...(index === 0 ? { hasPendingApprovals: true } : {}),
-        ...(index === 1 ? { runtime: makeRuntime("running") } : {}),
       }),
     );
     await screen.rerender(
@@ -471,7 +472,87 @@ describe("MultiColumnTopShelf group mode", () => {
     );
   });
 
-  it("renders flat browser-tab status chips without aggregation, routes hover X and middle-click to close, and exposes settled and closed cards in MultiColumnClosedMenu", async () => {
+  it("pins Running next to Closed and reveals completed threads on the scrolling shelf", async () => {
+    setup();
+    useClosedViewStore.setState({ entries: [] });
+    useMultiColumnClosedTerminalStore.setState({ terminals: [] });
+    const active = makeThread("t-build", {
+      title: "Build server",
+      runtime: makeRuntime("running"),
+    });
+    const next = makeThread("t-docs", { title: "Write docs", runtime: makeRuntime("preparing") });
+    const idle = Array.from({ length: 12 }, (_, index) => makeThread(`t-idle-${index}`));
+    const view = (threads: EnvironmentThreadShell[]) => {
+      const groupContext = makeGroupContext({ members: [...idle, ...threads] });
+      return (
+        <div className="h-12 w-full">
+          <MultiColumnShelfFrame
+            groupContext={groupContext}
+            trailingControls={
+              <MultiColumnClosedMenu
+                threadRef={groupContext.focusedThreadRef}
+                groupContext={groupContext}
+                previewSessions={{}}
+              />
+            }
+          />
+        </div>
+      );
+    };
+    const done = (thread: EnvironmentThreadShell): EnvironmentThreadShell => ({
+      ...thread,
+      runtime: makeRuntime("idle"),
+      latestRun: {
+        runId: RunId.make("run-1"),
+        status: "completed",
+        requestedAt: "2026-12-20T01:00:00.000Z",
+        startedAt: "2026-12-20T01:01:00.000Z",
+        completedAt: "2026-12-20T02:00:00.000Z",
+        assistantMessageId: null,
+      },
+    });
+    await page.viewport(390, 844);
+    await using screen = await render(view([active, next]));
+    const shelf = document.querySelector<HTMLElement>("[data-multi-column-top-shelf]")!;
+    const rail = shelf.querySelector<HTMLElement>("[data-multi-column-shelf-rail]")!;
+    const running = screen.getByRole("button", { name: /Running.*2/ }).element();
+    const closed = shelf.querySelector<HTMLButtonElement>("[data-multi-column-closed-trigger]")!;
+    expect(closed.disabled).toBe(true);
+    expect(shelf.scrollWidth).toBeLessThanOrEqual(shelf.clientWidth + 1);
+    expect(rail.clientWidth).toBeGreaterThan(80);
+    expect(rail.textContent).not.toContain("Build server");
+    const runningX = running.getBoundingClientRect().left;
+    const closedX = closed.getBoundingClientRect().left;
+    expect(rail.getBoundingClientRect().right).toBeLessThanOrEqual(runningX);
+    expect(running.getBoundingClientRect().right).toBeLessThanOrEqual(closedX);
+    rail.scrollLeft = rail.scrollWidth;
+    expect(rail.scrollLeft).toBeGreaterThan(0);
+    expect(running.getBoundingClientRect().left).toBe(runningX);
+    const targets = measureColumnShelf(shelf);
+    for (const thread of [active, next]) {
+      const key = groupThreadColumnKey(scopeThreadRef(ENV_LOCAL, thread.id));
+      expect(targets.get(key)?.chip).toBe(running);
+    }
+
+    await userEvent.click(running);
+    await expect.element(page.getByRole("button", { name: "Write docs" })).toBeVisible();
+    await screen.rerender(view([done(active), next]));
+    expect(running.textContent).toContain("1");
+    expect(running.getBoundingClientRect().left).toBe(runningX);
+    expect(rail.textContent).not.toContain("Write docs");
+    const completed = screen.getByRole("button", { name: "Build server", exact: true }).element();
+    expect(rail.contains(completed)).toBe(true);
+    const bounds = rail.getBoundingClientRect();
+    expect(completed.getBoundingClientRect().left).toBeGreaterThanOrEqual(bounds.left - 1);
+    expect(completed.getBoundingClientRect().right).toBeLessThanOrEqual(bounds.right + 1);
+    await screen.rerender(view([done(active), done(next)]));
+    expect(rail.textContent).toContain("Write docs");
+    expect(shelf.querySelector("[data-multi-column-running-trigger]")).toBeNull();
+    expect(document.querySelector("[data-multi-column-running-popover]")).toBeNull();
+    expect(closed.getBoundingClientRect().left).toBe(closedX);
+  });
+
+  it("opens running threads from the menu and keeps direct actions for other chips and closed cards", async () => {
     setup();
     useClosedViewStore.setState({ entries: [] });
     useMultiColumnClosedTerminalStore.setState({ terminals: [] });
@@ -531,8 +612,7 @@ describe("MultiColumnTopShelf group mode", () => {
       </div>,
     );
 
-    // Every active off-canvas thread renders flat (never collapsed into an aggregate pill).
-    expect(document.querySelectorAll("[data-multi-column-group-chip]")).toHaveLength(5);
+    expect(document.querySelectorAll("[data-multi-column-group-chip]")).toHaveLength(3);
 
     // Hovering a flat thread chip opens a pure read-only preview popup with no action buttons.
     const approvalButton = screen.getByRole("button", { name: "Approve schema" });
@@ -593,13 +673,16 @@ describe("MultiColumnTopShelf group mode", () => {
     });
     await screen.rerender(<MultiColumnGroupStatusChips groupContext={groupContext} />);
 
-    // Both running threads render directly as flat chips and open in 1 click without a no-op Close button.
-    await userEvent.click(screen.getByRole("button", { name: "Build server" }));
-    expect(onOpenGroupThread).toHaveBeenCalledWith(workingA);
-    await userEvent.click(screen.getByRole("button", { name: "Prepare sandbox" }));
-    expect(onOpenGroupThread).toHaveBeenCalledWith(workingB);
+    const running = screen.getByRole("button", { name: /Running.*2/ });
+    await userEvent.click(running);
     expect(document.querySelector('button[aria-label="Close Build server"]')).toBeNull();
     expect(document.querySelector('button[aria-label="Close Prepare sandbox"]')).toBeNull();
+    await userEvent.click(page.getByRole("button", { name: "Build server" }));
+    expect(onOpenGroupThread).toHaveBeenCalledWith(workingA);
+    await expect.element(running).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(running);
+    await userEvent.click(page.getByRole("button", { name: "Prepare sandbox" }));
+    expect(onOpenGroupThread).toHaveBeenCalledWith(workingB);
 
     // Multiple idle `other` threads each render flat with direct open, 1-click Close (×), and middle-click close.
     await userEvent.click(screen.getByRole("button", { name: "Release checklist" }));

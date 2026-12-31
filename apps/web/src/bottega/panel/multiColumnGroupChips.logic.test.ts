@@ -1,6 +1,6 @@
 /**
  * [INPUT]: multiColumnGroupChips.logic and synthetic EnvironmentThreadShell / MultiColumnCard fixtures.
- * [OUTPUT]: Unit tests for flat priority-ordered shelf chips, settled/closed history partitioning, visit-state resolution, and right-dock card filtering.
+ * [OUTPUT]: Unit tests for priority-ordered shelf chips and running threads, settled/closed history partitioning, visit-state resolution, and right-dock card filtering.
  * [POS]: Unit coverage beside apps/web/src/bottega/panel/multiColumnGroupChips.logic.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -127,10 +127,10 @@ describe("multiColumnGroupChips.logic", () => {
         visibleThreadKeys: visibleKeys,
         localLastVisitedAtById: {},
       }),
-    ).toEqual([]);
+    ).toEqual({ chips: [], running: [] });
   });
 
-  it("returns all off-canvas members as a flat list ordered by attention urgency, working, then other", () => {
+  it("keeps attention and completed threads on the rail and orders running threads separately", () => {
     const idle = makeThread("t-idle", { title: "Idle thread" });
     const unreadDone = makeThread("t-done", {
       title: "Unread done",
@@ -174,7 +174,7 @@ describe("multiColumnGroupChips.logic", () => {
     const approval = makeThread("t-approval", { hasPendingApprovals: true });
     const input = makeThread("t-input", { hasPendingUserInput: true });
 
-    const chips = deriveMultiColumnGroupShelfChips({
+    const { chips, running } = deriveMultiColumnGroupShelfChips({
       members: [
         idle,
         idleWait,
@@ -198,14 +198,16 @@ describe("multiColumnGroupChips.logic", () => {
       ["attention", guestRequest.id],
       ["attention", limited.id],
       ["attention", failed.id],
-      ["working", working.id],
-      ["working", preparing.id],
-      ["working", runningWait.id],
       ["other", unreadDone.id],
       ["other", idleWait.id],
       ["other", idle.id],
     ]);
-    expect(chips[8]?.unread).toBe(true);
+    expect(chips[5]?.unread).toBe(true);
+    expect(running.map((item) => item.thread.id)).toEqual([
+      working.id,
+      preparing.id,
+      runningWait.id,
+    ]);
   });
 
   it("keeps settled and closed idle threads out of the flat shelf while resurfacing closed active work", () => {
@@ -219,17 +221,18 @@ describe("multiColumnGroupChips.logic", () => {
     });
     const loneOther = makeThread("t-other", { title: "Follow-up notes" });
 
-    const flatChips = deriveMultiColumnGroupShelfChips({
+    const { chips, running } = deriveMultiColumnGroupShelfChips({
       members: [loneApproval, loneWorking, loneOther],
       visibleThreadKeys: new Set(),
       localLastVisitedAtById: {},
     });
 
-    expect(flatChips.map((chip) => [chip.bucket, chip.title])).toEqual([
+    expect(chips.map((chip) => [chip.bucket, chip.title])).toEqual([
       ["attention", "Approve migration"],
-      ["working", "Run test suite"],
       ["other", "Follow-up notes"],
     ]);
+
+    expect(running.map((item) => item.thread.id)).toEqual([loneWorking.id]);
 
     const settledOlder = makeThread("t-settled-old", {
       title: "Older settled",
@@ -249,7 +252,7 @@ describe("multiColumnGroupChips.logic", () => {
       visibleThreadKeys: new Set(),
       localLastVisitedAtById: {},
     });
-    expect(mixedOther.map((item) => [item.bucket, item.thread.id])).toEqual([
+    expect(mixedOther.chips.map((item) => [item.bucket, item.thread.id])).toEqual([
       ["other", loneOther.id],
     ]);
 
@@ -258,7 +261,7 @@ describe("multiColumnGroupChips.logic", () => {
       visibleThreadKeys: new Set(),
       localLastVisitedAtById: {},
     });
-    expect(settledOnly).toEqual([]);
+    expect(settledOnly).toEqual({ chips: [], running: [] });
 
     // Explicitly closed idle threads (including idle waits) leave the top shelf, while closed attention/working/running-wait threads resurface.
     const loneIdleWait = makeThread("t-idle-wait-closed", {
@@ -295,10 +298,12 @@ describe("multiColumnGroupChips.logic", () => {
       ]),
       localLastVisitedAtById: {},
     });
-    expect(withClosed.map((item) => [item.bucket, item.thread.id])).toEqual([
+    expect(withClosed.chips.map((item) => [item.bucket, item.thread.id])).toEqual([
       ["attention", loneApproval.id],
-      ["working", loneWorking.id],
-      ["working", loneRunningWait.id],
+    ]);
+    expect(withClosed.running.map((item) => item.thread.id)).toEqual([
+      loneWorking.id,
+      loneRunningWait.id,
     ]);
 
     const closedDropdown = deriveMultiColumnClosedGroupThreads({
@@ -346,15 +351,15 @@ describe("multiColumnGroupChips.logic", () => {
       visibleThreadKeys: new Set(),
       localLastVisitedAtById: {},
     });
-    expect(unseen[0]?.bucket).toBe("attention");
+    expect(unseen.chips[0]?.bucket).toBe("attention");
 
     const seenLocally = deriveMultiColumnGroupShelfChips({
       members: [legacyFailedThread],
       visibleThreadKeys: new Set(),
       localLastVisitedAtById: { [legacyKey]: "2026-12-20T03:00:00.000Z" },
     });
-    expect(seenLocally[0]?.bucket).toBe("other");
-    expect(seenLocally[0]?.status).toBe("ready");
+    expect(seenLocally.chips[0]?.bucket).toBe("other");
+    expect(seenLocally.chips[0]?.status).toBe("ready");
 
     // Server-tracked lastVisitedAt overrides a newer local watermark (e.g. mark-unread rewind).
     const serverRewoundThread = makeThread("t-fail-server", {
@@ -369,7 +374,7 @@ describe("multiColumnGroupChips.logic", () => {
       visibleThreadKeys: new Set(),
       localLastVisitedAtById: { [serverKey]: "2026-12-20T03:00:00.000Z" },
     });
-    expect(stillUnseen[0]?.bucket).toBe("attention");
+    expect(stillUnseen.chips[0]?.bucket).toBe("attention");
   });
 
   it("filters minimized group member thread cards out of the right dock while keeping tools and side chats", () => {
