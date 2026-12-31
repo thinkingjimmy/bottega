@@ -371,9 +371,11 @@ const SETTINGS_SCREENS = {
     options: settingsPage(),
   }),
   SettingsLabs: createNativeStackScreen({
-    // bottega: Linked environments graduated out of Labs into Connect; show Labs only when a Labs toggle is visible.
+    // bottega: Linked environments and fast worktree checkout graduated out of Labs; show Labs only when a Labs toggle is visible.
     if: () =>
-      !isHidden("thread-groups") || !isHidden("worktrees") || !isHidden("background-compaction"),
+      !isHidden("thread-groups") ||
+      !isHidden("step-retention-labs") ||
+      !isHidden("background-compaction"),
     screen: SettingsLabsRouteScreen,
     linking: "settings/labs",
     options: settingsPage(),

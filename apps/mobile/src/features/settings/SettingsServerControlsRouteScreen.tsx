@@ -47,6 +47,8 @@ import {
   type ScopedMobileSettingsTarget,
 } from "./settings-scoped-server";
 import { PullRequestGlyph } from "../pull-requests/pullRequestGlyphs";
+// bottega: Mount Fast worktree checkout in Worktrees → Advanced from Bottega's settings module.
+import { WorktreeFastCheckoutSection } from "../apps/settings/WorktreeFastCheckoutSection";
 import { AutoSettleSettingsRows } from "./ThreadSettingsSections";
 import {
   T3_TOOLS_TITLE,
@@ -637,6 +639,15 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                     instructions: disabledFor("branchNameInstructions"),
                   }}
                   onChange={write}
+                />
+                {/* bottega: Keep Fast worktree checkout in Worktrees → Advanced when every selected environment supports it. */}
+                <WorktreeFastCheckoutSection
+                  targets={displayTargets}
+                  projectSelected={projectSelected}
+                  value={uniform("fastWorktreeCheckout")}
+                  disabled={disabledFor("fastWorktreeCheckout")}
+                  managedReason={managed("fastWorktreeCheckout")}
+                  onValueChange={(value) => write({ fastWorktreeCheckout: value })}
                 />
               </>
             ) : null}

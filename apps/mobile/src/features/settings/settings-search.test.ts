@@ -30,7 +30,14 @@ const SECTIONS = [
   },
   {
     title: "Developer tools",
-    rows: [{ id: "SettingsEnvironmentSourceControl", label: "Source control & issues" }],
+    rows: [
+      { id: "SettingsWorktrees", label: "Worktrees" },
+      { id: "SettingsEnvironmentSourceControl", label: "Source control & issues" },
+    ],
+  },
+  {
+    title: "Others",
+    rows: [{ id: "SettingsLabs", label: "Labs" }],
   },
 ];
 
@@ -92,6 +99,9 @@ describe("filterSettingsSections", () => {
     { query: "lock screen", expected: [["Connections", ["Environments"]]] },
     { query: "handoff", expected: [["Connections", ["Environments"]]] },
     { query: "delegation", expected: [["Connections", ["Environments"]]] },
+    // bottega: Fast worktree checkout moved from Labs to Worktrees → Advanced.
+    { query: "fast worktree checkout", expected: [["Developer tools", ["Worktrees"]]] },
+    { query: "clone cache", expected: [["Developer tools", ["Worktrees"]]] },
   ])("$query", ({ query, expected }) => {
     expect(visible(query)).toEqual(expected);
   });
