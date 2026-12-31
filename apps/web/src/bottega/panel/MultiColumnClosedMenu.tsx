@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Active threadRef, optional groupContext, closed view & terminal stores, right-panel state, and preview snapshots.
- * [OUTPUT]: MultiColumnClosedMenu rendering the top-right `[Closed N]` trigger beside `+ Add` with separate Threads (closed active + settled) and Non-threads (tools & outputs) reopen sections.
+ * [INPUT]: Active threadRef, optional groupContext, closed view & terminal stores, right-panel state, preview snapshots and artifact metadata from the source thread.
+ * [OUTPUT]: MultiColumnClosedMenu rendering the top-right `[Closed N]` trigger beside `+ Add` with separate Threads (closed active + settled) and an expandable history of tools and outputs.
  * [POS]: Placed via MultiColumnHeaderLeadingControls before Thread details (when shown in idle single-column mode) and MultiColumnAddMenu for both single-thread and grouped multi-column workspaces.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -33,8 +33,9 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
-import { openArtifactPreview } from "~/bottega/artifacts/openArtifactPreview";
-import { getCachedOpenArtifactSeed } from "~/bottega/space/spaceArtifactSummaryCache.logic";
+import { artifactTypeIcons } from "~/bottega/artifacts/artifactTypeIcons";
+import { forgetClosedViews } from "./closedCardLifecycle";
+import { closedResourceKey } from "./closedViewHistory";
 import { useClosedViewStore } from "~/closedViewStore";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
@@ -55,8 +56,8 @@ import { textDirection } from "~/textDirection";
 import { useUiStateStore } from "~/uiStateStore";
 
 import {
-  closedArtifactEntryIdsInScope,
-  closedArtifactIdentityKey,
+  RECENT_CLOSED_CARD_COUNT,
+  closedEntryIdsInScope,
   deriveMultiColumnClosedNonThreadItems,
   useMultiColumnClosedTerminalStore,
   type MultiColumnClosedNonThreadCategory,
@@ -65,6 +66,7 @@ import {
 } from "./multiColumnClosed.logic";
 import { deriveMultiColumnClosedGroupThreads } from "./multiColumnGroupChips.logic";
 import type { MultiColumnGroupContext } from "./multiColumnGroupTypes";
+import { useSnapshotArtifactInfo, type MultiColumnArtifactInfo } from "./multiColumnSurfaceMeta";
 
 function fileBasename(relativePath: string): string {
   const slashIndex = Math.max(relativePath.lastIndexOf("/"), relativePath.lastIndexOf("\\"));
@@ -73,13 +75,19 @@ function fileBasename(relativePath: string): string {
 
 function ClosedCategoryIcon({
   category,
+  artifact,
 }: {
   readonly category: MultiColumnClosedNonThreadCategory;
+  readonly artifact: MultiColumnArtifactInfo | null;
 }) {
   const className = "size-3.5 shrink-0 text-muted-foreground";
   switch (category) {
-    case "artifact":
-      return <BoxesIcon aria-hidden className={className} />;
+    case "artifact": {
+      const Icon = artifact?.openArtifactType
+        ? artifactTypeIcons[artifact.openArtifactType]
+        : BoxesIcon;
+      return <Icon aria-hidden className={className} />;
+    }
     case "browser":
       return <Globe2 aria-hidden className={className} />;
     case "terminal":
@@ -113,13 +121,8 @@ function closedItemTitle(
   const { entry } = item;
   if (entry.kind === "browser") {
     const nav = entry.snapshot.navStatus;
-    if (item.artifactId) {
-      const seed = getCachedOpenArtifactSeed(entry.threadRef.environmentId, item.artifactId);
-      if ("title" in nav && nav.title.trim()) return nav.title.trim();
-      if (seed?.title) return seed.title;
-      return gt`Artifact`;
-    }
     if ("title" in nav && nav.title.trim()) return nav.title.trim();
+    if (entry.snapshot.artifactItemId !== undefined) return gt`Artifact`;
     return item.hostLabel ?? gt`Browser`;
   }
 
@@ -178,6 +181,32 @@ function closedStatusLabel(
   }
 }
 
+function ClosedToolLabel({ item }: { readonly item: MultiColumnClosedNonThreadItem }) {
+  const gt = useGT();
+  const messages = useMessages();
+  const { entry } = item;
+  const artifact = useSnapshotArtifactInfo(
+    entry.threadRef.environmentId,
+    entry.kind === "browser" ? entry.snapshot : undefined,
+    messages,
+  );
+  const title = artifact?.title ?? closedItemTitle(item, gt);
+  const subtitle = closedStatusLabel(item.statusKind, item.hostLabel, gt);
+  return (
+    <>
+      <ClosedCategoryIcon category={item.category} artifact={artifact} />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="min-w-0 truncate font-medium text-foreground" dir={textDirection(title)}>
+          {title}
+        </span>
+        {subtitle ? (
+          <span className="min-w-0 truncate text-2xs text-muted-foreground">{subtitle}</span>
+        ) : null}
+      </span>
+    </>
+  );
+}
+
 export function MultiColumnClosedMenu({
   threadRef,
   groupContext,
@@ -201,6 +230,7 @@ export function MultiColumnClosedMenu({
   const gt = useGT();
   const messages = useMessages();
   const [open, setOpen] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const [openedAtMs, setOpenedAtMs] = useState(0);
   const closedViews = useClosedViewStore((state) => state.entries);
   const closedTerminals = useMultiColumnClosedTerminalStore((state) => state.terminals);
@@ -212,43 +242,28 @@ export function MultiColumnClosedMenu({
   );
   const openPreview = useAtomCommand(previewEnvironment.open);
 
-  const scopeThreadKeys = new Set<string>();
-  const groupMemberThreadKeys = groupContext ? new Set<string>() : undefined;
-  if (groupContext) {
-    for (const member of groupContext.members) {
-      const key = scopedThreadKey(scopeThreadRef(member.environmentId, member.id));
-      scopeThreadKeys.add(key);
-      groupMemberThreadKeys?.add(key);
-    }
-  }
-  scopeThreadKeys.add(scopedThreadKey(threadRef));
-
-  const openArtifactKeys = new Set<string>();
-  for (const snapshot of Object.values(previewSessions ?? {})) {
-    if (snapshot.artifactItemId !== undefined && "url" in snapshot.navStatus) {
-      openArtifactKeys.add(
-        closedArtifactIdentityKey(threadRef.environmentId, snapshot.navStatus.url),
-      );
-    }
-  }
-  for (const scopeKey of scopeThreadKeys) {
-    const panel = panelsByThreadKey[scopeKey];
-    if (!panel) continue;
-    const ownerEnvId =
-      groupContext?.members.find(
-        (member) => scopedThreadKey(scopeThreadRef(member.environmentId, member.id)) === scopeKey,
-      )?.environmentId ?? threadRef.environmentId;
-    for (const surface of panel.surfaces) {
-      if (surface.kind !== "preview" || !surface.resourceId) continue;
-      const previewOwnerRef = surface.targetThreadRef;
-      const previewOwnerKey = previewOwnerRef ? scopedThreadKey(previewOwnerRef) : scopeKey;
-      const previewEnvId = previewOwnerRef?.environmentId ?? ownerEnvId;
-      const snapshot =
-        activePreviewSessionsByThreadKey[previewOwnerKey]?.sessions[surface.resourceId] ??
-        previewSessions?.[surface.resourceId];
-      if (snapshot?.artifactItemId !== undefined && "url" in snapshot.navStatus) {
-        openArtifactKeys.add(closedArtifactIdentityKey(previewEnvId, snapshot.navStatus.url));
+  const members = (groupContext?.members ?? []).map((member) =>
+    scopeThreadRef(member.environmentId, member.id),
+  );
+  const groupMemberThreadKeys = groupContext ? new Set(members.map(scopedThreadKey)) : undefined;
+  const scope = new Map([threadRef, ...members].map((ref) => [scopedThreadKey(ref), ref]));
+  const scopeThreadKeys = new Set(scope.keys());
+  const openResourceKeys = new Set<string>();
+  // The merged snapshot map also holds tabs that only the source thread has open.
+  for (const [key, host] of scope) {
+    for (const surface of panelsByThreadKey[key]?.surfaces ?? []) {
+      if (surface.kind === "terminal") continue;
+      if (surface.kind !== "preview") {
+        openResourceKeys.add(closedResourceKey({ kind: "panel-tab", threadRef: host, surface }));
+        continue;
       }
+      if (!surface.resourceId) continue;
+      const owner = surface.targetThreadRef ?? host;
+      const snapshot =
+        activePreviewSessionsByThreadKey[scopedThreadKey(owner)]?.sessions[surface.resourceId] ??
+        previewSessions?.[surface.resourceId];
+      if (snapshot)
+        openResourceKeys.add(closedResourceKey({ kind: "browser", threadRef: owner, snapshot }));
     }
   }
 
@@ -267,9 +282,13 @@ export function MultiColumnClosedMenu({
     scopeThreadKeys,
     groupMemberThreadKeys,
     panelsByThreadKey,
-    openArtifactKeys,
+    openResourceKeys,
   });
 
+  const hasMore = closedNonThreads.length > RECENT_CLOSED_CARD_COUNT;
+  const visibleTools = showAll
+    ? closedNonThreads
+    : closedNonThreads.slice(0, RECENT_CLOSED_CARD_COUNT);
   const closedMainThreadCount = closedMainThread && !groupContext ? 1 : 0;
   const threadCount =
     closedMainThreadCount +
@@ -312,35 +331,6 @@ export function MultiColumnClosedMenu({
     }
 
     const { entry } = item;
-    if (entry.kind === "browser" && entry.snapshot.artifactItemId !== undefined) {
-      const sourceRef = entry.snapshot.artifactThreadId
-        ? scopeThreadRef(entry.threadRef.environmentId, entry.snapshot.artifactThreadId)
-        : entry.threadRef;
-      const hostRef = entry.panelHostThreadRef ?? entry.threadRef;
-      const result = await openArtifactPreview(
-        sourceRef,
-        entry.snapshot.artifactItemId,
-        hostRef,
-        entry.threadRef,
-      );
-      if (result._tag === "Success") {
-        const closedStore = useClosedViewStore.getState();
-        for (const id of closedArtifactEntryIdsInScope({
-          closedViews: closedStore.entries,
-          scopeThreadKeys,
-          entry,
-        })) {
-          closedStore.remove(id);
-        }
-      } else {
-        toastManager.add({
-          type: "error",
-          title: gt`Could not reopen card`,
-        });
-      }
-      return;
-    }
-
     const owner =
       readThreadShell(entry.threadRef) ??
       useComposerDraftStore.getState().getDraftThreadByRef(entry.threadRef);
@@ -352,7 +342,9 @@ export function MultiColumnClosedMenu({
       workspaceAvailable: project !== null,
     });
     if (reopened) {
-      useClosedViewStore.getState().remove(entry.id);
+      // Another close during an asynchronous reopen belongs to a new entry.
+      const ids = new Set(closedEntryIdsInScope({ closedViews, scopeThreadKeys, entry }));
+      forgetClosedViews((view) => ids.has(view.id));
     } else {
       toastManager.add({
         type: "error",
@@ -363,6 +355,7 @@ export function MultiColumnClosedMenu({
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (nextOpen) {
+      setShowAll(false);
       setOpenedAtMs(Date.now());
     }
     setOpen(nextOpen);
@@ -620,44 +613,38 @@ export function MultiColumnClosedMenu({
                   <span className="ms-auto tabular-nums">{closedNonThreads.length}</span>
                 </div>
                 <ul className="flex flex-col gap-0.5">
-                  {closedNonThreads.map((item) => {
-                    const title = closedItemTitle(item, gt);
-                    const subtitle = closedStatusLabel(item.statusKind, item.hostLabel, gt);
-                    return (
-                      <li
-                        key={item.id}
-                        data-multi-column-closed-tool={item.id}
-                        data-multi-column-closed-category={item.category}
-                        className="group/closed-tool flex items-center rounded-md text-xs transition-colors hover:bg-accent/70"
+                  {visibleTools.map((item) => (
+                    <li
+                      key={item.id}
+                      data-multi-column-closed-tool={item.id}
+                      data-multi-column-closed-category={item.category}
+                      className="group/closed-tool flex items-center rounded-md text-xs transition-colors hover:bg-accent/70"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => void reopenNonThread(item)}
+                        className="flex min-h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-start focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-hidden"
                       >
-                        <button
-                          type="button"
-                          onClick={() => void reopenNonThread(item)}
-                          className="flex min-h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-start focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-hidden"
-                        >
-                          <ClosedCategoryIcon category={item.category} />
-                          <span className="flex min-w-0 flex-1 flex-col">
-                            <span
-                              className="min-w-0 truncate font-medium text-foreground"
-                              dir={textDirection(title)}
-                            >
-                              {title}
-                            </span>
-                            {subtitle ? (
-                              <span className="min-w-0 truncate text-2xs text-muted-foreground">
-                                {subtitle}
-                              </span>
-                            ) : null}
-                          </span>
-                          <Undo2Icon
-                            aria-hidden
-                            className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/closed-tool:opacity-100"
-                          />
-                        </button>
-                      </li>
-                    );
-                  })}
+                        <ClosedToolLabel item={item} />
+                        <Undo2Icon
+                          aria-hidden
+                          className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/closed-tool:opacity-100"
+                        />
+                      </button>
+                    </li>
+                  ))}
                 </ul>
+                {hasMore ? (
+                  <Button
+                    variant="ghost-muted"
+                    size="sm"
+                    aria-expanded={showAll}
+                    className="mt-1 w-full"
+                    onClick={() => setShowAll((expanded) => !expanded)}
+                  >
+                    {showAll ? gt`Show less` : gt`Show all`}
+                  </Button>
+                ) : null}
               </div>
             ) : null}
           </div>

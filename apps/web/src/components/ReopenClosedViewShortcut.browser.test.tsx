@@ -205,7 +205,11 @@ describe("root reopen shortcut", () => {
     useClosedViewStore
       .getState()
       .remember({ kind: "panel-tab", threadRef: ref, surface: { kind: "files", id: "files" } });
-    useClosedViewStore.getState().remember({ kind: "browser", threadRef: ref, snapshot });
+    // bottega: The original preview owner serves the tab, but the fork hosts its panel.
+    const host = { ...ref, threadId: "fork" as ScopedThreadRef["threadId"] };
+    useClosedViewStore
+      .getState()
+      .remember({ kind: "browser", threadRef: ref, panelHostThreadRef: host, snapshot });
     let finish!: (value: ReturnType<typeof AsyncResult.success>) => void;
     state.openPreview.mockReturnValue(
       new Promise((resolve) => {
@@ -223,6 +227,11 @@ describe("root reopen shortcut", () => {
       finish(AsyncResult.success({ tabId: "new-tab" }));
     });
     expect(state.navigate).toHaveBeenCalledTimes(2);
+    // bottega: Follow the reopened panel, then the second requested view.
+    expect(state.navigate.mock.calls.map(([request]) => request.params.threadId)).toEqual([
+      host.threadId,
+      ref.threadId,
+    ]);
     expect(useClosedViewStore.getState().entries).toEqual([]);
   });
 

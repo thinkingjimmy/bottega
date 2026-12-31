@@ -1,6 +1,6 @@
 /**
  * [INPUT]: MultiColumnWorkspaceShell, MultiColumnChatColumn/Header components, real useRightPanelStore, and zero-mock AtomRegistry snapshots.
- * [OUTPUT]: Tests mixed column reordering, draft retention, shelf motion, resize and per-thread tools.
+ * [OUTPUT]: Tests mixed column reordering, draft retention, shelf motion, resize, per-thread tools and closed canvases.
  * [POS]: Zero-mock browser test coverage for Multi-column × Thread Groups workspace engine.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -22,7 +22,11 @@ import {
 import { AuthStandardClientScopes, type AuthSessionState } from "@t3tools/contracts/auth";
 import { EnvironmentId, ProjectId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
 import { OpenArtifactId, type OpenArtifactSummary } from "@t3tools/contracts/bottega";
-import type { OrchestrationV2ThreadShell, ThreadGroup } from "@t3tools/contracts/orchestrationV2";
+import type {
+  OrchestrationV2ProjectedTurnItem,
+  OrchestrationV2ThreadShell,
+  ThreadGroup,
+} from "@t3tools/contracts/orchestrationV2";
 import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
@@ -61,6 +65,7 @@ import { serverEnvironment } from "~/state/server";
 import { environmentSession, environmentSessionStatesAtom } from "~/state/session";
 import { environmentShell } from "~/state/shell";
 import { environmentThreadDetails, environmentThreadShells } from "~/state/threads";
+import { makeStreamingTimelineFixture } from "~/test-fixtures";
 import { render } from "../../../test/render";
 
 import { previewRuntimeTabId } from "~/browser/previewRuntimeTabId";
@@ -185,7 +190,10 @@ function makeThreadShell(input: TestThreadInput): EnvironmentThreadShell {
 
 function createGroupTestRegistry(
   threads: readonly EnvironmentThreadShell[],
-  options?: { readonly openArtifacts?: readonly OpenArtifactSummary[] | undefined },
+  options?: {
+    readonly openArtifacts?: readonly OpenArtifactSummary[] | undefined;
+    readonly timeline?: readonly OrchestrationV2ProjectedTurnItem[];
+  },
 ) {
   const atoms: Array<Atom.Atom<unknown>> = [];
   const seed = <A,>(atom: Atom.Atom<A>, value: A) => {
@@ -217,7 +225,10 @@ function createGroupTestRegistry(
         return [
           seed(environmentThreadShells.quietThreadShellAtom(ref), thread),
           seed(environmentThreadShells.sideChatsAtom(ref), []),
-          seed(environmentThreadDetails.timelineVisibleTurnItemsAtom(ref), []),
+          seed(
+            environmentThreadDetails.timelineVisibleTurnItemsAtom(ref),
+            options?.timeline?.filter((row) => row.item.threadId === thread.id) ?? [],
+          ),
         ];
       }),
       seed(environmentProjects.projectsAtom, [PROJECT]),
@@ -815,6 +826,53 @@ it("closes a group conversation via header × into the Closed dropdown without s
     });
   } finally {
     useThreadPopoutStore.setState({ popouts: [] });
+    registry.dispose();
+  }
+});
+
+it("shows a canvas closed in a single thread by name when that thread joins a group", async () => {
+  await page.viewport(1800, 900);
+  resetStores();
+  const { base, runId } = makeStreamingTimelineFixture();
+  const notice = base("design", runId, 1);
+  const artifactId = OpenArtifactId.make("art_timelinemock01");
+  useClosedViewStore.getState().remember({
+    kind: "browser",
+    threadRef: ref(b),
+    snapshot: {
+      threadId: b.id,
+      tabId: "design",
+      artifactItemId: notice.id,
+      navStatus: { _tag: "Loading", url: `http://127.0.0.1:4321/a/${artifactId}`, title: "" },
+      canGoBack: false,
+      canGoForward: false,
+      updatedAt: "2026-12-28T00:00:00.000Z",
+    },
+  });
+  const registry = createGroupTestRegistry([a, b], {
+    timeline: [
+      {
+        position: 0,
+        visibility: "local",
+        sourceThreadId: b.id,
+        sourceItemId: notice.id,
+        item: {
+          ...notice,
+          threadId: b.id,
+          type: "system_notice",
+          title: "Timeline concepts",
+          message: "",
+          openArtifactType: "design",
+          openArtifactId: artifactId,
+        },
+      },
+    ],
+  });
+  try {
+    await using screen = await render(<View registry={registry} members={[a, b]} />);
+    await userEvent.click(screen.getByRole("button", { name: /Closed cards/ }));
+    await expect.element(page.getByRole("button", { name: /Timeline concepts/ })).toBeVisible();
+  } finally {
     registry.dispose();
   }
 });
