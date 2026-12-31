@@ -140,7 +140,7 @@ const typeOnly = (error: unknown): Error => {
   const type = errorType(error);
   const named = new Error(type);
   named.name = type;
-  named.stack = type;
+  named.stack = `${type}: ${type}`;
   return named;
 };
 
