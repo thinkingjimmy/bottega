@@ -593,14 +593,17 @@ export const es = {
           scenes: {
             approval: {
               title: "Aprobar comandos",
+              shortTitle: "Aprobar",
               description: "Permitir ejecuciones y ver cambios en tu Mac",
             },
             canvas: {
               title: "Revisión de Canvas",
+              shortTitle: "Canvas",
               description: "Dejar notas en tus pantallas desde el móvil",
             },
             device: {
               title: "Control de simulador",
+              shortTitle: "Simulador",
               description: "Manejar simuladores iOS y Android en vivo",
             },
           },

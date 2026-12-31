@@ -589,14 +589,17 @@ export const en = {
           scenes: {
             approval: {
               title: "Approve commands",
+              shortTitle: "Approvals",
               description: "Allow local runs & follow live edits on Mac",
             },
             canvas: {
               title: "Canvas review",
+              shortTitle: "Canvas",
               description: "Pin comments on desktop boards from mobile",
             },
             device: {
               title: "Simulator touch",
+              shortTitle: "Simulator",
               description: "Control live iOS & Android simulators",
             },
           },

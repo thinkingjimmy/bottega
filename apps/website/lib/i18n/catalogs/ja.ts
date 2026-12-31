@@ -568,14 +568,17 @@ export const ja = {
           scenes: {
             approval: {
               title: "コマンドを承認",
+              shortTitle: "承認",
               description: "ローカル実行を許可し Mac の変更を確認",
             },
             canvas: {
               title: "Canvas をレビュー",
+              shortTitle: "Canvas",
               description: "PC のボードをスマホで確認してコメント",
             },
             device: {
               title: "シミュレーター操作",
+              shortTitle: "シミュレーター",
               description: "iOS / Android シミュレーターを直接タッチ",
             },
           },

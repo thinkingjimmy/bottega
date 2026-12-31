@@ -593,14 +593,17 @@ export const fr = {
           scenes: {
             approval: {
               title: "Approuver les commandes",
+              shortTitle: "Approuver",
               description: "Valider l’exécution et suivre les fichiers sur Mac",
             },
             canvas: {
               title: "Revue Canvas",
+              shortTitle: "Canvas",
               description: "Épingler des notes sur les écrans depuis mobile",
             },
             device: {
               title: "Simulateur tactile",
+              shortTitle: "Simulateur",
               description: "Piloter les simulateurs iOS et Android en direct",
             },
           },

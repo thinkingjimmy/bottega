@@ -545,14 +545,17 @@ export const zhCN = {
           scenes: {
             approval: {
               title: "批准本机命令",
+              shortTitle: "命令审批",
               description: "手机放行运行，实时看 Mac 文件改动",
             },
             canvas: {
               title: "Canvas 画布看评",
+              shortTitle: "Canvas",
               description: "手机查看电脑画板并同步留批注",
             },
             device: {
               title: "真机模拟器触控",
+              shortTitle: "模拟器",
               description: "直接触控电脑上的 iOS 与 Android 模拟器",
             },
           },

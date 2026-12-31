@@ -2,7 +2,7 @@
 
 /**
  * [INPUT]: Uses React, next/link, localizedPath, DemoData, localized SiteCatalog agents/workflow copy, usePlayWhenSeen, shared icons, StageScaler/useReducedMotion, RemoteBridgePanel, RemoteSyncPanel, HandoffReel, and PlanBrandMark/PlanKeycapWall.
- * [OUTPUT]: Exports RemoteAgentsBento implementing the approved Final Bento-C homepage section: R2-A interactive editorial heading (realistic iPhone synced to the 3-scene Remote Control theater + flat-tiled real Claude/Codex/Gemini ceramic keycaps linked to Row 2's Obsidian 4x4 plate), unified 12-column Remote Control theater, and frameless Multi-Agent HandoffReel card.
+ * [OUTPUT]: Exports RemoteAgentsBento with an interactive heading, responsive remote control tabs, the plan grid, and the handoff reel.
  * [POS]: Homepage Remote Control & Agents section client showcase rendered inside AgentsSection.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -90,13 +90,17 @@ export function RemoteAgentsBento({
   const titleGeminiGradId = useId();
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const stageColRef = useRef<HTMLDivElement>(null);
+  const tabListRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useIsomorphicLayoutEffect(() => {
     const node = stageColRef.current;
-    if (!node) return;
+    const tabs = tabListRef.current;
+    if (!node || !tabs) return;
     const apply = (width: number) => {
       if (width <= 0) return;
+      tabs.ariaOrientation =
+        getComputedStyle(tabs).flexDirection === "row" ? "horizontal" : "vertical";
       node.style.setProperty("--wf-zoom", String(Math.min(1, width / WORKFLOW_NATURAL_WIDTH)));
     };
     apply(node.clientWidth);
@@ -297,10 +301,10 @@ export function RemoteAgentsBento({
             </div>
 
             <div
+              ref={tabListRef}
               className="rab-p2-list"
               role="tablist"
               aria-label={copy.bento.scenesAriaLabel}
-              aria-orientation="vertical"
             >
               {REMOTE_SCENES.map((scene, index) => {
                 const isActive = index === activeScene;
@@ -336,6 +340,9 @@ export function RemoteAgentsBento({
                     <span className="rab-p2-text">
                       <span className="rab-p2-title">{sceneCopy.title}</span>
                       <span className="rab-p2-sub">{sceneCopy.description}</span>
+                    </span>
+                    <span className="rab-p2-title rab-p2-short" data-markdown-ignore="true">
+                      {sceneCopy.shortTitle}
                     </span>
                   </button>
                 );
