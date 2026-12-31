@@ -1,0 +1,103 @@
+---
+title: T3 Code のテレメトリーを無効化する方法
+metaTitle: T3 Code のテレメトリー無効化手順とゼロテレメトリー版フォーク
+description: 本家 T3 Code でデスクトップ設定・モバイル Diagnostics・環境変数・policy.json を使ってテレメトリーとトレース送信を止める手順と、コードから送信機能自体を完全削除する Bottega の設計を解説します。
+metaDescription: T3 Code のテレメトリーをデスクトップ設定・モバイル Diagnostics・環境変数・policy.json で停止する方法と、コードから完全削除した Bottega フォークとの違いを解説。
+date: 2026-12-31
+category: プライバシー
+topic: philosophy
+author: Jimmy
+readingTime: 5 分で読了
+---
+
+## 本家 T3 Code でテレメトリーを止める手順
+
+すでに本家の [T3 Code](https://github.com/pingdotgg/t3code) を使っていて、利用統計・接続トレース・クラッシュ送信を止めたい場合は、[T3 Code 公式テレメトリーガイド](https://github.com/pingdotgg/t3code/blob/main/docs/user/telemetry.md) に沿ってホスト側とモバイル側の両方を設定します。
+
+ホスト設定とモバイル診断は別々に管理されているため、すべて止めるには複数の箇所を確認する必要があります。
+
+### 方法 1：デスクトップ設定とモバイル Diagnostics スイッチ
+
+1. **Web・デスクトップ：** **Settings → General → Privacy & telemetry** を開き、レベルを **Off** に設定します。接続中で書き込み可能なホストの利用イベント、自動エラー報告、接続診断、Agent フィードバック送信が停止します（オフラインや読み取り専用のホストは個別に確認してください）。
+2. **モバイル（iOS・Android）：** ホスト側の設定はモバイル診断に連動しません。各端末で **Settings → About T3 Code → Diagnostics** を開き、**Send crash reports** と **Send connection traces** の両方をオフにしてください。
+
+### 方法 2：環境変数で無効化する
+
+起動前からホストのテレメトリーをロックしたい場合（または 3 段階設定以前の古いホスト向け）は、`T3CODE_TELEMETRY_ENABLED=false`（または `DO_NOT_TRACK=1`）を設定し、デスクトップアプリとバックグラウンドサーバーを再起動します。
+
+```bash
+export T3CODE_TELEMETRY_ENABLED=false
+export DO_NOT_TRACK=1
+```
+
+注意点として、Dock / Spotlight、Windows のスタートメニュー、バックグラウンドサービス経由で起動するアプリは `~/.zshrc` や `~/.bashrc` を読み込まないことがよくあります。サービス実行時は `service.env` に書いて `t3 service restart` を実行し、WSL では Windows のユーザー環境変数に設定するか、次のポリシーファイルを使ってください。
+
+### 方法 3：マシン全体の `policy.json` を配置する
+
+マシン上の全ユーザーに一括適用したい場合、上流は[管理ポリシー](https://github.com/pingdotgg/t3code/blob/main/docs/user/managed-policy.md)をサポートしています。ポリシーファイルの配置先は次のとおりです。
+
+- **macOS:** `/Library/Application Support/T3Code/policy.json`
+- **Windows:** `C:\Program Files\T3Code\policy.json`
+- **Linux:** `/etc/t3code/policy.json`
+
+```json
+{
+  "schemaVersion": 1,
+  "organization": "Local",
+  "limits": {
+    "telemetry": false
+  }
+}
+```
+
+**重要：** 1 台のマシンで使用できるポリシーソースは **1 つだけ** です。すでにネイティブ管理ポリシー（macOS 構成プロファイルや Windows GPO / レジストリ）が適用されている環境へ `policy.json` を追加すると、T3 Code が起動しなくなります。既存ポリシーの有無を確認したうえで `t3 policy check policy.json` で検証し、T3 Code の再起動（または `t3 service restart`）後に `t3 policy show` で適用状態を確認してください。なお、マシンポリシーでは上記のモバイル Diagnostics スイッチ 2 つは制御されません。
+
+## オプトアウト設定だけでは不安が残る理由
+
+本家 T3 Code の新機能をリリース当日に使いたい場合、上記の設定・モバイルスイッチ・`policy.json` を適用して使うのは合理的な選択です。MIT ライセンスで基盤を公開してくれた T3 チームには私たちも深く感謝しています。
+
+一方で、プライバシー要件が厳しい個人開発者やチームにとっては、設定フラグ頼みの対策にはいくつか弱点があります。
+
+- **端末ごとの設定漏れ**：新しい PC・スマホ・WSL 環境をセットアップするたびに、ホスト設定やモバイルの 2 スイッチ、ポリシーファイルを適用し直す必要があります。
+- **送信経路が複数に分かれる**：ホストの利用分析、接続トレース、モバイルのクラッシュ・トレース診断が別々の設定に分散しています。
+- **コード上の保証がない**：送信コードがバイナリに残っている限り、アップデートや設定ミスで意図せず再開される可能性をゼロにはできません。
+
+Bottega でより明確な線引きをしたのは、まさにこの点にあります。
+
+## 「デフォルトでオフ」ではなく、コードから完全削除する
+
+Bottega は T3 Code のオープンソース・ハードフォークです。リポジトリの [`docs/bottega/privacy.md`](https://github.com/thinkingjimmy/bottega/blob/main/docs/bottega/privacy.md) では、**「デフォルトでオフにするだけでは約束を守れない」**と明記しています。サーバー、デスクトップ、Web、モバイル、リレーのすべてから送信コード自体を削除し、どの環境変数やビルドフラグでも有効化できない状態にしています。
+
+| 本家にある送信経路                                     | Bottega の対応                                              | 継続的な保護方法                                                  |
+| ------------------------------------------------------ | ----------------------------------------------------------- | ----------------------------------------------------------------- |
+| プロダクト分析（ターン数・モデル・ハッシュ化 ID など） | `apps/server/src/telemetry/` と `telemetryId` を削除        | 上流同期のたびに `scripts/bottega-sync.ts` が自動で取り込みを拒否 |
+| 接続・リレーのトレース送信                             | トレース計測と送信配線を削除                                | 同期拒否リストとコードレビューで再混入を防止                      |
+| モバイルのクラッシュ・エラー・起動レポート             | `infra/relay/src/mobileTelemetry/` とクライアント送信を削除 | モバイルおよびリレー全体で継続検証                                |
+| 開発者向けビルドキャッシュ送信                         | 上流キャッシュ送信を除外                                    | ビルド経路から完全に排除                                          |
+
+さらに、自動テスト（`apps/web/test/privacyNetwork.ts`）がテスト実行中の外部 HTTP / WebSocket 通信を監視しており、プライバシー仕様書に記載のない外部ホストへ通信しようとするとビルドが即座に失敗します。
+
+<Callout title="プロダクト本体と公式サイトの境界">
+  ゼロテレメトリーは Bottega
+  プロダクト本体（サーバー、デスクトップ、Web、モバイル、リレー）およびアプリ連携用ルート（`/auth/desktop/`、`/purchase/done/`、`/apps/install/`）に厳格に適用されます。一方、公開マーケティングサイト（`www.getbottega.app`）では通常のアクセス解析を使用する場合があり、この境界は[プライバシーポリシー](/ja/privacy-policy/)と仕様書に明記しています。
+</Callout>
+
+## Bottega でも機能上発生するネットワーク通信
+
+「ゼロテレメトリー」は、通常の機能通信まで隠すことではありません。Bottega は利用状況を開発元へ一切送信しませんが、ユーザーが選んだ機能を実行するために以下の通信は発生します。
+
+- **選択した AI プロバイダーへの通信**：プロンプトやコードは、ローカルにインストールして認証済みの公式 CLI（Claude Code、Codex、OpenCode、Kimi Code など）へ直接送られます。トークンの仲介や上乗せ課金は行いません。
+- **GitHub リリース確認**：デスクトップ版のアップデート確認、および許可リストにある公式テンプレート・App の取得時に GitHub を参照します。
+- **任意の Bottega Connect**：サインインしてスマホや別の PC と連携した場合のみ、リモート操作の通信が Bottega リレーを経由します（プロジェクトファイル自体はローカルディスクに留まります）。ローカル単独利用ではリレーは一切使われません。
+- **自己ホストのトレース出力（明示設定時のみ）**：設定画面で自分の OpenTelemetry レシーバー URL を入力するか、`T3CODE_OTLP_*_URL`・標準の `OTEL_EXPORTER_OTLP_*` 環境変数（設定画面より優先）を明示指定した場合にのみ、そのコレクターへトレース・メトリクス・ログを送信します。
+
+すべての外部通信は [`docs/bottega/privacy.md`](https://github.com/thinkingjimmy/bottega/blob/main/docs/bottega/privacy.md) に一覧化されており、オープンソースのコードと照合して確認できます。
+
+## T3 Code を続けるべきか、Bottega を試すべきか
+
+どちらもコアは MIT ライセンスで同じ高速なローカル基盤を共有しているため、重視するポイントで選ぶのが一番です。
+
+- **本家 T3 Code（設定または `policy.json` でホスト側テレメトリーを止め、あわせて各端末のモバイル Diagnostics もオフにする）が向いている人**：コードと Diff に特化した画面を好み、上流の新機能をリリース当日に使いたい場合。
+- **Bottega が向いている人**：コード削除と自動テストで保証されたゼロテレメトリーを求めつつ、チャットの隣で Canvas・ドキュメント・スライド・シートやローカルデータベース **Base** も一緒に扱いたい場合。
+
+詳しい違いは [Bottega と T3 Code の比較](/ja/compare/t3-code/) をご覧ください。テレメトリーやトークン上乗せに頼らず開発を続ける理由は[「なぜ Bottega は有料プランを用意しているのか」](/ja/blog/why-we-charge/)にまとめています。

@@ -1,0 +1,71 @@
+---
+title: 开源跨平台 Claude Code 与 Codex 桌面端 GUI
+metaTitle: 开源 Claude Code 与 Codex 桌面端 GUI（Mac / Windows / Linux）
+description: 当终端里同时跑多个 Claude Code、Codex、OpenCode 会话开始显得杂乱时，一款支持 macOS、Windows、Linux 的开源本地桌面 GUI 能带来可视化预览、Worktree 隔离、编辑器与手机远程控制——且零 Token 加价。
+metaDescription: 一款自研核心 MIT 开源、零遥测的跨平台桌面端 GUI（macOS / Windows / Linux），直接驱动本机 Claude Code、Codex、OpenCode 与 Kimi Code 官方 CLI，支持手机远程控制。
+date: 2026-12-29
+category: 工作流
+topic: workflow
+author: Jimmy
+readingTime: 5 分钟阅读
+---
+
+## 终端 CLI 很好用，但在哪些场景下桌面 GUI 明显更省力
+
+`claude`、`codex`、`opencode`、`kimi` 这类终端编码 Agent 之所以受欢迎，是因为它们快、贴近代码仓库，而且直接走你已有的官方订阅。
+
+但当你每天需要同时开三四条 Agent 线程干活时，纯终端界面很快会遇到几个明显瓶颈：
+
+- **盲审界面改动**：只靠终端里的文字 Diff 去判断排版、间距和交互状态，往往要多来回沟通好几轮。
+- **手动管多分支 Worktree 太繁琐**：同时在多个标签页里切分支、看状态、点命令审批，很容易看花眼。
+- **厂商官方桌面端的平台与生态限制**：很多开发者跨 Linux、Windows、macOS 工作，或者同时用 Claude Code、Codex、OpenCode，不想在每台电脑上各装一套闭源且绑定单一厂商的客户端。
+- **离开工位后很难跟进**：长任务跑到一半卡在审批，拿手机连 SSH 敲终端体验实在不好。
+
+一个真正为多 Agent 设计的开源桌面 GUI，能解决这些痛点，同时保留官方 CLI 的全部能力、不收任何 Token 差价。
+
+## 原生覆盖 macOS、Windows 与 Linux 三大桌面端
+
+Bottega 为三大桌面系统都提供开箱即用的安装包，共享同一套本地服务端与移动/网页端体验：
+
+| 平台               | 安装包格式                       | 说明                                               |
+| ------------------ | -------------------------------- | -------------------------------------------------- |
+| **macOS**          | Apple Silicon `.dmg`             | 已签名与公证的桌面端安装包                         |
+| **Windows**        | `x64` `.exe` 安装程序            | 原生本地桌面工作台                                 |
+| **Linux**          | `x86_64` `.AppImage`             | 便携单文件运行，适配 Ubuntu、Fedora、Arch 等发行版 |
+| **移动端与网页端** | iOS、Android（含折叠屏）与浏览器 | 通过可选的 Bottega Connect 远程操控本机电脑        |
+
+所有执行都直接在你的电脑上调用官方 CLI 和你自己的登录凭证，不走任何代理转发，也没有 Token 加价。
+
+## 好的多 Agent 桌面 GUI，不只是给终端套个聊天壳
+
+仅仅把 CLI 包进一个输入框远远不够。Bottega 重点补齐的是纯终端里最容易断层的工作流：
+
+1. **一套界面接入所有主流官方 CLI**：同时连接 Claude Code、Codex、OpenCode、Kimi Code 与本地 ACP Agent，在同一个侧边栏查看剩余配额圆环，并支持对话中途无损切换模型（详见[《如何同时搭配使用 Claude Code 和 Codex》](/zh-CN/blog/use-claude-code-and-codex-together/)）。
+2. **对话旁直接预览网页与测试模拟器**：在聊天旁打开内置浏览器面板，直接点选页面元素告诉 Agent 要改哪里；也可以并排运行 iOS/Android 模拟器直接点按交互并审查每步截图。
+3. **让产出活在聊天记录之外**：对话旁直接用 Open Artifact 编辑文档、PPT、电子表格和 Canvas 画布，并把结构化项目数据存进跨 Agent 共享的本地数据库 **Base**（提供 6 种视图）。
+4. **出门在外用手机远程操控电脑**：配合可选的[远程控制](/zh-CN/features/remote-control/)，在 iOS、Android 或折叠屏上就能审批命令、查看同步的画布和进度，代码与文件始终留在本机硬盘里。
+
+<BlogDemo
+  figure="remote-control"
+  caption="在手机上随时查看本机 Agent 进度、批准命令并继续派活，代码和执行始终留在你自己的电脑上。"
+/>
+
+5. **核心 MIT 开源，且彻底零遥测**：Bottega 自研核心以 MIT 协议开源（内置编辑器保留各自开源许可），产品分析、连接追踪与移动端崩溃上报均已从产品代码中删除并由自动化测试守卫（详见[《如何关闭 T3 Code 遥测》](/zh-CN/blog/disable-t3-code-telemetry/)）。
+
+## Bottega 与官方桌面端及 T3 Code 的核心对比
+
+| 维度                   | Bottega                                      | 厂商官方客户端（Claude Desktop / Codex App） | 上游原版 T3 Code                |
+| ---------------------- | -------------------------------------------- | -------------------------------------------- | ------------------------------- |
+| 支持的 Agent           | Claude Code、Codex、OpenCode、Kimi Code、ACP | 绑定单一厂商                                 | 多 Agent CLI                    |
+| 桌面平台支持           | macOS (Apple Silicon)、Windows、Linux        | 随厂商和发布渠道有所限制                     | macOS、Windows、Linux           |
+| 可视化编辑器与本地数据 | 内置 Canvas、文档、PPT、表格与本地 Base      | 偏对话预览或纯代码/Diff                      | 专注代码、Diff 与 Markdown 预览 |
+| 开源协议               | 自研核心 MIT（内置编辑器保留各自许可）       | 闭源                                         | 开源（MIT）                     |
+| 产品遥测               | 零追踪代码（代码删除 + 测试守卫）            | 包含厂商统计                                 | 包含产品分析、追踪与崩溃上报    |
+
+想看逐项细节，可以查看 [Bottega 对比 Claude Desktop](/zh-CN/compare/claude-desktop/)、[Bottega 对比 Codex App](/zh-CN/compare/codex-app/) 与 [Bottega 对比 T3 Code](/zh-CN/compare/t3-code/)。
+
+## 三步上手
+
+1. 前往 [GitHub Releases](https://github.com/thinkingjimmy/bottega/releases) 下载对应 macOS、Windows 或 Linux 的桌面安装包。
+2. 沿用本机已有登录：只要你的终端里已经能跑 `claude`、`codex`、`opencode` 或 `kimi`，Bottega 会自动识别，无需重新配置代理。
+3. **打开本地 Git 仓库或项目文件夹**：在 Git 仓库（或跟踪 Git 仓库的项目）中可用独立 Worktree 并行开发，同时结合 Base 本地数据与 [All-in-one](/zh-CN/features/why-all-in-one/) 全流程工作台。

@@ -205,7 +205,11 @@ test("static pagination routes, segment parsing, and page indicator handle valid
 });
 
 const SUPPLIED_COVER_SLUGS = [
+  "claude-code-visual-ui-review",
+  "disable-t3-code-telemetry",
   "how-i-build-with-bottega",
+  "open-source-gui-claude-code-codex",
+  "use-claude-code-and-codex-together",
   "why-all-in-one",
   "why-i-built-bottega",
   "why-multiple-ai-subscriptions",
@@ -266,11 +270,12 @@ test("published blog posts contain no draft placeholders across locales", () => 
   }
 });
 
-test("blog frontmatter parses metaDescription and updated dates and resolves related links", () => {
+test("blog frontmatter parses metaTitle, metaDescription, and updated dates and resolves related links", () => {
   const withOverrides = parseBlogMarkdown(
     "fixture-override",
     `---
 title: Fixture With Overrides
+metaTitle: Concise SERP Title
 description: Full in-page deck copy for readers.
 metaDescription: Concise SERP summary.
 date: 2026-01-10
@@ -283,6 +288,8 @@ readingTime: 3 min read
 ## Section one
 Body copy.`,
   );
+  assert.equal(withOverrides.title, "Fixture With Overrides");
+  assert.equal(withOverrides.metaTitle, "Concise SERP Title");
   assert.equal(withOverrides.description, "Full in-page deck copy for readers.");
   assert.equal(withOverrides.metaDescription, "Concise SERP summary.");
   assert.equal(withOverrides.date, "2026-01-10");
@@ -300,6 +307,7 @@ author: Jimmy
 
 Body copy.`,
   );
+  assert.equal(withFallback.metaTitle, withFallback.title);
   assert.equal(withFallback.metaDescription, withFallback.description);
   assert.equal(withFallback.updated, undefined);
 

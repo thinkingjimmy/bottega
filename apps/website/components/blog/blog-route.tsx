@@ -73,7 +73,7 @@ export function buildBlogRouteMetadata(locale: Locale, segments: readonly string
   return buildMetadata({
     locale,
     logicalPath: `/blog/${post.slug}/`,
-    title: post.title,
+    title: post.metaTitle,
     description: post.metaDescription,
     catalog,
     image: blogOpenGraphImage(post),

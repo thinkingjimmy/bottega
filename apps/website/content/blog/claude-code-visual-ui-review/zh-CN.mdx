@@ -1,0 +1,77 @@
+---
+title: 用 Claude Code 与 Codex 做可视化 UI 验收与测试
+metaTitle: Claude Code 视觉 UI 验收、真机模拟器与 Review UI 指南
+description: 告别只看代码 Diff 盲审界面：如何在 Bottega 中配合 Claude Code 与 Codex，用内置浏览器点选反馈、iOS/Android 真机模拟器与离线 UI Journey Review 画布完成端到端 UI 验收。
+metaDescription: 如何在 Claude Code 与 Codex 开发中做可视化 UI 测试与验收：内置浏览器预览、点选元素反馈、iOS/Android 模拟器与 Review UI 交互路径图完整实践。
+date: 2026-12-30
+category: 工作流
+topic: workflow
+author: Jimmy
+readingTime: 5 分钟阅读
+---
+
+## 为什么代码 Diff 和单元测试，依然拦不住 UI Bug
+
+现在 Claude Code 和 Codex 写 React 组件、调 CSS 布局、搭移动端页面都已经非常快了。但前端和客户端的界面问题依然隔三差五溜进 PR，原因很简单：**纯文字 Diff 根本看不出界面实际渲染成了什么样。**
+
+一次改动完全可能类型检查全绿、单元测试全过，却依然带着明显的界面缺陷上线：
+
+- 窄屏手机或折叠屏上的文案被截断、按钮挤换行；
+- 浮层遮挡、层级错乱、弹窗关闭后焦点跑偏；
+- 浅色模式看着顺眼，切到深色模式文字对比度直接糊掉；
+- 多步向导走到第三步时，意外清空了前面的选择状态。
+
+如果只在终端里跑 Agent，修这类问题就会变成低效循环：切浏览器看一眼、截张图粘贴回终端、费力描述“右上角第二个按钮偏左了”，等改完再重复一遍。
+
+## 在 Agent 旁边完成视觉验收的三个层次
+
+在 Bottega 里，视觉预览与验收面板直接摆在 Claude Code、Codex、OpenCode 或 Kimi Code 对话旁边，让你和 Agent 盯着同一块真实运行中的界面协作，而不是对着代码猜效果。
+
+<BlogDemo
+  figure="workflow"
+  caption="把需求文档、设计稿、实时预览和可视化 UI 验收摆在编码 Agent 旁边，在一个本地工作台里完成闭环。"
+/>
+
+### 1. 内置浏览器面板 + 直接点选元素反馈
+
+开发网页应用或官网页面时，直接在聊天旁边的内置浏览器面板打开本地 dev server：
+
+- Claude Code 或 Codex 改完文件，右侧实时看到渲染结果；
+- 不用费力用文字描述 CSS 选择器或位置，直接在画面上点中出问题的按钮、间距或导航栏，告诉 Agent 具体怎么调；
+- 你和 Agent 共用同一个浏览器标签页，自动化操作和你的手动点按完全同步。
+
+### 2. 对话旁直连 iOS 模拟器与 Android 模拟器
+
+写移动端应用时，纯终端 Agent 的割裂感更强——验证一处改动要在 Xcode、Android Studio 和终端之间反复切窗。
+
+Bottega 把本机（或远程 Mac 上）的 **iOS Simulator** 和 **Android Emulator** 直接嵌进聊天旁的 Device 面板：Agent 启动真实应用、执行点击和输入，你实时看着界面走完流程，每一步自动留存真实截图，不再需要手动截屏粘贴。
+
+### 3. Review UI 与离线 UI Journey Review 路径图
+
+小处间距微调，扫一眼实时浏览器或模拟器就够了；但如果改动涉及复杂交互——比如新手引导、多步表单、分支报错状态、窄屏适配或浅/深色双主题——可以用 Bottega 的 **Review UI（`/review-ui`）**。
+
+不用轻信 Agent 口头汇报“已经测过没问题”，Review UI 会驱动真实运行中的应用，生成一张**离线可交互的 UI Journey 路径图（UI Journey Review）**：
+
+- 按完整用户路径自动采集各个真实状态（桌面端、移动端、浅色/深色、边界态），汇总到同一张本地可缩放的审查画布上；
+- 一眼就能横向扫完整个流程，间距不统一、状态跳转异常或空态缺失立刻暴露；
+- 在画布上直接指向出问题的那一帧，交给 Claude Code 或 Codex 精准修改并复测，确认无误再提 PR。
+
+## 三种 AI 编程视觉测试方式对比
+
+| 方式                                        | 验收体验                                                 | 最适合的场景                            | 主要局限                                   |
+| ------------------------------------------- | -------------------------------------------------------- | --------------------------------------- | ------------------------------------------ |
+| 纯终端 CLI + 手动截图粘贴                   | 来回切窗、截屏、文字描述位置                             | 零星单点 CSS 微调                       | 反馈慢，多步流程和边界状态容易漏看         |
+| 无头 Playwright / 截图快照脚本              | 代码写完后在 CI 里跑静态对比                             | 持续集成防回归                          | 开发中途难以交互探索，不方便做设计细节微调 |
+| **Bottega 内置浏览器 + 模拟器 + Review UI** | 聊天旁实时预览、点选元素反馈、自动产出离线 UI Journey 图 | 网页与移动端交互打磨、PR 前完整路径验收 | 运行在 Bottega 本地桌面工作台中            |
+
+## 把视觉验收和跨模型代码审查串成闭环
+
+视觉验收和代码审查抓的是完全不同维度的 Bug，日常开 PR 前把两步连起来最稳：
+
+1. **先用 Claude Code 做界面与视觉打磨**：借助内置浏览器或真机模拟器把布局、交互和响应态调到位；
+2. **复杂流程跑一遍 Review UI**：扫完完整的 UI Journey 路径图，确认多状态与深浅色都没有疏漏；
+3. **最后把 Diff 交给 Codex 做独立代码审查**：用干净只读上下文核查调用链、边界逻辑和测试覆盖（完整搭配方法见[《如何同时搭配使用 Claude Code 和 Codex》](/zh-CN/blog/use-claude-code-and-codex-together/)）。
+
+## 延伸阅读
+
+想看视觉验收如何融入日常四阶段开发闭环，可以读[《我如何用 Bottega 打造产品》](/zh-CN/blog/how-i-build-with-bottega/)；也欢迎进一步了解 [All-in-one](/zh-CN/features/why-all-in-one/) 工作台、[开源跨平台 Claude Code 与 Codex 桌面端 GUI](/zh-CN/blog/open-source-gui-claude-code-codex/) 以及 [Bottega 对比 Claude Desktop](/zh-CN/compare/claude-desktop/)。

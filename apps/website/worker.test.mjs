@@ -86,6 +86,18 @@ test("renamed pages redirect directly to their localized canonical URLs", async 
       "https://www.getbottega.app/es/features/agents/",
       "https://www.getbottega.app/es/features/why-all-in-one/",
     ],
+    [
+      "https://www.getbottega.app/features/review-ui",
+      "https://www.getbottega.app/blog/claude-code-visual-ui-review/",
+    ],
+    [
+      "https://www.getbottega.app/features/review-ui/",
+      "https://www.getbottega.app/blog/claude-code-visual-ui-review/",
+    ],
+    [
+      "http://getbottega.app/zh-CN/features/review-ui?ref=gsc",
+      "https://www.getbottega.app/zh-CN/blog/claude-code-visual-ui-review/?ref=gsc",
+    ],
   ];
 
   for (const [input, expectedLocation] of cases) {

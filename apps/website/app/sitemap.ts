@@ -25,15 +25,15 @@ export const dynamic = "force-static";
 const ISO_DATE_RE = /\b(\d{4}-\d{2}-\d{2})\b/;
 
 const STATIC_LAST_MODIFIED = {
-  "/": "2026-12-22",
+  "/": "2026-12-31",
   "/pricing/": "2026-12-22",
   "/design-notes/": "2026-12-28",
   "/thanks/": "2026-12-03",
 } as const;
 
 const FEATURE_LAST_MODIFIED: Record<FeatureSlug, string> = {
-  "why-all-in-one": "2026-12-20",
-  "remote-control": "2026-12-22",
+  "why-all-in-one": "2026-12-31",
+  "remote-control": "2026-12-31",
 };
 
 function extractIsoDate(text: string, label: string): string {

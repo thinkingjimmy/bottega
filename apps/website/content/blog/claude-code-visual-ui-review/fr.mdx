@@ -1,0 +1,77 @@
+---
+title: Revue visuelle d’interface pour Claude Code et Codex
+metaTitle: Revue UI Claude Code, simulateur et tests visuels
+description: Comment inspecter et tester visuellement vos interfaces web, iOS et Android à côté de Claude Code et Codex grâce au navigateur intégré, aux simulateurs mobiles et aux cartes UI Journey Review hors ligne.
+metaDescription: Inspectez vos interfaces web, iOS et Android à côté de Claude Code et Codex : navigateur intégré, retour par clic sur élément, simulateurs et cartes Review UI.
+date: 2026-12-30
+category: Workflow
+topic: workflow
+author: Jimmy
+readingTime: 5 min de lecture
+---
+
+## Pourquoi les diffs de code et tests unitaires ratent encore des bugs d’interface
+
+Des agents comme Claude Code et Codex produisent désormais très vite des composants React, des feuilles CSS et des écrans mobiles. Pourtant, des régressions visuelles continuent d’atteindre les pull requests pour une raison simple : **un diff texte ne montre jamais ce qui s’affiche réellement à l’écran.**
+
+Une modification peut passer la compilation TypeScript et les tests unitaires tout en cassant :
+
+- un libellé tronqué sur petit écran ou smartphone pliable ;
+- un menu superposé, un `z-index` décalé ou une perte de focus après fermeture ;
+- un texte lisible en mode clair mais presque invisible en mode sombre ;
+- un parcours en plusieurs étapes dont l’étape 3 réinitialise un choix précédent.
+
+Dans un terminal seul, corriger ces défauts impose une boucle lente : basculer sur le navigateur, faire une capture d’écran, la coller dans le chat, décrire l’élément concerné, attendre l’édition, puis recommencer.
+
+## Trois niveaux de vérification visuelle juste à côté de votre Agent
+
+Dans Bottega, la prévisualisation et la revue visuelle vivent directement à côté de votre fil Claude Code, Codex, OpenCode ou Kimi Code, afin que vous et l’Agent observiez exactement la même application en cours d’exécution.
+
+<BlogDemo
+  figure="workflow"
+  caption="Gardez specs, maquettes, aperçus en direct et revue visuelle d’interface côte à côte avec votre Agent dans un seul espace local."
+/>
+
+### 1. Navigateur intégré avec retour direct par clic sur un élément
+
+Pour le web, ouvrez votre serveur local directement dans le panneau Navigateur intégré à côté du fil :
+
+- Observez chaque mise à jour visuelle dès que Claude Code ou Codex modifie les fichiers.
+- Cliquez directement sur le bouton, l’espacement ou l’en-tête à corriger au lieu de décrire des sélecteurs CSS par écrit.
+- Partagez le même onglet que l’Agent pour que vos clics manuels et ses vérifications restent synchronisés.
+
+### 2. Simulateur iOS et émulateur Android en direct à côté du chat
+
+Sur mobile, travailler uniquement en terminal oblige à jongler constamment entre Xcode, Android Studio et la ligne de commande.
+
+Bottega affiche votre **simulateur iOS** (local ou Mac distant) et votre **émulateur Android** dans le panneau Device, juste à côté de la discussion. L’Agent lance la vraie application, parcourt les écrans sous vos yeux et capture chaque étape sans copier-coller manuel.
+
+### 3. Review UI et cartes UI Journey Review hors ligne
+
+Pour une retouche d’espacement, un coup d’œil au navigateur ou au simulateur suffit. Pour les parcours complexes — onboarding, réglages multi-étapes, états d’erreur, largeurs étroites ou thèmes clair/sombre — Bottega propose **Review UI (`/review-ui`)**.
+
+Au lieu de croire l’Agent sur parole quand il affirme que « tout fonctionne », Review UI pilote l’application réelle et assemble une **carte interactive UI Journey hors ligne** :
+
+- Rassemble chaque capture réelle du parcours (bureau, mobile, mode clair, mode sombre, cas limites) sur un même canevas local zoomable.
+- Permet de balayer toute la séquence d’un regard pour repérer immédiatement décalages, transitions cassées ou états vides manquants.
+- Permet de pointer l’écran précis dans le chat afin que Claude Code ou Codex corrige puis revérifie l’état exact avant l’ouverture de la PR.
+
+## Comparer les approches de test visuel avec des Agents IA
+
+| Approche                                           | Inspection de l’UI                                                         | Idéal pour                                                      | Principal compromis                                       |
+| -------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------- |
+| Terminal CLI + captures manuelles                  | Bascule fenêtre, capture et collage à la main                              | Petite retouche CSS isolée                                      | Boucle lente ; états limites faciles à manquer            |
+| Scripts Playwright headless / snapshots            | Comparaison d’images en CI après coup                                      | Détecter les régressions en CI                                  | Peu pratique pour explorer et ajuster le design en direct |
+| **Navigateur + Simulateur + Review UI de Bottega** | Aperçu partagé en direct, clic sur élément et cartes UI Journey hors ligne | Finition web/mobile interactive et validation complète avant PR | Exécuté en local dans l’app bureau Bottega                |
+
+## Combiner revue visuelle et revue de code croisée
+
+La revue visuelle et la revue de code capturent deux familles de défauts différentes. Avant d’ouvrir une PR, la séquence suivante reste la plus fiable :
+
+1. **Affinez l’interface avec Claude Code** à l’aide du navigateur intégré ou du simulateur mobile.
+2. **Lancez Review UI** sur les parcours multi-étapes ou multi-thèmes pour parcourir toute la carte UI Journey.
+3. **Confiez le diff final à Codex** dans un contexte vierge pour vérifier les appelants, cas limites et tests (voir [Comment utiliser Claude Code et Codex ensemble](/fr/blog/use-claude-code-and-codex-together/)).
+
+## Pour aller plus loin
+
+Pour voir comment la revue visuelle s’intègre à tout mon cycle de développement, lisez [Comment je construis mes produits avec Bottega](/fr/blog/how-i-build-with-bottega/). Découvrez aussi l’espace [All-in-one](/fr/features/why-all-in-one/), notre [interface bureau open source pour Claude Code et Codex](/fr/blog/open-source-gui-claude-code-codex/) et [Bottega vs Claude Desktop](/fr/compare/claude-desktop/).

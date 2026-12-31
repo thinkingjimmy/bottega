@@ -1,0 +1,71 @@
+---
+title: Open-Source GUI for Claude Code and Codex
+metaTitle: Open-Source Claude Code & Codex GUI (Mac/Win/Linux)
+description: When running Claude Code, Codex, OpenCode, and Kimi Code in a terminal starts hitting limits, a cross-platform open-source desktop GUI adds visual diffs, worktrees, editors, and phone control—without token markups.
+metaDescription: Run official Claude Code, Codex, OpenCode, and Kimi Code CLIs in a desktop GUI (MIT core) on macOS, Windows, and Linux—with mobile remote control.
+date: 2026-12-29
+category: Workflow
+topic: workflow
+author: Jimmy
+readingTime: 5 min read
+---
+
+## When a terminal CLI shines—and where a GUI pays off
+
+Terminal coding agents such as `claude`, `codex`, `opencode`, and `kimi` won developers over for a good reason: they are fast, scriptable, and work directly against local repositories with your existing accounts.
+
+Once you run three or four agent sessions in parallel every day, though, pure terminal scrollback starts creating real drag:
+
+- **Reviewing visual changes blind:** Checking layout spacing, responsive states, or interactive demos from ANSI diff output alone wastes multiple back-and-forth turns.
+- **Managing parallel Git worktrees by hand:** Juggling branches, terminal tabs, and approval prompts across multiple tasks gets noisy fast.
+- **Platform gaps in first-party apps:** Many developers work across Linux, Windows, and macOS—or combine Claude Code with Codex and OpenCode—and do not want a closed-source, single-vendor wrapper on every machine.
+- **Stepping away from your desk:** When a long migration or test run pauses for approval, SSHing from a phone screen is tedious.
+
+A dedicated desktop GUI solves those friction points without forcing you to give up the official CLIs or pay token markups.
+
+## Cross-platform desktop support: macOS, Windows, and Linux
+
+Bottega ships native desktop builds across all three major desktop operating systems—backed by the same local server and web/mobile clients:
+
+| Platform         | Package format                           | Notes                                                                |
+| ---------------- | ---------------------------------------- | -------------------------------------------------------------------- |
+| **macOS**        | Apple Silicon `.dmg`                     | Signed and notarized desktop installer                               |
+| **Windows**      | `x64` `.exe` installer                   | Local desktop workspace for Windows workflows                        |
+| **Linux**        | `x86_64` `.AppImage`                     | Single portable desktop binary across Ubuntu, Fedora, Arch, and more |
+| **Mobile & Web** | iOS, Android (incl. foldables) & browser | Optional remote control for your desktop machine via Bottega Connect |
+
+Everything runs locally on your machine against the official CLI binaries and logins you already have—never through a bundled API proxy.
+
+## What a real multi-agent GUI adds beyond a terminal wrapper
+
+Putting a chat box in front of a CLI is not enough. Bottega is structured around the workflows that actually break down in plain terminals:
+
+1. **One workspace for every official CLI:** Connect Claude Code, Codex, OpenCode, Kimi Code, and local ACP agents side by side, see remaining usage rings in one sidebar, and switch Agents mid-thread without losing context (see [How to Use Claude Code and Codex Together](/blog/use-claude-code-and-codex-together/)).
+2. **Visual preview and simulator testing beside chat:** Open a built-in Browser panel right next to your conversation to click an element on screen and tell the Agent exactly what to adjust, or run live iOS/Android simulators beside Chat to interact directly and review captured screenshots.
+3. **Deliverables that outlive chat logs:** Edit Docs, Slides, Sheets, and Design Canvas boards directly beside the thread via Open Artifact, and keep structured project data in **Base** (six local views shared across Agents).
+4. **Control your computer from your phone:** With optional [Remote Control](/features/remote-control/), approve tool commands, review synced Canvas boards, and send follow-ups from iOS, Android, or foldables while your project files stay on your desktop disk.
+
+<BlogDemo
+  figure="remote-control"
+  caption="Monitor active local Agents, approve commands, and review progress from your phone while execution and files remain on your computer."
+/>
+
+5. **Open-source core with zero telemetry:** Bottega’s own core is MIT-licensed (bundled editors keep their own licenses), and analytics, connection traces, and mobile crash reports are deleted from the product codebase rather than hidden behind opt-out toggles (see [How to Disable T3 Code Telemetry](/blog/disable-t3-code-telemetry/)).
+
+## How Bottega compares to first-party apps and T3 Code
+
+| Capability                | Bottega                                      | First-party desktop apps (Claude Desktop / Codex App) | Upstream T3 Code                           |
+| ------------------------- | -------------------------------------------- | ----------------------------------------------------- | ------------------------------------------ |
+| Supported Agents          | Claude Code, Codex, OpenCode, Kimi Code, ACP | Single vendor per app                                 | Multi-agent CLIs                           |
+| Desktop platforms         | macOS (Apple Silicon), Windows, Linux        | Varies by vendor and release channel                  | macOS, Windows, Linux                      |
+| Visual editors & local DB | Built-in Canvas, Docs, Slides, Sheets & Base | Artifacts preview or code/diff focus                  | Code, diffs & Markdown preview             |
+| License                   | MIT core (bundled editors keep own licenses) | Closed source                                         | Open source (MIT)                          |
+| Telemetry in product      | Zero tracking code (deleted & test-guarded)  | Vendor analytics                                      | Includes analytics, traces & crash reports |
+
+For detailed side-by-side comparisons, see [Bottega vs Claude Desktop](/compare/claude-desktop/), [Bottega vs Codex App](/compare/codex-app/), and [Bottega vs T3 Code](/compare/t3-code/).
+
+## Get started in three steps
+
+1. **Download the desktop installer** for macOS, Windows, or Linux from [GitHub Releases](https://github.com/thinkingjimmy/bottega/releases).
+2. **Use your existing CLI logins**—if `claude`, `codex`, `opencode`, or `kimi` already works in your terminal, Bottega picks it up automatically with zero token markup.
+3. **Open a Git repository or local folder**—for Git repositories (or projects tracking Git repositories), run parallel threads in isolated worktrees, organize work in Base and visual editors, or explore the full [All-in-one](/features/why-all-in-one/) workflow.

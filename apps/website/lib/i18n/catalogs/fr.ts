@@ -10,7 +10,7 @@ import type { en } from "./en.ts";
 
 export const fr = {
   meta: {
-    siteTitle: "Bottega — Espace de travail pour agents IA",
+    siteTitle: "Bottega — Espace local IA pour Claude Code & Codex",
     siteDescription:
       "Utilisez Codex, Claude Code, Kimi Code et OpenCode dans un seul espace de bureau. Gardez vos abonnements, créez des apps et conservez vos données en local.",
     socialImageAlt:
@@ -1245,17 +1245,17 @@ export const fr = {
     onThisPage: "Sur cette page",
     sidebarNavigation: "Documentation des fonctions",
     "why-all-in-one": {
-      metaTitle: "All-in-one — Espace IA de la spec à la mise en ligne",
+      metaTitle: "Espace tout-en-un pour Claude Code & Codex — De la spec au lancement",
       metaDescription:
-        "Créez une application de randonnée avec votre Agent dans Bottega. Modifiez le cahier des charges, testez le prototype, relisez le code, analysez les données et montez une vidéo.",
+        "Utilisez Claude Code, Codex, OpenCode et Kimi Code dans un espace local avec Docs, Design Canvas, Simulateur, Tableur et Base, de la spec à la mise en ligne.",
       label: "All-in-one",
       menuCopy: "Du premier brouillon à la mise en ligne.",
       deck: "Docs, Tableau blanc, Design, Simulateur, Tableur et Motion s’ouvrent juste à côté du chat.",
     },
     "remote-control": {
-      metaTitle: "Contrôle à distance — Pilotez vos Agents depuis mobile",
+      metaTitle: "Piloter Claude Code & Codex depuis mobile — Agents locaux",
       metaDescription:
-        "Connectez-vous au même compte Bottega pour relier PC et mobile : approuvez les commandes, consultez Canvas et gardez vos fichiers en local.",
+        "Contrôlez Claude Code, Codex, OpenCode et Kimi Code sur votre ordinateur depuis iOS, Android ou smartphone pliable : approuvez les commandes tout en gardant vos fichiers en local.",
       label: "Contrôle à distance",
       menuCopy: "Suivez le travail du Mac depuis votre téléphone ou tablette.",
       title: "Essayez le contrôle à distance avec le bilan de juin",
