@@ -23,12 +23,13 @@ export const zhCN = {
     dark: "深色",
   },
   nav: {
-    menu: "网站导航",
+    menu: "菜单",
     features: "功能",
     pricing: "定价",
     designNotes: "设计细节",
     designNotesCopy: "放大看一看，模型选择器里的细节。",
     compare: "Bottega 和其他工具有什么不同？",
+    compareShort: "产品对比",
     artwork: {
       ask: "输入问题",
       effort: "推理强度",

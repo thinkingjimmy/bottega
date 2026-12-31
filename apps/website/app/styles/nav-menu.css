@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the shared site tokens and header geometry from tokens.css and base.css
- * [OUTPUT]: Styles the illustrated Features dropdown, comparison link, and compact site navigation.
+ * [OUTPUT]: Styles the illustrated desktop dropdown and the grouped mobile menu with a nested Features disclosure.
  * [POS]: Shared site-header navigation menu stylesheet loaded globally via app/globals.css
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -41,7 +41,7 @@
 }
 .nav-trigger:hover,
 .nav-menu[open] .nav-trigger {
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  background-color: color-mix(in srgb, var(--ink) 5%, transparent);
   color: var(--ink);
 }
 .nav-trigger > svg {
@@ -123,7 +123,6 @@
 }
 
 .nav-compare[aria-current="page"],
-.nav-menu-compact-links a[aria-current="page"],
 .nav-feature[aria-current="page"] strong {
   text-decoration: underline var(--ink-3);
   text-underline-offset: 4px;
@@ -238,54 +237,7 @@
   }
 }
 
-@media (max-width: 640px) {
-  .site-header .nav-menu {
-    flex: none;
-    height: 36px;
-  }
-
-  .site-header .nav-trigger {
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    padding: 0;
-    color: var(--ink);
-  }
-
-  .nav-trigger-label,
-  .nav-trigger > svg {
-    display: none;
-  }
-
-  .nav-trigger-compact {
-    display: flex;
-  }
-
-  .nav-menu-compact-links {
-    display: flex;
-    border-top: 1px solid var(--line);
-  }
-
-  .nav-menu-compact-links li {
-    flex: auto;
-  }
-
-  .nav-menu-compact-links a {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 46px;
-    padding: 0 6px;
-    color: var(--ink-2);
-    font-size: 13px;
-  }
-
-  .nav-menu-compact-links strong {
-    font-weight: 500;
-  }
-}
-
-@media (max-width: 689px) {
+@media (640px < width <= 689px) {
   .nav-menu-panel {
     max-width: 448px;
     margin-inline-end: 0;
@@ -338,6 +290,137 @@
     gap: 8px;
     padding-inline: 14px;
     font-size: 12.5px;
+  }
+}
+
+@media (max-width: 640px) {
+  .nav-menu,
+  .nav-trigger {
+    height: 44px;
+  }
+
+  .nav-trigger {
+    gap: 6px;
+    padding-inline: 12px 10px;
+    border-block: 4px solid transparent;
+    border-radius: 12px;
+    background-clip: padding-box;
+    color: var(--ink);
+    font-size: 16px;
+    letter-spacing: -0.024em;
+  }
+
+  .nav-trigger > svg {
+    width: 17px;
+    height: 17px;
+    stroke-width: 2.5;
+  }
+
+  .nav-trigger-label,
+  .nav-feature-grid,
+  .nav-compare {
+    display: none;
+  }
+
+  .nav-trigger-compact,
+  .nav-menu-compact-links {
+    display: block;
+  }
+
+  .site-header:has(.nav-menu[open])::before {
+    pointer-events: auto;
+    touch-action: none;
+  }
+
+  .nav-menu-panel {
+    top: 100%;
+    inset-inline: 0;
+    max-height: calc(100svh - var(--site-header-height) - 8px);
+    padding: 0 22px 14px;
+    border: 0;
+    border-radius: 0 0 22px 22px;
+    box-shadow: var(--shadow);
+  }
+
+  .nav-menu-compact-links > li {
+    border-top: 1px solid var(--line);
+  }
+
+  .nav-compact-row,
+  .nav-feature-link {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    border-radius: 9px;
+    cursor: pointer;
+    outline-offset: -3px;
+  }
+
+  .nav-compact-row {
+    justify-content: space-between;
+    min-height: 55px;
+    margin-inline: -8px;
+    padding: 8px;
+    font: 510 24px/1.2 var(--font-display);
+    letter-spacing: -0.046em;
+  }
+
+  .nav-compact-row > svg {
+    flex: none;
+    color: var(--ink-3);
+  }
+
+  .nav-feature-toggle {
+    position: relative;
+    width: 14px;
+    height: 2px;
+    margin-inline: 4px;
+    border-radius: 1px;
+    background: currentColor;
+  }
+
+  .nav-feature-toggle::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: inherit;
+    transform: rotate(90deg);
+  }
+
+  details[open] > summary .nav-feature-toggle::after {
+    transform: rotate(0);
+  }
+
+  .nav-menu-compact-links details ul {
+    padding-block: 3px 7px;
+  }
+
+  .nav-feature-link {
+    min-height: 44px;
+    padding-inline: 8px;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.021em;
+  }
+
+  .nav-feature-link svg {
+    flex: none;
+    color: var(--ink-2);
+  }
+
+  .nav-menu-compact-links :is(a, summary):is(:focus-visible, :active) {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+
+  @media (hover: hover) {
+    .nav-menu-compact-links :is(a, summary):hover {
+      background: color-mix(in srgb, var(--ink) 6%, transparent);
+    }
+  }
+
+  .nav-menu-compact-links :is([aria-current="page"], [data-section-active="true"]) {
+    color: var(--cobalt-ink);
   }
 }
 

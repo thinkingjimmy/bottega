@@ -24,12 +24,13 @@ export const es = {
     dark: "oscuro",
   },
   nav: {
-    menu: "Menú del sitio",
+    menu: "Menú",
     features: "Funciones",
     pricing: "Precios",
     designNotes: "Detalles de diseño",
     designNotesCopy: "Mira de cerca los controles que usas a diario.",
     compare: "¿En qué se diferencia Bottega?",
+    compareShort: "Comparar",
     artwork: {
       ask: "Pregunta algo",
       effort: "Esfuerzo",

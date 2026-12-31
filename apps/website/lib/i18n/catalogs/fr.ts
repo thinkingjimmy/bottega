@@ -24,12 +24,13 @@ export const fr = {
     dark: "sombre",
   },
   nav: {
-    menu: "Menu du site",
+    menu: "Menu",
     features: "Fonctions",
     pricing: "Tarifs",
     designNotes: "Détails de conception",
     designNotesCopy: "Les détails des commandes que vous utilisez au quotidien.",
     compare: "Qu’est-ce qui distingue Bottega ?",
+    compareShort: "Comparer",
     artwork: {
       ask: "Votre question",
       effort: "Effort",

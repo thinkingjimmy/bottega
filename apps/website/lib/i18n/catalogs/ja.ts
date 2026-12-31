@@ -24,12 +24,13 @@ export const ja = {
     dark: "ダーク",
   },
   nav: {
-    menu: "サイトメニュー",
+    menu: "メニュー",
     features: "機能",
     pricing: "料金",
     designNotes: "デザインの工夫",
     designNotesCopy: "毎日使うモデル選択画面の工夫を紹介します。",
     compare: "Bottega と他のツールの違いは？",
+    compareShort: "比較",
     artwork: {
       ask: "質問を入力",
       effort: "推論の強度",

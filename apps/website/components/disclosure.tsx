@@ -2,7 +2,7 @@
 
 /**
  * [INPUT]: Uses React effects/refs; trigger and panel markup arrive as server-rendered children
- * [OUTPUT]: Exports Disclosure with outside-click and Escape dismissal, optional arrow navigation and optional hover opening.
+ * [OUTPUT]: Exports Disclosure with outside-click and Escape dismissal, optional arrow navigation through links and nested groups, and optional hover opening.
  * [POS]: Shared client behavior for site navigation, download platforms and language selection.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -22,16 +22,16 @@ function navigateMenu(event: ReactKeyboardEvent<HTMLDetailsElement>) {
 
   event.preventDefault();
   menu.open = true;
-  const links = Array.from(menu.querySelectorAll<HTMLAnchorElement>("a[href]")).filter(
-    (link) => link.getClientRects().length > 0,
-  );
+  const items = Array.from(
+    menu.querySelectorAll<HTMLElement>("a[href], :scope details > summary"),
+  ).filter((item) => item.getClientRects().length > 0);
   if (fromTrigger || key === "Home" || key === "End") {
-    links.at(key === "ArrowUp" || key === "End" ? -1 : 0)?.focus();
+    items.at(key === "ArrowUp" || key === "End" ? -1 : 0)?.focus();
     return;
   }
   const step = key === "ArrowLeft" || key === "ArrowUp" ? -1 : 1;
-  const current = links.findIndex((link) => link === target);
-  links.at((current + step) % links.length)?.focus();
+  const current = items.findIndex((item) => item === target);
+  items.at((current + step) % items.length)?.focus();
 }
 
 export function Disclosure({
@@ -121,6 +121,13 @@ export function Disclosure({
       ref={ref}
       suppressHydrationWarning
       onKeyDown={navigateLinks ? navigateMenu : undefined}
+      onToggle={(event) => {
+        const menu = event.currentTarget;
+        if (!navigateLinks || menu.open || event.target !== menu) return;
+        for (const group of menu.querySelectorAll<HTMLDetailsElement>("details[open]")) {
+          group.open = false;
+        }
+      }}
       onBlur={(event) => {
         if (
           navigateLinks &&
