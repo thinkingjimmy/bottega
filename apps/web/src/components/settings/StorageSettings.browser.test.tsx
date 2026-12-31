@@ -25,6 +25,8 @@ const state = vi.hoisted(() => ({
   run: vi.fn(),
   update: vi.fn(),
   report: null as StorageCleanupReport | null,
+  // bottega: Track per-environment capability to verify all-environments gating for Fast worktree checkout.
+  fastWorktreeCheckoutEnvs: new Set<string>(["env-a", "env-b"]),
 }));
 
 vi.mock(import("../../state/server"), async (original) => {
@@ -61,6 +63,8 @@ vi.mock(import("./SettingsScopeContext"), async (original) => ({
             storageCleanup: true,
             storageCleanupRun: true,
             settledWorktreeCleanup: true,
+            // bottega: Expose fastWorktreeCheckout capability per mocked environment.
+            fastWorktreeCheckout: state.fastWorktreeCheckoutEnvs.has(environmentId),
           },
         },
       },
@@ -135,6 +139,8 @@ function setup() {
     sources: {},
   }));
   state.report = null;
+  // bottega: Reset per-environment fastWorktreeCheckout capability between tests.
+  state.fastWorktreeCheckoutEnvs = new Set(["env-a", "env-b"]);
   state.run.mockReset();
   state.update.mockReset();
 }
@@ -304,13 +310,21 @@ it("groups all worktree cleanup controls in a single Cleanup section inside Adva
     </RegistryProvider>,
   );
 
-  // Cleanup controls stay folded inside Advanced by default.
+  // bottega: Cleanup and fast worktree checkout controls stay folded inside Advanced by default.
   expect(screen.container.querySelector("#storage-worktrees")).toBeNull();
   await expect
     .element(screen.getByRole("heading", { name: "Delete worktrees with deleted threads" }))
     .not.toBeInTheDocument();
+  await expect
+    .element(screen.getByRole("switch", { name: "Fast worktree checkout" }))
+    .not.toBeInTheDocument();
 
   await userEvent.click(screen.getByRole("button", { name: "Advanced" }));
+
+  // bottega: Fast worktree checkout sits inside Advanced when every machine in scope supports it.
+  await expect
+    .element(screen.getByRole("switch", { name: "Fast worktree checkout" }))
+    .toBeInTheDocument();
 
   const cleanupHeadings = Array.from(screen.container.querySelectorAll("h2, h3")).filter(
     (heading) => heading.textContent?.trim() === "Cleanup",
@@ -329,4 +343,17 @@ it("groups all worktree cleanup controls in a single Cleanup section inside Adva
   ]) {
     expect(cleanupSection.textContent).toContain(title);
   }
+
+  // bottega: Hide Fast worktree checkout when only one of the machines in scope supports it.
+  state.fastWorktreeCheckoutEnvs = new Set(["env-a"]);
+  await screen.rerender(
+    <RegistryProvider>
+      <WorktreesSettingsPanel key="mixed" />
+    </RegistryProvider>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Advanced" }));
+  await expect.element(screen.getByRole("heading", { name: "Submodules" })).toBeInTheDocument();
+  await expect
+    .element(screen.getByRole("switch", { name: "Fast worktree checkout" }))
+    .not.toBeInTheDocument();
 });
