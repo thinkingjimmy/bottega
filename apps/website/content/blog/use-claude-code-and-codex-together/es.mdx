@@ -2,6 +2,7 @@
 title: Cómo usar Claude Code y Codex juntos
 metaTitle: Usar Claude Code y Codex juntos en un solo espacio de trabajo
 description: Un flujo de trabajo práctico para combinar Claude Code y OpenAI Codex en el mismo repositorio: repartir UI, depuración y revisión de código sin copiar contexto entre terminales.
+summary: Reparte el trabajo y pide a otro modelo que revise los cambios en el mismo proyecto.
 metaDescription: Flujo práctico para usar Claude Code y Codex juntos en un mismo repositorio: cambio de modelo a mitad de hilo, worktrees paralelos y revisión cruzada.
 date: 2026-12-30
 category: Flujo de trabajo
@@ -10,7 +11,7 @@ author: Jimmy
 readingTime: 5 min de lectura
 ---
 
-## Por qué combinar Claude Code y Codex supera elegir solo uno
+## Por qué combinar Claude Code y Codex supera elegir solo uno {/* toc: Por qué combinar ambos */}
 
 Para quien desarrolla software a diario con Agentes, el debate ya no es “Claude Code o Codex”. Cada herramienta brilla de verdad en una mitad distinta del trabajo:
 
@@ -20,7 +21,7 @@ Para quien desarrolla software a diario con Agentes, el debate ya no es “Claud
 
 Lo difícil no es pagar dos planes, sino combinarlos sin pasarte el día copiando y pegando contexto entre dos terminales.
 
-## Dónde falla usar dos CLI en terminales separados
+## Dónde falla usar dos CLI en terminales separados {/* toc: Dos terminales */}
 
 Abrir `claude` en una pestaña y `codex` en otra sobre el mismo repositorio genera tres roces casi de inmediato:
 
@@ -28,7 +29,7 @@ Abrir `claude` en una pestaña y `codex` en otra sobre el mismo repositorio gene
 2. **El impuesto de empezar de cero:** cuando Claude Code termina la UI pero aparece un fallo de pruebas complejo que quieres pasar a Codex, cambiar de ventana te obliga a resumir diez turnos a mano.
 3. **Especificaciones y cuotas dispersas:** el plan queda en un historial, los diffs en otro y el consumo restante en paneles distintos.
 
-## Tres patrones diarios que funcionan de verdad
+## Tres patrones diarios que funcionan de verdad {/* toc: Tres flujos de trabajo */}
 
 En Bottega, las CLI oficiales (`claude`, `codex`, además de OpenCode y Kimi Code) conviven en un mismo espacio local usando las suscripciones que ya pagas, sin proxy ni recargos. En la práctica, tres patrones cubren casi todo.
 
@@ -61,7 +62,7 @@ Antes de abrir un pull request:
 2. Pasa el diff a Codex en un hilo de solo lectura y contexto limpio para rastrear invocaciones y casos límite sin las suposiciones del autor.
 3. Contrasta cada hallazgo con el código fuente: corrige los fallos reales con cambios mínimos y descarta falsos positivos con evidencia.
 
-## Cómo configurarlo en 3 minutos
+## Cómo configurarlo en 3 minutos {/* toc: Configuración */}
 
 Bottega ejecuta directamente las CLI oficiales instaladas en tu ordenador, sin revender tokens:
 
@@ -77,6 +78,6 @@ Bottega ejecuta directamente las CLI oficiales instaladas en tu ordenador, sin r
 | Documentos y datos compartidos | Perdidos en historiales distintos   | Docs, Canvas, Hojas y Base locales compartidos entre Agentes  |
 | Coste y privacidad             | Suscripciones oficiales             | App de escritorio local gratuita, núcleo MIT, cero telemetría |
 
-## Seguir leyendo
+## Recursos relacionados
 
 Para ver cómo funciona el relevo de contexto por debajo, lee [Por qué sirve cambiar de Agente a mitad de un hilo](/es/blog/why-switching-agents-matters/) y [Por qué mantengo varias suscripciones de IA a la vez](/es/blog/why-multiple-ai-subscriptions/). También puedes comparar clientes oficiales en [Bottega vs Codex App](/es/compare/codex-app/), [Bottega vs Claude Desktop](/es/compare/claude-desktop/) y ver el flujo completo [All-in-one](/es/features/why-all-in-one/).
