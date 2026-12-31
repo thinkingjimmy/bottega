@@ -2,6 +2,7 @@
 title: Cómo desactivar la telemetría de T3 Code
 metaTitle: Desactivar telemetría en T3 Code o usar un fork sin rastreo
 description: Cómo desactivar la telemetría en T3 Code oficial desde Ajustes de escritorio, Diagnostics móvil, variables de entorno y policy.json, y por qué Bottega elimina analítica, trazas y reportes de fallos directamente del código.
+summary: Cómo desactivar la telemetría de T3 Code y cuándo se conecta Bottega a la red.
 metaDescription: Guía para apagar la telemetría de T3 Code (Ajustes, Diagnostics móvil, variables y policy.json) y cómo Bottega elimina todo rastreo directamente en el código.
 date: 2026-12-31
 category: Privacidad
@@ -10,7 +11,7 @@ author: Jimmy
 readingTime: 5 min de lectura
 ---
 
-## Cómo desactivar la telemetría en T3 Code oficial
+## Cómo desactivar la telemetría en T3 Code oficial {/* toc: Desactivar la telemetría */}
 
 Si ya usas [T3 Code](https://github.com/pingdotgg/t3code) y quieres seguir con la versión oficial sin enviar analítica, trazas de conexión ni reportes de fallos, sigue las opciones oficiales descritas en la [guía de telemetría de T3 Code](https://github.com/pingdotgg/t3code/blob/main/docs/user/telemetry.md).
 
@@ -52,7 +53,7 @@ Para aplicar el bloqueo a todos los usuarios locales del equipo, T3 Code documen
 
 **Importante:** Usa solo **una** fuente de política por equipo. Si ya existe una política nativa (perfil de configuración en macOS o GPO / registro en Windows), añadir además un archivo `policy.json` impide que T3 Code arranque. Comprueba antes si hay políticas existentes, valida el archivo con `t3 policy check policy.json`, reinicia T3 Code (o ejecuta `t3 service restart`) y verifica con `t3 policy show`. Ten en cuenta que la política de equipo no apaga los dos interruptores de Diagnostics en el móvil.
 
-## Por qué muchos desarrolladores buscan un fork sin telemetría
+## Por qué muchos desarrolladores buscan un fork sin telemetría {/* toc: Por qué eliminarla */}
 
 Si tu prioridad es recibir cada novedad de T3 Code el mismo día de su lanzamiento, desactivar los ajustes de escritorio y móvil o desplegar `policy.json` es el camino más rápido. Agradecemos de verdad al equipo de T3 haber abierto esta base bajo licencia MIT.
 
@@ -64,7 +65,7 @@ Aun así, depender de interruptores de opt-out deja varios huecos prácticos en 
 
 Por esa razón trazamos una línea más firme en Bottega.
 
-## Cero telemetría por eliminación, no por interruptor
+## Cero telemetría por eliminación, no por interruptor {/* toc: Quitar el código */}
 
 Bottega es un fork open source de T3 Code. Nuestra regla en [`docs/bottega/privacy.md`](https://github.com/thinkingjimmy/bottega/blob/main/docs/bottega/privacy.md) es clara: **“desactivado por defecto” no basta.** El código que reporta actividad al fabricante se elimina del producto (servidor, escritorio, web, móvil y relay) para que ninguna variable de entorno, flag de compilación o ajuste pueda volver a activarlo.
 
@@ -85,7 +86,7 @@ Además de borrar ese código, Bottega ejecuta una auditoría automatizada de re
   privacidad](/es/privacy-policy/).
 </Callout>
 
-## Qué tráfico sí sale de tu equipo en Bottega
+## Qué tráfico sí sale de tu equipo en Bottega {/* toc: Conexiones de red */}
 
 Hablar de “cero telemetría” nunca debe ocultar las conexiones necesarias para que la herramienta funcione. Nada reporta tu actividad a Bottega; las peticiones funcionales van solo a los destinos que exige cada función que decides usar:
 
@@ -96,7 +97,7 @@ Hablar de “cero telemetría” nunca debe ocultar las conexiones necesarias pa
 
 Cada destino externo está listado paso a paso en [`docs/bottega/privacy.md`](https://github.com/thinkingjimmy/bottega/blob/main/docs/bottega/privacy.md) para que puedas auditarlo directamente contra el código abierto.
 
-## ¿Seguir con T3 Code o probar Bottega?
+## ¿Seguir con T3 Code o probar Bottega? {/* toc: Qué herramienta elegir */}
 
 Ambos proyectos tienen núcleo MIT y comparten el mismo motor rápido de orquestación local:
 

@@ -2,6 +2,7 @@
 title: 如何关闭 T3 Code 遥测
 metaTitle: 如何关闭 T3 Code 遥测，或换用零遥测开源分支
 description: 完整说明如何在原版 T3 Code 中通过桌面设置、移动端 Diagnostics、环境变量和 policy.json 关闭遥测与追踪，以及为什么 Bottega 选择在代码层面彻底删除统计、连接追踪与崩溃上报。
+summary: 如何关闭各端遥测，以及 Bottega 仍会在什么情况下联网。
 metaDescription: 详细整理关闭 T3 Code 遥测的桌面设置、移动端开关、环境变量与 policy.json 方法，并说明 Bottega 如何在代码层彻底移除遥测并用测试守卫隐私。
 date: 2026-12-31
 category: 隐私
@@ -10,7 +11,7 @@ author: Jimmy
 readingTime: 5 分钟阅读
 ---
 
-## 如何在原版 T3 Code 中关闭遥测
+## 如何在原版 T3 Code 中关闭遥测 {/* toc: 关闭 T3 Code 遥测 */}
 
 如果你正在使用上游原版 [T3 Code](https://github.com/pingdotgg/t3code)，希望关闭产品分析、连接追踪和崩溃上报，可以按照 [T3 Code 官方遥测文档](https://github.com/pingdotgg/t3code/blob/main/docs/user/telemetry.md) 分端配置。
 
@@ -52,7 +53,7 @@ export DO_NOT_TRACK=1
 
 **注意**：每台机器只能保留**一种**策略来源。如果设备上已经存在系统级托管策略（如 macOS 配置描述文件或 Windows GPO / 注册表策略），再额外放置 `policy.json` 会导致 T3 Code 拒绝启动。写入前请先确认没有既有托管策略，用 `t3 policy check policy.json` 校验格式，重启 T3 Code（或执行 `t3 service restart`）后用 `t3 policy show` 确认生效。此外，策略文件不会自动关闭上面提到的两个移动端 Diagnostics 开关。
 
-## 为什么仍有不少人想找零遥测分支
+## 为什么仍有不少人想找零遥测分支 {/* toc: 为什么要零遥测 */}
 
 如果你希望第一时间体验 T3 Code 上游发布的最新功能，按上述步骤在设置、移动端和 `policy.json` 中关闭遥测继续用原版是最省事的选择。我们非常感谢 T3 团队以 MIT 协议开源了这套优秀的底座。
 
@@ -64,7 +65,7 @@ export DO_NOT_TRACK=1
 
 这也是我们在做 Bottega 时立下更严格底线的原因。
 
-## 不是“默认关闭”，而是在代码里彻底删除
+## 不是“默认关闭”，而是在代码里彻底删除 {/* toc: 移除统计代码 */}
 
 Bottega 是 T3 Code 的开源硬分支。我们在 [`docs/bottega/privacy.md`](https://github.com/thinkingjimmy/bottega/blob/main/docs/bottega/privacy.md) 里写得很明确：**“默认关闭”不算守住承诺。** 负责向开发者上报用户行为的代码不能留在产品里（覆盖服务端、桌面端、网页端、移动端和 Relay），确保没有任何环境变量、编译开关或设置能把它重新打开。
 
@@ -82,7 +83,7 @@ Bottega 是 T3 Code 的开源硬分支。我们在 [`docs/bottega/privacy.md`](h
   Relay），以及官网中面向客户端回调的功能页（`/auth/desktop/`、`/purchase/done/`、`/apps/install/`）。公开的官网营销页面（`www.getbottega.app`）会使用常规网站访问统计，这一边界在[隐私政策](/zh-CN/privacy-policy/)和仓库隐私文档中均有公开说明。
 </Callout>
 
-## Bottega 中哪些网络请求仍然会发出
+## Bottega 中哪些网络请求仍然会发出 {/* toc: 哪些操作需要联网 */}
 
 “零遥测”不等于隐瞒正常功能所需的网络连接。在 Bottega 中，没有任何数据会用来向我们上报你的使用习惯，而正常功能触发的网络请求完全公开可查：
 
@@ -93,7 +94,7 @@ Bottega 是 T3 Code 的开源硬分支。我们在 [`docs/bottega/privacy.md`](h
 
 每一条出站连接都逐项记录在 [`docs/bottega/privacy.md`](https://github.com/thinkingjimmy/bottega/blob/main/docs/bottega/privacy.md) 中，随时可以对照开源代码审计。
 
-## 应该继续用 T3 Code，还是换用 Bottega？
+## 应该继续用 T3 Code，还是换用 Bottega？ {/* toc: 如何选择 */}
 
 两者的核心代码都基于 MIT 开源协议，共用同一套高速本地编排引擎，按你的实际需求选就好：
 

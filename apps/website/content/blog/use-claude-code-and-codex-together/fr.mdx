@@ -2,6 +2,7 @@
 title: Comment utiliser Claude Code et Codex ensemble
 metaTitle: Utiliser Claude Code et Codex ensemble dans un seul espace
 description: Méthode concrète pour associer Claude Code et OpenAI Codex sur le même dépôt : répartir interface, débogage et revue de code sans copier-coller votre contexte entre plusieurs terminaux.
+summary: Partager le travail et confier la revue du code à un autre modèle.
 metaDescription: Workflow pratique pour utiliser Claude Code et Codex ensemble sur un dépôt : partage des tâches, bascule en cours de fil, worktrees parallèles et revue croisée.
 date: 2026-12-30
 category: Workflow
@@ -10,7 +11,7 @@ author: Jimmy
 readingTime: 5 min de lecture
 ---
 
-## Pourquoi associer Claude Code et Codex plutôt que choisir un seul outil
+## Pourquoi associer Claude Code et Codex plutôt que choisir un seul outil {/* toc: Pourquoi les associer */}
 
 Pour quiconque livre du code chaque jour avec des Agents, la question n’est plus vraiment « Claude Code ou Codex ? ». Chaque outil excelle sur une moitié différente du travail :
 
@@ -20,7 +21,7 @@ Pour quiconque livre du code chaque jour avec des Agents, la question n’est pl
 
 La vraie friction n’est pas le prix de deux abonnements, mais la perte de contexte lorsqu’on jongle entre deux terminaux séparés.
 
-## Les limites de deux CLI dans des terminaux séparés
+## Les limites de deux CLI dans des terminaux séparés {/* toc: Deux terminaux */}
 
 Lancer `claude` dans un onglet et `codex` dans un autre sur le même dépôt fait vite apparaître trois problèmes :
 
@@ -28,7 +29,7 @@ Lancer `claude` dans un onglet et `codex` dans un autre sur le même dépôt fai
 2. **Coût de reprise à zéro :** quand Claude Code a posé l’interface mais bloque sur un test complexe que vous voulez confier à Codex, changer de fenêtre oblige à résumer dix tours de discussion à la main.
 3. **Spécifications et quotas dispersés :** les plans restent dans un historique, les diffs dans un autre, et les quotas restants dans des tableaux de bord séparés.
 
-## Trois workflows quotidiens qui fonctionnent vraiment
+## Trois workflows quotidiens qui fonctionnent vraiment {/* toc: Trois façons de travailler */}
 
 Dans Bottega, vos CLI officielles (`claude`, `codex`, mais aussi OpenCode et Kimi Code) tournent dans un seul espace local avec vos abonnements existants, sans proxy ni marge. Trois schémas couvrent presque tous les besoins.
 
@@ -61,7 +62,7 @@ Avant d’ouvrir une PR :
 2. Confiez le diff à Codex dans un fil de revue en lecture seule au contexte vierge pour vérifier les appelants et les cas limites.
 3. Vérifiez chaque remarque dans le code source et corrigez les vrais bugs par petits diffs propres.
 
-## Mise en place en 3 minutes
+## Mise en place en 3 minutes {/* toc: Mise en place */}
 
 Bottega pilote directement les CLI officielles installées sur votre poste, sans revendre de tokens :
 
@@ -77,6 +78,6 @@ Bottega pilote directement les CLI officielles installées sur votre poste, sans
 | Documents & données partagés | Dispersés dans des historiques séparés       | Docs, Canvas, Tableur et Base locaux partagés entre Agents    |
 | Coût et confidentialité      | Abonnements officiels                        | App bureau locale gratuite, cœur MIT, zéro télémétrie         |
 
-## Pour aller plus loin
+## Ressources utiles
 
 Pour voir comment fonctionne le relais de contexte sous le capot, lisez [Pourquoi changer d’Agent en cours de fil est utile](/fr/blog/why-switching-agents-matters/) et [Pourquoi je m’abonne à plusieurs offres d’IA en parallèle](/fr/blog/why-multiple-ai-subscriptions/). Vous pouvez aussi comparer Bottega aux clients propriétaires sur [Bottega vs Codex App](/fr/compare/codex-app/), [Bottega vs Claude Desktop](/fr/compare/claude-desktop/) et [All-in-one](/fr/features/why-all-in-one/).

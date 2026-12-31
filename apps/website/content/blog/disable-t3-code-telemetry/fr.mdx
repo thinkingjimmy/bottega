@@ -2,6 +2,7 @@
 title: Comment désactiver la télémétrie de T3 Code
 metaTitle: Désactiver la télémétrie de T3 Code ou choisir un fork sans suivi
 description: Comment couper la télémétrie dans T3 Code via les réglages bureau, Diagnostics mobile, les variables d’environnement et policy.json — et pourquoi Bottega supprime analytique, traces et rapports de plantage directement dans le code.
+summary: Où désactiver la télémétrie de T3 Code et quand Bottega accède au réseau.
 metaDescription: Guide pour désactiver la télémétrie T3 Code (réglages bureau, Diagnostics mobile, variables et policy.json) et comment Bottega supprime tout suivi dans le code.
 date: 2026-12-31
 category: Confidentialité
@@ -10,7 +11,7 @@ author: Jimmy
 readingTime: 5 min de lecture
 ---
 
-## Couper la télémétrie dans T3 Code officiel
+## Couper la télémétrie dans T3 Code officiel {/* toc: Désactiver la télémétrie */}
 
 Si vous utilisez déjà [T3 Code](https://github.com/pingdotgg/t3code) et souhaitez le conserver sans envoyer d’analytique, de traces réseau ni de rapports de plantage, suivez les réglages officiels détaillés dans le [guide de télémétrie de T3 Code](https://github.com/pingdotgg/t3code/blob/main/docs/user/telemetry.md).
 
@@ -52,7 +53,7 @@ Pour verrouiller la télémétrie à l’échelle de la machine, T3 Code documen
 
 **Important :** N’utilisez qu’une **seule** source de stratégie par machine. Si une stratégie native existe déjà (profil de configuration macOS ou GPO / registre Windows), l’ajout d’un fichier `policy.json` empêche T3 Code de démarrer. Vérifiez les sources existantes, validez le fichier avec `t3 policy check policy.json`, redémarrez T3 Code (ou exécutez `t3 service restart`), puis contrôlez avec `t3 policy show`. Notez que la stratégie machine ne désactive pas les deux interrupteurs Diagnostics sur mobile.
 
-## Pourquoi certains utilisateurs préfèrent un fork sans télémétrie
+## Pourquoi certains utilisateurs préfèrent un fork sans télémétrie {/* toc: Pourquoi la supprimer */}
 
 Si vous voulez recevoir chaque nouvelle fonctionnalité de T3 Code dès le jour de sa sortie, appliquer ces réglages bureau/mobile ou `policy.json` est la voie la plus directe. Nous remercions sincèrement l’équipe T3 d’avoir partagé ce socle sous licence MIT.
 
@@ -64,7 +65,7 @@ En pratique, un simple mécanisme d’opt-out laisse toutefois trois limites pou
 
 C’est précisément pour cela que Bottega adopte une règle plus stricte.
 
-## Zéro télémétrie par suppression, pas par réglage
+## Zéro télémétrie par suppression, pas par réglage {/* toc: Supprimer le code */}
 
 Bottega est un fork open source de T3 Code. Notre règle dans [`docs/bottega/privacy.md`](https://github.com/thinkingjimmy/bottega/blob/main/docs/bottega/privacy.md) est directe : **« désactivé par défaut » ne suffit pas.** Le code qui envoie des événements d’usage est retiré du produit (serveur, bureau, web, mobile et relais) afin qu’aucune variable d’environnement, option de build ou réglage ne puisse le réactiver.
 
@@ -85,7 +86,7 @@ En plus de cette suppression, Bottega exécute un test automatisé de confidenti
   confidentialité](/fr/privacy-policy/).
 </Callout>
 
-## Ce qui quitte tout de même votre machine dans Bottega
+## Ce qui quitte tout de même votre machine dans Bottega {/* toc: Accès au réseau */}
 
 Dire « zéro télémétrie » ne consiste pas à masquer le trafic réseau nécessaire au fonctionnement. Rien n’est envoyé pour mesurer votre usage, tandis que les requêtes fonctionnelles vont uniquement là où vos actions l’exigent :
 
@@ -96,7 +97,7 @@ Dire « zéro télémétrie » ne consiste pas à masquer le trafic réseau néc
 
 Chaque flux sortant est détaillé ligne par ligne dans [`docs/bottega/privacy.md`](https://github.com/thinkingjimmy/bottega/blob/main/docs/bottega/privacy.md), vérifiable directement dans le dépôt open source.
 
-## Rester sur T3 Code ou passer à Bottega ?
+## Rester sur T3 Code ou passer à Bottega ? {/* toc: Quel outil choisir */}
 
 Les deux projets reposent sur un cœur MIT et le même moteur d’orchestration local :
 

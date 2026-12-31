@@ -2,6 +2,7 @@
 title: Visual UI Review for Claude Code and Codex
 metaTitle: Claude Code UI Review, Simulator & Visual Testing
 description: How to visually test and review web, iOS, and Android UI changes alongside Claude Code and Codex—using an integrated Browser panel, live mobile simulators, and offline UI Journey Review maps.
+summary: Check the interface in a browser or simulator and point to the exact spot to fix.
 metaDescription: Inspect web and iOS/Android UI changes beside Claude Code and Codex with built-in Browser preview, element click feedback, and Review UI Journey maps.
 date: 2026-12-30
 category: Workflow
@@ -10,7 +11,7 @@ author: Jimmy
 readingTime: 5 min read
 ---
 
-## Why code diffs and unit tests still miss UI bugs
+## Why code diffs and unit tests still miss UI bugs {/* toc: What tests miss */}
 
 Coding agents like Claude Code and Codex have become remarkably fast at writing React components, CSS layouts, and mobile screens. Yet frontend regressions still slip into pull requests every week—for one simple reason: **text diffs cannot show you what rendered on screen.**
 
@@ -23,7 +24,7 @@ A change can pass typecheck and unit tests while still shipping:
 
 When you only work in a terminal, fixing those bugs turns into a slow loop: switch to your browser, take a screenshot, paste it into chat, describe which element looks wrong, wait for an edit, and repeat.
 
-## Three layers of visual UI review beside your Agent
+## Three layers of visual UI review beside your Agent {/* toc: Three layers of review */}
 
 In Bottega, visual verification sits right next to your Claude Code, Codex, OpenCode, or Kimi Code thread—so both you and the Agent look at the real running interface instead of guessing from diffs.
 
@@ -56,7 +57,7 @@ Instead of reading an Agent’s summary claiming “everything works,” Review 
 - Lets you scan the full visual sequence at a glance so spacing mismatches, broken transitions, or missing empty states jump out immediately.
 - Lets you point directly to any captured frame in chat so Claude Code or Codex fixes the exact state and re-verifies it before you open a PR.
 
-## Comparing visual testing setups for AI coding agents
+## Comparing visual testing setups for AI coding agents {/* toc: Compare testing setups */}
 
 | Approach                                    | How you inspect UI                                                                      | Best for                                                            | Main tradeoff                                                           |
 | ------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------- |
@@ -64,7 +65,7 @@ Instead of reading an Agent’s summary claiming “everything works,” Review 
 | Headless Playwright / snapshot scripts      | CI pass/fail diff images after code is written                                          | Catching regressions in CI                                          | Hard to explore interactively or give pinpoint design feedback mid-task |
 | **Bottega Browser + Simulator + Review UI** | Live shared preview, click-to-comment feedback, and offline UI Journey maps beside Chat | Interactive web & mobile UI polish plus pre-PR journey verification | Runs locally in Bottega desktop workspace                               |
 
-## Pairing visual UI review with cross-model code review
+## Pairing visual UI review with cross-model code review {/* toc: Pair with code review */}
 
 Visual verification and code review catch completely different classes of bugs. In daily work, combining both before opening a pull request works reliably:
 
@@ -72,6 +73,6 @@ Visual verification and code review catch completely different classes of bugs. 
 2. **Run Review UI** on multi-step or cross-theme flows to inspect the complete UI Journey map and catch subtle layout slips.
 3. **Run a clean-context logic review with Codex** on the final diff so a second model traces callers, edge cases, and tests without carrying the author’s assumptions (see [How to Use Claude Code and Codex Together](/blog/use-claude-code-and-codex-together/)).
 
-## Keep reading
+## Related resources
 
 To see how visual review fits into a complete four-stage daily shipping loop, read [How I Build Products with Bottega](/blog/how-i-build-with-bottega/). You can also explore the full [All-in-one](/features/why-all-in-one/) workspace, our [Open-Source GUI for Claude Code and Codex](/blog/open-source-gui-claude-code-codex/), or compare Bottega with first-party tools in [Bottega vs Claude Desktop](/compare/claude-desktop/).
