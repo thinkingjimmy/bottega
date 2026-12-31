@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Localized design notes, category definitions, and the dates and times of the sample conversation.
- * [OUTPUT]: Shared category helpers, cover illustrations, and the two indexes into the 13-turn sample conversation.
+ * [OUTPUT]: Picker playback, shared category helpers, cover illustrations, and sample conversation indexes.
  * [POS]: Example content and filter metadata for the Design Details page.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -14,6 +14,13 @@ const DESIGN_NOTE_CATEGORIES = ["composer", "reading"] as const;
 export type DesignNoteCategory = (typeof DESIGN_NOTE_CATEGORIES)[number];
 export type DesignNoteFilter = "all" | DesignNoteCategory;
 export type DesignNoteId = "model-picker" | "prompt-stash" | "image-stack" | "thread-directory";
+
+export type ComparisonSide = "original" | "bottega";
+
+export function modelPickerSide(seconds: number, selected?: ComparisonSide): ComparisonSide {
+  // The lower panel starts tracing the Bottega path at 3.6s in both portrait clips.
+  return selected ?? (seconds < 3.6 ? "original" : "bottega");
+}
 
 interface DesignNoteItem {
   readonly id: DesignNoteId;

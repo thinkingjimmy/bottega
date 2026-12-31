@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The English design notes, shared section metadata, and the dated sample used by both indexes.
- * [OUTPUT]: Checks category filtering, hash resolution, and that past days fold while today keeps per-turn marks.
+ * [OUTPUT]: Checks picker playback, category filtering, hash resolution, and grouping of past turns.
  * [POS]: Functional coverage for the website's Design Details page logic.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -14,9 +14,20 @@ import {
   directorySnapshot,
   filterDesignNoteIds,
   getActiveDesignNoteCategories,
+  modelPickerSide,
   parseDesignNoteFilter,
 } from "./design-notes.ts";
 import { en } from "./i18n/catalogs/en.ts";
+
+test("the picker follows the recorded paths unless the viewer selects a product", () => {
+  assert.equal(modelPickerSide(1.8), "original");
+  assert.equal(modelPickerSide(3.5), "original");
+  assert.equal(modelPickerSide(3.7), "bottega");
+  assert.equal(modelPickerSide(11.8), "bottega");
+  assert.equal(modelPickerSide(1.8, "bottega"), "bottega");
+  assert.equal(modelPickerSide(8, "original"), "original");
+  assert.equal(modelPickerSide(0), "original");
+});
 
 test("past days fold into one mark each while today's questions keep individual marks", () => {
   const days = directoryDays("en", en.designNotes);

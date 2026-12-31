@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The shared product sidebar, composer, deck and the status of a slide edit.
- * [OUTPUT]: The desktop workspace and the handheld layouts of the same Orbit thread.
+ * [OUTPUT]: Desktop and handheld layouts of the Orbit thread, with an inline Mac label on small screens.
  * [POS]: Device views inside the Remote Control demo.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -34,19 +34,6 @@ export function Desktop() {
   ];
   return (
     <div className="desk-page">
-      <div className="desk-chrome">
-        <span className="traffic" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
-        <span className="desk-doc">
-          <SlidesIcon /> {copy.slides}
-        </span>
-        <small>
-          <Stroke d={D.monitor} /> {chrome.device}
-        </small>
-      </div>
       <div
         className="window at-hero-window"
         data-focus={focus}
@@ -143,24 +130,6 @@ export function Desktop() {
             </button>
           </div>
           <Deck />
-        </div>
-      </div>
-      <div className="compact-book">
-        <span aria-hidden="true" className="mini-page">
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
-        </span>
-        <div>
-          <small>
-            <Stroke d={D.monitor} size={14} /> {chrome.device}
-          </small>
-          <b>
-            {progress === "running" ? copy.updating : copy.slides}
-            {progress === "done" ? " · +25%" : ""}
-          </b>
         </div>
       </div>
     </div>
@@ -304,7 +273,7 @@ export function Handheld({
   setView: (v: View) => void;
   send: () => void;
 }) {
-  const { copy } = usePresentation();
+  const { copy, chrome } = usePresentation();
   const reading = view !== "thread",
     expanded = view === "expanded";
   const shape = device === "fold" && turned ? "phone" : device;
@@ -358,7 +327,15 @@ export function Handheld({
               >
                 <Stroke d={D.x} width={1.75} />
               </button>
-              <b>{copy.slides}</b>
+              <b>
+                {copy.slides}
+                {device === "phone" && (
+                  <small className="reading-device">
+                    <Stroke d={D.monitor} size={11} />
+                    {chrome.device}
+                  </small>
+                )}
+              </b>
               {!compact && !expanded ? (
                 <button
                   type="button"

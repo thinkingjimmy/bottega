@@ -6,14 +6,9 @@
  */
 
 import "@/app/styles/pages/design-notes.css";
-import Image from "next/image";
-import {
-  DESIGN_NOTE_ITEMS,
-  directoryDays,
-  directorySnapshot,
-  type DesignNoteId,
-} from "@/lib/design-notes";
+import { DESIGN_NOTE_ITEMS, directoryDays, directorySnapshot } from "@/lib/design-notes";
 import { getCatalog, type Locale } from "@/lib/i18n";
+import { Comparison } from "../design-notes/comparison";
 import { DesignNotesShowcase, type DesignNoteSlot } from "../design-notes/design-notes-showcase";
 import { ImageStackComparison } from "../design-notes/image-stack-comparison";
 import { ModelPickerComparison } from "../design-notes/model-picker-comparison";
@@ -22,7 +17,6 @@ import { ThreadDirectoryComparison } from "../design-notes/thread-directory-comp
 import { DownloadButton } from "../download";
 import { DownloadSection } from "../download-section";
 import { featuresFor } from "../features/catalog";
-import { AgentLogo, T3CodeMark } from "../icons";
 import { SiteFooter } from "../site-footer";
 import { SiteHeader } from "../site-header";
 import { PageStructuredData } from "./structured-data";
@@ -101,15 +95,13 @@ export function DesignNotesPageView({ locale }: { locale: Locale }) {
             <h2 id={heading}>{copy.title}</h2>
             <p>{copy.rationale}</p>
           </div>
-          <div
-            className="design-comparison"
-            role="group"
-            aria-labelledby={heading}
-            data-markdown-ignore="true"
-          >
-            <ComparisonLabels id={id} original={copy.original} bottega={copy.bottega} />
-            <div className="design-demo">{demo}</div>
-          </div>
+          {id === "model-picker" ? (
+            demo
+          ) : (
+            <Comparison id={id} copy={copy}>
+              {demo}
+            </Comparison>
+          )}
         </section>
       ),
     };
@@ -146,47 +138,6 @@ export function DesignNotesPageView({ locale }: { locale: Locale }) {
       <div className="content">
         <SiteFooter locale={locale} logicalPath={logicalPath} catalog={catalog} />
       </div>
-    </>
-  );
-}
-
-function ComparisonLabels({
-  id,
-  original,
-  bottega,
-}: {
-  id: DesignNoteId;
-  original: string;
-  bottega: string;
-}) {
-  const codex = id === "thread-directory";
-  return (
-    <>
-      <input
-        className="design-choice"
-        type="radio"
-        id={`${id}-original`}
-        name={id}
-        value="original"
-      />
-      <label className="design-product" htmlFor={`${id}-original`}>
-        {codex ? <AgentLogo backend="codex" size={18} /> : <T3CodeMark />}
-        {codex ? "Codex" : "T3 Code"}
-        <span>{original}</span>
-      </label>
-      <input
-        className="design-choice"
-        type="radio"
-        id={`${id}-bottega`}
-        name={id}
-        value="bottega"
-        defaultChecked
-      />
-      <label className="design-product" htmlFor={`${id}-bottega`}>
-        <Image src="/mark.png" alt="" width={18} height={18} />
-        Bottega
-        <span>{bottega}</span>
-      </label>
     </>
   );
 }
