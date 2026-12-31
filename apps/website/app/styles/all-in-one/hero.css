@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Homepage type rules, artwork and product frame styles.
- * [OUTPUT]: Layered document and poster behind an interactive editor, plus shared canvas controls.
+ * [OUTPUT]: Responsive hero copy, layered document and poster, interactive editor and shared canvas controls.
  * [POS]: All-in-one feature styles.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -393,7 +393,7 @@
 }
 @media (max-width: 860px) {
   .at-hero .hero-intro {
-    padding: 72px 10px 0;
+    padding: 72px 24px 0;
   }
   .at-hero .hero-intro h1 {
     font-size: clamp(25px, 7.25vw, 48px);
