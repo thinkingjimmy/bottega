@@ -138,17 +138,23 @@ export function shouldPreserveCachedRelayTokenOnSocketFailure(
   return !staleRelayDescriptor && error._tag === "RemoteEnvironmentAuthTimeoutError";
 }
 
+/** The host never judged the token: no answer came, or only the tunnel's own error page. */
+export const isUndelivered = (error: RemoteEnvironmentAuthError | ConnectionAttemptError) =>
+  error._tag === "RemoteEnvironmentAuthTimeoutError" ||
+  error._tag === "RemoteEnvironmentAuthFetchError" ||
+  (error._tag === "RemoteEnvironmentAuthUndeclaredStatusError" && error.status >= 500);
+
 /**
- * After minting a fresh Relay token, only evict it if the host or tunnel explicitly rejected
- * the token or returned an undeclared HTTP status (e.g. 503/530), not on transient timeouts/fetch errors.
+ * After minting a fresh Relay token, only evict it if the host explicitly rejected the token or
+ * returned an undeclared HTTP status, not when the request never reached it.
  */
-export function shouldEvictMintedRelayTokenOnSocketFailure(error: {
-  readonly _tag: string;
-}): boolean {
+export function shouldEvictMintedRelayTokenOnSocketFailure(
+  error: RemoteEnvironmentAuthError | ConnectionAttemptError,
+): boolean {
   return (
     error._tag === "ConnectionBlockedError" ||
     error._tag === "EnvironmentAuthInvalidError" ||
-    error._tag === "RemoteEnvironmentAuthUndeclaredStatusError"
+    (error._tag === "RemoteEnvironmentAuthUndeclaredStatusError" && !isUndelivered(error))
   );
 }
 
@@ -340,11 +346,7 @@ export const tryDirectConnectTokenRenewal = Effect.fn(
       return yield* mapRemoteDpopEnvironmentError(failure, "relay");
     }
     if (failure._tag === "EnvironmentAuthInvalidError") return "rejected";
-    return failure._tag === "RemoteEnvironmentAuthTimeoutError" ||
-      failure._tag === "RemoteEnvironmentAuthFetchError" ||
-      (failure._tag === "RemoteEnvironmentAuthUndeclaredStatusError" && failure.status >= 500)
-      ? "unreachable"
-      : "bootstrap";
+    return isUndelivered(failure) ? "unreachable" : "bootstrap";
   }
   const lifetime = yield* connectTokenLifetime(accessResult.success, startedAt);
   // A rolling downgrade must go through relay authorization again.
@@ -416,6 +418,8 @@ export const recoverDirectDpopWebSocketFailure = Effect.fn(
   readonly reauthorizeDpop: (params: {
     readonly expectedEnvironmentId: EnvironmentId;
     readonly rejectedAccessToken: string;
+    /** The tunnel never delivered the token, so the host did not reject it. */
+    readonly undelivered: boolean;
     readonly directEndpoint?: { readonly httpBaseUrl: string; readonly wsBaseUrl: string };
   }) => Effect.Effect<
     Omit<PreparedConnection, "target"> & { readonly descriptor?: ExecutionEnvironmentDescriptor },
@@ -495,6 +499,7 @@ export const recoverDirectDpopWebSocketFailure = Effect.fn(
   const fresh = yield* input.reauthorizeDpop({
     expectedEnvironmentId: prepared.environmentId,
     rejectedAccessToken: auth.accessToken,
+    undelivered: isRelayTarget && isUndelivered(failure),
     ...(!isRelayTarget ? { directEndpoint: { httpBaseUrl: prepared.httpBaseUrl, wsBaseUrl } } : {}),
   });
   const compatibilityError =

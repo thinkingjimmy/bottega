@@ -64,6 +64,7 @@ import {
   canReuseCachedRelayDescriptor,
   recoverDirectDpopWebSocketFailure,
   resolveDirectDpopWebSocketConnection as resolveBottegaDirectDpopWebSocketConnection,
+  isUndelivered,
   shouldEvictMintedRelayTokenOnSocketFailure,
   shouldPreserveCachedRelayTokenOnSocketFailure,
   tryDirectConnectTokenRenewal,
@@ -624,6 +625,11 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
       }),
   });
   const getDpopToken = connectTokens.get;
+  // bottega: The note is kept with the grant's token, under the same lock as its renewals.
+  const markTunnelFailed = (issued: IssuedDpopToken & { readonly grant: ConnectGrant }) =>
+    tokenLock.withPermits(1)(
+      connectTokens.markTunnelFailed(issued.grant, issued.token.endpoint.httpBaseUrl),
+    );
   const refuseConnectAccess = (
     authorization: PreparedHttpAuthorization,
     error: ConnectionAttemptError,
@@ -950,11 +956,14 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
           return yield* mapDpopSocketError(cachedSocket.failure, connectionMethod);
         }
         yield* connectTokens.check(selected.grant);
+        // bottega: A token that never reached the host stays usable on direct addresses.
+        const undelivered = isUndelivered(cachedSocket.failure);
+        if (undelivered) yield* markTunnelFailed(selected);
         selected = yield* getDpopToken(
           {
             ...request,
             expectedGrant: selected.grant,
-            rejectedAccessToken: selected.token.accessToken,
+            ...(undelivered ? {} : { rejectedAccessToken: selected.token.accessToken }),
           },
           "dial",
         );
@@ -967,8 +976,17 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
           yield* connectTokens.refuse(selected.grant, error);
           return yield* error;
         }
-        // bottega: Keep freshly minted Relay tokens across transient ws-ticket timeouts/network blips.
+        // bottega: An error page of the tunnel gives up on the tunnel, not on the token.
         if (
+          endpoint === undefined &&
+          !selected.token.connectRenewalCapped &&
+          socket.failure._tag === "RemoteEnvironmentAuthUndeclaredStatusError" &&
+          isUndelivered(socket.failure)
+        ) {
+          yield* markTunnelFailed(selected);
+        }
+        // bottega: Keep freshly minted Relay tokens across transient ws-ticket timeouts/network blips.
+        else if (
           socket.failure._tag === "ConnectionBlockedError" ||
           (endpoint === undefined &&
             !selected.token.connectRenewalCapped &&
@@ -1063,11 +1081,19 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
         reauthorizeDpop: Effect.fnUntraced(function* ({
           expectedEnvironmentId,
           rejectedAccessToken,
+          undelivered,
           directEndpoint,
         }) {
+          // bottega: Without a grant the token cannot carry the note, so it is replaced as if refused.
+          const delivered = !undelivered || !grant;
+          if (!delivered) {
+            yield* tokenLock.withPermits(1)(
+              connectTokens.markTunnelFailed(grant, prepared.httpBaseUrl),
+            );
+          }
           const result = yield* authorizeDpop({
             expectedEnvironmentId,
-            rejectedAccessToken,
+            ...(delivered ? { rejectedAccessToken } : {}),
             ...(grant ? { expectedGrant: grant } : {}),
             ...(directEndpoint !== undefined ? { directEndpoint } : {}),
           });

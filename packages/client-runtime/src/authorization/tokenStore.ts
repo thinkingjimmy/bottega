@@ -18,6 +18,8 @@ export class RemoteDpopAccessToken extends Schema.Class<RemoteDpopAccessToken>(
   accessToken: Schema.String,
   expiresAtEpochMs: Schema.Number,
   dpopThumbprint: Schema.String,
+  /** Its tunnel gave no answer, so only direct addresses still use it. */
+  tunnelFailed: Schema.optionalKey(Schema.Boolean),
   // bottega: Persist the verified HTTPS descriptor alongside the Connect token to skip cold-start descriptor RTTs.
   descriptor: Schema.optionalKey(ExecutionEnvironmentDescriptor),
   // bottega: Keep the login, verified tunnel and host check tied to this exact credential.

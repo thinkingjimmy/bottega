@@ -516,6 +516,30 @@ describe("Spec: Authorization, DPoP Renewal, and Relay Auth", () => {
         Auth.expectCounts(box, { wsTicketFetchesDelta: 0, origin: lanEndpoint.httpBaseUrl }),
         Auth.expectDpopCache(box, { relaySameAs: "before-impostor" }),
         Auth.setIdentity(box, null, { origin: lanEndpoint.httpBaseUrl }),
+
+        // Without internet the tunnel never delivers the token, so the LAN still takes it.
+        Auth.setRelay(box, { connectFault: { kind: "unavailable" } }),
+        Story.Connection.setEndpoint(box, { httpNetworkError: true }),
+        Auth.authorize(box, { mode: "dpop", expectFailure: {} }),
+        Auth.authorize(box, {
+          mode: "dpop",
+          directEndpoint: lanEndpoint,
+          expectHttpBaseUrl: lanEndpoint.httpBaseUrl,
+        }),
+        Story.Connection.setEndpoint(box, { httpNetworkError: false }),
+
+        // One the host refused over the tunnel is not used again, over the LAN either.
+        Auth.setRelay(box, { connectFault: null }),
+        Auth.authorize(box, { mode: "dpop" }),
+        Auth.setRelay(box, { connectFault: { kind: "unavailable" } }),
+        Auth.setHostFault(box, {
+          wsTicket: { status: 401, credentialFailureReason: "session_expired", once: true },
+          tokenExchange: { networkError: true },
+        }),
+        Auth.rememberCounts(box, { origin: lanEndpoint.httpBaseUrl }),
+        Auth.authorize(box, { mode: "dpop", expectFailure: {} }),
+        Auth.authorize(box, { mode: "dpop", directEndpoint: lanEndpoint, expectFailure: {} }),
+        Auth.expectCounts(box, { wsTicketFetchesDelta: 0, origin: lanEndpoint.httpBaseUrl }),
       );
     },
   );
