@@ -740,6 +740,7 @@ export const WS_METHODS = {
   appsRestore: "apps.restore",
   appsResolveAiSelections: "apps.resolveAiSelections",
   appsAiCall: "apps.aiCall",
+  // bottega: Task consent uses the same app access as launch.
   appsResolveAgent: "apps.resolveAgent",
   appsAgentRun: "apps.agentRun",
   appsGetSettings: "apps.getSettings",
@@ -4231,6 +4232,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsAppsRestoreRpc,
   WsAppsResolveAiSelectionsRpc,
   WsAppsAiCallRpc,
+  // bottega: Task consent uses the same app access as launch.
   WsAppsResolveAgentRpc,
   WsAppsAgentRunRpc,
   WsAppsGetSettingsRpc,

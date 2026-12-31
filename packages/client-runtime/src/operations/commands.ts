@@ -6,7 +6,7 @@
  */
 // bottega: Preserve an attached Base selection across a queued send.
 // bottega: Bind this request to the AI services approved on the device.
-import type { ApprovedAi } from "@t3tools/contracts/bottegaAiSharing";
+import type { ApprovedAi, ApprovedQueue } from "@t3tools/contracts/bottega";
 import { refreshBaseDraft } from "../bottega/baseDrafts.ts";
 import { msg } from "gt-i18n";
 import { translatableMessage } from "../errors/translatable.ts";
@@ -338,10 +338,14 @@ export interface MergeThreadBackInput extends CommandMetadata {
 }
 
 export interface ResumeThreadQueueInput extends ThreadCommandInput {
+  // bottega: Keep the limit across the RPC boundary.
+  readonly approvedQueue?: ApprovedQueue | undefined;
   readonly runId?: RunId;
 }
 
 export interface PromoteQueuedRunInput extends ThreadCommandInput {
+  // bottega: Keep the limit across the RPC boundary.
+  readonly approvedQueue?: ApprovedQueue | undefined;
   readonly queuedRunId: RunId;
   readonly targetRunId: RunId;
 }
@@ -360,6 +364,8 @@ export interface RetryWorkspacePreparationInput extends ThreadCommandInput {
 }
 
 export interface EditQueuedRunInput extends ThreadCommandInput {
+  // bottega: Keep the limit across the RPC boundary.
+  readonly approvedAi?: ApprovedAi | undefined;
   readonly modelSelection?: ModelSelection;
   readonly runId: RunId;
   readonly text: string;
@@ -1433,6 +1439,8 @@ export const resumeThreadQueue = Effect.fn("EnvironmentCommands.resumeThreadQueu
 ) {
   return yield* resendAfterSocketLoss(
     dispatch({
+      // bottega: A resume can release the whole queue.
+      ...(input.approvedQueue && { approvedQueue: input.approvedQueue }),
       ...(input.runId === undefined
         ? { type: "queue.resume" as const }
         : { type: "queued-run.start" as const, runId: input.runId }),
@@ -1447,6 +1455,8 @@ export const promoteQueuedRun = Effect.fn("EnvironmentCommands.promoteQueuedRun"
 ) {
   return yield* resendAfterSocketLoss(
     dispatch({
+      // bottega: Check the promoted turn before replacing it.
+      ...(input.approvedQueue && { approvedQueue: input.approvedQueue }),
       type: "queued-message.promote-to-steer",
       commandId: yield* allocateCommandId(input),
       threadId: input.threadId,
@@ -1498,6 +1508,8 @@ export const editQueuedRun = Effect.fn("EnvironmentCommands.editQueuedRun")(func
       ? undefined
       : yield* persistAttachments(input.threadId, input.edit.messageId, input.edit.attachments);
   return yield* dispatch({
+    // bottega: An edit can change the recipient.
+    ...(input.approvedAi && { approvedAi: input.approvedAi }),
     type: "queued-run.edit",
     commandId: yield* allocateCommandId(input),
     threadId: input.threadId,

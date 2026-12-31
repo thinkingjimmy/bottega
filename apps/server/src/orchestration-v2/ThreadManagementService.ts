@@ -245,7 +245,7 @@ export interface ThreadManagementSendInput {
   readonly messageId: MessageId;
   readonly scheduledTaskId?: ScheduledTaskId;
   // bottega: A scheduled or embedded send keeps its own destination.
-  readonly approvedAi?: import("@t3tools/contracts/bottegaAiSharing").ApprovedAi | undefined;
+  readonly approvedAi?: import("@t3tools/contracts/bottega").ApprovedAi | undefined;
   readonly senderThreadId?: ThreadId;
   readonly linkedSender?: OrchestrationV2LinkedSender;
   readonly text: string;

@@ -85,11 +85,12 @@ export function useStreamedSpaceArtifact(props: {
   const latestChange = AsyncResult.isSuccess(changeStream) ? changeStream.value : null;
   const handledEventIdRef = useRef<string | null>(null);
 
+  const pendingFeedback = useRef<string | null>(null);
   const currentFeedback = useEffectEvent(
     (change: OpenArtifactChanged) =>
       AppState.currentState === "active" &&
       navigation.isFocused() &&
-      handledEventIdRef.current === change.eventId &&
+      pendingFeedback.current === change.pendingRequestId &&
       matchesFeedbackTab(change, props.activeTabId, isViewingArtifactTab ? artifactId : null),
   );
 
@@ -102,6 +103,9 @@ export function useStreamedSpaceArtifact(props: {
       change.threadId &&
       change.pendingRequestId
     ) {
+      if (!matchesFeedbackTab(change, props.activeTabId, isViewingArtifactTab ? artifactId : null))
+        return;
+      pendingFeedback.current = change.pendingRequestId;
       if (!currentFeedback(change)) return;
       const threadId = change.threadId;
       void confirmFeedback({

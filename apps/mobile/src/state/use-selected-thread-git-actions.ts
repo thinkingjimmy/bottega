@@ -431,6 +431,7 @@ export function useSelectedThreadGitActions(repository?: GitRepositoryTarget) {
       m(msg("Running source control action")),
       async ({ thread, cwd }) => {
         const result = await runStackedAction({
+          // bottega: Keep generated text on the approved service.
           ...permission,
           actionId,
           action: input.action,

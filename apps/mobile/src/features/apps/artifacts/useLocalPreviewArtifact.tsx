@@ -272,9 +272,9 @@ export function useLocalPreviewArtifact(props: {
     threadArtifact: props.artifact,
     artifactId: allowedTarget?.shellPath.slice("/a/".length),
     spaceArtifact: props.spaceArtifact,
-    onResolveHeldRequest: (replayId, action) => {
+    onResolveHeldRequest: (replayId, action, recipient) => {
       props.onEvaluateJavaScript?.(
-        buildResolveHeldArtifactRequestScript(replayId, action, bridgeToken),
+        buildResolveHeldArtifactRequestScript(replayId, action, bridgeToken, recipient),
       );
     },
   });

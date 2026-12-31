@@ -697,6 +697,7 @@ export function useThreadListActions(origin: "list" | "header" = "list"): {
     const succeeded = await (async () => {
       const result = await regenerateTitle({
         environmentId: thread.environmentId,
+        // bottega: Pass the confirmed title recipient to the host.
         input: { threadId: thread.id, ...permission },
       });
       if (result._tag === "Failure") {

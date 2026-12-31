@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { aiRecipient, type AiService } from "@t3tools/contracts/bottegaAiSharing";
+import { appSourceKey, type AppSource } from "@t3tools/contracts/bottega";
+import { aiRecipient, type AiService } from "@t3tools/contracts/bottega";
 import type { GitStackedAction } from "@t3tools/contracts/git";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
@@ -25,7 +26,7 @@ export interface AiRequest {
     | "git"
     | "appTask"
     | "feedback";
-  readonly appId?: string;
+  readonly app?: AppSource;
   readonly includeQueue?: boolean;
 }
 
@@ -53,7 +54,9 @@ export interface SharingInput {
   readonly label: string;
   readonly selection: Selection;
   readonly providers: readonly AiService[];
+  readonly queue?: readonly { id: string; updatedAt: number; selection: Selection }[];
   readonly helpers?: readonly Selection[];
+  readonly app?: AppSource;
   readonly purpose?: string | undefined;
 }
 
@@ -69,9 +72,15 @@ export function needsGitGeneration(input: {
 }
 
 export function sharingScope(input: SharingInput) {
+  if (input.purpose === "appTask" && !input.app) return null;
+  const purpose = input.app ? [input.purpose, appSourceKey(input.app)] : input.purpose;
   const rows = new Map<string, string>();
   const routes: string[] = [];
-  for (const selection of [input.selection, ...(input.helpers ?? [])]) {
+  for (const selection of [
+    input.selection,
+    ...(input.helpers ?? []),
+    ...(input.queue?.map((item) => item.selection) ?? []),
+  ]) {
     const target = aiRecipient(input.providers, selection);
     if (!target) return null;
     routes.push(target.id);
@@ -79,16 +88,25 @@ export function sharingScope(input: SharingInput) {
     const id = JSON.stringify([
       input.account,
       input.computer,
-      input.purpose ?? "conversation",
+      purpose ?? "conversation",
       ...target.parts,
     ]);
     rows.set(id, rows.get(id) ?? target.label);
   }
+  const helpers = [...new Set(routes.slice(1, 1 + (input.helpers?.length ?? 0)))];
   return {
     account: input.account,
     computer: input.label,
+    queue: input.queue && {
+      messages: input.queue.map(({ id, updatedAt }, index) => ({
+        id,
+        updatedAt,
+        service: routes[1 + (input.helpers?.length ?? 0) + index]!,
+      })),
+      helpers,
+    },
     ids: [...rows.keys()],
-    approved: { service: routes[0]!, helpers: [...new Set(routes.slice(1))] },
+    approved: { service: routes[0]!, helpers },
     services: [...rows.values()],
   };
 }
@@ -145,7 +163,12 @@ export function createSharingGate(store: {
       try {
         if (!(await ask(scope)) || before !== revision) return false;
         const latest = read();
-        if (!latest || JSON.stringify(latest.ids) !== JSON.stringify(scope.ids)) return false;
+        if (
+          !latest ||
+          JSON.stringify(latest.ids) !== JSON.stringify(scope.ids) ||
+          JSON.stringify(latest.queue) !== JSON.stringify(scope.queue)
+        )
+          return false;
         const allowed = store.read();
         const added = scope.ids.filter((id) => !allowed.some((grant) => grant.id === id));
         store.write([

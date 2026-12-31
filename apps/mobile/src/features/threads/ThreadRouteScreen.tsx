@@ -1229,17 +1229,15 @@ function ThreadRouteContent(
   const handleResumeQueue = async () => {
     if (!selectedThread || missingWorkspace) return;
     // bottega: A resume can itself dispatch a new turn.
-    if (
-      !(await aiSharing.request({
-        environmentId: selectedThread.environmentId,
-        threadId: selectedThread.id,
-        projectId: selectedThread.projectId,
-        includeQueue: composer.queueHeld || composer.resumableRunId === null,
-        modelSelection:
-          composer.resumableRunId === null ? undefined : (composer.modelSelection ?? undefined),
-      }))
-    )
-      return;
+    const permission = await aiSharing.authorize({
+      environmentId: selectedThread.environmentId,
+      threadId: selectedThread.id,
+      projectId: selectedThread.projectId,
+      includeQueue: composer.queueHeld || composer.resumableRunId === null,
+      modelSelection:
+        composer.resumableRunId === null ? undefined : (composer.modelSelection ?? undefined),
+    });
+    if (!permission) return;
     const result = await resumeThread({
       thread: selectedThread,
       resumableRunId: composer.resumableRunId,
@@ -1251,8 +1249,20 @@ function ThreadRouteContent(
       createdAt: new Date().toISOString(),
       setRuntimeMode: setThreadRuntimeMode,
       setInteractionMode: setThreadInteractionMode,
-      startTurn: continueThreadRun,
-      resumeQueue: resumeThreadQueue,
+      // bottega: A single resume may both continue the turn and release queued work.
+      startTurn: (request) =>
+        continueThreadRun({
+          ...request,
+          input: {
+            ...request.input,
+            ...(permission.approvedAi && { approvedAi: permission.approvedAi }),
+          },
+        }),
+      resumeQueue: (request) =>
+        resumeThreadQueue({
+          ...request,
+          input: { ...request.input, approvedQueue: permission.approvedQueue },
+        }),
     });
     if (result._tag === "Failure") {
       if (!isAtomCommandInterrupted(result)) {

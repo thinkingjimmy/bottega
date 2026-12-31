@@ -30,7 +30,7 @@ export function createFeedbackConfirmation(
   }) => Promise<
     Pick<
       OpenArtifactResolveChatResult,
-      "threadId" | "projectId" | "feedbackModel" | "pendingFeedbackDelivered"
+      "threadId" | "projectId" | "feedbackModel" | "pendingFeedbackDelivered" | "feedbackRecipient"
     >
   >,
 ) {
@@ -39,6 +39,7 @@ export function createFeedbackConfirmation(
     artifactId: string;
     threadId?: ThreadId | null | undefined;
     serverId?: string | undefined;
+    onRecipient?: (value: string) => void;
     current: () => boolean;
   }) {
     const active = input.current;
@@ -73,6 +74,11 @@ export function createFeedbackConfirmation(
       },
     });
     if (input.serverId && !checked.pendingFeedbackDelivered) throw new Error("Feedback expired.");
-    return active() && receipt === aiSharing.receipt(request);
+    if (!active() || receipt !== aiSharing.receipt(request)) return false;
+    if (!input.serverId) {
+      if (!checked.feedbackRecipient) return false;
+      input.onRecipient?.(checked.feedbackRecipient);
+    }
+    return true;
   };
 }

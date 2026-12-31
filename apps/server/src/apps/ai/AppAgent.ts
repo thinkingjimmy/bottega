@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { allowsAiService, type ApprovedAi } from "@t3tools/contracts/bottegaAiSharing";
+import { allowsAiService, type ApprovedAi } from "@t3tools/contracts/bottega";
 import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
 import { CommandId } from "@t3tools/contracts/baseSchemas";
 import {

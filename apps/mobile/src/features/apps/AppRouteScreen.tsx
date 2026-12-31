@@ -1014,6 +1014,7 @@ function AppPage({
                   app: appWebView.props.app,
                   origin: appWebView.props.origin,
                   environmentId,
+                  visibleForAi: isFocused && !settingsOpen,
                   onTask: appWebView.props.onTask,
                   onOpenProjectFile: appWebView.props.onOpenProjectFile,
                 }}

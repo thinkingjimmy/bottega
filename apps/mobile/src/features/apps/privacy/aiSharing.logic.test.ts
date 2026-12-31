@@ -60,6 +60,24 @@ describe("sharing with AI services", () => {
     expect(gate.permits(gate.scope({ ...input, purpose: "feedback" }))).toBe(false);
   });
 
+  it("never reuses a task grant for a same-named app in another project", async () => {
+    const gate = setup();
+    const app = (projectId: string) =>
+      gate.scope({
+        ...input,
+        purpose: "appTask",
+        app: { projectId, appId: "counter" },
+      });
+    expect(
+      await gate.request(
+        () => app("one"),
+        async () => true,
+      ),
+    ).toBe(true);
+    expect(gate.permits(app("one"))).toBe(true);
+    expect(gate.permits(app("two"))).toBe(false);
+  });
+
   it("only asks Git for generated text, including PRs after a handwritten commit", () => {
     expect(needsGitGeneration({ action: "push" })).toBe(false);
     expect(needsGitGeneration({ action: "commit_push", commitMessage: "Fix tests" })).toBe(false);

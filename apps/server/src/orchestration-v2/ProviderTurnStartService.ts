@@ -1,5 +1,5 @@
 // bottega: Bind this request to the AI services approved on the device.
-import { allowsAiService } from "@t3tools/contracts/bottegaAiSharing";
+import { allowsAiService } from "@t3tools/contracts/bottega";
 import { mobileGenerationFailure } from "@t3tools/contracts/bottega";
 import {
   WORKSPACE_MISSING_ERROR_CODE,
@@ -1931,7 +1931,9 @@ export const layer: Layer.Layer<
         providerThread.nativeThreadRef !== null &&
         !(yield* providerSessions.isLive(providerSessionId));
       const sessionResult = yield* Effect.result(
+        // bottega: The cached catalog cannot vouch for a replaced session.
         providerSessions.open({
+          approvedAi: message?.approvedAi,
           threadId: projection.thread.id,
           initialTurnAllowsPromptSuggestions: canSuggestPrompt({
             appThread: projection.thread,

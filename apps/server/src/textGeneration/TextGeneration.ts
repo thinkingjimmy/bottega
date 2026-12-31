@@ -12,22 +12,19 @@ import * as Layer from "effect/Layer";
 import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import { TextGenerationError } from "@t3tools/contracts/git";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { isProviderAvailable, isProviderTextGenerationCapable } from "@t3tools/contracts/server";
 import { resolveProjectProviderInstanceEnabled } from "@t3tools/contracts/settings";
 import * as DateTime from "effect/DateTime";
 import { exhaustedUsageWindow } from "@t3tools/shared/usageLimits";
 import { fallbackTextGenerationModelSelection } from "@t3tools/shared/serverSettings";
 // bottega: Restrict mobile naming to the service disclosed on the device.
-import { mobileGenerationFailure } from "@t3tools/contracts/bottega";
-import { allowsAiService } from "@t3tools/contracts/bottegaAiSharing";
+import { mobileGenerationFailure, allowsAiService } from "@t3tools/contracts/bottega";
 import { ApprovedTextRecipients, RequireApprovedService } from "../bottega/mobileTextGeneration.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import type { ProviderTextGeneration } from "@t3tools/provider-core/server/textGeneration";
 
 import * as ProviderInstallationGate from "../provider/ProviderInstallationGate.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
-import type { ProviderInstance } from "@t3tools/provider-core/server/driver";
 import * as SourceControlProviderRegistry from "../sourceControl/SourceControlProviderRegistry.ts";
 import * as ThreadTitleLinks from "./ThreadTitleLinks.ts";
 import * as TextGenerators from "./TextGenerators.ts";
@@ -60,23 +57,27 @@ type TextGenerationOp =
   | "generateReviewGuide"
   | "generateTranscriptionPostProcessing";
 
-const resolveInstance = (
+const resolveInstance = Effect.fn("TextGeneration.resolveInstance")(function* (
   registry: ProviderInstanceRegistry.ProviderInstanceRegistry["Service"],
   operation: TextGenerationOp,
-  instanceId: ProviderInstanceId,
-): Effect.Effect<ProviderInstance["textGeneration"], TextGenerationError> =>
-  registry.getInstance(instanceId).pipe(
-    Effect.flatMap((instance) =>
-      instance
-        ? Effect.succeed(instance.textGeneration)
-        : Effect.fail(
-            new TextGenerationError({
-              operation,
-              detail: `No provider instance registered for id '${instanceId}'.`,
-            }),
-          ),
-    ),
-  );
+  selection: ModelSelection,
+) {
+  const instance = yield* registry.getInstance(selection.instanceId);
+  if (!instance)
+    return yield* new TextGenerationError({
+      operation,
+      detail: `No provider instance registered for id '${selection.instanceId}'.`,
+    });
+  // bottega: An install may have replaced this instance while the request waited.
+  const approved = yield* ApprovedTextRecipients;
+  if (approved && !allowsAiService(approved, [yield* instance.snapshot.getSnapshot], selection)) {
+    return yield* new TextGenerationError({
+      operation,
+      detail: mobileGenerationFailure.unavailable,
+    });
+  }
+  return instance.textGeneration;
+});
 
 /** @public */
 export const make = Effect.gen(function* () {
@@ -110,14 +111,6 @@ export const make = Effect.gen(function* () {
       );
     const now = DateTime.toEpochMillis(yield* DateTime.now);
     const selected = snapshots.find((provider) => provider.instanceId === selection.instanceId);
-    // bottega: The current default can change between enqueue and execution.
-    const approved = yield* ApprovedTextRecipients;
-    if (approved && !allowsAiService(approved, snapshots, selection)) {
-      return yield* new TextGenerationError({
-        operation,
-        detail: mobileGenerationFailure.unavailable,
-      });
-    }
     const selectedDisabled = selected?.enabled === false;
     // A review guide reaches a text generator or non-investigating agent only through a fallback.
     const cannotInvestigate =
@@ -194,7 +187,7 @@ export const make = Effect.gen(function* () {
     }
     return yield* installationGate.execute(
       selection.instanceId,
-      resolveInstance(registry, operation, selection.instanceId).pipe(
+      resolveInstance(registry, operation, selection).pipe(
         Effect.flatMap((service) => invoke(service, selection)),
       ),
     );

@@ -9,6 +9,7 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { expect, it } from "@effect/vitest";
 import { ProjectId, RunId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
 import {
+  aiRecipient,
   artifactReferenceItemId,
   OpenArtifactId,
   type OpenArtifactTypeId,
@@ -435,7 +436,14 @@ it.effect(
 it.effect("stores an owner note and its bound card independently of the exact agent input", () => {
   const fixture = setup();
   return Effect.gen(function* () {
-    const host = yield* ThreadArtifacts.make();
+    const service = { instanceId: ownerModel.instanceId, driver: "codex", models: [] };
+    const recipient = aiRecipient([service], ownerModel)!.id;
+    let current = service;
+    const host = yield* ThreadArtifacts.make(
+      undefined,
+      undefined,
+      Effect.sync(() => [current]),
+    );
     const selection = {
       kind: "elements",
       count: 23,
@@ -450,8 +458,13 @@ it.effect("stores an owner note and its bound card independently of the exact ag
         reason: "request",
         from: { kind: "owner" },
         bottegaFeedback: { entries },
+        bottegaRecipient: ThreadArtifacts.feedbackRecipient(owner, id, recipient),
       },
     };
+    current = { ...service, driver: "different" };
+    expect(yield* host.deliver(params)).toEqual({ status: "discarded" });
+    expect(fixture.sent).toHaveLength(0);
+    current = service;
     expect(yield* host.deliver(params)).toEqual({ status: "queued" });
     fixture.archive(when);
     expect(yield* host.deliver(params)).toEqual({ status: "resumed" });
@@ -460,6 +473,7 @@ it.effect("stores an owner note and its bound card independently of the exact ag
       threadId: owner,
       text,
       mode: "queue",
+      approvedAi: { service: recipient, helpers: [] },
       modelSelection: ownerModel,
       createdBy: "user",
       creationSource: "server",

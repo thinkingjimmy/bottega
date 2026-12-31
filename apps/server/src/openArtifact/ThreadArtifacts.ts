@@ -6,6 +6,7 @@
  */
 
 // oxlint-disable effecttsgo/node-builtin-import -- Deterministic IDs make callback retries idempotent.
+import { aiRecipient, type AiService } from "@t3tools/contracts/bottega";
 import * as NodeCrypto from "node:crypto";
 import {
   CommandId,
@@ -65,6 +66,7 @@ const wakeSource = Schema.Struct({
       ok: Schema.Boolean,
     }),
   ),
+  bottegaRecipient: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/))),
   bottegaFeedback: Schema.optionalKey(Schema.Unknown),
 });
 const wake = Schema.decodeUnknownOption(
@@ -91,6 +93,9 @@ const requestFeedback = Schema.decodeUnknownOption(
 const legacyFeedback = { kind: "legacy" } as const;
 const digest = (...parts: ReadonlyArray<string>) =>
   NodeCrypto.createHash("sha256").update(JSON.stringify(parts)).digest("hex");
+// The editor needs a comparison value, never the account, endpoint or provider settings.
+export const feedbackRecipient = (threadId: ThreadId, artifactId: string, service: string) =>
+  digest(threadId, artifactId, service);
 const artifactCardId = (threadId: ThreadId, id: string) =>
   TurnItemId.make(`artifact-${digest(threadId, id)}`);
 
@@ -156,6 +161,7 @@ export const make = Effect.fn("ThreadArtifacts.make")(function* (
     threadId: ThreadId,
     designSystemId: typeof OpenArtifactId.Type,
   ) => Effect.Effect<boolean>,
+  providers?: Effect.Effect<readonly AiService[]>,
 ) {
   const threads = yield* ThreadManagement.ThreadManagementService;
   const events = yield* EventSink.EventSinkV2;
@@ -341,6 +347,17 @@ export const make = Effect.fn("ThreadArtifacts.make")(function* (
     ) {
       return { status: "failed" };
     }
+    let approvedAi;
+    if (source.bottegaRecipient) {
+      const service =
+        ownerFeedback && providers
+          ? aiRecipient(yield* providers, thread.modelSelection)?.id
+          : undefined;
+      if (!service || feedbackRecipient(threadId, id, service) !== source.bottegaRecipient) {
+        return { status: "discarded" };
+      }
+      approvedAi = { service, helpers: [] };
+    }
     let feedback: OpenArtifactFeedback | undefined;
     if (ownerFeedback) {
       const itemId = artifactCardId(threadId, id);
@@ -415,7 +432,7 @@ export const make = Effect.fn("ThreadArtifacts.make")(function* (
       text,
       mode: "queue",
       // An approved note must not inherit the model of a later queued turn.
-      ...(ownerFeedback ? { modelSelection: thread.modelSelection } : {}),
+      ...(approvedAi ? { approvedAi, modelSelection: thread.modelSelection } : {}),
       attachments: [],
       ...(feedback === undefined
         ? {}

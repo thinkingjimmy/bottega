@@ -35,6 +35,7 @@ function scenario(choice: "allow" | "deny" | "revoke" | "expire") {
       checks.push(input);
       return {
         ...owner,
+        ...(input.approvedAi && { feedbackRecipient: "a".repeat(64) }),
         pendingFeedbackDelivered: !!input.pendingRequestId && choice !== "expire",
       };
     },
@@ -60,7 +61,11 @@ it("releases one request to the verified owner after reopening", async () => {
 });
 
 it("discards local feedback if permission changes during the second check", async () => {
-  expect(await scenario("revoke").confirm(request)).toBe(false);
+  const ids: string[] = [];
+  const local = { ...request, onRecipient: (id: string) => ids.push(id) };
+  expect(await scenario("revoke").confirm(local)).toBe(false);
+  expect(await scenario("allow").confirm(local)).toBe(true);
+  expect(ids).toEqual(["a".repeat(64)]);
 });
 
 it("never asks while a preview is inactive", async () => {

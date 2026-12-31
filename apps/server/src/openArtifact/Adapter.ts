@@ -6,7 +6,7 @@
  */
 
 // oxlint-disable effecttsgo/node-builtin-import -- The artifact tool boundary validates real local asset paths.
-import { allowsAiService } from "@t3tools/contracts/bottegaAiSharing";
+import { allowsAiService } from "@t3tools/contracts/bottega";
 import { SessionStore } from "../auth/SessionStore.ts";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
@@ -404,13 +404,16 @@ const make = Effect.gen(function* () {
   const pendingDesignOptions = yield* makePendingDesignOptionsStore(
     NodePath.join(home, "pending-design-options.json"),
   );
-  const host = yield* ThreadArtifacts.make(pendingDesignOptions, (threadId, designSystemId) =>
-    isArtifactAuthorizedForThread({
-      threadId,
-      artifactId: designSystemId,
-      allowPersonalSpaceDraft: true,
-      requireDesignSystem: true,
-    }),
+  const host = yield* ThreadArtifacts.make(
+    pendingDesignOptions,
+    (threadId, designSystemId) =>
+      isArtifactAuthorizedForThread({
+        threadId,
+        artifactId: designSystemId,
+        allowPersonalSpaceDraft: true,
+        requireDesignSystem: true,
+      }),
+    providerRegistry?.getProviders,
   );
   const libraryChanges = yield* PubSub.sliding<{
     readonly scope: "broadcast" | "session";
@@ -2356,16 +2359,21 @@ const make = Effect.gen(function* () {
                 message: "The feedback destination changed. Try sending it again.",
               });
             }
+            const feedbackRecipient = input.approvedAi
+              ? ThreadArtifacts.feedbackRecipient(shell.id, input.id, input.approvedAi.service)
+              : undefined;
             const delivered =
               input.pendingRequestId && callerSessionId
                 ? yield* authorization.replayPendingRequest({
                     pendingRequestId: input.pendingRequestId,
                     artifactId: input.id,
                     sessionId: callerSessionId,
+                    feedbackRecipient,
                   })
                 : undefined;
             return {
               artifact: currentSummary,
+              ...(feedbackRecipient && { feedbackRecipient }),
               threadId: shell.id,
               projectId: shell.projectId,
               feedbackModel: shell.modelSelection,

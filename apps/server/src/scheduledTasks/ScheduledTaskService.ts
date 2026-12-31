@@ -1,6 +1,10 @@
 // bottega: Bind this request to the AI services approved on the device.
-import { allowsAiService, approvedAiFields } from "@t3tools/contracts/bottegaAiSharing";
-import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
+import { mobileGenerationFailure } from "@t3tools/contracts/bottega";
+import {
+  decodeScheduledSelection,
+  encodeScheduledSelection,
+  verifyScheduledDelivery,
+} from "../bottega/mobileAiDelivery.ts";
 import {
   CommandId,
   MessageId,
@@ -252,18 +256,6 @@ const decodeWorkspaceStrategyJson = Schema.decodeUnknownEffect(
 const decodeCreatedFromJson = Schema.decodeUnknownEffect(
   Schema.fromJsonString(OrchestrationV2ThreadReference),
 );
-const decodeModelSelectionJson = Schema.decodeUnknownEffect(
-  Schema.fromJsonString(ScheduledTask.fields.modelSelection),
-);
-// bottega: Store the restriction alongside the existing selection without changing its wire format.
-const decodeAiLimit = Schema.decodeUnknownEffect(
-  Schema.fromJsonString(Schema.Struct(approvedAiFields)),
-);
-const encodeSelection = ({
-  modelSelection,
-  approvedAi,
-}: Pick<ScheduledTask, "modelSelection" | "approvedAi">) =>
-  JSON.stringify({ ...modelSelection, approvedAi });
 const HeadersJson = Schema.fromJsonString(Schema.Record(Schema.String, Schema.String));
 const MissingFieldsJson = Schema.fromJsonString(Schema.Array(Schema.String));
 const decodeHeadersJson = Schema.decodeUnknownOption(HeadersJson);
@@ -515,8 +507,10 @@ const decodeRow = Effect.fnUntraced(
     const schedule = yield* decodeScheduleJson(row.schedule_json);
     const webhook = schedule.type === "webhook" ? webhookEndpoint(row, origin) : undefined;
     const workspaceStrategy = yield* decodeWorkspaceStrategyJson(row.workspace_strategy_json);
-    const modelSelection = yield* decodeModelSelectionJson(row.model_selection_json);
-    const { approvedAi } = yield* decodeAiLimit(row.model_selection_json);
+    // bottega: Keep a scheduled model and its approval together.
+    const { modelSelection, approvedAi } = yield* decodeScheduledSelection(
+      row.model_selection_json,
+    );
     return yield* decodeTask({
       id: row.task_id,
       title: row.title,
@@ -529,6 +523,7 @@ const decodeRow = Effect.fnUntraced(
       sendMode: row.send_mode,
       workspaceStrategy,
       modelSelection,
+      // bottega: Retain the delivery limit through a restart.
       approvedAi,
       runtimeMode: row.runtime_mode,
       interactionMode: row.interaction_mode,
@@ -871,7 +866,7 @@ export const layer = Layer.effect(
           ${scheduledTaskThreadMode(task)},
           ${task.sendMode},
           ${JSON.stringify(task.workspaceStrategy)},
-          ${encodeSelection(task)},
+          ${encodeScheduledSelection(task)},
           ${task.runtimeMode},
           ${task.interactionMode},
           ${task.createdBy},
@@ -1869,22 +1864,12 @@ export const layer = Layer.effect(
         const boundMode = scheduledTaskEffectiveSendMode(active);
 
         // bottega: Bound tasks follow their live thread. Never follow it to a different service.
-        const approvedAi =
-          trigger === "manual" ? (task.approvedAi ?? active.approvedAi) : active.approvedAi;
-        let denied = false;
-        if (approvedAi) {
-          const registry = yield* Effect.serviceOption(ProviderRegistry.ProviderRegistry);
-          const selection =
-            boundThreadId === null
-              ? active.modelSelection
-              : (yield* threadManagement
-                  .getThreadShell(boundThreadId)
-                  .pipe(Effect.orElseSucceed(() => null)))?.modelSelection;
-          denied =
-            !selection ||
-            Option.isNone(registry) ||
-            !allowsAiService([approvedAi.service], yield* registry.value.getProviders, selection);
-        }
+        const { approvedAi, denied } = yield* verifyScheduledDelivery(
+          active,
+          trigger === "manual" ? task.approvedAi : undefined,
+          boundThreadId,
+          threadManagement,
+        );
 
         // A bound thread can move to another project (No project to a project) while
         // this fires. Follow it; one move needs at most two retries. Same ids replay safely.
@@ -1925,9 +1910,10 @@ export const layer = Layer.effect(
             );
 
         // Capture defects and interrupts too so dispatch failures still reach markCompleted.
+        // bottega: Report refusal without launching a turn.
         const dispatch = denied
           ? Exit.fail(
-              taskError("Review the AI service before enabling this task again.", {
+              taskError(mobileGenerationFailure.schedule, {
                 taskId: active.id,
               }),
             )
@@ -1947,6 +1933,7 @@ export const layer = Layer.effect(
                       initialMessage: {
                         messageId,
                         scheduledTaskId: active.id,
+                        // bottega: Carry the approved recipient to the new conversation.
                         approvedAi,
                         text: prompt,
                         attachments: [],
@@ -2017,6 +2004,7 @@ export const layer = Layer.effect(
           const keepIntervalSlot =
             trigger === "scheduled" || !isSameSchedule(active.schedule, scheduleSource.schedule);
           // A save that pointed the task at another thread mid-run is not refused by this move.
+          // bottega: Do not pause a concurrently reapproved task.
           const movedOff =
             (moved && scheduleSource.threadId === active.threadId) ||
             (denied &&
@@ -2812,6 +2800,7 @@ export const layer = Layer.effect(
         input.id,
       );
       const next = nextRunAt({ enabled: input.enabled, schedule: existing.schedule }, now);
+      // bottega: Disabling a schedule must retain the approved service.
       const approvedAi = input.enabled
         ? (input.approvedAi ?? existing.approvedAi)
         : existing.approvedAi;
@@ -2820,7 +2809,7 @@ export const layer = Layer.effect(
       const updated = yield* sql<{ task_id: string }>`
           UPDATE scheduled_tasks
           SET enabled = ${input.enabled ? 1 : 0},
-              model_selection_json = ${encodeSelection({ ...existing, approvedAi })},
+              model_selection_json = ${encodeScheduledSelection({ ...existing, approvedAi })},
               next_run_at = ${next},
               updated_at = ${iso(now)}
           WHERE task_id = ${input.id}
@@ -2834,6 +2823,7 @@ export const layer = Layer.effect(
         return yield* taskError("Schedule task not found.", { taskId: input.id });
       }
       return {
+        // bottega: Return the approval written above.
         task: {
           ...existing,
           approvedAi,

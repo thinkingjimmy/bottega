@@ -4,7 +4,7 @@
  * [POS]: Runs the production AppAi service without contacting an account or reading a real project.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { aiRecipient } from "@t3tools/contracts/bottegaAiSharing";
+import { aiRecipient } from "@t3tools/contracts/bottega";
 import { expect, it } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { AuthSessionId, ProjectId } from "@t3tools/contracts/baseSchemas";

@@ -126,7 +126,8 @@
     if (!sdkErrors.has(error)) {
       sdkErrors.add(error);
       // A native permission decision is not an SDK fault. Keep the rejection for the caller.
-      if (nativeTransport && method === "agent.run" && error.code === "NOT_GRANTED") return error;
+      if (nativeTransport && method === "agent.run" && error.code === "consent_cancelled")
+        return error;
       report("sdk", error, {
         method,
         code: error.code,

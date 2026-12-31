@@ -4,6 +4,8 @@
  * [POS]: The orchestration command boundary for the thread runtime.
  * [PROTOCOL]: Update this header when making changes.
  */
+// bottega: Check the selected queue before allowing a start or a steer.
+import { verifyQueuedDelivery } from "../bottega/mobileAiDelivery.ts";
 import { graphemeSegmenter } from "@t3tools/shared/graphemes";
 
 import type { GuestShareId, ProjectId } from "@t3tools/contracts/baseSchemas";
@@ -8667,8 +8669,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         const turnItem: OrchestrationV2TurnItem = {
           createdBy: input.createdBy,
           creationSource: input.creationSource,
-          // bottega: Retain the limit after steering.
-          ...(input.approvedAi && { approvedAi: input.approvedAi }),
           ...(input.scheduledTaskId === undefined
             ? {}
             : { scheduledTaskId: input.scheduledTaskId }),
@@ -12182,7 +12182,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       startedAt: null,
       completedAt: null,
     };
+    // bottega: A provider switch, fork or merge must preserve the same delivery limit.
     const message: OrchestrationV2ConversationMessage = {
+      ...(command.approvedAi && { approvedAi: command.approvedAi }),
       createdBy: command.createdBy,
       creationSource: command.creationSource,
       ...(command.scheduledTaskId === undefined
@@ -15312,6 +15314,42 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     },
   );
 
+  // bottega: Persist limits before any asynchronous attempt can resume these messages.
+  const authorizeQueue = Effect.fnUntraced(function* (
+    command: Extract<
+      OrchestrationV2Command,
+      { type: "queue.resume" | "queued-run.start" | "queued-message.promote-to-steer" }
+    >,
+    projection: Pick<OrchestrationV2ThreadProjection, "thread" | "runs" | "messages">,
+    emitEvent: ReturnType<typeof emit>,
+    now: DateTime.Utc,
+    promotion?: { queued: OrchestrationV2Run; target: OrchestrationV2Run | undefined },
+  ) {
+    const updates = yield* verifyQueuedDelivery(
+      projection,
+      command.approvedQueue,
+      providerAdapters,
+      queuedRunModelSelection,
+      promotion,
+    );
+    if (!updates)
+      return yield* new OrchestratorDispatchError({
+        commandId: command.commandId,
+        commandType: command.type,
+        cause: "The queue or its AI service changed. Review the messages before sending again.",
+      });
+    for (const message of updates) {
+      yield* emitEvent({
+        type: "message.updated",
+        threadId: command.threadId,
+        runId: message.runId ?? undefined,
+        occurredAt: now,
+        payload: message,
+      });
+    }
+    return updates;
+  });
+
   const ensureQueueProviderAvailable = Effect.fnUntraced(function* (
     command: Extract<
       OrchestrationV2Command,
@@ -15452,6 +15490,13 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ? null
         : parsedGoalCommand;
     const target = projection.runs.find((run) => run.id === command.targetRunId);
+    // bottega: Reject an incompatible promotion before cancelling the original run.
+    const checked = yield* authorizeQueue(command, projection, emitEvent, now, {
+      queued: queuedRun,
+      target,
+    });
+    const approvedAi =
+      queuedMessage.approvedAi ?? checked.find((item) => item.id === queuedMessage.id)?.approvedAi;
     const targetMessage = projection.messages.find(
       (message) => message.id === target?.userMessageId,
     );
@@ -15698,6 +15743,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       projection,
       modelSelection,
       targetRunId: command.targetRunId,
+      // bottega: The replacement steer carries the same approval.
+      ...(approvedAi && { approvedAi }),
       messageId: queuedMessage.id,
       text: queuedMessage.text,
       attachments: queuedMessage.attachments,
@@ -16058,7 +16105,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       providerInstanceId: queuedRun.providerInstanceId,
       occurredAt: now,
       payload: withoutGuestAttribution({
+        // bottega: Only a new explicit approval may replace a stored restriction.
         ...(command.modelSelection === undefined ? queuedMessage : pinnedMessage),
+        ...(command.approvedAi && { approvedAi: command.approvedAi }),
         text,
         ...editedAttachments,
         ...(command.context ? { context: command.context } : {}),
@@ -21008,6 +21057,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           });
         }
         const now = yield* DateTime.now;
+        // bottega: Start and resume both release the remaining queue.
+        if (command.approvedQueue)
+          yield* authorizeQueue(command, projection, emit(events, command), now);
         // A turn-end capture can defer the start; the selected message stays next in line.
         const moved = selectedRun === undefined ? [] : moveQueuedRun(runs, selectedRun, "first");
         for (const run of queued) {

@@ -441,6 +441,7 @@ export class FeedbackAuthorization extends Context.Service<
     readonly daemonEnv: Readonly<Record<string, string>>;
     readonly setBridge: (bridge: ArtifactInteractionBridge | null) => void;
     readonly replayPendingRequest: (input: {
+      readonly feedbackRecipient?: string | undefined;
       readonly pendingRequestId: string;
       readonly artifactId: typeof OpenArtifactId.Type;
       readonly sessionId?: string | undefined;
@@ -690,7 +691,7 @@ const make = Effect.gen(function* () {
     );
   const replayPendingRequest: FeedbackAuthorization["Service"]["replayPendingRequest"] = Effect.fn(
     "FeedbackAuthorization.replayPendingRequest",
-  )(function* ({ pendingRequestId, artifactId, sessionId }) {
+  )(function* ({ pendingRequestId, artifactId, sessionId, feedbackRecipient }) {
     const now = yield* Clock.currentTimeMillis;
     pruneHeldRequests(now);
     const entry = heldRequests.get(pendingRequestId);
@@ -700,7 +701,10 @@ const make = Effect.gen(function* () {
       return false;
     }
     entry.inFlight = true;
-    const response = yield* forwardFeedbackPayload(entry.url, entry.headers, entry.body).pipe(
+    const headers = feedbackRecipient
+      ? { ...entry.headers, "x-bottega-recipient": feedbackRecipient }
+      : entry.headers;
+    const response = yield* forwardFeedbackPayload(entry.url, headers, entry.body).pipe(
       Effect.orElseSucceed(() => null),
       Effect.ensuring(
         Effect.sync(() => {

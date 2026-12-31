@@ -14,6 +14,19 @@ export const ApprovedAi = Schema.Struct({
 export type ApprovedAi = typeof ApprovedAi.Type;
 export const approvedAiFields = { approvedAi: Schema.optional(ApprovedAi) };
 
+export const ApprovedQueue = Schema.Struct({
+  messages: Schema.Array(
+    Schema.Struct({
+      id: Schema.NonEmptyString,
+      updatedAt: Schema.Number,
+      service: Destination,
+    }),
+  ),
+  helpers: ApprovedAi.fields.helpers,
+});
+export type ApprovedQueue = typeof ApprovedQueue.Type;
+export const approvedQueueFields = { approvedQueue: Schema.optional(ApprovedQueue) };
+
 type Selection = { readonly instanceId: string; readonly model: string };
 export type AiService = {
   readonly driver: string;

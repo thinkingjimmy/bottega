@@ -1,3 +1,5 @@
+// bottega: Keep the snapshot of the adapter that opens this session.
+import type { DeliverySource } from "../bottega/mobileAiDelivery.ts";
 import type { OrchestrationV2ProviderCapabilities } from "@t3tools/contracts/orchestrationV2";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { ProviderSetupError } from "@t3tools/contracts/providerSetup";
@@ -43,9 +45,13 @@ export const ProviderAdapterRegistryV2Error = Schema.Union([
 export type ProviderAdapterRegistryV2Error = typeof ProviderAdapterRegistryV2Error.Type;
 
 export interface ProviderAdapterRegistryV2Shape {
+  // bottega: Use the adapter instance for recipient checks.
   readonly get: (
     instanceId: ProviderInstanceId,
-  ) => Effect.Effect<ProviderAdapter.ProviderAdapter["Service"], ProviderAdapterRegistryV2Error>;
+  ) => Effect.Effect<
+    ProviderAdapter.ProviderAdapter["Service"] & DeliverySource,
+    ProviderAdapterRegistryV2Error
+  >;
   readonly list: () => Effect.Effect<ReadonlyArray<ProviderInstanceId>>;
   readonly getMetadata?: (instanceId: ProviderInstanceId) => Effect.Effect<
     {
@@ -96,6 +102,8 @@ export const layerFromProviderInstanceRegistry: Layer.Layer<
             });
             return Effect.succeed({
               ...adapter,
+              // bottega: Retain the instance across later provider reconfiguration.
+              recipientSnapshot: instance.snapshot.getSnapshot,
               openSession: (input) => {
                 const open = Effect.gen(function* () {
                   if (!adapter.checksVersionAtHandshake) {
@@ -147,7 +155,7 @@ export const layerFromProviderInstanceRegistry: Layer.Layer<
                   ),
                 );
               },
-            } satisfies ProviderAdapter.ProviderAdapter["Service"]);
+            } satisfies ProviderAdapter.ProviderAdapter["Service"] & DeliverySource);
           }),
         );
       }),

@@ -109,7 +109,7 @@ export type ThreadLaunchWorkspaceStrategy =
 
 export interface ThreadLaunchInitialMessage {
   // bottega: Authorization belongs to the initial message.
-  readonly approvedAi?: import("@t3tools/contracts/bottegaAiSharing").ApprovedAi | undefined;
+  readonly approvedAi?: import("@t3tools/contracts/bottega").ApprovedAi | undefined;
   readonly messageId?: MessageId;
   readonly scheduledTaskId?: ScheduledTaskId;
   readonly senderThreadId?: ThreadId;

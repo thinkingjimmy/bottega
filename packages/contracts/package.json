@@ -19,7 +19,6 @@
     "./baseRoutes": "./src/baseRoutes.ts",
     "./baseSchemas": "./src/baseSchemas.ts",
     "./bottega": "./src/bottega.ts",
-    "./bottegaAiSharing": "./src/bottegaAiSharing.ts",
     "./browserImport": "./src/browserImport.ts",
     "./browserProfile": "./src/browserProfile.ts",
     "./canonicalDigest": "./src/canonicalDigest.ts",

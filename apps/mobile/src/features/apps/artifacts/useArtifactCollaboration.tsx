@@ -46,7 +46,11 @@ export function useArtifactCollaboration(props: {
   readonly artifactId?: string | undefined;
   readonly threadArtifact?: LocalPreviewArtifactRef | undefined;
   readonly spaceArtifact?: LocalPreviewSpaceArtifact | undefined;
-  readonly onResolveHeldRequest?: (replayId: string, action: "replay" | "discard") => void;
+  readonly onResolveHeldRequest?: (
+    replayId: string,
+    action: "replay" | "discard",
+    recipient?: string,
+  ) => void;
 }): {
   readonly origin: ArtifactPreviewEntryOrigin | null;
   readonly threadState: SpaceArtifactThreadState;
@@ -130,13 +134,17 @@ export function useArtifactCollaboration(props: {
     };
   }, []);
 
-  const consumeReplay = (action: "replay" | "discard", explicitReplayId?: string) => {
+  const consumeReplay = (
+    action: "replay" | "discard",
+    explicitReplayId?: string,
+    recipient?: string,
+  ) => {
     const replayId = explicitReplayId ?? pendingReplayIdRef.current;
     if (!replayId) return;
     if (pendingReplayIdRef.current === replayId) {
       pendingReplayIdRef.current = null;
     }
-    props.onResolveHeldRequest?.(replayId, action);
+    props.onResolveHeldRequest?.(replayId, action, recipient);
   };
 
   const releaseFeedback = async (
@@ -161,10 +169,14 @@ export function useArtifactCollaboration(props: {
     }
     confirming.current = true;
     if (replayId) pendingReplayIdRef.current = replayId;
+    let recipient: string | undefined;
     const allowed = await confirmFeedback({
       environmentId: props.environmentId,
       artifactId: id,
       threadId,
+      onRecipient: (id) => {
+        recipient = id;
+      },
       serverId,
       current: () =>
         AppState.currentState === "active" &&
@@ -182,7 +194,7 @@ export function useArtifactCollaboration(props: {
         confirming.current = false;
       });
     if (replayId && pendingReplayIdRef.current === replayId)
-      consumeReplay(allowed ? "replay" : "discard", replayId);
+      consumeReplay(allowed && recipient ? "replay" : "discard", replayId, recipient);
     return allowed;
   };
 

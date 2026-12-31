@@ -4,6 +4,7 @@
  * [POS]: Only this device keeps the approvals. No message content enters the store.
  * [PROTOCOL]: Update this header when making changes.
  */
+import * as DateTime from "effect/DateTime";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import {
   resolveSourceControlWriterModelSelection,
@@ -91,18 +92,23 @@ function currentScope(request: AiRequest) {
           ?.projection
       : null;
   if (request.includeQueue && !queue) return null;
-  const queuedSelections =
-    queue?.runs
-      .filter((run) => run.status === "queued")
-      .map((run) => {
-        const message = queue.messages.find((item) => item.id === run.userMessageId);
-        const monitor =
-          message?.notification?.source.kind === "monitor" &&
-          !(message.createdBy === "agent" && message.creationSource === "provider");
-        return message?.followsThreadSelection || message?.delegatedCompletion || monitor
-          ? selection
-          : run.modelSelection;
-      }) ?? [];
+  const queuedSelections = queue?.runs
+    .filter((run) => run.status === "queued")
+    .map((run) => {
+      const message = queue.messages.find((item) => item.id === run.userMessageId);
+      const monitor =
+        message?.notification?.source.kind === "monitor" &&
+        !(message.createdBy === "agent" && message.creationSource === "provider");
+      return {
+        id: run.userMessageId,
+        updatedAt: message ? DateTime.toEpochMillis(message.updatedAt) : -1,
+        selection:
+          message?.followsThreadSelection || message?.delegatedCompletion || monitor
+            ? selection
+            : run.modelSelection,
+      };
+    });
+  if (queuedSelections?.some((item) => item.updatedAt === -1)) return null;
   const helpers =
     purpose === "conversation" || purpose === "schedule"
       ? [
@@ -118,10 +124,11 @@ function currentScope(request: AiRequest) {
     label: config.environment.label,
     selection,
     providers,
-    purpose: request.appId === undefined ? purpose : JSON.stringify([purpose, request.appId]),
+    purpose,
+    ...(request.app && { app: request.app }),
+    ...(queuedSelections && { queue: queuedSelections }),
     helpers: [
       ...(purpose === "title" || purpose === "git" ? [selection] : []),
-      ...queuedSelections,
       ...helpers.filter((helper) =>
         providers.some((p) => p.instanceId === helper.instanceId && p.enabled && p.installed),
       ),
@@ -154,9 +161,14 @@ export const aiSharing: MobileAiSharing = {
     return gate.approval(currentScope(request));
   },
   async authorize(request) {
+    const before = request.includeQueue ? currentScope(request)?.queue : undefined;
     if (!(await aiSharing.request(request))) return null;
-    const approvedAi = gate.approval(currentScope(request));
-    return approvedAi ? { approvedAi } : null;
+    const scope = currentScope(request);
+    const approvedAi = gate.approval(scope);
+    if (!approvedAi || !scope) return null;
+    if (!request.includeQueue) return { approvedAi };
+    if (!scope.queue || JSON.stringify(scope.queue) !== JSON.stringify(before)) return null;
+    return { approvedAi, approvedQueue: scope.queue };
   },
   receipt(request) {
     return gate.receipt(currentScope(request));

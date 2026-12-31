@@ -223,7 +223,7 @@ function AppDocument({
   );
   const writeLockedByMove = useIsMobileProjectWriteLockedByMove(environmentId, app.projectId);
   const canOpenProjectFile = Boolean(onOpenProjectFile && canReadProjectFiles);
-  const ai = usePublishedAppAi(environmentId, app, visibleForAi);
+  const ai = usePublishedAppAi(environmentId, app, visibleForAi && surface !== "panel");
   const context = {
     aiHost: ai.host,
     visibleForAi,
@@ -367,11 +367,11 @@ function AppDocument({
               const permission = await aiSharing.authorize({
                 environmentId,
                 projectId: app.projectId,
-                appId: app.appId,
+                app: { projectId: app.projectId, appId: app.appId },
                 modelSelection,
                 purpose: "appTask",
               });
-              return visible() ? permission?.approvedAi : undefined;
+              return visible() ? (permission === null ? null : permission.approvedAi) : undefined;
             },
           }
         : {}),

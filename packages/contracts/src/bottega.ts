@@ -7,6 +7,7 @@
 
 /** Stable failure details remain readable on clients without localized service errors. */
 export const mobileGenerationFailure = {
+  schedule: "Review the AI service before enabling this task again.",
   changed: "The selected review service changed. Review the new selection and try again.",
   unavailable: "The selected service is unavailable. No fallback was used.",
 } as const;
@@ -72,6 +73,7 @@ export * from "./bottegaAppData.ts";
 export * from "./bottegaBaseAccess.ts";
 export * from "./bottegaInstalledApps.ts";
 export * from "./bottegaWorkspace.ts";
+export * from "./bottegaAiSharing.ts";
 export * from "./bottegaAppSources.ts";
 export * from "./bottegaInlineQuestions.ts";
 export * from "./bottegaDeviceNotices.ts";
@@ -1925,6 +1927,7 @@ export const BottegaErrorCode = Schema.Union([
   Schema.Literals([
     "unsupported_client",
     "agent_unavailable",
+    "consent_cancelled",
     "agent_timeout",
     "schema_mismatch",
     "too_large",
@@ -2374,6 +2377,7 @@ export const OpenArtifactResolveChatResult = Schema.Struct({
   artifact: OpenArtifactSummary,
   threadId: ThreadId,
   projectId: ProjectId,
+  feedbackRecipient: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/))),
   pendingFeedbackDelivered: Schema.optionalKey(Schema.Boolean),
   pendingDesignOptions: Schema.optionalKey(BottegaDesignOptions),
 });

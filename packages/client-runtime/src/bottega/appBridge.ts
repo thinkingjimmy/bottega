@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { ApprovedAi } from "@t3tools/contracts/bottegaAiSharing";
+import type { ApprovedAi } from "@t3tools/contracts/bottega";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { EnvironmentAuthorizationError } from "@t3tools/contracts/auth";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
@@ -289,7 +289,7 @@ function base64(bytes: Uint8Array): string {
 const migrationWarningParams = Schema.decodeUnknownSync(AppMigrationWarningInput);
 
 export type AppBridgeOptions = {
-  authorizeTask?: (selection: ModelSelection) => Promise<ApprovedAi | undefined>;
+  authorizeTask?: (selection: ModelSelection) => Promise<ApprovedAi | null | undefined>;
   rpc: ReturnType<typeof createAppRpc>["bridgeRpc"];
   messages: BridgeMessages;
   taskStatus: (threadId: ThreadId) => Atom.Atom<string | undefined>;
@@ -984,6 +984,8 @@ export function createAppBridge(input: AppBridgeOptions) {
           channel === active && active.epoch === epoch && !active.context.paused;
         const selection = await call(bridgeRpc.resolveAgent, target);
         const approvedAi = current() && (await input.authorizeTask(selection));
+        if (approvedAi === null && current())
+          throw failed("consent_cancelled", "The task was cancelled.");
         if (!approvedAi || !current()) throw failed("NOT_GRANTED", "The task was not sent.");
         return call(bridgeRpc.agentRun, { ...target, ...task, approvedAi });
       }

@@ -6,7 +6,7 @@
  */
 
 // bottega: Bind this request to the AI services approved on the device.
-import { approvedAiFields } from "./bottegaAiSharing.ts";
+import { approvedAiFields, approvedQueueFields } from "./bottegaAiSharing.ts";
 import { OrchestrationMessageContext } from "./composerContext.ts";
 // bottega: Share App thread origins, Base table bounds, and saved artifact card types.
 // bottega: A letter is thread metadata, never a user turn.
@@ -4262,6 +4262,8 @@ export const OrchestrationV2Command = Schema.Union([
   }),
   Schema.Struct({
     type: Schema.Literal("queued-message.promote-to-steer"),
+    // bottega: Bind the action to the reviewed recipients.
+    ...approvedQueueFields,
     commandId: CommandId,
     threadId: ThreadId,
     queuedRunId: RunId,
@@ -4271,11 +4273,15 @@ export const OrchestrationV2Command = Schema.Union([
   }),
   Schema.Struct({
     type: Schema.Literal("queue.resume"),
+    // bottega: Bind the action to the reviewed recipients.
+    ...approvedQueueFields,
     commandId: CommandId,
     threadId: ThreadId,
   }),
   Schema.Struct({
     type: Schema.Literal("queued-run.start"),
+    // bottega: Bind the action to the reviewed recipients.
+    ...approvedQueueFields,
     commandId: CommandId,
     threadId: ThreadId,
     runId: RunId,
@@ -4295,6 +4301,8 @@ export const OrchestrationV2Command = Schema.Union([
   }),
   Schema.Struct({
     type: Schema.Literal("queued-run.edit"),
+    // bottega: Bind the action to the reviewed recipients.
+    ...approvedAiFields,
     modelSelection: Schema.optional(ModelSelection),
     context: Schema.optional(OrchestrationMessageContext),
     commandId: CommandId,

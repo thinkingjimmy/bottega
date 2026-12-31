@@ -255,11 +255,11 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
     const beforeRunId = movesFor(index).find(({ id }) => id === action)?.beforeRunId;
     if (action !== "steer" && action !== "remove" && beforeRunId === undefined) return;
     // bottega: Cancel and reorder stay available without permission.
-    if (
-      action === "steer" &&
-      (workspaceMissing || !(await aiSharing.request({ ...target, includeQueue: true })))
-    )
-      return;
+    if (action === "steer" && workspaceMissing) return;
+    const permission =
+      action === "steer" ? await aiSharing.authorize({ ...target, includeQueue: true }) : {};
+    if (!permission || busyRef.current) return;
+    const { approvedQueue } = permission;
     busyRef.current = true;
     setBusyRunId(runId);
     void Haptics.selectionAsync();
@@ -272,12 +272,18 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
         : action === "remove"
           ? await cancel(buildCancelQueuedRunCommand({ ...target, runId }))
           : workflow?.canSendNow
-            ? await resume({ ...target, input: { threadId: target.threadId, runId } })
+            ? // bottega: Restrict all messages released by this command.
+              await resume({
+                ...target,
+                input: { threadId: target.threadId, runId, approvedQueue },
+              })
             : workflow?.activeRun && workflow.canPromoteToSteer
               ? await promote({
                   ...target,
                   input: {
                     threadId: target.threadId,
+                    // bottega: Include the queue snapshot when steering.
+                    approvedQueue,
                     queuedRunId: runId,
                     targetRunId: workflow.activeRun.id,
                   },
@@ -315,17 +321,15 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
             disabled={workspaceMissing || resuming || busyRunId !== null}
             onPress={async () => {
               // bottega: Resume can immediately dispatch a waiting message.
-              if (
-                workspaceMissing ||
-                busyRef.current ||
-                !(await aiSharing.request({ ...target, includeQueue: true }))
-              )
-                return;
+              if (workspaceMissing || busyRef.current) return;
+              const permission = await aiSharing.authorize({ ...target, includeQueue: true });
+              if (!permission || busyRef.current) return;
               busyRef.current = true;
               setResuming(true);
               const result = await resumeHeldQueue({
                 ...target,
-                input: { threadId: target.threadId },
+                // bottega: A queue can change during the prompt.
+                input: { threadId: target.threadId, approvedQueue: permission.approvedQueue },
               });
               busyRef.current = false;
               setResuming(false);

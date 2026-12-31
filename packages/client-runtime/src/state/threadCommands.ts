@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 // bottega: Bind this request to the AI services approved on the device.
-import type { ApprovedAi } from "@t3tools/contracts/bottegaAiSharing";
+import type { ApprovedAi } from "@t3tools/contracts/bottega";
 import { CommandId, type RunId, type ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -265,6 +265,7 @@ export function createThreadEnvironmentAtoms<R, E>(
 
   const armTitleRegeneration = Effect.fn("ThreadCommands.armTitleRegeneration")(function* (input: {
     readonly threadId: ThreadId;
+    // bottega: Scope title generation to its approved service.
     readonly approvedAi?: ApprovedAi;
   }) {
     const random = yield* SecureRandom.SecureRandom;
@@ -498,6 +499,7 @@ export function createThreadEnvironmentAtoms<R, E>(
     label: commands.armTitleRegeneration.label,
     run: (
       registry: AtomRegistry.AtomRegistry,
+      // bottega: Carry the same approval through the command wrapper.
       target: {
         readonly environmentId: EnvironmentId;
         readonly input: { threadId: ThreadId; approvedAi?: ApprovedAi };

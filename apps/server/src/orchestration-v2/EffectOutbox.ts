@@ -1,5 +1,5 @@
 // bottega: Bind this request to the AI services approved on the device.
-import { approvedAiFields } from "@t3tools/contracts/bottegaAiSharing";
+import { approvedAiFields } from "@t3tools/contracts/bottega";
 import {
   CheckpointId,
   CheckpointScopeId,
