@@ -2,13 +2,13 @@
 
 /**
  * [INPUT]: Uses the localized Canvas artifact copy, Weekend Atlas screen captures, and product icons.
- * [OUTPUT]: Exports the interactive Canvas editor with Weekend Atlas Explore, Trail, and Saved artboards and live Play navigation.
+ * [OUTPUT]: Exports the interactive Weekend Atlas Canvas with inline playback on desktop and a larger player on phones.
  * [POS]: Shows the artifact opened from the current thread or the hero controls, matching Story 01's Weekend Atlas demo.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import Image from "next/image";
-import { useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { ARTIFACT_BOARDS, type ArtifactBoard, type DemoData } from "@/lib/agents";
 import { D, Stroke } from "../icons";
 
@@ -32,6 +32,7 @@ export function ProductArtifactPanel({
   const copy = demo.copy.artifact;
   const heroArtifact = demo.copy.heroArtifact;
   const concept = board ?? ARTIFACT_BOARDS[0];
+  const player = useRef<HTMLDialogElement>(null);
   const pageLabel = (index: number) => copy.page.replace("{number}", String(index + 1));
 
   return (
@@ -47,6 +48,15 @@ export function ProductArtifactPanel({
             <Stroke d={D.layoutTemplate} size={14} />
             <span className="win-title">{heroArtifact.title}</span>
           </span>
+          <button
+            type="button"
+            className="artifact-mobile-play"
+            aria-haspopup="dialog"
+            onClick={() => player.current?.showModal()}
+          >
+            <Stroke d={D.play} size={15} width={1.8} />
+            {copy.play}
+          </button>
           <span className="icon-slot" aria-hidden="true">
             <Stroke d={D.plus} size={15} />
           </span>
@@ -100,8 +110,14 @@ export function ProductArtifactPanel({
                 ))}
               </select>
             </label>
-            <ArtifactPreview key={session} board={concept} onPick={onPick} demo={demo} />
-            <div className="artifact-tool-dock" aria-hidden="true">
+            <ArtifactPreview
+              key={session}
+              board={concept}
+              onPick={onPick}
+              demo={demo}
+              player={player}
+            />
+            <div className="artifact-tool-dock">
               <span className="artifact-selected-tool">
                 <Stroke d={D.mousePointer} size={15} />
               </span>
@@ -110,7 +126,12 @@ export function ProductArtifactPanel({
               <Stroke d={D.hash} size={15} />
               <Stroke d={D.stickyNote} size={15} />
               <Stroke d={D.pencilLine} size={15} />
-              <span className="artifact-ask-tool">{copy.askAgent}</span>
+              <span className="artifact-ask-tool" aria-hidden="true">
+                {copy.askAgent}
+              </span>
+              <button type="button" className="artifact-ask-tool" onClick={onClose}>
+                {copy.askAgent}
+              </button>
             </div>
           </div>
         </div>
@@ -123,17 +144,23 @@ function ArtifactPreview({
   board,
   onPick,
   demo,
+  player,
 }: {
   board: ArtifactBoard;
   onPick: (board: ArtifactBoard) => void;
   demo: DemoData;
+  player: RefObject<HTMLDialogElement | null>;
 }) {
   const [playing, setPlaying] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const [trailOrigin, setTrailOrigin] = useState<TrailOrigin>("explore");
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const copy = demo.copy.artifact;
   const boards = demo.copy.heroArtifact.boards;
   const playbackLabel = playing ? copy.stop : copy.play;
+  const index = ARTIFACT_BOARDS.indexOf(board);
+  const previous = ARTIFACT_BOARDS[(index + ARTIFACT_BOARDS.length - 1) % ARTIFACT_BOARDS.length];
+  const next = ARTIFACT_BOARDS[(index + 1) % ARTIFACT_BOARDS.length];
 
   const navigate = (next: ArtifactBoard) => {
     if (next === "trail" && (board === "explore" || board === "saved")) {
@@ -188,35 +215,98 @@ function ArtifactPreview({
               boardsCopy={boards}
             />
           </figure>
-        ) : (
-          <div className="artifact-screen-strip">
-            {ARTIFACT_BOARDS.map((screen) => {
-              const selected = screen === board;
-              const title = boards[screen].title;
-              return (
-                <figure className="artifact-screen-board" data-selected={selected} key={screen}>
-                  <figcaption>{title}</figcaption>
-                  <button
-                    type="button"
-                    className="artifact-screen-btn"
-                    aria-pressed={selected}
-                    aria-label={title}
-                    onClick={() => navigate(screen)}
-                  >
-                    <Image
-                      src={`/app-screens/${screen}.webp`}
-                      width={402}
-                      height={874}
-                      alt=""
-                      priority
-                    />
-                  </button>
-                </figure>
-              );
-            })}
-          </div>
-        )}
+        ) : null}
+        <div className="artifact-screen-strip">
+          {ARTIFACT_BOARDS.map((screen) => {
+            const selected = screen === board;
+            const title = boards[screen].title;
+            return (
+              <figure className="artifact-screen-board" data-selected={selected} key={screen}>
+                <figcaption>{title}</figcaption>
+                <button
+                  type="button"
+                  className="artifact-screen-btn"
+                  aria-pressed={selected}
+                  aria-label={title}
+                  onClick={() => {
+                    navigate(screen);
+                    if (window.matchMedia("(max-width: 560px)").matches) {
+                      player.current?.showModal();
+                    }
+                  }}
+                >
+                  <Image
+                    src={`/app-screens/${screen}.webp`}
+                    width={402}
+                    height={874}
+                    alt=""
+                    priority
+                  />
+                </button>
+              </figure>
+            );
+          })}
+        </div>
       </div>
+      <dialog
+        ref={player}
+        className="artifact-player"
+        aria-label={demo.copy.heroArtifact.title}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) player.current?.close();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowLeft") navigate(previous);
+          if (event.key === "ArrowRight") navigate(next);
+        }}
+        onTouchStart={(event) => {
+          const touch = event.touches[0];
+          swipeStart.current =
+            event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
+        }}
+        onTouchEnd={(event) => {
+          const start = swipeStart.current;
+          swipeStart.current = null;
+          const touch = event.changedTouches[0];
+          if (!start || !touch) return;
+          const dx = touch.clientX - start.x;
+          if (Math.abs(dx) > Math.max(44, Math.abs(touch.clientY - start.y))) {
+            navigate(dx < 0 ? next : previous);
+          }
+        }}
+      >
+        <div className="artifact-player-head">
+          <span className="win-title">{demo.copy.heroArtifact.title}</span>
+          <button
+            type="button"
+            className="artifact-player-close"
+            aria-label={copy.stop}
+            onClick={() => player.current?.close()}
+          >
+            <Stroke d={D.x} size={18} />
+          </button>
+        </div>
+        <AppScreenStage
+          board={board}
+          playing
+          trailOrigin={trailOrigin}
+          onNavigate={navigate}
+          boardsCopy={boards}
+        />
+        <div className="artifact-player-nav">
+          <button
+            type="button"
+            aria-label={boards[previous].title}
+            onClick={() => navigate(previous)}
+          >
+            <Stroke d={D.chevronLeft} size={18} />
+          </button>
+          <span aria-live="polite">{boards[board].title}</span>
+          <button type="button" aria-label={boards[next].title} onClick={() => navigate(next)}>
+            <Stroke d={D.chevronRight} size={18} />
+          </button>
+        </div>
+      </dialog>
     </>
   );
 }
