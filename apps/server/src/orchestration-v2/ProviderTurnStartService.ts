@@ -1,3 +1,6 @@
+// bottega: Bind this request to the AI services approved on the device.
+import { allowsAiService } from "@t3tools/contracts/bottega";
+import { mobileGenerationFailure } from "@t3tools/contracts/bottega";
 import {
   WORKSPACE_MISSING_ERROR_CODE,
   missingWorkspaceMessage,
@@ -1256,6 +1259,21 @@ export const layer: Layer.Layer<
         (candidate) => candidate.id === run.providerThreadId,
       );
       const message = projection.messages.find((candidate) => candidate.id === run.userMessageId);
+      // bottega: A queued turn can outlive a model, gateway or account configuration change.
+      if (
+        message?.approvedAi &&
+        (Option.isNone(providerRegistry) ||
+          !allowsAiService(
+            [message.approvedAi.service],
+            yield* providerRegistry.value.getProviders,
+            run.modelSelection,
+          ))
+      ) {
+        return yield* new ProviderTurnStartError({
+          runId,
+          cause: mobileGenerationFailure.unavailable,
+        });
+      }
       const checkpointScope = projection.checkpointScopes.find(
         (candidate) => candidate.id === rootNode?.checkpointScopeId,
       );
@@ -1913,7 +1931,9 @@ export const layer: Layer.Layer<
         providerThread.nativeThreadRef !== null &&
         !(yield* providerSessions.isLive(providerSessionId));
       const sessionResult = yield* Effect.result(
+        // bottega: The cached catalog cannot vouch for a replaced session.
         providerSessions.open({
+          approvedAi: message?.approvedAi,
           threadId: projection.thread.id,
           initialTurnAllowsPromptSuggestions: canSuggestPrompt({
             appThread: projection.thread,

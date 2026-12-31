@@ -37,6 +37,8 @@ export class ThreadTitleRegenerationService extends Context.Service<
     readonly execute: (input: {
       readonly threadId: ThreadId;
       readonly requestId: CommandId;
+      // bottega: Request-local, including regeneration from another client.
+      readonly approvedAi?: OrchestrationV2ConversationMessage["approvedAi"];
       readonly kind:
         | { readonly type: "initial"; readonly messageId: MessageId }
         | { readonly type: "regenerate" };
@@ -268,7 +270,9 @@ const make = Effect.gen(function* () {
           projectId: projection.thread.projectId,
           // bottega: Leave the title seed intact when the declared service is unavailable.
         })
-        .pipe(protectApprovedService(projection.thread.creationSource === "mobile"));
+        .pipe(
+          protectApprovedService(projection.thread.creationSource === "mobile", input.approvedAi),
+        );
       if (result.declined) {
         return {
           status: "failed" as const,

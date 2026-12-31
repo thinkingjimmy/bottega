@@ -5,6 +5,11 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { useNavigation } from "@react-navigation/native";
+import { matchesFeedbackTab } from "./confirmFeedback";
+import { aiSharing } from "../privacy/aiSharing";
+import { AppState } from "react-native";
+import * as Dialog from "../../../components/ui/Dialog";
 import { useAtomValue } from "@effect/atom-react";
 import type { MenuAction } from "@react-native-menu/menu";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
@@ -19,7 +24,11 @@ import { useEnvironmentScope } from "../../../state/session";
 
 import { mobileApps } from "../mobileApps";
 import { SpaceMoveToFolderSheet } from "../space/SpaceMoveToFolderSheet";
-import { closeSpaceArtifactPreviewTab, spaceArtifactsAtom } from "../space/spaceAdapter";
+import {
+  closeSpaceArtifactPreviewTab,
+  confirmFeedback,
+  spaceArtifactsAtom,
+} from "../space/spaceAdapter";
 import { moveTargetFromSpaceItem } from "../space/spaceFolders.logic";
 import type { SpaceMoveTarget } from "../space/spaceTypes";
 import type { LocalPreviewSpaceArtifact } from "./artifactCollaboration.logic";
@@ -47,6 +56,7 @@ export function useStreamedSpaceArtifact(props: {
   readonly handleClose: () => void;
 } {
   const gt = useGT();
+  const navigation = useNavigation();
   const [moveTarget, setMoveTarget] = useState<SpaceMoveTarget | null>(null);
   const canOperateSpace = useEnvironmentScope(props.environmentId, AuthOrchestrationOperateScope);
   const spaceArtifacts = useAtomValue(spaceArtifactsAtom);
@@ -68,14 +78,49 @@ export function useStreamedSpaceArtifact(props: {
   });
 
   const changeStream = useAtomValue(
-    artifactId
+    artifactId || aiSharing.deferUploads
       ? mobileApps.openArtifactChanges({ environmentId: props.environmentId, input: {} })
       : IDLE_OPEN_ARTIFACT_CHANGE,
   );
   const latestChange = AsyncResult.isSuccess(changeStream) ? changeStream.value : null;
   const handledEventIdRef = useRef<string | null>(null);
 
+  const pendingFeedback = useRef<string | null>(null);
+  const currentFeedback = useEffectEvent(
+    (change: OpenArtifactChanged) =>
+      AppState.currentState === "active" &&
+      navigation.isFocused() &&
+      pendingFeedback.current === change.pendingRequestId &&
+      matchesFeedbackTab(change, props.activeTabId, isViewingArtifactTab ? artifactId : null),
+  );
+
   const handleServerChange = useEffectEvent((change: OpenArtifactChanged) => {
+    if (
+      aiSharing.deferUploads &&
+      change.reason === "comment_needs_chat" &&
+      change.threadState === "active" &&
+      change.id &&
+      change.threadId &&
+      change.pendingRequestId
+    ) {
+      if (!matchesFeedbackTab(change, props.activeTabId, isViewingArtifactTab ? artifactId : null))
+        return;
+      pendingFeedback.current = change.pendingRequestId;
+      if (!currentFeedback(change)) return;
+      const threadId = change.threadId;
+      void confirmFeedback({
+        environmentId: props.environmentId,
+        artifactId: change.id,
+        threadId,
+        serverId: change.pendingRequestId,
+        current: () => currentFeedback(change),
+      })
+        .then((sent) => {
+          if (sent && isViewingArtifactTab) collaboration.onServerCommentSent(threadId);
+        })
+        .catch(() => Dialog.alert(gt`Could not deliver feedback`));
+      return;
+    }
     if (!artifactId || !isViewingArtifactTab || change.id !== artifactId) return;
     if (change.tabId && props.artifactTabId && change.tabId !== props.artifactTabId) return;
     if (change.reason === "ask_agent") {
@@ -97,7 +142,7 @@ export function useStreamedSpaceArtifact(props: {
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reacts once per eventId to host-emitted Open Artifact collaboration events for the active streamed Space artifact tab
   useEffect(() => {
-    if (!artifactId || !latestChange?.eventId) return;
+    if ((!artifactId && !aiSharing.deferUploads) || !latestChange?.eventId) return;
     if (handledEventIdRef.current === latestChange.eventId) return;
     handledEventIdRef.current = latestChange.eventId;
     handleServerChange(latestChange);

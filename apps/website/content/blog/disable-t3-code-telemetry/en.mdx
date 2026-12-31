@@ -2,6 +2,7 @@
 title: How to Disable T3 Code Telemetry
 metaTitle: Disable T3 Code Telemetry (or Zero-Telemetry Fork)
 description: How to opt out of telemetry in upstream T3 Code across desktop Settings, mobile Diagnostics, environment variables, and policy.json—and why Bottega deletes analytics, connection traces, and mobile crash reporting from the codebase instead.
+summary: Where to turn off telemetry in T3 Code, and when Bottega still makes network requests.
 metaDescription: How to turn off T3 Code telemetry in Settings, mobile Diagnostics, env vars, and policy.json—plus how Bottega deletes tracking code altogether.
 date: 2026-12-31
 category: Privacy
@@ -10,7 +11,7 @@ author: Jimmy
 readingTime: 5 min read
 ---
 
-## Turning off telemetry in upstream T3 Code
+## Turning off telemetry in upstream T3 Code {/* toc: Turn off telemetry */}
 
 If you already run upstream [T3 Code](https://github.com/pingdotgg/t3code) and want to keep using it without sending product analytics, connection traces, or crash reports, start with the official opt-out controls documented in [T3 Code’s telemetry guide](https://github.com/pingdotgg/t3code/blob/main/docs/user/telemetry.md).
 
@@ -52,7 +53,7 @@ For a machine-wide lock across every local user, upstream documents [managed pol
 
 **Important:** Use only **one** policy source per machine. If an organization already deploys a native managed policy (macOS configuration profile or Windows GPO/registry policy), adding a separate `policy.json` file causes T3 Code to refuse to start. Check existing policies first, validate your file with `t3 policy check policy.json`, restart T3 Code (or run `t3 service restart`), and verify with `t3 policy show`. Note that machine policies do not turn off the two mobile Diagnostics switches above.
 
-## Why some teams still want a zero-telemetry fork
+## Why some teams still want a zero-telemetry fork {/* toc: Why zero telemetry */}
 
 If you want upstream T3 Code features on day one, configuring the Settings toggles, mobile Diagnostics switches, or `policy.json` is the fastest option. We are grateful to the T3 Code team for open-sourcing the foundation under MIT.
 
@@ -64,7 +65,7 @@ That said, opt-out settings still leave a few practical gaps for privacy-sensiti
 
 That is the exact reason we drew a harder line in Bottega.
 
-## Zero telemetry by deletion, not by toggle
+## Zero telemetry by deletion, not by toggle {/* toc: Removing the code */}
 
 Bottega is an open-source hard fork of T3 Code. Our rule in [`docs/bottega/privacy.md`](https://github.com/thinkingjimmy/bottega/blob/main/docs/bottega/privacy.md) is simple: **“switched off by default” does not keep the promise.** The reporting code must not exist in the product at all—across the server, desktop, web, mobile clients, and relay—so no environment variable, build flag, or setting can turn it back on.
 
@@ -85,7 +86,7 @@ On top of deleting those paths, Bottega runs an automated browser privacy regres
   repository privacy spec.
 </Callout>
 
-## What still leaves your machine in Bottega
+## What still leaves your machine in Bottega {/* toc: Network requests */}
 
 Saying “zero telemetry” should never mean hiding normal functional network traffic. In Bottega, nothing reports your usage to us, while functional requests go only to the destinations required by the features you choose to use:
 
@@ -96,7 +97,7 @@ Saying “zero telemetry” should never mean hiding normal functional network t
 
 Every single outbound path is documented line by line in [`docs/bottega/privacy.md`](https://github.com/thinkingjimmy/bottega/blob/main/docs/bottega/privacy.md) so you can audit it directly against the open-source code.
 
-## Should you stay on T3 Code or switch to Bottega?
+## Should you stay on T3 Code or switch to Bottega? {/* toc: Choosing a workspace */}
 
 Both projects are MIT-licensed at their core and share the same fast local orchestration engine, so the choice comes down to what you value most:
 

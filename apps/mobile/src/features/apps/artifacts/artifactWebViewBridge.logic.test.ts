@@ -85,6 +85,19 @@ describe("artifactWebViewBridge.logic", () => {
     expect(tokC).not.toBe(tokA);
     clearArtifactBridgeToken("pool-session-1");
 
+    for (const origin of ["thread", "space"] as const) {
+      expect(
+        resolveArtifactWebViewBridgeConfig({
+          origin,
+          threadState: "active",
+          requireApproval: true,
+        }),
+      ).toMatchObject({
+        blockSendToAgent: true,
+        holdSendToAgent: true,
+        notifySendToAgent: true,
+      });
+    }
     expect(resolveArtifactWebViewBridgeConfig({ origin: "thread", threadState: "active" })).toEqual(
       {
         origin: "thread",
@@ -471,10 +484,13 @@ describe("artifactWebViewBridge.logic", () => {
     // Valid token relays replay from Shell -> Editor iframe and delivers original POST.
     evaluateBridgeScriptInWindow(
       shellWin,
-      buildResolveHeldArtifactRequestScript(childReplayId, "replay", bridgeToken),
+      buildResolveHeldArtifactRequestScript(childReplayId, "replay", bridgeToken, "a".repeat(64)),
     );
     const replayedChildRes = await heldChildPromise;
     expect(replayedChildRes.status).toBe(200);
+    expect(
+      new Headers(editorUpstreamFetch.mock.calls[0]?.[1]?.headers).get("x-bottega-recipient"),
+    ).toBe("a".repeat(64));
     expect(replayedChildRes.body).toBe(editorBody);
     expect(editorUpstreamFetch).toHaveBeenCalledTimes(1);
 

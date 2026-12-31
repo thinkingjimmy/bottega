@@ -1,6 +1,6 @@
 /**
  * [INPUT]: MultiColumnWorkspaceShell, MultiColumnHeaderAddTrigger, real useRightPanelStore, and vitest browser userEvent.
- * [OUTPUT]: Browser tests for card menus, quotas, focus, reordering and live content across shelf transitions.
+ * [OUTPUT]: Browser tests for card menus, inherited previews, quotas, focus, reordering and live content across shelf transitions.
  * [POS]: Browser coverage for apps/web/src/bottega/panel/MultiColumnWorkspaceShell.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -259,6 +259,26 @@ function TestMultiColumnHarness({
 }
 
 describe("MultiColumnWorkspaceShell", () => {
+  it("keeps a fork's closed page visible when it inherits only a design from the page's owner", async () => {
+    await page.viewport(1440, 900);
+    resetState();
+    const owner = scopeThreadRef(ENV_ID, ThreadId.make("parent"));
+    const url = "https://example.com/docs";
+    const previewSessions = {
+      design: { ...makePreview("design", { artifactItemId: "canvas" }), threadId: owner.threadId },
+      docs: { ...makePreview("docs", { url }), threadId: owner.threadId },
+    };
+    useRightPanelStore.getState().openBrowser(THREAD_REF, "design", owner);
+    useClosedViewStore.getState().remember({
+      kind: "browser",
+      threadRef: THREAD_REF,
+      snapshot: makePreview("closed", { url, title: "Fork notes" }),
+    });
+    await using screen = await render(<TestMultiColumnHarness previewSessions={previewSessions} />);
+    await userEvent.click(screen.getByRole("button", { name: /Closed cards/ }));
+    await expect.element(page.getByRole("button", { name: /Fork notes/ })).toBeVisible();
+  });
+
   it("keeps hide and close separate and enforces quotas across add and restore", async () => {
     await page.viewport(1440, 900);
     resetState();

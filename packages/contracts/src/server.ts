@@ -1175,6 +1175,8 @@ export const ServerConfig = Schema.Struct({
   shellThreadFamilies: Schema.optionalKey(Schema.Boolean),
   // bottega: Older hosts keep their composer's device-local stash.
   promptStash: Schema.optionalKey(Schema.Boolean),
+  // bottega: Do not submit protected operations to a host that drops delivery checks.
+  aiSharingLimits: Schema.optionalKey(Schema.Boolean),
   threadLinkMetadata: Schema.optionalKey(Schema.Boolean),
   /**
    * The shell can leave older settled threads out of snapshots (`omitOlderSettled`), and

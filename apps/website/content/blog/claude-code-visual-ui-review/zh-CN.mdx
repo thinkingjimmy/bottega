@@ -2,6 +2,7 @@
 title: 用 Claude Code 与 Codex 做可视化 UI 验收与测试
 metaTitle: Claude Code 视觉 UI 验收、真机模拟器与 Review UI 指南
 description: 告别只看代码 Diff 盲审界面：如何在 Bottega 中配合 Claude Code 与 Codex，用内置浏览器点选反馈、iOS/Android 真机模拟器与离线 UI Journey Review 画布完成端到端 UI 验收。
+summary: 在浏览器和模拟器里验证界面，直接点出需要修改的位置。
 metaDescription: 如何在 Claude Code 与 Codex 开发中做可视化 UI 测试与验收：内置浏览器预览、点选元素反馈、iOS/Android 模拟器与 Review UI 交互路径图完整实践。
 date: 2026-12-30
 category: 工作流
@@ -10,7 +11,7 @@ author: Jimmy
 readingTime: 5 分钟阅读
 ---
 
-## 为什么代码 Diff 和单元测试，依然拦不住 UI Bug
+## 为什么代码 Diff 和单元测试，依然拦不住 UI Bug {/* toc: 代码检查的盲区 */}
 
 现在 Claude Code 和 Codex 写 React 组件、调 CSS 布局、搭移动端页面都已经非常快了。但前端和客户端的界面问题依然隔三差五溜进 PR，原因很简单：**纯文字 Diff 根本看不出界面实际渲染成了什么样。**
 
@@ -23,7 +24,7 @@ readingTime: 5 分钟阅读
 
 如果只在终端里跑 Agent，修这类问题就会变成低效循环：切浏览器看一眼、截张图粘贴回终端、费力描述“右上角第二个按钮偏左了”，等改完再重复一遍。
 
-## 在 Agent 旁边完成视觉验收的三个层次
+## 在 Agent 旁边完成视觉验收的三个层次 {/* toc: 三层视觉验收 */}
 
 在 Bottega 里，视觉预览与验收面板直接摆在 Claude Code、Codex、OpenCode 或 Kimi Code 对话旁边，让你和 Agent 盯着同一块真实运行中的界面协作，而不是对着代码猜效果。
 
@@ -56,7 +57,7 @@ Bottega 把本机（或远程 Mac 上）的 **iOS Simulator** 和 **Android Emul
 - 一眼就能横向扫完整个流程，间距不统一、状态跳转异常或空态缺失立刻暴露；
 - 在画布上直接指向出问题的那一帧，交给 Claude Code 或 Codex 精准修改并复测，确认无误再提 PR。
 
-## 三种 AI 编程视觉测试方式对比
+## 三种 AI 编程视觉测试方式对比 {/* toc: 测试方式对比 */}
 
 | 方式                                        | 验收体验                                                 | 最适合的场景                            | 主要局限                                   |
 | ------------------------------------------- | -------------------------------------------------------- | --------------------------------------- | ------------------------------------------ |
@@ -64,7 +65,7 @@ Bottega 把本机（或远程 Mac 上）的 **iOS Simulator** 和 **Android Emul
 | 无头 Playwright / 截图快照脚本              | 代码写完后在 CI 里跑静态对比                             | 持续集成防回归                          | 开发中途难以交互探索，不方便做设计细节微调 |
 | **Bottega 内置浏览器 + 模拟器 + Review UI** | 聊天旁实时预览、点选元素反馈、自动产出离线 UI Journey 图 | 网页与移动端交互打磨、PR 前完整路径验收 | 运行在 Bottega 本地桌面工作台中            |
 
-## 把视觉验收和跨模型代码审查串成闭环
+## 把视觉验收和跨模型代码审查串成闭环 {/* toc: 配合代码审查 */}
 
 视觉验收和代码审查抓的是完全不同维度的 Bug，日常开 PR 前把两步连起来最稳：
 
@@ -72,6 +73,6 @@ Bottega 把本机（或远程 Mac 上）的 **iOS Simulator** 和 **Android Emul
 2. **复杂流程跑一遍 Review UI**：扫完完整的 UI Journey 路径图，确认多状态与深浅色都没有疏漏；
 3. **最后把 Diff 交给 Codex 做独立代码审查**：用干净只读上下文核查调用链、边界逻辑和测试覆盖（完整搭配方法见[《如何同时搭配使用 Claude Code 和 Codex》](/zh-CN/blog/use-claude-code-and-codex-together/)）。
 
-## 延伸阅读
+## 相关资源
 
 想看视觉验收如何融入日常四阶段开发闭环，可以读[《我如何用 Bottega 打造产品》](/zh-CN/blog/how-i-build-with-bottega/)；也欢迎进一步了解 [All-in-one](/zh-CN/features/why-all-in-one/) 工作台、[开源跨平台 Claude Code 与 Codex 桌面端 GUI](/zh-CN/blog/open-source-gui-claude-code-codex/) 以及 [Bottega 对比 Claude Desktop](/zh-CN/compare/claude-desktop/)。

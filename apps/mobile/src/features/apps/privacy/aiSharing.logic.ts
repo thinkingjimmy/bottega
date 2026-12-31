@@ -5,6 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { appSourceKey, type AppSource } from "@t3tools/contracts/bottega";
+import { aiRecipient, type AiService } from "@t3tools/contracts/bottega";
+import type { GitStackedAction } from "@t3tools/contracts/git";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
@@ -14,8 +17,17 @@ export interface AiRequest {
   readonly projectId?: ProjectId | undefined;
   readonly threadId?: ThreadId | undefined;
   readonly modelSelection?: ModelSelection | undefined;
-  readonly purpose?: "conversation" | "app" | "schedule" | "review";
-  readonly appId?: string;
+  readonly onDecline?: () => void;
+  readonly purpose?:
+    | "conversation"
+    | "app"
+    | "schedule"
+    | "review"
+    | "title"
+    | "git"
+    | "appTask"
+    | "feedback";
+  readonly app?: AppSource;
   readonly includeQueue?: boolean;
 }
 
@@ -37,100 +49,65 @@ export function resolveSharingTarget(
 }
 
 type Selection = { readonly instanceId: string; readonly model: string };
-type Service = {
-  readonly driver: string;
-  readonly displayName?: string | undefined;
-  readonly auth?: { readonly endpoint?: string | undefined; readonly type?: string | undefined };
-  readonly instanceId: string;
-  readonly models: readonly {
-    readonly slug: string;
-    readonly name: string;
-    readonly aliases?: readonly string[] | undefined;
-    readonly subProvider?: string | undefined;
-  }[];
-};
-
 export interface SharingInput {
   readonly account: string;
   readonly computer: string;
   readonly label: string;
   readonly selection: Selection;
-  readonly providers: readonly Service[];
+  readonly providers: readonly AiService[];
+  readonly queue?: readonly { id: string; updatedAt: number; selection: Selection }[];
   readonly helpers?: readonly Selection[];
+  readonly app?: AppSource;
   readonly purpose?: string | undefined;
 }
 
-function recipient(input: SharingInput, selection: Selection) {
-  const service = input.providers.find((item) => item.instanceId === selection.instanceId);
-  if (!service) return null;
-  const model = service.models.find(
-    (entry) => entry.slug === selection.model || entry.aliases?.includes(selection.model),
+export function needsGitGeneration(input: {
+  readonly action: GitStackedAction;
+  readonly commitMessage?: string | undefined;
+}) {
+  return (
+    input.action === "create_pr" ||
+    input.action === "commit_push_pr" ||
+    (input.action !== "push" && !input.commitMessage?.trim())
   );
-  let endpoint: string | undefined;
-  if (service.auth?.endpoint) {
-    try {
-      const url = new URL(service.auth.endpoint);
-      if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-      endpoint = url.origin;
-    } catch {
-      return null;
-    }
-  } else if (service.auth?.type === "customEndpoint") return null;
-  const cloud =
-    service.auth?.type === "bedrock"
-      ? "Amazon Bedrock"
-      : service.auth?.type === "vertex"
-        ? "Google Vertex AI"
-        : undefined;
-  const known =
-    service.driver === "codex"
-      ? "OpenAI"
-      : service.driver === "claudeAgent"
-        ? "Anthropic"
-        : undefined;
-  const via = service.displayName || service.driver;
-  // A gateway can route two model IDs to different companies under the same display name.
-  const slug = model?.slug ?? selection.model;
-  const prefix = slug.includes("/") ? slug.split("/")[0] : "";
-  const gateway =
-    service.driver === "opencode" && prefix === "opencode"
-      ? "OpenCode Zen"
-      : service.driver === "opencode" && prefix === "opencode-go"
-        ? "OpenCode Go"
-        : undefined;
-  const backend = cloud ?? gateway ?? model?.subProvider ?? (endpoint ? undefined : known);
-  const route =
-    backend && !gateway && service.driver !== "openrouter" && prefix !== "openrouter"
-      ? [backend, prefix]
-      : [backend, slug];
-  const serviceName = gateway && via === "OpenCode" ? gateway : via;
-  const label = [
-    ...new Set([serviceName, endpoint, backend ?? prefix, model?.name ?? slug].filter(Boolean)),
-  ].join(" · ");
-  const id = JSON.stringify([
-    input.account,
-    input.computer,
-    input.purpose ?? "conversation",
-    service.instanceId,
-    service.driver,
-    via,
-    endpoint,
-    ...route,
-  ]);
-  return { id, label };
 }
 
 export function sharingScope(input: SharingInput) {
+  if ((input.purpose === "appTask" || input.purpose === "app") && !input.app) return null;
+  const purpose = input.app ? [input.purpose, appSourceKey(input.app)] : input.purpose;
   const rows = new Map<string, string>();
-  for (const selection of [input.selection, ...(input.helpers ?? [])]) {
-    const target = recipient(input, selection);
+  const routes: string[] = [];
+  for (const selection of [
+    input.selection,
+    ...(input.helpers ?? []),
+    ...(input.queue?.map((item) => item.selection) ?? []),
+  ]) {
+    const target = aiRecipient(input.providers, selection);
     if (!target) return null;
-    rows.set(target.id, rows.get(target.id) ?? target.label);
+    routes.push(target.id);
+    // Preserve existing on-device grants. Only the recipient portion crosses the wire.
+    const id = JSON.stringify([
+      input.account,
+      input.computer,
+      purpose ?? "conversation",
+      ...target.parts,
+    ]);
+    rows.set(id, rows.get(id) ?? target.label);
   }
+  const helpers = [...new Set(routes.slice(1, 1 + (input.helpers?.length ?? 0)))];
   return {
     account: input.account,
     computer: input.label,
+    queue: input.queue && {
+      messages: input.queue.map(({ id, updatedAt }, index) => ({
+        id,
+        updatedAt,
+        service: routes[1 + (input.helpers?.length ?? 0) + index]!,
+      })),
+      helpers,
+    },
     ids: [...rows.keys()],
+    approved: { service: routes[0]!, helpers },
     services: [...rows.values()],
   };
 }
@@ -159,8 +136,19 @@ export function createSharingGate(store: {
   }
   const permits = (scope: Scope | null) => receipt(scope) !== undefined;
   return {
+    scope(input: SharingInput) {
+      // Conversation consent covers titles. A title-only choice cannot authorize sending messages.
+      if (input.purpose === "title") {
+        const chat = sharingScope({ ...input, purpose: "conversation" });
+        if (permits(chat)) return chat;
+      }
+      return sharingScope(input);
+    },
     permits,
     receipt,
+    approval(scope: Scope | null) {
+      return permits(scope) ? scope?.approved : undefined;
+    },
     has: (account: string) => store.read().some((grant) => grant.account === account),
     revoke(account: string) {
       revision++;
@@ -176,7 +164,12 @@ export function createSharingGate(store: {
       try {
         if (!(await ask(scope)) || before !== revision) return false;
         const latest = read();
-        if (!latest || JSON.stringify(latest.ids) !== JSON.stringify(scope.ids)) return false;
+        if (
+          !latest ||
+          JSON.stringify(latest.ids) !== JSON.stringify(scope.ids) ||
+          JSON.stringify(latest.queue) !== JSON.stringify(scope.queue)
+        )
+          return false;
         const allowed = store.read();
         const added = scope.ids.filter((id) => !allowed.some((grant) => grant.id === id));
         store.write([
