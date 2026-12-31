@@ -94,7 +94,8 @@ export function BranchNamesSection(props: {
       footer={
         props.managed ??
         (mode === "static"
-          ? gt`Use ${{ short: "t3" }} or ${{ slash: "t3/" }} for ${{ example: "t3/add-search" }}. Leave empty for no prefix.`
+          ? // bottega: match Bottega's default branch prefix in helper copy
+            gt`Use ${{ short: "bottega" }} or ${{ slash: "bottega/" }} for ${{ example: "bottega/add-search" }}. Leave empty for no prefix.`
           : mode === "custom"
             ? gt`Append instructions to the naming prompt.`
             : undefined)
