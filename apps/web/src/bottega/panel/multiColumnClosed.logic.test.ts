@@ -138,13 +138,23 @@ describe("multiColumnClosed.logic", () => {
       key: "DEV-1",
     },
   ] as const)(
-    "merges shared $kind cards for display and reopen without consuming other threads",
+    "merges shared $kind cards with implicit and explicit environments in the group",
     (surface) => {
+      const explicit =
+        surface.kind === "pull-request"
+          ? pullRequestSurface({ ...surface, environmentId: ENV })
+          : surface.kind === "issue"
+            ? {
+                ...surface,
+                environmentId: ENV,
+                id: `issue:${ENV}:project:linear:scope:DEV-1` as const,
+              }
+            : surface;
       const closedViews = [THREAD_A, THREAD_B, THREAD_OTHER].map((threadRef): ClosedViewEntry => ({
         kind: "panel-tab",
         id: threadRef.threadId,
         threadRef,
-        surface,
+        surface: threadRef === THREAD_B ? explicit : surface,
       }));
       expect(groupEntryIds(closedViews)).toEqual([THREAD_A.threadId]);
       expect(

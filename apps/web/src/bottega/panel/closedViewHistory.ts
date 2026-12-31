@@ -84,12 +84,18 @@ export function closedResourceKey(view: ClosedView): string {
         surface.kind === "file" ? surface.relativePath : null,
       ]);
     }
-    if (surface.kind === "app" || surface.kind === "pull-request" || surface.kind === "issue") {
-      const environmentId =
-        surface.kind === "app"
-          ? view.threadRef.environmentId
-          : (surface.environmentId ?? view.threadRef.environmentId);
-      return JSON.stringify([environmentId, surface.id]);
+    if (surface.kind === "app") return JSON.stringify([view.threadRef.environmentId, surface.id]);
+    if (surface.kind === "pull-request" || surface.kind === "issue") {
+      // Thread panels can omit the environment prefix that shared lists include in the tab ID.
+      const project = [
+        surface.kind,
+        surface.environmentId ?? view.threadRef.environmentId,
+        surface.projectId,
+        surface.host?.toLowerCase(),
+      ];
+      return surface.kind === "pull-request"
+        ? JSON.stringify([...project, surface.repository, surface.number])
+        : JSON.stringify([...project, surface.tracker, surface.scope.toLowerCase(), surface.key]);
     }
     return JSON.stringify([scopedThreadKey(view.threadRef), surface.id]);
   }

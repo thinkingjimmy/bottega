@@ -249,9 +249,7 @@ export function MultiColumnClosedMenu({
   const scope = new Map([threadRef, ...members].map((ref) => [scopedThreadKey(ref), ref]));
   const scopeThreadKeys = new Set(scope.keys());
   const openResourceKeys = new Set<string>();
-  for (const snapshot of Object.values(previewSessions ?? {})) {
-    openResourceKeys.add(closedResourceKey({ kind: "browser", threadRef, snapshot }));
-  }
+  // The merged snapshot map also holds tabs that only the source thread has open.
   for (const [key, host] of scope) {
     for (const surface of panelsByThreadKey[key]?.surfaces ?? []) {
       if (surface.kind === "terminal") continue;
